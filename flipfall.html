@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>FLIPFALL — one tap. Don't die. | ganeshks.com</title>
+<meta name="description" content="FLIPFALL: a one-tap gravity-flip game. Tap to flip between floor and ceiling, dodge the blocks, grab the orbs. Easy to learn, hard to master.">
+<meta name="theme-color" content="#0b0e1a">
+<meta property="og:title" content="FLIPFALL — one tap. Don't die.">
+<meta property="og:description" content="Tap to flip gravity. Dodge blocks. Grab orbs. Beat your best.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ganeshks.com/flipfall.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0e1a'/%3E%3Ccircle cx='32' cy='20' r='10' fill='%2322d3ee'/%3E%3Crect x='8' y='46' width='48' height='6' rx='3' fill='%23f472b6'/%3E%3C/svg%3E">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; background:#0b0e1a; }
+  body {
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color:#fff; touch-action:none; user-select:none; -webkit-user-select:none;
+    overscroll-behavior:none;
+  }
+  #game { position:fixed; inset:0; display:block; }
+  .hud {
+    position:fixed; top:0; left:0; right:0; z-index:5; pointer-events:none;
+    display:flex; align-items:flex-start; justify-content:space-between;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 0;
+  }
+  .brand { font-weight:900; letter-spacing:.14em; font-size:15px; opacity:.92; }
+  .brand a { color:#fff; text-decoration:none; }
+  .brand small { display:block; letter-spacing:.05em; font-weight:700; font-size:11px; opacity:.55; margin-top:2px; }
+  .hud-right { display:flex; gap:8px; align-items:center; pointer-events:auto; }
+  .best {
+    font-weight:800; font-size:13px; letter-spacing:.06em; opacity:.85;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14);
+    padding:7px 11px; border-radius:999px;
+  }
+  button.icon {
+    width:36px; height:36px; border-radius:999px; border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.08); color:#fff; font-size:16px; cursor:pointer; line-height:1;
+  }
+  button.icon:active { transform:scale(.94); }
+  #score {
+    position:fixed; top: calc(44px + env(safe-area-inset-top)); left:0; right:0; z-index:4;
+    text-align:center; pointer-events:none;
+    font-size:clamp(56px, 14vw, 96px); font-weight:900; line-height:1;
+    text-shadow:0 4px 30px rgba(0,0,0,.45); letter-spacing:.01em;
+  }
+  #streak {
+    position:fixed; top: calc(44px + env(safe-area-inset-top) + clamp(58px,14vw,98px));
+    left:0; right:0; z-index:4; text-align:center; pointer-events:none;
+    font-size:15px; font-weight:900; letter-spacing:.22em; color:#fde047;
+    text-shadow:0 2px 14px rgba(0,0,0,.5); min-height:20px;
+  }
+  .panel {
+    position:fixed; left:50%; top:54%; transform:translate(-50%,-50%); z-index:6;
+    text-align:center; pointer-events:none; width:min(92vw, 440px);
+    transition:opacity .18s ease;
+  }
+  .panel h1 {
+    font-size:clamp(44px, 12vw, 72px); font-weight:900; letter-spacing:.04em; line-height:.95;
+    background:linear-gradient(92deg,#22d3ee,#a78bfa 55%,#f472b6);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 6px 24px rgba(0,0,0,.45));
+  }
+  .panel .tag { margin-top:10px; font-size:clamp(16px,4.4vw,20px); font-weight:800; opacity:.95; }
+  .panel .how { margin-top:6px; font-size:14px; font-weight:600; opacity:.62; line-height:1.45; }
+  .tap {
+    margin-top:26px; display:inline-block; font-weight:900; letter-spacing:.18em; font-size:15px;
+    padding:14px 26px; border-radius:999px; color:#0b0e1a;
+    background:linear-gradient(92deg,#22d3ee,#a5f3fc);
+    box-shadow:0 10px 34px rgba(34,211,238,.4);
+    animation:pulse 1.15s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07)} }
+  .panel .final { font-size:clamp(64px,18vw,104px); font-weight:900; line-height:1; }
+  .panel .newbest {
+    display:none; margin-top:8px; font-weight:900; letter-spacing:.2em; color:#fde047; font-size:15px;
+  }
+  .panel .stats { margin-top:10px; font-size:14px; font-weight:700; opacity:.7; }
+  .panel .actions { margin-top:20px; display:flex; gap:10px; justify-content:center; pointer-events:auto; }
+  .panel .actions button {
+    font:inherit; font-weight:900; letter-spacing:.08em; font-size:14px; cursor:pointer;
+    padding:12px 20px; border-radius:999px; border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.1); color:#fff;
+  }
+  .panel .actions button:active { transform:scale(.96); }
+  .hidden { opacity:0 !important; visibility:hidden; }
+  .foot {
+    position:fixed; bottom:calc(10px + env(safe-area-inset-bottom)); left:0; right:0; z-index:5;
+    text-align:center; font-size:12px; font-weight:700; letter-spacing:.08em; opacity:.45; pointer-events:none;
+  }
+  .foot a { color:#fff; pointer-events:auto; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="FLIPFALL game. Tap or press space to flip gravity."></canvas>
+
+<div class="hud">
+  <div class="brand"><a href="index.html">FLIPFALL</a><small>ganeshks.com</small></div>
+  <div class="hud-right">
+    <div class="best" id="best">BEST 0</div>
+    <button class="icon" id="mute" aria-label="Toggle sound">🔊</button>
+  </div>
+</div>
+<div id="score">0</div>
+<div id="streak"></div>
+
+<div class="panel" id="readyPanel">
+  <h1>FLIPFALL</h1>
+  <div class="tag">One tap. Flip gravity. Don&rsquo;t die.</div>
+  <div class="how">Tap anywhere (or press Space) to flip between floor and ceiling.<br>
+  Dodge the blocks. Grab orbs. Near-misses pay bonus.</div>
+  <div><span class="tap">TAP TO START</span></div>
+</div>
+
+<div class="panel hidden" id="deadPanel">
+  <div class="final" id="finalScore">0</div>
+  <div class="newbest" id="newBest">★ NEW BEST ★</div>
+  <div class="stats" id="finalStats"></div>
+  <div><span class="tap">TAP TO RETRY</span></div>
+  <div class="actions">
+    <button id="shareBtn" type="button">Share score</button>
+  </div>
+</div>
+
+<div class="foot">SPACE / CLICK / TAP TO FLIP &nbsp;·&nbsp; <a href="games.html">more games</a></div>
+
+<script>
+"use strict";
+
+/* ---------- constants ---------- */
+const GRAVITY = 2700;          // px/s^2, snappy fall
+const FLIP_IMPULSE = 560;      // instant velocity toward new gravity
+const TERMINAL = 980;          // max fall speed
+const START_SPEED = 330;       // world scroll speed px/s
+const MAX_SPEED = 820;
+const SPEED_RAMP = 7.5;        // +px/s every second alive
+const NEAR_MISS_PX = 30;
+const PALETTES = [
+  { a:"#22d3ee", b:"#f472b6", bg1:"#0b0e1a", bg2:"#131a33" },
+  { a:"#a3e635", b:"#22d3ee", bg1:"#07140c", bg2:"#0e2a1a" },
+  { a:"#facc15", b:"#fb7185", bg1:"#170f04", bg2:"#2b1a08" },
+  { a:"#a78bfa", b:"#22d3ee", bg1:"#120826", bg2:"#22104a" },
+  { a:"#fb7185", b:"#facc15", bg1:"#1a0710", bg2:"#33101f" },
+  { a:"#38bdf8", b:"#a3e635", bg1:"#04121f", bg2:"#0a2740" }
+];
+const MILESTONES = { 10:"SPEEDING UP", 25:"GETTING SPICY", 50:"FIFTY. RESPECT.", 75:"UNREAL", 100:"ONE HUNDRED?!" };
+
+/* ---------- dom ---------- */
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
+const streakEl = document.getElementById("streak");
+const bestEl = document.getElementById("best");
+const readyPanel = document.getElementById("readyPanel");
+const deadPanel = document.getElementById("deadPanel");
+const finalScoreEl = document.getElementById("finalScore");
+const finalStatsEl = document.getElementById("finalStats");
+const newBestEl = document.getElementById("newBest");
+const muteBtn = document.getElementById("mute");
+const shareBtn = document.getElementById("shareBtn");
+
+/* ---------- storage ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("flipfall:" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("flipfall:" + k, JSON.stringify(v)); } catch (e) {} }
+};
+let best = store.get("best", 0);
+let gamesPlayed = store.get("games", 0);
+let muted = store.get("muted", false);
+
+/* ---------- audio (tiny synth, no files) ---------- */
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+function blip(freq, dur, type, vol, slideTo) {
+  if (muted || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type || "sine";
+  osc.frequency.setValueAtTime(freq, t);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  gain.gain.setValueAtTime(vol || 0.12, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+const sfx = {
+  flip()  { blip(520, 0.09, "sine", 0.10, 880); },
+  orb(n)  { blip(660 + Math.min(n, 12) * 55, 0.12, "triangle", 0.14); },
+  close() { blip(1180, 0.08, "square", 0.05, 1560); },
+  die()   { blip(300, 0.35, "sawtooth", 0.14, 60); },
+  best()  { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, 0.16, "triangle", 0.14), i * 85)); }
+};
+function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+/* ---------- layout ---------- */
+let W = 0, H = 0, scale = 1, floorY = 0, ceilY = 0, playerX = 0;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  scale = Math.max(0.72, Math.min(1.25, Math.min(W, H) / 430));
+  ceilY = Math.max(84, H * 0.14);
+  floorY = H - Math.max(64, H * 0.11);
+  playerX = Math.max(90, W * 0.28);
+  streakEl.style.top = (ceilY + 12) + "px";
+}
+window.addEventListener("resize", resize);
+resize();
+
+/* ---------- state ---------- */
+let state = "ready";           // ready | playing | dead
+let player, obstacles, orbs, particles, floaters, stars;
+let score, streak, speed, spawnIn, elapsed, shake, deadAt, paletteIdx, milestoneShown;
+
+function makeStars() {
+  stars = [];
+  for (let i = 0; i < 90; i++) {
+    stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.8 + 0.4, layer: Math.random() * 0.7 + 0.15 });
+  }
+}
+makeStars();
+
+function reset() {
+  player = { y: (ceilY + floorY) / 2, vy: 0, g: 1, r: 16 * scale, squash: 0, grounded: false, trail: [] };
+  obstacles = []; orbs = []; particles = []; floaters = [];
+  score = 0; streak = 0; speed = START_SPEED; elapsed = 0;
+  spawnIn = W * 0.55; shake = 0; paletteIdx = 0; milestoneShown = {};
+  scoreEl.textContent = "0";
+  streakEl.textContent = "";
+  bestEl.textContent = "BEST " + best;
+}
+reset();
+
+function palette() { return PALETTES[paletteIdx % PALETTES.length]; }
+
+/* ---------- spawning ---------- */
+function spawnObstacle() {
+  const playH = floorY - ceilY;
+  const side = Math.random() < 0.5 ? "floor" : "ceil";
+  const early = score < 3;
+  const maxH = playH * (early ? 0.30 : 0.46);
+  const minH = playH * 0.16;
+  const h = minH + Math.random() * (maxH - minH);
+  const w = (36 + Math.random() * 22) * scale;
+  obstacles.push({ x: W + 60, w, h, side, passed: false, counted: false });
+  maybeSpawnOrbs(side, h);
+  const gapTime = Math.max(0.78, 1.25 - elapsed * 0.006);
+  spawnIn = speed * gapTime * (0.9 + Math.random() * 0.45);
+}
+function maybeSpawnOrbs(blockSide, blockH) {
+  if (Math.random() > 0.62) return;
+  const risky = Math.random() < 0.45;             // orbs near the block = risk/reward
+  const n = 3 + Math.floor(Math.random() * 3);
+  const startX = W + 60 + (risky ? -70 : 90) * scale;
+  let baseY;
+  if (risky) {
+    baseY = blockSide === "floor" ? floorY - blockH - 46 * scale : ceilY + blockH + 46 * scale;
+  } else {
+    baseY = blockSide === "floor" ? ceilY + 52 * scale : floorY - 52 * scale;
+  }
+  for (let i = 0; i < n; i++) {
+    orbs.push({
+      x: startX + i * 44 * scale,
+      y: baseY + Math.sin(i / (n - 1) * Math.PI) * (blockSide === "floor" ? -1 : 1) * 16 * scale,
+      r: 10 * scale, taken: false, pulse: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+/* ---------- fx ---------- */
+function burst(x, y, color, count, power) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const v = (0.3 + Math.random()) * (power || 260);
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, decay: 1.4 + Math.random(), r: 2 + Math.random() * 4, color });
+  }
+}
+function floater(x, y, text, color) {
+  floaters.push({ x, y, text, color: color || "#fff", life: 1 });
+}
+function addScore(n, x, y, label) {
+  score += n;
+  scoreEl.textContent = String(score);
+  if (label) floater(x, y, label, "#fde047");
+  const newPalette = Math.floor(score / 10);
+  if (newPalette !== paletteIdx) paletteIdx = newPalette;
+  if (MILESTONES[score] && !milestoneShown[score]) {
+    milestoneShown[score] = true;
+    streakEl.textContent = MILESTONES[score];
+    setTimeout(() => { if (state === "playing") streakEl.textContent = streak > 1 ? "STREAK ×" + streak : ""; }, 1400);
+  }
+}
+
+/* ---------- game flow ---------- */
+function start() {
+  reset();
+  state = "playing";
+  gamesPlayed += 1;
+  store.set("games", gamesPlayed);
+  readyPanel.classList.add("hidden");
+  deadPanel.classList.add("hidden");
+  flip();
+}
+function flip() {
+  player.g = -player.g;
+  player.vy = player.g * FLIP_IMPULSE;
+  player.grounded = false;
+  burst(playerX, player.y, palette().a, 6, 130);
+  sfx.flip();
+}
+function die() {
+  state = "dead";
+  deadAt = performance.now();
+  shake = 14;
+  burst(playerX, player.y, palette().a, 42, 380);
+  burst(playerX, player.y, "#ffffff", 18, 240);
+  sfx.die(); buzz(70);
+  const isBest = score > best;
+  if (isBest) { best = score; store.set("best", best); }
+  bestEl.textContent = "BEST " + best;
+  finalScoreEl.textContent = String(score);
+  newBestEl.style.display = isBest && score > 0 ? "block" : "none";
+  finalStatsEl.textContent = "Best " + best + " · Run #" + gamesPlayed +
+    (score >= best && score > 0 ? " · You are the ceiling now." :
+     best - score <= 3 && score > 0 ? " · So close. One more." : "");
+  setTimeout(() => { if (state === "dead") { deadPanel.classList.remove("hidden"); if (isBest && score > 0) sfx.best(); } }, 420);
+}
+function onTap() {
+  ensureAudio();
+  if (state === "ready") start();
+  else if (state === "playing") flip();
+  else if (state === "dead" && performance.now() - deadAt > 480) start();
+}
+
+/* ---------- update ---------- */
+function update(dt) {
+  for (const s of stars) {
+    s.x -= (state === "playing" ? speed : 26) * s.layer * dt;
+    if (s.x < -4) { s.x = W + 4; s.y = Math.random() * H; }
+  }
+  particles = particles.filter(p => {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; p.life -= p.decay * dt;
+    return p.life > 0;
+  });
+  floaters = floaters.filter(f => { f.y -= 46 * dt; f.life -= dt * 0.9; return f.life > 0; });
+  shake = Math.max(0, shake - dt * 42);
+
+  if (state === "ready") {
+    player.y = floorY - player.r - Math.abs(Math.sin(performance.now() / 380)) * 34 * scale;
+    return;
+  }
+  if (state !== "playing") return;
+
+  elapsed += dt;
+  speed = Math.min(MAX_SPEED, START_SPEED + elapsed * SPEED_RAMP);
+
+  /* player physics */
+  player.vy += player.g * GRAVITY * dt;
+  player.vy = Math.max(-TERMINAL, Math.min(TERMINAL, player.vy));
+  player.y += player.vy * dt;
+  player.squash = Math.max(0, player.squash - dt * 7);
+  const wasGrounded = player.grounded;
+  player.grounded = false;
+  if (player.y >= floorY - player.r) { player.y = floorY - player.r; land(wasGrounded); }
+  if (player.y <= ceilY + player.r) { player.y = ceilY + player.r; land(wasGrounded); }
+  player.trail.push({ x: playerX, y: player.y, life: 1 });
+  if (player.trail.length > 16) player.trail.shift();
+  for (const t of player.trail) { t.x -= speed * dt; t.life -= dt * 3.2; }
+
+  /* spawning + obstacles */
+  spawnIn -= speed * dt;
+  if (spawnIn <= 0) spawnObstacle();
+  for (const o of obstacles) {
+    o.x -= speed * dt;
+    const top = o.side === "floor" ? floorY - o.h : ceilY;
+    if (!o.passed && o.x + o.w < playerX - player.r) {
+      o.passed = true;
+      addScore(1, playerX + 30, player.y - 34, null);
+      const clearance = o.side === "floor" ? (floorY - o.h) - (player.y + player.r)
+                                           : (player.y - player.r) - (ceilY + o.h);
+      if (clearance >= 0 && clearance < NEAR_MISS_PX * scale) {
+        streak += 1;
+        addScore(1, playerX + 44, player.y - 58, "CLOSE! +1");
+        streakEl.textContent = streak > 1 ? "STREAK ×" + streak : "CLOSE!";
+        sfx.close(); buzz(12);
+      }
+    }
+    if (circleHitsRect(playerX, player.y, player.r * 0.82, o.x, top, o.w, o.h)) { die(); return; }
+  }
+  obstacles = obstacles.filter(o => o.x + o.w > -80);
+
+  /* orbs */
+  for (const orb of orbs) {
+    orb.x -= speed * dt;
+    orb.pulse += dt * 6;
+    if (!orb.taken) {
+      const dx = orb.x - playerX, dy = orb.y - player.y;
+      if (dx * dx + dy * dy < Math.pow(orb.r + player.r, 2)) {
+        orb.taken = true;
+        streak += 1;
+        addScore(1, orb.x, orb.y - 26, "+1");
+        burst(orb.x, orb.y, "#fde047", 10, 170);
+        streakEl.textContent = streak > 1 ? "STREAK ×" + streak : "";
+        sfx.orb(streak);
+      }
+    }
+  }
+  orbs = orbs.filter(o => !o.taken && o.x > -60);
+}
+function land(wasGrounded) {
+  if (!wasGrounded && Math.abs(player.vy) > 240) {
+    player.squash = 1;
+    burst(playerX, player.y + player.g * player.r, "rgba(255,255,255,.8)", 5, 110);
+  }
+  player.vy = 0;
+  player.grounded = true;
+}
+function circleHitsRect(cx, cy, r, rx, ry, rw, rh) {
+  const nx = Math.max(rx, Math.min(cx, rx + rw));
+  const ny = Math.max(ry, Math.min(cy, ry + rh));
+  const dx = cx - nx, dy = cy - ny;
+  return dx * dx + dy * dy < r * r;
+}
+
+/* ---------- draw ---------- */
+function roundRect(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function draw() {
+  const p = palette();
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, p.bg2); bg.addColorStop(0.5, p.bg1); bg.addColorStop(1, p.bg2);
+  ctx.fillStyle = bg;
+  ctx.fillRect(-20, -20, W + 40, H + 40);
+
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  for (const s of stars) { ctx.globalAlpha = 0.25 + s.layer * 0.6; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = 1;
+
+  /* rails */
+  for (const [y, flipRail] of [[ceilY, true], [floorY, false]]) {
+    const grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, p.a); grad.addColorStop(1, p.b);
+    ctx.fillStyle = grad;
+    ctx.shadowColor = p.a; ctx.shadowBlur = 18;
+    roundRect(-10, flipRail ? y - 8 : y, W + 20, 8, 4); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,.06)";
+    ctx.fillRect(-10, flipRail ? 0 : y + 8, W + 20, flipRail ? y - 8 : H - y - 8);
+  }
+
+  /* obstacles */
+  for (const o of obstacles) {
+    const top = o.side === "floor" ? floorY - o.h : ceilY;
+    const grad = ctx.createLinearGradient(o.x, top, o.x, top + o.h);
+    grad.addColorStop(0, p.b); grad.addColorStop(1, "#1e1b3a");
+    ctx.fillStyle = grad;
+    ctx.shadowColor = p.b; ctx.shadowBlur = 16;
+    roundRect(o.x, top, o.w, o.h, 9 * scale); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    const capY = o.side === "floor" ? top : top + o.h - 6 * scale;
+    roundRect(o.x + 3, capY, o.w - 6, 6 * scale, 3 * scale); ctx.fill();
+  }
+
+  /* orbs */
+  for (const orb of orbs) {
+    const r = orb.r * (1 + Math.sin(orb.pulse) * 0.16);
+    ctx.fillStyle = "#fde047";
+    ctx.shadowColor = "#facc15"; ctx.shadowBlur = 20;
+    ctx.beginPath(); ctx.arc(orb.x, orb.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    ctx.beginPath(); ctx.arc(orb.x - r * 0.3, orb.y - r * 0.3, r * 0.32, 0, Math.PI * 2); ctx.fill();
+  }
+
+  /* trail + player */
+  if (state !== "dead") {
+    for (const t of player.trail) {
+      if (t.life <= 0) continue;
+      ctx.globalAlpha = t.life * 0.16;
+      ctx.fillStyle = p.a;
+      ctx.beginPath(); ctx.arc(t.x, t.y, player.r * t.life * 0.62, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const squashX = 1 + player.squash * 0.28;
+    const squashY = 1 - player.squash * 0.24;
+    ctx.save();
+    ctx.translate(playerX, player.y);
+    ctx.scale(squashX, squashY);
+    const body = ctx.createRadialGradient(-6, -8, 2, 0, 0, player.r * 1.25);
+    body.addColorStop(0, "#ffffff"); body.addColorStop(0.35, p.a); body.addColorStop(1, p.b);
+    ctx.fillStyle = body;
+    ctx.shadowColor = p.a; ctx.shadowBlur = 28;
+    ctx.beginPath(); ctx.arc(0, 0, player.r, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    /* eye looks toward gravity */
+    ctx.fillStyle = "#0b0e1a";
+    ctx.beginPath(); ctx.arc(player.r * 0.34, player.g * player.r * 0.22, player.r * 0.17, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    /* gravity arrow hint while learning */
+    if (state === "playing" && score < 2) {
+      ctx.fillStyle = "rgba(255,255,255,.75)";
+      ctx.font = "900 " + Math.round(15 * scale) + "px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(player.g > 0 ? "▲ tap to flip up" : "▼ tap to flip down", playerX, player.y + (player.g > 0 ? -44 : 58) * scale);
+    }
+  }
+
+  for (const pt of particles) {
+    ctx.globalAlpha = Math.max(0, pt.life);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.textAlign = "center";
+  for (const f of floaters) {
+    ctx.globalAlpha = Math.max(0, f.life);
+    ctx.fillStyle = f.color;
+    ctx.font = "900 " + Math.round(19 * scale) + "px system-ui, sans-serif";
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000);
+  last = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- input ---------- */
+window.addEventListener("pointerdown", e => {
+  if (e.target.closest && e.target.closest("button, a")) return;
+  e.preventDefault();
+  onTap();
+}, { passive: false });
+window.addEventListener("keydown", e => {
+  if (e.code === "Space" || e.code === "ArrowUp" || e.code === "ArrowDown" || e.code === "KeyW") {
+    e.preventDefault();
+    if (!e.repeat) onTap();
+  }
+});
+document.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+
+function paintMute() { muteBtn.textContent = muted ? "🔇" : "🔊"; }
+paintMute();
+muteBtn.addEventListener("click", () => { muted = !muted; store.set("muted", muted); paintMute(); });
+
+shareBtn.addEventListener("click", async () => {
+  const text = "I scored " + score + " on FLIPFALL (best " + best + "). One tap, flip gravity, don't die. Beat me:";
+  const url = "https://ganeshks.com/flipfall.html";
+  try {
+    if (navigator.share) await navigator.share({ title: "FLIPFALL", text, url });
+    else { await navigator.clipboard.writeText(text + " " + url); shareBtn.textContent = "Copied!"; setTimeout(() => shareBtn.textContent = "Share score", 1600); }
+  } catch (e) { /* user cancelled */ }
+});
+
+bestEl.textContent = "BEST " + best;
+</script>
+</body>
+</html>
