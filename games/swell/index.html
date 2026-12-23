@@ -48,22 +48,25 @@ var CONFIG = {
   // Orb size (radius in px at scale 1)
   RADIUS_MIN: 14,
   RADIUS_MAX: 42,
-  EXPAND_SECONDS: 0.6,    // hold: tiny to full swell
-  SHRINK_SECONDS: 0.35,   // release: full swell to tiny
+  EXPAND_SECONDS: 0.9,    // hold: tiny to full swell
+  SHRINK_SECONDS: 0.55,   // release: full swell to tiny
 
-  // Physics (px/s^2 at unit 1, where unit = viewportHeight / 700)
-  GRAVITY: 1500,
-  BUOYANCY_MAX: 3400,     // buoyancy at full swell; scales with size^exponent
+  // Physics (px/s^2 at unit 1, where unit = viewportHeight / 700).
+  // Deliberately gentle and well damped: the orb should feel floaty and
+  // obedient, never twitchy. Difficulty comes from gates, not fighting physics.
+  GRAVITY: 800,
+  BUOYANCY_MAX: 1900,     // buoyancy at full swell; scales with size^exponent
   BUOYANCY_EXPONENT: 1.15,
-  DRAG: 1.5,              // exponential velocity damping, per second
-  MAX_VY: 560,
+  DRAG: 2.8,              // exponential velocity damping, per second
+  MAX_VY: 380,
 
-  // World speed and gate cadence
-  BASE_SPEED: 215,        // px/s at unit 1, gates 1 to 3
-  SPEED_GROWTH_EARLY: 1.04,  // +4% per gate, gates 4 to 15
+  // World speed and gate cadence. Easy to start: slow, wide, far apart.
+  // Hard to master: speed, squeeze and patterns all arrive later.
+  BASE_SPEED: 175,        // px/s at unit 1, gates 1 to 5
+  SPEED_GROWTH_EARLY: 1.04,  // +4% per gate, gates 6 to 15
   SPEED_GROWTH_LATE: 1.015,  // +1.5% per gate after 15
   SPEED_FACTOR_CAP: 2.1,
-  INTERVAL_START: 1.22,   // seconds between gates, early
+  INTERVAL_START: 1.45,   // seconds between gates, early
   INTERVAL_END: 0.98,     // seconds between gates, late
   GATE_WIDTH: 56,
 
@@ -113,7 +116,7 @@ function radiusForSize(size, scale) {
 // Net vertical acceleration. Positive is down.
 // Anti-camping lives here: at tier 2 or below (size <= 0.39) this is
 // always positive, so a tiny orb physically cannot climb. Hover sits
-// near size 0.49 (tier 3). Real climbing needs tier 4 or 5, which is fat.
+// near size 0.47 (tier 3). Real climbing needs tier 4 or 5, which is fat.
 function netAccel(size) {
   var buoyancy = CONFIG.BUOYANCY_MAX * Math.pow(clamp(size, 0, 1), CONFIG.BUOYANCY_EXPONENT);
   return CONFIG.GRAVITY - buoyancy;
@@ -135,17 +138,19 @@ function stepOrb(state, holding, dt, unit) {
 }
 
 // Gap height as a fraction of viewport height, by gate number (1-based).
+// Gates 1 to 5 are a gentle on-ramp anyone can clear; the squeeze to
+// 22% is where mastery lives.
 function gapFracForGate(gateNumber) {
-  if (gateNumber <= 3) return 0.45;
-  if (gateNumber <= 15) return lerp(0.40, 0.32, (gateNumber - 4) / 11);
-  if (gateNumber <= 30) return lerp(0.29, 0.26, (gateNumber - 16) / 14);
+  if (gateNumber <= 5) return lerp(0.58, 0.50, (gateNumber - 1) / 4);
+  if (gateNumber <= 15) return lerp(0.46, 0.34, (gateNumber - 6) / 9);
+  if (gateNumber <= 30) return lerp(0.30, 0.26, (gateNumber - 16) / 14);
   return Math.max(0.22, lerp(0.24, 0.22, Math.min(1, (gateNumber - 31) / 19)));
 }
 
 function speedFactorForGate(gateNumber) {
   var factor = 1;
-  if (gateNumber > 3) {
-    factor *= Math.pow(CONFIG.SPEED_GROWTH_EARLY, Math.min(gateNumber, 15) - 3);
+  if (gateNumber > 5) {
+    factor *= Math.pow(CONFIG.SPEED_GROWTH_EARLY, Math.min(gateNumber, 15) - 5);
   }
   if (gateNumber > 15) {
     factor *= Math.pow(CONFIG.SPEED_GROWTH_LATE, gateNumber - 15);
@@ -183,12 +188,14 @@ function createGateGenerator(seed) {
 
   function nextCenter(gateNumber, gapFrac) {
     var center;
-    if (gateNumber === 1) center = 0.34;       // high: forces a full swell
-    else if (gateNumber === 2) center = 0.66;  // low: forces a full shrink
-    else if (gateNumber === 3) center = 0.44;
+    if (gateNumber === 1) center = 0.44;       // near start height: just hold a little
+    else if (gateNumber === 2) center = 0.56;  // gentle dip: let go a little
+    else if (gateNumber === 3) center = 0.42;
+    else if (gateNumber === 4) center = 0.58;
+    else if (gateNumber === 5) center = 0.50;
     else {
       if (gateNumber >= 16 && patternLeft <= 0) pickPattern();
-      var maxDelta = gateNumber < 16 ? 0.26 : 0.34;
+      var maxDelta = gateNumber < 10 ? 0.16 : (gateNumber < 16 ? 0.24 : 0.34);
       var delta;
       if (patternLeft > 0 && pattern === 'staircase') {
         delta = patternDir * (0.16 + rng() * 0.10);
@@ -205,7 +212,7 @@ function createGateGenerator(seed) {
       }
       center = prevCenter + delta;
     }
-    if (gateNumber <= 3) center += (rng() - 0.5) * 0.04;
+    if (gateNumber <= 5) center += (rng() - 0.5) * 0.02;
     var margin = gapFrac / 2 + 0.06;
     center = clamp(center, Math.max(0.20, margin), Math.min(0.80, 1 - margin));
     prevCenter = center;
@@ -218,7 +225,7 @@ function createGateGenerator(seed) {
       var centerFrac = nextCenter(gateNumber, gapFrac);
       var hasGem = gateNumber === 1 ? true : rng() < 0.72;
       // Gem sits off-center toward a pillar tip, riskier as gates progress.
-      var gemReach = gateNumber <= 3 ? 0.3 : (gateNumber <= 15 ? 0.62 : 0.8);
+      var gemReach = gateNumber <= 5 ? 0.25 : (gateNumber <= 15 ? 0.62 : 0.8);
       var gemOffset = (rng() * 2 - 1) * gemReach; // -1..1 across the gap
       return {
         number: gateNumber,
@@ -398,7 +405,7 @@ function newGame(seed) {
     generator: createGateGenerator(seed),
     nextGateNumber: 1,
     gates: [],
-    orb: { y: view.h * 0.5, vy: 0, size: 0.15 },
+    orb: { y: view.h * 0.5, vy: 0, size: 0.35 }, // near hover: no lurch on first press
     score: 0,
     streak: 0,
     bestStreakRun: 0,
@@ -448,7 +455,9 @@ function addGate(x) {
 }
 
 function spawnInitialGates() {
-  var x = view.w * 0.8;
+  // First gate starts off-screen: about 1.6s of clear air to learn hold/release
+  // before anything can kill you. It used to arrive in about 0.7s.
+  var x = view.w + 60;
   while (x < view.w + gateSpacing(game.nextGateNumber)) {
     addGate(x);
     x += gateSpacing(game.nextGateNumber);
@@ -458,7 +467,7 @@ function spawnInitialGates() {
 function topUpGates() {
   var last = game.gates[game.gates.length - 1];
   while (!last || last.x < view.w + gateSpacing(game.nextGateNumber)) {
-    var x = last ? last.x + gateSpacing(game.nextGateNumber) : view.w * 0.8;
+    var x = last ? last.x + gateSpacing(game.nextGateNumber) : view.w + 60;
     addGate(x);
     last = game.gates[game.gates.length - 1];
   }
