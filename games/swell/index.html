@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>SWELL: hold to swell, release to shrink</title>
+<meta name="description" content="SWELL is a one-thumb arcade game. Hold to swell and rise, release to shrink and sink. Thread the gates fat for points, thin to survive.">
+<meta name="theme-color" content="#070812">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070812'/%3E%3Ccircle cx='32' cy='32' r='17' fill='%23ffd23e'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23ff3e6c' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #070812;
+    overscroll-behavior: none;
+    position: fixed;
+    inset: 0;
+  }
+  canvas {
+    display: block;
+    position: fixed;
+    inset: 0;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="SWELL game. Hold anywhere to swell and rise, release to shrink and sink."></canvas>
+<script>
+'use strict';
+
+/* ============================================================
+   SWELL
+   Hold to swell and rise. Release to shrink and sink.
+   Altitude and size are the same dial: you cannot climb
+   without getting fat, and you cannot get thin without falling.
+   ============================================================ */
+
+// === PURE LOGIC START (no DOM; unit-testable in Node) ===
+
+var CONFIG = {
+  // Orb size (radius in px at scale 1)
+  RADIUS_MIN: 14,
+  RADIUS_MAX: 42,
+  EXPAND_SECONDS: 0.6,    // hold: tiny to full swell
+  SHRINK_SECONDS: 0.35,   // release: full swell to tiny
+
+  // Physics (px/s^2 at unit 1, where unit = viewportHeight / 700)
+  GRAVITY: 1500,
+  BUOYANCY_MAX: 3400,     // buoyancy at full swell; scales with size^exponent
+  BUOYANCY_EXPONENT: 1.15,
+  DRAG: 1.5,              // exponential velocity damping, per second
+  MAX_VY: 560,
+
+  // World speed and gate cadence
+  BASE_SPEED: 215,        // px/s at unit 1, gates 1 to 3
+  SPEED_GROWTH_EARLY: 1.04,  // +4% per gate, gates 4 to 15
+  SPEED_GROWTH_LATE: 1.015,  // +1.5% per gate after 15
+  SPEED_FACTOR_CAP: 2.1,
+  INTERVAL_START: 1.22,   // seconds between gates, early
+  INTERVAL_END: 0.98,     // seconds between gates, late
+  GATE_WIDTH: 56,
+
+  // Scoring
+  GATE_POINTS: 1,
+  GEM_BASE_POINTS: 10,    // times size tier, times streak multiplier
+  CLOSE_POINTS: 5,
+  RAZOR_POINTS: 15,
+  CLOSE_PX: 10,
+  RAZOR_PX: 4,
+  HITBOX_FORGIVENESS_PX: 2,
+
+  DEATH_FREEZE_SECONDS: 0.4,
+  RAZOR_SLOWMO_SECONDS: 0.08,
+  RAZOR_SLOWMO_SCALE: 0.35
+};
+
+function clamp(value, min, max) {
+  return value < min ? min : (value > max ? max : value);
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+// Deterministic seeded RNG. Same seed, same gate sequence, on any device.
+function mulberry32(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Size s is 0 (tiny) to 1 (full swell). Tier 1 to 5.
+function tierForSize(size) {
+  return Math.min(5, 1 + Math.floor(clamp(size, 0, 1) * 5));
+}
+
+function radiusForSize(size, scale) {
+  return lerp(CONFIG.RADIUS_MIN, CONFIG.RADIUS_MAX, clamp(size, 0, 1)) * scale;
+}
+
+// Net vertical acceleration. Positive is down.
+// Anti-camping lives here: at tier 2 or below (size <= 0.39) this is
+// always positive, so a tiny orb physically cannot climb. Hover sits
+// near size 0.49 (tier 3). Real climbing needs tier 4 or 5, which is fat.
+function netAccel(size) {
+  var buoyancy = CONFIG.BUOYANCY_MAX * Math.pow(clamp(size, 0, 1), CONFIG.BUOYANCY_EXPONENT);
+  return CONFIG.GRAVITY - buoyancy;
+}
+
+// One fixed physics step. state: {y, vy, size}. unit scales px to viewport.
+function stepOrb(state, holding, dt, unit) {
+  if (holding) {
+    state.size = clamp(state.size + dt / CONFIG.EXPAND_SECONDS, 0, 1);
+  } else {
+    state.size = clamp(state.size - dt / CONFIG.SHRINK_SECONDS, 0, 1);
+  }
+  state.vy += netAccel(state.size) * unit * dt;
+  state.vy *= Math.exp(-CONFIG.DRAG * dt);
+  var maxVy = CONFIG.MAX_VY * unit;
+  state.vy = clamp(state.vy, -maxVy, maxVy);
+  state.y += state.vy * dt;
+  return state;
+}
+
+// Gap height as a fraction of viewport height, by gate number (1-based).
+function gapFracForGate(gateNumber) {
+  if (gateNumber <= 3) return 0.45;
+  if (gateNumber <= 15) return lerp(0.40, 0.32, (gateNumber - 4) / 11);
+  if (gateNumber <= 30) return lerp(0.29, 0.26, (gateNumber - 16) / 14);
+  return Math.max(0.22, lerp(0.24, 0.22, Math.min(1, (gateNumber - 31) / 19)));
+}
+
+function speedFactorForGate(gateNumber) {
+  var factor = 1;
+  if (gateNumber > 3) {
+    factor *= Math.pow(CONFIG.SPEED_GROWTH_EARLY, Math.min(gateNumber, 15) - 3);
+  }
+  if (gateNumber > 15) {
+    factor *= Math.pow(CONFIG.SPEED_GROWTH_LATE, gateNumber - 15);
+  }
+  return Math.min(CONFIG.SPEED_FACTOR_CAP, factor);
+}
+
+function intervalForGate(gateNumber) {
+  var t = clamp((gateNumber - 1) / 29, 0, 1);
+  return lerp(CONFIG.INTERVAL_START, CONFIG.INTERVAL_END, t);
+}
+
+// Streak multiplies gem value: streak 0-2 pays x1, 3-5 pays x2, 6+ pays x3.
+function streakGemMultiplier(streak) {
+  if (streak >= 6) return 3;
+  if (streak >= 3) return 2;
+  return 1;
+}
+
+// Gate sequence generator. All positions are fractions of viewport height,
+// so a seed plays identically on phone and desktop.
+function createGateGenerator(seed) {
+  var rng = mulberry32(seed);
+  var prevCenter = 0.5;
+  var pattern = null;      // 'staircase' | 'slalom' | 'squeeze'
+  var patternLeft = 0;
+  var patternDir = 1;
+
+  function pickPattern() {
+    var roll = rng();
+    pattern = roll < 0.4 ? 'staircase' : (roll < 0.75 ? 'slalom' : 'squeeze');
+    patternLeft = 3 + Math.floor(rng() * 3);
+    patternDir = rng() < 0.5 ? -1 : 1;
+  }
+
+  function nextCenter(gateNumber, gapFrac) {
+    var center;
+    if (gateNumber === 1) center = 0.34;       // high: forces a full swell
+    else if (gateNumber === 2) center = 0.66;  // low: forces a full shrink
+    else if (gateNumber === 3) center = 0.44;
+    else {
+      if (gateNumber >= 16 && patternLeft <= 0) pickPattern();
+      var maxDelta = gateNumber < 16 ? 0.26 : 0.34;
+      var delta;
+      if (patternLeft > 0 && pattern === 'staircase') {
+        delta = patternDir * (0.16 + rng() * 0.10);
+        patternLeft -= 1;
+      } else if (patternLeft > 0 && pattern === 'slalom') {
+        delta = patternDir * (0.26 + rng() * 0.10);
+        patternDir = -patternDir;
+        patternLeft -= 1;
+      } else if (patternLeft > 0 && pattern === 'squeeze') {
+        delta = (rng() * 2 - 1) * 0.14;
+        patternLeft -= 1;
+      } else {
+        delta = (rng() * 2 - 1) * maxDelta;
+      }
+      center = prevCenter + delta;
+    }
+    if (gateNumber <= 3) center += (rng() - 0.5) * 0.04;
+    var margin = gapFrac / 2 + 0.06;
+    center = clamp(center, Math.max(0.20, margin), Math.min(0.80, 1 - margin));
+    prevCenter = center;
+    return center;
+  }
+
+  return {
+    nextGate: function (gateNumber) {
+      var gapFrac = gapFracForGate(gateNumber);
+      var centerFrac = nextCenter(gateNumber, gapFrac);
+      var hasGem = gateNumber === 1 ? true : rng() < 0.72;
+      // Gem sits off-center toward a pillar tip, riskier as gates progress.
+      var gemReach = gateNumber <= 3 ? 0.3 : (gateNumber <= 15 ? 0.62 : 0.8);
+      var gemOffset = (rng() * 2 - 1) * gemReach; // -1..1 across the gap
+      return {
+        number: gateNumber,
+        gapFrac: gapFrac,
+        centerFrac: centerFrac,
+        hasGem: hasGem,
+        gemOffset: gemOffset
+      };
+    }
+  };
+}
+
+function generateGateSpecs(seed, count) {
+  var generator = createGateGenerator(seed);
+  var specs = [];
+  for (var i = 1; i <= count; i++) specs.push(generator.nextGate(i));
+  return specs;
+}
+
+// Distance from a point to an axis-aligned rect (0 when inside).
+function pointRectDistance(px, py, rx, ry, rw, rh) {
+  var dx = Math.max(rx - px, 0, px - (rx + rw));
+  var dy = Math.max(ry - py, 0, py - (ry + rh));
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    CONFIG: CONFIG,
+    clamp: clamp,
+    lerp: lerp,
+    mulberry32: mulberry32,
+    tierForSize: tierForSize,
+    radiusForSize: radiusForSize,
+    netAccel: netAccel,
+    stepOrb: stepOrb,
+    gapFracForGate: gapFracForGate,
+    speedFactorForGate: speedFactorForGate,
+    intervalForGate: intervalForGate,
+    streakGemMultiplier: streakGemMultiplier,
+    createGateGenerator: createGateGenerator,
+    generateGateSpecs: generateGateSpecs,
+    pointRectDistance: pointRectDistance
+  };
+}
+
+// === PURE LOGIC END ===
+
+// ---------------- Storage ----------------
+
+var STORAGE_KEYS = {
+  bestScore: 'swell.bestScore',
+  bestStreak: 'swell.bestStreak',
+  bestGate: 'swell.bestGate',
+  closestGraze: 'swell.closestGraze',
+  runs: 'swell.runs',
+  lastPlayedDate: 'swell.lastPlayedDate',
+  dayStreak: 'swell.dayStreak'
+};
+
+function storageGet(key) {
+  try {
+    var value = window.localStorage.getItem(key);
+    return value === null ? null : value;
+  } catch (err) {
+    return null;
+  }
+}
+
+function storageSet(key, value) {
+  try {
+    window.localStorage.setItem(key, String(value));
+  } catch (err) {
+    // Private mode or blocked storage: play on without persistence.
+  }
+}
+
+function storageGetInt(key, fallback) {
+  var raw = storageGet(key);
+  var parsed = raw === null ? NaN : parseInt(raw, 10);
+  return isNaN(parsed) ? fallback : parsed;
+}
+
+function todayString(offsetDays) {
+  var date = new Date();
+  date.setDate(date.getDate() + (offsetDays || 0));
+  var month = String(date.getMonth() + 1).padStart(2, '0');
+  var day = String(date.getDate()).padStart(2, '0');
+  return date.getFullYear() + '-' + month + '-' + day;
+}
+
+function recordRunStart() {
+  storageSet(STORAGE_KEYS.runs, storageGetInt(STORAGE_KEYS.runs, 0) + 1);
+  var last = storageGet(STORAGE_KEYS.lastPlayedDate);
+  var today = todayString(0);
+  if (last === today) return;
+  var dayStreak = last === todayString(-1)
+    ? storageGetInt(STORAGE_KEYS.dayStreak, 0) + 1
+    : 1;
+  storageSet(STORAGE_KEYS.dayStreak, dayStreak);
+  storageSet(STORAGE_KEYS.lastPlayedDate, today);
+}
+
+// ---------------- Audio ----------------
+
+var audio = {
+  ctx: null,
+  muted: false,
+  ensure: function () {
+    if (!this.ctx) {
+      var AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      try {
+        this.ctx = new AudioCtor();
+      } catch (err) {
+        this.ctx = null;
+        return;
+      }
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  },
+  tone: function (freq, seconds, type, volume, slideTo) {
+    if (this.muted || !this.ctx) return;
+    var now = this.ctx.currentTime;
+    var osc = this.ctx.createOscillator();
+    var gain = this.ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + seconds);
+    gain.gain.setValueAtTime(volume || 0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + seconds + 0.02);
+  },
+  gateTick: function (streak) {
+    this.tone(520 + Math.min(streak, 12) * 30, 0.07, 'triangle', 0.05);
+  },
+  gemPing: function (tier) {
+    this.tone(660 + tier * 110, 0.14, 'sine', 0.09, 990 + tier * 140);
+  },
+  grazePing: function (razor) {
+    this.tone(razor ? 1560 : 1180, razor ? 0.22 : 0.14, 'sine', 0.10);
+  },
+  pop: function () {
+    this.tone(320, 0.28, 'sawtooth', 0.12, 55);
+    this.tone(90, 0.32, 'sine', 0.16, 40);
+  }
+};
+
+// ---------------- Game state ----------------
+
+var canvas = document.getElementById('game');
+var ctx = canvas.getContext('2d');
+
+var view = { w: 0, h: 0, unit: 1, radiusScale: 1, orbX: 0 };
+
+var params = new URLSearchParams(window.location.search);
+var challengeSeed = parseInt(params.get('s'), 10);
+var challengeBeat = parseInt(params.get('beat'), 10);
+var isChallenge = !isNaN(challengeSeed);
+var beatTarget = isNaN(challengeBeat) ? null : challengeBeat;
+
+var game = null;
+
+function randomSeed() {
+  return 1 + Math.floor(Math.random() * 999999);
+}
+
+function newGame(seed) {
+  return {
+    state: 'ready', // ready | playing | dying | dead
+    seed: seed,
+    generator: createGateGenerator(seed),
+    nextGateNumber: 1,
+    gates: [],
+    orb: { y: view.h * 0.5, vy: 0, size: 0.15 },
+    score: 0,
+    streak: 0,
+    bestStreakRun: 0,
+    maxTier: 1,
+    gatesPassed: 0,
+    closestGrazeRun: null,
+    particles: [],
+    floaters: [],
+    shake: 0,
+    slowmoLeft: 0,
+    deathTimer: 0,
+    death: null,
+    isNewBest: false,
+    targetBeaten: false,
+    time: 0,
+    bgOffset: 0,
+    shareRect: null,
+    muteRect: null,
+    copiedUntil: 0
+  };
+}
+
+function resetRun(seed) {
+  game = newGame(seed);
+  spawnInitialGates();
+}
+
+function gateWidth() {
+  return CONFIG.GATE_WIDTH * view.radiusScale;
+}
+
+function gateSpacing(gateNumber) {
+  var speed = CONFIG.BASE_SPEED * view.unit * speedFactorForGate(gateNumber);
+  return speed * intervalForGate(gateNumber);
+}
+
+function addGate(x) {
+  var spec = game.generator.nextGate(game.nextGateNumber);
+  game.nextGateNumber += 1;
+  game.gates.push({
+    spec: spec,
+    x: x,
+    passed: false,
+    minClearance: Infinity,
+    gemTaken: false
+  });
+}
+
+function spawnInitialGates() {
+  var x = view.w * 0.8;
+  while (x < view.w + gateSpacing(game.nextGateNumber)) {
+    addGate(x);
+    x += gateSpacing(game.nextGateNumber);
+  }
+}
+
+function topUpGates() {
+  var last = game.gates[game.gates.length - 1];
+  while (!last || last.x < view.w + gateSpacing(game.nextGateNumber)) {
+    var x = last ? last.x + gateSpacing(game.nextGateNumber) : view.w * 0.8;
+    addGate(x);
+    last = game.gates[game.gates.length - 1];
+  }
+}
+
+function gateGeometry(gate) {
+  var gapHeight = gate.spec.gapFrac * view.h;
+  var centerY = gate.spec.centerFrac * view.h;
+  return {
+    gapTop: centerY - gapHeight / 2,
+    gapBottom: centerY + gapHeight / 2,
+    centerY: centerY,
+    gapHeight: gapHeight
+  };
+}
+
+function gemPosition(gate) {
+  var geo = gateGeometry(gate);
+  return {
+    x: gate.x + gateWidth() / 2,
+    y: geo.centerY + gate.spec.gemOffset * (geo.gapHeight / 2)
+  };
+}
+
+function currentGateNumber() {
+  for (var i = 0; i < game.gates.length; i++) {
+    if (!game.gates[i].passed) return game.gates[i].spec.number;
+  }
+  return game.nextGateNumber;
+}
+
+// ---------------- Flow ----------------
+
+function startRun() {
+  game.state = 'playing';
+  recordRunStart();
+}
+
+function restartRun() {
+  var seed = isChallenge ? challengeSeed : randomSeed();
+  resetRun(seed);
+  startRun();
+}
+
+function die(cause, gate, tooFatPx) {
+  var tier = tierForSize(game.orb.size);
+  var gateNumber = gate ? gate.spec.number : currentGateNumber();
+  var line;
+  if (cause === 'pillar' && tooFatPx !== null) {
+    line = 'Popped at x' + tier + ', ' + tooFatPx + 'px too fat for Gate ' + gateNumber;
+  } else if (cause === 'pillar') {
+    line = 'Hit Gate ' + gateNumber + ' at x' + tier + '. Shrank too late.';
+  } else if (cause === 'floor') {
+    line = 'Sank at x' + tier + ' before Gate ' + gateNumber + '. Hold sooner.';
+  } else {
+    line = 'Swelled into the ceiling at x' + tier + ' before Gate ' + gateNumber + '.';
+  }
+
+  game.death = {
+    cause: cause,
+    gate: gateNumber,
+    tier: tier,
+    line: line,
+    score: game.score
+  };
+  game.state = 'dying';
+  game.deathTimer = CONFIG.DEATH_FREEZE_SECONDS;
+  game.shake = Math.max(game.shake, 10);
+  spawnPopParticles();
+  audio.pop();
+  persistResults();
+}
+
+function persistResults() {
+  var bestScore = storageGetInt(STORAGE_KEYS.bestScore, 0);
+  game.isNewBest = game.score > bestScore;
+  storageSet(STORAGE_KEYS.bestScore, Math.max(bestScore, game.score));
+  storageSet(STORAGE_KEYS.bestStreak,
+    Math.max(storageGetInt(STORAGE_KEYS.bestStreak, 0), game.bestStreakRun));
+  storageSet(STORAGE_KEYS.bestGate,
+    Math.max(storageGetInt(STORAGE_KEYS.bestGate, 0), game.death.gate));
+  if (game.closestGrazeRun !== null) {
+    var stored = storageGetInt(STORAGE_KEYS.closestGraze, -1);
+    if (stored < 0 || game.closestGrazeRun < stored) {
+      storageSet(STORAGE_KEYS.closestGraze, game.closestGrazeRun);
+    }
+  }
+}
+
+function shareText() {
+  var graze = game.closestGrazeRun === null
+    ? 'closest graze none'
+    : 'closest graze ' + game.closestGrazeRun + 'px';
+  return 'SWELL ' + game.score +
+    ' · Gate ' + game.death.gate +
+    ' · x' + game.maxTier + ' max' +
+    ' · streak ' + game.bestStreakRun +
+    ' · ' + graze +
+    ' — beat me: https://ganeshks.com/games/swell/?s=' + game.seed +
+    '&beat=' + game.score;
+}
+
+function shareResult() {
+  var text = shareText();
+  function markCopied() {
+    game.copiedUntil = performance.now() + 1800;
+  }
+  if (navigator.share) {
+    navigator.share({ title: 'SWELL', text: text }).then(markCopied, function () {
+      copyToClipboard(text, markCopied);
+    });
+  } else {
+    copyToClipboard(text, markCopied);
+  }
+}
+
+function copyToClipboard(text, done) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () {
+      fallbackCopy(text);
+      done();
+    });
+  } else {
+    fallbackCopy(text);
+    done();
+  }
+}
+
+function fallbackCopy(text) {
+  var area = document.createElement('textarea');
+  area.value = text;
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  try {
+    document.execCommand('copy');
+  } catch (err) {
+    // Clipboard unavailable; the share line stays on the death card.
+  }
+  document.body.removeChild(area);
+}
+
+// ---------------- Particles and floaters ----------------
+
+function spawnParticles(x, y, count, color, speed) {
+  for (var i = 0; i < count; i++) {
+    var angle = Math.random() * Math.PI * 2;
+    var velocity = (0.3 + Math.random() * 0.7) * speed;
+    game.particles.push({
+      x: x,
+      y: y,
+      vx: Math.cos(angle) * velocity,
+      vy: Math.sin(angle) * velocity,
+      life: 0.45 + Math.random() * 0.4,
+      age: 0,
+      radius: 2 + Math.random() * 3.5,
+      color: color
+    });
+  }
+}
+
+function spawnPopParticles() {
+  spawnParticles(view.orbX, game.orb.y, 42, orbColor(game.orb.size), 340 * view.unit);
+  spawnParticles(view.orbX, game.orb.y, 18, '#ffffff', 200 * view.unit);
+}
+
+function addFloater(text, x, y, color, size) {
+  game.floaters.push({ text: text, x: x, y: y, color: color, size: size, age: 0, life: 0.85 });
+}
+
+function updateEffects(dt) {
+  var i;
+  for (i = game.particles.length - 1; i >= 0; i--) {
+    var p = game.particles[i];
+    p.age += dt;
+    if (p.age >= p.life) {
+      game.particles.splice(i, 1);
+      continue;
+    }
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 500 * view.unit * dt;
+    p.vx *= Math.exp(-2.2 * dt);
+  }
+  for (i = game.floaters.length - 1; i >= 0; i--) {
+    var f = game.floaters[i];
+    f.age += dt;
+    f.y -= 46 * view.unit * dt;
+    if (f.age >= f.life) game.floaters.splice(i, 1);
+  }
+  game.shake = Math.max(0, game.shake - dt * 42);
+}
+
+// ---------------- Update ----------------
+
+var input = { pointers: {}, space: false };
+
+function isHolding() {
+  return input.space || Object.keys(input.pointers).length > 0;
+}
+
+function updatePlaying(dt) {
+  var orb = game.orb;
+  stepOrb(orb, isHolding(), dt, view.unit);
+  var tier = tierForSize(orb.size);
+  if (tier > game.maxTier) game.maxTier = tier;
+  var radius = radiusForSize(orb.size, view.radiusScale);
+
+  var speed = CONFIG.BASE_SPEED * view.unit *
+    speedFactorForGate(Math.max(1, game.gatesPassed + 1));
+  game.bgOffset = (game.bgOffset + speed * dt) % 48;
+
+  var i;
+  for (i = 0; i < game.gates.length; i++) {
+    game.gates[i].x -= speed * dt;
+  }
+  while (game.gates.length && game.gates[0].x + gateWidth() < -80) {
+    game.gates.shift();
+  }
+  topUpGates();
+
+  // Trail at high tiers: being fat should look fast and dangerous.
+  if (tier >= 4 && Math.random() < 0.55) {
+    game.particles.push({
+      x: view.orbX - radius * 0.8,
+      y: orb.y + (Math.random() - 0.5) * radius,
+      vx: -speed * 0.55,
+      vy: (Math.random() - 0.5) * 30,
+      life: 0.32,
+      age: 0,
+      radius: 2 + Math.random() * 3,
+      color: orbColor(orb.size)
+    });
+  }
+
+  if (orb.y - radius <= 0) {
+    orb.y = radius;
+    die('ceiling', null, null);
+    return;
+  }
+  if (orb.y + radius >= view.h) {
+    orb.y = view.h - radius;
+    die('floor', null, null);
+    return;
+  }
+
+  for (i = 0; i < game.gates.length; i++) {
+    var gate = game.gates[i];
+    if (gate.passed) continue;
+    var geo = gateGeometry(gate);
+    var width = gateWidth();
+
+    collectGemIfTouched(gate, radius, tier);
+
+    var overlapsX = gate.x - radius < view.orbX && view.orbX < gate.x + width + radius;
+    if (overlapsX) {
+      var clearance = Math.min(
+        pointRectDistance(view.orbX, orb.y, gate.x, -view.h, width, view.h + geo.gapTop),
+        pointRectDistance(view.orbX, orb.y, gate.x, geo.gapBottom, width, view.h)
+      ) - radius;
+      if (clearance < gate.minClearance) gate.minClearance = clearance;
+
+      if (clearance < -CONFIG.HITBOX_FORGIVENESS_PX) {
+        var tooFat = null;
+        if (orb.y > geo.gapTop && orb.y < geo.gapBottom) {
+          var verticalClearance = Math.min(
+            orb.y - geo.gapTop - radius,
+            geo.gapBottom - orb.y - radius
+          );
+          tooFat = Math.max(1, Math.ceil(-verticalClearance));
+        }
+        die('pillar', gate, tooFat);
+        return;
+      }
+    }
+
+    if (gate.x + width < view.orbX - radius) {
+      passGate(gate, tier);
+    }
+  }
+
+  if (beatTarget !== null && !game.targetBeaten && game.score > beatTarget) {
+    game.targetBeaten = true;
+    addFloater('TARGET BEATEN', view.orbX + 70, orb.y - radius - 26, '#7CFC9B', 22);
+    audio.grazePing(true);
+  }
+}
+
+function collectGemIfTouched(gate, radius, tier) {
+  if (!gate.spec.hasGem || gate.gemTaken) return;
+  var gem = gemPosition(gate);
+  var gemRadius = 9 * view.radiusScale;
+  var dx = gem.x - view.orbX;
+  var dy = gem.y - game.orb.y;
+  if (dx * dx + dy * dy > Math.pow(radius + gemRadius * 0.7, 2)) return;
+
+  gate.gemTaken = true;
+  var points = CONFIG.GEM_BASE_POINTS * tier * streakGemMultiplier(game.streak);
+  game.score += points;
+  if (tier >= 3) bumpStreak();
+  addFloater('+' + points, gem.x, gem.y - 18, '#ffd23e', 20);
+  spawnParticles(gem.x, gem.y, 12, '#ffd23e', 170 * view.unit);
+  audio.gemPing(tier);
+}
+
+function bumpStreak() {
+  game.streak += 1;
+  if (game.streak > game.bestStreakRun) game.bestStreakRun = game.streak;
+}
+
+function passGate(gate, tier) {
+  gate.passed = true;
+  game.gatesPassed += 1;
+  game.score += CONFIG.GATE_POINTS;
+
+  var clearance = gate.minClearance;
+  if (isFinite(clearance) && clearance >= 0) {
+    var rounded = Math.round(clearance);
+    if (game.closestGrazeRun === null || rounded < game.closestGrazeRun) {
+      game.closestGrazeRun = rounded;
+    }
+  }
+
+  var grazed = isFinite(clearance) && clearance <= CONFIG.CLOSE_PX;
+  if (grazed) {
+    var razor = clearance <= CONFIG.RAZOR_PX;
+    var points = razor ? CONFIG.RAZOR_POINTS : CONFIG.CLOSE_POINTS;
+    game.score += points;
+    bumpStreak();
+    addFloater(
+      (razor ? 'RAZOR! +' : 'CLOSE! +') + points,
+      view.orbX + 64,
+      game.orb.y - radiusForSize(game.orb.size, view.radiusScale) - 22,
+      razor ? '#ff3e6c' : '#4de3ff',
+      razor ? 30 : 24
+    );
+    spawnParticles(view.orbX, game.orb.y, razor ? 20 : 10, razor ? '#ff3e6c' : '#4de3ff', 220 * view.unit);
+    if (razor) {
+      game.shake = Math.max(game.shake, 6);
+      game.slowmoLeft = CONFIG.RAZOR_SLOWMO_SECONDS;
+    }
+    audio.grazePing(razor);
+  } else if (tier <= 2) {
+    // Tiny and safe: the streak dies. Safe play must not pay.
+    game.streak = 0;
+  }
+  audio.gateTick(game.streak);
+}
+
+function update(dt) {
+  game.time += dt;
+  updateEffects(dt);
+  if (game.state === 'ready') {
+    game.orb.y = view.h * 0.5 + Math.sin(game.time * 2.2) * 10 * view.unit;
+    game.orb.size = 0.3 + Math.sin(game.time * 2.2) * 0.12;
+  } else if (game.state === 'playing') {
+    var scale = game.slowmoLeft > 0 ? CONFIG.RAZOR_SLOWMO_SCALE : 1;
+    if (game.slowmoLeft > 0) game.slowmoLeft -= dt;
+    // Fixed 120Hz substeps keep collision and graze math honest.
+    var step = 1 / 120;
+    var remaining = dt * scale;
+    while (remaining > 0 && game.state === 'playing') {
+      var slice = Math.min(step, remaining);
+      updatePlaying(slice);
+      remaining -= slice;
+    }
+  } else if (game.state === 'dying') {
+    game.deathTimer -= dt;
+    if (game.deathTimer <= 0) game.state = 'dead';
+  }
+}
+
+// ---------------- Drawing ----------------
+
+var TIER_COLORS = ['#ffffff', '#ffe9a8', '#ffd23e', '#ff8a3e', '#ff3e3e'];
+
+function orbColor(size) {
+  return TIER_COLORS[tierForSize(size) - 1];
+}
+
+function font(weight, size) {
+  return weight + ' ' + Math.round(size) + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+}
+
+function drawBackground() {
+  var gradient = ctx.createLinearGradient(0, 0, 0, view.h);
+  gradient.addColorStop(0, '#0b0d24');
+  gradient.addColorStop(0.55, '#070812');
+  gradient.addColorStop(1, '#12081f');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, view.w, view.h);
+
+  ctx.fillStyle = 'rgba(120, 140, 255, 0.16)';
+  var spacing = 48;
+  for (var x = -game.bgOffset; x < view.w + spacing; x += spacing) {
+    for (var y = spacing / 2; y < view.h; y += spacing) {
+      ctx.beginPath();
+      ctx.arc(x, y, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Floor and ceiling are lethal; make that readable.
+  ctx.fillStyle = 'rgba(255, 62, 108, 0.55)';
+  ctx.fillRect(0, 0, view.w, 3);
+  ctx.fillRect(0, view.h - 3, view.w, 3);
+}
+
+function drawPillar(x, y, width, height, tipAtBottom) {
+  if (height <= 0) return;
+  var gradient = ctx.createLinearGradient(x, 0, x + width, 0);
+  gradient.addColorStop(0, '#241448');
+  gradient.addColorStop(0.5, '#3b1d7a');
+  gradient.addColorStop(1, '#1a0f38');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(x, y, width, height);
+
+  ctx.strokeStyle = 'rgba(77, 227, 255, 0.75)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 1, y + 1, width - 2, height - 2);
+
+  // Spiked tip pointing into the gap.
+  var tipY = tipAtBottom ? y + height : y;
+  var dir = tipAtBottom ? 1 : -1;
+  var spike = 12 * view.radiusScale;
+  ctx.fillStyle = '#ff3e6c';
+  ctx.beginPath();
+  var teeth = 3;
+  for (var i = 0; i < teeth; i++) {
+    var tx = x + (width / teeth) * i;
+    ctx.moveTo(tx, tipY);
+    ctx.lineTo(tx + width / teeth / 2, tipY + dir * spike);
+    ctx.lineTo(tx + width / teeth, tipY);
+  }
+  ctx.fill();
+}
+
+function drawGates() {
+  for (var i = 0; i < game.gates.length; i++) {
+    var gate = game.gates[i];
+    if (gate.x > view.w + 80 || gate.x + gateWidth() < -80) continue;
+    var geo = gateGeometry(gate);
+    drawPillar(gate.x, 0, gateWidth(), geo.gapTop, true);
+    drawPillar(gate.x, geo.gapBottom, gateWidth(), view.h - geo.gapBottom, false);
+
+    if (gate.spec.hasGem && !gate.gemTaken) {
+      var gem = gemPosition(gate);
+      var pulse = 1 + Math.sin(game.time * 6 + gate.spec.number) * 0.14;
+      var r = 9 * view.radiusScale * pulse;
+      ctx.save();
+      ctx.shadowColor = '#ffd23e';
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = '#ffd23e';
+      ctx.beginPath();
+      ctx.moveTo(gem.x, gem.y - r);
+      ctx.lineTo(gem.x + r * 0.72, gem.y);
+      ctx.lineTo(gem.x, gem.y + r);
+      ctx.lineTo(gem.x - r * 0.72, gem.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+function drawOrb() {
+  if (game.state === 'dying' || game.state === 'dead') return;
+  var orb = game.orb;
+  var radius = radiusForSize(orb.size, view.radiusScale);
+  var tier = tierForSize(orb.size);
+
+  // Squash and stretch from velocity and size change.
+  var stretch = clamp(orb.vy / (CONFIG.MAX_VY * view.unit), -1, 1) * 0.16;
+  var squashX = 1 - stretch * 0.55 + (isHolding() && game.state === 'playing' ? 0.05 : 0);
+  var squashY = 1 + stretch;
+
+  ctx.save();
+  ctx.translate(view.orbX, orb.y);
+  ctx.scale(squashX, squashY);
+  ctx.shadowColor = orbColor(orb.size);
+  ctx.shadowBlur = 24 + tier * 5;
+  var gradient = ctx.createRadialGradient(-radius * 0.35, -radius * 0.35, radius * 0.15, 0, 0, radius);
+  gradient.addColorStop(0, '#ffffff');
+  gradient.addColorStop(0.45, orbColor(orb.size));
+  gradient.addColorStop(1, TIER_COLORS[Math.min(4, tier)]);
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Eyes look toward travel; panic grows with tier.
+  var eyeOffset = radius * 0.34;
+  var eyeY = -radius * 0.12 + clamp(orb.vy / (CONFIG.MAX_VY * view.unit), -1, 1) * radius * 0.14;
+  var eyeR = Math.max(2.4, radius * (tier >= 4 ? 0.13 : 0.10));
+  ctx.fillStyle = '#14102b';
+  ctx.beginPath();
+  ctx.arc(eyeOffset * 0.55, eyeY, eyeR, 0, Math.PI * 2);
+  ctx.arc(eyeOffset * 1.35, eyeY, eyeR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  if (game.state === 'playing' && tier >= 2) {
+    ctx.fillStyle = orbColor(orb.size);
+    ctx.font = font('800', 15 * view.radiusScale + 4);
+    ctx.textAlign = 'center';
+    ctx.fillText('x' + tier, view.orbX, orb.y + radius + 22);
+  }
+}
+
+function drawEffects() {
+  var i;
+  for (i = 0; i < game.particles.length; i++) {
+    var p = game.particles[i];
+    ctx.globalAlpha = clamp(1 - p.age / p.life, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.textAlign = 'center';
+  for (i = 0; i < game.floaters.length; i++) {
+    var f = game.floaters[i];
+    ctx.globalAlpha = clamp(1 - f.age / f.life, 0, 1);
+    ctx.fillStyle = f.color;
+    ctx.font = font('900', f.size * view.radiusScale + 4);
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawHud() {
+  var top = 18 + safeTopInset();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255,255,255,0.72)';
+  ctx.font = font('700', 14);
+  var best = storageGetInt(STORAGE_KEYS.bestScore, 0);
+  ctx.fillText('BEST ' + best, 16, top + 14);
+  var dayStreak = storageGetInt(STORAGE_KEYS.dayStreak, 0);
+  if (dayStreak > 1) ctx.fillText('DAY STREAK ' + dayStreak, 16, top + 36);
+
+  if (game.state === 'playing' || game.state === 'dying') {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = font('900', Math.min(64, view.w * 0.16));
+    ctx.fillText(String(game.score), view.w / 2, top + 54);
+
+    ctx.font = font('800', 15);
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    var line = 'GATE ' + currentGateNumber();
+    if (game.streak > 0) {
+      line += '   STREAK ' + game.streak + '   GEMS x' + streakGemMultiplier(game.streak);
+    }
+    ctx.fillText(line, view.w / 2, top + 80);
+
+    if (beatTarget !== null) {
+      ctx.fillStyle = game.targetBeaten ? '#7CFC9B' : '#ffd23e';
+      ctx.font = font('800', 15);
+      ctx.fillText(game.targetBeaten ? 'TARGET BEATEN' : 'BEAT ' + beatTarget, view.w / 2, top + 104);
+    }
+  }
+
+  drawMuteButton(top);
+}
+
+function safeTopInset() {
+  // Canvas is full-bleed; keep HUD clear of notches with a modest inset.
+  return view.h > view.w ? 12 : 0;
+}
+
+function drawMuteButton(top) {
+  var size = 40;
+  var x = view.w - size - 12;
+  var y = top;
+  game.muteRect = { x: x, y: y, w: size, h: size };
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  roundRect(x, y, size, size, 12);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = font('800', 17);
+  ctx.textAlign = 'center';
+  ctx.fillText(audio.muted ? '✕' : '♪', x + size / 2, y + size / 2 + 6);
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawReady() {
+  var cx = view.w / 2;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = font('900', Math.min(72, view.w * 0.19));
+  ctx.fillText('SWELL', cx, view.h * 0.20);
+
+  ctx.font = font('700', Math.min(18, view.w * 0.045 + 4));
+  ctx.fillStyle = 'rgba(255,255,255,0.82)';
+  ctx.fillText('Hold to swell and rise.', cx, view.h * 0.20 + 38);
+  ctx.fillText('Release to shrink and sink.', cx, view.h * 0.20 + 62);
+  ctx.fillStyle = '#ffd23e';
+  ctx.fillText('Fat scores. Fat pops.', cx, view.h * 0.20 + 92);
+
+  if (beatTarget !== null) {
+    ctx.fillStyle = '#ffd23e';
+    ctx.font = font('900', 20);
+    ctx.fillText('BEAT ' + beatTarget, cx, view.h * 0.20 + 126);
+  }
+
+  var pulse = 1 + Math.sin(game.time * 5) * 0.07;
+  ctx.save();
+  ctx.translate(cx, view.h * 0.74);
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = '#4de3ff';
+  ctx.font = font('900', Math.min(44, view.w * 0.12));
+  ctx.fillText('HOLD', 0, 0);
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.font = font('600', 14);
+  ctx.fillText('touch, mouse, or space', cx, view.h * 0.74 + 34);
+}
+
+function drawDeathCard() {
+  var cardW = Math.min(view.w - 36, 380);
+  var cardH = 432;
+  var x = (view.w - cardW) / 2;
+  var y = Math.max(14, (view.h - cardH) / 2);
+  var cardScale = Math.min(1, (view.h - 28) / cardH);
+
+  ctx.fillStyle = 'rgba(4, 4, 14, 0.55)';
+  ctx.fillRect(0, 0, view.w, view.h);
+
+  ctx.save();
+  ctx.translate(view.w / 2, y + cardH / 2);
+  ctx.scale(cardScale, cardScale);
+  ctx.translate(-view.w / 2, -(y + cardH / 2));
+  ctx.save();
+  ctx.fillStyle = 'rgba(16, 14, 38, 0.96)';
+  ctx.strokeStyle = 'rgba(77, 227, 255, 0.55)';
+  ctx.lineWidth = 2;
+  roundRect(x, y, cardW, cardH, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  var cx = view.w / 2;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff3e6c';
+  ctx.font = font('900', 34);
+  ctx.fillText('POP!', cx, y + 48);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = font('900', 64);
+  ctx.fillText(String(game.score), cx, y + 112);
+
+  if (game.isNewBest) {
+    ctx.fillStyle = '#ffd23e';
+    ctx.font = font('900', 16);
+    ctx.fillText('NEW BEST', cx, y + 138);
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.font = font('700', 15);
+    ctx.fillText('BEST ' + storageGetInt(STORAGE_KEYS.bestScore, 0), cx, y + 138);
+  }
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = font('700', Math.min(16, cardW * 0.045));
+  wrapText(game.death.line, cx, y + 168, cardW - 40, 21);
+
+  var graze = game.closestGrazeRun === null ? '-' : game.closestGrazeRun + 'px';
+  var stats = [
+    ['Gate', String(game.death.gate)],
+    ['Max tier', 'x' + game.maxTier],
+    ['Best streak', String(game.bestStreakRun)],
+    ['Closest graze', graze]
+  ];
+  var colW = (cardW - 48) / 2;
+  for (var i = 0; i < stats.length; i++) {
+    var col = i % 2;
+    var row = Math.floor(i / 2);
+    var sx = x + 24 + col * colW + colW / 2;
+    var sy = y + 222 + row * 52;
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.font = font('700', 12);
+    ctx.fillText(stats[i][0].toUpperCase(), sx, sy);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = font('900', 24);
+    ctx.fillText(stats[i][1], sx, sy + 28);
+  }
+
+  var buttonW = cardW - 64;
+  var buttonH = 52;
+  var buttonX = cx - buttonW / 2;
+  var buttonY = y + cardH - 92;
+  game.shareRect = {
+    x: cx + (buttonX - cx) * cardScale,
+    y: (y + cardH / 2) + (buttonY - (y + cardH / 2)) * cardScale,
+    w: buttonW * cardScale,
+    h: buttonH * cardScale
+  };
+  ctx.fillStyle = '#ffd23e';
+  roundRect(buttonX, buttonY, buttonW, buttonH, 16);
+  ctx.fill();
+  ctx.fillStyle = '#14102b';
+  ctx.font = font('900', 19);
+  var label = performance.now() < game.copiedUntil ? 'COPIED. SEND IT.' : 'SHARE CHALLENGE';
+  ctx.fillText(label, cx, buttonY + 34);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.72)';
+  ctx.font = font('700', 15);
+  ctx.fillText('Tap anywhere else to retry', cx, y + cardH - 16);
+  ctx.restore();
+  ctx.restore();
+}
+
+function wrapText(text, cx, y, maxWidth, lineHeight) {
+  var words = text.split(' ');
+  var lines = [];
+  var line = '';
+  for (var i = 0; i < words.length; i++) {
+    var test = line ? line + ' ' + words[i] : words[i];
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = words[i];
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  for (var j = 0; j < lines.length; j++) {
+    ctx.fillText(lines[j], cx, y + j * lineHeight);
+  }
+}
+
+function draw() {
+  ctx.save();
+  if (game.shake > 0) {
+    ctx.translate(
+      (Math.random() - 0.5) * game.shake,
+      (Math.random() - 0.5) * game.shake
+    );
+  }
+  drawBackground();
+  drawGates();
+  drawOrb();
+  drawEffects();
+  ctx.restore();
+
+  drawHud();
+  if (game.state === 'ready') drawReady();
+  if (game.state === 'dead') drawDeathCard();
+}
+
+// ---------------- Input ----------------
+
+function pointInRect(x, y, rect) {
+  return rect && x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+}
+
+function pressStart(x, y, pointerId) {
+  audio.ensure();
+
+  if (pointInRect(x, y, game.muteRect)) {
+    audio.muted = !audio.muted;
+    return;
+  }
+  if (game.state === 'dead' && pointInRect(x, y, game.shareRect)) {
+    shareResult();
+    return;
+  }
+  if (game.state === 'dying') return;
+
+  input.pointers[pointerId] = true;
+  if (game.state === 'ready') startRun();
+  else if (game.state === 'dead') restartRun();
+}
+
+function pressEnd(pointerId) {
+  delete input.pointers[pointerId];
+}
+
+canvas.addEventListener('pointerdown', function (event) {
+  event.preventDefault();
+  canvas.setPointerCapture(event.pointerId);
+  pressStart(event.clientX, event.clientY, event.pointerId);
+});
+canvas.addEventListener('pointerup', function (event) {
+  event.preventDefault();
+  pressEnd(event.pointerId);
+});
+canvas.addEventListener('pointercancel', function (event) {
+  pressEnd(event.pointerId);
+});
+canvas.addEventListener('contextmenu', function (event) {
+  event.preventDefault();
+});
+document.addEventListener('touchmove', function (event) {
+  event.preventDefault();
+}, { passive: false });
+document.addEventListener('gesturestart', function (event) {
+  event.preventDefault();
+});
+
+window.addEventListener('keydown', function (event) {
+  if (event.code !== 'Space' || event.repeat) return;
+  event.preventDefault();
+  audio.ensure();
+  if (game.state === 'dying') return;
+  input.space = true;
+  if (game.state === 'ready') startRun();
+  else if (game.state === 'dead') restartRun();
+});
+window.addEventListener('keyup', function (event) {
+  if (event.code !== 'Space') return;
+  event.preventDefault();
+  input.space = false;
+});
+window.addEventListener('blur', function () {
+  input.pointers = {};
+  input.space = false;
+});
+
+// ---------------- Sizing and main loop ----------------
+
+function resize() {
+  var oldH = view.h || window.innerHeight;
+  view.w = window.innerWidth;
+  view.h = window.innerHeight;
+  view.unit = view.h / 700;
+  view.radiusScale = clamp(Math.min(view.w, view.h) / 420, 0.8, 1.15);
+  view.orbX = view.w * 0.32;
+
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(view.w * dpr);
+  canvas.height = Math.round(view.h * dpr);
+  canvas.style.width = view.w + 'px';
+  canvas.style.height = view.h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  if (game && oldH > 0) {
+    game.orb.y = clamp(game.orb.y * (view.h / oldH), 0, view.h);
+  }
+}
+
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function () {
+  setTimeout(resize, 60);
+});
+
+resize();
+resetRun(isChallenge ? challengeSeed : randomSeed());
+
+var lastTimestamp = performance.now();
+function frame(now) {
+  var dt = Math.min((now - lastTimestamp) / 1000, 0.05);
+  lastTimestamp = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
