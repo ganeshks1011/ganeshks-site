@@ -198,25 +198,32 @@ function frameGarden(animate){const b=gardenBounds();
  // Tablet/desktop: fill the width (bed larger, less empty grass).
  const zCap=VW>=700?1.7:1.08;
  const z=Math.max(.16,Math.min(zCap,Math.min(VW/w,(VH-150)/h)));
- camTarget={x:cx,y:cy,z};if(!animate||reduced){S.cam={...camTarget};camTarget=null}}
+ camTarget={x:cx,y:cy,z};homeCam={x:cx,y:cy};if(!animate||reduced){S.cam={...camTarget};camTarget=null}}
 function drawSprite(name,cx,bottomY,w){const im=imgs[name];if(!im||!im.complete||!im.naturalWidth)return;
  const h=w*im.naturalHeight/im.naturalWidth,[sx,sy]=toScreen(cx,bottomY);if(sx<-w||sx>VW+w||sy<-w*2||sy>VH+w)return;
  ctx.drawImage(im,sx-w*S.cam.z/2,sy-h*S.cam.z,w*S.cam.z,h*S.cam.z)}
 function seeded(n){let x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
 function polyPath(pts){ctx.beginPath();pts.forEach((p,i)=>{const s=toScreen(p[0],p[1]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])});ctx.closePath()}
 
-let horizonY=198,grassGrad=null;
-function buildBackdropCache(){horizonY=Math.max(150,Math.min(210,Math.round(VH*.30)));
+let horizonY=198,baseHorizon=198,grassGrad=null,grassGradY=-999,homeCam={x:205,y:470},parX=0,parY=0;
+// Depth layers move with the camera at a fraction of foreground speed, same
+// direction: backdrop (sun/mountains) 0.35, far forest 0.45, near canopy 0.60,
+// landmarks/land 1.0. Relative motion reads as depth instead of a fixed
+// picture that the tree slides across.
+function backdropParallax(){const dx=-(S.cam.x-homeCam.x)*S.cam.z,dy=-(S.cam.y-homeCam.y)*S.cam.z;
+ parX=Math.max(-112,Math.min(112,dx*.35));parY=Math.max(-34,Math.min(20,dy*.20));
+ return{parX,parY,dx,dy}}
+function buildBackdropCache(){baseHorizon=Math.max(150,Math.min(210,Math.round(VH*.30)));horizonY=baseHorizon;
  grassGrad=null;
  if(!backdropImg.complete||!backdropImg.naturalWidth){backdropCache=null;return}
- const stripH=horizonY+58,stripW=VW+96;
+ const stripH=baseHorizon+118,stripW=VW+280;
  const c=document.createElement('canvas');c.width=stripW*DPR;c.height=stripH*DPR;
  const g=c.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);
  g.fillStyle='#f6e5bd';g.fillRect(0,0,stripW,stripH);
  // cover-crop the pixel strip: sun right of torii, mountains behind horizon only
  const bh=stripH+48,bw=Math.max(bh*backdropImg.naturalWidth/backdropImg.naturalHeight,stripW);
  g.imageSmoothingEnabled=false;
- g.drawImage(backdropImg,bw>stripW?-bw*.14:0,14,bw,bh);
+ g.drawImage(backdropImg,(bw>stripW?-bw*.14:0)+36,14,bw,bh); // sun right of torii, clear of sakura pan path
  g.imageSmoothingEnabled=true;
  // colour-grade backdrop greens toward grass olive + atmospheric haze
  g.globalCompositeOperation='overlay';g.fillStyle='rgba(132,155,73,.55)';g.fillRect(0,0,stripW,stripH);
@@ -226,18 +233,19 @@ function buildBackdropCache(){horizonY=Math.max(150,Math.min(210,Math.round(VH*.
  g.fillStyle=hz;g.fillRect(0,0,stripW,stripH);
  // alpha-fade bottom edge into land: no hard seam
  g.globalCompositeOperation='destination-out';
- let fd=g.createLinearGradient(0,horizonY-52,0,stripH);
+ let fd=g.createLinearGradient(0,baseHorizon-52,0,baseHorizon+58);
  fd.addColorStop(0,'rgba(0,0,0,0)');fd.addColorStop(.65,'rgba(0,0,0,.55)');fd.addColorStop(1,'rgba(0,0,0,1)');
- g.fillStyle=fd;g.fillRect(0,horizonY-52,stripW,stripH-horizonY+52);
+ g.fillStyle=fd;g.fillRect(0,baseHorizon-52,stripW,110);
  g.globalCompositeOperation='source-over';
  backdropCache=c}
-function drawBackdrop(){horizonY=Math.max(150,Math.min(210,Math.round(VH*.30)));
+function drawBackdrop(){baseHorizon=Math.max(150,Math.min(210,Math.round(VH*.30)));
+ backdropParallax();horizonY=baseHorizon+parY;
  ctx.fillStyle='#849b49';ctx.fillRect(0,0,VW,VH);
+ ctx.fillStyle='#f6e5bd';ctx.fillRect(0,0,VW,Math.max(0,parY+16));
  if(!backdropCache)buildBackdropCache();
  if(backdropCache){
-  const par=Math.max(-34,Math.min(34,-(S.cam.x-205)*.05));
   ctx.save();ctx.beginPath();ctx.rect(0,0,VW,horizonY+58);ctx.clip();
-  ctx.drawImage(backdropCache,-48+par,0,VW+96,horizonY+58);
+  ctx.drawImage(backdropCache,-140+parX,parY,VW+280,baseHorizon+118);
   ctx.restore();
  }else{ctx.fillStyle='#f6e5bd';ctx.fillRect(0,0,VW,horizonY)}}
 let canopyCache=null;
@@ -252,14 +260,33 @@ function drawCanopyEdge(){
    const im=imgs[i%3===0?'bush_small':'bush'];if(!im||!im.complete||!im.naturalWidth)continue;
    const h=w*im.naturalHeight/im.naturalWidth;g.drawImage(im,sx-w/2,sy-h,w,h)}
   canopyCache=c}
- const off=((S.cam.x*.10)%56+56)%56;
- ctx.drawImage(canopyCache,-56-off,horizonY-60,VW+112,96)}
+ const dx=-(S.cam.x-homeCam.x)*S.cam.z;
+ const offFar=((dx*.45)%56+56)%56,offNear=((dx*.60)%56+56)%56;
+ // distant forest layer (0.45) hazier + higher, near canopy (0.60) in front:
+ // landmark bases sit behind/inside these, never floating over sky.
+ ctx.save();ctx.globalAlpha=.34;
+ ctx.drawImage(canopyCache,-56+offFar-28,horizonY-86,VW+112,78);
+ ctx.globalAlpha=.92;
+ ctx.drawImage(canopyCache,-56+offNear,horizonY-58,VW+112,96);
+ ctx.restore();
+ // atmospheric haze band where forest meets mountains
+ const hz=ctx.createLinearGradient(0,horizonY-96,0,horizonY+22);
+ hz.addColorStop(0,'rgba(246,229,189,0)');hz.addColorStop(.55,'rgba(246,229,189,.20)');hz.addColorStop(1,'rgba(246,229,189,0)');
+ ctx.fillStyle=hz;ctx.fillRect(0,horizonY-96,VW,118);
+ const tg=ctx.createLinearGradient(0,horizonY-26,0,horizonY+64);
+ tg.addColorStop(0,'rgba(132,155,73,0)');tg.addColorStop(.45,'rgba(132,155,73,.34)');tg.addColorStop(1,'rgba(132,155,73,0)');
+ ctx.fillStyle=tg;ctx.fillRect(0,horizonY-26,VW,90);
+ // irregular olive scallops over the grass-tile top edge: no straight seam
+ const soff=((dx*.60)%34+34)%34;
+ for(let x=-40+soff;x<VW+40;x+=34){const sd=seeded(Math.round((x-soff)/34)*7+3);
+  ctx.fillStyle='rgba(122,146,64,.50)';ctx.beginPath();
+  ctx.ellipse(x,horizonY+2+sd*18,30,11+sd*6,0,0,7);ctx.fill()}}
 function drawGrass(){const[wx0,wy0]=toWorld(0,horizonY),[wx1,wy1]=toWorld(VW,VH);
- if(!grassGrad){grassGrad=ctx.createLinearGradient(0,horizonY-54,0,horizonY+36);
+ if(!grassGrad||Math.abs(horizonY-grassGradY)>2){grassGradY=horizonY;grassGrad=ctx.createLinearGradient(0,horizonY-54,0,horizonY+36);
   grassGrad.addColorStop(0,'rgba(132,155,73,0)');grassGrad.addColorStop(.62,'rgba(132,155,73,.72)');grassGrad.addColorStop(1,'#849b49')}
  ctx.fillStyle=grassGrad;ctx.fillRect(0,horizonY-54,VW,VH-horizonY+54);
  ctx.save();ctx.beginPath();ctx.rect(0,horizonY-12,VW,VH-horizonY+12);ctx.clip();
- const tw=190,th=150,startRow=Math.floor((wy0-300)/(th/2)),endRow=Math.ceil((wy1+200)/(th/2));
+ const tw=190,th=150,startRow=Math.floor((wy0-300)/(th/2)),endRow=Math.ceil((wy1+420)/(th/2));
  for(let r=startRow;r<endRow;r++){const y=r*(th/2),off=(r%2)?tw/2:0;
   for(let x=Math.floor((wx0-300)/tw)*tw;x<wx1+300;x+=tw)
    drawSprite(((r+Math.round(x/tw))%3===0)?'grass_tile2':'grass_tile',x+off+tw/2,y+th,tw*1.02)}
@@ -355,6 +382,24 @@ function decorList(){const b=gardenBounds(),cx=(b.minX+b.maxX)/2;
  ['flowers',b.minX-5,592,42],['rocks',cx+87,b.minY-26,46],['stones',b.maxX-39,Math.max(600,b.maxY+60),58],
  ['lantern',b.maxX+7,Math.max(656,b.maxY+110),42],
  ['paddy',b.minX+3,Math.max(752,b.maxY+170),160],['fence',b.minX+77,Math.max(742,b.maxY+160),84],['gardener',b.minX-21,b.minY+88,54]]}
+function drawDecor(d){const[name,x,y,w]=d,im=imgs[name];
+ const[sx,sy]=toScreen(x,y),z=S.cam.z;
+ if(sx<-w*z||sx>VW+w*z||sy<-w*2*z||sy>VH+w*z)return;
+ const tall=(name==='sakura_tree'||name==='torii'||name==='bamboo'||name==='lantern');
+ if(tall&&im&&im.complete&&im.naturalWidth){
+  const h=w*im.naturalHeight/im.naturalWidth,top=sy-h*z;
+  // warm rim/haze behind the crown when it crosses mountain/sun: natural
+  // occlusion with atmosphere, not a hard sticker cut-out.
+  if(top<horizonY+24){const k=Math.min(1,(horizonY+24-top)/120);
+   const rg=ctx.createRadialGradient(sx,top+h*z*.34,4,sx,top+h*z*.34,w*z*.78);
+   rg.addColorStop(0,'rgba(255,214,150,'+(.30*k)+')');rg.addColorStop(.6,'rgba(246,229,189,'+(.14*k)+')');rg.addColorStop(1,'rgba(246,229,189,0)');
+   ctx.fillStyle=rg;ctx.beginPath();ctx.arc(sx,top+h*z*.34,w*z*.78,0,7);ctx.fill()}
+  // soft contact shadow + ground haze so the base reads planted in forest/grass
+  ctx.fillStyle='rgba(31,47,41,.26)';ctx.beginPath();
+  ctx.ellipse(sx+w*z*.06,sy-2*z,w*z*.40,Math.max(3,w*z*.10),0,0,7);ctx.fill();
+  ctx.fillStyle='rgba(246,229,189,.12)';ctx.beginPath();
+  ctx.ellipse(sx,sy-6*z,w*z*.48,Math.max(4,w*z*.15),0,0,7);ctx.fill()}
+ drawSprite(name,x,y,w)}
 let drawQueued=false;function draw(){if(drawQueued)return;drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;drawNow()})}
 function drawNow(){if(!VW)return;
  if(camTarget){S.cam.x+=(camTarget.x-S.cam.x)*.12;S.cam.y+=(camTarget.y-S.cam.y)*.12;S.cam.z+=(camTarget.z-S.cam.z)*.12;
@@ -362,7 +407,7 @@ function drawNow(){if(!VW)return;
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,VW,VH);
  drawBackdrop();drawGrass();drawCanopyEdge();drawFrontierGhost();
  S.cells.forEach(drawSoilCell);
- const items=[];decorList().forEach(d=>items.push({y:d[2],fn:()=>drawSprite(d[0],d[1],d[2],d[3])}));
+ const items=[];decorList().forEach(d=>items.push({y:d[2],fn:()=>drawDecor(d)}));
  S.cells.forEach(c=>{const p=cellCentre(c);items.push({y:p[1]+24,fn:()=>drawCrop(c)})});
  const fp=frontierPos();items.push({y:fp[1]+8,fn:drawSign});
  items.sort((a,b)=>a.y-b.y).forEach(i=>i.fn());
@@ -516,11 +561,17 @@ function showPicker(ci,sx,sy){selected=ci;picker.innerHTML='';
 
 // ---- input: iOS-robust touch, swipe harvest, drag-paint, pan ----
 let ptr=null,pinch=null,lastGrassTap=0;
-function clampCam(){if(S.cells.length>18)return;const b=gardenBounds(),cx=(b.minX+b.maxX)/2;
- S.cam.x=Math.max(cx-170,Math.min(cx+170,S.cam.x));
- const maxY=b.minY+(VH*.52-horizonY-18)/S.cam.z;
- const minY=b.maxY-(VH-110-VH*.52)/S.cam.z;
- S.cam.y=Math.max(Math.min(430,minY),Math.min(S.cam.y,Math.max(430,maxY)))}
+function clampCam(){const b=gardenBounds(),cx=(b.minX+b.maxX)/2,n=S.cells.length;
+ const spanX=n<=18?128:Math.max(240,(b.maxX-b.minX)/2);
+ S.cam.x=Math.max(cx-spanX,Math.min(cx+spanX,S.cam.x));
+ // Sky clamp: panning up may lift crowns over mountains (natural, hazed) but
+ // landmark bases (b.minY-58) never rise above the forest band, so nothing
+ // floats over the sun. Large gardens skip it: north landmarks are offscreen
+ // when viewing the south, and the clamp would block reaching new land.
+ const skyMax=(b.minY-58)+(VH*.52-(baseHorizon+2))/S.cam.z;
+ const lo=Math.min(homeCam.y,b.maxY-(VH-110-VH*.52)/S.cam.z);
+ const hi=Math.max(homeCam.y,n<=35?skyMax:b.maxY);
+ S.cam.y=Math.max(lo,Math.min(hi,S.cam.y))}
 function signAt(wx,wy){const fp=frontierPos();
  return Math.abs(wx-fp[0])<62&&wy>fp[1]-30&&wy<fp[1]+96}
 function cellAt(wx,wy){
@@ -592,7 +643,7 @@ function tap(sx,sy){closeSheets();hidePicker();const[wx,wy]=toWorld(sx,sy);
    toast(CROPS[cell.crop].name+' growing 🌱 ripe in '+secs+'s')}}}
 resize();frameGarden(false);syncHUD();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.cells.length<=18)frameGarden(true)});addEventListener('focus',()=>{if(S.cells.length<=18&&S.cam.z<.7)frameGarden(true)});
 window.__bloom={get state(){return S},sell,buyLand,plant,openSheet,closeSheets,tap,cellCentre,cellPoly,gridPoint,cellAt,signAt,gardenBounds,frontierPos,frontierCell,toScreen,toWorld,frameGarden,price,priceFor,bulkHarvest,bulkPlant,demandCap,draw,drawNow,
- setArmed(k){armedSeed=k},showPicker,hidePicker,reset(){S=freshState();save();frameGarden(false);draw()}};
+ setArmed(k){armedSeed=k},showPicker,hidePicker,clampCam,decorList,backdropParallax,get horizon(){return horizonY},get homeCam(){return homeCam},reset(){S=freshState();save();frameGarden(false);draw()}};
 if(location.search.includes('test=1')){
  const out=[];const ok=(n,c)=>out.push((c?'PASS':'FAIL')+' '+n);
  S=freshState();save();frameGarden(false);draw();
