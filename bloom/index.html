@@ -19,9 +19,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #orderChip{position:absolute;right:12px;top:calc(72px + env(safe-area-inset-top));width:calc(50% - 18px);height:42px;z-index:5;background:#35241fd9;border:2px solid #e9b842;border-radius:14px;padding:4px 10px;color:#f6e5bd;font-size:11px;line-height:1.25;font-weight:800;pointer-events:none;white-space:nowrap;overflow:hidden}
 #ready{position:absolute;left:50%;top:47%;width:138px;height:34px;padding:0;touch-action:manipulation;transform:translate(-50%,-100%);z-index:4;background:#39251f;color:#f6e5bd;border:2px solid #e9b842;border-radius:999px;font-weight:900;letter-spacing:.04em;font-size:11px;box-shadow:0 2px 0 #1f150f;cursor:pointer}
 #ready.pulse{animation:pulse .4s}
-#hint{pointer-events:none;position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:4;background:#1f2f29d9;color:#f6e5bd;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;white-space:nowrap;max-width:94%}
+#hint{pointer-events:none;position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:4;background:#1f2f29d9;color:#f6e5bd;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;white-space:nowrap;max-width:94%}
 #hint:after{content:'';position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:7px solid transparent;border-top-color:#1f2f29;border-bottom:0}
 #armed{display:none;position:absolute;left:12px;bottom:136px;z-index:8;background:#405535;color:#f6e5bd;border:2px solid #1f150f;border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer}
+#scaleBar{display:none;position:absolute;left:10px;right:10px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:8;gap:7px;align-items:stretch}
+#scaleBar button{flex:1;border:2px solid #1f150f;border-radius:14px;background:#39251fe8;color:#f6e5bd;font-weight:900;font-size:12px;padding:9px 2px;cursor:pointer;touch-action:manipulation}
+#scaleBar button:disabled{opacity:.45}
+#minimap{position:static;flex:0 0 76px;width:76px;height:52px;border:2px solid #1f150f;border-radius:12px;background:#405535e8;cursor:pointer;touch-action:manipulation}
 #frontier{display:none;position:absolute;right:12px;bottom:136px;z-index:4;background:#964732;color:#fff;border:2px solid #1f150f;border-radius:999px;padding:8px 13px;font-weight:800;cursor:pointer}
 #zoom{position:absolute;right:10px;top:190px;opacity:.82;z-index:4;display:flex;flex-direction:column;gap:8px}
 #zoom button{width:46px;height:46px;border-radius:12px;border:2px solid rgba(31,21,15,.65);background:rgba(57,37,31,.72);color:#f6e5bd;font-size:19px;font-weight:900;cursor:pointer}
@@ -61,6 +65,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 <div id="goal"></div><div id="orderChip"></div>
 <button id="ready">READY TO SELL · 3</button><div id="newLand">NEW LAND 🌸</div><div id="picker"></div>
 <div id="zoom"><button id="zin">+</button><button id="zout">−</button></div>
+<div id="scaleBar"><button id="harvestAllBtn">🧺 Harvest</button><button id="plantAllBtn">🌱 Plant empty</button><button id="jumpSignBtn">🪧 Sign</button><canvas id="minimap" width="152" height="104" aria-label="Garden map"></canvas></div>
 <button id="armed"></button><button id="frontier">40 ● new land →</button>
 <div id="hint">Swipe ripe crops to sell ✿</div><div id="toast"></div>
 <div id="bottom">
@@ -101,11 +106,20 @@ const CROPS={
  kabocha:{name:'Kabocha',cost:12,sell:32,sprite:'kabocha',time:'tomorrow',grow:60000},
  sakura_ajisai:{name:'Sakura Ajisai',cost:0,sell:40,sprite:'ajisai',time:'tonight',grow:25000,special:true}};
 const FEATURED=['ichigo','ajisai','kabocha','wildflower'][Math.floor(Date.now()/86400000)%4];
-const PRICES=[40,55,75,100,130,170,220,285,370,480,620,800];
-// Frontier cells extend the SAME bed grid: [col,row] adjacent around 3x3, then rings.
-const FRONTIER=[[3,1],[3,2],[3,0],[3,3],[4,1],[4,2],[4,0],[4,3],[5,1],[5,2],[5,0],[5,3],[2,3],[1,3],[0,3],[-1,1],[-1,2],[-1,0],[-1,3],[6,1],[6,2],[2,4],[1,4],[0,4],[6,0],[6,3]];
+// Land price (mechanics council): first patch scripted 40, then gentle quadratic.
+// price(N owned)=round5(40+14(N-9)+0.06(N-9)^2): 55@10, 175@18, 1570@90.
+function priceFor(n){if(n<=9)return 40;const d=n-9;return Math.round((40+14*d+0.06*d*d)/5)*5}
+// Frontier extends SAME bed grid in bands to a 10x9 garden (90), then keeps
+// growing rows east/south forever. First three preserve original east signs.
+const EXPANSION=(()=>{const first=[[3,1],[3,2],[3,0]],seen=new Set(first.map(c=>c.join(','))),rest=[];
+ for(let row=0;row<40;row++)for(let col=0;col<14;col++){if(col<3&&row<3)continue;const k=col+','+row;if(seen.has(k))continue;
+  rest.push([col,row])}
+ rest.sort((a,b)=>{const ba=Math.max(a[0]-2,a[1]-2),bb=Math.max(b[0]-2,b[1]-2);
+  return ba-bb||a[1]-b[1]||a[0]-b[0]});
+ return first.concat(rest)})();
+const FRONTIER=EXPANSION; // legacy name for v1 migration
 function freshState(){const now=Date.now();const mk=(c,r,crop,stage,dt)=>({col:c,row:r,crop,stage,ripeAt:dt?now+dt:undefined});
- return{coins:60,frontier:0,orderFilled:false,goal:{sold:0,bought:0,planted:0,done:false},
+ return{coins:60,frontier:0,orderFilled:false,lastCrop:'ichigo',soldDay:'',soldCount:0,soldSpecies:{},goal:{sold:0,bought:0,planted:0,done:false},
  cam:{x:205,y:438,z:.92},
  cells:[mk(0,0,'ichigo','ripe'),mk(1,0,'kabocha','ripe'),mk(2,0,'ajisai','ripe'),
  mk(0,1,'ichigo','young',45000),mk(1,1,'ajisai','young',60000),mk(2,1,null,'empty'),
@@ -118,10 +132,20 @@ try{const v2=JSON.parse(localStorage.getItem('bloom-v2'));if(v2&&v2.cells)S=v2;e
   (v1.owned||[]).forEach(o=>{const f=FRONTIER[o.fi%FRONTIER.length];S.cells.push({col:f[0],row:f[1],crop:o.crop,stage:o.stage,ripeAt:o.ripeAt})});
  }else S=freshState()}}catch(e){S=freshState()}
 if(!S.goal)S.goal={sold:0,bought:0,planted:0,done:false};
+{const seen=new Set();S.cells=S.cells.filter(c=>{const k=c.col+','+c.row;if(seen.has(k))return false;seen.add(k);return true});
+ S.frontier=Math.max(0,S.cells.length-9);if((S.goal.tier||0)>10){S.goal={sold:0,bought:0,planted:0,tier:0,done:false}}S.goal.baseSold=S.goal.baseSold||0;S.goal.baseBought=S.goal.baseBought||0;S.goal.basePlanted=S.goal.basePlanted||0;S.lastCrop=S.lastCrop||'ichigo';S.soldDay=S.soldDay||'';S.soldCount=S.soldCount||0;S.soldSpecies=S.soldSpecies||{}}
 function save(){try{localStorage.setItem('bloom-v2',JSON.stringify(S))}catch(e){}}
 let selected=null,armedSeed=null,particles=[],reveal=null,chain={n:0,at:0},bee={x:0,y:0,t:0},camTarget=null;
 function readyCount(){return S.cells.filter(c=>c.stage==='ripe').length}
-function price(){return PRICES[Math.min(S.frontier,PRICES.length-1)]+Math.max(0,S.frontier-PRICES.length+1)*180}
+function price(){return priceFor(S.cells.length)}
+function demandCap(){return Math.ceil(Math.max(15,Math.ceil(1.15*S.cells.length))*(S.cells.length>=18?1.2:1))} // stall +20%
+function speciesCap(){return Math.max(8,Math.ceil(0.6*S.cells.length))}
+function demandValue(cell){const today=new Date().toDateString();
+ if(S.soldDay!==today){S.soldDay=today;S.soldCount=0;S.soldSpecies={}}
+ const full=S.soldCount<demandCap()&&(S.soldSpecies[cell.crop]||0)<speciesCap();
+ S.soldCount++;S.soldSpecies[cell.crop]=(S.soldSpecies[cell.crop]||0)+1;
+ if(full)return sellValue(cell);
+ return Math.max(CROPS[cell.crop].cost+1,Math.floor(sellValue(cell)/2))}
 function sellValue(cell){const base=CROPS[cell.crop].sell;return cell.crop===FEATURED?Math.round(base*1.3):base}
 function ripeIchigo(){return S.cells.filter(c=>c.crop==='ichigo'&&c.stage==='ripe')}
 function syncArmed(){const e=document.getElementById('armed');e.style.display=armedSeed?'':'none';if(armedSeed)e.textContent='🌱 '+CROPS[armedSeed].name+' armed · tap to stop'}
@@ -131,9 +155,18 @@ function syncHUD(){syncArmed();document.getElementById('coins').textContent=S.co
  if(r&&S.cells.length){let top=1e9,cx=0;S.cells.forEach(c=>{const p=cellPoly(c.col,c.row);top=Math.min(top,p[0][1],p[1][1]);cx+=cellCentre(c)[0]});cx/=S.cells.length;
   const sp=toScreen(cx,top);el.style.left=Math.max(76,Math.min(VW-76,sp[0]))+'px';el.style.top=Math.max(150,Math.min(VH-170,sp[1]-34))+'px'}
  document.getElementById('frontier').textContent=price()+' ● new land →';
- const g=S.goal;document.getElementById('goal').innerHTML='🎯 TODAY\'S GOAL<br>Sell '+Math.min(g.sold,3+(g.tier||0)*4)+'/'+(3+(g.tier||0)*4)+' · Buy '+Math.min(g.bought,1+(g.tier||0))+'/'+(1+(g.tier||0))+' · Plant '+Math.min(g.planted,2+(g.tier||0)*3)+'/'+(2+(g.tier||0)*3);
+ const g=S.goal;document.getElementById('goal').innerHTML='🎯 GOAL '+(g.tier?'★'+g.tier+' ':'')+'<br>Sell '+Math.min(g.sold-(g.baseSold||0),3+(g.tier||0)*4)+'/'+(3+(g.tier||0)*4)+' Buy '+Math.min(g.bought-(g.baseBought||0),1+(g.tier||0))+'/'+(1+(g.tier||0))+' Plant '+Math.min(g.planted-(g.basePlanted||0),2+(g.tier||0)*3)+'/'+(2+(g.tier||0)*3);
  document.getElementById('orderChip').innerHTML=S.orderFilled?'🧺 AIKO\'S ORDER<br>Thank you 🍓':
   '🧺 AIKO · Strawberry '+Math.min(ripeIchigo().length,2)+'/2<br>Reward 52 coins';
+ const sb=document.getElementById('scaleBar'),showScale=S.cells.length>=18||r>=8;
+ sb.style.display=showScale?'flex':'none';
+ if(showScale){document.getElementById('harvestAllBtn').textContent=(S.cells.length>=35?'🐱 ':'🧺 ')+'Harvest '+r;
+  document.getElementById('harvestAllBtn').disabled=!r;
+  const empty=S.cells.filter(c=>c.stage==='empty').length;
+  document.getElementById('plantAllBtn').textContent='🌱 Plant mix '+empty;
+  document.getElementById('plantAllBtn').disabled=!empty;
+  document.getElementById('jumpSignBtn').textContent='🪧 '+price()+' land';
+  drawMinimap()}
  document.getElementById('seedInfo').textContent='☀ Featured '+CROPS[FEATURED].name+' +30% today · tap to plant, drag-paint more.'}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2300)}
 function hint(t){document.getElementById('hint').textContent=t}
@@ -148,8 +181,9 @@ function pluck(f){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)
 function gridPoint(col,row){return[84+74*col-8*row+5.333*col*row,388+52*row]}
 function cellPoly(col,row){return[gridPoint(col,row),gridPoint(col+1,row),gridPoint(col+1,row+1),gridPoint(col,row+1)]}
 function cellCentre(cell){const p=cellPoly(cell.col,cell.row);return[(p[0][0]+p[2][0])/2,(p[0][1]+p[2][1])/2]}
-function frontierCell(){const f=FRONTIER[S.frontier%FRONTIER.length];const ring=Math.floor(S.frontier/FRONTIER.length);
- return{col:f[0]+ring,row:f[1]+ring*2}}
+function frontierCell(){const owned=new Set(S.cells.map(c=>c.col+','+c.row));
+ for(const f of EXPANSION)if(!owned.has(f[0]+','+f[1]))return{col:f[0],row:f[1]};
+ return{col:14,row:40}}
 function frontierPos(){return cellCentre(frontierCell())}
 function toScreen(x,y){return[(x-S.cam.x)*S.cam.z+VW/2,(y-S.cam.y)*S.cam.z+VH*.52]}
 function toWorld(sx,sy){return[(sx-VW/2)/S.cam.z+S.cam.x,(sy-VH*.52)/S.cam.z+S.cam.y]}
@@ -158,10 +192,10 @@ function frameGarden(animate){let pts=[];S.cells.forEach(c=>pts.push(...cellPoly
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
  const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2-40;
  const w=Math.max(...xs)-Math.min(...xs)+150,h=Math.max(...ys)-Math.min(...ys)+260;
- const z=Math.max(.5,Math.min(1.05,Math.min(VW/w,VH/h)));
+ const z=Math.max(.16,Math.min(1.05,Math.min(VW/w,VH/h)));
  camTarget={x:cx,y:cy,z};if(!animate||reduced){S.cam={...camTarget};camTarget=null}}
 function drawSprite(name,cx,bottomY,w){const im=imgs[name];if(!im||!im.complete||!im.naturalWidth)return;
- const h=w*im.naturalHeight/im.naturalWidth,[sx,sy]=toScreen(cx,bottomY);
+ const h=w*im.naturalHeight/im.naturalWidth,[sx,sy]=toScreen(cx,bottomY);if(sx<-w||sx>VW+w||sy<-w*2||sy>VH+w)return;
  ctx.drawImage(im,sx-w*S.cam.z/2,sy-h*S.cam.z,w*S.cam.z,h*S.cam.z)}
 function seeded(n){let x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
 function polyPath(pts){ctx.beginPath();pts.forEach((p,i)=>{const s=toScreen(p[0],p[1]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])});ctx.closePath()}
@@ -177,23 +211,26 @@ function drawBackdrop(){const g=ctx.createLinearGradient(0,0,0,215);g.addColorSt
   ctx.fillStyle='rgba(98,122,61,.5)';ctx.beginPath();ctx.ellipse(x-r*.3,y-r*.35,r*.55,r*.3,0,0,7);ctx.fill()}}
 function drawGrass(){const[wx0,wy0]=toWorld(0,150),[wx1,wy1]=toWorld(VW,VH);
  ctx.fillStyle='#849b49';ctx.fillRect(0,198,VW,VH-198);ctx.save();ctx.beginPath();ctx.rect(0,198,VW,VH-198);ctx.clip();
- const tw=190,th=150,startRow=Math.max(2,Math.floor((wy0-300)/(th/2))),endRow=Math.ceil((wy1+200)/(th/2));
+ const tw=190,th=150,startRow=Math.floor((wy0-300)/(th/2)),endRow=Math.ceil((wy1+200)/(th/2));
  for(let r=startRow;r<endRow;r++){const y=r*(th/2),off=(r%2)?tw/2:0;
   for(let x=Math.floor((wx0-300)/tw)*tw;x<wx1+300;x+=tw)
    drawSprite(((r+Math.round(x/tw))%3===0)?'grass_tile2':'grass_tile',x+off+tw/2,y+th,tw*1.02)}
  ctx.restore();
  for(let i=0;i<58;i++){const x=-260+seeded(i*3)*980,y=250+seeded(i*3+1)*980;
-  if(S.cells.some(c=>{const p=cellCentre(c);return Math.abs(x-p[0])<70&&Math.abs(y-p[1])<50}))continue;
+  if(x>40&&x<gridPoint(Math.max(...S.cells.map(c=>c.col))+1,0)[0]&&y>360&&y<gridPoint(0,Math.max(...S.cells.map(c=>c.row))+1)[1])continue;
   const[sx,sy]=toScreen(x,y);if(sx<-60||sx>VW+60||sy<170||sy>VH+60)continue;
   drawSprite(i%11===0?'flowers_purple':(i%8===0?'flowers':'tuft'),x,y,i%8===0?32:38)}}
-function drawSoilCell(cell){const pts=cellPoly(cell.col,cell.row);
+const BIOME_SOIL=['#765039','#765039','#7a5a3a','#6e5638','#6b4f36','#7d5c35','#755234','#68502f','#5f4c2e'];
+function drawSoilCell(cell){const cc=cellCentre(cell),cs=toScreen(cc[0],cc[1]);
+ if(cs[0]<-90||cs[0]>VW+90||cs[1]<-70||cs[1]>VH+70)return;
+ const pts=cellPoly(cell.col,cell.row);
  let revealK=1;if(reveal&&reveal.col===cell.col&&reveal.row===cell.row)revealK=Math.min(1,(Date.now()-reveal.t)/650);
  const fresh=cell.freshUntil&&Date.now()<cell.freshUntil;
- polyPath(pts);ctx.fillStyle=fresh?'#986344':'#765039';ctx.fill();
+ polyPath(pts);ctx.fillStyle=fresh?'#986344':(BIOME_SOIL[Math.min(cell.row,BIOME_SOIL.length-1)]||'#765039');ctx.fill();
  ctx.save();polyPath(pts);ctx.clip();
  const c=cellCentre(cell);if(revealK<1){const[sx,sy]=toScreen(c[0],c[1]);ctx.beginPath();ctx.arc(sx,sy,90*revealK*S.cam.z,0,7);ctx.clip()}
  // irregular earth clusters, seeded per cell (no board stripes/dots)
- for(let i=0;i<14;i++){const sd=seeded(cell.col*31+cell.row*57+i*7),sd2=seeded(cell.col*17+cell.row*43+i*11);
+ for(let i=0;i<(S.cam.z<.45?5:14);i++){const sd=seeded(cell.col*31+cell.row*57+i*7),sd2=seeded(cell.col*17+cell.row*43+i*11);
   const wx=c[0]+(sd-.5)*62,wy=c[1]+(sd2-.5)*38,[sx,sy]=toScreen(wx,wy);
   ctx.fillStyle=i%3?'rgba(152,99,68,.34)':'rgba(80,51,38,.30)';
   ctx.beginPath();ctx.ellipse(sx,sy,(7+sd*11)*S.cam.z,(3.5+sd2*5)*S.cam.z,sd,0,7);ctx.fill()}
@@ -215,7 +252,7 @@ function drawSoilCell(cell){const pts=cellPoly(cell.col,cell.row);
 function drawFrontierGhost(){const f=frontierCell(),pts=cellPoly(f.col,f.row);
  polyPath(pts);ctx.fillStyle='rgba(246,229,189,.22)';ctx.fill();
  ctx.save();ctx.strokeStyle='rgba(246,229,189,.95)';ctx.lineWidth=3;ctx.setLineDash([8,7]);polyPath(pts);ctx.stroke();ctx.restore()}
-function drawCrop(cell){const[cx,cy]=cellCentre(cell);
+function drawCrop(cell){const[cx,cy]=cellCentre(cell);const cs=toScreen(cx,cy);if(cs[0]<-80||cs[0]>VW+80||cs[1]<-90||cs[1]>VH+80)return;
  if(cell.stage==='empty'){const[sx,sy]=toScreen(cx,cy),z=S.cam.z;
   ctx.strokeStyle='rgba(246,229,189,.75)';ctx.lineWidth=2*z;ctx.beginPath();ctx.ellipse(sx,sy,13*z,7*z,0,0,7);ctx.stroke();
   ctx.strokeStyle='#a9b75e';ctx.lineWidth=2.4*z;ctx.beginPath();ctx.moveTo(sx,sy+3*z);ctx.lineTo(sx,sy-8*z);
@@ -237,7 +274,7 @@ function drawCrop(cell){const[cx,cy]=cellCentre(cell);
   const[sx,sy]=toScreen(cx+26,cy-30);ctx.fillStyle='rgba(53,36,31,.75)';ctx.beginPath();ctx.arc(sx,sy,11*S.cam.z,0,7);ctx.fill();
   ctx.strokeStyle='#a9b75e';ctx.lineWidth=3*S.cam.z;ctx.beginPath();ctx.arc(sx,sy,8*S.cam.z,-1.57,-1.57+k*6.28);ctx.stroke();
   ctx.font=(11*S.cam.z)+'px system-ui';ctx.textAlign='center';ctx.fillText('🌱',sx,sy+4*S.cam.z)}}
-function drawSign(){const f=frontierCell(),c=frontierPos(),corner=gridPoint(f.col+1,f.row+1);const[sx,sy]=toScreen(corner[0]-6,corner[1]-2);const z=S.cam.z;
+function drawSign(){const f=frontierCell(),c=frontierPos(),corner=gridPoint(f.col+1,f.row+1);const[sx,sy]=toScreen(corner[0]-6,corner[1]-2);const z=Math.max(S.cam.z,.42);
  ctx.strokeStyle='#60443a';ctx.lineWidth=7*z;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx,sy-46*z);ctx.stroke();
  const w=84*z,h=42*z;ctx.fillStyle='#f3d9a4';ctx.strokeStyle='#7a4a21';ctx.lineWidth=3*z;
  ctx.beginPath();ctx.roundRect(sx-w/2,sy-88*z,w,h,7*z);ctx.fill();ctx.stroke();
@@ -258,17 +295,21 @@ function drawBee(){const[x,y]=beePos(),[sx,sy]=toScreen(x,y),z=S.cam.z;
  ctx.font='800 '+Math.max(10,11*z)+'px system-ui';const tw=ctx.measureText('Bee bonus').width+16;
  ctx.fillStyle='rgba(57,37,31,.88)';ctx.beginPath();ctx.roundRect(sx-tw/2,sy+24*z,tw,20,10);ctx.fill();
  ctx.fillStyle='#f6e5bd';ctx.textAlign='center';ctx.fillText('Bee bonus',sx,sy+24*z+14)}
-const DECOR=[['stones',225,352,86],['lantern',262,306,44],['sakura_tree',52,326,178],['torii',205,312,112],
- ['bamboo',348,336,132],['pond',382,432,205],['lantern',36,392,50],['bush',18,580,84],
- ['flowers_bush',330,716,76],['flowers',52,600,52],['rocks',300,372,64],['stones',302,612,74],
- ['lantern',362,668,56],['paddy',46,802,302],['fence',158,792,128],['gardener',42,478,66]];
+function decorList(){const maxCol=Math.max(...S.cells.map(c=>c.col)),maxRow=Math.max(...S.cells.map(c=>c.row));
+ const east=gridPoint(maxCol+1,1)[0],south=gridPoint(0,maxRow+1)[1];
+ return [['stones',225,352,86],['lantern',262,306,44],['sakura_tree',52,326,178],['torii',205,312,112],
+ ['bamboo',Math.max(348,east+92),336,132],['pond',Math.max(382,east+128),432,205],['lantern',36,392,50],
+ ['bush',18,Math.max(580,south+36),84],['flowers_bush',Math.max(330,east+74),Math.max(716,south+150),76],
+ ['flowers',52,600,52],['rocks',300,372,64],['stones',Math.max(302,east+48),Math.max(612,south+70),74],
+ ['lantern',Math.max(362,east+108),Math.max(668,south+118),56],
+ ['paddy',46,Math.max(802,south+252),302],['fence',158,Math.max(792,south+242),128],['gardener',42,478,66]]}
 function draw(){if(!VW)return;
  if(camTarget){S.cam.x+=(camTarget.x-S.cam.x)*.12;S.cam.y+=(camTarget.y-S.cam.y)*.12;S.cam.z+=(camTarget.z-S.cam.z)*.12;
   if(Math.abs(camTarget.x-S.cam.x)<1&&Math.abs(camTarget.z-S.cam.z)<.01)camTarget=null}
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,VW,VH);
  drawBackdrop();drawGrass();drawFrontierGhost();
  S.cells.forEach(drawSoilCell);
- const items=[];DECOR.forEach(d=>items.push({y:d[2],fn:()=>drawSprite(d[0],d[1],d[2],d[3])}));
+ const items=[];decorList().forEach(d=>items.push({y:d[2],fn:()=>drawSprite(d[0],d[1],d[2],d[3])}));
  S.cells.forEach(c=>{const p=cellCentre(c);items.push({y:p[1]+24,fn:()=>drawCrop(c)})});
  const fp=frontierPos();items.push({y:fp[1]+8,fn:drawSign});
  items.sort((a,b)=>a.y-b.y).forEach(i=>i.fn());
@@ -290,9 +331,9 @@ function burst(wx,wy,col,n,fly){if(reduced)n=Math.min(n,3);
 function coinPop(sx,sy,txt){const e=document.createElement('div');e.className='pop';e.textContent=txt;
  e.style.left=sx+'px';e.style.top=sy+'px';wrap.appendChild(e);
  requestAnimationFrame(()=>{e.style.left='52px';e.style.top='22px';e.style.opacity='0';e.style.transform='scale(.7)'});setTimeout(()=>e.remove(),480)}
-function checkGoal(){const g=S.goal;const t=g.tier||0;if(!g.done&&g.sold>=3+t*4&&g.bought>=1+t&&g.planted>=2+t*3){g.tier=t+1;S.packets=(S.packets||0)+1;
+function checkGoal(){const g=S.goal;const t=g.tier||0;if(!g.done&&g.sold-(g.baseSold||0)>=3+t*4&&g.bought-(g.baseBought||0)>=1+t&&g.planted-(g.basePlanted||0)>=2+t*3){g.tier=t+1;g.baseSold=g.sold;g.baseBought=g.bought;g.basePlanted=g.planted;S.packets=(S.packets||0)+1;
  toast('🎯 Goal done! Seed packet in Seeds');pluck(1047);buzz(30)}}
-function sell(cell,sx,sy){if(cell.stage!=='ripe')return false;const v=sellValue(cell),c=cellCentre(cell);
+function sell(cell,sx,sy){if(cell.stage!=='ripe')return false;const v=demandValue(cell),c=cellCentre(cell);
  const now=Date.now();chain.n=(now-chain.at<2600)?chain.n+1:1;chain.at=now;
  S.coins+=v;S.goal.sold++;cell.crop=null;cell.stage='empty';delete cell.ripeAt;
  burst(c[0],c[1]-24,'#e9b842',7,true);burst(c[0],c[1]-18,'#f4a9c0',6,false);
@@ -305,7 +346,7 @@ function sell(cell,sx,sy){if(cell.stage!=='ripe')return false;const v=sellValue(
 function plant(cell,cropKey,silent){const c=CROPS[cropKey];if(cell.stage!=='empty')return false;
  if(S.coins<c.cost){if(!silent)toast('Not enough coins, wildflower is free');return false}
  if(cropKey==='sakura_ajisai'){if(!(S.packets>0)){if(!silent)toast('No sakura packet — tap the bee 🐝');return false}S.packets--}
- S.coins-=c.cost;cell.crop=cropKey;cell.stage='sprout';cell.ripeAt=Date.now()+c.grow;S.goal.planted++;
+ S.coins-=c.cost;S.lastCrop=cropKey;cell.crop=cropKey;cell.stage='sprout';cell.ripeAt=Date.now()+c.grow*(S.cells.length>=50?.85:1);S.goal.planted++;
  const p=cellCentre(cell);burst(p[0],p[1]-8,'#7ec8e3',5,false);burst(p[0],p[1]-14,'#a9b75e',5,false);
  pluck(523);buzz(10);if(!silent)toast(c.name+' planted · ripe '+c.time);
  checkGoal();save();draw();return true}
@@ -314,7 +355,43 @@ function buyLand(){const p=price();if(S.coins<p){toast('Sell ripe crops first');
  reveal={col:f.col,row:f.row,t:Date.now()};const c=cellCentre(f);
  burst(c[0],c[1]-20,'#f4a9c0',16,false);burst(c[0],c[1]-10,'#f6e5bd',10,false);
  pluck(659);setTimeout(()=>pluck(880),140);buzz(28);const nl=document.getElementById('newLand');nl.style.display='block';clearTimeout(nl._t);nl._t=setTimeout(()=>nl.style.display='none',1400);toast('Next land '+price()+' coins');
- hint('Tap your new soil to plant');frameGarden(true);checkGoal();save();draw();return true}
+ hint('Tap your new soil to plant');frameGarden(true);checkGoal();
+ const unlock={18:'🏪 Market stall: village demand +20%',35:'🐱 Garden cat: bulk harvest ready',50:'💧 Sprinkler: new crops grow 15% faster',75:'🦝 Tanuki: bulk planting helper'}[S.cells.length];
+ if(unlock)setTimeout(()=>toast(unlock),1500);
+ save();draw();return true}
+
+// ---- scale: bulk zones, jump, minimap ----
+function bulkHarvest(){const ripe=S.cells.filter(c=>c.stage==='ripe');if(!ripe.length){toast('Nothing ripe yet');return 0}
+ let total=0,full=0;ripe.forEach(cell=>{const before=S.soldCount;const v=demandValue(cell);total+=v;
+  if(S.soldCount<=demandCap())full++;cell.crop=null;cell.stage='empty';delete cell.ripeAt;S.goal.sold++});
+ S.coins+=total;const c=cellCentre(ripe[0]);burst(c[0],c[1]-24,'#e9b842',14,true);
+ coinPop(VW/2-30,VH*.45,'+'+total);pluck(880);buzz(24);
+ toast('Harvested '+ripe.length+' · +'+total+(full<ripe.length?' · village full, excess half price':''));
+ hint(S.coins>=price()?'Tap the '+price()+' sign to buy land':'Plant empty soil 🌱');
+ checkGoal();save();draw();return total}
+function bulkPlant(){const mix=!armedSeed;let cropKey=armedSeed||'ichigo';
+ if(cropKey==='sakura_ajisai')cropKey='ichigo';
+ const empty=S.cells.filter(c=>c.stage==='empty');let n=0;
+ for(const cell of empty){if(mix)cropKey=['ichigo','ajisai','kabocha'][(cell.col+cell.row*2)%3];
+  if(S.coins<CROPS[cropKey].cost)cropKey='wildflower';
+  const c=CROPS[cropKey];if(S.coins<c.cost)break;
+  S.coins-=c.cost;cell.crop=cropKey;cell.stage='sprout';
+  cell.ripeAt=Date.now()+c.grow*(S.cells.length>=50?.85:1);S.goal.planted++;n++}
+ if(n){S.lastCrop=cropKey;pluck(659);buzz(18);toast('Planted '+n+(mix?' mixed crops':' '+CROPS[cropKey].name)+' 🌱')}
+ else toast('No empty soil or coins');
+ checkGoal();save();draw();return n}
+let minimapSig='';
+function drawMinimap(){const mc=document.getElementById('minimap');if(!mc)return;
+ const sig=S.cells.length+':'+readyCount()+':'+S.cells.filter(c=>c.stage==='empty').length+':'+price();
+ if(sig===minimapSig)return;minimapSig=sig;
+ const g=mc.getContext('2d');g.clearRect(0,0,152,104);g.fillStyle='#405535';g.fillRect(0,0,152,104);
+ const maxCol=Math.max(9,...S.cells.map(c=>c.col)),maxRow=Math.max(8,...S.cells.map(c=>c.row));
+ const cw=140/(maxCol+1),ch=92/(maxRow+1);
+ S.cells.forEach(c=>{g.fillStyle=c.stage==='ripe'?'#e9b842':c.stage==='empty'?'#986344':'#7ba23f';
+  g.fillRect(6+c.col*cw,6+c.row*ch,Math.max(2,cw-1),Math.max(2,ch-1))});
+ const f=frontierCell();g.strokeStyle='#f6e5bd';g.lineWidth=2;
+ g.strokeRect(6+f.col*cw,6+f.row*ch,cw,ch)}
+function jumpTo(x,y,z){camTarget={x,y,z:z||Math.max(S.cam.z,.62)};draw()}
 
 // ---- sheets ----
 const sheets=['seedSheet','landSheet','todaySheet','basketSheet','menuSheet','beeSheet'];
@@ -341,7 +418,13 @@ function openLand(){document.getElementById('landInfo').textContent='Same-angle 
 document.getElementById('buyBtn').onclick=()=>{if(buyLand())closeSheets()};
 document.getElementById('armed').onclick=()=>{armedSeed=null;hint('Swipe ripe crops to sell ✿');draw()};
 document.getElementById('frontier').onclick=()=>{frameGarden(true);openLand()};
-document.getElementById('ready').onclick=()=>{frameGarden(true);hint('Swipe ripe crops to sell ✿')};
+document.getElementById('ready').onclick=()=>{const r=S.cells.find(c=>c.stage==='ripe');
+ if(r){const c=cellCentre(r);jumpTo(c[0],c[1],Math.max(S.cam.z,.72))}else frameGarden(true);
+ hint('Swipe ripe crops to sell ✿')};
+document.getElementById('harvestAllBtn').onclick=bulkHarvest;
+document.getElementById('plantAllBtn').onclick=bulkPlant;
+document.getElementById('jumpSignBtn').onclick=()=>{const f=frontierPos();jumpTo(f[0],f[1],Math.max(S.cam.z,.62));setTimeout(openLand,350)};
+document.getElementById('minimap').onclick=()=>frameGarden(true);
 document.getElementById('beePlantBtn').onclick=()=>{S.packets=(S.packets||0)+1;armedSeed='sakura_ajisai';save();closeSheets();hint('Tap empty soil for sakura ajisai')};
 // daily cascade: flood-fill bloom
 const dailyGrid=document.getElementById('dailyGrid');const dailyState=new Array(12).fill(false);
@@ -365,7 +448,7 @@ document.getElementById('backupBtn').onclick=()=>{const link=location.href.split
  if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>toast('Backup link copied'))};
 document.getElementById('resetBtn').onclick=()=>{S=freshState();armedSeed=null;save();closeSheets();frameGarden(false);draw();hint('Swipe ripe crops to sell ✿');toast('Fresh garden')};
 document.getElementById('zin').onclick=()=>{S.cam.z=Math.min(1.6,S.cam.z*1.2);draw()};
-document.getElementById('zout').onclick=()=>{S.cam.z=Math.max(.45,S.cam.z/1.2);draw()};
+document.getElementById('zout').onclick=()=>{S.cam.z=Math.max(.16,S.cam.z/1.2);draw()};
 
 // ---- contextual planting picker (3 seeds above tile) ----
 const picker=document.getElementById('picker');
@@ -418,7 +501,7 @@ cv.addEventListener('touchend',e=>{e.preventDefault();const t=e.changedTouches[0
 cv.addEventListener('touchcancel',()=>{if(ptr&&ptr.kind==='touch')ptr=null},{passive:false});
 cv.addEventListener('click',e=>{if(Date.now()-lastTapAt<800&&Math.hypot(e.clientX-lastTapX,e.clientY-lastTapY)<40)return;
  const r=wrap.getBoundingClientRect();tap(e.clientX-r.left,e.clientY-r.top)});
-cv.addEventListener('wheel',e=>{e.preventDefault();S.cam.z=Math.max(.45,Math.min(1.6,S.cam.z*(e.deltaY<0?1.1:.9)));draw()},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();S.cam.z=Math.max(.16,Math.min(1.6,S.cam.z*(e.deltaY<0?1.1:.9)));draw()},{passive:false});
 function tap(sx,sy){closeSheets();hidePicker();const[wx,wy]=toWorld(sx,sy);
  const b=beePos(),ci0=cellAt(wx,wy);
  if(Math.hypot(wx-b[0],wy-b[1])<40&&ci0<0){openSheet('beeSheet');pluck(1175);return}
@@ -430,7 +513,7 @@ function tap(sx,sy){closeSheets();hidePicker();const[wx,wy]=toWorld(sx,sy);
  else{const secs=Math.max(0,Math.round((cell.ripeAt-Date.now())/1000));
   toast(CROPS[cell.crop].name+' growing 🌱 ripe in '+secs+'s · '+CROPS[cell.crop].time)}}
 resize();frameGarden(false);syncHUD();
-window.__bloom={get state(){return S},sell,buyLand,plant,openSheet,closeSheets,tap,cellCentre,frontierPos,toScreen,frameGarden,
+window.__bloom={get state(){return S},sell,buyLand,plant,openSheet,closeSheets,tap,cellCentre,frontierPos,frontierCell,toScreen,frameGarden,price,priceFor,bulkHarvest,bulkPlant,demandCap,draw,
  setArmed(k){armedSeed=k},showPicker,hidePicker,reset(){S=freshState();save();frameGarden(false);draw()}};
 if(location.search.includes('test=1')){
  const out=[];const ok=(n,c)=>out.push((c?'PASS':'FAIL')+' '+n);
