@@ -106,7 +106,7 @@
         <div class="tagline" id="landingTag">Steal the picnic. Stack crumbs, paint your trail, bump the rival, grab the golden croissant.</div>
         <div class="howto">
           <div><span class="sq" style="background:#00a6a6"></span>Drag to run. Carry food to your anthill.</div>
-          <div><span class="sq" style="background:#ffc53d"></span>Stack more = slower, richer, worth stealing.</div>
+          <div><span class="sq" style="background:#ffc53d"></span>Stack more = slower, richer, worth stealing. Max 4 slots; baguette + croissant take 2.</div>
           <div><span class="sq" style="background:#e63946"></span>Dash-bump to spill their whole stack.</div>
         </div>
         <div id="rankLine" style="font-weight:900;font-size:14px;color:#007a7a;margin-bottom:4px"></div>
@@ -1185,6 +1185,12 @@ function drawAnt(g, ant, now) {
     g.fillStyle = '#ffd166';
     const bonus = haulBonus(v);
     g.fillText(bonus ? v + '+' + bonus : v, x + 10.4, y - 10.6);
+    // slot pips: how full the back is (max 4)
+    const used = carrySlots(ant);
+    for (let i = 0; i < MAX_SLOTS; i++) {
+      g.fillStyle = i < used ? (used >= MAX_SLOTS ? '#e63946' : '#ffd166') : 'rgba(51,35,26,0.35)';
+      g.fillRect(x - 9 + i * 5, y - 21, 4, 3);
+    }
   }
   g.globalAlpha = 1;
   // you marker
