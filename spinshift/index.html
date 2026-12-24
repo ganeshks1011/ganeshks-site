@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SpinShift — Stop discussing. Start eating.</title>
+<meta name="description" content="Spin your pantry. Eat the result. Tonight's dinner decided in one tap, no account, nothing sensitive in the link.">
+<meta property="og:title" content="SpinShift — Stop discussing. Start eating.">
+<meta property="og:description" content="What's for dinner? Spin your pantry and eat the result.">
+<meta name="theme-color" content="#171310">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#171310;color:#f5ead9;min-height:100svh}
+main{max-width:520px;margin:0 auto;padding:20px 18px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#c9a86a;font-weight:700}
+h1{font-family:Georgia,serif;font-size:42px;line-height:1.05;margin:14px 0 6px}
+.sub{color:#d8c7ab;margin:0 0 18px;font-size:17px}
+.wheelwrap{position:relative;width:min(88vw,380px);aspect-ratio:1;margin:6px auto 4px}
+.pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:3;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:28px solid #ffb43a;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+#wheel{width:100%;height:100%;border-radius:50%;border:8px solid #f5ead9;box-shadow:0 18px 50px rgba(0,0,0,.55);transition:transform 3.4s cubic-bezier(.12,.8,.08,1);position:relative;overflow:hidden}
+.seg{position:absolute;inset:0;display:flex;justify-content:center}
+.seg span{margin-top:9%;font-weight:800;font-size:15px;color:#241a10;text-transform:capitalize;max-width:90px;text-align:center}
+.hub{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;background:#171310;color:#ffb43a;border:4px solid #f5ead9;display:flex;align-items:center;justify-content:center;font-weight:900;letter-spacing:.08em;z-index:2}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px}
+#spin{width:100%;min-height:64px;background:#ffb43a;color:#241a10;font-size:22px;font-weight:900;letter-spacing:.04em;margin-top:14px}
+#spin:disabled{opacity:.55}
+.result{display:none;background:#241c15;border:1px solid #4a3826;border-radius:20px;padding:18px;margin-top:16px;text-align:center}
+.result.show{display:block}
+.result .tonight{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#c9a86a;font-weight:800}
+.result h2{font-family:Georgia,serif;font-size:32px;margin:8px 0 4px;text-transform:capitalize}
+.result p{color:#d8c7ab;margin:6px 0 14px}
+.row{display:flex;gap:10px}.row button{flex:1;min-height:54px;font-weight:800}
+.primary{background:#f5ead9;color:#241a10}.ghost{background:transparent;color:#ffb43a;border:2px solid #ffb43a}
+.card{background:#201913;border:1px solid #3d2f21;border-radius:20px;padding:16px;margin-top:16px}
+.card h3{margin:0 0 6px;font-size:16px}.card p{color:#cbb894;font-size:14px;line-height:1.5;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{background:#332619;color:#f5ead9;border-radius:999px;padding:9px 12px;font-weight:700;text-transform:capitalize}
+.chip button{background:none;color:#ffb43a;font-weight:900;padding:0 0 0 6px}
+.add{display:flex;gap:8px}.add input{flex:1;min-width:0;padding:14px;border-radius:14px;border:1px solid #4a3826;background:#171310;color:#f5ead9;font-size:16px}
+.add button{background:#ffb43a;color:#241a10;font-weight:900;padding:0 18px}
+.hist{font-size:14px;color:#cbb894;line-height:1.7}
+.privacy{font-size:13px;color:#a98f68;line-height:1.55;margin-top:18px;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#f5ead9;color:#241a10;font-weight:800;padding:13px 18px;border-radius:999px;transition:.3s;z-index:9}
+.toast.show{transform:translateX(-50%)}
+</style></head><body><main>
+<div class="top"><span>SpinShift</span><span id="count"></span></div>
+<h1>Stop discussing.<br>Start eating.</h1>
+<p class="sub">Spin your pantry. Eat the result. Dinner decided in one tap.</p>
+<div class="wheelwrap"><div class="pointer"></div><div id="wheel"></div><div class="hub">SPIN</div></div>
+<button id="spin">SPIN FOR TONIGHT</button>
+<section class="result" id="result">
+<div class="tonight">Tonight you are making</div><h2 id="dish"></h2><p id="why"></p>
+<div class="row"><button class="primary" id="challenge">Challenge a friend</button><button class="ghost" id="cooked">Cooked it ✓</button></div>
+</section>
+<section class="card"><h3>Your pantry wheel</h3>
+<p>Tap × to remove. Add what is actually in your fridge. Saved only on this phone.</p>
+<div class="chips" id="chips"></div>
+<div class="add"><input id="newitem" maxlength="24" placeholder="e.g. spinach" autocomplete="off"><button id="add">Add</button></div>
+</section>
+<section class="card"><h3>Recent nights</h3><div class="hist" id="hist">No spins logged yet. Tonight is night one.</div></section>
+<p class="privacy">No account. No tracking. A challenge link contains only food words and the date, so it is safe to forward to anyone.</p>
+</main><div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const COLORS=["#ffb43a","#f5ead9","#e2725b","#9db380","#e9c46a","#d8a7b1","#8ecae6","#f4a261"];
+const DEFAULTS=["chicken","rice","spinach","pasta","eggs","tofu","potatoes","beans"];
+const DISHES={chicken:["Lemon chicken traybake","Chicken stir-fry","Chicken tacos"],rice:["Fried rice, clean-out style","Rice bowl with whatever is left","Egg rice skillet"],spinach:["Spinach pasta, garlic and lemon","Spinach and egg scramble","Spinach lentil soup"],pasta:["15-minute garlic pasta","Pasta with fridge vegetables","Creamy pantry pasta"],eggs:["Shakshuka-ish eggs","Egg fried rice","Breakfast for dinner"],tofu:["Crispy tofu stir-fry","Tofu curry, pantry style","Tofu noodle bowl"],potatoes:["Crispy potato hash","Potato and egg skillet","Loaded baked potatoes"],beans:["Bean chili, one pot","Beans on toast, upgraded","Bean and rice bowls"]};
+let items=load("spinshift-items",DEFAULTS),history=load("spinshift-history",[]),rotation=0,spinning=false,current=null;
+function load(k,f){try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)&&v.length?v:f}catch(e){return f}}
+function save(){try{localStorage.setItem("spinshift-items",JSON.stringify(items));localStorage.setItem("spinshift-history",JSON.stringify(history.slice(0,30)))}catch(e){}}
+function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function today(){return new Date().toISOString().slice(0,10)}
+function fromHash(){const h=new URLSearchParams(location.hash.slice(1));const list=(h.get("i")||"").split(",").map(s=>decodeURIComponent(s).trim().toLowerCase()).filter(s=>/^[a-z][a-z -]{0,23}$/.test(s)).slice(0,8);if(list.length>=3){items=list;save()}const w=h.get("w");if(w&&/^[a-z][a-z -]{0,23}$/.test(w))showResult(w,true)}
+function render(){const n=items.length,step=360/n;
+$("wheel").style.background="conic-gradient("+items.map((_,i)=>COLORS[i%8]+" "+(i*step)+"deg "+((i+1)*step)+"deg").join(",")+")";
+$("wheel").innerHTML=items.map((it,i)=>'<div class="seg" style="transform:rotate('+(i*step+step/2)+'deg)"><span>'+esc(it)+"</span></div>").join("");
+$("chips").innerHTML=items.map((it,i)=>'<span class="chip">'+esc(it)+'<button data-i="'+i+'" aria-label="remove">×</button></span>').join("");
+document.querySelectorAll(".chip button").forEach(b=>b.onclick=()=>{if(items.length<=3)return toast("Keep at least 3");items.splice(+b.dataset.i,1);save();render()});
+$("count").textContent=history.length?history.length+" night"+(history.length>1?"s":"")+" decided":"";
+$("hist").innerHTML=history.length?history.slice(0,7).map(h=>esc(h.date)+" · <b>"+esc(h.dish)+"</b>").join("<br>"):"No spins logged yet. Tonight is night one."}
+function dishFor(item){const list=DISHES[item]||[item+" skillet, your way",item+" stir-fry",item+" soup, pantry style"];let seed=0;const s=today()+item;for(const c of s)seed=(seed*31+c.charCodeAt(0))>>>0;return list[seed%list.length]}
+function showResult(item,challenged){current=item;const dish=dishFor(item);$("dish").textContent=dish;
+$("why").textContent=challenged?"Your friend spun "+item+". Same wheel, your kitchen. Cook it or spin your own.":"The wheel chose "+item+". No more discussion. Cook it, or challenge a friend to the same wheel.";
+$("result").classList.add("show");$("result").dataset.dish=dish}
+$("spin").onclick=()=>{if(spinning)return;spinning=true;$("spin").disabled=true;$("spin").textContent="SPINNING…";
+const yesterday=history.find(h=>h.date!==today());let pool=items.map((_,i)=>i);
+if(yesterday&&items.length>3)pool=pool.filter(i=>items[i]!==yesterday.item);
+const idx=pool[Math.floor(Math.random()*pool.length)],step=360/items.length;
+const target=360-(idx*step+step/2);rotation+=360*5+((target-rotation)%360+360)%360;
+$("wheel").style.transform="rotate("+rotation+"deg)";
+setTimeout(()=>{spinning=false;$("spin").disabled=false;$("spin").textContent="SPIN AGAIN";showResult(items[idx]);if(navigator.vibrate)navigator.vibrate(60);$("result").scrollIntoView({behavior:"smooth",block:"nearest"})},3500)};
+$("add").onclick=addItem;$("newitem").addEventListener("keydown",e=>{if(e.key==="Enter")addItem()});
+function addItem(){const v=$("newitem").value.trim().toLowerCase();if(!/^[a-z][a-z -]{0,23}$/.test(v))return toast("Letters only, one ingredient");if(items.includes(v))return toast("Already on the wheel");if(items.length>=8)return toast("Wheel holds 8. Remove one first");items.push(v);$("newitem").value="";save();render()}
+$("cooked").onclick=()=>{if(!current)return;history=history.filter(h=>h.date!==today());history.unshift({date:today(),item:current,dish:$("result").dataset.dish});save();render();toast("Logged. See you tomorrow night.")};
+$("challenge").onclick=async()=>{const link=location.origin+location.pathname+"#i="+items.map(encodeURIComponent).join(",")+"&w="+encodeURIComponent(current||items[0])+"&d="+today();
+const text="I spun "+(current||"dinner")+" on SpinShift. Same wheel, your kitchen: can you cook it tonight? "+link;
+try{if(navigator.share)await navigator.share({title:"SpinShift challenge",text});else{await navigator.clipboard.writeText(text);toast("Challenge copied")}}catch(e){}};
+function toast(m){$("toast").textContent=m;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2400)}
+fromHash();render();
+</script></body></html>
