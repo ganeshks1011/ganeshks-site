@@ -75,7 +75,7 @@ h1{font-size:clamp(42px,9vw,92px);line-height:.95;letter-spacing:.06em;margin:8p
 #log .t{color:var(--amber-dim)}
 #log .hot{color:var(--amber-soft)}
 #log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.controls{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 8px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 0}
 button{font:inherit;cursor:pointer;border-radius:10px;letter-spacing:.12em;text-transform:uppercase}
 .btn-primary{background:var(--amber);color:#171106;border:2px solid var(--amber);
   font-weight:800;font-size:clamp(16px,3.6vw,21px);padding:18px 26px;flex:1 1 280px;
@@ -85,10 +85,9 @@ button{font:inherit;cursor:pointer;border-radius:10px;letter-spacing:.12em;text-
 .btn-ghost{background:transparent;color:var(--amber);border:1.5px solid var(--amber-dim);
   font-weight:700;font-size:14px;padding:14px 18px}
 .btn-ghost:hover{border-color:var(--amber)}
-.purpose{border:1.5px dashed var(--amber-dim);border-radius:12px;padding:13px 16px;
-  margin:0;color:#d8c9a0;line-height:1.75;font-size:14.5px;background:#0d0b07}
+.purpose{border:1px dashed var(--amber-dim);border-radius:10px;padding:10px 14px;
+  margin:10px 0 0;color:#d8c9a0;line-height:1.6;font-size:13px;background:#0d0b07}
 .purpose b{color:var(--amber);letter-spacing:.14em}
-.purpose ul{margin:8px 0 0;padding-left:20px}
 .hint{color:var(--muted);font-size:13px;line-height:1.65;margin:8px 0 18px}
 .hint b{color:var(--ink)}
 section{padding:34px 0 6px}
@@ -153,20 +152,14 @@ footer a{color:var(--amber-soft)}
 
   <div class="shared-banner" id="sharedBanner"></div>
 
-  <div class="purpose">
-    <b>PURPOSE OF SENSOR ACCESS</b>
-    <ul>
-      <li>Your phone's <b style="letter-spacing:0">accelerometer</b> measures how hard the table vibrates. That is the entire measurement.</li>
-      <li>Used only while this page is open and the phone is flat on the table.</li>
-      <li>No microphone. No camera. No location. Nothing is recorded or uploaded. The report lives in the link you choose to send.</li>
-    </ul>
-  </div>
-
   <div class="controls">
     <button class="btn-primary" id="armBtn" type="button">[ ALLOW TABLE-VIBRATION SENSING ]</button>
     <button class="btn-ghost" id="freezeBtn" type="button">Freeze &amp; log</button>
     <button class="btn-ghost" id="soundBtn" type="button" aria-pressed="true">Sound: on</button>
   </div>
+  <p class="purpose"><b>SENSOR PURPOSE:</b> accelerometer only. It measures table vibration
+  while this page is open. No microphone, camera or location. Nothing is recorded or uploaded.</p>
+
   <p class="hint" id="hint"><b>Instructions.</b> Tap the button. iOS will ask about "motion and orientation" access.
   That prompt is for the accelerometer, for the purpose stated above. Allow it, place the phone flat on the table,
   then let the family do what it does.</p>
@@ -285,8 +278,8 @@ const TIERS = [
 ];
 const state = {
   armed:false, sound:true, sensorSeen:false, peak:0, now:0, integrity:100,
-  incidents:[], lastIncident:0, baseline:null, impulse:0, phase:0, lastLine:"", trace:new Array(420).fill(0),
-  demo:new URLSearchParams(location.search).has("demo")
+  incidents:[], lastIncident:-9999, baseline:null, impulse:0, phase:0, lastLine:"", trace:new Array(420).fill(0),
+  demo:new URLSearchParams(location.search).has("demo"), frozen:null
 };
 function classify(g){
   if(g>=1.3) return "SEVERELY UNSTABLE";
@@ -398,6 +391,15 @@ function onMotion(e){
   const g=Math.hypot(dx,dy,dz)/9.81;
   if(g>0.045) impact(g*1.7,"sensor");
 }
+let wakeLock=null;
+async function requestWakeLock(){
+  try{
+    if("wakeLock" in navigator) wakeLock=await navigator.wakeLock.request("screen");
+  }catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible" && state.armed && state.sensorSeen) requestWakeLock();
+});
 async function arm(){
   if(state.armed) return;
   /* Permission FIRST, synchronously inside the tap. iOS only honours
@@ -412,6 +414,7 @@ async function arm(){
   }catch(e){}
   ensureAudio();
   if(audio && audio.state==="suspended") audio.resume();
+  requestWakeLock();
   state.armed=true;
   $("armBtn").textContent="[ CALIBRATING… ]";
   $("sensorState").innerHTML="SENSOR: <b>WAITING FOR SIGNAL</b>";
@@ -473,7 +476,7 @@ function draw(){
   const wave=state.impulse*Math.sin(state.phase)*(0.75+Math.random()*0.45);
   const sample=wave + (Math.random()-0.5)*idle + Math.sin(frame/22)*0.006;
   state.trace.push(sample); state.trace.shift();
-  if(state.integrity<100 && frame%40===0){
+  if(state.integrity<100 && frame%40===0 && !state.frozen){
     state.integrity=Math.min(100,state.integrity+0.35); renderReadout();
   }
   if(frame%6===0) $("nowG").textContent=state.now.toFixed(2)+"G";
@@ -554,25 +557,29 @@ function shareURL(data){
 }
 $("freezeBtn").onclick=()=>{
   const data=reportData();
+  state.frozen=data;
   fillReceipt(data);
   $("receiptVeil").classList.add("open");
   logLine("Telemetry frozen. Report issued. Table may now relax.",true);
 };
-$("closeReceiptBtn").onclick=()=>$("receiptVeil").classList.remove("open");
+$("closeReceiptBtn").onclick=()=>{state.frozen=null;$("receiptVeil").classList.remove("open");};
 $("receiptVeil").addEventListener("click",e=>{
-  if(e.target===$("receiptVeil")) $("receiptVeil").classList.remove("open");
+  if(e.target===$("receiptVeil")){state.frozen=null;$("receiptVeil").classList.remove("open");}
 });
 $("shareBtn").onclick=async()=>{
-  const data=reportData(), url=shareURL(data);
+  const data=state.frozen||reportData(), url=shareURL(data);
   const text=`Structural failure recorded at our table. Peak deflection ${data.g.toFixed(2)}G. Please advise:`;
   if(navigator.share){
     try{await navigator.share({title:"TENSION incident report",text,url});return;}catch(e){}
   }
-  try{await navigator.clipboard.writeText(text+" "+url);logLine("Report link copied. Send it under the table.",true);}
+  try{await navigator.clipboard.writeText(text+" "+url);
+    const b=$("shareBtn"),old=b.textContent;b.textContent="Link copied — send it under the table";
+    setTimeout(()=>b.textContent=old,3200);
+    logLine("Report link copied. Send it under the table.",true);}
   catch(e){prompt("Copy this report link:",url);}
 };
 $("downloadBtn").onclick=()=>{
-  const data=reportData();
+  const data=state.frozen||reportData();
   const c=document.createElement("canvas"); c.width=900; c.height=1250;
   const x=c.getContext("2d");
   x.fillStyle="#f7f1de"; x.fillRect(0,0,900,1250);
@@ -635,6 +642,28 @@ function wrapCanvas(x,text,px,y,maxW,lh,center){
     logLine("External incident report loaded. Comparison is inevitable.",true);
   }catch(e){}
 })();
+/* synthetic sensor test: ?test=1 runs acceleration vectors through the
+   real onMotion path; results in incident log + document.title */
+if(new URLSearchParams(location.search).has("test")){
+  state.armed=true;
+  const fire=(z)=>onMotion({accelerationIncludingGravity:{x:0,y:0,z}});
+  const results=[];
+  for(let i=0;i<30;i++) fire(9.81);
+  results.push("flat-no-impact:"+(state.incidents.length===0?"PASS":"FAIL"));
+  fire(9.81+1.2);
+  results.push("small-jolt-logged:"+(state.incidents.length===1?"PASS":"FAIL"));
+  const before=state.incidents.length;
+  fire(9.81+6);
+  results.push("cooldown-blocks:"+(state.incidents.length===before?"PASS":"FAIL"));
+  setTimeout(()=>{
+    for(let i=0;i<30;i++) fire(9.81);
+    fire(9.81+7);
+    results.push("big-jolt-logged:"+(state.incidents.length===before+1?"PASS":"FAIL"));
+    results.push("peak-g:"+state.peak.toFixed(2));
+    document.title="TEST "+results.join(" ");
+    logLine("SYNTHETIC TEST "+results.join(" - "),true);
+  },600);
+}
 /* demo for screenshots/testing */
 if(state.demo){
   state.armed=true;
