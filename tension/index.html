@@ -269,7 +269,7 @@ const TIERS = [
     "Dessert withheld pending apology."]}
 ];
 const state = {
-  armed:false, manual:false, sound:true, peak:0, now:0, integrity:100,
+  armed:false, manual:false, sound:true, sensorSeen:false, peak:0, now:0, integrity:100,
   incidents:[], lastIncident:0, baseline:null, impulse:0, phase:0, lastLine:"", trace:new Array(420).fill(0),
   demo:new URLSearchParams(location.search).has("demo")
 };
@@ -368,7 +368,13 @@ $("soundBtn").onclick=()=>{
 /* sensor */
 function onMotion(e){
   const a=e.accelerationIncludingGravity || e.acceleration;
-  if(!a || a.x===null) return;
+  if(!a || a.x===null || a.x===undefined) return;
+  if(!state.sensorSeen){
+    state.sensorSeen=true; state.manual=false;
+    $("sensorState").innerHTML="SENSOR: <b>LIVE</b>";
+    $("armBtn").textContent="[ PLACE FLAT ON TABLE ]";
+    logLine("Sensor live. Place phone flat on table. Await family.",true);
+  }
   const v=[a.x||0,a.y||0,a.z||0];
   if(!state.baseline){state.baseline=v;return;}
   const dx=v[0]-state.baseline[0], dy=v[1]-state.baseline[1], dz=v[2]-state.baseline[2];
@@ -377,33 +383,43 @@ function onMotion(e){
   if(g>0.045) impact(g*1.7,"sensor");
 }
 async function arm(){
+  if(state.armed) return;
+  /* Permission FIRST, synchronously inside the tap. iOS only honours
+     requestPermission during the user gesture; doing audio work first
+     can spend that gesture and the prompt never appears. */
+  let permissionPromise=null, hasMotionAPI=false, hasPermissionAPI=false;
+  try{
+    hasMotionAPI = typeof DeviceMotionEvent!=="undefined";
+    hasPermissionAPI = hasMotionAPI &&
+      typeof DeviceMotionEvent.requestPermission==="function";
+    if(hasPermissionAPI) permissionPromise=DeviceMotionEvent.requestPermission();
+  }catch(e){}
   ensureAudio();
   if(audio && audio.state==="suspended") audio.resume();
-  let sensorOk=false;
-  try{
-    if(typeof DeviceMotionEvent!=="undefined" &&
-       typeof DeviceMotionEvent.requestPermission==="function"){
-      const res=await DeviceMotionEvent.requestPermission();
-      sensorOk=(res==="granted");
-    }else if(typeof DeviceMotionEvent!=="undefined"){
-      sensorOk=true;
-    }
-  }catch(e){ sensorOk=false; }
   state.armed=true;
-  if(sensorOk){
-    window.addEventListener("devicemotion",onMotion);
-    $("sensorState").innerHTML="SENSOR: <b>LIVE</b>";
-    $("armBtn").textContent="[ PLACE FLAT ON TABLE ]";
-    logLine("Sensor live. Place phone flat on table. Await family.",true);
-    $("hint").innerHTML="<b>Monitoring.</b> Leave the phone flat. Tap the trace only if the family is being suspiciously calm.";
-  }else{
-    state.manual=true;
-    $("sensorState").innerHTML="SENSOR: <b>MANUAL PERCUSSION</b>";
-    $("armBtn").textContent="[ MANUAL PERCUSSION MODE ]";
-    logLine("Sensor compromised: manual percussion mode active.",true);
-    $("hint").innerHTML="<b>Manual mode.</b> Tap the trace or press space for every table thump, sigh, and dish transfer. Accuracy is your responsibility.";
+  $("armBtn").textContent="[ CALIBRATING… ]";
+  $("sensorState").innerHTML="SENSOR: <b>WAITING FOR SIGNAL</b>";
+
+  let granted=false;
+  if(permissionPromise){
+    try{ granted=(await permissionPromise)==="granted"; }catch(e){ granted=false; }
   }
-  setTimeout(()=>{ if(state.armed) $("armBtn").disabled=true; },600);
+  if(hasMotionAPI && (granted || !hasPermissionAPI)){
+    window.addEventListener("devicemotion",onMotion);
+  }
+  /* Verify, do not assume: if no motion event arrives, the sensor is
+     silent (in-app browser, denied permission, desktop). Say so and
+     switch to manual instead of flatlining forever. If events arrive
+     late, onMotion flips it back to LIVE. */
+  setTimeout(()=>{
+    if(state.sensorSeen) return;
+    state.manual=true;
+    $("sensorState").innerHTML="SENSOR: <b>SILENT — MANUAL MODE</b>";
+    $("armBtn").textContent="[ MANUAL PERCUSSION MODE ]";
+    $("armBtn").disabled=true;
+    logLine("No sensor signal. In-app browsers often block motion. Manual percussion mode active.",true);
+    $("hint").innerHTML="<b>Sensor silent.</b> If you opened this inside an app, open <b>ganeshks.com/tension</b> in Safari directly and tap calibrate there. Or stay here and tap the trace for every thump. Both are data.";
+  },1600);
   renderReadout();
 }
 $("armBtn").onclick=arm;
