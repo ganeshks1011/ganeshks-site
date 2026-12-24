@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>FLINCH — hold. lift first. steal the pot.</title>
+<meta name="description" content="A 60-second bluffing duel. The pot doubles every beat. Lift first to steal it, fake them into flinching, or get greedy and watch it pop. Play a friend over a link, no account, no backend.">
+<meta name="theme-color" content="#0b0b14">
+<meta property="og:title" content="FLINCH — bet you flinch first">
+<meta property="og:description" content="Hold your thumb down. Lift first to steal the doubling pot. Too greedy and it pops. Duel a friend over one link.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23ffb703'/%3E%3Ccircle cx='24' cy='24' r='8' fill='%23ffe29a'/%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b0b14;color:#f5f1e6;
+    font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+  #app{position:relative;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;
+    background:radial-gradient(120% 70% at 50% 42%,#1d1830 0%,#0b0b14 62%)}
+  #app.shake{animation:shake .45s}
+  @keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
+
+  header{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 4px;z-index:5}
+  .logo{font-weight:900;letter-spacing:.14em;font-size:17px}
+  .logo b{color:#ffb703}
+  #series{font-size:12px;opacity:.65;font-weight:700}
+  header .sp{flex:1}
+  .pill{border:1.5px solid #ffffff33;background:#ffffff14;color:#f5f1e6;border-radius:999px;
+    padding:7px 13px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+  .pill:active{transform:scale(.96)}
+  .pill.hot{background:#ffb703;color:#241a00;border-color:#ffb703}
+  #soundBtn{padding:7px 10px}
+
+  .side{display:flex;align-items:center;gap:12px;padding:2px 18px;z-index:2}
+  .side .who{min-width:0}
+  .side .name{font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side .tag{font-size:11.5px;opacity:.6;font-weight:700;white-space:nowrap}
+  .side .score{margin-left:auto;font-size:38px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+  .side .score small{display:block;font-size:10px;letter-spacing:.18em;opacity:.5;text-align:right;font-weight:800}
+  #oppSide{flex-direction:row}
+  #youSide{margin-top:auto;padding-bottom:2px}
+
+  .blob{width:64px;height:58px;flex:0 0 auto;position:relative;transform-origin:50% 100%;transition:transform .12s ease-out}
+  .blob .body{position:absolute;inset:0;border-radius:48% 52% 46% 54%/62% 64% 36% 38%}
+  #oppBlob .body{background:linear-gradient(180deg,#ff5d8f,#d81b60)}
+  #youBlob .body{background:linear-gradient(180deg,#c6f16d,#7ac70c)}
+  .blob .eye{position:absolute;top:34%;width:11px;height:14px;background:#14101f;border-radius:50%}
+  .blob .eye.l{left:26%}.blob .eye.r{right:26%}
+  .blob .eye::after{content:"";position:absolute;top:2px;left:2px;width:4px;height:4px;background:#fff;border-radius:50%}
+  .blob .mouth{position:absolute;left:50%;top:62%;width:16px;height:8px;margin-left:-8px;border:3px solid #14101f;
+    border-top:none;border-left-color:transparent;border-right-color:transparent;border-radius:0 0 16px 16px}
+  .blob.scared .mouth{width:10px;height:10px;margin-left:-5px;border:3px solid #14101f;border-radius:50%;background:#14101f}
+  .blob.scared .eye{height:17px}
+  .blob.dead .eye{background:transparent}
+  .blob.dead .eye::before,.blob.dead .eye::after{content:"";position:absolute;left:4px;top:0;width:3px;height:14px;background:#14101f;border-radius:2px}
+  .blob.dead .eye::before{transform:rotate(45deg)}.blob.dead .eye::after{transform:rotate(-45deg)}
+  .blob .sweat{position:absolute;top:-4px;right:-2px;font-size:16px;opacity:0;transition:opacity .3s}
+  .blob.sweating .sweat{opacity:1;animation:drip .7s infinite}
+  @keyframes drip{0%{transform:translateY(0)}70%{transform:translateY(7px);opacity:1}100%{transform:translateY(10px);opacity:0}}
+  .holdring{position:absolute;inset:-7px;border-radius:50%;border:3px dashed #ffffff44;opacity:0;transition:opacity .2s}
+  .blob.holding .holdring{opacity:1;animation:spin 6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #oppBlob{transform-origin:50% 0%}
+
+  #stage{position:relative;flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+  #orbWrap{position:relative;width:min(62vw,300px);aspect-ratio:1;display:flex;align-items:center;justify-content:center}
+  #orb{position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle at 34% 30%,#fff3c4 0%,#ffd60a 34%,#ffb703 58%,#f77f00 86%,#e85d04 100%);
+    box-shadow:0 0 70px #ffb70355,0 24px 50px #00000088,inset -18px -24px 50px #9d4edd33;
+    transition:transform .18s cubic-bezier(.34,1.8,.64,1)}
+  #orb.pulse{transform:scale(1.07)}
+  #cracks{position:absolute;inset:6%;opacity:0;transition:opacity .4s;pointer-events:none}
+  #pot{position:relative;text-align:center;color:#3a2400;z-index:2;pointer-events:none}
+  #potNum{font-size:clamp(52px,16vw,84px);font-weight:900;line-height:.95;font-variant-numeric:tabular-nums;
+    text-shadow:0 2px 0 #ffffff66}
+  #potLbl{font-size:11px;font-weight:900;letter-spacing:.3em;opacity:.75}
+  #pips{position:absolute;bottom:-42px;left:0;right:0;display:flex;gap:7px;justify-content:center}
+  .pip{width:9px;height:9px;border-radius:50%;background:#ffffff2b}
+  .pip.on{background:#ffb703;box-shadow:0 0 10px #ffb703}
+  .pip.danger.on{background:#ff4d6d;box-shadow:0 0 10px #ff4d6d}
+  #stamp{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-7deg) scale(2.4);
+    font-size:clamp(38px,11vw,58px);font-weight:900;letter-spacing:.02em;color:#fff;z-index:6;pointer-events:none;
+    text-shadow:0 4px 0 #00000055,0 0 34px #ffb70388;opacity:0;white-space:nowrap}
+  #stamp.show{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1);transition:all .16s cubic-bezier(.34,1.7,.64,1)}
+  #stamp.bad{text-shadow:0 4px 0 #00000055,0 0 34px #ff4d6d99}
+  #counter{position:absolute;left:16px;right:16px;bottom:6px;text-align:center;font-weight:800;font-size:15.5px;
+    min-height:22px;text-shadow:0 2px 8px #000;z-index:4}
+  #taunt{position:absolute;top:8px;right:16px;font-size:30px;opacity:0;z-index:6;pointer-events:none}
+  #taunt.show{opacity:1;animation:tauntpop .5s}
+  @keyframes tauntpop{0%{transform:scale(.4) rotate(-14deg)}60%{transform:scale(1.35) rotate(6deg)}100%{transform:scale(1)}}
+  .particle{position:absolute;width:11px;height:11px;border-radius:50%;pointer-events:none;z-index:5}
+
+  #prompt{text-align:center;font-weight:900;font-size:clamp(19px,5.4vw,24px);letter-spacing:.02em;
+    padding:8px 16px 2px;min-height:40px;z-index:3}
+  #prompt small{display:block;font-size:13px;font-weight:700;opacity:.62;letter-spacing:0;margin-top:2px}
+  #holdZone{margin:8px 14px calc(14px + env(safe-area-inset-bottom));border-radius:26px;min-height:104px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;z-index:3;
+    background:linear-gradient(180deg,#2a2144,#1b1531);border:2px dashed #ffffff33;transition:all .15s;text-align:center;padding:12px}
+  #holdZone .big{font-size:clamp(21px,6vw,27px);font-weight:900;letter-spacing:.05em}
+  #holdZone .sub{font-size:13px;font-weight:700;opacity:.65}
+  #holdZone.armed{border-color:#ffb703;color:#ffd60a}
+  #holdZone.held{background:linear-gradient(180deg,#7ac70c,#4c8a06);border:2px solid #c6f16d;color:#10240a;transform:scale(.985)}
+  #holdZone.held .sub{opacity:.8}
+  #slideMeter{width:min(300px,70%);height:8px;border-radius:99px;background:#00000044;overflow:hidden;margin-top:7px;opacity:0;transition:opacity .2s}
+  #holdZone.held #slideMeter{opacity:1}
+  #slideFill{height:100%;width:0%;background:linear-gradient(90deg,#ffd60a,#ff4d6d);border-radius:99px}
+
+  .overlay{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:24px 26px calc(24px + env(safe-area-inset-bottom));
+    background:radial-gradient(120% 80% at 50% 38%,#241c40f2 0%,#0b0b14f7 70%)}
+  .overlay.hidden{display:none}
+  .overlay h1{font-size:clamp(56px,17vw,86px);margin:0;font-weight:900;letter-spacing:.03em;line-height:.95}
+  .overlay h1 b{color:#ffb703}
+  .overlay .hook{font-size:clamp(17px,4.8vw,20px);font-weight:800;line-height:1.35;margin:14px 0 4px;max-width:400px}
+  .overlay .hook em{color:#ffd60a;font-style:normal}
+  .steps{display:flex;gap:10px;margin:18px 0 6px;max-width:430px}
+  .step{flex:1;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:16px;padding:11px 8px;font-size:12.5px;font-weight:700;line-height:1.35}
+  .step .ic{font-size:23px;display:block;margin-bottom:5px}
+  .btn{display:block;width:min(380px,100%);margin-top:12px;padding:17px 20px;border-radius:20px;border:none;cursor:pointer;
+    font:inherit;font-size:19px;font-weight:900;letter-spacing:.02em}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(180deg,#ffd60a,#ffb703);color:#2a1c00;box-shadow:0 10px 30px #ffb70344}
+  .btn.ghostbtn{background:#ffffff14;color:#f5f1e6;border:1.5px solid #ffffff33}
+  .btn small{display:block;font-size:12.5px;font-weight:700;opacity:.72;margin-top:2px}
+  .fineprint{font-size:12px;opacity:.5;font-weight:700;margin-top:16px;line-height:1.5;max-width:380px}
+  #resultStats{display:flex;gap:8px;width:min(430px,100%);margin:16px 0 4px;flex-wrap:wrap;justify-content:center}
+  .stat{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:16px;padding:10px 8px;min-width:74px;flex:1}
+  .stat .v{font-size:24px;font-weight:900}
+  .stat .k{font-size:10.5px;font-weight:800;letter-spacing:.12em;opacity:.55;text-transform:uppercase}
+  #toast{position:absolute;left:50%;bottom:calc(158px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:20;
+    background:#f5f1e6;color:#17122b;font-weight:900;font-size:14.5px;padding:12px 18px;border-radius:999px;opacity:0;
+    pointer-events:none;transition:all .25s;box-shadow:0 12px 34px #000a;max-width:92%;text-align:center}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #banner{position:absolute;top:calc(52px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-16px);z-index:15;
+    background:#7ac70c;color:#10240a;font-weight:900;font-size:14px;padding:9px 16px;border-radius:999px;opacity:0;
+    transition:all .25s;pointer-events:none;white-space:nowrap}
+  #banner.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">FLINCH<b>.</b></div>
+    <div id="series"></div>
+    <div class="sp"></div>
+    <button class="pill" id="soundBtn" aria-label="toggle sound">🔊</button>
+    <button class="pill hot" id="inviteBtn">👥 Play a friend</button>
+  </header>
+
+  <div class="side" id="oppSide">
+    <div class="blob" id="oppBlob"><div class="holdring"></div><div class="body"></div>
+      <div class="eye l"></div><div class="eye r"></div><div class="mouth"></div><div class="sweat">💦</div></div>
+    <div class="who"><div class="name" id="oppName">Nervous Ned</div><div class="tag" id="oppTag">bot · lifts early</div></div>
+    <div class="score"><span id="oppScore">0</span><small>first to 1000</small></div>
+  </div>
+
+  <div id="stage">
+    <div id="orbWrap">
+      <div id="orb"></div>
+      <svg id="cracks" viewBox="0 0 100 100" fill="none" stroke="#7a3b00" stroke-width="1.6" stroke-linecap="round">
+        <path d="M50 8 L46 26 L54 38 L47 52"/><path d="M18 30 L34 40 L30 56 L42 66"/>
+        <path d="M84 26 L68 38 L74 54 L60 64"/><path d="M50 92 L54 76 L44 66"/>
+        <path d="M10 62 L26 58 L34 70"/><path d="M90 66 L74 60 L66 72"/>
+      </svg>
+      <div id="pot"><div id="potNum">10</div><div id="potLbl">POT</div></div>
+      <div id="pips"></div>
+    </div>
+    <div id="stamp"></div>
+    <div id="taunt"></div>
+    <div id="counter"></div>
+  </div>
+
+  <div class="side" id="youSide">
+    <div class="blob" id="youBlob"><div class="holdring"></div><div class="body"></div>
+      <div class="eye l"></div><div class="eye r"></div><div class="mouth"></div><div class="sweat">💦</div></div>
+    <div class="who"><div class="name">You</div><div class="tag" id="youTag">thumb ready</div></div>
+    <div class="score"><span id="youScore">0</span><small>first to 1000</small></div>
+  </div>
+
+  <div id="prompt">Hold to play<small>lift first to steal the pot</small></div>
+  <div id="holdZone">
+    <div class="big" id="holdBig">👇 HOLD HERE</div>
+    <div class="sub" id="holdSub">keep holding… lift to steal · slide up to fake</div>
+    <div id="slideMeter"><div id="slideFill"></div></div>
+  </div>
+
+  <div class="overlay" id="landing">
+    <h1>FLINCH<b>.</b></h1>
+    <div class="hook" id="landingHook">The pot <em>doubles every beat</em>.<br>Lift first to steal it. Too greedy and it <em>pops</em>.</div>
+    <div class="steps">
+      <div class="step"><span class="ic">👇</span>Both hold.<br>Pot grows: 10… 640</div>
+      <div class="step"><span class="ic">🫳</span>Lift first<br>to steal it all</div>
+      <div class="step"><span class="ic">🎭</span>Slide up to fake.<br>Make them flinch</div>
+    </div>
+    <button class="btn primary" id="playBtn">▶ Play now<small id="playSub">instant · vs a bot · 60 seconds</small></button>
+    <button class="btn ghostbtn" id="friendBtn">👥 Challenge a friend<small>one link · they tap, you duel live</small></button>
+    <div class="fineprint">No account. No backend. Your phones connect directly to each other (WebRTC) — the link is the lobby.</div>
+  </div>
+
+  <div class="overlay hidden" id="result">
+    <h1 id="resultTitle" style="font-size:clamp(40px,12vw,62px)">YOU WIN</h1>
+    <div class="hook" id="resultHook"></div>
+    <div id="resultStats"></div>
+    <button class="btn primary" id="rematchBtn">↻ Rematch<small id="rematchSub">instant · same opponent</small></button>
+    <button class="btn ghostbtn" id="dareBtn">🎯 Send a dare link<small>they play your ghost, then face you live</small></button>
+    <button class="btn ghostbtn" id="resultFriendBtn">👥 Challenge a friend live<small>one link · direct phone-to-phone</small></button>
+  </div>
+
+  <div id="banner"></div>
+  <div id="toast"></div>
+</div>
+<script>
+'use strict';
+/* FLINCH — hold, lift first, steal the pot.
+   Modes: bot (instant solo), ghost (async dare from link), human (WebRTC via
+   Trystero signaling over public Nostr relays; gameplay peer-to-peer, no backend).
+   Host-authoritative rounds; beat-quantized pot so 100-300ms latency confers
+   no advantage; lifts within 300ms of each other clash. */
+const $ = id => document.getElementById(id);
+const POTS = [10, 20, 40, 80, 160, 320, 640];
+const TARGET = 1000, MAX_ROUNDS = 9, CLASH_MS = 300;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const now = () => performance.now();
+
+const BOTS = [
+  { name: 'Nervous Ned', tag: 'bot · lifts early, panics', median: 30, panic: .55, slideStyle: 'jitter' },
+  { name: 'Faker Fran', tag: 'bot · slides, lies, steals', median: 90, panic: .15, slideStyle: 'faker' },
+  { name: 'Calm Cleo', tag: 'bot · waits you out', median: 180, panic: .28, slideStyle: 'still' },
+];
+
+const S = {
+  mode: 'bot', phase: 'landing', // landing|waiting|countdown|live|reveal|end
+  round: 0, beat: 0, pot: 10, popAfter: 6, beatTimer: 0, roundStart: 0,
+  you: { score: 0, holding: false, slide: 0, liftMs: null, faked: false, maxSlide: 0 },
+  opp: { score: 0, holding: false, slide: 0, liftMs: null, name: '', tag: '' },
+  bot: null, ghost: null, ghostRounds: [],
+  stats: { steals: 0, biggest: 0, fakes: 0, early: 0, madeFlinch: 0, pops: 0 },
+  series: { you: 0, opp: 0 },
+  record: [], // my rounds, for ghost dare encoding
+  resolveTimer: 0, firstLift: null, frozenPot: 10, matchOver: false,
+  net: null, isHost: true, peerHere: false, roomCode: null, createdRoom: false,
+  rtt: 120, rematchReady: false, oppRematch: false, sound: true,
+  slideSamples: [], oppSlideTarget: 0, playerLiftPots: [],
+};
+
+/* ---------- sound + haptics ---------- */
+let AC = null;
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function tone(freq, dur, type, vol, slideTo) {
+  if (!S.sound) return; const ac = audio(); if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, ac.currentTime);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime + dur);
+  g.gain.setValueAtTime(vol || .18, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + dur);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+}
+function noiseBurst(dur, vol) {
+  if (!S.sound) return; const ac = audio(); if (!ac) return;
+  const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+  f.type = 'lowpass'; f.frequency.value = 900; src.buffer = buf;
+  g.gain.value = vol || .3; src.connect(f).connect(g).connect(ac.destination); src.start();
+}
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const sfx = {
+  beat: b => { tone(180 + b * 55, .12, 'sine', .22, 90 + b * 30); buzz(12); },
+  steal: () => { [660, 880, 1320].forEach((f, i) => setTimeout(() => tone(f, .16, 'triangle', .2), i * 70)); buzz([30, 40, 60]); },
+  pop: () => { noiseBurst(.4, .4); tone(160, .4, 'sawtooth', .12, 40); buzz(160); },
+  clash: () => { tone(220, .25, 'square', .12, 110); buzz(80); },
+  fake: () => tone(520, .14, 'triangle', .14, 300),
+  count: () => tone(440, .1, 'sine', .15),
+  win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .22, 'triangle', .2), i * 110)),
+  lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .16), i * 140)),
+};
+
+/* ---------- UI helpers ---------- */
+let toastTimer = 0;
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms || 3200);
+}
+let bannerTimer = 0;
+function banner(msg) {
+  const b = $('banner'); b.textContent = msg; b.classList.add('show');
+  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), 3400);
+}
+function stamp(text, bad) {
+  const el = $('stamp'); el.textContent = text;
+  el.className = ''; void el.offsetWidth;
+  el.className = 'show' + (bad ? ' bad' : '');
+}
+function clearStamp() { $('stamp').className = ''; }
+function prompt(big, small) { $('prompt').innerHTML = big + (small ? '<small>' + small + '</small>' : ''); }
+function particles(color, n) {
+  const stage = $('stage'), r = $('orbWrap').getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  for (let i = 0; i < (n || 22); i++) {
+    const p = document.createElement('div'); p.className = 'particle';
+    p.style.background = color; p.style.left = (r.left - sr.left + r.width / 2) + 'px';
+    p.style.top = (r.top - sr.top + r.height / 2) + 'px';
+    stage.appendChild(p);
+    const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 170;
+    p.animate([
+      { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+      { transform: `translate(${Math.cos(a) * d - 5}px,${Math.sin(a) * d + 60}px) scale(.2)`, opacity: 0 },
+    ], { duration: 650 + Math.random() * 450, easing: 'cubic-bezier(.2,.8,.4,1)' }).onfinish = () => p.remove();
+  }
+}
+function renderPips() {
+  const p = $('pips'); p.innerHTML = '';
+  POTS.forEach((v, i) => {
+    const d = document.createElement('div');
+    d.className = 'pip' + (i <= S.beat && S.phase === 'live' ? ' on' : '') + (i >= 4 ? ' danger' : '');
+    p.appendChild(d);
+  });
+}
+function render() {
+  $('youScore').textContent = S.you.score;
+  $('oppScore').textContent = S.opp.score;
+  $('oppName').textContent = S.opp.name;
+  $('oppTag').textContent = S.opp.tag;
+  $('potNum').textContent = S.phase === 'live' || S.phase === 'reveal' ? S.pot : 10;
+  const hazard = S.phase === 'live' ? clamp((S.beat - 3) / 3, 0, 1) : 0;
+  $('cracks').style.opacity = hazard * .95;
+  const orbScale = 1 + S.beat * .045 + (S.you.slide + S.opp.slide) * .03;
+  $('orb').style.transform = `scale(${orbScale}) translateY(${(S.opp.slide - S.you.slide) * 14}px)`;
+  $('youBlob').classList.toggle('holding', S.you.holding);
+  $('oppBlob').classList.toggle('holding', S.opp.holding);
+  $('youBlob').classList.toggle('scared', S.phase === 'live' && S.beat >= 5);
+  $('oppBlob').classList.toggle('scared', S.phase === 'live' && S.beat >= 5);
+  $('youBlob').classList.toggle('sweating', S.phase === 'live' && S.beat >= 4);
+  $('oppBlob').classList.toggle('sweating', S.phase === 'live' && S.beat >= 4);
+  $('youBlob').style.transform = `scaleY(${1 + S.you.slide * .55}) scaleX(${1 - S.you.slide * .12})`;
+  $('oppBlob').style.transform = `scaleY(${1 + S.opp.slide * .55}) scaleX(${1 - S.opp.slide * .12})`;
+  $('slideFill').style.width = (S.you.slide * 100) + '%';
+  $('series').textContent = (S.series.you || S.series.opp) ? `series ${S.series.you}–${S.series.opp}` : '';
+  renderPips();
+}
+
+/* ---------- match setup ---------- */
+function pickBot() {
+  S.bot = BOTS[Math.floor(Math.random() * BOTS.length)];
+  S.opp.name = S.bot.name; S.opp.tag = S.bot.tag;
+}
+function newMatch(mode) {
+  S.mode = mode; S.round = 0; S.matchOver = false;
+  S.you.score = 0; S.opp.score = 0;
+  S.stats = { steals: 0, biggest: 0, fakes: 0, early: 0, madeFlinch: 0, pops: 0 };
+  S.record = []; S.playerLiftPots = []; S.rematchReady = false; S.oppRematch = false;
+  if (mode === 'bot') pickBot();
+  if (mode === 'ghost') { S.opp.name = S.ghost.name + ' (ghost)'; S.opp.tag = 'their recorded thumbs · beat ' + S.ghost.score; }
+  if (mode === 'human') { S.opp.tag = 'live · phone to phone'; }
+  $('landing').classList.add('hidden'); $('result').classList.add('hidden');
+  toWaiting();
+}
+function toWaiting() {
+  S.phase = 'waiting'; S.beat = 0; S.pot = 10;
+  S.you.liftMs = null; S.opp.liftMs = null; S.firstLift = null;
+  S.you.slide = 0; S.opp.slide = 0; S.you.faked = false; S.you.maxSlide = 0;
+  clearStamp(); $('counter').textContent = '';
+  $('youBlob').classList.remove('dead'); $('oppBlob').classList.remove('dead');
+  if (S.mode !== 'human') { S.opp.holding = false; setTimeout(() => { if (S.phase === 'waiting' && S.mode !== 'human') { S.opp.holding = true; maybeStart(); render(); } }, 450); }
+  prompt(S.round === 0 ? 'Hold to start round 1' : 'Hold for round ' + (S.round + 1),
+    S.mode === 'human' ? (S.opp.holding ? 'they are holding — go!' : 'waiting for them to hold too') : 'lift first to steal · slide up to fake');
+  $('holdBig').textContent = '👇 HOLD HERE';
+  $('holdZone').classList.add('armed');
+  render(); maybeStart();
+}
+function maybeStart() {
+  if (S.phase !== 'waiting' || !S.you.holding || !S.opp.holding) return;
+  if (S.mode === 'human' && !S.isHost) { prompt('Both holding…', 'starting'); return; }
+  startRound();
+}
+function choosePopAfter() {
+  if (S.mode === 'ghost') return S.ghostRounds[S.round] ? S.ghostRounds[S.round].p : 6;
+  if (S.round === 0) return Math.random() < .5 ? 5 : 6; // teaching round: no early pop
+  const r = Math.random();
+  return r < .18 ? 4 : r < .56 ? 5 : 6; // pop leaving 160 / 320 / 640
+}
+function beatMs(beat) { return Math.max(470, (S.round === 0 ? 740 : 680) - beat * 32); }
+function startRound() {
+  S.phase = 'countdown'; S.beat = 0; S.pot = POTS[0];
+  S.popAfter = choosePopAfter();
+  S.slideSamples = [];
+  prompt('Ready…', 'do not lift yet'); sfx.count(); render();
+  if (S.mode === 'human') netSend({ t: 'start', round: S.round, delay: 750 });
+  setTimeout(() => beginLive(), S.mode === 'human' ? 750 : 520);
+}
+function beginLive() {
+  if (S.phase !== 'countdown') return;
+  S.phase = 'live'; S.roundStart = now(); S.beat = 0; S.pot = POTS[0];
+  S.you.liftMs = null; S.opp.liftMs = null; S.firstLift = null;
+  prompt('DON’T FLINCH', 'lift first to steal ' + S.pot + ' · it pops after 160… sometime');
+  scheduleBeat(); planOpponent(); sfx.beat(0); pulseOrb(); render();
+}
+function pulseOrb() { const o = $('orb'); o.classList.add('pulse'); setTimeout(() => o.classList.remove('pulse'), 150); }
+function scheduleBeat() {
+  clearTimeout(S.beatTimer);
+  S.beatTimer = setTimeout(onBeatTick, beatMs(S.beat));
+}
+function onBeatTick() {
+  if (S.phase !== 'live') return;
+  S.slideSamples.push(Math.round(S.you.slide * 9));
+  if (S.mode === 'human' && !S.isHost) {
+    // guest: pot doubles locally; pop only arrives via host resolve
+    if (S.beat < POTS.length - 1) { S.beat++; S.pot = POTS[S.beat]; sfx.beat(S.beat); pulseOrb(); render(); scheduleBeat(); }
+    return;
+  }
+  if (S.beat >= S.popAfter) { resolveRound('pop'); return; }
+  S.beat++; S.pot = POTS[S.beat];
+  sfx.beat(S.beat); pulseOrb();
+  prompt(S.beat >= 4 ? 'IT COULD POP…' : 'DON’T FLINCH', 'lift now to steal ' + S.pot);
+  render(); scheduleBeat();
+}
+
+/* ---------- opponent brains (bot / ghost) ---------- */
+let oppLiftTimer = 0, oppSlideTimer = 0;
+function planOpponent() {
+  clearTimeout(oppLiftTimer); clearInterval(oppSlideTimer);
+  if (S.mode === 'human') return;
+  let liftAt = null;
+  if (S.mode === 'ghost') {
+    const g = S.ghostRounds[S.round];
+    liftAt = g && g.l >= 0 ? g.l : null;
+    oppSlideTimer = setInterval(() => {
+      if (S.phase !== 'live') return;
+      const idx = clamp(Math.floor((now() - S.roundStart) / 620), 0, 8);
+      S.oppSlideTarget = g && g.s && g.s[idx] ? g.s[idx] / 9 : 0;
+    }, 120);
+  } else {
+    const b = S.bot;
+    const greed = Math.random() < .1;
+    const learned = S.playerLiftPots.length ? S.playerLiftPots.reduce((a,c)=>a+c,0)/S.playerLiftPots.length : null;
+    const baseMedian = learned ? Math.min(b.median, Math.max(20, learned * .75)) : b.median;
+    const threshold = greed ? 9999 : baseMedian * Math.pow(2, (Math.random() * 2 - 1) * 1.0);
+    let t = 0;
+    for (let i = 0; i < POTS.length; i++) {
+      if (POTS[i] >= threshold) { liftAt = t + beatMs(i) * (0.25 + Math.random() * 0.65); break; }
+      t += beatMs(i);
+    }
+    oppSlideTimer = setInterval(() => {
+      if (S.phase !== 'live') return;
+      const el = now() - S.roundStart;
+      if (b.slideStyle === 'jitter') S.oppSlideTarget = Math.random() * .3;
+      else if (b.slideStyle === 'faker') S.oppSlideTarget = (Math.sin(el / 480) > .45) ? .85 : .05;
+      else S.oppSlideTarget = liftAt && liftAt - el < 700 ? .55 : .04; // Cleo telegraphs
+    }, 130);
+  }
+  if (liftAt !== null) oppLiftTimer = setTimeout(() => opponentLift(now() - S.roundStart), Math.max(60, liftAt));
+}
+function botPanicCheck() {
+  if (S.mode !== 'bot' || S.phase !== 'live' || S.opp.liftMs !== null) return;
+  if (S.pot >= 40 && Math.random() < S.bot.panic * .5) {
+    clearTimeout(oppLiftTimer);
+    oppLiftTimer = setTimeout(() => opponentLift(now() - S.roundStart), 140 + Math.random() * 220);
+  }
+}
+
+/* ---------- lifts + resolution (host) ---------- */
+function myLift() {
+  if (S.phase !== 'live' || S.you.liftMs !== null) return;
+  S.you.liftMs = now() - S.roundStart; S.playerLiftPots.push(S.pot);
+  if (S.mode === 'human') {
+    netSend({ t: 'lift', round: S.round, ms: Math.round(S.you.liftMs) });
+    if (!S.isHost) { prompt('Lifted!', 'waiting for the verdict…'); render(); return; }
+  }
+  registerLift('you', S.you.liftMs);
+}
+function opponentLift(ms) {
+  if (S.phase !== 'live' || S.opp.liftMs !== null) return;
+  S.opp.liftMs = ms;
+  if (S.mode === 'human' && !S.isHost) return;
+  registerLift('opp', ms);
+}
+function registerLift(who, ms) {
+  if (!S.firstLift) {
+    S.firstLift = { who, ms }; S.frozenPot = S.pot;
+    clearTimeout(S.beatTimer);
+    S.resolveTimer = setTimeout(() => resolveRound('steal'), CLASH_MS + 60);
+  } else if (Math.abs(ms - S.firstLift.ms) <= CLASH_MS) {
+    clearTimeout(S.resolveTimer);
+    resolveRound('clash');
+  }
+}
+function resolveRound(kind) {
+  if (S.phase !== 'live') return;
+  S.phase = 'reveal'; clearTimeout(S.beatTimer); clearTimeout(oppLiftTimer); clearInterval(oppSlideTimer);
+  const pot = kind === 'pop' ? S.pot : S.frozenPot;
+  let youGain = 0, oppGain = 0, title = '', counter = '', bad = false;
+  if (kind === 'pop') {
+    title = '💥 POPPED'; bad = true; S.stats.pops++;
+    counter = pot >= 640 ? '640 was sitting there. Greedy thumbs get nothing.' :
+      `It popped at ${pot}. Next time, steal before the cracks win.`;
+    sfx.pop(); particles('#ff9e00', 30); $('app').classList.add('shake');
+    setTimeout(() => $('app').classList.remove('shake'), 500);
+    $('youBlob').classList.add('dead'); $('oppBlob').classList.add('dead');
+  } else if (kind === 'clash') {
+    youGain = oppGain = Math.floor(pot / 4);
+    title = '⚔️ CLASH'; counter = `Same instant. Pot smashed — you each keep ${youGain}.`;
+    sfx.clash(); particles('#cdb4db', 18);
+  } else if (S.firstLift.who === 'you') {
+    youGain = pot; S.stats.steals++; S.stats.biggest = Math.max(S.stats.biggest, pot);
+    if (pot <= 20) S.stats.early++;
+    title = pot >= 320 ? '🤑 HUGE STEAL' : '✊ STOLEN';
+    counter = S.opp.liftMs !== null ? `They lifted ${Math.round(S.opp.liftMs - S.firstLift.ms)}ms too late.` :
+      (pot <= 20 ? `Only ${pot}. Brave thumbs were about to see 80…` : `They were still holding. ${pot} is yours.`);
+    sfx.steal(); particles('#ffd60a', 26);
+  } else {
+    oppGain = pot;
+    if (pot <= 40) S.stats.madeFlinch++;
+    title = pot <= 40 ? '😬 YOU FLINCHED' : '💸 SNATCHED';
+    bad = true;
+    counter = S.you.liftMs !== null ? `You lifted ${Math.round(S.you.liftMs - S.firstLift.ms)}ms too late. One beat earlier = +${pot}.` :
+      `They stole ${pot} while you held on. Lift first next time.`;
+    sfx.lose(); particles('#ff5d8f', 20);
+  }
+  S.you.score += youGain; S.opp.score += oppGain;
+  S.record.push({ p: S.popAfter, l: S.you.liftMs === null ? -1 : Math.round(S.you.liftMs), s: S.slideSamples.slice(0, 9) });
+  if (S.mode === 'human' && S.isHost) {
+    netSend({ t: 'resolve', round: S.round, kind, pot, youGain: oppGain, oppGain: youGain,
+      title: flipTitle(title, kind), counter: flipCounter(kind, pot), scores: [S.opp.score, S.you.score] });
+  }
+  showReveal(title, counter, bad);
+}
+function flipTitle(title, kind) {
+  if (kind === 'pop' || kind === 'clash') return title;
+  return title.includes('STOLEN') || title.includes('HUGE') ? '💸 SNATCHED' : '✊ STOLEN';
+}
+function flipCounter(kind, pot) {
+  if (kind === 'pop') return 'It popped. Greedy thumbs get nothing.';
+  if (kind === 'clash') return 'Same instant. Pot smashed.';
+  return S.firstLift && S.firstLift.who === 'you' ? `They stole ${pot} while you held on.` : `You stole ${pot}. They were still holding.`;
+}
+function showReveal(title, counter, bad) {
+  stamp(title, bad); $('counter').textContent = counter;
+  prompt('', ''); render();
+  S.round++;
+  const target = S.mode === 'ghost' ? Math.max(TARGET, S.ghost.score + 1) : TARGET;
+  const done = S.you.score >= target || S.opp.score >= target ||
+    S.round >= MAX_ROUNDS || (S.mode === 'ghost' && S.round >= S.ghostRounds.length);
+  setTimeout(() => { if (done) endMatch(); else toWaiting(); }, 1900);
+}
+function endMatch() {
+  S.phase = 'end'; S.matchOver = true;
+  const won = S.you.score > S.opp.score, tied = S.you.score === S.opp.score;
+  if (!tied) { if (won) S.series.you++; else S.series.opp++; }
+  $('resultTitle').textContent = tied ? 'DEAD HEAT' : won ? '🏆 YOU WIN' : '😤 THEY WIN';
+  const grievance = S.stats.madeFlinch > 0
+    ? `${S.opp.name} made you flinch ${S.stats.madeFlinch} time${S.stats.madeFlinch > 1 ? 's' : ''}.`
+    : S.stats.early > 0 ? `You flinched early ${S.stats.early} time${S.stats.early > 1 ? 's' : ''} for pocket change.`
+    : won ? `Biggest steal: ${S.stats.biggest}. They want a rematch.` : 'One beat earlier, twice, and that was yours.';
+  $('resultHook').innerHTML = `<b>${S.you.score} – ${S.opp.score}</b> vs ${S.opp.name}<br>${grievance}`;
+  $('resultStats').innerHTML = [
+    [S.stats.steals, 'steals'], [S.stats.biggest, 'biggest pot'],
+    [S.stats.fakes, 'fakes sold'], [S.stats.pops, 'pops'],
+  ].map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+  $('rematchSub').textContent = S.mode === 'human' ? 'both tap = instant rematch' :
+    S.mode === 'ghost' ? 'same ghost, run it back' : 'instant · new bot personality';
+  $('result').classList.remove('hidden');
+  if (won) { sfx.win(); particles('#ffd60a', 40); } else if (!tied) sfx.lose();
+  render();
+}
+
+/* ---------- input ---------- */
+let pointerId = null, startY = 0;
+const zone = $('holdZone');
+function pressStart(y) {
+  audio();
+  if (S.phase === 'landing' || S.phase === 'end') return;
+  S.you.holding = true; startY = y; S.you.slide = 0; S.you.maxSlide = 0;
+  zone.classList.add('held'); $('holdBig').textContent = '✊ HOLDING…';
+  $('holdSub').textContent = 'lift to steal · slide up to fake them out';
+  if (S.mode === 'human') netSend({ t: 'hold', v: 1 });
+  maybeStart(); render();
+}
+function pressMove(y) {
+  if (!S.you.holding) return;
+  const prev = S.you.slide;
+  S.you.slide = clamp((startY - y) / 170, 0, 1);
+  S.you.maxSlide = Math.max(S.you.maxSlide, S.you.slide);
+  if (S.phase === 'live') {
+    if (prev < .75 && S.you.slide >= .75) botPanicCheck();
+    if (!S.you.faked && S.you.maxSlide >= .75 && S.you.slide <= .4) {
+      S.you.faked = true; S.stats.fakes++;
+      const tax = Math.round(S.pot * .1);
+      if (tax > 0) { S.you.score = Math.max(0, S.you.score - tax); toast(`🎭 Fake sold! Fake tax −${tax}`); }
+      else toast('🎭 Fake sold!');
+      sfx.fake();
+      if (S.mode === 'human') netSend({ t: 'fake' });
+    }
+    if (S.mode === 'human') sendSlideThrottled();
+  }
+  render();
+}
+function pressEnd() {
+  if (!S.you.holding) return;
+  S.you.holding = false; S.you.slide = 0;
+  zone.classList.remove('held'); $('holdBig').textContent = '👇 HOLD HERE';
+  $('holdSub').textContent = 'keep holding… lift to steal · slide up to fake';
+  if (S.mode === 'human') { netSend({ t: 'hold', v: 0 }); sendSlideThrottled(true); }
+  if (S.phase === 'live') myLift();
+  render();
+}
+zone.addEventListener('pointerdown', e => { pointerId = e.pointerId; zone.setPointerCapture(e.pointerId); pressStart(e.clientY); e.preventDefault(); });
+zone.addEventListener('pointermove', e => { if (e.pointerId === pointerId) pressMove(e.clientY); });
+zone.addEventListener('pointerup', e => { if (e.pointerId === pointerId) { pointerId = null; pressEnd(); } });
+zone.addEventListener('pointercancel', () => { pointerId = null; pressEnd(); });
+let spaceHeld = false;
+addEventListener('keydown', e => {
+  if (e.code === 'Space' && !spaceHeld) { spaceHeld = true; pressStart(innerHeight * .8); e.preventDefault(); }
+  if ((e.code === 'ArrowUp' || e.code === 'KeyW') && S.you.holding) pressMove(startY - 150);
+});
+addEventListener('keyup', e => {
+  if (e.code === 'Space') { spaceHeld = false; pressEnd(); }
+  if ((e.code === 'ArrowUp' || e.code === 'KeyW') && S.you.holding) pressMove(startY);
+});
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* smooth opponent slide rendering */
+setInterval(() => {
+  if (S.mode !== 'human') S.opp.slide += (S.oppSlideTarget - S.opp.slide) * .35;
+  if (S.phase === 'live' || S.phase === 'waiting') render();
+}, 50);
+
+/* ---------- ghost dare links ---------- */
+function encodeGhost() {
+  const payload = { v: 1, name: 'A rival', score: S.you.score, rounds: S.record.slice(0, MAX_ROUNDS) };
+  return btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeGhost(str) {
+  try {
+    const json = decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/'))));
+    const g = JSON.parse(json);
+    if (g && Array.isArray(g.rounds) && g.rounds.length) return g;
+  } catch (e) {}
+  return null;
+}
+async function shareLink(url, text) {
+  try {
+    if (navigator.share) { await navigator.share({ title: 'FLINCH', text, url }); return; }
+    throw 0;
+  } catch (e) {
+    try { await navigator.clipboard.writeText(text + ' ' + url); toast('🔗 Link copied — send it to your victim'); }
+    catch (e2) { toast(url, 6000); }
+  }
+}
+function baseUrl() { return location.origin + location.pathname; }
+
+/* ---------- networking (Trystero / public Nostr relays, or BroadcastChannel for 2 tabs) ---------- */
+const RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net',
+  'wss://relay.snort.social', 'wss://nostr.mom', 'wss://relay.nostr.bg',
+  'wss://relay.ditto.pub', 'wss://nostr.data.haus'];
+let netSendRaw = null, slideLastSent = 0;
+function netSend(msg) { if (netSendRaw) { try { netSendRaw(msg); } catch (e) {} } }
+function sendSlideThrottled(force) {
+  const t = now();
+  if (!force && t - slideLastSent < 100) return;
+  slideLastSent = t; netSend({ t: 'slide', v: Math.round(S.you.slide * 100) / 100 });
+}
+function loadNetScript() {
+  return new Promise((res, rej) => {
+    if (window.FlinchNet) return res();
+    const s = document.createElement('script');
+    s.src = 'net.js'; s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+async function joinRoom(code, created) {
+  S.roomCode = code; S.createdRoom = created;
+  const bcRoom = new URLSearchParams(location.search).get('bc');
+  if (bcRoom) return joinBroadcast(bcRoom, created);
+  await loadNetScript();
+  const room = window.FlinchNet.joinRoom(
+    { appId: 'ganeshks-flinch-v1', relayConfig: { urls: RELAYS, redundancy: 6 } },
+    'flinch-' + code);
+  const act = room.makeAction('m');
+  netSendRaw = d => act.send(d);
+  act.onMessage((data) => handleNet(data));
+  room.onPeerJoin(() => onPeerJoin());
+  room.onPeerLeave(() => onPeerLeave());
+  S.net = room;
+}
+function joinBroadcast(code, created) {
+  const bc = new BroadcastChannel('flinch-' + code);
+  const myId = Math.random().toString(36).slice(2);
+  netSendRaw = d => bc.postMessage({ from: myId, d });
+  bc.onmessage = e => {
+    if (!e.data || e.data.from === myId) return;
+    if (!S.peerHere) onPeerJoin();
+    handleNet(e.data.d);
+  };
+  S.net = { leave: () => bc.close() };
+  setInterval(() => { if (!S.peerHere) netSend({ t: 'hello', created: S.createdRoom, nonce: S.nonce }); }, 900);
+}
+S.nonce = Math.random();
+function onPeerJoin() {
+  if (S.peerHere) return;
+  S.peerHere = true;
+  netSend({ t: 'hello', created: S.createdRoom, nonce: S.nonce });
+  banner('🤝 Friend connected!');
+  toast('Real human connected. Bot is fired.');
+}
+function onPeerLeave() {
+  if (!S.peerHere) return;
+  S.peerHere = false;
+  if (S.mode === 'human' && S.phase !== 'end') {
+    banner('👋 Friend left — bot takes over');
+    S.mode = 'bot'; pickBot(); S.opp.holding = false;
+    if (S.phase === 'live' || S.phase === 'countdown') { S.phase = 'waiting'; toWaiting(); }
+    else if (S.phase === 'waiting') toWaiting();
+  }
+}
+function handleNet(m) {
+  if (!m || !m.t) return;
+  switch (m.t) {
+    case 'hello': {
+      // host election: room creator hosts; ties broken by nonce
+      S.isHost = S.createdRoom !== m.created ? S.createdRoom : S.nonce > m.nonce;
+      if (S.mode !== 'human') {
+        S.opp.name = 'Your friend';
+        newMatch('human');
+        banner(S.isHost ? '🤝 Duel on — you host' : '🤝 Duel on!');
+      }
+      netSend({ t: 'hello-ack', created: S.createdRoom, nonce: S.nonce });
+      break;
+    }
+    case 'hello-ack': {
+      S.isHost = S.createdRoom !== m.created ? S.createdRoom : S.nonce > m.nonce;
+      if (S.mode !== 'human') { S.opp.name = 'Your friend'; newMatch('human'); }
+      break;
+    }
+    case 'hold':
+      S.opp.holding = !!m.v;
+      if (S.phase === 'waiting') {
+        prompt(S.opp.holding ? 'They are holding — HOLD!' : 'Hold for round ' + (S.round + 1),
+          S.opp.holding ? 'both thumbs down = go' : 'waiting for them to hold too');
+      }
+      maybeStart(); render(); break;
+    case 'slide': S.opp.slide = clamp(m.v || 0, 0, 1); render(); break;
+    case 'fake': toast('🎭 They faked! Fake tax paid.'); break;
+    case 'lift':
+      if (S.isHost && m.round === S.round) {
+        // sanity: claimed lift time must be plausible vs arrival
+        const arrivalMs = now() - S.roundStart;
+        opponentLift(clamp(m.ms, arrivalMs - S.rtt - 500, arrivalMs + 100));
+      }
+      break;
+    case 'start':
+      if (!S.isHost) {
+        S.round = m.round; S.phase = 'countdown'; S.beat = 0; S.pot = POTS[0];
+        S.you.liftMs = null; S.opp.liftMs = null; clearStamp(); $('counter').textContent = '';
+        prompt('Ready…', 'do not lift yet'); sfx.count(); render();
+        setTimeout(beginLive, Math.max(80, (m.delay || 750) - S.rtt / 2));
+      }
+      break;
+    case 'resolve':
+      if (!S.isHost && S.phase === 'live') {
+        S.phase = 'reveal'; clearTimeout(S.beatTimer);
+        S.pot = m.pot; S.you.score = m.scores[0]; S.opp.score = m.scores[1];
+        if (m.kind === 'pop') { sfx.pop(); particles('#ff9e00', 30); $('app').classList.add('shake'); setTimeout(() => $('app').classList.remove('shake'), 500); }
+        else if (m.kind === 'clash') { sfx.clash(); particles('#cdb4db', 18); }
+        else if (m.youGain > 0) { sfx.steal(); particles('#ffd60a', 26); S.stats.steals++; S.stats.biggest = Math.max(S.stats.biggest, m.pot); }
+        else { sfx.lose(); particles('#ff5d8f', 20); if (m.pot <= 40) S.stats.madeFlinch++; }
+        S.record.push({ p: 6, l: S.you.liftMs === null ? -1 : Math.round(S.you.liftMs), s: S.slideSamples.slice(0, 9) });
+        showReveal(m.title, m.counter, m.oppGain > m.youGain);
+      }
+      break;
+    case 'ping': netSend({ t: 'pong', ts: m.ts }); break;
+    case 'pong': S.rtt = clamp(now() - m.ts, 20, 900); break;
+    case 'rematch':
+      S.oppRematch = true;
+      if (S.rematchReady) { S.series = S.series; newMatch('human'); }
+      else toast('↻ They want a rematch — tap Rematch!');
+      break;
+  }
+}
+setInterval(() => { if (S.peerHere) netSend({ t: 'ping', ts: now() }); }, 2500);
+
+/* ---------- buttons / boot ---------- */
+function roomCode() {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+}
+async function challengeFriend() {
+  audio();
+  if (S.peerHere) { toast('Already connected — just play!'); return; }
+  const code = S.roomCode || roomCode();
+  const url = baseUrl() + '#r=' + code;
+  history.replaceState(null, '', '#r=' + code);
+  $('landing').classList.add('hidden');
+  if (S.mode !== 'human' && S.phase === 'landing') newMatch('bot');
+  toast('🔗 Connecting you… play the bot while they join', 4200);
+  shareLink(url, 'Bet you flinch first. Duel me live:');
+  try { await joinRoom(code, true); }
+  catch (e) { toast('Could not load peer connection. Bot match still works.', 4200); }
+}
+$('playBtn').addEventListener('click', () => { audio(); newMatch(S.ghost ? 'ghost' : 'bot'); });
+$('friendBtn').addEventListener('click', challengeFriend);
+$('inviteBtn').addEventListener('click', challengeFriend);
+$('resultFriendBtn').addEventListener('click', challengeFriend);
+$('dareBtn').addEventListener('click', () => {
+  const url = baseUrl() + '#g=' + encodeGhost();
+  shareLink(url, `I scored ${S.you.score} at FLINCH. Beat my ghost, then face me live:`);
+});
+$('rematchBtn').addEventListener('click', () => {
+  audio();
+  if (S.mode === 'human') {
+    S.rematchReady = true; netSend({ t: 'rematch' });
+    if (S.oppRematch) newMatch('human');
+    else toast('↻ Rematch sent — waiting for them to tap too');
+  } else newMatch(S.mode);
+});
+$('soundBtn').addEventListener('click', () => {
+  S.sound = !S.sound; $('soundBtn').textContent = S.sound ? '🔊' : '🔇';
+  if (S.sound) sfx.count();
+});
+
+(function boot() {
+  pickBot(); render();
+  const hash = location.hash || '';
+  const g = hash.match(/#g=([A-Za-z0-9_-]+)/);
+  const r = hash.match(/#r=([A-Za-z0-9]{4,10})/);
+  const bc = new URLSearchParams(location.search).get('bc');
+  if (g) {
+    const ghost = decodeGhost(g[1]);
+    if (ghost) {
+      S.ghost = ghost; S.ghostRounds = ghost.rounds;
+      $('landingHook').innerHTML = `🎯 A rival scored <em>${ghost.score}</em> and dared you.<br>Beat their ghost, then face them live.`;
+      $('playSub').textContent = 'play their recorded thumbs · instant';
+      S.opp.name = ghost.name + ' (ghost)'; S.opp.tag = 'beat ' + ghost.score;
+      render(); return;
+    }
+  }
+  if (r || bc) {
+    const code = r ? r[1].toUpperCase() : bc;
+    $('landingHook').innerHTML = '🤝 A friend challenged you to a <em>live duel</em>.<br>Connecting phone-to-phone…';
+    $('playSub').textContent = 'play a bot while you connect';
+    joinRoom(code, false).catch(() => toast('Peer connection failed to load — bot still works.', 4200));
+  }
+})();
+
+</script>
+</body>
+</html>
