@@ -17,17 +17,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #goal{position:absolute;left:12px;top:calc(74px + env(safe-area-inset-top));z-index:5;background:#f6e5bde0;border:2px solid #35241f;border-radius:999px;padding:6px 10px;color:#35241f;font-size:11px;font-weight:800;pointer-events:none;white-space:nowrap}
 #goal b{color:#964732}
 #orderChip{position:absolute;right:12px;top:calc(76px + env(safe-area-inset-top));z-index:5;background:#35241fd9;border:2px solid #e9b842;border-radius:999px;padding:7px 11px;color:#f6e5bd;font-size:12px;font-weight:800;pointer-events:none}
-#ready{position:absolute;left:50%;top:34%;touch-action:manipulation;transform:translate(-50%,-50%);z-index:4;background:#35241f;color:#fff;border:3px solid #e9b842;border-radius:999px;padding:7px 18px;font-weight:900;letter-spacing:.06em;font-size:17px;box-shadow:0 3px 0 #1f150f;cursor:pointer}
+#ready{position:absolute;left:50%;top:31%;touch-action:manipulation;transform:translate(-50%,-50%);z-index:4;background:#35241f;color:#fff;border:3px solid #e9b842;border-radius:999px;padding:7px 18px;font-weight:900;letter-spacing:.06em;font-size:17px;box-shadow:0 3px 0 #1f150f;cursor:pointer}
 #ready.pulse{animation:pulse .4s}
 #hint{pointer-events:none;position:absolute;left:50%;bottom:118px;transform:translateX(-50%);z-index:4;background:#1f2f29d9;color:#f6e5bd;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;white-space:nowrap;max-width:94%}
+#armed{display:none;position:absolute;left:12px;bottom:158px;z-index:8;background:#405535;color:#f6e5bd;border:2px solid #1f150f;border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer}
 #frontier{display:none;position:absolute;right:12px;bottom:158px;z-index:4;background:#964732;color:#fff;border:2px solid #1f150f;border-radius:999px;padding:8px 13px;font-weight:800;cursor:pointer}
 #zoom{position:absolute;left:10px;top:190px;opacity:.85;z-index:4;display:flex;flex-direction:column;gap:8px}
-#zoom button{width:36px;height:36px;border-radius:12px;border:2px solid #1f150f;background:#f6e5bde6;font-size:20px;font-weight:900;cursor:pointer}
-#bottom{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+#zoom button{width:48px;height:48px;border-radius:12px;border:2px solid #1f150f;background:#f6e5bde6;font-size:20px;font-weight:900;cursor:pointer}
+#bottom{z-index:11;position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 #bottom button{touch-action:manipulation;border:3px solid #1f150f;border-radius:20px;background:linear-gradient(#5a3a26,#3c2718);color:#fff;font-weight:800;font-size:17px;padding:10px 2px 12px;cursor:pointer;box-shadow:0 4px 0 #1f150f}
 #bottom button .ic{display:block;font-size:30px;line-height:1.15}
 #bottom button.sel{outline:3px solid #e9b842;outline-offset:-3px}
-.sheet{visibility:hidden;touch-action:manipulation;position:absolute;left:0;right:0;bottom:0;z-index:9;background:#f6e5bd;border-top:4px solid #35241f;border-radius:26px 26px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(112%);transition:transform .25s;box-shadow:0 -12px 30px rgba(0,0,0,.35)}
+.sheet{visibility:hidden;touch-action:manipulation;position:absolute;left:0;right:0;bottom:0;z-index:9;background:#f6e5bd;border-top:4px solid #35241f;border-radius:26px 26px 0 0;padding:18px 18px calc(112px + env(safe-area-inset-bottom));transform:translateY(112%);transition:transform .25s;box-shadow:0 -12px 30px rgba(0,0,0,.35)}
 .sheet.open{transform:none;visibility:visible}
 .sheet h3{margin:0 0 4px;color:#35241f;font-size:23px}.sheet p{margin:0 0 14px;color:#5d4a33}
 .seeds{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
@@ -53,7 +54,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 <div id="goal"></div><div id="orderChip"></div>
 <button id="ready">READY · 3</button>
 <div id="zoom"><button id="zin">+</button><button id="zout">−</button></div>
-<button id="frontier">40 ● new land →</button>
+<button id="armed"></button><button id="frontier">40 ● new land →</button>
 <div id="hint">Swipe ripe crops to sell ✿</div><div id="toast"></div>
 <div id="bottom">
 <button id="seedsBtn"><span class="ic">🌱</span>Seeds</button>
@@ -95,7 +96,7 @@ const CROPS={
 const FEATURED=['ichigo','ajisai','kabocha','wildflower'][Math.floor(Date.now()/86400000)%4];
 const PRICES=[40,55,75,100,130,170,220,285,370,480,620,800];
 // Frontier cells extend the SAME bed grid: [col,row] adjacent around 3x3, then rings.
-const FRONTIER=[[3,1],[2,3],[1,3],[0,3],[3,2],[3,0],[-1,1],[-1,2],[-1,0],[3,3],[2,4],[1,4],[0,4],[4,1],[4,2],[4,0],[-1,3],[-2,1],[5,1],[2,5],[1,5],[0,5],[-1,4],[4,3],[5,0],[5,2]];
+const FRONTIER=[[3,1],[3,2],[3,0],[3,3],[4,1],[4,2],[4,0],[4,3],[5,1],[5,2],[5,0],[5,3],[2,3],[1,3],[0,3],[-1,1],[-1,2],[-1,0],[-1,3],[6,1],[6,2],[2,4],[1,4],[0,4],[6,0],[6,3]];
 function freshState(){const now=Date.now();const mk=(c,r,crop,stage,dt)=>({col:c,row:r,crop,stage,ripeAt:dt?now+dt:undefined});
  return{coins:60,frontier:0,orderFilled:false,goal:{sold:0,bought:0,planted:0,done:false},
  cam:{x:205,y:438,z:.92},
@@ -116,12 +117,13 @@ function readyCount(){return S.cells.filter(c=>c.stage==='ripe').length}
 function price(){return PRICES[Math.min(S.frontier,PRICES.length-1)]+Math.max(0,S.frontier-PRICES.length+1)*180}
 function sellValue(cell){const base=CROPS[cell.crop].sell;return cell.crop===FEATURED?Math.round(base*1.3):base}
 function ripeIchigo(){return S.cells.filter(c=>c.crop==='ichigo'&&c.stage==='ripe')}
-function syncHUD(){document.getElementById('coins').textContent=S.coins;
+function syncArmed(){const e=document.getElementById('armed');e.style.display=armedSeed?'':'none';if(armedSeed)e.textContent='🌱 '+CROPS[armedSeed].name+' armed · tap to stop'}
+function syncHUD(){syncArmed();document.getElementById('coins').textContent=S.coins;
  const r=readyCount(),el=document.getElementById('ready');
  el.textContent=r?('READY · '+r):'GROWING…';el.style.display=r?'':'none';
  document.getElementById('frontier').textContent=price()+' ● new land →';
- const g=S.goal;document.getElementById('goal').innerHTML=g.done?'🌸 Goal done · packet in Seeds':
-  '🎯 Sell '+Math.min(g.sold,3)+'/3 Buy '+Math.min(g.bought,1)+'/1 Plant '+Math.min(g.planted,2)+'/2';
+ const g=S.goal;document.getElementById('goal').innerHTML=false?'':
+  '🎯 Sell '+Math.min(g.sold,3+(g.tier||0)*4)+'/'+(3+(g.tier||0)*4)+' Buy '+Math.min(g.bought,1+(g.tier||0))+'/'+(1+(g.tier||0))+' Plant '+Math.min(g.planted,2+(g.tier||0)*3)+'/'+(2+(g.tier||0)*3);
  document.getElementById('orderChip').textContent=S.orderFilled?'🧺 Aiko thanks you 🍓':
   '🧺 Aiko: '+Math.min(ripeIchigo().length,2)+'/2 ichigo · 52';
  document.getElementById('seedInfo').textContent='☀ Featured '+CROPS[FEATURED].name+' +30% today · tap to plant, drag-paint more.'}
@@ -147,7 +149,7 @@ function frameGarden(animate){let pts=[];S.cells.forEach(c=>pts.push(...cellPoly
  const f=frontierCell();pts.push(...cellPoly(f.col,f.row));pts.push([40,470],[360,470]);
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
  const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2-40;
- const w=Math.max(...xs)-Math.min(...xs)+90,h=Math.max(...ys)-Math.min(...ys)+260;
+ const w=Math.max(...xs)-Math.min(...xs)+150,h=Math.max(...ys)-Math.min(...ys)+260;
  const z=Math.max(.5,Math.min(1.05,Math.min(VW/w,VH/h)));
  camTarget={x:cx,y:cy,z};if(!animate||reduced){S.cam={...camTarget};camTarget=null}}
 function drawSprite(name,cx,bottomY,w){const im=imgs[name];if(!im||!im.complete||!im.naturalWidth)return;
@@ -257,7 +259,7 @@ function burst(wx,wy,col,n,fly){if(reduced)n=Math.min(n,3);
 function coinPop(sx,sy,txt){const e=document.createElement('div');e.className='pop';e.textContent=txt;
  e.style.left=sx+'px';e.style.top=sy+'px';wrap.appendChild(e);
  requestAnimationFrame(()=>{e.style.left='52px';e.style.top='22px';e.style.opacity='0'});setTimeout(()=>e.remove(),850)}
-function checkGoal(){const g=S.goal;if(!g.done&&g.sold>=3&&g.bought>=1&&g.planted>=2){g.done=true;S.packets=(S.packets||0)+1;
+function checkGoal(){const g=S.goal;const t=g.tier||0;if(!g.done&&g.sold>=3+t*4&&g.bought>=1+t&&g.planted>=2+t*3){g.tier=t+1;S.packets=(S.packets||0)+1;
  toast('🎯 Goal done! Seed packet in Seeds');pluck(1047);buzz(30)}}
 function sell(cell,sx,sy){if(cell.stage!=='ripe')return false;const v=sellValue(cell),c=cellCentre(cell);
  const now=Date.now();chain.n=(now-chain.at<2600)?chain.n+1:1;chain.at=now;
@@ -271,6 +273,7 @@ function sell(cell,sx,sy){if(cell.stage!=='ripe')return false;const v=sellValue(
  checkGoal();save();draw();return true}
 function plant(cell,cropKey,silent){const c=CROPS[cropKey];if(cell.stage!=='empty')return false;
  if(S.coins<c.cost){if(!silent)toast('Not enough coins, wildflower is free');return false}
+ if(cropKey==='sakura_ajisai'){if(!(S.packets>0)){if(!silent)toast('No sakura packet — tap the bee 🐝');return false}S.packets--}
  S.coins-=c.cost;cell.crop=cropKey;cell.stage='sprout';cell.ripeAt=Date.now()+c.grow;S.goal.planted++;
  const p=cellCentre(cell);burst(p[0],p[1]-8,'#7ec8e3',5,false);burst(p[0],p[1]-14,'#a9b75e',5,false);
  pluck(523);buzz(10);if(!silent)toast(c.name+' planted · ripe '+c.time);
@@ -293,7 +296,7 @@ Object.entries(CROPS).forEach(([k,c])=>{
  d.innerHTML=(k===FEATURED?'<span class="badge">+30%</span>':'')+'<img src="'+SPRITES[c.sprite]+'"><br>'+c.name+
  '<small>'+(c.cost||'free')+' → '+(k===FEATURED?Math.round(c.sell*1.3):c.sell)+' · '+c.time+'</small>';
  d.onclick=()=>{if(k==='sakura_ajisai'&&!(S.packets>0)){toast('Earn packet: finish goal or tap the bee 🐝');return}armedSeed=k;let planted=false;
-  if(selected&&S.cells[selected].stage==='empty'){planted=plant(S.cells[selected],k);if(planted&&k==='sakura_ajisai')S.packets--}
+  if(selected&&S.cells[selected].stage==='empty'){planted=plant(S.cells[selected],k);}
   closeSheets();hint('Drag-paint '+c.name+' on empty soil');
   if(!planted)toast(c.name+' armed · drag-paint empty soil')};
  seedGrid.appendChild(d)});
@@ -305,9 +308,10 @@ document.getElementById('menuBtn').onclick=()=>openSheet('menuSheet');
 function openLand(){document.getElementById('landInfo').textContent='Same-angle meadow patch · '+price()+' coins · balance after '+(S.coins-price());
  openSheet('landSheet')}
 document.getElementById('buyBtn').onclick=()=>{if(buyLand())closeSheets()};
+document.getElementById('armed').onclick=()=>{armedSeed=null;hint('Swipe ripe crops to sell ✿');draw()};
 document.getElementById('frontier').onclick=()=>{frameGarden(true);openLand()};
 document.getElementById('ready').onclick=()=>{frameGarden(true);hint('Swipe ripe crops to sell ✿')};
-document.getElementById('beePlantBtn').onclick=()=>{armedSeed='sakura_ajisai';closeSheets();hint('Tap empty soil for sakura ajisai')};
+document.getElementById('beePlantBtn').onclick=()=>{S.packets=(S.packets||0)+1;armedSeed='sakura_ajisai';save();closeSheets();hint('Tap empty soil for sakura ajisai')};
 // daily cascade: flood-fill bloom
 const dailyGrid=document.getElementById('dailyGrid');const dailyState=new Array(12).fill(false);
 function dailyBloom(i){if(dailyState[i])return;const q=[i];let n=0;
@@ -315,7 +319,7 @@ function dailyBloom(i){if(dailyState[i])return;const q=[i];let n=0;
   const b=dailyGrid.children[j];setTimeout(()=>{b.textContent='🌸';b.classList.add('bloomed');pluck(587+n*36)},reduced?0:n*70);
   const r=Math.floor(j/4),c=j%4;[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const nr=r+d[0],nc=c+d[1];
    if(nr>=0&&nr<3&&nc>=0&&nc<4&&seeded(j*7+nr*3+nc)>.35)q.push(nr*4+nc)})}
- if(dailyState.every(Boolean))setTimeout(()=>toast('Today bloomed 🌸 seed packet earned'),500)}
+ if(dailyState.every(Boolean)){const today=new Date().toDateString();if(S.dailyDone!==today){S.dailyDone=today;S.packets=(S.packets||0)+1;save();setTimeout(()=>toast('Today bloomed 🌸 seed packet earned'),500)}else setTimeout(()=>toast('Today already bloomed 🌸'),500)}}
 for(let i=0;i<12;i++){const b=document.createElement('button');b.textContent='💤';b.onclick=()=>dailyBloom(i);dailyGrid.appendChild(b)}
 document.getElementById('shareBtn').onclick=()=>{const link=location.href.split('#')[0]+'#today';
  if(navigator.share)navigator.share({title:'Bloom Again',text:'My garden today 🌸',url:link}).catch(()=>{});
@@ -324,8 +328,8 @@ function updateOrder(){document.getElementById('orderInfo').textContent=S.orderF
  'Aiko would love 2 ichigo · pays 52 · no deadline · you have '+ripeIchigo().length+'/2 ripe'}
 document.getElementById('fillBtn').onclick=()=>{if(S.orderFilled){toast('Already filled');return}
  const r=ripeIchigo();if(r.length<2){toast('Need 2 ripe ichigo, you have '+r.length);return}
- r.slice(0,2).forEach(c=>{c.crop=null;c.stage='empty'});S.coins+=52;S.orderFilled=true;
- toast('+52 coins · Aiko is happy 🍓');pluck(1047);updateOrder();save();draw()};
+ r.slice(0,2).forEach(c=>{c.crop=null;c.stage='empty'});S.coins+=52;S.ordersDone=(S.ordersDone||0)+1;S.orderFilled=false;
+ toast('+52 coins · Aiko is happy 🍓 new order tomorrow');pluck(1047);updateOrder();save();draw()};
 document.getElementById('backupBtn').onclick=()=>{const link=location.href.split('#')[0]+'#save='+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
  if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>toast('Backup link copied'))};
 document.getElementById('resetBtn').onclick=()=>{S=freshState();armedSeed=null;save();closeSheets();frameGarden(false);draw();hint('Swipe ripe crops to sell ✿');toast('Fresh garden')};
@@ -338,11 +342,13 @@ function cellAt(wx,wy){let best=-1,bd=1e9;S.cells.forEach((c,i)=>{const p=cellCe
  const d=Math.hypot(wx-p[0],(wy-p[1])*1.35);if(d<bd){bd=d;best=i}});return bd<56?best:-1}
 function gestureStart(x,y,kind){const r=wrap.getBoundingClientRect(),sx=x-r.left,sy=y-r.top,[wx,wy]=toWorld(sx,sy);
  const ci=cellAt(wx,wy);let mode='pan';
+ const fc0=frontierCell(),corner0=gridPoint(fc0.col+1,fc0.row+1),bp0=beePos();
+ const fp0=frontierPos();if(Math.hypot(wx-bp0[0],wy-bp0[1])<42||Math.hypot(wx-fp0[0],(wy-fp0[1])*1.3)<105||(Math.abs(wx-corner0[0])<58&&wy>corner0[1]-112&&wy<corner0[1]+30))mode='tap';
  if(ci>=0&&S.cells[ci].stage==='ripe')mode='harvest';
  else if(ci>=0&&S.cells[ci].stage==='empty'&&armedSeed)mode='paint';
  ptr={x,y,cx:S.cam.x,cy:S.cam.y,moved:false,kind,mode,painted:new Set(),harvested:0};
  if(mode==='harvest'){if(sell(S.cells[ci],sx,sy))ptr.harvested++}
- if(mode==='paint'){if(plant(S.cells[ci],armedSeed,true))ptr.painted.add(ci)}}
+ if(mode==='paint'){if(plant(S.cells[ci],armedSeed,true))ptr.painted.add(ci);else if(S.coins<CROPS[armedSeed].cost)toast('Not enough coins · wildflower is free 🌼')}}
 function gestureMove(x,y){if(!ptr)return;const dx=x-ptr.x,dy=y-ptr.y;
  if(Math.hypot(dx,dy)>18)ptr.moved=true;
  const r=wrap.getBoundingClientRect(),sx=x-r.left,sy=y-r.top,[wx,wy]=toWorld(sx,sy);
@@ -372,10 +378,10 @@ cv.addEventListener('wheel',e=>{e.preventDefault();S.cam.z=Math.max(.45,Math.min
 function tap(sx,sy){closeSheets();const[wx,wy]=toWorld(sx,sy);
  const b=beePos();if(Math.hypot(wx-b[0],wy-b[1])<42){openSheet('beeSheet');pluck(1175);return}
  const fp=frontierPos();
- const fc=frontierCell(),corner=gridPoint(fc.col+1,fc.row+1);if(Math.abs(wx-corner[0])<58&&wy>corner[1]-112&&wy<corner[1]+30){openLand();return}
+ const fc=frontierCell(),corner=gridPoint(fc.col+1,fc.row+1);if(Math.hypot(wx-fp[0],(wy-fp[1])*1.3)<105||(Math.abs(wx-corner[0])<58&&wy>corner[1]-112&&wy<corner[1]+30)){openLand();return}
  const ci=cellAt(wx,wy);if(ci<0)return;const cell=S.cells[ci];
  if(cell.stage==='ripe')sell(cell,sx,sy);
- else if(cell.stage==='empty'){if(armedSeed)plant(cell,armedSeed);else{selected=ci;openSheet('seedSheet')}}
+ else if(cell.stage==='empty'){if(armedSeed){plant(cell,armedSeed)}else{selected=ci;openSheet('seedSheet')}}
  else{const secs=Math.max(0,Math.round((cell.ripeAt-Date.now())/1000));
   toast(CROPS[cell.crop].name+' growing 🌱 ripe in '+secs+'s · '+CROPS[cell.crop].time)}}
 resize();frameGarden(false);syncHUD();
