@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /named-or-not/report/
+Sitemap: https://ganeshks.com/sitemap.xml
