@@ -663,7 +663,7 @@ function loadNetScript() {
   return new Promise((res, rej) => {
     if (window.FlinchNet) return res();
     const s = document.createElement('script');
-    s.src = 'net.js?v=3'; s.onload = res; s.onerror = rej;
+    s.src = 'net.js?v=4'; s.onload = res; s.onerror = rej;
     document.head.appendChild(s);
   });
 }
@@ -698,10 +698,11 @@ function joinPeerJS(code, created) {
   const Peer = window.FlinchNet.Peer;
   if (!Peer) return;
   const hostId = 'ganeshks-flinch-' + code.toLowerCase();
-  let peer = null, conn = null, retry = 0, asHost = created, dead = false;
-  function wire(c) {
+  let peer = null, conn = null, retry = 0, gen = 0;
+  function wire(c, g) {
     conn = c;
     c.on('open', () => {
+      if (g !== gen) return;
       clearInterval(retry);
       if (!claimTransport(d => conn.send(d), () => { try { conn.close(); peer.destroy(); } catch (e) {} }, 'peerjs')) return;
       netSend({ t: 'hello', created: S.createdRoom, nonce: S.nonce });
@@ -710,29 +711,35 @@ function joinPeerJS(code, created) {
     c.on('close', () => { if (S.transport === 'peerjs') onPeerLeave(); });
     c.on('error', e => dbg('peerjs conn ' + e.type));
   }
-  function start() {
-    if (dead || S.peerHere) return;
+  function start(asHost) {
+    if (S.peerHere) return;
+    const g = ++gen;
+    clearInterval(retry);
     peer = asHost ? new Peer(hostId) : new Peer();
     peer.on('open', () => {
+      if (g !== gen) return;
       dbg('peerjs open as ' + (asHost ? 'host' : 'guest'));
       if (!asHost) {
-        const tryConnect = () => { if (!S.peerHere && peer && !peer.destroyed) wire(peer.connect(hostId, { reliable: true })); };
+        const tryConnect = () => { if (g === gen && !S.peerHere && peer && !peer.destroyed) wire(peer.connect(hostId, { reliable: true }), g); };
         tryConnect();
-        clearInterval(retry); retry = setInterval(tryConnect, 3500);
-        // if nobody is hosting after a while, become the host (creator reloaded/left)
-        setTimeout(() => { if (!S.peerHere && !asHost) { asHost = true; try { peer.destroy(); } catch (e) {} start(); } }, 9000);
+        retry = setInterval(tryConnect, 3500);
+        // nobody hosting after a while -> become host once (creator reloaded/left)
+        setTimeout(() => {
+          if (g === gen && !S.peerHere) { clearInterval(retry); try { peer.destroy(); } catch (e) {} start(true); }
+        }, 9000);
       }
     });
-    peer.on('connection', c => wire(c));
+    peer.on('connection', c => { if (g === gen) wire(c, g); });
     peer.on('error', e => {
+      if (g !== gen) return;
       dbg('peerjs ' + e.type);
-      if (e.type === 'unavailable-id' && asHost) { asHost = false; try { peer.destroy(); } catch (x) {} setTimeout(start, 600); }
-      else if (e.type === 'peer-unavailable') { /* host not there yet; retry loop handles it */ }
-      else if (!S.peerHere) setTimeout(() => { try { peer.destroy(); } catch (x) {} start(); }, 4000);
+      if (e.type === 'unavailable-id' && asHost) { try { peer.destroy(); } catch (x) {} setTimeout(() => start(false), 600); }
+      else if (e.type === 'peer-unavailable' || e.type === 'webrtc') { /* retry loop / other transport handles it */ }
+      else if (!S.peerHere) setTimeout(() => { if (g === gen) { try { peer.destroy(); } catch (x) {} start(asHost); } }, 4000);
     });
-    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+    peer.on('disconnected', () => { if (g === gen) { try { peer.reconnect(); } catch (e) {} } });
   }
-  start();
+  start(created);
 }
 let dbgLines = [];
 function dbg(msg) { dbgLines.push(new Date().toISOString().slice(11, 19) + ' ' + msg); if (dbgLines.length > 14) dbgLines.shift(); }
