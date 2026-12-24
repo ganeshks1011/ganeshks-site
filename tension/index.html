@@ -85,6 +85,10 @@ button{font:inherit;cursor:pointer;border-radius:10px;letter-spacing:.12em;text-
 .btn-ghost{background:transparent;color:var(--amber);border:1.5px solid var(--amber-dim);
   font-weight:700;font-size:14px;padding:14px 18px}
 .btn-ghost:hover{border-color:var(--amber)}
+.purpose{border:1.5px dashed var(--amber-dim);border-radius:12px;padding:16px 18px;
+  margin:20px 0 0;color:#d8c9a0;line-height:1.75;font-size:14.5px;background:#0d0b07}
+.purpose b{color:var(--amber);letter-spacing:.14em}
+.purpose ul{margin:8px 0 0;padding-left:20px}
 .hint{color:var(--muted);font-size:13px;line-height:1.7;margin:10px 0 0}
 .hint b{color:var(--ink)}
 section{padding:34px 0 6px}
@@ -166,13 +170,23 @@ footer a{color:var(--amber-soft)}
     <div id="log" aria-live="polite"></div>
   </div>
 
+  <div class="purpose">
+    <b>PURPOSE OF SENSOR ACCESS</b>
+    <ul>
+      <li>Your phone's <b style="letter-spacing:0">accelerometer</b> measures how hard the table vibrates. That is the entire measurement.</li>
+      <li>Used only while this page is open and the phone is flat on the table.</li>
+      <li>No microphone. No camera. No location. Nothing is recorded or uploaded. The report lives in the link you choose to send.</li>
+    </ul>
+  </div>
+
   <div class="controls">
-    <button class="btn-primary" id="armBtn" type="button">[ CALIBRATE &amp; ARM ]</button>
+    <button class="btn-primary" id="armBtn" type="button">[ ALLOW TABLE-VIBRATION SENSING ]</button>
     <button class="btn-ghost" id="freezeBtn" type="button">Freeze &amp; log</button>
     <button class="btn-ghost" id="soundBtn" type="button" aria-pressed="true">Sound: on</button>
   </div>
-  <p class="hint" id="hint"><b>Instructions.</b> Tap calibrate. Allow motion access. Place phone flat on table.
-  Then let the family do what it does. No sensor? Tap the trace, or press space. Manual percussion is also data.</p>
+  <p class="hint" id="hint"><b>Instructions.</b> Tap the button. iOS will ask about "motion and orientation" access.
+  That prompt is for the accelerometer, for the purpose stated above. Allow it, place the phone flat on the table,
+  then let the family do what it does.</p>
 
   <section>
     <h2>Reference scale</h2>
@@ -269,7 +283,7 @@ const TIERS = [
     "Dessert withheld pending apology."]}
 ];
 const state = {
-  armed:false, manual:false, sound:true, sensorSeen:false, peak:0, now:0, integrity:100,
+  armed:false, sound:true, sensorSeen:false, peak:0, now:0, integrity:100,
   incidents:[], lastIncident:0, baseline:null, impulse:0, phase:0, lastLine:"", trace:new Array(420).fill(0),
   demo:new URLSearchParams(location.search).has("demo")
 };
@@ -370,10 +384,11 @@ function onMotion(e){
   const a=e.accelerationIncludingGravity || e.acceleration;
   if(!a || a.x===null || a.x===undefined) return;
   if(!state.sensorSeen){
-    state.sensorSeen=true; state.manual=false;
+    state.sensorSeen=true;
     $("sensorState").innerHTML="SENSOR: <b>LIVE</b>";
     $("armBtn").textContent="[ PLACE FLAT ON TABLE ]";
     logLine("Sensor live. Place phone flat on table. Await family.",true);
+    $("hint").innerHTML="<b>Monitoring.</b> Leave the phone flat on the table. Rap a knuckle on the wood to verify. Then wait for the family to incriminate itself.";
   }
   const v=[a.x||0,a.y||0,a.z||0];
   if(!state.baseline){state.baseline=v;return;}
@@ -400,40 +415,41 @@ async function arm(){
   $("armBtn").textContent="[ CALIBRATING… ]";
   $("sensorState").innerHTML="SENSOR: <b>WAITING FOR SIGNAL</b>";
 
-  let granted=false;
+  let granted=false, denied=false;
   if(permissionPromise){
-    try{ granted=(await permissionPromise)==="granted"; }catch(e){ granted=false; }
+    try{ granted=(await permissionPromise)==="granted"; denied=!granted; }
+    catch(e){ denied=true; }
+  }
+  if(denied){
+    state.armed=false;
+    $("sensorState").innerHTML="SENSOR: <b>PERMISSION DENIED</b>";
+    $("armBtn").textContent="[ TRY AGAIN ]";
+    $("armBtn").disabled=false;
+    logLine("Permission denied. The table remains unmeasured. It prefers it that way.",true);
+    $("hint").innerHTML="<b>Permission denied.</b> The accelerometer is the product, so there is no substitute mode. To allow it: iPhone Settings, then Safari, then Motion &amp; Orientation Access, on. Then reload this page and tap the button again.";
+    return;
   }
   if(hasMotionAPI && (granted || !hasPermissionAPI)){
     window.addEventListener("devicemotion",onMotion);
   }
   /* Verify, do not assume: if no motion event arrives, the sensor is
-     silent (in-app browser, denied permission, desktop). Say so and
-     switch to manual instead of flatlining forever. If events arrive
+     silent (in-app browser, denied permission, desktop). Say so
+     specifically instead of flatlining forever. If events arrive
      late, onMotion flips it back to LIVE. */
   setTimeout(()=>{
     if(state.sensorSeen) return;
-    state.manual=true;
-    $("sensorState").innerHTML="SENSOR: <b>SILENT — MANUAL MODE</b>";
-    $("armBtn").textContent="[ MANUAL PERCUSSION MODE ]";
-    $("armBtn").disabled=true;
-    logLine("No sensor signal. In-app browsers often block motion. Manual percussion mode active.",true);
-    $("hint").innerHTML="<b>Sensor silent.</b> If you opened this inside an app, open <b>ganeshks.com/tension</b> in Safari directly and tap calibrate there. Or stay here and tap the trace for every thump. Both are data.";
+    state.armed=false;
+    $("sensorState").innerHTML="SENSOR: <b>NO SIGNAL</b>";
+    $("armBtn").textContent="[ TRY AGAIN ]";
+    $("armBtn").disabled=false;
+    logLine("No accelerometer signal received. This browser is not providing one.",true);
+    $("hint").innerHTML="<b>No sensor signal.</b> This usually means the page is open inside an app's built-in browser, which blocks motion sensors, or this is a desktop. Open <b>ganeshks.com/tension</b> in Safari on your iPhone, then tap the button. The accelerometer is the product, so there is no substitute mode.";
   },1600);
   renderReadout();
 }
 $("armBtn").onclick=arm;
-function manualThump(big){
-  if(!state.armed){ arm(); return; }
-  ensureAudio();
-  const g=big ? 0.9+Math.random()*1.5 : 0.14+Math.pow(Math.random(),1.6)*1.25;
-  impact(g,"manual");
-}
-$("scope").addEventListener("pointerdown",e=>manualThump(e.shiftKey));
-addEventListener("keydown",e=>{
-  if(e.code==="Space" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){
-    e.preventDefault(); manualThump(e.shiftKey);
-  }
+$("scope").addEventListener("pointerdown",()=>{
+  if(state.armed && state.sensorSeen) logLine("Trace is not a drum. The table will provide the data.");
 });
 /* scope rendering */
 const canvas=$("scope"), ctx=canvas.getContext("2d");
