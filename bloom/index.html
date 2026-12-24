@@ -5,7 +5,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#263b2c;font-family:-apple-system,system-ui,'Segoe UI',sans-serif}
-#wrap{position:relative;width:min(100vw,520px);height:100dvh;margin:0 auto;background:#849b49;overflow:hidden}
+#wrap{position:fixed;inset:0;width:min(100vw,520px);height:100vh;height:100dvh;margin:0 auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#849b49;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .hud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;z-index:5;pointer-events:none}
 .pill{pointer-events:auto;display:flex;align-items:center;gap:8px;background:#35241fe8;border:3px solid #1f150f;border-radius:999px;color:#f6e5bd;font-weight:800;font-size:22px;padding:5px 18px 5px 6px;box-shadow:0 3px 0 #1f150f}
@@ -13,18 +13,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .iconbtns{display:flex;gap:10px;pointer-events:auto}
 .iconbtn{width:52px;height:52px;border-radius:16px;border:3px solid #1f150f;background:#35241fe8;color:#f6e5bd;font-size:24px;cursor:pointer;box-shadow:0 3px 0 #1f150f}
 .iconbtn.sun{background:transparent;border:0;box-shadow:none;font-size:40px;width:auto}
-#ready{position:absolute;left:50%;top:42.5%;transform:translate(-50%,-50%);z-index:4;background:#35241f;color:#fff;border:3px solid #e9b842;border-radius:999px;padding:7px 18px;font-weight:900;letter-spacing:.06em;font-size:17px;box-shadow:0 3px 0 #1f150f;cursor:pointer}
+#ready{position:absolute;left:50%;top:37%;touch-action:manipulation;transform:translate(-50%,-50%);z-index:4;background:#35241f;color:#fff;border:3px solid #e9b842;border-radius:999px;padding:7px 18px;font-weight:900;letter-spacing:.06em;font-size:17px;box-shadow:0 3px 0 #1f150f;cursor:pointer}
 #ready:after{content:'';position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);border:6px solid transparent;border-top:7px solid #35241f}
-#hint{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);z-index:4;background:#1f2f29d9;color:#f6e5bd;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;white-space:nowrap}
+#hint{pointer-events:none;position:absolute;left:50%;bottom:118px;transform:translateX(-50%);z-index:4;background:#1f2f29d9;color:#f6e5bd;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;white-space:nowrap}
 #frontier{position:absolute;right:12px;bottom:158px;z-index:4;background:#964732;color:#fff;border:2px solid #1f150f;border-radius:999px;padding:8px 13px;font-weight:800;cursor:pointer}
 #zoom{position:absolute;left:10px;top:170px;opacity:.85;z-index:4;display:flex;flex-direction:column;gap:8px}
 #zoom button{width:36px;height:36px;border-radius:12px;border:2px solid #1f150f;background:#f6e5bde6;font-size:20px;font-weight:900;cursor:pointer}
 #bottom{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-#bottom button{border:3px solid #1f150f;border-radius:20px;background:linear-gradient(#5a3a26,#3c2718);color:#fff;font-weight:800;font-size:17px;padding:10px 2px 12px;cursor:pointer;box-shadow:0 4px 0 #1f150f}
+#bottom button{touch-action:manipulation;border:3px solid #1f150f;border-radius:20px;background:linear-gradient(#5a3a26,#3c2718);color:#fff;font-weight:800;font-size:17px;padding:10px 2px 12px;cursor:pointer;box-shadow:0 4px 0 #1f150f}
 #bottom button .ic{display:block;font-size:30px;line-height:1.15}
 #bottom button.sel{outline:3px solid #e9b842;outline-offset:-3px}
-.sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;background:#f6e5bd;border-top:4px solid #35241f;border-radius:26px 26px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(112%);transition:transform .25s;box-shadow:0 -12px 30px rgba(0,0,0,.35)}
-.sheet.open{transform:none}
+.sheet{visibility:hidden;touch-action:manipulation;position:absolute;left:0;right:0;bottom:0;z-index:9;background:#f6e5bd;border-top:4px solid #35241f;border-radius:26px 26px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(112%);transition:transform .25s;box-shadow:0 -12px 30px rgba(0,0,0,.35)}
+.sheet.open{transform:none;visibility:visible}
 .sheet h3{margin:0 0 4px;color:#35241f;font-size:23px}
 .sheet p{margin:0 0 14px;color:#5d4a33}
 .seeds{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -88,7 +88,8 @@ const wrap=document.getElementById('wrap');
 let VW=390,VH=844,DPR=1;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);VW=wrap.clientWidth;VH=wrap.clientHeight;
 cv.width=VW*DPR;cv.height=VH*DPR;draw()}
-addEventListener('resize',resize);
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,60));
+addEventListener('load',resize);if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 
 const CROPS={
  wildflower:{name:'Wildflower',cost:0,sell:6,sprite:'flowers',time:'tonight'},
@@ -123,7 +124,7 @@ function toast(t){const e=document.getElementById('toast');e.textContent=t;e.cla
  clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2300)}
 function hint(t){document.getElementById('hint').textContent=t}
 let AC=null;
-function pluck(f){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+function pluck(f){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
  const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f||660;
  g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.35);
  o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.36)}catch(e){}}
@@ -324,16 +325,36 @@ document.getElementById('resetBtn').onclick=()=>{S=freshState();save();closeShee
 document.getElementById('zin').onclick=()=>{S.cam.z=Math.min(1.6,S.cam.z*1.2);draw()};
 document.getElementById('zout').onclick=()=>{S.cam.z=Math.max(.55,S.cam.z/1.2);draw()};
 
-// ---- pointer: tap vs pan ----
+// ---- input: tap vs pan (iOS-robust) ----
+// iOS Safari: setPointerCapture is buggy for touch (WebKit 220196) and
+// pointerup can be swallowed, so touch uses touch events, pointer is
+// mouse/pen only, and no pointer capture is taken.
 let ptr=null;
-cv.addEventListener('pointerdown',e=>{ptr={x:e.clientX,y:e.clientY,cx:S.cam.x,cy:S.cam.y,moved:false};
- cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!ptr)return;
- const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y;
- if(Math.hypot(dx,dy)>9)ptr.moved=true;
- if(ptr.moved){S.cam.x=ptr.cx-dx/S.cam.z;S.cam.y=ptr.cy-dy/S.cam.z;draw()}});
-cv.addEventListener('pointerup',e=>{if(!ptr)return;const wasMoved=ptr.moved;ptr=null;
+function gestureStart(x,y,kind){ptr={x:x,y:y,cx:S.cam.x,cy:S.cam.y,moved:false,kind:kind}}
+function gestureMove(x,y){if(!ptr)return;
+ const dx=x-ptr.x,dy=y-ptr.y;
+ if(Math.hypot(dx,dy)>18)ptr.moved=true;
+ if(ptr.moved){S.cam.x=ptr.cx-dx/S.cam.z;S.cam.y=ptr.cy-dy/S.cam.z;draw()}}
+let lastTapAt=0,lastTapX=0,lastTapY=0;
+function gestureEnd(x,y){if(!ptr)return;const wasMoved=ptr.moved;ptr=null;
  if(wasMoved){save();return}
+ lastTapAt=Date.now();lastTapX=x;lastTapY=y;
+ const r=wrap.getBoundingClientRect();tap(x-r.left,y-r.top)}
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;gestureStart(e.clientX,e.clientY,'pointer')});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;gestureMove(e.clientX,e.clientY)});
+cv.addEventListener('pointerup',e=>{if(e.pointerType==='touch')return;gestureEnd(e.clientX,e.clientY)});
+cv.addEventListener('pointercancel',()=>{if(ptr&&ptr.kind==='pointer')ptr=null});
+cv.addEventListener('lostpointercapture',()=>{if(ptr&&ptr.kind==='pointer')ptr=null});
+cv.addEventListener('touchstart',e=>{e.preventDefault();
+ const t=e.changedTouches[0];gestureStart(t.clientX,t.clientY,'touch')},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();
+ const t=e.changedTouches[0];gestureMove(t.clientX,t.clientY)},{passive:false});
+cv.addEventListener('touchend',e=>{e.preventDefault();
+ const t=e.changedTouches[0];gestureEnd(t.clientX,t.clientY)},{passive:false});
+cv.addEventListener('touchcancel',()=>{if(ptr&&ptr.kind==='touch')ptr=null},{passive:false});
+// click fallback if touch/pointer up was swallowed (deduped vs gestureEnd)
+cv.addEventListener('click',e=>{
+ if(Date.now()-lastTapAt<800&&Math.hypot(e.clientX-lastTapX,e.clientY-lastTapY)<40)return;
  const r=wrap.getBoundingClientRect();tap(e.clientX-r.left,e.clientY-r.top)});
 cv.addEventListener('wheel',e=>{e.preventDefault();
  S.cam.z=Math.max(.55,Math.min(1.6,S.cam.z*(e.deltaY<0?1.1:.9)));draw()},{passive:false});
