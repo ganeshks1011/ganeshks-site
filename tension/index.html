@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TENSION: The Holiday Table Seismograph</title>
+<meta name="description" content="Place your phone flat on the holiday dinner table. It will monitor structural strain, passive-aggressive dish transfers, and load-bearing silences in real time.">
+<link rel="canonical" href="https://ganeshks.com/tension/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ganeshks.com">
+<meta property="og:title" content="TENSION: The Holiday Table Seismograph">
+<meta property="og:description" content="Your phone, flat on the table, measuring family tension in real time. IMPACT: 1.42G. Passive-aggressive dish transfer detected.">
+<meta property="og:url" content="https://ganeshks.com/tension/">
+<meta property="og:image" content="https://ganeshks.com/tension/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TENSION: The Holiday Table Seismograph">
+<meta name="twitter:description" content="Place phone flat on table. Monitor family strain in real time.">
+<meta name="twitter:image" content="https://ganeshks.com/tension/og.png">
+<meta name="theme-color" content="#0a0906">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230a0906'/%3E%3Cpolyline points='4,32 20,32 26,14 34,50 40,32 60,32' fill='none' stroke='%23ffb000' stroke-width='5'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"TENSION: The Holiday Table Seismograph","url":"https://ganeshks.com/tension/","applicationCategory":"EntertainmentApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<style>
+:root{
+  --bg:#0a0906; --panel:#12100a; --amber:#ffb000; --amber-dim:#8a6100;
+  --amber-soft:#ffd25e; --ink:#f5e9c8; --muted:#9c8a5f; --red:#ff4b33;
+  --green:#7ee08a; --line:#33290f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+body{min-height:100svh;overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:40;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);
+  mix-blend-mode:multiply;opacity:.55}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:39;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75) 100%)}
+.wrap{width:min(1060px,calc(100% - 32px));margin-inline:auto;position:relative;z-index:2}
+header{display:flex;justify-content:space-between;align-items:center;gap:14px;
+  padding:16px 0 10px;font-size:13px;letter-spacing:.14em;color:var(--muted)}
+header a{color:var(--muted);text-decoration:none}
+header a:hover{color:var(--amber)}
+.rec{color:var(--red);font-weight:700}
+.rec i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);
+  margin-right:7px;animation:blink 1.6s steps(2) infinite;vertical-align:1px}
+@keyframes blink{50%{opacity:.15}}
+h1{font-size:clamp(44px,10vw,104px);line-height:.95;letter-spacing:.06em;margin:8px 0 4px;
+  color:var(--amber);text-shadow:0 0 24px rgba(255,176,0,.45),0 0 3px rgba(255,176,0,.9);font-weight:800}
+.sub{font-size:clamp(14px,2.6vw,19px);letter-spacing:.22em;color:var(--ink);margin:0 0 6px;text-transform:uppercase}
+.lede{color:var(--muted);font-size:15px;line-height:1.65;max-width:62ch;margin:10px 0 22px}
+.lede b{color:var(--amber-soft);font-weight:700}
+.scope-shell{border:1px solid var(--line);border-radius:14px;background:var(--panel);
+  box-shadow:0 0 0 1px #000,0 24px 60px rgba(0,0,0,.7),inset 0 0 80px rgba(255,176,0,.05);
+  padding:14px}
+.scope-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  font-size:12px;letter-spacing:.16em;color:var(--muted);padding:2px 4px 10px;text-transform:uppercase}
+.scope-top b{color:var(--amber)}
+#scope{display:block;width:100%;height:min(46svh,430px);min-height:260px;border-radius:8px;
+  background:#070604;cursor:pointer;touch-action:manipulation}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
+.cell{background:#0d0b07;padding:12px 14px;min-width:0}
+.cell .k{font-size:10.5px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase}
+.cell .v{font-size:clamp(19px,4.4vw,30px);color:var(--amber);font-weight:800;line-height:1.15;
+  text-shadow:0 0 14px rgba(255,176,0,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .v.small{font-size:clamp(13px,3vw,17px);padding-top:6px}
+.meter{height:8px;background:#241b08;border-radius:99px;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--amber),var(--green));
+  width:100%;transition:width .5s ease}
+#log{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#0d0b07;
+  padding:14px 16px;min-height:118px;font-size:14.5px;line-height:1.75}
+#log .t{color:var(--amber-dim)}
+#log .hot{color:var(--amber-soft)}
+#log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0 8px}
+button{font:inherit;cursor:pointer;border-radius:10px;letter-spacing:.12em;text-transform:uppercase}
+.btn-primary{background:var(--amber);color:#171106;border:2px solid var(--amber);
+  font-weight:800;font-size:clamp(16px,3.6vw,21px);padding:18px 26px;flex:1 1 280px;
+  box-shadow:0 0 28px rgba(255,176,0,.35)}
+.btn-primary:active{transform:translateY(2px)}
+.btn-primary[disabled]{opacity:.55;cursor:default}
+.btn-ghost{background:transparent;color:var(--amber);border:1.5px solid var(--amber-dim);
+  font-weight:700;font-size:14px;padding:14px 18px}
+.btn-ghost:hover{border-color:var(--amber)}
+.hint{color:var(--muted);font-size:13px;line-height:1.7;margin:10px 0 0}
+.hint b{color:var(--ink)}
+section{padding:34px 0 6px}
+h2{font-size:clamp(22px,4.6vw,34px);letter-spacing:.1em;color:var(--amber);margin:0 0 14px;text-transform:uppercase}
+.scale{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.scale div{display:grid;grid-template-columns:130px 1fr;gap:14px;padding:13px 16px;
+  background:#0d0b07;border-top:1px solid var(--line);font-size:14.5px;line-height:1.55}
+.scale div:first-child{border-top:none}
+.scale b{color:var(--amber)}
+.scale span{color:#d8c9a0}
+.story{color:var(--muted);line-height:1.8;font-size:15px;max-width:70ch}
+.story b{color:var(--ink)}
+.story a{color:var(--amber)}
+footer{border-top:1px solid var(--line);margin-top:44px;padding:22px 0 50px;
+  color:var(--muted);font-size:13px;line-height:1.8}
+footer a{color:var(--amber-soft)}
+/* receipt */
+.receipt-veil{position:fixed;inset:0;z-index:60;background:rgba(4,3,2,.82);
+  backdrop-filter:blur(4px);display:none;place-items:start center;overflow:auto;padding:22px 14px}
+.receipt-veil.open{display:grid}
+.receipt{background:#f7f1de;color:#26221c;width:min(430px,100%);padding:30px 28px 24px;
+  box-shadow:0 30px 80px rgba(0,0,0,.8);transform:rotate(-.6deg);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),97% 100%,94% calc(100% - 10px),91% 100%,88% calc(100% - 10px),85% 100%,82% calc(100% - 10px),79% 100%,76% calc(100% - 10px),73% 100%,70% calc(100% - 10px),67% 100%,64% calc(100% - 10px),61% 100%,58% calc(100% - 10px),55% 100%,52% calc(100% - 10px),49% 100%,46% calc(100% - 10px),43% 100%,40% calc(100% - 10px),37% 100%,34% calc(100% - 10px),31% 100%,28% calc(100% - 10px),25% 100%,22% calc(100% - 10px),19% 100%,16% calc(100% - 10px),13% 100%,10% calc(100% - 10px),7% 100%,4% calc(100% - 10px),0 100%)}
+.receipt h3{text-align:center;letter-spacing:.24em;margin:0 0 4px;font-size:20px}
+.receipt .center{text-align:center}
+.receipt hr{border:none;border-top:2px dashed #b8ab8a;margin:16px 0}
+.receipt .row{display:flex;justify-content:space-between;gap:16px;font-size:14.5px;line-height:1.9}
+.receipt .row b{text-align:right}
+.receipt .incident{font-size:13.5px;line-height:1.65;margin:8px 0}
+.receipt .verdict{font-size:17px;font-weight:800;text-align:center;line-height:1.5}
+.receipt-actions{display:flex;gap:10px;flex-wrap:wrap;width:min(430px,100%);margin-top:16px}
+.receipt-actions button{flex:1 1 160px;padding:15px 12px;font-weight:800;font-size:14px}
+.btn-paper{background:#f7f1de;color:#171106;border:2px solid #f7f1de}
+.btn-dark{background:transparent;color:var(--amber);border:1.5px solid var(--amber-dim)}
+.shared-banner{display:none;border:1.5px dashed var(--amber-dim);border-radius:12px;
+  padding:16px 18px;margin:0 0 20px;color:var(--amber-soft);line-height:1.7;font-size:15px}
+.shared-banner.open{display:block}
+@media (max-width:640px){
+  .hide-sm{display:none}
+  .readout{grid-template-columns:1fr 1fr}
+  .scale div{grid-template-columns:96px 1fr}
+  #log{font-size:13px}
+  #log div{white-space:normal}
+  .controls .btn-ghost{flex:1 1 42%}
+}
+@media (prefers-reduced-motion:reduce){.rec i{animation:none}}
+</style>
+</head>
+<body>
+<div class="vignette" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <span>UNIT 04<span class="hide-sm"> · HOLIDAY STRUCTURAL MONITORING</span></span>
+    <span class="rec"><i></i>REC</span>
+    <a href="../index.html">ganeshks.com</a>
+  </header>
+
+  <h1>TENSION</h1>
+  <p class="sub">The Holiday Table Seismograph</p>
+  <p class="lede">Place your phone flat on the dinner table. It will monitor <b>structural strain</b>,
+  passive-aggressive dish transfers, and load-bearing silences. In real time. For science.</p>
+
+  <div class="shared-banner" id="sharedBanner"></div>
+
+  <div class="scope-shell">
+    <div class="scope-top">
+      <span>CH-1 · TABLE SURFACE</span>
+      <span id="sensorState">SENSOR: <b>STANDBY</b></span>
+      <span id="clock">--:--:--</span>
+    </div>
+    <canvas id="scope" aria-label="Live seismograph trace. Tap to simulate a table thump."></canvas>
+    <div class="readout">
+      <div class="cell"><div class="k">Current deflection</div><div class="v" id="nowG">0.00G</div></div>
+      <div class="cell"><div class="k">Peak deflection</div><div class="v" id="peakG">0.00G</div></div>
+      <div class="cell"><div class="k">Conversation integrity</div><div class="v" id="integrity">100%</div>
+        <div class="meter"><i id="integrityBar"></i></div></div>
+      <div class="cell"><div class="k">Classification</div><div class="v small" id="classification">UNMEASURED</div></div>
+    </div>
+    <div id="log" aria-live="polite"></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-primary" id="armBtn" type="button">[ CALIBRATE &amp; ARM ]</button>
+    <button class="btn-ghost" id="freezeBtn" type="button">Freeze &amp; log</button>
+    <button class="btn-ghost" id="soundBtn" type="button" aria-pressed="true">Sound: on</button>
+  </div>
+  <p class="hint" id="hint"><b>Instructions.</b> Tap calibrate. Allow motion access. Place phone flat on table.
+  Then let the family do what it does. No sensor? Tap the trace, or press space. Manual percussion is also data.</p>
+
+  <section>
+    <h2>Reference scale</h2>
+    <div class="scale">
+      <div><b>0.10 – 0.29G</b><span>Micro-tension. A sigh with paperwork. Someone asked about your job, again.</span></div>
+      <div><b>0.30 – 0.69G</b><span>Uncomfortable inquiry. Relationship status, salary, or why you look tired.</span></div>
+      <div><b>0.70 – 1.29G</b><span>Aggressive utensil placement. A dish has been transferred with intent.</span></div>
+      <div><b>1.30G +</b><span>Structural event. Politics, property prices, or a cousin's business plan.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Field notes</h2>
+    <p class="story">Built overnight on December 23 after Ganesh gave his AI eight hours and one instruction:
+    build whatever you want, it should hit the headlines tomorrow. The first attempt was rejected in
+    four words: <b>"This is not funny."</b> Then: <b>"It doesn't wow anyone."</b> An LLM Council was
+    convened. Three model families proposed. Two ranked. The seismograph won.
+    The gift IOU maker has been reassigned to <a href="../panic/">the panic department</a>.</p>
+    <p class="story">No data leaves your phone. The report lives in the link you choose to send.
+    The table, however, knows what it did.</p>
+  </section>
+
+  <footer>
+    TENSION · ganeshks.com · Comedy with a business card<br>
+    <a href="../index.html">Home</a> · <a href="../games.html">Games</a> · <a href="../panic/">Panic Button</a> · <a href="../projects.html">Projects</a>
+  </footer>
+</div>
+
+<div class="receipt-veil" id="receiptVeil" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
+  <div>
+    <div class="receipt" id="receipt">
+      <h3 id="receiptTitle">TENSION</h3>
+      <div class="center">STRUCTURAL INCIDENT REPORT</div>
+      <div class="center" id="receiptDate"></div>
+      <hr>
+      <div class="row"><span>PEAK DEFLECTION</span><b id="rPeak">0.00G</b></div>
+      <div class="row"><span>CLASSIFICATION</span><b id="rClass">UNMEASURED</b></div>
+      <div class="row"><span>CONVERSATION INTEGRITY</span><b id="rIntegrity">100%</b></div>
+      <div class="row"><span>INCIDENTS LOGGED</span><b id="rCount">0</b></div>
+      <div class="row"><span>DOMINANT FREQUENCY</span><b id="rFreq">Passive resentment</b></div>
+      <hr>
+      <div id="rIncidents"></div>
+      <hr>
+      <p class="verdict" id="rVerdict"></p>
+      <div class="center">ganeshks.com/tension</div>
+      <div class="center">*** NO REFUNDS ON AFFECTION ***</div>
+    </div>
+    <div class="receipt-actions">
+      <button class="btn-paper" id="shareBtn" type="button">Send report</button>
+      <button class="btn-dark" id="downloadBtn" type="button">Save image</button>
+      <button class="btn-dark" id="closeReceiptBtn" type="button">Resume monitoring</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const TIERS = [
+  {min:0.10, name:"MICRO-TENSION", lines:[
+    "Micro-tremor logged: unsolicited inquiry regarding relationship status.",
+    "Sigh detected. Source declined to elaborate.",
+    "Eye contact avoided at measurable velocity.",
+    "Someone said 'interesting' and meant the opposite.",
+    "Glass set down 4% harder than necessary.",
+    "Compliment received. Structural analysis pending.",
+    "Chair shifted. Nobody is leaving. Yet.",
+    "Anecdote entered its second telling."]},
+  {min:0.30, name:"UNCOMFORTABLE INQUIRY", lines:[
+    "Salary inquiry detected. Deflection recommended.",
+    "Question about children. Table load increasing.",
+    "'You look tired' registered as a seismic event.",
+    "Weight observation. Containment failing.",
+    "Career advice, unsolicited, magnitude rising.",
+    "Someone compared cousins. Audibly.",
+    "Dietary choices entered into evidence.",
+    "Ex-partner mentioned. Frequency unstable."]},
+  {min:0.70, name:"AGGRESSIVE UTENSIL PLACEMENT", lines:[
+    "Passive-aggressive dish transfer detected.",
+    "Serving spoon deployed with intent.",
+    "Politically charged sigh detected.",
+    "Fork impact. Statement made. No words required.",
+    "Chair pushed back. Negotiation phase entered.",
+    "Toast delivered. Subtext exceeded safe limits.",
+    "Someone said 'fine' at 0.9G.",
+    "Gravy boat relocated. Territory claimed."]},
+  {min:1.30, name:"STRUCTURAL EVENT", lines:[
+    "Politics introduced. Load-bearing silence approaching critical failure.",
+    "Property prices mentioned. Evacuation routes unclear.",
+    "Cousin presented an unvetted business plan.",
+    "Inheritance discussed near the good plates.",
+    "Protocol advisory: announce you left something in the rental car. Do not return.",
+    "Family group chat referenced in person. Severe.",
+    "Someone stood up to make a point. Point not yet located.",
+    "Dessert withheld pending apology."]}
+];
+const state = {
+  armed:false, manual:false, sound:true, peak:0, now:0, integrity:100,
+  incidents:[], lastIncident:0, baseline:null, impulse:0, phase:0, lastLine:"", trace:new Array(420).fill(0),
+  demo:new URLSearchParams(location.search).has("demo")
+};
+function classify(g){
+  if(g>=1.3) return "SEVERELY UNSTABLE";
+  if(g>=0.7) return "BRITTLE / COMBATIVE";
+  if(g>=0.3) return "STRAINED";
+  if(g>=0.1) return "MILDLY BRITTLE";
+  return state.armed ? "WITHIN TOLERANCE" : "UNMEASURED";
+}
+function verdict(){
+  const g=state.peak;
+  if(g>=1.3) return "VERDICT: Table survived. Barely. Do not schedule a sequel.";
+  if(g>=0.7) return "VERDICT: Dinner held. Grudges were load-bearing.";
+  if(g>=0.3) return "VERDICT: Noticeable strain. Dessert may repair it.";
+  if(g>=0.1) return "VERDICT: A functional family. Suspicious, but functional.";
+  return "VERDICT: No tension recorded. Either harmony, or nobody came.";
+}
+function stamp(){
+  const d=new Date();
+  return d.toTimeString().slice(0,8);
+}
+function logLine(text, hot){
+  const log=$("log");
+  const div=document.createElement("div");
+  div.innerHTML = `<span class="t">${stamp()}</span>  <span class="${hot?"hot":""}"></span>`;
+  div.lastChild.textContent=text;
+  log.prepend(div);
+  while(log.children.length>4) log.lastChild.remove();
+}
+function tierFor(g){
+  let t=null;
+  for(const tier of TIERS) if(g>=tier.min) t=tier;
+  return t;
+}
+function impact(g, source){
+  g=Math.max(0,Math.min(g,4.5));
+  state.now=Math.max(state.now,g);
+  state.impulse=Math.max(state.impulse,g); state.phase=0;
+  if(g>state.peak) state.peak=g;
+  const tier=tierFor(g);
+  const nowMs=performance.now();
+  if(tier && nowMs-state.lastIncident>900){
+    state.lastIncident=nowMs;
+    let line=tier.lines[Math.floor(Math.random()*tier.lines.length)];
+    if(line===state.lastLine) line=tier.lines[(tier.lines.indexOf(line)+1)%tier.lines.length];
+    state.lastLine=line;
+    const text=`IMPACT: ${g.toFixed(2)}G — ${line}`;
+    state.incidents.unshift({g:+g.toFixed(2), text:line, time:stamp()});
+    state.incidents=state.incidents.slice(0,12);
+    state.integrity=Math.max(3,state.integrity-(g*14+3));
+    logLine(text,true);
+    tick(Math.min(1,g/1.6));
+    if(navigator.vibrate && g>=0.7) navigator.vibrate(18);
+  }
+  renderReadout();
+}
+function renderReadout(){
+  $("nowG").textContent=state.now.toFixed(2)+"G";
+  $("peakG").textContent=state.peak.toFixed(2)+"G";
+  $("integrity").textContent=Math.round(state.integrity)+"%";
+  $("integrityBar").style.width=state.integrity+"%";
+  $("classification").textContent=classify(state.peak);
+}
+/* audio */
+let audio=null, humGain=null;
+function ensureAudio(){
+  if(audio || !state.sound) return;
+  try{
+    audio=new (window.AudioContext||window.webkitAudioContext)();
+    const osc=audio.createOscillator(), gain=audio.createGain();
+    osc.type="sine"; osc.frequency.value=50; gain.gain.value=0.012;
+    osc.connect(gain).connect(audio.destination); osc.start();
+    humGain=gain;
+  }catch(e){}
+}
+function tick(strength){
+  if(!audio || !state.sound) return;
+  const t=audio.currentTime;
+  const buffer=audio.createBuffer(1,audio.sampleRate*0.045,audio.sampleRate);
+  const data=buffer.getChannelData(0);
+  for(let i=0;i<data.length;i++) data[i]=(Math.random()*2-1)*(1-i/data.length);
+  const src=audio.createBufferSource(); src.buffer=buffer;
+  const filter=audio.createBiquadFilter(); filter.type="bandpass";
+  filter.frequency.value=2400+strength*1800; filter.Q.value=7;
+  const gain=audio.createGain(); gain.gain.value=0.05+strength*0.22;
+  src.connect(filter).connect(gain).connect(audio.destination); src.start(t);
+}
+$("soundBtn").onclick=()=>{
+  state.sound=!state.sound;
+  $("soundBtn").textContent="Sound: "+(state.sound?"on":"off");
+  $("soundBtn").setAttribute("aria-pressed",String(state.sound));
+  if(humGain) humGain.gain.value=state.sound?0.012:0;
+  if(state.sound) ensureAudio();
+};
+/* sensor */
+function onMotion(e){
+  const a=e.accelerationIncludingGravity || e.acceleration;
+  if(!a || a.x===null) return;
+  const v=[a.x||0,a.y||0,a.z||0];
+  if(!state.baseline){state.baseline=v;return;}
+  const dx=v[0]-state.baseline[0], dy=v[1]-state.baseline[1], dz=v[2]-state.baseline[2];
+  state.baseline=state.baseline.map((b,i)=>b+(v[i]-b)*0.04);
+  const g=Math.hypot(dx,dy,dz)/9.81;
+  if(g>0.045) impact(g*1.7,"sensor");
+}
+async function arm(){
+  ensureAudio();
+  if(audio && audio.state==="suspended") audio.resume();
+  let sensorOk=false;
+  try{
+    if(typeof DeviceMotionEvent!=="undefined" &&
+       typeof DeviceMotionEvent.requestPermission==="function"){
+      const res=await DeviceMotionEvent.requestPermission();
+      sensorOk=(res==="granted");
+    }else if(typeof DeviceMotionEvent!=="undefined"){
+      sensorOk=true;
+    }
+  }catch(e){ sensorOk=false; }
+  state.armed=true;
+  if(sensorOk){
+    window.addEventListener("devicemotion",onMotion);
+    $("sensorState").innerHTML="SENSOR: <b>LIVE</b>";
+    $("armBtn").textContent="[ PLACE FLAT ON TABLE ]";
+    logLine("Sensor live. Place phone flat on table. Await family.",true);
+    $("hint").innerHTML="<b>Monitoring.</b> Leave the phone flat. Tap the trace only if the family is being suspiciously calm.";
+  }else{
+    state.manual=true;
+    $("sensorState").innerHTML="SENSOR: <b>MANUAL PERCUSSION</b>";
+    $("armBtn").textContent="[ MANUAL PERCUSSION MODE ]";
+    logLine("Sensor compromised: manual percussion mode active.",true);
+    $("hint").innerHTML="<b>Manual mode.</b> Tap the trace or press space for every table thump, sigh, and dish transfer. Accuracy is your responsibility.";
+  }
+  setTimeout(()=>{ if(state.armed) $("armBtn").disabled=true; },600);
+  renderReadout();
+}
+$("armBtn").onclick=arm;
+function manualThump(big){
+  if(!state.armed){ arm(); return; }
+  ensureAudio();
+  const g=big ? 0.9+Math.random()*1.5 : 0.14+Math.pow(Math.random(),1.6)*1.25;
+  impact(g,"manual");
+}
+$("scope").addEventListener("pointerdown",e=>manualThump(e.shiftKey));
+addEventListener("keydown",e=>{
+  if(e.code==="Space" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){
+    e.preventDefault(); manualThump(e.shiftKey);
+  }
+});
+/* scope rendering */
+const canvas=$("scope"), ctx=canvas.getContext("2d");
+let W=0,H=0,DPR=1;
+function sizeCanvas(){
+  DPR=Math.min(devicePixelRatio||1,2);
+  const r=canvas.getBoundingClientRect();
+  W=r.width; H=r.height;
+  canvas.width=W*DPR; canvas.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener("resize",sizeCanvas); sizeCanvas();
+let frame=0;
+function draw(){
+  frame++;
+  state.now*=0.94;
+  if(state.now<0.005) state.now=0;
+  const idle=state.armed?0.012:0.02;
+  state.phase+=0.85; state.impulse*=0.955;
+  const wave=state.impulse*Math.sin(state.phase)*(0.75+Math.random()*0.45);
+  const sample=wave + (Math.random()-0.5)*idle + Math.sin(frame/22)*0.006;
+  state.trace.push(sample); state.trace.shift();
+  if(state.integrity<100 && frame%40===0){
+    state.integrity=Math.min(100,state.integrity+0.35); renderReadout();
+  }
+  if(frame%6===0) $("nowG").textContent=state.now.toFixed(2)+"G";
+
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="#070604"; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(255,176,0,.13)"; ctx.lineWidth=1;
+  const mid=H/2;
+  for(let x=0;x<W;x+=44){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=mid%44;y<H;y+=44){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  ctx.strokeStyle="rgba(255,75,51,.4)"; ctx.setLineDash([6,7]);
+  [0.7,1.3].forEach(g=>{
+    const y=mid-g*(H*0.30);
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+    ctx.fillStyle="rgba(255,120,90,.75)";ctx.font="11px ui-monospace,monospace";
+    ctx.fillText(g.toFixed(1)+"G",8,y-6);
+  });
+  ctx.setLineDash([]);
+  const amp=H*0.30;
+  ctx.beginPath();
+  state.trace.forEach((v,i)=>{
+    const x=i/(state.trace.length-1)*W;
+    const y=mid-Math.max(-1.45,Math.min(1.45,v))*amp;
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  });
+  ctx.strokeStyle="#ffb000"; ctx.lineWidth=2.4;
+  ctx.shadowColor="rgba(255,176,0,.85)"; ctx.shadowBlur=13;
+  ctx.stroke();
+  ctx.shadowBlur=0;
+  const lastY=mid-Math.max(-1.45,Math.min(1.45,state.trace[state.trace.length-1]))*amp;
+  ctx.fillStyle="#ffe9ad"; ctx.beginPath(); ctx.arc(W-3,lastY,4,0,6.29); ctx.fill();
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+setInterval(()=>{$("clock").textContent=stamp();},500); $("clock").textContent=stamp();
+/* prefill trace so the scope is alive on first paint */
+(function(){
+  for(let i=0;i<state.trace.length;i++){
+    let v=(Math.random()-0.5)*0.03;
+    [[90,0.22],[205,0.55],[318,0.34]].forEach(([c,a])=>{
+      const d=i-c;
+      if(Math.abs(d)<26) v+=a*Math.sin(d*0.85)*Math.exp(-Math.abs(d)/9);
+    });
+    state.trace[i]=v;
+  }
+})();
+logLine("Unit powered. Table not yet under observation.");
+logLine("Awaiting calibration. The family is unaware.");
+renderReadout();
+/* receipt + share */
+function reportData(){
+  return {
+    g:+state.peak.toFixed(2),
+    i:Math.round(state.integrity),
+    n:state.incidents.length,
+    top:state.incidents.slice(0,3).map(x=>[x.g,x.text])
+  };
+}
+function fillReceipt(data){
+  $("receiptDate").textContent=new Date().toLocaleString(undefined,
+    {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  $("rPeak").textContent=data.g.toFixed(2)+"G";
+  $("rClass").textContent=classify(data.g);
+  $("rIntegrity").textContent=data.i+"%";
+  $("rCount").textContent=data.n;
+  $("rFreq").textContent=data.g>=1.3?"Open conflict":data.g>=0.7?"Passive resentment":
+    data.g>=0.3?"Polite avoidance":"Harmony (unverified)";
+  $("rIncidents").innerHTML=data.top.length
+    ? data.top.map(x=>`<div class="incident"><b>${x[0].toFixed(2)}G</b> — ${escapeHtml(x[1])}</div>`).join("")
+    : `<div class="incident">No incidents logged. The table declines to comment.</div>`;
+  const keep=state.peak; state.peak=data.g; $("rVerdict").textContent=verdict(); state.peak=keep;
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function shareURL(data){
+  const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(data))))
+    .replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
+  return location.origin+location.pathname+"#r="+encoded;
+}
+$("freezeBtn").onclick=()=>{
+  const data=reportData();
+  fillReceipt(data);
+  $("receiptVeil").classList.add("open");
+  logLine("Telemetry frozen. Report issued. Table may now relax.",true);
+};
+$("closeReceiptBtn").onclick=()=>$("receiptVeil").classList.remove("open");
+$("receiptVeil").addEventListener("click",e=>{
+  if(e.target===$("receiptVeil")) $("receiptVeil").classList.remove("open");
+});
+$("shareBtn").onclick=async()=>{
+  const data=reportData(), url=shareURL(data);
+  const text=`Structural failure recorded at our table. Peak deflection ${data.g.toFixed(2)}G. Please advise:`;
+  if(navigator.share){
+    try{await navigator.share({title:"TENSION incident report",text,url});return;}catch(e){}
+  }
+  try{await navigator.clipboard.writeText(text+" "+url);logLine("Report link copied. Send it under the table.",true);}
+  catch(e){prompt("Copy this report link:",url);}
+};
+$("downloadBtn").onclick=()=>{
+  const data=reportData();
+  const c=document.createElement("canvas"); c.width=900; c.height=1250;
+  const x=c.getContext("2d");
+  x.fillStyle="#f7f1de"; x.fillRect(0,0,900,1250);
+  x.fillStyle="#26221c"; x.textAlign="center";
+  x.font="800 54px ui-monospace,monospace"; x.fillText("TENSION",450,100);
+  x.font="30px ui-monospace,monospace";
+  x.fillText("STRUCTURAL INCIDENT REPORT",450,150);
+  x.strokeStyle="#b8ab8a"; x.setLineDash([12,10]); x.lineWidth=3;
+  x.beginPath();x.moveTo(70,200);x.lineTo(830,200);x.stroke();x.setLineDash([]);
+  x.textAlign="left"; x.font="32px ui-monospace,monospace";
+  const rows=[["PEAK DEFLECTION",data.g.toFixed(2)+"G"],["CLASSIFICATION",classify(data.g)],
+    ["INTEGRITY",data.i+"%"],["INCIDENTS",String(data.n)]];
+  rows.forEach((r,i)=>{
+    x.fillText(r[0],80,285+i*72);
+    x.textAlign="right"; x.font="800 32px ui-monospace,monospace";
+    x.fillText(r[1],820,285+i*72); x.textAlign="left"; x.font="32px ui-monospace,monospace";
+  });
+  x.beginPath();x.moveTo(70,590);x.lineTo(830,590);x.stroke();
+  let y=665; x.font="27px ui-monospace,monospace";
+  const lines=data.top.length?data.top:[ [0,"No incidents logged. The table declines to comment."] ];
+  for(const item of lines){
+    y=wrapCanvas(x,`${item[0].toFixed(2)}G — ${item[1]}`,80,y,740,38)+34;
+  }
+  x.textAlign="center"; x.font="800 31px ui-monospace,monospace";
+  const keep=state.peak; state.peak=data.g;
+  y=wrapCanvas(x,verdict(),450,Math.max(y+30,980),760,42,true);
+  state.peak=keep;
+  x.font="28px ui-monospace,monospace";
+  x.fillText("ganeshks.com/tension",450,1160);
+  x.fillText("*** NO REFUNDS ON AFFECTION ***",450,1210);
+  const a=document.createElement("a");
+  a.download="tension-incident-report.png"; a.href=c.toDataURL("image/png"); a.click();
+};
+function wrapCanvas(x,text,px,y,maxW,lh,center){
+  const words=text.split(" "); let line="";
+  for(const w of words){
+    const test=line?line+" "+w:w;
+    if(x.measureText(test).width>maxW && line){x.fillText(line,px,y);line=w;y+=lh;}
+    else line=test;
+  }
+  if(line){x.fillText(line,px,y);y+=lh;}
+  return y;
+}
+/* shared report */
+(function(){
+  const m=location.hash.match(/#r=([A-Za-z0-9_-]+)/);
+  if(!m) return;
+  try{
+    const json=decodeURIComponent(escape(atob(m[1].replaceAll("-","+").replaceAll("_","/"))));
+    const data=JSON.parse(json);
+    state.peak=data.g||0; state.integrity=data.i??100;
+    state.incidents=(data.top||[]).map(x=>({g:x[0],text:x[1]}));
+    fillReceipt(data); renderReadout();
+    const b=$("sharedBanner");
+    b.innerHTML=`<b>Incident report received.</b> Peak deflection ${data.g.toFixed(2)}G, `+
+      `classification ${classify(data.g)}. Your table may be worse. `+
+      `Calibrate below and find out.`;
+    b.classList.add("open");
+    $("receiptVeil").classList.add("open");
+    logLine("External incident report loaded. Comparison is inevitable.",true);
+  }catch(e){}
+})();
+/* demo for screenshots/testing */
+if(state.demo){
+  state.armed=true;
+  $("sensorState").innerHTML="SENSOR: <b>LIVE (DEMO)</b>";
+  $("armBtn").textContent="[ PLACE FLAT ON TABLE ]";
+  [0.18,0.42,0.86,1.42,0.34,1.08].forEach((g,i)=>{
+    setTimeout(()=>impact(g,"demo"),350+i*620);
+  });
+  if(new URLSearchParams(location.search).has("receipt")){
+    setTimeout(()=>$("freezeBtn").click(),4300);
+  }
+}
+</script>
+</body>
+</html>
