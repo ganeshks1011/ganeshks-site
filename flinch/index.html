@@ -663,7 +663,7 @@ function loadNetScript() {
   return new Promise((res, rej) => {
     if (window.FlinchNet) return res();
     const s = document.createElement('script');
-    s.src = 'net.js?v=4'; s.onload = res; s.onerror = rej;
+    s.src = 'net.js?v=5'; s.onload = res; s.onerror = rej;
     document.head.appendChild(s);
   });
 }
@@ -698,7 +698,7 @@ function joinPeerJS(code, created) {
   const Peer = window.FlinchNet.Peer;
   if (!Peer) return;
   const hostId = 'ganeshks-flinch-' + code.toLowerCase();
-  let peer = null, conn = null, retry = 0, gen = 0;
+  let peer = null, conn = null, retry = 0, gen = 0, sawUnavailable = false;
   function wire(c, g) {
     conn = c;
     c.on('open', () => {
@@ -725,8 +725,10 @@ function joinPeerJS(code, created) {
         retry = setInterval(tryConnect, 3500);
         // nobody hosting after a while -> become host once (creator reloaded/left)
         setTimeout(() => {
-          if (g === gen && !S.peerHere) { clearInterval(retry); try { peer.destroy(); } catch (e) {} start(true); }
-        }, 9000);
+          // only become host if the host id truly had nobody there;
+          // if ICE is just slow, keep waiting as guest
+          if (g === gen && !S.peerHere && sawUnavailable) { clearInterval(retry); try { peer.destroy(); } catch (e) {} start(true); }
+        }, 12000);
       }
     });
     peer.on('connection', c => { if (g === gen) wire(c, g); });
@@ -734,7 +736,8 @@ function joinPeerJS(code, created) {
       if (g !== gen) return;
       dbg('peerjs ' + e.type);
       if (e.type === 'unavailable-id' && asHost) { try { peer.destroy(); } catch (x) {} setTimeout(() => start(false), 600); }
-      else if (e.type === 'peer-unavailable' || e.type === 'webrtc') { /* retry loop / other transport handles it */ }
+      else if (e.type === 'peer-unavailable') { sawUnavailable = true; }
+      else if (e.type === 'webrtc') { /* retry loop / other transport handles it */ }
       else if (!S.peerHere) setTimeout(() => { if (g === gen) { try { peer.destroy(); } catch (x) {} start(asHost); } }, 4000);
     });
     peer.on('disconnected', () => { if (g === gen) { try { peer.reconnect(); } catch (e) {} } });
