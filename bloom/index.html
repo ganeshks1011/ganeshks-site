@@ -387,7 +387,7 @@ function cellAt(wx,wy){let best=-1,bd=1e9;S.cells.forEach((c,i)=>{const p=cellCe
 function gestureStart(x,y,kind){const r=wrap.getBoundingClientRect(),sx=x-r.left,sy=y-r.top,[wx,wy]=toWorld(sx,sy);
  const ci=cellAt(wx,wy);let mode='pan';
  const fc0=frontierCell(),corner0=gridPoint(fc0.col+1,fc0.row+1),bp0=beePos();
- const fp0=frontierPos();if(Math.hypot(wx-bp0[0],wy-bp0[1])<54||Math.hypot(wx-fp0[0],(wy-fp0[1])*1.3)<105||(Math.abs(wx-corner0[0])<58&&wy>corner0[1]-112&&wy<corner0[1]+30))mode='tap';
+ const fp0=frontierPos();if(Math.hypot(wx-bp0[0],wy-bp0[1])<40&&ci<0||Math.hypot(wx-fp0[0],(wy-fp0[1])*1.3)<105||(Math.abs(wx-corner0[0])<58&&wy>corner0[1]-112&&wy<corner0[1]+30))mode='tap';
  if(ci>=0&&S.cells[ci].stage==='ripe')mode='harvest';
  else if(ci>=0&&S.cells[ci].stage==='empty'&&armedSeed)mode='paint';
  ptr={x,y,cx:S.cam.x,cy:S.cam.y,moved:false,kind,mode,painted:new Set(),harvested:0};
@@ -420,7 +420,8 @@ cv.addEventListener('click',e=>{if(Date.now()-lastTapAt<800&&Math.hypot(e.client
  const r=wrap.getBoundingClientRect();tap(e.clientX-r.left,e.clientY-r.top)});
 cv.addEventListener('wheel',e=>{e.preventDefault();S.cam.z=Math.max(.45,Math.min(1.6,S.cam.z*(e.deltaY<0?1.1:.9)));draw()},{passive:false});
 function tap(sx,sy){closeSheets();hidePicker();const[wx,wy]=toWorld(sx,sy);
- const b=beePos();if(Math.hypot(wx-b[0],wy-b[1])<54){openSheet('beeSheet');pluck(1175);return}
+ const b=beePos(),ci0=cellAt(wx,wy);
+ if(Math.hypot(wx-b[0],wy-b[1])<40&&ci0<0){openSheet('beeSheet');pluck(1175);return}
  const fp=frontierPos();
  const fc=frontierCell(),corner=gridPoint(fc.col+1,fc.row+1);if(Math.hypot(wx-fp[0],(wy-fp[1])*1.3)<105||(Math.abs(wx-corner[0])<58&&wy>corner[1]-112&&wy<corner[1]+30)){openLand();return}
  const ci=cellAt(wx,wy);if(ci<0)return;selected=ci;const cell=S.cells[ci];
