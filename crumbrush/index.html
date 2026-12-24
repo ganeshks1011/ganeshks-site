@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>CRUMB RUSH — steal the tower</title>
+<meta property="og:title" content="CRUMB RUSH">
+<meta property="og:description" content="30 seconds. Steer the ant, grow the tower, rip half of theirs. Beat my ghost.">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; background:#58a447; font-family:ui-rounded,system-ui,sans-serif; touch-action:none; }
+  #game { position:fixed; inset:0; width:100%; height:100%; image-rendering:pixelated; }
+  .pill { position:fixed; top:calc(10px + env(safe-area-inset-top)); background:#fff8ec; border:3px solid #33231a;
+    border-radius:99px; padding:6px 14px; font-weight:900; font-size:19px; color:#33231a; z-index:5; }
+  #scoreYou { left:12px; } #scoreOpp { right:12px; }
+  #timer { left:50%; transform:translateX(-50%); }
+  #pace { position:fixed; top:calc(54px + env(safe-area-inset-top)); left:12%; right:12%; height:8px;
+    background:#e63946; border:2px solid #33231a; border-radius:99px; overflow:hidden; z-index:5; }
+  #paceFill { height:100%; width:50%; background:#00a6a6; transition:width .3s; }
+  #dashBtn { position:fixed; right:18px; bottom:calc(24px + env(safe-area-inset-bottom)); width:92px; height:92px;
+    border-radius:50%; border:4px solid #33231a; background:#ffc53d; font:inherit; font-weight:900; font-size:19px;
+    color:#33231a; z-index:6; box-shadow:0 5px 0 #33231a; }
+  #dashBtn:active { transform:translateY(3px); box-shadow:0 2px 0 #33231a; }
+  #dashBtn.cooling { opacity:.45; }
+  .overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:10; padding:18px; }
+  .panel { background:#fff8ec; border:4px solid #33231a; border-radius:26px; padding:26px 22px; width:min(420px,100%);
+    text-align:center; box-shadow:0 8px 0 rgba(51,35,26,.35); }
+  h1 { font-size:52px; font-weight:900; line-height:.95; color:#b31b34; letter-spacing:1px; }
+  h1 .teal { color:#007a7a; }
+  .tag { font-weight:800; color:#5a4636; margin:12px 0 18px; font-size:16px; line-height:1.35; }
+  .big { display:block; width:100%; padding:17px; margin-top:12px; border:3px solid #33231a; border-radius:18px;
+    font:inherit; font-weight:900; font-size:20px; color:#fff; background:#00a6a6; box-shadow:0 5px 0 #33231a; cursor:pointer; }
+  .big.red { background:#e63946; }
+  .big:active { transform:translateY(3px); box-shadow:0 2px 0 #33231a; }
+  #resultTitle { font-size:40px; font-weight:900; color:#b31b34; }
+  #resultScore { font-size:22px; font-weight:900; color:#5a4636; margin:6px 0; }
+  #grievance { font-weight:900; color:#b31b34; min-height:20px; }
+  .fine { margin-top:14px; font-size:12px; font-weight:700; color:#8a7460; }
+  #banner { position:fixed; top:18%; left:50%; transform:translateX(-50%); background:#33231a; color:#fff8ec;
+    font-weight:900; font-size:24px; padding:12px 22px; border-radius:18px; z-index:7; display:none; text-align:center; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="pill" id="scoreYou">0</div>
+<div class="pill" id="timer">0:30</div>
+<div class="pill" id="scoreOpp">0</div>
+<div id="pace"><div id="paceFill"></div></div>
+<div id="banner"></div>
+<button id="dashBtn">DASH</button>
+
+<div class="overlay" id="landing">
+  <div class="panel">
+    <h1>CRUMB<br><span class="teal">RUSH</span></h1>
+    <div class="tag" id="landingTag">Your ant never stops. Steer through food to grow your tower. Dash through Fran to rip half of hers onto yours. Tallest tower in 30 seconds wins.</div>
+    <button class="big" id="playBtn">PLAY · 30 SECONDS</button>
+    <div class="fine">One thumb to steer · DASH to steal · no account</div>
+  </div>
+</div>
+
+<div class="overlay" id="result" style="display:none">
+  <div class="panel">
+    <div id="resultTitle">YOU WIN!</div>
+    <div id="resultScore">14 – 11</div>
+    <div id="grievance"></div>
+    <button class="big" id="rematchBtn">REMATCH</button>
+    <button class="big red" id="shareBtn">SEND IT BACK</button>
+    <div class="fine">Your ghost is in the link. They race your actual ant.</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const MATCH = 30;
+let VW = 200, VH = 420;
+const canvas = $('game'), g = canvas.getContext('2d');
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+  VH = clamp(Math.round(200 * innerHeight / innerWidth), 360, 470);
+}
+addEventListener('resize', resize); resize();
+
+const FOODS = { crumb:1, cake:2, baguette:3, berry:3, croissant:5 };
+const FOOD_COLORS = { crumb:'#e8b96f', cake:'#ff8fab', baguette:'#d99a4e', berry:'#7b2d8b', croissant:'#ffc53d' };
+
+let AC = null;
+function tone(f, dur=0.09, type='sine', vol=0.05) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), gn = AC.createGain();
+    o.type = type; o.frequency.value = f;
+    gn.gain.setValueAtTime(vol, AC.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+    o.connect(gn).connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+  } catch(e) {}
+}
+
+function newAnt(x, y, heading, color) {
+  return { x, y, heading, targetHeading: heading, color, tower: [], dashT: 0, dashCd: 0, immune: 0, leg: 0 };
+}
+const height = a => a.tower.reduce((s,t) => s + FOODS[t], 0);
+
+const G = { phase:'landing', t:0, timeLeft:MATCH, ants:[], foods:[], floaters:[], particles:[],
+  ghost:null, recording:null, grievance:'', croissantSpawned:false, slowmo:0, botThink:0, botTarget:null };
+
+function spawnFood(type, x, y) {
+  if (!type) {
+    const r = Math.random();
+    type = r > 0.93 ? 'baguette' : r > 0.78 ? 'cake' : r > 0.72 ? 'berry' : 'crumb';
+  }
+  G.foods.push({ type, x: x ?? (24 + Math.random()*(VW-48)), y: y ?? (70 + Math.random()*(VH-140)) });
+}
+function reset() {
+  G.t = 0; G.timeLeft = MATCH; G.croissantSpawned = false; G.grievance = ''; G.slowmo = 0;
+  G.ants = [ newAnt(VW/2, VH-70, -Math.PI/2, '#00a6a6'), newAnt(VW/2, 70, Math.PI/2, '#e63946') ];
+  G.foods = []; G.floaters = []; G.particles = [];
+  for (let i=0;i<14;i++) spawnFood();
+  G.recording = { pos:[], heights:[], lastAt:-1, lastH:0 };
+  if (G.ghost) { G.ants[1].x = G.ghost.pos[0][0]*2; G.ants[1].y = G.ghost.pos[0][1]*2; }
+}
+function banner(text, ms=1400) {
+  const b = $('banner'); b.textContent = text; b.style.display = 'block';
+  clearTimeout(banner._t); banner._t = setTimeout(() => b.style.display='none', ms);
+}
+function floater(x,y,text,color='#33231a') { G.floaters.push({x,y,text,color,life:1.1}); }
+function burst(x,y,color,n=14) {
+  for (let i=0;i<n;i++) { const a=Math.random()*Math.PI*2, sp=20+Math.random()*40;
+    G.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.6,color}); }
+}
+
+function botSteer(dt) {
+  const bot = G.ants[1], me = G.ants[0];
+  G.botThink -= dt;
+  if (G.botThink <= 0) {
+    G.botThink = 0.55 + Math.random()*0.4;
+    if (height(me) >= 6 && Math.hypot(me.x-bot.x, me.y-bot.y) < 90 && Math.random() < 0.7) {
+      G.botTarget = { x: me.x, y: me.y, hunt:true };
+    } else {
+      let best=null, bd=1e9;
+      for (const f of G.foods) { const d=Math.hypot(f.x-bot.x,f.y-bot.y) - FOODS[f.type]*18;
+        if (d<bd){bd=d;best=f;} }
+      G.botTarget = best ? {x:best.x, y:best.y} : {x:VW/2,y:VH/2};
+    }
+    if (G.botTarget.hunt && Math.hypot(me.x-bot.x,me.y-bot.y) < 42 && bot.dashCd<=0) dash(bot);
+  }
+  if (G.botTarget) bot.targetHeading = Math.atan2(G.botTarget.y-bot.y, G.botTarget.x-bot.x);
+}
+function ghostStep() {
+  const foe = G.ants[1], pos = G.ghost.pos;
+  const f = clamp(G.t*6, 0, pos.length-1), i0 = Math.floor(f), i1 = Math.min(pos.length-1, i0+1), tt = f-i0;
+  const nx = (pos[i0][0]+(pos[i1][0]-pos[i0][0])*tt)*2;
+  const ny = (pos[i0][1]+(pos[i1][1]-pos[i0][1])*tt)*2;
+  if (Math.hypot(nx-foe.x, ny-foe.y) > 0.3) foe.heading = Math.atan2(ny-foe.y, nx-foe.x);
+  foe.x = nx; foe.y = ny; foe.leg += 0.3;
+  let h = 0;
+  for (const [bt,bh] of G.ghost.heights) { if (G.t>=bt) h=bh; else break; }
+  // rebuild ghost tower to recorded height (unless robbed below it)
+  if (height(foe) < h) { while (height(foe) < h) foe.tower.push('crumb'); }
+}
+function dash(ant) {
+  if (ant.dashCd > 0 || G.phase !== 'play') return;
+  ant.dashT = 0.25; ant.dashCd = 1.2;
+  if (ant === G.ants[0]) tone(320, .12, 'sine', .04);
+}
+function steal(attacker, victim) {
+  const take = Math.ceil(victim.tower.length/2);
+  if (!take) return;
+  const items = victim.tower.splice(victim.tower.length-take, take);
+  attacker.tower.push(...items);
+  victim.immune = 1.5;
+  const v = items.reduce((s,t)=>s+FOODS[t],0);
+  floater(victim.x, victim.y-34, 'RIPPED ' + v + '!', '#e63946');
+  burst(victim.x, victim.y, '#ffd166', 20);
+  tone(180,.18,'sawtooth',.07); setTimeout(()=>tone(720,.14,'triangle',.06),70);
+  G.slowmo = 0.35;
+  const at = '0:' + String(Math.max(0, Math.ceil(G.timeLeft))).padStart(2,'0');
+  G.grievance = attacker === G.ants[0]
+    ? 'You ripped ' + v + ' off ' + (G.ghost ? G.ghost.name : 'Fran') + ' at ' + at + '.'
+    : (G.ghost ? G.ghost.name : 'Fran') + ' ripped ' + v + ' off your tower at ' + at + '.';
+}
+function step(dt) {
+  if (G.slowmo > 0) { G.slowmo -= dt; dt *= 0.35; }
+  G.t += dt; G.timeLeft -= dt;
+  if (!G.croissantSpawned && G.t >= 25) {
+    G.croissantSpawned = true; spawnFood('croissant', VW/2, VH/2);
+    banner('GOLDEN CROISSANT!'); tone(880,.16,'triangle',.06);
+  }
+  if (G.ghost) ghostStep(); else botSteer(dt);
+  for (const ant of G.ants) {
+    if (G.ghost && ant === G.ants[1]) continue;
+    // turn toward target heading
+    let d = ant.targetHeading - ant.heading;
+    while (d > Math.PI) d -= Math.PI*2;
+    while (d < -Math.PI) d += Math.PI*2;
+    ant.heading += clamp(d, -3.4*dt, 3.4*dt);
+    const speed = Math.max(34, 68 - height(ant)*1.3) * (ant.dashT>0 ? 2.2 : 1) * (ant===G.ants[1] && !G.ghost ? 0.8 : 1);
+    ant.x += Math.cos(ant.heading)*speed*dt;
+    ant.y += Math.sin(ant.heading)*speed*dt;
+    ant.leg += dt*speed*0.22;
+    ant.dashT -= dt; ant.dashCd -= dt; ant.immune -= dt;
+    // bounce off blanket edges
+    if (ant.x < 16) { ant.x=16; ant.heading = Math.PI-ant.heading; ant.targetHeading=ant.heading; }
+    if (ant.x > VW-16) { ant.x=VW-16; ant.heading = Math.PI-ant.heading; ant.targetHeading=ant.heading; }
+    if (ant.y < 46) { ant.y=46; ant.heading = -ant.heading; ant.targetHeading=ant.heading; }
+    if (ant.y > VH-30) { ant.y=VH-30; ant.heading = -ant.heading; ant.targetHeading=ant.heading; }
+    // pickups
+    for (let i=G.foods.length-1;i>=0;i--) {
+      const f=G.foods[i];
+      if (Math.hypot(f.x-ant.x,f.y-ant.y) < 14) {
+        G.foods.splice(i,1); ant.tower.push(f.type);
+        burst(f.x,f.y,FOOD_COLORS[f.type],7);
+        if (ant===G.ants[0]) tone(520+Math.min(16,height(ant))*42,.09,'sine',.05);
+        if (f.type!=='croissant') spawnFood();
+      }
+    }
+  }
+  // steal check
+  const [me, foe] = G.ants;
+  if (Math.hypot(me.x-foe.x, me.y-foe.y) < 19) {
+    if (me.dashT>0 && foe.immune<=0 && foe.tower.length) steal(me, foe);
+    else if (!G.ghost && foe.dashT>0 && me.immune<=0 && me.tower.length) steal(foe, me);
+  }
+  while (G.foods.length < 14) spawnFood();
+  // record ghost
+  const rec=G.recording;
+  if (G.t-rec.lastAt >= 1/6) { rec.lastAt=G.t; rec.pos.push([Math.round(me.x/2),Math.round(me.y/2)]); }
+  if (height(me)!==rec.lastH) { rec.lastH=height(me); rec.heights.push([Math.round(G.t*10)/10, rec.lastH]); }
+  if (G.timeLeft <= 0) endMatch();
+}
+function endMatch() {
+  G.phase='result';
+  const mine=height(G.ants[0]), theirs=height(G.ants[1]);
+  $('resultTitle').textContent = mine>theirs ? 'YOU WIN!' : mine<theirs ? 'RIPPED!' : 'DEAD HEAT';
+  $('resultTitle').style.color = mine>=theirs ? '#007a7a' : '#b31b34';
+  $('resultScore').textContent = mine + ' – ' + theirs + ' vs ' + (G.ghost ? G.ghost.name+' (ghost)' : 'Fran');
+  $('grievance').textContent = G.grievance;
+  $('result').style.display='flex';
+  tone(mine>=theirs?784:330,.25,'triangle',.07);
+}
+
+// input: drag to steer, dash button / second touch / space
+let steering=null;
+addEventListener('pointerdown', e => {
+  if (e.target.id==='dashBtn' || G.phase!=='play') return;
+  if (steering!==null) { dash(G.ants[0]); return; }
+  steering={id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+addEventListener('pointermove', e => {
+  if (!steering || e.pointerId!==steering.id || G.phase!=='play') return;
+  const dx=e.clientX-steering.x, dy=e.clientY-steering.y;
+  if (Math.hypot(dx,dy)>8) G.ants[0].targetHeading=Math.atan2(dy,dx);
+});
+addEventListener('pointerup', e => { if (steering && e.pointerId===steering.id) steering=null; });
+$('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); dash(G.ants[0]); });
+addEventListener('keydown', e => {
+  const dirs={ArrowUp:-Math.PI/2,ArrowDown:Math.PI/2,ArrowLeft:Math.PI,ArrowRight:0,
+    w:-Math.PI/2,s:Math.PI/2,a:Math.PI,d:0};
+  if (e.key in dirs) G.ants[0].targetHeading=dirs[e.key];
+  if (e.key===' ') { e.preventDefault(); dash(G.ants[0]); }
+});
+
+// ghost link
+function b64e(bytes){let b='';bytes.forEach(x=>b+=String.fromCharCode(x));
+  return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function b64d(s){const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));
+  return Array.from(b,c=>c.charCodeAt(0));}
+function shareLink() {
+  const bytes=[]; for (const [x,y] of G.recording.pos) bytes.push(clamp(x,0,255),clamp(y,0,255));
+  const payload={n:localStorage.getItem('cr-name')||'Rival',score:height(G.ants[0]),
+    pos:b64e(bytes),heights:G.recording.heights};
+  const enc=b64e(Array.from(new TextEncoder().encode(JSON.stringify(payload))));
+  return location.origin+location.pathname+'#g='+enc;
+}
+$('shareBtn').addEventListener('click', async () => {
+  const mine=height(G.ants[0]), theirs=height(G.ants[1]);
+  const text='🐜 CRUMB RUSH — '+(G.grievance||('tower '+mine+'–'+theirs+'.'))+
+    ' My ghost is in this link. Beat '+mine+':';
+  const url=shareLink();
+  try { if (navigator.share) { await navigator.share({title:'CRUMB RUSH',text,url}); return; } } catch(e){}
+  try { await navigator.clipboard.writeText(text+' '+url); banner('Link copied!'); } catch(e){ prompt('Copy:',text+' '+url); }
+});
+function loadGhost() {
+  const m=location.hash.match(/#g=([A-Za-z0-9_-]+)/); if(!m) return;
+  try {
+    const p=JSON.parse(new TextDecoder().decode(new Uint8Array(b64d(m[1]))));
+    const bytes=b64d(p.pos), pos=[];
+    for(let i=0;i+1<bytes.length;i+=2) pos.push([bytes[i],bytes[i+1]]);
+    G.ghost={name:p.n||'Rival',score:p.score||0,pos,heights:p.heights||[]};
+    $('landingTag').textContent=G.ghost.name+' built a tower of '+G.ghost.score+
+      '. Their ghost is in this link — race it and rip its tower.';
+    $('playBtn').textContent='BEAT '+G.ghost.score;
+  } catch(e){}
+}
+loadGhost();
+
+function start() {
+  $('landing').style.display='none'; $('result').style.display='none';
+  reset(); G.phase='play';
+  banner(G.ghost ? 'BEAT '+G.ghost.score+'!' : 'STEER! STACK! STEAL!', 1100);
+}
+$('playBtn').addEventListener('click', start);
+$('rematchBtn').addEventListener('click', start);
+
+// drawing
+function drawAnt(ant, ghost) {
+  const {x,y}=ant;
+  g.save(); g.translate(x,y);
+  if (ghost) g.globalAlpha=0.55;
+  // tower (behind/above ant, wobbling)
+  let ty=-12;
+  ant.tower.slice(-16).forEach((type,n)=>{
+    const wob=Math.sin(performance.now()/150+n*1.2)*(0.5+n*0.45);
+    g.fillStyle='#33231a'; g.fillRect(wob-6,ty-5,12,7);
+    g.fillStyle=FOOD_COLORS[type]; g.fillRect(wob-5,ty-4,10,5);
+    ty-=6;
+  });
+  g.rotate(ant.heading+Math.PI/2);
+  g.fillStyle='#33231a';
+  const lp=Math.sin(ant.leg)*3;
+  for (const s of [-1,1]) for (let i=0;i<3;i++)
+    g.fillRect(s*6-1,-4+i*5+(i%2?lp:-lp)*0.4,2,4);
+  g.fillStyle=ant.color;
+  g.beginPath(); g.ellipse(0,4,6,8,0,0,Math.PI*2); g.fill();
+  g.fillStyle='#2b1a12';
+  g.beginPath(); g.ellipse(0,-5,5,5,0,0,Math.PI*2); g.fill();
+  g.fillStyle='#fff'; g.fillRect(-3,-8,2,2); g.fillRect(1,-8,2,2);
+  g.restore();
+  if (ant.tower.length) {
+    g.font='900 11px ui-rounded,system-ui'; g.textAlign='left';
+    g.fillStyle='#33231a'; g.fillText(height(ant),x+11,y-8);
+  }
+  if (ant.immune>0) {
+    g.strokeStyle='rgba(255,255,255,.7)'; g.lineWidth=1.5;
+    g.beginPath(); g.arc(x,y,15,0,Math.PI*2); g.stroke();
+  }
+}
+function render() {
+  const scale=canvas.width/VW;
+  g.setTransform(scale,0,0,scale,0,(canvas.height-VH*scale)/2);
+  // grass
+  for(let y=0;y<VH;y+=16) for(let x=0;x<VW;x+=16){
+    g.fillStyle=((x+y)/16)%2?'#58a447':'#4f9a3f'; g.fillRect(x,y,16,16);
+  }
+  // blanket
+  const bx=16,by=56,bw=VW-32,bh=VH-112;
+  for(let y=0;y<bh;y+=18) for(let x=0;x<bw;x+=18){
+    g.fillStyle=((x+y)/18)%2?'#f6c9c9':'#fff3e2'; g.fillRect(bx+x,by+y,18,18);
+  }
+  g.strokeStyle='#b31b34'; g.lineWidth=2; g.setLineDash([6,4]);
+  g.strokeRect(bx,by,bw,bh); g.setLineDash([]);
+  // food
+  for (const f of G.foods) {
+    const bob=Math.sin(performance.now()/220+f.x)*1.2;
+    g.fillStyle='rgba(51,35,26,.25)';
+    g.beginPath(); g.ellipse(f.x,f.y+5,7,3,0,0,Math.PI*2); g.fill();
+    g.fillStyle='#33231a'; g.fillRect(f.x-6,f.y-5+bob,12,9);
+    g.fillStyle=FOOD_COLORS[f.type]; g.fillRect(f.x-5,f.y-4+bob,10,7);
+    if (f.type==='croissant') {
+      g.strokeStyle='rgba(255,197,61,'+(0.6+0.4*Math.sin(performance.now()/140))+')';
+      g.lineWidth=2; g.beginPath(); g.arc(f.x,f.y+bob,13,0,Math.PI*2); g.stroke();
+    }
+  }
+  if (G.ants.length) { drawAnt(G.ants[1], !!G.ghost); drawAnt(G.ants[0], false); }
+  for (const p of G.particles) { g.globalAlpha=Math.max(0,p.life*1.6);
+    g.fillStyle=p.color; g.fillRect(p.x-2,p.y-2,4,4); }
+  g.globalAlpha=1;
+  g.font='900 13px ui-rounded,system-ui'; g.textAlign='center';
+  for (const f of G.floaters) { g.globalAlpha=Math.min(1,f.life);
+    g.fillStyle=f.color; g.fillText(f.text,f.x,f.y); }
+  g.globalAlpha=1;
+}
+let last=performance.now();
+function frame(now) {
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if (G.phase==='play') step(dt);
+  for (const p of G.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}
+  G.particles=G.particles.filter(p=>p.life>0);
+  for (const f of G.floaters){f.y-=22*dt;f.life-=dt;}
+  G.floaters=G.floaters.filter(f=>f.life>0);
+  render();
+  if (G.ants.length) {
+    const mine=height(G.ants[0]), theirs=height(G.ants[1]);
+    $('scoreYou').textContent=mine;
+    $('scoreOpp').textContent=theirs;
+    $('paceFill').style.width=(mine+theirs?mine/(mine+theirs)*100:50)+'%';
+  }
+  $('timer').textContent='0:'+String(Math.max(0,Math.ceil(G.timeLeft))).padStart(2,'0');
+  $('dashBtn').classList.toggle('cooling', G.ants.length && G.ants[0].dashCd>0);
+  requestAnimationFrame(frame);
+}
+reset(); G.phase='landing';
+requestAnimationFrame(frame);
+window.__CR={G,start,height};
+</script>
+</body>
+</html>
