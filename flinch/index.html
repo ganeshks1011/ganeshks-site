@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>FLINCH — hold. lift first. steal the pot.</title>
-<meta name="description" content="A 60-second bluffing duel. The pot doubles every beat. Lift first to steal it, fake them into flinching, or get greedy and watch it pop. Play a friend over a link, no account, no backend.">
+<title>FLINCH — bet I can make you flinch</title>
+<meta name="description" content="A 60-second throw/feint/duck duel. Wind up, fake them into ducking at air, or splat them. Play a friend over one link, no account, no backend.">
 <meta name="theme-color" content="#0b0b14">
 <meta property="og:title" content="FLINCH — bet you flinch first">
-<meta property="og:description" content="Hold your thumb down. Lift first to steal the doubling pot. Too greedy and it pops. Duel a friend over one link.">
+<meta property="og:description" content="Hold to wind up. Tap to feint. Make them duck at air, then splat them. Duel a friend over one link.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23ffb703'/%3E%3Ccircle cx='24' cy='24' r='8' fill='%23ffe29a'/%3E%3C/svg%3E">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -135,6 +135,20 @@
     transition:all .25s;pointer-events:none;white-space:nowrap}
   #banner.show{opacity:1;transform:translate(-50%,0)}
   @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+
+  #ball{position:absolute;left:0;top:0;width:52px;height:52px;border-radius:50%;opacity:0;z-index:4;pointer-events:none;
+    background:radial-gradient(circle at 34% 30%,#fff3c4 0%,#ffd60a 40%,#ffb703 65%,#f77f00 100%);
+    box-shadow:0 10px 26px #00000088,0 0 34px #ffb70366;transition:opacity .15s}
+  #ball.hot{background:radial-gradient(circle at 34% 30%,#ffe5d9 0%,#ff8fa3 35%,#ff4d6d 65%,#c9184a 100%);
+    box-shadow:0 10px 26px #00000088,0 0 44px #ff4d6daa}
+  #exchangeLbl{position:absolute;top:2px;left:0;right:0;text-align:center;font-size:12px;font-weight:900;
+    letter-spacing:.16em;text-transform:uppercase;opacity:.55;z-index:2}
+  #pips{bottom:8px}
+  .blob{width:78px;height:70px}
+  .blob.ducking{transform:scaleY(.52) translateY(16px)!important}
+  .blob.winding{animation:windshake .12s infinite}
+  @keyframes windshake{0%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-2px)}100%{transform:rotate(-3deg)}}
+  #slideMeter{opacity:1}
 </style>
 </head>
 <body>
@@ -151,20 +165,13 @@
     <div class="blob" id="oppBlob"><div class="holdring"></div><div class="body"></div>
       <div class="eye l"></div><div class="eye r"></div><div class="mouth"></div><div class="sweat">💦</div></div>
     <div class="who"><div class="name" id="oppName">Nervous Ned</div><div class="tag" id="oppTag">bot · lifts early</div></div>
-    <div class="score"><span id="oppScore">0</span><small>first to 1000</small></div>
+    <div class="score"><span id="oppScore">0</span><small>12 exchanges</small></div>
   </div>
 
   <div id="stage">
-    <div id="orbWrap">
-      <div id="orb"></div>
-      <svg id="cracks" viewBox="0 0 100 100" fill="none" stroke="#7a3b00" stroke-width="1.6" stroke-linecap="round">
-        <path d="M50 8 L46 26 L54 38 L47 52"/><path d="M18 30 L34 40 L30 56 L42 66"/>
-        <path d="M84 26 L68 38 L74 54 L60 64"/><path d="M50 92 L54 76 L44 66"/>
-        <path d="M10 62 L26 58 L34 70"/><path d="M90 66 L74 60 L66 72"/>
-      </svg>
-      <div id="pot"><div id="potNum">10</div><div id="potLbl">POT</div></div>
-      <div id="pips"></div>
-    </div>
+    <div id="exchangeLbl"></div>
+    <div id="ball"></div>
+    <div id="pips"></div>
     <div id="stamp"></div>
     <div id="taunt"></div>
     <div id="counter"></div>
@@ -174,23 +181,23 @@
     <div class="blob" id="youBlob"><div class="holdring"></div><div class="body"></div>
       <div class="eye l"></div><div class="eye r"></div><div class="mouth"></div><div class="sweat">💦</div></div>
     <div class="who"><div class="name">You</div><div class="tag" id="youTag">thumb ready</div></div>
-    <div class="score"><span id="youScore">0</span><small>first to 1000</small></div>
+    <div class="score"><span id="youScore">0</span><small>12 exchanges</small></div>
   </div>
 
-  <div id="prompt">Hold to play<small>lift first to steal the pot</small></div>
+  <div id="prompt">Make them flinch<small>hold to wind up · tap to feint · tap to duck</small></div>
   <div id="holdZone">
-    <div class="big" id="holdBig">👇 HOLD HERE</div>
-    <div class="sub" id="holdSub">keep holding… lift to steal · slide up to fake</div>
+    <div class="big" id="holdBig">✊ HOLD TO WIND UP</div>
+    <div class="sub" id="holdSub">release to throw · quick tap fakes it</div>
     <div id="slideMeter"><div id="slideFill"></div></div>
   </div>
 
   <div class="overlay" id="landing">
     <h1>FLINCH<b>.</b></h1>
-    <div class="hook" id="landingHook">The pot <em>doubles every beat</em>.<br>Lift first to steal it. Too greedy and it <em>pops</em>.</div>
+    <div class="hook" id="landingHook">Wind up. <em>Feint.</em> Make them duck at air —<br>then <em>splat</em> them.</div>
     <div class="steps">
-      <div class="step"><span class="ic">👇</span>Both hold.<br>Pot grows: 10… 640</div>
-      <div class="step"><span class="ic">🫳</span>Lift first<br>to steal it all</div>
-      <div class="step"><span class="ic">🎭</span>Slide up to fake.<br>Make them flinch</div>
+      <div class="step"><span class="ic">✊</span>Hold to wind up.<br>Release to throw</div>
+      <div class="step"><span class="ic">🎭</span>Quick tap = feint.<br>Make them flinch</div>
+      <div class="step"><span class="ic">🙆</span>Tap to duck.<br>Perfect duck steals 2</div>
     </div>
     <button class="btn primary" id="playBtn">▶ Play now<small id="playSub">instant · vs a bot · 60 seconds</small></button>
     <button class="btn ghostbtn" id="friendBtn">👥 Challenge a friend<small>one link · they tap, you duel live</small></button>
@@ -211,37 +218,40 @@
 </div>
 <script>
 'use strict';
-/* FLINCH — hold, lift first, steal the pot.
-   Modes: bot (instant solo), ghost (async dare from link), human (WebRTC via
-   Trystero signaling over public Nostr relays; gameplay peer-to-peer, no backend).
-   Host-authoritative rounds; beat-quantized pot so 100-300ms latency confers
-   no advantage; lifts within 300ms of each other clash. */
+/* FLINCH v2 — throw / feint / duck duel (council runner-up, promoted after
+   v1 hold-lift pot failed Ganesh's playtest: too passive).
+   Roles swap every exchange. Thrower: hold to wind up, release to throw,
+   tap-release = feint. Defender: one tap to duck. Scheduled impacts make
+   100-300ms latency fair. Modes: bot, ghost (async dare), human (WebRTC,
+   Trystero/Nostr + PeerJS cloud racing, no backend). Host adjudicates. */
 const $ = id => document.getElementById(id);
-const POTS = [10, 20, 40, 80, 160, 320, 640];
-const TARGET = 1000, MAX_ROUNDS = 9, CLASH_MS = 300;
+const EXCHANGES = 12, FEINT_MS = 220, FAST_MS = 650, MAX_CHARGE = 1100;
+const DUCK_MS = 350, THROW_CLOCK = 2600;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const now = () => performance.now();
 
 const BOTS = [
-  { name: 'Nervous Ned', tag: 'bot · lifts early, panics', median: 30, panic: .55, slideStyle: 'jitter' },
-  { name: 'Faker Fran', tag: 'bot · slides, lies, steals', median: 90, panic: .15, slideStyle: 'faker' },
-  { name: 'Calm Cleo', tag: 'bot · waits you out', median: 180, panic: .28, slideStyle: 'still' },
+  { name: 'Nervous Ned', tag: 'bot · flinches at everything', feint: .15, charge: [260, 520], duckDelay: [170, 320], duckProb: .88 },
+  { name: 'Faker Fran', tag: 'bot · feints, then fires', feint: .45, charge: [220, 820], duckDelay: [250, 420], duckProb: .66 },
+  { name: 'Calm Cleo', tag: 'bot · reads you, throws heat', feint: .3, charge: [520, 980], duckDelay: [300, 460], duckProb: .58 },
 ];
 
 const S = {
-  mode: 'bot', phase: 'landing', // landing|waiting|countdown|live|reveal|end
-  round: 0, beat: 0, pot: 10, popAfter: 6, beatTimer: 0, roundStart: 0,
-  you: { score: 0, holding: false, slide: 0, liftMs: null, faked: false, maxSlide: 0 },
-  opp: { score: 0, holding: false, slide: 0, liftMs: null, name: '', tag: '' },
-  bot: null, ghost: null, ghostRounds: [],
-  stats: { steals: 0, biggest: 0, fakes: 0, early: 0, madeFlinch: 0, pops: 0 },
+  mode: 'bot', phase: 'landing', // landing|ready|windup|charging|flight|reveal|end
+  exchange: 0, throwerIsYou: true,
+  you: { score: 0 }, opp: { score: 0, name: '', tag: '' },
+  bot: null, ghost: null, ghostThrows: [], ghostDucks: [],
+  chargeStart: 0, chargeMs: 0, releaseInfo: null, impactAt: 0,
+  duckAt: null, duckOffset: null, oppDuckOffset: null, duckUsed: false,
+  stats: { hits: 0, flinches: 0, perfects: 0, reads: 0 },
   series: { you: 0, opp: 0 },
-  record: [], // my rounds, for ghost dare encoding
-  resolveTimer: 0, firstLift: null, frozenPot: 10, matchOver: false,
-  net: null, isHost: true, peerHere: false, roomCode: null, createdRoom: false,
-  rtt: 120, rematchReady: false, oppRematch: false, sound: true,
-  slideSamples: [], oppSlideTarget: 0, playerLiftPots: [],
+  recordThrows: [], recordDucks: [],
+  timers: [], net: null, isHost: true, peerHere: false, roomCode: null,
+  createdRoom: false, rtt: 120, rematchReady: false, oppRematch: false,
+  sound: true, transport: null, resolved: false, lastFeintByBot: false,
 };
+function later(fn, ms) { const t = setTimeout(fn, ms); S.timers.push(t); return t; }
+function clearTimers() { S.timers.forEach(clearTimeout); S.timers = []; }
 
 /* ---------- sound + haptics ---------- */
 let AC = null;
@@ -260,17 +270,19 @@ function noiseBurst(dur, vol) {
   const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
   const src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
-  f.type = 'lowpass'; f.frequency.value = 900; src.buffer = buf;
+  f.type = 'lowpass'; f.frequency.value = 800; src.buffer = buf;
   g.gain.value = vol || .3; src.connect(f).connect(g).connect(ac.destination); src.start();
 }
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 const sfx = {
-  beat: b => { tone(180 + b * 55, .12, 'sine', .22, 90 + b * 30); buzz(12); },
-  steal: () => { [660, 880, 1320].forEach((f, i) => setTimeout(() => tone(f, .16, 'triangle', .2), i * 70)); buzz([30, 40, 60]); },
-  pop: () => { noiseBurst(.4, .4); tone(160, .4, 'sawtooth', .12, 40); buzz(160); },
-  clash: () => { tone(220, .25, 'square', .12, 110); buzz(80); },
-  fake: () => tone(520, .14, 'triangle', .14, 300),
-  count: () => tone(440, .1, 'sine', .15),
+  windup: () => tone(300, .25, 'sine', .1, 620),
+  throwBall: fast => { noiseBurst(.22, .16); tone(fast ? 900 : 650, .3, 'sine', .1, 240); },
+  feint: () => tone(700, .12, 'triangle', .12, 420),
+  duck: () => { noiseBurst(.12, .12); buzz(15); },
+  splat: () => { noiseBurst(.35, .42); tone(150, .35, 'sawtooth', .14, 45); buzz(150); },
+  perfect: () => { [880, 1174, 1568].forEach((f, i) => setTimeout(() => tone(f, .16, 'triangle', .2), i * 65)); buzz([25, 35, 55]); },
+  flinch: () => { tone(520, .18, 'square', .1, 260); buzz(70); },
+  read: () => tone(784, .18, 'triangle', .16),
   win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .22, 'triangle', .2), i * 110)),
   lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .16), i * 140)),
 };
@@ -293,267 +305,308 @@ function stamp(text, bad) {
 }
 function clearStamp() { $('stamp').className = ''; }
 function prompt(big, small) { $('prompt').innerHTML = big + (small ? '<small>' + small + '</small>' : ''); }
-function particles(color, n) {
-  const stage = $('stage'), r = $('orbWrap').getBoundingClientRect(), sr = stage.getBoundingClientRect();
+function particles(color, n, x, y) {
+  const stage = $('stage');
   for (let i = 0; i < (n || 22); i++) {
     const p = document.createElement('div'); p.className = 'particle';
-    p.style.background = color; p.style.left = (r.left - sr.left + r.width / 2) + 'px';
-    p.style.top = (r.top - sr.top + r.height / 2) + 'px';
+    p.style.background = color; p.style.left = (x || stage.clientWidth / 2) + 'px';
+    p.style.top = (y || stage.clientHeight / 2) + 'px';
     stage.appendChild(p);
-    const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 170;
+    const a = Math.random() * Math.PI * 2, d = 80 + Math.random() * 170;
     p.animate([
       { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
-      { transform: `translate(${Math.cos(a) * d - 5}px,${Math.sin(a) * d + 60}px) scale(.2)`, opacity: 0 },
-    ], { duration: 650 + Math.random() * 450, easing: 'cubic-bezier(.2,.8,.4,1)' }).onfinish = () => p.remove();
+      { transform: `translate(${Math.cos(a) * d - 5}px,${Math.sin(a) * d + 70}px) scale(.2)`, opacity: 0 },
+    ], { duration: 600 + Math.random() * 450, easing: 'cubic-bezier(.2,.8,.4,1)' }).onfinish = () => p.remove();
   }
 }
 function renderPips() {
   const p = $('pips'); p.innerHTML = '';
-  POTS.forEach((v, i) => {
+  for (let i = 0; i < EXCHANGES; i++) {
     const d = document.createElement('div');
-    d.className = 'pip' + (i <= S.beat && S.phase === 'live' ? ' on' : '') + (i >= 4 ? ' danger' : '');
+    d.className = 'pip' + (i < S.exchange ? ' on' : '') + (i === S.exchange && S.phase !== 'landing' ? ' danger on' : '');
     p.appendChild(d);
-  });
+  }
 }
 function render() {
   $('youScore').textContent = S.you.score;
   $('oppScore').textContent = S.opp.score;
   $('oppName').textContent = S.opp.name;
   $('oppTag').textContent = S.opp.tag;
-  $('potNum').textContent = S.phase === 'live' || S.phase === 'reveal' ? S.pot : 10;
-  const hazard = S.phase === 'live' ? clamp((S.beat - 3) / 3, 0, 1) : 0;
-  $('cracks').style.opacity = hazard * .95;
-  const orbScale = 1 + S.beat * .045 + (S.you.slide + S.opp.slide) * .03;
-  $('orb').style.transform = `scale(${orbScale}) translateY(${(S.opp.slide - S.you.slide) * 14}px)`;
-  $('youBlob').classList.toggle('holding', S.you.holding);
-  $('oppBlob').classList.toggle('holding', S.opp.holding);
-  $('youBlob').classList.toggle('scared', S.phase === 'live' && S.beat >= 5);
-  $('oppBlob').classList.toggle('scared', S.phase === 'live' && S.beat >= 5);
-  $('youBlob').classList.toggle('sweating', S.phase === 'live' && S.beat >= 4);
-  $('oppBlob').classList.toggle('sweating', S.phase === 'live' && S.beat >= 4);
-  $('youBlob').style.transform = `scaleY(${1 + S.you.slide * .55}) scaleX(${1 - S.you.slide * .12})`;
-  $('oppBlob').style.transform = `scaleY(${1 + S.opp.slide * .55}) scaleX(${1 - S.opp.slide * .12})`;
-  $('slideFill').style.width = (S.you.slide * 100) + '%';
   $('series').textContent = (S.series.you || S.series.opp) ? `series ${S.series.you}–${S.series.opp}` : '';
+  $('exchangeLbl').textContent = S.phase === 'landing' ? '' :
+    `exchange ${Math.min(S.exchange + 1, EXCHANGES)} / ${EXCHANGES} · ${S.throwerIsYou ? 'you throw' : 'they throw'}`;
   renderPips();
 }
+function setBlob(who, cls, on) { $(who === 'you' ? 'youBlob' : 'oppBlob').classList.toggle(cls, !!on); }
+function duckVisual(who) {
+  const el = $(who === 'you' ? 'youBlob' : 'oppBlob');
+  el.classList.add('ducking');
+  setTimeout(() => el.classList.remove('ducking'), DUCK_MS + 120);
+  sfx.duck();
+}
+function ballEl() { return $('ball'); }
+function showBallAt(who, charge) {
+  const b = ballEl(), stage = $('stage');
+  b.style.opacity = 1;
+  const x = stage.clientWidth / 2 + 52;
+  const y = who === 'you' ? stage.clientHeight - 6 : 6;
+  const s = .55 + (charge || 0) / MAX_CHARGE * .5;
+  b.style.transform = `translate(${x - 26}px,${y - 26}px) scale(${s})`;
+  b.classList.toggle('hot', (charge || 0) > FAST_MS);
+}
+function hideBall() { const b = ballEl(); b.getAnimations().forEach(a => a.cancel()); b.style.opacity = 0; }
+function flyBall(fromYou, flightMs, hit) {
+  const b = ballEl(), stage = $('stage');
+  const cx = stage.clientWidth / 2, cy = stage.clientHeight / 2;
+  const startY = fromYou ? stage.clientHeight - 10 : 10;
+  const endY = hit ? (fromYou ? 26 : stage.clientHeight - 26) : cy;
+  const endScale = hit ? (fromYou ? .8 : 2.6) : 1.15;
+  b.style.opacity = 1; b.classList.remove('hot');
+  const anim = b.animate([
+    { transform: `translate(${cx - 26}px,${startY - 26}px) scale(.6)`, opacity: 1 },
+    { transform: `translate(${cx - 26}px,${endY - 26}px) scale(${endScale})`, opacity: 1 },
+  ], { duration: flightMs, easing: 'cubic-bezier(.3,.6,.7,1)', fill: 'forwards' });
+  return anim;
+}
+function splat(atYou) {
+  const stage = $('stage');
+  particles('#ff5d8f', 30, stage.clientWidth / 2, atYou ? stage.clientHeight - 30 : 30);
+  particles('#ffd60a', 16, stage.clientWidth / 2, atYou ? stage.clientHeight - 30 : 30);
+  $('app').classList.add('shake');
+  setTimeout(() => $('app').classList.remove('shake'), 500);
+  sfx.splat();
+}
 
-/* ---------- match setup ---------- */
+/* ---------- match flow ---------- */
 function pickBot() {
   S.bot = BOTS[Math.floor(Math.random() * BOTS.length)];
   S.opp.name = S.bot.name; S.opp.tag = S.bot.tag;
 }
 function newMatch(mode) {
-  S.mode = mode; S.round = 0; S.matchOver = false;
+  clearTimers();
+  S.mode = mode; S.exchange = 0;
   S.you.score = 0; S.opp.score = 0;
-  S.stats = { steals: 0, biggest: 0, fakes: 0, early: 0, madeFlinch: 0, pops: 0 };
-  S.record = []; S.playerLiftPots = []; S.rematchReady = false; S.oppRematch = false;
+  S.stats = { hits: 0, flinches: 0, perfects: 0, reads: 0 };
+  S.recordThrows = []; S.recordDucks = [];
+  S.rematchReady = false; S.oppRematch = false; S.lastFeintByBot = false;
   if (mode === 'bot') pickBot();
-  if (mode === 'ghost') { S.opp.name = S.ghost.name + ' (ghost)'; S.opp.tag = 'their recorded thumbs · beat ' + S.ghost.score; }
-  if (mode === 'human') { S.opp.tag = 'live · phone to phone'; }
+  if (mode === 'ghost') { S.opp.name = S.ghost.name + ' (ghost)'; S.opp.tag = 'their recorded throws · beat ' + S.ghost.score; }
+  if (mode === 'human') S.opp.tag = 'live · phone to phone';
   $('landing').classList.add('hidden'); $('result').classList.add('hidden');
-  toWaiting();
+  startExchange();
 }
-function toWaiting() {
-  S.phase = 'waiting'; S.beat = 0; S.pot = 10;
-  S.you.liftMs = null; S.opp.liftMs = null; S.firstLift = null;
-  S.you.slide = 0; S.opp.slide = 0; S.you.faked = false; S.you.maxSlide = 0;
-  clearStamp(); $('counter').textContent = '';
-  $('youBlob').classList.remove('dead'); $('oppBlob').classList.remove('dead');
-  if (S.mode !== 'human') { S.opp.holding = false; setTimeout(() => { if (S.phase === 'waiting' && S.mode !== 'human') { S.opp.holding = true; maybeStart(); render(); } }, 450); }
-  prompt(S.round === 0 ? 'Hold to start round 1' : 'Hold for round ' + (S.round + 1),
-    S.mode === 'human' ? (S.opp.holding ? 'they are holding — go!' : 'waiting for them to hold too') : 'lift first to steal · slide up to fake');
-  $('holdBig').textContent = '👇 HOLD HERE';
-  $('holdZone').classList.add('armed');
-  render(); maybeStart();
-}
-function maybeStart() {
-  if (S.phase !== 'waiting' || !S.you.holding || !S.opp.holding) return;
-  if (S.mode === 'human' && !S.isHost) { prompt('Both holding…', 'starting'); return; }
-  startRound();
-}
-function choosePopAfter() {
-  if (S.mode === 'ghost') return S.ghostRounds[S.round] ? S.ghostRounds[S.round].p : 6;
-  if (S.round === 0) return Math.random() < .5 ? 5 : 6; // teaching round: no early pop
-  const r = Math.random();
-  return r < .18 ? 4 : r < .56 ? 5 : 6; // pop leaving 160 / 320 / 640
-}
-function beatMs(beat) { return Math.max(470, (S.round === 0 ? 740 : 680) - beat * 32); }
-function startRound() {
-  S.phase = 'countdown'; S.beat = 0; S.pot = POTS[0];
-  S.popAfter = choosePopAfter();
-  S.slideSamples = [];
-  prompt('Ready…', 'do not lift yet'); sfx.count(); render();
-  if (S.mode === 'human') netSend({ t: 'start', round: S.round, delay: 750 });
-  setTimeout(() => beginLive(), S.mode === 'human' ? 750 : 520);
-}
-function beginLive() {
-  if (S.phase !== 'countdown') return;
-  S.phase = 'live'; S.roundStart = now(); S.beat = 0; S.pot = POTS[0];
-  S.you.liftMs = null; S.opp.liftMs = null; S.firstLift = null;
-  prompt('DON’T FLINCH', 'lift first to steal ' + S.pot + ' · it pops after 160… sometime');
-  scheduleBeat(); planOpponent(); sfx.beat(0); pulseOrb(); render();
-}
-function pulseOrb() { const o = $('orb'); o.classList.add('pulse'); setTimeout(() => o.classList.remove('pulse'), 150); }
-function scheduleBeat() {
-  clearTimeout(S.beatTimer);
-  S.beatTimer = setTimeout(onBeatTick, beatMs(S.beat));
-}
-function onBeatTick() {
-  if (S.phase !== 'live') return;
-  S.slideSamples.push(Math.round(S.you.slide * 9));
-  if (S.mode === 'human' && !S.isHost) {
-    // guest: pot doubles locally; pop only arrives via host resolve
-    if (S.beat < POTS.length - 1) { S.beat++; S.pot = POTS[S.beat]; sfx.beat(S.beat); pulseOrb(); render(); scheduleBeat(); }
-    return;
-  }
-  if (S.beat >= S.popAfter) { resolveRound('pop'); return; }
-  S.beat++; S.pot = POTS[S.beat];
-  sfx.beat(S.beat); pulseOrb();
-  prompt(S.beat >= 4 ? 'IT COULD POP…' : 'DON’T FLINCH', 'lift now to steal ' + S.pot);
-  render(); scheduleBeat();
-}
-
-/* ---------- opponent brains (bot / ghost) ---------- */
-let oppLiftTimer = 0, oppSlideTimer = 0;
-function planOpponent() {
-  clearTimeout(oppLiftTimer); clearInterval(oppSlideTimer);
-  if (S.mode === 'human') return;
-  let liftAt = null;
-  if (S.mode === 'ghost') {
-    const g = S.ghostRounds[S.round];
-    liftAt = g && g.l >= 0 ? g.l : null;
-    oppSlideTimer = setInterval(() => {
-      if (S.phase !== 'live') return;
-      const idx = clamp(Math.floor((now() - S.roundStart) / 620), 0, 8);
-      S.oppSlideTarget = g && g.s && g.s[idx] ? g.s[idx] / 9 : 0;
-    }, 120);
-  } else {
-    const b = S.bot;
-    const greed = Math.random() < .1;
-    const learned = S.playerLiftPots.length ? S.playerLiftPots.reduce((a,c)=>a+c,0)/S.playerLiftPots.length : null;
-    const baseMedian = learned ? Math.min(b.median, Math.max(20, learned * .75)) : b.median;
-    const threshold = greed ? 9999 : baseMedian * Math.pow(2, (Math.random() * 2 - 1) * 1.0);
-    let t = 0;
-    for (let i = 0; i < POTS.length; i++) {
-      if (POTS[i] >= threshold) { liftAt = t + beatMs(i) * (0.25 + Math.random() * 0.65); break; }
-      t += beatMs(i);
-    }
-    oppSlideTimer = setInterval(() => {
-      if (S.phase !== 'live') return;
-      const el = now() - S.roundStart;
-      if (b.slideStyle === 'jitter') S.oppSlideTarget = Math.random() * .3;
-      else if (b.slideStyle === 'faker') S.oppSlideTarget = (Math.sin(el / 480) > .45) ? .85 : .05;
-      else S.oppSlideTarget = liftAt && liftAt - el < 700 ? .55 : .04; // Cleo telegraphs
-    }, 130);
-  }
-  if (liftAt !== null) oppLiftTimer = setTimeout(() => opponentLift(now() - S.roundStart), Math.max(60, liftAt));
-}
-function botPanicCheck() {
-  if (S.mode !== 'bot' || S.phase !== 'live' || S.opp.liftMs !== null) return;
-  if (S.pot >= 40 && Math.random() < S.bot.panic * .5) {
-    clearTimeout(oppLiftTimer);
-    oppLiftTimer = setTimeout(() => opponentLift(now() - S.roundStart), 140 + Math.random() * 220);
-  }
-}
-
-/* ---------- lifts + resolution (host) ---------- */
-function myLift() {
-  if (S.phase !== 'live' || S.you.liftMs !== null) return;
-  S.you.liftMs = now() - S.roundStart; S.playerLiftPots.push(S.pot);
+function startExchange() {
+  clearTimers();
+  S.phase = 'ready'; S.resolved = false;
+  S.releaseInfo = null; S.duckAt = null; S.duckOffset = null; S.oppDuckOffset = null;
+  S.duckUsed = false; S.chargeMs = 0;
+  clearStamp(); $('counter').textContent = ''; hideBall();
+  setBlob('you', 'dead', false); setBlob('opp', 'dead', false);
+  setBlob('you', 'scared', false); setBlob('opp', 'scared', false);
   if (S.mode === 'human') {
-    netSend({ t: 'lift', round: S.round, ms: Math.round(S.you.liftMs) });
-    if (!S.isHost) { prompt('Lifted!', 'waiting for the verdict…'); render(); return; }
-  }
-  registerLift('you', S.you.liftMs);
-}
-function opponentLift(ms) {
-  if (S.phase !== 'live' || S.opp.liftMs !== null) return;
-  S.opp.liftMs = ms;
-  if (S.mode === 'human' && !S.isHost) return;
-  registerLift('opp', ms);
-}
-function registerLift(who, ms) {
-  if (!S.firstLift) {
-    S.firstLift = { who, ms }; S.frozenPot = S.pot;
-    clearTimeout(S.beatTimer);
-    S.resolveTimer = setTimeout(() => resolveRound('steal'), CLASH_MS + 60);
-  } else if (Math.abs(ms - S.firstLift.ms) <= CLASH_MS) {
-    clearTimeout(S.resolveTimer);
-    resolveRound('clash');
-  }
-}
-function resolveRound(kind) {
-  if (S.phase !== 'live') return;
-  S.phase = 'reveal'; clearTimeout(S.beatTimer); clearTimeout(oppLiftTimer); clearInterval(oppSlideTimer);
-  const pot = kind === 'pop' ? S.pot : S.frozenPot;
-  let youGain = 0, oppGain = 0, title = '', counter = '', bad = false;
-  if (kind === 'pop') {
-    title = '💥 POPPED'; bad = true; S.stats.pops++;
-    counter = pot >= 640 ? '640 was sitting there. Greedy thumbs get nothing.' :
-      `It popped at ${pot}. Next time, steal before the cracks win.`;
-    sfx.pop(); particles('#ff9e00', 30); $('app').classList.add('shake');
-    setTimeout(() => $('app').classList.remove('shake'), 500);
-    $('youBlob').classList.add('dead'); $('oppBlob').classList.add('dead');
-  } else if (kind === 'clash') {
-    youGain = oppGain = Math.floor(pot / 4);
-    title = '⚔️ CLASH'; counter = `Same instant. Pot smashed — you each keep ${youGain}.`;
-    sfx.clash(); particles('#cdb4db', 18);
-  } else if (S.firstLift.who === 'you') {
-    youGain = pot; S.stats.steals++; S.stats.biggest = Math.max(S.stats.biggest, pot);
-    if (pot <= 20) S.stats.early++;
-    title = pot >= 320 ? '🤑 HUGE STEAL' : '✊ STOLEN';
-    counter = S.opp.liftMs !== null ? `They lifted ${Math.round(S.opp.liftMs - S.firstLift.ms)}ms too late.` :
-      (pot <= 20 ? `Only ${pot}. Brave thumbs were about to see 80…` : `They were still holding. ${pot} is yours.`);
-    sfx.steal(); particles('#ffd60a', 26);
+    if (S.isHost) {
+      S.throwerIsYou = S.exchange % 2 === 0;
+      netSend({ t: 'exchange', e: S.exchange, throwerHost: S.throwerIsYou });
+      beginExchange();
+    } else {
+      prompt('Next exchange…', 'syncing');
+      render();
+    }
   } else {
-    oppGain = pot;
-    if (pot <= 40) S.stats.madeFlinch++;
-    title = pot <= 40 ? '😬 YOU FLINCHED' : '💸 SNATCHED';
-    bad = true;
-    counter = S.you.liftMs !== null ? `You lifted ${Math.round(S.you.liftMs - S.firstLift.ms)}ms too late. One beat earlier = +${pot}.` :
-      `They stole ${pot} while you held on. Lift first next time.`;
-    sfx.lose(); particles('#ff5d8f', 20);
+    S.throwerIsYou = S.exchange % 2 === 0;
+    beginExchange();
+  }
+}
+function beginExchange() {
+  S.phase = 'windup';
+  const youThrow = S.throwerIsYou;
+  prompt(youThrow ? '🎯 MAKE THEM FLINCH' : '😬 DON’T FLINCH',
+    youThrow ? 'hold to wind up · tap = feint · long hold = fast ball' : 'tap to duck · only if it’s real');
+  $('holdBig').textContent = youThrow ? '✊ HOLD TO WIND UP' : '👇 TAP TO DUCK';
+  $('holdSub').textContent = youThrow ? 'release to throw · quick tap fakes it' : 'one duck per throw · perfect duck steals 2';
+  $('holdZone').classList.add('armed');
+  showBallAt(youThrow ? 'you' : 'opp', 0);
+  render();
+  if (S.mode !== 'human' || S.isHost) {
+    later(() => { if (S.phase === 'windup' || S.phase === 'charging') resolveExchange('timeout'); }, THROW_CLOCK + 500);
+  }
+  if (!youThrow && S.mode !== 'human') planBotThrow();
+}
+function chargeTier(ms) { return ms < FEINT_MS ? 'feint' : ms > FAST_MS ? 'fast' : 'normal'; }
+function flightFor(kind) { return kind === 'fast' ? 470 : 680; }
+
+function throwerWindup(who) {
+  // visual: ball grows/shakes with charge, handled in tick
+  setBlob(who, 'winding', true);
+  sfx.windup();
+}
+function throwerRelease(who, chargeMs) {
+  if (S.phase !== 'windup' && S.phase !== 'charging') return;
+  const kind = chargeTier(chargeMs);
+  S.releaseInfo = { who, kind, chargeMs, flightMs: flightFor(kind) };
+  S.phase = 'flight';
+  setBlob(who, 'winding', false);
+  if (who === 'you') S.recordThrows.push({ k: kind, c: Math.round(chargeMs) });
+  if (S.mode === 'human') netSend({ t: 'release', e: S.exchange, kind, chargeMs: Math.round(chargeMs), flightMs: S.releaseInfo.flightMs });
+  presentRelease(who, kind, S.releaseInfo.flightMs);
+  if (who === 'you' && S.mode !== 'human') planBotDuck(kind);
+  scheduleAdjudication();
+}
+function presentRelease(who, kind, flightMs) {
+  const fromYou = who === 'you';
+  if (kind === 'feint') {
+    sfx.feint();
+    // ball lunges a little then stops — the tell is it never leaves the hand
+    const b = ballEl(), stage = $('stage');
+    b.animate([
+      { transform: b.style.transform },
+      { transform: `translate(${stage.clientWidth / 2 + 26}px,${fromYou ? stage.clientHeight - 90 : 60}px) scale(.75)` },
+      { transform: b.style.transform },
+    ], { duration: 300, easing: 'ease-out' });
+    prompt('…?', '');
+  } else {
+    sfx.throwBall(kind === 'fast');
+    S.impactAt = now() + flightMs;
+    flyBall(fromYou, flightMs, true);
+    if (!fromYou) setBlob('you', 'scared', true);
+  }
+}
+function defenderDuck(who) {
+  if (S.duckUsed && who === (S.throwerIsYou ? 'opp' : 'you')) return;
+  const defender = S.throwerIsYou ? 'opp' : 'you';
+  if (who !== defender || S.phase === 'reveal' || S.phase === 'end') return;
+  if (S.duckUsed) return;
+  S.duckUsed = true;
+  duckVisual(who);
+  let offset;
+  if (S.releaseInfo && S.releaseInfo.kind !== 'feint') offset = Math.round(now() - S.impactAt);
+  else if (S.releaseInfo) offset = 0; // ducked at a feint
+  else offset = -999; // ducked before release: early, will be vulnerable
+  if (who === 'you') {
+    S.duckOffset = offset;
+    S.recordDucks.push(offset);
+    if (S.mode === 'human') netSend({ t: 'duck', e: S.exchange, offset });
+  } else {
+    S.oppDuckOffset = offset;
+  }
+  if (S.mode === 'human' && !S.isHost) return;
+  maybeAdjudicateEarly();
+}
+function scheduleAdjudication() {
+  if (S.mode === 'human' && !S.isHost) return; // host resolves, guest waits
+  const kind = S.releaseInfo.kind;
+  if (kind === 'feint') later(() => resolveExchange('feint'), 750);
+  else later(() => resolveExchange('throw'), S.releaseInfo.flightMs + 380); // grace for duck msg
+}
+function maybeAdjudicateEarly() {
+  // feint + duck = instant verdict, feels snappy
+  if (S.releaseInfo && S.releaseInfo.kind === 'feint' && S.duckUsed) {
+    later(() => resolveExchange('feint'), 180);
+  }
+}
+function resolveExchange(kind) {
+  if (S.resolved || S.phase === 'reveal' || S.phase === 'end' || S.phase === 'landing') return;
+  S.resolved = true; S.phase = 'reveal'; clearTimers();
+  const youThrow = S.throwerIsYou;
+  const duckOffset = youThrow ? S.oppDuckOffset : S.duckOffset;
+  const ducked = S.duckUsed;
+  let youGain = 0, oppGain = 0, title = '', counter = '', bad = false, outcome = kind;
+  const gain = (throwerPts, defenderPts) => { if (youThrow) { youGain = throwerPts; oppGain = defenderPts; } else { oppGain = throwerPts; youGain = defenderPts; } };
+
+  if (kind === 'timeout') {
+    gain(0, 1); title = youThrow ? '🐌 TOO SLOW' : '🐌 THEY FROZE'; bad = youThrow;
+    counter = youThrow ? 'You never threw. Point to them.' : 'They never threw. Point to you.';
+    outcome = 'timeout';
+  } else if (kind === 'feint') {
+    if (ducked) {
+      gain(2, 0); outcome = 'flinch';
+      title = youThrow ? '🎭 MADE THEM FLINCH!' : '😬 YOU FLINCHED';
+      bad = !youThrow;
+      counter = youThrow ? 'That was a fake. They ducked at air. +2' : 'That was a fake. You ducked at air.';
+      if (youThrow) S.stats.flinches++;
+      sfx.flinch();
+    } else {
+      gain(0, 1); outcome = 'read';
+      title = youThrow ? '🧠 THEY READ IT' : '🧠 READ IT!';
+      bad = youThrow;
+      counter = youThrow ? 'Feint ignored. They held their nerve. +1 them' : 'Feint ignored. Ice cold. +1 you';
+      if (!youThrow) S.stats.reads++;
+      sfx.read();
+    }
+  } else { // real throw
+    const fast = S.releaseInfo.kind === 'fast';
+    const hitPts = fast ? 4 : 3;
+    const covers = ducked && duckOffset >= -DUCK_MS && duckOffset <= 0;
+    const perfect = ducked && duckOffset >= -170 && duckOffset <= -15;
+    if (perfect) {
+      gain(0, 2); outcome = 'perfect';
+      title = youThrow ? '💨 PERFECT DUCK' : '💨 PERFECT DUCK!';
+      bad = youThrow;
+      counter = `Ducked ${Math.abs(duckOffset)}ms before impact. Steal +2${youThrow ? ' to them' : ''}.`;
+      if (!youThrow) S.stats.perfects++;
+      sfx.perfect(); particles('#c6f16d', 24);
+    } else if (covers) {
+      gain(0, 1); outcome = 'ducked';
+      title = youThrow ? '🙆 DUCKED IT' : '🙆 DUCKED!';
+      bad = youThrow;
+      counter = `Clean duck, ${Math.abs(duckOffset)}ms to spare. +1${youThrow ? ' them' : ' you'}.`;
+      sfx.read();
+    } else {
+      gain(hitPts, 0); outcome = 'hit';
+      title = youThrow ? (fast ? '💥 DIRECT HIT!' : '🎯 HIT!') : '💥 SPLAT!';
+      bad = !youThrow;
+      counter = !ducked ? `No duck. ${hitPts} points${youThrow ? ' — they never moved' : ''}.` :
+        duckOffset < -DUCK_MS ? `Ducked ${Math.abs(duckOffset)}ms too early — back up just in time to get hit.` :
+        `Ducked ${duckOffset}ms too late.`;
+      if (youThrow) S.stats.hits++;
+      splat(!youThrow);
+      setBlob(youThrow ? 'opp' : 'you', 'dead', true);
+    }
   }
   S.you.score += youGain; S.opp.score += oppGain;
-  S.record.push({ p: S.popAfter, l: S.you.liftMs === null ? -1 : Math.round(S.you.liftMs), s: S.slideSamples.slice(0, 9) });
   if (S.mode === 'human' && S.isHost) {
-    netSend({ t: 'resolve', round: S.round, kind, pot, youGain: oppGain, oppGain: youGain,
-      title: flipTitle(title, kind), counter: flipCounter(kind, pot), scores: [S.opp.score, S.you.score] });
+    netSend({ t: 'resolve', e: S.exchange, outcome, youGain: oppGain, oppGain: youGain,
+      title: flipTitle(outcome, youThrow), counter: flipCounter(outcome), scores: [S.opp.score, S.you.score] });
   }
   showReveal(title, counter, bad);
 }
-function flipTitle(title, kind) {
-  if (kind === 'pop' || kind === 'clash') return title;
-  return title.includes('STOLEN') || title.includes('HUGE') ? '💸 SNATCHED' : '✊ STOLEN';
+function flipTitle(outcome, hostThrew) {
+  const map = {
+    timeout: hostThrew ? '🐌 THEY FROZE' : '🐌 TOO SLOW',
+    flinch: hostThrew ? '😬 YOU FLINCHED' : '🎭 MADE THEM FLINCH!',
+    read: hostThrew ? '🧠 READ IT!' : '🧠 THEY READ IT',
+    perfect: '💨 PERFECT DUCK', ducked: '🙆 DUCKED IT',
+    hit: hostThrew ? '💥 SPLAT!' : '🎯 HIT!',
+  };
+  return map[outcome] || outcome;
 }
-function flipCounter(kind, pot) {
-  if (kind === 'pop') return 'It popped. Greedy thumbs get nothing.';
-  if (kind === 'clash') return 'Same instant. Pot smashed.';
-  return S.firstLift && S.firstLift.who === 'you' ? `They stole ${pot} while you held on.` : `You stole ${pot}. They were still holding.`;
+function flipCounter(outcome) {
+  const map = {
+    timeout: 'No throw. Point decided.', flinch: 'That was a fake. Someone ducked at air.',
+    read: 'Feint ignored. Ice cold.', perfect: 'Perfect duck. Steal +2.',
+    ducked: 'Clean duck.', hit: 'Direct hit.',
+  };
+  return map[outcome] || '';
 }
 function showReveal(title, counter, bad) {
   stamp(title, bad); $('counter').textContent = counter;
-  prompt('', ''); render();
-  S.round++;
-  const target = S.mode === 'ghost' ? Math.max(TARGET, S.ghost.score + 1) : TARGET;
-  const done = S.you.score >= target || S.opp.score >= target ||
-    S.round >= MAX_ROUNDS || (S.mode === 'ghost' && S.round >= S.ghostRounds.length);
-  setTimeout(() => { if (done) endMatch(); else toWaiting(); }, 1900);
+  prompt('', ''); hideBall(); $('holdBig').textContent = '…'; render();
+  S.exchange++;
+  const done = S.exchange >= EXCHANGES;
+  later(() => { if (done) endMatch(); else startExchange(); }, 1650);
 }
 function endMatch() {
-  S.phase = 'end'; S.matchOver = true;
+  S.phase = 'end'; clearTimers(); hideBall();
   const won = S.you.score > S.opp.score, tied = S.you.score === S.opp.score;
   if (!tied) { if (won) S.series.you++; else S.series.opp++; }
   $('resultTitle').textContent = tied ? 'DEAD HEAT' : won ? '🏆 YOU WIN' : '😤 THEY WIN';
-  const grievance = S.stats.madeFlinch > 0
-    ? `${S.opp.name} made you flinch ${S.stats.madeFlinch} time${S.stats.madeFlinch > 1 ? 's' : ''}.`
-    : S.stats.early > 0 ? `You flinched early ${S.stats.early} time${S.stats.early > 1 ? 's' : ''} for pocket change.`
-    : won ? `Biggest steal: ${S.stats.biggest}. They want a rematch.` : 'One beat earlier, twice, and that was yours.';
+  const grievance = S.stats.flinches > 0 ? `You made ${S.opp.name} flinch ${S.stats.flinches} time${S.stats.flinches > 1 ? 's' : ''}.` :
+    S.stats.perfects > 0 ? `${S.stats.perfects} perfect duck${S.stats.perfects > 1 ? 's' : ''}. Ice in the veins.` :
+    won ? 'They want a rematch. Obviously.' : 'One duck, half a beat later, and that was yours.';
   $('resultHook').innerHTML = `<b>${S.you.score} – ${S.opp.score}</b> vs ${S.opp.name}<br>${grievance}`;
   $('resultStats').innerHTML = [
-    [S.stats.steals, 'steals'], [S.stats.biggest, 'biggest pot'],
-    [S.stats.fakes, 'fakes sold'], [S.stats.pops, 'pops'],
+    [S.stats.hits, 'hits'], [S.stats.flinches, 'flinches caused'],
+    [S.stats.perfects, 'perfect ducks'], [S.stats.reads, 'feints read'],
   ].map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
   $('rematchSub').textContent = S.mode === 'human' ? 'both tap = instant rematch' :
     S.mode === 'ghost' ? 'same ghost, run it back' : 'instant · new bot personality';
@@ -562,70 +615,100 @@ function endMatch() {
   render();
 }
 
-/* ---------- input ---------- */
-let pointerId = null, startY = 0;
-const zone = $('holdZone');
-function pressStart(y) {
-  audio();
-  if (S.phase === 'landing' || S.phase === 'end') return;
-  S.you.holding = true; startY = y; S.you.slide = 0; S.you.maxSlide = 0;
-  zone.classList.add('held'); $('holdBig').textContent = '✊ HOLDING…';
-  $('holdSub').textContent = 'lift to steal · slide up to fake them out';
-  if (S.mode === 'human') netSend({ t: 'hold', v: 1 });
-  maybeStart(); render();
+/* ---------- bot / ghost brains ---------- */
+function planBotThrow() {
+  let kind, chargeMs;
+  if (S.mode === 'ghost') {
+    const g = S.ghostThrows[Math.floor(S.exchange / 2)] || { k: 'normal', c: 420 };
+    kind = g.k; chargeMs = g.c;
+  } else {
+    const b = S.bot;
+    const feintP = S.lastFeintByBot ? b.feint * .35 : b.feint; // Fran conditions, then fires
+    kind = Math.random() < feintP ? 'feint' : null;
+    chargeMs = kind === 'feint' ? 90 + Math.random() * 80
+      : b.charge[0] + Math.random() * (b.charge[1] - b.charge[0]);
+    if (S.lastFeintByBot && kind !== 'feint') chargeMs = Math.max(chargeMs, 700); // heat after a fake
+    S.lastFeintByBot = kind === 'feint';
+  }
+  const windupDelay = 450 + Math.random() * 650;
+  later(() => {
+    if (S.phase !== 'windup') return;
+    S.phase = 'charging'; S.chargeStart = now();
+    throwerWindup('opp');
+    if (S.mode === 'human') netSend({ t: 'windup', e: S.exchange });
+    later(() => throwerRelease('opp', chargeMs), chargeMs);
+  }, windupDelay);
 }
-function pressMove(y) {
-  if (!S.you.holding) return;
-  const prev = S.you.slide;
-  S.you.slide = clamp((startY - y) / 170, 0, 1);
-  S.you.maxSlide = Math.max(S.you.maxSlide, S.you.slide);
-  if (S.phase === 'live') {
-    if (prev < .75 && S.you.slide >= .75) botPanicCheck();
-    if (!S.you.faked && S.you.maxSlide >= .75 && S.you.slide <= .4) {
-      S.you.faked = true; S.stats.fakes++;
-      const tax = Math.round(S.pot * .1);
-      if (tax > 0) { S.you.score = Math.max(0, S.you.score - tax); toast(`🎭 Fake sold! Fake tax −${tax}`); }
-      else toast('🎭 Fake sold!');
-      sfx.fake();
-      if (S.mode === 'human') netSend({ t: 'fake' });
+function planBotDuck(kind) {
+  // bot/ghost defender reacts to the release motion, feint or real
+  let duckDelay = null;
+  if (S.mode === 'ghost') {
+    const off = S.ghostDucks[Math.floor(S.exchange / 2)];
+    if (off !== null && off !== undefined && off > -900) {
+      duckDelay = kind === 'feint' ? 240 : Math.max(40, flightFor(kind) + off);
     }
-    if (S.mode === 'human') sendSlideThrottled();
+  } else {
+    const b = S.bot;
+    if (Math.random() < b.duckProb) duckDelay = b.duckDelay[0] + Math.random() * (b.duckDelay[1] - b.duckDelay[0]);
+  }
+  if (duckDelay !== null) later(() => defenderDuck('opp'), duckDelay);
+}
+
+/* ---------- input ---------- */
+let pointerId = null, pressing = false;
+const zone = $('holdZone');
+function pressStart() {
+  audio();
+  if (S.phase === 'landing' || S.phase === 'end' || S.phase === 'reveal') return;
+  pressing = true;
+  zone.classList.add('held');
+  if (S.throwerIsYou && S.phase === 'windup') {
+    S.phase = 'charging'; S.chargeStart = now();
+    throwerWindup('you');
+    if (S.mode === 'human') netSend({ t: 'windup', e: S.exchange });
+    $('holdBig').textContent = '✊ WINDING UP…';
+  } else if (!S.throwerIsYou) {
+    defenderDuck('you');
   }
   render();
 }
 function pressEnd() {
-  if (!S.you.holding) return;
-  S.you.holding = false; S.you.slide = 0;
-  zone.classList.remove('held'); $('holdBig').textContent = '👇 HOLD HERE';
-  $('holdSub').textContent = 'keep holding… lift to steal · slide up to fake';
-  if (S.mode === 'human') { netSend({ t: 'hold', v: 0 }); sendSlideThrottled(true); }
-  if (S.phase === 'live') myLift();
+  if (!pressing) return;
+  pressing = false;
+  zone.classList.remove('held');
+  if (S.throwerIsYou && S.phase === 'charging') {
+    throwerRelease('you', now() - S.chargeStart);
+  }
   render();
 }
-zone.addEventListener('pointerdown', e => { pointerId = e.pointerId; zone.setPointerCapture(e.pointerId); pressStart(e.clientY); e.preventDefault(); });
-zone.addEventListener('pointermove', e => { if (e.pointerId === pointerId) pressMove(e.clientY); });
+zone.addEventListener('pointerdown', e => { pointerId = e.pointerId; zone.setPointerCapture(e.pointerId); pressStart(); e.preventDefault(); });
 zone.addEventListener('pointerup', e => { if (e.pointerId === pointerId) { pointerId = null; pressEnd(); } });
 zone.addEventListener('pointercancel', () => { pointerId = null; pressEnd(); });
 let spaceHeld = false;
-addEventListener('keydown', e => {
-  if (e.code === 'Space' && !spaceHeld) { spaceHeld = true; pressStart(innerHeight * .8); e.preventDefault(); }
-  if ((e.code === 'ArrowUp' || e.code === 'KeyW') && S.you.holding) pressMove(startY - 150);
-});
-addEventListener('keyup', e => {
-  if (e.code === 'Space') { spaceHeld = false; pressEnd(); }
-  if ((e.code === 'ArrowUp' || e.code === 'KeyW') && S.you.holding) pressMove(startY);
-});
+addEventListener('keydown', e => { if (e.code === 'Space' && !spaceHeld) { spaceHeld = true; pressStart(); e.preventDefault(); } });
+addEventListener('keyup', e => { if (e.code === 'Space') { spaceHeld = false; pressEnd(); } });
 document.addEventListener('gesturestart', e => e.preventDefault());
 
-/* smooth opponent slide rendering */
+/* charge meter + ball growth tick */
 setInterval(() => {
-  if (S.mode !== 'human') S.opp.slide += (S.oppSlideTarget - S.opp.slide) * .35;
-  if (S.phase === 'live' || S.phase === 'waiting') render();
-}, 50);
+  if (S.phase === 'charging') {
+    const who = S.throwerIsYou ? 'you' : 'opp';
+    const ms = now() - S.chargeStart;
+    showBallAt(who, ms);
+    const pct = clamp(ms / MAX_CHARGE * 100, 0, 100);
+    $('slideFill').style.width = pct + '%';
+    if (S.throwerIsYou) {
+      $('holdBig').textContent = ms < FEINT_MS ? '🎭 FEINT…' : ms > FAST_MS ? '🔥 FAST BALL — RELEASE!' : '✊ WINDING UP…';
+      if (ms >= MAX_CHARGE) pressEnd();
+    }
+  } else {
+    $('slideFill').style.width = '0%';
+  }
+}, 40);
 
 /* ---------- ghost dare links ---------- */
 function encodeGhost() {
-  const payload = { v: 1, name: 'A rival', score: S.you.score, rounds: S.record.slice(0, MAX_ROUNDS) };
+  const payload = { v: 2, name: 'A rival', score: S.you.score, throws: S.recordThrows, ducks: S.recordDucks };
   return btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
@@ -633,7 +716,7 @@ function decodeGhost(str) {
   try {
     const json = decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/'))));
     const g = JSON.parse(json);
-    if (g && Array.isArray(g.rounds) && g.rounds.length) return g;
+    if (g && g.v === 2 && Array.isArray(g.throws)) return g;
   } catch (e) {}
   return null;
 }
@@ -648,22 +731,16 @@ async function shareLink(url, text) {
 }
 function baseUrl() { return location.origin + location.pathname; }
 
-/* ---------- networking (Trystero / public Nostr relays, or BroadcastChannel for 2 tabs) ---------- */
 const RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net',
   'wss://relay.snort.social', 'wss://nostr.mom', 'wss://relay.nostr.bg',
   'wss://relay.ditto.pub', 'wss://nostr.data.haus'];
 let netSendRaw = null, slideLastSent = 0;
 function netSend(msg) { if (netSendRaw) { try { netSendRaw(msg); } catch (e) {} } }
-function sendSlideThrottled(force) {
-  const t = now();
-  if (!force && t - slideLastSent < 100) return;
-  slideLastSent = t; netSend({ t: 'slide', v: Math.round(S.you.slide * 100) / 100 });
-}
 function loadNetScript() {
   return new Promise((res, rej) => {
     if (window.FlinchNet) return res();
     const s = document.createElement('script');
-    s.src = 'net.js?v=5'; s.onload = res; s.onerror = rej;
+    s.src = 'net.js?v=6'; s.onload = res; s.onerror = rej;
     document.head.appendChild(s);
   });
 }
@@ -785,25 +862,20 @@ function onPeerJoin() {
 }
 function onPeerLeave() {
   if (!S.peerHere) return;
-  S.peerHere = false;
+  S.peerHere = false; S.transport = null;
   if (S.mode === 'human' && S.phase !== 'end') {
     banner('👋 Friend left — bot takes over');
-    S.mode = 'bot'; pickBot(); S.opp.holding = false;
-    if (S.phase === 'live' || S.phase === 'countdown') { S.phase = 'waiting'; toWaiting(); }
-    else if (S.phase === 'waiting') toWaiting();
+    S.mode = 'bot'; pickBot();
+    startExchange();
   }
 }
+
 function handleNet(m) {
   if (!m || !m.t) return;
   switch (m.t) {
     case 'hello': {
-      // host election: room creator hosts; ties broken by nonce
       S.isHost = S.createdRoom !== m.created ? S.createdRoom : S.nonce > m.nonce;
-      if (S.mode !== 'human') {
-        S.opp.name = 'Your friend';
-        newMatch('human');
-        banner(S.isHost ? '🤝 Duel on — you host' : '🤝 Duel on!');
-      }
+      if (S.mode !== 'human') { S.opp.name = 'Your friend'; newMatch('human'); banner('🤝 Duel on!'); }
       netSend({ t: 'hello-ack', created: S.createdRoom, nonce: S.nonce });
       break;
     }
@@ -812,39 +884,47 @@ function handleNet(m) {
       if (S.mode !== 'human') { S.opp.name = 'Your friend'; newMatch('human'); }
       break;
     }
-    case 'hold':
-      S.opp.holding = !!m.v;
-      if (S.phase === 'waiting') {
-        prompt(S.opp.holding ? 'They are holding — HOLD!' : 'Hold for round ' + (S.round + 1),
-          S.opp.holding ? 'both thumbs down = go' : 'waiting for them to hold too');
-      }
-      maybeStart(); render(); break;
-    case 'slide': S.opp.slide = clamp(m.v || 0, 0, 1); render(); break;
-    case 'fake': toast('🎭 They faked! Fake tax paid.'); break;
-    case 'lift':
-      if (S.isHost && m.round === S.round) {
-        // sanity: claimed lift time must be plausible vs arrival
-        const arrivalMs = now() - S.roundStart;
-        opponentLift(clamp(m.ms, arrivalMs - S.rtt - 500, arrivalMs + 100));
+    case 'exchange':
+      if (!S.isHost) {
+        S.exchange = m.e; S.throwerIsYou = !m.throwerHost;
+        S.phase = 'ready'; S.resolved = false;
+        S.releaseInfo = null; S.duckUsed = false; S.duckOffset = null; S.oppDuckOffset = null;
+        clearStamp(); $('counter').textContent = '';
+        beginExchange();
       }
       break;
-    case 'start':
-      if (!S.isHost) {
-        S.round = m.round; S.phase = 'countdown'; S.beat = 0; S.pot = POTS[0];
-        S.you.liftMs = null; S.opp.liftMs = null; clearStamp(); $('counter').textContent = '';
-        prompt('Ready…', 'do not lift yet'); sfx.count(); render();
-        setTimeout(beginLive, Math.max(80, (m.delay || 750) - S.rtt / 2));
+    case 'windup':
+      if (m.e === S.exchange && S.phase === 'windup') {
+        S.phase = 'charging'; S.chargeStart = now();
+        throwerWindup(S.throwerIsYou ? 'you' : 'opp');
+      }
+      break;
+    case 'release':
+      if (m.e === S.exchange && (S.phase === 'windup' || S.phase === 'charging')) {
+        // opponent threw (or host receives guest throw)
+        const who = S.throwerIsYou ? 'you' : 'opp';
+        S.releaseInfo = { who, kind: m.kind, chargeMs: m.chargeMs, flightMs: m.flightMs };
+        S.phase = 'flight';
+        setBlob(who, 'winding', false);
+        presentRelease(who, m.kind, Math.max(120, m.flightMs - S.rtt / 2));
+        if (S.isHost) scheduleAdjudication();
+      }
+      break;
+    case 'duck':
+      if (S.isHost && m.e === S.exchange) {
+        S.duckUsed = true; S.oppDuckOffset = m.offset;
+        duckVisual(S.throwerIsYou ? 'opp' : 'you');
+        maybeAdjudicateEarly();
       }
       break;
     case 'resolve':
-      if (!S.isHost && S.phase === 'live') {
-        S.phase = 'reveal'; clearTimeout(S.beatTimer);
-        S.pot = m.pot; S.you.score = m.scores[0]; S.opp.score = m.scores[1];
-        if (m.kind === 'pop') { sfx.pop(); particles('#ff9e00', 30); $('app').classList.add('shake'); setTimeout(() => $('app').classList.remove('shake'), 500); }
-        else if (m.kind === 'clash') { sfx.clash(); particles('#cdb4db', 18); }
-        else if (m.youGain > 0) { sfx.steal(); particles('#ffd60a', 26); S.stats.steals++; S.stats.biggest = Math.max(S.stats.biggest, m.pot); }
-        else { sfx.lose(); particles('#ff5d8f', 20); if (m.pot <= 40) S.stats.madeFlinch++; }
-        S.record.push({ p: 6, l: S.you.liftMs === null ? -1 : Math.round(S.you.liftMs), s: S.slideSamples.slice(0, 9) });
+      if (!S.isHost && S.phase !== 'reveal' && S.phase !== 'end') {
+        S.resolved = true; S.phase = 'reveal'; clearTimers();
+        S.you.score = m.scores[0]; S.opp.score = m.scores[1];
+        if (m.outcome === 'hit') { splat(S.throwerIsYou === false); }
+        else if (m.outcome === 'perfect') { sfx.perfect(); particles('#c6f16d', 24); }
+        else if (m.outcome === 'flinch') sfx.flinch();
+        else sfx.read();
         showReveal(m.title, m.counter, m.oppGain > m.youGain);
       }
       break;
@@ -852,7 +932,7 @@ function handleNet(m) {
     case 'pong': S.rtt = clamp(now() - m.ts, 20, 900); break;
     case 'rematch':
       S.oppRematch = true;
-      if (S.rematchReady) { S.series = S.series; newMatch('human'); }
+      if (S.rematchReady) newMatch('human');
       else toast('↻ They want a rematch — tap Rematch!');
       break;
   }
@@ -873,7 +953,7 @@ async function challengeFriend() {
   $('landing').classList.add('hidden');
   if (S.mode !== 'human' && S.phase === 'landing') newMatch('bot');
   toast('🔗 Connecting you… play the bot while they join', 4200);
-  shareLink(url, 'Bet you flinch first. Duel me live:');
+  shareLink(url, 'Bet I can make you flinch. Duel me live:');
   try { await joinRoom(code, true); }
   catch (e) { toast('Could not load peer connection. Bot match still works.', 4200); }
 }
@@ -895,7 +975,7 @@ $('rematchBtn').addEventListener('click', () => {
 });
 $('soundBtn').addEventListener('click', () => {
   S.sound = !S.sound; $('soundBtn').textContent = S.sound ? '🔊' : '🔇';
-  if (S.sound) sfx.count();
+  if (S.sound) sfx.read();
 });
 
 (function boot() {
@@ -907,9 +987,9 @@ $('soundBtn').addEventListener('click', () => {
   if (g) {
     const ghost = decodeGhost(g[1]);
     if (ghost) {
-      S.ghost = ghost; S.ghostRounds = ghost.rounds;
+      S.ghost = ghost; S.ghostThrows = ghost.throws; S.ghostDucks = ghost.ducks || [];
       $('landingHook').innerHTML = `🎯 A rival scored <em>${ghost.score}</em> and dared you.<br>Beat their ghost, then face them live.`;
-      $('playSub').textContent = 'play their recorded thumbs · instant';
+      $('playSub').textContent = 'play their recorded throws · instant';
       S.opp.name = ghost.name + ' (ghost)'; S.opp.tag = 'beat ' + ghost.score;
       render(); return;
     }
