@@ -672,15 +672,86 @@ async function joinRoom(code, created) {
   const bcRoom = new URLSearchParams(location.search).get('bc');
   if (bcRoom) return joinBroadcast(bcRoom, created);
   await loadNetScript();
-  const room = window.FlinchNet.joinRoom(
-    { appId: 'ganeshks-flinch-v1', relayConfig: { urls: RELAYS, redundancy: 6 } },
-    'flinch-' + code);
-  const act = room.makeAction('m');
-  netSendRaw = d => act.send(d);
-  act.onMessage((data) => handleNet(data));
-  room.onPeerJoin(() => onPeerJoin());
-  room.onPeerLeave(() => onPeerLeave());
-  S.net = room;
+  joinTrystero(code);
+  joinPeerJS(code, created);
+  startDebug();
+}
+function claimTransport(sendFn, closeFn, label) {
+  if (S.peerHere) { try { closeFn && closeFn(); } catch (e) {} return false; }
+  netSendRaw = sendFn; S.transport = label;
+  onPeerJoin();
+  return true;
+}
+function joinTrystero(code) {
+  try {
+    const room = window.FlinchNet.joinRoom(
+      { appId: 'ganeshks-flinch-v1', relayConfig: { urls: RELAYS, redundancy: 6 } },
+      'flinch-' + code);
+    const act = room.makeAction('m');
+    act.onMessage((data) => { if (S.transport === 'trystero' || !S.peerHere) handleNet(data); });
+    room.onPeerJoin(() => claimTransport(d => act.send(d), () => room.leave(), 'trystero'));
+    room.onPeerLeave(() => { if (S.transport === 'trystero') onPeerLeave(); });
+    S.net = room;
+  } catch (e) { dbg('trystero error ' + e.message); }
+}
+function joinPeerJS(code, created) {
+  const Peer = window.FlinchNet.Peer;
+  if (!Peer) return;
+  const hostId = 'ganeshks-flinch-' + code.toLowerCase();
+  let peer = null, conn = null, retry = 0, asHost = created, dead = false;
+  function wire(c) {
+    conn = c;
+    c.on('open', () => {
+      clearInterval(retry);
+      if (!claimTransport(d => conn.send(d), () => { try { conn.close(); peer.destroy(); } catch (e) {} }, 'peerjs')) return;
+      netSend({ t: 'hello', created: S.createdRoom, nonce: S.nonce });
+    });
+    c.on('data', d => { if (S.transport === 'peerjs') handleNet(d); });
+    c.on('close', () => { if (S.transport === 'peerjs') onPeerLeave(); });
+    c.on('error', e => dbg('peerjs conn ' + e.type));
+  }
+  function start() {
+    if (dead || S.peerHere) return;
+    peer = asHost ? new Peer(hostId) : new Peer();
+    peer.on('open', () => {
+      dbg('peerjs open as ' + (asHost ? 'host' : 'guest'));
+      if (!asHost) {
+        const tryConnect = () => { if (!S.peerHere && peer && !peer.destroyed) wire(peer.connect(hostId, { reliable: true })); };
+        tryConnect();
+        clearInterval(retry); retry = setInterval(tryConnect, 3500);
+        // if nobody is hosting after a while, become the host (creator reloaded/left)
+        setTimeout(() => { if (!S.peerHere && !asHost) { asHost = true; try { peer.destroy(); } catch (e) {} start(); } }, 9000);
+      }
+    });
+    peer.on('connection', c => wire(c));
+    peer.on('error', e => {
+      dbg('peerjs ' + e.type);
+      if (e.type === 'unavailable-id' && asHost) { asHost = false; try { peer.destroy(); } catch (x) {} setTimeout(start, 600); }
+      else if (e.type === 'peer-unavailable') { /* host not there yet; retry loop handles it */ }
+      else if (!S.peerHere) setTimeout(() => { try { peer.destroy(); } catch (x) {} start(); }, 4000);
+    });
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+  }
+  start();
+}
+let dbgLines = [];
+function dbg(msg) { dbgLines.push(new Date().toISOString().slice(11, 19) + ' ' + msg); if (dbgLines.length > 14) dbgLines.shift(); }
+function startDebug() {
+  if (!new URLSearchParams(location.search).has('debug')) return;
+  const el = document.createElement('div');
+  el.id = 'debugBox';
+  el.style.cssText = 'position:absolute;left:8px;right:8px;top:calc(96px + env(safe-area-inset-top));z-index:30;background:#000c;color:#9f9;font:11px monospace;padding:8px;border-radius:10px;white-space:pre-wrap;word-break:break-all';
+  document.getElementById('app').appendChild(el);
+  addEventListener('error', e => dbg('window error ' + e.message));
+  setInterval(() => {
+    let relays = 'n/a';
+    try {
+      const socks = window.FlinchNet.getRelaySockets();
+      relays = Object.entries(socks).map(([u, ws]) => u.replace('wss://', '') + '=' + ws.readyState).join(' ');
+    } catch (e) { relays = 'err ' + e.message; }
+    el.textContent = 'DEBUG peerHere=' + S.peerHere + ' transport=' + (S.transport || '-') + ' mode=' + S.mode +
+      '\nrelays(1=open): ' + relays + '\n' + dbgLines.join('\n');
+  }, 700);
 }
 function joinBroadcast(code, created) {
   const bc = new BroadcastChannel('flinch-' + code);
