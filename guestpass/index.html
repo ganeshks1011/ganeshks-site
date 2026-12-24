@@ -87,7 +87,7 @@ h2{font-family:Georgia,serif;font-size:26px;margin:34px 0 10px}
 .guestcard .k{font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:var(--amber2)}
 .guestcard .v{font-size:21px;font-weight:800;margin:8px 0 2px;word-break:break-word}
 .guestcard .v.small{font-size:17px;font-weight:650}
-.bigcopy{font-size:20px;padding:19px}
+.bigcopy{font-size:20px;padding:19px;min-height:64px;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:var(--ink);
   color:#fff;font-weight:800;padding:14px 20px;border-radius:999px;opacity:0;transition:.25s;z-index:50;
   max-width:92vw;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.3)}
@@ -100,9 +100,13 @@ h2{font-family:Georgia,serif;font-size:26px;margin:34px 0 10px}
 .foot a{color:var(--muted)}
 .hidden{display:none!important}
 @media print{
-  body{background:#fff}.wrap{max-width:100%}
+  body{background:#fff!important;color:#000!important}.wrap{max-width:100%}
   .top,.btn,.note,.privacy,.linkbox,h2,.faq,.steps,.viral,.foot,.editor-only{display:none!important}
-  .pass,.guestcard{box-shadow:none;border:1.5px solid #999}
+  .pass,.guestcard,.card{background:#fff!important;color:#000!important;box-shadow:none;
+    border:2px solid #000!important}
+  .pass *,.guestcard *{color:#000!important;text-shadow:none!important}
+  .pass::after{display:none!important}
+  .perf{border-top:2px dashed #000}
 }
 </style>
 </head>
@@ -247,7 +251,7 @@ async function copyText(text, doneMsg){
   }catch(err){
     const ta = document.createElement("textarea");
     ta.value = text;
-    ta.style.position = "fixed"; ta.style.opacity = "0";
+    ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
     document.body.appendChild(ta);
     ta.focus(); ta.select();
     let ok = false;
@@ -273,7 +277,10 @@ function renderPreview(){
   $("pvRows").innerHTML = rows.length
     ? rows.map(r => '<div class="prow"><b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + "</span></div>").join("")
     : '<div class="prow"><span style="text-align:left;color:#cfe0d8">Fill in the form and watch your pass appear here.</span></div>';
-  $("linkBox").textContent = hasContent(data) ? guestLink(data) : "Your guest link will appear here.";
+  const link = guestLink(data);
+  $("linkBox").textContent = hasContent(data)
+    ? link + (link.length > 1800 ? "\n\nThis link is very long and some chat apps may cut it off. Shorten the notes." : "")
+    : "Your guest link will appear here.";
   try{
     localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
     $("clearBtn").classList.toggle("hidden", !hasContent(data));
@@ -363,6 +370,7 @@ function initGuest(data){
   if (copyPw){
     copyPw.addEventListener("click", async () => {
       const ok = await copyText(data.p, "Wi-Fi password copied. Paste it in Settings, Wi-Fi.");
+      if (ok && navigator.vibrate) navigator.vibrate(50);
       if (ok){
         copyPw.textContent = "Copied. Now paste it in Wi-Fi settings";
         copyPw.classList.add("good");
