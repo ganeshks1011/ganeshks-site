@@ -1193,6 +1193,15 @@ function drawAnt(g, ant, now) {
     }
   }
   g.globalAlpha = 1;
+  // steal target ring: laden rival + your dash ready
+  if (G.phase === 'play' && !G.demo && ant.i !== G.myIndex && !ant.isGhost &&
+      carryValue(ant) >= 4 && ant.immune <= 0 && G.ants[G.myIndex].dashCd <= 0) {
+    g.strokeStyle = 'rgba(230,57,70,' + (0.55 + 0.4 * Math.sin(now / 130)) + ')';
+    g.lineWidth = 1.6;
+    g.setLineDash([4, 3]);
+    g.beginPath(); g.arc(x, y, 15 + Math.sin(now / 130) * 1.5, 0, Math.PI * 2); g.stroke();
+    g.setLineDash([]);
+  }
   // you marker
   if (ant.i === G.myIndex && !G.demo) {
     const bobY = Math.sin(now * 4) * 1.4;
