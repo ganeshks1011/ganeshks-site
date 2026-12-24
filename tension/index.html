@@ -47,18 +47,18 @@ header a:hover{color:var(--amber)}
 .rec i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);
   margin-right:7px;animation:blink 1.6s steps(2) infinite;vertical-align:1px}
 @keyframes blink{50%{opacity:.15}}
-h1{font-size:clamp(44px,10vw,104px);line-height:.95;letter-spacing:.06em;margin:8px 0 4px;
+h1{font-size:clamp(42px,9vw,92px);line-height:.95;letter-spacing:.06em;margin:8px 0 4px;
   color:var(--amber);text-shadow:0 0 24px rgba(255,176,0,.45),0 0 3px rgba(255,176,0,.9);font-weight:800}
 .sub{font-size:clamp(14px,2.6vw,19px);letter-spacing:.22em;color:var(--ink);margin:0 0 6px;text-transform:uppercase}
-.lede{color:var(--muted);font-size:15px;line-height:1.65;max-width:62ch;margin:10px 0 22px}
+.lede{color:var(--muted);font-size:15px;line-height:1.6;max-width:62ch;margin:8px 0 14px}
 .lede b{color:var(--amber-soft);font-weight:700}
-.scope-shell{border:1px solid var(--line);border-radius:14px;background:var(--panel);
+.scope-shell{margin-top:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);
   box-shadow:0 0 0 1px #000,0 24px 60px rgba(0,0,0,.7),inset 0 0 80px rgba(255,176,0,.05);
   padding:14px}
 .scope-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
   font-size:12px;letter-spacing:.16em;color:var(--muted);padding:2px 4px 10px;text-transform:uppercase}
 .scope-top b{color:var(--amber)}
-#scope{display:block;width:100%;height:min(46svh,430px);min-height:260px;border-radius:8px;
+#scope{display:block;width:100%;height:min(40svh,400px);min-height:230px;border-radius:8px;
   background:#070604;cursor:pointer;touch-action:manipulation}
 .readout{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
   border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
@@ -75,7 +75,7 @@ h1{font-size:clamp(44px,10vw,104px);line-height:.95;letter-spacing:.06em;margin:
 #log .t{color:var(--amber-dim)}
 #log .hot{color:var(--amber-soft)}
 #log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.controls{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0 8px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 8px}
 button{font:inherit;cursor:pointer;border-radius:10px;letter-spacing:.12em;text-transform:uppercase}
 .btn-primary{background:var(--amber);color:#171106;border:2px solid var(--amber);
   font-weight:800;font-size:clamp(16px,3.6vw,21px);padding:18px 26px;flex:1 1 280px;
@@ -85,11 +85,11 @@ button{font:inherit;cursor:pointer;border-radius:10px;letter-spacing:.12em;text-
 .btn-ghost{background:transparent;color:var(--amber);border:1.5px solid var(--amber-dim);
   font-weight:700;font-size:14px;padding:14px 18px}
 .btn-ghost:hover{border-color:var(--amber)}
-.purpose{border:1.5px dashed var(--amber-dim);border-radius:12px;padding:16px 18px;
-  margin:20px 0 0;color:#d8c9a0;line-height:1.75;font-size:14.5px;background:#0d0b07}
+.purpose{border:1.5px dashed var(--amber-dim);border-radius:12px;padding:13px 16px;
+  margin:0;color:#d8c9a0;line-height:1.75;font-size:14.5px;background:#0d0b07}
 .purpose b{color:var(--amber);letter-spacing:.14em}
 .purpose ul{margin:8px 0 0;padding-left:20px}
-.hint{color:var(--muted);font-size:13px;line-height:1.7;margin:10px 0 0}
+.hint{color:var(--muted);font-size:13px;line-height:1.65;margin:8px 0 18px}
 .hint b{color:var(--ink)}
 section{padding:34px 0 6px}
 h2{font-size:clamp(22px,4.6vw,34px);letter-spacing:.1em;color:var(--amber);margin:0 0 14px;text-transform:uppercase}
@@ -153,23 +153,6 @@ footer a{color:var(--amber-soft)}
 
   <div class="shared-banner" id="sharedBanner"></div>
 
-  <div class="scope-shell">
-    <div class="scope-top">
-      <span>CH-1 · TABLE SURFACE</span>
-      <span id="sensorState">SENSOR: <b>STANDBY</b></span>
-      <span id="clock">--:--:--</span>
-    </div>
-    <canvas id="scope" aria-label="Live seismograph trace. Tap to simulate a table thump."></canvas>
-    <div class="readout">
-      <div class="cell"><div class="k">Current deflection</div><div class="v" id="nowG">0.00G</div></div>
-      <div class="cell"><div class="k">Peak deflection</div><div class="v" id="peakG">0.00G</div></div>
-      <div class="cell"><div class="k">Conversation integrity</div><div class="v" id="integrity">100%</div>
-        <div class="meter"><i id="integrityBar"></i></div></div>
-      <div class="cell"><div class="k">Classification</div><div class="v small" id="classification">UNMEASURED</div></div>
-    </div>
-    <div id="log" aria-live="polite"></div>
-  </div>
-
   <div class="purpose">
     <b>PURPOSE OF SENSOR ACCESS</b>
     <ul>
@@ -187,6 +170,24 @@ footer a{color:var(--amber-soft)}
   <p class="hint" id="hint"><b>Instructions.</b> Tap the button. iOS will ask about "motion and orientation" access.
   That prompt is for the accelerometer, for the purpose stated above. Allow it, place the phone flat on the table,
   then let the family do what it does.</p>
+
+
+  <div class="scope-shell">
+    <div class="scope-top">
+      <span>CH-1 · TABLE SURFACE</span>
+      <span id="sensorState">SENSOR: <b>STANDBY</b></span>
+      <span id="clock">--:--:--</span>
+    </div>
+    <canvas id="scope" aria-label="Live seismograph trace. Tap to simulate a table thump."></canvas>
+    <div class="readout">
+      <div class="cell"><div class="k">Current deflection</div><div class="v" id="nowG">0.00G</div></div>
+      <div class="cell"><div class="k">Peak deflection</div><div class="v" id="peakG">0.00G</div></div>
+      <div class="cell"><div class="k">Conversation integrity</div><div class="v" id="integrity">100%</div>
+        <div class="meter"><i id="integrityBar"></i></div></div>
+      <div class="cell"><div class="k">Classification</div><div class="v small" id="classification">UNMEASURED</div></div>
+    </div>
+    <div id="log" aria-live="polite"></div>
+  </div>
 
   <section>
     <h2>Reference scale</h2>
