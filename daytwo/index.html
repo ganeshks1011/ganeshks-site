@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S+REMvw3sV/JsR3f+PQDnbHAUUp5PsQwz0yXiPULucc='; script-src-attr 'none'; style-src 'sha256-VBbNICRlaU0CeyT5K4UM+TGRnryN7/KrEkkzrLeaRjw='; style-src-attr 'none'; img-src data:; font-src 'none'; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="DAY TWO is a 14-day pair habit challenge with no streaks and no login. Miss a day, come back worth more.">
+<meta property="og:title" content="DAY TWO, the comeback habit game">
+<meta property="og:description" content="14 days, two people, one habit each. No streak to lose.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ganeshks.com/daytwo/">
+<meta property="og:image" content="https://ganeshks.com/daytwo/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F3EC">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0E0C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DAY TWO">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141414'/%3E%3Crect x='10' y='14' width='12' height='12' rx='3' fill='%230B7A55'/%3E%3Crect x='26' y='14' width='12' height='12' rx='3' fill='%23E8E2D4'/%3E%3Crect x='42' y='14' width='12' height='12' rx='3' fill='%23FFB800'/%3E%3Crect x='10' y='38' width='12' height='12' rx='3' fill='%230B7A55'/%3E%3Crect x='26' y='38' width='12' height='12' rx='3' fill='%230B7A55'/%3E%3Crect x='42' y='38' width='12' height='12' rx='3' fill='%23E8E2D4'/%3E%3C/svg%3E">
+<title>DAY TWO, the comeback habit game</title>
+<style>
+:root{color-scheme:light dark;--bg:#F6F3EC;--surface:#FFFFFF;--surface2:#EFEADF;--ink:#141414;--ink2:#5C5A54;--ink3:#6E6A5E;--line:#E3DDD0;--done:#0B7A55;--gold:#FFB800;--gold2:#FF8A00;--golddeep:#8A4B00;--miss:#E8E2D4;--missmark:#6B6455;--futureline:#9A927C;--cta:#141414;--ctatext:#F6F3EC}
+@media(prefers-color-scheme:dark){:root{--bg:#0E0E0C;--surface:#1A1A17;--surface2:#23231F;--ink:#F6F3EC;--ink2:#B8B3A6;--ink3:#A39D8E;--line:#2E2E29;--done:#1FA97A;--gold:#FFC233;--golddeep:#FFC233;--miss:#2A2A25;--missmark:#8A8578;--futureline:#4A4A42;--cta:#F6F3EC;--ctatext:#141414}}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+main{max-width:480px;margin:0 auto;padding:24px 20px calc(40px + env(safe-area-inset-bottom))}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--golddeep);outline-offset:2px}
+.header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.wordmark{font-size:22px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:2px}
+.goldsq{display:inline-block;width:.72em;height:.72em;background:var(--gold);border-radius:22%;margin:0 .04em;vertical-align:baseline}
+.pill{background:var(--surface2);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+h1{font-size:36px;line-height:38px;font-weight:800;letter-spacing:-.03em;margin:28px 0 12px}
+h2{font-size:28px;line-height:32px;font-weight:800;letter-spacing:-.02em;margin:24px 0 10px}
+.sub{font-size:17px;line-height:24px;color:var(--ink2);margin:0 0 16px}
+.label{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:24px 0 10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;margin:16px 0}
+.habitlist{display:grid;gap:10px;margin:0 0 16px}
+.habitbtn{min-height:56px;text-align:left;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:17px;font-weight:650}
+.habitbtn:active{transform:scale(.99)}
+.habitbtn small{display:block;font-size:13px;font-weight:500;color:var(--ink2);margin-top:3px}
+.primary{width:100%;min-height:56px;border:0;border-radius:16px;background:var(--cta);color:var(--ctatext);font-size:17px;font-weight:750;padding:14px 16px;margin:12px 0 8px}
+.primary.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#141414}
+.primary.donebtn{background:var(--done);color:#fff}
+.secondary{width:100%;min-height:48px;border-radius:16px;background:transparent;color:var(--ink);border:1.5px solid var(--futureline);font-size:16px;font-weight:650;padding:12px 16px;margin:6px 0}
+.textbtn{background:none;border:0;color:var(--ink2);font-size:15px;font-weight:600;padding:12px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.center{text-align:center}
+.small{font-size:13px;line-height:18px;color:var(--ink2)}
+.gridwrap{margin:4px 0}
+.rowhead{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 8px}
+.rowhead:first-child{margin-top:0}
+.rowname{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.rowstat{font-size:12px;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}
+.cell{aspect-ratio:1;border-radius:22%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;position:relative}
+.cell.done{background:var(--done);color:#fff}
+.cell.comeback{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#141414;border:1.5px solid #141414}
+.cell.miss{background:var(--miss);color:var(--missmark)}
+.cell.future{background:var(--surface);border:1.5px dashed var(--futureline)}
+.cell.blank{background:transparent;border:1.5px dashed var(--line);opacity:.55}
+.cell.today{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.divider{height:1px;background:var(--line);margin:14px 0 2px}
+.headline-metric{font-size:28px;line-height:32px;font-weight:800;letter-spacing:-.02em;margin:18px 0 4px}
+.scorebar{background:var(--surface2);border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;gap:12px;margin:12px 0;font-size:14px;color:var(--ink2)}
+.scorebar strong{color:var(--ink);font-size:18px}
+.banner{background:#141414;color:#F6F3EC;border-radius:20px;padding:20px;margin:16px 0}
+.banner .label{color:var(--gold);margin:0 0 8px}
+.banner h2{color:#F6F3EC;margin:0 0 8px}
+.banner p{color:#CFC9BB;margin:0;line-height:22px}
+.toast{background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;margin:16px 0;font-size:15px;line-height:21px}
+details{border-top:1px solid var(--line);padding:14px 0}
+summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details p{color:var(--ink2);line-height:22px}
+.shareimg{width:100%;height:auto;border-radius:16px;border:1px solid var(--line);display:block;margin:12px 0}
+textarea{width:100%;min-height:110px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:12px;font:inherit;font-size:14px;line-height:20px}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.example{font-size:15px;line-height:26px;letter-spacing:.18em}
+.footer{margin-top:32px;border-top:1px solid var(--line);padding-top:16px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@keyframes flipin{0%{transform:rotateY(90deg) scale(1.25)}100%{transform:rotateY(0) scale(1)}}
+.cell.flip{animation:flipin .45s cubic-bezier(.2,1.4,.4,1)}
+@media(forced-colors:active){.cell{border:1.5px solid CanvasText}.primary,.secondary{border:1.5px solid ButtonText}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="live" class="visually-hidden" aria-live="polite"></div>
+<noscript><main><h1>DAY TWO</h1><p>This challenge needs JavaScript to track your 14 days. No account, no login.</p></main></noscript>
+<script>
+"use strict";
+/* DAY TWO v1. Habit codes are append-only forever: never reorder, never reuse. */
+const HABITS=[
+ {name:"Walk 20 minutes",tiny:"Walk to the end of your street and back"},
+ {name:"Work out 30 minutes",tiny:"Do 10 squats where you are standing"},
+ {name:"Read 10 pages",tiny:"Read 1 page"},
+ {name:"Write 20 minutes",tiny:"Write 3 sentences. Bad ones count"},
+ {name:"No phone for the first hour",tiny:"No phone until after your first drink of water"},
+ {name:"In bed by 11 pm",tiny:"Phone on charge outside the bedroom by 11:30 pm"},
+ {name:"Meditate 10 minutes",tiny:"Sit down and take 10 slow breaths"},
+ {name:"Tidy 15 minutes",tiny:"Put 5 things back where they belong"}
+];
+const DAYS=14, SOLO=15, NONE=35;
+const app=document.getElementById("app");
+const live=document.getElementById("live");
+let state=null, pendingHabit=null, pendingJoin=null, toastMsg="", sharePanel=false, sharePanelText="", screen="landing", pendingSwitch=null;
+
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
+function btn(cls,text,fn){const b=el("button",cls,text);b.type="button";b.addEventListener("click",fn);return b}
+function announce(t){live.textContent=t}
+function toast(t){toastMsg=t;announce(t)}
+function epochDay(y,m,d){return Math.floor(Date.UTC(y,m,d)/86400000)}
+function shiftedToday(){const n=new Date();const d=n.getHours()<4?new Date(n.getFullYear(),n.getMonth(),n.getDate()-1):n;return epochDay(d.getFullYear(),d.getMonth(),d.getDate())}
+function todayIndex(s){return shiftedToday()-s.start}
+function bit(mask,i){return (mask>>i)&1}
+function clampJoin(i){return Math.max(0,Math.min(13,i))}
+
+function storageGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function storageSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function storageDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function save(s){if(!validState(s)||(s.myRole!=="A"&&s.myRole!=="B"))return false;storageSet("daytwo:v1:season:"+s.season,JSON.stringify(s));storageSet("daytwo:v1:active",s.season);return true}
+function validState(s){
+ if(!s||typeof s!=="object")return false;
+ if(s.v!==1||!/^[0-9a-z]{6}$/.test(s.season))return false;
+ if(!Number.isInteger(s.habitA)||s.habitA<0||s.habitA>=HABITS.length)return false;
+ if(!(s.habitB===NONE||(Number.isInteger(s.habitB)&&s.habitB>=0&&s.habitB<HABITS.length)))return false;
+ if(!Number.isInteger(s.start)||s.start<19000||s.start>30000)return false;
+ if(!(s.joinB===SOLO||(Number.isInteger(s.joinB)&&s.joinB>=0&&s.joinB<=13)))return false;
+ for(const k of["maskA","maskB"]){if(!Number.isInteger(s[k])||s[k]<0||s[k]>16383)return false}
+ for(const k of["revA","revB"]){if(!Number.isInteger(s[k])||s[k]<0||s[k]>1295)return false}
+ if(!(s.myRole==="A"||s.myRole==="B"||s.myRole===null))return false;
+ return true;
+}
+function loadSeason(id){const raw=storageGet("daytwo:v1:season:"+id);if(!raw)return null;try{const s=JSON.parse(raw);return validState(s)&&(s.myRole==="A"||s.myRole==="B")?s:null}catch(e){return null}}
+function loadActive(){const id=storageGet("daytwo:v1:active");return id?loadSeason(id):null}
+
+function checksum(payload){let h=2166136261;for(let i=0;i<payload.length;i++){h^=payload.charCodeAt(i);h=Math.imul(h,16777619)}return ((h>>>0)%46656).toString(36).padStart(3,"0")}
+function encode(s,sender){
+ const p=["1",s.season,s.habitA.toString(36).padStart(2,"0"),s.habitB.toString(36).padStart(2,"0"),s.start.toString(36),s.joinB.toString(36),s.maskA.toString(36).padStart(3,"0"),s.maskB.toString(36).padStart(3,"0"),s.revA.toString(36).padStart(2,"0"),s.revB.toString(36).padStart(2,"0"),sender].join(".");
+ return "#s="+p+"."+checksum(p);
+}
+const HASH_RE=/^#s=1\.([0-9a-z]{6})\.([0-9a-z]{2})\.([0-9a-z]{2})\.([0-9a-z]{3})\.([0-9a-z])\.([0-9a-z]{3})\.([0-9a-z]{3})\.([0-9a-z]{2})\.([0-9a-z]{2})\.([AB])\.([0-9a-z]{3})$/;
+function parseHash(hash){
+ const m=HASH_RE.exec(hash);if(!m)return null;
+ const payload=hash.slice(3,-4);
+ if(checksum(payload)!==m[11])return null;
+ const s={v:1,season:m[1],habitA:parseInt(m[2],36),habitB:parseInt(m[3],36),start:parseInt(m[4],36),joinB:parseInt(m[5],36),maskA:parseInt(m[6],36),maskB:parseInt(m[7],36),revA:parseInt(m[8],36),revB:parseInt(m[9],36),myRole:null};
+ if(s.joinB===14||s.joinB>15)return null;
+ if(s.habitA>=HABITS.length)return null;
+ if(!(s.habitB===NONE||s.habitB<HABITS.length))return null;
+ if(s.joinB===SOLO&&(s.maskB!==0||m[10]==="B"))return null;
+ if(!validState(s))return null;
+ return {state:s,sender:m[10]};
+}
+function canonicalLink(s,sender){return location.origin+location.pathname+encode(s,sender)}
+function newSeasonId(){const a=new Uint8Array(6);crypto.getRandomValues(a);return Array.from(a,x=>(x%36).toString(36)).join("")}
+
+function merge(local,incoming){
+ if(local.season!==incoming.season||local.start!==incoming.start)return null;
+ const out=Object.assign({},local);
+ out.joinB=Math.min(local.joinB,incoming.joinB);
+ if(out.habitB===NONE&&incoming.habitB!==NONE)out.habitB=incoming.habitB;
+ for(const slot of["A","B"]){
+  const mk="mask"+slot,rk="rev"+slot;
+  if(incoming[rk]>local[rk]){out[mk]=incoming[mk];out[rk]=incoming[rk]}
+  else if(incoming[rk]===local[rk]){out[mk]=local[mk]|incoming[mk]}
+ }
+ if(out.joinB===SOLO)out.maskB=0;
+ else out.maskB=out.maskB&(~((1<<out.joinB)-1));
+ out.maskA&=16383;out.maskB&=16383;
+ return validState(out)?out:null;
+}
+
+function score(s){
+ const ti=todayIndex(s),last=Math.min(ti,13);
+ const r={pointsA:0,pointsB:0,comebacksA:0,comebacksB:0,daysTogether:0,doneA:0,doneB:0,ti};
+ const players=[{mask:s.maskA,join:0,key:"A"}];
+ if(s.joinB!==SOLO)players.push({mask:s.maskB,join:s.joinB,key:"B"});
+ for(const p of players){
+  for(let i=p.join;i<=last;i++){
+   if(bit(p.mask,i)){
+    const comeback=i>p.join&&!bit(p.mask,i-1);
+    r["points"+p.key]+=comeback?3:2;
+    if(comeback)r["comebacks"+p.key]++;
+    r["done"+p.key]++;
+   }
+  }
+ }
+ if(s.joinB!==SOLO){for(let i=s.joinB;i<=last;i++){if(bit(s.maskA,i)&&bit(s.maskB,i))r.daysTogether++}}
+ let pointsAFromJoin=r.pointsA;
+ if(s.joinB!==SOLO){pointsAFromJoin=0;for(let i=s.joinB;i<=last;i++){if(bit(s.maskA,i))pointsAFromJoin+=(i>s.joinB&&!bit(s.maskA,i-1))?3:2}}
+ r.team=(s.joinB===SOLO?r.pointsA:pointsAFromJoin+r.pointsB)+r.daysTogether;
+ r.comebacks=r.comebacksA+r.comebacksB;
+ return r;
+}
+function isComebackDay(s,role){
+ const ti=todayIndex(s);if(ti<=0||ti>13)return false;
+ const join=role==="B"?s.joinB:0;if(ti<=join)return false;
+ const mask=role==="B"?s.maskB:s.maskA;
+ return !bit(mask,ti)&&!bit(mask,ti-1);
+}
+function myHabit(s){return HABITS[s.myRole==="B"?s.habitB:s.habitA]||HABITS[0]}
+function partnerHabit(s){const c=s.myRole==="B"?s.habitA:s.habitB;return c===NONE?null:HABITS[c]}
+
+function header(dayText){
+ const h=el("div","header");
+ const w=el("div","wordmark");w.setAttribute("role","img");w.setAttribute("aria-label","DAY TWO");w.append(document.createTextNode("DAY TW"));const g=el("span","goldsq");g.setAttribute("aria-hidden","true");w.append(g);
+ h.append(w);
+ if(dayText)h.append(el("div","pill",dayText));
+ return h;
+}
+function clearApp(){while(app.firstChild)app.removeChild(app.firstChild)}
+function focusHeading(){const h=app.querySelector("h1,h2");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
+function showToast(){if(toastMsg){app.append(el("div","toast",toastMsg));toastMsg=""}}
+function habitButtons(onPick){
+ const list=el("div","habitlist");
+ HABITS.forEach((h,i)=>{const b=btn("habitbtn",null,()=>onPick(i));b.append(document.createTextNode(h.name));b.append(el("small",null,"Day Two tiny version: "+h.tiny));list.append(b)});
+ return list;
+}
+function faq(){
+ const wrap=el("div","footer");
+ const items=[
+  ["Why is there no streak?","Because a streak makes one bad day erase every good day before it. DAY TWO scores the opposite: how fast you come back. Done is 2 points. The day after a miss is worth 3, and you only have to do the tiny version. Both done the same day adds 1."],
+  ["What if my partner ghosts?","You still have your 14 days. Your points and your Day Two work solo. Nobody can break your run by going quiet."],
+  ["Is this private? Do I need an account?","No account. Your ticks are stored only in this browser until you choose to share. Anyone with your link can see the habits and ticks in it, and can forward it. Links cannot be taken back, so send yours only to your partner. Results are self-reported. Anyone can edit a link, and anyone with your link can change the ticks you see when you open a link they send."],
+  ["When does a day end?","At 4 am your local time. Yesterday cannot be backfilled. If you travel across time zones, your day follows your phone."]
+ ];
+ for(const [q,a] of items){const d=el("details");d.append(el("summary",null,q));d.append(el("p",null,a));wrap.append(d)}
+ wrap.append(btn("textbtn","Erase my data on this device",()=>{if(confirm("Erase DAY TWO data from this browser? Links you already sent still work."))eraseData()}));
+ return wrap;
+}
+function eraseData(){
+ try{const keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf("daytwo:")===0)keys.push(k)}keys.forEach(storageDel)}catch(e){}
+ state=null;pendingJoin=null;history.replaceState(null,"",location.pathname);toast("Erased from this browser. Links you already sent still work.");renderLanding();
+}
+
+function renderLanding(){screen="landing";
+ clearApp();app.append(header("14 days"));showToast();
+ app.append(el("h1",null,"You will miss a day in January. Plan for that day."));
+ app.append(el("p","sub","DAY TWO is a 14-day pair challenge with no streaks and no login. Pick one habit with one person. If you miss today, tomorrow is Day Two: do the tiny version and score more."));
+ const ex=el("div","card");ex.setAttribute("role","img");ex.setAttribute("aria-label","Example grid: green is done, beige is a miss, gold diamond is the comeback.");
+ const mkRow=(label,states)=>{const w=el("div","gridwrap");const hd=el("div","rowhead");hd.append(el("span","rowname",label));w.append(hd);const g=el("div","grid");g.setAttribute("aria-hidden","true");for(const st of states){const c=el("div","cell "+st);c.textContent=st==="done"?"✓":st==="comeback"?"◆":st==="miss"?"╱":"";g.append(c)}for(let i=states.length;i<14;i++)g.append(el("div","cell future"));w.append(g);return w};
+ ex.append(mkRow("You",["done","done","miss","comeback","done"]),el("div","divider"),mkRow("Partner",["done","miss","comeback","done","done"]),el("p","small","Beige is a miss. Gold is the comeback. Done 2 points, comeback 3, both done +1."));
+ app.append(ex);
+ app.append(el("div","label","Pick yours. Just one."));
+ app.append(habitButtons(i=>{pendingHabit=i;renderConfirm(false)}));
+ app.append(el("p","small center","Free. No account. One habit. One partner. Fourteen days."));
+ app.append(el("p","small center","Start Jan 1 if you want. Start today if Jan 1 has failed you before."));
+ app.append(faq());
+}
+function renderConfirm(joining){screen="confirm";
+ clearApp();app.append(header(joining?"You were invited":"14 days"));
+ const h=HABITS[pendingHabit];
+ app.append(el("h2",null,h.name));
+ app.append(el("p","sub","On a Day Two, the small version counts more:"));
+ const c=el("div","card");c.append(el("div","headline-metric",h.tiny));c.append(el("p","small","3 points if yesterday was a miss. You choose this now, while you are feeling optimistic."));
+ app.append(c);
+ app.append(btn("primary",joining?"Join and start today":"Start today",()=>joining?joinSeason():createSeason()));
+ app.append(btn("secondary","Pick a different habit",()=>joining?renderJoin():renderLanding()));
+}
+function createSeason(){
+ state={v:1,season:newSeasonId(),habitA:pendingHabit,habitB:NONE,start:shiftedToday(),joinB:SOLO,maskA:0,maskB:0,revA:0,revB:0,myRole:"A"};
+ save(state);toast("Started. Tap Done when today is done, then send the invite link.");renderMain();
+}
+function renderJoin(){screen="join";
+ clearApp();app.append(header("You were invited"));showToast();
+ const s=pendingJoin.state,ti=todayIndex(s);
+ app.append(el("h1",null,"14 days. Misses count as setup."));
+ app.append(el("p","sub","Your partner picked: "+HABITS[s.habitA].name+". Pick your own habit. If you both finish today, you earn a pair bonus. No streak to lose."));
+ app.append(el("div","label","Pick yours"));
+ app.append(habitButtons(i=>{pendingHabit=i;renderConfirm(true)}));
+ app.append(el("p","small","Day "+Math.min(Math.max(ti+1,1),14)+" of 14. The link contains habits and ticks. No names, no account. Anyone with the link can see it."));
+}
+function joinSeason(){
+ if(todayIndex(pendingJoin.state)>13){pendingJoin=null;toast("That challenge already finished. Start your own.");renderLanding();return}
+ const s=Object.assign({},pendingJoin.state);
+ s.habitB=pendingHabit;s.joinB=clampJoin(todayIndex(s));s.myRole="B";
+ s.maskB=s.maskB&(~((1<<s.joinB)-1));s.revB=Math.min(1295,s.revB+1);
+ state=s;pendingJoin=null;save(state);history.replaceState(null,"",location.pathname);
+ toast("Joined. Earlier days do not count against either of you.");renderMain();
+}
+function renderClaim(incoming){screen="claim";
+ clearApp();app.append(header("DAY TWO"));
+ app.append(el("h2",null,"Which row is yours?"));
+ app.append(el("p","sub","This link already has two people in it, and this device does not know which one you are. Pick honestly. There is no account to check against."));
+ app.append(btn("primary","I started it: "+HABITS[incoming.habitA].name,()=>claim(incoming,"A")));
+ if(incoming.habitB!==NONE)app.append(btn("secondary","I am the partner: "+HABITS[incoming.habitB].name,()=>claim(incoming,"B")));
+ app.append(btn("textbtn","Neither. Start my own",()=>{history.replaceState(null,"",location.pathname);renderLanding()}));
+}
+function claim(incoming,role){state=Object.assign({},incoming,{myRole:role});save(state);history.replaceState(null,"",location.pathname);renderMain()}
+function renderCorrupt(){screen="corrupt";
+ clearApp();app.append(header("DAY TWO"));
+ app.append(el("h2",null,"That link looks damaged."));
+ app.append(el("p","sub","Ask your partner to send a fresh one. Nothing on this device was changed."));
+ const active=loadActive();
+ if(active)app.append(btn("primary","Continue my challenge",()=>{state=active;history.replaceState(null,"",location.pathname);renderMain()}));
+ else app.append(btn("primary","Start a 14-day pair",()=>{history.replaceState(null,"",location.pathname);renderLanding()}));
+}
+
+function cellState(s,role,i,ti){
+ const join=role==="B"?s.joinB:0;
+ if(role==="B"&&s.joinB===SOLO)return "blank";
+ if(i<join)return "blank";
+ const mask=role==="B"?s.maskB:s.maskA;
+ if(i>ti)return "future";
+ if(bit(mask,i))return i>join&&!bit(mask,i-1)?"comeback":"done";
+ if(i<ti)return "miss";
+ return "future";
+}
+function gridRow(s,role,ti){
+ const wrap=el("div","gridwrap");
+ const head=el("div","rowhead");
+ const paired=s.joinB!==SOLO;
+ const name=role===s.myRole?"You":"Partner";
+ const mask=role==="B"?s.maskB:s.maskA;
+ const join=role==="B"?s.joinB:0;
+ let done=0,cb=0;
+ for(let i=join;i<=Math.min(ti,13);i++){if(bit(mask,i)){done++;if(i>join&&!bit(mask,i-1))cb++}}
+ head.append(el("span","rowname",name));
+ head.append(el("span","rowstat",role==="B"&&!paired?"Waiting to join":done+" done · "+cb+" comeback"+(cb===1?"":"s")));
+ wrap.append(head);
+ const g=el("div","grid");g.setAttribute("aria-hidden","true");
+ for(let i=0;i<14;i++){
+  const st=cellState(s,role,i,ti);
+  const c=el("div","cell "+st+(i===ti?" today":""));
+  c.textContent=st==="done"?"✓":st==="comeback"?"◆":st==="miss"?"╱":"";
+  g.append(c);
+ }
+ wrap.append(g);
+ return wrap;
+}
+function gridSummary(s,sc){
+ if(s.joinB===SOLO)return "Your grid: "+sc.doneA+" days done, "+sc.comebacks+" comebacks, day "+Math.min(Math.max(sc.ti+1,1),14)+" of 14.";
+ return "Pair grid: "+sc.daysTogether+" days together, "+sc.comebacks+" comebacks, day "+Math.min(Math.max(sc.ti+1,1),14)+" of 14.";
+}
+
+function renderMain(){screen="main";
+ clearApp();
+ const s=state,sc=score(s),ti=sc.ti,paired=s.joinB!==SOLO,finished=ti>13;
+ app.append(header(finished?"Finished":"Day "+Math.min(Math.max(ti+1,1),14)+" of 14"));
+ showToast();
+ const mine=myHabit(s),partner=partnerHabit(s);
+ const myMask=s.myRole==="B"?s.maskB:s.maskA;
+ const partnerMask=s.myRole==="B"?s.maskA:s.maskB;
+ const doneToday=ti>=0&&ti<=13&&bit(myMask,ti);
+ const partnerDoneToday=paired&&ti>=0&&ti<=13&&bit(partnerMask,ti);
+ const comeback=isComebackDay(s,s.myRole);
+
+ if(finished){
+  const myDone=s.myRole==="B"?sc.doneB:sc.doneA;
+  app.append(el("h1",null,sc.comebacks>0?"14 days. "+sc.comebacks+" comeback"+(sc.comebacks===1?"":"s")+".":myDone>=14?"14 days. No misses. Suspicious, but accepted.":"14 days done. "+myDone+" of 14 ticked."));
+  app.append(el("p","sub","Perfect days were never the point. Coming back was."));
+ }else if(ti<0){
+  app.append(el("h1",null,"Starts tomorrow."));
+  app.append(el("p","sub","Your partner is a day ahead, or the start date has not reached your time zone yet. Your first tap unlocks at 4 am local time."));
+ }else if(comeback&&!doneToday){
+  app.append(el("h1",null,"Yesterday was a miss. Fine."));
+  app.append(el("p","sub","Today is Day Two. Tiny version, worth 3 points:"));
+  app.append(el("h2",null,mine.tiny));
+ }else if(doneToday&&comebackDoneToday(s)){
+  const b=el("div","banner");b.append(el("div","label","Comeback"));b.append(el("h2",null,"Day two. Again."));b.append(el("p",null,"Yesterday does not count anymore. It never really did. +3 points."));
+  app.append(b);
+ }else{
+  app.append(el("div","label","Your habit"));
+  app.append(el("h2",null,mine.name));
+  app.append(el("p","sub",doneToday?"Done today. Send today's link. It is also tomorrow's reminder.":"Tap when it is done. That is the whole system."));
+ }
+ if(paired&&partner)app.append(el("p","small","Partner habit: "+partner.name+". "+(finished?"":partnerDoneToday?"Your partner is done today.":"Your partner has not tapped yet.")));
+ if(!paired&&!finished)app.append(el("p","small","Solo for now. You can start without them, invite anytime."));
+
+ if(!finished&&ti>=0&&ti<=13&&!doneToday)app.append(btn("primary"+(comeback?" gold":""),comeback?"Done, claim 3 points":"Done today",markDone));
+ const card=el("div","card");
+ card.setAttribute("role","img");card.setAttribute("aria-label",gridSummary(s,sc));
+ const myRole=s.myRole,otherRole=myRole==="A"?"B":"A";
+ card.append(gridRow(s,myRole,ti));
+ card.append(el("div","divider"));
+ card.append(gridRow(s,otherRole,ti));
+ app.append(card);
+
+ const metric=paired?sc.daysTogether+"/"+(14-s.joinB)+" days together"+(s.joinB>0?" since joining":"")+" · "+sc.comebacks+" comeback"+(sc.comebacks===1?"":"s"):sc.doneA+"/14 days · "+sc.comebacks+" comeback"+(sc.comebacks===1?"":"s");
+ app.append(el("div","headline-metric",metric));
+ const bar=el("div","scorebar");
+ const left=el("span");left.append(document.createTextNode(paired?"Pair score ":"Score "));left.append(el("strong",null,String(sc.team)));
+ const right=el("span",null,"Self-reported");
+ bar.append(left,right);app.append(bar);
+
+ if(!finished){
+  app.append(btn(doneToday?"primary":"secondary",paired?"Send today's link":"Send invite link",()=>shareRelay()));
+  app.append(btn("secondary","Copy link",()=>copyText(canonicalLink(s,s.myRole),"Link copied. Send it to your partner.")));
+  if(doneToday&&ti>=0&&ti<=13)app.append(btn("textbtn","Undo today",undoToday));
+ }
+ if(finished){
+  app.append(btn("primary","Share result",shareResult));
+  app.append(btn("secondary","Go again, same habit",restartSeason));
+  app.append(btn("textbtn","Start a new challenge",()=>{state=null;renderLanding()}));
+ }else{
+  app.append(btn("secondary","Share the grid",shareResult));
+ }
+ if(sharePanel)renderSharePanel();
+ app.append(el("p","small center","No notifications. You remind each other. Your link is your backup."));
+ const foot=el("div","footer center");
+ foot.append(btn("textbtn","Erase my data on this device",()=>{if(confirm("Erase DAY TWO data from this browser? Links you already sent still work."))eraseData()}));
+ app.append(foot);
+ focusHeading();
+}
+function comebackDoneToday(s){
+ const ti=todayIndex(s);if(ti<=0||ti>13)return false;
+ const join=s.myRole==="B"?s.joinB:0;const mask=s.myRole==="B"?s.maskB:s.maskA;
+ return ti>join&&bit(mask,ti)&&!bit(mask,ti-1);
+}
+function markDone(){
+ const ti=todayIndex(state);if(ti<0||ti>13)return;
+ const wasComeback=isComebackDay(state,state.myRole);
+ if(state.myRole==="B"){state.maskB|=1<<ti;state.revB=Math.min(1295,state.revB+1)}else{state.maskA|=1<<ti;state.revA=Math.min(1295,state.revA+1)}
+ save(state);sharePanel=false;
+ toast(wasComeback?"Comeback scored. +3 points. That was worth more than a perfect day.":"Done. +2 points.");
+ renderMain();
+ const cells=app.querySelectorAll(".cell.today");
+ if(cells.length&&wasComeback){cells[0].classList.add("flip");if(navigator.vibrate)navigator.vibrate(30)}
+}
+function undoToday(){
+ const ti=todayIndex(state);if(ti<0||ti>13)return;
+ if(state.myRole==="B"){state.maskB&=~(1<<ti);state.revB=Math.min(1295,state.revB+1)}
+ else{state.maskA&=~(1<<ti);state.revA=Math.min(1295,state.revA+1)}
+ save(state);toast("Undone. Send a fresh link so your partner sees it.");renderMain();
+}
+function restartSeason(){
+ const habit=state.myRole==="B"?state.habitB:state.habitA;
+ state={v:1,season:newSeasonId(),habitA:habit,habitB:NONE,start:shiftedToday(),joinB:SOLO,maskA:0,maskB:0,revA:0,revB:0,myRole:"A"};
+ save(state);sharePanel=false;toast("New 14 days. Send the invite link to your partner.");renderMain();
+}
+
+function shareText(){
+ const s=state,sc=score(s),ti=Math.min(sc.ti,13);
+ const row=role=>{
+  let out="";
+  for(let i=0;i<=ti;i++){const st=cellState(s,role,i,sc.ti);out+=st==="done"?"🟩":st==="comeback"?"🟨":st==="miss"?"⬛":st==="blank"?"▫️":"⬜"}
+  return out;
+ };
+ const lines=["DAY TWO · Day "+Math.min(Math.max(sc.ti+1,1),14)+"/14","You  "+row(s.myRole)];
+ if(s.joinB!==SOLO)lines.push("Partner  "+row(s.myRole==="A"?"B":"A"));
+ lines.push(sc.comebacks>0?"Missed one. Came back. That is the skill.":"No streak to lose.");
+ lines.push("Self-reported. Start a pair: "+location.origin+location.pathname);
+ return lines.join("\n");
+}
+async function copyText(text,msg){
+ try{await navigator.clipboard.writeText(text);toast(msg);renderMain()}
+ catch(e){sharePanel=true;sharePanelText=text;toast("Copy did not work here. Use the panel below.");renderMain()}
+}
+async function shareRelay(){
+ const s=state,link=canonicalLink(s,s.myRole),paired=s.joinB!==SOLO;
+ const text=paired?"Done today. Your turn: "+link:"Want to do a 14-day habit thing with me? No streaks. If one of us misses, the next day is Day Two: tiny version, worth more. Pick one habit, tap once a day. No login. Join here: "+link;
+ if(navigator.share){
+  try{await navigator.share({title:"DAY TWO",text});return}
+  catch(e){if(e&&e.name==="AbortError")return}
+ }
+ copyText(text,"Invite copied. Paste it to your partner.");
+}
+function drawSharePng(){
+ const s=state,sc=score(s),ti=sc.ti;
+ const cv=document.createElement("canvas");cv.width=1200;cv.height=1200;
+ const x=cv.getContext("2d");
+ x.fillStyle="#F6F3EC";x.fillRect(0,0,1200,1200);
+ x.fillStyle="#141414";x.font="800 64px -apple-system, sans-serif";x.fillText("DAY TW",96,150);
+ x.fillStyle="#FFB800";roundRect(x,96+x.measureText("DAY TW").width+4,104,46,46,10);x.fill();
+ x.fillStyle="#5C5A54";x.font="700 30px -apple-system, sans-serif";x.textAlign="right";
+ x.fillText("DAY "+Math.min(Math.max(ti+1,1),14)+" OF 14",1104,150);x.textAlign="left";
+ x.fillStyle="#141414";x.font="800 68px -apple-system, sans-serif";
+ const head=sc.comebacks>0?"Missed one.":"No streak to lose.";
+ const head2=sc.comebacks>0?"Came back.":"Still going.";
+ x.fillText(head,96,300);x.fillText(head2,96,380);
+ x.fillStyle="#FFFFFF";roundRect(x,96,460,1008,430,40);x.fill();
+ x.strokeStyle="#E3DDD0";x.lineWidth=2;roundRect(x,96,460,1008,430,40);x.stroke();
+ const roles=[s.myRole,s.myRole==="A"?"B":"A"];
+ roles.forEach((role,r)=>{
+  const y0=540+r*190;
+  x.fillStyle="#141414";x.font="800 30px -apple-system, sans-serif";
+  x.fillText(role===s.myRole?"YOU":(s.joinB===SOLO?"PARTNER, WAITING":"PARTNER"),144,y0);
+  for(let i=0;i<14;i++){
+   const st=cellState(s,role,i,ti),cx=144+i*65,cy=y0+24;
+   if(st==="done"){x.fillStyle="#0B7A55";roundRect(x,cx,cy,55,55,12);x.fill();mark(x,cx,cy,"#FFFFFF","✓")}
+   else if(st==="comeback"){x.fillStyle="#FFB800";roundRect(x,cx,cy,55,55,12);x.fill();x.strokeStyle="#141414";x.lineWidth=3;roundRect(x,cx,cy,55,55,12);x.stroke();mark(x,cx,cy,"#141414","◆")}
+   else if(st==="miss"){x.fillStyle="#E8E2D4";roundRect(x,cx,cy,55,55,12);x.fill();mark(x,cx,cy,"#8A8271","╱")}
+   else{x.fillStyle="#FFFFFF";roundRect(x,cx,cy,55,55,12);x.fill();x.strokeStyle="#C9C2AE";x.lineWidth=2;x.setLineDash([6,5]);roundRect(x,cx,cy,55,55,12);x.stroke();x.setLineDash([])}
+  }
+ });
+ x.fillStyle="#141414";x.font="800 44px -apple-system, sans-serif";
+ const metric=s.joinB!==SOLO?sc.daysTogether+"/14 days together · "+sc.comebacks+" comebacks":sc.doneA+"/14 days · "+sc.comebacks+" comebacks";
+ x.fillText(metric,96,990);
+ x.fillStyle="#5C5A54";x.font="500 30px -apple-system, sans-serif";
+ x.fillText("DAY TWO, the comeback habit game. Self-reported.",96,1060);
+ x.fillText(location.host+location.pathname,96,1110);
+ return cv;
+}
+function roundRect(x,px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()}
+function mark(x,cx,cy,color,glyph){x.fillStyle=color;x.font="800 30px -apple-system, sans-serif";x.textAlign="center";x.fillText(glyph,cx+27,cy+39);x.textAlign="left"}
+async function shareResult(){
+ const text=shareText();
+ try{
+  const cv=drawSharePng();
+  const blob=await new Promise(res=>cv.toBlob(res,"image/png"));
+  if(blob&&navigator.share&&navigator.canShare){
+   const file=new File([blob],"day-two.png",{type:"image/png"});
+   if(navigator.canShare({files:[file]})){
+    try{await navigator.share({title:"DAY TWO",text,files:[file]});return}
+    catch(e){if(e&&e.name==="AbortError")return}
+   }
+  }
+  if(navigator.share){
+   try{await navigator.share({title:"DAY TWO",text});return}
+   catch(e){if(e&&e.name==="AbortError")return}
+  }
+ }catch(e){}
+ sharePanel=true;renderMain();
+}
+function renderSharePanel(){
+ const panel=el("div","card");
+ panel.append(el("h2",null,"Share the grid"));
+ panel.append(el("p","small","Long-press the image to save it, or copy the text version."));
+ try{const img=el("img","shareimg");img.alt=gridSummary(state,score(state));img.src=drawSharePng().toDataURL("image/png");panel.append(img)}catch(e){}
+ const ta=el("textarea");ta.readOnly=true;ta.value=sharePanelText||shareText();ta.setAttribute("aria-label","Share text");panel.append(ta);
+ panel.append(btn("secondary","Copy text",()=>copyText(sharePanelText||shareText(),"Copied. Paste it anywhere.")));
+ panel.append(btn("textbtn","Close share panel",()=>{sharePanel=false;sharePanelText="";renderMain()}));
+ app.append(panel);
+}
+
+function renderSoloChoice(parsed){
+ screen="claim";clearApp();app.append(header("DAY TWO"));
+ const s=parsed.state;
+ app.append(el("h2",null,"Join, or restore?"));
+ app.append(el("p","sub","This is a solo DAY TWO link for: "+HABITS[s.habitA].name+". If someone sent it to you, join as their partner. If it is your own backup link, restore as the creator."));
+ app.append(btn("primary","Join as partner",()=>{pendingJoin=parsed;renderJoin()}));
+ app.append(btn("secondary","Restore as creator",()=>claim(s,"A")));
+ app.append(btn("textbtn","Neither. Start my own",()=>renderLanding()));
+ focusHeading();
+}
+function renderFinishedInvite(s){
+ screen="claim";clearApp();app.append(header("Finished"));
+ app.append(el("h2",null,"That challenge already finished."));
+ app.append(el("p","sub","It ran its 14 days. Start your own pair instead. Same idea, fresh grid."));
+ app.append(btn("primary","Start a 14-day pair",()=>renderLanding()));
+ focusHeading();
+}
+function renderSwitchConfirm(parsed,local,merged){
+ screen="claim";clearApp();app.append(header("DAY TWO"));
+ app.append(el("h2",null,"Switch challenges?"));
+ app.append(el("p","sub","That link is a different challenge from the one active on this device. Switching keeps both saved, but this link becomes the one you see. Your current link is your way back."));
+ app.append(btn("primary","Switch to that challenge",()=>applyIncoming(parsed,local,merged,true)));
+ app.append(btn("secondary","Keep mine",()=>{state=loadActive();renderMain()}));
+ focusHeading();
+}
+function renderClearsConfirm(parsed,local,merged){
+ screen="claim";clearApp();app.append(header("DAY TWO"));
+ app.append(el("h2",null,"This link removes some ticks."));
+ app.append(el("p","sub","Applying it would delete ticks currently on this device. That can be a genuine undo from your partner, or an edited link. Your call."));
+ app.append(btn("primary","Apply it anyway",()=>{state=merged;save(state);toast("Progress updated from that link.");renderMain()}));
+ app.append(btn("secondary","Keep mine",()=>{state=local;renderMain()}));
+ focusHeading();
+}
+function applyIncoming(parsed,local,merged,confirmedSwitch){
+ const activeId=storageGet("daytwo:v1:active");
+ if(local&&activeId&&activeId!==parsed.state.season&&!confirmedSwitch){renderSwitchConfirm(parsed,local,merged);return}
+ if(local&&merged){
+  const clears=(local.maskA&~merged.maskA)||(local.maskB&~merged.maskB);
+  if(clears){renderClearsConfirm(parsed,local,merged);return}
+  const changed=JSON.stringify(local)!==JSON.stringify(merged);
+  state=merged;save(state);toast(changed?"Progress updated from that link.":"That link was already up to date.");renderMain();return;
+ }
+ if(parsed.state.joinB===SOLO&&parsed.sender==="A"){
+  if(todayIndex(parsed.state)>13){renderFinishedInvite(parsed.state);return}
+  renderSoloChoice(parsed);return;
+ }
+ renderClaim(parsed.state);
+}
+function boot(){
+ let hash=location.hash;
+ if(hash&&hash.indexOf("#s=")!==0){const a=loadActive();if(a){state=a;renderMain()}else renderLanding();return}
+ if(hash){
+  if(hash.endsWith("."))hash=hash.slice(0,-1);
+  const parsed=parseHash(hash);
+  history.replaceState(null,"",location.pathname);
+  if(!parsed){renderCorrupt();return}
+  const incoming=parsed.state,local=loadSeason(incoming.season);
+  if(local){
+   const merged=merge(local,incoming);
+   if(!merged){renderCorrupt();return}
+   applyIncoming(parsed,local,merged,false);return;
+  }
+  const active=loadActive();
+  if(active&&active.season!==incoming.season&&(incoming.joinB!==SOLO||todayIndex(incoming)<=13)){
+   pendingSwitch=parsed;
+   screen="claim";clearApp();app.append(header("DAY TWO"));
+   app.append(el("h2",null,"Switch challenges?"));
+   app.append(el("p","sub","That link starts a different challenge from the one active on this device. Your current challenge stays saved. Your current link is your way back."));
+   app.append(btn("primary","Open that link",()=>{const q=pendingSwitch;pendingSwitch=null;applyIncoming(q,null,null,true)}));
+   app.append(btn("secondary","Keep mine",()=>{pendingSwitch=null;state=loadActive();renderMain()}));
+   focusHeading();return;
+  }
+  applyIncoming(parsed,null,null,true);return;
+ }
+ const active=loadActive();
+ if(active){state=active;renderMain()}else renderLanding();
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state&&screen==="main")renderMain()});
+window.addEventListener("focus",()=>{if(state&&screen==="main")renderMain()});
+window.addEventListener("hashchange",()=>boot());
+(function scheduleRollover(){const n=new Date();const next=new Date(n.getFullYear(),n.getMonth(),n.getDate(),4,0,5);if(next<=n)next.setDate(next.getDate()+1);setTimeout(()=>{if(state&&screen==="main")renderMain();scheduleRollover()},next-n)})();
+boot();
+</script>
+</body>
+</html>
