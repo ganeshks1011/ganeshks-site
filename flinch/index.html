@@ -663,7 +663,7 @@ function loadNetScript() {
   return new Promise((res, rej) => {
     if (window.FlinchNet) return res();
     const s = document.createElement('script');
-    s.src = 'net.js'; s.onload = res; s.onerror = rej;
+    s.src = 'net.js?v=3'; s.onload = res; s.onerror = rej;
     document.head.appendChild(s);
   });
 }
