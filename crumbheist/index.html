@@ -109,9 +109,15 @@
           <div><span class="sq" style="background:#ffc53d"></span>Stack more = slower, richer, worth stealing.</div>
           <div><span class="sq" style="background:#e63946"></span>Dash-bump to spill their whole stack.</div>
         </div>
+        <div id="rankLine" style="font-weight:900;font-size:14px;color:#007a7a;margin-bottom:4px"></div>
+        <div style="height:10px;border:2px solid #33231a;border-radius:99px;overflow:hidden;background:#f7ead0;margin-bottom:12px">
+          <div id="xpFill" style="height:100%;width:0%;background:#00a6a6;transition:width .8s"></div>
+        </div>
+        <input id="nameInput" maxlength="12" placeholder="Your ant name (for rivals)"
+          style="width:100%;padding:11px;border:3px solid #33231a;border-radius:14px;font:inherit;font-weight:800;text-align:center;background:#fff;margin-bottom:2px">
         <button class="bigBtn" id="playBtn">PLAY</button>
         <button class="bigBtn gold" id="invitePlayBtn">INVITE A FRIEND</button>
-        <div class="fineprint">90 seconds · first to 30 · no account · peer-to-peer</div>
+        <div class="fineprint">90 seconds · sugar-rush finish · no account · peer-to-peer</div>
       </div>
     </div>
 
@@ -119,11 +125,18 @@
       <div class="panel">
         <div id="resultTitle">YOU WIN</div>
         <div id="resultScore">24 – 18</div>
+        <div id="grievanceLine" style="font-weight:900;font-size:15px;color:#b31b34;margin-bottom:8px"></div>
         <div class="statGrid">
           <div class="stat"><b id="statTerr">61%</b><span>blanket</span></div>
           <div class="stat"><b id="statSteals">3</b><span>steals</span></div>
           <div class="stat"><b id="statStack">9</b><span>best haul</span></div>
         </div>
+        <div id="xpLine" style="font-weight:900;font-size:14px;color:#007a7a;margin:8px 0 2px"></div>
+        <div style="height:10px;border:2px solid #33231a;border-radius:99px;overflow:hidden;background:#f7ead0;margin-bottom:6px">
+          <div id="resultXpFill" style="height:100%;width:0%;background:#00a6a6;transition:width 1s"></div>
+        </div>
+        <div id="goalLine" style="font-weight:800;font-size:13px;color:#5a4636"></div>
+        <div id="seriesLine" style="font-weight:900;font-size:13px;color:#5a4636;margin-top:2px"></div>
         <button class="bigBtn" id="rematchBtn">REMATCH</button>
         <button class="bigBtn red" id="revengeBtn">SEND REVENGE LINK</button>
         <div class="fineprint" id="resultFine">The croissant remembers.</div>
@@ -148,10 +161,12 @@ const COLONY = [
 const FOODS = {
   crumb:     { value: 1, weight: 1, slots: 1, r: 5 },
   cake:      { value: 2, weight: 2, slots: 1, r: 6 },
-  baguette:  { value: 3, weight: 3, slots: 2, r: 7 },
+  baguette:  { value: 4, weight: 3, slots: 2, r: 7 },
+  sugar:     { value: 4, weight: 1, slots: 1, r: 6 },
+  berry:     { value: 6, weight: 1, slots: 1, r: 6 },
   croissant: { value: 5, weight: 3, slots: 2, r: 8 }
 };
-const MATCH_SECONDS = 90, WIN_SCORE = 30, MAX_SLOTS = 4;
+const MATCH_SECONDS = 90, SUGAR_RUSH_AT = 75, MAX_SLOTS = 4;
 const ANT_R = 7, BASE_SPEED = 68, DASH_MULT = 2.15, DASH_TIME = 0.24, DASH_CD = 2.2, SIM_DT = 1 / 60;
 const TRAIL_CELL = 8, TRAIL_COLS = Math.ceil(VW / TRAIL_CELL);
 let TRAIL_ROWS = Math.ceil(VH / TRAIL_CELL);
@@ -269,6 +284,25 @@ function buildSprites() {
     '.KggK.KggK.KggK.',
     '..KK...KK...KK..'
   ], { K, g: '#e8a83e', G: '#ffd166' });
+  SPR.sugar = makeSprite([
+    '..KKKKKK..',
+    '.KwwwwwwK.',
+    'KwWWwwwwK.',
+    'KwwwwwwWK.',
+    'KwwWWwwwK.',
+    '.KwwwwwwK.',
+    '..KKKKKK..'
+  ], { K, w: '#ffffff', W: '#d9f2ff' });
+  SPR.berry = makeSprite([
+    '....KK....',
+    '...KggK...',
+    '..KKKKKK..',
+    '.KppppppK.',
+    'KpPPppppK.',
+    'KppppppPK.',
+    '.KpppppK..',
+    '..KKKKK...'
+  ], { K, g: '#3e7c35', p: '#7b2d8b', P: '#e0aaff' });
   SPR.jar = makeSprite([
     '....KKKKKK....',
     '...KrrrrrrK...',
@@ -417,10 +451,13 @@ const G = {
   trail: new Map(), // idx -> {owner, until}
   trailDirty: new Set(),
   scores: [0, 0], steals: [0, 0], bestHaul: [0, 0],
-  croissantAt: [20, 45, 70], croissantIdx: 0,
+  croissantAt: [15, 38, 62], croissantIdx: 0,
   particles: [], floaters: [], shake: 0, events: [],
   myIndex: 0, humanPeer: false, authority: true, demo: true,
-  winner: -1, rematchWanted: false, peerRematch: false, tick: 0
+  winner: -1, rematchWanted: false, peerRematch: false, tick: 0,
+  stealPoints: [0, 0], combo: [0, 0], lastBankAt: [-99, -99], terrTickIdx: 0,
+  eventAt: [], eventIdx: 0, sugarRush: false, stealPromptShown: false,
+  griev: null, ghost: null, recording: null, maxDeficit: 0
 };
 function newAnt(i) {
   return {
@@ -434,19 +471,27 @@ function newAnt(i) {
 }
 function resetMatch(demo) {
   G.phase = demo ? 'landing' : 'count';
-  G.countT = 3.2; G.timeLeft = MATCH_SECONDS; G.elapsed = 0;
+  G.countT = 2.0; G.timeLeft = MATCH_SECONDS; G.elapsed = 0;
   G.ants = [newAnt(0), newAnt(1)];
   G.ants.forEach(a => { a.renderX = a.x; a.renderY = a.y; });
   G.crumbs = []; G.nextCrumbId = 1;
   G.trail.clear(); G.trailDirty.clear();
   G.scores = [0, 0]; G.steals = [0, 0]; G.bestHaul = [0, 0];
   G.croissantIdx = 0; G.particles = []; G.floaters = []; G.events = [];
-  G.winner = -1; G.rematchWanted = false; G.peerRematch = false;
+  G.stealPoints = [0, 0]; G.combo = [0, 0]; G.lastBankAt = [-99, -99];
+  G.terrTickIdx = 0; G.eventIdx = 0;
+  G.eventAt = [18, 42, 66].map(t => t + (Math.random() * 8 - 4));
+  G.sugarRush = false; G.stealPromptShown = false; G.maxDeficit = 0;
+  G.griev = { robbedMax: 0, robbedAt: 0, dealtMax: 0, croissants: [0, 0], maxLead: [0, 0] };
+  G.recording = { pos: [], banks: [], lastAt: -1, lastScore: 0 };
+  G.winner = -1; G.rematchWanted = false; G.peerRematch = false; G.profileCounted = false;
   G.demo = !!demo;
+  if (demo) G.ghost = null;
   for (let i = 0; i < 7; i++) spawnCrumb(true);
   updateHud();
 }
 function carryValue(ant) { return ant.carry.reduce((s, t) => s + FOODS[t].value, 0); }
+function haulBonus(value) { return value >= 11 ? 4 : value >= 8 ? 2 : 0; }
 function carrySlots(ant) { return ant.carry.reduce((s, t) => s + FOODS[t].slots, 0); }
 function carryWeight(ant) { return ant.carry.reduce((s, t) => s + FOODS[t].weight, 0); }
 function spawnCrumb(initial) {
@@ -454,9 +499,14 @@ function spawnCrumb(initial) {
   const roll = Math.random();
   if (!initial) { if (roll > 0.95) type = 'baguette'; else if (roll > 0.78) type = 'cake'; }
   else if (roll > 0.75) type = 'cake';
+  if (type === 'crumb' && Math.random() < 0.04) type = 'berry';
   for (let tries = 0; tries < 24; tries++) {
     const x = BLANKET.x + 14 + Math.random() * (BLANKET.w - 28);
-    const y = BLANKET.y + 14 + Math.random() * (BLANKET.h - 28);
+    // risk gradient: cake/baguette only in the contested central band
+    const central = type === 'cake' || type === 'baguette';
+    const y = central
+      ? BLANKET.y + BLANKET.h * (0.30 + Math.random() * 0.40)
+      : BLANKET.y + 14 + Math.random() * (BLANKET.h - 28);
     if (HILLS.some(h => dist2(x, y, h.x, h.y) < 34 * 34)) continue;
     if (OBSTACLES.some(o => dist2(x, y, o.x, o.y) < (o.r + 12) ** 2)) continue;
     if (G.crumbs.some(c => dist2(x, y, c.x, c.y) < 16 * 16)) continue;
@@ -476,7 +526,7 @@ function trailOwnerAt(x, y) {
 }
 let predicting = false;
 function paintTrail(ant) {
-  if (predicting || !ant.carry.length) return;
+  if (predicting) return;
   const cx = Math.floor(ant.x / TRAIL_CELL), cy = Math.floor(ant.y / TRAIL_CELL);
   const wide = carrySlots(ant) >= 4;
   for (let dy = wide ? -1 : 0; dy <= (wide ? 1 : 0); dy++)
@@ -502,6 +552,8 @@ function antSpeed(ant) {
   const owner = trailOwnerAt(ant.x, ant.y);
   if (owner === ant.i) speed *= 1.20;
   else if (owner >= 0) speed *= 0.82;
+  if (ant.carry.includes('sugar')) speed *= 1.15;
+  if (!ant.carry.length && G.scores[1 - ant.i] - G.scores[ant.i] >= 8) speed *= 1.12; // underdog
   if (ant.dashT > 0) speed *= DASH_MULT;
   if (ant.recover > 0) speed *= 0.55;
   return Math.max(20, speed);
@@ -519,7 +571,8 @@ function stepAnt(ant, dt) {
     ant.dashBufferT -= dt;
     if (ant.dashCd <= 0 && ant.stun <= 0 && G.phase === 'play') {
       ant.dashBufferT = 0;
-      ant.dashT = DASH_TIME; ant.dashHitT = DASH_TIME + 0.10; ant.dashCd = DASH_CD;
+      ant.dashT = DASH_TIME; ant.dashHitT = DASH_TIME + 0.10;
+      ant.dashCd = G.scores[1 - ant.i] - G.scores[ant.i] >= 8 ? 1.6 : DASH_CD;
       const m = Math.hypot(ant.inputX, ant.inputY);
       if (ant.dashDirOverride) { ant.dashDirX = ant.dashDirOverride.x; ant.dashDirY = ant.dashDirOverride.y; ant.dashDirOverride = null; }
       else if (m > 0.15) { ant.dashDirX = ant.inputX / m; ant.dashDirY = ant.inputY / m; }
@@ -598,21 +651,32 @@ function dropStack(victim, attacker) {
   victim.stun = 0.55; victim.immune = 2.2; victim.squash = 1;
   if (attacker) {
     G.steals[attacker.i]++;
-    G.events.push({ k: 'bump', i: attacker.i, x: victim.x, y: victim.y, v: items.reduce((s, t) => s + FOODS[t].value, 0) });
+    const spilled = items.reduce((s, t) => s + FOODS[t].value, 0);
+    if (G.griev) {
+      if (attacker.i === G.myIndex) G.griev.dealtMax = Math.max(G.griev.dealtMax, spilled);
+      else if (spilled > G.griev.robbedMax) { G.griev.robbedMax = spilled; G.griev.robbedAt = G.elapsed; }
+    }
+    let heist = 0;
+    if (spilled >= 4 && G.stealPoints[attacker.i] < 3) {
+      heist = 2; G.stealPoints[attacker.i]++;
+      G.scores[attacker.i] += 2;
+      attacker.dashCd = Math.min(attacker.dashCd, 0.8);
+    }
+    G.events.push({ k: 'bump', i: attacker.i, x: victim.x, y: victim.y, v: spilled, heist });
   }
 }
 function stepCrumbs(dt) {
   for (const c of G.crumbs) {
     // pickup magnetism: food wants to be collected
     if (G.elapsed >= c.pickupAt) {
-      let best = null, bestD = 24;
+      let best = null, bestD = 20;
       for (const ant of G.ants) {
         if (ant.stun > 0 || carrySlots(ant) + FOODS[c.type].slots > MAX_SLOTS) continue;
         const d = Math.sqrt(dist2(ant.x, ant.y, c.x, c.y));
         if (d < bestD) { bestD = d; best = ant; }
       }
       if (best && bestD > 1) {
-        const pull = 300 * (1 - bestD / 24);
+        const pull = 240 * (1 - bestD / 20);
         c.vx += (best.x - c.x) / bestD * pull * dt;
         c.vy += (best.y - c.y) / bestD * pull * dt;
         const sp = Math.hypot(c.vx, c.vy);
@@ -642,7 +706,7 @@ function resolveInteractions() {
   const swept = Math.min(d,
     Math.hypot(b.x - (a.prevX + a.x) / 2, b.y - (a.prevY + a.y) / 2),
     Math.hypot(a.x - (b.prevX + b.x) / 2, a.y - (b.prevY + b.y) / 2));
-  if (swept < hitR && d > 0.01) {
+  if (!G.ghost && swept < hitR && d > 0.01) {
     const nx = dx / d, ny = dy / d;
     const closingA = a.vx * nx + a.vy * ny;
     const closingB = -(b.vx * nx + b.vy * ny);
@@ -693,7 +757,7 @@ function resolveInteractions() {
   // pickup: nearest ant wins a contested crumb
   const pairs = [];
   for (const ant of G.ants) {
-    if (ant.stun > 0) continue;
+    if (ant.stun > 0 || ant.isGhost) continue;
     for (const c of G.crumbs) {
       if (G.elapsed < c.pickupAt) continue;
       if (carrySlots(ant) + FOODS[c.type].slots > MAX_SLOTS) continue;
@@ -712,15 +776,20 @@ function resolveInteractions() {
   if (taken.size) G.crumbs = G.crumbs.filter(c => !taken.has(c.id));
   // bank
   for (const ant of G.ants) {
-    if (ant.stun > 0 || !ant.carry.length) continue;
+    if (ant.stun > 0 || ant.isGhost || !ant.carry.length) continue;
     const hill = HILLS[ant.i];
     if (dist2(ant.x, ant.y, hill.x, hill.y) < 24 * 24) {
       const v = carryValue(ant);
-      G.scores[ant.i] += v;
+      const bonus = haulBonus(v);
+      G.combo[ant.i] = G.elapsed - G.lastBankAt[ant.i] <= 7 ? Math.min(2, G.combo[ant.i] + 1) : 0;
+      G.lastBankAt[ant.i] = G.elapsed;
+      const comboPts = G.combo[ant.i];
+      const total = v * (G.sugarRush ? 2 : 1) + bonus + comboPts;
+      if (G.griev && ant.carry.includes('croissant')) G.griev.croissants[ant.i]++;
+      G.scores[ant.i] += total;
       G.bestHaul[ant.i] = Math.max(G.bestHaul[ant.i], v);
       ant.carry = [];
-      G.events.push({ k: 'bank', i: ant.i, x: hill.x, y: hill.y, v });
-      if (G.scores[ant.i] >= WIN_SCORE && G.phase === 'play') endMatch();
+      G.events.push({ k: 'bank', i: ant.i, x: hill.x, y: hill.y, v: total, bonus, combo: comboPts });
     }
   }
 }
@@ -735,6 +804,50 @@ function endMatch() {
   }
   G.winner = G.scores[0] === G.scores[1] ? -1 : (G.scores[0] > G.scores[1] ? 0 : 1);
   G.events.push({ k: 'end', winner: G.winner });
+}
+function stepGhost(ant) {
+  ant.isGhost = true;
+  const pos = G.ghost.pos;
+  if (!pos.length) return;
+  const f = clamp(G.elapsed * 6, 0, pos.length - 1);
+  const i0 = Math.floor(f), i1 = Math.min(pos.length - 1, i0 + 1), t = f - i0;
+  const nx = (pos[i0][0] + (pos[i1][0] - pos[i0][0]) * t) * 2;
+  const ny = (pos[i0][1] + (pos[i1][1] - pos[i0][1]) * t) * 2;
+  const dx = nx - ant.x, dy = ny - ant.y;
+  if (Math.hypot(dx, dy) > 0.4) {
+    ant.heading = ((Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) % 8) + 8) % 8;
+    ant.legPhase += Math.hypot(dx, dy) * 0.14;
+  }
+  ant.x = nx; ant.y = ny; ant.vx = 0; ant.vy = 0;
+  let score = 0;
+  for (const [bt, bs] of G.ghost.banks) { if (G.elapsed >= bt) score = bs; else break; }
+  G.scores[ant.i] = score;
+}
+function variableEvent() {
+  const kind = Math.floor(Math.random() * 3);
+  if (kind === 0) { // crumb shower in a random quadrant
+    const qx = BLANKET.x + (Math.random() < 0.5 ? 30 : BLANKET.w - 30);
+    const qy = BLANKET.y + (Math.random() < 0.5 ? 40 : BLANKET.h - 40);
+    for (let i = 0; i < 6; i++) {
+      const x = qx + (Math.random() - 0.5) * 44, y = qy + (Math.random() - 0.5) * 44;
+      G.crumbs.push({ id: G.nextCrumbId++, type: 'crumb', x, y, tx: x, ty: y,
+        vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, pickupAt: 0, born: G.elapsed, ttl: 20 });
+    }
+    G.events.push({ k: 'shower', x: qx, y: qy });
+  } else if (kind === 1) { // sugar cube: fast carrier
+    const x = BLANKET.x + 30 + Math.random() * (BLANKET.w - 60);
+    const y = BLANKET.y + BLANKET.h * (0.35 + Math.random() * 0.3);
+    G.crumbs.push({ id: G.nextCrumbId++, type: 'sugar', x, y, tx: x, ty: y, vx: 0, vy: 0, pickupAt: 0, born: G.elapsed, ttl: 18 });
+    G.events.push({ k: 'sugarcube', x, y });
+  } else { // picnic basket drop at an edge
+    const x = Math.random() < 0.5 ? BLANKET.x + 18 : BLANKET.x + BLANKET.w - 18;
+    const y = BLANKET.y + BLANKET.h * (0.3 + Math.random() * 0.4);
+    for (const type of ['baguette', 'cake']) {
+      G.crumbs.push({ id: G.nextCrumbId++, type, x: x + (Math.random() - 0.5) * 16, y: y + (Math.random() - 0.5) * 16,
+        tx: x, ty: y, vx: 0, vy: 0, pickupAt: 0, born: G.elapsed, ttl: 22 });
+    }
+    G.events.push({ k: 'basket', x, y });
+  }
 }
 function stepSim(dt) {
   G.tick++;
@@ -753,17 +866,51 @@ function stepSim(dt) {
     if (G.croissantIdx < G.croissantAt.length && G.elapsed >= G.croissantAt[G.croissantIdx]) {
       G.croissantIdx++; spawnCroissant();
     }
-    if (G.timeLeft <= 0) { G.timeLeft = 0; endMatch(); }
+    if (!G.sugarRush && G.elapsed >= SUGAR_RUSH_AT) {
+      G.sugarRush = true;
+      G.events.push({ k: 'sugar' });
+    }
+    const terrTicks = [15, 30, 45, 60];
+    if (G.terrTickIdx < terrTicks.length && G.elapsed >= terrTicks[G.terrTickIdx]) {
+      G.terrTickIdx++;
+      const terr = territory();
+      const leader = terr[0] > 0.55 ? 0 : terr[1] > 0.55 ? 1 : -1;
+      if (leader >= 0) { G.scores[leader] += 1; G.events.push({ k: 'terr', i: leader }); }
+    }
+    if (G.eventIdx < G.eventAt.length && G.elapsed >= G.eventAt[G.eventIdx]) {
+      G.eventIdx++;
+      variableEvent();
+    }
+    if (G.griev) {
+      G.griev.maxLead[0] = Math.max(G.griev.maxLead[0], G.scores[0] - G.scores[1]);
+      G.griev.maxLead[1] = Math.max(G.griev.maxLead[1], G.scores[1] - G.scores[0]);
+      G.maxDeficit = Math.max(G.maxDeficit, G.scores[1 - G.myIndex] - G.scores[G.myIndex]);
+    }
+    if (G.timeLeft <= 0) {
+      G.timeLeft = 0;
+      for (const ant of G.ants) {
+        const half = Math.floor(carryValue(ant) / 2);
+        if (half > 0) {
+          G.scores[ant.i] += half;
+          G.events.push({ k: 'bank', i: ant.i, x: ant.x, y: ant.y, v: half, bonus: 0, combo: 0 });
+          ant.carry = [];
+        }
+      }
+      endMatch();
+    }
   }
   // crumb upkeep
   G.crumbs = G.crumbs.filter(c => G.elapsed - c.born < c.ttl);
   const loose = G.crumbs.filter(c => c.type !== 'croissant').length;
   if (loose < 7 && Math.random() < dt * 0.55) spawnCrumb(false);
   for (const ant of G.ants) {
-    const isBot = G.demo || (!G.humanPeer && ant.i !== G.myIndex) || (G.humanPeer && G.authority && ant.i !== G.myIndex && !peerConnected);
+    const isBot = !G.ghost && (G.demo || (!G.humanPeer && ant.i !== G.myIndex) || (G.humanPeer && G.authority && ant.i !== G.myIndex && !peerConnected));
     if (isBot) botControl(ant, dt);
   }
-  for (const ant of G.ants) stepAnt(ant, dt);
+  for (const ant of G.ants) {
+    if (G.ghost && ant.i !== G.myIndex) { stepGhost(ant); continue; }
+    stepAnt(ant, dt);
+  }
   stepCrumbs(dt);
   resolveInteractions();
   // expire trail occasionally
@@ -910,7 +1057,7 @@ function processEvents() {
         break;
       case 'bank':
         spawnParticles(ev.x, ev.y - 6, [COLONY[ev.i].bright, '#ffd166', '#ffffff'], 26, 46, 0.8, 2);
-        addFloater(ev.x, ev.y - 26, '+' + ev.v, COLONY[ev.i].bright);
+        addFloater(ev.x, ev.y - 26, '+' + ev.v + (ev.bonus ? ' HAUL+' + ev.bonus : '') + (ev.combo ? ' COMBO+' + ev.combo : ''), COLONY[ev.i].bright);
         if (mine) { AudioFX.bank(ev.v); if (ev.v >= 8) G.shake = Math.max(G.shake, 2.5); }
         updateHud();
         break;
@@ -920,7 +1067,7 @@ function processEvents() {
         break;
       case 'bump':
         spawnParticles(ev.x, ev.y, ['#ffffff', '#ffd166', COLONY[ev.i].bright], 20, 52, 0.6, 2);
-        addFloater(ev.x, ev.y - 20, 'SPILLED ' + ev.v + '!', '#e63946');
+        addFloater(ev.x, ev.y - 20, ev.heist ? 'HEIST +' + ev.heist + '!' : 'SPILLED ' + ev.v + '!', '#e63946');
         G.shake = Math.max(G.shake, 3.5);
         AudioFX.bump();
         break;
@@ -933,6 +1080,11 @@ function processEvents() {
         spawnParticles(ev.x, ev.y, ['#ffd166', '#fff3d6'], 30, 40, 0.9, 2);
         AudioFX.croissant();
         break;
+      case 'sugar': banner('SUGAR RUSH — DOUBLE POINTS!'); AudioFX.croissant(); break;
+      case 'terr': banner(ev.i === G.myIndex ? 'BLANKET BONUS +1' : 'Rival blanket bonus +1'); break;
+      case 'shower': banner('CRUMB SHOWER!'); spawnParticles(ev.x, ev.y, ['#e8b96f', '#fff3d6'], 24, 40, 0.8, 2); break;
+      case 'sugarcube': banner('SUGAR CUBE — FAST CARRIER!'); spawnParticles(ev.x, ev.y, ['#ffffff', '#d9f2ff'], 18, 34, 0.7, 2); break;
+      case 'basket': banner('PICNIC BASKET DROP!'); spawnParticles(ev.x, ev.y, ['#b07a3f', '#ffd166'], 18, 34, 0.7, 2); break;
       case 'count': AudioFX.count(false); break;
       case 'go': AudioFX.count(true); banner('GO!'); break;
       case 'end': showResult(); break;
@@ -999,6 +1151,7 @@ function drawAnt(g, ant, now) {
     g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.6;
     g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.stroke();
   }
+  if (ant.isGhost) g.globalAlpha = 0.55;
   const frame = Math.floor(ant.legPhase) % 2;
   const spr = SPR.ants[ant.i][frame][ant.heading];
   const squashY = 1 - ant.squash * 0.22, squashX = 1 + ant.squash * 0.18;
@@ -1030,8 +1183,10 @@ function drawAnt(g, ant, now) {
     g.fillStyle = '#33231a';
     g.fillText(v, x + 11, y - 10);
     g.fillStyle = '#ffd166';
-    g.fillText(v, x + 10.4, y - 10.6);
+    const bonus = haulBonus(v);
+    g.fillText(bonus ? v + '+' + bonus : v, x + 10.4, y - 10.6);
   }
+  g.globalAlpha = 1;
   // you marker
   if (ant.i === G.myIndex && !G.demo) {
     const bobY = Math.sin(now * 4) * 1.4;
@@ -1137,8 +1292,9 @@ function updateHud() {
   for (const id of ['scoreYou','scoreOpp','timerPill','terrBar']) $(id).style.display = showHud ? '' : 'none';
   for (const id of ['dashBtn','inviteBtn']) $(id).style.display = inMatch ? '' : 'none';
   $('muteBtn').style.display = inMatch ? '' : 'none';
-  $('scoreYouNum').textContent = G.scores[G.myIndex];
-  $('scoreOppNum').textContent = G.scores[1 - G.myIndex];
+  const leadMe = G.scores[G.myIndex] - G.scores[1 - G.myIndex];
+  $('scoreYouNum').textContent = G.scores[G.myIndex] + (leadMe > 0 ? ' +' + leadMe : leadMe <= -8 ? ' UNDERDOG' : '');
+  $('scoreOppNum').textContent = G.scores[1 - G.myIndex] + (leadMe < 0 ? '+' + (-leadMe) + ' ' : '');
   const t = Math.max(0, Math.ceil(G.timeLeft));
   $('timerNum').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   $('timerPill').classList.toggle('low', G.phase === 'play' && G.timeLeft <= 10.5);
@@ -1301,12 +1457,12 @@ function joinBroadcast(code) {
     if (!peerConnected) { transport = 'broadcast'; onPeerJoin(); }
     handleNet(e.data.d);
   };
-  setInterval(() => { if (!peerConnected && localReady) netSend({ t: 'hello', created: createdRoom, nonce }); }, 900);
+  setInterval(() => { if (!peerConnected && localReady) netSend({ t: 'hello', created: createdRoom, nonce, name: myName() }); }, 900);
 }
 function onPeerJoin() {
   if (peerConnected) return;
   peerConnected = true;
-  if (localReady) netSend({ t: 'hello', created: createdRoom, nonce });
+  if (localReady) netSend({ t: 'hello', created: createdRoom, nonce, name: myName() });
   else { pendingPeer = true; toast('Your friend is here — tap PLAY to start the duel'); }
 }
 function onPeerLeave() {
@@ -1408,13 +1564,14 @@ function handleNet(m) {
   if (!m || !m.t) return;
   switch (m.t) {
     case 'hello': case 'hello-ack': {
+      if (m.name) rivalName = m.name;
       if (!localReady) {
         pendingPeer = true;
         toast('Your friend is ready — tap PLAY to start the duel');
         break;
       }
       const iAmHost = createdRoom !== m.created ? createdRoom : nonce > m.nonce;
-      if (m.t === 'hello') netSend({ t: 'hello-ack', created: createdRoom, nonce });
+      if (m.t === 'hello') netSend({ t: 'hello-ack', created: createdRoom, nonce, name: myName() });
       if (matchStartedForPeer) break;
       matchStartedForPeer = true;
       G.humanPeer = true; G.demo = false;
@@ -1470,6 +1627,47 @@ function sendInput(force) {
   netSend(packet);
 }
 
+/* ---------- profile: XP, ranks, bests, series ---------- */
+const RANKS = [[0, 'Hatchling'], [100, 'Forager'], [300, 'Raider'], [700, 'Trailblazer'],
+  [1500, 'Picnic Bandit'], [3000, 'Croissant Baron'], [6000, "Queen's Guard"]];
+function loadProfile() {
+  try {
+    const p = JSON.parse(localStorage.getItem('ch-profile') || '{}');
+    return Object.assign({ xp: 0, bestScore: 0, bestHaul: 0, mostSteals: 0, bestTerr: 0,
+      wins: 0, losses: 0, series: {}, name: '' }, p);
+  } catch (e) { return { xp: 0, bestScore: 0, bestHaul: 0, mostSteals: 0, bestTerr: 0, wins: 0, losses: 0, series: {}, name: '' }; }
+}
+function saveProfile(p) { localStorage.setItem('ch-profile', JSON.stringify(p)); }
+function rankFor(xp) {
+  let cur = RANKS[0], next = null;
+  for (let i = 0; i < RANKS.length; i++) {
+    if (xp >= RANKS[i][0]) cur = RANKS[i];
+    else { next = RANKS[i]; break; }
+  }
+  return { name: cur[1], floor: cur[0], nextAt: next ? next[0] : null, nextName: next ? next[1] : null };
+}
+let rivalName = null;
+function opponentKey() {
+  if (G.ghost) return G.ghost.name;
+  if (G.humanPeer) return rivalName || 'your friend';
+  return 'Fran the bot';
+}
+function refreshLandingProfile() {
+  const p = loadProfile();
+  const r = rankFor(p.xp);
+  $('rankLine').textContent = r.name + ' · ' + p.xp + ' XP' +
+    (r.nextAt ? ' · ' + (r.nextAt - p.xp) + ' to ' + r.nextName : ' · top rank') +
+    (p.bestHaul ? ' · best haul ' + p.bestHaul : '');
+  $('xpFill').style.width = (r.nextAt ? (p.xp - r.floor) / (r.nextAt - r.floor) * 100 : 100) + '%';
+  if (p.name && !$('nameInput').value) $('nameInput').value = p.name;
+}
+$('nameInput').addEventListener('change', () => {
+  const p = loadProfile();
+  p.name = $('nameInput').value.trim().slice(0, 12);
+  saveProfile(p);
+});
+function myName() { return (loadProfile().name || $('nameInput').value.trim() || 'Rival').slice(0, 12); }
+
 /* ---------- flow ---------- */
 function hideOverlays() {
   $('landing').classList.add('hidden');
@@ -1488,8 +1686,40 @@ function ensureRoom() {
   return code;
 }
 function inviteUrl() { return location.origin + location.pathname + '#r=' + ensureRoom(); }
-async function shareInvite(text) {
-  const url = inviteUrl();
+function b64urlEncode(bytes) {
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecode(str) {
+  const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+  return Array.from(bin, ch => ch.charCodeAt(0));
+}
+function ghostLink() {
+  const rec = G.recording;
+  const bytes = [];
+  if (rec) for (const [x, y] of rec.pos) bytes.push(clamp(x, 0, 255), clamp(y, 0, 255));
+  const payload = {
+    n: myName(), score: G.scores[G.myIndex],
+    pos: b64urlEncode(bytes), banks: rec ? rec.banks : []
+  };
+  const g = b64urlEncode(Array.from(new TextEncoder().encode(JSON.stringify(payload))));
+  const prof = loadProfile();
+  const ser = prof.series[opponentKey()] || { w: 0, l: 0 };
+  return inviteUrl() + '&n=' + encodeURIComponent(myName()) + '&s=' + ser.w + '-' + ser.l + '&g=' + g;
+}
+let pendingGhost = null, pendingSeries = null;
+function decodeGhost(g) {
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(new Uint8Array(b64urlDecode(g))));
+    const bytes = b64urlDecode(payload.pos);
+    const pos = [];
+    for (let i = 0; i + 1 < bytes.length; i += 2) pos.push([bytes[i], bytes[i + 1]]);
+    return { name: payload.n || 'Rival', score: payload.score || 0, pos, banks: payload.banks || [] };
+  } catch (e) { return null; }
+}
+async function shareInvite(text, urlOverride) {
+  const url = urlOverride || inviteUrl();
   try {
     if (navigator.share) { await navigator.share({ title: 'CRUMB HEIST', text, url }); return; }
     throw 0;
@@ -1503,8 +1733,13 @@ function startPlay() {
   localReady = true;
   setWorldHeight(aspectWorldHeight());
   hideOverlays();
-  if (peerConnected && !matchStartedForPeer) netSend({ t: 'hello', created: createdRoom, nonce });
-  if (role === 'guest') {
+  if (peerConnected && !matchStartedForPeer) netSend({ t: 'hello', created: createdRoom, nonce, name: myName() });
+  if (pendingGhost && !G.humanPeer) {
+    G.myIndex = 0; G.authority = true;
+    resetMatch(false);
+    G.ghost = pendingGhost;
+    toast('Race ' + pendingGhost.name + "'s ghost — beat " + pendingGhost.score + '!');
+  } else if (role === 'guest') {
     G.myIndex = 1; G.authority = true; // local bot match until host connects
     resetMatch(false);
     toast('Warming up vs the bot while your friend connects…');
@@ -1521,11 +1756,60 @@ function startHumanRematch() {
 }
 function showResult() {
   if (G.demo) return;
+  const prof = loadProfile();
+  const mine0 = G.scores[G.myIndex], theirs0 = G.scores[1 - G.myIndex];
+  const won0 = G.winner === G.myIndex;
+  const terrPct = Math.round(territory()[G.myIndex] * 100);
+  let xpGain = 0, newBests = [];
+  if (!G.profileCounted) {
+    G.profileCounted = true;
+    xpGain = Math.min(60, mine0 + (won0 ? 10 : 4) + 3 * G.steals[G.myIndex] +
+      5 * (G.griev ? G.griev.croissants[G.myIndex] : 0) + (terrPct >= 55 ? 5 : 0));
+    prof.xp += xpGain;
+    if (won0) prof.wins++; else if (G.winner !== -1) prof.losses++;
+    const checkBest = (key, val, label) => {
+      if (val > prof[key]) { if (prof[key] > 0) newBests.push(label); prof[key] = val; }
+    };
+    checkBest('bestScore', mine0, 'NEW BEST SCORE!');
+    checkBest('bestHaul', G.bestHaul[G.myIndex], 'NEW BEST HAUL!');
+    checkBest('mostSteals', G.steals[G.myIndex], 'MOST STEALS!');
+    checkBest('bestTerr', terrPct, 'BEST BLANKET!');
+    const key = opponentKey();
+    prof.series[key] = prof.series[key] || { w: 0, l: 0 };
+    if (won0) prof.series[key].w++; else if (G.winner !== -1) prof.series[key].l++;
+    saveProfile(prof);
+  }
+  const rank = rankFor(prof.xp);
+  $('xpLine').textContent = '+' + xpGain + ' XP · ' + rank.name +
+    (rank.nextAt ? ' · ' + (rank.nextAt - prof.xp) + ' XP to ' + rank.nextName : '');
+  requestAnimationFrame(() => {
+    $('resultXpFill').style.width = (rank.nextAt ? (prof.xp - rank.floor) / (rank.nextAt - rank.floor) * 100 : 100) + '%';
+  });
+  const key = opponentKey();
+  const ser = prof.series[key] || { w: 0, l: 0 };
+  $('seriesLine').textContent = 'Series vs ' + key + ': ' + ser.w + '–' + ser.l;
+  // grievance headline: the specific crime
+  const gr = G.griev || {};
+  let grievance = '';
+  if (gr.robbedMax >= 4) grievance = 'Robbed of a ' + gr.robbedMax + '-stack at ' + Math.floor(gr.robbedAt / 60) + ':' + String(Math.floor(gr.robbedAt % 60)).padStart(2, '0') + '.';
+  else if (gr.croissants && gr.croissants[1 - G.myIndex] >= 2) grievance = key + ' took ' + gr.croissants[1 - G.myIndex] + ' croissants.';
+  else if (gr.maxLead && gr.maxLead[G.myIndex] >= 8 && !won0) grievance = 'You led by ' + gr.maxLead[G.myIndex] + '. You lost.';
+  else if (gr.dealtMax >= 4) grievance = 'You ripped a ' + gr.dealtMax + '-stack off ' + key + '.';
+  else if (newBests.length) grievance = newBests[0];
+  $('grievanceLine').textContent = grievance;
+  G.lastGrievance = grievance;
+  // next goal: closest near-miss
+  let goal = '';
+  if (G.steals[G.myIndex] === 0) goal = 'Next goal: steal one stack — dash into a laden rival.';
+  else if (prof.bestHaul - G.bestHaul[G.myIndex] === 1) goal = 'Next goal: bank a ' + (prof.bestHaul + 1) + ' haul — 1 from your best.';
+  else if (terrPct < 55) goal = 'Next goal: hold 55% of the blanket for the bonus.';
+  else goal = 'Next goal: beat your best score of ' + prof.bestScore + '.';
+  $('goalLine').textContent = goal;
   const mine = G.scores[G.myIndex], theirs = G.scores[1 - G.myIndex];
   const won = G.winner === G.myIndex, draw = G.winner === -1;
   $('resultTitle').textContent = draw ? 'DEAD HEAT' : won ? 'YOU WIN!' : 'HEISTED!';
   $('resultTitle').style.color = draw ? '#5a4636' : won ? '#007a7a' : '#b31b34';
-  $('resultScore').textContent = mine + ' – ' + theirs + (G.humanPeer ? ' vs your friend' : ' vs the bot');
+  $('resultScore').textContent = mine + ' – ' + theirs + ' vs ' + opponentKey() + (G.ghost ? ' (ghost)' : '');
   $('statTerr').textContent = Math.round(territory()[G.myIndex] * 100) + '%';
   $('statSteals').textContent = G.steals[G.myIndex];
   $('statStack').textContent = G.bestHaul[G.myIndex];
@@ -1538,11 +1822,11 @@ function showResult() {
 $('playBtn').addEventListener('click', startPlay);
 $('invitePlayBtn').addEventListener('click', () => {
   startPlay();
-  shareInvite('I stole the golden croissant off your back. Come take it back in CRUMB HEIST:');
+  shareInvite(myName() + ' challenges you to CRUMB HEIST — stack crumbs, steal the golden croissant:');
 });
 $('inviteBtn').addEventListener('click', () => {
   AudioFX.ensure();
-  shareInvite('Race me for the golden croissant in CRUMB HEIST:');
+  shareInvite(myName() + ' challenges you to CRUMB HEIST — race me for the golden croissant:');
 });
 $('rematchBtn').addEventListener('click', () => {
   AudioFX.ensure();
@@ -1553,13 +1837,18 @@ $('rematchBtn').addEventListener('click', () => {
     else $('rematchBtn').textContent = 'WAITING FOR FRIEND…';
   } else {
     hideOverlays();
+    const ghost = G.ghost;
     resetMatch(false);
+    G.ghost = ghost;
   }
 });
 $('revengeBtn').addEventListener('click', () => {
   const mine = G.scores[G.myIndex], theirs = G.scores[1 - G.myIndex];
-  const terr = Math.round(territory()[G.myIndex] * 100);
-  shareInvite('CRUMB HEIST finished ' + mine + '–' + theirs + ' and I claimed ' + terr + '% of the blanket. Revenge?');
+  const won = G.winner === G.myIndex;
+  const text = won
+    ? 'I took the picnic ' + mine + '–' + theirs + '. My ant ghost is in this link — beat ' + mine + ' and send it back:'
+    : (G.lastGrievance ? G.lastGrievance + ' ' : '') + 'It finished ' + mine + '–' + theirs + '. Beat my ghost:';
+  shareInvite(text, ghostLink());
 });
 function refreshMute() { $('muteBtn').style.opacity = AudioFX.muted ? 0.45 : 1; }
 $('muteBtn').addEventListener('click', () => {
@@ -1572,7 +1861,8 @@ $('muteBtn').addEventListener('click', () => {
 /* ---------- main loop ---------- */
 let lastFrame = performance.now(), lastBroadcast = 0, hudTick = 0, simAcc = 0;
 function frame(nowMs) {
-  requestAnimationFrame(frame);
+  refreshLandingProfile();
+requestAnimationFrame(frame);
   const dt = clamp((nowMs - lastFrame) / 1000, 0, 0.05);
   lastFrame = nowMs;
   const now = nowMs / 1000;
@@ -1589,7 +1879,7 @@ function frame(nowMs) {
       stepSim(SIM_DT);
     }
     if (steps === 4) simAcc = 0;
-    if (G.demo && Math.max(...G.scores) >= WIN_SCORE) resetMatch(true);
+    if (G.demo && Math.max(...G.scores) >= 45) resetMatch(true);
     if (G.humanPeer && peerConnected) {
       if (G.events.length) netSend({ t: 'ev', ev: G.events });
       if (nowMs - lastBroadcast >= 33) { lastBroadcast = nowMs; broadcastState(); }
@@ -1629,6 +1919,23 @@ function frame(nowMs) {
     G.events = hostEventQueue.splice(0);
     processEvents();
   }
+  if (G.phase === 'play' && !G.demo) {
+    const foe = G.ants[1 - G.myIndex];
+    if (!G.stealPromptShown && carryValue(foe) >= 5) {
+      G.stealPromptShown = true;
+      addFloater(foe.renderX, foe.renderY - 24, 'DASH INTO THEM!', '#e63946');
+      toast('They are carrying ' + carryValue(foe) + ' — dash into them to spill it!', 2600);
+    }
+    const rec = G.recording, me = G.ants[G.myIndex];
+    if (rec && G.elapsed - rec.lastAt >= 1 / 6) {
+      rec.lastAt = G.elapsed;
+      rec.pos.push([Math.round(me.x / 2), Math.round(me.y / 2)]);
+    }
+    if (rec && G.scores[G.myIndex] !== rec.lastScore) {
+      rec.lastScore = G.scores[G.myIndex];
+      rec.banks.push([Math.round(G.elapsed * 10) / 10, rec.lastScore]);
+    }
+  }
   stepFx(dt);
   render(now);
   if (++hudTick % 6 === 0) updateHud();
@@ -1656,7 +1963,11 @@ fitCanvas();
 setWorldHeight(aspectWorldHeight());
 refreshMute();
 resetMatch(true);
-const hashRoom = (location.hash.match(/#r=([A-Za-z0-9]+)/) || [])[1];
+const hashParams = new URLSearchParams(location.hash.slice(1));
+const hashRoom = hashParams.get('r');
+if (hashParams.get('n')) rivalName = hashParams.get('n');
+if (hashParams.get('s')) pendingSeries = hashParams.get('s');
+if (hashParams.get('g')) pendingGhost = decodeGhost(hashParams.get('g'));
 const bcParam = new URLSearchParams(location.search).get('bc');
 if (bcParam) {
   const isHost = new URLSearchParams(location.search).get('host') === '1';
@@ -1666,13 +1977,20 @@ if (bcParam) {
   joinRoom(bcParam, isHost);
 } else if (hashRoom) {
   role = 'guest'; createdRoom = false; G.myIndex = 1;
-  $('landingTag').textContent = 'You have been challenged. Steal the picnic back.';
-  $('playBtn').textContent = 'ACCEPT CHALLENGE';
+  if (pendingGhost) {
+    $('landingTag').textContent = pendingGhost.name + ' scored ' + pendingGhost.score +
+      (pendingSeries ? ' and leads the series ' + pendingSeries.split('-').reverse().join('–') : '') +
+      '. Their ghost is in this link.';
+    $('playBtn').textContent = 'BEAT ' + pendingGhost.score;
+  } else {
+    $('landingTag').textContent = (rivalName ? rivalName + ' challenged you.' : 'You have been challenged.') + ' Steal the picnic back.';
+    $('playBtn').textContent = 'ACCEPT CHALLENGE';
+  }
   joinRoom(hashRoom.toUpperCase(), false).catch(() => toast('Peer connection failed to load — bot still works.'));
 }
 requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).has('test')) {
-  window.__CH = { G, startPlay, resetMatch, endMatch, territory, carryValue };
+  window.__CH = { G, startPlay, resetMatch, endMatch, territory, carryValue, ghostLink, decodeGhost };
 }
 </script>
 </body>
