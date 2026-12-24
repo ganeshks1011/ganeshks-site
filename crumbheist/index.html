@@ -115,6 +115,8 @@
         </div>
         <input id="nameInput" maxlength="12" placeholder="Your ant name (for rivals)"
           style="width:100%;padding:11px;border:3px solid #33231a;border-radius:14px;font:inherit;font-weight:800;text-align:center;background:#fff;margin-bottom:2px">
+        <button class="bigBtn" id="dailyBtn" style="background:#e63946"></button>
+        <div id="questLine" style="font-weight:800;font-size:12px;color:#5a4636;margin-top:8px"></div>
         <button class="bigBtn" id="playBtn">PLAY</button>
         <button class="bigBtn gold" id="invitePlayBtn">INVITE A FRIEND</button>
         <div class="fineprint">90 seconds · sugar-rush finish · no account · peer-to-peer</div>
@@ -137,6 +139,8 @@
         </div>
         <div id="goalLine" style="font-weight:800;font-size:13px;color:#5a4636"></div>
         <div id="seriesLine" style="font-weight:900;font-size:13px;color:#5a4636;margin-top:2px"></div>
+        <button class="bigBtn" id="dailyShareBtn" style="background:#e63946;display:none">SHARE DAILY RESULT</button>
+        <div id="tomorrowLine" style="font-weight:800;font-size:13px;color:#b31b34;margin-top:6px"></div>
         <button class="bigBtn" id="rematchBtn">REMATCH</button>
         <button class="bigBtn red" id="revengeBtn">SEND REVENGE LINK</button>
         <div class="fineprint" id="resultFine">The croissant remembers.</div>
@@ -166,7 +170,38 @@ const FOODS = {
   berry:     { value: 6, weight: 1, slots: 1, r: 6 },
   croissant: { value: 5, weight: 3, slots: 2, r: 8 }
 };
-const MATCH_SECONDS = 90, SUGAR_RUSH_AT = 75, MAX_SLOTS = 4;
+const MATCH_SECONDS = 90, MAX_SLOTS = 4;
+const CLASSIC_RULES = { name: 'Classic', line: '', dashCd: 2.2, trailLife: 7, ownTrail: 1.20,
+  enemyTrail: 0.82, rentEvery: 15, rentThreshold: 0.55, sugarAt: 75, haulBonusMult: 1,
+  croissantAt: [15, 38, 62], botSkill: null };
+const DAILY_MODIFIERS = [ // by getDay(): Sun..Sat
+  { name: "Queen's Classic", line: 'No tricks. Beat Fran at the real game.', botSkill: 0.92 },
+  { name: 'Croissant Rain', line: 'Four golden croissants today.', croissantAt: [12, 32, 52, 72], botSkill: 0.78 },
+  { name: 'Heavy Hauls', line: 'Haul bonuses doubled. Build the stack.', haulBonusMult: 2, botSkill: 0.80 },
+  { name: 'Pheromone Wars', line: 'Paint the blanket. Own the roads.', trailLife: 12, ownTrail: 1.28, enemyTrail: 0.75, rentEvery: 10, rentThreshold: 0.52, botSkill: 0.82 },
+  { name: 'Sugar Storm', line: 'Sugar Rush starts at 0:30 left.', sugarAt: 60, botSkill: 0.84 },
+  { name: 'Dash Day', line: 'Steals pay. Nobody’s stack is safe.', dashCd: 1.4, botSkill: 0.86 },
+  { name: 'Giant Blanket', line: 'Territory rent every 10 seconds.', rentEvery: 10, botSkill: 0.88 }
+];
+function picnicNumber(date = new Date()) {
+  const epoch = new Date(2026, 11, 24);
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.floor((day - epoch) / 86400000) + 1;
+}
+function dailySeed(n) {
+  let h = 2166136261;
+  const str = 'crumb-' + n;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
 const ANT_R = 7, BASE_SPEED = 68, DASH_MULT = 2.15, DASH_TIME = 0.24, DASH_CD = 2.2, SIM_DT = 1 / 60;
 const TRAIL_CELL = 8, TRAIL_COLS = Math.ceil(VW / TRAIL_CELL);
 let TRAIL_ROWS = Math.ceil(VH / TRAIL_CELL);
@@ -191,7 +226,6 @@ function setWorldHeight(vh) {
 }
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
-function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 /* ---------- pixel sprite engine ---------- */
 function makeSprite(rows, palette) {
@@ -457,7 +491,8 @@ const G = {
   winner: -1, rematchWanted: false, peerRematch: false, tick: 0,
   stealPoints: [0, 0], combo: [0, 0], lastBankAt: [-99, -99], terrTickIdx: 0,
   eventAt: [], eventIdx: 0, sugarRush: false, stealPromptShown: false,
-  griev: null, ghost: null, recording: null, maxDeficit: 0
+  griev: null, ghost: null, recording: null, maxDeficit: 0,
+  rules: CLASSIC_RULES, daily: null, spawnQueue: null, rng: null
 };
 function newAnt(i) {
   return {
@@ -477,24 +512,45 @@ function resetMatch(demo) {
   G.crumbs = []; G.nextCrumbId = 1;
   G.trail.clear(); G.trailDirty.clear();
   G.scores = [0, 0]; G.steals = [0, 0]; G.bestHaul = [0, 0];
-  G.croissantIdx = 0; G.particles = []; G.floaters = []; G.events = [];
+  G.croissantIdx = 0; G.croissantAt = G.rules.croissantAt.slice(); G.particles = []; G.floaters = []; G.events = [];
   G.stealPoints = [0, 0]; G.combo = [0, 0]; G.lastBankAt = [-99, -99];
   G.terrTickIdx = 0; G.eventIdx = 0;
-  G.eventAt = [18, 42, 66].map(t => t + (Math.random() * 8 - 4));
+  G.eventAt = [18, 42, 66].map(t => t + ((G.rng ? G.rng() : Math.random()) * 8 - 4));
   G.sugarRush = false; G.stealPromptShown = false; G.maxDeficit = 0;
   G.griev = { robbedMax: 0, robbedAt: 0, dealtMax: 0, croissants: [0, 0], maxLead: [0, 0] };
   G.recording = { pos: [], banks: [], lastAt: -1, lastScore: 0 };
   G.winner = -1; G.rematchWanted = false; G.peerRematch = false; G.profileCounted = false;
   G.demo = !!demo;
   if (demo) G.ghost = null;
+  if (G.daily) {
+    const rng = mulberry(dailySeed(G.daily.picnic));
+    G.rng = rng;
+    G.spawnQueue = [];
+    for (let i = 0; i < 70; i++) {
+      const roll = rng();
+      let type = roll > 0.95 ? 'baguette' : roll > 0.78 ? 'cake' : 'crumb';
+      if (type === 'crumb' && rng() < 0.04) type = 'berry';
+      const central = type === 'cake' || type === 'baguette';
+      G.spawnQueue.push({ type,
+        x: BLANKET.x + 14 + rng() * (BLANKET.w - 28),
+        y: central ? BLANKET.y + BLANKET.h * (0.30 + rng() * 0.40)
+                   : BLANKET.y + 14 + rng() * (BLANKET.h - 28) });
+    }
+  } else { G.spawnQueue = null; G.rng = null; }
   for (let i = 0; i < 7; i++) spawnCrumb(true);
   updateHud();
 }
 function carryValue(ant) { return ant.carry.reduce((s, t) => s + FOODS[t].value, 0); }
-function haulBonus(value) { return value >= 11 ? 4 : value >= 8 ? 2 : 0; }
+function haulBonus(value) { return (value >= 11 ? 4 : value >= 8 ? 2 : 0) * G.rules.haulBonusMult; }
 function carrySlots(ant) { return ant.carry.reduce((s, t) => s + FOODS[t].slots, 0); }
 function carryWeight(ant) { return ant.carry.reduce((s, t) => s + FOODS[t].weight, 0); }
 function spawnCrumb(initial) {
+  if (G.spawnQueue && G.spawnQueue.length) {
+    const q = G.spawnQueue.shift();
+    G.crumbs.push({ id: G.nextCrumbId++, type: q.type, x: q.x, y: q.y, tx: q.x, ty: q.y,
+      vx: 0, vy: 0, pickupAt: 0, born: G.elapsed, ttl: 26 });
+    return;
+  }
   let type = 'crumb';
   const roll = Math.random();
   if (!initial) { if (roll > 0.95) type = 'baguette'; else if (roll > 0.78) type = 'cake'; }
@@ -536,7 +592,7 @@ function paintTrail(ant) {
       if (x < 0 || y < 0 || x >= TRAIL_COLS || y >= TRAIL_ROWS) continue;
       const idx = y * TRAIL_COLS + x;
       const prev = G.trail.get(idx);
-      const until = G.elapsed + TRAIL_LIFE;
+      const until = G.elapsed + G.rules.trailLife;
       if (!prev || prev.owner !== ant.i || until > (prev.sentUntil || 0) + 2) G.trailDirty.add(idx);
       G.trail.set(idx, { owner: ant.i, until, sentUntil: prev ? prev.sentUntil : 0 });
     }
@@ -550,8 +606,8 @@ function territory() {
 function antSpeed(ant) {
   let speed = BASE_SPEED / (1 + 0.17 * carryWeight(ant));
   const owner = trailOwnerAt(ant.x, ant.y);
-  if (owner === ant.i) speed *= 1.20;
-  else if (owner >= 0) speed *= 0.82;
+  if (owner === ant.i) speed *= G.rules.ownTrail;
+  else if (owner >= 0) speed *= G.rules.enemyTrail;
   if (ant.carry.includes('sugar')) speed *= 1.15;
   if (!ant.carry.length && G.scores[1 - ant.i] - G.scores[ant.i] >= 8) speed *= 1.12; // underdog
   if (ant.dashT > 0) speed *= DASH_MULT;
@@ -572,7 +628,7 @@ function stepAnt(ant, dt) {
     if (ant.dashCd <= 0 && ant.stun <= 0 && G.phase === 'play') {
       ant.dashBufferT = 0;
       ant.dashT = DASH_TIME; ant.dashHitT = DASH_TIME + 0.10;
-      ant.dashCd = G.scores[1 - ant.i] - G.scores[ant.i] >= 8 ? 1.6 : DASH_CD;
+      ant.dashCd = G.scores[1 - ant.i] - G.scores[ant.i] >= 8 ? Math.min(1.6, G.rules.dashCd) : G.rules.dashCd;
       const m = Math.hypot(ant.inputX, ant.inputY);
       if (ant.dashDirOverride) { ant.dashDirX = ant.dashDirOverride.x; ant.dashDirY = ant.dashDirOverride.y; ant.dashDirOverride = null; }
       else if (m > 0.15) { ant.dashDirX = ant.inputX / m; ant.dashDirY = ant.inputY / m; }
@@ -824,7 +880,7 @@ function stepGhost(ant) {
   G.scores[ant.i] = score;
 }
 function variableEvent() {
-  const kind = Math.floor(Math.random() * 3);
+  const kind = Math.floor((G.rng ? G.rng() : Math.random()) * 3);
   if (kind === 0) { // crumb shower in a random quadrant
     const qx = BLANKET.x + (Math.random() < 0.5 ? 30 : BLANKET.w - 30);
     const qy = BLANKET.y + (Math.random() < 0.5 ? 40 : BLANKET.h - 40);
@@ -866,15 +922,15 @@ function stepSim(dt) {
     if (G.croissantIdx < G.croissantAt.length && G.elapsed >= G.croissantAt[G.croissantIdx]) {
       G.croissantIdx++; spawnCroissant();
     }
-    if (!G.sugarRush && G.elapsed >= SUGAR_RUSH_AT) {
+    if (!G.sugarRush && G.elapsed >= G.rules.sugarAt) {
       G.sugarRush = true;
       G.events.push({ k: 'sugar' });
     }
-    const terrTicks = [15, 30, 45, 60];
-    if (G.terrTickIdx < terrTicks.length && G.elapsed >= terrTicks[G.terrTickIdx]) {
+    const nextTick = G.rules.rentEvery * (G.terrTickIdx + 1);
+    if (nextTick < MATCH_SECONDS && G.elapsed >= nextTick) {
       G.terrTickIdx++;
       const terr = territory();
-      const leader = terr[0] > 0.55 ? 0 : terr[1] > 0.55 ? 1 : -1;
+      const leader = terr[0] > G.rules.rentThreshold ? 0 : terr[1] > G.rules.rentThreshold ? 1 : -1;
       if (leader >= 0) { G.scores[leader] += 1; G.events.push({ k: 'terr', i: leader }); }
     }
     if (G.eventIdx < G.eventAt.length && G.elapsed >= G.eventAt[G.eventIdx]) {
@@ -921,6 +977,7 @@ function stepSim(dt) {
 
 /* ---------- bot ---------- */
 function botSkill() {
+  if (G.daily && G.rules.botSkill) return G.rules.botSkill;
   const stored = parseFloat(localStorage.getItem('ch-bot-skill'));
   return isNaN(stored) ? 0.82 : clamp(stored, 0.72, 0.94);
 }
@@ -1570,7 +1627,7 @@ function applyState(m, isStart) {
   }
   for (const [idx, owner, life] of m.trail || []) {
     if (owner < 0) G.trail.delete(idx);
-    else G.trail.set(idx, { owner, until: G.elapsed + (life || TRAIL_LIFE), sentUntil: 0 });
+    else G.trail.set(idx, { owner, until: G.elapsed + (life || G.rules.trailLife), sentUntil: 0 });
   }
   if (m.ev && m.ev.length) hostEventQueue.push(...m.ev);
   updateHud();
@@ -1682,6 +1739,44 @@ $('nameInput').addEventListener('change', () => {
   saveProfile(p);
 });
 function myName() { return (loadProfile().name || $('nameInput').value.trim() || 'Rival').slice(0, 12); }
+function todayModifier(offsetDays = 0) {
+  const d = new Date(); d.setDate(d.getDate() + offsetDays);
+  return DAILY_MODIFIERS[d.getDay()];
+}
+function weekKey() {
+  const d = new Date();
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  return monday.toISOString().slice(0, 10);
+}
+const QUESTS = [
+  { key: 'steals', target: 10, label: 'Steal 10 stacks' },
+  { key: 'croissants', target: 3, label: 'Bank 3 croissants' },
+  { key: 'wins', target: 5, label: 'Win 5 matches' }
+];
+function loadQuests(prof) {
+  if (!prof.quests || prof.quests.week !== weekKey()) {
+    prof.quests = { week: weekKey(), steals: 0, croissants: 0, wins: 0, claimed: {} };
+  }
+  return prof.quests;
+}
+function refreshDailyButton() {
+  const prof = loadProfile();
+  const n = picnicNumber();
+  const mod = todayModifier();
+  const daily = prof.daily || {};
+  const streak = daily.streak || 0;
+  const patches = (daily.patches || []).length;
+  if (daily.picnic === n && daily.done) {
+    $('dailyBtn').textContent = 'DAILY #' + n + ': ' + daily.score + ' PTS · PRACTICE';
+  } else {
+    $('dailyBtn').textContent = 'DAILY PICNIC #' + n + ' · ' + mod.name.toUpperCase();
+  }
+  $('landingTag').dataset.dailyLine = mod.line + (streak ? ' Streak ' + streak + '.' : '') +
+    (patches ? ' Patches ' + patches + '.' : '');
+  const q = loadQuests(prof);
+  $('questLine').textContent = 'Weekly quests (reset Monday): ' + QUESTS.map(qu =>
+    qu.label + ' ' + Math.min(q[qu.key], qu.target) + '/' + qu.target + (q.claimed[qu.key] ? ' ✓' : '')).join(' · ');
+}
 
 /* ---------- flow ---------- */
 function hideOverlays() {
@@ -1789,6 +1884,30 @@ function showResult() {
     checkBest('bestHaul', G.bestHaul[G.myIndex], 'NEW BEST HAUL!');
     checkBest('mostSteals', G.steals[G.myIndex], 'MOST STEALS!');
     checkBest('bestTerr', terrPct, 'BEST BLANKET!');
+    // weekly quests
+    const quests = loadQuests(prof);
+    quests.steals += G.steals[G.myIndex];
+    quests.croissants += G.griev ? G.griev.croissants[G.myIndex] : 0;
+    if (won0) quests.wins++;
+    for (const qu of QUESTS) {
+      if (quests[qu.key] >= qu.target && !quests.claimed[qu.key]) {
+        quests.claimed[qu.key] = true;
+        prof.xp += 50; xpGain += 50;
+        newBests.push('QUEST DONE: ' + qu.label + ' +50 XP');
+      }
+    }
+    // daily picnic record
+    if (G.daily && G.daily.scored) {
+      const prev = prof.daily || {};
+      const gap = G.daily.picnic - (prev.lastDonePicnic || -99);
+      const streak = (gap === 1 || gap === 2) ? (prev.streak || 0) + 1 : 1; // one grace day
+      const patches = prev.patches || [];
+      if (!patches.includes(G.daily.picnic)) patches.push(G.daily.picnic);
+      prof.daily = { picnic: G.daily.picnic, done: true, score: mine0, streak,
+        bestStreak: Math.max(prev.bestStreak || 0, streak),
+        lastDonePicnic: G.daily.picnic, patches };
+      prof.xp += 25; xpGain += 25;
+    }
     const key = opponentKey();
     prof.series[key] = prof.series[key] || { w: 0, l: 0 };
     if (won0) prof.series[key].w++; else if (G.winner !== -1) prof.series[key].l++;
@@ -1820,6 +1939,12 @@ function showResult() {
   else if (terrPct < 55) goal = 'Next goal: hold 55% of the blanket for the bonus.';
   else goal = 'Next goal: beat your best score of ' + prof.bestScore + '.';
   $('goalLine').textContent = goal;
+  const tomorrow = todayModifier(1);
+  const streakNow = (prof.daily && prof.daily.streak) || 0;
+  $('tomorrowLine').textContent = 'Tomorrow: ' + tomorrow.name + ' — ' + tomorrow.line +
+    (streakNow ? ' Streak ' + streakNow + '.' : '');
+  $('dailyShareBtn').style.display = G.daily ? '' : 'none';
+  refreshDailyButton();
   const mine = G.scores[G.myIndex], theirs = G.scores[1 - G.myIndex];
   const won = G.winner === G.myIndex, draw = G.winner === -1;
   $('resultTitle').textContent = draw ? 'DEAD HEAT' : won ? 'YOU WIN!' : 'HEISTED!';
@@ -1834,7 +1959,25 @@ function showResult() {
   AudioFX.end(won);
   if (won) spawnParticles(VW / 2, VH / 3, ['#ffd166', '#00a6a6', '#e63946', '#ffffff'], 60, 60, 1.2, 2.4);
 }
-$('playBtn').addEventListener('click', startPlay);
+$('playBtn').addEventListener('click', () => { G.daily = null; G.rules = CLASSIC_RULES; startPlay(); });
+function startDaily() {
+  const prof = loadProfile();
+  const n = picnicNumber();
+  const scored = !(prof.daily && prof.daily.picnic === n && (prof.daily.done || prof.daily.started));
+  if (scored) { // lock the attempt at start: refresh-quit cannot farm it
+    prof.daily = Object.assign({}, prof.daily, { picnic: n, started: true, done: false });
+    saveProfile(prof);
+  }
+  G.rules = Object.assign({}, CLASSIC_RULES, todayModifier());
+  G.daily = { picnic: n, scored };
+  G.ghost = null; G.humanPeer = false;
+  G.myIndex = 0; G.authority = true;
+  hideOverlays();
+  resetMatch(false);
+  toast('Daily Picnic #' + n + ' — ' + G.rules.name + '. ' + G.rules.line +
+    (scored ? ' One scored run.' : ' Practice run.'), 3600);
+}
+$('dailyBtn').addEventListener('click', startDaily);
 $('invitePlayBtn').addEventListener('click', () => {
   startPlay();
   shareInvite(myName() + ' challenges you to CRUMB HEIST — stack crumbs, steal the golden croissant:');
@@ -1857,6 +2000,18 @@ $('rematchBtn').addEventListener('click', () => {
     G.ghost = ghost;
   }
 });
+$('dailyShareBtn').addEventListener('click', () => {
+  const prof = loadProfile();
+  const mine = G.scores[G.myIndex], theirs = G.scores[1 - G.myIndex];
+  const terr = Math.round(territory()[G.myIndex] * 100);
+  const croissants = G.griev ? G.griev.croissants[G.myIndex] : 0;
+  const bar = '🟩'.repeat(Math.round(terr / 10)) + '⬜'.repeat(10 - Math.round(terr / 10));
+  const text = '🐜 CRUMB HEIST · Picnic #' + (G.daily ? G.daily.picnic : picnicNumber()) + ' · ' + G.rules.name + '\n' +
+    mine + '–' + theirs + ' vs Fran · ' + '🥐'.repeat(croissants) + (croissants ? ' ' : '') + G.steals[G.myIndex] + ' steals\n' +
+    bar + ' ' + terr + '% blanket\n' +
+    '🔥 ' + ((prof.daily && prof.daily.streak) || 1) + '-day streak · beat my ghost:';
+  shareInvite(text, ghostLink());
+});
 $('revengeBtn').addEventListener('click', () => {
   const mine = G.scores[G.myIndex], theirs = G.scores[1 - G.myIndex];
   const won = G.winner === G.myIndex;
@@ -1876,7 +2031,7 @@ $('muteBtn').addEventListener('click', () => {
 /* ---------- main loop ---------- */
 let lastFrame = performance.now(), lastBroadcast = 0, hudTick = 0, simAcc = 0;
 function frame(nowMs) {
-  refreshLandingProfile();
+  refreshLandingProfile(); refreshDailyButton();
 requestAnimationFrame(frame);
   const dt = clamp((nowMs - lastFrame) / 1000, 0, 0.05);
   lastFrame = nowMs;
