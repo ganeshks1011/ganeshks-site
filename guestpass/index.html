@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GuestPass: Stop texting the Wi-Fi password</title>
+<meta name="description" content="One link for your guests: Wi-Fi, door, parking and house rules. Make a GuestPass in 30 seconds. Free, no signup, nothing uploaded.">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GuestPass: Stop texting the Wi-Fi password">
+<meta property="og:description" content="One link for your guests: Wi-Fi, door, parking and house rules. 30 seconds, no signup, nothing uploaded.">
+<meta property="og:url" content="https://ganeshks.com/guestpass/">
+<meta property="og:image" content="https://ganeshks.com/guestpass/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GuestPass: Stop texting the Wi-Fi password">
+<meta name="twitter:description" content="One link for your guests: Wi-Fi, door, parking and house rules.">
+<meta name="twitter:image" content="https://ganeshks.com/guestpass/og.png">
+<meta name="theme-color" content="#123332">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23123332'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle' fill='%23ffb454' font-family='Georgia'%3EG%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#17201d; --muted:#5c6a64; --paper:#faf6ec; --card:#fffdf7;
+  --deep:#123332; --deep2:#0c2423; --amber:#ffb454; --amber2:#ff8a3d;
+  --line:#e7ddc8; --good:#177245; --radius:22px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.45}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 64px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 18px}
+.logo{font-weight:900;letter-spacing:.02em;font-size:20px;color:var(--deep);text-decoration:none}
+.logo span{color:var(--amber2)}
+.free{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  background:#e9f4ec;color:var(--good);padding:6px 10px;border-radius:999px}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(34px,9vw,52px);
+  line-height:1.04;margin:6px 0 12px;letter-spacing:-.01em}
+h1 em{color:var(--amber2);font-style:normal}
+.sub{font-size:18px;color:var(--muted);margin:0 0 22px}
+.pass{background:linear-gradient(150deg,var(--deep),var(--deep2));color:#fdf8ea;
+  border-radius:var(--radius);padding:22px 20px 18px;position:relative;overflow:hidden;
+  box-shadow:0 18px 40px rgba(18,51,50,.28)}
+.pass::after{content:"";position:absolute;right:-70px;top:-70px;width:190px;height:190px;
+  border-radius:50%;background:radial-gradient(circle,rgba(255,180,84,.5),transparent 70%)}
+.pass .kicker{font-size:11px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:var(--amber)}
+.pass .house{font-family:Georgia,serif;font-size:30px;line-height:1.12;margin:8px 0 4px;position:relative;z-index:1}
+.pass .when{color:#cfe0d8;font-size:15px;position:relative;z-index:1}
+.perf{border-top:2px dashed rgba(253,248,234,.35);margin:18px -20px 0;padding:16px 20px 2px;position:relative;z-index:1}
+.prow{display:flex;justify-content:space-between;gap:14px;padding:7px 0;font-size:15px}
+.prow b{color:var(--amber);font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding-top:3px;white-space:nowrap}
+.prow span{text-align:right;word-break:break-word}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;margin-top:18px;box-shadow:0 4px 18px rgba(23,32,29,.05)}
+label{display:block;font-weight:800;font-size:14px;margin:16px 0 6px}
+label:first-child{margin-top:0}
+label small{font-weight:600;color:var(--muted)}
+input,textarea{width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);
+  border-radius:14px;background:#fff;color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+input:focus,textarea:focus{outline:3px solid rgba(255,180,84,.55);border-color:var(--amber2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.grid2{grid-template-columns:1fr}}
+.btn{display:block;width:100%;border:0;cursor:pointer;font:inherit;font-weight:900;
+  font-size:18px;padding:17px 18px;border-radius:16px;text-align:center;text-decoration:none;
+  background:linear-gradient(135deg,var(--amber),var(--amber2));color:#2a1602;margin-top:14px;
+  box-shadow:0 10px 24px rgba(255,138,61,.35)}
+.btn:active{transform:translateY(1px)}
+.btn.dark{background:var(--deep);color:#fdf8ea;box-shadow:0 10px 24px rgba(18,51,50,.3)}
+.btn.ghost{background:transparent;color:var(--deep);border:1.5px solid var(--line);box-shadow:none;font-size:16px;padding:14px}
+.btn.good{background:var(--good);color:#fff;box-shadow:none}
+.note{font-size:14px;color:var(--muted);margin-top:12px}
+.privacy{background:#fff7e6;border:1px solid #f0dcb2;border-radius:16px;padding:14px 16px;font-size:14.5px;margin-top:18px}
+.privacy b{color:#7a4b00}
+.linkbox{width:100%;font-size:13px;padding:12px;border:1.5px dashed var(--line);border-radius:12px;
+  background:#fff;word-break:break-all;color:var(--muted);margin-top:12px}
+h2{font-family:Georgia,serif;font-size:26px;margin:34px 0 10px}
+.faq p{color:var(--muted);margin:6px 0 16px}
+.faq b{color:var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:14px;color:var(--muted)}
+.step b{display:block;color:var(--deep);font-size:22px;font-family:Georgia,serif}
+@media(max-width:480px){.steps{grid-template-columns:1fr}}
+.guestcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;margin-top:16px;box-shadow:0 4px 18px rgba(23,32,29,.05)}
+.guestcard .k{font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:var(--amber2)}
+.guestcard .v{font-size:21px;font-weight:800;margin:8px 0 2px;word-break:break-word}
+.guestcard .v.small{font-size:17px;font-weight:650}
+.bigcopy{font-size:20px;padding:19px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:var(--ink);
+  color:#fff;font-weight:800;padding:14px 20px;border-radius:999px;opacity:0;transition:.25s;z-index:50;
+  max-width:92vw;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.3)}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.viral{margin-top:26px;background:linear-gradient(150deg,var(--deep),var(--deep2));color:#fdf8ea;
+  border-radius:var(--radius);padding:24px 20px;text-align:center}
+.viral h2{color:#fdf8ea;margin:0 0 8px}
+.viral p{color:#cfe0d8;margin:0}
+.foot{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+.foot a{color:var(--muted)}
+.hidden{display:none!important}
+@media print{
+  body{background:#fff}.wrap{max-width:100%}
+  .top,.btn,.note,.privacy,.linkbox,h2,.faq,.steps,.viral,.foot,.editor-only{display:none!important}
+  .pass,.guestcard{box-shadow:none;border:1.5px solid #999}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="./">Guest<span>Pass</span></a>
+    <span class="free">Free &middot; No signup</span>
+  </div>
+
+  <!-- EDITOR -->
+  <main id="editor">
+    <h1>Stop texting the <em>Wi-Fi password.</em></h1>
+    <p class="sub">One link for your guests: Wi-Fi, door, parking and house rules.
+      Make it in 30 seconds, drop it in the group chat, cook in peace.</p>
+
+    <div class="pass" aria-label="Live preview of your guest pass">
+      <div class="kicker">Guest Pass</div>
+      <div class="house" id="pvHouse">Your house</div>
+      <div class="when" id="pvWhen">For your next gathering</div>
+      <div class="perf" id="pvRows"></div>
+    </div>
+
+    <div class="card">
+      <label for="fHouse">House or host name</label>
+      <input id="fHouse" maxlength="60" placeholder="Maya's place" autocomplete="off">
+      <label for="fWhen">Occasion <small>(optional)</small></label>
+      <input id="fWhen" maxlength="60" placeholder="Christmas Eve dinner, 5pm" autocomplete="off">
+      <div class="grid2">
+        <div>
+          <label for="fSsid">Wi-Fi network</label>
+          <input id="fSsid" maxlength="40" placeholder="HomeNetwork" autocomplete="off" autocapitalize="off">
+        </div>
+        <div>
+          <label for="fPw">Wi-Fi password</label>
+          <input id="fPw" maxlength="63" placeholder="CranberrySauce24" autocomplete="off" autocapitalize="off">
+        </div>
+      </div>
+      <label for="fEntry">Getting in <small>(door, gate, buzzer)</small></label>
+      <textarea id="fEntry" maxlength="240" placeholder="Gate code 4821. Please don't ring, baby sleeping. Come straight in."></textarea>
+      <label for="fPark">Parking</label>
+      <textarea id="fPark" maxlength="240" placeholder="Driveway fits 2 cars. Street parking is free on our side."></textarea>
+      <label for="fNotes">House notes <small>(shoes, pets, anything)</small></label>
+      <textarea id="fNotes" maxlength="320" placeholder="Shoes off in the foyer. Cat is indoor only. Drinks are in the blue cooler."></textarea>
+
+      <button class="btn" id="shareBtn" type="button">Send this pass to my guests</button>
+      <button class="btn dark" id="copyBtn" type="button">Copy guest link</button>
+      <div class="linkbox mono" id="linkBox"></div>
+      <p class="note" id="draftNote"></p>
+      <button class="btn ghost" id="exampleBtn" type="button">See an example pass</button>
+      <button class="btn ghost hidden" id="clearBtn" type="button">Clear saved draft</button>
+    </div>
+
+    <div class="privacy">
+      <b>Where does this go?</b> Nowhere. Your pass lives inside the link itself,
+      after the <span class="mono">#</span>, which browsers never send to a server.
+      Nothing is uploaded or stored by us. But anyone who has the link can read it,
+      so send it privately to your guests, and leave the door code blank if you
+      would rather share that in person.
+    </div>
+
+    <div class="steps">
+      <div class="step"><b>1</b>Fill in what guests always ask. Only what you want to share.</div>
+      <div class="step"><b>2</b>Send one link to the group chat instead of twenty texts.</div>
+      <div class="step"><b>3</b>Guests tap once to copy the Wi-Fi password. You keep cooking.</div>
+    </div>
+
+    <h2>Questions</h2>
+    <div class="faq">
+      <p><b>Do my guests need an app or account?</b><br>No. The link opens in any phone browser, including inside WhatsApp and Messages.</p>
+      <p><b>Is my Wi-Fi password stored somewhere?</b><br>Only inside the link you send, and in a draft saved on your own phone so you can reuse it next time. There is no server and no database.</p>
+      <p><b>What if a guest forwards the link?</b><br>They can, the same way they could forward a text with your password. Send it to people you trust, and skip the door code if that worries you.</p>
+      <p><b>Can I reuse it for the next gathering?</b><br>Yes. Your last pass is saved on this phone. Open this page, tweak the occasion, send again.</p>
+      <p><b>What is it for in March?</b><br>Game nights, birthdays, house-sitting, the cleaner, your parents visiting. Any time someone needs the Wi-Fi, the door and where to park.</p>
+    </div>
+  </main>
+
+  <!-- GUEST VIEW -->
+  <main id="guest" class="hidden">
+    <h1 id="gTitle">You're in.</h1>
+    <p class="sub" id="gSub">Everything you need for arrival, on one screen.</p>
+    <div id="gCards"></div>
+    <button class="btn dark" id="forwardBtn" type="button">Forward to someone else arriving</button>
+    <button class="btn ghost" id="printBtn" type="button">Print this pass</button>
+    <div class="viral">
+      <h2>Hosting this week?</h2>
+      <p>Make your own GuestPass in 30 seconds. Your guests will stop texting you too.</p>
+      <a class="btn" href="./">Make my GuestPass</a>
+    </div>
+  </main>
+
+  <p class="foot">GuestPass &middot; a tiny free tool from <a href="../">ganeshks.com</a><br>
+  Nothing you type is uploaded. The pass is the link.</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const FIELDS = [
+  {id:"fHouse", key:"n", label:"House"},
+  {id:"fWhen",  key:"w", label:"When"},
+  {id:"fSsid",  key:"s", label:"Wi-Fi"},
+  {id:"fPw",    key:"p", label:"Password"},
+  {id:"fEntry", key:"e", label:"Getting in"},
+  {id:"fPark",  key:"k", label:"Parking"},
+  {id:"fNotes", key:"q", label:"House notes"}
+];
+const DRAFT_KEY = "guestpass-draft-v1";
+const $ = id => document.getElementById(id);
+let toastTimer = null;
+
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function readForm(){
+  const data = {};
+  for (const f of FIELDS){
+    const v = $(f.id).value.trim();
+    if (v) data[f.key] = v;
+  }
+  return data;
+}
+function guestLink(data){
+  const params = new URLSearchParams(data);
+  return location.origin + location.pathname + "#" + params.toString();
+}
+function shareMessage(data, link){
+  const where = data.n ? " at " + data.n : "";
+  const when = data.w ? " (" + data.w + ")" : "";
+  return "Hi! Everything for arriving" + where + when +
+    " is on this one screen: Wi-Fi, door and parking, so you don't have to text me while I'm hosting: " + link;
+}
+async function copyText(text, doneMsg){
+  try{
+    await navigator.clipboard.writeText(text);
+    toast(doneMsg);
+    return true;
+  }catch(err){
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    let ok = false;
+    try{ ok = document.execCommand("copy"); }catch(e){ ok = false; }
+    ta.remove();
+    toast(ok ? doneMsg : "Copy failed. Long-press the text to copy it.");
+    return ok;
+  }
+}
+function hasContent(data){
+  return Boolean(data.s || data.p || data.e || data.k || data.q);
+}
+function renderPreview(){
+  const data = readForm();
+  $("pvHouse").textContent = data.n || "Your house";
+  $("pvWhen").textContent = data.w || "For your next gathering";
+  const rows = [];
+  if (data.s) rows.push(["Wi-Fi", data.s]);
+  if (data.p) rows.push(["Password", data.p]);
+  if (data.e) rows.push(["Getting in", data.e]);
+  if (data.k) rows.push(["Parking", data.k]);
+  if (data.q) rows.push(["Notes", data.q]);
+  $("pvRows").innerHTML = rows.length
+    ? rows.map(r => '<div class="prow"><b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + "</span></div>").join("")
+    : '<div class="prow"><span style="text-align:left;color:#cfe0d8">Fill in the form and watch your pass appear here.</span></div>';
+  $("linkBox").textContent = hasContent(data) ? guestLink(data) : "Your guest link will appear here.";
+  try{
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+    $("clearBtn").classList.toggle("hidden", !hasContent(data));
+    $("draftNote").textContent = hasContent(data)
+      ? "Saved as a draft on this phone only, so next gathering takes ten seconds."
+      : "";
+  }catch(err){ /* private mode: draft is a bonus, never a blocker */ }
+}
+function esc(s){
+  return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function loadDraft(){
+  try{
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    for (const f of FIELDS){
+      if (data[f.key]) $(f.id).value = data[f.key];
+    }
+  }catch(err){ /* ignore broken draft */ }
+}
+function initEditor(){
+  loadDraft();
+  renderPreview();
+  for (const f of FIELDS){
+    $(f.id).addEventListener("input", renderPreview);
+  }
+  $("copyBtn").addEventListener("click", () => {
+    const data = readForm();
+    if (!hasContent(data)){ toast("Add at least the Wi-Fi or door info first."); return; }
+    copyText(guestLink(data), "Guest link copied. Paste it in the group chat.");
+  });
+  $("shareBtn").addEventListener("click", async () => {
+    const data = readForm();
+    if (!hasContent(data)){ toast("Add at least the Wi-Fi or door info first."); return; }
+    const link = guestLink(data);
+    if (navigator.share){
+      try{
+        await navigator.share({title:"GuestPass", text:shareMessage(data, link), url:link});
+        return;
+      }catch(err){
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    copyText(shareMessage(data, link), "Message copied. Paste it in the group chat.");
+  });
+  $("exampleBtn").addEventListener("click", () => {
+    const demo = {n:"Maya's place", w:"Christmas Eve dinner, 5pm", s:"MayaNet",
+      p:"SugarCookie42", e:"Gate code 4821. Please don't ring, baby sleeping until 4. Come straight in.",
+      k:"Driveway fits 2 cars. Street parking is free on our side.",
+      q:"Shoes off in the foyer. Cat is indoor only. Drinks in the blue cooler."};
+    location.hash = new URLSearchParams(demo).toString();
+    location.reload();
+  });
+  $("clearBtn").addEventListener("click", () => {
+    try{ localStorage.removeItem(DRAFT_KEY); }catch(err){}
+    for (const f of FIELDS) $(f.id).value = "";
+    renderPreview();
+    toast("Draft cleared from this phone.");
+  });
+}
+function guestCard(kicker, valueHtml, buttonHtml){
+  return '<section class="guestcard"><div class="k">' + esc(kicker) + "</div>" +
+    valueHtml + (buttonHtml || "") + "</section>";
+}
+function initGuest(data){
+  $("editor").classList.add("hidden");
+  $("guest").classList.remove("hidden");
+  document.title = "GuestPass" + (data.n ? ": " + data.n : "");
+  $("gTitle").textContent = data.n ? "Welcome to " + data.n : "You're in.";
+  $("gSub").textContent = data.w
+    ? data.w + ". Everything you need for arrival, on one screen."
+    : "Everything you need for arrival, on one screen.";
+  let html = "";
+  if (data.s || data.p){
+    html += guestCard("Wi-Fi",
+      (data.s ? '<div class="v">' + esc(data.s) + "</div>" : "") +
+      (data.p ? '<div class="v mono" id="gPw">' + esc(data.p) + "</div>" : ""),
+      data.p ? '<button class="btn bigcopy" id="copyPw" type="button">Tap to copy Wi-Fi password</button>' : "");
+  }
+  if (data.e) html += guestCard("Getting in", '<div class="v small">' + esc(data.e) + "</div>");
+  if (data.k) html += guestCard("Parking", '<div class="v small">' + esc(data.k) + "</div>");
+  if (data.q) html += guestCard("House notes", '<div class="v small">' + esc(data.q) + "</div>");
+  if (!html) html = guestCard("Hmm", '<div class="v small">This pass is empty. Ask your host for a new link.</div>');
+  $("gCards").innerHTML = html;
+  const copyPw = $("copyPw");
+  if (copyPw){
+    copyPw.addEventListener("click", async () => {
+      const ok = await copyText(data.p, "Wi-Fi password copied. Paste it in Settings, Wi-Fi.");
+      if (ok){
+        copyPw.textContent = "Copied. Now paste it in Wi-Fi settings";
+        copyPw.classList.add("good");
+        setTimeout(() => {
+          copyPw.textContent = "Tap to copy Wi-Fi password";
+          copyPw.classList.remove("good");
+        }, 3200);
+      }
+    });
+  }
+  $("forwardBtn").addEventListener("click", async () => {
+    const link = location.href;
+    if (navigator.share){
+      try{
+        await navigator.share({title:"GuestPass", text:shareMessage(data, link), url:link});
+        return;
+      }catch(err){
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    copyText(shareMessage(data, link), "Message copied. Send it to whoever is arriving.");
+  });
+  $("printBtn").addEventListener("click", () => window.print());
+}
+function parseHash(){
+  if (!location.hash || location.hash.length < 2) return null;
+  const params = new URLSearchParams(location.hash.slice(1));
+  const data = {};
+  for (const f of FIELDS){
+    const v = params.get(f.key);
+    if (v) data[f.key] = v.slice(0, 400);
+  }
+  return hasContent(data) || data.n ? data : null;
+}
+const guestData = parseHash();
+if (guestData) initGuest(guestData); else initEditor();
+</script>
+</body>
+</html>
