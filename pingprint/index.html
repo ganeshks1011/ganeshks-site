@@ -419,8 +419,14 @@ function cityPoints(){
   const cityMin = new Map();
   for(const ep of answering)
     if(!cityMin.has(ep.city) || ep.ms<cityMin.get(ep.city)) cityMin.set(ep.city,ep.ms);
+  const providersPerCity = new Map();
+  for(const ep of answering){
+    if(!providersPerCity.has(ep.city)) providersPerCity.set(ep.city,new Set());
+    providersPerCity.get(ep.city).add(ep.provider);
+  }
   const diffs = new Map();
   for(const ep of answering){
+    if(providersPerCity.get(ep.city).size<2) continue;  /* no comparison possible */
     if(!diffs.has(ep.provider)) diffs.set(ep.provider,[]);
     diffs.get(ep.provider).push(ep.ms-cityMin.get(ep.city));
   }
