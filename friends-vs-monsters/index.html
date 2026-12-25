@@ -7,7 +7,7 @@
 <meta name="description" content="A 3D adventure built with Blender and Three.js. Walk the world, befriend an elephant, out-spray the monsters, buy land and sneak through the bank. Best friends win by working together.">
 <meta name="theme-color" content="#0e1a24">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1a24'/%3E%3Ccircle cx='24' cy='26' r='9' fill='%234da653'/%3E%3Ccircle cx='43' cy='24' r='7' fill='%238e6cc8'/%3E%3Cpath d='M14 50 Q32 38 50 50 L50 56 L14 56 Z' fill='%23f2c94c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/game.css?v=3">
+<link rel="stylesheet" href="css/game.css?v=4">
 <script type="importmap">
 {"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}
 </script>
@@ -80,6 +80,7 @@
     </button>
     <div class="title-row">
       <button id="continue-btn" class="btn hidden">Continue</button>
+      <button id="chapters-btn" class="btn btn-gold">Chapters</button>
       <button id="reset-btn" class="btn btn-ghost">Start over</button>
     </div>
     <div class="controls-help help-keys">
@@ -114,14 +115,110 @@
     <h2 id="menu-title">Paused</h2>
     <p id="menu-stats"></p>
     <button id="resume-btn" class="btn btn-primary btn-block">Keep playing</button>
+    <button id="menu-chapters-btn" class="btn btn-gold btn-block">Chapters</button>
     <button id="menu-home-btn" class="btn btn-block">Go home</button>
     <button id="menu-reset-btn" class="btn btn-ghost btn-block">Start over</button>
     <p class="fine">Progress saves on this device automatically.</p>
   </div>
 </section>
 
+
+<!-- Chapter select -->
+<section id="chapter-screen" class="overlay hidden">
+  <div class="panel panel-chapters">
+    <h2>Chapters</h2>
+    <div class="chapter-grid">
+      <article class="chapter-card">
+        <div class="chapter-art chapter-art-1">
+          <svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="94" cy="18" r="10" fill="#f2c94c"/><path d="M0 80 L34 34 L56 62 L76 40 L120 80 Z" fill="#4da653"/><path d="M0 80 L26 50 L48 80 Z" fill="#2f8f3e"/><rect x="52" y="52" width="18" height="14" fill="#e8dcc4"/><path d="M49 53 L61 42 L73 53 Z" fill="#a8232a"/></svg>
+        </div>
+        <div class="chapter-kicker">Chapter 1</div>
+        <h3>Friends Versus Monsters</h3>
+        <p id="ch1-status">Walk the world and befriend the elephant.</p>
+        <button id="ch1-play-btn" class="btn btn-primary btn-block">Play Chapter 1</button>
+      </article>
+      <article class="chapter-card locked" id="ch2-card">
+        <div class="chapter-art">
+          <img src="assets/chapter2-card.jpg" alt="Chapter 2 island with temple and the Giant Monster King">
+          <div class="chapter-lock" id="ch2-lock">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="#f2c94c"/><path d="M8 10 V7 a4 4 0 0 1 8 0 v3" fill="none" stroke="#f2c94c" stroke-width="2.4"/><circle cx="12" cy="14.6" r="2" fill="#4a3600"/><rect x="11.2" y="15.4" width="1.6" height="3" fill="#4a3600"/></svg>
+          </div>
+        </div>
+        <div class="chapter-kicker">Chapter 2</div>
+        <h3>The Island of the Giant Monster King</h3>
+        <p id="ch2-status">Locked. Open the bank vault to win the golden key.</p>
+        <button id="ch2-start-btn" class="btn btn-gold btn-block" disabled>Locked</button>
+      </article>
+      <article class="chapter-card locked" id="ch3-card">
+        <div class="chapter-art chapter-art-3">
+          <svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="60" cy="40" r="17" fill="none" stroke="#f2c94c" stroke-width="5"/><rect x="74" y="37" width="30" height="6" fill="#f2c94c"/><rect x="94" y="43" width="6" height="12" fill="#f2c94c"/><rect x="104" y="43" width="6" height="9" fill="#f2c94c"/></svg>
+          <div class="chapter-lock">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="#f2c94c"/><path d="M8 10 V7 a4 4 0 0 1 8 0 v3" fill="none" stroke="#f2c94c" stroke-width="2.4"/><circle cx="12" cy="14.6" r="2" fill="#4a3600"/><rect x="11.2" y="15.4" width="1.6" height="3" fill="#4a3600"/></svg>
+          </div>
+        </div>
+        <div class="chapter-kicker">Chapter 3</div>
+        <h3>Coming soon</h3>
+        <p id="ch3-status">Locked. Finish Chapter 2 first.</p>
+        <button class="btn btn-block" disabled>Locked</button>
+      </article>
+    </div>
+    <div class="panel-row">
+      <button id="chapter-close-btn" class="btn">Close</button>
+    </div>
+  </div>
+</section>
+
+<!-- Golden key unlock -->
+<section id="unlock-screen" class="overlay hidden">
+  <div class="panel panel-narrow unlock-panel">
+    <div class="unlock-key" aria-hidden="true">
+      <svg viewBox="0 0 120 80"><circle cx="34" cy="40" r="20" fill="none" stroke="#f2c94c" stroke-width="9"/><rect x="52" y="36" width="52" height="8" fill="#f2c94c"/><rect x="86" y="44" width="8" height="16" fill="#f2c94c"/><rect x="99" y="44" width="8" height="12" fill="#f2c94c"/><circle cx="34" cy="40" r="6" fill="#e05252"/></svg>
+    </div>
+    <div class="chapter-kicker">Golden key won</div>
+    <h2>Chapter 2 unlocked</h2>
+    <p>The vault held more than money. The golden key opens Chapter 2:
+       a boat ride to the island of the Giant Monster King.</p>
+    <button id="unlock-start-btn" class="btn btn-gold btn-block btn-big">Start Chapter 2</button>
+    <button id="unlock-later-btn" class="btn btn-block">Later, go home</button>
+  </div>
+</section>
+
+<!-- Chapter 2 intro -->
+<section id="ch2-intro" class="overlay hidden">
+  <div class="panel panel-intro">
+    <img class="intro-art" src="assets/chapter2-keyart.jpg"
+         alt="You and the elephant on a dock, looking at a jungle island temple where the Giant Monster King waves">
+    <div class="chapter-kicker">Chapter 2</div>
+    <h2>The Island of the Giant Monster King</h2>
+    <p>Sail to the jungle island. Walk past the waterfall to the ancient temple.
+       Solve three brain puzzles, easy first, then harder.
+       Then face the Giant Monster King, together with your elephant.</p>
+    <div class="panel-row">
+      <button id="ch2-intro-start" class="btn btn-gold btn-big">Sail to the island</button>
+      <button id="ch2-intro-back" class="btn">Back</button>
+    </div>
+  </div>
+</section>
+
+<!-- Chapter 2 complete -->
+<section id="ch2-complete" class="overlay hidden">
+  <div class="panel panel-narrow">
+    <div class="chapter-kicker">Chapter 2 complete</div>
+    <h2>Best friends win</h2>
+    <p id="ch2-complete-text"></p>
+    <div class="chapter-card locked chapter-teaser">
+      <div class="chapter-kicker">Chapter 3</div>
+      <h3>Locked</h3>
+      <p>A new lock. A new key is hiding somewhere...</p>
+    </div>
+    <button id="complete-home-btn" class="btn btn-primary btn-block">Go home</button>
+    <button id="complete-replay-btn" class="btn btn-gold btn-block">Play Chapter 2 again</button>
+    <button id="complete-chapters-btn" class="btn btn-block">Chapters</button>
+  </div>
+</section>
+
 <div id="toast" class="hidden"></div>
 
-<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>

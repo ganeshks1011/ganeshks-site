@@ -27,12 +27,14 @@ const SAVE_KEY = 'friends-vs-monsters-v1';
 const freshState = () => ({
   name: '', stage: 'title', money: 0, owned: false, pets: [], land: 1, round: 0,
   monster: 0, wonOnce: false, bankKey: false, bankBox: false, bankTools: false,
-  bankLooted: false, started: false
+  bankLooted: false, started: false,
+  ch2Unlocked: false, ch2Done: false, ch2Puzzle: 0
 });
 let S = freshState();
 try {
   const raw = localStorage.getItem(SAVE_KEY);
   if (raw) S = Object.assign(freshState(), JSON.parse(raw));
+  if (S.bankLooted) S.ch2Unlocked = true; // vault already opened in an older save
 } catch (e) { /* private mode */ }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 
@@ -1368,9 +1370,590 @@ function buildBank() {
            spawn: V3(0, 0, 4.6), heading: Math.PI };
 }
 
+
+/* ================================================================
+   CHAPTER 2: The Island of the Giant Monster King
+   Golden key from the bank vault unlocks it. Boat dock, jungle
+   island, ancient temple with three brain puzzles, boss arena.
+   ================================================================ */
+TEX.sand = canvasTex(512, (ctx, s) => {
+  ctx.fillStyle = '#e3cf9f'; ctx.fillRect(0, 0, s, s);
+  speckle(ctx, s, 5200, ['#d4ba82', '#efdfae', '#c8a96e', '#f7ecc4'], 0.7, 2.6);
+  speckle(ctx, s, 300, ['#b89a62', '#ffffff'], 1.5, 4, 0.5);
+  ctx.strokeStyle = 'rgba(160,130,80,.35)';
+  for (let i = 0; i < 60; i++) {
+    ctx.lineWidth = rand(1, 2.4); ctx.beginPath();
+    const y = rand(0, s); ctx.moveTo(0, y);
+    ctx.bezierCurveTo(s * 0.3, y + rand(-9, 9), s * 0.7, y + rand(-9, 9), s, y);
+    ctx.stroke();
+  }
+}, 26);
+TEX.templeStone = canvasTex(512, (ctx, s) => {
+  ctx.fillStyle = '#9a8f7a'; ctx.fillRect(0, 0, s, s);
+  const rows = 5, cols = 3;
+  for (let r = 0; r < rows; r++) for (let c = -1; c < cols; c++) {
+    const x = c * s / cols + (r % 2) * s / cols / 2, y = r * s / rows;
+    ctx.fillStyle = ['#a3987f', '#8f8471', '#aca086', '#978b74'][(Math.random() * 4) | 0];
+    ctx.fillRect(x + 3, y + 3, s / cols - 6, s / rows - 6);
+    speckle(ctx, s, 40, ['#7d7260', '#bab096', '#6d6350'], 0.8, 3, 0.65);
+  }
+  for (let i = 0; i < 130; i++) { // moss in the cracks
+    ctx.globalAlpha = rand(0.15, 0.5);
+    ctx.fillStyle = ['#4a6b35', '#5d7f42', '#3c5a2c'][(Math.random() * 3) | 0];
+    ctx.beginPath(); ctx.ellipse(rand(0, s), rand(0, s), rand(4, 22), rand(2, 9), rand(0, 3), 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(70,62,48,.7)'; ctx.lineWidth = 4;
+  for (let i = 0; i <= rows; i++) { ctx.beginPath(); ctx.moveTo(0, i * s / rows); ctx.lineTo(s, i * s / rows); ctx.stroke(); }
+}, 5);
+MAT.sand = std(0xf0e2bc, 0.98, 0, { map: TEX.sand, bumpMap: TEX.noiseBump, bumpScale: 0.4 });
+MAT.temple = std(0xd8cdb4, 0.94, 0, { map: TEX.templeStone, bumpMap: TEX.templeStone, bumpScale: 0.9 });
+MAT.templeDark = std(0x8a7f68, 0.96, 0, { map: TEX.templeStone, bumpMap: TEX.templeStone, bumpScale: 0.9 });
+
+function symbolTex(kind, bg = '#3d3428', fg = '#f2c94c') {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 256, 256);
+  speckle(ctx, 256, 500, ['#4c4234', '#322a20', '#5a4e3c'], 1, 3.4, 0.7);
+  ctx.strokeStyle = fg; ctx.fillStyle = fg; ctx.lineWidth = 13; ctx.lineCap = 'round';
+  const cx = 128, cy = 128;
+  if (kind === 'sun') {
+    ctx.beginPath(); ctx.arc(cx, cy, 42, 0, 7); ctx.fill();
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 58, cy + Math.sin(a) * 58);
+      ctx.lineTo(cx + Math.cos(a) * 92, cy + Math.sin(a) * 92);
+      ctx.stroke();
+    }
+  } else if (kind === 'wave') {
+    for (let r = 0; r < 3; r++) {
+      ctx.beginPath();
+      for (let x = 28; x <= 228; x += 6) {
+        const y = 78 + r * 50 + Math.sin((x - 28) / 200 * Math.PI * 2.4) * 17;
+        x === 28 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  } else if (kind === 'leaf') {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.6);
+    ctx.beginPath(); ctx.ellipse(0, 0, 46, 88, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = bg; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(0, -84); ctx.lineTo(0, 96); ctx.stroke();
+    ctx.restore();
+  } else if (kind === 'star') {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 40 : 92;
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+function clueTex(lines, symbols = []) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#453b2c'; ctx.fillRect(0, 0, 1024, 512);
+  speckle(ctx, 512, 900, ['#554832', '#382f22', '#65553e'], 1, 4, 0.7);
+  ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 12; ctx.strokeRect(20, 20, 984, 472);
+  ctx.fillStyle = '#f5e9c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines.forEach((line, i) => {
+    let size = 74;
+    ctx.font = `900 ${size}px "Avenir Next", system-ui, sans-serif`;
+    while (ctx.measureText(line).width > 920 && size > 30) {
+      size -= 5; ctx.font = `900 ${size}px "Avenir Next", system-ui, sans-serif`;
+    }
+    ctx.fillText(line, 512, 105 + i * 92);
+  });
+  symbols.forEach((kind, i) => {
+    const img = symbolTex(kind, '#453b2c', '#f2c94c').image;
+    const x = 512 + (i - (symbols.length - 1) / 2) * 210 - 80;
+    ctx.drawImage(img, x, 300, 160, 160);
+    if (i < symbols.length - 1) {
+      ctx.fillStyle = '#f2c94c'; ctx.font = '900 84px system-ui, sans-serif';
+      ctx.fillText('>', x + 185, 384);
+    }
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+function goldenKey(scale = 1) {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.1, 14, 36), MAT.gold);
+  ring.castShadow = true; g.add(ring);
+  const shaft = cyl(0.085, 0.085, 1.15, MAT.gold, 0.85, 0, 0, 14);
+  shaft.rotation.z = Math.PI / 2; g.add(shaft);
+  g.add(box(0.14, 0.42, 0.14, MAT.gold, 1.18, -0.24, 0));
+  g.add(box(0.14, 0.3, 0.14, MAT.gold, 1.42, -0.18, 0));
+  const gem = sph(0.13, std(0xe05252, 0.15, 0.1, { emissive: 0x7a1010, emissiveIntensity: 0.7 }), 0, 0, 0.1);
+  g.add(gem);
+  g.scale.setScalar(scale);
+  return g;
+}
+function crownMesh() {
+  const g = new THREE.Group();
+  const band = cyl(0.52, 0.58, 0.34, MAT.gold, 0, 0, 0, 24);
+  g.add(band);
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.52, 8), MAT.gold);
+    spike.position.set(Math.cos(a) * 0.5, 0.4, Math.sin(a) * 0.5);
+    spike.castShadow = true; g.add(spike);
+    const gem = sph(0.075, std([0xe05252, 0x4a90d9, 0x57b368, 0xef7aa8][i % 4], 0.15, 0.1,
+      { emissive: [0xe05252, 0x4a90d9, 0x57b368, 0xef7aa8][i % 4], emissiveIntensity: 0.45 }),
+      Math.cos(a) * 0.56, 0.02, Math.sin(a) * 0.56);
+    g.add(gem);
+  }
+  return g;
+}
+function palmTree(h = 6.5, lean = 0.16) {
+  const g = new THREE.Group();
+  const segs = 6;
+  let x = 0, y = 0;
+  for (let i = 0; i < segs; i++) {
+    const segH = h / segs;
+    const seg = cyl(0.17 - i * 0.014, 0.21 - i * 0.014, segH + 0.12, MAT.bark, x, y + segH / 2, 0, 10);
+    seg.rotation.z = -lean * (0.5 + i / segs);
+    g.add(seg);
+    x += Math.sin(lean * (0.5 + i / segs)) * segH;
+    y += Math.cos(lean * (0.5 + i / segs)) * segH;
+  }
+  const top = new THREE.Group(); top.position.set(x, y, 0);
+  const frondMat = std(0x9db894, 0.95, 0, { map: TEX.leafTex, side: THREE.DoubleSide, bumpMap: TEX.leafTex, bumpScale: 0.6 });
+  for (let i = 0; i < 9; i++) {
+    const frond = new THREE.Group();
+    const geo = new THREE.PlaneGeometry(0.85, 3.1, 1, 6);
+    const p = geo.attributes.position;
+    for (let j = 0; j < p.count; j++) {
+      const yy = p.getY(j);
+      p.setZ(j, -Math.pow((yy + 1.55) / 3.1, 2) * 1.15);
+      p.setX(j, p.getX(j) * (1 - Math.abs(yy) / 2.6));
+    }
+    geo.computeVertexNormals();
+    const leaf = new THREE.Mesh(geo, frondMat);
+    leaf.position.y = 1.45; leaf.castShadow = true;
+    frond.add(leaf);
+    frond.rotation.y = i / 9 * Math.PI * 2 + rand(-0.15, 0.15);
+    frond.rotation.x = rand(0.75, 1.15);
+    top.add(frond);
+  }
+  for (let i = 0; i < 4; i++) {
+    top.add(sph(0.17, std(0x6b4a2a, 0.9), rand(-0.3, 0.3), -0.22, rand(-0.3, 0.3)));
+  }
+  g.add(top);
+  return g;
+}
+function torch(x, y, z) {
+  const g = new THREE.Group();
+  g.add(cyl(0.05, 0.07, 0.85, MAT.woodDark, 0, 0, 0, 8));
+  g.add(cyl(0.16, 0.1, 0.2, MAT.black, 0, 0.5, 0, 12));
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.55, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffa63d, transparent: true, opacity: 0.92 }));
+  flame.position.y = 0.85; flame.name = 'flame';
+  g.add(flame);
+  const core = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.36, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+  core.position.y = 0.8; core.name = 'flame';
+  g.add(core);
+  g.position.set(x, y, z);
+  return g;
+}
+
+/* ----- CHAPTER 2 ISLAND ----- */
+function buildIsland() {
+  const g = new THREE.Group();
+  const colliders = [];
+  // sea + sand island + jungle grass heart
+  const sea = groundPlane(340, 340, MAT.water);
+  sea.position.y = -0.32; g.add(sea);
+  const sand = new THREE.Mesh(new THREE.CircleGeometry(37, 56), MAT.sand);
+  sand.rotation.x = -Math.PI / 2; sand.position.set(0, 0.0, 2); sand.receiveShadow = true;
+  g.add(sand);
+  const grassHeart = new THREE.Mesh(new THREE.CircleGeometry(27, 48), MAT.grass);
+  grassHeart.rotation.x = -Math.PI / 2; grassHeart.position.set(0, 0.035, -2);
+  grassHeart.receiveShadow = true; g.add(grassHeart);
+  const path = groundPlane(3.4, 62, MAT.dirt);
+  path.position.set(0, 0.06, 3); g.add(path);
+  // dock + boat behind spawn
+  const dock = new THREE.Group();
+  for (let i = 0; i < 9; i++) dock.add(box(3.2, 0.16, 0.95, MAT.wood, 0, 0.34, i * 1.02));
+  [-1.4, 1.4].forEach(x => [0.5, 4.5, 8.5].forEach(z =>
+    dock.add(cyl(0.13, 0.13, 1.3, MAT.woodDark, x, -0.1, z, 10))));
+  dock.position.set(0, 0, 36.5);
+  g.add(dock);
+  const boat = new THREE.Group();
+  const hullShape = new THREE.Shape();
+  hullShape.moveTo(-3.4, 0); hullShape.lineTo(3.4, 0); hullShape.lineTo(2.4, 1.25);
+  hullShape.lineTo(-2.4, 1.25); hullShape.closePath();
+  const hull = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(hullShape, { depth: 2.1, bevelEnabled: true, bevelSize: 0.32, bevelThickness: 0.32 }),
+    std(0x7a4a2e, 0.82, 0, { map: TEX.wood, bumpMap: TEX.wood, bumpScale: 0.6 }));
+  hull.rotation.y = Math.PI / 2; hull.position.set(1.05, 0.15, 0);
+  hull.castShadow = true; hull.receiveShadow = true;
+  boat.add(hull);
+  boat.add(box(2.0, 0.14, 5.6, MAT.wood, 0, 1.42, 0));
+  boat.add(cyl(0.09, 0.12, 5.6, MAT.woodDark, 0, 4.1, 0.3, 10));
+  const sailShape = new THREE.Shape();
+  sailShape.moveTo(0, 0); sailShape.lineTo(0, 4.4); sailShape.lineTo(2.9, 0.35); sailShape.closePath();
+  const sail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape),
+    std(0xf5eedd, 0.92, 0, { side: THREE.DoubleSide, bumpMap: TEX.fabric, bumpScale: 0.4 }));
+  sail.position.set(0.1, 1.9, 0.3); sail.rotation.y = Math.PI / 2; sail.castShadow = true;
+  boat.add(sail);
+  const flag = box(0.05, 0.42, 0.95, std(0xe05252, 0.85), 0, 6.75, -0.15);
+  boat.add(flag);
+  boat.position.set(4.6, -0.28, 41);
+  boat.rotation.y = 0.5;
+  g.add(boat);
+  // palms + jungle trees + bushes
+  const palmSpots = [[-8, 30], [9, 27], [-13, 18], [14, 14], [-10, 4], [11, -2], [-15, -8],
+    [16, -14], [-8, -18], [8.5, -20], [-19, 24], [20, 22], [-21, -2], [22, -6], [6, 33], [-6.5, 12]];
+  palmSpots.forEach(([x, z], i) => {
+    const p = palmTree(rand(5.4, 7.6), rand(0.08, 0.3));
+    p.position.set(x, 0, z); p.rotation.y = i * 2.39;
+    g.add(p); colliders.push({ x, z, r: 0.55 });
+  });
+  [[-17, 10], [18, 4], [-14, -16], [13, -22], [-22, 14], [23, 12]].forEach(([x, z], i) => {
+    const t = cloneAsset('tree');
+    t.position.set(x, 0, z); t.rotation.y = i * 1.9; t.scale.setScalar(rand(1.05, 1.45));
+    g.add(t); colliders.push({ x, z, r: 0.6 });
+  });
+  for (let i = 0; i < 26; i++) {
+    const x = rand(-24, 24), z = rand(-24, 32);
+    if (Math.abs(x) < 3.4) continue;
+    const bush = sph(rand(0.55, 1.05), i % 2 ? MAT.leaf : MAT.leafLight, x, 0.42, z, 1.15, 0.72, 1.15);
+    g.add(bush);
+  }
+  scatterGrass(g, 2200, { x0: -26, x1: 26, z0: -26, z1: 34 });
+  scatterFlowers(g, 200, { x0: -24, x1: 24, z0: -24, z1: 32 });
+  // waterfall cliff + pool (east side)
+  const cliff = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    const rock = sph(rand(1.8, 3.2), MAT.stone, rand(-2.4, 2.4), 1.2 + i * 1.05, rand(-1.4, 1.4), 1.25, 0.85, 1);
+    cliff.add(rock);
+  }
+  const fallTex = TEX.waterBump.clone();
+  fallTex.needsUpdate = true; fallTex.repeat.set(2, 5);
+  const fall = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 8.6),
+    new THREE.MeshPhysicalMaterial({ color: 0x9fd8f2, transparent: true, opacity: 0.72,
+      roughness: 0.08, bumpMap: fallTex, bumpScale: 2.2, side: THREE.DoubleSide, envMapIntensity: 1.4 }));
+  fall.position.set(-2.9, 4.1, 0); fall.rotation.y = -Math.PI / 2 + 0.35;
+  cliff.add(fall);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(4.6, 36), MAT.water);
+  pool.rotation.x = -Math.PI / 2; pool.position.set(-6.4, 0.07, 0); pool.receiveShadow = true;
+  cliff.add(pool);
+  const foam = new THREE.Mesh(new THREE.RingGeometry(1.1, 2.0, 30),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
+  foam.rotation.x = -Math.PI / 2; foam.position.set(-5.6, 0.1, 0);
+  cliff.add(foam);
+  cliff.position.set(21, 0, -10);
+  g.add(cliff);
+  colliders.push({ x: 21, z: -10, r: 4.6 }, { x: 14.6, z: -10, r: 4.4 });
+  // ancient temple facade (north end)
+  const temple = new THREE.Group();
+  const tiers = [[24, 2.2, 13], [19, 2.2, 10.5], [14.5, 2.2, 8], [10.5, 2.4, 6]];
+  tiers.forEach(([w, h, d], i) => {
+    temple.add(box(w, h, d, i % 2 ? MAT.templeDark : MAT.temple, 0, h / 2 + i * 2.15, -i * 1.15));
+  });
+  temple.add(box(6.4, 3.4, 4.6, MAT.temple, 0, 10.2, -4.2));
+  temple.add(box(7.4, 0.7, 5.4, MAT.templeDark, 0, 12.2, -4.2));
+  // doorway (dark opening) + lintel + golden key emblem
+  temple.add(box(3.1, 4.6, 0.5, std(0x14100c, 1), 0, 2.3, 6.62, false));
+  temple.add(box(4.3, 0.65, 0.8, MAT.templeDark, 0, 4.95, 6.6));
+  [-2.05, 2.05].forEach(x => temple.add(box(0.65, 4.9, 0.8, MAT.templeDark, x, 2.45, 6.6)));
+  const keyEmblem = goldenKey(0.85);
+  keyEmblem.position.set(-0.62, 6.15, 6.85);
+  temple.add(keyEmblem);
+  // steps to the door
+  for (let i = 0; i < 5; i++) {
+    temple.add(box(5.6 - i * 0.35, 0.34, 0.95, MAT.temple, 0, 0.17 + i * 0.3, 8.6 - i * 0.62));
+  }
+  // guardian statues + torches
+  [-5.6, 5.6].forEach(x => {
+    const st = new THREE.Group();
+    st.add(box(1.5, 0.7, 1.5, MAT.templeDark, 0, 0.35, 0));
+    st.add(cyl(0.52, 0.72, 1.9, MAT.temple, 0, 1.65, 0, 14));
+    st.add(sph(0.58, MAT.temple, 0, 2.95, 0, 1, 0.92, 0.95));
+    [-0.42, 0.42].forEach(hx => {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.62, 10), MAT.templeDark);
+      horn.position.set(hx, 3.55, 0); horn.rotation.z = hx > 0 ? -0.4 : 0.4;
+      horn.castShadow = true; st.add(horn);
+    });
+    [-0.2, 0.2].forEach(ex => {
+      const eye = sph(0.085, std(0xf2c94c, 0.2, 0.4, { emissive: 0x9a6a00, emissiveIntensity: 0.8 }), ex, 3.02, 0.52);
+      st.add(eye);
+    });
+    st.position.set(x, 0, 7.4);
+    temple.add(st);
+    colliders.push({ x, z: -34 + 7.4, r: 1.05 });
+  });
+  const torches = [];
+  [-3.4, 3.4].forEach(x => {
+    const t = torch(x, 1.15, 7.6);
+    temple.add(t); torches.push(t);
+  });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 1.5),
+    new THREE.MeshBasicMaterial({ map: signTex('TEMPLE OF THE MONSTER KING', '#3d3428', '#f2c94c', 1400, 245) }));
+  sign.position.set(0, 7.9, 5.35);
+  temple.add(sign);
+  // vines on the tiers
+  for (let i = 0; i < 22; i++) {
+    const vine = box(rand(0.3, 0.7), rand(1.2, 3.2), 0.12, MAT.leaf,
+      rand(-10.5, 10.5), rand(1.2, 7.6), 6.35 - Math.abs(rand(-1, 1)) * 1.4, false);
+    temple.add(vine);
+  }
+  temple.position.set(0, 0, -34);
+  g.add(temple);
+  colliders.push({ x: 0, z: -29.5, r: 3.4 });
+  // distant island silhouettes + clouds
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 + 0.7;
+    const isl = new THREE.Mesh(new THREE.ConeGeometry(rand(20, 34), rand(9, 17), 8),
+      std(0x4a7a5c, 0.95, 0, { flatShading: true }));
+    isl.position.set(Math.cos(a) * 150, 1, Math.sin(a) * 150);
+    g.add(isl);
+  }
+  const cloudMat = std(0xffffff, 1, 0, { transparent: true, opacity: 0.9 });
+  for (let i = 0; i < 12; i++) {
+    const cloud = new THREE.Group();
+    for (let j = 0; j < 4; j++) cloud.add(sph(rand(2.4, 4.6), cloudMat, j * 2.7 - 4, rand(-0.5, 0.7), rand(-1, 1), 1.4, 0.55, 1));
+    cloud.position.set(rand(-110, 110), rand(32, 50), rand(-110, 70));
+    cloud.traverse(o => { o.castShadow = false; });
+    g.add(cloud);
+  }
+  return { group: g, colliders, bounds: { x0: -25, x1: 25, z0: -26.4, z1: 36 },
+           spawn: V3(0, 0, 33), heading: Math.PI, torches, fallTex, keyEmblem };
+}
+
+/* ----- CHAPTER 2 TEMPLE: three brain puzzles ----- */
+const PUZZLE1_ORDER = ['sun', 'leaf', 'wave'];
+const PUZZLE2_SEQ = [2, 0, 3, 1, 2];
+const PUZZLE3_ANSWER = 32;
+function buildTemple() {
+  const g = new THREE.Group();
+  const colliders = [];
+  const W = 19, D = 46, H = 6.4;
+  g.add(roomShell(W, D, H, MAT.temple, MAT.templeDark, MAT.templeDark));
+  const runnerTex = TEX.carpet.clone(); runnerTex.needsUpdate = true; runnerTex.repeat.set(1, 11);
+  const runner = groundPlane(4.6, D - 3, std(0xffffff, 0.99, 0, { map: runnerTex, bumpMap: TEX.fabric, bumpScale: 0.7 }));
+  runner.position.set(0, 0.03, 0); g.add(runner);
+  // pillars + torches + banners
+  const torches = [];
+  [-7.6, 7.6].forEach(x => {
+    for (let z = -19; z <= 19; z += 6.4) {
+      const col = new THREE.Group();
+      col.add(box(1.25, 0.6, 1.25, MAT.templeDark, 0, 0.3, 0));
+      col.add(cyl(0.48, 0.56, H - 1.4, MAT.temple, 0, (H - 1.4) / 2 + 0.6, 0, 16));
+      col.add(box(1.25, 0.5, 1.25, MAT.templeDark, 0, H - 0.55, 0));
+      col.position.set(x, 0, z);
+      g.add(col);
+      colliders.push({ x, z, r: 0.85 });
+    }
+  });
+  [-6.2, 6.2].forEach(x => [-14, -2, 10, 19].forEach(z => {
+    const t = torch(x, 2.1, z);
+    g.add(t); torches.push(t);
+  }));
+  [-9.28, 9.28].forEach((x, side) => {
+    [-11, 3, 15].forEach((z, i) => {
+      const bannerM = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 3.6),
+        std([0x6a3fa0, 0xa8232a, 0x2e5a7a][i], 0.95, 0, { side: THREE.DoubleSide, bumpMap: TEX.fabric, bumpScale: 0.5 }));
+      bannerM.position.set(x, 3.6, z);
+      bannerM.rotation.y = side ? -Math.PI / 2 : Math.PI / 2;
+      g.add(bannerM);
+    });
+  });
+  /* Puzzle 1: symbol stepping tiles (zone z ~ 13) */
+  const clue1 = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 3.8),
+    new THREE.MeshBasicMaterial({ map: clueTex(['Puzzle 1: step on the symbols', 'in this order'], PUZZLE1_ORDER) }));
+  clue1.position.set(0, 3.6, 9.9);
+  g.add(clue1);
+  const tiles = [];
+  ['wave', 'sun', 'star', 'leaf'].forEach((kind, i) => {
+    const x = -6 + i * 4, z = 13;
+    const mat = std(0xffffff, 0.72, 0.05, {
+      map: symbolTex(kind), emissive: 0x000000, emissiveIntensity: 1 });
+    const tile = box(3.1, 0.22, 3.1, mat, x, 0.11, z);
+    g.add(tile);
+    const rim = box(3.4, 0.12, 3.4, MAT.brass, x, 0.05, z);
+    g.add(rim);
+    tiles.push({ kind, x, z, mat, mesh: tile, flash: 0, flashColor: 0x2f8f3e });
+  });
+  /* Puzzle 2: memory statues (zone z ~ -1) */
+  const clue2 = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 3.8),
+    new THREE.MeshBasicMaterial({ map: clueTex(['Puzzle 2: watch the statues glow,', 'then tap them in the same order']) }));
+  clue2.position.set(0, 3.6, -5.2);
+  g.add(clue2);
+  const statueColors = [0xe05252, 0x4a90d9, 0x57b368, 0xf2c94c];
+  const statues = [];
+  statueColors.forEach((color, i) => {
+    const x = -6.3 + i * 4.2, z = -1;
+    const st = new THREE.Group();
+    st.add(box(1.7, 0.8, 1.7, MAT.templeDark, 0, 0.4, 0));
+    st.add(cyl(0.58, 0.82, 2.1, MAT.temple, 0, 1.85, 0, 14));
+    st.add(sph(0.64, MAT.temple, 0, 3.25, 0, 1, 0.92, 0.95));
+    [-0.46, 0.46].forEach(hx => {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 10), MAT.templeDark);
+      horn.position.set(hx, 3.9, 0); horn.rotation.z = hx > 0 ? -0.4 : 0.4;
+      horn.castShadow = true; st.add(horn);
+    });
+    const gemMat = std(color, 0.18, 0.1, { emissive: color, emissiveIntensity: 0.12 });
+    const gem = sph(0.34, gemMat, 0, 2.15, 0.62);
+    st.add(gem);
+    [-0.22, 0.22].forEach(ex => st.add(sph(0.09, MAT.black, ex, 3.34, 0.56)));
+    st.position.set(x, 0, z);
+    g.add(st);
+    colliders.push({ x, z, r: 1.15 });
+    statues.push({ i, x, z, gemMat, color, glow: 0 });
+  });
+  /* Puzzle 3: pattern levers (zone z ~ -14) */
+  const clue3 = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.2),
+    new THREE.MeshBasicMaterial({ map: clueTex(['Puzzle 3: the king loves patterns', '2, 4, 8, 16, ... what is next?', 'Pull the right lever']) }));
+  clue3.position.set(0, 3.8, -19.6);
+  g.add(clue3);
+  const levers = [];
+  [24, 32, 20].forEach((value, i) => {
+    const x = -5 + i * 5, z = -14.5;
+    const base = new THREE.Group();
+    base.add(box(1.5, 1.0, 1.1, MAT.templeDark, 0, 0.5, 0));
+    base.add(box(1.7, 0.18, 1.3, MAT.brass, 0, 1.05, 0));
+    const pivot = new THREE.Group(); pivot.position.set(0, 1.14, 0);
+    const arm = cyl(0.07, 0.07, 1.5, MAT.steel, 0, 0.72, 0, 10);
+    pivot.add(arm);
+    pivot.add(sph(0.24, std([0xe05252, 0xf2c94c, 0x4a90d9][i], 0.3, 0.2), 0, 1.52, 0));
+    pivot.rotation.x = -0.55;
+    base.add(pivot);
+    const tag = priceTag(String(value), 0, 2.35, 0.2, 0, 1.15);
+    base.add(tag);
+    base.position.set(x, 0, z);
+    g.add(base);
+    colliders.push({ x, z, r: 1.0 });
+    levers.push({ value, x, z, pivot, pull: 0 });
+  });
+  /* golden barriers between zones + boss door */
+  const barriers = [];
+  [8.6, -6.4].forEach((z, i) => {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xf2c94c, transparent: true,
+      opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(W - 1, 4.6), mat);
+    wall.position.set(0, 2.3, z);
+    g.add(wall);
+    const frame = box(W - 0.6, 0.34, 0.34, MAT.brass, 0, 4.75, z);
+    g.add(frame);
+    const cols = [];
+    for (let x = -8; x <= 8; x += 2) cols.push({ x, z, r: 1.05, barrier: i });
+    cols.forEach(c => colliders.push(c));
+    barriers.push({ wall, mat, cols, open: false });
+  });
+  // boss door at far end
+  const door = new THREE.Group();
+  door.add(box(4.6, 5.6, 0.5, MAT.templeDark, 0, 2.8, 0));
+  door.add(box(3.4, 4.6, 0.3, std(0x2a2118, 0.9), 0, 2.3, 0.28, false));
+  const doorKey = goldenKey(1.05);
+  doorKey.position.set(-0.75, 3.6, 0.62);
+  door.add(doorKey);
+  [-2.7, 2.7].forEach(x => {
+    const t = torch(x, 1.3, 0.7);
+    door.add(t); torches.push(t);
+  });
+  const doorSign = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 1.25),
+    new THREE.MeshBasicMaterial({ map: signTex('THE GIANT MONSTER KING', '#3d3428', '#f2c94c', 1300, 240) }));
+  doorSign.position.set(0, 6.0, 0.35);
+  door.add(doorSign);
+  door.position.set(0, 0, -22.55);
+  g.add(door);
+  return { group: g, colliders, bounds: { x0: -8.6, x1: 8.6, z0: -21.6, z1: 21.6 },
+           spawn: V3(0, 0, 19.5), heading: Math.PI,
+           tiles, statues, levers, barriers, torches, doorKey };
+}
+
+/* ----- CHAPTER 2 BOSS ARENA: temple top at sunset ----- */
+function buildBoss() {
+  const g = new THREE.Group();
+  const colliders = [];
+  const floor = groundPlane(44, 40, MAT.temple);
+  g.add(floor);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(6.8, 7.25, 56),
+    std(0xf2c94c, 0.4, 0.6, { emissive: 0x6a4a00, emissiveIntensity: 0.5 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.04, -3); ring.receiveShadow = true;
+  g.add(ring);
+  const bossCarpetTex = TEX.carpet.clone(); bossCarpetTex.needsUpdate = true; bossCarpetTex.repeat.set(1, 4);
+  const carpet = groundPlane(4.6, 17, std(0xffffff, 0.99, 0, { map: bossCarpetTex, bumpMap: TEX.fabric, bumpScale: 0.7 }));
+  carpet.position.set(0, 0.03, 4); g.add(carpet);
+  // throne platform + throne
+  g.add(box(15, 1.1, 7, MAT.templeDark, 0, 0.55, -13.5));
+  g.add(box(11, 1.1, 5.4, MAT.temple, 0, 1.6, -14));
+  const throne = new THREE.Group();
+  throne.add(box(3.4, 0.8, 2.6, MAT.woodDark, 0, 0.4, 0));
+  throne.add(box(3.4, 5.4, 0.55, std(0x6a3fa0, 0.85, 0, { bumpMap: TEX.fabric, bumpScale: 0.5 }), 0, 3.2, -1.15));
+  throne.add(box(3.9, 0.6, 0.7, MAT.gold, 0, 6.1, -1.15));
+  [-1.9, 1.9].forEach(x => {
+    throne.add(cyl(0.24, 0.3, 5.6, MAT.gold, x, 2.8, -1.1, 14));
+    throne.add(sph(0.4, MAT.gold, x, 5.9, -1.1));
+  });
+  throne.position.set(0, 2.15, -15.6);
+  g.add(throne);
+  // treasure piles either side
+  [-6.4, 6.4].forEach(x => {
+    g.add(cyl(0.2, 1.5, 1.0, MAT.gold, x, 2.6, -13.8, 22));
+    for (let i = 0; i < 9; i++) {
+      g.add(cyl(0.17, 0.17, 0.04, MAT.gold, x + rand(-1.2, 1.2), 2.2 + i * 0.014, -13.8 + rand(-1, 1), 14));
+    }
+    const chest = box(1.5, 0.85, 1.0, MAT.woodDark, x * 1.28, 2.55, -12.6);
+    chest.rotation.y = rand(-0.4, 0.4);
+    g.add(chest);
+    g.add(box(1.56, 0.3, 1.06, MAT.brass, x * 1.28, 3.05, -12.6));
+  });
+  // pillars + torches around the arena
+  const torches = [];
+  [-11, 11].forEach(x => [-12, -4, 4, 12].forEach(z => {
+    const col = new THREE.Group();
+    col.add(box(1.5, 0.7, 1.5, MAT.templeDark, 0, 0.35, 0));
+    col.add(cyl(0.55, 0.66, 6.4, MAT.temple, 0, 3.9, 0, 16));
+    col.add(box(1.5, 0.6, 1.5, MAT.templeDark, 0, 7.4, 0));
+    col.position.set(x, 0, z);
+    g.add(col);
+    const t = torch(x > 0 ? x - 1.1 : x + 1.1, 2.4, z);
+    g.add(t); torches.push(t);
+  }));
+  // jungle + sea backdrop beyond the platform edge
+  const sea = groundPlane(360, 360, MAT.water);
+  sea.position.y = -7.5; g.add(sea);
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2;
+    const p = palmTree(rand(6, 9), rand(0.1, 0.3));
+    p.position.set(Math.cos(a) * rand(30, 44), -6.4, Math.sin(a) * rand(30, 44) - 4);
+    p.rotation.y = a;
+    g.add(p);
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2 + 0.5;
+    const isl = new THREE.Mesh(new THREE.ConeGeometry(rand(22, 36), rand(10, 18), 8),
+      std(0x4a7a5c, 0.95, 0, { flatShading: true }));
+    isl.position.set(Math.cos(a) * 155, -4, Math.sin(a) * 155);
+    g.add(isl);
+  }
+  const cloudMat = std(0xffd9c2, 1, 0, { transparent: true, opacity: 0.9 });
+  for (let i = 0; i < 10; i++) {
+    const cloud = new THREE.Group();
+    for (let j = 0; j < 4; j++) cloud.add(sph(rand(2.6, 5), cloudMat, j * 3 - 4.5, rand(-0.5, 0.7), rand(-1, 1), 1.45, 0.5, 1));
+    cloud.position.set(rand(-120, 120), rand(26, 44), rand(-130, 40));
+    cloud.traverse(o => { o.castShadow = false; });
+    g.add(cloud);
+  }
+  return { group: g, colliders, bounds: { x0: -10, x1: 10, z0: 4, z1: 13 },
+           spawn: V3(0, 0, 10.5), heading: Math.PI, torches };
+}
+
+
 /* ---------------- game controller ---------------- */
 const STAGE_BUILDERS = { world: buildWorld, shop: buildShop, fight: buildFight,
-  home: buildHome, inside: buildInside, bank: buildBank };
+  home: buildHome, inside: buildInside, bank: buildBank,
+  island: buildIsland, temple: buildTemple, boss: buildBoss };
 const stages = {};
 let stage = 'title';
 let stageData = null;
@@ -1389,7 +1972,7 @@ let fightWon = false, elapsed = 0, fpsCount = 0, fpsValue = 0, fpsTimer = 0;
 const input = { x: 0, y: 0, keys: {}, joyActive: false };
 let isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('is-touch');
-const isFP = () => stage === 'fight' || stage === 'bank';
+const isFP = () => stage === 'fight' || stage === 'bank' || stage === 'boss';
 
 function ensureStage(name) {
   if (!stages[name]) {
@@ -1407,7 +1990,10 @@ function setMood(name) {
     fight:  { fog: [60, 220], fogColor: 0xd8e8f4, sun: 2.85, hemi: 0.66, indoor: 0, sky: true, exposure: 1.0 },
     home:   { fog: [55, 200], fogColor: 0xcfe4f2, sun: 2.65, hemi: 0.62, indoor: 0, sky: true, exposure: 1.02 },
     inside: { fog: [26, 80], fogColor: 0xe8dcc4, sun: 0.9, hemi: 0.8, indoor: 30, sky: false, exposure: 1.06 },
-    bank:   { fog: [34, 110], fogColor: 0xe6ddcb, sun: 1.0, hemi: 0.72, indoor: 44, sky: false, exposure: 1.08 }
+    bank:   { fog: [34, 110], fogColor: 0xe6ddcb, sun: 1.0, hemi: 0.72, indoor: 44, sky: false, exposure: 1.08 },
+    island: { fog: [60, 230], fogColor: 0xd8ecd8, sun: 2.8, hemi: 0.68, indoor: 0, sky: true, exposure: 1.04 },
+    temple: { fog: [30, 95], fogColor: 0xe2d4b8, sun: 0.85, hemi: 0.66, indoor: 40, sky: false, exposure: 1.07 },
+    boss:   { fog: [55, 210], fogColor: 0xf2d8c2, sun: 2.5, hemi: 0.6, indoor: 0, sky: true, exposure: 1.03 }
   };
   const m = moods[name] || moods.world;
   scene.fog.near = m.fog[0]; scene.fog.far = m.fog[1];
@@ -1442,11 +2028,14 @@ function enterStage(name, opts = {}) {
   }
   player.velY = 0; player.grounded = true; player.pos.y = 0;
   camSnap = true;
-  camDist = name === 'inside' ? 4.3 : name === 'shop' ? 5.2 : 6.4;
-  camPitch = (name === 'shop' || name === 'inside') ? 0.14 : 0.3;
+  camDist = name === 'inside' ? 4.3 : name === 'shop' ? 5.2 : name === 'temple' ? 5.6 : 6.4;
+  camPitch = (name === 'shop' || name === 'inside') ? 0.14 : name === 'temple' ? 0.16 : 0.3;
   bannerTimer = 0; $('banner').classList.add('hidden');
+  toastTimer = 0; $('toast').classList.remove('show'); $('toast').classList.add('hidden');
   if (name === 'bank') { bankRoom = 'main'; hiding = false; chasing = false; caught = false; policeTimer = 8; }
   if (name === 'fight') setupFight();
+  if (name === 'temple') setupTemple();
+  if (name === 'boss') setupBoss();
   if (name !== 'title') { S.stage = name; S.started = true; save(); }
   placeActors(true);
   refreshUI();
@@ -1472,7 +2061,7 @@ function setupFight() {
 }
 function placeActors(snap = false) {
   if (!hero) return;
-  hero.root.visible = stage !== 'fight' && stage !== 'bank' && stage !== 'title';
+  hero.root.visible = stage !== 'fight' && stage !== 'bank' && stage !== 'boss' && stage !== 'title';
   hero.root.position.set(player.pos.x, player.pos.y, player.pos.z);
   hero.root.rotation.y = player.heading;
   hero.root.scale.setScalar(1.08);
@@ -1482,7 +2071,7 @@ function placeActors(snap = false) {
     elephant.root.position.copy(stageData.pens.elephant);
     elephant.root.rotation.y = 0.35;
     elephant.root.scale.setScalar(0.92);
-  } else if (stage === 'fight') {
+  } else if (stage === 'fight' || stage === 'boss') {
     elephant.root.position.set(player.pos.x * 0.82 - 1.85, 0, player.pos.z - 3.7);
     elephant.root.rotation.y = Math.PI - 0.28;
     elephant.root.scale.setScalar(0.7);
@@ -1493,7 +2082,7 @@ function placeActors(snap = false) {
   } else if (S.owned) {
     elephant.root.scale.setScalar(0.88);
     if (snap) {
-      elephant.root.position.set(player.pos.x + 2.5, 0, player.pos.z + 3.4);
+      elephant.root.position.set(player.pos.x - 3.1, 0, player.pos.z - 1.4);
     }
   }
   Object.entries(petActors).forEach(([pet, actor]) => {
@@ -1514,6 +2103,7 @@ function placeActors(snap = false) {
   });
   if (monster) monster.root.visible = stage === 'fight' && !fightWon;
   if (police) police.root.visible = stage === 'bank';
+  if (king) king.root.visible = stage === 'boss';
 }
 
 /* ---------------- UI ---------------- */
@@ -1533,7 +2123,7 @@ function objectiveText() {
     case 'fight': {
       if (fightWon) return `Level ${level()} complete. Best friends win. Go home.`;
       const mName = MONSTER_NAMES[(S.round * 3 + S.monster) % 6];
-      return `Level ${level()} - ${mName} monster ${S.monster + 1} of 3. Aim the crosshair, spray, dodge the spikes.`;
+      return `Level ${level()} - ${mName} monster ${S.monster + 1} of 3. Run anywhere, drag to aim, spray, dodge the spikes.`;
     }
     case 'home':
       return S.land >= 6 ? 'All land is yours. The bank is open.' :
@@ -1549,6 +2139,16 @@ function objectiveText() {
       const room = BANK_ROOMS.find(r => r.id === bankRoom).label;
       return need.length ? `${room}. Find the ${need.join(', ')}.` : `${room}. You have everything. Open the vault.`;
     }
+    case 'island':
+      return 'Chapter 2 island. Walk to the temple, together.';
+    case 'temple':
+      if (S.ch2Puzzle === 0) return 'Puzzle 1 of 3: step on the symbol tiles in the tablet order.';
+      if (S.ch2Puzzle === 1) return 'Puzzle 2 of 3: watch the statues glow, then tap them in that order.';
+      if (S.ch2Puzzle === 2) return 'Puzzle 3 of 3: 2, 4, 8, 16... pull the lever with the next number.';
+      return 'All puzzles solved. Through the big door: the Giant Monster King.';
+    case 'boss':
+      return bossWon ? 'Chapter 2 complete. Best friends win.'
+        : 'The Giant Monster King. Run anywhere, drag to aim, spray, dodge the rocks.';
     default: return '';
   }
 }
@@ -1558,19 +2158,23 @@ function refreshUI() {
   $('joy').classList.toggle('hidden', !inGame);
   $('touch-btns').classList.toggle('hidden', !inGame);
   $('progress-wrap').classList.toggle('hidden', stage !== 'world');
-  $('crosshair').classList.toggle('hidden', stage !== 'fight');
-  $('monster-bar').classList.toggle('hidden', !(stage === 'fight' && !fightWon));
-  $('action-btn').textContent = stage === 'fight' ? 'SPRAY' : 'USE';
+  $('crosshair').classList.toggle('hidden', stage !== 'fight' && stage !== 'boss');
+  $('monster-bar').classList.toggle('hidden', !((stage === 'fight' && !fightWon) || (stage === 'boss' && !bossWon)));
+  $('action-btn').textContent = (stage === 'fight' || stage === 'boss') ? 'SPRAY' : 'USE';
   $('prompt-key').textContent = isTouch ? 'TAP' : 'E';
   $('money').textContent = '$' + S.money;
   $('land-count').textContent = `Land ${S.land}/6`;
   $('hearts').innerHTML = [0, 1, 2].map(i => heartSVG(i < hearts)).join('');
-  $('hearts').style.display = stage === 'fight' ? 'flex' : 'none';
+  $('hearts').style.display = (stage === 'fight' || stage === 'boss') ? 'flex' : 'none';
   $('objective-text').textContent = objectiveText();
   if (stage === 'fight') {
     $('monster-name').textContent =
       `Level ${level()} ${MONSTER_NAMES[(S.round * 3 + S.monster) % 6]} Monster ${S.monster + 1}/3`;
     $('monster-fill').style.width = (clamp(monsterHp / monsterMaxHp(), 0, 1) * 100) + '%';
+  }
+  if (stage === 'boss') {
+    $('monster-name').textContent = 'The Giant Monster King';
+    $('monster-fill').style.width = (clamp(kingHp / kingMaxHp, 0, 1) * 100) + '%';
   }
   $('chase-wrap').classList.toggle('hidden', !(stage === 'bank' && chasing));
   refreshActions();
@@ -1639,6 +2243,8 @@ function refreshActions() {
         fadeTo(() => enterStage('fight'));
       }),
       actionButton('Pet shop', '', () => fadeTo(() => enterStage('shop'))),
+      actionButton(S.ch2Unlocked ? 'Chapter 2' : 'Chapters',
+        S.ch2Unlocked ? 'btn-gold' : '', openChapters),
       actionButton(S.land >= 6 ? 'Bank' : `Bank locked ${S.land}/6`,
         S.land >= 6 ? 'btn-gold' : '', () => {
           if (S.land < 6) { toast(`Finish all the land first. Land ${S.land} of 6.`); sfx.warn(); return; }
@@ -1655,6 +2261,22 @@ function refreshActions() {
     });
     add(actionButton(hiding ? 'Come out of closet' : 'Hide in closet', 'btn-gold', toggleCloset));
     add(actionButton('Go home', '', () => { chasing = false; hiding = false; fadeTo(() => enterStage('home')); }));
+  } else if (stage === 'island') {
+    add(
+      actionButton('Chapters', '', openChapters),
+      actionButton('Go home', '', () => fadeTo(() => enterStage('home')))
+    );
+  } else if (stage === 'temple') {
+    if (S.ch2Puzzle === 1) add(actionButton('Watch the statues', 'btn-gold', watchStatues));
+    add(
+      actionButton('Hint', '', puzzleHint),
+      actionButton('Back to island', '', () => fadeTo(() => enterStage('island')))
+    );
+  } else if (stage === 'boss') {
+    if (bossWon) add(
+      actionButton('Go home', 'btn-primary', () => fadeTo(() => enterStage('home'))),
+      actionButton('Chapters', 'btn-gold', openChapters)
+    );
   }
   bar.classList.toggle('hidden', bar.children.length === 0);
 }
@@ -1711,6 +2333,43 @@ function currentInteract() {
   if (stage === 'home' && player.pos.distanceTo(V3(0, 0, -2.6)) < 3.2) {
     return { label: 'Go inside', fn: () => fadeTo(() => enterStage('inside')) };
   }
+  if (stage === 'island') {
+    if (player.pos.distanceTo(V3(0, 0, -25.2)) < 3.6) {
+      return { label: 'Enter the temple', fn: () => fadeTo(() => {
+        enterStage('temple');
+        banner('The temple. Three brain puzzles guard the king.', 3400);
+      }, 900) };
+    }
+    if (player.pos.z > 33.5) {
+      return { label: 'Sail home', fn: () => fadeTo(() => enterStage('home')) };
+    }
+  }
+  if (stage === 'temple' && stageData.statues) {
+    for (const st of stageData.statues) {
+      if (player.pos.distanceTo(V3(st.x, 0, st.z + 1.9)) < 2.7) {
+        return { label: S.ch2Puzzle === 1 ? 'Tap this statue' : 'Stone statue', fn: () => tapStatue(st) };
+      }
+    }
+    for (const lv of stageData.levers) {
+      if (player.pos.distanceTo(V3(lv.x, 0, lv.z + 1.7)) < 2.7) {
+        return { label: `Pull lever ${lv.value}`, fn: () => pullLever(lv) };
+      }
+    }
+    if (player.pos.distanceTo(V3(0, 0, -20.4)) < 3.4) {
+      return S.ch2Puzzle >= 3
+        ? { label: 'Face the Giant Monster King', fn: () => fadeTo(() => {
+            enterStage('boss');
+            banner('The Giant Monster King. Aim, spray, dodge the rocks.', 3800);
+          }, 900) }
+        : { label: 'Locked door - solve 3 puzzles', fn: () => {
+            toast(`The king's door is locked. Puzzles solved: ${S.ch2Puzzle} of 3.`);
+            sfx.warn();
+          } };
+    }
+    if (player.pos.z > 20.2) {
+      return { label: 'Leave the temple', fn: () => fadeTo(() => enterStage('island')) };
+    }
+  }
   if (stage === 'bank') {
     const rg = stageData.roomGroups[bankRoom];
     const near = (x, z, r = 2.6) => player.pos.distanceTo(V3(rg.ox + x, 0, z)) < r;
@@ -1761,7 +2420,8 @@ function openVault() {
   S.bankLooted = true;
   S.money += 500;
   save(); sfx.coin();
-  banner('Vault opened. $500. Teamwork wins again.', 3800);
+  banner('Vault opened. $500 and a golden key. Chapter 2 is unlocked.', 4200);
+  unlockChapter2(true);
   const rg = stageData.roomGroups.main;
   particles.burst(V3(rg.ox, 1.8, -4.6), 90, 0xf2c94c, 5.5, 1.3);
   refreshUI();
@@ -1804,6 +2464,7 @@ function placePolice() {
 function doAction() {
   if (transitioning) return;
   if (stage === 'fight') { spray(); return; }
+  if (stage === 'boss') { sprayBoss(); return; }
   const it = currentInteract();
   if (it) it.fn();
   else if (stage === 'shop' && !S.owned) {
@@ -1850,7 +2511,7 @@ function isAimed() {
   const eye = V3(player.pos.x, 1.55, player.pos.z);
   const target = monsterPos().add(V3(0, 1.7, 0));
   const to = target.sub(eye).normalize();
-  return aimDirection().angleTo(to) < (isTouch ? 0.26 : 0.18);
+  return aimDirection().angleTo(to) < (isTouch ? 0.36 : 0.24);
 }
 function spray() {
   if (fightWon || sprayCooldown > 0 || transitioning) return;
@@ -1943,7 +2604,12 @@ function updateFight(dt) {
   sprayCooldown = Math.max(0, sprayCooldown - dt);
   if (elephant.hopY > 0) elephant.hopY = Math.max(0, elephant.hopY - dt * 0.9);
   elephant.trunkLift = lerp(elephant.trunkLift || 0, 0, dt * 3);
-  animateActor(elephant, dt, 0, elapsed);
+  // elephant stays right beside you wherever you run on the pitch
+  const eTarget = V3(player.pos.x - 1.55, 0, player.pos.z - 3.0);
+  const eDist = eTarget.distanceTo(elephant.root.position);
+  elephant.root.position.lerp(eTarget, Math.min(1, dt * 3.4));
+  elephant.root.rotation.y = Math.PI - 0.28;
+  animateActor(elephant, dt, clamp(eDist * 1.8, 0, 4.6), elapsed);
   // monster spike attacks
   if (spikeWarning > 0) {
     spikeWarning -= dt;
@@ -1970,7 +2636,7 @@ function updateFight(dt) {
     if (s.t >= 1) {
       scene.remove(s.mesh);
       spikes.splice(i, 1);
-      if (Math.abs(player.pos.x - s.to.x) < 0.62) hurtPlayer();
+      if (Math.abs(player.pos.x - s.to.x) < 0.62 && Math.abs(player.pos.z - s.to.z) < 0.95) hurtPlayer();
       else particles.burst(s.to, 8, 0x9fb0bc, 2, 0.5);
     }
   }
@@ -2021,6 +2687,401 @@ function updateBank(dt) {
   }
 }
 
+
+/* ---------------- chapter 2 logic ---------------- */
+let king = null;
+const pz = { step: 0, input: [], showing: false, showTimer: 0, showIdx: 0,
+             tileCooldown: 0, lastTile: null, watched: false };
+let kingHp = 14, kingMaxHp = 14, bossWon = false, bossAttackTimer = 3.6,
+    bossWarning = 0, bossRocks = [], kingFlash = 0;
+const kingPhase = () => kingHp > 9 ? 1 : kingHp > 4 ? 2 : 3;
+
+function unlockChapter2(showOverlay = true) {
+  const first = !S.ch2Unlocked;
+  S.ch2Unlocked = true;
+  save();
+  if (showOverlay && first) {
+    setTimeout(() => { $('unlock-screen').classList.remove('hidden'); sfx.good(); }, 1500);
+  }
+  refreshChapterCards();
+  return first;
+}
+function refreshChapterCards() {
+  const ch2 = $('ch2-card'), ch3 = $('ch3-card');
+  if (!ch2) return;
+  ch2.classList.toggle('locked', !S.ch2Unlocked);
+  $('ch2-lock').classList.toggle('hidden', S.ch2Unlocked);
+  $('ch2-status').textContent = !S.ch2Unlocked
+    ? 'Locked. Open the bank vault to win the golden key.'
+    : S.ch2Done ? 'Complete. The Monster King is your friend now. Play again any time.'
+    : 'Unlocked with the golden key. The boat is waiting.';
+  $('ch2-start-btn').textContent = !S.ch2Unlocked ? 'Locked'
+    : S.ch2Done ? 'Play Chapter 2 again' : 'Start Chapter 2';
+  $('ch2-start-btn').disabled = !S.ch2Unlocked;
+  if (ch3) {
+    ch3.classList.toggle('locked', !S.ch2Done);
+    $('ch3-status').textContent = S.ch2Done
+      ? 'A new lock. A new key is hiding somewhere...'
+      : 'Locked. Finish Chapter 2 first.';
+  }
+  $('ch1-status').textContent = S.bankLooted
+    ? 'Complete. Vault opened, golden key won.'
+    : S.owned ? 'In progress. Fight, buy land, sneak through the bank.'
+    : 'Walk the world and befriend the elephant.';
+}
+function openChapters() {
+  refreshChapterCards();
+  $('chapter-screen').classList.remove('hidden');
+}
+function showChapter2Intro() {
+  if (!S.ch2Unlocked) { toast('Chapter 2 is locked. Open the bank vault to win the golden key.'); sfx.warn(); return; }
+  if (!S.owned) { toast('Get the elephant first. Chapter 2 needs best friends.'); sfx.warn(); return; }
+  $('chapter-screen').classList.add('hidden');
+  $('unlock-screen').classList.add('hidden');
+  $('title-screen').classList.add('hidden');
+  $('ch2-intro').classList.remove('hidden');
+}
+function beginChapter2() {
+  $('ch2-intro').classList.add('hidden');
+  $('title-screen').classList.add('hidden');
+  if (!S.name) S.name = 'Friend';
+  S.started = true; save();
+  fadeTo(() => {
+    enterStage('island');
+    banner('Chapter 2. The island of the Giant Monster King.', 3600);
+  }, 900);
+}
+function setupTemple() {
+  pz.step = 0; pz.input = []; pz.showing = false; pz.watched = false;
+  pz.lastTile = null; pz.tileCooldown = 0;
+  if (!stageData.tiles) return;
+  stageData.tiles.forEach(t => { t.flash = 0; t.mat.emissive.set(0x000000); });
+  stageData.statues.forEach(s => { s.glow = 0; s.gemMat.emissiveIntensity = 0.12; });
+  stageData.levers.forEach(l => { l.pull = 0; l.pivot.rotation.x = -0.55; });
+  stageData.barriers.forEach((b, i) => setBarrier(i, S.ch2Puzzle > i, true));
+}
+function setBarrier(i, open, instant = false) {
+  const b = stageData.barriers[i];
+  if (!b) return;
+  b.open = open;
+  b.wall.visible = !open;
+  stageData.colliders = stageData.colliders.filter(c => c.barrier !== i);
+  if (!open) b.cols.forEach(c => stageData.colliders.push(c));
+  if (open && !instant) {
+    particles.burst(V3(0, 2.4, b.wall.position.z), 70, 0xf2c94c, 5, 1.2);
+    sfx.good();
+  }
+}
+function solvePuzzle(n) {
+  if (S.ch2Puzzle < n) {
+    S.ch2Puzzle = n;
+    const gain = [0, 50, 75, 100][n];
+    S.money += gain;
+    save();
+    banner(n < 3
+      ? `Puzzle ${n} solved. +$${gain}. The golden gate opens.`
+      : `Puzzle 3 solved. +$${gain}. The king's door is open.`, 3600);
+    if (n < 3) setBarrier(n - 1, true);
+    particles.burst(player.pos.clone().add(V3(0, 1.8, 0)), 60, 0xf2c94c, 4.6, 1.1);
+    sfx.coin();
+  }
+  refreshUI();
+}
+function puzzleHint() {
+  if (S.ch2Puzzle === 0) toast('Hint: the stone tablet shows the order. Sun, then leaf, then wave.', 4200);
+  else if (S.ch2Puzzle === 1) toast('Hint: tap Watch the statues, remember the colors, then tap statues in that order.', 4600);
+  else if (S.ch2Puzzle === 2) toast('Hint: each number doubles. 2, 4, 8, 16, then double 16.', 4200);
+  else toast('All puzzles solved. The king is through the big door.', 3600);
+}
+function stepOnTile(tile) {
+  if (S.ch2Puzzle >= 1) return;
+  const want = PUZZLE1_ORDER[pz.step];
+  if (tile.kind === want) {
+    tile.flash = 0.9; tile.flashColor = 0x2f8f3e;
+    beep(620 + pz.step * 160, 0.16, 'sine', 0.07);
+    pz.step++;
+    if (pz.step >= PUZZLE1_ORDER.length) { pz.step = 0; solvePuzzle(1); }
+    else toast(`Right. ${pz.step} of ${PUZZLE1_ORDER.length}. What is next?`, 1800);
+  } else {
+    tile.flash = 0.9; tile.flashColor = 0xc23b2a;
+    sfx.warn();
+    pz.step = 0;
+    toast('Not that one. No harm done. Start the order again: sun first.', 2800);
+  }
+  refreshUI();
+}
+function watchStatues() {
+  if (S.ch2Puzzle !== 1 || pz.showing) return;
+  pz.showing = true; pz.showIdx = 0; pz.showTimer = 0.55; pz.input = []; pz.watched = true;
+  banner('Watch the statues glow.', 1600);
+}
+function tapStatue(statue) {
+  if (S.ch2Puzzle !== 1) { toast('The statue hums quietly. Its puzzle is already solved.'); return; }
+  if (pz.showing) { toast('Watch first, then tap.'); return; }
+  if (!pz.watched) { watchStatues(); return; }
+  statue.glow = 0.85;
+  beep(440 + statue.i * 140, 0.18, 'triangle', 0.07);
+  pz.input.push(statue.i);
+  const k = pz.input.length - 1;
+  if (pz.input[k] !== PUZZLE2_SEQ[k]) {
+    sfx.warn();
+    pz.input = [];
+    toast('That order is not right. Watch again, then tap slowly.', 3000);
+    return;
+  }
+  if (pz.input.length >= PUZZLE2_SEQ.length) { pz.input = []; solvePuzzle(2); }
+  else toast(`Right. ${pz.input.length} of ${PUZZLE2_SEQ.length}.`, 1500);
+  refreshUI();
+}
+function pullLever(lever) {
+  if (S.ch2Puzzle >= 3) { toast('The lever is already pulled. The door is open.'); return; }
+  lever.pull = 1;
+  if (lever.value === PUZZLE3_ANSWER) {
+    beep(760, 0.2, 'sine', 0.07);
+    setTimeout(() => solvePuzzle(3), 450);
+  } else {
+    sfx.warn();
+    toast(`${lever.value} is not next. Think: 2, 4, 8, 16... each one doubles.`, 3200);
+  }
+}
+function updateTemple(dt) {
+  if (!stageData.tiles) return;
+  // torch flames flicker
+  stageData.torches.forEach((t, i) => {
+    t.traverse(o => {
+      if (o.name === 'flame') {
+        const s = 1 + Math.sin(elapsed * 13 + i * 2.1) * 0.16;
+        o.scale.set(s, 1 + Math.sin(elapsed * 17 + i) * 0.2, s);
+      }
+    });
+  });
+  stageData.tiles.forEach(t => {
+    if (t.flash > 0) {
+      t.flash -= dt;
+      t.mat.emissive.set(t.flashColor);
+      t.mat.emissiveIntensity = Math.max(0, t.flash) * 0.85;
+    } else t.mat.emissiveIntensity = 0;
+  });
+  pz.tileCooldown = Math.max(0, pz.tileCooldown - dt);
+  if (S.ch2Puzzle < 1 && pz.tileCooldown <= 0) {
+    const tile = stageData.tiles.find(t =>
+      Math.hypot(player.pos.x - t.x, player.pos.z - t.z) < 1.45);
+    if (tile && tile !== pz.lastTile) {
+      pz.lastTile = tile;
+      pz.tileCooldown = 0.55;
+      stepOnTile(tile);
+    } else if (!tile) pz.lastTile = null;
+  }
+  // statue sequence playback
+  if (pz.showing) {
+    pz.showTimer -= dt;
+    if (pz.showTimer <= 0) {
+      if (pz.showIdx < PUZZLE2_SEQ.length) {
+        const st = stageData.statues[PUZZLE2_SEQ[pz.showIdx]];
+        st.glow = 0.8;
+        beep(440 + st.i * 140, 0.2, 'triangle', 0.065);
+        pz.showIdx++;
+        pz.showTimer = 0.78;
+      } else {
+        pz.showing = false;
+        banner('Your turn. Tap the statues in that order.', 2400);
+      }
+    }
+  }
+  stageData.statues.forEach(s => {
+    s.glow = Math.max(0, s.glow - dt);
+    s.gemMat.emissiveIntensity = 0.12 + (s.glow > 0 ? Math.sin(Math.min(1, s.glow / 0.8) * Math.PI) * 2.4 : 0);
+  });
+  stageData.levers.forEach(l => {
+    const target = l.pull > 0 ? 0.55 : -0.55;
+    l.pivot.rotation.x = lerp(l.pivot.rotation.x, target, Math.min(1, dt * 7));
+    if (l.pull > 0) {
+      l.pull -= dt * 0.55;
+      if (l.pull <= 0 && !(S.ch2Puzzle >= 3 && l.value === PUZZLE3_ANSWER)) l.pull = 0;
+      if (S.ch2Puzzle >= 3 && l.value === PUZZLE3_ANSWER) l.pull = 1;
+    }
+  });
+  if (stageData.doorKey) {
+    stageData.doorKey.rotation.y = Math.sin(elapsed * 1.3) * 0.35;
+    stageData.doorKey.position.y = 3.6 + Math.sin(elapsed * 2) * 0.08;
+  }
+  stageData.barriers.forEach(b => {
+    if (!b.open) b.mat.opacity = 0.28 + Math.sin(elapsed * 3.2) * 0.09;
+  });
+}
+function updateIsland(dt) {
+  if (stageData.fallTex) stageData.fallTex.offset.y = -(elapsed * 0.55 % 1);
+  if (stageData.keyEmblem) stageData.keyEmblem.rotation.y = Math.sin(elapsed * 1.2) * 0.3;
+  stageData.torches.forEach((t, i) => {
+    t.traverse(o => {
+      if (o.name === 'flame') {
+        const s = 1 + Math.sin(elapsed * 13 + i * 2.4) * 0.16;
+        o.scale.set(s, 1 + Math.sin(elapsed * 16 + i) * 0.2, s);
+      }
+    });
+  });
+  const d = Math.max(0, player.pos.z + 26.4);
+  $('objective-text').textContent = d > 3
+    ? `Walk to the temple, ${(S.name || 'friend').trim() || 'friend'}. ${Math.floor(d)} m to the door.`
+    : 'The temple door. Tap USE to go inside, together.';
+}
+
+/* ----- boss: the Giant Monster King ----- */
+function setupBoss() {
+  hearts = 3;
+  kingMaxHp = 14; kingHp = kingMaxHp;
+  bossWon = false;
+  bossAttackTimer = 3.8;
+  bossWarning = 0;
+  bossRocks.forEach(r => scene.remove(r.mesh));
+  bossRocks = [];
+  if (king) king.root.visible = true;
+}
+function kingPos() {
+  const speed = [0, 0.42, 0.62, 0.85][kingPhase()];
+  const x = Math.sin(elapsed * speed) * 4.6;
+  return V3(x, 2.15, -11.6);
+}
+function isAimedKing() {
+  if (!king || bossWon) return false;
+  const eye = V3(player.pos.x, 1.62, player.pos.z);
+  const target = kingPos().add(V3(0, 4.4, 0));
+  const to = target.sub(eye).normalize();
+  return aimDirection().angleTo(to) < (isTouch ? 0.4 : 0.28);
+}
+function sprayBoss() {
+  if (bossWon || sprayCooldown > 0 || transitioning) return;
+  sprayCooldown = 0.42;
+  sfx.spray();
+  elephant.hopY = 0.22;
+  if (elephant.parts.trunk0) elephant.trunkLift = -0.85;
+  const origin = elephant.root.position.clone().add(V3(0, 1.9, -1.5));
+  const dir = aimDirection();
+  particles.spawn(origin, dir, 52, 0x7fd4ff, 19, 0.16, 0.95, -3.5, 0.16);
+  particles.spawn(origin, dir, 20, 0xd8f4ff, 14, 0.3, 0.8, -3, 0.13);
+  if (isAimedKing()) {
+    kingHp--;
+    kingFlash = 0.28;
+    const kp = kingPos().add(V3(0, 4.4, 0));
+    particles.burst(kp, 30, 0xbfe8ff, 4.4, 0.8);
+    if (kingHp <= 0) winBoss();
+    else {
+      if (kingHp === 9) banner('The king is getting faster. Keep moving.', 2400);
+      if (kingHp === 4) banner('Almost there. Best friends, together.', 2400);
+      refreshUI();
+    }
+  }
+}
+function launchRocks() {
+  const from = kingPos().add(V3(0, 5.4, 0));
+  const count = [0, 3, 5, 7][kingPhase()];
+  for (let i = 0; i < count; i++) {
+    const off = (i - (count - 1) / 2) * 1.55;
+    const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(0.3, 0.46), 0), MAT.stone);
+    mesh.castShadow = true;
+    mesh.position.copy(from).add(V3(off * 0.35, rand(0, 0.5), 0));
+    scene.add(mesh);
+    bossRocks.push({ mesh, from: mesh.position.clone(),
+      to: V3(player.pos.x + off, 1.2, player.pos.z), t: 0,
+      dur: [0, 1.35, 1.15, 0.95][kingPhase()], spin: rand(2, 5) });
+  }
+  sfx.warn();
+}
+function hurtPlayerBoss() {
+  hearts--;
+  sfx.hurt();
+  $('hurt').style.opacity = '1';
+  setTimeout(() => { $('hurt').style.opacity = '0'; }, 260);
+  if (hearts <= 0) {
+    hearts = 3;
+    banner('Ouch. Hearts back to 3. The king waits. Try again, together.', 3200);
+  } else {
+    toast(`A rock hit you. ${hearts} heart${hearts === 1 ? '' : 's'} left. Strafe to dodge.`);
+  }
+  refreshUI();
+}
+function winBoss() {
+  bossWon = true;
+  const firstWin = !S.ch2Done;
+  S.ch2Done = true;
+  const gain = firstWin ? 750 : 250;
+  S.money += gain;
+  save();
+  const kp = kingPos().add(V3(0, 4.6, 0));
+  particles.burst(kp, 110, 0xf2c94c, 6.5, 1.4);
+  particles.burst(kp, 60, 0xffffff, 4.6, 1.1);
+  particles.burst(player.pos.clone().add(V3(0, 2, 0)), 70, 0x8ee6a0, 5, 1.2);
+  sfx.coin();
+  banner(`The Giant Monster King is soaked. +$${gain}. Chapter 2 complete.`, 4200);
+  $('ch2-complete-text').textContent =
+    `The king shakes off the water and laughs. "Best friends win," he says. ` +
+    `He gives ${((S.name || 'you').trim() || 'you')} and the elephant $${gain} of treasure. ` +
+    `Chapter 3 is locked... a new key is hiding somewhere.`;
+  refreshChapterCards();
+  refreshUI();
+  setTimeout(() => { if (stage === 'boss') { $('toast').classList.add('hidden'); $('ch2-complete').classList.remove('hidden'); } }, 2200);
+}
+function updateBoss(dt) {
+  sprayCooldown = Math.max(0, sprayCooldown - dt);
+  if (elephant.hopY > 0) elephant.hopY = Math.max(0, elephant.hopY - dt * 0.9);
+  elephant.trunkLift = lerp(elephant.trunkLift || 0, 0, dt * 3);
+  const eTarget = V3(player.pos.x - 1.55, 0, player.pos.z - 3.0);
+  const eDist = eTarget.distanceTo(elephant.root.position);
+  elephant.root.position.lerp(eTarget, Math.min(1, dt * 3.4));
+  elephant.root.rotation.y = Math.PI - 0.28;
+  animateActor(elephant, dt, clamp(eDist * 1.8, 0, 4.6), elapsed);
+  stageData.torches.forEach((t, i) => {
+    t.traverse(o => {
+      if (o.name === 'flame') {
+        const s = 1 + Math.sin(elapsed * 13 + i * 1.7) * 0.16;
+        o.scale.set(s, 1 + Math.sin(elapsed * 16 + i) * 0.2, s);
+      }
+    });
+  });
+  if (!king) return;
+  const kp = kingPos();
+  king.root.position.copy(kp);
+  king.baseY = kp.y;
+  const baseScale = 2.55;
+  kingFlash = Math.max(0, kingFlash - dt);
+  const pulse = bossWarning > 0 ? Math.sin(elapsed * 24) * 0.045 : 0;
+  king.root.scale.setScalar(baseScale * (1 + pulse + kingFlash * 0.35));
+  king.root.rotation.y = Math.atan2(player.pos.x - kp.x, player.pos.z - kp.z);
+  animateActor(king, dt, bossWon ? 0 : 2.0, elapsed);
+  if (bossWon) return;
+  if (bossWarning > 0) {
+    bossWarning -= dt;
+    if (bossWarning <= 0) {
+      launchRocks();
+      bossAttackTimer = [0, 4.4, 3.6, 2.9][kingPhase()];
+    }
+  } else {
+    bossAttackTimer -= dt;
+    if (bossAttackTimer <= 0) {
+      bossWarning = 1.05;
+      banner('Rocks coming. Move to dodge.', 1200);
+      sfx.warn();
+    }
+  }
+  for (let i = bossRocks.length - 1; i >= 0; i--) {
+    const r = bossRocks[i];
+    r.t += dt / r.dur;
+    const t = Math.min(1, r.t);
+    r.mesh.position.lerpVectors(r.from, r.to, t);
+    r.mesh.position.y += Math.sin(t * Math.PI) * 2.6;
+    r.mesh.rotation.x += dt * r.spin;
+    r.mesh.rotation.z += dt * r.spin * 0.7;
+    if (r.t >= 1) {
+      scene.remove(r.mesh);
+      bossRocks.splice(i, 1);
+      if (Math.abs(player.pos.x - r.to.x) < 0.66 && Math.abs(player.pos.z - r.to.z) < 0.95) hurtPlayerBoss();
+      else particles.burst(r.to, 10, 0x9a8f7a, 2.4, 0.5);
+    }
+  }
+  $('crosshair').classList.toggle('aimed', isAimedKing());
+}
+
+
 /* ---------------- movement + collision ---------------- */
 function collide(pos) {
   const b = stage === 'bank'
@@ -2050,16 +3111,34 @@ function updatePlayer(dt) {
   if (mag > 1) { ix /= mag; iy /= mag; }
   const running = k['shift'] ? 1.55 : 1;
 
-  if (stage === 'fight') {
-    // strafe to dodge (joystick / A,D); arrows and drag aim
-    const strafe = input.x + (k['a'] ? -1 : 0) + (k['d'] ? 1 : 0);
-    player.pos.x = clamp(player.pos.x + clamp(strafe,-1,1) * 6.4 * dt * running, -8, 8);
-    if (Math.abs(input.y) > 0.12) lookPitch = clamp(lookPitch - input.y * dt * 0.9, -0.5, 0.55);
-    if (k['arrowleft']) lookYaw += dt * 1.5;
-    if (k['arrowright']) lookYaw -= dt * 1.5;
-    if (k['arrowup']) lookPitch = clamp(lookPitch + dt * 1.1, -0.5, 0.55);
-    if (k['arrowdown']) lookPitch = clamp(lookPitch - dt * 1.1, -0.5, 0.55);
-    player.speed = Math.abs(strafe) * 6.4;
+  if (stage === 'fight' || stage === 'boss') {
+    // FULL movement around the arena: joystick / WASD move relative to
+    // where you are looking; drag (or arrow keys) aims the crosshair.
+    let mx = input.x, my = input.y;
+    if (k['a']) mx -= 1;
+    if (k['d']) mx += 1;
+    if (k['w']) my -= 1;
+    if (k['s']) my += 1;
+    const mm = Math.hypot(mx, my);
+    if (mm > 1) { mx /= mm; my /= mm; }
+    const fwd = V3(Math.sin(lookYaw), 0, Math.cos(lookYaw));
+    const right = V3(-fwd.z, 0, fwd.x);
+    const move = fwd.multiplyScalar(-my).add(right.multiplyScalar(mx));
+    const spd = 6.2 * running;
+    player.pos.add(move.multiplyScalar(spd * dt));
+    if (stage === 'boss') {
+      player.pos.x = clamp(player.pos.x, -9.4, 9.4);
+      player.pos.z = clamp(player.pos.z, -0.5, 13);
+    } else {
+      player.pos.x = clamp(player.pos.x, -11, 11);
+      player.pos.z = clamp(player.pos.z, -3.2, 13.5);
+    }
+    if (k['arrowleft']) lookYaw += dt * 1.7;
+    if (k['arrowright']) lookYaw -= dt * 1.7;
+    if (k['arrowup']) lookPitch = clamp(lookPitch + dt * 1.2, -0.55, 0.65);
+    if (k['arrowdown']) lookPitch = clamp(lookPitch - dt * 1.2, -0.55, 0.65);
+    player.speed = Math.min(1, mm) * spd;
+    player.heading = lookYaw;
     updateGravity(dt);
     return;
   }
@@ -2096,7 +3175,7 @@ function updatePlayer(dt) {
     animateActor(hero, dt, player.speed, elapsed);
   }
   // elephant follows its friend
-  if (S.owned && elephant.root.visible && stage !== 'fight' && stage !== 'shop') {
+  if (S.owned && elephant.root.visible && stage !== 'fight' && stage !== 'boss' && stage !== 'shop') {
     const back = V3(player.pos.x - Math.sin(player.heading) * 3.6 + Math.cos(player.heading) * 2.5, 0,
                     player.pos.z - Math.cos(player.heading) * 3.6 - Math.sin(player.heading) * 2.5);
     const d = back.clone().sub(elephant.root.position); d.y = 0;
@@ -2150,22 +3229,24 @@ function updateCamera(dt) {
   }
   if (isFP()) {
     const bobY = player.speed > 0.4 ? Math.sin(elapsed * 9.5) * 0.035 : 0;
-    const eyeH = stage === 'fight' ? 1.62 : 1.42;
+    const eyeH = (stage === 'fight' || stage === 'boss') ? 1.62 : 1.42;
     camera.position.set(player.pos.x, eyeH + bobY + player.pos.y, player.pos.z);
     const dir = aimDirection();
     camera.lookAt(camera.position.clone().add(dir));
     indoorLight.position.set(player.pos.x, 3.6, player.pos.z);
+    sun.position.set(player.pos.x + 34, 46, player.pos.z - 30);
+    sun.target.position.copy(player.pos);
     return;
   }
   // third person with smoothing + inertia
   const back = V3(Math.sin(camYaw), 0, Math.cos(camYaw)).multiplyScalar(-camDist);
   const desired = V3(player.pos.x + back.x, 2.75 + camPitch * 4.2, player.pos.z + back.z);
   desired.y = Math.max(1.15, desired.y);
-  if (stage === 'shop' || stage === 'inside') {
+  if (stage === 'shop' || stage === 'inside' || stage === 'temple') {
     const b = stageData.bounds;
     desired.x = clamp(desired.x, b.x0 - 0.4, b.x1 + 0.4);
     desired.z = clamp(desired.z, b.z0 - 0.4, b.z1 + 0.4);
-    desired.y = Math.min(desired.y, stage === 'inside' ? 2.25 : 2.7);
+    desired.y = Math.min(desired.y, stage === 'inside' ? 2.25 : stage === 'temple' ? 4.6 : 2.7);
   }
   camera.position.lerp(desired, camSnap ? 1 : Math.min(1, dt * 5.2));
   camSnap = false;
@@ -2199,6 +3280,9 @@ function simulate(dt) {
     if (stage === 'world') updateWorld(dt);
     if (stage === 'fight') updateFight(dt);
     if (stage === 'bank') updateBank(dt);
+    if (stage === 'island') updateIsland(dt);
+    if (stage === 'temple') updateTemple(dt);
+    if (stage === 'boss') updateBoss(dt);
     // interact prompt
     const it = currentInteract();
     const prompt = $('prompt');
@@ -2206,7 +3290,7 @@ function simulate(dt) {
       $('prompt-text').textContent = it.label;
       prompt.classList.remove('hidden');
     } else prompt.classList.add('hidden');
-    if (stage === 'bank' || stage === 'shop' || stage === 'home') {
+    if (stage === 'bank' || stage === 'shop' || stage === 'home' || stage === 'temple' || stage === 'boss') {
       $('objective-text').textContent = objectiveText();
     }
   }
@@ -2246,6 +3330,7 @@ addEventListener('keydown', e => {
   if (key === 'escape') {
     $('map-screen').classList.add('hidden');
     $('menu-screen').classList.add('hidden');
+    $('chapter-screen').classList.add('hidden');
   }
 });
 addEventListener('keyup', e => { input.keys[e.key.toLowerCase()] = false; });
@@ -2300,7 +3385,11 @@ addEventListener('pointerdown', e => {
   unlockAudio();
   if (dragId !== null || stage === 'title' || isControlTarget(e.target)) return;
   if (!$('map-screen').classList.contains('hidden') ||
-      !$('menu-screen').classList.contains('hidden')) return;
+      !$('menu-screen').classList.contains('hidden') ||
+      !$('chapter-screen').classList.contains('hidden') ||
+      !$('ch2-intro').classList.contains('hidden') ||
+      !$('unlock-screen').classList.contains('hidden') ||
+      !$('ch2-complete').classList.contains('hidden')) return;
   dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY;
   dragTouch = e.pointerType === 'touch'; camVelYaw = 0; camVelPitch = 0; dragT = e.timeStamp;
 }, { passive: true });
@@ -2396,6 +3485,8 @@ function startGame(continueSave) {
   const target = continueSave && S.stage && S.stage !== 'title' ? S.stage : 'world';
   if (target === 'fight' && !S.owned) { enterStage('shop'); return; }
   if (target === 'bank' && S.land < 6) { enterStage('home'); return; }
+  if (['island', 'temple', 'boss'].includes(target) && !S.ch2Unlocked) { enterStage('home'); return; }
+  if (['island', 'temple', 'boss'].includes(target) && !S.owned) { enterStage('shop'); return; }
   enterStage(target);
   if (target === 'world') banner(`Hello ${S.name}. Walk to the field.`, 3200);
 }
@@ -2442,6 +3533,37 @@ bindTap($('buy-land-btn'), () => {
   refreshUI();
 });
 bindTap($('map-close-btn'), () => $('map-screen').classList.add('hidden'));
+bindTap($('chapters-btn'), openChapters);
+bindTap($('menu-chapters-btn'), () => { $('menu-screen').classList.add('hidden'); openChapters(); });
+bindTap($('chapter-close-btn'), () => $('chapter-screen').classList.add('hidden'));
+bindTap($('ch1-play-btn'), () => {
+  $('chapter-screen').classList.add('hidden');
+  $('title-screen').classList.add('hidden');
+  if (!S.name) S.name = ($('name-input').value.trim() || 'Friend');
+  S.started = true; save();
+  fadeTo(() => enterStage(S.owned ? 'home' : 'world'));
+});
+bindTap($('ch2-start-btn'), showChapter2Intro);
+bindTap($('unlock-start-btn'), showChapter2Intro);
+bindTap($('unlock-later-btn'), () => {
+  $('unlock-screen').classList.add('hidden');
+  if (stage === 'bank') fadeTo(() => enterStage('home'));
+});
+bindTap($('ch2-intro-start'), beginChapter2);
+bindTap($('ch2-intro-back'), () => { $('ch2-intro').classList.add('hidden'); openChapters(); });
+bindTap($('complete-home-btn'), () => {
+  $('ch2-complete').classList.add('hidden');
+  fadeTo(() => enterStage('home'));
+});
+bindTap($('complete-replay-btn'), () => {
+  $('ch2-complete').classList.add('hidden');
+  S.ch2Puzzle = 0; save();
+  fadeTo(() => enterStage('island'));
+});
+bindTap($('complete-chapters-btn'), () => {
+  $('ch2-complete').classList.add('hidden');
+  openChapters();
+});
 function refreshTitleButtons() {
   const hasSave = S.started && S.name;
   $('continue-btn').classList.toggle('hidden', !hasSave);
@@ -2459,8 +3581,25 @@ async function boot() {
   elephant = makeActor('elephant');
   monster = makeActor('monster');
   police = makeActor('police');
+  king = makeActor('monster');
+  king.root.traverse(o => {
+    if (o.isMesh && o.material && o.material.name === 'monster_hide') {
+      o.material = o.material.clone();
+      o.material.color.set(0x6a3fa0);
+    }
+    if (o.isMesh && o.material && o.material.name === 'monster_belly') {
+      o.material = o.material.clone();
+      o.material.color.set(0xe8d9f2);
+    }
+  });
+  const kingCrown = crownMesh();
+  kingCrown.position.set(0, 2.42, 0);
+  kingCrown.rotation.z = 0.07;
+  king.root.add(kingCrown);
+  king.root.scale.setScalar(2.55);
+  king.root.visible = false;
   ['cat', 'dog', 'owl'].forEach(pet => { petActors[pet] = makeActor(pet); });
-  [hero, elephant, monster, police, ...Object.values(petActors)]
+  [hero, elephant, monster, police, king, ...Object.values(petActors)]
     .forEach(a => scene.add(a.root));
   ensureStage('world');
   Object.entries(stages).forEach(([n, s]) => { s.group.visible = n === 'world'; });
@@ -2468,6 +3607,7 @@ async function boot() {
   setMood('title');
   placeActors(true);
   refreshTitleButtons();
+  refreshChapterCards();
   $('load-status').textContent = 'Ready. Type your name and go to the world.';
   $('start-btn').disabled = false;
   requestAnimationFrame(frame);
@@ -2513,10 +3653,33 @@ window.__FVM = {
     return isAimed();
   },
   spray, doAction, goBankRoom,
+  get kingHp() { return kingHp; },
+  get bossWon() { return bossWon; },
+  get puzzle() { return { solved: S.ch2Puzzle, step: pz.step, input: [...pz.input],
+    showing: pz.showing, watched: pz.watched }; },
+  unlockChapter2() { unlockChapter2(false); return S.ch2Unlocked; },
+  openChapters, showChapter2Intro, beginChapter2, watchStatues, puzzleHint,
+  tapStatue(i) { tapStatue(stageData.statues[i]); return this.puzzle; },
+  pullLever(v) { pullLever(stageData.levers.find(l => l.value === v)); return this.puzzle; },
+  stepTile(kind) { stepOnTile(stageData.tiles.find(t => t.kind === kind)); return this.puzzle; },
+  aimAtKing() {
+    const eye = V3(player.pos.x, 1.62, player.pos.z);
+    const target = kingPos().add(V3(0, 4.4, 0));
+    const d = target.sub(eye);
+    lookYaw = Math.atan2(d.x, d.z);
+    lookPitch = Math.asin(clamp(d.y / d.length(), -1, 1));
+    return isAimedKing();
+  },
+  sprayBoss,
+  winBoss() {
+    let guard = 0;
+    while (!bossWon && guard++ < 40) { this.aimAtKing(); sprayCooldown = 0; sprayBoss(); }
+    return { bossWon, kingHp, money: S.money, ch2Done: S.ch2Done };
+  },
   winFight() {
     let guard = 0;
     while (!fightWon && guard++ < 40) { this.aimAtMonster(); sprayCooldown = 0; spray(); }
     return { fightWon, money: S.money };
   },
-  version: '1.1.0-touch'
+  version: '1.2.0-chapter2'
 };
