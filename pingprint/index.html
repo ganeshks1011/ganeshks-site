@@ -341,61 +341,6 @@ const GCP = [
  ["africa-south1","Johannesburg",-26.2,28.05],["europe-west12","Turin",45.07,7.69]
 ].map(([r,city,lat,lon])=>[city,lat,lon,"Google Cloud","https://"+r+"-storage.googleapis.com/"]);
 
-const OVH = [
- ["gra","Gravelines",50.99,2.13],["rbx","Roubaix",50.69,3.17],["sbg","Strasbourg",48.58,7.75],
- ["waw","Warsaw",52.23,21.01],["de","Frankfurt",50.11,8.68],["uk","London",51.5,-0.12],
- ["bhs","Montreal",45.5,-73.57],["sgp","Singapore",1.35,103.82]
-].map(([r,city,lat,lon])=>[city,lat,lon,"OVH","https://s3."+r+".io.cloud.ovh.net/"]);
-
-
-/* ---------- reference cities for naming the result ---------- */
-const CITIES = [
-["Cancun, Mexico",21.16,-86.85],["Mexico City, Mexico",19.43,-99.13],["Guadalajara, Mexico",20.67,-103.35],
-["Monterrey, Mexico",25.69,-100.32],["Tijuana, Mexico",32.51,-117.04],["Guatemala City, Guatemala",14.63,-90.51],
-["Panama City, Panama",8.98,-79.52],["Havana, Cuba",23.11,-82.37],["Kingston, Jamaica",17.97,-76.79],
-["San Juan, Puerto Rico",18.47,-66.11],["Bogota, Colombia",4.71,-74.07],["Lima, Peru",-12.05,-77.04],
-["Santiago, Chile",-33.45,-70.67],["Buenos Aires, Argentina",-34.6,-58.38],["Sao Paulo, Brazil",-23.55,-46.63],
-["Rio de Janeiro, Brazil",-22.91,-43.17],["Brasilia, Brazil",-15.79,-47.88],["Quito, Ecuador",-0.18,-78.47],
-["Caracas, Venezuela",10.48,-66.9],["Miami, USA",25.76,-80.19],["Atlanta, USA",33.75,-84.39],
-["Houston, USA",29.76,-95.37],["Dallas, USA",32.78,-96.8],["New Orleans, USA",29.95,-90.07],
-["Phoenix, USA",33.45,-112.07],["Los Angeles, USA",34.05,-118.24],["San Francisco, USA",37.77,-122.42],
-["Seattle, USA",47.61,-122.33],["Denver, USA",39.74,-104.99],["Chicago, USA",41.88,-87.63],
-["New York, USA",40.71,-74.0],["Washington DC, USA",38.9,-77.03],["Boston, USA",42.36,-71.06],
-["Toronto, Canada",43.65,-79.38],["Montreal, Canada",45.5,-73.57],["Vancouver, Canada",49.28,-123.12],
-["Calgary, Canada",51.05,-114.07],["Winnipeg, Canada",49.9,-97.14],["Anchorage, USA",61.22,-149.9],
-["Honolulu, USA",21.31,-157.86],["Reykjavik, Iceland",64.15,-21.94],["Dublin, Ireland",53.35,-6.26],
-["London, UK",51.5,-0.12],["Paris, France",48.86,2.35],["Madrid, Spain",40.42,-3.7],
-["Lisbon, Portugal",38.72,-9.14],["Amsterdam, Netherlands",52.37,4.9],["Brussels, Belgium",50.85,4.35],
-["Frankfurt, Germany",50.11,8.68],["Berlin, Germany",52.52,13.4],["Munich, Germany",48.14,11.58],
-["Zurich, Switzerland",47.38,8.54],["Milan, Italy",45.46,9.19],["Rome, Italy",41.9,12.5],
-["Vienna, Austria",48.21,16.37],["Prague, Czechia",50.08,14.44],["Warsaw, Poland",52.23,21.01],
-["Budapest, Hungary",47.5,19.04],["Stockholm, Sweden",59.33,18.07],["Oslo, Norway",59.91,10.75],
-["Copenhagen, Denmark",55.68,12.57],["Helsinki, Finland",60.17,24.94],["Athens, Greece",37.98,23.73],
-["Istanbul, Turkiye",41.01,28.98],["Kyiv, Ukraine",50.45,30.52],["Moscow, Russia",55.76,37.62],
-["Cairo, Egypt",30.04,31.24],["Lagos, Nigeria",6.52,3.37],["Accra, Ghana",5.6,-0.19],
-["Nairobi, Kenya",-1.29,36.82],["Johannesburg, South Africa",-26.2,28.05],["Cape Town, South Africa",-33.92,18.42],
-["Casablanca, Morocco",33.57,-7.59],["Algiers, Algeria",36.75,3.06],["Addis Ababa, Ethiopia",8.98,38.76],
-["Tel Aviv, Israel",32.08,34.78],["Dubai, UAE",25.2,55.27],["Riyadh, Saudi Arabia",24.71,46.68],
-["Doha, Qatar",25.29,51.53],["Tehran, Iran",35.69,51.39],["Baghdad, Iraq",33.31,44.36],
-["Karachi, Pakistan",24.86,67.0],["Lahore, Pakistan",31.55,74.34],["Delhi, India",28.61,77.21],
-["Mumbai, India",19.08,72.88],["Bangalore, India",12.97,77.59],["Chennai, India",13.08,80.27],
-["Hyderabad, India",17.39,78.49],["Kolkata, India",22.57,88.36],["Dhaka, Bangladesh",23.81,90.41],
-["Kathmandu, Nepal",27.71,85.32],["Colombo, Sri Lanka",6.93,79.86],["Bangkok, Thailand",13.76,100.5],
-["Singapore",1.35,103.82],["Kuala Lumpur, Malaysia",3.14,101.69],["Jakarta, Indonesia",-6.21,106.85],
-["Manila, Philippines",14.6,120.98],["Ho Chi Minh City, Vietnam",10.82,106.63],["Hong Kong",22.32,114.17],
-["Taipei, Taiwan",25.03,121.57],["Shanghai, China",31.23,121.47],["Beijing, China",39.9,116.4],
-["Guangzhou, China",23.13,113.26],["Seoul, South Korea",37.57,126.98],["Tokyo, Japan",35.68,139.69],
-["Osaka, Japan",34.69,135.5],["Perth, Australia",-31.95,115.86],["Adelaide, Australia",-34.93,138.6],
-["Melbourne, Australia",-37.81,144.96],["Sydney, Australia",-33.87,151.21],["Brisbane, Australia",-27.47,153.03],
-["Auckland, New Zealand",-36.85,174.76],["Wellington, New Zealand",-41.29,174.78]
-];
-
-/* ---------- maths ---------- */
-const RAD = Math.PI/180;
-function distKm(lat1,lon1,lat2,lon2){
-  const a = Math.sin((lat2-lat1)*RAD/2)**2 +
-            Math.cos(lat1*RAD)*Math.cos(lat2*RAD)*Math.sin((lon2-lon1)*RAD/2)**2;
-  return 12742*Math.asin(Math.sqrt(Math.min(1,a)));
 }
 /* pts: [{lat,lon,ms}] -> best {score,k,base} for a candidate point.
    Model: ms ~= base + k * dist/100   (100 km per ms of round trip at fiber speed) */
