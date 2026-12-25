@@ -227,7 +227,7 @@
 
   <footer>
     Built on <a href="/">ganeshks.com</a>. Endpoints are public regional addresses of AWS,
-    Google Cloud, Oracle, Akamai, DigitalOcean, Vultr, IBM Cloud and Hetzner, timed with warm-connection HTTPS requests.
+    Google Cloud, Oracle, Akamai, DigitalOcean, Vultr, IBM Cloud and Hetzner, timed with warm-connection HTTPS requests, plus nearby RIPE Atlas measurement anchors (atlas.ripe.net) timed by connection refusal.
     The estimator, map and mistakes are mine.
   </footer>
 </div>
@@ -362,7 +362,7 @@ const LINODE = [
  ["in-bom-1","Mumbai",19.08,72.88],["au-syd-1","Sydney",-33.87,151.21]
 ].map(([r,city,lat,lon])=>[city,lat,lon,"Akamai","https://"+r+".linodeobjects.com/"]);
 
-const ENDPOINTS = [...AWS,...DO,...VULTR,...IBM,...HETZNER,...ORACLE,...GCP,...LINODE]
+let ENDPOINTS = [...AWS,...DO,...VULTR,...IBM,...HETZNER,...ORACLE,...GCP,...LINODE]
   .map(([city,lat,lon,provider,url])=>({city,lat,lon,provider,url,ms:null,done:false,pinged:false}));
 
 /* ---------- reference cities for naming the result ---------- */
@@ -737,13 +737,13 @@ function cityPoints(){
   }
   const byCity = new Map();
   for(const ep of answering){
-    const corrected = Math.max(5, ep.ms-(offset.get(ep.provider)||0));
+    const corrected = Math.max(5, ep.ms-(offset.get(ep.provider)||0)) + (ep.anchor?25:0);
     const cur = byCity.get(ep.city);
     if(!cur || corrected<cur.ms){
       /* Per-anchor uncertainty: some providers answer sloppily in every
          city (Vultr especially), so their timings get a wider sigma and
          less say in the fit. Sigma also grows with the timing itself. */
-      const provSigma = {Vultr:16, IBM:9, Hetzner:8}[ep.provider] || 5;
+      const provSigma = ep.anchor ? 2 : ({Vultr:16, IBM:9, Hetzner:8}[ep.provider] || 5);
       byCity.set(ep.city,{city:ep.city,lat:ep.lat,lon:ep.lon,ms:corrected,raw:ep.ms,
         provider:ep.provider, sigma:6+corrected*0.08+provSigma});
     }
@@ -861,12 +861,73 @@ function render(done){
       "<td class='phys'>"+(p.raw*100).toLocaleString()+" km</td></tr>";
   }).join("") || "<tr><td colspan='4' style='color:var(--muted)'>Waiting for the first replies…</td></tr>";
 }
+/* RIPE Atlas anchors: measurement hosts with exact coordinates, but no
+   HTTPS service. A fetch to them fails -- and how fast it fails is a
+   clean network round trip (connection refusal, no TLS, no app server).
+   Used only after the coarse cloud scan, only for anchors near the
+   rough estimate, one per city, few requests each. Anchors whose
+   network silently drops packets (slow failure) are discarded. */
+async function measureAnchor(ep){
+  ep.pinged = true;
+  const once = async()=>{
+    reqCount++;
+    const ctrl = new AbortController();
+    const timer = setTimeout(()=>ctrl.abort(), 1200);
+    const t0 = performance.now();
+    try{
+      await fetch(ep.url+"?rw="+Math.random().toString(36).slice(2),
+        {mode:"no-cors",cache:"no-store",credentials:"omit",
+         referrerPolicy:"no-referrer",signal:ctrl.signal});
+      return performance.now()-t0;   /* some anchors may gain HTTPS */
+    }catch(e){
+      return ctrl.signal.aborted ? null : performance.now()-t0;
+    }finally{ clearTimeout(timer); }
+  };
+  await once();                       /* DNS warm-up */
+  let best = Infinity;
+  for(let i=0;i<3;i++){
+    const ms = await once();
+    if(ms!=null && ms<best) best = ms;
+  }
+  if(best<=600) ep.ms = Math.round(best);
+  ep.done = true;
+}
+async function anchorPhase(mobile){
+  const est = solve();
+  if(!est) return;
+  let catalog;
+  try{ catalog = await (await fetch("anchors.json")).json(); }
+  catch(e){ return; }
+  const {lat,lon} = est.best;
+  const near = catalog
+    .map(([city,alat,alon,fqdn])=>({city,lat:alat,lon:alon,fqdn,
+         d:distKm(lat,lon,alat,alon)}))
+    .filter(a=>a.d<=4500).sort((a,b)=>a.d-b.d);
+  const picked=[], seenCity=new Set();
+  for(const a of near){
+    if(picked.length>=(mobile?12:16)) break;
+    if(seenCity.has(a.city)) continue;
+    seenCity.add(a.city); picked.push(a);
+  }
+  if(!picked.length) return;
+  $("statusLabel").textContent = "Phase 03 · Atlas anchors";
+  $("place").innerHTML = "Refining with <span class='near'>RIPE Atlas anchors</span> near the estimate";
+  const eps = picked.map(a=>({city:a.city+" (anchor)",lat:a.lat,lon:a.lon,
+    provider:"RIPE Atlas",url:"https://"+a.fqdn+"/",ms:null,pinged:false,done:false,anchor:true}));
+  ENDPOINTS.push(...eps);
+  let idx=0;
+  await Promise.all(Array.from({length:6},async()=>{
+    while(idx<eps.length) await measureAnchor(eps[idx++]);
+  }));
+  render(false);
+}
 async function run(){
   if(running) return; running = true;
   const mobile = matchMedia("(max-width:640px)").matches ||
                  (navigator.connection && navigator.connection.saveData);
   const concurrency = mobile ? 8 : 14;
   $("again").disabled = true; $("share").disabled = true;
+  ENDPOINTS = ENDPOINTS.filter(ep=>!ep.anchor);
   ENDPOINTS.forEach(ep=>{ ep.ms=null; ep.done=false; ep.pinged=false; });
   state = {cells:null,best:null,radius:null,pts:[],ignored:new Set(),lockAt:null};
   reqCount = 0; showAll = false;
@@ -931,12 +992,14 @@ async function run(){
     await measureBatch(jobs, concurrency,
       f=>{ $("prog").style.transform = "scaleX("+(0.45+f*0.40)+")"; });
 
-  /* Phase 3: precision pass. Re-time the fastest servers almost one at a
+  await anchorPhase(mobile);
+
+  /* Phase 4: precision pass. Re-time the fastest servers almost one at a
      time; low contention means a lower, cleaner overhead floor. */
   const fastest = ENDPOINTS.filter(ep=>ep.ms!=null)
     .sort((a,b)=>a.ms-b.ms).slice(0, mobile ? 10 : 12);
   if(fastest.length){
-    $("statusLabel").textContent = "Phase 03 · Precision pass";
+    $("statusLabel").textContent = "Phase 04 · Precision pass";
     /* Sequential and interleaved in shuffled order, so slow Wi-Fi drift
        hits every anchor equally instead of biasing whichever went last. */
     const samples = new Map(fastest.map(ep=>[ep,[ep.ms]]));
