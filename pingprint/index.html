@@ -74,7 +74,7 @@
       <span class="badge"><b>No location permission</b></span>
       <span class="badge"><b>No IP database</b></span>
       <span class="badge">Runs entirely in your browser</span>
-      <span class="badge" id="countBadge">79 servers, 5 providers</span>
+      <span class="badge" id="countBadge">94 servers, 6 providers</span>
     </div>
   </header>
 
@@ -135,7 +135,7 @@
 
   <footer>
     Built on <a href="/">ganeshks.com</a>. Endpoints are public regional addresses of AWS,
-    DigitalOcean, Vultr, IBM Cloud and Hetzner, timed with warm-connection HTTPS requests.
+    DigitalOcean, Vultr, IBM Cloud, Hetzner and Linode, timed with warm-connection HTTPS requests.
     The estimator, map and mistakes are mine.
   </footer>
 </div>
@@ -198,7 +198,17 @@ const HETZNER = [
  ["hil-speed","Oregon",45.52,-122.99],["sin-speed","Singapore",1.35,103.82]
 ].map(([r,city,lat,lon])=>[city,lat,lon,"Hetzner","https://"+r+".hetzner.com/"]);
 
-const ENDPOINTS = [...AWS,...DO,...VULTR,...IBM,...HETZNER]
+const LINODE = [
+ ["miami","Miami",25.76,-80.19],["chicago","Chicago",41.88,-87.63],
+ ["seattle","Seattle",47.61,-122.33],["dallas","Dallas",32.78,-96.8],
+ ["atlanta","Atlanta",33.75,-84.39],["newark","New York",40.71,-74.0],
+ ["fremont","San Francisco",37.77,-122.42],["toronto","Toronto",43.65,-79.38],
+ ["london","London",51.5,-0.12],["frankfurt","Frankfurt",50.11,8.68],
+ ["singapore","Singapore",1.35,103.82],["tokyo","Tokyo",35.68,139.69],
+ ["sydney","Sydney",-33.87,151.21],["mumbai","Mumbai",19.08,72.88]
+].map(([r,city,lat,lon])=>[city,lat,lon,"Linode","https://speedtest."+r+".linode.com/"]);
+
+const ENDPOINTS = [...AWS,...DO,...VULTR,...IBM,...HETZNER,...LINODE]
   .map(([city,lat,lon,provider,url])=>({city,lat,lon,provider,url,ms:null,done:false}));
 
 /* ---------- reference cities for naming the result ---------- */
@@ -318,10 +328,11 @@ async function timedFetch(url, timeoutMs){
 }
 async function measure(ep){
   try{
-    await timedFetch(ep.url, 4000);            /* warm-up: DNS + TCP + TLS */
+    await timedFetch(ep.url, 3000);            /* warm-up: DNS + TCP + TLS */
+    await timedFetch(ep.url, 3000);            /* second warm-up: server + connection settle */
     let best = Infinity;
     for(let i=0;i<3;i++){
-      const ms = await timedFetch(ep.url, 4000);
+      const ms = await timedFetch(ep.url, 3000);
       if(ms<best) best = ms;
     }
     ep.ms = Math.round(best);
@@ -460,7 +471,7 @@ function render(done){
     const cls = p.ms<80?"":p.ms<170?"slow":"vslow";
     const ign = state.ignored.has(p.city);
     return "<tr class='"+(ign?"ignored":"")+"'><td>"+p.city+
-      " <span class='prov'>"+p.provider+(ign?" · ignored, impossible":"")+"</span></td>"+
+      " <span class='prov'>"+p.provider+(ign?" · ignored, outlier":"")+"</span></td>"+
       "<td class='ms'>"+p.ms+" ms</td>"+
       "<td class='barc'><div class='bar'><i class='"+cls+"' style='width:"+Math.max(3,p.ms/maxMs*100)+"%'></i></div></td>"+
       "<td>"+(p.ms*100).toLocaleString()+" km</td></tr>";
@@ -485,7 +496,7 @@ async function run(){
       if(now-lastRender>700){ lastRender = now; render(false); }
     }
   }
-  await Promise.all(Array.from({length:12},worker));
+  await Promise.all(Array.from({length:8},worker));
   render(true);
   $("again").disabled = false; $("share").disabled = !finalText;
   running = false;
@@ -496,7 +507,7 @@ $("share").addEventListener("click",async()=>{
   catch(e){ $("share").textContent = finalText; }
   setTimeout(()=>$("share").textContent="Copy my result",2500);
 });
-$("countBadge").textContent = ENDPOINTS.length+" servers, 5 providers";
+$("countBadge").textContent = ENDPOINTS.length+" servers, 6 providers";
 draw();
 run();
 </script>
