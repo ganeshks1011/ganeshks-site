@@ -159,7 +159,7 @@
   <div class="mapbox" id="mapbox">
     <canvas id="map" width="1600" height="1000" aria-label="World map with estimated location"></canvas>
     <div class="sweep" id="sweep"></div>
-    <div class="hud"><span class="phase active" id="phase1">01 · Global scan</span><span class="hudline"></span><span class="phase" id="phase2">02 · Pinpoint</span></div>
+    <div class="hud"><span class="phase active" id="phase1">01 · Global scan</span><span class="hudline"></span><span class="phase" id="phase2">02 · Pinpoint</span><span class="hudline"></span><span class="phase" id="phase3">03 · Anchors</span><span class="hudline"></span><span class="phase" id="phase4">04 · Precision</span></div>
     <div class="progress"><i id="prog"></i></div>
   </div>
 
@@ -910,6 +910,7 @@ async function anchorPhase(mobile){
     seenCity.add(a.city); picked.push(a);
   }
   if(!picked.length) return;
+  $("phase2").className = "phase done"; $("phase3").className = "phase active";
   $("statusLabel").textContent = "Phase 03 · Atlas anchors";
   $("place").innerHTML = "Refining with <span class='near'>RIPE Atlas anchors</span> near the estimate";
   const eps = picked.map(a=>({city:a.city+" (anchor)",lat:a.lat,lon:a.lon,
@@ -943,7 +944,7 @@ async function run(){
   cam = {lat:0, lon:0, scale:1}; zoomed = false;
   $("zoom").disabled = true; $("zoom").textContent = "Zoom to region";
   $("sweep").classList.remove("off");
-  $("phase1").className = "phase active"; $("phase2").className = "phase";
+  $("phase1").className = "phase active"; $("phase2").className = "phase"; $("phase3").className = "phase"; $("phase4").className = "phase";
   $("statusLabel").textContent = "Phase 01 · Global scan";
   $("statusLabel").classList.remove("locked");
   $("place").textContent = "Pinging servers on five continents";
@@ -1005,6 +1006,7 @@ async function run(){
   const fastest = ENDPOINTS.filter(ep=>ep.ms!=null)
     .sort((a,b)=>a.ms-b.ms).slice(0, mobile ? 10 : 12);
   if(fastest.length){
+    $("phase3").className = "phase done"; $("phase4").className = "phase active";
     $("statusLabel").textContent = "Phase 04 · Precision pass";
     /* Sequential and interleaved in shuffled order, so slow Wi-Fi drift
        hits every anchor equally instead of biasing whichever went last. */
@@ -1025,7 +1027,7 @@ async function run(){
     }
     render(false);
   }
-  $("phase2").className = "phase done";
+  $("phase2").className = "phase done"; $("phase3").className = "phase done"; $("phase4").className = "phase done";
   $("sweep").classList.add("off");
   document.body.classList.remove("scanning");
   $("prog").style.transform = "scaleX(1)";
@@ -1042,7 +1044,7 @@ $("share").addEventListener("click",async()=>{
   catch(e){ $("share").textContent = finalText; }
   setTimeout(()=>$("share").textContent="Copy my result",2500);
 });
-$("countBadge").textContent = ENDPOINTS.length+" servers · "+
+$("countBadge").textContent = ENDPOINTS.length+" cloud servers + Atlas anchors · "+
   new Set(ENDPOINTS.map(e=>e.provider)).size+" providers · adaptive";
 $("showAll").addEventListener("click",()=>{ showAll=!showAll; render(false); });
 draw();
