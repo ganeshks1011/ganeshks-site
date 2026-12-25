@@ -1,4 +1,9 @@
 # ganeshks.com
 
+Ganesh builds small things and writes about what he learns.
+
+- LinkedIn: https://www.linkedin.com/in/ganeshks1011/
+- Writing (Substack): https://gnshks.substack.com/
+- Side projects: https://ganeshks.com/projects.html
 - Named or Not, AI visibility checker for local businesses: https://ganeshks.com/named-or-not/
-- Projects: https://ganeshks.com/projects.html
+- Pingprint, location from network timing: https://ganeshks.com/pingprint/
