@@ -28,7 +28,7 @@ const freshState = () => ({
   name: '', stage: 'title', money: 0, owned: false, pets: [], land: 1, round: 0,
   monster: 0, wonOnce: false, bankKey: false, bankBox: false, bankTools: false,
   bankLooted: false, started: false,
-  ch2Unlocked: false, ch2Done: false, ch2Puzzle: 0
+  ch2Unlocked: false, ch2Done: false, ch2Puzzle: 0, ch2Lagoon: false, ch2Pearls: []
 });
 let S = freshState();
 try {
@@ -1868,7 +1868,7 @@ function buildTemple() {
   g.add(door);
   return { group: g, colliders, bounds: { x0: -8.6, x1: 8.6, z0: -21.6, z1: 21.6 },
            spawn: V3(0, 0, 19.5), heading: Math.PI,
-           tiles, statues, levers, barriers, torches, doorKey };
+           tiles, statues, levers, barriers, torches, doorKey, door };
 }
 
 /* ----- CHAPTER 2 BOSS ARENA: temple top at sunset ----- */
@@ -1950,10 +1950,247 @@ function buildBoss() {
 }
 
 
+/* ----- CHAPTER 2 GATE CHASE: run from the Chapter 1 monsters ----- */
+function buildChase() {
+  const g = new THREE.Group();
+  const colliders = [];
+  const grass = groundPlane(46, 104, MAT.grass);
+  grass.position.set(0, 0, -2); g.add(grass);
+  const path = groundPlane(5.2, 84, MAT.dirt);
+  path.position.set(0, 0.05, -2); g.add(path);
+  // the open gate behind spawn
+  const gate = new THREE.Group();
+  [-3.4, 3.4].forEach(x => {
+    gate.add(box(1.3, 5.6, 1.3, MAT.templeDark, x, 2.8, 0));
+    gate.add(box(1.7, 0.6, 1.7, MAT.temple, x, 5.9, 0));
+    const t = torch(x > 0 ? x - 0.95 : x + 0.95, 2.2, 0.8);
+    gate.add(t);
+  });
+  gate.add(box(8.6, 1.0, 1.5, MAT.temple, 0, 6.6, 0));
+  const gateSign = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.25),
+    new THREE.MeshBasicMaterial({ map: signTex('RUN', '#3d3428', '#f2c94c', 900, 240) }));
+  gateSign.position.set(0, 6.6, 0.82); gate.add(gateSign);
+  [-1, 1].forEach(side => {
+    const doorPanel = new THREE.Group();
+    for (let i = 0; i < 4; i++) doorPanel.add(box(0.16, 4.4, 0.16, MAT.brass, side * i * 0.62, 2.2, 0));
+    doorPanel.add(box(2.1, 0.22, 0.18, MAT.brass, side * 0.95, 4.25, 0));
+    doorPanel.add(box(2.1, 0.22, 0.18, MAT.brass, side * 0.95, 0.45, 0));
+    doorPanel.position.set(side * 2.75, 0, 0);
+    doorPanel.rotation.y = side * 2.15; // swung wide open
+    gate.add(doorPanel);
+  });
+  gate.position.set(0, 0, 39);
+  g.add(gate);
+  // jungle walls of palms, trees, bushes, rocks, logs to jump
+  const torches = [];
+  for (let z = 34; z >= -36; z -= 6) {
+    [-1, 1].forEach(side => {
+      const x = side * rand(6.5, 13);
+      if (Math.random() < 0.62) {
+        const p = palmTree(rand(5.4, 7.8), rand(0.08, 0.3));
+        p.position.set(x, 0, z + rand(-2, 2)); p.rotation.y = rand(0, 6.3);
+        g.add(p); colliders.push({ x, z, r: 0.55 });
+      } else {
+        const t = cloneAsset('tree');
+        t.position.set(x, 0, z + rand(-2, 2)); t.rotation.y = rand(0, 6.3);
+        t.scale.setScalar(rand(1.0, 1.4));
+        g.add(t); colliders.push({ x, z, r: 0.6 });
+      }
+      const bush = sph(rand(0.6, 1.15), Math.random() < 0.5 ? MAT.leaf : MAT.leafLight,
+        side * rand(4.2, 6), 0.42, z + rand(-3, 3), 1.15, 0.72, 1.15);
+      g.add(bush);
+    });
+  }
+  scatterGrass(g, 2400, { x0: -20, x1: 20, z0: -40, z1: 38 });
+  scatterFlowers(g, 160, { x0: -16, x1: 16, z0: -38, z1: 36 });
+  // logs across the path (jump them) and side rocks
+  const logs = [];
+  [22, 8, -7, -22].forEach((z, i) => {
+    const log = cyl(0.34, 0.34, 4.6, MAT.bark, i % 2 ? 0.7 : -0.7, 0.34, z, 14);
+    log.rotation.z = Math.PI / 2; log.rotation.y = i % 2 ? 0.16 : -0.16;
+    g.add(log); logs.push(log);
+  });
+  [[-4.6, 15], [4.8, 1], [-4.8, -14], [4.6, -29]].forEach(([x, z]) => {
+    g.add(sph(rand(0.8, 1.2), MAT.stone, x, 0.5, z, 1.15, 0.75, 1));
+    colliders.push({ x, z, r: 1.0 });
+  });
+  // cliff edge + lagoon far below at the end of the run
+  const cliffFace = box(46, 7, 2.2, MAT.stone, 0, -3.5, -41.5);
+  g.add(cliffFace);
+  const lagoonBelow = groundPlane(180, 120,
+    new THREE.MeshPhysicalMaterial({ color: 0x27b6c9, roughness: 0.05, transparent: true,
+      opacity: 0.92, bumpMap: TEX.waterBump, bumpScale: 1.2, clearcoat: 1, envMapIntensity: 1.5 }));
+  lagoonBelow.position.set(0, -6.4, -95); g.add(lagoonBelow);
+  const fallTex2 = TEX.waterBump.clone(); fallTex2.needsUpdate = true; fallTex2.repeat.set(2, 5);
+  [-9, 9].forEach(x => {
+    const fall = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 7),
+      new THREE.MeshPhysicalMaterial({ color: 0x9fd8f2, transparent: true, opacity: 0.7,
+        roughness: 0.08, bumpMap: fallTex2, bumpScale: 2.2, side: THREE.DoubleSide }));
+    fall.position.set(x, -3.2, -42.8); g.add(fall);
+  });
+  for (let i = 0; i < 8; i++) {
+    const p = palmTree(rand(6, 9), rand(0.1, 0.3));
+    p.position.set(rand(-30, 30), -6.2, rand(-78, -56));
+    p.rotation.y = rand(0, 6.3); g.add(p);
+  }
+  return { group: g, colliders, bounds: { x0: -7.5, x1: 7.5, z0: -40, z1: 37.5 },
+           spawn: V3(0, 0, 34), heading: Math.PI, torches, fallTex: fallTex2 };
+}
+
+/* ----- LAGOON WORLD: pearls, lily pads, friendly giant turtle ----- */
+const LAGOON_PADS = [
+  { x: 0, z: 9.5, r: 1.7, kind: 'pad' },
+  { x: -2.6, z: 6.2, r: 1.45, kind: 'pad', pearl: 0 },
+  { x: 0.6, z: 2.8, r: 1.6, kind: 'rock' },
+  { x: 3.4, z: -0.6, r: 1.45, kind: 'pad', pearl: 1 },
+  { x: 0.4, z: -3.8, r: 1.7, kind: 'pad' },
+  { x: -3.2, z: -6.8, r: 1.5, kind: 'rock', pearl: 2 },
+  { x: -0.4, z: -9.8, r: 1.65, kind: 'pad' },
+  { x: 2.8, z: -12.4, r: 1.45, kind: 'pad', pearl: 3 },
+  { x: -0.6, z: -15.2, r: 1.8, kind: 'rock', pearl: 4 }
+];
+function turtleMesh() {
+  const g = new THREE.Group();
+  const shellMat = std(0x4a7a52, 0.72, 0, { bumpMap: TEX.scaleBump, bumpScale: 1.6 });
+  const skinMat = std(0x7fae7a, 0.85, 0, { bumpMap: TEX.noiseBump, bumpScale: 0.5 });
+  const shell = sph(2.5, shellMat, 0, 0.75, 0, 1, 0.52, 1.18);
+  g.add(shell);
+  const rim = cyl(2.55, 2.7, 0.42, std(0x6b8a4a, 0.8), 0, 0.32, 0, 30);
+  rim.scale.z = 1.16; g.add(rim);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2;
+    g.add(sph(0.52, std(0x5d8a5c, 0.75), Math.cos(a) * 1.45, 1.62, Math.sin(a) * 1.7, 1, 0.4, 1));
+  }
+  g.add(sph(0.72, std(0x86b87e, 0.75), 0, 1.95, 0, 1, 0.42, 1.15));
+  const head = new THREE.Group();
+  head.add(sph(0.62, skinMat, 0, 0, 0, 0.92, 0.85, 1.05));
+  [-0.26, 0.26].forEach(x => {
+    head.add(sph(0.11, MAT.black, x, 0.18, 0.52));
+    head.add(sph(0.045, MAT.white, x + 0.04, 0.24, 0.6));
+    head.add(sph(0.16, std(0xef9db4, 0.9), x * 1.75, -0.12, 0.42, 1, 0.7, 0.5));
+  });
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 8, 20, Math.PI), MAT.black);
+  smile.position.set(0, -0.14, 0.56); smile.rotation.z = Math.PI;
+  head.add(smile);
+  head.position.set(0, 0.85, 3.15);
+  g.add(head);
+  g.userData.head = head;
+  [[-2.5, 1.7, 0.7], [2.5, 1.7, -0.7], [-2.4, -1.9, -0.6], [2.4, -1.9, 0.6]].forEach(([x, z, rz]) => {
+    const flip = sph(0.95, skinMat, x, 0.18, z, 1.25, 0.28, 0.72);
+    flip.rotation.z = rz * 0.35; flip.rotation.y = x > 0 ? -0.5 : 0.5;
+    g.add(flip);
+  });
+  return g;
+}
+function buildLagoon() {
+  const g = new THREE.Group();
+  const colliders = [];
+  const sea = groundPlane(320, 320, MAT.water);
+  sea.position.y = -0.55; g.add(sea);
+  const sand = new THREE.Mesh(new THREE.CircleGeometry(25, 56), MAT.sand);
+  sand.rotation.x = -Math.PI / 2; sand.position.set(0, -0.04, -3);
+  sand.receiveShadow = true; g.add(sand);
+  const lagoonMat = new THREE.MeshPhysicalMaterial({ color: 0x27b6c9, roughness: 0.04,
+    transparent: true, opacity: 0.9, bumpMap: TEX.waterBump, bumpScale: 1.1,
+    clearcoat: 1, envMapIntensity: 1.6 });
+  const water = new THREE.Mesh(new THREE.CircleGeometry(17.5, 56), lagoonMat);
+  water.rotation.x = -Math.PI / 2; water.position.set(0, 0.06, -3);
+  water.receiveShadow = true; g.add(water);
+  const shallow = new THREE.Mesh(new THREE.RingGeometry(15.6, 17.5, 56),
+    new THREE.MeshBasicMaterial({ color: 0xbdf3f2, transparent: true, opacity: 0.5 }));
+  shallow.rotation.x = -Math.PI / 2; shallow.position.set(0, 0.08, -3); g.add(shallow);
+  // lily pads + rocks (the hopping path) and glowing pearls
+  const padMat = std(0x3e8a4a, 0.82, 0, { map: TEX.leafTex, bumpMap: TEX.leafTex, bumpScale: 0.7 });
+  const pearls = [];
+  LAGOON_PADS.forEach(p => {
+    if (p.kind === 'pad') {
+      const pad = cyl(p.r, p.r * 0.92, 0.16, padMat, p.x, 0.14, p.z, 26);
+      g.add(pad);
+      const notch = box(p.r * 0.9, 0.18, p.r * 0.5, lagoonMat, p.x + p.r * 0.62, 0.15, p.z, false);
+      g.add(notch);
+      if (Math.random() < 0.8) {
+        const flower = sph(0.24, std(0xef9db4, 0.7), p.x - p.r * 0.45, 0.34, p.z + p.r * 0.3, 1, 0.72, 1);
+        g.add(flower);
+        g.add(sph(0.11, std(0xf2c94c, 0.6), p.x - p.r * 0.45, 0.46, p.z + p.r * 0.3));
+      }
+    } else {
+      g.add(sph(p.r, MAT.stone, p.x, -0.25, p.z, 1.05, 0.62, 1.05));
+      g.add(sph(p.r * 0.55, MAT.stone, p.x + p.r * 0.5, 0.12, p.z - p.r * 0.3, 1, 0.6, 1));
+    }
+    if (p.pearl !== undefined) {
+      const pearlMat = std(0xfdf6ff, 0.12, 0.05,
+        { emissive: 0xc9a7e8, emissiveIntensity: 1.15, envMapIntensity: 1.6 });
+      const pearl = sph(0.34, pearlMat, p.x, 1.25, p.z);
+      pearl.castShadow = false;
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.66, 30),
+        new THREE.MeshBasicMaterial({ color: 0xe8d4ff, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+      halo.rotation.x = -Math.PI / 2; halo.position.set(p.x, 0.24, p.z);
+      g.add(pearl, halo);
+      pearls.push({ id: p.pearl, x: p.x, z: p.z, mesh: pearl, halo, mat: pearlMat });
+    }
+  });
+  // decorative pads, reeds, sparkles
+  for (let i = 0; i < 16; i++) {
+    const a = rand(0, 6.3), r = rand(6, 15.5);
+    const x = Math.cos(a) * r, z = -3 + Math.sin(a) * r;
+    if (LAGOON_PADS.some(p => Math.hypot(x - p.x, z - p.z) < 3)) continue;
+    g.add(cyl(rand(0.5, 1.0), rand(0.45, 0.9), 0.12, padMat, x, 0.12, z, 20));
+  }
+  const sparkles = [];
+  for (let i = 0; i < 42; i++) {
+    const s = sph(0.07, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }),
+      rand(-15, 15), rand(0.25, 1.4), rand(-19, 12));
+    s.castShadow = false;
+    g.add(s); sparkles.push(s);
+  }
+  // waterfall cliff behind the turtle island
+  const cliff = new THREE.Group();
+  for (let i = 0; i < 8; i++) {
+    cliff.add(sph(rand(2.0, 3.6), MAT.stone, rand(-3, 3), 1.1 + i * 1.05, rand(-1.4, 1.4), 1.3, 0.85, 1));
+  }
+  const fallTex = TEX.waterBump.clone(); fallTex.needsUpdate = true; fallTex.repeat.set(2, 5);
+  const fall = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 9),
+    new THREE.MeshPhysicalMaterial({ color: 0x9fd8f2, transparent: true, opacity: 0.74,
+      roughness: 0.08, bumpMap: fallTex, bumpScale: 2.2, side: THREE.DoubleSide, envMapIntensity: 1.4 }));
+  fall.position.set(0, 4.2, 3.4); cliff.add(fall);
+  const foam = new THREE.Mesh(new THREE.RingGeometry(1.2, 2.3, 30),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
+  foam.rotation.x = -Math.PI / 2; foam.position.set(0, 0.12, 4.2); cliff.add(foam);
+  cliff.position.set(-13.5, 0, -15);
+  cliff.rotation.y = 0.7;
+  g.add(cliff);
+  colliders.push({ x: -13.5, z: -15, r: 4.6 });
+  // palms around the shore
+  [[-12, 12], [12.5, 10], [-16, 2], [16.5, -2], [-11, -17], [12, -16], [7, 15.5], [-7.5, 15]]
+    .forEach(([x, z], i) => {
+      const p = palmTree(rand(5.6, 7.8), rand(0.08, 0.3));
+      p.position.set(x, 0, z); p.rotation.y = i * 2.1;
+      g.add(p); colliders.push({ x, z, r: 0.55 });
+    });
+  scatterGrass(g, 500, { x0: -22, x1: 22, z0: 12.5, z1: 19 }); // shore grass only, not in the water
+  // turtle island + giant friendly turtle
+  const island = new THREE.Mesh(new THREE.CircleGeometry(5.6, 40), MAT.sand);
+  island.rotation.x = -Math.PI / 2; island.position.set(0, 0.1, -19.5);
+  island.receiveShadow = true; g.add(island);
+  const turtle = turtleMesh();
+  turtle.position.set(0, 0.12, -20.5);
+  turtle.rotation.y = 0;
+  g.add(turtle);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.35),
+    new THREE.MeshBasicMaterial({ map: signTex('LAGOON WORLD', '#0d4a56', '#bdf3f2', 1200, 215) }));
+  sign.position.set(0, 3.4, 17.5); sign.rotation.y = Math.PI;
+  g.add(sign);
+  [-3.9, 3.9].forEach(x => g.add(cyl(0.12, 0.14, 3.4, MAT.woodDark, x, 1.7, 17.5, 10)));
+  return { group: g, colliders, bounds: { x0: -19, x1: 19, z0: -22.5, z1: 19 },
+           spawn: V3(0, 0, 15.5), heading: Math.PI, pearls, turtle, sparkles, fallTex };
+}
+
+
 /* ---------------- game controller ---------------- */
 const STAGE_BUILDERS = { world: buildWorld, shop: buildShop, fight: buildFight,
   home: buildHome, inside: buildInside, bank: buildBank,
-  island: buildIsland, temple: buildTemple, boss: buildBoss };
+  island: buildIsland, temple: buildTemple, boss: buildBoss,
+  chase: buildChase, lagoon: buildLagoon };
 const stages = {};
 let stage = 'title';
 let stageData = null;
@@ -1993,7 +2230,9 @@ function setMood(name) {
     bank:   { fog: [34, 110], fogColor: 0xe6ddcb, sun: 1.0, hemi: 0.72, indoor: 44, sky: false, exposure: 1.08 },
     island: { fog: [60, 230], fogColor: 0xd8ecd8, sun: 2.8, hemi: 0.68, indoor: 0, sky: true, exposure: 1.04 },
     temple: { fog: [30, 95], fogColor: 0xe2d4b8, sun: 0.85, hemi: 0.66, indoor: 40, sky: false, exposure: 1.07 },
-    boss:   { fog: [55, 210], fogColor: 0xf2d8c2, sun: 2.5, hemi: 0.6, indoor: 0, sky: true, exposure: 1.03 }
+    boss:   { fog: [55, 210], fogColor: 0xf2d8c2, sun: 2.5, hemi: 0.6, indoor: 0, sky: true, exposure: 1.03 },
+    chase:  { fog: [55, 210], fogColor: 0xd8ecd8, sun: 2.8, hemi: 0.68, indoor: 0, sky: true, exposure: 1.04 },
+    lagoon: { fog: [55, 220], fogColor: 0xcdf2ee, sun: 2.85, hemi: 0.7, indoor: 0, sky: true, exposure: 1.05 }
   };
   const m = moods[name] || moods.world;
   scene.fog.near = m.fog[0]; scene.fog.far = m.fog[1];
@@ -2036,6 +2275,8 @@ function enterStage(name, opts = {}) {
   if (name === 'fight') setupFight();
   if (name === 'temple') setupTemple();
   if (name === 'boss') setupBoss();
+  if (name === 'chase') setupChase();
+  if (name === 'lagoon') setupLagoon();
   if (name !== 'title') { S.stage = name; S.started = true; save(); }
   placeActors(true);
   refreshUI();
@@ -2104,6 +2345,7 @@ function placeActors(snap = false) {
   if (monster) monster.root.visible = stage === 'fight' && !fightWon;
   if (police) police.root.visible = stage === 'bank';
   if (king) king.root.visible = stage === 'boss';
+  chaseMonsters.forEach(m => { m.root.visible = stage === 'chase' || stage === 'lagoon'; });
 }
 
 /* ---------------- UI ---------------- */
@@ -2145,7 +2387,13 @@ function objectiveText() {
       if (S.ch2Puzzle === 0) return 'Puzzle 1 of 3: step on the symbol tiles in the tablet order.';
       if (S.ch2Puzzle === 1) return 'Puzzle 2 of 3: watch the 4 statues glow, then tap them in that order.';
       if (S.ch2Puzzle === 2) return 'Puzzle 3 of 3: 2, 4, 8, 16... pull the lever with the next number.';
-      return 'All puzzles solved. Through the big door: the Giant Monster King.';
+      return 'All 3 puzzles solved. The gate is open. Run through it.';
+    case 'chase':
+      return 'Run. The Chapter 1 monsters are chasing you. Reach the lagoon.';
+    case 'lagoon':
+      return pearlCount() >= 5
+        ? 'Lagoon World. All 5 pearls. Ride the turtle to the Monster King.'
+        : `Lagoon World. Help the turtle: hop the pads, collect pearls ${pearlCount()} of 5.`;
     case 'boss':
       return bossWon ? 'Chapter 2 complete. Best friends win.'
         : 'The Giant Monster King. Run anywhere, drag to aim, spray, dodge the rocks.';
@@ -2164,6 +2412,8 @@ function refreshUI() {
   $('prompt-key').textContent = isTouch ? 'TAP' : 'E';
   $('money').textContent = '$' + S.money;
   $('land-count').textContent = `Land ${S.land}/6`;
+  $('pearl-pill').classList.toggle('hidden', stage !== 'lagoon');
+  $('pearl-count').textContent = `Pearls ${pearlCount()} of 5`;
   $('hearts').innerHTML = [0, 1, 2].map(i => heartSVG(i < hearts)).join('');
   $('hearts').style.display = (stage === 'fight' || stage === 'boss') ? 'flex' : 'none';
   $('objective-text').textContent = objectiveText();
@@ -2272,6 +2522,11 @@ function refreshActions() {
       actionButton('Hint', '', puzzleHint),
       actionButton('Back to island', '', () => fadeTo(() => enterStage('island')))
     );
+  } else if (stage === 'lagoon') {
+    add(
+      actionButton('Chapters', '', openChapters),
+      actionButton('Go home', '', () => fadeTo(() => enterStage('home')))
+    );
   } else if (stage === 'boss') {
     if (bossWon) add(
       actionButton('Go home', 'btn-primary', () => fadeTo(() => enterStage('home'))),
@@ -2357,11 +2612,12 @@ function currentInteract() {
     }
     if (player.pos.distanceTo(V3(0, 0, -20.4)) < 3.4) {
       return S.ch2Puzzle >= 3
-        ? { label: 'Face the Giant Monster King', fn: () => fadeTo(() => {
-            enterStage('boss');
-            banner('The Giant Monster King. Aim, spray, dodge the rocks.', 3800);
+        ? { label: 'Run through the open gate', fn: () => fadeTo(() => {
+            enterStage('chase');
+            banner('The gate is open. Oh no, the Chapter 1 monsters. Run.', 3800);
+            sfx.warn();
           }, 900) }
-        : { label: 'Locked door - solve 3 puzzles', fn: () => {
+        : { label: 'Locked gate - solve 3 puzzles', fn: () => {
             toast(`The king's door is locked. Puzzles solved: ${S.ch2Puzzle} of 3.`);
             sfx.warn();
           } };
@@ -2369,6 +2625,17 @@ function currentInteract() {
     if (player.pos.z > 20.2) {
       return { label: 'Leave the temple', fn: () => fadeTo(() => enterStage('island')) };
     }
+  }
+  if (stage === 'lagoon' && player.pos.distanceTo(V3(0, 0, -17.2)) < 3.6) {
+    return pearlCount() >= 5
+      ? { label: 'Ride the turtle to the Monster King', fn: () => fadeTo(() => {
+          enterStage('boss');
+          banner('The Giant Monster King. Aim, spray, dodge the rocks.', 3800);
+        }, 900) }
+      : { label: 'Talk to the turtle', fn: () => {
+          toast(`The turtle smiles. Please find my 5 glowing pearls. You have ${pearlCount()} of 5.`, 3800);
+          sfx.good();
+        } };
   }
   if (stage === 'bank') {
     const rg = stageData.roomGroups[bankRoom];
@@ -2690,11 +2957,14 @@ function updateBank(dt) {
 
 /* ---------------- chapter 2 logic ---------------- */
 let king = null;
+let chaseMonsters = [];
+const chase = { falling: false, fallT: 0, grace: 0, caught: 0, splashed: false };
+const lagoonState = { lastSafe: null, splashCooldown: 0, sparkleTimer: 2 };
 const pz = { step: 0, input: [], showing: false, showTimer: 0, showIdx: 0,
              tileCooldown: 0, lastTile: null, watched: false };
-let kingHp = 14, kingMaxHp = 14, bossWon = false, bossAttackTimer = 3.6,
+let kingHp = 18, kingMaxHp = 18, bossWon = false, bossAttackTimer = 3.6,
     bossWarning = 0, bossRocks = [], kingFlash = 0;
-const kingPhase = () => kingHp > 9 ? 1 : kingHp > 4 ? 2 : 3;
+const kingPhase = () => kingHp > 12 ? 1 : kingHp > 6 ? 2 : 3;
 
 function unlockChapter2(showOverlay = true) {
   const first = !S.ch2Unlocked;
@@ -2780,7 +3050,7 @@ function solvePuzzle(n) {
     save();
     banner(n < 3
       ? `Puzzle ${n} solved. +$${gain}. The golden gate opens.`
-      : `Puzzle 3 solved. +$${gain}. The king's door is open.`, 3600);
+      : `Puzzle 3 solved. +$${gain}. The gate opens. Run through it.`, 3600);
     if (n < 3) setBarrier(n - 1, true);
     particles.burst(player.pos.clone().add(V3(0, 1.8, 0)), 60, 0xf2c94c, 4.6, 1.1);
     sfx.coin();
@@ -2791,7 +3061,7 @@ function puzzleHint() {
   if (S.ch2Puzzle === 0) toast('Hint: the stone tablet shows the order. Sun, then leaf, then wave.', 4200);
   else if (S.ch2Puzzle === 1) toast('Hint: tap Watch the statues, remember the colors, then tap statues in that order.', 4600);
   else if (S.ch2Puzzle === 2) toast('Hint: each number doubles. 2, 4, 8, 16, then double 16.', 4200);
-  else toast('All puzzles solved. The king is through the big door.', 3600);
+  else toast('All 3 puzzles solved. The gate is open. Run through it.', 3600);
 }
 function stepOnTile(tile) {
   if (S.ch2Puzzle >= 1) return;
@@ -2909,6 +3179,10 @@ function updateTemple(dt) {
   stageData.barriers.forEach(b => {
     if (!b.open) b.mat.opacity = 0.28 + Math.sin(elapsed * 3.2) * 0.09;
   });
+  if (stageData.door) {
+    const targetX = S.ch2Puzzle >= 3 ? -4.9 : 0;
+    stageData.door.position.x = lerp(stageData.door.position.x, targetX, Math.min(1, dt * 1.6));
+  }
 }
 function updateIsland(dt) {
   if (stageData.fallTex) stageData.fallTex.offset.y = -(elapsed * 0.55 % 1);
@@ -2927,10 +3201,190 @@ function updateIsland(dt) {
     : 'The temple door. Tap USE to go inside, together.';
 }
 
+
+/* ----- gate chase + Lagoon World logic ----- */
+function pearlCount() { return (S.ch2Pearls || []).length; }
+function setupChase() {
+  chase.falling = false; chase.fallT = 0; chase.grace = 1.6; chase.splashed = false;
+  chaseMonsters.forEach((m, i) => {
+    m.root.visible = true;
+    m.root.position.set([-2.6, 0.4, 3.0][i], 0, 41.5 + i * 1.6);
+    m.root.rotation.y = Math.PI;
+    m.root.scale.setScalar(1.22);
+  });
+}
+function resetChase() {
+  chase.caught++;
+  chase.grace = 2.2;
+  player.pos.set(0, 0, 34);
+  player.heading = Math.PI; camYaw = Math.PI; camSnap = true;
+  chaseMonsters.forEach((m, i) => {
+    m.root.position.set([-2.6, 0.4, 3.0][i], 0, 41.5 + i * 1.6);
+  });
+  banner('They caught you. No harm done. Run again, together.', 3000);
+  sfx.warn();
+  refreshUI();
+}
+function updateChase(dt) {
+  if (stageData.fallTex) stageData.fallTex.offset.y = -(elapsed * 0.55 % 1);
+  if (chase.falling) {
+    chase.fallT += dt;
+    const t = chase.fallT;
+    const drop = Math.min(6.1, t * t * 7.5);
+    hero.root.position.set(player.pos.x, -drop, player.pos.z - t * 4.6);
+    hero.root.rotation.y = Math.PI;
+    animateActor(hero, dt, 0, elapsed);
+    elephant.root.position.set(player.pos.x - 2.2, -drop * 0.92, player.pos.z - t * 4.2 + 1.2);
+    elephant.root.rotation.y = Math.PI;
+    animateActor(elephant, dt, 0, elapsed);
+    chaseMonsters.forEach((m, i) => {
+      const mp = m.root.position;
+      mp.z -= dt * 4.4;
+      if (mp.z < -39.5) mp.y = -Math.min(6.1, Math.pow((-39.5 - mp.z) * 0.55, 2) * 2.2);
+      m.root.rotation.y = Math.PI;
+      animateActor(m, dt, 4.4, elapsed + i);
+    });
+    if (!chase.splashed && drop > 5.6) {
+      chase.splashed = true;
+      particles.burst(V3(player.pos.x, -5.6, player.pos.z - t * 4.6), 90, 0xbdf3f2, 5.5, 1.2);
+      particles.burst(V3(player.pos.x - 2.2, -5.4, player.pos.z - t * 4.2 + 1.2), 70, 0x7fd4ff, 5, 1.1);
+      sfx.spray();
+      banner('Splash. Lagoon World.', 3000);
+    }
+    if (t > 1.55 && !transitioning) {
+      fadeTo(() => {
+        enterStage('lagoon');
+        banner('Splash. The monsters splash in too, and everyone laughs. Friends now.', 4600);
+        sfx.good();
+      }, 900);
+    }
+    return;
+  }
+  // reached the cliff edge: fall into Lagoon World
+  if (player.pos.z <= -39.2) {
+    chase.falling = true; chase.fallT = 0; chase.splashed = false;
+    banner('The path ends. You fall... into Lagoon World.', 2600);
+    return;
+  }
+  chase.grace = Math.max(0, chase.grace - dt);
+  const offsets = [-1.7, 0.3, 1.9];
+  chaseMonsters.forEach((m, i) => {
+    const mp = m.root.position;
+    const target = V3(player.pos.x + offsets[i], 0, player.pos.z + 0.6);
+    const to = target.sub(mp); to.y = 0;
+    const dist = to.length();
+    if (chase.grace <= 0 && dist > 0.01) {
+      // slightly slower than the player's run (5.6), gentle rubber-band
+      let speed = [4.9, 4.7, 4.5][i];
+      if (dist > 15) speed += 0.45;
+      if (dist < 3.6) speed = 4.15;
+      mp.add(to.normalize().multiplyScalar(Math.min(dist, speed * dt)));
+    }
+    m.root.rotation.y = Math.atan2(player.pos.x - mp.x, player.pos.z - mp.z);
+    animateActor(m, dt, chase.grace > 0 ? 0 : 4.7, elapsed + i * 1.7);
+    if (chase.grace <= 0 && dist < 1.35 && !transitioning) resetChase();
+  });
+  $('objective-text').textContent =
+    `Run. The Chapter 1 monsters are chasing you. ${Math.max(0, Math.floor(player.pos.z + 39))} m to the lagoon.`;
+}
+function setupLagoon() {
+  S.ch2Lagoon = true;
+  if (!Array.isArray(S.ch2Pearls)) S.ch2Pearls = [];
+  save();
+  lagoonState.lastSafe = V3(0, 0, 15.5);
+  lagoonState.splashCooldown = 0;
+  lagoonState.sparkleTimer = 1.5;
+  if (stageData.pearls) stageData.pearls.forEach(p => {
+    const got = S.ch2Pearls.includes(p.id);
+    p.mesh.visible = !got; p.halo.visible = !got;
+  });
+  // the Chapter 1 enemies splash in and laugh in the shallows
+  const spots = [[-8.5, 7.5], [8.8, 4.5], [-9.5, -4.5]];
+  chaseMonsters.forEach((m, i) => {
+    m.root.visible = true;
+    m.root.position.set(spots[i][0], -0.55, spots[i][1]);
+    m.root.rotation.y = Math.atan2(-spots[i][0], -spots[i][1]);
+    m.root.scale.setScalar(1.22);
+  });
+}
+function lagoonSafeSpot() {
+  const p = player.pos;
+  if (p.z > 11.5) return true; // south beach
+  if (Math.hypot(p.x, p.z + 19.5) < 5.4) return true; // turtle island
+  return LAGOON_PADS.some(pad => Math.hypot(p.x - pad.x, p.z - pad.z) < pad.r + 0.25);
+}
+function updateLagoon(dt) {
+  if (stageData.fallTex) stageData.fallTex.offset.y = -(elapsed * 0.55 % 1);
+  if (stageData.sparkles) stageData.sparkles.forEach((s, i) => {
+    const tw = 0.5 + Math.sin(elapsed * 3.4 + i * 1.9) * 0.5;
+    s.material.opacity = 0.25 + tw * 0.7;
+    s.scale.setScalar(0.7 + tw * 0.8);
+  });
+  if (stageData.turtle) {
+    const head = stageData.turtle.userData.head;
+    if (head) {
+      head.position.y = 0.85 + Math.sin(elapsed * 1.4) * 0.09;
+      head.rotation.y = Math.sin(elapsed * 0.7) * 0.22;
+    }
+    stageData.turtle.position.y = 0.12 + Math.sin(elapsed * 1.1) * 0.045;
+  }
+  // laughing monsters bobbing in the shallows
+  chaseMonsters.forEach((m, i) => {
+    m.root.position.y = -0.55 + Math.abs(Math.sin(elapsed * 2.6 + i * 2.1)) * 0.34;
+    m.root.rotation.z = Math.sin(elapsed * 2.6 + i * 2.1) * 0.07;
+    animateActor(m, dt, 0, elapsed + i * 1.7);
+  });
+  // pearls bob and glow; collect by hopping to them
+  if (stageData.pearls) stageData.pearls.forEach(p => {
+    if (!p.mesh.visible) return;
+    p.mesh.position.y = 1.25 + Math.sin(elapsed * 2.2 + p.id * 1.6) * 0.16;
+    p.mesh.rotation.y += dt * 1.8;
+    p.mat.emissiveIntensity = 1.0 + Math.sin(elapsed * 3.6 + p.id) * 0.45;
+    if (Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 1.75) {
+      p.mesh.visible = false; p.halo.visible = false;
+      if (!S.ch2Pearls.includes(p.id)) S.ch2Pearls.push(p.id);
+      save(); sfx.coin();
+      particles.burst(V3(p.x, 1.4, p.z), 46, 0xe8d4ff, 4.2, 1.0);
+      particles.burst(elephant.root.position.clone().add(V3(0, 2.4, 0)), 30, 0x7fd4ff, 3.6, 0.9);
+      elephant.hopY = 0.22;
+      banner(pearlCount() >= 5
+        ? 'Pearls 5 of 5. Ride the turtle to the Monster King.'
+        : `Glowing pearl. Pearls ${pearlCount()} of 5.`, 3000);
+      refreshUI();
+    }
+  });
+  // elephant sparkle fountains
+  lagoonState.sparkleTimer -= dt;
+  if (lagoonState.sparkleTimer <= 0) {
+    lagoonState.sparkleTimer = rand(2.4, 4.2);
+    if (elephant.root.visible) {
+      elephant.hopY = 0.18;
+      if (elephant.parts.trunk0) elephant.trunkLift = -0.85;
+      particles.spawn(elephant.root.position.clone().add(V3(0, 2.3, -1.2)),
+        V3(0, 1, -0.25).normalize(), 30, 0xbdf3f2, 5.5, 0.35, 0.95, -6.5, 0.13);
+    }
+  }
+  if (elephant.hopY > 0) elephant.hopY = Math.max(0, elephant.hopY - dt * 0.9);
+  elephant.trunkLift = lerp(elephant.trunkLift || 0, 0, dt * 3);
+  // hopping: safe on beach, pads, rocks, turtle island; deep water splashes back
+  lagoonState.splashCooldown = Math.max(0, lagoonState.splashCooldown - dt);
+  if (lagoonSafeSpot()) {
+    if (player.grounded) lagoonState.lastSafe = player.pos.clone();
+  } else if (player.pos.y < 0.22 && lagoonState.splashCooldown <= 0 && !transitioning) {
+    lagoonState.splashCooldown = 1.2;
+    particles.burst(player.pos.clone().add(V3(0, 0.5, 0)), 55, 0xbdf3f2, 4.4, 1.0);
+    sfx.spray();
+    const back = lagoonState.lastSafe || V3(0, 0, 15.5);
+    player.pos.set(back.x, 0, back.z);
+    player.velY = 0; player.grounded = true;
+    banner('Splash. Back to the last pad. Hop with JUMP.', 2600);
+  }
+}
+
 /* ----- boss: the Giant Monster King ----- */
 function setupBoss() {
   hearts = 3;
-  kingMaxHp = 14; kingHp = kingMaxHp;
+  kingMaxHp = 18; kingHp = kingMaxHp;
   bossWon = false;
   bossAttackTimer = 3.8;
   bossWarning = 0;
@@ -2939,7 +3393,7 @@ function setupBoss() {
   if (king) king.root.visible = true;
 }
 function kingPos() {
-  const speed = [0, 0.42, 0.62, 0.85][kingPhase()];
+  const speed = [0, 0.5, 0.74, 1.0][kingPhase()];
   const x = Math.sin(elapsed * speed) * 4.6;
   return V3(x, 2.15, -11.6);
 }
@@ -2967,8 +3421,8 @@ function sprayBoss() {
     particles.burst(kp, 30, 0xbfe8ff, 4.4, 0.8);
     if (kingHp <= 0) winBoss();
     else {
-      if (kingHp === 9) banner('The king is getting faster. Keep moving.', 2400);
-      if (kingHp === 4) banner('Almost there. Best friends, together.', 2400);
+      if (kingHp === 12) { hearts = 3; banner('The king is getting faster. Hearts back to 3. Keep moving.', 2600); }
+      if (kingHp === 6) { hearts = 3; banner('Almost there. Hearts back to 3. Best friends, together.', 2600); }
       refreshUI();
     }
   }
@@ -2984,7 +3438,7 @@ function launchRocks() {
     scene.add(mesh);
     bossRocks.push({ mesh, from: mesh.position.clone(),
       to: V3(player.pos.x + off, 1.2, player.pos.z), t: 0,
-      dur: [0, 1.35, 1.15, 0.95][kingPhase()], spin: rand(2, 5) });
+      dur: [0, 1.22, 1.02, 0.85][kingPhase()], spin: rand(2, 5) });
   }
   sfx.warn();
 }
@@ -3054,7 +3508,7 @@ function updateBoss(dt) {
     bossWarning -= dt;
     if (bossWarning <= 0) {
       launchRocks();
-      bossAttackTimer = [0, 4.4, 3.6, 2.9][kingPhase()];
+      bossAttackTimer = [0, 3.9, 3.1, 2.5][kingPhase()];
     }
   } else {
     bossAttackTimer -= dt;
@@ -3102,6 +3556,7 @@ function collide(pos) {
   });
 }
 function updatePlayer(dt) {
+  if (chase.falling) { player.speed = 0; return; }
   let ix = input.x, iy = input.y;
   const k = input.keys;
   if (k['arrowleft'] || k['a']) ix -= 1;
@@ -3284,6 +3739,8 @@ function simulate(dt) {
     if (stage === 'island') updateIsland(dt);
     if (stage === 'temple') updateTemple(dt);
     if (stage === 'boss') updateBoss(dt);
+    if (stage === 'chase') updateChase(dt);
+    if (stage === 'lagoon') updateLagoon(dt);
     // interact prompt
     const it = currentInteract();
     const prompt = $('prompt');
@@ -3291,7 +3748,7 @@ function simulate(dt) {
       $('prompt-text').textContent = it.label;
       prompt.classList.remove('hidden');
     } else prompt.classList.add('hidden');
-    if (stage === 'bank' || stage === 'shop' || stage === 'home' || stage === 'temple' || stage === 'boss') {
+    if (['bank','shop','home','temple','boss','chase','lagoon'].includes(stage)) {
       $('objective-text').textContent = objectiveText();
     }
   }
@@ -3486,8 +3943,8 @@ function startGame(continueSave) {
   const target = continueSave && S.stage && S.stage !== 'title' ? S.stage : 'world';
   if (target === 'fight' && !S.owned) { enterStage('shop'); return; }
   if (target === 'bank' && S.land < 6) { enterStage('home'); return; }
-  if (['island', 'temple', 'boss'].includes(target) && !S.ch2Unlocked) { enterStage('home'); return; }
-  if (['island', 'temple', 'boss'].includes(target) && !S.owned) { enterStage('shop'); return; }
+  if (['island', 'temple', 'boss', 'chase', 'lagoon'].includes(target) && !S.ch2Unlocked) { enterStage('home'); return; }
+  if (['island', 'temple', 'boss', 'chase', 'lagoon'].includes(target) && !S.owned) { enterStage('shop'); return; }
   enterStage(target);
   if (target === 'world') banner(`Hello ${S.name}. Walk to the field.`, 3200);
 }
@@ -3558,7 +4015,7 @@ bindTap($('complete-home-btn'), () => {
 });
 bindTap($('complete-replay-btn'), () => {
   $('ch2-complete').classList.add('hidden');
-  S.ch2Puzzle = 0; save();
+  S.ch2Puzzle = 0; S.ch2Pearls = []; S.ch2Lagoon = false; save();
   fadeTo(() => enterStage('island'));
 });
 bindTap($('complete-chapters-btn'), () => {
@@ -3599,8 +4056,20 @@ async function boot() {
   king.root.add(kingCrown);
   king.root.scale.setScalar(2.55);
   king.root.visible = false;
+  chaseMonsters = [0, 1, 2].map(i => {
+    const m = makeActor('monster');
+    m.root.traverse(o => {
+      if (o.isMesh && o.material && o.material.name === 'monster_hide') {
+        o.material = o.material.clone();
+        o.material.color.set(MONSTER_COLORS[i]);
+      }
+    });
+    m.root.scale.setScalar(1.22);
+    m.root.visible = false;
+    return m;
+  });
   ['cat', 'dog', 'owl'].forEach(pet => { petActors[pet] = makeActor(pet); });
-  [hero, elephant, monster, police, king, ...Object.values(petActors)]
+  [hero, elephant, monster, police, king, ...chaseMonsters, ...Object.values(petActors)]
     .forEach(a => scene.add(a.root));
   ensureStage('world');
   Object.entries(stages).forEach(([n, s]) => { s.group.visible = n === 'world'; });
@@ -3655,6 +4124,9 @@ window.__FVM = {
   },
   spray, doAction, goBankRoom,
   get kingHp() { return kingHp; },
+  get chase() { return { falling: chase.falling, caught: chase.caught, grace: chase.grace,
+    monsters: chaseMonsters.map(m => m.root.position.toArray()) }; },
+  get pearls() { return pearlCount(); },
   get bossWon() { return bossWon; },
   get puzzle() { return { solved: S.ch2Puzzle, step: pz.step, input: [...pz.input],
     showing: pz.showing, watched: pz.watched }; },
@@ -3682,5 +4154,5 @@ window.__FVM = {
     while (!fightWon && guard++ < 40) { this.aimAtMonster(); sprayCooldown = 0; spray(); }
     return { fightWon, money: S.money };
   },
-  version: '1.2.1-statue-counter'
+  version: '1.3.0-lagoon-world'
 };

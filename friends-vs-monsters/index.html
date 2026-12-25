@@ -7,7 +7,7 @@
 <meta name="description" content="A 3D adventure built with Blender and Three.js. Walk the world, befriend an elephant, out-spray the monsters, buy land and sneak through the bank. Best friends win by working together.">
 <meta name="theme-color" content="#0e1a24">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1a24'/%3E%3Ccircle cx='24' cy='26' r='9' fill='%234da653'/%3E%3Ccircle cx='43' cy='24' r='7' fill='%238e6cc8'/%3E%3Cpath d='M14 50 Q32 38 50 50 L50 56 L14 56 Z' fill='%23f2c94c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/game.css?v=5">
+<link rel="stylesheet" href="css/game.css?v=6">
 <script type="importmap">
 {"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}
 </script>
@@ -28,6 +28,10 @@
     <div class="pill" id="land-pill" title="Land owned">
       <svg viewBox="0 0 24 24" class="ico"><path d="M3 20 L9 8 L13 14 L16 10 L21 20 Z" fill="#4da653"/><circle cx="18" cy="6" r="2.6" fill="#f2c94c"/></svg>
       <span id="land-count">Land 1/6</span>
+    </div>
+    <div class="pill hidden" id="pearl-pill" title="Glowing pearls">
+      <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="7" fill="#fdf6ff" stroke="#c9a7e8" stroke-width="1.6"/><circle cx="9.5" cy="9.5" r="2.2" fill="#ffffff"/></svg>
+      <span id="pearl-count">Pearls 0 of 5</span>
     </div>
   </div>
   <div id="objective"><span id="objective-text"></span></div>
@@ -219,6 +223,6 @@
 
 <div id="toast" class="hidden"></div>
 
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>
