@@ -416,11 +416,11 @@ function fitAt(lat,lon,pts){
   const ds = pts.map(p=>distKm(lat,lon,p.lat,p.lon));
   let best = {score:Infinity,k:1.3,base:0};
   for(let k=0.9;k<=2.11;k+=0.05){
-    const res = pts.map((p,i)=>[p.ms - k*ds[i]/100, p.ms]).sort((a,b)=>a[0]-b[0]);
+    const res = pts.map((p,i)=>[p.ms - k*ds[i]/100, p.ms, p.sigma||12]).sort((a,b)=>a[0]-b[0]);
     const base = Math.max(0, res[Math.floor(res.length/5)][0]);
     let s=0, ws=0;
-    for(const [r,ms] of res){
-      const e = r-base, w = 1/(1+ms/60);
+    for(const [r,ms,sg] of res){
+      const e = r-base, w = 1/(1+Math.pow(sg/18,2));
       /* Congestion only adds delay: a slow reply is weak evidence, an
          impossibly fast one is damning. Replies over ~250 ms are censored:
          they only count when they arrive faster than the model allows. */
@@ -430,27 +430,34 @@ function fitAt(lat,lon,pts){
       else pen = Math.min(e*e,2500) + Math.max(0,e-50)*40;
       s += w*pen; ws += w;
     }
-    s = s/ws + 0.01*base*base;        /* mild prior: overhead is usually small */
+    /* Priors: real overhead is never ~0 (Wi-Fi + ISP + TLS stack), and
+       routes rarely stretch past 1.8x. Without these, flat timings fit a
+       degenerate base~0 / high-stretch point in the ocean. */
+    s = s/ws
+      + (base<20 ? Math.pow((20-base)/8,2)*30 : base>90 ? Math.pow((base-90)/40,2)*30 : 0)
+      + (k>1.8 ? Math.pow((k-1.8)/0.3,2)*20 : 0);
     if(s<best.score) best = {score:s,k,base};
   }
   return best;
 }
+function cellScore(lat,lon,pts){
+  const f = fitAt(lat,lon,pts);
+  /* Land prior: people run browsers on land, near cities. Without it a
+     flat score surface happily slides into mid-ocean. */
+  const dCity = nearestCity(lat,lon).d;
+  if(dCity>700) f.score += Math.pow((dCity-700)/150,2)*30;
+  return f;
+}
 function estimate(pts){
   let cells=[];
   for(let lat=-57;lat<=75;lat+=3)
-    for(let lon=-180;lon<180;lon+=3){
-      const f = fitAt(lat,lon,pts);
-      /* Weak land prior: people run browsers on land, near cities. Without
-         it a flat score surface happily slides into mid-ocean. */
-      const dCity = nearestCity(lat,lon).d;
-      if(dCity>700) f.score += Math.pow((dCity-700)/150,2)*10;
-      cells.push({lat,lon,...f});
-    }
+    for(let lon=-180;lon<180;lon+=3)
+      cells.push({lat,lon,...cellScore(lat,lon,pts)});
   cells.sort((a,b)=>a.score-b.score);
   let best = cells[0];
   for(let lat=best.lat-3;lat<=best.lat+3;lat+=0.5)
     for(let lon=best.lon-3;lon<=best.lon+3;lon+=0.5){
-      const f = fitAt(lat,lon,pts);
+      const f = cellScore(lat,lon,pts);
       if(f.score<best.score) best = {lat,lon,...f};
     }
   /* uncertainty: area of coarse cells scoring within 35% of best */
@@ -480,12 +487,21 @@ async function timedFetch(url, timeoutMs, method){
   reqCount++;
   const ctrl = new AbortController();
   const timer = setTimeout(()=>ctrl.abort(), timeoutMs);
+  const full = url + (url.includes("?")?"&":"?") + "rw=" + Math.random().toString(36).slice(2);
   const t0 = performance.now();
   try{
-    await fetch(url + (url.includes("?")?"&":"?") + "rw=" + Math.random().toString(36).slice(2), {
+    await fetch(full, {
       method:method||"HEAD", mode:"no-cors", cache:"no-store", credentials:"omit",
       referrerPolicy:"no-referrer", signal:ctrl.signal
     });
+    /* Prefer Resource Timing (request sent -> first byte) where the
+       server allows it; it excludes browser scheduling noise that
+       wall-clock fetch time includes. Opaque replies zero these fields,
+       so fall back to wall clock. */
+    const entries = performance.getEntriesByName(full);
+    const e = entries[entries.length-1];
+    if(e && e.requestStart>0 && e.responseStart>e.requestStart)
+      return e.responseStart - e.requestStart;
     return performance.now()-t0;
   } finally { clearTimeout(timer); }
 }
@@ -495,6 +511,13 @@ async function measure(ep, warmup, repeats){
     if(warmup) await timedFetch(ep.url, 2000, "HEAD");   /* DNS + TCP + TLS */
     let best = ep.ms==null ? Infinity : ep.ms;
     for(let i=0;i<repeats;i++){
+      const ms = await timedFetch(ep.url, 2000, "HEAD");
+      if(ms<best) best = ms;
+    }
+    /* Fast anchors carry the location signal; spend extra samples there
+       to find their true floor. Slow ones are censored anyway. */
+    const extra = best<90 ? 4 : best<140 ? 2 : 0;
+    for(let i=0;i<extra;i++){
       const ms = await timedFetch(ep.url, 2000, "HEAD");
       if(ms<best) best = ms;
     }
@@ -712,14 +735,47 @@ function cityPoints(){
   for(const ep of answering){
     const corrected = Math.max(5, ep.ms-(offset.get(ep.provider)||0));
     const cur = byCity.get(ep.city);
-    if(!cur || corrected<cur.ms)
-      byCity.set(ep.city,{city:ep.city,lat:ep.lat,lon:ep.lon,ms:corrected,raw:ep.ms,provider:ep.provider});
+    if(!cur || corrected<cur.ms){
+      /* Per-anchor uncertainty: some providers answer sloppily in every
+         city (Vultr especially), so their timings get a wider sigma and
+         less say in the fit. Sigma also grows with the timing itself. */
+      const provSigma = {Vultr:16, IBM:9, Hetzner:8}[ep.provider] || 5;
+      byCity.set(ep.city,{city:ep.city,lat:ep.lat,lon:ep.lon,ms:corrected,raw:ep.ms,
+        provider:ep.provider, sigma:6+corrected*0.08+provSigma});
+    }
   }
   return [...byCity.values()];
+}
+/* Hard physics cap: a reply in T ms cannot come from farther than
+   ~(T+10)*100 km. If no point on Earth satisfies every cap, the anchors
+   violated at the best point are impossible (anycast, bad coords, a
+   cached reply) and get dropped before fitting. */
+function feasibleDrop(pts){
+  let bestCell=null, bestOk=-1, bestViol=Infinity;
+  for(let lat=-57;lat<=75;lat+=3)
+    for(let lon=-180;lon<180;lon+=3){
+      let ok=0, viol=0;
+      for(const p of pts){
+        const cap=(p.ms+10)*100, d=distKm(lat,lon,p.lat,p.lon);
+        if(d<=cap) ok++; else viol+=d-cap;
+      }
+      if(ok>bestOk || (ok===bestOk && viol<bestViol)){
+        bestOk=ok; bestViol=viol; bestCell={lat,lon};
+      }
+    }
+  if(bestOk===pts.length) return pts;
+  const keep = pts.filter(p=>distKm(bestCell.lat,bestCell.lon,p.lat,p.lon)<=(p.ms+10)*100);
+  const maxDrop = Math.max(1, Math.floor(pts.length*0.15));
+  return (keep.length>=10 && pts.length-keep.length<=maxDrop) ? keep : pts;
 }
 function solve(){
   let pts = cityPoints();
   if(pts.length<10) return null;
+  const feas = feasibleDrop(pts);
+  if(feas.length<pts.length){
+    state.ignored = new Set(pts.filter(p=>!feas.includes(p)).map(p=>p.city));
+    pts = feas;
+  }
   let est = estimate(pts);
   /* drop physically impossible / wildly slow outliers, then refit */
   const {lat,lon,k,base} = est.best;
@@ -727,7 +783,7 @@ function solve(){
     const e = p.ms - (base + k*distKm(lat,lon,p.lat,p.lon)/100);
     return e>=-35 && e<=130;
   });
-  state.ignored = new Set(pts.filter(p=>!keep.includes(p)).map(p=>p.city));
+  for(const p of pts) if(!keep.includes(p)) state.ignored.add(p.city);
   if(keep.length>=10 && keep.length<pts.length){
     const refit = estimate(keep);
     if(distKm(lat,lon,refit.best.lat,refit.best.lon)<=1500){ pts = keep; est = refit; }
@@ -810,6 +866,8 @@ async function run(){
   ENDPOINTS.forEach(ep=>{ ep.ms=null; ep.done=false; ep.pinged=false; });
   state = {cells:null,best:null,radius:null,pts:[],ignored:new Set(),lockAt:null};
   reqCount = 0; showAll = false;
+  try{ performance.clearResourceTimings();
+       performance.setResourceTimingBufferSize(1000); }catch(e){}
   cancelAnimationFrame(camAnim);
   cam = {lat:0, lon:0, scale:1}; zoomed = false;
   $("zoom").disabled = true; $("zoom").textContent = "Zoom to region";
@@ -878,7 +936,7 @@ async function run(){
     /* Sequential and interleaved in shuffled order, so slow Wi-Fi drift
        hits every anchor equally instead of biasing whichever went last. */
     const samples = new Map(fastest.map(ep=>[ep,[ep.ms]]));
-    const rounds = mobile ? 3 : 5;
+    const rounds = mobile ? 5 : 7;
     let doneReq = 0; const totalReq = fastest.length*rounds;
     for(let r=0;r<rounds;r++){
       const order = [...fastest].sort(()=>Math.random()-0.5);
