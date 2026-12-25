@@ -345,7 +345,7 @@ function bonusBreakdown(cell){const c=CROPS[cell.crop],parts=[];
 function sellValue(cell){const b=bonusBreakdown(cell);
  return Math.round(CROPS[cell.crop].sell*(1+b.total/100))}
 function ripeIchigo(){return S.cells.filter(c=>c.crop==='ichigo'&&c.stage==='ripe')}
-function syncCurrentSeed(){let k=S.currentSeed||'ichigo';if(k==='wildflower'&&S.coins>=8)k='ichigo';if(!CROPS[k]||S.cells.length<CROPS[k].unlock)k='ichigo';S.currentSeed=k;const c=CROPS[k];
+function syncCurrentSeed(){let k=(typeof armedSeed!=='undefined'&&armedSeed&&CROPS[armedSeed])?armedSeed:(S.currentSeed||'ichigo');if(!CROPS[k]||S.cells.length<CROPS[k].unlock)k='ichigo';S.currentSeed=k;const c=CROPS[k];
  const b=document.getElementById('seedsBtn');
  b.innerHTML=iconHTML(c.sprite,34)+'<span class="seedMeta">Seeds · '+c.name+
   '<small>'+(c.cost?c.cost+' coins':'FREE')+' · ripe '+c.time+'</small></span>'}
@@ -396,13 +396,14 @@ function frontierCell(){const owned=new Set(S.cells.map(c=>c.col+','+c.row));
 function frontierPos(){return cellCentre(frontierCell())}
 function toScreen(x,y){return[(x-S.cam.x)*S.cam.z+VW/2,(y-S.cam.y)*S.cam.z+VH*.52]}
 function toWorld(sx,sy){return[(sx-VW/2)/S.cam.z+S.cam.x,(sy-VH*.52)/S.cam.z+S.cam.y]}
+function minZoom(){const n=S.cells.length;return n<=18?.55:n<=35?.4:n<=60?.28:.16}
 function frameGarden(animate){const b=gardenBounds();
  const early=S.cells.length<=18;
  const cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2-(early?6:30);
  const w=(b.maxX-b.minX)+(early?120:150),h=(b.maxY-b.minY)+(early?170:260);
  // Tablet/desktop: fill the width (bed larger, less empty grass).
  const zCap=VW>=700?1.7:1.08;
- const z=Math.max(.16,Math.min(zCap,Math.min(VW/w,(VH-150)/h)));
+ const z=Math.max(minZoom(),Math.min(zCap,Math.min(VW/w,(VH-150)/h)));
  camTarget={x:cx,y:cy,z};homeCam={x:cx,y:cy,z};if(!animate||reduced){S.cam={...camTarget};camTarget=null}}
 
 // ---- PixiJS renderer (WebGL): backdrop/forest/grass/soil/crops/landmarks/particles ----
@@ -433,6 +434,9 @@ function sprite(name,w){const sp=new PIXI.Sprite(TEX[name]);const f=ATLAS_FRAMES
  sp.anchor.set(.5,1);sp.scale.set(w/f[2]);return sp}
 function buildGrass(){
  const g=L.grass;g.removeChildren();
+ // Infinite grass base: one tiling sprite fills any zoom/pan, no island edge.
+ try{const base=new PIXI.TilingSprite({texture:TEX.grass_tile,width:6400,height:4600});
+  base.position.set(-3000,-1100);base.tileScale.set(.79);base.alpha=.92;g.addChild(base)}catch(e){}
  const tw=190,th=150;
  for(let r=0;r<18;r++){const y=150+r*(th/2),off=(r%2)?tw/2:0;
   for(let x=-760;x<1500;x+=tw){
@@ -447,7 +451,7 @@ function buildBackdrop(){
  baseHorizon=Math.max(138,Math.min(190,Math.round(VH*.21)));
  L.backdrop.removeChildren();L.forest.removeChildren();L.haze.removeChildren();
  const bg=new PIXI.Graphics();
- bg.rect(0,0,VW,VH).fill(0x849b49);bg.rect(0,0,VW,baseHorizon+40).fill(0xf6e5bd);
+ bg.rect(0,0,VW,VH).fill(0x87a04a);bg.rect(0,0,VW,baseHorizon+40).fill(0xf6e5bd);
  L.backdrop.addChild(bg);
  const bd=new PIXI.Sprite(backdropTex);bd.tint=0xffffff;
  bd.width=VW+280;bd.height=(baseHorizon+118)*.86;bd.position.set(-140,-22);
@@ -952,7 +956,7 @@ function showPicker(ci,sx,sy){selected=ci;closeSheets();
  picker.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')end(e.clientY)})}
 // ---- input: iOS-robust touch, swipe harvest, drag-paint, pan ----
 let ptr=null,pinch=null,lastGrassTap=0,lastGrassX=0,lastGrassY=0;
-function clampCam(){const b=gardenBounds(),cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2,n=S.cells.length,z=S.cam.z;
+function clampCam(){S.cam.z=Math.max(minZoom(),Math.min(1.6,S.cam.z));const b=gardenBounds(),cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2,n=S.cells.length,z=S.cam.z;
  // Garden centre must stay within the viewport (with margin): no blank band, plot never offscreen.
  const maxOffX=Math.max(40,(VW/2-70)/z),maxOffY=Math.max(40,(VH*.34)/z);
  const spanX=Math.min(n<=18?85:Math.max(200,(b.maxX-b.minX)/2),maxOffX);
@@ -1014,14 +1018,14 @@ cv.addEventListener('touchstart',e=>{e.preventDefault();
  const t=e.changedTouches[0];gestureStart(t.clientX,t.clientY,'touch')},{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();
  if(pinch&&e.touches.length===2){const[a,b]=e.touches;const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
-  camTarget=null;S.cam.z=Math.max(.16,Math.min(1.6,pinch.z*d/Math.max(1,pinch.d)));clampCam();draw();return}
+  camTarget=null;S.cam.z=Math.max(minZoom(),Math.min(1.6,pinch.z*d/Math.max(1,pinch.d)));clampCam();draw();return}
  const t=e.changedTouches[0];gestureMove(t.clientX,t.clientY)},{passive:false});
 cv.addEventListener('touchend',e=>{e.preventDefault();if(pinch){if(e.touches.length<2){pinch=null;save()}return}
  const t=e.changedTouches[0];gestureEnd(t.clientX,t.clientY)},{passive:false});
 cv.addEventListener('touchcancel',()=>{pinch=null;if(ptr&&ptr.kind==='touch')ptr=null},{passive:false});
 cv.addEventListener('click',e=>{if(Date.now()-lastTapAt<800&&Math.hypot(e.clientX-lastTapX,e.clientY-lastTapY)<40)return;
  const r=wrap.getBoundingClientRect();tap(e.clientX-r.left,e.clientY-r.top)});
-cv.addEventListener('wheel',e=>{e.preventDefault();camTarget=null;S.cam.z=Math.max(.16,Math.min(1.6,S.cam.z*(e.deltaY<0?1.1:.9)));clampCam();draw()},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();camTarget=null;S.cam.z=Math.max(minZoom(),Math.min(1.6,S.cam.z*(e.deltaY<0?1.1:.9)));clampCam();draw()},{passive:false});
 function tap(sx,sy){if(picker.classList.contains('open')){hidePicker();draw();return}
  closeSheets();const[wx,wy]=toWorld(sx,sy);
  const b=beePos(),ci0=cellAt(wx,wy);
