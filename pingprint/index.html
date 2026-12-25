@@ -438,8 +438,14 @@ function fitAt(lat,lon,pts){
 function estimate(pts){
   let cells=[];
   for(let lat=-57;lat<=75;lat+=3)
-    for(let lon=-180;lon<180;lon+=3)
-      cells.push({lat,lon,...fitAt(lat,lon,pts)});
+    for(let lon=-180;lon<180;lon+=3){
+      const f = fitAt(lat,lon,pts);
+      /* Weak land prior: people run browsers on land, near cities. Without
+         it a flat score surface happily slides into mid-ocean. */
+      const dCity = nearestCity(lat,lon).d;
+      if(dCity>700) f.score += Math.pow((dCity-700)/150,2)*10;
+      cells.push({lat,lon,...f});
+    }
   cells.sort((a,b)=>a.score-b.score);
   let best = cells[0];
   for(let lat=best.lat-3;lat<=best.lat+3;lat+=0.5)
@@ -846,6 +852,12 @@ async function run(){
         if(inSec[round]){ fresh.push(inSec[round]); added = true; }
       }
       if(!added) break;
+    }
+    if(fresh.length<cap){   /* sparse region: widen the ring rather than starve phase 2 */
+      const extra = ENDPOINTS.filter(ep=>!ep.pinged && !fresh.some(x=>x.ep===ep))
+        .map(ep=>({ep,d:distKm(lat,lon,ep.lat,ep.lon)}))
+        .filter(x=>x.d<=R*1.8).sort((a,b)=>a.d-b.d);
+      fresh.push(...extra.slice(0,cap-fresh.length));
     }
     jobs = fresh.map(x=>({ep:x.ep,warmup:true,repeats:x.d<1800?2:1}));
     /* Re-time the coarse servers inside the region: warm connections, cleaner minima. */
