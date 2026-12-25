@@ -28,7 +28,8 @@ const freshState = () => ({
   name: '', stage: 'title', money: 0, owned: false, pets: [], land: 1, round: 0,
   monster: 0, wonOnce: false, bankKey: false, bankBox: false, bankTools: false,
   bankLooted: false, started: false,
-  ch2Unlocked: false, ch2Done: false, ch2Puzzle: 0, ch2Lagoon: false, ch2Pearls: []
+  ch2Unlocked: false, ch2Done: false, ch2Puzzle: 0, ch2Lagoon: false, ch2Pearls: [],
+  ch2IntroSeen: false
 });
 let S = freshState();
 try {
@@ -1086,8 +1087,47 @@ function buildHome() {
   mailbox.add(box(0.62, 0.36, 0.34, std(0x2e5a7a, 0.5, 0.4), 0, 1.22, 0));
   mailbox.position.set(2.2, 0, 11);
   g.add(mailbox);
+  // pond, dock and the Chapter 2 sailboat: home and the island are
+  // one connected world, sail back and forth once unlocked
+  const sandRing = new THREE.Mesh(new THREE.CircleGeometry(5.1, 40), MAT.sand);
+  sandRing.rotation.x = -Math.PI / 2; sandRing.position.set(10.6, 0.015, 7.6);
+  sandRing.receiveShadow = true; g.add(sandRing);
+  const pond = new THREE.Mesh(new THREE.CircleGeometry(4.5, 40), MAT.water);
+  pond.rotation.x = -Math.PI / 2; pond.position.set(10.6, 0.05, 7.6);
+  pond.receiveShadow = true; g.add(pond);
+  const dock = new THREE.Group();
+  for (let i = 0; i < 5; i++) dock.add(box(0.95, 0.16, 2.4, MAT.wood, i * 1.02, 0.34, 0));
+  [-1, 1].forEach(z => [0.4, 4.2].forEach(x =>
+    dock.add(cyl(0.13, 0.13, 1.3, MAT.woodDark, x, -0.1, z, 10))));
+  dock.position.set(6.2, 0, 7.6);
+  g.add(dock);
+  const boat = sailBoat();
+  boat.scale.setScalar(0.82);
+  boat.position.set(11.9, -0.3, 7.6);
+  boat.rotation.y = 0.35;
+  g.add(boat);
+  colliders.push({ x: 11.4, z: 7.6, r: 2.2 });
+  const sign = dockSign('CHAPTER 2 ISLAND');
+  sign.position.set(5.4, 0, 4.9);
+  sign.rotation.y = -Math.PI / 2 + 0.35;
+  g.add(sign);
+  // golden keyhole lock on the dock until the vault is opened
+  const lockGroup = new THREE.Group();
+  lockGroup.add(box(0.16, 1.25, 0.16, MAT.woodDark, 0, 0.62, 0));
+  lockGroup.add(box(0.78, 0.92, 0.18, MAT.gold, 0, 1.55, 0));
+  lockGroup.add(cyl(0.17, 0.17, 0.1, MAT.black, 0, 1.68, 0.1, 18));
+  lockGroup.children[2].rotation.x = Math.PI / 2;
+  lockGroup.add(box(0.16, 0.34, 0.1, MAT.black, 0, 1.4, 0.1));
+  lockGroup.position.set(6.4, 0, 9.6);
+  lockGroup.rotation.y = -0.6;
+  g.add(lockGroup);
+  const keyEmblem = goldenKey(0.8);
+  keyEmblem.position.set(6.4, 1.7, 9.6);
+  keyEmblem.rotation.y = -0.6;
+  keyEmblem.visible = false;
+  g.add(keyEmblem);
   return { group: g, colliders, bounds: { x0: -14.4, x1: 14.4, z0: -15, z1: 11.4 },
-           spawn: V3(0, 0, 7), heading: Math.PI };
+           spawn: V3(0, 0, 7), heading: Math.PI, boatLock: lockGroup, boatKey: keyEmblem };
 }
 
 /* ----- INSIDE the house ----- */
@@ -1564,6 +1604,42 @@ function torch(x, y, z) {
   return g;
 }
 
+
+
+function sailBoat() {
+  const boat = new THREE.Group();
+  const hullShape = new THREE.Shape();
+  hullShape.moveTo(-3.4, 0); hullShape.lineTo(3.4, 0); hullShape.lineTo(2.4, 1.25);
+  hullShape.lineTo(-2.4, 1.25); hullShape.closePath();
+  const hull = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(hullShape, { depth: 2.1, bevelEnabled: true, bevelSize: 0.32, bevelThickness: 0.32 }),
+    std(0x7a4a2e, 0.82, 0, { map: TEX.wood, bumpMap: TEX.wood, bumpScale: 0.6 }));
+  hull.rotation.y = Math.PI / 2; hull.position.set(1.05, 0.15, 0);
+  hull.castShadow = true; hull.receiveShadow = true;
+  boat.add(hull);
+  boat.add(box(2.0, 0.14, 5.6, MAT.wood, 0, 1.42, 0));
+  boat.add(cyl(0.09, 0.12, 5.6, MAT.woodDark, 0, 4.1, 0.3, 10));
+  const sailShape = new THREE.Shape();
+  sailShape.moveTo(0, 0); sailShape.lineTo(0, 4.4); sailShape.lineTo(2.9, 0.35); sailShape.closePath();
+  const sail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape),
+    std(0xf5eedd, 0.92, 0, { side: THREE.DoubleSide, bumpMap: TEX.fabric, bumpScale: 0.4 }));
+  sail.position.set(0.1, 1.9, 0.3); sail.rotation.y = Math.PI / 2; sail.castShadow = true;
+  boat.add(sail);
+  boat.add(box(0.05, 0.42, 0.95, std(0xe05252, 0.85), 0, 6.75, -0.15));
+  return boat;
+}
+function dockSign(text) {
+  const g = new THREE.Group();
+  g.add(box(0.14, 1.9, 0.14, MAT.woodDark, -1.15, 0.95, 0));
+  g.add(box(0.14, 1.9, 0.14, MAT.woodDark, 1.15, 0.95, 0));
+  g.add(box(2.9, 0.95, 0.12, MAT.woodDark, 0, 1.75, 0));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 0.82),
+    new THREE.MeshBasicMaterial({ map: signTex(text, '#2c4a63', '#f2c94c', 1100, 330) }));
+  face.position.set(0, 1.75, 0.07);
+  g.add(face);
+  return g;
+}
+
 /* ----- CHAPTER 2 ISLAND ----- */
 function buildIsland() {
   const g = new THREE.Group();
@@ -1586,29 +1662,14 @@ function buildIsland() {
     dock.add(cyl(0.13, 0.13, 1.3, MAT.woodDark, x, -0.1, z, 10))));
   dock.position.set(0, 0, 36.5);
   g.add(dock);
-  const boat = new THREE.Group();
-  const hullShape = new THREE.Shape();
-  hullShape.moveTo(-3.4, 0); hullShape.lineTo(3.4, 0); hullShape.lineTo(2.4, 1.25);
-  hullShape.lineTo(-2.4, 1.25); hullShape.closePath();
-  const hull = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(hullShape, { depth: 2.1, bevelEnabled: true, bevelSize: 0.32, bevelThickness: 0.32 }),
-    std(0x7a4a2e, 0.82, 0, { map: TEX.wood, bumpMap: TEX.wood, bumpScale: 0.6 }));
-  hull.rotation.y = Math.PI / 2; hull.position.set(1.05, 0.15, 0);
-  hull.castShadow = true; hull.receiveShadow = true;
-  boat.add(hull);
-  boat.add(box(2.0, 0.14, 5.6, MAT.wood, 0, 1.42, 0));
-  boat.add(cyl(0.09, 0.12, 5.6, MAT.woodDark, 0, 4.1, 0.3, 10));
-  const sailShape = new THREE.Shape();
-  sailShape.moveTo(0, 0); sailShape.lineTo(0, 4.4); sailShape.lineTo(2.9, 0.35); sailShape.closePath();
-  const sail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape),
-    std(0xf5eedd, 0.92, 0, { side: THREE.DoubleSide, bumpMap: TEX.fabric, bumpScale: 0.4 }));
-  sail.position.set(0.1, 1.9, 0.3); sail.rotation.y = Math.PI / 2; sail.castShadow = true;
-  boat.add(sail);
-  const flag = box(0.05, 0.42, 0.95, std(0xe05252, 0.85), 0, 6.75, -0.15);
-  boat.add(flag);
+  const boat = sailBoat();
   boat.position.set(4.6, -0.28, 41);
   boat.rotation.y = 0.5;
   g.add(boat);
+  const homeSign = dockSign('SAIL HOME');
+  homeSign.position.set(-3.6, 0, 34.6);
+  homeSign.rotation.y = Math.PI;
+  g.add(homeSign);
   // palms + jungle trees + bushes
   const palmSpots = [[-8, 30], [9, 27], [-13, 18], [14, 14], [-10, 4], [11, -2], [-15, -8],
     [16, -14], [-8, -18], [8.5, -20], [-19, 24], [20, 22], [-21, -2], [22, -6], [6, 33], [-6.5, 12]];
@@ -2332,6 +2393,11 @@ function placeActors(snap = false) {
       actor.root.visible = true;
       actor.root.position.copy(stageData.pens[pet]);
       actor.root.rotation.y = 2.9;
+    } else if (['island', 'lagoon', 'chase', 'world'].includes(stage) && owned) {
+      actor.root.visible = true;
+      const off = { cat: [-1.7, -2.2], dog: [1.8, -2.4], owl: [-2.6, -0.8] }[pet];
+      actor.root.position.set(player.pos.x + off[0], pet === 'owl' ? 1.15 : 0, player.pos.z + off[1]);
+      actor.root.rotation.y = player.heading;
     } else if ((stage === 'home' || stage === 'inside') && owned) {
       actor.root.visible = true;
       const spots = { cat: [-2.4, 1.8], dog: [2.6, 2.2], owl: [-3.4, -0.6] };
@@ -2368,7 +2434,9 @@ function objectiveText() {
       return `Level ${level()} - ${mName} monster ${S.monster + 1} of 3. Run anywhere, drag to aim, spray, dodge the spikes.`;
     }
     case 'home':
-      return S.land >= 6 ? 'All land is yours. The bank is open.' :
+      if (S.ch2Done) return 'Home. Chapter 2 complete. Chapter 3 is locked. Sail to the island any time.';
+      if (S.ch2Unlocked) return 'Home. Sail to the island: the boat is at the pond dock.';
+      return S.land >= 6 ? 'All land is yours. The bank is open. The pond boat needs the golden key.' :
         `Home. Land ${S.land} of 6. Fight, earn, buy land.`;
     case 'inside': return 'Inside the house with your pets.';
     case 'bank': {
@@ -2382,7 +2450,7 @@ function objectiveText() {
       return need.length ? `${room}. Find the ${need.join(', ')}.` : `${room}. You have everything. Open the vault.`;
     }
     case 'island':
-      return 'Chapter 2 island. Walk to the temple, together.';
+      return 'Chapter 2 island. Walk to the temple, together. The boat behind you sails home.';
     case 'temple':
       if (S.ch2Puzzle === 0) return 'Puzzle 1 of 3: step on the symbol tiles in the tablet order.';
       if (S.ch2Puzzle === 1) return 'Puzzle 2 of 3: watch the 4 statues glow, then tap them in that order.';
@@ -2400,7 +2468,14 @@ function objectiveText() {
     default: return '';
   }
 }
+function syncHomeBoat() {
+  const home = stages.home;
+  if (!home || !home.boatLock) return;
+  home.boatLock.visible = !S.ch2Unlocked;
+  home.boatKey.visible = S.ch2Unlocked;
+}
 function refreshUI() {
+  syncHomeBoat();
   const inGame = stage !== 'title';
   $('hud').classList.toggle('hidden', !inGame);
   $('joy').classList.toggle('hidden', !inGame);
@@ -2493,8 +2568,15 @@ function refreshActions() {
         fadeTo(() => enterStage('fight'));
       }),
       actionButton('Pet shop', '', () => fadeTo(() => enterStage('shop'))),
-      actionButton(S.ch2Unlocked ? 'Chapter 2' : 'Chapters',
-        S.ch2Unlocked ? 'btn-gold' : '', openChapters),
+      actionButton(S.ch2Unlocked ? 'Sail to island' : 'Boat locked',
+        S.ch2Unlocked ? 'btn-gold' : '', () => {
+          if (!S.ch2Unlocked) {
+            toast('Open the bank vault to get the golden key.');
+            sfx.warn(); return;
+          }
+          sailToIsland();
+        }),
+      actionButton('Chapters', '', openChapters),
       actionButton(S.land >= 6 ? 'Bank' : `Bank locked ${S.land}/6`,
         S.land >= 6 ? 'btn-gold' : '', () => {
           if (S.land < 6) { toast(`Finish all the land first. Land ${S.land} of 6.`); sfx.warn(); return; }
@@ -2513,8 +2595,8 @@ function refreshActions() {
     add(actionButton('Go home', '', () => { chasing = false; hiding = false; fadeTo(() => enterStage('home')); }));
   } else if (stage === 'island') {
     add(
-      actionButton('Chapters', '', openChapters),
-      actionButton('Go home', '', () => fadeTo(() => enterStage('home')))
+      actionButton('Sail home', 'btn-gold', sailHome),
+      actionButton('Chapters', '', openChapters)
     );
   } else if (stage === 'temple') {
     if (S.ch2Puzzle === 1) add(actionButton('Watch the statues', 'btn-gold', watchStatues));
@@ -2529,7 +2611,7 @@ function refreshActions() {
     );
   } else if (stage === 'boss') {
     if (bossWon) add(
-      actionButton('Go home', 'btn-primary', () => fadeTo(() => enterStage('home'))),
+      actionButton('Sail home', 'btn-primary', sailHome),
       actionButton('Chapters', 'btn-gold', openChapters)
     );
   }
@@ -2585,6 +2667,14 @@ function currentInteract() {
       }
     }
   }
+  if (stage === 'home' && player.pos.distanceTo(V3(7.6, 0, 7.6)) < 3.6) {
+    return S.ch2Unlocked
+      ? { label: 'Sail to Chapter 2 island', fn: sailToIsland }
+      : { label: 'Locked boat - golden keyhole', fn: () => {
+          toast('Open the bank vault to get the golden key.');
+          sfx.warn();
+        } };
+  }
   if (stage === 'home' && player.pos.distanceTo(V3(0, 0, -2.6)) < 3.2) {
     return { label: 'Go inside', fn: () => fadeTo(() => enterStage('inside')) };
   }
@@ -2595,8 +2685,8 @@ function currentInteract() {
         banner('The temple. Three brain puzzles guard the king.', 3400);
       }, 900) };
     }
-    if (player.pos.z > 33.5) {
-      return { label: 'Sail home', fn: () => fadeTo(() => enterStage('home')) };
+    if (player.pos.distanceTo(V3(0, 0, 36)) < 4.2 || player.pos.z > 33.5) {
+      return { label: 'Sail home', fn: sailHome };
     }
   }
   if (stage === 'temple' && stageData.statues) {
@@ -2687,7 +2777,7 @@ function openVault() {
   S.bankLooted = true;
   S.money += 500;
   save(); sfx.coin();
-  banner('Vault opened. $500 and a golden key. Chapter 2 is unlocked.', 4200);
+  banner('Vault opened. $500 and a golden key. Sail to the island.', 4200);
   unlockChapter2(true);
   const rg = stageData.roomGroups.main;
   particles.burst(V3(rg.ox, 1.8, -4.6), 90, 0xf2c94c, 5.5, 1.3);
@@ -3003,7 +3093,33 @@ function openChapters() {
   refreshChapterCards();
   $('chapter-screen').classList.remove('hidden');
 }
-function showChapter2Intro() {
+let introReturn = 'chapters';
+function sailToIsland() {
+  if (!S.ch2Unlocked) {
+    toast('Open the bank vault to get the golden key.');
+    sfx.warn(); return;
+  }
+  if (!S.owned) { toast('Get the elephant first. Chapter 2 needs best friends.'); sfx.warn(); return; }
+  if (!S.ch2IntroSeen) { showChapter2Intro('home'); return; }
+  fadeTo(() => {
+    enterStage('island');
+    banner('You sailed to the Chapter 2 island. Together.', 3200);
+  }, 900);
+}
+function sailHome() {
+  fadeTo(() => {
+    enterStage('home');
+    player.pos.set(5.2, 0, 7.6);
+    player.heading = Math.PI / 2;
+    camYaw = Math.PI / 2;
+    banner(S.ch2Done
+      ? 'You sailed home. Chapter 3 is locked. A new key is hiding somewhere.'
+      : 'You sailed home. The boat can take you back any time.', 3600);
+    refreshUI();
+  }, 900);
+}
+function showChapter2Intro(from = 'chapters') {
+  introReturn = from;
   if (!S.ch2Unlocked) { toast('Chapter 2 is locked. Open the bank vault to win the golden key.'); sfx.warn(); return; }
   if (!S.owned) { toast('Get the elephant first. Chapter 2 needs best friends.'); sfx.warn(); return; }
   $('chapter-screen').classList.add('hidden');
@@ -3012,6 +3128,7 @@ function showChapter2Intro() {
   $('ch2-intro').classList.remove('hidden');
 }
 function beginChapter2() {
+  S.ch2IntroSeen = true;
   $('ch2-intro').classList.add('hidden');
   $('title-screen').classList.add('hidden');
   if (!S.name) S.name = 'Friend';
@@ -3647,6 +3764,16 @@ function updatePlayer(dt) {
   } else if (elephant.root.visible && stage === 'shop') {
     animateActor(elephant, dt, 0, elapsed);
   }
+  // owned pets travel with you between chapters too
+  if (['island', 'lagoon', 'chase', 'world'].includes(stage)) {
+    Object.entries(petActors).forEach(([pet, a]) => {
+      if (!a.root.visible) return;
+      const off = { cat: [-1.7, -2.2], dog: [1.8, -2.4], owl: [-2.6, -0.8] }[pet];
+      const target = V3(player.pos.x + off[0], pet === 'owl' ? 1.15 : 0, player.pos.z + off[1]);
+      a.root.position.lerp(target, Math.min(1, dt * 2.6));
+      a.root.rotation.y = player.heading;
+    });
+  }
   Object.values(petActors).forEach(a => {
     if (a.root.visible) animateActor(a, dt, 0, elapsed);
   });
@@ -4001,17 +4128,34 @@ bindTap($('ch1-play-btn'), () => {
   S.started = true; save();
   fadeTo(() => enterStage(S.owned ? 'home' : 'world'));
 });
-bindTap($('ch2-start-btn'), showChapter2Intro);
-bindTap($('unlock-start-btn'), showChapter2Intro);
+bindTap($('ch2-start-btn'), () => showChapter2Intro('chapters'));
+bindTap($('unlock-start-btn'), () => showChapter2Intro('unlock'));
 bindTap($('unlock-later-btn'), () => {
   $('unlock-screen').classList.add('hidden');
-  if (stage === 'bank') fadeTo(() => enterStage('home'));
+  fadeTo(() => {
+    enterStage('home');
+    player.pos.set(5.2, 0, 7.6);
+    player.heading = Math.PI / 2;
+    camYaw = Math.PI / 2;
+    banner('Home. Sail to the island when you are ready. The boat is at the pond.', 4000);
+    refreshUI();
+  }, 900);
 });
 bindTap($('ch2-intro-start'), beginChapter2);
-bindTap($('ch2-intro-back'), () => { $('ch2-intro').classList.add('hidden'); openChapters(); });
+bindTap($('ch2-intro-back'), () => {
+  $('ch2-intro').classList.add('hidden');
+  if (introReturn === 'chapters') { openChapters(); return; }
+  fadeTo(() => {
+    enterStage('home');
+    player.pos.set(5.2, 0, 7.6);
+    player.heading = Math.PI / 2;
+    camYaw = Math.PI / 2;
+    refreshUI();
+  }, 900);
+});
 bindTap($('complete-home-btn'), () => {
   $('ch2-complete').classList.add('hidden');
-  fadeTo(() => enterStage('home'));
+  sailHome();
 });
 bindTap($('complete-replay-btn'), () => {
   $('ch2-complete').classList.add('hidden');
@@ -4132,6 +4276,9 @@ window.__FVM = {
     showing: pz.showing, watched: pz.watched }; },
   unlockChapter2() { unlockChapter2(false); return S.ch2Unlocked; },
   openChapters, showChapter2Intro, beginChapter2, watchStatues, puzzleHint,
+  sailToIsland, sailHome,
+  get interact() { const i = currentInteract(); return i ? i.label : null; },
+  get objective() { return objectiveText(); },
   tapStatue(i) { tapStatue(stageData.statues[i]); return this.puzzle; },
   pullLever(v) { pullLever(stageData.levers.find(l => l.value === v)); return this.puzzle; },
   stepTile(kind) { stepOnTile(stageData.tiles.find(t => t.kind === kind)); return this.puzzle; },
@@ -4154,5 +4301,5 @@ window.__FVM = {
     while (!fightWon && guard++ < 40) { this.aimAtMonster(); sprayCooldown = 0; spray(); }
     return { fightWon, money: S.money };
   },
-  version: '1.3.0-lagoon-world'
+  version: '1.4.0-connected-chapters'
 };
