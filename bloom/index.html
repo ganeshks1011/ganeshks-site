@@ -368,7 +368,7 @@ function cropKeysForSheet(){return Object.keys(CROPS).filter(k=>!CROPS[k].specia
  .sort((a,b)=>CROPS[a].unlock-CROPS[b].unlock||CROPS[a].cost-CROPS[b].cost)}
 // Plant groups (council): every plant exactly one group, counts sum to 96.
 const PLANT_GROUPS=[['flower','Flowers'],['veg','Vegetables'],['fruit','Fruits'],['herb','Herbs'],['tree','Trees'],['water','Water']];
-function groupOf(k){const f=CROPS[k].family;return f==='legume'||f==='grain'?'veg':f}
+function groupOf(k){const f=CROPS[k].family;return f==='legume'?'veg':f==='grain'?'water':f}
 function groupLabel(g){return (PLANT_GROUPS.find(x=>x[0]===g)||[])[1]||g}
 function groupCounts(){const out={};PLANT_GROUPS.forEach(([g])=>out[g]=0);
  cropKeysForSheet().forEach(k=>out[groupOf(k)]++);return out}
