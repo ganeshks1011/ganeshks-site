@@ -6,10 +6,30 @@
 <title>Friends Versus Monsters</title>
 <meta name="description" content="A 3D adventure built with Blender and Three.js. Walk the world, befriend an elephant, out-spray the monsters, buy land and sneak through the bank. Best friends win by working together.">
 <meta name="theme-color" content="#0e1a24">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+/* Version guard: GitHub Pages serves max-age=600, so an iPad can run a
+   stale build for 10 minutes after a fix ships ("I can't move" was
+   reported 4 minutes after the v9 fix deployed). If this HTML is ever
+   served from cache under an old ?v=, bounce once to the current one. */
+(function () {
+  var V = '10';
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get('v') !== V && sessionStorage.getItem('fvm-vguard') !== V) {
+      sessionStorage.setItem('fvm-vguard', V);
+      q.set('v', V);
+      location.replace(location.pathname + '?' + q.toString() + location.hash);
+    }
+  } catch (e) { /* private mode: play on */ }
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1a24'/%3E%3Ccircle cx='24' cy='26' r='9' fill='%234da653'/%3E%3Ccircle cx='43' cy='24' r='7' fill='%238e6cc8'/%3E%3Cpath d='M14 50 Q32 38 50 50 L50 56 L14 56 Z' fill='%23f2c94c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/game.css?v=9">
+<link rel="stylesheet" href="css/game.css?v=10">
 <script type="importmap">
-{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}
+{"imports":{"three":"./vendor/three.module.min.js?v=10","three/addons/":"./vendor/addons/"}}
 </script>
 </head>
 <body>
@@ -145,7 +165,7 @@
       </article>
       <article class="chapter-card locked" id="ch2-card">
         <div class="chapter-art">
-          <img src="assets/chapter2-card.jpg" alt="Chapter 2 island with temple and the Giant Monster King">
+          <img src="assets/chapter2-card.jpg?v=10" alt="Chapter 2 island with temple and the Giant Monster King">
           <div class="chapter-lock" id="ch2-lock">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="#f2c94c"/><path d="M8 10 V7 a4 4 0 0 1 8 0 v3" fill="none" stroke="#f2c94c" stroke-width="2.4"/><circle cx="12" cy="14.6" r="2" fill="#4a3600"/><rect x="11.2" y="15.4" width="1.6" height="3" fill="#4a3600"/></svg>
           </div>
@@ -193,7 +213,7 @@
 <!-- Chapter 2 intro -->
 <section id="ch2-intro" class="overlay hidden">
   <div class="panel panel-intro">
-    <img class="intro-art" src="assets/chapter2-keyart.jpg"
+    <img class="intro-art" src="assets/chapter2-keyart.jpg?v=10"
          alt="You and the elephant on a dock, looking at a jungle island temple where the Giant Monster King waves">
     <div class="chapter-kicker">Chapter 2</div>
     <h2>The Island of the Giant Monster King</h2>
@@ -237,6 +257,6 @@
 
 <div id="toast" class="hidden"></div>
 
-<script type="module" src="js/main.js?v=9"></script>
+<script type="module" src="js/main.js?v=10"></script>
 </body>
 </html>

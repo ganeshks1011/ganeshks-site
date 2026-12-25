@@ -319,3 +319,19 @@ body.is-touch .help-touch{display:flex}
   text-align:center;color:#fff;box-shadow:0 18px 44px rgba(0,0,0,.5);pointer-events:none}
 .king-speech-name{font-size:12px;font-weight:900;letter-spacing:.22em;text-transform:uppercase;color:#f2c94c;margin-bottom:6px}
 #king-speech-text{font-size:clamp(21px,4.4vw,34px);font-weight:900;line-height:1.2}
+
+/* ---------- movement-freeze hardening (v10) ---------- */
+[hidden]{display:none!important}
+#joy{z-index:16;width:150px;height:150px}
+#joy::before{content:"";position:absolute;inset:-22px;border-radius:50%}
+#touch-btns{z-index:16}
+#action-bar{z-index:11}
+#prompt{z-index:14}
+@media (min-width:701px){
+  /* action bar must never slide under either thumb on iPad */
+  #action-bar{max-width:min(760px,calc(100vw - 380px))}
+}
+#king-speech,#banner,#toast,#progress-wrap,#monster-bar,#chase-wrap,
+#crosshair,#vignette,#fade,#hurt{pointer-events:none}
+@media (max-width:700px){#joy{width:124px;height:124px}}
+@media (max-height:520px){#joy{width:104px;height:104px}}

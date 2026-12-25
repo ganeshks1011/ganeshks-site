@@ -23,7 +23,29 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 /* ---------------- persistent state ---------------- */
+const GAME_VERSION = 10;
 const SAVE_KEY = 'friends-vs-monsters-v1';
+/* Self-update: a cached page must never keep a kid on a broken build.
+   Fetch the live HTML bypassing cache; if it references a newer main.js,
+   reload once to that version. Runs after boot so play is never blocked. */
+function checkForNewerBuild() {
+  try {
+    fetch('index.html?check=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.ok ? r.text() : '')
+      .then(html => {
+        const m = html.match(/main\.js\?v=(\d+)/);
+        if (!m) return;
+        const live = parseInt(m[1], 10);
+        if (live > GAME_VERSION &&
+            sessionStorage.getItem('fvm-updated-to') !== String(live)) {
+          sessionStorage.setItem('fvm-updated-to', String(live));
+          const q = new URLSearchParams(location.search);
+          q.set('v', String(live));
+          location.replace(location.pathname + '?' + q.toString() + location.hash);
+        }
+      }).catch(() => {});
+  } catch (e) { /* offline: play on */ }
+}
 const freshState = () => ({
   name: '', stage: 'title', money: 0, owned: false, pets: [], land: 1, round: 0,
   monster: 0, wonOnce: false, bankKey: false, bankBox: false, bankTools: false,
@@ -38,6 +60,30 @@ try {
   if (raw) S = Object.assign(freshState(), JSON.parse(raw));
   if (S.bankLooted) S.ch2Unlocked = true; // vault already opened in an older save
 } catch (e) { /* private mode */ }
+/* Self-heal any save from an older build: a malformed field must never
+   throw inside the frame loop and freeze movement. */
+(function sanitizeSave() {
+  const num = (v, d, lo, hi) => Number.isFinite(+v) ? clamp(+v, lo, hi) : d;
+  S.money = Math.floor(num(S.money, 0, 0, 999999));
+  S.land = Math.floor(num(S.land, 1, 1, 6));
+  S.round = Math.floor(num(S.round, 0, 0, 99));
+  S.monster = Math.floor(num(S.monster, 0, 0, 2));
+  S.ch2Puzzle = Math.floor(num(S.ch2Puzzle, 0, 0, 3));
+  S.ch2Challenges = Math.floor(num(S.ch2Challenges, 0, 0, 3));
+  const knownPets = ['cat', 'dog', 'owl', 'penguin', 'fish', 'coati', 'dragon'];
+  S.pets = Array.isArray(S.pets) ? [...new Set(S.pets.filter(p => knownPets.includes(p)))] : [];
+  const ids = a => Array.isArray(a)
+    ? [...new Set(a.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < 10))] : [];
+  S.ch2Pearls = ids(S.ch2Pearls);
+  S.ch2Gold = ids(S.ch2Gold);
+  if (S.ch2Pearls.length >= 5 && S.ch2Challenges < 1) S.ch2Challenges = 1;
+  if (S.ch2Gold.length >= 10) { S.ch2MuseumDone = true; S.ch2Challenges = 3; }
+  if (S.ch2MuseumDone) S.ch2Challenges = 3;
+  const stages = ['title', 'world', 'shop', 'fight', 'home', 'inside', 'bank',
+    'island', 'temple', 'boss', 'chase', 'lagoon', 'museum'];
+  if (!stages.includes(S.stage)) S.stage = 'world';
+  if (typeof S.name !== 'string') S.name = '';
+})();
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 
 const LAND_PRICES = [10, 25, 50, 100, 200, 400];
@@ -59,8 +105,8 @@ const landPrice = () => LAND_PRICES[Math.min(S.land - 1, LAND_PRICES.length - 1)
 
 /* ---------------- renderer / scene ---------------- */
 const canvas = $('gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 const LOWFX = new URLSearchParams(location.search).has('lowfx');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOWFX, powerPreference: 'high-performance' });
 renderer.setPixelRatio(LOWFX ? 1 : Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = !LOWFX;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -456,7 +502,7 @@ async function loadAssets(onProgress) {
   let done = 0;
   await Promise.all(ASSET_NAMES.map(async name => {
     try {
-      const gltf = await loader.loadAsync('assets/' + name + '.glb');
+      const gltf = await loader.loadAsync('assets/' + name + '.glb?v=' + GAME_VERSION);
       const root = gltf.scene;
       root.traverse(o => {
         if (o.isMesh) {
@@ -1107,7 +1153,7 @@ function buildShop() {
   counter.add(box(3.8, 0.09, 1.14, MAT.marble, 0, 1.09, 0));
   counter.add(box(0.55, 0.42, 0.4, MAT.black, -1.1, 1.35, 0));
   counter.position.set(0, 0, 6.1);
-  g.add(counter); colliders.push({ x: 0, z: 6.1, r: 2 });
+  g.add(counter); colliders.push({ x: 0, z: 6.1, r: 1.15 });
   // pet display pens
   const pens = { elephant: V3(-5.4, 0, 1.2), penguin: V3(-1.8, 0, 1.2), fish: V3(1.8, 0, 1.2),
     coati: V3(5.4, 0, 1.2), cat: V3(-5.4, 0, -2.9), dog: V3(-1.8, 0, -2.9),
@@ -1137,7 +1183,7 @@ function buildShop() {
     g.add(bulb);
   });
   return { group: g, colliders, bounds: { x0: -9.9, x1: 9.9, z0: -6.9, z1: 6.9 },
-           spawn: V3(0, 0, 4.6), heading: Math.PI, pens };
+           spawn: V3(0, 0, 4.1), heading: Math.PI, pens };
 }
 
 /* ----- FIGHT: soccer stadium, first person ----- */
@@ -1325,7 +1371,7 @@ function buildInside() {
   sofa.add(box(0.62, 0.62, 0.18, std(0xf2c94c, 0.95), -1.15, 1.05, 0.3));
   sofa.add(box(0.62, 0.62, 0.18, std(0xef7aa8, 0.95), 1.15, 1.05, 0.3));
   sofa.position.set(0, 0, 2.6); sofa.rotation.y = Math.PI;
-  g.add(sofa); colliders.push({ x: 0, z: 2.6, r: 2.1 });
+  g.add(sofa); colliders.push({ x: 0, z: 2.6, r: 1.15 });
   // TV on stand
   const tv = new THREE.Group();
   tv.add(box(3.2, 0.55, 0.6, MAT.woodDark, 0, 0.28, 0));
@@ -1372,7 +1418,7 @@ function buildInside() {
   lamp.position.set(3.4, 0, 2.9);
   g.add(lamp);
   return { group: g, colliders, bounds: { x0: -6.9, x1: 6.9, z0: -4.9, z1: 4.9 },
-           spawn: V3(0, 0, 2.1), heading: Math.PI };
+           spawn: V3(-3.8, 0, 2.1), heading: Math.PI };
 }
 
 /* ----- BANK: four first-person rooms (Schoolboy Runaway style) ----- */
@@ -2590,9 +2636,11 @@ function setMood(name) {
   indoorLight.intensity = m.indoor;
   renderer.toneMappingExposure = m.exposure;
 }
+let transitionStartedAt = 0;
 function fadeTo(fn, holdMs = 650) {
   if (transitioning) return;
   transitioning = true;
+  transitionStartedAt = performance.now();
   $('fade').style.opacity = '1';
   setTimeout(() => {
     try { fn(); } finally {
@@ -2602,6 +2650,10 @@ function fadeTo(fn, holdMs = 650) {
 }
 function enterStage(name, opts = {}) {
   resetInputs(); // a touch held across a transition must not freeze the joystick
+  hiding = false; // closet state must never leak into another stage
+  chase.falling = false;
+  lagoonState.shellShowing = false;
+  pz.showing = false;
   Object.entries(stages).forEach(([n, s]) => { s.group.visible = n === name; });
   stage = name;
   stageData = ensureStage(name);
@@ -3785,6 +3837,13 @@ function setupLagoon() {
   if (S.ch2MuseumDone) S.ch2Challenges = 3;
   lagoonState.raceActive = false;
   lagoonState.shellShowing = false;
+  lagoonState.deepHintShown = false;
+  // Always arrive on the safe south beach, whatever the save said.
+  if (!Number.isFinite(player.pos.x) || !Number.isFinite(player.pos.z) ||
+      Math.abs(player.pos.x) > 19 || player.pos.z < -22.5 || player.pos.z > 19) {
+    player.pos.set(0, 0, 15.5);
+  }
+  player.velY = 0; player.grounded = true;
   lagoonState.shellWatched = false;
   lagoonState.shellInput = [];
   save();
@@ -3891,18 +3950,20 @@ function updateLagoon(dt) {
   }
   if (elephant.hopY > 0) elephant.hopY = Math.max(0, elephant.hopY - dt * 0.9);
   elephant.trunkLift = lerp(elephant.trunkLift || 0, 0, dt * 3);
-  // hopping: safe on beach, pads, rocks, turtle island; deep water splashes back
-  lagoonState.splashCooldown = Math.max(0, lagoonState.splashCooldown - dt);
+  // Deep water NEVER teleports the player. The old splash-back sent him
+  // to the last safe spot every 1.2 s, so walking forward off the beach
+  // during Pearl Hop looked exactly like "I can't move". Now he wades /
+  // swims slowly through deep water (speed factor in updatePlayer) and
+  // hopping the pads with JUMP is simply the fast way across.
   if (lagoonSafeSpot()) {
     if (player.grounded) lagoonState.lastSafe = player.pos.clone();
-  } else if (player.pos.y < 0.22 && lagoonState.splashCooldown <= 0 && !transitioning) {
-    lagoonState.splashCooldown = 1.2;
-    particles.burst(player.pos.clone().add(V3(0, 0.5, 0)), 55, 0xbdf3f2, 4.4, 1.0);
+    lagoonState.deepHintShown = false;
+  } else if (player.grounded && !lagoonState.deepHintShown &&
+             challengesDone() < 1 && !lagoonState.raceActive) {
+    lagoonState.deepHintShown = true;
+    banner('Deep water is slow. Hop the pads with JUMP.', 2600);
+    particles.burst(player.pos.clone().add(V3(0, 0.5, 0)), 34, 0xbdf3f2, 3.6, 0.9);
     sfx.spray();
-    const back = lagoonState.lastSafe || V3(0, 0, 15.5);
-    player.pos.set(back.x, 0, back.z);
-    player.velY = 0; player.grounded = true;
-    banner('Splash. Back to the last pad. Hop with JUMP.', 2600);
   }
 }
 
@@ -4459,21 +4520,30 @@ function collide(pos) {
     ? (() => { const rg = stageData.roomGroups[bankRoom];
         return { x0: rg.ox - rg.W / 2 + 0.55, x1: rg.ox + rg.W / 2 - 0.55, z0: -rg.D / 2 + 0.55, z1: rg.D / 2 - 0.55 }; })()
     : stageData.bounds;
+  // Multi-pass push-out: spawning inside a collider (statue, museum,
+  // throne) or being pushed into a second one must never wedge the
+  // player. Bounds clamp runs last so push-out can't leave the stage.
+  for (let pass = 0; pass < 3; pass++) {
+    (stageData.colliders || []).forEach(c => {
+      const dx = pos.x - c.x, dz = pos.z - c.z;
+      const d2 = dx * dx + dz * dz, min = c.r + player.radius;
+      if (d2 < min * min) {
+        if (d2 <= 0.0001) { pos.x = c.x + min; pos.z = c.z; return; }
+        const d = Math.sqrt(d2);
+        pos.x = c.x + dx / d * min;
+        pos.z = c.z + dz / d * min;
+      }
+    });
+  }
   pos.x = clamp(pos.x, b.x0, b.x1);
   pos.z = clamp(pos.z, b.z0, b.z1);
-  (stageData.colliders || []).forEach(c => {
-    const dx = pos.x - c.x, dz = pos.z - c.z;
-    const d2 = dx * dx + dz * dz, min = c.r + player.radius;
-    if (d2 < min * min) {
-      if (d2 <= 0.0001) { pos.x = c.x + min; pos.z = c.z; return; }
-      const d = Math.sqrt(d2);
-      pos.x = c.x + dx / d * min;
-      pos.z = c.z + dz / d * min;
-    }
-  });
 }
 function updatePlayer(dt) {
-  if (chase.falling) { player.speed = 0; return; }
+  if (!Number.isFinite(player.pos.x) || !Number.isFinite(player.pos.z)) {
+    player.pos.copy(stageData.spawn); player.velY = 0; player.grounded = true;
+  }
+  if (stage !== 'bank') hiding = false;
+  if (chase.falling && stage === 'chase') { player.speed = 0; return; }
   let ix = input.x, iy = input.y;
   const k = input.keys;
   if (k['arrowleft'] || k['a']) ix -= 1;
@@ -4524,7 +4594,10 @@ function updatePlayer(dt) {
     .add(fwd.clone().multiplyScalar(-iy))
     .add(right.multiplyScalar(ix));
   const moveMag = Math.min(1, Math.hypot(ix, iy));
-  const speed = (stage === 'lagoon' && lagoonState.raceActive ? 7.4 : isFP() ? 4.6 : 5.6) * running * (hiding ? 0 : 1);
+  const deepWater = stage === 'lagoon' && challengesDone() < 1 &&
+    !lagoonState.raceActive && player.grounded && !lagoonSafeSpot();
+  const speed = (stage === 'lagoon' && lagoonState.raceActive ? 7.4 : isFP() ? 4.6 : 5.6) *
+    running * (hiding ? 0 : 1) * (deepWater ? 0.52 : 1);
   if (moveMag > 0.08 && move.lengthSq() > 0.0001) {
     move.normalize().multiplyScalar(speed * moveMag * dt);
     player.pos.add(move);
@@ -4661,15 +4734,18 @@ function simulate(dt) {
   }
   if (stage !== 'title') {
     updatePlayer(dt);
-    if (stage === 'world') updateWorld(dt);
-    if (stage === 'fight') updateFight(dt);
-    if (stage === 'bank') updateBank(dt);
-    if (stage === 'island') updateIsland(dt);
-    if (stage === 'temple') updateTemple(dt);
-    if (stage === 'boss') updateBoss(dt);
-    if (stage === 'chase') updateChase(dt);
-    if (stage === 'lagoon') updateLagoon(dt);
-    if (stage === 'museum') updateMuseum(dt);
+    // A throw in stage logic must never freeze movement frame after frame.
+    try {
+      if (stage === 'world') updateWorld(dt);
+      if (stage === 'fight') updateFight(dt);
+      if (stage === 'bank') updateBank(dt);
+      if (stage === 'island') updateIsland(dt);
+      if (stage === 'temple') updateTemple(dt);
+      if (stage === 'boss') updateBoss(dt);
+      if (stage === 'chase') updateChase(dt);
+      if (stage === 'lagoon') updateLagoon(dt);
+      if (stage === 'museum') updateMuseum(dt);
+    } catch (e) { if (!simulate._errLogged) { simulate._errLogged = true; console.error(e); } }
     // interact prompt
     const it = currentInteract();
     const prompt = $('prompt');
@@ -4690,6 +4766,12 @@ function simulate(dt) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  // Watchdogs: no state may lock the player forever.
+  if (transitioning && now - transitionStartedAt > 3500) {
+    transitioning = false;
+    $('fade').style.opacity = '0';
+  }
+  if (chase.falling && stage !== 'chase') chase.falling = false;
   let dt = (now - lastTime) / 1000;
   lastTime = now;
   dt = Math.min(dt, 0.1);
@@ -4724,39 +4806,74 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { input.keys[e.key.toLowerCase()] = false; });
 
 const joy = $('joy'), joyKnob = $('joy-knob');
-let joyId = null;
+let joyId = null;        // pointerId (mouse/pen) or 't'+touch.identifier
+let joyCenter = null;    // captured at touch-down: layout shifts can't skew it
 function joySet(dx, dy) {
-  const r = 44, mag = Math.hypot(dx, dy);
+  const r = Math.max(38, joy.offsetWidth * 0.34), mag = Math.hypot(dx, dy);
   const cl = mag > r ? r / mag : 1;
   joyKnob.style.transform = `translate(calc(-50% + ${dx * cl}px), calc(-50% + ${dy * cl}px))`;
   input.x = clamp(dx / r, -1, 1);
   input.y = clamp(dy / r, -1, 1);
-  if (Math.hypot(input.x, input.y) < 0.14) { input.x = 0; input.y = 0; }
+  if (Math.hypot(input.x, input.y) < 0.08) { input.x = 0; input.y = 0; }
 }
-function joyMove(e) {
-  const rect = joy.getBoundingClientRect();
-  joySet(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
-}
-joy.addEventListener('pointerdown', e => {
+function joyStart(id, clientX, clientY) {
   // Always take over with the newest touch. If an earlier touch ended
-  // without pointerup/cancel reaching us (iOS does this), a stale joyId
-  // used to make the joystick dead forever: "I can't move!"
-  joyId = e.pointerId;
+  // without up/cancel reaching us (iOS does this), a stale id used to
+  // make the joystick dead forever: "I can't move!"
+  const rect = joy.getBoundingClientRect();
+  joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  joyId = id;
   input.joyActive = true;
-  try { joy.setPointerCapture(joyId); } catch (err) {}
-  joyMove(e);
-  e.preventDefault();
-});
-joy.addEventListener('pointermove', e => {
-  if (e.pointerId !== joyId) return;
-  joyMove(e);
-  e.preventDefault();
-});
-const joyEnd = e => {
-  if (e.pointerId !== joyId) return;
-  joyId = null; input.joyActive = false; input.x = 0; input.y = 0;
+  joySet(clientX - joyCenter.x, clientY - joyCenter.y);
+}
+function joyMoveTo(clientX, clientY) {
+  if (!joyCenter) return;
+  joySet(clientX - joyCenter.x, clientY - joyCenter.y);
+}
+function joyStop() {
+  joyId = null; joyCenter = null;
+  input.joyActive = false; input.x = 0; input.y = 0;
   joyKnob.style.transform = 'translate(-50%, -50%)';
+}
+/* Touch path (real iPad Safari): raw touch events, tracked by identifier,
+   independent of pointer-capture quirks. preventDefault stops scroll,
+   double-tap zoom and the 300 ms click delay on the joystick. */
+joy.addEventListener('touchstart', e => {
+  const t = e.changedTouches[0];
+  joyStart('t' + t.identifier, t.clientX, t.clientY);
+  e.preventDefault();
+}, { passive: false });
+joy.addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) {
+    if ('t' + t.identifier === joyId) joyMoveTo(t.clientX, t.clientY);
+  }
+  e.preventDefault();
+}, { passive: false });
+const joyTouchEnd = e => {
+  for (const t of e.changedTouches) {
+    if ('t' + t.identifier === joyId) joyStop();
+  }
 };
+joy.addEventListener('touchend', joyTouchEnd);
+joy.addEventListener('touchcancel', joyTouchEnd);
+addEventListener('touchend', joyTouchEnd);
+addEventListener('touchcancel', joyTouchEnd);
+/* Pointer path for mouse/pen (touch pointers are handled above so the
+   two systems never fight over input.x/input.y). */
+joy.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') return;
+  joyStart(e.pointerId, e.clientX, e.clientY);
+  try { joy.setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+});
+const joyPointerMove = e => {
+  if (e.pointerId !== joyId) return;
+  joyMoveTo(e.clientX, e.clientY);
+  e.preventDefault();
+};
+joy.addEventListener('pointermove', joyPointerMove);
+addEventListener('pointermove', joyPointerMove);
+const joyEnd = e => { if (e.pointerId === joyId) joyStop(); };
 joy.addEventListener('pointerup', joyEnd);
 joy.addEventListener('pointercancel', joyEnd);
 joy.addEventListener('lostpointercapture', joyEnd);
@@ -4775,7 +4892,9 @@ addEventListener('pointerdown', e => {
     isTouch = true; document.body.classList.add('is-touch'); refreshUI();
   }
   unlockAudio();
-  if (dragId !== null || stage === 'title' || isControlTarget(e.target)) return;
+  if (stage === 'title' || isControlTarget(e.target)) return;
+  // newest touch takes over a stale drag (lost pointerup on iOS)
+  if (dragId !== null && e.pointerType !== 'touch') return;
   if (!$('map-screen').classList.contains('hidden') ||
       !$('menu-screen').classList.contains('hidden') ||
       !$('chapter-screen').classList.contains('hidden') ||
@@ -4806,6 +4925,7 @@ addEventListener('pointermove', e => {
 const dragEnd = e => { if (e.pointerId === dragId) dragId = null; };
 addEventListener('pointerup', dragEnd);
 addEventListener('pointercancel', dragEnd);
+addEventListener('touchcancel', () => { dragId = null; });
 canvas.addEventListener('wheel', e => {
   if (!isFP() && stage !== 'title') camDist = clamp(camDist + e.deltaY * 0.01, 4.5, 12);
 }, { passive: true });
@@ -4821,12 +4941,22 @@ document.addEventListener('contextmenu', e => {
   if (!e.target.closest || !e.target.closest('input')) e.preventDefault();
 });
 function resetInputs() {
-  joyId = null; dragId = null;
-  input.x = 0; input.y = 0; input.keys = {}; input.joyActive = false;
-  joyKnob.style.transform = 'translate(-50%, -50%)';
+  dragId = null;
+  input.keys = {};
+  joyStop();
 }
 addEventListener('blur', resetInputs);
 document.addEventListener('visibilitychange', () => { if (document.hidden) resetInputs(); });
+/* iOS Safari back/forward cache restores the page with stale touch ids
+   and flags. On every pageshow, clear every lock that could freeze play. */
+addEventListener('pageshow', () => {
+  resetInputs();
+  transitioning = false;
+  $('fade').style.opacity = '0';
+  chase.falling = false;
+  if (stage !== 'bank') hiding = false;
+  resize();
+});
 
 /* Tap = pointerdown (instant, multi-touch safe). Keyboard activation
    (Enter/Space, click with detail 0) still works for accessibility. */
@@ -5059,9 +5189,11 @@ async function boot() {
   placeActors(true);
   refreshTitleButtons();
   refreshChapterCards();
-  $('load-status').textContent = 'Ready. Type your name and go to the world.';
+  $('load-status').textContent =
+    'Ready. Type your name and go to the world. (v' + GAME_VERSION + ')';
   $('start-btn').disabled = false;
   requestAnimationFrame(frame);
+  setTimeout(checkForNewerBuild, 1200);
 }
 $('start-btn').disabled = true;
 boot();
@@ -5149,5 +5281,5 @@ window.__FVM = {
     while (!fightWon && guard++ < 40) { this.aimAtMonster(); sprayCooldown = 0; spray(); }
     return { fightWon, money: S.money };
   },
-  version: '1.7.1-museum-entry-fix'
+  version: '1.8.0-movement-hardening-v10'
 };
