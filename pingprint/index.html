@@ -903,11 +903,18 @@ async function anchorPhase(mobile){
     .map(([city,alat,alon,fqdn])=>({city,lat:alat,lon:alon,fqdn,
          d:distKm(lat,lon,alat,alon)}))
     .filter(a=>a.d<=3500).sort((a,b)=>a.d-b.d);
-  const picked=[], seenCity=new Set();
-  for(const a of near){
-    if(picked.length>=(mobile?12:16)) break;
-    if(seenCity.has(a.city)) continue;
-    seenCity.add(a.city); picked.push(a);
+  /* Sector-balanced like phase 2, so anchors bracket the estimate
+     instead of clustering in whichever direction has the most hosts. */
+  const cap = mobile?12:16, picked=[], seenCity=new Set();
+  for(const a of near)
+    a.sector = Math.floor(((Math.atan2(a.lon-lon,a.lat-lat)*180/Math.PI)+360)%360/45);
+  for(let round=0; picked.length<cap && round<40; round++){
+    let added=false;
+    for(let sec=0; sec<8 && picked.length<cap; sec++){
+      const inSec = near.filter(a=>a.sector===sec && !picked.includes(a) && !seenCity.has(a.city));
+      if(inSec[0]){ picked.push(inSec[0]); seenCity.add(inSec[0].city); added=true; }
+    }
+    if(!added) break;
   }
   if(!picked.length) return;
   $("phase2").className = "phase done"; $("phase3").className = "phase active";
@@ -926,6 +933,17 @@ async function anchorPhase(mobile){
   for(const ep of eps)
     if(ep.ms!=null && ep.ms+25 < distKm(lat,lon,ep.lat,ep.lon)/100 - 40)
       ep.ms = null;
+  /* Refusal quality gate: on networks that drop rather than refuse,
+     every anchor fails slowly (~150-200 ms) regardless of distance and
+     the small differences are noise that biases the fit. Only trust
+     anchors when the fastest one is in the same league as the fastest
+     cloud reply; drop slow individual anchors either way. */
+  const cloudBest = Math.min(...ENDPOINTS.filter(e=>!e.anchor && e.ms!=null).map(e=>e.ms), Infinity);
+  const anchorBest = Math.min(...eps.filter(e=>e.ms!=null).map(e=>e.ms), Infinity);
+  if(anchorBest > cloudBest + 60)
+    for(const ep of eps) ep.ms = null;
+  else
+    for(const ep of eps) if(ep.ms!=null && ep.ms>220) ep.ms = null;
   render(false);
 }
 async function run(){
