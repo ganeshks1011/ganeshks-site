@@ -1731,7 +1731,7 @@ function buildIsland() {
 
 /* ----- CHAPTER 2 TEMPLE: three brain puzzles ----- */
 const PUZZLE1_ORDER = ['sun', 'leaf', 'wave'];
-const PUZZLE2_SEQ = [2, 0, 3, 1, 2];
+const PUZZLE2_SEQ = [2, 0, 3, 1]; // 4 statues glow, one at a time: count is out of 4
 const PUZZLE3_ANSWER = 32;
 function buildTemple() {
   const g = new THREE.Group();
@@ -1785,7 +1785,7 @@ function buildTemple() {
   });
   /* Puzzle 2: memory statues (zone z ~ -1) */
   const clue2 = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 3.8),
-    new THREE.MeshBasicMaterial({ map: clueTex(['Puzzle 2: watch the statues glow,', 'then tap them in the same order']) }));
+    new THREE.MeshBasicMaterial({ map: clueTex(['Puzzle 2: watch the 4 statues glow,', 'then tap them in the same order']) }));
   clue2.position.set(0, 3.6, -5.2);
   g.add(clue2);
   const statueColors = [0xe05252, 0x4a90d9, 0x57b368, 0xf2c94c];
@@ -2143,7 +2143,7 @@ function objectiveText() {
       return 'Chapter 2 island. Walk to the temple, together.';
     case 'temple':
       if (S.ch2Puzzle === 0) return 'Puzzle 1 of 3: step on the symbol tiles in the tablet order.';
-      if (S.ch2Puzzle === 1) return 'Puzzle 2 of 3: watch the statues glow, then tap them in that order.';
+      if (S.ch2Puzzle === 1) return 'Puzzle 2 of 3: watch the 4 statues glow, then tap them in that order.';
       if (S.ch2Puzzle === 2) return 'Puzzle 3 of 3: 2, 4, 8, 16... pull the lever with the next number.';
       return 'All puzzles solved. Through the big door: the Giant Monster King.';
     case 'boss':
@@ -2813,7 +2813,7 @@ function stepOnTile(tile) {
 function watchStatues() {
   if (S.ch2Puzzle !== 1 || pz.showing) return;
   pz.showing = true; pz.showIdx = 0; pz.showTimer = 0.55; pz.input = []; pz.watched = true;
-  banner('Watch the statues glow.', 1600);
+  banner(`Watch the statues glow: 0 of ${PUZZLE2_SEQ.length}`, 1600);
 }
 function tapStatue(statue) {
   if (S.ch2Puzzle !== 1) { toast('The statue hums quietly. Its puzzle is already solved.'); return; }
@@ -2830,7 +2830,7 @@ function tapStatue(statue) {
     return;
   }
   if (pz.input.length >= PUZZLE2_SEQ.length) { pz.input = []; solvePuzzle(2); }
-  else toast(`Right. ${pz.input.length} of ${PUZZLE2_SEQ.length}.`, 1500);
+  else toast(`Right. ${pz.input.length} of ${PUZZLE2_SEQ.length} statues.`, 1500);
   refreshUI();
 }
 function pullLever(lever) {
@@ -2881,10 +2881,11 @@ function updateTemple(dt) {
         st.glow = 0.8;
         beep(440 + st.i * 140, 0.2, 'triangle', 0.065);
         pz.showIdx++;
+        banner(`Watch the statues glow: ${pz.showIdx} of ${PUZZLE2_SEQ.length}`, 1100);
         pz.showTimer = 0.78;
       } else {
         pz.showing = false;
-        banner('Your turn. Tap the statues in that order.', 2400);
+        banner(`Your turn. Tap the statues in that order: 0 of ${PUZZLE2_SEQ.length}`, 2400);
       }
     }
   }
@@ -3681,5 +3682,5 @@ window.__FVM = {
     while (!fightWon && guard++ < 40) { this.aimAtMonster(); sprayCooldown = 0; spray(); }
     return { fightWon, money: S.money };
   },
-  version: '1.2.0-chapter2'
+  version: '1.2.1-statue-counter'
 };
