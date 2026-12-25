@@ -365,3 +365,40 @@ body.home2{background:#fbfaf7;color:#16130e;font-family:-apple-system,BlinkMacSy
 }
 @media(max-width:700px){.h2-actions .h2-btn{white-space:nowrap;font-size:.94rem}.h2-stats{white-space:nowrap;font-size:.9rem}.h2-stats span{margin:0 5px}}
 @media(max-width:700px){.h2-stats{white-space:normal;line-height:1.7}}
+
+/* subpages in home v2 system */
+.h2-nav a[aria-current="page"]{box-shadow:inset 0 -2px 0 #e4572e;border-radius:0}
+.h2-page-hero{padding:48px 0 8px}
+.h2-page-hero h1{font-size:clamp(2.4rem,6vw,3.6rem);font-weight:800;letter-spacing:-.035em;line-height:1.02;margin:0 0 14px}
+.h2-btn-dark{background:#16130e;color:#fbfaf7}
+.h2-btn-dark:hover{background:#2a251c}
+.h2-chip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.h2-chip{display:block;background:#fff;border:1px solid rgba(22,19,14,.1);border-radius:16px;padding:16px 18px;text-decoration:none;color:#16130e;transition:transform .12s ease,box-shadow .12s ease}
+.h2-chip:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(22,19,14,.08)}
+.h2-chip b{display:block;font-size:1rem;letter-spacing:.01em}
+.h2-chip small{display:block;color:#6e675c;margin-top:3px;font-size:.92rem}
+.h2-comic-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.h2-comic-card{display:block;background:#fff;border:1px solid rgba(22,19,14,.1);border-radius:20px;padding:14px;text-decoration:none;color:#16130e;transition:transform .12s ease,box-shadow .12s ease}
+.h2-comic-card:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(22,19,14,.08)}
+.h2-comic-card svg{display:block;width:100%;height:auto;border-radius:14px}
+.h2-comic-card .h2-kicker{margin:14px 4px 4px;color:#e4572e;opacity:1}
+.h2-comic-card h3{margin:0 4px 6px;font-size:1.2rem;font-weight:800;letter-spacing:-.02em}
+.h2-comic-card p{margin:0 4px 8px;color:#6e675c}
+.h2-tally{list-style:none;margin:0;padding:0}
+.h2-tally li{margin:9px 0;font-weight:600;color:#3d382f}
+.h2-tally li b{color:#e4572e}
+.h2-card h3{margin:0 0 12px;font-size:1.25rem;font-weight:800;letter-spacing:-.02em}
+.h2-reader{max-width:720px;margin:0 auto;padding-bottom:56px}
+.h2-reader .reader-top{margin:26px 0 6px}
+.h2-reader .reader-top a{display:inline-flex;align-items:center;min-height:48px;font-weight:800;color:#e4572e;text-decoration:none}
+.h2-reader .strip{margin:0}
+.h2-reader .strip-head h2{font-size:clamp(2rem,6vw,2.8rem);font-weight:800;letter-spacing:-.03em;margin:0 0 6px}
+.h2-reader .strip-sub{color:#6e675c;margin:0 0 24px}
+body.home2 .panel{background:#fff;border:1px solid rgba(22,19,14,.1);border-radius:20px;box-shadow:0 8px 30px rgba(22,19,14,.06);padding:14px;margin:0 0 16px}
+body.home2 .bubble{font-size:1.1rem;border:2px solid #16130e;max-width:58%;padding:8px 14px}
+body.home2 .cap{font-size:1.1rem;color:#6e675c}
+.h2-reader .comic-nav{display:flex;gap:12px;margin:28px 0 0}
+.h2-reader .comic-nav .h2-btn{flex:1}
+@media(max-width:760px){.h2-chip-grid{grid-template-columns:1fr 1fr}.h2-comic-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.h2-page-hero{padding:34px 0 4px}.h2-footer-links a{padding:12px 10px}}
+@media(max-width:700px){.h2-about{flex-direction:column;align-items:flex-start}}

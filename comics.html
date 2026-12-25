@@ -3,45 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Comics — Ganesh</title>
-<meta name="description" content="Tech stories from Ganesh's point of view, drawn badly on purpose. Each tile is a story — pick one.">
-<meta name="theme-color" content="#faf5ec">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6c90e'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='%2326221c'%3EG%3C/text%3E%3C/svg%3E">
+<title>Comics | Ganesh</title>
+<meta name="description" content="Release notes, but drawn. Three true stories from the build log by Ganesh.">
+<meta name="theme-color" content="#fbfaf7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6c90e'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='%2316130e'%3EG%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="home2">
 
-<header class="site-header">
-  <div class="header-inner">
-    <a class="brand" href="index.html">ganeshks<span class="brand-dot">.</span></a>
-    <nav class="nav">
-      <a href="bio.html">Bio</a>
+<header class="h2-header">
+  <div class="h2-header-inner">
+    <a class="h2-brand" href="index.html">ganeshks<span>.</span></a>
+    <nav class="h2-nav">
       <a href="projects.html">Projects</a>
       <a href="index.html#writing">Writing</a>
       <a href="games.html">Games</a>
-      <a href="comics.html">Comics</a>
+      <a href="comics.html" aria-current="page">Comics</a>
+      <a href="bio.html">Bio</a>
     </nav>
-    <a class="btn btn-small btn-blue" href="https://www.linkedin.com/in/ganeshks1011/" target="_blank" rel="noreferrer">LinkedIn</a>
+    <a class="h2-btn h2-btn-linkedin h2-btn-small" href="https://www.linkedin.com/in/ganeshks1011/" target="_blank" rel="noreferrer">LinkedIn</a>
   </div>
 </header>
-
-<main>
-  <section class="hero wrap">
-    <p class="pill">The build log</p>
-    <h1><span class="marker">Comics.</span></h1>
-    <p class="lede">Tech stories from my point of view, drawn badly on purpose. Each tile is a story &mdash; pick one.</p>
+<main class="h2-wrap">
+  <section class="h2-page-hero">
+    <p class="h2-note">release notes, but drawn</p>
+    <h1>Comics.</h1>
+    <p class="h2-lede">Three true stories from the build log. The drawing is simple. The bugs were not.</p>
   </section>
 
-  <section class="wrap block">
-    <div class="comic-grid">
-
-      <a class="comic-tile" href="comics/demo-day.html">
-        <span class="sticker">Latest</span>
-        <span class="tile-art">
-          <svg viewBox="0 0 400 400" role="img" aria-label="Demo day comic cover: a stick figure panicking at a laptop showing 404 under a stage spotlight, audience gasping">
+  <section class="h2-section">
+    <div class="h2-comic-grid">
+      <a class="h2-comic-card" href="comics/demo-day.html">
+        <svg viewBox="0 0 400 400" role="img" aria-label="Demo day comic cover: a stick figure panicking at a laptop showing 404 under a stage spotlight, audience gasping">
             <rect width="400" height="400" fill="#3a2b4d"/>
             <ellipse cx="200" cy="120" rx="180" ry="130" fill="#4a3860" opacity=".6"/>
             <polygon points="200,-20 92,400 308,400" fill="#ffffff" opacity=".10"/>
@@ -88,17 +84,13 @@
             <path d="M96 340 q6 -12 0 -22 q-8 10 0 22" fill="#7cc4e8"/>
             <path d="M356 336 q6 -12 0 -22 q-8 10 0 22" fill="#7cc4e8"/>
           </svg>
-        </span>
-        <span class="tile-meta">
-          <h3>Demo day</h3>
-          <span class="tile-tag tag-orange">Demos</span>
-          <p class="tile-sub">It works on my machine. It worked on my machine.</p>
-        </span>
+        <span class="h2-kicker">Latest</span>
+        <h3>Demo day</h3>
+        <p>It works on my machine. It worked on my machine.</p>
+        <span class="h2-cta">Read &rarr;</span>
       </a>
-
-      <a class="comic-tile" href="comics/just-one-more-feature.html">
-        <span class="tile-art">
-          <svg viewBox="0 0 400 400" role="img" aria-label="Just one more feature comic cover: a stick figure shoving one more block onto a wobbling tower">
+      <a class="h2-comic-card" href="comics/just-one-more-feature.html">
+        <svg viewBox="0 0 400 400" role="img" aria-label="Just one more feature comic cover: a stick figure shoving one more block onto a wobbling tower">
             <rect width="400" height="400" fill="#e4572e"/>
             <defs><pattern id="hatch-feat" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#26221c" stroke-width="2.5"/></pattern></defs>
             <ellipse cx="200" cy="220" rx="175" ry="155" fill="#d14a28" opacity=".55"/>
@@ -144,17 +136,13 @@
             </g>
             <path d="M96 336 q6 -12 0 -22 q-8 10 0 22" fill="#7cc4e8"/>
           </svg>
-        </span>
-        <span class="tile-meta">
-          <h3>Just one more feature</h3>
-          <span class="tile-tag tag-orange">Scope creep</span>
-          <p class="tile-sub">A to-do list app, ruined by ambition.</p>
-        </span>
+        <span class="h2-kicker">Scope creep</span>
+        <h3>Just one more feature</h3>
+        <p>A to-do list app, ruined by ambition.</p>
+        <span class="h2-cta">Read &rarr;</span>
       </a>
-
-      <a class="comic-tile" href="comics/how-i-build-websites-now.html">
-        <span class="tile-art">
-          <svg viewBox="0 0 400 400" role="img" aria-label="How I build websites now comic cover: a bleary stick figure coding at 2am under a crescent moon">
+      <a class="h2-comic-card" href="comics/how-i-build-websites-now.html">
+        <svg viewBox="0 0 400 400" role="img" aria-label="How I build websites now comic cover: a bleary stick figure coding at 2am under a crescent moon">
             <rect width="400" height="400" fill="#262b45"/>
             <g fill="#faf5ec" opacity=".8">
             <circle cx="30" cy="180" r="2.5"/>
@@ -208,29 +196,22 @@
               <path d="M308 256 q6 -8 0 -16 M320 256 q6 -8 0 -16"/>
             </g>
           </svg>
-        </span>
-        <span class="tile-meta">
-          <h3>How I build websites now</h3>
-          <span class="tile-tag tag-orange">AI</span>
-          <p class="tile-sub">One tiny bug. Ten games. 2 AM.</p>
-        </span>
+        <span class="h2-kicker">2 AM</span>
+        <h3>How I build websites now</h3>
+        <p>One tiny bug. Ten games. 2 AM.</p>
+        <span class="h2-cta">Read &rarr;</span>
       </a>
-
     </div>
-
-    <div class="card sketch shadow" style="text-align:center">
-      <h3 style="margin-top:0">More comics coming soon.</h3>
-      <p style="margin-bottom:18px">New strips whenever production gives me material. So, weekly.</p>
-      <a class="btn btn-primary" href="index.html">Back to the homepage</a>
-    </div>
-
+    <p class="h2-note" style="margin-top:28px">production will provide material. it always does.</p>
+    <p class="h2-more"><a href="https://gnshks.substack.com/" target="_blank" rel="noreferrer">Same build log, with numbers, on Substack &rarr;</a></p>
   </section>
+  <div style="height:56px"></div>
 </main>
 
-<footer class="site-footer">
-  <div class="footer-inner">
+<footer class="h2-footer">
+  <div class="h2-footer-inner">
     <span>&copy; 2026 Ganesh</span>
-    <span class="footer-links">
+    <span class="h2-footer-links">
       <a href="bio.html">Bio</a>
       <a href="projects.html">Projects</a>
       <a href="games.html">Games</a>
