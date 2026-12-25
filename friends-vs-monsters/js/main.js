@@ -2484,8 +2484,14 @@ function buildLagoon() {
   const pediment = cyl(0.01, 3.4, 1.5, std(0xe9dfc9, 0.92), 0, 6.4, 0, 3);
   pediment.rotation.y = Math.PI / 2; pediment.scale.z = 0.55; museum.add(pediment);
   [-3.6, -1.8, 1.8, 3.6].forEach(x => museum.add(cyl(0.3, 0.36, 4.6, MAT.marble, x, 2.3, 2.0, 16)));
-  museum.add(box(2.0, 3.4, 0.24, MAT.woodDark, 0, 1.7, 1.78));
-  museum.add(box(2.4, 0.35, 0.5, MAT.gold, 0, 3.6, 1.8));
+  museum.add(box(2.6, 3.8, 0.24, MAT.woodDark, 0, 1.9, 1.78));
+  const doorGlowMat = std(0xf2c94c, 0.35, 0.4,
+    { emissive: 0xf2c94c, emissiveIntensity: 1.2 });
+  museum.add(box(3.1, 0.42, 0.34, doorGlowMat, 0, 4.0, 1.84));
+  museum.add(box(0.42, 4.1, 0.34, doorGlowMat, -1.55, 2.0, 1.84));
+  museum.add(box(0.42, 4.1, 0.34, doorGlowMat, 1.55, 2.0, 1.84));
+  museum.add(sph(0.17, MAT.gold, -0.35, 1.9, 1.98));
+  museum.add(sph(0.17, MAT.gold, 0.35, 1.9, 1.98));
   const mSign = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 1.35),
     new THREE.MeshBasicMaterial({ map: signTex('FRIENDS TRIO MUSEUM', '#2c1e3e', '#f2c94c', 1400, 230) }));
   mSign.position.set(0, 4.55, 1.86); museum.add(mSign);
@@ -2493,9 +2499,36 @@ function buildLagoon() {
   museum.rotation.y = -Math.PI / 2;
   g.add(museum);
   colliders.push({ x: 15.5, z: -4, r: 4.4 });
+  // Dry boardwalk from the south beach along the east shore to the museum
+  // door, so reaching the door never means deep water. (The museum apron
+  // used to splash the player back to the last pad: entry was impossible.)
+  const walkMat = std(0xa97a4b, 0.9, 0, { map: TEX.wood, bumpMap: TEX.wood, bumpScale: 0.5 });
+  const boardwalk = box(3.6, 0.22, 19, walkMat, 11.5, 0.16, 3.5);
+  boardwalk.receiveShadow = true; g.add(boardwalk);
+  const apron = box(6.4, 0.22, 8.6, walkMat, 11.8, 0.17, -4);
+  apron.receiveShadow = true; g.add(apron);
+  for (let z = 12; z >= -6; z -= 2.2) {
+    g.add(box(3.7, 0.1, 0.32, MAT.woodDark, 11.5, 0.3, z, false));
+    [-1.75, 1.75].forEach(off => g.add(cyl(0.11, 0.13, 1.0, MAT.woodDark, 11.5 + off, 0.45, z, 8)));
+  }
+  const walkSign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 0.95),
+    new THREE.MeshBasicMaterial({ map: signTex('TO THE MUSEUM', '#2c1e3e', '#f2c94c', 1100, 195),
+      side: THREE.DoubleSide }));
+  walkSign.position.set(11.5, 2.5, 11.8); g.add(walkSign);
+  [-2.5, 2.5].forEach(off => g.add(cyl(0.1, 0.12, 2.5, MAT.woodDark, 11.5 + off, 1.25, 11.8, 8)));
+  // Bouncing golden arrow over the museum door
+  const doorArrow = new THREE.Group();
+  const arrowMat = std(0xf2c94c, 0.35, 0.3,
+    { emissive: 0xf2c94c, emissiveIntensity: 1.4 });
+  const arrowHead = cyl(0.02, 0.85, 1.5, arrowMat, 0, 0, 0, 4);
+  arrowHead.rotation.y = Math.PI / 4;
+  doorArrow.add(arrowHead);
+  doorArrow.add(box(0.55, 0.9, 0.55, arrowMat, 0, 1.1, 0, false));
+  doorArrow.position.set(12.6, 6.4, -4);
+  g.add(doorArrow);
   return { group: g, colliders, bounds: { x0: -19, x1: 19, z0: -22.5, z1: 19 },
            spawn: V3(0, 0, 15.5), heading: Math.PI, pearls, turtle, sparkles, fallTex,
-           padMeshes, shells, gates };
+           padMeshes, shells, gates, doorGlowMat, doorArrow };
 }
 
 
@@ -2562,11 +2595,13 @@ function fadeTo(fn, holdMs = 650) {
   transitioning = true;
   $('fade').style.opacity = '1';
   setTimeout(() => {
-    fn();
-    setTimeout(() => { $('fade').style.opacity = '0'; transitioning = false; }, holdMs);
+    try { fn(); } finally {
+      setTimeout(() => { $('fade').style.opacity = '0'; transitioning = false; }, holdMs);
+    }
   }, 720);
 }
 function enterStage(name, opts = {}) {
+  resetInputs(); // a touch held across a transition must not freeze the joystick
   Object.entries(stages).forEach(([n, s]) => { s.group.visible = n === name; });
   stage = name;
   stageData = ensureStage(name);
@@ -2725,7 +2760,7 @@ function objectiveText() {
       const done = challengesDone();
       if (done >= 3) return S.ch2MuseumDone
         ? 'Lagoon World. You stole the king gold. Ride the turtle to the Monster King.'
-        : 'Challenges 3 of 3. Steal the king gold he hid in the Friends Trio Museum, east shore.';
+        : 'Challenges 3 of 3. Follow the boardwalk to the glowing Friends Trio Museum door. Tap USE at the door.';
       if (done === 2) return lagoonState.raceActive
         ? `Challenge 3: Lagoon Race. Gate ${lagoonState.raceGate} of 6. ${Math.max(0, Math.ceil(lagoonState.raceTime))} seconds left.`
         : 'Challenge 3 of 3: Lagoon Race. Tap Start Lagoon Race, swim 6 buoy gates.';
@@ -3016,14 +3051,11 @@ function currentInteract() {
         player.pos.distanceTo(V3(0, 0, 13.5)) < 4) {
       return { label: 'Start Lagoon Race', fn: startRace };
     }
-    if (player.pos.distanceTo(V3(12.4, 0, -4)) < 3.8) {
+    if (player.pos.distanceTo(V3(11.8, 0, -4)) < 6) {
       return challengesDone() >= 3
-        ? { label: 'Enter Friends Trio Museum', fn: () => fadeTo(() => {
-            enterStage('museum');
-            banner('Friends Trio Museum. Sneak past the guards. Steal the king gold.', 4200);
-          }, 900) }
-        : { label: 'Friends Trio Museum - locked', fn: () => {
-            kingSpeech('Muhahahahaha! Finish my 3 challenges first!');
+        ? { label: 'Enter Friends Trio Museum', fn: enterMuseum }
+        : { label: `Friends Trio Museum - locked, challenges ${challengesDone()} of 3`, fn: () => {
+            kingSpeech(`Muhahahahaha! Finish my 3 challenges first! ${challengesDone()} of 3 done. Next: ${CHALLENGE_NAMES[challengesDone()]}!`);
           } };
     }
     if (player.pos.distanceTo(V3(0, 0, -17.2)) < 3.6) {
@@ -3746,7 +3778,11 @@ function setupLagoon() {
   S.ch2Lagoon = true;
   if (!Array.isArray(S.ch2Pearls)) S.ch2Pearls = [];
   if (!Array.isArray(S.ch2Gold)) S.ch2Gold = [];
+  // self-heal older or stuck saves so the museum can never stay locked shut
+  S.ch2Challenges = clamp(Math.floor(S.ch2Challenges || 0), 0, 3);
   if (pearlCount() >= 5 && challengesDone() < 1) S.ch2Challenges = 1;
+  if (goldCount() >= 10) { S.ch2MuseumDone = true; S.ch2Challenges = 3; }
+  if (S.ch2MuseumDone) S.ch2Challenges = 3;
   lagoonState.raceActive = false;
   lagoonState.shellShowing = false;
   lagoonState.shellWatched = false;
@@ -3780,13 +3816,24 @@ function setupLagoon() {
 function lagoonSafeSpot() {
   const p = player.pos;
   if (lagoonState.raceActive) return true; // swimming the race
+  if (challengesDone() >= 1) return true; // Pearl Hop done: wade/swim anywhere, never splash-locked
   if (p.z > 11.5) return true; // south beach
+  if (Math.abs(p.x - 11.5) < 2.3 && p.z > -8.5 && p.z < 13.5) return true; // museum boardwalk
+  if (p.x > 8.4 && p.z > -9 && p.z < 1) return true; // museum door apron, east shore
   if (Math.hypot(p.x, p.z + 19.5) < 5.4) return true; // turtle island
   if (stageData.padMeshes) return stageData.padMeshes.some(pm =>
     Math.hypot(p.x - pm.group.position.x, p.z - pm.baseZ) < pm.r + 0.3);
   return LAGOON_PADS.some(pad => Math.hypot(p.x - pad.x, p.z - pad.z) < pad.r + 0.25);
 }
 function updateLagoon(dt) {
+  if (stageData.doorGlowMat)
+    stageData.doorGlowMat.emissiveIntensity = challengesDone() >= 3 && !S.ch2MuseumDone
+      ? 1.5 + Math.sin(elapsed * 5) * 0.8 : 0.45;
+  if (stageData.doorArrow) {
+    stageData.doorArrow.visible = challengesDone() >= 3 && !S.ch2MuseumDone;
+    stageData.doorArrow.position.y = 6.4 + Math.abs(Math.sin(elapsed * 2.6)) * 0.8;
+    stageData.doorArrow.rotation.y = elapsed * 1.4;
+  }
   if (stageData.fallTex) stageData.fallTex.offset.y = -(elapsed * 0.55 % 1);
   if (stageData.sparkles) stageData.sparkles.forEach((s, i) => {
     const tw = 0.5 + Math.sin(elapsed * 3.4 + i * 1.9) * 0.5;
@@ -3863,6 +3910,13 @@ function updateLagoon(dt) {
 /* ----- Lagoon challenges + Friends Trio Museum heist ----- */
 function goldCount() { return (S.ch2Gold || []).length; }
 function challengesDone() { return S.ch2Challenges || 0; }
+const CHALLENGE_NAMES = ['Pearl Hop', 'Shell Memory', 'Lagoon Race'];
+function enterMuseum() {
+  fadeTo(() => {
+    enterStage('museum');
+    banner('Friends Trio Museum. Sneak past the guards. Steal the king gold.', 4200);
+  }, 900);
+}
 function kingSpeech(text, speak = true) {
   lagoonState.kingText = text;
   const el = $('king-speech');
@@ -3891,7 +3945,10 @@ function completeChallenge(n) {
   particles.burst(player.pos.clone().add(V3(0, 1.8, 0)), 60, 0xf2c94c, 4.6, 1.1);
   if (n === 1) kingSpeech('Muhahahahaha! Challenge 2! Shell Memory. Watch the 5 shells glow, then tap them in that order!');
   if (n === 2) kingSpeech('Muhahahahaha! Challenge 3! Lagoon Race. Swim through 6 buoy gates before the timer ends!');
-  if (n === 3) kingSpeech('Muhahahahaha! You did 3 challenges! But my gold is safe in the Friends Trio Museum... or is it?');
+  if (n === 3) {
+    kingSpeech('Muhahahahaha! You did 3 challenges! But my gold is safe in the Friends Trio Museum... or is it?');
+    banner('Challenges 3 of 3. Follow the boardwalk to the glowing museum door. Tap USE there.', 5200);
+  }
   refreshUI();
 }
 function watchShells() {
@@ -4407,7 +4464,8 @@ function collide(pos) {
   (stageData.colliders || []).forEach(c => {
     const dx = pos.x - c.x, dz = pos.z - c.z;
     const d2 = dx * dx + dz * dz, min = c.r + player.radius;
-    if (d2 < min * min && d2 > 0.0001) {
+    if (d2 < min * min) {
+      if (d2 <= 0.0001) { pos.x = c.x + min; pos.z = c.z; return; }
       const d = Math.sqrt(d2);
       pos.x = c.x + dx / d * min;
       pos.z = c.z + dz / d * min;
@@ -4680,7 +4738,9 @@ function joyMove(e) {
   joySet(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
 }
 joy.addEventListener('pointerdown', e => {
-  if (joyId !== null) return;
+  // Always take over with the newest touch. If an earlier touch ended
+  // without pointerup/cancel reaching us (iOS does this), a stale joyId
+  // used to make the joystick dead forever: "I can't move!"
   joyId = e.pointerId;
   input.joyActive = true;
   try { joy.setPointerCapture(joyId); } catch (err) {}
@@ -4700,6 +4760,8 @@ const joyEnd = e => {
 joy.addEventListener('pointerup', joyEnd);
 joy.addEventListener('pointercancel', joyEnd);
 joy.addEventListener('lostpointercapture', joyEnd);
+addEventListener('pointerup', joyEnd);
+addEventListener('pointercancel', joyEnd);
 
 /* Drag-look: listen on the window so touches over HUD chrome (banner,
    vignette, objective) still rotate the camera. Touches that start on a
@@ -5087,5 +5149,5 @@ window.__FVM = {
     while (!fightWon && guard++ < 40) { this.aimAtMonster(); sprayCooldown = 0; spray(); }
     return { fightWon, money: S.money };
   },
-  version: '1.7.0-pets-restart-challenges-museum'
+  version: '1.7.1-museum-entry-fix'
 };
