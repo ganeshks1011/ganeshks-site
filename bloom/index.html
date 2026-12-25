@@ -87,14 +87,28 @@ body.picker-open #hint,body.picker-open #scaleBar{opacity:0!important;pointer-ev
 @media (prefers-reduced-motion:reduce){.sheet,.pop{transition:none}.pill.pulse,#ready.pulse{animation:none}}
 .choiceGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}.choiceCard{min-height:104px;border:3px solid #405535;border-radius:16px;background:#fff8e6;color:#263b2c;font-weight:800;font-size:13px;padding:10px 6px;cursor:pointer}.choiceCard.sel{border-color:#c73e1d;background:#ffe9b8}.choiceCard small{display:block;font-weight:650;color:#5d4a33;margin-top:5px;line-height:1.3}.sheet .rowBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.visitBar{display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));z-index:13;width:min(430px,94vw);background:#f6e5bd;border:3px solid #35241f;border-radius:18px;padding:10px;box-shadow:0 8px 24px #0005;text-align:center;font-weight:800;color:#35241f}.visitBar .rowBtns{margin-top:8px}.festivalBar{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:13;background:#35241fe8;color:#f6e5bd;border:3px solid #1f150f;border-radius:999px;padding:10px 16px;font-weight:900}
 
-#picker{padding-top:6px}#picker .handle{margin-bottom:2px}#picker .pickerHead{margin-bottom:2px}#picker .pickerHead b{font-size:18px}
-#picker .pickerClose{width:44px;height:44px}.groupTabs{padding:2px 1px 4px}.groupTab{height:40px;padding:6px 11px}
-.pickerTools{margin:2px 0 4px;align-items:stretch}.seedSearch{min-height:44px;padding:8px 12px}
-.filterToggle{flex:0 0 52px;min-height:44px;border:2px solid #7a4a21;border-radius:12px;background:#fff8e6;color:#35241f;font:inherit;font-size:13px;font-weight:900;cursor:pointer}
-.seedFilter{display:none;min-height:44px}.seedFilter.show{display:block;flex:1 1 42%}
-#picker .pickerGrid{padding:8px 2px 10px;scroll-padding-top:8px;align-content:start}
-#picker .seedCard{min-height:132px;justify-content:flex-start;padding-top:10px}
-#picker.short .seedCard{min-height:124px}
+/* Seed sheet compact cards: rows size to content, text never spills into next row */
+#picker{padding:4px 12px calc(10px + env(safe-area-inset-bottom))}
+#picker .handle{margin:0 auto 0;height:4px}
+#picker .pickerHead{margin-bottom:0;min-height:38px}
+#picker .pickerHead b{font-size:17px}
+#picker .pickerClose{width:38px;height:38px}
+.groupTabs{padding:0 1px 5px;gap:5px}
+.groupTab{height:36px;padding:5px 10px;font-size:12.5px}
+.pickerTools{margin:0 0 6px;align-items:stretch;gap:6px}
+.seedSearch{min-height:40px;padding:7px 11px;font-size:14px}
+.filterToggle{flex:0 0 52px;min-height:40px;border:2px solid #7a4a21;border-radius:12px;background:#fff8e6;color:#35241f;font:inherit;font-size:13px;font-weight:900;cursor:pointer}
+.seedFilter{display:none;min-height:40px}.seedFilter.show{display:block;flex:1 1 42%}
+#picker .pickerGrid{grid-auto-rows:minmax(min-content,auto);align-items:stretch;gap:8px;padding:2px 2px 10px;scroll-padding-top:2px;align-content:start}
+#picker .seedCard{min-height:0;height:100%;align-self:stretch;overflow:hidden;justify-content:flex-start;gap:1px;padding:7px 4px 8px;border-width:2.5px}
+#picker.short .seedCard{min-height:0}
+#picker .seedCard .icwrap{display:block;height:25px;line-height:0}
+#picker .seedCard .icwrap>span{transform:scale(.82);transform-origin:top center}
+#picker .seedCard .nm{display:block;width:100%;font-size:13px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#picker .seedCard .gl{display:block;width:100%;font-size:11.5px;font-weight:700;color:#6b5638;line-height:1.15;min-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#picker .seedCard small{display:block;width:100%;font-size:11.5px;letter-spacing:-.2px;line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#picker .seedCard small.cond{font-size:11.5px;font-weight:700;color:#8a4a2a;margin-top:1px}
+#picker .seedCard.locked small{white-space:nowrap}
 </style></head><body>
 <div id="wrap">
 <canvas id="c"></canvas><div id="loading"><div><span class="spin" id="loadIcon"></span>Loading garden…</div></div>
@@ -265,6 +279,12 @@ function displayName(k){const c=CROPS[k],g=glossOf(k);
 const COND_BONUS={pollinator:'beside 2+ different neighbours',season:'in its season',shade:'beside a tall plant',
  moist:'beside water',sun:'in open sun',spacing:'with space around it',nitrogen:'beside beans, in rich soil',
  companion:'beside a different family',rotation:'where a different crop grew',soilchem:'soil shifts its colour'};
+const COND_SHORT={pollinator:'Likes variety',season:'Likes its season',shade:'Likes shade',
+ moist:'Likes moist soil',sun:'Likes open sun',spacing:'Likes space',nitrogen:'Likes rich soil',
+ companion:'Likes companions',rotation:'Likes new soil',soilchem:'Soil shifts colour'};
+function cardName(k){const c=CROPS[k],g=glossOf(k);
+ if(!c.name.toLowerCase().includes(g.toLowerCase()))return[c.name,g];
+ const parts=c.name.split(' ');return parts.length>1?[parts[0],parts.slice(1).join(' ')]:[c.name,'']}
 const COND_FILTER={pollinator:'Bee visitors',season:'In season',shade:'Shade',moist:'Moist soil',sun:'Open sun',
  spacing:'Space',nitrogen:'Rich soil after beans',companion:'Different neighbours',rotation:'New crop here',soilchem:'Soil colour'};
 function needsText(c){return c.needs==='pond'?'Needs a pond':c.needs==='paddy'?'Needs a paddy':
@@ -1527,15 +1547,16 @@ function showPicker(ci,sx,sy){selected=ci;closeSheets();
   b.setAttribute('aria-label',displayName(k)+(isLocked?', locked, '+chk.reason:''));
   b.className='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(S.coins<c.cost?' poor':'')))+(k===S.currentSeed?' current':'');
   const needs=needsText(c);
-  const bonusHere=cell&&chk.ok&&conditionMetFor(cell,k)?' \u00b7 bonus here':'';
-  b.innerHTML='<span class="icwrap">'+iconHTML(c.sprite,30)+'</span><span class="nm">'+displayName(k)+'</span>'+
-   (isLocked?'<small>'+iconHTML('lock',14,true)+' '+chk.reason+'</small>'
+  const bonusHere=cell&&chk.ok&&conditionMetFor(cell,k);
+  const cn=cardName(k);
+  b.innerHTML='<span class="icwrap">'+iconHTML(c.sprite,30)+'</span><span class="nm">'+cn[0]+'</span>'+
+   '<span class="gl">'+cn[1]+'</span>'+
+   (isLocked?'<small>'+iconHTML('lock',12,true)+' At '+c.unlock+' plots</small>'
     :!chk.ok?'<small>'+chk.reason+'</small>'
-    :'<small>'+(c.cost?c.cost+' coins':'FREE')+' \u00b7 ripe '+c.time+
-      (k===featuredCrop()?' \u00b7 in season':'')+'</small>')+
-   (isLocked?'':(needs?'<small><b>Needs:</b> '+needs.replace(/^Needs /,'')+'</small>':'')+
-   '<small>Likes '+COND_BONUS[c.cond]+bonusHere+'</small>')+
-   '';
+    :'<small>'+(c.cost?iconHTML('coin',12,true)+' '+c.cost:'FREE')+' \u00b7 '+c.time+
+      (k===featuredCrop()?' \u2605':'')+'</small>')+
+   (isLocked?'':(needs?'<small class="cond"><b>'+needs.replace('soil beside ','')+'</b></small>':
+   '<small class="cond">'+COND_SHORT[c.cond]+(bonusHere?' \u2713':'')+'</small>'));
   b.oncontextmenu=ev=>{ev.preventDefault();S.favs=S.favs||[];const i=S.favs.indexOf(k);i>=0?S.favs.splice(i,1):S.favs.push(k);save();showPicker(ci,sx,sy)};
   b.onclick=ev=>{ev.stopPropagation();if(Date.now()-(picker._suppressClick||0)<350)return;
    if(isLocked){toast(chk.toastReason);
