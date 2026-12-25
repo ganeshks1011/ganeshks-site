@@ -88,8 +88,7 @@
       <p class="label" id="statusLabel">Listening to the planet…</p>
       <p class="place" id="place">Pinging servers on five continents</p>
       <p class="detail" id="detail">Each server gets a warm-up request first, so the timed
-      requests measure the round trip itself, not DNS and TLS handshakes. The fastest of
-      three tries counts.</p>
+      requests measure the round trip itself, not DNS and TLS handshakes. The fastest timed try counts.</p>
     </div>
     <div class="card side">
       <div class="stat"><span>Fastest server</span><b id="stFast">—</b></div>
@@ -319,10 +318,11 @@ async function timedFetch(url, timeoutMs, method){
 async function measure(ep){
   try{
     const method = "HEAD";
-    await timedFetch(ep.url, 2500, method);    /* warm-up: DNS + TCP + TLS */
+    const warm = await timedFetch(ep.url, 2000, method);  /* warm-up: DNS + TCP + TLS */
     let best = Infinity;
-    for(let i=0;i<3;i++){
-      const ms = await timedFetch(ep.url, 2500, method);
+    const repeats = warm>500 ? 1 : 2;   /* far servers are less informative; don't linger */
+    for(let i=0;i<repeats;i++){
+      const ms = await timedFetch(ep.url, 2000, method);
       if(ms<best) best = ms;
     }
     ep.ms = Math.round(best);
@@ -409,11 +409,30 @@ const $ = id => document.getElementById(id);
 let running = false, finalText = "";
 
 function cityPoints(){
+  /* Some providers' servers are simply slower to answer than others, in every
+     city. Estimate each provider's typical extra delay from cities where
+     several providers answered, and subtract it before fitting, so a slow
+     provider does not drag the estimate away from its cities. */
+  const answering = ENDPOINTS.filter(ep=>ep.ms!=null);
+  const cityMin = new Map();
+  for(const ep of answering)
+    if(!cityMin.has(ep.city) || ep.ms<cityMin.get(ep.city)) cityMin.set(ep.city,ep.ms);
+  const diffs = new Map();
+  for(const ep of answering){
+    if(!diffs.has(ep.provider)) diffs.set(ep.provider,[]);
+    diffs.get(ep.provider).push(ep.ms-cityMin.get(ep.city));
+  }
+  const offset = new Map();
+  for(const [provider,list] of diffs){
+    list.sort((a,b)=>a-b);
+    offset.set(provider, list.length>=3 ? Math.min(140,list[Math.floor(list.length/2)]) : 0);
+  }
   const byCity = new Map();
-  for(const ep of ENDPOINTS){
-    if(ep.ms==null) continue;
+  for(const ep of answering){
+    const corrected = Math.max(5, ep.ms-(offset.get(ep.provider)||0));
     const cur = byCity.get(ep.city);
-    if(!cur || ep.ms<cur.ms) byCity.set(ep.city,{city:ep.city,lat:ep.lat,lon:ep.lon,ms:ep.ms,provider:ep.provider});
+    if(!cur || corrected<cur.ms)
+      byCity.set(ep.city,{city:ep.city,lat:ep.lat,lon:ep.lon,ms:corrected,raw:ep.ms,provider:ep.provider});
   }
   return [...byCity.values()];
 }
@@ -433,13 +452,13 @@ function solve(){
   return est;
 }
 function render(done){
-  const pts = cityPoints().sort((a,b)=>a.ms-b.ms);
+  const pts = cityPoints().sort((a,b)=>a.raw-b.raw);
   /* Solving is heavy; running it mid-measurement would block the main
      thread and inflate the very timings being collected. Solve once, at the end. */
   const est = done ? solve() : null;
   draw();
   if(pts.length){
-    $("stFast").textContent = pts[0].city+" · "+pts[0].ms+" ms";
+    $("stFast").textContent = pts[0].city+" · "+pts[0].raw+" ms";
     $("stCount").textContent = ENDPOINTS.filter(e=>e.ms!=null).length+" / "+ENDPOINTS.length;
   }
   if(est){
@@ -458,15 +477,15 @@ function render(done){
     finalText = "Physics puts me near "+near.name+" (±"+est.radius.toLocaleString()+
       " km), deduced from ping times alone. https://ganeshks.com/pingprint/";
   }
-  const maxMs = Math.max(...pts.map(p=>p.ms),1);
+  const maxMs = Math.max(...pts.map(p=>p.raw),1);
   $("rows").innerHTML = pts.map(p=>{
-    const cls = p.ms<80?"":p.ms<170?"slow":"vslow";
+    const cls = p.raw<80?"":p.raw<170?"slow":"vslow";
     const ign = state.ignored.has(p.city);
     return "<tr class='"+(ign?"ignored":"")+"'><td>"+p.city+
       " <span class='prov'>"+p.provider+(ign?" · ignored, outlier":"")+"</span></td>"+
-      "<td class='ms'>"+p.ms+" ms</td>"+
-      "<td class='barc'><div class='bar'><i class='"+cls+"' style='width:"+Math.max(3,p.ms/maxMs*100)+"%'></i></div></td>"+
-      "<td>"+(p.ms*100).toLocaleString()+" km</td></tr>";
+      "<td class='ms'>"+p.raw+" ms</td>"+
+      "<td class='barc'><div class='bar'><i class='"+cls+"' style='width:"+Math.max(3,p.raw/maxMs*100)+"%'></i></div></td>"+
+      "<td>"+(p.raw*100).toLocaleString()+" km</td></tr>";
   }).join("") || "<tr><td colspan='4' style='color:var(--muted)'>Waiting for the first replies…</td></tr>";
 }
 async function run(){
@@ -488,7 +507,7 @@ async function run(){
       if(now-lastRender>700){ lastRender = now; render(false); }
     }
   }
-  await Promise.all(Array.from({length:12},worker));
+  await Promise.all(Array.from({length:16},worker));
   render(true);
   $("again").disabled = false; $("share").disabled = !finalText;
   running = false;
