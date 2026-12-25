@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>anchor timing test</title>
+<body style="font-family:monospace"><h1>Atlas anchor HTTPS-rejection timing</h1><pre id="out">running…</pre>
+<script>
+const HOSTS=[
+ ["Merida","mx-mid-as265561.anchors.atlas.ripe.net"],
+ ["Mexico City","mx-mex-as42473.anchors.atlas.ripe.net"],
+ ["Queretaro","mx-qro-as64112.anchors.atlas.ripe.net"],
+ ["Monterrey","mx-tte-as22894.anchors.atlas.ripe.net"],
+ ["New York","us-nyc-as12008.anchors.atlas.ripe.net"],
+ ["Montreal","ca-mtr-as852.anchors.atlas.ripe.net"],
+ ["Mumbai","in-bom-as33480.anchors.atlas.ripe.net"]];
+async function once(h){
+  const t0=performance.now();
+  try{ await fetch("https://"+h+"/?r="+Math.random(),{mode:"no-cors",cache:"no-store",credentials:"omit"}); return [performance.now()-t0,"resolved"]; }
+  catch(e){ return [performance.now()-t0,"rejected"]; }
+}
+(async()=>{
+  const lines=[];
+  for(const [city,h] of HOSTS){
+    const ts=[]; let kind="";
+    for(let i=0;i<6;i++){ const [ms,k]=await once(h); ts.push(Math.round(ms)); kind=k; }
+    lines.push(city+" "+kind+" ms: "+ts.join(", "));
+    document.getElementById("out").textContent=lines.join("\n");
+  }
+  lines.push("DONE");
+  document.getElementById("out").textContent=lines.join("\n");
+})();
+</script></body>
