@@ -29,6 +29,7 @@ const freshState = () => ({
   monster: 0, wonOnce: false, bankKey: false, bankBox: false, bankTools: false,
   bankLooted: false, started: false,
   ch2Unlocked: false, ch2Done: false, ch2Puzzle: 0, ch2Lagoon: false, ch2Pearls: [],
+  ch2Challenges: 0, ch2Gold: [], ch2MuseumDone: false,
   ch2IntroSeen: false
 });
 let S = freshState();
@@ -41,7 +42,14 @@ function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } cat
 
 const LAND_PRICES = [10, 25, 50, 100, 200, 400];
 const REWARDS = [5, 10, 20, 50, 100, 200, 400];
-const PET_PRICES = { cat: 10, dog: 25, owl: 50 };
+const PET_PRICES = { cat: 10, dog: 25, owl: 50, penguin: 75, fish: 100, coati: 150, dragon: 500 };
+const PET_ORDER = ['cat', 'dog', 'owl', 'penguin', 'fish', 'coati', 'dragon'];
+const PET_OFFSETS = { cat: [-1.7, -2.2], dog: [1.8, -2.4], owl: [-2.7, -0.8],
+  penguin: [2.7, -0.7], fish: [-3.4, -3.3], coati: [0, -3.8], dragon: [3.5, -3.5] };
+const PET_FLY_Y = { owl: 1.15, fish: 1.0, dragon: 1.3 };
+const PET_SHOP_Y = { fish: 0.15, dragon: 0.3 };
+const PET_HOME_SPOTS = { cat: [-2.4, 1.8], dog: [2.6, 2.2], owl: [-3.4, -0.6],
+  penguin: [-4.8, 3.2], fish: [4.5, 0.2], coati: [-1.1, 4.7], dragon: [4.9, 4.3] };
 const MONSTER_COLORS = [0x8e6cc8, 0x57b368, 0xf2994a, 0x4a90d9, 0xef7aa8, 0xe05252];
 const MONSTER_NAMES = ['Purple', 'Green', 'Orange', 'Blue', 'Pink', 'Red'];
 const level = () => S.round + 1;
@@ -535,11 +543,154 @@ function fallbackActor(name) {
 }
 
 /* ---------------- actors + procedural animation ---------------- */
+/* ----- procedural pets: penguin, fish, coati, dragon ----- */
+const furMat = (color, rough = 0.96) => std(color, rough, 0, { bumpMap: TEX.fur, bumpScale: 1.0 });
+function cone(r, h, material, x = 0, y = 0, z = 0, seg = 18) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, seg), material);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function eyePair(g, x, y, z, r = 0.035) {
+  [-x, x].forEach(ex => {
+    g.add(sph(r * 1.7, std(0xffffff, 0.35), ex, y, z, 1, 1.15, 0.55));
+    g.add(sph(r, std(0x14181d, 0.3), ex, y, z + r * 1.15, 1, 1.2, 0.6));
+  });
+}
+function buildPenguin() {
+  const g = new THREE.Group();
+  const black = furMat(0x232a33), white = furMat(0xf7f4ec), orange = std(0xf28c28, 0.55);
+  g.add(sph(0.34, black, 0, 0.5, 0, 0.84, 1.28, 0.8));
+  g.add(sph(0.27, white, 0, 0.45, 0.13, 0.72, 1.18, 0.55));
+  g.add(sph(0.2, white, 0, 0.82, 0.14, 0.85, 0.8, 0.55));
+  eyePair(g, 0.09, 0.86, 0.28, 0.032);
+  const beak = cone(0.07, 0.2, orange, 0, 0.76, 0.36);
+  beak.rotation.x = Math.PI / 2; beak.scale.set(1, 1, 0.62); g.add(beak);
+  [-1, 1].forEach(side => {
+    const flip = new THREE.Group(); flip.name = side < 0 ? 'armL' : 'armR';
+    flip.position.set(side * 0.27, 0.66, 0);
+    const f = sph(0.16, black, side * 0.07, -0.2, 0, 0.42, 1.5, 0.72);
+    f.rotation.z = side * 0.28; flip.add(f); g.add(flip);
+    g.add(sph(0.11, orange, side * 0.13, 0.035, 0.14, 0.85, 0.32, 1.5));
+  });
+  const tail = cone(0.11, 0.26, black, 0, 0.18, -0.3);
+  tail.rotation.x = -1.15; tail.name = 'tail'; g.add(tail);
+  return g;
+}
+function buildFish() {
+  const g = new THREE.Group();
+  const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.44, 32, 24),
+    new THREE.MeshPhysicalMaterial({ color: 0xbfe8f7, roughness: 0.04, transparent: true,
+      opacity: 0.3, clearcoat: 1, envMapIntensity: 1.8, depthWrite: false }));
+  bubble.position.y = 0.78; g.add(bubble);
+  const water = sph(0.4, new THREE.MeshPhysicalMaterial({ color: 0x2e9fc4, roughness: 0.08,
+    transparent: true, opacity: 0.34, clearcoat: 1 }), 0, 0.74, 0, 1, 0.92, 1);
+  water.castShadow = false; g.add(water);
+  const orange = std(0xf5821f, 0.42, 0, { bumpMap: TEX.scaleBump, bumpScale: 0.7 });
+  const cream = std(0xfff3df, 0.5);
+  const body = new THREE.Group(); body.name = 'head'; body.position.y = 0.78; g.add(body);
+  body.add(sph(0.23, orange, 0, 0, 0.02, 0.74, 0.88, 1.4));
+  body.add(sph(0.2, cream, 0, -0.02, 0.1, 0.62, 0.72, 1.0));
+  [-0.08, 0.1].forEach(z => body.add(sph(0.215, cream, 0, 0, z, 0.78, 0.92, 0.22)));
+  const tail = new THREE.Group(); tail.name = 'tail'; tail.position.set(0, 0, -0.3); body.add(tail);
+  tail.add(sph(0.2, orange, 0, 0, -0.13, 0.16, 1.05, 0.85));
+  body.add(sph(0.14, orange, 0, 0.22, -0.04, 0.18, 0.75, 1.1));
+  [-1, 1].forEach(side => {
+    const pf = sph(0.11, orange, side * 0.17, -0.06, 0.08, 0.22, 0.75, 1.0);
+    pf.rotation.z = side * 0.7; body.add(pf);
+  });
+  eyePair(body, 0.1, 0.07, 0.27, 0.034);
+  body.add(sph(0.045, std(0xb34a12, 0.5), 0, -0.07, 0.33, 1, 0.7, 0.5));
+  [[-0.2, 1.02, 0.18], [0.22, 0.94, -0.1], [0.05, 1.12, 0.05]].forEach(([x, y, z]) => {
+    const b = sph(0.045, MAT.glass, x, y, z); b.castShadow = false; g.add(b);
+  });
+  return g;
+}
+function buildCoati() {
+  const g = new THREE.Group();
+  const brown = furMat(0x8a5f36), dark = furMat(0x5d3d22), cream = furMat(0xe8d3ae);
+  g.add(sph(0.31, brown, 0, 0.44, -0.02, 0.86, 0.82, 1.4));
+  g.add(sph(0.24, cream, 0, 0.36, 0.1, 0.7, 0.62, 1.1));
+  const head = new THREE.Group(); head.name = 'head'; head.position.set(0, 0.62, 0.38); g.add(head);
+  head.add(sph(0.21, brown, 0, 0, 0, 0.9, 0.88, 1.0));
+  const snout = cyl(0.045, 0.1, 0.42, dark, 0, -0.05, 0.3, 16);
+  snout.rotation.x = Math.PI / 2 - 0.18; head.add(snout);
+  head.add(sph(0.055, std(0x1c1410, 0.4), 0, -0.015, 0.51, 1, 0.85, 0.8));
+  [-1, 1].forEach(side => {
+    head.add(sph(0.085, cream, side * 0.1, 0.05, 0.15, 1, 1.1, 0.5));
+    head.add(sph(0.085, dark, side * 0.15, 0.17, -0.03, 1, 1, 0.45));
+    head.add(sph(0.045, cream, side * 0.15, 0.17, 0.005, 1, 1, 0.4));
+  });
+  eyePair(head, 0.1, 0.06, 0.18, 0.034);
+  [['legFL', -0.16, 0.24], ['legFR', 0.16, 0.24], ['legBL', -0.17, -0.3], ['legBR', 0.17, -0.3]]
+    .forEach(([name, x, z]) => {
+      const leg = new THREE.Group(); leg.name = name; leg.position.set(x, 0.34, z);
+      leg.add(cyl(0.055, 0.045, 0.34, dark, 0, -0.17, 0, 12));
+      leg.add(sph(0.07, dark, 0, -0.33, 0.05, 0.9, 0.45, 1.35));
+      g.add(leg);
+    });
+  const tail = new THREE.Group(); tail.name = 'tail'; tail.position.set(0, 0.52, -0.42); g.add(tail);
+  for (let i = 0; i < 7; i++) {
+    const seg = cyl(0.055 - i * 0.003, 0.06 - i * 0.003, 0.15, i % 2 ? cream : dark,
+      Math.sin(i * 0.5) * 0.045, 0.08 + i * 0.135, -0.03 - i * 0.012, 12);
+    seg.rotation.x = 0.1; tail.add(seg);
+  }
+  return g;
+}
+function buildDragon() {
+  const g = new THREE.Group();
+  const green = std(0x3fae6a, 0.62, 0, { bumpMap: TEX.scaleBump, bumpScale: 1.1 });
+  const purple = std(0x8e6cc8, 0.66, 0, { bumpMap: TEX.scaleBump, bumpScale: 0.8 });
+  const cream = std(0xf7ead0, 0.7);
+  g.add(sph(0.33, green, 0, 0.62, 0, 0.88, 1.08, 1.12));
+  g.add(sph(0.26, cream, 0, 0.56, 0.14, 0.7, 1.0, 0.62));
+  [0.86, 0.68, 0.5].forEach((y, i) => {
+    const spike = cone(0.07, 0.18 - i * 0.02, purple, 0, y, -0.3 + i * 0.05);
+    spike.rotation.x = -0.35; g.add(spike);
+  });
+  const head = new THREE.Group(); head.name = 'head'; head.position.set(0, 1.08, 0.16); g.add(head);
+  head.add(sph(0.27, green, 0, 0, 0, 0.95, 0.9, 1.0));
+  head.add(sph(0.17, green, 0, -0.08, 0.22, 0.95, 0.72, 1.05));
+  head.add(sph(0.13, cream, 0, -0.14, 0.24, 0.9, 0.55, 0.95));
+  [-1, 1].forEach(side => {
+    const horn = cone(0.06, 0.26, cream, side * 0.15, 0.26, -0.08);
+    horn.rotation.z = -side * 0.42; horn.rotation.x = -0.3; head.add(horn);
+    const frill = sph(0.15, purple, side * 0.26, 0.02, -0.06, 0.3, 1.0, 0.85);
+    frill.rotation.z = side * 0.5; head.add(frill);
+    head.add(sph(0.028, std(0x1e4d33, 0.5), side * 0.06, -0.03, 0.38));
+    const arm = new THREE.Group(); arm.name = side < 0 ? 'armL' : 'armR';
+    arm.position.set(side * 0.28, 0.72, 0.14);
+    arm.add(cyl(0.05, 0.04, 0.3, green, side * 0.05, -0.14, 0.03, 12));
+    arm.add(sph(0.07, green, side * 0.08, -0.3, 0.06, 1, 0.8, 1.2));
+    g.add(arm);
+    const leg = new THREE.Group(); leg.name = side < 0 ? 'legL' : 'legR';
+    leg.position.set(side * 0.18, 0.34, 0.02);
+    leg.add(cyl(0.07, 0.055, 0.3, green, 0, -0.14, 0, 12));
+    leg.add(sph(0.09, green, 0, -0.29, 0.07, 1, 0.5, 1.4));
+    g.add(leg);
+    const wing = new THREE.Group(); wing.name = side < 0 ? 'wingL' : 'wingR';
+    wing.position.set(side * 0.24, 0.92, -0.14);
+    const membrane = sph(0.42, purple, side * 0.38, 0.1, -0.08, 1.25, 0.62, 0.16);
+    membrane.rotation.z = side * 0.32; wing.add(membrane);
+    const bone = cyl(0.03, 0.045, 0.85, green, side * 0.38, 0.2, -0.02, 10);
+    bone.rotation.z = side * (Math.PI / 2 - 0.32); wing.add(bone);
+    g.add(wing);
+  });
+  eyePair(head, 0.12, 0.08, 0.22, 0.045);
+  const tail = new THREE.Group(); tail.name = 'tail'; tail.position.set(0, 0.48, -0.36); g.add(tail);
+  for (let i = 0; i < 4; i++) {
+    tail.add(sph(0.13 - i * 0.022, green, Math.sin(i * 0.7) * 0.08, -0.04 - i * 0.05, -0.12 - i * 0.17));
+  }
+  const spade = cone(0.11, 0.24, purple, 0.1, -0.22, -0.78);
+  spade.rotation.x = -Math.PI / 2; spade.scale.set(1, 1, 0.4); tail.add(spade);
+  return g;
+}
+const PROCEDURAL_PETS = { penguin: buildPenguin, fish: buildFish, coati: buildCoati, dragon: buildDragon };
+
 function makeActor(name) {
-  const root = cloneAsset(name);
+  const root = PROCEDURAL_PETS[name] ? PROCEDURAL_PETS[name]() : cloneAsset(name);
   const a = { name, root, parts: {}, phase: rand(0, 6), speed: 0 };
   ['armL', 'armR', 'legL', 'legR', 'legFL', 'legFR', 'legBL', 'legBR',
-   'trunk0', 'trunk1', 'trunk2', 'trunk3', 'trunk4', 'tail', 'earL', 'earR', 'head']
+   'trunk0', 'trunk1', 'trunk2', 'trunk3', 'trunk4', 'tail', 'earL', 'earR', 'head', 'wingL', 'wingR']
     .forEach(n => { a.parts[n] = part(root, n); });
   return a;
 }
@@ -569,9 +720,31 @@ function animateActor(a, dt, moveSpeed, t) {
     p.earL.rotation.y = 0.24 + flap; p.earR.rotation.y = -0.24 - flap;
   }
   if (p.tail) p.tail.rotation.z = Math.sin(t * 2.6) * 0.28;
+  if (a.name === 'penguin') {
+    a.root.rotation.z = Math.sin(a.phase * 1.6) * 0.09;
+    if (p.armL) p.armL.rotation.z = 0.25 + Math.sin(a.phase * 1.6) * 0.3;
+    if (p.armR) p.armR.rotation.z = -0.25 - Math.sin(a.phase * 1.6) * 0.3;
+  }
+  if (a.name === 'fish') {
+    if (p.tail) p.tail.rotation.y = Math.sin(t * 8) * 0.55;
+    if (p.head) p.head.rotation.y = Math.sin(t * 2.2) * 0.16;
+  }
+  if (a.name === 'coati' && p.head) p.head.rotation.x = Math.sin(t * 2.4) * 0.1;
+  if (a.name === 'dragon') {
+    const flap = Math.sin(t * 7) * 0.55;
+    if (p.wingL) p.wingL.rotation.z = 0.15 + flap;
+    if (p.wingR) p.wingR.rotation.z = -0.15 - flap;
+    if (a.root.visible && t > (a.nextPuff || 0)) {
+      a.nextPuff = t + 2.6;
+      particles.spawn(a.root.position.clone().add(V3(0, 1.25, 0.3)), V3(0, 1, 0),
+        6, 0xf2c94c, 1.1, 0.5, 0.8, 0.8);
+    }
+  }
   const bob = Math.abs(Math.sin(a.phase)) * 0.055 * amp;
   a.root.position.y = (a.baseY || 0) + bob + (a.hopY || 0);
   if (a.name === 'monster') a.root.position.y += Math.sin(t * 2.2) * 0.05;
+  if (a.name === 'fish' || a.name === 'dragon' || a.name === 'owl')
+    a.root.position.y += Math.sin(t * 2 + a.phase) * 0.07;
 }
 
 /* ---------------- particles ---------------- */
@@ -885,10 +1058,10 @@ function buildWorld() {
 function buildShop() {
   const g = new THREE.Group();
   const colliders = [];
-  g.add(roomShell(17, 13, 4.4, std(0xf0e4cf, 0.95), MAT.tile, MAT.cream));
+  g.add(roomShell(21, 15, 4.4, std(0xf0e4cf, 0.95), MAT.tile, MAT.cream));
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.55),
     new THREE.MeshBasicMaterial({ map: signTex('PET SHOP', '#7c2d4e', '#ffe9a8') }));
-  sign.position.set(0, 3.55, -6.32);
+  sign.position.set(0, 3.55, -7.32);
   g.add(sign);
   // gondola shelves with colorful stock
   const stockColors = [0xe05252, 0xf2c94c, 0x4a90d9, 0x57b368, 0xef7aa8, 0xf2994a];
@@ -909,9 +1082,9 @@ function buildShop() {
     g.add(s);
     colliders.push({ x, z, r: 1.9 });
   }
-  shelf(-6.2, -4.6, 0.35); shelf(6.2, -4.6, -0.35); shelf(-7.2, 1.5, Math.PI / 2); shelf(7.2, 1.5, -Math.PI / 2);
+  shelf(-8.2, -5.6, 0.35); shelf(8.2, -5.6, -0.35); shelf(-9.4, 1.5, Math.PI / 2); shelf(9.4, 1.5, -Math.PI / 2);
   // aquariums along the back wall
-  [-4.6, 4.6].forEach(x => {
+  [-6, 6].forEach(x => {
     const tank = new THREE.Group();
     tank.add(box(2.6, 0.9, 0.9, MAT.woodDark, 0, 0.45, 0));
     const water = box(2.45, 1.05, 0.78, MAT.water, 0, 1.45, 0, false);
@@ -924,22 +1097,26 @@ function buildShop() {
       fish.castShadow = false;
       tank.add(fish);
     }
-    tank.position.set(x, 0, -5.7);
+    tank.position.set(x, 0, -6.7);
     g.add(tank);
-    colliders.push({ x, z: -5.7, r: 1.6 });
+    colliders.push({ x, z: -6.7, r: 1.6 });
   });
   // counter
   const counter = new THREE.Group();
   counter.add(box(3.6, 1.05, 1, MAT.wood, 0, 0.52, 0));
   counter.add(box(3.8, 0.09, 1.14, MAT.marble, 0, 1.09, 0));
   counter.add(box(0.55, 0.42, 0.4, MAT.black, -1.1, 1.35, 0));
-  counter.position.set(0, 0, 4.9);
-  g.add(counter); colliders.push({ x: 0, z: 4.9, r: 2 });
+  counter.position.set(0, 0, 6.1);
+  g.add(counter); colliders.push({ x: 0, z: 6.1, r: 2 });
   // pet display pens
-  const pens = { elephant: V3(-3.4, 0, -1.6), cat: V3(3.6, 0, -2.6), dog: V3(5.4, 0, 0.6), owl: V3(-5.6, 0, 1.8) };
+  const pens = { elephant: V3(-5.4, 0, 1.2), penguin: V3(-1.8, 0, 1.2), fish: V3(1.8, 0, 1.2),
+    coati: V3(5.4, 0, 1.2), cat: V3(-5.4, 0, -2.9), dog: V3(-1.8, 0, -2.9),
+    owl: V3(1.8, 0, -2.9), dragon: V3(5.4, 0, -2.9) };
   Object.entries(pens).forEach(([pet, p]) => {
     const pen = new THREE.Group();
-    const mat1 = groundPlane(2.7, 2.7, std(pet === 'elephant' ? 0x7fae52 : 0xd9c9a8, 0.98));
+    const penColors = { elephant: 0x7fae52, penguin: 0xcfe8f2, fish: 0x9fd4e8,
+      coati: 0xd9c9a8, dragon: 0xcbb8e8 };
+    const mat1 = groundPlane(2.9, 2.9, std(penColors[pet] || 0xd9c9a8, 0.98));
     mat1.position.y = 0.02;
     pen.add(mat1);
     fenceRun(pen, -1.35, -1.35, 1.35, -1.35, null);
@@ -951,7 +1128,7 @@ function buildShop() {
     g.add(priceTag(label, p.x, 2.05, p.z - 1.5));
   });
   // hanging lamps
-  [-4, 0, 4].forEach(x => {
+  [-6, 0, 6].forEach(x => {
     g.add(cyl(0.03, 0.03, 0.7, MAT.black, x, 4.05, 0, 8));
     const shade = cyl(0.12, 0.42, 0.36, std(0x2e5a4a, 0.5, 0.4), x, 3.62, 0, 20);
     g.add(shade);
@@ -959,8 +1136,8 @@ function buildShop() {
     bulb.castShadow = false;
     g.add(bulb);
   });
-  return { group: g, colliders, bounds: { x0: -7.9, x1: 7.9, z0: -5.9, z1: 5.9 },
-           spawn: V3(0, 0, 3.4), heading: Math.PI, pens };
+  return { group: g, colliders, bounds: { x0: -9.9, x1: 9.9, z0: -6.9, z1: 6.9 },
+           spawn: V3(0, 0, 4.6), heading: Math.PI, pens };
 }
 
 /* ----- FIGHT: soccer stadium, first person ----- */
@@ -2099,6 +2276,9 @@ function buildChase() {
 }
 
 /* ----- LAGOON WORLD: pearls, lily pads, friendly giant turtle ----- */
+const SHELL_SEQ = [2, 0, 4, 1, 3];
+const RACE_GATES = [[0, 10], [-8, 4], [-9, -6], [0, -13], [8, -8], [9, 3]];
+const RACE_TIME = 75;
 const LAGOON_PADS = [
   { x: 0, z: 9.5, r: 1.7, kind: 'pad' },
   { x: -2.6, z: 6.2, r: 1.45, kind: 'pad', pearl: 0 },
@@ -2163,21 +2343,23 @@ function buildLagoon() {
   // lily pads + rocks (the hopping path) and glowing pearls
   const padMat = std(0x3e8a4a, 0.82, 0, { map: TEX.leafTex, bumpMap: TEX.leafTex, bumpScale: 0.7 });
   const pearls = [];
+  const padMeshes = [];
   LAGOON_PADS.forEach(p => {
+    const pg = new THREE.Group();
+    pg.position.set(p.x, 0, p.z);
     if (p.kind === 'pad') {
-      const pad = cyl(p.r, p.r * 0.92, 0.16, padMat, p.x, 0.14, p.z, 26);
-      g.add(pad);
-      const notch = box(p.r * 0.9, 0.18, p.r * 0.5, lagoonMat, p.x + p.r * 0.62, 0.15, p.z, false);
-      g.add(notch);
+      pg.add(cyl(p.r, p.r * 0.92, 0.16, padMat, 0, 0.14, 0, 26));
+      pg.add(box(p.r * 0.9, 0.18, p.r * 0.5, lagoonMat, p.r * 0.62, 0.15, 0, false));
       if (Math.random() < 0.8) {
-        const flower = sph(0.24, std(0xef9db4, 0.7), p.x - p.r * 0.45, 0.34, p.z + p.r * 0.3, 1, 0.72, 1);
-        g.add(flower);
-        g.add(sph(0.11, std(0xf2c94c, 0.6), p.x - p.r * 0.45, 0.46, p.z + p.r * 0.3));
+        pg.add(sph(0.24, std(0xef9db4, 0.7), -p.r * 0.45, 0.34, p.r * 0.3, 1, 0.72, 1));
+        pg.add(sph(0.11, std(0xf2c94c, 0.6), -p.r * 0.45, 0.46, p.r * 0.3));
       }
     } else {
-      g.add(sph(p.r, MAT.stone, p.x, -0.25, p.z, 1.05, 0.62, 1.05));
-      g.add(sph(p.r * 0.55, MAT.stone, p.x + p.r * 0.5, 0.12, p.z - p.r * 0.3, 1, 0.6, 1));
+      pg.add(sph(p.r, MAT.stone, 0, -0.25, 0, 1.05, 0.62, 1.05));
+      pg.add(sph(p.r * 0.55, MAT.stone, p.r * 0.5, 0.12, -p.r * 0.3, 1, 0.6, 1));
     }
+    g.add(pg);
+    padMeshes.push({ group: pg, baseX: p.x, baseZ: p.z, r: p.r });
     if (p.pearl !== undefined) {
       const pearlMat = std(0xfdf6ff, 0.12, 0.05,
         { emissive: 0xc9a7e8, emissiveIntensity: 1.15, envMapIntensity: 1.6 });
@@ -2242,8 +2424,78 @@ function buildLagoon() {
   sign.position.set(0, 3.4, 17.5); sign.rotation.y = Math.PI;
   g.add(sign);
   [-3.9, 3.9].forEach(x => g.add(cyl(0.12, 0.14, 3.4, MAT.woodDark, x, 1.7, 17.5, 10)));
+  // Challenge 2: 5 glowing shells on the turtle island sand
+  const shells = [];
+  const shellColors = [0xef9db4, 0xf2c94c, 0x7fd4ff, 0xb8e6a0, 0xe8b4f2];
+  for (let i = 0; i < 5; i++) {
+    const x = -3.4 + i * 1.7, z = -15.9 - Math.abs(i - 2) * 0.35;
+    const mat = std(shellColors[i], 0.45, 0,
+      { emissive: shellColors[i], emissiveIntensity: 0.12 });
+    const shell = sph(0.42, mat, x, 0.42, z, 1, 0.72, 0.9);
+    g.add(shell);
+    for (let r2 = -2; r2 <= 2; r2++) {
+      const ridge = box(0.07, 0.3, 0.62, mat, x + r2 * 0.15, 0.55, z, false);
+      ridge.rotation.z = r2 * 0.32; g.add(ridge);
+    }
+    g.add(cyl(0.52, 0.6, 0.18, MAT.stone, x, 0.12, z, 18));
+    shells.push({ id: i, x, z, mesh: shell, mat, glow: 0 });
+  }
+  const shellSign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.85),
+    new THREE.MeshBasicMaterial({ map: signTex('SHELL MEMORY', '#0d4a56', '#ffe9a8', 1000, 185) }));
+  shellSign.position.set(0, 2.1, -17.4); g.add(shellSign);
+  // Challenge 3: 6 buoy race gates
+  const gates = RACE_GATES.map(([gx, gz], i) => {
+    const group = new THREE.Group();
+    const mat = std(0xf2994a, 0.5, 0, { emissive: 0xf2994a, emissiveIntensity: 0.15 });
+    [-1.5, 1.5].forEach(off => {
+      group.add(sph(0.42, mat, off, 0.32, 0, 1, 0.9, 1));
+      group.add(cyl(0.07, 0.07, 1.1, MAT.white, off, 0.95, 0, 10));
+      group.add(sph(0.16, std(0xe05252, 0.5), off, 1.55, 0));
+    });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.09, 10, 36),
+      new THREE.MeshBasicMaterial({ color: 0xf2c94c, transparent: true, opacity: 0.9 }));
+    ring.position.y = 1.5; ring.visible = false;
+    group.add(ring);
+    const tag = priceTag(String(i + 1), 0, 2.6, 0, 0, 0.85);
+    group.add(tag);
+    group.position.set(gx, 0, gz);
+    g.add(group);
+    return { group, mat, ring, x: gx, z: gz };
+  });
+  // Monster King cliff throne overlooking the lagoon
+  const throne = new THREE.Group();
+  for (let i = 0; i < 5; i++) {
+    throne.add(sph(rand(1.8, 2.8), MAT.stone, rand(-1.6, 1.6), 0.5 + i * 0.55, rand(-1.2, 1.2), 1.25, 0.8, 1));
+  }
+  throne.add(box(2.6, 0.5, 2.4, MAT.marble, 0, 2.35, 0));
+  throne.add(box(2.2, 3.0, 0.5, std(0x4a2c5c, 0.8), 0, 3.6, -1.15));
+  throne.add(box(2.2, 0.45, 2.0, std(0x7c2d4e, 0.9), 0, 2.75, 0));
+  [-1.35, 1.35].forEach(x => {
+    throne.add(cyl(0.14, 0.18, 3.6, MAT.gold, x, 4.1, -1.15, 12));
+    throne.add(sph(0.26, MAT.gold, x, 6.05, -1.15));
+  });
+  throne.position.set(12.5, 0, -13);
+  g.add(throne);
+  colliders.push({ x: 12.5, z: -13, r: 3.2 });
+  // Friends Trio Museum facade on the east shore
+  const museum = new THREE.Group();
+  museum.add(box(9, 5.2, 3.4, std(0xe9dfc9, 0.92), 0, 2.6, 0));
+  museum.add(box(9.8, 0.5, 4.2, std(0x4a2c5c, 0.85), 0, 5.45, 0));
+  const pediment = cyl(0.01, 3.4, 1.5, std(0xe9dfc9, 0.92), 0, 6.4, 0, 3);
+  pediment.rotation.y = Math.PI / 2; pediment.scale.z = 0.55; museum.add(pediment);
+  [-3.6, -1.8, 1.8, 3.6].forEach(x => museum.add(cyl(0.3, 0.36, 4.6, MAT.marble, x, 2.3, 2.0, 16)));
+  museum.add(box(2.0, 3.4, 0.24, MAT.woodDark, 0, 1.7, 1.78));
+  museum.add(box(2.4, 0.35, 0.5, MAT.gold, 0, 3.6, 1.8));
+  const mSign = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 1.35),
+    new THREE.MeshBasicMaterial({ map: signTex('FRIENDS TRIO MUSEUM', '#2c1e3e', '#f2c94c', 1400, 230) }));
+  mSign.position.set(0, 4.55, 1.86); museum.add(mSign);
+  museum.position.set(15.5, 0, -4);
+  museum.rotation.y = -Math.PI / 2;
+  g.add(museum);
+  colliders.push({ x: 15.5, z: -4, r: 4.4 });
   return { group: g, colliders, bounds: { x0: -19, x1: 19, z0: -22.5, z1: 19 },
-           spawn: V3(0, 0, 15.5), heading: Math.PI, pearls, turtle, sparkles, fallTex };
+           spawn: V3(0, 0, 15.5), heading: Math.PI, pearls, turtle, sparkles, fallTex,
+           padMeshes, shells, gates };
 }
 
 
@@ -2251,7 +2503,7 @@ function buildLagoon() {
 const STAGE_BUILDERS = { world: buildWorld, shop: buildShop, fight: buildFight,
   home: buildHome, inside: buildInside, bank: buildBank,
   island: buildIsland, temple: buildTemple, boss: buildBoss,
-  chase: buildChase, lagoon: buildLagoon };
+  chase: buildChase, lagoon: buildLagoon, museum: buildMuseum };
 const stages = {};
 let stage = 'title';
 let stageData = null;
@@ -2293,7 +2545,8 @@ function setMood(name) {
     temple: { fog: [30, 95], fogColor: 0xe2d4b8, sun: 0.85, hemi: 0.66, indoor: 40, sky: false, exposure: 1.07 },
     boss:   { fog: [55, 210], fogColor: 0xf2d8c2, sun: 2.5, hemi: 0.6, indoor: 0, sky: true, exposure: 1.03 },
     chase:  { fog: [55, 210], fogColor: 0xd8ecd8, sun: 2.8, hemi: 0.68, indoor: 0, sky: true, exposure: 1.04 },
-    lagoon: { fog: [55, 220], fogColor: 0xcdf2ee, sun: 2.85, hemi: 0.7, indoor: 0, sky: true, exposure: 1.05 }
+    lagoon: { fog: [55, 220], fogColor: 0xcdf2ee, sun: 2.85, hemi: 0.7, indoor: 0, sky: true, exposure: 1.05 },
+    museum: { fog: [30, 100], fogColor: 0xe9dfc9, sun: 0.95, hemi: 0.78, indoor: 42, sky: false, exposure: 1.08 }
   };
   const m = moods[name] || moods.world;
   scene.fog.near = m.fog[0]; scene.fog.far = m.fog[1];
@@ -2328,8 +2581,8 @@ function enterStage(name, opts = {}) {
   }
   player.velY = 0; player.grounded = true; player.pos.y = 0;
   camSnap = true;
-  camDist = name === 'inside' ? 4.3 : name === 'shop' ? 5.2 : name === 'temple' ? 5.6 : 6.4;
-  camPitch = (name === 'shop' || name === 'inside') ? 0.14 : name === 'temple' ? 0.16 : 0.3;
+  camDist = name === 'inside' ? 4.3 : name === 'shop' ? 5.2 : name === 'temple' ? 5.6 : name === 'museum' ? 4.2 : 6.4;
+  camPitch = (name === 'shop' || name === 'inside') ? 0.14 : name === 'temple' ? 0.16 : name === 'museum' ? 0.18 : 0.3;
   bannerTimer = 0; $('banner').classList.add('hidden');
   toastTimer = 0; $('toast').classList.remove('show'); $('toast').classList.add('hidden');
   if (name === 'bank') { bankRoom = 'main'; hiding = false; chasing = false; caught = false; policeTimer = 8; }
@@ -2338,6 +2591,7 @@ function enterStage(name, opts = {}) {
   if (name === 'boss') setupBoss();
   if (name === 'chase') setupChase();
   if (name === 'lagoon') setupLagoon();
+  if (name === 'museum') setupMuseum();
   if (name !== 'title') { S.stage = name; S.started = true; save(); }
   placeActors(true);
   refreshUI();
@@ -2389,29 +2643,38 @@ function placeActors(snap = false) {
   }
   Object.entries(petActors).forEach(([pet, actor]) => {
     const owned = S.pets.includes(pet);
+    const proc = !!PROCEDURAL_PETS[pet];
     if (stage === 'shop' && stageData.pens) {
       actor.root.visible = true;
+      actor.baseY = PET_SHOP_Y[pet] || 0;
       actor.root.position.copy(stageData.pens[pet]);
-      actor.root.rotation.y = 2.9;
-    } else if (['island', 'lagoon', 'chase', 'world'].includes(stage) && owned) {
+      actor.root.position.y = actor.baseY;
+      actor.root.rotation.y = proc ? 0 : 2.9;
+    } else if (['island', 'lagoon', 'chase', 'world', 'museum'].includes(stage) && owned) {
       actor.root.visible = true;
-      const off = { cat: [-1.7, -2.2], dog: [1.8, -2.4], owl: [-2.6, -0.8] }[pet];
-      actor.root.position.set(player.pos.x + off[0], pet === 'owl' ? 1.15 : 0, player.pos.z + off[1]);
+      const off = PET_OFFSETS[pet];
+      actor.baseY = PET_FLY_Y[pet] || 0;
+      actor.root.position.set(player.pos.x + off[0], actor.baseY, player.pos.z + off[1]);
       actor.root.rotation.y = player.heading;
     } else if ((stage === 'home' || stage === 'inside') && owned) {
       actor.root.visible = true;
-      const spots = { cat: [-2.4, 1.8], dog: [2.6, 2.2], owl: [-3.4, -0.6] };
-      const base = stage === 'inside' ? V3(spots[pet][0], pet === 'owl' ? 0.9 : 0, spots[pet][1] - 1) : V3(spots[pet][0], 0, spots[pet][1] + 3);
+      const spot = PET_HOME_SPOTS[pet];
+      actor.baseY = PET_FLY_Y[pet] ? PET_FLY_Y[pet] - 0.25 : 0;
+      const base = stage === 'inside'
+        ? V3(clamp(spot[0], -5.6, 5.6), actor.baseY, clamp(spot[1] - 1, -3.6, 3.6))
+        : V3(spot[0], actor.baseY, spot[1] + 3);
       actor.root.position.copy(base);
-      actor.root.rotation.y = 2.9;
+      actor.root.rotation.y = proc ? 0.3 : 2.9;
     } else {
       actor.root.visible = false;
     }
   });
   if (monster) monster.root.visible = stage === 'fight' && !fightWon;
   if (police) police.root.visible = stage === 'bank';
-  if (king) king.root.visible = stage === 'boss';
-  chaseMonsters.forEach(m => { m.root.visible = stage === 'chase' || stage === 'lagoon'; });
+  if (king) king.root.visible = stage === 'boss' || stage === 'lagoon';
+  chaseMonsters.forEach((m, i) => {
+    m.root.visible = stage === 'chase' || stage === 'lagoon' || (stage === 'museum' && i < 2);
+  });
 }
 
 /* ---------------- UI ---------------- */
@@ -2427,7 +2690,7 @@ function objectiveText() {
     }
     case 'shop':
       if (!S.owned) return 'Walk in front of the elephant and tap Interact. It costs $0.';
-      return 'You have your elephant. Go to the field and fight, together.';
+      return 'You have your elephant. Earn money, then buy pets: penguin $75, fish $100, coati $150, dragon $500.';
     case 'fight': {
       if (fightWon) return `Level ${level()} complete. Best friends win. Go home.`;
       const mName = MONSTER_NAMES[(S.round * 3 + S.monster) % 6];
@@ -2458,10 +2721,21 @@ function objectiveText() {
       return 'All 3 puzzles solved. The gate is open. Run through it.';
     case 'chase':
       return 'Run. The Chapter 1 monsters are chasing you. Reach the lagoon.';
-    case 'lagoon':
-      return pearlCount() >= 5
-        ? 'Lagoon World. All 5 pearls. Ride the turtle to the Monster King.'
-        : `Lagoon World. Help the turtle: hop the pads, collect pearls ${pearlCount()} of 5.`;
+    case 'lagoon': {
+      const done = challengesDone();
+      if (done >= 3) return S.ch2MuseumDone
+        ? 'Lagoon World. You stole the king gold. Ride the turtle to the Monster King.'
+        : 'Challenges 3 of 3. Steal the king gold he hid in the Friends Trio Museum, east shore.';
+      if (done === 2) return lagoonState.raceActive
+        ? `Challenge 3: Lagoon Race. Gate ${lagoonState.raceGate} of 6. ${Math.max(0, Math.ceil(lagoonState.raceTime))} seconds left.`
+        : 'Challenge 3 of 3: Lagoon Race. Tap Start Lagoon Race, swim 6 buoy gates.';
+      if (done === 1) return 'Challenge 2 of 3: Shell Memory. Watch the 5 shells glow on the turtle island, tap in order.';
+      return `Challenge 1 of 3: Pearl Hop. Hop the moving pads, collect pearls ${pearlCount()} of 5.`;
+    }
+    case 'museum':
+      return goldCount() >= 10
+        ? 'Friends Trio Museum. Gold 10 of 10. Escape out the back to the turtle.'
+        : `Friends Trio Museum. Sneak past the guards. Gold ${goldCount()} of 10 behind the trio statue.`;
     case 'boss':
       return bossWon ? 'Chapter 2 complete. Best friends win.'
         : 'The Giant Monster King. Run anywhere, drag to aim, spray, dodge the rocks.';
@@ -2487,8 +2761,10 @@ function refreshUI() {
   $('prompt-key').textContent = isTouch ? 'TAP' : 'E';
   $('money').textContent = '$' + S.money;
   $('land-count').textContent = `Land ${S.land}/6`;
-  $('pearl-pill').classList.toggle('hidden', stage !== 'lagoon');
-  $('pearl-count').textContent = `Pearls ${pearlCount()} of 5`;
+  $('pearl-pill').classList.toggle('hidden', stage !== 'lagoon' && stage !== 'museum');
+  $('pearl-count').textContent = stage === 'museum'
+    ? `Gold ${goldCount()} of 10`
+    : `Challenges ${challengesDone()} of 3`;
   $('hearts').innerHTML = [0, 1, 2].map(i => heartSVG(i < hearts)).join('');
   $('hearts').style.display = (stage === 'fight' || stage === 'boss') ? 'flex' : 'none';
   $('objective-text').textContent = objectiveText();
@@ -2548,7 +2824,7 @@ function refreshActions() {
   const add = (...btns) => btns.forEach(b => bar.appendChild(b));
   if (stage === 'shop') {
     if (S.owned) add(actionButton('Go to field', 'btn-danger', () => fadeTo(() => enterStage('fight'))));
-    ['cat', 'dog', 'owl'].forEach(pet => {
+    PET_ORDER.forEach(pet => {
       const owned = S.pets.includes(pet);
       const b = actionButton(
         (owned ? 'Owned: ' : 'Buy ') + pet[0].toUpperCase() + pet.slice(1),
@@ -2605,9 +2881,19 @@ function refreshActions() {
       actionButton('Back to island', '', () => fadeTo(() => enterStage('island')))
     );
   } else if (stage === 'lagoon') {
+    if (challengesDone() === 1) add(actionButton('Watch the shells', 'btn-gold', watchShells));
+    if (challengesDone() === 2 && !lagoonState.raceActive)
+      add(actionButton('Start Lagoon Race', 'btn-gold', startRace));
     add(
+      actionButton('Hear the king', '', () => kingSpeech(lagoonState.kingText ||
+        'Muhahahahaha! You will have 3 challenges to complete!')),
       actionButton('Chapters', '', openChapters),
       actionButton('Go home', '', () => fadeTo(() => enterStage('home')))
+    );
+  } else if (stage === 'museum') {
+    add(
+      actionButton('Leave museum', '', () => fadeTo(() => enterStage('lagoon'))),
+      actionButton('Chapters', '', openChapters)
     );
   } else if (stage === 'boss') {
     if (bossWon) add(
@@ -2642,7 +2928,7 @@ function openMap() {
 function buyPet(pet) {
   if (S.pets.includes(pet)) { toast(`You already have the ${pet}.`); return; }
   if (S.money < PET_PRICES[pet]) {
-    toast(`The ${pet} costs $${PET_PRICES[pet]}. Fight monsters to earn more.`);
+    toast(`You need $${PET_PRICES[pet]} for the ${pet}. You have $${S.money}. Fight monsters to earn more.`);
     sfx.warn(); return;
   }
   S.money -= PET_PRICES[pet];
@@ -2660,12 +2946,13 @@ function currentInteract() {
     if (!S.owned && player.pos.distanceTo(V3(p.x, 0, p.z + 1.8)) < 3.4) {
       return { label: 'Get the elephant - $0', fn: getElephant };
     }
-    for (const pet of ['cat', 'dog', 'owl']) {
+    let nearest = null, nearestD = 3;
+    for (const pet of PET_ORDER) {
       const pp = stageData.pens[pet];
-      if (!S.pets.includes(pet) && player.pos.distanceTo(V3(pp.x, 0, pp.z + 1.8)) < 3) {
-        return { label: `Buy ${pet} - $${PET_PRICES[pet]}`, fn: () => buyPet(pet) };
-      }
+      const d = player.pos.distanceTo(V3(pp.x, 0, pp.z + 1.8));
+      if (!S.pets.includes(pet) && d < nearestD) { nearest = pet; nearestD = d; }
     }
+    if (nearest) return { label: `Buy ${nearest} - $${PET_PRICES[nearest]}`, fn: () => buyPet(nearest) };
   }
   if (stage === 'home' && player.pos.distanceTo(V3(7.6, 0, 7.6)) < 3.6) {
     return S.ch2Unlocked
@@ -2716,16 +3003,65 @@ function currentInteract() {
       return { label: 'Leave the temple', fn: () => fadeTo(() => enterStage('island')) };
     }
   }
-  if (stage === 'lagoon' && player.pos.distanceTo(V3(0, 0, -17.2)) < 3.6) {
-    return pearlCount() >= 5
-      ? { label: 'Ride the turtle to the Monster King', fn: () => fadeTo(() => {
+  if (stage === 'lagoon') {
+    if (challengesDone() === 1 && stageData.shells) {
+      for (const sh of stageData.shells) {
+        if (player.pos.distanceTo(V3(sh.x, 0, sh.z + 1.6)) < 2.2) {
+          return { label: lagoonState.shellWatched ? 'Tap this shell' : 'Watch the shells',
+                   fn: () => tapShell(sh.id) };
+        }
+      }
+    }
+    if (challengesDone() === 2 && !lagoonState.raceActive &&
+        player.pos.distanceTo(V3(0, 0, 13.5)) < 4) {
+      return { label: 'Start Lagoon Race', fn: startRace };
+    }
+    if (player.pos.distanceTo(V3(12.4, 0, -4)) < 3.8) {
+      return challengesDone() >= 3
+        ? { label: 'Enter Friends Trio Museum', fn: () => fadeTo(() => {
+            enterStage('museum');
+            banner('Friends Trio Museum. Sneak past the guards. Steal the king gold.', 4200);
+          }, 900) }
+        : { label: 'Friends Trio Museum - locked', fn: () => {
+            kingSpeech('Muhahahahaha! Finish my 3 challenges first!');
+          } };
+    }
+    if (player.pos.distanceTo(V3(0, 0, -17.2)) < 3.6) {
+      if (challengesDone() >= 3 && S.ch2MuseumDone) {
+        return { label: 'Ride the turtle to the Monster King', fn: () => fadeTo(() => {
           enterStage('boss');
           banner('The Giant Monster King. Aim, spray, dodge the rocks.', 3800);
-        }, 900) }
-      : { label: 'Talk to the turtle', fn: () => {
-          toast(`The turtle smiles. Please find my 5 glowing pearls. You have ${pearlCount()} of 5.`, 3800);
-          sfx.good();
-        } };
+        }, 900) };
+      }
+      return { label: 'Talk to the turtle', fn: () => {
+        toast(challengesDone() >= 3
+          ? 'The turtle smiles. Steal the king gold from the Friends Trio Museum first.'
+          : `The turtle smiles. Finish the king challenges: ${challengesDone()} of 3 done.`, 4200);
+        sfx.good();
+      } };
+    }
+  }
+  if (stage === 'museum') {
+    if (player.pos.distanceTo(V3(0, 0, -20.2)) < 3.2) {
+      return goldCount() >= 10
+        ? { label: 'Escape to the turtle', fn: () => {
+            S.ch2MuseumDone = true; save();
+            fadeTo(() => {
+              enterStage('lagoon');
+              player.pos.set(0, 0, -14.5);
+              player.heading = Math.PI; camYaw = Math.PI;
+              kingSpeech('Muhahahahaha! My gold! Ride the turtle and face me, best friends!');
+              refreshUI();
+            }, 900);
+          } }
+        : { label: 'Back door - need gold 10 of 10', fn: () => {
+            toast(`The back door needs all the gold. Gold ${goldCount()} of 10.`, 3600);
+            sfx.warn();
+          } };
+    }
+    if (player.pos.z > 14.6) {
+      return { label: 'Leave Friends Trio Museum', fn: () => fadeTo(() => enterStage('lagoon')) };
+    }
   }
   if (stage === 'bank') {
     const rg = stageData.roomGroups[bankRoom];
@@ -3049,7 +3385,9 @@ function updateBank(dt) {
 let king = null;
 let chaseMonsters = [];
 const chase = { falling: false, fallT: 0, grace: 0, caught: 0, splashed: false };
-const lagoonState = { lastSafe: null, splashCooldown: 0, sparkleTimer: 2 };
+const lagoonState = { lastSafe: null, splashCooldown: 0, sparkleTimer: 2,
+  shellShowing: false, shellIdx: 0, shellTimer: 0, shellInput: [], shellWatched: false,
+  raceActive: false, raceGate: 0, raceTime: 0, swimmerT: 0, kingText: '', kingTimer: 0 };
 const pz = { step: 0, input: [], showing: false, showTimer: 0, showIdx: 0,
              tileCooldown: 0, lastTile: null, watched: false };
 let kingHp = 18, kingMaxHp = 18, bossWon = false, bossAttackTimer = 3.6,
@@ -3407,7 +3745,22 @@ function updateChase(dt) {
 function setupLagoon() {
   S.ch2Lagoon = true;
   if (!Array.isArray(S.ch2Pearls)) S.ch2Pearls = [];
+  if (!Array.isArray(S.ch2Gold)) S.ch2Gold = [];
+  if (pearlCount() >= 5 && challengesDone() < 1) S.ch2Challenges = 1;
+  lagoonState.raceActive = false;
+  lagoonState.shellShowing = false;
+  lagoonState.shellWatched = false;
+  lagoonState.shellInput = [];
   save();
+  setTimeout(() => {
+    if (stage !== 'lagoon') return;
+    if (challengesDone() < 3) {
+      kingSpeech('Muhahahahaha! You will have 3 challenges to complete! ' +
+        ['Challenge 1: Pearl Hop!', 'Challenge 2: Shell Memory!', 'Challenge 3: Lagoon Race!'][challengesDone()]);
+    } else if (!S.ch2MuseumDone) {
+      kingSpeech('Muhahahahaha! My gold is safe in the Friends Trio Museum... or is it?');
+    }
+  }, 900);
   lagoonState.lastSafe = V3(0, 0, 15.5);
   lagoonState.splashCooldown = 0;
   lagoonState.sparkleTimer = 1.5;
@@ -3426,8 +3779,11 @@ function setupLagoon() {
 }
 function lagoonSafeSpot() {
   const p = player.pos;
+  if (lagoonState.raceActive) return true; // swimming the race
   if (p.z > 11.5) return true; // south beach
   if (Math.hypot(p.x, p.z + 19.5) < 5.4) return true; // turtle island
+  if (stageData.padMeshes) return stageData.padMeshes.some(pm =>
+    Math.hypot(p.x - pm.group.position.x, p.z - pm.baseZ) < pm.r + 0.3);
   return LAGOON_PADS.some(pad => Math.hypot(p.x - pad.x, p.z - pad.z) < pad.r + 0.25);
 }
 function updateLagoon(dt) {
@@ -3445,8 +3801,10 @@ function updateLagoon(dt) {
     }
     stageData.turtle.position.y = 0.12 + Math.sin(elapsed * 1.1) * 0.045;
   }
+  updateChallenges(dt);
   // laughing monsters bobbing in the shallows
   chaseMonsters.forEach((m, i) => {
+    if (lagoonState.raceActive && i === 0) return; // the race swimmer
     m.root.position.y = -0.55 + Math.abs(Math.sin(elapsed * 2.6 + i * 2.1)) * 0.34;
     m.root.rotation.z = Math.sin(elapsed * 2.6 + i * 2.1) * 0.07;
     animateActor(m, dt, 0, elapsed + i * 1.7);
@@ -3464,9 +3822,12 @@ function updateLagoon(dt) {
       particles.burst(V3(p.x, 1.4, p.z), 46, 0xe8d4ff, 4.2, 1.0);
       particles.burst(elephant.root.position.clone().add(V3(0, 2.4, 0)), 30, 0x7fd4ff, 3.6, 0.9);
       elephant.hopY = 0.22;
-      banner(pearlCount() >= 5
-        ? 'Pearls 5 of 5. Ride the turtle to the Monster King.'
-        : `Glowing pearl. Pearls ${pearlCount()} of 5.`, 3000);
+      if (pearlCount() >= 5) {
+        banner('Pearls 5 of 5. Challenge 1 complete.', 3200);
+        completeChallenge(1);
+      } else {
+        banner(`Glowing pearl. Pearls ${pearlCount()} of 5.`, 3000);
+      }
       refreshUI();
     }
   });
@@ -3497,6 +3858,387 @@ function updateLagoon(dt) {
     banner('Splash. Back to the last pad. Hop with JUMP.', 2600);
   }
 }
+
+
+/* ----- Lagoon challenges + Friends Trio Museum heist ----- */
+function goldCount() { return (S.ch2Gold || []).length; }
+function challengesDone() { return S.ch2Challenges || 0; }
+function kingSpeech(text, speak = true) {
+  lagoonState.kingText = text;
+  const el = $('king-speech');
+  $('king-speech-text').textContent = text;
+  el.classList.remove('hidden');
+  clearTimeout(lagoonState.kingTimer);
+  lagoonState.kingTimer = setTimeout(() => el.classList.add('hidden'), 9000);
+  if (speak) {
+    try {
+      const synth = window.speechSynthesis;
+      if (synth) {
+        synth.cancel();
+        const u = new SpeechSynthesisUtterance(text.replace(/Muhahahahaha/g, 'Moo ha ha ha ha'));
+        u.pitch = 0.35; u.rate = 0.88; u.volume = 0.9;
+        const v = synth.getVoices().find(v => v.lang && v.lang.startsWith('en'));
+        if (v) u.voice = v;
+        synth.speak(u);
+      }
+    } catch (e) { /* voice is a bonus, banner always shows */ }
+  }
+}
+function completeChallenge(n) {
+  if (challengesDone() >= n) return;
+  S.ch2Challenges = n;
+  save(); sfx.good();
+  particles.burst(player.pos.clone().add(V3(0, 1.8, 0)), 60, 0xf2c94c, 4.6, 1.1);
+  if (n === 1) kingSpeech('Muhahahahaha! Challenge 2! Shell Memory. Watch the 5 shells glow, then tap them in that order!');
+  if (n === 2) kingSpeech('Muhahahahaha! Challenge 3! Lagoon Race. Swim through 6 buoy gates before the timer ends!');
+  if (n === 3) kingSpeech('Muhahahahaha! You did 3 challenges! But my gold is safe in the Friends Trio Museum... or is it?');
+  refreshUI();
+}
+function watchShells() {
+  if (challengesDone() !== 1) { toast('Shell Memory is Challenge 2. Finish Pearl Hop first.'); return; }
+  lagoonState.shellShowing = true;
+  lagoonState.shellIdx = 0;
+  lagoonState.shellNextAt = performance.now() + 600;
+  lagoonState.shellInput = [];
+  lagoonState.shellWatched = false;
+  banner('Watch the shells glow: 0 of 5', 1600);
+}
+function tapShell(i) {
+  if (challengesDone() !== 1) { toast('Shell Memory is Challenge 2.'); return; }
+  if (lagoonState.shellShowing) { toast('Watch first, then tap.'); return; }
+  if (!lagoonState.shellWatched) { watchShells(); return; }
+  const sh = stageData.shells && stageData.shells[i];
+  if (sh) { sh.glow = 1; particles.burst(V3(sh.x, 1, sh.z), 18, 0xf2c94c, 2.6, 0.7); }
+  lagoonState.shellInput.push(i);
+  const step = lagoonState.shellInput.length;
+  if (SHELL_SEQ[step - 1] !== i) {
+    sfx.warn();
+    banner('Not that shell. Watch again, together.', 2600);
+    lagoonState.shellWatched = false;
+    lagoonState.shellInput = [];
+    setTimeout(() => { if (stage === 'lagoon') watchShells(); }, 1400);
+    return;
+  }
+  sfx.coin();
+  banner(`Right shell. ${step} of 5`, 1600);
+  if (step >= 5) completeChallenge(2);
+  refreshUI();
+}
+function startRace() {
+  if (challengesDone() !== 2) { toast('Lagoon Race is Challenge 3. Finish Shell Memory first.'); return; }
+  lagoonState.raceActive = true;
+  lagoonState.raceGate = 0;
+  lagoonState.raceTime = RACE_TIME;
+  lagoonState.swimmerT = 0;
+  player.pos.set(0, 0, 13.5);
+  player.heading = Math.PI; camYaw = Math.PI; camSnap = true;
+  banner('Lagoon Race. Swim through gate 1 of 6. Follow the glowing buoys.', 3400);
+  sfx.good();
+  refreshUI();
+}
+function updateChallenges(dt) {
+  // moving / sinking pads for Pearl Hop
+  if (stageData.padMeshes) stageData.padMeshes.forEach((pm, i) => {
+    pm.group.position.x = pm.baseX + Math.sin(elapsed * 0.7 + i * 1.7) * 0.34;
+    pm.group.position.y = Math.sin(elapsed * 1.3 + i * 2.1) * 0.07;
+  });
+  // shells glow
+  if (stageData.shells) {
+    if (lagoonState.shellShowing) {
+      if (performance.now() >= (lagoonState.shellNextAt || 0)) {
+        stageData.shells.forEach(sh => { sh.glow = 0; });
+        if (lagoonState.shellIdx >= SHELL_SEQ.length) {
+          lagoonState.shellShowing = false;
+          lagoonState.shellWatched = true;
+          banner('Your turn. Tap the shells in that order: 0 of 5', 3000);
+        } else {
+          const sh = stageData.shells[SHELL_SEQ[lagoonState.shellIdx]];
+          sh.glow = 1.6;
+          lagoonState.shellIdx++;
+          banner(`Watch the shells glow: ${lagoonState.shellIdx} of 5`, 1100);
+          sfx.warn();
+          lagoonState.shellNextAt = performance.now() + 950;
+        }
+      }
+    }
+    stageData.shells.forEach(sh => {
+      sh.glow = Math.max(0, (sh.glow || 0) - dt * 1.4);
+      sh.mat.emissiveIntensity = 0.12 + sh.glow * 1.5;
+      sh.mesh.position.y = 0.42 + sh.glow * 0.22 + Math.sin(elapsed * 2 + sh.id) * 0.03;
+    });
+  }
+  // race gates + swimmer rival
+  if (stageData.gates) stageData.gates.forEach((gt, i) => {
+    const active = lagoonState.raceActive && i === lagoonState.raceGate;
+    gt.mat.emissiveIntensity = active ? 1.4 + Math.sin(elapsed * 6) * 0.7 : 0.15;
+    gt.ring.visible = active;
+    gt.group.position.y = Math.sin(elapsed * 2 + i * 1.4) * 0.12;
+  });
+  if (lagoonState.raceActive) {
+    lagoonState.raceTime -= dt;
+    lagoonState.swimmerT += dt;
+    // monster swimmer loops the gates in about 68 seconds
+    const swimmer = chaseMonsters[0];
+    if (swimmer) {
+      const total = RACE_GATES.length;
+      const prog = (lagoonState.swimmerT / 68) * total;
+      const gi = Math.min(total - 1, Math.floor(prog));
+      const from = gi === 0 ? [0, 13.5] : RACE_GATES[gi - 1];
+      const to = RACE_GATES[gi];
+      const t = clamp(prog - gi, 0, 1);
+      swimmer.root.position.set(lerp(from[0], to[0], t), -0.5 + Math.abs(Math.sin(elapsed * 3)) * 0.25, lerp(from[1], to[1], t));
+      swimmer.root.rotation.y = Math.atan2(to[0] - from[0], to[1] - from[1]);
+    }
+    const gate = RACE_GATES[lagoonState.raceGate];
+    if (gate && Math.hypot(player.pos.x - gate[0], player.pos.z - gate[1]) < 2.7) {
+      lagoonState.raceGate++;
+      sfx.coin();
+      particles.burst(V3(gate[0], 1.2, gate[1]), 40, 0x7fd4ff, 4, 0.9);
+      if (lagoonState.raceGate >= RACE_GATES.length) {
+        lagoonState.raceActive = false;
+        banner('Race finished. Challenges 3 of 3.', 3400);
+        completeChallenge(3);
+      } else {
+        banner(`Gate ${lagoonState.raceGate} of 6. Next gate glows. ${Math.ceil(lagoonState.raceTime)} seconds left.`, 2400);
+      }
+      refreshUI();
+    } else if (lagoonState.raceTime <= 0) {
+      lagoonState.raceActive = false;
+      banner('Time up. No harm done. Start the Lagoon Race again, together.', 3400);
+      sfx.warn();
+      refreshUI();
+    }
+  }
+  // king on his lagoon cliff throne
+  if (king && stage === 'lagoon') {
+    king.root.visible = true;
+    king.root.position.set(12.5, 2.6, -13);
+    king.baseY = 2.6;
+    king.root.scale.setScalar(1.85);
+    king.root.rotation.y = Math.atan2(player.pos.x - 12.5, player.pos.z + 13);
+    animateActor(king, dt, 1.2, elapsed);
+  }
+}
+
+/* ----- FRIENDS TRIO MUSEUM heist ----- */
+function buildMuseum() {
+  const g = new THREE.Group();
+  const colliders = [];
+  const hideSpots = [];
+  const floor = groundPlane(18, 38, MAT.marble);
+  floor.position.set(0, 0, -2.5); g.add(floor);
+  const carpet = groundPlane(4.2, 36, std(0x7c2d4e, 0.98, 0, { bumpMap: TEX.fabric, bumpScale: 0.6 }));
+  carpet.position.set(0, 0.03, -2.5); g.add(carpet);
+  g.add(box(18, 0.2, 38, MAT.cream, 0, 4.7, -2.5, false));
+  const wallMat = std(0xe9dfc9, 0.94);
+  // outer walls
+  g.add(box(0.3, 4.6, 38, wallMat, -9, 2.3, -2.5, false));
+  g.add(box(0.3, 4.6, 38, wallMat, 9, 2.3, -2.5, false));
+  g.add(box(18, 4.6, 0.3, wallMat, 0, 2.3, -21.5, false));
+  g.add(box(7.6, 4.6, 0.3, wallMat, -5.2, 2.3, 16.5, false));
+  g.add(box(7.6, 4.6, 0.3, wallMat, 5.2, 2.3, 16.5, false));
+  g.add(box(2.8, 1.4, 0.3, wallMat, 0, 3.9, 16.5, false));
+  // dividing walls with door gaps
+  [2, -8].forEach(z => {
+    g.add(box(7.6, 4.6, 0.3, wallMat, -5.2, 2.3, z, false));
+    g.add(box(7.6, 4.6, 0.3, wallMat, 5.2, 2.3, z, false));
+    g.add(box(2.8, 1.4, 0.3, wallMat, 0, 3.9, z, false));
+    [-1.5, 1.5].forEach(x => g.add(cyl(0.16, 0.2, 3.2, MAT.marble, x, 1.6, z, 14)));
+  });
+  const sign = (text, x, y, z, ry = 0, w = 6.4) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.2),
+      new THREE.MeshBasicMaterial({ map: signTex(text, '#2c1e3e', '#f2c94c', 1200, 240) }));
+    m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m;
+  };
+  sign('FRIENDS TRIO MUSEUM', 0, 3.55, 16.3, Math.PI, 8.4);
+  sign('ROOM 1: THE BOY', 0, 3.6, 1.8, 0, 5.2);
+  sign('ROOM 2: THE ELEPHANT', 0, 3.6, -8.2, 0, 6.2);
+  sign('ROOM 3: THE TURTLE', 0, 3.6, -21.3, 0, 6.2);
+  sign('ESCAPE TO TURTLE', 0, 3.1, -21.3, 0, 4.6);
+  // paintings
+  [['BEST FRIENDS', -8.8, 9, Math.PI / 2], ['TEAMWORK', 8.8, 9, -Math.PI / 2],
+   ['LAGOON WORLD', -8.8, -3, Math.PI / 2], ['MONSTER KING', 8.8, -3, -Math.PI / 2],
+   ['GOLDEN KEY', -8.8, -13, Math.PI / 2], ['THE TRIO', 8.8, -13, -Math.PI / 2]]
+    .forEach(([text, x, z, ry]) => {
+      g.add(box(0.12, 2.1, 3.1, MAT.gold, x, 2.3, z, false));
+      const art = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.85),
+        new THREE.MeshBasicMaterial({ map: signTex(text, '#274b63', '#ffe9a8', 900, 600) }));
+      art.position.set(x + (x < 0 ? 0.09 : -0.09), 2.3, z); art.rotation.y = ry; g.add(art);
+    });
+  // display cases to hide behind
+  const caseSpots = [[-4.5, 9], [4.5, 6], [-4.5, 4.5], [4.5, -1], [-4.5, -4], [4.5, -6],
+                     [-5.5, -11], [5.5, -11], [-5.5, -16], [5.5, -16]];
+  caseSpots.forEach(([x, z], i) => {
+    const c = new THREE.Group();
+    c.add(box(1.7, 0.95, 1.1, MAT.woodDark, 0, 0.48, 0));
+    c.add(box(1.6, 0.85, 1.0, MAT.glass, 0, 1.38, 0, false));
+    c.add(sph(0.3, std([0xf2c94c, 0xef7aa8, 0x4a90d9, 0x57b368][i % 4], 0.35), 0, 1.3, 0, 1, 0.85, 1));
+    c.position.set(x, 0, z); g.add(c);
+    colliders.push({ x, z, r: 1.15 });
+    hideSpots.push({ x, z, r: 1.25 });
+  });
+  // trio statues on plinths
+  const stone = std(0xb9b2a4, 0.92, 0, { bumpMap: TEX.stone, bumpScale: 0.7 });
+  function plinth(x, z) {
+    g.add(box(1.9, 0.85, 1.9, MAT.marble, x, 0.43, z));
+    colliders.push({ x, z, r: 1.3 });
+    hideSpots.push({ x, z, r: 1.45 });
+  }
+  // boy statue, room 1
+  plinth(0, 11.5);
+  const boy = new THREE.Group();
+  boy.add(cyl(0.3, 0.36, 0.75, stone, 0, 0.38, 0, 16));
+  boy.add(sph(0.3, stone, 0, 1.02, 0));
+  [-1, 1].forEach(side => {
+    const arm = cyl(0.09, 0.08, 0.62, stone, side * 0.42, 0.55, 0, 10);
+    arm.rotation.z = side * 0.5; boy.add(arm);
+  });
+  boy.position.set(0, 0.85, 11.5); g.add(boy);
+  // elephant statue, room 2
+  plinth(0, -3);
+  const ele = cloneAsset('elephant');
+  ele.traverse(o => { if (o.isMesh) o.material = stone; });
+  ele.scale.setScalar(0.52); ele.position.set(0, 0.85, -3); ele.rotation.y = 0.4;
+  g.add(ele);
+  // turtle statue, room 3, gold hidden behind it
+  plinth(0, -13.5);
+  const tur = turtleMesh();
+  tur.traverse(o => { if (o.isMesh) o.material = stone; });
+  tur.scale.setScalar(0.52); tur.position.set(0, 0.85, -13.5);
+  g.add(tur);
+  sign('THE FRIENDS TRIO', 0, 2.9, -12.2, 0, 4.8);
+  // king's hidden gold vault behind the trio statue
+  const vault = cloneAsset('vault');
+  vault.scale.setScalar(0.95); vault.position.set(0, 0, -19.6);
+  g.add(vault);
+  colliders.push({ x: 0, z: -19.6, r: 2.1 });
+  hideSpots.push({ x: 0, z: -19.6, r: 2.2 });
+  sign("KING'S GOLD", 0, 3.9, -18.2, 0, 4.2);
+  const goldBars = [];
+  for (let i = 0; i < 10; i++) {
+    const row = i < 5 ? 0 : 1;
+    const x = -2.6 + (i % 5) * 1.3;
+    const z = -16.9 - row * 1.15;
+    const bar = new THREE.Group();
+    bar.add(box(0.62, 0.2, 0.34, MAT.gold, 0, 0.1, 0));
+    bar.add(box(0.48, 0.18, 0.28, MAT.gold, 0, 0.29, 0));
+    bar.position.set(x, 0.05, z);
+    bar.rotation.y = (i % 3) * 0.35;
+    g.add(bar);
+    goldBars.push({ id: i, x, z, mesh: bar });
+  }
+  // guard vision cones
+  const cones = [0, 1].map(() => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(3.1, 7, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xf2c94c, transparent: true, opacity: 0.16,
+        side: THREE.DoubleSide, depthWrite: false }));
+    cone.rotation.x = -Math.PI / 2;
+    const holder = new THREE.Group();
+    cone.position.set(0, 0, 3.5);
+    holder.add(cone);
+    holder.position.y = 1.15;
+    g.add(holder);
+    return holder;
+  });
+  // lamps
+  [12, 6, -3, -11, -17].forEach(z => {
+    g.add(cyl(0.03, 0.03, 0.6, MAT.black, 0, 4.35, z, 8));
+    g.add(sph(0.17, new THREE.MeshBasicMaterial({ color: 0xffe9b0 }), 0, 4.0, z));
+  });
+  return { group: g, colliders, hideSpots, goldBars, cones,
+           bounds: { x0: -8.4, x1: 8.4, z0: -20.9, z1: 15.9 },
+           spawn: V3(0, 0, 14), heading: Math.PI };
+}
+const museumState = { grace: 0, guardT: [0, 2.2], caught: 0 };
+function setupMuseum() {
+  if (!Array.isArray(S.ch2Gold)) S.ch2Gold = [];
+  museumState.grace = 1.6;
+  if (stageData.goldBars) stageData.goldBars.forEach(b => {
+    b.mesh.visible = !S.ch2Gold.includes(b.id);
+  });
+  chaseMonsters.forEach((m, i) => {
+    m.root.visible = i < 2;
+    m.root.scale.setScalar(1.15);
+    if (i === 0) m.root.position.set(-4, 0, 7);
+    if (i === 1) m.root.position.set(4, 0, -3.5);
+  });
+}
+function museumRoomSpawn() {
+  if (player.pos.z > 2) return V3(0, 0, 13.5);
+  if (player.pos.z > -8) return V3(0, 0, 0.6);
+  return V3(0, 0, -9.6);
+}
+function guardSeesPlayer(guard) {
+  const gp = guard.root.position;
+  const dx = player.pos.x - gp.x, dz = player.pos.z - gp.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist > 7.2) return false;
+  if (dist < 1.5) return true;
+  const facing = guard.root.rotation.y;
+  const fx = Math.sin(facing), fz = Math.cos(facing);
+  const dot = (dx * fx + dz * fz) / dist;
+  if (dot < 0.62) return false;
+  // hiding behind an exhibit blocks the view
+  for (const h of stageData.hideSpots || []) {
+    const t = clamp(((h.x - gp.x) * dx + (h.z - gp.z) * dz) / (dist * dist), 0, 1);
+    const px = gp.x + dx * t, pz2 = gp.z + dz * t;
+    if (t > 0.08 && t < 0.92 && Math.hypot(h.x - px, h.z - pz2) < h.r) return false;
+  }
+  return true;
+}
+function updateMuseum(dt) {
+  museumState.grace = Math.max(0, museumState.grace - dt);
+  const paths = [
+    { z: 7, x0: -4.6, x1: 4.6, speed: 0.32 },
+    { z: -3.5, x0: 4.6, x1: -4.6, speed: 0.28 }
+  ];
+  paths.forEach((path, i) => {
+    const guard = chaseMonsters[i];
+    if (!guard) return;
+    museumState.guardT[i] += dt * path.speed;
+    const cycle = museumState.guardT[i] % 2;
+    const t = cycle < 1 ? cycle : 2 - cycle;
+    const dir = cycle < 1 ? 1 : -1;
+    const x = lerp(path.x0, path.x1, t);
+    guard.root.position.set(x, 0, path.z);
+    guard.root.rotation.y = Math.atan2((path.x1 - path.x0) * dir, 0);
+    animateActor(guard, dt, 2.2, elapsed + i * 2);
+    const cone = stageData.cones && stageData.cones[i];
+    if (cone) {
+      cone.position.set(x, 1.15, path.z);
+      cone.rotation.y = guard.root.rotation.y;
+    }
+    if (museumState.grace <= 0 && !transitioning && guardSeesPlayer(guard)) {
+      museumState.caught++;
+      museumState.grace = 2.2;
+      const back = museumRoomSpawn();
+      player.pos.set(back.x, 0, back.z);
+      player.heading = Math.PI; camYaw = Math.PI; camSnap = true;
+      banner('The guard saw you. Back to the room start. Hide behind exhibits.', 3400);
+      sfx.warn();
+      refreshUI();
+    }
+  });
+  if (stageData.goldBars) stageData.goldBars.forEach(b => {
+    if (!b.mesh.visible) return;
+    b.mesh.rotation.y += dt * 1.6;
+    b.mesh.position.y = 0.05 + Math.sin(elapsed * 2.4 + b.id) * 0.05;
+    if (Math.hypot(player.pos.x - b.x, player.pos.z - b.z) < 1.55) {
+      b.mesh.visible = false;
+      if (!S.ch2Gold.includes(b.id)) {
+        S.ch2Gold.push(b.id);
+        S.money += 50;
+      }
+      save(); sfx.coin();
+      particles.burst(V3(b.x, 0.9, b.z), 42, 0xf2c94c, 3.8, 0.95);
+      banner(goldCount() >= 10
+        ? 'Gold 10 of 10. Escape out the back to the turtle.'
+        : `King's gold. Gold ${goldCount()} of 10. Plus $50.`, 2800);
+      refreshUI();
+    }
+  });
+}
+
 
 /* ----- boss: the Giant Monster King ----- */
 function setupBoss() {
@@ -3724,7 +4466,7 @@ function updatePlayer(dt) {
     .add(fwd.clone().multiplyScalar(-iy))
     .add(right.multiplyScalar(ix));
   const moveMag = Math.min(1, Math.hypot(ix, iy));
-  const speed = (isFP() ? 4.6 : 5.6) * running * (hiding ? 0 : 1);
+  const speed = (stage === 'lagoon' && lagoonState.raceActive ? 7.4 : isFP() ? 4.6 : 5.6) * running * (hiding ? 0 : 1);
   if (moveMag > 0.08 && move.lengthSq() > 0.0001) {
     move.normalize().multiplyScalar(speed * moveMag * dt);
     player.pos.add(move);
@@ -3765,11 +4507,12 @@ function updatePlayer(dt) {
     animateActor(elephant, dt, 0, elapsed);
   }
   // owned pets travel with you between chapters too
-  if (['island', 'lagoon', 'chase', 'world'].includes(stage)) {
+  if (['island', 'lagoon', 'chase', 'world', 'museum'].includes(stage)) {
     Object.entries(petActors).forEach(([pet, a]) => {
       if (!a.root.visible) return;
-      const off = { cat: [-1.7, -2.2], dog: [1.8, -2.4], owl: [-2.6, -0.8] }[pet];
-      const target = V3(player.pos.x + off[0], pet === 'owl' ? 1.15 : 0, player.pos.z + off[1]);
+      const off = PET_OFFSETS[pet];
+      a.baseY = PET_FLY_Y[pet] || 0;
+      const target = V3(player.pos.x + off[0], a.baseY, player.pos.z + off[1]);
       a.root.position.lerp(target, Math.min(1, dt * 2.6));
       a.root.rotation.y = player.heading;
     });
@@ -3868,6 +4611,7 @@ function simulate(dt) {
     if (stage === 'boss') updateBoss(dt);
     if (stage === 'chase') updateChase(dt);
     if (stage === 'lagoon') updateLagoon(dt);
+    if (stage === 'museum') updateMuseum(dt);
     // interact prompt
     const it = currentInteract();
     const prompt = $('prompt');
@@ -3875,7 +4619,7 @@ function simulate(dt) {
       $('prompt-text').textContent = it.label;
       prompt.classList.remove('hidden');
     } else prompt.classList.add('hidden');
-    if (['bank','shop','home','temple','boss','chase','lagoon'].includes(stage)) {
+    if (['bank','shop','home','temple','boss','chase','lagoon','museum'].includes(stage)) {
       $('objective-text').textContent = objectiveText();
     }
   }
@@ -3916,6 +4660,7 @@ addEventListener('keydown', e => {
     $('map-screen').classList.add('hidden');
     $('menu-screen').classList.add('hidden');
     $('chapter-screen').classList.add('hidden');
+    $('restart-screen').classList.add('hidden');
   }
 });
 addEventListener('keyup', e => { input.keys[e.key.toLowerCase()] = false; });
@@ -4070,8 +4815,8 @@ function startGame(continueSave) {
   const target = continueSave && S.stage && S.stage !== 'title' ? S.stage : 'world';
   if (target === 'fight' && !S.owned) { enterStage('shop'); return; }
   if (target === 'bank' && S.land < 6) { enterStage('home'); return; }
-  if (['island', 'temple', 'boss', 'chase', 'lagoon'].includes(target) && !S.ch2Unlocked) { enterStage('home'); return; }
-  if (['island', 'temple', 'boss', 'chase', 'lagoon'].includes(target) && !S.owned) { enterStage('shop'); return; }
+  if (['island', 'temple', 'boss', 'chase', 'lagoon', 'museum'].includes(target) && !S.ch2Unlocked) { enterStage('home'); return; }
+  if (['island', 'temple', 'boss', 'chase', 'lagoon', 'museum'].includes(target) && !S.owned) { enterStage('shop'); return; }
   enterStage(target);
   if (target === 'world') banner(`Hello ${S.name}. Walk to the field.`, 3200);
 }
@@ -4103,6 +4848,36 @@ bindTap($('menu-reset-btn'), () => {
   save();
   fadeTo(() => enterStage('world'));
 });
+function restartChapters() {
+  const name = S.name || $('name-input').value.trim() || 'Friend';
+  S = freshState();
+  S.name = name;
+  S.started = true;
+  fieldAnnounced = false;
+  hearts = 3; fightWon = false; bossWon = false; kingHp = kingMaxHp;
+  chasing = false; hiding = false; caught = false;
+  pz.step = 0; pz.input = []; pz.showing = false; pz.watched = false;
+  save();
+  ['restart-screen', 'menu-screen', 'chapter-screen', 'map-screen',
+   'unlock-screen', 'ch2-intro', 'ch2-complete', 'title-screen']
+    .forEach(id => $(id).classList.add('hidden'));
+  refreshChapterCards();
+  refreshTitleButtons();
+  fadeTo(() => {
+    enterStage('world');
+    banner(`Fresh start, ${S.name}. Walk to the field.`, 3400);
+    refreshUI();
+  }, 650);
+}
+function askRestart() {
+  $('menu-screen').classList.add('hidden');
+  $('chapter-screen').classList.add('hidden');
+  $('restart-screen').classList.remove('hidden');
+}
+bindTap($('menu-restart-btn'), askRestart);
+bindTap($('chapter-restart-btn'), askRestart);
+bindTap($('restart-keep-btn'), () => $('restart-screen').classList.add('hidden'));
+bindTap($('restart-yes-btn'), restartChapters);
 bindTap($('buy-land-btn'), () => {
   if (S.land >= 6) return;
   const price = landPrice();
@@ -4159,7 +4934,7 @@ bindTap($('complete-home-btn'), () => {
 });
 bindTap($('complete-replay-btn'), () => {
   $('ch2-complete').classList.add('hidden');
-  S.ch2Puzzle = 0; S.ch2Pearls = []; S.ch2Lagoon = false; save();
+  S.ch2Puzzle = 0; S.ch2Pearls = []; S.ch2Lagoon = false; S.ch2Challenges = 0; S.ch2Gold = []; S.ch2MuseumDone = false; save();
   fadeTo(() => enterStage('island'));
 });
 bindTap($('complete-chapters-btn'), () => {
@@ -4212,7 +4987,7 @@ async function boot() {
     m.root.visible = false;
     return m;
   });
-  ['cat', 'dog', 'owl'].forEach(pet => { petActors[pet] = makeActor(pet); });
+  PET_ORDER.forEach(pet => { petActors[pet] = makeActor(pet); });
   [hero, elephant, monster, police, king, ...chaseMonsters, ...Object.values(petActors)]
     .forEach(a => scene.add(a.root));
   ensureStage('world');
@@ -4266,11 +5041,22 @@ window.__FVM = {
     lookPitch = Math.asin(clamp(d.y / d.length(), -1, 1));
     return isAimed();
   },
-  spray, doAction, goBankRoom,
+  spray, doAction, goBankRoom, buyPet,
+  get pets() { return Object.entries(petActors).map(([pet, a]) => ({ pet,
+    owned: S.pets.includes(pet), visible: a.root.visible,
+    pos: a.root.position.toArray().map(v => Math.round(v * 100) / 100) })); },
   get kingHp() { return kingHp; },
   get chase() { return { falling: chase.falling, caught: chase.caught, grace: chase.grace,
     monsters: chaseMonsters.map(m => m.root.position.toArray()) }; },
   get pearls() { return pearlCount(); },
+  get challenges() { return challengesDone(); },
+  get gold() { return goldCount(); },
+  get kingText() { return lagoonState.kingText; },
+  get lagoon() { return { challenge: challengesDone(),
+    shellShowing: lagoonState.shellShowing, shellWatched: lagoonState.shellWatched,
+    shellInput: [...lagoonState.shellInput], raceActive: lagoonState.raceActive,
+    raceGate: lagoonState.raceGate, raceTime: Math.round(lagoonState.raceTime) }; },
+  watchShells, tapShell, startRace, kingSpeech,
   get bossWon() { return bossWon; },
   get puzzle() { return { solved: S.ch2Puzzle, step: pz.step, input: [...pz.input],
     showing: pz.showing, watched: pz.watched }; },
@@ -4301,5 +5087,5 @@ window.__FVM = {
     while (!fightWon && guard++ < 40) { this.aimAtMonster(); sprayCooldown = 0; spray(); }
     return { fightWon, money: S.money };
   },
-  version: '1.4.0-connected-chapters'
+  version: '1.7.0-pets-restart-challenges-museum'
 };
