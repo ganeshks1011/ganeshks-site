@@ -18,7 +18,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #orderChip{position:absolute;right:12px;top:calc(72px + env(safe-area-inset-top));width:calc(50% - 18px);height:42px;z-index:5;background:#35241fd9;border:2px solid #e9b842;border-radius:14px;padding:4px 10px;color:#f6e5bd;font-size:11px;line-height:1.25;font-weight:800;pointer-events:none;white-space:nowrap;overflow:hidden}
 #ready{position:absolute;left:50%;top:47%;width:138px;height:34px;padding:0;touch-action:manipulation;transform:translate(-50%,-100%);z-index:4;background:#39251f;color:#f6e5bd;border:2px solid #e9b842;border-radius:999px;font-weight:900;letter-spacing:.04em;font-size:11px;box-shadow:0 2px 0 #1f150f;cursor:pointer}
 #ready.pulse{animation:pulse .4s}#ready:after{content:'';position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border:8px solid transparent;border-top-color:#e9b842;border-bottom:0}
-#hint{pointer-events:none;position:absolute;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));text-overflow:ellipsis;overflow:hidden;transform:translateX(-50%);z-index:4;background:#1f2f29d9;color:#f6e5bd;border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px;white-space:nowrap;max-width:94%;transition:opacity .3s}
+#hint{pointer-events:none;position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top));text-overflow:ellipsis;overflow:hidden;transform:translateX(-50%);z-index:4;background:#1f2f29d9;color:#f6e5bd;border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px;white-space:nowrap;max-width:94%;transition:opacity .3s}
 .bars{display:grid;gap:5px;justify-items:center}.bars i{display:block;width:22px;height:3px;border-radius:2px;background:#f6e5bd}
 #armed{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));z-index:8;background:#405535;color:#f6e5bd;border:2px solid #1f150f;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;white-space:nowrap}
 #scaleBar{display:none;position:absolute;left:50%;transform:translateX(-50%);width:min(680px,calc(100vw - 20px));bottom:calc(86px + env(safe-area-inset-bottom));z-index:8;gap:7px;align-items:stretch}
@@ -45,9 +45,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .seed .badge{position:absolute;top:-9px;right:-5px;background:#c73e1d;color:#fff;border-radius:999px;padding:2px 7px;font-size:11px}
 .bigbtn{width:100%;border:3px solid #1f150f;border-radius:16px;padding:15px;background:#c73e1d;color:#fff;font-size:18px;font-weight:900;cursor:pointer}
 .ghostbtn{width:100%;border:0;background:none;padding:12px;font-weight:800;color:#5d4a33;cursor:pointer;font-size:16px}
-#toast{position:absolute;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;background:#263b2ce6;color:#f6e5bd;padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px;opacity:0;transition:opacity .2s;white-space:normal;text-align:center;pointer-events:none;max-width:82%}
-#discovery{position:absolute;left:50%;transform:translate(-50%,140%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:14;width:min(360px,92vw);background:#f6e5bd;border:3px solid #35241f;border-radius:20px;padding:12px 14px;box-shadow:0 10px 30px #0006;transition:transform .35s cubic-bezier(.2,1.4,.4,1);display:flex;gap:12px;align-items:center}
-#discovery.show{transform:translate(-50%,0)}
+#toast{position:absolute;top:calc(112px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;background:#263b2ce6;color:#f6e5bd;padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px;opacity:0;transition:opacity .2s;white-space:normal;text-align:center;pointer-events:none;max-width:82%}
+#discovery{position:absolute;left:50%;transform:translate(-50%,140%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:14;width:min(360px,92vw);background:#f6e5bd;border:3px solid #35241f;border-radius:20px;padding:12px 14px;box-shadow:0 10px 30px #0006;transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .25s,visibility .25s;visibility:hidden;opacity:0;pointer-events:none;display:flex;gap:12px;align-items:center}
+#discovery.show{transform:translate(-50%,0);visibility:visible;opacity:1;pointer-events:auto}
 #discovery .dIcon{flex:0 0 54px;text-align:center}
 #discovery b{color:#35241f;font-size:16px}#discovery p{margin:2px 0 0;color:#5d4a33;font-size:13px;line-height:1.3}
 #discovery .dBtn{flex:0 0 auto;border:0;border-radius:12px;background:#c73e1d;color:#fff;font-weight:900;padding:10px 12px;cursor:pointer}
@@ -253,7 +253,7 @@ function showDiscovery(m){
  const el=document.getElementById('discovery');if(!el||!m)return;
  discoveryQueue.push(m);if(discoveryQueue.length>3)discoveryQueue.splice(0,discoveryQueue.length-3);
  if(el.classList.contains('show'))return;
- const render=()=>{const cur=discoveryQueue.shift();if(!cur){el.classList.remove('show');return}
+ const render=()=>{const cur=discoveryQueue.shift();if(!cur){el.classList.remove('show');el.innerHTML='';return}
   el.innerHTML='<div class="dIcon">'+iconHTML(cur.icon,54)+'</div><div style="flex:1"><b>'+cur.title+'</b><p>'+cur.body+'</p></div>'+
    (cur.crop?'<button class="dBtn">Plant</button>':'<button class="dBtn">Nice</button>');
   el.classList.add('show');pluck(cur.major?1047:880);buzz(cur.major?36:18);
@@ -359,7 +359,6 @@ let hudSig='';function syncHUD(){const sig=[S.coins,readyCount(),S.cells.length,
  document.getElementById('orderChip').innerHTML=S.orderFilled?' AIKO\'S ORDER<br>Thank you ':
   ' AIKO · Strawberry '+Math.min(ripeIchigo().length,2)+'/2<br>Reward 52 coins';
  const sb=document.getElementById('scaleBar'),showScale=S.cells.length>=18||r>=8;
- document.getElementById('hint').style.bottom=showScale?'calc(148px + env(safe-area-inset-bottom))':'calc(70px + env(safe-area-inset-bottom))';
  sb.style.display=showScale?'flex':'none';
  if(showScale){document.getElementById('harvestAllBtn').innerHTML=iconHTML('basket',18,true)+' Harvest '+r;
   document.getElementById('harvestAllBtn').disabled=!r;
@@ -448,7 +447,8 @@ function buildBackdrop(){
  const bg=new PIXI.Graphics();
  bg.rect(0,0,VW,VH).fill(0x849b49);bg.rect(0,0,VW,baseHorizon+40).fill(0xf6e5bd);
  L.backdrop.addChild(bg);
- const bd=new PIXI.Sprite(backdropTex);
+ const bd=new PIXI.Sprite(phaseNow()==='night'&&backdropNightTex?backdropNightTex:backdropTex);
+ bd.tint={dawn:0xffd9b0,day:0xffffff,dusk:0xffb08a,night:0x55639e}[phaseNow()];
  bd.width=VW+280;bd.height=(baseHorizon+118)*.86;bd.position.set(-140,-22);
  bd.label='bd';L.backdrop.addChild(bd);
  // forest canopy rows (far hazier, near in front), irregular
@@ -511,19 +511,25 @@ function applyCropTint(sp,cell){const c=CROPS[cell.crop],phase=phaseNow();
   sp.tint=[0x8fb4f0,0xffffff,0xf7b8c9][k]} // acid blue / neutral purple / alkaline pink
  if(phase==='night'){
   if(c.nightFlower){sp.tint=0xfff2c9} // open and glowing for moths
-  else if(c.dayFlower||c.morning){sp.tint=0x8a93b8;sp.scale.y*=.82} // closed asleep, still sellable
+  else if(c.dayFlower||c.morning){sp.tint=0xb8c0e0;sp.scale.y*=.9} // closed asleep, still sellable
  }}
 function cropContainer(cell){
  const[cx,cy]=cellCentre(cell),cont=new PIXI.Container();
  cont.position.set(cx,cy);cont.zIndex=cy+24;
- if(cell.stage==='sprout'){const sp=sprite('sakura_sprout',24);sp.y=15;cont.addChild(sp)}
- else if(cell.stage==='young'){const sp=sprite(CROPS[cell.crop].sprite,42);sp.y=16;applyCropTint(sp,cell);cont.addChild(sp);
+ if(cell.stage==='sprout'){const sd=seeded(cell.col*31+cell.row*17),fam=CROPS[cell.crop].family;
+  const mini=sprite(CROPS[cell.crop].sprite,20+sd*8);mini.alpha=.8;mini.x=(.5-sd)*16;mini.y=17;
+  if(sd>.5)mini.scale.x*=-1;applyCropTint(mini,cell);cont.addChild(mini);
+  const sp=sprite('sakura_sprout',19+sd*11);sp.x=(sd-.5)*12;sp.y=15;
+  sp.tint={fruit:0xcde8a8,flower:0xf6d3e0,veg:0xa8d47a,herb:0x8fd8b0,legume:0xe0eab0,tree:0xb0cc90,water:0xa8dce8,grain:0xe8dda8}[fam]||0xffffff;
+  if(sd<=.5)sp.scale.x*=-1;cont.addChild(sp)}
+ else if(cell.stage==='young'){const sd=seeded(cell.col*13+cell.row*29);
+  const sp=sprite(CROPS[cell.crop].sprite,37+sd*11);sp.x=(sd-.5)*8;sp.y=16;if(sd>.5)sp.scale.x*=-1;applyCropTint(sp,cell);cont.addChild(sp);
   const ring=new PIXI.Graphics();ring.position.set(26,-30);cont.addChild(ring);
   progressRings.push({g:ring,cell})}
  else if(cell.stage==='ripe'){
   const glow=new PIXI.Graphics();
-  glow.ellipse(0,16,27,10).fill({color:0xe9b842,alpha:.26});
-  glow.ellipse(0,16,27,10).stroke({width:2.5,color:0xe9b842,alpha:.8});
+  glow.ellipse(0,16,28,10.5).fill({color:0xe9b842,alpha:.4});
+  glow.ellipse(0,16,28,10.5).stroke({width:3,color:0xffd76b,alpha:.95});
   cont.addChild(glow);
   if(cell.crop==='sakura_ajisai'){const halo=new PIXI.Graphics();
    halo.circle(0,-28,30).fill({color:0xf4a9c0,alpha:.45});cont.addChild(halo)}
@@ -642,6 +648,9 @@ function applyAmbience(force){
  const phase=phaseNow(),season=seasonNow(),sig=phase+'|'+season+'|'+VW+'x'+VH;
  if(lastPhase==='night'&&(phase==='dawn'||phase==='day'))dawnBloom();
  if(phase!==lastPhase){lastPhase=phase;sceneSig=''} // re-tint crops for night/dawn
+ {const bd0=L.backdrop.getChildByLabel('bd');
+  if(bd0){bd0.texture=phase==='night'?backdropNightTex:backdropTex;
+   bd0.tint={dawn:0xffd9b0,day:0xffffff,dusk:0xffb08a,night:0x55639e}[phase]}}
  if(!force&&sig===ambienceSig)return;ambienceSig=sig;
  const tint={dawn:[0xffb37a,.16],day:[0xffffff,0],dusk:[0xff8a5c,.22],night:[0x1c2a5e,.42]}[phase];
  const seasonTint={spring:[0xf4a9c0,.05],summer:[0xfff2b0,.04],autumn:[0xd97a2e,.10],winter:[0xdfeaf5,.14]}[season];
@@ -653,11 +662,9 @@ function applyAmbience(force){
   // then draw the moon. Sun returns at dawn/day/dusk. Never both.
   for(let i=0;i<26;i++){const sx=seeded(i*17)*VW,sy=seeded(i*23)*110+8;
    g.circle(sx,sy,seeded(i)> .8?1.8:1.1).fill({color:0xf6e5bd,alpha:.5+seeded(i*3)*.5})}
-  g.circle(66,84,21).fill({color:0xf6e5bd,alpha:.95});
-  g.circle(57,78,17).fill({color:0x35477e,alpha:.92});
+  g.circle(VW*.78,56,13).fill({color:0xf6e5bd,alpha:.95});
+  g.circle(VW*.78-6,51,10.5).fill({color:0x35477e,alpha:.92});
  }
- const bd=L.backdrop.getChildByLabel('bd');
- if(bd){bd.texture=phase==='night'?backdropNightTex:backdropTex;bd.tint={dawn:0xffd9b0,day:0xffffff,dusk:0xffb08a,night:0x55639e}[phase]}
  // lantern glow in world space
  if(L.glow)L.glow.destroy();
  L.glow=new PIXI.Graphics();L.world.addChild(L.glow);
@@ -1071,7 +1078,7 @@ function tap(sx,sy){if(picker.classList.contains('open')){hidePicker();draw();re
   toast('Converted to '+cell.type+' · free');save();draw();return}
  if(cell.stage==='ripe'||cell.stage==='young'||cell.stage==='sprout')showPlant(cell);
  else if(cell.stage==='empty'){if(armedSeed){plant(cell,armedSeed)}else showPicker(ci,sx,sy)}}
-resize();frameGarden(false);syncCurrentSeed();syncHUD();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.cells.length<=18)frameGarden(true)});addEventListener('focus',()=>{if(S.cells.length<=18&&S.cam.z<.7)frameGarden(true)});
+resize();frameGarden(false);syncCurrentSeed();syncHUD();setTimeout(()=>{const h=document.getElementById('hint');if(h.textContent.startsWith('Tap ripe'))h.style.opacity=0},6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.cells.length<=18)frameGarden(true)});addEventListener('focus',()=>{if(S.cells.length<=18&&S.cam.z<.7)frameGarden(true)});
 window.__bloom={get state(){return S},sell,buyLand,plant,openSheet,closeSheets,tap,cellCentre,cellPoly,gridPoint,cellAt,signAt,gardenBounds,frontierPos,frontierCell,toScreen,toWorld,frameGarden,price,priceFor,bulkHarvest,bulkPlant,demandCap,draw,drawNow,
  setArmed(k){armedSeed=k},showPicker,hidePicker,clampCam,decorList,backdropParallax,get pixi(){return app},get pixiReady(){return pixiReady},canPlant,gardenLevel,nextUnlock,nextLandType,renderSeedGrid,showPlant,phaseNow,seasonNow,syncCurrentSeed,milestoneFor,nextMilestone,bonusBreakdown,sellValue,showDiscovery,dawnBloom,get horizon(){return horizonY},get homeCam(){return homeCam},reset(){S=freshState();save();frameGarden(false);draw()}};
 if(location.search.includes('test=1')){
