@@ -364,3 +364,4 @@ body.home2{background:#fbfaf7;color:#16130e;font-family:-apple-system,BlinkMacSy
   .h2-closing{padding:26px 22px}
 }
 @media(max-width:700px){.h2-actions .h2-btn{white-space:nowrap;font-size:.94rem}.h2-stats{white-space:nowrap;font-size:.9rem}.h2-stats span{margin:0 5px}}
+@media(max-width:700px){.h2-stats{white-space:normal;line-height:1.7}}
