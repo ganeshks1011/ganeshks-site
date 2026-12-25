@@ -743,7 +743,7 @@ function cityPoints(){
       /* Per-anchor uncertainty: some providers answer sloppily in every
          city (Vultr especially), so their timings get a wider sigma and
          less say in the fit. Sigma also grows with the timing itself. */
-      const provSigma = ep.anchor ? 8 : ({Vultr:16, IBM:9, Hetzner:8}[ep.provider] || 5);
+      const provSigma = ep.gov ? 25 : ep.anchor ? 8 : ({Vultr:16, IBM:9, Hetzner:8}[ep.provider] || 5);
       byCity.set(ep.city,{city:ep.city,lat:ep.lat,lon:ep.lon,ms:corrected,raw:ep.ms,
         provider:ep.provider, sigma:6+corrected*0.08+provSigma});
     }
@@ -946,13 +946,69 @@ async function anchorPhase(mobile){
     for(const ep of eps) if(ep.ms!=null && ep.ms>220) ep.ms = null;
   render(false);
 }
+/* Government portals: official domains (security-filter safe), many
+   served from origin in their capital rather than a CDN -- the big
+   portals behind CloudFront/Fastly/Akamai are excluded, since timing
+   them measures a CDN edge, not the capital. Server overhead is high
+   and variable, so gov timings carry a wide sigma; instant failures
+   (blocked) and very slow replies are discarded. */
+async function govPhase(mobile){
+  const est = solve();
+  if(!est) return;
+  let catalog;
+  try{ catalog = await (await fetch("gov.json")).json(); }
+  catch(e){ return; }
+  const {lat,lon} = est.best;
+  const near = catalog
+    .map(([city,glat,glon,host])=>({city,lat:glat,lon:glon,host,
+         d:distKm(lat,lon,glat,glon)}))
+    .filter(a=>a.d<=6000).sort((a,b)=>a.d-b.d);
+  const cap = mobile?10:14, picked=[];
+  for(const a of near)
+    a.sector = Math.floor(((Math.atan2(a.lon-lon,a.lat-lat)*180/Math.PI)+360)%360/45);
+  for(let round=0; picked.length<cap && round<40; round++){
+    let added=false;
+    for(let sec=0; sec<8 && picked.length<cap; sec++){
+      const inSec = near.filter(a=>a.sector===sec && !picked.includes(a));
+      if(inSec[0]){ picked.push(inSec[0]); added=true; }
+    }
+    if(!added) break;
+  }
+  if(!picked.length) return;
+  $("statusLabel").textContent = "Phase 03 · Government sites";
+  $("place").innerHTML = "Refining with <span class='near'>government portals</span> near the estimate";
+  const eps = picked.map(a=>({city:a.city+" (gov)",lat:a.lat,lon:a.lon,
+    provider:"Government",url:"https://"+a.host+"/",ms:null,pinged:false,done:false,gov:true}));
+  ENDPOINTS.push(...eps);
+  let idx=0;
+  await Promise.all(Array.from({length:6},async()=>{
+    while(idx<eps.length){
+      const ep = eps[idx++];
+      ep.pinged = true;
+      try{
+        await timedFetch(ep.url,2500,"HEAD");
+        let best=Infinity;
+        for(let i=0;i<3;i++){
+          const ms = await timedFetch(ep.url,2500,"HEAD");
+          if(ms<best) best=ms;
+        }
+        if(best>=20 && best<=800) ep.ms = Math.round(best);
+      }catch(e){}
+      ep.done = true;
+    }
+  }));
+  for(const ep of eps)
+    if(ep.ms!=null && ep.ms < distKm(lat,lon,ep.lat,ep.lon)/100 - 40)
+      ep.ms = null;   /* impossibly fast: CDN edge or block page */
+  render(false);
+}
 async function run(){
   if(running) return; running = true;
   const mobile = matchMedia("(max-width:640px)").matches ||
                  (navigator.connection && navigator.connection.saveData);
   const concurrency = mobile ? 8 : 14;
   $("again").disabled = true; $("share").disabled = true;
-  ENDPOINTS = ENDPOINTS.filter(ep=>!ep.anchor);
+  ENDPOINTS = ENDPOINTS.filter(ep=>!ep.anchor && !ep.gov);
   ENDPOINTS.forEach(ep=>{ ep.ms=null; ep.done=false; ep.pinged=false; });
   state = {cells:null,best:null,radius:null,pts:[],ignored:new Set(),lockAt:null};
   reqCount = 0; showAll = false;
@@ -1018,6 +1074,7 @@ async function run(){
       f=>{ $("prog").style.transform = "scaleX("+(0.45+f*0.40)+")"; });
 
   await anchorPhase(mobile);
+  await govPhase(mobile);
 
   /* Phase 4: precision pass. Re-time the fastest servers almost one at a
      time; low contention means a lower, cleaner overhead floor. */
