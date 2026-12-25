@@ -318,11 +318,11 @@ async function timedFetch(url, timeoutMs, method){
 }
 async function measure(ep){
   try{
-    const method = ep.provider==="Vultr" ? "GET" : "HEAD";
-    await timedFetch(ep.url, 3000, method);    /* warm-up: DNS + TCP + TLS */
+    const method = "HEAD";
+    await timedFetch(ep.url, 2500, method);    /* warm-up: DNS + TCP + TLS */
     let best = Infinity;
     for(let i=0;i<3;i++){
-      const ms = await timedFetch(ep.url, 3000, method);
+      const ms = await timedFetch(ep.url, 2500, method);
       if(ms<best) best = ms;
     }
     ep.ms = Math.round(best);
@@ -486,7 +486,7 @@ async function run(){
       if(now-lastRender>700){ lastRender = now; render(false); }
     }
   }
-  await Promise.all(Array.from({length:10},worker));
+  await Promise.all(Array.from({length:12},worker));
   render(true);
   $("again").disabled = false; $("share").disabled = !finalText;
   running = false;
