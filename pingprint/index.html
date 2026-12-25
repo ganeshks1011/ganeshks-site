@@ -251,7 +251,8 @@ const AWS = [
  ["ap-southeast-2","Sydney",-33.87,151.21],["ap-southeast-3","Jakarta",-6.21,106.85],
  ["ap-southeast-4","Melbourne",-37.81,144.96],["ap-northeast-1","Tokyo",35.68,139.69],
  ["ap-northeast-2","Seoul",37.57,126.98],["ap-northeast-3","Osaka",34.69,135.5],
- ["ap-east-1","Hong Kong",22.32,114.17],["ap-east-2","Taipei",25.03,121.57]
+ ["ap-east-1","Hong Kong",22.32,114.17],["ap-east-2","Taipei",25.03,121.57],
+ ["ap-southeast-5","Kuala Lumpur",3.14,101.69],["ap-southeast-7","Bangkok",13.76,100.5]
 ].map(([r,city,lat,lon])=>[city,lat,lon,"AWS","https://dynamodb."+r+".amazonaws.com/ping"]);
 
 const DO = [
@@ -275,7 +276,10 @@ const VULTR = [
  ["osk-jp","Osaka",34.69,135.5],["sel-kor","Seoul",37.57,126.98],
  ["sgp","Singapore",1.35,103.82],["syd-au","Sydney",-33.87,151.21],
  ["bom-in","Mumbai",19.08,72.88],["jnb-za","Johannesburg",-26.2,28.05],
- ["tlv-il","Tel Aviv",32.08,34.78],["hi-us","Honolulu",21.31,-157.86]
+ ["tlv-il","Tel Aviv",32.08,34.78],["hi-us","Honolulu",21.31,-157.86],
+ ["sto-se","Stockholm",59.33,18.07],["mad-es","Madrid",40.42,-3.7],
+ ["blr-in","Bangalore",12.97,77.59],["del-in","Delhi",28.61,77.21],
+ ["scl-cl","Santiago",-33.45,-70.67],["mel-au","Melbourne",-37.81,144.96]
 ].map(([r,city,lat,lon])=>[city,lat,lon,"Vultr","https://"+r+"-ping.vultr.com/"]);
 
 const IBM = [
@@ -308,7 +312,9 @@ const ORACLE = [
  ["ap-mumbai-1","Mumbai",19.08,72.88],["ap-hyderabad-1","Hyderabad",17.39,78.49],
  ["ap-singapore-1","Singapore",1.35,103.82],["ap-sydney-1","Sydney",-33.87,151.21],
  ["ap-melbourne-1","Melbourne",-37.81,144.96],["ap-tokyo-1","Tokyo",35.68,139.69],
- ["ap-osaka-1","Osaka",34.69,135.5],["ap-seoul-1","Seoul",37.57,126.98]
+ ["ap-osaka-1","Osaka",34.69,135.5],["ap-seoul-1","Seoul",37.57,126.98],
+ ["sa-vinhedo-1","Vinhedo",-23.03,-46.98],["ap-batam-1","Batam",1.13,104.05],
+ ["us-saltlake-2","Salt Lake City",40.76,-111.89]
 ].map(([r,city,lat,lon])=>[city,lat,lon,"Oracle","https://objectstorage."+r+".oraclecloud.com/"]);
 
 const GCP = [
@@ -332,7 +338,7 @@ const GCP = [
  ["asia-southeast2","Jakarta",-6.21,106.85],
  ["australia-southeast1","Sydney",-33.87,151.21],["australia-southeast2","Melbourne",-37.81,144.96],
  ["me-central1","Doha",25.29,51.53],["me-west1","Tel Aviv",32.08,34.78],
- ["africa-south1","Johannesburg",-26.2,28.05]
+ ["africa-south1","Johannesburg",-26.2,28.05],["europe-west12","Turin",45.07,7.69]
 ].map(([r,city,lat,lon])=>[city,lat,lon,"Google Cloud","https://"+r+"-storage.googleapis.com/"]);
 
 const OVH = [
@@ -359,7 +365,8 @@ const ALIBABA = [
  ["ap-southeast-5","Jakarta",-6.21,106.85],["ap-northeast-1","Tokyo",35.68,139.69],
  ["ap-northeast-2","Seoul",37.57,126.98],["eu-central-1","Frankfurt",50.11,8.68],
  ["eu-west-1","London",51.5,-0.12],["us-east-1","Virginia",38.95,-77.45],
- ["us-west-1","California",37.4,-121.9],["me-east-1","Dubai",25.2,55.27]
+ ["us-west-1","California",37.4,-121.9],["me-east-1","Dubai",25.2,55.27],
+ ["ap-southeast-6","Manila",14.6,120.98],["ap-southeast-7","Bangkok",13.76,100.5]
 ].map(([r,city,lat,lon])=>[city,lat,lon,"Alibaba","https://oss-"+r+".aliyuncs.com/"]);
 
 const SCALEWAY = [
@@ -737,7 +744,10 @@ function solve(){
     return e>=-35 && e<=130;
   });
   state.ignored = new Set(pts.filter(p=>!keep.includes(p)).map(p=>p.city));
-  if(keep.length>=10 && keep.length<pts.length){ pts = keep; est = estimate(pts); }
+  if(keep.length>=10 && keep.length<pts.length){
+    const refit = estimate(keep);
+    if(distKm(lat,lon,refit.best.lat,refit.best.lon)<=1500){ pts = keep; est = refit; }
+  }
   state.cells = est.cells; state.best = est.best; state.radius = est.radius; state.pts = pts;
   return est;
 }
@@ -828,7 +838,7 @@ async function run(){
     const fresh = ENDPOINTS.filter(ep=>!ep.pinged)
       .map(ep=>({ep,d:distKm(lat,lon,ep.lat,ep.lon)}))
       .filter(x=>x.d<=R).sort((a,b)=>a.d-b.d)
-      .slice(0, mobile ? 24 : 40);
+      .slice(0, mobile ? 20 : 32);
     jobs = fresh.map(x=>({ep:x.ep,warmup:true,repeats:x.d<1800?2:1}));
     /* Re-time the coarse servers inside the region: warm connections, cleaner minima. */
     for(const ep of coarse)
@@ -837,8 +847,17 @@ async function run(){
   }
   if(jobs.length)
     await measureBatch(jobs, concurrency,
-      f=>{ $("prog").style.transform = "scaleX("+(0.45+f*0.55)+")"; });
+      f=>{ $("prog").style.transform = "scaleX("+(0.45+f*0.40)+")"; });
 
+  /* Phase 3: precision pass. Re-time the fastest servers almost one at a
+     time; low contention means a lower, cleaner overhead floor. */
+  const fastest = ENDPOINTS.filter(ep=>ep.ms!=null)
+    .sort((a,b)=>a.ms-b.ms).slice(0, mobile ? 10 : 12);
+  if(fastest.length){
+    $("statusLabel").textContent = "Phase 03 · Precision pass";
+    await measureBatch(fastest.map(ep=>({ep,warmup:false,repeats:mobile?2:3})), 3,
+      f=>{ $("prog").style.transform = "scaleX("+(0.85+f*0.15)+")"; });
+  }
   $("phase2").className = "phase done";
   $("sweep").classList.add("off");
   document.body.classList.remove("scanning");
