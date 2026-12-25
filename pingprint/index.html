@@ -434,7 +434,9 @@ function solve(){
 }
 function render(done){
   const pts = cityPoints().sort((a,b)=>a.ms-b.ms);
-  const est = solve();
+  /* Solving is heavy; running it mid-measurement would block the main
+     thread and inflate the very timings being collected. Solve once, at the end. */
+  const est = done ? solve() : null;
   draw();
   if(pts.length){
     $("stFast").textContent = pts[0].city+" · "+pts[0].ms+" ms";
