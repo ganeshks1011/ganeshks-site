@@ -438,7 +438,7 @@ function fitAt(lat,lon,pts){
        routes rarely stretch past 1.8x. Without these, flat timings fit a
        degenerate base~0 / high-stretch point in the ocean. */
     s = s/ws
-      + (base<20 ? Math.pow((20-base)/8,2)*30 : base>90 ? Math.pow((base-90)/40,2)*30 : 0)
+      + (base<20 ? Math.pow((20-base)/8,2)*90 : base>90 ? Math.pow((base-90)/40,2)*30 : 0)
       + (k>1.8 ? Math.pow((k-1.8)/0.3,2)*20 : 0);
     if(s<best.score) best = {score:s,k,base};
   }
@@ -743,7 +743,7 @@ function cityPoints(){
       /* Per-anchor uncertainty: some providers answer sloppily in every
          city (Vultr especially), so their timings get a wider sigma and
          less say in the fit. Sigma also grows with the timing itself. */
-      const provSigma = ep.anchor ? 2 : ({Vultr:16, IBM:9, Hetzner:8}[ep.provider] || 5);
+      const provSigma = ep.anchor ? 8 : ({Vultr:16, IBM:9, Hetzner:8}[ep.provider] || 5);
       byCity.set(ep.city,{city:ep.city,lat:ep.lat,lon:ep.lon,ms:corrected,raw:ep.ms,
         provider:ep.provider, sigma:6+corrected*0.08+provSigma});
     }
@@ -902,7 +902,7 @@ async function anchorPhase(mobile){
   const near = catalog
     .map(([city,alat,alon,fqdn])=>({city,lat:alat,lon:alon,fqdn,
          d:distKm(lat,lon,alat,alon)}))
-    .filter(a=>a.d<=4500).sort((a,b)=>a.d-b.d);
+    .filter(a=>a.d<=3500).sort((a,b)=>a.d-b.d);
   const picked=[], seenCity=new Set();
   for(const a of near){
     if(picked.length>=(mobile?12:16)) break;
@@ -919,6 +919,12 @@ async function anchorPhase(mobile){
   await Promise.all(Array.from({length:6},async()=>{
     while(idx<eps.length) await measureAnchor(eps[idx++]);
   }));
+  /* Sanity: a refusal can come from a middlebox near the visitor, not
+     the anchor, making a far anchor look impossibly fast. Reject any
+     anchor answering faster than physics allows from the coarse region. */
+  for(const ep of eps)
+    if(ep.ms!=null && ep.ms+25 < distKm(lat,lon,ep.lat,ep.lon)/100 - 40)
+      ep.ms = null;
   render(false);
 }
 async function run(){
