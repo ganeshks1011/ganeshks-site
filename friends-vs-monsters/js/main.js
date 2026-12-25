@@ -1,0 +1,2192 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ================================================================
+   Friends Versus Monsters - realistic 3D rebuild
+   Engine: Three.js. Fixed-timestep simulation, stage state machine,
+   entity-style actors, AABB + circle collision, gravity, particles.
+   Assets: Blender-modeled GLBs in ../assets (see ../blender/).
+   Art direction references (reference only): realistic elephant
+   proportions/wrinkled skin, human proportion canon (child ~1.3 m),
+   classical marble bank halls with circular vault doors, suburban
+   lap-siding house, mown-stripe soccer pitch with floodlights,
+   pet-store gondola/aquarium layout, Schoolboy Runaway first-person
+   room-to-room stealth (no jump scares).
+   ================================================================ */
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+/* ---------------- persistent state ---------------- */
+const SAVE_KEY = 'friends-vs-monsters-v1';
+const freshState = () => ({
+  name: '', stage: 'title', money: 0, owned: false, pets: [], land: 1, round: 0,
+  monster: 0, wonOnce: false, bankKey: false, bankBox: false, bankTools: false,
+  bankLooted: false, started: false
+});
+let S = freshState();
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) S = Object.assign(freshState(), JSON.parse(raw));
+} catch (e) { /* private mode */ }
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+
+const LAND_PRICES = [10, 25, 50, 100, 200, 400];
+const REWARDS = [5, 10, 20, 50, 100, 200, 400];
+const PET_PRICES = { cat: 10, dog: 25, owl: 50 };
+const MONSTER_COLORS = [0x8e6cc8, 0x57b368, 0xf2994a, 0x4a90d9, 0xef7aa8, 0xe05252];
+const MONSTER_NAMES = ['Purple', 'Green', 'Orange', 'Blue', 'Pink', 'Red'];
+const level = () => S.round + 1;
+const monsterMaxHp = () => Math.min(7, 3 + S.round);
+const reward = () => REWARDS[Math.min(S.round, REWARDS.length - 1)];
+const landPrice = () => LAND_PRICES[Math.min(S.land - 1, LAND_PRICES.length - 1)];
+
+/* ---------------- renderer / scene ---------------- */
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xcfe4f2, 55, 190);
+const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 420);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.34;
+
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.65);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1536, 1536);
+sun.shadow.camera.left = -34; sun.shadow.camera.right = 34;
+sun.shadow.camera.top = 34; sun.shadow.camera.bottom = -34;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 140;
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0xbfe0ff, 0x5d7a4a, 0.62);
+scene.add(hemi);
+const indoorLight = new THREE.PointLight(0xffe6c0, 0, 30, 1.6);
+scene.add(indoorLight);
+
+/* sky dome: gradient + sun glow, regenerated per stage mood */
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: {
+    top: { value: new THREE.Color(0x3d8fd1) },
+    mid: { value: new THREE.Color(0xa8d4f0) },
+    bot: { value: new THREE.Color(0xf2e8cf) },
+    sunDir: { value: V3(0.45, 0.62, -0.64).normalize() }
+  },
+  vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `varying vec3 vDir; uniform vec3 top; uniform vec3 mid; uniform vec3 bot; uniform vec3 sunDir;
+    void main(){ float h = clamp(vDir.y, -0.12, 1.0);
+      vec3 c = h > 0.22 ? mix(mid, top, smoothstep(0.22, 0.85, h)) : mix(bot, mid, smoothstep(-0.12, 0.22, h));
+      float s = max(dot(normalize(vDir), sunDir), 0.0);
+      c += vec3(1.0, 0.88, 0.62) * (pow(s, 350.0) * 1.6 + pow(s, 18.0) * 0.22);
+      gl_FragColor = vec4(c, 1.0); }`
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 18), skyMat);
+scene.add(sky);
+
+/* ---------------- procedural PBR canvas textures ---------------- */
+function canvasTex(size, draw, repeat = 1) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat, repeat);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+function speckle(ctx, s, n, colors, rMin, rMax, alpha = 1) {
+  for (let i = 0; i < n; i++) {
+    ctx.globalAlpha = alpha * rand(0.35, 1);
+    ctx.fillStyle = colors[(Math.random() * colors.length) | 0];
+    const r = rand(rMin, rMax);
+    ctx.beginPath(); ctx.arc(rand(0, s), rand(0, s), r, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+const TEX = {};
+TEX.grass = canvasTex(512, (ctx, s) => {
+  ctx.fillStyle = '#4a7c33'; ctx.fillRect(0, 0, s, s);
+  speckle(ctx, s, 2600, ['#3c6b28', '#578c3c', '#679c46', '#2f5a20', '#7fae52'], 1, 3.4);
+  ctx.strokeStyle = 'rgba(30,70,22,.55)'; ctx.lineWidth = 1.1;
+  for (let i = 0; i < 5200; i++) {
+    const x = rand(0, s), y = rand(0, s), h = rand(3, 8);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rand(-2, 2), y - h); ctx.stroke();
+  }
+}, 46);
+TEX.dirt = canvasTex(512, (ctx, s) => {
+  ctx.fillStyle = '#9a7c55'; ctx.fillRect(0, 0, s, s);
+  speckle(ctx, s, 2400, ['#86683f', '#ad8d63', '#77592f', '#bfa075', '#6b4e28'], 1, 4);
+  speckle(ctx, s, 260, ['#8d8578', '#a49a8a', '#6f675c'], 2, 6);
+}, 8);
+TEX.marble = canvasTex(512, (ctx, s) => {
+  ctx.fillStyle = '#e9e7e1'; ctx.fillRect(0, 0, s, s);
+  speckle(ctx, s, 500, ['#dedbd2', '#f2f0ea', '#d4d0c6'], 6, 30, 0.5);
+  for (let i = 0; i < 26; i++) {
+    ctx.strokeStyle = `rgba(${110 + rand(0, 40)},${115 + rand(0, 35)},${125 + rand(0, 35)},${rand(0.25, 0.6)})`;
+    ctx.lineWidth = rand(0.7, 2.4);
+    ctx.beginPath();
+    let x = rand(0, s), y = 0; ctx.moveTo(x, y);
+    while (y < s) { x += rand(-26, 26); y += rand(18, 52); ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(90,90,95,.5)'; ctx.lineWidth = 3;
+  ctx.strokeRect(0, 0, s, s);
+}, 6);
+TEX.wood = canvasTex(512, (ctx, s) => {
+  ctx.fillStyle = '#8a5f36'; ctx.fillRect(0, 0, s, s);
+  for (let p = 0; p < 4; p++) {
+    ctx.fillStyle = ['#91663a', '#7f562e', '#996e40', '#855c33'][p];
+    ctx.fillRect(0, p * s / 4, s, s / 4);
+    for (let i = 0; i < 34; i++) {
+      ctx.strokeStyle = `rgba(60,36,16,${rand(0.12, 0.4)})`;
+      ctx.lineWidth = rand(0.6, 2);
+      const y = p * s / 4 + rand(2, s / 4 - 2);
+      ctx.beginPath(); ctx.moveTo(0, y);
+      ctx.bezierCurveTo(s * 0.3, y + rand(-4, 4), s * 0.7, y + rand(-4, 4), s, y);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = 'rgba(40,24,10,.65)';
+  for (let p = 0; p <= 4; p++) ctx.fillRect(0, p * s / 4 - 1.5, s, 3);
+}, 4);
+TEX.pitch = canvasTex(1024, (ctx, s) => {
+  const stripes = 12;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 ? '#3f7d2e' : '#4c8f37';
+    ctx.fillRect(i * s / stripes, 0, s / stripes + 1, s);
+  }
+  speckle(ctx, s, 9000, ['#356b26', '#579c40', '#2e5f20', '#68ab4c'], 0.8, 2.6, 0.8);
+}, 1);
+TEX.carpet = canvasTex(512, (ctx, s) => {
+  ctx.fillStyle = '#8e1f24'; ctx.fillRect(0, 0, s, s);
+  speckle(ctx, s, 7000, ['#7c181e', '#a12830', '#6d1218', '#b03a3a'], 0.8, 2.4);
+  ctx.strokeStyle = 'rgba(212,175,55,.75)'; ctx.lineWidth = 7; ctx.strokeRect(16, 16, s - 32, s - 32);
+  ctx.lineWidth = 2.5; ctx.strokeRect(38, 38, s - 76, s - 76);
+}, 1);
+TEX.stone = canvasTex(512, (ctx, s) => {
+  ctx.fillStyle = '#8b8d90'; ctx.fillRect(0, 0, s, s);
+  speckle(ctx, s, 3200, ['#7a7c80', '#9a9ca0', '#6b6d71', '#a8aaad'], 1, 4);
+  ctx.strokeStyle = 'rgba(60,60,64,.55)'; ctx.lineWidth = 3;
+  for (let i = 0; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * s / 2, 0); ctx.lineTo(i * s / 2, s); ctx.stroke(); }
+  for (let i = 0; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(0, i * s / 4); ctx.lineTo(s, i * s / 4); ctx.stroke(); }
+}, 10);
+TEX.bark = canvasTex(256, (ctx, s) => {
+  ctx.fillStyle = '#4c3620'; ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 130; i++) {
+    ctx.strokeStyle = `rgba(${30 + rand(0, 50)},${20 + rand(0, 34)},12,${rand(0.3, 0.8)})`;
+    ctx.lineWidth = rand(1.5, 5);
+    const x = rand(0, s);
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + rand(-14, 14), s); ctx.stroke();
+  }
+}, 2);
+TEX.wrinkle = canvasTex(512, (ctx, s) => {
+  ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 420; i++) {
+    ctx.strokeStyle = Math.random() < 0.5 ? 'rgba(52,52,52,.65)' : 'rgba(190,190,190,.6)';
+    ctx.lineWidth = rand(0.7, 2.6);
+    const x = rand(0, s), y = rand(0, s), a = rand(0, Math.PI), l = rand(14, 70);
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + Math.cos(a) * l / 2 + rand(-9, 9), y + Math.sin(a) * l / 2 + rand(-9, 9),
+      x + Math.cos(a) * l, y + Math.sin(a) * l);
+    ctx.stroke();
+  }
+}, 3);
+TEX.wrinkle.colorSpace = THREE.NoColorSpace;
+function signTex(text, bg, fg, w = 1024, h = 256) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = fg; ctx.lineWidth = 10; ctx.strokeRect(14, 14, w - 28, h - 28);
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let size = h * 0.52;
+  ctx.font = `900 ${size}px "Avenir Next", system-ui, sans-serif`;
+  while (ctx.measureText(text).width > w - 90 && size > 20) {
+    size -= 6; ctx.font = `900 ${size}px "Avenir Next", system-ui, sans-serif`;
+  }
+  ctx.fillText(text, w / 2, h / 2 + 2);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+/* ---------------- material helpers ---------------- */
+const std = (color, rough = 0.9, metal = 0, extra = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
+const MAT = {
+  grass: std(0xa8bfa0, 0.96, 0, { map: TEX.grass }),
+  dirt: std(0xc4b096, 1, 0, { map: TEX.dirt }),
+  marble: std(0xffffff, 0.32, 0.02, { map: TEX.marble }),
+  wood: std(0xffffff, 0.82, 0, { map: TEX.wood }),
+  woodDark: std(0x6b4a2a, 0.85, 0, { map: TEX.wood }),
+  pitch: std(0xb4c4aa, 0.94, 0, { map: TEX.pitch }),
+  carpet: std(0xffffff, 0.98, 0, { map: TEX.carpet }),
+  stone: std(0xffffff, 0.9, 0, { map: TEX.stone }),
+  bark: std(0xffffff, 0.97, 0, { map: TEX.bark, bumpMap: TEX.bark, bumpScale: 0.6 }),
+  leaf: std(0x2e6626, 0.94, 0, { bumpMap: TEX.wrinkle, bumpScale: 0.35 }),
+  leafLight: std(0x458233, 0.94, 0, { bumpMap: TEX.wrinkle, bumpScale: 0.35 }),
+  white: std(0xf2f0ea, 0.8), cream: std(0xe8dcc4, 0.92), wallIn: std(0xe6ddcb, 0.95),
+  brass: std(0xc9a24a, 0.3, 1), steel: std(0x9fb0bc, 0.34, 0.92),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0xbfe2f2, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.32 }),
+  water: new THREE.MeshPhysicalMaterial({ color: 0x2e7fa8, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.86 }),
+  red: std(0xa8232a, 0.7), navy: std(0x16264d, 0.9), black: std(0x1c1e22, 0.6),
+  gold: std(0xf2c94c, 0.28, 1)
+};
+function box(w, h, d, material, x = 0, y = 0, z = 0, shadow = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  m.position.set(x, y, z);
+  m.castShadow = shadow; m.receiveShadow = true;
+  return m;
+}
+function cyl(rt, rb, h, material, x = 0, y = 0, z = 0, seg = 20) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), material);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function sph(r, material, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), material);
+  m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+/* ---------------- Blender GLB assets ---------------- */
+const ASSET_NAMES = ['hero', 'elephant', 'monster', 'tree', 'house', 'vault', 'police', 'cat', 'dog', 'owl', 'props'];
+const ASSETS = {};
+const loader = new GLTFLoader();
+let assetsReady = false;
+async function loadAssets(onProgress) {
+  let done = 0;
+  await Promise.all(ASSET_NAMES.map(async name => {
+    try {
+      const gltf = await loader.loadAsync('assets/' + name + '.glb');
+      const root = gltf.scene;
+      root.traverse(o => {
+        if (o.isMesh) {
+          o.castShadow = true; o.receiveShadow = true;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach(m => {
+            if (m.name === 'elephant_skin' || m.name === 'elephant_ear' || m.name === 'monster_hide') {
+              m.bumpMap = TEX.wrinkle; m.bumpScale = 0.65;
+            }
+            if (m.name === 'leaf' || m.name === 'leaf_light') { m.bumpMap = TEX.wrinkle; m.bumpScale = 2.2; m.flatShading = true; }
+            if (m.name === 'bark') { m.map = TEX.bark; m.bumpMap = TEX.bark; m.bumpScale = 1.6; }
+            m.envMapIntensity = 0.42;
+          });
+        }
+      });
+      ASSETS[name] = root;
+    } catch (e) {
+      console.warn('Asset failed, procedural fallback:', name, e);
+      ASSETS[name] = null;
+    }
+    done++; if (onProgress) onProgress(done, ASSET_NAMES.length);
+  }));
+  assetsReady = true;
+}
+function cloneAsset(name) {
+  const src = ASSETS[name];
+  if (!src) return fallbackActor(name);
+  const c = src.clone(true);
+  c.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return c;
+}
+function part(root, name) {
+  let found = null;
+  root.traverse(o => { if (!found && (o.name === name || o.name.startsWith(name + '.'))) found = o; });
+  return found;
+}
+/* minimal procedural stand-in if a GLB ever fails to load */
+function fallbackActor(name) {
+  const g = new THREE.Group();
+  const colors = { hero: 0x2e86ab, elephant: 0x8a8d90, monster: 0x8e6cc8, tree: 0x2e6626,
+    house: 0xe8dcc4, vault: 0x9fb0bc, police: 0x16264d, cat: 0xb07a3e, dog: 0x8a5f36, owl: 0x6b4a2a, props: 0x8a5f36 };
+  const h = { hero: 1.32, elephant: 2.1, monster: 2.5, tree: 5.5, house: 5, vault: 3.1, police: 1.78 }[name] || 0.6;
+  g.add(sph(h / 2, std(colors[name] || 0x888888, 0.9), 0, h / 2, 0, 0.8, 1, 0.8));
+  ['armL', 'armR', 'legL', 'legR', 'legFL', 'legFR', 'legBL', 'legBR', 'trunk0', 'tail', 'earL', 'earR']
+    .forEach(n => { const p = new THREE.Group(); p.name = n; g.add(p); });
+  return g;
+}
+
+/* ---------------- actors + procedural animation ---------------- */
+function makeActor(name) {
+  const root = cloneAsset(name);
+  const a = { name, root, parts: {}, phase: rand(0, 6), speed: 0 };
+  ['armL', 'armR', 'legL', 'legR', 'legFL', 'legFR', 'legBL', 'legBR',
+   'trunk0', 'trunk1', 'trunk2', 'trunk3', 'trunk4', 'tail', 'earL', 'earR', 'head']
+    .forEach(n => { a.parts[n] = part(root, n); });
+  return a;
+}
+function animateActor(a, dt, moveSpeed, t) {
+  a.phase += dt * (2.2 + moveSpeed * 2.6);
+  const p = a.parts, s = Math.sin(a.phase), c = Math.cos(a.phase);
+  const amp = clamp(moveSpeed / 4, 0, 1);
+  if (p.legL && p.legR) { p.legL.rotation.x = s * 0.75 * amp; p.legR.rotation.x = -s * 0.75 * amp; }
+  if (p.armL && p.armR) {
+    const base = a.name === 'monster' ? 0.12 : 0;
+    p.armL.rotation.x = -s * 0.65 * amp + base + Math.sin(t * 1.7) * 0.04;
+    p.armR.rotation.x = s * 0.65 * amp + base + Math.cos(t * 1.5) * 0.04;
+  }
+  if (p.legFL) { // quadruped gait
+    p.legFL.rotation.x = s * 0.5 * amp; p.legBR.rotation.x = s * 0.5 * amp;
+    p.legFR.rotation.x = -s * 0.5 * amp; p.legBL.rotation.x = -s * 0.5 * amp;
+  }
+  if (p.trunk0) {
+    for (let i = 0; i < 5; i++) {
+      const seg = p['trunk' + i];
+      if (seg) seg.rotation.z = Math.sin(t * 1.4 + i * 0.55) * 0.09;
+    }
+    p.trunk0.rotation.x = (a.trunkLift || 0) + Math.sin(t * 0.9) * 0.05;
+  }
+  if (p.earL && p.earR && a.name === 'elephant') {
+    const flap = Math.sin(t * 2.1) * 0.1 + amp * 0.08;
+    p.earL.rotation.y = 0.24 + flap; p.earR.rotation.y = -0.24 - flap;
+  }
+  if (p.tail) p.tail.rotation.z = Math.sin(t * 2.6) * 0.28;
+  const bob = Math.abs(Math.sin(a.phase)) * 0.055 * amp;
+  a.root.position.y = (a.baseY || 0) + bob + (a.hopY || 0);
+  if (a.name === 'monster') a.root.position.y += Math.sin(t * 2.2) * 0.05;
+}
+
+/* ---------------- particles ---------------- */
+class Particles {
+  constructor(max = 900) {
+    this.max = max; this.n = 0;
+    this.pos = new Float32Array(max * 3);
+    this.col = new Float32Array(max * 3);
+    this.vel = new Float32Array(max * 3);
+    this.life = new Float32Array(max);
+    this.grav = new Float32Array(max);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
+    this.points = new THREE.Points(geo, new THREE.PointsMaterial({
+      size: 0.14, vertexColors: true, transparent: true, opacity: 0.92,
+      depthWrite: false, sizeAttenuation: true
+    }));
+    this.points.frustumCulled = false;
+    scene.add(this.points);
+  }
+  spawn(origin, dir, count, color, speed = 6, spread = 0.35, life = 0.8, grav = -6, size = null) {
+    const c = new THREE.Color(color);
+    for (let i = 0; i < count; i++) {
+      if (this.n >= this.max) break;
+      const k = this.n++;
+      this.pos.set([origin.x, origin.y, origin.z], k * 3);
+      this.vel.set([
+        dir.x * speed + rand(-spread, spread) * speed * 0.4,
+        dir.y * speed + rand(-spread, spread) * speed * 0.4,
+        dir.z * speed + rand(-spread, spread) * speed * 0.4], k * 3);
+      const v = rand(0.8, 1.15);
+      this.col.set([c.r * v, c.g * v, c.b * v], k * 3);
+      this.life[k] = life * rand(0.6, 1.15);
+      this.grav[k] = grav;
+    }
+    if (size) this.points.material.size = size;
+  }
+  burst(origin, count, color, speed = 4, life = 0.9) {
+    for (let i = 0; i < count; i++) {
+      const a = rand(0, Math.PI * 2), e = rand(-0.4, 1);
+      this.spawn(origin, V3(Math.cos(a), e, Math.sin(a)).normalize(), 1, color, speed * rand(0.4, 1), 0.05, life, -7);
+    }
+  }
+  update(dt) {
+    for (let k = this.n - 1; k >= 0; k--) {
+      this.life[k] -= dt;
+      if (this.life[k] <= 0) {
+        const last = --this.n;
+        for (let j = 0; j < 3; j++) {
+          this.pos[k * 3 + j] = this.pos[last * 3 + j];
+          this.vel[k * 3 + j] = this.vel[last * 3 + j];
+          this.col[k * 3 + j] = this.col[last * 3 + j];
+        }
+        this.life[k] = this.life[last]; this.grav[k] = this.grav[last];
+        continue;
+      }
+      this.vel[k * 3 + 1] += this.grav[k] * dt;
+      this.pos[k * 3] += this.vel[k * 3] * dt;
+      this.pos[k * 3 + 1] += this.vel[k * 3 + 1] * dt;
+      this.pos[k * 3 + 2] += this.vel[k * 3 + 2] * dt;
+      if (this.pos[k * 3 + 1] < 0.03) { this.pos[k * 3 + 1] = 0.03; this.vel[k * 3 + 1] *= -0.35; }
+    }
+    this.points.geometry.setDrawRange(0, this.n);
+    this.points.geometry.attributes.position.needsUpdate = true;
+    this.points.geometry.attributes.color.needsUpdate = true;
+  }
+}
+const particles = new Particles();
+
+/* ---------------- tiny synth audio ---------------- */
+let audioCtx = null;
+function beep(freq = 660, dur = 0.12, type = 'sine', gain = 0.06, slide = 0) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), audioCtx.currentTime + dur);
+    g.gain.setValueAtTime(gain, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+const sfx = {
+  coin: () => { beep(990, 0.1, 'sine', 0.07); setTimeout(() => beep(1320, 0.16, 'sine', 0.07), 70); },
+  spray: () => beep(520, 0.28, 'sawtooth', 0.025, -320),
+  hurt: () => beep(180, 0.25, 'square', 0.06, -90),
+  good: () => { beep(660, 0.12); setTimeout(() => beep(880, 0.2), 110); },
+  warn: () => beep(880, 0.14, 'triangle', 0.07),
+  caught: () => beep(220, 0.5, 'square', 0.07, -140),
+  jump: () => beep(420, 0.16, 'sine', 0.045, 260)
+};
+
+/* ---------------- stage construction ---------------- */
+function groundPlane(w, d, material, seg = 1) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d, seg, seg), material);
+  m.rotation.x = -Math.PI / 2;
+  m.receiveShadow = true;
+  return m;
+}
+function scatterGrass(group, count, area, avoidPath = true) {
+  const blade = new THREE.ConeGeometry(0.055, 0.42, 5);
+  blade.translate(0, 0.21, 0);
+  const inst = new THREE.InstancedMesh(blade, std(0x4c8a38, 0.95), count);
+  const dummy = new THREE.Object3D(), col = new THREE.Color();
+  let placed = 0, guard = 0;
+  while (placed < count && guard++ < count * 4) {
+    const x = rand(area.x0, area.x1), z = rand(area.z0, area.z1);
+    if (avoidPath && Math.abs(x) < 2.1) continue;
+    dummy.position.set(x, 0, z);
+    dummy.rotation.set(rand(-0.16, 0.16), rand(0, 6.3), rand(-0.16, 0.16));
+    const s = rand(0.7, 1.7);
+    dummy.scale.set(s, s * rand(0.8, 1.5), s);
+    dummy.updateMatrix();
+    inst.setMatrixAt(placed, dummy.matrix);
+    inst.setColorAt(placed, col.setHSL(0.29 + rand(-0.03, 0.03), 0.55, rand(0.24, 0.4)));
+    placed++;
+  }
+  inst.count = placed;
+  inst.receiveShadow = true;
+  group.add(inst);
+  return inst;
+}
+function scatterFlowers(group, count, area) {
+  const head = new THREE.SphereGeometry(0.07, 10, 8);
+  head.translate(0, 0.3, 0);
+  const inst = new THREE.InstancedMesh(head, std(0xffffff, 0.8), count);
+  const dummy = new THREE.Object3D(), col = new THREE.Color();
+  const palette = [0xff6b9d, 0xffd93d, 0xffffff, 0xb388ff, 0xff8a5c];
+  for (let i = 0; i < count; i++) {
+    let x = rand(area.x0, area.x1); const z = rand(area.z0, area.z1);
+    if (Math.abs(x) < 2.2) x += Math.sign(x || 1) * 2.6;
+    dummy.position.set(x, 0, z);
+    dummy.scale.setScalar(rand(0.7, 1.4));
+    dummy.updateMatrix();
+    inst.setMatrixAt(i, dummy.matrix);
+    inst.setColorAt(i, col.set(palette[i % palette.length]));
+  }
+  group.add(inst);
+}
+function fenceRun(group, x0, z0, x1, z1, colliders) {
+  const len = Math.hypot(x1 - x0, z1 - z0), ang = Math.atan2(x1 - x0, z1 - z0);
+  const g = new THREE.Group();
+  const posts = Math.max(2, Math.round(len / 2.2));
+  for (let i = 0; i <= posts; i++) {
+    g.add(box(0.14, 1.15, 0.14, MAT.woodDark, 0, 0.57, -len / 2 + (i / posts) * len));
+  }
+  [0.55, 0.95].forEach(y => g.add(box(0.06, 0.13, len, MAT.wood, 0, y, 0)));
+  g.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  g.rotation.y = ang;
+  group.add(g);
+  if (colliders) colliders.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.max(0.5, len / 2 * 0.92) });
+}
+function roomShell(w, d, h, wallMat, floorMat, ceilMat) {
+  const g = new THREE.Group();
+  const floor = groundPlane(w, d, floorMat); g.add(floor);
+  const ceil = box(w, 0.18, d, ceilMat || MAT.cream, 0, h + 0.09, 0, false); g.add(ceil);
+  const mkWall = (ww, x, z, ry) => {
+    const wall = box(ww, h, 0.24, wallMat, x, h / 2, z, false);
+    wall.rotation.y = ry; g.add(wall);
+  };
+  mkWall(w, 0, -d / 2, 0); mkWall(w, 0, d / 2, 0);
+  mkWall(d, -w / 2, 0, Math.PI / 2); mkWall(d, w / 2, 0, Math.PI / 2);
+  // skirting + cornice
+  [[0, -d / 2 + 0.14, w, 0], [0, d / 2 - 0.14, w, 0]].forEach(([x, z, ww]) => {
+    g.add(box(ww, 0.22, 0.06, MAT.white, x, 0.11, z, false));
+    g.add(box(ww, 0.2, 0.08, MAT.white, x, h - 0.1, z, false));
+  });
+  return g;
+}
+function priceTag(text, x, y, z, ry = 0, scale = 1) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.15 * scale, 0.34 * scale),
+    new THREE.MeshBasicMaterial({ map: signTex(text, '#10222f', '#f2c94c', 512, 152) }));
+  m.position.set(x, y, z); m.rotation.y = ry;
+  return m;
+}
+
+/* ----- WORLD: meadow walk to the field, then the pet shop ----- */
+function buildWorld() {
+  const g = new THREE.Group();
+  const colliders = [];
+  const terrain = groundPlane(260, 240, MAT.grass, 72);
+  const pos = terrain.geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    const dPath = Math.abs(x);
+    const lift = clamp((dPath - 9) / 40, 0, 1) * (Math.sin(x * 0.05) * 2.2 + Math.cos(y * 0.045) * 2.6 + 3.2);
+    pos.setZ(i, Math.max(0, lift));
+  }
+  terrain.geometry.computeVertexNormals();
+  terrain.position.z = -6;
+  g.add(terrain);
+  // dirt path the player follows (spawn z=38 -> shop z=-6, 44 m)
+  const path = groundPlane(3.6, 62, MAT.dirt);
+  path.position.set(0, 0.02, 12);
+  g.add(path);
+  // soccer field zone from 30 m (z=8) onward, mown stripes
+  const field = groundPlane(30, 26, MAT.pitch);
+  field.position.set(0, 0.035, -4);
+  g.add(field);
+  const lineMat = std(0xf5f5f0, 0.85);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(3.4, 3.62, 48), lineMat);
+  ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.05, -4); ring.receiveShadow = true;
+  g.add(ring);
+  g.add(box(30, 0.02, 0.22, lineMat, 0, 0.05, -4, false));
+  // pond with reflective water + rocks
+  const pond = new THREE.Mesh(new THREE.CircleGeometry(5.2, 40), MAT.water);
+  pond.rotation.x = -Math.PI / 2; pond.position.set(-13, 0.06, 20); pond.receiveShadow = true;
+  g.add(pond);
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2;
+    const rock = sph(rand(0.3, 0.65), MAT.stone, -13 + Math.cos(a) * 5.3, 0.12, 20 + Math.sin(a) * 5.3, 1, 0.62, 1);
+    g.add(rock);
+  }
+  colliders.push({ x: -13, z: 20, r: 5.4 });
+  // trees (Blender GLB clones)
+  const treeSpots = [[-9, 34], [10, 30], [-14, 8], [13, 14], [-11, -12], [12, -14], [18, 38],
+    [-19, 26], [20, 2], [-21, -4], [8, 44], [-7, 46], [24, 22], [-25, 40], [16, -20], [-16, -20]];
+  treeSpots.forEach(([x, z], i) => {
+    const t = cloneAsset('tree');
+    t.position.set(x, 0, z);
+    t.rotation.y = i * 1.7;
+    t.scale.setScalar(rand(0.85, 1.3));
+    g.add(t);
+    colliders.push({ x, z, r: 0.55 });
+  });
+  scatterGrass(g, 2600, { x0: -34, x1: 34, z0: -24, z1: 50 });
+  scatterFlowers(g, 220, { x0: -26, x1: 26, z0: -18, z1: 48 });
+  // barn + windmill + hay bales at the field
+  const barn = new THREE.Group();
+  barn.add(box(7, 4.2, 5.5, std(0x9c3324, 0.9), 0, 2.1, 0));
+  const barnRoof = box(7.7, 0.18, 3.6, std(0x5d4037, 0.95), 0, 5.15, -1.35);
+  barnRoof.rotation.x = 0.62; barn.add(barnRoof);
+  const barnRoof2 = box(7.7, 0.18, 3.6, std(0x5d4037, 0.95), 0, 5.15, 1.35);
+  barnRoof2.rotation.x = -0.62; barn.add(barnRoof2);
+  barn.add(box(2.2, 3, 0.12, MAT.woodDark, 0, 1.5, 2.8));
+  barn.add(box(1.1, 1.1, 0.12, MAT.cream, 0, 3.6, 2.8));
+  barn.position.set(15.5, 0, -9); barn.rotation.y = -0.5;
+  g.add(barn); colliders.push({ x: 15.5, z: -9, r: 4.4 });
+  const mill = new THREE.Group();
+  mill.add(cyl(0.16, 0.3, 7.5, MAT.woodDark, 0, 3.75, 0, 10));
+  const blades = new THREE.Group(); blades.name = 'windmill_blades';
+  for (let i = 0; i < 4; i++) {
+    const b = box(0.55, 3.1, 0.06, MAT.cream, 0, 1.75, 0);
+    const holder = new THREE.Group(); holder.rotation.z = i * Math.PI / 2; holder.add(b);
+    blades.add(holder);
+  }
+  blades.position.set(0, 7.3, 0.42);
+  mill.add(blades);
+  mill.position.set(-15, 0, -8);
+  g.add(mill); colliders.push({ x: -15, z: -8, r: 0.8 });
+  [[-7.5, 2], [8.5, -1], [-9, -13]].forEach(([x, z]) => {
+    const bale = cyl(0.85, 0.85, 1.25, std(0xd9b45c, 0.98, 0, { bumpMap: TEX.wrinkle, bumpScale: 0.8 }), x, 0.85, z, 22);
+    bale.rotation.z = Math.PI / 2;
+    g.add(bale); colliders.push({ x, z, r: 1 });
+  });
+  fenceRun(g, -17, 26, -17, -16, null);
+  fenceRun(g, 17, 26, 17, -16, null);
+  // distant mountains + clouds
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + 0.3;
+    const mtn = new THREE.Mesh(new THREE.ConeGeometry(rand(26, 44), rand(24, 42), 7),
+      std(0x6d87a0, 0.95, 0, { flatShading: true }));
+    mtn.position.set(Math.cos(a) * 135, 8, Math.sin(a) * 135 - 10);
+    g.add(mtn);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(9, 11, 7), std(0xf4f8fb, 0.85, 0, { flatShading: true }));
+    cap.position.set(mtn.position.x, mtn.position.y + 13.5, mtn.position.z);
+    g.add(cap);
+  }
+  const cloudMat = std(0xffffff, 1, 0, { transparent: true, opacity: 0.88 });
+  for (let i = 0; i < 14; i++) {
+    const cloud = new THREE.Group();
+    for (let j = 0; j < 4; j++) cloud.add(sph(rand(2.2, 4.4), cloudMat, j * 2.6 - 4, rand(-0.5, 0.7), rand(-1, 1), 1.35, 0.55, 1));
+    cloud.position.set(rand(-110, 110), rand(30, 48), rand(-110, 60));
+    cloud.traverse(o => { o.castShadow = false; });
+    g.add(cloud);
+  }
+  // pet shop building at the end of the path
+  const shopB = new THREE.Group();
+  shopB.add(box(11, 4.6, 7, std(0xe8d9bd, 0.92), 0, 2.3, 0));
+  const sRoof = box(11.8, 0.22, 4.6, std(0x7a4a3a, 0.95), 0, 5.5, -1.8); sRoof.rotation.x = 0.5; shopB.add(sRoof);
+  const sRoof2 = box(11.8, 0.22, 4.6, std(0x7a4a3a, 0.95), 0, 5.5, 1.8); sRoof2.rotation.x = -0.5; shopB.add(sRoof2);
+  shopB.add(box(2.4, 3.2, 0.16, MAT.woodDark, 0, 1.6, 3.55));
+  shopB.add(box(3.2, 2.1, 0.12, MAT.glass, -3.4, 2.1, 3.55));
+  shopB.add(box(3.2, 2.1, 0.12, MAT.glass, 3.4, 2.1, 3.55));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.35),
+    new THREE.MeshBasicMaterial({ map: signTex('PET SHOP', '#7c2d4e', '#ffe9a8') }));
+  sign.position.set(0, 4.15, 3.62);
+  shopB.add(sign);
+  shopB.position.set(0, 0, -13.5);
+  g.add(shopB);
+  return { group: g, colliders, bounds: { x0: -16.4, x1: 16.4, z0: -9.2, z1: 46 },
+           spawn: V3(0, 0, 38), heading: Math.PI, windmill: blades };
+}
+
+/* ----- PET SHOP interior ----- */
+function buildShop() {
+  const g = new THREE.Group();
+  const colliders = [];
+  g.add(roomShell(17, 13, 4.4, std(0xf0e4cf, 0.95), MAT.wood, MAT.cream));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 1.55),
+    new THREE.MeshBasicMaterial({ map: signTex('PET SHOP', '#7c2d4e', '#ffe9a8') }));
+  sign.position.set(0, 3.55, -6.32);
+  g.add(sign);
+  // gondola shelves with colorful stock
+  const stockColors = [0xe05252, 0xf2c94c, 0x4a90d9, 0x57b368, 0xef7aa8, 0xf2994a];
+  function shelf(x, z, ry) {
+    const s = new THREE.Group();
+    s.add(box(3.4, 0.1, 0.8, MAT.woodDark, 0, 0.25, 0));
+    [-1.6, 1.6].forEach(px => s.add(box(0.1, 2.2, 0.8, MAT.woodDark, px, 1.1, 0)));
+    [0.75, 1.35, 1.95].forEach(y => {
+      s.add(box(3.4, 0.07, 0.78, MAT.wood, 0, y, 0));
+      for (let i = 0; i < 7; i++) {
+        const item = box(rand(0.24, 0.36), rand(0.3, 0.48), 0.3,
+          std(stockColors[(i + (y * 10 | 0)) % stockColors.length], 0.75),
+          -1.4 + i * 0.47, y + 0.22, rand(-0.12, 0.12));
+        s.add(item);
+      }
+    });
+    s.position.set(x, 0, z); s.rotation.y = ry;
+    g.add(s);
+    colliders.push({ x, z, r: 1.9 });
+  }
+  shelf(-6.2, -4.6, 0.35); shelf(6.2, -4.6, -0.35); shelf(-7.2, 1.5, Math.PI / 2); shelf(7.2, 1.5, -Math.PI / 2);
+  // aquariums along the back wall
+  [-4.6, 4.6].forEach(x => {
+    const tank = new THREE.Group();
+    tank.add(box(2.6, 0.9, 0.9, MAT.woodDark, 0, 0.45, 0));
+    const water = box(2.45, 1.05, 0.78, MAT.water, 0, 1.45, 0, false);
+    tank.add(water);
+    tank.add(box(2.6, 1.15, 0.9, MAT.glass, 0, 1.48, 0, false));
+    tank.add(box(2.66, 0.09, 0.96, MAT.black, 0, 2.1, 0));
+    for (let i = 0; i < 6; i++) {
+      const fish = sph(0.09, std(stockColors[i % stockColors.length], 0.5),
+        rand(-1, 1), rand(1.15, 1.8), rand(-0.25, 0.25), 1.7, 0.8, 0.45);
+      fish.castShadow = false;
+      tank.add(fish);
+    }
+    tank.position.set(x, 0, -5.7);
+    g.add(tank);
+    colliders.push({ x, z: -5.7, r: 1.6 });
+  });
+  // counter
+  const counter = new THREE.Group();
+  counter.add(box(3.6, 1.05, 1, MAT.wood, 0, 0.52, 0));
+  counter.add(box(3.8, 0.09, 1.14, MAT.marble, 0, 1.09, 0));
+  counter.add(box(0.55, 0.42, 0.4, MAT.black, -1.1, 1.35, 0));
+  counter.position.set(0, 0, 4.9);
+  g.add(counter); colliders.push({ x: 0, z: 4.9, r: 2 });
+  // pet display pens
+  const pens = { elephant: V3(-3.4, 0, -1.6), cat: V3(3.6, 0, -2.6), dog: V3(5.4, 0, 0.6), owl: V3(-5.6, 0, 1.8) };
+  Object.entries(pens).forEach(([pet, p]) => {
+    const pen = new THREE.Group();
+    const mat1 = groundPlane(2.7, 2.7, std(pet === 'elephant' ? 0x7fae52 : 0xd9c9a8, 0.98));
+    mat1.position.y = 0.02;
+    pen.add(mat1);
+    fenceRun(pen, -1.35, -1.35, 1.35, -1.35, null);
+    fenceRun(pen, -1.35, 1.35, -1.35, -1.35, null);
+    fenceRun(pen, 1.35, 1.35, 1.35, -1.35, null);
+    pen.position.copy(p);
+    g.add(pen);
+    const label = pet === 'elephant' ? 'ELEPHANT  $0' : pet.toUpperCase() + '  $' + PET_PRICES[pet];
+    g.add(priceTag(label, p.x, 2.05, p.z - 1.5));
+  });
+  // hanging lamps
+  [-4, 0, 4].forEach(x => {
+    g.add(cyl(0.03, 0.03, 0.7, MAT.black, x, 4.05, 0, 8));
+    const shade = cyl(0.12, 0.42, 0.36, std(0x2e5a4a, 0.5, 0.4), x, 3.62, 0, 20);
+    g.add(shade);
+    const bulb = sph(0.11, new THREE.MeshBasicMaterial({ color: 0xffe9b0 }), x, 3.48, 0);
+    bulb.castShadow = false;
+    g.add(bulb);
+  });
+  return { group: g, colliders, bounds: { x0: -7.9, x1: 7.9, z0: -5.9, z1: 5.9 },
+           spawn: V3(0, 0, 3.4), heading: Math.PI, pens };
+}
+
+/* ----- FIGHT: soccer stadium, first person ----- */
+function buildFight() {
+  const g = new THREE.Group();
+  const pitch = groundPlane(38, 30, MAT.pitch);
+  g.add(pitch);
+  const lineMat = std(0xf7f7f2, 0.85);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(4.4, 4.66, 56), lineMat);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.receiveShadow = true;
+  g.add(ring);
+  g.add(box(38, 0.02, 0.26, lineMat, 0, 0.03, 0, false));
+  g.add(box(15, 0.02, 0.26, lineMat, 0, 0.03, -9.5, false));
+  g.add(box(0.26, 0.02, 5.5, lineMat, -7.5, 0.03, -12.2, false));
+  g.add(box(0.26, 0.02, 5.5, lineMat, 7.5, 0.03, -12.2, false));
+  // goal with net
+  const goal = new THREE.Group();
+  const postMat = std(0xf2f2f2, 0.4, 0.3);
+  [-3.66, 3.66].forEach(x => goal.add(cyl(0.07, 0.07, 2.44, postMat, x, 1.22, 0, 12)));
+  const bar = cyl(0.07, 0.07, 7.46, postMat, 0, 2.44, 0, 12);
+  bar.rotation.z = Math.PI / 2; goal.add(bar);
+  const netMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, side: THREE.DoubleSide });
+  const netBack = new THREE.Mesh(new THREE.PlaneGeometry(7.3, 2.44), netMat);
+  netBack.position.set(0, 1.22, -1.3); goal.add(netBack);
+  const netTop = new THREE.Mesh(new THREE.PlaneGeometry(7.3, 1.3), netMat);
+  netTop.rotation.x = Math.PI / 2 - 0.35; netTop.position.set(0, 2.3, -0.65); goal.add(netTop);
+  goal.position.set(0, 0, -13.5);
+  g.add(goal);
+  // ball
+  const ball = sph(0.22, std(0xf5f5f5, 0.55), 1.8, 0.22, 3.5);
+  g.add(ball);
+  for (let i = 0; i < 7; i++) {
+    const patch = sph(0.085, MAT.black, 1.8 + rand(-0.16, 0.16), 0.22 + rand(-0.14, 0.16), 3.5 + rand(-0.16, 0.16));
+    patch.castShadow = false; g.add(patch);
+  }
+  // stands: tiered bowl with seat-color speckle texture
+  const seatTex = canvasTex(512, (ctx, s) => {
+    ctx.fillStyle = '#31435c'; ctx.fillRect(0, 0, s, s);
+    const cols = ['#e05252', '#f2f2f2', '#4a90d9', '#f2c94c', '#31435c'];
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 42; x++) {
+      ctx.fillStyle = cols[(Math.random() * cols.length) | 0];
+      ctx.globalAlpha = rand(0.5, 1);
+      ctx.fillRect(x * 12 + 2, y * 32 + 6, 8, 20);
+    }
+    ctx.globalAlpha = 1;
+  }, 8);
+  const seatMat = std(0xffffff, 0.95, 0, { map: seatTex });
+  function stand(x, z, ry, w) {
+    const s = new THREE.Group();
+    for (let i = 0; i < 6; i++) {
+      s.add(box(w, 1.05, 2.1, seatMat, 0, 0.55 + i * 1.02, -i * 1.85, false));
+    }
+    s.add(box(w, 0.35, 3.4, std(0x46586e, 0.7, 0.3), 0, 7.6, -10.6, false));
+    s.position.set(x, 0, z); s.rotation.y = ry;
+    g.add(s);
+  }
+  stand(0, -21, 0, 52);
+  stand(0, 23, Math.PI, 52);
+  stand(-26, 0, Math.PI / 2, 44);
+  stand(26, 0, -Math.PI / 2, 44);
+  // advertising boards
+  const boardTexts = ['FRIENDS', 'TEAMWORK', 'ELEPHANT POWER', 'BEST FRIENDS WIN'];
+  for (let i = 0; i < 8; i++) {
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1),
+      new THREE.MeshBasicMaterial({ map: signTex(boardTexts[i % 4], i % 2 ? '#123a5c' : '#5c1230', '#ffffff', 768, 140) }));
+    b.position.set(-19.6 + i * 5.6, 0.52, -16.4);
+    g.add(b);
+  }
+  // floodlight masts
+  [[-19, -17], [19, -17], [-19, 17], [19, 17]].forEach(([x, z]) => {
+    const mast = new THREE.Group();
+    mast.add(cyl(0.14, 0.22, 15, MAT.steel, 0, 7.5, 0, 10));
+    const head = box(2.6, 1.5, 0.3, MAT.black, 0, 15.4, 0);
+    mast.add(head);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+      const lamp = sph(0.17, new THREE.MeshBasicMaterial({ color: 0xfff6d8 }), -0.95 + c * 0.63, 15.75 - r * 0.68, 0.2);
+      lamp.castShadow = false;
+      mast.add(lamp);
+    }
+    mast.position.set(x, 0, z);
+    mast.lookAt(0, 0, 0);
+    g.add(mast);
+  });
+  scatterGrass(g, 240, { x0: -18, x1: 18, z0: -14, z1: 14 }, false);
+  return { group: g, colliders: [], bounds: { x0: -8, x1: 8, z0: 4, z1: 11 },
+           spawn: V3(0, 0, 9.5), heading: Math.PI };
+}
+
+/* ----- HOME yard ----- */
+function buildHome() {
+  const g = new THREE.Group();
+  const colliders = [];
+  const lawn = groundPlane(90, 80, MAT.grass);
+  lawn.position.z = -4;
+  g.add(lawn);
+  const walk = groundPlane(2.2, 15, MAT.stone);
+  walk.position.set(0, 0.02, 4.5);
+  g.add(walk);
+  const house = cloneAsset('house');
+  house.position.set(0, 0, -8.5);
+  g.add(house);
+  colliders.push({ x: 0, z: -8.5, r: 5.6 });
+  [[-9, 2], [10, -3], [-12, -10], [13, 6]].forEach(([x, z], i) => {
+    const t = cloneAsset('tree');
+    t.position.set(x, 0, z); t.rotation.y = i * 2.1; t.scale.setScalar(rand(0.9, 1.2));
+    g.add(t); colliders.push({ x, z, r: 0.55 });
+  });
+  scatterGrass(g, 1500, { x0: -24, x1: 24, z0: -18, z1: 16 });
+  scatterFlowers(g, 160, { x0: -18, x1: 18, z0: -14, z1: 14 });
+  fenceRun(g, -15, 12, 15, 12, null);
+  fenceRun(g, -15, 12, -15, -16, null);
+  fenceRun(g, 15, 12, 15, -16, null);
+  // flower beds by the porch
+  [-4.6, 4.6].forEach(x => {
+    g.add(box(3.4, 0.32, 1.1, MAT.woodDark, x, 0.16, -3.4));
+    for (let i = 0; i < 8; i++) {
+      g.add(sph(0.17, std([0xff6b9d, 0xffd93d, 0xef7aa8, 0xffffff][i % 4], 0.8),
+        x - 1.4 + i * 0.4, 0.52, -3.4 + rand(-0.25, 0.25)));
+      g.add(sph(0.2, MAT.leaf, x - 1.4 + i * 0.4, 0.4, -3.4 + rand(-0.25, 0.25), 1, 0.7, 1));
+    }
+  });
+  const mailbox = new THREE.Group();
+  mailbox.add(box(0.12, 1.05, 0.12, MAT.woodDark, 0, 0.52, 0));
+  mailbox.add(box(0.62, 0.36, 0.34, std(0x2e5a7a, 0.5, 0.4), 0, 1.22, 0));
+  mailbox.position.set(2.2, 0, 11);
+  g.add(mailbox);
+  return { group: g, colliders, bounds: { x0: -14.4, x1: 14.4, z0: -15, z1: 11.4 },
+           spawn: V3(0, 0, 7), heading: Math.PI };
+}
+
+/* ----- INSIDE the house ----- */
+function buildInside() {
+  const g = new THREE.Group();
+  const colliders = [];
+  g.add(roomShell(15, 11, 3.6, std(0xead9bd, 0.95), MAT.wood, MAT.cream));
+  const rug = groundPlane(6.4, 4.4, MAT.carpet);
+  rug.position.set(0, 0.02, -0.6);
+  g.add(rug);
+  // sofa
+  const sofa = new THREE.Group();
+  const sofaMat = std(0x3d6b8a, 0.96, 0, { bumpMap: TEX.wrinkle, bumpScale: 0.3 });
+  sofa.add(box(3.6, 0.62, 1.25, sofaMat, 0, 0.48, 0));
+  sofa.add(box(3.6, 1.05, 0.34, sofaMat, 0, 1.05, 0.52));
+  [-1.72, 1.72].forEach(x => sofa.add(box(0.4, 0.85, 1.25, sofaMat, x, 0.72, 0)));
+  [-0.9, 0.9].forEach(x => sofa.add(box(1.6, 0.22, 1.05, std(0x4a7d9e, 0.96), x, 0.86, -0.04)));
+  sofa.add(box(0.62, 0.62, 0.18, std(0xf2c94c, 0.95), -1.15, 1.05, 0.3));
+  sofa.add(box(0.62, 0.62, 0.18, std(0xef7aa8, 0.95), 1.15, 1.05, 0.3));
+  sofa.position.set(0, 0, 2.6); sofa.rotation.y = Math.PI;
+  g.add(sofa); colliders.push({ x: 0, z: 2.6, r: 2.1 });
+  // TV on stand
+  const tv = new THREE.Group();
+  tv.add(box(3.2, 0.55, 0.6, MAT.woodDark, 0, 0.28, 0));
+  tv.add(box(2.9, 1.65, 0.09, MAT.black, 0, 1.5, 0));
+  const screenM = new THREE.Mesh(new THREE.PlaneGeometry(2.72, 1.48),
+    new THREE.MeshBasicMaterial({ map: signTex('FRIENDS vs MONSTERS', '#123a5c', '#bfe8ff', 1024, 560) }));
+  screenM.position.set(0, 1.5, 0.055);
+  tv.add(screenM);
+  tv.position.set(0, 0, -4.9);
+  g.add(tv); colliders.push({ x: 0, z: -4.9, r: 1.8 });
+  // coffee table + books + mug
+  const table = new THREE.Group();
+  table.add(box(1.9, 0.09, 0.95, MAT.wood, 0, 0.46, 0));
+  [[-0.85, -0.38], [0.85, -0.38], [-0.85, 0.38], [0.85, 0.38]].forEach(([x, z]) =>
+    table.add(box(0.09, 0.46, 0.09, MAT.woodDark, x, 0.23, z)));
+  table.add(box(0.5, 0.07, 0.36, std(0xe05252, 0.8), -0.4, 0.55, 0));
+  table.add(box(0.44, 0.06, 0.32, std(0x4a90d9, 0.8), -0.38, 0.62, 0));
+  table.add(cyl(0.07, 0.06, 0.13, std(0xffffff, 0.5), 0.5, 0.57, 0.15, 14));
+  table.position.set(0, 0, 0.6);
+  g.add(table); colliders.push({ x: 0, z: 0.6, r: 1.1 });
+  // bookshelf, plant, floor lamp, window with daylight
+  const shelf = new THREE.Group();
+  shelf.add(box(0.5, 2.5, 2.6, MAT.woodDark, 0, 1.25, 0));
+  const bookCols = [0xe05252, 0xf2c94c, 0x4a90d9, 0x57b368, 0x8e6cc8, 0xf2994a];
+  [0.55, 1.15, 1.75, 2.3].forEach(y => {
+    for (let i = 0; i < 9; i++) {
+      shelf.add(box(0.34, rand(0.34, 0.46), 0.13, std(bookCols[(i + (y * 7 | 0)) % 6], 0.85),
+        0.1, y, -1.05 + i * 0.26));
+    }
+  });
+  shelf.position.set(-7.05, 0, -1);
+  g.add(shelf); colliders.push({ x: -7.05, z: -1, r: 1.5 });
+  const win = new THREE.Group();
+  win.add(box(0.1, 2, 3.4, MAT.white, 0, 0, 0, false));
+  win.add(box(0.06, 1.8, 3.15, new THREE.MeshBasicMaterial({ color: 0xcfe9f7 }), 0.03, 0, 0, false));
+  win.add(box(0.08, 1.8, 0.09, MAT.white, 0.05, 0, 0, false));
+  win.add(box(0.08, 0.09, 3.15, MAT.white, 0.05, 0, 0, false));
+  win.position.set(7.36, 2, -0.6);
+  g.add(win);
+  const lamp = new THREE.Group();
+  lamp.add(cyl(0.2, 0.26, 0.05, MAT.black, 0, 0.03, 0, 16));
+  lamp.add(cyl(0.03, 0.03, 1.6, MAT.black, 0, 0.85, 0, 8));
+  lamp.add(cyl(0.24, 0.36, 0.44, std(0xf5e3b8, 0.9, 0, { emissive: 0x8a6a30, emissiveIntensity: 0.55 }) , 0, 1.78, 0, 18));
+  lamp.position.set(3.4, 0, 2.9);
+  g.add(lamp);
+  return { group: g, colliders, bounds: { x0: -6.9, x1: 6.9, z0: -4.9, z1: 4.9 },
+           spawn: V3(0, 0, 2.1), heading: Math.PI };
+}
+
+/* ----- BANK: four first-person rooms (Schoolboy Runaway style) ----- */
+function makeProp(kind) {
+  const src = ASSETS.props;
+  const g = new THREE.Group();
+  if (!src) { g.add(box(0.8, 1.2, 0.6, MAT.wood, 0, 0.6, 0)); return g; }
+  const clone = src.clone(true);
+  const keepPrefix = { plant: 'plant_', cabinet: 'cabinet_', toolbox: 'toolbox_', closet: 'closet_' }[kind];
+  const centerX = { plant: -3, cabinet: 0, toolbox: 3, closet: 6 }[kind];
+  const toRemove = [];
+  clone.traverse(o => {
+    if (o.isMesh) {
+      o.castShadow = true; o.receiveShadow = true;
+      if (!o.name.startsWith(keepPrefix)) toRemove.push(o);
+    }
+  });
+  toRemove.forEach(o => o.parent && o.parent.remove(o));
+  clone.position.x = -centerX;
+  g.add(clone);
+  return g;
+}
+const BANK_ROOMS = [
+  { id: 'main', label: 'Vault Room', sign: 'VAULT' },
+  { id: 'office', label: 'Office', sign: 'OFFICE' },
+  { id: 'storage', label: 'Storage', sign: 'STORAGE' },
+  { id: 'hall', label: 'Hallway', sign: 'HALLWAY' }
+];
+function buildBank() {
+  const g = new THREE.Group();
+  const colliders = [];
+  const roomGroups = {};
+  BANK_ROOMS.forEach((room, idx) => {
+    const ox = idx * 34;
+    const rg = new THREE.Group();
+    rg.position.x = ox;
+    const isHall = room.id === 'hall';
+    const W = isHall ? 18 : 15, D = isHall ? 8 : 12, H = 4.6;
+    rg.add(roomShell(W, D, H, std(0xe9e2d2, 0.92), MAT.marble, MAT.cream));
+    // coffered ceiling beams
+    for (let i = -2; i <= 2; i++) rg.add(box(0.32, 0.3, D, MAT.woodDark, i * (W / 5.4), H - 0.16, 0, false));
+    for (let i = -1; i <= 1; i++) rg.add(box(W, 0.3, 0.32, MAT.woodDark, 0, H - 0.16, i * (D / 3.4), false));
+    // marble columns with gilded capitals (classical bank hall)
+    const colXs = isHall ? [-6.5, -2.2, 2.2, 6.5] : [-5.4, 5.4];
+    colXs.forEach(cx => [-D / 2 + 1.7, D / 2 - 1.7].forEach(cz => {
+      const col = new THREE.Group();
+      col.add(box(0.95, 0.35, 0.95, MAT.marble, 0, 0.17, 0));
+      col.add(cyl(0.36, 0.42, H - 0.95, MAT.marble, 0, (H - 0.95) / 2 + 0.35, 0, 22));
+      col.add(cyl(0.52, 0.38, 0.34, MAT.brass, 0, H - 0.42, 0, 22));
+      col.add(box(0.98, 0.22, 0.98, MAT.marble, 0, H - 0.14, 0));
+      col.position.set(cx, 0, cz);
+      rg.add(col);
+      colliders.push({ x: ox + cx, z: cz, r: 0.72 });
+    }));
+    // chandelier
+    const ch = new THREE.Group();
+    ch.add(cyl(0.03, 0.03, 0.9, MAT.brass, 0, H - 0.45, 0, 8));
+    ch.add(new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.05, 10, 36), MAT.brass));
+    ch.children[1].rotation.x = Math.PI / 2; ch.children[1].position.y = H - 0.95;
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2;
+      const bulb = sph(0.09, new THREE.MeshBasicMaterial({ color: 0xffe9b0 }),
+        Math.cos(a) * 0.85, H - 0.82, Math.sin(a) * 0.85);
+      bulb.castShadow = false;
+      ch.add(bulb);
+    }
+    rg.add(ch);
+    // wall sign + wainscot panels
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.05),
+      new THREE.MeshBasicMaterial({ map: signTex(room.sign, '#1c2f42', '#f2c94c', 900, 205) }));
+    sign.position.set(0, 3.7, -D / 2 + 0.16);
+    rg.add(sign);
+    for (let i = -2; i <= 2; i++) {
+      if (i === 0) continue;
+      rg.add(box(2.1, 1.5, 0.07, MAT.wood, i * 2.9, 0.95, -D / 2 + 0.17, false));
+      rg.add(box(2.1, 1.5, 0.07, MAT.wood, i * 2.9, 0.95, D / 2 - 0.17, false));
+    }
+    // door frames on side walls (visual exits)
+    [-W / 2 + 0.14, W / 2 - 0.14].forEach(dx => {
+      const door = box(0.1, 2.5, 1.25, MAT.woodDark, dx, 1.25, 0, false);
+      rg.add(door);
+      rg.add(box(0.12, 2.66, 1.45, MAT.brass, dx, 1.33, 0, false));
+      const inner = box(0.13, 2.5, 1.25, MAT.wood, dx, 1.25, 0, false);
+      rg.add(inner);
+    });
+    g.add(rg);
+    roomGroups[room.id] = { group: rg, ox, W, D };
+  });
+
+  /* Vault room dressing */
+  const main = roomGroups.main;
+  const carpet = groundPlane(4.6, 10.5, MAT.carpet);
+  carpet.position.set(main.ox, 0.02, 0.4);
+  g.add(carpet);
+  const vault = cloneAsset('vault');
+  vault.position.set(main.ox, 0, -5.35);
+  g.add(vault);
+  colliders.push({ x: main.ox, z: -5.2, r: 1.9 });
+  const closetMain = makeProp('closet');
+  closetMain.position.set(main.ox - 6.2, 0, -4.9);
+  g.add(closetMain);
+  colliders.push({ x: main.ox - 6.2, z: -4.9, r: 1.05 });
+  [-3.4, 3.4].forEach(dx => { // gold coin piles
+    const pile = cyl(0.12, 0.85, 0.55, MAT.gold, main.ox + dx, 0.27, -4.6, 22);
+    g.add(pile);
+    for (let i = 0; i < 7; i++) {
+      g.add(cyl(0.14, 0.14, 0.035, MAT.gold, main.ox + dx + rand(-0.7, 0.7), 0.05 + i * 0.012, -4.6 + rand(-0.7, 0.7), 14));
+    }
+  });
+  // teller counters
+  [-4.2, 4.2].forEach(dx => {
+    const counter = new THREE.Group();
+    counter.add(box(3.4, 1.12, 0.95, MAT.marble, 0, 0.56, 0));
+    counter.add(box(3.4, 0.85, 0.06, MAT.glass, 0, 1.6, -0.4, false));
+    counter.add(box(3.5, 0.09, 1.05, MAT.brass, 0, 1.16, 0));
+    counter.position.set(main.ox + dx, 0, 3.6);
+    g.add(counter);
+    colliders.push({ x: main.ox + dx, z: 3.6, r: 1.85 });
+  });
+
+  /* Office: desk, chair, plant with the key, closet */
+  const off = roomGroups.office;
+  const desk = new THREE.Group();
+  desk.add(box(2.6, 0.1, 1.25, MAT.wood, 0, 0.78, 0));
+  [-1.15, 1.15].forEach(dx => desk.add(box(0.55, 0.74, 1.1, MAT.woodDark, dx, 0.37, 0)));
+  desk.add(box(0.85, 0.55, 0.06, MAT.black, -0.3, 1.22, -0.3));
+  const deskScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.48),
+    new THREE.MeshBasicMaterial({ map: signTex('BANK', '#123a5c', '#bfe8ff', 512, 320) }));
+  deskScreen.position.set(-0.3, 1.22, -0.26);
+  desk.add(deskScreen);
+  desk.add(box(0.9, 0.05, 0.34, MAT.black, -0.3, 0.86, 0.18));
+  desk.add(box(0.5, 0.09, 0.36, std(0xe05252, 0.8), 0.75, 0.88, 0.1));
+  desk.position.set(off.ox + 1.5, 0, -3.6);
+  g.add(desk); colliders.push({ x: off.ox + 1.5, z: -3.6, r: 1.6 });
+  const chair = new THREE.Group();
+  chair.add(box(0.62, 0.1, 0.58, MAT.black, 0, 0.52, 0));
+  chair.add(box(0.6, 0.75, 0.1, MAT.black, 0, 1.0, 0.3));
+  chair.add(cyl(0.05, 0.05, 0.5, MAT.steel, 0, 0.26, 0, 10));
+  chair.position.set(off.ox + 1.2, 0, -2.2); chair.rotation.y = 2.7;
+  g.add(chair);
+  const plant = makeProp('plant');
+  plant.position.set(off.ox - 4.6, 0, -4.4);
+  plant.scale.setScalar(1.35);
+  g.add(plant); colliders.push({ x: off.ox - 4.6, z: -4.4, r: 0.75 });
+  const closetOff = makeProp('closet');
+  closetOff.position.set(off.ox - 6.2, 0, 4.9); closetOff.rotation.y = Math.PI;
+  g.add(closetOff); colliders.push({ x: off.ox - 6.2, z: 4.9, r: 1.05 });
+  const shelfOff = new THREE.Group();
+  shelfOff.add(box(3.2, 2.4, 0.45, MAT.woodDark, 0, 1.2, 0));
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 8; i++) {
+    shelfOff.add(box(0.3, 0.4, 0.3, std([0xe05252, 0xf2c94c, 0x4a90d9, 0x57b368][(i + r) % 4], 0.85),
+      -1.35 + i * 0.39, 0.42 + r * 0.56, 0.26));
+  }
+  shelfOff.position.set(off.ox + 5.6, 0, -5.55);
+  g.add(shelfOff); colliders.push({ x: off.ox + 5.6, z: -5.55, r: 1.7 });
+
+  /* Storage: cabinet with the box, crates, closet */
+  const sto = roomGroups.storage;
+  const cabinet = makeProp('cabinet');
+  cabinet.position.set(sto.ox - 3.2, 0, -5.35);
+  g.add(cabinet); colliders.push({ x: sto.ox - 3.2, z: -5.35, r: 0.95 });
+  const closetSto = makeProp('closet');
+  closetSto.position.set(sto.ox + 6.2, 0, -4.9);
+  g.add(closetSto); colliders.push({ x: sto.ox + 6.2, z: -4.9, r: 1.05 });
+  const crateSpots = [[2.5, -4.8, 0], [3.9, -4.8, 0], [3.2, -4.8, 1.25], [5.6, 2.5, 0], [-5.8, 3.4, 0], [-4.4, 3.6, 0], [-5.1, 3.5, 1.25], [0.5, 4.6, 0]];
+  crateSpots.forEach(([dx, dz, dy], i) => {
+    const crate = box(1.25, 1.25, 1.25, i % 2 ? MAT.wood : MAT.woodDark, sto.ox + dx, 0.63 + dy, dz);
+    crate.rotation.y = rand(-0.14, 0.14);
+    g.add(crate);
+    if (dy === 0) colliders.push({ x: sto.ox + dx, z: dz, r: 0.95 });
+  });
+  for (let i = 0; i < 5; i++) { // money sacks
+    const sack = sph(0.42, std(0x8a7a52, 0.98, 0, { bumpMap: TEX.wrinkle, bumpScale: 0.7 }),
+      sto.ox + rand(-1.5, 1.5), 0.34, rand(1.5, 3.6), 1, 0.85, 1);
+    g.add(sack);
+  }
+
+  /* Hallway: toolbox, benches, paintings, closet */
+  const hall = roomGroups.hall;
+  const runner = groundPlane(16.5, 2.6, MAT.carpet);
+  runner.position.set(hall.ox, 0.02, 0);
+  g.add(runner);
+  const toolbox = makeProp('toolbox');
+  toolbox.position.set(hall.ox + 6.8, 0.62, -3.1);
+  toolbox.scale.setScalar(1.5);
+  g.add(toolbox);
+  const bench = new THREE.Group();
+  bench.add(box(2.4, 0.14, 0.7, MAT.wood, 0, 0.55, 0));
+  [-1, 1].forEach(dx => bench.add(box(0.14, 0.55, 0.6, MAT.black, dx, 0.27, 0)));
+  bench.position.set(hall.ox + 6.8, 0, -3.1);
+  g.add(bench); colliders.push({ x: hall.ox + 6.8, z: -3.1, r: 1.35 });
+  const closetHall = makeProp('closet');
+  closetHall.position.set(hall.ox - 7.6, 0, -3.1);
+  g.add(closetHall); colliders.push({ x: hall.ox - 7.6, z: -3.1, r: 1.05 });
+  [-4.5, 0, 4.5].forEach((dx, i) => {
+    const frame = box(1.7, 1.25, 0.09, MAT.brass, hall.ox + dx, 2.5, -3.86, false);
+    g.add(frame);
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.05),
+      new THREE.MeshBasicMaterial({ map: signTex(['EST. 1924', 'TRUST', 'SECURITY'][i], ['#274b63', '#4a2c5c', '#5c3a1c'][i], '#f2e8cf', 640, 448) }));
+    art.position.set(hall.ox + dx, 2.5, -3.8);
+    g.add(art);
+  });
+  [-3, 3].forEach(dx => {
+    const bench2 = bench.clone();
+    bench2.position.set(hall.ox + dx, 0, 3.1);
+    g.add(bench2);
+    colliders.push({ x: hall.ox + dx, z: 3.1, r: 1.35 });
+  });
+
+  return { group: g, colliders, roomGroups,
+           bounds: { x0: -6.9, x1: 6.9, z0: -5.2, z1: 5.2 },
+           spawn: V3(0, 0, 4.6), heading: Math.PI };
+}
+
+/* ---------------- game controller ---------------- */
+const STAGE_BUILDERS = { world: buildWorld, shop: buildShop, fight: buildFight,
+  home: buildHome, inside: buildInside, bank: buildBank };
+const stages = {};
+let stage = 'title';
+let stageData = null;
+
+const player = { pos: V3(0, 0, 38), velY: 0, heading: Math.PI, speed: 0, grounded: true, radius: 0.42 };
+let hero = null, elephant = null, monster = null, police = null;
+const petActors = {};
+let camYaw = Math.PI, camPitch = 0.3, camDist = 6.4, camSnap = true;
+let lookYaw = Math.PI, lookPitch = -0.06;
+let hearts = 3, monsterHp = 3, sprayCooldown = 0, attackTimer = 3.2, spikeWarning = 0;
+let spikes = [];
+let bankRoom = 'main', hiding = false, chasing = false, chaseLeft = 0, policeTimer = 7, caught = false;
+let fieldAnnounced = false, transitioning = false, bannerTimer = 0, toastTimer = 0;
+let fightWon = false, elapsed = 0, fpsCount = 0, fpsValue = 0, fpsTimer = 0;
+
+const input = { x: 0, y: 0, keys: {}, joyActive: false };
+const isFP = () => stage === 'fight' || stage === 'bank';
+
+function ensureStage(name) {
+  if (!stages[name]) {
+    stages[name] = STAGE_BUILDERS[name]();
+    stages[name].group.visible = false;
+    scene.add(stages[name].group);
+  }
+  return stages[name];
+}
+function setMood(name) {
+  const moods = {
+    title:  { fog: [55, 200], fogColor: 0xcfe4f2, sun: 2.65, hemi: 0.62, indoor: 0, sky: true, exposure: 1.02 },
+    world:  { fog: [55, 200], fogColor: 0xcfe4f2, sun: 2.65, hemi: 0.62, indoor: 0, sky: true, exposure: 1.02 },
+    shop:   { fog: [30, 90], fogColor: 0xe8dcc4, sun: 1.1, hemi: 0.75, indoor: 34, sky: false, exposure: 1.05 },
+    fight:  { fog: [60, 220], fogColor: 0xd8e8f4, sun: 2.85, hemi: 0.66, indoor: 0, sky: true, exposure: 1.0 },
+    home:   { fog: [55, 200], fogColor: 0xcfe4f2, sun: 2.65, hemi: 0.62, indoor: 0, sky: true, exposure: 1.02 },
+    inside: { fog: [26, 80], fogColor: 0xe8dcc4, sun: 0.9, hemi: 0.8, indoor: 30, sky: false, exposure: 1.06 },
+    bank:   { fog: [34, 110], fogColor: 0xe6ddcb, sun: 1.0, hemi: 0.72, indoor: 44, sky: false, exposure: 1.08 }
+  };
+  const m = moods[name] || moods.world;
+  scene.fog.near = m.fog[0]; scene.fog.far = m.fog[1];
+  scene.fog.color.set(m.fogColor);
+  scene.background = m.sky ? null : new THREE.Color(m.fogColor);
+  sky.visible = m.sky;
+  sun.intensity = m.sun; hemi.intensity = m.hemi;
+  indoorLight.intensity = m.indoor;
+  renderer.toneMappingExposure = m.exposure;
+}
+function fadeTo(fn, holdMs = 650) {
+  if (transitioning) return;
+  transitioning = true;
+  $('fade').style.opacity = '1';
+  setTimeout(() => {
+    fn();
+    setTimeout(() => { $('fade').style.opacity = '0'; transitioning = false; }, holdMs);
+  }, 720);
+}
+function enterStage(name, opts = {}) {
+  Object.entries(stages).forEach(([n, s]) => { s.group.visible = n === name; });
+  stage = name;
+  stageData = ensureStage(name);
+  stageData.group.visible = true;
+  setMood(name);
+  if (!opts.keepPos) {
+    player.pos.copy(stageData.spawn);
+    player.heading = stageData.heading;
+    camYaw = stageData.heading;
+    lookYaw = stageData.heading;
+    lookPitch = name === 'fight' ? -0.05 : -0.02;
+  }
+  player.velY = 0;
+  camSnap = true;
+  camDist = name === 'inside' ? 4.3 : name === 'shop' ? 5.2 : 6.4;
+  camPitch = (name === 'shop' || name === 'inside') ? 0.14 : 0.3;
+  bannerTimer = 0; $('banner').classList.add('hidden');
+  if (name === 'bank') { bankRoom = 'main'; hiding = false; chasing = false; caught = false; policeTimer = 8; }
+  if (name === 'fight') setupFight();
+  if (name !== 'title') { S.stage = name; S.started = true; save(); }
+  placeActors(true);
+  refreshUI();
+}
+function setupFight() {
+  hearts = 3;
+  monsterHp = monsterMaxHp();
+  fightWon = false;
+  attackTimer = 3.4;
+  spikeWarning = 0;
+  spikes.forEach(s => scene.remove(s.mesh));
+  spikes = [];
+  if (monster) {
+    const color = MONSTER_COLORS[(S.round * 3 + S.monster) % MONSTER_COLORS.length];
+    monster.root.traverse(o => {
+      if (o.isMesh && o.material && o.material.name === 'monster_hide') {
+        o.material = o.material.clone();
+        o.material.color.set(color);
+      }
+    });
+    monster.root.visible = true;
+  }
+}
+function placeActors(snap = false) {
+  if (!hero) return;
+  hero.root.visible = stage !== 'fight' && stage !== 'bank' && stage !== 'title';
+  hero.root.position.set(player.pos.x, player.pos.y, player.pos.z);
+  hero.root.rotation.y = player.heading;
+  hero.root.scale.setScalar(1.08);
+  const showElephant = S.owned || stage === 'shop' || stage === 'title';
+  elephant.root.visible = showElephant && stage !== 'bank' && stage !== 'inside';
+  if (stage === 'shop' && !S.owned && stageData.pens) {
+    elephant.root.position.copy(stageData.pens.elephant);
+    elephant.root.rotation.y = 0.35;
+    elephant.root.scale.setScalar(0.92);
+  } else if (stage === 'fight') {
+    elephant.root.position.set(player.pos.x * 0.82 - 1.85, 0, player.pos.z - 3.7);
+    elephant.root.rotation.y = Math.PI - 0.28;
+    elephant.root.scale.setScalar(0.7);
+  } else if (stage === 'title') {
+    elephant.root.position.set(2.6, 0, 30);
+    elephant.root.rotation.y = 2.85;
+    elephant.root.scale.setScalar(0.95);
+  } else if (S.owned) {
+    elephant.root.scale.setScalar(0.88);
+    if (snap) {
+      elephant.root.position.set(player.pos.x + 2.5, 0, player.pos.z + 3.4);
+    }
+  }
+  Object.entries(petActors).forEach(([pet, actor]) => {
+    const owned = S.pets.includes(pet);
+    if (stage === 'shop' && stageData.pens) {
+      actor.root.visible = true;
+      actor.root.position.copy(stageData.pens[pet]);
+      actor.root.rotation.y = 2.9;
+    } else if ((stage === 'home' || stage === 'inside') && owned) {
+      actor.root.visible = true;
+      const spots = { cat: [-2.4, 1.8], dog: [2.6, 2.2], owl: [-3.4, -0.6] };
+      const base = stage === 'inside' ? V3(spots[pet][0], pet === 'owl' ? 0.9 : 0, spots[pet][1] - 1) : V3(spots[pet][0], 0, spots[pet][1] + 3);
+      actor.root.position.copy(base);
+      actor.root.rotation.y = 2.9;
+    } else {
+      actor.root.visible = false;
+    }
+  });
+  if (monster) monster.root.visible = stage === 'fight' && !fightWon;
+  if (police) police.root.visible = stage === 'bank';
+}
+
+/* ---------------- UI ---------------- */
+const heartSVG = filled => `<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.4 5c3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z" transform="scale(0.92) translate(1,0)" fill="${filled ? '#e05252' : 'rgba(255,255,255,.22)'}" stroke="${filled ? '#ff9d9d' : 'rgba(255,255,255,.4)'}" stroke-width="1.2"/></svg>`;
+function objectiveText() {
+  const nm = (S.name || 'friend').trim() || 'friend';
+  switch (stage) {
+    case 'world': {
+      const d = Math.max(0, 38 - player.pos.z);
+      if (d < 30) return `Walk to the field, ${nm}. ${Math.floor(d)} m of 44 m`;
+      if (d < 42) return 'The field. Keep walking to the pet shop.';
+      return 'The pet shop is right there.';
+    }
+    case 'shop':
+      if (!S.owned) return 'Walk in front of the elephant and tap Interact. It costs $0.';
+      return 'You have your elephant. Go to the field and fight, together.';
+    case 'fight': {
+      if (fightWon) return `Level ${level()} complete. Best friends win. Go home.`;
+      const mName = MONSTER_NAMES[(S.round * 3 + S.monster) % 6];
+      return `Level ${level()} - ${mName} monster ${S.monster + 1} of 3. Aim the crosshair, spray, dodge the spikes.`;
+    }
+    case 'home':
+      return S.land >= 6 ? 'All land is yours. The bank is open.' :
+        `Home. Land ${S.land} of 6. Fight, earn, buy land.`;
+    case 'inside': return 'Inside the house with your pets.';
+    case 'bank': {
+      if (chasing) return 'Police is chasing you. Run to another room or hide in the closet.';
+      if (hiding) return 'Inside the closet. Quiet. Wait for the police to pass.';
+      const need = [];
+      if (!S.bankKey) need.push('key (Office plant)');
+      if (!S.bankBox) need.push('box (Storage cabinet)');
+      if (!S.bankTools) need.push('tools (Hallway toolbox)');
+      const room = BANK_ROOMS.find(r => r.id === bankRoom).label;
+      return need.length ? `${room}. Find the ${need.join(', ')}.` : `${room}. You have everything. Open the vault.`;
+    }
+    default: return '';
+  }
+}
+function refreshUI() {
+  const inGame = stage !== 'title';
+  $('hud').classList.toggle('hidden', !inGame);
+  $('joy').classList.toggle('hidden', !inGame);
+  $('touch-btns').classList.toggle('hidden', !inGame);
+  $('progress-wrap').classList.toggle('hidden', stage !== 'world');
+  $('crosshair').classList.toggle('hidden', stage !== 'fight');
+  $('monster-bar').classList.toggle('hidden', !(stage === 'fight' && !fightWon));
+  $('action-btn').textContent = stage === 'fight' ? 'SPRAY' : 'USE';
+  $('money').textContent = '$' + S.money;
+  $('land-count').textContent = `Land ${S.land}/6`;
+  $('hearts').innerHTML = [0, 1, 2].map(i => heartSVG(i < hearts)).join('');
+  $('hearts').style.display = stage === 'fight' ? 'flex' : 'none';
+  $('objective-text').textContent = objectiveText();
+  if (stage === 'fight') {
+    $('monster-name').textContent =
+      `Level ${level()} ${MONSTER_NAMES[(S.round * 3 + S.monster) % 6]} Monster ${S.monster + 1}/3`;
+    $('monster-fill').style.width = (clamp(monsterHp / monsterMaxHp(), 0, 1) * 100) + '%';
+  }
+  $('chase-wrap').classList.toggle('hidden', !(stage === 'bank' && chasing));
+  refreshActions();
+}
+function banner(text, ms = 2600) {
+  const b = $('banner');
+  $('banner-text').textContent = text;
+  b.classList.remove('hidden', 'pop');
+  void b.offsetWidth;
+  b.classList.add('pop');
+  bannerTimer = ms / 1000;
+}
+function toast(text, ms = 3000) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.remove('hidden', 'show');
+  void t.offsetWidth;
+  t.classList.add('show');
+  toastTimer = ms / 1000;
+}
+function actionButton(label, cls, fn, sub = '') {
+  const b = document.createElement('button');
+  b.className = 'btn ' + cls;
+  b.innerHTML = label + (sub ? ` <span class="sub">${sub}</span>` : '');
+  b.addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
+  return b;
+}
+function refreshActions() {
+  const bar = $('action-bar');
+  bar.innerHTML = '';
+  const add = (...btns) => btns.forEach(b => bar.appendChild(b));
+  if (stage === 'shop') {
+    if (S.owned) add(actionButton('Go to field', 'btn-danger', () => fadeTo(() => enterStage('fight'))));
+    ['cat', 'dog', 'owl'].forEach(pet => {
+      const owned = S.pets.includes(pet);
+      const b = actionButton(
+        (owned ? 'Owned: ' : 'Buy ') + pet[0].toUpperCase() + pet.slice(1),
+        owned ? '' : 'btn-gold', () => buyPet(pet), owned ? '' : '$' + PET_PRICES[pet]);
+      b.disabled = owned;
+      add(b);
+    });
+    if (S.wonOnce) add(actionButton('Go home', '', () => fadeTo(() => enterStage('home'))));
+  } else if (stage === 'fight') {
+    if (fightWon) add(actionButton('Go home', 'btn-primary', () => fadeTo(() => enterStage('home'))));
+  } else if (stage === 'home') {
+    add(
+      actionButton('Go inside', '', () => fadeTo(() => enterStage('inside'))),
+      actionButton('See map', '', openMap),
+      actionButton(`Level ${level() + 1} fight`, 'btn-danger', () => {
+        S.round++; S.monster = 0; save();
+        fadeTo(() => enterStage('fight'));
+      }),
+      actionButton('Pet shop', '', () => fadeTo(() => enterStage('shop'))),
+      actionButton(S.land >= 6 ? 'Bank' : `Bank locked ${S.land}/6`,
+        S.land >= 6 ? 'btn-gold' : '', () => {
+          if (S.land < 6) { toast(`Finish all the land first. Land ${S.land} of 6.`); sfx.warn(); return; }
+          fadeTo(() => enterStage('bank'));
+        })
+    );
+  } else if (stage === 'inside') {
+    add(actionButton('Go outside', '', () => fadeTo(() => enterStage('home'))));
+  } else if (stage === 'bank') {
+    BANK_ROOMS.forEach(room => {
+      const b = actionButton(room.label, room.id === bankRoom ? 'btn-danger' : '',
+        () => goBankRoom(room.id));
+      add(b);
+    });
+    add(actionButton(hiding ? 'Come out of closet' : 'Hide in closet', 'btn-gold', toggleCloset));
+    add(actionButton('Go home', '', () => { chasing = false; hiding = false; fadeTo(() => enterStage('home')); }));
+  }
+  bar.classList.toggle('hidden', bar.children.length === 0);
+}
+function openMap() {
+  const ours = $('map-ours'), theirs = $('map-theirs');
+  ours.innerHTML = ''; theirs.innerHTML = '';
+  for (let i = 1; i <= 6; i++) {
+    const t = document.createElement('div');
+    t.className = 'map-tile' + (i <= S.land ? ' owned' : i === S.land + 1 ? ' next' : '');
+    t.textContent = i <= S.land ? `Land ${i}` : i === S.land + 1 ? `$${landPrice()}` : `Land ${i}`;
+    ours.appendChild(t);
+  }
+  for (let i = 1; i <= 6; i++) {
+    const t = document.createElement('div');
+    const beaten = i < level() || (i === level() && fightWon);
+    t.className = 'map-tile' + (beaten ? ' beaten' : i === level() ? ' current' : '');
+    t.textContent = beaten ? `Level ${i} done` : `Level ${i}`;
+    theirs.appendChild(t);
+  }
+  $('map-pets').textContent = 'Pets: ' + (S.pets.length ? S.pets.join(', ') : 'none yet');
+  const buy = $('buy-land-btn');
+  buy.textContent = S.land >= 6 ? 'All land is yours' : `Buy land - $${landPrice()}`;
+  buy.disabled = S.land >= 6;
+  $('map-screen').classList.remove('hidden');
+}
+function buyPet(pet) {
+  if (S.pets.includes(pet)) { toast(`You already have the ${pet}.`); return; }
+  if (S.money < PET_PRICES[pet]) {
+    toast(`The ${pet} costs $${PET_PRICES[pet]}. Fight monsters to earn more.`);
+    sfx.warn(); return;
+  }
+  S.money -= PET_PRICES[pet];
+  S.pets.push(pet);
+  save(); sfx.coin();
+  toast(`You got the ${pet}. A new friend.`);
+  particles.burst(player.pos.clone().add(V3(0, 1.4, 0)), 26, 0xf2c94c, 3.4);
+  placeActors(); refreshUI();
+}
+
+/* ---------------- interactions ---------------- */
+function currentInteract() {
+  if (stage === 'shop' && stageData.pens) {
+    const p = stageData.pens.elephant;
+    if (!S.owned && player.pos.distanceTo(V3(p.x, 0, p.z + 1.8)) < 3.4) {
+      return { label: 'Get the elephant - $0', fn: getElephant };
+    }
+    for (const pet of ['cat', 'dog', 'owl']) {
+      const pp = stageData.pens[pet];
+      if (!S.pets.includes(pet) && player.pos.distanceTo(V3(pp.x, 0, pp.z + 1.8)) < 3) {
+        return { label: `Buy ${pet} - $${PET_PRICES[pet]}`, fn: () => buyPet(pet) };
+      }
+    }
+  }
+  if (stage === 'home' && player.pos.distanceTo(V3(0, 0, -2.6)) < 3.2) {
+    return { label: 'Go inside', fn: () => fadeTo(() => enterStage('inside')) };
+  }
+  if (stage === 'bank') {
+    const rg = stageData.roomGroups[bankRoom];
+    const near = (x, z, r = 2.6) => player.pos.distanceTo(V3(rg.ox + x, 0, z)) < r;
+    if (bankRoom === 'office' && !S.bankKey && near(-4.6, -3.4)) {
+      return { label: 'Search the plant', fn: () => foundItem('bankKey', 'Found the vault key in the plant.') };
+    }
+    if (bankRoom === 'storage' && !S.bankBox && near(-3.2, -4.3)) {
+      return { label: 'Open the cabinet', fn: () => foundItem('bankBox', 'Found the treasure box in the cabinet.') };
+    }
+    if (bankRoom === 'hall' && !S.bankTools && near(6.8, -2.1, 2.9)) {
+      return { label: 'Open the toolbox', fn: () => foundItem('bankTools', 'Found the tools in the toolbox.') };
+    }
+    const closetSpots = { main: [-6.2, -3.7], office: [-6.2, 3.7], storage: [6.2, -3.7], hall: [-7.6, -1.9] };
+    const cs = closetSpots[bankRoom];
+    if (cs && near(cs[0], cs[1], 3)) {
+      return { label: hiding ? 'Come out of the closet' : 'Hide in the closet', fn: toggleCloset };
+    }
+    if (bankRoom === 'main' && near(0, -3.4, 3.2)) {
+      return { label: S.bankLooted ? 'Vault (already opened)' : 'Open the vault', fn: openVault };
+    }
+  }
+  return null;
+}
+function getElephant() {
+  S.owned = true; save();
+  sfx.good();
+  banner('You got the elephant. Best friends now.');
+  particles.burst(elephant.root.position.clone().add(V3(0, 2.2, 0)), 42, 0xf2c94c, 4.2);
+  placeActors(); refreshUI();
+}
+function foundItem(flag, text) {
+  S[flag] = true; save();
+  sfx.coin();
+  banner(text);
+  particles.burst(player.pos.clone().add(V3(0, 1.5, 0)), 30, 0xf2c94c, 3.6);
+  refreshUI();
+}
+function openVault() {
+  if (S.bankLooted) { toast('The vault is empty. You already took the treasure.'); return; }
+  const need = [];
+  if (!S.bankKey) need.push('key');
+  if (!S.bankBox) need.push('box');
+  if (!S.bankTools) need.push('tools');
+  if (need.length) {
+    toast(`Locked. You still need: ${need.join(', ')}.`);
+    sfx.warn(); return;
+  }
+  S.bankLooted = true;
+  S.money += 500;
+  save(); sfx.coin();
+  banner('Vault opened. $500. Teamwork wins again.', 3800);
+  const rg = stageData.roomGroups.main;
+  particles.burst(V3(rg.ox, 1.8, -4.6), 90, 0xf2c94c, 5.5, 1.3);
+  refreshUI();
+}
+function toggleCloset() {
+  hiding = !hiding;
+  if (hiding && chasing) {
+    chasing = false;
+    banner('Hidden. The police lost you.', 2200);
+    policeTimer = rand(8, 12);
+    sfx.good();
+  } else {
+    toast(hiding ? 'Inside the closet. Dark and quiet.' : 'You came out of the closet.');
+  }
+  refreshUI();
+}
+function goBankRoom(roomId) {
+  if (roomId === bankRoom) return;
+  const wasChasing = chasing;
+  bankRoom = roomId;
+  hiding = false;
+  const rg = stageData.roomGroups[roomId];
+  player.pos.set(rg.ox + (roomId === 'hall' ? -7.5 : 0), 0, roomId === 'hall' ? 0 : 4.4);
+  lookYaw = Math.PI;
+  if (wasChasing) {
+    chasing = false;
+    banner('You ran to another room. The police lost you.', 2400);
+    policeTimer = rand(8, 12);
+    sfx.good();
+  }
+  placePolice();
+  refreshUI();
+}
+function placePolice() {
+  if (!police || !stageData.roomGroups) return;
+  const rg = stageData.roomGroups[bankRoom];
+  police.root.position.set(rg.ox + rand(-3.5, 3.5), 0, -3.4);
+  police.root.rotation.y = 0;
+}
+function doAction() {
+  if (transitioning) return;
+  if (stage === 'fight') { spray(); return; }
+  const it = currentInteract();
+  if (it) it.fn();
+  else if (stage === 'shop' && !S.owned) {
+    toast('Go in front of the elephant first.');
+  }
+}
+function doJump() {
+  if (player.grounded && !isFP()) {
+    player.velY = 5.4;
+    player.grounded = false;
+    sfx.jump();
+  }
+}
+
+/* ---------------- fight logic ---------------- */
+function monsterPos() {
+  const t = elapsed;
+  const speed = 0.55 + S.round * 0.16;
+  const x = Math.sin(t * speed) * (3.6 + Math.min(2.4, S.round * 0.5));
+  return V3(x, 0, -6.9 - Math.min(2, S.round * 0.4));
+}
+function aimDirection() {
+  return V3(Math.sin(lookYaw) * Math.cos(lookPitch), Math.sin(lookPitch),
+           Math.cos(lookYaw) * Math.cos(lookPitch)).normalize();
+}
+function isAimed() {
+  if (!monster || fightWon) return false;
+  const eye = V3(player.pos.x, 1.55, player.pos.z);
+  const target = monsterPos().add(V3(0, 1.7, 0));
+  const to = target.sub(eye).normalize();
+  return aimDirection().angleTo(to) < 0.16;
+}
+function spray() {
+  if (fightWon || sprayCooldown > 0 || transitioning) return;
+  sprayCooldown = 0.42;
+  sfx.spray();
+  elephant.hopY = 0.22;
+  if (elephant.parts.trunk0) elephant.trunkLift = -0.85;
+  const origin = elephant.root.position.clone().add(V3(0, 1.9, -1.5));
+  const dir = aimDirection();
+  particles.spawn(origin, dir, 46, 0x7fd4ff, 17, 0.16, 0.85, -3.5, 0.16);
+  particles.spawn(origin, dir, 18, 0xd8f4ff, 13, 0.3, 0.7, -3, 0.13);
+  if (isAimed()) {
+    monsterHp--;
+    const mp = monsterPos().add(V3(0, 1.9, 0));
+    particles.burst(mp, 22, 0xbfe8ff, 3.6, 0.7);
+    if (monsterHp <= 0) defeatMonster();
+    else refreshUI();
+  }
+}
+function defeatMonster() {
+  const gain = reward();
+  S.money += gain;
+  const mp = monsterPos().add(V3(0, 1.8, 0));
+  particles.burst(mp, 60, 0xf2c94c, 5, 1.1);
+  particles.burst(mp, 34, 0xffffff, 3.6, 0.9);
+  sfx.coin();
+  S.monster++;
+  if (S.monster >= 3) {
+    fightWon = true;
+    S.monster = 0;
+    S.wonOnce = true;
+    if (monster) monster.root.visible = false;
+    banner(`Level ${level()} complete. +$${gain}. Best friends win.`, 3600);
+  } else {
+    monsterHp = monsterMaxHp();
+    attackTimer = Math.max(attackTimer, 2.6);
+    banner(`Monster down. +$${gain}. Next one coming.`, 2400);
+    setupFightKeepHearts();
+  }
+  save();
+  refreshUI();
+}
+function setupFightKeepHearts() {
+  const color = MONSTER_COLORS[(S.round * 3 + S.monster) % MONSTER_COLORS.length];
+  if (monster) monster.root.traverse(o => {
+    if (o.isMesh && o.material && o.material.name === 'monster_hide') {
+      o.material = o.material.clone();
+      o.material.color.set(color);
+    }
+  });
+}
+function launchSpikes() {
+  const from = monsterPos().add(V3(0, 2.1, 0));
+  const targetX = player.pos.x;
+  for (let i = -1; i <= 1; i++) {
+    const mesh = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.85, 10),
+      std(0x3a3f46, 0.35, 0.6));
+    mesh.castShadow = true;
+    mesh.position.copy(from).add(V3(i * 0.5, Math.abs(i) * -0.2, 0));
+    scene.add(mesh);
+    spikes.push({ mesh, from: mesh.position.clone(),
+      to: V3(targetX + i * 0.85, 1.25, player.pos.z), t: 0,
+      dur: Math.max(0.75, 1.25 - S.round * 0.09) });
+  }
+  sfx.warn();
+}
+function hurtPlayer() {
+  hearts--;
+  sfx.hurt();
+  $('hurt').style.opacity = '1';
+  setTimeout(() => { $('hurt').style.opacity = '0'; }, 260);
+  if (hearts <= 0) {
+    hearts = 3;
+    monsterHp = monsterMaxHp();
+    banner('Ouch. Hearts back to 3. Try again, together.', 3000);
+  } else {
+    toast(`A spike hit you. ${hearts} heart${hearts === 1 ? '' : 's'} left. Move to dodge.`);
+  }
+  refreshUI();
+}
+function updateFight(dt) {
+  if (fightWon) return;
+  const mp = monsterPos();
+  if (monster) {
+    monster.root.position.copy(mp);
+    if (spikeWarning <= 0) monster.root.scale.setScalar(1.22);
+    monster.root.rotation.y = Math.atan2(player.pos.x - mp.x, player.pos.z - mp.z);
+    animateActor(monster, dt, 1.6, elapsed);
+  }
+  sprayCooldown = Math.max(0, sprayCooldown - dt);
+  if (elephant.hopY > 0) elephant.hopY = Math.max(0, elephant.hopY - dt * 0.9);
+  elephant.trunkLift = lerp(elephant.trunkLift || 0, 0, dt * 3);
+  animateActor(elephant, dt, 0, elapsed);
+  // monster spike attacks
+  if (spikeWarning > 0) {
+    spikeWarning -= dt;
+    if (monster) monster.root.scale.setScalar(1.22 + Math.sin(elapsed * 26) * 0.04);
+    if (spikeWarning <= 0) {
+      if (monster) monster.root.scale.setScalar(1.22);
+      launchSpikes();
+      attackTimer = Math.max(2.2, 4.2 - S.round * 0.35);
+    }
+  } else {
+    attackTimer -= dt;
+    if (attackTimer <= 0) {
+      spikeWarning = 0.95;
+      banner('Spikes coming. Move to dodge.', 1100);
+      sfx.warn();
+    }
+  }
+  for (let i = spikes.length - 1; i >= 0; i--) {
+    const s = spikes[i];
+    s.t += dt / s.dur;
+    s.mesh.position.lerpVectors(s.from, s.to, Math.min(1, s.t));
+    s.mesh.lookAt(s.to);
+    s.mesh.rotateX(Math.PI / 2);
+    if (s.t >= 1) {
+      scene.remove(s.mesh);
+      spikes.splice(i, 1);
+      if (Math.abs(player.pos.x - s.to.x) < 0.62) hurtPlayer();
+      else particles.burst(s.to, 8, 0x9fb0bc, 2, 0.5);
+    }
+  }
+  $('crosshair').classList.toggle('aimed', isAimed());
+}
+
+/* ---------------- bank logic ---------------- */
+function updateBank(dt) {
+  if (!police) return;
+  const rg = stageData.roomGroups[bankRoom];
+  if (chasing) {
+    chaseLeft -= dt;
+    $('chase-fill').style.width = (clamp(chaseLeft / 5, 0, 1) * 100) + '%';
+    const to = player.pos.clone().sub(police.root.position); to.y = 0;
+    const dist = to.length();
+    if (dist > 0.9) {
+      to.normalize();
+      police.root.position.add(to.multiplyScalar(dt * 3.1));
+      police.root.rotation.y = Math.atan2(to.x, to.z);
+    }
+    animateActor(police, dt, 4.2, elapsed);
+    if (chaseLeft <= 0 && !caught) {
+      caught = true;
+      chasing = false;
+      S.money = Math.max(0, S.money - 10);
+      save(); sfx.caught();
+      banner('Caught. The police took $10. Back home.', 3400);
+      refreshUI();
+      setTimeout(() => fadeTo(() => enterStage('home')), 900);
+    }
+  } else {
+    // patrol pace
+    const pace = Math.sin(elapsed * 0.42) * 3.4;
+    police.root.position.x = rg.ox + pace;
+    police.root.position.z = -3.4 + Math.cos(elapsed * 0.42) * 0.7;
+    police.root.rotation.y = Math.cos(elapsed * 0.42) > 0 ? Math.PI / 2 : -Math.PI / 2;
+    animateActor(police, dt, 1.5, elapsed);
+    if (!hiding && !caught) {
+      policeTimer -= dt;
+      if (policeTimer <= 0) {
+        chasing = true;
+        chaseLeft = 5;
+        banner('The police saw you. Run or hide.', 2400);
+        sfx.warn();
+        refreshUI();
+      }
+    }
+  }
+}
+
+/* ---------------- movement + collision ---------------- */
+function collide(pos) {
+  const b = stage === 'bank'
+    ? (() => { const rg = stageData.roomGroups[bankRoom];
+        return { x0: rg.ox - rg.W / 2 + 0.55, x1: rg.ox + rg.W / 2 - 0.55, z0: -rg.D / 2 + 0.55, z1: rg.D / 2 - 0.55 }; })()
+    : stageData.bounds;
+  pos.x = clamp(pos.x, b.x0, b.x1);
+  pos.z = clamp(pos.z, b.z0, b.z1);
+  (stageData.colliders || []).forEach(c => {
+    const dx = pos.x - c.x, dz = pos.z - c.z;
+    const d2 = dx * dx + dz * dz, min = c.r + player.radius;
+    if (d2 < min * min && d2 > 0.0001) {
+      const d = Math.sqrt(d2);
+      pos.x = c.x + dx / d * min;
+      pos.z = c.z + dz / d * min;
+    }
+  });
+}
+function updatePlayer(dt) {
+  let ix = input.x, iy = input.y;
+  const k = input.keys;
+  if (k['arrowleft'] || k['a']) ix -= 1;
+  if (k['arrowright'] || k['d']) ix += 1;
+  if (k['arrowup'] || k['w']) iy -= 1;
+  if (k['arrowdown'] || k['s']) iy += 1;
+  const mag = Math.hypot(ix, iy);
+  if (mag > 1) { ix /= mag; iy /= mag; }
+  const running = k['shift'] ? 1.55 : 1;
+
+  if (stage === 'fight') {
+    // strafe to dodge (joystick / A,D); arrows and drag aim
+    const strafe = input.x + (k['a'] ? -1 : 0) + (k['d'] ? 1 : 0);
+    player.pos.x = clamp(player.pos.x + clamp(strafe,-1,1) * 6.4 * dt * running, -8, 8);
+    if (k['arrowleft']) lookYaw += dt * 1.5;
+    if (k['arrowright']) lookYaw -= dt * 1.5;
+    if (k['arrowup']) lookPitch = clamp(lookPitch + dt * 1.1, -0.5, 0.55);
+    if (k['arrowdown']) lookPitch = clamp(lookPitch - dt * 1.1, -0.5, 0.55);
+    player.speed = Math.abs(strafe) * 6.4;
+    return;
+  }
+  const yaw = isFP() ? lookYaw : camYaw;
+  const fwd = V3(Math.sin(yaw), 0, Math.cos(yaw));
+  const right = V3(fwd.z, 0, -fwd.x).multiplyScalar(-1);
+  // input.y: -1 = push forward (joystick up / W). Forward on screen = -fwd when heading PI... 
+  // fwd points where the character faces; screen-forward is fwd.
+  const move = V3(0, 0, 0)
+    .add(fwd.clone().multiplyScalar(-iy))
+    .add(right.multiplyScalar(ix));
+  const moveMag = Math.min(1, Math.hypot(ix, iy));
+  const speed = (isFP() ? 4.6 : 5.6) * running * (hiding ? 0 : 1);
+  if (moveMag > 0.08 && move.lengthSq() > 0.0001) {
+    move.normalize().multiplyScalar(speed * moveMag * dt);
+    player.pos.add(move);
+    if (!isFP()) {
+      const targetHeading = Math.atan2(move.x, move.z);
+      let diff = targetHeading - player.heading;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      player.heading += diff * Math.min(1, dt * 11);
+    }
+    player.speed = speed * moveMag;
+  } else {
+    player.speed = lerp(player.speed, 0, dt * 9);
+  }
+  // gravity + jump
+  if (!player.grounded || player.pos.y > 0) {
+    player.velY -= 15.5 * dt;
+    player.pos.y += player.velY * dt;
+    if (player.pos.y <= 0) { player.pos.y = 0; player.velY = 0; player.grounded = true; }
+  }
+  collide(player.pos);
+  if (hero) {
+    hero.root.position.set(player.pos.x, player.pos.y, player.pos.z);
+    hero.root.rotation.y = player.heading;
+    animateActor(hero, dt, player.speed, elapsed);
+  }
+  // elephant follows its friend
+  if (S.owned && elephant.root.visible && stage !== 'fight' && stage !== 'shop') {
+    const back = V3(player.pos.x - Math.sin(player.heading) * 3.6 + Math.cos(player.heading) * 2.5, 0,
+                    player.pos.z - Math.cos(player.heading) * 3.6 - Math.sin(player.heading) * 2.5);
+    const d = back.clone().sub(elephant.root.position); d.y = 0;
+    const dist = d.length();
+    if (dist > 0.35) {
+      const step = Math.min(dist, dt * (2.2 + dist * 1.15));
+      elephant.root.position.add(d.normalize().multiplyScalar(step));
+      elephant.root.rotation.y = Math.atan2(d.x, d.z);
+      animateActor(elephant, dt, clamp(dist * 1.6, 0, 4.4), elapsed);
+    } else {
+      animateActor(elephant, dt, 0, elapsed);
+    }
+  } else if (elephant.root.visible && stage === 'shop') {
+    animateActor(elephant, dt, 0, elapsed);
+  }
+  Object.values(petActors).forEach(a => {
+    if (a.root.visible) animateActor(a, dt, 0, elapsed);
+  });
+}
+function updateWorld(dt) {
+  const dist = 38 - player.pos.z;
+  $('progress-fill').style.width = (clamp(dist / 44, 0, 1) * 100) + '%';
+  $('progress-label').textContent = `${Math.max(0, Math.floor(dist))} m`;
+  $('objective-text').textContent = (dist >= 16 && dist < 30)
+    ? 'Field ahead. Keep walking.' : objectiveText();
+  if (dist >= 30 && !fieldAnnounced) {
+    fieldAnnounced = true;
+    banner('The soccer field. The pet shop is just past it.', 3000);
+    sfx.good();
+  }
+  if (stageData.windmill) stageData.windmill.rotation.z += dt * 0.85;
+  if (player.pos.z <= -6.4 && !transitioning) {
+    fadeTo(() => enterStage('shop'), 900);
+  }
+}
+
+/* ---------------- camera ---------------- */
+function updateCamera(dt) {
+  if (stage === 'title') {
+    const t = elapsed * 0.09;
+    camera.position.set(Math.sin(t) * 9.5, 3.1 + Math.sin(elapsed * 0.24) * 0.5, 30 + Math.cos(t) * 9.5);
+    camera.lookAt(0.8, 1.25, 30.5);
+    if (hero) {
+      hero.root.visible = true;
+      hero.root.position.set(-0.6, 0, 30.5);
+      hero.root.rotation.y = 2.75;
+      animateActor(hero, dt, 0, elapsed);
+    }
+    if (elephant) animateActor(elephant, dt, 0, elapsed);
+    return;
+  }
+  if (isFP()) {
+    const bobY = player.speed > 0.4 ? Math.sin(elapsed * 9.5) * 0.035 : 0;
+    const eyeH = stage === 'fight' ? 1.62 : 1.42;
+    camera.position.set(player.pos.x, eyeH + bobY, player.pos.z);
+    const dir = aimDirection();
+    camera.lookAt(camera.position.clone().add(dir));
+    indoorLight.position.set(player.pos.x, 3.6, player.pos.z);
+    return;
+  }
+  // third person with smoothing + inertia
+  const back = V3(Math.sin(camYaw), 0, Math.cos(camYaw)).multiplyScalar(-camDist);
+  const desired = V3(player.pos.x + back.x, 2.75 + camPitch * 4.2, player.pos.z + back.z);
+  desired.y = Math.max(1.15, desired.y);
+  if (stage === 'shop' || stage === 'inside') {
+    const b = stageData.bounds;
+    desired.x = clamp(desired.x, b.x0 - 0.4, b.x1 + 0.4);
+    desired.z = clamp(desired.z, b.z0 - 0.4, b.z1 + 0.4);
+    desired.y = Math.min(desired.y, stage === 'inside' ? 2.25 : 2.7);
+  }
+  camera.position.lerp(desired, camSnap ? 1 : Math.min(1, dt * 5.2));
+  camSnap = false;
+  const look = V3(player.pos.x, 1.45 + player.pos.y, player.pos.z);
+  camera.lookAt(look);
+  indoorLight.position.set(player.pos.x, 3.7, player.pos.z);
+  // sun shadow follows the player
+  sun.position.set(player.pos.x + 34, 46, player.pos.z - 30);
+  sun.target.position.copy(player.pos);
+}
+
+/* ---------------- main loop: fixed timestep ---------------- */
+const STEP = 1 / 60;
+let accumulator = 0, lastTime = performance.now();
+function simulate(dt) {
+  elapsed += dt;
+  if (stage !== 'title') {
+    updatePlayer(dt);
+    if (stage === 'world') updateWorld(dt);
+    if (stage === 'fight') updateFight(dt);
+    if (stage === 'bank') updateBank(dt);
+    // interact prompt
+    const it = currentInteract();
+    const prompt = $('prompt');
+    if (it) {
+      $('prompt-text').textContent = it.label;
+      prompt.classList.remove('hidden');
+    } else prompt.classList.add('hidden');
+    if (stage === 'bank' || stage === 'shop' || stage === 'home') {
+      $('objective-text').textContent = objectiveText();
+    }
+  }
+  particles.update(dt);
+  if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) $('banner').classList.add('hidden'); }
+  if (toastTimer > 0) {
+    toastTimer -= dt;
+    if (toastTimer <= 0) $('toast').classList.remove('show');
+  }
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - lastTime) / 1000;
+  lastTime = now;
+  dt = Math.min(dt, 0.1);
+  accumulator += dt;
+  while (accumulator >= STEP) {
+    simulate(STEP);
+    accumulator -= STEP;
+  }
+  updateCamera(dt);
+  renderer.render(scene, camera);
+  fpsCount++; fpsTimer += dt;
+  if (fpsTimer >= 1) { fpsValue = fpsCount; fpsCount = 0; fpsTimer = 0; }
+}
+
+/* ---------------- input: keyboard, joystick, drag-look ---------------- */
+addEventListener('keydown', e => {
+  const key = e.key.toLowerCase();
+  input.keys[key] = true;
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) e.preventDefault();
+  if (key === ' ' || key === 'enter') { if (stage !== 'title') doAction(); }
+  if (key === 'e') doAction();
+  if (key === 'j') doJump();
+  if (key === 'escape') {
+    $('map-screen').classList.add('hidden');
+    $('menu-screen').classList.add('hidden');
+  }
+});
+addEventListener('keyup', e => { input.keys[e.key.toLowerCase()] = false; });
+
+const joy = $('joy'), joyKnob = $('joy-knob');
+let joyId = null;
+function joySet(dx, dy) {
+  const r = 44, mag = Math.hypot(dx, dy);
+  const cl = mag > r ? r / mag : 1;
+  joyKnob.style.transform = `translate(calc(-50% + ${dx * cl}px), calc(-50% + ${dy * cl}px))`;
+  input.x = clamp(dx / r, -1, 1);
+  input.y = clamp(dy / r, -1, 1);
+  if (Math.hypot(input.x, input.y) < 0.14) { input.x = 0; input.y = 0; }
+}
+joy.addEventListener('pointerdown', e => {
+  joyId = e.pointerId;
+  joy.setPointerCapture(joyId);
+  const rect = joy.getBoundingClientRect();
+  joySet(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+  e.preventDefault();
+});
+joy.addEventListener('pointermove', e => {
+  if (e.pointerId !== joyId) return;
+  const rect = joy.getBoundingClientRect();
+  joySet(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+});
+const joyEnd = e => {
+  if (e.pointerId !== joyId) return;
+  joyId = null; input.x = 0; input.y = 0;
+  joyKnob.style.transform = 'translate(-50%, -50%)';
+};
+joy.addEventListener('pointerup', joyEnd);
+joy.addEventListener('pointercancel', joyEnd);
+
+let dragId = null, dragX = 0, dragY = 0;
+canvas.addEventListener('pointerdown', e => {
+  dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY;
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== dragId) return;
+  const dx = e.clientX - dragX, dy = e.clientY - dragY;
+  dragX = e.clientX; dragY = e.clientY;
+  if (isFP()) {
+    lookYaw -= dx * 0.0042;
+    lookPitch = clamp(lookPitch - dy * 0.0038, -0.55, 0.6);
+  } else if (stage !== 'title') {
+    camYaw -= dx * 0.005;
+    camPitch = clamp(camPitch + dy * 0.003, -0.12, 0.85);
+  }
+});
+const dragEnd = e => { if (e.pointerId === dragId) dragId = null; };
+canvas.addEventListener('pointerup', dragEnd);
+canvas.addEventListener('pointercancel', dragEnd);
+canvas.addEventListener('wheel', e => {
+  if (!isFP() && stage !== 'title') camDist = clamp(camDist + e.deltaY * 0.01, 4.5, 12);
+}, { passive: true });
+
+$('action-btn').addEventListener('pointerdown', e => { e.preventDefault(); doAction(); });
+$('jump-btn').addEventListener('pointerdown', e => { e.preventDefault(); doJump(); });
+$('prompt').addEventListener('pointerdown', e => { e.preventDefault(); doAction(); });
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+/* ---------------- title / menu wiring ---------------- */
+function startGame(continueSave) {
+  const nameInput = $('name-input').value.trim();
+  if (!continueSave) {
+    if (!nameInput) {
+      $('load-status').textContent = 'Type your name first, then go to the world.';
+      $('name-input').focus();
+      return;
+    }
+    const keepName = nameInput;
+    S = freshState();
+    S.name = keepName;
+    fieldAnnounced = false;
+  } else if (nameInput) {
+    S.name = nameInput;
+  }
+  S.started = true;
+  save();
+  $('title-screen').classList.add('hidden');
+  const target = continueSave && S.stage && S.stage !== 'title' ? S.stage : 'world';
+  if (target === 'fight' && !S.owned) { enterStage('shop'); return; }
+  if (target === 'bank' && S.land < 6) { enterStage('home'); return; }
+  enterStage(target);
+  if (target === 'world') banner(`Hello ${S.name}. Walk to the field.`, 3200);
+}
+$('start-btn').addEventListener('click', () => startGame(false));
+$('continue-btn').addEventListener('click', () => startGame(true));
+$('reset-btn').addEventListener('click', () => {
+  const name = $('name-input').value.trim() || S.name;
+  S = freshState(); S.name = name; fieldAnnounced = false;
+  save();
+  $('load-status').textContent = 'Fresh start. Press Go to world.';
+  refreshTitleButtons();
+});
+$('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startGame(false);
+  e.stopPropagation();
+});
+$('name-input').addEventListener('keyup', e => e.stopPropagation());
+$('pause-btn').addEventListener('click', () => { $('menu-stats').textContent = `${S.name} - $${S.money} - Land ${S.land}/6 - Level ${level()}`; $('menu-screen').classList.remove('hidden'); });
+$('resume-btn').addEventListener('click', () => $('menu-screen').classList.add('hidden'));
+$('menu-home-btn').addEventListener('click', () => {
+  $('menu-screen').classList.add('hidden');
+  if (S.owned) fadeTo(() => enterStage('home'));
+  else toast('Get the elephant first.');
+});
+$('menu-reset-btn').addEventListener('click', () => {
+  $('menu-screen').classList.add('hidden');
+  const name = S.name;
+  S = freshState(); S.name = name; fieldAnnounced = false;
+  save();
+  fadeTo(() => enterStage('world'));
+});
+$('buy-land-btn').addEventListener('click', () => {
+  if (S.land >= 6) return;
+  const price = landPrice();
+  if (S.money < price) {
+    toast(`Land costs $${price}. You have $${S.money}. Fight more monsters.`);
+    sfx.warn(); return;
+  }
+  S.money -= price;
+  S.land++;
+  save(); sfx.coin();
+  toast(S.land >= 6 ? 'All 6 land is yours. The bank is open.' : `Land ${S.land} of 6 is yours.`);
+  openMap();
+  refreshUI();
+});
+$('map-close-btn').addEventListener('click', () => $('map-screen').classList.add('hidden'));
+function refreshTitleButtons() {
+  const hasSave = S.started && S.name;
+  $('continue-btn').classList.toggle('hidden', !hasSave);
+  $('reset-btn').classList.toggle('hidden', !hasSave);
+  if (S.name) $('name-input').value = S.name;
+}
+
+/* ---------------- boot ---------------- */
+async function boot() {
+  $('load-status').textContent = 'Loading Blender models...';
+  await loadAssets((done, total) => {
+    $('load-status').textContent = `Loading Blender models... ${done} of ${total}`;
+  });
+  hero = makeActor('hero');
+  elephant = makeActor('elephant');
+  monster = makeActor('monster');
+  police = makeActor('police');
+  ['cat', 'dog', 'owl'].forEach(pet => { petActors[pet] = makeActor(pet); });
+  [hero, elephant, monster, police, ...Object.values(petActors)]
+    .forEach(a => scene.add(a.root));
+  ensureStage('world');
+  Object.entries(stages).forEach(([n, s]) => { s.group.visible = n === 'world'; });
+  stageData = stages.world;
+  setMood('title');
+  placeActors(true);
+  refreshTitleButtons();
+  $('load-status').textContent = 'Ready. Type your name and go to the world.';
+  $('start-btn').disabled = false;
+  requestAnimationFrame(frame);
+}
+$('start-btn').disabled = true;
+boot();
+
+/* ---------------- test / debug hook ---------------- */
+window.__FVM = {
+  get state() { return S; },
+  get stage() { return stage; },
+  get fps() { return fpsValue; },
+  get camera() { return camera.position.toArray(); },
+  get player() { return player.pos.toArray(); },
+  get ready() { return assetsReady && !!hero; },
+  goto(name) {
+    $('title-screen').classList.add('hidden');
+    if (!S.name) S.name = 'Tester';
+    enterStage(name);
+    return stage;
+  },
+  give(money, land) {
+    if (typeof money === 'number') S.money = money;
+    if (typeof land === 'number') S.land = land;
+    S.owned = true; S.wonOnce = true;
+    save(); refreshUI();
+    return { money: S.money, land: S.land };
+  },
+  setPlayer(x, z, heading) {
+    player.pos.set(x, 0, z);
+    if (typeof heading === 'number') { player.heading = heading; camYaw = heading; lookYaw = heading; }
+  },
+  aimAtMonster() {
+    const eye = V3(player.pos.x, 1.55, player.pos.z);
+    const target = monsterPos().add(V3(0, 1.7, 0));
+    const d = target.sub(eye);
+    lookYaw = Math.atan2(d.x, d.z);
+    lookPitch = Math.asin(clamp(d.y / d.length(), -1, 1));
+    return isAimed();
+  },
+  spray, doAction, goBankRoom,
+  winFight() {
+    let guard = 0;
+    while (!fightWon && guard++ < 40) { this.aimAtMonster(); sprayCooldown = 0; spray(); }
+    return { fightWon, money: S.money };
+  },
+  version: '1.0.0'
+};

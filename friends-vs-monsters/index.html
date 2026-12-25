@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Friends Versus Monsters</title>
+<meta name="description" content="A 3D adventure built with Blender and Three.js. Walk the world, befriend an elephant, out-spray the monsters, buy land and sneak through the bank. Best friends win by working together.">
+<meta name="theme-color" content="#0e1a24">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1a24'/%3E%3Ccircle cx='24' cy='26' r='9' fill='%234da653'/%3E%3Ccircle cx='43' cy='24' r='7' fill='%238e6cc8'/%3E%3Cpath d='M14 50 Q32 38 50 50 L50 56 L14 56 Z' fill='%23f2c94c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vignette"></div>
+<div id="fade"></div>
+<div id="hurt"></div>
+
+<!-- HUD -->
+<header id="hud" class="hidden">
+  <div id="hud-left">
+    <div class="pill" id="money-pill" title="Money">
+      <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="9" fill="#f2c94c" stroke="#b8860b" stroke-width="1.6"/><text x="12" y="16.5" text-anchor="middle" font-size="12" font-weight="800" fill="#7a5a00">$</text></svg>
+      <span id="money">$0</span>
+    </div>
+    <div class="pill" id="land-pill" title="Land owned">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M3 20 L9 8 L13 14 L16 10 L21 20 Z" fill="#4da653"/><circle cx="18" cy="6" r="2.6" fill="#f2c94c"/></svg>
+      <span id="land-count">Land 1/6</span>
+    </div>
+  </div>
+  <div id="objective"><span id="objective-text"></span></div>
+  <div id="hud-right">
+    <div id="hearts" aria-label="Health"></div>
+    <button id="pause-btn" class="icon-btn" aria-label="Menu">
+      <svg viewBox="0 0 24 24" class="ico"><rect x="5" y="5" width="4.5" height="14" rx="1.4" fill="currentColor"/><rect x="14.5" y="5" width="4.5" height="14" rx="1.4" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<div id="progress-wrap" class="hidden">
+  <div id="progress-label">World</div>
+  <div id="progress-track"><div id="progress-fill"></div><div id="progress-marker"></div></div>
+</div>
+
+<div id="banner" class="hidden"><span id="banner-text"></span></div>
+<div id="crosshair" class="hidden"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="13" fill="none" stroke-width="2.4"/><path d="M24 2 V14 M24 34 V46 M2 24 H14 M34 24 H46" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+<div id="monster-bar" class="hidden">
+  <div id="monster-name">Monster</div>
+  <div id="monster-track"><div id="monster-fill"></div></div>
+</div>
+<div id="chase-wrap" class="hidden">
+  <div id="chase-label">Police is chasing you. Run to another room or hide in the closet.</div>
+  <div id="chase-track"><div id="chase-fill"></div></div>
+</div>
+<div id="prompt" class="hidden"><kbd id="prompt-key">E</kbd><span id="prompt-text"></span></div>
+
+<!-- Touch controls -->
+<div id="joy" class="hidden" aria-label="Move joystick"><div id="joy-knob"></div></div>
+<div id="touch-btns" class="hidden">
+  <button id="action-btn" class="round-btn action">SPRAY</button>
+  <button id="jump-btn" class="round-btn">JUMP</button>
+</div>
+
+<!-- Context action bar (menus inside stages) -->
+<nav id="action-bar" class="hidden"></nav>
+
+<!-- Title screen -->
+<section id="title-screen">
+  <div class="title-card">
+    <div class="title-kicker">A 3D adventure &middot; Blender + Three.js</div>
+    <h1><span class="t-friends">Friends</span><span class="t-versus">versus</span><span class="t-monsters">Monsters</span></h1>
+    <p class="title-sub">Best friends win by working together. Walk the world, befriend the elephant, spray the monsters, buy every piece of land &mdash; then sneak through the bank.</p>
+    <label class="name-label" for="name-input">Your name</label>
+    <input id="name-input" type="text" maxlength="14" autocomplete="off" placeholder="Type a name">
+    <button id="start-btn" class="btn btn-primary btn-big">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M7 4 L20 12 L7 20 Z" fill="currentColor"/></svg>
+      <span id="start-label">Go to world</span>
+    </button>
+    <div class="title-row">
+      <button id="continue-btn" class="btn hidden">Continue</button>
+      <button id="reset-btn" class="btn btn-ghost">Start over</button>
+    </div>
+    <div class="controls-help">
+      <span><kbd>W A S D</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>E</kbd> interact</span><span><kbd>F</kbd> spray</span><span>Drag to look</span>
+    </div>
+    <div id="load-status">Loading the world&hellip;</div>
+  </div>
+</section>
+
+<!-- Map overlay -->
+<section id="map-screen" class="overlay hidden">
+  <div class="panel">
+    <h2>Our Land vs Monster Land</h2>
+    <div class="map-cols">
+      <div class="map-col ours"><h3>Our Land</h3><div id="map-ours" class="map-grid"></div><p id="map-pets"></p></div>
+      <div class="map-vs">VS</div>
+      <div class="map-col theirs"><h3>Monster Land</h3><div id="map-theirs" class="map-grid"></div><p>Harder monsters, bigger rewards.</p></div>
+    </div>
+    <div class="panel-row">
+      <button id="buy-land-btn" class="btn btn-primary">Buy land</button>
+      <button id="map-close-btn" class="btn">Back home</button>
+    </div>
+  </div>
+</section>
+
+<!-- Pause / menu overlay -->
+<section id="menu-screen" class="overlay hidden">
+  <div class="panel panel-narrow">
+    <h2 id="menu-title">Paused</h2>
+    <p id="menu-stats"></p>
+    <button id="resume-btn" class="btn btn-primary btn-block">Keep playing</button>
+    <button id="menu-home-btn" class="btn btn-block">Go home</button>
+    <button id="menu-reset-btn" class="btn btn-ghost btn-block">Start over</button>
+    <p class="fine">Progress saves on this device automatically.</p>
+  </div>
+</section>
+
+<div id="toast" class="hidden"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
