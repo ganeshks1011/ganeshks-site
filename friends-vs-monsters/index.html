@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Friends Versus Monsters</title>
 <meta name="description" content="A 3D adventure built with Blender and Three.js. Walk the world, befriend an elephant, out-spray the monsters, buy land and sneak through the bank. Best friends win by working together.">
 <meta name="theme-color" content="#0e1a24">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1a24'/%3E%3Ccircle cx='24' cy='26' r='9' fill='%234da653'/%3E%3Ccircle cx='43' cy='24' r='7' fill='%238e6cc8'/%3E%3Cpath d='M14 50 Q32 38 50 50 L50 56 L14 56 Z' fill='%23f2c94c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/game.css?v=3">
 <script type="importmap">
 {"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}
 </script>
@@ -54,7 +54,7 @@
   <div id="chase-label">Police is chasing you. Run to another room or hide in the closet.</div>
   <div id="chase-track"><div id="chase-fill"></div></div>
 </div>
-<div id="prompt" class="hidden"><kbd id="prompt-key">E</kbd><span id="prompt-text"></span></div>
+<div id="prompt" class="hidden" role="button" aria-label="Interact"><kbd id="prompt-key">E</kbd><span id="prompt-text"></span></div>
 
 <!-- Touch controls -->
 <div id="joy" class="hidden" aria-label="Move joystick"><div id="joy-knob"></div></div>
@@ -73,7 +73,7 @@
     <h1><span class="t-friends">Friends</span><span class="t-versus">versus</span><span class="t-monsters">Monsters</span></h1>
     <p class="title-sub">Best friends win by working together. Walk the world, befriend the elephant, spray the monsters, buy every piece of land &mdash; then sneak through the bank.</p>
     <label class="name-label" for="name-input">Your name</label>
-    <input id="name-input" type="text" maxlength="14" autocomplete="off" placeholder="Type a name">
+    <input id="name-input" type="text" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="go" placeholder="Type a name">
     <button id="start-btn" class="btn btn-primary btn-big">
       <svg viewBox="0 0 24 24" class="ico"><path d="M7 4 L20 12 L7 20 Z" fill="currentColor"/></svg>
       <span id="start-label">Go to world</span>
@@ -82,8 +82,11 @@
       <button id="continue-btn" class="btn hidden">Continue</button>
       <button id="reset-btn" class="btn btn-ghost">Start over</button>
     </div>
-    <div class="controls-help">
+    <div class="controls-help help-keys">
       <span><kbd>W A S D</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>E</kbd> interact</span><span><kbd>F</kbd> spray</span><span>Drag to look</span>
+    </div>
+    <div class="controls-help help-touch">
+      <span>Left thumb: move</span><span>Drag screen: look and aim</span><span>Tap USE / SPRAY / JUMP</span>
     </div>
     <div id="load-status">Loading the world&hellip;</div>
   </div>
@@ -119,6 +122,6 @@
 
 <div id="toast" class="hidden"></div>
 
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>

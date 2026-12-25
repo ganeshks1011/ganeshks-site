@@ -187,3 +187,76 @@ kbd{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);bord
   #joy,#touch-btns{opacity:.55}
   #joy:hover,#touch-btns:hover{opacity:1}
 }
+
+/* ---------- touch-first fixes (v2) ---------- */
+html,body{height:100dvh;position:fixed;inset:0;overscroll-behavior:none;
+  -webkit-touch-callout:none}
+#gl{touch-action:none}
+button,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn,.round-btn,.icon-btn{user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#joy,#prompt{touch-action:none}
+#progress-wrap,#monster-bar,#chase-wrap,#objective,.pill,#hearts{pointer-events:none}
+#prompt{min-height:52px;z-index:14}
+.icon-btn{width:48px;height:48px}
+#title-screen,.overlay{touch-action:pan-y;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  height:100dvh;padding-top:calc(14px + var(--safe-t));padding-bottom:calc(14px + var(--safe-b))}
+.title-card{max-height:calc(100dvh - 28px - var(--safe-t) - var(--safe-b));overflow-y:auto;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y}
+.panel{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#name-input{touch-action:manipulation}
+.help-touch{display:none}
+@media (pointer:coarse){
+  .help-keys{display:none}
+  .help-touch{display:flex}
+}
+body.is-touch .help-keys{display:none}
+body.is-touch .help-touch{display:flex}
+#action-bar{scrollbar-width:none}
+#action-bar::-webkit-scrollbar{display:none}
+@media (max-width:700px){
+  /* action bar becomes a scrollable row above the thumbs, never under them */
+  #action-bar{left:0;right:0;transform:none;max-width:none;flex-wrap:nowrap;
+    justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
+    padding:6px calc(14px + var(--safe-r)) 6px calc(14px + var(--safe-l));
+    bottom:calc(122px + var(--safe-b));touch-action:pan-x}
+  #action-bar .btn{flex:0 0 auto;min-height:52px}
+  #touch-btns{flex-direction:row-reverse;align-items:flex-end;gap:12px}
+  .round-btn{width:78px;height:78px}
+  .round-btn.action{width:92px;height:92px}
+  #joy{width:124px;height:124px;left:calc(14px + var(--safe-l));bottom:calc(18px + var(--safe-b))}
+  #touch-btns{right:calc(14px + var(--safe-r));bottom:calc(18px + var(--safe-b))}
+  #prompt{bottom:calc(196px + var(--safe-b));max-width:92vw}
+  #toast{bottom:calc(196px + var(--safe-b))}
+  #objective{font-size:13px}
+}
+@media (max-height:520px){
+  #joy{width:104px;height:104px}
+  .round-btn{width:68px;height:68px;font-size:13px}
+  .round-btn.action{width:80px;height:80px}
+  #action-bar{bottom:calc(100px + var(--safe-b))}
+  .title-card{padding:16px 20px 14px}
+  .t-friends,.t-monsters{font-size:38px}
+  .title-sub{margin:8px auto 12px;font-size:14px}
+  #prompt{bottom:calc(164px + var(--safe-b))}
+}
+@media (max-width:700px){
+  /* keep map side-by-side and compact so Buy/Back are on screen, no scroll hunt */
+  .map-cols{flex-direction:row;gap:8px}
+  .map-vs{transform:none;font-size:15px}
+  .map-col{padding:10px 8px}
+  .map-col h3{font-size:15px;margin-bottom:8px}
+  .map-col p{font-size:12px}
+  .map-grid{gap:5px}
+  .map-tile{font-size:11px;padding:8px 2px;border-radius:9px}
+  .panel{padding:18px 16px}
+  .panel h2{font-size:22px;margin-bottom:12px}
+  .panel-row{position:sticky;bottom:0;background:rgba(12,27,39,.96);
+    padding:10px 0 2px;margin-top:14px}
+}
+@media (max-width:700px){
+  #hud{flex-wrap:wrap}
+  #objective{order:3;flex:1 1 100%;max-width:none;margin-top:2px}
+  #progress-wrap{top:calc(122px + var(--safe-t))}
+  #monster-bar{top:calc(158px + var(--safe-t))}
+  #chase-wrap{top:calc(158px + var(--safe-t))}
+}
