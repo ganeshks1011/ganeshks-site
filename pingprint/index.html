@@ -101,6 +101,7 @@
 
   <div class="actions">
     <button id="again" disabled>Run it again</button>
+    <button id="zoom" class="secondary" disabled>Zoom to region</button>
     <button id="share" class="secondary" disabled>Copy my result</button>
   </div>
 
@@ -335,7 +336,46 @@ async function measure(ep){
 /* ---------- map ---------- */
 const canvas = document.getElementById("map"), ctx = canvas.getContext("2d");
 const W = canvas.width, H = canvas.height;
-const X = lon => (lon+180)/360*W, Y = lat => (90-lat)/180*H;
+/* Camera: centre + scale. World view is lat 0, lon 0, scale 1. */
+let cam = {lat:0, lon:0, scale:1};
+let camAnim = null, zoomed = false;
+const wrapLon = d => ((d+540)%360)-180;
+const X = lon => W/2 + wrapLon(lon-cam.lon)/360*W*cam.scale;
+const Y = lat => H/2 - (lat-cam.lat)/180*H*cam.scale;
+function animateCamera(target, ms){
+  cancelAnimationFrame(camAnim);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){
+    cam = {...target}; draw(); return;
+  }
+  const from = {...cam}, t0 = performance.now();
+  const ease = t => t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+  const step = now => {
+    const t = Math.min(1,(now-t0)/ms), e = ease(t);
+    cam = {
+      lat: from.lat + (target.lat-from.lat)*e,
+      lon: from.lon + wrapLon(target.lon-from.lon)*e,
+      /* interpolate scale geometrically so zoom speed feels even */
+      scale: Math.exp(Math.log(from.scale) + (Math.log(target.scale)-Math.log(from.scale))*e)
+    };
+    draw();
+    if(t<1) camAnim = requestAnimationFrame(step);
+  };
+  camAnim = requestAnimationFrame(step);
+}
+function zoomToRegion(){
+  if(!state.best) return;
+  const spanDeg = Math.min(110, Math.max(30, state.radius*4/111));
+  const scale = Math.min(6, 180/spanDeg);
+  const lat = Math.max(-(90-spanDeg/2), Math.min(90-spanDeg/2, state.best.lat));
+  zoomed = true;
+  document.getElementById("zoom").textContent = "Show whole world";
+  animateCamera({lat, lon:state.best.lon, scale}, 1900);
+}
+function zoomToWorld(){
+  zoomed = false;
+  document.getElementById("zoom").textContent = "Zoom to region";
+  animateCamera({lat:0, lon:0, scale:1}, 1500);
+}
 let landPolys = null;
 fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json")
   .then(r=>r.json())
@@ -364,14 +404,17 @@ function draw(){
       const t = Math.max(0, 1 - Math.log10(1+(c.score-lo)/60)/1.6);
       if(t<=0.02) continue;
       ctx.fillStyle = `rgba(${Math.round(56+199*t)},${Math.round(225-60*t)},${Math.round(198-198*t)},${(0.55*t).toFixed(3)})`;
-      const w = 3/360*W+1, h = 3/180*H+1;
+      const w = 3/360*W*cam.scale+1, h = 3/180*H*cam.scale+1;
       ctx.fillRect(X(c.lon)-w/2, Y(c.lat)-h/2, w, h);
     }
   }
   /* graticule */
   ctx.strokeStyle = "rgba(120,150,190,.14)"; ctx.lineWidth = 1;
-  for(let lon=-180;lon<=180;lon+=30){ ctx.beginPath(); ctx.moveTo(X(lon),0); ctx.lineTo(X(lon),H); ctx.stroke(); }
-  for(let lat=-60;lat<=60;lat+=30){ ctx.beginPath(); ctx.moveTo(0,Y(lat)); ctx.lineTo(W,Y(lat)); ctx.stroke(); }
+  const gStep = cam.scale>3 ? 10 : 30;
+  for(let lon=Math.floor((cam.lon-180)/gStep)*gStep; lon<=cam.lon+180; lon+=gStep){
+    ctx.beginPath(); ctx.moveTo(X(lon),0); ctx.lineTo(X(lon),H); ctx.stroke();
+  }
+  for(let lat=-80;lat<=80;lat+=gStep){ ctx.beginPath(); ctx.moveTo(0,Y(lat)); ctx.lineTo(W,Y(lat)); ctx.stroke(); }
   /* land */
   if(landPolys){
     ctx.fillStyle = "rgba(46,74,110,.55)";
@@ -379,7 +422,13 @@ function draw(){
     for(const poly of landPolys){
       ctx.beginPath();
       for(const r of poly){
-        r.forEach(([lon,lat],i)=> i?ctx.lineTo(X(lon),Y(lat)):ctx.moveTo(X(lon),Y(lat)));
+        let prevX = null;
+        r.forEach(([lon,lat])=>{
+          const x = X(lon), y = Y(lat);
+          /* break the path where a polygon wraps around the antimeridian */
+          if(prevX===null || Math.abs(x-prevX)>W/2) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+          prevX = x;
+        });
         ctx.closePath();
       }
       ctx.fill(); ctx.stroke();
@@ -389,12 +438,12 @@ function draw(){
   for(const ep of ENDPOINTS){
     if(!ep.done || ep.ms==null) continue;
     ctx.fillStyle = ep.ms<80 ? "#38e1c6" : ep.ms<170 ? "#ffb000" : "rgba(255,107,107,.8)";
-    ctx.beginPath(); ctx.arc(X(ep.lon),Y(ep.lat),3.2,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(X(ep.lon),Y(ep.lat),3.2*Math.min(1.8,Math.sqrt(cam.scale)),0,7); ctx.fill();
   }
   /* estimate */
   if(state.best){
     const {lat,lon} = state.best, x=X(lon), y=Y(lat);
-    const rPx = state.radius/111/180*H;
+    const rPx = state.radius/111/180*H*cam.scale;
     ctx.strokeStyle = "rgba(255,176,0,.85)"; ctx.lineWidth = 2;
     ctx.setLineDash([8,7]);
     ctx.beginPath(); ctx.arc(x,y,Math.max(rPx,14),0,7); ctx.stroke();
@@ -501,6 +550,9 @@ async function run(){
   $("again").disabled = true; $("share").disabled = true;
   ENDPOINTS.forEach(ep=>{ ep.ms=null; ep.done=false; });
   state = {cells:null,best:null,radius:null,pts:[],ignored:new Set()};
+  cancelAnimationFrame(camAnim);
+  cam = {lat:0, lon:0, scale:1}; zoomed = false;
+  $("zoom").disabled = true; $("zoom").textContent = "Zoom to region";
   $("statusLabel").textContent = "Listening to the planet…";
   $("place").textContent = "Pinging servers on five continents";
   draw();
@@ -518,9 +570,11 @@ async function run(){
   await Promise.all(Array.from({length:16},worker));
   render(true);
   $("again").disabled = false; $("share").disabled = !finalText;
+  if(state.best){ $("zoom").disabled = false; setTimeout(zoomToRegion, 400); }
   running = false;
 }
 $("again").addEventListener("click",run);
+$("zoom").addEventListener("click",()=> zoomed ? zoomToWorld() : zoomToRegion());
 $("share").addEventListener("click",async()=>{
   try{ await navigator.clipboard.writeText(finalText); $("share").textContent = "Copied"; }
   catch(e){ $("share").textContent = finalText; }
