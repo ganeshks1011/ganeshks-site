@@ -889,7 +889,8 @@ async function measureAnchor(ep){
     const ms = await once();
     if(ms!=null && ms<best) best = ms;
   }
-  if(best<=600) ep.ms = Math.round(best);
+  /* Under ~20 ms is a middlebox refusing locally, not the anchor. */
+  if(best>=20 && best<=600) ep.ms = Math.round(best);
   ep.done = true;
 }
 async function anchorPhase(mobile){
