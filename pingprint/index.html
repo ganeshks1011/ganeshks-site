@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Roughly Where? Your location from ping times alone</title>
-<meta name="description" content="No GPS, no IP lookup. This page times public cloud servers around the world and uses the speed of light in fiber to estimate roughly where you are.">
-<meta property="og:title" content="Roughly Where?">
-<meta property="og:description" content="Where are you, according to physics? Estimated from network delay alone. No GPS, no IP lookup.">
+<title>Pingprint: your location, deduced from latency</title>
+<meta name="description" content="Pingprint times public cloud servers around the world from your browser and deduces your approximate location from the speed of light in fiber.">
+<meta property="og:title" content="Pingprint">
+<meta property="og:description" content="Your browser times cloud servers worldwide and deduces where you must be. No location permission, no IP database.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://ganeshks.com/roughlywhere/">
+<meta property="og:url" content="https://ganeshks.com/pingprint/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='38' fill='none' stroke='%2338e1c6' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='10' fill='%23ffb000'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -67,12 +67,12 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Roughly Where<span class="q">?</span></h1>
-    <p class="sub">Where are you, according to physics? This page times public cloud servers
-    around the world from your browser, then works backwards from the speed of light in fiber.</p>
+    <h1>Ping<span class="q">print</span></h1>
+    <p class="sub">Every reply from a distant server carries a clue: it cannot arrive faster
+    than light in fiber. Time enough servers, in enough directions, and your location falls out.</p>
     <div class="badges">
-      <span class="badge"><b>No GPS</b></span>
-      <span class="badge"><b>No IP lookup</b></span>
+      <span class="badge"><b>No location permission</b></span>
+      <span class="badge"><b>No IP database</b></span>
       <span class="badge">Runs entirely in your browser</span>
       <span class="badge" id="countBadge">79 servers, 5 providers</span>
     </div>
@@ -124,7 +124,7 @@
   globe for the spot where that model best explains all your timings, penalising answers that are
   faster than physics allows far more than answers that are merely slow. The glow on the map is
   that score: bright where your timings make sense, dark where they do not.</p>
-  <p class="body"><b>Why only “roughly”?</b> Your traffic does not fly in straight lines. It follows
+  <p class="body"><b>Why only approximate?</b> Your traffic does not fly in straight lines. It follows
   undersea cables and your provider’s favourite hubs, so the estimate finds your
   <i>network</i> location, which can sit a few hundred kilometres from your chair. A VPN moves it
   to the VPN’s city. Hotel Wi-Fi, mobile data and satellite links add overhead that widens the
@@ -136,7 +136,7 @@
   <footer>
     Built on <a href="/">ganeshks.com</a>. Endpoints are public regional addresses of AWS,
     DigitalOcean, Vultr, IBM Cloud and Hetzner, timed with warm-connection HTTPS requests.
-    Inspired by the long tradition of browser ping tools; the estimator, map and mistakes are mine.
+    The estimator, map and mistakes are mine.
   </footer>
 </div>
 
@@ -453,7 +453,7 @@ function render(done){
     $("stK").textContent = k.toFixed(1)+"×";
     $("stRad").textContent = "± "+est.radius.toLocaleString()+" km";
     finalText = "Physics puts me near "+near.name+" (±"+est.radius.toLocaleString()+
-      " km), estimated from ping times alone — no GPS, no IP lookup. https://ganeshks.com/roughlywhere/";
+      " km), deduced from ping times alone. https://ganeshks.com/pingprint/";
   }
   const maxMs = Math.max(...pts.map(p=>p.ms),1);
   $("rows").innerHTML = pts.map(p=>{
