@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>gov timing test</title>
+<body style="font-family:monospace"><h1>Government site timing</h1><pre id="out">running…</pre>
+<script>
+const HOSTS=[
+ ["Merida/Yucatan","www.yucatan.gob.mx"],["Mexico City","www.gob.mx"],
+ ["Belize","www.gov.bz"],["Havana","www.gob.cu"],["Tegucigalpa","www.gov.hn"],
+ ["Panama","www.gob.pa"],["Santo Domingo","www.gov.do"],["Kingston","www.gov.jm"],
+ ["Nassau","www.gov.bs"],["Lima","www.gob.pe"],["Delhi","www.india.gov.in"],
+ ["Paris","www.service-public.fr"],["Berlin","www.bund.de"],["Warsaw","www.gov.pl"],
+ ["Ankara","www.turkiye.gov.tr"],["Cairo","www.egypt.gov.eg"],
+ ["Pretoria","www.gov.za"],["Wellington","www.govt.nz"]];
+async function once(h){
+  const t0=performance.now();
+  try{ await fetch("https://"+h+"/?r="+Math.random(),{method:"HEAD",mode:"no-cors",cache:"no-store",credentials:"omit"}); return Math.round(performance.now()-t0); }
+  catch(e){ return "err"+Math.round(performance.now()-t0); }
+}
+(async()=>{
+  const lines=[];
+  for(const [city,h] of HOSTS){
+    await once(h);
+    const ts=[];
+    for(let i=0;i<4;i++) ts.push(await once(h));
+    lines.push(city+" ("+h+") ms: "+ts.join(", "));
+    document.getElementById("out").textContent=lines.join("\n");
+  }
+  lines.push("DONE");
+  document.getElementById("out").textContent=lines.join("\n");
+})();
+</script></body>
