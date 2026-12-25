@@ -210,7 +210,7 @@
   dozen servers spread over the planet and solves for a rough region. Phase two ignores the
   far side of the Earth and spends its pings on the dense cluster of servers near that region,
   repeating the closest ones for cleaner numbers. A catalog of about two hundred servers, but
-  typically fewer than ninety ever get pinged — on mobile, fewer still.</p>
+  typically fewer than seventy-five ever get pinged — on mobile, fewer still.</p>
   <p class="body">The estimate fits a simple model to every city at once:
   <b>round trip ≈ local overhead + route stretch × distance ÷ 100 km/ms</b>. It searches the whole
   globe for the spot where that model best explains all your timings, penalising answers that are
@@ -811,7 +811,7 @@ async function run(){
   draw();
 
   /* Phase 1: coarse global scan with a spread-out subset. */
-  const coarse = coarseSet(mobile ? 28 : 40);
+  const coarse = coarseSet(mobile ? 24 : 32);
   await measureBatch(coarse.map(ep=>({ep,warmup:true,repeats:1})), concurrency,
     f=>{ $("prog").style.transform = "scaleX("+(f*0.45)+")"; });
 
@@ -824,16 +824,16 @@ async function run(){
     const near = nearestCity(lat,lon);
     $("statusLabel").textContent = "Phase 02 · Pinpoint";
     $("place").innerHTML = "Signal narrowed near <span class='near'>"+near.name+"</span>";
-    const R = Math.min(6000, Math.max(2600, rough.radius*2.2));
+    const R = Math.min(6000, Math.max(3500, rough.radius*2.2));
     const fresh = ENDPOINTS.filter(ep=>!ep.pinged)
       .map(ep=>({ep,d:distKm(lat,lon,ep.lat,ep.lon)}))
       .filter(x=>x.d<=R).sort((a,b)=>a.d-b.d)
-      .slice(0, mobile ? 36 : 55);
-    jobs = fresh.map(x=>({ep:x.ep,warmup:true,repeats:x.d<1800?3:2}));
+      .slice(0, mobile ? 24 : 40);
+    jobs = fresh.map(x=>({ep:x.ep,warmup:true,repeats:x.d<1800?2:1}));
     /* Re-time the coarse servers inside the region: warm connections, cleaner minima. */
     for(const ep of coarse)
       if(ep.ms!=null && distKm(lat,lon,ep.lat,ep.lon)<=R)
-        jobs.push({ep,warmup:false,repeats:2});
+        jobs.push({ep,warmup:false,repeats:1});
   }
   if(jobs.length)
     await measureBatch(jobs, concurrency,
