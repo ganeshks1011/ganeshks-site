@@ -919,14 +919,14 @@ function showPicker(ci,sx,sy){selected=ci;closeSheets();
  const rank=k=>cell?(canPlant(cell,k).ok?0:1):(CROPS[k].needs?1:0);
  unlocked.sort((a,b)=>rank(a)-rank(b)); // plantable first, stable within group
  [...unlocked,...locked].forEach(k=>{const c=CROPS[k],isLocked=S.cells.length<c.unlock;
-  const chk=isLocked?{ok:false,reason:'Unlock at '+c.unlock+' land'}:(cell?canPlant(cell,k):{ok:true});
+  const chk=isLocked?{ok:false,reason:'At '+c.unlock+' land',toastReason:'Unlock at '+c.unlock+' land'}:(cell?canPlant(cell,k):{ok:true});
   const b=document.createElement('button');
   b.className='seedCard'+(!chk.ok?' locked':(S.coins<c.cost?' poor':''))+(k===S.currentSeed?' current':'');
   b.innerHTML='<span class="icwrap">'+iconHTML(c.sprite,26)+'</span><span class="nm">'+c.name+'</span>'+
    (chk.ok?'<small>'+(c.cost?c.cost+' coins':'FREE')+(k===featuredCrop()?' \u00b7 +20%':'')+'</small><small>'+c.time+'</small>'
           :'<small>'+iconHTML('lock',13,true)+' '+chk.reason+'</small>');
   b.onclick=ev=>{ev.stopPropagation();if(Date.now()-(picker._suppressClick||0)<350)return;
-   if(!chk.ok){toast(c.name+': '+chk.reason);return}
+   if(!chk.ok){toast(c.name+': '+(chk.toastReason||chk.reason));return}
    hidePicker();armedSeed=k;setCurrentSeed(k);syncArmed();
    if(cell){if(plant(cell,k))hint('Drag-paint more '+c.name+' \u00b7 tap armed chip to stop')}
    else hint('Tap empty soil to plant '+c.name+' \u00b7 drag to paint')};
