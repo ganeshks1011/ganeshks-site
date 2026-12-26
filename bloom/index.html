@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261226-12"><link rel="manifest" href="manifest.webmanifest?v=b20261226-12"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261226-13"><link rel="manifest" href="manifest.webmanifest?v=b20261226-13"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom: a small garden</title>
 <meta name="description" content="Grow strawberries and squash, sell them ripe, buy another plot. A coati may turn up for the kaki. No account. Miss a day and nothing is lost.">
 <link rel="canonical" href="https://ganeshks.com/bloom/">
@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="Bloom: a small garden">
 <meta name="twitter:description" content="Grow strawberries and squash, sell them ripe, buy another plot. A coati may turn up for the kaki.">
 <meta name="twitter:image" content="https://ganeshks.com/bloom/og-image.jpg">
-<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261226-12">
+<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261226-13">
 <script>
 // Smart load: read the save before anything else; only the plant sprite
 // tiers this garden actually shows (visible crops + current seed) are critical.
@@ -54,7 +54,7 @@ function track(name,params){if(optedOut||BLOOM_DEV)return; // dev excluded
  var clean={};Object.keys(params||{}).forEach(function(k){
   var v=params[k];if(typeof v==='number'||typeof v==='boolean')clean[k]=v;
   else if(typeof v==='string')clean[k]=v.slice(0,40)});
- clean.build='b20261226-12';clean.app='Bloom';
+ clean.build='b20261226-13';clean.app='Bloom';
  var ev={name:name,params:clean,at:Date.now()};
  events.push(ev);if(events.length>300)events.shift();
  if(debug&&window.console)console.log('[bloom-ga]',name,clean);
@@ -435,6 +435,19 @@ body.picker-open #discovery{visibility:hidden!important;opacity:0!important;poin
 .metaRow{gap:3px;font-size:13px;white-space:nowrap}
 #toast{padding:var(--s2) var(--s4);min-height:36px;line-height:1.3}
 .bigbtn{min-height:52px}
+.loadDrop{border:3px dashed #b49b78;border-radius:var(--r-card);background:#fff8e6;padding:var(--s4);text-align:center;color:var(--ink2);font-weight:800;line-height:1.4}
+.loadDrop.drag{border-color:var(--red);background:#ffe9b8;color:var(--ink)}
+.loadDrop button{margin-top:var(--s3)}
+#loadPaste{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;border:3px solid #d8c49a;border-radius:var(--r-card);background:#fff8e6;color:var(--ink);font:700 14px/1.4 system-ui;padding:var(--s3);outline:none;margin-top:var(--s3)}
+#loadPaste:focus{border-color:var(--red);box-shadow:0 0 0 3px #e9b84266}
+.loadPreview{display:none;margin-top:var(--s3);border:3px solid var(--green);border-radius:var(--r-card);background:#e6f0d8;padding:var(--s3) var(--s4);line-height:1.45;color:var(--ink)}
+.loadPreview.show{display:block}.loadPreview b{font-size:18px}
+.loadPreview .lpGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--s2);margin-top:var(--s2);text-align:center}
+.loadPreview .lpGrid span{background:#fff8e6;border:2px solid #d8c49a;border-radius:var(--r-card);padding:var(--s2) var(--s1);font-weight:900}
+.loadPreview small{display:block;color:var(--ink2);font-weight:800;margin-top:var(--s2)}
+#loadError{display:none;margin-top:var(--s3);color:#964732;font-weight:900;line-height:1.4}
+#loadError.show{display:block}
+#loadReplaceBtn{margin-top:var(--s3)}#loadReplaceBtn:disabled{opacity:.45;cursor:default}
 </style></head><body>
 <div id="wrap">
 <canvas id="c"></canvas>
@@ -499,6 +512,9 @@ set(.08,'Soil…');})();
 
 <button class="ghostbtn" id="installBtn" data-icon="torii">Home</button>
 <button class="ghostbtn" id="backupBtn" data-icon="signpost">Link</button>
+<button class="ghostbtn" id="saveFileBtn" data-icon="basket">Save file</button>
+<button class="ghostbtn" id="loadFileBtn" data-icon="sakura_sprout">Load file</button>
+<button class="ghostbtn wide" id="undoLoadBtn" style="display:none">Undo load</button>
 
 <button class="ghostbtn" id="postcardBtn" data-icon="sakura_tree">Postcard</button>
 <button class="ghostbtn" id="giftBtn" data-icon="sakura_sprout">Gift</button>
@@ -513,7 +529,15 @@ set(.08,'Soil…');})();
 <button class="ghostbtn" id="analyticsBtn">Analytics On</button><button class="ghostbtn" id="marketNoteBtn">Market note</button>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261226-12</p></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261226-13</p></div>
+<div class="sheet" id="loadSheet"><div class="sheetHead"><h3>Load garden</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
+<div class="loadDrop" id="loadDrop">Drop a Bloom save file here<br><button class="bigbtn" id="loadPickBtn" type="button">Choose file</button>
+<input type="file" id="loadFileInput" accept=".json,.bloom,application/json,text/plain" hidden></div>
+<textarea id="loadPaste" placeholder="Or paste a backup link" aria-label="Paste a backup link" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+<div class="loadPreview" id="loadPreview" role="status"></div>
+<p id="loadError" role="alert"></p>
+<button class="bigbtn" id="loadReplaceBtn" disabled>Replace garden</button>
+<button class="ghostbtn" id="loadCancelBtn">Keep mine</button></div>
 <div class="sheet" id="levelSheet"><div class="sheetHead"><h3 id="levelTitle">Level 1</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div id="levelBody"></div></div>
 <div class="sheet" id="tomorrowSheet"><div class="sheetHead"><h3 id="tomorrowTitle">My little garden · Next</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="tomRows" id="tomorrowInfo"></div>
 <div class="rowBtns"><button class="ghostbtn" id="tomorrowInstallBtn">Home</button><button class="ghostbtn" id="tomorrowNotifyBtn">Ripe</button></div>
@@ -536,7 +560,7 @@ set(.08,'Soil…');})();
 <script>
 // Smart-loaded atlases: 0 core (garden/boy/HUD), 1-4 plant tiers by unlock,
 // 5 animals. Critical = core + tiers this save shows; rest idle-deferred.
-const ATLAS_FILES=['atlas-core.webp','atlas-plants-0.webp','atlas-plants-1.webp','atlas-plants-2.webp','atlas-plants-3.webp','atlas-animals.webp'].map(f=>f+'?v=b20261226-12');
+const ATLAS_FILES=['atlas-core.webp','atlas-plants-0.webp','atlas-plants-1.webp','atlas-plants-2.webp','atlas-plants-3.webp','atlas-animals.webp'].map(f=>f+'?v=b20261226-13');
 const ATLAS_FRAMES={"sakura_tree":[0,3,3,228,292],"bamboo":[0,234,3,171,275],"paddy":[0,408,3,307,268],"torii":[0,718,3,151,255],"gardener":[0,3,298,160,223],"bush":[0,166,298,192,192],"lantern":[0,361,298,86,186],"pond":[0,450,298,200,182],"fence":[0,653,298,138,171],"stones":[0,794,298,186,147],"soil_a":[0,3,524,288,144],"soil_b":[0,294,524,288,144],"soil_c":[0,585,524,288,144],"soil_d":[0,3,671,288,144],"flowers":[0,294,671,97,119],"flowers_bush":[0,394,671,138,110],"tuft":[0,535,671,91,108],"coin":[0,629,671,64,64],"droplet":[0,696,671,64,64],"lock":[0,763,671,64,64],"basket":[0,830,671,64,64],"signpost":[0,897,671,64,64],"rocks":[0,3,818,138,60],"sakura_sprout":[0,144,818,42,50],"plant_ichigo":[1,3,3,95,96],"plant_hanamizuki":[1,101,3,92,96],"plant_edamame":[1,196,3,95,96],"plant_tsutsuji":[1,294,3,93,96],"plant_kiku":[1,390,3,96,96],"plant_himawari":[1,489,3,65,96],"plant_kosumosu":[1,557,3,88,96],"plant_fujibakama":[1,648,3,77,96],"plant_higanbana":[1,728,3,93,96],"plant_mikan":[1,824,3,95,96],"plant_suisen":[1,922,3,79,96],"plant_tulip_jp":[1,3,102,60,96],"plant_lily_yuri":[1,66,102,78,96],"plant_iris_hanashobu":[1,147,102,81,96],"plant_suiren":[1,231,102,94,96],"plant_asagao":[1,328,102,96,95],"plant_rice":[1,427,102,96,95],"plant_shiso":[1,526,102,96,89],"plant_ajisai":[1,625,102,96,85],"plant_lotus":[1,724,102,96,85],"plant_wildflower":[1,823,102,96,77],"plant_sakura_pink":[1,922,102,96,77],"plant_kabocha":[1,3,201,96,72],"plant_satsuki":[1,102,201,96,58],"plant_yuzu":[2,3,3,80,96],"plant_gama":[2,86,3,96,96],"plant_ashi":[2,185,3,72,96],"plant_kaki":[2,260,3,85,96],"plant_komatsuna":[2,348,3,83,96],"plant_tsubaki":[2,434,3,93,96],"plant_hourensou":[2,530,3,86,96],"plant_tamanegi":[2,619,3,92,96],"plant_ninniku":[2,714,3,84,96],"plant_negi":[2,801,3,75,96],"plant_nira":[2,879,3,89,96],"plant_nasu":[2,3,102,92,96],"plant_moonflower":[2,98,102,87,96],"plant_tomato_jp":[2,188,102,94,96],"plant_jagaimo":[2,285,102,96,94],"plant_ninjin":[2,384,102,96,89],"plant_daikon":[2,483,102,96,88],"plant_momiji":[2,582,102,96,88],"plant_kyuri":[2,681,102,96,88],"plant_piman":[2,780,102,96,85],"plant_gobou":[2,879,102,96,82],"plant_tea":[2,3,201,96,81],"plant_mizuna":[2,102,201,96,80],"plant_satsumaimo":[2,201,201,96,69],"plant_bamboo_crop":[3,3,3,69,96],"plant_makomo":[3,75,3,92,96],"plant_azuki":[3,170,3,90,96],"plant_sakura_crop":[3,263,3,81,96],"plant_soramame":[3,347,3,87,96],"plant_ingen":[3,437,3,94,96],"plant_endou":[3,534,3,96,96],"plant_myouga":[3,633,3,89,96],"plant_shouga":[3,725,3,92,96],"plant_fuji":[3,820,3,96,96],"plant_biwa":[3,919,3,93,96],"plant_golden_ichigo":[3,3,102,94,96],"plant_tougarashi":[3,100,102,96,95],"plant_wasabi":[3,199,102,96,95],"plant_mitsuba":[3,298,102,96,93],"plant_goya":[3,397,102,96,91],"plant_sansho":[3,496,102,96,91],"plant_okra":[3,595,102,96,90],"plant_akajiso":[3,694,102,96,90],"plant_kuwai":[3,793,102,96,89],"plant_pine":[3,892,102,96,88],"plant_aojiso":[3,3,201,96,86],"plant_renkon":[3,102,201,96,85],"plant_yomogi":[3,201,201,96,81],"plant_nashi":[4,3,3,96,96],"plant_ringo":[4,102,3,89,96],"plant_momo":[4,194,3,92,96],"plant_sakuranbo":[4,289,3,91,96],"plant_ichijiku":[4,383,3,93,96],"plant_zakuro":[4,479,3,90,96],"plant_sudachi":[4,572,3,68,96],"plant_kabosu":[4,643,3,88,96],"plant_amanatsu":[4,734,3,90,96],"plant_ginkgo":[4,827,3,96,96],"plant_keyaki":[4,926,3,89,96],"plant_kusu":[4,3,102,83,96],"plant_sugi":[4,89,102,49,96],"plant_take_shoot":[4,141,102,64,96],"plant_rindou":[4,208,102,79,96],"plant_kikyou":[4,290,102,90,96],"plant_wisteria_white":[4,383,102,96,94],"plant_hinoki":[4,482,102,96,93],"plant_matsu":[4,581,102,96,91],"plant_budou":[4,680,102,96,89],"plant_ume":[4,779,102,96,81],"plant_botan":[4,878,102,96,79],"plant_shakuyaku":[4,3,201,96,79],"plant_rainbow_ajisai":[4,102,201,96,71],"animal_deer_idle":[5,3,3,150,181],"animal_deer_walk2":[5,156,3,150,159],"animal_deer_walk1":[5,309,3,150,151],"animal_rabbit_idle":[5,462,3,118,150],"animal_coati_idle":[5,583,3,118,146],"animal_coati_walk2":[5,704,3,118,136],"animal_coati_walk1":[5,825,3,118,132],"animal_cat_idle":[5,3,187,118,126],"animal_cat_walk2":[5,124,187,118,114],"animal_cat_walk1":[5,245,187,118,111],"animal_rabbit_walk2":[5,366,187,118,102],"animal_rabbit_walk1":[5,487,187,118,100],"animal_tanuki_idle":[5,608,187,118,88],"animal_coati_sleep":[5,729,187,118,85],"animal_frog_idle":[5,850,187,96,85],"animal_tanuki_sleep":[5,3,316,118,77],"animal_deer_sleep":[5,124,316,150,77],"animal_frog_walk2":[5,277,316,96,74],"animal_cat_sleep":[5,376,316,118,73],"animal_tanuki_walk1":[5,497,316,118,73],"animal_rabbit_sleep":[5,618,316,118,72],"animal_tanuki_walk2":[5,739,316,118,71],"animal_frog_walk1":[5,860,316,96,69],"animal_frog_sleep":[5,3,396,96,58]};
 const ATLAS_SIZES=[[1024,881],[1024,276],[1024,285],[1024,290],[1024,283],[1024,457]];
 const PLANT_TIER={"ajisai":0,"ichigo":0,"kabocha":0,"wildflower":0,"sakura_pink":0,"hanamizuki":0,"edamame":0,"tsutsuji":0,"satsuki":0,"kiku":0,"shiso":0,"himawari":0,"kosumosu":0,"asagao":0,"fujibakama":0,"lotus":0,"higanbana":0,"mikan":0,"suisen":0,"rice":0,"tulip_jp":0,"lily_yuri":0,"iris_hanashobu":0,"suiren":0,"yuzu":1,"gama":1,"ashi":1,"kaki":1,"mizuna":1,"komatsuna":1,"tsubaki":1,"hourensou":1,"daikon":1,"ninjin":1,"gobou":1,"momiji":1,"satsumaimo":1,"jagaimo":1,"tamanegi":1,"ninniku":1,"tea":1,"negi":1,"nira":1,"nasu":1,"kyuri":1,"moonflower":1,"tomato_jp":1,"piman":1,"tougarashi":2,"okra":2,"bamboo_crop":2,"goya":2,"renkon":2,"kuwai":2,"makomo":2,"azuki":2,"sakura_crop":2,"soramame":2,"ingen":2,"endou":2,"myouga":2,"pine":2,"shouga":2,"wasabi":2,"mitsuba":2,"aojiso":2,"fuji":2,"akajiso":2,"sansho":2,"yomogi":2,"biwa":2,"golden_ichigo":2,"nashi":3,"ringo":3,"momo":3,"sakuranbo":3,"ume":3,"budou":3,"ichijiku":3,"zakuro":3,"sudachi":3,"kabosu":3,"amanatsu":3,"ginkgo":3,"keyaki":3,"kusu":3,"rainbow_ajisai":3,"sugi":3,"hinoki":3,"matsu":3,"take_shoot":3,"wisteria_white":3,"botan":3,"shakuyaku":3,"rindou":3,"kikyou":3};
@@ -2274,7 +2298,7 @@ async function initPixi(){
  const trySrc=(src,next)=>{const sc=document.createElement('script');sc.src=src;
   sc.onload=()=>{window.BloomLoader&&BloomLoader.set(.38,'Growing…');initPixi().catch(e=>{console.error('pixi init failed',e&&e.message);fallback()})};sc.onerror=next;document.head.appendChild(sc)};
  // vendored same-origin first (cacheable, no CDN dependency), CDN second
- trySrc('pixi.min.js?v=b20261226-12',()=>trySrc(
+ trySrc('pixi.min.js?v=b20261226-13',()=>trySrc(
   'https://cdn.jsdelivr.net/npm/pixi.js@8.2.6/dist/pixi.min.js',fallback));
  setTimeout(()=>{if(!pixiReady&&!window.PIXI)fallback()},10000)})();
 
@@ -2436,7 +2460,7 @@ function drawMinimap(){const mc=document.getElementById('minimap');if(!mc)return
  const f=frontierCell();diamond(f.col,f.row,null,'#f6e5bd')}
 function jumpTo(x,y,z){camTarget={x,y,z:z||Math.max(S.cam.z,.62)};draw()}
 // ---- sheets ----
-const sheets=['marketSheet','landSheet','todaySheet','basketSheet','menuSheet','beeSheet','plantSheet','tomorrowSheet','installSheet','requestSheet','levelSheet','nameSheet','postcardSheet'];
+const sheets=['marketSheet','landSheet','todaySheet','basketSheet','menuSheet','beeSheet','plantSheet','tomorrowSheet','installSheet','requestSheet','levelSheet','nameSheet','postcardSheet','loadSheet'];
 function openSheet(id){if(typeof hidePicker==='function')hidePicker();sheets.forEach(s=>document.getElementById(s).classList.toggle('open',s===id));trackScreen(id.replace('Sheet',''))}
 function closeSheets(){sheets.forEach(s=>document.getElementById(s).classList.remove('open'));selected=null;trackScreen('garden');if(window.__plantTimer){clearInterval(window.__plantTimer);window.__plantTimer=null}}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
@@ -2498,7 +2522,7 @@ document.getElementById('menuBtn').onclick=()=>{fillMenuIcons();syncTimeButtons(
  const rq=currentRequest();
  document.getElementById('requestBtn').innerHTML='<span class="mIcon">'+
   iconHTML(rq?rq.icon:'animal_cat_idle',26)+'</span>'+'Request';
- document.getElementById('menuNote').textContent='';syncGardenNameUI();openSheet('menuSheet')};
+ document.getElementById('menuNote').textContent='';syncGardenNameUI();if(typeof syncUndoLoadBtn==='function')syncUndoLoadBtn();openSheet('menuSheet')};
 document.getElementById('musicBtn').onclick=()=>setMusic(!musicOn);
 document.getElementById('musicMenuBtn').onclick=()=>setMusic(!musicOn);
 syncMusicUI();
@@ -3225,7 +3249,7 @@ function loadQrCode(){
  if(qrLoadPromise)return qrLoadPromise;
  qrLoadPromise=new Promise((resolve,reject)=>{
   const sc=document.createElement('script');
-  sc.src='qr.js?v=b20261226-12';sc.async=true;
+  sc.src='qr.js?v=b20261226-13';sc.async=true;
   sc.onload=()=>window.qrcode?resolve(window.qrcode):reject(new Error('QR unavailable'));
   sc.onerror=()=>reject(new Error('QR unavailable'));
   document.head.appendChild(sc)});
@@ -3425,7 +3449,7 @@ document.getElementById('postcardCopyBtn').onclick=()=>{
 // ---- retention: install, requests, sharing, choices ----
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 async function requestPersistentStorage(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}}
-const BLOOM_BUILD='b20261226-12';
+const BLOOM_BUILD='b20261226-13';
 // Gift/visit links: social crawlers see static OG above (hash never reaches
 // server); after load, retitle for the in-browser share sheet.
 (()=>{const h=location.hash;const set=(t,d)=>{document.title=t;
@@ -3435,7 +3459,7 @@ const BLOOM_BUILD='b20261226-12';
  else if(h.startsWith('#visit='))set('Visit my garden: Bloom','Come and see the garden. Leave pollen for a flower.');})();
 // Animated favicon pauses while tab hidden (static PNG), resumes on return.
 document.addEventListener('visibilitychange',()=>{const f=document.getElementById('faviconSvg');if(!f)return;
- f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-12'});window.__bloomBuild=BLOOM_BUILD;
+ f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-13'});window.__bloomBuild=BLOOM_BUILD;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
  // A new service worker taking control means a new build is live: save, then
  // reload once so an open tab / resumed PWA never sits on stale UI.
@@ -3519,6 +3543,162 @@ async function copyBackup(){document.getElementById('menuNote').textContent='';
  shareText(gardenName(),'Restore '+gardenName(),shareLink(hash),'Garden link copied. Keep it somewhere safe.')}
 document.getElementById('backupBtn').onclick=copyBackup;
 document.getElementById('installBackupBtn').onclick=copyBackup;
+// ---- save / load garden files (offline, no server) ----
+let pendingLoad=null;
+function saveFileName(){const slug=gardenName().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'garden';
+ const d=new Date(),pad=n=>String(n).padStart(2,'0');
+ return 'bloom-'+slug+'-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.bloom.json'}
+function saveEnvelope(state){return{app:'Bloom',kind:'bloom-save',version:1,savedAt:new Date().toISOString(),
+ gardenName:gardenName(state),plots:state.cells.length,coins:state.coins,state}}
+async function downloadSaveFile(){if(visitMode){toast('Visiting '+gardenName(),'signpost');return}
+ const text=JSON.stringify(saveEnvelope(S),null,2),name=saveFileName();
+ const blob=new Blob([text],{type:'application/json'});
+ try{const file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&/iPhone|iPad/.test(navigator.userAgent)){
+   await navigator.share({files:[file],title:gardenName()});track('save_file',{method:'share'});return}}catch(e){
+   if(e&&e.name==='AbortError')return}
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),4000);
+ track('save_file',{method:'download'});toast('Save file ready','basket')}
+function loadError(msg){const e=document.getElementById('loadError');
+ e.textContent=msg||'';e.classList.toggle('show',!!msg);
+ if(msg){pendingLoad=null;document.getElementById('loadPreview').classList.remove('show');
+  document.getElementById('loadReplaceBtn').disabled=true}}
+function validateSaveState(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('That is not a Bloom save.');
+ if(!Array.isArray(raw.cells)||!raw.cells.length)throw new Error('No garden plots in that save.');
+ if(raw.cells.length>1000)throw new Error('That garden is too big to load.');
+ const coins=Number(raw.coins);
+ if(!Number.isFinite(coins)||coins<0||coins>1e9)throw new Error('The coin count looks wrong.');
+ const stages=['empty','sprout','young','ripe','resting'],types=['soil','pond','paddy','irrigation'];
+ const seen=new Set(),cells=[];
+ for(const c of raw.cells){
+  if(!c||typeof c!=='object')throw new Error('One plot in that save looks wrong.');
+  const col=Number(c.col),row=Number(c.row);
+  if(!Number.isInteger(col)||!Number.isInteger(row)||Math.abs(col)>100||Math.abs(row)>100)
+   throw new Error('One plot is in the wrong place.');
+  const key=col+','+row;if(seen.has(key))continue;seen.add(key);
+  const crop=c.crop||null;
+  if(crop&&!CROPS[crop])throw new Error('That save has a plant this Bloom does not know.');
+  const stage=stages.includes(c.stage)?c.stage:(crop?'young':'empty');
+  const cell={...c,col,row,crop:crop||null,stage};
+  if(cell.type&&!types.includes(cell.type))cell.type='soil';
+  ['plantedAt','ripeAt','freshUntil'].forEach(k=>{if(cell[k]!=null&&!Number.isFinite(Number(cell[k])))delete cell[k];
+   else if(cell[k]!=null)cell[k]=Number(cell[k])});
+  cells.push(cell)}
+ if(!cells.length)throw new Error('No garden plots in that save.');
+ const state={...freshState(),...raw,cells,coins:Math.floor(coins)};
+ state.gardenName=sanitizeGardenName(raw.gardenName);
+ state.frontier=Math.max(0,cells.length-9);
+ if(!state.goal||typeof state.goal!=='object')state.goal={sold:0,bought:0,planted:0,done:false};
+ if(state.currentSeed&&!CROPS[state.currentSeed])state.currentSeed='ichigo';
+ if(state.lastCrop&&!CROPS[state.lastCrop])state.lastCrop='ichigo';
+ delete state.proto;return state}
+async function parseSaveText(text){
+ const t=String(text||'').trim();
+ if(!t)throw new Error('Choose a file or paste a backup link.');
+ if(t.length>2000000)throw new Error('That file is too big.');
+ const visit=t.match(/#(?:v|visit)=[^\s"'<>]+/);
+ const hash=t.match(/#(?:b|backup|save)=[^\s"'<>]+/);
+ if(hash){const h=hash[0].startsWith('#save=')?'#backup='+hash[0].slice(6):hash[0];
+  try{return{state:validateSaveState(await decodeBackupHash(h)),savedAt:null}}catch(e){
+   if(e&&/Bloom|plot|coin|plant|garden/.test(e.message))throw e;
+   throw new Error('That backup link did not open.')}}
+ if(visit)throw new Error('That is a visit link, not a save. Ask for a backup link or save file.');
+ let data;
+ try{data=JSON.parse(t)}catch(e){
+  try{return{state:validateSaveState(await decodeBackupHash('#backup='+t.replace(/\s+/g,''))),savedAt:null}}
+  catch(e2){throw new Error('That file did not open. Use a Bloom save file or backup link.')}}
+ if(data&&(data.kind==='bloom-save'||data.app==='Bloom')&&data.state)
+  return{state:validateSaveState(data.state),savedAt:data.savedAt||null};
+ const nested=data&&(data.state||data.save||data.garden);
+ if(nested&&nested.cells)return{state:validateSaveState(nested),savedAt:data.savedAt||data.date||null};
+ return{state:validateSaveState(data),savedAt:(data&&data.savedAt)||null}}
+function fmtSaveDate(v){if(!v)return'Date not saved';const d=new Date(v);
+ if(isNaN(d))return'Date not saved';
+ return d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+' '+
+  d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}
+function showLoadPreview(parsed,source){
+ pendingLoad=parsed;loadError('');
+ const st=parsed.state,crops=st.cells.filter(c=>c.crop).length;
+ const pv=document.getElementById('loadPreview');
+ pv.innerHTML='<b>'+escapeHTML(gardenName(st))+'</b><div class="lpGrid"><span>'+st.cells.length+' plots</span><span>'+
+  st.coins+' coins</span><span>'+crops+' planted</span></div><small>Saved '+escapeHTML(fmtSaveDate(parsed.savedAt))+
+  (source?' · '+escapeHTML(source):'')+'</small><small>This replaces '+escapeHTML(gardenName())+'. You can undo after.</small>';
+ pv.classList.add('show');document.getElementById('loadReplaceBtn').disabled=false}
+async function previewSaveText(text,source){
+ try{showLoadPreview(await parseSaveText(text),source);track('load_preview',{source:source||'paste'})}
+ catch(e){loadError(e.message||'That save did not open.');track('load_error',{})}}
+async function previewSaveFile(file){
+ if(!file)return;
+ if(file.size>2000000){loadError('That file is too big.');return}
+ try{const parsed=await parseSaveText(await file.text());
+  if(!parsed.savedAt&&file.lastModified)parsed.savedAt=new Date(file.lastModified).toISOString();
+  showLoadPreview(parsed,file.name);track('load_preview',{source:'file'})}
+ catch(e){loadError(e.message||'That file did not open.');track('load_error',{})}}
+function applyLoadedState(state,undoKind){
+ S=state;visitMode=false;ownGardenBackup=null;visitNonce=null;
+ document.getElementById('visitBar').style.display='none';
+ S.proto=!!window.__bloomDev;
+ try{migrateHarvests()}catch(e){}try{migrateMilestones()}catch(e){}
+ try{migrateAnimalFriends(true)}catch(e){}try{clampRipeAt()}catch(e){}
+ S.cells.map(c=>c.crop).filter(Boolean).forEach(ensureCropAtlas);
+ armedSeed=null;selected=null;save();frameGarden(false);syncCurrentSeed();syncGardenNameUI();syncArmed();draw();
+ document.title=gardenName()+' · Bloom'}
+function syncUndoLoadBtn(){const b=document.getElementById('undoLoadBtn');if(!b)return;
+ let has=false,kind='undo';try{has=!!localStorage.getItem('bloom-undo');
+  kind=localStorage.getItem('bloom-undo-kind')||'undo'}catch(e){}
+ b.style.display=has?'flex':'none';b.textContent=kind==='redo'?'Redo load':'Undo load'}
+function replaceWithPendingLoad(){
+ if(!pendingLoad)return;
+ try{localStorage.setItem('bloom-undo',JSON.stringify({savedAt:new Date().toISOString(),state:S}));
+  localStorage.setItem('bloom-undo-kind','undo')}catch(e){}
+ const name=gardenName(pendingLoad.state);
+ applyLoadedState(pendingLoad.state);pendingLoad=null;
+ document.getElementById('loadPaste').value='';closeSheets();syncUndoLoadBtn();
+ track('load_replace',{});toast(name+' loaded. Undo in Menu.','torii')}
+function undoLoad(){
+ let raw=null;try{raw=JSON.parse(localStorage.getItem('bloom-undo'))}catch(e){}
+ if(!raw||!raw.state){syncUndoLoadBtn();return}
+ let kind='undo';try{kind=localStorage.getItem('bloom-undo-kind')||'undo'}catch(e){}
+ try{localStorage.setItem('bloom-undo',JSON.stringify({savedAt:new Date().toISOString(),state:S}));
+  localStorage.setItem('bloom-undo-kind',kind==='undo'?'redo':'undo')}catch(e){}
+ try{applyLoadedState(validateSaveState(raw.state))}catch(e){toast('Undo did not open','signpost');return}
+ closeSheets();syncUndoLoadBtn();track('load_undo',{kind});
+ toast(kind==='undo'?'Back to your garden':'Loaded again','torii')}
+function openLoadSheet(){if(visitMode){toast('Visiting '+gardenName(),'signpost');return}
+ pendingLoad=null;loadError('');document.getElementById('loadPreview').classList.remove('show');
+ document.getElementById('loadReplaceBtn').disabled=true;openSheet('loadSheet')}
+document.getElementById('saveFileBtn').onclick=downloadSaveFile;
+document.getElementById('loadFileBtn').onclick=openLoadSheet;
+document.getElementById('undoLoadBtn').onclick=undoLoad;
+document.getElementById('loadPickBtn').onclick=()=>document.getElementById('loadFileInput').click();
+document.getElementById('loadFileInput').addEventListener('change',e=>{
+ previewSaveFile(e.target.files&&e.target.files[0]);e.target.value=''});
+document.getElementById('loadCancelBtn').onclick=()=>{pendingLoad=null;openSheet('menuSheet')};
+document.getElementById('loadReplaceBtn').onclick=replaceWithPendingLoad;
+let loadPasteTimer=null;
+document.getElementById('loadPaste').addEventListener('input',e=>{
+ clearTimeout(loadPasteTimer);const v=e.target.value;
+ if(!v.trim()){pendingLoad=null;loadError('');
+  document.getElementById('loadPreview').classList.remove('show');
+  document.getElementById('loadReplaceBtn').disabled=true;return}
+ loadPasteTimer=setTimeout(()=>previewSaveText(v,'pasted link'),350)});
+{const drop=document.getElementById('loadDrop');
+ ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{
+  e.preventDefault();drop.classList.add('drag')}));
+ ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{
+  e.preventDefault();drop.classList.remove('drag')}));
+ drop.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(f)previewSaveFile(f);else{const t=e.dataTransfer&&e.dataTransfer.getData('text');
+   if(t)previewSaveText(t,'dropped link')}});
+ addEventListener('dragover',e=>e.preventDefault());
+ addEventListener('drop',e=>{e.preventDefault();
+  const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(f&&!document.getElementById('loadSheet').classList.contains('open')){openLoadSheet();previewSaveFile(f)}})}
+syncUndoLoadBtn();
+
 async function ripeReminder(){if(!('Notification' in window)){
   toast('Notes unavailable here','droplet');return}
  const perm=await Notification.requestPermission();
@@ -3586,7 +3766,7 @@ handleHash();
   track('market_note',{on:!on})}}
 syncMarket();
 window.__bloom={realGrowMs,growLabel,clampRipeAt,PESTS,updatePests,clearPest,scarePest,animalPresent,showMarket,marketOffer,seedCost,sellPriceFor,priceLine,marketPremium,fmtMarketLeft,syncMarket,get state(){return S},sell,buyLand,plant,harvestCell,harvestsFor,harvestsLeft,isPerennial,migrateHarvests,regrowMs,CROPS,isUnlocked,milestoneMet,predecessors,unlockReason,habitatFactor,levelSeals,gardenTier,showLevel,nextPlantMilestone,canPlant,conditionMetFor,openSheet,closeSheets,tap,cellCentre,cellPoly,gridPoint,cellAt,signAt,gardenBounds,frontierPos,frontierCell,toScreen,toWorld,frameGarden,price,priceFor,bulkHarvest,bulkPlant,demandCap,draw,drawNow,ANIMALS,animalSpot,animalPosAt,animalObstacles,resolveAnimalPos,animalAttraction,attractionForCrop,animalHintForCrop,animalMeterText,updateAnimalPresence,migrateAnimalFriends,drawAmbient,SPRITE_FACING,facingForVector,applyFacing,facingScaleX,boyVisit,updateBoy,get boy(){return boy},get layers(){return L},
- setArmed(k){armedSeed=k},showPicker,hidePicker,openLand,clampCam,decorList,backdropParallax,get pixi(){return app},get pixiReady(){return pixiReady},get atlasLoaded(){return Object.keys(atlasLoaded).map(Number)},loadAtlas,neededTiers,canPlant,CROPS,conditionMet,conditionMetFor,COND_TEXT,COND_BONUS,glossOf,displayName,fmtWait,bulkPlantEstimate,tomorrowLines,realGrowMs,tomorrowPicture,postcard,gardenLevel,nextUnlock,nextLandType,renderSeedGrid,showPlant,phaseNow,seasonNow,syncCurrentSeed,milestoneFor,nextMilestone,bonusBreakdown,sellValue,showDiscovery,dawnBloom,morningFine,get horizon(){return horizonY},get boy(){return boy},boyVisit,groupOf,groupCounts,grownInGroup,PLANT_GROUPS,setMusic,get frameEMA(){return frameEMA},get ambientDecor(){return ambientDecor.length},get musicOn(){return musicOn},get musicStarted(){return musicStarted},get homeCam(){return homeCam},currentRequest,requestReady,setBoyMode,syncModeUI,modeCounts,suggestedMode,waterCell,get boyMode(){return boyMode},showRequest,showTomorrow,frontierOptions,handleHash,gardenName,sanitizeGardenName,cleanGardenNameInput,openGardenName,saveGardenName,syncGardenNameUI,nameSignPos,nameSignAt,visitSnapshot,encodeVisitSnapshot,encodeVisitSnapshotV3,decodeVisitSnapshot,visitLink,encodeBackupHash,decodeBackupHash,loadQrCode,get postcardState(){return postcardState},get festival(){return festival},get visitMode(){return visitMode},reset(){S=freshState();armedSeed=null;pickerExpanded=false;save();frameGarden(false);syncCurrentSeed();syncGardenNameUI();syncArmed();hint('Tap ripe crop');draw()}};
+ setArmed(k){armedSeed=k},showPicker,hidePicker,openLand,clampCam,decorList,backdropParallax,get pixi(){return app},get pixiReady(){return pixiReady},get atlasLoaded(){return Object.keys(atlasLoaded).map(Number)},loadAtlas,neededTiers,canPlant,CROPS,conditionMet,conditionMetFor,COND_TEXT,COND_BONUS,glossOf,displayName,fmtWait,bulkPlantEstimate,tomorrowLines,realGrowMs,tomorrowPicture,postcard,gardenLevel,nextUnlock,nextLandType,renderSeedGrid,showPlant,phaseNow,seasonNow,syncCurrentSeed,milestoneFor,nextMilestone,bonusBreakdown,sellValue,showDiscovery,dawnBloom,morningFine,get horizon(){return horizonY},get boy(){return boy},boyVisit,groupOf,groupCounts,grownInGroup,PLANT_GROUPS,setMusic,get frameEMA(){return frameEMA},get ambientDecor(){return ambientDecor.length},get musicOn(){return musicOn},get musicStarted(){return musicStarted},get homeCam(){return homeCam},currentRequest,requestReady,setBoyMode,syncModeUI,modeCounts,suggestedMode,waterCell,get boyMode(){return boyMode},showRequest,showTomorrow,frontierOptions,handleHash,gardenName,sanitizeGardenName,cleanGardenNameInput,openGardenName,saveGardenName,syncGardenNameUI,nameSignPos,nameSignAt,visitSnapshot,encodeVisitSnapshot,encodeVisitSnapshotV3,decodeVisitSnapshot,visitLink,encodeBackupHash,decodeBackupHash,saveEnvelope,parseSaveText,validateSaveState,previewSaveText,previewSaveFile,replaceWithPendingLoad,undoLoad,openLoadSheet,get pendingLoad(){return pendingLoad},loadQrCode,get postcardState(){return postcardState},get festival(){return festival},get visitMode(){return visitMode},reset(){S=freshState();armedSeed=null;pickerExpanded=false;save();frameGarden(false);syncCurrentSeed();syncGardenNameUI();syncArmed();hint('Tap ripe crop');draw()}};
 if(location.search.includes('test=1')){
  const out=[];const ok=(n,c)=>out.push((c?'PASS':'FAIL')+' '+n);
  S=freshState();save();frameGarden(false);draw();
