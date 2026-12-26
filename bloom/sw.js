@@ -1,7 +1,7 @@
 // BLOOM service worker. Bump BUILD (and BLOOM_BUILD in index.html)
 // on every deploy: a changed sw.js is what triggers the update flow, and the
 // page reloads itself once when the new worker takes control.
-const BUILD = 'b20261226-23';
+const BUILD = 'b20261226-24';
 const CACHE = 'bloom-again-' + BUILD;
 // Critical only: page, renderer, core atlas, first plant tier, manifest.
 // Other plant tiers, animals, big icons and og-image are deferred: the page
@@ -19,9 +19,19 @@ self.addEventListener('install', e => {
     .then(c => Promise.all([
       // Offline page fallback: reuse the navigation response from the HTTP
       // cache (force-cache) instead of downloading index.html a second time
-      // on first visit (run-03: 176KB gzip duplicate). Falls back to a
-      // network fetch only if the HTTP cache has no copy.
-      fetch('./', { cache: 'force-cache' })
+      // on first visit (run-03: 176KB gzip duplicate). The navigation cache
+      // key is the arrival URL, so ask the open page for its own URL: a
+      // '?v=' / '?dev=' / 'index.html?...' arrival then still reuses the one
+      // download (run-08: bare './' missed and fetched the page again).
+      // Falls back to a network fetch only if the HTTP cache has no copy.
+      clients.matchAll({ type: 'window', includeUncontrolled: true })
+        .then(cs => {
+          const u = cs.map(x => x.url).find(x => {
+            const p = new URL(x).pathname;
+            return p.endsWith('/') || p.endsWith('/index.html');
+          });
+          return fetch(u || './', { cache: 'force-cache' });
+        })
         .then(r => { if (r.ok) return c.put('index.html', r); }).catch(() => {}),
       ...CORE.map(u =>
         fetch(u, u === 'manifest.webmanifest' ? { cache: 'reload' } : {})
@@ -47,7 +57,10 @@ self.addEventListener('fetch', e => {
     // Cache is only an offline fallback, stored under a stable key.
     const key = isManifest ? 'manifest.webmanifest' : 'index.html';
     e.respondWith(fetch(e.request.url, { cache: 'no-store' }).then(r => {
-      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
+      if (r.ok) {
+        const copy = r.clone();
+        e.waitUntil(caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {}));
+      }
       return r;
     }).catch(() => caches.match(key, { ignoreSearch: true })));
     return;
@@ -58,14 +71,20 @@ self.addEventListener('fetch', e => {
   if (/\/(pixi\.min\.js|atlas-[a-z0-9-]+\.webp)$/.test(url.pathname)) {
     e.respondWith(caches.match(url.pathname, { ignoreSearch: true }).then(hit => hit ||
       fetch(e.request).then(r => {
-        if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(url.pathname, copy)); }
-        return r;
+        if (!r.ok) return r;
+        const copy = r.clone();
+        // Chain the put so a deferred atlas is cached before the page can
+        // finish loading it (fire-and-forget raced SW shutdown, run-08).
+        return caches.open(CACHE).then(c => c.put(url.pathname, copy))
+          .then(() => r).catch(() => r);
       })));
     return;
   }
   e.respondWith(fetch(e.request).then(r => {
-    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(url.pathname, copy)); }
-    return r;
+    if (!r.ok) return r;
+    const copy = r.clone();
+    return caches.open(CACHE).then(c => c.put(url.pathname, copy))
+      .then(() => r).catch(() => r);
   }).catch(() => caches.match(url.pathname, { ignoreSearch: true })));
 });
 
