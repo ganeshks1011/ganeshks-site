@@ -1,21 +1,24 @@
 // BLOOM service worker. Bump BUILD (and BLOOM_BUILD in index.html)
 // on every deploy: a changed sw.js is what triggers the update flow, and the
 // page reloads itself once when the new worker takes control.
-const BUILD = 'b20261226-17';
+const BUILD = 'b20261226-18';
 const CACHE = 'bloom-again-' + BUILD;
 // Critical only: page, renderer, core atlas, first plant tier, manifest.
 // Other plant tiers, animals, big icons and og-image are deferred: the page
 // idle-loads them after first playable frame and they runtime-cache here,
 // so offline still works after the first online visit.
-const CORE = ['./', 'index.html', 'pixi.min.js', 'atlas-core.webp', 'atlas-plants-0.webp',
-  'favicon.svg', 'manifest.webmanifest', 'icon-v2-192.png'];
+const CORE = ['index.html', 'pixi.min.js?v=' + BUILD, 'atlas-core.webp?v=' + BUILD,
+  'atlas-plants-0.webp?v=' + BUILD, 'favicon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {
-  // cache:'reload' bypasses the HTTP cache (GitHub Pages sends max-age=600),
-  // so precaching can never store the previous build's files.
+  // Manifest reload; page copy here is only the offline fallback (online
+  // navigations are no-store in the fetch handler), versioned assets immutable by
+  // ?v=BUILD, so precache reuses the HTTP cache instead of re-downloading
+  // what first load just fetched (run-02: 1.41MB sent for 598KB critical).
   e.waitUntil(caches.open(CACHE)
     .then(c => Promise.all(CORE.map(u =>
-      fetch(u, { cache: 'reload' }).then(r => { if (r.ok) return c.put(u, r); }).catch(() => {}))))
+      fetch(u, u === 'manifest.webmanifest' ? { cache: 'reload' } : {})
+        .then(r => { if (r.ok) return c.put(u, r); }).catch(() => {}))))
     .then(() => self.skipWaiting()));
 });
 
