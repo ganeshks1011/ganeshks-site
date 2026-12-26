@@ -1,10 +1,14 @@
 // BLOOM AGAIN service worker. Bump BUILD (and BLOOM_BUILD in index.html)
 // on every deploy: a changed sw.js is what triggers the update flow, and the
 // page reloads itself once when the new worker takes control.
-const BUILD = 'b20261226-3';
+const BUILD = 'b20261226-4';
 const CACHE = 'bloom-again-' + BUILD;
-const CORE = ['./', 'index.html', 'pixi.min.js', 'atlas.webp', 'og-image.jpg', 'favicon.svg', 'manifest.webmanifest',
-  'icon-v2-192.png', 'icon-v2-512.png', 'icon-v2-maskable-512.png', 'icon-v2-180.png'];
+// Critical only: page, renderer, core atlas, first plant tier, manifest.
+// Other plant tiers, animals, big icons and og-image are deferred: the page
+// idle-loads them after first playable frame and they runtime-cache here,
+// so offline still works after the first online visit.
+const CORE = ['./', 'index.html', 'pixi.min.js', 'atlas-core.webp', 'atlas-plants-0.webp',
+  'favicon.svg', 'manifest.webmanifest', 'icon-v2-192.png'];
 
 self.addEventListener('install', e => {
   // cache:'reload' bypasses the HTTP cache (GitHub Pages sends max-age=600),
@@ -38,8 +42,17 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(key, { ignoreSearch: true })));
     return;
   }
-  // Assets (pixi, icons): network-first, cache fallback. Query strings are
-  // version tags only, so match/store ignoring them to avoid stale variants.
+  // Versioned assets (pixi, atlases): cache-first within this build's cache
+  // (old caches are deleted on activate), network fills misses and
+  // runtime-caches deferred atlases/icons for offline.
+  if (/\/(pixi\.min\.js|atlas-[a-z0-9-]+\.webp)$/.test(url.pathname)) {
+    e.respondWith(caches.match(url.pathname, { ignoreSearch: true }).then(hit => hit ||
+      fetch(e.request).then(r => {
+        if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(url.pathname, copy)); }
+        return r;
+      })));
+    return;
+  }
   e.respondWith(fetch(e.request).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(url.pathname, copy)); }
     return r;
