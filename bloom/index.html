@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261226-7"><link rel="manifest" href="manifest.webmanifest?v=b20261226-7"><meta name="theme-color" content="#7ba23f"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261226-8"><link rel="manifest" href="manifest.webmanifest?v=b20261226-8"><meta name="theme-color" content="#7ba23f"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom Again — a small Japanese garden</title>
 <meta name="description" content="Plant, grow, sell and expand a tiny Japanese garden. Coati, cat and frog visit the plants they love. No account, missing a day costs nothing.">
 <link rel="canonical" href="https://ganeshks.com/bloom/">
@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="Bloom Again — a small Japanese garden">
 <meta name="twitter:description" content="Plant, grow, sell and expand a tiny Japanese garden. Animals visit the plants they love.">
 <meta name="twitter:image" content="https://ganeshks.com/bloom/og-image.jpg">
-<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261226-7">
+<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261226-8">
 <script>
 // Smart load: read the save before anything else; only the plant sprite
 // tiers this garden actually shows (visible crops + current seed) are critical.
@@ -51,7 +51,7 @@ function track(name,params){if(optedOut)return;
  var clean={};Object.keys(params||{}).forEach(function(k){
   var v=params[k];if(typeof v==='number'||typeof v==='boolean')clean[k]=v;
   else if(typeof v==='string')clean[k]=v.slice(0,40)});
- clean.build='b20261226-7';
+ clean.build='b20261226-8';
  var ev={name:name,params:clean,at:Date.now()};
  events.push(ev);if(events.length>300)events.shift();
  if(debug&&window.console)console.log('[bloom-ga]',name,clean);
@@ -461,7 +461,7 @@ set(.08,'Soil…');})();
 <button class="ghostbtn" id="protoBtn">Growth Real</button><button class="ghostbtn" id="analyticsBtn">Analytics On</button><button class="ghostbtn" id="marketNoteBtn">Market note</button>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">build b20261226-7</p></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">build b20261226-8</p></div>
 <div class="sheet" id="levelSheet"><div class="sheetHead"><h3 id="levelTitle">Level 1</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div id="levelBody"></div></div>
 <div class="sheet" id="tomorrowSheet"><div class="sheetHead"><h3>Tomorrow</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="tomRows" id="tomorrowInfo"></div>
 <div class="rowBtns"><button class="ghostbtn" id="tomorrowInstallBtn">Home</button><button class="ghostbtn" id="tomorrowNotifyBtn">Ripe</button></div>
@@ -470,11 +470,14 @@ set(.08,'Soil…');})();
 <button class="bigbtn" id="installNowBtn">Save</button>
 <button class="ghostbtn" id="installBackupBtn">Link</button></div>
 <div class="sheet" id="requestSheet"><div class="sheetHead"><h3 id="requestTitle">Request</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="reqHero"><span class="rIcon" id="requestIcon"></span><div><p id="requestInfo"></p><div class="chipRow" id="requestReward"></div></div></div>
-<button class="bigbtn" id="requestDoneBtn">Collect</button></div></div>
+<button class="bigbtn" id="requestDoneBtn">Collect</button></div>
+<div class="sheet" id="marketSheet"><div class="sheetHead"><h3>Market</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
+<div id="marketBody" style="text-align:center"></div>
+<button class="bigbtn" id="marketActionBtn">Plant</button></div></div>
 <script>
 // Smart-loaded atlases: 0 core (garden/boy/HUD), 1-4 plant tiers by unlock,
 // 5 animals. Critical = core + tiers this save shows; rest idle-deferred.
-const ATLAS_FILES=['atlas-core.webp','atlas-plants-0.webp','atlas-plants-1.webp','atlas-plants-2.webp','atlas-plants-3.webp','atlas-animals.webp'].map(f=>f+'?v=b20261226-7');
+const ATLAS_FILES=['atlas-core.webp','atlas-plants-0.webp','atlas-plants-1.webp','atlas-plants-2.webp','atlas-plants-3.webp','atlas-animals.webp'].map(f=>f+'?v=b20261226-8');
 const ATLAS_FRAMES={"sakura_tree":[0,3,3,228,292],"bamboo":[0,234,3,171,275],"paddy":[0,408,3,307,268],"torii":[0,718,3,151,255],"gardener":[0,3,298,160,223],"bush":[0,166,298,192,192],"lantern":[0,361,298,86,186],"pond":[0,450,298,200,182],"fence":[0,653,298,138,171],"stones":[0,794,298,186,147],"soil_a":[0,3,524,288,144],"soil_b":[0,294,524,288,144],"soil_c":[0,585,524,288,144],"soil_d":[0,3,671,288,144],"flowers":[0,294,671,97,119],"flowers_bush":[0,394,671,138,110],"tuft":[0,535,671,91,108],"coin":[0,629,671,64,64],"droplet":[0,696,671,64,64],"lock":[0,763,671,64,64],"basket":[0,830,671,64,64],"signpost":[0,897,671,64,64],"rocks":[0,3,818,138,60],"sakura_sprout":[0,144,818,42,50],"plant_ichigo":[1,3,3,95,96],"plant_hanamizuki":[1,101,3,92,96],"plant_edamame":[1,196,3,95,96],"plant_tsutsuji":[1,294,3,93,96],"plant_kiku":[1,390,3,96,96],"plant_himawari":[1,489,3,65,96],"plant_kosumosu":[1,557,3,88,96],"plant_fujibakama":[1,648,3,77,96],"plant_higanbana":[1,728,3,93,96],"plant_mikan":[1,824,3,95,96],"plant_suisen":[1,922,3,79,96],"plant_tulip_jp":[1,3,102,60,96],"plant_lily_yuri":[1,66,102,78,96],"plant_iris_hanashobu":[1,147,102,81,96],"plant_suiren":[1,231,102,94,96],"plant_asagao":[1,328,102,96,95],"plant_rice":[1,427,102,96,95],"plant_shiso":[1,526,102,96,89],"plant_ajisai":[1,625,102,96,85],"plant_lotus":[1,724,102,96,85],"plant_wildflower":[1,823,102,96,77],"plant_sakura_pink":[1,922,102,96,77],"plant_kabocha":[1,3,201,96,72],"plant_satsuki":[1,102,201,96,58],"plant_yuzu":[2,3,3,80,96],"plant_gama":[2,86,3,96,96],"plant_ashi":[2,185,3,72,96],"plant_kaki":[2,260,3,85,96],"plant_komatsuna":[2,348,3,83,96],"plant_tsubaki":[2,434,3,93,96],"plant_hourensou":[2,530,3,86,96],"plant_tamanegi":[2,619,3,92,96],"plant_ninniku":[2,714,3,84,96],"plant_negi":[2,801,3,75,96],"plant_nira":[2,879,3,89,96],"plant_nasu":[2,3,102,92,96],"plant_moonflower":[2,98,102,87,96],"plant_tomato_jp":[2,188,102,94,96],"plant_jagaimo":[2,285,102,96,94],"plant_ninjin":[2,384,102,96,89],"plant_daikon":[2,483,102,96,88],"plant_momiji":[2,582,102,96,88],"plant_kyuri":[2,681,102,96,88],"plant_piman":[2,780,102,96,85],"plant_gobou":[2,879,102,96,82],"plant_tea":[2,3,201,96,81],"plant_mizuna":[2,102,201,96,80],"plant_satsumaimo":[2,201,201,96,69],"plant_bamboo_crop":[3,3,3,69,96],"plant_makomo":[3,75,3,92,96],"plant_azuki":[3,170,3,90,96],"plant_sakura_crop":[3,263,3,81,96],"plant_soramame":[3,347,3,87,96],"plant_ingen":[3,437,3,94,96],"plant_endou":[3,534,3,96,96],"plant_myouga":[3,633,3,89,96],"plant_shouga":[3,725,3,92,96],"plant_fuji":[3,820,3,96,96],"plant_biwa":[3,919,3,93,96],"plant_golden_ichigo":[3,3,102,94,96],"plant_tougarashi":[3,100,102,96,95],"plant_wasabi":[3,199,102,96,95],"plant_mitsuba":[3,298,102,96,93],"plant_goya":[3,397,102,96,91],"plant_sansho":[3,496,102,96,91],"plant_okra":[3,595,102,96,90],"plant_akajiso":[3,694,102,96,90],"plant_kuwai":[3,793,102,96,89],"plant_pine":[3,892,102,96,88],"plant_aojiso":[3,3,201,96,86],"plant_renkon":[3,102,201,96,85],"plant_yomogi":[3,201,201,96,81],"plant_nashi":[4,3,3,96,96],"plant_ringo":[4,102,3,89,96],"plant_momo":[4,194,3,92,96],"plant_sakuranbo":[4,289,3,91,96],"plant_ichijiku":[4,383,3,93,96],"plant_zakuro":[4,479,3,90,96],"plant_sudachi":[4,572,3,68,96],"plant_kabosu":[4,643,3,88,96],"plant_amanatsu":[4,734,3,90,96],"plant_ginkgo":[4,827,3,96,96],"plant_keyaki":[4,926,3,89,96],"plant_kusu":[4,3,102,83,96],"plant_sugi":[4,89,102,49,96],"plant_take_shoot":[4,141,102,64,96],"plant_rindou":[4,208,102,79,96],"plant_kikyou":[4,290,102,90,96],"plant_wisteria_white":[4,383,102,96,94],"plant_hinoki":[4,482,102,96,93],"plant_matsu":[4,581,102,96,91],"plant_budou":[4,680,102,96,89],"plant_ume":[4,779,102,96,81],"plant_botan":[4,878,102,96,79],"plant_shakuyaku":[4,3,201,96,79],"plant_rainbow_ajisai":[4,102,201,96,71],"animal_deer_idle":[5,3,3,150,181],"animal_deer_walk2":[5,156,3,150,159],"animal_deer_walk1":[5,309,3,150,151],"animal_rabbit_idle":[5,462,3,118,150],"animal_coati_idle":[5,583,3,118,146],"animal_coati_walk2":[5,704,3,118,136],"animal_coati_walk1":[5,825,3,118,132],"animal_cat_idle":[5,3,187,118,126],"animal_cat_walk2":[5,124,187,118,114],"animal_cat_walk1":[5,245,187,118,111],"animal_rabbit_walk2":[5,366,187,118,102],"animal_rabbit_walk1":[5,487,187,118,100],"animal_tanuki_idle":[5,608,187,118,88],"animal_coati_sleep":[5,729,187,118,85],"animal_frog_idle":[5,850,187,96,85],"animal_tanuki_sleep":[5,3,316,118,77],"animal_deer_sleep":[5,124,316,150,77],"animal_frog_walk2":[5,277,316,96,74],"animal_cat_sleep":[5,376,316,118,73],"animal_tanuki_walk1":[5,497,316,118,73],"animal_rabbit_sleep":[5,618,316,118,72],"animal_tanuki_walk2":[5,739,316,118,71],"animal_frog_walk1":[5,860,316,96,69],"animal_frog_sleep":[5,3,396,96,58]};
 const ATLAS_SIZES=[[1024,881],[1024,276],[1024,285],[1024,290],[1024,283],[1024,457]];
 const PLANT_TIER={"ajisai":0,"ichigo":0,"kabocha":0,"wildflower":0,"sakura_pink":0,"hanamizuki":0,"edamame":0,"tsutsuji":0,"satsuki":0,"kiku":0,"shiso":0,"himawari":0,"kosumosu":0,"asagao":0,"fujibakama":0,"lotus":0,"higanbana":0,"mikan":0,"suisen":0,"rice":0,"tulip_jp":0,"lily_yuri":0,"iris_hanashobu":0,"suiren":0,"yuzu":1,"gama":1,"ashi":1,"kaki":1,"mizuna":1,"komatsuna":1,"tsubaki":1,"hourensou":1,"daikon":1,"ninjin":1,"gobou":1,"momiji":1,"satsumaimo":1,"jagaimo":1,"tamanegi":1,"ninniku":1,"tea":1,"negi":1,"nira":1,"nasu":1,"kyuri":1,"moonflower":1,"tomato_jp":1,"piman":1,"tougarashi":2,"okra":2,"bamboo_crop":2,"goya":2,"renkon":2,"kuwai":2,"makomo":2,"azuki":2,"sakura_crop":2,"soramame":2,"ingen":2,"endou":2,"myouga":2,"pine":2,"shouga":2,"wasabi":2,"mitsuba":2,"aojiso":2,"fuji":2,"akajiso":2,"sansho":2,"yomogi":2,"biwa":2,"golden_ichigo":2,"nashi":3,"ringo":3,"momo":3,"sakuranbo":3,"ume":3,"budou":3,"ichijiku":3,"zakuro":3,"sudachi":3,"kabosu":3,"amanatsu":3,"ginkgo":3,"keyaki":3,"kusu":3,"rainbow_ajisai":3,"sugi":3,"hinoki":3,"matsu":3,"take_shoot":3,"wisteria_white":3,"botan":3,"shakuyaku":3,"rindou":3,"kikyou":3};
@@ -925,11 +928,36 @@ function syncMarket(){const o=marketOffer(),b=document.getElementById('marketBtn
   (o.kind==='discount'?' seeds 40% off':' ripe sells 50% more')+', '+fmtMarketLeft(marketLeft(o))+' left');
  b.title=b.getAttribute('aria-label')}
 setInterval(()=>{if(!document.hidden)syncMarket()},30000);
+function showMarket(){const o=marketOffer();if(!o)return;const c=CROPS[o.crop];
+ const arrow=o.kind==='discount'?'\u2193':'\u2191';
+ const ripeN=S.cells.filter(x=>x.crop===o.crop&&x.stage==='ripe').length;
+ const price=o.kind==='discount'
+  ?iconHTML('coin',20,true)+' <s>'+c.cost+'</s> \u2192 <b>'+seedCost(o.crop)+'</b>'
+  :iconHTML('coin',20,true)+' <s>'+c.sell+'</s> \u2192 <b>'+Math.round(c.sell*1.5)+'</b>'+(ripeN?' \u00b7 '+ripeN+' ripe':'');
+ document.getElementById('marketBody').innerHTML=
+  iconHTML(c.sprite,84)+'<div style="font-size:19px;font-weight:900;color:#35241f;margin:4px 0">'+
+  displayName(o.crop)+' <span style="color:#c73e1d">'+arrow+' '+o.pct+'%</span></div>'+
+  '<div class="chipRow" style="justify-content:center"><span class="chip">'+price+'</span>'+
+  '<span class="chip" id="marketCountdown">'+fmtMarketLeft(marketLeft(o))+'</span></div>';
+ const btn=document.getElementById('marketActionBtn');
+ btn.innerHTML=o.kind==='discount'
+  ?iconHTML('sakura_sprout',24,true)+' Plant \u00b7 '+iconHTML('coin',20,true)+' '+seedCost(o.crop)
+  :iconHTML('basket',24,true)+' Harvest'+(ripeN?' \u00b7 '+ripeN:'');
+ btn.disabled=o.kind==='premium'&&!ripeN;
+ btn.style.opacity=btn.disabled?.55:1;
+ btn.onclick=()=>{track('market_action',{crop:o.crop,kind:o.kind});
+  if(o.kind==='discount'){closeSheets();armedSeed=o.crop;setCurrentSeed(o.crop);
+   setBoyMode('sow',true);syncArmed();hint('Tap empty soil')}
+  else{closeSheets();setBoyMode('harvest',true);
+   const ripe=S.cells.filter(x=>x.crop===o.crop&&x.stage==='ripe');
+   ripe.forEach(cell=>{const p=cellCentre(cell),sp=toScreen(p[0],p[1]);sell(cell,sp[0],sp[1])});
+   frameGarden(true)}};
+ openSheet('marketSheet')}
 document.getElementById('marketBtn').onclick=()=>{const o=marketOffer();if(!o)return;
- track('market_tap',{crop:o.crop,kind:o.kind});
- if(o.kind==='discount'){showPicker(null);setTimeout(()=>{const card=document.querySelector('.seedCard[data-key="'+o.crop+'"]');
-  if(card){card.scrollIntoView({block:'center'});card._showDetail&&card._showDetail()}},350)}
- else toast(CROPS[o.crop].name+' \u2191 '+fmtMarketLeft(marketLeft(o)),CROPS[o.crop].sprite)};
+ track('market_tap',{crop:o.crop,kind:o.kind});showMarket()};
+setInterval(()=>{const e=document.getElementById('marketCountdown');
+ if(e&&document.getElementById('marketSheet').classList.contains('open')){
+  const o=marketOffer();e.textContent=fmtMarketLeft(marketLeft(o))}},1000);
 function ripeIchigo(){return S.cells.filter(c=>c.crop==='ichigo'&&c.stage==='ripe')}
 function syncCurrentSeed(){let k=(typeof armedSeed!=='undefined'&&armedSeed&&CROPS[armedSeed])?armedSeed:(S.currentSeed||'ichigo');
  if(!CROPS[k]||!isUnlocked(k))k='ichigo';
@@ -1932,7 +1960,7 @@ async function initPixi(){
  const trySrc=(src,next)=>{const sc=document.createElement('script');sc.src=src;
   sc.onload=()=>{window.BloomLoader&&BloomLoader.set(.38,'Growing…');initPixi().catch(e=>{console.error('pixi init failed',e&&e.message);fallback()})};sc.onerror=next;document.head.appendChild(sc)};
  // vendored same-origin first (cacheable, no CDN dependency), CDN second
- trySrc('pixi.min.js?v=b20261226-7',()=>trySrc(
+ trySrc('pixi.min.js?v=b20261226-8',()=>trySrc(
   'https://cdn.jsdelivr.net/npm/pixi.js@8.2.6/dist/pixi.min.js',fallback));
  setTimeout(()=>{if(!pixiReady&&!window.PIXI)fallback()},10000)})();
 
@@ -2071,7 +2099,7 @@ function drawMinimap(){const mc=document.getElementById('minimap');if(!mc)return
  const f=frontierCell();diamond(f.col,f.row,null,'#f6e5bd')}
 function jumpTo(x,y,z){camTarget={x,y,z:z||Math.max(S.cam.z,.62)};draw()}
 // ---- sheets ----
-const sheets=['landSheet','todaySheet','basketSheet','menuSheet','beeSheet','plantSheet','tomorrowSheet','installSheet','requestSheet','levelSheet'];
+const sheets=['marketSheet','landSheet','todaySheet','basketSheet','menuSheet','beeSheet','plantSheet','tomorrowSheet','installSheet','requestSheet','levelSheet'];
 function openSheet(id){if(typeof hidePicker==='function')hidePicker();sheets.forEach(s=>document.getElementById(s).classList.toggle('open',s===id));trackScreen(id.replace('Sheet',''))}
 function closeSheets(){sheets.forEach(s=>document.getElementById(s).classList.remove('open'));selected=null;trackScreen('garden');if(window.__plantTimer){clearInterval(window.__plantTimer);window.__plantTimer=null}}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
@@ -2729,7 +2757,7 @@ function postcard(){const cv2=document.createElement('canvas');cv2.width=1080;cv
 // ---- retention: install, requests, sharing, choices ----
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 async function requestPersistentStorage(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}}
-const BLOOM_BUILD='b20261226-7';
+const BLOOM_BUILD='b20261226-8';
 // Gift/visit links: social crawlers see static OG above (hash never reaches
 // server); after load, retitle for the in-browser share sheet.
 (()=>{const h=location.hash;const set=(t,d)=>{document.title=t;
@@ -2739,7 +2767,7 @@ const BLOOM_BUILD='b20261226-7';
  else if(h.startsWith('#visit='))set('Visit my garden — Bloom Again','Leave some pollen in a friend\'s tiny Japanese garden.');})();
 // Animated favicon pauses while tab hidden (static PNG), resumes on return.
 document.addEventListener('visibilitychange',()=>{const f=document.getElementById('faviconSvg');if(!f)return;
- f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-7'});window.__bloomBuild=BLOOM_BUILD;
+ f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-8'});window.__bloomBuild=BLOOM_BUILD;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
  // A new service worker taking control means a new build is live: save, then
  // reload once so an open tab / resumed PWA never sits on stale UI.
@@ -2888,7 +2916,7 @@ handleHash();
   localStorage.setItem('bloom-market-note',on?'off':'on');paint();
   track('market_note',{on:!on})}}
 syncMarket();
-window.__bloom={marketOffer,seedCost,marketPremium,fmtMarketLeft,syncMarket,get state(){return S},sell,buyLand,plant,harvestCell,harvestsFor,harvestsLeft,isPerennial,migrateHarvests,regrowMs,CROPS,isUnlocked,milestoneMet,predecessors,unlockReason,habitatFactor,levelSeals,gardenTier,showLevel,nextPlantMilestone,canPlant,conditionMetFor,openSheet,closeSheets,tap,cellCentre,cellPoly,gridPoint,cellAt,signAt,gardenBounds,frontierPos,frontierCell,toScreen,toWorld,frameGarden,price,priceFor,bulkHarvest,bulkPlant,demandCap,draw,drawNow,ANIMALS,animalSpot,animalPosAt,animalObstacles,resolveAnimalPos,animalAttraction,attractionForCrop,animalHintForCrop,animalMeterText,updateAnimalPresence,migrateAnimalFriends,drawAmbient,SPRITE_FACING,facingForVector,applyFacing,facingScaleX,boyVisit,updateBoy,get boy(){return boy},get layers(){return L},
+window.__bloom={showMarket,marketOffer,seedCost,marketPremium,fmtMarketLeft,syncMarket,get state(){return S},sell,buyLand,plant,harvestCell,harvestsFor,harvestsLeft,isPerennial,migrateHarvests,regrowMs,CROPS,isUnlocked,milestoneMet,predecessors,unlockReason,habitatFactor,levelSeals,gardenTier,showLevel,nextPlantMilestone,canPlant,conditionMetFor,openSheet,closeSheets,tap,cellCentre,cellPoly,gridPoint,cellAt,signAt,gardenBounds,frontierPos,frontierCell,toScreen,toWorld,frameGarden,price,priceFor,bulkHarvest,bulkPlant,demandCap,draw,drawNow,ANIMALS,animalSpot,animalPosAt,animalObstacles,resolveAnimalPos,animalAttraction,attractionForCrop,animalHintForCrop,animalMeterText,updateAnimalPresence,migrateAnimalFriends,drawAmbient,SPRITE_FACING,facingForVector,applyFacing,facingScaleX,boyVisit,updateBoy,get boy(){return boy},get layers(){return L},
  setArmed(k){armedSeed=k},showPicker,hidePicker,openLand,clampCam,decorList,backdropParallax,get pixi(){return app},get pixiReady(){return pixiReady},get atlasLoaded(){return Object.keys(atlasLoaded).map(Number)},loadAtlas,neededTiers,canPlant,CROPS,conditionMet,conditionMetFor,COND_TEXT,COND_BONUS,glossOf,displayName,fmtWait,bulkPlantEstimate,tomorrowLines,realGrowMs,tomorrowPicture,postcard,gardenLevel,nextUnlock,nextLandType,renderSeedGrid,showPlant,phaseNow,seasonNow,syncCurrentSeed,milestoneFor,nextMilestone,bonusBreakdown,sellValue,showDiscovery,dawnBloom,morningFine,get horizon(){return horizonY},get boy(){return boy},boyVisit,groupOf,groupCounts,grownInGroup,PLANT_GROUPS,setMusic,get frameEMA(){return frameEMA},get ambientDecor(){return ambientDecor.length},get musicOn(){return musicOn},get musicStarted(){return musicStarted},get homeCam(){return homeCam},currentRequest,requestReady,setBoyMode,syncModeUI,modeCounts,suggestedMode,waterCell,get boyMode(){return boyMode},showRequest,showTomorrow,frontierOptions,handleHash,get festival(){return festival},get visitMode(){return visitMode},reset(){S=freshState();armedSeed=null;pickerExpanded=false;save();frameGarden(false);syncCurrentSeed();syncArmed();hint('Tap ripe crop');draw()}};
 if(location.search.includes('test=1')){
  const out=[];const ok=(n,c)=>out.push((c?'PASS':'FAIL')+' '+n);
