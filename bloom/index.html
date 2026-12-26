@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261226-5"><link rel="manifest" href="manifest.webmanifest?v=b20261226-5"><meta name="theme-color" content="#7ba23f"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261226-6"><link rel="manifest" href="manifest.webmanifest?v=b20261226-6"><meta name="theme-color" content="#7ba23f"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom Again — a small Japanese garden</title>
 <meta name="description" content="Plant, grow, sell and expand a tiny Japanese garden. Coati, cat and frog visit the plants they love. No account, missing a day costs nothing.">
 <link rel="canonical" href="https://ganeshks.com/bloom/">
@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="Bloom Again — a small Japanese garden">
 <meta name="twitter:description" content="Plant, grow, sell and expand a tiny Japanese garden. Animals visit the plants they love.">
 <meta name="twitter:image" content="https://ganeshks.com/bloom/og-image.jpg">
-<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261226-5">
+<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261226-6">
 <script>
 // Smart load: read the save before anything else; only the plant sprite
 // tiers this garden actually shows (visible crops + current seed) are critical.
@@ -276,6 +276,26 @@ body.picker-open #bottom{opacity:0;pointer-events:none}
 body.picker-open #discovery{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 #picker .seedCard{height:94px;min-height:94px}
 @media (max-width:360px){#picker .seedCard{height:92px}#picker .seedCard .icwrap{height:52px}}
+#levelBtn{pointer-events:auto;position:relative;width:52px;height:52px;border-radius:16px;border:3px solid #1f150f;background:#35241fe8;color:#f6e5bd;cursor:pointer;box-shadow:0 3px 0 #1f150f;padding:0}
+#levelBtn .lvNum{font-size:19px;font-weight:900;line-height:1}
+#levelBtn .petals{position:absolute;inset:3px;pointer-events:none}
+#levelBtn .petals i{position:absolute;width:9px;height:9px;border-radius:0 99px 0 99px;background:#8a9a6a;border:1.5px solid #1f150f;transform:rotate(-18deg)}
+#levelBtn .petals i.on{background:#f4a9c0}
+#levelBtn .petals i:nth-child(1){left:2px;top:2px}#levelBtn .petals i:nth-child(2){right:2px;top:2px}
+#levelBtn .petals i:nth-child(3){left:2px;bottom:2px}#levelBtn .petals i:nth-child(4){right:2px;bottom:2px}
+.stonePath{display:flex;justify-content:space-between;gap:4px;margin:8px 2px 14px}
+.stone{flex:1;height:44px;border-radius:50%;background:#e8d5ae;border:3px solid #b49b78;display:flex;align-items:center;justify-content:center;font-weight:900;color:#8a7558}
+.stone.done{background:#7ba23f;border-color:#405535;color:#fff}
+.stone.cur{background:#f4a9c0;border-color:#964732;color:#35241f;box-shadow:0 0 0 3px #e9b842}
+.sealRow{display:flex;gap:8px;margin:8px 0}
+.seal{flex:1;background:#fff8e6;border:2.5px solid #d8c49a;border-radius:16px;padding:8px 4px;text-align:center;font-weight:900;color:#35241f;font-size:13px}
+.seal.done{border-color:#405535;background:#e6f0d8}
+.seal .ck{color:#405535;font-size:16px}
+.predRow{display:flex;gap:8px;align-items:center;margin:8px 0}
+.pred{flex:1;background:#fff8e6;border:2.5px solid #d8c49a;border-radius:16px;padding:6px 2px;text-align:center;font-weight:800;font-size:12px;color:#35241f}
+.pred.done{border-color:#405535;background:#e6f0d8}
+.pred img,.pred .icwrap{margin:0 auto}
+.pred .grey{filter:grayscale(1);opacity:.45}
 </style></head><body>
 <div id="wrap">
 <canvas id="c"></canvas>
@@ -303,7 +323,7 @@ setTimeout(function(){if(!done)window.BloomLoader.fail()},25000);
 if(q.get('loader')){var v=parseFloat(q.get('loader'));if(!isNaN(v)){set(v/100,v<40?'Soil…':v<75?'Watering…':'Opening…');window.__loaderLocked=true}}
 set(.08,'Soil…');})();
 </script>
-<div class="hud"><div class="pill" id="coinPill"><span class="coin" id="coinIcon"></span><span id="coins">60</span></div>
+<div class="hud"><div style="display:flex;gap:8px;align-items:center"><div class="pill" id="coinPill"><span class="coin" id="coinIcon"></span><span id="coins">60</span></div><button id="levelBtn" aria-label="Garden level and milestones"><span class="petals"><i></i><i></i><i></i><i></i></span><span class="lvNum" id="levelNum">1</span></button></div>
 <div class="iconbtns"><button class="iconbtn" id="musicBtn" aria-label="Music on or off" aria-pressed="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f6e5bd" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/><path id="musicSlash" d="M3 3l18 18" style="display:none"/></svg></button><button class="iconbtn" id="menuBtn" aria-label="Menu"><span class="bars"><i></i><i></i><i></i></span></button></div></div>
 <div id="goal" style="display:none"></div><div id="orderChip" style="display:none"></div>
 <button id="ready" style="display:none">READY</button><div id="newLand">NEW PLOT</div><div id="picker"></div>
@@ -353,7 +373,8 @@ set(.08,'Soil…');})();
 <button class="ghostbtn wide" id="protoBtn">Growth Real</button>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">build b20261226-5</p></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">build b20261226-6</p></div>
+<div class="sheet" id="levelSheet"><div class="sheetHead"><h3 id="levelTitle">Level 1</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div id="levelBody"></div><button class="bigbtn" data-close style="margin-top:8px">Done</button></div>
 <div class="sheet" id="tomorrowSheet"><div class="sheetHead"><h3>Tomorrow</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="tomRows" id="tomorrowInfo"></div>
 <div class="rowBtns"><button class="ghostbtn" id="tomorrowInstallBtn">Home Screen</button><button class="ghostbtn" id="tomorrowNotifyBtn">Ripe note</button></div>
 <button class="bigbtn" data-close style="margin-top:8px">Done</button></div>
@@ -365,7 +386,7 @@ set(.08,'Soil…');})();
 <script>
 // Smart-loaded atlases: 0 core (garden/boy/HUD), 1-4 plant tiers by unlock,
 // 5 animals. Critical = core + tiers this save shows; rest idle-deferred.
-const ATLAS_FILES=['atlas-core.webp','atlas-plants-0.webp','atlas-plants-1.webp','atlas-plants-2.webp','atlas-plants-3.webp','atlas-animals.webp'].map(f=>f+'?v=b20261226-5');
+const ATLAS_FILES=['atlas-core.webp','atlas-plants-0.webp','atlas-plants-1.webp','atlas-plants-2.webp','atlas-plants-3.webp','atlas-animals.webp'].map(f=>f+'?v=b20261226-6');
 const ATLAS_FRAMES={"sakura_tree":[0,3,3,228,292],"bamboo":[0,234,3,171,275],"paddy":[0,408,3,307,268],"torii":[0,718,3,151,255],"gardener":[0,3,298,160,223],"bush":[0,166,298,192,192],"lantern":[0,361,298,86,186],"pond":[0,450,298,200,182],"fence":[0,653,298,138,171],"stones":[0,794,298,186,147],"soil_a":[0,3,524,288,144],"soil_b":[0,294,524,288,144],"soil_c":[0,585,524,288,144],"soil_d":[0,3,671,288,144],"flowers":[0,294,671,97,119],"flowers_bush":[0,394,671,138,110],"tuft":[0,535,671,91,108],"coin":[0,629,671,64,64],"droplet":[0,696,671,64,64],"lock":[0,763,671,64,64],"basket":[0,830,671,64,64],"signpost":[0,897,671,64,64],"rocks":[0,3,818,138,60],"sakura_sprout":[0,144,818,42,50],"plant_ichigo":[1,3,3,95,96],"plant_hanamizuki":[1,101,3,92,96],"plant_edamame":[1,196,3,95,96],"plant_tsutsuji":[1,294,3,93,96],"plant_kiku":[1,390,3,96,96],"plant_himawari":[1,489,3,65,96],"plant_kosumosu":[1,557,3,88,96],"plant_fujibakama":[1,648,3,77,96],"plant_higanbana":[1,728,3,93,96],"plant_mikan":[1,824,3,95,96],"plant_suisen":[1,922,3,79,96],"plant_tulip_jp":[1,3,102,60,96],"plant_lily_yuri":[1,66,102,78,96],"plant_iris_hanashobu":[1,147,102,81,96],"plant_suiren":[1,231,102,94,96],"plant_asagao":[1,328,102,96,95],"plant_rice":[1,427,102,96,95],"plant_shiso":[1,526,102,96,89],"plant_ajisai":[1,625,102,96,85],"plant_lotus":[1,724,102,96,85],"plant_wildflower":[1,823,102,96,77],"plant_sakura_pink":[1,922,102,96,77],"plant_kabocha":[1,3,201,96,72],"plant_satsuki":[1,102,201,96,58],"plant_yuzu":[2,3,3,80,96],"plant_gama":[2,86,3,96,96],"plant_ashi":[2,185,3,72,96],"plant_kaki":[2,260,3,85,96],"plant_komatsuna":[2,348,3,83,96],"plant_tsubaki":[2,434,3,93,96],"plant_hourensou":[2,530,3,86,96],"plant_tamanegi":[2,619,3,92,96],"plant_ninniku":[2,714,3,84,96],"plant_negi":[2,801,3,75,96],"plant_nira":[2,879,3,89,96],"plant_nasu":[2,3,102,92,96],"plant_moonflower":[2,98,102,87,96],"plant_tomato_jp":[2,188,102,94,96],"plant_jagaimo":[2,285,102,96,94],"plant_ninjin":[2,384,102,96,89],"plant_daikon":[2,483,102,96,88],"plant_momiji":[2,582,102,96,88],"plant_kyuri":[2,681,102,96,88],"plant_piman":[2,780,102,96,85],"plant_gobou":[2,879,102,96,82],"plant_tea":[2,3,201,96,81],"plant_mizuna":[2,102,201,96,80],"plant_satsumaimo":[2,201,201,96,69],"plant_bamboo_crop":[3,3,3,69,96],"plant_makomo":[3,75,3,92,96],"plant_azuki":[3,170,3,90,96],"plant_sakura_crop":[3,263,3,81,96],"plant_soramame":[3,347,3,87,96],"plant_ingen":[3,437,3,94,96],"plant_endou":[3,534,3,96,96],"plant_myouga":[3,633,3,89,96],"plant_shouga":[3,725,3,92,96],"plant_fuji":[3,820,3,96,96],"plant_biwa":[3,919,3,93,96],"plant_golden_ichigo":[3,3,102,94,96],"plant_tougarashi":[3,100,102,96,95],"plant_wasabi":[3,199,102,96,95],"plant_mitsuba":[3,298,102,96,93],"plant_goya":[3,397,102,96,91],"plant_sansho":[3,496,102,96,91],"plant_okra":[3,595,102,96,90],"plant_akajiso":[3,694,102,96,90],"plant_kuwai":[3,793,102,96,89],"plant_pine":[3,892,102,96,88],"plant_aojiso":[3,3,201,96,86],"plant_renkon":[3,102,201,96,85],"plant_yomogi":[3,201,201,96,81],"plant_nashi":[4,3,3,96,96],"plant_ringo":[4,102,3,89,96],"plant_momo":[4,194,3,92,96],"plant_sakuranbo":[4,289,3,91,96],"plant_ichijiku":[4,383,3,93,96],"plant_zakuro":[4,479,3,90,96],"plant_sudachi":[4,572,3,68,96],"plant_kabosu":[4,643,3,88,96],"plant_amanatsu":[4,734,3,90,96],"plant_ginkgo":[4,827,3,96,96],"plant_keyaki":[4,926,3,89,96],"plant_kusu":[4,3,102,83,96],"plant_sugi":[4,89,102,49,96],"plant_take_shoot":[4,141,102,64,96],"plant_rindou":[4,208,102,79,96],"plant_kikyou":[4,290,102,90,96],"plant_wisteria_white":[4,383,102,96,94],"plant_hinoki":[4,482,102,96,93],"plant_matsu":[4,581,102,96,91],"plant_budou":[4,680,102,96,89],"plant_ume":[4,779,102,96,81],"plant_botan":[4,878,102,96,79],"plant_shakuyaku":[4,3,201,96,79],"plant_rainbow_ajisai":[4,102,201,96,71],"animal_deer_idle":[5,3,3,150,181],"animal_deer_walk2":[5,156,3,150,159],"animal_deer_walk1":[5,309,3,150,151],"animal_rabbit_idle":[5,462,3,118,150],"animal_coati_idle":[5,583,3,118,146],"animal_coati_walk2":[5,704,3,118,136],"animal_coati_walk1":[5,825,3,118,132],"animal_cat_idle":[5,3,187,118,126],"animal_cat_walk2":[5,124,187,118,114],"animal_cat_walk1":[5,245,187,118,111],"animal_rabbit_walk2":[5,366,187,118,102],"animal_rabbit_walk1":[5,487,187,118,100],"animal_tanuki_idle":[5,608,187,118,88],"animal_coati_sleep":[5,729,187,118,85],"animal_frog_idle":[5,850,187,96,85],"animal_tanuki_sleep":[5,3,316,118,77],"animal_deer_sleep":[5,124,316,150,77],"animal_frog_walk2":[5,277,316,96,74],"animal_cat_sleep":[5,376,316,118,73],"animal_tanuki_walk1":[5,497,316,118,73],"animal_rabbit_sleep":[5,618,316,118,72],"animal_tanuki_walk2":[5,739,316,118,71],"animal_frog_walk1":[5,860,316,96,69],"animal_frog_sleep":[5,3,396,96,58]};
 const ATLAS_SIZES=[[1024,881],[1024,276],[1024,285],[1024,290],[1024,283],[1024,457]];
 const PLANT_TIER={"ajisai":0,"ichigo":0,"kabocha":0,"wildflower":0,"sakura_pink":0,"hanamizuki":0,"edamame":0,"tsutsuji":0,"satsuki":0,"kiku":0,"shiso":0,"himawari":0,"kosumosu":0,"asagao":0,"fujibakama":0,"lotus":0,"higanbana":0,"mikan":0,"suisen":0,"rice":0,"tulip_jp":0,"lily_yuri":0,"iris_hanashobu":0,"suiren":0,"yuzu":1,"gama":1,"ashi":1,"kaki":1,"mizuna":1,"komatsuna":1,"tsubaki":1,"hourensou":1,"daikon":1,"ninjin":1,"gobou":1,"momiji":1,"satsumaimo":1,"jagaimo":1,"tamanegi":1,"ninniku":1,"tea":1,"negi":1,"nira":1,"nasu":1,"kyuri":1,"moonflower":1,"tomato_jp":1,"piman":1,"tougarashi":2,"okra":2,"bamboo_crop":2,"goya":2,"renkon":2,"kuwai":2,"makomo":2,"azuki":2,"sakura_crop":2,"soramame":2,"ingen":2,"endou":2,"myouga":2,"pine":2,"shouga":2,"wasabi":2,"mitsuba":2,"aojiso":2,"fuji":2,"akajiso":2,"sansho":2,"yomogi":2,"biwa":2,"golden_ichigo":2,"nashi":3,"ringo":3,"momo":3,"sakuranbo":3,"ume":3,"budou":3,"ichijiku":3,"zakuro":3,"sudachi":3,"kabosu":3,"amanatsu":3,"ginkgo":3,"keyaki":3,"kusu":3,"rainbow_ajisai":3,"sugi":3,"hinoki":3,"matsu":3,"take_shoot":3,"wisteria_white":3,"botan":3,"shakuyaku":3,"rindou":3,"kikyou":3};
@@ -470,6 +491,36 @@ Object.entries(CROPS).forEach(([k,c],i)=>{if(!c.cond)c.cond=['pollinator','moist
  if(!c.colour)c.colour=c.tint||0xf4b8c9});
 // Every plant has its own generated sprite (plant_<key> in atlas); no shared form/tint art.
 Object.keys(CROPS).forEach(k=>{if(!CROPS[k].special){CROPS[k].sprite='plant_'+k;delete CROPS[k].tint}});
+// Multi-harvest perennials: berries, fruit trees, herbs and trees regrow
+// 3-5 times, then rest until replanted. Annuals harvest once.
+// Economy: seed x2, per-harvest sell x0.7, regrow 40-60% of first grow.
+function harvestsFor(k){const c=CROPS[k];if(!c||c.special)return 1;
+ if(k==='ichigo'||k==='golden_ichigo')return 5;
+ if(c.family==='fruit')return 4;
+ if(c.family==='herb')return 3;
+ if(c.family==='tree')return k==='bamboo_crop'?5:4;
+ return 1}
+Object.keys(CROPS).forEach(k=>{const c=CROPS[k],h=harvestsFor(k);c.harvests=h;
+ if(h>1){c.perennial=1;c.regrowFrac=c.family==='herb'?.45:c.family==='tree'?.6:(k==='ichigo'||k==='golden_ichigo')?.4:.5;
+  c.cost=Math.round(c.cost*2);c.sell=Math.round(c.sell*.7)}});
+function isPerennial(k){return !!(CROPS[k]&&CROPS[k].harvests>1)}
+function harvestsLeft(cell){if(!cell.crop||!isPerennial(cell.crop))return cell.crop?1:0;
+ return cell.harvestsLeft==null?CROPS[cell.crop].harvests:cell.harvestsLeft}
+function regrowMs(cell){const c=CROPS[cell.crop];
+ return Math.round((S.proto?c.grow:realGrowMs(c))*c.regrowFrac*habitatFactor(cell))}
+function migrateHarvests(){S.cells.forEach(c=>{if(!c.crop)return;
+ if(isPerennial(c.crop)){if(c.harvestsLeft==null)c.harvestsLeft=CROPS[c.crop].harvests;
+  if(c.harvestsUsed==null)c.harvestsUsed=CROPS[c.crop].harvests-c.harvestsLeft}
+ else{delete c.harvestsLeft;delete c.harvestsUsed}})}
+function harvestCell(cell){const k=cell.crop;
+ delete cell.watered;delete cell.wateredAt;delete cell.morningFine;delete cell.ripeSince;
+ delete cell.cureIntent;delete cell.crossAt;delete cell.crossDone;
+ if(!isPerennial(k)){cell.crop=null;cell.stage='empty';delete cell.ripeAt;
+  delete cell.harvestsLeft;delete cell.harvestsUsed;return 'annual'}
+ cell.harvestsLeft=harvestsLeft(cell)-1;cell.harvestsUsed=(cell.harvestsUsed||0)+1;
+ if(cell.harvestsLeft<=0){cell.stage='resting';delete cell.ripeAt;return 'resting'}
+ cell.stage='young';cell.plantedAt=Date.now();cell.ripeAt=Date.now()+regrowMs(cell);
+ return 'regrowing'}
 
 // English glosses: Japanese charm, plain-English scanning + search both ways.
 const GLOSS={wildflower:'Meadow flower',ichigo:'Strawberry',ajisai:'Hydrangea',kabocha:'Squash',edamame:'Soybeans',shiso:'Perilla',kosumosu:'Cosmos',lotus:'Lotus flower',mikan:'Mandarin',rice:'Rice grain',yuzu:'Citrus',kaki:'Persimmon',tsubaki:'Camellia',momiji:'Maple',tea:'Tea bush',moonflower:'White cosmos',bamboo_crop:'Bamboo grove',sakura_crop:'Cherry blossom',pine:'Pine tree',fuji:'Wisteria',golden_ichigo:'Golden strawberry',ume:'Plum blossom',rainbow_ajisai:'Rainbow hydrangea',sakura_ajisai:'Cherry hydrangea',sakura_pink:'Cherry blossom',hanamizuki:'Dogwood',fujibakama:'Thoroughwort',higanbana:'Spider lily',tulip_jp:'Tulip flower',mizuna:'Mustard greens',komatsuna:'Mustard spinach',satsumaimo:'Sweet potato',wasabi:'Japanese horseradish',mitsuba:'Japanese parsley',aojiso:'Green perilla',akajiso:'Red perilla',sudachi:'Citrus',kabosu:'Citrus',amanatsu:'Summer citrus',ginkgo:'Maidenhair tree',makomo:'Wild rice',wisteria_white:'White wisteria'};
@@ -516,6 +567,46 @@ function conditionMetFor(cell,key){const c=CROPS[key||cell.crop];if(!c)return fa
   case 'soilchem':return true;
   default:return false}}
 function conditionMet(cell){return conditionMetFor(cell,cell.crop)}
+// ---- habitat + plant milestones (council winner, LEVEL-HABITAT-COUNCIL-LOG.md) ----
+// Hard habitat gates only its own plants. Soft shade/sun/moist/spacing:
+// met = faster + sell bonus, unmet = slower, never fails.
+const SOFT_COND=['shade','sun','moist','spacing'];
+function habitatFactor(cell,key){const c=CROPS[key||cell.crop];
+ if(!c||!SOFT_COND.includes(c.cond))return 1;
+ return conditionMetFor(cell,key||cell.crop)?.9:1.15}
+// Plant milestone: plots + grown 2 of 3 named previous-tier plants (album
+// permanent), escape hatch distinct grown >= 60% of unlock, grandfathered
+// saves keep everything already unlocked by plots at migration.
+function predecessors(k){const c=CROPS[k];if(!c||c.unlock<12)return[];
+ const pool=Object.keys(CROPS).filter(x=>x!==k&&!CROPS[x].special&&CROPS[x].unlock<c.unlock
+  &&(!CROPS[x].needs||CROPS[x].needs===c.needs));
+ const same=pool.filter(x=>groupOf(x)===groupOf(k)).sort((a,b)=>CROPS[b].unlock-CROPS[a].unlock);
+ const near=pool.filter(x=>groupOf(x)!==groupOf(k))
+  .sort((a,b)=>((CROPS[b].unlock-(CROPS[b].extra?8:0))-(CROPS[a].unlock-(CROPS[a].extra?8:0))));
+ return [...new Set([...same,...near])].slice(0,3)}
+function grownSet(){return new Set(S.grownEver||[])}
+function milestoneMet(k){const c=CROPS[k];if(!c||c.unlock<12)return true;
+ if(S.grandfathered&&S.grandfathered.includes(k))return true;
+ const g=grownSet(),pred=predecessors(k);
+ if(pred.filter(x=>g.has(x)).length>=Math.min(2,pred.length))return true;
+ return g.size>=Math.ceil(c.unlock*.6)}
+function isUnlocked(k){const c=CROPS[k];return !!c&&S.cells.length>=c.unlock&&milestoneMet(k)}
+function unlockReason(k){const c=CROPS[k];
+ if(S.cells.length<c.unlock)return c.name+' \u00b7 '+c.unlock+' plots';
+ const g=grownSet(),missing=predecessors(k).filter(x=>!g.has(x));
+ return 'Grow '+missing.slice(0,2).map(x=>CROPS[x].name).join(' + ')}
+function migrateMilestones(){if(S.milestoneV1)return;S.milestoneV1=1;
+ S.grandfathered=Object.keys(CROPS).filter(k=>!CROPS[k].special&&S.cells.length>=CROPS[k].unlock)}
+// Level = square-garden tier; seals are progress display, never a wall.
+const LEVEL_TIERS=[9,16,25,36,49,64,81,100];
+function gardenTier(){let lv=1;LEVEL_TIERS.forEach((t,i)=>{if(S.cells.length>=t)lv=i+1});return lv}
+function levelSeals(){const lv=gardenTier(),next=LEVEL_TIERS[lv]||100;
+ const habitats=new Set(S.cells.map(c=>cellType(c)).filter(t=>t!=='soil')).size;
+ const animals=Object.values(S.animalFriends||{}).filter(a=>a&&a.met).length;
+ return{lv,next,plots:S.cells.length,distinct:grownSet().size,habitats,animals,
+  seals:[S.cells.length>=next,grownSet().size>=Math.ceil(next*.6),habitats>=Math.min(3,lv),animals>=Math.min(6,lv)]}}
+function nextPlantMilestone(){return Object.keys(CROPS).filter(k=>!CROPS[k].special&&!isUnlocked(k))
+ .sort((a,b)=>CROPS[a].unlock-CROPS[b].unlock)[0]||null}
 const UNLOCKS=Object.entries(CROPS).filter(([,c])=>c.unlock>0).sort((a,b)=>a[1].unlock-b[1].unlock);
 function gardenLevel(){return S.cells.length} // level = land owned; every level unlocks something
 function nextUnlock(){return UNLOCKS.find(([,c])=>S.cells.length<c.unlock)}
@@ -610,11 +701,13 @@ function showDiscovery(m){
  discoveryQueue.push(m);if(discoveryQueue.length>3)discoveryQueue.splice(0,discoveryQueue.length-3);
  if(el.classList.contains('show'))return;
  const render=()=>{if(document.body.classList.contains('picker-open')){setTimeout(render,900);return}const cur=discoveryQueue.shift();if(!cur){el.classList.remove('show');el.innerHTML='';return}
-  el.innerHTML='<div class="dIcon">'+iconHTML(cur.icon,54)+'</div><div style="flex:1"><b>'+cur.title+'</b><p>'+cur.body+'</p></div>'+
+  const predIcons=cur.crop&&!isUnlocked(cur.crop)?predecessors(cur.crop).map(x=>'<span style="display:inline-block;vertical-align:-6px;'+(grownSet().has(x)?'':'filter:grayscale(1);opacity:.45')+'">'+iconHTML(CROPS[x].sprite,30)+'</span>'+(grownSet().has(x)?'\u2713':'')).join(' '):'';
+  el.innerHTML='<div class="dIcon">'+iconHTML(cur.icon,54)+'</div><div style="flex:1"><b>'+cur.title+'</b><p>'+cur.body+(predIcons?'<br>'+predIcons:'')+'</p></div>'+
    (cur.crop?'<button class="dBtn">Plant</button>':'<button class="dBtn">Nice</button>');
   el.classList.add('show');pluck(cur.major?1047:880);buzz(cur.major?36:18);
   el.querySelector('.dBtn').onclick=()=>{clearTimeout(discoveryTimer);
-   if(cur.crop){armedSeed=cur.crop;setCurrentSeed(cur.crop);setBoyMode('sow',true);syncArmed();hint('Tap empty soil');syncArmed()}
+   if(cur.crop&&isUnlocked(cur.crop)){armedSeed=cur.crop;setCurrentSeed(cur.crop);setBoyMode('sow',true);syncArmed();hint('Tap empty soil');syncArmed()}
+   else if(cur.crop){toast(unlockReason(cur.crop),CROPS[cur.crop].sprite)}
    render()};
   clearTimeout(discoveryTimer);discoveryTimer=setTimeout(render,cur.major?5200:3600)};
  render()}
@@ -626,7 +719,7 @@ function adjacentWater(cell){return S.cells.some(c=>c!==cell&&
  ['pond','paddy','irrigation'].includes(cellType(c)))}
 function isIrrigated(cell){return adjacentWater(cell)||S.cells.length>=50}
 function canPlant(cell,key){const c=CROPS[key];
- if(S.cells.length<c.unlock)return{ok:false,reason:c.name+' \u00b7 '+c.unlock+' plots'};
+ if(!isUnlocked(key))return{ok:false,locked:true,reason:unlockReason(key)};
  if(c.needs==='pond')return cellType(cell)==='pond'?{ok:true}:{ok:false,reason:c.name+' needs pond'};
  if(c.needs==='paddy')return cellType(cell)==='paddy'?{ok:true}:{ok:false,reason:c.name+' needs paddy'};
  if(c.needs==='irrigation')return(cellType(cell)==='soil'&&isIrrigated(cell))?{ok:true}:{ok:false,reason:c.name+' needs irrigation'};
@@ -645,7 +738,7 @@ function seasonNow(){if(typeof S!=='undefined'&&S&&S.seasonPreview)return S.seas
  const m=new Date().getMonth()+1;
  return m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter'}
 function featuredCrop(){const f={spring:'ajisai',summer:'ichigo',autumn:'momiji',winter:'kabocha'}[seasonNow()];
- return(typeof S!=='undefined'&&S&&S.cells.length>=CROPS[f].unlock)?f:'ichigo'}
+ return(typeof S!=='undefined'&&S&&isUnlocked(f))?f:'ichigo'}
 const FEATURED='ichigo';
 // Land price (mechanics council): first patch scripted 40, then gentle quadratic.
 // price(N owned)=round5(40+14(N-9)+0.06(N-9)^2): 55@10, 175@18, 1570@90.
@@ -676,10 +769,10 @@ try{const v2=JSON.parse(localStorage.getItem('bloom-v2'));if(v2&&v2.cells)S=v2;e
  }else S=freshState()}}catch(e){S=freshState()}
 if(!S.goal)S.goal={sold:0,bought:0,planted:0,done:false};
 {const seen=new Set();S.cells=S.cells.filter(c=>{const k=c.col+','+c.row;if(seen.has(k))return false;seen.add(k);return true});
- S.frontier=Math.max(0,S.cells.length-9);if((S.goal.tier||0)>10){S.goal={sold:0,bought:0,planted:0,tier:0,done:false}}S.goal.baseSold=S.goal.baseSold||0;S.goal.baseBought=S.goal.baseBought||0;S.goal.basePlanted=S.goal.basePlanted||0;delete S.timePreview;S.cells.forEach(c=>{if(c.dawnBonus){c.morningFine=true;delete c.dawnBonus}});S.lastCrop=S.lastCrop||'ichigo';S.currentSeed=S.currentSeed||S.lastCrop||'ichigo';S.soldDay=S.soldDay||'';S.soldCount=S.soldCount||0;S.soldSpecies=S.soldSpecies||{};S.grownEver=S.grownEver||[];S.cells.forEach(c=>{if(c.crop&&!S.grownEver.includes(c.crop))S.grownEver.push(c.crop)});if(S.layout!=='iso-v3'){S.layout='iso-v3';S.cam={x:205,y:480,z:1}}}
+ S.frontier=Math.max(0,S.cells.length-9);if((S.goal.tier||0)>10){S.goal={sold:0,bought:0,planted:0,tier:0,done:false}}S.goal.baseSold=S.goal.baseSold||0;S.goal.baseBought=S.goal.baseBought||0;S.goal.basePlanted=S.goal.basePlanted||0;delete S.timePreview;S.cells.forEach(c=>{if(c.dawnBonus){c.morningFine=true;delete c.dawnBonus}});migrateHarvests();migrateMilestones();S.lastCrop=S.lastCrop||'ichigo';S.currentSeed=S.currentSeed||S.lastCrop||'ichigo';S.soldDay=S.soldDay||'';S.soldCount=S.soldCount||0;S.soldSpecies=S.soldSpecies||{};S.grownEver=S.grownEver||[];S.cells.forEach(c=>{if(c.crop&&!S.grownEver.includes(c.crop))S.grownEver.push(c.crop)});if(S.layout!=='iso-v3'){S.layout='iso-v3';S.cam={x:205,y:480,z:1}}}
 let visitMode=false,ownGardenBackup=null;function save(){if(visitMode)return;try{localStorage.setItem('bloom-v2',JSON.stringify(S))}catch(e){}}
 let selected=null,armedSeed=null,boyMode='harvest',boyModeManual=false,particles=[],reveal=null,chain={n:0,at:0},bee={x:0,y:0,t:0},camTarget=null;
-function readyCount(){return S.cells.filter(c=>c.stage==='ripe').length}
+function readyCount(){return S.cells.filter(c=>c.stage==='ripe'&&c.crop).length}
 function price(){return priceFor(S.cells.length)}
 function demandCap(){return Math.ceil(Math.max(15,Math.ceil(1.15*S.cells.length))*(S.cells.length>=18?1.2:1))} // stall +20%
 function speciesCap(){return Math.max(8,Math.ceil(0.6*S.cells.length))}
@@ -688,7 +781,7 @@ function demandValue(cell){const today=new Date().toDateString();
  const full=S.soldCount<demandCap()&&(S.soldSpecies[cell.crop]||0)<speciesCap();
  S.soldCount++;S.soldSpecies[cell.crop]=(S.soldSpecies[cell.crop]||0)+1;
  if(full)return sellValue(cell);
- return Math.max(CROPS[cell.crop].cost+1,Math.floor(sellValue(cell)/2))}
+ return isPerennial(cell.crop)?Math.max(1,Math.floor(sellValue(cell)/2)):Math.max(CROPS[cell.crop].cost+1,Math.floor(sellValue(cell)/2))}
 function neighbours(cell){return S.cells.filter(c=>c!==cell&&Math.abs(c.col-cell.col)+Math.abs(c.row-cell.row)===1)}
 function bonusBreakdown(cell){const c=CROPS[cell.crop],parts=[];
  const add=(n,p)=>parts.push([n,p]);
@@ -709,7 +802,7 @@ function sellValue(cell){const b=bonusBreakdown(cell);
  return Math.round(CROPS[cell.crop].sell*(1+b.total/100))}
 function ripeIchigo(){return S.cells.filter(c=>c.crop==='ichigo'&&c.stage==='ripe')}
 function syncCurrentSeed(){let k=(typeof armedSeed!=='undefined'&&armedSeed&&CROPS[armedSeed])?armedSeed:(S.currentSeed||'ichigo');
- if(!CROPS[k]||S.cells.length<CROPS[k].unlock)k='ichigo';
+ if(!CROPS[k]||!isUnlocked(k))k='ichigo';
  if(CROPS[k].cost>0&&S.coins<CROPS[k].cost&&!(S.giftSeeds&&S.giftSeeds[k]>0)){k='wildflower';
   if(typeof armedSeed!=='undefined'&&armedSeed&&armedSeed!=='wildflower')armedSeed='wildflower';
   if(!S.lowCoinToasted){S.lowCoinToasted=1;setTimeout(()=>toast('Wildflower is free','coin'),60)}}
@@ -720,8 +813,8 @@ function syncCurrentSeed(){let k=(typeof armedSeed!=='undefined'&&armedSeed&&CRO
  b.innerHTML=iconHTML(c.sprite,38)+'<span class="costBadge">'+cost+'</span>';
  b.setAttribute('aria-label','Choose seed, '+c.name+', '+(cost==='FREE'?'free':cost+' coins'))}
 function setCurrentSeed(k){S.currentSeed=k;S.lastCrop=k;syncCurrentSeed();save()}
-function modeCounts(){return{sow:S.cells.filter(c=>c.stage==='empty').length,
- water:S.cells.filter(c=>c.crop&&c.stage!=='ripe'&&!c.watered).length,harvest:readyCount()}}
+function modeCounts(){return{sow:S.cells.filter(c=>c.stage==='empty'||c.stage==='resting').length,
+ water:S.cells.filter(c=>c.crop&&c.stage!=='ripe'&&c.stage!=='resting'&&!c.watered).length,harvest:readyCount()}}
 function suggestedMode(){const n=modeCounts();
  return n.harvest?'harvest':n.sow?'sow':n.water?'water':'sow'}
 function syncModeUI(){const n=modeCounts(),sug=suggestedMode();
@@ -736,7 +829,26 @@ function setBoyMode(mode,manual){boyMode=mode;boyModeManual=!!manual;
  if(typeof drawBoyTool==='function'&&typeof boy!=='undefined'&&boy&&!boy.actionKind)
   drawBoyTool(mode==='sow'?'plant':mode,S.currentSeed)}
 function syncArmed(){if(armedSeed&&S.currentSeed!==armedSeed)syncCurrentSeed();syncModeUI()}
-let hudSig='';function syncHUD(){const sig=[S.coins,readyCount(),S.cells.length,price(),S.goal.sold,S.goal.bought,S.goal.planted,S.goal.tier,ripeIchigo().length,armedSeed,boyMode,modeCounts().sow,modeCounts().water,Math.round(S.cam.x),Math.round(S.cam.y),Math.round(S.cam.z*100)].join('|');if(sig===hudSig)return;hudSig=sig;syncArmed();document.getElementById('coins').textContent=S.coins;
+function syncLevelBtn(){const L=levelSeals(),b=document.getElementById('levelBtn');if(!b)return;
+ document.getElementById('levelNum').textContent=L.lv;
+ b.querySelectorAll('.petals i').forEach((el,i)=>el.classList.toggle('on',!!L.seals[i]));
+ b.setAttribute('aria-label','Level '+L.lv+', '+L.plots+' plots, tap for milestones')}
+function showLevel(){syncLevelBtn();const L=levelSeals(),npm=nextPlantMilestone(),grown=grownSet();
+ document.getElementById('levelTitle').textContent='Level '+L.lv;
+ const seal=(icon,label,val,done)=>'<div class="seal'+(done?' done':'')+'">'+iconHTML(icon,34)+'<br>'+val+(done?' <span class="ck">\u2713</span>':'')+'<br><small>'+label+'</small></div>';
+ const pred=npm?predecessors(npm):[];
+ document.getElementById('levelBody').innerHTML=
+  '<div class="stonePath">'+LEVEL_TIERS.map((t,i)=>'<div class="stone'+(i+1<L.lv?' done':i+1===L.lv?' cur':'')+'">'+(i+1)+'</div>').join('')+'</div>'+
+  '<div class="sealRow">'+
+  seal('signpost','plots',L.plots+'/'+L.next,L.seals[0])+
+  seal('sakura_sprout','plants',L.distinct,L.seals[1])+
+  seal('pond','habitat',L.habitats+'/3',L.seals[2])+
+  seal('animal_cat_idle','animals',L.animals,L.seals[3])+'</div>'+
+  (npm?'<div class="predRow"><div class="pred">'+iconHTML(CROPS[npm].sprite,44)+'<br>'+CROPS[npm].name+'<br><small>'+unlockReason(npm)+'</small></div>'+
+   pred.map(x=>'<div class="pred'+(grown.has(x)?' done':'')+'"><span class="'+(grown.has(x)?'':'grey')+'">'+iconHTML(CROPS[x].sprite,40)+'</span><br>'+CROPS[x].name+(grown.has(x)?' \u2713':'')+'</div>').join('')+'</div>':'')+
+  '<div class="tomRows">'+tomorrowRows().slice(0,3).map(r=>'<div class="tomRow"><span class="tIcon">'+iconHTML(r[0],32)+'</span><span>'+r[1]+'</span></div>').join('')+'</div>';
+ openSheet('levelSheet')}
+let hudSig='';function syncHUD(){syncLevelBtn();const sig=[S.coins,readyCount(),S.cells.length,price(),S.goal.sold,S.goal.bought,S.goal.planted,S.goal.tier,ripeIchigo().length,armedSeed,boyMode,modeCounts().sow,modeCounts().water,Math.round(S.cam.x),Math.round(S.cam.y),Math.round(S.cam.z*100)].join('|');if(sig===hudSig)return;hudSig=sig;syncArmed();document.getElementById('coins').textContent=S.coins;
  const r=readyCount(),el=document.getElementById('ready');
  el.textContent='READY · '+r;el.style.display='none';
  if(r){const rc=S.cells.find(c=>c.stage==='ripe'),cc=cellCentre(rc),sp=toScreen(cc[0],cc[1]);
@@ -968,7 +1080,7 @@ function soilGraphics(){
   g.poly(flat).stroke({width:1.5,color:0x493126,alpha:.18});
   if(selected!==null&&S.cells[selected]===cell)
    g.poly(flat).stroke({width:3,color:0xe9b842,alpha:1});
-  if(typeof armedSeed!=='undefined'&&armedSeed&&cell.stage==='empty'){
+  if(typeof armedSeed!=='undefined'&&armedSeed&&(cell.stage==='empty'||cell.stage==='resting')){
    if(canPlant(cell,armedSeed).ok&&S.coins>=CROPS[armedSeed].cost)
     g.poly(flat).stroke({width:3.5,color:0xffd76b,alpha:.95});
    else g.poly(flat).fill({color:0x964732,alpha:.18})}
@@ -1012,6 +1124,11 @@ function cropContainer(cell){
   const sp=sprite(CROPS[cell.crop].sprite,38+sd*10);sp.x=(sd-.5)*8;sp.y=16;sp.alpha=.92;sp.tint=0xdcebc8;if(sd>.5)sp.scale.x*=-1;applyCropTint(sp,cell);cont.addChild(sp);
   const ring=new PIXI.Graphics();ring.position.set(26,-30);cont.addChild(ring);
   progressRings.push({g:ring,cell});animCrops.push({sp,baseY:16,phase:cell.col*1.7+cell.row,spark:null,glow:null})}
+ else if(cell.stage==='resting'){
+  const sp=sprite(CROPS[cell.crop].sprite,44);sp.y=17;sp.alpha=.55;sp.tint=0xb8c4a8;
+  applyCropTint(sp,cell);cont.addChild(sp);
+  const z=new PIXI.Text({text:'z z',style:{fontFamily:'system-ui',fontSize:13,fontWeight:'900',fill:0x5d7742}});
+  z.anchor.set(.5);z.position.set(22,-34);cont.addChild(z)}
  else if(cell.stage==='ripe'){
   const glow=new PIXI.Graphics();
   glow.ellipse(0,16,28,10.5).fill({color:0xe9b842,alpha:.4});
@@ -1026,6 +1143,11 @@ function cropContainer(cell){
   animCrops.push({sp,baseY:19,phase:cell.col,spark,glow})}
  if(adjacentWater(cell)){const dr=sprite('droplet',18);dr.anchor.set(.5,.5);
   dr.position.set(-24,-34);cont.addChild(dr)}
+ if(cell.crop&&isPerennial(cell.crop)){ // harvest pips: filled = harvests left
+  const total=CROPS[cell.crop].harvests,left=harvestsLeft(cell),pg=new PIXI.Graphics();
+  for(let i=0;i<total;i++){const px=(i-(total-1)/2)*11;
+   pg.circle(px,30,4).fill(i<left?0xe9b842:0x8a7558).stroke({width:1.5,color:0x35241f})}
+  cont.addChild(pg)}
  return cont}
 function signLabel(){return 'BUY '+(nextLandType()==='soil'?'PLOT':nextLandType().toUpperCase())}
 function signWidth(){if(typeof PIXI==='undefined')return Math.max(96,signLabel().length*8+28);const t=new PIXI.Text({text:signLabel(),style:{fontFamily:'system-ui',fontSize:11,fontWeight:'900'}});
@@ -1600,14 +1722,17 @@ function updateGhost(){
  L.ghost.removeChildren();
  if(!armedSeed||!ghostCell)return;
  const cell=S.cells[ghostCell];
- if(!cell||cell.stage!=='empty'||!canPlant(cell,armedSeed).ok)return;
+ if(!cell||(cell.stage!=='empty'&&cell.stage!=='resting')||!canPlant(cell,armedSeed).ok)return;
  const c=cellCentre(cell),sp=sprite(CROPS[armedSeed].sprite,56);
  sp.alpha=.55;sp.position.set(c[0],c[1]+19);L.ghost.addChild(sp);
  const ring=new PIXI.Graphics();
  ring.poly(cellPoly(cell.col,cell.row).flat()).stroke({width:3,color:0xffffff,alpha:.8});
  L.ghost.addChild(ring);
  const nb=neighbours(cell).filter(x=>x.crop);
- const label=conditionMetFor(cell,armedSeed)?'Bonus here':nb.length?('Beside '+[...new Set(nb.map(x=>CROPS[x.crop].name))].slice(0,2).join(' + ')):'Open soil';
+ const ac=CROPS[armedSeed];
+ const label=ac.needs?needsText(ac):SOFT_COND.includes(ac.cond)
+  ?(conditionMetFor(cell,armedSeed)?'\u2713 Bonus here':'Slower here')
+  :conditionMetFor(cell,armedSeed)?'Bonus here':nb.length?('Beside '+[...new Set(nb.map(x=>CROPS[x.crop].name))].slice(0,2).join(' + ')):'Open soil';
  const t=new PIXI.Text({text:label,style:{fontFamily:'system-ui',fontSize:13,fontWeight:'900',fill:0x35241f,stroke:{color:0xf6e5bd,width:4}}});
  t.anchor.set(.5);t.position.set(c[0],c[1]-58);L.ghost.addChild(t)}
 const atlasLoaded={},atlasLoading={};
@@ -1634,7 +1759,7 @@ function deferRest(){
  // Seed tray is predictive: warm it when there are empty plots to plant.
  const jobs=[];
  for(let i=1;i<=5;i++)if(!atlasLoaded[i])jobs.push(()=>loadAtlas(i));
- const empty=S.cells.some(c=>c.stage==='empty');
+ const empty=S.cells.some(c=>c.stage==='empty'||c.stage==='resting');
  if(empty)jobs.push(()=>{if(!picker._built)buildPicker()});
  window.__smartLoad={critical:['atlas-core.webp',...neededTiers().map(t=>'atlas-plants-'+t+'.webp')],
   deferred:jobs.length,emptyPlots:empty,playableAt:Math.round(performance.now())};
@@ -1680,7 +1805,7 @@ async function initPixi(){
  const trySrc=(src,next)=>{const sc=document.createElement('script');sc.src=src;
   sc.onload=()=>{window.BloomLoader&&BloomLoader.set(.38,'Growing…');initPixi().catch(e=>{console.error('pixi init failed',e&&e.message);fallback()})};sc.onerror=next;document.head.appendChild(sc)};
  // vendored same-origin first (cacheable, no CDN dependency), CDN second
- trySrc('pixi.min.js?v=b20261226-5',()=>trySrc(
+ trySrc('pixi.min.js?v=b20261226-6',()=>trySrc(
   'https://cdn.jsdelivr.net/npm/pixi.js@8.2.6/dist/pixi.min.js',fallback));
  setTimeout(()=>{if(!pixiReady&&!window.PIXI)fallback()},10000)})();
 
@@ -1701,12 +1826,14 @@ function checkGoal(){const g=S.goal;const t=g.tier||0,gt=goalTargets();if(!g.don
  toast('+1','sakura_sprout','Seed packet');pluck(1047);buzz(30)}}
 function sell(cell,sx,sy){if(visitMode){toast('Visiting','lantern');return false}if(cell.stage!=='ripe')return false;const v=demandValue(cell),c=cellCentre(cell),cropKey=cell.crop;
  maybeFirstCross(cell);const now=Date.now();chain.n=(now-chain.at<2600)?chain.n+1:1;chain.at=now;
- S.coins+=v;S.goal.sold++;cell.crop=null;cell.stage='empty';delete cell.ripeAt;
+ S.coins+=v;S.goal.sold++;const outcome=harvestCell(cell);
  burst(c[0],c[1]-24,0xe9b842,7,true);burst(c[0],c[1]-18,0xf4a9c0,6,false);
  coinPop(sx,sy,'+'+v+(chain.n>1?' ×'+chain.n:''));pluck(SCALE[Math.min(chain.n-1,SCALE.length-1)]);buzz(14);
  const pill=document.getElementById('coinPill'),rdy=document.getElementById('ready');
  pill.classList.remove('pulse');rdy.classList.remove('pulse');void pill.offsetWidth;pill.classList.add('pulse');rdy.classList.add('pulse');
- toast(chain.n>1?('Chain \u00d7'+chain.n+' \u00b7 +'+v):('+'+v),'basket');
+ toast(chain.n>1?('Chain \u00d7'+chain.n+' \u00b7 +'+v)
+  :outcome==='regrowing'?('+'+v+' \u00b7 '+cell.harvestsLeft+' left')
+  :outcome==='resting'?('+'+v+' \u00b7 resting'):('+'+v),'basket');
  hint(S.coins>=price()?'Tap sign \u00b7 '+price():'Tap ripe crop');
  if(!bulkBoy&&readyCount()===0)maybeTomorrowCard();
  checkGoal();checkRequest();updateAnimalPresence(Date.now(),true);if(festival.active)festivalSold();if(!bulkBoy)boyVisit(cell,'harvest',cropKey);save();drawNow();return true}
@@ -1723,6 +1850,8 @@ function tomorrowRows(){const growing=S.cells.filter(c=>c.stage==='sprout'||c.st
  if(!growing.length)rows.push(['sakura_sprout','Plant a seed']);
  const p=price();rows.push(['signpost',S.coins>=p?'Next plot \u00b7 '+p:'Next plot \u00b7 '+S.coins+'/'+p]);
  if(nm)rows.push([nm.icon||'kosumosu',nm.title+' \u00b7 '+(nm.land-S.cells.length)+(nm.land-S.cells.length===1?' plot':' plots')]);
+ const npm=nextPlantMilestone();
+ if(npm)rows.push([CROPS[npm].sprite,CROPS[npm].name+' \u00b7 '+unlockReason(npm)]);
  const curious=ANIMALS.map(cfg=>animalAttraction(cfg)).find(a=>a.state==='curious');
  if(curious)rows.push(['animal_'+curious.cfg.kind+'_idle',curious.cfg.name+' curious']);
  const req=currentRequest();if(req)rows.push([req.icon||'gardener',req.who+' request']);
@@ -1736,19 +1865,20 @@ function tomorrowPicture(){return tomorrowLines().join(' ')}
 function maybeTomorrowCard(){const today=new Date().toDateString();
  if(S.tomorrowShown===today)return;S.tomorrowShown=today;save();
  setTimeout(()=>showDiscovery({title:'Tomorrow',body:tomorrowLines().slice(0,2).join(' \u00b7 '),icon:'kosumosu',major:false}),900)}
-function plant(cell,cropKey,silent){if(visitMode){if(!silent)toast('Visiting','lantern');return false}const c=CROPS[cropKey];if(cell.stage!=='empty'){if(!silent){toast('Plot full','soil_a');buzz(20)}return false}
+function plant(cell,cropKey,silent){if(visitMode){if(!silent)toast('Visiting','lantern');return false}const c=CROPS[cropKey];if(cell.stage!=='empty'&&cell.stage!=='resting'){if(!silent){toast('Plot full','soil_a');buzz(20)}return false}
  const chk=canPlant(cell,cropKey);if(!chk.ok){if(!silent)toast(chk.reason);return false}
  const giftFree=!!(S.giftSeeds&&S.giftSeeds[cropKey]>0);if(S.coins<c.cost&&!giftFree){if(!silent){toast(c.name+' \u00b7 '+c.cost+' coins','coin');armedSeed='wildflower';setCurrentSeed('wildflower');syncArmed();buzz(20)}return false}
  if(cropKey==='sakura_ajisai'){if(!(S.packets>0)){if(!silent)toast('No bee packet yet','flowers');return false}S.packets--}
  if(giftFree)S.giftSeeds[cropKey]--;else S.coins-=c.cost;S.grownEver=S.grownEver||[];if(!S.grownEver.includes(cropKey))S.grownEver.push(cropKey);S.recent=[cropKey,...(S.recent||[]).filter(x=>x!==cropKey)].slice(0,12);if(!silent)setCurrentSeed(cropKey);
- cell.crop=cropKey;cell.stage='sprout';cell.plantedAt=Date.now();delete cell.watered;delete cell.wateredAt;delete cell.morningFine;delete cell.dawnBonus;delete cell.ripeSince;
+ cell.crop=cropKey;cell.stage='sprout';cell.plantedAt=Date.now();cell.harvestsLeft=c.harvests;cell.harvestsUsed=0;delete cell.watered;delete cell.wateredAt;delete cell.morningFine;delete cell.dawnBonus;delete cell.ripeSince;
  const nb=neighbours(cell);let gf=(S.cells.length>=50?.85:1)*(isIrrigated(cell)?.78:1);
  if(nb.some(x=>x.crop&&CROPS[x.crop].nitrogen))gf*=.85;
- if(c.shade&&nb.some(x=>x.crop&&CROPS[x.crop].tall))gf*=.88;
- gf=Math.max(.7,gf); // growth bonus capped +30%
+ cell.habitatMet=SOFT_COND.includes(c.cond)?conditionMetFor(cell,cropKey):undefined;
+ gf*=habitatFactor(cell,cropKey); // soft habitat: bonus/faster or slower, never fail
+ gf=Math.min(1.25,Math.max(.7,gf)); // growth bonus capped +30%
  cell.ripeAt=Date.now()+(S.proto?c.grow*gf:realGrowMs(c)*gf);S.goal.planted++;
  const p=cellCentre(cell);burst(p[0],p[1]-8,0x7ec8e3,5,false);burst(p[0],p[1]-14,0xa9b75e,5,false);
- pluck(523);buzz(10);if(!bulkBoy)boyVisit(cell,'plant');if(!silent)toast(c.name+' \u00b7 ripe '+c.time,c.sprite);if(!bulkBoy&&!S.cells.some(x=>x.stage==='empty'))maybeTomorrowCard();
+ pluck(523);buzz(10);if(!bulkBoy)boyVisit(cell,'plant');if(!silent)toast(c.name+' \u00b7 ripe '+c.time,c.sprite);if(!bulkBoy&&!S.cells.some(x=>x.stage==='empty'||x.stage==='resting'))maybeTomorrowCard();
  checkGoal();checkRequest();updateAnimalPresence(Date.now(),true);save();draw();return true}
 function buyLand(choice){const p=price();if(S.coins<p){toast('Sell ripe first','basket');return false}
  const f=(choice&&choice.col!==undefined)?choice:frontierCell(),lt=nextLandType();S.coins-=p;S.cells.push({col:f.col,row:f.row,crop:null,stage:'empty',type:lt,freshUntil:Date.now()+60000});S.frontier++;S.goal.bought++;
@@ -1766,8 +1896,8 @@ function buyLand(choice){const p=price();if(S.coins<p){toast('Sell ripe first','
  save();draw();return true}
 
 // ---- scale: bulk zones, jump, minimap ----
-function bulkPlantEstimate(){const empty=S.cells.filter(c=>c.stage==='empty');
- const mix=Object.keys(CROPS).filter(k=>!CROPS[k].special&&k!=='wildflower'&&S.cells.length>=CROPS[k].unlock)
+function bulkPlantEstimate(){const empty=S.cells.filter(c=>c.stage==='empty'||c.stage==='resting');
+ const mix=Object.keys(CROPS).filter(k=>!CROPS[k].special&&k!=='wildflower'&&isUnlocked(k))
   .sort((a,b)=>CROPS[a].unlock-CROPS[b].unlock);let coins=S.coins,total=0;
  empty.forEach((cell,i)=>{const options=mix.filter(k=>canPlant(cell,k).ok&&coins>=CROPS[k].cost);
   const k=options.length?options[i%options.length]:(canPlant(cell,'wildflower').ok?'wildflower':null);
@@ -1780,20 +1910,20 @@ function festivalSold(){if(!festival.active)return;festival.sold++;const left=re
  else{bar.innerHTML=iconHTML('basket',24,true)+' Swipe ripe \u00b7 '+festival.sold+'/'+festival.target;bar.style.display='flex'}
  syncHUD()}
 function bulkHarvest(){if(visitMode){toast('Visiting','lantern');return 0}
- const ripe=S.cells.filter(c=>c.stage==='ripe');if(!ripe.length){toast('Nothing ripe','basket');return 0}
+ const ripe=S.cells.filter(c=>c.stage==='ripe'&&c.crop);if(!ripe.length){toast('Nothing ripe','basket');return 0}
  if(!festival.active&&ripe.length>6){festival={active:true,target:Math.min(18,Math.max(12,Math.ceil(ripe.length/2))),sold:0};
   const bar=document.getElementById('festivalBar');bar.innerHTML=iconHTML('basket',24,true)+' Swipe ripe \u00b7 0/'+festival.target;bar.style.display='flex';
   hint('Swipe ripe crops');frameGarden(true);return 0}
  festival.active=false;document.getElementById('festivalBar').style.display='none';bulkBoy=true;
  let total=0,full=0;ripe.forEach(cell=>{const v=demandValue(cell);total+=v;
-  if(S.soldCount<=demandCap())full++;cell.crop=null;cell.stage='empty';delete cell.ripeAt;S.goal.sold++});
+  if(S.soldCount<=demandCap())full++;harvestCell(cell);S.goal.sold++});
  S.coins+=total;const c=cellCentre(ripe[0]);burst(c[0],c[1]-24,0xe9b842,14,true);
  coinPop(VW/2-30,VH*.45,'+'+total);pluck(880);buzz(24);
  toast(ripe.length+' harvested \u00b7 +'+total,'basket');
  hint(S.coins>=price()?'Tap sign \u00b7 '+price():'Tap empty soil');
- checkGoal();checkRequest();updateAnimalPresence(Date.now(),true);bulkBoy=false;ripe.slice(0,6).forEach(c=>boyVisit(c,'harvest'));save();draw();return total}
-function bulkPlant(){const empty=S.cells.filter(c=>c.stage==='empty');if(!empty.length){toast('No empty plots','soil_a');return 0}
- const mix=Object.keys(CROPS).filter(k=>!CROPS[k].special&&k!=='wildflower'&&S.cells.length>=CROPS[k].unlock)
+ checkGoal();checkRequest();updateAnimalPresence(Date.now(),true);bulkBoy=false;ripe.slice(0,6).forEach(c=>boyVisit(c,'harvest',c.crop));save();draw();return total}
+function bulkPlant(){const empty=S.cells.filter(c=>c.stage==='empty'||c.stage==='resting');if(!empty.length){toast('No empty plots','soil_a');return 0}
+ const mix=Object.keys(CROPS).filter(k=>!CROPS[k].special&&k!=='wildflower'&&isUnlocked(k))
   .sort((a,b)=>CROPS[a].unlock-CROPS[b].unlock);
  let n=0;bulkBoy=true;empty.forEach((cell,i)=>{
   const options=mix.filter(k=>canPlant(cell,k).ok&&S.coins>=CROPS[k].cost);
@@ -1815,7 +1945,7 @@ function drawMinimap(){const mc=document.getElementById('minimap');if(!mc)return
  const f=frontierCell();diamond(f.col,f.row,null,'#f6e5bd')}
 function jumpTo(x,y,z){camTarget={x,y,z:z||Math.max(S.cam.z,.62)};draw()}
 // ---- sheets ----
-const sheets=['landSheet','todaySheet','basketSheet','menuSheet','beeSheet','plantSheet','tomorrowSheet','installSheet','requestSheet'];
+const sheets=['landSheet','todaySheet','basketSheet','menuSheet','beeSheet','plantSheet','tomorrowSheet','installSheet','requestSheet','levelSheet'];
 function openSheet(id){if(typeof hidePicker==='function')hidePicker();sheets.forEach(s=>document.getElementById(s).classList.toggle('open',s===id))}
 function closeSheets(){sheets.forEach(s=>document.getElementById(s).classList.remove('open'));selected=null;if(window.__plantTimer){clearInterval(window.__plantTimer);window.__plantTimer=null}}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
@@ -1835,6 +1965,7 @@ function fillMenuIcons(){if(menuIconsDone)return;menuIconsDone=true;
  document.getElementById('beeRow').innerHTML=iconHTML('ajisai',44,true)+' \u00d7 '+iconHTML('ichigo',44,true)+
   ' \u2192 '+iconHTML('flowers_purple',44,true)+' Sakura Ajisai '+
   '<span class="chip">'+iconHTML('coin',18,true)+'40</span>'}
+document.getElementById('levelBtn').onclick=()=>{showLevel();pluck(659)};
 document.getElementById('menuBtn').onclick=()=>{fillMenuIcons();syncTimeButtons();
  document.getElementById('protoBtn').textContent='Growth '+(S.proto?'Fast':'Real');
  const rq=currentRequest();
@@ -1882,8 +2013,10 @@ let plantSheetCell=null;
 function growthProgress(cell){if(cell.stage==='ripe')return 1;
  const total=Math.max(1000,(cell.ripeAt||Date.now())-(cell.plantedAt||((cell.ripeAt||Date.now())-CROPS[cell.crop].grow)));
  return Math.max(0,Math.min(1,1-((cell.ripeAt||Date.now())-Date.now())/total))}
-function stageName(cell){if(cell.stage==='ripe')return 'Ripe';const p=growthProgress(cell);
- return p<.33?'Sprout':p<.66?'Young':'Bud'}
+function stageName(cell){if(cell.stage==='ripe')return 'Ripe';
+ if(cell.stage==='resting')return 'Resting';
+ if(cell.harvestsUsed>0)return 'Regrowing';
+ const p=growthProgress(cell);return p<.33?'Sprout':p<.66?'Young':'Bud'}
 function renderPlantSheet(){const cell=plantSheetCell;if(!cell||!cell.crop)return;const c=CROPS[cell.crop];
  document.getElementById('plantIcon').innerHTML=iconHTML(c.sprite,64);
  document.getElementById('plantName').textContent=displayName(cell.crop);
@@ -1891,10 +2024,15 @@ function renderPlantSheet(){const cell=plantSheetCell;if(!cell||!cell.crop)retur
  const remain=Math.max(0,(cell.ripeAt||Date.now())-Date.now());
  const chips=[];
  if(cell.stage==='ripe')chips.push(['basket','Ripe',1]);
+ else if(cell.stage==='resting')chips.push(['sakura_sprout','Resting',0]);
  else chips.push(['sakura_sprout',stageName(cell)+' \u00b7 '+fmtCountdown(remain,cell.ripeAt),0]);
+ if(isPerennial(cell.crop))chips.push(['basket',
+  '\u25cf'.repeat(harvestsLeft(cell))+'\u25cb'.repeat(Math.max(0,c.harvests-harvestsLeft(cell)))+
+  ' '+harvestsLeft(cell)+'/'+c.harvests+' harvests',harvestsLeft(cell)>0?1:0]);
  chips.push(['coin',value+(value>c.sell?' \u00b7 bonus':''),0]);
  chips.push([conditionMet(cell)?'flowers':'sakura_sprout',
-  (conditionMet(cell)?'\u2713 ':'')+COND_SHORT[c.cond],conditionMet(cell)?1:0]);
+  (conditionMet(cell)?'\u2713 ':'')+COND_SHORT[c.cond]+
+  (SOFT_COND.includes(c.cond)?(conditionMet(cell)?' \u00b7 bonus':' \u00b7 slower'):''),conditionMet(cell)?1:0]);
  if(c.ph)chips.push(['ajisai',['Blue','Purple','Pink'][Math.floor(seeded(cell.col*3+cell.row*7)*3)%3],0]);
  const attCfg=attractionForCrop(cell.crop)[0];
  if(attCfg)chips.push(['animal_'+attCfg.kind+'_idle',
@@ -1908,17 +2046,19 @@ function renderPlantSheet(){const cell=plantSheetCell;if(!cell||!cell.crop)retur
    (cell.wateredAt?' \u00b7 '+new Date(cell.wateredAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'')}
  else pill.style.display='none';
  document.getElementById('growFill').style.width=Math.round(growthProgress(cell)*100)+'%';
- const steps=['Sprout','Young','Bud','Ripe'],cur=steps.indexOf(stageName(cell));
+ const steps=['Sprout','Young','Bud','Ripe'],
+  cur=cell.stage==='resting'?0:cell.harvestsUsed>0&&cell.stage!=='ripe'?2:steps.indexOf(stageName(cell));
  document.getElementById('stageSteps').innerHTML=steps.map((x,i)=>
   '<i class="'+(i<=cur?'on':'')+'"></i>').join('')+'<b>'+steps[cur]+'</b>';
- document.getElementById('stageSteps').setAttribute('aria-label','Stage '+steps[cur]+' of 4');
+ document.getElementById('stageSteps').setAttribute('aria-label','Stage '+stageName(cell));
  let action=null;
- if(cell.stage==='ripe')action=iconHTML('basket',24,true)+' Sell \u00b7 '+iconHTML('coin',20,true)+' '+value;
+ if(cell.stage==='resting')action=iconHTML('sakura_sprout',24,true)+' Replant \u00b7 '+iconHTML('coin',20,true)+' '+c.cost;
+ else if(cell.stage==='ripe')action=iconHTML('basket',24,true)+' Sell \u00b7 '+iconHTML('coin',20,true)+' '+value;
  else if(!cell.watered){const saved=remain-Math.max(3000,remain*.55);
   action=iconHTML('droplet',24,true)+' Water \u00b7 \u2212'+fmtCountdown(saved).replace(/^in /,'')}
  const btn=document.getElementById('plantActionBtn');
  btn.style.display=action?'':'none';if(action)btn.innerHTML=action;btn.disabled=false;
- btn.setAttribute('aria-label',cell.stage==='ripe'?'Sell for '+value+' coins':'Water, ripe sooner');
+ btn.setAttribute('aria-label',cell.stage==='resting'?'Replant for '+c.cost+' coins':cell.stage==='ripe'?'Sell for '+value+' coins':'Water, ripe sooner');
  const cureBtn=document.getElementById('cureBtn'),crossBtn=document.getElementById('crossBtn');
  const canCure=cell.stage==='ripe'&&c.cure&&!(cell.ripeSince&&Date.now()-cell.ripeSince>c.grow*.5);
  const crossMate=cell.stage==='ripe'&&neighbours(cell).find(x=>x.stage==='ripe'&&x.crop&&x.crop!==cell.crop&&((CROPS[x.crop].family==='flower'&&c.family==='flower')||[cell.crop,x.crop].sort().join('+')==='ajisai+ichigo'));
@@ -1932,7 +2072,7 @@ function showPlant(cell){plantSheetCell=cell;renderPlantSheet();openSheet('plant
  if(window.__plantTimer)clearInterval(window.__plantTimer);
  window.__plantTimer=setInterval(()=>{if(!document.getElementById('plantSheet').classList.contains('open')){
    clearInterval(window.__plantTimer);window.__plantTimer=null;return}renderPlantSheet()},1000)}
-function waterCell(cell,silent){if(!cell||!cell.crop||cell.stage==='ripe'||cell.watered)return false;
+function waterCell(cell,silent){if(!cell||!cell.crop||cell.stage==='ripe'||cell.stage==='resting'||cell.watered)return false;
  cell.watered=true;cell.wateredAt=Date.now();
  cell.ripeAt=Date.now()+Math.max(3000,(cell.ripeAt-Date.now())*.55);
  const p=cellCentre(cell);burst(p[0],p[1]-20,0x7ec8e3,9,false);pluck(740);
@@ -1940,7 +2080,8 @@ function waterCell(cell,silent){if(!cell||!cell.crop||cell.stage==='ripe'||cell.
  boyVisit(cell,'water');save();draw();return true}
 document.getElementById('plantActionBtn').onclick=()=>{const cell=plantSheetCell;if(!cell)return;
  closeSheets();
- if(cell.stage==='ripe'){const p=cellCentre(cell),sp=toScreen(p[0],p[1]);sell(cell,sp[0],sp[1])}
+ if(cell.stage==='resting'){plant(cell,cell.crop)}
+ else if(cell.stage==='ripe'){const p=cellCentre(cell),sp=toScreen(p[0],p[1]);sell(cell,sp[0],sp[1])}
  else if(cell.ripeAt&&!cell.watered){if(waterCell(cell))showPlant(cell)}};
 let selectedLandChoice=null;
 function frontierOptions(){const owned=new Set(S.cells.map(c=>c.col+','+c.row));const out=[];
@@ -2039,7 +2180,7 @@ function updateOrder(){document.getElementById('orderInfo').innerHTML=S.orderFil
   '<span class="chip">'+iconHTML('coin',20,true)+'52</span>'}
 document.getElementById('fillBtn').onclick=()=>{if(S.orderFilled){toast('Already filled','basket');return}
  const r=ripeIchigo();if(r.length<2){toast('Ichigo '+r.length+'/2','ichigo');return}
- r.slice(0,2).forEach(c=>{c.crop=null;c.stage='empty'});S.coins+=52;S.ordersDone=(S.ordersDone||0)+1;S.orderFilled=false;
+ r.slice(0,2).forEach(c=>harvestCell(c));S.coins+=52;S.ordersDone=(S.ordersDone||0)+1;S.orderFilled=false;
  coinPop(VW/2-30,VH*.55,'+52');burst(195,470,0xe9b842,10,true);toast('+52 \u00b7 Aiko happy','basket');pluck(1047);buzz(24);updateOrder();save();draw()};
 document.getElementById('backupBtn').onclick=()=>{document.getElementById('menuNote').textContent='';shareText('My Bloom Again garden','Restore my garden',shareLink('#backup='+btoa(unescape(encodeURIComponent(JSON.stringify(S))))),'Garden link copied')};
 if(false)document.getElementById('backupBtn').onclick=()=>{const link=location.href.split('#')[0]+'#save='+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
@@ -2109,8 +2250,8 @@ function showPicker(ci,sx,sy){const _t0=performance.now();selected=ci;closeSheet
 function buildPicker(){
  let cell=null;
  let keys=cropKeysForSheet();
- let unlocked=keys.filter(k=>S.cells.length>=CROPS[k].unlock);
- let nextLocked=keys.filter(k=>S.cells.length<CROPS[k].unlock).slice(0,1);
+ let unlocked=keys.filter(k=>isUnlocked(k));
+ let nextLocked=keys.filter(k=>!isUnlocked(k)).slice(0,1);
  const expanded=true;pickerExpanded=true;
  const counts=groupCounts();
  const tabs=[['foryou','Ready'],...PLANT_GROUPS.map(([g,label])=>[g,label])];
@@ -2142,21 +2283,21 @@ function buildPicker(){
  const rank=k=>cell?(canPlant(cell,k).ok?0:1):(CROPS[k].needs?1:0);
  let forYou=[...new Set([S.currentSeed,featuredCrop(),...(S.favs||[]),...(S.recent||[]),
   ...unlocked.slice().sort((a,b)=>rank(a)-rank(b)),...nextLocked])].filter(k=>CROPS[k]&&!CROPS[k].special);
- const plantable=k=>S.cells.length>=CROPS[k].unlock&&S.coins>=CROPS[k].cost&&(!cell||canPlant(cell,k).ok);
+ const plantable=k=>isUnlocked(k)&&S.coins>=CROPS[k].cost&&(!cell||canPlant(cell,k).ok);
  let shortlist=[...new Set(['wildflower',S.currentSeed,featuredCrop(),'ichigo','ajisai','kabocha',...unlocked])]
   .filter(k=>CROPS[k]&&plantable(k)).slice(0,6);
  const grown=new Set(S.grownEver||[]);
  const showMsg=(text,actionLabel,action)=>{msg.style.display='block';msg.textContent=text;
   if(actionLabel){const b=document.createElement('button');b.type='button';b.textContent=actionLabel;
    b.onclick=ev=>{ev.stopPropagation();action()};msg.appendChild(b)}};
- keys.forEach(k=>{const c=CROPS[k],isLocked=S.cells.length<c.unlock;
-  const chk=isLocked?{ok:false,locked:true,reason:c.unlock+' plots',toastReason:c.name+' \u00b7 '+c.unlock+' plots'}
+ keys.forEach(k=>{const c=CROPS[k],isLocked=!isUnlocked(k);
+  const chk=isLocked?{ok:false,locked:true,reason:unlockReason(k),toastReason:unlockReason(k)}
    :(cell?canPlant(cell,k):{ok:true});
   const b=document.createElement('button');b.dataset.key=k;b.dataset.group=groupOf(k);b._chk=chk;b._locked=isLocked;
   const needs=needsText(c);
   const animal=attractionForCrop(k)[0];
   b.setAttribute('aria-label',displayName(k)+', '+(c.cost?c.cost+' coins':'free')+', ripe '+c.time+
-   (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+
+   (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+(c.harvests>1?', '+c.harvests+' harvests, then rests':'')+
    (animal?', '+animal.name+' loves it':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
    (!chk.ok&&!isLocked?', '+chk.reason:''));
   b.title=displayName(k);
@@ -2176,10 +2317,12 @@ function buildPicker(){
    const fav=(S.favs||[]).includes(k);
    const chk=b._chk,isLocked=b._locked,cell=picker._cell;
    const canAct=!isLocked&&chk.ok&&S.coins>=c.cost;
+   const pred=isLocked?predecessors(k):[],grown=grownSet();
    d.innerHTML='<span class="icwrap">'+iconHTML(c.sprite,52)+'</span><span class="dText"><b>'+displayName(k)+'</b> \u00b7 '+
-    (c.cost?c.cost+' coins':'free')+' \u00b7 ripe '+c.time+'<br>'+(needs?needs+' \u00b7 ':'')+COND_SHORT[c.cond]+
+    (c.cost?c.cost+' coins':'free')+' \u00b7 ripe '+c.time+(c.harvests>1?' \u00b7 \u00d7'+c.harvests+' harvests':'')+'<br>'+(needs?needs+' \u00b7 ':'')+COND_SHORT[c.cond]+
     (animal?' \u00b7 '+animal.name+' loves it':'')+(isLocked?' \u00b7 '+c.unlock+' plots':'')+
-    (!chk.ok&&!isLocked?' \u00b7 '+chk.reason:'')+'</span>'+
+    (!chk.ok&&!isLocked?' \u00b7 '+chk.reason:'')+
+    (pred.length?'<br>'+pred.map(x=>'<span style="display:inline-block;vertical-align:-6px;'+(grown.has(x)?'':'filter:grayscale(1);opacity:.45')+'">'+iconHTML(CROPS[x].sprite,26)+'</span>'+(grown.has(x)?'\u2713':'')).join(' '):'')+'</span>'+
     '<button class="favBtn" type="button" aria-label="Favourite">'+(fav?'\u2665':'\u2661')+'</button>'+
     '<button class="plantBtn" type="button" '+(canAct?'':'disabled')+'>Plant</button>';
    d.classList.add('show');
@@ -2217,7 +2360,7 @@ function buildPicker(){
    let show;
    if(!expanded)show=shortlist.includes(k);
    else{const inTab=(q||f.startsWith('tile:')||f.startsWith('cond:'))?true:(pickerGroup==='foryou'?forYou.includes(k):groupOf(k)===pickerGroup);
-    const inFilter=f==='all'||(f==='unlocked'&&S.cells.length>=c.unlock)||
+    const inFilter=f==='all'||(f==='unlocked'&&isUnlocked(k))||
      (f==='fav'&&(S.favs||[]).includes(k))||(f==='recent'&&(S.recent||[]).includes(k))||
      (f==='season'&&(k===featuredCrop()||c.cond==='season'))||
      (f.startsWith('tile:')&&((c.needs||'soil')===f.slice(5)))||
@@ -2252,23 +2395,23 @@ function buildPicker(){
  picker._refresh=()=>{
   cell=picker._cell;
   keys=cropKeysForSheet();
-  unlocked=keys.filter(k=>S.cells.length>=CROPS[k].unlock);
-  nextLocked=keys.filter(k=>S.cells.length<CROPS[k].unlock).slice(0,1);
+  unlocked=keys.filter(k=>isUnlocked(k));
+  nextLocked=keys.filter(k=>!isUnlocked(k)).slice(0,1);
   forYou=[...new Set([S.currentSeed,featuredCrop(),...(S.favs||[]),...(S.recent||[]),
    ...unlocked.slice().sort((a,b)=>rank(a)-rank(b)),...nextLocked])].filter(k=>CROPS[k]&&!CROPS[k].special);
   shortlist=[...new Set(['wildflower',S.currentSeed,featuredCrop(),'ichigo','ajisai','kabocha',...unlocked])]
    .filter(k=>CROPS[k]&&plantable(k)).slice(0,6);
   msg.style.display='none';msg.textContent='';
   grid.querySelectorAll('.seedCard').forEach(b=>{const k=b.dataset.key,c=CROPS[k];
-   const isLocked=S.cells.length<c.unlock;
-   const chk=isLocked?{ok:false,locked:true,reason:c.unlock+' plots',toastReason:c.name+' \u00b7 '+c.unlock+' plots'}
+   const isLocked=!isUnlocked(k);
+   const chk=isLocked?{ok:false,locked:true,reason:unlockReason(k),toastReason:unlockReason(k)}
     :(cell?canPlant(cell,k):{ok:true});
    b._chk=chk;b._locked=isLocked;
    const cls='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(S.coins<c.cost?' poor':'')))+(k===S.currentSeed?' current':'');
    if(b.className!==cls)b.className=cls;
    const needs=needsText(c),animal=attractionForCrop(k)[0];
    const aria=displayName(k)+', '+(c.cost?c.cost+' coins':'free')+', ripe '+c.time+
-    (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+
+    (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+(c.harvests>1?', '+c.harvests+' harvests, then rests':'')+
     (animal?', '+animal.name+' loves it':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
     (!chk.ok&&!isLocked?', '+chk.reason:'');
    if(b.getAttribute('aria-label')!==aria)b.setAttribute('aria-label',aria);
@@ -2334,8 +2477,8 @@ function gestureStart(x,y,kind){const r=wrap.getBoundingClientRect(),sx=x-r.left
  const bp0=beePos();
  if(ci<0&&signAt(wx,wy))mode='tap';
  if(ci>=0&&S.cells[ci].stage==='ripe'&&boyMode==='harvest')mode='harvest';
- else if(ci>=0&&S.cells[ci].stage==='empty'&&boyMode==='sow')mode='paint';
- else if(ci>=0&&S.cells[ci].crop&&S.cells[ci].stage!=='ripe'&&!S.cells[ci].watered&&boyMode==='water')mode='water';
+ else if(ci>=0&&(S.cells[ci].stage==='empty'||S.cells[ci].stage==='resting')&&boyMode==='sow')mode='paint';
+ else if(ci>=0&&S.cells[ci].crop&&S.cells[ci].stage!=='ripe'&&S.cells[ci].stage!=='resting'&&!S.cells[ci].watered&&boyMode==='water')mode='water';
  ptr={x,y,cx:S.cam.x,cy:S.cam.y,moved:false,kind,mode,painted:new Set(),harvested:0};
  if(mode==='harvest'){if(sell(S.cells[ci],sx,sy))ptr.harvested++}
  if(mode==='water'){if(waterCell(S.cells[ci],true))ptr.painted.add(ci)}
@@ -2397,9 +2540,9 @@ function tap(sx,sy){if(picker.classList.contains('open'))hidePicker(); // garden
    else{lastGrassTap=now;lastGrassX=sx;lastGrassY=sy}return}
  selected=ci;lastGrassTap=0;const cell=S.cells[ci];
  if(cell.stage==='ripe'&&boyMode==='harvest'){sell(cell,sx,sy);return}
- if(cell.crop&&cell.stage!=='ripe'&&boyMode==='water'){
+ if(cell.crop&&cell.stage!=='ripe'&&cell.stage!=='resting'&&boyMode==='water'){
   if(cell.watered)toast('Already watered','droplet');else waterCell(cell);return}
- if(cell.stage==='empty'&&boyMode==='sow'&&cellType(cell)==='soil'){
+ if((cell.stage==='empty'||cell.stage==='resting')&&boyMode==='sow'&&cellType(cell)==='soil'){
   plant(cell,armedSeed||S.currentSeed);return}
  if(cellType(cell)==='pond'&&cell.stage==='empty'){
   const today=new Date().toDateString();
@@ -2412,7 +2555,7 @@ function tap(sx,sy){if(picker.classList.contains('open'))hidePicker(); // garden
   if(armedSeed&&canPlant(cell,armedSeed).ok){plant(cell,armedSeed);return}
   cell.type=cellType(cell)==='paddy'?'irrigation':'soil';
   toast(cell.type==='irrigation'?'Channel':'Soil',cell.type==='irrigation'?'droplet':'soil_a');save();draw();return}
- if(cell.stage==='ripe'||cell.stage==='young'||cell.stage==='sprout'){showPlant(cell);return}
+ if(cell.stage==='ripe'||cell.stage==='young'||cell.stage==='sprout'||cell.stage==='resting'){showPlant(cell);return}
  if(cell.stage==='empty'){
   if(!boyModeManual){setBoyMode('sow',false);toast('Tap empty soil','sakura_sprout')}
   else toast('Tap empty soil','sakura_sprout');buzz(12);syncModeUI();draw()}
@@ -2459,7 +2602,7 @@ function postcard(){const cv2=document.createElement('canvas');cv2.width=1080;cv
 // ---- retention: install, requests, sharing, choices ----
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 async function requestPersistentStorage(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}}
-const BLOOM_BUILD='b20261226-5';
+const BLOOM_BUILD='b20261226-6';
 // Gift/visit links: social crawlers see static OG above (hash never reaches
 // server); after load, retitle for the in-browser share sheet.
 (()=>{const h=location.hash;const set=(t,d)=>{document.title=t;
@@ -2469,7 +2612,7 @@ const BLOOM_BUILD='b20261226-5';
  else if(h.startsWith('#visit='))set('Visit my garden — Bloom Again','Leave some pollen in a friend\'s tiny Japanese garden.');})();
 // Animated favicon pauses while tab hidden (static PNG), resumes on return.
 document.addEventListener('visibilitychange',()=>{const f=document.getElementById('faviconSvg');if(!f)return;
- f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-5'});window.__bloomBuild=BLOOM_BUILD;
+ f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-6'});window.__bloomBuild=BLOOM_BUILD;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
  // A new service worker taking control means a new build is live: save, then
  // reload once so an open tab / resumed PWA never sits on stale UI.
@@ -2611,7 +2754,7 @@ function handleHash(){const h=location.hash;const pull=crops=>crops.forEach(ensu
  else if(h.startsWith('#backup=')){try{const d=JSON.parse(decodeURIComponent(escape(atob(h.slice(8)))));
    if(d&&d.cells){S=d;pull(S.cells.map(c=>c.crop).filter(Boolean));visitMode=false;migrateAnimalFriends(true);save();frameGarden(false);toast('Garden restored','torii')}}catch(e){}}}
 handleHash();
-window.__bloom={get state(){return S},sell,buyLand,plant,openSheet,closeSheets,tap,cellCentre,cellPoly,gridPoint,cellAt,signAt,gardenBounds,frontierPos,frontierCell,toScreen,toWorld,frameGarden,price,priceFor,bulkHarvest,bulkPlant,demandCap,draw,drawNow,ANIMALS,animalSpot,animalPosAt,animalObstacles,resolveAnimalPos,animalAttraction,attractionForCrop,animalHintForCrop,animalMeterText,updateAnimalPresence,migrateAnimalFriends,drawAmbient,SPRITE_FACING,facingForVector,applyFacing,facingScaleX,boyVisit,updateBoy,get boy(){return boy},get layers(){return L},
+window.__bloom={get state(){return S},sell,buyLand,plant,harvestCell,harvestsFor,harvestsLeft,isPerennial,migrateHarvests,regrowMs,CROPS,isUnlocked,milestoneMet,predecessors,unlockReason,habitatFactor,levelSeals,gardenTier,showLevel,nextPlantMilestone,canPlant,conditionMetFor,openSheet,closeSheets,tap,cellCentre,cellPoly,gridPoint,cellAt,signAt,gardenBounds,frontierPos,frontierCell,toScreen,toWorld,frameGarden,price,priceFor,bulkHarvest,bulkPlant,demandCap,draw,drawNow,ANIMALS,animalSpot,animalPosAt,animalObstacles,resolveAnimalPos,animalAttraction,attractionForCrop,animalHintForCrop,animalMeterText,updateAnimalPresence,migrateAnimalFriends,drawAmbient,SPRITE_FACING,facingForVector,applyFacing,facingScaleX,boyVisit,updateBoy,get boy(){return boy},get layers(){return L},
  setArmed(k){armedSeed=k},showPicker,hidePicker,openLand,clampCam,decorList,backdropParallax,get pixi(){return app},get pixiReady(){return pixiReady},get atlasLoaded(){return Object.keys(atlasLoaded).map(Number)},loadAtlas,neededTiers,canPlant,CROPS,conditionMet,conditionMetFor,COND_TEXT,COND_BONUS,glossOf,displayName,fmtWait,bulkPlantEstimate,tomorrowLines,realGrowMs,tomorrowPicture,postcard,gardenLevel,nextUnlock,nextLandType,renderSeedGrid,showPlant,phaseNow,seasonNow,syncCurrentSeed,milestoneFor,nextMilestone,bonusBreakdown,sellValue,showDiscovery,dawnBloom,morningFine,get horizon(){return horizonY},get boy(){return boy},boyVisit,groupOf,groupCounts,grownInGroup,PLANT_GROUPS,setMusic,get frameEMA(){return frameEMA},get ambientDecor(){return ambientDecor.length},get musicOn(){return musicOn},get musicStarted(){return musicStarted},get homeCam(){return homeCam},currentRequest,requestReady,setBoyMode,syncModeUI,modeCounts,suggestedMode,waterCell,get boyMode(){return boyMode},showRequest,showTomorrow,frontierOptions,handleHash,get festival(){return festival},get visitMode(){return visitMode},reset(){S=freshState();armedSeed=null;pickerExpanded=false;save();frameGarden(false);syncCurrentSeed();syncArmed();hint('Tap ripe crop');draw()}};
 if(location.search.includes('test=1')){
  const out=[];const ok=(n,c)=>out.push((c?'PASS':'FAIL')+' '+n);
@@ -2623,7 +2766,7 @@ if(location.search.includes('test=1')){
  ok('tap ripe shows plant sheet',document.getElementById('plantSheet').classList.contains('open')&&
   document.getElementById('plantName').textContent.includes('Ichigo'));
  document.getElementById('plantActionBtn').click();
- ok('sell ripe from plant sheet',S.coins>60&&S.cells[0].stage==='empty'&&chain.n===1);
+ ok('sell ripe from plant sheet',S.coins>60&&S.cells[0].stage==='young'&&S.cells[0].harvestsLeft===4&&chain.n===1);
  ok('sell ripe direct chain',sell(S.cells[1],0,0)&&chain.n===2);
  const sf=toScreen(fp0[0],fp0[1]+40);tap(sf[0],sf[1]);
  ok('sign opens land sheet',document.getElementById('landSheet').classList.contains('open'));
