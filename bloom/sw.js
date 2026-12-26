@@ -1,7 +1,7 @@
 // BLOOM AGAIN service worker. Bump BUILD (and BLOOM_BUILD in index.html)
 // on every deploy: a changed sw.js is what triggers the update flow, and the
 // page reloads itself once when the new worker takes control.
-const BUILD = 'b20261226-8';
+const BUILD = 'b20261226-9';
 const CACHE = 'bloom-again-' + BUILD;
 // Critical only: page, renderer, core atlas, first plant tier, manifest.
 // Other plant tiers, animals, big icons and og-image are deferred: the page
