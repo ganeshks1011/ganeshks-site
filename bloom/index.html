@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261226-1"><link rel="manifest" href="manifest.webmanifest?v=b20261226-1"><meta name="theme-color" content="#7ba23f"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261226-2"><link rel="manifest" href="manifest.webmanifest?v=b20261226-2"><meta name="theme-color" content="#7ba23f"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom Again</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}:root{--ink:#35241f;--ink2:#4a3826;--cream:#f6e5bd;--paper:#fff8e6;--green:#405535;--red:#c73e1d;--gold:#e9b842;--r:16px;--pad:16px}
@@ -154,6 +154,20 @@ body.picker-open #bottom{opacity:0;pointer-events:none}
 #picker .seedCard small{display:block;width:100%;font-size:11.5px;letter-spacing:-.2px;line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #picker .seedCard small.cond{font-size:11.5px;font-weight:700;color:#8a4a2a;margin-top:1px}
 #picker .seedCard.locked small{white-space:nowrap}
+.groupTab{width:48px;height:44px;padding:4px;display:inline-flex;align-items:center;justify-content:center}
+.groupTab .icwrap{line-height:0}
+.pickerHead .headIcons{display:flex;gap:6px;align-items:center}
+.iconToggle{width:44px;height:44px;border:2px solid #7a4a21;border-radius:50%;background:#fff8e6;color:#5d4a33;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.iconToggle.sel{background:#405535;color:#f6e5bd}
+.iconToggle .dot{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#c73e1d;display:none}
+.iconToggle.active .dot{display:block}
+.pickerTools{display:none}.pickerTools.show{display:flex}
+.seedDetail{display:none;flex:0 0 auto;align-items:center;gap:8px;background:#fff8e6;border:2px solid #405535;border-radius:14px;padding:7px 10px;margin:0 0 6px;font-size:13px;font-weight:700;color:#35241f;line-height:1.3}
+.seedDetail.show{display:flex}.seedDetail .favBtn{margin-left:auto;flex:0 0 auto;width:40px;height:40px;border:0;border-radius:50%;background:#e8d5ae;color:#964732;font-size:18px;cursor:pointer}
+#picker .seedCard .metaRow{display:flex;align-items:center;gap:7px;justify-content:center;font-size:13px;font-weight:900;color:#7a3a20;min-height:18px}
+#picker .seedCard .condRow{display:flex;align-items:center;gap:6px;justify-content:center;min-height:20px}
+#picker .seedCard .condRow .ok{color:#405535;font-weight:900}
+.moreSeeds{display:flex;align-items:center;justify-content:center;gap:6px}
 
 /* icon-first text audit: sprite + number + one action + X */
 .sheetHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -277,7 +291,7 @@ set(.08,'Soil…');})();
 <button class="ghostbtn wide" id="protoBtn">Growth Real</button>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">build b20261226-1</p></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">build b20261226-2</p></div>
 <div class="sheet" id="tomorrowSheet"><div class="sheetHead"><h3>Tomorrow</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="tomRows" id="tomorrowInfo"></div>
 <div class="rowBtns"><button class="ghostbtn" id="tomorrowInstallBtn">Home Screen</button><button class="ghostbtn" id="tomorrowNotifyBtn">Ripe note</button></div>
 <button class="bigbtn" data-close style="margin-top:8px">Done</button></div>
@@ -691,12 +705,12 @@ function toastIcon(t){const x=String(t).toLowerCase();
  if(/seed|plant|sprout|packet/.test(x))return 'sakura_sprout';
  if(/coin|free|wildflower/.test(x))return 'coin';
  return 'sakura_sprout'}
-function toast(t,icon){if(toastQueue.length&&toastQueue[toastQueue.length-1].t===t)return;
- toastQueue.push({t,icon:icon||toastIcon(t)});pumpToast()}
+function toast(t,icon,aria){if(toastQueue.length&&toastQueue[toastQueue.length-1].t===t)return;
+ toastQueue.push({t,icon:icon||toastIcon(t),aria});pumpToast()}
 function pumpToast(){if(toastBusy||!toastQueue.length)return;toastBusy=true;
  const e=document.getElementById('toast'),m=toastQueue.shift();
  e.innerHTML='<span class="tIcon">'+iconHTML(m.icon,24)+'</span><span>'+m.t+'</span>';
- e.setAttribute('aria-label',m.t);e.classList.add('show');
+ e.setAttribute('aria-label',m.aria||m.t);e.classList.add('show');
  const h=document.getElementById('hint');h.style.opacity=0;
  clearTimeout(e._t);e._t=setTimeout(()=>{e.classList.remove('show');toastBusy=false;
   setTimeout(pumpToast,180)},2300)}
@@ -1502,14 +1516,14 @@ async function initPixi(){
  const trySrc=(src,next)=>{const sc=document.createElement('script');sc.src=src;
   sc.onload=()=>{window.BloomLoader&&BloomLoader.set(.38,'Growing…');initPixi().catch(e=>{console.error('pixi init failed',e&&e.message);fallback()})};sc.onerror=next;document.head.appendChild(sc)};
  // vendored same-origin first (cacheable, no CDN dependency), CDN second
- trySrc('pixi.min.js?v=b20261226-1',()=>trySrc(
+ trySrc('pixi.min.js?v=b20261226-2',()=>trySrc(
   'https://cdn.jsdelivr.net/npm/pixi.js@8.2.6/dist/pixi.min.js',fallback));
  setTimeout(()=>{if(!pixiReady&&!window.PIXI)fallback()},10000)})();
 
 setInterval(()=>{if(document.hidden)return;let changed=false;const now=Date.now();
  S.cells.forEach(c=>{if(c.stage==='sprout'&&c.ripeAt&&now>c.ripeAt-CROPS[c.crop].grow*.45){c.stage='young';changed=true}
   if((c.stage==='young'||c.stage==='sprout')&&c.ripeAt&&now>c.ripeAt){c.stage='ripe';c.ripeSince=now;if(CROPS[c.crop].dayFlower)c.morningFine=true;changed=true;toast(CROPS[c.crop].name+' ripe',CROPS[c.crop].sprite);pluck(880);updateAnimalPresence(now,true)}});
- S.cells.forEach(c=>{if(c.crossAt&&now>=c.crossAt&&!c.crossDone){c.crossDone=true;S.packets=(S.packets||0)+1;changed=true;toast('Bee seeds ready','flowers')}});if(changed)save();draw()},500);
+ S.cells.forEach(c=>{if(c.crossAt&&now>=c.crossAt&&!c.crossDone){c.crossDone=true;S.packets=(S.packets||0)+1;changed=true;toast('+1','sakura_sprout','Seed packet')}});if(changed)save();draw()},500);
 
 // ---- actions ----
 function burst(wx,wy,col,n,fly){if(reduced)n=Math.min(n,3);
@@ -1520,7 +1534,7 @@ function coinPop(sx,sy,txt){const e=document.createElement('div');e.className='p
  requestAnimationFrame(()=>{e.style.left='52px';e.style.top='22px';e.style.opacity='0';e.style.transform='scale(.7)'});setTimeout(()=>e.remove(),480)}
 function goalTargets(){const n=S.cells.length;return{sell:Math.min(8,3+Math.floor(n/18)),buy:n>=35?2:1,plant:Math.min(6,2+Math.floor(n/18))}}
 function checkGoal(){const g=S.goal;const t=g.tier||0,gt=goalTargets();if(!g.done&&g.sold-(g.baseSold||0)>=gt.sell&&g.bought-(g.baseBought||0)>=gt.buy&&g.planted-(g.basePlanted||0)>=gt.plant){g.tier=t+1;g.baseSold=g.sold;g.baseBought=g.bought;g.basePlanted=g.planted;S.packets=(S.packets||0)+1;
- toast('Seed packet earned','sakura_sprout');pluck(1047);buzz(30)}}
+ toast('+1','sakura_sprout','Seed packet');pluck(1047);buzz(30)}}
 function sell(cell,sx,sy){if(visitMode){toast('Visiting','lantern');return false}if(cell.stage!=='ripe')return false;const v=demandValue(cell),c=cellCentre(cell),cropKey=cell.crop;
  maybeFirstCross(cell);const now=Date.now();chain.n=(now-chain.at<2600)?chain.n+1:1;chain.at=now;
  S.coins+=v;S.goal.sold++;cell.crop=null;cell.stage='empty';delete cell.ripeAt;
@@ -1582,7 +1596,7 @@ function buyLand(choice){const p=price();if(S.coins<p){toast('Sell ripe first','
  if(m)showDiscovery(m);
  updateAnimalPresence(Date.now(),true);
  if(S.cells.length===10&&!S.a2hsShown&&!localStorage.getItem('bloom-a2hs')&&!isStandalone()){S.a2hsShown=1;try{localStorage.setItem('bloom-a2hs','1')}catch(e){}save();const ask=()=>{if(document.getElementById('discovery').classList.contains('show')||document.querySelector('.sheet.open')||picker.classList.contains('open')){setTimeout(ask,1800);return}openSheet('installSheet')};setTimeout(ask,2200)}
- if(S.cells.length%7===0)setTimeout(()=>{S.packets=(S.packets||0)+1;save();toast('Seed packet left','sakura_sprout')},2200);if([12,25,50,100].includes(S.cells.length))setTimeout(()=>toast('Save garden link','signpost'),3200);requestPersistentStorage()
+ if(S.cells.length%7===0)setTimeout(()=>{S.packets=(S.packets||0)+1;save();toast('+1','sakura_sprout','Seed packet')},2200);if([12,25,50,100].includes(S.cells.length))setTimeout(()=>toast('Save garden link','signpost'),3200);requestPersistentStorage()
  if(lt!=='soil'&&!MILESTONE_MAJOR[S.cells.length])
   setTimeout(()=>toast(lt==='pond'?'Pond: lotus here':lt==='paddy'?'Paddy: rice here':'Channel: thirsty crops',lt==='pond'?'pond':lt==='paddy'?'paddy':'droplet'),900);
  save();draw();return true}
@@ -1848,7 +1862,7 @@ function dailyBloom(i){if(dailyState[i])return;const q=[i];let n=0;
   const b=dailyGrid.children[j];setTimeout(()=>{b.textContent='\u273f';b.classList.add('bloomed');pluck(587+n*36)},reduced?0:n*70);
   const r=Math.floor(j/4),c=j%4;[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const nr=r+d[0],nc=c+d[1];
    if(nr>=0&&nr<3&&nc>=0&&nc<4&&seeded(j*7+nr*3+nc)>.35)q.push(nr*4+nc)})}
- if(dailyState.every(Boolean)){const today=new Date().toDateString();if(S.dailyDone!==today){S.dailyDone=today;S.packets=(S.packets||0)+1;save();setTimeout(()=>toast('Seed packet earned','flowers'),500)}else setTimeout(()=>toast('Already bloomed','flowers'),500)}}
+ if(dailyState.every(Boolean)){const today=new Date().toDateString();if(S.dailyDone!==today){S.dailyDone=today;S.packets=(S.packets||0)+1;save();setTimeout(()=>toast('+1','sakura_sprout','Seed packet'),500)}else setTimeout(()=>toast('Already bloomed','flowers'),500)}}
 for(let i=0;i<12;i++){const b=document.createElement('button');b.textContent='\u00b7';b.setAttribute('aria-label','Sleepy patch');b.onclick=()=>dailyBloom(i);dailyGrid.appendChild(b)}
 document.getElementById('shareBtn').onclick=()=>{const link=location.href.split('#')[0]+'#today';
  if(navigator.share)navigator.share({title:'Bloom Again',text:'My little garden today',url:link}).catch(()=>{});
@@ -1890,6 +1904,22 @@ function nudgeForSheet(ci){
    y:Math.max(homeCam.y-240,Math.min(homeCam.y+160,S.cam.y+dy/S.cam.z)),z:S.cam.z};
   animateCam()}}
 let pickerGroup='foryou',pickerExpanded=false;
+const GROUP_ICON={foryou:'sakura_sprout',flower:'ajisai',veg:'kabocha',fruit:'ichigo',herb:'flowers',tree:'sakura_tree',water:'lotus'};
+const COND_ICON={pollinator:'flowers',season:'kosumosu',shade:'sakura_tree',moist:'droplet',sun:null,spacing:'tuft',nitrogen:'edamame',companion:'flowers_bush',rotation:'soil_a',soilchem:'ajisai'};
+const NEED_ICON={pond:'pond',paddy:'paddy',irrigation:'droplet'};
+function svgIcon(n,size){size=size||20;const paths={
+ sun:'<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/>',
+ search:'<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16 16l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+ filter:'<path d="M4 5h16l-6.2 7.2V19l-3.6-2v-4.8L4 5z" fill="currentColor"/>',
+ grid:'<rect x="4" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/>'};
+ return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true">'+paths[n]+'</svg>'}
+function timeIcon(c){ // sun = today, moon = tomorrow, moon+n = n days
+ if(c.time==='today')return '<span style="color:#d98a1f;line-height:0">'+svgIcon('sun',17)+'</span>';
+ const d=c.time==='tomorrow'?1:parseInt(c.time)||1;
+ return '<span style="color:#354b72;line-height:0;display:inline-flex;align-items:center;gap:1px">'+svgIcon('moon',15)+(d>1?'<b style="font-size:11px">'+d+'</b>':'')+'</span>'}
+function condIcon(c){const ic=COND_ICON[c.cond];
+ return ic?iconHTML(ic,18,true):'<span style="color:#d98a1f;line-height:0">'+svgIcon('sun',17)+'</span>'}
 function showPicker(ci,sx,sy){selected=ci;closeSheets();
  const hintEl=document.getElementById('hint');clearTimeout(hintEl._t);hintEl.style.opacity=0;
  const cell=ci==null?null:S.cells[ci];
@@ -1903,13 +1933,14 @@ function showPicker(ci,sx,sy){selected=ci;closeSheets();
  const nmTitle=nm?nm.title:'Grand Festival';
  const pct=nm?Math.min(100,Math.round(S.cells.length/nm.land*100)):100;
  picker.classList.toggle('short',!expanded);
- picker.innerHTML='<div class="handle"></div><div class="pickerHead"><b>Seeds</b>'+
-  '<button class="pickerClose" aria-label="Close">×</button></div>'+
+ picker.innerHTML='<div class="handle"></div><div class="pickerHead"><b>Seeds</b><span class="headIcons">'+
+  (expanded?'<button class="iconToggle searchToggle" type="button" aria-label="Search seeds">'+svgIcon('search',21)+'</button>'+
+   '<button class="iconToggle filterToggle" type="button" aria-label="Filter seeds">'+svgIcon('filter',20)+'<span class="dot"></span></button>':'')+
+  '<button class="pickerClose" aria-label="Close">×</button></span></div>'+
   (expanded
    ?'<div class="groupTabs" role="tablist">'+tabs.map(([g,label])=>
-     '<button class="groupTab'+(g===pickerGroup?' sel':'')+'" data-group="'+g+'" role="tab">'+label+'</button>').join('')+'</div>'+
+     '<button class="groupTab'+(g===pickerGroup?' sel':'')+'" data-group="'+g+'" role="tab" aria-label="'+label+'" title="'+label+'"><span class="icwrap">'+iconHTML(GROUP_ICON[g],30)+'</span></button>').join('')+'</div>'+
     '<div class="pickerTools"><input class="seedSearch" placeholder="Search" aria-label="Search seeds">'+
-    '<button class="filterToggle" type="button" aria-label="Show filters">Filter</button>'+
     '<select class="seedFilter" aria-label="Filter seeds">'+
     '<option value="unlocked">Unlocked</option><option value="all">All</option>'+
     '<option value="fav">Favourites</option><option value="recent">Recent</option>'+
@@ -1919,8 +1950,8 @@ function showPicker(ci,sx,sy){selected=ci;closeSheets();
     '<optgroup label="Bonus">'+Object.keys(COND_FILTER).map(c=>'<option value="cond:'+c+'">'+COND_FILTER[c]+'</option>').join('')+'</optgroup>'+
     '</select></div>'
    :'')+
-  '<div class="pickerMsg" role="status"></div><div class="pickerGrid"></div>'+
-  (expanded?'':'<button class="moreSeeds" type="button">More</button>');
+  '<div class="seedDetail" role="status"></div><div class="pickerMsg" role="status"></div><div class="pickerGrid"></div>'+
+  (expanded?'':'<button class="moreSeeds" type="button" aria-label="More seeds">'+svgIcon('grid',20)+'</button>');
  picker.querySelector('.pickerClose').onclick=ev=>{ev.stopPropagation();hidePicker();draw()};
  const grid=picker.querySelector('.pickerGrid');
  const msg=picker.querySelector('.pickerMsg');
@@ -1938,27 +1969,43 @@ function showPicker(ci,sx,sy){selected=ci;closeSheets();
   const chk=isLocked?{ok:false,locked:true,reason:c.unlock+' plots',toastReason:c.name+' \u00b7 '+c.unlock+' plots'}
    :(cell?canPlant(cell,k):{ok:true});
   const b=document.createElement('button');b.dataset.key=k;b.dataset.group=groupOf(k);
-  b.setAttribute('aria-label',displayName(k)+(isLocked?', locked, '+chk.reason:''));
-  b.className='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(S.coins<c.cost?' poor':'')))+(k===S.currentSeed?' current':'');
   const needs=needsText(c);
+  const animal=attractionForCrop(k)[0];
+  b.setAttribute('aria-label',displayName(k)+', '+(c.cost?c.cost+' coins':'free')+', ripe '+c.time+
+   (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+
+   (animal?', '+animal.name+' loves it':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
+   (!chk.ok&&!isLocked?', '+chk.reason:''));
+  b.title=displayName(k);
+  b.className='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(S.coins<c.cost?' poor':'')))+(k===S.currentSeed?' current':'');
   const bonusHere=cell&&chk.ok&&conditionMetFor(cell,k);
-  const cn=cardName(k);
-  b.innerHTML='<span class="icwrap">'+iconHTML(c.sprite,30)+'</span><span class="nm">'+cn[0]+'</span>'+
-   '<span class="gl">'+cn[1]+'</span>'+
-   (isLocked?'<small>'+iconHTML('lock',12,true)+' '+c.unlock+' plots</small>'
-    :!chk.ok?'<small>'+chk.reason+'</small>'
-    :'<small>'+(c.cost?iconHTML('coin',12,true)+' '+c.cost:'FREE')+' \u00b7 '+c.time+
-      (k===featuredCrop()?' \u2605':'')+'</small>')+
-   (isLocked?'':(attractionForCrop(k)[0]?'<small class="cond">'+
-      iconHTML('animal_'+attractionForCrop(k)[0].kind+'_idle',16,true)+' '+animalHintForCrop(k)+'</small>'
-    :needs?'<small class="cond"><b>'+needs+'</b></small>':
-   '<small class="cond">'+COND_SHORT[c.cond]+(bonusHere?' \u2713':'')+'</small>'));
-  b.oncontextmenu=ev=>{ev.preventDefault();S.favs=S.favs||[];const i=S.favs.indexOf(k);i>=0?S.favs.splice(i,1):S.favs.push(k);save();showPicker(ci,sx,sy)};
+  b.innerHTML='<span class="icwrap">'+iconHTML(c.sprite,34)+'</span><span class="nm">'+c.name+'</span>'+
+   '<span class="metaRow">'+(isLocked?iconHTML('lock',15,true)+'<span>'+c.unlock+'</span>'
+     :iconHTML('coin',15,true)+'<span>'+c.cost+'</span>'+timeIcon(c)+
+      (k===featuredCrop()?'<span style="color:#d98a1f">\u2605</span>':''))+'</span>'+
+   '<span class="condRow">'+(needs?iconHTML(NEED_ICON[c.needs],20,true):condIcon(c))+
+    (animal?iconHTML('animal_'+animal.kind+'_idle',20,true):'')+
+    (bonusHere?'<span class="ok">\u2713</span>':'')+
+    (!chk.ok&&!isLocked?'<span style="color:#c73e1d;font-weight:900">\u2715</span>':'')+'</span>';
+  let pressT=null;
+  const showDetail=()=>{const d=picker.querySelector('.seedDetail');if(!d)return;
+   const fav=(S.favs||[]).includes(k);
+   d.innerHTML='<span class="icwrap">'+iconHTML(c.sprite,30)+'</span><span><b>'+displayName(k)+'</b> \u00b7 '+
+    (c.cost?c.cost+' coins':'free')+' \u00b7 ripe '+c.time+'<br>'+(needs?needs+' \u00b7 ':'')+COND_SHORT[c.cond]+
+    (animal?' \u00b7 '+animal.name+' loves it':'')+(isLocked?' \u00b7 '+c.unlock+' plots':'')+'</span>'+
+    '<button class="favBtn" type="button" aria-label="Favourite">'+(fav?'\u2665':'\u2661')+'</button>';
+   d.classList.add('show');
+   d.querySelector('.favBtn').onclick=ev=>{ev.stopPropagation();S.favs=S.favs||[];
+    const i=S.favs.indexOf(k);i>=0?S.favs.splice(i,1):S.favs.push(k);save();showDetail()}};
+  b._showDetail=showDetail;
+  b.addEventListener('pointerdown',()=>{clearTimeout(pressT);
+   pressT=setTimeout(()=>{picker._suppressClick=Date.now();showDetail()},450)});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(pressT)));
+  b.oncontextmenu=ev=>{ev.preventDefault();showDetail()};
   b.onclick=ev=>{ev.stopPropagation();if(Date.now()-(picker._suppressClick||0)<350)return;
-   if(isLocked){toast(chk.toastReason);
+   if(isLocked){b._showDetail();toast(chk.toastReason);
     showMsg(chk.toastReason,'Ready seeds',()=>{pickerExpanded=true;S.catalogueSeen=1;save();pickerGroup='foryou';showPicker(ci,sx,sy)});
     return}
-   if(!chk.ok){toast(chk.reason);showMsg(chk.reason,'Ready seeds',()=>{pickerExpanded=true;S.catalogueSeen=1;save();pickerGroup='foryou';showPicker(ci,sx,sy)});return}
+   if(!chk.ok){b._showDetail();toast(chk.reason);showMsg(chk.reason,'Ready seeds',()=>{pickerExpanded=true;S.catalogueSeen=1;save();pickerGroup='foryou';showPicker(ci,sx,sy)});return}
    if(S.coins<c.cost){toast(c.name+' \u00b7 '+c.cost+' coins','coin');
     showMsg('Wildflower is free','Plant Wildflower',()=>{
      hidePicker();armedSeed='wildflower';setCurrentSeed('wildflower');syncArmed();
@@ -1995,7 +2042,20 @@ function showPicker(ci,sx,sy){selected=ci;closeSheets();
   pickerGroup=t.dataset.group;applyFilter()});
  const searchEl=picker.querySelector('.seedSearch'),filterEl=picker.querySelector('.seedFilter');
  const filterToggle=picker.querySelector('.filterToggle');
- if(filterToggle&&filterEl)filterToggle.onclick=ev=>{ev.stopPropagation();filterEl.classList.toggle('show')};
+ const tools=picker.querySelector('.pickerTools');
+ const searchToggle=picker.querySelector('.searchToggle');
+ if(searchToggle)searchToggle.onclick=ev=>{ev.stopPropagation();
+  const show=!tools.classList.contains('show')||!searchEl.offsetParent;
+  tools.classList.toggle('show',show);searchEl.style.display=show?'':'none';
+  if(filterEl)filterEl.classList.remove('show');searchToggle.classList.toggle('sel',show);
+  if(show)setTimeout(()=>searchEl.focus(),60)};
+ if(filterToggle&&filterEl)filterToggle.onclick=ev=>{ev.stopPropagation();
+  const show=!filterEl.classList.contains('show');
+  tools.classList.toggle('show',show);filterEl.classList.toggle('show',show);
+  searchEl.style.display='none';searchToggle.classList.remove('sel');
+  filterToggle.classList.toggle('sel',show)};
+ if(filterEl)filterEl.addEventListener('change',()=>
+  filterToggle.classList.toggle('active',filterEl.value!=='unlocked'));
  if(searchEl)searchEl.addEventListener('input',applyFilter);
  if(filterEl)filterEl.addEventListener('change',applyFilter);
  const more=picker.querySelector('.moreSeeds');
@@ -2172,7 +2232,7 @@ function postcard(){const cv2=document.createElement('canvas');cv2.width=1080;cv
 // ---- retention: install, requests, sharing, choices ----
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 async function requestPersistentStorage(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}}
-const BLOOM_BUILD='b20261226-1';window.__bloomBuild=BLOOM_BUILD;
+const BLOOM_BUILD='b20261226-2';window.__bloomBuild=BLOOM_BUILD;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
  // A new service worker taking control means a new build is live: save, then
  // reload once so an open tab / resumed PWA never sits on stale UI.
@@ -2308,7 +2368,7 @@ function handleHash(){const h=location.hash;
   }catch(e){toast('Link failed','signpost')}}
  else if(h.startsWith('#pollen=')){S.pollenSeen=S.pollenSeen||[];
    if(!S.pollenSeen.includes(h)){S.pollenSeen.push(h);S.packets=(S.packets||0)+1;S.pollenFlowers=(S.pollenFlowers||0)+1;
-    toast('Pollen: seed packet','flowers');save()}
+    toast('+1','sakura_sprout','Seed packet');save()}
    else toast('Pollen already here','flowers');
    history.replaceState(null,'',location.pathname+location.search)}
  else if(h.startsWith('#backup=')){try{const d=JSON.parse(decodeURIComponent(escape(atob(h.slice(8)))));

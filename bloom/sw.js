@@ -1,7 +1,7 @@
 // BLOOM AGAIN service worker. Bump BUILD (and BLOOM_BUILD in index.html)
 // on every deploy: a changed sw.js is what triggers the update flow, and the
 // page reloads itself once when the new worker takes control.
-const BUILD = 'b20261226-1';
+const BUILD = 'b20261226-2';
 const CACHE = 'bloom-again-' + BUILD;
 const CORE = ['./', 'index.html', 'pixi.min.js', 'manifest.webmanifest',
   'icon-v2-192.png', 'icon-v2-512.png', 'icon-v2-maskable-512.png', 'icon-v2-180.png'];
