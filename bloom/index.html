@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#7ba23f"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261226-1"><link rel="manifest" href="manifest.webmanifest?v=b20261226-1"><meta name="theme-color" content="#7ba23f"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom Again</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}:root{--ink:#35241f;--ink2:#4a3826;--cream:#f6e5bd;--paper:#fff8e6;--green:#405535;--red:#c73e1d;--gold:#e9b842;--r:16px;--pad:16px}
@@ -277,7 +277,7 @@ set(.08,'Soil…');})();
 <button class="ghostbtn wide" id="protoBtn">Growth Real</button>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">build b20261226-1</p></div>
 <div class="sheet" id="tomorrowSheet"><div class="sheetHead"><h3>Tomorrow</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="tomRows" id="tomorrowInfo"></div>
 <div class="rowBtns"><button class="ghostbtn" id="tomorrowInstallBtn">Home Screen</button><button class="ghostbtn" id="tomorrowNotifyBtn">Ripe note</button></div>
 <button class="bigbtn" data-close style="margin-top:8px">Done</button></div>
@@ -1502,7 +1502,7 @@ async function initPixi(){
  const trySrc=(src,next)=>{const sc=document.createElement('script');sc.src=src;
   sc.onload=()=>{window.BloomLoader&&BloomLoader.set(.38,'Growing…');initPixi().catch(e=>{console.error('pixi init failed',e&&e.message);fallback()})};sc.onerror=next;document.head.appendChild(sc)};
  // vendored same-origin first (cacheable, no CDN dependency), CDN second
- trySrc('pixi.min.js',()=>trySrc(
+ trySrc('pixi.min.js?v=b20261226-1',()=>trySrc(
   'https://cdn.jsdelivr.net/npm/pixi.js@8.2.6/dist/pixi.min.js',fallback));
  setTimeout(()=>{if(!pixiReady&&!window.PIXI)fallback()},10000)})();
 
@@ -2172,8 +2172,26 @@ function postcard(){const cv2=document.createElement('canvas');cv2.width=1080;cv
 // ---- retention: install, requests, sharing, choices ----
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 async function requestPersistentStorage(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}}
+const BLOOM_BUILD='b20261226-1';window.__bloomBuild=BLOOM_BUILD;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
- navigator.serviceWorker.register('sw.js').catch(()=>{})}
+ // A new service worker taking control means a new build is live: save, then
+ // reload once so an open tab / resumed PWA never sits on stale UI.
+ const hadController=!!navigator.serviceWorker.controller;let swReloading=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(!hadController||swReloading)return; // first install: nothing stale to replace
+  const last=+sessionStorage.getItem('bloom-sw-reload')||0;
+  if(Date.now()-last<8000)return; // loop breaker
+  swReloading=true;try{sessionStorage.setItem('bloom-sw-reload',String(Date.now()))}catch(e){}
+  try{save()}catch(e){}location.reload()});
+ // updateViaCache:'none' bypasses the HTTP cache (GitHub Pages sends
+ // max-age=600) for sw.js, so update checks always see the newest worker.
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+  const check=()=>{reg.update().catch(()=>{})};check();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  addEventListener('focus',check);
+  addEventListener('pageshow',e=>{if(e.persisted)check()});
+  setInterval(check,15*60*1000);
+ }).catch(()=>{})}
 function nonce(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 const REQUESTS=[
  {who:'Boy',text:'Three different plants',icon:'gardener',reward:'seed packet',
