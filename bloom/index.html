@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261226-18"><link rel="manifest" href="manifest.webmanifest?v=b20261226-18"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261226-19"><link rel="manifest" href="manifest.webmanifest?v=b20261226-19"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom: a small garden</title>
 <meta name="description" content="Grow strawberries and squash, sell them ripe, buy another plot. A coati may turn up for the kaki. No account. Miss a day and nothing is lost.">
 <link rel="canonical" href="https://ganeshks.com/bloom/">
@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="Bloom: a small garden">
 <meta name="twitter:description" content="Grow strawberries and squash, sell them ripe, buy another plot. A coati may turn up for the kaki.">
 <meta name="twitter:image" content="https://ganeshks.com/bloom/og-image.jpg">
-<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261226-18">
+<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261226-19">
 <script>
 // Smart load: read the save before anything else; only the plant sprite
 // tiers this garden actually shows (visible crops + current seed) are critical.
@@ -54,7 +54,7 @@ function track(name,params){if(optedOut||BLOOM_DEV)return; // dev excluded
  var clean={};Object.keys(params||{}).forEach(function(k){
   var v=params[k];if(typeof v==='number'||typeof v==='boolean')clean[k]=v;
   else if(typeof v==='string')clean[k]=v.slice(0,40)});
- clean.build='b20261226-18';clean.app='Bloom';
+ clean.build='b20261226-19';clean.app='Bloom';
  var ev={name:name,params:clean,at:Date.now()};
  events.push(ev);if(events.length>300)events.shift();
  if(debug&&window.console)console.log('[bloom-ga]',name,clean);
@@ -155,7 +155,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .nameRow{display:flex;align-items:center;gap:12px;margin:8px 0 12px}.nameRow .nIcon{flex:0 0 auto}
 #gardenNameInput{flex:1;min-width:0;border:3px solid #405535;border-radius:14px;background:#fff8e6;color:#263b2c;font:900 20px system-ui;padding:13px 14px;outline:none}
 #gardenNameInput:focus{border-color:#c73e1d;box-shadow:0 0 0 3px #e9b84266}.nameMeta{display:flex;justify-content:space-between;color:#8a7558;font-size:13px;font-weight:800;margin:-4px 2px 14px}
-#postcardPreview{display:block;width:min(100%,360px);max-height:38dvh;object-fit:contain;margin:4px auto 10px;border:3px solid #35241f;border-radius:18px;background:#849b49}
+#postcardPreview,#postcardCanvas{display:block;width:min(100%,360px);max-height:38dvh;object-fit:contain;margin:4px auto 10px;border:3px solid #35241f;border-radius:18px;background:#849b49}
 #postcardLinkText{text-align:center;font-weight:900;color:#405535;margin:0 0 10px;overflow-wrap:anywhere}
 #toast{font-size:13px;position:absolute;top:calc(112px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;background:#263b2ce6;color:#f6e5bd;padding:6px 12px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .2s;white-space:normal;text-align:center;pointer-events:none;max-width:72%}
 #discovery{position:absolute;left:50%;transform:translate(-50%,140%);bottom:calc(170px + env(safe-area-inset-bottom));z-index:14;width:min(340px,92vw);background:#f6e5bd;border:3px solid #35241f;border-radius:20px;padding:12px 14px;box-shadow:0 10px 30px #0006;transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .25s,visibility .25s;visibility:hidden;opacity:0;pointer-events:none;display:flex;gap:12px;align-items:center}
@@ -399,15 +399,16 @@ body.picker-open #discovery{visibility:hidden!important;opacity:0!important;poin
 .hud{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));gap:6px;max-width:100vw;box-sizing:border-box}
 .hud>div:first-child{display:flex;gap:6px;align-items:center;min-width:0;flex:1 1 auto}
 .iconbtns{flex:0 0 auto;display:flex;gap:6px}
-#coinPill{flex:0 1 auto;min-width:0;max-width:126px;overflow:hidden;white-space:nowrap;gap:6px;padding:5px 13px 5px 6px;font-size:19px}
+#coinPill{flex:0 0 auto;min-width:0;max-width:132px;overflow:hidden;white-space:nowrap;gap:6px;padding:5px 13px 5px 6px;font-size:19px}
 #levelBtn{flex:0 0 46px;width:46px;height:46px}
 #marketBtn{flex:0 1 auto;min-width:0;max-width:132px;height:46px;padding:3px 7px;overflow:hidden;white-space:nowrap}
 #marketBtn img{flex:0 0 auto}
 .iconbtn{flex:0 0 46px;width:46px;height:46px}
 #bottom{width:min(392px,calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));box-sizing:border-box}
-@media (max-width:380px){#coinPill{max-width:108px;font-size:16px;padding-right:10px}#marketBtn{max-width:104px;font-size:11px}
- #marketBtn .mTime{font-size:10px}#levelBtn{flex-basis:42px;width:42px;height:42px}
- .iconbtn{flex-basis:42px;width:42px;height:42px}#seedsBtn{flex-basis:56px}}
+@media (max-width:430px){#marketBtn .mTime{display:none}}
+@media (max-width:380px){#coinPill{flex:0 0 auto;max-width:118px;font-size:16px;padding-right:10px}#marketBtn{max-width:118px;font-size:11px;padding:3px 6px}
+ #marketBtn .mTime{display:none}#levelBtn{flex-basis:42px;width:42px;height:44px;white-space:nowrap}
+ .iconbtn{flex-basis:42px;width:42px;height:44px}#seedsBtn{flex-basis:56px}}
 @keyframes marketPulse{0%,100%{transform:scale(1);box-shadow:0 3px 0 #1f150f}50%{transform:scale(1.06);box-shadow:0 3px 0 #1f150f,0 0 0 4px #e9b84288}}
 #marketBtn.urgent{animation:marketPulse 1s ease-in-out infinite;border-color:#e9b842}
 @media (prefers-reduced-motion:reduce){#marketBtn.urgent{animation:none}}
@@ -470,7 +471,7 @@ body.picker-open #discovery{visibility:hidden!important;opacity:0!important;poin
 .badge.pondBadge.solo{top:-8px;bottom:auto;right:-6px}
 /* mobile-browser fixes: pan affordance, seed cards, market, ghost contrast */
 #panHint{display:none;position:absolute;left:50%;transform:translateX(-50%);
- top:calc(118px + env(safe-area-inset-top));z-index:9;pointer-events:none;
+ top:calc(164px + env(safe-area-inset-top));z-index:9;pointer-events:none;
  background:#1f2f29d9;color:#f6e5bd;border:2px solid #f6e5bd55;border-radius:999px;
  padding:6px 14px;font-size:13px;font-weight:800;white-space:nowrap}
 #panHint.show{display:block}
@@ -597,7 +598,7 @@ set(.08,'Soil…');})();
 <button class="ghostbtn" id="analyticsBtn">Analytics On</button><button class="ghostbtn" id="marketNoteBtn">Market deals</button>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261226-18</p></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261226-19</p></div>
 <div class="sheet" id="loadSheet"><div class="sheetHead"><h3>Load garden</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <div class="loadDrop" id="loadDrop">Drop a Bloom save file here<br><button class="bigbtn" id="loadPickBtn" type="button">Choose file</button>
 <input type="file" id="loadFileInput" accept=".json,.bloom,application/json,text/plain" hidden></div>
@@ -634,7 +635,7 @@ set(.08,'Soil…');})();
 <script>
 // Smart-loaded atlases: 0 core (garden/boy/HUD), 1-4 plant tiers by unlock,
 // 5 animals. Critical = core + tiers this save shows; rest idle-deferred.
-const ATLAS_FILES=['atlas-core.webp','atlas-plants-0.webp','atlas-plants-1.webp','atlas-plants-2.webp','atlas-plants-3.webp','atlas-animals.webp'].map(f=>f+'?v=b20261226-18');
+const ATLAS_FILES=['atlas-core.webp','atlas-plants-0.webp','atlas-plants-1.webp','atlas-plants-2.webp','atlas-plants-3.webp','atlas-animals.webp'].map(f=>f+'?v=b20261226-19');
 const ATLAS_FRAMES={"sakura_tree":[0,3,3,228,292],"bamboo":[0,234,3,171,275],"paddy":[0,408,3,307,268],"torii":[0,718,3,151,255],"gardener":[0,3,298,160,223],"bush":[0,166,298,192,192],"lantern":[0,361,298,86,186],"pond":[0,450,298,200,182],"fence":[0,653,298,138,171],"stones":[0,794,298,186,147],"soil_a":[0,3,524,288,144],"soil_b":[0,294,524,288,144],"soil_c":[0,585,524,288,144],"soil_d":[0,3,671,288,144],"flowers":[0,294,671,97,119],"flowers_bush":[0,394,671,138,110],"tuft":[0,535,671,91,108],"coin":[0,629,671,64,64],"droplet":[0,696,671,64,64],"lock":[0,763,671,64,64],"basket":[0,830,671,64,64],"signpost":[0,897,671,64,64],"rocks":[0,3,818,138,60],"sakura_sprout":[0,144,818,42,50],"plant_ichigo":[1,3,3,95,96],"plant_hanamizuki":[1,101,3,92,96],"plant_edamame":[1,196,3,95,96],"plant_tsutsuji":[1,294,3,93,96],"plant_kiku":[1,390,3,96,96],"plant_himawari":[1,489,3,65,96],"plant_kosumosu":[1,557,3,88,96],"plant_fujibakama":[1,648,3,77,96],"plant_higanbana":[1,728,3,93,96],"plant_mikan":[1,824,3,95,96],"plant_suisen":[1,922,3,79,96],"plant_tulip_jp":[1,3,102,60,96],"plant_lily_yuri":[1,66,102,78,96],"plant_iris_hanashobu":[1,147,102,81,96],"plant_suiren":[1,231,102,94,96],"plant_asagao":[1,328,102,96,95],"plant_rice":[1,427,102,96,95],"plant_shiso":[1,526,102,96,89],"plant_ajisai":[1,625,102,96,85],"plant_lotus":[1,724,102,96,85],"plant_wildflower":[1,823,102,96,77],"plant_sakura_pink":[1,922,102,96,77],"plant_kabocha":[1,3,201,96,72],"plant_satsuki":[1,102,201,96,58],"plant_yuzu":[2,3,3,80,96],"plant_gama":[2,86,3,96,96],"plant_ashi":[2,185,3,72,96],"plant_kaki":[2,260,3,85,96],"plant_komatsuna":[2,348,3,83,96],"plant_tsubaki":[2,434,3,93,96],"plant_hourensou":[2,530,3,86,96],"plant_tamanegi":[2,619,3,92,96],"plant_ninniku":[2,714,3,84,96],"plant_negi":[2,801,3,75,96],"plant_nira":[2,879,3,89,96],"plant_nasu":[2,3,102,92,96],"plant_moonflower":[2,98,102,87,96],"plant_tomato_jp":[2,188,102,94,96],"plant_jagaimo":[2,285,102,96,94],"plant_ninjin":[2,384,102,96,89],"plant_daikon":[2,483,102,96,88],"plant_momiji":[2,582,102,96,88],"plant_kyuri":[2,681,102,96,88],"plant_piman":[2,780,102,96,85],"plant_gobou":[2,879,102,96,82],"plant_tea":[2,3,201,96,81],"plant_mizuna":[2,102,201,96,80],"plant_satsumaimo":[2,201,201,96,69],"plant_bamboo_crop":[3,3,3,69,96],"plant_makomo":[3,75,3,92,96],"plant_azuki":[3,170,3,90,96],"plant_sakura_crop":[3,263,3,81,96],"plant_soramame":[3,347,3,87,96],"plant_ingen":[3,437,3,94,96],"plant_endou":[3,534,3,96,96],"plant_myouga":[3,633,3,89,96],"plant_shouga":[3,725,3,92,96],"plant_fuji":[3,820,3,96,96],"plant_biwa":[3,919,3,93,96],"plant_golden_ichigo":[3,3,102,94,96],"plant_tougarashi":[3,100,102,96,95],"plant_wasabi":[3,199,102,96,95],"plant_mitsuba":[3,298,102,96,93],"plant_goya":[3,397,102,96,91],"plant_sansho":[3,496,102,96,91],"plant_okra":[3,595,102,96,90],"plant_akajiso":[3,694,102,96,90],"plant_kuwai":[3,793,102,96,89],"plant_pine":[3,892,102,96,88],"plant_aojiso":[3,3,201,96,86],"plant_renkon":[3,102,201,96,85],"plant_yomogi":[3,201,201,96,81],"plant_nashi":[4,3,3,96,96],"plant_ringo":[4,102,3,89,96],"plant_momo":[4,194,3,92,96],"plant_sakuranbo":[4,289,3,91,96],"plant_ichijiku":[4,383,3,93,96],"plant_zakuro":[4,479,3,90,96],"plant_sudachi":[4,572,3,68,96],"plant_kabosu":[4,643,3,88,96],"plant_amanatsu":[4,734,3,90,96],"plant_ginkgo":[4,827,3,96,96],"plant_keyaki":[4,926,3,89,96],"plant_kusu":[4,3,102,83,96],"plant_sugi":[4,89,102,49,96],"plant_take_shoot":[4,141,102,64,96],"plant_rindou":[4,208,102,79,96],"plant_kikyou":[4,290,102,90,96],"plant_wisteria_white":[4,383,102,96,94],"plant_hinoki":[4,482,102,96,93],"plant_matsu":[4,581,102,96,91],"plant_budou":[4,680,102,96,89],"plant_ume":[4,779,102,96,81],"plant_botan":[4,878,102,96,79],"plant_shakuyaku":[4,3,201,96,79],"plant_rainbow_ajisai":[4,102,201,96,71],"animal_deer_idle":[5,3,3,150,181],"animal_deer_walk2":[5,156,3,150,159],"animal_deer_walk1":[5,309,3,150,151],"animal_rabbit_idle":[5,462,3,118,150],"animal_coati_idle":[5,583,3,118,146],"animal_coati_walk2":[5,704,3,118,136],"animal_coati_walk1":[5,825,3,118,132],"animal_cat_idle":[5,3,187,118,126],"animal_cat_walk2":[5,124,187,118,114],"animal_cat_walk1":[5,245,187,118,111],"animal_rabbit_walk2":[5,366,187,118,102],"animal_rabbit_walk1":[5,487,187,118,100],"animal_tanuki_idle":[5,608,187,118,88],"animal_coati_sleep":[5,729,187,118,85],"animal_frog_idle":[5,850,187,96,85],"animal_tanuki_sleep":[5,3,316,118,77],"animal_deer_sleep":[5,124,316,150,77],"animal_frog_walk2":[5,277,316,96,74],"animal_cat_sleep":[5,376,316,118,73],"animal_tanuki_walk1":[5,497,316,118,73],"animal_rabbit_sleep":[5,618,316,118,72],"animal_tanuki_walk2":[5,739,316,118,71],"animal_frog_walk1":[5,860,316,96,69],"animal_frog_sleep":[5,3,396,96,58]};
 const ATLAS_SIZES=[[1024,881],[1024,276],[1024,285],[1024,290],[1024,283],[1024,457]];
 const PLANT_TIER={"ajisai":0,"ichigo":0,"kabocha":0,"wildflower":0,"sakura_pink":0,"hanamizuki":0,"edamame":0,"tsutsuji":0,"satsuki":0,"kiku":0,"shiso":0,"himawari":0,"kosumosu":0,"asagao":0,"fujibakama":0,"lotus":0,"higanbana":0,"mikan":0,"suisen":0,"rice":0,"tulip_jp":0,"lily_yuri":0,"iris_hanashobu":0,"suiren":0,"yuzu":1,"gama":1,"ashi":1,"kaki":1,"mizuna":1,"komatsuna":1,"tsubaki":1,"hourensou":1,"daikon":1,"ninjin":1,"gobou":1,"momiji":1,"satsumaimo":1,"jagaimo":1,"tamanegi":1,"ninniku":1,"tea":1,"negi":1,"nira":1,"nasu":1,"kyuri":1,"moonflower":1,"tomato_jp":1,"piman":1,"tougarashi":2,"okra":2,"bamboo_crop":2,"goya":2,"renkon":2,"kuwai":2,"makomo":2,"azuki":2,"sakura_crop":2,"soramame":2,"ingen":2,"endou":2,"myouga":2,"pine":2,"shouga":2,"wasabi":2,"mitsuba":2,"aojiso":2,"fuji":2,"akajiso":2,"sansho":2,"yomogi":2,"biwa":2,"golden_ichigo":2,"nashi":3,"ringo":3,"momo":3,"sakuranbo":3,"ume":3,"budou":3,"ichijiku":3,"zakuro":3,"sudachi":3,"kabosu":3,"amanatsu":3,"ginkgo":3,"keyaki":3,"kusu":3,"rainbow_ajisai":3,"sugi":3,"hinoki":3,"matsu":3,"take_shoot":3,"wisteria_white":3,"botan":3,"shakuyaku":3,"rindou":3,"kikyou":3};
@@ -958,9 +959,15 @@ function nextMilestone(){for(let l=S.cells.length+1;l<=100;l++){const m=mileston
 let discoveryQueue=[],discoveryTimer=null;
 function showDiscovery(m){track('discovery',{title:String(m.title||'').slice(0,40),major:!!m.major});
  const el=document.getElementById('discovery');if(!el||!m)return;
- discoveryQueue.push(m);if(discoveryQueue.length>3)discoveryQueue.splice(0,discoveryQueue.length-3);
+ m.at=Date.now();
+ if(!discoveryQueue.some(q=>q.title===m.title))discoveryQueue.push(m);
+ if(discoveryQueue.length>3)discoveryQueue.splice(0,discoveryQueue.length-3);
  if(el.classList.contains('show'))return;
- const render=()=>{if(document.body.classList.contains('picker-open')){setTimeout(render,900);return}const cur=discoveryQueue.shift();if(!cur){el.classList.remove('show');el.innerHTML='';return}
+ const render=()=>{if(document.body.classList.contains('picker-open')){setTimeout(render,900);return}let cur=discoveryQueue.shift();
+  while(cur&&!cur.major&&((cur.at&&Date.now()-cur.at>30000)||
+   (cur.animal&&animalAttraction(ANIMALS.find(a=>a.kind===cur.animal)).state!=='staying')))
+   cur=discoveryQueue.shift();
+  if(!cur){el.classList.remove('show');el.innerHTML='';return}
   const predIcons=cur.crop&&!isUnlocked(cur.crop)?predecessors(cur.crop).map(x=>'<span style="display:inline-block;vertical-align:-6px;'+(grownSet().has(x)?'':'filter:grayscale(1);opacity:.45')+'">'+iconHTML(CROPS[x].sprite,30)+'</span>'+(grownSet().has(x)?'\u2713':'')).join(' '):'';
   el.innerHTML='<div class="dIcon">'+iconHTML(cur.icon,54)+'</div><div style="flex:1"><b>'+cur.title+'</b><p>'+cur.body+(predIcons?'<br>'+predIcons:'')+'</p></div>'+
    (cur.crop?'<button class="dBtn">'+(isUnlocked(cur.crop)?'Plant':'See unlock')+'</button>':'<button class="dBtn">Nice</button>');
@@ -977,10 +984,17 @@ function showDiscovery(m){track('discovery',{title:String(m.title||'').slice(0,4
 const SPECIAL_LAND={12:'irrigation',18:'pond',22:'paddy',30:'irrigation',45:'pond',60:'paddy',75:'irrigation',90:'pond'};
 function nextLandType(){return SPECIAL_LAND[S.cells.length+1]||'soil'}
 function cellType(cell){return cell.type||'soil'}
-function adjacentWater(cell){return S.cells.some(c=>c!==cell&&
- Math.abs(c.col-cell.col)+Math.abs(c.row-cell.row)===1&&
- ['pond','paddy','irrigation'].includes(cellType(c)))}
-function isIrrigated(cell){return adjacentWater(cell)||S.cells.length>=50}
+let _cellIdx=null,_cellIdxFor=null,_cellIdxLen=-1;
+function cellIndex(){if(_cellIdxFor!==S.cells||_cellIdxLen!==S.cells.length){
+  _cellIdx=new Map(S.cells.map((c,i)=>[c.col+','+c.row,i]));
+  _cellIdxFor=S.cells;_cellIdxLen=S.cells.length}return _cellIdx}
+function cellAtCoord(col,row){const i=cellIndex().get(col+','+row);
+ return i===undefined?null:S.cells[i]}
+function neighbours(cell){return[[1,0],[-1,0],[0,1],[0,-1]]
+ .map(([dc,dr])=>cellAtCoord(cell.col+dc,cell.row+dr)).filter(Boolean)}
+function adjacentWater(cell){return neighbours(cell)
+ .some(c=>['pond','paddy','irrigation'].includes(cellType(c)))}
+function isIrrigated(cell){return S.cells.length>=50||adjacentWater(cell)}
 function canPlant(cell,key){const c=CROPS[key];
  if(!isUnlocked(key))return{ok:false,locked:true,reason:unlockReason(key)};
  if(c.needs==='pond')return cellType(cell)==='pond'?{ok:true}:{ok:false,reason:c.name+' needs pond'};
@@ -1125,7 +1139,6 @@ function demandValue(cell){const today=new Date().toDateString();
  S.soldCount++;S.soldSpecies[cell.crop]=(S.soldSpecies[cell.crop]||0)+1;
  if(full)return sellValue(cell);
  return Math.max(CROPS[cell.crop].cost+1,Math.floor(sellValue(cell)*.8))}
-function neighbours(cell){return S.cells.filter(c=>c!==cell&&Math.abs(c.col-cell.col)+Math.abs(c.row-cell.row)===1)}
 function bonusBreakdown(cell){const c=CROPS[cell.crop],parts=[];
  const add=(n,p)=>parts.push([n,p]);
  if(cell.crop===featuredCrop())add('season',20);
@@ -1197,10 +1210,12 @@ function syncMarket(){const o=marketOffer(),b=document.getElementById('marketBtn
   if(picker.classList.contains('open'))picker._refresh&&picker._refresh()}
  marketWinSeen=o.win;
  const arrow=o.kind==='discount'?'\u2193':'\u2191';
- const ripeN=S.cells.filter(c=>c.crop===o.crop&&c.stage==='ripe').length;
- b.innerHTML=iconHTML(CROPS[o.crop].sprite,26,true)+
-  '<span class="mDeal">'+(o.kind==='discount'?'Seed \u221240%':'Sell +50%')+'</span>'+
-  '<span class="mTime">'+fmtMarketLeft(marketLeft(o))+'</span>';
+ const mKey=o.win+'|'+o.crop+'|'+o.kind;
+ if(b._mKey!==mKey){b._mKey=mKey;
+  b.innerHTML=iconHTML(CROPS[o.crop].sprite,26,true)+
+   '<span class="mDeal">'+(o.kind==='discount'?'Seed \u221240%':'Sell +50%')+'</span>'+
+   '<span class="mTime">'+fmtMarketLeft(marketLeft(o))+'</span>'}
+ else{const mt=b.querySelector('.mTime');if(mt)mt.textContent=fmtMarketLeft(marketLeft(o))}
  b.setAttribute('aria-label','Market: '+CROPS[o.crop].name+
   (o.kind==='discount'?' seeds 40% off':' ripe sells 50% more')+
   ', seed '+seedCost(o.crop)+' coins, ripe sells '+sellPriceFor(o.crop)+
@@ -2339,7 +2354,7 @@ function updateAnimalPresence(now,announce){
    const rec=S.animalFriends[cfg.kind]||(S.animalFriends[cfg.kind]={});
    if(att.state==='staying'&&!rec.met){track('animal_visit',{animal:cfg.kind});rec.met=1;rec.friend=1;rec.visits=(rec.visits||0)+1;save();
     const fav=CROPS[att.anchorCell.crop].name.toLowerCase();
-    setTimeout(()=>showDiscovery({title:cfg.name+'!',
+    setTimeout(()=>showDiscovery({title:cfg.name+'!',animal:cfg.kind,
      body:'Loves ripe '+fav+'. Stays nearby.',
      icon:cfg.kind==='dog'?'dog_idle':'animal_'+cfg.kind+'_idle',major:false}),650)}
    else if(att.state==='curious'&&!rec.curiousSeen){rec.curiousSeen=1;save();
@@ -2761,7 +2776,7 @@ async function initPixi(){
  const trySrc=(src,next)=>{const sc=document.createElement('script');sc.src=src;
   sc.onload=()=>{window.BloomLoader&&BloomLoader.set(.38,'Growing…');initPixi().catch(e=>{console.error('pixi init failed',e&&e.message);fallback()})};sc.onerror=next;document.head.appendChild(sc)};
  // vendored same-origin first (cacheable, no CDN dependency), CDN second
- trySrc('pixi.min.js?v=b20261226-18',()=>trySrc(
+ trySrc('pixi.min.js?v=b20261226-19',()=>trySrc(
   'https://cdn.jsdelivr.net/npm/pixi.js@8.2.6/dist/pixi.min.js',fallback));
  setTimeout(()=>{if(!pixiReady&&!window.PIXI)fallback()},10000)})();
 
@@ -2882,9 +2897,10 @@ function buyLand(choice){const p=price();if(S.coins<p){toast('Sell ripe first','
 function bulkPlantPlan(){const empty=S.cells.filter(c=>c.stage==='empty'&&!c.crop);
  const mix=Object.keys(CROPS).filter(k=>!CROPS[k].special&&k!=='wildflower'&&isUnlocked(k))
   .sort((a,b)=>CROPS[a].unlock-CROPS[b].unlock);let coins=S.coins;const plan=[];
- empty.forEach((cell,i)=>{const options=mix.filter(k=>canPlant(cell,k).ok&&coins>=seedCost(k));
+ const costOf=new Map(mix.map(k=>[k,seedCost(k)]));
+ empty.forEach((cell,i)=>{const options=mix.filter(k=>canPlant(cell,k).ok&&coins>=costOf.get(k));
   const k=options.length?options[i%options.length]:(canPlant(cell,'wildflower').ok?'wildflower':null);
-  if(k){plan.push([cell,k]);coins-=seedCost(k)}});return plan}
+  if(k){plan.push([cell,k]);coins-=costOf.get(k)}});return plan}
 function bulkPlantEstimate(){return bulkPlantPlan().reduce((t,[,k])=>t+seedCost(k),0)}
 let festival={active:false,target:0,sold:0};
 function festivalSold(){if(!festival.active)return;festival.sold++;const left=readyCount();
@@ -3036,7 +3052,7 @@ document.getElementById('installBtn').onclick=async()=>{
   track('install_choice',{outcome:r.outcome});if(r.outcome==='accepted')toast('Saved','torii');installPrompt=null;return}
  toast('Share \u2192 Add to Home Screen','torii')};
 document.getElementById('tomorrowBtn').onclick=showTomorrow;
-document.getElementById('postcardBtn').onclick=()=>postcard();
+document.getElementById('postcardBtn').onclick=()=>{toast('Making postcard','sakura_tree');postcard()};
 document.getElementById('giftBtn').onclick=()=>{track('share',{kind:'gift'});const k=S.currentSeed||'ichigo';
  document.getElementById('menuNote').textContent='';
  shareText(gardenName()+' gift','A free '+displayName(k)+' seed from '+gardenName(),shareLink('#gift='+k+'.'+nonce()+'.'+textToB64Url(gardenName())),'Gift link copied')};
@@ -3088,8 +3104,11 @@ function renderPlantSheet(){const cell=plantSheetCell;if(!cell||!cell.crop)retur
  if(bb.total)chips.push(['coin','Bonus +'+bb.total+'% ('+
   bb.parts.map(x=>x[0]+' +'+x[1]+'%').join(', ')+')',1]);
  if(c.ph)chips.push(['ajisai',['Blue','Purple','Pink'][Math.floor(seeded(cell.col*3+cell.row*7)*3)%3],0]);
- if(cell.pest||nibbleLevel(cell))chips.push([cell.pest?PESTS[cell.pest].sprite:'coin',
-  baseSellValue(cell)+' \u2192 '+sellValue(cell)+' \u00b7 -'+nibbleCut(cell)+'%',0]);
+ if((cell.pest||nibbleLevel(cell))&&sellValue(cell)<baseSellValue(cell))
+  chips.push([cell.pest?PESTS[cell.pest].sprite:'coin',
+   baseSellValue(cell)+' \u2192 '+sellValue(cell)+' \u00b7 -'+nibbleCut(cell)+'%',0]);
+ if(cell.pest)chips.push([PESTS[cell.pest].sprite,
+  PESTS[cell.pest].name+' \u00b7 tap plant, or water',0]);
  if(cell.pest)chips.push([PESTS[cell.pest].sprite,'! '+PESTS[cell.pest].fix,0]);
  const attCfg=attractionForCrop(cell.crop)[0];
  if(attCfg)chips.push(['animal_'+attCfg.kind+'_idle',
@@ -3110,13 +3129,14 @@ function renderPlantSheet(){const cell=plantSheetCell;if(!cell||!cell.crop)retur
   (cell.stage==='resting'?'Finished harvesting':steps[cur])+'</b>';
  document.getElementById('stageSteps').setAttribute('aria-label','Stage '+stageName(cell));
  let action=null;
- if(cell.stage==='resting')action=iconHTML('sakura_sprout',24,true)+' Plant again \u00b7 '+iconHTML('coin',20,true)+' '+seedCost(cell.crop);
+ if(cell.pest)action=iconHTML('droplet',24,true)+' Water \u00b7 clears '+PESTS[cell.pest].name.toLowerCase();
+ else if(cell.stage==='resting')action=iconHTML('sakura_sprout',24,true)+' Plant again \u00b7 '+iconHTML('coin',20,true)+' '+seedCost(cell.crop);
  else if(cell.stage==='ripe')action=iconHTML('basket',24,true)+' Sell \u00b7 '+iconHTML('coin',20,true)+' '+value;
  else if(!cell.watered){const saved=remain-Math.max(3000,remain*.55);
   action=iconHTML('droplet',24,true)+' Water \u00b7 \u2212'+fmtCountdown(saved).replace(/^in /,'')}
  const btn=document.getElementById('plantActionBtn');
  btn.style.display=action?'':'none';if(action)btn.innerHTML=action;btn.disabled=false;
- btn.setAttribute('aria-label',cell.stage==='resting'?'Plant again for '+seedCost(cell.crop)+' coins':cell.stage==='ripe'?'Sell for '+value+' coins':'Water, ripe sooner');
+ btn.setAttribute('aria-label',cell.pest?'Water, clears '+PESTS[cell.pest].name.toLowerCase():cell.stage==='resting'?'Plant again for '+seedCost(cell.crop)+' coins':cell.stage==='ripe'?'Sell for '+value+' coins':'Water, ripe sooner');
  const cureBtn=document.getElementById('cureBtn'),crossBtn=document.getElementById('crossBtn');
  const chooseBtn=document.getElementById('chooseSeedBtn');
  const clearBtn=document.getElementById('clearPlotBtn');
@@ -3183,7 +3203,8 @@ function waterCell(cell,silent){if(cell&&cell.pest){clearPest(cell,'water');if(!
   boyVisit(cell,'water');save();syncModeUI();draw()}return true}
 document.getElementById('plantActionBtn').onclick=()=>{const cell=plantSheetCell;if(!cell)return;
  closeSheets();
- if(cell.stage==='resting'){plant(cell,cell.crop)}
+ if(cell.pest){waterCell(cell);showPlant(cell)}
+ else if(cell.stage==='resting'){plant(cell,cell.crop)}
  else if(cell.stage==='ripe'){const p=cellCentre(cell),sp=toScreen(p[0],p[1]);sell(cell,sp[0],sp[1])}
  else if(cell.ripeAt&&!cell.watered){if(waterCell(cell))showPlant(cell)}};
 let selectedLandChoice=null;
@@ -3585,7 +3606,8 @@ function buildPicker(){
  const applyFilter=()=>{const searchEl=picker.querySelector('.seedSearch'),filterEl=picker.querySelector('.seedFilter');
   const q=searchEl?(searchEl.value||'').trim().toLowerCase():'';
   const f=filterEl?filterEl.value:'unlocked';
-  picker.querySelectorAll('.groupTab').forEach(t=>t.classList.toggle('sel',t.dataset.group===pickerGroup));
+  picker.querySelectorAll('.groupTab').forEach(t=>{const sel=t.dataset.group===pickerGroup;
+   t.classList.toggle('sel',sel);t.setAttribute('aria-selected',sel?'true':'false')});
   let shown=0;
   grid.querySelectorAll('.seedCard').forEach(card=>{const k=card.dataset.key,c=CROPS[k];
    let show;
@@ -3596,8 +3618,8 @@ function buildPicker(){
      (f==='season'&&(k===featuredCrop()||c.cond==='season'))||
      (f.startsWith('tile:')&&((c.needs||'soil')===f.slice(5)))||
      (f.startsWith('cond:')&&c.cond===f.slice(5));
-    const hay=(c.name+' '+glossOf(k)+' '+groupLabel(groupOf(k))+' '+c.family).toLowerCase();
-    show=inTab&&inFilter&&(!q||hay.includes(q))}
+    if(!card._hay)card._hay=(c.name+' '+glossOf(k)+' '+groupLabel(groupOf(k))+' '+c.family).toLowerCase();
+    show=inTab&&inFilter&&(!q||card._hay.includes(q))}
    card.style.display=show?'':'none';if(show)shown++});
   empty.style.display=shown?'none':'';
   if(expanded)grid.scrollTop=0};
@@ -3636,8 +3658,9 @@ function buildPicker(){
   keys=cropKeysForSheet();
   unlocked=keys.filter(k=>isUnlocked(k));
   nextLocked=keys.filter(k=>!isUnlocked(k)).slice(0,1);
+  const ranks=new Map(unlocked.map(k=>[k,rank(k)]));
   forYou=[...new Set([S.currentSeed,featuredCrop(),...(S.favs||[]),...(S.recent||[]),
-   ...unlocked.slice().sort((a,b)=>rank(a)-rank(b)),...nextLocked])].filter(k=>CROPS[k]&&!CROPS[k].special);
+   ...unlocked.slice().sort((a,b)=>ranks.get(a)-ranks.get(b)),...nextLocked])].filter(k=>CROPS[k]&&!CROPS[k].special);
   shortlist=[...new Set(['wildflower',S.currentSeed,featuredCrop(),'ichigo','ajisai','kabocha',...unlocked])]
    .filter(k=>CROPS[k]&&plantable(k)).slice(0,6);
   const preset=picker._preset||null;picker._preset=null;
@@ -3653,26 +3676,29 @@ function buildPicker(){
   if(head)head.textContent=preset&&preset.title?preset.title:'Seeds';
   msg.style.display='none';msg.textContent='';
   if(preset&&preset.msg)showMsg(preset.msg);
+  const offer=marketOffer(),feat=featuredCrop();
+  const seedOf=k=>offer&&offer.kind==='discount'&&offer.crop===k?Math.max(1,Math.round(CROPS[k].cost*.6)):CROPS[k].cost;
+  const sellOf=k=>Math.round(CROPS[k].sell*(offer&&offer.kind==='premium'&&offer.crop===k?1.5:1));
   grid.querySelectorAll('.seedCard').forEach(b=>{const k=b.dataset.key,c=CROPS[k];
    const isLocked=!isUnlocked(k);
    const chk=isLocked?{ok:false,locked:true,reason:unlockReason(k),toastReason:unlockReason(k)}
     :(cell?canPlant(cell,k):{ok:true});
    b._chk=chk;b._locked=isLocked;
-   const cls='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(S.coins<seedCost(k)?' poor':'')))+(k===S.currentSeed?' current':'');
+   const cls='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(S.coins<seedOf(k)?' poor':'')))+(k===S.currentSeed?' current':'');
    if(b.className!==cls)b.className=cls;
    const needs=needsText(c),animal=attractionForCrop(k)[0];
-   const aria=displayName(k)+', '+(c.cost?seedCost(k)+' coins':'free')+', sells '+sellPriceFor(k)+(c.harvests>1?' each, '+c.harvests+' harvests':'')+', ripe '+growLabel(c)+
+   const aria=displayName(k)+', '+(c.cost?seedOf(k)+' coins':'free')+', sells '+sellOf(k)+(c.harvests>1?' each, '+c.harvests+' harvests':'')+', ripe '+growLabel(c)+
     (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+(c.harvests>1?', '+c.harvests+' harvests, then rests':'')+
     (animal?', '+animal.name+' loves it':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
     (!chk.ok&&!isLocked?', '+chk.reason:'');
    if(b.getAttribute('aria-label')!==aria)b.setAttribute('aria-label',aria);
    const bonusHere=cell&&chk.ok&&conditionMetFor(cell,k);
    const meta=isLocked?iconHTML('lock',15,true)+'<span>'+c.unlock+'</span>'
-    :iconHTML('coin',14,true)+'<span>'+seedCost(k)+'\u2192'+sellPriceFor(k)+'</span>'+timeIcon(c)+
-     (k===featuredCrop()?'<span style="color:#d98a1f">\u2605</span>':'')+
+    :iconHTML('coin',14,true)+'<span>'+seedOf(k)+'\u2192'+sellOf(k)+'</span>'+timeIcon(c)+
+     (k===feat?'<span style="color:#d98a1f">\u2605</span>':'')+
      (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
      (!chk.ok&&!isLocked?'<span style="color:#c73e1d">\u2715</span>':'')+
-     ((()=>{const o=marketOffer();return o&&o.crop===k?'<span class="marketBadge">'+(o.kind==='discount'?'\u2193':'\u2191')+' '+fmtMarketLeft(marketLeft(o))+'</span>':''})());
+     (offer&&offer.crop===k?'<span class="marketBadge">'+(offer.kind==='discount'?'\u2193':'\u2191')+' '+fmtMarketLeft(marketLeft(offer))+'</span>':'');
    const mr=b.querySelector('.metaRow');
    if(mr&&mr._html!==meta){mr._html=meta;mr.innerHTML=meta}});
   applyFilter();
@@ -3981,7 +4007,7 @@ function loadQrCode(){
  if(qrLoadPromise)return qrLoadPromise;
  qrLoadPromise=new Promise((resolve,reject)=>{
   const sc=document.createElement('script');
-  sc.src='qr.js?v=b20261226-18';sc.async=true;
+  sc.src='qr.js?v=b20261226-19';sc.async=true;
   sc.onload=()=>window.qrcode?resolve(window.qrcode):reject(new Error('QR unavailable'));
   sc.onerror=()=>reject(new Error('QR unavailable'));
   document.head.appendChild(sc)});
@@ -4003,16 +4029,23 @@ function postcard(){
  const name=gardenName(),url=visitLink(),cv2=document.createElement('canvas');
  cv2.width=1080;cv2.height=1350;const g=cv2.getContext('2d');
  g.fillStyle='#849b49';g.fillRect(0,0,1080,1350);
- const finish=()=>cv2.toBlob(b=>{
-   if(postcardState&&postcardState.objectUrl)URL.revokeObjectURL(postcardState.objectUrl);
-   const objectUrl=URL.createObjectURL(b);
-   postcardState={blob:b,objectUrl,visitUrl:url,name,qrModules:postcardState?postcardState.qrModules:0,scene:postcardState?postcardState.scene:null};
-   document.getElementById('postcardPreview').src=objectUrl;
+ const finish=()=>{ // show the drawn canvas at once; PNG encode can take
+   // seconds on slow devices, so the share blob finishes in background
+   const img=document.getElementById('postcardPreview');
+   const old=document.getElementById('postcardCanvas');if(old)old.remove();
+   cv2.id='postcardCanvas';cv2.setAttribute('role','img');
+   cv2.setAttribute('aria-label','Garden postcard preview');
+   img.style.display='none';img.parentNode.insertBefore(cv2,img);
    document.getElementById('postcardTitle').textContent=name;
    document.getElementById('postcardLinkText').textContent='Scan to visit · ganeshks.com/bloom';
    openSheet('postcardSheet');
-   track('postcard_preview',{qr:!!postcardState.qrModules,
-    qr_modules:postcardState.qrModules||0,url_length:url.length})},'image/png');
+   track('postcard_preview',{qr:!!(postcardState&&postcardState.qrModules),
+    qr_modules:postcardState?postcardState.qrModules||0:0,url_length:url.length});
+   cv2.toBlob(b=>{if(!b)return;
+    if(postcardState&&postcardState.objectUrl)URL.revokeObjectURL(postcardState.objectUrl);
+    const objectUrl=URL.createObjectURL(b);
+    postcardState={blob:b,objectUrl,visitUrl:url,name,qrModules:postcardState?postcardState.qrModules:0,scene:postcardState?postcardState.scene:null};
+    img.src=objectUrl;img.style.display='';cv2.remove()},'image/png')};
  const drawCard=()=>{
   const b=gardenBounds(),decor=decorList();
   const pondDecor=decor.find(d=>d[0]==='pond');
@@ -4092,7 +4125,7 @@ function postcard(){
   const ents=[];
   decor.forEach(([nm,x,y,w])=>ents.push({y,draw:()=>{
    shadow(x,y,w*.34);drawSprite(nm,x,y,w)}}));
-  S.cells.forEach(cell=>{if(!cell.crop)return;const c=cellCentre(cell);
+  S.cells.forEach(cell=>{if(!cell.crop||!CROPS[cell.crop])return;const c=cellCentre(cell);
    ents.push({y:c[1]+24,draw:()=>{
     const spr=CROPS[cell.crop].sprite,sd=seeded(cell.col*31+cell.row*17);
     if(cell.stage==='ripe'){g.fillStyle='rgba(233,184,66,.38)';
@@ -4140,7 +4173,7 @@ function postcard(){
   let fs=72;g.font='900 '+fs+'px system-ui';
   while(fs>34&&g.measureText(name).width>610){fs-=4;g.font='900 '+fs+'px system-ui'}
   g.fillText(name,64,1106);
-  const species=[...new Set(S.cells.map(c=>c.crop).filter(Boolean))].map(k=>CROPS[k].name);
+  const species=[...new Set(S.cells.map(c=>c.crop).filter(k=>k&&CROPS[k]))].map(k=>CROPS[k].name);
   g.font='38px system-ui';g.fillText(species.slice(0,3).join(' \u00b7 '),64,1172);
   g.font='900 34px system-ui';g.fillStyle='#405535';
   g.fillText('Bloom \u00b7 a small garden',64,1236);
@@ -4157,8 +4190,10 @@ function postcard(){
    g.font='30px system-ui';g.fillText('ganeshks.com/bloom',870,1212)}
   finish()};
  // Deferred: QR encoder + only atlas tiers this garden shows.
- Promise.all([loadQrCode().catch(()=>null),
-  ...[0,5,...neededTiers().map(t=>1+t)].map(loadAtlas)]).then(drawCard)}
+ const loads=Promise.all([loadQrCode().catch(()=>null),
+  ...[0,5,...neededTiers().map(t=>1+t)].map(loadAtlas)]);
+ Promise.race([loads,new Promise(r=>setTimeout(r,4000))])
+  .then(()=>{try{drawCard()}catch(e){try{finish()}catch(e2){}}})}
 document.getElementById('postcardShareBtn').onclick=async()=>{
  if(!postcardState||!postcardState.blob)return;
  const f=new File([postcardState.blob],'bloom-postcard.png',{type:'image/png'});
@@ -4181,7 +4216,7 @@ document.getElementById('postcardCopyBtn').onclick=()=>{
 // ---- retention: install, requests, sharing, choices ----
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 async function requestPersistentStorage(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}}
-const BLOOM_BUILD='b20261226-18';
+const BLOOM_BUILD='b20261226-19';
 // Gift/visit links: social crawlers see static OG above (hash never reaches
 // server); after load, retitle for the in-browser share sheet.
 (()=>{const h=location.hash;const set=(t,d)=>{document.title=t;
@@ -4191,7 +4226,7 @@ const BLOOM_BUILD='b20261226-18';
  else if(h.startsWith('#visit='))set('Visit my garden: Bloom','Come and see the garden. Leave pollen for a flower.');})();
 // Animated favicon pauses while tab hidden (static PNG), resumes on return.
 document.addEventListener('visibilitychange',()=>{const f=document.getElementById('faviconSvg');if(!f)return;
- f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-18'});window.__bloomBuild=BLOOM_BUILD;
+ f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-19'});window.__bloomBuild=BLOOM_BUILD;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
  // A new service worker taking control means a new build is live: save, then
  // reload once so an open tab / resumed PWA never sits on stale UI.

@@ -1,13 +1,13 @@
 // BLOOM service worker. Bump BUILD (and BLOOM_BUILD in index.html)
 // on every deploy: a changed sw.js is what triggers the update flow, and the
 // page reloads itself once when the new worker takes control.
-const BUILD = 'b20261226-18';
+const BUILD = 'b20261226-19';
 const CACHE = 'bloom-again-' + BUILD;
 // Critical only: page, renderer, core atlas, first plant tier, manifest.
 // Other plant tiers, animals, big icons and og-image are deferred: the page
 // idle-loads them after first playable frame and they runtime-cache here,
 // so offline still works after the first online visit.
-const CORE = ['index.html', 'pixi.min.js?v=' + BUILD, 'atlas-core.webp?v=' + BUILD,
+const CORE = ['pixi.min.js?v=' + BUILD, 'atlas-core.webp?v=' + BUILD,
   'atlas-plants-0.webp?v=' + BUILD, 'favicon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {
@@ -16,9 +16,16 @@ self.addEventListener('install', e => {
   // ?v=BUILD, so precache reuses the HTTP cache instead of re-downloading
   // what first load just fetched (run-02: 1.41MB sent for 598KB critical).
   e.waitUntil(caches.open(CACHE)
-    .then(c => Promise.all(CORE.map(u =>
-      fetch(u, u === 'manifest.webmanifest' ? { cache: 'reload' } : {})
-        .then(r => { if (r.ok) return c.put(u, r); }).catch(() => {}))))
+    .then(c => Promise.all([
+      // Offline page fallback: reuse the navigation response from the HTTP
+      // cache (force-cache) instead of downloading index.html a second time
+      // on first visit (run-03: 176KB gzip duplicate). Falls back to a
+      // network fetch only if the HTTP cache has no copy.
+      fetch('./', { cache: 'force-cache' })
+        .then(r => { if (r.ok) return c.put('index.html', r); }).catch(() => {}),
+      ...CORE.map(u =>
+        fetch(u, u === 'manifest.webmanifest' ? { cache: 'reload' } : {})
+          .then(r => { if (r.ok) return c.put(u, r); }).catch(() => {}))]))
     .then(() => self.skipWaiting()));
 });
 
