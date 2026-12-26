@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261226-9"><link rel="manifest" href="manifest.webmanifest?v=b20261226-9"><meta name="theme-color" content="#7ba23f"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261226-10"><link rel="manifest" href="manifest.webmanifest?v=b20261226-10"><meta name="theme-color" content="#7ba23f"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom Again — a small Japanese garden</title>
 <meta name="description" content="Plant, grow, sell and expand a tiny Japanese garden. Coati, cat and frog visit the plants they love. No account, missing a day costs nothing.">
 <link rel="canonical" href="https://ganeshks.com/bloom/">
@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="Bloom Again — a small Japanese garden">
 <meta name="twitter:description" content="Plant, grow, sell and expand a tiny Japanese garden. Animals visit the plants they love.">
 <meta name="twitter:image" content="https://ganeshks.com/bloom/og-image.jpg">
-<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261226-9">
+<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261226-10">
 <script>
 // Smart load: read the save before anything else; only the plant sprite
 // tiers this garden actually shows (visible crops + current seed) are critical.
@@ -54,7 +54,7 @@ function track(name,params){if(optedOut||BLOOM_DEV)return; // dev excluded
  var clean={};Object.keys(params||{}).forEach(function(k){
   var v=params[k];if(typeof v==='number'||typeof v==='boolean')clean[k]=v;
   else if(typeof v==='string')clean[k]=v.slice(0,40)});
- clean.build='b20261226-9';
+ clean.build='b20261226-10';
  var ev={name:name,params:clean,at:Date.now()};
  events.push(ev);if(events.length>300)events.shift();
  if(debug&&window.console)console.log('[bloom-ga]',name,clean);
@@ -472,7 +472,7 @@ set(.08,'Soil…');})();
 <button class="ghostbtn" id="postcardBtn" data-icon="sakura_tree">Postcard</button>
 <button class="ghostbtn" id="giftBtn" data-icon="sakura_sprout">Gift</button>
 <button class="ghostbtn" id="visitBtn" data-icon="lantern">Visit</button>
-<button class="ghostbtn" id="tomorrowBtn" data-icon="kosumosu">Tomorrow</button>
+<button class="ghostbtn" id="tomorrowBtn" data-icon="kosumosu">Next</button>
 
 <button class="ghostbtn" id="requestBtn" data-icon="animal_cat_idle">Request</button>
 <button class="ghostbtn" id="notifyBtn" data-icon="droplet">Ripe</button>
@@ -482,9 +482,9 @@ set(.08,'Soil…');})();
 <button class="ghostbtn" id="analyticsBtn">Analytics On</button><button class="ghostbtn" id="marketNoteBtn">Market note</button>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">build b20261226-9</p></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">build b20261226-10</p></div>
 <div class="sheet" id="levelSheet"><div class="sheetHead"><h3 id="levelTitle">Level 1</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div id="levelBody"></div></div>
-<div class="sheet" id="tomorrowSheet"><div class="sheetHead"><h3>Tomorrow</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="tomRows" id="tomorrowInfo"></div>
+<div class="sheet" id="tomorrowSheet"><div class="sheetHead"><h3>Next</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="tomRows" id="tomorrowInfo"></div>
 <div class="rowBtns"><button class="ghostbtn" id="tomorrowInstallBtn">Home</button><button class="ghostbtn" id="tomorrowNotifyBtn">Ripe</button></div>
 </div>
 <div class="sheet" id="installSheet"><div class="sheetHead"><h3>Home</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="installHero" id="installHero"></div>
@@ -498,7 +498,7 @@ set(.08,'Soil…');})();
 <script>
 // Smart-loaded atlases: 0 core (garden/boy/HUD), 1-4 plant tiers by unlock,
 // 5 animals. Critical = core + tiers this save shows; rest idle-deferred.
-const ATLAS_FILES=['atlas-core.webp','atlas-plants-0.webp','atlas-plants-1.webp','atlas-plants-2.webp','atlas-plants-3.webp','atlas-animals.webp'].map(f=>f+'?v=b20261226-9');
+const ATLAS_FILES=['atlas-core.webp','atlas-plants-0.webp','atlas-plants-1.webp','atlas-plants-2.webp','atlas-plants-3.webp','atlas-animals.webp'].map(f=>f+'?v=b20261226-10');
 const ATLAS_FRAMES={"sakura_tree":[0,3,3,228,292],"bamboo":[0,234,3,171,275],"paddy":[0,408,3,307,268],"torii":[0,718,3,151,255],"gardener":[0,3,298,160,223],"bush":[0,166,298,192,192],"lantern":[0,361,298,86,186],"pond":[0,450,298,200,182],"fence":[0,653,298,138,171],"stones":[0,794,298,186,147],"soil_a":[0,3,524,288,144],"soil_b":[0,294,524,288,144],"soil_c":[0,585,524,288,144],"soil_d":[0,3,671,288,144],"flowers":[0,294,671,97,119],"flowers_bush":[0,394,671,138,110],"tuft":[0,535,671,91,108],"coin":[0,629,671,64,64],"droplet":[0,696,671,64,64],"lock":[0,763,671,64,64],"basket":[0,830,671,64,64],"signpost":[0,897,671,64,64],"rocks":[0,3,818,138,60],"sakura_sprout":[0,144,818,42,50],"plant_ichigo":[1,3,3,95,96],"plant_hanamizuki":[1,101,3,92,96],"plant_edamame":[1,196,3,95,96],"plant_tsutsuji":[1,294,3,93,96],"plant_kiku":[1,390,3,96,96],"plant_himawari":[1,489,3,65,96],"plant_kosumosu":[1,557,3,88,96],"plant_fujibakama":[1,648,3,77,96],"plant_higanbana":[1,728,3,93,96],"plant_mikan":[1,824,3,95,96],"plant_suisen":[1,922,3,79,96],"plant_tulip_jp":[1,3,102,60,96],"plant_lily_yuri":[1,66,102,78,96],"plant_iris_hanashobu":[1,147,102,81,96],"plant_suiren":[1,231,102,94,96],"plant_asagao":[1,328,102,96,95],"plant_rice":[1,427,102,96,95],"plant_shiso":[1,526,102,96,89],"plant_ajisai":[1,625,102,96,85],"plant_lotus":[1,724,102,96,85],"plant_wildflower":[1,823,102,96,77],"plant_sakura_pink":[1,922,102,96,77],"plant_kabocha":[1,3,201,96,72],"plant_satsuki":[1,102,201,96,58],"plant_yuzu":[2,3,3,80,96],"plant_gama":[2,86,3,96,96],"plant_ashi":[2,185,3,72,96],"plant_kaki":[2,260,3,85,96],"plant_komatsuna":[2,348,3,83,96],"plant_tsubaki":[2,434,3,93,96],"plant_hourensou":[2,530,3,86,96],"plant_tamanegi":[2,619,3,92,96],"plant_ninniku":[2,714,3,84,96],"plant_negi":[2,801,3,75,96],"plant_nira":[2,879,3,89,96],"plant_nasu":[2,3,102,92,96],"plant_moonflower":[2,98,102,87,96],"plant_tomato_jp":[2,188,102,94,96],"plant_jagaimo":[2,285,102,96,94],"plant_ninjin":[2,384,102,96,89],"plant_daikon":[2,483,102,96,88],"plant_momiji":[2,582,102,96,88],"plant_kyuri":[2,681,102,96,88],"plant_piman":[2,780,102,96,85],"plant_gobou":[2,879,102,96,82],"plant_tea":[2,3,201,96,81],"plant_mizuna":[2,102,201,96,80],"plant_satsumaimo":[2,201,201,96,69],"plant_bamboo_crop":[3,3,3,69,96],"plant_makomo":[3,75,3,92,96],"plant_azuki":[3,170,3,90,96],"plant_sakura_crop":[3,263,3,81,96],"plant_soramame":[3,347,3,87,96],"plant_ingen":[3,437,3,94,96],"plant_endou":[3,534,3,96,96],"plant_myouga":[3,633,3,89,96],"plant_shouga":[3,725,3,92,96],"plant_fuji":[3,820,3,96,96],"plant_biwa":[3,919,3,93,96],"plant_golden_ichigo":[3,3,102,94,96],"plant_tougarashi":[3,100,102,96,95],"plant_wasabi":[3,199,102,96,95],"plant_mitsuba":[3,298,102,96,93],"plant_goya":[3,397,102,96,91],"plant_sansho":[3,496,102,96,91],"plant_okra":[3,595,102,96,90],"plant_akajiso":[3,694,102,96,90],"plant_kuwai":[3,793,102,96,89],"plant_pine":[3,892,102,96,88],"plant_aojiso":[3,3,201,96,86],"plant_renkon":[3,102,201,96,85],"plant_yomogi":[3,201,201,96,81],"plant_nashi":[4,3,3,96,96],"plant_ringo":[4,102,3,89,96],"plant_momo":[4,194,3,92,96],"plant_sakuranbo":[4,289,3,91,96],"plant_ichijiku":[4,383,3,93,96],"plant_zakuro":[4,479,3,90,96],"plant_sudachi":[4,572,3,68,96],"plant_kabosu":[4,643,3,88,96],"plant_amanatsu":[4,734,3,90,96],"plant_ginkgo":[4,827,3,96,96],"plant_keyaki":[4,926,3,89,96],"plant_kusu":[4,3,102,83,96],"plant_sugi":[4,89,102,49,96],"plant_take_shoot":[4,141,102,64,96],"plant_rindou":[4,208,102,79,96],"plant_kikyou":[4,290,102,90,96],"plant_wisteria_white":[4,383,102,96,94],"plant_hinoki":[4,482,102,96,93],"plant_matsu":[4,581,102,96,91],"plant_budou":[4,680,102,96,89],"plant_ume":[4,779,102,96,81],"plant_botan":[4,878,102,96,79],"plant_shakuyaku":[4,3,201,96,79],"plant_rainbow_ajisai":[4,102,201,96,71],"animal_deer_idle":[5,3,3,150,181],"animal_deer_walk2":[5,156,3,150,159],"animal_deer_walk1":[5,309,3,150,151],"animal_rabbit_idle":[5,462,3,118,150],"animal_coati_idle":[5,583,3,118,146],"animal_coati_walk2":[5,704,3,118,136],"animal_coati_walk1":[5,825,3,118,132],"animal_cat_idle":[5,3,187,118,126],"animal_cat_walk2":[5,124,187,118,114],"animal_cat_walk1":[5,245,187,118,111],"animal_rabbit_walk2":[5,366,187,118,102],"animal_rabbit_walk1":[5,487,187,118,100],"animal_tanuki_idle":[5,608,187,118,88],"animal_coati_sleep":[5,729,187,118,85],"animal_frog_idle":[5,850,187,96,85],"animal_tanuki_sleep":[5,3,316,118,77],"animal_deer_sleep":[5,124,316,150,77],"animal_frog_walk2":[5,277,316,96,74],"animal_cat_sleep":[5,376,316,118,73],"animal_tanuki_walk1":[5,497,316,118,73],"animal_rabbit_sleep":[5,618,316,118,72],"animal_tanuki_walk2":[5,739,316,118,71],"animal_frog_walk1":[5,860,316,96,69],"animal_frog_sleep":[5,3,396,96,58]};
 const ATLAS_SIZES=[[1024,881],[1024,276],[1024,285],[1024,290],[1024,283],[1024,457]];
 const PLANT_TIER={"ajisai":0,"ichigo":0,"kabocha":0,"wildflower":0,"sakura_pink":0,"hanamizuki":0,"edamame":0,"tsutsuji":0,"satsuki":0,"kiku":0,"shiso":0,"himawari":0,"kosumosu":0,"asagao":0,"fujibakama":0,"lotus":0,"higanbana":0,"mikan":0,"suisen":0,"rice":0,"tulip_jp":0,"lily_yuri":0,"iris_hanashobu":0,"suiren":0,"yuzu":1,"gama":1,"ashi":1,"kaki":1,"mizuna":1,"komatsuna":1,"tsubaki":1,"hourensou":1,"daikon":1,"ninjin":1,"gobou":1,"momiji":1,"satsumaimo":1,"jagaimo":1,"tamanegi":1,"ninniku":1,"tea":1,"negi":1,"nira":1,"nasu":1,"kyuri":1,"moonflower":1,"tomato_jp":1,"piman":1,"tougarashi":2,"okra":2,"bamboo_crop":2,"goya":2,"renkon":2,"kuwai":2,"makomo":2,"azuki":2,"sakura_crop":2,"soramame":2,"ingen":2,"endou":2,"myouga":2,"pine":2,"shouga":2,"wasabi":2,"mitsuba":2,"aojiso":2,"fuji":2,"akajiso":2,"sansho":2,"yomogi":2,"biwa":2,"golden_ichigo":2,"nashi":3,"ringo":3,"momo":3,"sakuranbo":3,"ume":3,"budou":3,"ichijiku":3,"zakuro":3,"sudachi":3,"kabosu":3,"amanatsu":3,"ginkgo":3,"keyaki":3,"kusu":3,"rainbow_ajisai":3,"sugi":3,"hinoki":3,"matsu":3,"take_shoot":3,"wisteria_white":3,"botan":3,"shakuyaku":3,"rindou":3,"kikyou":3};
@@ -959,7 +959,8 @@ function syncMarket(){const o=marketOffer(),b=document.getElementById('marketBtn
  b.setAttribute('aria-label','Market: '+CROPS[o.crop].name+
   (o.kind==='discount'?' seeds 40% off':' ripe sells 50% more')+', '+fmtMarketLeft(marketLeft(o))+' left');
  b.title=b.getAttribute('aria-label')}
-setInterval(()=>{if(!document.hidden)syncMarket()},1000);
+const idleStart=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:3000}):setTimeout(fn,1200);
+idleStart(()=>setInterval(()=>{if(!document.hidden)syncMarket()},1000));
 function showMarket(){const o=marketOffer();if(!o)return;const c=CROPS[o.crop];
  const arrow=o.kind==='discount'?'\u2193':'\u2191';
  const ripeN=S.cells.filter(x=>x.crop===o.crop&&x.stage==='ripe').length;
@@ -1492,24 +1493,37 @@ function updateBoy(dtMs){if(!pixiReady)return;ensureBoy();if(!boy||!boyCont)retu
  const dt=Math.min(120,dtMs||16)/1000;
  if(!boy.task)boyStartNext();
  let moving=false;
+ boy.vx=boy.vx||0;boy.vy=boy.vy||0;
  if(boy.task&&boy.path.length){const target=boy.path[0];
   const dx=target.x-boy.x,dy=target.y-boy.y,dist=Math.hypot(dx,dy);
   const queued=boy.queue.length;
-  // Speed scales with distance and queue so a swipe chain stays lively.
   const legBudget=queued>5?.30:queued>2?.42:.58;
-  const speed=Math.max(540,Math.min(1100,dist/legBudget))+queued*26;
-  const step=speed*dt;
-  if(dist<=Math.max(2,step)){boy.x=target.x;boy.y=target.y;boy.path.shift();
+  const maxSpeed=Math.max(420,Math.min(980,dist/legBudget))+queued*26;
+  // arrive: ease off inside 90px so he decelerates into the plot, no sliding stop
+  const want=dist>1?maxSpeed*Math.min(1,dist/90+.18):0;
+  const dvx=dist>1?dx/dist*want:0,dvy=dist>1?dy/dist*want:0;
+  // acceleration limit + turn anticipation: velocity chases desired, path curves
+  const accel=2600*dt,ddx=dvx-boy.vx,ddy=dvy-boy.vy,dd=Math.hypot(ddx,ddy);
+  if(dd>accel){boy.vx+=ddx/dd*accel;boy.vy+=ddy/dd*accel}
+  else{boy.vx=dvx;boy.vy=dvy}
+  boy.x+=boy.vx*dt;boy.y+=boy.vy*dt;
+  const spd=Math.hypot(boy.vx,boy.vy);boy.speed=spd;
+  if(dist<=7&&spd<260){boy.x=target.x;boy.y=target.y;boy.vx*=.35;boy.vy*=.35;boy.path.shift();
    if(!boy.path.length&&!boy.actionKind)boyDoAction()}
-  else{applyFacing(boy,dx,dy);boy.x+=dx/dist*step;boy.y+=dy/dist*step;moving=true;
-   boy.phase+=step*.16}}
- else if(boy.task&&!boy.actionKind)boyDoAction();
+  else if(spd>24){moving=true;
+   // face velocity, but anticipate the turn toward target when close
+   const ax=boy.vx+(dist<70?dx*.9:0),ay=boy.vy+(dist<70?dy*.9:0);
+   applyFacing(boy,ax,ay,Math.hypot(ax,ay)*.12);
+   boy.phase+=spd*dt*.052}} // gait cadence syncs to speed
+ else{boy.vx*=.82;boy.vy*=.82;boy.speed=Math.hypot(boy.vx,boy.vy);
+  if(boy.speed>24){boy.x+=boy.vx*dt;boy.y+=boy.vy*dt;moving=true;boy.phase+=boy.speed*dt*.052}
+  else if(boy.task&&!boy.actionKind)boyDoAction()}
  if(boy.action>0){boy.action-=dtMs;
   if(boy.action<=0){boy.task=null;boy.actionKind=null;drawBoyTool(boyMode==='sow'?'plant':boyMode,S.currentSeed);boyStartNext()}}
  // Walk bob + sway; plant/water leans in with the can, harvest bends to pick.
  const idle=!moving&&!boy.actionKind&&!reduced;
- const bob=moving&&!reduced?Math.abs(Math.sin(boy.phase))*4.5:(idle?Math.sin(Date.now()/1100)*.8:0);
- let tilt=moving&&!reduced?Math.sin(boy.phase)*.07:(idle?Math.sin(Date.now()/1600)*.015:0),squash=idle?1+Math.sin(Date.now()/1100)*.012:1,lean=0;
+ const bob=moving&&!reduced?Math.abs(Math.sin(boy.phase))*(2.4+Math.min(3,(boy.speed||0)/320)):(idle?Math.sin(Date.now()/1100)*.8:0);
+ let tilt=moving&&!reduced?Math.sin(boy.phase)*.06+(boy.vx||0)*.00012:(idle?Math.sin(Date.now()/1600)*.015:0),squash=idle?1+Math.sin(Date.now()/1100)*.012:1,lean=moving?Math.min(4,(boy.speed||0)*.006):0;
  if(boy.actionKind==='harvest'){const k=Math.sin(Math.min(1,(950-boy.action)/950)*Math.PI);
   squash=1-.16*k;tilt+=boy.face*.20*k;lean=5*k}
  else if(boy.actionKind){const k=Math.sin(Math.min(1,(620-boy.action)/620)*Math.PI);
@@ -1521,6 +1535,9 @@ function updateBoy(dtMs){if(!pixiReady)return;ensureBoy();if(!boy||!boyCont)retu
  boySprite.scale.y=Math.abs(boySprite.scale.x)*squash;
  boySprite.rotation=tilt;
  boyShadow.scale.set(1-bob*.025,1-bob*.04);
+ if(boyTool){ // tool weight: rotation lags velocity, settles after stop
+  boy.toolLag=(boy.toolLag||0)+(((boy.vx||0)*-.00035)-(boy.toolLag||0))*.12;
+  if(!boy.actionKind)boyTool.rotation=boy.toolLag+Math.sin(boy.phase)*.05}
  if(boyTool&&boy.actionKind){const total=boy.actionKind==='harvest'?950:620;
   const k=1-Math.max(0,boy.action)/total;
   boyTool.rotation=boy.actionKind==='plant'?Math.sin(k*Math.PI*6)*.28*boy.face:0;
@@ -1854,6 +1871,19 @@ function animalPosAt(cfg,t,b,pondDecor,decor){
  else if(d<2*w+h)p={x:x1-(d-w-h),y:y1};
  else p={x:x0,y:y1-(d-2*w-h)};
  return resolveAnimalPos(cfg,p,b,decor)}
+/* Species gait table: top speed, stride cadence, bob height, body lean,
+   pause style. Pests use PEST_GAIT in drawPests. */
+const GAIT={
+ dog:{top:150,cadence:.13,bob:2.6,lean:.05,pause:'sniff'},
+ cat:{top:105,cadence:.10,bob:1.4,lean:.03,pause:'groom'},
+ coati:{top:115,cadence:.12,bob:2.0,lean:.06,pause:'sniff'},
+ frog:{top:75,cadence:.16,bob:7.0,lean:.02,pause:'sit'},
+ tanuki:{top:90,cadence:.09,bob:2.2,lean:.07,pause:'sniff'},
+ rabbit:{top:135,cadence:.17,bob:8.0,lean:.04,pause:'graze'},
+ deer:{top:95,cadence:.07,bob:2.8,lean:.03,pause:'look'}};
+const PEST_GAIT={
+ rodent:{bob:2.4,rate:1/140},aphid:{bob:.8,rate:1/90},bird:{bob:3.4,rate:1/200},
+ snail:{bob:.5,rate:1/700},boar:{bob:2.8,rate:1/260}};
 function animalSpot(cfg,now,b,pondDecor,decor){
  // state cycle: walk / sniff / idle / sleep, offset per animal.
  // Path time only advances while walking, so sniff/idle/sleep stay put and
@@ -1869,15 +1899,22 @@ function animalSpot(cfg,now,b,pondDecor,decor){
   vx=p1.x-p0.x;vy=p1.y-p0.y;
   applyFacing(rt,vx,vy,Math.hypot(vx,vy)*.18)}
  const target=animalPosAt(cfg,rt.t,b,pondDecor,decor);
- if(!rt.smooth||state!=='walk')rt.smooth={x:target.x,y:target.y};
- else{const dx=target.x-rt.smooth.x,dy=target.y-rt.smooth.y,d=Math.hypot(dx,dy);
-  const maxStep=Math.max(2.2,dt*.055);
-  if(d>maxStep){rt.smooth.x+=dx/d*maxStep;rt.smooth.y+=dy/d*maxStep}
-  else rt.smooth={x:target.x,y:target.y}}
+ if(!rt.smooth)rt.smooth={x:target.x,y:target.y};
+ rt.vx=rt.vx||0;rt.vy=rt.vy||0;
+ {const dx=target.x-rt.smooth.x,dy=target.y-rt.smooth.y,d=Math.hypot(dx,dy);
+  const top=(GAIT[cfg.kind]||GAIT.cat).top;
+  // dog follow lag: lower accel when following boy, trails then catches up
+  const accel=(cfg.kind==='dog'?300:420)*dt/1000;
+  const want=state==='walk'?top*Math.min(1,d/70+.15):0;
+  const dvx=d>1?dx/d*want:0,dvy=d>1?dy/d*want:0;
+  const ddx=dvx-rt.vx,ddy=dvy-rt.vy,dd=Math.hypot(ddx,ddy);
+  if(dd>accel){rt.vx+=ddx/dd*accel;rt.vy+=ddy/dd*accel}else{rt.vx=dvx;rt.vy=dvy}
+  rt.smooth.x+=rt.vx*dt/1000;rt.smooth.y+=rt.vy*dt/1000;
+  rt.speed=Math.hypot(rt.vx,rt.vy);rt.gait=(rt.gait||0)+rt.speed*dt/1000*(GAIT[cfg.kind]||GAIT.cat).cadence;
+  if(rt.speed>14)applyFacing(rt,rt.vx,rt.vy,rt.speed*.14);
+  vx=rt.vx;vy=rt.vy}
  const pos=resolveAnimalPos(cfg,rt.smooth,b,decor);let{x,y}=pos;
- if(state==='walk'&&cfg.kind==='frog')y-=Math.abs(Math.sin(now/280))*9;
- if(state==='walk'&&cfg.kind==='rabbit')y-=Math.abs(Math.sin(now/240))*10;
- return{x,y,face:rt.face,dirX:rt.dirX,dirY:rt.dirY,vx,vy,state}}
+ return{x,y,face:rt.face,dirX:rt.dirX,dirY:rt.dirY,vx,vy,state,speed:rt.speed||0,gait:rt.gait||0}}
 /* Pests, kind ecology: nibble/delay/reduce, never destroy or kill.
    Deterrents are habitat + resident animals; boy tap scares, water
    recovers. Deterministic 6h windows, max 2 active, no FOMO. */
@@ -1923,7 +1960,7 @@ function updatePests(now){now=now||Date.now();
     track('pest_arrived',{pest:kind,crop:cell.crop});
     toast(P.name+' \u00b7 tap crop',P.sprite);save();break}}}
  return S.cells.filter(c=>c.pest).length}
-setInterval(()=>{if(!document.hidden)updatePests()},60000);
+idleStart(()=>setInterval(()=>{if(!document.hidden)updatePests()},60000));
 function scarePest(cell){if(!cell.pest)return false;const kind=cell.pest;
  boyVisit(cell,'harvest',cell.crop);clearPest(cell,'scare');
  toast(PESTS[kind].name+' scared','gardener');save();draw();return true}
@@ -1936,7 +1973,7 @@ function drawPests(g,now){
   if(!sp){sp=new PIXI.Sprite(TEX[name]);sp.anchor.set(.5,1);L.pestSprites[key]=sp;L.animals.addChild(sp)}
   if(sp.texture!==TEX[name])sp.texture=TEX[name];
   const c=cellCentre(cell),z=S.cam.z;
-  const bob=Math.abs(Math.sin(now/320+cell.col))*3*z;
+  const pg=PEST_GAIT[cell.pest]||PEST_GAIT.rodent;const bob=Math.abs(Math.sin(now*pg.rate+cell.col))*pg.bob*z;
   const[spx,spy]=toScreen(c[0]+34,c[1]+6);
   const w=(cell.pest==='boar'?52:cell.pest==='aphid'?34:42)*z;
   sp.visible=true;sp.scale.set(-w/TEX[name].width,w/TEX[name].height);
@@ -1985,12 +2022,12 @@ function drawAnimals(g,now,b,decor,pondDecor,sakura,flowers){
   if(sp.texture!==TEX[name])sp.texture=TEX[name];
   const fr=ATLAS_FRAMES[name];
   const targetW=(cfg.kind==='deer'?54:cfg.kind==='frog'?36:48)*cfg.scale;
-  const bob=walk?Math.abs(Math.sin(now/180+cfg.phase*9))*2.4*z:(sleep?Math.sin(now/900)*.7*z:0);
-  const squash=sniff?0.94:1;
+  const bob=a.speed>14?Math.abs(Math.sin(a.gait))*(GAIT[cfg.kind]||GAIT.cat).bob*z:(sleep?Math.sin(now/900)*.7*z:0);
+  const squash=sniff?0.94:(a.speed>14?1+Math.sin(a.gait*2)*.035:1); // ear/tail bounce via squash sync
   sp.visible=true;
   sp.scale.set(facingScaleX(a.face,SPRITE_FACING['animal_'+cfg.kind])*targetW*z/fr[3],targetW*z/fr[3]*squash);
   sp.position.set(spx,spy+4*z-bob);
-  sp.rotation=sniff?0.06*a.face:0;
+  sp.rotation=sniff?0.06*a.face:(a.speed>14?Math.sin(a.gait)*(GAIT[cfg.kind]||GAIT.cat).lean*a.face+a.vx*.0004:0);
   const u=z*cfg.scale;
   g.ellipse(spx,spy+4*z,targetW*z*.42,5.5*z).fill({color:0x1f2f29,alpha:.22});
   const nearBoy=boy&&Math.hypot(boy.x-a.x,boy.y-a.y)<95;
@@ -2144,7 +2181,7 @@ async function initPixi(){
  const trySrc=(src,next)=>{const sc=document.createElement('script');sc.src=src;
   sc.onload=()=>{window.BloomLoader&&BloomLoader.set(.38,'Growing…');initPixi().catch(e=>{console.error('pixi init failed',e&&e.message);fallback()})};sc.onerror=next;document.head.appendChild(sc)};
  // vendored same-origin first (cacheable, no CDN dependency), CDN second
- trySrc('pixi.min.js?v=b20261226-9',()=>trySrc(
+ trySrc('pixi.min.js?v=b20261226-10',()=>trySrc(
   'https://cdn.jsdelivr.net/npm/pixi.js@8.2.6/dist/pixi.min.js',fallback));
  setTimeout(()=>{if(!pixiReady&&!window.PIXI)fallback()},10000)})();
 
@@ -2189,10 +2226,12 @@ function clampRipeAt(){const now=Date.now();let changed=false;
   cell.ripeAt=now+48*3600e3;changed=true}});
  if(changed)save();return changed}
 function tomorrowRows(){const growing=S.cells.filter(c=>c.stage==='sprout'||c.stage==='young');
+ const ripeNow=S.cells.filter(c=>c.stage==='ripe').length;
  const soon=growing.filter(c=>c.ripeAt&&c.ripeAt-Date.now()<3600e3).length;
  const tom=growing.filter(c=>c.ripeAt&&c.ripeAt-Date.now()>=3600e3&&c.ripeAt-Date.now()<36*3600e3).length;
  const later=growing.length-soon-tom;const nm=nextMilestone();const rows=[];
- if(soon)rows.push(['basket',soon+' ripe']);
+ if(ripeNow)rows.push(['basket',ripeNow+' ripe now']);
+ if(soon)rows.push(['basket',soon+' soon']);
  if(tom)rows.push(['basket',tom+' tomorrow']);
  if(later)rows.push(['sakura_sprout',later+' growing']);
  if(!growing.length)rows.push(['sakura_sprout','Plant']);
@@ -2205,13 +2244,25 @@ function tomorrowRows(){const growing=S.cells.filter(c=>c.stage==='sprout'||c.st
  const req=currentRequest();if(req)rows.push([req.icon||'gardener',req.who+' request']);
  return rows}
 function tomorrowLines(){return tomorrowRows().map(r=>r[1])}
-function showTomorrow(){document.getElementById('tomorrowInfo').innerHTML=
- tomorrowRows().map(r=>'<div class="tomRow"><span class="tIcon">'+iconHTML(r[0],32)+'</span><span>'+r[1]+'</span></div>').join('');
+function showTomorrow(){const seen=new Set();
+ const rows=tomorrowRows().filter(r=>{if(seen.has(r[1]))return false;seen.add(r[1]);return true}).slice(0,5);
+ document.getElementById('tomorrowInfo').innerHTML=
+ rows.map((r,i)=>'<button class="tomRow" data-next="'+i+'" style="width:100%;text-align:left;cursor:pointer;font:inherit"><span class="tIcon">'+iconHTML(r[0],26)+'</span><span>'+r[1]+'</span><span style="margin-left:auto">\u203a</span></button>').join('');
+ document.querySelectorAll('[data-next]').forEach(btn=>btn.onclick=()=>{
+  const label=rows[+btn.dataset.next][1];closeSheets();
+  if(/request/.test(label)){showRequest();return}
+  if(/^Plot/.test(label)){openLand();return}
+  if(/curious/.test(label)){frameGarden(true);return}
+  const ripe=S.cells.find(c=>c.stage==='ripe');
+  const growing=S.cells.find(c=>c.stage==='sprout'||c.stage==='young');
+  const cell=/ripe/.test(label)?ripe:growing||ripe;
+  if(cell){const c=cellCentre(cell);jumpTo(c[0],c[1],Math.max(S.cam.z,.9))}
+  else showLevel()});
  openSheet('tomorrowSheet')}
 function tomorrowPicture(){return tomorrowLines().join(' ')}
 function maybeTomorrowCard(){const today=new Date().toDateString();
  if(S.tomorrowShown===today)return;S.tomorrowShown=today;save();
- setTimeout(()=>showDiscovery({title:'Tomorrow',body:tomorrowLines().slice(0,2).join(' \u00b7 '),icon:'kosumosu',major:false}),900)}
+ setTimeout(()=>showDiscovery({title:'Next',body:tomorrowLines().slice(0,2).join(' \u00b7 '),icon:'kosumosu',major:false}),900)}
 function plant(cell,cropKey,silent){if(visitMode){if(!silent)toast('Visiting','lantern');return false}const c=CROPS[cropKey];if(cell.stage!=='empty'&&cell.stage!=='resting'){if(!silent){toast('Plot full','soil_a');buzz(20)}return false}
  const chk=canPlant(cell,cropKey);if(!chk.ok){if(!silent)toast(chk.reason);return false}
  const giftFree=!!(S.giftSeeds&&S.giftSeeds[cropKey]>0),cost=seedCost(cropKey);if(S.coins<cost&&!giftFree){if(!silent){toast(c.name+' \u00b7 '+cost+' coins','coin');armedSeed='wildflower';setCurrentSeed('wildflower');syncArmed();buzz(20)}return false}
@@ -2952,7 +3003,7 @@ function postcard(){const cv2=document.createElement('canvas');cv2.width=1080;cv
 // ---- retention: install, requests, sharing, choices ----
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 async function requestPersistentStorage(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}}
-const BLOOM_BUILD='b20261226-9';
+const BLOOM_BUILD='b20261226-10';
 // Gift/visit links: social crawlers see static OG above (hash never reaches
 // server); after load, retitle for the in-browser share sheet.
 (()=>{const h=location.hash;const set=(t,d)=>{document.title=t;
@@ -2962,7 +3013,7 @@ const BLOOM_BUILD='b20261226-9';
  else if(h.startsWith('#visit='))set('Visit my garden — Bloom Again','Leave some pollen in a friend\'s tiny Japanese garden.');})();
 // Animated favicon pauses while tab hidden (static PNG), resumes on return.
 document.addEventListener('visibilitychange',()=>{const f=document.getElementById('faviconSvg');if(!f)return;
- f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-9'});window.__bloomBuild=BLOOM_BUILD;
+ f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-10'});window.__bloomBuild=BLOOM_BUILD;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
  // A new service worker taking control means a new build is live: save, then
  // reload once so an open tab / resumed PWA never sits on stale UI.
