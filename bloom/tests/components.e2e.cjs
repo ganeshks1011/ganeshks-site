@@ -167,7 +167,7 @@ watchdog.unref();
     JSON.stringify(water));
   check("visual", "boy harvest basket fly-crop positioned",
     !!harvest && harvest.tool === "harvest" && harvest.face === -1 &&
-    harvest.flyCrop && harvest.flyCrop.x === -9 && harvest.flyCrop.y === -20,
+    harvest.flyCrop && harvest.flyCrop.x === -9 && harvest.flyCrop.y === -26,
     JSON.stringify(harvest));
   check("visual", "boy basket and celebrate proportionate",
     harvest?.proportions?.basketWidth <= harvest?.proportions?.boyWidth * .6 &&

@@ -42,11 +42,11 @@ export const BOY_SPRITE_HEIGHT = 68;
 export const BASKET_OFFSET_X = 9;
 export const BASKET_WIDTH = 20;
 export const BASKET_HEIGHT = 14;
-export const BASKET_RIM_Y = -18;
+export const BASKET_RIM_Y = -24;
 export const BASKET_BASE_Y = BASKET_RIM_Y + BASKET_HEIGHT;
-export const BASKET_HANDLE_TOP_Y = -29;
+export const BASKET_HANDLE_TOP_Y = -35;
 export const FLY_CROP_WIDTH = 11.5;
-export const FLY_CROP_DEFAULT_Y = -20;
+export const FLY_CROP_DEFAULT_Y = -26;
 // Celebrate sprite hands: raw x 31..127, y 34 on the 160x223
 // canvas => ~30px span, ~51px above the feet at display size.
 export const CELEBRATE_HAND_SPAN = 35;
@@ -119,9 +119,9 @@ export class BoyView extends CharacterViewBase {
       }
     }
     this.sleepZ = new PIXI.Text({
-      text: "z z",
+      text: "z Z",
       style: { fontFamily: "system-ui", fontSize: 15, fontWeight: "700",
-        fill: 0x1d3557, stroke: { color: 0xf4f1de, width: 3 } },
+        fill: 0xf5f0d6, stroke: { color: 0x2b1d16, width: 2 } },
     });
     this.sleepZ.anchor.set(.5);
     this.sleepZ.position.set(SLEEP_Z_X, SLEEP_Z_Y);
@@ -278,7 +278,7 @@ export class BoyView extends CharacterViewBase {
 
   /** Sow sprite carries packet + arms; only falling seeds animate. */
   private drawSeedDots(g: PixiGraphics, fx: FaceDirection): void {
-    const hx = fx * 16, hy = -13;
+    const hx = fx * 3, hy = -12;
     for (let i = 0; i < 5; i++) {
       g.circle(hx + fx * (2 + i * 2.4 - i * i * .35), hy + i * i * 1.15, 1.25)
         .fill(0x60443a);
@@ -338,9 +338,6 @@ export class BoyView extends CharacterViewBase {
     const bodyBaseHalf = rimHalf - 5;
     const rimY = BASKET_RIM_Y;
     const baseY = BASKET_BASE_Y;
-    // Bent arm to the handle apex; basket close against his side.
-    this.drawArm(g, fx * 1, -34.5, bx - fx * 6, -26.5,
-      bx, BASKET_HANDLE_TOP_Y + 3);
     // Handle behind the rim, apex at hand height, not chest height.
     g.moveTo(bx - 10, rimY + 2)
       .quadraticCurveTo(bx, BASKET_HANDLE_TOP_Y - 4, bx + 10, rimY + 2)
@@ -364,7 +361,7 @@ export class BoyView extends CharacterViewBase {
       bx + bodyBaseHalf, baseY, bx + 5, baseY])
       .fill({ color: 0x7a4a21, alpha: .34 });
     // Three woven rows keep the texture readable at this size.
-    const rowYs = [rimY + 8, rimY + 13, rimY + 17];
+    const rowYs = [rimY + 6, rimY + 10, rimY + 13];
     rowYs.forEach((y, row) => {
       const half = bodyTopHalf - 1 - row * 1.4;
       for (let s = -2; s < 2; s++) {

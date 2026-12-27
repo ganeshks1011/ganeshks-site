@@ -251,11 +251,14 @@ def front_body(c, back=False, phase=0, arms="swing", happy=False,
     """Front (south/celebrate) or back (north) whole body."""
     # Legs stride.
     if phase == 0:
-        legs = [((66, 148), (60, 172), (56, BASE - 4)),
-                ((92, 148), (98, 172), (102, BASE))]
+        legs = [((66, 148), (54, 172), (46, BASE - 6)),
+                ((92, 148), (104, 172), (112, BASE))]
     else:
-        legs = [((66, 148), (70, 172), (72, BASE)),
-                ((92, 148), (88, 172), (86, BASE - 6))]
+        legs = [((66, 148), (58, 170), (52, BASE - 10)),
+                ((92, 148), (100, 172), (106, BASE))]
+    if arms == "down":  # idle: narrow stance, south stride differs
+        legs = [((66, 148), (64, 172), (62, BASE)),
+                ((92, 148), (94, 172), (96, BASE))]
     if arms == "up":  # celebrate: legs apart, knees bent
         legs = [((66, 148), (54, 170), (52, BASE)),
                 ((92, 148), (104, 170), (106, BASE))]
@@ -274,7 +277,8 @@ def front_body(c, back=False, phase=0, arms="swing", happy=False,
         c.line([(58, 92), (100, 132)], TUNIC_XDK, 5)
         c.line([(79, 84), (79, 132)], TUNIC_DK, 3)
     else:
-        c.poly([(68, 82), (90, 82), (79, 110)], WRAP, width=2)
+        c.poly([(68, 82), (90, 82), (79, 110)], (93,138,60,255), width=2)
+        c.poly([(70,82),(88,82),(79,98)], WRAP, outline=None)
         c.line([(90, 84), (58, 134)], TUNIC_XDK, 5)
         c.line([(90, 84), (58, 134)], WRAP, 2)
     c.poly([(45, 132), (113, 132), (112, 146), (46, 146)], BELT, width=3)
@@ -287,13 +291,13 @@ def front_body(c, back=False, phase=0, arms="swing", happy=False,
     if arms == "up":
         for side in (-1, 1):
             shoulder = (79 + side * 24, 92)
-            elbow = (79 + side * 46, 64)
-            hand = (79 + side * 57, 32)
+            elbow = (79 + side * 56, 66)
+            hand = (79 + side * 62, 22)
             c.limb([shoulder, elbow], 19, TUNIC)
             c.limb([elbow, hand], 11, SKIN)
             c.hand(hand[0], hand[1], 9, fingers="up")
     else:
-        swing = 0 if arms == "down" else (8 if phase == 0 else -8)
+        swing = 0 if arms == "down" else (14 if phase == 0 else -14)
         for side, dy in ((-1, swing), (1, -swing)):
             shoulder = (79 + side * 25, 94)
             elbow = (79 + side * 33, 120 + dy // 2)
@@ -303,22 +307,29 @@ def front_body(c, back=False, phase=0, arms="swing", happy=False,
             c.hand(hand[0], hand[1], 8)
     # Head.
     if back:
-        c.poly([(58,50),(100,50),(98,76),(88,86),(70,86),(60,76)], HAIR, width=3)
-        c.poly([(66, 84), (92, 84), (92, 96), (66, 96)], SKIN_SH,
-               outline=None)
-        for x in (64, 74, 84, 94):
-            c.line([(x, 56), (x - 2, 84)], (70, 52, 38, 255), 3)
+        # Hair mass fills under brim to shoulders: no head void,
+        # ears at sides, strands + nape over tunic collar.
+        c.ellipse([52, 68, 62, 84], SKIN, width=2)
+        c.ellipse([96, 68, 106, 84], SKIN, width=2)
+        c.poly([(60,48),(98,48),(94,76),(88,90),(70,90),(64,76)],
+               (86,64,46,255), width=3)
+        c.poly([(70,92),(88,92),(88,100),(70,100)], SKIN_SH, outline=None)
+        for x in (62, 72, 82, 92):
+            c.line([(x, 54), (x - 2, 94)], (86, 64, 46, 255), 3)
+            c.line([(x + 4, 54), (x + 3, 90)], (30, 22, 18, 255), 2)
     else:
         c.ellipse([56, 48, 102, 96], SKIN, width=3)
         c.poly([(56, 62), (58, 48), (100, 48), (102, 62), (92, 56),
                 (84, 62), (76, 55), (66, 62)], HAIR, outline=None)
+        c.poly([(54,58),(64,58),(62,92),(54,88)], HAIR, width=2)
+        c.poly([(94,58),(104,58),(104,88),(96,92)], HAIR, width=2)
         c.ellipse([54, 68, 62, 80], SKIN, width=2)
         c.ellipse([96, 68, 104, 80], SKIN, width=2)
         for ex in (68, 86):
             if blink or happy:
                 c.line([(ex, 72), (ex + 8, 72)], HAIR, 4)
             else:
-                c.ellipse([ex - 1, 65, ex + 8, 79], HAIR, outline=None)
+                c.ellipse([ex, 66, ex + 7, 77], HAIR, outline=None)
                 c.ellipse([ex + 2, 68, ex + 5, 72], (255, 255, 255, 255),
                           outline=None)
         c.ellipse([60, 78, 70, 86], CHEEK, outline=None)
@@ -380,6 +391,166 @@ def make_sleep():
     redraw_wrap(c, lean=6)
     c.hat(cx=88, top=18, brim_y=70, tilt=14)
     return c
+
+
+# --- Reference-derived side states ---------------------------------
+# Reviewer P0 (2026-12-27): generated side states broke identity
+# (missing arms, zero stride, sash/hair slab, sleep/sow ghosts).
+# Side states now derive from the water/harvest reference body
+# (gardener-empty): same hat/head/tunic identity, arms/legs/props
+# swapped per state. No flat overlay over a standing ghost.
+class ImgCanvas:
+    def __init__(self, im):
+        self.im = im
+    def save(self, name):
+        path = os.path.join(OUT, name + ".png")
+        self.im.save(path)
+        print("wrote", path)
+
+_REF = None
+def _reference():
+    global _REF
+    if _REF is None:
+        _REF = Image.open(os.path.join(OUT, "gardener-empty.png")
+                          ).convert("RGBA")
+    return _REF
+
+def _erase(im, box):
+    ImageDraw.Draw(im).rectangle(box, fill=(0, 0, 0, 0))
+
+def _tex_limb(im, pts, width, fill, seed=4):
+    """Shaded limb: outline, fill, fold speckles (no joint dots)."""
+    d = ImageDraw.Draw(im)
+    d.line(pts, fill=OUTLINE, width=width + 6, joint="curve")
+    d.line(pts, fill=fill, width=width, joint="curve")
+    rng = random.Random(seed)
+    for _ in range(50):
+        t = rng.random()
+        i = min(len(pts) - 2, int(t * (len(pts) - 1)))
+        f = t * (len(pts) - 1) - i
+        x = pts[i][0] + (pts[i+1][0] - pts[i][0]) * f \
+            + rng.randint(-width // 3, width // 3)
+        y = pts[i][1] + (pts[i+1][1] - pts[i][1]) * f \
+            + rng.randint(-width // 3, width // 3)
+        if 0 <= x < W and 0 <= y < H and im.getpixel((int(x), int(y)))[3]:
+            d.point((x, y), fill=rng.choice([TUNIC_DK, TUNIC_LT]))
+
+def _ref_boot(im, x, y, scale=1.0):
+    boot = _reference().crop((24, 164, 60, 192))
+    if scale != 1.0:
+        boot = boot.resize((int(boot.width * scale),
+                            int(boot.height * scale)), Image.NEAREST)
+    im.alpha_composite(boot, (int(x - boot.width / 2),
+                              int(y - boot.height)))
+
+def _ref_hand(im, x, y, r=9):
+    d = ImageDraw.Draw(im)
+    d.ellipse([x-r, y-r, x+r, y+r], fill=SKIN, outline=OUTLINE, width=3)
+    for dx in (-5, 0, 5):
+        d.line([(x+dx, y+r-2), (x+dx*1.2, y+r+5)], fill=SKIN, width=4)
+
+def _ref_arm(im, shoulder, elbow, hand, far=False):
+    sleeve = TUNIC_DK if far else TUNIC
+    _tex_limb(im, [shoulder, elbow], 17 if far else 20, sleeve)
+    _tex_limb(im, [elbow, hand], 15 if far else 17, sleeve, seed=9)
+    _ref_hand(im, hand[0], hand[1], 8 if far else 9)
+
+def _ref_legs(im, front, back):
+    _tex_limb(im, [(62, 146), back[0], (back[1], back[2]-18)],
+              19, TROUSER_DK, seed=6)
+    _ref_boot(im, back[1], back[2], scale=.92)
+    _tex_limb(im, [(46, 146), front[0], (front[1], front[2]-18)],
+              21, TROUSER, seed=7)
+    _ref_boot(im, front[1], front[2])
+
+def _side_base():
+    im = _reference().copy()
+    _erase(im, [0, 149, W, H])       # shadow + standing legs
+    _erase(im, [79, 86, 100, 155])   # flat far-arm patch
+    _erase(im, [0, 84, 61, 151])     # near arm + pouch
+    d = ImageDraw.Draw(im)
+    # Tapered torso, rounded shoulder, flared hem, fold shading.
+    d.polygon([(28,94),(44,84),(76,83),(88,96),(87,138),(90,150),
+               (26,150),(23,118)], fill=TUNIC, outline=OUTLINE, width=3)
+    d.polygon([(28,94),(46,85),(50,150),(26,150),(23,118)],
+              fill=TUNIC_LT)
+    d.polygon([(72,84),(88,96),(87,138),(90,150),(70,150)],
+              fill=TUNIC_DK)
+    d.line([(82,86),(52,124)], fill=TUNIC_XDK, width=4)
+    d.line([(82,86),(52,124)], fill=WRAP, width=2)
+    d.polygon([(68,83),(86,86),(76,100)], fill=(122,74,33,255), outline=OUTLINE, width=2)
+    d.polygon([(18,118),(34,116),(36,140),(20,144)], fill=(138,90,42,255), outline=OUTLINE, width=3)
+    d.line([(20,126),(35,124)], fill=BELT_DK, width=3)
+    d.rectangle([27,124,88,138], fill=BELT, outline=OUTLINE, width=3)
+    d.line([(27,131),(88,131)], fill=BELT_DK, width=3)
+    for x in (36, 58, 78):
+        d.line([(x,96),(x-3,122)], fill=TUNIC_DK, width=2)
+    rng = random.Random(4)
+    for _ in range(150):
+        x, y = rng.randint(25,85), rng.randint(86,148)
+        if im.getpixel((x,y))[3]:
+            d.point((x,y), fill=rng.choice([TUNIC_DK, TUNIC_LT]))
+    return im
+
+def _blink(im):
+    d = ImageDraw.Draw(im)
+    d.rectangle([62,62,88,76], fill=SKIN)
+    d.line([(66,70),(76,70)], fill=HAIR, width=4)
+    d.line([(80,70),(86,70)], fill=HAIR, width=3)
+    return im
+
+def make_walk(phase=0, blink=False):
+    im = _side_base()
+    if phase == 0:  # contact: front boot fwd, near arm back
+        _ref_arm(im, (72,94), (86,116), (88,138), far=True)
+        _ref_legs(im, ((76,168),104,196), ((38,170),24,200))
+        _ref_arm(im, (42,94), (26,118), (14,138))
+    else:           # passing stride, near arm forward
+        _ref_arm(im, (72,94), (56,118), (42,140), far=True)
+        _ref_legs(im, ((72,168),92,196), ((48,172),42,200))
+        _ref_arm(im, (42,94), (64,114), (86,132))
+    return ImgCanvas(_blink(im) if blink else im)
+
+def make_sow():
+    im = _side_base()
+    _ref_arm(im, (72,94), (88,116), (98,132), far=True)
+    _ref_legs(im, ((54,170),62,200), ((72,170),88,198))
+    d = ImageDraw.Draw(im)
+    # Packet gripped by far hand over its left edge.
+    d.polygon([(86,100),(124,106),(120,150),(84,144)],
+              fill=(160,110,62,255), outline=OUTLINE, width=3)
+    d.polygon([(86,100),(124,106),(123,120),(85,114)],
+              fill=(122,74,33,255), outline=OUTLINE, width=2)
+    d.ellipse([99,124,117,142], fill=(246,229,189,255),
+              outline=OUTLINE, width=2)
+    _ref_hand(im, 90, 124, 9)
+    d.line([(90,116),(102,122)], fill=SKIN, width=8)
+    for fx in (96,102,108): d.line([(fx,112),(fx-2,126)], fill=SKIN, width=5)
+    d.line([(94,118),(104,124)], fill=OUTLINE, width=2)
+    # Sowing arm reaches down-forward, open hand past packet.
+    _ref_arm(im, (42,94), (68,122), (96,152))
+    return ImgCanvas(im)
+
+def make_sleep():
+    im = _side_base()
+    _ref_arm(im, (72,96), (84,128), (86,154), far=True)
+    _ref_legs(im, ((50,172),54,200), ((70,172),80,200))
+    _ref_arm(im, (42,96), (34,128), (36,156))
+    # Bowed head+hat from reference, no standing ghost under it.
+    head = _reference().crop((0,0,130,92))
+    _erase(im, [0,0,W,92])
+    d = ImageDraw.Draw(im)
+    d.polygon([(42,70),(84,70),(88,96),(40,96)], fill=HAIR)
+    bowed = head.rotate(-7, center=(62,58),
+                        resample=Image.NEAREST, expand=False)
+    im.alpha_composite(bowed, (12,18))
+    d = ImageDraw.Draw(im)
+    d.ellipse([68,62,102,92], fill=(242,196,155,255), outline=OUTLINE, width=3)
+    d.polygon([(68,66),(102,64),(100,74),(86,70),(74,76),(68,74)], fill=HAIR)
+    d.ellipse([76,80,86,87], fill=CHEEK)
+    d.arc([78,74,92,86], 15, 165, fill=(120,84,60,255), width=3)
+    d.line([(94,84),(99,85)], fill=OUTLINE, width=3)
+    return ImgCanvas(im)
 
 
 def main():

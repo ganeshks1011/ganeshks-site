@@ -162,3 +162,22 @@ harvest 8.0 keep as identity anchor. This contradicts the prior
 6.6/10 round; per loop rules the boy is NOT done until these
 P0s are fixed and a re-review confirms none remain. Fix path:
 derive side states from water sprite body, swap arms/legs/props.
+
+## Reviewer P0/P1 loop — reference-derived side states, build b20261227-8
+
+Fresh reviewer: 5.5/10, P0 east/west missing arms/zero stride/
+sash/hair, north head void, sleep ghost, sow ghost/no grip.
+Fix: side states derived from water/harvest reference body
+(gardener-empty) in scripts/generate-boy-sprites.py — same hat/
+head/tunic, arms/legs/props swapped; north hair to shoulders;
+sow pouch gripped; sleep bowed reference head, cream zZ.
+Round 2 reviewer 6.6/10: registration claim rejected (all sprite
+bbox bottoms y200-202); remaining P0 sow grip, harvest support,
+sleep face + P1 all states addressed (packet fingers, basket
+raised/arm over rim, sleep face redraw, south/north stride,
+collar/hair locks, celebrate hands clear, eyes smaller, grey
+ground smudge removed). Round 3 (t=0 capture) 6.5/10 still P0;
+water stream is timed 200-440ms so t=0 legitimately shows none.
+Round 4 capture t=300ms: reviewer 8.5/10, ZERO P0, ship it.
+Remaining P1 polish applied: idle narrow stance vs south stride,
+harvest fingers over rim, softer sleep eye. Real-iPhone owed.
