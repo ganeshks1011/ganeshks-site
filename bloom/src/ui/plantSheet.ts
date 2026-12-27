@@ -49,12 +49,12 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
   '\u25cb'.repeat(Math.max(0,c.harvests-harvestsLeft(cell)))+
   ' '+harvestsLeft(cell)+' of '+c.harvests+' left',harvestsLeft(cell)>0?1:0]);
  chips.push(['coin','Sells '+value+(value>c.sell?' \u2605':'')+(isPerennial(cell.crop)?' each harvest':''),0]);
- {const o=ctx.marketOffer();if(o&&o.crop===cell.crop)chips.push(['coin',(o.kind==='discount'?'\u2193':'\u2191')+' '+fmtMarketLeft(marketLeft(o)),1])}
+ {const o=ctx.marketOffer();if(o&&o.crop===cell.crop)chips.push(['coin',(o.kind==='discount'?'\u2193':'\u2191'),1])}
  chips.push([ctx.conditionMet(cell)?'flowers':'sakura_sprout',
   COND_SHORT[c.cond]+(ctx.conditionMet(cell)?' \u2713 +15%':''),ctx.conditionMet(cell)?1:0]);
  if(bb.total)chips.push(['coin',bb.parts.length===1
   ?'Bonus \u00b7 '+bb.parts[0][0]+' +'+bb.parts[0][1]+'%'
-  :'Bonus +'+bb.total+'% ('+bb.parts.map((x?: any)=>x[0]+' +'+x[1]+'%').join(', ')+')',1]);
+  :'Bonus +'+bb.total+'%',1]);
  if(c.ph)chips.push(['ajisai',['Blue','Purple','Pink'][Math.floor(seeded(cell.col*3+cell.row*7)*3)%3],0]);
  if((cell.pest||nibbleLevel(cell))&&ctx.sellValue(cell)<ctx.baseSellValue(cell))
   chips.push([cell.pest?ctx.PESTS[cell.pest].sprite:'coin',
@@ -125,7 +125,7 @@ ctx.showPlant = function showPlant(cell?: any){ctx.plantSheetCell=cell;ctx.rende
 ctx.clearPlot = function clearPlot(cell?: any){
  const ci=ctx.S.cells.indexOf(cell);if(ci<0||!cell.crop)return;
  try{localStorage.setItem('bloom-clear-undo',
-  JSON.stringify({index:ci,cell:JSON.parse(JSON.stringify(cell))}))}catch(e: any){}
+  JSON.stringify({gardenId:ctx.activeGardenId,col:cell.col,row:cell.row,at:Date.now(),index:ci,cell:JSON.parse(JSON.stringify(cell))}))}catch(e: any){}
  const type=cellType(cell);
  ctx.S.cells[ci]={col:cell.col,row:cell.row,crop:null,stage:'empty',type};
  ctx.selected=ci;ctx.save();ctx.syncModeUI();ctx.syncUndoClearBtn();ctx.closeSheets();
@@ -137,10 +137,10 @@ ctx.syncUndoClearBtn = function syncUndoClearBtn(){const b=(document.getElementB
  b.style.display=has?'flex':'none'};
 ctx.undoClear = function undoClear(){
  let raw: any=null;try{raw=JSON.parse((localStorage.getItem('bloom-clear-undo') as any))}catch(e: any){}
- if(!raw||!raw.cell){ctx.syncUndoClearBtn();return}
- const cur=ctx.S.cells[raw.index];
+ if(!raw||!raw.cell||raw.gardenId!==ctx.activeGardenId||Date.now()-(raw.at||0)>86400000){try{localStorage.removeItem('bloom-clear-undo')}catch(e: any){}ctx.syncUndoClearBtn();return}
+ const cur=ctx.S.cells.find((c?: any)=>c.col===raw.col&&c.row===raw.row);const idx=cur?ctx.S.cells.indexOf(cur):-1;
  if(!cur||cur.crop){ctx.toast('That plot is planted now','sakura_sprout');return}
- ctx.S.cells[raw.index]=raw.cell;
+ ctx.S.cells[idx]=raw.cell;
  try{localStorage.removeItem('bloom-clear-undo')}catch(e: any){}
  ctx.save();ctx.syncModeUI();ctx.syncUndoClearBtn();ctx.closeSheets();ctx.draw();
  ctx.toast(CROPS[raw.cell.crop].name+' is back','sakura_sprout');

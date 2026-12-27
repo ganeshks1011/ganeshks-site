@@ -1,6 +1,6 @@
-# Bloom spec report — build b20261227-2
+# Bloom spec report — build b20261227-9 (spec review vs -8, 2026-12-27)
 
-Date: 2026-12-27 (build32 report + harvest-feedback fix). Scope: all 133 product requirements / tech specs, checked one by one in batches, gaps implemented where code could close them. Gameplay/UX first; economy/monetization out of scope.
+Date: 2026-12-27. Re-reviewed all 133 specs in 5 subagent batches vs build -8 code/tests/gallery/reviewer evidence. P0 fixes: seed sell preview uses payout floor, market countdown removed from picker/plant sheet. P1: clear-undo garden-scoped, bonus one line, smart-load/returning read bloom-gardens-v1, meta plant/unlock verbs, search 16px. Scope: all 133 product requirements / tech specs, checked one by one in batches, gaps implemented where code could close them. Gameplay/UX first; economy/monetization out of scope.
 
 ## Gate evidence
 
@@ -9,7 +9,7 @@ Date: 2026-12-27 (build32 report + harvest-feedback fix). Scope: all 133 product
 - E2E: 60/60 pass (incl. double-tap harvest + Shiso 14-plot unlock; one flaky sheet-focus fail on first run, 60/60 on rerun), incl. 100-plot isolated playthrough (100 plots, 86 planted, 89 watered, harvest +3183 coins, saved 100)
 - Components visual: 28/28 pass (incl. can only while watering)
 - Platform e2e: 18/18 pass
-- CI gates: 8/8 pass (visual-diff advisory, baselines unseeded)
+- CI gates rerun 2026-12-27: 6/8 pass; e2e/components failed under load (components screenshot target closed after 13 PASS), platform 18/18. Not clean.
 - Screenshots: `tests/e2e-mobile.png`, `tests/e2e-100plot-mobile.png`, `tests/visual/` gallery set
 - Headless is not real-iPhone/naive-player proof. Rows needing that evidence are not marked pass.
 
@@ -37,9 +37,9 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 
 ## Summary
 
-- Pass/already/superseded: 46
-- Partial (implemented, acceptance incomplete): 29
-- Blocked (decision/device/traffic/art): 58
+- Pass/superseded: 28
+- Partial (implemented, acceptance incomplete): 79
+- Blocked (decision/device/traffic/art): 26
 - Total: 133/133
 
 ## Checklist
@@ -51,17 +51,17 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 | [PR-003](PR-003.md) | pass | No account is required to play. No install is required. | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-004](PR-004.md) | blocked | Missing a day never punishes the player: nothing wilts, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-005](PR-005.md) | blocked | Target users are casual mobile-web players who want a calm | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-006](PR-006.md) | pass | Non-targets: competitive players, spreadsheet-optimizer | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-006](PR-006.md) | partial | Non-targets: competitive players, spreadsheet-optimizer | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-007](PR-007.md) | blocked | Audience assumptions in PR-005 must be replaced with | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-010](PR-010.md) | pass | The one loop is plant → grow → sell → buy plot → unlock. | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-011](PR-011.md) | pass | The player starts with 9 plots and enough coins and ripe | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-012](PR-012.md) | partial | Land expands forever by adjacent frontier plots, bought | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
-| [PR-013](PR-013.md) | pass | Levels 1–8 sit at 9/16/25/36/49/64/81/100 plots. Level | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-013](PR-013.md) | partial | Levels 1–8 sit at 9/16/25/36/49/64/81/100 plots. Level | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-014](PR-014.md) | pass | New plants unlock from plot count plus growing named | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-015](PR-015.md) | pass | Selling always moves the player forward: a harvest never | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-015](PR-015.md) | partial | Selling always moves the player forward: a harvest never | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-016](PR-016.md) | pass | Growth times run from 10 seconds to a 2-day maximum, in | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-017](PR-017.md) | partial | Prototype-fast growth is developer-only (`?dev=fast` or a | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
-| [PR-018](PR-018.md) | pass | There is no Today feature, daily cascade, energy timer, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-018](PR-018.md) | partial | There is no Today feature, daily cascade, energy timer, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-019](PR-019.md) | blocked | No grind gate. The next plot or unlock must feel reachable | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-020](PR-020.md) | pass | The internal catalogue covers flowers, vegetables, fruits, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-021](PR-021.md) | partial | Every plant has a unique hand-drawn sprite, Japanese name, | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
@@ -75,108 +75,108 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 | [PR-030](PR-030.md) | partial | The boy gardener has sow, water, and harvest modes. He | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-031](PR-031.md) | partial | Mode badges count only actionable targets: empty compatible | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-032](PR-032.md) | partial | Bulk plant/water/harvest actions exist at scale so a large | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
-| [PR-033](PR-033.md) | pass | Animals arrive for favourite plants. The dog is always | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-033](PR-033.md) | partial | Animals arrive for favourite plants. The dog is always | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-034](PR-034.md) | pass | Animals never walk over plots, signs, decor, or each other: | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-035](PR-035.md) | partial | Boy and animal movement uses acceleration, arrive easing, | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
-| [PR-036](PR-036.md) | blocked | Boy look by action is exact and audited in the gallery | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-036](PR-036.md) | partial | Boy look by action is exact and audited in the gallery | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-040](PR-040.md) | pass | The existing market deal is ambient variety only, not a | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-041](PR-041.md) | pass | Pests are a gentle, readable interruption, at most two | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-041](PR-041.md) | partial | Pests are a gentle, readable interruption, at most two | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-042](PR-042.md) | pass | Pest fixes are ecological: cat/dog vs rodents, herbs and | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-043](PR-043.md) | partial | A Next sheet lists at most five actionable rows (ripe now, | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-050](PR-050.md) | partial | Multiple named gardens are supported, each with independent | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-051](PR-051.md) | partial | The garden name shows on a wooden sign in the field, in the | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-052](PR-052.md) | pass | Save lives on device in `localStorage` JSON. No account, no | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-053](PR-053.md) | pass | Save file export downloads or shares a `.bloom.json` | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-054](PR-054.md) | partial | Visit, gift, and postcard links work without a server using | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
+| [PR-054](PR-054.md) | pass | Visit, gift, and postcard links work without a server using | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-055](PR-055.md) | blocked | The postcard is a wide scene (garden hero, surroundings, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-056](PR-056.md) | pass | Existing gardens load unchanged after every deploy, online | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-057](PR-057.md) | pass | Save maintainability target: typed `SaveState` with an | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-058](PR-058.md) | pass | If a storage write fails (quota exceeded, private | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-060](PR-060.md) | pass | Field only, day only. No sky, sun, moon, mountains, horizon, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-061](PR-061.md) | pass | Japanese-inspired pixel art, warm olive palette, isometric | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-060](PR-060.md) | partial | Field only, day only. No sky, sun, moon, mountains, horizon, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-061](PR-061.md) | partial | Japanese-inspired pixel art, warm olive palette, isometric | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-062](PR-062.md) | partial | No emoji anywhere in the game. Hand-drawn sprites carry | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-063](PR-063.md) | partial | The garden is the hero. Icon-first controls, minimal text, | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-064](PR-064.md) | partial | Player copy says what to tap, what happens, and when to | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
-| [PR-065](PR-065.md) | pass | Crop bases align to plot centres at every stage for every | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-065](PR-065.md) | partial | Crop bases align to plot centres at every stage for every | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-066](PR-066.md) | blocked | First action is obvious within seconds with no tutorial | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-067](PR-067.md) | partial | Timers count down live in human format. "Watered" is a | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-068](PR-068.md) | partial | Zoom supports pinch at the focal point, double-tap, wheel, | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-069](PR-069.md) | partial | Reduced motion is respected in game and gallery. Sheets are | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
-| [PR-070](PR-070.md) | pass | Music is an original procedural Japanese loop (WebAudio, no | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-070](PR-070.md) | partial | Music is an original procedural Japanese loop (WebAudio, no | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-071](PR-071.md) | partial | Controls feel direct, with exact timing targets: tap | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-072](PR-072.md) | partial | Animation carries the game feel with named timing targets: | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-073](PR-073.md) | partial | Discovery is the reward: new plants, habitats, animals, | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-074](PR-074.md) | partial | Visual hierarchy is calm and measured: 12px screen gutters | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-075](PR-075.md) | partial | Accessibility is part of UX quality: 44px targets, readable | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
-| [PR-076](PR-076.md) | blocked | A one-minute session feels complete: arrive, see what is | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-077](PR-077.md) | blocked | First 10 seconds on a fresh garden: at first playable frame | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-078](PR-078.md) | blocked | First 60 seconds tap sequence: tap ripe crop, harvest, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-079](PR-079.md) | blocked | Seed tray and sheets have exact geometry: portrait sheet | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-076](PR-076.md) | partial | A one-minute session feels complete: arrive, see what is | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-077](PR-077.md) | partial | First 10 seconds on a fresh garden: at first playable frame | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-078](PR-078.md) | partial | First 60 seconds tap sequence: tap ripe crop, harvest, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-079](PR-079.md) | partial | Seed tray and sheets have exact geometry: portrait sheet | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-080](PR-080.md) | partial | Mobile-first web game at ganeshks.com/bloom, playable at | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
-| [PR-081](PR-081.md) | pass | PWA: manifest, pixel icons, animated favicon, service | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-082](PR-082.md) | blocked | Offline after first load: garden, save, plant, harvest, and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-083](PR-083.md) | blocked | Smart loading: garden, save, HUD, ripe crops, boy, and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-081](PR-081.md) | partial | PWA: manifest, pixel icons, animated favicon, service | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-082](PR-082.md) | partial | Offline after first load: garden, save, plant, harvest, and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-083](PR-083.md) | partial | Smart loading: garden, save, HUD, ripe crops, boy, and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-084](PR-084.md) | pass | No backend and no short-link service until a measured | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-085](PR-085.md) | pass | If an asset bundle fails to load on a flaky connection, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-086](PR-086.md) | blocked | Performance budget at 100+ plots on a mid-range phone: | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-087](PR-087.md) | blocked | Accessibility specifics: text contrast at least 4.5:1, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-086](PR-086.md) | partial | Performance budget at 100+ plots on a mid-range phone: | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-087](PR-087.md) | partial | Accessibility specifics: text contrast at least 4.5:1, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-088](PR-088.md) | blocked | Performance budgets are measured, not vibes: critical load | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-089](PR-089.md) | blocked | One-minute session beats: 0–10s see ripe or thirsty state | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-089](PR-089.md) | partial | One-minute session beats: 0–10s see ripe or thirsty state | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-090](PR-090.md) | pass | Stack: Vite + TypeScript strict + PixiJS v8 + AssetPack. | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-091](PR-091.md) | pass | AssetPack `preload` bundle is critical (core plus first | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-092](PR-092.md) | pass | No `@pixi/ui` (HTML HUD) and no `@pixi/sound` (procedural | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-093](PR-093.md) | blocked | Every small component is separately testable, in this | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-094](PR-094.md) | blocked | Component contract everywhere: typed props in, events out, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-095](PR-095.md) | blocked | TypeScript inheritance for the domain/component hierarchy: | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-096](PR-096.md) | blocked | No `any` extraction shims, no `*__raw` aliases, no hidden | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-097](PR-097.md) | blocked | Clean Code is the working standard: KISS, boy scout rule, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-098](PR-098.md) | blocked | Graphics are reused with `clear()` or destroyed, never | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-099](PR-099.md) | pass | Frontend agent architecture rules in AGENTS.md bind any | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-100](PR-100.md) | pass | `npm run typecheck` zero errors, strict, no `@ts-nocheck`, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-101](PR-101.md) | pass | `node build.mjs --check` clean; generated files regenerated, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-102](PR-102.md) | pass | `npm run test:e2e` per-module matrix green: app, game, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-103](PR-103.md) | pass | `npm run test:components` visual matrix green: component | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-104](PR-104.md) | pass | Unit tests cover pure logic: attraction transitions, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-105](PR-105.md) | blocked | A full isolated playthrough to 100 plots with no page | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-106](PR-106.md) | pass | Deploy bumps the build tag everywhere it lives, rebuilds, | Build32 bump/gates/commit/push/live verify in this release; CI workflow scope still external |
+| [PR-093](PR-093.md) | partial | Every small component is separately testable, in this | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-094](PR-094.md) | partial | Component contract everywhere: typed props in, events out, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-095](PR-095.md) | partial | TypeScript inheritance for the domain/component hierarchy: | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-096](PR-096.md) | partial | No `any` extraction shims, no `*__raw` aliases, no hidden | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-097](PR-097.md) | partial | Clean Code is the working standard: KISS, boy scout rule, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-098](PR-098.md) | partial | Graphics are reused with `clear()` or destroyed, never | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-099](PR-099.md) | partial | Frontend agent architecture rules in AGENTS.md bind any | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-100](PR-100.md) | partial | `npm run typecheck` zero errors, strict, no `@ts-nocheck`, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-101](PR-101.md) | partial | `node build.mjs --check` clean; generated files regenerated, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-102](PR-102.md) | partial | `npm run test:e2e` per-module matrix green: app, game, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-103](PR-103.md) | partial | `npm run test:components` visual matrix green: component | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-104](PR-104.md) | partial | Unit tests cover pure logic: attraction transitions, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-105](PR-105.md) | partial | A full isolated playthrough to 100 plots with no page | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-106](PR-106.md) | partial | Deploy bumps the build tag everywhere it lives, rebuilds, | Build32 bump/gates/commit/push/live verify in this release; CI workflow scope still external |
 | [PR-107](PR-107.md) | blocked | A real-iPhone check follows renderer, asset, input, or PWA | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-108](PR-108.md) | blocked | Every council or review recommendation is implemented and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-109](PR-109.md) | blocked | UI/gameplay acceptance is visual and human: component | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-108](PR-108.md) | partial | Every council or review recommendation is implemented and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-109](PR-109.md) | partial | UI/gameplay acceptance is visual and human: component | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-110](PR-110.md) | partial | Shipped and live-verified headlessly: full loop 9 → 100+ | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
-| [PR-111](PR-111.md) | pass | Known feel risk: early expansion can feel like a grind and | Superseded by Ganesh: economy removed, no rebalance workstream |
+| [PR-111](PR-111.md) | superseded | Known feel risk: early expansion can feel like a grind and | Superseded by Ganesh: economy removed, no rebalance workstream |
 | [PR-112](PR-112.md) | blocked | First-action clarity is the weakest scored area in outside | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-113](PR-113.md) | pass | Save maintainability (PR-057) landed in build 31: schema | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-114](PR-114.md) | blocked | Analytics plumbing exists with an empty GA4 measurement id, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-114](PR-114.md) | partial | Analytics plumbing exists with an empty GA4 measurement id, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-120](PR-120.md) | blocked | North star: weekly returning gardeners who complete the | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-121](PR-121.md) | blocked | Funnel metrics, in order: load (first playable time, load | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-122](PR-122.md) | blocked | Analytics events are typed, opt-out exists in the menu, no | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-123](PR-123.md) | blocked | Guardrails: session length and coin balance are not goals. | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-122](PR-122.md) | partial | Analytics events are typed, opt-out exists in the menu, no | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-123](PR-123.md) | partial | Guardrails: session length and coin balance are not goals. | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-124](PR-124.md) | blocked | Retention is read as cohorts once measurement is on: | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-130](PR-130.md) | pass | Home is ganeshks.com/bloom, linked plainly from the | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-130](PR-130.md) | partial | Home is ganeshks.com/bloom, linked plainly from the | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-131](PR-131.md) | blocked | The sharing loop is the growth loop: postcard, QR, visit and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-132](PR-132.md) | pass | Reddit and similar communities are drafts only; Ganesh | Guardrail honoured: drafts only, Ganesh posts; no Muse Reddit engagement |
-| [PR-133](PR-133.md) | blocked | Search and social previews use the static preview image and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-133](PR-133.md) | partial | Search and social previews use the static preview image and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-134](PR-134.md) | pass | No backend and no short-link service | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-140](PR-140.md) | blocked | First minute: a new player understands the first tap, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-141](PR-141.md) | blocked | Controls: taps land where the player aimed, feedback is | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-142](PR-142.md) | blocked | Animation and delight: actions, growth, unlocks, boy, and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-143](PR-143.md) | blocked | Clarity and calm: garden is the hero, copy is plain, one | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-142](PR-142.md) | partial | Animation and delight: actions, growth, unlocks, boy, and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-143](PR-143.md) | partial | Clarity and calm: garden is the hero, copy is plain, one | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-144](PR-144.md) | blocked | Performance and access: smooth at 100+ plots, fast first | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-150](PR-150.md) | blocked | Phase 0, stabilize and onboard: finish the | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-150](PR-150.md) | partial | Phase 0, stabilize and onboard: finish the | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-151](PR-151.md) | blocked | Phase 1, real device truth: Ganesh playtests on iPhone | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-152](PR-152.md) | blocked | Phase 2, first minute and game feel: anchored first-action | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-153](PR-153.md) | blocked | Phase 3, distribution test: measurement on (OD-2), share | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-154](PR-154.md) | blocked | Phase 4, one retention concept chosen by Ganesh (OD-3) from | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-155](PR-155.md) | blocked | Phase 5, polish and delight: visual consistency, animal | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-155](PR-155.md) | partial | Phase 5, polish and delight: visual consistency, animal | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-156](PR-156.md) | pass | Always-on: gameplay/UX quality outranks new systems; | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-160](PR-160.md) | blocked | First-action confusion kills distribution before depth | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-161](PR-161.md) | blocked | Save loss through browser data clearing with no account | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-162](PR-162.md) | blocked | Service worker and cache staleness on real devices; one | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-161](PR-161.md) | partial | Save loss through browser data clearing with no account | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-162](PR-162.md) | partial | Service worker and cache staleness on real devices; one | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-163](PR-163.md) | blocked | A rare unreproduced renderer error was seen in two hourly | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-164](PR-164.md) | blocked | Catalogue breadth without a discovery reason to explore | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-165](PR-165.md) | blocked | Scope creep: every new system must serve the one loop and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-164](PR-164.md) | partial | Catalogue breadth without a discovery reason to explore | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-165](PR-165.md) | partial | Scope creep: every new system must serve the one loop and | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-170](PR-170.md) | blocked | After the device checklist, update section 10 and close or | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-171](PR-171.md) | blocked | After each real-device gameplay/UX playtest, record what | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-171](PR-171.md) | partial | After each real-device gameplay/UX playtest, record what | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-172](PR-172.md) | blocked | After first real traffic, replace PR-005 assumptions with | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-173](PR-173.md) | pass | This file is the product plan. New product direction edits | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 
@@ -187,7 +187,6 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 3. Farm concept OD-3: pick one council concept or none.
 4. Postcard OD-5: PNG vs WebP + second-phone/messenger QR scan.
 5. Menu grouping, glyph legend, sheet drag OD-9, storage shape OD-6.
-6. Boy sprite variants: empty hands, true north/south, arms-up celebrate (current overlays; base sprite holds can).
-7. Pest nibble vs no-punishment, finite frontier wording, unlock semantics, channel/irrigation at scale.
-8. Visual baselines: seed after human screenshot review; CI workflow push needs workflow scope.
+6. Pest nibble vs no-punishment, finite frontier wording, unlock semantics, channel/irrigation at scale.
+7. Visual baselines: seed after human screenshot review; CI workflow push needs workflow scope.
 

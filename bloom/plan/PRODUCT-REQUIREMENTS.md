@@ -1,6 +1,6 @@
 # Bloom — Product Requirements
 
-Status: live at https://ganeshks.com/bloom/ (build `b20261226-32`,
+Status: live at https://ganeshks.com/bloom/ (build `b20261227-8`,
 2026-12-26; Gemini-reviewed same day, see
 [tech/GEMINI-PRODUCT-REVIEW.md](tech/GEMINI-PRODUCT-REVIEW.md) and
 [tech/GEMINI-UI-GAMEPLAY.md](tech/GEMINI-UI-GAMEPLAY.md)). This is the single product plan

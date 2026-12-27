@@ -69,7 +69,6 @@ ctx.buildPicker = function buildPicker(){
  let unlocked=keys.filter((k?: any)=>ctx.isUnlocked(k));
  let nextLocked=keys.filter((k?: any)=>!ctx.isUnlocked(k));
  const expanded=true;ctx.pickerExpanded=true;
- const counts=groupCounts();
  const tabs: any=[['foryou','Ready'],...PLANT_GROUPS.map(([g,label]: any)=>[g,label])];
  const nm=ctx.nextMilestone();
  const nmTitle=nm?nm.title:'Grand Festival';
@@ -280,7 +279,7 @@ ctx.buildPicker = function buildPicker(){
   if(preset&&preset.msg)showMsg(preset.msg);
   const offer=ctx.marketOffer(),feat=ctx.featuredCrop();
   const seedOf=(k?: any)=>offer&&offer.kind==='discount'&&offer.crop===k?Math.max(1,Math.round(CROPS[k].cost*.6)):CROPS[k].cost;
-  const sellOf=(k?: any)=>Math.round(CROPS[k].sell*(offer&&offer.kind==='premium'&&offer.crop===k?1.5:1));
+  const sellOf=(k?: any)=>ctx.sellPriceFor(k);
   grid.querySelectorAll('.seedCard').forEach((b?: any)=>{const k=b.dataset.key,c=CROPS[k];
    const isLocked=!ctx.isUnlocked(k);
    const chk=isLocked?(()=>{const r=ctx.unlockReason(k);
@@ -303,7 +302,7 @@ ctx.buildPicker = function buildPicker(){
      (k===feat?'<span style="color:#9a5b0d">\u2605</span>':'')+
      (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
      (!chk.ok&&!isLocked?'<span style="color:#c73e1d">\u2715</span>':'')+
-     (offer&&offer.crop===k?'<span class="marketBadge">'+(offer.kind==='discount'?'\u2193':'\u2191')+' '+fmtMarketLeft(marketLeft(offer))+'</span>':'');
+     (offer&&offer.crop===k?'<span class="marketBadge">'+(offer.kind==='discount'?'\u2193':'\u2191')+'</span>':'');
    const mr=b._mr||(b._mr=b.querySelector('.metaRow'));
    if(mr&&mr._html!==meta){mr._html=meta;mr.innerHTML=meta}});
   applyFilter();

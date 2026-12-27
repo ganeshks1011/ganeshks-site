@@ -146,7 +146,7 @@ body.picker-open #bottom{opacity:0;pointer-events:none}
 .groupTabs{padding:0 1px 5px;gap:5px}
 .groupTab{height:36px;padding:5px 10px;font-size:12.5px}
 .pickerTools{margin:0 0 6px;align-items:stretch;gap:6px}
-.seedSearch{min-height:44px;padding:7px 11px;font-size:14px}
+.seedSearch{min-height:44px;padding:7px 11px;font-size:16px}
 .filterToggle{flex:0 0 52px;min-height:40px;border:2px solid #7a4a21;border-radius:12px;background:#fff8e6;color:#35241f;font:inherit;font-size:13px;font-weight:900;cursor:pointer}
 .seedFilter{display:none;min-height:40px}.seedFilter.show{display:block;flex:1 1 42%}
 #picker .pickerGrid{grid-auto-rows:minmax(min-content,auto);align-items:stretch;gap:8px;padding:2px 2px 10px;scroll-padding-top:2px;align-content:start}
