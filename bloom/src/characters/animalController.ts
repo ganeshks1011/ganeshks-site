@@ -84,14 +84,18 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
     return rt;
   }
 
-  function scheduleDiscovery(cfg: AnimalConfig, favouriteName: string): void {
+  function scheduleDiscovery(
+    cfg: AnimalConfig, favouriteName: string, ripe: boolean,
+  ): void {
     const timer = setTimeout(() => {
       pendingTimers.delete(timer);
       if (destroyed) return;
       ctx.showDiscovery({
         title: `${cfg.name}!`,
         animal: cfg.kind,
-        body: `Loves ripe ${favouriteName}. Stays nearby.`,
+        body: ripe
+          ? `Loves ripe ${favouriteName}. Stays nearby.`
+          : `Loves growing ${favouriteName}. Stays nearby.`,
         icon: cfg.kind === "dog" ? "dog_idle" : `animal_${cfg.kind}_idle`,
         major: false,
       });
@@ -191,7 +195,9 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
             record.friend = 1;
             record.visits = (record.visits ?? 0) + 1;
             ctx.save();
-            scheduleDiscovery(cfg, CROPS[att.anchorCell.crop].name.toLowerCase());
+            scheduleDiscovery(cfg,
+              CROPS[att.anchorCell.crop].name.toLowerCase(),
+              att.anchorCell.stage === "ripe");
           } else if (transition?.type === "curious") {
             const record = friends[cfg.kind] ?? {};
             friends[cfg.kind] = record;

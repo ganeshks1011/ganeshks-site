@@ -37,8 +37,15 @@ npm run dev        # Vite + AssetPack watch on raw-assets/
 ```sh
 node build.mjs          # AssetPack + Vite build -> deploy root
 node build.mjs --check  # stale-output check
-npm run typecheck       # strict TS, zero errors
-npm run test:unit       # bun unit tests (characters + save)
+npm run ci              # every gate: arch, typecheck, build-check,
+                        # discovery, unit, e2e, components, platform,
+                        # visual-diff (advisory until baselines seeded)
+npm run audit           # architecture ratchets (any/__raw/boundary/
+                        # timers/deps/FOMO/gallery coverage)
+npm run deploy:check    # deploy root == dist, SW tag + precache
+npm run discovery       # per-level discovery audit (PR-164)
+npm run test:unit       # bun unit tests (pure logic + core + arch)
+npm run test:coverage   # unit tests with bun coverage report
 npm run test:e2e        # per-module Playwright matrix (deploy gate)
 npm run test:components # component gallery visual tests + screenshots
 ```
@@ -51,10 +58,11 @@ regenerates `src/assets/atlas.generated.ts` and
 GitHub Pages serves this folder directly, so deploy output is
 committed; `dist/`, `public/assets/` and `node_modules/` are not.
 
-Deploy: bump the `bYYYYMMDD-N` build tag in
-`src/pwa/retention.ts`, `src/save/sharePostcard.ts`,
-`src/index.html` and `src/sw.ts`, rebuild, typecheck, e2e, commit
-only Bloom files (staged explicitly), push, verify live.
+Deploy: `npm run bump-build -- bYYYYMMDD-N` (dry run; add
+`--write`) updates the tag in `src/pwa/retention.ts`,
+`src/save/sharePostcard.ts`, `src/index.html` and `src/sw.ts`
+together, then rebuild, run `npm run ci`, commit only Bloom files
+(staged explicitly), push, verify live.
 
 ## Rules for agents
 

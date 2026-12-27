@@ -53,11 +53,11 @@ ctx.drawNow = function drawNow(){if(!ctx.VW)return;ctx.syncScene(false);ctx.sync
  if(ctx.app&&ctx.pixiReady&&!ctx.app.ticker.started)ctx.app.renderer.render(ctx.app.stage)};
 ctx.pixiTick = function pixiTick(ticker?: any){
  const now=Date.now();ctx.syncScene(false);
- if(ctx.camTarget){ctx.S.cam.x+=(ctx.camTarget.x-ctx.S.cam.x)*.22;ctx.S.cam.y+=(ctx.camTarget.y-ctx.S.cam.y)*.22;
-  ctx.S.cam.z+=(ctx.camTarget.z-ctx.S.cam.z)*.22;
+ if(ctx.camTarget){const k=ctx.reduced?1:1-Math.exp(-Math.min(50,ticker.deltaMS||16.7)/70);
+  ctx.S.cam.x+=(ctx.camTarget.x-ctx.S.cam.x)*k;ctx.S.cam.y+=(ctx.camTarget.y-ctx.S.cam.y)*k;
+  ctx.S.cam.z+=(ctx.camTarget.z-ctx.S.cam.z)*k;
   if(Math.abs(ctx.camTarget.x-ctx.S.cam.x)<.6&&Math.abs(ctx.camTarget.y-ctx.S.cam.y)<.6&&
      Math.abs(ctx.camTarget.z-ctx.S.cam.z)<.005){ctx.S.cam={...ctx.camTarget};ctx.camTarget=null}}
- ctx.horizonY=0;
  {const hb=(document.getElementById('homeBtn') as any);const far=Math.hypot(ctx.S.cam.x-ctx.homeCam.x,ctx.S.cam.y-ctx.homeCam.y)*ctx.S.cam.z>70;const disp=(far||ctx.S.cells.length>=16)?'block':'none';if(hb.style.display!==disp)hb.style.display=disp;
   const ph=(document.getElementById('panHint') as any);
   if(ph){if(ctx.panSeenCache===null){try{ctx.panSeenCache=!!(localStorage.getItem('bloom-pan-seen') as any)}catch(e: any){ctx.panSeenCache=false}}
@@ -97,13 +97,15 @@ ctx.pixiTick = function pixiTick(ticker?: any){
  ctx.dropletBadges.forEach(([r,d,base]: any)=>{const v=ctx.boyMode==='water'||ctx.dropletBadges.length<=12||ctx.S.cam.z>=1.1;
   r.visible=v;d.visible=v;
   const sc=Math.max(.34,Math.min(1,.88/ctx.S.cam.z));r.scale.set(sc);d.scale.set(base*sc)});
- ctx.animCrops.forEach((a?: any)=>{a.sp.y=a.baseY+(ctx.reduced?0:Math.sin(now/420+a.phase)*1.6);
-  a.sp.rotation=ctx.reduced?0:Math.sin(now/900+a.phase)*.022; // crop sway, ripe sparkle stays loudest
-  if(a.spark){a.spark.rotation=Math.sin(now/400)*.4;
-   const sc=1+Math.sin(now/200+a.phase)*.25;a.spark.scale.set(sc)}
-  if(a.glow)a.glow.alpha=.75+Math.sin(now/260+a.phase)*.25});
+ ctx.animCrops.forEach((a?: any)=>{a.sp.y=a.baseY; // base pinned at plot centre +8 (PR-065)
+  a.sp.rotation=ctx.reduced?0:Math.sin(now/900+a.phase)*.022; // sway by lean, never by lifting the base
+  if(a.spark){a.spark.rotation=ctx.reduced?0:Math.sin(now/700)*.4;
+   const sc=ctx.reduced?1:1+Math.sin(now/420+a.phase)*.18;a.spark.scale.set(sc)}
+  if(a.glow)a.glow.alpha=ctx.reduced?.85:.8+Math.sin(now/520+a.phase)*.15});
  ctx.ambientDecor.forEach((d?: any)=>{d.cont.rotation=ctx.reduced?0:Math.sin(now/1400+d.phase)*d.amp});
- ctx.progressRings.forEach((ring?: any)=>{const{g,cell}=ring;if(!cell.ripeAt)return;
+ ctx.progressRings.forEach((ring?: any)=>{const{g,cell}=ring;
+  g.visible=!(cell.crop&&(cell.stage==='sprout'||cell.stage==='young')&&!cell.watered);
+  if(!cell.ripeAt)return;
   const total=Math.max(1000,cell.ripeAt-(cell.plantedAt||cell.ripeAt-CROPS[cell.crop].grow)),k=Math.max(0,Math.min(1,1-(cell.ripeAt-now)/total));
   const petals=Math.min(5,Math.floor(k*5));
   if(ring.petals===petals)return;ring.petals=petals;

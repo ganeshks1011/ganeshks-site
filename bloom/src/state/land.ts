@@ -44,3 +44,36 @@ export function gardenTierForPlots(plots: number): number {
   LEVEL_TIERS.forEach((tier, i) => { if (plots >= tier) level = i + 1; });
   return level;
 }
+/** Progress to the next tier, 0..1; full at level 8 and past 100
+ *  plots, so post-100 expansion never rewinds the bar (PR-013). */
+export function levelProgressForPlots(plots: number): number {
+  const level = gardenTierForPlots(plots);
+  if (level >= LEVEL_TIERS.length) return 1;
+  const current = LEVEL_TIERS[level - 1];
+  const next = LEVEL_TIERS[level];
+  return Math.max(0, Math.min(1, (plots - current) / (next - current)));
+}
+export interface FrontierCell { col: number; row: number }
+/** A buyable plot: unowned and edge-adjacent to the garden (PR-012).
+ *  Diagonal-only and already-owned cells are never buyable, however
+ *  the choice reached buyLand (stale sheet, crafted save, debug). */
+export function isBuyableFrontier(
+  cells: readonly FrontierCell[], choice: FrontierCell | null | undefined,
+): boolean {
+  if (!choice || !Number.isInteger(choice.col)
+    || !Number.isInteger(choice.row)) return false;
+  const owned = new Set(cells.map((c) => c.col + "," + c.row));
+  if (owned.has(choice.col + "," + choice.row)) return false;
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .some(([dc, dr]) => owned.has((choice.col + dc) + "," + (choice.row + dr)));
+}
+/** First buyable frontier cell in expansion order, or null when the
+ *  generated frontier is exhausted (finite: see EXPANSION note). */
+export function nextFrontierCell(
+  cells: readonly FrontierCell[],
+): FrontierCell | null {
+  for (const [col, row] of EXPANSION) {
+    if (isBuyableFrontier(cells, { col, row })) return { col, row };
+  }
+  return null;
+}

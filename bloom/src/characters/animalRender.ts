@@ -28,14 +28,16 @@ ctx.drawAnimals = function drawAnimals(g: InstanceType<typeof PIXI.Graphics>,now
   if(!ctx.TEX[name]){hide();continue}
   const fr=ATLAS_FRAMES[name];
   const targetW=(cfg.kind==='deer'?54:cfg.kind==='frog'?36:48)*cfg.scale;
-  const bob=a.speed>14?Math.abs(Math.sin(a.gait))*(GAIT[cfg.kind]||GAIT.cat).bob*z:(sleep?Math.sin(now/900)*.7*z:0);
-  const squash=sniff?0.94:(a.speed>14?1+Math.sin(a.gait*2)*.035:1);
+  // Reduced motion: no bob, squash or lean theatre (PR-035/036);
+  // the animal still reaches its anchor via movement.ts.
+  const bob=ctx.reduced?0:a.speed>14?Math.abs(Math.sin(a.gait))*(GAIT[cfg.kind]||GAIT.cat).bob*z:(sleep?Math.sin(now/900)*.7*z:0);
+  const squash=ctx.reduced?1:sniff?0.94:(a.speed>14?1+Math.sin(a.gait*2)*.035:1);
   if(!av){av=createAnimalView(ctx.TEX,{kind:cfg.kind,pose,face:a.face,scale:cfg.scale,x:spx,y:spy});
    ctx.L.animalSprites[cfg.kind]=av;ctx.L.animals.addChild(av.view)}
   av.view.visible=true;
   av.update({kind:cfg.kind,pose,face:a.face,scale:cfg.scale,x:spx,y:spy+4*z,
    bob,width:targetW*z,squash,
-   lean:sniff?0.06:(a.speed>14?Math.sin(a.gait)*(GAIT[cfg.kind]||GAIT.cat).lean+a.vx*.0004*a.face:0)});
+   lean:ctx.reduced?0:sniff?0.06:(a.speed>14?Math.sin(a.gait)*(GAIT[cfg.kind]||GAIT.cat).lean+a.vx*.0004*a.face:0)});
   const u=z*cfg.scale;
   g.ellipse(spx,spy+4*z,targetW*z*.42,5.5*z).fill({color:0x1f2f29,alpha:.22});
   const nearBoy=ctx.boy&&Math.hypot(ctx.boy.x-a.x,ctx.boy.y-a.y)<95;
@@ -69,7 +71,7 @@ ctx.updateGhost = function updateGhost(){
  const ac=CROPS[ctx.armedSeed];
  const label=ac.needs?needsText(ac):ctx.SOFT_COND.includes(ac.cond)
   ?(ctx.conditionMetFor(cell,ctx.armedSeed)?'\u2713 Bonus here':'Slower here')
-  :ctx.conditionMetFor(cell,ctx.armedSeed)?'Bonus here':nb.length?('Beside '+[...new Set(nb.map((x: {crop: string})=>CROPS[x.crop].name))].slice(0,2).join(' + ')):'Open soil';
+  :ctx.conditionMetFor(cell,ctx.armedSeed)?'Bonus here':nb.length?('Beside '+[...new Set(nb.map((x: {crop: string})=>CROPS[x.crop]?.name))].slice(0,2).join(' + ')):'Open soil';
  const t=new PIXI.Text({text:label,style:{fontFamily:'system-ui',fontSize:13,fontWeight:'900',fill:0x35241f,stroke:{color:0xf6e5bd,width:4}}});
  t.anchor.set(.5);t.position.set(c[0],c[1]-58);ctx.L.ghost.addChild(t)};
 }

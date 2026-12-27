@@ -17,7 +17,8 @@ import {
 } from "../src/save/codec";
 import {
   GA_MEASUREMENT_ID, canSendAnalytics, readAnalyticsConsent,
-  sanitizeAnalyticsEvent, writeAnalyticsConsent,
+  resolveAnalyticsConsent, sanitizeAnalyticsEvent,
+  writeAnalyticsConsent,
 } from "../src/analytics/safety";
 import {
   shouldReloadForSwUpdate, swUpdateAction,
@@ -262,11 +263,52 @@ describe("platform policy (PR-081/083/085)", () => {
 });
 
 describe("integration leftovers (build 32)", () => {
-  test("session seconds cap at 600 (PR-123)", () => {
-    const event = sanitizeAnalyticsEvent("heartbeat", {
-      engagement_seconds: 30, session_seconds: 99999,
+  test("heartbeat event is dropped (PR-122/123)", () => {
+    expect(sanitizeAnalyticsEvent("heartbeat", {
+      engagement_seconds: 30,
+    })).toBeNull();
+  });
+  test("session-length params are dropped (PR-123)", () => {
+    const event = sanitizeAnalyticsEvent("plant", {
+      crop: "ichigo", session_seconds: 99999, visible_seconds: 10,
     });
-    expect(event?.params.session_seconds).toBe(600);
+    expect(event?.params).toEqual({ crop: "ichigo" });
+  });
+  test("screen_time and session_end events are dropped", () => {
+    expect(sanitizeAnalyticsEvent("screen_time", { seconds: 5 }))
+      .toBeNull();
+  });
+  test("GPC denies consent when nothing was chosen", () => {
+    const storage = new MemoryStorageAdapter();
+    expect(resolveAnalyticsConsent(storage, true)).toBe("denied");
+  });
+  test("explicit menu grant wins over GPC", () => {
+    const storage = new MemoryStorageAdapter();
+    writeAnalyticsConsent(storage, "granted");
+    expect(resolveAnalyticsConsent(storage, true)).toBe("granted");
+  });
+  test("crafted save field shapes coerce to playable types", () => {
+    const raw = {
+      ...freshState(),
+      favs: "ichigo", recent: [42, "ichigo"], giftSeeds: ["x"],
+      soldSpecies: "many", packets: "lots",
+      cam: { x: "east", y: 1, z: Number.NaN },
+    };
+    const state = validateSaveState(raw);
+    expect(state.favs).toEqual([]);
+  });
+  test("crafted camera resets instead of NaN zoom", () => {
+    const state = validateSaveState({
+      ...freshState(), cam: { x: 1, y: 2, z: Number.NaN },
+    });
+    expect(state.cam.z).toBe(1);
+  });
+  test("normalize is idempotent on a crafted save", () => {
+    const once = validateSaveState({
+      ...freshState(), favs: ["ichigo", "nope"], giftSeeds: { ichigo: 2.7 },
+    });
+    const twice = validateSaveState(once);
+    expect(JSON.stringify(twice)).toBe(JSON.stringify(once));
   });
   test("market_note event is gone with its toggle", () => {
     expect(sanitizeAnalyticsEvent("market_note", { on: true }))

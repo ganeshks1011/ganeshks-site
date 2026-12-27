@@ -19,7 +19,7 @@ function clearHash(): void {
 export function registerHashLinks(ctx: BloomContext): void {
 ctx.handleHash = function handleHash(){const h=location.hash;const pull=(crops: string[])=>crops.forEach(ctx.ensureCropAtlas);
  if(h.startsWith('#gift=')){const raw=h.slice(6),parts=raw.split('.');
-   const k=parts[0],id=parts[1]||'legacy-'+k;
+   const k=parts[0],id=(parts[1]||'legacy-'+k).slice(0,64);
    let sender='';try{sender=parts[2]?sanitizeGardenName(b64UrlToText(parts[2])):''}catch(e: any){console.error('[bloom] gift sender unreadable',e)}
    ctx.S.giftSeen=ctx.S.giftSeen||[];ctx.S.giftSeeds=ctx.S.giftSeeds||{};
    if(CROPS[k]&&!ctx.S.giftSeen.includes(id)){ctx.S.giftSeen=pushSeenFifo(ctx.S.giftSeen,id);ctx.S.giftSeeds[k]=(ctx.S.giftSeeds[k]||0)+1;
@@ -40,7 +40,9 @@ ctx.handleHash = function handleHash(){const h=location.hash;const pull=(crops: 
     ctx.toast('Visiting '+ctx.gardenName(),'lantern')}
   }catch(e: any){ctx.toast('Link failed','signpost')}}
  else if(h.startsWith('#pollen=')){ctx.S.pollenSeen=ctx.S.pollenSeen||[];
-   if(!ctx.S.pollenSeen.includes(h)){ctx.S.pollenSeen=pushSeenFifo(ctx.S.pollenSeen,h);ctx.S.packets=(ctx.S.packets||0)+1;ctx.S.pollenFlowers=(ctx.S.pollenFlowers||0)+1;
+   // Cap the stored id: a crafted link must not bloat the save.
+   const pollenId=h.slice(0,128);
+   if(!ctx.S.pollenSeen.includes(pollenId)){ctx.S.pollenSeen=pushSeenFifo(ctx.S.pollenSeen,pollenId);ctx.S.packets=(ctx.S.packets||0)+1;ctx.S.pollenFlowers=(ctx.S.pollenFlowers||0)+1;
     ctx.toast('+1','sakura_sprout','Seed packet');ctx.save()}
    else ctx.toast('Pollen already here','flowers');
    history.replaceState(null,'',location.pathname+location.search)}

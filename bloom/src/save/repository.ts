@@ -119,10 +119,12 @@ export class GardenRepository {
     return this.loadLegacy(errors, null);
   }
 
-  /** Persist the whole store; throws SaveError on storage failure. */
-  persist(store: GardenStore): void {
+  /** Persist the whole store; returns the exact bytes written. */
+  persist(store: GardenStore): string {
+    const text = JSON.stringify(store);
     try {
-      this.storage.set(GARDENS_KEY, JSON.stringify(store));
+      this.storage.set(GARDENS_KEY, text);
+      return text;
     } catch (cause) {
       throw new SaveError("storage", `Could not save gardens: ${messageOf(cause)}`);
     }
@@ -132,7 +134,7 @@ export class GardenRepository {
    * Save the active garden state. On gardens-store failure, writes the
    * legacy mirror as fallback and rethrows so the caller can warn.
    */
-  saveActive(store: GardenStore, activeId: string, state: SaveState): void {
+  saveActive(store: GardenStore, activeId: string, state: SaveState): string {
     const entry = store.gardens.find((garden) => garden.id === activeId);
     const snapshot = cloneSaveState(state);
     if (entry) {
@@ -141,7 +143,7 @@ export class GardenRepository {
     }
     store.activeId = activeId;
     try {
-      this.persist(store);
+      return this.persist(store);
     } catch (error) {
       try {
         this.storage.set(LEGACY_MIRROR_KEY, JSON.stringify(snapshot));

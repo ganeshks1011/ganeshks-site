@@ -4,7 +4,7 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 // on every deploy: a changed sw.js is what triggers the update flow.
 // PR-081: no skipWaiting, so a new worker waits and applies on the
 // next load; a live session is never reloaded mid-play.
-const BUILD: string = 'b20261227-9';
+const BUILD: string = 'b20261227-10';
 const CACHE = 'bloom-again-' + BUILD;
 // Critical only: page, renderer, core atlas, first plant tier, manifest.
 // Other plant tiers, animals, big icons and og-image are deferred: the page
@@ -45,10 +45,19 @@ sw.addEventListener('install', (e: any) => {
 });
 
 sw.addEventListener('activate', (e: any) => {
+  // Only Bloom's own caches: other ganeshks.com apps share this
+  // origin's Cache Storage and must not be wiped by a Bloom deploy.
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys
+      .filter(k => k.startsWith('bloom-again-') && k !== CACHE)
+      .map(k => caches.delete(k))))
     .then(() => sw.clients.claim()));
 });
+
+function offlineResponse(): Response {
+  return new Response('Bloom is offline and this file is not cached yet.',
+    { status: 503, headers: { 'Content-Type': 'text/plain' } });
+}
 
 sw.addEventListener('fetch', (e: any) => {
   if (e.request.method !== 'GET') return;
@@ -67,7 +76,8 @@ sw.addEventListener('fetch', (e: any) => {
         e.waitUntil(caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {}));
       }
       return r;
-    }).catch(() => caches.match(key, { ignoreSearch: true })));
+    }).catch(() => caches.match(key, { ignoreSearch: true })
+      .then(hit => hit || offlineResponse())));
     return;
   }
   // Hashed assets (Vite bundle, AssetPack atlases): cache-first
@@ -82,7 +92,7 @@ sw.addEventListener('fetch', (e: any) => {
         // finish loading it (fire-and-forget raced SW shutdown, run-08).
         return caches.open(CACHE).then(c => c.put(url.pathname, copy))
           .then(() => r).catch(() => r);
-      })));
+      }).catch(() => offlineResponse())));
     return;
   }
   e.respondWith(fetch(e.request).then(r => {
@@ -90,10 +100,19 @@ sw.addEventListener('fetch', (e: any) => {
     const copy = r.clone();
     return caches.open(CACHE).then(c => c.put(url.pathname, copy))
       .then(() => r).catch(() => r);
-  }).catch(() => caches.match(url.pathname, { ignoreSearch: true })));
+  }).catch(() => caches.match(url.pathname, { ignoreSearch: true })
+    .then(hit => hit || offlineResponse())));
 });
 
 sw.addEventListener('notificationclick', (e: any) => {
   e.notification.close();
-  e.waitUntil(sw.clients.openWindow('./'));
+  // Focus the open garden instead of spawning a second tab/window.
+  e.waitUntil(sw.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then(clients => {
+      const open = clients.find(c => {
+        const path = new URL(c.url).pathname;
+        return path.endsWith('/') || path.endsWith('/index.html');
+      });
+      return open ? open.focus() : sw.clients.openWindow('./');
+    }));
 });

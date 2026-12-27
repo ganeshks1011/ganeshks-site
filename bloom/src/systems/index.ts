@@ -2,10 +2,10 @@
 // Deterministic from state + explicit time; side effects at the edge.
 export {
   MARKET_MS, marketHash, marketOfferAt, marketLeft, fmtMarketLeft,
-  seedCostFor, marketPremiumFor, sellPriceForCrop,
+  seedCostFor, marketPremiumFor, sellPriceForCrop, profitFloorFor,
 } from "./market";
 export type { MarketOffer, MarketKind } from "./market";
-export { PEST_DEFS, PEST_GAIT, nibbleLevel, nibbleCut, pestHash, PEST_WINDOW_MS, pestWindow, DOG_DETER_COVERAGE, dogDetersPest } from "./pests";
+export { PEST_DEFS, PEST_GAIT, isPestKind, nibbleLevel, nibbleCut, pestHash, PEST_WINDOW_MS, pestWindow, DOG_DETER_COVERAGE, dogDetersPest } from "./pests";
 export type { PestKind, PestDef } from "./pests";
 export { GROW_TIERS, GROW_LABELS, growTier, realGrowMs, growLabel, growthProgress, MAX_GROW_MS, cappedGrowMs, isDevFastFlag, devFastActive, growMsFor } from "./growth";
 export { ProceduralMusic, PLUCK_SCALE } from "./audio";

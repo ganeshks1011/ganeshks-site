@@ -2,12 +2,12 @@
 // New code tracks via trackSafely (allowlist in safety.ts); the raw
 // bridge stays exported for legacy callers until they migrate.
 export { track, trackScreen } from "../systems/analytics";
-export type { AnalyticsEventName } from "../systems/analytics";
 export {
   ALLOWED_EVENTS, ANALYTICS_OPT_OUT_KEY, GA_MEASUREMENT_ID,
-  MAX_SESSION_SECONDS, canSendAnalytics, readAnalyticsConsent, sanitizeAnalyticsEvent,
+  ALLOWED_EVENT_NAMES, MAX_SESSION_SECONDS, canSendAnalytics,
+  readAnalyticsConsent, resolveAnalyticsConsent, sanitizeAnalyticsEvent,
   trackSafely, writeAnalyticsConsent,
 } from "./safety";
 export type {
-  AnalyticsConsent, SafeAnalyticsEvent,
+  AnalyticsConsent, AnalyticsEventName, SafeAnalyticsEvent,
 } from "./safety";

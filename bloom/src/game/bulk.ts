@@ -15,7 +15,10 @@ import { CROPS as CROPS__raw } from "../plants/catalog";
 const CROPS: any = CROPS__raw;
 
 export function registerBulkActions(ctx: BloomContext): void {
-ctx.bulkPlantPlan = function bulkPlantPlan(){const empty=ctx.S.cells.filter((c?: any)=>c.stage==='empty'&&!c.crop);
+ctx.bulkPlantPlan = function bulkPlantPlan(){
+ // Resting perennial plots are plantable too (PR-024/PR-032); bulk
+ // must not forget them while single planting accepts them.
+ const empty=ctx.S.cells.filter((c?: any)=>(c.stage==='empty'&&!c.crop)||c.stage==='resting');
  const mix=Object.keys(CROPS).filter((k?: any)=>!CROPS[k].special&&k!=='wildflower'&&ctx.isUnlocked(k))
   .sort((a?: any,b?: any)=>CROPS[a].unlock-CROPS[b].unlock);let coins=ctx.S.coins;const plan: any=[];
  const costOf: any=new Map(mix.map((k?: any)=>[k,ctx.seedCost(k)]));
@@ -36,14 +39,16 @@ ctx.bulkHarvest = function bulkHarvest(){if(ctx.visitMode){ctx.toast('Visiting',
   const bar=(document.getElementById('festivalBar') as any);bar.innerHTML=iconHTML('basket',24,true)+' Swipe ripe \u00b7 0/'+ctx.festival.target;bar.style.display='flex';
   ctx.hint('Swipe ripe crops');ctx.frameGarden(true);ctx.syncHUD();return 0}
  ctx.festival.active=false;window.__festivalActive=false;(document.getElementById('festivalBar') as any).style.display='none';ctx.bulkBoy=true;ctx.bulkDepth++;
- let total=0;ripe.forEach((cell?: any)=>{total+=ctx.demandValue(cell);
+ let total=0;const visits=ripe.slice(0,6).map((cell?: any)=>[cell,cell.crop]);
+ ripe.forEach((cell?: any)=>{total+=ctx.demandValue(cell);
   ctx.harvestCell(cell);ctx.S.goal.sold++});
  ctx.S.coins+=total;const c=cellCentre(ripe[0]);ctx.burst(c[0],c[1]-24,0xe9b842,14,true);
  ctx.coinPop(ctx.VW/2-30,ctx.VH*.45,'+'+total);ctx.pluck(880);ctx.buzz(24);
  ctx.actionToast('harvested',ripe.length,total,ripe.length+' harvested \u00b7 +'+total+' coins');
  ctx.hint(ctx.S.coins>=ctx.price()?'Tap sign \u00b7 '+ctx.price():'Tap empty soil');
- ctx.checkGoal();ctx.checkRequest();ctx.updateAnimalPresence(Date.now(),true);ctx.bulkDepth--;ctx.bulkBoy=false;ripe.slice(0,6).forEach((c?: any)=>ctx.boyVisit(c,'harvest',c.crop));ctx.save();ctx.draw();return total};
-ctx.bulkPlant = function bulkPlant(){const plan=ctx.bulkPlantPlan();
+ ctx.checkGoal();ctx.checkRequest();ctx.updateAnimalPresence(Date.now(),true);ctx.bulkDepth--;ctx.bulkBoy=false;visits.forEach(([c,crop]: any)=>ctx.boyVisit(c,'harvest',crop));ctx.save();ctx.draw();return total};
+ctx.bulkPlant = function bulkPlant(){if(ctx.visitMode){ctx.toast('Visiting','lantern');return 0}
+ const plan=ctx.bulkPlantPlan();
  if(!plan.length){ctx.toast('No empty plots','soil_a');return 0}
  const empty=plan.map(([cell]: any)=>cell);
  let n=0;ctx.bulkBoy=true;ctx.bulkDepth++;plan.forEach(([cell,k]: any)=>{

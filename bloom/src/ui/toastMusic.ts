@@ -20,7 +20,7 @@ ctx.showToastNow = function showToastNow(t?: any,icon?: any,aria?: any,holdMs?: 
  ctx.toastLastText=t;ctx.toastLastAt=Date.now();
  (document.getElementById('hint') as any).style.opacity=0;
  clearTimeout(ctx.toastHideTimer);
- ctx.toastHideTimer=setTimeout(ctx.hideToast,holdMs||1500)};
+ ctx.toastHideTimer=setTimeout(ctx.hideToast,holdMs||2200)};
 ctx.hideToast = function hideToast(){
  const e=(document.getElementById('toast') as any);
  e.classList.remove('show');ctx.toastBusy=false;ctx.toastAgg=null;ctx.toastLockUntil=0};
@@ -50,10 +50,10 @@ ctx.actionToast = function actionToast(kind?: any,n?: any,coins?: any,detail?: a
   clearTimeout(ctx.toastPendingTimer);
   ctx.toastPendingTimer=setTimeout(()=>{
    if(ctx.toastAgg&&Date.now()-ctx.toastAgg.lastAt<4000)
-    ctx.showToastNow(ctx.aggText(ctx.toastAgg),ctx.aggIcon(ctx.toastAgg),null,1900);
+    ctx.showToastNow(ctx.aggText(ctx.toastAgg),ctx.aggIcon(ctx.toastAgg),null,2200);
    else ctx.toastAgg=null},ctx.toastLockUntil-now+30);
   return}
- ctx.showToastNow(text,ctx.aggIcon(ctx.toastAgg),null,1400)};
+ ctx.showToastNow(text,ctx.aggIcon(ctx.toastAgg),null,2000)};
 ctx.toast = function toast(t?: any,icon?: any,aria?: any,opts?: any){
  const pri=(opts&&opts.priority)||toastPriority(t),now=Date.now();
  if(pri==='low'){
@@ -62,26 +62,27 @@ ctx.toast = function toast(t?: any,icon?: any,aria?: any,opts?: any){
    if(/ripe/i.test(t))ctx.actionToast('ripe',1,0,t);return} // animal notes drop, never fold as ripe
   if(ctx.toastBusy)return;
   ctx.toastAgg={planted:0,watered:0,harvested:0,ripe:1,coins:0,detail:t,lastAt:now,firstAt:now};
-  ctx.showToastNow(t,icon,aria,1800);return}
+  ctx.showToastNow(t,icon,aria,2400);return}
  if(t===ctx.toastLastText&&now-ctx.toastLastAt<900&&ctx.toastBusy)return; // same note, already up
  clearTimeout(ctx.toastPendingTimer);
  if(pri==='high'){
   const agg=ctx.toastAgg&&now-ctx.toastAgg.lastAt<2600?ctx.toastAgg:null;
   ctx.toastAgg=null;ctx.toastLockUntil=now+1300;
-  ctx.showToastNow(t,icon,aria,1900);
+  ctx.showToastNow(t,icon,aria,2600);
   if(agg){ctx.toastAgg=agg;clearTimeout(ctx.toastPendingTimer);
    ctx.toastPendingTimer=setTimeout(()=>{
-    if(ctx.toastAgg===agg&&Date.now()-agg.lastAt<5000)
-     ctx.showToastNow(ctx.aggText(agg),ctx.aggIcon(agg),null,1900);
+    if(ctx.toastAgg===agg&&Date.now()-agg.lastAt<4000)
+     ctx.showToastNow(ctx.aggText(agg),ctx.aggIcon(agg),null,2200);
     else if(ctx.toastAgg===agg)ctx.toastAgg=null},1330)}
   return}
  if(now<ctx.toastLockUntil){clearTimeout(ctx.toastPendingTimer);
-  ctx.toastPendingTimer=setTimeout(()=>ctx.showToastNow(t,icon,aria,1500),ctx.toastLockUntil-now+30);return}
+  ctx.toastPendingTimer=setTimeout(()=>ctx.showToastNow(t,icon,aria,2200),ctx.toastLockUntil-now+30);return}
  ctx.toastAgg=null;ctx.toastLockUntil=0;
- ctx.showToastNow(t,icon,aria,1500)};
-ctx.hint = function hint(t?: any){const e=(document.getElementById('hint') as any),seq=++ctx.hintSeq;e.textContent=t;
- if(ctx.toastBusy){clearTimeout(e._t);
-  e._t=setTimeout(()=>{if(seq===ctx.hintSeq)ctx.hint(t)},900);return}
+ ctx.showToastNow(t,icon,aria,2200)};
+ctx.hint = function hint(t?: any,queuedAt?: any){const e=(document.getElementById('hint') as any),seq=++ctx.hintSeq;
+ t=String(t).replace(/^Tap sign\b/,'Tap BUY PLOT sign');e.textContent=t;
+ if(ctx.toastBusy){clearTimeout(e._t);const since=queuedAt||Date.now();
+  e._t=setTimeout(()=>{if(seq===ctx.hintSeq&&Date.now()-since<2600)ctx.hint(t,since)},900);return}
  e.style.opacity=1;clearTimeout(e._t);
  e._t=setTimeout(()=>{if(seq===ctx.hintSeq)e.style.opacity=0},5200)};
 ctx.clearToast = function clearToast(){clearTimeout(ctx.toastHideTimer);clearTimeout(ctx.toastPendingTimer);
@@ -99,8 +100,7 @@ ctx.syncMusicUI = function syncMusicUI(){const b=(document.getElementById('music
  if(m){m.textContent='Music '+(ctx.musicOn?'On':'Off');
   m.setAttribute('aria-pressed',ctx.musicOn?'true':'false')}};
 ctx.setMusic = function setMusic(on?: any){ctx.musicOn=on;ctx.music.setOn(on);
- ctx.syncMusicUI();
- ctx.toast(on?'Music on':'Music off','lantern')};
+ ctx.syncMusicUI()};
 }
 
 export function initToastMusic(ctx: BloomContext): BloomModule {
@@ -117,6 +117,9 @@ ctx.musicOn = ctx.music.on;
 ctx.listen(document, 'pointerdown',()=>{document.body.classList.remove('kbd');if(ctx.musicOn&&!ctx.music.started)ctx.startMusic()},{once:false});
 ctx.listen(document, 'keydown',(e?: any)=>{if(e.key==='Tab')document.body.classList.add('kbd')});
 ctx.listen(document, 'touchstart',()=>{if(ctx.musicOn&&!ctx.music.started)ctx.startMusic()},{passive:true});
+{const mq=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const apply=()=>{ctx.reduced=mq.matches;document.body.classList.toggle('reduced-motion',mq.matches)};
+  apply();if(mq.addEventListener)mq.addEventListener('change',apply)}
 startFirstHint(ctx);
   return { destroy: () => { stopFirstHint(); ctx.destroyListeners("ui/toastMusic"); } };
 }

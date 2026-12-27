@@ -66,11 +66,14 @@ export class ModalGuard {
     // dropped; retry once the sheet has settled.
     const targetEl = target ?? dialog;
     targetEl.focus({ preventScroll: true });
-    window.setTimeout(() => {
+    // Picker/sheet content re-renders can replace the focused node
+    // and drop focus to <body>; retry until focus lands inside.
+    [100, 250, 500, 900].forEach((ms) => window.setTimeout(() => {
       if (this.active === dialog && !dialog.contains(document.activeElement)) {
-        targetEl.focus({ preventScroll: true });
+        (dialog.querySelector<HTMLElement>("[data-close], .pickerClose") ?? dialog)
+          .focus({ preventScroll: true });
       }
-    }, 350);
+    }, ms));
   }
 
   /**
@@ -88,6 +91,10 @@ export class ModalGuard {
       dialog.contains(current);
     if (focusLost && this.opener?.isConnected) {
       this.opener.focus({ preventScroll: true });
+    } else if (focusLost) {
+      // Opener was removed while the dialog was open: land on the
+      // garden canvas (keyboard path, PR-075), never silently on body.
+      document.getElementById("c")?.focus({ preventScroll: true });
     }
     this.opener = null;
     return true;

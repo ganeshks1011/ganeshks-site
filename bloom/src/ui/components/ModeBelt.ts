@@ -22,7 +22,7 @@ export function updateModeBelt(root: HTMLElement, props: ModeBeltProps): void {
     button.setAttribute("aria-label", labels[mode]);
     const badge = button.querySelector<HTMLElement>(".badge:not(.pondBadge)");
     if (badge) {
-      badge.textContent = String(props.counts[mode]);
+      badge.textContent = props.counts[mode] > 99 ? "99+" : String(props.counts[mode]);
       badge.style.display = props.counts[mode] ? "block" : "none";
     }
   });
@@ -32,7 +32,8 @@ export function updateModeBelt(root: HTMLElement, props: ModeBeltProps): void {
     pond.style.display = other && other.count ? "flex" : "none";
     pond.classList.toggle("solo", !props.counts.sow);
     if (other && other.count) {
-      const html = iconHTML(other.kind === "pond" ? "droplet" : "sakura_sprout", 15) + other.count;
+      const html = iconHTML(other.kind === "pond" ? "droplet" : "sakura_sprout", 15) +
+        (other.count > 99 ? "99+" : other.count);
       if (pond.dataset.html !== html) { pond.dataset.html = html; pond.innerHTML = html; }
     }
   }

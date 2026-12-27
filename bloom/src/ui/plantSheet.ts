@@ -65,13 +65,19 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
  const attCfg=ctx.attractionForCrop(cell.crop)[0];
  if(attCfg)chips.push(['animal_'+attCfg.kind+'_idle',
   ctx.animalMeterText(attCfg,ctx.animalAttraction(attCfg)),0]);
- (document.getElementById('plantChips') as any).innerHTML=chips.map((ch?: any)=>
+ const pestChip=chips.findIndex((ch?: any)=>/water \u00b7/.test(ch[1]));
+ if(pestChip>0)chips.unshift(chips.splice(pestChip,1)[0]);
+ const shownChips=chips.slice(0,5);
+ (document.getElementById('plantChips') as any).innerHTML=shownChips.map((ch?: any)=>
   '<span class="chip'+(ch[2]?' good':'')+'">'+iconHTML(ch[0],20,true)+ch[1]+'</span>').join('');
- (document.getElementById('plantSheet') as any).setAttribute('aria-label',displayName(cell.crop)+', '+chips.map((ch?: any)=>ch[1]).join(', '));
+ {const label=displayName(cell.crop)+', '+shownChips.map((ch?: any)=>ch[1]).join(', ');
+  const sheetEl=document.getElementById('plantSheet') as any;
+  if(sheetEl.getAttribute('aria-label')!==label)sheetEl.setAttribute('aria-label',label)}
  const pill=(document.getElementById('plantStatus') as any);
  if(cell.watered&&cell.stage!=='ripe'){pill.style.display='flex';
-  pill.innerHTML=iconHTML('droplet',18,true)+' Watered'+
-   (cell.wateredAt?' \u00b7 '+new Date(cell.wateredAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'')}
+  const pillHTML=iconHTML('droplet',18,true)+' Watered'+
+   (cell.wateredAt?' \u00b7 '+new Date(cell.wateredAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'');
+  if(pill.innerHTML!==pillHTML)pill.innerHTML=pillHTML}
  else pill.style.display='none';
  (document.getElementById('growFill') as any).style.width=Math.round(ctx.growthProgress(cell)*100)+'%';
  const steps: any=['Sprout','Young','Bud','Ripe'],
@@ -120,14 +126,23 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
  if(crossMate)crossBtn.setAttribute('aria-label','Leave for bee, cross with '+CROPS[crossMate.crop].name)};
 ctx.showPlant = function showPlant(cell?: any){ctx.plantSheetCell=cell;ctx.renderPlantSheet();ctx.openSheet('plantSheet');
  if(window.__plantTimer)clearInterval(window.__plantTimer);
- window.__plantTimer=setInterval(()=>{if(!(document.getElementById('plantSheet') as any).classList.contains('open')){
-   clearInterval(window.__plantTimer);window.__plantTimer=null;return}ctx.renderPlantSheet()},1000)};
+ window.__plantTimer=setInterval(()=>{const sheet=document.getElementById('plantSheet') as any;
+   if(!sheet.classList.contains('open')){
+    clearInterval(window.__plantTimer);window.__plantTimer=null;return}
+   // Live countdown without rebuilding buttons under the player's
+   // finger or focus (PR-067): while focus is inside, only the
+   // growth bar moves; the next blur tick re-renders in full.
+   if(sheet.contains(document.activeElement)&&document.activeElement!==document.body){
+    const cell=ctx.plantSheetCell;
+    if(cell)(document.getElementById('growFill') as any).style.width=
+     Math.round(ctx.growthProgress(cell)*100)+'%';return}
+   ctx.renderPlantSheet()},1000)};
 ctx.clearPlot = function clearPlot(cell?: any){
  const ci=ctx.S.cells.indexOf(cell);if(ci<0||!cell.crop)return;
  try{localStorage.setItem('bloom-clear-undo',
   JSON.stringify({gardenId:ctx.activeGardenId,col:cell.col,row:cell.row,at:Date.now(),index:ci,cell:JSON.parse(JSON.stringify(cell))}))}catch(e: any){}
  const type=cellType(cell);
- ctx.S.cells[ci]={col:cell.col,row:cell.row,crop:null,stage:'empty',type};
+ ctx.S.cells[ci]={col:cell.col,row:cell.row,crop:null,stage:'empty',type,prevCrop:cell.crop};
  ctx.selected=ci;ctx.save();ctx.syncModeUI();ctx.syncUndoClearBtn();ctx.closeSheets();
  ctx.setBoyMode('sow',true);ctx.hint(ctx.sowHintText());ctx.draw();
  ctx.toast('Plot cleared. Undo in Menu.','soil_a');ctx.buzz(14);

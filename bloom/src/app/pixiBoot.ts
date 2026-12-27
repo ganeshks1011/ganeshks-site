@@ -70,20 +70,35 @@ ctx.neededTiers = function neededTiers(){
  ctx.S.cells.forEach((c)=>add(c.crop));
  add(ctx.S.currentSeed);add(ctx.armedSeed);
  return[...need].sort()};
+let cacheFillRetried = false;
 ctx.cacheDeferredAtlases = async function cacheDeferredAtlases(){
- // Atlases fetched before SW control miss the runtime cache; add
- // them once, per file, so one failure cannot drop the rest.
- try{if(!('caches' in window)||!navigator.serviceWorker
-   ||!navigator.serviceWorker.controller)return;
+ // Cache the exact asset variants this device actually fetched
+ // (AVIF/WebP/PNG, 1x/0.5x from performance entries), not the WebP
+ // 1x set: offline must serve the variant Pixi will ask for, and
+ // filling unused variants wastes quota and data (PR-082).
+ try{if(!('caches' in window)||!navigator.serviceWorker)return;
+  if(!navigator.serviceWorker.controller){
+   // First visit: registration is idle-deferred, so the worker may
+   // not control this page yet. Retry once it is active instead
+   // of silently leaving deferred tiers uncached.
+   if(!cacheFillRetried){cacheFillRetried=true;
+    void navigator.serviceWorker.ready.then(()=>ctx.cacheDeferredAtlases())}
+   return}
   const keys=await caches.keys();
   const name=keys.find((k)=>k==='bloom-again-'+ctx.BLOOM_BUILD)
    ??keys.find((k)=>k.startsWith('bloom-again-'));
   if(!name)return;
   const cache=await caches.open(name);
-  const have=new Set((await cache.keys()).map(
-   (r)=>new URL(r.url).pathname.split('/').pop()));
-  const want=ATLAS_FILES.filter((f)=>!have.has(f.split('/').pop()));
-  const results=await Promise.allSettled(want.map((f)=>cache.add(f)));
+  const have=new Set((await cache.keys()).map((r)=>new URL(r.url).pathname));
+  const fetched=new Set<string>();
+  for(const entry of performance.getEntriesByType('resource')){
+   const url=new URL(entry.name);
+   if(url.origin===location.origin&&/\/(bundle|assets)\//.test(url.pathname))
+    fetched.add(url.pathname)}
+  // Fall back to the known atlas sheets if resource timing is empty.
+  const want=(fetched.size?[...fetched]:ATLAS_FILES.map((f)=>new URL(f,location.href).pathname))
+   .filter((path)=>!have.has(path));
+  const results=await Promise.allSettled(want.map((path)=>cache.add(path)));
   results.forEach((r,i)=>{if(r.status==='rejected')
    console.error('atlas cache fill failed',want[i],r.reason)});
  }catch(e: any){console.error('atlas cache fill failed',e)}};

@@ -115,7 +115,7 @@ ctx.buildPicker = function buildPicker(){
   let b: any;
   const needs=needsText(c);
   const animal=ctx.attractionForCrop(k)[0];
-  const ariaLabel=displayName(k)+', '+(c.cost?ctx.seedCost(k)+' coins':'free')+', sells '+ctx.sellPriceFor(k)+(c.harvests>1?' each, '+c.harvests+' harvests, '+(ctx.sellPriceFor(k)*c.harvests)+' in all':'')+', ripe '+growLabel(c)+
+  const ariaLabel=displayName(k)+', '+(c.cost?ctx.seedCost(k)+' coins':'free')+', sells '+ctx.sellPriceFor(k)+(c.harvests>1?' each, '+c.harvests+' harvests':'')+', ripe '+growLabel(c)+
    (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+(c.harvests>1?', '+c.harvests+' harvests, then rests':'')+
    (animal?', '+animal.name+' loves it':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
    (!chk.ok&&!isLocked?', '+chk.reason:'');
@@ -125,7 +125,7 @@ ctx.buildPicker = function buildPicker(){
      :iconHTML('coin',12,true)+'<span class="priceTxt">'+ctx.seedCost(k)+'\u2192'+ctx.sellPriceFor(k)+'</span>'+ctx.timeIcon(c)+
       (k===ctx.featuredCrop()?'<span style="color:#9a5b0d">\u2605</span>':'')+
       (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
-      (!chk.ok&&!isLocked?'<span style="color:#c73e1d">\u2715</span>':''));
+      (!chk.ok&&!isLocked?'<span class="needWord">'+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'channel':'soil')+'</span>':''));
   const showDetail=()=>{const d=ctx.picker.querySelector('.seedDetail');if(!d)return;
    ctx.picker.querySelectorAll('.seedCard').forEach((e?: any)=>e.classList.toggle('current',e.dataset.key===k));
    const fav=(ctx.S.favs||[]).includes(k);
@@ -291,7 +291,7 @@ ctx.buildPicker = function buildPicker(){
    const needs=needsText(c);
    if(!('_animal' in b))b._animal=ctx.attractionForCrop(k)[0]||null;
    const animal=b._animal;
-   const aria=displayName(k)+', '+(c.cost?seedOf(k)+' coins':'free')+', sells '+sellOf(k)+(c.harvests>1?' each, '+c.harvests+' harvests, '+(sellOf(k)*c.harvests)+' in all':'')+', ripe '+growLabel(c)+
+   const aria=displayName(k)+', '+(c.cost?seedOf(k)+' coins':'free')+', sells '+sellOf(k)+(c.harvests>1?' each, '+c.harvests+' harvests':'')+', ripe '+growLabel(c)+
     (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+(c.harvests>1?', '+c.harvests+' harvests, then rests':'')+
     (animal?', '+animal.name+' loves it':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
     (!chk.ok&&!isLocked?', '+chk.reason:'');
@@ -326,14 +326,17 @@ ctx.buildPicker = function buildPicker(){
 export function initSeedPicker(ctx: BloomContext): BloomModule {
 ctx._showPicker = ctx.showPicker;
 ctx.showPicker=function(){for(let i=1;i<=4;i++)ctx.loadAtlas(i);return ctx._showPicker.apply(null,arguments)};
-{let dragY: any=null,dragFromGrid=false;
- const start=(y?: any,e?: any)=>{dragY=y;dragFromGrid=!!(e.target.closest&&e.target.closest('.pickerGrid,.groupTabs,.pickerTools'))};
+{let dragY: any=null,dragFromGrid=false,lastY=0,lastAt=0,velocity=0;
+ const start=(y?: any,e?: any)=>{dragY=y;lastY=y;lastAt=performance.now();velocity=0;dragFromGrid=!!(e.target.closest&&e.target.closest('.pickerGrid,.groupTabs,.pickerTools'))};
  const move=(y?: any)=>{if(dragY===null||dragFromGrid)return;const dy=Math.max(0,y-dragY);
+  const now=performance.now();if(now>lastAt)velocity=(y-lastY)/(now-lastAt);lastY=y;lastAt=now;
   ctx.picker.style.transition='none';ctx.picker.style.transform='translateY('+dy+'px)'};
- const end=(y?: any)=>{if(dragY===null)return;const dy=y-dragY,fromGrid=dragFromGrid;dragY=null;dragFromGrid=false;
+ const end=(y?: any)=>{if(dragY===null)return;const dy=y-dragY,fromGrid=dragFromGrid,flick=velocity>0.55&&dy>24;dragY=null;dragFromGrid=false;velocity=0;
   ctx.picker.style.transition='';ctx.picker.style.transform='';
   if(fromGrid)return;
-  if(dy>10)ctx.picker._suppressClick=Date.now();if(dy>56){ctx.hidePicker();ctx.draw()}};
+  if(dy>10)ctx.picker._suppressClick=Date.now();
+  // PR-079: close past 96px or on a downward flick; otherwise settle back.
+  if(dy>96||flick){ctx.hidePicker();ctx.draw()}};
  ctx.listen(ctx.picker, 'touchstart',(e?: any)=>start(e.touches[0].clientY,e),{passive:true});
  ctx.listen(ctx.picker, 'touchmove',(e?: any)=>move(e.touches[0].clientY),{passive:true});
  ctx.listen(ctx.picker, 'touchend',(e?: any)=>end(e.changedTouches[0].clientY),{passive:true});

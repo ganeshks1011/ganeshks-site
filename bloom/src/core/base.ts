@@ -62,6 +62,7 @@ export abstract class UIComponentBase<Props> extends ComponentBase<Props> {
     options?: AddEventListenerOptions;
   }> = [];
   private readonly timers = new Set<number>();
+  private readonly intervals = new Set<number>();
 
   protected constructor(element: HTMLElement, props: Props) {
     super(props);
@@ -93,6 +94,21 @@ export abstract class UIComponentBase<Props> extends ComponentBase<Props> {
     this.timers.delete(id);
   }
 
+  /** Interval owned by this component; cleared on destroy (PR-094). */
+  protected setInterval(handler: () => void, ms: number): number {
+    const id = window.setInterval(() => {
+      if (!this.destroyed) handler();
+    }, ms);
+    this.intervals.add(id);
+    return id;
+  }
+
+  protected clearInterval(id: number | undefined): void {
+    if (id === undefined) return;
+    window.clearInterval(id);
+    this.intervals.delete(id);
+  }
+
   protected onDestroy(): void {
     for (const { target, type, handler, options } of this.listeners) {
       target.removeEventListener(type, handler, options);
@@ -100,6 +116,8 @@ export abstract class UIComponentBase<Props> extends ComponentBase<Props> {
     this.listeners.length = 0;
     for (const id of this.timers) window.clearTimeout(id);
     this.timers.clear();
+    for (const id of this.intervals) window.clearInterval(id);
+    this.intervals.clear();
     this.element.remove();
   }
 }
@@ -166,6 +184,7 @@ export abstract class CharacterViewBase<Props = void>
  */
 export abstract class ControllerBase extends Lifecycle {
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  private readonly intervals = new Set<ReturnType<typeof setInterval>>();
   private readonly cleanups: Array<() => void> = [];
 
   protected trackTimer(timer: ReturnType<typeof setTimeout>): void {
@@ -184,6 +203,25 @@ export abstract class ControllerBase extends Lifecycle {
     this.timers.add(timer);
   }
 
+  /** Interval owned by this controller; cleared on destroy (PR-094). */
+  protected scheduleInterval(
+    handler: () => void, ms: number,
+  ): ReturnType<typeof setInterval> {
+    const timer = setInterval(() => {
+      if (!this.destroyed) handler();
+    }, ms);
+    this.intervals.add(timer);
+    return timer;
+  }
+
+  protected cancelInterval(
+    timer: ReturnType<typeof setInterval> | undefined,
+  ): void {
+    if (timer === undefined) return;
+    clearInterval(timer);
+    this.intervals.delete(timer);
+  }
+
   protected trackCleanup(cleanup: () => void): void {
     this.cleanups.push(cleanup);
   }
@@ -191,13 +229,20 @@ export abstract class ControllerBase extends Lifecycle {
   protected clearTimers(): void {
     for (const timer of this.timers) clearTimeout(timer);
     this.timers.clear();
+    for (const timer of this.intervals) clearInterval(timer);
+    this.intervals.clear();
   }
 
   destroy(): void {
     if (this.destroyed) return;
     this.clearTimers();
-    for (const cleanup of this.cleanups.splice(0)) cleanup();
+    // Every cleanup runs even if one throws; first error surfaces.
+    let firstError: unknown;
+    for (const cleanup of this.cleanups.splice(0)) {
+      try { cleanup(); } catch (error) { firstError ??= error; }
+    }
     super.destroy();
+    if (firstError !== undefined) throw firstError;
   }
 
   protected abstract onDestroy(): void;

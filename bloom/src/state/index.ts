@@ -3,8 +3,10 @@
 export {
   priceFor, EXPANSION, FRONTIER, DEFAULT_GARDEN_NAME, MAX_GARDEN_NAME,
   cleanGardenNameInput, sanitizeGardenName, freshState, LEVEL_TIERS,
-  SPECIAL_LAND, cellType, gardenTierForPlots,
+  SPECIAL_LAND, cellType, gardenTierForPlots, levelProgressForPlots,
+  isBuyableFrontier, nextFrontierCell,
 } from "./land";
 export { milestoneFor, nextMilestoneFor } from "./milestones";
 export type { Milestone } from "./milestones";
+export type { FrontierCell } from "./land";
 export type { SaveState, GameAction, GameReducer } from "../game";

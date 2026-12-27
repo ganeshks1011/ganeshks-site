@@ -37,7 +37,10 @@ export function evaluateAttraction(
     (cell) => cell.crop !== null && cfg.fav.includes(cell.crop),
   );
   const ripe = favCells.filter((cell) => cell.stage === "ripe");
-  const growing = favCells.filter((cell) => cell.stage !== "ripe");
+  // Resting perennials keep their crop key but are not live plants:
+  // they never attract or hold an animal (PR-033).
+  const growing = favCells.filter(
+    (cell) => cell.stage === "sprout" || cell.stage === "young");
   let score = ripe.length * RIPE_FAVOURITE_SCORE
     + growing.length * GROWING_FAVOURITE_SCORE;
   if (cfg.kind === "frog"

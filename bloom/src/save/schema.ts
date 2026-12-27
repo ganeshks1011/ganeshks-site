@@ -118,6 +118,30 @@ export function validateSaveState(rawInput: unknown): SaveState {
   return normalizeSaveState(state);
 }
 
+
+function stringList(value: unknown, cap: number): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((id) => typeof id === "string" && id.length <= 128)
+    .slice(-cap);
+}
+
+function numberRecord(value: unknown): Record<string, number> {
+  if (!isRecord(value)) return {};
+  const out: Record<string, number> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    const count = Number(entry);
+    if (key.length <= 64 && Number.isFinite(count)) {
+      out[key] = Math.max(0, Math.min(1e9, Math.floor(count)));
+    }
+  }
+  return out;
+}
+
+function finiteOr(value: unknown, fallback: number): number {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
 /** Fill defaults and drop legacy fields; safe on already-valid state. */
 export function normalizeSaveState(state: SaveState): SaveState {
   state.schemaVersion = SAVE_SCHEMA_VERSION;
@@ -148,28 +172,45 @@ export function normalizeSaveState(state: SaveState): SaveState {
     ? state.lastCrop : "ichigo";
   state.currentSeed = state.currentSeed && CROPS[state.currentSeed]
     ? state.currentSeed : state.lastCrop;
-  state.packets = state.packets ?? 0;
-  state.giftSeeds = state.giftSeeds ?? {};
-  state.giftSeen = Array.isArray(state.giftSeen)
-    ? state.giftSeen.filter((id) => typeof id === "string").slice(-200)
-    : [];
-  state.pollenSeen = Array.isArray(state.pollenSeen)
-    ? state.pollenSeen.filter((id) => typeof id === "string").slice(-200)
-    : state.pollenSeen;
-  state.favs = state.favs ?? [];
-  state.recent = state.recent ?? [];
-  state.soldDay = state.soldDay ?? "";
-  state.soldCount = state.soldCount ?? 0;
-  state.soldSpecies = state.soldSpecies ?? {};
-  state.grownEver = state.grownEver ?? [];
+  // Known fields are coerced to their declared shapes: a crafted
+  // import (favs as a string, cam.z as NaN, giftSeeds as an array)
+  // must load as a playable garden, never crash a later reader.
+  // Unknown fields still round-trip untouched.
+  state.packets = Math.max(0, Math.floor(finiteOr(state.packets, 0)));
+  state.giftSeeds = numberRecord(state.giftSeeds);
+  state.giftSeen = stringList(state.giftSeen, 200);
+  if (state.pollenSeen !== undefined) {
+    state.pollenSeen = stringList(state.pollenSeen, 200);
+  }
+  state.favs = stringList(state.favs, 200)
+    .filter((crop) => CROPS[crop]);
+  state.recent = stringList(state.recent, 12)
+    .filter((crop) => CROPS[crop]);
+  state.soldDay = typeof state.soldDay === "string" ? state.soldDay : "";
+  state.soldCount = Math.max(0, Math.floor(finiteOr(state.soldCount, 0)));
+  state.soldSpecies = numberRecord(state.soldSpecies);
+  state.grownEver = stringList(state.grownEver, 1000)
+    .filter((crop) => CROPS[crop]);
+  state.goal.sold = Math.max(0, finiteOr(state.goal.sold, 0));
+  state.goal.bought = Math.max(0, finiteOr(state.goal.bought, 0));
+  state.goal.planted = Math.max(0, finiteOr(state.goal.planted, 0));
+  state.goal.done = state.goal.done === true;
   for (const cell of state.cells) {
     if (cell.crop && !state.grownEver.includes(cell.crop)) {
       state.grownEver.push(cell.crop);
     }
   }
-  if (state.layout !== "iso-v3" || !state.cam) {
+  if (state.layout !== "iso-v3" || !isRecord(state.cam)
+    || !Number.isFinite(state.cam.x)
+    || !Number.isFinite(state.cam.y)
+    || !Number.isFinite(state.cam.z)) {
     state.layout = "iso-v3";
     state.cam = { x: 205, y: 480, z: 1 };
+  } else {
+    state.cam = {
+      x: state.cam.x, y: state.cam.y,
+      z: Math.max(0.1, Math.min(4, state.cam.z)),
+    };
   }
   delete state.proto;
   return state;

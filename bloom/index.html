@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261227-9"><link rel="manifest" href="manifest.webmanifest?v=b20261227-9"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261227-10"><link rel="manifest" href="manifest.webmanifest?v=b20261227-10"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom: a small garden</title>
 <meta name="description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki. No account. Miss a day and nothing is lost.">
 <link rel="canonical" href="https://ganeshks.com/bloom/">
@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="Bloom: a small garden">
 <meta name="twitter:description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki.">
 <meta name="twitter:image" content="https://ganeshks.com/bloom/og-image.jpg">
-<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261227-9">
+<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261227-10">
 <script>
 // Smart load: read the save before anything else; only the plant sprite
 // tiers this garden actually shows (visible crops + current seed) are critical.
@@ -50,13 +50,11 @@ function persist(){try{localStorage.setItem('bloom-ga-queue',JSON.stringify(queu
 /* Inline mirror of src/analytics/safety.ts allowlist (PR-114):
    allowlisted events/params only, enum slugs, no name/title/url/
    hash/save data. Keep both lists in sync. ID stays empty. */
-var ALLOWED_EVENTS={'session_start':1,'session_end':1,'heartbeat':1,'screen_time':1,'page_view':1,'analytics_on':1,'plant':1,'harvest':1,'buy_plot':1,'level_up':1,'level_view':1,'discovery':1,'animal_visit':1,'share':1,'install':1,'install_prompt':1,'install_choice':1,'market':1,'market_rotate':1,'market_action':1,'market_tap':1,'pest':1,'pest_arrived':1,'pest_cleared':1,'mode_change':1,'garden_name_open':1,'garden_named':1,'garden_create':1,'garden_switch':1,'garden_duplicate':1,'garden_delete':1,'garden_delete_undo':1,'gardens_open':1,'backup_link':1,'save_file':1,'load_preview':1,'load_error':1,'load_replace':1,'load_undo':1,'load_new_garden':1,'postcard_preview':1,'postcard_download':1,'clear_plot':1,'clear_plot_undo':1};
-var NUMBER_PARAMS={'value':1,'chain':1,'cost':1,'plots':1,'price':1,'level':1,'length':1,'count':1,'url_length':1,'qr_modules':1,'seconds':1,'visible_seconds':1,'engagement_seconds':1,'session_seconds':1};
+var ALLOWED_EVENTS={'session_start':1,'session_end':1,'screen_time':1,'page_view':1,'analytics_on':1,'plant':1,'harvest':1,'buy_plot':1,'level_up':1,'level_view':1,'discovery':1,'animal_visit':1,'share':1,'install':1,'install_prompt':1,'install_choice':1,'market':1,'market_rotate':1,'market_action':1,'market_tap':1,'pest':1,'pest_arrived':1,'pest_cleared':1,'mode_change':1,'garden_name_open':1,'garden_named':1,'garden_create':1,'garden_switch':1,'garden_duplicate':1,'garden_delete':1,'garden_delete_undo':1,'gardens_open':1,'backup_link':1,'save_file':1,'load_preview':1,'load_error':1,'load_replace':1,'load_undo':1,'load_new_garden':1,'postcard_preview':1,'postcard_download':1,'clear_plot':1,'clear_plot_undo':1};
+var NUMBER_PARAMS={'value':1,'chain':1,'cost':1,'plots':1,'price':1,'level':1,'length':1,'count':1,'url_length':1,'qr_modules':1};
 var BOOLEAN_PARAMS={'major':1,'manual':1,'on':1,'compressed':1,'qr':1,'standalone':1,'returning':1,'is_default':1};
 var STRING_PARAMS={'crop':1,'kind':1,'mode':1,'type':1,'screen':1,'outcome':1,'method':1,'how':1,'pest':1,'animal':1,'source':1,'market':1};
-/* PR-123: session length is not a goal. Time params cap at 600s
-   and heartbeat stops after 10 visible minutes. */
-var MAX_SESSION_SECONDS=600,heartbeats=0;
+/* PR-123: session length is not a goal; no heartbeat/time params. */
 function sanitizeEvent(name,params){
  if(!ALLOWED_EVENTS[name])return null;
  var clean={};
@@ -64,11 +62,10 @@ function sanitizeEvent(name,params){
   var v=params[k];
   if(k==='page_path'){if(v==='/bloom/')clean.page_path='/bloom/'}
   else if(NUMBER_PARAMS[k]&&typeof v==='number'&&isFinite(v)){
-   var cap=(k==='seconds'||k==='visible_seconds'||k==='engagement_seconds'||k==='session_seconds')?MAX_SESSION_SECONDS:1e9;
-   clean[k]=Math.max(0,Math.min(cap,v))}
+   clean[k]=Math.max(0,Math.min(1e9,v))}
   else if(BOOLEAN_PARAMS[k]&&typeof v==='boolean')clean[k]=v;
   else if(STRING_PARAMS[k]&&typeof v==='string'&&/^[a-z0-9][a-z0-9 _-]{0,39}$/i.test(v)&&!/[#?]|https?:|#(?:b|backup|visit|v|gift|pollen)=/i.test(v))clean[k]=v});
- clean.build='b20261227-9';clean.app='Bloom';
+ clean.build='b20261227-10';clean.app='Bloom';
  return{name:name,params:clean}}
 function flush(){if(!gtagReady||optedOut||!navigator.onLine)return;
  var pending=queue.splice(0,queue.length);persist();
@@ -81,9 +78,7 @@ function track(name,params){if(optedOut||BLOOM_DEV)return; // dev excluded
  events.push(ev);if(events.length>300)events.shift();
  if(debug&&window.console)console.log('[bloom-ga]',safe.name,safe.params);
  if(GA_MEASUREMENT_ID){queue.push(ev);if(queue.length>200)queue.splice(0,queue.length-200);persist();flush()}}
-function trackScreen(next){var now=Date.now();
- if(screen&&next!==screen)track('screen_time',{screen:screen,seconds:Math.round((now-screenSince)/1000)});
- screen=next;screenSince=now}
+function trackScreen(next){screen=next;screenSince=Date.now()}
 function loadGA(){if(!GA_MEASUREMENT_ID||optedOut||gtagReady||window.__gaLoading)return;
  window.__gaLoading=1;window.dataLayer=window.dataLayer||[];
  window.gtag=function(){window.dataLayer.push(arguments)};
@@ -101,17 +96,13 @@ addEventListener('pointerdown',loadGA,{once:true,passive:true});
 addEventListener('online',flush);
 track('session_start',{standalone:!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches),
  returning:!!localStorage.getItem('bloom-gardens-v1')});
-setInterval(function(){if(document.hidden||optedOut)return;
- if(heartbeats>=MAX_SESSION_SECONDS/30)return;heartbeats++;
- track('heartbeat',{engagement_seconds:30,screen:screen})},30000);
 document.addEventListener('visibilitychange',function(){
  if(document.hidden){if(visibleSince)visibleMs+=Date.now()-visibleSince;visibleSince=0;
-  track('screen_time',{screen:screen,seconds:Math.round((Date.now()-screenSince)/1000)});screenSince=Date.now()}
+  screenSince=Date.now()}
  else visibleSince=Date.now()});
 addEventListener('pagehide',function(){
  if(visibleSince)visibleMs+=Date.now()-visibleSince;
- track('session_end',{seconds:Math.min(MAX_SESSION_SECONDS,Math.round((Date.now()-sessionStart)/1000)),
-  visible_seconds:Math.min(MAX_SESSION_SECONDS,Math.round(visibleMs/1000)),screen:screen});flush()});
+ track('session_end',{screen:screen});flush()});
 window.track=track;window.trackScreen=trackScreen;
 window.__bloomAnalytics={id:GA_MEASUREMENT_ID,events:events,track:track,
  queue:function(){return queue.slice()},
@@ -129,12 +120,12 @@ document.addEventListener('DOMContentLoaded',function(){
  b.onclick=function(){window.__bloomAnalytics.setOptOut(!optedOut)}});
 })();
 </script>
-  <script type="module" crossorigin src="./bundle/main-BeyDaxVv.js"></script>
-  <link rel="modulepreload" crossorigin href="./bundle/codec-tSI-VQE4.js">
-  <link rel="stylesheet" crossorigin href="./bundle/codec-AkYTZro5.css">
+  <script type="module" crossorigin src="./bundle/main-Bl6feF2H.js"></script>
+  <link rel="modulepreload" crossorigin href="./bundle/codec-Cfy7LqxT.js">
+  <link rel="stylesheet" crossorigin href="./bundle/codec-BpHi9FDl.css">
 </head><body>
 <div id="wrap">
-<canvas id="c"></canvas>
+<canvas id="c" tabindex="0" role="application" aria-label="Garden. Arrow keys look around, plus and minus zoom, 1 sow, 2 water, 3 harvest, H back to garden."></canvas>
 <div id="loading" role="progressbar" aria-label="Loading garden" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8">
 <div class="lScene" aria-hidden="true"><div class="ls sway" style="width:134px;height:171px;background-position:-0px -0px;left:-34px;top:9%;z-index:3"></div><div class="ls sway2" style="width:86px;height:138px;background-position:-223px -0px;right:-16px;top:8%;z-index:3"></div><div class="ls " style="width:86px;height:145px;background-position:-136px -0px;left:50%;top:15%;transform:translateX(-50%);z-index:2"></div><div class="ls " style="width:37px;height:80px;background-position:-71px -173px;left:9%;top:38%;z-index:4"></div><div class="ls " style="width:37px;height:80px;background-position:-71px -173px;right:8%;top:40%;z-index:4"></div><div class="plot"><div class="ls soilCell" style="width:94px;height:47px;background-position:-290px -173px;left:calc(50% + -47px);top:calc(46% + -70px);z-index:0"></div><div class="ls soilCell" style="width:94px;height:47px;background-position:-386px -173px;left:calc(50% + 0px);top:calc(46% + -46px);z-index:1"></div><div class="ls soilCell" style="width:94px;height:47px;background-position:-290px -173px;left:calc(50% + 47px);top:calc(46% + -23px);z-index:2"></div><div class="ls soilCell" style="width:94px;height:47px;background-position:-386px -173px;left:calc(50% + -94px);top:calc(46% + -46px);z-index:1"></div><div class="ls soilCell" style="width:94px;height:47px;background-position:-290px -173px;left:calc(50% + -47px);top:calc(46% + -23px);z-index:2"></div><div class="ls soilCell" style="width:94px;height:47px;background-position:-386px -173px;left:calc(50% + 0px);top:calc(46% + 0px);z-index:3"></div><div class="ls soilCell" style="width:94px;height:47px;background-position:-290px -173px;left:calc(50% + -141px);top:calc(46% + -23px);z-index:2"></div><div class="ls soilCell" style="width:94px;height:47px;background-position:-386px -173px;left:calc(50% + -94px);top:calc(46% + 0px);z-index:3"></div><div class="ls soilCell" style="width:94px;height:47px;background-position:-290px -173px;left:calc(50% + -47px);top:calc(46% + 24px);z-index:4"></div></div><div class="ls crop st1" style="width:26px;height:31px;background-position:-95px -272px;left:calc(50% - 62px);top:calc(46% - 34px);z-index:8"></div><div class="ls crop st2" style="width:34px;height:63px;background-position:-110px -173px;left:calc(50% - 17px);top:calc(46% - 52px);z-index:9"></div><div class="ls crop st3" style="width:50px;height:50px;background-position:-146px -173px;left:calc(50% + 22px);top:calc(46% - 30px);z-index:10"></div><div class="ls crop st3" style="width:50px;height:50px;background-position:-197px -173px;left:calc(50% - 78px);top:calc(46% + 2px);z-index:10;transition-delay:.12s"></div><div class="ls crop st4" style="width:56px;height:41px;background-position:-37px -272px;left:calc(50% - 28px);top:calc(46% + 18px);z-index:11"></div><div class="ls crop st4" style="width:40px;height:49px;background-position:-249px -173px;left:calc(50% + 34px);top:calc(46% + 14px);z-index:11;transition-delay:.12s"></div><div class="ls boy" style="width:70px;height:97px;background-position:-0px -173px;left:calc(50% + 58px);top:calc(46% - 58px);z-index:12"></div><div class="ls drop" style="width:15px;height:15px;background-position:-123px -272px;left:calc(50% + 46px);top:calc(46% - 14px);z-index:13"></div><div class="ls drop d2" style="width:15px;height:15px;background-position:-123px -272px;left:calc(50% + 54px);top:calc(46% - 10px);z-index:13"></div><div class="ls drop d3" style="width:15px;height:15px;background-position:-123px -272px;left:calc(50% + 38px);top:calc(46% - 18px);z-index:13"></div><div class="ls pond" style="width:140px;height:128px;background-position:-311px -0px;right:-38px;bottom:13%;z-index:5"></div><div class="koi k1"></div><div class="koi k2"></div><div class="ls " style="width:36px;height:43px;background-position:-0px -272px;left:6%;bottom:22%;z-index:4"></div><div class="ls " style="width:36px;height:43px;background-position:-0px -272px;right:16%;bottom:30%;z-index:4"></div><div class="ls " style="width:40px;height:49px;background-position:-249px -173px;left:12%;bottom:12%;z-index:4"></div><div class="petal" style="left:6%;animation-delay:0.0s;animation-duration:6s"></div><div class="petal" style="left:17%;animation-delay:-0.9s;animation-duration:7s"></div><div class="petal" style="left:28%;animation-delay:-1.8s;animation-duration:8s"></div><div class="petal" style="left:39%;animation-delay:-2.7s;animation-duration:9s"></div><div class="petal" style="left:50%;animation-delay:-3.6s;animation-duration:6s"></div><div class="petal" style="left:61%;animation-delay:-4.5s;animation-duration:7s"></div><div class="petal" style="left:72%;animation-delay:-5.4s;animation-duration:8s"></div><div class="petal" style="left:83%;animation-delay:-6.3s;animation-duration:9s"></div><div class="petal" style="left:94%;animation-delay:-7.2s;animation-duration:6s"></div></div>
 <div class="lTitle">Bloom<small style="display:block;font-size:11px;letter-spacing:.08em;font-weight:800;opacity:.75">a small garden</small></div>
@@ -161,8 +152,8 @@ set(.08,'Soil…');})();
 </script>
 <div class="hud"><div style="display:flex;gap:8px;align-items:center"><div class="pill" id="coinPill"><span class="coin" id="coinIcon"></span><span id="coins">60</span></div><button id="levelBtn" aria-label="Garden level and milestones"><span class="petals"><i></i><i></i><i></i><i></i></span><span class="lvNum" id="levelNum">1</span><span id="levelProg"><i></i></span></button><button id="marketBtn" aria-label="Market offer"></button></div>
 <div class="iconbtns"><button class="iconbtn" id="musicBtn" aria-label="Music on or off" aria-pressed="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f6e5bd" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/><path id="musicSlash" d="M3 3l18 18" style="display:none"/></svg></button><button class="iconbtn" id="menuBtn" aria-label="Menu"><span class="bars"><i></i><i></i><i></i></span></button></div></div>
-<div id="goal" style="display:none"></div><div id="orderChip" style="display:none"></div>
-<button id="ready" style="display:none">READY</button><div id="newLand">NEW PLOT</div><div id="picker" role="dialog" aria-modal="true" aria-label="Seeds" tabindex="-1"></div>
+<div id="goal" style="display:none" aria-hidden="true"></div><div id="orderChip" style="display:none" aria-hidden="true"></div>
+<button id="ready" style="display:none" tabindex="-1" aria-hidden="true">READY</button><div id="newLand">NEW PLOT</div><div id="picker" role="dialog" aria-modal="true" aria-label="Seeds" tabindex="-1"></div>
 
 <div id="panHint" aria-hidden="true">‹ Drag to look around ›</div>
 <div id="zoomBtns"><button id="zoomInBtn" aria-label="Zoom in">+</button><button id="zoomOutBtn" aria-label="Zoom out">&#8722;</button></div>
@@ -218,7 +209,7 @@ set(.08,'Soil…');})();
 <button class="ghostbtn" id="analyticsBtn">Analytics On</button>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261227-9</p></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261227-10</p></div>
 <div class="sheet" id="loadSheet"><div class="sheetHead"><h3>Load garden</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <div class="loadDrop" id="loadDrop">Drop a Bloom save file here<br><button class="bigbtn" id="loadPickBtn" type="button">Choose file</button>
 <input type="file" id="loadFileInput" accept=".json,.bloom,application/json,text/plain" hidden></div>
@@ -234,7 +225,7 @@ set(.08,'Soil…');})();
 </div>
 <div class="sheet" id="nameSheet"><div class="sheetHead"><h3>Name garden</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <div class="nameRow"><span class="nIcon" id="nameSignIcon"></span><input id="gardenNameInput" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Garden name"></div>
-<div class="nameMeta"><span>No emoji</span><span id="gardenNameCount">0/24</span></div>
+<div class="nameMeta"><span>Letters and spaces</span><span id="gardenNameCount">0/24</span></div>
 <button class="bigbtn" id="gardenNameSave">Save</button><button class="ghostbtn" id="gardenNameDefault">My little garden</button></div>
 <div class="sheet" id="gardensSheet"><div class="sheetHead"><h3>Gardens</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <div id="gardenList"></div>

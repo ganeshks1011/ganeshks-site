@@ -10,6 +10,8 @@ import { textToB64Url } from "./codec";
 import { trackSafely } from "../analytics/safety";
 
 export function registerGardensUi(ctx: BloomContext): void {
+const savedNote=(copy: string): string=>
+ ctx.saveHealthy?copy:copy+' Not saved yet.';
 const readDeletedGarden=(): any=>{
  try{const raw=JSON.parse(ctx.saveRepository.readSlot('bloom-deleted-garden')||'null');
   const g=raw&&raw.garden;
@@ -93,7 +95,7 @@ ctx.switchGarden = function switchGarden(id?: any){
  if(!ctx.activateGarden(id))return;
  ctx.pendingDeleteId=null;ctx.closeSheets();ctx.pluck(659);ctx.buzz(10);
  trackSafely('garden_switch',{count:ctx.gardenStore.gardens.length});
- ctx.toast(ctx.gardenName(),'torii');ctx.hint('Tap ripe crop')};
+ ctx.toast(savedNote(ctx.gardenName()),'torii');ctx.hint('Tap ripe crop')};
 ctx.duplicateGarden = function duplicateGarden(id?: any){
  const g=ctx.gardenStore.gardens.find((x?: any)=>x.id===id);if(!g)return;
  if(id===ctx.activeGardenId)ctx.save();
@@ -104,7 +106,7 @@ ctx.duplicateGarden = function duplicateGarden(id?: any){
  if(!nid)return;
  ctx.pendingDeleteId=null;ctx.closeSheets();
  trackSafely('garden_duplicate',{count:ctx.gardenStore.gardens.length});
- ctx.toast(ctx.gardenName()+' ready','sakura_sprout')};
+ ctx.toast(savedNote(ctx.gardenName()+' ready'),'sakura_sprout')};
 ctx.deleteGarden = function deleteGarden(id?: any){
  if(ctx.gardenStore.gardens.length<=1){ctx.toast('Keep one garden','signpost');return}
  const i=ctx.gardenStore.gardens.findIndex((g?: any)=>g.id===id);if(i<0)return;
@@ -123,8 +125,8 @@ ctx.deleteGarden = function deleteGarden(id?: any){
   ctx.activateGarden(next.id,true)}
  else ctx.persistGardens();
  ctx.renderGardens();trackSafely('garden_delete',{count:ctx.gardenStore.gardens.length});
- ctx.toast(ctx.gardenName(gone.state)+' deleted.'+
-  (undoSaved?' Undo below.':''),'signpost')};
+ ctx.toast(savedNote(ctx.gardenName(gone.state)+' deleted.'+
+  (undoSaved?' Undo below.':'')),'signpost')};
 ctx.undoDeleteGarden = function undoDeleteGarden(){
  const raw=readDeletedGarden();
  if(!raw){try{ctx.saveRepository.removeSlot('bloom-deleted-garden')}catch(e: any){console.error('[bloom] deleted-garden slot clear failed',e)}
@@ -144,7 +146,7 @@ ctx.undoDeleteGarden = function undoDeleteGarden(){
  ctx.persistGardens();
  if(raw.wasActive)ctx.activateGarden(raw.garden.id,true);
  ctx.renderGardens();trackSafely('garden_delete_undo',{count:ctx.gardenStore.gardens.length});
- ctx.toast(ctx.gardenName(raw.garden.state)+' is back','torii')};
+ ctx.toast(savedNote(ctx.gardenName(raw.garden.state)+' is back'),'torii')};
 ctx.ripeReminder = async function ripeReminder(){if(!('Notification' in window)){
   ctx.toast('Notes unavailable here','droplet');return}
  const perm=await Notification.requestPermission();
@@ -153,7 +155,7 @@ ctx.ripeReminder = async function ripeReminder(){if(!('Notification' in window))
  const at=next?.ripeAt ?? Date.now()+3600e3;ctx.S.ripeNoteAt=at;ctx.save();
  const delay=Math.max(1000,Math.min(at-Date.now(),2147483647));
  setTimeout(async()=>{try{const reg=await navigator.serviceWorker.ready;
-   reg.showNotification('Bloom',{body:'Some crops are ripe.',icon:'icon-192.png'})}
+   reg.showNotification('Bloom',{body:'Some crops are ripe.',icon:'icon-v2-192.png'})}
   catch(e: any){new Notification('Bloom',{body:'Some crops are ripe.'})}},delay);
  ctx.toast('Ripe note set','droplet')};
 }
@@ -166,7 +168,7 @@ ctx.FAMILY_COLORS = {flower:'#e58bb1',vegetable:'#7ba23f',fruit:'#e2703a',herb:'
 (document.getElementById('newGardenBtn') as any).onclick=()=>{
  const id=ctx.createGarden(undefined,undefined,'new');if(!id)return;
  ctx.pendingDeleteId=null;ctx.closeSheets();ctx.pluck(784);ctx.buzz(12);
- ctx.toast(ctx.gardenName()+' is ready. Rename it from the sign.','sakura_sprout');
+ ctx.toast(ctx.gardenName()+' is ready. Rename it from the sign.'+(ctx.saveHealthy?'':' Not saved yet.'),'sakura_sprout');
  ctx.hint('Tap ripe crop')};
 (document.getElementById('undoDeleteBtn') as any).onclick=ctx.undoDeleteGarden;
 (document.getElementById('notifyBtn') as any).onclick=ctx.ripeReminder;

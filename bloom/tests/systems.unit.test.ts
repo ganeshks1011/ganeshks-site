@@ -182,3 +182,37 @@ describe("request animals (PR-043)", () => {
     expect(/ANIMALS\[\d\]/.test(src("src/game/requests.ts"))).toBe(false);
   });
 });
+
+describe("P1 batch A gaps (PR-015/041)", () => {
+  test("nibble cut is exactly 0/10/20/30 even for corrupt counters", async () => {
+    const { nibbleLevel } = await import("../src/systems/pests");
+    expect([nibbleLevel({ nibble: 2.7 }), nibbleLevel({ nibble: -1 }),
+      nibbleLevel({ nibble: Number.NaN, nibbled: true }),
+      nibbleLevel({ nibble: 99 })]).toEqual([2, 0, 1, 3]);
+  });
+  test("unknown pest kind is recognised as unknown", async () => {
+    const { isPestKind } = await import("../src/systems/pests");
+    expect([isPestKind("rodent"), isPestKind("dragon"),
+      isPestKind(undefined)]).toEqual([true, false, false]);
+  });
+  test("profit floor clears cost for every plant, free seed included", async () => {
+    const { profitFloorFor } = await import("../src/systems/market");
+    const worst = Math.min(...Object.keys(CROPS)
+      .map((key) => profitFloorFor(key) - CROPS[key].cost));
+    expect(worst).toBeGreaterThanOrEqual(1);
+  });
+  test("buyLand validates the frontier choice before charging", () => {
+    expect(src("src/game/actions.ts")).toContain("isBuyableFrontier");
+  });
+  test("level_up fires on a tier crossing buy", () => {
+    expect(src("src/game/actions.ts")).toContain("track('level_up'");
+  });
+  test("Next rows route by kind, not label text", () => {
+    const actions = src("src/game/actions.ts");
+    expect(actions.includes("/request/.test(label)")).toBe(false);
+    expect(actions).toContain("row.kind==='milestone'");
+  });
+  test("bulk planting includes resting plots", () => {
+    expect(src("src/game/bulk.ts")).toContain("c.stage==='resting'");
+  });
+});

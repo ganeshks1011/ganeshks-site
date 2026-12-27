@@ -23,7 +23,9 @@ export function growthProgress(stage: string, plantedAt: number | undefined, rip
 export const MAX_GROW_MS = 48 * 3600e3;
 /** Real growth with a habitat/condition factor, never past 2 days. */
 export function cappedGrowMs(baseMs: number, factor: number): number {
-  return Math.min(MAX_GROW_MS, Math.round(baseMs * factor));
+  const safeBase = Number.isFinite(baseMs) && baseMs > 0 ? baseMs : 0;
+  const safeFactor = Number.isFinite(factor) && factor > 0 ? factor : 1;
+  return Math.min(MAX_GROW_MS, Math.round(safeBase * safeFactor));
 }
 /**
  * Dev-fast is enabled ONLY by the explicit local flag
@@ -42,7 +44,8 @@ export function devFastActive(): boolean {
 export function growMsFor(
   crop: Pick<CropDef, "unlock" | "grow">, factor: number, devFast: boolean,
 ): number {
-  return devFast
-    ? Math.round(crop.grow * factor)
-    : cappedGrowMs(realGrowMs(crop), factor);
+  const safeFactor = Number.isFinite(factor) && factor > 0 ? factor : 1;
+  return devFast && Number.isFinite(crop.grow) && crop.grow > 0
+    ? Math.round(crop.grow * safeFactor)
+    : cappedGrowMs(realGrowMs(crop), safeFactor);
 }

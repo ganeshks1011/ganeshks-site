@@ -405,3 +405,31 @@ describe("blink epoch regression", () => {
     expect(performance.now() - start).toBeLessThan(5);
   });
 });
+
+describe("P1 batch A gaps (PR-030/033/035)", () => {
+  test("resting favourite does not attract or hold an animal", () => {
+    const att = attraction("cat",
+      plots(14, [cell(0, 0, "shiso", "resting")]));
+    expect([att.score, att.state]).toEqual([0, "away"]);
+  });
+  test("gait does not advance while collision blocks movement", () => {
+    const cfg = animal("cat");
+    const cells = plots(14, [cell(0, 0, "shiso", "ripe")]);
+    const att = attraction("cat", cells);
+    let base = NOW;
+    while (activityAt(cfg, base, false) !== "walk") base += 6500;
+    const runtime = createAnimalRuntime(cfg, base);
+    const env = {
+      bounds: BOUNDS, decor: [], attraction: att, runtime,
+      now: base, resolve: (_b: unknown, pos: { x: number; y: number }) =>
+        ({ x: pos.x, y: pos.y }),
+    };
+    // Walk once so smooth position exists, then pin resolve in place.
+    stepAnimalSpot(cfg, runtime, base + 100, false, env as never);
+    const pinned = { ...runtime.smooth! };
+    const gaitBefore = runtime.gait;
+    env.resolve = () => ({ ...pinned });
+    const spot = stepAnimalSpot(cfg, runtime, base + 200, false, env as never);
+    expect([spot.speed, runtime.gait - gaitBefore]).toEqual([0, 0]);
+  });
+});

@@ -20,7 +20,9 @@ export function animalByKind(kind: string): any {
 }
 
 export function registerRequests(ctx: BloomContext): void {
-ctx.currentRequest = function currentRequest(){if(ctx.S.cells.length<10)return null;return ctx.REQUESTS[(ctx.S.requestIndex||0)%ctx.REQUESTS.length]};
+ctx.currentRequest = function currentRequest(){if(ctx.S.cells.length<10)return null;
+ const raw=Number(ctx.S.requestIndex)||0,n=ctx.REQUESTS.length;
+ return ctx.REQUESTS[((Math.floor(raw)%n)+n)%n]};
 ctx.requestReady = function requestReady(){const r=ctx.currentRequest();return!!(r&&r.check())};
 ctx.syncRequestBadge = function syncRequestBadge(){try{
  const ready=!ctx.visitMode&&ctx.requestReady();

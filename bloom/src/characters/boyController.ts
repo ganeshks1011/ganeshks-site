@@ -109,8 +109,12 @@ ctx.boyVisit = function boyVisit(cell?: any,kind?: any,cropKey?: any,options?: B
  return{queued:ctx.boy.queue.length+(ctx.boy.task?1:0),
   coalesced:result.coalesced,dropped:result.dropped.length}};
 ctx.boyStartNext = function boyStartNext(){if(!ctx.boy||ctx.boy.task||!ctx.boy.queue.length)return;
- const t=ctx.boy.queue.shift();ctx.boy.task=t;
- const cell=ctx.S.cells.find((c?: any)=>c.col===t.col&&c.row===t.row)||{col:t.col,row:t.row};
+ const t=ctx.boy.queue.shift();
+ const cell=ctx.S.cells.find((c?: any)=>c.col===t.col&&c.row===t.row);
+ // A cell deleted en route drops silently: no walk, tool or burst
+ // on empty coordinates (PR-030).
+ if(!cell){t.onDrop?.('invalid');ctx.boyStartNext();return}
+ ctx.boy.task=t;
  const stand=ctx.boyStandPoint(cell);t.stand=stand;t.centre=cellCentre(cell);
  const dist=Math.hypot(stand.x-ctx.boy.x,stand.y-ctx.boy.y);
  if(ctx.reduced||ctx.S.cam.z<.32){ctx.boy.x=stand.x;ctx.boy.y=stand.y;ctx.boy.path=[];
@@ -148,7 +152,7 @@ ctx.boyDoAction = function boyDoAction(){const t=ctx.boy.task;if(!t)return;
  ctx.drawBoyTool(t.kind,t.crop);
  ctx.boyView?.setActionProgress(0)};
 ctx.updateBoy = function updateBoy(dtMs?: any){if(!ctx.pixiReady)return;ctx.ensureBoy();if(!ctx.boy||!ctx.boyCont)return;
- const dt=Math.min(120,dtMs||16)/1000;
+ const dt=Math.max(0,Math.min(120,dtMs==null?16:dtMs))/1000;
  if(!ctx.boy.task)ctx.boyStartNext();
  let moving=false;
  ctx.boy.vx=ctx.boy.vx||0;ctx.boy.vy=ctx.boy.vy||0;
@@ -182,7 +186,7 @@ ctx.updateBoy = function updateBoy(dtMs?: any){if(!ctx.pixiReady)return;ctx.ensu
  if(ctx.boy.timeline&&ctx.boy.actionKind){
   const actingTask=ctx.boy.task;
   // Wall-clock beat: a long frame fires contact once, then settles.
-  const step=ctx.boy.timeline.advance(dtMs||0);
+  const step=ctx.boy.timeline.advance(dt*1000);
   ctx.boy.actionElapsed=step.elapsedMs;
   ctx.boy.action=Math.max(0,ctx.boy.timeline.timing.durationMs-step.elapsedMs);
   ctx.boyView.setActionProgress(step.elapsedMs);
@@ -198,9 +202,9 @@ ctx.updateBoy = function updateBoy(dtMs?: any){if(!ctx.pixiReady)return;ctx.ensu
  // Idle / celebrate / sleep state (PR-035/036).
  const nowMs=Date.now();
  if(moving||ctx.boy.task)ctx.boy.idleMs=0;
- else if(ctx.boy.celebrateMs<0)ctx.boy.idleMs+=Math.min(120,dtMs||0);
+ else if(ctx.boy.celebrateMs<0)ctx.boy.idleMs+=dt*1000;
  if(ctx.boy.celebrateMs>=0){
-  ctx.boy.celebrateMs+=Math.min(120,dtMs||0);
+  ctx.boy.celebrateMs+=dt*1000;
   if(ctx.boy.celebrateMs>=CELEBRATE_MS)ctx.boy.celebrateMs=-1}
  const pose: BoyPose=ctx.boy.actionKind?'acting'
   :ctx.boy.celebrateMs>=0?'celebrate'

@@ -44,10 +44,17 @@ export function seedCostFor(key: string, offer: MarketOffer | null): number {
 export function marketPremiumFor(key: string, offer: MarketOffer | null): number {
   return offer && offer.kind === "premium" && offer.crop === key ? 50 : 0;
 }
+/** A harvest never credits less than seed cost + 1 (PR-015), after
+ *  market, bonus and pest effects. One floor, shared by preview and
+ *  credit paths so they cannot drift apart. */
+export function profitFloorFor(key: string): number {
+  const crop = CROPS[key];
+  return crop ? Math.max(1, crop.cost + 1) : 0;
+}
 export function sellPriceForCrop(key: string, offer: MarketOffer | null): number {
   const crop = CROPS[key];
   if (!crop) return 0;
   // Preview matches the profit floor credited on harvest (PR-015).
-  return Math.max(crop.cost + 1,
+  return Math.max(profitFloorFor(key),
     Math.round(crop.sell * (1 + marketPremiumFor(key, offer) / 100)));
 }

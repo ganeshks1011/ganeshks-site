@@ -16,6 +16,11 @@ function bridge(): AnalyticsBridge | undefined {
   return { track: w.__bloomAnalytics?.track, screen: w.trackScreen };
 }
 export function track(name: AnalyticsEventName, params?: Record<string, unknown>): void {
+  // Dev-fast sessions send zero game analytics (PR-017); the inline
+  // page-view exclusion lives in index.html.
+  try {
+    if (localStorage.getItem("bloom-dev") === "1") return;
+  } catch { /* storage unavailable: fall through to the bridge */ }
   try { bridge()?.track?.(name, params); } catch { /* analytics never breaks play */ }
 }
 export function trackScreen(name: string): void {

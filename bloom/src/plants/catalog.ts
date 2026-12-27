@@ -133,6 +133,28 @@ export const COND_FILTER: Record<PlantCondition, string> = {pollinator:'Bees',se
  spacing:'Space',nitrogen:'Rich soil',companion:'Companions',rotation:'New soil',soilchem:'Soil colour'};
 export function needsText(c: CropDef): string{return c.needs==='pond'?'Needs pond':c.needs==='paddy'?'Needs rice paddy':
  c.needs==='irrigation'?'Needs channel nearby':''}
+/** How each soft condition may be described to the player (PR-023):
+ *  `science` lines may state the real mechanism, `game-rule` lines
+ *  must stay a plain preference, never a causal science claim. */
+export const COND_CLAIM: Record<PlantCondition, "science" | "game-rule"> = {
+  pollinator: "science", season: "science", shade: "science",
+  moist: "science", sun: "science", spacing: "science",
+  nitrogen: "science", companion: "game-rule", rotation: "science",
+  soilchem: "science",
+};
+/** Lowercase search haystack for one plant (PR-026): Japanese name,
+ *  gloss, family/group, condition and habitat words, plus any
+ *  favourite-animal names the caller supplies. Pure; the tray owns
+ *  matching and ranking. */
+export function plantSearchText(key: string, animalNames: readonly string[] = []): string {
+  const c = CROPS[key];
+  if (!c) return "";
+  return [key, c.name, glossOf(key), displayName(key), c.family,
+    groupLabel(groupOf(key)), c.cond ? COND_TEXT[c.cond] : "",
+    c.cond ? COND_SHORT[c.cond] : "", c.cond ? COND_FILTER[c.cond] : "",
+    needsText(c), c.needs || "", ...animalNames]
+    .join(" ").toLowerCase();
+}
 
 export { CROPS };
 export const PLANT_GROUPS = [["flower", "Flowers"], ["veg", "Vegetables"], ["fruit", "Fruits"], ["herb", "Herbs"], ["tree", "Trees"], ["water", "Water"]] as const;
@@ -185,7 +207,23 @@ export function validateCatalogue(): string[] {
     if (!crop.special && crop.sell * harvestsFor(key) <= crop.cost) {
       errors.push(`${key}: lifetime sell does not exceed seed cost`);
     }
+    if (!crop.name?.trim()) errors.push(`${key}: empty name`);
     if (!glossOf(key)) errors.push(`${key}: empty gloss`);
+    if (!GLOSS_EQUALS_NAME.has(key)
+      && glossOf(key).toLowerCase() === crop.name.toLowerCase()) {
+      errors.push(`${key}: gloss equals name outside the allowlist`);
+    }
+    if (!Number.isInteger(crop.unlock) || crop.unlock < 0
+      || crop.unlock > 100) {
+      errors.push(`${key}: unlock ${crop.unlock} outside 0-100 plots`);
+    }
+    if (!crop.science?.trim()) errors.push(`${key}: empty science line`);
+    if (crop.harvests !== harvestsFor(key)) {
+      errors.push(`${key}: harvests field disagrees with harvestsFor`);
+    }
+    if (crop.cond && !(crop.cond in COND_CLAIM)) {
+      errors.push(`${key}: condition ${crop.cond} has no claim class`);
+    }
     if (!GLOSS_EQUALS_NAME.has(key) && !displayName(key).includes(" \u00b7 ")) {
       errors.push(`${key}: display name lacks Name \u00b7 Gloss separation`);
     }

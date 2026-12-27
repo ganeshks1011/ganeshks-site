@@ -13,7 +13,7 @@ export function measureBuySignWidth(label: string): number {
 export interface BuySignProps {
   label: string; price: number; affordable: boolean; x: number; y: number; width: number;
 }
-/** BUY sign: UI, always above crops (z 90001), greyed when unaffordable. */
+/** BUY sign: UI, always above crops (z 90001), dimmed when unaffordable, price stays readable. */
 function buildBuySignView(props: BuySignProps) {
   const view = new PIXI.Container();
   view.label = "buySign";
@@ -33,12 +33,12 @@ function buildBuySignView(props: BuySignProps) {
   title.anchor.set(.5);
   title.position.set(0, 37);
   view.addChild(title);
-  view.alpha = props.affordable ? 1 : .62;
+  view.alpha = props.affordable ? 1 : .88;
   const price = new PIXI.Text({
     text: String(props.price),
     style: {
       fontFamily: "system-ui", fontSize: 20, fontWeight: "900",
-      fill: props.affordable ? 0x35241f : 0x8a7558,
+      fill: props.affordable ? 0x35241f : 0x5d4a33,
     },
   });
   price.anchor.set(0, .5);

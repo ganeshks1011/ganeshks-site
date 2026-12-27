@@ -15,7 +15,7 @@ const track: any = track__raw;
 export function registerOrderDaily(ctx: BloomContext): void {
 ctx.dailyBloom = function dailyBloom(i?: any){if(ctx.dailyState[i])return;const q: any=[i];let n=0;
  while(q.length){const j=q.pop();if(ctx.dailyState[j])continue;ctx.dailyState[j]=true;n++;
-  const b=ctx.dailyGrid.children[j];setTimeout(()=>{b.textContent='\u273f';b.classList.add('bloomed');ctx.pluck(587+n*36)},ctx.reduced?0:n*70);
+  const b=ctx.dailyGrid.children[j];setTimeout(()=>{b.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="#f4a9c0" stroke="#964732" stroke-width="1.6"><ellipse cx="12" cy="6" rx="3.4" ry="4.4"/><ellipse cx="12" cy="18" rx="3.4" ry="4.4"/><ellipse cx="6" cy="12" rx="4.4" ry="3.4"/><ellipse cx="18" cy="12" rx="4.4" ry="3.4"/></g><circle cx="12" cy="12" r="3" fill="#e9b842" stroke="#964732" stroke-width="1.6"/></svg>';b.classList.add('bloomed');ctx.pluck(587+n*36)},ctx.reduced?0:n*70);
   const r=Math.floor(j/4),c=j%4;[[1,0],[-1,0],[0,1],[0,-1]].forEach((d?: any)=>{const nr=r+d[0],nc=c+d[1];
    if(nr>=0&&nr<3&&nc>=0&&nc<4&&seeded(j*7+nr*3+nc)>.35)q.push(nr*4+nc)})}
  if(ctx.dailyState.every(Boolean))setTimeout(()=>ctx.toast('Bloomed','flowers'),500)}; // garden toy only: no daily packet, no appointment (PR-018)

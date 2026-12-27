@@ -102,7 +102,8 @@ export interface BloomContext {
   cloneState: (state: SaveState) => SaveState;
   gardenJson: any;
   gardenEntry: (garden: GardenEntry) => string;
-  persistGardens: () => void;
+  persistGardens: () => boolean;
+  saveHealthy: boolean;
   activeGarden: () => GardenEntry | null;
   normalizeState: (state: SaveState) => SaveState;
   visitMode: any;
@@ -112,7 +113,7 @@ export interface BloomContext {
   saveDirty: any;
   panSeenCache: any;
   withSaveBatch: <T>(fn: () => T) => T;
-  save: () => void;
+  save: () => boolean;
   activateGarden: (id: string, skipSave?: boolean) => boolean;
   uniqueGardenName: (base?: string, excludeId?: string) => string;
   createGarden: (state?: SaveState, name?: string, source?: string) => string | null;

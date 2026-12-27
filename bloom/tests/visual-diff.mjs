@@ -6,6 +6,9 @@
 //   node tests/visual-diff.mjs --update   accept current as baseline
 //   node tests/visual-diff.mjs --allow-missing
 //        pass with a warning while baselines are unapproved
+//   node tests/visual-diff.mjs --strict
+//        seeded-baseline gate: every current screenshot needs a
+//        baseline and vice versa (use once baselines are approved)
 //
 // Baselines are a human decision: run test:components, eyeball
 // tests/visual/, then --update and commit the baseline PNGs.
@@ -23,7 +26,8 @@ const baselineDir = join(root, "tests/visual-baseline");
 const diffDir = join(root, "tests/visual-diff");
 const THRESHOLD_RATIO = 0.001;
 const update = process.argv.includes("--update");
-const allowMissing = process.argv.includes("--allow-missing");
+const allowMissing = process.argv.includes("--allow-missing")
+  && !process.argv.includes("--strict");
 
 function pngs(dir) {
   if (!existsSync(dir)) return [];
@@ -121,6 +125,7 @@ for (const name of current) {
   }
 }
 console.log(failures
-  ? `visual-diff: ${failures} failure(s)`
+  ? `visual-diff: ${failures} failure(s) `
+    + `(${baseline.length} baselines, ${current.length} current)`
   : `visual-diff: ${baseline.length} images within threshold`);
 process.exit(failures ? 1 : 0);

@@ -21,7 +21,13 @@ ctx.VW = 390;
 ctx.VH = 844;
 ctx.DPR = 1;
 ctx.safeBandCache = null;
-ctx.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+ctx.reduced = reducedMotion.matches;
+// PR-087: honour the preference live, not only at boot.
+ctx.listen(reducedMotion, 'change', (event: MediaQueryListEvent) => {
+  ctx.reduced = event.matches;
+  ctx.draw();
+});
 ctx.listen(window, 'resize',ctx.resize);
 ctx.listen(window, 'orientationchange',()=>setTimeout(ctx.resize,60));
 ctx.listen(window, 'load',ctx.resize);

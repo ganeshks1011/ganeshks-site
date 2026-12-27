@@ -14,7 +14,10 @@ import { createGardenSign, measureGardenSignWidth } from "../garden/components/G
 import { createBuySign, measureBuySignWidth } from "../garden/components/BuySign";
 import { createWaterPlot } from "../garden/components/WaterPlot";
 import { createDecorSprite } from "../garden/components/DecorSprite";
-import { createPestWarning, drawProgressPetals } from "../garden/components/Indicator";
+import {
+  createDropletBadge, createHarvestPips, createPestWarning,
+  createRipeGlow, drawProgressPetals,
+} from "../garden/components/Indicator";
 import {
   BASKET_HEIGHT, BASKET_WIDTH, BOY_SPRITE_HEIGHT, BOY_SPRITE_WIDTH,
   BASKET_OFFSET_X, CELEBRATE_ARM_WIDTH, CELEBRATE_HAND_SPAN,
@@ -27,27 +30,10 @@ import { BOY_ACTION_TIMING } from "../characters/boyAction";
 import type { BoyPose } from "../characters/boyAction";
 import { makePixelSprites } from "../characters/pixelSprites";
 import { CROPS, PLANT_GROUPS, groupOf, displayName, isPerennial } from "../plants/catalog";
-import { iconHTML } from "../assets/atlas";
+import { buildUICards } from "./uiCards";
+import { createDogView } from "../characters/components/Dog";
 import { cellCentre, CROP_BASE_Y } from "../geometry";
 import type { Cell, CellType, Stage } from "../types";
-import { createCoinPill } from "../ui/components/CoinPill";
-import { createLevelBadge } from "../ui/components/LevelBadge";
-import { createMarketBadge } from "../ui/components/MarketBadge";
-import { createSeedButton } from "../ui/components/SeedButton";
-import { createModeBelt } from "../ui/components/ModeBelt";
-import type { BoyMode } from "../ui/components/ModeBelt";
-import { createBulkButton } from "../ui/components/BulkButton";
-import { createToast } from "../ui/components/Toast";
-import { createBottomSheet } from "../ui/components/BottomSheet";
-import { createSeedCard } from "../ui/components/SeedCard";
-import { createSeedDetail } from "../ui/components/SeedDetail";
-import { createSeedTray } from "../ui/components/SeedTray";
-import { createMenuGrid } from "../ui/components/MenuGrid";
-import { createZoomControls } from "../ui/components/ZoomControls";
-import { GROW_LABELS } from "../systems/growth";
-import { PEST_DEFS } from "../systems/pests";
-import { encodeVisitSnapshot, decodeVisitSnapshot } from "../save/codec";
-import { freshState } from "../state/land";
 
 const params = new URLSearchParams(location.search);
 const reduced = params.get("motion") === "reduce" ||
@@ -99,141 +85,6 @@ function note(parent: HTMLElement, text: string): void {
 root.innerHTML = `<h1>Bloom components</h1>
 <p class="sub">Animated visual tests · mobile width · ${reduced ? "reduced motion" : "motion on"}</p>
 <p class="log" id="galleryLog" role="status"></p>`;
-
-// ---------- UI components (DOM) ----------
-function buildUI(): void {
-  const hud = card("CoinPill · LevelBadge · MarketBadge", "hud");
-  const hudRow = row(hud, true);
-  const coins = createCoinPill({ coins: 60 });
-  hudRow.appendChild(coins.element);
-  const level = createLevelBadge(
-    { level: 3, plots: 25, nextPlots: 36, seals: [true, true, false, false], progress: .45 },
-    { onTap: () => log("LevelBadge tapped") },
-  );
-  hudRow.appendChild(level.element);
-  const market = createMarketBadge(
-    { sprite: CROPS.ichigo.sprite, kind: "discount", timeLeft: "12:34",
-      ariaLabel: "Market: Ichigo seeds 40% off", urgent: false },
-    { onTap: () => log("MarketBadge tapped") },
-  );
-  hudRow.appendChild(market.element);
-  const premium = createMarketBadge(
-    { sprite: CROPS.kabocha.sprite, kind: "premium", timeLeft: "2:59",
-      ariaLabel: "Market: Kabocha ripe sells 50% more", urgent: true },
-    { onTap: () => log("MarketBadge premium tapped") },
-  );
-  hudRow.appendChild(premium.element);
-  animate((t) => {
-    coins.update({ coins: 60 + Math.floor(t / 900) % 40 });
-    market.update({ sprite: CROPS.ichigo.sprite, kind: "discount",
-      timeLeft: "12:" + String(59 - Math.floor(t / 1000) % 60).padStart(2, "0"),
-      ariaLabel: "Market: Ichigo seeds 40% off", urgent: false });
-    premium.element.style.transform = reduced ? "" :
-      `scale(${1 + Math.sin(t / 180) * .04})`;
-  });
-
-  const dock = card("SeedButton · ModeBelt · BulkButton · ZoomControls", "dock");
-  const dockRow = row(dock, true);
-  dockRow.appendChild(createSeedButton(
-    { sprite: CROPS.ichigo.sprite, name: "Ichigo", costLabel: "12" },
-    { onTap: () => log("SeedButton tapped") },
-  ).element);
-  let mode: BoyMode = "sow";
-  const belt = createModeBelt(
-    { mode, suggested: "water", counts: { sow: 3, water: 2, harvest: 1 },
-      sowLabel: "Sow", waterLabel: "Water", harvestLabel: "Harvest",
-      otherEmpty: { count: 1, kind: "pond" } },
-    { onMode: (next) => { mode = next; log("Mode " + next);
-      belt.update({ mode, suggested: "water", counts: { sow: 3, water: 2, harvest: 1 },
-        sowLabel: "Sow", waterLabel: "Water", harvestLabel: "Harvest",
-        otherEmpty: { count: 1, kind: "pond" } }); } },
-  );
-  dockRow.appendChild(belt.element);
-  dockRow.appendChild(createBulkButton(
-    { icon: "basket", label: "All", visible: true, ariaLabel: "Harvest all" },
-    { onTap: () => log("BulkButton tapped") },
-  ).element);
-  const zoom = createZoomControls(
-    { canZoomIn: true, canZoomOut: false },
-    { onZoomIn: () => log("Zoom in"), onZoomOut: () => log("Zoom out") },
-  );
-  dockRow.appendChild(zoom.element);
-
-  const toastCard = card("Toast", "toast");
-  const toast = createToast({ text: "Ichigo ripe", icon: "ichigo", shown: true });
-  toastCard.appendChild(toast.element);
-  const toast2 = createToast({ text: "+24 coins", icon: "coin", shown: true });
-  toastCard.appendChild(toast2.element);
-  animate((t) => {
-    const phase = Math.floor(t / 1600) % 2;
-    toast.update({ text: "Ichigo ripe", icon: "ichigo", shown: phase === 0 });
-    toast2.update({ text: "+24 coins", icon: "coin", shown: phase === 1 });
-  });
-
-  const sheetCard = card("BottomSheet", "sheet");
-  const sheet = createBottomSheet(
-    { title: "Seeds", open: true, bodyHTML: "<p class='note'>Sheet body. Tap close, then reopen.</p>" },
-    { onClose: () => { sheet.element.classList.add("closed"); log("Sheet closed"); } },
-  );
-  sheet.element.classList.add("sheetDemo");
-  sheetCard.appendChild(sheet.element);
-  const reopen = document.createElement("button");
-  reopen.className = "toggle";
-  reopen.textContent = "Reopen sheet";
-  reopen.onclick = () => { sheet.element.classList.remove("closed"); log("Sheet open"); };
-  sheetCard.appendChild(reopen);
-
-  const trayCard = card("SeedTray · SeedCard · SeedDetail", "seed-tray");
-  const detail = createSeedDetail(
-    { sprite: CROPS.ichigo.sprite, name: displayName("ichigo"),
-      priceHTML: "12 → 34", metaHTML: "Ripe 3m", favourite: true,
-      canAct: true, actionLabel: "Plant" },
-    { onFavourite: () => log("Favourite toggled"),
-      onAction: () => log("Plant tapped") },
-  );
-  trayCard.appendChild(detail.element);
-  const tray = createSeedTray({ label: "Seeds" });
-  tray.grid.classList.add("seedGrid");
-  trayCard.appendChild(tray.element);
-  for (const key of ["ichigo", "ajisai", "kabocha", "wildflower", "lotus", "rice", "sakura_crop", "mikan"]) {
-    const crop = CROPS[key];
-    if (!crop) continue;
-    const seedCard = createSeedCard(
-      { key, sprite: crop.sprite, ariaLabel: displayName(key),
-        stateClass: "seedCard" + (key === "ichigo" ? " current" : ""),
-        badgeTopLeftHTML: iconHTML("droplet", 15, true),
-        metaHTML: iconHTML("coin", 12, true) + `<span>${crop.cost}→${crop.sell}</span>` },
-      { onSelect: () => log("Seed " + key),
-        onDetail: () => log("Seed detail " + key) },
-    );
-    tray.grid.appendChild(seedCard.element);
-  }
-
-  const menuCard = card("MenuGrid", "menu");
-  const menu = createMenuGrid(
-    { items: [
-      { id: "gardens", labelHTML: iconHTML("torii", 26) + "Gardens" },
-      { id: "postcard", labelHTML: iconHTML("sakura_sprout", 26) + "Postcard" },
-      { id: "music", labelHTML: iconHTML("lantern", 26) + "Music" },
-      { id: "save", labelHTML: iconHTML("signpost", 26) + "Save file" },
-    ] },
-    { onItem: (id) => log("Menu " + id) },
-  );
-  menu.element.classList.add("menuGrid");
-  menuCard.appendChild(menu.element);
-
-  const systems = card("Systems: growth · pests · save codec", "systems");
-  note(systems, "Growth: " + GROW_LABELS.join(" · "));
-  note(systems, "Pests: " + Object.values(PEST_DEFS).map((p) => p.name).join(" · "));
-  const snapshot = {
-    v: 4, name: "Gallery garden", n: "gallery", land: 9, species: 3,
-    cells: freshState(0).cells.map((c) =>
-      [c.col, c.row, c.crop, c.stage, "soil"] as [number, number, string | null, string, string]),
-  };
-  const encoded = encodeVisitSnapshot(snapshot);
-  const decoded = decodeVisitSnapshot(encoded);
-  note(systems, `Visit link payload ${encoded.length} chars · roundtrip ${decoded?.name === snapshot.name ? "ok" : "FAILED"}`);
-}
 
 // ---------- Pixi components ----------
 const TEX: TextureRegistry = {};
@@ -475,10 +326,21 @@ async function buildGardenComponents(): Promise<void> {
     { label: "BUY PLOT", price: 1810, affordable: false, x: 268, y: 300,
       width: measureBuySignWidth("BUY PLOT") },
   ).view);
+  // Indicator factories in isolation (PR-093 gallery coverage).
+  const dropletBadge = createDropletBadge(spriteMaker);
+  dropletBadge.ring.position.set(320, 150);
+  dropletBadge.droplet.position.set(320, 150);
+  app.stage.addChild(dropletBadge.ring, dropletBadge.droplet);
+  const glow = createRipeGlow();
+  glow.position.set(320, 196);
+  app.stage.addChild(glow);
+  const pips = createHarvestPips(5, 3);
+  pips.position.set(320, 216);
+  app.stage.addChild(pips);
   for (const [text, x, y] of [
     ["Soil", 62, 92], ["Crop", 160, 92], ["Pond", 258, 92], ["Frontier", 338, 92],
     ["Paddy", 62, 184], ["Channel", 160, 184], ["Decor", 300, 184],
-    ["GardenSign", 104, 296], ["BuySign", 332, 268],
+    ["GardenSign", 104, 296], ["BuySign", 332, 268], ["Indicators", 320, 238],
   ] as const) app.stage.addChild(label(text, x, y));
 }
 
@@ -650,7 +512,7 @@ async function buildCharacters(): Promise<void> {
     "animals",
   );
   const kinds = ANIMALS.map((animal) => animal.kind);
-  const animalApp = await makeCanvas(animalSection, 382, 44 + kinds.length * 66, "animal-states");
+  const animalApp = await makeCanvas(animalSection, 382, 44 + (kinds.length + 1) * 66, "animal-states");
   const animalStates = [
     "idle", "walk", "run", "sniff", "graze", "sit", "sleep",
     "follow", "attracted", "deterrent", "collision",
@@ -703,6 +565,28 @@ async function buildCharacters(): Promise<void> {
       }
     });
   });
+  // Resident dog through its own factory (PR-093 gallery coverage):
+  // always present, follows the boy, both facings.
+  const dogCfg = ANIMALS.find((animal) => animal.kind === "dog")!;
+  const dogY = 76 + kinds.length * 66;
+  animalApp.stage.addChild(label("dog (resident)", 34, dogY - 18, 10));
+  const residentDogs = [1, -1].map((face, index) => {
+    const dog = createDogView(TEX, {
+      pose: "idle", face: face as -1 | 1,
+      scale: dogCfg.scale, x: 120 + index * 90, y: dogY,
+      width: 42 * dogCfg.scale,
+    });
+    animalApp.stage.addChild(dog.view);
+    animalApp.stage.addChild(label(face === 1 ? "face +1" : "face -1",
+      120 + index * 90, dogY + 8, 9));
+    return dog;
+  });
+  Object.defineProperty(window, "__galleryDog", {
+    configurable: true,
+    get: () => residentDogs.map((dog) => ({
+      face: dog.face, destroyed: dog.isDestroyed,
+    })),
+  });
   animate((t) => {
     for (const item of views) {
       const moving = ["walk", "run", "follow", "collision"].includes(item.state);
@@ -728,7 +612,7 @@ async function buildCharacters(): Promise<void> {
 }
 
 async function boot(): Promise<void> {
-  buildUI();
+  buildUICards({ card, row, note, animate, log, reduced });
   await Assets.init({ manifest: "manifest.json", basePath: "assets/" });
   const preload = await Assets.loadBundle("preload");
   const gameplay = await Assets.loadBundle("gameplay");

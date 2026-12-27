@@ -10,9 +10,11 @@ export const ANALYTICS_OPT_OUT_KEY = "bloom-analytics";
 
 export type AnalyticsConsent = "unknown" | "granted" | "denied";
 
-export const ALLOWED_EVENTS: ReadonlySet<string> = new Set([
-  "session_start", "session_end", "heartbeat", "screen_time",
-  "page_view", "analytics_on", "plant", "harvest", "buy_plot",
+// PR-122/123: no heartbeat/screen_time/session_end events and no
+// session-length params. Session length is not a goal, and a 30s
+// heartbeat would evict loop events from the offline queue.
+export const ALLOWED_EVENT_NAMES = [
+  "session_start", "page_view", "analytics_on", "plant", "harvest", "buy_plot",
   "level_up", "level_view", "discovery", "animal_visit", "share",
   "install", "install_prompt", "install_choice", "market",
   "market_rotate", "market_action", "market_tap",
@@ -23,12 +25,14 @@ export const ALLOWED_EVENTS: ReadonlySet<string> = new Set([
   "load_preview", "load_error", "load_replace", "load_undo",
   "load_new_garden", "postcard_preview", "postcard_download",
   "clear_plot", "clear_plot_undo",
-]);
+] as const;
+export type AnalyticsEventName = typeof ALLOWED_EVENT_NAMES[number];
+export const ALLOWED_EVENTS: ReadonlySet<string> =
+  new Set(ALLOWED_EVENT_NAMES);
 
 const NUMBER_PARAMS: ReadonlySet<string> = new Set([
   "value", "chain", "cost", "plots", "price", "level", "length",
-  "count", "url_length", "qr_modules", "seconds", "visible_seconds",
-  "engagement_seconds", "session_seconds",
+  "count", "url_length", "qr_modules",
 ]);
 const BOOLEAN_PARAMS: ReadonlySet<string> = new Set([
   "major", "manual", "on", "compressed", "qr", "standalone",
@@ -45,18 +49,13 @@ const STRING_PARAMS: ReadonlySet<string> = new Set([
 const SLUG = /^[a-z0-9][a-z0-9 _-]{0,39}$/i;
 const FORBIDDEN_VALUE = /[#?]|https?:|#(?:b|backup|visit|v|gift|pollen)=/i;
 const MAX_NUMBER = 1e9;
-// PR-123 guardrail: session length is not a goal, so time params
-// are capped at 10 minutes and heartbeat stops there too (inline
-// transport mirrors this). No metric rewards longer sessions.
+// Kept for callers/tests that referenced the old cap; session-time
+// params are now dropped outright, which is stricter than capping.
 export const MAX_SESSION_SECONDS = 600;
-const SESSION_SECOND_PARAMS: ReadonlySet<string> = new Set([
-  "seconds", "visible_seconds", "engagement_seconds",
-  "session_seconds",
-]);
 
 export type AnalyticsParams = Record<string, number | boolean | string>;
 export interface SafeAnalyticsEvent {
-  name: string;
+  name: AnalyticsEventName;
   params: AnalyticsParams;
 }
 
@@ -65,15 +64,14 @@ export function sanitizeAnalyticsEvent(
   params?: Record<string, unknown>,
 ): SafeAnalyticsEvent | null {
   if (!ALLOWED_EVENTS.has(name)) return null;
+  const eventName = name as AnalyticsEventName;
   const clean: AnalyticsParams = {};
   for (const [key, value] of Object.entries(params ?? {})) {
     if (key === "page_path") {
       if (value === "/bloom/") clean.page_path = "/bloom/";
     } else if (NUMBER_PARAMS.has(key)
       && typeof value === "number" && Number.isFinite(value)) {
-      const cap = SESSION_SECOND_PARAMS.has(key)
-        ? MAX_SESSION_SECONDS : MAX_NUMBER;
-      clean[key] = Math.max(0, Math.min(cap, value));
+      clean[key] = Math.max(0, Math.min(MAX_NUMBER, value));
     } else if (BOOLEAN_PARAMS.has(key) && typeof value === "boolean") {
       clean[key] = value;
     } else if (STRING_PARAMS.has(key) && typeof value === "string"
@@ -82,7 +80,7 @@ export function sanitizeAnalyticsEvent(
     }
     // Anything else is dropped, never forwarded.
   }
-  return { name, params: clean };
+  return { name: eventName, params: clean };
 }
 
 export interface ConsentStorage {
@@ -107,22 +105,41 @@ export function writeAnalyticsConsent(
   storage.set(ANALYTICS_OPT_OUT_KEY, consent === "denied" ? "off" : "on");
 }
 
+/**
+ * GPC is an opt-out signal: it denies unless the player has
+ * explicitly granted consent in the menu (stored "on").
+ */
+export function resolveAnalyticsConsent(
+  storage: ConsentStorage,
+  globalPrivacyControl: boolean,
+): AnalyticsConsent {
+  const stored = readAnalyticsConsent(storage);
+  if (globalPrivacyControl && stored !== "granted") return "denied";
+  return stored;
+}
+
 /** Sending needs an id AND explicit consent; today id is empty. */
 export function canSendAnalytics(input: {
   measurementId: string;
   consent: AnalyticsConsent;
   dev: boolean;
+  globalPrivacyControl?: boolean;
 }): boolean {
+  if (input.globalPrivacyControl && input.consent !== "granted") {
+    return false;
+  }
   return input.measurementId.length > 0
     && input.consent === "granted" && !input.dev;
 }
 
 function browserConsent(): AnalyticsConsent {
+  const gpc = (navigator as { globalPrivacyControl?: boolean })
+    .globalPrivacyControl === true;
   try {
-    return readAnalyticsConsent({
+    return resolveAnalyticsConsent({
       get: (key) => localStorage.getItem(key),
       set: (key, value) => localStorage.setItem(key, value),
-    });
+    }, gpc);
   } catch {
     return "denied"; // storage denied: treat as no consent
   }
@@ -134,7 +151,7 @@ function browserConsent(): AnalyticsConsent {
  * nothing leaves the device.
  */
 export function trackSafely(
-  name: string,
+  name: AnalyticsEventName,
   params?: Record<string, unknown>,
 ): boolean {
   if (browserConsent() === "denied") return false;

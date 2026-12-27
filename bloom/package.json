@@ -10,10 +10,16 @@
     "dev": "vite",
     "preview": "vite preview",
     "test:components": "node tests/components.e2e.cjs",
-    "test:unit": "bun test tests/characters.unit.test.ts tests/plants-state.unit.test.ts tests/save.unit.test.ts tests/systems.unit.test.ts tests/platform.unit.test.ts",
+    "test:unit": "bun test tests/characters.unit.test.ts tests/plants-state.unit.test.ts tests/save.unit.test.ts tests/systems.unit.test.ts tests/platform.unit.test.ts tests/core.unit.test.ts tests/arch.unit.test.ts",
     "ci": "node scripts/ci-gates.mjs",
     "visual:diff": "node tests/visual-diff.mjs",
-    "visual:update": "node tests/visual-diff.mjs --update"
+    "visual:update": "node tests/visual-diff.mjs --update",
+    "test:coverage": "bun test --coverage tests/characters.unit.test.ts tests/plants-state.unit.test.ts tests/save.unit.test.ts tests/systems.unit.test.ts tests/platform.unit.test.ts tests/core.unit.test.ts tests/arch.unit.test.ts",
+    "audit": "node scripts/arch-audit.mjs",
+    "deploy:check": "node scripts/deploy-check.mjs",
+    "bump-build": "node scripts/bump-build.mjs",
+    "discovery": "bun scripts/discovery-audit.ts --check",
+    "playtest:check": "node scripts/playtest-record.mjs"
   },
   "version": "1.0.0",
   "type": "module",

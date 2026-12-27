@@ -228,3 +228,25 @@ delivery report and a durable review file (boy:
 `plan/tech/BOY-SPRITE-REVIEW.md`, rounds 4.8 → 6.6/10 after the
 b20261227-7 clean-variant redraw). Unit/e2e/visual gates prove
 behaviour; the reviewer loop proves it looks right.
+
+## Quality gates (PR-090..110)
+
+`npm run ci` (`scripts/ci-gates.mjs`) is the single gate list,
+local == CI: arch, typecheck, build-check, discovery, unit, e2e,
+components, platform, visual-diff. `scripts/arch-audit.mjs` holds
+the ratchets: `any`/`__raw`/boundary-import/timer-site counts may
+shrink, never grow; new modules start clean; dependency admission
+(PR-092), no agent surface (PR-099), no FOMO copy (PR-143) and
+gallery factory coverage (PR-093) are hard bans. Lower a baseline
+in the same change that cleans a module. `scripts/deploy-check.mjs`
+extends build freshness to bundle/assets/SW/precache (PR-101);
+`scripts/bump-build.mjs` bumps the build tag in all four homes
+(PR-106, dry-run by default). Visual baselines stay advisory
+(`--allow-missing`) until a human reviews `tests/visual/` and
+seeds them; then `--strict` is the gate (PR-103). Discovery per
+level: `scripts/discovery-audit.ts` -> `plan/tech/DISCOVERY-AUDIT.md`
+(PR-164). Proposal and playtest templates:
+`plan/tech/PROPOSAL-TEMPLATE.md` (PR-165),
+`plan/tech/PLAYTEST-RECORD-TEMPLATE.md` (PR-107/109/171, validated
+by `scripts/playtest-record.mjs`). Gallery UI cards live in
+`src/gallery/uiCards.ts`; Pixi cards in `src/gallery/main.ts`.

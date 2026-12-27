@@ -42,7 +42,7 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
     ov.poly(flat).stroke({ width: 5, color: 0x986344, alpha: .9 });
   }
   // checker tint so neighbouring plots read as separate diamonds, not one deck
-  g.poly(flat).fill({ color: (cell.col + cell.row) % 2 ? 0xf6e5bd : 0x39251f, alpha: .15 });
+  g.poly(flat).fill({ color: (cell.col + cell.row) % 2 ? 0xf6e5bd : 0x39251f, alpha: .18 });
   view.addChild(g);
   if (ct === "soil" || ct === "irrigation") {
     const variant = ["soil_a", "soil_b", "soil_c", "soil_d"]
@@ -59,9 +59,9 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
       const bx = pts[1][0] + (pts[2][0] - pts[1][0]) * t, by = pts[1][1] + (pts[2][1] - pts[1][1]) * t;
       const ix = (bx - ax) * .07, iy = (by - ay) * .07;
       ov.moveTo(ax + ix, ay + iy).lineTo(bx - ix, by - iy)
-        .stroke({ width: 2.8, color: 0x4a3120, alpha: .38 });
+        .stroke({ width: 2.8, color: 0x4a3120, alpha: .22 });
       ov.moveTo(ax + ix, ay + iy + 2.8).lineTo(bx - ix, by - iy + 2.8)
-        .stroke({ width: 1.4, color: 0xc79a63, alpha: .32 });
+        .stroke({ width: 1.4, color: 0xc79a63, alpha: .18 });
     }
     for (let i = 0; i < 14; i++) {
       const a = seeded(cell.col * 41 + cell.row * 7 + i * 3);

@@ -15,7 +15,7 @@ const CROPS: any = CROPS__raw;
 const displayName: any = displayName__raw;
 import { priceFor as priceFor__raw } from "../state/land";
 const priceFor: any = priceFor__raw;
-import { marketOfferAt as marketOfferAt__raw, seedCostFor as seedCostFor__raw, marketPremiumFor as marketPremiumFor__raw, sellPriceForCrop as sellPriceForCrop__raw } from "../systems/market";
+import { profitFloorFor, marketOfferAt as marketOfferAt__raw, seedCostFor as seedCostFor__raw, marketPremiumFor as marketPremiumFor__raw, sellPriceForCrop as sellPriceForCrop__raw } from "../systems/market";
 const marketOfferAt: any = marketOfferAt__raw;
 const seedCostFor: any = seedCostFor__raw;
 const marketPremiumFor: any = marketPremiumFor__raw;
@@ -59,7 +59,7 @@ ctx.baseSellValue = function baseSellValue(cell?: any){const b=ctx.bonusBreakdow
  return Math.min(Math.round(CROPS[cell.crop].sell*(1+b.total/100)*(1+ctx.marketPremium(cell.crop)/100)),
   Math.round(CROPS[cell.crop].sell*2.1))};
 ctx.sellValue = function sellValue(cell?: any){const base=ctx.baseSellValue(cell),cut=nibbleCut(cell);
- const floor=Math.max(1,CROPS[cell.crop].cost+1); // never zero, always profit
+ const floor=profitFloorFor(cell.crop); // single floor owner (PR-015)
  return Math.max(floor,Math.round(base*(1-cut/100)))};
 ctx.marketOffer = function marketOffer(now?: any){now=now||Date.now();
  const key=ctx.S.cells.length+'|'+(ctx.S.grownEver||[]).length;
@@ -72,7 +72,7 @@ ctx.marketPremium = function marketPremium(k?: any){return marketPremiumFor(k,ct
 ctx.sellPriceFor = function sellPriceFor(k?: any){return sellPriceForCrop(k,ctx.marketOffer())};
 ctx.priceLine = function priceLine(k?: any){const c=CROPS[k],buy=ctx.seedCost(k),sell=ctx.sellPriceFor(k);
  return 'Seed '+iconHTML('coin',16,true)+' '+buy+' \u00b7 Sells '+
-  iconHTML('basket',18,true)+' '+sell+(c.harvests>1?' each<br>'+c.harvests+' harvests \u00b7 '+(sell*c.harvests)+' in all':'')};
+  iconHTML('basket',18,true)+' '+sell+(c.harvests>1?' each<br>'+c.harvests+' harvests':'')};
 ctx.syncMarket = function syncMarket(){const o=ctx.marketOffer(),b=ctx._marketBtn||(ctx._marketBtn=(document.getElementById('marketBtn') as any));if(!b)return;
  if(!o){updateMarketBadge(b,null);return}
  if(ctx.marketWinSeen!==null&&ctx.marketWinSeen!==o.win){
@@ -91,7 +91,7 @@ ctx.showMarket = function showMarket(){const o=ctx.marketOffer();if(!o)return;co
  const deal=(base?: any,now?: any)=>now!==base?'<s>'+base+'</s> \u2192 <b>'+now+'</b>':'<b>'+now+'</b>';
  const price=iconHTML('coin',20,true)+' '+deal(c.cost,ctx.seedCost(o.crop))+
   ' \u00b7 '+iconHTML('basket',20,true)+' '+deal(c.sell,ctx.sellPriceFor(o.crop))+
-  (c.harvests>1?' \u00d7'+c.harvests+' = '+(ctx.sellPriceFor(o.crop)*c.harvests):'')+
+  (c.harvests>1?' each \u00b7 '+c.harvests+' harvests':'')+
   (ripeN?' \u00b7 '+ripeN+' ripe':'');
  const note=o.kind==='discount'?'Seeds cost less for a while. Ripe in '+growLabel(c)+'.'
   :ripeN?ripeN+' ripe here. Ripe '+c.name+' sells for more for a while.'

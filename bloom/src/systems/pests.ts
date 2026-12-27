@@ -15,8 +15,17 @@ export const PEST_GAIT: Record<PestKind, { bob: number; rate: number }> = {
   bird: { bob: 3.4, rate: 1 / 200 }, snail: { bob: .5, rate: 1 / 700 },
   boar: { bob: 2.8, rate: 1 / 260 },
 };
+export function isPestKind(value: unknown): value is PestKind {
+  return typeof value === "string" && value in PEST_DEFS;
+}
+/** Nibble level is exactly 0-3 (cut 0/10/20/30%, PR-041): corrupt
+ *  fractional, negative or non-finite counters clamp, never leak a
+ *  27% or NaN cut into the sell price. */
 export function nibbleLevel(cell: Pick<Cell, "nibble" | "nibbled">): number {
-  return Math.max(0, Math.min(3, cell.nibble || (cell.nibbled ? 1 : 0)));
+  const raw = cell.nibble;
+  const level = typeof raw === "number" && Number.isFinite(raw)
+    ? Math.floor(raw) : (cell.nibbled ? 1 : 0);
+  return Math.max(0, Math.min(3, level));
 }
 export function nibbleCut(cell: Pick<Cell, "nibble" | "nibbled">): number { return nibbleLevel(cell) * 10; }
 export function pestHash(str: string): number {

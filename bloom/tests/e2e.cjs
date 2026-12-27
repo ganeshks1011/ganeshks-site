@@ -65,6 +65,45 @@ function check(module, name, pass, detail = "") {
     hintBox.w <= 280 && hintBox.ringW >= 54 && hintBox.marketHidden === "hidden",
     JSON.stringify(hintBox));
 
+  // clarity budgets (PR-143): garden is the hero at rest.
+  const budgets = await page.evaluate(() => {
+    const area = (el) => {
+      if (!el) return 0;
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return style.display === "none" || style.visibility === "hidden"
+        ? 0 : r.width * r.height;
+    };
+    const chrome = area(document.querySelector(".hud"))
+      + area(document.getElementById("bottom"));
+    const words = [".hud", "#bottom", "#firstHint"]
+      .map((sel) => document.querySelector(sel)?.innerText || "")
+      .join(" ").split(/\s+/).filter(Boolean).length;
+    return { chromeRatio: chrome / (innerWidth * innerHeight), words };
+  });
+  check("ui", "HUD+chrome <=25% of viewport at rest (PR-143)",
+    budgets.chromeRatio <= 0.25, JSON.stringify(budgets));
+  check("ui", "first-screen words <=20 (PR-143)",
+    budgets.words <= 20, `words=${budgets.words}`);
+  // animation frame budget, headless only (PR-142): median rAF delta.
+  // Device fps remains owed (PR-151); swiftshader is not a phone.
+  // Best median of 3 windows: shared-CPU swiftshader cadence is
+  // noisy under parallel load; device fps remains the real gate.
+  const frameMs = await page.evaluate(async () => {
+    const sample = () => new Promise((resolve) => {
+      const deltas = []; let last = performance.now();
+      const step = (now) => { deltas.push(now - last); last = now;
+        if (deltas.length >= 90) { deltas.splice(0, 30);
+          deltas.sort((a, b) => a - b);
+          resolve(deltas[Math.floor(deltas.length / 2)]);
+        } else requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+    return Math.min(await sample(), await sample(), await sample());
+  });
+  check("ui", "swiftshader frame cadence regression guard <=350ms (PR-142, device fps owed)",
+    frameMs <= 350, `median=${frameMs.toFixed(1)}ms`);
+
   // game: state, plant/water/harvest/buy loop in isolated garden
   const game = await page.evaluate(async () => {
     const B = window.__bloom, S = B.state, out = {};
@@ -283,7 +322,8 @@ function check(module, name, pass, detail = "") {
 
   // ui: HUD + seed sheet opens, ghost search/filter present
   await page.tap("#seedsBtn");
-  await page.waitForTimeout(700);
+  await page.waitForFunction(() => document.getElementById("picker").contains(document.activeElement), null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(300);
   const ui = await page.evaluate(() => ({
     picker: !!document.querySelector("#picker.open, #picker.show, .sheet.open"),
     cards: document.querySelectorAll(".seedCard").length,
@@ -545,13 +585,13 @@ function check(module, name, pass, detail = "") {
       title: "Visiting Secret", url: "https://x/#backup=abc",
       seconds: 99999 });
     A.track("heartbeat", { engagement_seconds: 30, session_seconds: 99999 });
-    const added = A.events.slice(-2);
+    const added = A.events.slice(-1);
     return {
       debug: !!A, idEmpty: A.id === "",
-      droppedUnknown: added.map(e => e.name).join() === "share,heartbeat",
+      droppedUnknown: added.map(e => e.name).join() === "share",
       shareClean: JSON.stringify(added[0]?.params || {})
         .indexOf("Secret") < 0,
-      sessionCapped: (added[1]?.params.session_seconds ?? 0) <= 600,
+      sessionCapped: !added.some(e => e.name === "heartbeat") && !("seconds" in (added[0]?.params || {})),
       marketNoteGone: !document.getElementById("marketNoteBtn"),
     };
   });
@@ -560,7 +600,7 @@ function check(module, name, pass, detail = "") {
     analytics.debug && analytics.idEmpty, JSON.stringify(analytics));
   check("analytics", "inline transport allowlist drops name/title/url",
     analytics.droppedUnknown && analytics.shareClean, JSON.stringify(analytics));
-  check("analytics", "heartbeat/session seconds capped at 600",
+  check("analytics", "heartbeat/session-length params dropped (PR-123)",
     analytics.sessionCapped, JSON.stringify(analytics));
   check("ui", "dead Market-note toggle removed", analytics.marketNoteGone);
 
@@ -658,6 +698,31 @@ function check(module, name, pass, detail = "") {
     migrated.mirror === null && migrated.gardens,
     JSON.stringify(migrated));
   await oldSaveCtx.close();
+
+  // width matrix (PR-102): 360/430 load, no overflow, chrome visible.
+  for (const width of [360, 430]) {
+    const widthCtx = await browser.newContext({
+      viewport: { width, height: 844 }, isMobile: true, hasTouch: true,
+    });
+    const widthPage = await widthCtx.newPage();
+    await widthPage.addInitScript(() => { localStorage.clear();
+      localStorage.setItem("bloom-a2hs", "1");
+      localStorage.setItem("bloom-music", "off");
+      localStorage.setItem("bloom-dev", "1"); });
+    await widthPage.goto(`${base}/index.html?dev=fast`);
+    const ready = await widthPage.waitForFunction(
+      () => window.__pixiReady && window.__bloom, { timeout: 40000 },
+    ).then(() => true).catch(() => false);
+    const layout = await widthPage.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      bottom: !!document.getElementById("bottom"),
+      hud: !!document.querySelector(".hud"),
+    }));
+    check("ui", `width ${width}: loads, no overflow, chrome present`,
+      ready && layout.overflow <= 0 && layout.bottom && layout.hud,
+      JSON.stringify(layout));
+    await widthCtx.close();
+  }
 
   check("pwa", "offline reload playable", offline);
   await ctx.setOffline(false);

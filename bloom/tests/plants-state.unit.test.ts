@@ -303,3 +303,73 @@ describe("unlocks (PR-014)", () => {
     expect([soil.ok, pond.ok]).toEqual([true, false]);
   });
 });
+
+describe("P1 batch A gaps (PR-012/013/021/023/024)", () => {
+  const fresh = freshState(1_000_000);
+  test("frontier choice must be unowned and edge-adjacent", async () => {
+    const { isBuyableFrontier, nextFrontierCell } =
+      await import("../src/state/land");
+    expect(isBuyableFrontier(fresh.cells, { col: 2, row: 3 })).toBe(true);
+    expect(isBuyableFrontier(fresh.cells, { col: 0, row: 0 })).toBe(false);
+    expect(isBuyableFrontier(fresh.cells, { col: 3, row: 3 })).toBe(false);
+    expect(nextFrontierCell(fresh.cells)).toEqual({ col: 2, row: 3 });
+  });
+  test("level progress is full at and past 100 plots", async () => {
+    const { levelProgressForPlots } = await import("../src/state/land");
+    expect([levelProgressForPlots(9), levelProgressForPlots(100),
+      levelProgressForPlots(150)]).toEqual([0, 1, 1]);
+  });
+  test("search text carries gloss, condition and habitat words", async () => {
+    const { plantSearchText } = await import("../src/plants/catalog");
+    expect(plantSearchText("lotus", ["Frog"])).toContain("frog");
+    expect(plantSearchText("lotus")).toContain("pond");
+    expect(plantSearchText("ichigo")).toContain("strawberry");
+  });
+  function progressionWith(cells: unknown[]) {
+    const ctx: Record<string, unknown> = {
+      destroyListeners: () => {},
+      S: { cells, grownEver: [], grandfathered: [] },
+    };
+    registerProgression(ctx as never);
+    initProgression(ctx as never);
+    return ctx as Record<string, (...args: never[]) => unknown>;
+  }
+  const cell = (col: number, row: number, crop: string | null,
+    stage = "young", extra: Record<string, unknown> = {}) =>
+    ({ col, row, crop, stage, ...extra });
+  test("soilchem never bonuses", () => {
+    const cells = [cell(0, 0, "akajiso", "ripe")];
+    const ctx = progressionWith(cells);
+    expect(ctx.conditionMetFor(cells[0] as never, "akajiso" as never))
+      .toBe(false);
+  });
+  test("pollinator needs diverse flower neighbours, not any crops", () => {
+    const cells = [cell(1, 1, "sakura_pink"), cell(0, 1, "kabocha"),
+      cell(2, 1, "edamame")];
+    const ctx = progressionWith(cells);
+    expect(ctx.conditionMetFor(cells[0] as never, "sakura_pink" as never))
+      .toBe(false);
+  });
+  test("rotation reads the previous crop on the plot", () => {
+    const rotated = cell(0, 0, null, "empty", { prevCrop: "ajisai" });
+    const same = cell(1, 0, null, "empty", { prevCrop: "daikon" });
+    const ctx = progressionWith([rotated, same]);
+    expect(ctx.conditionMetFor(rotated as never, "jagaimo" as never))
+      .toBe(true);
+    expect(ctx.conditionMetFor(same as never, "jagaimo" as never))
+      .toBe(false);
+  });
+  test("migrateHarvests restores the counter invariant", () => {
+    const cells = [cell(0, 0, "ichigo", "young",
+      { harvestsLeft: 99, harvestsUsed: -94 })];
+    const ctx = progressionWith(cells);
+    ctx.migrateHarvests();
+    expect([cells[0].harvestsLeft, cells[0].harvestsUsed]).toEqual([5, 0]);
+  });
+  test("unknown seed cannot plant and does not crash", () => {
+    const ctx = progressionWith([cell(0, 0, null, "empty")]);
+    const result = ctx.canPlant(
+      { col: 0, row: 0 } as never, "nope" as never) as { ok: boolean };
+    expect(result.ok).toBe(false);
+  });
+});

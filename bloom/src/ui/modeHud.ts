@@ -41,7 +41,7 @@ ctx.setCurrentSeed = function setCurrentSeed(k?: any){ctx.S.currentSeed=k;ctx.S.
 ctx.sowSeedKey = function sowSeedKey(){return (typeof ctx.armedSeed!=='undefined'&&ctx.armedSeed&&CROPS[ctx.armedSeed])?
  ctx.armedSeed:(ctx.S.currentSeed||'ichigo')};
 ctx.sowTargets = function sowTargets(key?: any){key=key||ctx.sowSeedKey();
- return ctx.S.cells.filter((c?: any)=>c.stage==='empty'&&!c.crop&&ctx.canPlant(c,key).ok)};
+ return ctx.S.cells.filter((c?: any)=>((c.stage==='empty'&&!c.crop)||c.stage==='resting')&&ctx.canPlant(c,key).ok)};
 ctx.emptyByType = function emptyByType(){const out: any={soil:0,pond:0,paddy:0,irrigation:0};
  ctx.S.cells.forEach((c?: any)=>{if(c.stage==='empty'&&!c.crop)out[cellType(c)]++});return out};
 ctx.sowOtherEmpty = function sowOtherEmpty(){const key=ctx.sowSeedKey(),needs=CROPS[key].needs;
@@ -64,8 +64,7 @@ ctx.jumpToNextThirsty = function jumpToNextThirsty(){
  i=(i+1)%targets.length;
  const cell=targets[i];ctx.waterFocusKey=cell.col+','+cell.row;
  const c=cellCentre(cell);ctx.jumpTo(c[0],c[1],Math.max(ctx.S.cam.z,.95));
- ctx.hint('Thirsty '+CROPS[cell.crop].name+' \u00b7 '+(i+1)+' of '+targets.length+
-  ' \u00b7 tap droplet to water');
+ ctx.hint('Thirsty '+CROPS[cell.crop].name+' \u00b7 tap droplet');
  ctx.pluck(740);ctx.buzz(8);ctx.draw();return cell};
 // Bulk water is instant by design (bulkBoy), theatre visits after;
 // single water defers to boy contact. See game/bulk.ts.
@@ -91,18 +90,18 @@ ctx.jumpToNextSowTarget = function jumpToNextSowTarget(){
  const cell=targets[i];ctx.sowFocusKey=cell.col+','+cell.row;
  const c=cellCentre(cell);ctx.jumpTo(c[0],c[1],Math.max(ctx.S.cam.z,.95));
  const kind=cellType(cell)==='pond'?'Empty pond':cellType(cell)==='paddy'?'Empty rice paddy':'Empty soil';
- ctx.hint(kind+' \u00b7 '+(i+1)+' of '+targets.length+' \u00b7 tap sow again for next');
+ ctx.hint(kind+' \u00b7 tap to plant');
  ctx.pluck(659);ctx.buzz(8);ctx.draw();return cell};
 ctx.suggestedMode = function suggestedMode(n?: any){n=n||ctx.modeCounts();
  return n.harvest?'harvest':n.sow?'sow':n.water?'water':'sow'};
 ctx.syncModeUI = function syncModeUI(n?: any){n=n||ctx.modeCounts();const sug=ctx.suggestedMode(n);
  const other=ctx.sowOtherEmpty();
  updateModeBelt((document.getElementById('modeBelt') as any),{mode:ctx.boyMode,suggested:sug,counts:n,
-  sowLabel:'Sow, '+n.sow+' empty '+(CROPS[ctx.sowSeedKey()].needs==='pond'?'pond':'soil')+
+  sowLabel:'Sow'+(sug==='sow'&&ctx.boyMode!=='sow'?', suggested':'')+', '+n.sow+' empty '+(CROPS[ctx.sowSeedKey()].needs==='pond'?'pond':'soil')+
    ' plot'+(n.sow===1?'':'s')+(other.n?', plus '+other.n+' empty '+other.kind+
    ' plot'+(other.n===1?'':'s'):'')+'. Tap again to find them',
-  waterLabel:'Water, '+n.water+' thirsty crop'+(n.water===1?'':'s')+'. Tap again to find them',
-  harvestLabel:'Harvest, '+n.harvest+' ripe crop'+(n.harvest===1?'':'s')+'. Tap again to find them',
+  waterLabel:'Water'+(sug==='water'&&ctx.boyMode!=='water'?', suggested':'')+', '+n.water+' thirsty crop'+(n.water===1?'':'s')+'. Tap again to find them',
+  harvestLabel:'Harvest'+(sug==='harvest'&&ctx.boyMode!=='harvest'?', suggested':'')+', '+n.harvest+' ripe crop'+(n.harvest===1?'':'s')+'. Tap again to find them',
   otherEmpty:{count:other.n,kind:other.kind}})};
 ctx.setBoyMode = function setBoyMode(mode?: any,manual?: any){if(mode!==ctx.boyMode)track('mode_change',{mode:mode,manual:!!manual});ctx.boyMode=mode;ctx.boyModeManual=!!manual;
  if(mode==='sow')ctx.armedSeed=ctx.S.currentSeed||ctx.armedSeed||'ichigo';

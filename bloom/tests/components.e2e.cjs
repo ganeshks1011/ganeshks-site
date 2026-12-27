@@ -226,7 +226,19 @@ watchdog.unref();
       "bytes=" + fs.statSync(file).size);
   }
 
-  // Mobile widths.
+  // Resident dog factory, both facings (PR-093 gallery coverage).
+  const dog = await page.evaluate(() => window.__galleryDog || []);
+  check("visual", "resident dog rendered face +1 and -1",
+    dog.length === 2 && dog[0].face === 1 && dog[1].face === -1
+      && dog.every((d) => !d.destroyed), JSON.stringify(dog));
+
+  // Mobile widths + landscape (PR-102/109).
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(300);
+  const landscapeOverflow = await page.evaluate(() =>
+    document.documentElement.scrollWidth - innerWidth);
+  check("visual", "no overflow at 844x390 landscape",
+    landscapeOverflow <= 0, "overflow=" + landscapeOverflow);
   for (const width of [360, 430]) {
     await page.setViewportSize({ width, height: 844 });
     await page.waitForTimeout(300);

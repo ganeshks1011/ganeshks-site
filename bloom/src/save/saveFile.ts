@@ -108,7 +108,7 @@ ctx.replaceWithPendingLoad = function replaceWithPendingLoad(){
  const name=ctx.gardenName(ctx.pendingLoad.state);
  ctx.applyLoadedState(ctx.pendingLoad.state);ctx.pendingLoad=null;
  (document.getElementById('loadPaste') as any).value='';ctx.closeSheets();ctx.syncUndoLoadBtn();
- trackSafely('load_replace',{});ctx.toast(name+' loaded. Undo in Menu.','torii')};
+ trackSafely('load_replace',{});ctx.toast(name+' loaded. Undo in Menu.'+(ctx.saveHealthy?'':' Not saved yet.'),'torii')};
 ctx.undoLoad = function undoLoad(){
  let raw: any=null;try{raw=JSON.parse(ctx.saveRepository.readSlot('bloom-undo')||'null')}catch(e: any){
   console.error('[bloom] undo slot read failed',e)}
@@ -132,12 +132,13 @@ ctx.loadAsNewGarden = function loadAsNewGarden(){
  if(!id)return;
  ctx.pendingLoad=null;(document.getElementById('loadPaste') as any).value='';ctx.closeSheets();
  trackSafely('load_new_garden',{count:ctx.gardenStore.gardens.length});
- ctx.toast(ctx.gardenName()+' loaded as a new garden','torii')};
+ ctx.toast(ctx.gardenName()+' loaded as a new garden'+(ctx.saveHealthy?'':' Not saved yet.'),'torii')};
 }
 
 const CLEAR_DATA_COPY = "Your gardens live in this browser. "
   + "Clearing site data deletes them. "
-  + "Keep a save file or backup link somewhere safe.";
+  + "Keep a save file or backup link somewhere safe. "
+  + "Each save file holds one garden.";
 
 function addClearDataWarning(sheetId: string): void {
   const sheet = document.getElementById(sheetId);

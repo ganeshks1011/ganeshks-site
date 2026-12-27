@@ -18,7 +18,29 @@ export function registerSaveStore(ctx: BloomContext): void {
   const repository = new GardenRepository(new LocalStorageAdapter());
   ctx.saveRepository = repository;
   ctx.saveRecovery = null;
+  ctx.saveHealthy = true;
   let saveFailureShown = false;
+  // Multi-tab guard (PR-050): another tab writing the gardens store
+  // blocks this tab's saves until the player chooses, so neither
+  // tab silently overwrites the other (last-writer-wins data loss).
+  let externalChangeBlocked = false;
+  let lastWrittenStore: string | null = null;
+  function rememberWrittenStore(text: string): void {
+    lastWrittenStore = text;
+  }
+  function showExternalChangeBanner(): void {
+    showBanner("saveExternalBanner",
+      "This garden changed in another tab. "
+        + "Reload to use that copy, or keep this tab's garden.",
+      [
+        ["Reload", () => { location.reload(); }],
+        ["Keep this tab", () => {
+          externalChangeBlocked = false;
+          hideBanner("saveExternalBanner");
+          ctx.save();
+        }],
+      ]);
+  }
   let recoveryShownAt = 0;
 
   // Non-blocking banners (PR-058/PR-056): real buttons, role=status,
@@ -119,6 +141,7 @@ export function registerSaveStore(ctx: BloomContext): void {
   };
 
   function saveBlocked(): boolean {
+    if (externalChangeBlocked) return true;
     if (!ctx.saveRecovery?.blocked) return false;
     // Preserved bytes stay untouched until the player chooses.
     if (Date.now() - recoveryShownAt > 10000) showRecoveryBanner();
@@ -126,6 +149,7 @@ export function registerSaveStore(ctx: BloomContext): void {
   }
 
   function reportSaveError(error: unknown): void {
+    ctx.saveHealthy = false;
     console.error("[bloom] save failed", error);
     const message = error instanceof Error ? error.message : String(error);
     const copy = /quota|exceeded|full/i.test(message)
@@ -143,7 +167,9 @@ export function registerSaveStore(ctx: BloomContext): void {
     ]);
   }
 
-  function reportSaveSuccess(): void {
+  function reportSaveSuccess(written?: string): void {
+    ctx.saveHealthy = true;
+    if (written) rememberWrittenStore(written);
     if (!saveFailureShown) return;
     saveFailureShown = false; // next failure episode warns again
     hideBanner("saveFailureBanner");
@@ -182,13 +208,14 @@ export function registerSaveStore(ctx: BloomContext): void {
     ctx.S = ctx.normalizeState(state);
     return ctx.S;
   };
-  ctx.persistGardens = () => {
-    if (saveBlocked()) return;
+  ctx.persistGardens = (): boolean => {
+    if (saveBlocked()) return false;
     try {
-      repository.persist(ctx.gardenStore);
-      reportSaveSuccess();
+      reportSaveSuccess(repository.persist(ctx.gardenStore));
+      return true;
     } catch (error) {
       reportSaveError(error);
+      return false;
     }
   };
   ctx.activeGarden = (): GardenEntry | null =>
@@ -207,18 +234,20 @@ export function registerSaveStore(ctx: BloomContext): void {
       }
     }
   };
-  ctx.save = () => {
-    if (saveBlocked()) return;
-    if (ctx.visitMode || ctx.bulkDepth) return;
+  ctx.save = (): boolean => {
+    if (saveBlocked()) return false;
+    if (ctx.visitMode || ctx.bulkDepth) return ctx.saveHealthy;
     if (ctx.saveDepth) {
       ctx.saveDirty = true;
-      return;
+      return ctx.saveHealthy;
     }
     try {
-      repository.saveActive(ctx.gardenStore, ctx.activeGardenId, ctx.S);
-      reportSaveSuccess();
+      reportSaveSuccess(repository.saveActive(
+        ctx.gardenStore, ctx.activeGardenId, ctx.S));
+      return true;
     } catch (error) {
       reportSaveError(error);
+      return false;
     }
   };
   ctx.activateGarden = (id: string, skipSave = false) => {
@@ -304,6 +333,13 @@ export function registerSaveStore(ctx: BloomContext): void {
     });
     return id;
   };
+  ctx.listen(window, "storage", (event: StorageEvent) => {
+    if (event.key !== GARDENS_KEY || !event.newValue) return;
+    if (event.newValue === lastWrittenStore) return;
+    externalChangeBlocked = true;
+    ctx.saveHealthy = false;
+    showExternalChangeBanner();
+  });
 }
 
 export function initSaveStore(ctx: BloomContext): BloomModule {

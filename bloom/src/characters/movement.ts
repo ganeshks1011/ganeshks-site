@@ -252,7 +252,9 @@ export function stepAnimalSpot(
   const distance = Math.hypot(dx, dy);
   // Dog follow lag: lower accel when following boy, trails then catches up.
   const accel = (cfg.kind === "dog" ? DOG_ACCEL : ANIMAL_ACCEL) * dt / 1000;
-  const want = state === "walk"
+  // Reduced motion still reaches the anchor (PR-035): it walks
+  // without bob/gait theatre instead of stranding at the old spot.
+  const want = state === "walk" || reducedMotion
     ? gait.top * Math.min(1, distance / ARRIVE_RADIUS + ARRIVE_FLOOR)
     : 0;
   // Separation steering: veer away from peers before contact;
@@ -272,14 +274,19 @@ export function stepAnimalSpot(
     runtime.vx = desiredVx;
     runtime.vy = desiredVy;
   }
+  const beforeX = runtime.smooth.x;
+  const beforeY = runtime.smooth.y;
   runtime.smooth.x += runtime.vx * dt / 1000;
   runtime.smooth.y += runtime.vy * dt / 1000;
-  runtime.speed = Math.hypot(runtime.vx, runtime.vy);
-  runtime.gait += runtime.speed * dt / 1000 * gait.cadence;
+  const pos = env.resolve(cfg, runtime.smooth, env.peers);
+  runtime.smooth = { x: pos.x, y: pos.y };
+  // Gait follows actual displacement, so an animal blocked by a plot
+  // or peer does not walk in place (PR-035).
+  const moved = Math.hypot(pos.x - beforeX, pos.y - beforeY);
+  runtime.speed = dt > 0 ? moved / (dt / 1000) : 0;
+  runtime.gait += moved * gait.cadence;
   if (runtime.speed > FACING_MIN_SPEED) {
     applyFacing(runtime, runtime.vx, runtime.vy, runtime.speed * 0.14);
   }
-  const pos = env.resolve(cfg, runtime.smooth, env.peers);
-  runtime.smooth = { x: pos.x, y: pos.y };
   return readAnimalSpot(runtime, state);
 }
