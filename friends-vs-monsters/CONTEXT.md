@@ -1,0 +1,50 @@
+# CONTEXT.md — Friends Versus Monsters design context
+
+Read this before changing gameplay. Bujji (8) is the designer; Cookie builds.
+
+## Rules Bujji set
+- Add features only when Bujji and Cookie both like the idea. He designs, one step at a time.
+- Moral: best friends / teamwork wins together against the monsters.
+- Easy first, then harder brain-game.
+- No full-screen button (it did not work). No jump scares. No emoji in game UI.
+- Do not call Bujji "boss". Do not add buttons he did not ask for
+  (he rejected Unstuck / Go-to-museum buttons Dec 25: fix root causes).
+- Touch first: he plays on iPad. Hold-drag joystick, big JUMP/USE, drag camera.
+- Chapter 3 design is Bujji's and not yet given. Scaffold only until he says.
+
+## Chapter flow (parity target)
+Chapter 1: title/name -> walk 44 m path -> field -> pet shop (elephant free,
+cat $10, dog $25, owl $50, penguin $75, fish $100, coati $150, dragon $500)
+-> first-person soccer-field spray fights (3 monsters, HP 3..7 by round,
+rewards $5/$10/$20/$50/$100/$200/$400, spikes dodged by moving)
+-> home hub + inside land map (land 1/6..6/6, prices $10/$25/$50/$100/$200/$400,
+no backyard pool) -> bank only after all 6 land (first-person rooms:
+key in office plant, box in storage cabinet, tools in hallway toolbox,
+closet hiding, police chase 5 s escape else caught -$10 home,
+vault needs key+box+tools, +$500 and golden key).
+Chapter 2: vault golden key unlocks boat at home pond dock, sail both ways,
+shared save (name/money/pets/land/hearts). Island temple 3 brain puzzles
+(symbol tiles Sun-Leaf-Wave +$50; 4 statues glow, counter "of 4", +$75;
+levers 2,4,8,16,32 +$100) -> gate opens -> chase from Chapter 1 enemies,
+fall into Lagoon World (enemies laugh, become friends) -> Monster King
+speech "Muhahahahaha! You will have 3 challenges to complete!"
+(1 Pearl Hop 5 pearls, 2 Shell Memory 5 shells, 3 Lagoon Race 6 gates)
+-> Friends Trio Museum heist (exact name; guards with vision cones,
+hide behind exhibits, 10 gold bars +$50 each, escape to turtle)
+-> giant turtle ride -> Monster King boss (HP 18, hearts refill at 12/6,
+win $750, replay $250) -> Chapter 3 locked teaser.
+Restart Chapters 1 and 2 button (pause + chapter select, confirm):
+keeps name, resets money/pets/land/chapters, elephant free again.
+
+## Movement bug history (never repeat)
+- v8: lagoon deep water splash-teleported the player back every 1.2 s;
+  museum door unreachable ("it's not letting me", "I can't move!").
+- v9: boardwalk + wadeable water + joystick takeover, but GitHub Pages
+  max-age=600 kept his iPad on v8; fix looked broken.
+- v10 (live, Bujji confirmed "It worked"): cache version guard +
+  self-update check, title shows version, deep water only slows (0.52x)
+  and NEVER teleports, spawn depenetration, raw-touch joystick with
+  newest-touch takeover, overlays pointer-events none, save self-heal.
+Lessons: version every deploy and show it; movement must never be
+input-locked by banners/state; pets never collide with the player;
+spawn points clear of colliders; test touch in every stage.
