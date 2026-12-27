@@ -17,3 +17,5 @@ export function queueUse(): void { input.useQueued = true; }
 // camera, interactable proximity and magnetic collectibles.
 export const playerPosition = { x: 0, y: 1, z: 6 };
 export const playerFacing = { yaw: Math.PI };
+// Written by Player each frame; e2e/debug reads grounded state.
+export const playerGrounded = { value: false };

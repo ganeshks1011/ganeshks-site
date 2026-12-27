@@ -11,7 +11,7 @@ import { useGameStore, type Interactable } from "../store";
 import { Collectible } from "../components/Collectible";
 import { Interactables } from "../components/Interactables";
 import { Model } from "../components/Model";
-import { Block, BoundaryWalls, Ground } from "../components/Terrain";
+import { Block, BoundaryWalls, Ground, Log } from "../components/Terrain";
 import { SignPost, Trees, WallRun } from "./scenery";
 
 const store = useGameStore;
@@ -286,10 +286,7 @@ export function ChaseStage() {
       <Ground size={[16, 52]} color="#5da34f" position={[0, 0, -2]} />
       <Block size={[5, 0.08, 50]} color="#c9a06b" position={[0, 0.04, -2]} />
       {[-14, -6, 2, 10].map((z) => (
-        <mesh key={z} castShadow receiveShadow position={[0, 0.42, z]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.42, 0.42, 5.4, 12]} />
-          <meshStandardMaterial color="#7a4a28" roughness={0.9} />
-        </mesh>
+        <Log key={z} position={[0, 0, z]} />
       ))}
       <Trees spots={[[-6.5, 12], [6.5, 6], [-6.5, -2], [6.5, -10], [-6.5, -16]]} />
       {/* cliff edge over turquoise water */}
@@ -302,7 +299,7 @@ export function ChaseStage() {
           <Model url={MODEL_PATHS.monster} heightMeters={2} sway />
         </group>
       ))}
-      <BoundaryWalls halfExtent={8} />
+      <BoundaryWalls halfExtent={8} halfExtentZ={24} />
     </>
   );
 }

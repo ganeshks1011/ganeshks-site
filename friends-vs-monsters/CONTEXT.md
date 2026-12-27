@@ -84,3 +84,20 @@ to move on his real iPad ("Good elephant but I still can't move").
 Raw touch events with window tracking by identifier (v10 pattern) are
 mandatory for joystick, buttons and camera. Synthetic PointerEvent
 e2e hid it; e2e must use raw CDP touch.
+Jump lesson Dec 27: Bujji "I can fly while I jump" — grounded was
+inferred from |velocity.y| < 0.8, true again at jump apex, so a
+second jump fired mid-air. Grounded now comes only from a downward
+Rapier ray under the feet; one jump per ground contact, coyote
+0.14 s, no air jump, holding JUMP/Space (auto-repeat ignored)
+cannot fly. Same morning "jumping over the first log" (chase):
+square BoundaryWalls halfExtent 8 put an invisible wall at z=8,
+just past the first log at z=10 (spawn z=16). Long stages need
+halfExtentZ rectangles. Logs have forgiving 0.5 m colliders under
+0.84 m visuals; one normal jump (apex ~1.1 m) clears them.
+App Dec 27: Bujji "Can you make our game an app" / "let's build
+the app first" — refactor is an installable PWA (manifest,
+standalone landscape, elephant icons, service worker precache
+versioned with ?v=, offline after first load, title-screen hint
+Share -> Add to Home Screen only when not standalone). No new
+gameplay buttons. "Spacecraft 28" is "the world we're in" per
+Bujji, likely Chapter 4 theme; do not build until he designs it.

@@ -241,10 +241,104 @@ await touch("touchEnd", []);
 check("raw touch joystick snow", Math.hypot(snowAfter.x - snowBefore.x, snowAfter.z - snowBefore.z) > 0.3,
   `moved ${Math.hypot(snowAfter.x - snowBefore.x, snowAfter.z - snowBefore.z).toFixed(2)}m`);
 
+// No flying (Bujji Dec 27): holding JUMP 3 s = one bounded jump,
+// spamming JUMP in the air gains no height.
+await goStage("world");
+const holdBefore = await playerPos();
+const holdJumpBox = await page.locator("button:has-text('JUMP')").boundingBox();
+const jumpPoint = { x: holdJumpBox.x + holdJumpBox.width / 2, y: holdJumpBox.y + holdJumpBox.height / 2, id: 2 };
+await touch("touchStart", [jumpPoint]);
+let holdMaxY = holdBefore.y;
+for (let i = 0; i < 25; i += 1) {
+  await page.waitForTimeout(120);
+  holdMaxY = Math.max(holdMaxY, (await playerPos()).y);
+}
+await touch("touchEnd", []);
+await page.waitForTimeout(800);
+const holdAfter = await playerPos();
+check("hold JUMP does not fly", holdMaxY < holdBefore.y + 1.6, `y ${holdBefore.y.toFixed(2)} -> max ${holdMaxY.toFixed(2)}`);
+check("hold JUMP lands back", holdAfter.y < holdBefore.y + 0.4, `y after ${holdAfter.y.toFixed(2)}`);
+
+await goStage("world");
+const spamBefore = await playerPos();
+let spamMaxY = spamBefore.y;
+for (let i = 0; i < 14; i += 1) {
+  await touch("touchStart", [jumpPoint]);
+  await page.waitForTimeout(90);
+  await touch("touchEnd", []);
+  await page.waitForTimeout(90);
+  spamMaxY = Math.max(spamMaxY, (await playerPos()).y);
+}
+check("spam JUMP in air does not fly", spamMaxY < spamBefore.y + 1.6, `y ${spamBefore.y.toFixed(2)} -> max ${spamMaxY.toFixed(2)}`);
+
+// Chase logs (Bujji Dec 27, "jumping over the first log"): raw touch
+// joystick forward + JUMP tap at each log must clear all four logs
+// with single jumps while monsters chase.
+await goStage("chase");
+const chaseStart = await playerPos();
+const chaseJoy = await joystickBox();
+const cjx = chaseJoy.x + chaseJoy.width / 2, cjy = chaseJoy.y + chaseJoy.height / 2;
+await touch("touchStart", [{ x: cjx, y: cjy, id: 1 }]);
+for (let i = 1; i <= 5; i += 1) {
+  await touch("touchMove", [{ x: cjx, y: cjy - i * 10, id: 1 }]);
+  await page.waitForTimeout(60);
+}
+const logZs = [10, 2, -6, -14];
+const jumpedForLog = new Set();
+let chasePos = await playerPos();
+const chaseDeadline = Date.now() + 90000;
+while (Date.now() < chaseDeadline && chasePos.stage === "chase" && chasePos.z > -16) {
+  chasePos = await playerPos();
+  for (const logZ of logZs) {
+    if (!jumpedForLog.has(logZ) && chasePos.z < logZ + 3.2 && chasePos.z > logZ - 0.5) {
+      jumpedForLog.add(logZ);
+      await touch("touchStart", [{ x: cjx, y: cjy - 50, id: 1 }, jumpPoint]);
+      await page.waitForTimeout(120);
+      await touch("touchEnd", [jumpPoint]);
+      // CDP touchEnd can drop the joystick finger too; re-assert it
+      // (on a real iPad lifting JUMP keeps the joystick held).
+      await touch("touchStart", [{ x: cjx, y: cjy, id: 1 }]);
+      await touch("touchMove", [{ x: cjx, y: cjy - 50, id: 1 }]);
+    }
+  }
+  // Caught/reset puts player back at spawn: allow re-jumping logs.
+  if (chasePos.z > 14) jumpedForLog.clear();
+  await page.waitForTimeout(100);
+}
+await touch("touchEnd", []);
+check("chase: touch joystick+JUMP clears all logs",
+  chasePos.stage !== "chase" || chasePos.z <= -16,
+  `start z ${chaseStart.z.toFixed(1)} -> z ${chasePos.z.toFixed(1)} stage ${chasePos.stage}`);
+await page.screenshot({ path: join(shotsDir, "next-chase-logs.png") });
+
 // Save still intact after play.
 const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("friends-vs-monsters-v1")));
 check("save migration money", saved.money === 777, `money ${saved.money}`);
 check("save migration pets", JSON.stringify(saved.pets) === JSON.stringify(["cat", "penguin"]));
+// PWA app (Bujji Dec 27): manifest, icons, service worker, offline.
+const manifest = await page.evaluate(async () => {
+  const response = await fetch("./manifest.webmanifest");
+  return { status: response.status, body: await response.json() };
+});
+check("manifest live", manifest.status === 200 && manifest.body.name === "Friends Versus Monsters"
+  && manifest.body.display === "standalone" && manifest.body.orientation === "landscape",
+  JSON.stringify(manifest.body.short_name));
+for (const icon of manifest.body.icons) {
+  const status = await page.evaluate(async (src) => (await fetch(src)).status, icon.src);
+  check(`icon ${icon.sizes} ${icon.purpose}`, status === 200);
+}
+const swState = await page.evaluate(async () => {
+  const registration = await navigator.serviceWorker.ready;
+  return { scope: registration.scope, caches: await caches.keys() };
+});
+check("service worker active", swState.caches.some((key) => key.startsWith("fvm-next-v")), swState.caches.join(","));
+await context.setOffline(true);
+await page.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
+await page.waitForSelector("text=Friends", { timeout: 60000 });
+const offlineSave = await page.evaluate(() => JSON.parse(localStorage.getItem("friends-vs-monsters-v1")));
+check("offline reload + save persists", offlineSave.money === 777, `money ${offlineSave.money}`);
+await context.setOffline(false);
+
 check("zero console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 
 await browser.close();

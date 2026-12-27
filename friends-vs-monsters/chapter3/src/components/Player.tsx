@@ -1,21 +1,27 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { CapsuleCollider, RigidBody, type RapierRigidBody } from "@react-three/rapier";
+import { CapsuleCollider, RigidBody, useRapier, type RapierRigidBody } from "@react-three/rapier";
 import {
   COYOTE_SECONDS, DEEP_WATER_SPEED_FACTOR, MODEL_PATHS,
   PLAYER_JUMP_VELOCITY, PLAYER_SPEED,
 } from "../constants";
-import { input, playerFacing, playerPosition } from "../input";
+import { input, playerFacing, playerGrounded, playerPosition } from "../input";
 import { useGameStore } from "../store";
 import { Model } from "./Model";
 
 const CAPSULE_RADIUS = 0.34;
 const CAPSULE_HALF_HEIGHT = 0.42;
 const HERO_HEIGHT_METERS = 1.3;
-const GROUND_NORMAL_MIN_Y = 0.55;
-
-const JUMP_BUFFER_SECONDS = 0.3;
+// Ground probe: ray from just above the feet to just below them.
+// Grounded must come from geometry under the feet, never from
+// vertical velocity: at jump apex velocity.y is ~0, and treating
+// that as grounded let Bujji jump again mid-air and fly (Dec 27).
+const GROUND_RAY_ORIGIN_HEIGHT = 0.5;
+const GROUND_RAY_LENGTH = 0.68;
+const GROUNDED_MAX_RISE_SPEED = 0.5;
+const JUMP_BUFFER_SECONDS = 0.8; // generous for kid taps + slow frames; grounded raycast still prevents air jumps
+const JUMP_LOCKOUT_SECONDS = 0.35;
 
 interface PlayerProps {
   /** Stages may slow the player (deep water) but never teleport them. */
@@ -31,6 +37,8 @@ export function Player({ speedFactorAt, firstPerson = false }: PlayerProps) {
   const heroGroup = useRef<THREE.Group>(null);
   const groundedAt = useRef(-Infinity);
   const jumpQueuedAt = useRef(-Infinity);
+  const lastJumpAt = useRef(-Infinity);
+  const { world, rapier } = useRapier();
   const spawn = useGameStore((state) => state.spawn);
   const spawnYaw = useGameStore((state) => state.spawnYaw);
   const stage = useGameStore((state) => state.stage);
@@ -72,7 +80,8 @@ export function Player({ speedFactorAt, firstPerson = false }: PlayerProps) {
       }
     };
     const down = (event: KeyboardEvent) => {
-      if (event.code === "Space") { input.jumpQueued = true; event.preventDefault(); }
+      // Ignore key auto-repeat: holding Space must not queue jumps.
+      if (event.code === "Space") { if (!event.repeat) input.jumpQueued = true; event.preventDefault(); }
       if (event.code === "KeyE" || event.code === "Enter") input.useQueued = true;
       keys.add(event.code);
       applyKeys();
@@ -115,16 +124,32 @@ export function Player({ speedFactorAt, firstPerson = false }: PlayerProps) {
     const targetX = length > 0.01 ? (wishX / Math.max(length, 1)) * speed : 0;
     const targetZ = length > 0.01 ? (wishZ / Math.max(length, 1)) * speed : 0;
 
-    if (Math.abs(velocity.y) < 0.8) groundedAt.current = now;
+    // One jump per ground contact: grounded only when a downward
+    // ray finds floor under the feet and we are not rising.
+    const groundRay = new rapier.Ray(
+      { x: position.x, y: position.y + GROUND_RAY_ORIGIN_HEIGHT, z: position.z },
+      { x: 0, y: -1, z: 0 },
+    );
+    const groundHit = world.castRay(
+      groundRay, GROUND_RAY_LENGTH, true, undefined, undefined, undefined, rigidBody,
+    );
+    const groundedNow = Boolean(groundHit) && velocity.y <= GROUNDED_MAX_RISE_SPEED;
+    playerGrounded.value = groundedNow;
+    if (groundedNow) groundedAt.current = now;
     let nextY = velocity.y;
-    const coyoteAlive = now - groundedAt.current <= COYOTE_SECONDS;
+    // Grounded this frame always jumps; coyote only covers the
+    // brief moment after leaving a ledge. (Timestamp-only coyote
+    // expired between slow frames and ate jumps at the chase log.)
+    const coyoteAlive = groundedNow || now - groundedAt.current <= COYOTE_SECONDS;
+    const jumpLockoutOver = now - lastJumpAt.current > JUMP_LOCKOUT_SECONDS;
     if (input.jumpQueued) jumpQueuedAt.current = now;
     input.jumpQueued = false;
     const jumpBuffered = now - jumpQueuedAt.current <= JUMP_BUFFER_SECONDS;
-    if (jumpBuffered && coyoteAlive) {
+    if (jumpBuffered && coyoteAlive && jumpLockoutOver) {
       nextY = PLAYER_JUMP_VELOCITY;
       groundedAt.current = -Infinity;
       jumpQueuedAt.current = -Infinity;
+      lastJumpAt.current = now;
     }
     rigidBody.setLinvel({ x: targetX, y: nextY, z: targetZ }, true);
 
@@ -147,11 +172,6 @@ export function Player({ speedFactorAt, firstPerson = false }: PlayerProps) {
       lockRotations
       canSleep={false}
       ccd
-      onCollisionEnter={({ manifold }) => {
-        if (manifold.normal().y > GROUND_NORMAL_MIN_Y) {
-          groundedAt.current = performance.now() / 1000;
-        }
-      }}
     >
       <CapsuleCollider args={[CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS]} position={[0, CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS, 0]} friction={0} />
       <group ref={heroGroup} position={[0, 0, 0]}>

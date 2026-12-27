@@ -4,7 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { Environment, useGLTF } from "@react-three/drei";
 import { Physics } from "@react-three/rapier";
 import { MODEL_PATHS, STAGE_SPAWNS, type StageName } from "./constants";
-import { input, playerPosition } from "./input";
+import { input, playerGrounded, playerPosition } from "./input";
 import { useGameStore } from "./store";
 import { CameraRig } from "./components/CameraRig";
 import { Hud } from "./components/Hud";
@@ -75,6 +75,7 @@ export function App() {
           debugWindow.__FVM_NEXT = {
             store: useGameStore,
             playerPosition,
+            playerGrounded,
             input,
             goToStage: (name: StageName) => {
               useGameStore.getState().goToStage(name, STAGE_SPAWNS[name]);

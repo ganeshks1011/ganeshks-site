@@ -16,6 +16,12 @@ const bigButton: React.CSSProperties = {
   boxShadow: "0 4px 14px rgba(0,0,0,0.28)",
 };
 
+function isStandaloneApp(): boolean {
+  const navigatorWithStandalone = navigator as Navigator & { standalone?: boolean };
+  return window.matchMedia("(display-mode: standalone)").matches
+    || navigatorWithStandalone.standalone === true;
+}
+
 // Touch-first HUD: hold-drag joystick (newest touch takes over),
 // big JUMP and USE/SPRAY buttons, objective banner, money/hearts.
 // No full-screen button, no emoji (Bujji rules).
@@ -41,6 +47,7 @@ export function Hud() {
   const joystickCenter = useRef<readonly [number, number]>([0, 0]);
 
   const joystickElement = useRef<HTMLDivElement>(null);
+  const jumpPressedAt = useRef(0);
 
   const applyJoystick = (clientX: number, clientY: number) => {
     let dx = clientX - joystickCenter.current[0];
@@ -163,6 +170,11 @@ export function Hud() {
         <p style={{ margin: 0, opacity: 0.85, fontSize: 14 }}>
           Ready. Type your name and go to the world. (v{GAME_VERSION} next)
         </p>
+        {!isStandaloneApp() && (
+          <p style={{ margin: 0, opacity: 0.85, fontSize: 14 }}>
+            Make it an app: Share, then Add to Home Screen.
+          </p>
+        )}
         {showChapters && <ChapterSelect onClose={() => store.getState().setShowChapters(false)} />}
       </div>
     );
@@ -261,7 +273,13 @@ export function Hud() {
         <button
           type="button"
           style={{ ...bigButton, background: "#2e9e5b", width: 96, height: 96, borderRadius: "50%" }}
-          onTouchStart={() => { queueJump(); }}
+          onTouchStart={() => { jumpPressedAt.current = performance.now(); queueJump(); }}
+          onTouchEnd={() => {
+            // Short kid taps can be missed between slow frames;
+            // re-queue on release. Lockout in Player prevents a
+            // double jump, and a long hold release queues nothing.
+            if (performance.now() - jumpPressedAt.current < 400) queueJump();
+          }}
           onPointerDown={(event) => { if (event.pointerType === "touch") return; event.preventDefault(); queueJump(); }}
         >
           JUMP
