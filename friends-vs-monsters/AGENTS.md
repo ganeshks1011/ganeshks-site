@@ -1,7 +1,13 @@
 # AGENTS.md — 3D Game Development Rules
 
 ## Tech Stack & Architecture
-- **Engine:** Three.js + Rapier3D (Web) OR Godot 4.3+ (Desktop)
+- **Chosen stack (web):** Three.js + React Three Fiber (R3F) + Rapier3D (`@react-three/rapier`, WASM). Instant play in any browser via URL, no downloads; R3F declarative components (`<Player />`, `<Collectible />`, `<Terrain />`) keep AI-agent edits isolated instead of one massive script.
+- **Desktop alternative:** Godot 4.3+ (GDScript or C#), Godot/Jolt physics, `CharacterBody3D`, built-in `WorldEnvironment`, Godot CLI headless screenshots. Only if a native build is explicitly wanted.
+- **Helpers:** `@react-three/drei` for `.glb` loading, HDRI skies (`<Environment />`), camera bounds. Post-processing via `@react-three/postprocessing` (Bloom, SMAA, tone mapping). Audio via Howler.js or Web Audio API spatial sound.
+- **First-person controls:** PointerLockControls + custom capsule collider on desktop; Rapier capsule prevents kids getting stuck on geometry. Add forgiving coyote time (jump slightly after leaving a ledge) and magnetic item pickups.
+- **Controls & accessibility:** WASD + arrow keys, Spacebar jump, click-and-drag camera fallback if a child struggles with Pointer Lock. Touch is primary for this project (Bujji plays on iPad): hold-drag joystick, big JUMP/USE targets, drag-to-aim; never require pointer lock on touch devices.
+- **Color & lighting:** warm, vibrant Poly Haven HDRIs with `ACESFilmicToneMapping` so realistic textures look inviting and bright, never dark or gritty.
+- **Asset optimization:** run `gltf-transform` or use `useGLTF` with Draco compression so realistic models load in under 2 seconds.
 - **Asset Format:** `.glb` / `.gltf` with embedded PBR textures (Albedo, Normal, Roughness, Metalness) and `.hdr` / `.exr` environment maps.
 - **Directory Structure:**
   - `/src/` — Core game loop, physics, input, and entity controllers
