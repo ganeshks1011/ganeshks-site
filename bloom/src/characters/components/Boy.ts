@@ -36,7 +36,7 @@ export interface BoyPoseFrame {
 // both hands above the hat (hat top y=-68), arms boy-proportioned.
 export const BOY_SPRITE_WIDTH = 49;
 export const BOY_SPRITE_HEIGHT = 68;
-export const BASKET_OFFSET_X = 12;
+export const BASKET_OFFSET_X = 10;
 export const BASKET_WIDTH = 26;
 export const BASKET_HEIGHT = 18;
 export const BASKET_RIM_Y = -22;
@@ -46,7 +46,7 @@ export const FLY_CROP_WIDTH = 13.5; // -25% fruit, sits inside rim
 export const FLY_CROP_DEFAULT_Y = -24;
 export const CELEBRATE_HAND_SPAN = 54;
 export const CELEBRATE_HAND_Y = -76; // above hat top (-68)
-export const CELEBRATE_ARM_WIDTH = 4.4;
+export const CELEBRATE_ARM_WIDTH = 5.4;
 export const SLEEP_TILT_RAD = 0.18; // head/body slump tilt
 export const SLEEP_Z_X = 24;
 export const SLEEP_Z_Y = -62;
@@ -268,7 +268,8 @@ export class BoyView extends CharacterViewBase {
     else if (this.pose === "celebrate") {
       this.drawCelebrateArms(g);
       this.drawSeparatedFeet(g);
-    } else if (this.pose === "sleep") this.drawClosedEye(g, fx);
+    } else if (this.pose === "sleep") this.drawSleep(g, fx);
+    else if (this.pose === "idle") this.drawIdle(g, fx);
     if (this.blinking && this.pose !== "walk-north") {
       this.drawBlink(g, fx, this.pose === "walk-south");
     }
@@ -289,99 +290,169 @@ export class BoyView extends CharacterViewBase {
       .stroke({ width: 1.4, color: 0x5f3a1a });
   }
 
-  /** East/west stride: legs + boots separated along travel, nose/eye
-   *  pointing the facing way. */
+  /** One boy-proportioned arm: rounded shoulder cap, tapered blue
+   *  sleeve to the elbow, skin forearm, hand with finger separations.
+   *  Shared by every pose so arm thickness never drifts. */
+  private drawArm(g: PixiGraphics, shoulderX: number, shoulderY: number,
+    elbowX: number, elbowY: number, handX: number, handY: number,
+    sleeveWidth = 5.6): void {
+    g.circle(shoulderX, shoulderY, sleeveWidth * .62).fill(JACKET)
+      .stroke({ width: 1.1, color: OUTLINE, alpha: .5 });
+    g.moveTo(shoulderX, shoulderY).lineTo(elbowX, elbowY)
+      .stroke({ width: sleeveWidth + 1.5, color: OUTLINE,
+        cap: "round", alpha: .5 });
+    g.moveTo(shoulderX, shoulderY).lineTo(elbowX, elbowY)
+      .stroke({ width: sleeveWidth, color: JACKET, cap: "round" });
+    g.moveTo(shoulderX, shoulderY - 1).lineTo(elbowX, elbowY - 1)
+      .stroke({ width: 1.4, color: 0x6f9be0, cap: "round", alpha: .8 });
+    g.moveTo(elbowX, elbowY).lineTo(handX, handY)
+      .stroke({ width: sleeveWidth - 1.1, color: SKIN, cap: "round" });
+    g.circle(handX, handY, 3.2).fill(SKIN)
+      .stroke({ width: 1.1, color: OUTLINE, alpha: .6 });
+    for (const dx of [-1.8, 0, 1.8]) {
+      g.moveTo(handX + dx, handY + 2.2)
+        .lineTo(handX + dx * 1.25, handY + 4.4)
+        .stroke({ width: 1.25, color: SKIN, cap: "round" });
+    }
+  }
+
+  /** Straw brim: underside shade + leading-edge highlight so the
+   *  hat reads as worn (face in its shadow), not pasted on. */
+  private drawBrim(g: PixiGraphics, fx: FaceDirection, droop = 0): void {
+    g.ellipse(fx * 1, -50.5 + droop, 14.5, 2.8)
+      .fill({ color: 0x8a5a2a, alpha: .18 });
+    g.moveTo(fx * -15, -52 + droop).quadraticCurveTo(fx * 2, -49 + droop,
+      fx * 15, -52.5 + droop)
+      .stroke({ width: 1.7, color: 0xe9c46a, cap: "round", alpha: .9 });
+    for (const t of [-.55, -.2, .18, .55]) {
+      g.moveTo(fx * (2 + t * 6), -57 + droop)
+        .lineTo(fx * (2 + t * 17), -52 + droop)
+        .stroke({ width: 1, color: 0xb5814a, alpha: .65 });
+    }
+  }
+
+  /** Idle: face readable under the brim, resting arm at his side. */
+  private drawIdle(g: PixiGraphics, fx: FaceDirection): void {
+    this.drawArm(g, fx * -1, -35, fx * -4, -27, fx * -3, -19.5);
+    g.poly([fx * 4, -48, fx * 9, -46.6, fx * 11.6, -43.8,
+      fx * 9.4, -41, fx * 4, -40.6]).fill(SKIN)
+      .stroke({ width: 1, color: OUTLINE, alpha: .4 });
+    g.circle(fx * 7.4, -46.4, 1.8).fill(HAIR);
+    g.circle(fx * 8, -47.1, .65).fill(0xffffff);
+    g.circle(fx * 5.6, -42.6, 1.7).fill({ color: 0xe89a7a, alpha: .5 });
+    g.moveTo(fx * 8.4, -41.4).lineTo(fx * 10.8, -41)
+      .stroke({ width: 1.2, color: HAIR, cap: "round" });
+    this.drawBrim(g, fx);
+  }
+
+  /** Sleep silhouette: slumped shoulders, limp arm, drooping brim,
+   *  knees together — distinct from idle at a glance. */
+  private drawSleep(g: PixiGraphics, fx: FaceDirection): void {
+    g.poly([fx * -12, -34, fx * 6, -36, fx * 7, -15, fx * -11, -15])
+      .fill({ color: JACKET, alpha: .92 })
+      .stroke({ width: 1.3, color: OUTLINE, alpha: .55 });
+    this.drawArm(g, fx * 0, -33, fx * 3, -24, fx * 5, -16.5, 5.2);
+    for (const bootX of [fx * -6, fx * 3]) {
+      g.moveTo(bootX, -15).lineTo(bootX, -7)
+        .stroke({ width: 6, color: TROUSER, cap: "round" });
+      this.drawBoot(g, bootX, 0, fx);
+    }
+    g.roundRect(fx * 8 - 2.6, -48.4, 5.2, 4.4, 2).fill(SKIN);
+    g.moveTo(fx * 5.8, -45.8).lineTo(fx * 10.2, -44.9)
+      .stroke({ width: 1.7, color: HAIR, cap: "round" });
+    g.poly([fx * 2, -52, fx * 11, -50.4, fx * 9, -47.8, fx * 3, -48.8])
+      .fill(HAIR);
+    this.drawBrim(g, fx, 2.2);
+  }
+
+  /** East/west: nose leads, feet separated along travel, near arm
+   *  swings opposite the front leg, brim tip points the way. */
   private drawStride(g: PixiGraphics, fx: FaceDirection): void {
     const ph = this.stridePhase();
-    const frontX = fx * (7 + ph * 6), backX = fx * (-7 + ph * 6);
+    const frontX = fx * (9 + ph * 5), backX = fx * (-9 + ph * 5);
     for (const [hipX, bootX, lift] of [
-      [fx * 2, frontX, Math.max(0, ph) * 3],
-      [fx * -6, backX, Math.max(0, -ph) * 3],
+      [fx * 1, frontX, Math.max(0, ph) * 3.4],
+      [fx * -5, backX, Math.max(0, -ph) * 3.4],
     ] as const) {
       g.moveTo(hipX, -16).lineTo(bootX, -7 - lift)
-        .stroke({ width: 6, color: TROUSER, cap: "round" });
-      g.moveTo(hipX, -16).lineTo(bootX, -7 - lift)
-        .stroke({ width: 1.2, color: OUTLINE, alpha: .45 });
+        .stroke({ width: 6.2, color: TROUSER, cap: "round" });
       this.drawBoot(g, bootX, lift, fx);
     }
-    // Nose + eye read the direction at mobile size.
-    g.poly([fx * 10, -45, fx * 14.5, -42.6, fx * 10, -40.8]).fill(SKIN)
-      .stroke({ width: 1, color: OUTLINE, alpha: .55 });
-    g.circle(fx * 8, -46.5, 1.9).fill(HAIR);
-    g.circle(fx * 8.7, -47.2, .7).fill(0xffffff);
+    const swing = -ph * 6;
+    this.drawArm(g, fx * -1, -35, fx * (-3 + swing * .55), -27,
+      fx * (-2 + swing), -19.5);
+    g.poly([fx * 4, -48, fx * 9, -46.6, fx * 11.8, -43.6,
+      fx * 9.4, -41, fx * 4, -40.6]).fill(SKIN)
+      .stroke({ width: 1, color: OUTLINE, alpha: .45 });
+    g.circle(fx * 7.4, -46.4, 1.8).fill(HAIR);
+    g.circle(fx * 8, -47.1, .65).fill(0xffffff);
+    g.moveTo(fx * 8.6, -41.6).lineTo(fx * 11, -41.2)
+      .stroke({ width: 1.2, color: HAIR, cap: "round" });
+    this.drawBrim(g, fx);
   }
 
-  /** Back view: torso same width as the side sprite (x -13..7),
-   *  shaded jacket back with seam/belt — no flat blue rectangle,
-   *  no face, arms resting at sides, stride boots below. */
+  /** Back view: rounded shoulders, tapered shaded torso, sleeves
+   *  and arms swinging opposite the stride, no face. */
   private drawBackView(g: PixiGraphics): void {
     const ph = this.stridePhase();
-    g.ellipse(-3, -47, 9, 7.5).fill(HAIR)
+    g.ellipse(-3, -47, 8.6, 7.2).fill(HAIR)
       .stroke({ width: 1.2, color: OUTLINE, alpha: .6 });
-    g.roundRect(-6, -42, 6, 4, 2).fill(SKIN);
-    // Jacket back, same torso width, tapered to waist, shaded.
-    g.poly([-13, -38, 7, -38, 5, -15, -11, -15]).fill(JACKET)
+    g.roundRect(-6, -42.5, 6, 4.5, 2).fill(SKIN);
+    g.poly([-13, -38, -11, -40, 5, -40, 7, -38, 6, -26, 5, -15,
+      -11, -15, -12, -26]).fill(JACKET)
       .stroke({ width: 1.4, color: OUTLINE, alpha: .65 });
-    g.poly([-13, -38, -6, -38, -7, -15, -11, -15])
+    g.poly([-13, -38, -6, -39, -7, -15, -11, -15, -12, -26])
       .fill({ color: 0xffffff, alpha: .14 });
-    g.poly([1, -38, 7, -38, 5, -15, 0, -15]).fill(JACKET_DARK);
+    g.poly([1, -39, 7, -38, 5, -15, 0, -15]).fill(JACKET_DARK);
+    g.moveTo(-12, -34).quadraticCurveTo(-3, -32.4, 6, -34)
+      .stroke({ width: 1.3, color: JACKET_DARK, alpha: .85 });
     g.moveTo(-3, -38).lineTo(-3, -16)
       .stroke({ width: 1.4, color: JACKET_DARK });
-    g.moveTo(-12, -33).lineTo(6, -33)
-      .stroke({ width: 1.2, color: JACKET_DARK, alpha: .8 });
-    for (const side of [-1, 1] as const) {
-      const sx = side < 0 ? -13 : 7;
-      g.moveTo(sx, -36).lineTo(sx + side * 2.5, -21)
-        .stroke({ width: 5, color: JACKET, cap: "round" });
-      g.moveTo(sx, -36).lineTo(sx + side * 2.5, -21)
-        .stroke({ width: 1.1, color: OUTLINE, alpha: .5 });
-      g.circle(sx + side * 2.5, -19, 2.6).fill(SKIN)
-        .stroke({ width: 1, color: OUTLINE, alpha: .55 });
-    }
+    this.drawArm(g, -12, -37, -15.5, -28, -14.5, -20 - ph * 2.4);
+    this.drawArm(g, 6, -37, 9.5, -28, 8.5, -20 + ph * 2.4);
     g.moveTo(-11, -20).lineTo(5, -20).stroke({ width: 3.2, color: BELT });
     for (const [hipX, bootX, lift] of [
-      [-8, -8 + ph * 3, Math.max(0, ph) * 3],
-      [2, 2 - ph * 3, Math.max(0, -ph) * 3],
+      [-8, -8 + ph * 3.4, Math.max(0, ph) * 3.2],
+      [2, 2 - ph * 3.4, Math.max(0, -ph) * 3.2],
     ] as const) {
       g.moveTo(hipX, -15).lineTo(bootX, -7 - lift)
-        .stroke({ width: 6, color: TROUSER, cap: "round" });
+        .stroke({ width: 6.2, color: TROUSER, cap: "round" });
       this.drawBoot(g, bootX, lift, 0);
     }
+    this.drawBrim(g, 1);
   }
 
-  /** Front view: two eyes, nose, smile, jacket placket/buttons —
-   *  no white chest shape; arms at sides, stride boots. */
+  /** Front view: face under the brim, rounded shoulders, placket,
+   *  arms swinging opposite the stride, separated boots. */
   private drawFrontView(g: PixiGraphics): void {
     const ph = this.stridePhase();
-    g.circle(-7, -46.5, 1.9).fill(HAIR);
-    g.circle(3, -46.5, 1.9).fill(HAIR);
-    g.poly([-2.8, -44, -1.2, -44, -2, -42.2]).fill(SKIN);
-    g.moveTo(-5, -40.4).lineTo(-2, -38.8).lineTo(1, -40.4)
-      .stroke({ width: 1.5, color: HAIR, cap: "round" });
-    // Jacket front over the profile: same torso width, placket.
-    g.poly([-13, -37, 7, -37, 5, -15, -11, -15]).fill(JACKET)
+    g.poly([-13, -37, -11, -39.5, 5, -39.5, 7, -37, 6, -26, 5, -15,
+      -11, -15, -12, -26]).fill(JACKET)
       .stroke({ width: 1.4, color: OUTLINE, alpha: .65 });
-    g.poly([-13, -37, -7, -37, -8, -15, -11, -15])
+    g.poly([-13, -37, -7, -38.5, -8, -15, -11, -15, -12, -26])
       .fill({ color: 0xffffff, alpha: .14 });
     g.moveTo(-3, -37).lineTo(-3, -16)
       .stroke({ width: 1.6, color: JACKET_DARK });
     for (const y of [-32, -27, -22]) g.circle(-3, y, 1.2).fill(BELT);
     g.moveTo(-11, -20).lineTo(5, -20).stroke({ width: 3.2, color: BELT });
-    for (const side of [-1, 1] as const) {
-      const sx = side < 0 ? -13 : 7;
-      g.moveTo(sx, -35).lineTo(sx + side * 2.5, -21)
-        .stroke({ width: 5, color: JACKET, cap: "round" });
-      g.circle(sx + side * 2.5, -19, 2.6).fill(SKIN)
-        .stroke({ width: 1, color: OUTLINE, alpha: .55 });
-    }
+    this.drawArm(g, -12, -36.5, -15.5, -28, -14.5, -20 + ph * 2.4);
+    this.drawArm(g, 6, -36.5, 9.5, -28, 8.5, -20 - ph * 2.4);
     for (const [hipX, bootX, lift] of [
-      [-8, -8 - ph * 3, Math.max(0, -ph) * 3],
-      [2, 2 + ph * 3, Math.max(0, ph) * 3],
+      [-8, -9 - ph * 3.4, Math.max(0, -ph) * 3.2],
+      [2, 3 + ph * 3.4, Math.max(0, ph) * 3.2],
     ] as const) {
       g.moveTo(hipX, -15).lineTo(bootX, -7 - lift)
-        .stroke({ width: 6, color: TROUSER, cap: "round" });
+        .stroke({ width: 6.2, color: TROUSER, cap: "round" });
       this.drawBoot(g, bootX, lift, 0);
     }
+    g.circle(-7, -46.5, 1.9).fill(HAIR);
+    g.circle(3, -46.5, 1.9).fill(HAIR);
+    g.poly([-2.8, -44.2, -1.2, -44.2, -2, -42.4]).fill(SKIN);
+    g.moveTo(-5, -40.6).lineTo(-2, -39).lineTo(1, -40.6)
+      .stroke({ width: 1.5, color: HAIR, cap: "round" });
+    g.circle(-9.5, -42.8, 1.7).fill({ color: 0xe89a7a, alpha: .55 });
+    g.circle(5.5, -42.8, 1.7).fill({ color: 0xe89a7a, alpha: .55 });
+    this.drawBrim(g, 1);
   }
 
   private drawBlink(g: PixiGraphics, fx: FaceDirection, front: boolean): void {
@@ -393,23 +464,15 @@ export class BoyView extends CharacterViewBase {
     }
   }
 
-  private drawClosedEye(g: PixiGraphics, fx: FaceDirection): void {
-    g.roundRect(fx * 8 - 2.6, -48.4, 5.2, 4.4, 2).fill(SKIN);
-    g.moveTo(fx * 5.8, -46).lineTo(fx * 10.2, -45.2)
-      .stroke({ width: 1.6, color: HAIR });
-    // Drooping hair fringe sells the head tilt.
-    g.poly([fx * 2, -52, fx * 11, -51, fx * 9, -48.6, fx * 3, -49.4])
-      .fill(HAIR);
-  }
-
   private drawCelebrateArms(g: PixiGraphics): void {
-    // Wide V: both hands above the hat, elbows bent, sleeves then
-    // skin forearms, consistent outline. Span 54, hands y=-76.
+    // Wide V, boy-thick sleeves/forearms, readable hands+fingers.
     for (const side of [-1, 1] as const) {
-      const shoulderX = side * 4 - 2, shoulderY = -36;
-      const elbowX = side * 17 - 2, elbowY = -56;
+      const shoulderX = side * 5 - 2, shoulderY = -36;
+      const elbowX = side * 15 - 2, elbowY = -55;
       const handX = side * (CELEBRATE_HAND_SPAN / 2) - 2;
       const handY = CELEBRATE_HAND_Y;
+      g.circle(shoulderX, shoulderY, 3.6).fill(JACKET)
+        .stroke({ width: 1.1, color: OUTLINE, alpha: .5 });
       g.moveTo(shoulderX, shoulderY).lineTo(elbowX, elbowY)
         .stroke({ width: CELEBRATE_ARM_WIDTH + 1.6, color: OUTLINE,
           cap: "round", alpha: .55 });
@@ -417,16 +480,17 @@ export class BoyView extends CharacterViewBase {
         .stroke({ width: CELEBRATE_ARM_WIDTH, color: JACKET,
           cap: "round" });
       g.moveTo(elbowX, elbowY).lineTo(handX, handY)
-        .stroke({ width: CELEBRATE_ARM_WIDTH - .8, color: SKIN,
+        .stroke({ width: CELEBRATE_ARM_WIDTH - .9, color: SKIN,
           cap: "round" });
-      g.circle(handX, handY, 3).fill(SKIN)
-        .stroke({ width: 1.1, color: OUTLINE, alpha: .6 });
-      for (const dx of [-2, 0, 2]) {
-        g.moveTo(handX + dx, handY - 2.4)
-          .lineTo(handX + dx * 1.5, handY - 5)
-          .stroke({ width: 1.3, color: SKIN, cap: "round" });
+      g.circle(handX, handY, 3.7).fill(SKIN)
+        .stroke({ width: 1.15, color: OUTLINE, alpha: .65 });
+      for (const dx of [-2.4, 0, 2.4]) {
+        g.moveTo(handX + dx, handY - 2.8)
+          .lineTo(handX + dx * 1.45, handY - 6)
+          .stroke({ width: 1.7, color: SKIN, cap: "round" });
       }
     }
+    this.drawBrim(g, 1);
   }
 
   /** Jump feet: legs + boots separated, toes out. */
@@ -459,9 +523,9 @@ export class BoyView extends CharacterViewBase {
     // One-hand packet 12x16 at waist, fingers gripping its edge;
     // other arm reaches down-forward in a planting gesture, seeds
     // falling from the open hand toward the soil.
-    const px = fx * 11;
-    g.moveTo(fx * 2, -35).lineTo(px - fx * 5, -30)
-      .stroke({ width: 5, color: JACKET, cap: "round" });
+    const px = fx * 10;
+    // Bent gripping arm; shoulder shifted into the lean.
+    this.drawArm(g, fx * 1, -35, fx * 3, -27.5, px - fx * 5.5, -29);
     g.roundRect(px - 6, -38, 12, 16, 2).fill(0xf6e5bd)
       .stroke({ width: 1.6, color: 0x7a4a21 });
     g.rect(px - 6, -38, 12, 4.5).fill(0x7ba23f);
@@ -476,11 +540,8 @@ export class BoyView extends CharacterViewBase {
         .stroke({ width: 1.5, color: SKIN, cap: "round" });
     }
     // Planting gesture: sleeve down-forward, open hand, seed dots.
-    const hx = fx * 20, hy = -14;
-    g.moveTo(fx * 4, -33).lineTo(hx - fx * 3, hy - 4)
-      .stroke({ width: 4.6, color: JACKET_DARK, cap: "round" });
-    g.circle(hx, hy, 3).fill(SKIN)
-      .stroke({ width: 1, color: OUTLINE, alpha: .55 });
+    const hx = fx * 17.5, hy = -15.5;
+    this.drawArm(g, fx * 3, -33.5, fx * 10, -23, hx, hy, 5.2);
     for (const dx of [-2.4, 0, 2.4]) {
       g.moveTo(hx + dx, hy + 2).lineTo(hx + dx * 1.4, hy + 5)
         .stroke({ width: 1.3, color: SKIN, cap: "round" });
@@ -495,10 +556,8 @@ export class BoyView extends CharacterViewBase {
     // Hand gripping the can handle (can art carries the can; this
     // sleeve + fingers tie it to the boy), stream leaning out from
     // the spout then falling, splash where it lands.
-    g.moveTo(fx * 3, -35).lineTo(fx * 15, -37)
-      .stroke({ width: 5, color: JACKET, cap: "round" });
-    g.circle(fx * 16.5, -37.5, 3.1).fill(SKIN)
-      .stroke({ width: 1, color: OUTLINE, alpha: .55 });
+    // Bent arm leaning into the can; hand wraps the handle.
+    this.drawArm(g, fx * 2, -35, fx * 9, -30.5, fx * 16.5, -37.5);
     for (const dx of [-2.4, 0, 2.4]) {
       g.moveTo(fx * 16.5 + dx, -40).lineTo(fx * 16.5 + dx, -35.6)
         .stroke({ width: 1.4, color: SKIN, cap: "round" });
@@ -529,9 +588,9 @@ export class BoyView extends CharacterViewBase {
     const bodyBaseHalf = rimHalf - 5;
     const rimY = BASKET_RIM_Y;
     const baseY = BASKET_BASE_Y;
-    // Arm reaching to the handle; basket held close to the hand.
-    g.moveTo(fx * 2, -34).lineTo(bx - fx * 2, BASKET_HANDLE_TOP_Y + 4)
-      .stroke({ width: 5, color: JACKET, cap: "round" });
+    // Bent arm to the handle apex; basket close against his side.
+    this.drawArm(g, fx * 1, -34.5, bx - fx * 6, -26.5,
+      bx, BASKET_HANDLE_TOP_Y + 3);
     // Handle behind the rim, apex at hand height, not chest height.
     g.moveTo(bx - 11, rimY + 2)
       .quadraticCurveTo(bx, BASKET_HANDLE_TOP_Y - 4, bx + 11, rimY + 2)
@@ -582,8 +641,25 @@ export class BoyView extends CharacterViewBase {
         .stroke({ width: 1.2, color: 0x6e451f });
     }
     g.ellipse(bx, rimY + 2.4, 9, 2.2).fill({ color: 0x4a2f14, alpha: .85 });
+    // Harvested fruit mounded in the rim: shaded spheres, leaf
+    // shapes, specular dots — texture, not a flat blob.
+    for (const [dx, dy, r, color] of [
+      [-6.5, -1.5, 3.4, 0xd94f3d], [-2, -3.4, 3.8, 0xe9a13b],
+      [2.8, -3, 3.6, 0xc93b4a], [7, -1.2, 3.2, 0x7ba23f],
+      [.4, -.6, 3.4, 0xe4572e],
+    ] as const) {
+      g.circle(bx + dx, rimY + dy, r).fill(color)
+        .stroke({ width: 1, color: OUTLINE, alpha: .45 });
+      g.circle(bx + dx - r * .35, rimY + dy - r * .4, r * .28)
+        .fill({ color: 0xffffff, alpha: .75 });
+    }
+    for (const dx of [-4, 3.5]) {
+      g.poly([bx + dx, rimY - 5.4, bx + dx + 4.6, rimY - 7.4,
+        bx + dx + 1.6, rimY - 3.6]).fill(0x5d8a3c)
+        .stroke({ width: .9, color: OUTLINE, alpha: .4 });
+    }
     // Hand gripping the handle apex, fingers wrapped over it.
-    g.circle(bx, BASKET_HANDLE_TOP_Y + 3, 3.1).fill(SKIN)
+    g.circle(bx, BASKET_HANDLE_TOP_Y + 3, 3.7).fill(SKIN)
       .stroke({ width: 1, color: OUTLINE, alpha: .55 });
     for (const dx of [-2.4, 0, 2.4]) {
       g.moveTo(bx + dx, BASKET_HANDLE_TOP_Y + .6)

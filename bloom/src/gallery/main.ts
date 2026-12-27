@@ -586,7 +586,7 @@ async function buildCharacters(): Promise<void> {
   animate((t) => {
     for (const item of boys) {
       const phase = t / 260;
-      let dx = 0, dy = 0, bob = 0, face = 1;
+      let dx = 0, dy = 0, bob = 0, face = 1, toolLean = 0;
       if (item.state === "idle") bob = Math.sin(t / 4400 * Math.PI * 2) * 1.5;
       if (item.state.startsWith("walk")) {
         bob = Math.abs(Math.sin(phase)) * (item.state === "walk north" ? 3 : 4);
@@ -604,13 +604,16 @@ async function buildCharacters(): Promise<void> {
         item.boy.setActionProgress(Math.min(elapsed, timing.durationMs));
         bob = Math.abs(Math.sin(Math.min(1, elapsed / timing.durationMs)
           * Math.PI)) * 3;
+        // Same acting lean the game controller applies (face*.13).
+        toolLean = face * .13 * Math.sin(
+          Math.min(1, elapsed / timing.durationMs) * Math.PI);
       }
       item.boy.view.position.set(item.x + dx, item.y + dy - bob);
       item.boy.setFace(face);
       const pose = boyPoseByState[item.state];
       const frame = item.boy.updatePose(
         pose, pose === "celebrate" ? t % 1400 : t, t, reduced);
-      item.boy.sprite.rotation = frame.tiltRad
+      item.boy.sprite.rotation = frame.tiltRad + toolLean
         + (item.state.startsWith("walk") ? Math.sin(phase) * .02 : 0);
     }
   });
