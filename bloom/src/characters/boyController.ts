@@ -239,7 +239,7 @@ ctx.updateBoy = function updateBoy(dtMs?: any){if(!ctx.pixiReady)return;ctx.ensu
   const fly=ctx.boyView.getTool().flyCrop;
   if(fly){const k=toolPoseAt('harvest',ctx.boy.actionElapsed).flyT;
    const sx=ctx.boy.task.centre[0]-ctx.boy.x,sy=ctx.boy.task.centre[1]-24-ctx.boy.y;
-   const ex=ctx.boy.face*18,ey=-36,arc=Math.sin(k*Math.PI)*40;
+   const ex=ctx.boy.face*12,ey=-24,arc=Math.sin(k*Math.PI)*40;
    fly.position.set(sx+(ex-sx)*k,sy+(ey-sy)*k-arc);
    const base=Math.abs(fly.scale.x)/(1-(ctx.boy.flyK||0)*.2);
    ctx.boy.flyK=k;

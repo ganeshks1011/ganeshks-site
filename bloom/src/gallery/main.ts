@@ -17,7 +17,8 @@ import { createDecorSprite } from "../garden/components/DecorSprite";
 import { createPestWarning, drawProgressPetals } from "../garden/components/Indicator";
 import {
   BASKET_HEIGHT, BASKET_WIDTH, BOY_SPRITE_HEIGHT, BOY_SPRITE_WIDTH,
-  CELEBRATE_ARM_WIDTH, CELEBRATE_HAND_SPAN, FLY_CROP_WIDTH, createBoyView,
+  BASKET_OFFSET_X, CELEBRATE_ARM_WIDTH, CELEBRATE_HAND_SPAN,
+  CELEBRATE_HAND_Y, FLY_CROP_WIDTH, createBoyView,
 } from "../characters/components/Boy";
 import { createAnimalView } from "../characters/components/Animal";
 import type { AnimalKind } from "../characters/types";
@@ -634,6 +635,8 @@ async function buildCharacters(): Promise<void> {
         basketWidth: BASKET_WIDTH, basketHeight: BASKET_HEIGHT,
         flyCropWidth: FLY_CROP_WIDTH,
         celebrateHandSpan: CELEBRATE_HAND_SPAN,
+        celebrateHandY: CELEBRATE_HAND_Y,
+        basketOffsetX: BASKET_OFFSET_X,
         celebrateArmWidth: CELEBRATE_ARM_WIDTH,
       },
     })),

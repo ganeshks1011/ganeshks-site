@@ -167,13 +167,16 @@ watchdog.unref();
     JSON.stringify(water));
   check("visual", "boy harvest basket fly-crop positioned",
     !!harvest && harvest.tool === "harvest" && harvest.face === -1 &&
-    harvest.flyCrop && harvest.flyCrop.x === -15 && harvest.flyCrop.y === -29,
+    harvest.flyCrop && harvest.flyCrop.x === -12 && harvest.flyCrop.y === -24,
     JSON.stringify(harvest));
   check("visual", "boy basket and celebrate proportionate",
     harvest?.proportions?.basketWidth <= harvest?.proportions?.boyWidth * .6 &&
     harvest?.proportions?.basketHeight <= harvest?.proportions?.boyHeight * .3 &&
     harvest?.proportions?.flyCropWidth <= harvest?.proportions?.basketWidth &&
-    harvest?.proportions?.celebrateHandSpan < harvest?.proportions?.boyWidth &&
+    harvest?.proportions?.celebrateHandSpan <= harvest?.proportions?.boyWidth * 1.15 &&
+    harvest?.proportions?.celebrateHandY < -harvest?.proportions?.boyHeight &&
+    harvest?.proportions?.basketOffsetX <= 12 &&
+    harvest?.proportions?.flyCropWidth <= 13.5 &&
     harvest?.proportions?.celebrateArmWidth <= 4.5,
     JSON.stringify(harvest?.proportions));
   check("visual", "boy tool reuses one Graphics",
