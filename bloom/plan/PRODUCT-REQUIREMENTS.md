@@ -12,6 +12,14 @@ Every requirement is numbered and testable. "Must" means a release
 that breaks it does not ship. Open decisions are listed at the end
 and are not silently decided by any requirement above them.
 
+Priority (2026-12-26, Ganesh): great gameplay and UX first. Economy
+balancing, monetization, coin sinks, and economy simulation are out
+of scope for this plan. Coins remain only as the simple progress
+token inside plant → grow → sell → buy plot → unlock. Work is judged
+by how the game feels and reads: first minute, controls, animation,
+clarity, delight, animals, discovery, performance, accessibility,
+and visual quality.
+
 ## 1. Vision and users
 
 - PR-001. Bloom is a small Japanese pixel-art garden game in the
@@ -26,7 +34,7 @@ and are not silently decided by any requirement above them.
   timers, ads, and tutorial walls; families and kids on a phone
   browser; and players arriving from a shared postcard, QR code, or
   link.
-- PR-006. Non-targets: competitive players, optimizer-first economy
+- PR-006. Non-targets: competitive players, spreadsheet-optimizer
   players, and anyone needing cross-device accounts on day one.
   Features serving only non-targets do not ship.
 - PR-007. Audience assumptions in PR-005 must be replaced with
@@ -45,20 +53,22 @@ and are not silently decided by any requirement above them.
 - PR-014. New plants unlock from plot count plus growing named
   previous-tier plants. Existing saves are grandfathered when unlock
   rules change; no player loses a plant they could already grow.
-- PR-015. Selling always profits: sale price is never below seed
-  cost plus one coin, after demand caps, market, and pest effects.
+- PR-015. Selling always moves the player forward: a harvest never
+  leaves the player unable to plant again or soft-locked. Coins are
+  a progress token, not an optimization puzzle.
 - PR-016. Growth times run from 10 seconds to a 2-day maximum, in
   named tiers. A first session completes a harvest; a next-day return
   still finds something ripe.
 - PR-017. Prototype-fast growth is developer-only (`?dev=fast` or a
   local dev flag), never enabled for real players, and excluded from
   analytics.
-- PR-018. There is no Today feature, daily cascade, energy timer, or
-  appointment mechanic. Market FOMO (PR-040) is the only FOMO.
-- PR-019. Every price reduction (demand cap, pest nibble, market)
-  is calculated so the final sale price still obeys the PR-015
-  floor of seed cost plus one coin. The floor wins over the
-  percentage, and the plant sheet shows the floored price.
+- PR-018. There is no Today feature, daily cascade, energy timer,
+  appointment mechanic, or FOMO pressure. Surprises may delight;
+  they never punish absence.
+- PR-019. No grind gate. The next plot or unlock must feel reachable
+  through normal tending, never through repetitive harvesting of one
+  optimal crop. If pacing feels like work in playtesting, simplify
+  the gate; do not add sinks, caps, or balancing systems.
 
 ## 3. Plants, habitats, and science
 
@@ -66,7 +76,7 @@ and are not silently decided by any requirement above them.
   herbs, trees, and water plants. The catalogue count is internal
   only and is never shown to the player.
 - PR-021. Every plant has a unique hand-drawn sprite, Japanese name,
-  English gloss, seed cost, sell price, growth tier, condition line,
+  English gloss, seed cost, harvest reward, growth tier, condition line,
   and sprout/young/ripe stages. No two plants share a sprite.
 - PR-022. Hard habitat requirements exist only where the plant needs
   them: pond, paddy, or irrigation channel. Rice is paddy-only;
@@ -78,18 +88,19 @@ and are not silently decided by any requirement above them.
   pips and a regrow countdown, then rest. A resting plot offers
   plant again, choose another seed, and clear soil with undo.
   Clearing preserves plot type (soil, pond, paddy, channel).
-- PR-025. Seed cards show sprite, seed cost, sell price, growth time,
+- PR-025. Seed cards show sprite, seed cost, harvest reward, growth time,
   and condition/animal badges, with no plant-name text. Name and
   gloss appear in the selected detail, search, and accessibility
-  labels. The detail shows buy → sell and profit before planting.
+  labels. Cost and reward are readable at a glance; the player is
+  never asked to do profit maths to choose a seed.
 - PR-026. The seed tray is a four-column bottom sheet with category
   rail, ghost search/filter buttons, and a selected-detail strip.
   Locked plants are findable by search and say what unlocks them.
-- PR-027. Demand caps reduce excess sales of one species but never
-  below the PR-015 profit floor, and the reduction is explained in
-  the harvest result, not hidden.
+- PR-027. Variety is encouraged by discovery, beauty, habitats, and
+  animals, not by penalties. No demand cap or diminishing-return
+  system may make a favourite crop feel like a mistake.
 
-## 4. Boy, animals, market, and pests
+## 4. Boy, animals, surprises, and pests
 
 - PR-030. The boy gardener has sow, water, and harvest modes. He
   walks to the target plant, faces travel direction while moving and
@@ -111,15 +122,15 @@ and are not silently decided by any requirement above them.
 - PR-035. Boy and animal movement uses acceleration, arrive easing,
   gait synced to speed, and idle behaviours (sniff, graze, sit,
   sleep). No sliding stops, no teleporting except far bulk targets.
-- PR-040. Market: one plant at a time, a 20–30 minute deal inside a
-  45-minute cycle with a gap. Seed −40% or ripe +50%. The HUD badge
-  shows sprite, direction, and a live mm:ss countdown; tapping opens
-  a deal sheet with base → deal prices and a plant or harvest
-  shortcut. Missing a deal costs nothing.
-- PR-041. Pests (rodents, aphids, birds, snails, boar) nibble sale
-  value by 10/20/30% over time, at most two active, and never destroy
-  a plant. The plant sheet names the pest, the reduced price, and the
-  remedy. Fixing before harvest restores value.
+- PR-040. The existing market deal is ambient variety only, not a
+  focus or an optimization layer. It must never create countdown
+  pressure, dominate the HUD, or gate progress. Missing a deal costs
+  nothing and needs no explanation. No market expansion work ships
+  ahead of gameplay/UX work.
+- PR-041. Pests are a gentle, readable interruption, at most two
+  active, and never destroy a plant or block the loop. The plant
+  sheet names the pest and the ecological remedy in plain words.
+  Pest work is judged by clarity and charm, not value maths.
 - PR-042. Pest fixes are ecological: cat/dog vs rodents, herbs and
   ladybugs vs aphids, scarecrow/deer vs birds, frog vs snails,
   fence/tanuki/dog vs boar. No pesticide mechanic.
@@ -214,6 +225,32 @@ and are not silently decided by any requirement above them.
   keyboard. Pass/fail is checked in the component visual matrix.
 - PR-070. Music is an original procedural Japanese loop (WebAudio, no
   audio assets) with a persisted toggle and hidden-tab pause.
+- PR-071. Controls feel direct: every tap gives visible feedback
+  immediately, hit targets match what is drawn (crop, droplet, sign,
+  plot), and a missed tap never silently does the wrong action.
+  Mode, selected seed, and next useful action are always readable.
+- PR-072. Animation carries the game feel: planting, watering,
+  harvesting, growth-stage changes, unlocks, boy tools, and animal
+  arrivals are animated with clear cause and effect. Motion is
+  smooth on a real phone, never blocks input longer than the action
+  needs, and reduced motion keeps the same information.
+- PR-073. Discovery is the reward: new plants, habitats, animals,
+  milestones, and garden moments are presented as small celebrations
+  the player can understand without a tutorial. The Next sheet and
+  unlock path answer "what lovely thing is close?" not "what is
+  optimal?"
+- PR-074. Visual hierarchy is calm: garden first, one primary
+  indicator per crop, signs readable, HUD quiet, sheets uncluttered.
+  Spacing, type, badges, and colour are consistent at 360/390/430px
+  and landscape; nothing important is tiny, clipped, or competing.
+- PR-075. Accessibility is part of UX quality: 44px targets, readable
+  contrast, screen-reader labels for icon controls and seed cards,
+  keyboard focus that is visible and trapped correctly in sheets,
+  and no information carried by colour alone.
+- PR-076. A one-minute session feels complete: arrive, see what is
+  ripe or thirsty, tend it, enjoy one visible change, and leave
+  knowing what will be ready next time. No session ends in a wall
+  of timers, prices, or unfinished chores.
 
 ## 7. Platform, loading, and offline
 
@@ -225,7 +262,7 @@ and are not silently decided by any requirement above them.
 - PR-081. PWA: manifest, pixel icons, animated favicon, service
   worker that checks for a new build in the background and applies
   it on next load (one manual open at most, never mid-session),
-  install prompt/instructions, optional one-shot ripe and market
+  install prompt/instructions, optional one-shot ripe
   notifications.
 - PR-082. Offline after first load: garden, save, plant, harvest, and
   music work offline, including reload at 100 plots. Sharing,
@@ -330,7 +367,7 @@ behaviour it pins down.
   motion respected.
 - PR-104. Unit tests cover pure logic: attraction transitions,
   collision and sign clearance, deterministic time injection, save
-  schema and migrations, market and pest determinism. One assert per
+  schema and migrations, growth timing, and pest clarity. One assert per
   test where practical; readable, fast, independent, repeatable.
 - PR-105. A full isolated playthrough to 100 plots with no page
   errors passes before deploy, including milestones, all plants on
@@ -353,14 +390,11 @@ Recorded at build 30 so requirements above are read honestly:
   plots, every milestone and plant, market, pests, offline reload,
   icon-first UI, PWA, serverless sharing, component gallery, and the
   `main.ts` split to bootstrap-only. Real-iPhone feel is still owed.
-- PR-111. Economy inverts: early expansion is a grind (dozens of
-  harvests from 9 to 16 plots), late game floods (roughly 300k coins
-  at 100 plots against a final plot price under 2k, no sink), optimal
-  play grows only about 28–31 distinct plants, and market/pest amounts
-  become noise at that scale. Fix path is open decision OD-1; no
-  rebalance ships without Ganesh's call and before/after numbers
-  (harvests per plot tier, coins at 100 plots, distinct plants in
-  optimal play).
+- PR-111. Known feel risk: early expansion can feel like a grind and
+  late-game coins stop meaning anything. Per the 2026-12-26 priority
+  call this is not an economy project: the fix, if playtesting shows
+  it, is simpler pacing and clearer delight (PR-019, PR-071–PR-076),
+  not rebalancing, sinks, caps, or simulation.
 - PR-112. First-action clarity is the weakest scored area in outside
   reviews; art scores high, interface lags. Treat review direction as
   real and exact scores as noisy.
@@ -379,18 +413,19 @@ Recorded at build 30 so requirements above are read honestly:
 - PR-121. Funnel metrics, in order: load (first playable time, load
   failure, device/browser); first minute (first-tap correctness, time
   to first harvest and first plot, first-loop completion); return
-  (next-day and 7-day return, ripe-on-return, Next sheet use,
-  notification opt-in); depth (plots, distinct plants, animals,
-  market and pest use, multiple gardens); sharing (postcard created,
+  (next-day and 7-day return, ripe-on-return, Next sheet use);
+  feel (tap success, mode confusion, sheet abandonment, animation
+  jank reports); depth (plots, distinct plants, animals, multiple
+  gardens); sharing (postcard created,
   QR/link arrival, gift claimed, share conversion); health (page
   errors, save load failures, offline reload, service worker update,
   cost per day with a $0 target).
 - PR-122. Analytics events are typed, opt-out exists in the menu, no
   personal data, no save data, no garden name, offline queue capped,
   dev-fast excluded. Measurement turns on only after OD-2.
-- PR-123. Guardrails: session length is not a goal. A calm one-minute
-  visit that returns tomorrow beats a long anxious session. Market
-  urgency must not become punishment metrics.
+- PR-123. Guardrails: session length and coin balance are not goals.
+  A calm one-minute visit that returns tomorrow beats a long anxious
+  session. No metric may reward pressure, grind, or FOMO.
 - PR-124. Retention is read as cohorts once measurement is on:
   next-day and 7-day return of first-session players. A weak
   next-day return triggers first-minute and ripe-on-return fixes,
@@ -410,24 +445,28 @@ Recorded at build 30 so requirements above are read honestly:
   posts himself. Muse never posts or engages on Reddit.
 - PR-133. Search and social previews use the static preview image and
   plain human metadata. No AI-flavoured copy anywhere public.
-- PR-134. No paid acquisition, no backend, and no short-link service
+- PR-134. No backend and no short-link service
   until share or scan failure is measured (PR-084).
 
-## 13. Monetization gates
+## 13. Gameplay and UX quality gates
 
-No monetization before traction. All of these must hold before any
-paid feature is built:
+A feature ships only if it makes the game feel or read better.
+All of these must hold:
 
-- PR-140. Real returning players, measured, not assumed.
-- PR-141. A feature players show willingness to pay for.
-- PR-142. Zero owner work to sell or operate it: no concierge, no
-  manual fulfilment, no support burden by design.
-- PR-143. The promises stay intact: no account to play, no punishment
-  for missing a day, garden stays the hero. Never energy, never pay
-  to skip punishment, never ads in the field.
-- PR-144. Infrastructure stays scale-to-zero and $0 until revenue
-  earns otherwise. Likely shapes if gates pass: cosmetic themes,
-  extra garden slots, supporter postcard styles.
+- PR-140. First minute: a new player understands the first tap,
+  harvests, buys a plot, and plants again without help (PR-066).
+- PR-141. Controls: taps land where the player aimed, feedback is
+  immediate, and no control duplicates another or sits disabled at
+  zero (PR-063, PR-071).
+- PR-142. Animation and delight: actions, growth, unlocks, boy, and
+  animals move with clear cause and effect on a real phone
+  (PR-072), with reduced-motion parity (PR-069).
+- PR-143. Clarity and calm: garden is the hero, copy is plain, one
+  primary indicator per crop, no FOMO, no punishment for missing a
+  day, no account to play (PR-004, PR-018, PR-063, PR-064).
+- PR-144. Performance and access: smooth at 100+ plots, fast first
+  playable frame, offline after first load, readable contrast,
+  labels, and focus behaviour (PR-075, PR-080–PR-086).
 
 ## 14. Roadmap
 
@@ -452,18 +491,15 @@ when code merges.
   the device shows before adding features. Acceptance: a written
   device checklist, pass or fail per item, no known first-session
   blocker.
-- PR-152. Phase 2, first minute and economy: anchored first-action
+- PR-152. Phase 2, first minute and game feel: anchored first-action
   hint, camera framing, HUD and seed-tray hierarchy without adding
-  text; economy simulation numbers are produced before Phase 1
-  playtest conclusions are drawn (a broken pacing curve makes
-  device feedback misleading), and only the economy path chosen in
-  OD-1 is implemented, with before/after simulation numbers. A
-  cosmetic coin sink is one candidate shape for OD-1, not a
-  decided feature. Acceptance: simulated and played
-  numbers match the chosen design; no silent rebalance.
+  text, tap accuracy, animation polish, and pacing that never feels
+  like a grind gate (PR-019). Acceptance: a new player completes
+  sell → buy → plant unaided on a real phone and can say what to do
+  next; no economy simulation or rebalance is part of this phase.
 - PR-153. Phase 3, distribution test: measurement on (OD-2), share
   loop shipped as growth loop, Ganesh posts the Reddit draft himself
-  if he still wants to, plain ganeshks.com link, no paid acquisition.
+  if he still wants to, plain ganeshks.com link.
   Acceptance: real traffic numbers exist, labelled verified or
   inferred. If nobody returns, fix the first minute, not the
   catalogue.
@@ -475,12 +511,14 @@ when code merges.
   PR-060–PR-070, ship as small components with e2e/visual tests, and
   add no missing-day punishment. Acceptance: playable, visually
   tested, met by a returning player without a tutorial wall.
-- PR-155. Phase 5, monetization only through PR-140–PR-144.
-  Acceptance: revenue path runs with no owner operations and no change
-  to the free core loop.
-- PR-156. Always-on: costs stay $0 until real traffic earns
-  otherwise; stopped work stays stopped until Ganesh reopens it; this
-  plan does not reopen anything.
+- PR-155. Phase 5, polish and delight: visual consistency, animal
+  and boy life, discovery moments, postcard beauty, and performance
+  headroom, all through the PR-140–PR-144 quality gates.
+  Acceptance: the game feels better in side-by-side play, not merely
+  bigger.
+- PR-156. Always-on: gameplay/UX quality outranks new systems;
+  stopped work stays stopped until Ganesh reopens it; this plan does
+  not reopen anything.
 
 ## 15. Risks
 
@@ -495,15 +533,15 @@ when code merges.
 - PR-163. A rare unreproduced renderer error was seen in two hourly
   playtest runs; trigger not isolated. Watch error reports once
   measurement is on.
-- PR-164. Catalogue breadth without an economy reason to explore it.
-  Mitigation: OD-1, PR-111.
-- PR-165. Scope creep: every new system must serve the one loop or
-  wait (PR-010). Cost creep: any always-on infrastructure needs
-  Ganesh's explicit word (PR-144).
+- PR-164. Catalogue breadth without a discovery reason to explore
+  it. Mitigation: habitats, animals, beauty, and the Next sheet
+  (PR-073), never penalties or optimal-crop pressure (PR-027).
+- PR-165. Scope creep: every new system must serve the one loop and
+  pass PR-140–PR-144, or wait (PR-010). Economy, monetization, and
+  balancing systems are out of scope until Ganesh reopens them.
 
 ## 16. Open decisions for Ganesh
 
-- OD-1. Economy: rebalance or polish only (PR-111, PR-152).
 - OD-2. GA4: new ganeshks.com stream, merge into the codevu property,
   or stay dark (PR-114, PR-122).
 - OD-3. Farm concept pick from the council candidates, or none
@@ -513,7 +551,6 @@ when code merges.
   scan and share test on phones (PR-055).
 - OD-6. Storage shape: per-garden keys and the `bloom-v2` mirror, as
   the save repository lands (PR-057).
-- OD-7. Market gap: show anything in the HUD when no deal is active.
 - OD-8. Glyph legend: does icon-first UI need one, against minimal
   text (PR-063).
 - OD-9. Sheet drag-to-close: implement it for real or remove the
@@ -525,9 +562,10 @@ when code merges.
 
 - PR-170. After the device checklist, update section 10 and close or
   carry each item honestly.
-- PR-171. After the economy call, record the chosen numbers and
-  simulation in this file.
+- PR-171. After each real-device gameplay/UX playtest, record what
+  felt good, what confused, and what changed in this file.
 - PR-172. After first real traffic, replace PR-005 assumptions with
   observed players and set numeric targets from real baselines.
-- PR-173. This file is the only plan document. New product direction
-  edits this file; companion plan docs are not created.
+- PR-173. This file is the product plan. New product direction edits
+  this file first; `plan/tech/` holds per-requirement technical
+  specs derived from it and must not contradict it.

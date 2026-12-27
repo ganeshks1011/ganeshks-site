@@ -1,6 +1,16 @@
 # Bloom tech specs
 
-One technical spec per product requirement: 113 specs for PR-001–PR-173 (ids are sparse by design in the PRD). Source: [../PRODUCT-REQUIREMENTS.md](../PRODUCT-REQUIREMENTS.md).
+One technical spec per product requirement for PR-001–PR-173 (ids are sparse by design in the PRD). Source: [../PRODUCT-REQUIREMENTS.md](../PRODUCT-REQUIREMENTS.md).
+
+Priority (2026-12-26, Ganesh): great gameplay and UX first. Economy
+balancing, monetization, coin sinks, and economy simulation are out
+of scope; coins are only the simple progress token in the core loop.
+Specs PR-006, PR-015, PR-018, PR-025, PR-027, PR-040, PR-041,
+PR-111, PR-140–PR-144, PR-152, PR-155, PR-164, and PR-171 were
+reframed in the PRD on 2026-12-26; where a spec below still describes
+economy/monetization work, the PRD wins and the spec is to be
+reconciled on next touch (several were under concurrent improvement
+when the priority changed, so they were not edited here).
 
 Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules), [../../../AGENTS.md](../../../AGENTS.md) (all ganeshks projects), [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (module map). Component pattern: types first, pure logic with injected time/state, controller-owned runtime, thin adapters, inheritance for domain hierarchy with composition inside Pixi views, clean teardown, e2e + visual test per component.
 
@@ -20,10 +30,11 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-012](PR-012.md) — Land expands forever by adjacent frontier plots, bought only from the BUY PLOT sign
 - [PR-013](PR-013.md) — Levels 1–8 sit at 9/16/25/36/49/64/81/100 plots
 - [PR-014](PR-014.md) — New plants unlock from plot count plus growing named previous-tier plants
-- [PR-015](PR-015.md) — Selling always profits
+- [PR-015](PR-015.md) — Selling always moves the player forward
 - [PR-016](PR-016.md) — Growth times run from 10 seconds to a 2-day maximum, in named tiers
 - [PR-017](PR-017.md) — Prototype-fast growth is developer-only (`?dev=fast` or a local dev flag), never enabled…
 - [PR-018](PR-018.md) — There is no Today feature, daily cascade, energy timer, or appointment mechanic
+- [PR-019](PR-019.md) — No grind gate
 ## 3. Plants, habitats, and science
 
 - [PR-020](PR-020.md) — The internal catalogue covers flowers, vegetables, fruits, herbs, trees, and water plants
@@ -33,8 +44,8 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-024](PR-024.md) — Perennials are multi-harvest with visible remaining-harvest pips and a regrow countdown,…
 - [PR-025](PR-025.md) — Seed cards show sprite, seed cost, sell price, growth time, and condition/animal badges,…
 - [PR-026](PR-026.md) — The seed tray is a four-column bottom sheet with category rail, ghost search/filter butt…
-- [PR-027](PR-027.md) — Demand caps reduce excess sales of one species but never below the PR-015 profit floor, …
-## 4. Boy, animals, market, and pests
+- [PR-027](PR-027.md) — Variety encouraged by discovery, never penalties
+## 4. Boy, animals, surprises, and pests
 
 - [PR-030](PR-030.md) — The boy gardener has sow, water, and harvest modes
 - [PR-031](PR-031.md) — Mode badges count only actionable targets
@@ -42,8 +53,8 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-033](PR-033.md) — Animals arrive for favourite plants
 - [PR-034](PR-034.md) — Animals never walk over plots, signs, decor, or each other
 - [PR-035](PR-035.md) — Boy and animal movement uses acceleration, arrive easing, gait synced to speed, and idle…
-- [PR-040](PR-040.md) — Market
-- [PR-041](PR-041.md) — Pests (rodents, aphids, birds, snails, boar) nibble sale value by 10/20/30% over time, a…
+- [PR-040](PR-040.md) — Market deal is ambient variety only, no FOMO
+- [PR-041](PR-041.md) — Pests are a gentle, readable interruption
 - [PR-042](PR-042.md) — Pest fixes are ecological
 - [PR-043](PR-043.md) — A Next sheet lists at most five actionable rows (ripe now, ripe soon, tomorrow, next plo…
 ## 5. Gardens, sharing, and save
@@ -56,6 +67,7 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-055](PR-055.md) — The postcard is a wide scene (garden hero, surroundings, boy, resident dog, present anim…
 - [PR-056](PR-056.md) — Existing gardens load unchanged after every deploy, online and offline
 - [PR-057](PR-057.md) — Save maintainability target
+- [PR-058](PR-058.md) — Storage-write failure warns and offers export
 ## 6. UX and art
 
 - [PR-060](PR-060.md) — Field only, day only
@@ -69,6 +81,12 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-068](PR-068.md) — Zoom supports pinch at the focal point, double-tap, wheel, and visible +/− buttons, from…
 - [PR-069](PR-069.md) — Reduced motion is respected in game and gallery
 - [PR-070](PR-070.md) — Music is an original procedural Japanese loop (WebAudio, no audio assets) with a persist…
+- [PR-071](PR-071.md) — Controls feel direct
+- [PR-072](PR-072.md) — Animation carries game feel
+- [PR-073](PR-073.md) — Discovery is the reward
+- [PR-074](PR-074.md) — Calm visual hierarchy
+- [PR-075](PR-075.md) — Accessibility is UX quality
+- [PR-076](PR-076.md) — One-minute session feels complete
 ## 7. Platform, loading, and offline
 
 - [PR-080](PR-080.md) — Mobile-first web game at ganeshks
@@ -76,6 +94,7 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-082](PR-082.md) — Offline after first load
 - [PR-083](PR-083.md) — Smart loading
 - [PR-084](PR-084.md) — No backend and no short-link service until a measured trigger fires
+- [PR-085](PR-085.md) — Asset-bundle failure retry/fallback
 ## 8. Technology and component architecture
 
 - [PR-090](PR-090.md) — Stack
@@ -102,7 +121,7 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 ## 10. Current state and known weak points
 
 - [PR-110](PR-110.md) — Shipped and live-verified headlessly
-- [PR-111](PR-111.md) — Economy inverts
+- [PR-111](PR-111.md) — Pacing feel risk, not an economy project
 - [PR-112](PR-112.md) — First-action clarity is the weakest scored area in outside reviews
 - [PR-113](PR-113.md) — Save state works but PR-057 maintainability is planned or in flight, not landed at build…
 - [PR-114](PR-114.md) — Analytics plumbing exists with an empty GA4 measurement id, so nothing is sent
@@ -119,21 +138,21 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-132](PR-132.md) — Reddit and similar communities are drafts only
 - [PR-133](PR-133.md) — Search and social previews use the static preview image and plain human metadata
 - [PR-134](PR-134.md) — No paid acquisition, no backend, and no short-link service until share or scan failure i…
-## 13. Monetization gates
+## 13. Gameplay and UX quality gates
 
-- [PR-140](PR-140.md) — Real returning players, measured, not assumed
-- [PR-141](PR-141.md) — A feature players show willingness to pay for
-- [PR-142](PR-142.md) — Zero owner work to sell or operate it
-- [PR-143](PR-143.md) — The promises stay intact
-- [PR-144](PR-144.md) — Infrastructure stays scale-to-zero and $0 until revenue earns otherwise
+- [PR-140](PR-140.md) — First minute understood unaided
+- [PR-141](PR-141.md) — Controls land where aimed
+- [PR-142](PR-142.md) — Animation and delight on a real phone
+- [PR-143](PR-143.md) — Clarity and calm, no FOMO or punishment
+- [PR-144](PR-144.md) — Performance and access
 ## 14. Roadmap
 
 - [PR-150](PR-150.md) — Phase 0, stabilize
 - [PR-151](PR-151.md) — Phase 1, real device truth
-- [PR-152](PR-152.md) — Phase 2, first minute and economy
+- [PR-152](PR-152.md) — Phase 2, first minute and game feel
 - [PR-153](PR-153.md) — Phase 3, distribution test
 - [PR-154](PR-154.md) — Phase 4, one retention concept chosen by Ganesh (OD-3) from the council candidates
-- [PR-155](PR-155.md) — Phase 5, monetization only through PR-140–PR-144
+- [PR-155](PR-155.md) — Phase 5, polish and delight
 - [PR-156](PR-156.md) — Always-on
 ## 15. Risks
 
@@ -141,11 +160,11 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-161](PR-161.md) — Save loss through browser data clearing with no account recovery
 - [PR-162](PR-162.md) — Service worker and cache staleness on real devices
 - [PR-163](PR-163.md) — A rare unreproduced renderer error was seen in two hourly playtest runs
-- [PR-164](PR-164.md) — Catalogue breadth without an economy reason to explore it
+- [PR-164](PR-164.md) — Catalogue breadth without a discovery reason
 - [PR-165](PR-165.md) — Scope creep
 ## 17. Review cadence
 
 - [PR-170](PR-170.md) — After the device checklist, update section 10 and close or carry each item honestly
-- [PR-171](PR-171.md) — After the economy call, record the chosen numbers and simulation in this file
+- [PR-171](PR-171.md) — Record each gameplay/UX playtest
 - [PR-172](PR-172.md) — After first real traffic, replace PR-005 assumptions with observed players and set numer…
 - [PR-173](PR-173.md) — This file is the only plan document

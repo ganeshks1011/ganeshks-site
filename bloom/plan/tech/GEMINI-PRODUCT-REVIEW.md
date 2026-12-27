@@ -5,10 +5,21 @@ Google Gemini API connection. Input: `../PRODUCT-REQUIREMENTS.md`
 (build 31 state) with owner hard constraints stated in the prompt.
 Raw review below, unedited except this header and the disposition.
 
+## Update 2026-12-26 — gameplay/UX priority (Ganesh)
+
+Economy balancing, monetization, coin sinks, and economy simulation
+were removed from the plan after this review. The review's economy
+material below (early grind as an economy problem, cosmetic sink,
+PR-019 profit floor, PR-152 economy simulation, OD-1) is superseded:
+PR-019 is now "no grind gate", pacing is a gameplay-feel question
+(PR-111, PR-152), and there is no OD-1. The first-minute/first-action
+critique stands and is now the top priority (PR-066, PR-071–PR-076,
+PR-140–PR-144).
+
 ## Disposition
 
 Applied to PRODUCT-REQUIREMENTS.md:
-- New PR-019: price reductions obey the PR-015 profit floor.
+- New PR-019: price reductions obey the PR-015 profit floor. (Superseded same day: PR-019 is now no grind gate.)
 - New PR-058: storage-write failure warns, offers export, never blocks play.
 - PR-053: import name/id collision uniquifies, never overwrites.
 - PR-063: duplicate/disabled-zero controls defined testably.
@@ -17,15 +28,14 @@ Applied to PRODUCT-REQUIREMENTS.md:
 - New PR-085 asset-bundle failure state; PR-086 performance/memory budget + culling.
 - PR-113 updated: save maintainability landed build 31.
 - New PR-124 retention cohorts; PR-131 share-link length measured.
-- PR-150 first-action clarity pulled into Phase 0; PR-152 economy
-  simulation before Phase 1 conclusions; cosmetic sink noted as an
-  OD-1 candidate only, not decided.
+- PR-150 first-action clarity pulled into Phase 0. (PR-152 economy
+  simulation and cosmetic sink superseded same day: out of scope.)
 
 Rejected / not applied:
 - Cut/defer animal attraction and architecture rules: already built
   and owner-directed; removing them saves nothing now.
-- Cosmetic coin sink as a decided feature: economy shape is OD-1,
-  Ganesh's call.
+- Cosmetic coin sink: out of scope entirely after the gameplay/UX
+  priority call.
 - Daily streaks, push-driven retention, cloud save backend,
   tutorial overlay, early IAP/ads, React Native/Unity rewrite:
   violate owner constraints (Gemini itself flagged these).
