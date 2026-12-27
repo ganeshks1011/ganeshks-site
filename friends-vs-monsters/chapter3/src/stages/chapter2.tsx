@@ -237,7 +237,7 @@ export function TempleStage() {
           </mesh>
         </group>
       ))}
-      <BoundaryWalls halfExtent={10.5} />
+      <BoundaryWalls halfExtent={10.5} halfExtentZ={12.5} />
       <Interactables items={items} />
     </>
   );
@@ -705,7 +705,7 @@ export function MuseumStage() {
           </mesh>
         </group>
       ))}
-      <BoundaryWalls halfExtent={10} />
+      <BoundaryWalls halfExtent={9.5} halfExtentZ={14.5} />
       <Interactables items={items} />
     </>
   );

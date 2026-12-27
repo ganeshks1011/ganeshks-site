@@ -324,7 +324,7 @@ export function SnowStage() {
       {step === 1 && tourTarget && <Marker position={tourTarget} />}
       {step === 2 && roomTarget && <Marker position={roomTarget} color="#7fd4e8" />}
       {step === 3 && <Marker position={[6.8, 3.2, -22]} color="#57b368" />}
-      <BoundaryWalls halfExtent={21} />
+      <BoundaryWalls halfExtent={22} halfExtentZ={28} centerZ={-6} />
       <Interactables items={items} />
     </>
   );
@@ -389,7 +389,7 @@ export function TruckStage() {
       {([[-9, 8], [-10, -6], [11, -14], [-9, -18]] as const).map(([x, z], index) => (
         <PineTree key={index} position={[x, z]} />
       ))}
-      <BoundaryWalls halfExtent={24} />
+      <BoundaryWalls halfExtent={15} halfExtentZ={28} centerZ={-4} />
       <Interactables items={items} />
     </>
   );
@@ -502,7 +502,7 @@ export function PoliceStage() {
       {step >= 7 && step <= 8 && <Marker position={[-6, 0, -9]} />}
       {step === 9 && <Marker position={[0, 0, 16]} color="#ff8fc7" />}
       {step >= 10 && <Marker position={[0, 0, 20]} color="#57b368" />}
-      <BoundaryWalls halfExtent={22} />
+      <BoundaryWalls halfExtent={17} halfExtentZ={24} centerZ={2} />
       <Interactables items={items} />
     </>
   );
@@ -550,7 +550,7 @@ export function BuildingStage() {
       <Person position={[0.8, 0, -14]} color="#b03a6e" />
       <Gummy position={[2.4, 0, -12.5]} walking={false} />
       {step < 11 && <Marker position={[0, 0, -14]} color="#57b368" />}
-      <BoundaryWalls halfExtent={20} />
+      <BoundaryWalls halfExtent={18} halfExtentZ={22} centerZ={-2} />
       <Interactables items={items} />
     </>
   );

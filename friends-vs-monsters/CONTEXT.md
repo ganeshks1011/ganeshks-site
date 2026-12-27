@@ -101,3 +101,12 @@ versioned with ?v=, offline after first load, title-screen hint
 Share -> Add to Home Screen only when not standalone). No new
 gameplay buttons. "Spacecraft 28" is "the world we're in" per
 Bujji, likely Chapter 4 theme; do not build until he designs it.
+Museum lesson Dec 27: Bujji "I can't move inside the friends trio
+museum" — square BoundaryWalls halfExtent=10 put an invisible wall
+at z=10, entry spawn z=11 was trapped behind it (same trap as chase
+log). BoundaryWalls must be a rectangle matching the stage ground
+(halfExtentZ + centerZ for offset grounds), never a square guessed
+from one axis. Audit found same trap in world (path z=-36 behind
+z=-13 wall) and Gummy's house (tour/rooms/window z=-20..-22 behind
+z=-21 wall); temple exit and bank walls also sat inside visible
+walls. All fixed v6; regression tests/museum-e2e.mjs raw-touch.

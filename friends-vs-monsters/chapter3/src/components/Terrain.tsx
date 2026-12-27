@@ -50,20 +50,23 @@ interface BoundaryWallsProps {
       a square wall sat just past the first chase log and blocked
       Bujji invisibly (Dec 27). */
   halfExtentZ?: number;
+  /** Stages whose ground is offset from origin (world path, snow)
+      need the rectangle centred on the ground, not on 0. */
+  centerZ?: number;
   height?: number;
 }
 
 // Invisible play-area bounds so a kid can never fall out of a stage.
-export function BoundaryWalls({ halfExtent, halfExtentZ, height = 6 }: BoundaryWallsProps) {
+export function BoundaryWalls({ halfExtent, halfExtentZ, centerZ = 0, height = 6 }: BoundaryWallsProps) {
   const depth = halfExtentZ ?? halfExtent;
   const thickness = 1;
   const spanX = halfExtent * 2 + thickness * 2;
   const spanZ = depth * 2 + thickness * 2;
   const walls: Array<readonly [number, number, number, number, number, number]> = [
-    [0, height / 2, -depth, spanX / 2, height / 2, thickness / 2],
-    [0, height / 2, depth, spanX / 2, height / 2, thickness / 2],
-    [-halfExtent, height / 2, 0, thickness / 2, height / 2, spanZ / 2],
-    [halfExtent, height / 2, 0, thickness / 2, height / 2, spanZ / 2],
+    [0, height / 2, centerZ - depth, spanX / 2, height / 2, thickness / 2],
+    [0, height / 2, centerZ + depth, spanX / 2, height / 2, thickness / 2],
+    [-halfExtent, height / 2, centerZ, thickness / 2, height / 2, spanZ / 2],
+    [halfExtent, height / 2, centerZ, thickness / 2, height / 2, spanZ / 2],
   ];
   return (
     <RigidBody type="fixed" colliders={false}>

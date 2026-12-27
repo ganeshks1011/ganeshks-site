@@ -62,7 +62,7 @@ export function WorldStage() {
       <Block size={[18, 0.09, 10]} color="#4da34d" position={[0, 0.045, -40]} />
       <Trees spots={treeSpots} />
       <SignPost position={[3.2, 0, 2]} />
-      <BoundaryWalls halfExtent={13} />
+      <BoundaryWalls halfExtent={13} halfExtentZ={30} centerZ={-16} />
       <Block size={[26, 4, 1]} color="#5da34f" position={[0, 2, 10]} />
     </>
   );
@@ -612,7 +612,7 @@ export function BankStage() {
       <group ref={police} position={[-6, 0, -2]}>
         <Model url={MODEL_PATHS.police} heightMeters={1.75} sway />
       </group>
-      <BoundaryWalls halfExtent={11} />
+      <BoundaryWalls halfExtent={10.5} halfExtentZ={12.5} />
       <Interactables items={items} />
     </>
   );
