@@ -157,7 +157,8 @@ ctx.waterCellInner = function waterCellInner(cell?: any,silent?: any,atContact?:
     :!!cell.crop&&cell.crop===cropKey&&cell.stage!=='ripe'
      &&cell.stage!=='resting'&&!cell.watered,
    onContact:()=>ctx.waterCellInner(cell,silent,true),
-   onDrop:()=>ctx.waterCellInner(cell,silent,true)});
+   onDrop:(reason?: string)=>{if(reason==='queue-full'
+     ||reason==='destroyed')ctx.waterCellInner(cell,silent,true)}});
   return true}
  if(cell.pest){ctx.clearPest(cell,'water');if(!ctx.bulkBoy){ctx.toast('Recovered','droplet');ctx.save();ctx.draw()}return true}
  cell.watered=true;cell.wateredAt=Date.now();

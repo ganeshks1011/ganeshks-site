@@ -60,7 +60,9 @@ ctx.scarePest = function scarePest(cell?: any){if(!cell.pest)return false;const 
  const apply=()=>{if(cell.pest!==kind)return;ctx.clearPest(cell,'scare');
   ctx.toast(ctx.PESTS[kind].name+' scared','gardener');ctx.save();ctx.draw()};
  ctx.boyVisit(cell,'harvest',cell.crop,{
-  validate:()=>cell.pest===kind,onContact:apply,onDrop:apply});
+  validate:()=>cell.pest===kind,onContact:apply,
+  onDrop:(reason?: string)=>{if(reason==='queue-full'
+   ||reason==='destroyed')apply()}});
  return true};
 ctx.drawPests = function drawPests(g?: any,now?: any){
  if(!ctx.L.pestSprites)ctx.L.pestSprites={};

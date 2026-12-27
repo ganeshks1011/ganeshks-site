@@ -32,6 +32,11 @@ export function registerGameActions(ctx: BloomContext): void {
 let pendingPlantSpend=0;
 const pendingGiftSeeds=new Map<string,number>();
 const pendingPlantCells=new Set<string>();
+const pendingHarvestCells=new Set<string>();
+ctx.isHarvestPending=function isHarvestPending(cell?: any){
+ return !!cell&&pendingHarvestCells.has(cell.col+','+cell.row)};
+ctx.harvestPendingSig=function harvestPendingSig(){
+ return [...pendingHarvestCells].sort().join(';')};
 const PARTICLE_CAP=64; // hard cap, oldest dropped first (PR-098)
 ctx.burst = function burst(wx?: any,wy?: any,col?: any,n?: any,fly?: any){if(ctx.reduced)n=Math.min(n,3);
  const room=Math.max(0,PARTICLE_CAP-n);
@@ -48,14 +53,29 @@ ctx.sell = function sell(...a: any[]){return ctx.withSaveBatch(()=>ctx.sellInner
 // (validate/onDrop below); bulk harvest (bulkBoy) is instant by
 // design and documented in game/bulk.ts — theatre visits follow.
 ctx.sellInner = function sellInner(cell?: any,sx?: any,sy?: any,atContact?: any){if(ctx.visitMode){ctx.toast('Visiting','lantern');return false}if(cell.stage!=='ripe')return false;if(isPerennial(cell.crop)&&harvestsLeft(cell)<=0)return false;const cropKey=cell.crop;
- if(!ctx.bulkBoy&&!atContact){ctx.buzz(8);
+ if(!ctx.bulkBoy&&!atContact){
+  const cellKey=cell.col+','+cell.row;
+  // Idempotent: a second tap while the boy is coming is acked by
+  // the tap ring only — no second visit, no second payout.
+  if(pendingHarvestCells.has(cellKey)){ctx.buzz(8);return true}
+  pendingHarvestCells.add(cellKey);
+  // Immediate feedback (PR-071): sound, burst and a pending ring
+  // on the crop now; coins/stage still land at tool contact.
+  ctx.buzz(8);ctx.pluck(880);
+  const centre=cellCentre(cell);
+  ctx.burst(centre[0],centre[1]-24,0xf8b500,5,false);ctx.draw();
+  let settled=false;
+  const settle=(apply: boolean)=>{if(settled)return;settled=true;
+   pendingHarvestCells.delete(cellKey);ctx.draw();
+   if(apply)ctx.sellInner(cell,sx,sy,true)};
   ctx.boyVisit(cell,'harvest',cropKey,{
    validate:()=>!ctx.visitMode&&cell.stage==='ripe'&&cell.crop===cropKey
     &&!(isPerennial(cell.crop)&&harvestsLeft(cell)<=0),
-   onContact:()=>ctx.sellInner(cell,sx,sy,true),
+   onContact:()=>settle(true),
    // Queue-full/destroyed: apply now so the tap is never lost.
-   // Invalid: inner re-checks and no-ops if already harvested.
-   onDrop:()=>ctx.sellInner(cell,sx,sy,true)});
+   // Coalesced/invalid: the retained visit owns the payout.
+   onDrop:(reason?: string)=>settle(
+    reason==='queue-full'||reason==='destroyed')});
   return true}
  const v=ctx.demandValue(cell),c=cellCentre(cell);
  ctx.maybeFirstCross(cell);const now=Date.now();ctx.chain.n=(now-ctx.chain.at<2600)?ctx.chain.n+1:1;ctx.chain.at=now;

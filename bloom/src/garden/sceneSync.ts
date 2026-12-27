@@ -39,7 +39,8 @@ ctx.syncScene = function syncScene(force?: any){
  if(!ctx.pixiReady)return;
  const sig=ctx.S.cells.map((c?: any)=>[c.col,c.row,c.crop,c.stage,cellType(c),c.watered?1:0].join(':')).join('|')+
   '#'+ctx.selected+'#'+ctx.price()+'#'+ctx.gardenName()+'#'+(typeof ctx.armedSeed!=='undefined'?ctx.armedSeed:'')+
-  '#'+(typeof ctx.boyMode!=='undefined'?ctx.boyMode:'')+'#'+(ctx.reveal?ctx.reveal.col+','+ctx.reveal.row:'');
+  '#'+(typeof ctx.boyMode!=='undefined'?ctx.boyMode:'')+'#'+(ctx.reveal?ctx.reveal.col+','+ctx.reveal.row:'')+
+  '#pending:'+(ctx.harvestPendingSig?ctx.harvestPendingSig():'');
  if(force||sig!==ctx.sceneSig){ctx.sceneSig=sig;
   destroyPixiChildren(ctx.L.soil);ctx.L.soil.addChild(ctx.soilGraphics());ctx.buildEntities()}
  const dsig=ctx.S.cells.length+'#'+ctx.VW+'x'+ctx.VH;

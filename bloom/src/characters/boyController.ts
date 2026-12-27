@@ -104,6 +104,7 @@ ctx.boyVisit = function boyVisit(cell?: any,kind?: any,cropKey?: any,options?: B
  const result=enqueueBoyVisit(ctx.boy.queue,ctx.boy.task,task);
  ctx.boy.queue=result.queue;
  for(const dropped of result.dropped)dropped.onDrop?.('queue-full');
+ result.coalescedTask?.onDrop?.('coalesced');
  ctx.boyStartNext();ctx.updateBoy(0);
  return{queued:ctx.boy.queue.length+(ctx.boy.task?1:0),
   coalesced:result.coalesced,dropped:result.dropped.length}};

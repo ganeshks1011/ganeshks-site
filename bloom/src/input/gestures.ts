@@ -95,7 +95,7 @@ ctx.gestureStart = function gestureStart(x?: any,y?: any,kind?: any){const r=ctx
  else if(ci>=0&&ctx.S.cells[ci].crop&&ctx.S.cells[ci].stage!=='ripe'&&ctx.S.cells[ci].stage!=='resting'&&!ctx.S.cells[ci].watered&&ctx.boyMode==='water')mode='water';
  ctx.ptr={x,y,cx:ctx.S.cam.x,cy:ctx.S.cam.y,moved:false,kind,mode,painted:new Set(),harvested:0};
  if(mode==='harvest'||mode==='paint'||mode==='water'){ctx.ptr.batched=true;ctx.saveDepth++}
- if(mode==='harvest'){dismissFirstHint();if(ctx.sell(ctx.S.cells[ci],sx,sy))ctx.ptr.harvested++}
+ if(mode==='harvest'){dismissFirstHint();ctx.ptr.painted.add(ci);if(ctx.sell(ctx.S.cells[ci],sx,sy))ctx.ptr.harvested++}
  if(mode==='water'){if(ctx.waterCell(ctx.S.cells[ci],true))ctx.ptr.painted.add(ci)}
  if(mode==='paint'){ctx.armedSeed=ctx.armedSeed||ctx.S.currentSeed;if(ctx.plant(ctx.S.cells[ci],ctx.armedSeed,true))ctx.ptr.painted.add(ci);else if(ctx.S.coins<CROPS[ctx.armedSeed].cost){ctx.toast('Wildflower is free','coin');ctx.armedSeed='wildflower';ctx.setCurrentSeed('wildflower');ctx.syncArmed()}}};
 ctx.gestureMove = function gestureMove(x?: any,y?: any){const r0=ctx.wrap.getBoundingClientRect();
@@ -105,7 +105,9 @@ ctx.gestureMove = function gestureMove(x?: any,y?: any){const r0=ctx.wrap.getBou
  if(Math.hypot(dx,dy)>PAN_THRESHOLD_PX)ctx.ptr.moved=true;
  const r=ctx.wrap.getBoundingClientRect(),sx=x-r.left,sy=y-r.top,[wx,wy]=ctx.toWorld(sx,sy);
  if(ctx.ptr.mode==='harvest'){const ci=ctx.cellAt(wx,wy);
-  if(ci>=0&&ctx.S.cells[ci].stage==='ripe'&&ctx.sell(ctx.S.cells[ci],sx,sy))ctx.ptr.harvested++;return}
+  if(ci>=0&&!ctx.ptr.painted.has(ci)&&ctx.S.cells[ci].stage==='ripe'){
+   ctx.ptr.painted.add(ci);
+   if(ctx.sell(ctx.S.cells[ci],sx,sy))ctx.ptr.harvested++}return}
  if(ctx.ptr.mode==='paint'){const ci=ctx.cellAt(wx,wy);
   if(ci>=0&&!ctx.ptr.painted.has(ci)&&ctx.plant(ctx.S.cells[ci],ctx.armedSeed||ctx.S.currentSeed,true)){ctx.ptr.painted.add(ci);ctx.pluck(523+ctx.ptr.painted.size*40)}return}
  if(ctx.ptr.mode==='water'){const ci=ctx.cellAt(wx,wy);

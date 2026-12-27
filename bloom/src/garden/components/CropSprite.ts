@@ -12,7 +12,7 @@ export interface CropAnimEntry {
   spark: InstanceType<typeof PIXI.Graphics> | null;
   glow: InstanceType<typeof PIXI.Graphics> | null;
 }
-export interface CropSpriteProps { cell: Cell; crop: CropDef; selected: boolean }
+export interface CropSpriteProps { cell: Cell; crop: CropDef; selected: boolean; pendingHarvest?: boolean }
 export interface CropSpriteDeps {
   makeSprite: SpriteMaker;
   onAnim: (entry: CropAnimEntry) => void;
@@ -93,6 +93,17 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
     const badge = createDropletBadge(makeSprite);
     view.addChild(badge.ring, badge.droplet);
     deps.onDroplet(badge.ring, badge.droplet, badge.baseScale);
+  }
+  if (props.pendingHarvest) {
+    // Boy is coming: gold ring stays until contact so the tap
+    // reads as accepted, not ignored (PR-071).
+    const ring = new PIXI.Graphics();
+    ring.label = "pendingHarvest";
+    ring.ellipse(0, CROP_BASE_Y, 34, 15)
+      .stroke({ width: 3, color: 0xf8b500, alpha: .95 });
+    ring.ellipse(0, CROP_BASE_Y, 40, 18)
+      .stroke({ width: 2, color: 0xfff8e6, alpha: .8 });
+    view.addChild(ring);
   }
   if (cell.crop && isPerennial(cell.crop) && props.selected) {
     view.addChild(createHarvestPips(crop.harvests || 1, harvestsLeft(cell)));

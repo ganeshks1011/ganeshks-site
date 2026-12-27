@@ -258,13 +258,14 @@ describe("boy visit queue", () => {
     const result = enqueueBoyVisit([task(1)], null, task(1));
     expect(result.coalesced).toBe(true);
   });
-  test("coalesced onContact callbacks both fire", () => {
+  test("coalesced duplicate never chains onContact (no double pay)", () => {
     let fired = 0;
     const first = task(1, { onContact: () => { fired++; } });
-    enqueueBoyVisit([first], null,
+    const result = enqueueBoyVisit([first], null,
       task(1, { onContact: () => { fired++; } }));
     first.onContact?.();
-    expect(fired).toBe(2);
+    expect(fired).toBe(1);
+    expect(result.coalescedTask).not.toBeNull();
   });
   test("queue cap drops oldest and reports them for onDrop", () => {
     const queue = Array.from({ length: 24 }, (_, i) => task(i));

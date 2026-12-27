@@ -109,6 +109,41 @@ function check(module, name, pass, detail = "") {
     && game.coinsUp, JSON.stringify(game));
   check("game", "buy plot expands garden", game.bought);
 
+  // game: double-tap ripe Ichigo pays once, pending ring immediate
+  const dbl = await page.evaluate(async () => {
+    const B = window.__bloom, S = B.state, out = {};
+    const waitIdle = async () => {
+      for (let i = 0; i < 160 && (B.boy.task || B.boy.queue.length); i++)
+        await new Promise(r => setTimeout(r, 100));
+    };
+    await waitIdle();
+    const cell = S.cells[0];
+    cell.crop = "ichigo"; cell.stage = "ripe";
+    cell.harvestsLeft = 5; cell.harvestsUsed = 0; cell.watered = true;
+    S.soldDay = new Date().toDateString(); S.soldCount = 99;
+    S.soldSpecies = { ichigo: 99 };
+    B.drawNow();
+    const coins0 = S.coins, ripe0 = S.cells.filter(c => c.stage === "ripe").length;
+    out.first = B.sell(cell);
+    out.pendingImmediate = B.isHarvestPending(cell);
+    B.drawNow();
+    out.ringDrawn = B.layers.entities.children.some(e =>
+      e.children && e.children.some(k => k.label === "pendingHarvest"));
+    out.second = B.sell(cell); // impatient second tap, boy en route
+    out.coinsBeforeContact = S.coins === coins0;
+    await waitIdle();
+    out.coinsDelta = S.coins - coins0;
+    out.ripeDelta = ripe0 - S.cells.filter(c => c.stage === "ripe").length;
+    out.pendingCleared = !B.isHarvestPending(cell);
+    out.stageAfter = cell.stage;
+    return out;
+  });
+  check("game", "double-tap ripe crop: pending ring now, pays once at contact",
+    dbl.first && dbl.second && dbl.pendingImmediate && dbl.ringDrawn
+    && dbl.coinsBeforeContact && dbl.coinsDelta === 17
+    && dbl.ripeDelta === 1 && dbl.pendingCleared
+    && dbl.stageAfter === "young", JSON.stringify(dbl));
+
   // plants: catalogue complete, unique sprites, profit-positive
   const plants = await page.evaluate(() => {
     const B = window.__bloom, keys = Object.keys(B.CROPS);

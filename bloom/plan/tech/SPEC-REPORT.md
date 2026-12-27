@@ -1,17 +1,31 @@
-# Bloom spec report — build b20261226-32
+# Bloom spec report — build b20261227-1
 
-Date: 2026-12-26. Scope: all 133 product requirements / tech specs, checked one by one in batches, gaps implemented where code could close them. Gameplay/UX first; economy/monetization out of scope.
+Date: 2026-12-27 (build32 report + harvest-feedback fix). Scope: all 133 product requirements / tech specs, checked one by one in batches, gaps implemented where code could close them. Gameplay/UX first; economy/monetization out of scope.
 
 ## Gate evidence
 
 - Typecheck: 0 errors (app + service worker)
 - Unit: 201/201 pass
-- E2E: 58/58 pass, incl. 100-plot isolated playthrough (100 plots, 86 planted, 89 watered, harvest +3183 coins, saved 100)
+- E2E: 59/59 pass (build b20261227-1; build32 was 58/58), incl. 100-plot isolated playthrough (100 plots, 86 planted, 89 watered, harvest +3183 coins, saved 100)
 - Components visual: 27/27 pass
 - Platform e2e: 18/18 pass
 - CI gates: 8/8 pass (visual-diff advisory, baselines unseeded)
 - Screenshots: `tests/e2e-mobile.png`, `tests/e2e-100plot-mobile.png`, `tests/visual/` gallery set
 - Headless is not real-iPhone/naive-player proof. Rows needing that evidence are not marked pass.
+
+
+## Harvest feedback fix (b20261227-1, mobile report 2026-12-27)
+
+First tap on ripe Ichigo showed only a 220ms tap ring while the boy
+walked; crop stayed ripe with no pending state, inviting a second
+tap. Duplicate visits coalesced but chained onContact callbacks.
+Fix: pending-harvest guard + gold pending ring/burst/pluck on tap,
+coins/stage still at contact; coalesced duplicates are idempotent
+(no callback chaining, onDrop('coalesced') never applies); swipe
+harvest guards each cell once per gesture. Evidence: unit
+coalesce test, e2e double-tap ripe Ichigo (pending ring immediate,
+coins +17 once, ripe -1), repro script timeline. PR-071/PR-072
+stay partial: real-iPhone feel still owed.
 
 ## Summary
 

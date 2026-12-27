@@ -335,6 +335,8 @@ export interface BloomContext {
   goalTargets: (...args: any[]) => any;
   checkGoal: (...args: any[]) => any;
   sell: (...args: any[]) => any;
+  isHarvestPending: (...args: any[]) => any;
+  harvestPendingSig: (...args: any[]) => any;
   sellInner: (...args: any[]) => any;
   clampRipeAt: (...args: any[]) => any;
   tomorrowRows: (...args: any[]) => any;

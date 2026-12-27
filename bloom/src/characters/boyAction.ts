@@ -9,8 +9,8 @@
 // never at action start. Bulk callers mutate instantly by design
 // and pass no options (theatre visits follow); single-action
 // callers defer and must also pass `onDrop`, invoked if the visit
-// is coalesced
-// away, trimmed from a full queue, invalidated, or destroyed before
+// is coalesced away (duplicate tap: do not apply), trimmed from a
+// full queue, invalidated, or destroyed before
 // contact, so a deferred mutation is never silently lost.
 
 export type BoyActionKind = "plant" | "water" | "harvest";
@@ -55,6 +55,8 @@ export interface EnqueueResult {
   queue: BoyVisitTask[];
   dropped: BoyVisitTask[];
   coalesced: boolean;
+  /** Duplicate visit absorbed by the retained one; notify onDrop. */
+  coalescedTask: BoyVisitTask | null;
 }
 
 function sameVisit(a: BoyVisitTask, b: BoyVisitTask): boolean {
@@ -63,9 +65,11 @@ function sameVisit(a: BoyVisitTask, b: BoyVisitTask): boolean {
 
 /**
  * Queue a visit without ping-pong: a duplicate cell+kind coalesces
- * into the retained visit (callbacks chain, so no deferred mutation
- * is lost) and the queue is capped, oldest first. Dropped tasks are
- * returned for the caller to notify via onDrop; this stays pure.
+ * into the retained visit and is idempotent — the duplicate's
+ * callbacks never chain, so a second tap on a ripe crop cannot pay
+ * twice at contact. The duplicate is returned as coalescedTask for
+ * the caller to notify via onDrop('coalesced'); callers must not
+ * apply their mutation for that reason. Queue capped, oldest first.
  */
 export function enqueueBoyVisit(
   queue: readonly BoyVisitTask[],
@@ -76,16 +80,9 @@ export function enqueueBoyVisit(
   const existing = (active && sameVisit(active, task) ? active : null)
     ?? queue.find((queued) => sameVisit(queued, task));
   if (existing) {
-    const priorContact = existing.onContact;
-    const priorComplete = existing.onComplete;
-    if (task.onContact) {
-      existing.onContact = () => { priorContact?.(); task.onContact?.(); };
-    }
-    if (task.onComplete) {
-      existing.onComplete = () => { priorComplete?.(); task.onComplete?.(); };
-    }
     if (!existing.validate && task.validate) existing.validate = task.validate;
-    return { queue: [...queue], dropped: [], coalesced: true };
+    return { queue: [...queue], dropped: [], coalesced: true,
+      coalescedTask: task };
   }
   const next = [...queue, task];
   const dropped: BoyVisitTask[] = [];
@@ -94,7 +91,7 @@ export function enqueueBoyVisit(
     const oldest = next.shift();
     if (oldest) dropped.push(oldest);
   }
-  return { queue: next, dropped, coalesced: false };
+  return { queue: next, dropped, coalesced: false, coalescedTask: null };
 }
 
 export interface BoyActionStep {
