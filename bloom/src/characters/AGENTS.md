@@ -44,3 +44,12 @@ Organize `src/characters/` around clear boundaries:
 - Dead `friend` presence override pruned: meeting an animal is recorded in `animalFriends` (migration/grandfathering unchanged) but never overrides favourite-plant presence; dog always resident.
 - Views are subclasses (`BoyView`, `AnimalView`, `DogView`/`CatView`/`CoatiView`/`FrogView`/`TanukiView`/`RabbitView`/`DeerView` via `CharacterViewBase`): composition inside `view`, facing normalised `-1|1` and applied once, reused Graphics (`clear()`), fly-crop positioned/destroyed, idempotent `destroy()`.
 - This pattern generalises to all Bloom components/modules — see `../AGENTS.md` "Component / inheritance / Clean Code pattern".
+- Batch C (2026-12-26, uncommitted): `boyAction.ts` pure timing/
+  queue/pose rules (420/520/460, contacts 180/260/200, contact
+  exactly once); `boyVisit` options `onContact/validate/onDrop/
+  onComplete` — state change belongs in onContact, legacy callers
+  still mutate first (wiring gap outside characters). Tool layer
+  only while acting; north/south/blink/celebrate/sleep are BoyView
+  overlays on the side-profile sprite (can-in-hand art gap stays).
+  Animal-animal: peer footprints in resolve + separation steering
+  in movement, present-kind snapshots in the controller.

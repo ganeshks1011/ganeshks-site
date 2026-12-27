@@ -3,44 +3,59 @@
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
+import { swUpdateAction } from "./updatePolicy";
 
 
 export function registerRetention(ctx: BloomContext): void {
 ctx.isStandalone = function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true};
-ctx.requestPersistentStorage = async function requestPersistentStorage(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e: any){}};
+ctx.requestPersistentStorage = async function requestPersistentStorage(){
+ try{
+  if(navigator.storage&&navigator.storage.persisted
+   &&await navigator.storage.persisted())return true;
+  if(navigator.storage&&navigator.storage.persist)
+   return await navigator.storage.persist();
+ }catch(e: any){console.error('[bloom] persistent storage request failed',e)}
+ return false};
 ctx.nonce = function nonce(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)};
 }
 
 export function initRetention(ctx: BloomContext): BloomModule {
-ctx.BLOOM_BUILD = 'b20261226-31';
+ctx.BLOOM_BUILD = 'b20261226-32';
 (()=>{const h=location.hash;const set=(t?: any,d?: any)=>{document.title=t;
  (document.querySelector('meta[property="og:title"]') as any)?.setAttribute('content',t);
  (document.querySelector('meta[property="og:description"]') as any)?.setAttribute('content',d)};
  if(h.startsWith('#gift='))set('A seed for your garden: Bloom','A free seed for your garden. Plant it when you like.');
  else if(h.startsWith('#visit='))set('Visit my garden: Bloom','Come and see the garden. Leave pollen for a flower.');})();
 ctx.listen(document, 'visibilitychange',()=>{const f=(document.getElementById('faviconSvg') as any);if(!f)return;
- f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-31'});
+ f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-32'});
 window.__bloomBuild=ctx.BLOOM_BUILD;
+let swCheckTimer: ReturnType<typeof setInterval>|undefined;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
- // A new service worker taking control means a new build is live: save, then
- // reload once so an open tab / resumed PWA never sits on stale UI.
- const hadController=!!navigator.serviceWorker.controller;let swReloading=false;
- ctx.listen(navigator.serviceWorker, 'controllerchange',()=>{
-  if(!hadController||swReloading)return; // first install: nothing stale to replace
-  const last=+(sessionStorage.getItem('bloom-sw-reload') as any)||0;
-  if(Date.now()-last<8000)return; // loop breaker
-  swReloading=true;try{sessionStorage.setItem('bloom-sw-reload',String(Date.now()))}catch(e: any){}
-  try{ctx.save()}catch(e: any){}location.reload()});
+ // PR-081: a new build applies on the NEXT load, never mid-session.
+ // The waiting worker activates once old clients close; this page
+ // keeps playing the build it loaded with. No forced reload.
+ const hadController=!!navigator.serviceWorker.controller;
+ const noteUpdate=(event: 'controllerchange'|'updatefound')=>{
+  if(swUpdateAction(event,hadController)==='next-load')
+   (window as any).__bloomSwUpdate='next-load'};
+ ctx.listen(navigator.serviceWorker,'controllerchange',
+  ()=>noteUpdate('controllerchange'));
  // updateViaCache:'none' bypasses the HTTP cache (GitHub Pages sends
  // max-age=600) for sw.js, so update checks always see the newest worker.
  const registerSW=()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then((reg?: any)=>{
-  const check=()=>{reg.update().catch(()=>{})};check();
-  ctx.listen(document, 'visibilitychange',()=>{if(!document.hidden)check()});
-  ctx.listen(window, 'focus',check);
-  ctx.listen(window, 'pageshow',(e?: any)=>{if(e.persisted)check()});
-  setInterval(check,15*60*1000);
- }).catch(()=>{});
+  if(reg.waiting&&hadController)noteUpdate('updatefound');
+  ctx.listen(reg,'updatefound',()=>noteUpdate('updatefound'));
+  const check=()=>{reg.update().catch((e: any)=>{
+   console.error('[bloom] service worker update check failed',e)})};check();
+  ctx.listen(document,'visibilitychange',()=>{if(!document.hidden)check()});
+  ctx.listen(window,'focus',check);
+  ctx.listen(window,'pageshow',(e?: any)=>{if(e.persisted)check()});
+  swCheckTimer=setInterval(check,15*60*1000);
+ }).catch((e: any)=>{console.error('[bloom] service worker register failed',e)});
  if((window as any).requestIdleCallback)requestIdleCallback(registerSW,{timeout:4000});
  else setTimeout(registerSW,1500)}
-  return { destroy: () => ctx.destroyListeners("pwa/retention") };
+  return { destroy: () => {
+    if (swCheckTimer) clearInterval(swCheckTimer);
+    ctx.destroyListeners("pwa/retention");
+  } };
 }

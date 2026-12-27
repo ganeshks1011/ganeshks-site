@@ -1,4 +1,4 @@
-// Daily bloom grid + order/basket sheet.
+// Bloom patch grid (a toy, no daily reward) + order/basket sheet.
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
@@ -18,7 +18,7 @@ ctx.dailyBloom = function dailyBloom(i?: any){if(ctx.dailyState[i])return;const 
   const b=ctx.dailyGrid.children[j];setTimeout(()=>{b.textContent='\u273f';b.classList.add('bloomed');ctx.pluck(587+n*36)},ctx.reduced?0:n*70);
   const r=Math.floor(j/4),c=j%4;[[1,0],[-1,0],[0,1],[0,-1]].forEach((d?: any)=>{const nr=r+d[0],nc=c+d[1];
    if(nr>=0&&nr<3&&nc>=0&&nc<4&&seeded(j*7+nr*3+nc)>.35)q.push(nr*4+nc)})}
- if(ctx.dailyState.every(Boolean)){const today=new Date().toDateString();if(ctx.S.dailyDone!==today){ctx.S.dailyDone=today;ctx.S.packets=(ctx.S.packets||0)+1;ctx.save();setTimeout(()=>ctx.toast('+1','sakura_sprout','Seed packet'),500)}else setTimeout(()=>ctx.toast('Already bloomed','flowers'),500)}};
+ if(ctx.dailyState.every(Boolean))setTimeout(()=>ctx.toast('Bloomed','flowers'),500)}; // garden toy only: no daily packet, no appointment (PR-018)
 ctx.updateOrder = function updateOrder(){(document.getElementById('orderInfo') as any).innerHTML=ctx.S.orderFilled
  ?'<span class="chip good">'+iconHTML('ichigo',20,true)+'Aiko: thanks</span>'
  :'<span class="chip">'+iconHTML('ichigo',20,true)+'Ichigo '+ctx.ripeIchigo().length+'/2</span>'+

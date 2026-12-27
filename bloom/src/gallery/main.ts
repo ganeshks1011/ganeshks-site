@@ -19,6 +19,8 @@ import { createBoyView } from "../characters/components/Boy";
 import { createAnimalView } from "../characters/components/Animal";
 import type { AnimalKind } from "../characters/types";
 import { ANIMALS } from "../characters/catalog";
+import { BOY_ACTION_TIMING } from "../characters/boyAction";
+import type { BoyPose } from "../characters/boyAction";
 import { makePixelSprites } from "../characters/pixelSprites";
 import { CROPS, PLANT_GROUPS, groupOf, displayName, isPerennial } from "../plants/catalog";
 import { iconHTML } from "../assets/atlas";
@@ -193,7 +195,7 @@ function buildUI(): void {
     const crop = CROPS[key];
     if (!crop) continue;
     const seedCard = createSeedCard(
-      { key, sprite: crop.sprite, ariaLabel: displayName(key), title: displayName(key),
+      { key, sprite: crop.sprite, ariaLabel: displayName(key),
         stateClass: "seedCard" + (key === "ichigo" ? " current" : ""),
         badgeTopLeftHTML: iconHTML("droplet", 15, true),
         metaHTML: iconHTML("coin", 12, true) + `<span>${crop.cost}→${crop.sell}</span>` },
@@ -557,6 +559,15 @@ async function buildCharacters(): Promise<void> {
     "idle", "walk east", "walk west", "walk north", "walk south",
     "sow", "water", "harvest", "celebrate", "sleep",
   ] as const;
+  const boyPoseByState: Record<string, BoyPose> = {
+    idle: "idle", "walk east": "walk", "walk west": "walk",
+    "walk north": "walk-north", "walk south": "walk-south",
+    sow: "acting", water: "acting", harvest: "acting",
+    celebrate: "celebrate", sleep: "sleep",
+  };
+  const boyToolByState = {
+    sow: "plant", water: "water", harvest: "harvest",
+  } as const;
   const boys = boyStates.map((state, index) => {
     const col = index % 5, rowIndex = Math.floor(index / 5);
     const x = 42 + col * 74, y = 96 + rowIndex * 132;
@@ -564,37 +575,39 @@ async function buildCharacters(): Promise<void> {
     boy.view.position.set(x, y);
     boyApp.stage.addChild(boy.view);
     boyApp.stage.addChild(label(state, x, y + 12, 10));
-    if (state === "sow") boy.setTool("plant", 1, "ichigo");
-    if (state === "water") boy.setTool("water", -1, "ichigo");
-    if (state === "harvest") boy.setTool("harvest", -1, "ichigo");
-    if (state === "sleep") {
-      const z = label("z z", x + 24, y - 62, 14);
-      boyApp.stage.addChild(z);
-    }
+    const tool = boyToolByState[state as keyof typeof boyToolByState];
+    if (tool) boy.setTool(tool, state === "sow" ? 1 : -1, "ichigo");
     return { boy, state, x, y };
   });
   animate((t) => {
     for (const item of boys) {
       const phase = t / 260;
       let dx = 0, dy = 0, bob = 0, face = 1;
-      if (item.state === "idle") bob = Math.sin(t / 700) * 1.5;
+      if (item.state === "idle") bob = Math.sin(t / 4400 * Math.PI * 2) * 1.5;
       if (item.state.startsWith("walk")) {
-        bob = Math.abs(Math.sin(phase)) * 4;
+        bob = Math.abs(Math.sin(phase)) * (item.state === "walk north" ? 3 : 4);
         if (item.state === "walk east") dx = Math.sin(t / 900) * 14;
         if (item.state === "walk west") { dx = -Math.sin(t / 900) * 14; face = -1; }
         if (item.state === "walk north") dy = -Math.abs(Math.sin(t / 900)) * 12;
         if (item.state === "walk south") dy = Math.abs(Math.sin(t / 900)) * 12;
       }
-      if (item.state === "sow" || item.state === "water" || item.state === "harvest") {
+      const tool = boyToolByState[item.state as keyof typeof boyToolByState];
+      if (tool) {
         face = item.state === "sow" ? 1 : -1;
-        bob = Math.abs(Math.sin(t / 180)) * 3;
-        item.boy.tool.rotation = Math.sin(t / 180) * .08;
+        // Cycle the real PR-072 beat: contact, then settle, then rest.
+        const timing = BOY_ACTION_TIMING[tool];
+        const elapsed = t % (timing.durationMs + 700);
+        item.boy.setActionProgress(Math.min(elapsed, timing.durationMs));
+        bob = Math.abs(Math.sin(Math.min(1, elapsed / timing.durationMs)
+          * Math.PI)) * 3;
       }
-      if (item.state === "celebrate") bob = Math.abs(Math.sin(t / 220)) * 16;
-      if (item.state === "sleep") bob = Math.sin(t / 900) * 1;
       item.boy.view.position.set(item.x + dx, item.y + dy - bob);
       item.boy.setFace(face);
-      item.boy.sprite.rotation = item.state === "sleep" ? .12 : Math.sin(phase) * .02;
+      const pose = boyPoseByState[item.state];
+      const frame = item.boy.updatePose(
+        pose, pose === "celebrate" ? t % 1400 : t, t, reduced);
+      item.boy.sprite.rotation = frame.tiltRad
+        + (item.state.startsWith("walk") ? Math.sin(phase) * .02 : 0);
     }
   });
 
@@ -603,12 +616,15 @@ async function buildCharacters(): Promise<void> {
     get: () => boys.map(({ boy, state }) => ({
       state,
       tool: boy.getTool().kind,
+      pose: boy.currentPose,
+      blink: boy.isBlinking,
       face: boy.face,
       spriteScaleX: boy.sprite.scale.x,
       flyCrop: boy.getTool().flyCrop
         ? { x: boy.getTool().flyCrop!.x, y: boy.getTool().flyCrop!.y }
         : null,
       toolChildren: boy.tool.children.length,
+      timing: BOY_ACTION_TIMING,
     })),
   });
   const animalSection = card(
@@ -728,4 +744,8 @@ async function boot(): Promise<void> {
 boot().catch((error) => {
   log("Gallery failed: " + (error?.message || error));
   console.error(error);
+  // Surface failure to the visual test instead of a bare timeout.
+  (window as unknown as { __gallery: unknown }).__gallery = {
+    ready: false, error: String(error?.message || error),
+  };
 });

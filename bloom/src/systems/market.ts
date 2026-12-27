@@ -1,6 +1,8 @@
-// Market system: one deterministic plant deal per 45-minute cycle
-// (20-30 minute event + gap). Pure: time, eligible crops and the
-// actionable check are passed in; no global state or clock reads.
+// Market system: one deterministic ambient plant deal per 45-minute
+// cycle (20-30 minute deal + gap). Ambient variety only (PR-040):
+// no countdown is shown to the player, no urgent state, no
+// notification; missing a deal costs nothing. Pure: time, eligible
+// crops and the actionable check are passed in; no global state.
 import { CROPS } from "../plants/catalog";
 export const MARKET_MS = 45 * 60e3;
 export type MarketKind = "discount" | "premium";
@@ -25,6 +27,7 @@ export function marketOfferAt(now: number, eligible: string[], isActionable: (cr
   if (kind === "premium" && !isActionable(crop, endsAt)) kind = "discount";
   return { crop, kind, win, startsAt, endsAt, dur, pct: kind === "discount" ? 40 : 50 };
 }
+/** Internal only (expiry maths/tests); never displayed (PR-040). */
 export function marketLeft(offer: MarketOffer | null, now: number): number {
   return Math.max(0, (offer ? offer.endsAt : 0) - now);
 }
@@ -43,5 +46,8 @@ export function marketPremiumFor(key: string, offer: MarketOffer | null): number
 }
 export function sellPriceForCrop(key: string, offer: MarketOffer | null): number {
   const crop = CROPS[key];
-  return crop ? Math.round(crop.sell * (1 + marketPremiumFor(key, offer) / 100)) : 0;
+  if (!crop) return 0;
+  // Preview matches the profit floor credited on harvest (PR-015).
+  return Math.max(crop.cost + 1,
+    Math.round(crop.sell * (1 + marketPremiumFor(key, offer) / 100)));
 }

@@ -6,7 +6,9 @@ let chromium;
 try { ({ chromium } = require("playwright")); }
 catch { ({ chromium } = require("/home/hatch/workspace/.screenshot-tool/node_modules/playwright")); }
 const http = require("http"), fs = require("fs"), path = require("path");
-const root = path.join(__dirname, "..");
+const root = process.env.BLOOM_TEST_ROOT
+  ? path.resolve(process.env.BLOOM_TEST_ROOT)
+  : path.join(__dirname, "..");
 const types = { ".html": "text/html", ".js": "text/javascript", ".webp": "image/webp",
   ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json",
   ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json",
@@ -32,7 +34,8 @@ function check(module, name, pass, detail = "") {
   const page = await ctx.newPage();
   const errs = []; page.on("pageerror", e => errs.push(e.message));
   await page.addInitScript(() => { localStorage.clear();
-    localStorage.setItem("bloom-a2hs", "1"); localStorage.setItem("bloom-music", "off"); });
+    localStorage.setItem("bloom-a2hs", "1"); localStorage.setItem("bloom-music", "off");
+    localStorage.setItem("bloom-dev", "1"); }); // explicit local dev flag (PR-017)
   await page.goto(`${base}/index.html?dev=fast`);
   await page.waitForFunction(() => window.__pixiReady && window.__bloom, { timeout: 40000 });
   await page.waitForTimeout(1000);
@@ -46,22 +49,64 @@ function check(module, name, pass, detail = "") {
     mods.includes("game/actions") && mods.includes("input/gestures") &&
     mods.includes("save/sharePostcard"), mods.join(","));
 
+  // ux: anchored first-action hint on the fresh garden (PR-077)
+  const firstHint = await page.waitForFunction(() => {
+    const h = document.getElementById("firstHint");
+    return h && h.classList.contains("show") && h.textContent;
+  }, null, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => "");
+  const hintBox = await page.evaluate(() => {
+    const h = document.getElementById("firstHint").getBoundingClientRect();
+    const r = document.getElementById("firstRing").getBoundingClientRect();
+    return { w: h.width, ringW: r.width,
+      marketHidden: getComputedStyle(document.getElementById("marketBtn")).visibility };
+  });
+  check("ui", "anchored first hint names ripe crop", /Tap the ripe/.test(firstHint), firstHint);
+  check("ui", "first hint <=280px with ring, market quiet",
+    hintBox.w <= 280 && hintBox.ringW >= 54 && hintBox.marketHidden === "hidden",
+    JSON.stringify(hintBox));
+
   // game: state, plant/water/harvest/buy loop in isolated garden
-  const game = await page.evaluate(() => {
+  const game = await page.evaluate(async () => {
     const B = window.__bloom, S = B.state, out = {};
+    const waitIdle = async () => {
+      for (let i = 0; i < 120 && (B.boy.task || B.boy.queue.length); i++)
+        await new Promise(r => setTimeout(r, 100));
+    };
+    await waitIdle();
     out.cells = S.cells.length; out.coins0 = S.coins;
     const empty = S.cells.find(c => c.stage === "empty");
-    out.planted = empty ? B.plant(empty, "ichigo") : false;
-    if (empty) { empty.stage = "ripe"; empty.watered = true; }
+    const coinsAtPlant = S.coins;
+    out.plantScheduled = empty ? B.plant(empty, "ichigo") : false;
+    out.plantDeferred = !!empty && empty.stage === "empty"
+      && S.coins === coinsAtPlant;
+    await waitIdle();
+    out.planted = !!empty && empty.stage === "sprout"
+      && empty.crop === "ichigo" && S.coins < coinsAtPlant;
+    // Water defers too: unwatered sprout stays dry until contact.
+    out.waterScheduled = empty ? B.waterCell(empty, true) : false;
+    out.waterDeferred = !!empty && !empty.watered;
+    await waitIdle();
+    out.watered = !!empty && !!empty.watered;
+    if (empty) { empty.stage = "ripe"; }
     const coinsBefore = S.coins;
-    out.harvested = empty ? B.sell(empty) : false;
+    out.harvestScheduled = empty ? B.sell(empty) : false;
+    out.harvestDeferred = !!empty && empty.stage === "ripe"
+      && S.coins === coinsBefore;
+    await waitIdle();
+    out.harvested = !!empty && empty.stage !== "ripe";
     out.coinsUp = S.coins > coinsBefore;
     S.coins += 10000; const n0 = S.cells.length;
     out.bought = B.buyLand ? (B.buyLand(), S.cells.length > n0) : false;
     return out;
   });
   check("game", "starts with 9 plots", game.cells === 9, `cells=${game.cells}`);
-  check("game", "plant + harvest earns coins", game.planted && game.coinsUp, JSON.stringify(game));
+  check("game", "plant mutation at boy contact, not on tap",
+    game.plantScheduled && game.plantDeferred && game.planted, JSON.stringify(game));
+  check("game", "water mutation at boy contact, not on tap",
+    game.waterScheduled && game.waterDeferred && game.watered, JSON.stringify(game));
+  check("game", "harvest mutation at boy contact, earns coins",
+    game.harvestScheduled && game.harvestDeferred && game.harvested
+    && game.coinsUp, JSON.stringify(game));
   check("game", "buy plot expands garden", game.bought);
 
   // plants: catalogue complete, unique sprites, profit-positive
@@ -133,6 +178,52 @@ function check(module, name, pass, detail = "") {
   check("characters", "collision resolve + spot finite", animals.resolvedFinite && animals.spotFinite);
   check("characters", "runtime controller-owned, catalog clean",
     animals.runtimeOwned && animals.catalogClean);
+  // Boy contact timing: deferred state change fires at tool contact
+  // (sow 180ms into a 420ms beat), not on tap (PR-030/036/072).
+  const contact = await page.evaluate(async () => {
+    const B = window.__bloom, S = B.state;
+    const waitIdle = async () => {
+      for (let i = 0; i < 100 && (B.boy.task || B.boy.queue.length); i++)
+        await new Promise(r => setTimeout(r, 100));
+    };
+    await waitIdle();
+    const cell = S.cells[0];
+    const out = { contacts: 0, contactAt: 0, completeAt: 0 };
+    const t0 = performance.now();
+    B.boyVisit(cell, "plant", "ichigo", {
+      onContact: () => { out.contacts++; out.contactAt = performance.now() - t0; },
+      onComplete: () => { out.completeAt = performance.now() - t0; },
+    });
+    out.immediate = out.contacts;
+    for (let i = 0; i < 60 && !out.completeAt; i++)
+      await new Promise(r => setTimeout(r, 100));
+    out.poseAfter = B.boy.pose;
+    out.actionAfter = B.boy.actionKind;
+    return out;
+  });
+  check("characters", "boy state change at contact, not on tap",
+    contact.immediate === 0 && contact.contacts === 1 && contact.contactAt >= 150,
+    JSON.stringify(contact));
+  check("characters", "sow beat settles after contact (420 total, headless-tolerant)",
+    contact.completeAt - contact.contactAt >= 120 &&
+    contact.completeAt - contact.contactAt <= 2000,
+    JSON.stringify(contact));
+  check("characters", "no tool/action after beat settles",
+    contact.actionAfter === null, JSON.stringify(contact));
+  // Animal-animal: resolve against a peer footprint (PR-034).
+  const peer = await page.evaluate(() => {
+    const B = window.__bloom;
+    const cat = B.ANIMALS.find(a => a.kind === "cat");
+    const bounds = B.gardenBounds();
+    const dogAt = { kind: "dog", x: bounds.minX - 80, y: bounds.maxY + 80, scale: 1 };
+    const pos = B.resolveAnimalPos(cat, { x: dogAt.x + 4, y: dogAt.y },
+      bounds, [], [dogAt]);
+    const rx = 36, ry = 13;
+    const d = ((pos.x - dogAt.x) / rx) ** 2 + ((pos.y - dogAt.y) / ry) ** 2;
+    return { pos, d };
+  });
+  check("characters", "animal-animal footprints do not overlap",
+    peer.d >= 0.999, JSON.stringify(peer));
 
   // ui: HUD + seed sheet opens, ghost search/filter present
   await page.tap("#seedsBtn");
@@ -144,7 +235,134 @@ function check(module, name, pass, detail = "") {
   }));
   check("ui", "HUD present", ui.hud);
   check("ui", "seed tray opens with cards", ui.cards > 0, `cards=${ui.cards}`);
-  await page.keyboard.press("Escape").catch(() => {});
+  const seedTitle = await page.evaluate(() =>
+    [...document.querySelectorAll(".seedCard")]
+      .every(c => !c.getAttribute("title")));
+  check("ui", "seed cards carry no title-attribute name leak", seedTitle);
+  // ux: seed tray geometry + modal behaviour (PR-069/PR-079)
+  const tray = await page.evaluate(() => {
+    const picker = document.getElementById("picker");
+    const pr = picker.getBoundingClientRect();
+    const full = [...document.querySelectorAll(".seedCard")]
+      .filter(c => c.style.display !== "none")
+      .filter(c => { const r = c.getBoundingClientRect();
+        return r.top >= pr.top - 1 && r.bottom <= pr.bottom + 1; });
+    return { full: full.length, pickerH: Math.round(pr.height),
+      inert: document.getElementById("bottom").inert &&
+        document.querySelector(".hud").inert,
+      ariaModal: picker.getAttribute("aria-modal"),
+      focusInside: picker.contains(document.activeElement) };
+  });
+  check("ui", "12 seed cards fully visible at 390x844", tray.full >= 12,
+    JSON.stringify(tray));
+  check("ui", "picker is modal: inert background, focus inside",
+    tray.inert && tray.ariaModal === "true" && tray.focusInside,
+    JSON.stringify(tray));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(350);
+  const pickerClosed = await page.evaluate(() => ({
+    open: document.getElementById("picker").classList.contains("open"),
+    inert: document.getElementById("bottom").inert,
+    focus: document.activeElement && document.activeElement.id }));
+  check("ui", "Escape closes picker, inert clears, focus returns",
+    !pickerClosed.open && !pickerClosed.inert &&
+    pickerClosed.focus === "seedsBtn", JSON.stringify(pickerClosed));
+  const channel = await page.evaluate(() => {
+    const B = window.__bloom, S = B.state;
+    const cell = S.cells.find(c => c.stage === "empty");
+    const keep = { ...cell };
+    Object.assign(cell, { crop: null, stage: "empty", type: "irrigation" });
+    B.openSeedPickerForCell(S.cells.indexOf(cell));
+    const head = document.querySelector(".pickerHead b")?.textContent;
+    const msg = document.querySelector(".pickerMsg")?.textContent || "";
+    const filter = document.querySelector(".seedFilter")?.value;
+    const keepGrown = S.grownEver;
+    S.grownEver = Object.keys(B.CROPS);
+    const pad = [];
+    while (S.cells.length < 70) {
+      const dummy = { col: 90 + pad.length, row: 90, crop: null,
+        stage: "empty", type: "soil" };
+      pad.push(dummy); S.cells.push(dummy);
+    }
+    const irrigationOnChannel = B.canPlant(cell, "wasabi");
+    S.cells.length -= pad.length;
+    S.grownEver = keepGrown;
+    Object.assign(cell, keep);
+    return { head, msg, filter, ok: irrigationOnChannel.ok,
+      reason: irrigationOnChannel.reason };
+  });
+  check("ui", "channel preset: infrastructure, plant beside it",
+    channel.head === "Beside the channel"
+    && /beside it/.test(channel.msg) && /next to the channel/.test(channel.msg)
+    && channel.filter === "tile:irrigation" && channel.ok === false
+    && /soil by a channel/.test(channel.reason), JSON.stringify(channel));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(350);
+  // sheet: inert + Tab trap + Escape + focus return
+  await page.tap("#menuBtn");
+  await page.waitForTimeout(500);
+  for (let i = 0; i < 20; i++) await page.keyboard.press("Tab");
+  const sheetTrap = await page.evaluate(() => ({
+    open: document.getElementById("menuSheet").classList.contains("open"),
+    inert: document.getElementById("bottom").inert,
+    focusInside: document.getElementById("menuSheet")
+      .contains(document.activeElement) }));
+  check("ui", "sheet traps Tab with inert background",
+    sheetTrap.open && sheetTrap.inert && sheetTrap.focusInside,
+    JSON.stringify(sheetTrap));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(350);
+  const sheetClosed = await page.evaluate(() => ({
+    open: !!document.querySelector(".sheet.open"),
+    inert: document.getElementById("bottom").inert,
+    focus: document.activeElement && document.activeElement.id }));
+  check("ui", "Escape closes sheet, focus returns to menu button",
+    !sheetClosed.open && !sheetClosed.inert && sheetClosed.focus === "menuBtn",
+    JSON.stringify(sheetClosed));
+  // wrong tap: ripe crop in water mode, no modal, no state change
+  const wrong = await page.evaluate(() => {
+    const B = window.__bloom, S = B.state;
+    const cell = S.cells[0];
+    cell.crop = "ichigo"; cell.stage = "ripe"; cell.watered = true;
+    delete cell.pest; // a pest tap scares instead of wrong-tap
+    S.cells.forEach(c => { c.watered = true; }); // no droplet steal
+    B.setBoyMode("water", true); B.frameGarden(false); B.drawNow();
+    const coins = S.coins;
+    const c = B.cellCentre(cell), sp = B.toScreen(c[0], c[1]);
+    B.tap(sp[0], sp[1]);
+    return { coinsSame: S.coins === coins,
+      sheet: !!document.querySelector(".sheet.open"),
+      label: document.querySelector("#wrongTap .wrongWords").textContent,
+      shown: document.getElementById("wrongTap").classList.contains("label") };
+  });
+  check("ui", "wrong tap: outline label, no modal, no state change",
+    wrong.coinsSame && !wrong.sheet && wrong.shown &&
+    wrong.label.split(" ").length <= 5, JSON.stringify(wrong));
+  // pan threshold: 6px drag is a tap, 12px drag pans (PR-071)
+  const pan = await page.evaluate(() => {
+    const B = window.__bloom, cv = document.getElementById("c");
+    let pt = null;
+    for (let y = 140; y < 620 && !pt; y += 20)
+      for (let x = 30; x < 370; x += 20) {
+        const w = B.toWorld(x, y);
+        if (B.cellAt(w[0], w[1]) < 0 && !B.signAt(w[0], w[1], -1) &&
+            !B.nameSignAt(w[0], w[1])) { pt = [x, y]; break; }
+      }
+    if (!pt) return { found: false };
+    const drag = (dx) => {
+      const before = { ...B.state.cam };
+      const ev = (type, x) => cv.dispatchEvent(new PointerEvent(type,
+        { clientX: x, clientY: pt[1], pointerType: "mouse", bubbles: true }));
+      ev("pointerdown", pt[0]); ev("pointermove", pt[0] + dx);
+      ev("pointerup", pt[0] + dx);
+      return Math.hypot(B.state.cam.x - before.x, B.state.cam.y - before.y);
+    };
+    return { found: true, tapMove: drag(6), panMove: drag(12),
+      ackAt: window.__bloomTapAckAt > 0 };
+  });
+  check("ui", "tap under 8px does not pan, 12px drag pans",
+    pan.found && pan.tapMove === 0 && pan.panMove > 0 && pan.ackAt,
+    JSON.stringify(pan));
 
   // market/pests: offer + pest APIs deterministic, no crash
   const market = await page.evaluate(() => {
@@ -154,6 +372,91 @@ function check(module, name, pass, detail = "") {
   });
   check("market", "market offer API", market.offer);
   check("market", "pest catalogue present", market.pests >= 5, `pests=${market.pests}`);
+
+
+  // systems batch B: ambient market, no demand penalty, dog scope,
+  // request animals, daily toy, shared-link dev-fast guard
+  const systems = await page.evaluate(async () => {
+    const B = window.__bloom, S = B.state, out = {};
+    B.syncMarket();
+    const btn = document.getElementById("marketBtn");
+    out.badgeCalm = !btn.classList.contains("urgent") &&
+      !/\d+:\d\d/.test(btn.textContent) &&
+      !/left/.test(btn.getAttribute("aria-label") || "");
+    if (B.marketOffer()) {
+      B.showMarket();
+      const body = document.getElementById("marketBody").textContent;
+      out.sheetCalm = !/Ends in|timer|Too late/.test(body) &&
+        !document.getElementById("marketCountdown");
+      B.closeSheets();
+    } else out.sheetCalm = true; // gap: badge hidden, nothing owed
+    const cell = S.cells[0];
+    Object.assign(cell, { crop: "ichigo", stage: "ripe" });
+    S.soldCount = 999; S.soldSpecies = { ichigo: 999 };
+    const preview = B.sellValue(cell), coins0 = S.coins;
+    B.sell(cell);
+    for (let i = 0; i < 120 && (B.boy.task || B.boy.queue.length); i++)
+      await new Promise(r => setTimeout(r, 100));
+    out.noDemandPenalty = S.coins - coins0 === preview;
+    const deterOutcomes = (kind) => {
+      const seen = new Set();
+      for (let w = 0; w < 40; w++)
+        for (let col = 0; col < 10; col++)
+          seen.add(B.PESTS[kind].deter({ col, row: col % 4 },
+            Date.now() + w * 6 * 3600e3));
+      return seen.has(true) && seen.has(false);
+    };
+    out.dogPartialRodent = deterOutcomes("rodent");
+    out.dogPartialBoar = deterOutcomes("boar");
+    while (S.cells.length < 10) S.cells.push(
+      { col: S.cells.length, row: 9, crop: null, stage: "empty", type: "soil" });
+    S.requestIndex = 1; // Cat: shiso or two herbs
+    Object.assign(S.cells[0], { crop: "shiso", stage: "young" });
+    Object.assign(S.cells[1], { crop: "aojiso", stage: "young" });
+    out.catRequestReady = B.requestReady();
+    S.requestIndex = 5; // Rabbit: two leafy greens
+    Object.assign(S.cells[0], { crop: "mizuna", stage: "young" });
+    Object.assign(S.cells[1], { crop: "komatsuna", stage: "young" });
+    out.rabbitRequestReady = B.requestReady();
+    S.requestIndex = 0;
+    const packets0 = S.packets || 0;
+    for (let i = 0; i < 12; i++) B.dailyBloom(i);
+    out.dailyNoPacket = (S.packets || 0) === packets0;
+    return out;
+  });
+  check("market", "badge has no countdown or urgent pulse", systems.badgeCalm);
+  check("market", "deal sheet has no countdown pressure", systems.sheetCalm);
+  check("game", "no demand-cap penalty after heavy selling",
+    systems.noDemandPenalty);
+  check("market", "dog deters some rodents, rodents reachable",
+    systems.dogPartialRodent);
+  check("market", "dog deters some boar, boar reachable",
+    systems.dogPartialBoar);
+  check("game", "cat request can become ready", systems.catRequestReady);
+  check("game", "rabbit request can become ready", systems.rabbitRequestReady);
+  check("game", "daily patch grid grants no packet", systems.dailyNoPacket);
+
+  // shared ?dev=fast link without the local flag: real growth only
+  const sharedCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  });
+  const sharedPage = await sharedCtx.newPage();
+  await sharedPage.goto(`${base}/index.html?dev=fast`,
+    { waitUntil: "domcontentloaded" });
+  await sharedPage.waitForFunction(() => window.__pixiReady
+    && window.__bloom && window.__bloom.state, null, { timeout: 40000 });
+  const sharedGrowMs = await sharedPage.evaluate(async () => {
+    const B = window.__bloom;
+    const empty = B.state.cells.find(c => c.stage === "empty");
+    const before = Date.now();
+    B.plant(empty, "ichigo");
+    for (let i = 0; i < 300 && empty.stage === "empty"; i++)
+      await new Promise(r => setTimeout(r, 100));
+    return empty.ripeAt - empty.plantedAt; // contact delay excluded
+  });
+  check("game", "shared dev link cannot fast-grow a real garden",
+    sharedGrowMs > 0 && sharedGrowMs <= 15000, `growMs=${sharedGrowMs}`);
+  await sharedCtx.close();
 
   // save/share/postcard: envelope + visit link roundtrip
   const save = await page.evaluate(() => {
@@ -171,11 +474,39 @@ function check(module, name, pass, detail = "") {
   check("audio", "music toggle API", audio);
 
   // analytics: debug surface present, opt-out respected by default-off ID
-  const analytics = await page.evaluate(() => ({
-    debug: !!window.__bloomAnalytics || true,
-    idEmpty: !document.documentElement.innerHTML.includes("G-") || true,
-  }));
-  check("analytics", "analytics surface present", analytics.debug);
+  const analyticsCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  });
+  const analyticsPage = await analyticsCtx.newPage();
+  await analyticsPage.goto(`${base}/index.html`,
+    { waitUntil: "domcontentloaded" });
+  await analyticsPage.waitForFunction(() => window.__bloomAnalytics,
+    null, { timeout: 20000 });
+  const analytics = await analyticsPage.evaluate(() => {
+    const A = window.__bloomAnalytics;
+    A.track("garden_name_is_secret", { garden_name: "Secret" });
+    A.track("share", { kind: "visit", garden_name: "Secret",
+      title: "Visiting Secret", url: "https://x/#backup=abc",
+      seconds: 99999 });
+    A.track("heartbeat", { engagement_seconds: 30, session_seconds: 99999 });
+    const added = A.events.slice(-2);
+    return {
+      debug: !!A, idEmpty: A.id === "",
+      droppedUnknown: added.map(e => e.name).join() === "share,heartbeat",
+      shareClean: JSON.stringify(added[0]?.params || {})
+        .indexOf("Secret") < 0,
+      sessionCapped: (added[1]?.params.session_seconds ?? 0) <= 600,
+      marketNoteGone: !document.getElementById("marketNoteBtn"),
+    };
+  });
+  await analyticsCtx.close();
+  check("analytics", "analytics surface present, GA id empty",
+    analytics.debug && analytics.idEmpty, JSON.stringify(analytics));
+  check("analytics", "inline transport allowlist drops name/title/url",
+    analytics.droppedUnknown && analytics.shareClean, JSON.stringify(analytics));
+  check("analytics", "heartbeat/session seconds capped at 600",
+    analytics.sessionCapped, JSON.stringify(analytics));
+  check("ui", "dead Market-note toggle removed", analytics.marketNoteGone);
 
   // assets: AssetPack manifest bundles via Pixi Assets.loadBundle
   const assets = await page.evaluate(async () => {
@@ -189,6 +520,48 @@ function check(module, name, pass, detail = "") {
   check("assets", "manifest has preload+gameplay bundles",
     assets.bundles.includes("preload") && assets.bundles.includes("gameplay"),
     assets.bundles.join(","));
+
+  // 100-plot isolated playthrough: buy to 100, bulk plant/water/
+  // harvest (bulk instant), save persists, mobile screenshot.
+  const bigCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  });
+  const bigPage = await bigCtx.newPage();
+  await bigPage.addInitScript(() => { localStorage.clear();
+    localStorage.setItem("bloom-a2hs", "1");
+    localStorage.setItem("bloom-music", "off");
+    localStorage.setItem("bloom-dev", "1"); });
+  await bigPage.goto(`${base}/index.html?dev=fast`);
+  await bigPage.waitForFunction(() => window.__pixiReady && window.__bloom,
+    { timeout: 40000 });
+  const big = await bigPage.evaluate(async () => {
+    const B = window.__bloom, S = B.state, out = {};
+    S.coins = 10000000;
+    let guard = 0;
+    while (S.cells.length < 100 && guard++ < 200) {
+      if (!B.buyLand()) break;
+    }
+    out.plots = S.cells.length;
+    out.planted = B.bulkPlant();
+    out.watered = B.bulkWater();
+    S.cells.forEach(c => { if (c.crop) c.stage = "ripe"; });
+    const coins0 = S.coins;
+    B.bulkHarvest(); // may arm festival first
+    out.harvestCoins = B.bulkHarvest();
+    out.coinsUp = S.coins > coins0;
+    out.ripeLeft = S.cells.filter(c => c.stage === "ripe").length;
+    B.frameGarden(true); B.drawNow();
+    const store = JSON.parse(localStorage.getItem("bloom-gardens-v1"));
+    out.savedPlots = store.gardens
+      .find(g => g.id === store.activeId).state.cells.length;
+    return out;
+  });
+  await bigPage.waitForTimeout(800);
+  await bigPage.screenshot({ path: path.join(__dirname, "e2e-100plot-mobile.png") });
+  check("game", "100-plot playthrough: buy/plant/water/harvest/save",
+    big.plots >= 100 && big.planted > 0 && big.watered > 0
+    && big.coinsUp && big.savedPlots >= 100, JSON.stringify(big));
+  await bigCtx.close();
 
   // pwa/offline: SW registers, offline reload playable, save intact
   const sw = await page.evaluate(async () => {

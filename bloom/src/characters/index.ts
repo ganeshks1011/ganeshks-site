@@ -6,19 +6,35 @@ export { SPRITE_FACING, facingForVector, applyFacing, facingScaleX } from "./fac
 export type { FacingState } from "./facing";
 export { ANIMALS, GAIT } from "./catalog";
 export type {
-  AnimalConfig, AnimalDef, AnimalKind, AnimalRuntime, AnimalPresence,
-  AnimalActivity, AttractionResult, Obstacle, SignRect, AnimalSpot,
-  AnimalPresenceMap, CollisionBody, DecorItem, GardenBounds, Gait,
+  AnimalConfig, AnimalDef, AnimalKind, AnimalPeer, AnimalRuntime,
+  AnimalPresence, AnimalActivity, AttractionResult, Obstacle, SignRect,
+  AnimalSpot, AnimalPresenceMap, CollisionBody, DecorItem, GardenBounds,
+  Gait,
 } from "./types";
+export {
+  BOY_ACTION_TIMING, BOY_QUEUE_CAP, BoyActionTimeline, blinkAt,
+  celebrateHopPx, directionFromVector, enqueueBoyVisit, sleepZAt,
+  toolPoseAt,
+} from "./boyAction";
+export type {
+  BoyActionKind, BoyActionTiming, BoyDirection, BoyPose, BoyVisitOptions,
+  BoyVisitTask, BoyVisitDropReason, ToolPose,
+} from "./boyAction";
 export { evaluateAttraction, attractionForCrop, animalMeterText, detectTransition } from "./attraction";
 export {
-  ObstacleCache, buildObstacles, buildSignRects, hitsEllipse,
-  inSignRect, pushOutOfSigns, resolveAnimalPos, DECOR_FOOTPRINTS,
+  ObstacleCache, buildObstacles, buildSignRects, footprintsOverlap,
+  hitsEllipse, inSignRect, peerObstacle, pushOutOfSigns, resolveAnimalPos,
+  DECOR_FOOTPRINTS,
 } from "./obstacles";
-export { animalPosAt, stepAnimalSpot, readAnimalSpot, activityAt, createAnimalRuntime } from "./movement";
+export {
+  animalPosAt, stepAnimalSpot, readAnimalSpot, activityAt,
+  createAnimalRuntime, separationForce,
+} from "./movement";
 export { PIXEL_MAPS, makePixelSprites } from "./pixelSprites";
 export { BoyView, createBoyView, normalizeFace } from "./components/Boy";
-export type { BoyToolKind, BoyToolState, FaceDirection } from "./components/Boy";
+export type {
+  BoyPoseFrame, BoyToolKind, BoyToolState, FaceDirection,
+} from "./components/Boy";
 export {
   AnimalView, DogView, CatView, CoatiView, FrogView, TanukiView,
   RabbitView, DeerView, createAnimalView, animalFrameName,

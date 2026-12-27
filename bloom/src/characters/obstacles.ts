@@ -6,7 +6,7 @@ import { cellCentre } from "../geometry";
 import { cellType } from "../state/land";
 import type { Cell } from "../types";
 import type {
-  CollisionBody, DecorItem, GardenBounds, Obstacle, SignRect,
+  AnimalPeer, CollisionBody, DecorItem, GardenBounds, Obstacle, SignRect,
 } from "./types";
 
 export const PLOT_OBSTACLE_RX = 50;
@@ -232,69 +232,142 @@ export interface ResolveInput {
   signRects: readonly SignRect[];
   bounds: GardenBounds;
   boy?: { x: number; y: number } | null;
+  /** Other present animals: footprints this body must not overlap. */
+  peers?: readonly AnimalPeer[];
 }
 
+/** Peer footprint as an obstacle: body foot radii are added by the
+ * ellipse test, so rx/ry are the peer's own foot radii (PR-034). */
+export function peerObstacle(peer: AnimalPeer): Obstacle {
+  const scale = peer.scale ?? 1;
+  return {
+    x: peer.x, y: peer.y,
+    rx: FOOT_RX * scale, ry: FOOT_RY * scale,
+    kind: "animal", peerKind: peer.kind,
+  };
+}
+
+/** True when two animal footprints overlap (normalised distance < 1). */
+export function footprintsOverlap(
+  a: AnimalPeer & { scale?: number },
+  b: AnimalPeer & { scale?: number },
+): boolean {
+  const scaleA = a.scale ?? 1;
+  const scaleB = b.scale ?? 1;
+  return ellipseDistanceSq(a.x, a.y, peerObstacle(b),
+    FOOT_RX * scaleA, FOOT_RY * scaleA) < 1;
+}
+
+interface ResolveState { x: number; y: number }
+
 /**
- * Push a position out of every obstacle and sign rect. Dense plot
- * ellipses can oscillate, so after the resolve passes the body escapes
- * outward from the garden centre until fully clear (still on grass).
+ * Push a position out of every obstacle (plots, water, decor, boy,
+ * other animals) and sign rect. Dense ellipses can oscillate, so
+ * after the bounded resolve passes the body escapes outward from
+ * the garden centre until fully clear (still on grass). Resolve is
+ * idempotent on clear positions: no rest jitter, no oscillation.
+ * Non-finite input resolves from the bounds centre, never NaN out.
  */
 export function resolveAnimalPos(
   body: CollisionBody,
   pos: { x: number; y: number },
   input: ResolveInput,
 ): { x: number; y: number } {
+  const centreX = (input.bounds.minX + input.bounds.maxX) / 2;
+  const centreY = (input.bounds.minY + input.bounds.maxY) / 2;
+  const state: ResolveState = {
+    x: Number.isFinite(pos.x) ? pos.x : centreX,
+    y: Number.isFinite(pos.y) ? pos.y : centreY,
+  };
+  const obstacles: Obstacle[] = [...input.obstacles];
+  if (input.boy) {
+    obstacles.push({
+      x: input.boy.x, y: input.boy.y,
+      rx: BOY_OBSTACLE_RX, ry: BOY_OBSTACLE_RY, kind: "boy",
+    });
+  }
+  for (const peer of input.peers ?? []) {
+    if (peer.kind !== body.kind
+      && Number.isFinite(peer.x) && Number.isFinite(peer.y)) {
+      obstacles.push(peerObstacle(peer));
+    }
+  }
+  resolvePasses(body, state, obstacles, input.signRects);
+  escapeOutward(body, state, obstacles, input, centreX, centreY);
+  if (body.kind === "deer") {
+    // Back clamp last, then re-resolve so the clamp cannot leave
+    // the deer inside an obstacle at the back edge (PR-034).
+    state.y = Math.min(state.y, input.bounds.minY - DEER_BACK_OFFSET);
+    resolvePasses(body, state, obstacles, input.signRects);
+    state.y = Math.min(state.y, input.bounds.minY - DEER_BACK_OFFSET);
+  }
+  return { x: state.x, y: state.y };
+}
+
+function resolvePasses(
+  body: CollisionBody,
+  state: ResolveState,
+  obstacles: readonly Obstacle[],
+  signRects: readonly SignRect[],
+): void {
   const scale = body.scale ?? 1;
   const footRx = FOOT_RX * scale;
   const footRy = FOOT_RY * scale;
-  let { x, y } = pos;
-  const obstacles = input.boy
-    ? [...input.obstacles, {
-      x: input.boy.x, y: input.boy.y,
-      rx: BOY_OBSTACLE_RX, ry: BOY_OBSTACLE_RY, kind: "boy" as const,
-    }]
-    : input.obstacles;
   for (let pass = 0; pass < RESOLVE_PASSES; pass++) {
     let moved = false;
     for (const obstacle of obstacles) {
       if (body.kind === "frog" && obstacle.kind === "water") continue;
-      const d = ellipseDistanceSq(x, y, obstacle, footRx, footRy);
+      const d = ellipseDistanceSq(state.x, state.y, obstacle, footRx, footRy);
       if (d >= 1) continue;
       if (d < 1e-6) {
-        y = obstacle.y + obstacle.ry + footRy;
+        // Coincident centres: split deterministically by kind order
+        // so two animals on one spot move apart, never jitter.
+        if (obstacle.kind === "animal") {
+          const side = body.kind > (obstacle.peerKind ?? "") ? 1 : -1;
+          state.x = obstacle.x + side * (obstacle.rx + footRx);
+        } else {
+          state.y = obstacle.y + obstacle.ry + footRy;
+        }
         moved = true;
         continue;
       }
       const k = 1 / Math.sqrt(d);
-      x = obstacle.x + (x - obstacle.x) * k;
-      y = obstacle.y + (y - obstacle.y) * k;
+      state.x = obstacle.x + (state.x - obstacle.x) * k;
+      state.y = obstacle.y + (state.y - obstacle.y) * k;
       moved = true;
     }
-    const [px, py] = pushOutOfSigns(body, x, y, input.signRects);
-    if (px !== x || py !== y) {
-      x = px;
-      y = py;
+    const [px, py] = pushOutOfSigns(body, state.x, state.y, signRects);
+    if (px !== state.x || py !== state.y) {
+      state.x = px;
+      state.y = py;
       moved = true;
     }
     if (!moved) break;
   }
-  const centreX = (input.bounds.minX + input.bounds.maxX) / 2;
-  const centreY = (input.bounds.minY + input.bounds.maxY) / 2;
+}
+
+function escapeOutward(
+  body: CollisionBody,
+  state: ResolveState,
+  obstacles: readonly Obstacle[],
+  input: ResolveInput,
+  centreX: number,
+  centreY: number,
+): void {
   for (let guard = 0; guard < ESCAPE_GUARD; guard++) {
-    [x, y] = pushOutOfSigns(body, x, y, input.signRects);
-    const hit = obstacles.some((obstacle) => hitsEllipse(body, x, y, obstacle))
-      || inSignRect(body, x, y, input.signRects);
+    [state.x, state.y] = pushOutOfSigns(body, state.x, state.y, input.signRects);
+    const hit = obstacles.some(
+      (obstacle) => hitsEllipse(body, state.x, state.y, obstacle),
+    ) || inSignRect(body, state.x, state.y, input.signRects);
     if (!hit) break;
-    let dx = x - centreX;
-    let dy = (y - centreY) * 1.6;
+    let dx = state.x - centreX;
+    let dy = (state.y - centreY) * 1.6;
     const magnitude = Math.hypot(dx, dy) || 1;
     if (magnitude < ESCAPE_MIN_DIRECTION) {
       dx = 0;
       dy = 1;
     }
-    x += (dx / magnitude) * ESCAPE_STEP_X;
-    y += (dy / magnitude) * ESCAPE_STEP_Y;
+    state.x += (dx / magnitude) * ESCAPE_STEP_X;
+    state.y += (dy / magnitude) * ESCAPE_STEP_Y;
   }
-  if (body.kind === "deer") y = Math.min(y, input.bounds.minY - DEER_BACK_OFFSET);
-  return { x, y };
 }

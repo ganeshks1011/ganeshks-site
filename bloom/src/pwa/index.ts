@@ -6,3 +6,5 @@ export const OFFLINE_CONTRACT =
 // Orchestration modules extracted from legacy main.ts (b20261226-31):
 // register functions on BloomContext, init in order, destroy listeners.
 export { registerRetention, initRetention } from "./retention";
+export { shouldReloadForSwUpdate, swUpdateAction } from "./updatePolicy";
+export type { SwUpdateAction } from "./updatePolicy";

@@ -1,4 +1,5 @@
 import { UIComponentBase } from "../../core/base";
+import { modalGuard } from "../modal";
 import type { Component } from "../../core/component";
 export interface BottomSheetProps { title: string; bodyHTML: string; open: boolean }
 export class BottomSheet extends UIComponentBase<BottomSheetProps> {
@@ -35,7 +36,6 @@ export function createBottomSheet(
 }
 /** Open/close/focus behaviour for the game's existing sheet elements. */
 export class SheetController {
-  private opener: HTMLElement | null = null;
   private focusTimers: number[] = [];
   constructor(
     private sheets: HTMLElement[],
@@ -43,14 +43,14 @@ export class SheetController {
     private onClose: () => void,
   ) {}
   open(id: string): void {
-    const active = document.activeElement as HTMLElement | null;
-    if (active && active !== document.body && !active.closest(".sheet")) this.opener = active;
     this.sheets.forEach((el) => el.classList.toggle("open", el.id === id));
     document.body.classList.add("sheet-open");
     const el = this.sheets.find((sheet) => sheet.id === id);
     if (!el) return;
-    el.setAttribute("role", "dialog");
-    el.setAttribute("aria-modal", "true");
+    // Inert background, focus into the sheet, focus return on close
+    // (PR-069). The timers below stay as a safety net for sheets
+    // whose content re-renders after open.
+    modalGuard.open(el);
     const title = el.querySelector("h3");
     if (title?.textContent) el.setAttribute("aria-label", title.textContent);
     const close = el.querySelector<HTMLElement>("[data-close]");
@@ -70,20 +70,17 @@ export class SheetController {
   }
   destroy(): void {
     this.clearFocusTimers();
-    this.opener = null;
   }
   close(): boolean {
     this.clearFocusTimers();
-    const wasOpen = this.sheets.some((el) => el.classList.contains("open"));
+    const openSheet = this.sheets.find((el) => el.classList.contains("open"));
     this.sheets.forEach((el) => el.classList.remove("open"));
     document.body.classList.remove("sheet-open");
-    if (wasOpen && this.opener?.isConnected &&
-      (!document.activeElement || document.activeElement === document.body ||
-        (document.activeElement as HTMLElement).closest(".sheet"))) {
-      this.opener.focus({ preventScroll: true });
-    }
+    // Releases inert and returns focus to the opener. No-op when a
+    // different dialog (the seed picker) is the active modal.
+    if (openSheet) modalGuard.close(openSheet);
     this.onClose();
-    return wasOpen;
+    return !!openSheet;
   }
   get anyOpen(): boolean { return this.sheets.some((el) => el.classList.contains("open")); }
 }

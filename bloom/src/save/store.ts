@@ -5,25 +5,151 @@
 // explicit: logged, toasted once, never silently swallowed.
 import type { BloomContext, BloomModule } from "../app/context";
 import { MAX_GARDEN_NAME, sanitizeGardenName, freshState } from "../state/land";
-import { track } from "../systems/analytics";
+import { trackSafely } from "../analytics/safety";
 import type { SaveState } from "../types";
 import {
   GARDENS_KEY, GardenRepository, LocalStorageAdapter, MAX_GARDENS,
   newGardenId,
 } from "./repository";
-import type { GardenEntry, GardenStore } from "./repository";
+import type { GardenEntry, GardenStore, SaveRecovery } from "./repository";
 import { SaveError, cloneSaveState, normalizeSaveState } from "./schema";
 
 export function registerSaveStore(ctx: BloomContext): void {
   const repository = new GardenRepository(new LocalStorageAdapter());
   ctx.saveRepository = repository;
-  let saveFailureToasted = false;
+  ctx.saveRecovery = null;
+  let saveFailureShown = false;
+  let recoveryShownAt = 0;
+
+  // Non-blocking banners (PR-058/PR-056): real buttons, role=status,
+  // focus never moved, no auto-expire. Inline geometry mirrors the
+  // visit bar; styles.css is outside this batch.
+  function banner(id: string): HTMLElement {
+    let el = document.getElementById(id);
+    if (!el) {
+      el = document.createElement("div");
+      el.id = id;
+      el.setAttribute("role", "status");
+      el.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);"
+        + "top:calc(env(safe-area-inset-top,0px) + 76px);z-index:60;"
+        + "width:min(430px,94vw);box-sizing:border-box;padding:12px 16px;"
+        + "border-radius:18px;border:3px solid #6e543a;background:#fff8e6;"
+        + "color:#3d2c1c;font-size:14px;line-height:1.45;"
+        + "box-shadow:0 8px 24px rgba(61,44,28,.25)";
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function bannerButton(label: string, onClick: () => void): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.style.cssText = "min-height:44px;padding:8px 14px;border-radius:12px;"
+      + "border:2px solid #6e543a;background:#fff;font:inherit;font-weight:700";
+    button.onclick = onClick;
+    return button;
+  }
+
+  function showBanner(
+    id: string,
+    message: string,
+    actions: Array<[string, () => void]>,
+  ): void {
+    const el = banner(id);
+    el.textContent = "";
+    const text = document.createElement("div");
+    text.textContent = message;
+    el.appendChild(text);
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;margin-top:10px;flex-wrap:wrap";
+    for (const [label, onClick] of actions) {
+      row.appendChild(bannerButton(label, onClick));
+    }
+    el.appendChild(row);
+    el.style.display = "block";
+  }
+
+  function hideBanner(id: string): void {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  }
+
+  function downloadRawBackup(recovery: SaveRecovery): void {
+    const blob = new Blob([recovery.raw], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "bloom-raw-backup.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  function showRecoveryBanner(): void {
+    const recovery = ctx.saveRecovery;
+    if (!recovery) return;
+    recoveryShownAt = Date.now();
+    const actions: Array<[string, () => void]> = [
+      ["Download raw backup", () => downloadRawBackup(recovery)],
+    ];
+    if (recovery.blocked && recovery.kind !== "newer-schema") {
+      actions.push(["Use this garden", () => { ctx.commitSaveRecovery(); }]);
+    }
+    actions.push(["Dismiss", () => hideBanner("saveRecoveryBanner")]);
+    showBanner("saveRecoveryBanner", recovery.message, actions);
+  }
+
+  ctx.commitSaveRecovery = (): boolean => {
+    const recovery = ctx.saveRecovery;
+    if (!recovery) return true;
+    try {
+      repository.commitRecovery(recovery, ctx.gardenStore);
+    } catch (error) {
+      console.error("[bloom] recovery commit failed", error);
+      ctx.toast?.("Could not save yet. Keep the raw backup.", "signpost");
+      return false;
+    }
+    ctx.saveRecovery = null;
+    hideBanner("saveRecoveryBanner");
+    ctx.save();
+    ctx.toast?.("Garden saved on this device.", "torii");
+    return true;
+  };
+
+  function saveBlocked(): boolean {
+    if (!ctx.saveRecovery?.blocked) return false;
+    // Preserved bytes stay untouched until the player chooses.
+    if (Date.now() - recoveryShownAt > 10000) showRecoveryBanner();
+    return true;
+  }
 
   function reportSaveError(error: unknown): void {
     console.error("[bloom] save failed", error);
-    if (!saveFailureToasted) {
-      saveFailureToasted = true;
-      ctx.toast?.("Could not save. Keep a save file.", "signpost");
+    const message = error instanceof Error ? error.message : String(error);
+    const copy = /quota|exceeded|full/i.test(message)
+      ? "Storage full. This garden is not saving."
+      : /denied|blocked|security|private/i.test(message)
+        ? "Browser is blocking saving. This garden is not saving."
+        : "Could not save. Progress may be lost.";
+    const note = document.getElementById("menuNote");
+    if (note) note.textContent = "Not saving. Export a save file.";
+    if (saveFailureShown) return;
+    saveFailureShown = true;
+    showBanner("saveFailureBanner", copy, [
+      ["Export save file", () => { void ctx.downloadSaveFile?.(); }],
+      ["Dismiss", () => hideBanner("saveFailureBanner")],
+    ]);
+  }
+
+  function reportSaveSuccess(): void {
+    if (!saveFailureShown) return;
+    saveFailureShown = false; // next failure episode warns again
+    hideBanner("saveFailureBanner");
+    const note = document.getElementById("menuNote");
+    if (note?.textContent === "Not saving. Export a save file.") {
+      note.textContent = "";
     }
   }
 
@@ -45,6 +171,7 @@ export function registerSaveStore(ctx: BloomContext): void {
   ctx.runStateMigrations = runStateMigrations;
 
   ctx.newGardenId = () => newGardenId();
+  ctx.showSaveRecovery = showRecoveryBanner;
   ctx.cloneState = (state: SaveState) => cloneSaveState(state);
   ctx.normalizeState = (state: SaveState) => {
     const normalized = normalizeSaveState(state);
@@ -56,8 +183,10 @@ export function registerSaveStore(ctx: BloomContext): void {
     return ctx.S;
   };
   ctx.persistGardens = () => {
+    if (saveBlocked()) return;
     try {
       repository.persist(ctx.gardenStore);
+      reportSaveSuccess();
     } catch (error) {
       reportSaveError(error);
     }
@@ -79,6 +208,7 @@ export function registerSaveStore(ctx: BloomContext): void {
     }
   };
   ctx.save = () => {
+    if (saveBlocked()) return;
     if (ctx.visitMode || ctx.bulkDepth) return;
     if (ctx.saveDepth) {
       ctx.saveDirty = true;
@@ -86,6 +216,7 @@ export function registerSaveStore(ctx: BloomContext): void {
     }
     try {
       repository.saveActive(ctx.gardenStore, ctx.activeGardenId, ctx.S);
+      reportSaveSuccess();
     } catch (error) {
       reportSaveError(error);
     }
@@ -130,18 +261,19 @@ export function registerSaveStore(ctx: BloomContext): void {
     document.title = `${ctx.gardenName()} · Bloom`;
     return true;
   };
-  ctx.uniqueGardenName = (base?: string) => {
+  ctx.uniqueGardenName = (base?: string, excludeId?: string) => {
     const names = new Set(
-      (ctx.gardenStore as GardenStore).gardens.map(
-        (garden) => ctx.gardenName(garden.state),
-      ),
+      (ctx.gardenStore as GardenStore).gardens
+        .filter((garden) => garden.id !== excludeId)
+        .map((garden) => ctx.gardenName(garden.state)),
     );
     const name = sanitizeGardenName(base);
     if (!names.has(name)) return name;
     for (let i = 2; i < 99; i++) {
-      const candidate = sanitizeGardenName(
-        `${name.slice(0, MAX_GARDEN_NAME - String(i).length - 1)} ${i}`.trim(),
-      );
+      const stem = [...name]
+        .slice(0, MAX_GARDEN_NAME - String(i).length - 1)
+        .join("").trim();
+      const candidate = sanitizeGardenName(`${stem} ${i}`);
       if (!names.has(candidate)) return candidate;
     }
     return name;
@@ -167,7 +299,7 @@ export function registerSaveStore(ctx: BloomContext): void {
     });
     ctx.persistGardens();
     ctx.activateGarden(id, true);
-    track("garden_create", {
+    trackSafely("garden_create", {
       count: ctx.gardenStore.gardens.length, source: source ?? "new",
     });
     return id;
@@ -183,6 +315,7 @@ export function initSaveStore(ctx: BloomContext): BloomModule {
     console.error("[bloom] save load problem", error);
   }
   ctx.saveLoadErrors = result.errors;
+  ctx.saveRecovery = result.recovery;
   ctx.gardenStore = result.store;
   ctx.activeGardenId = result.active.id;
   ctx.replaceState(cloneSaveState(result.active.state));
@@ -193,7 +326,13 @@ export function initSaveStore(ctx: BloomContext): BloomModule {
   ctx.saveDirty = false;
   ctx.panSeenCache = null;
   ctx.runStateMigrations();
-  ctx.save();
+  if (result.recovery?.blocked) {
+    // No boot write over preserved bytes; explicit choice first.
+    ctx.showSaveRecovery();
+  } else {
+    ctx.save();
+    if (result.recovery) ctx.showSaveRecovery();
+  }
   return { destroy: () => ctx.destroyListeners("save/store") };
 }
 

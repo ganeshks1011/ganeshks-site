@@ -5,8 +5,8 @@ import type { BloomContext, BloomModule } from "../app/context";
 import { escapeHTML } from "../core/format";
 import { sanitizeGardenName } from "../state/land";
 import { decodeBackupHash } from "./codec";
-import { validateSaveState } from "./schema";
-import { track } from "../systems/analytics";
+import { SAVE_SCHEMA_VERSION, validateSaveState } from "./schema";
+import { trackSafely } from "../analytics/safety";
 import type { SaveState } from "../types";
 
 export function registerSaveFile(ctx: BloomContext): void {
@@ -18,24 +18,24 @@ ctx.doInstall = async function doInstall(){ctx.requestPersistentStorage();
  ctx.toast('Share \u2192 Add to Home Screen','torii')};
 ctx.copyBackup = async function copyBackup(){(document.getElementById('menuNote') as any).textContent='';
  const hash=await ctx.encodeBackupHash();
- track('backup_link',{compressed:hash.startsWith('#b='),url_length:hash.length});
+ trackSafely('backup_link',{compressed:hash.startsWith('#b='),url_length:hash.length});
  ctx.shareText(ctx.gardenName(),'Restore '+ctx.gardenName(),ctx.shareLink(hash),'Garden link copied. Keep it somewhere safe.')};
 ctx.saveFileName = function saveFileName(){const slug=ctx.gardenName().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'garden';
  const d: any=new Date(),pad=(n?: any)=>String(n).padStart(2,'0');
  return 'bloom-'+slug+'-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.bloom.json'};
-ctx.saveEnvelope = function saveEnvelope(state?: any){return{app:'Bloom',kind:'bloom-save',version:3,savedAt:new Date().toISOString(),
+ctx.saveEnvelope = function saveEnvelope(state?: any){return{app:'Bloom',kind:'bloom-save',version:SAVE_SCHEMA_VERSION,savedAt:new Date().toISOString(),
  gardenName:ctx.gardenName(state),plots:state.cells.length,coins:state.coins,state}};
 ctx.downloadSaveFile = async function downloadSaveFile(){if(ctx.visitMode){ctx.toast('Visiting '+ctx.gardenName(),'signpost');return}
  const text=JSON.stringify(ctx.saveEnvelope(ctx.S),null,2),name=ctx.saveFileName();
  const blob: any=new Blob([text],{type:'application/json'});
  try{const file: any=new File([blob],name,{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[file]})&&/iPhone|iPad/.test(navigator.userAgent)){
-   await navigator.share({files:[file],title:ctx.gardenName()});track('save_file',{method:'share'});return}}catch(e: any){
+   await navigator.share({files:[file],title:ctx.gardenName()});trackSafely('save_file',{method:'share'});return}}catch(e: any){
    if(e&&e.name==='AbortError')return}
  const url=URL.createObjectURL(blob),a=(document.createElement('a') as any);
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),4000);
- track('save_file',{method:'download'});ctx.toast('Save file ready','basket')};
+ trackSafely('save_file',{method:'download'});ctx.toast('Save file ready','basket')};
 ctx.loadError = function loadError(msg?: any){const e=(document.getElementById('loadError') as any);
  e.textContent=msg||'';e.classList.toggle('show',!!msg);
  if(msg){ctx.pendingLoad=null;(document.getElementById('loadPreview') as any).classList.remove('show');
@@ -73,19 +73,20 @@ ctx.showLoadPreview = function showLoadPreview(parsed?: any,source?: any){
  pv.innerHTML='<b>'+escapeHTML(ctx.gardenName(st))+'</b><div class="lpGrid"><span>'+st.cells.length+' plots</span><span>'+
   st.coins+' coins</span><span>'+crops+' planted</span></div><small>'+
   (parsed.savedAt?'Saved '+escapeHTML(ctx.fmtSaveDate(parsed.savedAt))+(source?' \u00b7 '+escapeHTML(source):'')
-   :(source?'From '+escapeHTML(source):'No date saved'))+'</small><small>Replace '+escapeHTML(ctx.gardenName())+' (undo after), or load it as a new garden.</small>';
+   :(source?'From '+escapeHTML(source):'No date saved'))+'</small><small>Replace '+escapeHTML(ctx.gardenName())+' (undo after), or load it as a new garden.</small>'+
+  (ctx.gardenStore.gardens.length>=ctx.MAX_GARDENS?'<small>'+ctx.MAX_GARDENS+' gardens is plenty. Replace this garden, or delete one first.</small>':'');
  pv.classList.add('show');(document.getElementById('loadReplaceBtn') as any).disabled=false;
  (document.getElementById('loadNewBtn') as any).disabled=ctx.gardenStore.gardens.length>=ctx.MAX_GARDENS};
 ctx.previewSaveText = async function previewSaveText(text?: any,source?: any){
- try{ctx.showLoadPreview(await ctx.parseSaveText(text),source);track('load_preview',{source:source||'paste'})}
- catch(e: any){ctx.loadError(e.message||'That save did not open.');track('load_error',{})}};
+ try{ctx.showLoadPreview(await ctx.parseSaveText(text),source);trackSafely('load_preview',{source:source||'paste'})}
+ catch(e: any){ctx.loadError(e.message||'That save did not open.');trackSafely('load_error',{})}};
 ctx.previewSaveFile = async function previewSaveFile(file?: any){
  if(!file)return;
  if(file.size>2000000){ctx.loadError('That file is too big.');return}
  try{const parsed=await ctx.parseSaveText(await file.text());
   if(!parsed.savedAt&&file.lastModified)parsed.savedAt=new Date(file.lastModified).toISOString();
-  ctx.showLoadPreview(parsed,file.name);track('load_preview',{source:'file'})}
- catch(e: any){ctx.loadError(e.message||'That file did not open.');track('load_error',{})}};
+  ctx.showLoadPreview(parsed,file.name);trackSafely('load_preview',{source:'file'})}
+ catch(e: any){ctx.loadError(e.message||'That file did not open.');trackSafely('load_error',{})}};
 ctx.applyLoadedState = function applyLoadedState(state?: any,undoKind?: any){
  ctx.replaceState(state);ctx.visitMode=false;ctx.ownGardenBackup=null;ctx.visitNonce=null;
  (document.getElementById('visitBar') as any).style.display='none';
@@ -94,25 +95,31 @@ ctx.applyLoadedState = function applyLoadedState(state?: any,undoKind?: any){
  ctx.armedSeed=null;ctx.selected=null;ctx.save();ctx.frameGarden(false);ctx.syncCurrentSeed();ctx.syncGardenNameUI();ctx.syncArmed();ctx.draw();
  document.title=ctx.gardenName()+' · Bloom'};
 ctx.syncUndoLoadBtn = function syncUndoLoadBtn(){const b=(document.getElementById('undoLoadBtn') as any);if(!b)return;
- let has=false,kind='undo';try{has=!!(localStorage.getItem('bloom-undo') as any);
-  kind=(localStorage.getItem('bloom-undo-kind') as any)||'undo'}catch(e: any){}
+ let has=false,kind='undo';try{has=!!ctx.saveRepository.readSlot('bloom-undo');
+  kind=ctx.saveRepository.readSlot('bloom-undo-kind')||'undo'}catch(e: any){
+  console.error('[bloom] undo slot read failed',e)}
  b.style.display=has?'flex':'none';b.textContent=kind==='redo'?'Redo load':'Undo load'};
 ctx.replaceWithPendingLoad = function replaceWithPendingLoad(){
  if(!ctx.pendingLoad)return;
- try{localStorage.setItem('bloom-undo',JSON.stringify({savedAt:new Date().toISOString(),state:ctx.S}));
-  localStorage.setItem('bloom-undo-kind','undo')}catch(e: any){}
+ try{ctx.saveRepository.writeSlotVerified('bloom-undo',JSON.stringify({savedAt:new Date().toISOString(),state:ctx.S}));
+  ctx.saveRepository.writeSlotVerified('bloom-undo-kind','undo')}catch(e: any){
+  console.error('[bloom] undo snapshot failed',e);
+  ctx.loadError('Could not keep an undo copy, so nothing was replaced. Export a save file first.');return}
  const name=ctx.gardenName(ctx.pendingLoad.state);
  ctx.applyLoadedState(ctx.pendingLoad.state);ctx.pendingLoad=null;
  (document.getElementById('loadPaste') as any).value='';ctx.closeSheets();ctx.syncUndoLoadBtn();
- track('load_replace',{});ctx.toast(name+' loaded. Undo in Menu.','torii')};
+ trackSafely('load_replace',{});ctx.toast(name+' loaded. Undo in Menu.','torii')};
 ctx.undoLoad = function undoLoad(){
- let raw: any=null;try{raw=JSON.parse((localStorage.getItem('bloom-undo') as any))}catch(e: any){}
+ let raw: any=null;try{raw=JSON.parse(ctx.saveRepository.readSlot('bloom-undo')||'null')}catch(e: any){
+  console.error('[bloom] undo slot read failed',e)}
  if(!raw||!raw.state){ctx.syncUndoLoadBtn();return}
- let kind='undo';try{kind=(localStorage.getItem('bloom-undo-kind') as any)||'undo'}catch(e: any){}
- try{localStorage.setItem('bloom-undo',JSON.stringify({savedAt:new Date().toISOString(),state:ctx.S}));
-  localStorage.setItem('bloom-undo-kind',kind==='undo'?'redo':'undo')}catch(e: any){}
+ let kind='undo';try{kind=ctx.saveRepository.readSlot('bloom-undo-kind')||'undo'}catch(e: any){
+  console.error('[bloom] undo kind read failed',e)}
+ try{ctx.saveRepository.writeSlotVerified('bloom-undo',JSON.stringify({savedAt:new Date().toISOString(),state:ctx.S}));
+  ctx.saveRepository.writeSlotVerified('bloom-undo-kind',kind==='undo'?'redo':'undo')}catch(e: any){
+  console.error('[bloom] undo swap failed',e);ctx.toast('Undo did not open','signpost');return}
  try{ctx.applyLoadedState(ctx.validateSaveState(raw.state))}catch(e: any){ctx.toast('Undo did not open','signpost');return}
- ctx.closeSheets();ctx.syncUndoLoadBtn();track('load_undo',{kind});
+ ctx.closeSheets();ctx.syncUndoLoadBtn();trackSafely('load_undo',{kind});
  ctx.toast(kind==='undo'?'Back to your garden':'Loaded again','torii')};
 ctx.openLoadSheet = function openLoadSheet(){if(ctx.visitMode){ctx.toast('Visiting '+ctx.gardenName(),'signpost');return}
  ctx.pendingLoad=null;ctx.loadError('');(document.getElementById('loadPreview') as any).classList.remove('show');
@@ -124,11 +131,30 @@ ctx.loadAsNewGarden = function loadAsNewGarden(){
  const id=ctx.createGarden(ctx.pendingLoad.state,name,'load');
  if(!id)return;
  ctx.pendingLoad=null;(document.getElementById('loadPaste') as any).value='';ctx.closeSheets();
- track('load_new_garden',{count:ctx.gardenStore.gardens.length});
+ trackSafely('load_new_garden',{count:ctx.gardenStore.gardens.length});
  ctx.toast(ctx.gardenName()+' loaded as a new garden','torii')};
 }
 
+const CLEAR_DATA_COPY = "Your gardens live in this browser. "
+  + "Clearing site data deletes them. "
+  + "Keep a save file or backup link somewhere safe.";
+
+function addClearDataWarning(sheetId: string): void {
+  const sheet = document.getElementById(sheetId);
+  if (!sheet || sheet.querySelector("[data-clear-data-warning]")) return;
+  const note = document.createElement("p");
+  note.dataset.clearDataWarning = "true";
+  note.textContent = CLEAR_DATA_COPY;
+  note.style.cssText = "font-size:13px;line-height:1.45;margin:12px 0 0";
+  const anchor = sheetId === "menuSheet"
+    ? document.getElementById("menuNote") : null;
+  if (anchor?.parentElement === sheet) sheet.insertBefore(note, anchor);
+  else sheet.appendChild(note);
+}
+
 export function initSaveFile(ctx: BloomContext): BloomModule {
+addClearDataWarning("menuSheet");
+addClearDataWarning("loadSheet");
 (document.getElementById('installBtn') as any).onclick=ctx.doInstall;
 (document.getElementById('installNowBtn') as any).onclick=ctx.doInstall;
 (document.getElementById('tomorrowInstallBtn') as any).onclick=()=>ctx.openSheet('installSheet');

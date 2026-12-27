@@ -6,10 +6,11 @@ import type { BloomContext, BloomModule } from "../app/context";
 import { cellCentre as cellCentre__raw } from "../index";
 const cellCentre: any = cellCentre__raw;
 import { realGrowMs as realGrowMs__raw } from "../systems/growth";
+import { modalGuard } from "./modal";
 const realGrowMs: any = realGrowMs__raw;
 
 export function registerSeedIcons(ctx: BloomContext): void {
-ctx.hidePicker = function hidePicker(){try{window.scrollTo(0,0)}catch(e: any){}ctx.picker.classList.remove('open');document.body.classList.remove('picker-open');ctx.picker.style.transform='';ctx.selected=null;ctx.ghostCell=null;ctx.picker.querySelectorAll('.seedCard.current').forEach((e?: any)=>e.classList.remove('current'));ctx.updateGhost()};
+ctx.hidePicker = function hidePicker(){try{window.scrollTo(0,0)}catch(e: any){}const wasOpen=ctx.picker.classList.contains('open');ctx.picker.classList.remove('open');if(wasOpen)modalGuard.close(ctx.picker);document.body.classList.remove('picker-open');ctx.picker.style.transform='';ctx.selected=null;ctx.ghostCell=null;ctx.picker.querySelectorAll('.seedCard.current').forEach((e?: any)=>e.classList.remove('current'));ctx.updateGhost()};
 ctx.animateCam = function animateCam(){if(!ctx.camTarget)return;ctx.drawNow();if(ctx.camTarget)requestAnimationFrame(ctx.animateCam)};
 ctx.nudgeForSheet = function nudgeForSheet(ci?: any){
  // Keep selected soil AND the BUY LAND sign visible above the sheet.

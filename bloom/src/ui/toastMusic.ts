@@ -9,6 +9,7 @@ import { updateToast as updateToast__raw, toastIconFor as toastIconFor__raw, toa
 const updateToast: any = updateToast__raw;
 const toastIconFor: any = toastIconFor__raw;
 const toastPriority: any = toastPriority__raw;
+import { startFirstHint, stopFirstHint } from "./firstHint";
 
 export function registerToastMusic(ctx: BloomContext): void {
 ctx.toastIcon = function toastIcon(t?: any){return toastIconFor(t)};
@@ -116,5 +117,6 @@ ctx.musicOn = ctx.music.on;
 ctx.listen(document, 'pointerdown',()=>{document.body.classList.remove('kbd');if(ctx.musicOn&&!ctx.music.started)ctx.startMusic()},{once:false});
 ctx.listen(document, 'keydown',(e?: any)=>{if(e.key==='Tab')document.body.classList.add('kbd')});
 ctx.listen(document, 'touchstart',()=>{if(ctx.musicOn&&!ctx.music.started)ctx.startMusic()},{passive:true});
-  return { destroy: () => ctx.destroyListeners("ui/toastMusic") };
+startFirstHint(ctx);
+  return { destroy: () => { stopFirstHint(); ctx.destroyListeners("ui/toastMusic"); } };
 }

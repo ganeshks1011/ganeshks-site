@@ -4,6 +4,7 @@ export {
   VISIT_STAGES, VISIT_TYPES, bytesToB64Url, b64UrlToBytes,
   textToB64Url, b64UrlToText, encodeVisitSnapshot, encodeVisitSnapshotV3,
   decodeVisitSnapshot, encodeBackupHash, decodeBackupHash,
+  MAX_BACKUP_BYTES,
 } from "./codec";
 export type { VisitSnapshot, VisitCell } from "./codec";
 import type { SaveState } from "../types";
@@ -26,7 +27,9 @@ export {
 export {
   GardenRepository, LocalStorageAdapter, MemoryStorageAdapter,
   GARDENS_KEY, LEGACY_MIRROR_KEY, LEGACY_V1_KEY, MAX_GARDENS,
+  QUARANTINE_PREFIX,
 } from "./repository";
 export type {
   StorageAdapter, GardenEntry, GardenStore, LoadResult, LoadSource,
+  SaveRecovery, SaveRecoveryKind,
 } from "./repository";

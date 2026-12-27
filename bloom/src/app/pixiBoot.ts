@@ -1,68 +1,130 @@
 // AssetPack atlas loading tiers + Pixi application init.
-// Extracted from legacy main.ts (build b20261226-30 refactor): props are
-// the shared BloomContext, events flow through ctx functions, destroy()
-// removes listeners registered via ctx.listen. Behaviour preserved.
+// PR-085: bundle failure retries with backoff; critical (preload)
+// failure halts boot with an in-place retry and the save untouched,
+// never a half-broken garden. Deferred failure degrades quietly
+// (missing textures hide/fallback in renderers) with one capped
+// later retry. PR-083: needed tiers come from the live save, and
+// speculative idle loads yield to data-saver / slow links.
 import type { BloomContext, BloomModule } from "./context";
-import { ATLAS_FILES as ATLAS_FILES__raw, PLANT_TIER as PLANT_TIER__raw } from "../assets";
-const ATLAS_FILES: any = ATLAS_FILES__raw;
-const PLANT_TIER: any = PLANT_TIER__raw;
-import { PIXI as PIXI__raw, Assets as Assets__raw } from "../garden/pixi";
-const PIXI: any = PIXI__raw;
-const Assets: any = Assets__raw;
-import { CROPS as CROPS__raw } from "../plants/catalog";
-const CROPS: any = CROPS__raw;
-import { makePixelSprites as makePixelSpritesInto__raw } from "../characters/pixelSprites";
-const makePixelSpritesInto: any = makePixelSpritesInto__raw;
-import { GardenScene as GardenScene__raw } from "../scenes/GardenScene";
-const GardenScene: any = GardenScene__raw;
+import {
+  ATLAS_FILES, PLANT_TIER, bundleRetryDelayMs, isCriticalSheet,
+  shouldSpeculativeLoad,
+} from "../assets";
+import { PIXI, Assets } from "../garden/pixi";
+import { CROPS } from "../plants/catalog";
+import { makePixelSprites as makePixelSpritesInto } from "../characters/pixelSprites";
+import { GardenScene } from "../scenes/GardenScene";
+
+const DEFERRED_RETRY_MS = 15000;
 
 export function registerPixiBoot(ctx: BloomContext): void {
+let criticalFailed = false;
+let pixiInitStarted = false;
+const deferredRetried = new Set<number>();
+let deferredToastShown = false;
 ctx.bundleForSheet = (idx?: any)=>idx<=1?'preload':'gameplay';
 ctx.initAssets = function initAssets(){ // AssetPack manifest: preload + gameplay bundles
- if(!ctx.assetsReady)ctx.assetsReady=Assets.init({manifest:'manifest.json',basePath:'assets/'});
+ if(!ctx.assetsReady){
+  ctx.assetsReady=Assets.init({manifest:'manifest.json',basePath:'assets/'})
+   .catch((e: unknown)=>{
+    // Failed manifest init poisons Pixi's resolver/loader caches;
+    // reset so an in-place retry can actually re-fetch.
+    ctx.assetsReady=null;Assets.reset();throw e})}
  return ctx.assetsReady};
-ctx.loadAtlas = function loadAtlas(idx?: any){if(ctx.atlasLoaded[idx])return Promise.resolve(true);
+ctx.loadAtlas = function loadAtlas(idx: number){
+ if(ctx.atlasLoaded[idx])return Promise.resolve(true);
  if(ctx.atlasLoading[idx])return ctx.atlasLoading[idx];
- ctx.atlasLoading[idx]=(async()=>{try{
-   await ctx.initAssets();
-   const bundle=await Assets.loadBundle(ctx.bundleForSheet(idx));
-   for(const name of ctx.SHEET_NAMES){const sheet=bundle[name];if(!sheet||!sheet.textures)continue;
-    const sheetIdx=ctx.SHEET_NAMES.indexOf(name);
-    for(const k in sheet.textures)ctx.TEX[k]=sheet.textures[k];
-    ctx.atlasLoaded[sheetIdx]=true}
-   if(ctx.pixiReady){ctx.decorSig='';ctx.sceneSig='';ctx.draw()}
-   return true}catch(e: any){console.error('atlas load failed',idx,e&&e.message);
-   delete ctx.atlasLoading[idx];return false}})();
+ ctx.atlasLoading[idx]=(async()=>{
+  for(let attempt=1;;attempt++){
+   try{
+    await ctx.initAssets();
+    const bundle=await Assets.loadBundle(ctx.bundleForSheet(idx));
+    for(const name of ctx.SHEET_NAMES){const sheet=bundle[name];
+     if(!sheet||!sheet.textures)continue;
+     const sheetIdx=ctx.SHEET_NAMES.indexOf(name);
+     for(const k in sheet.textures)ctx.TEX[k]=sheet.textures[k];
+     ctx.atlasLoaded[sheetIdx]=true}
+    if(!ctx.atlasLoaded[idx])throw new Error('sheet missing: '+idx);
+    if(ctx.pixiReady){ctx.decorSig='';ctx.sceneSig='';ctx.draw()}
+    return true;
+   }catch(e: any){
+    console.error('atlas load failed',idx,'attempt',attempt,e&&e.message);
+    const delay=bundleRetryDelayMs(attempt);
+    if(delay===null){
+     delete ctx.atlasLoading[idx];
+     if(!isCriticalSheet(idx)&&!deferredRetried.has(idx)){
+      deferredRetried.add(idx);
+      setTimeout(()=>{void ctx.loadAtlas(idx)},DEFERRED_RETRY_MS);
+      if(ctx.pixiReady&&!deferredToastShown){deferredToastShown=true;
+       ctx.toast('Some garden art is still loading','signpost')}}
+     return false}
+    await new Promise((resolve)=>setTimeout(resolve,delay));
+   }
+  }})();
  return ctx.atlasLoading[idx]};
 ctx.ensureCropAtlas = function ensureCropAtlas(k?: any){const t=PLANT_TIER[k];if(t!==undefined)ctx.loadAtlas(1+t)};
-ctx.neededTiers = function neededTiers(){const need: any=new Set(window.__needTiers||[0]);
- ctx.S.cells.forEach((c?: any)=>{if(c.crop&&PLANT_TIER[c.crop]!==undefined)need.add(PLANT_TIER[c.crop])});
- if(ctx.S.currentSeed&&PLANT_TIER[ctx.S.currentSeed]!==undefined)need.add(PLANT_TIER[ctx.S.currentSeed]);
- if(typeof ctx.armedSeed!=='undefined'&&ctx.armedSeed&&PLANT_TIER[ctx.armedSeed]!==undefined)need.add(PLANT_TIER[ctx.armedSeed]);
+ctx.neededTiers = function neededTiers(){
+ const need=new Set<number>([0]);
+ const add=(crop: string|null|undefined)=>{
+  if(crop&&PLANT_TIER[crop]!==undefined)need.add(PLANT_TIER[crop])};
+ ctx.S.cells.forEach((c)=>add(c.crop));
+ add(ctx.S.currentSeed);add(ctx.armedSeed);
  return[...need].sort()};
-ctx.cacheDeferredAtlases = async function cacheDeferredAtlases(){ // atlases fetched before SW control miss the runtime cache; add them once
- try{if(!('caches' in window)||!navigator.serviceWorker||!navigator.serviceWorker.controller)return;
-  const keys=await caches.keys(),name=keys.find((k?: any)=>k.startsWith('bloom-again-'));if(!name)return;
-  const cache=await caches.open(name),have: any=new Set((await cache.keys()).map((r?: any)=>new URL(r.url).pathname.split('/').pop()));
-  const want=ATLAS_FILES.filter((f?: any)=>!have.has(f.split('/').pop()));
-  if(want.length)await cache.addAll(want)}catch(e: any){}};
+ctx.cacheDeferredAtlases = async function cacheDeferredAtlases(){
+ // Atlases fetched before SW control miss the runtime cache; add
+ // them once, per file, so one failure cannot drop the rest.
+ try{if(!('caches' in window)||!navigator.serviceWorker
+   ||!navigator.serviceWorker.controller)return;
+  const keys=await caches.keys();
+  const name=keys.find((k)=>k==='bloom-again-'+ctx.BLOOM_BUILD)
+   ??keys.find((k)=>k.startsWith('bloom-again-'));
+  if(!name)return;
+  const cache=await caches.open(name);
+  const have=new Set((await cache.keys()).map(
+   (r)=>new URL(r.url).pathname.split('/').pop()));
+  const want=ATLAS_FILES.filter((f)=>!have.has(f.split('/').pop()));
+  const results=await Promise.allSettled(want.map((f)=>cache.add(f)));
+  results.forEach((r,i)=>{if(r.status==='rejected')
+   console.error('atlas cache fill failed',want[i],r.reason)});
+ }catch(e: any){console.error('atlas cache fill failed',e)}};
 ctx.deferRest = function deferRest(){
  // After first playable frame: remaining plant tiers + animals, idle only.
  // Seed tray is predictive: warm it when there are empty plots to plant.
- const jobs: any=[];
- for(let i=1;i<=5;i++)if(!ctx.atlasLoaded[i])jobs.push(()=>ctx.loadAtlas(i));
+ const connection=(navigator as any).connection;
+ const speculative=shouldSpeculativeLoad({
+  saveData:connection?.saveData,effectiveType:connection?.effectiveType});
+ const jobs: Array<()=>unknown>=[];
+ if(speculative)
+  for(let i=1;i<=5;i++)if(!ctx.atlasLoaded[i])jobs.push(()=>ctx.loadAtlas(i));
  const empty=ctx.S.cells.some((c?: any)=>c.stage==='empty'||c.stage==='resting');
- if(empty)jobs.push(()=>{if(!ctx.picker._built)ctx.buildPicker()});
+ if(empty&&speculative)jobs.push(()=>{if(!ctx.picker._built)ctx.buildPicker()});
  window.__smartLoad={critical:['assets/manifest.json','preload bundle'],bundles:['preload','gameplay'],
   deferred:jobs.length,emptyPlots:empty,playableAt:Math.round(performance.now())};
  const step=()=>{const j=jobs.shift();if(!j){window.__smartLoad.deferredDone=true;ctx.cacheDeferredAtlases();return}
   Promise.resolve(j()).then(()=>setTimeout(step,60))};
  if((window as any).requestIdleCallback)requestIdleCallback(step,{timeout:4000});
  else setTimeout(step,1200)};
+ctx.assetRetryPending = ()=>criticalFailed;
 ctx.makePixelSprites = function makePixelSprites(){makePixelSpritesInto(ctx.TEX)};
 ctx.initPixi = async function initPixi(){
+ if(pixiInitStarted)return;
+ pixiInitStarted=true;
  // Critical path only: AssetPack preload bundle (core + first tier).
- await ctx.loadAtlas(0);
+ const criticalOk=await ctx.loadAtlas(0);
+ if(!criticalOk){
+  // Halt boot: plain retry, save untouched, no half-broken garden.
+  criticalFailed=true;pixiInitStarted=false;
+  window.BloomLoader&&BloomLoader.fail();
+  const label=document.getElementById('loadLabel');
+  if(label)label.textContent="Couldn't load the garden art. Your garden is safe.";
+  const retry=document.getElementById('loadRetry');
+  if(retry)retry.onclick=()=>{criticalFailed=false;
+   document.getElementById('loading')?.classList.remove('failed');
+   void ctx.initPixi()};
+  return}
+ // Tiers this garden actually shows load now, not idle-later.
+ for(const tier of ctx.neededTiers())
+  if(tier>0)void ctx.loadAtlas(1+tier);
  window.BloomLoader&&BloomLoader.set(.62,'Growing…');
  ctx.app=new PIXI.Application();
  await ctx.app.init({canvas:ctx.cv,width:ctx.VW,height:ctx.VH,manageImports:false,
@@ -99,11 +161,14 @@ ctx.assetsReady = null;
  // garden/pixi.ts); assets come from the AssetPack manifest.
  const fallback=()=>{location.href='index-canvas.html'+location.search};
  window.BloomLoader&&BloomLoader.set(.38,'Growing…');
- new GardenScene({init:ctx.initPixi,resize:()=>ctx.resize()}).init().catch((e?: any)=>{console.error('pixi init failed',e&&e.message);fallback()});
- setTimeout(()=>{if(!ctx.pixiReady)fallback()},15000)})();
-setInterval(()=>{if(document.hidden)return;let changed=false;const now=Date.now();
+ new GardenScene({init:ctx.initPixi,resize:()=>ctx.resize()}).init().catch((e?: any)=>{console.error('pixi init failed',e&&e.message);if(!ctx.assetRetryPending())fallback()});
+ setTimeout(()=>{if(!ctx.pixiReady&&!ctx.assetRetryPending())fallback()},15000)})();
+const growthTimer=setInterval(()=>{if(document.hidden)return;let changed=false;const now=Date.now();
  ctx.S.cells.forEach((c?: any)=>{if(c.stage==='sprout'&&c.ripeAt&&now>(c.plantedAt||c.ripeAt-CROPS[c.crop].grow)+(c.ripeAt-(c.plantedAt||c.ripeAt-CROPS[c.crop].grow))*.55){c.stage='young';changed=true}
   if((c.stage==='young'||c.stage==='sprout')&&c.ripeAt&&now>c.ripeAt){c.stage='ripe';c.ripeSince=now;if(CROPS[c.crop].dayFlower)c.morningFine=true;changed=true;ctx.toast(CROPS[c.crop].name+' ripe',CROPS[c.crop].sprite,null,{priority:'low'});ctx.pluck(880);ctx.updateAnimalPresence(now,true)}});
  ctx.S.cells.forEach((c?: any)=>{if(c.crossAt&&now>=c.crossAt&&!c.crossDone){c.crossDone=true;ctx.S.packets=(ctx.S.packets||0)+1;changed=true;ctx.toast('+1','sakura_sprout','Seed packet')}});if(changed){ctx.save();ctx.draw()}},500);
-  return { destroy: () => ctx.destroyListeners("app/pixiBoot") };
+  return { destroy: () => {
+    clearInterval(growthTimer);
+    ctx.destroyListeners("app/pixiBoot");
+  } };
 }

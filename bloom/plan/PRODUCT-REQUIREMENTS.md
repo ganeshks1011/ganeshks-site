@@ -1,6 +1,6 @@
 # Bloom — Product Requirements
 
-Status: live at https://ganeshks.com/bloom/ (build `b20261226-31`,
+Status: live at https://ganeshks.com/bloom/ (build `b20261226-32`,
 2026-12-26; Gemini-reviewed same day, see
 [tech/GEMINI-PRODUCT-REVIEW.md](tech/GEMINI-PRODUCT-REVIEW.md) and
 [tech/GEMINI-UI-GAMEPLAY.md](tech/GEMINI-UI-GAMEPLAY.md)). This is the single product plan
@@ -534,7 +534,7 @@ behaviour it pins down.
 
 ## 10. Current state and known weak points
 
-Recorded at build 30 so requirements above are read honestly:
+Recorded at build 32 so requirements above are read honestly:
 
 - PR-110. Shipped and live-verified headlessly: full loop 9 → 100+
   plots, every milestone and plant, market, pests, offline reload,
@@ -548,7 +548,8 @@ Recorded at build 30 so requirements above are read honestly:
 - PR-112. First-action clarity is the weakest scored area in outside
   reviews; art scores high, interface lags. Treat review direction as
   real and exact scores as noisy.
-- PR-113. Save maintainability (PR-057) landed in build 31: schema
+- PR-113. Save maintainability (PR-057) landed in build 31 and
+  held through build 32: schema
   version 3, repository with injected storage, centralized
   validation/migrations, explicit errors, legacy mirror migrated
   and removed after verified persist.

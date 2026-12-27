@@ -18,8 +18,9 @@ const cellType: any = cellType__raw;
 const gardenTierForPlots: any = gardenTierForPlots__raw;
 import { nextMilestoneFor as nextMilestoneFor__raw } from "../state/milestones";
 const nextMilestoneFor: any = nextMilestoneFor__raw;
-import { realGrowMs as realGrowMs__raw } from "../systems/growth";
-const realGrowMs: any = realGrowMs__raw;
+import { growMsFor as growMsFor__raw, devFastActive as devFastActive__raw } from "../systems/growth";
+const growMsFor: any = growMsFor__raw;
+const devFastActive: any = devFastActive__raw;
 import { ANIMALS as ANIMALS__raw } from "../characters/catalog";
 const ANIMALS: any = ANIMALS__raw;
 import { track as track__raw } from "../systems/analytics";
@@ -27,7 +28,7 @@ const track: any = track__raw;
 
 export function registerProgression(ctx: BloomContext): void {
 ctx.regrowMs = function regrowMs(cell?: any){const c=CROPS[cell.crop];
- return Math.round((ctx.S.proto?c.grow:realGrowMs(c))*c.regrowFrac*ctx.habitatFactor(cell))};
+ return growMsFor(c,c.regrowFrac*ctx.habitatFactor(cell),devFastActive())};
 ctx.migrateHarvests = function migrateHarvests(){ctx.S.cells.forEach((c?: any)=>{if(!c.crop)return;
  if(isPerennial(c.crop)){if(c.harvestsLeft==null)c.harvestsLeft=CROPS[c.crop].harvests;
   if(c.harvestsUsed==null)c.harvestsUsed=CROPS[c.crop].harvests-c.harvestsLeft}
@@ -136,7 +137,7 @@ ctx.canPlant = function canPlant(cell?: any,key?: any){const c=CROPS[key];
  if(!ctx.isUnlocked(key))return{ok:false,locked:true,reason:ctx.unlockReason(key)};
  if(c.needs==='pond')return cellType(cell)==='pond'?{ok:true}:{ok:false,reason:c.name+' needs pond'};
  if(c.needs==='paddy')return cellType(cell)==='paddy'?{ok:true}:{ok:false,reason:c.name+' needs a rice paddy'};
- if(c.needs==='irrigation')return(cellType(cell)==='soil'&&ctx.isIrrigated(cell))?{ok:true}:{ok:false,reason:c.name+' needs irrigation'};
+ if(c.needs==='irrigation')return(cellType(cell)==='soil'&&ctx.isIrrigated(cell))?{ok:true}:{ok:false,reason:c.name+' needs soil by a channel'};
  return cellType(cell)==='soil'?{ok:true}:{ok:false,reason:c.name+' needs soil'}};
 ctx.cropKeysForSheet = function cropKeysForSheet(){return Object.keys(CROPS).filter((k?: any)=>!CROPS[k].special)
  .sort((a?: any,b?: any)=>CROPS[a].unlock-CROPS[b].unlock||CROPS[a].cost-CROPS[b].cost)};

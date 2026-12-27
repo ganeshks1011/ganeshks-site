@@ -9,6 +9,15 @@ import { CROPS as CROPS__raw } from "../plants/catalog";
 const CROPS: any = CROPS__raw;
 import { ANIMALS as ANIMALS__raw } from "../characters/catalog";
 const ANIMALS: any = ANIMALS__raw;
+import { devFastActive as devFastActive__raw } from "../systems/growth";
+const devFastActive: any = devFastActive__raw;
+
+/** Look animals up by kind, never by catalogue index (PR-043): the
+ *  Cat request once read the dog (no favourites) and the Rabbit
+ *  request the tanuki, so neither could ever become ready. */
+export function animalByKind(kind: string): any {
+  return ANIMALS.find((a: any) => a.kind === kind);
+}
 
 export function registerRequests(ctx: BloomContext): void {
 ctx.currentRequest = function currentRequest(){if(ctx.S.cells.length<10)return null;return ctx.REQUESTS[(ctx.S.requestIndex||0)%ctx.REQUESTS.length]};
@@ -48,8 +57,8 @@ ctx.REQUESTS = [
   check:()=>new Set(ctx.S.cells.map((c?: any)=>c.crop).filter(Boolean)).size>=3,
   prog:()=>[Math.min(3,new Set(ctx.S.cells.map((c?: any)=>c.crop).filter(Boolean)).size),3]},
  {who:'Cat',text:'Shiso or two herbs',icon:'animal_cat_idle',reward:'seed packet',
-  check:()=>ctx.animalAttraction(ANIMALS[0]).score>=2,
-  prog:()=>[Math.min(2,ctx.animalAttraction(ANIMALS[0]).score),2]},
+  check:()=>ctx.animalAttraction(animalByKind('cat')).score>=2,
+  prog:()=>[Math.min(2,ctx.animalAttraction(animalByKind('cat')).score),2]},
  {who:'Frog',text:'Lotus in pond',hint:'Pond tile, then a lotus seed',icon:'animal_frog_idle',reward:'25 coins',
   check:()=>ctx.S.cells.some((c?: any)=>c.crop==='lotus')},
  {who:'Tanuki',text:'Ripe kabocha',hint:'Kabocha or satsumaimo, left to ripen',icon:'animal_tanuki_idle',reward:'seed packet',
@@ -57,8 +66,8 @@ ctx.REQUESTS = [
  {who:'Coati',text:'Ripe kaki or mikan',hint:'A kaki or mikan tree, left to ripen',icon:'animal_coati_idle',reward:'25 coins',
   check:()=>ctx.S.cells.some((c?: any)=>c.stage==='ripe'&&['kaki','mikan'].includes(c.crop))},
  {who:'Rabbit',text:'Two leafy greens',icon:'animal_rabbit_idle',reward:'seed packet',
-  check:()=>ctx.animalAttraction(ANIMALS[4]).score>=2,
-  prog:()=>[Math.min(2,ctx.animalAttraction(ANIMALS[4]).score),2]},
+  check:()=>ctx.animalAttraction(animalByKind('rabbit')).score>=2,
+  prog:()=>[Math.min(2,ctx.animalAttraction(animalByKind('rabbit')).score),2]},
  {who:'Deer',text:'Sakura or ume blossom',hint:'Plant a sakura or ume tree',icon:'animal_deer_idle',reward:'seed packet',
   check:()=>ctx.S.cells.some((c?: any)=>['sakura_crop','sakura_pink','ume'].includes(c.crop))},
  {who:'Boy',text:'Fill every plot',icon:'gardener',reward:'seed packet',
@@ -75,7 +84,7 @@ ctx.syncRequestBadge();
 (document.getElementById('cureBtn') as any).onclick=()=>{const cell=ctx.plantSheetCell;if(!cell)return;cell.cureIntent=true;ctx.save();ctx.closeSheets();
  ctx.toast('Curing','kabocha');ctx.hint('Tomorrow: sweeter')};
 (document.getElementById('crossBtn') as any).onclick=()=>{const cell=ctx.plantSheetCell;if(!cell)return;
- cell.crossAt=Date.now()+(ctx.S.proto?20000:30*60*1000);ctx.save();ctx.closeSheets();
+ cell.crossAt=Date.now()+(devFastActive()?20000:30*60*1000);ctx.save();ctx.closeSheets();
  ctx.toast('Bee visiting','flowers');ctx.hint('Two flowers: bees')};
   return { destroy: () => ctx.destroyListeners("game/requests") };
 }

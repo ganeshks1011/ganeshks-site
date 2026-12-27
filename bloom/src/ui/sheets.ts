@@ -24,6 +24,7 @@ const track: any = track__raw;
 const trackScreen: any = trackScreen__raw;
 import { SheetController as SheetController__raw } from "./components/BottomSheet";
 const SheetController: any = SheetController__raw;
+import { modalGuard } from "./modal";
 
 export function registerSheets(ctx: BloomContext): void {
 ctx.openSheet = function openSheet(id?: any){if(typeof ctx.hidePicker==='function')ctx.hidePicker();ctx.sheetController.open(id)};
@@ -65,7 +66,11 @@ ctx.openGardenName = function openGardenName(source?: any,targetId?: any){
  track('garden_name_open',{source:ctx.gardenNameSource});
  setTimeout(()=>{try{input.focus({preventScroll:true});input.select()}catch(e: any){}},360)};
 ctx.saveGardenName = function saveGardenName(){
- const input=(document.getElementById('gardenNameInput') as any),name=sanitizeGardenName(input.value);
+ const input=(document.getElementById('gardenNameInput') as any);
+ // Rename uniquifies against every other garden (self excluded,
+ // so keeping your own name never becomes "Name 2").
+ const name=ctx.uniqueGardenName(sanitizeGardenName(input.value),
+  ctx.nameTargetId||ctx.activeGardenId);
  if(ctx.nameTargetId&&ctx.nameTargetId!==ctx.activeGardenId){
   const target=ctx.gardenStore.gardens.find((g?: any)=>g.id===ctx.nameTargetId);
   if(target){target.state.gardenName=name;target.updatedAt=new Date().toISOString();
@@ -97,16 +102,23 @@ ctx.sheetController = new SheetController(ctx.sheetEls,
  ()=>{ctx.selected=null;trackScreen('garden');
   if(window.__plantTimer){clearInterval(window.__plantTimer);window.__plantTimer=null}
   try{window.scrollTo(0,0);ctx.resize();if(ctx.S.cells.length<=18)ctx.frameGarden(false);ctx.draw()}catch(e: any){}});
+// Note the tapped control before its click handler opens a dialog,
+// so focus can return to it even when touch never focused it.
+ctx.listen(document, 'click',(e?: any)=>{
+ const control=e.target&&e.target.closest&&
+  e.target.closest('button,a[href],input,select,[tabindex]');
+ modalGuard.noteOpener(control&&!control.closest('.sheet,#picker')
+  ?control:null)},true);
+// One keyboard owner for every modal (PR-069/PR-087): Escape closes
+// the topmost dialog (picker before sheets), Tab stays trapped
+// inside it. Background inert + focus return live in modal.ts.
 ctx.listen(document, 'keydown',(e?: any)=>{
- const open=(document.querySelector('.sheet.open') as any);if(!open)return;
- if(e.key==='Escape'){ctx.closeSheets();return}
- if(e.key!=='Tab')return;
- const f=[...open.querySelectorAll('button,input,select,a[href],[tabindex]')]
-  .filter((el?: any)=>el.offsetParent!==null&&el.tabIndex>=0&&!el.disabled);
- if(!f.length)return;
- const first=f[0],last=f[f.length-1];
- if(e.shiftKey&&(document.activeElement===first||!open.contains(document.activeElement))){e.preventDefault();last.focus({preventScroll:true})}
- else if(!e.shiftKey&&(document.activeElement===last||!open.contains(document.activeElement))){e.preventDefault();first.focus({preventScroll:true})}});
+ const pickerOpen=ctx.picker&&ctx.picker.classList.contains('open');
+ const open=pickerOpen?ctx.picker:(document.querySelector('.sheet.open') as any);
+ if(!open)return;
+ if(e.key==='Escape'){e.preventDefault();
+  if(pickerOpen){ctx.hidePicker();ctx.draw()}else ctx.closeSheets();return}
+ modalGuard.trapTab(e,open)});
 (document.querySelectorAll('[data-close]') as any).forEach((b?: any)=>b.onclick=ctx.closeSheets);
 (document.getElementById('seedsBtn') as any).onclick=()=>{ctx.selected=null;ctx.showPicker(null)};
 (document.getElementById('modeSowIcon') as any).innerHTML=iconHTML('sakura_sprout',32);

@@ -11,7 +11,9 @@ import type {
   GardenBounds, Obstacle, SignRect,
 } from "../characters/types";
 import type { SaveState } from "../types";
-import type { GardenEntry, GardenRepository, GardenStore } from "../save/repository";
+import type {
+  GardenEntry, GardenRepository, GardenStore, SaveRecovery,
+} from "../save/repository";
 import type { SaveError } from "../save/schema";
 
 declare global {
@@ -86,6 +88,10 @@ export interface BloomContext {
   S: SaveState;
   saveRepository: GardenRepository;
   saveLoadErrors: SaveError[];
+  saveRecovery: SaveRecovery | null;
+  commitSaveRecovery: () => boolean;
+  showSaveRecovery: () => void;
+  assetRetryPending: () => boolean;
   replaceState: (state: SaveState) => SaveState;
   runStateMigrations: () => void;
   GARDENS_KEY: any;
@@ -108,7 +114,7 @@ export interface BloomContext {
   withSaveBatch: <T>(fn: () => T) => T;
   save: () => void;
   activateGarden: (id: string, skipSave?: boolean) => boolean;
-  uniqueGardenName: (base?: string) => string;
+  uniqueGardenName: (base?: string, excludeId?: string) => string;
   createGarden: (state?: SaveState, name?: string, source?: string) => string | null;
   selected: any;
   armedSeed: any;
@@ -267,6 +273,8 @@ export interface BloomContext {
   boyVisit: (...args: any[]) => any;
   boyStartNext: (...args: any[]) => any;
   boyDoAction: (...args: any[]) => any;
+  boyContact: (...args: any[]) => any;
+  boyCelebrate: (...args: any[]) => any;
   updateBoy: (...args: any[]) => any;
   buildEntities: (...args: any[]) => any;
   syncScene: (...args: any[]) => any;

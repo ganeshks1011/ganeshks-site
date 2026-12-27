@@ -1,9 +1,10 @@
 // Bloom service worker source. Built to sw.js by build.mjs; edit here.
 const sw = self as unknown as ServiceWorkerGlobalScope;
 // BLOOM service worker. Bump BUILD (and BLOOM_BUILD in index.html)
-// on every deploy: a changed sw.js is what triggers the update flow, and the
-// page reloads itself once when the new worker takes control.
-const BUILD: string = 'b20261226-31';
+// on every deploy: a changed sw.js is what triggers the update flow.
+// PR-081: no skipWaiting, so a new worker waits and applies on the
+// next load; a live session is never reloaded mid-play.
+const BUILD: string = 'b20261226-32';
 const CACHE = 'bloom-again-' + BUILD;
 // Critical only: page, renderer, core atlas, first plant tier, manifest.
 // Other plant tiers, animals, big icons and og-image are deferred: the page
@@ -40,7 +41,7 @@ sw.addEventListener('install', (e: any) => {
       ...CORE.map(u =>
         fetch(u, u === 'manifest.webmanifest' ? { cache: 'reload' } : {})
           .then(r => { if (r.ok) return c.put(u, r); }).catch(() => {}))]))
-    .then(() => sw.skipWaiting()));
+    );
 });
 
 sw.addEventListener('activate', (e: any) => {

@@ -6,7 +6,9 @@ let chromium;
 try { ({ chromium } = require("playwright")); }
 catch { ({ chromium } = require("/home/hatch/workspace/.screenshot-tool/node_modules/playwright")); }
 const http = require("http"), fs = require("fs"), path = require("path");
-const root = path.join(__dirname, "..");
+const root = process.env.BLOOM_TEST_ROOT
+  ? path.resolve(process.env.BLOOM_TEST_ROOT)
+  : path.join(__dirname, "..");
 const visualDir = path.join(__dirname, "visual");
 fs.mkdirSync(visualDir, { recursive: true });
 const types = { ".html": "text/html", ".js": "text/javascript", ".webp": "image/webp",
@@ -26,12 +28,20 @@ function check(module, name, pass, detail = "") {
   results.push({ module, name, pass: !!pass });
   console.log(`${pass ? "PASS" : "FAIL"} [${module}] ${name}${detail ? " — " + detail : ""}`);
 }
+const WATCHDOG_MS = 300000;
+const watchdog = setTimeout(() => {
+  console.error(`FAIL [gallery] watchdog: no finish in ${WATCHDOG_MS}ms`);
+  process.exit(1);
+}, WATCHDOG_MS);
+watchdog.unref();
 (async () => {
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(20000);
+  page.setDefaultNavigationTimeout(60000);
   const errs = []; page.on("pageerror", e => errs.push(e.message));
   await page.goto(`${base}/components.html?t=0`);
   await page.waitForFunction(() => window.__gallery && window.__gallery.ready, null, { timeout: 90000 });
@@ -107,6 +117,7 @@ function check(module, name, pass, detail = "") {
       const target = slices === 1 ? file : file.replace(".png", `-part${i}.png`);
       const sliceBox = await locator.boundingBox();
       const buffer = await page.screenshot({
+        timeout: 30000,
         path: target,
         clip: { x: sliceBox.x, y: Math.max(0, sliceBox.y + i * 800),
           width: sliceBox.width, height },
@@ -133,6 +144,7 @@ function check(module, name, pass, detail = "") {
 
   // Screenshot every card (contact sheets included).
   for (const id of data.cards) {
+    console.log(`.. screenshot card ${id}`);
     const locator = page.locator(`[data-gallery-card="${id}"]`);
     await shot(locator, path.join(visualDir, `card-${id}.png`));
   }
@@ -160,6 +172,27 @@ function check(module, name, pass, detail = "") {
   check("visual", "boy tool reuses one Graphics",
     boyTools.filter(b => b.tool).every(b => b.toolChildren <= 2),
     JSON.stringify(boyTools.filter(b => b.tool)));
+  // Pose matrix: north/south/celebrate/sleep overlays, no tool layer
+  // outside acting, PR-072 timing table exposed (PR-036).
+  const poseOf = (state) => boyTools.find(b => b.state === state);
+  check("visual", "boy north/south poses",
+    poseOf("walk north")?.pose === "walk-north" &&
+    poseOf("walk south")?.pose === "walk-south",
+    JSON.stringify(boyTools.map(b => [b.state, b.pose])));
+  check("visual", "boy celebrate/sleep poses, no tool layer",
+    poseOf("celebrate")?.pose === "celebrate" &&
+    poseOf("sleep")?.pose === "sleep" &&
+    ["idle", "walk east", "walk west", "walk north", "walk south",
+     "celebrate", "sleep"].every(s => poseOf(s)?.tool === null),
+    JSON.stringify(boyTools.map(b => [b.state, b.tool])));
+  check("visual", "boy action timing 420/520/460 contacts 180/260/200",
+    poseOf("sow")?.timing?.plant?.durationMs === 420 &&
+    poseOf("sow")?.timing?.plant?.contactMs === 180 &&
+    poseOf("water")?.timing?.water?.durationMs === 520 &&
+    poseOf("water")?.timing?.water?.contactMs === 260 &&
+    poseOf("harvest")?.timing?.harvest?.durationMs === 460 &&
+    poseOf("harvest")?.timing?.harvest?.contactMs === 200,
+    JSON.stringify(poseOf("sow")?.timing));
 
   // Boy + animal canvases nonblank.
   for (const id of ["boy", "animals", "garden"]) {
@@ -180,6 +213,8 @@ function check(module, name, pass, detail = "") {
 
   // Reduced motion: static, still ready.
   const reducedPage = await ctx.newPage();
+  reducedPage.setDefaultTimeout(20000);
+  reducedPage.setDefaultNavigationTimeout(60000);
   await reducedPage.goto(`${base}/components.html?motion=reduce`);
   await reducedPage.waitForFunction(() => window.__gallery && window.__gallery.ready, null, { timeout: 90000 });
   const reduced = await reducedPage.evaluate(() => window.__gallery.reduced);
@@ -190,4 +225,5 @@ function check(module, name, pass, detail = "") {
   console.log(`${results.length - failed.length}/${results.length} PASS`);
   await browser.close(); server.close();
   process.exit(failed.length ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => { console.error(e); process.exit(1); })
+  .finally(() => { try { server.close(); } catch {} });

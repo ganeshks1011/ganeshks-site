@@ -2,8 +2,9 @@
 import type { Cell, CellType, SaveState, Stage } from "../types";
 
 export function priceFor(n: number): number{if(n<=9)return 40;const d=n-9;return Math.round((40+14*d+0.06*d*d)/5)*5}
-// Frontier extends the isometric diamond downhill/front first, in bands,
-// forever. First buy is the front cell (2,3), sign below the bed.
+// Frontier extends the isometric diamond downhill/front first, in bands.
+// Generation is finite (60x60, PR-012): far past any reachable garden,
+// but not literally forever. First buy is the front cell (2,3).
 export const EXPANSION: [number, number][] =(()=>{const rest: [number, number][] = [];
  for(let row=0;row<60;row++)for(let col=0;col<60;col++){if(col<3&&row<3)continue;rest.push([col,row])}
  // Grow downhill/front first: each new band starts on the front (south)
@@ -16,11 +17,15 @@ export const FRONTIER = EXPANSION; // legacy name for v1 migration
 export const DEFAULT_GARDEN_NAME = 'My little garden';
 export const MAX_GARDEN_NAME = 24;
 export function cleanGardenNameInput(v: unknown): string{
- return String(v||'').normalize('NFC')
+ // Strip bidi controls/overrides, zero-width and other format
+ // chars (Cf) so a name cannot spoof its sign or title; cap by
+ // code point, never UTF-16 units (no split surrogate pairs).
+ return [...String(v||'').normalize('NFC')
   .replace(/[\u0000-\u001f\u007f]/g,' ')
-  .replace(/[\u{1f000}-\u{1faff}\u{2600}-\u{27bf}\ufe0f\u200d]/gu,'')
-  .replace(/[<>&"'`]/g,'').replace(/\s+/g,' ')
-  .slice(0,MAX_GARDEN_NAME)}
+  .replace(/[\u{1f000}-\u{1faff}\u{2600}-\u{27bf}\ufe0f]/gu,'')
+  .replace(/\p{Cf}/gu,'')
+  .replace(/[<>&"'`]/g,'').replace(/\s+/g,' ')]
+  .slice(0,MAX_GARDEN_NAME).join('')}
 export function sanitizeGardenName(v: unknown): string{
  const n=cleanGardenNameInput(v).trim().replace(/^[\s.'-]+|[\s.'-]+$/g,'');
  return n||DEFAULT_GARDEN_NAME}

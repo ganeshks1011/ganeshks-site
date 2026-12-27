@@ -3,15 +3,22 @@
 // the game uses localStorage. Errors are explicit SaveErrors, never
 // silent catches: callers decide how to tell the player.
 //
+// No-destroy rule (PR-056): boot never overwrites stored gardens it
+// could not read. A newer-schema store is refused with zero writes;
+// a corrupt store is quarantined raw and saves stay blocked until
+// the player explicitly commits a recovery garden; a partly corrupt
+// store salvages its valid gardens after quarantining the raw bytes.
+//
 // bloom-v2 mirror: the legacy single-garden key. It is migrated into
 // the gardens store on load and removed only after the gardens store
-// persists and reads back valid. If persisting gardens ever fails,
-// the mirror is written as the fallback copy and the error surfaces.
+// persists and reads back fully valid. If persisting gardens ever
+// fails, the mirror is written as the fallback copy and the error
+// surfaces.
 import { freshState } from "../state/land";
 import type { SaveState } from "../types";
 import {
-  SaveError, cloneSaveState, migrateSaveState, migrateV1Save,
-  normalizeSaveState,
+  SAVE_SCHEMA_VERSION, SaveError, cloneSaveState, migrateSaveState,
+  migrateV1Save, normalizeSaveState, schemaVersionOf,
 } from "./schema";
 
 export interface StorageAdapter {
@@ -49,6 +56,8 @@ export const GARDENS_KEY = "bloom-gardens-v1";
 export const LEGACY_MIRROR_KEY = "bloom-v2";
 export const LEGACY_V1_KEY = "bloom-sprites-v1";
 export const MAX_GARDENS = 12;
+export const QUARANTINE_PREFIX = "bloom-quarantine-";
+const MAX_QUARANTINE_CHARS = 2_000_000;
 
 export interface GardenEntry {
   id: string;
@@ -64,12 +73,30 @@ export interface GardenStore {
 
 export type LoadSource = "gardens" | "bloom-v2" | "v1" | "fresh";
 
+export type SaveRecoveryKind =
+  | "newer-schema" | "corrupt-store" | "partial-salvage"
+  | "corrupt-legacy";
+
+export interface SaveRecovery {
+  kind: SaveRecoveryKind;
+  /** Player-readable explanation. */
+  message: string;
+  /** Raw stored bytes, preserved for download/recovery. */
+  raw: string;
+  quarantineKey: string | null;
+  /** True while saves must not overwrite the preserved bytes. */
+  blocked: boolean;
+  salvaged: number;
+  lost: number;
+}
+
 export interface LoadResult {
   store: GardenStore;
   active: GardenEntry;
   source: LoadSource;
   /** Non-fatal problems found while loading (corrupt copies etc.). */
   errors: SaveError[];
+  recovery: SaveRecovery | null;
 }
 
 export function newGardenId(now = Date.now()): string {
@@ -77,50 +104,25 @@ export function newGardenId(now = Date.now()): string {
     + Math.random().toString(36).slice(2, 8);
 }
 
-export class GardenRepository {
-  private readonly entryJson = new Map<
-    string, { updatedAt: string; json: string }
-  >();
+interface Salvage {
+  store: GardenStore;
+  lost: number;
+}
 
+export class GardenRepository {
   constructor(private readonly storage: StorageAdapter) {}
 
   load(): LoadResult {
     const errors: SaveError[] = [];
-    const existing = this.readGardensStore(errors);
-    if (existing) {
-      const active = existing.gardens.find(
-        (garden) => garden.id === existing.activeId,
-      ) ?? existing.gardens[0];
-      existing.activeId = active.id;
-      active.state = normalizeSaveState(active.state);
-      this.removeMirrorIfPersisted(existing, errors);
-      return { store: existing, active, source: "gardens", errors };
-    }
-    const legacy = this.readLegacyGarden(errors);
-    const now = new Date().toISOString();
-    const entry: GardenEntry = {
-      id: newGardenId(),
-      createdAt: now,
-      updatedAt: now,
-      state: legacy.state,
-    };
-    const store: GardenStore = { activeId: entry.id, gardens: [entry] };
-    try {
-      this.persist(store);
-      this.removeMirrorIfPersisted(store, errors);
-    } catch (error) {
-      errors.push(asSaveError(error));
-    }
-    return { store, active: entry, source: legacy.source, errors };
+    const gardensText = this.safeGet(GARDENS_KEY, errors);
+    if (gardensText) return this.loadGardensText(gardensText, errors);
+    return this.loadLegacy(errors, null);
   }
 
   /** Persist the whole store; throws SaveError on storage failure. */
   persist(store: GardenStore): void {
-    const text = `{"activeId":${JSON.stringify(store.activeId)},"gardens":[`
-      + store.gardens.map((garden) => this.entryJsonFor(garden)).join(",")
-      + "]}";
     try {
-      this.storage.set(GARDENS_KEY, text);
+      this.storage.set(GARDENS_KEY, JSON.stringify(store));
     } catch (cause) {
       throw new SaveError("storage", `Could not save gardens: ${messageOf(cause)}`);
     }
@@ -136,10 +138,6 @@ export class GardenRepository {
     if (entry) {
       entry.state = snapshot;
       entry.updatedAt = new Date().toISOString();
-      this.entryJson.set(entry.id, {
-        updatedAt: entry.updatedAt,
-        json: JSON.stringify(entry),
-      });
     }
     store.activeId = activeId;
     try {
@@ -154,57 +152,211 @@ export class GardenRepository {
     }
   }
 
-  private entryJsonFor(garden: GardenEntry): string {
-    const hit = this.entryJson.get(garden.id);
-    if (hit && hit.updatedAt === garden.updatedAt) return hit.json;
-    const json = JSON.stringify(garden);
-    this.entryJson.set(garden.id, { updatedAt: garden.updatedAt, json });
-    return json;
+  /**
+   * Explicit recovery commit: the player chose to keep playing with
+   * the in-memory garden, so it may now replace the preserved raw
+   * bytes (the quarantine copy, when written, stays). A newer-schema
+   * store is never committed over: update Bloom instead.
+   */
+  commitRecovery(recovery: SaveRecovery, store: GardenStore): void {
+    if (recovery.kind === "newer-schema") {
+      throw new SaveError(
+        "newer-schema",
+        "That save is from a newer Bloom. Update Bloom first.",
+      );
+    }
+    this.persist(store);
   }
 
-  private readGardensStore(errors: SaveError[]): GardenStore | null {
-    const text = this.safeGet(GARDENS_KEY, errors);
-    if (!text) return null;
+  /** Undo/redo slots live behind the repository too (PR-057). */
+  readSlot(key: string): string | null {
     try {
-      const raw: unknown = JSON.parse(text);
-      if (!isGardenStore(raw)) {
-        throw new SaveError("corrupt", "Saved gardens list looks wrong.");
-      }
-      for (const garden of raw.gardens) {
-        garden.state = migrateSaveState(garden.state);
-      }
-      return raw;
-    } catch (error) {
-      errors.push(asSaveError(error));
-      return null;
+      return this.storage.get(key);
+    } catch (cause) {
+      throw new SaveError("storage", messageOf(cause));
     }
   }
 
-  private readLegacyGarden(
+  /** Write + readback, so the UI never promises an undo it cannot do. */
+  writeSlotVerified(key: string, value: string): void {
+    try {
+      this.storage.set(key, value);
+      if (this.storage.get(key) !== value) {
+        throw new Error("slot did not read back");
+      }
+    } catch (cause) {
+      throw new SaveError("storage", `Could not keep undo: ${messageOf(cause)}`);
+    }
+  }
+
+  removeSlot(key: string): void {
+    try {
+      this.storage.remove(key);
+    } catch (cause) {
+      throw new SaveError("storage", messageOf(cause));
+    }
+  }
+
+  private loadGardensText(text: string, errors: SaveError[]): LoadResult {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch (error) {
+      errors.push(asSaveError(error));
+      return this.corruptStore(text, errors);
+    }
+    if (!isStoreShape(raw)) {
+      errors.push(new SaveError("corrupt", "Saved gardens list looks wrong."));
+      return this.corruptStore(text, errors);
+    }
+    if (raw.gardens.some(
+      (garden) => schemaVersionOf(garden?.state) > SAVE_SCHEMA_VERSION,
+    )) {
+      // Zero writes: an older build must not touch a newer save.
+      const error = new SaveError(
+        "newer-schema",
+        "That save is from a newer Bloom. Update Bloom first.",
+      );
+      errors.push(error);
+      const fresh = singleGardenStore(normalizeSaveState(freshState()));
+      return {
+        store: fresh, active: fresh.gardens[0], source: "fresh", errors,
+        recovery: {
+          kind: "newer-schema", message: error.message, raw: text,
+          quarantineKey: null, blocked: true, salvaged: 0,
+          lost: raw.gardens.length,
+        },
+      };
+    }
+    const salvage = salvageStore(raw, errors);
+    if (!salvage) return this.corruptStore(text, errors);
+    const { store, lost } = salvage;
+    const active = store.gardens.find(
+      (garden) => garden.id === store.activeId,
+    ) ?? store.gardens[0];
+    store.activeId = active.id;
+    active.state = normalizeSaveState(active.state);
+    let recovery: SaveRecovery | null = null;
+    if (lost > 0) {
+      const quarantineKey = this.quarantine(text, errors);
+      recovery = {
+        kind: "partial-salvage",
+        message: "One garden could not be opened. The others are safe.",
+        raw: text, quarantineKey, blocked: quarantineKey === null,
+        salvaged: store.gardens.length, lost,
+      };
+      if (!recovery.blocked) this.removeMirrorIfPersisted(store, errors);
+    } else {
+      this.removeMirrorIfPersisted(store, errors);
+    }
+    return { store, active, source: "gardens", errors, recovery };
+  }
+
+  private corruptStore(text: string, errors: SaveError[]): LoadResult {
+    const quarantineKey = this.quarantine(text, errors);
+    const legacy = this.readLegacyGarden(errors);
+    const store = singleGardenStore(legacy.state);
+    return {
+      store, active: store.gardens[0], source: legacy.source, errors,
+      recovery: {
+        kind: "corrupt-store",
+        message: "Your saved gardens could not be opened. "
+          + "Nothing has been overwritten.",
+        raw: text, quarantineKey, blocked: true, salvaged: 0, lost: 1,
+      },
+    };
+  }
+
+  private loadLegacy(
     errors: SaveError[],
-  ): { state: SaveState; source: LoadSource } {
+    recovery: SaveRecovery | null,
+  ): LoadResult {
+    const legacy = this.readLegacyGarden(errors);
+    const store = singleGardenStore(legacy.state);
+    try {
+      this.persist(store);
+      this.removeMirrorIfPersisted(store, errors);
+    } catch (error) {
+      errors.push(asSaveError(error));
+    }
+    return {
+      store, active: store.gardens[0], source: legacy.source, errors,
+      recovery: recovery ?? legacy.recovery,
+    };
+  }
+
+  private readLegacyGarden(errors: SaveError[]): {
+    state: SaveState; source: LoadSource; recovery: SaveRecovery | null;
+  } {
     const mirror = this.safeGet(LEGACY_MIRROR_KEY, errors);
     if (mirror) {
       try {
-        return { state: migrateSaveState(JSON.parse(mirror)), source: "bloom-v2" };
+        return {
+          state: migrateSaveState(JSON.parse(mirror)),
+          source: "bloom-v2", recovery: null,
+        };
       } catch (error) {
         errors.push(asSaveError(error));
+        return {
+          state: normalizeSaveState(freshState()), source: "fresh",
+          recovery: this.legacyRecovery(mirror, errors),
+        };
       }
     }
     const v1 = this.safeGet(LEGACY_V1_KEY, errors);
     if (v1) {
       try {
-        return { state: migrateV1Save(JSON.parse(v1)), source: "v1" };
+        return { state: migrateV1Save(JSON.parse(v1)), source: "v1", recovery: null };
       } catch (error) {
         errors.push(asSaveError(error));
+        return {
+          state: normalizeSaveState(freshState()), source: "fresh",
+          recovery: this.legacyRecovery(v1, errors),
+        };
       }
     }
-    return { state: normalizeSaveState(freshState()), source: "fresh" };
+    return {
+      state: normalizeSaveState(freshState()), source: "fresh",
+      recovery: null,
+    };
+  }
+
+  private legacyRecovery(
+    raw: string,
+    errors: SaveError[],
+  ): SaveRecovery {
+    return {
+      kind: "corrupt-legacy",
+      message: "An old saved garden could not be opened. "
+        + "Its raw backup is kept on this device.",
+      raw, quarantineKey: this.quarantine(raw, errors),
+      blocked: false, salvaged: 0, lost: 1,
+    };
+  }
+
+  /** Copy raw bytes aside once; never overwrite a different copy. */
+  private quarantine(raw: string, errors: SaveError[]): string | null {
+    const capped = raw.slice(0, MAX_QUARANTINE_CHARS);
+    const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    for (let suffix = 1; suffix <= 9; suffix++) {
+      const key = QUARANTINE_PREFIX + day + (suffix > 1 ? `-${suffix}` : "");
+      try {
+        const existing = this.storage.get(key);
+        if (existing === capped) return key;
+        if (existing !== null) continue;
+        this.storage.set(key, capped);
+        if (this.storage.get(key) === capped) return key;
+      } catch (error) {
+        errors.push(asSaveError(error));
+        return null;
+      }
+    }
+    return null;
   }
 
   /**
    * Remove the legacy mirror only after the gardens store is safely
-   * persisted and reads back as a valid store.
+   * persisted and every garden reads back fully valid.
    */
   private removeMirrorIfPersisted(
     store: GardenStore,
@@ -214,7 +366,8 @@ export class GardenRepository {
     try {
       this.persist(store);
       const readback = this.storage.get(GARDENS_KEY);
-      if (!readback || !isGardenStore(JSON.parse(readback))) {
+      const parsed: unknown = readback ? JSON.parse(readback) : null;
+      if (!isStoreShape(parsed) || !salvageStore(parsed, [])) {
         throw new SaveError("corrupt", "Gardens store did not read back.");
       }
       this.storage.remove(LEGACY_MIRROR_KEY);
@@ -233,13 +386,55 @@ export class GardenRepository {
   }
 }
 
-function isGardenStore(raw: unknown): raw is GardenStore {
+function singleGardenStore(state: SaveState): GardenStore {
+  const now = new Date().toISOString();
+  const entry: GardenEntry = {
+    id: newGardenId(), createdAt: now, updatedAt: now, state,
+  };
+  return { activeId: entry.id, gardens: [entry] };
+}
+
+interface RawStore {
+  activeId?: unknown;
+  gardens: Array<Partial<GardenEntry> | null>;
+}
+
+function isStoreShape(raw: unknown): raw is RawStore {
   if (typeof raw !== "object" || raw === null) return false;
-  const store = raw as Partial<GardenStore>;
-  return Array.isArray(store.gardens) && store.gardens.length > 0
-    && store.gardens.every((garden) =>
-      Boolean(garden?.id) && Boolean(garden?.state)
-      && Array.isArray(garden.state.cells));
+  const store = raw as Partial<RawStore>;
+  return Array.isArray(store.gardens) && store.gardens.length > 0;
+}
+
+/** Validate every garden; keep the valid ones, count the lost. */
+function salvageStore(raw: RawStore, errors: SaveError[]): Salvage | null {
+  const gardens: GardenEntry[] = [];
+  const seen = new Set<string>();
+  let lost = 0;
+  for (const entry of raw.gardens) {
+    try {
+      if (!entry || typeof entry.id !== "string" || !entry.id
+        || seen.has(entry.id)) {
+        throw new SaveError("corrupt", "One saved garden looks wrong.");
+      }
+      const state = migrateSaveState(entry.state);
+      seen.add(entry.id);
+      const now = new Date().toISOString();
+      gardens.push({
+        id: entry.id,
+        createdAt: typeof entry.createdAt === "string" ? entry.createdAt : now,
+        updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : now,
+        state,
+      });
+    } catch (error) {
+      lost++;
+      errors.push(asSaveError(error));
+    }
+  }
+  if (!gardens.length) return null;
+  const activeId = typeof raw.activeId === "string"
+    && gardens.some((garden) => garden.id === raw.activeId)
+    ? raw.activeId : gardens[0].id;
+  return { store: { activeId, gardens }, lost };
 }
 
 function messageOf(error: unknown): string {

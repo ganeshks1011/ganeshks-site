@@ -33,6 +33,7 @@ import { renderSeedDetail as renderSeedDetail__raw } from "./components/SeedDeta
 const renderSeedDetail: any = renderSeedDetail__raw;
 import { createSeedTray as createSeedTray__raw } from "./components/SeedTray";
 const createSeedTray: any = createSeedTray__raw;
+import { modalGuard } from "./modal";
 
 export function registerSeedPicker(ctx: BloomContext): void {
 ctx.openSeedPickerForCell = function openSeedPickerForCell(ci?: any){
@@ -49,8 +50,10 @@ ctx.openSeedPickerForCell = function openSeedPickerForCell(ci?: any){
   title:'Rice paddy',msg:'Rice paddy. Plant rice here.'};
  else if(ct==='irrigation')ctx.picker._preset={group:'water',filter:'tile:irrigation',
   detail:Object.keys(CROPS).find((k?: any)=>CROPS[k].needs==='irrigation'&&ctx.isUnlocked(k))||'wasabi',
-  title:'Channel seeds',
-  msg:'Channel plot. Thirsty crops grow here. Soil crops beside it grow faster.'};
+  // Channel is infrastructure, not a planting tile: irrigation
+  // crops grow on soil beside it (PR-022), never on the channel.
+  title:'Beside the channel',
+  msg:'The channel waters soil beside it. Plant thirsty crops on soil next to the channel.'};
  else ctx.picker._preset=null;
  ctx.showPicker(ci)};
 ctx.showPicker = function showPicker(ci?: any,sx?: any,sy?: any){const _t0=performance.now();ctx.closeSheets();ctx.selected=ci;
@@ -64,7 +67,7 @@ ctx.buildPicker = function buildPicker(){
  let cell: any=null;
  let keys=ctx.cropKeysForSheet();
  let unlocked=keys.filter((k?: any)=>ctx.isUnlocked(k));
- let nextLocked=keys.filter((k?: any)=>!ctx.isUnlocked(k)).slice(0,1);
+ let nextLocked=keys.filter((k?: any)=>!ctx.isUnlocked(k));
  const expanded=true;ctx.pickerExpanded=true;
  const counts=groupCounts();
  const tabs: any=[['foryou','Ready'],...PLANT_GROUPS.map(([g,label]: any)=>[g,label])];
@@ -78,14 +81,14 @@ ctx.buildPicker = function buildPicker(){
   '<button class="pickerClose" aria-label="Close">×</button></span></div>'+
   (expanded
    ?'<div class="groupTabs" role="tablist">'+tabs.map(([g,label]: any)=>
-     '<button class="groupTab'+(g===ctx.pickerGroup?' sel':'')+'" data-group="'+g+'" role="tab" aria-label="'+label+'" title="'+label+'"><span class="icwrap">'+iconHTML(ctx.GROUP_ICON[g],26)+'</span><span class="tabLabel">'+label+'</span></button>').join('')+'</div>'+
+     '<button class="groupTab'+(g===ctx.pickerGroup?' sel':'')+'" data-group="'+g+'" role="tab" aria-label="'+label+'" title="'+label+'"><span class="icwrap">'+iconHTML(ctx.GROUP_ICON[g],26)+'</span><span class="tabLabel">'+({Ready:'Ready',Flowers:'Flower',Vegetables:'Veg',Fruits:'Fruit',Herbs:'Herb',Trees:'Tree',Water:'Water'} as any)[label]+'</span></button>').join('')+'</div>'+
     '<div class="pickerTools"><input class="seedSearch" placeholder="Search" aria-label="Search seeds">'+
     '<select class="seedFilter" aria-label="Filter seeds">'+
     '<option value="unlocked">Unlocked</option><option value="all">All</option>'+
     '<option value="fav">Favourites</option><option value="recent">Recent</option>'+
     '<option value="season">In season</option>'+
     '<optgroup label="Tile"><option value="tile:soil">Soil</option><option value="tile:pond">Pond</option>'+
-    '<option value="tile:paddy">Paddy</option><option value="tile:irrigation">Irrigation</option></optgroup>'+
+    '<option value="tile:paddy">Paddy</option><option value="tile:irrigation">Beside channel</option></optgroup>'+
     '<optgroup label="Bonus">'+Object.keys(COND_FILTER).map((c?: any)=>'<option value="cond:'+c+'">'+COND_FILTER[c]+'</option>').join('')+'</optgroup>'+
     '</select></div>'
    :'')+
@@ -95,7 +98,11 @@ ctx.buildPicker = function buildPicker(){
  const msg=ctx.picker.querySelector('.pickerMsg');
  const rank=(k?: any)=>cell?(ctx.canPlant(cell,k).ok?0:1):(CROPS[k].needs?1:0);
  let forYou=[...new Set([ctx.S.currentSeed,ctx.featuredCrop(),...(ctx.S.favs||[]),...(ctx.S.recent||[]),
-  ...unlocked.slice().sort((a?: any,b?: any)=>rank(a)-rank(b)),...nextLocked])].filter((k?: any)=>CROPS[k]&&!CROPS[k].special);
+  ...unlocked.slice().sort((a?: any,b?: any)=>rank(a)-rank(b)),...nextLocked])]
+  .filter((k?: any)=>CROPS[k]&&!CROPS[k].special)
+  // Fill the Ready tray with the next unlocks (locked silhouettes
+  // with their unlock line) so at least 12 cards show (PR-079).
+  .slice(0,Math.max(16,unlocked.length));
  const plantable=(k?: any)=>ctx.isUnlocked(k)&&ctx.S.coins>=CROPS[k].cost&&(!cell||ctx.canPlant(cell,k).ok);
  let shortlist=[...new Set(['wildflower',ctx.S.currentSeed,ctx.featuredCrop(),'ichigo','ajisai','kabocha',...unlocked])]
   .filter((k?: any)=>CROPS[k]&&plantable(k)).slice(0,6);
@@ -115,7 +122,7 @@ ctx.buildPicker = function buildPicker(){
    (!chk.ok&&!isLocked?', '+chk.reason:'');
   const stateClass='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(ctx.S.coins<ctx.seedCost(k)?' poor':'')))+(k===ctx.S.currentSeed?' current':'');
   const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
-  const metaHTML=(isLocked?iconHTML('lock',15,true)+'<span>'+c.unlock+'</span>'
+  const metaHTML=(isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+'</span>'
      :iconHTML('coin',12,true)+'<span class="priceTxt">'+ctx.seedCost(k)+'\u2192'+ctx.sellPriceFor(k)+'</span>'+ctx.timeIcon(c)+
       (k===ctx.featuredCrop()?'<span style="color:#9a5b0d">\u2605</span>':'')+
       (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
@@ -130,13 +137,13 @@ ctx.buildPicker = function buildPicker(){
     metaHTML:ctx.timeIcon(c)+' '+growLabel(c)+' '+ctx.condIcon(c)+' '+COND_SHORT[c.cond]+
      (needs?' '+ctx.needIcon(c):'')+(animal?' '+iconHTML('animal_'+animal.kind+'_idle',22,true):''),
     extraHTML:(needs?'<br>'+needs:'')+
-     (isLocked?'<br>'+iconHTML('lock',16,true)+' Unlocks: '+ctx.unlockReason(k).replace(displayName(k)+' \u00b7 ','').replace(CROPS[k].name+' \u00b7 ',''):'')+
+     (isLocked?'<br>'+iconHTML('lock',18,true)+' Unlocks: '+ctx.unlockReason(k).replace(displayName(k)+' \u00b7 ','').replace(CROPS[k].name+' \u00b7 ',''):'')+
      (!chk.ok&&!isLocked?' \u00b7 '+chk.reason:'')+
      (pred.length?'<br>'+pred.map((x?: any)=>'<span style="display:inline-block;vertical-align:-6px;'+(grown.has(x)?'':'filter:grayscale(1);opacity:.45')+'">'+iconHTML(CROPS[x].sprite,26)+'</span>'+(grown.has(x)?'\u2713':'')).join(' '):''),
     favourite:fav,canAct,
     actionLabel:canAct?(cell&&cell.stage==='resting'&&cell.crop!==k?'Replace':'Plant')
      :isLocked?(pred.find((x?: any)=>!grown.has(x))?'Grow':'See unlock')
-     :!chk.ok?'Needs '+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'channel':'soil')
+     :!chk.ok?'Needs '+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'soil by channel':'soil')
      :'Need coins'},
    {onFavourite:()=>{ctx.S.favs=ctx.S.favs||[];
      const i=ctx.S.favs.indexOf(k);i>=0?ctx.S.favs.splice(i,1):ctx.S.favs.push(k);ctx.save();showDetail()},
@@ -160,7 +167,7 @@ ctx.buildPicker = function buildPicker(){
    if(!b._chk.ok){ctx.toast(b._chk.reason);return}
    if(ctx.S.coins<c.cost){ctx.toast(c.name+' \u00b7 '+c.cost+' coins','coin');return}
    if(wasCurrent)plantSeed()};
-  b=createSeedCard({key:k,sprite:c.sprite,ariaLabel,title:displayName(k),stateClass,
+  b=createSeedCard({key:k,sprite:c.sprite,ariaLabel,stateClass,
    badgeTopLeftHTML:needs?ctx.needIcon(c):ctx.condIcon(c),
    badgeTopRightHTML:animal?iconHTML('animal_'+animal.kind+'_idle',21):undefined,
    metaHTML},
@@ -192,7 +199,7 @@ ctx.buildPicker = function buildPicker(){
    let show: any;
    if(!expanded)show=shortlist.includes(k);
    else{const inTab=(q||f.startsWith('tile:')||f.startsWith('cond:'))?true:(ctx.pickerGroup==='foryou'?forYou.includes(k):groupOf(k)===ctx.pickerGroup);
-    const inFilter=(q&&f==='unlocked')||f==='all'||(f==='unlocked'&&(ctx.isUnlocked(k)||ctx.pickerGroup!=='foryou'))||
+    const inFilter=(q&&f==='unlocked')||f==='all'||(f==='unlocked'&&(ctx.isUnlocked(k)||ctx.pickerGroup!=='foryou'||forYou.includes(k)))||
      (f==='fav'&&(ctx.S.favs||[]).includes(k))||(f==='recent'&&(ctx.S.recent||[]).includes(k))||
      (f==='season'&&(k===ctx.featuredCrop()||c.cond==='season'))||
      (f.startsWith('tile:')&&((c.needs||'soil')===f.slice(5)))||
@@ -216,15 +223,6 @@ ctx.buildPicker = function buildPicker(){
   i=ev.key==='Home'?0:ev.key==='End'?tabs.length-1
    :(i+(ev.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
   tabs[i].click();tabs[i].focus()});
- ctx.listen(ctx.picker, 'keydown',(ev?: any)=>{
-  if(ev.key==='Escape'){ev.stopPropagation();ctx.hidePicker();ctx.draw();return}
-  if(ev.key!=='Tab')return;
-  const f=[...ctx.picker.querySelectorAll('button,input,select')]
-   .filter((el?: any)=>el.offsetParent!==null&&el.tabIndex>=0&&!el.disabled);
-  if(!f.length)return;
-  const first=f[0],last=f[f.length-1];
-  if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus()}
-  else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus()}});
  ctx.picker.querySelectorAll('.groupTab').forEach((t?: any)=>t.onclick=(ev?: any)=>{ev.stopPropagation();
   ctx.pickerGroup=t.dataset.group;applyFilter();
   const first=[...grid.querySelectorAll('.seedCard')]
@@ -259,10 +257,12 @@ ctx.buildPicker = function buildPicker(){
   cell=ctx.picker._cell;
   keys=ctx.cropKeysForSheet();
   unlocked=keys.filter((k?: any)=>ctx.isUnlocked(k));
-  nextLocked=keys.filter((k?: any)=>!ctx.isUnlocked(k)).slice(0,1);
+  nextLocked=keys.filter((k?: any)=>!ctx.isUnlocked(k));
   const ranks: any=new Map(unlocked.map((k?: any)=>[k,rank(k)]));
   forYou=[...new Set([ctx.S.currentSeed,ctx.featuredCrop(),...(ctx.S.favs||[]),...(ctx.S.recent||[]),
-   ...unlocked.slice().sort((a?: any,b?: any)=>ranks.get(a)-ranks.get(b)),...nextLocked])].filter((k?: any)=>CROPS[k]&&!CROPS[k].special);
+   ...unlocked.slice().sort((a?: any,b?: any)=>ranks.get(a)-ranks.get(b)),...nextLocked])]
+   .filter((k?: any)=>CROPS[k]&&!CROPS[k].special)
+   .slice(0,Math.max(16,unlocked.length));
   shortlist=[...new Set(['wildflower',ctx.S.currentSeed,ctx.featuredCrop(),'ichigo','ajisai','kabocha',...unlocked])]
    .filter((k?: any)=>CROPS[k]&&plantable(k)).slice(0,6);
   const preset=ctx.picker._preset||null;ctx.picker._preset=null;
@@ -298,7 +298,7 @@ ctx.buildPicker = function buildPicker(){
     (!chk.ok&&!isLocked?', '+chk.reason:'');
    if(b.getAttribute('aria-label')!==aria)b.setAttribute('aria-label',aria);
    const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
-   const meta=isLocked?iconHTML('lock',15,true)+'<span>'+c.unlock+'</span>'
+   const meta=isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+'</span>'
     :iconHTML('coin',12,true)+'<span class="priceTxt">'+seedOf(k)+'\u2192'+sellOf(k)+'</span>'+ctx.timeIcon(c)+
      (k===feat?'<span style="color:#9a5b0d">\u2605</span>':'')+
      (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
@@ -314,9 +314,12 @@ ctx.buildPicker = function buildPicker(){
   if(initCard)initCard._showDetail();
   document.body.classList.add('picker-open');
   ctx.picker.classList.add('open');
-  if(document.body.classList.contains('kbd')){
-   const selTab=ctx.picker.querySelector('.groupTab.sel');
-   if(selTab)setTimeout(()=>selTab.focus({preventScroll:true}),60)}
+  // Real dialog (PR-069): background inert, focus inside (selected
+  // tab for keyboard users, close button otherwise), Escape and
+  // focus return handled by the modal guard + sheets key owner.
+  modalGuard.open(ctx.picker,document.body.classList.contains('kbd')
+   ?ctx.picker.querySelector('.groupTab.sel')
+   :ctx.picker.querySelector('.pickerClose'));
   if(cell)ctx.nudgeForSheet(ctx.selected);ctx.draw()};
  ctx.picker._built=true};
 }

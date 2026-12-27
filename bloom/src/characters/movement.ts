@@ -6,8 +6,9 @@
 // readAnimalSpot only reads it.
 import { GAIT } from "./catalog";
 import { applyFacing } from "./facing";
+import { FOOT_RX, FOOT_RY } from "./obstacles";
 import type {
-  AnimalActivity, AnimalConfig, AnimalRuntime, AnimalSpot,
+  AnimalActivity, AnimalConfig, AnimalPeer, AnimalRuntime, AnimalSpot,
   AttractionResult, CollisionBody, DecorItem, GardenBounds,
 } from "./types";
 
@@ -40,6 +41,7 @@ export const FACING_MIN_SPEED = 14;
 export type ResolvePosition = (
   body: CollisionBody,
   pos: { x: number; y: number },
+  peers?: readonly AnimalPeer[],
 ) => { x: number; y: number };
 
 export interface MovementEnvironment {
@@ -52,6 +54,54 @@ export interface MovementEnvironment {
   runtime?: AnimalRuntime;
   now: number;
   resolve: ResolvePosition;
+  /** Other present animals (snapshot): separation + collision. */
+  peers?: readonly AnimalPeer[];
+}
+
+/** Separation acts inside this multiple of the combined footprint. */
+export const SEPARATION_INFLUENCE = 2.2;
+/** Peak separation speed as a multiple of gait top speed. */
+export const SEPARATION_STRENGTH = 1.4;
+
+export interface SeparationForce { x: number; y: number }
+
+/**
+ * Reynolds separation between animal footprints (PR-034): push
+ * away from every peer inside the influence ellipse, strongest at
+ * contact. Coincident animals split deterministically by kind
+ * order so they never oscillate through each other. Pure.
+ */
+export function separationForce(
+  cfg: AnimalConfig,
+  pos: { x: number; y: number },
+  peers: readonly AnimalPeer[],
+  topSpeed: number,
+): SeparationForce {
+  let forceX = 0;
+  let forceY = 0;
+  for (const peer of peers) {
+    if (peer.kind === cfg.kind) continue;
+    const rx = (FOOT_RX * cfg.scale + FOOT_RX * (peer.scale ?? 1))
+      * SEPARATION_INFLUENCE;
+    const ry = (FOOT_RY * cfg.scale + FOOT_RY * (peer.scale ?? 1))
+      * SEPARATION_INFLUENCE;
+    const dx = pos.x - peer.x;
+    const dy = pos.y - peer.y;
+    const dSq = (dx / rx) * (dx / rx) + (dy / ry) * (dy / ry);
+    if (dSq >= 1) continue;
+    const strength = (1 - Math.sqrt(dSq)) * SEPARATION_STRENGTH * topSpeed;
+    if (dSq < 1e-9) {
+      forceX += (cfg.kind > peer.kind ? 1 : -1) * strength;
+      continue;
+    }
+    // Ellipse-gradient direction: push along the footprint normal.
+    const gx = dx / (rx * rx);
+    const gy = dy / (ry * ry);
+    const gl = Math.hypot(gx, gy) || 1;
+    forceX += gx / gl * strength;
+    forceY += gy / gl * strength;
+  }
+  return { x: forceX, y: forceY };
 }
 
 export function animalPosAt(
@@ -71,7 +121,7 @@ export function animalPosAt(
         y: bounds.maxY + DOG_WANDER_DROP_Y
           + Math.sin(t * Math.PI * 2) * DOG_WANDER_RADIUS_Y,
       };
-    return env.resolve(cfg, base);
+    return env.resolve(cfg, base, env.peers);
   }
   const att = env.attraction;
   const anchor = att.state === "staying" && att.anchor
@@ -84,7 +134,7 @@ export function animalPosAt(
     return env.resolve(cfg, {
       x: anchor.x + Math.cos(angle) * ANCHOR_ORBIT_RADIUS,
       y: anchor.y + Math.sin(angle) * ANCHOR_ORBIT_RADIUS * ANCHOR_ORBIT_FLATTEN,
-    });
+    }, env.peers);
   }
   if (cfg.kind === "frog" && env.pondDecor) {
     const angle = t * Math.PI * 2;
@@ -92,7 +142,7 @@ export function animalPosAt(
       x: env.pondDecor[1] + Math.cos(angle) * FROG_POND_RADIUS_X,
       y: env.pondDecor[2] + FROG_POND_DROP_Y
         + Math.sin(angle) * FROG_POND_RADIUS_Y,
-    });
+    }, env.peers);
   }
   if (cfg.kind === "deer") {
     const k = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
@@ -100,9 +150,9 @@ export function animalPosAt(
       x: bounds.minX - DEER_PATH_MARGIN
         + k * (bounds.maxX - bounds.minX + DEER_PATH_MARGIN * 2),
       y: bounds.minY - cfg.pad,
-    });
+    }, env.peers);
   }
-  return env.resolve(cfg, perimeterPoint(cfg, t, bounds));
+  return env.resolve(cfg, perimeterPoint(cfg, t, bounds), env.peers);
 }
 
 /** Perimeter path around the plots, on grass only. */
@@ -205,8 +255,13 @@ export function stepAnimalSpot(
   const want = state === "walk"
     ? gait.top * Math.min(1, distance / ARRIVE_RADIUS + ARRIVE_FLOOR)
     : 0;
-  const desiredVx = distance > 1 ? dx / distance * want : 0;
-  const desiredVy = distance > 1 ? dy / distance * want : 0;
+  // Separation steering: veer away from peers before contact;
+  // resolveAnimalPos push-out below is the no-overlap guarantee.
+  const separation = env.peers && env.peers.length
+    ? separationForce(cfg, runtime.smooth, env.peers, gait.top)
+    : { x: 0, y: 0 };
+  const desiredVx = (distance > 1 ? dx / distance * want : 0) + separation.x;
+  const desiredVy = (distance > 1 ? dy / distance * want : 0) + separation.y;
   const dvx = desiredVx - runtime.vx;
   const dvy = desiredVy - runtime.vy;
   const dv = Math.hypot(dvx, dvy);
@@ -224,7 +279,7 @@ export function stepAnimalSpot(
   if (runtime.speed > FACING_MIN_SPEED) {
     applyFacing(runtime, runtime.vx, runtime.vy, runtime.speed * 0.14);
   }
-  const pos = env.resolve(cfg, runtime.smooth);
+  const pos = env.resolve(cfg, runtime.smooth, env.peers);
   runtime.smooth = { x: pos.x, y: pos.y };
   return readAnimalSpot(runtime, state);
 }

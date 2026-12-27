@@ -106,12 +106,20 @@ Object.keys(CROPS).forEach(k=>{const c=CROPS[k],h=harvestsFor(k);c.harvests=h;
   c.cost=Math.round(c.cost*2);c.sell=Math.round(c.sell*.7)}});
 export function isPerennial(k: string): boolean{return !!(CROPS[k]&&(CROPS[k].harvests||1)>1)}
 export function harvestsLeft(cell: Pick<Cell, "crop" | "harvestsLeft">): number{if(!cell.crop||!isPerennial(cell.crop))return cell.crop?1:0;
- return cell.harvestsLeft==null?(CROPS[cell.crop].harvests||1):cell.harvestsLeft}
+ const total=CROPS[cell.crop].harvests||1;
+ if(cell.harvestsLeft==null||!Number.isFinite(cell.harvestsLeft))return total;
+ return Math.max(0,Math.min(total,Math.floor(cell.harvestsLeft)))}
 const GLOSS: Record<string, string> = {wildflower:'Meadow flower',ichigo:'Strawberry',ajisai:'Hydrangea',kabocha:'Squash',edamame:'Soybeans',shiso:'Perilla',kosumosu:'Cosmos',lotus:'Lotus flower',mikan:'Mandarin',rice:'Rice grain',yuzu:'Citrus',kaki:'Persimmon',tsubaki:'Camellia',momiji:'Maple',tea:'Tea bush',moonflower:'White cosmos',bamboo_crop:'Bamboo grove',sakura_crop:'Cherry blossom',pine:'Pine tree',fuji:'Wisteria',golden_ichigo:'Golden strawberry',ume:'Plum blossom',rainbow_ajisai:'Rainbow hydrangea',sakura_ajisai:'Cherry hydrangea',sakura_pink:'Cherry blossom',hanamizuki:'Dogwood',fujibakama:'Thoroughwort',higanbana:'Spider lily',tulip_jp:'Tulip flower',mizuna:'Mustard greens',komatsuna:'Mustard spinach',satsumaimo:'Sweet potato',wasabi:'Japanese horseradish',mitsuba:'Japanese parsley',aojiso:'Green perilla',akajiso:'Red perilla',sudachi:'Citrus',kabosu:'Citrus',amanatsu:'Summer citrus',ginkgo:'Maidenhair tree',makomo:'Wild rice',wisteria_white:'White wisteria'};
 export function glossOf(k: string): string{const c=CROPS[k];if(GLOSS[k])return GLOSS[k];
  const parts=c.name.split(' ');return parts.length>1?parts.slice(1).join(' '):c.name}
 export function displayName(k: string): string{const c=CROPS[k],g=glossOf(k);
- return c.name.toLowerCase().includes(g.toLowerCase())?c.name:c.name+' \u00b7 '+g}
+ if(g.toLowerCase()===c.name.toLowerCase())return c.name;
+ // Compound catalogue names already carry the gloss ("Tsutsuji Azalea"):
+ // split it out so the player reads "Tsutsuji · Azalea" exactly once.
+ const suffix=' '+g;
+ const head=c.name.toLowerCase().endsWith(suffix.toLowerCase())
+  ?c.name.slice(0,-suffix.length):c.name;
+ return head+' \u00b7 '+g}
 export const COND_BONUS: Record<PlantCondition, string> = {pollinator:'beside 2+ different neighbours',season:'in its season',shade:'beside a tall plant',
  moist:'beside water',sun:'in open sun',spacing:'with space around it',nitrogen:'beside beans, in rich soil',
  companion:'beside a different family',rotation:'where a different crop grew',soilchem:'soil shifts its colour'};
@@ -124,7 +132,7 @@ export function cardName(k: string): [string, string]{const c=CROPS[k],g=glossOf
 export const COND_FILTER: Record<PlantCondition, string> = {pollinator:'Bees',season:'Season',shade:'Shade',moist:'Moist',sun:'Sun',
  spacing:'Space',nitrogen:'Rich soil',companion:'Companions',rotation:'New soil',soilchem:'Soil colour'};
 export function needsText(c: CropDef): string{return c.needs==='pond'?'Needs pond':c.needs==='paddy'?'Needs rice paddy':
- c.needs==='irrigation'?'Needs irrigation':''}
+ c.needs==='irrigation'?'Needs channel nearby':''}
 
 export { CROPS };
 export const PLANT_GROUPS = [["flower", "Flowers"], ["veg", "Vegetables"], ["fruit", "Fruits"], ["herb", "Herbs"], ["tree", "Trees"], ["water", "Water"]] as const;
@@ -144,4 +152,53 @@ export function groupCounts(): Record<PlantGroup, number> {
   const out = Object.fromEntries(PLANT_GROUPS.map(([g]) => [g, 0])) as Record<PlantGroup, number>;
   cropKeysForSheet().forEach((k) => out[groupOf(k)]++);
   return out;
+}
+
+// Catalogue invariants (PR-020/PR-021), checked by unit tests. Returns
+// one error string per violation; an empty list means the catalogue
+// is internally consistent. Sprite presence in the atlas is checked
+// by tests, which may import the generated frame table.
+// Tomato and okra are loanwords whose gloss equals the name
+// (OD-021a allowlist); every other plant renders "Name · Gloss".
+const GLOSS_EQUALS_NAME = new Set(["tomato_jp", "okra"]);
+export function validateCatalogue(): string[] {
+  const errors: string[] = [];
+  const sprites = new Map<string, string>();
+  const groups = new Set<string>(PLANT_GROUPS.map(([g]) => g));
+  for (const [key, crop] of Object.entries(CROPS)) {
+    const prior = sprites.get(crop.sprite);
+    if (prior) errors.push(`${key}: sprite ${crop.sprite} shared with ${prior}`);
+    sprites.set(crop.sprite, key);
+    if (!groups.has(groupOf(key))) errors.push(`${key}: group ${groupOf(key)} unknown`);
+    if (crop.needs && !["pond", "paddy", "irrigation"].includes(crop.needs)) {
+      errors.push(`${key}: needs ${crop.needs} unknown`);
+    }
+    if (!crop.cond || !(crop.cond in COND_TEXT)) {
+      errors.push(`${key}: condition ${crop.cond} unknown`);
+    }
+    if (!Number.isInteger(crop.cost) || crop.cost < 0) {
+      errors.push(`${key}: cost ${crop.cost} not a non-negative integer`);
+    }
+    if (!Number.isInteger(crop.sell) || crop.sell < 0) {
+      errors.push(`${key}: sell ${crop.sell} not a non-negative integer`);
+    }
+    if (!crop.special && crop.sell * harvestsFor(key) <= crop.cost) {
+      errors.push(`${key}: lifetime sell does not exceed seed cost`);
+    }
+    if (!glossOf(key)) errors.push(`${key}: empty gloss`);
+    if (!GLOSS_EQUALS_NAME.has(key) && !displayName(key).includes(" \u00b7 ")) {
+      errors.push(`${key}: display name lacks Name \u00b7 Gloss separation`);
+    }
+    const harvests = harvestsFor(key);
+    if (harvests !== 1 && (harvests < 3 || harvests > 5)) {
+      errors.push(`${key}: harvests ${harvests} outside 1 or 3-5`);
+    }
+    if (harvests > 1 && !(crop.regrowFrac && crop.regrowFrac > 0 && crop.regrowFrac < 1)) {
+      errors.push(`${key}: perennial without a regrow fraction`);
+    }
+  }
+  for (const key of cropKeysForSheet()) {
+    if (CROPS[key].special) errors.push(`${key}: special plant in seed sheet`);
+  }
+  return errors;
 }

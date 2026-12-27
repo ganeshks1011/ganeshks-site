@@ -10,7 +10,10 @@
     "dev": "vite",
     "preview": "vite preview",
     "test:components": "node tests/components.e2e.cjs",
-    "test:unit": "bun test tests/characters.unit.test.ts tests/save.unit.test.ts"
+    "test:unit": "bun test tests/characters.unit.test.ts tests/plants-state.unit.test.ts tests/save.unit.test.ts tests/systems.unit.test.ts tests/platform.unit.test.ts",
+    "ci": "node scripts/ci-gates.mjs",
+    "visual:diff": "node tests/visual-diff.mjs",
+    "visual:update": "node tests/visual-diff.mjs --update"
   },
   "version": "1.0.0",
   "type": "module",

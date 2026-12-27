@@ -76,10 +76,14 @@ function validateCell(raw: unknown, seen: Set<string>): Cell | null {
  * Validate an untrusted save and return a normalized SaveState.
  * Throws SaveError with a player-readable message; never mutates input.
  */
-export function validateSaveState(raw: unknown): SaveState {
-  if (!isRecord(raw)) {
+export function validateSaveState(rawInput: unknown): SaveState {
+  if (!isRecord(rawInput)) {
     throw new SaveError("not-a-save", "That is not a Bloom save.");
   }
+  // Deep-clone at the boundary: validation/normalization must never
+  // mutate the caller's nested objects (goal, grownEver, cells).
+  // Unknown legacy fields still round-trip through the clone.
+  const raw = JSON.parse(JSON.stringify(rawInput)) as Record<string, unknown>;
   if (schemaVersionOf(raw) > SAVE_SCHEMA_VERSION) {
     throw new SaveError(
       "newer-schema",
@@ -146,7 +150,12 @@ export function normalizeSaveState(state: SaveState): SaveState {
     ? state.currentSeed : state.lastCrop;
   state.packets = state.packets ?? 0;
   state.giftSeeds = state.giftSeeds ?? {};
-  state.giftSeen = state.giftSeen ?? [];
+  state.giftSeen = Array.isArray(state.giftSeen)
+    ? state.giftSeen.filter((id) => typeof id === "string").slice(-200)
+    : [];
+  state.pollenSeen = Array.isArray(state.pollenSeen)
+    ? state.pollenSeen.filter((id) => typeof id === "string").slice(-200)
+    : state.pollenSeen;
   state.favs = state.favs ?? [];
   state.recent = state.recent ?? [];
   state.soldDay = state.soldDay ?? "";

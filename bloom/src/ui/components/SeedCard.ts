@@ -2,7 +2,7 @@ import { iconHTML } from "../../assets";
 import { UIComponentBase } from "../../core/base";
 import type { Component } from "../../core/component";
 export interface SeedCardProps {
-  key: string; sprite: string; ariaLabel: string; title: string;
+  key: string; sprite: string; ariaLabel: string;
   stateClass: string; badgeTopLeftHTML: string; badgeTopRightHTML?: string;
   metaHTML: string;
 }
@@ -20,7 +20,9 @@ export class SeedCard extends UIComponentBase<SeedCardProps> {
     button.dataset.key = next.key;
     button.className = next.stateClass;
     button.setAttribute("aria-label", next.ariaLabel);
-    button.title = next.title;
+    // No title attribute: hover text would leak the plant name on
+    // the card (PR-025); name lives in aria-label + detail only.
+    button.removeAttribute("title");
     button.innerHTML =
       `<span class="badgeTL" aria-hidden="true">${next.badgeTopLeftHTML}</span>` +
       (next.badgeTopRightHTML

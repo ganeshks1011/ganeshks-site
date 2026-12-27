@@ -38,6 +38,7 @@ npm run dev        # Vite + AssetPack watch on raw-assets/
 node build.mjs          # AssetPack + Vite build -> deploy root
 node build.mjs --check  # stale-output check
 npm run typecheck       # strict TS, zero errors
+npm run test:unit       # bun unit tests (characters + save)
 npm run test:e2e        # per-module Playwright matrix (deploy gate)
 npm run test:components # component gallery visual tests + screenshots
 ```

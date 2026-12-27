@@ -24,3 +24,27 @@ export function pestHash(str: string): number {
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
+
+/** Pest arrival/deterrence is evaluated per 6-hour window. */
+export const PEST_WINDOW_MS = 6 * 3600e3;
+export function pestWindow(now: number): number {
+  return Math.floor(now / PEST_WINDOW_MS);
+}
+/**
+ * The resident dog deters SOME rodent/boar pressure, never all of it
+ * (PR-033/PR-042): coverage is deterministic per plot + window, so a
+ * pest that arrives is not flicker-cleared a minute later, yet both
+ * pests stay reachable in normal play despite the always-resident
+ * dog. Cat (rodent) and tanuki/fence (boar) remain full deterrents
+ * in the controller. Thresholds are coverage, not economy tuning.
+ */
+export const DOG_DETER_COVERAGE: Partial<Record<PestKind, number>> = {
+  rodent: 67, boar: 50,
+};
+export function dogDetersPest(
+  kind: PestKind, col: number, row: number, window: number,
+): boolean {
+  const coverage = DOG_DETER_COVERAGE[kind];
+  if (coverage === undefined) return false;
+  return pestHash(`dog-${kind}-${window}-${col},${row}`) % 100 < coverage;
+}

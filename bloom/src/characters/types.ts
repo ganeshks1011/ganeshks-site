@@ -89,7 +89,15 @@ export interface GardenBounds {
 /** Decor tuple from the garden layout: [name, x, y, width]. */
 export type DecorItem = readonly [name: string, x: number, y: number, w: number];
 
-export type ObstacleKind = "plot" | "water" | "decor" | "boy";
+export type ObstacleKind = "plot" | "water" | "decor" | "boy" | "animal";
+
+/** Another present animal's footprint centre (animal-animal collision). */
+export interface AnimalPeer {
+  kind: string;
+  x: number;
+  y: number;
+  scale?: number;
+}
 
 export interface Obstacle {
   x: number;
@@ -97,6 +105,8 @@ export interface Obstacle {
   rx: number;
   ry: number;
   kind: ObstacleKind;
+  /** Set for animal-animal obstacles: deterministic coincident split. */
+  peerKind?: string;
 }
 
 export interface SignRect {

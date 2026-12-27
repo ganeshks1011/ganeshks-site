@@ -146,13 +146,25 @@ ctx.undoClear = function undoClear(){
  ctx.toast(CROPS[raw.cell.crop].name+' is back','sakura_sprout');
  track('clear_plot_undo',{})};
 ctx.waterCell = function waterCell(...a: any[]){return ctx.withSaveBatch(()=>ctx.waterCellInner(...a))};
-ctx.waterCellInner = function waterCellInner(cell?: any,silent?: any){if(cell&&cell.pest){ctx.clearPest(cell,'water');if(!ctx.bulkBoy){ctx.toast('Recovered','droplet');ctx.save();ctx.draw()}return true}
- if(!cell||!cell.crop||cell.stage==='ripe'||cell.stage==='resting'||cell.watered)return false;
+// Single water (incl. pest wash) defers its mutation to boy tool
+// contact; bulk water (bulkBoy) is instant, see ui/modeHud.ts.
+ctx.waterCellInner = function waterCellInner(cell?: any,silent?: any,atContact?: any){
+ if(!cell||(!cell.pest&&(!cell.crop||cell.stage==='ripe'||cell.stage==='resting'||cell.watered)))return false;
+ if(!ctx.bulkBoy&&!atContact){ctx.pluck(740);ctx.buzz(8);
+  const pestKind=cell.pest||null,cropKey=cell.crop;
+  ctx.boyVisit(cell,'water',cropKey,{
+   validate:()=>pestKind?cell.pest===pestKind
+    :!!cell.crop&&cell.crop===cropKey&&cell.stage!=='ripe'
+     &&cell.stage!=='resting'&&!cell.watered,
+   onContact:()=>ctx.waterCellInner(cell,silent,true),
+   onDrop:()=>ctx.waterCellInner(cell,silent,true)});
+  return true}
+ if(cell.pest){ctx.clearPest(cell,'water');if(!ctx.bulkBoy){ctx.toast('Recovered','droplet');ctx.save();ctx.draw()}return true}
  cell.watered=true;cell.wateredAt=Date.now();
  cell.ripeAt=Date.now()+Math.max(3000,(cell.ripeAt-Date.now())*.55);
- if(!ctx.bulkBoy){const p=cellCentre(cell);ctx.burst(p[0],p[1]-20,0x7ec8e3,9,false);ctx.pluck(740);
+ if(!ctx.bulkBoy){const p=cellCentre(cell);ctx.burst(p[0],p[1]-20,0x7ec8e3,9,false);
   if(!silent)ctx.actionToast('watered',1,0,CROPS[cell.crop].name+' watered');
-  ctx.boyVisit(cell,'water');ctx.save();ctx.syncModeUI();ctx.draw()}return true};
+  ctx.save();ctx.syncModeUI();ctx.draw()}return true};
 }
 
 export function initPlantSheet(ctx: BloomContext): BloomModule {

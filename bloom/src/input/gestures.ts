@@ -10,6 +10,14 @@ import { CROPS as CROPS__raw } from "../plants/catalog";
 const CROPS: any = CROPS__raw;
 import { cellType as cellType__raw } from "../state/land";
 const cellType: any = cellType__raw;
+import { dismissFirstHint } from "../ui/firstHint";
+import { showTapAck, showWrongTap } from "../ui/tapFeedback";
+
+// PR-071: a tap becomes a pan only after 8px of movement.
+const PAN_THRESHOLD_PX = 8;
+
+// What the last cellAt() hit, for sign-vs-pest/droplet priority.
+let lastHitKind: "pest" | "droplet" | "crop" | "soil" | "decor" = "decor";
 
 export function registerGestures(ctx: BloomContext): void {
 ctx.clampCam = function clampCam(){ctx.S.cam.z=ctx.clampZoom(ctx.S.cam.z);const b=ctx.gardenBounds(),z=ctx.S.cam.z;
@@ -25,53 +33,76 @@ ctx.signAt = function signAt(wx?: any,wy?: any,ci?: any){const fp=ctx.frontierPo
  const top=ci!=null&&ci>=0?bp[1]+46*ctx.buySignScale:bp[1]+8*ctx.buySignScale;
  return Math.abs(wx-bp[0])<Math.max(58*ctx.buySignScale,ctx.signWidth()*ctx.buySignScale/2+10)&&wy>top&&wy<bp[1]+84*ctx.buySignScale};
 ctx.cellAt = function cellAt(wx?: any,wy?: any){
- // An exact empty plot wins over a neighbour's droplet floating over it,
- // so sow taps on empty soil/pond/paddy always reach that plot.
- {const dx0=wx-ISO.ox,dy0=wy-ISO.oy;
-  const col0=Math.floor((dx0/ISO.hw+dy0/ISO.hh)/2),
-   row0=Math.floor((dy0/ISO.hh-dx0/ISO.hw)/2);
-  const exact0=ctx.S.cells.findIndex((c?: any)=>c.col===col0&&c.row===row0);
-  if(exact0>=0&&!ctx.S.cells[exact0].crop)return exact0}
- // Thirsty droplet wins: tapping the droplet (or near it) hits that crop,
- // even though it floats over the plot behind. Water mode waters it,
- // other modes select the plant.
+ // Overlap priority (PR-071): pest or droplet, then sign (checked in
+ // tap(), which yields to a pest/droplet hit), then crop, then soil,
+ // then decor (grass: double-tap zoom). The exact soil diamond beats
+ // a neighbour crop's lower sprite spill so a visible-soil tap always
+ // plants there; the crop's upper body still wins over soil behind.
+ const zoom=ctx.S.cam.z||1;
+ // Pest first: sprite sits right of the crop, warning badge above.
  for(let i=0;i<ctx.S.cells.length;i++){const c=ctx.S.cells[i];
+  if(!c.pest)continue;
+  const p=cellCentre(c),rx=Math.max(30,24/zoom),ry=Math.max(36,24/zoom);
+  const ex=(wx-(p[0]+32))/rx,ey=(wy-(p[1]-14))/ry;
+  if(ex*ex+ey*ey<=1){lastHitKind='pest';return i}}
+ // Thirsty droplet badge at (31,-14), 44px screen target. Only
+ // while badges are actually drawn (sceneSync hides them when
+ // there are many and the player is not watering): an invisible
+ // droplet must not steal the tap.
+ const dropletVisible=ctx.boyMode==='water'||zoom>=1.1||
+  ctx.S.cells.filter((c?: any)=>c.crop&&(c.stage==='sprout'||c.stage==='young')&&!c.watered).length<=12;
+ for(let i=0;dropletVisible&&i<ctx.S.cells.length;i++){const c=ctx.S.cells[i];
   if(!c.crop||(c.stage!=='sprout'&&c.stage!=='young')||c.watered)continue;
-  const p=cellCentre(c),ex=(wx-(p[0]+24))/32,ey=(wy-(p[1]-38))/36;
-  if(ex*ex+ey*ey<=1)return i}
+  const p=cellCentre(c),r=Math.max(17,22/zoom);
+  const ex=(wx-(p[0]+31))/r,ey=(wy-(p[1]-14))/r;
+  if(ex*ex+ey*ey<=1){lastHitKind='droplet';return i}}
+ // Crop upper body above the soil line wins over the plot behind.
+ {let best=-1,bd=1e9;ctx.S.cells.forEach((c?: any,i?: any)=>{
+   if(c.stage==='empty'||!c.crop)return;const p=cellCentre(c);
+   const ex=wx-p[0],ey=wy-p[1];
+   if(Math.abs(ex)<30&&ey<-20&&ey>-78){const d=Math.hypot(ex,ey+24);
+    if(d<bd){bd=d;best=i}}});
+  if(best>=0){lastHitKind='crop';return best}}
  // Pond/paddy water wins over neighbouring crop sprites that overlap it:
  // tapping the visible water must hit the water plot, not the reed beside it.
  for(let i=0;i<ctx.S.cells.length;i++){const c=ctx.S.cells[i],ct=cellType(c);
   if(ct!=='pond'&&ct!=='paddy')continue;
   const p=cellCentre(c),ex=(wx-p[0])/48,ey=(wy-(p[1]+2))/25;
-  if(ex*ex+ey*ey<=1)return i}
+  if(ex*ex+ey*ey<=1){lastHitKind=c.crop?'crop':'soil';return i}}
  // Exact isometric inverse: col steps down-right, row steps down-left.
  const dx=wx-ISO.ox,dy=wy-ISO.oy;
  const col=Math.floor((dx/ISO.hw+dy/ISO.hh)/2),row=Math.floor((dy/ISO.hh-dx/ISO.hw)/2);
  const exact=ctx.S.cells.findIndex((c?: any)=>c.col===col&&c.row===row);
- if(exact>=0)return exact;
+ if(exact>=0){lastHitKind=ctx.S.cells[exact].crop?'crop':'soil';return exact}
  // Crop sprites stand above their diamond: allow tapping the plant body.
  let best=-1,bd=1e9;ctx.S.cells.forEach((c?: any,i?: any)=>{if(c.stage==='empty')return;const p=cellCentre(c);
   const ex=wx-p[0],ey=wy-p[1];
   if(Math.abs(ex)<34&&ey>-78&&ey<24){const d=Math.hypot(ex,ey+24);if(d<bd){bd=d;best=i}}});
+ lastHitKind=best>=0?'crop':'decor';
  return best};
 ctx.gestureStart = function gestureStart(x?: any,y?: any,kind?: any){const r=ctx.wrap.getBoundingClientRect(),sx=x-r.left,sy=y-r.top,[wx,wy]=ctx.toWorld(sx,sy);
+ // Acknowledgement within the same frame as the press (PR-071
+ // 50ms target); the ring shows even if the press becomes a pan.
+ showTapAck(sx,sy);(window as any).__bloomTapAckAt=performance.now();
  const ci=ctx.cellAt(wx,wy);let mode='pan';
  const bp0=ctx.beePos();
- if(ctx.signAt(wx,wy,ci))mode='tap';
- if(ci>=0&&ctx.S.cells[ci].stage==='ripe'&&ctx.boyMode==='harvest')mode='harvest';
+ // Sign board outranks the crop/soil behind it (PR-071), unless the
+ // press is on a pest or droplet, which outrank the sign.
+ const urgentHit=lastHitKind==='pest'||lastHitKind==='droplet';
+ if(!urgentHit&&ctx.signAt(wx,wy,ci))mode='tap';
+ else if(ci>=0&&ctx.S.cells[ci].stage==='ripe'&&ctx.boyMode==='harvest')mode='harvest';
  else if(ci>=0&&(ctx.S.cells[ci].stage==='empty'||ctx.S.cells[ci].stage==='resting')&&ctx.boyMode==='sow'&&ctx.canPlant(ctx.S.cells[ci],ctx.armedSeed||ctx.S.currentSeed).ok)mode='paint';
  else if(ci>=0&&ctx.S.cells[ci].crop&&ctx.S.cells[ci].stage!=='ripe'&&ctx.S.cells[ci].stage!=='resting'&&!ctx.S.cells[ci].watered&&ctx.boyMode==='water')mode='water';
  ctx.ptr={x,y,cx:ctx.S.cam.x,cy:ctx.S.cam.y,moved:false,kind,mode,painted:new Set(),harvested:0};
  if(mode==='harvest'||mode==='paint'||mode==='water'){ctx.ptr.batched=true;ctx.saveDepth++}
- if(mode==='harvest'){if(ctx.sell(ctx.S.cells[ci],sx,sy))ctx.ptr.harvested++}
+ if(mode==='harvest'){dismissFirstHint();if(ctx.sell(ctx.S.cells[ci],sx,sy))ctx.ptr.harvested++}
  if(mode==='water'){if(ctx.waterCell(ctx.S.cells[ci],true))ctx.ptr.painted.add(ci)}
  if(mode==='paint'){ctx.armedSeed=ctx.armedSeed||ctx.S.currentSeed;if(ctx.plant(ctx.S.cells[ci],ctx.armedSeed,true))ctx.ptr.painted.add(ci);else if(ctx.S.coins<CROPS[ctx.armedSeed].cost){ctx.toast('Wildflower is free','coin');ctx.armedSeed='wildflower';ctx.setCurrentSeed('wildflower');ctx.syncArmed()}}};
 ctx.gestureMove = function gestureMove(x?: any,y?: any){const r0=ctx.wrap.getBoundingClientRect();
  const[gwX,gwY]=ctx.toWorld(x-r0.left,y-r0.top);
  const gci=ctx.cellAt(gwX,gwY);if(gci!==ctx.ghostCell){ctx.ghostCell=gci>=0?gci:null;ctx.updateGhost()}
  if(!ctx.ptr)return;const dx=x-ctx.ptr.x,dy=y-ctx.ptr.y;
- if(Math.hypot(dx,dy)>18)ctx.ptr.moved=true;
+ if(Math.hypot(dx,dy)>PAN_THRESHOLD_PX)ctx.ptr.moved=true;
  const r=ctx.wrap.getBoundingClientRect(),sx=x-r.left,sy=y-r.top,[wx,wy]=ctx.toWorld(sx,sy);
  if(ctx.ptr.mode==='harvest'){const ci=ctx.cellAt(wx,wy);
   if(ci>=0&&ctx.S.cells[ci].stage==='ripe'&&ctx.sell(ctx.S.cells[ci],sx,sy))ctx.ptr.harvested++;return}
@@ -94,9 +125,11 @@ ctx.gestureEnd = function gestureEnd(x?: any,y?: any){ctx.ghostCell=null;ctx.upd
 ctx.tap = function tap(sx?: any,sy?: any){if(Date.now()<ctx.suppressTapUntil)return;
  if(ctx.picker.classList.contains('open'))ctx.hidePicker(); // garden tap closes sheet and still acts
  ctx.closeSheets();const[wx,wy]=ctx.toWorld(sx,sy);
- if(ctx.nameSignAt(wx,wy)){ctx.lastGrassTap=0;ctx.openGardens('sign');return}
  const ci=ctx.cellAt(wx,wy);
- if(ctx.signAt(wx,wy,ci)){ctx.lastGrassTap=0;ctx.openLand();return}
+ // Pest/droplet outrank signs where they overlap (PR-071).
+ const urgentHit=lastHitKind==='pest'||lastHitKind==='droplet';
+ if(!urgentHit&&ctx.nameSignAt(wx,wy)){ctx.lastGrassTap=0;ctx.openGardens('sign');return}
+ if(!urgentHit&&ctx.signAt(wx,wy,ci)){ctx.lastGrassTap=0;ctx.openLand();return}
  if(ci<0){const now=Date.now();
    if(now-ctx.lastGrassTap<550&&Math.hypot(sx-ctx.lastGrassX,sy-ctx.lastGrassY)<48){
     const homeZ=ctx.homeCam.z||ctx.S.cam.z,zoomed=ctx.S.cam.z>homeZ*1.15;
@@ -113,16 +146,27 @@ ctx.tap = function tap(sx?: any,sy?: any){if(Date.now()<ctx.suppressTapUntil)ret
   ctx.burst(c[0],c[1]-8,0x7ec8e3,9,true);ctx.pluck(cellType(cell)==='pond'?880:587);
   ctx.buzz(8);ctx.draw()}
  if(cell.pest&&ctx.scarePest(cell))return;
- if(cell.stage==='ripe'&&ctx.boyMode==='harvest'){ctx.sell(cell,sx,sy);return}
+ if(cell.stage==='ripe'&&ctx.boyMode==='harvest'){dismissFirstHint();ctx.sell(cell,sx,sy);return}
  if(cell.crop&&cell.stage==='ripe'&&ctx.boyMode==='water'){
-  ctx.hint('Ripe \u00b7 tap basket to harvest');ctx.showPlant(cell);return}
+  // Wrong tap (PR-071): no state change, no modal, five words max.
+  showWrongTap(sx,sy,'Ripe \u00b7 tap the basket');ctx.buzz(8);return}
  if(cell.crop&&cell.stage!=='ripe'&&cell.stage!=='resting'&&ctx.boyMode==='water'){
-  if(cell.watered)ctx.showPlant(cell);else ctx.waterCell(cell);return}
+  if(cell.watered){showWrongTap(sx,sy,'Already watered');ctx.buzz(8)}
+  else ctx.waterCell(cell);return}
  if(cell.stage==='resting'&&ctx.boyMode==='sow'&&cellType(cell)==='soil'){
   ctx.plant(cell,ctx.armedSeed||ctx.S.currentSeed);return}
  if(cell.stage==='empty'&&!cell.crop){
   const key=ctx.armedSeed||ctx.S.currentSeed;
-  if(ctx.boyMode==='sow'&&ctx.canPlant(cell,key).ok){ctx.plant(cell,key);return}
+  if(ctx.boyMode==='sow'){
+   const check=ctx.canPlant(cell,key);
+   if(check.ok){ctx.plant(cell,key);return}
+   // Wrong habitat for the armed seed: say so in place (PR-071)
+   // instead of opening the picker over the garden.
+   const needs=CROPS[key].needs;
+   showWrongTap(sx,sy,needs==='pond'?'Needs a pond'
+    :needs==='paddy'?'Needs a rice paddy'
+    :needs==='irrigation'?'Soil by a channel':'Needs soil');
+   ctx.buzz(8);return}
   ctx.openSeedPickerForCell(ci);return}
  if(cell.stage==='ripe'||cell.stage==='young'||cell.stage==='sprout'||cell.stage==='resting'){ctx.showPlant(cell);return}
 };

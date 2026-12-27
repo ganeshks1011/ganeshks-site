@@ -471,3 +471,78 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 #requestProgress{font-weight:900;color:#405535;margin:4px 0 0}
 #menuBtn,#requestBtn{position:relative}
 #menuBtn.reqReady::after,#requestBtn.reqReady::after{content:'';position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:#c73e1d;border:2px solid #f6e5bd;z-index:2}
+
+/* Batch D UX (PR-066/069/071/077/079/087): anchored first-action
+   hint, tap acknowledgement, wrong-tap outline, seed-tray geometry.
+   Appended last so it wins the cascade over earlier runs. */
+#firstRing{position:absolute;z-index:6;pointer-events:none;border:3px solid #e9b842;border-radius:50%;box-shadow:0 0 0 2px #35241f88,inset 0 0 0 2px #fff8e666;transform:translate(-50%,-50%);opacity:0;transition:opacity .12s}
+#firstRing.show{opacity:1;animation:firstRingPulse 1.2s ease-in-out infinite}
+@keyframes firstRingPulse{0%,100%{scale:1}50%{scale:1.08}}
+#firstHint{position:absolute;z-index:7;pointer-events:none;max-width:280px;padding:8px 12px;font-size:14px;line-height:20px;font-weight:800;color:#f6e5bd;background:#1f2f29e6;border:2px solid #e9b842;border-radius:14px;box-shadow:0 4px 14px #0006;opacity:0;transition:opacity .12s}
+#firstHint.show{opacity:1}
+/* One cue at a time: the generic hint line and market deal stay
+   quiet until the first harvest (PR-077). */
+body.first-hint #hint{opacity:0!important}
+body.first-hint #marketBtn{visibility:hidden}
+body.first-hint #discovery{visibility:hidden!important;opacity:0!important}
+body.sheet-open #firstHint,body.sheet-open #firstRing,
+body.picker-open #firstHint,body.picker-open #firstRing{opacity:0!important}
+#tapRing{position:absolute;z-index:9;width:44px;height:44px;pointer-events:none;border:3px solid #fff8e6;border-radius:50%;box-shadow:0 0 0 2px #35241f66;transform:translate(-50%,-50%) scale(.55);opacity:0}
+#tapRing.show{animation:tapAck .22s ease-out}
+@keyframes tapAck{0%{opacity:.95;transform:translate(-50%,-50%) scale(.55)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+#wrongTap{position:absolute;z-index:9;pointer-events:none;transform:translate(-50%,-50%)}
+#wrongTap .wrongWords{display:block;transform:translateY(-34px);padding:5px 10px;font-size:13px;font-weight:900;white-space:nowrap;color:#fff8e6;background:#964732;border:2px solid #35241f;border-radius:999px;opacity:0;transition:opacity .12s}
+#wrongTap.label .wrongWords{opacity:1}
+#wrongTap::before{content:'';position:absolute;left:50%;top:50%;width:52px;height:52px;border:3px solid #c73e1d;border-radius:12px;transform:translate(-50%,-50%) rotate(45deg) scale(.8);opacity:0}
+#wrongTap.show::before{opacity:1}
+/* Pressed-state acknowledgement for DOM controls (PR-071). */
+#bottom button:active,.iconbtn:active,#levelBtn:active,#marketBtn:active,
+#zoomBtns button:active,.groupTab:active{transform:scale(.96)}
+/* Seed tray geometry (PR-079): 64dvh portrait sheet, four columns,
+   8px gaps, 92px cards, 72px detail, 88x48 Plant. At 390x844 the
+   grid then fits three full rows: 12 cards without scrolling. */
+#picker{height:64dvh;max-height:64dvh;padding:6px 12px calc(10px + env(safe-area-inset-bottom))}
+#picker .handle{position:relative;width:44px;height:5px;margin:2px auto 4px}
+#picker .handle::before{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+#picker .pickerHead{min-height:44px}
+#picker .groupTabs{padding:0 0 4px}
+#picker .groupTab{height:44px}
+#picker .groupTab .tabLabel{font-size:10px}
+#picker .seedDetail{min-height:72px;margin-bottom:6px}
+#picker .seedDetail .plantBtn{min-width:88px;min-height:48px;justify-content:center}
+#picker .pickerGrid{grid-template-columns:repeat(4,1fr);gap:8px;padding:2px 1px 8px}
+#picker .seedCard{height:92px;min-height:92px}
+#picker .seedCard .icwrap{height:50px}
+#picker .seedCard.current{outline:3px solid #e9b842;outline-offset:-3px}
+#picker .seedCard.current::after{content:'✓';position:absolute;right:3px;bottom:3px;width:20px;height:20px;border-radius:50%;background:#405535;color:#f6e5bd;font-size:13px;font-weight:900;line-height:20px;text-align:center;z-index:2}
+#picker .seedFilter{min-height:44px}
+@media (max-height:500px){#picker{height:94dvh;max-height:94dvh}}
+@media (prefers-reduced-motion:reduce){
+ #firstRing.show{animation:none}
+ #tapRing.show{animation:none;opacity:.9}
+ #firstHint,#firstRing,#wrongTap .wrongWords{transition:none}
+}
+#picker .pickerMsg{padding:6px 8px;margin-bottom:4px}
+/* Compact detail strip: sprite | text | favourite over Plant, so
+   the strip stays near its 72px floor and three card rows fit. */
+#picker .seedDetail{display:grid;grid-template-columns:52px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:6px;align-items:center;max-height:none;overflow:visible}
+#picker .seedDetail>.icwrap{grid-row:1/3}
+#picker .seedDetail .dText{grid-row:1/3;min-width:0;font-size:12.5px;line-height:1.35}
+#picker .seedDetail .favBtn{grid-column:3;grid-row:1;justify-self:end;margin-left:0}
+#picker .seedDetail .plantBtn{grid-column:3;grid-row:2}
+#picker .seedCard.current::after{top:29px;bottom:auto}
+@media (max-height:500px){#picker .seedDetail{grid-template-columns:minmax(0,1fr) auto auto}
+ #picker .seedDetail>.icwrap{display:none}
+ #picker .seedDetail .dText{grid-row:1/3}
+ #picker .seedDetail .favBtn{grid-column:2}
+ #picker .seedDetail .plantBtn{grid-column:3}}
+/* Detail strip floor is the favourite+Plant stack (116px); keep
+   text inside it and trim tray chrome so three rows fit at 64dvh. */
+#picker{padding-top:4px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#picker .handle{margin-bottom:2px}
+#picker .groupTabs{padding-bottom:2px}
+#picker .seedDetail{padding:6px 8px;margin-bottom:4px;grid-template-columns:44px minmax(0,1fr) auto}
+#picker .seedDetail>.icwrap{width:44px;overflow:visible}
+#picker .seedDetail .dText{font-size:12px;line-height:1.25}
+#picker .seedDetail .dText b{font-size:14px}
+#picker .pickerGrid{padding-bottom:4px}

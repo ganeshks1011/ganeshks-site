@@ -4,7 +4,7 @@ export {
   CROPS, COND_TEXT, COND_BONUS, COND_SHORT, COND_FILTER,
   harvestsFor, isPerennial, harvestsLeft, glossOf, displayName,
   cardName, needsText, PLANT_GROUPS, groupOf, groupLabel,
-  groupCounts, cropKeysForSheet,
+  groupCounts, cropKeysForSheet, validateCatalogue,
 } from "./catalog";
 export type { PlantGroup } from "./catalog";
 export type { CropDef, PlantDef, PlantFamily, PlantCondition } from "../types";

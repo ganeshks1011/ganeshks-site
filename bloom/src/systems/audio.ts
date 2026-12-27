@@ -23,7 +23,11 @@ export class ProceduralMusic {
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.context = new Ctor();
     }
-    if (this.context.state === "suspended") void this.context.resume();
+    // iOS reports "interrupted" after calls/Siri, not "suspended";
+    // resume from either on the next gesture-driven call.
+    if (this.context.state !== "running" && this.context.state !== "closed") {
+      void this.context.resume().catch(() => { /* stays silent */ });
+    }
     return this.context;
   }
   pluck(frequency = 660): void {
@@ -121,7 +125,9 @@ export class ProceduralMusic {
   }
   stop(): void {
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
-    if (this.context?.state === "running") void this.context.suspend();
+    if (this.context?.state === "running") {
+      void this.context.suspend().catch(() => { /* already silent */ });
+    }
   }
   setOn(on: boolean): void {
     this.on = on;

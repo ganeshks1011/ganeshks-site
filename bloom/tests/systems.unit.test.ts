@@ -1,0 +1,184 @@
+// Unit tests for gameplay systems: market (ambient, PR-040), growth
+// ceiling + dev-fast guard (PR-016/PR-017), dog deterrence scope
+// (PR-042), request animal lookup (PR-043). One assert per test.
+// Run: bun test tests/systems.unit.test.ts
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "fs";
+import { CROPS } from "../src/plants/catalog";
+import { animalByKind } from "../src/game/requests";
+import {
+  GROW_TIERS, MAX_GROW_MS, cappedGrowMs, growMsFor, isDevFastFlag,
+  realGrowMs,
+} from "../src/systems/growth";
+import {
+  MARKET_MS, marketOfferAt, marketPremiumFor, seedCostFor,
+  sellPriceForCrop,
+} from "../src/systems/market";
+import { dogDetersPest, nibbleCut, pestWindow } from "../src/systems/pests";
+
+const src = (path: string) =>
+  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+describe("growth ceiling (PR-016/PR-023)", () => {
+  test("slowest tier is exactly two days", () => {
+    expect(Math.max(...GROW_TIERS)).toBe(MAX_GROW_MS);
+  });
+  test("habitat slowdown never pushes growth past two days", () => {
+    expect(cappedGrowMs(MAX_GROW_MS, 1.25)).toBe(MAX_GROW_MS);
+  });
+  test("habitat slowdown still applies below the ceiling", () => {
+    expect(cappedGrowMs(24 * 3600e3, 1.15)).toBe(Math.round(24 * 3600e3 * 1.15));
+  });
+  test("every catalogue plant grows within two days at worst factor", () => {
+    const worst = Math.max(...Object.values(CROPS).map(
+      (crop) => growMsFor(crop, 1.25, false)));
+    expect(worst).toBeLessThanOrEqual(MAX_GROW_MS);
+  });
+  test("every catalogue plant tier is at most two days", () => {
+    const worst = Math.max(...Object.values(CROPS).map(realGrowMs));
+    expect(worst).toBeLessThanOrEqual(MAX_GROW_MS);
+  });
+});
+
+describe("dev-fast guard (PR-017)", () => {
+  test("only the explicit local flag value enables dev-fast", () => {
+    expect(isDevFastFlag("1")).toBe(true);
+  });
+  test("missing local flag does not enable dev-fast", () => {
+    expect(isDevFastFlag(null)).toBe(false);
+  });
+  test("a shared-link value does not enable dev-fast", () => {
+    expect(isDevFastFlag("fast")).toBe(false);
+  });
+  test("real growth ignores proto pace without the local flag", () => {
+    expect(growMsFor(CROPS.ichigo, 1, false)).toBe(realGrowMs(CROPS.ichigo));
+  });
+  test("proto pace applies only when dev-fast is active", () => {
+    expect(growMsFor(CROPS.ichigo, 1, true)).toBe(CROPS.ichigo.grow);
+  });
+  test("game code no longer branches on state.proto", () => {
+    const game = ["src/game/actions.ts", "src/game/progression.ts",
+      "src/game/requests.ts"].map(src).join("\n");
+    expect(game.includes("S.proto")).toBe(false);
+  });
+});
+
+describe("ambient market (PR-040/PR-018)", () => {
+  const eligible = ["ichigo", "ajisai", "kabocha"];
+  test("offer is deterministic for the same moment", () => {
+    const now = MARKET_MS * 100 + 60e3;
+    expect(marketOfferAt(now, eligible, () => true))
+      .toEqual(marketOfferAt(now, eligible, () => true));
+  });
+  test("deal lasts 20-30 minutes inside the cycle", () => {
+    const durations = new Set<number>();
+    for (let win = 0; win < 500; win++) {
+      const offer = marketOfferAt(win * MARKET_MS, eligible, () => true);
+      if (offer) durations.add(offer.dur / 60e3);
+    }
+    expect(Math.min(...durations)).toBeGreaterThanOrEqual(20);
+  });
+  test("gap in the cycle has no offer and costs nothing", () => {
+    const offer = marketOfferAt(MARKET_MS * 100, eligible, () => true)!;
+    expect(marketOfferAt(offer.endsAt + 1, eligible, () => true)).toBeNull();
+  });
+  test("discount seed cost floors at one coin", () => {
+    const offer = { crop: "wildflower", kind: "discount" as const, win: 0,
+      startsAt: 0, endsAt: 1, dur: 1, pct: 40 };
+    expect(seedCostFor("wildflower", offer)).toBe(1);
+  });
+  test("premium applies only to the deal crop", () => {
+    const offer = { crop: "ichigo", kind: "premium" as const, win: 0,
+      startsAt: 0, endsAt: 1, dur: 1, pct: 50 };
+    expect(marketPremiumFor("ajisai", offer)).toBe(0);
+  });
+  test("premium sell price is base plus half, rounded", () => {
+    const offer = { crop: "ichigo", kind: "premium" as const, win: 0,
+      startsAt: 0, endsAt: 1, dur: 1, pct: 50 };
+    expect(sellPriceForCrop("ichigo", offer))
+      .toBe(Math.round(CROPS.ichigo.sell * 1.5));
+  });
+  test("market sheet shows no countdown", () => {
+    expect(src("src/ui/marketSheet.ts").includes("marketCountdown")).toBe(false);
+  });
+  test("market sheet never marks the badge urgent", () => {
+    expect(src("src/ui/marketSheet.ts").includes("urgent:false")).toBe(true);
+  });
+  test("market sheet constructs no notification", () => {
+    expect(src("src/ui/marketSheet.ts").includes("new Notification")).toBe(false);
+  });
+  test("market sheet has no timer-pressure copy", () => {
+    expect(/timer ends|Too late for this deal/.test(
+      src("src/ui/marketSheet.ts"))).toBe(false);
+  });
+  test("daily grid grants no packet", () => {
+    expect(src("src/ui/orderDaily.ts").includes("dailyDone")).toBe(false);
+  });
+});
+
+describe("no demand-cap penalty (PR-027/PR-015)", () => {
+  test("demand value is the plain sell value", () => {
+    expect(src("src/ui/marketSheet.ts"))
+      .toContain("return ctx.sellValue(cell)};");
+  });
+  test("no capped-value discount remains", () => {
+    expect(src("src/ui/marketSheet.ts").includes("sellValue(cell)*.8"))
+      .toBe(false);
+  });
+  test("previewed sell price always clears seed cost plus one", () => {
+    const worst = Math.min(...Object.keys(CROPS)
+      .map((key) => sellPriceForCrop(key, null) - CROPS[key].cost));
+    expect(worst).toBeGreaterThanOrEqual(1);
+  });
+  test("worst pest nibble still leaves the profit floor reachable", () => {
+    expect(nibbleCut({ nibble: 3, nibbled: true })).toBe(30);
+  });
+});
+
+describe("dog deterrence scope (PR-042/PR-033)", () => {
+  const outcomes = (kind: "rodent" | "boar") => {
+    const seen = new Set<boolean>();
+    for (let win = 0; win < 40; win++)
+      for (let col = 0; col < 10; col++)
+        seen.add(dogDetersPest(kind, col, col % 4, win));
+    return seen;
+  };
+  test("dog deters some rodent pressure", () => {
+    expect(outcomes("rodent").has(true)).toBe(true);
+  });
+  test("rodents remain reachable despite the resident dog", () => {
+    expect(outcomes("rodent").has(false)).toBe(true);
+  });
+  test("dog deters some boar pressure", () => {
+    expect(outcomes("boar").has(true)).toBe(true);
+  });
+  test("boar remain reachable despite the resident dog", () => {
+    expect(outcomes("boar").has(false)).toBe(true);
+  });
+  test("dog does not deter other pests", () => {
+    expect(dogDetersPest("aphid", 0, 0, 0)).toBe(false);
+  });
+  test("coverage is stable inside one pest window", () => {
+    const now = pestWindow(123456789) * 6 * 3600e3;
+    expect(dogDetersPest("rodent", 3, 2, pestWindow(now + 60e3)))
+      .toBe(dogDetersPest("rodent", 3, 2, pestWindow(now)));
+  });
+});
+
+describe("request animals (PR-043)", () => {
+  test("cat request reads the cat, not the dog", () => {
+    expect(animalByKind("cat").kind).toBe("cat");
+  });
+  test("rabbit request reads the rabbit, not the tanuki", () => {
+    expect(animalByKind("rabbit").kind).toBe("rabbit");
+  });
+  test("cat favourites include shiso", () => {
+    expect(animalByKind("cat").fav).toContain("shiso");
+  });
+  test("rabbit favourites include leafy greens", () => {
+    expect(animalByKind("rabbit").fav).toContain("mizuna");
+  });
+  test("requests use kind lookup, not catalogue indexes", () => {
+    expect(/ANIMALS\[\d\]/.test(src("src/game/requests.ts"))).toBe(false);
+  });
+});

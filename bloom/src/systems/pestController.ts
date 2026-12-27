@@ -9,11 +9,15 @@ import { PIXI as PIXI__raw } from "../garden/pixi";
 const PIXI: any = PIXI__raw;
 import { CROPS as CROPS__raw } from "../plants/catalog";
 const CROPS: any = CROPS__raw;
-import { PEST_DEFS as PEST_DEFS__raw, PEST_GAIT as PEST_GAIT__raw, nibbleLevel as nibbleLevel__raw, pestHash as pestHash__raw } from "./pests";
+import { PEST_DEFS as PEST_DEFS__raw, PEST_GAIT as PEST_GAIT__raw, nibbleLevel as nibbleLevel__raw, pestHash as pestHash__raw, pestWindow as pestWindow__raw, dogDetersPest as dogDetersPest__raw } from "./pests";
+import { MAX_GROW_MS as MAX_GROW_MS__raw } from "./growth";
 const PEST_DEFS: any = PEST_DEFS__raw;
 const PEST_GAIT: any = PEST_GAIT__raw;
 const nibbleLevel: any = nibbleLevel__raw;
 const pestHash: any = pestHash__raw;
+const pestWindow: any = pestWindow__raw;
+const dogDetersPest: any = dogDetersPest__raw;
+const MAX_GROW_MS: any = MAX_GROW_MS__raw;
 import { ANIMALS as ANIMALS__raw } from "../characters/catalog";
 const ANIMALS: any = ANIMALS__raw;
 import { createPestWarning as createPestWarning__raw } from "../garden/components/Indicator";
@@ -35,26 +39,29 @@ ctx.clearPest = function clearPest(cell?: any,why?: any){if(!cell.pest)return fa
 ctx.updatePests = function updatePests(now?: any){now=now||Date.now();
  // deterrents clear existing pests gently
  ctx.S.cells.forEach((cell?: any)=>{if(!cell.pest)return;
-  if(ctx.PESTS[cell.pest].deter(cell)){ctx.clearPest(cell,'deterrent');return}
+  if(ctx.PESTS[cell.pest].deter(cell,now)){ctx.clearPest(cell,'deterrent');return}
   // nibble deepens slowly: +1 level per 2h, cap 3 (30% off max)
   cell.nibble=Math.min(3,1+Math.floor((now-(cell.pestSince||now))/(2*3600e3)));
   cell.nibbled=cell.nibble>0});
  const active=ctx.S.cells.filter((c?: any)=>c.pest).length;if(active>=2)return active;
- const win=Math.floor(now/(6*3600e3));
+ const win=pestWindow(now);
  for(const cell of ctx.S.cells){
   if(ctx.S.cells.filter((c?: any)=>c.pest).length>=2)break;
   if(!cell.crop||cell.pest||cell.stage==='resting')continue;
   for(const kind in ctx.PESTS){const P=ctx.PESTS[kind];
-   if(!P.test(cell)||P.deter(cell))continue;
+   if(!P.test(cell)||P.deter(cell,now))continue;
    const h=pestHash('pest-'+win+'-'+cell.col+','+cell.row+'-'+kind);
    if(h%100<14){cell.pest=kind;cell.pestSince=now;cell.nibbled=true;cell.nibble=1;
-    if(cell.stage!=='ripe'&&cell.ripeAt)cell.ripeAt+=Math.round((cell.ripeAt-now)*.1);
+    if(cell.stage!=='ripe'&&cell.ripeAt){cell.ripeAt+=Math.round((cell.ripeAt-now)*.1);if(cell.plantedAt)cell.ripeAt=Math.min(cell.ripeAt,cell.plantedAt+MAX_GROW_MS)}
     track('pest_arrived',{pest:kind,crop:cell.crop});
     ctx.toast(P.name+' \u00b7 tap crop',P.sprite);ctx.save();break}}}
  return ctx.S.cells.filter((c?: any)=>c.pest).length};
 ctx.scarePest = function scarePest(cell?: any){if(!cell.pest)return false;const kind=cell.pest;
- ctx.boyVisit(cell,'harvest',cell.crop);ctx.clearPest(cell,'scare');
- ctx.toast(ctx.PESTS[kind].name+' scared','gardener');ctx.save();ctx.draw();return true};
+ const apply=()=>{if(cell.pest!==kind)return;ctx.clearPest(cell,'scare');
+  ctx.toast(ctx.PESTS[kind].name+' scared','gardener');ctx.save();ctx.draw()};
+ ctx.boyVisit(cell,'harvest',cell.crop,{
+  validate:()=>cell.pest===kind,onContact:apply,onDrop:apply});
+ return true};
 ctx.drawPests = function drawPests(g?: any,now?: any){
  if(!ctx.L.pestSprites)ctx.L.pestSprites={};
  const seen: any=new Set();
@@ -101,7 +108,7 @@ ctx.drawPests = function drawPests(g?: any,now?: any){
 export function initPestController(ctx: BloomContext): BloomModule {
 ctx.PESTS = {
  rodent:{...PEST_DEFS.rodent,test:(c?: any)=>['fruit','root'].includes(CROPS[c.crop].family)||['kabocha','satsumaimo'].includes(c.crop),
-  deter:()=>ctx.animalPresent('cat')||ctx.animalPresent('dog')},
+  deter:(cell?: any,now?: any)=>ctx.animalPresent('cat')||(ctx.animalPresent('dog')&&dogDetersPest('rodent',cell.col,cell.row,pestWindow(now||Date.now())))},
  aphid:{...PEST_DEFS.aphid,test:(c?: any)=>['leafy','herb','flower'].includes(CROPS[c.crop].family),
   deter:(cell?: any)=>ctx.neighbours(cell).some((x?: any)=>x.crop&&CROPS[x.crop].family==='herb')||ctx.herbCount()>=2},
  bird:{...PEST_DEFS.bird,test:(c?: any)=>c.stage==='ripe'&&['fruit','seed'].includes(CROPS[c.crop].family),
@@ -109,7 +116,7 @@ ctx.PESTS = {
  snail:{...PEST_DEFS.snail,test:(c?: any)=>ctx.adjacentWater(c)&&['leafy','herb'].includes(CROPS[c.crop].family),
   deter:()=>ctx.animalPresent('frog')},
  boar:{...PEST_DEFS.boar,test:(c?: any)=>['kabocha','satsumaimo','jagaimo','daikon','gobou'].includes(c.crop),
-  deter:()=>ctx.animalPresent('tanuki')||ctx.animalPresent('dog')||ctx.S.cells.length>=18}};
+  deter:(cell?: any,now?: any)=>ctx.animalPresent('tanuki')||ctx.S.cells.length>=18||(ctx.animalPresent('dog')&&dogDetersPest('boar',cell.col,cell.row,pestWindow(now||Date.now())))}};
 ctx.idleStart(()=>setInterval(()=>{if(!document.hidden)ctx.updatePests()},60000));
   return { destroy: () => ctx.destroyListeners("systems/pestController") };
 }

@@ -1,4 +1,8 @@
 // Bulk plant/harvest festival, minimap, camera jump.
+// Bulk mutations are INSTANT by design (bulkBoy): one tap tends many
+// plots, so per-plot contact deferral would strand coins/state for
+// minutes. Boy theatre visits (<=6) follow the instant mutation.
+// Single plant/water/harvest defer to contact instead (PR-072).
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
@@ -32,8 +36,8 @@ ctx.bulkHarvest = function bulkHarvest(){if(ctx.visitMode){ctx.toast('Visiting',
   const bar=(document.getElementById('festivalBar') as any);bar.innerHTML=iconHTML('basket',24,true)+' Swipe ripe \u00b7 0/'+ctx.festival.target;bar.style.display='flex';
   ctx.hint('Swipe ripe crops');ctx.frameGarden(true);ctx.syncHUD();return 0}
  ctx.festival.active=false;window.__festivalActive=false;(document.getElementById('festivalBar') as any).style.display='none';ctx.bulkBoy=true;ctx.bulkDepth++;
- let total=0,full=0;ripe.forEach((cell?: any)=>{const v=ctx.demandValue(cell);total+=v;
-  if(ctx.S.soldCount<=ctx.demandCap())full++;ctx.harvestCell(cell);ctx.S.goal.sold++});
+ let total=0;ripe.forEach((cell?: any)=>{total+=ctx.demandValue(cell);
+  ctx.harvestCell(cell);ctx.S.goal.sold++});
  ctx.S.coins+=total;const c=cellCentre(ripe[0]);ctx.burst(c[0],c[1]-24,0xe9b842,14,true);
  ctx.coinPop(ctx.VW/2-30,ctx.VH*.45,'+'+total);ctx.pluck(880);ctx.buzz(24);
  ctx.actionToast('harvested',ripe.length,total,ripe.length+' harvested \u00b7 +'+total+' coins');

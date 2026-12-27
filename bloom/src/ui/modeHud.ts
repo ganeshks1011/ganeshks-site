@@ -67,6 +67,8 @@ ctx.jumpToNextThirsty = function jumpToNextThirsty(){
  ctx.hint('Thirsty '+CROPS[cell.crop].name+' \u00b7 '+(i+1)+' of '+targets.length+
   ' \u00b7 tap droplet to water');
  ctx.pluck(740);ctx.buzz(8);ctx.draw();return cell};
+// Bulk water is instant by design (bulkBoy), theatre visits after;
+// single water defers to boy contact. See game/bulk.ts.
 ctx.bulkWater = function bulkWater(){if(ctx.visitMode){ctx.toast('Visiting','lantern');return 0}
  const targets=ctx.thirstyTargets();if(!targets.length){ctx.toast('All watered','droplet');return 0}
  let n=0;ctx.bulkBoy=true;ctx.bulkDepth++;targets.forEach((cell?: any)=>{if(ctx.waterCell(cell,true))n++});
@@ -80,7 +82,7 @@ ctx.sowHintText = function sowHintText(){const key=ctx.sowSeedKey(),needs=CROPS[
   if(other.n&&other.kind==='pond')return 'Empty pond \u00b7 tap it for water seeds';
   if(other.n)return 'Empty soil \u00b7 pick a soil seed';
   return 'No empty plots \u00b7 buy a plot'}
- return needs==='pond'?'Tap the pond':needs==='paddy'?'Tap the rice paddy':'Tap empty soil'};
+ return needs==='pond'?'Tap the pond':needs==='paddy'?'Tap the rice paddy':needs==='irrigation'?'Tap soil by the channel':'Tap empty soil'};
 ctx.jumpToNextSowTarget = function jumpToNextSowTarget(){
  const targets=ctx.sowTargets().slice().sort((a?: any,b?: any)=>(a.row+a.col)-(b.row+b.col)||a.col-b.col);
  if(!targets.length){ctx.hint(ctx.sowHintText());ctx.buzz(12);return null}

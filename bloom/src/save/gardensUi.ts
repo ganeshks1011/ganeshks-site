@@ -7,9 +7,16 @@ import { CROPS, displayName } from "../plants/catalog";
 import { escapeHTML } from "../core/format";
 import { MAX_GARDEN_NAME } from "../state/land";
 import { textToB64Url } from "./codec";
-import { track } from "../systems/analytics";
+import { trackSafely } from "../analytics/safety";
 
 export function registerGardensUi(ctx: BloomContext): void {
+const readDeletedGarden=(): any=>{
+ try{const raw=JSON.parse(ctx.saveRepository.readSlot('bloom-deleted-garden')||'null');
+  const g=raw&&raw.garden;
+  if(!g||typeof g.id!=='string'||!g.state)return null;
+  g.state=ctx.validateSaveState(g.state);
+  return raw}catch(e: any){
+  console.error('[bloom] deleted garden did not open',e);return null}};
 ctx.drawGardenThumb = function drawGardenThumb(cv?: any,state?: any){
  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
  ctx.fillStyle='#9dbb63';ctx.fillRect(0,0,W,H);
@@ -35,7 +42,8 @@ ctx.renderGardens = function renderGardens(){
  const list=(document.getElementById('gardenList') as any);if(!list)return;
  const only=ctx.gardenStore.gardens.length<=1;
  list.innerHTML=ctx.gardenStore.gardens.map((g?: any)=>{
-  const st=g.state,here=g.id===ctx.activeGardenId;
+  const here=g.id===ctx.activeGardenId;
+  const st=here&&!ctx.visitMode?ctx.S:g.state;
   const ripe=st.cells.filter((c?: any)=>c.stage==='ripe'&&c.crop).length;
   const confirming=ctx.pendingDeleteId===g.id;
   return '<div class="gardenRow'+(here?' active':'')+'">'+
@@ -56,7 +64,8 @@ ctx.renderGardens = function renderGardens(){
    '</div></div>'}).join('');
  list.querySelectorAll('canvas[data-thumb]').forEach((cv?: any)=>{
   const g=ctx.gardenStore.gardens.find((x?: any)=>x.id===cv.dataset.thumb);
-  if(g)ctx.drawGardenThumb(cv,g.state)});
+  if(g)ctx.drawGardenThumb(cv,
+   g.id===ctx.activeGardenId&&!ctx.visitMode?ctx.S:g.state)});
  list.querySelectorAll('button[data-act]').forEach((b?: any)=>b.onclick=()=>{
   const id=b.dataset.id,act=b.dataset.act;
   if(act==='open')ctx.switchGarden(id);
@@ -72,57 +81,69 @@ ctx.renderGardens = function renderGardens(){
  nb.disabled=ctx.gardenStore.gardens.length>=ctx.MAX_GARDENS;
  nb.textContent=ctx.gardenStore.gardens.length>=ctx.MAX_GARDENS?
   ctx.MAX_GARDENS+' gardens is plenty':'New garden';
- let hasUndo=false;try{hasUndo=!!(localStorage.getItem('bloom-deleted-garden') as any)}catch(e: any){}
+ const hasUndo=!!readDeletedGarden();
  (document.getElementById('undoDeleteBtn') as any).style.display=hasUndo?'block':'none';
  ctx.syncGardenNameUI()};
 ctx.openGardens = function openGardens(source?: any){
  if(ctx.visitMode){ctx.toast('Visiting '+ctx.gardenName(),'signpost');return}
  ctx.pendingDeleteId=null;ctx.renderGardens();ctx.openSheet('gardensSheet');
- track('gardens_open',{source:source||'menu',count:ctx.gardenStore.gardens.length})};
+ trackSafely('gardens_open',{source:source||'menu',count:ctx.gardenStore.gardens.length})};
 ctx.switchGarden = function switchGarden(id?: any){
  if(id===ctx.activeGardenId)return;
  if(!ctx.activateGarden(id))return;
  ctx.pendingDeleteId=null;ctx.closeSheets();ctx.pluck(659);ctx.buzz(10);
- track('garden_switch',{count:ctx.gardenStore.gardens.length});
+ trackSafely('garden_switch',{count:ctx.gardenStore.gardens.length});
  ctx.toast(ctx.gardenName(),'torii');ctx.hint('Tap ripe crop')};
 ctx.duplicateGarden = function duplicateGarden(id?: any){
  const g=ctx.gardenStore.gardens.find((x?: any)=>x.id===id);if(!g)return;
  if(id===ctx.activeGardenId)ctx.save();
  const base=ctx.gardenName(g.state);
- const name=ctx.uniqueGardenName(base.slice(0,MAX_GARDEN_NAME-5)+' copy');
+ const name=ctx.uniqueGardenName(
+  [...base].slice(0,MAX_GARDEN_NAME-5).join('')+' copy');
  const nid=ctx.createGarden(ctx.cloneState(g.state),name,'duplicate');
  if(!nid)return;
  ctx.pendingDeleteId=null;ctx.closeSheets();
- track('garden_duplicate',{count:ctx.gardenStore.gardens.length});
+ trackSafely('garden_duplicate',{count:ctx.gardenStore.gardens.length});
  ctx.toast(ctx.gardenName()+' ready','sakura_sprout')};
 ctx.deleteGarden = function deleteGarden(id?: any){
  if(ctx.gardenStore.gardens.length<=1){ctx.toast('Keep one garden','signpost');return}
  const i=ctx.gardenStore.gardens.findIndex((g?: any)=>g.id===id);if(i<0)return;
  if(id===ctx.activeGardenId)ctx.save();
- const gone=ctx.gardenStore.gardens.splice(i,1)[0];ctx.gardenJson.delete(gone.id);
- try{localStorage.setItem('bloom-deleted-garden',
-  JSON.stringify({garden:gone,index:i,wasActive:id===ctx.activeGardenId}))}catch(e: any){}
+ const gone=ctx.gardenStore.gardens[i];
+ try{ctx.saveRepository.writeSlotVerified('bloom-deleted-garden',
+   JSON.stringify({garden:gone,index:i,wasActive:id===ctx.activeGardenId}))}
+ catch(e: any){console.error('[bloom] delete undo snapshot failed',e);
+  ctx.toast('Could not keep an undo copy, so nothing was deleted.','signpost');return}
+ ctx.gardenStore.gardens.splice(i,1);ctx.gardenJson.delete(gone.id);
+ const undoSaved=true;
  ctx.pendingDeleteId=null;
  if(id===ctx.activeGardenId){
   const next=ctx.gardenStore.gardens[Math.min(i,ctx.gardenStore.gardens.length-1)];
   ctx.activeGardenId=next.id;ctx.gardenStore.activeId=next.id;ctx.persistGardens();
   ctx.activateGarden(next.id,true)}
  else ctx.persistGardens();
- ctx.renderGardens();track('garden_delete',{count:ctx.gardenStore.gardens.length});
- ctx.toast(ctx.gardenName(gone.state)+' deleted. Undo below.','signpost')};
+ ctx.renderGardens();trackSafely('garden_delete',{count:ctx.gardenStore.gardens.length});
+ ctx.toast(ctx.gardenName(gone.state)+' deleted.'+
+  (undoSaved?' Undo below.':''),'signpost')};
 ctx.undoDeleteGarden = function undoDeleteGarden(){
- let raw: any=null;try{raw=JSON.parse((localStorage.getItem('bloom-deleted-garden') as any))}catch(e: any){}
- if(!raw||!raw.garden||!raw.garden.state){ctx.renderGardens();return}
- if(ctx.gardenStore.gardens.some((g?: any)=>g.id===raw.garden.id))return;
+ const raw=readDeletedGarden();
+ if(!raw){try{ctx.saveRepository.removeSlot('bloom-deleted-garden')}catch(e: any){console.error('[bloom] deleted-garden slot clear failed',e)}
+  ctx.renderGardens();ctx.toast('Undo not available','signpost');return}
+ if(ctx.gardenStore.gardens.some((g?: any)=>g.id===raw.garden.id)){
+  try{ctx.saveRepository.removeSlot('bloom-deleted-garden')}catch(e: any){console.error('[bloom] deleted-garden slot clear failed',e)}
+  ctx.renderGardens();ctx.toast('That garden is already here','signpost');return}
  if(ctx.gardenStore.gardens.length>=ctx.MAX_GARDENS){
   ctx.toast(ctx.MAX_GARDENS+' gardens is plenty','signpost');return}
  ctx.save();
  ctx.gardenJson.delete(raw.garden.id);
- ctx.gardenStore.gardens.splice(Math.min(raw.index||0,ctx.gardenStore.gardens.length),0,raw.garden);
- try{localStorage.removeItem('bloom-deleted-garden')}catch(e: any){}
+ raw.garden.state.gardenName=ctx.uniqueGardenName(ctx.gardenName(raw.garden.state));
+ const at=Math.max(0,Math.min(Number.isInteger(raw.index)?raw.index:0,
+  ctx.gardenStore.gardens.length));
+ ctx.gardenStore.gardens.splice(at,0,raw.garden);
+ try{ctx.saveRepository.removeSlot('bloom-deleted-garden')}catch(e: any){console.error('[bloom] deleted-garden slot clear failed',e)}
  ctx.persistGardens();
  if(raw.wasActive)ctx.activateGarden(raw.garden.id,true);
- ctx.renderGardens();track('garden_delete_undo',{count:ctx.gardenStore.gardens.length});
+ ctx.renderGardens();trackSafely('garden_delete_undo',{count:ctx.gardenStore.gardens.length});
  ctx.toast(ctx.gardenName(raw.garden.state)+' is back','torii')};
 ctx.ripeReminder = async function ripeReminder(){if(!('Notification' in window)){
   ctx.toast('Notes unavailable here','droplet');return}
@@ -152,10 +173,14 @@ ctx.FAMILY_COLORS = {flower:'#e58bb1',vegetable:'#7ba23f',fruit:'#e2703a',herb:'
 (document.getElementById('tomorrowNotifyBtn') as any).onclick=ctx.ripeReminder;
 if(ctx.S.ripeNoteAt&&ctx.S.ripeNoteAt<Date.now()&&'Notification' in window&&Notification.permission==='granted'){
  ctx.S.ripeNoteAt=0;ctx.save();setTimeout(()=>ctx.toast('Welcome back','basket'),800)}
-(document.getElementById('giftBtn') as any).onclick=()=>{track('share',{kind:'gift'});const k=ctx.S.currentSeed||'ichigo';
+(document.getElementById('giftBtn') as any).onclick=()=>{
+ if(ctx.visitMode){ctx.toast('Visiting '+ctx.gardenName(),'signpost');return}
+ trackSafely('share',{kind:'gift'});const k=ctx.S.currentSeed||'ichigo';
  (document.getElementById('menuNote') as any).textContent='';
  ctx.shareText(ctx.gardenName()+' gift','A free '+displayName(k)+' seed from '+ctx.gardenName(),ctx.shareLink('#gift='+k+'.'+ctx.nonce()+'.'+textToB64Url(ctx.gardenName())),'Gift link copied')};
-(document.getElementById('visitBtn') as any).onclick=()=>{track('share',{kind:'visit'});
+(document.getElementById('visitBtn') as any).onclick=()=>{
+ if(ctx.visitMode){ctx.toast('Visiting '+ctx.gardenName(),'signpost');return}
+ trackSafely('share',{kind:'visit'});
  (document.getElementById('menuNote') as any).textContent='';
  ctx.shareText('Visit '+ctx.gardenName(),'Come and see '+ctx.gardenName()+'.',ctx.visitLink(),'Visit link copied')};
   return { destroy: () => ctx.destroyListeners("save/gardensUi") };

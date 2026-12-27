@@ -14,8 +14,10 @@ const harvestsLeft: any = harvestsLeft__raw;
 import { milestoneFor as milestoneFor__raw, MILESTONE_MAJOR as MILESTONE_MAJOR__raw } from "../state/milestones";
 const milestoneFor: any = milestoneFor__raw;
 const MILESTONE_MAJOR: any = MILESTONE_MAJOR__raw;
-import { realGrowMs as realGrowMs__raw, growLabel as growLabel__raw } from "../systems/growth";
-const realGrowMs: any = realGrowMs__raw;
+import { growLabel as growLabel__raw, growMsFor as growMsFor__raw, devFastActive as devFastActive__raw, MAX_GROW_MS as MAX_GROW_MS__raw } from "../systems/growth";
+const growMsFor: any = growMsFor__raw;
+const devFastActive: any = devFastActive__raw;
+const MAX_GROW_MS: any = MAX_GROW_MS__raw;
 const growLabel: any = growLabel__raw;
 import { ANIMALS as ANIMALS__raw } from "../characters/catalog";
 const ANIMALS: any = ANIMALS__raw;
@@ -25,8 +27,15 @@ import { track as track__raw } from "../systems/analytics";
 const track: any = track__raw;
 
 export function registerGameActions(ctx: BloomContext): void {
+// Deferred plants reserve coins/gift seeds until contact settles,
+// so swipe-paint cannot schedule more than the player can pay for.
+let pendingPlantSpend=0;
+const pendingGiftSeeds=new Map<string,number>();
+const pendingPlantCells=new Set<string>();
+const PARTICLE_CAP=64; // hard cap, oldest dropped first (PR-098)
 ctx.burst = function burst(wx?: any,wy?: any,col?: any,n?: any,fly?: any){if(ctx.reduced)n=Math.min(n,3);
- if(ctx.particles.length>70)ctx.particles.splice(0,ctx.particles.length-70);
+ const room=Math.max(0,PARTICLE_CAP-n);
+ if(ctx.particles.length>room)ctx.particles.splice(0,ctx.particles.length-room);
  for(let i=0;i<n;i++)ctx.particles.push({x:wx,y:wy,vx:(Math.random()-.5)*1.6,vy:-Math.random(),t:Date.now()+i*24,life:fly?430:650,col,r:fly?7:5,fly:!!fly})};
 ctx.coinPop = function coinPop(sx?: any,sy?: any,txt?: any){const e=(document.createElement('div') as any);e.className='pop';e.textContent=txt;
  e.style.left=sx+'px';e.style.top=sy+'px';ctx.wrap.appendChild(e);
@@ -35,7 +44,20 @@ ctx.goalTargets = function goalTargets(){const n=ctx.S.cells.length;return{sell:
 ctx.checkGoal = function checkGoal(){const g=ctx.S.goal;const t=g.tier||0,gt=ctx.goalTargets();if(!g.done&&g.sold-(g.baseSold||0)>=gt.sell&&g.bought-(g.baseBought||0)>=gt.buy&&g.planted-(g.basePlanted||0)>=gt.plant){g.tier=t+1;g.baseSold=g.sold;g.baseBought=g.bought;g.basePlanted=g.planted;ctx.S.packets=(ctx.S.packets||0)+1;
  ctx.toast('+1','sakura_sprout','Seed packet');ctx.pluck(1047);ctx.buzz(30)}};
 ctx.sell = function sell(...a: any[]){return ctx.withSaveBatch(()=>ctx.sellInner(...a))};
-ctx.sellInner = function sellInner(cell?: any,sx?: any,sy?: any){if(ctx.visitMode){ctx.toast('Visiting','lantern');return false}if(cell.stage!=='ripe')return false;if(isPerennial(cell.crop)&&harvestsLeft(cell)<=0)return false;const v=ctx.demandValue(cell),c=cellCentre(cell),cropKey=cell.crop;
+// Single harvest defers its mutation to boy tool contact
+// (validate/onDrop below); bulk harvest (bulkBoy) is instant by
+// design and documented in game/bulk.ts — theatre visits follow.
+ctx.sellInner = function sellInner(cell?: any,sx?: any,sy?: any,atContact?: any){if(ctx.visitMode){ctx.toast('Visiting','lantern');return false}if(cell.stage!=='ripe')return false;if(isPerennial(cell.crop)&&harvestsLeft(cell)<=0)return false;const cropKey=cell.crop;
+ if(!ctx.bulkBoy&&!atContact){ctx.buzz(8);
+  ctx.boyVisit(cell,'harvest',cropKey,{
+   validate:()=>!ctx.visitMode&&cell.stage==='ripe'&&cell.crop===cropKey
+    &&!(isPerennial(cell.crop)&&harvestsLeft(cell)<=0),
+   onContact:()=>ctx.sellInner(cell,sx,sy,true),
+   // Queue-full/destroyed: apply now so the tap is never lost.
+   // Invalid: inner re-checks and no-ops if already harvested.
+   onDrop:()=>ctx.sellInner(cell,sx,sy,true)});
+  return true}
+ const v=ctx.demandValue(cell),c=cellCentre(cell);
  ctx.maybeFirstCross(cell);const now=Date.now();ctx.chain.n=(now-ctx.chain.at<2600)?ctx.chain.n+1:1;ctx.chain.at=now;
  ctx.S.coins+=v;ctx.S.goal.sold++;const outcome=ctx.harvestCell(cell);
  ctx.burst(c[0],c[1]-24,0xe9b842,7,true);ctx.burst(c[0],c[1]-18,0xf4a9c0,6,false);
@@ -48,10 +70,10 @@ ctx.sellInner = function sellInner(cell?: any,sx?: any,sy?: any){if(ctx.visitMod
   :outcome==='resting'?('+'+v+' coins \u00b7 finished harvesting'):('+'+v+' coins'));
  ctx.hint(ctx.S.coins>=ctx.price()?'Tap sign \u00b7 '+ctx.price():'Tap ripe crop');
  if(!ctx.bulkBoy&&ctx.readyCount()===0)ctx.maybeTomorrowCard();
- track('harvest',{crop:cropKey,value:v,chain:ctx.chain.n,outcome:outcome});ctx.checkGoal();ctx.checkRequest();ctx.updateAnimalPresence(Date.now(),true);if(ctx.festival.active)ctx.festivalSold();if(!ctx.bulkBoy)ctx.boyVisit(cell,'harvest',cropKey);ctx.save();ctx.draw();return true};
+ track('harvest',{crop:cropKey,value:v,chain:ctx.chain.n,outcome:outcome});ctx.checkGoal();ctx.checkRequest();ctx.updateAnimalPresence(Date.now(),true);if(ctx.festival.active)ctx.festivalSold();ctx.save();ctx.draw();return true};
 ctx.clampRipeAt = function clampRipeAt(){const now=Date.now();let changed=false;
- ctx.S.cells.forEach((cell?: any)=>{if(cell.ripeAt&&cell.ripeAt>now+48*3600e3){
-  cell.ripeAt=now+48*3600e3;changed=true}});
+ ctx.S.cells.forEach((cell?: any)=>{if(cell.ripeAt&&cell.ripeAt>now+MAX_GROW_MS){
+  cell.ripeAt=now+MAX_GROW_MS;changed=true}});
  if(changed)ctx.save();return changed};
 ctx.tomorrowRows = function tomorrowRows(){const growing=ctx.S.cells.filter((c?: any)=>c.stage==='sprout'||c.stage==='young');
  const ripeNow=ctx.S.cells.filter((c?: any)=>c.stage==='ripe').length;
@@ -92,10 +114,41 @@ ctx.maybeTomorrowCard = function maybeTomorrowCard(){const today=new Date().toDa
  if(ctx.S.tomorrowShown===today)return;ctx.S.tomorrowShown=today;ctx.save();
  setTimeout(()=>ctx.showDiscovery({title:'Next',body:ctx.tomorrowLines().slice(0,2).join(' \u00b7 '),icon:'kosumosu',major:false}),900)};
 ctx.plant = function plant(...a: any[]){return ctx.withSaveBatch(()=>ctx.plantInner(...a))};
-ctx.plantInner = function plantInner(cell?: any,cropKey?: any,silent?: any){if(ctx.visitMode){if(!silent)ctx.toast('Visiting','lantern');return false}const c=CROPS[cropKey];if(cell.stage!=='empty'&&cell.stage!=='resting'){if(!silent){ctx.toast('Plot full','soil_a');ctx.buzz(20)}return false}
+// Single plant defers its mutation (coins, packet, cell) to boy
+// tool contact; bulk plant (bulkBoy) is instant, see game/bulk.ts.
+ctx.plantInner = function plantInner(cell?: any,cropKey?: any,silent?: any,atContact?: any){if(ctx.visitMode){if(!silent)ctx.toast('Visiting','lantern');return false}const c=CROPS[cropKey];if(cell.stage!=='empty'&&cell.stage!=='resting'){if(!silent){ctx.toast('Plot full','soil_a');ctx.buzz(20)}return false}
  const chk=ctx.canPlant(cell,cropKey);if(!chk.ok){if(!silent)ctx.toast(chk.reason);return false}
  const giftFree=!!(ctx.S.giftSeeds&&ctx.S.giftSeeds[cropKey]>0),cost=ctx.seedCost(cropKey);if(ctx.S.coins<cost&&!giftFree){if(!silent){ctx.toast(c.name+' \u00b7 '+cost+' coins','coin');ctx.armedSeed='wildflower';ctx.setCurrentSeed('wildflower');ctx.syncArmed();ctx.buzz(20)}return false}
- if(cropKey==='sakura_ajisai'){if(!(ctx.S.packets>0)){if(!silent)ctx.toast('No bee packet yet','flowers');return false}ctx.S.packets--}
+ if(cropKey==='sakura_ajisai'&&!(ctx.S.packets>0)){if(!silent)ctx.toast('No bee packet yet','flowers');return false}
+ if(!ctx.bulkBoy&&!atContact){
+  const cellKey=cell.col+','+cell.row;
+  if(pendingPlantCells.has(cellKey))return true; // already coming
+  const giftHeld=pendingGiftSeeds.get(cropKey)||0;
+  const reserveGift=giftFree&&giftHeld<(ctx.S.giftSeeds[cropKey]||0);
+  if(!reserveGift&&ctx.S.coins-pendingPlantSpend<cost){
+   if(!silent){ctx.toast(c.name+' \u00b7 '+cost+' coins','coin');ctx.buzz(20)}
+   return false}
+  pendingPlantCells.add(cellKey);
+  if(reserveGift)pendingGiftSeeds.set(cropKey,giftHeld+1);
+  else pendingPlantSpend+=cost;
+  let settled=false;
+  const settle=()=>{if(settled)return;settled=true;
+   pendingPlantCells.delete(cellKey);
+   if(reserveGift)pendingGiftSeeds.set(cropKey,
+    Math.max(0,(pendingGiftSeeds.get(cropKey)||1)-1));
+   else pendingPlantSpend=Math.max(0,pendingPlantSpend-cost);
+   ctx.plantInner(cell,cropKey,silent,true)};
+  ctx.pluck(523);ctx.buzz(10);
+  ctx.boyVisit(cell,'plant',cropKey,{
+   validate:()=>!ctx.visitMode
+    &&(cell.stage==='empty'||cell.stage==='resting')
+    &&ctx.canPlant(cell,cropKey).ok
+    &&(reserveGift||ctx.S.coins>=cost
+     ||!!(ctx.S.giftSeeds&&ctx.S.giftSeeds[cropKey]>0))
+    &&(cropKey!=='sakura_ajisai'||ctx.S.packets>0),
+   onContact:settle,onDrop:settle});
+  return true}
+ if(cropKey==='sakura_ajisai')ctx.S.packets--;
  if(giftFree)ctx.S.giftSeeds[cropKey]--;else ctx.S.coins-=cost;ctx.S.grownEver=ctx.S.grownEver||[];if(!ctx.S.grownEver.includes(cropKey))ctx.S.grownEver.push(cropKey);ctx.S.recent=[cropKey,...(ctx.S.recent||[]).filter((x?: any)=>x!==cropKey)].slice(0,12);if(!silent)ctx.setCurrentSeed(cropKey);
  cell.crop=cropKey;cell.stage='sprout';cell.plantedAt=Date.now();cell.harvestsLeft=c.harvests;cell.harvestsUsed=0;delete cell.watered;delete cell.wateredAt;delete cell.morningFine;delete cell.dawnBonus;delete cell.ripeSince;
  const nb=ctx.neighbours(cell);let gf=(ctx.S.cells.length>=50?.85:1)*(ctx.isIrrigated(cell)?.78:1);
@@ -103,9 +156,9 @@ ctx.plantInner = function plantInner(cell?: any,cropKey?: any,silent?: any){if(c
  cell.habitatMet=ctx.SOFT_COND.includes(c.cond)?ctx.conditionMetFor(cell,cropKey):undefined;
  gf*=ctx.habitatFactor(cell,cropKey); // soft habitat: bonus/faster or slower, never fail
  gf=Math.min(1.25,Math.max(.7,gf)); // growth bonus capped +30%
- cell.ripeAt=Date.now()+(ctx.S.proto?c.grow*gf:realGrowMs(c)*gf);ctx.S.goal.planted++;
+ cell.ripeAt=Date.now()+growMsFor(c,gf,devFastActive());ctx.S.goal.planted++;
  const p=cellCentre(cell);ctx.burst(p[0],p[1]-8,0x7ec8e3,5,false);ctx.burst(p[0],p[1]-14,0xa9b75e,5,false);
- if(!ctx.bulkBoy){ctx.pluck(523);ctx.buzz(10);ctx.boyVisit(cell,'plant')}if(!silent)ctx.actionToast('planted',1,0,c.name+' planted \u00b7 ripe '+growLabel(c));if(!ctx.bulkBoy&&!ctx.S.cells.some((x?: any)=>x.stage==='empty'||x.stage==='resting'))ctx.maybeTomorrowCard();
+ if(!silent)ctx.actionToast('planted',1,0,c.name+' planted \u00b7 ripe '+growLabel(c));if(!ctx.bulkBoy&&!ctx.S.cells.some((x?: any)=>x.stage==='empty'||x.stage==='resting'))ctx.maybeTomorrowCard();
  if(!ctx.bulkBoy){track('plant',{crop:cropKey,cost:giftFree?0:cost,plots:ctx.S.cells.length,market:ctx.marketOffer()&&ctx.marketOffer().crop===cropKey?ctx.marketOffer().kind:'none'});ctx.checkGoal();ctx.checkRequest();ctx.updateAnimalPresence(Date.now(),true);ctx.updatePests();ctx.save();ctx.draw()}return true};
 ctx.buyLand = function buyLand(...a: any[]){return ctx.withSaveBatch(()=>ctx.buyLandInner(...a))};
 ctx.buyLandInner = function buyLandInner(choice?: any){const p=ctx.price();if(ctx.S.coins<p){ctx.toast('Sell ripe first','basket');return false}
@@ -124,7 +177,7 @@ ctx.buyLandInner = function buyLandInner(choice?: any){const p=ctx.price();if(ct
  if(ctx.S.cells.length===10&&!ctx.S.a2hsShown&&!(localStorage.getItem('bloom-a2hs') as any)&&!ctx.isStandalone()){ctx.S.a2hsShown=1;try{localStorage.setItem('bloom-a2hs','1')}catch(e: any){}ctx.save();const ask=()=>{if((document.getElementById('discovery') as any).classList.contains('show')||(document.querySelector('.sheet.open') as any)||ctx.picker.classList.contains('open')){setTimeout(ask,1800);return}ctx.openSheet('installSheet')};setTimeout(ask,2200)}
  if(ctx.S.cells.length%7===0)setTimeout(()=>{ctx.S.packets=(ctx.S.packets||0)+1;ctx.save();ctx.toast('+1','sakura_sprout','Seed packet')},2200);if([12,25,50,100].includes(ctx.S.cells.length))setTimeout(()=>ctx.toast('Save garden link','signpost'),3200);ctx.requestPersistentStorage()
  if(lt!=='soil'&&!MILESTONE_MAJOR[ctx.S.cells.length])
-  setTimeout(()=>ctx.toast(lt==='pond'?'Pond: lotus here':lt==='paddy'?'Rice paddy: plant rice here':'Channel: thirsty crops',lt==='pond'?'pond':lt==='paddy'?'paddy':'droplet'),900);
+  setTimeout(()=>ctx.toast(lt==='pond'?'Pond: lotus here':lt==='paddy'?'Rice paddy: plant rice here':'Channel waters nearby soil',lt==='pond'?'pond':lt==='paddy'?'paddy':'droplet'),900);
  ctx.save();ctx.draw();return true};
 }
 

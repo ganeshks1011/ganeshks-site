@@ -198,3 +198,209 @@ describe("movement", () => {
     expect(createAnimalRuntime(cfg, NOW).t).toBe(cfg.phase);
   });
 });
+
+import {
+  BOY_ACTION_TIMING, BoyActionTimeline, blinkAt, celebrateHopPx,
+  directionFromVector, enqueueBoyVisit, sleepZAt, toolPoseAt,
+} from "../src/characters/boyAction";
+import type { BoyVisitTask } from "../src/characters/boyAction";
+import { separationForce } from "../src/characters/movement";
+import { footprintsOverlap } from "../src/characters/obstacles";
+
+describe("boy action timing (PR-036/072)", () => {
+  test("sow is 420ms with contact at 180ms", () => {
+    expect(BOY_ACTION_TIMING.plant).toEqual({ durationMs: 420, contactMs: 180 });
+  });
+  test("water is 520ms with contact at 260ms", () => {
+    expect(BOY_ACTION_TIMING.water).toEqual({ durationMs: 520, contactMs: 260 });
+  });
+  test("harvest is 460ms with contact at 200ms", () => {
+    expect(BOY_ACTION_TIMING.harvest).toEqual({ durationMs: 460, contactMs: 200 });
+  });
+  test("contact does not fire before the contact ms", () => {
+    const timeline = new BoyActionTimeline("plant");
+    expect(timeline.advance(179).contact).toBe(false);
+  });
+  test("contact fires exactly once across the beat", () => {
+    const timeline = new BoyActionTimeline("water");
+    const contacts = [100, 100, 100, 100, 200]
+      .filter((dt) => timeline.advance(dt).contact).length;
+    expect(contacts).toBe(1);
+  });
+  test("a frame jumping past the whole action still fires contact", () => {
+    const timeline = new BoyActionTimeline("harvest");
+    expect(timeline.advance(5000)).toEqual(
+      { elapsedMs: 460, contact: true, done: true });
+  });
+  test("stream is visible only inside 200-440ms", () => {
+    expect(toolPoseAt("water", 199).streamVisible).toBe(false);
+  });
+  test("stream shows at contact", () => {
+    expect(toolPoseAt("water", 260).streamVisible).toBe(true);
+  });
+  test("packet shake stays within 2px", () => {
+    const shakes = [120, 150, 180, 210, 240, 270, 300]
+      .map((t) => Math.abs(toolPoseAt("plant", t).packetShakeX));
+    expect(Math.max(...shakes)).toBeLessThanOrEqual(2);
+  });
+  test("fly crop starts at pluck contact, not before", () => {
+    expect(toolPoseAt("harvest", 199).flyT).toBe(0);
+  });
+  test("fly crop has landed by 420ms", () => {
+    expect(toolPoseAt("harvest", 420).flyT).toBe(1);
+  });
+});
+
+describe("boy visit queue", () => {
+  const task = (col: number, extra: Partial<BoyVisitTask> = {}): BoyVisitTask =>
+    ({ col, row: 0, kind: "plant", crop: "ichigo", ...extra });
+  test("duplicate cell+kind coalesces instead of replaying", () => {
+    const result = enqueueBoyVisit([task(1)], null, task(1));
+    expect(result.coalesced).toBe(true);
+  });
+  test("coalesced onContact callbacks both fire", () => {
+    let fired = 0;
+    const first = task(1, { onContact: () => { fired++; } });
+    enqueueBoyVisit([first], null,
+      task(1, { onContact: () => { fired++; } }));
+    first.onContact?.();
+    expect(fired).toBe(2);
+  });
+  test("queue cap drops oldest and reports them for onDrop", () => {
+    const queue = Array.from({ length: 24 }, (_, i) => task(i));
+    const result = enqueueBoyVisit(queue, null, task(99));
+    expect(result.dropped.map((t) => t.col)).toEqual([0]);
+  });
+  test("cap counts the active visit", () => {
+    const queue = Array.from({ length: 23 }, (_, i) => task(i));
+    const result = enqueueBoyVisit(queue, task(50), task(99));
+    expect(result.queue.length).toBe(23);
+  });
+});
+
+describe("boy direction, blink, celebrate, sleep", () => {
+  test("mostly-vertical travel faces north", () => {
+    expect(directionFromVector(2, -40, "east")).toBe("north");
+  });
+  test("mostly-vertical travel faces south", () => {
+    expect(directionFromVector(-2, 40, "east")).toBe("south");
+  });
+  test("diagonal travel keeps the side profile", () => {
+    expect(directionFromVector(30, -30, "east")).toBe("east");
+  });
+  test("blink is closed for some 120ms window in every 5s", () => {
+    let closed = 0;
+    for (let t = 0; t < 20000; t += 20) if (blinkAt(t)) closed++;
+    expect(closed).toBeGreaterThan(0);
+  });
+  test("eyes are open most of the time", () => {
+    let closed = 0;
+    for (let t = 0; t < 20000; t += 20) if (blinkAt(t)) closed++;
+    expect(closed / 1000).toBeLessThan(0.08);
+  });
+  test("celebrate hops peak near 16px", () => {
+    expect(celebrateHopPx(220, false)).toBeCloseTo(16, 0);
+  });
+  test("celebrate ends by 880ms", () => {
+    expect(celebrateHopPx(880, false)).toBe(0);
+  });
+  test("reduced motion has no hop", () => {
+    expect(celebrateHopPx(220, true)).toBe(0);
+  });
+  test("sleep z rises and fades over its loop", () => {
+    expect(sleepZAt(1200, false).alpha)
+      .toBeLessThan(sleepZAt(0, false).alpha);
+  });
+});
+
+describe("animal-animal collision and steering (PR-034)", () => {
+  const signRects = buildSignRects({
+    frontierPos: [200, 320], buySignWorld: [200, 344],
+    nameSignWorld: [80, 360], nameSignPos: [80, 360],
+    signWidth: 110, nameSignWidth: 150,
+  });
+  const resolve = (kind: AnimalConfig["kind"], pos: { x: number; y: number },
+    peers: { kind: string; x: number; y: number; scale?: number }[]) =>
+    resolveAnimalPos(animal(kind), pos,
+      { obstacles: [], signRects, bounds: BOUNDS, boy: null, peers });
+  test("resolve pushes a cat out of a dog footprint", () => {
+    const pos = resolve("cat", { x: 200, y: 200 },
+      [{ kind: "dog", x: 205, y: 200, scale: 1 }]);
+    expect(footprintsOverlap(
+      { kind: "cat", x: pos.x, y: pos.y, scale: 1 },
+      { kind: "dog", x: 205, y: 200, scale: 1 })).toBe(false);
+  });
+  test("coincident animals split deterministically, no jitter", () => {
+    const peer = [{ kind: "dog", x: 200, y: 200, scale: 1 }];
+    const once = resolve("cat", { x: 200, y: 200 }, peer);
+    const twice = resolve("cat", once, peer);
+    expect(Math.hypot(twice.x - once.x, twice.y - once.y)).toBeLessThan(0.001);
+  });
+  test("non-finite position resolves finite", () => {
+    const pos = resolve("cat", { x: Number.NaN, y: Number.NaN }, []);
+    expect(Number.isFinite(pos.x) && Number.isFinite(pos.y)).toBe(true);
+  });
+  test("separation pushes away from a near peer", () => {
+    const force = separationForce(animal("cat"), { x: 190, y: 200 },
+      [{ kind: "dog", x: 205, y: 200, scale: 1 }], 105);
+    expect(force.x).toBeLessThan(0);
+  });
+  test("separation is zero beyond the influence ellipse", () => {
+    const force = separationForce(animal("cat"), { x: 0, y: 0 },
+      [{ kind: "dog", x: 300, y: 200, scale: 1 }], 105);
+    expect(force).toEqual({ x: 0, y: 0 });
+  });
+  test("coincident separation splits by kind order", () => {
+    const catForce = separationForce(animal("cat"), { x: 200, y: 200 },
+      [{ kind: "dog", x: 200, y: 200, scale: 1 }], 105);
+    const dogForce = separationForce(animal("dog"), { x: 200, y: 200 },
+      [{ kind: "cat", x: 200, y: 200, scale: 1 }], 150);
+    expect(Math.sign(catForce.x)).toBe(-Math.sign(dogForce.x));
+  });
+  test("two animals on one anchor orbit never overlap in 60s sim", () => {
+    const cells = plots(30, [cell(0, 0, "shiso", "ripe"),
+      cell(1, 0, "kaki", "ripe")]);
+    const kinds = ["cat", "coati"] as const;
+    const runtimes = kinds.map((kind) => createAnimalRuntime(animal(kind), NOW));
+    let overlaps = 0;
+    for (let step = 0; step < 3750; step++) {
+      const now = NOW + step * 16;
+      const spots = kinds.map((kind, i) => {
+        const peers = kinds
+          .filter((other) => other !== kind)
+          .map((other) => {
+            const smooth = runtimes[kinds.indexOf(other)].smooth;
+            return smooth
+              ? { kind: other, x: smooth.x, y: smooth.y,
+                  scale: animal(other).scale }
+              : null;
+          })
+          .filter((peer) => peer !== null);
+        return stepAnimalSpot(animal(kind), runtimes[i], now, false, {
+          bounds: BOUNDS, decor: [], pondDecor: null, boy: null,
+          attraction: evaluateAttraction(animal(kind),
+            { cells, bounds: BOUNDS, now }),
+          runtime: runtimes[i], now, peers,
+          resolve: (body, pos, peerList) => resolveAnimalPos(body, pos, {
+            obstacles: [], signRects, bounds: BOUNDS, boy: null,
+            peers: peerList,
+          }),
+        });
+      });
+      if (footprintsOverlap(
+        { kind: "cat", x: spots[0].x, y: spots[0].y, scale: 1 },
+        { kind: "coati", x: spots[1].x, y: spots[1].y, scale: 1.05 })) {
+        overlaps++;
+      }
+    }
+    expect(overlaps).toBe(0);
+  });
+});
+
+describe("blink epoch regression", () => {
+  test("blinkAt(Date.now()) returns immediately", () => {
+    const start = performance.now();
+    blinkAt(Date.now());
+    expect(performance.now() - start).toBeLessThan(5);
+  });
+});

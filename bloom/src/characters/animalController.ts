@@ -21,7 +21,7 @@ import {
   pushOutOfSigns as pushOut, resolveAnimalPos as resolvePos,
 } from "./obstacles";
 import type {
-  AnimalConfig, AnimalFriends, AnimalKind, AnimalPresenceMap,
+  AnimalConfig, AnimalFriends, AnimalKind, AnimalPeer, AnimalPresenceMap,
   AnimalRuntime, AnimalSpot, AttractionResult, CollisionBody, DecorItem,
   GardenBounds, Obstacle, SignRect,
 } from "./types";
@@ -45,6 +45,7 @@ export interface AnimalController {
     pos: { x: number; y: number },
     bounds: GardenBounds,
     decor?: readonly DecorItem[],
+    peers?: readonly AnimalPeer[],
   ): { x: number; y: number };
   animalPosAt(
     cfg: AnimalConfig,
@@ -69,6 +70,7 @@ export interface AnimalController {
 
 function buildAnimalController(ctx: BloomContext): AnimalController {
   const runtimeByKind = new Map<AnimalKind, AnimalRuntime>();
+  const presentKinds = new Set<AnimalKind>();
   const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
   const obstacleCache = new ObstacleCache();
   let destroyed = false;
@@ -97,6 +99,20 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
     pendingTimers.add(timer);
   }
 
+  /** Snapshot of other present animals for separation/collision. */
+  function peersFor(cfg: AnimalConfig): AnimalPeer[] {
+    const peers: AnimalPeer[] = [];
+    for (const other of ANIMALS) {
+      if (other.kind === cfg.kind || !presentKinds.has(other.kind)) continue;
+      const smooth = runtimeByKind.get(other.kind)?.smooth;
+      if (smooth) {
+        peers.push({ kind: other.kind, x: smooth.x, y: smooth.y,
+          scale: other.scale });
+      }
+    }
+    return peers;
+  }
+
   function movementEnv(
     cfg: AnimalConfig,
     bounds: GardenBounds,
@@ -112,7 +128,9 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
       attraction: controller.animalAttraction(cfg, now),
       runtime: runtimeByKind.get(cfg.kind),
       now,
-      resolve: (body, pos) => controller.resolveAnimalPos(body, pos, bounds, decor),
+      peers: peersFor(cfg),
+      resolve: (body, pos, peers) =>
+        controller.resolveAnimalPos(body, pos, bounds, decor, peers),
     };
   }
 
@@ -186,6 +204,8 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
           }
         }
         rt.prevState = att.state;
+        if (att.present) presentKinds.add(cfg.kind);
+        else presentKinds.delete(cfg.kind);
         out[cfg.kind] = att;
       }
       return out;
@@ -218,12 +238,15 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
       return pushOut(body, x, y, controller.animalSignRects());
     },
 
-    resolveAnimalPos(body, pos, bounds, decor): { x: number; y: number } {
+    resolveAnimalPos(body, pos, bounds, decor, peers): { x: number; y: number } {
+      const cfg = ANIMALS.find((animal) => animal.kind === body.kind);
       return resolvePos(body, pos, {
         obstacles: controller.animalObstacles(decor),
         signRects: controller.animalSignRects(),
         bounds,
         boy: ctx.boy ? { x: ctx.boy.x, y: ctx.boy.y } : null,
+        // Default: every other present animal is a footprint.
+        peers: peers ?? (cfg ? peersFor(cfg) : []),
       });
     },
 
@@ -232,6 +255,7 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
     },
 
     animalSpot(cfg, now, bounds, pondDecor, decor): AnimalSpot {
+      presentKinds.add(cfg.kind);
       const rt = runtime(cfg, now);
       return stepAnimalSpot(cfg, rt, now, ctx.reduced,
         movementEnv(cfg, bounds, pondDecor, decor, now));
@@ -243,6 +267,7 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
 
     resetRuntime(): void {
       runtimeByKind.clear();
+      presentKinds.clear();
       obstacleCache.clear();
       for (const timer of pendingTimers) clearTimeout(timer);
       pendingTimers.clear();
@@ -293,7 +318,8 @@ export function registerAnimalController(ctx: BloomContext): void {
     pos: { x: number; y: number },
     bounds: GardenBounds,
     decor?: readonly DecorItem[],
-  ) => controller.resolveAnimalPos(body, pos, bounds, decor);
+    peers?: readonly AnimalPeer[],
+  ) => controller.resolveAnimalPos(body, pos, bounds, decor, peers);
   ctx.animalPosAt = (
     cfg: AnimalConfig,
     t: number,
@@ -373,8 +399,9 @@ export class AnimalControllerImpl extends ControllerBase
     pos: { x: number; y: number },
     bounds: GardenBounds,
     decor?: readonly DecorItem[],
+    peers?: readonly AnimalPeer[],
   ): { x: number; y: number } {
-    return this.inner.resolveAnimalPos(body, pos, bounds, decor);
+    return this.inner.resolveAnimalPos(body, pos, bounds, decor, peers);
   }
   animalPosAt(
     cfg: AnimalConfig,

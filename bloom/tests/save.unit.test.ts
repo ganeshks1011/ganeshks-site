@@ -88,14 +88,14 @@ describe("repository", () => {
     }));
     expect(new GardenRepository(storage).load().active.state.coins).toBe(55);
   });
-  test("corrupt gardens falls back to mirror with explicit error", () => {
+  test("corrupt gardens preserves bytes, mirror garden in memory, error explicit", () => {
     const storage = new MemoryStorageAdapter();
     storage.set(GARDENS_KEY, "{not json");
     storage.set(LEGACY_MIRROR_KEY, JSON.stringify(legacyV2Save()));
     const result = new GardenRepository(storage).load();
     expect(result.errors.length).toBeGreaterThan(0);
   });
-  test("corrupt everything starts fresh, errors reported", () => {
+  test("corrupt everything: fresh in memory, blocked recovery, errors reported", () => {
     const storage = new MemoryStorageAdapter();
     storage.set(GARDENS_KEY, "{not json");
     storage.set(LEGACY_MIRROR_KEY, "{also not json");

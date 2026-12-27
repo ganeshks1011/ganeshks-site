@@ -11,60 +11,77 @@ import { cellType } from "../state/land";
 import { ANIMALS } from "../characters/catalog";
 import { encodeVisitSnapshot, encodeBackupHash } from "./codec";
 import { PIXEL_MAPS } from "../characters/pixelSprites";
-import { track } from "../systems/analytics";
+import { trackSafely } from "../analytics/safety";
 
 export function registerSharePostcard(ctx: BloomContext): void {
 ctx.shareLink = function shareLink(hash?: any){return location.origin+location.pathname+hash};
-ctx.shareText = async function shareText(title?: any,text?: any,url?: any,copied?: any){if(navigator.share){try{await navigator.share({title,text,url});return}catch(e: any){}}
+ctx.shareText = async function shareText(title?: any,text?: any,url?: any,copied?: any){if(navigator.share){try{await navigator.share({title,text,url});return}catch(e: any){if(e&&e.name==='AbortError')return}}
  if(navigator.clipboard){try{await navigator.clipboard.writeText(url);ctx.toast(copied||'Link copied');return}catch(e: any){}}
  ctx.toast('Copy failed. Try save a file instead','signpost')};
 ctx.visitSnapshot = function visitSnapshot(){return{v:4,name:ctx.gardenName(),n:ctx.nonce(),land:ctx.S.cells.length,
  cells:ctx.S.cells.map((c?: any)=>[c.col,c.row,c.crop,c.stage,cellType(c)]),
  species:[...new Set(ctx.S.cells.map((c?: any)=>c.crop).filter(Boolean))].length}};
 ctx.visitLink = function visitLink(){return ctx.shareLink('#v='+encodeVisitSnapshot(ctx.visitSnapshot()))};
-ctx.encodeBackupHash = async function encodeBackupHash(state?: any){return encodeBackupHash(state||ctx.S)};
+ctx.encodeBackupHash = async function encodeBackup(state?: any){return encodeBackupHash(state||ctx.S)};
 ctx.loadQrCode = function loadQrCode(){
  if(window.qrcode)return Promise.resolve(window.qrcode);
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise((resolve?: any,reject?: any)=>{
   const sc=(document.createElement('script') as any);
-  sc.src='qr.js?v=b20261226-31';sc.async=true;
-  sc.onload=()=>window.qrcode?resolve(window.qrcode):reject(new Error('QR unavailable'));
-  sc.onerror=()=>reject(new Error('QR unavailable'));
+  sc.src='qr.js?v=b20261226-32';sc.async=true;
+  sc.onload=()=>{if(window.qrcode)resolve(window.qrcode);
+   else{ctx.qrLoadPromise=null;sc.remove();reject(new Error('QR unavailable'))}};
+  sc.onerror=()=>{ctx.qrLoadPromise=null;sc.remove();
+   reject(new Error('QR unavailable'))};
   document.head.appendChild(sc)});
  return ctx.qrLoadPromise};
 ctx.drawQrCode = function drawQrCode(g?: any,url?: any,x?: any,y?: any,size?: any){
  if(!window.qrcode)return null;
  const qr=window.qrcode(0,'M');qr.addData(url,'Byte');qr.make();
  const count=qr.getModuleCount(),quiet=4,total=count+quiet*2;
- const scale=Math.max(1,Math.floor(size/total)),drawn=scale*total;
+ const scale=Math.floor(size/total);if(scale<3)return null;
+ const drawn=scale*total;
  const ox=x+Math.floor((size-drawn)/2),oy=y+Math.floor((size-drawn)/2);
  g.fillStyle='#ffffff';g.fillRect(ox,oy,drawn,drawn);
  g.fillStyle='#1f150f';
  for(let r=0;r<count;r++)for(let c=0;c<count;c++)
   if(qr.isDark(r,c))g.fillRect(ox+(c+quiet)*scale,oy+(r+quiet)*scale,scale,scale);
  return{modules:count,scale,drawn}};
+let postcardSeq=0;
 ctx.postcard = function postcard(){
+ if(ctx.visitMode){ctx.toast('Visiting '+ctx.gardenName(),'signpost');return}
+ const seq=++postcardSeq;
  const name=ctx.gardenName(),url=ctx.visitLink(),cv2=(document.createElement('canvas') as any);
+ const prevObjectUrl=ctx.postcardState?ctx.postcardState.objectUrl:null;
+ ctx.postcardState={blob:null,objectUrl:null,visitUrl:url,name,qrModules:0,scene:null};
  cv2.width=1080;cv2.height=1350;const g=cv2.getContext('2d');
  g.fillStyle='#849b49';g.fillRect(0,0,1080,1350);
- const finish=()=>{ // show the drawn canvas at once; PNG encode can take
+ const finish=(failed?: any)=>{ // show the drawn canvas at once; PNG encode can take
    // seconds on slow devices, so the share blob finishes in background
    const img=(document.getElementById('postcardPreview') as any);
    const old=(document.getElementById('postcardCanvas') as any);if(old)old.remove();
    cv2.id='postcardCanvas';cv2.setAttribute('role','img');
-   cv2.setAttribute('aria-label','Garden postcard preview');
+   cv2.setAttribute('aria-label','Garden postcard preview: '+name);
    img.style.display='none';img.parentNode.insertBefore(cv2,img);
    (document.getElementById('postcardTitle') as any).textContent=name;
-   (document.getElementById('postcardLinkText') as any).textContent='Scan to visit · ganeshks.com/bloom';
+   (document.getElementById('postcardLinkText') as any).textContent=failed?
+    'Postcard failed. Share the visit link instead.':'Scan to visit · ganeshks.com/bloom';
   const shareBtn=(document.getElementById('postcardShareBtn') as any),
    dlBtn=(document.getElementById('postcardDownloadBtn') as any);
-  shareBtn.disabled=true;dlBtn.disabled=true;shareBtn.textContent='Making\u2026';dlBtn.textContent='Making\u2026'; // until the PNG blob lands
+  if(failed){shareBtn.disabled=false;dlBtn.disabled=true;
+   shareBtn.textContent='Share link';dlBtn.textContent='No image'}
+  else{shareBtn.disabled=true;dlBtn.disabled=true;
+   shareBtn.textContent='Making\u2026';dlBtn.textContent='Making\u2026'} // until the PNG blob lands
    ctx.openSheet('postcardSheet');
-   track('postcard_preview',{qr:!!(ctx.postcardState&&ctx.postcardState.qrModules),
+   trackSafely('postcard_preview',{qr:!!(ctx.postcardState&&ctx.postcardState.qrModules),
     qr_modules:ctx.postcardState?ctx.postcardState.qrModules||0:0,url_length:url.length});
-   cv2.toBlob((b?: any)=>{if(!b)return;
-    if(ctx.postcardState&&ctx.postcardState.objectUrl)URL.revokeObjectURL(ctx.postcardState.objectUrl);
+   if(failed)return;
+   cv2.toBlob((b?: any)=>{if(seq!==postcardSeq)return;
+    if(!b){shareBtn.disabled=false;dlBtn.disabled=true;
+     shareBtn.textContent='Share link';dlBtn.textContent='No image';
+     (document.getElementById('postcardLinkText') as any).textContent=
+      'Postcard failed. Share the visit link instead.';return}
+    if(prevObjectUrl)URL.revokeObjectURL(prevObjectUrl);
     const objectUrl=URL.createObjectURL(b);
     ctx.postcardState={blob:b,objectUrl,visitUrl:url,name,qrModules:ctx.postcardState?ctx.postcardState.qrModules:0,scene:ctx.postcardState?ctx.postcardState.scene:null};
     shareBtn.disabled=false;dlBtn.disabled=false;shareBtn.textContent='Share';dlBtn.textContent='Download';
@@ -187,17 +204,20 @@ ctx.postcard = function postcard(){
    drawSprite('sakura_sprout',p[0]-(w/2-34)/scale,p[1]+(h/2-6)/scale,34/scale);
    g.fillStyle='#35241f';g.textAlign='center';
    let fs=Math.round(h*.42);g.font='900 '+fs+'px system-ui';
-   while(fs>20&&g.measureText(name).width>w-92){fs-=2;g.font='900 '+fs+'px system-ui'}
+   while(fs>12&&g.measureText(name).width>w-92){fs-=2;g.font='900 '+fs+'px system-ui'}
    g.fillText(name,sx+22,sy-h/2+fs*.36)}});
   ents.sort((p?: any,q?: any)=>p.y-q.y).forEach((e?: any)=>e.draw());
   // Footer: name, species, brand, QR corner.
   g.fillStyle='rgba(246,229,189,.97)';g.fillRect(0,1010,1080,340);
   g.fillStyle='#263b2c';g.textAlign='left';
   let fs=72;g.font='900 '+fs+'px system-ui';
-  while(fs>34&&g.measureText(name).width>610){fs-=4;g.font='900 '+fs+'px system-ui'}
+  while(fs>26&&g.measureText(name).width>610){fs-=4;g.font='900 '+fs+'px system-ui'}
   g.fillText(name,64,1106);
   const species=[...new Set(ctx.S.cells.map((c?: any)=>c.crop).filter((k?: any)=>k&&CROPS[k]))].map((k?: any)=>CROPS[k].name);
-  g.font='38px system-ui';g.fillText(species.slice(0,3).join(' \u00b7 '),64,1172);
+  const speciesLine=species.slice(0,3).join(' \u00b7 ');
+  let sfs=38;g.font=sfs+'px system-ui';
+  while(sfs>24&&g.measureText(speciesLine).width>610){sfs-=2;g.font=sfs+'px system-ui'}
+  g.fillText(speciesLine,64,1172);
   g.font='900 34px system-ui';g.fillStyle='#405535';
   g.fillText('Bloom \u00b7 a small garden',64,1236);
   g.font='900 36px system-ui';g.fillText('Scan to visit',64,1292);
@@ -216,28 +236,31 @@ ctx.postcard = function postcard(){
  const loads=Promise.all([ctx.loadQrCode().catch(()=>null),
   ...[0,5,...ctx.neededTiers().map((t?: any)=>1+t)].map(ctx.loadAtlas)]);
  Promise.race([loads,new Promise((r?: any)=>setTimeout(r,4000))])
-  .then(()=>{try{drawCard()}catch(e: any){try{finish()}catch(e2: any){}}})};
+  .then(()=>{try{drawCard()}catch(e: any){try{finish(true)}catch(e2: any){}}})};
 }
 
 export function initSharePostcard(ctx: BloomContext): BloomModule {
 ctx.qrLoadPromise = null;
 ctx.postcardState = null;
 (document.getElementById('postcardShareBtn') as any).onclick=async()=>{
- if(!ctx.postcardState||!ctx.postcardState.blob)return;
+ if(!ctx.postcardState||!ctx.postcardState.visitUrl)return;
+ if(!ctx.postcardState.blob){trackSafely('share',{kind:'postcard_visit_link'});
+  ctx.shareText(ctx.postcardState.name,'Visit '+ctx.postcardState.name,
+   ctx.postcardState.visitUrl,'Visit link copied');return}
  const f: any=new File([ctx.postcardState.blob],'bloom-postcard.png',{type:'image/png'});
- track('share',{kind:'postcard'});
+ trackSafely('share',{kind:'postcard'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){
   try{await navigator.share({files:[f],title:ctx.postcardState.name,
-   text:'Visit '+ctx.postcardState.name+' \u00b7 Bloom',url:ctx.postcardState.visitUrl});return}catch(e: any){}}
+   text:'Visit '+ctx.postcardState.name+' \u00b7 Bloom',url:ctx.postcardState.visitUrl});return}catch(e: any){if(e&&e.name==='AbortError')return}}
  ctx.shareText(ctx.postcardState.name,'Visit '+ctx.postcardState.name,ctx.postcardState.visitUrl,'Visit link copied')};
 (document.getElementById('postcardDownloadBtn') as any).onclick=()=>{
  if(!ctx.postcardState||!ctx.postcardState.objectUrl)return;
  const a=(document.createElement('a') as any);a.href=ctx.postcardState.objectUrl;
- a.download='bloom-postcard.png';a.click();track('postcard_download',{});
+ a.download='bloom-postcard.png';a.click();trackSafely('postcard_download',{});
  ctx.toast('Postcard saved','sakura_tree')};
 (document.getElementById('postcardCopyBtn') as any).onclick=()=>{
  if(!ctx.postcardState||!ctx.postcardState.visitUrl)return;
- track('share',{kind:'postcard_visit_link'});
+ trackSafely('share',{kind:'postcard_visit_link'});
  ctx.shareText(ctx.postcardState.name,'Visit '+ctx.postcardState.name,
   ctx.postcardState.visitUrl,'Visit link copied')};
   return { destroy: () => ctx.destroyListeners("save/sharePostcard") };
