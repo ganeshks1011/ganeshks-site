@@ -76,7 +76,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const save = { ...get().save, stage, started: true };
     persistSave(save);
     set({
-      save, stage, spawn, spawnYaw, interactables: [], nearestInteractable: null,
+      save, stage, spawn: [spawn[0], spawn[1], spawn[2]], spawnYaw, interactables: [], nearestInteractable: null,
       counterLabel: "", kingSpeech: "", paused: false, showChapters: false,
     });
   },

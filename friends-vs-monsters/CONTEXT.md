@@ -48,3 +48,39 @@ keeps name, resets money/pets/land/chapters, elephant free again.
 Lessons: version every deploy and show it; movement must never be
 input-locked by banners/state; pets never collide with the player;
 spawn points clear of colliders; test touch in every stage.
+
+## Chapter 3 design (Bujji, Dec 26, 2026 evening)
+Bujji: "You add the objectives that matches the game." Objectives HUD
+must match each step, in order:
+1. Sled boat through snow to Gummy the penguin's house (Gummy is our
+   friend). Objective: "Ride the sled boat to Gummy's house."
+2. Gummy gives a quick tour, about 20 seconds, then the doorbell
+   rings. Objective: "Follow Gummy's tour."
+3. Evil ice cream truck driver at the door (not scary, no jump
+   scares). Run upstairs, take a good look at the rooms.
+   Objective: "Run upstairs and search the rooms."
+4. Find the window, escape the bad guys.
+   Objective: "Escape through the window."
+5. Steal the ice cream truck; crazy parkours the player can do,
+   Gummy drives. Objective: "Parkour with the truck. Follow Gummy
+   driving." Fall = gentle respawn, no punishment.
+6. Drive to the police station. Objective: "Find a Calvin Moore
+   potion."
+7. Potion is in a vent; screwdriver in the sleeping policeman's
+   hand; sneak, take screwdriver, open vent, get potion.
+   Objectives: "Find the screwdriver." / "Open the vent." /
+   "Take the Calvin Moore potion."
+8. Potion destroys the ice cream truck (fun splash/poof, not a
+   scary explosion). Objective: "Use the potion on the ice cream
+   truck."
+9. Abandoned building to find parents (Bujji's parents, "mine and
+   both"), find them, Chapter 3 complete, Chapter 4 locked teaser.
+   Objective: "Find your parents in the abandoned building."
+Unlock after Chapter 2 boss (ch2Done) or chapter select; shared save
+(name/money/pets) carries. Easy first, then harder parkour. Existing
+touch joystick/JUMP/USE only, no new buttons.
+Movement lesson Dec 26: pointer-event-only joystick left Bujji unable
+to move on his real iPad ("Good elephant but I still can't move").
+Raw touch events with window tracking by identifier (v10 pattern) are
+mandatory for joystick, buttons and camera. Synthetic PointerEvent
+e2e hid it; e2e must use raw CDP touch.

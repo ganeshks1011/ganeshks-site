@@ -35,6 +35,15 @@ export function Player({ speedFactorAt, firstPerson = false }: PlayerProps) {
   const spawnYaw = useGameStore((state) => state.spawnYaw);
   const stage = useGameStore((state) => state.stage);
 
+  // Same-stage respawn (truck parkour checkpoint, restart): RigidBody
+  // position prop only applies on mount, so teleport the body here.
+  useEffect(() => {
+    const rigidBody = body.current;
+    if (!rigidBody) return;
+    rigidBody.setTranslation({ x: spawn[0], y: spawn[1], z: spawn[2] }, true);
+    rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+  }, [spawn]);
+
   useEffect(() => {
     input.cameraYaw = spawnYaw;
     input.moveX = 0;
@@ -44,15 +53,20 @@ export function Player({ speedFactorAt, firstPerson = false }: PlayerProps) {
 
   useEffect(() => {
     const keys = new Set<string>();
+    let keyboardDriving = false;
     const applyKeys = () => {
       const forward = keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0;
       const back = keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0;
       const left = keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0;
       const right = keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0;
+      // Only zero movement the keyboard itself set; never cancel a
+      // held touch joystick (iPad movement lesson).
       if (forward || back || left || right) {
+        keyboardDriving = true;
         input.moveZ = forward - back;
         input.moveX = right - left;
-      } else if (!input.sprayHeld) {
+      } else if (keyboardDriving) {
+        keyboardDriving = false;
         input.moveZ = 0;
         input.moveX = 0;
       }

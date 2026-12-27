@@ -1,5 +1,5 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { GAME_VERSION, LAND_MAX, MODEL_PATHS } from "../constants";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { GAME_VERSION, LAND_MAX, MODEL_PATHS, STAGE_SPAWNS } from "../constants";
 import { input, queueJump, queueUse } from "../input";
 import { useGameStore } from "../store";
 
@@ -40,16 +40,11 @@ export function Hud() {
   const joystickId = useRef<number | null>(null);
   const joystickCenter = useRef<readonly [number, number]>([0, 0]);
 
-  const joystickDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    joystickId.current = event.pointerId; // newest touch takes over
-    const rect = event.currentTarget.getBoundingClientRect();
-    joystickCenter.current = [rect.left + rect.width / 2, rect.top + rect.height / 2];
-    joystickMove(event);
-  };
-  const joystickMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (joystickId.current !== event.pointerId) return;
-    let dx = event.clientX - joystickCenter.current[0];
-    let dy = event.clientY - joystickCenter.current[1];
+  const joystickElement = useRef<HTMLDivElement>(null);
+
+  const applyJoystick = (clientX: number, clientY: number) => {
+    let dx = clientX - joystickCenter.current[0];
+    let dy = clientY - joystickCenter.current[1];
     const length = Math.hypot(dx, dy);
     if (length > JOYSTICK_RADIUS_PX) {
       dx = (dx / length) * JOYSTICK_RADIUS_PX;
@@ -61,19 +56,78 @@ export function Hud() {
     input.moveX = Math.abs(moveX) < JOYSTICK_DEADZONE ? 0 : moveX;
     input.moveZ = Math.abs(moveZ) < JOYSTICK_DEADZONE ? 0 : moveZ;
   };
-  const joystickEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (joystickId.current !== event.pointerId) return;
+  const releaseJoystick = () => {
     joystickId.current = null;
     setThumb([0, 0]);
     input.moveX = 0;
     input.moveZ = 0;
+  };
+  const grabJoystick = (id: number, clientX: number, clientY: number) => {
+    joystickId.current = id; // newest touch takes over (v10 lesson)
+    const rect = joystickElement.current?.getBoundingClientRect();
+    if (rect) joystickCenter.current = [rect.left + rect.width / 2, rect.top + rect.height / 2];
+    applyJoystick(clientX, clientY);
+  };
+
+  // Raw touch events, not pointer events: v10 proved raw touch on
+  // Bujji's iPad; pointer-only joystick left him unable to move in
+  // the refactor (Dec 26 playtest). Window-level move/end tracking by
+  // touch identifier, non-passive so preventDefault stops iOS scroll
+  // and gesture takeover. Pointer path kept for mouse/pen only.
+  useEffect(() => {
+    const element = joystickElement.current;
+    if (!element) return;
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      event.preventDefault();
+      grabJoystick(touch.identifier, touch.clientX, touch.clientY);
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      for (const touch of Array.from(event.changedTouches)) {
+        if (touch.identifier !== joystickId.current) continue;
+        event.preventDefault();
+        applyJoystick(touch.clientX, touch.clientY);
+      }
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      for (const touch of Array.from(event.changedTouches)) {
+        if (touch.identifier === joystickId.current) releaseJoystick();
+      }
+    };
+    element.addEventListener("touchstart", onTouchStart, { passive: false });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd);
+    window.addEventListener("touchcancel", onTouchEnd);
+    return () => {
+      element.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, [stage]);
+
+  const joystickDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch") return; // raw touch path owns touch
+    event.currentTarget.setPointerCapture(event.pointerId);
+    grabJoystick(event.pointerId, event.clientX, event.clientY);
+  };
+  const joystickMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch") return;
+    if (joystickId.current !== event.pointerId) return;
+    applyJoystick(event.clientX, event.clientY);
+  };
+  const joystickEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch") return;
+    if (joystickId.current !== event.pointerId) return;
+    releaseJoystick();
   };
 
   const startWorld = () => {
     const name = nameDraft.trim() || "Friend";
     store.getState().patchSave({ name });
     const resumeStage = save.started && save.stage !== "title" ? save.stage : "world";
-    store.getState().goToStage(resumeStage, [0, 1.2, 6]);
+    store.getState().goToStage(resumeStage, STAGE_SPAWNS[resumeStage]);
   };
 
   if (stage === "title") {
@@ -183,6 +237,7 @@ export function Hud() {
       )}
 
       <div
+        ref={joystickElement}
         role="application"
         aria-label="Move joystick"
         onPointerDown={joystickDown}
@@ -197,7 +252,7 @@ export function Hud() {
       >
         <div style={{
           position: "absolute", left: "50%", top: "50%", width: 58, height: 58,
-          borderRadius: "50%", background: "rgba(90,180,240,0.95)",
+          borderRadius: "50%", background: "rgba(90,180,240,0.95)", pointerEvents: "none",
           transform: `translate(calc(-50% + ${thumb[0]}px), calc(-50% + ${thumb[1]}px))`,
         }} />
       </div>
@@ -206,7 +261,8 @@ export function Hud() {
         <button
           type="button"
           style={{ ...bigButton, background: "#2e9e5b", width: 96, height: 96, borderRadius: "50%" }}
-          onPointerDown={(event) => { event.preventDefault(); queueJump(); }}
+          onTouchStart={() => { queueJump(); }}
+          onPointerDown={(event) => { if (event.pointerType === "touch") return; event.preventDefault(); queueJump(); }}
         >
           JUMP
         </button>
@@ -216,7 +272,14 @@ export function Hud() {
             ...bigButton, width: 96, height: 96, borderRadius: "50%",
             background: nearest || fighting ? "#e0684a" : "rgba(90,107,120,0.75)",
           }}
+          onTouchStart={() => {
+            if (fighting) input.sprayHeld = true;
+            queueUse();
+          }}
+          onTouchEnd={() => { input.sprayHeld = false; }}
+          onTouchCancel={() => { input.sprayHeld = false; }}
           onPointerDown={(event) => {
+            if (event.pointerType === "touch") return;
             event.preventDefault();
             if (fighting) input.sprayHeld = true;
             queueUse();
@@ -304,9 +367,24 @@ function ChapterSelect({ onClose }: { onClose: () => void }) {
             {save.ch2Done ? "Replay" : "Start"}
           </button>
         </div>
+        <div style={{ ...card, filter: save.ch2Done ? "none" : "grayscale(0.9)", opacity: save.ch2Done ? 1 : 0.75 }}>
+          <strong>Chapter 3 {save.ch2Done ? "" : "(locked)"}</strong>
+          <span>{save.ch2Done ? "Gummy, the sled boat and the ice cream truck." : "Beat the Monster King in Chapter 2."}</span>
+          <button
+            type="button"
+            disabled={!save.ch2Done}
+            style={{ ...bigButton, background: save.ch2Done ? "#2e9e5b" : "#8a9aa6" }}
+            onClick={() => {
+              if (save.ch3Done) store.getState().patchSave({ ch3Step: 0, ch3Done: false });
+              store.getState().goToStage("snow", STAGE_SPAWNS.snow);
+            }}
+          >
+            {save.ch3Done ? "Replay" : "Start"}
+          </button>
+        </div>
         <div style={{ ...card, filter: "grayscale(0.9)", opacity: 0.75 }}>
-          <strong>Chapter 3 (locked)</strong>
-          <span>Bujji designs it next. This refactor is its home.</span>
+          <strong>Chapter 4 (locked)</strong>
+          <span>Bujji designs it next.</span>
         </div>
       </div>
       <button type="button" style={{ ...bigButton, background: "#b03a3a" }} onClick={() => store.getState().setConfirmRestart(true)}>

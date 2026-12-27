@@ -3,8 +3,8 @@ import * as THREE from "three";
 import { Canvas } from "@react-three/fiber";
 import { Environment, useGLTF } from "@react-three/drei";
 import { Physics } from "@react-three/rapier";
-import { MODEL_PATHS, type StageName } from "./constants";
-import { playerPosition } from "./input";
+import { MODEL_PATHS, STAGE_SPAWNS, type StageName } from "./constants";
+import { input, playerPosition } from "./input";
 import { useGameStore } from "./store";
 import { CameraRig } from "./components/CameraRig";
 import { Hud } from "./components/Hud";
@@ -17,6 +17,9 @@ import {
   BossStage, ChaseStage, IslandStage, LagoonStage, MuseumStage, TempleStage,
   lagoonSpeedFactor,
 } from "./stages/chapter2";
+import {
+  BuildingStage, PoliceStage, SnowStage, TruckStage,
+} from "./stages/chapter3";
 
 // Preload every model at boot so stage changes never suspend movement.
 for (const url of Object.values(MODEL_PATHS)) {
@@ -24,7 +27,7 @@ for (const url of Object.values(MODEL_PATHS)) {
 }
 
 const FIRST_PERSON_STAGES: ReadonlySet<StageName> = new Set(["fight", "bank", "boss"]);
-const INDOOR_STAGES: ReadonlySet<StageName> = new Set(["inside", "bank", "temple", "museum"]);
+const INDOOR_STAGES: ReadonlySet<StageName> = new Set(["inside", "bank", "temple", "museum", "police", "building"]);
 
 function StageScene({ stage }: { stage: StageName }) {
   switch (stage) {
@@ -40,6 +43,10 @@ function StageScene({ stage }: { stage: StageName }) {
     case "lagoon": return <LagoonStage />;
     case "museum": return <MuseumStage />;
     case "boss": return <BossStage />;
+    case "snow": return <SnowStage />;
+    case "truck": return <TruckStage />;
+    case "police": return <PoliceStage />;
+    case "building": return <BuildingStage />;
     default: return <WorldStage />;
   }
 }
@@ -53,7 +60,7 @@ export function App() {
     <div style={{ position: "relative", height: "100%" }}>
       <Canvas
         shadows
-        dpr={[1, 1.75]}
+        dpr={[1, 1.5]}
         camera={{ fov: 58, near: 0.1, far: 220, position: [0, 4, 14] }}
         gl={{
           antialias: true,
@@ -68,12 +75,9 @@ export function App() {
           debugWindow.__FVM_NEXT = {
             store: useGameStore,
             playerPosition,
+            input,
             goToStage: (name: StageName) => {
-              const spawns: Partial<Record<StageName, readonly [number, number, number]>> = {
-                inside: [0, 1.2, 4], chase: [0, 1.2, 16], lagoon: [0, 1.2, 12],
-                museum: [0, 1.2, 8], boss: [0, 1.2, 10],
-              };
-              useGameStore.getState().goToStage(name, spawns[name] ?? [0, 1.2, 8]);
+              useGameStore.getState().goToStage(name, STAGE_SPAWNS[name]);
             },
           };
         }}
@@ -85,7 +89,7 @@ export function App() {
           intensity={indoor ? 1.2 : 2.65}
           color="#fff2dd"
           castShadow
-          shadow-mapSize={[1536, 1536]}
+          shadow-mapSize={[1024, 1024]}
           shadow-camera-left={-34}
           shadow-camera-right={34}
           shadow-camera-top={34}

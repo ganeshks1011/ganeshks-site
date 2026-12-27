@@ -8,7 +8,7 @@ import { cpSync, readFileSync, writeFileSync, rmSync, existsSync } from "node:fs
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const BUILD_VERSION = 1;
+export const BUILD_VERSION = 3;
 const root = dirname(fileURLToPath(import.meta.url));
 
 execFileSync("npx", ["vite", "build"], { cwd: root, stdio: "inherit" });

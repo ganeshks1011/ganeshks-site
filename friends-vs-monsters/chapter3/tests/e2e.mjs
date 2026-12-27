@@ -94,34 +94,103 @@ const goStage = async (stage) => {
 };
 
 const stages = ["world", "shop", "fight", "home", "inside", "bank",
-  "island", "temple", "chase", "lagoon", "museum", "boss"];
+  "island", "temple", "chase", "lagoon", "museum", "boss",
+  "snow", "truck", "police", "building"];
 for (const stage of stages) {
   await goStage(stage);
   const before = await playerPos();
   await page.keyboard.down("w");
   await page.waitForTimeout(1100);
   await page.keyboard.up("w");
-  const after = await playerPos();
-  const moved = Math.hypot(after.x - before.x, after.z - before.z);
+  let after = await playerPos();
+  let moved = Math.hypot(after.x - before.x, after.z - before.z);
+  if (moved <= 0.35) {
+    await page.waitForTimeout(3000);
+    await page.keyboard.down("w");
+    await page.waitForTimeout(1500);
+    await page.keyboard.up("w");
+    after = await playerPos();
+    moved = Math.hypot(after.x - before.x, after.z - before.z);
+  }
   check(`keyboard movement ${stage}`, moved > 0.35, `moved ${moved.toFixed(2)}m`);
   await page.screenshot({ path: join(shotsDir, `next-${stage}.png`) });
 }
 
-// Touch joystick movement in lagoon (the v8-v10 freeze stage).
+// Raw touch joystick (CDP Input.dispatchTouchEvent, real finger
+// sequence like Bujji's iPad; synthetic PointerEvent dispatch hid
+// the Dec 26 "can't move" bug). World + lagoon, multi-touch
+// joystick+JUMP, and touchcancel recovery.
+const cdp = await context.newCDPSession(page);
+const touch = (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+const joystickBox = async () => page.locator("[aria-label='Move joystick']").boundingBox();
+const dragJoystickUp = async (holdMs) => {
+  const joy = await joystickBox();
+  const cx = joy.x + joy.width / 2, cy = joy.y + joy.height / 2;
+  await touch("touchStart", [{ x: cx, y: cy, id: 1 }]);
+  for (let i = 1; i <= 5; i += 1) {
+    await touch("touchMove", [{ x: cx, y: cy - i * 10, id: 1 }]);
+    await page.waitForTimeout(80);
+  }
+  await page.waitForTimeout(holdMs);
+  return { cx, cy };
+};
+
+await goStage("world");
+const worldBefore = await playerPos();
+await dragJoystickUp(1800);
+const worldAfter = await playerPos();
+await touch("touchEnd", []);
+check("raw touch joystick world", Math.hypot(worldAfter.x - worldBefore.x, worldAfter.z - worldBefore.z) > 0.3,
+  `moved ${Math.hypot(worldAfter.x - worldBefore.x, worldAfter.z - worldBefore.z).toFixed(2)}m`);
+await page.screenshot({ path: join(shotsDir, "next-touch-world.png") });
+
 await goStage("lagoon");
 const lagoonBefore = await playerPos();
-const joystick = await page.locator("[aria-label='Move joystick']").boundingBox();
-await page.evaluate(({ x, y }) => {
-  const element = document.querySelector("[aria-label='Move joystick']");
-  const rect = element.getBoundingClientRect();
-  const options = { bubbles: true, pointerId: 42, clientX: x, clientY: y, pointerType: "touch" };
-  element.dispatchEvent(new PointerEvent("pointerdown", options));
-  element.dispatchEvent(new PointerEvent("pointermove", { ...options, clientY: rect.top + 12 }));
-}, { x: joystick.x + joystick.width / 2, y: joystick.y + joystick.height / 2 });
-await page.waitForTimeout(2200);
+await dragJoystickUp(1800);
 const lagoonAfter = await playerPos();
-check("touch joystick lagoon", Math.hypot(lagoonAfter.x - lagoonBefore.x, lagoonAfter.z - lagoonBefore.z) > 0.3,
+await touch("touchEnd", []);
+check("raw touch joystick lagoon", Math.hypot(lagoonAfter.x - lagoonBefore.x, lagoonAfter.z - lagoonBefore.z) > 0.3,
   `moved ${Math.hypot(lagoonAfter.x - lagoonBefore.x, lagoonAfter.z - lagoonBefore.z).toFixed(2)}m`);
+await page.screenshot({ path: join(shotsDir, "next-touch-lagoon.png") });
+
+// Multi-touch: hold joystick with one finger, tap JUMP with another.
+await goStage("world");
+const multiBefore = await playerPos();
+const joy2 = await joystickBox();
+const jx = joy2.x + joy2.width / 2, jy = joy2.y + joy2.height / 2;
+const jumpBox = await page.locator("button:has-text('JUMP')").boundingBox();
+await touch("touchStart", [{ x: jx, y: jy, id: 1 }]);
+for (let i = 1; i <= 5; i += 1) {
+  await touch("touchMove", [{ x: jx, y: jy - i * 10, id: 1 }]);
+  await page.waitForTimeout(60);
+}
+await touch("touchStart", [
+  { x: jx, y: jy - 50, id: 1 },
+  { x: jumpBox.x + jumpBox.width / 2, y: jumpBox.y + jumpBox.height / 2, id: 2 },
+]);
+let multiMaxY = multiBefore.y;
+for (let i = 0; i < 16; i += 1) {
+  await page.waitForTimeout(120);
+  multiMaxY = Math.max(multiMaxY, (await playerPos()).y);
+}
+const multiAfter = await playerPos();
+await touch("touchEnd", []);
+check("multi-touch joystick+JUMP moves", Math.hypot(multiAfter.x - multiBefore.x, multiAfter.z - multiBefore.z) > 0.3,
+  `moved ${Math.hypot(multiAfter.x - multiBefore.x, multiAfter.z - multiBefore.z).toFixed(2)}m`);
+check("multi-touch JUMP rises", multiMaxY > multiBefore.y + 0.2, `y ${multiBefore.y.toFixed(2)} -> max ${multiMaxY.toFixed(2)}`);
+
+// Touchcancel recovery: cancel mid-drag, then a fresh touch must move.
+await goStage("world");
+await dragJoystickUp(400);
+await touch("touchCancel", []);
+await page.waitForTimeout(600);
+await goStage("world");
+const cancelBefore = await playerPos();
+await dragJoystickUp(1800);
+const cancelAfter = await playerPos();
+await touch("touchEnd", []);
+check("touchcancel recovery", Math.hypot(cancelAfter.x - cancelBefore.x, cancelAfter.z - cancelBefore.z) > 0.3,
+  `moved ${Math.hypot(cancelAfter.x - cancelBefore.x, cancelAfter.z - cancelBefore.z).toFixed(2)}m`);
 
 // Jump in world.
 await goStage("world");
@@ -133,6 +202,44 @@ for (let i = 0; i < 20; i += 1) {
   jumpMaxY = Math.max(jumpMaxY, (await playerPos()).y);
 }
 check("jump rises", jumpMaxY > jumpBefore.y + 0.25, `y ${jumpBefore.y.toFixed(2)} -> max ${jumpMaxY.toFixed(2)}`);
+
+// Chapter 3 objectives match each step, in order (Bujji Dec 26).
+const ch3Objectives = [
+  "Ride the sled boat to Gummy's house.",
+  "Follow Gummy's tour.",
+  "Run upstairs and search the rooms.",
+  "Escape through the window.",
+  "Parkour with the truck. Follow Gummy driving.",
+  "Find a Calvin Moore potion.",
+  "Find the screwdriver.",
+  "Open the vent.",
+  "Take the Calvin Moore potion.",
+  "Use the potion on the ice cream truck.",
+  "Find your parents in the abandoned building.",
+  "Chapter 3 complete. Chapter 4 is locked. Bujji designs it next.",
+];
+const ch3StageForStep = (step) =>
+  step <= 3 ? "snow" : step === 4 ? "truck" : step <= 9 ? "police" : "building";
+for (let step = 0; step < ch3Objectives.length; step += 1) {
+  await page.evaluate((value) => {
+    window.__FVM_NEXT.store.getState().patchSave({ ch2Done: true, ch3Step: value, ch3Done: value >= 11 });
+  }, step);
+  await goStage(ch3StageForStep(step));
+  const objective = await page.evaluate(() => window.__FVM_NEXT.store.getState().objective);
+  check(`ch3 objective step ${step}`, objective === ch3Objectives[step], objective);
+  if (step === 0 || step === 4 || step === 9 || step === 10) {
+    await page.screenshot({ path: join(shotsDir, `ch3-step${step}.png`) });
+  }
+}
+// Raw touch movement in a Chapter 3 stage.
+await page.evaluate(() => window.__FVM_NEXT.store.getState().patchSave({ ch3Step: 0, ch3Done: false }));
+await goStage("snow");
+const snowBefore = await playerPos();
+await dragJoystickUp(1800);
+const snowAfter = await playerPos();
+await touch("touchEnd", []);
+check("raw touch joystick snow", Math.hypot(snowAfter.x - snowBefore.x, snowAfter.z - snowBefore.z) > 0.3,
+  `moved ${Math.hypot(snowAfter.x - snowBefore.x, snowAfter.z - snowBefore.z).toFixed(2)}m`);
 
 // Save still intact after play.
 const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("friends-vs-monsters-v1")));

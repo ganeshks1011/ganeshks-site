@@ -762,8 +762,8 @@ export function BossStage() {
       const reward = state.save.ch2Done ? BOSS_REPLAY_REWARD : BOSS_WIN_REWARD;
       state.patchSave({ ch2Done: true, money: state.save.money + reward });
       state.speakKing("You win. Best friends win together.");
-      state.showToast(`Chapter 2 complete. Earned $${reward}. Chapter 3 is locked until Bujji designs it.`);
-      state.goToStage("home", [0, 1.2, 9]);
+      state.showToast(`Chapter 2 complete. Earned $${reward}. Chapter 3: Gummy is waiting in the snow.`);
+      state.goToStage("snow", [0, 1.2, 14], 0);
     }
   };
 

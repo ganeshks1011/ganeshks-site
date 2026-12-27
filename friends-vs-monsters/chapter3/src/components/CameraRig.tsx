@@ -26,33 +26,68 @@ export function CameraRig({ firstPerson = false }: CameraRigProps) {
     let draggingId: number | null = null;
     let lastX = 0;
     let lastY = 0;
+    const look = (clientX: number, clientY: number) => {
+      input.cameraYaw -= (clientX - lastX) * DRAG_SENSITIVITY;
+      input.cameraPitch = THREE.MathUtils.clamp(
+        input.cameraPitch + (clientY - lastY) * DRAG_SENSITIVITY,
+        PITCH_MIN, PITCH_MAX,
+      );
+      lastX = clientX;
+      lastY = clientY;
+    };
     const down = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return; // raw touch path below
       draggingId = event.pointerId; // newest touch always takes over
       lastX = event.clientX;
       lastY = event.clientY;
     };
     const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
       if (draggingId !== event.pointerId) return;
-      input.cameraYaw -= (event.clientX - lastX) * DRAG_SENSITIVITY;
-      input.cameraPitch = THREE.MathUtils.clamp(
-        input.cameraPitch + (event.clientY - lastY) * DRAG_SENSITIVITY,
-        PITCH_MIN, PITCH_MAX,
-      );
-      lastX = event.clientX;
-      lastY = event.clientY;
+      look(event.clientX, event.clientY);
     };
     const end = (event: PointerEvent) => {
       if (draggingId === event.pointerId) draggingId = null;
+    };
+    // Raw touch drag-look: pointer-only input failed on Bujji's iPad.
+    let touchId: number | null = null;
+    const touchStart = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      event.preventDefault();
+      touchId = touch.identifier;
+      lastX = touch.clientX;
+      lastY = touch.clientY;
+    };
+    const touchMove = (event: TouchEvent) => {
+      for (const touch of Array.from(event.changedTouches)) {
+        if (touch.identifier !== touchId) continue;
+        event.preventDefault();
+        look(touch.clientX, touch.clientY);
+      }
+    };
+    const touchEnd = (event: TouchEvent) => {
+      for (const touch of Array.from(event.changedTouches)) {
+        if (touch.identifier === touchId) touchId = null;
+      }
     };
     element.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
+    element.addEventListener("touchstart", touchStart, { passive: false });
+    window.addEventListener("touchmove", touchMove, { passive: false });
+    window.addEventListener("touchend", touchEnd);
+    window.addEventListener("touchcancel", touchEnd);
     return () => {
       element.removeEventListener("pointerdown", down);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
+      element.removeEventListener("touchstart", touchStart);
+      window.removeEventListener("touchmove", touchMove);
+      window.removeEventListener("touchend", touchEnd);
+      window.removeEventListener("touchcancel", touchEnd);
     };
   }, [gl]);
 

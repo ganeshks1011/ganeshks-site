@@ -1,14 +1,16 @@
 // Named constants only. No magic numbers in components (AGENTS.md).
-export const GAME_VERSION = 1; // refactor build, shown on title screen
+export const GAME_VERSION = 3; // refactor build, shown on title screen
 export const SAVE_KEY = "friends-vs-monsters-v1"; // same key as v10: saves carry over
 
 export type StageName =
   | "title" | "world" | "shop" | "fight" | "home" | "inside" | "bank"
-  | "island" | "temple" | "chase" | "lagoon" | "museum" | "boss";
+  | "island" | "temple" | "chase" | "lagoon" | "museum" | "boss"
+  | "snow" | "truck" | "police" | "building";
 
 export const STAGE_NAMES: readonly StageName[] = [
   "title", "world", "shop", "fight", "home", "inside", "bank",
   "island", "temple", "chase", "lagoon", "museum", "boss",
+  "snow", "truck", "police", "building",
 ];
 
 export type PetId = "cat" | "dog" | "owl" | "penguin" | "fish" | "coati" | "dragon";
@@ -55,6 +57,18 @@ export const DEEP_WATER_SPEED_FACTOR = 0.52; // slow, NEVER teleport (v10 lesson
 export const INTERACT_RADIUS = 3.4;
 export const MAGNET_RADIUS = 3.2;
 export const MAGNET_COLLECT_RADIUS = 0.9;
+
+// Safe resume spawn per stage (clear of colliders, v10 lesson).
+// Continue must use these, never one fixed spawn for every stage.
+export const STAGE_SPAWNS: Record<StageName, readonly [number, number, number]> = {
+  title: [0, 1.2, 6], world: [0, 1.2, 6], shop: [0, 1.2, 6],
+  fight: [0, 1.2, 8], home: [0, 1.2, 6], inside: [0, 1.2, 4],
+  bank: [0, 1.2, 8], island: [0, 1.2, 14], temple: [0, 1.2, 8],
+  chase: [0, 1.2, 16], lagoon: [0, 1.2, 12], museum: [0, 1.2, 8],
+  boss: [0, 1.2, 10],
+  snow: [0, 1.2, 14], truck: [0, 1.6, 10], police: [0, 1.2, 10],
+  building: [0, 1.2, 12],
+};
 
 export const ASSET_BASE = "./assets";
 export const MODEL_PATHS = {

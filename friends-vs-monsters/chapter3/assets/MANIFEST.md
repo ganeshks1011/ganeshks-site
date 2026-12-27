@@ -39,3 +39,11 @@ y=0 at feet, capsule colliders in shop pens, no colliders while following.
 |---|---|---|---|
 | textures/sky.hdr | Poly Haven "Kloppenheim 06 Pure Sky" 1k, https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloppenheim_06_puresky_1k.hdr | CC0 | 1.2 MB |
 | chapter2-keyart.jpg | Generated for this game Dec 25, 2026 (existing asset) | Project-owned | 244 KB |
+
+## Chapter 3 shaped models (Dec 26, 2026)
+Sled boat, ice cream truck, Gummy's house, police station, abandoned
+building, pine trees, driver/policeman/parents figures: shaped
+procedural geometry in `src/stages/chapter3.tsx`. No CC0/CC-BY
+realistic model was downloaded for these in this build; Gummy uses
+the existing realistic penguin GLB above. Replace with licensed
+models when sourced; log them here first.
