@@ -1,32 +1,23 @@
-// Animal sprite drawing + ghost-cell highlight.
-// Extracted from legacy main.ts (build b20261226-30 refactor): props are
-// the shared BloomContext, events flow through ctx functions, destroy()
-// removes listeners registered via ctx.listen. Behaviour preserved.
+// Animal sprite drawing + ghost-cell highlight. Presence is evaluated
+// once per frame (updateAnimalPresence map) and reused per animal.
 import type { BloomContext, BloomModule } from "../app/context";
-import { cellPoly as cellPoly__raw, cellCentre as cellCentre__raw } from "../index";
-const cellPoly: any = cellPoly__raw;
-const cellCentre: any = cellCentre__raw;
-import { ATLAS_FRAMES as ATLAS_FRAMES__raw } from "../assets";
-const ATLAS_FRAMES: any = ATLAS_FRAMES__raw;
-import { PIXI as PIXI__raw } from "../garden/pixi";
-const PIXI: any = PIXI__raw;
-import { CROPS as CROPS__raw, needsText as needsText__raw } from "../plants/catalog";
-const CROPS: any = CROPS__raw;
-const needsText: any = needsText__raw;
-import { ANIMALS as ANIMALS__raw, GAIT as GAIT__raw } from "./catalog";
-const ANIMALS: any = ANIMALS__raw;
-const GAIT: any = GAIT__raw;
-import { createAnimalView as createAnimalView__raw } from "./components/Animal";
-const createAnimalView: any = createAnimalView__raw;
+import { destroyPixiChildren } from "../core/pixiDestroy";
+import { cellCentre, cellPoly } from "../geometry";
+import { ATLAS_FRAMES } from "../assets";
+import { PIXI } from "../garden/pixi";
+import { CROPS, needsText } from "../plants/catalog";
+import { ANIMALS, GAIT } from "./catalog";
+import { createAnimalView } from "./components/Animal";
+import type { AnimalConfig, DecorItem, GardenBounds } from "./types";
 
 export function registerAnimalRender(ctx: BloomContext): void {
-ctx.drawAnimals = function drawAnimals(g?: any,now?: any,b?: any,decor?: any,pondDecor?: any,sakura?: any,flowers?: any){
+ctx.drawAnimals = function drawAnimals(g: InstanceType<typeof PIXI.Graphics>,now: number,b: GardenBounds,decor: DecorItem[],pondDecor: DecorItem | null){
  const z=ctx.S.cam.z;
- ctx.updateAnimalPresence(now,false);
+ const presence=ctx.updateAnimalPresence(now,false);
  for(const cfg of ANIMALS){
   let av=ctx.L.animalSprites&&ctx.L.animalSprites[cfg.kind];
   const hide=()=>{if(av)av.view.visible=false};
-  if(!ctx.animalAttraction(cfg).present){hide();continue}
+  if(!presence[cfg.kind].present){hide();continue}
   if(cfg.kind==='frog'&&!pondDecor){hide();continue}
   const a=ctx.animalSpot(cfg,now,b,pondDecor,decor);
   const[spx,spy]=ctx.toScreen(a.x,a.y);
@@ -65,21 +56,21 @@ ctx.drawAnimals = function drawAnimals(g?: any,now?: any,b?: any,decor?: any,pon
  ctx.drawPests(g,now)};
 ctx.updateGhost = function updateGhost(){
  if(!ctx.pixiReady||!ctx.L.ghost)return;
- ctx.L.ghost.removeChildren();
+ destroyPixiChildren(ctx.L.ghost);
  if(!ctx.armedSeed||!ctx.ghostCell)return;
  const cell=ctx.S.cells[ctx.ghostCell];
  if(!cell||(cell.stage!=='empty'&&cell.stage!=='resting')||!ctx.canPlant(cell,ctx.armedSeed).ok)return;
  const c=cellCentre(cell),sp=ctx.sprite(CROPS[ctx.armedSeed].sprite,56);
  sp.alpha=.55;sp.position.set(c[0],c[1]+19);ctx.L.ghost.addChild(sp);
- const ring: any=new PIXI.Graphics();
+ const ring=new PIXI.Graphics();
  ring.poly(cellPoly(cell.col,cell.row).flat()).stroke({width:3,color:0xffffff,alpha:.8});
  ctx.L.ghost.addChild(ring);
- const nb=ctx.neighbours(cell).filter((x?: any)=>x.crop);
+ const nb=ctx.neighbours(cell).filter((x: {crop: string | null})=>x.crop);
  const ac=CROPS[ctx.armedSeed];
  const label=ac.needs?needsText(ac):ctx.SOFT_COND.includes(ac.cond)
   ?(ctx.conditionMetFor(cell,ctx.armedSeed)?'\u2713 Bonus here':'Slower here')
-  :ctx.conditionMetFor(cell,ctx.armedSeed)?'Bonus here':nb.length?('Beside '+[...new Set(nb.map((x?: any)=>CROPS[x.crop].name))].slice(0,2).join(' + ')):'Open soil';
- const t: any=new PIXI.Text({text:label,style:{fontFamily:'system-ui',fontSize:13,fontWeight:'900',fill:0x35241f,stroke:{color:0xf6e5bd,width:4}}});
+  :ctx.conditionMetFor(cell,ctx.armedSeed)?'Bonus here':nb.length?('Beside '+[...new Set(nb.map((x: {crop: string})=>CROPS[x.crop].name))].slice(0,2).join(' + ')):'Open soil';
+ const t=new PIXI.Text({text:label,style:{fontFamily:'system-ui',fontSize:13,fontWeight:'900',fill:0x35241f,stroke:{color:0xf6e5bd,width:4}}});
  t.anchor.set(.5);t.position.set(c[0],c[1]-58);ctx.L.ghost.addChild(t)};
 }
 

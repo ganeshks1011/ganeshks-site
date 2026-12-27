@@ -4,21 +4,21 @@ export { ISO, CROP_BASE_Y, gridPoint, cellPoly, cellCentre } from "../geometry";
 export type { CellCoord, Point } from "../geometry";
 export { createSpriteMaker } from "./components/SpriteFactory";
 export type { TextureRegistry, SpriteMaker } from "./components/SpriteFactory";
-export { createSoilPlot, BIOME_SOIL } from "./components/SoilPlot";
+export { SoilPlotView, createSoilPlot, BIOME_SOIL } from "./components/SoilPlot";
 export type { SoilPlotProps } from "./components/SoilPlot";
-export { createCropSprite } from "./components/CropSprite";
+export { CropSpriteView, createCropSprite } from "./components/CropSprite";
 export type { CropSpriteProps, CropAnimEntry } from "./components/CropSprite";
-export { createFrontierPlot } from "./components/FrontierPlot";
-export { createGardenSign, measureGardenSignWidth } from "./components/GardenSign";
-export { createBuySign, measureBuySignWidth } from "./components/BuySign";
-export { createWaterPlot } from "./components/WaterPlot";
-export { createDecorSprite } from "./components/DecorSprite";
+export { FrontierPlotView, createFrontierPlot } from "./components/FrontierPlot";
+export { GardenSignView, createGardenSign, measureGardenSignWidth } from "./components/GardenSign";
+export { BuySignView, createBuySign, measureBuySignWidth } from "./components/BuySign";
+export { WaterPlotView, createWaterPlot } from "./components/WaterPlot";
+export { DecorSpriteView, createDecorSprite } from "./components/DecorSprite";
 export {
   createDropletBadge, drawProgressPetals, createRipeGlow,
   createHarvestPips, createPestWarning,
 } from "./components/Indicator";
 
-// Orchestration modules extracted from legacy main.ts (b20261226-30):
+// Orchestration modules extracted from legacy main.ts (b20261226-31):
 // register functions on BloomContext, init in order, destroy listeners.
 export { registerCamera, initCamera } from "./camera";
 export { registerGardenRender, initGardenRender } from "./render";

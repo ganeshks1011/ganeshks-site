@@ -1,10 +1,11 @@
 import { cellCentre } from "../../geometry";
 import type { Cell } from "../../types";
+import { EntityViewBase } from "../../core/base";
 import { PIXI } from "../pixi";
 import type { SpriteMaker } from "./SpriteFactory";
 
 /** Pond / paddy surface sprite sitting on its plot diamond. */
-export function createWaterPlot(cell: Cell, kind: "pond" | "paddy", makeSprite: SpriteMaker) {
+function buildWaterPlotView(cell: Cell, kind: "pond" | "paddy", makeSprite: SpriteMaker) {
   const centre = cellCentre(cell);
   const view = new PIXI.Container();
   view.label = `${kind}Plot`;
@@ -13,5 +14,14 @@ export function createWaterPlot(cell: Cell, kind: "pond" | "paddy", makeSprite: 
   const sprite = makeSprite(kind, 86);
   sprite.y = 20;
   view.addChild(sprite);
-  return { view, destroy: () => view.destroy({ children: true }) };
+  return view;
+}
+
+export class WaterPlotView extends EntityViewBase {
+  constructor(cell: Cell, kind: "pond" | "paddy", makeSprite: SpriteMaker) {
+    super(buildWaterPlotView(cell, kind, makeSprite), undefined);
+  }
+}
+export function createWaterPlot(cell: Cell, kind: "pond" | "paddy", makeSprite: SpriteMaker): WaterPlotView {
+  return new WaterPlotView(cell, kind, makeSprite);
 }

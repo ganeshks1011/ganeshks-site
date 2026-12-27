@@ -12,7 +12,7 @@ export interface Cell {
   plantedAt?: number; ripeAt?: number; ripeSince?: number;
   harvestsLeft?: number; harvestsUsed?: number; pest?: string;
   pestSince?: number; nibble?: number; nibbled?: boolean;
-  freshUntil?: number; morningFine?: boolean;
+  freshUntil?: number; morningFine?: boolean; dawnBonus?: boolean;
   [key: string]: unknown;
 }
 
@@ -28,9 +28,37 @@ export interface CropDef {
 export type PlantDef = CropDef;
 
 export interface Camera { x: number; y: number; z: number }
+export interface GoalState {
+  sold: number; bought: number; planted: number; tier?: number;
+  done: boolean; baseSold?: number; baseBought?: number; basePlanted?: number;
+}
+/**
+ * Persisted garden state. Schema version + validation + migrations
+ * live in save/schema.ts; storage only via save/repository.ts.
+ * Unknown legacy fields are preserved (index signature) so old saves
+ * round-trip, but every field the game reads is declared here.
+ */
 export interface SaveState {
+  schemaVersion?: number;
   coins: number; cells: Cell[]; cam: Camera; gardenName?: string;
   currentSeed?: string; lastCrop?: string; grownEver?: string[];
-  grandfathered?: string[]; goal?: { sold: number; bought: number; planted: number; tier?: number; done: boolean; baseSold?: number; baseBought?: number; basePlanted?: number };
+  grandfathered?: string[]; goal: GoalState;
+  frontier: number; layout?: string; orderFilled?: boolean;
+  proto?: boolean; soldDay: string; soldCount: number;
+  soldSpecies: Record<string, number>;
+  animalFriends?: Partial<Record<string, {
+    met?: number; friend?: number; grandfathered?: number;
+    curiousSeen?: number; visits?: number;
+  }>>;
+  favs: string[]; recent: string[]; packets: number;
+  giftSeeds: Record<string, number>; giftSeen: string[];
+  pollenSeen?: string[]; pollenFlowers?: number;
+  milestoneV1?: number; a2hsShown?: number; firstCross?: number;
+  catalogueSeen?: unknown; dailyDone?: unknown; fishDay?: string;
+  lowCoinToasted?: unknown; ordersDone?: number;
+  requestIndex?: number; requestNote?: string;
+  requestReadyNoted?: number; requestsDone?: number;
+  ripeNoteAt?: number; seasonPreview?: string | null;
+  timePreview?: unknown; tomorrowShown?: string;
   [key: string]: unknown;
 }

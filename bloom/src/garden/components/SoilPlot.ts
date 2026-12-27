@@ -1,6 +1,7 @@
 import { cellCentre, cellPoly, gridPoint } from "../../geometry";
 import { seeded } from "../../core/format";
 import type { Cell, CellType } from "../../types";
+import { EntityViewBase } from "../../core/base";
 import { PIXI } from "../pixi";
 import type { SpriteMaker } from "./SpriteFactory";
 
@@ -15,7 +16,7 @@ export interface SoilPlotView {
   destroy(): void;
 }
 /** One plot diamond: base, soil sprite, furrows/clods, empty mound. */
-export function createSoilPlot(props: SoilPlotProps, makeSprite: SpriteMaker): SoilPlotView {
+function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
   const { cell, type: ct } = props;
   const view = new PIXI.Container();
   view.label = `soil-${cell.col}-${cell.row}`;
@@ -91,5 +92,14 @@ export function createSoilPlot(props: SoilPlotProps, makeSprite: SpriteMaker): S
     }
   }
   view.addChild(ov);
-  return { view, destroy: () => view.destroy({ children: true }) };
+  return view;
+}
+
+export class SoilPlotView extends EntityViewBase<SoilPlotProps> {
+  constructor(props: SoilPlotProps, makeSprite: SpriteMaker) {
+    super(buildSoilPlotView(props, makeSprite), props);
+  }
+}
+export function createSoilPlot(props: SoilPlotProps, makeSprite: SpriteMaker): SoilPlotView {
+  return new SoilPlotView(props, makeSprite);
 }

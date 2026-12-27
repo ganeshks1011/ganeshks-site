@@ -109,6 +109,30 @@ function check(module, name, pass, detail = "") {
   check("characters", "boy present", chars.boy);
   check("characters", "facing rule", chars.faceR === 1 && chars.faceL === -1 && chars.faceKeep === -1,
     JSON.stringify(chars));
+  const animals = await page.evaluate(() => {
+    const B = window.__bloom, S = B.state;
+    const cat = B.ANIMALS.find(a => a.kind === "cat");
+    const dog = B.ANIMALS.find(a => a.kind === "dog");
+    const before = S.cells.map(c => ({ ...c }));
+    while (S.cells.length < 14) S.cells.push({ col: S.cells.length, row: 9, crop: null, stage: "empty" });
+    S.cells[0].crop = "shiso"; S.cells[0].stage = "ripe";
+    const att = B.animalAttraction(cat);
+    const presence = B.updateAnimalPresence(Date.now(), false);
+    const bounds = B.gardenBounds();
+    const resolved = B.resolveAnimalPos(cat, { x: bounds.minX, y: bounds.minY }, bounds, B.decorList());
+    const spot = B.animalSpot(dog, Date.now(), bounds, null, B.decorList());
+    const runtime = B.animalRuntime ? B.animalRuntime("dog") : null;
+    S.cells = before;
+    return { state: att.state, present: presence.cat.present,
+      resolvedFinite: isFinite(resolved.x) && isFinite(resolved.y),
+      spotFinite: isFinite(spot.x) && isFinite(spot.y),
+      runtimeOwned: !!runtime, catalogClean: !("_rt" in cat) };
+  });
+  check("characters", "attraction staying + presence map", animals.state === "staying" && animals.present,
+    JSON.stringify(animals));
+  check("characters", "collision resolve + spot finite", animals.resolvedFinite && animals.spotFinite);
+  check("characters", "runtime controller-owned, catalog clean",
+    animals.runtimeOwned && animals.catalogClean);
 
   // ui: HUD + seed sheet opens, ghost search/filter present
   await page.tap("#seedsBtn");
@@ -177,6 +201,35 @@ function check(module, name, pass, detail = "") {
   await page.reload({ waitUntil: "domcontentloaded" }).catch(() => {});
   const offline = await page.waitForFunction(() => window.__pixiReady && window.__bloom,
     { timeout: 20000 }).then(() => true).catch(() => false);
+  // Old-save compatibility: bloom-v2-only storage migrates into the
+  // gardens store, mirror removed, coins/plots preserved.
+  const oldSaveCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  });
+  const oldSavePage = await oldSaveCtx.newPage();
+  await oldSavePage.goto(`${base}/index.html?dev=fast`, { waitUntil: "domcontentloaded" });
+  await oldSavePage.waitForFunction(() => window.__bloom && window.__bloom.state, null, { timeout: 20000 });
+  await oldSavePage.evaluate(() => {
+    window.__bloom.state.coins = 4321;
+    const state = JSON.parse(JSON.stringify(window.__bloom.state));
+    delete state.schemaVersion;
+    localStorage.clear();
+    localStorage.setItem("bloom-v2", JSON.stringify(state));
+  });
+  await oldSavePage.reload({ waitUntil: "domcontentloaded" });
+  await oldSavePage.waitForFunction(() => window.__bloom && window.__bloom.state, null, { timeout: 20000 });
+  const migrated = await oldSavePage.evaluate(() => ({
+    coins: window.__bloom.state.coins,
+    schema: window.__bloom.state.schemaVersion,
+    mirror: localStorage.getItem("bloom-v2"),
+    gardens: !!localStorage.getItem("bloom-gardens-v1"),
+  }));
+  check("save", "old bloom-v2 save migrates, mirror removed",
+    migrated.coins === 4321 && migrated.schema === 3 &&
+    migrated.mirror === null && migrated.gardens,
+    JSON.stringify(migrated));
+  await oldSaveCtx.close();
+
   check("pwa", "offline reload playable", offline);
   await ctx.setOffline(false);
 

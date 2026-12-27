@@ -8,9 +8,9 @@ export { createModeBelt, updateModeBelt } from "./components/ModeBelt";
 export type { BoyMode, ModeCounts, ModeBeltProps } from "./components/ModeBelt";
 export { createBulkButton, updateBulkButton } from "./components/BulkButton";
 export { createToast, updateToast, toastIconFor, toastPriority } from "./components/Toast";
-export { createBottomSheet, SheetController } from "./components/BottomSheet";
-export { createSeedCard } from "./components/SeedCard";
-export { createSeedDetail, renderSeedDetail } from "./components/SeedDetail";
+export { BottomSheet, createBottomSheet, SheetController } from "./components/BottomSheet";
+export { SeedCard, createSeedCard } from "./components/SeedCard";
+export { SeedDetail, createSeedDetail, renderSeedDetail } from "./components/SeedDetail";
 export { createSeedTray } from "./components/SeedTray";
 export { createMenuGrid } from "./components/MenuGrid";
 export { createZoomControls, updateZoomControls } from "./components/ZoomControls";
@@ -18,7 +18,7 @@ export type SheetId =
   | "picker" | "plant" | "menu" | "gardens" | "market" | "level"
   | "next" | "land" | "postcard" | "load" | "request";
 
-// Orchestration modules extracted from legacy main.ts (b20261226-30):
+// Orchestration modules extracted from legacy main.ts (b20261226-31):
 // register functions on BloomContext, init in order, destroy listeners.
 export { registerMarketSheet, initMarketSheet } from "./marketSheet";
 export { registerModeHud, initModeHud } from "./modeHud";

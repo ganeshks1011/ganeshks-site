@@ -1,3 +1,4 @@
+import { EntityViewBase } from "../../core/base";
 import { PIXI } from "../pixi";
 import type { SpriteMaker } from "./SpriteFactory";
 
@@ -12,10 +13,9 @@ export function measureGardenSignWidth(name: string): number {
 }
 export interface GardenSignProps { name: string; x: number; y: number; width: number }
 /** Garden-name sign: UI, always above crops (z 90000). */
-export function createGardenSign(props: GardenSignProps, makeSprite: SpriteMaker) {
+function buildGardenSignView(props: GardenSignProps, makeSprite: SpriteMaker) {
   const view = new PIXI.Container();
   view.label = "nameSign";
-  (view as unknown as { _bw: number })._bw = props.width;
   view.position.set(props.x, props.y);
   view.zIndex = 90000;
   const bw = props.width;
@@ -46,5 +46,16 @@ export function createGardenSign(props: GardenSignProps, makeSprite: SpriteMaker
   text.anchor.set(.5);
   text.position.set(14, -23);
   view.addChild(text);
-  return { view, destroy: () => view.destroy({ children: true }) };
+  return view;
+}
+
+export class GardenSignView extends EntityViewBase<GardenSignProps> {
+  readonly width: number;
+  constructor(props: GardenSignProps, makeSprite: SpriteMaker) {
+    super(buildGardenSignView(props, makeSprite), props);
+    this.width = props.width;
+  }
+}
+export function createGardenSign(props: GardenSignProps, makeSprite: SpriteMaker): GardenSignView {
+  return new GardenSignView(props, makeSprite);
 }

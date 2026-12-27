@@ -1,0 +1,300 @@
+// Animal collision geometry: obstacle construction (with a scoped,
+// controller-owned cache), ellipse hit-testing and sign-rect clearance.
+// Pure functions over explicit inputs; the cache lives in an
+// ObstacleCache instance owned by the controller, never on ctx/catalog.
+import { cellCentre } from "../geometry";
+import { cellType } from "../state/land";
+import type { Cell } from "../types";
+import type {
+  CollisionBody, DecorItem, GardenBounds, Obstacle, SignRect,
+} from "./types";
+
+export const PLOT_OBSTACLE_RX = 50;
+export const PLOT_OBSTACLE_RY = 25;
+export const BOY_OBSTACLE_RX = 20;
+export const BOY_OBSTACLE_RY = 8;
+export const POND_DECOR_DROP_Y = 22;
+
+/** Decor footprints [rx, ry] animals must walk around, never over. */
+export const DECOR_FOOTPRINTS: Readonly<Record<string, readonly [number, number]>> = {
+  sakura_tree: [36, 12],
+  torii: [38, 12],
+  bamboo: [32, 12],
+  lantern: [15, 7],
+  pond: [66, 30],
+  paddy: [84, 38],
+  fence: [46, 14],
+  bush: [32, 12],
+  flowers_bush: [30, 12],
+  stones: [26, 10],
+  rocks: [24, 10],
+  flowers: [18, 8],
+};
+
+/** Animal body half-extents used for sign clearance, at scale 1. */
+export const SIGN_BODY_HALF_WIDTH = 27;
+export const SIGN_BODY_HEIGHT = 48;
+/** Animal foot ellipse radii at scale 1. */
+export const FOOT_RX = 18;
+export const FOOT_RY = 6.5;
+export const RESOLVE_PASSES = 4;
+export const ESCAPE_GUARD = 160;
+export const ESCAPE_STEP_X = 11;
+export const ESCAPE_STEP_Y = 7;
+export const ESCAPE_MIN_DIRECTION = 8;
+export const DEER_BACK_OFFSET = 78;
+
+export interface ObstacleSource {
+  cells: readonly Cell[];
+  frontier: Cell;
+  decor: readonly DecorItem[];
+}
+
+export class ObstacleCache {
+  private signature = "";
+  private list: Obstacle[] = [];
+
+  get(source: ObstacleSource): Obstacle[] {
+    const signature = obstacleSignature(source);
+    if (signature === this.signature) return this.list;
+    this.signature = signature;
+    this.list = buildObstacles(source);
+    return this.list;
+  }
+
+  clear(): void {
+    this.signature = "";
+    this.list = [];
+  }
+}
+
+function obstacleSignature(source: ObstacleSource): string {
+  const cells = source.cells
+    .map((cell) => `${cell.col},${cell.row}${cellType(cell)[0]}`)
+    .join(";");
+  const decor = source.decor
+    .map((item) => `${item[0]}${Math.round(item[1])},${Math.round(item[2])}`)
+    .join(";");
+  return `${cells}|${decor}`;
+}
+
+export function buildObstacles(source: ObstacleSource): Obstacle[] {
+  const list: Obstacle[] = [];
+  const addCell = (cell: Cell): void => {
+    const centre = cellCentre(cell);
+    const type = cellType(cell);
+    list.push({
+      x: centre[0],
+      y: centre[1],
+      rx: PLOT_OBSTACLE_RX,
+      ry: PLOT_OBSTACLE_RY,
+      kind: type === "pond" || type === "paddy" ? "water" : "plot",
+    });
+  };
+  source.cells.forEach(addCell);
+  addCell(source.frontier);
+  // Signs are rect obstacles (see signRects): an ellipse at the board
+  // centre let feet stand below it while the body still covered the
+  // board, since animals draw above the world layer.
+  for (const [name, x, y] of source.decor) {
+    const footprint = DECOR_FOOTPRINTS[name];
+    if (!footprint) continue;
+    list.push({
+      x,
+      y: name === "pond" ? y + POND_DECOR_DROP_Y : y,
+      rx: footprint[0],
+      ry: footprint[1],
+      kind: name === "pond" || name === "paddy" ? "water" : "decor",
+    });
+  }
+  return list;
+}
+
+export interface SignGeometry {
+  frontierPos: readonly [number, number];
+  buySignWorld?: readonly [number, number] | null;
+  nameSignWorld?: readonly [number, number] | null;
+  nameSignPos: readonly [number, number];
+  signWidth: number;
+  nameSignWidth: number;
+}
+
+export function buildSignRects(geometry: SignGeometry): SignRect[] {
+  const buy = geometry.buySignWorld
+    ?? [geometry.frontierPos[0], geometry.frontierPos[1] + 24] as const;
+  const name = geometry.nameSignWorld ?? geometry.nameSignPos;
+  return [
+    {
+      kind: "buySign",
+      x0: buy[0] - geometry.signWidth / 2 - 8,
+      x1: buy[0] + geometry.signWidth / 2 + 8,
+      y0: buy[1] + 14,
+      y1: buy[1] + 76,
+    },
+    {
+      kind: "nameSign",
+      x0: name[0] - geometry.nameSignWidth / 2 - 8,
+      x1: name[0] + geometry.nameSignWidth / 2 + 8,
+      y0: name[1] - 54,
+      y1: name[1] + 32,
+    },
+  ];
+}
+
+interface BodyBox {
+  halfWidth: number;
+  height: number;
+}
+
+function bodyBox(body: CollisionBody): BodyBox {
+  const scale = body.scale ?? 1;
+  return {
+    halfWidth: SIGN_BODY_HALF_WIDTH * scale,
+    height: SIGN_BODY_HEIGHT * scale,
+  };
+}
+
+/** Shared sign-box projection: the one bounds test both helpers use. */
+function overlapsSign(
+  rect: SignRect,
+  box: BodyBox,
+  x: number,
+  y: number,
+): boolean {
+  return x > rect.x0 - box.halfWidth && x < rect.x1 + box.halfWidth
+    && y > rect.y0 && y - box.height < rect.y1;
+}
+
+export function inSignRect(
+  body: CollisionBody,
+  x: number,
+  y: number,
+  rects: readonly SignRect[],
+): boolean {
+  const box = bodyBox(body);
+  return rects.some((rect) => overlapsSign(rect, box, x, y));
+}
+
+export function pushOutOfSigns(
+  body: CollisionBody,
+  x: number,
+  y: number,
+  rects: readonly SignRect[],
+): [number, number] {
+  const box = bodyBox(body);
+  let px = x;
+  let py = y;
+  for (const rect of rects) {
+    if (!overlapsSign(rect, box, px, py)) continue;
+    // Nearest clear spot: beside the board, or fully below it. Never up
+    // onto the plots behind the sign.
+    const options: Array<[number, number]> = [
+      [rect.x0 - box.halfWidth, py],
+      [rect.x1 + box.halfWidth, py],
+      [px, rect.y1 + box.height],
+    ];
+    options.sort((a, b) =>
+      Math.hypot(a[0] - px, a[1] - py) - Math.hypot(b[0] - px, b[1] - py));
+    px = options[0][0];
+    py = options[0][1];
+  }
+  return [px, py];
+}
+
+/** Normalised ellipse distance squared; < 1 means inside. */
+export function ellipseDistanceSq(
+  x: number,
+  y: number,
+  obstacle: Obstacle,
+  footRx: number,
+  footRy: number,
+): number {
+  const rx = obstacle.rx + footRx;
+  const ry = obstacle.ry + footRy;
+  const dx = x - obstacle.x;
+  const dy = y - obstacle.y;
+  return (dx / rx) * (dx / rx) + (dy / ry) * (dy / ry);
+}
+
+export function hitsEllipse(
+  body: CollisionBody,
+  x: number,
+  y: number,
+  obstacle: Obstacle,
+): boolean {
+  if (body.kind === "frog" && obstacle.kind === "water") return false;
+  const scale = body.scale ?? 1;
+  return ellipseDistanceSq(x, y, obstacle, FOOT_RX * scale, FOOT_RY * scale) < 1;
+}
+
+export interface ResolveInput {
+  obstacles: readonly Obstacle[];
+  signRects: readonly SignRect[];
+  bounds: GardenBounds;
+  boy?: { x: number; y: number } | null;
+}
+
+/**
+ * Push a position out of every obstacle and sign rect. Dense plot
+ * ellipses can oscillate, so after the resolve passes the body escapes
+ * outward from the garden centre until fully clear (still on grass).
+ */
+export function resolveAnimalPos(
+  body: CollisionBody,
+  pos: { x: number; y: number },
+  input: ResolveInput,
+): { x: number; y: number } {
+  const scale = body.scale ?? 1;
+  const footRx = FOOT_RX * scale;
+  const footRy = FOOT_RY * scale;
+  let { x, y } = pos;
+  const obstacles = input.boy
+    ? [...input.obstacles, {
+      x: input.boy.x, y: input.boy.y,
+      rx: BOY_OBSTACLE_RX, ry: BOY_OBSTACLE_RY, kind: "boy" as const,
+    }]
+    : input.obstacles;
+  for (let pass = 0; pass < RESOLVE_PASSES; pass++) {
+    let moved = false;
+    for (const obstacle of obstacles) {
+      if (body.kind === "frog" && obstacle.kind === "water") continue;
+      const d = ellipseDistanceSq(x, y, obstacle, footRx, footRy);
+      if (d >= 1) continue;
+      if (d < 1e-6) {
+        y = obstacle.y + obstacle.ry + footRy;
+        moved = true;
+        continue;
+      }
+      const k = 1 / Math.sqrt(d);
+      x = obstacle.x + (x - obstacle.x) * k;
+      y = obstacle.y + (y - obstacle.y) * k;
+      moved = true;
+    }
+    const [px, py] = pushOutOfSigns(body, x, y, input.signRects);
+    if (px !== x || py !== y) {
+      x = px;
+      y = py;
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  const centreX = (input.bounds.minX + input.bounds.maxX) / 2;
+  const centreY = (input.bounds.minY + input.bounds.maxY) / 2;
+  for (let guard = 0; guard < ESCAPE_GUARD; guard++) {
+    [x, y] = pushOutOfSigns(body, x, y, input.signRects);
+    const hit = obstacles.some((obstacle) => hitsEllipse(body, x, y, obstacle))
+      || inSignRect(body, x, y, input.signRects);
+    if (!hit) break;
+    let dx = x - centreX;
+    let dy = (y - centreY) * 1.6;
+    const magnitude = Math.hypot(dx, dy) || 1;
+    if (magnitude < ESCAPE_MIN_DIRECTION) {
+      dx = 0;
+      dy = 1;
+    }
+    x += (dx / magnitude) * ESCAPE_STEP_X;
+    y += (dy / magnitude) * ESCAPE_STEP_Y;
+  }
+  if (body.kind === "deer") y = Math.min(y, input.bounds.minY - DEER_BACK_OFFSET);
+  return { x, y };
+}

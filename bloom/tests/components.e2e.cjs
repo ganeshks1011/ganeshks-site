@@ -142,6 +142,25 @@ function check(module, name, pass, detail = "") {
   check("visual", "screenshot per component card",
     data.cards.every(id => shotIds.has(id)), [...shotIds].join(","));
 
+  // Boy tools both faces: sprite flip sign matches face, fly-crop
+  // rests above basket on the facing side, one reused Graphics.
+  const boyTools = await page.evaluate(() => window.__galleryBoyTools || []);
+  const sow = boyTools.find(b => b.state === "sow");
+  const water = boyTools.find(b => b.state === "water");
+  const harvest = boyTools.find(b => b.state === "harvest");
+  check("visual", "boy sow tool face +1", !!sow && sow.tool === "plant" && sow.face === 1 && sow.spriteScaleX > 0,
+    JSON.stringify(sow));
+  check("visual", "boy water tool face -1 no double-flip",
+    !!water && water.tool === "water" && water.face === -1 && water.spriteScaleX < 0,
+    JSON.stringify(water));
+  check("visual", "boy harvest basket fly-crop positioned",
+    !!harvest && harvest.tool === "harvest" && harvest.face === -1 &&
+    harvest.flyCrop && harvest.flyCrop.x === -18 && harvest.flyCrop.y === -36,
+    JSON.stringify(harvest));
+  check("visual", "boy tool reuses one Graphics",
+    boyTools.filter(b => b.tool).every(b => b.toolChildren <= 2),
+    JSON.stringify(boyTools.filter(b => b.tool)));
+
   // Boy + animal canvases nonblank.
   for (const id of ["boy", "animals", "garden"]) {
     const file = path.join(visualDir, `card-${id}.png`);

@@ -1,4 +1,5 @@
 import { iconHTML } from "../../assets";
+import { UIComponentBase } from "../../core/base";
 import type { Component } from "../../core/component";
 export interface SeedCardProps {
   key: string; sprite: string; ariaLabel: string; title: string;
@@ -6,10 +7,12 @@ export interface SeedCardProps {
   metaHTML: string;
 }
 export interface SeedCardEvents { onSelect?: () => void; onDetail?: () => void }
-export function createSeedCard(
-  props: SeedCardProps, events: SeedCardEvents = {},
-): Component<SeedCardProps> & { button: HTMLButtonElement } {
-  const button = document.createElement("button");
+export class SeedCard extends UIComponentBase<SeedCardProps> {
+  readonly button: HTMLButtonElement;
+  constructor(props: SeedCardProps, events: SeedCardEvents = {}) {
+    const button = document.createElement("button");
+    super(button, props);
+    this.button = button;
   button.type = "button";
   button.dataset.component = "SeedCard";
   let pressTimer: number | undefined;
@@ -32,20 +35,25 @@ export function createSeedCard(
   };
   const clearPress = () => window.clearTimeout(pressTimer);
   const onContext = (event: Event) => { event.preventDefault(); events.onDetail?.(); };
-  button.addEventListener("click", onClick);
-  button.addEventListener("pointerdown", onPointerDown);
+  this.listen(button, "click", onClick);
+  this.listen(button, "pointerdown", onPointerDown);
   ["pointerup", "pointercancel", "pointerleave"].forEach((name) =>
-    button.addEventListener(name, clearPress));
-  button.addEventListener("contextmenu", onContext);
+    this.listen(button, name, clearPress));
+  this.listen(button, "contextmenu", onContext);
   render(props);
-  return {
-    element: button, button, update: render,
-    destroy: () => {
-      clearPress();
-      button.removeEventListener("click", onClick);
-      button.removeEventListener("pointerdown", onPointerDown);
-      button.removeEventListener("contextmenu", onContext);
-      button.remove();
-    },
-  };
+  this.renderFn = render;
+  this.clearPressFn = clearPress;
+  }
+  private renderFn!: (next: SeedCardProps) => void;
+  private clearPressFn!: () => void;
+  protected render(next: SeedCardProps): void { this.renderFn(next); }
+  protected onDestroy(): void {
+    this.clearPressFn();
+    super.onDestroy(); // removes every registered listener + element
+  }
+}
+export function createSeedCard(
+  props: SeedCardProps, events: SeedCardEvents = {},
+): SeedCard {
+  return new SeedCard(props, events);
 }

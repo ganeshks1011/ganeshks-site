@@ -3,17 +3,11 @@
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
-import { CROPS as CROPS__raw, displayName as displayName__raw } from "../plants/catalog";
-const CROPS: any = CROPS__raw;
-const displayName: any = displayName__raw;
-import { escapeHTML as escapeHTML__raw } from "../core/format";
-const escapeHTML: any = escapeHTML__raw;
-import { MAX_GARDEN_NAME as MAX_GARDEN_NAME__raw } from "../state/land";
-const MAX_GARDEN_NAME: any = MAX_GARDEN_NAME__raw;
-import { textToB64Url as textToB64Url__raw } from "./codec";
-const textToB64Url: any = textToB64Url__raw;
-import { track as track__raw } from "../systems/analytics";
-const track: any = track__raw;
+import { CROPS, displayName } from "../plants/catalog";
+import { escapeHTML } from "../core/format";
+import { MAX_GARDEN_NAME } from "../state/land";
+import { textToB64Url } from "./codec";
+import { track } from "../systems/analytics";
 
 export function registerGardensUi(ctx: BloomContext): void {
 ctx.drawGardenThumb = function drawGardenThumb(cv?: any,state?: any){
@@ -135,7 +129,7 @@ ctx.ripeReminder = async function ripeReminder(){if(!('Notification' in window))
  const perm=await Notification.requestPermission();
  if(perm!=='granted'){ctx.toast('No note set','droplet');return}
  const next=ctx.S.cells.filter((c?: any)=>c.ripeAt&&c.stage!=='ripe').sort((a?: any,b?: any)=>a.ripeAt-b.ripeAt)[0];
- const at=next?next.ripeAt:Date.now()+3600e3;ctx.S.ripeNoteAt=at;ctx.save();
+ const at=next?.ripeAt ?? Date.now()+3600e3;ctx.S.ripeNoteAt=at;ctx.save();
  const delay=Math.max(1000,Math.min(at-Date.now(),2147483647));
  setTimeout(async()=>{try{const reg=await navigator.serviceWorker.ready;
    reg.showNotification('Bloom',{body:'Some crops are ripe.',icon:'icon-192.png'})}
@@ -149,7 +143,7 @@ ctx.FAMILY_COLORS = {flower:'#e58bb1',vegetable:'#7ba23f',fruit:'#e2703a',herb:'
  tree:'#5d8a4a',water:'#5b8fd6'};
 (document.getElementById('gardensBtn') as any).onclick=()=>ctx.openGardens('menu');
 (document.getElementById('newGardenBtn') as any).onclick=()=>{
- const id=ctx.createGarden(null,null,'new');if(!id)return;
+ const id=ctx.createGarden(undefined,undefined,'new');if(!id)return;
  ctx.pendingDeleteId=null;ctx.closeSheets();ctx.pluck(784);ctx.buzz(12);
  ctx.toast(ctx.gardenName()+' is ready. Rename it from the sign.','sakura_sprout');
  ctx.hint('Tap ripe crop')};

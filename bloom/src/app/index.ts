@@ -5,7 +5,7 @@ export const APP_NAME = "Bloom";
 export type AppPhase = "loading" | "playing" | "visiting";
 export { GardenScene } from "../scenes/GardenScene";
 
-// Orchestration modules extracted from legacy main.ts (b20261226-30):
+// Orchestration modules extracted from legacy main.ts (b20261226-31):
 // register functions on BloomContext, init in order, destroy listeners.
 export { registerViewport, initViewport } from "./viewport";
 export { registerPixiBoot, initPixiBoot } from "./pixiBoot";

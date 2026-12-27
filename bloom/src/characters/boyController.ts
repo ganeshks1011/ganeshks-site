@@ -1,18 +1,9 @@
 // Boy navigation, tools, visit queue, movement update.
-// Extracted from legacy main.ts (build b20261226-30 refactor): props are
-// the shared BloomContext, events flow through ctx functions, destroy()
-// removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
-import { cellCentre as cellCentre__raw } from "../index";
-const cellCentre: any = cellCentre__raw;
-import { SPRITE_FACING as SPRITE_FACING__raw, applyFacing as applyFacing__raw, facingScaleX as facingScaleX__raw } from "./";
-const SPRITE_FACING: any = SPRITE_FACING__raw;
-const applyFacing: any = applyFacing__raw;
-const facingScaleX: any = facingScaleX__raw;
-import { cellType as cellType__raw } from "../state/land";
-const cellType: any = cellType__raw;
-import { createBoyView as createBoyView__raw } from "./components/Boy";
-const createBoyView: any = createBoyView__raw;
+import { cellCentre } from "../geometry";
+import { applyFacing } from "./facing";
+import { cellType } from "../state/land";
+import { createBoyView } from "./components/Boy";
 
 export function registerBoyController(ctx: BloomContext): void {
 ctx.boyHome = function boyHome(){const b=ctx.gardenBounds();return{x:b.minX-34,y:b.minY+96}};
@@ -150,7 +141,7 @@ ctx.updateBoy = function updateBoy(dtMs?: any){if(!ctx.pixiReady)return;ctx.ensu
  const leanX=lean*(ctx.boy.dirX||ctx.boy.face),leanY=lean*(ctx.boy.dirY||0)*.6;
  ctx.boyCont.position.set(ctx.boy.x+leanX,ctx.boy.y-bob+leanY);
  ctx.boyCont.zIndex=ctx.boy.y+34;
- ctx.boySprite.scale.x=Math.abs(ctx.boySprite.scale.x)*facingScaleX(ctx.boy.face,SPRITE_FACING.gardener);
+ ctx.boyView.setFace(ctx.boy.face);
  ctx.boySprite.scale.y=Math.abs(ctx.boySprite.scale.x)*squash;
  ctx.boySprite.rotation=tilt;
  ctx.boyShadow.scale.set(1-bob*.025,1-bob*.04);
@@ -161,7 +152,7 @@ ctx.updateBoy = function updateBoy(dtMs?: any){if(!ctx.pixiReady)return;ctx.ensu
   const k=1-Math.max(0,ctx.boy.action)/total;
   ctx.boyTool.rotation=ctx.boy.actionKind==='plant'?Math.sin(k*Math.PI*6)*.28*ctx.boy.face:0;
   ctx.boyTool.y=ctx.boy.actionKind==='plant'?-Math.abs(Math.sin(k*Math.PI*6))*3:0;
-  const fly=ctx.boyTool.getChildByName&&ctx.boyTool.getChildByName('flyCrop');
+  const fly=ctx.boyView.getTool().flyCrop;
   if(fly&&ctx.boy.task){const sx=ctx.boy.task.centre[0]-ctx.boy.x,sy=ctx.boy.task.centre[1]-24-ctx.boy.y;
    const ex=ctx.boy.face*18,ey=-26,arc=Math.sin(k*Math.PI)*40;
    fly.position.set(sx+(ex-sx)*k,sy+(ey-sy)*k-arc);
@@ -177,5 +168,6 @@ ctx.boyTool = null;
 ctx.boyToolKind = null;
 ctx.bulkBoy = false;
 ctx.boyView = null;
-  return { destroy: () => ctx.destroyListeners("characters/boyController") };
+  return { destroy: () => { ctx.boyView?.destroy(); ctx.boyView = null;
+    ctx.destroyListeners("characters/boyController"); } };
 }

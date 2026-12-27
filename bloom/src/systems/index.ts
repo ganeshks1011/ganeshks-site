@@ -12,7 +12,7 @@ export { ProceduralMusic, PLUCK_SCALE } from "./audio";
 export { track, trackScreen } from "./analytics";
 export type { AnalyticsEventName } from "./analytics";
 
-// Orchestration modules extracted from legacy main.ts (b20261226-30):
+// Orchestration modules extracted from legacy main.ts (b20261226-31):
 // register functions on BloomContext, init in order, destroy listeners.
 export { registerAmbient, initAmbient } from "./ambient";
 export { registerPestController, initPestController } from "./pestController";

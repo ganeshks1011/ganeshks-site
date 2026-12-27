@@ -3,27 +3,15 @@
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
-import { gridPoint as gridPoint__raw, cellPoly as cellPoly__raw, cellCentre as cellCentre__raw } from "../index";
-const gridPoint: any = gridPoint__raw;
-const cellPoly: any = cellPoly__raw;
-const cellCentre: any = cellCentre__raw;
-import { frameOf as frameOf__raw } from "../assets";
-const frameOf: any = frameOf__raw;
-import { CROPS as CROPS__raw } from "../plants/catalog";
-const CROPS: any = CROPS__raw;
-import { seeded as seeded__raw } from "../core/format";
-const seeded: any = seeded__raw;
-import { cellType as cellType__raw } from "../state/land";
-const cellType: any = cellType__raw;
-import { ANIMALS as ANIMALS__raw } from "../characters/catalog";
-const ANIMALS: any = ANIMALS__raw;
-import { encodeVisitSnapshot as encodeVisitSnapshot__raw, encodeBackupHash as encodeBackupHashState__raw } from "./codec";
-const encodeVisitSnapshot: any = encodeVisitSnapshot__raw;
-const encodeBackupHashState: any = encodeBackupHashState__raw;
-import { PIXEL_MAPS as PIXEL_MAPS__raw } from "../characters/pixelSprites";
-const PIXEL_MAPS: any = PIXEL_MAPS__raw;
-import { track as track__raw } from "../systems/analytics";
-const track: any = track__raw;
+import { gridPoint, cellPoly, cellCentre } from "../index";
+import { frameOf } from "../assets";
+import { CROPS } from "../plants/catalog";
+import { seeded } from "../core/format";
+import { cellType } from "../state/land";
+import { ANIMALS } from "../characters/catalog";
+import { encodeVisitSnapshot, encodeBackupHash } from "./codec";
+import { PIXEL_MAPS } from "../characters/pixelSprites";
+import { track } from "../systems/analytics";
 
 export function registerSharePostcard(ctx: BloomContext): void {
 ctx.shareLink = function shareLink(hash?: any){return location.origin+location.pathname+hash};
@@ -34,13 +22,13 @@ ctx.visitSnapshot = function visitSnapshot(){return{v:4,name:ctx.gardenName(),n:
  cells:ctx.S.cells.map((c?: any)=>[c.col,c.row,c.crop,c.stage,cellType(c)]),
  species:[...new Set(ctx.S.cells.map((c?: any)=>c.crop).filter(Boolean))].length}};
 ctx.visitLink = function visitLink(){return ctx.shareLink('#v='+encodeVisitSnapshot(ctx.visitSnapshot()))};
-ctx.encodeBackupHash = async function encodeBackupHash(state?: any){return encodeBackupHashState(state||ctx.S)};
+ctx.encodeBackupHash = async function encodeBackupHash(state?: any){return encodeBackupHash(state||ctx.S)};
 ctx.loadQrCode = function loadQrCode(){
  if(window.qrcode)return Promise.resolve(window.qrcode);
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise((resolve?: any,reject?: any)=>{
   const sc=(document.createElement('script') as any);
-  sc.src='qr.js?v=b20261226-30';sc.async=true;
+  sc.src='qr.js?v=b20261226-31';sc.async=true;
   sc.onload=()=>window.qrcode?resolve(window.qrcode):reject(new Error('QR unavailable'));
   sc.onerror=()=>reject(new Error('QR unavailable'));
   document.head.appendChild(sc)});
@@ -87,8 +75,8 @@ ctx.postcard = function postcard(){
   const boyPos=(typeof ctx.boy!=='undefined'&&ctx.boy)?{x:ctx.boy.x,y:ctx.boy.y,face:ctx.boy.face||1}
    :{...ctx.boyHome(),face:1};
   const present=ANIMALS.filter((cfg?: any)=>ctx.animalAttraction(cfg).present)
-   .map((cfg?: any)=>{const pos=ctx.animalPosAt(cfg,(cfg._rt&&cfg._rt.t)||cfg.phase,b,pondDecor,decor);
-    return{cfg,x:pos.x,y:pos.y,face:(cfg._rt&&cfg._rt.face)||1}});
+   .map((cfg?: any)=>{const rt=ctx.animalRuntime(cfg.kind);const pos=ctx.animalPosAt(cfg,(rt&&rt.t)||cfg.phase,b,pondDecor,decor);
+    return{cfg,x:pos.x,y:pos.y,face:(rt&&rt.face)||1}});
   // Adaptive framing: garden hero, surroundings margin grows with garden
   // but caps so a 100-plot garden still fills the card.
   const gw=b.maxX-b.minX,gh=b.maxY-b.minY;

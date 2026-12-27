@@ -177,7 +177,7 @@ ctx.listen(window, 'appinstalled',()=>track('install',{}));
  const perm=await Notification.requestPermission();
  if(perm!=='granted'){ctx.toast('No note set','droplet');return}
  const next=ctx.S.cells.filter((c?: any)=>c.ripeAt).sort((a?: any,b?: any)=>a.ripeAt-b.ripeAt)[0];
- const delay=next?Math.max(1000,Math.min(next.ripeAt-Date.now(),2147483647)):3600e3;
+ const delay=next?.ripeAt?Math.max(1000,Math.min(next.ripeAt-Date.now(),2147483647)):3600e3;
  setTimeout(()=>new Notification('Bloom',{body:'Some crops are ripe.'}),delay);
  ctx.toast('Ripe note set','droplet')};
 ctx.syncTimeButtons();

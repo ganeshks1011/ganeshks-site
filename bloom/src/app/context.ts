@@ -2,7 +2,17 @@
 // receives. State lives here (one garden session), modules register
 // their functions on it, then init in original main.ts order.
 // Legacy values are explicitly `any` at this boundary until each
-// feature's types are tightened; no implicit any anywhere.
+// feature's types are tightened; no implicit any anywhere. Tightened
+// features (characters/animalController) declare exact signatures.
+
+import type {
+  AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
+  AnimalSpot, AttractionResult, CollisionBody, DecorItem,
+  GardenBounds, Obstacle, SignRect,
+} from "../characters/types";
+import type { SaveState } from "../types";
+import type { GardenEntry, GardenRepository, GardenStore } from "../save/repository";
+import type { SaveError } from "../save/schema";
 
 declare global {
   interface Window {
@@ -73,29 +83,33 @@ export interface BloomContext {
   featuredCrop: (...args: any[]) => any;
   FEATURED: any;
   gardenName: (...args: any[]) => any;
-  S: any;
+  S: SaveState;
+  saveRepository: GardenRepository;
+  saveLoadErrors: SaveError[];
+  replaceState: (state: SaveState) => SaveState;
+  runStateMigrations: () => void;
   GARDENS_KEY: any;
   MAX_GARDENS: any;
-  gardenStore: any;
-  activeGardenId: any;
-  newGardenId: (...args: any[]) => any;
-  cloneState: (...args: any[]) => any;
+  gardenStore: GardenStore;
+  activeGardenId: string;
+  newGardenId: () => string;
+  cloneState: (state: SaveState) => SaveState;
   gardenJson: any;
-  gardenEntry: (...args: any[]) => any;
-  persistGardens: (...args: any[]) => any;
-  activeGarden: (...args: any[]) => any;
-  normalizeState: (...args: any[]) => any;
+  gardenEntry: (garden: GardenEntry) => string;
+  persistGardens: () => void;
+  activeGarden: () => GardenEntry | null;
+  normalizeState: (state: SaveState) => SaveState;
   visitMode: any;
   ownGardenBackup: any;
   bulkDepth: any;
   saveDepth: any;
   saveDirty: any;
   panSeenCache: any;
-  withSaveBatch: (...args: any[]) => any;
-  save: (...args: any[]) => any;
-  activateGarden: (...args: any[]) => any;
-  uniqueGardenName: (...args: any[]) => any;
-  createGarden: (...args: any[]) => any;
+  withSaveBatch: <T>(fn: () => T) => T;
+  save: () => void;
+  activateGarden: (id: string, skipSave?: boolean) => boolean;
+  uniqueGardenName: (base?: string) => string;
+  createGarden: (state?: SaveState, name?: string, source?: string) => string | null;
   selected: any;
   armedSeed: any;
   boyMode: any;
@@ -267,20 +281,23 @@ export interface BloomContext {
   applyAmbience: (...args: any[]) => any;
   ambientLast: any;
   drawAmbient: (...args: any[]) => any;
-  migrateAnimalFriends: (...args: any[]) => any;
-  animalAttraction: (...args: any[]) => any;
-  attractionForCrop: (...args: any[]) => any;
-  animalHintForCrop: (...args: any[]) => any;
-  animalMeterText: (...args: any[]) => any;
-  updateAnimalPresence: (...args: any[]) => any;
-  _obsCache: any;
-  animalObstacles: (...args: any[]) => any;
-  animalSignRects: (...args: any[]) => any;
-  inSignRect: (...args: any[]) => any;
-  pushOutOfSigns: (...args: any[]) => any;
-  resolveAnimalPos: (...args: any[]) => any;
-  animalPosAt: (...args: any[]) => any;
-  animalSpot: (...args: any[]) => any;
+  migrateAnimalFriends: (force?: boolean) => void;
+  animalAttraction: (cfg: AnimalConfig, now?: number) => AttractionResult;
+  attractionForCrop: (cropKey: string) => AnimalConfig[];
+  animalHintForCrop: (cropKey: string) => string;
+  animalMeterText: (cfg: AnimalConfig, att: AttractionResult) => string;
+  updateAnimalPresence: (now?: number, announce?: boolean) => AnimalPresenceMap;
+  animalObstacles: (bounds?: GardenBounds, decor?: readonly DecorItem[]) => Obstacle[];
+  animalSignRects: () => SignRect[];
+  inSignRect: (body: CollisionBody, x: number, y: number) => boolean;
+  pushOutOfSigns: (body: CollisionBody, x: number, y: number) => [number, number];
+  resolveAnimalPos: (body: CollisionBody, pos: { x: number; y: number },
+    bounds: GardenBounds, decor?: readonly DecorItem[]) => { x: number; y: number };
+  animalPosAt: (cfg: AnimalConfig, t: number, bounds: GardenBounds,
+    pondDecor?: DecorItem | null, decor?: readonly DecorItem[]) => { x: number; y: number };
+  animalSpot: (cfg: AnimalConfig, now: number, bounds: GardenBounds,
+    pondDecor?: DecorItem | null, decor?: readonly DecorItem[]) => AnimalSpot;
+  animalRuntime: (kind: AnimalKind) => AnimalRuntime | undefined;
   PESTS: any;
   animalPresent: (...args: any[]) => any;
   herbCount: (...args: any[]) => any;
@@ -439,7 +456,7 @@ export interface BloomContext {
   saveEnvelope: (...args: any[]) => any;
   downloadSaveFile: (...args: any[]) => any;
   loadError: (...args: any[]) => any;
-  validateSaveState: (...args: any[]) => any;
+  validateSaveState: (raw: unknown) => SaveState;
   parseSaveText: (...args: any[]) => any;
   fmtSaveDate: (...args: any[]) => any;
   showLoadPreview: (...args: any[]) => any;

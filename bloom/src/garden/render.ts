@@ -3,6 +3,7 @@
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
+import { destroyPixiChildren } from "../core/pixiDestroy";
 import { cellCentre as cellCentre__raw } from "../index";
 const cellCentre: any = cellCentre__raw;
 import { PIXI as PIXI__raw } from "./pixi";
@@ -74,7 +75,7 @@ ctx.makeGrassTexture = function makeGrassTexture(){
  g.globalAlpha=1;
  ctx.grassTex=PIXI.Texture.from(cv2);return ctx.grassTex};
 ctx.buildGrass = function buildGrass(){
- const g=ctx.L.grass;g.removeChildren();
+ const g=ctx.L.grass;destroyPixiChildren(g);
  // Infinite seamless field: one tiling sprite, no diamond tiles, no seams, no island.
  const base: any=new PIXI.TilingSprite({texture:ctx.makeGrassTexture(),width:10000,height:8000});
  base.position.set(-4700,-3200);base.tileScale.set(.5);g.addChild(base);

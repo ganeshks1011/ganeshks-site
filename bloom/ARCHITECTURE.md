@@ -179,3 +179,37 @@ npm run test:components # component gallery visual matrix + screenshots
   indicator per crop at a time.
 - No account, no monetization before traction, $0 infrastructure
   until real traffic earns otherwise.
+
+## Component hierarchy + save repository (build b20261226-31)
+
+Inheritance for the domain hierarchy, composition inside Pixi views
+(repo-root `../AGENTS.md` + Bloom `AGENTS.md` have the full rules;
+`src/characters/AGENTS.md` is the worked example):
+
+```
+Lifecycle (idempotent destroy)
+├─ ComponentBase<Props>            update/render
+│  ├─ UIComponentBase<Props>       element + listener/timer registries
+│  │  ├─ SeedCard, BottomSheet, SeedDetail
+│  └─ EntityViewBase<Props>        composes Pixi Container view
+│     ├─ SoilPlotView, CropSpriteView, FrontierPlotView,
+│     │  WaterPlotView, DecorSpriteView, GardenSignView, BuySignView
+│     └─ CharacterViewBase<Props>  facing -1|1, container never flipped
+│        ├─ BoyView                tools, basket, fly-crop
+│        └─ AnimalView             Dog/Cat/Coati/Frog/Tanuki/Rabbit/Deer
+└─ ControllerBase                  timers/cleanups, destroy
+   └─ AnimalControllerImpl         runtime map, obstacle cache
+```
+
+Characters split: `types.ts` contracts, pure `attraction.ts` /
+`obstacles.ts` / `movement.ts`, static `catalog.ts`, controller
+factory owning runtime, thin ctx adapters, single attraction
+evaluation per presence update.
+
+Save: `SaveState.schemaVersion` = 3. `save/schema.ts` centralizes
+validation + migrations (`SaveError`); `save/repository.ts`
+(`GardenRepository`, injected `StorageAdapter`) is the only storage
+reader/writer. `ctx.S` is typed; replace via `ctx.replaceState`.
+Legacy `bloom-v2` migrates into `bloom-gardens-v1` and is removed
+after verified persist/readback, rewritten as fallback on persist
+failure. Unit tests: `npm run test:unit` (characters + save).

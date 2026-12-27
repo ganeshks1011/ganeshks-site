@@ -1,5 +1,6 @@
 import { cellCentre, cellPoly } from "../../geometry";
 import type { CellCoord } from "../../geometry";
+import { EntityViewBase } from "../../core/base";
 import { PIXI } from "../pixi";
 import type { SpriteMaker } from "./SpriteFactory";
 
@@ -7,7 +8,7 @@ export interface FrontierPlotProps {
   cell: CellCoord; owned: Set<string>;
 }
 /** BUY ghost diamond, attached-edge highlight, centred lock. */
-export function createFrontierPlot(props: FrontierPlotProps, makeSprite: SpriteMaker) {
+function buildFrontierPlotView(props: FrontierPlotProps, makeSprite: SpriteMaker) {
   const view = new PIXI.Container();
   view.label = "frontierPlot";
   const ov = new PIXI.Graphics();
@@ -43,5 +44,14 @@ export function createFrontierPlot(props: FrontierPlotProps, makeSprite: SpriteM
   lock.position.set(fc[0], fc[1] + 2);
   lock.alpha = .85;
   view.addChild(lock);
-  return { view, destroy: () => view.destroy({ children: true }) };
+  return view;
+}
+
+export class FrontierPlotView extends EntityViewBase<FrontierPlotProps> {
+  constructor(props: FrontierPlotProps, makeSprite: SpriteMaker) {
+    super(buildFrontierPlotView(props, makeSprite), props);
+  }
+}
+export function createFrontierPlot(props: FrontierPlotProps, makeSprite: SpriteMaker): FrontierPlotView {
+  return new FrontierPlotView(props, makeSprite);
 }

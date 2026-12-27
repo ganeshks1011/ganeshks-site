@@ -17,6 +17,7 @@ import { createDecorSprite } from "../garden/components/DecorSprite";
 import { createPestWarning, drawProgressPetals } from "../garden/components/Indicator";
 import { createBoyView } from "../characters/components/Boy";
 import { createAnimalView } from "../characters/components/Animal";
+import type { AnimalKind } from "../characters/types";
 import { ANIMALS } from "../characters/catalog";
 import { makePixelSprites } from "../characters/pixelSprites";
 import { CROPS, PLANT_GROUPS, groupOf, displayName, isPerennial } from "../plants/catalog";
@@ -564,8 +565,8 @@ async function buildCharacters(): Promise<void> {
     boyApp.stage.addChild(boy.view);
     boyApp.stage.addChild(label(state, x, y + 12, 10));
     if (state === "sow") boy.setTool("plant", 1, "ichigo");
-    if (state === "water") boy.setTool("water", 1, "ichigo");
-    if (state === "harvest") boy.setTool("harvest", 1, "ichigo");
+    if (state === "water") boy.setTool("water", -1, "ichigo");
+    if (state === "harvest") boy.setTool("harvest", -1, "ichigo");
     if (state === "sleep") {
       const z = label("z z", x + 24, y - 62, 14);
       boyApp.stage.addChild(z);
@@ -585,17 +586,31 @@ async function buildCharacters(): Promise<void> {
         if (item.state === "walk south") dy = Math.abs(Math.sin(t / 900)) * 12;
       }
       if (item.state === "sow" || item.state === "water" || item.state === "harvest") {
+        face = item.state === "sow" ? 1 : -1;
         bob = Math.abs(Math.sin(t / 180)) * 3;
         item.boy.tool.rotation = Math.sin(t / 180) * .08;
       }
       if (item.state === "celebrate") bob = Math.abs(Math.sin(t / 220)) * 16;
       if (item.state === "sleep") bob = Math.sin(t / 900) * 1;
       item.boy.view.position.set(item.x + dx, item.y + dy - bob);
-      item.boy.sprite.scale.x = Math.abs(item.boy.sprite.scale.x) * face;
+      item.boy.setFace(face);
       item.boy.sprite.rotation = item.state === "sleep" ? .12 : Math.sin(phase) * .02;
     }
   });
 
+  Object.defineProperty(window, "__galleryBoyTools", {
+    configurable: true,
+    get: () => boys.map(({ boy, state }) => ({
+      state,
+      tool: boy.getTool().kind,
+      face: boy.face,
+      spriteScaleX: boy.sprite.scale.x,
+      flyCrop: boy.getTool().flyCrop
+        ? { x: boy.getTool().flyCrop!.x, y: boy.getTool().flyCrop!.y }
+        : null,
+      toolChildren: boy.tool.children.length,
+    })),
+  });
   const animalSection = card(
     "Animals: idle · walk · run · sniff · graze · sit · sleep · follow · attracted · deterrent · collision",
     "animals",
@@ -610,7 +625,7 @@ async function buildCharacters(): Promise<void> {
     animalApp.stage.addChild(label(state, 86 + index * 27, 2, 7));
   });
   const views: Array<{
-    view: ReturnType<typeof createAnimalView>; kind: string;
+    view: ReturnType<typeof createAnimalView>; kind: AnimalKind;
     state: typeof animalStates[number]; x: number; y: number; scale: number;
   }> = [];
   kinds.forEach((kind, rowIndex) => {

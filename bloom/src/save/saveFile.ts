@@ -1,19 +1,13 @@
 // Install, backup copy, save-file download/load/validate/undo.
-// Extracted from legacy main.ts (build b20261226-30 refactor): props are
-// the shared BloomContext, events flow through ctx functions, destroy()
-// removes listeners registered via ctx.listen. Behaviour preserved.
+// Validation/migrations centralized in schema.ts; storage via
+// GardenRepository (store.ts). Errors are explicit and shown.
 import type { BloomContext, BloomModule } from "../app/context";
-import { CROPS as CROPS__raw } from "../plants/catalog";
-const CROPS: any = CROPS__raw;
-import { escapeHTML as escapeHTML__raw } from "../core/format";
-const escapeHTML: any = escapeHTML__raw;
-import { sanitizeGardenName as sanitizeGardenName__raw, freshState as freshState__raw } from "../state/land";
-const sanitizeGardenName: any = sanitizeGardenName__raw;
-const freshState: any = freshState__raw;
-import { decodeBackupHash as decodeBackupHash__raw } from "./codec";
-const decodeBackupHash: any = decodeBackupHash__raw;
-import { track as track__raw } from "../systems/analytics";
-const track: any = track__raw;
+import { escapeHTML } from "../core/format";
+import { sanitizeGardenName } from "../state/land";
+import { decodeBackupHash } from "./codec";
+import { validateSaveState } from "./schema";
+import { track } from "../systems/analytics";
+import type { SaveState } from "../types";
 
 export function registerSaveFile(ctx: BloomContext): void {
 ctx.doInstall = async function doInstall(){ctx.requestPersistentStorage();
@@ -29,7 +23,7 @@ ctx.copyBackup = async function copyBackup(){(document.getElementById('menuNote'
 ctx.saveFileName = function saveFileName(){const slug=ctx.gardenName().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'garden';
  const d: any=new Date(),pad=(n?: any)=>String(n).padStart(2,'0');
  return 'bloom-'+slug+'-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.bloom.json'};
-ctx.saveEnvelope = function saveEnvelope(state?: any){return{app:'Bloom',kind:'bloom-save',version:1,savedAt:new Date().toISOString(),
+ctx.saveEnvelope = function saveEnvelope(state?: any){return{app:'Bloom',kind:'bloom-save',version:3,savedAt:new Date().toISOString(),
  gardenName:ctx.gardenName(state),plots:state.cells.length,coins:state.coins,state}};
 ctx.downloadSaveFile = async function downloadSaveFile(){if(ctx.visitMode){ctx.toast('Visiting '+ctx.gardenName(),'signpost');return}
  const text=JSON.stringify(ctx.saveEnvelope(ctx.S),null,2),name=ctx.saveFileName();
@@ -47,36 +41,7 @@ ctx.loadError = function loadError(msg?: any){const e=(document.getElementById('
  if(msg){ctx.pendingLoad=null;(document.getElementById('loadPreview') as any).classList.remove('show');
   (document.getElementById('loadReplaceBtn') as any).disabled=true;
   (document.getElementById('loadNewBtn') as any).disabled=true}};
-ctx.validateSaveState = function validateSaveState(raw?: any){
- if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('That is not a Bloom save.');
- if(!Array.isArray(raw.cells)||!raw.cells.length)throw new Error('No garden plots in that save.');
- if(raw.cells.length>1000)throw new Error('That garden is too big to load.');
- const coins=Number(raw.coins);
- if(!Number.isFinite(coins)||coins<0||coins>1e9)throw new Error('The coin count looks wrong.');
- const stages: any=['empty','sprout','young','ripe','resting'],types: any=['soil','pond','paddy','irrigation'];
- const seen: any=new Set(),cells: any=[];
- for(const c of raw.cells){
-  if(!c||typeof c!=='object')throw new Error('One plot in that save looks wrong.');
-  const col=Number(c.col),row=Number(c.row);
-  if(!Number.isInteger(col)||!Number.isInteger(row)||Math.abs(col)>100||Math.abs(row)>100)
-   throw new Error('One plot is in the wrong place.');
-  const key=col+','+row;if(seen.has(key))continue;seen.add(key);
-  const crop=c.crop||null;
-  if(crop&&!CROPS[crop])throw new Error('That save has a plant this Bloom does not know.');
-  const stage=stages.includes(c.stage)?c.stage:(crop?'young':'empty');
-  const cell: any={...c,col,row,crop:crop||null,stage};
-  if(cell.type&&!types.includes(cell.type))cell.type='soil';
-  ['plantedAt','ripeAt','freshUntil'].forEach((k?: any)=>{if(cell[k]!=null&&!Number.isFinite(Number(cell[k])))delete cell[k];
-   else if(cell[k]!=null)cell[k]=Number(cell[k])});
-  cells.push(cell)}
- if(!cells.length)throw new Error('No garden plots in that save.');
- const state: any={...freshState(),...raw,cells,coins:Math.floor(coins)};
- state.gardenName=sanitizeGardenName(raw.gardenName);
- state.frontier=Math.max(0,cells.length-9);
- if(!state.goal||typeof state.goal!=='object')state.goal={sold:0,bought:0,planted:0,done:false};
- if(state.currentSeed&&!CROPS[state.currentSeed])state.currentSeed='ichigo';
- if(state.lastCrop&&!CROPS[state.lastCrop])state.lastCrop='ichigo';
- delete state.proto;return state};
+ctx.validateSaveState = (raw: unknown): SaveState => validateSaveState(raw);
 ctx.parseSaveText = async function parseSaveText(text?: any){
  const t=String(text||'').trim();
  if(!t)throw new Error('Choose a file or paste a backup link.');
@@ -122,11 +87,9 @@ ctx.previewSaveFile = async function previewSaveFile(file?: any){
   ctx.showLoadPreview(parsed,file.name);track('load_preview',{source:'file'})}
  catch(e: any){ctx.loadError(e.message||'That file did not open.');track('load_error',{})}};
 ctx.applyLoadedState = function applyLoadedState(state?: any,undoKind?: any){
- ctx.S=state;ctx.visitMode=false;ctx.ownGardenBackup=null;ctx.visitNonce=null;
+ ctx.replaceState(state);ctx.visitMode=false;ctx.ownGardenBackup=null;ctx.visitNonce=null;
  (document.getElementById('visitBar') as any).style.display='none';
- ctx.S.proto=!!window.__bloomDev;
- try{ctx.migrateHarvests()}catch(e: any){}try{ctx.migrateMilestones()}catch(e: any){}
- try{ctx.migrateAnimalFriends(true)}catch(e: any){}try{ctx.clampRipeAt()}catch(e: any){}
+ ctx.runStateMigrations();
  ctx.S.cells.map((c?: any)=>c.crop).filter(Boolean).forEach(ctx.ensureCropAtlas);
  ctx.armedSeed=null;ctx.selected=null;ctx.save();ctx.frameGarden(false);ctx.syncCurrentSeed();ctx.syncGardenNameUI();ctx.syncArmed();ctx.draw();
  document.title=ctx.gardenName()+' · Bloom'};

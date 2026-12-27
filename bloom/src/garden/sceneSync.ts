@@ -3,6 +3,7 @@
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
+import { destroyPixiChildren } from "../core/pixiDestroy";
 import { cellPoly as cellPoly__raw, cellCentre as cellCentre__raw } from "../index";
 const cellPoly: any = cellPoly__raw;
 const cellCentre: any = cellCentre__raw;
@@ -19,7 +20,7 @@ const drawProgressPetals: any = drawProgressPetals__raw;
 
 export function registerSceneSync(ctx: BloomContext): void {
 ctx.buildEntities = function buildEntities(){
- ctx.L.entities.removeChildren();ctx.animCrops=[];ctx.progressRings=[];ctx.ambientDecor=[];ctx.dropletBadges=[];
+ destroyPixiChildren(ctx.L.entities, new Set(ctx.boyCont ? [ctx.boyCont] : []));ctx.animCrops=[];ctx.progressRings=[];ctx.ambientDecor=[];ctx.dropletBadges=[];
  const _fp=ctx.frontierPos();
  const _np=ctx.nameSignPos();
  ctx.decorList().forEach(([name,x,y,w]: any)=>{
@@ -40,7 +41,7 @@ ctx.syncScene = function syncScene(force?: any){
   '#'+ctx.selected+'#'+ctx.price()+'#'+ctx.gardenName()+'#'+(typeof ctx.armedSeed!=='undefined'?ctx.armedSeed:'')+
   '#'+(typeof ctx.boyMode!=='undefined'?ctx.boyMode:'')+'#'+(ctx.reveal?ctx.reveal.col+','+ctx.reveal.row:'');
  if(force||sig!==ctx.sceneSig){ctx.sceneSig=sig;
-  ctx.L.soil.removeChildren();ctx.L.soil.addChild(ctx.soilGraphics());ctx.buildEntities()}
+  destroyPixiChildren(ctx.L.soil);ctx.L.soil.addChild(ctx.soilGraphics());ctx.buildEntities()}
  const dsig=ctx.S.cells.length+'#'+ctx.VW+'x'+ctx.VH;
  if(force||dsig!==ctx.decorSig){ctx.decorSig=dsig;ctx.buildGrass();ctx.buildEntities()}};
 ctx.draw = function draw(){if(ctx.drawQueued)return;ctx.drawQueued=true;
@@ -67,7 +68,7 @@ ctx.pixiTick = function pixiTick(ticker?: any){
  // (below HUD/toast, above bottom controls) at any zoom or pan.
  {const band=ctx.safeBand(),z=ctx.S.cam.z;
   const ns=ctx.L.entities.getChildByName&&ctx.L.entities.getChildByName('nameSign');
-  if(ns){const bw=ns._bw||150;
+  if(ns){const bw=ctx.nameSignWidth()||150;
    const sc=Math.max(84,Math.min(176,bw*z*.92))/(bw*z);ns.scale.set(sc);ctx.nameSignScale=sc;
    const home=ctx.nameSignPos();let x=home[0],y=home[1];
    let sp=ctx.toScreen(x,y-46*sc);
@@ -80,7 +81,7 @@ ctx.pixiTick = function pixiTick(ticker?: any){
    if(sp[0]+half>ctx.VW-6)x-=((sp[0]+half)-(ctx.VW-6))/z;
    ns.position.set(x,y);ctx.nameSignWorld=[x,y]}
   const bs=ctx.L.entities.getChildByName&&ctx.L.entities.getChildByName('buySign');
-  if(bs){const bw=bs._bw||110;
+  if(bs){const bw=ctx.signWidth()||110;
    const sc=Math.max(64,Math.min(124,bw*z*.95))/(bw*z);bs.scale.set(sc);ctx.buySignScale=sc;
    const fp=ctx.frontierPos();let x=fp[0],y=fp[1]+24;
    let sp=ctx.toScreen(x,y+18*sc);

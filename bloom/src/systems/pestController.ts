@@ -72,14 +72,17 @@ ctx.drawPests = function drawPests(g?: any,now?: any){
   // warning badge
   g.circle(spx,spy-w*.95,9*z).fill({color:0xe9b842,alpha:.95});
   g.circle(spx,spy-w*.95,9*z).stroke({width:2*z,color:0x1f150f,alpha:.9});
-  const warn=createPestWarning(z);warn.position.set(spx,spy-w*.95);ctx.L.animals.addChild(warn);
-  setTimeout(()=>{if(warn.parent)warn.parent.removeChild(warn);warn.destroy({children:true})},0);
+  if(!ctx.L.pestWarnings)ctx.L.pestWarnings={};
+  let warn=ctx.L.pestWarnings[key];
+  if(!warn){warn=createPestWarning(1);ctx.L.pestWarnings[key]=warn;ctx.L.animals.addChild(warn)}
+  warn.visible=true;warn.scale.set(z);warn.position.set(spx,spy-w*.95);
   // yield pips: filled = remaining, hollow = nibbled away
   const lvl=nibbleLevel(cell);
   for(let i=0;i<3;i++){const px=spx+(i-1)*13*z,py=spy+10*z;
    if(i<3-lvl)g.circle(px,py,4.5*z).fill({color:0xe9b842,alpha:.95});
    else g.circle(px,py,4.5*z).stroke({width:2*z,color:0xe9b842,alpha:.9})}});
  for(const k in ctx.L.pestSprites)if(!seen.has(k))ctx.L.pestSprites[k].visible=false;
+ if(ctx.L.pestWarnings)for(const k in ctx.L.pestWarnings)if(!seen.has(k))ctx.L.pestWarnings[k].visible=false;
  // ladybug helper when herbs present, scarecrow from 25 plots
  const helpers: any=[];
  if(ctx.herbCount()>=2)helpers.push('ladybug');

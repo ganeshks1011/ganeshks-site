@@ -2,6 +2,7 @@ import { cellCentre, CROP_BASE_Y } from "../../geometry";
 import { seeded } from "../../core/format";
 import { harvestsLeft, isPerennial } from "../../plants/catalog";
 import type { Cell, CropDef } from "../../types";
+import { EntityViewBase } from "../../core/base";
 import { PIXI } from "../pixi";
 import type { SpriteMaker } from "./SpriteFactory";
 import { createDropletBadge, createHarvestPips, createRipeGlow } from "./Indicator";
@@ -26,7 +27,7 @@ function applyCropTint(sprite: InstanceType<typeof PIXI.Sprite>, cell: Cell, cro
   }
 }
 /** Crop view anchored to cellCentre + CROP_BASE_Y at every stage. */
-export function createCropSprite(props: CropSpriteProps, deps: CropSpriteDeps) {
+function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
   const { cell, crop } = props;
   const [cx, cy] = cellCentre(cell);
   const view = new PIXI.Container();
@@ -96,5 +97,14 @@ export function createCropSprite(props: CropSpriteProps, deps: CropSpriteDeps) {
   if (cell.crop && isPerennial(cell.crop) && props.selected) {
     view.addChild(createHarvestPips(crop.harvests || 1, harvestsLeft(cell)));
   }
-  return { view, destroy: () => view.destroy({ children: true }) };
+  return view;
+}
+
+export class CropSpriteView extends EntityViewBase<CropSpriteProps> {
+  constructor(props: CropSpriteProps, deps: CropSpriteDeps) {
+    super(buildCropSpriteView(props, deps), props);
+  }
+}
+export function createCropSprite(props: CropSpriteProps, deps: CropSpriteDeps): CropSpriteView {
+  return new CropSpriteView(props, deps);
 }

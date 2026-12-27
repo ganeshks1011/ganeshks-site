@@ -1,0 +1,230 @@
+// Animal movement: path sampling and the walk/sniff/idle/sleep spot
+// cycle. Time is injected (`now`), attraction is evaluated by the
+// caller once and passed in, and collision resolution is a callback —
+// so movement is deterministic and unit-testable. Runtime mutation is
+// explicit: stepAnimalSpot advances the controller-owned runtime,
+// readAnimalSpot only reads it.
+import { GAIT } from "./catalog";
+import { applyFacing } from "./facing";
+import type {
+  AnimalActivity, AnimalConfig, AnimalRuntime, AnimalSpot,
+  AttractionResult, CollisionBody, DecorItem, GardenBounds,
+} from "./types";
+
+export const DOG_FOLLOW_PERIOD_MS = 18000;
+export const DOG_FOLLOW_OFFSET_X = -54;
+export const DOG_FOLLOW_OFFSET_Y = 26;
+export const DOG_WANDER_RADIUS_X = 90;
+export const DOG_WANDER_RADIUS_Y = 18;
+export const DOG_WANDER_DROP_Y = 64;
+export const ANCHOR_ORBIT_RADIUS = 52;
+export const ANCHOR_ORBIT_FLATTEN = 0.38;
+export const ANCHOR_ORBIT_TURNS = 3;
+export const FROG_POND_RADIUS_X = 74;
+export const FROG_POND_RADIUS_Y = 20;
+export const FROG_POND_DROP_Y = 22;
+export const DEER_PATH_MARGIN = 40;
+export const PERIMETER_PAD_Y_TOP = 0.62;
+export const PERIMETER_PAD_Y_BOTTOM = 0.72;
+
+export const ACTIVITY_CYCLE_MS = 6500;
+export const ACTIVITY_PHASE_SCALE = 17;
+export const MAX_STEP_MS = 250;
+export const VELOCITY_SAMPLE_EPSILON = 0.0015;
+export const DOG_ACCEL = 300;
+export const ANIMAL_ACCEL = 420;
+export const ARRIVE_RADIUS = 70;
+export const ARRIVE_FLOOR = 0.15;
+export const FACING_MIN_SPEED = 14;
+
+export type ResolvePosition = (
+  body: CollisionBody,
+  pos: { x: number; y: number },
+) => { x: number; y: number };
+
+export interface MovementEnvironment {
+  bounds: GardenBounds;
+  decor: readonly DecorItem[];
+  pondDecor?: DecorItem | null;
+  boy?: { x: number; y: number } | null;
+  /** Attraction for this animal, evaluated once by the caller. */
+  attraction: AttractionResult;
+  runtime?: AnimalRuntime;
+  now: number;
+  resolve: ResolvePosition;
+}
+
+export function animalPosAt(
+  cfg: AnimalConfig,
+  t: number,
+  env: MovementEnvironment,
+): { x: number; y: number } {
+  const bounds = env.bounds;
+  if (cfg.kind === "dog") {
+    const follow = Math.floor(env.now / DOG_FOLLOW_PERIOD_MS) % 2 === 0
+      && env.boy != null;
+    const base = follow && env.boy
+      ? { x: env.boy.x + DOG_FOLLOW_OFFSET_X, y: env.boy.y + DOG_FOLLOW_OFFSET_Y }
+      : {
+        x: (bounds.minX + bounds.maxX) / 2
+          + Math.cos(t * Math.PI * 2) * DOG_WANDER_RADIUS_X,
+        y: bounds.maxY + DOG_WANDER_DROP_Y
+          + Math.sin(t * Math.PI * 2) * DOG_WANDER_RADIUS_Y,
+      };
+    return env.resolve(cfg, base);
+  }
+  const att = env.attraction;
+  const anchor = att.state === "staying" && att.anchor
+    ? att.anchor
+    : att.state === "leaving"
+      ? env.runtime?.lastAnchor ?? null
+      : null;
+  if (anchor && cfg.kind !== "frog" && cfg.kind !== "deer") {
+    const angle = t * Math.PI * 2 * ANCHOR_ORBIT_TURNS;
+    return env.resolve(cfg, {
+      x: anchor.x + Math.cos(angle) * ANCHOR_ORBIT_RADIUS,
+      y: anchor.y + Math.sin(angle) * ANCHOR_ORBIT_RADIUS * ANCHOR_ORBIT_FLATTEN,
+    });
+  }
+  if (cfg.kind === "frog" && env.pondDecor) {
+    const angle = t * Math.PI * 2;
+    return env.resolve(cfg, {
+      x: env.pondDecor[1] + Math.cos(angle) * FROG_POND_RADIUS_X,
+      y: env.pondDecor[2] + FROG_POND_DROP_Y
+        + Math.sin(angle) * FROG_POND_RADIUS_Y,
+    });
+  }
+  if (cfg.kind === "deer") {
+    const k = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+    return env.resolve(cfg, {
+      x: bounds.minX - DEER_PATH_MARGIN
+        + k * (bounds.maxX - bounds.minX + DEER_PATH_MARGIN * 2),
+      y: bounds.minY - cfg.pad,
+    });
+  }
+  return env.resolve(cfg, perimeterPoint(cfg, t, bounds));
+}
+
+/** Perimeter path around the plots, on grass only. */
+function perimeterPoint(
+  cfg: AnimalConfig,
+  t: number,
+  bounds: GardenBounds,
+): { x: number; y: number } {
+  const x0 = bounds.minX - cfg.pad;
+  const x1 = bounds.maxX + cfg.pad;
+  const y0 = bounds.minY - cfg.pad * PERIMETER_PAD_Y_TOP;
+  const y1 = bounds.maxY + cfg.pad * PERIMETER_PAD_Y_BOTTOM;
+  const w = x1 - x0;
+  const h = y1 - y0;
+  const perimeter = 2 * (w + h);
+  const d = (((t % 1) + 1) % 1) * perimeter;
+  if (d < w) return { x: x0 + d, y: y0 };
+  if (d < w + h) return { x: x1, y: y0 + (d - w) };
+  if (d < 2 * w + h) return { x: x1 - (d - w - h), y: y1 };
+  return { x: x0, y: y1 - (d - 2 * w - h) };
+}
+
+export function activityAt(
+  cfg: AnimalConfig,
+  now: number,
+  reducedMotion: boolean,
+): AnimalActivity {
+  if (reducedMotion) return "idle";
+  const cycle = Math.floor(now / ACTIVITY_CYCLE_MS + cfg.phase * ACTIVITY_PHASE_SCALE) % 4;
+  const states: AnimalActivity[] = ["walk", "sniff", "idle", "sleep"];
+  return states[cycle];
+}
+
+export function createAnimalRuntime(cfg: AnimalConfig, now: number): AnimalRuntime {
+  return {
+    t: cfg.phase,
+    last: now,
+    face: 1,
+    dirX: 1,
+    dirY: 0,
+    vx: 0,
+    vy: 0,
+    speed: 0,
+    gait: 0,
+  };
+}
+
+/** Read the current spot from runtime without advancing anything. */
+export function readAnimalSpot(
+  runtime: AnimalRuntime,
+  state: AnimalActivity,
+): AnimalSpot {
+  const smooth = runtime.smooth ?? { x: 0, y: 0 };
+  return {
+    x: smooth.x,
+    y: smooth.y,
+    face: runtime.face,
+    dirX: runtime.dirX,
+    dirY: runtime.dirY,
+    vx: runtime.vx,
+    vy: runtime.vy,
+    state,
+    speed: runtime.speed,
+    gait: runtime.gait,
+  };
+}
+
+/**
+ * Advance one animal. Path time only advances while walking, so
+ * sniff/idle/sleep stay put and retain last facing; walking faces
+ * travel velocity (universal facing rule). Gait cadence, acceleration
+ * and dog follow lag match the original tuning exactly.
+ */
+export function stepAnimalSpot(
+  cfg: AnimalConfig,
+  runtime: AnimalRuntime,
+  now: number,
+  reducedMotion: boolean,
+  env: MovementEnvironment,
+): AnimalSpot {
+  const state = activityAt(cfg, now, reducedMotion);
+  const dt = Math.max(0, Math.min(MAX_STEP_MS, now - runtime.last));
+  runtime.last = now;
+  if (state === "walk" && !reducedMotion) {
+    runtime.t = (runtime.t + dt / cfg.speed) % 1;
+    const ahead = animalPosAt(cfg, runtime.t + VELOCITY_SAMPLE_EPSILON, env);
+    const behind = animalPosAt(cfg, runtime.t - VELOCITY_SAMPLE_EPSILON, env);
+    const vx = ahead.x - behind.x;
+    const vy = ahead.y - behind.y;
+    applyFacing(runtime, vx, vy, Math.hypot(vx, vy) * 0.18);
+  }
+  const target = animalPosAt(cfg, runtime.t, env);
+  if (!runtime.smooth) runtime.smooth = { x: target.x, y: target.y };
+  const gait = GAIT[cfg.kind] ?? GAIT.cat;
+  const dx = target.x - runtime.smooth.x;
+  const dy = target.y - runtime.smooth.y;
+  const distance = Math.hypot(dx, dy);
+  // Dog follow lag: lower accel when following boy, trails then catches up.
+  const accel = (cfg.kind === "dog" ? DOG_ACCEL : ANIMAL_ACCEL) * dt / 1000;
+  const want = state === "walk"
+    ? gait.top * Math.min(1, distance / ARRIVE_RADIUS + ARRIVE_FLOOR)
+    : 0;
+  const desiredVx = distance > 1 ? dx / distance * want : 0;
+  const desiredVy = distance > 1 ? dy / distance * want : 0;
+  const dvx = desiredVx - runtime.vx;
+  const dvy = desiredVy - runtime.vy;
+  const dv = Math.hypot(dvx, dvy);
+  if (dv > accel) {
+    runtime.vx += dvx / dv * accel;
+    runtime.vy += dvy / dv * accel;
+  } else {
+    runtime.vx = desiredVx;
+    runtime.vy = desiredVy;
+  }
+  runtime.smooth.x += runtime.vx * dt / 1000;
+  runtime.smooth.y += runtime.vy * dt / 1000;
+  runtime.speed = Math.hypot(runtime.vx, runtime.vy);
+  runtime.gait += runtime.speed * dt / 1000 * gait.cadence;
+  if (runtime.speed > FACING_MIN_SPEED) {
+    applyFacing(runtime, runtime.vx, runtime.vy, runtime.speed * 0.14);
+  }
+  const pos = env.resolve(cfg, runtime.smooth);
+  runtime.smooth = { x: pos.x, y: pos.y };
+  return readAnimalSpot(runtime, state);
+}

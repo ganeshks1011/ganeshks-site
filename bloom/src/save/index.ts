@@ -13,9 +13,20 @@ export interface SaveEnvelope {
   gardenName: string; plots: number; coins: number; state: SaveState;
 }
 
-// Orchestration modules extracted from legacy main.ts (b20261226-30):
+// Orchestration modules extracted from legacy main.ts (b20261226-31):
 // register functions on BloomContext, init in order, destroy listeners.
 export { registerSaveStore, initSaveStore } from "./store";
 export { registerSharePostcard, initSharePostcard } from "./sharePostcard";
 export { registerSaveFile, initSaveFile } from "./saveFile";
 export { registerGardensUi, initGardensUi } from "./gardensUi";
+export {
+  SAVE_SCHEMA_VERSION, SaveError, validateSaveState, normalizeSaveState,
+  migrateSaveState, migrateV1Save, schemaVersionOf, cloneSaveState,
+} from "./schema";
+export {
+  GardenRepository, LocalStorageAdapter, MemoryStorageAdapter,
+  GARDENS_KEY, LEGACY_MIRROR_KEY, LEGACY_V1_KEY, MAX_GARDENS,
+} from "./repository";
+export type {
+  StorageAdapter, GardenEntry, GardenStore, LoadResult, LoadSource,
+} from "./repository";

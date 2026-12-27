@@ -266,3 +266,57 @@ Mobile viewport 390x844, isolated dev-fast garden (`?dev=fast`),
 existing save never touched. A failing check blocks deploy. New
 module/component = new check in the same run, named for the
 behaviour it pins down, one assert per check where practical.
+
+## Component pattern, inheritance, Clean Code (2026-12-26)
+
+Bloom inherits the repo-root `../AGENTS.md` (all ganeshks-site
+projects): component/module pattern, inheritance hierarchy, save
+maintainability, full Clean Code rules, verification. Project rules
+below add/override for Bloom. The characters guide in
+`src/characters/AGENTS.md` is the worked example; the pattern
+applies to ALL characters/components/modules, not just characters.
+
+Applied in build b20261226-31:
+
+- Characters: `types.ts` contracts, pure `attraction.ts` /
+  `obstacles.ts` / `movement.ts` (injected `now`/bounds/callbacks),
+  `AnimalControllerImpl extends ControllerBase` owning runtime map,
+  discovery timers and obstacle cache; thin ctx adapters; single
+  attraction evaluation per presence update; shared ellipse/sign
+  geometry; dead `friend` branch pruned; no `cfg._rt`, no
+  `ctx._obsCache`, no `__raw`/`any` shims in touched modules.
+- Base classes in `src/core/base.ts` (+ `pixiDestroy.ts`):
+  `Lifecycle`, `ComponentBase`, `UIComponentBase`,
+  `EntityViewBase`, `CharacterViewBase`, `ControllerBase`.
+  Subclasses: `BoyView`, `AnimalView` + species views
+  (`DogView`…`DeerView`, polymorphic factory), garden views
+  (`SoilPlotView`, `CropSpriteView`, `FrontierPlotView`,
+  `WaterPlotView`, `DecorSpriteView`, `GardenSignView`,
+  `BuySignView`), UI (`SeedCard`, `BottomSheet`, `SeedDetail`).
+  Composition inside the Pixi view; inheritance for the domain
+  hierarchy; container never flipped, sprite flips once.
+- BoyView audit fixes: reused `Graphics.clear()` (no
+  removeChildren leak), basket centre `fx*18` consistent, fly-crop
+  default `(bx,-36)` and destroyed, `getTool()`/`toolKind`, face
+  `-1|1` normalized, idempotent destroy. Same audit applied to all
+  components: scene/grass/ghost children destroyed not dropped,
+  pest warning reused not recreated per frame, sign widths typed
+  (no hidden `_bw`), UI listeners registered through the base.
+- Save: `SaveState.schemaVersion` (3), `src/save/schema.ts`
+  (validation + migrations centralized, `SaveError` explicit),
+  `src/save/repository.ts` (`GardenRepository` + injected
+  `StorageAdapter`). `ctx.S` is typed `SaveState`; replace only via
+  `ctx.replaceState`. Legacy `bloom-v2` mirror migrated into
+  `bloom-gardens-v1` and removed after verified persist/readback;
+  on persist failure the mirror is rewritten as fallback and the
+  error surfaces (log + toast once). Old saves (v1, bloom-v2,
+  no-schemaVersion) keep loading; newer-schema saves are rejected
+  with a readable error.
+- Tests: `npm run test:unit` (bun; characters + save, one assert
+  per test), e2e matrix incl. boy tools both faces, animal
+  attraction/presence/collision, old-save migration; component
+  gallery visual matrix. All gates block deploy.
+
+Out of bounds without Ganesh's word: balance numbers, save field
+renames/removals, `migrateAnimalFriends` grandfathering, broad
+unrelated rewrites, economy rebalance.

@@ -9,7 +9,8 @@
     "test:e2e": "node tests/e2e.cjs",
     "dev": "vite",
     "preview": "vite preview",
-    "test:components": "node tests/components.e2e.cjs"
+    "test:components": "node tests/components.e2e.cjs",
+    "test:unit": "bun test tests/characters.unit.test.ts tests/save.unit.test.ts"
   },
   "version": "1.0.0",
   "type": "module",

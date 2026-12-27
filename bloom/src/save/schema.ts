@@ -1,0 +1,206 @@
+// Save schema: version, validation and migrations in one place.
+// Every save entering Bloom (local storage, save file, backup link,
+// undo snapshot) passes through here before touching game state.
+// Old saves are a compatibility contract: fields are never renamed
+// or removed without a migration step below.
+import { CROPS } from "../plants/catalog";
+import { FRONTIER, freshState, sanitizeGardenName } from "../state/land";
+import type { Cell, CellType, SaveState, Stage } from "../types";
+
+export const SAVE_SCHEMA_VERSION = 3;
+export const MAX_SAVE_CELLS = 1000;
+export const MAX_SAVE_COINS = 1e9;
+export const MAX_SAVE_BYTES = 2_000_000;
+
+export type SaveErrorCode =
+  | "not-a-save" | "no-plots" | "too-big" | "bad-coins" | "bad-plot"
+  | "unknown-plant" | "newer-schema" | "storage" | "corrupt";
+
+export class SaveError extends Error {
+  readonly code: SaveErrorCode;
+  constructor(code: SaveErrorCode, message: string) {
+    super(message);
+    this.name = "SaveError";
+    this.code = code;
+  }
+}
+
+const STAGES: readonly Stage[] = ["empty", "sprout", "young", "ripe", "resting"];
+const CELL_TYPES: readonly CellType[] = ["soil", "pond", "paddy", "irrigation"];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Schema version of a raw save; absent means pre-versioning (v2 era). */
+export function schemaVersionOf(raw: unknown): number {
+  if (!isRecord(raw)) return 0;
+  const version = Number(raw.schemaVersion);
+  return Number.isInteger(version) && version > 0 ? version : 2;
+}
+
+function validateCell(raw: unknown, seen: Set<string>): Cell | null {
+  if (!isRecord(raw)) {
+    throw new SaveError("bad-plot", "One plot in that save looks wrong.");
+  }
+  const col = Number(raw.col);
+  const row = Number(raw.row);
+  if (!Number.isInteger(col) || !Number.isInteger(row)
+    || Math.abs(col) > 100 || Math.abs(row) > 100) {
+    throw new SaveError("bad-plot", "One plot is in the wrong place.");
+  }
+  const key = `${col},${row}`;
+  if (seen.has(key)) return null;
+  seen.add(key);
+  const crop = typeof raw.crop === "string" && raw.crop ? raw.crop : null;
+  if (crop && !CROPS[crop]) {
+    throw new SaveError(
+      "unknown-plant",
+      "That save has a plant this Bloom does not know.",
+    );
+  }
+  const stage = STAGES.includes(raw.stage as Stage)
+    ? raw.stage as Stage
+    : crop ? "young" : "empty";
+  const cell: Cell = { ...raw, col, row, crop, stage };
+  if (cell.type && !CELL_TYPES.includes(cell.type)) cell.type = "soil";
+  for (const field of ["plantedAt", "ripeAt", "freshUntil"] as const) {
+    const value = cell[field];
+    if (value != null && !Number.isFinite(Number(value))) delete cell[field];
+    else if (value != null) cell[field] = Number(value);
+  }
+  return cell;
+}
+
+/**
+ * Validate an untrusted save and return a normalized SaveState.
+ * Throws SaveError with a player-readable message; never mutates input.
+ */
+export function validateSaveState(raw: unknown): SaveState {
+  if (!isRecord(raw)) {
+    throw new SaveError("not-a-save", "That is not a Bloom save.");
+  }
+  if (schemaVersionOf(raw) > SAVE_SCHEMA_VERSION) {
+    throw new SaveError(
+      "newer-schema",
+      "That save is from a newer Bloom. Update Bloom first.",
+    );
+  }
+  if (!Array.isArray(raw.cells) || raw.cells.length === 0) {
+    throw new SaveError("no-plots", "No garden plots in that save.");
+  }
+  if (raw.cells.length > MAX_SAVE_CELLS) {
+    throw new SaveError("too-big", "That garden is too big to load.");
+  }
+  const coins = Number(raw.coins);
+  if (!Number.isFinite(coins) || coins < 0 || coins > MAX_SAVE_COINS) {
+    throw new SaveError("bad-coins", "The coin count looks wrong.");
+  }
+  const seen = new Set<string>();
+  const cells: Cell[] = [];
+  for (const rawCell of raw.cells) {
+    const cell = validateCell(rawCell, seen);
+    if (cell) cells.push(cell);
+  }
+  if (cells.length === 0) {
+    throw new SaveError("no-plots", "No garden plots in that save.");
+  }
+  const state: SaveState = {
+    ...freshState(),
+    ...(raw as Partial<SaveState>),
+    cells,
+    coins: Math.floor(coins),
+  };
+  return normalizeSaveState(state);
+}
+
+/** Fill defaults and drop legacy fields; safe on already-valid state. */
+export function normalizeSaveState(state: SaveState): SaveState {
+  state.schemaVersion = SAVE_SCHEMA_VERSION;
+  state.gardenName = sanitizeGardenName(state.gardenName);
+  if (!state.goal || typeof state.goal !== "object") {
+    state.goal = { sold: 0, bought: 0, planted: 0, done: false };
+  }
+  if ((state.goal.tier ?? 0) > 10) {
+    state.goal = { sold: 0, bought: 0, planted: 0, tier: 0, done: false };
+  }
+  state.goal.baseSold = state.goal.baseSold ?? 0;
+  state.goal.baseBought = state.goal.baseBought ?? 0;
+  state.goal.basePlanted = state.goal.basePlanted ?? 0;
+  const seen = new Set<string>();
+  state.cells = state.cells.filter((cell) => {
+    const key = `${cell.col},${cell.row}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    if (cell.dawnBonus) {
+      cell.morningFine = true;
+      delete cell.dawnBonus;
+    }
+    return true;
+  });
+  state.frontier = Math.max(0, state.cells.length - 9);
+  delete state.timePreview;
+  state.lastCrop = state.lastCrop && CROPS[state.lastCrop]
+    ? state.lastCrop : "ichigo";
+  state.currentSeed = state.currentSeed && CROPS[state.currentSeed]
+    ? state.currentSeed : state.lastCrop;
+  state.packets = state.packets ?? 0;
+  state.giftSeeds = state.giftSeeds ?? {};
+  state.giftSeen = state.giftSeen ?? [];
+  state.favs = state.favs ?? [];
+  state.recent = state.recent ?? [];
+  state.soldDay = state.soldDay ?? "";
+  state.soldCount = state.soldCount ?? 0;
+  state.soldSpecies = state.soldSpecies ?? {};
+  state.grownEver = state.grownEver ?? [];
+  for (const cell of state.cells) {
+    if (cell.crop && !state.grownEver.includes(cell.crop)) {
+      state.grownEver.push(cell.crop);
+    }
+  }
+  if (state.layout !== "iso-v3" || !state.cam) {
+    state.layout = "iso-v3";
+    state.cam = { x: 205, y: 480, z: 1 };
+  }
+  delete state.proto;
+  return state;
+}
+
+/** v1 (bloom-sprites-v1) single-garden shape -> current SaveState. */
+export function migrateV1Save(raw: unknown): SaveState {
+  if (!isRecord(raw) || !Array.isArray(raw.cells)) {
+    throw new SaveError("not-a-save", "That is not a Bloom save.");
+  }
+  const state = freshState();
+  state.coins = Number(raw.coins) || state.coins;
+  state.frontier = Number(raw.frontier) || 0;
+  state.orderFilled = Boolean(raw.orderFilled);
+  raw.cells.forEach((cell, index) => {
+    if (isRecord(cell) && state.cells[index]) {
+      Object.assign(state.cells[index], cell);
+    }
+  });
+  const owned = Array.isArray(raw.owned) ? raw.owned : [];
+  for (const entry of owned) {
+    if (!isRecord(entry)) continue;
+    const frontier = FRONTIER[Number(entry.fi) % FRONTIER.length];
+    state.cells.push({
+      col: frontier[0],
+      row: frontier[1],
+      crop: typeof entry.crop === "string" ? entry.crop : null,
+      stage: STAGES.includes(entry.stage as Stage)
+        ? entry.stage as Stage : "empty",
+      ripeAt: Number(entry.ripeAt) || undefined,
+    });
+  }
+  return validateSaveState(state);
+}
+
+/** Any historical save shape -> current SaveState, or SaveError. */
+export function migrateSaveState(raw: unknown): SaveState {
+  return validateSaveState(raw);
+}
+
+export function cloneSaveState(state: SaveState): SaveState {
+  return JSON.parse(JSON.stringify(state)) as SaveState;
+}

@@ -1,3 +1,4 @@
+import { EntityViewBase } from "../../core/base";
 import { PIXI } from "../pixi";
 
 export function measureBuySignWidth(label: string): number {
@@ -13,10 +14,9 @@ export interface BuySignProps {
   label: string; price: number; affordable: boolean; x: number; y: number; width: number;
 }
 /** BUY sign: UI, always above crops (z 90001), greyed when unaffordable. */
-export function createBuySign(props: BuySignProps) {
+function buildBuySignView(props: BuySignProps) {
   const view = new PIXI.Container();
   view.label = "buySign";
-  (view as unknown as { _bw: number })._bw = props.width;
   view.position.set(props.x, props.y);
   view.zIndex = 90001;
   const bw = props.width;
@@ -44,5 +44,16 @@ export function createBuySign(props: BuySignProps) {
   price.anchor.set(0, .5);
   price.position.set(-11, 56);
   view.addChild(price);
-  return { view, destroy: () => view.destroy({ children: true }) };
+  return view;
+}
+
+export class BuySignView extends EntityViewBase<BuySignProps> {
+  readonly width: number;
+  constructor(props: BuySignProps) {
+    super(buildBuySignView(props), props);
+    this.width = props.width;
+  }
+}
+export function createBuySign(props: BuySignProps): BuySignView {
+  return new BuySignView(props);
 }

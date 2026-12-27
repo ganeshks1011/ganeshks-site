@@ -1,9 +1,10 @@
+import { UIComponentBase } from "../../core/base";
 import type { Component } from "../../core/component";
 export interface BottomSheetProps { title: string; bodyHTML: string; open: boolean }
-export function createBottomSheet(
-  props: BottomSheetProps, events: { onClose?: () => void } = {},
-): Component<BottomSheetProps> {
-  const element = document.createElement("section");
+export class BottomSheet extends UIComponentBase<BottomSheetProps> {
+  constructor(props: BottomSheetProps, events: { onClose?: () => void } = {}) {
+    const element = document.createElement("section");
+    super(element, props);
   element.className = "sheet bloom-bottom-sheet";
   element.dataset.component = "BottomSheet";
   element.setAttribute("role", "dialog");
@@ -15,14 +16,27 @@ export function createBottomSheet(
     element.querySelector("h3")!.textContent = next.title;
     element.setAttribute("aria-label", next.title);
     element.classList.toggle("open", next.open);
-    element.querySelector("[data-close]")?.addEventListener("click", () => events.onClose?.());
   };
+  // One delegated listener for the component lifetime; render()
+  // replacing innerHTML never adds anonymous close handlers.
+  this.listen(element, "click", (event) => {
+    if ((event.target as HTMLElement).closest("[data-close]")) events.onClose?.();
+  });
   render(props);
-  return { element, update: render, destroy: () => element.remove() };
+  this.renderFn = render;
+  }
+  private renderFn!: (next: BottomSheetProps) => void;
+  protected render(next: BottomSheetProps): void { this.renderFn(next); }
+}
+export function createBottomSheet(
+  props: BottomSheetProps, events: { onClose?: () => void } = {},
+): BottomSheet {
+  return new BottomSheet(props, events);
 }
 /** Open/close/focus behaviour for the game's existing sheet elements. */
 export class SheetController {
   private opener: HTMLElement | null = null;
+  private focusTimers: number[] = [];
   constructor(
     private sheets: HTMLElement[],
     private onOpen: (id: string) => void,
@@ -40,14 +54,26 @@ export class SheetController {
     const title = el.querySelector("h3");
     if (title?.textContent) el.setAttribute("aria-label", title.textContent);
     const close = el.querySelector<HTMLElement>("[data-close]");
-    if (close) [320, 650, 1050].forEach((ms) => setTimeout(() => {
-      if (el.classList.contains("open") && !el.contains(document.activeElement)) {
-        close.focus({ preventScroll: true });
-      }
-    }, ms));
+    this.clearFocusTimers();
+    if (close) [320, 650, 1050].forEach((ms) => {
+      this.focusTimers.push(window.setTimeout(() => {
+        if (el.classList.contains("open") && !el.contains(document.activeElement)) {
+          close.focus({ preventScroll: true });
+        }
+      }, ms));
+    });
     this.onOpen(id);
   }
+  private clearFocusTimers(): void {
+    this.focusTimers.forEach((id) => window.clearTimeout(id));
+    this.focusTimers = [];
+  }
+  destroy(): void {
+    this.clearFocusTimers();
+    this.opener = null;
+  }
   close(): boolean {
+    this.clearFocusTimers();
     const wasOpen = this.sheets.some((el) => el.classList.contains("open"));
     this.sheets.forEach((el) => el.classList.remove("open"));
     document.body.classList.remove("sheet-open");
