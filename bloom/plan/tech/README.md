@@ -141,6 +141,7 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-121](PR-121.md) — Funnel metrics, in order
 - [PR-122](PR-122.md) — Analytics events are typed, opt-out exists in the menu, no personal data, no save data, …
 - [PR-123](PR-123.md) — Guardrails
+- [PR-124](PR-124.md) — Retention read as cohorts, never appointment mechanics
 ## 12. Distribution
 
 - [PR-130](PR-130.md) — Home is ganeshks
