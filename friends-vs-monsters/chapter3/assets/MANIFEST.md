@@ -47,3 +47,23 @@ procedural geometry in `src/stages/chapter3.tsx`. No CC0/CC-BY
 realistic model was downloaded for these in this build; Gummy uses
 the existing realistic penguin GLB above. Replace with licensed
 models when sourced; log them here first.
+
+## Gummy's house textures (Dec 27, 2026, Bujji: "make the house realistic")
+Poly Haven photoscanned PBR textures, CC0. Downloaded 1k diffuse /
+normal (OpenGL) / roughness JPGs, resized to 512 and converted to
+WebP (368 KB total for all 15 maps) in `textures/house/`.
+Source pattern: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/<id>/<id>_<map>_1k.jpg
+Asset pages: https://polyhaven.com/a/<id>
+
+| Texture set | Used for |
+|---|---|
+| weathered_plank_siding | House walls, gables, front door |
+| rustic_stone_wall | Foundation, fireplace, chimney |
+| red_slate_roof_tiles_01 | Pitched roof |
+| snow_02 | Snow roof blanket, snowy ground |
+| wood_floor | Interior floors, stairs, porch, table |
+
+House geometry/furniture (sofa, beds, kitchen, fireplace, stairs
+railing, chimney smoke) is shaped in `src/stages/gummyHouse.tsx`
+with the CC0 materials above; no licensed furniture model was
+downloaded in this build. Gameplay colliders/waypoints unchanged.

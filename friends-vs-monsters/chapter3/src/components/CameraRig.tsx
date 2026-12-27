@@ -5,10 +5,13 @@ import { input, playerPosition } from "../input";
 
 const FOLLOW_DISTANCE = 7.5;
 const FOLLOW_HEIGHT = 3.4;
-const LOOK_HEIGHT = 1.35;
+const LOOK_HEIGHT = 1.3; // kid eye height, first person
 const PITCH_MIN = -0.15;
 const PITCH_MAX = 1.05;
 const DRAG_SENSITIVITY = 0.0052;
+const FIRST_PERSON_DRAG_SENSITIVITY = 0.0042; // gentle: no motion sickness
+const FIRST_PERSON_PITCH_MIN = -0.85;
+const FIRST_PERSON_PITCH_MAX = 0.85;
 
 interface CameraRigProps {
   firstPerson?: boolean;
@@ -22,15 +25,24 @@ export function CameraRig({ firstPerson = false }: CameraRigProps) {
   const smoothed = useRef(new THREE.Vector3(0, FOLLOW_HEIGHT, FOLLOW_DISTANCE));
 
   useEffect(() => {
+    input.cameraPitch = firstPerson ? 0 : 0.32;
+  }, [firstPerson]);
+
+  useEffect(() => {
     const element = gl.domElement;
     let draggingId: number | null = null;
     let lastX = 0;
     let lastY = 0;
     const look = (clientX: number, clientY: number) => {
-      input.cameraYaw -= (clientX - lastX) * DRAG_SENSITIVITY;
+      const sensitivity = firstPerson ? FIRST_PERSON_DRAG_SENSITIVITY : DRAG_SENSITIVITY;
+      input.cameraYaw -= (clientX - lastX) * sensitivity;
+      // First person: drag up looks up. Third person: drag down
+      // raises the follow camera. Opposite signs, both intuitive.
+      const pitchDelta = (clientY - lastY) * sensitivity * (firstPerson ? -1 : 1);
       input.cameraPitch = THREE.MathUtils.clamp(
-        input.cameraPitch + (clientY - lastY) * DRAG_SENSITIVITY,
-        PITCH_MIN, PITCH_MAX,
+        input.cameraPitch + pitchDelta,
+        firstPerson ? FIRST_PERSON_PITCH_MIN : PITCH_MIN,
+        firstPerson ? FIRST_PERSON_PITCH_MAX : PITCH_MAX,
       );
       lastX = clientX;
       lastY = clientY;
@@ -89,7 +101,7 @@ export function CameraRig({ firstPerson = false }: CameraRigProps) {
       window.removeEventListener("touchend", touchEnd);
       window.removeEventListener("touchcancel", touchEnd);
     };
-  }, [gl]);
+  }, [gl, firstPerson]);
 
   useFrame((_, delta) => {
     const yaw = input.cameraYaw;

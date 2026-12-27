@@ -12,6 +12,7 @@ import { input, playerPosition } from "../input";
 import { useGameStore, type Interactable } from "../store";
 import { AnimalModel } from "../components/AnimalModel";
 import { Interactables } from "../components/Interactables";
+import { SprayStream } from "../components/SprayStream";
 import { Model } from "../components/Model";
 import { ProceduralPet } from "../components/ProceduralPet";
 import { ELEPHANT_HEIGHT_METERS, PET_HEIGHTS } from "../components/Pets";
@@ -247,7 +248,7 @@ export function FightStage() {
     // Monster strafes and creeps toward the player.
     if (monster.current) {
       monsterPos.current.x += Math.sin(now * (0.9 + round * 0.12)) * delta * 2.4;
-      monsterPos.current.x = THREE.MathUtils.clamp(monsterPos.current.x, -9, 9);
+      monsterPos.current.x = THREE.MathUtils.clamp(monsterPos.current.x, -7, 7);
       monster.current.position.copy(monsterPos.current);
       monster.current.position.y = Math.abs(Math.sin(now * 3)) * 0.18;
       monster.current.rotation.y = Math.atan2(
@@ -283,7 +284,7 @@ export function FightStage() {
       );
       const aim = new THREE.Vector3(-Math.sin(input.cameraYaw), 0, -Math.cos(input.cameraYaw));
       const angle = aim.angleTo(toMonster.clone().setY(0).normalize());
-      if (angle < 0.55 && toMonster.length() < 22) hitMonster();
+      if (angle < 0.9 && toMonster.length() < 24) hitMonster(); // wide kid aim assist
     }
   });
 
@@ -307,6 +308,7 @@ export function FightStage() {
           <meshStandardMaterial color="#e05252" emissive="#e05252" emissiveIntensity={0.5} />
         </mesh>
       ))}
+      <SprayStream target={monsterPos} targetHeight={1.4} />
       <BoundaryWalls halfExtent={13.5} />
     </>
   );

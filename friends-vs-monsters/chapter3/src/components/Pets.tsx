@@ -71,7 +71,7 @@ export function Pets() {
   return (
     <>
       {owned && stage !== "shop" && (
-        <Follower url={MODEL_PATHS.elephant} heightMeters={ELEPHANT_HEIGHT_METERS} offset={[1.9, -1.6]} flyHeight={0} />
+        <Follower url={MODEL_PATHS.elephant} heightMeters={ELEPHANT_HEIGHT_METERS} offset={["snow", "truck", "police", "building"].includes(stage) ? [2.6, 0.7] : [1.9, -1.6]} flyHeight={0} />
       )}
       {pets.map((pet) => (
         <Follower

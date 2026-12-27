@@ -10,6 +10,7 @@ import {
 import { input, playerPosition } from "../input";
 import { useGameStore, type Interactable } from "../store";
 import { Collectible } from "../components/Collectible";
+import { SprayStream } from "../components/SprayStream";
 import { Interactables } from "../components/Interactables";
 import { Model } from "../components/Model";
 import { Block, BoundaryWalls, Ground, Log } from "../components/Terrain";
@@ -919,7 +920,7 @@ export function BossStage() {
       sprayCooldown.current = 0.32;
       const toKing = kingPos.current.clone().sub(new THREE.Vector3(playerPosition.x, 0, playerPosition.z));
       const aim = new THREE.Vector3(-Math.sin(input.cameraYaw), 0, -Math.cos(input.cameraYaw));
-      if (aim.angleTo(toKing.clone().setY(0).normalize()) < 0.6 && toKing.length() < 26) hitKing();
+      if (aim.angleTo(toKing.clone().setY(0).normalize()) < 0.85 && toKing.length() < 28) hitKing(); // wide kid aim assist
     }
   });
 
@@ -946,6 +947,7 @@ export function BossStage() {
           <meshStandardMaterial color="#8d9aa5" roughness={0.95} />
         </mesh>
       ))}
+      <SprayStream target={kingPos} targetHeight={2.6} />
       <Trees spots={[[-12, -8], [12, -8], [-12, 6], [12, 6]]} />
       <BoundaryWalls halfExtent={14} />
     </>

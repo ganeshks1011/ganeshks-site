@@ -110,3 +110,26 @@ from one axis. Audit found same trap in world (path z=-36 behind
 z=-13 wall) and Gummy's house (tour/rooms/window z=-20..-22 behind
 z=-21 wall); temple exit and bank walls also sat inside visible
 walls. All fixed v6; regression tests/museum-e2e.mjs raw-touch.
+House/first-person Dec 27: Bujji "Just make the house realistic"
+then "Then make me in first person again". Gummy's house rebuilt
+in src/stages/gummyHouse.tsx with CC0 Poly Haven PBR textures
+(plank siding, stone, slate roof, snow, wood floor; MANIFEST),
+pitched snow roof, chimney smoke, warm windows, furnished rooms
+(fireplace, sofa, kitchen, beds), same colliders/waypoints/window
+escape. All Chapter 3 stages (snow/truck/police/building) are now
+first person: kid eye height 1.3 m, raw-touch drag look (drag up
+looks up), gentle sensitivity, joystick move relative to look,
+hero hidden, elephant beside-ahead. Regression
+tests/gummy-house-e2e.mjs raw-touch.
+Fresh-app lessons Dec 27: Bujji installed the PWA, iOS gave it
+separate storage, "It shows ch 2 and 3 locked!" Chapter select now
+always opens Chapters 1/2/3 (title + select hint "All chapters
+open"); story unlock flow in-game unchanged, Chapter 4 stays
+locked until designed. Same day "level 2 fight with no fight
+buttons": SPRAY/JUMP/joystick/crosshair were present in fight and
+boss, but the fight monster strafed out of the 0.55 rad aim cone
+and spray had no visible stream, so the button felt dead. Aim
+assist widened (fight 0.9, boss 0.85 rad), monster strafe clamped
++-7 m, visible water SprayStream while SPRAY held. Regression
+tests/fresh-chapters-e2e.mjs: empty localStorage, chapters 1/2/3
+start, fight+boss raw-touch SPRAY hits.

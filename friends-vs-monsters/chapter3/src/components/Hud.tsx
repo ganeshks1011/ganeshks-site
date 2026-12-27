@@ -168,7 +168,7 @@ export function Hud() {
           Chapters
         </button>
         <p style={{ margin: 0, opacity: 0.85, fontSize: 14 }}>
-          Ready. Type your name and go to the world. (v{GAME_VERSION} next)
+          Ready. Type your name and go to the world. All chapters open in Chapters. (v{GAME_VERSION} next)
         </p>
         {!isStandaloneApp() && (
           <p style={{ margin: 0, opacity: 0.85, fontSize: 14 }}>
@@ -364,6 +364,7 @@ function ChapterSelect({ onClose }: { onClose: () => void }) {
   return (
     <Overlay>
       <h2 style={{ margin: 0 }}>Chapters</h2>
+      <p style={{ margin: 0 }}>All chapters open. Play any chapter.</p>
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center" }}>
         <div style={card}>
           <strong>Chapter 1</strong>
@@ -372,26 +373,24 @@ function ChapterSelect({ onClose }: { onClose: () => void }) {
             Play
           </button>
         </div>
-        <div style={{ ...card, filter: save.ch2Unlocked ? "none" : "grayscale(0.9)", opacity: save.ch2Unlocked ? 1 : 0.75 }}>
-          <strong>Chapter 2 {save.ch2Unlocked ? "" : "(locked)"}</strong>
+        <div style={card}>
+          <strong>Chapter 2</strong>
           <img src={MODEL_PATHS.chapter2Keyart} alt="Chapter 2 island" style={{ width: "100%", borderRadius: 12 }} />
-          <span>{save.ch2Unlocked ? "Island, lagoon, museum, Monster King." : "Open the bank vault to get the golden key."}</span>
+          <span>Island, lagoon, museum, Monster King.</span>
           <button
             type="button"
-            disabled={!save.ch2Unlocked}
-            style={{ ...bigButton, background: save.ch2Unlocked ? "#2e9e5b" : "#8a9aa6" }}
+            style={{ ...bigButton, background: "#2e9e5b" }}
             onClick={() => store.getState().goToStage("island", [0, 1.2, 14])}
           >
             {save.ch2Done ? "Replay" : "Start"}
           </button>
         </div>
-        <div style={{ ...card, filter: save.ch2Done ? "none" : "grayscale(0.9)", opacity: save.ch2Done ? 1 : 0.75 }}>
-          <strong>Chapter 3 {save.ch2Done ? "" : "(locked)"}</strong>
-          <span>{save.ch2Done ? "Gummy, the sled boat and the ice cream truck." : "Beat the Monster King in Chapter 2."}</span>
+        <div style={card}>
+          <strong>Chapter 3</strong>
+          <span>Gummy, the sled boat and the ice cream truck.</span>
           <button
             type="button"
-            disabled={!save.ch2Done}
-            style={{ ...bigButton, background: save.ch2Done ? "#2e9e5b" : "#8a9aa6" }}
+            style={{ ...bigButton, background: "#2e9e5b" }}
             onClick={() => {
               if (save.ch3Done) store.getState().patchSave({ ch3Step: 0, ch3Done: false });
               store.getState().goToStage("snow", STAGE_SPAWNS.snow);

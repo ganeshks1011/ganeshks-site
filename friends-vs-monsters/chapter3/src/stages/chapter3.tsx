@@ -9,6 +9,7 @@ import { Interactables } from "../components/Interactables";
 import { Model } from "../components/Model";
 import { Block, BoundaryWalls, Ground } from "../components/Terrain";
 import { SignPost, WallRun } from "./scenery";
+import { GummyHouse, SnowyGround } from "./gummyHouse";
 
 // Chapter 3, designed by Bujji Dec 26, 2026 (see CONTEXT.md).
 // Objectives match each step, in Bujji's words where he gave them:
@@ -202,7 +203,7 @@ export function SnowStage() {
   const [tourIndex, setTourIndex] = useState(0);
   const [roomIndex, setRoomIndex] = useState(0);
   const gummyGroup = useRef<THREE.Group>(null);
-  const gummyPos = useRef(new THREE.Vector3(0, 0, -13.5));
+  const gummyPos = useRef(new THREE.Vector3(1.9, 0, -10.6));
   const [gummyWalking, setGummyWalking] = useState(false);
 
   useFrame((_, delta) => {
@@ -280,38 +281,15 @@ export function SnowStage() {
   return (
     <>
       <Ground size={[44, 56]} color="#eef4fa" position={[0, 0, -6]} />
-      <Block size={[3.4, 0.08, 30]} color="#cfe0ee" position={[0, 0.04, 2]} />
+      <SnowyGround />
+      <Block size={[2.2, 0.06, 30]} color="#aec6da" position={[0, 0.03, 2]} />
       <SledBoat position={[0, 0, 9]} />
       <SignPost position={[3.2, 0, 11]} color="#38618c" />
       {([[-8, 6], [8, 2], [-10, -4], [10, -8], [-8, -12], [9, -13]] as const).map(([x, z], index) => (
         <PineTree key={index} position={[x, z]} />
       ))}
-      {/* Gummy's house: open dollhouse, two floors, stairs on the left */}
-      <WallRun from={[-8, -24]} to={[8, -24]} height={6.8} color="#f3e2c7" />
-      <WallRun from={[-8, -24]} to={[-8, -12]} height={6.8} color="#eed9ba" />
-      <WallRun from={[8, -24]} to={[8, -12]} height={6.8} color="#eed9ba" />
-      <WallRun from={[-8, -12]} to={[-1.6, -12]} height={3.2} color="#f3e2c7" />
-      <WallRun from={[1.6, -12]} to={[8, -12]} height={3.2} color="#f3e2c7" />
-      <Block size={[17, 0.5, 13]} color="#b03a3a" position={[0, 7.1, -18]} />
-      {/* Upper floor with stairwell gap on the left */}
-      <Block size={[11.5, 0.35, 12]} color="#c9a06b" position={[2.2, 3.05, -18]} />
-      <Block size={[4.4, 0.35, 5]} color="#c9a06b" position={[-5.8, 3.05, -21.5]} />
-      {/* Stairs: gentle steps up the left wall */}
-      {[0, 1, 2, 3, 4, 5].map((index) => (
-        <Block
-          key={index}
-          size={[2.6, 0.55 + index * 0.53, 1.5]}
-          color="#a97c50"
-          position={[-6.2, (0.55 + index * 0.53) / 2, -13.6 - index * 1.15]}
-        />
-      ))}
-      {/* Furniture hints: sofa, table, beds */}
-      <Block size={[3.4, 0.9, 1.2]} color="#38618c" position={[4.5, 0.45, -16]} />
-      <Block size={[2.4, 0.8, 1.4]} color="#8a5a33" position={[-4.5, 0.4, -16]} />
-      <Block size={[2.6, 0.7, 1.6]} color="#7a5aa0" position={[-5, 3.6, -21]} />
-      <Block size={[2.6, 0.7, 1.6]} color="#3f9e8c" position={[5, 3.6, -21]} />
-      {/* Window frame upstairs right */}
-      <Block size={[0.25, 2.0, 2.2]} color="#7fd4e8" position={[7.8, 4.6, -22]} />
+      {/* Gummy's house: realistic cabin, Bujji Dec 27 (gummyHouse.tsx) */}
+      <GummyHouse />
       <group ref={gummyGroup}>
         <Gummy position={[0, 0, 0]} walking={gummyWalking} />
       </group>

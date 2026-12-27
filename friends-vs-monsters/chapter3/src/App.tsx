@@ -26,7 +26,7 @@ for (const url of Object.values(MODEL_PATHS)) {
   if (url.endsWith(".glb") && !url.includes("coati") && !url.includes("dragon")) useGLTF.preload(url); // coati/dragon procedural, no GLB
 }
 
-const FIRST_PERSON_STAGES: ReadonlySet<StageName> = new Set(["fight", "bank", "boss"]);
+const FIRST_PERSON_STAGES: ReadonlySet<StageName> = new Set(["fight", "bank", "boss", "snow", "truck", "police", "building"]);
 const INDOOR_STAGES: ReadonlySet<StageName> = new Set(["inside", "bank", "temple", "museum", "police", "building"]);
 
 function StageScene({ stage }: { stage: StageName }) {

@@ -54,10 +54,11 @@ export function Player({ speedFactorAt, firstPerson = false }: PlayerProps) {
 
   useEffect(() => {
     input.cameraYaw = spawnYaw;
+    if (firstPerson) input.cameraPitch = 0;
     input.moveX = 0;
     input.moveZ = 0;
     input.jumpQueued = false;
-  }, [stage, spawnYaw]);
+  }, [stage, spawnYaw, firstPerson]);
 
   useEffect(() => {
     const keys = new Set<string>();
@@ -130,7 +131,7 @@ export function Player({ speedFactorAt, firstPerson = false }: PlayerProps) {
       { x: position.x, y: position.y + GROUND_RAY_ORIGIN_HEIGHT, z: position.z },
       { x: 0, y: -1, z: 0 },
     );
-    const groundHit = world.castRay(
+    const groundHit = world.castRayAndGetNormal(
       groundRay, GROUND_RAY_LENGTH, true, undefined, undefined, undefined, rigidBody,
     );
     const groundedNow = Boolean(groundHit) && velocity.y <= GROUNDED_MAX_RISE_SPEED;
@@ -150,6 +151,17 @@ export function Player({ speedFactorAt, firstPerson = false }: PlayerProps) {
       groundedAt.current = -Infinity;
       jumpQueuedAt.current = -Infinity;
       lastJumpAt.current = now;
+    }
+    // Slope assist: walking up stairs/ramps at kid speed. A dynamic
+    // capsule with horizontal velocity barely climbs a 22 degree
+    // ramp (Gummy house stairs); lift along the ground normal.
+    if (groundedNow && groundHit && length > 0.01 && nextY <= GROUNDED_MAX_RISE_SPEED) {
+      const normal = groundHit.normal;
+      if (normal.y > 0.6 && normal.y < 0.985) {
+        const wishLength = Math.max(length, 1);
+        const uphill = -((targetX / speed) * normal.x + (targetZ / speed) * normal.z) / normal.y;
+        if (uphill > 0 && speed > 0) nextY = Math.max(nextY, uphill * speed * wishLength * 0.95);
+      }
     }
     rigidBody.setLinvel({ x: targetX, y: nextY, z: targetZ }, true);
 
