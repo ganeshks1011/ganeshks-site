@@ -8,7 +8,45 @@ import type { Cell, CropDef, SaveState } from "./index";
 import { ATLAS_FILES, ATLAS_FRAMES, ATLAS_SIZES, PLANT_TIER, frameOf, iconHTML } from "./assets";
 import { SPRITE_FACING, facingForVector, applyFacing, facingScaleX } from "./characters";
 import { PIXI, Assets } from "./garden/pixi";
+import { CROPS, COND_TEXT, COND_BONUS, COND_SHORT, COND_FILTER, harvestsFor, isPerennial, harvestsLeft, glossOf, displayName, cardName, needsText, PLANT_GROUPS, groupOf, groupLabel, groupCounts, cropKeysForSheet } from "./plants/catalog";
+import { escapeHTML, seeded, formatCoins, fmtWait, fmtCountdown } from "./core/format";
+import { priceFor, EXPANSION, FRONTIER, DEFAULT_GARDEN_NAME, MAX_GARDEN_NAME, cleanGardenNameInput, sanitizeGardenName, freshState, LEVEL_TIERS, SPECIAL_LAND, cellType, gardenTierForPlots } from "./state/land";
+import { milestoneFor, nextMilestoneFor, MILESTONE_MAJOR } from "./state/milestones";
+import { marketOfferAt, marketLeft, fmtMarketLeft, seedCostFor, marketPremiumFor, sellPriceForCrop } from "./systems/market";
+import { realGrowMs, growLabel } from "./systems/growth";
+import { PEST_DEFS, PEST_GAIT, nibbleLevel, nibbleCut, pestHash } from "./systems/pests";
+import { ANIMALS, GAIT } from "./characters/catalog";
+import { encodeVisitSnapshot, encodeVisitSnapshotV3, decodeVisitSnapshot, decodeBackupHash, encodeBackupHash as encodeBackupHashState, bytesToB64Url, b64UrlToBytes, textToB64Url, b64UrlToText } from "./save/codec";
 import "./styles.css";
+import { createSpriteMaker } from "./garden/components/SpriteFactory";
+import { createSoilPlot } from "./garden/components/SoilPlot";
+import { createCropSprite } from "./garden/components/CropSprite";
+import { createFrontierPlot } from "./garden/components/FrontierPlot";
+import { createGardenSign, measureGardenSignWidth } from "./garden/components/GardenSign";
+import { createBuySign, measureBuySignWidth } from "./garden/components/BuySign";
+import { createWaterPlot } from "./garden/components/WaterPlot";
+import { createDecorSprite } from "./garden/components/DecorSprite";
+import { drawProgressPetals, createPestWarning } from "./garden/components/Indicator";
+import { createBoyView } from "./characters/components/Boy";
+import { createAnimalView } from "./characters/components/Animal";
+import { PIXEL_MAPS, makePixelSprites as makePixelSpritesInto } from "./characters/pixelSprites";
+import { ProceduralMusic, PLUCK_SCALE as SCALE } from "./systems/audio";
+import { track, trackScreen } from "./systems/analytics";
+import { updateCoinPill } from "./ui/components/CoinPill";
+import { updateLevelBadge } from "./ui/components/LevelBadge";
+import { updateMarketBadge } from "./ui/components/MarketBadge";
+import { updateSeedButton } from "./ui/components/SeedButton";
+import { updateModeBelt } from "./ui/components/ModeBelt";
+import { updateBulkButton } from "./ui/components/BulkButton";
+import { updateToast, toastIconFor, toastPriority } from "./ui/components/Toast";
+import { SheetController } from "./ui/components/BottomSheet";
+import { createSeedCard } from "./ui/components/SeedCard";
+import { renderSeedDetail } from "./ui/components/SeedDetail";
+import { createSeedTray } from "./ui/components/SeedTray";
+import { GardenScene } from "./scenes/GardenScene";
+import { updateZoomControls } from "./ui/components/ZoomControls";
+import "./ui/components.css";
+
 window.PIXI = PIXI; // tests + debug surface
 const cv=document.getElementById('c'),wrap=document.getElementById('wrap');
 
@@ -18,110 +56,6 @@ function resize(){DPR=Math.min(devicePixelRatio||1,2);VW=wrap.clientWidth;VH=wra
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,60));addEventListener('load',resize);
 if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 
-const CROPS={
- wildflower:{name:'Wildflower',cost:0,sell:6,sprite:'flowers',time:'today',grow:20000,unlock:0,family:'flower',dayFlower:1},
- ichigo:{name:'Ichigo',cost:8,sell:20,sprite:'ichigo',time:'today',grow:30000,unlock:0,family:'fruit'},
- ajisai:{name:'Ajisai',cost:10,sell:24,sprite:'ajisai',time:'tomorrow',grow:45000,unlock:0,family:'flower',dayFlower:1,shade:1,ph:1},
- kabocha:{name:'Kabocha',cost:12,sell:32,sprite:'kabocha',time:'tomorrow',grow:60000,unlock:0,family:'veg',cure:1},
- edamame:{name:'Edamame',cost:14,sell:38,sprite:'edamame',time:'tomorrow',grow:70000,unlock:12,family:'legume',nitrogen:1},
- shiso:{name:'Shiso',cost:10,sell:28,sprite:'flowers',tint:0x9fd47a,time:'today',grow:40000,unlock:14,family:'herb',nitrogen:1,shade:1},
- kosumosu:{name:'Kosumosu',cost:16,sell:44,sprite:'kosumosu',time:'tomorrow',grow:80000,unlock:16,family:'flower',dayFlower:1},
- lotus:{name:'Lotus',cost:22,sell:64,sprite:'lotus',time:'tomorrow',grow:90000,unlock:18,needs:'pond',family:'water',morning:1,shade:1},
- mikan:{name:'Mikan',cost:24,sell:70,sprite:'mikan',time:'2 days',grow:110000,unlock:20,family:'fruit',cure:1},
- rice:{name:'Rice',cost:18,sell:52,sprite:'rice',time:'tomorrow',grow:85000,unlock:22,needs:'paddy',family:'grain'},
- yuzu:{name:'Yuzu',cost:32,sell:78,sprite:'yuzu',time:'2 days',grow:130000,unlock:25,family:'fruit'},
- kaki:{name:'Kaki',cost:36,sell:84,sprite:'mikan',tint:0xff9a3c,time:'2 days',grow:140000,unlock:28,family:'fruit',cure:1},
- tsubaki:{name:'Tsubaki',cost:34,sell:82,sprite:'flowers_purple',tint:0xe85d75,time:'2 days',grow:135000,unlock:30,family:'flower',dayFlower:1,shade:1},
- momiji:{name:'Momiji',cost:45,sell:123,sprite:'momiji',time:'3 days',grow:170000,unlock:35,family:'tree',tall:1},
- tea:{name:'Tea',cost:48,sell:123,sprite:'bush',tint:0xbfe3a0,time:'3 days',grow:175000,unlock:40,family:'herb',shade:1},
- moonflower:{name:'Shiro Kosumosu',cost:52,sell:104,sprite:'flowers_purple',tint:0xf6e5bd,time:'2 days',grow:150000,unlock:45,family:'flower',dayFlower:1},
- bamboo_crop:{name:'Bamboo',cost:60,sell:138,sprite:'bamboo',time:'3 days',grow:200000,unlock:50,needs:'irrigation',family:'tree',tall:1},
- sakura_crop:{name:'Sakura',cost:66,sell:147,sprite:'sakura_tree',time:'3 days',grow:210000,unlock:55,family:'tree',tall:1,dayFlower:1},
- pine:{name:'Pine',cost:72,sell:184,sprite:'bush',tint:0x5d8a5a,time:'4 days',grow:230000,unlock:60,family:'tree',tall:1},
- fuji:{name:'Fuji',cost:78,sell:159,sprite:'flowers_purple',tint:0xb79fe8,time:'3 days',grow:220000,unlock:65,family:'flower',dayFlower:1,shade:1},
- golden_ichigo:{name:'Golden Ichigo',cost:84,sell:144,sprite:'ichigo',tint:0xffd76b,time:'2 days',grow:160000,unlock:70,family:'fruit'},
- ume:{name:'Ume',cost:85,sell:197,sprite:'ume',time:'4 days',grow:240000,unlock:75,family:'tree',tall:1,dayFlower:1},
- rainbow_ajisai:{name:'Rainbow Ajisai',cost:95,sell:185,sprite:'ajisai',tint:0xf4a9c0,time:'3 days',grow:200000,unlock:85,family:'flower',dayFlower:1,shade:1,ph:1},
- sakura_ajisai:{name:'Sakura Ajisai',cost:0,sell:40,sprite:'ajisai',time:'today',grow:25000,special:true,unlock:0,family:'flower',dayFlower:1}};
-
-// ---- plant catalog ----
-// [key,name,family,form,colour,needs,cond] form drives procedural silhouette overlay.
-const EXTRA_CROPS=[
-['sakura_pink','Somei Sakura','tree','canopy',0xf4b8c9,'','pollinator'],['hanamizuki','Hanamizuki','tree','canopy',0xffffff,'','season'],
-['tsutsuji','Tsutsuji Azalea','flower','petals5',0xe85d9a,'','shade'],['satsuki','Satsuki Azalea','flower','petals5',0xf28bb4,'','moist'],
-['kiku','Kiku Chrysanthemum','flower','petals12',0xf8b500,'','season'],['himawari','Himawari Sunflower','flower','disc',0xffd23f,'','sun'],
-['asagao','Asagao Morning Glory','flower','trumpet',0x6a7fd7,'','sun'],['fujibakama','Fujibakama','flower','cluster',0xb79fe8,'','pollinator'],
-['higanbana','Higanbana','flower','spider',0xd74729,'','spacing'],['suisen','Suisen Daffodil','flower','trumpet',0xfff3b0,'','season'],
-['tulip_jp','Tulip','flower','cup',0xe85d75,'','spacing'],['lily_yuri','Yuri Lily','flower','trumpet',0xffffff,'','shade'],
-['iris_hanashobu','Hanashobu Iris','water','blade',0x7a5fd0,'pond','moist'],['suiren','Suiren Water Lily','water','pad',0xf4b8c9,'pond','moist'],
-['gama','Gama Cattail','water','spike',0x8a5a2a,'pond','spacing'],['ashi','Ashi Reed','water','blade',0x7ba23f,'pond','nitrogen'],
-['mizuna','Mizuna','veg','leaf',0x8fd47a,'','moist'],['komatsuna','Komatsuna','veg','leaf',0x5da85a,'','nitrogen'],
-['hourensou','Hourensou Spinach','veg','leaf',0x3f8a4a,'','shade'],['daikon','Daikon Radish','veg','root',0xffffff,'','spacing'],
-['ninjin','Ninjin Carrot','veg','root',0xf28c28,'','spacing'],['gobou','Gobou Burdock','veg','root',0x8a6a4a,'','nitrogen'],
-['satsumaimo','Satsumaimo','veg','vine',0xb05a8a,'','sun'],['jagaimo','Jagaimo Potato','veg','mound',0xc9a86a,'','rotation'],
-['tamanegi','Tamanegi Onion','veg','bulb',0xf0d9a8,'','spacing'],['ninniku','Ninniku Garlic','veg','bulb',0xffffff,'','rotation'],
-['negi','Negi Spring Onion','veg','spike',0x7bc47a,'','companion'],['nira','Nira Chives','herb','spike',0x5da85a,'','companion'],
-['nasu','Nasu Eggplant','veg','fruitoval',0x5a3a8a,'irrigation','moist'],['kyuri','Kyuri Cucumber','veg','vine',0x3f9a4a,'irrigation','moist'],
-['tomato_jp','Tomato','veg','fruitround',0xe84a3a,'','sun'],['piman','Piman Pepper','veg','fruitoval',0x3fae5a,'','sun'],
-['tougarashi','Tougarashi Chilli','veg','fruitoval',0xd74729,'','sun'],['okra','Okra','veg','spike',0x7bc47a,'','sun'],
-['goya','Goya Bitter Melon','veg','vine',0x4a8a3a,'irrigation','shade'],['renkon','Renkon Lotus Root','water','pad',0xf0d9c9,'pond','moist'],
-['kuwai','Kuwai Arrowhead','water','blade',0x9fd47a,'paddy','moist'],['makomo','Makomo','water','blade',0xa8c47a,'paddy','nitrogen'],
-['azuki','Azuki Bean','legume','pod',0x8a3a3a,'','nitrogen'],['soramame','Soramame Broad Bean','legume','pod',0x9fd47a,'','nitrogen'],
-['ingen','Ingen Green Bean','legume','vine',0x5da85a,'','companion'],['endou','Endou Pea','legume','vine',0xa8d47a,'','companion'],
-['myouga','Myouga Ginger Bud','herb','spike',0xe85d9a,'','shade'],
-['shouga','Shouga Ginger','herb','mound',0xf0d9a8,'','shade'],['wasabi','Wasabi','herb','leaf',0x7bc47a,'irrigation','moist'],
-['mitsuba','Mitsuba','herb','leaf',0x8fd47a,'','shade'],['aojiso','Aojiso','herb','leaf',0x6ab47a,'','companion'],
-['akajiso','Akajiso','herb','leaf',0xa83a5a,'','soilchem'],['sansho','Sansho Pepper','herb','cluster',0x5da85a,'','shade'],
-['yomogi','Yomogi Mugwort','herb','leaf',0x9ab47a,'','spacing'],['biwa','Biwa Loquat','fruit','canopy',0xf2a83f,'','sun'],['nashi','Nashi Pear','fruit','canopy',0xe8dda8,'','pollinator'],
-['ringo','Ringo Apple','fruit','canopy',0xe84a3a,'','pollinator'],['momo','Momo Peach','fruit','canopy',0xf4a9b8,'','pollinator'],
-['sakuranbo','Sakuranbo Cherry','fruit','canopy',0xd73a5a,'','pollinator'],['budou','Budou Grape','fruit','vine',0x7a4a9a,'','sun'],
-['ichijiku','Ichijiku Fig','fruit','canopy',0x8a5a7a,'','sun'],['zakuro','Zakuro Pomegranate','fruit','canopy',0xd74729,'','sun'],
-['sudachi','Sudachi','fruit','canopy',0x9fd47a,'','moist'],['kabosu','Kabosu','fruit','canopy',0xa8d47a,'','moist'],
-['amanatsu','Amanatsu','fruit','canopy',0xf8b500,'','sun'],['ginkgo','Ginkgo','tree','fan',0xf8d23f,'','spacing'],['keyaki','Keyaki Zelkova','tree','canopy',0x5da85a,'','spacing'],
-['kusu','Kusu Camphor','tree','canopy',0x3f7a4a,'','shade'],['sugi','Sugi Cedar','tree','conifer',0x2f6a4a,'','spacing'],
-['hinoki','Hinoki Cypress','tree','conifer',0x3a7a5a,'','moist'],['matsu','Matsu Pine','tree','conifer',0x2f5a3a,'','spacing'],
-['take_shoot','Takenoko Bamboo Shoot','tree','spike',0xd9c98a,'irrigation','moist'],['wisteria_white','Shiro Fuji','flower','cascade',0xffffff,'','shade'],
-['botan','Botan Peony','flower','petals12',0xe85d9a,'','spacing'],['shakuyaku','Shakuyaku Peony','flower','petals12',0xf28bb4,'','sun'],
-['rindou','Rindou Gentian','flower','cup',0x4a5fd7,'','shade'],['kikyou','Kikyou Bellflower','flower','cup',0x7a6ad7,'','pollinator']];
-const FORM_SPRITE={canopy:'sakura_tree',petals5:'flowers',petals12:'kosumosu',disc:'kosumosu',trumpet:'flowers_purple',
- cluster:'flowers',spider:'flowers',cup:'flowers_purple',blade:'rice',pad:'lotus',spike:'rice',leaf:'bush',
- root:'bush',vine:'bush',mound:'bush',bulb:'flowers',fruitoval:'kabocha',fruitround:'ichigo',pod:'edamame',
- fan:'momiji',conifer:'bamboo',cascade:'flowers_purple'};
-const COND_TEXT={pollinator:'Likes diverse flower neighbours',season:'Loves its season',shade:'Likes shade beside tall plants',
- moist:'Likes moist soil beside water',sun:'Likes open sun, no tall neighbour',spacing:'Likes space, no same crop beside',
- nitrogen:'Feeds or follows nitrogen-rich soil',companion:'Likes a different-family neighbour',rotation:'Likes a different crop before it',
- soilchem:'Colour shifts with soil chemistry'};
-EXTRA_CROPS.forEach((e,i)=>{
- const unlock=Math.min(98,10+Math.floor(i*88/EXTRA_CROPS.length));
- const cost=8+Math.floor(unlock*.75),grow=(35+unlock*2.2)*1000;
- CROPS[e[0]]={name:e[1],cost,sell:Math.round(cost*2.45),sprite:FORM_SPRITE[e[3]]||'flowers',tint:e[4],
-  time:grow<70000?'today':grow<140000?'tomorrow':grow<200000?'2 days':'3 days',grow,unlock,
-  family:e[2],form:e[3],colour:e[4],extra:1,needs:e[5]||undefined,cond:e[6],
-  science:e[1]+': '+COND_TEXT[e[6]]+'.',
-  dayFlower:e[2]==='flower'?1:undefined,tall:e[2]==='tree'?1:undefined,
-  nitrogen:e[2]==='legume'?1:undefined,shade:e[6]==='shade'?1:undefined};
-});
-// Base crops get conditions too.
-Object.entries(CROPS).forEach(([k,c],i)=>{if(!c.cond)c.cond=['pollinator','moist','shade','sun','spacing','nitrogen','season','companion'][i%8];
- if(!c.science)c.science=c.name+': '+COND_TEXT[c.cond]+'.';if(!c.form)c.form=c.family==='tree'?'canopy':c.family==='flower'?'petals5':'leaf';
- if(!c.colour)c.colour=c.tint||0xf4b8c9});
-// Every plant has its own generated sprite (plant_<key> in atlas); no shared form/tint art.
-Object.keys(CROPS).forEach(k=>{if(!CROPS[k].special){CROPS[k].sprite='plant_'+k;delete CROPS[k].tint}});
-// Multi-harvest perennials: berries, fruit trees, herbs and trees regrow
-// 3-5 times, then rest until replanted. Annuals harvest once.
-// Economy: seed x2, per-harvest sell x0.7, regrow 40-60% of first grow.
-function harvestsFor(k){const c=CROPS[k];if(!c||c.special)return 1;
- if(k==='ichigo'||k==='golden_ichigo')return 5;
- if(c.family==='fruit')return 4;
- if(c.family==='herb')return 3;
- if(c.family==='tree')return k==='bamboo_crop'?5:4;
- return 1}
-Object.keys(CROPS).forEach(k=>{const c=CROPS[k],h=harvestsFor(k);c.harvests=h;
- if(h>1){c.perennial=1;c.regrowFrac=c.family==='herb'?.45:c.family==='tree'?.6:(k==='ichigo'||k==='golden_ichigo')?.4:.5;
-  c.cost=Math.round(c.cost*2);c.sell=Math.round(c.sell*.7)}});
-function isPerennial(k){return !!(CROPS[k]&&CROPS[k].harvests>1)}
-function harvestsLeft(cell){if(!cell.crop||!isPerennial(cell.crop))return cell.crop?1:0;
- return cell.harvestsLeft==null?CROPS[cell.crop].harvests:cell.harvestsLeft}
 function regrowMs(cell){const c=CROPS[cell.crop];
  return Math.round((S.proto?c.grow:realGrowMs(c))*c.regrowFrac*habitatFactor(cell))}
 function migrateHarvests(){S.cells.forEach(c=>{if(!c.crop)return;
@@ -139,36 +73,6 @@ function harvestCell(cell){const k=cell.crop;
  return 'regrowing'}
 
 // English glosses: Japanese charm, plain-English scanning + search both ways.
-const GLOSS={wildflower:'Meadow flower',ichigo:'Strawberry',ajisai:'Hydrangea',kabocha:'Squash',edamame:'Soybeans',shiso:'Perilla',kosumosu:'Cosmos',lotus:'Lotus flower',mikan:'Mandarin',rice:'Rice grain',yuzu:'Citrus',kaki:'Persimmon',tsubaki:'Camellia',momiji:'Maple',tea:'Tea bush',moonflower:'White cosmos',bamboo_crop:'Bamboo grove',sakura_crop:'Cherry blossom',pine:'Pine tree',fuji:'Wisteria',golden_ichigo:'Golden strawberry',ume:'Plum blossom',rainbow_ajisai:'Rainbow hydrangea',sakura_ajisai:'Cherry hydrangea',sakura_pink:'Cherry blossom',hanamizuki:'Dogwood',fujibakama:'Thoroughwort',higanbana:'Spider lily',tulip_jp:'Tulip flower',mizuna:'Mustard greens',komatsuna:'Mustard spinach',satsumaimo:'Sweet potato',wasabi:'Japanese horseradish',mitsuba:'Japanese parsley',aojiso:'Green perilla',akajiso:'Red perilla',sudachi:'Citrus',kabosu:'Citrus',amanatsu:'Summer citrus',ginkgo:'Maidenhair tree',makomo:'Wild rice',wisteria_white:'White wisteria'};
-function glossOf(k){const c=CROPS[k];if(GLOSS[k])return GLOSS[k];
- const parts=c.name.split(' ');return parts.length>1?parts.slice(1).join(' '):c.name}
-function displayName(k){const c=CROPS[k],g=glossOf(k);
- return c.name.toLowerCase().includes(g.toLowerCase())?c.name:c.name+' \u00b7 '+g}
-const COND_BONUS={pollinator:'beside 2+ different neighbours',season:'in its season',shade:'beside a tall plant',
- moist:'beside water',sun:'in open sun',spacing:'with space around it',nitrogen:'beside beans, in rich soil',
- companion:'beside a different family',rotation:'where a different crop grew',soilchem:'soil shifts its colour'};
-const COND_SHORT={pollinator:'Likes variety',season:'Likes its season',shade:'Likes shade',
- moist:'Likes moist soil',sun:'Likes open sun',spacing:'Likes space',nitrogen:'Likes rich soil',
- companion:'Likes companions',rotation:'Likes new soil',soilchem:'Soil shifts colour'};
-function cardName(k){const c=CROPS[k],g=glossOf(k);
- if(!c.name.toLowerCase().includes(g.toLowerCase()))return[c.name,g];
- const parts=c.name.split(' ');return parts.length>1?[parts[0],parts.slice(1).join(' ')]:[c.name,'']}
-const COND_FILTER={pollinator:'Bees',season:'Season',shade:'Shade',moist:'Moist',sun:'Sun',
- spacing:'Space',nitrogen:'Rich soil',companion:'Companions',rotation:'New soil',soilchem:'Soil colour'};
-function needsText(c){return c.needs==='pond'?'Needs pond':c.needs==='paddy'?'Needs rice paddy':
- c.needs==='irrigation'?'Needs irrigation':''}
-function fmtWait(ms){if(ms<=90000)return 'in about '+Math.max(5,Math.round(ms/1000))+' seconds';
- if(ms<5400000)return 'in about '+Math.round(ms/60000)+' minutes';
- if(ms<129600000)return 'tomorrow morning';
- return 'in about '+Math.round(ms/86400000)+' days'}
-function fmtCountdown(ms,ripeAt){if(ms<=0)return 'now';
- if(ms>129600000&&ripeAt){const d=new Date(ripeAt),tom=new Date();tom.setDate(tom.getDate()+1);
-  const when=d.toDateString()===tom.toDateString()?'tomorrow':d.toLocaleDateString(undefined,{weekday:'long'});
-  return when+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}).toLowerCase().replace(' ','')}
- const sec=Math.ceil(ms/1000),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),ss=sec%60;
- if(h)return 'in '+h+'h '+String(m).padStart(2,'0')+'m';
- if(m)return 'in '+m+'m '+String(ss).padStart(2,'0')+'s';
- return 'in '+ss+'s'}
 function conditionMetFor(cell,key){const c=CROPS[key||cell.crop];if(!c)return false;if(!c)return false;const nb=neighbours(cell);
  switch(c.cond){
   case 'pollinator':return new Set(nb.filter(x=>x.crop).map(x=>x.crop)).size>=2;
@@ -225,8 +129,7 @@ function unlockReason(k){const c=CROPS[k];
 function migrateMilestones(){if(S.milestoneV1)return;S.milestoneV1=1;
  S.grandfathered=Object.keys(CROPS).filter(k=>!CROPS[k].special&&S.cells.length>=CROPS[k].unlock)}
 // Level = square-garden tier; seals are progress display, never a wall.
-const LEVEL_TIERS=[9,16,25,36,49,64,81,100];
-function gardenTier(){let lv=1;LEVEL_TIERS.forEach((t,i)=>{if(S.cells.length>=t)lv=i+1});return lv}
+function gardenTier(){return gardenTierForPlots(S.cells.length)}
 function levelSeals(){const lv=gardenTier(),next=LEVEL_TIERS[lv]||100;
  const habitats=new Set(S.cells.map(c=>cellType(c)).filter(t=>t!=='soil')).size;
  const animals=Object.values(S.animalFriends||{}).filter(a=>a&&a.met).length;
@@ -238,91 +141,7 @@ const UNLOCKS=Object.entries(CROPS).filter(([,c])=>c.unlock>0).sort((a,b)=>a[1].
 function gardenLevel(){return S.cells.length} // level = land owned; every level unlocks something
 function nextUnlock(){return UNLOCKS.find(([,c])=>S.cells.length<c.unlock)}
 
-// Every land level is an achievement: crop / tile / visitor / helper /
-// relationship / science discovery / visual, rotating. Major = crop/tile.
-const MILESTONE_MAJOR={12:'Edamame + irrigation channel',14:'Shiso',16:'Kosumosu',18:'Lotus + fish pond',20:'Mikan',22:'Rice + paddy',25:'Yuzu',28:'Kaki',30:'Tsubaki',35:'Momiji',40:'Tea',45:'Shiro Kosumosu',50:'Bamboo',55:'Sakura',60:'Pine',65:'Fuji',70:'Golden Ichigo',75:'Ume',85:'Rainbow Ajisai',100:'Grand Festival'};
-const MILESTONE_MINOR={10:['Bee visitor','Different crops side by side sell for more.','kosumosu'],
-11:['Garden cat','Plant herbs. Cat may visit.','animal_cat_idle'],
-13:['Nitrogen roots','Beans feed neighbours.','edamame'],
-15:['Frog visitor','Pond + lotus: frog visits.','animal_frog_idle'],
-17:['Moist soil','Crops by water grow faster and sell for more.','droplet'],
-19:['Market stall','You can sell more each day.','basket'],
-21:['Sun and shade','Shade crops do better by tall plants.','bamboo'],
-23:['Coati visitor','Ripe fruit: coati visits.','animal_coati_idle'],
-24:['Tanuki visitor','Ripe kabocha: tanuki visits.','animal_tanuki_idle'],
-26:['Photoperiod','The season crop sells for 20% more.','kosumosu'],
-27:['Rabbit visitor','Leafy greens: rabbit visits.','animal_rabbit_idle'],
-29:['Soil chemistry','Ajisai turns blue in acid soil, pink in alkaline.','ajisai'],
-31:['Morning Fine','Day flowers sell for 20% more.','ajisai'],
-32:['Cat gift','Cat brings seed packets.','sakura_sprout'],
-33:['Stepping stones','Stones keep the paths dry.','stones'],
-34:['Deer visitor','Blossom: deer visits.','animal_deer_idle'],
-36:['Cat resident','Cat helps harvest.','animal_cat_idle'],
-37:['Curing','Leave it ripe a while. It sells for more.','kabocha'],
-38:['Koi','Koi in the pond now.','pond'],
-39:['Shade cloth','Shade for soft leaves.','bamboo'],
-41:['Butterfly visitor','Pale flowers draw butterflies.','moonflower'],
-42:['Tanuki tracks','Footprints by the torii.','stones'],
-43:['Garden lanterns','Lanterns line the paths.','lantern'],
-44:['Cat and koi','Cat watches koi.','pond'],
-46:['Butterfly visitor','More kinds of flowers, more butterflies.','flowers'],
-47:['Biodiversity','6+ species: +10% sales.','flowers'],
-48:['Well','Well keeps soil moist.','droplet'],
-49:['Grandpa helper','Grandpa waters thirsty crops.','gardener'],
-51:['Sprinkler','Watered plots grow faster.','droplet'],
-52:['Bamboo shade','Bamboo shade for shade crops.','bamboo'],
-53:['Songbird visitor','A songbird in the tallest tree.','momiji'],
-54:['Tanuki friend','Tanuki leaves coins. He never steals.','animal_tanuki_idle'],
-56:['Stone basin','A stone basin by the pond.','pond'],
-57:['Mycorrhiza','Roots join up underground.','bush'],
-58:['Cat on the stall','The cat brings in customers.','animal_cat_idle'],
-59:['Drying rack','Kaki drying on the rack.','kaki'],
-61:['Crane visitor','A crane by the quiet pond.','pond'],
-62:['Garden viewing deck','A bench to sit and watch from.','lantern'],
-63:['Root network','Roots share water underground.','bush'],
-64:['Cat and tanuki','Cat and tanuki, getting along.','animal_cat_idle'],
-66:['Sweet scent','Sweet flowers bring butterflies.','moonflower'],
-67:['Bulk planting helper','Plant mix uses every crop you have.','sakura_sprout'],
-68:['Visitors','More kinds of plants, more visitors.','flowers'],
-69:['Rain chain','Rain runs down the chain to the soil.','droplet'],
-70:['Golden Ichigo','Your garden bred this one.','ichigo'],
-71:['Winter bloom','Blooms in winter.','tsubaki'],
-72:['Kitten','Cat family grows.','animal_cat_idle'],
-73:['Forest floor','Fallen leaves feed the soil.','momiji'],
-74:['Village stall','Tanuki greets customers.','basket'],
-76:['Tanuki resident','Tanuki helps planting.','animal_tanuki_idle'],
-77:['Ume festival','Ume blossom, white as snow.','ume'],
-78:['Bees and butterflies','Bees and butterflies everywhere.','kosumosu'],
-79:['Golden koi','One koi has turned gold.','pond'],
-80:['Torii trim','Golden torii trim.','torii'],
-81:['Ancient pine','A very old pine.','pine'],
-82:['Crane pair','Two cranes together.','pond'],
-83:['Festival rehearsal','Lanterns up for the festival.','lantern'],
-84:['Four seasons','A featured crop each season.','momiji'],
-86:['Helpers grow','Helpers look after more rows.','gardener'],
-87:['pH balance','Ajisai in every colour.','ajisai'],
-88:['Dragonfly festival','Dragonflies over the pond.','droplet'],
-89:['Deep mycorrhiza','Roots join across the garden.','bush'],
-90:['Bamboo gate','A bamboo gate for new plots.','bamboo'],
-91:['White tanuki','A white tanuki, just passing.','animal_tanuki_idle'],
-92:['Three Friends of Winter','Pine, bamboo and ume, side by side.','ume'],
-93:['Cat family complete','All the cats, one sunny stone.','animal_cat_idle'],
-94:['Golden sprinkler','Water for every plot.','droplet'],
-95:['Lotus festival','Lotus open all day.','lotus'],
-96:['Biodiversity','Every visitor lives here now.','flowers'],
-97:['Tea house','Tea, and a view of the garden.','torii'],
-98:['Helpers all day','Helpers work the whole day.','gardener'],
-99:['Garden plaque','A plaque for the garden gate.','signpost'],
-100:['Grand Festival','Everyone is here.','sakura_tree']};
-function milestoneFor(land){
- if(MILESTONE_MAJOR[land])return{title:MILESTONE_MAJOR[land],major:true,land:land,
-  body:land===100?'Everyone is here.':(()=>{const e=Object.entries(CROPS).find(([,c])=>c.unlock===land);
-   return e?'Seed '+e[1].cost+' \u00b7 ripe in '+growLabel(e[1])+' \u00b7 sells '+e[1].sell+'.':'Plant it, then sell it ripe.'})(),
-  icon:(Object.values(CROPS).find(c=>c.unlock===land)||{}).sprite||'sakura_sprout',
-  crop:(Object.entries(CROPS).find(([,c])=>c.unlock===land)||[])[0]};
- const m=MILESTONE_MINOR[land];if(!m)return null;
- return{title:m[0],land:land,body:m[1],icon:CROPS[m[2]]?CROPS[m[2]].sprite:m[2],major:false}}
-function nextMilestone(){for(let l=S.cells.length+1;l<=100;l++){const m=milestoneFor(l);if(m)return{land:l,...m}}return null}
+function nextMilestone(){return nextMilestoneFor(S.cells.length)}
 let discoveryQueue=[],discoveryTimer=null;
 function showDiscovery(m){track('discovery',{title:String(m.title||'').slice(0,40),major:!!m.major});
  const el=document.getElementById('discovery');if(!el||!m)return;
@@ -348,9 +167,7 @@ function showDiscovery(m){track('discovery',{title:String(m.title||'').slice(0,4
    render()};
   clearTimeout(discoveryTimer);discoveryTimer=setTimeout(render,cur.major?5200:3600)};
  render()}
-const SPECIAL_LAND={12:'irrigation',18:'pond',22:'paddy',30:'irrigation',45:'pond',60:'paddy',75:'irrigation',90:'pond'};
 function nextLandType(){return SPECIAL_LAND[S.cells.length+1]||'soil'}
-function cellType(cell){return cell.type||'soil'}
 let _cellIdx=null,_cellIdxFor=null,_cellIdxLen=-1;
 function cellIndex(){if(_cellIdxFor!==S.cells||_cellIdxLen!==S.cells.length){
   _cellIdx=new Map(S.cells.map((c,i)=>[c.col+','+c.row,i]));
@@ -371,11 +188,6 @@ function canPlant(cell,key){const c=CROPS[key];
 function cropKeysForSheet(){return Object.keys(CROPS).filter(k=>!CROPS[k].special)
  .sort((a,b)=>CROPS[a].unlock-CROPS[b].unlock||CROPS[a].cost-CROPS[b].cost)}
 // Plant groups: every plant exactly one group.
-const PLANT_GROUPS=[['flower','Flowers'],['veg','Vegetables'],['fruit','Fruits'],['herb','Herbs'],['tree','Trees'],['water','Water']];
-function groupOf(k){const f=CROPS[k].family;return f==='legume'?'veg':f==='grain'?'water':f}
-function groupLabel(g){return (PLANT_GROUPS.find(x=>x[0]===g)||[])[1]||g}
-function groupCounts(){const out={};PLANT_GROUPS.forEach(([g])=>out[g]=0);
- cropKeysForSheet().forEach(k=>out[groupOf(k)]++);return out}
 function grownInGroup(g){const grown=new Set(S.grownEver||[]);
  return cropKeysForSheet().filter(k=>groupOf(k)===g&&grown.has(k)).length}
 function seasonNow(){if(typeof S!=='undefined'&&S&&S.seasonPreview)return S.seasonPreview;
@@ -385,37 +197,7 @@ function featuredCrop(){const f={spring:'ajisai',summer:'ichigo',autumn:'momiji'
  return(typeof S!=='undefined'&&S&&isUnlocked(f))?f:'ichigo'}
 const FEATURED='ichigo';
 // Land price (mechanics council): first patch scripted 40, then gentle quadratic.
-// price(N owned)=round5(40+14(N-9)+0.06(N-9)^2): 55@10, 175@18, 1570@90.
-function priceFor(n){if(n<=9)return 40;const d=n-9;return Math.round((40+14*d+0.06*d*d)/5)*5}
-// Frontier extends the isometric diamond downhill/front first, in bands,
-// forever. First buy is the front cell (2,3), sign below the bed.
-const EXPANSION=(()=>{const rest=[];
- for(let row=0;row<60;row++)for(let col=0;col<60;col++){if(col<3&&row<3)continue;rest.push([col,row])}
- // Grow downhill/front first: each new band starts on the front (south)
- // edges nearest the diamond centre, then wraps to the sides and back.
- rest.sort((a,b)=>{const ba=Math.max(a[0],a[1]),bb=Math.max(b[0],b[1]);
-  const ca=(a[0]===ba&&a[1]===ba)?1:0,cb=(b[0]===bb&&b[1]===bb)?1:0;
-  return ba-bb||ca-cb||Math.abs(a[0]-a[1])-Math.abs(b[0]-b[1])||b[1]-a[1]});
- return rest})();
-const FRONTIER=EXPANSION; // legacy name for v1 migration
-const DEFAULT_GARDEN_NAME='My little garden',MAX_GARDEN_NAME=24;
-function cleanGardenNameInput(v){
- return String(v||'').normalize('NFC')
-  .replace(/[\u0000-\u001f\u007f]/g,' ')
-  .replace(/[\u{1f000}-\u{1faff}\u{2600}-\u{27bf}\ufe0f\u200d]/gu,'')
-  .replace(/[<>&"'`]/g,'').replace(/\s+/g,' ')
-  .slice(0,MAX_GARDEN_NAME)}
-function sanitizeGardenName(v){
- const n=cleanGardenNameInput(v).trim().replace(/^[\s.'-]+|[\s.'-]+$/g,'');
- return n||DEFAULT_GARDEN_NAME}
 function gardenName(state){return sanitizeGardenName((state||S||{}).gardenName)}
-function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function freshState(){const now=Date.now();const mk=(c,r,crop,stage,dt)=>({col:c,row:r,crop,stage,plantedAt:now-(dt||0),ripeAt:dt?now+dt:undefined});
- return{gardenName:DEFAULT_GARDEN_NAME,coins:60,frontier:0,orderFilled:false,lastCrop:'ichigo',soldDay:'',soldCount:0,soldSpecies:{},goal:{sold:0,bought:0,planted:0,done:false},
- layout:'iso-v3',cam:{x:205,y:480,z:1},
- cells:[mk(0,0,'ichigo','ripe'),mk(1,0,'kabocha','ripe'),mk(2,0,'ajisai','ripe'),
- mk(0,1,'ichigo','young',45000),mk(1,1,'ajisai','young',60000),mk(2,1,null,'empty'),
- mk(0,2,null,'empty'),mk(1,2,'kabocha','young',75000),mk(2,2,null,'empty')]}}
 let S;
 try{const v2=JSON.parse(localStorage.getItem('bloom-v2'));if(v2&&v2.cells)S=v2;else{
  const v1=JSON.parse(localStorage.getItem('bloom-sprites-v1'));
@@ -541,8 +323,6 @@ function bonusBreakdown(cell){const c=CROPS[cell.crop],parts=[];
  if(c.cure&&cell.ripeSince&&Date.now()-cell.ripeSince>realGrowMs(c)*.5)add('cured',20);
  const total=Math.min(60,parts.reduce((s,p)=>s+p[1],0));
  return{parts,total}}
-function nibbleLevel(cell){return Math.max(0,Math.min(3,cell.nibble||(cell.nibbled?1:0)))}
-function nibbleCut(cell){return nibbleLevel(cell)*10} // % off, cap 30
 function baseSellValue(cell){const b=bonusBreakdown(cell);
  return Math.min(Math.round(CROPS[cell.crop].sell*(1+b.total/100)*(1+marketPremium(cell.crop)/100)),
   Math.round(CROPS[cell.crop].sell*2.1))}
@@ -553,63 +333,36 @@ function sellValue(cell){const base=baseSellValue(cell),cut=nibbleCut(cell);
 /* Market: one plant at a time, 8h deterministic rotation (date+window
    hash, no server). Seed discount OR ripe premium, never a penalty:
    prices revert to base at expiry, missing it costs nothing. */
-const MARKET_MS=45*60e3; // 45m cycle: 20-30m event + gap
-function marketHash(n){let h=2166136261;const str='bloom-market-'+n;
- for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
-function marketOffer(now){now=now||Date.now();const win=Math.floor(now/MARKET_MS);
- const h=marketHash(win);
- const dur=(20+(h%11))*60e3; // 20-30 min, deterministic per window
- const startsAt=win*MARKET_MS,endsAt=startsAt+dur;
- if(now>=endsAt)return null; // rotation gap: base prices, no FOMO loss
- const ekey=win+'|'+S.cells.length+'|'+(S.grownEver||[]).length;
- if(marketOffer._k!==ekey){marketOffer._k=ekey;
-  marketOffer._e=Object.keys(CROPS).filter(k=>!CROPS[k].special&&CROPS[k].cost>0&&isUnlocked(k)).sort()}
- const eligible=marketOffer._e;
- if(!eligible.length)return null;
- const crop=eligible[h%eligible.length];
- let kind=((h>>8)%2===0)?'discount':'premium';
- if(kind==='premium'&&typeof S!=='undefined'&&S.cells){
-  const actionable=S.cells.some(c=>c.crop===crop&&
-   (c.stage==='ripe'||(c.ripeAt&&c.ripeAt<=endsAt)));
-  if(!actionable)kind='discount'}
- return{crop,kind,win,startsAt,endsAt,dur,
-  pct:kind==='discount'?40:50}}
-function marketLeft(o,now){return Math.max(0,(o?o.endsAt:0)-(now||Date.now()))}
-function fmtMarketLeft(ms){const sec=Math.max(0,Math.ceil(ms/1000));
- return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
-function seedCost(k){const c=CROPS[k];if(!c)return 0;const o=marketOffer();
- return(o&&o.kind==='discount'&&o.crop===k)?Math.max(1,Math.round(c.cost*.6)):c.cost}
-function marketPremium(k){const o=marketOffer();
- return(o&&o.kind==='premium'&&o.crop===k)?50:0}
-function sellPriceFor(k){const c=CROPS[k];if(!c)return 0;
- return Math.round(c.sell*(1+marketPremium(k)/100))}
+let _marketEligibleKey='',_marketEligible=[];
+function marketOffer(now){now=now||Date.now();
+ const key=S.cells.length+'|'+(S.grownEver||[]).length;
+ if(key!==_marketEligibleKey){_marketEligibleKey=key;
+  _marketEligible=Object.keys(CROPS).filter(k=>!CROPS[k].special&&CROPS[k].cost>0&&isUnlocked(k)).sort()}
+ return marketOfferAt(now,_marketEligible,(crop,endsAt)=>S.cells.some(c=>c.crop===crop&&
+  (c.stage==='ripe'||(c.ripeAt&&c.ripeAt<=endsAt))))}
+function seedCost(k){return seedCostFor(k,marketOffer())}
+function marketPremium(k){return marketPremiumFor(k,marketOffer())}
+function sellPriceFor(k){return sellPriceForCrop(k,marketOffer())}
 function priceLine(k){const c=CROPS[k],buy=seedCost(k),sell=sellPriceFor(k);
  return 'Seed '+iconHTML('coin',16,true)+' '+buy+' \u00b7 Sells '+
   iconHTML('basket',18,true)+' '+sell+(c.harvests>1?' each<br>'+c.harvests+' harvests \u00b7 '+(sell*c.harvests)+' in all':'')}
 let marketWinSeen=null;
 let _marketBtn=null,_marketCd=null,_marketSheetEl=null;
 function syncMarket(){const o=marketOffer(),b=_marketBtn||(_marketBtn=document.getElementById('marketBtn'));if(!b)return;
- if(!o){b.style.display='none';b.classList.remove('urgent');return}
- b.style.display='flex';b.classList.toggle('urgent',marketLeft(o)<=3*60e3);
+ if(!o){updateMarketBadge(b,null);return}
  if(marketWinSeen!==null&&marketWinSeen!==o.win){
   track('market_rotate',{crop:o.crop,kind:o.kind});
   if(localStorage.getItem('bloom-market-note')==='on'&&'Notification' in window&&Notification.permission==='granted')
    try{new Notification('Bloom market',{body:CROPS[o.crop].name+(o.kind==='discount'?' seeds -40%':' ripe +50%')})}catch(e){}
   if(picker.classList.contains('open'))picker._refresh&&picker._refresh()}
  marketWinSeen=o.win;
- const arrow=o.kind==='discount'?'\u2193':'\u2191';
- const mKey=o.win+'|'+o.crop+'|'+o.kind;
  const leftTxt=fmtMarketLeft(marketLeft(o));
- if(b._mKey!==mKey){b._mKey=mKey;
-  b.innerHTML=iconHTML(CROPS[o.crop].sprite,26,true)+
-   '<span class="mDeal">'+(o.kind==='discount'?'\u2193 40%':'\u2191 50%')+'</span>'+
-   '<span class="mTime">'+leftTxt+'</span>';b._mt=b.querySelector('.mTime')}
- else if(b._mt&&b._mt.textContent!==leftTxt)b._mt.textContent=leftTxt;
  const mAria='Market: '+CROPS[o.crop].name+
   (o.kind==='discount'?' seeds 40% off':' ripe sells 50% more')+
   ', seed '+seedCost(o.crop)+' coins, ripe sells '+sellPriceFor(o.crop)+
   ', '+leftTxt+' left';
- if(b._mAria!==mAria){b._mAria=mAria;b.setAttribute('aria-label',mAria);b.title=mAria}}
+ updateMarketBadge(b,{sprite:CROPS[o.crop].sprite,kind:o.kind,timeLeft:leftTxt,
+  ariaLabel:mAria,urgent:marketLeft(o)<=3*60e3})}
 const idleStart=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:3000}):setTimeout(fn,1200);
 idleStart(()=>setInterval(()=>{if(!document.hidden)syncMarket()},1000));
 function showMarket(){const o=marketOffer();if(!o)return;const c=CROPS[o.crop];
@@ -662,8 +415,7 @@ function syncCurrentSeed(){let k=(typeof armedSeed!=='undefined'&&armedSeed&&CRO
  S.currentSeed=k;const c=CROPS[k];
  const b=document.getElementById('seedsBtn');
  const cost=(S.giftSeeds&&S.giftSeeds[k]>0)?'FREE':seedCost(k)?String(seedCost(k)):'FREE';
- b.innerHTML=iconHTML(c.sprite,38)+'<span class="costBadge">'+cost+'</span>';
- b.setAttribute('aria-label','Choose seed, '+c.name+', '+(cost==='FREE'?'free':cost+' coins'))}
+ updateSeedButton(b,{sprite:c.sprite,name:c.name,costLabel:cost})}
 function setCurrentSeed(k){S.currentSeed=k;S.lastCrop=k;syncCurrentSeed();save()}
 // Sow badge counts only truly empty plots the current seed can go in:
 // resting perennials, occupied plots and wrong-habitat plots never count.
@@ -724,28 +476,14 @@ function jumpToNextSowTarget(){
 function suggestedMode(n){n=n||modeCounts();
  return n.harvest?'harvest':n.sow?'sow':n.water?'water':'sow'}
 function syncModeUI(n){n=n||modeCounts();const sug=suggestedMode(n);
- const setA=(b,k,v)=>{if(b.getAttribute(k)!==v)b.setAttribute(k,v)};
- document.querySelectorAll('.modeBtn').forEach(b=>{const m=b.dataset.mode;
-  b.classList.toggle('sel',m===boyMode);
-  b.classList.toggle('suggested',m===sug&&m!==boyMode);
-  setA(b,'aria-pressed',m===boyMode?'true':'false');
-  const badge=b.querySelector('.badge'),bt=String(n[m]),bd=n[m]?'block':'none';
-  if(badge.textContent!==bt)badge.textContent=bt;
-  if(badge.style.display!==bd)badge.style.display=bd;
-  if(m==='harvest')setA(b,'aria-label','Harvest, '+n.harvest+
-   ' ripe crop'+(n.harvest===1?'':'s')+'. Tap again to find them');
-  if(m==='water')setA(b,'aria-label','Water, '+n.water+
-   ' thirsty crop'+(n.water===1?'':'s')+'. Tap again to find them');
-  if(m==='sow'){const other=sowOtherEmpty(),pb=document.getElementById('badgeSowPond');
-   if(pb){const pd=other.n?'flex':'none';
-    if(pb.style.display!==pd)pb.style.display=pd;
-    pb.classList.toggle('solo',!n.sow);
-    const ph=iconHTML(other.kind==='pond'?'droplet':'sakura_sprout',15)+other.n;
-    if(pb._html!==ph){pb._html=ph;pb.innerHTML=ph}}
-   setA(b,'aria-label','Sow, '+n.sow+' empty '+
-    (CROPS[sowSeedKey()].needs==='pond'?'pond':'soil')+' plot'+(n.sow===1?'':'s')+
-    (other.n?', plus '+other.n+' empty '+other.kind+' plot'+(other.n===1?'':'s'):'')+
-    '. Tap again to find them')}})}
+ const other=sowOtherEmpty();
+ updateModeBelt(document.getElementById('modeBelt'),{mode:boyMode,suggested:sug,counts:n,
+  sowLabel:'Sow, '+n.sow+' empty '+(CROPS[sowSeedKey()].needs==='pond'?'pond':'soil')+
+   ' plot'+(n.sow===1?'':'s')+(other.n?', plus '+other.n+' empty '+other.kind+
+   ' plot'+(other.n===1?'':'s'):'')+'. Tap again to find them',
+  waterLabel:'Water, '+n.water+' thirsty crop'+(n.water===1?'':'s')+'. Tap again to find them',
+  harvestLabel:'Harvest, '+n.harvest+' ripe crop'+(n.harvest===1?'':'s')+'. Tap again to find them',
+  otherEmpty:{count:other.n,kind:other.kind}})}
 function setBoyMode(mode,manual){if(mode!==boyMode)track('mode_change',{mode:mode,manual:!!manual});boyMode=mode;boyModeManual=!!manual;
  if(mode==='sow')armedSeed=S.currentSeed||armedSeed||'ichigo';
  syncModeUI();
@@ -753,15 +491,9 @@ function setBoyMode(mode,manual){if(mode!==boyMode)track('mode_change',{mode:mod
   drawBoyTool(mode==='sow'?'plant':mode,S.currentSeed)}
 function syncArmed(n){if(armedSeed&&S.currentSeed!==armedSeed)syncCurrentSeed();syncModeUI(n)}
 function syncLevelBtn(){const L=levelSeals(),b=document.getElementById('levelBtn');if(!b)return;
- const ln=document.getElementById('levelNum'),lt='Lv '+L.lv;
- if(ln.textContent!==lt)ln.textContent=lt;
- b.querySelectorAll('.petals i').forEach((el,i)=>el.classList.toggle('on',!!L.seals[i]));
- const tiers=[9,16,25,36,49,64,81,100],cur=tiers[L.lv-1]||9,next=tiers[L.lv]||100;
+ const tiers=LEVEL_TIERS,cur=tiers[L.lv-1]||9,next=tiers[L.lv]||100;
  const prog=L.lv>=8?1:Math.max(0,Math.min(1,(L.plots-cur)/(next-cur)));
- const bar=document.querySelector('#levelProg i'),bw=Math.round(prog*100)+'%';
- if(bar&&bar.style.width!==bw)bar.style.width=bw;
- const la='Level '+L.lv+', '+L.plots+' of '+next+' plots, tap for milestones';
- if(b.getAttribute('aria-label')!==la)b.setAttribute('aria-label',la)}
+ updateLevelBadge(b,{level:L.lv,plots:L.plots,nextPlots:next,seals:L.seals,progress:prog})}
 function showLevel(){syncLevelBtn();const L=levelSeals(),npm=nextPlantMilestone(),grown=grownSet();
  document.getElementById('levelTitle').textContent='Level '+L.lv;
  const seal=(icon,done,label)=>'<div class="seal'+(done?' done':'')+'" role="img" aria-label="'+label+(done?' done':'')+'">'+iconHTML(icon,34)+'<span class="'+(done?'ck':'todo')+'">'+(done?'\u2713':'\u25cb')+'</span><small>'+label+'</small></div>';
@@ -782,9 +514,8 @@ let hudSig='';function syncHUD(){syncLevelBtn();const mc=modeCounts(),ich=ripeIc
  const sig=[S.coins,mc.harvest,S.cells.length,price(),S.goal.sold,S.goal.bought,S.goal.planted,S.goal.tier,ich,armedSeed,boyMode,mc.sow,mc.water,window.__festivalActive?1:0].join('|');if(sig===hudSig)return;hudSig=sig;syncRequestBadge();
  if(!boyModeManual){const sug=suggestedMode(mc);
   if(sug!==boyMode){boyMode=sug;try{if(boy&&!boy.actionKind)drawBoyTool(boyMode==='sow'?'plant':boyMode,S.currentSeed)}catch(e){}}}
- syncArmed(mc);const coinEl=document.getElementById('coins');
- coinEl.textContent=S.coins>=999500?(Math.round(S.coins/100000)/10).toFixed(1).replace('.0','')+'M':S.coins>=10000?Math.floor(S.coins/1000)+'k':S.coins>=1000?(Math.floor(S.coins/100)/10).toFixed(1).replace('.0','')+'k':S.coins;
- document.getElementById('coinPill').setAttribute('aria-label',S.coins+' coins');
+ syncArmed(mc);
+ updateCoinPill(document.getElementById('coinPill'),{coins:S.coins});
  const r=mc.harvest,el=document.getElementById('ready');
  el.textContent='READY · '+r;el.style.display='none';
  if(r){const rc=S.cells.find(c=>c.stage==='ripe'),cc=cellCentre(rc),sp=toScreen(cc[0],cc[1]);
@@ -803,51 +534,25 @@ let hudSig='';function syncHUD(){syncLevelBtn();const mc=modeCounts(),ich=ripeIc
  const plan=(!showHarvest&&!showWater&&S.cells.length>=18&&mc.empty>=6)?bulkPlantPlan():[];
  const empty=plan.length;
  const showPlant=!showHarvest&&!showWater&&empty>=6&&S.cells.length>=18;
- if(wb){wb.style.display=showWater?'block':'none';
-  if(showWater){wb.innerHTML=iconHTML('droplet',30)+'<span class="bulkAll">All</span>';
-   wb.setAttribute('aria-label','Water all '+thirsty+' thirsty crops')}}
- hb.style.display=showHarvest?'block':'none';
- if(showHarvest){const swipe=r>6&&!window.__festivalActive;
-  hb.innerHTML=iconHTML('basket',30)+'<span class="bulkAll">'+(swipe?'Swipe':'All')+'</span>';
-  hb.setAttribute('aria-label',swipe
-   ?'Harvest festival: tap to swipe '+r+' ripe crops, tap again to harvest all'
-   :'Harvest all '+r+' ripe crops')}
- pb.style.display=showPlant?'block':'none';
+ if(wb)updateBulkButton(wb,{icon:'droplet',label:'All',visible:showWater,
+  ariaLabel:'Water all '+thirsty+' thirsty crops'});
+ const swipe=r>6&&!window.__festivalActive;
  // Reserve the bulk slot: mode buttons must not jump when All appears.
- if(!showHarvest&&!showWater&&!showPlant){
-  hb.style.display='block';hb.style.visibility='hidden';
-  hb.setAttribute('aria-hidden','true');hb.tabIndex=-1}
- else{hb.style.visibility='';hb.removeAttribute('aria-hidden');hb.tabIndex=0}
- if(showPlant){pb.innerHTML=iconHTML('sakura_sprout',30)+'<span class="bulkAll">All</span>';
-  pb.setAttribute('aria-label','Plant '+empty+' empty plots, about '+plan.reduce((t,[,k])=>t+seedCost(k),0)+' coins')}
+ updateBulkButton(hb,{icon:'basket',label:swipe?'Swipe':'All',visible:showHarvest,
+  reserved:!showHarvest&&!showWater&&!showPlant,
+  ariaLabel:swipe?'Harvest festival: tap to swipe '+r+' ripe crops, tap again to harvest all'
+   :'Harvest all '+r+' ripe crops'});
+ updateBulkButton(pb,{icon:'sakura_sprout',label:'All',visible:showPlant,
+  ariaLabel:'Plant '+empty+' empty plots, about '+plan.reduce((t,[,k])=>t+seedCost(k),0)+' coins'});
  if(S.cells.length>=16)drawMinimap();
 }
 let toastBusy=false,toastAgg=null,toastLockUntil=0,toastHideTimer=null,
  toastPendingTimer=null,toastLastText='',toastLastAt=0;
-function toastIcon(t){const x=String(t).toLowerCase();
- const animal=['coati','cat','frog','tanuki','rabbit','deer'].find(a=>x.includes(a));
- if(animal)return 'animal_'+animal+'_idle';
- if(/water|droplet|pond|koi|fish/.test(x))return 'droplet';
- if(/bee|pollen|flower|bloom/.test(x))return 'flowers';
- if(/sold|harvest|basket|festival|ripe/.test(x))return 'basket';
- if(/link|copied|visit|home screen/.test(x))return 'signpost';
- if(/plot|soil/.test(x))return 'soil_a';
- if(/seed|plant|sprout|packet/.test(x))return 'sakura_sprout';
- if(/coin|free|wildflower/.test(x))return 'coin';
- return 'sakura_sprout'}
-// Toasts show immediately. Rapid actions fold into one updating toast
-// (planted/watered/harvested/ripe + coins). Priority: high (errors,
-// confirmations) replaces anything and holds briefly; normal replaces
-// low; low (ripe notes) never interrupts and goes stale instead of queueing.
-function toastPriority(t){
- if(/failed|did not|not a |no |keep one|plenty|wrong|too big|unavailable|already|full|needs|visiting|locked|undo|deleted|loaded|restored|copied|is back|replaces/i.test(t))
-  return 'high';
- if(/ ripe$|ripe ·|curious|leaving|welcome back/i.test(t))return 'low';
- return 'normal'}
+function toastIcon(t){return toastIconFor(t)}
 function showToastNow(t,icon,aria,holdMs){
  const e=document.getElementById('toast');
- e.innerHTML='<span class="tIcon">'+iconHTML(icon||toastIcon(t),24)+'</span><span>'+t+'</span>';
- e.setAttribute('aria-label',aria||t);e.classList.add('show');toastBusy=true;
+ updateToast(e,{text:t,icon:icon||toastIcon(t),ariaLabel:aria||t,shown:true});
+ toastBusy=true;
  toastLastText=t;toastLastAt=Date.now();
  document.getElementById('hint').style.opacity=0;
  clearTimeout(toastHideTimer);
@@ -920,57 +625,11 @@ function clearToast(){clearTimeout(toastHideTimer);clearTimeout(toastPendingTime
  hideToast();hintSeq++;
  const e=document.getElementById('hint');clearTimeout(e._t);e.style.opacity=0}
 function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms||12)}catch(e){}}
-let AC=null;const SCALE=[523,587,659,784,880,1047,1175,1319];
-function pluck(f){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
- const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f||660;
- g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.35);
- o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.36)}catch(e){}}
-// ---- original procedural Japanese garden music (no recorded track) ----
-// Koto-like plucks on a yo pentatonic scale + breathy shakuhachi-like long
-// tones, generated live with WebAudio. Starts only after a user tap.
-let musicOn=true;try{musicOn=localStorage.getItem('bloom-music')!=='off'}catch(e){}
-let musicStarted=false,musicTimer=null,musicStep=0,musicNextAt=0,musicMaster=null;
-const KOTO=[293.66,329.63,392,440,493.88,587.33,659.25,783.99,880]; // D E G A B
-const KOTO_PHRASE=[4,5,7,5,4,2,4,-1,3,4,5,4,2,1,2,-1,4,5,8,7,5,4,5,-1,2,1,0,1,2,-1,-1,-1];
-function musicGraph(){AC=AC||new(window.AudioContext||window.webkitAudioContext)();
- if(musicMaster)return musicMaster;
- musicMaster=AC.createGain();musicMaster.gain.value=.16;
- const verb=AC.createConvolver(),len=AC.sampleRate*1.8,buf=AC.createBuffer(2,len,AC.sampleRate);
- for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);
-  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
- verb.buffer=buf;const wet=AC.createGain();wet.gain.value=.35;
- musicMaster.connect(AC.destination);musicMaster.connect(verb);verb.connect(wet);wet.connect(AC.destination);
- return musicMaster}
-function kotoNote(f,at,vol){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
- o.type='triangle';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;
- fl.type='lowpass';fl.frequency.setValueAtTime(3200,at);fl.frequency.exponentialRampToValueAtTime(700,at+.5);
- g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.008);
- g.gain.exponentialRampToValueAtTime(.0001,at+1.15);
- const g2=AC.createGain();g2.gain.value=.28;
- o.connect(fl);o2.connect(g2);g2.connect(fl);fl.connect(g);g.connect(musicGraph());
- o.start(at);o2.start(at);o.stop(at+1.2);o2.stop(at+1.2)}
-function shakuhachiNote(f,at){const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
- o.type='sine';o.frequency.setValueAtTime(f*.985,at);o.frequency.linearRampToValueAtTime(f,at+.5);
- const vib=AC.createOscillator(),vg=AC.createGain();vib.frequency.value=4.6;vg.gain.value=f*.006;
- vib.connect(vg);vg.connect(o.frequency);
- fl.type='bandpass';fl.frequency.value=f*2;fl.Q.value=.7;
- g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.16,at+.55);
- g.gain.setValueAtTime(.16,at+1.7);g.gain.linearRampToValueAtTime(0,at+2.6);
- o.connect(fl);fl.connect(g);g.connect(musicGraph());
- o.start(at);vib.start(at);o.stop(at+2.7);vib.stop(at+2.7)}
-function musicSchedule(){if(!musicOn||document.hidden)return;
- while(musicNextAt<AC.currentTime+.45){const at=Math.max(musicNextAt,AC.currentTime+.03);
-  const idx=KOTO_PHRASE[musicStep%KOTO_PHRASE.length];
-  if(idx>=0)kotoNote(KOTO[idx],at,.5);
-  if(musicStep%16===0)shakuhachiNote(KOTO[0]/2*(musicStep%32===0?1:1.5),at);
-  if(musicStep%8===4)kotoNote(KOTO[0]/2,at,.34); // soft bass string
-  musicStep++;musicNextAt=at+.42}}
-function startMusic(){if(!musicOn||document.hidden)return;
- try{musicGraph();if(AC.state==='suspended')AC.resume();
-  if(!musicStarted){musicStarted=true;musicNextAt=AC.currentTime+.08}
-  if(!musicTimer)musicTimer=setInterval(musicSchedule,180);musicSchedule()}catch(e){}}
-function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}
- if(AC&&AC.state==='running')AC.suspend()}
+const music=new ProceduralMusic();
+let musicOn=music.on;
+function pluck(f){music.pluck(f)}
+function startMusic(){music.start()}
+function stopMusic(){music.stop()}
 function syncMusicUI(){const b=document.getElementById('musicBtn');
  if(b){b.setAttribute('aria-pressed',musicOn?'true':'false');
   const sl=document.getElementById('musicSlash');if(sl)sl.style.display=musicOn?'none':'';
@@ -978,12 +637,12 @@ function syncMusicUI(){const b=document.getElementById('musicBtn');
  const m=document.getElementById('musicMenuBtn');
  if(m){m.textContent='Music '+(musicOn?'On':'Off');
   m.setAttribute('aria-pressed',musicOn?'true':'false')}}
-function setMusic(on){musicOn=on;try{localStorage.setItem('bloom-music',on?'on':'off')}catch(e){}
- syncMusicUI();if(on)startMusic();else stopMusic();
+function setMusic(on){musicOn=on;music.setOn(on);
+ syncMusicUI();
  toast(on?'Music on':'Music off','lantern')}
-document.addEventListener('pointerdown',()=>{document.body.classList.remove('kbd');if(musicOn&&!musicStarted)startMusic()},{once:false});
+document.addEventListener('pointerdown',()=>{document.body.classList.remove('kbd');if(musicOn&&!music.started)startMusic()},{once:false});
 document.addEventListener('keydown',e=>{if(e.key==='Tab')document.body.classList.add('kbd')});
-document.addEventListener('touchstart',()=>{if(musicOn&&!musicStarted)startMusic()},{passive:true});
+document.addEventListener('touchstart',()=>{if(musicOn&&!music.started)startMusic()},{passive:true});
 
 // ---- true isometric geometry: 96x48 (2:1) diamond cells ----
 // col steps down-right (+48,+24), row steps down-left (-48,+24), matching
@@ -1072,7 +731,6 @@ let horizonY=198,baseHorizon=198,homeCam={x:205,y:470},parX=0,parY=0;
 function backdropParallax(){const dx=-(S.cam.x-homeCam.x)*S.cam.z,dy=-(S.cam.y-homeCam.y)*S.cam.z;
  parX=Math.max(-16,Math.min(16,dx*.04));parY=Math.max(-8,Math.min(6,dy*.03));
  return{parX,parY,dx,dy}}
-function seeded(n){let x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
 function computeDecor(b){const cx=(b.minX+b.maxX)/2;
  return [['stones',cx+13,b.minY-42,62],['lantern',cx+47,b.minY-68,34],['sakura_tree',b.minX+17,b.minY-60,132],['torii',cx,b.minY-70,82],
  ['bamboo',b.maxX-11,b.minY-56,96],['pond',b.maxX+30,b.minY+80,104],['lantern',b.minX-21,b.minY-4,38],
@@ -1092,9 +750,8 @@ const BIOME_SOIL=[0x765039,0x765039,0x7a5a3a,0x6e5638,0x6b4f36,0x7d5c35,0x755234
 let app=null,TEX={},backdropTex=null,sceneSig='',decorSig='',animCrops=[],progressRings=[];
 let L={};let ambientDecor=[],dropletBadges=[]; // layers
 let frameEMA=16,slowFrames=0,pixiReady=false;
-function sprite(name,w){if(!TEX[name])name=TEX['plant_'+name]?'plant_'+name:'flowers';
- const sp=new PIXI.Sprite(TEX[name]);const f=frameOf(name);
- sp.anchor.set(.5,1);sp.scale.set(w/f[3]);return sp}
+const spriteMaker=createSpriteMaker(TEX);
+function sprite(name,w){return spriteMaker(name,w)}
 let grassTex=null;
 function makeGrassTexture(){
  if(grassTex)return grassTex;
@@ -1134,234 +791,55 @@ function buildGrass(){
 function buildBackdrop(){baseHorizon=0;horizonY=0} // field only: no sky/mountains/forest horizon
 function soilGraphics(){
  const cont=new PIXI.Container();
- const g=new PIXI.Graphics();cont.addChild(g);
- const ov=new PIXI.Graphics(); // overlays drawn after soil sprites
- const f=frontierCell(),fp=cellPoly(f.col,f.row).flat();
  S.cells.forEach(cell=>{
-  const pts=cellPoly(cell.col,cell.row),flat=pts.flat();
-  const fresh=cell.freshUntil&&Date.now()<cell.freshUntil,ct=cellType(cell);
-  g.poly(flat).fill(ct==='pond'?0x276c7b:ct==='paddy'?0x3d8ab5:
-   fresh?0x986344:(BIOME_SOIL[Math.min(cell.row,BIOME_SOIL.length-1)]||0x765039));
-  if(ct==='irrigation'){const c0=cellCentre(cell);
-   // Channel band clipped to the diamond, over the soil sprite: a clean
-   // water strip, not blue strokes peeking out from under the texture.
-   ov.poly([c0[0]-36,c0[1]-6,c0[0]+36,c0[1]-6,c0[0]+48,c0[1],
-    c0[0]+36,c0[1]+6,c0[0]-36,c0[1]+6,c0[0]-48,c0[1]])
-    .fill({color:0x3d8ab5,alpha:.92});
-   ov.poly([c0[0]-30,c0[1]-2.5,c0[0]+30,c0[1]-2.5,c0[0]+40,c0[1],
-    c0[0]+30,c0[1]+2.5,c0[0]-30,c0[1]+2.5,c0[0]-40,c0[1]])
-    .fill({color:0x9fd4ee,alpha:.9})}
-  if(ct==='paddy'){
-   // Flooded paddy: soft water sheen + earthen bund. Seedlings come from
-   // the paddy sprite; no hand-drawn stroke scribble on top.
-   for(let i=1;i<4;i++){const v=i/4,
-    a=gridPoint(cell.col,cell.row+v),b=gridPoint(cell.col+1,cell.row+v);
-    ov.moveTo(a[0]+10,a[1]).lineTo(b[0]-10,b[1])
-     .stroke({width:3,color:0x9fd4ee,alpha:.4})}
-   ov.poly(flat).stroke({width:5,color:0x986344,alpha:.9})}
-  // checker tint so neighbouring plots read as separate diamonds, not one deck
-  g.poly(flat).fill({color:(cell.col+cell.row)%2?0xf6e5bd:0x39251f,alpha:.15});
-  const c=cellCentre(cell);
-  if(ct==='soil'||ct==='irrigation'){
-   const variant=['soil_a','soil_b','soil_c','soil_d'][Math.floor(seeded(cell.col*7+cell.row*13)*4)%4];
-   const sp=sprite(variant,97);sp.anchor.set(.5,.5);sp.position.set(c[0],c[1]);
-   if(fresh)sp.tint=0xffd9a8;
-   cont.addChild(sp)}
-  // tilled furrows + clods over the sprite: soil texture at any zoom.
-  // Furrow lines run along the col axis, clipped by the diamond width.
-  if(ct==='soil'||ct==='irrigation'){
-   for(let i=1;i<5;i++){const t=i/5,
-     ax=pts[0][0]+(pts[3][0]-pts[0][0])*t,ay=pts[0][1]+(pts[3][1]-pts[0][1])*t,
-     bx=pts[1][0]+(pts[2][0]-pts[1][0])*t,by=pts[1][1]+(pts[2][1]-pts[1][1])*t,
-     ix=(bx-ax)*.07,iy=(by-ay)*.07;
-    ov.moveTo(ax+ix,ay+iy).lineTo(bx-ix,by-iy)
-     .stroke({width:2.8,color:0x4a3120,alpha:.38});
-    ov.moveTo(ax+ix,ay+iy+2.8).lineTo(bx-ix,by-iy+2.8)
-     .stroke({width:1.4,color:0xc79a63,alpha:.32})}
-   for(let i=0;i<14;i++){const a=seeded(cell.col*41+cell.row*7+i*3),
-     b=seeded(cell.col*7+cell.row*43+i*5),dx=(a-.5)*72,dy=(b-.5)*30;
-     if(Math.abs(dx)/46+Math.abs(dy)/23>0.92)continue;
-     ov.ellipse(c[0]+dx,c[1]+dy,2.6+seeded(i+cell.col)*2.4,1.5)
-      .fill({color:i%3?0x5d3d27:0xa97c4f,alpha:.5})}}
-  g.poly(flat).stroke({width:3,color:0x3d2817,alpha:.8});
-  ov.poly([c[0],c[1]-19,c[0]+38,c[1],c[0],c[1]+19,c[0]-38,c[1]])
-   .stroke({width:1.2,color:0xf6e5bd,alpha:.16});
-  if(selected!==null&&S.cells[selected]===cell)
-   ov.poly(flat).stroke({width:3,color:0xe9b842,alpha:1});
-  if(typeof boyMode!=='undefined'&&boyMode==='sow'&&cell.stage==='empty'&&!cell.crop){
-   if(canPlant(cell,sowSeedKey()).ok)
-    ov.poly(flat).stroke({width:3.5,color:0xffd76b,alpha:.95});
-   else if(ct==='pond'||ct==='paddy')
-    ov.poly(flat).stroke({width:3,color:0x7ec8e3,alpha:.9})}
-  if(cell.stage==='empty'&&!cell.crop){
-   if(ct==='pond'||ct==='paddy'){const mk=sprite(ct==='pond'?'lotus':'rice',30);
-    mk.position.set(c[0],c[1]+7);mk.alpha=.8;cont.addChild(mk)}
-   else{ // empty soil: a clear planting mound at the diamond centre
-    ov.ellipse(c[0],c[1]+3,15,7).fill({color:0x8a5f3a,alpha:.85});
-    ov.ellipse(c[0],c[1]+1,11,5).fill({color:0xa97c4f,alpha:.9});
-    ov.circle(c[0],c[1],2.6).fill({color:0xf6e5bd,alpha:.95})}}
- });
- // BUY ghost last, exact frontier diamond, so its outline is never covered
- // by neighbouring soil sprites and stays aligned with the sign post.
- ov.poly(fp).fill({color:0x8a9a5a,alpha:.38});
- ov.poly(fp).fill({color:0x765039,alpha:.28});
- {const fc0=cellCentre(f);
-  ov.poly([fc0[0],fc0[1]-17,fc0[0]+34,fc0[1],fc0[0],fc0[1]+17,fc0[0]-34,fc0[1]])
-   .stroke({width:1.6,color:0xf6e5bd,alpha:.55});
-  // highlight the edge shared with the garden so it reads as attached land
-  const owned=new Set(S.cells.map(cc=>cc.col+','+cc.row));
-  const edgeFor={'1,0':[1,2],'-1,0':[3,0],'0,1':[2,3],'0,-1':[0,1]};
-  for(const k in edgeFor){const[dc,dr]=k.split(',').map(Number);
-   if(!owned.has((f.col+dc)+','+(f.row+dr)))continue;
-   const[a,b]=edgeFor[k];
-   ov.moveTo(fp[a*2],fp[a*2+1]).lineTo(fp[b*2],fp[b*2+1])
-    .stroke({width:6,color:0xffd76b,alpha:.95});break}}
- ov.poly(fp).stroke({width:3.5,color:0xf6e5bd,alpha:.98});
- ov.poly(fp).stroke({width:1.5,color:0xe9b842,alpha:.9});
- {const fc=cellCentre(f);
-  fp.forEach(pt=>{const dx=fc[0]-pt[0],dy=fc[1]-pt[1],L2=Math.hypot(dx,dy)||1;
-   ov.moveTo(pt[0]+dx/L2*4,pt[1]+dy/L2*4)
-    .lineTo(pt[0]+dx/L2*16,pt[1]+dy/L2*16)
-    .stroke({width:4,color:0xe9b842,alpha:.95})});
-  const lk=sprite('lock',22);lk.anchor.set(.5,.5);
-  lk.position.set(fc[0],fc[1]+2);lk.alpha=.85;cont.addChild(lk)}
- cont.addChild(ov);
+  const ct=cellType(cell);
+  const sowHighlight=(typeof boyMode!=='undefined'&&boyMode==='sow'&&cell.stage==='empty'&&!cell.crop)
+   ?(canPlant(cell,sowSeedKey()).ok?'ok':(ct==='pond'||ct==='paddy')?'water':'none'):'none';
+  cont.addChild(createSoilPlot({cell,type:ct,selected:selected!==null&&S.cells[selected]===cell,
+   sowHighlight,fresh:!!(cell.freshUntil&&Date.now()<cell.freshUntil)},spriteMaker).view)});
+ // BUY ghost last, exact frontier diamond, aligned with the sign post.
+ cont.addChild(createFrontierPlot({cell:frontierCell(),
+  owned:new Set(S.cells.map(c=>c.col+','+c.row))},spriteMaker).view);
  return cont}
-function applyCropTint(sp,cell){const c=CROPS[cell.crop];
- if(c.ph){const k=Math.floor(seeded(cell.col*3+cell.row*7)*3)%3;
-  sp.tint=[0x8fb4f0,0xffffff,0xf7b8c9][k]} // acid blue / neutral purple / alkaline pink
-}
-
-function formOverlay(cell,size){const c=CROPS[cell.crop],g=new PIXI.Graphics(),col=c.colour||0xf4b8c9;
- const n={petals5:5,petals12:12,disc:14,cluster:7,cascade:9}[c.form]||0;
- for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=size*.34;
-  g.ellipse(Math.cos(a)*r,-size*.62+Math.sin(a)*r*.55,size*.12,size*.07).fill({color:col,alpha:.85})}
- if(c.form==='disc')g.circle(0,-size*.62,size*.20).fill(0x8a5a2a);
- if(c.form==='trumpet'||c.form==='cup')g.poly([-size*.22,-size*.85,size*.22,-size*.85,size*.10,-size*.45,-size*.10,-size*.45]).fill(col);
- if(c.form==='spider')for(let i=0;i<8;i++){const a=i/8*Math.PI;g.moveTo(0,-size*.6).lineTo(Math.cos(a)*size*.5,-size*.6-Math.sin(a)*size*.35).stroke({width:2.5,color:col})}
- if(c.form==='blade'||c.form==='spike')for(let i=-2;i<=2;i++)g.moveTo(i*6,8).quadraticCurveTo(i*9,-size*.6,i*13,-size*(.85+Math.abs(i)*.06)).stroke({width:3.5,color:col});
- if(c.form==='pad')g.ellipse(0,4,size*.52,size*.20).fill({color:0x3f9a5a,alpha:.95});
- if(c.form==='root'||c.form==='bulb')g.ellipse(0,6,size*.20,size*.30).fill(col);
- if(c.form==='fruitoval'||c.form==='fruitround'||c.form==='pod')for(let i=-1;i<=1;i++)g.ellipse(i*size*.28,-size*.28,size*.16,size*.24).fill(col);
- if(c.form==='fan')for(let i=0;i<7;i++){const a=-Math.PI/2+(i-3)*.35;g.circle(Math.cos(a)*size*.42,-size*.55+Math.sin(a)*size*.42,size*.15).fill(col)}
- if(c.form==='conifer')g.poly([0,-size*1.05,size*.42,-size*.25,-size*.42,-size*.25]).fill({color:col,alpha:.9});
- if(c.form==='canopy')for(let i=0;i<6;i++){const a=i/6*Math.PI*2;g.circle(Math.cos(a)*size*.34,-size*.78+Math.sin(a)*size*.20,size*.22).fill({color:col,alpha:.75})}
- if(c.form==='leaf'||c.form==='vine'||c.form==='mound')for(let i=0;i<6;i++){const a=i/6*Math.PI*2;g.ellipse(Math.cos(a)*size*.32,-size*.35+Math.sin(a)*size*.18,size*.20,size*.10).fill({color:col,alpha:.8})}
- return g}
 function cropContainer(cell){
- const[cx,cy]=cellCentre(cell),cont=new PIXI.Container();
- cont.position.set(cx,cy);cont.zIndex=cy+24;
- if(cell.stage==='sprout'){const sd=seeded(cell.col*31+cell.row*17),fam=CROPS[cell.crop].family;
-  const mini=sprite(CROPS[cell.crop].sprite,24+sd*8);mini.alpha=.85;mini.x=0;mini.y=8;
-  if(sd>.5)mini.scale.x*=-1;applyCropTint(mini,cell);cont.addChild(mini);
-  const sp=sprite('sakura_sprout',19+sd*11);sp.x=0;sp.y=8;
-  sp.tint={fruit:0xcde8a8,flower:0xf6d3e0,veg:0xa8d47a,herb:0x8fd8b0,legume:0xe0eab0,tree:0xb0cc90,water:0xa8dce8,grain:0xe8dda8}[fam]||0xffffff;
-  if(sd<=.5)sp.scale.x*=-1;cont.addChild(sp)}
- else if(cell.stage==='young'){const sd=seeded(cell.col*13+cell.row*29);
-  const sp=sprite(CROPS[cell.crop].sprite,38+sd*10);sp.x=0;sp.y=8;sp.alpha=.92;sp.tint=0xdcebc8;if(sd>.5)sp.scale.x*=-1;applyCropTint(sp,cell);cont.addChild(sp);
-  const ring=new PIXI.Graphics();ring.position.set(-29,13);ring.scale.set(.8);cont.addChild(ring);
-  progressRings.push({g:ring,cell});animCrops.push({sp,baseY:8,phase:cell.col*1.7+cell.row,spark:null,glow:null})}
- else if(cell.stage==='resting'){
-  const sp=sprite(CROPS[cell.crop].sprite,44);sp.y=8;sp.alpha=.55;sp.tint=0xb8c4a8;
-  applyCropTint(sp,cell);cont.addChild(sp);
-  const z=new PIXI.Text({text:'z z',style:{fontFamily:'system-ui',fontSize:13,fontWeight:'900',fill:0x5d7742}});
-  z.anchor.set(.5);z.position.set(24,-26);cont.addChild(z)}
- else if(cell.stage==='ripe'){
-  const glow=new PIXI.Graphics();
-  glow.ellipse(0,8,26,9.5).fill({color:0xe9b842,alpha:.28});
-  glow.ellipse(0,8,26,9.5).stroke({width:2.4,color:0xffd76b,alpha:.85});
-  cont.addChild(glow);
-  if(cell.crop==='sakura_ajisai'){const halo=new PIXI.Graphics();
-   halo.circle(0,-28,30).fill({color:0xf4a9c0,alpha:.45});cont.addChild(halo)}
-  const sp=sprite(CROPS[cell.crop].sprite,58);sp.y=8;applyCropTint(sp,cell);cont.addChild(sp);
-  const spark=new PIXI.Graphics();
-  spark.poly([0,-6,2,-2,6,0,2,2,0,6,-2,2,-6,0,-2,-2]).fill(0xf8b500);
-  spark.position.set(-25,-32);spark.scale.set(.8);cont.addChild(spark);
-  animCrops.push({sp,baseY:8,phase:cell.col,spark,glow})}
- if(cell.crop&&(cell.stage==='sprout'||cell.stage==='young')&&!cell.watered){
-  const ring=new PIXI.Graphics();
-  ring.position.set(31,-14); // badge scale in tick must not move its centre
-  ring.circle(0,0,12.5).fill({color:0xfff8e6,alpha:.92})
-   .stroke({width:2.2,color:0x276c7b,alpha:.95});
-  cont.addChild(ring);
-  const dr=sprite('droplet',19);dr.anchor.set(.5,.5);
-  dr.position.set(31,-14);cont.addChild(dr);
-  dropletBadges.push([ring,dr,dr.scale.x])}
- if(cell.crop&&isPerennial(cell.crop)&&S.cells[selected]===cell){ // pips only on the selected crop: one indicator at a time
-  const total=CROPS[cell.crop].harvests,left=harvestsLeft(cell),pg=new PIXI.Graphics();
-  for(let i=0;i<total;i++){const px=(i-(total-1)/2)*11;
-   pg.circle(px,19,3.6).fill(i<left?0xe9b842:0x8a7558).stroke({width:1.5,color:0x35241f})}
-  cont.addChild(pg)}
- return cont}
+ return createCropSprite({cell,crop:CROPS[cell.crop],
+  selected:S.cells[selected]===cell},{makeSprite:spriteMaker,
+  onAnim:entry=>animCrops.push(entry),
+  onProgressRing:(g,c)=>progressRings.push({g,cell:c}),
+  onDroplet:(ring,dr,base)=>dropletBadges.push([ring,dr,base])}).view}
 function nameSignPos(){return layoutCache().nameSign}
 let _nameSignWidthCache={name:null,w:168};
 function nameSignWidth(){
  const name=gardenName();
  if(_nameSignWidthCache.name===name)return _nameSignWidthCache.w;
- if(typeof PIXI==='undefined')return 168;
- const t=new PIXI.Text({text:name,style:{fontFamily:'system-ui',fontSize:16,fontWeight:'900'}});
- const w=Math.max(132,Math.min(168,Math.ceil(t.width)+44));t.destroy();
+ const w=measureGardenSignWidth(name);
  _nameSignWidthCache={name,w};return w}
 function nameSignAt(wx,wy){const p=nameSignWorld||nameSignPos(),bw=nameSignWidth()*nameSignScale;
  return Math.abs(wx-p[0])<=bw/2+14&&wy>=p[1]-58*nameSignScale&&wy<=p[1]+36*nameSignScale}
 let nameSignWorld=null,buySignWorld=null,nameSignScale=1,buySignScale=1;
 function nameSignContainer(){
- const p=nameSignPos(),bw=nameSignWidth(),cont=new PIXI.Container();
- cont.name='nameSign';cont._bw=bw;
- cont.position.set(p[0],p[1]);cont.zIndex=90000; // sign is UI: never behind crops
- const g=new PIXI.Graphics();
- g.ellipse(0,25,bw*.34,7).fill({color:0x39251f,alpha:.28});
- g.rect(-bw/2+16,-8,8,34).fill(0x60443a).stroke({width:2,color:0x35241f});
- g.rect(bw/2-24,-8,8,34).fill(0x60443a).stroke({width:2,color:0x35241f});
- g.roundRect(-bw/2,-46,bw,46,8).fill(0xb5814a).stroke({width:3,color:0x60443a});
- g.roundRect(-bw/2+5,-41,bw-10,36,6).fill(0xf3d9a4).stroke({width:2,color:0x8a5a2a});
- g.moveTo(-bw/2+8,-23).lineTo(bw/2-8,-23).stroke({width:1.5,color:0xd8b878});
- g.circle(-bw/2+13,-36,2.5).fill(0x60443a);g.circle(bw/2-13,-36,2.5).fill(0x60443a);
- g.circle(-bw/2+13,-10,2.5).fill(0x60443a);g.circle(bw/2-13,-10,2.5).fill(0x60443a);
- cont.addChild(g);
- const icon=sprite('sakura_sprout',24);icon.position.set(-bw/2+24,-6);cont.addChild(icon);
- const name=gardenName(),fs=name.length>18?12:name.length>13?14:16;
- const t=new PIXI.Text({text:name,style:{fontFamily:'system-ui',fontSize:fs,fontWeight:'900',
-  fill:0x35241f,align:'center',wordWrap:true,breakWords:true,wordWrapWidth:bw-58,lineHeight:fs+2}});
- t.anchor.set(.5);t.position.set(14,-23);cont.addChild(t);
- return cont}
+ const p=nameSignPos();
+ return createGardenSign({name:gardenName(),x:p[0],y:p[1],width:nameSignWidth()},spriteMaker).view}
 function signLabel(){return 'BUY '+(nextLandType()==='soil'?'PLOT':nextLandType().toUpperCase())}
 let _signWidthCache={label:null,w:96};
 function signWidth(){const label=signLabel();
  if(_signWidthCache.label===label)return _signWidthCache.w;
- if(typeof PIXI==='undefined')return Math.max(96,label.length*8+28);
- const t=new PIXI.Text({text:label,style:{fontFamily:'system-ui',fontSize:11,fontWeight:'900'}});
- const w=Math.max(96,Math.ceil(t.width)+28);t.destroy();
+ const w=measureBuySignWidth(label);
  _signWidthCache={label,w};return w}
 function signContainer(){
- const c=frontierPos(),cont=new PIXI.Container();
- cont.name='buySign';
- // Board centred under the ghost diamond, post touching its front vertex.
- cont.position.set(c[0],c[1]+24);cont.zIndex=90001; // BUY sign likewise
- const bw=signWidth();cont._bw=bw;
- const g=new PIXI.Graphics();
- g.ellipse(0,16,26,7).fill({color:0x39251f,alpha:.28});
- g.moveTo(0,0).lineTo(0,30).stroke({width:6,color:0x60443a});
- g.roundRect(-bw/2,22,bw,46,8).fill(0xf3d9a4).stroke({width:3,color:0x7a4a21});
- g.circle(-24,55,9).fill(0xe9b842).stroke({width:2,color:0x8a5a12});
- cont.addChild(g);
- const t1=new PIXI.Text({text:signLabel(),style:{fontFamily:'system-ui',fontSize:11,fontWeight:'900',fill:0x964732}});
- t1.anchor.set(.5);t1.position.set(0,37);cont.addChild(t1);
- const afford=S.coins>=price();cont.alpha=afford?1:.62;
- const t2=new PIXI.Text({text:String(price()),style:{fontFamily:'system-ui',fontSize:20,fontWeight:'900',fill:afford?0x35241f:0x8a7558}});
- t2.anchor.set(0,.5);t2.position.set(-11,56);cont.addChild(t2);
- return cont}
+ const c=frontierPos();
+ return createBuySign({label:signLabel(),price:price(),affordable:S.coins>=price(),
+  x:c[0],y:c[1]+24,width:signWidth()}).view}
 
 // Universal character facing: src/characters (typed module).
 
 // ---- gardener boy: walks to each plant/harvest (gameplay stays instant) ----
-let boy=null,boyCont=null,boySprite=null,boyShadow=null,boyTool=null,boyToolKind=null,bulkBoy=false;
+let boy=null,boyCont=null,boySprite=null,boyShadow=null,boyTool=null,boyToolKind=null,bulkBoy=false,boyView=null;
 function boyHome(){const b=gardenBounds();return{x:b.minX-34,y:b.minY+96}}
 function ensureBoy(){if(!pixiReady)return;
  if(!boy){const h=boyHome();boy={x:h.x,y:h.y,face:1,dirX:1,dirY:0,queue:[],task:null,path:[],action:0,actionKind:null,phase:0,visited:[]}}
- if(!boyCont){boyCont=new PIXI.Container();
-  boyShadow=new PIXI.Graphics();boyShadow.ellipse(0,2,20,6).fill({color:0x1f2f29,alpha:.30});
-  boySprite=sprite('gardener',49);boyTool=new PIXI.Container();boyCont.addChild(boyShadow,boySprite,boyTool)}
+ if(!boyView){boyView=createBoyView(spriteMaker);boyCont=boyView.view;
+  boySprite=boyView.sprite;boyShadow=boyView.shadow;boyTool=boyView.tool}
  if(boyCont.parent!==L.entities)L.entities.addChild(boyCont);
  boyCont.position.set(boy.x,boy.y);boyCont.zIndex=boy.y+34}
 function pointInCell(x,y,cell,pad){const c=cellCentre(cell);
@@ -1425,25 +903,8 @@ function boyRoute(from,to){const b=gardenBounds();
   pts=out;if(!changed)break}
  return pts}
 
-function drawBoyTool(kind,cropKey){if(!boyTool)return;boyTool.removeChildren();boyToolKind=kind;
- if(!kind)return;const g=new PIXI.Graphics();const fx=boy.face;
- if(kind==='plant'){ // seed packet in hand, sowing shake
-  g.roundRect(fx*14-9,-46,18,24,3).fill(0xf6e5bd).stroke({width:2,color:0x7a4a21});
-  g.rect(fx*14-9,-46,18,7).fill(0x7ba23f);
-  g.circle(fx*14,-31,4).fill(0xe9b842);g.circle(fx*14-4,-27,2).fill(0x60443a);g.circle(fx*14+4,-27,2).fill(0x60443a);
-  boyTool.addChild(g)}
- else if(kind==='water'){ // droplet stream from can toward plant
-  for(let i=0;i<5;i++){const t=i/4;
-   g.circle(fx*(24+t*26),-34+t*22+Math.sin(t*9)*2,2.6-t).fill({color:0x7ec8e3,alpha:.95-t*.3})}
-  boyTool.addChild(g)}
- else if(kind==='harvest'){ // woven basket at feet, crop flies in (sprite added in update)
-  g.poly([fx*18-23,-24,fx*18+23,-24,fx*18+16,4,fx*18-16,4]).fill(0xb5814a).stroke({width:2,color:0x7a4a21});
-  g.moveTo(fx*16-15,-10).lineTo(fx*16+15,-10).stroke({width:2,color:0x8a5a2a});
-  g.moveTo(fx*16-13,-4).lineTo(fx*16+13,-4).stroke({width:2,color:0x8a5a2a});
-  g.moveTo(fx*16-6,-16).lineTo(fx*16-4,2).moveTo(fx*16+6,-16).lineTo(fx*16+4,2).stroke({width:2,color:0x8a5a2a});
-  boyTool.addChild(g);
-  if(cropKey&&CROPS[cropKey]){const sp=sprite(CROPS[cropKey].sprite,38);sp.name='flyCrop';boyTool.addChild(sp)}}
-}
+function drawBoyTool(kind,cropKey){if(!boyView)return;boyToolKind=kind;
+ boyView.setTool(kind,boy?boy.face:1,cropKey)}
 function boyVisit(cell,kind,cropKey){if(!cell)return;ensureBoy();if(!boy)return;
  // Coalesce a long queue: keep order, but never let it grow unbounded.
  if(boy.queue.length>24)boy.queue.splice(0,boy.queue.length-24);
@@ -1535,19 +996,12 @@ function buildEntities(){
   if(name==='pond'&&S.cells.some(c=>cellType(c)==='pond'))return;
   if(Math.abs(x-_fp[0])<signWidth()/2+54&&y>_fp[1]-6&&y<_fp[1]+150)return;
   if(Math.abs(x-_np[0])<nameSignWidth()/2+w*.4&&y>_np[1]-70&&y<_np[1]+64)return;
-  const cont=new PIXI.Container();cont.position.set(x,y);cont.zIndex=y;
-  if(['sakura_tree','torii','bamboo','lantern'].includes(name)){
-   const sh=new PIXI.Graphics();
-   sh.ellipse(w*.06,-2,w*.40,Math.max(3,w*.10)).fill({color:0x1f2f29,alpha:.26});
-   sh.ellipse(0,-6,w*.48,Math.max(4,w*.15)).fill({color:0xf6e5bd,alpha:.12});
-   cont.addChild(sh)}
-  cont.addChild(sprite(name,w));L.entities.addChild(cont);
+  const cont=createDecorSprite({name,x,y,width:w},spriteMaker).view;
+  L.entities.addChild(cont);
   if(name==='bamboo')ambientDecor.push({cont,phase:x*.01,amp:.012});
   if(name==='sakura_tree')ambientDecor.push({cont,phase:1.3,amp:.006})});
  S.cells.forEach(cell=>{const ct=cellType(cell);
-  if(ct==='pond'||ct==='paddy'){const c=cellCentre(cell),cont=new PIXI.Container();
-   cont.position.set(c[0],c[1]);cont.zIndex=c[1]+10;
-   const sp=sprite(ct,86);sp.y=20;cont.addChild(sp);L.entities.addChild(cont)}
+  if(ct==='pond'||ct==='paddy')L.entities.addChild(createWaterPlot(cell,ct,spriteMaker).view);
   if(cell.stage!=='empty')L.entities.addChild(cropContainer(cell))});
  L.entities.addChild(nameSignContainer());L.entities.addChild(signContainer());ensureBoy()}
 function syncScene(force){
@@ -1622,10 +1076,7 @@ function pixiTick(ticker){
   const total=Math.max(1000,cell.ripeAt-(cell.plantedAt||cell.ripeAt-CROPS[cell.crop].grow)),k=Math.max(0,Math.min(1,1-(cell.ripeAt-now)/total));
   const petals=Math.min(5,Math.floor(k*5));
   if(ring.petals===petals)return;ring.petals=petals;
-  g.clear(); // five petals fill as the crop grows
-  for(let i=0;i<5;i++){const a=-1.57+i*1.257,px=Math.cos(a)*7,py=Math.sin(a)*7;
-   g.ellipse(px,py,4.6,3).fill({color:k>=(i+1)/5?0xf4a9c0:0x35241f,alpha:k>=(i+1)/5?.95:.45})}
-  g.circle(0,0,2.6).fill({color:0xe9b842,alpha:.95})});
+  drawProgressPetals(g,k)});
  // reveal gold trace
  L.fx.clear();
  if(reveal){const k=Math.min(1,(now-reveal.t)/650);
@@ -1760,27 +1211,6 @@ let ambientLast=0;function drawAmbient(now){
 // Harvest it all and it wanders off gently; plant again and it returns.
 // No punishment, no FOMO. Animals met under the old plot-only rule are
 // grandfathered as friends who still drop by (see migrateAnimalFriends).
-const ANIMALS=[
- {kind:'dog',name:'Dog',unlock:0,scale:1,pad:56,phase:.3,speed:24000,always:true,
-  fav:[],favLabel:'the boy',love:'follows'},
- {kind:'cat',name:'Cat',unlock:11,scale:1,pad:64,phase:.1,speed:26000,
-  fav:['shiso','aojiso','akajiso','mitsuba','yomogi','sansho','myouga'],
-  favLabel:'shiso and garden herbs',love:'loves'},
- {kind:'coati',name:'Coati',unlock:23,scale:1.05,pad:78,phase:.42,speed:30000,
-  fav:['kaki','mikan','biwa','momo','ringo','ichijiku','amanatsu','sakuranbo'],
-  favLabel:'ripe kaki and sweet fruit',love:'loves ripe'},
- {kind:'frog',name:'Frog',unlock:15,scale:.8,pad:0,phase:.7,speed:16000,
-  fav:['lotus','suiren','iris_hanashobu','renkon','gama','ashi'],
-  favLabel:'lotus by the pond',love:'loves'},
- {kind:'tanuki',name:'Tanuki',unlock:24,scale:1,pad:70,phase:.25,speed:34000,
-  fav:['kabocha','satsumaimo','jagaimo','daikon','gobou'],
-  favLabel:'ripe kabocha and sweet potato',love:'loves ripe'},
- {kind:'rabbit',name:'Rabbit',unlock:27,scale:.9,pad:84,phase:.58,speed:22000,
-  fav:['mizuna','komatsuna','hourensou','ninjin','daikon'],
-  favLabel:'leafy greens and carrots',love:'loves'},
- {kind:'deer',name:'Deer',unlock:34,scale:1.5,pad:110,phase:.85,speed:42000,
-  fav:['sakura_crop','sakura_pink','ume','hanamizuki','momiji'],
-  favLabel:'sakura and ume blossom',love:'loves'}];
 function migrateAnimalFriends(force){
  if(S.animalFriends&&!force)return;
  const prev=S.animalFriends||{};S.animalFriends=prev;
@@ -1948,17 +1378,6 @@ function animalPosAt(cfg,t,b,pondDecor,decor){
  return resolveAnimalPos(cfg,p,b,decor)}
 /* Species gait table: top speed, stride cadence, bob height, body lean,
    pause style. Pests use PEST_GAIT in drawPests. */
-const GAIT={
- dog:{top:150,cadence:.13,bob:2.6,lean:.05,pause:'sniff'},
- cat:{top:105,cadence:.10,bob:1.4,lean:.03,pause:'groom'},
- coati:{top:115,cadence:.12,bob:2.0,lean:.06,pause:'sniff'},
- frog:{top:75,cadence:.16,bob:7.0,lean:.02,pause:'sit'},
- tanuki:{top:90,cadence:.09,bob:2.2,lean:.07,pause:'sniff'},
- rabbit:{top:135,cadence:.17,bob:8.0,lean:.04,pause:'graze'},
- deer:{top:95,cadence:.07,bob:2.8,lean:.03,pause:'look'}};
-const PEST_GAIT={
- rodent:{bob:2.4,rate:1/140},aphid:{bob:.8,rate:1/90},bird:{bob:3.4,rate:1/200},
- snail:{bob:.5,rate:1/700},boar:{bob:2.8,rate:1/260}};
 function animalSpot(cfg,now,b,pondDecor,decor){
  // state cycle: walk / sniff / idle / sleep, offset per animal.
  // Path time only advances while walking, so sniff/idle/sleep stay put and
@@ -1995,20 +1414,19 @@ function animalSpot(cfg,now,b,pondDecor,decor){
    Deterrents are habitat + resident animals; boy tap scares, water
    recovers. Deterministic 6h windows, max 2 active, no FOMO. */
 const PESTS={
- rodent:{name:'Rodent',sprite:'pest_rodent',test:c=>['fruit','root'].includes(CROPS[c.crop].family)||['kabocha','satsumaimo'].includes(c.crop),
-  deter:()=>animalPresent('cat')||animalPresent('dog'),fix:'Cat or dog nearby'},
- aphid:{name:'Aphids',sprite:'pest_aphid',test:c=>['leafy','herb','flower'].includes(CROPS[c.crop].family),
-  deter:(cell)=>neighbours(cell).some(x=>x.crop&&CROPS[x.crop].family==='herb')||herbCount()>=2,fix:'Herbs bring ladybugs'},
- bird:{name:'Bird',sprite:'pest_bird',test:c=>c.stage==='ripe'&&['fruit','seed'].includes(CROPS[c.crop].family),
-  deter:()=>animalPresent('deer')||S.cells.length>=25,fix:'Scarecrow or deer'},
- snail:{name:'Snail',sprite:'pest_snail',test:c=>adjacentWater(c)&&['leafy','herb'].includes(CROPS[c.crop].family),
-  deter:()=>animalPresent('frog'),fix:'Frog by the pond'},
- boar:{name:'Boar',sprite:'pest_boar',test:c=>['kabocha','satsumaimo','jagaimo','daikon','gobou'].includes(c.crop),
-  deter:()=>animalPresent('tanuki')||animalPresent('dog')||S.cells.length>=18,fix:'Fence, tanuki or dog'}};
+ rodent:{...PEST_DEFS.rodent,test:c=>['fruit','root'].includes(CROPS[c.crop].family)||['kabocha','satsumaimo'].includes(c.crop),
+  deter:()=>animalPresent('cat')||animalPresent('dog')},
+ aphid:{...PEST_DEFS.aphid,test:c=>['leafy','herb','flower'].includes(CROPS[c.crop].family),
+  deter:(cell)=>neighbours(cell).some(x=>x.crop&&CROPS[x.crop].family==='herb')||herbCount()>=2},
+ bird:{...PEST_DEFS.bird,test:c=>c.stage==='ripe'&&['fruit','seed'].includes(CROPS[c.crop].family),
+  deter:()=>animalPresent('deer')||S.cells.length>=25},
+ snail:{...PEST_DEFS.snail,test:c=>adjacentWater(c)&&['leafy','herb'].includes(CROPS[c.crop].family),
+  deter:()=>animalPresent('frog')},
+ boar:{...PEST_DEFS.boar,test:c=>['kabocha','satsumaimo','jagaimo','daikon','gobou'].includes(c.crop),
+  deter:()=>animalPresent('tanuki')||animalPresent('dog')||S.cells.length>=18}};
 function animalPresent(kind){const cfg=ANIMALS.find(a=>a.kind===kind);
  return cfg?animalAttraction(cfg).present:false}
 function herbCount(){return S.cells.filter(c=>c.crop&&CROPS[c.crop].family==='herb').length}
-function pestHash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function pestFor(cell){return cell.pest||null}
 function clearPest(cell,why){if(!cell.pest)return false;const kind=cell.pest;
  delete cell.pest;delete cell.pestSince;
@@ -2057,9 +1475,8 @@ function drawPests(g,now){
   // warning badge
   g.circle(spx,spy-w*.95,9*z).fill({color:0xe9b842,alpha:.95});
   g.circle(spx,spy-w*.95,9*z).stroke({width:2*z,color:0x1f150f,alpha:.9});
-  const t=new PIXI.Text({text:'!',style:{fontFamily:'system-ui',fontSize:13*z,fontWeight:'900',fill:0x35241f}});
-  t.anchor.set(.5);t.position.set(spx,spy-w*.95);L.animals.addChild(t);
-  setTimeout(()=>{if(t.parent)t.parent.removeChild(t);t.destroy()},0);
+  const warn=createPestWarning(z);warn.position.set(spx,spy-w*.95);L.animals.addChild(warn);
+  setTimeout(()=>{if(warn.parent)warn.parent.removeChild(warn);warn.destroy({children:true})},0);
   // yield pips: filled = remaining, hollow = nibbled away
   const lvl=nibbleLevel(cell);
   for(let i=0;i<3;i++){const px=spx+(i-1)*13*z,py=spy+10*z;
@@ -2083,8 +1500,8 @@ function drawAnimals(g,now,b,decor,pondDecor,sakura,flowers){
  const z=S.cam.z;
  updateAnimalPresence(now,false);
  for(const cfg of ANIMALS){
-  let sp=L.animalSprites&&L.animalSprites[cfg.kind];
-  const hide=()=>{if(sp)sp.visible=false};
+  let av=L.animalSprites&&L.animalSprites[cfg.kind];
+  const hide=()=>{if(av)av.view.visible=false};
   if(!animalAttraction(cfg).present){hide();continue}
   if(cfg.kind==='frog'&&!pondDecor){hide();continue}
   const a=animalSpot(cfg,now,b,pondDecor,decor);
@@ -2094,16 +1511,16 @@ function drawAnimals(g,now,b,decor,pondDecor,sakura,flowers){
   const pose=sleep?'sleep':walk?(Math.floor(now/260+cfg.phase*9)%2?'walk2':'walk1'):'idle';
   const name=cfg.kind==='dog'?'dog_'+pose:'animal_'+cfg.kind+'_'+pose;
   if(!TEX[name]){hide();continue}
-  if(!sp){sp=new PIXI.Sprite(TEX[name]);sp.anchor.set(.5,1);L.animalSprites[cfg.kind]=sp;L.animals.addChild(sp)}
-  if(sp.texture!==TEX[name])sp.texture=TEX[name];
   const fr=ATLAS_FRAMES[name];
   const targetW=(cfg.kind==='deer'?54:cfg.kind==='frog'?36:48)*cfg.scale;
   const bob=a.speed>14?Math.abs(Math.sin(a.gait))*(GAIT[cfg.kind]||GAIT.cat).bob*z:(sleep?Math.sin(now/900)*.7*z:0);
-  const squash=sniff?0.94:(a.speed>14?1+Math.sin(a.gait*2)*.035:1); // ear/tail bounce via squash sync
-  sp.visible=true;
-  sp.scale.set(facingScaleX(a.face,SPRITE_FACING['animal_'+cfg.kind])*targetW*z/fr[3],targetW*z/fr[3]*squash);
-  sp.position.set(spx,spy+4*z-bob);
-  sp.rotation=sniff?0.06*a.face:(a.speed>14?Math.sin(a.gait)*(GAIT[cfg.kind]||GAIT.cat).lean*a.face+a.vx*.0004:0);
+  const squash=sniff?0.94:(a.speed>14?1+Math.sin(a.gait*2)*.035:1);
+  if(!av){av=createAnimalView(TEX,{kind:cfg.kind,pose,face:a.face,scale:cfg.scale,x:spx,y:spy});
+   L.animalSprites[cfg.kind]=av;L.animals.addChild(av.view)}
+  av.view.visible=true;
+  av.update({kind:cfg.kind,pose,face:a.face,scale:cfg.scale,x:spx,y:spy+4*z,
+   bob,width:targetW*z,squash,
+   lean:sniff?0.06:(a.speed>14?Math.sin(a.gait)*(GAIT[cfg.kind]||GAIT.cat).lean+a.vx*.0004*a.face:0)});
   const u=z*cfg.scale;
   g.ellipse(spx,spy+4*z,targetW*z*.42,5.5*z).fill({color:0x1f2f29,alpha:.22});
   const nearBoy=boy&&Math.hypot(boy.x-a.x,boy.y-a.y)<95;
@@ -2187,51 +1604,7 @@ function deferRest(){
   Promise.resolve(j()).then(()=>setTimeout(step,60))};
  if(window.requestIdleCallback)requestIdleCallback(step,{timeout:4000});
  else setTimeout(step,1200)}
-/* Hand-drawn pixel sprites (dog + pests) from pixel maps, same chunky
-   style as the atlas animals. Native facing: right. */
-const PIXEL_MAPS={
-dog_idle:{pal:{B:'#8a5a33',D:'#5d3a1e',W:'#f6e5bd',K:'#1f150f',R:'#c73e1d'},rows:[
-'....................','....DD..............','...DBBD.....DD......','...DBBBD...DBBD.....',
-'....BBBBBBBBBBBD....','...BWWBBBBBBBBB.....','...BWKBBBBBBBBD.....','....BBBBBRRRR.......',
-'.....BBBBBBBB.......','.....BB....BB.......','.....BB....BB.......','....DDD....DDD......']},
-dog_walk1:{pal:{B:'#8a5a33',D:'#5d3a1e',W:'#f6e5bd',K:'#1f150f',R:'#c73e1d'},rows:[
-'....................','....DD..............','...DBBD.....DD......','...DBBBD...DBBD.....',
-'....BBBBBBBBBBBD....','...BWWBBBBBBBBB.....','...BWKBBBBBBBBD.....','....BBBBBRRRR.......',
-'.....BBBBBBBB.......','....BB......BB......','...BB........BB.....','..DDD........DDD....']},
-dog_walk2:{pal:{B:'#8a5a33',D:'#5d3a1e',W:'#f6e5bd',K:'#1f150f',R:'#c73e1d'},rows:[
-'....................','....DD..............','...DBBD.....DD......','...DBBBD...DBBD.....',
-'....BBBBBBBBBBBD....','...BWWBBBBBBBBB.....','...BWKBBBBBBBBD.....','....BBBBBRRRR.......',
-'.....BBBBBBBB.......','......BBBBBB........','.....BB....BB.......','....DDD....DDD......']},
-dog_sleep:{pal:{B:'#8a5a33',D:'#5d3a1e',W:'#f6e5bd',K:'#1f150f',R:'#c73e1d'},rows:[
-'....................','....................','....................','.....DDDDDD.........',
-'...DDBBBBBBBDD......','..DBWWBBBBBBBBD.....','..DBWKBBBBBRRD......','...BBBBBBBBBB.......',
-'....BBBBBBBB........','....................','....................','....................']},
-pest_rodent:{pal:{G:'#8a8a92',D:'#5a5a62',P:'#f4a9c0',K:'#1f150f',W:'#fff8e6'},rows:[
-'..............','..DD..........','.DGGD....PP...','.GGGGGGGGP....','GGKGGGGGGG....',
-'.GGGGGGGGD....','..GG..GG......','..DD..DD......']},
-pest_aphid:{pal:{G:'#7ba23f',D:'#405535',K:'#1f150f'},rows:[
-'..........','.G..G..G..','GGGGGGGGG.','GKGKGKGKG.','.GGGGGGG..','..G.G.G...']},
-pest_bird:{pal:{B:'#354b72',W:'#f6e5bd',O:'#e9b842',K:'#1f150f'},rows:[
-'............','....BBB.....','...BKWBB....','..BBBBBBBO..','.BBBBBBB....','..WWWW......',
-'...B.B......','..OO.OO.....']},
-pest_snail:{pal:{S:'#c98a4b',D:'#8a5a33',G:'#a9b75e',K:'#1f150f'},rows:[
-'............','...DDDD.....','..DSSSS D...'.replace(' ',''),'..DSKSSD.G..','...DDDD.GG..',
-'.GGGGGGGGG..','............','............']},
-pest_boar:{pal:{B:'#6b4a33',D:'#453022',P:'#f4a9c0',W:'#fff8e6',K:'#1f150f'},rows:[
-'................','..DD......DD....','.DBBD....DBBD...','..BBBBBBBBBB....',
-'.BBBBBBBBBBBW...','BBKBBBBBBBBPP...','.BBBBBBBBBB.....','..BB......BB....','..DD......DD....']},
-ladybug:{pal:{R:'#c73e1d',K:'#1f150f'},rows:[
-'........','.KRRK...','RRKRRR..','RKRKRR..','.RRRR...','..K.K...']},
-scarecrow:{pal:{H:'#e9b842',B:'#354b72',W:'#8a5a33',K:'#1f150f'},rows:[
-'....HHHH....','...HHHHHH...','.....WW.....','..BBBBBBBB..','.W.BBBBBB.W.','....BBBB....',
-'.....WW.....','.....WW.....','....W..W....']}};
-function makePixelSprites(){
- for(const name in PIXEL_MAPS){if(TEX[name])continue;const m=PIXEL_MAPS[name];
-  const cv2=document.createElement('canvas');cv2.width=m.rows[0].length*6;cv2.height=m.rows.length*6;
-  const g=cv2.getContext('2d');
-  m.rows.forEach((row,y)=>{[...row].forEach((ch,x)=>{if(m.pal[ch]){g.fillStyle=m.pal[ch];g.fillRect(x*6,y*6,6,6)}})});
-  TEX[name]=PIXI.Texture.from(cv2);
-  ATLAS_FRAMES[name]=[-1,0,0,cv2.width,cv2.height]}}
+function makePixelSprites(){makePixelSpritesInto(TEX)}
 async function initPixi(){
  // Critical path only: AssetPack preload bundle (core + first tier).
  await loadAtlas(0);
@@ -2264,7 +1637,7 @@ async function initPixi(){
  // garden/pixi.ts); assets come from the AssetPack manifest.
  const fallback=()=>{location.href='index-canvas.html'+location.search};
  window.BloomLoader&&BloomLoader.set(.38,'Growing…');
- initPixi().catch(e=>{console.error('pixi init failed',e&&e.message);fallback()});
+ new GardenScene({init:initPixi,resize:()=>resize()}).init().catch(e=>{console.error('pixi init failed',e&&e.message);fallback()});
  setTimeout(()=>{if(!pixiReady)fallback()},15000)})();
 
 setInterval(()=>{if(document.hidden)return;let changed=false;const now=Date.now();
@@ -2297,14 +1670,6 @@ function sellInner(cell,sx,sy){if(visitMode){toast('Visiting','lantern');return 
  hint(S.coins>=price()?'Tap sign \u00b7 '+price():'Tap ripe crop');
  if(!bulkBoy&&readyCount()===0)maybeTomorrowCard();
  track('harvest',{crop:cropKey,value:v,chain:chain.n,outcome:outcome});checkGoal();checkRequest();updateAnimalPresence(Date.now(),true);if(festival.active)festivalSold();if(!bulkBoy)boyVisit(cell,'harvest',cropKey);save();draw();return true}
-/* Growth tiers by unlock: 10s,30s,1m,3m,10m,30m,1h,3h,6h,12h,1d,36h,2d */
-const GROW_TIERS=[10e3,30e3,60e3,3*60e3,10*60e3,30*60e3,3600e3,3*3600e3,6*3600e3,12*3600e3,24*3600e3,36*3600e3,48*3600e3];
-const GROW_LABELS=['10s','30s','1m','3m','10m','30m','1h','3h','6h','12h','1d','36h','2d'];
-function growTier(c){const u=c.unlock||0;
- const th=[0,6,12,20,28,36,44,52,60,68,76,84,92];let i=0;
- th.forEach((t,j)=>{if(u>=t)i=j});return i}
-function realGrowMs(c){return GROW_TIERS[growTier(c)]}
-function growLabel(c){return GROW_LABELS[growTier(c)]}
 function clampRipeAt(){const now=Date.now();let changed=false;
  S.cells.forEach(cell=>{if(cell.ripeAt&&cell.ripeAt>now+48*3600e3){
   cell.ripeAt=now+48*3600e3;changed=true}});
@@ -2439,18 +1804,12 @@ function jumpTo(x,y,z){camTarget={x,y,z:z||Math.max(S.cam.z,.62)};draw()}
 // ---- sheets ----
 const sheets=['marketSheet','landSheet','todaySheet','basketSheet','menuSheet','beeSheet','plantSheet','tomorrowSheet','installSheet','requestSheet','levelSheet','nameSheet','postcardSheet','loadSheet','gardensSheet'];
 const sheetEls=sheets.map(id=>document.getElementById(id));
-let sheetOpener=null;
-function openSheet(id){if(typeof hidePicker==='function')hidePicker();
- const ae=document.activeElement;
- if(ae&&ae!==document.body&&!ae.closest('.sheet'))sheetOpener=ae;
- sheetEls.forEach((el,i)=>el.classList.toggle('open',sheets[i]===id));document.body.classList.add('sheet-open');
- const el=sheetEls[sheets.indexOf(id)];el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
- const title=el.querySelector('h3');
- if(title&&title.textContent)el.setAttribute('aria-label',title.textContent);
- const x=el.querySelector('[data-close]');
- if(x)[320,650,1050].forEach(ms=>setTimeout(()=>{
-  if(el.classList.contains('open')&&!el.contains(document.activeElement))x.focus({preventScroll:true})},ms));
- trackScreen(id.replace('Sheet',''))}
+const sheetController=new SheetController(sheetEls,
+ id=>trackScreen(id.replace('Sheet','')),
+ ()=>{selected=null;trackScreen('garden');
+  if(window.__plantTimer){clearInterval(window.__plantTimer);window.__plantTimer=null}
+  try{window.scrollTo(0,0);resize();if(S.cells.length<=18)frameGarden(false);draw()}catch(e){}});
+function openSheet(id){if(typeof hidePicker==='function')hidePicker();sheetController.open(id)}
 document.addEventListener('keydown',e=>{
  const open=document.querySelector('.sheet.open');if(!open)return;
  if(e.key==='Escape'){closeSheets();return}
@@ -2461,12 +1820,7 @@ document.addEventListener('keydown',e=>{
  const first=f[0],last=f[f.length-1];
  if(e.shiftKey&&(document.activeElement===first||!open.contains(document.activeElement))){e.preventDefault();last.focus({preventScroll:true})}
  else if(!e.shiftKey&&(document.activeElement===last||!open.contains(document.activeElement))){e.preventDefault();first.focus({preventScroll:true})}});
-function closeSheets(){const wasOpen=sheetEls.some(el=>el.classList.contains('open'));
- sheetEls.forEach(el=>el.classList.remove('open'));document.body.classList.remove('sheet-open');selected=null;trackScreen('garden');if(window.__plantTimer){clearInterval(window.__plantTimer);window.__plantTimer=null}
- if(wasOpen&&sheetOpener&&sheetOpener.isConnected&&
-    (!document.activeElement||document.activeElement===document.body||document.activeElement.closest('.sheet')))
-  sheetOpener.focus({preventScroll:true});
- try{window.scrollTo(0,0);resize();if(S.cells.length<=18)frameGarden(false);draw()}catch(e){}}
+function closeSheets(){sheetController.close()}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
 function renderSeedGrid(){showPicker(null)} // Seeds button and soil tap share one compact bottom sheet
 document.getElementById('seedsBtn').onclick=()=>{selected=null;showPicker(null)};
@@ -2895,11 +2249,8 @@ document.getElementById('homeBtn').onclick=()=>{frameGarden(true);draw()};
  document.getElementById('zoomOutBtn').onclick=()=>zoomBy(1/1.35)}
 let _zoomInBtn=null,_zoomOutBtn=null,_camSaveTimer=null;
 function scheduleCamSave(){clearTimeout(_camSaveTimer);_camSaveTimer=setTimeout(()=>save(),500)}
-function syncZoomBtns(){const zi=_zoomInBtn||(_zoomInBtn=document.getElementById('zoomInBtn')),
-  zo=_zoomOutBtn||(_zoomOutBtn=document.getElementById('zoomOutBtn'));if(!zi||!zo)return;
- const atMax=S.cam.z>=MAX_ZOOM-.001,atMin=S.cam.z<=minZoom()+.001;
- if(zi.disabled!==atMax)zi.disabled=atMax;
- if(zo.disabled!==atMin)zo.disabled=atMin}
+function syncZoomBtns(){const root=document.getElementById('zoomBtns');if(!root)return;
+ updateZoomControls(root,{canZoomIn:S.cam.z<MAX_ZOOM-.001,canZoomOut:S.cam.z>minZoom()+.001})}
 document.getElementById('ready').onclick=()=>{const r=S.cells.find(c=>c.stage==='ripe');
  if(r){const c=cellCentre(r),sp=toScreen(c[0],c[1]);sell(r,sp[0],sp[1])}else frameGarden(true);
  hint('Tap ripe crop')};
@@ -3041,9 +2392,9 @@ function buildPicker(){
     '<optgroup label="Bonus">'+Object.keys(COND_FILTER).map(c=>'<option value="cond:'+c+'">'+COND_FILTER[c]+'</option>').join('')+'</optgroup>'+
     '</select></div>'
    :'')+
-  '<div class="seedDetail" role="status"></div><div class="pickerMsg" role="status"></div><div class="pickerGrid"></div>';
+   '<div class="seedDetail" role="status"></div><div class="pickerMsg" role="status"></div>';
  picker.querySelector('.pickerClose').onclick=ev=>{ev.stopPropagation();hidePicker();draw()};
- const grid=picker.querySelector('.pickerGrid');
+ const grid=createSeedTray({label:'Seeds'}).grid;picker.appendChild(grid);
  const msg=picker.querySelector('.pickerMsg');
  const rank=k=>cell?(canPlant(cell,k).ok?0:1):(CROPS[k].needs?1:0);
  let forYou=[...new Set([S.currentSeed,featuredCrop(),...(S.favs||[]),...(S.recent||[]),
@@ -3058,71 +2409,68 @@ function buildPicker(){
  keys.forEach(k=>{const c=CROPS[k],isLocked=!isUnlocked(k);
   const chk=isLocked?{ok:false,locked:true,reason:unlockReason(k),toastReason:unlockReason(k)}
    :(cell?canPlant(cell,k):{ok:true});
-  const b=document.createElement('button');b.dataset.key=k;b.dataset.group=groupOf(k);b._chk=chk;b._locked=isLocked;
+  let b;
   const needs=needsText(c);
   const animal=attractionForCrop(k)[0];
-  b.setAttribute('aria-label',displayName(k)+', '+(c.cost?seedCost(k)+' coins':'free')+', sells '+sellPriceFor(k)+(c.harvests>1?' each, '+c.harvests+' harvests, '+(sellPriceFor(k)*c.harvests)+' in all':'')+', ripe '+growLabel(c)+
+  const ariaLabel=displayName(k)+', '+(c.cost?seedCost(k)+' coins':'free')+', sells '+sellPriceFor(k)+(c.harvests>1?' each, '+c.harvests+' harvests, '+(sellPriceFor(k)*c.harvests)+' in all':'')+', ripe '+growLabel(c)+
    (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+(c.harvests>1?', '+c.harvests+' harvests, then rests':'')+
    (animal?', '+animal.name+' loves it':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
-   (!chk.ok&&!isLocked?', '+chk.reason:''));
-  b.title=displayName(k);
-  b.className='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(S.coins<seedCost(k)?' poor':'')))+(k===S.currentSeed?' current':'');
+   (!chk.ok&&!isLocked?', '+chk.reason:'');
+  const stateClass='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(S.coins<seedCost(k)?' poor':'')))+(k===S.currentSeed?' current':'');
   const bonusHere=cell&&chk.ok&&conditionMetFor(cell,k);
-  b.innerHTML='<span class="badgeTL" aria-hidden="true">'+(needs?needIcon(c):condIcon(c))+'</span>'+
-   (animal?'<span class="badgeTR" aria-hidden="true"><span class="icwrap">'+iconHTML('animal_'+animal.kind+'_idle',21)+'</span></span>':'')+
-   '<span class="icwrap">'+iconHTML(c.sprite,56)+'</span>'+
-   '<span class="metaRow">'+(isLocked?iconHTML('lock',15,true)+'<span>'+c.unlock+'</span>'
+  const metaHTML=(isLocked?iconHTML('lock',15,true)+'<span>'+c.unlock+'</span>'
      :iconHTML('coin',12,true)+'<span class="priceTxt">'+seedCost(k)+'\u2192'+sellPriceFor(k)+'</span>'+timeIcon(c)+
       (k===featuredCrop()?'<span style="color:#9a5b0d">\u2605</span>':'')+
       (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
-      (!chk.ok&&!isLocked?'<span style="color:#c73e1d">\u2715</span>':''))+'</span>';
-  let pressT=null;
+      (!chk.ok&&!isLocked?'<span style="color:#c73e1d">\u2715</span>':''));
   const showDetail=()=>{const d=picker.querySelector('.seedDetail');if(!d)return;
    picker.querySelectorAll('.seedCard').forEach(e=>e.classList.toggle('current',e.dataset.key===k));
    const fav=(S.favs||[]).includes(k);
    const chk=b._chk,isLocked=b._locked,cell=picker._cell;
    const canAct=!isLocked&&chk.ok&&S.coins>=seedCost(k);
    const pred=isLocked?predecessors(k):[],grown=grownSet();
-   d.innerHTML='<span class="icwrap">'+iconHTML(c.sprite,52)+'</span><span class="dText"><b>'+displayName(k)+'</b><br>'+
-    priceLine(k)+'<br>'+timeIcon(c)+' '+growLabel(c)+' '+condIcon(c)+' '+COND_SHORT[c.cond]+
-    (needs?' '+needIcon(c):'')+(animal?' '+iconHTML('animal_'+animal.kind+'_idle',22,true):'')+
-    (needs?'<br>'+needs:'')+
-    (isLocked?'<br>'+iconHTML('lock',16,true)+' Unlocks: '+unlockReason(k).replace(displayName(k)+' \u00b7 ','').replace(CROPS[k].name+' \u00b7 ',''):'')+
-    (!chk.ok&&!isLocked?' \u00b7 '+chk.reason:'')+
-    (pred.length?'<br>'+pred.map(x=>'<span style="display:inline-block;vertical-align:-6px;'+(grown.has(x)?'':'filter:grayscale(1);opacity:.45')+'">'+iconHTML(CROPS[x].sprite,26)+'</span>'+(grown.has(x)?'\u2713':'')).join(' '):'')+'</span>'+
-    '<button class="favBtn" type="button" aria-label="Favourite '+displayName(k)+'" aria-pressed="'+(fav?'true':'false')+'">'+(fav?'\u2665':'\u2661')+'</button>'+
-    '<button class="plantBtn'+(canAct?'':' cant')+'" type="button">'+(canAct?(cell&&cell.stage==='resting'&&cell.crop!==k?'Replace':'Plant')
+   renderSeedDetail(d,{sprite:c.sprite,name:displayName(k),priceHTML:priceLine(k),
+    metaHTML:timeIcon(c)+' '+growLabel(c)+' '+condIcon(c)+' '+COND_SHORT[c.cond]+
+     (needs?' '+needIcon(c):'')+(animal?' '+iconHTML('animal_'+animal.kind+'_idle',22,true):''),
+    extraHTML:(needs?'<br>'+needs:'')+
+     (isLocked?'<br>'+iconHTML('lock',16,true)+' Unlocks: '+unlockReason(k).replace(displayName(k)+' \u00b7 ','').replace(CROPS[k].name+' \u00b7 ',''):'')+
+     (!chk.ok&&!isLocked?' \u00b7 '+chk.reason:'')+
+     (pred.length?'<br>'+pred.map(x=>'<span style="display:inline-block;vertical-align:-6px;'+(grown.has(x)?'':'filter:grayscale(1);opacity:.45')+'">'+iconHTML(CROPS[x].sprite,26)+'</span>'+(grown.has(x)?'\u2713':'')).join(' '):''),
+    favourite:fav,canAct,
+    actionLabel:canAct?(cell&&cell.stage==='resting'&&cell.crop!==k?'Replace':'Plant')
      :isLocked?(pred.find(x=>!grown.has(x))?'Grow':'See unlock')
      :!chk.ok?'Needs '+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'channel':'soil')
-     :'Need coins')+'</button>';
-   d.classList.add('show');
-   d.querySelector('.favBtn').onclick=ev=>{ev.stopPropagation();S.favs=S.favs||[];
-    const i=S.favs.indexOf(k);i>=0?S.favs.splice(i,1):S.favs.push(k);save();showDetail()};
-   d.querySelector('.plantBtn').onclick=ev=>{ev.stopPropagation();
-    if(canAct){b._plant();return}
-    if(isLocked){const next=pred.find(x=>!grown.has(x)&&isUnlocked(x));
-     if(next){const card=grid.querySelector('.seedCard[data-key="'+next+'"]');
-      if(card){pickerGroup='foryou';applyFilter();card._showDetail();
-       card.scrollIntoView({block:'nearest'});return}}
-     hidePicker();showLevel();return}
-    if(!chk.ok){toast(chk.reason);return}
-    toast(c.name+' \u00b7 '+seedCost(k)+' coins','coin')}};
-  b._showDetail=showDetail;
-  b.addEventListener('pointerdown',()=>{clearTimeout(pressT);
-   pressT=setTimeout(()=>{picker._suppressClick=Date.now();showDetail()},450)});
-  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(pressT)));
-  b.oncontextmenu=ev=>{ev.preventDefault();showDetail()};
-  b._plant=()=>withSaveBatch(()=>{const cell=picker._cell;
+     :'Need coins'},
+   {onFavourite:()=>{S.favs=S.favs||[];
+     const i=S.favs.indexOf(k);i>=0?S.favs.splice(i,1):S.favs.push(k);save();showDetail()},
+    onAction:()=>{
+     if(canAct){b._plant();return}
+     if(isLocked){const next=pred.find(x=>!grown.has(x)&&isUnlocked(x));
+      if(next){const card=grid.querySelector('.seedCard[data-key="'+next+'"]');
+       if(card){pickerGroup='foryou';applyFilter();card._showDetail();
+        card.scrollIntoView({block:'nearest'});return}}
+      hidePicker();showLevel();return}
+     if(!chk.ok){toast(chk.reason);return}
+     toast(c.name+' \u00b7 '+seedCost(k)+' coins','coin')}})};
+  const plantSeed=()=>withSaveBatch(()=>{const cell=picker._cell;
    hidePicker();armedSeed=k;setCurrentSeed(k);setBoyMode('sow',true);syncArmed();
    if(cell){if(plant(cell,k))hint('Tap empty soil')}
    else hint('Tap empty soil')});
-  b.onclick=ev=>{ev.stopPropagation();if(Date.now()-(picker._suppressClick||0)<350)return;
+  const selectSeed=()=>{if(Date.now()-(picker._suppressClick||0)<350)return;
    const wasCurrent=picker.querySelector('.seedCard.current')?.dataset.key===k;
-   b._showDetail();
+   showDetail();
    if(b._locked){toast(b._chk.toastReason);return}
    if(!b._chk.ok){toast(b._chk.reason);return}
    if(S.coins<c.cost){toast(c.name+' \u00b7 '+c.cost+' coins','coin');return}
-   if(wasCurrent)b._plant()};
+   if(wasCurrent)plantSeed()};
+  b=createSeedCard({key:k,sprite:c.sprite,ariaLabel,title:displayName(k),stateClass,
+   badgeTopLeftHTML:needs?needIcon(c):condIcon(c),
+   badgeTopRightHTML:animal?iconHTML('animal_'+animal.kind+'_idle',21):undefined,
+   metaHTML},
+  {onSelect:selectSeed,
+   onDetail:()=>{picker._suppressClick=Date.now();showDetail()}}).button;
+  b.dataset.group=groupOf(k);b._chk=chk;b._locked=isLocked;
+  b._showDetail=showDetail;b._plant=plantSeed;
   grid.appendChild(b)});
  const empty=document.createElement('div');empty.className='pickerEmpty';empty.style.display='none';
  empty.innerHTML='No match<br><button type="button">Clear</button>';
@@ -3439,7 +2787,7 @@ function tap(sx,sy){if(Date.now()<suppressTapUntil)return;
  if(cell.stage==='ripe'||cell.stage==='young'||cell.stage==='sprout'||cell.stage==='resting'){showPlant(cell);return}
 }
 resize();frameGarden(false);syncCurrentSeed();syncGardenNameUI();syncHUD();setTimeout(()=>{const h=document.getElementById('hint');if(S.cells.length>=18&&h.textContent.startsWith('Tap ripe'))h.style.opacity=0},6000);let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save();stopMusic()}
- else{if(musicOn&&musicStarted)startMusic();if(S.cells.length<=18)frameGarden(true);if(hiddenAt&&Date.now()-hiddenAt>600000)showTomorrow()}});addEventListener('focus',()=>{if(S.cells.length<=18&&S.cam.z<.7)frameGarden(true)});
+ else{if(musicOn&&music.started)startMusic();if(S.cells.length<=18)frameGarden(true);if(hiddenAt&&Date.now()-hiddenAt>600000)showTomorrow()}});addEventListener('focus',()=>{if(S.cells.length<=18&&S.cam.z<.7)frameGarden(true)});
 
 function shareLink(hash){return location.origin+location.pathname+hash}
 async function shareText(title,text,url,copied){if(navigator.share){try{await navigator.share({title,text,url});return}catch(e){}}
@@ -3448,132 +2796,18 @@ async function shareText(title,text,url,copied){if(navigator.share){try{await na
 
 // Visit snapshot privacy: garden name + plot crop/stage/type only.
 // Never coins, current seed, gifts, requests, analytics or the full save.
-const VISIT_STAGES=['empty','sprout','young','ripe','resting'];
-const VISIT_TYPES=['soil','pond','paddy','irrigation'];
-function bytesToB64Url(bytes){let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
- return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function b64UrlToBytes(str){const b64=str.replace(/-/g,'+').replace(/_/g,'/');
- const bin=atob(b64+'='.repeat((4-b64.length%4)%4));
- return Uint8Array.from(bin,c=>c.charCodeAt(0))}
-function textToB64Url(text){return bytesToB64Url(new TextEncoder().encode(text))}
-function b64UrlToText(str){return new TextDecoder().decode(b64UrlToBytes(str))}
 function visitSnapshot(){return{v:4,name:gardenName(),n:nonce(),land:S.cells.length,
  cells:S.cells.map(c=>[c.col,c.row,c.crop,c.stage,cellType(c)]),
  species:[...new Set(S.cells.map(c=>c.crop).filter(Boolean))].length}}
-function encodeVisitSnapshotV3(snap){
- const cropKeys=Object.keys(CROPS),bytes=[3];
- const nameBytes=new TextEncoder().encode(sanitizeGardenName(snap.name));
- bytes.push(nameBytes.length,...nameBytes);
- const nonceBytes=new TextEncoder().encode(String(snap.n||'garden').slice(0,24));
- bytes.push(nonceBytes.length,...nonceBytes);
- bytes.push((snap.cells.length>>8)&255,snap.cells.length&255);
- const varint=v=>{let x=v>=0?v*2:-v*2-1;do{let b=x&127;x>>=7;if(x)b|=128;bytes.push(b)}while(x)};
- snap.cells.forEach(a=>{varint(a[0]|0);varint(a[1]|0);
-  bytes.push(a[2]?cropKeys.indexOf(a[2])+1:0);
-  bytes.push(Math.max(0,VISIT_STAGES.indexOf(a[3]))*4+
-   Math.max(0,VISIT_TYPES.indexOf(a[4]||'soil')))});
- return bytesToB64Url(Uint8Array.from(bytes))}
-function visitSequence(){const seq=[];
- for(let row=0;row<3;row++)for(let col=0;col<3;col++)seq.push([col,row]);
- return seq.concat(EXPANSION)}
-function encodeVisitSnapshot(snap){
- // v4 delta/procedural: owned-plot bitmap over the deterministic expansion
- // sequence + 12 bits per plot (crop 7, stage 3, type 2). Coordinates are
- // reconstructed, never sent. Falls back to v3 for out-of-sequence plots.
- const seq=visitSequence(),index=new Map(seq.map((c,i)=>[c[0]+','+c[1],i]));
- const byIndex=new Map();let max=-1;
- for(const a of snap.cells){const i=index.get(a[0]+','+a[1]);
-  if(i===undefined||i>2000)return encodeVisitSnapshotV3(snap);
-  byIndex.set(i,a);if(i>max)max=i}
- const cropKeys=Object.keys(CROPS),bytes=[4];
- const nameBytes=new TextEncoder().encode(sanitizeGardenName(snap.name));
- bytes.push(nameBytes.length,...nameBytes);
- const nonceBytes=new TextEncoder().encode(String(snap.n||'garden').slice(0,24));
- bytes.push(nonceBytes.length,...nonceBytes);
- let x=max;do{let b=x&127;x>>=7;if(x)b|=128;bytes.push(b)}while(x);
- const bitmap=new Uint8Array(Math.ceil((max+1)/8));
- byIndex.forEach((a,i)=>bitmap[i>>3]|=1<<(i&7));
- bytes.push(...bitmap);
- let acc=0,bits=0;
- const pushBits=(v,n)=>{acc|=v<<bits;bits+=n;
-  while(bits>=8){bytes.push(acc&255);acc>>=8;bits-=8}};
- for(let i=0;i<=max;i++){const a=byIndex.get(i);if(!a)continue;
-  pushBits(a[2]?cropKeys.indexOf(a[2])+1:0,7);
-  pushBits(Math.max(0,VISIT_STAGES.indexOf(a[3])),3);
-  pushBits(Math.max(0,VISIT_TYPES.indexOf(a[4]||'soil')),2)}
- if(bits)bytes.push(acc&255);
- return bytesToB64Url(Uint8Array.from(bytes))}
-function decodeVisitSnapshot(encoded){
- try{const bytes=b64UrlToBytes(encoded);let i=0;
-  const version=bytes[i++];
-  if(version===4){
-   const nameLen=bytes[i++];if(nameLen>96)throw new Error('name');
-   const name=sanitizeGardenName(new TextDecoder().decode(bytes.slice(i,i+nameLen)));i+=nameLen;
-   const nonceLen=bytes[i++];if(nonceLen>32)throw new Error('nonce');
-   const n=new TextDecoder().decode(bytes.slice(i,i+nonceLen));i+=nonceLen;
-   let max=0,shift=0,b;do{b=bytes[i++];if(b===undefined||shift>21)throw new Error('max');
-    max|=(b&127)<<shift;shift+=7}while(b&128);
-   if(max>2000)throw new Error('max');
-   const bitmap=bytes.slice(i,i+Math.ceil((max+1)/8));i+=bitmap.length;
-   const seq=visitSequence(),cropKeys=Object.keys(CROPS),cells=[];
-   let acc=0,bits=0;
-   const readBits=n=>{while(bits<n){const byte=bytes[i++];
-     if(byte===undefined)throw new Error('bits');acc|=byte<<bits;bits+=8}
-    const v=acc&((1<<n)-1);acc>>=n;bits-=n;return v};
-   for(let idx=0;idx<=max;idx++){
-    if(!(bitmap[idx>>3]&(1<<(idx&7))))continue;
-    const cropIdx=readBits(7),stage=readBits(3),type=readBits(2);
-    if(cropIdx>cropKeys.length)throw new Error('crop');
-    cells.push([seq[idx][0],seq[idx][1],cropIdx?cropKeys[cropIdx-1]:null,
-     VISIT_STAGES[stage]||'empty',VISIT_TYPES[type]||'soil'])}
-   if(!cells.length)throw new Error('empty');
-   return{v:4,name,n,land:cells.length,cells,
-    species:new Set(cells.map(c=>c[2]).filter(Boolean)).size}}
-  if(version!==3)throw new Error('version');
-  const nameLen=bytes[i++];if(nameLen>96)throw new Error('name');
-  const name=sanitizeGardenName(new TextDecoder().decode(bytes.slice(i,i+nameLen)));i+=nameLen;
-  const nonceLen=bytes[i++];if(nonceLen>32)throw new Error('nonce');
-  const n=new TextDecoder().decode(bytes.slice(i,i+nonceLen));i+=nonceLen;
-  const count=(bytes[i++]<<8)|bytes[i++];if(!count||count>2000)throw new Error('count');
-  const cropKeys=Object.keys(CROPS),cells=[];
-  const varint=()=>{let x=0,shift=0,b;do{b=bytes[i++];if(b===undefined||shift>28)throw new Error('varint');
-    x|=(b&127)<<shift;shift+=7}while(b&128);
-   return x%2?-(x+1)/2:x/2};
-  for(let k=0;k<count;k++){const col=varint(),row=varint(),cropIdx=bytes[i++],packed=bytes[i++];
-   if(col<-64||col>512||row<-64||row>1024||cropIdx>cropKeys.length||packed===undefined)
-    throw new Error('cell');
-   cells.push([col,row,cropIdx?cropKeys[cropIdx-1]:null,
-    VISIT_STAGES[Math.floor(packed/4)]||'empty',VISIT_TYPES[packed%4]||'soil'])}
-  return{v:3,name,n,land:cells.length,cells,
-   species:new Set(cells.map(c=>c[2]).filter(Boolean)).size}
- }catch(e){
-  // Legacy #visit= JSON snapshots still open.
-  const d=JSON.parse(decodeURIComponent(escape(atob(encoded))));
-  if(!d||!Array.isArray(d.cells))throw e;
-  d.name=sanitizeGardenName(d.name);return d}}
 function visitLink(){return shareLink('#v='+encodeVisitSnapshot(visitSnapshot()))}
-async function encodeBackupHash(state){
- const json=JSON.stringify(state||S);
- if(window.CompressionStream){
-  try{const stream=new Blob([json]).stream()
-    .pipeThrough(new CompressionStream('gzip'));
-   const buf=await new Response(stream).arrayBuffer();
-   return'#b='+bytesToB64Url(new Uint8Array(buf))}catch(e){}}
- return'#backup='+btoa(unescape(encodeURIComponent(json)))}
-async function decodeBackupHash(hash){
- if(hash.startsWith('#b=')){
-  const bytes=b64UrlToBytes(hash.slice(3));
-  const stream=new Blob([bytes]).stream()
-   .pipeThrough(new DecompressionStream('gzip'));
-  return JSON.parse(await new Response(stream).text())}
- return JSON.parse(decodeURIComponent(escape(atob(hash.slice(8)))))}
+async function encodeBackupHash(state){return encodeBackupHashState(state||S)}
 let qrLoadPromise=null;
 function loadQrCode(){
  if(window.qrcode)return Promise.resolve(window.qrcode);
  if(qrLoadPromise)return qrLoadPromise;
  qrLoadPromise=new Promise((resolve,reject)=>{
   const sc=document.createElement('script');
-  sc.src='qr.js?v=b20261226-28';sc.async=true;
+  sc.src='qr.js?v=b20261226-29';sc.async=true;
   sc.onload=()=>window.qrcode?resolve(window.qrcode):reject(new Error('QR unavailable'));
   sc.onerror=()=>reject(new Error('QR unavailable'));
   document.head.appendChild(sc)});
@@ -3786,7 +3020,7 @@ document.getElementById('postcardCopyBtn').onclick=()=>{
 // ---- retention: install, requests, sharing, choices ----
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 async function requestPersistentStorage(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}}
-const BLOOM_BUILD='b20261226-28';
+const BLOOM_BUILD='b20261226-29';
 // Gift/visit links: social crawlers see static OG above (hash never reaches
 // server); after load, retitle for the in-browser share sheet.
 (()=>{const h=location.hash;const set=(t,d)=>{document.title=t;
@@ -3796,7 +3030,7 @@ const BLOOM_BUILD='b20261226-28';
  else if(h.startsWith('#visit='))set('Visit my garden: Bloom','Come and see the garden. Leave pollen for a flower.');})();
 // Animated favicon pauses while tab hidden (static PNG), resumes on return.
 document.addEventListener('visibilitychange',()=>{const f=document.getElementById('faviconSvg');if(!f)return;
- f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-28'});window.__bloomBuild=BLOOM_BUILD;
+ f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-29'});window.__bloomBuild=BLOOM_BUILD;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
  // A new service worker taking control means a new build is live: save, then
  // reload once so an open tab / resumed PWA never sits on stale UI.
@@ -4265,7 +3499,7 @@ handleHash();
   track('market_note',{on:!on})}}
 syncMarket();
 window.__bloom={realGrowMs,growLabel,clampRipeAt,PESTS,updatePests,clearPest,scarePest,animalPresent,showMarket,marketOffer,seedCost,sellPriceFor,priceLine,marketPremium,fmtMarketLeft,syncMarket,get state(){return S},sell,buyLand,plant,harvestCell,harvestsFor,harvestsLeft,isPerennial,migrateHarvests,regrowMs,CROPS,isUnlocked,milestoneMet,predecessors,unlockReason,habitatFactor,levelSeals,gardenTier,showLevel,nextPlantMilestone,canPlant,conditionMetFor,openSheet,closeSheets,tap,cellCentre,cellPoly,gridPoint,cellAt,signAt,gardenBounds,frontierPos,frontierCell,toScreen,toWorld,frameGarden,price,priceFor,bulkHarvest,bulkPlant,demandCap,draw,drawNow,ANIMALS,animalSpot,animalPosAt,animalObstacles,animalSignRects,inSignRect,resolveAnimalPos,animalAttraction,attractionForCrop,animalHintForCrop,animalMeterText,updateAnimalPresence,migrateAnimalFriends,drawAmbient,SPRITE_FACING,facingForVector,applyFacing,facingScaleX,boyVisit,updateBoy,get boy(){return boy},get layers(){return L},
- setArmed(k){armedSeed=k},sowTargets,thirstyTargets,jumpToNextThirsty,bulkWater,waterCell,clearPlot,undoClear,sowOtherEmpty,emptyByType,modeCounts,jumpToNextSowTarget,openSeedPickerForCell,bulkPlantPlan,safeBand,cellAt,get nameSignWorld(){return nameSignWorld},get buySignWorld(){return buySignWorld},get sowFocusKey(){return sowFocusKey},toast,actionToast,clearToast,get toastState(){return{busy:toastBusy,agg:toastAgg,text:document.getElementById('toast').textContent,shown:document.getElementById('toast').classList.contains('show')}},showPicker,hidePicker,openLand,clampCam,decorList,backdropParallax,get pixi(){return app},get pixiReady(){return pixiReady},get atlasLoaded(){return Object.keys(atlasLoaded).map(Number)},loadAtlas,neededTiers,canPlant,CROPS,conditionMet,conditionMetFor,COND_TEXT,COND_BONUS,glossOf,displayName,fmtWait,bulkPlantEstimate,tomorrowLines,realGrowMs,tomorrowPicture,postcard,gardenLevel,nextUnlock,nextLandType,renderSeedGrid,showPlant,phaseNow,seasonNow,syncCurrentSeed,milestoneFor,nextMilestone,bonusBreakdown,sellValue,showDiscovery,dawnBloom,morningFine,get horizon(){return horizonY},get boy(){return boy},boyVisit,groupOf,groupCounts,grownInGroup,PLANT_GROUPS,setMusic,get frameEMA(){return frameEMA},get ambientDecor(){return ambientDecor.length},get musicOn(){return musicOn},get musicStarted(){return musicStarted},get homeCam(){return homeCam},currentRequest,requestReady,setBoyMode,syncModeUI,modeCounts,suggestedMode,waterCell,get boyMode(){return boyMode},showRequest,showTomorrow,frontierOptions,handleHash,gardenName,sanitizeGardenName,cleanGardenNameInput,openGardenName,saveGardenName,syncGardenNameUI,nameSignPos,nameSignAt,visitSnapshot,encodeVisitSnapshot,encodeVisitSnapshotV3,decodeVisitSnapshot,visitLink,encodeBackupHash,decodeBackupHash,saveEnvelope,parseSaveText,validateSaveState,previewSaveText,previewSaveFile,replaceWithPendingLoad,undoLoad,openLoadSheet,get pendingLoad(){return pendingLoad},get gardens(){return gardenStore.gardens},
+ setArmed(k){armedSeed=k},sowTargets,thirstyTargets,jumpToNextThirsty,bulkWater,waterCell,clearPlot,undoClear,sowOtherEmpty,emptyByType,modeCounts,jumpToNextSowTarget,openSeedPickerForCell,bulkPlantPlan,safeBand,cellAt,get nameSignWorld(){return nameSignWorld},get buySignWorld(){return buySignWorld},get sowFocusKey(){return sowFocusKey},toast,actionToast,clearToast,get toastState(){return{busy:toastBusy,agg:toastAgg,text:document.getElementById('toast').textContent,shown:document.getElementById('toast').classList.contains('show')}},showPicker,hidePicker,openLand,clampCam,decorList,backdropParallax,get pixi(){return app},get pixiReady(){return pixiReady},get atlasLoaded(){return Object.keys(atlasLoaded).map(Number)},loadAtlas,neededTiers,canPlant,CROPS,conditionMet,conditionMetFor,COND_TEXT,COND_BONUS,glossOf,displayName,fmtWait,bulkPlantEstimate,tomorrowLines,realGrowMs,tomorrowPicture,postcard,gardenLevel,nextUnlock,nextLandType,renderSeedGrid,showPlant,phaseNow,seasonNow,syncCurrentSeed,milestoneFor,nextMilestone,bonusBreakdown,sellValue,showDiscovery,dawnBloom,morningFine,get horizon(){return horizonY},get boy(){return boy},boyVisit,groupOf,groupCounts,grownInGroup,PLANT_GROUPS,setMusic,get frameEMA(){return frameEMA},get ambientDecor(){return ambientDecor.length},get musicOn(){return musicOn},get musicStarted(){return music.started},get homeCam(){return homeCam},currentRequest,requestReady,setBoyMode,syncModeUI,modeCounts,suggestedMode,waterCell,get boyMode(){return boyMode},showRequest,showTomorrow,frontierOptions,handleHash,gardenName,sanitizeGardenName,cleanGardenNameInput,openGardenName,saveGardenName,syncGardenNameUI,nameSignPos,nameSignAt,visitSnapshot,encodeVisitSnapshot,encodeVisitSnapshotV3,decodeVisitSnapshot,visitLink,encodeBackupHash,decodeBackupHash,saveEnvelope,parseSaveText,validateSaveState,previewSaveText,previewSaveFile,replaceWithPendingLoad,undoLoad,openLoadSheet,get pendingLoad(){return pendingLoad},get gardens(){return gardenStore.gardens},
  get activeGardenId(){return activeGardenId},MAX_GARDENS,createGarden,duplicateGarden,
  deleteGarden,undoDeleteGarden,switchGarden,openGardens,renderGardens,loadAsNewGarden,loadQrCode,get postcardState(){return postcardState},get festival(){return festival},get visitMode(){return visitMode},reset(){const keepName=gardenName();S=freshState();S.gardenName=keepName;armedSeed=null;pickerExpanded=false;save();frameGarden(false);syncCurrentSeed();syncGardenNameUI();syncArmed();hint('Tap ripe crop');draw()}};
 if(location.search.includes('test=1')){

@@ -1,0 +1,27 @@
+:root{--ink:#35241f;--paper:#f6e5bd;--card:#fff8e6;--line:#d8c49a;--green:#405535}
+*{box-sizing:border-box}
+body{margin:0;background:#8b9a44;color:var(--ink);font-family:system-ui,-apple-system,sans-serif}
+#gallery{max-width:430px;margin:0 auto;padding:16px 12px 48px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{font-size:13px;font-weight:700;opacity:.85;margin:0 0 14px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;margin:0 0 14px;overflow:hidden}
+.card h2{font-size:15px;margin:0 0 8px}
+.card h3{font-size:12px;margin:10px 0 6px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row.dark{background:#263b2c;border-radius:12px;padding:10px}
+canvas{display:block;width:100%;border-radius:12px;background:#8b9a44}
+.note{font-size:12px;font-weight:700;opacity:.8;margin:8px 0 0}
+.log{font-size:12px;font-weight:800;min-height:16px;margin-top:8px}
+.seedGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.menuGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.menuGrid button{height:56px;border:2px solid var(--line);border-radius:14px;background:#fffaf0;font:inherit;font-size:11px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.sheetDemo{border:2px solid var(--line);border-radius:24px 24px 14px 14px;background:#fdf3d8;padding:10px 14px 14px;transition:transform .35s ease,opacity .35s ease}
+.sheetDemo.closed{transform:translateY(24px);opacity:.35}
+.pillRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toggle{border:3px solid #1f150f;border-radius:14px;background:#e9b842;color:var(--ink);font:inherit;font-weight:900;padding:9px 14px;cursor:pointer;box-shadow:0 3px 0 #1f150f}
+@media (prefers-reduced-motion: reduce){
+  .sheetDemo{transition:none}
+}
+/* Game stylesheet pins its canvas fixed; gallery canvases flow. */
+#gallery canvas{position:static!important;inset:auto!important;width:100%!important;height:auto!important;touch-action:auto}
+html,body{height:auto!important;overflow:visible!important;background:#8b9a44}

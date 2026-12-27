@@ -1,0 +1,174 @@
+// Bloom component gallery visual e2e: every component isolated,
+// animated frames at deterministic times, all-plants state audit,
+// boy/animal states, reduced motion, mobile widths. Screenshots land
+// in tests/visual/ (gitignored) for human review.
+let chromium;
+try { ({ chromium } = require("playwright")); }
+catch { ({ chromium } = require("/home/hatch/workspace/.screenshot-tool/node_modules/playwright")); }
+const http = require("http"), fs = require("fs"), path = require("path");
+const root = path.join(__dirname, "..");
+const visualDir = path.join(__dirname, "visual");
+fs.mkdirSync(visualDir, { recursive: true });
+const types = { ".html": "text/html", ".js": "text/javascript", ".webp": "image/webp",
+  ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json",
+  ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json",
+  ".avif": "image/avif", ".css": "text/css" };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split("?")[0]);
+  if (p === "/") p = "/components.html";
+  fs.readFile(path.join(root, p), (e, d) => {
+    if (e) { res.writeHead(404); res.end(); }
+    else { res.writeHead(200, { "Content-Type": types[path.extname(p)] || "application/octet-stream" }); res.end(d); }
+  });
+});
+const results = [];
+function check(module, name, pass, detail = "") {
+  results.push({ module, name, pass: !!pass });
+  console.log(`${pass ? "PASS" : "FAIL"} [${module}] ${name}${detail ? " — " + detail : ""}`);
+}
+(async () => {
+  await new Promise(r => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  const errs = []; page.on("pageerror", e => errs.push(e.message));
+  await page.goto(`${base}/components.html?t=0`);
+  await page.waitForFunction(() => window.__gallery && window.__gallery.ready, null, { timeout: 90000 });
+  await page.waitForTimeout(800);
+  await page.evaluate(() => window.__gallery.pause());
+  check("gallery", "loads, no page errors", errs.length === 0, errs.join("; "));
+
+  const data = await page.evaluate(() => ({
+    plants: window.__gallery.plants, states: window.__gallery.states,
+    groups: window.__gallery.groups, audit: window.__gallery.audit,
+    cards: [...document.querySelectorAll("[data-gallery-card]")].map(e => e.dataset.galleryCard),
+    canvases: [...document.querySelectorAll("canvas")].map(c => c.dataset.galleryCanvas),
+    overflow: document.documentElement.scrollWidth - innerWidth,
+  }));
+  check("gallery", "component cards present",
+    ["hud", "dock", "toast", "sheet", "seed-tray", "menu", "systems", "garden",
+     "state-strip", "boy", "animals"].every(id => data.cards.includes(id)),
+    data.cards.join(","));
+  check("gallery", "category contact sheets present",
+    data.groups.every(g => data.cards.includes("plants-" + g)), data.groups.join(","));
+  check("gallery", "no horizontal overflow at 390", data.overflow <= 0, "overflow=" + data.overflow);
+
+  // All plants x all states alignment audit (actual component views).
+  const expected = data.plants.length * data.states.length;
+  const categoryAudit = data.audit.filter(a => a.key && data.plants.includes(a.key));
+  const perPlant = {};
+  for (const entry of categoryAudit) {
+    perPlant[entry.key] = perPlant[entry.key] || new Set();
+    perPlant[entry.key].add(entry.state);
+  }
+  const missing = data.plants.filter(k => !perPlant[k] || perPlant[k].size < data.states.length);
+  check("plants", "every plant has every state", missing.length === 0,
+    `plants=${data.plants.length} states=${data.states.length} missing=${missing.join(",")}`);
+  const misaligned = categoryAudit.filter(a =>
+    a.stage !== "empty" && (Math.abs(a.baseX) > 0.6 || Math.abs(a.baseY - 8) > 0.6));
+  check("plants", "crop bases aligned x=0 y=8 every plant/stage",
+    misaligned.length === 0, JSON.stringify(misaligned.slice(0, 5)));
+  const habitats = new Set(categoryAudit.map(a => a.habitat));
+  check("plants", "habitats soil/pond/paddy/channel covered",
+    ["soil", "pond", "paddy", "irrigation"].every(h => habitats.has(h)),
+    [...habitats].join(","));
+  check("plants", "audit rows cover strip + categories", data.audit.length >= expected,
+    `rows=${data.audit.length} expected>=${expected}`);
+
+  // Interactions: mode belt, seed card, menu, sheet.
+  await page.locator('[data-component="ModeBelt"] .modeBtn').nth(1).click();
+  let logText = await page.locator("#galleryLog").textContent();
+  check("ui", "mode belt event", logText.includes("Mode water"), logText);
+  await page.locator(".seedCard").first().click();
+  logText = await page.locator("#galleryLog").textContent();
+  check("ui", "seed card event", logText.includes("Seed"), logText);
+  await page.locator(".menuGrid button").first().click();
+  logText = await page.locator("#galleryLog").textContent();
+  check("ui", "menu event", logText.includes("Menu"), logText);
+
+  // Animated frames: state strip at deterministic times must differ.
+  async function shot(locator, file) {
+    // Viewport slices (full-page capture hangs on many WebGL canvases).
+    const top = await locator.evaluate(e => {
+      const y = e.getBoundingClientRect().top + scrollY;
+      scrollTo(0, y); return y;
+    });
+    await page.waitForTimeout(200);
+    const box = await locator.boundingBox();
+    const slices = Math.ceil(box.height / 800);
+    let first = null;
+    for (let i = 0; i < slices; i++) {
+      await page.evaluate(y => scrollTo(0, y), top + i * 800);
+      await page.waitForTimeout(250);
+      await page.evaluate(() => { window.__gallery.renderAll(); window.__gallery.pause(); });
+      await page.waitForTimeout(100);
+      const height = Math.min(800, box.height - i * 800);
+      const target = slices === 1 ? file : file.replace(".png", `-part${i}.png`);
+      const sliceBox = await locator.boundingBox();
+      const buffer = await page.screenshot({
+        path: target,
+        clip: { x: sliceBox.x, y: Math.max(0, sliceBox.y + i * 800),
+          width: sliceBox.width, height },
+      });
+      if (!first) first = buffer;
+    }
+    return first;
+  }
+  const strip = page.locator('[data-gallery-card="state-strip"]');
+  await strip.evaluate(e => e.scrollIntoView());
+  const frameBuffers = [];
+  for (const [i, t] of [0, 700, 1400, 2100].entries()) {
+    await page.evaluate((ms) => { window.__gallery.setTime(ms); window.__gallery.pause(); }, t);
+    await page.waitForTimeout(250);
+    const file = path.join(visualDir, `state-strip-frame-${i}.png`);
+    const buffer = await shot(strip, file);
+    frameBuffers.push(buffer);
+  }
+  const distinct = new Set(frameBuffers.map(b => b.length)).size;
+  check("animation", "state strip frames animate", distinct >= 3,
+    "sizes=" + frameBuffers.map(b => b.length).join(","));
+  check("animation", "state strip screenshot nonblank", frameBuffers[0].length > 20000,
+    "bytes=" + frameBuffers[0].length);
+
+  // Screenshot every card (contact sheets included).
+  for (const id of data.cards) {
+    const locator = page.locator(`[data-gallery-card="${id}"]`);
+    await shot(locator, path.join(visualDir, `card-${id}.png`));
+  }
+  const shotIds = new Set(fs.readdirSync(visualDir)
+    .filter(f => f.startsWith("card-"))
+    .map(f => f.replace(/^card-/, "").replace(/-part\d+/, "").replace(/\.png$/, "")));
+  check("visual", "screenshot per component card",
+    data.cards.every(id => shotIds.has(id)), [...shotIds].join(","));
+
+  // Boy + animal canvases nonblank.
+  for (const id of ["boy", "animals", "garden"]) {
+    const file = path.join(visualDir, `card-${id}.png`);
+    check("visual", `${id} canvas rendered`, fs.statSync(file).size > 15000,
+      "bytes=" + fs.statSync(file).size);
+  }
+
+  // Mobile widths.
+  for (const width of [360, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForTimeout(300);
+    const overflow = await page.evaluate(() =>
+      document.documentElement.scrollWidth - innerWidth);
+    check("visual", `no overflow at ${width}`, overflow <= 0, "overflow=" + overflow);
+  }
+  await page.close();
+
+  // Reduced motion: static, still ready.
+  const reducedPage = await ctx.newPage();
+  await reducedPage.goto(`${base}/components.html?motion=reduce`);
+  await reducedPage.waitForFunction(() => window.__gallery && window.__gallery.ready, null, { timeout: 90000 });
+  const reduced = await reducedPage.evaluate(() => window.__gallery.reduced);
+  check("animation", "reduced motion respected", reduced === true);
+  await reducedPage.close();
+
+  const failed = results.filter(r => !r.pass);
+  console.log(`${results.length - failed.length}/${results.length} PASS`);
+  await browser.close(); server.close();
+  process.exit(failed.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

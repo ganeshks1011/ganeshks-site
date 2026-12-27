@@ -38,13 +38,14 @@ node build.mjs          # AssetPack + Vite build -> deploy root
 node build.mjs --check  # stale-output check
 npm run typecheck       # strict TS, zero errors
 npm run test:e2e        # per-module Playwright matrix (deploy gate)
+npm run test:components # component gallery visual tests + screenshots
 ```
 
 `build.mjs` runs AssetPack (`raw-assets/` -> `public/assets/`),
 regenerates `src/assets/atlas.generated.ts` and
 `src/pwa/precache.generated.ts` (never hand-edit those), runs
 `vite build` to `dist/`, copies it to the deploy root
-(`index.html`, `bundle/`, `assets/`) and bundles `sw.js`.
+(`index.html`, `components.html`, `bundle/`, `assets/`) and bundles `sw.js`.
 GitHub Pages serves this folder directly, so deploy output is
 committed; `dist/`, `public/assets/` and `node_modules/` are not.
 
@@ -58,3 +59,12 @@ Read [AGENTS.md](AGENTS.md) first — game invariants, frontend
 agent architecture, clean-code/module hygiene, PixiJS v8
 conventions, e2e-per-module and deploy gates. Module map and
 asset pipeline: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Component gallery
+
+`https://ganeshks.com/bloom/components.html` renders every small
+component isolated and animated at mobile width (dev page, noindex):
+HUD/dock/toast/sheet/seed tray/menu, garden components, an animated
+crop state strip, every plant in every state by category, and
+boy/animal state sheets. Screenshots from the visual tests land in
+`tests/visual/`.

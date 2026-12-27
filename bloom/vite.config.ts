@@ -1,4 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { AssetPack } from "@assetpack/core";
 // @ts-expect-error plain-JS config shared with build.mjs
 import assetPackConfig from "./.assetpack.mjs";
@@ -39,5 +41,11 @@ export default defineConfig({
     assetsDir: "bundle",
     sourcemap: false,
     assetsInlineLimit: 0,
+    rollupOptions: {
+      input: {
+        main: resolve(fileURLToPath(new URL(".", import.meta.url)), "src/index.html"),
+        components: resolve(fileURLToPath(new URL(".", import.meta.url)), "src/components.html"),
+      },
+    },
   },
 });

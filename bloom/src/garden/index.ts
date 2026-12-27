@@ -1,4 +1,19 @@
-// Garden rendering boundary (PixiJS): soil, crops, decor, signs, fx.
-// Geometry is typed and pure; rendering reads state, never mutates it.
+// Garden rendering boundary (PixiJS): small composed components,
+// each props-in / view-out with destroy(). Geometry is pure.
 export { ISO, CROP_BASE_Y, gridPoint, cellPoly, cellCentre } from "../geometry";
 export type { CellCoord, Point } from "../geometry";
+export { createSpriteMaker } from "./components/SpriteFactory";
+export type { TextureRegistry, SpriteMaker } from "./components/SpriteFactory";
+export { createSoilPlot, BIOME_SOIL } from "./components/SoilPlot";
+export type { SoilPlotProps } from "./components/SoilPlot";
+export { createCropSprite } from "./components/CropSprite";
+export type { CropSpriteProps, CropAnimEntry } from "./components/CropSprite";
+export { createFrontierPlot } from "./components/FrontierPlot";
+export { createGardenSign, measureGardenSignWidth } from "./components/GardenSign";
+export { createBuySign, measureBuySignWidth } from "./components/BuySign";
+export { createWaterPlot } from "./components/WaterPlot";
+export { createDecorSprite } from "./components/DecorSprite";
+export {
+  createDropletBadge, drawProgressPetals, createRipeGlow,
+  createHarvestPips, createPestWarning,
+} from "./components/Indicator";

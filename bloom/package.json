@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.sw.json --noEmit",
     "test:e2e": "node tests/e2e.cjs",
     "dev": "vite",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:components": "node tests/components.e2e.cjs"
   },
   "version": "1.0.0",
   "type": "module",

@@ -1,6 +1,6 @@
 // Scenes boundary: garden scene lifecycle (init, resize, destroy).
-// One Pixi Application, async app.init, app.canvas appended once;
-// world container (camera) and ui container (screen space) separate.
+export { GardenScene } from "./GardenScene";
+export type { GardenSceneDeps } from "./GardenScene";
 export type SceneId = "garden";
 export interface Scene {
   init(): Promise<void>;

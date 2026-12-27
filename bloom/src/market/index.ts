@@ -1,9 +1,8 @@
-// Market + pests boundary: one-plant deal events, pest yield cuts
-// with ecological deterrents. Deterministic from clock + state.
-export interface MarketOffer {
-  crop: string;
-  kind: "seed-discount" | "ripe-premium";
-  percent: number;
-  endsAt: number;
-}
-export type PestKind = "rodent" | "aphid" | "bird" | "snail" | "boar";
+// Market + pests boundary (see systems/ for the implementations).
+export {
+  MARKET_MS, marketOfferAt, marketLeft, fmtMarketLeft,
+  seedCostFor, marketPremiumFor, sellPriceForCrop,
+} from "../systems/market";
+export type { MarketOffer, MarketKind } from "../systems/market";
+export { PEST_DEFS, nibbleLevel, nibbleCut } from "../systems/pests";
+export type { PestKind } from "../systems/pests";

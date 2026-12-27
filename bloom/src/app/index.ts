@@ -1,5 +1,6 @@
 // App shell boundary: bootstrap, build identity, top-level wiring.
-// Implementation currently lives in ../main.ts (legacy); new shell
-// code lands here and main.ts shrinks as sections move out.
+// Game orchestration still lives in ../main.ts (legacy, shrinking);
+// components/systems/state/plants/garden/characters are extracted.
 export const APP_NAME = "Bloom";
 export type AppPhase = "loading" | "playing" | "visiting";
+export { GardenScene } from "../scenes/GardenScene";

@@ -3,3 +3,4 @@ dist/
 public/assets/
 .assetpack/
 tests/e2e-mobile.png
+tests/visual/

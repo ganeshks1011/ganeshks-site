@@ -31,10 +31,52 @@ on-device save format are contracts that refactors must not break.
 | `src/styles.css` | All styles (Vite CSS bundle) | — |
 | `src/index.html` | Vite entry page: loader, HUD/sheet DOM | — |
 
-Extracted and typed today: `geometry.ts`, `types.ts`,
-`assets/atlas.ts`, `characters/facing.ts`. Feature `index.ts`
-boundaries define the contracts; `main.ts` sections move behind them
-as they are touched, behaviour preserved each step.
+Extracted and typed (build b20261226-29 component split):
+`geometry.ts`, `types.ts`, `assets/atlas.ts`, `characters/facing.ts`,
+`core/` (component contract, formatting), `plants/catalog.ts` (full
+catalogue), `state/` (land, milestones), `systems/` (growth, market,
+pests, audio, analytics), `save/codec.ts` (visit/backup encoding),
+`characters/` (catalogue, pixel sprites, Boy/Animal/Dog views),
+`garden/components/` (SoilPlot, CropSprite, FrontierPlot, GardenSign,
+BuySign, WaterPlot, DecorSprite, Indicator, SpriteFactory),
+`ui/components/` (CoinPill, LevelBadge, MarketBadge, SeedButton,
+ModeBelt, BulkButton, Toast, BottomSheet/SheetController, SeedCard,
+SeedDetail, SeedTray, MenuGrid, ZoomControls), `scenes/GardenScene.ts`.
+`src/main.ts` (legacy `@ts-nocheck`, ~3.5k lines) still orchestrates
+game actions, input, camera, sheets content, postcard/save-file UI
+and ambient systems; it composes the extracted components and pure
+modules. It shrinks as sections move behind boundaries, behaviour
+preserved each step. Do not claim the split is complete while
+`main.ts` orchestration remains.
+
+## Component contract
+
+Every small component: props/state in, events out, owns its view
+(DOM element or Pixi `Container`), `destroy()` removes listeners,
+no global mutation. Pure logic (catalogue, growth, market, pests,
+land, codec, formatting) is separate from Pixi/DOM. DOM components
+render into existing game elements via `updateX(root, props)` and
+standalone via `createX(props, events)` for the gallery; class-based
+styles live in `src/ui/components.css` mirroring the ID-scoped game
+rules in `src/styles.css`.
+
+## Component gallery (visual tests)
+
+`src/components.html` + `src/gallery/main.ts` deploy to
+`/bloom/components.html` (noindex, not linked from the game, gallery
+chunk excluded from the player precache). It renders every component
+isolated at mobile width, animated: HUD/dock/toast/sheet/seed tray/
+menu, garden components, an animated crop state strip (empty soil,
+seeded, needs water, watered, sprout, young, bud, plant, ripe,
+resting, pest, market), every plant in every state grouped by
+category with habitat soil/pond/paddy/channel, and boy/animal state
+sheets. Bud/plant are visual sub-stages of young; persisted stages
+are unchanged. Reduced motion stops animation; `?t=<ms>` pins a
+deterministic animation clock and `window.__gallery.setTime(ms)`
+steps frames for screenshots. `npm run test:components` asserts the
+all-plants alignment audit (crop base x=0, y=8 every plant/stage),
+interactions, animated frames, per-card screenshots in
+`tests/visual/`, and no overflow at 360/390/430px.
 
 ## Dependency rules
 
@@ -92,10 +134,11 @@ node build.mjs          # AssetPack + Vite -> dist/ -> deploy root
 node build.mjs --check  # fail if generated/deployed output is stale
 npm run typecheck       # tsc --noEmit (strict) + service worker
 npm run test:e2e        # per-module Playwright matrix (deploy gate)
+npm run test:components # component gallery visual matrix + screenshots
 ```
 
 - `dist/`, `public/assets/`, `node_modules/`, `.assetpack/` are
-  gitignored; deploy output (`index.html`, `bundle/`, `assets/`,
+  gitignored; deploy output (`index.html`, `components.html`, `bundle/`, `assets/`,
   `sw.js`) is committed because GitHub Pages serves `bloom/`.
 - Service worker precache is generated (`src/pwa/
   precache.generated.ts`): Vite bundle + `assets/manifest.json` +

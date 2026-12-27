@@ -1,0 +1,51 @@
+/* Component class aliases: same visuals as the ID-scoped game rules in
+   styles.css, so components render identically in the gallery. */
+.bloom-level-badge{pointer-events:auto;position:relative;width:46px;height:46px;border-radius:14px;border:3px solid #1f150f;background:#35241fe8;color:#f6e5bd;cursor:pointer;box-shadow:0 3px 0 #1f150f;padding:0;font:inherit}
+.bloom-level-badge .lvNum{font-size:15px;font-weight:900;line-height:1;white-space:nowrap}
+.bloom-level-badge .petals{position:absolute;inset:3px;pointer-events:none}
+.bloom-level-badge .petals i{position:absolute;width:9px;height:9px;border-radius:0 99px 0 99px;background:#8a9a6a;border:1.5px solid #1f150f;transform:rotate(-18deg)}
+.bloom-level-badge .petals i.on{background:#f4a9c0}
+.bloom-level-badge .petals i:nth-child(1){left:2px;top:2px}
+.bloom-level-badge .petals i:nth-child(2){right:2px;top:2px}
+.bloom-level-badge .petals i:nth-child(3){left:2px;bottom:2px}
+.bloom-level-badge .petals i:nth-child(4){right:2px;bottom:2px}
+.bloom-level-badge .levelProg{position:absolute;left:7px;right:7px;bottom:4px;height:4px;border-radius:99px;background:#1f150f88;overflow:hidden;display:block}
+.bloom-level-badge .levelProg i{display:block;height:100%;background:#e9b842;border-radius:99px}
+.bloom-market-badge{pointer-events:auto;display:flex;align-items:center;gap:4px;max-width:132px;height:44px;padding:3px 7px;border-radius:14px;border:3px solid #1f150f;background:#35241fe8;color:#f6e5bd;font:inherit;font-size:11px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #1f150f;overflow:hidden;white-space:nowrap}
+.bloom-market-badge .mDeal{font-size:12px;font-weight:900;white-space:nowrap}
+.bloom-market-badge .mTime{opacity:.85;font-size:11px}
+.bloom-market-badge.urgent{border-color:#e9b842}
+.bloom-seed-button{position:relative;width:64px;height:64px;border-radius:16px;border:3px solid #1f150f;background:linear-gradient(#5a3a26,#3c2718);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #1f150f}
+.bloom-seed-button .costBadge{position:absolute;right:-4px;bottom:-4px;background:#e9b842;color:#35241f;border:2px solid #1f150f;border-radius:999px;font-size:12px;font-weight:900;padding:1px 7px}
+.bloom-mode-belt{display:flex;gap:6px}
+.bloom-mode-belt .modeBtn{position:relative;flex:0 0 54px;width:54px;height:54px;border-radius:16px;border:3px solid #1f150f;box-shadow:0 3px 0 #1f150f;padding:0}
+.bloom-mode-belt .badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:999px;background:#c73e1d;color:#fff;border:2px solid #1f150f;font-size:12px;font-weight:900;line-height:19px;text-align:center;padding:0 4px}
+.bloom-mode-belt .pondBadge{top:auto;bottom:-6px;background:#276c7b;align-items:center;gap:2px}
+.bloom-bulk-button{position:relative;width:64px;height:64px;border-radius:16px;border:3px solid #1f150f;background:linear-gradient(#7a4a21,#54331c);cursor:pointer;box-shadow:0 3px 0 #1f150f}
+.bloom-bulk-button .bulkAll{position:absolute;right:-4px;bottom:-4px;background:#e9b842;color:#35241f;border:2px solid #1f150f;border-radius:999px;font-size:12px;font-weight:900;padding:1px 7px}
+.bloom-toast{font-size:13px;background:#263b2ce6;color:#f6e5bd;padding:6px 12px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .2s;white-space:normal;text-align:center;pointer-events:none;max-width:72%;display:flex;align-items:center;gap:7px}
+.bloom-toast.show{opacity:1}
+.bloom-toast .tIcon{line-height:0}
+.bloom-bottom-sheet{position:relative;visibility:visible;transform:none;max-height:none}
+.bloom-bottom-sheet .handle{width:44px;height:5px;border-radius:999px;background:#b49b78;margin:2px auto 10px}
+.bloom-seed-detail{display:none;align-items:center;gap:8px;background:#fff8e6;border:2px solid #405535;border-radius:14px;padding:7px 10px;font-size:13px;font-weight:700;color:#35241f;line-height:1.3}
+.bloom-seed-detail.show{display:flex}
+.bloom-seed-detail .favBtn{margin-left:auto;flex:0 0 auto;width:40px;height:40px;border:0;border-radius:50%;background:#e8d5ae;color:#964732;font-size:18px;cursor:pointer}
+.bloom-seed-detail .plantBtn{flex:0 0 auto;border:3px solid #1f150f;border-radius:14px;padding:10px 16px;background:#c73e1d;color:#fff;font-size:15px;font-weight:900;cursor:pointer}
+.bloom-seed-detail .plantBtn.cant{background:#8a7558}
+.seedTray .seedCard{position:relative;min-width:0;height:98px;min-height:98px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;border:2.5px solid #b49b78;border-radius:15px;background:linear-gradient(#fffaf0,#fdf3d8);box-shadow:0 2px 0 rgba(84,51,28,.35);color:#263b2c;font-weight:900;font-size:13px;padding:5px 2px 4px;cursor:pointer;text-align:center;overflow:hidden}
+.seedTray .seedCard.current{outline:3px solid #e9b842;outline-offset:-3px}
+.seedTray .seedCard.locked{background:#e8dcc0;color:#35241f}
+.seedTray .seedCard.locked .icwrap{filter:brightness(0);opacity:.35}
+.seedTray .seedCard.poor{opacity:.5}
+.seedTray .seedCard .icwrap{height:58px;display:flex;align-items:flex-end;justify-content:center;line-height:0}
+.seedTray .seedCard .metaRow{display:flex;align-items:center;gap:4px;justify-content:center;font-size:14px;font-weight:900;color:#7a3a20;min-height:20px;margin-top:auto}
+.seedTray .seedCard .badgeTL,.seedTray .seedCard .badgeTR{position:absolute;top:3px;width:23px;height:23px;border-radius:50%;background:#fff8e6e8;border:1.5px solid #d8c49a;display:flex;align-items:center;justify-content:center;line-height:0;z-index:2}
+.seedTray .seedCard .badgeTL{left:3px}
+.seedTray .seedCard .badgeTR{right:3px}
+.bloom-zoom-controls{display:flex;flex-direction:column;gap:6px}
+.bloom-zoom-controls button{width:44px;height:44px;border-radius:14px;border:3px solid #1f150f;background:#35241fe8;color:#f6e5bd;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #1f150f}
+.bloom-zoom-controls button:disabled{opacity:.4}
+@media (prefers-reduced-motion: reduce){
+  .bloom-toast{transition:none}
+}

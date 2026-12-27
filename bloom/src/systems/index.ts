@@ -1,5 +1,13 @@
-// Systems boundary: market, pests, growth, animals, audio, analytics.
+// Systems boundary: market, pests, growth, audio, analytics.
 // Deterministic from state + explicit time; side effects at the edge.
-export type { MarketOffer, PestKind } from "../market";
-export type { AudioEngine } from "../audio";
-export type { AnalyticsEvent } from "../analytics";
+export {
+  MARKET_MS, marketHash, marketOfferAt, marketLeft, fmtMarketLeft,
+  seedCostFor, marketPremiumFor, sellPriceForCrop,
+} from "./market";
+export type { MarketOffer, MarketKind } from "./market";
+export { PEST_DEFS, PEST_GAIT, nibbleLevel, nibbleCut, pestHash } from "./pests";
+export type { PestKind, PestDef } from "./pests";
+export { GROW_TIERS, GROW_LABELS, growTier, realGrowMs, growLabel, growthProgress } from "./growth";
+export { ProceduralMusic, PLUCK_SCALE } from "./audio";
+export { track, trackScreen } from "./analytics";
+export type { AnalyticsEventName } from "./analytics";

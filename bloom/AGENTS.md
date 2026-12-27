@@ -57,8 +57,21 @@ need; ARCHITECTURE.md has the module map, README.md the quickstart.
   and regenerates `public/assets/` + manifest on change).
 - Verify: `node build.mjs --check`, `npm run typecheck` (zero
   errors), `npm run test:e2e` (per-module Playwright matrix, exit 1
-  on any FAIL — the deploy gate). Every module/component gets e2e
-  coverage in `tests/e2e.cjs`; add a check when adding a module.
+  on any FAIL — the deploy gate) and `npm run test:components`
+  (component gallery visual matrix). Every module/component gets e2e
+  coverage; add a check when adding a module/component.
+- Components: small typed units, props in / events out / own view /
+  `destroy()`, no global mutation; pure logic separate from Pixi/DOM.
+  Garden components in `src/garden/components/`, character views in
+  `src/characters/components/`, DOM components in
+  `src/ui/components/` (+ `components.css`), pure systems in
+  `src/systems/`, catalogue in `src/plants/catalog.ts`, land/state in
+  `src/state/`, visit/backup codec in `src/save/codec.ts`. The
+  gallery at `/bloom/components.html` (noindex, dev only) renders
+  each component animated at mobile width, including every plant in
+  every state and boy/animal states; keep it green when touching
+  components. `src/main.ts` is still legacy orchestration — report
+  its remaining size honestly, do not claim a complete split.
 - Every deploy: bump the build tag (`bYYYYMMDD-N`) in `src/main.ts`
   (`BLOOM_BUILD`, qr/favicon URLs), `src/index.html` (meta, manifest,
   favicon, analytics, menu build tag) and `src/sw.ts` (`BUILD`)

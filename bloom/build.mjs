@@ -91,7 +91,11 @@ if (check) {
     readFileSync(atlasPath, "utf8") === atlasGeneratedSource(manifest);
   const deployed = existsSync(join(root, "dist/index.html")) &&
     readFileSync(join(root, "index.html"), "utf8") ===
-      readFileSync(join(root, "dist/index.html"), "utf8");
+      readFileSync(join(root, "dist/index.html"), "utf8") &&
+    existsSync(join(root, "dist/components.html")) &&
+    existsSync(join(root, "components.html")) &&
+    readFileSync(join(root, "components.html"), "utf8") ===
+      readFileSync(join(root, "dist/components.html"), "utf8");
   console.log(fresh && deployed ? "build output up to date"
     : "build output stale; run: node build.mjs");
   process.exit(fresh && deployed ? 0 : 1);
@@ -114,9 +118,12 @@ for (const dir of ["bundle", "assets"]) {
   cpSync(join(root, "dist", dir), join(root, dir), { recursive: true });
 }
 cpSync(join(root, "dist/index.html"), join(root, "index.html"));
+cpSync(join(root, "dist/components.html"), join(root, "components.html"));
 
 // 5. Service worker with generated precache (bundle + preload assets).
+// Gallery chunk stays out of the player precache (dev page only).
 const bundleFiles = readdirSync(join(root, "bundle"))
+  .filter((f) => !f.startsWith("components-"))
   .map((f) => `bundle/${f}`).sort();
 writeIfChanged(join(root, "src/pwa/precache.generated.ts"),
   precacheSource(manifest, bundleFiles));
@@ -124,4 +131,4 @@ execFileSync("bun", ["build", join(root, "src/sw.ts"), "--target", "browser",
   "--format", "iife", "--minify", "--outfile", join(root, "sw.js")],
   { stdio: "inherit" });
 
-console.log("Bloom build complete: index.html + bundle/ + assets/ + sw.js");
+console.log("Bloom build complete: index.html + components.html + bundle/ + assets/ + sw.js");

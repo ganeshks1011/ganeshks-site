@@ -1,6 +1,10 @@
-// Plants catalogue boundary: crop definitions, unlocks, conditions.
-// Catalogue data still lives in ../main.ts; move it here as typed data
-// (one entry per plant, unique sprite, condition, prices, growth).
-import type { CropDef } from "../types";
-export type { CropDef };
-export type PlantFamily = "flower" | "veg" | "fruit" | "herb" | "tree" | "water" | "grain" | "legume";
+// Plants catalogue boundary: crop definitions, unlocks, conditions,
+// naming and grouping. Pure data + rules, no game state.
+export {
+  CROPS, COND_TEXT, COND_BONUS, COND_SHORT, COND_FILTER,
+  harvestsFor, isPerennial, harvestsLeft, glossOf, displayName,
+  cardName, needsText, PLANT_GROUPS, groupOf, groupLabel,
+  groupCounts, cropKeysForSheet,
+} from "./catalog";
+export type { PlantGroup } from "./catalog";
+export type { CropDef, PlantDef, PlantFamily, PlantCondition } from "../types";
