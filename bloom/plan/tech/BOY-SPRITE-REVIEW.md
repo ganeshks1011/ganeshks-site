@@ -149,3 +149,16 @@ hands outside hat, sleep arms outside torso + hat tilt, smaller
 sow packet, basket 24x17 -> 20x14, equal north arms, bigger
 south eyes. Round 2 rescore: overall 6.6/10, Gemini 2.5 no
 longer defensible; no ghost/flat/missing limbs remaining.
+
+## Reviewer loop formalized + fresh reviewer round (2026-12-27)
+
+Ganesh: reviewer loop for ALL UI/component work (root AGENTS.md,
+bloom AGENTS.md, ARCHITECTURE.md). Applied to current boy card
+with a fresh independent reviewer subagent (image input):
+overall 4.5/10, P0s remain — east/west missing arms + zero
+stride + white sash/black hair slab continuity break, north head
+void, sleep standing ghost, sow ghost arm/no grip. Water 8.5 /
+harvest 8.0 keep as identity anchor. This contradicts the prior
+6.6/10 round; per loop rules the boy is NOT done until these
+P0s are fixed and a re-review confirms none remain. Fix path:
+derive side states from water sprite body, swap arms/legs/props.

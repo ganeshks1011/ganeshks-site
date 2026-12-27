@@ -121,3 +121,54 @@ composition inside renderer objects:
 - Build, deploy, verify live (content hash + version/build tag).
 - Report honestly: what was verified, what remains, what needs a
   real-device check. Headless tests do not prove feel.
+
+## Reviewer loop (ALL UI / component work, Ganesh 2026-12-27)
+
+Mandatory for every UI, component, sprite, layout, copy-visible or
+visual change in every ganeshks project. Tests passing is not a
+visual pass: the builder has blind spots (the Bloom boy sprite
+passed unit/e2e/visual gates while carrying ghost limbs, flat
+overlays and missing legs that an outside reviewer caught at once).
+
+1. **Build, then capture.** When code is done / UI is built, before
+   calling it done or deploying as final, capture the actual
+   rendered result: screenshot(s) at real device width (mobile
+   first, e.g. 390x844) and, for components/sprites, a state card
+   showing every state/direction/variant labelled, animated where
+   motion exists. Capture what the user sees, not a mockup.
+2. **Send to an independent reviewer subagent.** Spawn a reviewer
+   that did not build the work, with the screenshot/card as image
+   input (not a text description). Ask for blunt feedback:
+   score /10 overall and per state/screen, what is broken or
+   unreadable at real size, exact fixes (px/ms/copy where
+   applicable), priority P0 (blocks) / P1 / P2, redraw vs tweak.
+   No encouragement, no builder defence in the prompt; give the
+   reviewer the goal and constraints only.
+3. **Implement the fixes.** Apply every P0 and P1 fix, or record
+   in the report why a fix is wrong/rejected with evidence
+   (measured px, user rule). Never silently skip a reviewer point.
+4. **Re-review loop.** Recapture and send back to a reviewer
+   (same or fresh) for rescore. Repeat implement → recapture →
+   re-review until **no P0 remains** and remaining P1s are fixed
+   or explicitly accepted. A score alone never passes; the
+   checklist of defects must be empty at P0.
+5. **External review when available.** For major visual work
+   (sprites, first screens, redesigns), also upload the
+   screenshot/card to Gemini and/or ChatGPT for independent
+   feedback when available, and fold in concrete fixes. If an
+   external reviewer is blocked (upload limit, sign-in), say so
+   plainly in the report; never silently substitute or claim it
+   ran. External scores are noisy: trust defect lists over scores,
+   and verify px claims against the code before shrinking/growing
+   anything past readability.
+6. **Evidence in the report.** Every UI/component delivery report
+   includes: the screenshot/card, reviewer score(s) before/after,
+   P0/P1 list with disposition per point (fixed / rejected+why),
+   external review status, and what still needs a real-device
+   check. Save durable reviews beside the work (e.g. Bloom:
+   `plan/tech/BOY-SPRITE-REVIEW.md`).
+7. **Scope.** Applies to new UI, changed UI, components, sprites,
+   icons, sheets, HUD, postcards/share images and visual copy.
+   Pure logic with no rendered change is exempt; if in doubt,
+   capture and review. The reviewer never edits code; the builder
+   never reviews their own screenshot as the only check.

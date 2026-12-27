@@ -213,3 +213,18 @@ reader/writer. `ctx.S` is typed; replace via `ctx.replaceState`.
 Legacy `bloom-v2` migrates into `bloom-gardens-v1` and is removed
 after verified persist/readback, rewritten as fallback on persist
 failure. Unit tests: `npm run test:unit` (characters + save).
+
+## Reviewer loop (UI/component quality gate)
+
+All UI/component/sprite work passes an independent reviewer loop
+(full rules: repo-root `../AGENTS.md`, Bloom `AGENTS.md`): capture
+gallery state card + live mobile screenshot, send as image input
+to a reviewer subagent that did not build it, blunt per-state
+scores + exact P0/P1/P2 fixes, implement, recapture, re-review
+until no P0 remains. External Gemini/ChatGPT review added for
+major visual work when available; blocks disclosed, never faked.
+Evidence (card, scores, disposition per point) goes in the
+delivery report and a durable review file (boy:
+`plan/tech/BOY-SPRITE-REVIEW.md`, rounds 4.8 → 6.6/10 after the
+b20261227-7 clean-variant redraw). Unit/e2e/visual gates prove
+behaviour; the reviewer loop proves it looks right.

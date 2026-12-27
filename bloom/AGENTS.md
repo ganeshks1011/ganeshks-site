@@ -320,3 +320,33 @@ Applied in build b20261226-31:
 Out of bounds without Ganesh's word: balance numbers, save field
 renames/removals, `migrateAnimalFriends` grandfathering, broad
 unrelated rewrites, economy rebalance.
+
+## Reviewer loop (ALL Bloom UI/component work, Ganesh 2026-12-27)
+
+Bloom inherits the repo-root reviewer loop (`../AGENTS.md`):
+build → capture → independent reviewer subagent (image input) →
+implement P0/P1 → recapture → re-review until no P0 remains →
+external Gemini/ChatGPT when available → evidence in report.
+Bloom specifics:
+
+- Capture from the component gallery (`components.html`, mobile
+  width, every state animated) plus the live game at 390x844.
+  Sprites/characters: labelled state card (idle, walk 4 dirs,
+  sow, water, harvest, celebrate, sleep; animals likewise),
+  e.g. `tests/visual/card-boy.png`. Plants: state strip + category
+  sheets. UI: HUD, sheets, seed tray, menu, postcard at real size.
+- Reviewer prompt asks blunt per-state scores, ghost/flat/missing
+  limbs, proportion vs body, tool contact, direction readability,
+  silhouette at game size, exact px fixes, P0/P1/P2, redraw vs
+  tweak. Reviewer did not build it; builder self-review never
+  counts as the check.
+- First application: boy redraw (build b20261227-7). Gemini web
+  scored the overlay boy 2.5/10 (water/harvest reference only);
+  independent reviewer subagent scored the redraw 4.8/10 round 1,
+  fixes applied, 6.6/10 round 2 with no ghost/flat/missing limbs.
+  Record kept in `plan/tech/BOY-SPRITE-REVIEW.md`; keep appending
+  rounds there. ChatGPT upload limit (~23h, 2026-12-27) is the
+  kind of external block to disclose, not hide.
+- No deploy is "done" on visual work without the reviewer
+  evidence (card, scores before/after, P0 disposition) in the
+  delivery report. Real-iPhone feel remains a separate owed check.
