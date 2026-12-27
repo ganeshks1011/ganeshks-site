@@ -1,0 +1,18 @@
+{
+  "description": "Bloom garden game. Source in src/ (TypeScript); build output index.html + sw.js.",
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0",
+    "pixi.js": "^8.2.6"
+  },
+  "name": "bloom",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.sw.json --noEmit",
+    "test:e2e": "node tests/e2e.cjs",
+    "dev": "vite"
+  },
+  "version": "1.0.0"
+}
