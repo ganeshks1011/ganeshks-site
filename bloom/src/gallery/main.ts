@@ -15,7 +15,10 @@ import { createBuySign, measureBuySignWidth } from "../garden/components/BuySign
 import { createWaterPlot } from "../garden/components/WaterPlot";
 import { createDecorSprite } from "../garden/components/DecorSprite";
 import { createPestWarning, drawProgressPetals } from "../garden/components/Indicator";
-import { createBoyView } from "../characters/components/Boy";
+import {
+  BASKET_HEIGHT, BASKET_WIDTH, BOY_SPRITE_HEIGHT, BOY_SPRITE_WIDTH,
+  CELEBRATE_ARM_WIDTH, CELEBRATE_HAND_SPAN, FLY_CROP_WIDTH, createBoyView,
+} from "../characters/components/Boy";
 import { createAnimalView } from "../characters/components/Animal";
 import type { AnimalKind } from "../characters/types";
 import { ANIMALS } from "../characters/catalog";
@@ -626,6 +629,13 @@ async function buildCharacters(): Promise<void> {
         : null,
       toolChildren: boy.tool.children.length,
       timing: BOY_ACTION_TIMING,
+      proportions: {
+        boyWidth: BOY_SPRITE_WIDTH, boyHeight: BOY_SPRITE_HEIGHT,
+        basketWidth: BASKET_WIDTH, basketHeight: BASKET_HEIGHT,
+        flyCropWidth: FLY_CROP_WIDTH,
+        celebrateHandSpan: CELEBRATE_HAND_SPAN,
+        celebrateArmWidth: CELEBRATE_ARM_WIDTH,
+      },
     })),
   });
   const animalSection = card(

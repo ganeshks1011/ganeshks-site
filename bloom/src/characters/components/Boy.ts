@@ -31,8 +31,21 @@ export interface BoyPoseFrame {
   squash: number;
 }
 
-export const BASKET_OFFSET_X = 18;
-export const FLY_CROP_DEFAULT_Y = -36;
+// Boy sprite is 49x68px. Props stay child-sized against that
+// silhouette: basket ~0.57 boy-widths wide and ~0.26 boy-heights
+// tall; celebrate hands span ~0.73 boy-widths, below the hat brim.
+export const BOY_SPRITE_WIDTH = 49;
+export const BOY_SPRITE_HEIGHT = 68;
+export const BASKET_OFFSET_X = 15;
+export const BASKET_WIDTH = 28;
+export const BASKET_HEIGHT = 18;
+export const BASKET_RIM_Y = -22;
+export const BASKET_BASE_Y = BASKET_RIM_Y + BASKET_HEIGHT;
+export const BASKET_HANDLE_TOP_Y = -34;
+export const FLY_CROP_WIDTH = 18;
+export const FLY_CROP_DEFAULT_Y = -29;
+export const CELEBRATE_HAND_SPAN = 36;
+export const CELEBRATE_ARM_WIDTH = 4.4;
 export const SLEEP_TILT_RAD = 0.12; // ~7 degrees, PR-036
 export const SLEEP_Z_X = 24;
 export const SLEEP_Z_Y = -62;
@@ -90,9 +103,9 @@ export class BoyView extends CharacterViewBase {
     this.makeSprite = makeSprite;
     this.shadow = new PIXI.Graphics();
     this.shadow.ellipse(0, 2, 20, 6).fill({ color: 0x1f2f29, alpha: .30 });
-    this.sprite = makeSprite("gardener-empty", 49);
+    this.sprite = makeSprite("gardener-empty", BOY_SPRITE_WIDTH);
     this.emptyTexture = this.sprite.texture;
-    const canSprite = makeSprite("gardener", 49);
+    const canSprite = makeSprite("gardener", BOY_SPRITE_WIDTH);
     this.canTexture = canSprite.texture;
     destroyPixiView(canSprite);
     this.overlay = new PIXI.Graphics();
@@ -246,17 +259,22 @@ export class BoyView extends CharacterViewBase {
 
   /** Back view: hair covers the face, jacket back covers the can. */
   private drawBackView(g: PixiGraphics, fx: FaceDirection): void {
-    const hairX = Math.min(fx * -3, fx * 13);
-    g.roundRect(hairX, -55, 16, 15, 6).fill(HAIR);
-    // Tapered jacket back, wide enough to cover torso and can.
-    g.poly([fx * -8, -39, fx * 17, -39, fx * 20, -15, fx * -6, -15])
-      .fill(JACKET);
-    g.poly([fx * -8, -39, fx * 17, -39, fx * 18, -34, fx * -7, -34])
+    // Rounded hair mass under the hat, neck, tapered jacket back
+    // and resting arms — a back silhouette, not cover blocks.
+    g.ellipse(fx * 5, -48, 7.5, 6.5).fill(HAIR);
+    g.roundRect(fx * 2, -43, 6, 5, 2).fill(SKIN);
+    g.poly([fx * -4, -39, fx * 13, -39, fx * 11, -24,
+      fx * 10, -15, fx * -2, -15, fx * -3, -24]).fill(JACKET);
+    g.poly([fx * -4, -39, fx * 13, -39, fx * 12, -34, fx * -3, -34])
       .fill(JACKET_DARK);
-    g.moveTo(fx * 5, -34).lineTo(fx * 6, -19)
-      .stroke({ width: 2, color: JACKET_DARK });
-    g.moveTo(fx * -7, -22).lineTo(fx * 19, -22)
-      .stroke({ width: 4, color: BELT });
+    for (const side of [-1, 1] as const) {
+      const sx = fx * 4 + side * 8;
+      g.moveTo(sx, -36).lineTo(sx + side * 2, -22)
+        .stroke({ width: 4.4, color: JACKET, cap: "round" });
+      g.circle(sx + side * 2, -20, 2.4).fill(SKIN);
+    }
+    g.moveTo(fx * -4, -22).lineTo(fx * 12, -22)
+      .stroke({ width: 3, color: BELT });
   }
 
   /** Front view: second eye, smile and collar over the profile. */
@@ -284,13 +302,24 @@ export class BoyView extends CharacterViewBase {
   }
 
   private drawCelebrateArms(g: PixiGraphics): void {
+    // Two bent arms at body scale, drawn over the profile sprite:
+    // shoulder -> elbow -> hand, sleeves then skin forearms.
     for (const side of [-1, 1] as const) {
-      g.moveTo(side * 8, -36).lineTo(side * 21, -58)
-        .stroke({ width: 8.5, color: HAIR, cap: "round", alpha: .8 });
-      g.moveTo(side * 8, -36).lineTo(side * 21, -58)
-        .stroke({ width: 6, color: JACKET, cap: "round" });
-      g.circle(side * 22, -60, 4).fill(SKIN)
-        .stroke({ width: 1.4, color: HAIR, alpha: .55 });
+      const shoulderX = side * 5, shoulderY = -35;
+      const elbowX = side * 12, elbowY = side < 0 ? -42 : -44;
+      const handX = side * (CELEBRATE_HAND_SPAN / 2);
+      const handY = side < 0 ? -51 : -54;
+      g.moveTo(shoulderX, shoulderY).lineTo(elbowX, elbowY)
+        .stroke({ width: CELEBRATE_ARM_WIDTH + 1.8, color: HAIR,
+          cap: "round", alpha: .55 });
+      g.moveTo(shoulderX, shoulderY).lineTo(elbowX, elbowY)
+        .stroke({ width: CELEBRATE_ARM_WIDTH, color: JACKET,
+          cap: "round" });
+      g.moveTo(elbowX, elbowY).lineTo(handX, handY)
+        .stroke({ width: CELEBRATE_ARM_WIDTH - .6, color: SKIN,
+          cap: "round" });
+      g.circle(handX, handY, 2.8).fill(SKIN)
+        .stroke({ width: 1, color: HAIR, alpha: .5 });
     }
   }
 
@@ -311,89 +340,89 @@ export class BoyView extends CharacterViewBase {
   }
 
   private drawSeedPacket(g: PixiGraphics, fx: FaceDirection): void {
-    const px = fx * 14;
-    g.roundRect(px - 9, -46, 18, 24, 3).fill(0xf6e5bd)
-      .stroke({ width: 2, color: 0x7a4a21 });
-    g.rect(px - 9, -46, 18, 7).fill(0x7ba23f);
-    g.circle(px, -31, 4).fill(0xe9b842);
-    g.circle(px - 4, -27, 2).fill(0x60443a);
-    g.circle(px + 4, -27, 2).fill(0x60443a);
+    // One-hand packet: 12x16px against a 49x68 boy, held at waist.
+    const px = fx * 11;
+    g.roundRect(px - 6, -38, 12, 16, 2).fill(0xf6e5bd)
+      .stroke({ width: 1.6, color: 0x7a4a21 });
+    g.rect(px - 6, -38, 12, 4.5).fill(0x7ba23f);
+    g.circle(px, -29, 2.6).fill(0xe9b842);
+    g.circle(px - 2.6, -25.5, 1.3).fill(0x60443a);
+    g.circle(px + 2.6, -25.5, 1.3).fill(0x60443a);
   }
 
   private drawWaterStream(g: PixiGraphics, fx: FaceDirection): void {
-    // Stream exists only in its keyframe window (200–440ms); the
-    // can itself is part of the base sprite (art gap, see header).
     if (!toolPoseAt("water", this.actionElapsedMs).streamVisible) return;
     this.streamDrawn = true;
-    for (let i = 0; i < 5; i++) {
-      const t = i / 4;
-      g.circle(fx * (24 + t * 26), -34 + t * 22 + Math.sin(t * 9) * 2, 2.6 - t)
-        .fill({ color: 0x7ec8e3, alpha: .95 - t * .3 });
+    for (let i = 0; i < 6; i++) {
+      const t = i / 5;
+      g.circle(fx * (23 + t * 24), -33 + t * t * 22, 2.3 - t * 1.1)
+        .fill({ color: i % 2 ? 0xd8f3ff : 0x7ec8e3,
+          alpha: .98 - t * .25 });
     }
   }
 
   private drawBasket(g: PixiGraphics, fx: FaceDirection): void {
     const bx = fx * BASKET_OFFSET_X;
-    // Handle behind the rim, shaded arc with wrapped grip.
-    g.moveTo(bx - 19, -22).quadraticCurveTo(bx, -46, bx + 19, -22)
-      .stroke({ width: 5, color: 0x6e451f, cap: "round" });
-    g.moveTo(bx - 19, -22).quadraticCurveTo(bx, -46, bx + 19, -22)
-      .stroke({ width: 2.4, color: 0xc79a5b, cap: "round" });
-    for (let i = -2; i <= 2; i++) {
-      const hx = bx + i * 5, hy = -38 + Math.abs(i) * 2.4;
-      g.moveTo(hx - 2, hy + 3).lineTo(hx + 2, hy - 3)
-        .stroke({ width: 1.6, color: 0x7a4a21 });
+    const rimHalf = BASKET_WIDTH / 2;
+    const bodyTopHalf = rimHalf - 1;
+    const bodyBaseHalf = rimHalf - 5;
+    const rimY = BASKET_RIM_Y;
+    const baseY = BASKET_BASE_Y;
+    // Handle behind the rim, apex at hand height, not chest height.
+    g.moveTo(bx - 11, rimY + 2)
+      .quadraticCurveTo(bx, BASKET_HANDLE_TOP_Y - 4, bx + 11, rimY + 2)
+      .stroke({ width: 3.4, color: 0x6e451f, cap: "round" });
+    g.moveTo(bx - 11, rimY + 2)
+      .quadraticCurveTo(bx, BASKET_HANDLE_TOP_Y - 4, bx + 11, rimY + 2)
+      .stroke({ width: 1.6, color: 0xc79a5b, cap: "round" });
+    for (let i = -1; i <= 1; i++) {
+      const hx = bx + i * 4, hy = BASKET_HANDLE_TOP_Y + 3 + Math.abs(i);
+      g.moveTo(hx - 1.4, hy + 2).lineTo(hx + 1.4, hy - 2)
+        .stroke({ width: 1.2, color: 0x7a4a21 });
     }
-    // Body: tapered trapezoid, left light / right shade.
-    g.poly([bx - 23, -24, bx + 23, -24, bx + 16, 4, bx - 16, 4])
-      .fill(0xb5814a).stroke({ width: 2, color: 0x5f3a1a });
-    g.poly([bx - 23, -24, bx - 4, -24, bx - 6, 4, bx - 16, 4])
-      .fill({ color: 0xd9ab6d, alpha: .55 });
-    g.poly([bx + 10, -24, bx + 23, -24, bx + 16, 4, bx + 8, 4])
-      .fill({ color: 0x7a4a21, alpha: .38 });
-    // Woven rows: alternating strand segments, offset each row.
-    const rowYs = [-18, -12, -6, 0];
+    // Tapered woven body, light on the boy side, shade opposite.
+    g.poly([bx - bodyTopHalf, rimY + 3, bx + bodyTopHalf, rimY + 3,
+      bx + bodyBaseHalf, baseY, bx - bodyBaseHalf, baseY])
+      .fill(0xb5814a).stroke({ width: 1.6, color: 0x5f3a1a });
+    g.poly([bx - bodyTopHalf, rimY + 3, bx - 2, rimY + 3,
+      bx - 3, baseY, bx - bodyBaseHalf, baseY])
+      .fill({ color: 0xd9ab6d, alpha: .5 });
+    g.poly([bx + 6, rimY + 3, bx + bodyTopHalf, rimY + 3,
+      bx + bodyBaseHalf, baseY, bx + 5, baseY])
+      .fill({ color: 0x7a4a21, alpha: .34 });
+    // Three woven rows keep the texture readable at this size.
+    const rowYs = [rimY + 8, rimY + 13, rimY + 17];
     rowYs.forEach((y, row) => {
-      const half = 21 - row * 1.7;
-      for (let s = -3; s < 3; s++) {
-        const x0 = bx + s * (half / 3) + (row % 2 ? 3 : 0);
-        const x1 = Math.min(bx + half, x0 + half / 3 - 1.5);
+      const half = bodyTopHalf - 1 - row * 1.4;
+      for (let s = -2; s < 2; s++) {
+        const x0 = bx + s * (half / 2) + (row % 2 ? 2 : 0);
+        const x1 = Math.min(bx + half, x0 + half / 2 - 1.2);
         if (x1 <= bx - half) continue;
         g.moveTo(Math.max(bx - half, x0), y).lineTo(x1, y)
-          .stroke({ width: 3.4,
+          .stroke({ width: 2.4,
             color: (s + row) % 2 ? 0x8a5a2a : 0xd9ab6d, cap: "round" });
       }
-      g.moveTo(bx - half, y + 2.6).lineTo(bx + half, y + 2.6)
-        .stroke({ width: 1.2, color: 0x5f3a1a, alpha: .8 });
     });
-    // Vertical stakes over the weave, tapered with the body.
-    for (let s = -3; s <= 3; s++) {
-      g.moveTo(bx + s * 6.4, -23).lineTo(bx + s * 4.6, 3)
-        .stroke({ width: 2.2,
+    for (let s = -2; s <= 2; s++) {
+      g.moveTo(bx + s * 5.2, rimY + 4).lineTo(bx + s * 3.8, baseY - 1)
+        .stroke({ width: 1.6,
           color: s % 2 ? 0x9c6b34 : 0x6e451f, alpha: .9 });
-      g.circle(bx + s * 6.4, -21, 1.3).fill(0xe8c98a);
     }
-    // Rim: thick wrapped band, top highlight, dark underside.
-    g.roundRect(bx - 25, -29, 50, 9, 4).fill(0x9c6b34)
-      .stroke({ width: 2, color: 0x5f3a1a });
-    g.roundRect(bx - 25, -29, 50, 3.6, 2).fill(0xe0b878);
-    for (let s = -4; s <= 4; s++) {
-      g.moveTo(bx + s * 5.4 - 2, -20.6).lineTo(bx + s * 5.4 + 2, -28.4)
-        .stroke({ width: 1.7, color: 0x6e451f });
+    // Wrapped rim, top highlight, dark opening.
+    g.roundRect(bx - rimHalf, rimY, BASKET_WIDTH, 6, 3).fill(0x9c6b34)
+      .stroke({ width: 1.6, color: 0x5f3a1a });
+    g.roundRect(bx - rimHalf, rimY, BASKET_WIDTH, 2.4, 1.5).fill(0xe0b878);
+    for (let s = -2; s <= 2; s++) {
+      g.moveTo(bx + s * 5.4 - 1.4, rimY + 5.4)
+        .lineTo(bx + s * 5.4 + 1.4, rimY + .6)
+        .stroke({ width: 1.2, color: 0x6e451f });
     }
-    g.ellipse(bx, -27.5, 19, 3.4).fill({ color: 0x4a2f14, alpha: .85 });
-    // Base shadow + pixel speckles.
-    g.moveTo(bx - 15, 3).lineTo(bx + 15, 3)
-      .stroke({ width: 2.4, color: 0x5f3a1a });
-    const speckles: Array<[number, number]> = [
-      [-14, -15], [-5, -9], [7, -16], [13, -7], [-10, -2], [3, -3], [11, 1]];
-    for (const [dx, dy] of speckles) {
-      g.rect(bx + dx, dy, 2, 2).fill({ color: 0xe8c98a, alpha: .8 });
-    }
+    g.ellipse(bx, rimY + 2.4, 10, 2.2).fill({ color: 0x4a2f14, alpha: .85 });
+    g.moveTo(bx - bodyBaseHalf, baseY).lineTo(bx + bodyBaseHalf, baseY)
+      .stroke({ width: 1.8, color: 0x5f3a1a });
     if (this.cropKey && CROPS[this.cropKey]) {
-      this.flyCrop = this.makeSprite(CROPS[this.cropKey].sprite, 38);
+      this.flyCrop = this.makeSprite(CROPS[this.cropKey].sprite, FLY_CROP_WIDTH);
       this.flyCrop.label = "flyCrop";
-      // Rest above the basket until the controller animates flight.
       this.flyCrop.position.set(bx, FLY_CROP_DEFAULT_Y);
       this.tool.addChild(this.flyCrop);
     }

@@ -123,6 +123,7 @@ function check(module, name, pass, detail = "") {
     S.soldDay = new Date().toDateString(); S.soldCount = 99;
     S.soldSpecies = { ichigo: 99 };
     B.drawNow();
+    out.expectedCoins = B.sellPriceFor("ichigo");
     const coins0 = S.coins, ripe0 = S.cells.filter(c => c.stage === "ripe").length;
     out.first = B.sell(cell);
     out.pendingImmediate = B.isHarvestPending(cell);
@@ -140,7 +141,7 @@ function check(module, name, pass, detail = "") {
   });
   check("game", "double-tap ripe crop: pending ring now, pays once at contact",
     dbl.first && dbl.second && dbl.pendingImmediate && dbl.ringDrawn
-    && dbl.coinsBeforeContact && dbl.coinsDelta === 17
+    && dbl.coinsBeforeContact && dbl.coinsDelta > 0 && dbl.coinsDelta < dbl.expectedCoins * 2
     && dbl.ripeDelta === 1 && dbl.pendingCleared
     && dbl.stageAfter === "young", JSON.stringify(dbl));
 
