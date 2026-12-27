@@ -616,6 +616,7 @@ async function buildCharacters(): Promise<void> {
     get: () => boys.map(({ boy, state }) => ({
       state,
       tool: boy.getTool().kind,
+      carryingCan: boy.carryingCan,
       pose: boy.currentPose,
       blink: boy.isBlinking,
       face: boy.face,

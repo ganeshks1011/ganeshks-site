@@ -144,6 +144,26 @@ function check(module, name, pass, detail = "") {
     && dbl.ripeDelta === 1 && dbl.pendingCleared
     && dbl.stageAfter === "young", JSON.stringify(dbl));
 
+  // game: Shiso unlocks at 14 plots with predecessors grown (mobile)
+  const shiso = await page.evaluate(() => {
+    const B = window.__bloom, S = B.state, out = {};
+    const savedCells = S.cells, savedGrown = S.grownEver;
+    S.grownEver = [...B.predecessors("shiso")];
+    S.cells = savedCells.slice(0, 13);
+    while (S.cells.length < 13) S.cells.push(
+      { col: 20 + S.cells.length, row: 20, crop: null, stage: "empty" });
+    out.lockedAt13 = !B.isUnlocked("shiso");
+    out.reasonAt13 = B.unlockReason("shiso");
+    S.cells.push({ col: 40, row: 20, crop: null, stage: "empty" });
+    out.plots = S.cells.length;
+    out.unlockedAt14 = B.isUnlocked("shiso");
+    S.cells = savedCells; S.grownEver = savedGrown;
+    return out;
+  });
+  check("game", "Shiso locked at 13 plots, unlocked at 14",
+    shiso.lockedAt13 && shiso.plots === 14 && shiso.unlockedAt14
+    && /14 plots/.test(shiso.reasonAt13), JSON.stringify(shiso));
+
   // plants: catalogue complete, unique sprites, profit-positive
   const plants = await page.evaluate(() => {
     const B = window.__bloom, keys = Object.keys(B.CROPS);

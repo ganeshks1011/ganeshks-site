@@ -1,4 +1,4 @@
-# Bloom spec report — build b20261227-1
+# Bloom spec report — build b20261227-2
 
 Date: 2026-12-27 (build32 report + harvest-feedback fix). Scope: all 133 product requirements / tech specs, checked one by one in batches, gaps implemented where code could close them. Gameplay/UX first; economy/monetization out of scope.
 
@@ -6,15 +6,15 @@ Date: 2026-12-27 (build32 report + harvest-feedback fix). Scope: all 133 product
 
 - Typecheck: 0 errors (app + service worker)
 - Unit: 201/201 pass
-- E2E: 59/59 pass (build b20261227-1; build32 was 58/58), incl. 100-plot isolated playthrough (100 plots, 86 planted, 89 watered, harvest +3183 coins, saved 100)
-- Components visual: 27/27 pass
+- E2E: 60/60 pass (incl. double-tap harvest + Shiso 14-plot unlock; one flaky sheet-focus fail on first run, 60/60 on rerun), incl. 100-plot isolated playthrough (100 plots, 86 planted, 89 watered, harvest +3183 coins, saved 100)
+- Components visual: 28/28 pass (incl. can only while watering)
 - Platform e2e: 18/18 pass
 - CI gates: 8/8 pass (visual-diff advisory, baselines unseeded)
 - Screenshots: `tests/e2e-mobile.png`, `tests/e2e-100plot-mobile.png`, `tests/visual/` gallery set
 - Headless is not real-iPhone/naive-player proof. Rows needing that evidence are not marked pass.
 
 
-## Harvest feedback fix (b20261227-1, mobile report 2026-12-27)
+## Harvest feedback fix (b20261227-2, mobile report 2026-12-27)
 
 First tap on ripe Ichigo showed only a 220ms tap ring while the boy
 walked; crop stayed ripe with no pending state, inviting a second
@@ -26,6 +26,14 @@ harvest guards each cell once per gesture. Evidence: unit
 coalesce test, e2e double-tap ripe Ichigo (pending ring immediate,
 coins +17 once, ripe -1), repro script timeline. PR-071/PR-072
 stay partial: real-iPhone feel still owed.
+
+
+Basket/can art (b20261227-2): woven basket (strands, stakes, rim,
+handle shading, speckles); gardener-empty variant — can only while
+watering, empty hands idle/walk/sow/harvest/celebrate/sleep,
+gallery card-boy.png verified. Shiso unlock evidence: locked at
+13 plots ("Shiso · 14 plots"), unlocked at 14 with predecessors
+grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 
 ## Summary
 

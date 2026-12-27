@@ -179,6 +179,9 @@ watchdog.unref();
     poseOf("walk north")?.pose === "walk-north" &&
     poseOf("walk south")?.pose === "walk-south",
     JSON.stringify(boyTools.map(b => [b.state, b.pose])));
+  check("visual", "can only while watering, empty hands otherwise",
+    boyTools.every(b => b.carryingCan === (b.state === "water")),
+    JSON.stringify(boyTools.map(b => [b.state, b.carryingCan])));
   check("visual", "boy celebrate/sleep poses, no tool layer",
     poseOf("celebrate")?.pose === "celebrate" &&
     poseOf("sleep")?.pose === "sleep" &&

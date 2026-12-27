@@ -58,13 +58,12 @@ type PixiText = InstanceType<typeof PIXI.Text>;
  * so no double-flip. Graphics are reused (clear/redraw); fly-crop
  * destroyed on replace.
  *
- * Pose overlays (north back, south front, blink, celebrate arms,
- * sleep) are drawn over the one side-profile sprite — the honest
- * limit of the current art: the base sprite always holds a watering
- * can, so idle/walk/celebrate/sleep still show that can until
- * empty-hands/back/front sprite variants land (PR-036 art gap).
- * The tool *layer* (packet/stream/basket) is exact: it appears
- * only while acting, keyframed by boyAction.toolPoseAt.
+ * Two base variants share one canvas: gardener-empty (idle/walk/
+ * sow/harvest/celebrate/sleep — empty hands) and gardener (can in
+ * hand, water only). setTool swaps the texture, so the boy never
+ * carries the can while seeding or harvesting. Pose overlays
+ * (north back, south front, blink, celebrate arms, sleep) draw
+ * over the side profile. Tool layer keyframed by toolPoseAt.
  */
 export class BoyView extends CharacterViewBase {
   readonly sprite: PixiSprite;
@@ -81,6 +80,8 @@ export class BoyView extends CharacterViewBase {
   private blinking = false;
   private actionElapsedMs = 0;
   private streamDrawn = false;
+  private readonly emptyTexture: PixiSprite["texture"];
+  private readonly canTexture: PixiSprite["texture"];
 
   constructor(makeSprite: SpriteMaker) {
     const view = new PIXI.Container();
@@ -89,7 +90,11 @@ export class BoyView extends CharacterViewBase {
     this.makeSprite = makeSprite;
     this.shadow = new PIXI.Graphics();
     this.shadow.ellipse(0, 2, 20, 6).fill({ color: 0x1f2f29, alpha: .30 });
-    this.sprite = makeSprite("gardener", 49);
+    this.sprite = makeSprite("gardener-empty", 49);
+    this.emptyTexture = this.sprite.texture;
+    const canSprite = makeSprite("gardener", 49);
+    this.canTexture = canSprite.texture;
+    destroyPixiView(canSprite);
     this.overlay = new PIXI.Graphics();
     this.overlay.label = "boyPoseOverlay";
     this.sleepZ = new PIXI.Text({
@@ -104,6 +109,11 @@ export class BoyView extends CharacterViewBase {
     this.toolGraphics = new PIXI.Graphics();
     this.tool.addChild(this.toolGraphics);
     view.addChild(this.shadow, this.sprite, this.overlay, this.sleepZ, this.tool);
+  }
+
+  /** True only while watering — can texture swapped in. */
+  get carryingCan(): boolean {
+    return this.sprite.texture === this.canTexture;
   }
 
   get toolKind(): BoyToolKind {
@@ -143,6 +153,9 @@ export class BoyView extends CharacterViewBase {
     if (this.destroyed) return;
     this.currentToolKind = kind;
     this.cropKey = cropKey ?? null;
+    // Can only while watering; empty hands otherwise.
+    this.sprite.texture = kind === "water"
+      ? this.canTexture : this.emptyTexture;
     // Default to the contact frame so a static render (gallery
     // audit) shows the tool at its contact pose; the controller
     // immediately drives real elapsed time from 0 while acting.
@@ -321,15 +334,62 @@ export class BoyView extends CharacterViewBase {
 
   private drawBasket(g: PixiGraphics, fx: FaceDirection): void {
     const bx = fx * BASKET_OFFSET_X;
+    // Handle behind the rim, shaded arc with wrapped grip.
+    g.moveTo(bx - 19, -22).quadraticCurveTo(bx, -46, bx + 19, -22)
+      .stroke({ width: 5, color: 0x6e451f, cap: "round" });
+    g.moveTo(bx - 19, -22).quadraticCurveTo(bx, -46, bx + 19, -22)
+      .stroke({ width: 2.4, color: 0xc79a5b, cap: "round" });
+    for (let i = -2; i <= 2; i++) {
+      const hx = bx + i * 5, hy = -38 + Math.abs(i) * 2.4;
+      g.moveTo(hx - 2, hy + 3).lineTo(hx + 2, hy - 3)
+        .stroke({ width: 1.6, color: 0x7a4a21 });
+    }
+    // Body: tapered trapezoid, left light / right shade.
     g.poly([bx - 23, -24, bx + 23, -24, bx + 16, 4, bx - 16, 4])
-      .fill(0xb5814a).stroke({ width: 2, color: 0x7a4a21 });
-    g.moveTo(bx - 15, -10).lineTo(bx + 15, -10)
-      .stroke({ width: 2, color: 0x8a5a2a });
-    g.moveTo(bx - 13, -4).lineTo(bx + 13, -4)
-      .stroke({ width: 2, color: 0x8a5a2a });
-    g.moveTo(bx - 6, -16).lineTo(bx - 4, 2)
-      .moveTo(bx + 6, -16).lineTo(bx + 4, 2)
-      .stroke({ width: 2, color: 0x8a5a2a });
+      .fill(0xb5814a).stroke({ width: 2, color: 0x5f3a1a });
+    g.poly([bx - 23, -24, bx - 4, -24, bx - 6, 4, bx - 16, 4])
+      .fill({ color: 0xd9ab6d, alpha: .55 });
+    g.poly([bx + 10, -24, bx + 23, -24, bx + 16, 4, bx + 8, 4])
+      .fill({ color: 0x7a4a21, alpha: .38 });
+    // Woven rows: alternating strand segments, offset each row.
+    const rowYs = [-18, -12, -6, 0];
+    rowYs.forEach((y, row) => {
+      const half = 21 - row * 1.7;
+      for (let s = -3; s < 3; s++) {
+        const x0 = bx + s * (half / 3) + (row % 2 ? 3 : 0);
+        const x1 = Math.min(bx + half, x0 + half / 3 - 1.5);
+        if (x1 <= bx - half) continue;
+        g.moveTo(Math.max(bx - half, x0), y).lineTo(x1, y)
+          .stroke({ width: 3.4,
+            color: (s + row) % 2 ? 0x8a5a2a : 0xd9ab6d, cap: "round" });
+      }
+      g.moveTo(bx - half, y + 2.6).lineTo(bx + half, y + 2.6)
+        .stroke({ width: 1.2, color: 0x5f3a1a, alpha: .8 });
+    });
+    // Vertical stakes over the weave, tapered with the body.
+    for (let s = -3; s <= 3; s++) {
+      g.moveTo(bx + s * 6.4, -23).lineTo(bx + s * 4.6, 3)
+        .stroke({ width: 2.2,
+          color: s % 2 ? 0x9c6b34 : 0x6e451f, alpha: .9 });
+      g.circle(bx + s * 6.4, -21, 1.3).fill(0xe8c98a);
+    }
+    // Rim: thick wrapped band, top highlight, dark underside.
+    g.roundRect(bx - 25, -29, 50, 9, 4).fill(0x9c6b34)
+      .stroke({ width: 2, color: 0x5f3a1a });
+    g.roundRect(bx - 25, -29, 50, 3.6, 2).fill(0xe0b878);
+    for (let s = -4; s <= 4; s++) {
+      g.moveTo(bx + s * 5.4 - 2, -20.6).lineTo(bx + s * 5.4 + 2, -28.4)
+        .stroke({ width: 1.7, color: 0x6e451f });
+    }
+    g.ellipse(bx, -27.5, 19, 3.4).fill({ color: 0x4a2f14, alpha: .85 });
+    // Base shadow + pixel speckles.
+    g.moveTo(bx - 15, 3).lineTo(bx + 15, 3)
+      .stroke({ width: 2.4, color: 0x5f3a1a });
+    const speckles: Array<[number, number]> = [
+      [-14, -15], [-5, -9], [7, -16], [13, -7], [-10, -2], [3, -3], [11, 1]];
+    for (const [dx, dy] of speckles) {
+      g.rect(bx + dx, dy, 2, 2).fill({ color: 0xe8c98a, alpha: .8 });
+    }
     if (this.cropKey && CROPS[this.cropKey]) {
       this.flyCrop = this.makeSprite(CROPS[this.cropKey].sprite, 38);
       this.flyCrop.label = "flyCrop";
