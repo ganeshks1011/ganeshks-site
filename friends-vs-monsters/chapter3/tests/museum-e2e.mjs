@@ -32,7 +32,7 @@ const server = createServer(async (request, response) => {
   }
 });
 await new Promise((resolve) => server.listen(0, resolve));
-const baseUrl = `http://127.0.0.1:${server.address().port}/?v=6`;
+const baseUrl = `http://127.0.0.1:${server.address().port}/?v=7`;
 
 const executablePath = ["/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
   "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"]

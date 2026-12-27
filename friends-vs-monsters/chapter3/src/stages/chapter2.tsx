@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import {
   BOSS_MAX_HP, BOSS_REPLAY_REWARD, BOSS_WIN_REWARD, DEEP_WATER_SPEED_FACTOR,
   GOLD_BAR_COUNT, GOLD_BAR_VALUE, INTERACT_RADIUS, MODEL_PATHS, PEARL_COUNT,
@@ -594,6 +595,111 @@ const GOLD_SPOTS: ReadonlyArray<readonly [number, number, number]> = [
 const EXHIBITS: ReadonlyArray<readonly [number, number]> = [
   [-5, 5], [5, 5], [-5, -1], [5, -1], [-5, -6], [5, -6],
 ];
+// Back-door exit on the south wall (entry side, opposite the gold vault).
+// Bujji Dec 27 got all 10 gold and could not find the way out: the exit
+// was an invisible interactable with no door. It is now a labeled glowing
+// door always, and after 10/10 it pulses with a bouncing arrow, a light
+// beam into the room, and floor chevrons pointing to it from the vault.
+const MUSEUM_EXIT_POSITION: readonly [number, number, number] = [0, 0, 12.6];
+const MUSEUM_EXIT_RADIUS = 6; // generous: prompt appears well before the door
+const MUSEUM_EXIT_WALL_Z = 13.72;
+const EXIT_CHEVRON_Z: readonly number[] = [-6, -2, 2, 6, 10];
+
+function MuseumExitDoor({ goldComplete }: { goldComplete: boolean }) {
+  const arrow = useRef<THREE.Group>(null);
+  const frameMaterials = useRef<Array<THREE.MeshStandardMaterial | null>>([]);
+  const beamMaterial = useRef<THREE.MeshBasicMaterial>(null);
+  const chevronMaterials = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
+
+  useFrame(({ clock }) => {
+    const now = clock.elapsedTime;
+    if (arrow.current) arrow.current.position.y = 6.1 + Math.abs(Math.sin(now * 2.6)) * 0.45;
+    const pulse = goldComplete ? 1.15 + Math.sin(now * 4) * 0.55 : 0.35;
+    frameMaterials.current.forEach((material) => {
+      if (material) material.emissiveIntensity = pulse;
+    });
+    if (beamMaterial.current) beamMaterial.current.opacity = 0.1 + Math.sin(now * 3) * 0.04;
+    chevronMaterials.current.forEach((material, index) => {
+      if (material) material.opacity = 0.45 + Math.max(0, Math.sin(now * 3 - index * 0.9)) * 0.55;
+    });
+  });
+
+  const frame = (index: number) => (material: THREE.MeshStandardMaterial | null) => {
+    frameMaterials.current[index] = material;
+  };
+
+  return (
+    <group>
+      {/* door panel + glowing frame on the south wall */}
+      <mesh position={[0, 2.4, MUSEUM_EXIT_WALL_Z]}>
+        <boxGeometry args={[3.6, 4.8, 0.18]} />
+        <meshStandardMaterial
+          color="#d92323" emissive="#d92323"
+          emissiveIntensity={goldComplete ? 0.65 : 0.22} roughness={0.5}
+        />
+      </mesh>
+      {[-2.02, 2.02].map((x, index) => (
+        <mesh key={x} position={[x, 2.55, MUSEUM_EXIT_WALL_Z - 0.05]}>
+          <boxGeometry args={[0.42, 5.3, 0.3]} />
+          <meshStandardMaterial ref={frame(index)} color="#ffd166" emissive="#ffb703" emissiveIntensity={0.35} />
+        </mesh>
+      ))}
+      <mesh position={[0, 5.22, MUSEUM_EXIT_WALL_Z - 0.05]}>
+        <boxGeometry args={[4.5, 0.42, 0.3]} />
+        <meshStandardMaterial ref={frame(2)} color="#ffd166" emissive="#ffb703" emissiveIntensity={0.35} />
+      </mesh>
+      <Html
+        position={[0, 5.55, MUSEUM_EXIT_WALL_Z - 0.4]} center distanceFactor={16}
+        occlude={false} style={{ pointerEvents: "none" }}
+      >
+        <div style={{
+          background: "#c1121f", color: "#fff", padding: "4px 22px", borderRadius: 8,
+          fontSize: 26, fontWeight: 900, letterSpacing: 4, whiteSpace: "nowrap",
+          fontFamily: "system-ui, sans-serif", border: "3px solid #ffd166",
+        }}>
+          EXIT
+        </div>
+      </Html>
+      <pointLight
+        color={goldComplete ? "#ffd166" : "#ff6b6b"}
+        intensity={goldComplete ? 42 : 10} distance={20} position={[0, 3.2, 11.2]}
+      />
+      {goldComplete && (
+        <>
+          {/* light beam spilling from the door into the room */}
+          <mesh position={[0, 2.3, 10.1]}>
+            <boxGeometry args={[2.8, 4.4, 6.8]} />
+            <meshBasicMaterial
+              ref={beamMaterial} color="#ffd166" transparent opacity={0.12}
+              blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide}
+            />
+          </mesh>
+          {/* bouncing arrow over the door */}
+          <group ref={arrow} position={[0, 6.1, MUSEUM_EXIT_WALL_Z - 0.7]}>
+            <mesh position={[0, 0.55, 0]}>
+              <cylinderGeometry args={[0.22, 0.22, 0.9, 10]} />
+              <meshStandardMaterial color="#ffd166" emissive="#ffb703" emissiveIntensity={1.4} />
+            </mesh>
+            <mesh position={[0, -0.35, 0]} rotation={[Math.PI, 0, 0]}>
+              <coneGeometry args={[0.62, 0.95, 14]} />
+              <meshStandardMaterial color="#ffd166" emissive="#ffb703" emissiveIntensity={1.4} />
+            </mesh>
+          </group>
+          {/* floor chevrons from the gold vault pointing to the exit */}
+          {EXIT_CHEVRON_Z.map((z, index) => (
+            <mesh key={z} position={[0, 0.07, z]} rotation={[Math.PI / 2, 0, 0]} scale={[1.15, 1, 0.14]}>
+              <coneGeometry args={[0.75, 1.35, 4]} />
+              <meshBasicMaterial
+                ref={(material) => { chevronMaterials.current[index] = material; }}
+                color="#ffb703" transparent opacity={0.8} depthWrite={false}
+              />
+            </mesh>
+          ))}
+        </>
+      )}
+    </group>
+  );
+}
 
 export function MuseumStage() {
   const save = useGameStore((state) => state.save);
@@ -602,7 +708,11 @@ export function MuseumStage() {
   const roomStart = useRef<readonly [number, number, number]>([0, 1.2, 11]);
 
   useEffect(() => {
-    store.getState().setObjective("Friends Trio Museum. Sneak past the guards. Steal the king's 10 gold bars.");
+    store.getState().setObjective(
+      save.ch2Gold.length >= GOLD_BAR_COUNT
+        ? "Gold 10 of 10. Escape out the back door. Follow the glowing arrows to the EXIT."
+        : "Friends Trio Museum. Sneak past the guards. Steal the king's 10 gold bars.",
+    );
     store.getState().setCounterLabel(`Gold ${save.ch2Gold.length} of ${GOLD_BAR_COUNT}`);
   }, [save.ch2Gold.length]);
 
@@ -649,17 +759,21 @@ export function MuseumStage() {
     if (state.save.ch2Gold.includes(id)) return;
     const gold = [...state.save.ch2Gold, id];
     state.patchSave({ ch2Gold: gold, money: state.save.money + GOLD_BAR_VALUE });
-    state.showToast(`Gold ${gold.length} of ${GOLD_BAR_COUNT}. Escape out the back to the turtle.`);
     if (gold.length >= GOLD_BAR_COUNT) {
       state.patchSave({ ch2MuseumDone: true });
+      state.showToast("Gold 10 of 10. Escape out the back door. Follow the glowing arrows to the EXIT.");
+    } else {
+      state.showToast(`Gold ${gold.length} of ${GOLD_BAR_COUNT}.`);
     }
   };
 
   const items = useMemo<Interactable[]>(() => [
     {
       id: "museum-escape",
-      label: save.ch2Gold.length >= GOLD_BAR_COUNT ? "Escape out the back" : "Leave museum",
-      position: [0, 0, 12] as const, radius: INTERACT_RADIUS,
+      label: save.ch2Gold.length >= GOLD_BAR_COUNT
+        ? "Escape out the back door - tap USE"
+        : "EXIT door - tap USE to leave museum",
+      position: MUSEUM_EXIT_POSITION, radius: MUSEUM_EXIT_RADIUS,
       onUse: () => store.getState().goToStage("lagoon", [9, 1.2, 4]),
     },
   ], [save.ch2Gold.length]);
@@ -705,6 +819,7 @@ export function MuseumStage() {
           </mesh>
         </group>
       ))}
+      <MuseumExitDoor goldComplete={save.ch2Gold.length >= GOLD_BAR_COUNT} />
       <BoundaryWalls halfExtent={9.5} halfExtentZ={14.5} />
       <Interactables items={items} />
     </>

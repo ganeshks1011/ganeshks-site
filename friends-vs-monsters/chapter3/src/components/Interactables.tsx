@@ -9,11 +9,16 @@ import { useGameStore, type Interactable } from "../store";
 export function Interactables({ items }: { items: Interactable[] }) {
   const register = useGameStore((state) => state.registerInteractables);
   const nearest = useGameStore((state) => state.nearestInteractable);
+  // goToStage clears interactables, including same-stage respawns (guard
+  // catch in the museum). Spawn identity changes every goToStage, so
+  // depending on it re-registers even when `items` is memo-identical;
+  // without this the museum exit prompt died after the first catch.
+  const spawn = useGameStore((state) => state.spawn);
 
   useEffect(() => {
     register(items);
     return () => register([]);
-  }, [items, register]);
+  }, [items, register, spawn]);
 
   useFrame(() => {
     const state = useGameStore.getState();
