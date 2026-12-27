@@ -133,3 +133,14 @@ assist widened (fight 0.9, boss 0.85 rad), monster strafe clamped
 +-7 m, visible water SprayStream while SPRAY held. Regression
 tests/fresh-chapters-e2e.mjs: empty localStorage, chapters 1/2/3
 start, fight+boss raw-touch SPRAY hits.
+Home buttons lesson Dec 27: Bujji "I don't see keep fighting
+monsters button and the bank one" — v10 home had both as action
+buttons; refactor hid fight behind shop->field and bank at a far
+corner interactable with no building. Home hub now has two big
+equal bottom-centre buttons, exact labels "Keep fighting monsters"
+(red) and "Bank" / "Bank locked N/6" (gold border, drawn lock,
+dark gold when locked, toast explains land), short objective
+pointing below, bank building facade at the bank spot, USE hidden
+at home when nothing to use. Regression
+tests/home-buttons-e2e.mjs raw-touch: locked bank stays home +
+toast, fight button reaches fight, land 6 bank reaches bank.

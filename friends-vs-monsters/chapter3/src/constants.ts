@@ -1,5 +1,5 @@
 // Named constants only. No magic numbers in components (AGENTS.md).
-export const GAME_VERSION = 8; // refactor build, shown on title screen
+export const GAME_VERSION = 9; // refactor build, shown on title screen
 export const SAVE_KEY = "friends-vs-monsters-v1"; // same key as v10: saves carry over
 
 export type StageName =

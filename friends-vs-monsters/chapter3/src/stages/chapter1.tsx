@@ -321,8 +321,8 @@ export function HomeStage() {
   useEffect(() => {
     store.getState().setObjective(
       save.land >= LAND_MAX
-        ? "All land is yours. The bank is open. Or sail to Chapter 2 island."
-        : `Home. Land ${save.land} of ${LAND_MAX}. Buy land inside, win fights for money.`,
+        ? "All land is yours. Tap Bank or Keep fighting monsters below."
+        : "Tap Keep fighting monsters below to earn money.",
     );
     store.getState().setCounterLabel(`Land ${save.land} of ${LAND_MAX}`);
   }, [save.land]);
@@ -333,7 +333,7 @@ export function HomeStage() {
       onUse: () => store.getState().goToStage("inside", [0, 1.2, 6]),
     },
     {
-      id: "home-shop", label: "Pet shop and field", position: [-9, 0, 8] as const, radius: INTERACT_RADIUS,
+      id: "home-shop", label: "Pet shop", position: [-9, 0, 8] as const, radius: INTERACT_RADIUS,
       onUse: () => store.getState().goToStage("shop", [0, 1.2, 10]),
     },
     {
@@ -396,8 +396,20 @@ export function HomeStage() {
           </mesh>
         )}
       </group>
-      <SignPost position={[5.2, 0, 4.6]} color="#38618c" />
-      <SignPost position={[8.2, 0, -6.4]} color="#5a4a7a" />
+      {/* Bank building so the bank spot reads from across home
+          (was a bare signpost in the far corner, Bujji could not
+          find it). Gold door when open, grey when land is short. */}
+      <group position={[9.5, 0, -11]}>
+        <Block size={[5.6, 4.4, 0.7]} color="#e8e0cc" position={[0, 2.2, 0]} />
+        <Block size={[6.2, 0.55, 1.1]} color="#5a4a7a" position={[0, 4.65, 0]} />
+        <Block size={[2, 3.2, 0.25]} color={save.land >= LAND_MAX ? "#d9a441" : "#8a8f96"} position={[0, 1.6, 0.45]} />
+        {[-2.2, -0.75, 0.75, 2.2].map((columnX) => (
+          <mesh key={columnX} castShadow position={[columnX, 1.9, 0.75]}>
+            <cylinderGeometry args={[0.24, 0.24, 3.8, 12]} />
+            <meshStandardMaterial color="#f4ecd8" roughness={0.6} />
+          </mesh>
+        ))}
+      </group>
       <BoundaryWalls halfExtent={14} />
       <Interactables items={items} />
     </>

@@ -180,6 +180,28 @@ export function Hud() {
     );
   }
 
+  // Home hub action buttons restored from v10 (Bujji Dec 27: "I don't
+  // see keep fighting monsters button and the bank one"). The refactor
+  // hid fight behind shop->field and bank at a far corner interactable
+  // with no building; both are big labelled buttons at home now.
+  const startFightFromHome = () => {
+    const state = store.getState();
+    if (!state.save.owned) {
+      state.showToast("Adopt the free elephant first, then keep fighting monsters.");
+      state.goToStage("shop", [0, 1.2, 10]);
+      return;
+    }
+    state.goToStage("fight", [0, 1.2, 9], 0);
+  };
+  const openBankFromHome = () => {
+    const state = store.getState();
+    if (state.save.land < LAND_MAX) {
+      state.showToast(`Finish all the land first. Land ${state.save.land} of ${LAND_MAX}. Keep fighting monsters to earn money.`);
+      return;
+    }
+    state.goToStage("bank", [0, 1.2, 10], 0);
+  };
+
   const fighting = stage === "fight" || stage === "boss";
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5, fontFamily: "system-ui, sans-serif" }}>
@@ -213,9 +235,46 @@ export function Hud() {
           {objective}
         </div>
       )}
+      {stage === "home" && !paused && !showChapters && (
+        <div style={{
+          position: "absolute", bottom: 24, left: "50%", transform: "translateX(-50%)",
+          display: "flex", flexDirection: "column", gap: 12, alignItems: "stretch",
+          width: "min(330px, 46vw)", pointerEvents: "auto",
+        }}>
+          <button
+            type="button"
+            style={{ ...bigButton, background: "#c0392b", fontSize: 21, padding: "16px 18px", minHeight: 64, border: "3px solid rgba(60,10,5,0.55)" }}
+            onTouchStart={() => startFightFromHome()}
+            onPointerDown={(event) => { if (event.pointerType === "touch") return; event.preventDefault(); startFightFromHome(); }}
+          >
+            Keep fighting monsters
+          </button>
+          <button
+            type="button"
+            style={{
+              ...bigButton, fontSize: 21, padding: "16px 18px", minHeight: 64,
+              border: "4px solid #ffd166",
+              background: save.land >= LAND_MAX ? "#b8860b" : "#6b4a12",
+            }}
+            onTouchStart={() => openBankFromHome()}
+            onPointerDown={(event) => { if (event.pointerType === "touch") return; event.preventDefault(); openBankFromHome(); }}
+          >
+            {save.land >= LAND_MAX ? "Bank" : (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                <svg width="20" height="24" viewBox="0 0 20 24" aria-hidden="true">
+                  <rect x="2" y="10" width="16" height="12" rx="3" fill="#ffd166" />
+                  <path d="M5 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="#ffd166" strokeWidth="3" />
+                  <circle cx="10" cy="16" r="2.4" fill="#6b4a12" />
+                </svg>
+                Bank locked {save.land}/{LAND_MAX}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
       {toast && (
         <div style={{
-          position: "absolute", bottom: 150, left: "50%", transform: "translateX(-50%)",
+          position: "absolute", bottom: stage === "home" ? 176 : 150, left: "50%", transform: "translateX(-50%)",
           ...pill, background: "rgba(46,94,52,0.92)", maxWidth: "92vw", textAlign: "center",
         }}>
           {toast}
@@ -232,7 +291,7 @@ export function Hud() {
         </div>
       )}
       {fighting && monsterMaxHp > 0 && (
-        <div style={{ position: "absolute", top: 112, left: "50%", transform: "translateX(-50%)", width: "min(420px, 80vw)" }}>
+        <div style={{ position: "absolute", top: 158, left: "50%", transform: "translateX(-50%)", width: "min(420px, 80vw)" }}>
           <div style={{ height: 16, borderRadius: 999, background: "rgba(0,0,0,0.45)", overflow: "hidden" }}>
             <div style={{
               height: "100%", width: `${Math.max(0, (monsterHp / monsterMaxHp) * 100)}%`,
@@ -289,6 +348,7 @@ export function Hud() {
           style={{
             ...bigButton, width: 96, height: 96, borderRadius: "50%",
             background: nearest || fighting ? "#e0684a" : "rgba(90,107,120,0.75)",
+            visibility: stage === "home" && !nearest ? "hidden" : "visible",
           }}
           onTouchStart={() => {
             if (fighting) input.sprayHeld = true;
