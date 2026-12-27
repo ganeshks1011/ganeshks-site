@@ -12,6 +12,8 @@ economy/monetization work, the PRD wins and the spec is to be
 reconciled on next touch (several were under concurrent improvement
 when the priority changed, so they were not edited here).
 
+Gemini UI/gameplay review: [GEMINI-UI-GAMEPLAY.md](GEMINI-UI-GAMEPLAY.md) (model `gemini-3.5-flash-lite`, disposition included).
+
 Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules), [../../../AGENTS.md](../../../AGENTS.md) (all ganeshks projects), [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (module map). Component pattern: types first, pure logic with injected time/state, controller-owned runtime, thin adapters, inheritance for domain hierarchy with composition inside Pixi views, clean teardown, e2e + visual test per component.
 
 ## 1. Vision and users
@@ -87,6 +89,9 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-074](PR-074.md) — Calm visual hierarchy
 - [PR-075](PR-075.md) — Accessibility is UX quality
 - [PR-076](PR-076.md) — One-minute session feels complete
+- [PR-077](PR-077.md) — First 10 seconds
+- [PR-078](PR-078.md) — First 60 seconds tap sequence
+- [PR-079](PR-079.md) — Seed tray and sheet geometry
 ## 7. Platform, loading, and offline
 
 - [PR-080](PR-080.md) — Mobile-first web game at ganeshks
@@ -95,6 +100,10 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-083](PR-083.md) — Smart loading
 - [PR-084](PR-084.md) — No backend and no short-link service until a measured trigger fires
 - [PR-085](PR-085.md) — Asset-bundle failure retry/fallback
+- [PR-086](PR-086.md) — Performance and memory budget at 100+ plots
+- [PR-087](PR-087.md) — Accessibility specifics
+- [PR-088](PR-088.md) — Measured performance budgets
+- [PR-089](PR-089.md) — One-minute session and return screen
 ## 8. Technology and component architecture
 
 - [PR-090](PR-090.md) — Stack
@@ -118,6 +127,7 @@ Shared context for every spec: [../../AGENTS.md](../../AGENTS.md) (Bloom rules),
 - [PR-106](PR-106.md) — Deploy bumps the build tag everywhere it lives, rebuilds, commits only Bloom files stage…
 - [PR-107](PR-107.md) — A real-iPhone check follows renderer, asset, input, or PWA changes
 - [PR-108](PR-108.md) — Every council or review recommendation is implemented and verified item by item, or expl…
+- [PR-109](PR-109.md) — Visual and human UI/gameplay acceptance
 ## 10. Current state and known weak points
 
 - [PR-110](PR-110.md) — Shipped and live-verified headlessly

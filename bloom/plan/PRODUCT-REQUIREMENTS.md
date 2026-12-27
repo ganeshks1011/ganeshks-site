@@ -2,7 +2,8 @@
 
 Status: live at https://ganeshks.com/bloom/ (build `b20261226-31`,
 2026-12-26; Gemini-reviewed same day, see
-[tech/GEMINI-PRODUCT-REVIEW.md](tech/GEMINI-PRODUCT-REVIEW.md)). This is the single product plan
+[tech/GEMINI-PRODUCT-REVIEW.md](tech/GEMINI-PRODUCT-REVIEW.md) and
+[tech/GEMINI-UI-GAMEPLAY.md](tech/GEMINI-UI-GAMEPLAY.md)). This is the single product plan
 file. Engineering rules live in [../AGENTS.md](../AGENTS.md) and
 [../../AGENTS.md](../../AGENTS.md); the module map lives in
 [../ARCHITECTURE.md](../ARCHITECTURE.md). If this file and those
@@ -225,32 +226,82 @@ and visual quality.
   keyboard. Pass/fail is checked in the component visual matrix.
 - PR-070. Music is an original procedural Japanese loop (WebAudio, no
   audio assets) with a persisted toggle and hidden-tab pause.
-- PR-071. Controls feel direct: every tap gives visible feedback
-  immediately, hit targets match what is drawn (crop, droplet, sign,
-  plot), and a missed tap never silently does the wrong action.
-  Mode, selected seed, and next useful action are always readable.
-- PR-072. Animation carries the game feel: planting, watering,
-  harvesting, growth-stage changes, unlocks, boy tools, and animal
-  arrivals are animated with clear cause and effect. Motion is
-  smooth on a real phone, never blocks input longer than the action
-  needs, and reduced motion keeps the same information.
+- PR-071. Controls feel direct, with exact timing targets: tap
+  acknowledgement (pressed state, ring, or droplet response) within
+  50ms at p95 and boy movement starting within 100ms; hit targets are
+  at least 44x44px, droplets included; overlap priority is pest or
+  droplet, then sign, then crop, then soil, then decor. A tap becomes
+  a pan only after 8px movement; double-tap zoom uses a 280ms window,
+  1.5x step, and 220ms ease-out. A wrong tap changes no state, shows
+  a 120ms outline plus at most five words of specific copy (for
+  example "Needs a pond"), and never opens a modal.
+- PR-072. Animation carries the game feel with named timing targets:
+  sow 420ms with seed contact at 180ms, water 520ms with stream
+  contact at 260ms, harvest 460ms with pluck contact at 200ms; boy
+  walk speed 120px/s under three tiles and 180px/s beyond, 120ms
+  acceleration and 100ms deceleration, no sliding stop; sheet open
+  240ms `cubic-bezier(0.16,1,0.3,1)`, close 180ms; particles at most
+  8 per plot and 64 on screen, 4–7px, 450–650ms life. Motion never
+  blocks the next tap, and reduced motion keeps the same information
+  (PR-087).
 - PR-073. Discovery is the reward: new plants, habitats, animals,
   milestones, and garden moments are presented as small celebrations
-  the player can understand without a tutorial. The Next sheet and
-  unlock path answer "what lovely thing is close?" not "what is
-  optimal?"
-- PR-074. Visual hierarchy is calm: garden first, one primary
-  indicator per crop, signs readable, HUD quiet, sheets uncluttered.
-  Spacing, type, badges, and colour are consistent at 360/390/430px
-  and landscape; nothing important is tiny, clipped, or competing.
+  the player can understand without a tutorial. One discovery card at
+  a time, never during the first action (PR-077), never clobbering a
+  harvest summary; animal discovery appears 600ms after the animal is
+  visible, with copy naming animal and plant (for example "A tanuki
+  came for the hydrangea"). The Next sheet and unlock path answer
+  "what lovely thing is close?" not "what is optimal?"
+- PR-074. Visual hierarchy is calm and measured: 12px screen gutters
+  plus safe-area insets, 8px gaps between HUD groups, every HUD
+  control at least 44px tall, bottom dock slots 56x56px with 6px
+  gaps, badges at least 22px with 12px text capped at "99+", body
+  text at least 13px, text contrast at least 4.5:1 and icon contrast
+  at least 3:1. Garden first, one primary indicator per crop, signs
+  readable, sheets uncluttered at 360/390/430px and landscape; during
+  pan or pinch the HUD may fade only to 0.35 opacity after 120ms and
+  returns within 120ms, never fading a focused or pressed control.
 - PR-075. Accessibility is part of UX quality: 44px targets, readable
   contrast, screen-reader labels for icon controls and seed cards,
   keyboard focus that is visible and trapped correctly in sheets,
-  and no information carried by colour alone.
+  and no information carried by colour alone. Exact labels, focus
+  order, reduced-motion replacements, and text-scaling limits are in
+  PR-087.
 - PR-076. A one-minute session feels complete: arrive, see what is
   ripe or thirsty, tend it, enjoy one visible change, and leave
-  knowing what will be ready next time. No session ends in a wall
-  of timers, prices, or unfinished chores.
+  knowing what will be ready next time. Exact session beats, Next
+  sheet order, and return-screen state are in PR-089. No session ends
+  in a wall of timers, prices, or unfinished chores.
+- PR-077. First 10 seconds on a fresh garden: at first playable frame
+  the garden, boy, one ripe target, and dock are visible; no discovery
+  card, save prompt, drag hint, market badge, toast, or modal competes
+  for the first 10 seconds or until the first harvest, whichever ends
+  first. One anchored hint appears 250ms after playable, at most
+  280px wide, 14px/20px text, 8px by 12px padding, copy naming the
+  action and crop (for example "Tap the ripe strawberries"), with a
+  pulsing ring on the target (1200ms period, scale 1.00 to 1.08).
+  The hint leaves within 120ms of the correct tap. Acceptance: at
+  least 4 of 5 naive players tap a ripe crop or harvest control
+  within 3.0s, and 5 of 5 harvest within 15s, unaided.
+- PR-078. First 60 seconds tap sequence: tap ripe crop, harvest,
+  tap BUY PLOT sign, confirm the new plot, open seed tray, choose a
+  seed, plant the empty plot, water if the droplet shows. Each step
+  acknowledges within 50ms (p95), sheets paint within 100ms, selected
+  seed detail updates within 50ms, and the boy's tool contact matches
+  PR-072 timing. Acceptance: at least 4 of 5 naive players finish the
+  sequence within 60s with at most one wrong tap each; a wrong tap
+  follows PR-071 and the sequence remains completable without reload.
+- PR-079. Seed tray and sheets have exact geometry: portrait sheet
+  height 56–64dvh (maximum 72dvh), landscape maximum 86dvh, top radius
+  24px, handle visual 44x5px with a 44px hit area; drag closes after
+  96px or a downward flick faster than 0.55px/ms, settling in 220ms
+  `cubic-bezier(0.25,1,0.5,1)`. Seed grid is four columns with 8px
+  gaps, cards at least 92px tall, detail strip at least 72px, Plant
+  at least 88x48px, favourite/search/filter/close/category targets at
+  least 44px. Selected is a 3px outline plus a check mark; locked
+  shows an 18px lock and the exact unlock line in detail; invalid
+  habitat shows an icon plus words, never opacity or colour alone.
+  At 390x844 at least 12 seed cards are visible without scrolling.
 
 ## 7. Platform, loading, and offline
 
@@ -285,6 +336,36 @@ and visual quality.
   nothing per frame (PR-098), and a 10-minute session shows no
   growing memory trend in profiling. Frame rate is verified on a
   real device (PR-107), not claimed from headless runs.
+- PR-087. Accessibility specifics: text contrast at least 4.5:1,
+  large text and icons at least 3:1, focus outline 3px with 2px
+  offset, focus order top HUD, garden actions, bottom dock, then open
+  sheet; labels name action, plant, state, habitat, and growth time
+  (for example "Strawberry seed, ripe in 3 minutes, plant on soil",
+  "Harvest, 6 ripe", "Strawberry plot, ripe, tap to harvest").
+  Reduced motion: particles off, sheet and camera transitions 0ms,
+  crop/animal bob and sway off, state changes shown by icon and copy.
+  Layout survives 200% text scaling at 390px and landscape without
+  clipped controls; every crop state has a shape or symbol cue, not
+  colour alone.
+- PR-088. Performance budgets are measured, not vibes: critical load
+  at most 650KB gzip, first playable at most 3.0s on emulated Slow 4G
+  with 4x CPU throttling, tap acknowledgement p95 at most 50ms, seed
+  sheet first paint at most 100ms, frame time p95 at most 33.3ms sustained at
+  100+ plots on a mid-range phone (16.7ms target), no frame over
+  100ms in normal play, no main-thread task over 50ms from
+  a tap, at most 64 particles, and under 10MB heap growth across a
+  10-minute session. Off-screen plots are culled and the ticker
+  allocates nothing per frame (PR-098). Real-device frame rate is
+  verified under PR-107, not claimed from headless runs.
+- PR-089. One-minute session beats: 0–10s see ripe or thirsty state
+  and take the first action; 10–30s tend ripe/thirsty crops; 30–45s
+  plant or buy one plot; 45–60s see one visible change (animal,
+  unlock, growth stage, or Next row) and what is ready next. Next
+  sheet shows at most five rows in order ripe now, ripe soon, animal
+  or discovery, next plot, next unlock, each row at least 52px tall
+  with one action. On return, the first screen shows the garden state
+  before any card or toast; at most one hint, naming the ripest or
+  thirstiest action.
 
 ## 8. Technology and component architecture
 
@@ -381,6 +462,13 @@ behaviour it pins down.
   changes. Headless tests do not prove feel, and reports must say so.
 - PR-108. Every council or review recommendation is implemented and
   verified item by item, or explicitly rejected with a reason.
+- PR-109. UI/gameplay acceptance is visual and human: component
+  gallery screenshots at 360/390/430px and landscape for HUD, seed
+  tray, sheets, crop states, boy tools in both facings, and animal
+  states; animated-frame checks prove motion differs between frames;
+  five naive players meet PR-077 and PR-078 thresholds on a real
+  phone before first-action work is called done. Review scores alone
+  never pass a change.
 
 ## 10. Current state and known weak points
 
