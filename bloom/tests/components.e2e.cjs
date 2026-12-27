@@ -167,14 +167,14 @@ watchdog.unref();
     JSON.stringify(water));
   check("visual", "boy harvest basket fly-crop positioned",
     !!harvest && harvest.tool === "harvest" && harvest.face === -1 &&
-    harvest.flyCrop && harvest.flyCrop.x === -10 && harvest.flyCrop.y === -22,
+    harvest.flyCrop && harvest.flyCrop.x === -9 && harvest.flyCrop.y === -20,
     JSON.stringify(harvest));
   check("visual", "boy basket and celebrate proportionate",
     harvest?.proportions?.basketWidth <= harvest?.proportions?.boyWidth * .6 &&
     harvest?.proportions?.basketHeight <= harvest?.proportions?.boyHeight * .3 &&
     harvest?.proportions?.flyCropWidth <= harvest?.proportions?.basketWidth &&
     harvest?.proportions?.celebrateHandSpan <= harvest?.proportions?.boyWidth * .8 &&
-    harvest?.proportions?.celebrateHandY >= -66 && harvest?.proportions?.celebrateHandY <= -58 &&
+    harvest?.proportions?.celebrateHandY >= -54 && harvest?.proportions?.celebrateHandY <= -48 &&
     harvest?.proportions?.basketOffsetX <= 10 &&
     harvest?.proportions?.flyCropWidth <= 13.5 &&
     harvest?.proportions?.celebrateArmWidth >= 5 &&
@@ -183,13 +183,24 @@ watchdog.unref();
   check("visual", "boy tool reuses one Graphics",
     boyTools.filter(b => b.tool).every(b => b.toolChildren <= 2),
     JSON.stringify(boyTools.filter(b => b.tool)));
-  // Pose matrix: north/south/celebrate/sleep overlays, no tool layer
+  // Pose matrix: clean sprite variants, no tool layer, no tool layer
   // outside acting, PR-072 timing table exposed (PR-036).
   const poseOf = (state) => boyTools.find(b => b.state === state);
   check("visual", "boy north/south poses",
     poseOf("walk north")?.pose === "walk-north" &&
     poseOf("walk south")?.pose === "walk-south",
     JSON.stringify(boyTools.map(b => [b.state, b.pose])));
+  check("visual", "boy clean sprite variants per state",
+    poseOf("idle")?.variant?.startsWith("gardener-idle") &&
+    poseOf("walk east")?.variant?.startsWith("gardener-walk") &&
+    poseOf("walk north")?.variant?.startsWith("gardener-north") &&
+    poseOf("walk south")?.variant?.startsWith("gardener-south") &&
+    poseOf("sow")?.variant === "gardener-sow" &&
+    poseOf("water")?.variant === "gardener" &&
+    poseOf("harvest")?.variant === "gardener-empty" &&
+    poseOf("celebrate")?.variant === "gardener-celebrate" &&
+    poseOf("sleep")?.variant === "gardener-sleep",
+    JSON.stringify(boyTools.map(b => [b.state, b.variant])));
   check("visual", "can only while watering, empty hands otherwise",
     boyTools.every(b => b.carryingCan === (b.state === "water")),
     JSON.stringify(boyTools.map(b => [b.state, b.carryingCan])));

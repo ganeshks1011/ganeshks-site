@@ -624,6 +624,7 @@ async function buildCharacters(): Promise<void> {
       state,
       tool: boy.getTool().kind,
       carryingCan: boy.carryingCan,
+      variant: boy.spriteVariant,
       pose: boy.currentPose,
       blink: boy.isBlinking,
       face: boy.face,

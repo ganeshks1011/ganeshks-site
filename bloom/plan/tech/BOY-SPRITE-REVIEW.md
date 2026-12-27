@@ -117,3 +117,35 @@ hand span 36px; no backpack/pouch/hand-to-face exists), so
 further shrinking to its numbers would break readability and
 Ganesh's woven-basket texture. Basket 24x17 is the applied
 compromise; celebrate/sow/water fixes from round one stand.
+
+## Gemini web feedback — redraw as clean variants, build b20261227-7
+
+Ganesh uploaded the boy sprite card to Gemini web and asked for
+specific improvements. Verdict: overall 2.5/10; water and harvest
+are the reference states only. The other states read as flat
+overlays/ghost limbs/double torso/missing legs painted over the
+side profile, with inconsistent hat, tunic and outline.
+
+Fix applied: idle, walk east/west (two stride frames, west is the
+east sprite flipped once), walk north, walk south, sow,
+celebrate and sleep redrawn as whole clean pixel sprite variants
+(`scripts/generate-boy-sprites.py` -> `gardener-idle/walk/walk2/
+north/north2/south/south2/sow/celebrate/sleep` + blink frames in
+raw-assets core). Same 160x223 canvas, straw hat, diagonal-wrap
+blue tunic with white inner V, brown belt, trousers, boots,
+palette, outline and feet baseline as the water/harvest
+reference. BoyView swaps textures per tool/pose/blink/stride;
+all pose overlay drawing deleted. Sow sprite carries packet +
+arms (only seed dots animate); celebrate arms proportionate in
+sprite; sleep slump in sprite; can only in the water sprite.
+
+Independent reviewer loop (subagent viewing card-boy.png):
+round 1 overall 4.8/10 (idle/walk 4, north 5, south/sow/
+celebrate 5.5, sleep 4.5, water 8, harvest 7) — Gemini 2.5
+diagnosis agreed, score too harsh. Must-fixes applied: front
+idle, longer blue sleeves (pale ghost strip removed), bold
+diagonal wrap redrawn over near arm, bigger stride, celebrate
+hands outside hat, sleep arms outside torso + hat tilt, smaller
+sow packet, basket 24x17 -> 20x14, equal north arms, bigger
+south eyes. Round 2 rescore: overall 6.6/10, Gemini 2.5 no
+longer defensible; no ghost/flat/missing limbs remaining.
