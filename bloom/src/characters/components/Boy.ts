@@ -32,20 +32,20 @@ export interface BoyPoseFrame {
 }
 
 // Boy sprite is 49x68px. Props stay child-sized: basket ~0.53
-// boy-widths, held close to the hand; celebrate is a wide V with
-// both hands above the hat (hat top y=-68), arms boy-proportioned.
+// boy-widths, held close to the hand; celebrate arms total ~34px
+// (half boy height), hands beside the hat, never rod-length.
 export const BOY_SPRITE_WIDTH = 49;
 export const BOY_SPRITE_HEIGHT = 68;
 export const BASKET_OFFSET_X = 10;
-export const BASKET_WIDTH = 26;
-export const BASKET_HEIGHT = 18;
-export const BASKET_RIM_Y = -22;
+export const BASKET_WIDTH = 24;
+export const BASKET_HEIGHT = 17;
+export const BASKET_RIM_Y = -20; // grounded 2px lower, base at feet
 export const BASKET_BASE_Y = BASKET_RIM_Y + BASKET_HEIGHT;
-export const BASKET_HANDLE_TOP_Y = -34;
+export const BASKET_HANDLE_TOP_Y = -32;
 export const FLY_CROP_WIDTH = 13.5; // -25% fruit, sits inside rim
-export const FLY_CROP_DEFAULT_Y = -24;
-export const CELEBRATE_HAND_SPAN = 54;
-export const CELEBRATE_HAND_Y = -76; // above hat top (-68)
+export const FLY_CROP_DEFAULT_Y = -22;
+export const CELEBRATE_HAND_SPAN = 36;
+export const CELEBRATE_HAND_Y = -62; // beside hat, arm ~34px total
 export const CELEBRATE_ARM_WIDTH = 5.4;
 export const SLEEP_TILT_RAD = 0.18; // head/body slump tilt
 export const SLEEP_Z_X = 24;
@@ -118,8 +118,8 @@ export class BoyView extends CharacterViewBase {
     this.overlay.label = "boyPoseOverlay";
     this.sleepZ = new PIXI.Text({
       text: "z z",
-      style: { fontFamily: "system-ui", fontSize: 14, fontWeight: "700",
-        fill: 0x264653 },
+      style: { fontFamily: "system-ui", fontSize: 15, fontWeight: "700",
+        fill: 0x1d3557, stroke: { color: 0xf4f1de, width: 3 } },
     });
     this.sleepZ.anchor.set(.5);
     this.sleepZ.position.set(SLEEP_Z_X, SLEEP_Z_Y);
@@ -333,7 +333,7 @@ export class BoyView extends CharacterViewBase {
 
   /** Idle: face readable under the brim, resting arm at his side. */
   private drawIdle(g: PixiGraphics, fx: FaceDirection): void {
-    this.drawArm(g, fx * -1, -35, fx * -4, -27, fx * -3, -19.5);
+    this.drawArm(g, fx * -1, -35, fx * -4, -25, fx * -3, -17.5);
     g.poly([fx * 4, -48, fx * 9, -46.6, fx * 11.6, -43.8,
       fx * 9.4, -41, fx * 4, -40.6]).fill(SKIN)
       .stroke({ width: 1, color: OUTLINE, alpha: .4 });
@@ -468,7 +468,7 @@ export class BoyView extends CharacterViewBase {
     // Wide V, boy-thick sleeves/forearms, readable hands+fingers.
     for (const side of [-1, 1] as const) {
       const shoulderX = side * 5 - 2, shoulderY = -36;
-      const elbowX = side * 15 - 2, elbowY = -55;
+      const elbowX = side * 12 - 2, elbowY = -49;
       const handX = side * (CELEBRATE_HAND_SPAN / 2) - 2;
       const handY = CELEBRATE_HAND_Y;
       g.circle(shoulderX, shoulderY, 3.6).fill(JACKET)
@@ -482,11 +482,11 @@ export class BoyView extends CharacterViewBase {
       g.moveTo(elbowX, elbowY).lineTo(handX, handY)
         .stroke({ width: CELEBRATE_ARM_WIDTH - .9, color: SKIN,
           cap: "round" });
-      g.circle(handX, handY, 3.7).fill(SKIN)
+      g.circle(handX, handY, 3.3).fill(SKIN)
         .stroke({ width: 1.15, color: OUTLINE, alpha: .65 });
       for (const dx of [-2.4, 0, 2.4]) {
-        g.moveTo(handX + dx, handY - 2.8)
-          .lineTo(handX + dx * 1.45, handY - 6)
+        g.moveTo(handX + dx, handY - 2.5)
+          .lineTo(handX + dx * 1.35, handY - 5)
           .stroke({ width: 1.7, color: SKIN, cap: "round" });
       }
     }
@@ -496,7 +496,7 @@ export class BoyView extends CharacterViewBase {
   /** Jump feet: legs + boots separated, toes out. */
   private drawSeparatedFeet(g: PixiGraphics): void {
     for (const side of [-1, 1] as const) {
-      const hipX = side * 5 - 2, bootX = side * 12 - 2;
+      const hipX = side * 4 - 2, bootX = side * 8 - 2;
       g.moveTo(hipX, -15).lineTo(bootX, -6)
         .stroke({ width: 6, color: TROUSER, cap: "round" });
       this.drawBoot(g, bootX, 0, side);
@@ -525,18 +525,18 @@ export class BoyView extends CharacterViewBase {
     // falling from the open hand toward the soil.
     const px = fx * 10;
     // Bent gripping arm; shoulder shifted into the lean.
-    this.drawArm(g, fx * 1, -35, fx * 3, -27.5, px - fx * 5.5, -29);
-    g.roundRect(px - 6, -38, 12, 16, 2).fill(0xf6e5bd)
+    this.drawArm(g, fx * 1, -35, fx * 3, -26, px - fx * 5.5, -27);
+    g.roundRect(px - 6, -36, 12, 16, 2).fill(0xf6e5bd)
       .stroke({ width: 1.6, color: 0x7a4a21 });
-    g.rect(px - 6, -38, 12, 4.5).fill(0x7ba23f);
-    g.circle(px, -29, 2.6).fill(0xe9b842);
-    g.circle(px - 2.6, -25.5, 1.3).fill(0x60443a);
-    g.circle(px + 2.6, -25.5, 1.3).fill(0x60443a);
+    g.rect(px - 6, -36, 12, 4.5).fill(0x7ba23f);
+    g.circle(px, -27, 2.6).fill(0xe9b842);
+    g.circle(px - 2.6, -23.5, 1.3).fill(0x60443a);
+    g.circle(px + 2.6, -23.5, 1.3).fill(0x60443a);
     // Grip: hand + fingers wrapped over packet near edge.
-    g.circle(px - fx * 5.5, -29, 3).fill(SKIN)
+    g.circle(px - fx * 5.5, -27, 3).fill(SKIN)
       .stroke({ width: 1, color: OUTLINE, alpha: .55 });
     for (const dy of [-3, 0, 3]) {
-      g.moveTo(px - fx * 6.5, -29 + dy).lineTo(px - fx * 2.5, -29 + dy)
+      g.moveTo(px - fx * 6.5, -27 + dy).lineTo(px - fx * 2.5, -27 + dy)
         .stroke({ width: 1.5, color: SKIN, cap: "round" });
     }
     // Planting gesture: sleeve down-forward, open hand, seed dots.
@@ -547,7 +547,7 @@ export class BoyView extends CharacterViewBase {
         .stroke({ width: 1.3, color: SKIN, cap: "round" });
     }
     for (let i = 0; i < 4; i++) {
-      g.circle(hx + fx * (2 + i * 2.6), hy + 7 + i * 2.2, 1.2)
+      g.circle(hx + fx * (2 + i * 2.2 - i * i * .35), hy + 6 + i * i * 1.1, 1.2)
         .fill(0x60443a);
     }
   }
@@ -567,16 +567,16 @@ export class BoyView extends CharacterViewBase {
     for (let i = 0; i < 7; i++) {
       const t = i / 6;
       // Lean: fast horizontal exit, then gravity takes over.
-      const x = fx * (24 + t * 26 - t * t * 4);
-      const y = -34 + t * t * 26;
+      const x = fx * (22 + t * 24 - t * t * 2);
+      const y = -33 + t * t * 25;
       g.circle(x, y, 2.4 - t * 1.2)
         .fill({ color: i % 2 ? 0xd8f3ff : 0x7ec8e3,
           alpha: .98 - t * .25 });
     }
-    g.ellipse(fx * 46, -7, 5, 1.8)
+    g.ellipse(fx * 44, -7, 5, 1.8)
       .fill({ color: 0x7ec8e3, alpha: .55 });
     for (const dx of [-4, 0, 4]) {
-      g.circle(fx * 46 + dx, -10 - Math.abs(dx) * -.4, 1.1)
+      g.circle(fx * 44 + dx, -10 - Math.abs(dx) * -.4, 1.1)
         .fill({ color: 0xd8f3ff, alpha: .8 });
     }
   }
@@ -592,11 +592,11 @@ export class BoyView extends CharacterViewBase {
     this.drawArm(g, fx * 1, -34.5, bx - fx * 6, -26.5,
       bx, BASKET_HANDLE_TOP_Y + 3);
     // Handle behind the rim, apex at hand height, not chest height.
-    g.moveTo(bx - 11, rimY + 2)
-      .quadraticCurveTo(bx, BASKET_HANDLE_TOP_Y - 4, bx + 11, rimY + 2)
+    g.moveTo(bx - 10, rimY + 2)
+      .quadraticCurveTo(bx, BASKET_HANDLE_TOP_Y - 4, bx + 10, rimY + 2)
       .stroke({ width: 3.4, color: 0x6e451f, cap: "round" });
-    g.moveTo(bx - 11, rimY + 2)
-      .quadraticCurveTo(bx, BASKET_HANDLE_TOP_Y - 4, bx + 11, rimY + 2)
+    g.moveTo(bx - 10, rimY + 2)
+      .quadraticCurveTo(bx, BASKET_HANDLE_TOP_Y - 4, bx + 10, rimY + 2)
       .stroke({ width: 1.6, color: 0xc79a5b, cap: "round" });
     for (let i = -1; i <= 1; i++) {
       const hx = bx + i * 4, hy = BASKET_HANDLE_TOP_Y + 3 + Math.abs(i);
@@ -662,8 +662,8 @@ export class BoyView extends CharacterViewBase {
     g.circle(bx, BASKET_HANDLE_TOP_Y + 3, 3.7).fill(SKIN)
       .stroke({ width: 1, color: OUTLINE, alpha: .55 });
     for (const dx of [-2.4, 0, 2.4]) {
-      g.moveTo(bx + dx, BASKET_HANDLE_TOP_Y + .6)
-        .lineTo(bx + dx, BASKET_HANDLE_TOP_Y + 5)
+      g.moveTo(bx + dx, BASKET_HANDLE_TOP_Y + .8)
+        .lineTo(bx + dx, BASKET_HANDLE_TOP_Y + 4.2)
         .stroke({ width: 1.4, color: SKIN, cap: "round" });
     }
     g.moveTo(bx - bodyBaseHalf, baseY).lineTo(bx + bodyBaseHalf, baseY)

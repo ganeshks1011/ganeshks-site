@@ -74,3 +74,46 @@ Review points (parent-run ChatGPT screenshot review, folded in
 
 Verification: gallery `tests/visual/card-boy.png` regenerated,
 component visual matrix green. Real-iPhone feel check still owed.
+
+## Gemini rescore of revised card — build b20261227-6
+
+ChatGPT blocked: upload limit, about 23h (parent-reported
+2026-12-27). No ChatGPT review this round; not silently replaced.
+Gemini API `gemini-3.5-flash-lite` reviewed the b20261227-5
+`tests/visual/card-boy.png` in one request.
+
+Scores: idle 5, walk east 6, walk west 6, walk north 7,
+walk south 5, sow 5, water 7, harvest 6, celebrate 2, sleep 4.
+Overall 5.3/10.
+
+Applied:
+- Celebrate arms were ~45px on a 68px boy: hand span 54→36px,
+  hand y -76→-62, elbow (±12,-49); total arm ~34px, hands beside
+  the hat. Legs boot x ±12→±8, hip ±5→±4 (no 70-degree splay).
+- Harvest basket grounded 2px: rim y -22→-20, handle top
+  -34→-32, fly-crop y -24→-22; grip fingers shortened so they
+  do not clip the rim.
+- Sow packet down 2px into the gripping hand; seed dots now
+  fall on a gravity curve, not a straight line.
+- Water stream starts at the spout (x 24→22) with a shorter
+  arc landing x=44, splash aligned.
+- Idle resting hand 2px lower. Sleep "z z" darker navy with a
+  cream outline, 15px, readable on green.
+
+Rejected as misreads of the card: walk-north "backpack strap"
+(there is no backpack), idle "hand-to-mouth" (arm rests at his
+side; the face overlay sits under the brim), walk-south "0px
+arm swing" (arms already swing ±2.4px opposite the stride).
+Kept unchanged per review: palette, 49x68 footprint, hat,
+tool silhouettes, light direction, can only while watering.
+
+Second Gemini upload (actual `card-boy.png` image input,
+`gemini-3.5-flash-lite`) rescored the revised card: idle 5,
+walk east/west 4, walk north 6, walk south 5, sow 5, water 7,
+harvest 6, celebrate 2, sleep 5, overall 4.9/10. Its px claims
+do not match the code (basket is 24x17px after a further 26→24
+shrink, not 18x16; celebrate arm is ~34px total on a 68px boy,
+hand span 36px; no backpack/pouch/hand-to-face exists), so
+further shrinking to its numbers would break readability and
+Ganesh's woven-basket texture. Basket 24x17 is the applied
+compromise; celebrate/sow/water fixes from round one stand.
