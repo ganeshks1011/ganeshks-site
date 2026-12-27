@@ -599,3 +599,17 @@ body.cam-moving .hud:focus-within,body.cam-moving #bottom:focus-within,body.cam-
  #picker .seedCard{min-height:92px;justify-content:flex-start;padding-top:6px}
  #picker .pickerGrid{grid-auto-rows:min-content}
 }
+
+/* Reviewer P0/P1: detail art column, modal chrome, tutorial focus */
+#picker .seedDetail .icwrap{flex:0 0 56px;width:56px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#picker .seedDetail .icwrap img{max-width:52px;max-height:52px}
+#picker .seedDetail .dText{min-width:0;flex:1 1 auto}
+body.picker-open #zoomBtns,body.picker-open #homeBtn,body.picker-open #marketBtn{visibility:hidden}
+body.first-hint #bottom .badge{visibility:hidden}
+#picker .pickerClose{color:#35241f;background:#d9bd8a}
+@media (max-height:500px){#picker{max-width:720px}#picker .groupTab{flex:0 0 88px}}
+
+#picker .seedDetail .icwrap>span{transform:scale(.72);transform-origin:center}
+#picker .seedCard.locked .icwrap{filter:grayscale(.55);opacity:.68}
+#picker .seedCard .metaRow{justify-content:center;gap:3px}
+@media (max-height:500px){#picker .pickerGrid{grid-template-columns:repeat(6,1fr)}#picker .seedCard{min-height:84px}}

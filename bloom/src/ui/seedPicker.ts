@@ -121,9 +121,8 @@ ctx.buildPicker = function buildPicker(){
    (!chk.ok&&!isLocked?', '+chk.reason:'');
   const stateClass='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(ctx.S.coins<ctx.seedCost(k)?' poor':'')))+(k===ctx.S.currentSeed?' current':'');
   const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
-  const metaHTML=(isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+'</span>'
+  const metaHTML=(isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+' plots</span>'
      :iconHTML('coin',12,true)+'<span class="priceTxt">'+ctx.seedCost(k)+'\u2192'+ctx.sellPriceFor(k)+'</span>'+ctx.timeIcon(c)+
-      (k===ctx.featuredCrop()?'<span style="color:#9a5b0d">\u2605</span>':'')+
       (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
       (!chk.ok&&!isLocked?'<span class="needWord">'+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'channel':'soil')+'</span>':''));
   const showDetail=()=>{const d=ctx.picker.querySelector('.seedDetail');if(!d)return;
@@ -297,9 +296,8 @@ ctx.buildPicker = function buildPicker(){
     (!chk.ok&&!isLocked?', '+chk.reason:'');
    if(b.getAttribute('aria-label')!==aria)b.setAttribute('aria-label',aria);
    const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
-   const meta=isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+'</span>'
+   const meta=isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+' plots</span>'
     :iconHTML('coin',12,true)+'<span class="priceTxt">'+seedOf(k)+'\u2192'+sellOf(k)+'</span>'+ctx.timeIcon(c)+
-     (k===feat?'<span style="color:#9a5b0d">\u2605</span>':'')+
      (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
      (!chk.ok&&!isLocked?'<span style="color:#c73e1d">\u2715</span>':'')+
      (offer&&offer.crop===k?'<span class="marketBadge">'+(offer.kind==='discount'?'\u2193':'\u2191')+'</span>':'');

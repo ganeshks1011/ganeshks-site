@@ -1,4 +1,4 @@
-# Bloom spec report — build b20261227-10 (P1/partials pass, 2026-12-27)
+# Bloom spec report — build b20261227-11 (P1/partials pass, 2026-12-27)
 
 Date: 2026-12-27. All 133 specs re-reviewed in batches; addressable P1/partial gaps implemented in build -10: core/plants/boy/animals honesty+guards, UI geometry/copy/keyboard/landscape cards, save health+multi-tab+schema coercion, analytics heartbeat/session-length removal+GPC, SW cache scope/offline 503, arch/deploy/discovery gates, templates. Reviewer loop: fresh 7/10, picker 6/10, landscape 2/10 -> landscape cards fixed + economy maths removed, recaptured. Remaining partials are device/naive-player/decision/art evidence, explicit per row/spec. Counts unchanged (no headless pass inflation): 28 pass/superseded, 79 partial, 26 blocked.
 
