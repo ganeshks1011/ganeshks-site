@@ -1,0 +1,320 @@
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { GAME_VERSION, LAND_MAX, MODEL_PATHS } from "../constants";
+import { input, queueJump, queueUse } from "../input";
+import { useGameStore } from "../store";
+
+const JOYSTICK_RADIUS_PX = 52;
+const JOYSTICK_DEADZONE = 0.08;
+
+const pill: React.CSSProperties = {
+  background: "rgba(16,32,44,0.82)", color: "#fff", borderRadius: 999,
+  padding: "8px 16px", fontWeight: 700, fontSize: 16,
+};
+const bigButton: React.CSSProperties = {
+  border: "none", borderRadius: 999, color: "#fff", fontWeight: 800,
+  fontSize: 17, padding: "14px 26px", cursor: "pointer", touchAction: "none",
+  boxShadow: "0 4px 14px rgba(0,0,0,0.28)",
+};
+
+// Touch-first HUD: hold-drag joystick (newest touch takes over),
+// big JUMP and USE/SPRAY buttons, objective banner, money/hearts.
+// No full-screen button, no emoji (Bujji rules).
+export function Hud() {
+  const save = useGameStore((state) => state.save);
+  const stage = useGameStore((state) => state.stage);
+  const objective = useGameStore((state) => state.objective);
+  const toast = useGameStore((state) => state.toast);
+  const hearts = useGameStore((state) => state.hearts);
+  const counterLabel = useGameStore((state) => state.counterLabel);
+  const kingSpeech = useGameStore((state) => state.kingSpeech);
+  const monsterHp = useGameStore((state) => state.monsterHp);
+  const monsterMaxHp = useGameStore((state) => state.monsterMaxHp);
+  const nearest = useGameStore((state) => state.nearestInteractable);
+  const paused = useGameStore((state) => state.paused);
+  const showChapters = useGameStore((state) => state.showChapters);
+  const confirmRestart = useGameStore((state) => state.confirmRestart);
+  const store = useGameStore;
+
+  const [nameDraft, setNameDraft] = useState(save.name);
+  const [thumb, setThumb] = useState<readonly [number, number]>([0, 0]);
+  const joystickId = useRef<number | null>(null);
+  const joystickCenter = useRef<readonly [number, number]>([0, 0]);
+
+  const joystickDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    joystickId.current = event.pointerId; // newest touch takes over
+    const rect = event.currentTarget.getBoundingClientRect();
+    joystickCenter.current = [rect.left + rect.width / 2, rect.top + rect.height / 2];
+    joystickMove(event);
+  };
+  const joystickMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (joystickId.current !== event.pointerId) return;
+    let dx = event.clientX - joystickCenter.current[0];
+    let dy = event.clientY - joystickCenter.current[1];
+    const length = Math.hypot(dx, dy);
+    if (length > JOYSTICK_RADIUS_PX) {
+      dx = (dx / length) * JOYSTICK_RADIUS_PX;
+      dy = (dy / length) * JOYSTICK_RADIUS_PX;
+    }
+    setThumb([dx, dy]);
+    const moveX = dx / JOYSTICK_RADIUS_PX;
+    const moveZ = -dy / JOYSTICK_RADIUS_PX;
+    input.moveX = Math.abs(moveX) < JOYSTICK_DEADZONE ? 0 : moveX;
+    input.moveZ = Math.abs(moveZ) < JOYSTICK_DEADZONE ? 0 : moveZ;
+  };
+  const joystickEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (joystickId.current !== event.pointerId) return;
+    joystickId.current = null;
+    setThumb([0, 0]);
+    input.moveX = 0;
+    input.moveZ = 0;
+  };
+
+  const startWorld = () => {
+    const name = nameDraft.trim() || "Friend";
+    store.getState().patchSave({ name });
+    const resumeStage = save.started && save.stage !== "title" ? save.stage : "world";
+    store.getState().goToStage(resumeStage, [0, 1.2, 6]);
+  };
+
+  if (stage === "title") {
+    return (
+      <div style={{
+        position: "absolute", inset: 0, display: "flex", flexDirection: "column",
+        alignItems: "center", justifyContent: "center", gap: 14, padding: 20,
+        background: "linear-gradient(rgba(10,30,50,0.25), rgba(10,30,50,0.55))",
+        color: "#fff", textAlign: "center", zIndex: 5,
+      }}>
+        <h1 style={{ margin: 0, fontSize: "clamp(34px, 7vw, 64px)", textShadow: "0 3px 12px rgba(0,0,0,0.5)" }}>
+          Friends <span style={{ color: "#ffd166" }}>VERSUS</span> Monsters
+        </h1>
+        <p style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
+          {save.started ? `Welcome back, ${save.name || "friend"}.` : "Best friends win together."}
+        </p>
+        <input
+          value={nameDraft}
+          onChange={(event) => setNameDraft(event.target.value)}
+          placeholder="Name"
+          aria-label="Your name"
+          style={{
+            fontSize: 20, padding: "12px 18px", borderRadius: 999, border: "none",
+            textAlign: "center", width: "min(320px, 80vw)",
+          }}
+        />
+        <button type="button" style={{ ...bigButton, background: "#2e9e5b", fontSize: 22 }} onClick={startWorld}>
+          {save.started ? "Continue" : "Go to world"}
+        </button>
+        <button type="button" style={{ ...bigButton, background: "#38618c" }} onClick={() => store.getState().setShowChapters(true)}>
+          Chapters
+        </button>
+        <p style={{ margin: 0, opacity: 0.85, fontSize: 14 }}>
+          Ready. Type your name and go to the world. (v{GAME_VERSION} next)
+        </p>
+        {showChapters && <ChapterSelect onClose={() => store.getState().setShowChapters(false)} />}
+      </div>
+    );
+  }
+
+  const fighting = stage === "fight" || stage === "boss";
+  return (
+    <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5, fontFamily: "system-ui, sans-serif" }}>
+      <div style={{ position: "absolute", top: 12, left: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <span style={pill}>${save.money}</span>
+        {counterLabel && <span style={pill}>{counterLabel}</span>}
+        {fighting && (
+          <span style={pill} aria-label={`${hearts} hearts`}>
+            {[0, 1, 2].map((index) => (
+              <span key={index} style={{ color: index < hearts ? "#ff5d73" : "#5a6b78", fontSize: 18 }}>&#9829;</span>
+            ))}
+          </span>
+        )}
+      </div>
+      <button
+        type="button"
+        aria-label="Pause"
+        onClick={() => store.getState().setPaused(true)}
+        style={{
+          ...bigButton, position: "absolute", top: 12, right: 12, pointerEvents: "auto",
+          background: "rgba(16,32,44,0.82)", padding: "10px 18px",
+        }}
+      >
+        ||
+      </button>
+      {objective && (
+        <div style={{
+          position: "absolute", top: 60, left: "50%", transform: "translateX(-50%)",
+          ...pill, maxWidth: "92vw", textAlign: "center", pointerEvents: "none",
+        }}>
+          {objective}
+        </div>
+      )}
+      {toast && (
+        <div style={{
+          position: "absolute", bottom: 150, left: "50%", transform: "translateX(-50%)",
+          ...pill, background: "rgba(46,94,52,0.92)", maxWidth: "92vw", textAlign: "center",
+        }}>
+          {toast}
+        </div>
+      )}
+      {kingSpeech && (
+        <div style={{
+          position: "absolute", top: "22%", left: "50%", transform: "translateX(-50%)",
+          background: "rgba(43,18,66,0.92)", color: "#ffe9a8", borderRadius: 20,
+          padding: "18px 26px", fontSize: "clamp(19px, 3.4vw, 30px)", fontWeight: 800,
+          maxWidth: "92vw", textAlign: "center", pointerEvents: "none",
+        }}>
+          {kingSpeech}
+        </div>
+      )}
+      {fighting && monsterMaxHp > 0 && (
+        <div style={{ position: "absolute", top: 112, left: "50%", transform: "translateX(-50%)", width: "min(420px, 80vw)" }}>
+          <div style={{ height: 16, borderRadius: 999, background: "rgba(0,0,0,0.45)", overflow: "hidden" }}>
+            <div style={{
+              height: "100%", width: `${Math.max(0, (monsterHp / monsterMaxHp) * 100)}%`,
+              background: "#e05252", transition: "width 0.25s",
+            }} />
+          </div>
+        </div>
+      )}
+      {fighting && (
+        <div style={{
+          position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)",
+          color: "#fff", fontSize: 26, fontWeight: 300, textShadow: "0 1px 4px #000",
+        }}>+</div>
+      )}
+
+      <div
+        role="application"
+        aria-label="Move joystick"
+        onPointerDown={joystickDown}
+        onPointerMove={joystickMove}
+        onPointerUp={joystickEnd}
+        onPointerCancel={joystickEnd}
+        style={{
+          position: "absolute", left: 22, bottom: 26, width: 132, height: 132,
+          borderRadius: "50%", background: "rgba(16,32,44,0.45)",
+          border: "2px solid rgba(255,255,255,0.65)", pointerEvents: "auto", touchAction: "none",
+        }}
+      >
+        <div style={{
+          position: "absolute", left: "50%", top: "50%", width: 58, height: 58,
+          borderRadius: "50%", background: "rgba(90,180,240,0.95)",
+          transform: `translate(calc(-50% + ${thumb[0]}px), calc(-50% + ${thumb[1]}px))`,
+        }} />
+      </div>
+
+      <div style={{ position: "absolute", right: 22, bottom: 26, display: "flex", gap: 14, pointerEvents: "auto" }}>
+        <button
+          type="button"
+          style={{ ...bigButton, background: "#2e9e5b", width: 96, height: 96, borderRadius: "50%" }}
+          onPointerDown={(event) => { event.preventDefault(); queueJump(); }}
+        >
+          JUMP
+        </button>
+        <button
+          type="button"
+          style={{
+            ...bigButton, width: 96, height: 96, borderRadius: "50%",
+            background: nearest || fighting ? "#e0684a" : "rgba(90,107,120,0.75)",
+          }}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            if (fighting) input.sprayHeld = true;
+            queueUse();
+          }}
+          onPointerUp={() => { input.sprayHeld = false; }}
+          onPointerCancel={() => { input.sprayHeld = false; }}
+        >
+          {fighting ? "SPRAY" : "USE"}
+        </button>
+      </div>
+
+      {paused && (
+        <Overlay>
+          <h2 style={{ margin: 0 }}>Paused</h2>
+          <p style={{ margin: 0 }}>Land {save.land} of {LAND_MAX}. Money ${save.money}.</p>
+          <button type="button" style={{ ...bigButton, background: "#2e9e5b" }} onClick={() => store.getState().setPaused(false)}>
+            Keep playing
+          </button>
+          <button type="button" style={{ ...bigButton, background: "#38618c" }} onClick={() => { store.getState().setPaused(false); store.getState().setShowChapters(true); }}>
+            Chapters
+          </button>
+          <button type="button" style={{ ...bigButton, background: "#b03a3a" }} onClick={() => store.getState().setConfirmRestart(true)}>
+            Restart Chapters 1 and 2
+          </button>
+        </Overlay>
+      )}
+      {showChapters && <ChapterSelect onClose={() => store.getState().setShowChapters(false)} />}
+      {confirmRestart && (
+        <Overlay>
+          <h2 style={{ margin: 0 }}>Restart from the beginning?</h2>
+          <p style={{ margin: 0 }}>Money, pets, land and chapters reset.</p>
+          <button type="button" style={{ ...bigButton, background: "#b03a3a" }} onClick={() => store.getState().restartChapters()}>
+            Yes, restart
+          </button>
+          <button type="button" style={{ ...bigButton, background: "#2e9e5b" }} onClick={() => store.getState().setConfirmRestart(false)}>
+            Keep playing
+          </button>
+        </Overlay>
+      )}
+    </div>
+  );
+}
+
+function Overlay({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={{
+      position: "absolute", inset: 0, display: "flex", flexDirection: "column",
+      alignItems: "center", justifyContent: "center", gap: 14, padding: 20,
+      background: "rgba(10,24,38,0.72)", color: "#fff", textAlign: "center",
+      pointerEvents: "auto", zIndex: 8,
+    }}>
+      {children}
+    </div>
+  );
+}
+
+function ChapterSelect({ onClose }: { onClose: () => void }) {
+  const save = useGameStore((state) => state.save);
+  const store = useGameStore;
+  const card: React.CSSProperties = {
+    background: "rgba(255,255,255,0.96)", color: "#173042", borderRadius: 18,
+    padding: 16, width: "min(300px, 86vw)", display: "flex", flexDirection: "column", gap: 10,
+  };
+  return (
+    <Overlay>
+      <h2 style={{ margin: 0 }}>Chapters</h2>
+      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center" }}>
+        <div style={card}>
+          <strong>Chapter 1</strong>
+          <span>World, pets, land, bank.</span>
+          <button type="button" style={{ ...bigButton, background: "#2e9e5b" }} onClick={() => store.getState().goToStage("world", [0, 1.2, 6])}>
+            Play
+          </button>
+        </div>
+        <div style={{ ...card, filter: save.ch2Unlocked ? "none" : "grayscale(0.9)", opacity: save.ch2Unlocked ? 1 : 0.75 }}>
+          <strong>Chapter 2 {save.ch2Unlocked ? "" : "(locked)"}</strong>
+          <img src={MODEL_PATHS.chapter2Keyart} alt="Chapter 2 island" style={{ width: "100%", borderRadius: 12 }} />
+          <span>{save.ch2Unlocked ? "Island, lagoon, museum, Monster King." : "Open the bank vault to get the golden key."}</span>
+          <button
+            type="button"
+            disabled={!save.ch2Unlocked}
+            style={{ ...bigButton, background: save.ch2Unlocked ? "#2e9e5b" : "#8a9aa6" }}
+            onClick={() => store.getState().goToStage("island", [0, 1.2, 14])}
+          >
+            {save.ch2Done ? "Replay" : "Start"}
+          </button>
+        </div>
+        <div style={{ ...card, filter: "grayscale(0.9)", opacity: 0.75 }}>
+          <strong>Chapter 3 (locked)</strong>
+          <span>Bujji designs it next. This refactor is its home.</span>
+        </div>
+      </div>
+      <button type="button" style={{ ...bigButton, background: "#b03a3a" }} onClick={() => store.getState().setConfirmRestart(true)}>
+        Restart Chapters 1 and 2
+      </button>
+      <button type="button" style={{ ...bigButton, background: "#38618c" }} onClick={onClose}>
+        Back
+      </button>
+    </Overlay>
+  );
+}
