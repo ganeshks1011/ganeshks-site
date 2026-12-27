@@ -9,7 +9,8 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
 const types = { ".html": "text/html", ".js": "text/javascript", ".webp": "image/webp",
   ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json",
-  ".png": "image/png", ".jpg": "image/jpeg" };
+  ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json",
+  ".avif": "image/avif", ".css": "text/css" };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split("?")[0]);
   if (p === "/") p = "/index.html";
@@ -148,10 +149,18 @@ function check(module, name, pass, detail = "") {
   }));
   check("analytics", "analytics surface present", analytics.debug);
 
-  // assets: atlases loaded for core + needed tiers
-  const assets = await page.evaluate(() => window.__bloom.atlasLoaded);
-  check("assets", "core atlas loaded", Array.isArray(assets) && assets.includes(0),
-    JSON.stringify(assets));
+  // assets: AssetPack manifest bundles via Pixi Assets.loadBundle
+  const assets = await page.evaluate(async () => {
+    const manifest = await (await fetch("assets/manifest.json")).json();
+    return { loaded: window.__bloom.atlasLoaded,
+      bundles: manifest.bundles.map(b => b.name),
+      smart: window.__smartLoad };
+  });
+  check("assets", "preload bundle loaded (core+plants-0)",
+    assets.loaded.includes(0) && assets.loaded.includes(1), JSON.stringify(assets.loaded));
+  check("assets", "manifest has preload+gameplay bundles",
+    assets.bundles.includes("preload") && assets.bundles.includes("gameplay"),
+    assets.bundles.join(","));
 
   // pwa/offline: SW registers, offline reload playable, save intact
   const sw = await page.evaluate(async () => {

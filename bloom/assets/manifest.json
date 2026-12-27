@@ -1,0 +1,138 @@
+{
+  "bundles": [
+    {
+      "name": "default",
+      "assets": []
+    },
+    {
+      "name": "gameplay",
+      "assets": [
+        {
+          "alias": [
+            "gameplay/animals",
+            "animals"
+          ],
+          "src": [
+            "gameplay/animals-YMxgzA@0.5x.png.json",
+            "gameplay/animals-wqDzag.webp.json",
+            "gameplay/animals-n93XAA@0.5x.avif.json",
+            "gameplay/animals-J4ey@0.5x.webp.json",
+            "gameplay/animals-gUChMg.avif.json",
+            "gameplay/animals-c28Piw.png.json"
+          ],
+          "data": {
+            "tags": {
+              "m": true,
+              "tps": true
+            }
+          }
+        },
+        {
+          "alias": [
+            "gameplay/plants-1",
+            "plants-1"
+          ],
+          "src": [
+            "gameplay/plants-1-rcNzew@0.5x.webp.json",
+            "gameplay/plants-1-Me-lag.webp.json",
+            "gameplay/plants-1-Lmcwcg@0.5x.avif.json",
+            "gameplay/plants-1-fmr13w.avif.json",
+            "gameplay/plants-1-e4dLkQ.png.json",
+            "gameplay/plants-1-508Ckw@0.5x.png.json"
+          ],
+          "data": {
+            "tags": {
+              "m": true,
+              "tps": true
+            }
+          }
+        },
+        {
+          "alias": [
+            "gameplay/plants-2",
+            "plants-2"
+          ],
+          "src": [
+            "gameplay/plants-2-Vfgbrg.avif.json",
+            "gameplay/plants-2-O7z2rw.webp.json",
+            "gameplay/plants-2-jSlvCg.png.json",
+            "gameplay/plants-2-H5_wxQ@0.5x.avif.json",
+            "gameplay/plants-2-F5Jygw@0.5x.png.json",
+            "gameplay/plants-2-eTIL4w@0.5x.webp.json"
+          ],
+          "data": {
+            "tags": {
+              "m": true,
+              "tps": true
+            }
+          }
+        },
+        {
+          "alias": [
+            "gameplay/plants-3",
+            "plants-3"
+          ],
+          "src": [
+            "gameplay/plants-3-unwMDQ@0.5x.png.json",
+            "gameplay/plants-3-qRyEHg.webp.json",
+            "gameplay/plants-3-peeFqw.avif.json",
+            "gameplay/plants-3-O3yZEg.png.json",
+            "gameplay/plants-3-n7vVqg@0.5x.webp.json",
+            "gameplay/plants-3-c2gThw@0.5x.avif.json"
+          ],
+          "data": {
+            "tags": {
+              "m": true,
+              "tps": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "preload",
+      "assets": [
+        {
+          "alias": [
+            "preload/core",
+            "core"
+          ],
+          "src": [
+            "preload/core-ztiYLw@0.5x.avif.json",
+            "preload/core-W7b-YA.avif.json",
+            "preload/core-vVtsXQ@0.5x.webp.json",
+            "preload/core-O8zQIA@0.5x.png.json",
+            "preload/core-nYxAqQ.png.json",
+            "preload/core-ls44JA.webp.json"
+          ],
+          "data": {
+            "tags": {
+              "m": true,
+              "tps": true
+            }
+          }
+        },
+        {
+          "alias": [
+            "preload/plants-0",
+            "plants-0"
+          ],
+          "src": [
+            "preload/plants-0-Pk4elA.png.json",
+            "preload/plants-0-p9dIZA@0.5x.webp.json",
+            "preload/plants-0-om33Bg@0.5x.avif.json",
+            "preload/plants-0-8Za1kA@0.5x.png.json",
+            "preload/plants-0-5PLPZQ.avif.json",
+            "preload/plants-0-_elZ0Q.webp.json"
+          ],
+          "data": {
+            "tags": {
+              "m": true,
+              "tps": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

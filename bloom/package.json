@@ -1,10 +1,5 @@
 {
-  "description": "Bloom garden game. Source in src/ (TypeScript); build output index.html + sw.js.",
-  "devDependencies": {
-    "typescript": "^5.7.0",
-    "vite": "^6.0.0",
-    "pixi.js": "^8.2.6"
-  },
+  "description": "Bloom garden game. Vite + TypeScript + PixiJS v8 + AssetPack; source in src/ + raw-assets/, deploy output index.html + bundle/ + assets/ + sw.js.",
   "name": "bloom",
   "private": true,
   "scripts": {
@@ -12,7 +7,17 @@
     "check": "node build.mjs --check",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.sw.json --noEmit",
     "test:e2e": "node tests/e2e.cjs",
-    "dev": "vite"
+    "dev": "vite",
+    "preview": "vite preview"
   },
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "pixi.js": "^8.24.0"
+  },
+  "devDependencies": {
+    "@assetpack/core": "^1.7.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  }
 }

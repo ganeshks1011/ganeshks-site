@@ -7,6 +7,9 @@ import { ISO, gridPoint, cellPoly, cellCentre } from "./index";
 import type { Cell, CropDef, SaveState } from "./index";
 import { ATLAS_FILES, ATLAS_FRAMES, ATLAS_SIZES, PLANT_TIER, frameOf, iconHTML } from "./assets";
 import { SPRITE_FACING, facingForVector, applyFacing, facingScaleX } from "./characters";
+import { PIXI, Assets } from "./garden/pixi";
+import "./styles.css";
+window.PIXI = PIXI; // tests + debug surface
 const cv=document.getElementById('c'),wrap=document.getElementById('wrap');
 
 document.getElementById('coinIcon').innerHTML=iconHTML('coin',30);
@@ -2140,17 +2143,24 @@ function updateGhost(){
  const t=new PIXI.Text({text:label,style:{fontFamily:'system-ui',fontSize:13,fontWeight:'900',fill:0x35241f,stroke:{color:0xf6e5bd,width:4}}});
  t.anchor.set(.5);t.position.set(c[0],c[1]-58);L.ghost.addChild(t)}
 const atlasLoaded={},atlasLoading={};
+const SHEET_NAMES=['core','plants-0','plants-1','plants-2','plants-3','animals'];
+const bundleForSheet=idx=>idx<=1?'preload':'gameplay';
+let assetsReady=null;
+function initAssets(){ // AssetPack manifest: preload + gameplay bundles
+ if(!assetsReady)assetsReady=Assets.init({manifest:'manifest.json',basePath:'assets/'});
+ return assetsReady}
 function loadAtlas(idx){if(atlasLoaded[idx])return Promise.resolve(true);
  if(atlasLoading[idx])return atlasLoading[idx];
- atlasLoading[idx]=new Promise(res=>{const i=new Image();
-  i.onload=()=>{atlasLoaded[idx]=i;
-   if(window.PIXI){const base=PIXI.Texture.from(i);
-    for(const k in ATLAS_FRAMES){const f=ATLAS_FRAMES[k];if(f[0]!==idx)continue;
-     TEX[k]=new PIXI.Texture({source:base.source,frame:new PIXI.Rectangle(f[1],f[2],f[3],f[4])})}}
+ atlasLoading[idx]=(async()=>{try{
+   await initAssets();
+   const bundle=await Assets.loadBundle(bundleForSheet(idx));
+   for(const name of SHEET_NAMES){const sheet=bundle[name];if(!sheet||!sheet.textures)continue;
+    const sheetIdx=SHEET_NAMES.indexOf(name);
+    for(const k in sheet.textures)TEX[k]=sheet.textures[k];
+    atlasLoaded[sheetIdx]=true}
    if(pixiReady){decorSig='';sceneSig='';draw()}
-   res(true)};
-  i.onerror=()=>{delete atlasLoading[idx];res(false)};
-  i.src=ATLAS_FILES[idx]});
+   return true}catch(e){console.error('atlas load failed',idx,e&&e.message);
+   delete atlasLoading[idx];return false}})();
  return atlasLoading[idx]}
 function ensureCropAtlas(k){const t=PLANT_TIER[k];if(t!==undefined)loadAtlas(1+t)}
 function neededTiers(){const need=new Set(window.__needTiers||[0]);
@@ -2162,7 +2172,7 @@ async function cacheDeferredAtlases(){ // atlases fetched before SW control miss
  try{if(!('caches' in window)||!navigator.serviceWorker||!navigator.serviceWorker.controller)return;
   const keys=await caches.keys(),name=keys.find(k=>k.startsWith('bloom-again-'));if(!name)return;
   const cache=await caches.open(name),have=new Set((await cache.keys()).map(r=>new URL(r.url).pathname.split('/').pop()));
-  const want=ATLAS_FILES.filter(f=>!have.has(f));
+  const want=ATLAS_FILES.filter(f=>!have.has(f.split('/').pop()));
   if(want.length)await cache.addAll(want)}catch(e){}}
 function deferRest(){
  // After first playable frame: remaining plant tiers + animals, idle only.
@@ -2171,7 +2181,7 @@ function deferRest(){
  for(let i=1;i<=5;i++)if(!atlasLoaded[i])jobs.push(()=>loadAtlas(i));
  const empty=S.cells.some(c=>c.stage==='empty'||c.stage==='resting');
  if(empty)jobs.push(()=>{if(!picker._built)buildPicker()});
- window.__smartLoad={critical:['atlas-core.webp',...neededTiers().map(t=>'atlas-plants-'+t+'.webp')],
+ window.__smartLoad={critical:['assets/manifest.json','preload bundle'],bundles:['preload','gameplay'],
   deferred:jobs.length,emptyPlots:empty,playableAt:Math.round(performance.now())};
  const step=()=>{const j=jobs.shift();if(!j){window.__smartLoad.deferredDone=true;cacheDeferredAtlases();return}
   Promise.resolve(j()).then(()=>setTimeout(step,60))};
@@ -2223,19 +2233,14 @@ function makePixelSprites(){
   TEX[name]=PIXI.Texture.from(cv2);
   ATLAS_FRAMES[name]=[-1,0,0,cv2.width,cv2.height]}}
 async function initPixi(){
- // Critical path only: core atlas + plant tiers this save shows.
- const tiers=neededTiers();
- await Promise.all([loadAtlas(0),...tiers.map(t=>loadAtlas(1+t))]);
+ // Critical path only: AssetPack preload bundle (core + first tier).
+ await loadAtlas(0);
  window.BloomLoader&&BloomLoader.set(.62,'Growing…');
  app=new PIXI.Application();
- await app.init({canvas:cv,width:VW,height:VH,
+ await app.init({canvas:cv,width:VW,height:VH,manageImports:false,
   resolution:Math.min(devicePixelRatio||1,2),autoDensity:true,
   background:0x849b49,antialias:true,powerPreference:'high-performance'});
  window.BloomLoader&&BloomLoader.set(.8,'Growing…');
- // textures for atlases that arrived before PIXI existed
- for(const idx in atlasLoaded){const base=PIXI.Texture.from(atlasLoaded[idx]);
-  for(const k in ATLAS_FRAMES){const f=ATLAS_FRAMES[k];if(f[0]!=idx)continue;
-   TEX[k]=new PIXI.Texture({source:base.source,frame:new PIXI.Rectangle(f[1],f[2],f[3],f[4])})}}
  L.backdrop=new PIXI.Container();L.forest=new PIXI.Container();
  L.haze=new PIXI.Container();L.world=new PIXI.Container();
  L.grass=new PIXI.Container();L.soil=new PIXI.Container();
@@ -2255,14 +2260,12 @@ async function initPixi(){
  drawNow();requestAnimationFrame(()=>requestAnimationFrame(()=>{
   window.BloomLoader&&BloomLoader.finish();deferRest()}))}
 (function loadPixi(){
- loadAtlas(0);neededTiers().forEach(t=>loadAtlas(1+t));
+ // PixiJS v8 is bundled by Vite (tree-shaken named imports in
+ // garden/pixi.ts); assets come from the AssetPack manifest.
  const fallback=()=>{location.href='index-canvas.html'+location.search};
- const trySrc=(src,next)=>{const sc=document.createElement('script');sc.src=src;
-  sc.onload=()=>{window.BloomLoader&&BloomLoader.set(.38,'Growing…');initPixi().catch(e=>{console.error('pixi init failed',e&&e.message);fallback()})};sc.onerror=next;document.head.appendChild(sc)};
- // vendored same-origin first (cacheable, no CDN dependency), CDN second
- trySrc('pixi.min.js?v=b20261226-27',()=>trySrc(
-  'https://cdn.jsdelivr.net/npm/pixi.js@8.2.6/dist/pixi.min.js',fallback));
- setTimeout(()=>{if(!pixiReady&&!window.PIXI)fallback()},10000)})();
+ window.BloomLoader&&BloomLoader.set(.38,'Growing…');
+ initPixi().catch(e=>{console.error('pixi init failed',e&&e.message);fallback()});
+ setTimeout(()=>{if(!pixiReady)fallback()},15000)})();
 
 setInterval(()=>{if(document.hidden)return;let changed=false;const now=Date.now();
  S.cells.forEach(c=>{if(c.stage==='sprout'&&c.ripeAt&&now>(c.plantedAt||c.ripeAt-CROPS[c.crop].grow)+(c.ripeAt-(c.plantedAt||c.ripeAt-CROPS[c.crop].grow))*.55){c.stage='young';changed=true}
@@ -3570,7 +3573,7 @@ function loadQrCode(){
  if(qrLoadPromise)return qrLoadPromise;
  qrLoadPromise=new Promise((resolve,reject)=>{
   const sc=document.createElement('script');
-  sc.src='qr.js?v=b20261226-27';sc.async=true;
+  sc.src='qr.js?v=b20261226-28';sc.async=true;
   sc.onload=()=>window.qrcode?resolve(window.qrcode):reject(new Error('QR unavailable'));
   sc.onerror=()=>reject(new Error('QR unavailable'));
   document.head.appendChild(sc)});
@@ -3783,7 +3786,7 @@ document.getElementById('postcardCopyBtn').onclick=()=>{
 // ---- retention: install, requests, sharing, choices ----
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 async function requestPersistentStorage(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}}
-const BLOOM_BUILD='b20261226-27';
+const BLOOM_BUILD='b20261226-28';
 // Gift/visit links: social crawlers see static OG above (hash never reaches
 // server); after load, retitle for the in-browser share sheet.
 (()=>{const h=location.hash;const set=(t,d)=>{document.title=t;
@@ -3793,7 +3796,7 @@ const BLOOM_BUILD='b20261226-27';
  else if(h.startsWith('#visit='))set('Visit my garden: Bloom','Come and see the garden. Leave pollen for a flower.');})();
 // Animated favicon pauses while tab hidden (static PNG), resumes on return.
 document.addEventListener('visibilitychange',()=>{const f=document.getElementById('faviconSvg');if(!f)return;
- f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-27'});window.__bloomBuild=BLOOM_BUILD;
+ f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261226-28'});window.__bloomBuild=BLOOM_BUILD;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
  // A new service worker taking control means a new build is live: save, then
  // reload once so an open tab / resumed PWA never sits on stale UI.
