@@ -1,0 +1,89 @@
+// Animal sprite drawing + ghost-cell highlight.
+// Extracted from legacy main.ts (build b20261226-30 refactor): props are
+// the shared BloomContext, events flow through ctx functions, destroy()
+// removes listeners registered via ctx.listen. Behaviour preserved.
+import type { BloomContext, BloomModule } from "../app/context";
+import { cellPoly as cellPoly__raw, cellCentre as cellCentre__raw } from "../index";
+const cellPoly: any = cellPoly__raw;
+const cellCentre: any = cellCentre__raw;
+import { ATLAS_FRAMES as ATLAS_FRAMES__raw } from "../assets";
+const ATLAS_FRAMES: any = ATLAS_FRAMES__raw;
+import { PIXI as PIXI__raw } from "../garden/pixi";
+const PIXI: any = PIXI__raw;
+import { CROPS as CROPS__raw, needsText as needsText__raw } from "../plants/catalog";
+const CROPS: any = CROPS__raw;
+const needsText: any = needsText__raw;
+import { ANIMALS as ANIMALS__raw, GAIT as GAIT__raw } from "./catalog";
+const ANIMALS: any = ANIMALS__raw;
+const GAIT: any = GAIT__raw;
+import { createAnimalView as createAnimalView__raw } from "./components/Animal";
+const createAnimalView: any = createAnimalView__raw;
+
+export function registerAnimalRender(ctx: BloomContext): void {
+ctx.drawAnimals = function drawAnimals(g?: any,now?: any,b?: any,decor?: any,pondDecor?: any,sakura?: any,flowers?: any){
+ const z=ctx.S.cam.z;
+ ctx.updateAnimalPresence(now,false);
+ for(const cfg of ANIMALS){
+  let av=ctx.L.animalSprites&&ctx.L.animalSprites[cfg.kind];
+  const hide=()=>{if(av)av.view.visible=false};
+  if(!ctx.animalAttraction(cfg).present){hide();continue}
+  if(cfg.kind==='frog'&&!pondDecor){hide();continue}
+  const a=ctx.animalSpot(cfg,now,b,pondDecor,decor);
+  const[spx,spy]=ctx.toScreen(a.x,a.y);
+  if(spx<-110||spx>ctx.VW+110||spy<-110||spy>ctx.VH+110){hide();continue}
+  const walk=a.state==='walk',sleep=a.state==='sleep',sniff=a.state==='sniff';
+  const pose=sleep?'sleep':walk?(Math.floor(now/260+cfg.phase*9)%2?'walk2':'walk1'):'idle';
+  const name=cfg.kind==='dog'?'dog_'+pose:'animal_'+cfg.kind+'_'+pose;
+  if(!ctx.TEX[name]){hide();continue}
+  const fr=ATLAS_FRAMES[name];
+  const targetW=(cfg.kind==='deer'?54:cfg.kind==='frog'?36:48)*cfg.scale;
+  const bob=a.speed>14?Math.abs(Math.sin(a.gait))*(GAIT[cfg.kind]||GAIT.cat).bob*z:(sleep?Math.sin(now/900)*.7*z:0);
+  const squash=sniff?0.94:(a.speed>14?1+Math.sin(a.gait*2)*.035:1);
+  if(!av){av=createAnimalView(ctx.TEX,{kind:cfg.kind,pose,face:a.face,scale:cfg.scale,x:spx,y:spy});
+   ctx.L.animalSprites[cfg.kind]=av;ctx.L.animals.addChild(av.view)}
+  av.view.visible=true;
+  av.update({kind:cfg.kind,pose,face:a.face,scale:cfg.scale,x:spx,y:spy+4*z,
+   bob,width:targetW*z,squash,
+   lean:sniff?0.06:(a.speed>14?Math.sin(a.gait)*(GAIT[cfg.kind]||GAIT.cat).lean+a.vx*.0004*a.face:0)});
+  const u=z*cfg.scale;
+  g.ellipse(spx,spy+4*z,targetW*z*.42,5.5*z).fill({color:0x1f2f29,alpha:.22});
+  const nearBoy=ctx.boy&&Math.hypot(ctx.boy.x-a.x,ctx.boy.y-a.y)<95;
+  if(sleep){const zz=1+Math.sin(now/700)*.15,top=spy-targetW*z*fr[4]/fr[3];
+   g.circle(spx+20*a.face*z,top-4*z,3*zz*z).stroke({width:1.6*z,color:0x264653,alpha:.75});
+   g.circle(spx+28*a.face*z,top-13*z,4.2*zz*z).stroke({width:1.6*z,color:0x264653,alpha:.55})}
+  if(['cat','frog','deer','tanuki','dog'].includes(cfg.kind)){
+   const sy=spy-(cfg.kind==='deer'?86:64)*u;
+   g.poly([spx,sy-8*u,spx+7*u,sy-5*u,spx+7*u,sy+3*u,spx,sy+9*u,spx-7*u,sy+3*u,spx-7*u,sy-5*u])
+    .fill({color:0x7ba23f,alpha:.92}).stroke({width:1.6*u,color:0x1f150f,alpha:.85});
+   g.poly([spx-3.4*u,sy,spx-1*u,sy+3*u,spx+3.8*u,sy-3.4*u])
+    .stroke({width:2*u,color:0xfff8e6,alpha:.95})}
+  if(nearBoy&&!sleep){const hy=spy-(cfg.kind==='deer'?72:52)*u+Math.sin(now/300)*2;
+   g.circle(spx-4*u,hy,4.4*u).fill({color:0xf28ba8,alpha:.95});
+   g.circle(spx+4*u,hy,4.4*u).fill({color:0xf28ba8,alpha:.95});
+   g.poly([spx-7.6*u,hy+2*u,spx+7.6*u,hy+2*u,spx,hy+11*u]).fill({color:0xf28ba8,alpha:.95})}
+ }
+ ctx.drawPests(g,now)};
+ctx.updateGhost = function updateGhost(){
+ if(!ctx.pixiReady||!ctx.L.ghost)return;
+ ctx.L.ghost.removeChildren();
+ if(!ctx.armedSeed||!ctx.ghostCell)return;
+ const cell=ctx.S.cells[ctx.ghostCell];
+ if(!cell||(cell.stage!=='empty'&&cell.stage!=='resting')||!ctx.canPlant(cell,ctx.armedSeed).ok)return;
+ const c=cellCentre(cell),sp=ctx.sprite(CROPS[ctx.armedSeed].sprite,56);
+ sp.alpha=.55;sp.position.set(c[0],c[1]+19);ctx.L.ghost.addChild(sp);
+ const ring: any=new PIXI.Graphics();
+ ring.poly(cellPoly(cell.col,cell.row).flat()).stroke({width:3,color:0xffffff,alpha:.8});
+ ctx.L.ghost.addChild(ring);
+ const nb=ctx.neighbours(cell).filter((x?: any)=>x.crop);
+ const ac=CROPS[ctx.armedSeed];
+ const label=ac.needs?needsText(ac):ctx.SOFT_COND.includes(ac.cond)
+  ?(ctx.conditionMetFor(cell,ctx.armedSeed)?'\u2713 Bonus here':'Slower here')
+  :ctx.conditionMetFor(cell,ctx.armedSeed)?'Bonus here':nb.length?('Beside '+[...new Set(nb.map((x?: any)=>CROPS[x.crop].name))].slice(0,2).join(' + ')):'Open soil';
+ const t: any=new PIXI.Text({text:label,style:{fontFamily:'system-ui',fontSize:13,fontWeight:'900',fill:0x35241f,stroke:{color:0xf6e5bd,width:4}}});
+ t.anchor.set(.5);t.position.set(c[0],c[1]-58);ctx.L.ghost.addChild(t)};
+}
+
+export function initAnimalRender(ctx: BloomContext): BloomModule {
+ctx.ghostCell = null;
+  return { destroy: () => ctx.destroyListeners("characters/animalRender") };
+}

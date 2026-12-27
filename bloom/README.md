@@ -11,9 +11,10 @@ Play: https://ganeshks.com/bloom/
 Vite + TypeScript (strict) + PixiJS v8 + AssetPack.
 
 - `src/` — game source. `src/index.html` is the Vite entry,
-  `src/main.ts` the legacy game module (typed and split into
-  feature modules incrementally), `src/garden/pixi.ts` the
-  tree-shaken PixiJS v8 imports (`manageImports:false`).
+  `src/main.ts` bootstrap/wiring only (~125 lines) over small
+  feature modules sharing `src/app/context.ts` (`BloomContext`),
+  `src/garden/pixi.ts` the tree-shaken PixiJS v8 imports
+  (`manageImports:false`).
 - `raw-assets/` — source sprites with AssetPack tags:
   `preload{m}` (core + first plant tier, critical) and
   `gameplay{m}` (later tiers + animals, deferred), each sheet a
@@ -49,7 +50,8 @@ regenerates `src/assets/atlas.generated.ts` and
 GitHub Pages serves this folder directly, so deploy output is
 committed; `dist/`, `public/assets/` and `node_modules/` are not.
 
-Deploy: bump the `bYYYYMMDD-N` build tag in `src/main.ts`,
+Deploy: bump the `bYYYYMMDD-N` build tag in
+`src/pwa/retention.ts`, `src/save/sharePostcard.ts`,
 `src/index.html` and `src/sw.ts`, rebuild, typecheck, e2e, commit
 only Bloom files (staged explicitly), push, verify live.
 

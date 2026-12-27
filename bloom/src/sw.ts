@@ -3,7 +3,7 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 // BLOOM service worker. Bump BUILD (and BLOOM_BUILD in index.html)
 // on every deploy: a changed sw.js is what triggers the update flow, and the
 // page reloads itself once when the new worker takes control.
-const BUILD: string = 'b20261226-29';
+const BUILD: string = 'b20261226-30';
 const CACHE = 'bloom-again-' + BUILD;
 // Critical only: page, renderer, core atlas, first plant tier, manifest.
 // Other plant tiers, animals, big icons and og-image are deferred: the page

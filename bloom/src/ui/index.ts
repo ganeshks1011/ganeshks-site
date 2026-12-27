@@ -17,3 +17,15 @@ export { createZoomControls, updateZoomControls } from "./components/ZoomControl
 export type SheetId =
   | "picker" | "plant" | "menu" | "gardens" | "market" | "level"
   | "next" | "land" | "postcard" | "load" | "request";
+
+// Orchestration modules extracted from legacy main.ts (b20261226-30):
+// register functions on BloomContext, init in order, destroy listeners.
+export { registerMarketSheet, initMarketSheet } from "./marketSheet";
+export { registerModeHud, initModeHud } from "./modeHud";
+export { registerToastMusic, initToastMusic } from "./toastMusic";
+export { registerSheets, initSheets } from "./sheets";
+export { registerPlantSheet, initPlantSheet } from "./plantSheet";
+export { registerLandSheet, initLandSheet } from "./landSheet";
+export { registerOrderDaily, initOrderDaily } from "./orderDaily";
+export { registerSeedIcons, initSeedIcons } from "./seedIcons";
+export { registerSeedPicker, initSeedPicker } from "./seedPicker";

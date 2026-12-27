@@ -27,7 +27,8 @@ on-device save format are contracts that refactors must not break.
 | `src/garden/pixi.ts` | PixiJS v8 named imports, tree-shaken, manageImports off | — |
 | `raw-assets/` | Source sprites, AssetPack `{m}` bundles + `{tps}` atlases | `.assetpack.mjs` |
 | `src/types.ts` | Shared types; save shape is a compatibility contract | `src/index.ts` |
-| `src/main.ts` | Legacy game logic not yet split (typed incrementally) | — |
+| `src/main.ts` | Bootstrap/wiring only (~125 lines): create context, register + init modules | `app/context.ts` |
+| `src/input/` | Pointer/touch gestures, pan/pinch/tap hit testing | `input/index.ts` |
 | `src/styles.css` | All styles (Vite CSS bundle) | — |
 | `src/index.html` | Vite entry page: loader, HUD/sheet DOM | — |
 
@@ -42,12 +43,28 @@ BuySign, WaterPlot, DecorSprite, Indicator, SpriteFactory),
 `ui/components/` (CoinPill, LevelBadge, MarketBadge, SeedButton,
 ModeBelt, BulkButton, Toast, BottomSheet/SheetController, SeedCard,
 SeedDetail, SeedTray, MenuGrid, ZoomControls), `scenes/GardenScene.ts`.
-`src/main.ts` (legacy `@ts-nocheck`, ~3.5k lines) still orchestrates
-game actions, input, camera, sheets content, postcard/save-file UI
-and ambient systems; it composes the extracted components and pure
-modules. It shrinks as sections move behind boundaries, behaviour
-preserved each step. Do not claim the split is complete while
-`main.ts` orchestration remains.
+Build b20261226-30 split the remaining legacy orchestration out of
+`main.ts` (3,535 lines, `@ts-nocheck`) into 31 small modules, each
+exporting `registerX(ctx)` / `initX(ctx): BloomModule` through its
+feature `index.ts`: app/viewport, game/progression, save/store,
+ui/marketSheet, ui/modeHud, ui/toastMusic, garden/camera,
+garden/render, characters/boyController, garden/sceneSync,
+systems/ambient, characters/animalController,
+systems/pestController, characters/animalRender, app/pixiBoot,
+game/actions, game/bulk, ui/sheets, ui/plantSheet, ui/landSheet,
+ui/orderDaily, ui/seedIcons, ui/seedPicker, input/gestures,
+save/sharePostcard, pwa/retention, game/requests, save/saveFile,
+save/gardensUi, app/hashLinks, app/debugSurface. `main.ts` is now
+bootstrap/wiring only; there is no `@ts-nocheck` in `src/` and
+strict typecheck is zero. Modules share one `BloomContext`
+(`src/app/context.ts`): register phase installs all functions
+(hoisting equivalent), init phase runs in original order, so
+behaviour/save/offline contracts are preserved. Context members
+are explicit `any` at that boundary until each feature's types
+are tightened; `destroy()` removes listeners registered via
+`ctx.listen`. One pre-existing bug was fixed in passing: the seed
+tray More button referenced undefined `ci/sx/sy`; it now reopens
+for the picker's current cell.
 
 ## Component contract
 
@@ -144,7 +161,8 @@ npm run test:components # component gallery visual matrix + screenshots
   precache.generated.ts`): Vite bundle + `assets/manifest.json` +
   preload sheets + favicon/manifest. Gameplay bundle runtime-caches
   when idle-loaded, so offline works after the first online visit.
-- Every deploy bumps the build tag (`bYYYYMMDD-N`) in `src/main.ts`,
+- Every deploy bumps the build tag (`bYYYYMMDD-N`) in
+  `src/pwa/retention.ts`, `src/save/sharePostcard.ts`,
   `src/index.html` and `src/sw.ts` together, then rebuilds, runs
   typecheck + e2e, commits only Bloom files staged explicitly
   (never `git add -A`), pushes, and verifies live MD5 + SW build.

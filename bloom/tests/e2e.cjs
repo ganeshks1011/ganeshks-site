@@ -41,6 +41,10 @@ function check(module, name, pass, detail = "") {
   const app = await page.evaluate(() => ({ build: window.__bloomBuild, title: document.title }));
   check("app", "loads with build tag", /^b\d{8}-\d+$/.test(app.build || ""), app.build);
   check("app", "no page errors", errs.length === 0, errs.join("; "));
+  const mods = await page.evaluate(() => window.__bloomModules || []);
+  check("app", "orchestration modules registered", mods.length >= 31 &&
+    mods.includes("game/actions") && mods.includes("input/gestures") &&
+    mods.includes("save/sharePostcard"), mods.join(","));
 
   // game: state, plant/water/harvest/buy loop in isolated garden
   const game = await page.evaluate(() => {

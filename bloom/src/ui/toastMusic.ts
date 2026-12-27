@@ -1,0 +1,120 @@
+// Toast aggregation, hint, buzz, procedural music wiring.
+// Extracted from legacy main.ts (build b20261226-30 refactor): props are
+// the shared BloomContext, events flow through ctx functions, destroy()
+// removes listeners registered via ctx.listen. Behaviour preserved.
+import type { BloomContext, BloomModule } from "../app/context";
+import { ProceduralMusic as ProceduralMusic__raw } from "../systems/audio";
+const ProceduralMusic: any = ProceduralMusic__raw;
+import { updateToast as updateToast__raw, toastIconFor as toastIconFor__raw, toastPriority as toastPriority__raw } from "./components/Toast";
+const updateToast: any = updateToast__raw;
+const toastIconFor: any = toastIconFor__raw;
+const toastPriority: any = toastPriority__raw;
+
+export function registerToastMusic(ctx: BloomContext): void {
+ctx.toastIcon = function toastIcon(t?: any){return toastIconFor(t)};
+ctx.showToastNow = function showToastNow(t?: any,icon?: any,aria?: any,holdMs?: any){
+ const e=(document.getElementById('toast') as any);
+ updateToast(e,{text:t,icon:icon||ctx.toastIcon(t),ariaLabel:aria||t,shown:true});
+ ctx.toastBusy=true;
+ ctx.toastLastText=t;ctx.toastLastAt=Date.now();
+ (document.getElementById('hint') as any).style.opacity=0;
+ clearTimeout(ctx.toastHideTimer);
+ ctx.toastHideTimer=setTimeout(ctx.hideToast,holdMs||1500)};
+ctx.hideToast = function hideToast(){
+ const e=(document.getElementById('toast') as any);
+ e.classList.remove('show');ctx.toastBusy=false;ctx.toastAgg=null;ctx.toastLockUntil=0};
+ctx.aggText = function aggText(a?: any){
+ const total=a.planted+a.watered+a.harvested+a.ripe;
+ if(total===1&&a.detail)return a.detail;
+ const parts: any=[];
+ if(a.planted)parts.push(a.planted+' planted');
+ if(a.watered)parts.push(a.watered+' watered');
+ if(a.harvested)parts.push(a.harvested+' harvested');
+ if(a.ripe)parts.push(a.ripe+' ripe');
+ if(a.coins)parts.push('+'+a.coins+' coins');
+ return parts.join(' \u00b7 ')};
+ctx.aggIcon = function aggIcon(a?: any){
+ return a.harvested?'basket':a.watered?'droplet':a.ripe&&!a.planted?'basket':'sakura_sprout'};
+ctx.actionToast = function actionToast(kind?: any,n?: any,coins?: any,detail?: any){
+ const now=Date.now();
+ if(!ctx.toastAgg||now-ctx.toastAgg.lastAt>2600||now-ctx.toastAgg.firstAt>5000)
+  ctx.toastAgg={planted:0,watered:0,harvested:0,ripe:0,coins:0,detail:'',lastAt:now,firstAt:now};
+ ctx.toastAgg[kind]+=n||1;ctx.toastAgg.coins+=coins||0;
+ if(detail)ctx.toastAgg.detail=detail;
+ ctx.toastAgg.lastAt=now;
+ const text=ctx.aggText(ctx.toastAgg);
+ if(now<ctx.toastLockUntil){
+  // a high-priority toast is holding; show the aggregate right after,
+  // still fresh, instead of queueing stale messages behind it
+  clearTimeout(ctx.toastPendingTimer);
+  ctx.toastPendingTimer=setTimeout(()=>{
+   if(ctx.toastAgg&&Date.now()-ctx.toastAgg.lastAt<4000)
+    ctx.showToastNow(ctx.aggText(ctx.toastAgg),ctx.aggIcon(ctx.toastAgg),null,1900);
+   else ctx.toastAgg=null},ctx.toastLockUntil-now+30);
+  return}
+ ctx.showToastNow(text,ctx.aggIcon(ctx.toastAgg),null,1400)};
+ctx.toast = function toast(t?: any,icon?: any,aria?: any,opts?: any){
+ const pri=(opts&&opts.priority)||toastPriority(t),now=Date.now();
+ if(pri==='low'){
+  if(ctx.toastBusy&&now<ctx.toastLockUntil)return; // never interrupt, never queue stale
+  if(ctx.toastAgg&&now-ctx.toastAgg.lastAt<2600){
+   if(/ripe/i.test(t))ctx.actionToast('ripe',1,0,t);return} // animal notes drop, never fold as ripe
+  if(ctx.toastBusy)return;
+  ctx.toastAgg={planted:0,watered:0,harvested:0,ripe:1,coins:0,detail:t,lastAt:now,firstAt:now};
+  ctx.showToastNow(t,icon,aria,1800);return}
+ if(t===ctx.toastLastText&&now-ctx.toastLastAt<900&&ctx.toastBusy)return; // same note, already up
+ clearTimeout(ctx.toastPendingTimer);
+ if(pri==='high'){
+  const agg=ctx.toastAgg&&now-ctx.toastAgg.lastAt<2600?ctx.toastAgg:null;
+  ctx.toastAgg=null;ctx.toastLockUntil=now+1300;
+  ctx.showToastNow(t,icon,aria,1900);
+  if(agg){ctx.toastAgg=agg;clearTimeout(ctx.toastPendingTimer);
+   ctx.toastPendingTimer=setTimeout(()=>{
+    if(ctx.toastAgg===agg&&Date.now()-agg.lastAt<5000)
+     ctx.showToastNow(ctx.aggText(agg),ctx.aggIcon(agg),null,1900);
+    else if(ctx.toastAgg===agg)ctx.toastAgg=null},1330)}
+  return}
+ if(now<ctx.toastLockUntil){clearTimeout(ctx.toastPendingTimer);
+  ctx.toastPendingTimer=setTimeout(()=>ctx.showToastNow(t,icon,aria,1500),ctx.toastLockUntil-now+30);return}
+ ctx.toastAgg=null;ctx.toastLockUntil=0;
+ ctx.showToastNow(t,icon,aria,1500)};
+ctx.hint = function hint(t?: any){const e=(document.getElementById('hint') as any),seq=++ctx.hintSeq;e.textContent=t;
+ if(ctx.toastBusy){clearTimeout(e._t);
+  e._t=setTimeout(()=>{if(seq===ctx.hintSeq)ctx.hint(t)},900);return}
+ e.style.opacity=1;clearTimeout(e._t);
+ e._t=setTimeout(()=>{if(seq===ctx.hintSeq)e.style.opacity=0},5200)};
+ctx.clearToast = function clearToast(){clearTimeout(ctx.toastHideTimer);clearTimeout(ctx.toastPendingTimer);
+ ctx.hideToast();ctx.hintSeq++;
+ const e=(document.getElementById('hint') as any);clearTimeout(e._t);e.style.opacity=0};
+ctx.buzz = function buzz(ms?: any){try{if(navigator.vibrate)navigator.vibrate(ms||12)}catch(e: any){}};
+ctx.pluck = function pluck(f?: any){ctx.music.pluck(f)};
+ctx.startMusic = function startMusic(){ctx.music.start()};
+ctx.stopMusic = function stopMusic(){ctx.music.stop()};
+ctx.syncMusicUI = function syncMusicUI(){const b=(document.getElementById('musicBtn') as any);
+ if(b){b.setAttribute('aria-pressed',ctx.musicOn?'true':'false');
+  const sl=(document.getElementById('musicSlash') as any);if(sl)sl.style.display=ctx.musicOn?'none':'';
+  b.style.opacity=ctx.musicOn?'1':'.55'}
+ const m=(document.getElementById('musicMenuBtn') as any);
+ if(m){m.textContent='Music '+(ctx.musicOn?'On':'Off');
+  m.setAttribute('aria-pressed',ctx.musicOn?'true':'false')}};
+ctx.setMusic = function setMusic(on?: any){ctx.musicOn=on;ctx.music.setOn(on);
+ ctx.syncMusicUI();
+ ctx.toast(on?'Music on':'Music off','lantern')};
+}
+
+export function initToastMusic(ctx: BloomContext): BloomModule {
+ctx.toastBusy = false;
+ctx.toastAgg = null;
+ctx.toastLockUntil = 0;
+ctx.toastHideTimer = null;
+ctx.toastPendingTimer = null;
+ctx.toastLastText = '';
+ctx.toastLastAt = 0;
+ctx.hintSeq = 0;
+ctx.music = new ProceduralMusic();
+ctx.musicOn = ctx.music.on;
+ctx.listen(document, 'pointerdown',()=>{document.body.classList.remove('kbd');if(ctx.musicOn&&!ctx.music.started)ctx.startMusic()},{once:false});
+ctx.listen(document, 'keydown',(e?: any)=>{if(e.key==='Tab')document.body.classList.add('kbd')});
+ctx.listen(document, 'touchstart',()=>{if(ctx.musicOn&&!ctx.music.started)ctx.startMusic()},{passive:true});
+  return { destroy: () => ctx.destroyListeners("ui/toastMusic") };
+}

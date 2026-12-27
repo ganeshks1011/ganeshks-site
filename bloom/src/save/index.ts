@@ -12,3 +12,10 @@ export interface SaveEnvelope {
   app: string; kind: "bloom-save"; version: number; savedAt: string;
   gardenName: string; plots: number; coins: number; state: SaveState;
 }
+
+// Orchestration modules extracted from legacy main.ts (b20261226-30):
+// register functions on BloomContext, init in order, destroy listeners.
+export { registerSaveStore, initSaveStore } from "./store";
+export { registerSharePostcard, initSharePostcard } from "./sharePostcard";
+export { registerSaveFile, initSaveFile } from "./saveFile";
+export { registerGardensUi, initGardensUi } from "./gardensUi";

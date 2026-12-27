@@ -1,0 +1,30 @@
+// Viewport size, resize wiring, coin icon.
+// Extracted from legacy main.ts (build b20261226-30 refactor): props are
+// the shared BloomContext, events flow through ctx functions, destroy()
+// removes listeners registered via ctx.listen. Behaviour preserved.
+import type { BloomContext, BloomModule } from "./context";
+import { iconHTML as iconHTML__raw } from "../assets";
+const iconHTML: any = iconHTML__raw;
+import { PIXI as PIXI__raw } from "../garden/pixi";
+const PIXI: any = PIXI__raw;
+
+export function registerViewport(ctx: BloomContext): void {
+ctx.resize = function resize(){ctx.DPR=Math.min(devicePixelRatio||1,2);ctx.VW=ctx.wrap.clientWidth;ctx.VH=ctx.wrap.clientHeight;ctx.safeBandCache=null;if(window.__pixiResize)window.__pixiResize();ctx.draw()};
+}
+
+export function initViewport(ctx: BloomContext): BloomModule {
+window.PIXI = PIXI;
+ctx.cv = (document.getElementById('c') as any);
+ctx.wrap = (document.getElementById('wrap') as any);
+(document.getElementById('coinIcon') as any).innerHTML=iconHTML('coin',30);
+ctx.VW = 390;
+ctx.VH = 844;
+ctx.DPR = 1;
+ctx.safeBandCache = null;
+ctx.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+ctx.listen(window, 'resize',ctx.resize);
+ctx.listen(window, 'orientationchange',()=>setTimeout(ctx.resize,60));
+ctx.listen(window, 'load',ctx.resize);
+if(window.visualViewport)ctx.listen(visualViewport, 'resize',ctx.resize);
+  return { destroy: () => ctx.destroyListeners("app/viewport") };
+}

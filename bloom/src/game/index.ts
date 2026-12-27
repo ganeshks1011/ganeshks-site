@@ -9,3 +9,10 @@ export type GameAction =
   | { type: "buyPlot" }
   | { type: "clearPlot"; cellIndex: number };
 export type GameReducer = (state: SaveState, action: GameAction) => SaveState;
+
+// Orchestration modules extracted from legacy main.ts (b20261226-30):
+// register functions on BloomContext, init in order, destroy listeners.
+export { registerProgression, initProgression } from "./progression";
+export { registerGameActions, initGameActions } from "./actions";
+export { registerBulkActions, initBulkActions } from "./bulk";
+export { registerRequests, initRequests } from "./requests";

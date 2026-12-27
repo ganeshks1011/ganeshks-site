@@ -17,3 +17,9 @@ export {
   createDropletBadge, drawProgressPetals, createRipeGlow,
   createHarvestPips, createPestWarning,
 } from "./components/Indicator";
+
+// Orchestration modules extracted from legacy main.ts (b20261226-30):
+// register functions on BloomContext, init in order, destroy listeners.
+export { registerCamera, initCamera } from "./camera";
+export { registerGardenRender, initGardenRender } from "./render";
+export { registerSceneSync, initSceneSync } from "./sceneSync";

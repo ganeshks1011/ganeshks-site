@@ -1,0 +1,166 @@
+// Entity build, scene sync, draw loop, Pixi ticker.
+// Extracted from legacy main.ts (build b20261226-30 refactor): props are
+// the shared BloomContext, events flow through ctx functions, destroy()
+// removes listeners registered via ctx.listen. Behaviour preserved.
+import type { BloomContext, BloomModule } from "../app/context";
+import { cellPoly as cellPoly__raw, cellCentre as cellCentre__raw } from "../index";
+const cellPoly: any = cellPoly__raw;
+const cellCentre: any = cellCentre__raw;
+import { CROPS as CROPS__raw } from "../plants/catalog";
+const CROPS: any = CROPS__raw;
+import { cellType as cellType__raw } from "../state/land";
+const cellType: any = cellType__raw;
+import { createWaterPlot as createWaterPlot__raw } from "./components/WaterPlot";
+const createWaterPlot: any = createWaterPlot__raw;
+import { createDecorSprite as createDecorSprite__raw } from "./components/DecorSprite";
+const createDecorSprite: any = createDecorSprite__raw;
+import { drawProgressPetals as drawProgressPetals__raw } from "./components/Indicator";
+const drawProgressPetals: any = drawProgressPetals__raw;
+
+export function registerSceneSync(ctx: BloomContext): void {
+ctx.buildEntities = function buildEntities(){
+ ctx.L.entities.removeChildren();ctx.animCrops=[];ctx.progressRings=[];ctx.ambientDecor=[];ctx.dropletBadges=[];
+ const _fp=ctx.frontierPos();
+ const _np=ctx.nameSignPos();
+ ctx.decorList().forEach(([name,x,y,w]: any)=>{
+  if(name==='pond'&&ctx.S.cells.some((c?: any)=>cellType(c)==='pond'))return;
+  if(Math.abs(x-_fp[0])<ctx.signWidth()/2+54&&y>_fp[1]-6&&y<_fp[1]+150)return;
+  if(Math.abs(x-_np[0])<ctx.nameSignWidth()/2+w*.4&&y>_np[1]-70&&y<_np[1]+64)return;
+  const cont=createDecorSprite({name,x,y,width:w},ctx.spriteMaker).view;
+  ctx.L.entities.addChild(cont);
+  if(name==='bamboo')ctx.ambientDecor.push({cont,phase:x*.01,amp:.012});
+  if(name==='sakura_tree')ctx.ambientDecor.push({cont,phase:1.3,amp:.006})});
+ ctx.S.cells.forEach((cell?: any)=>{const ct=cellType(cell);
+  if(ct==='pond'||ct==='paddy')ctx.L.entities.addChild(createWaterPlot(cell,ct,ctx.spriteMaker).view);
+  if(cell.stage!=='empty')ctx.L.entities.addChild(ctx.cropContainer(cell))});
+ ctx.L.entities.addChild(ctx.nameSignContainer());ctx.L.entities.addChild(ctx.signContainer());ctx.ensureBoy()};
+ctx.syncScene = function syncScene(force?: any){
+ if(!ctx.pixiReady)return;
+ const sig=ctx.S.cells.map((c?: any)=>[c.col,c.row,c.crop,c.stage,cellType(c),c.watered?1:0].join(':')).join('|')+
+  '#'+ctx.selected+'#'+ctx.price()+'#'+ctx.gardenName()+'#'+(typeof ctx.armedSeed!=='undefined'?ctx.armedSeed:'')+
+  '#'+(typeof ctx.boyMode!=='undefined'?ctx.boyMode:'')+'#'+(ctx.reveal?ctx.reveal.col+','+ctx.reveal.row:'');
+ if(force||sig!==ctx.sceneSig){ctx.sceneSig=sig;
+  ctx.L.soil.removeChildren();ctx.L.soil.addChild(ctx.soilGraphics());ctx.buildEntities()}
+ const dsig=ctx.S.cells.length+'#'+ctx.VW+'x'+ctx.VH;
+ if(force||dsig!==ctx.decorSig){ctx.decorSig=dsig;ctx.buildGrass();ctx.buildEntities()}};
+ctx.draw = function draw(){if(ctx.drawQueued)return;ctx.drawQueued=true;
+ requestAnimationFrame(()=>{ctx.drawQueued=false;ctx.drawNow()})};
+ctx.drawNow = function drawNow(){if(!ctx.VW)return;ctx.syncScene(false);ctx.syncHUD();ctx.syncZoomBtns();
+ // Pixi's ticker renders every frame; an explicit render here made every
+ // action/camera frame render twice. Only render if the ticker is stopped.
+ if(ctx.app&&ctx.pixiReady&&!ctx.app.ticker.started)ctx.app.renderer.render(ctx.app.stage)};
+ctx.pixiTick = function pixiTick(ticker?: any){
+ const now=Date.now();ctx.syncScene(false);
+ if(ctx.camTarget){ctx.S.cam.x+=(ctx.camTarget.x-ctx.S.cam.x)*.22;ctx.S.cam.y+=(ctx.camTarget.y-ctx.S.cam.y)*.22;
+  ctx.S.cam.z+=(ctx.camTarget.z-ctx.S.cam.z)*.22;
+  if(Math.abs(ctx.camTarget.x-ctx.S.cam.x)<.6&&Math.abs(ctx.camTarget.y-ctx.S.cam.y)<.6&&
+     Math.abs(ctx.camTarget.z-ctx.S.cam.z)<.005){ctx.S.cam={...ctx.camTarget};ctx.camTarget=null}}
+ ctx.horizonY=0;
+ {const hb=(document.getElementById('homeBtn') as any);const far=Math.hypot(ctx.S.cam.x-ctx.homeCam.x,ctx.S.cam.y-ctx.homeCam.y)*ctx.S.cam.z>70;const disp=(far||ctx.S.cells.length>=16)?'block':'none';if(hb.style.display!==disp)hb.style.display=disp;
+  const ph=(document.getElementById('panHint') as any);
+  if(ph){if(ctx.panSeenCache===null){try{ctx.panSeenCache=!!(localStorage.getItem('bloom-pan-seen') as any)}catch(e: any){ctx.panSeenCache=false}}
+   ph.classList.toggle('show',ctx.S.cells.length>=16&&!ctx.panSeenCache&&!ctx.toastBusy&&
+    !document.body.classList.contains('picker-open')&&!document.body.classList.contains('sheet-open'))}}
+ ctx.L.world.position.set(ctx.VW/2,ctx.VH*.52);ctx.L.world.pivot.set(ctx.S.cam.x,ctx.S.cam.y);
+ ctx.L.world.scale.set(ctx.S.cam.z);ctx.updateBoy(ticker.deltaMS);
+ // Signs keep a capped screen size and stay inside the safe band
+ // (below HUD/toast, above bottom controls) at any zoom or pan.
+ {const band=ctx.safeBand(),z=ctx.S.cam.z;
+  const ns=ctx.L.entities.getChildByName&&ctx.L.entities.getChildByName('nameSign');
+  if(ns){const bw=ns._bw||150;
+   const sc=Math.max(84,Math.min(176,bw*z*.92))/(bw*z);ns.scale.set(sc);ctx.nameSignScale=sc;
+   const home=ctx.nameSignPos();let x=home[0],y=home[1];
+   let sp=ctx.toScreen(x,y-46*sc);
+   if(sp[1]<band.top)y+=(band.top-sp[1])/z;
+   sp=ctx.toScreen(x,y+30*sc);
+   if(sp[1]>band.bottom)y-=(sp[1]-band.bottom)/z;
+   sp=ctx.toScreen(x,y);
+   const half=bw*sc*z/2;
+   if(sp[0]-half<6)x+=(6-(sp[0]-half))/z;
+   if(sp[0]+half>ctx.VW-6)x-=((sp[0]+half)-(ctx.VW-6))/z;
+   ns.position.set(x,y);ctx.nameSignWorld=[x,y]}
+  const bs=ctx.L.entities.getChildByName&&ctx.L.entities.getChildByName('buySign');
+  if(bs){const bw=bs._bw||110;
+   const sc=Math.max(64,Math.min(124,bw*z*.95))/(bw*z);bs.scale.set(sc);ctx.buySignScale=sc;
+   const fp=ctx.frontierPos();let x=fp[0],y=fp[1]+24;
+   let sp=ctx.toScreen(x,y+18*sc);
+   if(sp[1]<band.top)y+=(band.top-sp[1])/z;
+   sp=ctx.toScreen(x,y+68*sc);
+   if(sp[1]>band.bottom)y-=(sp[1]-band.bottom)/z;
+   sp=ctx.toScreen(x,y);
+   const half=bw*sc*z/2;
+   if(sp[0]-half<6)x+=(6-(sp[0]-half))/z;
+   if(sp[0]+half>ctx.VW-6)x-=((sp[0]+half)-(ctx.VW-6))/z;
+   bs.position.set(x,y);ctx.buySignWorld=[x,y]}}
+ ctx.dropletBadges.forEach(([r,d,base]: any)=>{const v=ctx.boyMode==='water'||ctx.dropletBadges.length<=12||ctx.S.cam.z>=1.1;
+  r.visible=v;d.visible=v;
+  const sc=Math.max(.34,Math.min(1,.88/ctx.S.cam.z));r.scale.set(sc);d.scale.set(base*sc)});
+ ctx.animCrops.forEach((a?: any)=>{a.sp.y=a.baseY+(ctx.reduced?0:Math.sin(now/420+a.phase)*1.6);
+  a.sp.rotation=ctx.reduced?0:Math.sin(now/900+a.phase)*.022; // crop sway, ripe sparkle stays loudest
+  if(a.spark){a.spark.rotation=Math.sin(now/400)*.4;
+   const sc=1+Math.sin(now/200+a.phase)*.25;a.spark.scale.set(sc)}
+  if(a.glow)a.glow.alpha=.75+Math.sin(now/260+a.phase)*.25});
+ ctx.ambientDecor.forEach((d?: any)=>{d.cont.rotation=ctx.reduced?0:Math.sin(now/1400+d.phase)*d.amp});
+ ctx.progressRings.forEach((ring?: any)=>{const{g,cell}=ring;if(!cell.ripeAt)return;
+  const total=Math.max(1000,cell.ripeAt-(cell.plantedAt||cell.ripeAt-CROPS[cell.crop].grow)),k=Math.max(0,Math.min(1,1-(cell.ripeAt-now)/total));
+  const petals=Math.min(5,Math.floor(k*5));
+  if(ring.petals===petals)return;ring.petals=petals;
+  drawProgressPetals(g,k)});
+ // reveal gold trace
+ ctx.L.fx.clear();
+ if(ctx.reveal){const k=Math.min(1,(now-ctx.reveal.t)/650);
+  if(k<1){const pts=cellPoly(ctx.reveal.col,ctx.reveal.row),per: any=[];
+   for(let e=0;e<4;e++){const a=pts[e],b=pts[(e+1)%4];
+    for(let j=0;j<10;j++)per.push([a[0]+(b[0]-a[0])*j/10,a[1]+(b[1]-a[1])*j/10])}
+   const part=per.slice(0,Math.max(2,Math.floor(per.length*k)));
+   ctx.L.fx.poly(part.flat(),false).stroke({width:4,color:0xe9b842})}
+  else ctx.reveal=null}
+ // sow mode: pulse the truly empty plots this seed can go in
+ if(ctx.boyMode==='sow'&&!ctx.visitMode){
+  const pulse=ctx.reduced?.85:.6+.35*Math.sin(now/280);
+  ctx.sowTargets().forEach((cell?: any)=>{
+   const focus=ctx.sowFocusKey===cell.col+','+cell.row;
+   ctx.L.fx.poly(cellPoly(cell.col,cell.row).flat())
+    .stroke({width:focus?5:3,color:0xffd76b,alpha:focus?1:pulse});
+   if(focus){const c=cellCentre(cell);
+    const r=ctx.reduced?16:16+4*Math.sin(now/280);
+    ctx.L.fx.ellipse(c[0],c[1],r,r/2).stroke({width:3,color:0xf6e5bd,alpha:.95})}})}
+ if(ctx.boyMode==='water'&&!ctx.visitMode){
+  const pulse=ctx.reduced?.85:.6+.35*Math.sin(now/280);
+  ctx.thirstyTargets().forEach((cell?: any)=>{
+   const focus=ctx.waterFocusKey===cell.col+','+cell.row;
+   ctx.L.fx.poly(cellPoly(cell.col,cell.row).flat())
+    .stroke({width:focus?5:3,color:0x7ec8e3,alpha:focus?1:pulse});
+   const c=cellCentre(cell);
+   ctx.L.fx.circle(c[0]+31,c[1]-14,focus?17:15)
+    .stroke({width:focus?4:2.5,color:0x276c7b,alpha:focus?1:pulse})})}
+ ctx.S.cells.forEach((cell?: any)=>{if(!cell.pest)return;const c=cellCentre(cell);
+  ctx.L.fx.ellipse(c[0],c[1],34,17).stroke({width:3.5,color:0xc73e1d,alpha:.9});
+  ctx.L.fx.ellipse(c[0],c[1],40,20).stroke({width:2,color:0xe9b842,alpha:.8})});
+ ctx.ripples=ctx.ripples.filter((r?: any)=>now-r.t<700);
+ ctx.ripples.forEach((r?: any)=>{const k=(now-r.t)/700;
+  ctx.L.fx.ellipse(r.x,r.y,8+k*34,4+k*17)
+   .stroke({width:3,color:0x7ec8e3,alpha:.9*(1-k)});
+  ctx.L.fx.ellipse(r.x,r.y,4+k*20,2+k*10)
+   .stroke({width:2,color:0xfff8e6,alpha:.8*(1-k)})});
+ // particles (screen space)
+ ctx.particles=ctx.particles.filter((p?: any)=>now-p.t<p.life);
+ const pg=ctx.L.particles;pg.clear();
+ ctx.particles.forEach((p?: any)=>{const k=(now-p.t)/p.life;let sx: any,sy: any;
+  if(p.fly){const[s0x,s0y]=ctx.toScreen(p.x,p.y);
+   sx=s0x+(58-s0x)*k*k;sy=s0y+(34-s0y)*k*k-Math.sin(k*Math.PI)*36}
+  else{[sx,sy]=ctx.toScreen(p.x+p.vx*k*60,p.y+p.vy*k*60-k*46)}
+  pg.circle(sx,sy,p.r*(1-k*.4)).fill({color:p.col,alpha:1-k})});
+ ctx.syncHUD();ctx.applyAmbience(false);ctx.drawAmbient(now);
+ // adaptive resolution: sustained slow frames -> step DPR down
+ ctx.frameEMA=ctx.frameEMA*.95+ticker.elapsedMS*.05;
+ if(ctx.frameEMA>22&&ctx.app.renderer.resolution>1.25){if(++ctx.slowFrames>90){ctx.slowFrames=0;
+   ctx.app.renderer.resolution=Math.max(1.25,ctx.app.renderer.resolution-.25);
+   ctx.app.renderer.resize(ctx.VW,ctx.VH)}}
+ else ctx.slowFrames=Math.max(0,ctx.slowFrames-1)};
+}
+
+export function initSceneSync(ctx: BloomContext): BloomModule {
+ctx.drawQueued = false;
+  return { destroy: () => ctx.destroyListeners("garden/sceneSync") };
+}

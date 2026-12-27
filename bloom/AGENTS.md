@@ -15,9 +15,24 @@ need; ARCHITECTURE.md has the module map, README.md the quickstart.
   `bundle/`, `assets/`, `sw.js`, `dist/`, `public/assets/`).
   - `src/index.html` — Vite entry page (loader, HUD/sheet DOM,
     smart-load + analytics inline scripts).
-  - `src/main.ts` — game logic + Pixi renderer (legacy single file,
-    `@ts-nocheck`; type and split sections incrementally, behaviour
-    first). New code goes in typed feature modules.
+  - `src/main.ts` — bootstrap/wiring only (~125 lines, no
+    `@ts-nocheck` anywhere). It creates the shared `BloomContext`
+    (`src/app/context.ts`), registers every feature module's
+    functions, then inits them in original order. Game logic lives
+    in small feature modules: `app/` (viewport, pixiBoot,
+    hashLinks, debugSurface), `game/` (progression, actions, bulk,
+    requests), `garden/` (camera, render, sceneSync + components),
+    `characters/` (boy/animal controllers + views), `ui/`
+    (marketSheet, modeHud, toastMusic, sheets, plantSheet,
+    landSheet, orderDaily, seedIcons, seedPicker + components),
+    `input/gestures`, `save/` (store, sharePostcard, saveFile,
+    gardensUi, codec), `systems/` (ambient, pestController + pure
+    market/pests/growth/audio/analytics), `pwa/retention`. Each
+    module exports `registerX(ctx)` / `initX(ctx): BloomModule`
+    via its feature `index.ts`; `destroy()` removes listeners
+    registered through `ctx.listen`. Context values are explicit
+    `any` at that one boundary until feature types tighten; no
+    implicit any, strict typecheck zero.
   - `src/garden/pixi.ts` — PixiJS v8 named imports only (tree-shaken;
     `manageImports:false` + explicit `pixi.js/graphics|text|
     sprite-tiling|events`). No `@pixi/ui` (HTML HUD) and no
@@ -70,10 +85,12 @@ need; ARCHITECTURE.md has the module map, README.md the quickstart.
   gallery at `/bloom/components.html` (noindex, dev only) renders
   each component animated at mobile width, including every plant in
   every state and boy/animal states; keep it green when touching
-  components. `src/main.ts` is still legacy orchestration — report
-  its remaining size honestly, do not claim a complete split.
-- Every deploy: bump the build tag (`bYYYYMMDD-N`) in `src/main.ts`
-  (`BLOOM_BUILD`, qr/favicon URLs), `src/index.html` (meta, manifest,
+  components. Orchestration modules follow the same contract
+  against `BloomContext`; tighten context `any`s feature by
+  feature, behaviour first.
+- Every deploy: bump the build tag (`bYYYYMMDD-N`) in
+  `src/pwa/retention.ts` (`BLOOM_BUILD`, favicon URL),
+  `src/save/sharePostcard.ts` (qr URL), `src/index.html` (meta, manifest,
   favicon, analytics, menu build tag) and `src/sw.ts` (`BUILD`)
   together, rebuild, run the gates, then commit only Bloom files
   staged explicitly (never `git add -A` in this repo; unrelated
@@ -186,23 +203,23 @@ need; ARCHITECTURE.md has the module map, README.md the quickstart.
 - Keep lines short, separate concepts vertically, one assert per
   test, tests named for the behaviour they pin down.
 - Apply incrementally in Bloom: new/extracted modules in `src/` are
-  typed, small and boundary-exported; `src/main.ts` legacy sections
-  get typed and split as they are touched, behaviour preserved.
+  typed, small and boundary-exported; `BloomContext` legacy `any`s
+  get tightened as features are touched, behaviour preserved.
 
 ## PixiJS v8 + TypeScript guidelines
 
 Follow these verbatim for all Bloom rendering code:
 
 - Vite + strict TypeScript. `tsconfig` strict mode on; typecheck
-  must pass with zero errors for typed modules. Legacy `main.ts`
-  sections are typed incrementally as they move into modules; no new
-  untyped code.
+  must pass with zero errors everywhere (no `@ts-nocheck`). The
+  `BloomContext` boundary carries explicit legacy `any`s; tighten
+  them feature by feature, no new untyped code.
 - Structure: `src/core` (pure geometry/types/constants),
   `src/scenes` (scene lifecycle), `src/entities` (boy, animals,
   crops as composed views), `src/systems` (market, pests, growth,
   audio, analytics), `src/ui` (HUD, sheets), `src/state`
-  (deterministic state/reducer), `src/main.ts` (bootstrap only as
-  sections move out). Feature modules keep `index.ts` boundaries.
+  (deterministic state/reducer), `src/main.ts` (bootstrap/wiring
+  only). Feature modules keep `index.ts` boundaries.
 - Dependency rules: `main` → `scenes`/`ui` → `entities`/`systems` →
   `state` → `core`. Core depends on nothing. Rendering reads state,
   never mutates it. No circular imports; import from `index.ts`

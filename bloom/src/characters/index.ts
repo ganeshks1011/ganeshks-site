@@ -10,3 +10,9 @@ export type { BoyView, BoyToolKind } from "./components/Boy";
 export { createAnimalView, animalFrameName } from "./components/Animal";
 export type { AnimalView, AnimalViewProps, AnimalPose } from "./components/Animal";
 export { createDogView } from "./components/Dog";
+
+// Orchestration modules extracted from legacy main.ts (b20261226-30):
+// register functions on BloomContext, init in order, destroy listeners.
+export { registerBoyController, initBoyController } from "./boyController";
+export { registerAnimalController, initAnimalController } from "./animalController";
+export { registerAnimalRender, initAnimalRender } from "./animalRender";
