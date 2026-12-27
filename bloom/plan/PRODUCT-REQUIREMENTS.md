@@ -1,7 +1,8 @@
 # Bloom — Product Requirements
 
-Status: live at https://ganeshks.com/bloom/ (build `b20261226-30` when
-this plan was written, 2026-12-26). This is the single product plan
+Status: live at https://ganeshks.com/bloom/ (build `b20261226-31`,
+2026-12-26; Gemini-reviewed same day, see
+[tech/GEMINI-PRODUCT-REVIEW.md](tech/GEMINI-PRODUCT-REVIEW.md)). This is the single product plan
 file. Engineering rules live in [../AGENTS.md](../AGENTS.md) and
 [../../AGENTS.md](../../AGENTS.md); the module map lives in
 [../ARCHITECTURE.md](../ARCHITECTURE.md). If this file and those
@@ -54,6 +55,10 @@ and are not silently decided by any requirement above them.
   analytics.
 - PR-018. There is no Today feature, daily cascade, energy timer, or
   appointment mechanic. Market FOMO (PR-040) is the only FOMO.
+- PR-019. Every price reduction (demand cap, pest nibble, market)
+  is calculated so the final sale price still obeys the PR-015
+  floor of seed cost plus one coin. The floor wins over the
+  percentage, and the plant sheet shows the floored price.
 
 ## 3. Plants, habitats, and science
 
@@ -141,7 +146,9 @@ and are not silently decided by any requirement above them.
   previews garden name, plots, coins, planted count, and saved date
   before replacing, rejects invalid or non-Bloom files with a plain
   error and untouched state, and keeps an undo/redo of the replaced
-  garden across reload.
+  garden across reload. Importing a garden whose name or id
+  collides with an existing garden creates a separate garden with a
+  uniquified name; it never silently overwrites the existing one.
 - PR-054. Visit, gift, and postcard links work without a server using
   compressed client encoding. A visit link carries a privacy snapshot
   only: garden name, land, crops and stages. It never carries coins,
@@ -163,6 +170,11 @@ and are not silently decided by any requirement above them.
   never silent catches; legacy keys migrated and removed only after
   the new store persists and reads back valid, with the legacy copy
   kept as fallback if persisting fails.
+- PR-058. If a storage write fails (quota exceeded, private
+  browsing, storage denied), the game keeps playing in memory,
+  shows a non-blocking warning that progress may not be saved, and
+  offers an immediate save-file export. Save failure is never
+  silent and never blocks play.
 
 ## 6. UX and art
 
@@ -176,8 +188,9 @@ and are not silently decided by any requirement above them.
   identity, including icons, badges, favicon, and PWA icon.
 - PR-063. The garden is the hero. Icon-first controls, minimal text,
   44px minimum touch targets, bottom sheets over popovers, one
-  primary indicator per crop, signs above crops, no duplicate or
-  disabled-zero bulk controls.
+  primary indicator per crop, signs above crops. No two visible
+  controls do the same job, and no bulk control is shown disabled
+  at zero; it appears when its count is actionable.
 - PR-064. Player copy says what to tap, what happens, and when to
   come back. Plain, warm, specific, short. No catalogue counts, no
   system totals, no generic polish, no em dashes in player copy.
@@ -196,8 +209,9 @@ and are not silently decided by any requirement above them.
   and visible +/− buttons, from whole-garden fit to close crop view.
   Pan reaches every edge; signs stay readable at every zoom.
 - PR-069. Reduced motion is respected in game and gallery. Sheets are
-  real dialogs: focus trap, Escape closes, focus returns. The
-  screen-reader inert gap behind sheets must close (Phase 1).
+  real dialogs: focus trap, Escape closes, focus returns, and
+  content behind an open sheet is inert to screen readers and
+  keyboard. Pass/fail is checked in the component visual matrix.
 - PR-070. Music is an original procedural Japanese loop (WebAudio, no
   audio assets) with a persisted toggle and hidden-tab pause.
 
@@ -205,9 +219,12 @@ and are not silently decided by any requirement above them.
 
 - PR-080. Mobile-first web game at ganeshks.com/bloom, playable at
   360/390/430px widths and landscape with no horizontal overflow and
-  no clipped HUD, cards, or sheets.
+  no clipped HUD, cards, or sheets. PWA standalone mode respects
+  safe-area insets (notch, dynamic island, home indicator); no
+  control sits under them.
 - PR-081. PWA: manifest, pixel icons, animated favicon, service
-  worker with cache self-update after one manual open of a new build,
+  worker that checks for a new build in the background and applies
+  it on next load (one manual open at most, never mid-session),
   install prompt/instructions, optional one-shot ripe and market
   notifications.
 - PR-082. Offline after first load: garden, save, plant, harvest, and
@@ -221,6 +238,16 @@ and are not silently decided by any requirement above them.
   claiming, or cross-device sync need. Preferred future shape is a
   small Cloudflare Worker plus D1 with hash-link fallback, not the
   word-games backend.
+- PR-085. If an asset bundle fails to load on a flaky connection,
+  the game shows a plain retry state and keeps the save untouched;
+  it never renders a half-broken garden or crashes. Critical-bundle
+  failure blocks play with retry; deferred-bundle failure degrades
+  to fallback sprites until it loads.
+- PR-086. Performance budget at 100+ plots on a mid-range phone:
+  off-screen plots are culled from rendering, the ticker allocates
+  nothing per frame (PR-098), and a 10-minute session shows no
+  growing memory trend in profiling. Frame rate is verified on a
+  real device (PR-107), not claimed from headless runs.
 
 ## 8. Technology and component architecture
 
@@ -337,8 +364,10 @@ Recorded at build 30 so requirements above are read honestly:
 - PR-112. First-action clarity is the weakest scored area in outside
   reviews; art scores high, interface lags. Treat review direction as
   real and exact scores as noisy.
-- PR-113. Save state works but PR-057 maintainability is planned or
-  in flight, not landed at build 30.
+- PR-113. Save maintainability (PR-057) landed in build 31: schema
+  version 3, repository with injected storage, centralized
+  validation/migrations, explicit errors, legacy mirror migrated
+  and removed after verified persist.
 - PR-114. Analytics plumbing exists with an empty GA4 measurement id,
   so nothing is sent. No traffic or retention number may be invented;
   every number is labelled verified or inferred.
@@ -362,6 +391,10 @@ Recorded at build 30 so requirements above are read honestly:
 - PR-123. Guardrails: session length is not a goal. A calm one-minute
   visit that returns tomorrow beats a long anxious session. Market
   urgency must not become punishment metrics.
+- PR-124. Retention is read as cohorts once measurement is on:
+  next-day and 7-day return of first-session players. A weak
+  next-day return triggers first-minute and ripe-on-return fixes,
+  never appointment mechanics, streaks, or punishment (PR-018).
 
 ## 12. Distribution
 
@@ -370,7 +403,9 @@ Recorded at build 30 so requirements above are read honestly:
   is the pitch.
 - PR-131. The sharing loop is the growth loop: postcard, QR, visit and
   gift links tested end to end on real phones. A shared garden loads
-  fast and explains itself.
+  fast and explains itself. Share-link length is measured for small
+  and 100-plot gardens; if links truncate in common messengers,
+  tighten client encoding before considering any server (PR-084).
 - PR-132. Reddit and similar communities are drafts only; Ganesh
   posts himself. Muse never posts or engages on Reddit.
 - PR-133. Search and social previews use the static preview image and
@@ -400,12 +435,15 @@ Phases are ordered by evidence, not dates. A phase is done when its
 acceptance criteria pass on a real device or with real players, not
 when code merges.
 
-- PR-150. Phase 0, stabilize: finish the characters/components
-  refactor pattern (PR-093–PR-098), land PR-057 save maintainability,
-  root AGENTS.md rules in place for all ganeshks projects, legacy
-  assets removed only after device confirmation. Acceptance:
-  typecheck zero with no new `any`, e2e and visual tests green,
-  100-plot playthrough clean, existing save loads, docs match code.
+- PR-150. Phase 0, stabilize and onboard: finish the
+  characters/components refactor pattern (PR-093–PR-098), save
+  maintainability (landed build 31), root AGENTS.md rules for all
+  ganeshks projects, legacy assets removed only after device
+  confirmation, and first-action clarity work (PR-066) starts here,
+  not after refactors: architecture polish never queues ahead of a
+  player who cannot start. Acceptance: typecheck zero with no new
+  `any`, e2e and visual tests green, 100-plot playthrough clean,
+  existing save loads, docs match code.
 - PR-151. Phase 1, real device truth: Ganesh playtests on iPhone
   (first action, droplet watering, zoom, sheet scroll/drag, sign
   framing, market/pest clarity, naming keyboard, music), postcard
@@ -416,8 +454,12 @@ when code merges.
   blocker.
 - PR-152. Phase 2, first minute and economy: anchored first-action
   hint, camera framing, HUD and seed-tray hierarchy without adding
-  text; implement only the economy path chosen in OD-1 with
-  before/after simulation numbers. Acceptance: simulated and played
+  text; economy simulation numbers are produced before Phase 1
+  playtest conclusions are drawn (a broken pacing curve makes
+  device feedback misleading), and only the economy path chosen in
+  OD-1 is implemented, with before/after simulation numbers. A
+  cosmetic coin sink is one candidate shape for OD-1, not a
+  decided feature. Acceptance: simulated and played
   numbers match the chosen design; no silent rebalance.
 - PR-153. Phase 3, distribution test: measurement on (OD-2), share
   loop shipped as growth loop, Ganesh posts the Reddit draft himself
