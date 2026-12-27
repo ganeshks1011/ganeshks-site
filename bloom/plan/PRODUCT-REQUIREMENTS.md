@@ -100,6 +100,39 @@ and visual quality.
 - PR-027. Variety is encouraged by discovery, beauty, habitats, and
   animals, not by penalties. No demand cap or diminishing-return
   system may make a favourite crop feel like a mistake.
+- PR-028. Plant look by stage is exact and audited in the gallery
+  (world units; one plot diamond is 96x48, crop base anchor x=0,
+  y=+8 from diamond centre at every stage, tolerance ±1px). Empty
+  soil: tilled furrows, clods, centre mound 30x14px, pale seed dot
+  5px. Seeded: 5 cream seeds 5px across inside the centre 24x12px,
+  no green yet. Needs water: sprout 24–32px wide, alpha 0.85,
+  droplet badge 25px at (+31,−14) as the one primary indicator.
+  Watered: soil darkens 12–18%, droplet badge replaced by a 24px
+  cream ring with teal droplet and green check at (+30,−18) for
+  900ms, then no badge. Sprout: two-leaf silhouette 19–30px plus
+  species hint 24–32px, family-tinted, base contact shadow
+  28x8px at alpha 0.22. Young: species silhouette 38–48px wide,
+  alpha 0.92, pale-green tint, five progress petals at (−29,+13).
+  Bud: 46–54px, 3 buds 10px across in species colour at
+  (−14,−34), (0,−44), (+14,−34) relative to base, no ripe glow.
+  Plant: full foliage 52–58px wide, species colour at 90% strength,
+  no fruit shine. Ripe: 58–64px wide (trees 48–56px wide and
+  72–88px tall), full colour, gold ground glow ellipse 52x19px at
+  y=+8 alpha 0.28 pulsing alpha 0.55–1.00 over 1630ms, one 12px
+  spark at (−25,−32). Resting perennial: 44px, alpha 0.55,
+  desaturated tint, "z z" 13px at (+24,−26), harvest pips only when
+  selected. Pest: ripe/young plant unchanged in size, pest sprite
+  34px at (+18,+2), yellow "!" badge 18px at (+32,−34), never a
+  second primary indicator. Market: plant unchanged, gold badge
+  48x26px at (+14,−40) only in gallery/deal sheet, never covering
+  the crop face. Sway is rotation ±0.022rad over 5650ms anchored at
+  the base; reduced motion is 0. Category silhouettes differ at a
+  glance: flowers read petals-first, vegetables leaf/root mass,
+  fruits round fruit clusters, herbs fine many-leaf spray, trees
+  trunk plus canopy, water plants flat leaves on water. Habitat
+  bases: pond deep teal with lily surface, paddy flooded blue with
+  bund edge and seedling rows, irrigation channel pale-blue band
+  72x12px across soil. Full tables: plan/tech/PR-028.md.
 
 ## 4. Boy, animals, surprises, and pests
 
@@ -123,6 +156,35 @@ and visual quality.
 - PR-035. Boy and animal movement uses acceleration, arrive easing,
   gait synced to speed, and idle behaviours (sniff, graze, sit,
   sleep). No sliding stops, no teleporting except far bulk targets.
+- PR-036. Boy look by action is exact and audited in the gallery
+  (world units at reference zoom; plot diamond 96x48). Proportions:
+  sprite 49px wide, 68px tall (51% of plot width), head plus straw
+  hat 34% of height, hat brim 38px wide, face warm skin with two
+  dark eyes and small smile visible in south/east/west views, black
+  hair under the hat, indigo-blue work jacket, dark trousers, brown
+  boots. Contact shadow ellipse 40x12px at y=+2, alpha 0.30,
+  never flips. Facing flips exactly once: sprite scale.x sign plus
+  tool drawn on the facing side; container never flips. Idle:
+  empty hands at sides (no watering can), breath bob ±1.5px over
+  4400ms, blink 120ms every 3.2–5.0s. Walk east/west: side profile,
+  bob 4px, lean 2°, gait phase from distance, arms swing ±6px.
+  Walk north: back view, face hidden, hat brim and jacket back
+  read, bob 3px. Walk south: front view, both eyes visible, bob
+  4px. Sow: seed packet 18x24px centred at facing x=±14, y −46..−22,
+  cream with green top band; keyframes raise 0–120ms, shake ±2px
+  120–300ms, seed contact 180ms, settle by 420ms. Water: can in
+  facing hand, spout toward crop, 5-droplet stream from (±24,−34)
+  to (±50,−12), droplet radius 2.6→1.6px, contact 260ms of 520ms.
+  Harvest: woven basket 46px wide, 28px tall, centre x=±18, rim
+  y=−24, base y=+4, weave lines derived from the same centre;
+  pluck contact 200ms of 460ms, crop flies to basket centre
+  (±18,−36) and lands by 460ms. Celebrate: both arms up, hop 16px,
+  2 hops over 880ms, hat stays on, no tool. Sleep: seated/standing
+  slump, head tilt 7°, breath ±1px over 5650ms, "z z" 14px at
+  (+24,−62) rising 6px and fading over 2400ms. Tools appear only
+  for their action; idle/walk/celebrate/sleep show no packet, can
+  stream, or basket. Reduced motion: no bob/hop, tool and contact
+  state still shown. Full tables: plan/tech/PR-036.md.
 - PR-040. The existing market deal is ambient variety only, not a
   focus or an optimization layer. It must never create countdown
   pressure, dominate the HUD, or gate progress. Missing a deal costs
