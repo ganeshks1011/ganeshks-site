@@ -6,70 +6,72 @@
 <title>Games | Ganesh</title>
 <meta name="description" content="Sixteen daily games on dailyfreewordgames.com, new puzzles each day, no account. Plus playable experiments on ganeshks.com.">
 <meta name="theme-color" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121315">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232e86ab'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem("ganesh-theme");if(t)document.documentElement.setAttribute("data-theme",t);else if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="stylesheet" href="ui/ganesh.css?v=1">
 </head>
-<body class="home2">
+<body >
 
-<header class="site-head"><div class="site-head-in">
-<a class="brand" href="/">ganeshks<span>.</span></a>
-<nav class="site-nav" aria-label="Site"><a href="/projects">Projects</a><a href="/#writing">Articles</a><a href="/games" aria-current="page">Games</a><a href="/comics">Comics</a><a href="/bio">Bio</a></nav>
+<header class="g-header"><div class="g-header-in">
+<a class="g-brand" href="/">ganeshks<span>.</span></a>
+<nav class="g-nav" aria-label="Site"><a href="/projects">Projects</a><a href="/#writing">Articles</a><a href="/games" aria-current="page">Games</a><a href="/comics">Comics</a><a href="/bio">Bio</a></nav><button class="g-theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme"><svg class="g-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><svg class="g-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></button>
 </div></header>
-<main class="h2-wrap">
-  <section class="h2-page-hero">
-    <p class="h2-note">browser games and daily puzzles</p>
-    <h1>Games<span class="h2-dot">.</span></h1>
-    <p class="h2-lede">16 daily puzzles. No account.</p>
-    <div class="h2-actions"><a class="h2-btn h2-btn-dark" href="#play-here">Games on this site</a>
-      <a class="h2-btn h2-btn-outline" href="https://dailyfreewordgames.com/">Play today's puzzles</a></div>
+<main class="g-container">
+  <section class="g-page-head">
+    <p class="g-page-note">browser games and daily puzzles</p>
+    <h1>Games<span class="g-dot">.</span></h1>
+    <p class="g-lede">16 daily puzzles. No account.</p>
+    <div class="g-actions"><a class="g-btn g-btn-primary" href="#play-here">Games on this site</a>
+      <a class="g-btn g-btn-secondary" href="https://dailyfreewordgames.com/">Play today's puzzles</a></div>
   </section>
 
-  <section class="h2-section" id="play-here">
-    <div class="h2-sechead"><h2>Games on this site</h2></div>
-    <div class="h2-chip-grid">
-      <a class="h2-chip" href="bloom/"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/bloom.webp" alt="Bloom garden with a red gate, a garden plot, and a boy with a watering can." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>Bloom</b><small>Plant, water, sell, grow.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="games/flipfall/"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/flipfall.webp" alt="FLIPFALL game screen. A ball moves between the floor and the ceiling." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>FLIPFALL</b><small>Tap to reverse gravity. Stay alive.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="games/verge/"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/verge.webp" alt="VERGE game screen. An amber ember rolls along a dark folding ridge." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>VERGE</b><small>Tap to turn. Clear 100 levels.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="friends-vs-monsters/"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/friends-vs-monsters.webp" alt="Friends Versus Monsters game world. A boy stands near an elephant." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>Friends Versus Monsters</b><small>Designed with my son. Friends win together.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="crumbrush/"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/crumb-rush.webp" alt="CRUMB RUSH game screen. An ant collects crumbs on a picnic blanket." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>CRUMB RUSH</b><small>Collect crumbs. Build the highest tower.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="crumbheist/"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/topple.webp" alt="TOPPLE game screen. Ants stack crumbs on a picnic blanket." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>TOPPLE</b><small>Steal the croissant. Push your opponent.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip h2-chip-wide" href="games/swell/"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/swell.webp" alt="SWELL game screen. A small round bubble floats in dark water." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>SWELL</b><small>Hold to grow. Release to sink.</small><span class="h2-play">Play &rarr;</span></span></a>
+  <section class="g-section" id="play-here">
+    <div class="g-section-head"><h2>Games on this site</h2></div>
+    <div class="g-card-grid">
+      <a class="g-game-card" href="bloom/"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/bloom.webp" alt="Bloom garden with a red gate, a garden plot, and a boy with a watering can." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>Bloom</b><small>Plant, water, sell, grow.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="games/flipfall/"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/flipfall.webp" alt="FLIPFALL game screen. A ball moves between the floor and the ceiling." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>FLIPFALL</b><small>Tap to reverse gravity. Stay alive.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="games/verge/"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/verge.webp" alt="VERGE game screen. An amber ember rolls along a dark folding ridge." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>VERGE</b><small>Tap to turn. Clear 100 levels.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="friends-vs-monsters/"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/friends-vs-monsters.webp" alt="Friends Versus Monsters game world. A boy stands near an elephant." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>Friends Versus Monsters</b><small>Designed with my son. Friends win together.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="crumbrush/"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/crumb-rush.webp" alt="CRUMB RUSH game screen. An ant collects crumbs on a picnic blanket." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>CRUMB RUSH</b><small>Collect crumbs. Build the highest tower.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="crumbheist/"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/topple.webp" alt="TOPPLE game screen. Ants stack crumbs on a picnic blanket." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>TOPPLE</b><small>Steal the croissant. Push your opponent.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card g-game-card-wide" href="games/swell/"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/swell.webp" alt="SWELL game screen. A small round bubble floats in dark water." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>SWELL</b><small>Hold to grow. Release to sink.</small><span class="g-play">Play &rarr;</span></span></a>
     </div>
   </section>
 
-  <section class="h2-section">
-    <div class="h2-sechead"><h2>Daily Free Word Games</h2></div>
-    <div class="h2-chip-grid">
-      <a class="h2-chip" href="https://dailyfreewordgames.com/group-up"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-group-up.webp" alt="Group Up board. Sixteen word tiles form four groups." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>GROUP UP</b><small>Sort 16 words into 4 hidden groups.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/daily-sudoku"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-daily-sudoku.webp" alt="Daily Sudoku grid with numbers." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>DAILY SUDOKU</b><small>One grid each day.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/daily-word"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-daily-word.webp" alt="Wordup board. Letter tiles form five letter words." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>WORDUP</b><small>Guess the five-letter word in six attempts.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/theme-hunt"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-theme-hunt.webp" alt="Theme Hunt grid. A path connects theme words." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>THEME HUNT</b><small>Trace hidden theme words.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/hive-words"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-hive-words.webp" alt="Hive Words board. Seven letters form a hive." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>HIVE WORDS</b><small>Make words from seven letters.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/mini-crossword"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-mini-crossword.webp" alt="Mini Crossword grid with some letters." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>MINI CROSSWORD</b><small>Complete a small crossword.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/crown-logic"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-crown-logic.webp" alt="Crown Logic grid. Crowns sit in colored regions." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>CROWN LOGIC</b><small>Place six crowns. Use logic only.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/letter-grid"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-letter-grid.webp" alt="Letter Grid board. Sixteen letter tiles form words." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>LETTER GRID</b><small>Find words in a 4 by 4 letter grid.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/swap-grid"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-swap-grid.webp" alt="Swap Grid board. Two letter tiles swap places." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>SWAP GRID</b><small>Swap letters. Make six words.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/pixel-logic"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-pixel-logic.webp" alt="Pixel Logic grid. Filled cells form a heart picture." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>PIXEL LOGIC</b><small>Fill the grid. See the hidden picture.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/flag-reveal"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-flag-reveal.webp" alt="Flag Reveal board. Tiles cover a flag." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>FLAG REVEAL</b><small>Name the country. Reveal the flag.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/cryptogram"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-cryptogram.webp" alt="Cryptogram board. Question marks hide a quote." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>CRYPTOGRAM</b><small>Decode one quote each day.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/daily-5"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-daily-5.webp" alt="Daily 5 cards. Five cards show question marks." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>DAILY 5</b><small>Five questions, against the clock.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/make-24"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-make-24.webp" alt="Make 24 board. Four number tiles make 24." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>MAKE 24</b><small>Combine four numbers to make 24.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/word-ladder"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-word-ladder.webp" alt="Word Ladder list. Each word changes one letter." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>WORD LADDER</b><small>Change one letter at a time.</small><span class="h2-play">Play &rarr;</span></span></a>
-      <a class="h2-chip" href="https://dailyfreewordgames.com/brain-quest"><span class="h2-thumb h2-thumb-chip"><img src="assets/thumbs/daily-brain-quest.webp" alt="Brain Quest picture. A bear wears a school cap near shapes and numbers." width="480" height="480" loading="lazy"></span><span class="h2-chip-copy"><b>BRAIN QUEST</b><small>Daily practice, grades K to 8.</small><span class="h2-play">Play &rarr;</span></span></a>
+  <section class="g-section">
+    <div class="g-section-head"><h2>Daily Free Word Games</h2></div>
+    <div class="g-card-grid">
+      <a class="g-game-card" href="https://dailyfreewordgames.com/group-up"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-group-up.webp" alt="Group Up board. Sixteen word tiles form four groups." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>GROUP UP</b><small>Sort 16 words into 4 hidden groups.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/daily-sudoku"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-daily-sudoku.webp" alt="Daily Sudoku grid with numbers." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>DAILY SUDOKU</b><small>One grid each day.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/daily-word"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-daily-word.webp" alt="Wordup board. Letter tiles form five letter words." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>WORDUP</b><small>Guess the five-letter word in six attempts.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/theme-hunt"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-theme-hunt.webp" alt="Theme Hunt grid. A path connects theme words." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>THEME HUNT</b><small>Trace hidden theme words.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/hive-words"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-hive-words.webp" alt="Hive Words board. Seven letters form a hive." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>HIVE WORDS</b><small>Make words from seven letters.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/mini-crossword"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-mini-crossword.webp" alt="Mini Crossword grid with some letters." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>MINI CROSSWORD</b><small>Complete a small crossword.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/crown-logic"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-crown-logic.webp" alt="Crown Logic grid. Crowns sit in colored regions." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>CROWN LOGIC</b><small>Place six crowns. Use logic only.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/letter-grid"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-letter-grid.webp" alt="Letter Grid board. Sixteen letter tiles form words." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>LETTER GRID</b><small>Find words in a 4 by 4 letter grid.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/swap-grid"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-swap-grid.webp" alt="Swap Grid board. Two letter tiles swap places." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>SWAP GRID</b><small>Swap letters. Make six words.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/pixel-logic"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-pixel-logic.webp" alt="Pixel Logic grid. Filled cells form a heart picture." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>PIXEL LOGIC</b><small>Fill the grid. See the hidden picture.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/flag-reveal"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-flag-reveal.webp" alt="Flag Reveal board. Tiles cover a flag." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>FLAG REVEAL</b><small>Name the country. Reveal the flag.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/cryptogram"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-cryptogram.webp" alt="Cryptogram board. Question marks hide a quote." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>CRYPTOGRAM</b><small>Decode one quote each day.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/daily-5"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-daily-5.webp" alt="Daily 5 cards. Five cards show question marks." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>DAILY 5</b><small>Five questions, against the clock.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/make-24"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-make-24.webp" alt="Make 24 board. Four number tiles make 24." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>MAKE 24</b><small>Combine four numbers to make 24.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/word-ladder"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-word-ladder.webp" alt="Word Ladder list. Each word changes one letter." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>WORD LADDER</b><small>Change one letter at a time.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="https://dailyfreewordgames.com/brain-quest"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-brain-quest.webp" alt="Brain Quest picture. A bear wears a school cap near shapes and numbers." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>BRAIN QUEST</b><small>Daily practice, grades K to 8.</small><span class="g-play">Play &rarr;</span></span></a>
     </div>
   </section>
 
 
-  <section class="h2-closing">
+  <section class="g-closing">
     <h2>New puzzles come tomorrow.</h2>
     <p>Miss a day. No penalty.</p>
-    <div class="h2-actions">
-      <a class="h2-btn h2-btn-light" href="https://dailyfreewordgames.com/">Play the daily games</a>
+    <div class="g-actions">
+      <a class="g-btn g-btn-secondary" href="https://dailyfreewordgames.com/">Play the daily games</a>
     </div>
   </section>
 </main>
 
-<footer class="site-foot"><div class="site-foot-in">
+<footer class="g-footer"><div class="g-footer-in">
 <span>&copy; 2026 Ganesh</span>
 <a href="/bio">Bio</a>
 <a href="/projects">Projects</a>
@@ -81,5 +83,6 @@
 <a href="https://x.com/codevuhq" target="_blank" rel="noreferrer">X</a>
 </div></footer>
 
+<script src="ui/ganesh.js?v=1" defer></script>
 </body>
 </html>

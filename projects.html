@@ -6,76 +6,78 @@
 <title>Projects | Ganesh</title>
 <meta name="description" content="Ganesh maintains these projects: Daily Free Word Games, GraspWithAI, Pingprint, and smaller projects. Each project is live.">
 <meta name="theme-color" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121315">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232e86ab'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem("ganesh-theme");if(t)document.documentElement.setAttribute("data-theme",t);else if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="stylesheet" href="ui/ganesh.css?v=1">
 </head>
-<body class="home2">
+<body >
 
-<header class="site-head"><div class="site-head-in">
-<a class="brand" href="/">ganeshks<span>.</span></a>
-<nav class="site-nav" aria-label="Site"><a href="/projects" aria-current="page">Projects</a><a href="/#writing">Articles</a><a href="/games">Games</a><a href="/comics">Comics</a><a href="/bio">Bio</a></nav>
+<header class="g-header"><div class="g-header-in">
+<a class="g-brand" href="/">ganeshks<span>.</span></a>
+<nav class="g-nav" aria-label="Site"><a href="/projects" aria-current="page">Projects</a><a href="/#writing">Articles</a><a href="/games">Games</a><a href="/comics">Comics</a><a href="/bio">Bio</a></nav><button class="g-theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme"><svg class="g-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><svg class="g-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></button>
 </div></header>
-<main class="h2-wrap">
-  <section class="h2-page-hero">
-    <p class="h2-note">live projects</p>
-    <h1>Projects<span class="h2-dot">.</span></h1>
-    <p class="h2-lede">Small products. Each one live.</p>
+<main class="g-container">
+  <section class="g-page-head">
+    <p class="g-page-note">live projects</p>
+    <h1>Projects<span class="g-dot">.</span></h1>
+    <p class="g-lede">Small products. Each one live.</p>
   </section>
 
-  <section class="h2-section">
-    <a class="h2-feature" href="https://dailyfreewordgames.com/">
-      <span class="h2-feature-copy">
-        <span class="h2-kicker">New puzzles each day</span>
-        <span class="h2-feature-title">Daily Free Word Games</span>
-        <span class="h2-feature-sub">16 new puzzles each day. No account.</span>
-        <span class="h2-cta">Play the games &rarr;</span>
+  <section class="g-section">
+    <a class="g-feature" href="https://dailyfreewordgames.com/">
+      <span class="g-feature-copy">
+        <span class="g-kicker">New puzzles each day</span>
+        <span class="g-feature-title">Daily Free Word Games</span>
+        <span class="g-feature-sub">16 new puzzles each day. No account.</span>
+        <span class="g-link">Play the games &rarr;</span>
       </span>
-      <span class="h2-thumb h2-thumb-feature"><img src="assets/thumbs/daily-games.webp" alt="Six daily puzzle boards. The boards show word tiles, a hive, a sudoku grid, crowns, and a crossword." width="960" height="640"></span>
+      <span class="g-thumb g-thumb-feature"><img src="assets/thumbs/daily-games.webp" alt="Six daily puzzle boards. The boards show word tiles, a hive, a sudoku grid, crowns, and a crossword." width="960" height="640"></span>
     </a>
-    <div class="h2-pair">
-      <a class="h2-card h2-card-blue" href="https://dailyfreewordgames.com/learn">
-        <span class="h2-thumb h2-thumb-banner"><img src="assets/thumbs/graspwithai.webp" alt="GraspWithAI. Courses run inside your AI. The AI teaches you. Then it tests you." width="640" height="400" loading="lazy"></span>
-        <span class="h2-card-copy"><span class="h2-kicker">Interview preparation</span>
-        <span class="h2-card-title">GraspWithAI</span>
-        <span class="h2-card-sub">Interview courses inside your AI.</span>
-        <span class="h2-cta">Start a course &rarr;</span></span>
+    <div class="g-pair">
+      <a class="g-card" href="https://dailyfreewordgames.com/learn">
+        <span class="g-thumb g-thumb-banner"><img src="assets/thumbs/graspwithai.webp" alt="GraspWithAI. Courses run inside your AI. The AI teaches you. Then it tests you." width="640" height="400" loading="lazy"></span>
+        <span class="g-card-copy"><span class="g-kicker">Interview preparation</span>
+        <span class="g-card-title">GraspWithAI</span>
+        <span class="g-card-sub">Interview courses inside your AI.</span>
+        <span class="g-link">Start a course &rarr;</span></span>
       </a>
-      <a class="h2-card h2-card-yellow" href="pingprint/">
-        <span class="h2-thumb h2-thumb-banner"><img src="assets/thumbs/pingprint.webp" alt="Pingprint world map. The tool measures response times from cloud regions." width="640" height="400" loading="lazy"></span>
-        <span class="h2-card-copy"><span class="h2-kicker">No GPS. The tool collects no data.</span>
-        <span class="h2-card-title">Pingprint</span>
-        <span class="h2-card-sub">Location from network times. No GPS.</span>
-        <span class="h2-cta">Use Pingprint &rarr;</span></span>
+      <a class="g-card" href="pingprint/">
+        <span class="g-thumb g-thumb-banner"><img src="assets/thumbs/pingprint.webp" alt="Pingprint world map. The tool measures response times from cloud regions." width="640" height="400" loading="lazy"></span>
+        <span class="g-card-copy"><span class="g-kicker">No GPS. The tool collects no data.</span>
+        <span class="g-card-title">Pingprint</span>
+        <span class="g-card-sub">Location from network times. No GPS.</span>
+        <span class="g-link">Use Pingprint &rarr;</span></span>
       </a>
     </div>
   </section>
 
-  <section class="h2-section">
-    <p class="h2-eyebrow">smaller, still live</p>
+  <section class="g-section">
+    <p class="g-eyebrow">smaller, still live</p>
     <h2>Other projects</h2>
-    <div class="h2-rows">
-      <a class="h2-row" href="bloom/"><span class="h2-thumb h2-thumb-row"><img src="assets/thumbs/bloom.webp" alt="Bloom garden with a red gate, a garden plot, and a boy with a watering can." width="320" height="320" loading="lazy"></span><span class="h2-row-copy"><b>Bloom</b><small>Plant, water, sell, grow.</small></span><span class="h2-arrow">&rarr;</span></a>
-      <a class="h2-row" href="games/flipfall/"><span class="h2-thumb h2-thumb-row"><img src="assets/thumbs/flipfall.webp" alt="FLIPFALL game screen. A ball moves between the floor and the ceiling." width="320" height="320" loading="lazy"></span><span class="h2-row-copy"><b>FLIPFALL</b><small>Tap to reverse gravity. Made in 4 minutes.</small></span><span class="h2-arrow">&rarr;</span></a>
-      <a class="h2-row" href="spinshift/"><span class="h2-thumb h2-thumb-row"><img src="assets/thumbs/spinshift.webp" alt="SpinShift wheel. The wheel has dinner foods. One tap spins the wheel." width="320" height="320" loading="lazy"></span><span class="h2-row-copy"><b>SpinShift</b><small>The wheel picks dinner. Send the result.</small></span><span class="h2-arrow">&rarr;</span></a>
-      <a class="h2-row" href="daytwo/"><span class="h2-thumb h2-thumb-row"><img src="assets/thumbs/day-two.webp" alt="DAY TWO screen. The screen shows a 14 day habit tracker for two people." width="320" height="320" loading="lazy"></span><span class="h2-row-copy"><b>DAY TWO</b><small>One task, two people, 14 days.</small></span><span class="h2-arrow">&rarr;</span></a>
-      <a class="h2-row" href="crumbrush/"><span class="h2-thumb h2-thumb-row"><img src="assets/thumbs/crumb-rush.webp" alt="CRUMB RUSH game screen. An ant collects crumbs on a picnic blanket." width="320" height="320" loading="lazy"></span><span class="h2-row-copy"><b>CRUMB RUSH</b><small>Collect crumbs. Build the highest tower.</small></span><span class="h2-arrow">&rarr;</span></a>
+    <div class="g-rows">
+      <a class="g-row" href="bloom/"><span class="g-thumb g-thumb-row"><img src="assets/thumbs/bloom.webp" alt="Bloom garden with a red gate, a garden plot, and a boy with a watering can." width="320" height="320" loading="lazy"></span><span class="g-row-copy"><b>Bloom</b><small>Plant, water, sell, grow.</small></span><span class="g-arrow">&rarr;</span></a>
+      <a class="g-row" href="games/flipfall/"><span class="g-thumb g-thumb-row"><img src="assets/thumbs/flipfall.webp" alt="FLIPFALL game screen. A ball moves between the floor and the ceiling." width="320" height="320" loading="lazy"></span><span class="g-row-copy"><b>FLIPFALL</b><small>Tap to reverse gravity. Made in 4 minutes.</small></span><span class="g-arrow">&rarr;</span></a>
+      <a class="g-row" href="spinshift/"><span class="g-thumb g-thumb-row"><img src="assets/thumbs/spinshift.webp" alt="SpinShift wheel. The wheel has dinner foods. One tap spins the wheel." width="320" height="320" loading="lazy"></span><span class="g-row-copy"><b>SpinShift</b><small>The wheel picks dinner. Send the result.</small></span><span class="g-arrow">&rarr;</span></a>
+      <a class="g-row" href="daytwo/"><span class="g-thumb g-thumb-row"><img src="assets/thumbs/day-two.webp" alt="DAY TWO screen. The screen shows a 14 day habit tracker for two people." width="320" height="320" loading="lazy"></span><span class="g-row-copy"><b>DAY TWO</b><small>One task, two people, 14 days.</small></span><span class="g-arrow">&rarr;</span></a>
+      <a class="g-row" href="crumbrush/"><span class="g-thumb g-thumb-row"><img src="assets/thumbs/crumb-rush.webp" alt="CRUMB RUSH game screen. An ant collects crumbs on a picnic blanket." width="320" height="320" loading="lazy"></span><span class="g-row-copy"><b>CRUMB RUSH</b><small>Collect crumbs. Build the highest tower.</small></span><span class="g-arrow">&rarr;</span></a>
     </div>
-    <div class="h2-rows">
-      <a class="h2-row" href="friends-vs-monsters/"><span class="h2-thumb h2-thumb-row"><img src="assets/thumbs/friends-vs-monsters.webp" alt="Friends Versus Monsters game world. A boy stands near an elephant." width="320" height="320" loading="lazy"></span><span class="h2-row-copy"><b>Friends Versus Monsters</b><small>Designed with my son. Friends win together.</small></span><span class="h2-arrow">&rarr;</span></a>
+    <div class="g-rows">
+      <a class="g-row" href="friends-vs-monsters/"><span class="g-thumb g-thumb-row"><img src="assets/thumbs/friends-vs-monsters.webp" alt="Friends Versus Monsters game world. A boy stands near an elephant." width="320" height="320" loading="lazy"></span><span class="g-row-copy"><b>Friends Versus Monsters</b><small>Designed with my son. Friends win together.</small></span><span class="g-arrow">&rarr;</span></a>
     </div>
   </section>
 
-  <section class="h2-closing">
+  <section class="g-closing">
     <h2>Read more</h2>
     <p>Numbers, errors, work history.</p>
-    <div class="h2-actions">
-      <a class="h2-btn h2-btn-light" href="https://gnshks.substack.com/" target="_blank" rel="noreferrer">Read on Substack</a>
-      <a class="h2-btn h2-btn-linkedin" href="https://www.linkedin.com/in/ganeshks1011/" target="_blank" rel="noreferrer">Connect on LinkedIn</a>
+    <div class="g-actions">
+      <a class="g-btn g-btn-secondary" href="https://gnshks.substack.com/" target="_blank" rel="noreferrer">Read on Substack</a>
+      <a class="g-btn g-btn-primary" href="https://www.linkedin.com/in/ganeshks1011/" target="_blank" rel="noreferrer">Connect on LinkedIn</a>
     </div>
   </section>
 </main>
 
-<footer class="site-foot"><div class="site-foot-in">
+<footer class="g-footer"><div class="g-footer-in">
 <span>&copy; 2026 Ganesh</span>
 <a href="/bio">Bio</a>
 <a href="/projects">Projects</a>
@@ -87,5 +89,6 @@
 <a href="https://x.com/codevuhq" target="_blank" rel="noreferrer">X</a>
 </div></footer>
 
+<script src="ui/ganesh.js?v=1" defer></script>
 </body>
 </html>

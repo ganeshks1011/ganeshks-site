@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI library | Ganesh</title>
+<meta name="description" content="Shared UI components and themes for ganeshks.com.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121315">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232e86ab'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("ganesh-theme");if(t)document.documentElement.setAttribute("data-theme",t);else if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="stylesheet" href="ganesh.css?v=1">
+<style>
+  .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;margin-top:16px}
+  .swatch{border:1px solid var(--g-line);padding:12px}
+  .swatch i{display:block;height:40px;border:1px solid var(--g-line);margin-bottom:8px}
+  pre{background:var(--g-wash);padding:16px;overflow-x:auto;font-family:var(--g-font-mono);font-size:13px;line-height:1.5}
+  @media(max-width:480px){pre{font-size:12.5px;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}}
+  .theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex-basis:100%}
+  .theme-grid .g-btn{width:100%}
+  table{border-collapse:collapse;width:100%;margin-top:16px}
+  td,th{border-bottom:1px solid var(--g-line);padding:8px 0;text-align:left;font-size:15px}
+  td:first-child{font-family:var(--g-font-mono);font-size:13px}
+</style>
+</head>
+<body>
+<header class="g-header"><div class="g-header-in">
+<a class="g-brand" href="/">ganeshks<span>.</span></a>
+<nav class="g-nav" aria-label="Site"><a href="/projects">Projects</a><a href="/#writing">Articles</a><a href="/games">Games</a><a href="/comics">Comics</a><a href="/bio">Bio</a></nav><button class="g-theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme"><svg class="g-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><svg class="g-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></button>
+</div></header>
+<main class="g-container">
+  <section class="g-page-head">
+    <h1>UI library<span class="g-dot">.</span></h1>
+    <p class="g-page-note">ganesh.css v1.0.0 · one link, plain classes, three themes</p>
+    <p class="g-lede">Shared components for every page and subproject on this site.</p>
+    <div class="g-actions theme-grid">
+      <button class="g-btn g-btn-primary" type="button" data-set-theme="comic" aria-pressed="true">Comic</button>
+      <button class="g-btn g-btn-secondary" type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
+      <button class="g-btn g-btn-secondary" type="button" data-set-theme="paper" aria-pressed="false">Paper</button>
+    </div>
+  </section>
+
+  <section class="g-section">
+    <div class="g-section-head"><p class="g-eyebrow"><span>01</span>Use it</p><p class="g-section-note">Two lines in the head. One at the end.</p></div>
+    <h2>Adopt in any subproject</h2>
+    <pre>&lt;script&gt;try{var t=localStorage.getItem("ganesh-theme");
+if(t)document.documentElement.setAttribute("data-theme",t);
+else if(matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.setAttribute("data-theme","dark")}catch(e){}&lt;/script&gt;
+&lt;link rel="stylesheet" href="/ui/ganesh.css?v=1"&gt;
+...
+&lt;script src="/ui/ganesh.js?v=1" defer&gt;&lt;/script&gt;</pre>
+    <p>Set a theme with <span class="g-mono">data-theme="dark"</span> on the html element. No attribute means comic, or dark when the system asks for dark. The toggle in the header saves the choice. Pages work with JavaScript off.</p>
+  </section>
+
+  <section class="g-section">
+    <div class="g-section-head"><p class="g-eyebrow"><span>02</span>Tokens</p><p class="g-section-note">Components use tokens only.</p></div>
+    <h2>Colour tokens</h2>
+    <div class="swatches">
+      <div class="swatch"><i style="background:var(--g-bg)"></i><span class="g-mono">--g-bg</span><br><small>#fff / #121315 · page background</small></div>
+      <div class="swatch"><i style="background:var(--g-ink)"></i><span class="g-mono">--g-ink</span><br><small>#111 / #f2f2ef · text, frames</small></div>
+      <div class="swatch"><i style="background:var(--g-soft)"></i><span class="g-mono">--g-soft</span><br><small>#333 / #d8d8d3 · secondary text</small></div>
+      <div class="swatch"><i style="background:var(--g-muted)"></i><span class="g-mono">--g-muted</span><br><small>#555 / #a9a9a3 · meta</small></div>
+      <div class="swatch"><i style="background:var(--g-line)"></i><span class="g-mono">--g-line</span><br><small>#d9d9d9 / #3d4046 · hairlines</small></div>
+      <div class="swatch"><i style="background:var(--g-wash)"></i><span class="g-mono">--g-wash</span><br><small>#f4f4f4 / #1d1f23 · hover, mats</small></div>
+      <div class="swatch"><i style="background:var(--g-accent)"></i><span class="g-mono">--g-accent</span><br><small>#2e86ab / #4aa3c7 · brand blue</small></div>
+      <div class="swatch"><i style="background:var(--g-link)"></i><span class="g-mono">--g-link</span><br><small>#1c6a8c / #7cc0dc · link text AA</small></div>
+      <div class="swatch"><i style="background:var(--g-plate)"></i><span class="g-mono">--g-plate</span><br><small>#fff both · comic plates</small></div>
+    </div>
+    <table>
+      <tr><th>Token</th><th>Value</th><th>Use</th></tr>
+      <tr><td>--g-space-1..7</td><td>4 / 8 / 12 / 16 / 24 / 32 / 48px</td><td>All padding, margins, gaps</td></tr>
+      <tr><td>--g-gutter</td><td>16px, 24px desktop</td><td>Header, content, footer</td></tr>
+      <tr><td>--g-container</td><td>820px</td><td>Column width</td></tr>
+      <tr><td>--g-text-title</td><td>28px / 32px desktop, 700</td><td>Page h1</td></tr>
+      <tr><td>--g-text-section</td><td>20px, 700</td><td>Section h2, feature title</td></tr>
+      <tr><td>--g-text-card</td><td>18px, 700</td><td>Card and article titles</td></tr>
+      <tr><td>--g-text-row</td><td>16px, 700</td><td>Row and game titles</td></tr>
+      <tr><td>--g-text-lede</td><td>18px, 400</td><td>Page intro</td></tr>
+      <tr><td>--g-text-body</td><td>16px / 1.5</td><td>Prose</td></tr>
+      <tr><td>--g-text-small</td><td>15px / 1.5</td><td>Card and row subtext, one line</td></tr>
+      <tr><td>--g-text-meta</td><td>12px mono</td><td>Dates, counts, labels only</td></tr>
+      <tr><td>--g-text-dialogue</td><td>20px Patrick Hand</td><td>Comic dialogue only</td></tr>
+      <tr><td>--g-target</td><td>44px</td><td>Minimum touch target</td></tr>
+    </table>
+  </section>
+
+  <section class="g-section">
+    <div class="g-section-head"><p class="g-eyebrow"><span>03</span>Components</p><p class="g-section-note">Every state, live.</p></div>
+    <h2>Buttons and links</h2><p class="g-mono">.g-btn .g-btn-primary · .g-btn-secondary · .g-actions</p>
+    <div class="g-actions">
+      <a class="g-btn g-btn-primary" href="#">Primary</a>
+      <a class="g-btn g-btn-secondary" href="#">Secondary</a>
+      <button class="g-btn g-btn-secondary" type="button" disabled>Disabled</button>
+    </div>
+    <p class="g-more"><a href="#">Text link &rarr;</a></p>
+
+    <h2 class="g-gap-top">Rows</h2><p class="g-mono">.g-rows &gt; a.g-row &gt; b + small + .g-arrow</p>
+    <div class="g-rows">
+      <a class="g-row" href="#"><span><b>Row title</b><small>One short sub line.</small></span><span class="g-arrow">&rarr;</span></a>
+      <a class="g-row" href="#"><span><b>Second row</b><small>Same structure everywhere.</small></span><span class="g-arrow">&rarr;</span></a>
+    </div>
+
+    <h2 class="g-gap-top">Game cards</h2><p class="g-mono">.g-card-grid &gt; a.g-game-card &gt; .g-thumb + .g-game-card-copy</p>
+    <div class="g-card-grid">
+      <a class="g-game-card" href="#"><span class="g-thumb g-thumb-square"><img src="../assets/thumbs/bloom.webp" alt="Bloom game screen" width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>Bloom</b><small>Plant, water, sell, grow.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="#"><span class="g-thumb g-thumb-square"><img src="../assets/thumbs/swell.webp" alt="SWELL game screen" width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>SWELL</b><small>Hold to grow. Release to sink.</small><span class="g-play">Play &rarr;</span></span></a>
+      <a class="g-game-card" href="#"><span class="g-thumb g-thumb-square"><img src="../assets/thumbs/verge.webp" alt="VERGE game screen" width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>VERGE</b><small>Tap to turn. Clear 100 levels.</small><span class="g-play">Play &rarr;</span></span></a>
+    </div>
+
+    <h2 class="g-gap-top">Comic strip</h2><p class="g-mono">.g-panels &gt; .g-panel &gt; .g-lines + .g-scene · .g-comic-nav · .g-vote</p>
+    <div class="g-strip-head"><span class="g-strip-latest">Latest</span><a class="g-strip-title" href="/comics/the-bottom">The bottom</a><span class="g-meta g-strip-date">20 Oct 2026</span></div>
+    <div class="g-panels">
+      <section class="g-panel"><div class="g-lines"><p class="g-line">Panels stay white plates.</p></div><svg class="g-scene" viewBox="0 0 400 250" role="img" aria-label="Stick figure in a blue shirt"><path d="M10 228 q70 -5 140 -1 t140 -1 t100 -2" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><g transform="translate(200,94) scale(0.72,0.72)"><circle cx="0" cy="0" r="32" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="-11" cy="-2" r="3.5" fill="#111"/><circle cx="11" cy="-2" r="3.5" fill="#111"/><path d="M-12 13 Q0 23 12 11" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><rect x="-27" y="40" width="54" height="66" rx="14" fill="#2e86ab" stroke="#111" stroke-width="5"/><path d="M-12 106 L-15 176 M12 106 L15 176" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/></g></svg></section>
+      <section class="g-panel"><div class="g-lines"><p class="g-line">In every theme.</p></div><svg class="g-scene" viewBox="0 0 400 250" role="img" aria-label="Stick figure waving"><path d="M10 228 q70 -5 140 -1 t140 -1 t100 -2" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><g transform="translate(200,94) scale(0.72,0.72)"><circle cx="0" cy="0" r="32" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="-11" cy="-2" r="3.5" fill="#111"/><circle cx="11" cy="-2" r="3.5" fill="#111"/><path d="M-12 13 Q0 23 12 11" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><rect x="-27" y="40" width="54" height="66" rx="14" fill="#2e86ab" stroke="#111" stroke-width="5"/><path d="M27 54 q22 -20 14 -48" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/><path d="M-12 106 L-15 176 M12 106 L15 176" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/></g></svg></section>
+    </div>
+    <nav class="g-comic-nav" aria-label="Comic navigation demo">
+      <a href="#">First</a><a href="#">&larr; Prev</a><a href="#">Random</a><a href="#">Archive</a><a href="#">Next &rarr;</a><span class="g-off">Latest</span>
+    </nav>
+    <div class="g-vote"><span class="g-vote-q">Funny?</span><button type="button" aria-pressed="true">Funny</button><button type="button" aria-pressed="false">Not funny</button></div>
+
+    <h2 class="g-gap-top">Rules box</h2><p class="g-mono">div.g-card &gt; h3 + ul.g-tally</p>
+    <div class="g-card">
+      <h3>Rules I use</h3>
+      <ul class="g-tally">
+        <li>Small ideas beat large plans.</li>
+        <li>Make products I like to use.</li>
+        <li>Remove what does not help.</li>
+        <li>Small releases. Publish on Friday.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="g-closing">
+    <h2>Comics migration, next step</h2>
+    <p>The comics generator still uses comics.css. To migrate: link ganesh.css, map site-head to g-header, comic-nav to g-comic-nav, panels to g-panels, vote to g-vote, archive to g-archive. No markup change beyond class names.</p>
+    <div class="g-actions"><a class="g-btn g-btn-primary" href="/">Back home</a></div>
+  </section>
+</main>
+<footer class="g-footer"><div class="g-footer-in">
+<span>&copy; 2026 Ganesh</span>
+<a href="/bio">Bio</a><a href="/projects">Projects</a><a href="/games">Games</a><a href="/comics">Comics</a><a href="/comics/feed.xml">Comic feed</a><a href="https://www.linkedin.com/in/ganeshks1011/" target="_blank" rel="noreferrer">LinkedIn</a><a href="https://gnshks.substack.com/" target="_blank" rel="noreferrer">Substack</a><a href="https://x.com/codevuhq" target="_blank" rel="noreferrer">X</a>
+</div></footer>
+<script src="ganesh.js?v=1" defer></script>
+</body>
+</html>
