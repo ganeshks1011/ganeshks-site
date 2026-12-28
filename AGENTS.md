@@ -123,6 +123,30 @@ composition inside renderer objects:
 - Report honestly: what was verified, what remains, what needs a
   real-device check. Headless tests do not prove feel.
 
+## Icons without text, reduce text, intro cards (Ganesh 2026-12-28)
+
+- **Icons without text.** Controls are icons/sprites + numbers, no
+  visible text labels, sublabels, legends, or explanatory paragraphs
+  in the main UI. Meaning is carried by the icon, position, state,
+  and number/unit glyphs (coin, clock, lock). Words live in aria
+  labels for accessibility.
+- **Reduce text everywhere.** Default to deleting copy. Any visible
+  word must earn its place: money/state/destructive actions that
+  icons cannot make unambiguous, and player-named content (garden
+  name). Plain short words when text is unavoidable (e.g. "Free
+  seeds", not jargon like "keepsake variant").
+- **Intro cards, first time only.** Introduce each action with a
+  one-time intro card/tooltip the first time the user meets it:
+  icon + what to tap + what happens, dismissible, never shown again
+  (persist seen state; replay available from Help). After the intro
+  card, the control stays icon-only. Meanings also live in the Help
+  article for later reference.
+- No welcome wall: garden/content first, intro cards in context at
+  the moment of first use, one at a time, never blocking the first
+  action longer than a tap to dismiss.
+- Reviewer loop checks this: count visible words per screen;
+  flag any label an icon + intro card could replace.
+
 ## Reviewer loop (ALL UI / component work, Ganesh 2026-12-27)
 
 Mandatory for every UI, component, sprite, layout, copy-visible or

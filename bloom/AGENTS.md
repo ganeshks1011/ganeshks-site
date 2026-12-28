@@ -109,6 +109,16 @@ need; ARCHITECTURE.md has the module map, README.md the quickstart.
   plant-name text; the unique sprite is the identity.
 - Icon-first controls, minimal text, 44px touch targets, bottom
   sheets over popovers. Garden is the hero; UI must not dominate.
+- **Icons without text, reduce text, intro cards (Ganesh
+  2026-12-28).** Bloom controls are icons/sprites + numbers with no
+  visible labels, sublabels, legends, or explanatory paragraphs;
+  aria labels carry the words. Delete copy by default; plain short
+  words only where icons cannot carry money/state/destructive
+  meaning ("Free seeds", not jargon). Introduce each action once
+  with a first-time intro card/tooltip (icon + what to tap + what
+  happens, dismissible, seen-state persisted, replay from Help);
+  after that the control stays icon-only and the meaning lives in
+  Help. No welcome wall. Reviewer counts visible words per screen.
 - Boy navigates to the plant, faces travel/target, distinct
   sow/water/harvest tools. Animals come for favourite plants; the dog
   is always resident. Animals never walk over objects.
