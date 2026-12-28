@@ -1,0 +1,37 @@
+// Colours, preserved from the original single-file game.
+export const TIER_COLORS = [
+  "#ffffff",
+  "#ffe9a8",
+  "#ffd23e",
+  "#ff8a3e",
+  "#ff3e3e",
+] as const;
+
+export const COLORS = {
+  backgroundTop: "#0b0d24",
+  backgroundMid: "#070812",
+  backgroundBottom: "#12081f",
+  backgroundDots: "rgba(120, 140, 255, 0.16)",
+  lethalEdge: "rgba(255, 62, 108, 0.55)",
+  pillarEdgeA: "#241448",
+  pillarMid: "#3b1d7a",
+  pillarEdgeB: "#1a0f38",
+  pillarStroke: "rgba(77, 227, 255, 0.75)",
+  spike: "#ff3e6c",
+  gem: "#ffd23e",
+  orbEye: "#14102b",
+  white: "#ffffff",
+  textSoft: "rgba(255,255,255,0.82)",
+  textMuted: "rgba(255,255,255,0.72)",
+  textFaint: "rgba(255,255,255,0.65)",
+  textGhost: "rgba(255,255,255,0.55)",
+  accentCyan: "#4de3ff",
+  accentPink: "#ff3e6c",
+  targetGreen: "#7CFC9B",
+  cardFill: "rgba(16, 14, 38, 0.96)",
+  cardStroke: "rgba(77, 227, 255, 0.55)",
+  cardDim: "rgba(4, 4, 14, 0.55)",
+  buttonFill: "#ffd23e",
+  buttonText: "#14102b",
+  muteFill: "rgba(255,255,255,0.10)",
+} as const;

@@ -1,0 +1,19 @@
+import { clamp } from "./math";
+import type { Layout } from "./types";
+
+// Viewport-derived geometry, same formulas as the original game.
+export function computeLayout(w: number, h: number): Layout {
+  return {
+    w,
+    h,
+    unit: h / 700,
+    radiusScale: clamp(Math.min(w, h) / 420, 0.8, 1.15),
+    orbX: w * 0.32,
+  };
+}
+
+// Canvas is full-bleed; keep HUD clear of notches with a modest
+// inset in portrait.
+export function safeTopInset(layout: Layout): number {
+  return layout.h > layout.w ? 12 : 0;
+}
