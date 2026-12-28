@@ -74,7 +74,7 @@ ctx.buildPicker = function buildPicker(){
  const nmTitle=nm?nm.title:'Grand Festival';
  const pct=nm?Math.min(100,Math.round(ctx.S.cells.length/nm.land*100)):100;
  ctx.picker.classList.toggle('short',!expanded);
- ctx.picker.innerHTML='<div class="handle"></div><div class="pickerHead"><b>Seeds</b><span class="pickerUnits">'+iconHTML('coin',14,true)+' cost \u2192 sell/harvest \u00b7 lock = plots</span><span class="headIcons">'+
+ ctx.picker.innerHTML='<div class="handle"></div><div class="pickerHead"><b>Seeds</b><span class="pickerUnits">'+iconHTML('coin',14,true)+' cost \u2192 sell</span><span class="headIcons">'+
   (expanded?'<button class="iconToggle searchToggle" type="button" aria-label="Search seeds">'+ctx.svgIcon('search',21)+'</button>'+
    '<button class="iconToggle filterToggle" type="button" aria-label="Filter seeds">'+ctx.svgIcon('filter',20)+'<span class="dot"></span></button>':'')+
   '<button class="pickerClose" aria-label="Close">×</button></span></div>'+
@@ -338,9 +338,11 @@ ctx.showPicker=function(){for(let i=1;i<=4;i++)ctx.loadAtlas(i);return ctx._show
  ctx.listen(ctx.picker, 'touchstart',(e?: any)=>start(e.touches[0].clientY,e),{passive:true});
  ctx.listen(ctx.picker, 'touchmove',(e?: any)=>move(e.touches[0].clientY),{passive:true});
  ctx.listen(ctx.picker, 'touchend',(e?: any)=>end(e.changedTouches[0].clientY),{passive:true});
+ ctx.listen(ctx.picker, 'touchcancel',()=>{dragY=null;dragFromGrid=false;velocity=0;ctx.picker.style.transition='';ctx.picker.style.transform=''});
  ctx.listen(ctx.picker, 'pointerdown',(e?: any)=>{if(e.pointerType!=='touch')start(e.clientY,e)});
  ctx.listen(ctx.picker, 'pointermove',(e?: any)=>{if(e.pointerType!=='touch')move(e.clientY)});
  ctx.listen(ctx.picker, 'pointerup',(e?: any)=>{if(e.pointerType!=='touch')end(e.clientY)});
+ ctx.listen(ctx.picker, 'pointercancel',()=>{dragY=null;dragFromGrid=false;velocity=0;ctx.picker.style.transition='';ctx.picker.style.transform=''});
  // Mouse/pen drag-scrolls the seed grid (touch scrolls natively);
  // a drag past 8px suppresses the card click it ends on.
  let gridDrag: {grid: HTMLElement; y: number; top: number; moved: boolean}|null=null;

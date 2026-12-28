@@ -71,7 +71,7 @@ ctx.seedCost = function seedCost(k?: any){return seedCostFor(k,ctx.marketOffer()
 ctx.marketPremium = function marketPremium(k?: any){return marketPremiumFor(k,ctx.marketOffer())};
 ctx.sellPriceFor = function sellPriceFor(k?: any){return sellPriceForCrop(k,ctx.marketOffer())};
 ctx.priceLine = function priceLine(k?: any){const c=CROPS[k],buy=ctx.seedCost(k),sell=ctx.sellPriceFor(k);
- return iconHTML('coin',16,true)+' '+buy+' \u2192 '+iconHTML('coin',16,true)+' '+sell+' / harvest'+(c.harvests>1?' \u00d7 '+c.harvests+' = '+iconHTML('coin',16,true)+' '+(sell*c.harvests):'')};
+ return iconHTML('coin',16,true)+' '+buy+' \u2192 '+iconHTML('coin',16,true)+' '+sell+' per harvest'+(c.harvests>1?'<br>\u00d7 '+c.harvests+' harvests = '+iconHTML('coin',16,true)+' '+(sell*c.harvests)+' total':'')};
 ctx.syncMarket = function syncMarket(){const o=ctx.marketOffer(),b=ctx._marketBtn||(ctx._marketBtn=(document.getElementById('marketBtn') as any));if(!b)return;
  if(!o){updateMarketBadge(b,null);return}
  if(ctx.marketWinSeen!==null&&ctx.marketWinSeen!==o.win){

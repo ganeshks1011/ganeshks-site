@@ -708,6 +708,17 @@ when code merges.
   lives in Help > Icon guide, generated from the same catalogue.
   Visible labels that repeat icon/number/title are cut; aria-labels
   keep full names. Reviewer loop per screen (PR-063/PR-185).
+- PR-187. Levels, welcome, modes (2026-12-27): no welcome screen or
+  tutorial wall; first screen is the garden with one anchored hint,
+  one-time tooltips (PR-186), Help explainer (PR-185). Level sheet
+  states the truth: next level at N plots (levels advance by plots,
+  PR-013); the four seals are garden goals, not level gates. At
+  Level 8 (100 plots) say top level, garden keeps growing past 100
+  (PR-012); never show a Level 9. Level-up toast names the level.
+  Modes: no survival mode (no hunger/death/FOMO, PR-018). A separate
+  Creative garden (unlimited coins/seeds/plots, no unlocks) is parked
+  as a possible later garden type, never a toggle on a normal garden,
+  so progression, postcards and analytics stay honest.
 - PR-155. Phase 5, polish and delight: visual consistency, animal
   and boy life, discovery moments, postcard beauty, and performance
   headroom, all through the PR-140–PR-144 quality gates.

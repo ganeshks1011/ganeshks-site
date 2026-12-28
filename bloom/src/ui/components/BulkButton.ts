@@ -4,7 +4,7 @@ export interface BulkButtonProps {
   icon: string; label: string; ariaLabel: string; visible: boolean; reserved?: boolean;
 }
 export function updateBulkButton(root: HTMLElement, props: BulkButtonProps): void {
-  root.style.display = props.visible || props.reserved ? "block" : "none";
+  root.style.display = props.visible || props.reserved ? "flex" : "none";
   root.style.visibility = props.reserved && !props.visible ? "hidden" : "";
   if (props.reserved && !props.visible) {
     root.setAttribute("aria-hidden", "true");

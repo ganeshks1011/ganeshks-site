@@ -762,6 +762,20 @@ function check(module, name, pass, detail = "") {
     !/Visitors|Grow kinds/.test(goalsLevel.level),
     goalsLevel.level);
 
+  const maxLevel = await page.evaluate(async () => {
+    const S = window.__bloom.state, saved = S.cells, base = { ...S.cells[0] };
+    S.cells = [];
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++)
+      S.cells.push({ ...base, col: x, row: y, crop: null, stage: "empty" });
+    window.__bloom.showLevel();
+    await new Promise(r => setTimeout(r, 350));
+    const t = document.getElementById("levelSheet").textContent;
+    window.__bloom.closeSheets(); S.cells = saved;
+    return t;
+  });
+  check("ui", "max level truthful, no Level 9",
+    /Top level/.test(maxLevel) && /Four garden goals/.test(maxLevel) &&
+    !/Level 9/.test(maxLevel), maxLevel);
   // PR-185: menu help is a visual explainer, not a text wall
   const help = await page.evaluate(async () => {
     document.getElementById("menuBtn").click();

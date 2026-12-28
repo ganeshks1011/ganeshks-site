@@ -937,3 +937,28 @@ body.tip-open #bottom .badge{opacity:0}
 #postcardLinkText{flex-basis:100%;text-align:center}
 #menuNote{grid-column:1/-1}
 .sheetHead{top:-14px}
+
+/* iPhone b20 retest fixes */
+#picker{box-sizing:border-box;width:min(100%,680px);height:min(80dvh,calc(100dvh - env(safe-area-inset-top) - 12px));max-height:min(80dvh,calc(100dvh - env(safe-area-inset-top) - 12px))}
+#picker .seedDetail{flex:0 0 auto;min-height:76px}
+#picker .pickerGrid{padding-bottom:calc(16px + env(safe-area-inset-bottom));scroll-padding-bottom:16px}
+#postcardLinkText{min-height:40px;display:flex;align-items:center;justify-content:center}
+.bulkBtn{overflow:visible}
+.bulkBtn .toolLabel{white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.15}
+#bottom .bulkBtn{flex-direction:column;align-items:center;justify-content:center}
+#howToSheet::after{margin-top:16px;box-shadow:0 2px 10px #0003;transition:opacity .15s}
+#howToSheet.at-end::after{opacity:0}
+
+/* PR-187 level ladder: all 8 stones visible, no scroll */
+.stonePath{overflow:visible;mask-image:none;-webkit-mask-image:none;gap:4px;justify-content:space-between}
+.stone{flex:1 1 0;min-width:0;width:auto;height:44px}
+/* Reviewer P0/P1 b20 */
+#picker .pickerHead{padding-right:0;gap:8px}
+#picker .pickerHead .headIcons{display:flex;gap:8px;flex:0 0 auto;margin-left:auto}
+#picker .pickerHead .iconToggle,#picker .pickerClose{width:44px;height:44px;min-height:44px;flex:0 0 44px}
+.pickerUnits{max-width:calc(100% - 170px);overflow:hidden;text-overflow:ellipsis}
+.detailChips{flex-wrap:wrap;overflow:visible}
+.detailChip{white-space:normal;overflow:visible;text-overflow:clip}
+#picker .pickerGrid{mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent)}
+#howToSheet::after{margin-left:auto;margin-right:16px}
+#howToSheet{padding-bottom:calc(24px + env(safe-area-inset-bottom))}

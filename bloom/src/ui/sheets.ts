@@ -195,6 +195,12 @@ ctx.listen(window, 'appinstalled',()=>track('install',{}));
  ctx.toast('Share \u2192 Add to Home Screen','torii')};
 (document.getElementById('tomorrowBtn') as any).onclick=ctx.showTomorrow;
 (document.getElementById('howToBtn') as any).onclick=()=>{ctx.fillMenuIcons();ctx.openSheet('howToSheet')};
+{const help=document.getElementById('howToSheet') as any;
+ const syncChevron=()=>{if(!help)return;
+  help.classList.toggle('at-end',help.scrollTop+help.clientHeight>=help.scrollHeight-24)};
+ if(help){ctx.listen(help,'scroll',syncChevron,{passive:true});
+  new MutationObserver(syncChevron).observe(help,{attributes:true,attributeFilter:['class']});
+  requestAnimationFrame(syncChevron)}}
 (document.getElementById('postcardBtn') as any).onclick=()=>{ctx.toast('Making postcard','sakura_tree');ctx.postcard()};
 (document.getElementById('giftBtn') as any).onclick=()=>{track('share',{kind:'gift'});const k=ctx.S.currentSeed||'ichigo';
  (document.getElementById('menuNote') as any).textContent='';

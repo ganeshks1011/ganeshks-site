@@ -242,7 +242,7 @@ ctx.buyLandInner = function buyLandInner(choice?: any){const p=ctx.price();if(ct
   if(typeof ctx.boyCelebrate==='function')ctx.boyCelebrate()}const c=cellCentre(f);
  ctx.burst(c[0],c[1]-20,0xf4a9c0,16,false);ctx.burst(c[0],c[1]-10,0xf6e5bd,10,false);
  ctx.pluck(659);setTimeout(()=>ctx.pluck(880),140);ctx.buzz(28);const nl=(document.getElementById('newLand') as any);nl.style.display='block';clearTimeout(nl._t);nl._t=setTimeout(()=>nl.style.display='none',1400);// Tier-crossing buys receipt the gain, not the next cost (PR-001).
- ctx.toast(levelAfter>levelBefore?'New plot \u00b7 '+ctx.S.cells.length+' plots':'Plot \u00b7 '+ctx.price(),'signpost');
+ ctx.toast(levelAfter>levelBefore?'Level '+levelAfter+' \u00b7 '+ctx.S.cells.length+' plots':'Plot \u00b7 '+ctx.price(),'signpost');
  ctx.hint('Tap new plot');ctx.frameGarden(true);ctx.checkGoal();
  const m=milestoneFor(ctx.S.cells.length);
  if(m)ctx.showDiscovery(m);

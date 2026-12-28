@@ -173,7 +173,11 @@ ctx.waterCellInner = function waterCellInner(cell?: any,silent?: any,atContact?:
      &&cell.stage!=='resting'&&!cell.watered,
    onContact:()=>ctx.waterCellInner(cell,silent,true),
    onDrop:(reason?: string)=>{if(reason==='queue-full'
-     ||reason==='destroyed')ctx.waterCellInner(cell,silent,true)}});
+     ||reason==='destroyed')ctx.waterCellInner(cell,silent,true);
+    else if(reason==='invalid'&&cell.stage==='ripe'&&cell.crop===cropKey){
+     ctx.hint(CROPS[cropKey].name+' ripe \u00b7 tap to harvest');
+     if(!silent)ctx.toast('Ripe already \u00b7 harvest it','basket');
+     ctx.syncModeUI();ctx.draw()}}});
   return true}
  if(cell.pest){ctx.clearPest(cell,'water');if(!ctx.bulkBoy){ctx.toast('Recovered','droplet');ctx.save();ctx.draw()}return true}
  cell.watered=true;cell.wateredAt=Date.now();
