@@ -207,16 +207,35 @@ Bloom is the large-scale version of the same pattern.
 
 ### Stack and location defaults
 
-- Kept games use a framework, not hand-rolled canvas:
-  **Vite + TypeScript (strict) + PixiJS v8**, same as Bloom.
-  DOM HUD/panels over the Pixi stage, procedural WebAudio,
-  no `@pixi/ui`, no `@pixi/sound`. Pixi imports live only in
-  `render/`, named imports via `render/pixi.ts` with
-  `manageImports: false` (tree-shaken). Know the cost before
-  choosing it: FLIPFALL's bundle is ~628KB total (main chunk
-  355KB / 109KB gzip, renderer chunks lazy). That is the
-  framework price; a throwaway prototype may stay single-file,
-  a kept game gets the framework.
+- **Research the ideal framework BEFORE building. Not
+  everything has to be PixiJS** (Ganesh, 2026-12-28).
+  PixiJS was right for Bloom (sprite-heavy garden) and
+  acceptable for FLIPFALL, but consistency with Bloom is one
+  factor, never the decision. Before writing game code, the
+  agent researches candidates for THIS game's genre and
+  records the choice in the project (`plan/FRAMEWORK.md`):
+  what was compared, sources checked, why the winner fits,
+  what would change the answer. Candidates by need, for
+  example: PixiJS (2D sprites/scene graph), Phaser (full 2D
+  game framework: physics, scenes, input), Three.js /
+  React Three Fiber (3D), plain Canvas/DOM + TypeScript
+  (tiny arcade, word/UI-heavy games, smallest bundle),
+  a UI framework (decision/tool apps). Judge on: genre fit
+  (sprites vs vector vs DOM vs 3D), physics/input/audio
+  needs, bundle size and first-load on a phone, mobile
+  performance, extensibility, offline/PWA needs, maintenance
+  and community health, and reuse of existing repo patterns.
+  State the bundle cost of the choice up front (FLIPFALL on
+  PixiJS: ~628KB total, main chunk 355KB / 109KB gzip; a
+  plain-canvas build would be a fraction of that). A
+  throwaway prototype may stay single-file; a kept game gets
+  a researched framework decision, which may legitimately be
+  "no framework, typed modules only" if the research says so.
+  Whatever wins: TypeScript strict, DOM HUD/panels where UI
+  is DOM-shaped, procedural WebAudio by default, framework
+  imports confined to `render/` (named imports via one
+  `render/<framework>.ts` entry, tree-shaken), pure logic
+  framework-free so the renderer can be swapped later.
 - Canonical home for a game is `games/<slug>/`
   (e.g. `games/swell/`, `games/flipfall/`), never a root
   `<slug>.html`. Share URL, `og:url` and canonical all point
