@@ -773,3 +773,280 @@ html.js .h2-reveal.in{opacity:1;transform:none;
 @media(max-width:700px){
   .h2-comic-mini-title{font-size:.72rem;letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
 }
+
+/* v5 (2026-12-28): Margin Notes, the published notebook.
+   Elegant/professional: serif masthead, hairlines, plates, one accent.
+   Wit in copy and margins, not in containers. Council of five, chairman pick. */
+@font-face{font-family:'Fraunces';src:url('assets/fonts/fraunces.woff2') format('woff2');font-weight:300 600;font-style:normal;font-display:swap}
+@font-face{font-family:'Fraunces';src:url('assets/fonts/fraunces-italic.woff2') format('woff2');font-weight:300 600;font-style:italic;font-display:swap}
+@font-face{font-family:'Inter';src:url('assets/fonts/inter.woff2') format('woff2');font-weight:400 600;font-style:normal;font-display:swap}
+body.home2{
+  --paper5:#faf8f3;--plate:#fff;--ink5:#191b1c;--muted5:#5d615e;--hair:#ddd7cc;
+  --accent:#2e86ab;--accent-deep:#1d5f7d;--wash:#f1ebdf;
+  background:var(--paper5);color:var(--ink5);
+  font-family:'Inter',-apple-system,"Segoe UI",sans-serif;font-size:16.5px;line-height:1.6;
+  font-optical-sizing:auto;
+}
+.h2-wrap{max-width:1120px;padding:0 24px}
+body.home2 ::selection{background:#d7e9f2}
+body.home2 a:focus-visible{outline:2px solid var(--accent-deep);outline-offset:3px;border-radius:2px}
+
+/* header */
+.h2-header{background:rgba(250,248,243,.92);border-bottom:1px solid var(--hair);backdrop-filter:saturate(1.2) blur(10px)}
+.h2-header-inner{max-width:1120px;padding:0 24px;height:60px}
+.h2-brand{font-family:'Fraunces',Georgia,serif;font-weight:560;font-size:1.3rem;letter-spacing:-.01em;color:var(--ink5)}
+.h2-brand span{color:var(--accent)}
+.h2-nav a{font-size:.92rem;font-weight:500;color:var(--ink5);padding:10px 11px;border-radius:2px}
+.h2-nav a:hover{background:none;color:var(--accent-deep);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--accent)}
+.h2-nav a[aria-current="page"]{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--accent);text-decoration-thickness:2px}
+
+/* hero masthead */
+.h2-hero{display:block;padding:64px 0 8px;background:none;position:relative}
+.h2-folio{display:flex;justify-content:space-between;gap:24px;margin-bottom:26px}
+.h2-folio p{margin:0;font-size:.72rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted5)}
+.h2-hero h1{font-family:'Fraunces',Georgia,serif;font-size:clamp(4rem,11.5vw,8.25rem);line-height:.96;letter-spacing:-.025em;margin:0;padding:0}
+.h2-name-a{font-weight:420}
+.h2-name-b{font-weight:330}
+.h2-dot{color:var(--accent)}
+.h2-sigrule{position:relative;border-top:1px solid var(--hair);margin-top:44px}
+.h2-sigrule::before{content:"";position:absolute;left:0;top:-1px;width:56px;border-top:2px solid var(--accent)}
+.h2-figure{position:absolute;right:8px;bottom:0;width:auto;padding:0;margin:0;background:none;border:0;box-shadow:none;transform:none;pointer-events:none}
+.h2-figure svg{height:52px;width:auto;display:block}
+.h2-wave-arm{animation:h2-wave .6s ease-in-out 2 alternate;transform-box:view-box;transform-origin:38px 80px}
+.h2-intro{display:grid;grid-template-columns:minmax(0,620px) auto auto;gap:28px 56px;align-items:start;padding-top:36px}
+.h2-lede{font-family:'Fraunces',Georgia,serif;font-weight:380;font-size:1.65rem;line-height:1.38;letter-spacing:-.005em;color:var(--ink5);margin:0;max-width:38ch}
+.h2-lede em{font-style:italic;color:var(--accent-deep)}
+.h2-index{display:flex;flex-direction:column;min-width:150px}
+.h2-index a{display:flex;gap:14px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--hair);color:var(--ink5);text-decoration:none;font-weight:500;font-size:.95rem;min-height:44px}
+.h2-index a:first-child{border-top:1px solid var(--hair)}
+.h2-index a span{font-size:.75rem;font-weight:600;letter-spacing:.08em;color:var(--accent-deep);font-variant-numeric:tabular-nums}
+.h2-index a:hover{color:var(--accent-deep)}
+.h2-hero .h2-actions{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.h2-btn{min-height:48px;padding:12px 24px;border-radius:999px;border:1px solid var(--ink5);box-shadow:none;font-size:.95rem;font-weight:550;transition:background .18s ease,color .18s ease,transform .18s ease}
+.h2-btn:hover{transform:translateY(-1px);box-shadow:none}
+.h2-btn:active{transform:none;box-shadow:none}
+.h2-btn-primary,.h2-btn-dark,.h2-btn-linkedin{background:var(--ink5);color:var(--paper5);border-color:var(--ink5)}
+.h2-btn-primary:hover,.h2-btn-dark:hover,.h2-btn-linkedin:hover{background:var(--accent-deep);border-color:var(--accent-deep)}
+.h2-btn-outline,.h2-btn-wide,.h2-btn-light{background:transparent;color:var(--ink5);border-color:#b9b2a4}
+.h2-btn-outline:hover,.h2-btn-wide:hover,.h2-btn-light:hover{border-color:var(--ink5);background:#fff}
+.h2-textlink{display:inline-flex;align-items:center;min-height:44px;padding:8px 2px;color:var(--ink5);font-weight:550;font-size:.95rem;text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:5px;transition:color .16s ease,text-decoration-color .16s ease}
+.h2-textlink:hover{color:var(--accent-deep);text-decoration-color:var(--accent)}
+
+/* sections */
+.h2-section{padding:84px 0 4px}
+.h2-sechead{display:flex;justify-content:space-between;align-items:baseline;gap:24px;border-top:1px solid var(--hair);padding-top:18px;margin-bottom:18px}
+.h2-label{margin:0;font-size:.72rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted5)}
+.h2-label span{color:var(--accent-deep);margin-right:14px;font-variant-numeric:tabular-nums}
+.h2-margin{margin:0;font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:1rem;color:var(--accent-deep);text-align:right}
+.h2-section h2,.h2-page-hero h1{font-family:'Fraunces',Georgia,serif;font-weight:430;letter-spacing:-.015em;line-height:1.05}
+.h2-section h2{font-size:clamp(2.1rem,5vw,3rem);margin:0 0 12px}
+.h2-sub{color:var(--muted5);font-size:1.02rem;margin:0 0 36px;max-width:56ch}
+.h2-subhead{font-size:clamp(1.6rem,4vw,2.1rem)!important;margin-bottom:8px}
+.h2-kicker{font-family:'Inter',sans-serif;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted5);margin-bottom:10px}
+.h2-cta{color:var(--accent-deep);font-weight:550;font-size:.95rem}
+.h2-more a{color:var(--accent-deep);font-weight:550}
+.h2-more a:hover{text-decoration:underline;text-underline-offset:4px}
+
+/* plates: feature, cards, rows, chips */
+.h2-feature{background:var(--plate);color:var(--ink5);border:1px solid var(--hair);border-radius:4px;box-shadow:none;grid-template-columns:1fr 1.1fr;transition:border-color .2s ease}
+.h2-feature:hover{transform:none;box-shadow:none;border-color:#c6bda9}
+.h2-feature-copy{padding:40px}
+.h2-feature-title{font-family:'Fraunces',Georgia,serif;font-weight:450;font-size:clamp(2rem,5vw,2.9rem);line-height:1.05;letter-spacing:-.015em}
+.h2-feature-sub{color:var(--muted5)}
+.h2-feature .h2-kicker{color:var(--accent-deep)}
+.h2-feature .h2-cta{background:none;border:0;box-shadow:none;padding:0;min-height:44px;color:var(--accent-deep);text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:5px}
+.h2-pair{gap:24px;margin-top:24px}
+.h2-card{background:var(--plate);border:1px solid var(--hair);border-radius:4px;box-shadow:none;transition:border-color .2s ease}
+.h2-card:hover{transform:none;box-shadow:none;border-color:#c6bda9}
+.h2-card-blue,.h2-card-yellow{background:var(--plate)}
+.h2-thumb-banner{border-bottom:1px solid var(--hair)}
+.h2-card-wide .h2-thumb-banner{border-right:1px solid var(--hair);border-bottom:0}
+.h2-card-title{font-family:'Fraunces',Georgia,serif;font-weight:470;font-size:1.7rem;letter-spacing:-.01em}
+.h2-card-sub{color:var(--muted5)}
+.h2-rows{gap:0;margin-top:8px;border-top:1px solid var(--hair)}
+.h2-row{background:transparent;border:0;border-bottom:1px solid var(--hair);border-radius:0;box-shadow:none;padding:20px 4px;gap:22px;transition:background .18s ease}
+.h2-row:hover{background:#fff;transform:none;box-shadow:none}
+.h2-row b{font-family:'Fraunces',Georgia,serif;font-weight:470;font-size:1.35rem;letter-spacing:-.01em}
+.h2-row small{color:var(--muted5);font-size:.96rem;margin-top:4px;max-width:52ch}
+.h2-thumb{border-radius:3px;background:#f3efe6}
+.h2-thumb-row{width:104px;height:104px;border:1px solid var(--hair);border-radius:3px}
+.h2-arrow{width:auto;height:auto;background:none;border:0;color:var(--accent-deep);font-size:1.1rem;transition:transform .18s ease}
+.h2-row:hover .h2-arrow,.h2-article:hover .h2-arrow{transform:translateX(3px)}
+.h2-thumb img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+a:hover>.h2-thumb img,a:focus-visible>.h2-thumb img{transform:scale(1.03)}
+a:active>.h2-thumb img{transform:scale(1.015)}
+.h2-feature:active,.h2-card:active,.h2-chip:active,.h2-row:active,.h2-article:active,.h2-comic-mini:active{transform:none}
+.h2-chip-grid{gap:20px}
+.h2-chip{background:var(--plate);border:1px solid var(--hair);border-radius:4px;box-shadow:none;transition:border-color .2s ease}
+.h2-chip:hover{transform:none;box-shadow:none;border-color:#c6bda9}
+.h2-thumb-chip{border-bottom:1px solid var(--hair)}
+.h2-chip-copy{padding:14px 16px 16px}
+.h2-chip b{font-size:.92rem;font-weight:600;letter-spacing:.02em}
+.h2-chip small{color:var(--muted5)}
+
+/* comics plate */
+.h2-comic-strip{background:var(--plate);border:1px solid var(--hair);border-radius:4px;box-shadow:none;padding:28px;margin-bottom:24px}
+.h2-comic-latest{background:none;border:0;padding:0;transform:none;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-deep)}
+.h2-comic-strip-title{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:450;font-size:1.7rem}
+.h2-comic-strip-title:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--accent)}
+.h2-panel{border:1px solid var(--hair);border-radius:3px}
+.h2-comic-mini{background:var(--plate);border:1px solid var(--hair);border-radius:4px;box-shadow:none;transition:border-color .2s ease}
+.h2-comic-mini:hover{transform:none;box-shadow:none;border-color:#c6bda9}
+.h2-comic-mini-art{border-bottom:1px solid var(--hair)}
+.h2-comic-mini-title{font-family:'Fraunces',Georgia,serif;font-weight:470;font-size:1.15rem}
+.h2-comic-mini-date{color:var(--muted5);font-weight:500;font-variant-numeric:tabular-nums}
+
+/* articles: contents list */
+.h2-articles{gap:0;border-top:1px solid var(--hair)}
+.h2-article{background:transparent;border:0;border-bottom:1px solid var(--hair);border-radius:0;box-shadow:none;padding:26px 4px;grid-template-columns:120px 1fr 24px}
+.h2-article:hover{transform:none;box-shadow:none;background:#fff}
+.h2-article:hover .h2-article-title{color:var(--accent-deep)}
+.h2-date{background:none;color:var(--muted5);border-radius:0;padding:6px 0;font-size:.85rem;font-weight:500;font-variant-numeric:tabular-nums}
+.h2-article-title{font-family:'Fraunces',Georgia,serif;font-weight:470;font-size:1.55rem;line-height:1.2;letter-spacing:-.01em;transition:color .16s ease,transform .16s ease}
+.h2-article:hover .h2-article-title{transform:translateX(4px)}
+.h2-article-sub{color:var(--muted5)}
+
+/* about + closing colophon */
+.h2-about{background:transparent;border:0;border-radius:0;box-shadow:none;padding:8px 0 0;margin-bottom:8px;display:block}
+.h2-about p{color:#33383a;font-size:1.05rem;max-width:62ch}
+.h2-closing{background:transparent;color:var(--ink5);border:0;border-top:1px solid var(--hair);border-radius:0;box-shadow:none;padding:56px 0 64px;margin:72px 0 24px}
+.h2-colophon{font-family:'Fraunces',Georgia,serif;font-weight:420;font-size:clamp(2.4rem,7vw,4rem);line-height:1.05;letter-spacing:-.02em;margin:0 0 16px}
+.h2-colophon em{font-style:italic;font-weight:340;color:var(--accent-deep)}
+.h2-closing p{color:var(--muted5);margin:0 0 26px}
+.h2-closing .h2-actions{display:flex;align-items:center;gap:10px 26px;flex-wrap:wrap}
+.h2-footer{border-top:1px solid var(--hair)}
+.h2-footer-inner{max-width:1120px;padding:20px 24px;color:var(--muted5);font-weight:500}
+.h2-footer-links a{color:var(--ink5)}
+.h2-footer-links a:hover{color:var(--accent-deep)}
+
+/* page heroes (games/projects/bio) */
+.h2-page-hero{padding:64px 0 12px;background:none}
+.h2-note{font-family:'Inter',sans-serif;font-size:.72rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted5);transform:none;margin:0 0 18px}
+.h2-page-hero h1{font-size:clamp(3rem,9vw,5.2rem);background:none;padding:0;width:auto;margin:0 0 18px}
+.h2-page-hero .h2-lede{font-size:1.35rem;max-width:46ch;margin-bottom:28px}
+.h2-page-hero .h2-actions{display:flex;gap:12px;flex-wrap:wrap}
+.h2-tally li{color:#33383a}
+.h2-tally li b{color:var(--accent-deep)}
+.h2-card h3{font-family:'Fraunces',Georgia,serif;font-weight:470;font-size:1.4rem}
+
+/* reveal */
+html.js .h2-reveal{opacity:0;transform:translateY(12px)}
+html.js .h2-reveal.in{opacity:1;transform:none;transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
+
+@media(max-width:900px){
+  .h2-intro{grid-template-columns:1fr auto;gap:24px 40px}
+  .h2-hero .h2-actions{grid-column:1/-1;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px 22px}
+}
+@media(max-width:700px){
+  .h2-wrap{padding:0 20px}
+  .h2-header-inner{padding:0 20px;height:56px}
+  .h2-nav a{padding:10px 6px;font-size:.9rem}
+  .h2-nav a:nth-child(-n+2){display:none}
+  .h2-hero{padding:40px 0 4px}
+  .h2-folio{margin-bottom:20px}
+  .h2-folio-right{display:none}
+  .h2-hero h1{font-size:4.1rem;padding-right:0}
+  .h2-name-a,.h2-name-b{display:block}
+  .h2-sigrule{margin-top:34px}
+  .h2-figure{right:2px}
+  .h2-figure svg{height:44px}
+  .h2-intro{grid-template-columns:1fr;padding-top:28px;gap:22px}
+  .h2-lede{font-size:1.32rem;max-width:none}
+  .h2-index{display:none}
+  .h2-hero .h2-actions{gap:6px 20px}
+  .h2-section{padding-top:60px}
+  .h2-sechead{flex-direction:column;gap:6px}
+  .h2-margin{text-align:left;font-size:.95rem}
+  .h2-feature{grid-template-columns:1fr}
+  .h2-thumb-feature{order:-1;aspect-ratio:16/10;height:auto}
+  .h2-feature-copy{padding:26px 22px 28px}
+  .h2-card-wide{grid-template-columns:1fr}
+  .h2-card-wide .h2-thumb-banner{border-right:0;border-bottom:1px solid var(--hair);aspect-ratio:16/10;height:auto}
+  .h2-thumb-row{width:88px;height:88px}
+  .h2-row{padding:16px 2px;gap:16px}
+  .h2-comic-strip{padding:18px}
+  .h2-panels{grid-template-columns:1fr}
+  .h2-comic-minis{gap:12px}
+  .h2-comic-mini-title{font-size:.98rem;white-space:normal;overflow:visible}
+  .h2-article{grid-template-columns:1fr 24px;padding:20px 2px}
+  .h2-article-title{font-size:1.3rem}
+  .h2-page-hero{padding:44px 0 8px}
+  .h2-closing{padding:44px 0 52px;margin-top:56px}
+}
+@media(prefers-reduced-motion:reduce){
+  .h2-thumb img,.h2-btn,.h2-feature,.h2-card,.h2-chip,.h2-row,.h2-article,.h2-comic-mini,.h2-arrow,.h2-article-title{transition:none}
+  a:hover>.h2-thumb img,a:focus-visible>.h2-thumb img,a:active>.h2-thumb img{transform:none}
+  .h2-row:hover .h2-arrow,.h2-article:hover .h2-arrow,.h2-article:hover .h2-article-title{transform:none}
+  .h2-wave-arm{animation:none}
+  html.js .h2-reveal{opacity:1;transform:none}
+  html.js .h2-reveal.in{transition:none}
+  html{scroll-behavior:auto}
+}
+/* v5 fixes from builder capture */
+.h2-eyebrow{font-family:'Inter',sans-serif;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted5,#5d615e);transform:none;margin:0 0 14px}
+.h2-btn{white-space:nowrap}
+.h2-article-main{min-width:0}
+.h2-comic-mini-title{overflow-wrap:normal;word-break:normal;hyphens:none}
+@media(max-width:700px){
+  .h2-comic-minis{grid-template-columns:1fr 1fr 1fr}
+  .h2-comic-mini-title{font-size:.92rem;line-height:1.25}
+  .h2-figure{right:0}
+  .h2-lede{padding-right:26px}
+  .h2-closing .h2-btn{padding:12px 18px}
+}
+
+/* v5 reviewer round 1 fixes */
+body.home2{--accent-deep:#185a73;--muted5:#555a57}
+.h2-margin{font-size:1rem}
+.h2-figure svg{height:46px}
+.h2-intro{padding-top:44px}
+#projects{padding-top:64px}
+.h2-arrow{width:44px;text-align:right;flex:0 0 44px}
+.h2-about svg{height:64px;width:auto}
+.h2-article-note{display:block;font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:.95rem;color:var(--accent-deep);margin-top:6px;letter-spacing:0}
+.h2-chip-grid{gap:16px}
+.h2-chip b{font-size:15px}
+.h2-chip small{font-size:14px}
+@media(max-width:700px){
+  .h2-header-inner{height:auto;flex-wrap:wrap;padding-top:10px;padding-bottom:0;row-gap:0}
+  .h2-brand{min-height:40px}
+  .h2-nav{order:2;flex-basis:100%;margin-left:0;justify-content:space-between;border-top:1px solid var(--hair)}
+  .h2-nav a{display:inline-flex!important;padding:10px 4px;font-size:.88rem;min-height:44px;align-items:center}
+  .h2-sigrule{margin-top:44px}
+  .h2-figure svg{height:54px}
+  .h2-intro{padding-top:32px}
+  .h2-comic-minis{display:flex;overflow-x:auto;gap:12px;padding-bottom:8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+  .h2-comic-mini{flex:0 0 132px;scroll-snap-align:start}
+  .h2-comic-mini-title{font-size:15px;line-height:1.15;white-space:normal}
+  .h2-article-note{display:inline;margin:0 0 0 12px}
+}
+@media(max-width:700px){
+  .h2-article{grid-template-columns:minmax(0,1fr) 44px;column-gap:8px}
+  .h2-article-main{width:100%}
+  .h2-article .h2-arrow{width:44px}
+}
+
+/* v5 reviewer round 2 fixes */
+.h2-figure{right:72px}
+.h2-figure svg{height:42px}
+.h2-intro{padding-top:52px}
+#projects{padding-top:40px}
+.h2-thumb-feature{margin:20px;border:1px solid var(--hair);border-radius:3px;align-self:center}
+.h2-card .h2-thumb-banner{margin:14px 14px 0;border:1px solid var(--hair);border-radius:3px}
+.h2-card-wide .h2-thumb-banner{margin:18px 0 18px 18px}
+.h2-chip .h2-thumb-chip{margin:10px 10px 0;border:1px solid var(--hair);border-radius:2px}
+.h2-row-note{display:block;font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:.95rem;color:var(--accent-deep);margin-top:5px}
+.h2-about svg{border-bottom:1px solid var(--hair)}
+@media(max-width:700px){
+  .h2-figure{right:2px}
+  .h2-figure svg{height:54px}
+  .h2-intro{padding-top:32px}
+  .h2-thumb-feature{margin:14px 14px 0}
+  .h2-card-wide .h2-thumb-banner{margin:14px 14px 0}
+  .h2-comic-mini{flex-basis:156px}
+  .h2-closing .h2-actions{display:grid;grid-template-columns:auto auto;justify-content:start;gap:6px 26px}
+  .h2-closing .h2-btn{grid-column:1/-1;justify-self:start}
+}
+.h2-thumb-feature{aspect-ratio:16/10;height:auto}
+.h2-card-wide .h2-thumb-banner{aspect-ratio:16/10;height:auto;align-self:center}
+@media(max-width:700px){.h2-thumb-feature,.h2-card-wide .h2-thumb-banner{aspect-ratio:16/10;height:auto}}
