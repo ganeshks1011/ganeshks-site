@@ -1,9 +1,11 @@
 # ganeshks.com
 
-Ganesh is a software engineer. He makes small products. He writes articles about the results.
+This site is the profile of Ganesh Kumar (ganeshks). Ganesh is a software engineer at Meta. In his free time, he builds tiny little games and tools nobody asked for. Then he publishes the results.
 
 - LinkedIn: https://www.linkedin.com/in/ganeshks1011/
 - Articles on Substack: https://gnshks.substack.com/
+- GitHub: https://github.com/ganeshks1011
+- X: https://x.com/codevuhq
 - Projects: https://ganeshks.com/projects.html
 - Games: https://ganeshks.com/games.html
 - Pingprint: https://ganeshks.com/pingprint/
