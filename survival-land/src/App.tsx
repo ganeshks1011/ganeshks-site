@@ -23,6 +23,16 @@ const SPAWNS: Record<Step, [number, number, number]> = {
 };
 const COCONUTS: [number, number][] = [[-6, -2], [6, -4], [-3, 5], [8, 3], [0, -9], [-9, 4]];
 const MAZE_PATH: [number, number][] = [[0, 14], [0, 6], [-8, 6], [-8, -4], [8, -4], [8, -14], [0, -14], [0, -21]];
+// Night monsters (Bujji: "monsters surround me", "more and more"):
+// exactly 3, never more; spawn far north, slow, keep to the north side
+// so the south escape gap to fire/mat is always open; safe light zone
+// around fire + mat is monster-proof.
+const MONSTER_COUNT = 3;
+const MONSTER_SPAWNS: [number, number][] = [[-14, -14], [0, -16], [14, -14]];
+const MONSTER_SLOTS: [number, number][] = [[-5, -5], [0, -6.5], [5, -5]];
+const MONSTER_SPEED = 1.15;
+const SAFE_SPOTS: [number, number][] = [[-5, 7], [5, 6]];
+const SAFE_RADIUS = 5.2;
 
 interface Meters { health: number; stamina: number; food: number }
 
@@ -84,7 +94,7 @@ export function App() {
   const lastAdvance = useRef(0);
   const advanceAfterNight = useCallback((slept: boolean) => {
     const now = Date.now();
-    if (now - lastAdvance.current < 8000) return; // one night, one advance
+    if (now - lastAdvance.current < 1200) return; // one night, one advance
     lastAdvance.current = now;
     if (sleepEvent(dayRef.current) === "clark") {
       clockRef.current = dawnClock(); setClock(dawnClock());
@@ -95,7 +105,7 @@ export function App() {
       updateSave({ day: nextDay, ateToday: false });
       clockRef.current = dawnClock(); setClock(dawnClock());
       setMeters((m) => ({ health: clamp(m.health + 18, 0, 100), stamina: 100, food: clamp(m.food - 10, 0, 100) }));
-      say(slept ? `You slept safe. Day ${nextDay} of 5. Daytime ${formatMinutes(DAY_SECONDS)}.` : `Sun is up. Day ${nextDay} of 5. Daytime ${formatMinutes(DAY_SECONDS)}.`, 5200);
+      say(slept ? `You slept safe. Day ${nextDay} of 5. Daytime ${formatMinutes(DAY_SECONDS)}.` : `Sun is up. Day ${nextDay} of 5. Daytime ${formatMinutes(DAY_SECONDS)}.`, 3500);
     }
   }, [go, say, updateSave]);
   const advanceRef = useRef(advanceAfterNight); advanceRef.current = advanceAfterNight;
@@ -114,7 +124,7 @@ export function App() {
       const result = tickClock(clockRef.current, dayRef.current);
       clockRef.current = result.clock; setClock(result.clock);
       if (result.event === "nightFalls") {
-        say(`Night ${dayRef.current} of 5. Night ${formatMinutes(NIGHT_SECONDS)}. Monsters come out. Stay by the fire or sleep on the mat.`, 6500);
+        say(`Night ${dayRef.current} of 5. Night lasts ${formatMinutes(NIGHT_SECONDS)}. Monsters come out. Stay by the fire or sleep on the mat.`, 4000);
       } else if (result.event === "dawn" || result.event === "clark") {
         advanceRef.current(false);
       }
@@ -216,7 +226,7 @@ export function App() {
       <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 68, near: 0.1, far: 500, position: [0, 2, 20] }}
         gl={{ antialias: true }} onCreated={({ gl }) => { gl.toneMappingExposure = 1.05; }}>
         <color attach="background" args={[save.step === "survive" && clock.phase === "night" ? "#172554"
-          : save.step === "survive" && clock.secondsLeft <= 15 ? "#fb923c"
+          : save.step === "survive" && clock.phase === "day" && clock.secondsLeft <= 3 ? "#fb923c"
           : save.step === "tour" || save.step === "annaMonster" || save.step === "home" || save.step === "done" ? "#fde68a" : "#7dd3fc"]} />
         <fog attach="fog" args={[save.step === "survive" && clock.phase === "night" ? "#1e3a5f" : "#bae6fd", 60, 240]} />
         <hemisphereLight args={["#ffffff", "#86efac", save.step === "survive" && clock.phase === "night" ? 0.38 : 0.95]} />
@@ -246,8 +256,9 @@ export function App() {
               <div data-testid="daynight-hud" style={{ fontSize: 17 }}>
                 Day {save.day} of 5 / Night {save.day} of 5
               </div>
-              <div data-testid="daytime-left">{clock.phase === "day" ? `Daytime now ${formatMinutes(clock.secondsLeft)} left` : `Daytime next ${formatMinutes(DAY_SECONDS)}`}</div>
-              <div data-testid="night-left">{clock.phase === "night" ? `Night now ${formatMinutes(clock.secondsLeft)} left - monsters out` : `Night next ${formatMinutes(NIGHT_SECONDS)} - monsters come`}</div>
+              <div data-testid="daytime-left">{clock.phase === "day" ? `Daytime now ${formatMinutes(clock.secondsLeft)} left` : `Daytime lasts ${formatMinutes(DAY_SECONDS)}`}</div>
+              <div data-testid="night-left">{clock.phase === "night" ? `Night now ${formatMinutes(clock.secondsLeft)} left - monsters out` : `Night lasts ${formatMinutes(NIGHT_SECONDS)} - monsters come`}</div>
+              <div data-testid="monster-count">{clock.phase === "night" ? "Monsters: 3 - stay in the light" : "Monsters at night: 3"}</div>
               <div style={{ height: 8, background: "#e7e5e4", borderRadius: 5, overflow: "hidden", marginTop: 5 }}>
                 <div style={{ height: "100%", width: `${(clock.secondsLeft / (clock.phase === "day" ? DAY_SECONDS : NIGHT_SECONDS)) * 100}%`, background: clock.phase === "day" ? "#eab308" : "#6366f1" }} />
               </div>
@@ -317,7 +328,7 @@ export function App() {
           <div style={{ background: "#fff", borderRadius: 28, padding: 28, textAlign: "center", maxWidth: 520 }}>
             <h2 style={{ fontSize: 38, margin: "0 0 8px", color: "#14532d" }}>Part 1 done</h2>
             <p style={{ fontSize: 20 }}>You made it to Cider Island. Survive 5 days and 5 nights.</p>
-            <p style={{ fontSize: 18 }}>Daytime 2:00. Night 1:00, monsters come out. Eat a coconut, stay by the fire, sleep on the mat. After night 5, swim to Clark's house.</p>
+            <p style={{ fontSize: 18 }}>Quick waiting. Daytime 0:15. Night 0:25, monsters come out. Eat a coconut, stay by the fire, sleep on the mat. After night 5, swim to Clark's house.</p>
             <button onClick={() => setPart1Done(false)} style={bigButton("#16a34a")}>Keep exploring</button>
           </div>
         </div>
@@ -613,28 +624,45 @@ function Scene(props: SceneProps) {
       props.onArrive(); props.go("survive", "Cider Island. Coconut trees. Day 1: survive.");
     } else if (step === "survive") {
       if (props.clock.phase === "night") {
-        if (s.monsters.length === 0) s.monsters = [{ x: -13, z: -10 }, { x: 13, z: -9 }, { x: 0, z: -15 }];
+        if (s.monsters.length === 0) {
+          s.monsters = MONSTER_SPAWNS.slice(0, MONSTER_COUNT).map(([x, z]) => ({ x, z }));
+        }
+        if (s.monsters.length > MONSTER_COUNT) s.monsters = s.monsters.slice(0, MONSTER_COUNT);
         s.monsterCooldown = Math.max(0, s.monsterCooldown - delta);
-        const safe = dist2d(p.x, p.z, -5, 7) < 4.2 || dist2d(p.x, p.z, 5, 6) < 4.2;
-        for (const m of s.monsters) {
+        const safe = SAFE_SPOTS.some(([x, z]) => dist2d(p.x, p.z, x, z) < SAFE_RADIUS);
+        s.monsters.forEach((m, i) => {
+          // North-side slot only: monsters never ring the player, the
+          // south way to the fire/mat stays open. In the safe zone they
+          // drift back north and cannot enter the light.
+          const [slotX, slotZ] = MONSTER_SLOTS[i] ?? [0, -6.5];
+          const [spawnX, spawnZ] = MONSTER_SPAWNS[i] ?? [0, -16];
+          const target = safe
+            ? { x: spawnX, z: spawnZ }
+            : { x: clamp(p.x + slotX, -15, 15), z: clamp(p.z + slotZ, -15, 15) };
+          const dTarget = dist2d(m.x, m.z, target.x, target.z);
+          if (dTarget > 0.25) {
+            const stepLen = Math.min(dTarget, MONSTER_SPEED * delta);
+            const nextX = m.x + ((target.x - m.x) / dTarget) * stepLen;
+            const nextZ = m.z + ((target.z - m.z) / dTarget) * stepLen;
+            const entersSafe = SAFE_SPOTS.some(([x, z]) => dist2d(nextX, nextZ, x, z) < SAFE_RADIUS);
+            if (!entersSafe) { m.x = nextX; m.z = nextZ; }
+          }
           const d = dist2d(m.x, m.z, p.x, p.z);
-          const stopAt = safe ? 4.6 : 1.15;
-          if (d > stopAt) { m.x += ((p.x - m.x) / d) * 2.15 * delta; m.z += ((p.z - m.z) / d) * 2.15 * delta; }
           if (!safe && d < 1.3 && s.monsterCooldown <= 0) {
             s.monsterCooldown = 4;
             props.setMeters((mm) => ({ ...mm, health: clamp(mm.health - 6, 5, 100), stamina: clamp(mm.stamina - 8, 0, 100) }));
-            p.x = 0; p.z = 8;
-            props.say("Monster boop. No big hurt. Run to the fire or sleep on the mat.", 5200);
+            m.x = spawnX; m.z = spawnZ;
+            props.say("Monster boop. No big hurt. It runs away. Sleep on the mat.", 3500);
           }
-        }
-      } else if (s.monsters.length) s.monsters = [];
+        });
+      } else if (s.monsters.length) s.monsters = []; // dawn: all despawn
       world.monsters = s.monsters;
       monsterRefs.current.forEach((g, i) => {
         const m = s.monsters[i];
         if (g && m) { g.position.set(m.x, Math.abs(Math.sin(performance.now() / 260 + i)) * 0.14, m.z); g.rotation.y = Math.atan2(p.x - m.x, p.z - m.z); }
       });
       if (use) {
-        const nearCoconut = COCONUTS.some(([x, z]) => dist2d(p.x, p.z, x, z) < 3);
+        const nearCoconut = [...COCONUTS, [3, 11] as [number, number], [-2, 13] as [number, number]].some(([x, z]) => dist2d(p.x, p.z, x, z) < 3.2);
         const nearMat = dist2d(p.x, p.z, 5, 6) < 3;
         if (nearMat && props.clock.phase === "night") props.onSleep();
         else if (nearCoconut) {
@@ -726,11 +754,11 @@ function Scene(props: SceneProps) {
       </>)}
       {(step === "swim" || step === "survive" || step === "clarkWalk" || step === "annaSister") && (<>
         <Island step={step} day={props.day} ateToday={props.ateToday} clock={props.clock} />
-        {step === "survive" && props.clock.phase === "night" && ([[-13, 0, -10], [13, 0, -9], [0, 0, -15]] as [number, number, number][]).map((pos, i) => (
+        {step === "survive" && props.clock.phase === "night" && MONSTER_SPAWNS.map(([x, z], i) => { const pos: [number, number, number] = [x, 0, z]; return (
           <group key={i} ref={(g) => { monsterRefs.current[i] = g; }} position={pos} scale={1.3}>
             <AnnaMonster position={[0, 0, 0]} />
           </group>
-        ))}
+        ); })}
       </>)}
       {(step === "tour" || step === "annaMonster") && (
         <ClarkInterior step={step} tourPhase={props.tourPhase} clarkRef={clarkRef} />
@@ -886,7 +914,7 @@ function Island({ step, day, ateToday = false, clock }: { step: Step; day: numbe
           <meshStandardMaterial color="#fef08a" emissive="#eab308" emissiveIntensity={0.6} /></mesh>
       ))}
       {step === "survive" && !ateToday && (
-        <mesh position={[-3, 2.2, 5]} rotation={[Math.PI, 0, 0]}>
+        <mesh position={[3, 2.2, 11]} rotation={[Math.PI, 0, 0]}>
           <coneGeometry args={[0.55, 1.2, 4]} />
           <meshStandardMaterial color="#facc15" emissive="#eab308" emissiveIntensity={0.9} /></mesh>
       )}

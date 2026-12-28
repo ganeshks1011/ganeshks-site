@@ -43,25 +43,45 @@ async function driveTo(tx, tz, radius = 1.6, ms = 90000) {
   } throw new Error(`driveTo ${tx},${tz} at ${JSON.stringify((await state()).player)}`);
   } finally { await touch("touchEnd", []); await page.waitForTimeout(150); }
 }
-await page.goto(`http://127.0.0.1:${server.address().port}/?v=3`, { waitUntil: "networkidle" });
+await page.goto(`http://127.0.0.1:${server.address().port}/?v=4`, { waitUntil: "networkidle" });
 await page.waitForFunction(() => window.__SL, null, { timeout: 30000 });
 await tapButton("Keep playing"); await page.waitForTimeout(800);
 let s = await state();
-check("seeded day1 hud", s.step === "survive" && s.objective.includes("Daytime"), s.objective);
+const hud0 = await page.textContent("body");
+check("quick day hud 0:15/0:25", s.step === "survive" && s.secondsLeft <= 15 && hud0.includes("Night lasts 0:25 - monsters come"), `${s.objective} ${s.secondsLeft}`);
+await tapButton("USE"); await page.waitForTimeout(400); s = await state();
+check("eat loose coconut quick day", s.objective.includes("Explore before night") || s.phase === "night", s.objective);
 await page.screenshot({ path: join(shotsDir, "07-island-day-hud.png") });
-await page.evaluate(() => window.__SL.setClock("day", 2));
+await driveTo(5, 6, 1.8); // wait at sleep mat, south safe zone
+const tDay = Date.now();
 for (let i = 0; i < 60 && (await state()).phase !== "night"; i++) await page.waitForTimeout(500);
-await page.waitForTimeout(900); s = await state();
-check("night monsters", s.monsters.length === 3 && s.objective.includes("Night 1 of 5"), JSON.stringify(s.monsters));
+check("daytime ends quick", Date.now() - tDay < 22000, `${Date.now() - tDay}ms`);
+await page.waitForTimeout(2500); s = await state();
+const minDist = Math.min(...s.monsters.map((m) => Math.hypot(m.x - s.player.x, m.z - s.player.z)));
+const safeDist = Math.min(...s.monsters.flatMap((m) => [Math.hypot(m.x + 5, m.z - 7), Math.hypot(m.x - 5, m.z - 6)]));
+check("night monsters capped 3 not surrounding safe zone", s.monsters.length === 3 && s.objective.includes("Night 1 of 5") && minDist > 4 && safeDist >= 5.1 && s.monsters.every((m) => m.z < s.player.z - 2), JSON.stringify({ monsters: s.monsters, player: s.player, minDist, safeDist }));
 await page.screenshot({ path: join(shotsDir, "08-island-night-monsters.png") });
-await driveTo(5, 6, 1.8); await tapButton("USE");
+await tapButton("USE"); // sleep at mat, escape night
 for (let i = 0; i < 60 && !((await state()).day === 2 && (await state()).phase === "day"); i++) await page.waitForTimeout(500);
 await page.waitForTimeout(600); s = await state();
-check("sleep one night only day2", s.day === 2 && s.phase === "day", `${s.day} ${s.phase} ${s.secondsLeft}`);
+check("sleep one night only day2 quick clock monsters despawn", s.day === 2 && s.phase === "day" && s.secondsLeft <= 15 && s.monsters.length === 0, `${s.day} ${s.phase} ${s.secondsLeft} monsters=${s.monsters.length}`);
 await page.screenshot({ path: join(shotsDir, "09-day2-dawn.png") });
-for (const day of [2, 3, 4, 5]) {
-  await page.evaluate((d) => { window.__SL.setDay(d); window.__SL.setClock("night", 55); }, day);
-  await page.waitForTimeout(8500); // sleep guard window
+// Natural full quick cycle day2 -> night2 (cap again) -> day3, no debug clock.
+for (let i = 0; i < 60 && (await state()).phase !== "night"; i++) await page.waitForTimeout(500);
+await page.waitForTimeout(1200); s = await state();
+check("natural night2 cap 3", s.day === 2 && s.phase === "night" && s.monsters.length === 3, `${s.day} ${s.phase} ${s.monsters.length}`);
+// Unsafe north: monsters approach slow from north only, south gap open to escape.
+await driveTo(0, -2, 1.8); await page.waitForTimeout(3000); s = await state();
+const minDist2 = Math.min(...s.monsters.map((m) => Math.hypot(m.x - s.player.x, m.z - s.player.z)));
+check("unsafe monsters north only not surrounding", s.monsters.length === 3 && minDist2 > 3 && s.monsters.every((m) => m.z < s.player.z - 1.5), JSON.stringify({ monsters: s.monsters, player: s.player, minDist2 }));
+await driveTo(5, 6, 1.8); s = await state();
+check("escape south to mat safe", Math.hypot(s.player.x - 5, s.player.z - 6) < 2.2, JSON.stringify(s.player));
+for (let i = 0; i < 60 && !((await state()).day === 3 && (await state()).phase === "day"); i++) await page.waitForTimeout(500);
+s = await state();
+check("natural dawn day3 despawn", s.day === 3 && s.phase === "day" && s.monsters.length === 0, `${s.day} ${s.phase} ${s.monsters.length}`);
+for (const day of [3, 4, 5]) {
+  await page.evaluate((d) => { window.__SL.setDay(d); window.__SL.setClock("night", 8); }, day);
+  await page.waitForTimeout(1600); // sleep guard window
   await driveTo(5, 6, 1.8); await tapButton("USE"); await page.waitForTimeout(900);
 }
 s = await state();

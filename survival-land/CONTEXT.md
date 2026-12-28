@@ -14,3 +14,9 @@ Bujji: "Move up or down it cannot do it", "I cannot move my screen up down", "I 
 ## Day/night + Clark swim (Bujji Dec 27 2026 evening)
 "it should say how much mins in daytime how much in night at night there will be monster"; "Every five nights so we need to survive good and then the fifth day we should try and go to Clark's house"; go "By swimming to his house".
 Built v3: Daytime 2:00, Night 1:00, HUD Day X of 5 / Night X of 5 with both minutes, sun/moon/stars, sky darkens, 3 gentle night monsters chase (no jump scare), fire/mat safe ring, monster boop = small health/stamina + back to safe spot, sleep on mat at night advances (night timer ending also dawns), health/stamina/food tick, after night 5 objective swim to Clark's house across water with chevrons, arrival at door (tour interior next part).
+
+## Quick waiting (Bujji Dec 27 2026)
+"Can the waiting be quick like 10 secs", then "Or 15 and 25 in night" — v4: Daytime 0:15 and Night 0:25, HUD shows both, monsters every night, survive 5 days/nights, then swim to Clark. Loose coconut by spawn is edible with USE so eating fits the quick day; sleep mat still advances at night.
+
+## Night monsters fix (Bujji Dec 27 2026)
+"But monsters surround me", "More and more" — v4 caps night monsters at exactly 3, no endless spawning, despawn at dawn. They spawn far north, move slow, keep north-side slots so the south escape gap to fire/mat stays open, and cannot enter the safe light zone around fire/mat. Boop sends the monster away, player is not teleported.

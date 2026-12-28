@@ -1,8 +1,8 @@
 // Pure day/night rules for Cider Island (Bujji Dec 27 2026):
 // survive 5 days AND 5 nights, monsters every night, then Clark's house.
 export type Phase = "day" | "night";
-export const DAY_SECONDS = 120; // daytime 2:00
-export const NIGHT_SECONDS = 60; // night 1:00
+export const DAY_SECONDS = 15; // daytime 0:15 (Bujji)
+export const NIGHT_SECONDS = 25; // night 0:25 (Bujji)
 export const TOTAL_DAYS = 5;
 
 export interface ClockState { phase: Phase; secondsLeft: number }

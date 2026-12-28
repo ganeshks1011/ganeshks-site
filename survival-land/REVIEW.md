@@ -15,3 +15,6 @@ External Gemini/ChatGPT review did not run.
 Round 1: day 6/10, night 5/10, swim 3/10, arrival 4/10. P0s: duplicated/conflicting timers, stale toast, safe fire/mat not findable, swim not visible, Clark absent.
 Fixes: shorter objective, Daytime now/next + Night now/next (both minutes kept, Bujji asked), progress bar, banner cleared on step change, fire/mat light pillars + safe ring, bigger monsters, Clark person+sign at door, swim spawn nearer shore, MAT/CLARK guide arrow HUD.
 Round 2: 6/10, objective/minutes/progress/monsters fixed; safe spot still not findable facing away -> guide arrow added after. External Gemini/ChatGPT did not run.
+
+## Quick timers + monsters v4 review (Dec 27 2026)
+Reviewer day 6/10 night 5/10. P0 disposition: timer contradiction fixed with "lasts" vs "now left" labels and Monsters: 3 HUD line; timer already pauses on Part 1 card; mat/fire light pillars + guide arrow + safe ring already exist (screenshot player stood at mat looking north, mat behind camera). Rejected: removing both timers (Bujji asked daytime + night amounts), contextual SLEEP/EAT replacing USE (Bujji explicitly asked USE button), RUN button (unasked button, player already much faster than monsters). External Gemini/ChatGPT not run.

@@ -19,7 +19,7 @@ export interface SaveState {
 }
 
 export const SAVE_KEY = "survival-land-v1";
-export const BUILD_VERSION = 3;
+export const BUILD_VERSION = 4;
 
 export const OBJECTIVES: Record<Step, string> = {
   airport: "Go to Terminal 3",

@@ -1,7 +1,7 @@
-// Survival Land service worker, build v3.
+// Survival Land service worker, build v4.
 // Versioned cache: a ?v= bump installs a fresh cache and drops the old.
-const CACHE = "survival-land-v3";
-const PRECACHE = ["./","./index.html","./manifest.webmanifest","./assets/MANIFEST.md","./assets/icons/apple-touch-icon.png","./assets/icons/icon-192.png","./assets/icons/icon-512.png","./assets/icons/icon-maskable-512.png","./assets/index-i4ROjSxB.js"];
+const CACHE = "survival-land-v4";
+const PRECACHE = ["./","./index.html","./manifest.webmanifest","./assets/MANIFEST.md","./assets/icons/apple-touch-icon.png","./assets/icons/icon-192.png","./assets/icons/icon-512.png","./assets/icons/icon-maskable-512.png","./assets/index-DM1hCMpF.js"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });

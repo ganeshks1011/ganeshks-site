@@ -23,7 +23,7 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end("nf"); }
 });
 await new Promise((r) => server.listen(0, r));
-const base = `http://127.0.0.1:${server.address().port}/?v=3`;
+const base = `http://127.0.0.1:${server.address().port}/?v=4`;
 const exe = ["/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
   "/usr/bin/chromium", "/usr/bin/google-chrome"].find((c) => existsSync(c));
 const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}),
@@ -235,7 +235,7 @@ await shot("05-island.png");
 check("part 1 done card", (await page.textContent("body")).includes("Part 1 done"));
 await shot("06-part1-done.png");
 await tapButton("Keep exploring");
-await driveTo(-3, 5, { radius: 2.2 });
+await tapButton("USE"); await page.waitForTimeout(400);
 const islandJump = await jumpPeak();
 check("island jump y rises", islandJump.peak > islandJump.before + 0.7,
   `${islandJump.before.toFixed(2)} -> ${islandJump.peak.toFixed(2)}`);
@@ -243,11 +243,11 @@ await page.waitForTimeout(700);
 await tapButton("USE");
 await page.waitForTimeout(400);
 s = await state();
-check("eat coconut day 1", s.objective.includes("Explore before night"), s.objective);
+check("eat coconut day 1", s.objective.includes("Explore before night") || s.phase === "night", s.objective);
 await shot("07-island-day-hud.png");
 {
   const hud = await page.textContent("body");
-  check("day hud minutes", hud.includes("Day 1 of 5 / Night 1 of 5") && hud.includes("Daytime") && hud.includes("Night next 1:00 - monsters come"), hud.slice(0, 300));
+  check("day hud minutes", hud.includes("Day 1 of 5 / Night 1 of 5") && hud.includes("Daytime") && hud.includes("Night lasts 0:25 - monsters come"), hud.slice(0, 300));
   const t0 = (await state()).secondsLeft;
   await page.waitForTimeout(2300);
   const t1 = (await state()).secondsLeft;
@@ -258,7 +258,7 @@ await shot("07-island-day-hud.png");
   await page.waitForTimeout(900);
   s = await state();
   const nightHud = await page.textContent("body");
-  check("night monsters spawn", s.monsters.length === 3 && s.objective.includes("Night 1 of 5") && nightHud.includes("monsters out"), JSON.stringify(s.monsters));
+  check("night monsters capped 3 not surrounding", s.monsters.length === 3 && s.objective.includes("Night 1 of 5") && nightHud.includes("monsters out") && s.monsters.every((m) => Math.hypot(m.x - s.player.x, m.z - s.player.z) > 4), JSON.stringify(s.monsters));
   await shot("08-island-night-monsters.png");
   const m0 = s.monsters.map((m) => ({ ...m }));
   await page.waitForTimeout(1600);
@@ -269,11 +269,11 @@ await shot("07-island-day-hud.png");
   await tapButton("USE");
   await page.waitForFunction(() => window.__SL.getState().day === 2 && window.__SL.getState().phase === "day", null, { timeout: 15000 });
   s = await state();
-  check("sleep advances day 2", s.day === 2 && s.phase === "day" && s.secondsLeft > 100, `${s.day} ${s.phase} ${s.secondsLeft}`);
+  check("sleep advances day 2", s.day === 2 && s.phase === "day" && s.secondsLeft <= 15, `${s.day} ${s.phase} ${s.secondsLeft}`);
   await shot("09-day2-dawn.png");
   // Fast-forward nights 2-5 via debug clock + real sleep taps.
   for (const day of [2, 3, 4, 5]) {
-    await page.evaluate((d) => { window.__SL.setDay(d); window.__SL.setClock("night", 55); }, day);
+    await page.evaluate((d) => { window.__SL.setDay(d); window.__SL.setClock("night", 8); }, day);
     await page.waitForTimeout(700);
     await driveTo(5, 6, { radius: 1.8 });
     await tapButton("USE");
