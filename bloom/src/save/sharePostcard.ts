@@ -28,7 +28,7 @@ ctx.loadQrCode = function loadQrCode(){
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise((resolve?: any,reject?: any)=>{
   const sc=(document.createElement('script') as any);
-  sc.src='qr.js?v=b20261227-17';sc.async=true;
+  sc.src='qr.js?v=b20261227-18';sc.async=true;
   sc.onload=()=>{if(window.qrcode)resolve(window.qrcode);
    else{ctx.qrLoadPromise=null;sc.remove();reject(new Error('QR unavailable'))}};
   sc.onerror=()=>{ctx.qrLoadPromise=null;sc.remove();
@@ -63,7 +63,7 @@ ctx.postcard = function postcard(){
    cv2.id='postcardCanvas';cv2.setAttribute('role','img');
    cv2.setAttribute('aria-label','Garden postcard preview: '+name);
    img.style.display='none';img.parentNode.insertBefore(cv2,img);
-   (document.getElementById('postcardTitle') as any).textContent=name;
+   (document.getElementById('postcardTitle') as any).textContent='Postcard \u00b7 '+name;
    (document.getElementById('postcardLinkText') as any).textContent=failed?
     'Postcard failed. Share the visit link instead.':'Scan to visit · ganeshks.com/bloom';
   const shareBtn=(document.getElementById('postcardShareBtn') as any),
@@ -84,7 +84,7 @@ ctx.postcard = function postcard(){
     if(prevObjectUrl)URL.revokeObjectURL(prevObjectUrl);
     const objectUrl=URL.createObjectURL(b);
     ctx.postcardState={blob:b,objectUrl,visitUrl:url,name,qrModules:ctx.postcardState?ctx.postcardState.qrModules:0,scene:ctx.postcardState?ctx.postcardState.scene:null};
-    shareBtn.disabled=false;dlBtn.disabled=false;shareBtn.textContent='Share';dlBtn.textContent='Download';
+    shareBtn.disabled=false;dlBtn.disabled=false;shareBtn.textContent='Share image';dlBtn.textContent='Save image';
     img.src=objectUrl;img.style.display='';cv2.remove()},'image/png')};
  const drawCard=()=>{
   const b=ctx.gardenBounds(),decor=ctx.decorList();

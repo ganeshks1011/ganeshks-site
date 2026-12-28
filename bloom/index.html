@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261227-17"><link rel="manifest" href="manifest.webmanifest?v=b20261227-17"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261227-18"><link rel="manifest" href="manifest.webmanifest?v=b20261227-18"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom: a small garden</title>
 <meta name="description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki. No account. Miss a day and nothing is lost.">
 <link rel="canonical" href="https://ganeshks.com/bloom/">
@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="Bloom: a small garden">
 <meta name="twitter:description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki.">
 <meta name="twitter:image" content="https://ganeshks.com/bloom/og-image.jpg">
-<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261227-17">
+<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261227-18">
 <script>
 // Smart load: read the save before anything else; only the plant sprite
 // tiers this garden actually shows (visible crops + current seed) are critical.
@@ -70,7 +70,7 @@ function sanitizeEvent(name,params){
    clean[k]=Math.max(0,Math.min(1e9,v))}
   else if(BOOLEAN_PARAMS[k]&&typeof v==='boolean')clean[k]=v;
   else if(STRING_PARAMS[k]&&typeof v==='string'&&/^[a-z0-9][a-z0-9 _-]{0,39}$/i.test(v)&&!/[#?]|https?:|#(?:b|backup|visit|v|gift|pollen)=/i.test(v))clean[k]=v});
- clean.build='b20261227-17';clean.app='Bloom';
+ clean.build='b20261227-18';clean.app='Bloom';
  return{name:name,params:clean}}
 function flush(){if(!gtagReady||optedOut||!navigator.onLine)return;
  var pending=queue.splice(0,queue.length);persist();
@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded',function(){
  b.onclick=function(){window.__bloomAnalytics.setOptOut(!optedOut)}});
 })();
 </script>
-  <script type="module" crossorigin src="./bundle/main-Ucc5-Z7Q.js"></script>
+  <script type="module" crossorigin src="./bundle/main-C6mgVlPy.js"></script>
   <link rel="modulepreload" crossorigin href="./bundle/CanvasPool-CCo9I9rH.js">
   <link rel="modulepreload" crossorigin href="./bundle/CanvasSource-CmYDzgfh.js">
   <link rel="modulepreload" crossorigin href="./bundle/DefaultBatcher-CawEvIRW.js">
@@ -211,8 +211,8 @@ set(.08,'Soil…');})();
 <style>#menuSheet .menuGrid .ghostbtn{min-height:46px;padding:7px 8px}#menuSheet .menuHead{margin-top:6px}</style>
 <div class="menuGrid">
 <h4 class="menuHead">Garden</h4>
-<button class="ghostbtn" id="tomorrowBtn" data-icon="kosumosu">Next</button>
-<button class="ghostbtn" id="requestBtn" data-icon="animal_cat_idle">Animal</button>
+<button class="ghostbtn" id="tomorrowBtn" data-icon="kosumosu">Goals</button>
+<button class="ghostbtn" id="requestBtn" data-icon="animal_cat_idle">Animal wants</button>
 <button class="ghostbtn wide" id="howToBtn" data-icon="lantern">Help</button>
 <button class="ghostbtn" id="gardenNameBtn" aria-label="Rename garden"></button>
 <button class="ghostbtn" id="gardensBtn" aria-label="Switch garden"></button>
@@ -220,22 +220,22 @@ set(.08,'Soil…');})();
 <button class="ghostbtn wide" id="undoClearBtn" style="display:none">Undo clear</button>
 <h4 class="menuHead">Share</h4>
 <button class="ghostbtn" id="postcardBtn" data-icon="flowers">Postcard</button>
-<button class="ghostbtn" id="giftBtn" data-icon="sakura_sprout">Gift seed</button>
-<button class="ghostbtn wide" id="visitBtn" data-icon="torii">Visit link</button>
+<button class="ghostbtn" id="giftBtn" data-icon="sakura_sprout">Send seed</button>
+<button class="ghostbtn wide" id="visitBtn" data-icon="torii">Share garden</button>
 <h4 class="menuHead">Save</h4>
-<button class="ghostbtn" id="saveFileBtn" data-icon="basket">Save file</button>
-<button class="ghostbtn" id="loadFileBtn" data-icon="tuft">Load file</button>
-<button class="ghostbtn wide" id="backupBtn" data-icon="lock">Backup link</button>
+<button class="ghostbtn" id="saveFileBtn" data-icon="basket">Download save</button>
+<button class="ghostbtn" id="loadFileBtn" data-icon="tuft">Load save</button>
+<button class="ghostbtn wide" id="backupBtn" data-icon="lock">Private backup</button>
 <h4 class="menuHead">Settings</h4>
 <button class="ghostbtn" id="musicMenuBtn">Music · On</button>
-<button class="ghostbtn" id="seasonBtn">Season · Auto</button>
-<button class="ghostbtn" id="installBtn" data-icon="bush">Home screen</button>
-<button class="ghostbtn" id="notifyBtn" data-icon="droplet">Ripe alert</button>
+<button class="ghostbtn" id="seasonBtn">Season look</button>
+<button class="ghostbtn" id="installBtn" data-icon="bush">Add to phone</button>
+<button class="ghostbtn" id="notifyBtn" data-icon="droplet">Ripe ping</button>
 <button class="ghostbtn wide" id="analyticsBtn">Analytics · On</button>
 <p style="grid-column:1/-1;font-size:13px;color:#5d4a33;margin:2px 0 0">Counts visits only. No garden data.</p>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261227-17</p></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261227-18</p></div>
 <div class="sheet" id="howToSheet" aria-labelledby="howToTitle"><div class="sheetHead"><h3 id="howToTitle">Help</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <section class="helpHero" aria-label="The goal">
  <div class="helpHeroArt" aria-hidden="true"><span class="helpSprite helpBob" data-icon="gardener-celebrate" data-icon-size="42"></span><span class="helpSprite helpHeroCrop" data-icon="ichigo" data-icon-size="34"></span><span class="helpSprite helpHeroTree" data-icon="sakura_tree" data-icon-size="50"></span></div>
@@ -276,7 +276,7 @@ set(.08,'Soil…');})();
 <button class="ghostbtn" id="loadNewBtn" disabled style="width:100%;margin-top:8px;border:2px solid #d8c49a;border-radius:14px;background:#fff8e6;min-height:52px">New garden</button>
 <button class="ghostbtn" id="loadCancelBtn">Keep mine</button></div>
 <div class="sheet" id="levelSheet"><div class="sheetHead"><h3 id="levelTitle">Level 1</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div id="levelBody"></div></div>
-<div class="sheet" id="tomorrowSheet"><div class="sheetHead"><h3 id="tomorrowTitle">My little garden · Next</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="tomRows" id="tomorrowInfo"></div>
+<div class="sheet" id="tomorrowSheet"><div class="sheetHead"><h3 id="tomorrowTitle">Goals</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="tomRows" id="tomorrowInfo"></div>
 </div>
 <div class="sheet" id="nameSheet"><div class="sheetHead"><h3>Name garden</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <div class="nameRow"><span class="nIcon" id="nameSignIcon"></span><input id="gardenNameInput" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Garden name"></div>
@@ -289,11 +289,11 @@ set(.08,'Soil…');})();
 </div>
 <div class="sheet" id="postcardSheet"><div class="sheetHead"><h3 id="postcardTitle">My little garden</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <img id="postcardPreview" alt="Garden postcard preview"><p id="postcardLinkText">ganeshks.com/bloom</p>
-<button class="bigbtn" id="postcardShareBtn" disabled>Share</button><div class="rowBtns"><button class="ghostbtn" id="postcardDownloadBtn" disabled>Download</button><button class="ghostbtn" id="postcardCopyBtn">Visit link</button></div></div>
+<button class="bigbtn" id="postcardShareBtn" disabled>Share image</button><div class="rowBtns"><button class="ghostbtn" id="postcardDownloadBtn" disabled>Save image</button><button class="ghostbtn" id="postcardCopyBtn">Copy garden link</button></div></div>
 <div class="sheet" id="installSheet"><div class="sheetHead"><h3>Home</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="installHero" id="installHero"></div>
 <p style="text-align:center">Full screen. Works offline.</p><button class="bigbtn" id="installNowBtn">Add</button>
 <button class="ghostbtn" id="installBackupBtn">Backup link instead</button></div>
-<div class="sheet" id="requestSheet"><div class="sheetHead"><h3 id="requestTitle">Request</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="reqHero"><span class="rIcon" id="requestIcon"></span><div><p id="requestInfo"></p><p id="requestProgress"></p><div class="chipRow" id="requestReward"></div></div></div>
+<div class="sheet" id="requestSheet"><div class="sheetHead"><h3 id="requestTitle">Animal wants</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="reqHero"><span class="rIcon" id="requestIcon"></span><div><p id="requestInfo"></p><p id="requestProgress"></p><div class="chipRow" id="requestReward"></div></div></div>
 <button class="bigbtn" id="requestDoneBtn">Collect</button></div>
 <div class="sheet" id="marketSheet"><div class="sheetHead"><h3>Market</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <div id="marketBody" style="text-align:center"></div>

@@ -44,12 +44,12 @@ ctx.fillMenuIcons = function fillMenuIcons(){if(ctx.menuIconsDone)return;ctx.men
   '<span class="chip">'+iconHTML('coin',18,true)+'40</span>'};
 ctx.syncGardenNameUI = function syncGardenNameUI(){
  const name=ctx.gardenName(),btn=(document.getElementById('gardenNameBtn') as any);
- if(btn)btn.innerHTML=ctx.menuIcon('signpost')+'<span class="gName">Rename</span>';
+ if(btn)btn.innerHTML=ctx.menuIcon('signpost')+'<span class="gName">Rename garden</span>';
  const gb=(document.getElementById('gardensBtn') as any);
  if(gb&&typeof ctx.gardenStore!=='undefined'&&ctx.gardenStore)gb.innerHTML=
   ctx.menuIcon('sakura_tree')+'<span class="gName">Gardens'+(ctx.gardenStore.gardens.length>1?' ('+ctx.gardenStore.gardens.length+')':'')+'</span>';
  const mt=(document.getElementById('menuTitle') as any);if(mt)mt.textContent=name;
- const tt=(document.getElementById('tomorrowTitle') as any);if(tt)tt.textContent='Next';
+ const tt=(document.getElementById('tomorrowTitle') as any);if(tt)tt.textContent='Goals';
  const pt=(document.getElementById('postcardTitle') as any);if(pt)pt.textContent='Postcard';
  if(!ctx.visitMode)document.title=name+' \u00b7 Bloom'};
 ctx.syncGardenNameCount = function syncGardenNameCount(){

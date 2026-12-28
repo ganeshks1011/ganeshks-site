@@ -121,10 +121,10 @@ ctx.showLevel = function showLevel(){ctx.syncLevelBtn();const L=ctx.levelSeals()
  const capped=(cur?: any,goal?: any)=>Math.min(cur,goal)+'/'+goal;
  const predGated=npm&&ctx.S.cells.length>=CROPS[npm].unlock&&pred.some((x?: any)=>!grown.has(x));
  (document.getElementById('levelBody') as any).innerHTML=
-  '<div class="stonePath">'+LEVEL_TIERS.map((t?: any,i?: any)=>'<div class="stone'+(i+1<L.lv?' done':i+1===L.lv?' cur':'')+'" role="img" aria-label="Level '+(i+1)+(i+1<L.lv?', done':i+1===L.lv?', current':'')+'">'+(i+1)+'</div>').join('')+'</div>'+
+  '<p class="predHint">All four for Level '+(L.lv+1)+'</p><div class="stonePath">'+LEVEL_TIERS.map((t?: any,i?: any)=>'<div class="stone'+(i+1<L.lv?' done':i+1===L.lv?' cur':'')+'" role="img" aria-label="Level '+(i+1)+(i+1<L.lv?', done':i+1===L.lv?', current':'')+'">'+(i+1)+'</div>').join('')+'</div>'+
   '<div class="sealRow">'+
-  seal('signpost',L.seals[0],capped(L.plots,L.next))+seal('sakura_sprout',L.seals[1],capped(L.distinct,plantGoal))+
-  seal('pond',L.seals[2],capped(L.habitats,habGoal))+seal('animal_cat_idle',L.seals[3],capped(L.animals,aniGoal))+'</div>'+
+  seal('signpost',L.seals[0],capped(L.plots,L.next)+' plots')+seal('sakura_sprout',L.seals[1],capped(L.distinct,plantGoal)+' kinds')+
+  seal('pond',L.seals[2],capped(L.habitats,habGoal)+' water kinds')+seal('animal_cat_idle',L.seals[3],capped(L.animals,aniGoal)+' visitors')+'</div>'+
   (predGated?'<p class="predHint">Grow these first</p>':'')+
   (npm?'<div class="predRow"><div class="pred" aria-label="Next: '+CROPS[npm].name+'">'+iconHTML(CROPS[npm].sprite,44)+'<small>Next: '+CROPS[npm].name+'</small></div>'+
    pred.map((x?: any)=>'<div class="pred'+(grown.has(x)?' done':'')+'" aria-label="'+CROPS[x].name+(grown.has(x)?' grown':'')+'"><span class="'+(grown.has(x)?'':'grey')+'">'+iconHTML(CROPS[x].sprite,40)+'</span>'+(grown.has(x)?'<span class="ck">\u2713</span>':'')+'<small>'+CROPS[x].name+'</small></div>').join('')+'</div>':'');

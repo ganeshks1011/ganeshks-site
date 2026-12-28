@@ -69,7 +69,7 @@ ctx.buildPicker = function buildPicker(){
  let unlocked=keys.filter((k?: any)=>ctx.isUnlocked(k));
  let nextLocked=keys.filter((k?: any)=>!ctx.isUnlocked(k));
  const expanded=true;ctx.pickerExpanded=true;
- const tabs: any=[['foryou','Ready'],...PLANT_GROUPS.map(([g,label]: any)=>[g,label])];
+ const tabs: any=[['foryou','Can plant'],...PLANT_GROUPS.map(([g,label]: any)=>[g,label])];
  const nm=ctx.nextMilestone();
  const nmTitle=nm?nm.title:'Grand Festival';
  const pct=nm?Math.min(100,Math.round(ctx.S.cells.length/nm.land*100)):100;

@@ -23,7 +23,7 @@ export const PRECACHE: string[] = [
  "bundle/init-CaTqF87t.js",
  "bundle/init-DUg1y5LW.js",
  "bundle/localUniformBit-BOGrcT1E.js",
- "bundle/main-Ucc5-Z7Q.js",
+ "bundle/main-C6mgVlPy.js",
  "bundle/webworkerAll-m16dPb6R.js",
  "assets/manifest.json",
  "assets/preload/core-ZeMxVg.webp.json",
