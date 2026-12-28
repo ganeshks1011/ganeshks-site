@@ -686,6 +686,39 @@ function check(module, name, pass, detail = "") {
     sheetDrag.howToCloses && sheetDrag.plantCloses,
     JSON.stringify(sheetDrag));
 
+  // PR-185: menu help is a visual explainer, not a text wall
+  const help = await page.evaluate(async () => {
+    document.getElementById("menuBtn").click();
+    await new Promise(r => setTimeout(r, 350));
+    document.getElementById("howToBtn").click();
+    await new Promise(r => setTimeout(r, 350));
+    const sheet = document.getElementById("howToSheet");
+    const text = sheet.innerText;
+    sheet.scrollTop = sheet.scrollHeight;
+    await new Promise(r => setTimeout(r, 150));
+    return {
+      open: sheet.classList.contains("open"),
+      goal: /Grow a garden/.test(text),
+      tools: sheet.querySelectorAll(".helpTool").length,
+      loop: sheet.querySelectorAll(".helpLoop li b").length,
+      grow: sheet.querySelectorAll(".helpGrow article").length,
+      animals: sheet.querySelectorAll(".helpAnimalArt .helpSprite").length,
+      legend: sheet.querySelectorAll("#glyphLegend > span").length,
+      sprites: sheet.querySelectorAll(".helpSprite > span > span").length,
+      emptyIcons: [...sheet.querySelectorAll("[data-icon]")]
+        .filter(e => !e.innerHTML.trim()).length,
+      emoji: /[\u{1F300}-\u{1FAFF}]/u.test(text),
+      scrollable: sheet.scrollHeight > sheet.clientHeight,
+      backVisible: sheet.querySelector(".bigbtn").getBoundingClientRect().bottom <= innerHeight + 2,
+    };
+  });
+  check("ui", "help visual explainer goal/tools/animals/legend (PR-185)",
+    help.open && help.goal && help.tools === 3 && help.loop === 5 &&
+    help.grow === 3 && help.animals === 6 && help.legend === 8 &&
+    help.sprites >= 23 && help.emptyIcons === 0 && !help.emoji &&
+    help.scrollable && help.backVisible, JSON.stringify(help));
+  await page.evaluate(() => window.__bloom.closeSheets());
+
   // audio: toggle API present, starts muted in test
   const audio = await page.evaluate(() => typeof window.__bloom.setMusic === "function");
   check("audio", "music toggle API", audio);

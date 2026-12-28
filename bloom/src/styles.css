@@ -661,3 +661,126 @@ body.first-hint #bottom .badge{visibility:hidden}
 #menuSheet{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);padding-bottom:calc(44px + env(safe-area-inset-bottom))}
 .sheet>.handle::before,#picker .handle::before{transition:background .12s,width .12s}
 .sheet.dragging>.handle::before,#picker.dragging .handle::before{background:#6f5436;width:64px}
+
+/* How to play visual explainer (PR-185): sprite-led, one idea per
+   card, no emoji. Reuses the existing menu sheet + glyph legend. */
+#howToSheet{max-height:92dvh;color:#4c3a26}
+#howToSheet h4,#howToSheet h5{color:#35241f;margin:0}
+#howToSheet p{margin:0}
+.helpSprite{display:inline-flex;align-items:flex-end;justify-content:center;line-height:0;flex:0 0 auto}
+.helpSprite>span{image-rendering:pixelated}
+.helpHero{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:center;background:linear-gradient(145deg,#e7f0bd,#fff3cf);border:2px solid #c9d69a;border-radius:18px;padding:12px;overflow:hidden}
+.helpHeroArt{position:relative;height:92px;background:radial-gradient(ellipse at 50% 88%,#9fbd62 0 42%,transparent 43%);border-radius:14px}
+.helpHeroArt .helpSprite{position:absolute;bottom:4px}
+.helpHeroArt .helpBob{left:4px;z-index:2}
+.helpHeroCrop{left:48px;z-index:3}
+.helpHeroTree{right:0;opacity:.92}
+.helpKicker{font-size:12px!important;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#964732!important;margin-bottom:3px!important}
+.helpHero h4{font-size:20px;line-height:1.15;margin-bottom:6px}
+.helpHero p{font-size:14px;line-height:1.4}
+.helpLoop{list-style:none;display:flex;align-items:flex-start;justify-content:space-between;gap:2px;margin:12px 0 2px;padding:10px 6px;background:#fff8e6;border:2px solid #e3cf9f;border-radius:16px}
+.helpLoop li{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;font-size:12px;color:#5d4a33}
+.helpLoop .helpArrow{padding-top:8px;font-weight:900;color:#b07a3f}
+.helpHead{font-size:17px;margin:18px 0 6px!important}
+.helpIntro{font-size:14px;line-height:1.4}
+.helpTools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.helpTool{border:2px solid #e3cf9f;border-radius:16px;background:#fff8e6;padding:10px 8px;text-align:center}
+.helpTool.sow{background:#eef6d8}.helpTool.water{background:#e2f1ef}.helpTool.harvest{background:#fdeeda}
+.helpToolArt{position:relative;height:66px;display:flex;align-items:flex-end;justify-content:center}
+.helpToolBadge{position:absolute;right:2px;bottom:0;width:34px;height:34px;border-radius:50%;background:#fff8e6;border:2px solid #35241f;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #35241f33}
+.helpTool h5{font-size:15px;margin:5px 0 4px}
+.helpTool p{font-size:13px;line-height:1.35}
+.helpGrow{display:grid;gap:8px}
+.helpGrow article{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;background:#fff8e6;border:2px solid #e3cf9f;border-radius:16px;padding:9px 12px}
+.helpGrow h5{font-size:15px;margin-bottom:2px}
+.helpGrow p{font-size:14px;line-height:1.35}
+.helpAnimals{margin-top:14px;background:linear-gradient(145deg,#e7f0bd,#fff3cf);border:2px solid #c9d69a;border-radius:18px;padding:12px}
+.helpAnimalArt{display:flex;align-items:flex-end;justify-content:space-around;min-height:58px;border-bottom:3px solid #9fbd62;margin-bottom:10px;padding:0 2px}
+.helpAnimals h4{font-size:17px;margin-bottom:4px}
+.helpAnimals p,.helpReturn p{font-size:14px;line-height:1.4}
+.helpReturn{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;margin-top:10px;background:#efe7fb;border:2px solid #cfc0e8;border-radius:16px;padding:10px 12px}
+.helpReturn h4{font-size:16px;margin-bottom:3px}
+.helpLegend{display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:14px}
+.helpLegend>span{display:flex;align-items:center;gap:7px;background:#fff8e6;border:2px solid #e3cf9f;border-radius:12px;padding:7px 9px;min-height:44px}
+.helpLegend .mIcon{flex:0 0 auto;line-height:0}
+@keyframes helpBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.helpBob{animation:helpBob 1.8s ease-in-out infinite}
+@media (max-width:380px){.helpHero{grid-template-columns:96px 1fr;padding:10px}.helpHero h4{font-size:18px}.helpTools{gap:6px}.helpTool{padding:9px 6px}.helpTool p{font-size:12px}.helpLoop b{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.helpBob{animation:none}}
+/* Help reviewer round 1 (6.0/10): P0/P1 fixes */
+#howToSheet{scroll-padding-top:84px}
+#howToSheet .sheetHead{background:#f6e5bd;z-index:5}
+#howToSheet section,#howToSheet article,#howToSheet .helpHead{scroll-margin-top:84px}
+#howToSheet .xbtn{width:44px;height:44px;font-size:16px}
+.helpHeroArt{background:none}
+.helpHeroArt::after{content:'';position:absolute;left:8px;right:4px;bottom:2px;height:14px;border-radius:50%;background:#7ba23f55}
+.helpHeroArt .helpBob{left:0}.helpHeroCrop{left:42px}.helpHeroTree{right:-2px}
+.helpLoop .helpArrow{font-size:14px;color:#8a5a24;padding-top:7px}
+.helpLoop li b{font-size:13px}
+.helpToolbar{display:flex;gap:8px;justify-content:center;margin:10px auto 2px;max-width:328px;background:#405535;border:3px solid #263b2c;border-radius:18px;padding:8px}
+.helpToolbar>span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff8e6;border:3px solid transparent;border-radius:14px;padding:6px 2px;font-size:12px;color:#35241f}
+.helpToolbar>span.sel{border-color:#e9b842;box-shadow:0 0 0 2px #35241f}
+.helpToolArt{justify-content:flex-start;padding-left:4px}
+.helpToolBadge{right:0;bottom:2px;width:38px;height:38px}
+.helpTool p{font-size:14px;line-height:1.35}
+.helpAnimalArt{border-bottom:0;position:relative}
+.helpAnimalArt::after{content:'';position:absolute;left:4px;right:4px;bottom:1px;height:8px;border-radius:50%;background:#7ba23f44}
+.helpAnimalArt .helpSprite{position:relative;z-index:1}
+.helpReturn{background:#fff8e6;border-color:#e3cf9f;grid-template-columns:56px 1fr}
+.helpLegend>span{font-size:14px}
+.helpBack{margin-top:14px;background:#405535;border-color:#263b2c}
+#howToSheet .sheetHead{position:relative;top:auto}
+
+/* Spacing review 2026-12-27 (reviewer: garden4 tray5 menu5 howto1
+   level5 next6 tap4 postcard1): one token set, P0/P1 fixes. */
+:root{--gutter:16px;--gap:8px;--section:20px;--btn-h:52px;--r-btn:16px}
+.hud{top:calc(env(safe-area-inset-top) + 12px);left:calc(var(--gutter) + env(safe-area-inset-left));right:calc(var(--gutter) + env(safe-area-inset-right))}
+.iconbtn,#levelBtn{width:48px;height:48px;flex-basis:48px;border-radius:var(--r-btn)}
+#coinPill{height:48px;border-radius:var(--r-btn);padding:6px 14px 6px 8px}
+#zoomBtns{right:calc(var(--gutter) + env(safe-area-inset-right));gap:var(--gap)}
+#zoomBtns button{width:48px;height:48px;border-radius:var(--r-btn)}
+body.sheet-open #zoomBtns,body.sheet-open #bottom,body.sheet-open #homeBtn{visibility:hidden}
+#bottom{width:min(392px,calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));bottom:calc(env(safe-area-inset-bottom) + 12px);gap:var(--gap)}
+#bottom button{min-height:64px;border-radius:var(--r-btn)}
+#seedsBtn{flex:0 0 64px}
+#modeBelt{gap:var(--gap);justify-content:space-between}
+.modeBtn,.bulkBtn{flex:1 1 0;min-width:54px}
+.badge{top:-6px;right:-6px;min-width:22px;height:22px;line-height:18px;padding:0 6px}
+.costBadge{bottom:4px;right:4px}
+.badge.pondBadge{bottom:4px;right:4px}
+.sheet{padding:12px var(--gutter) calc(24px + env(safe-area-inset-bottom))}
+.sheet .sheetHead{min-height:48px;align-items:center;padding:0;margin-bottom:12px}
+.xbtn{width:48px!important;height:48px!important;flex:0 0 48px;border-radius:var(--r-btn);box-shadow:inset 0 0 0 3px #e9b842}
+#menuSheet{padding-bottom:calc(24px + env(safe-area-inset-bottom));-webkit-mask-image:none;mask-image:none}
+#menuSheet .menuGrid{gap:8px 12px}
+#menuSheet .menuGrid .ghostbtn{min-height:52px;padding:0 16px;justify-content:flex-start;gap:10px;border-radius:var(--r-btn);text-align:left}
+#menuSheet .menuGrid .ghostbtn .mIcon{flex:0 0 28px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#menuSheet .menuHead{margin:20px 0 0}
+#menuSheet .menuHead:first-child{margin-top:4px}
+#picker{padding:8px 12px calc(24px + env(safe-area-inset-bottom))}
+#picker .groupTabs{gap:6px;padding:4px 0 8px}
+#picker .groupTab{width:47px;height:52px;padding:4px 2px;border-radius:var(--r-btn);overflow:hidden}
+#picker .seedCard{padding-top:8px;border-radius:var(--r-btn)}
+#picker .seedDetail{padding:16px;border-radius:var(--r-btn)}
+#picker .seedDetail .dText{line-height:20px}
+.stonePath{overflow-x:auto;gap:8px;padding:4px 2px 8px;justify-content:flex-start}
+.stone{flex:0 0 48px;width:48px;height:48px;border-radius:var(--r-btn)}
+.stone.cur{box-shadow:inset 0 0 0 3px #e9b842}
+.seal{min-height:112px;padding:12px 6px}
+.tomRows{gap:8px}
+.tomRow{min-height:56px;padding:0 16px;gap:12px;border-radius:var(--r-btn)}
+.tomRow .tIcon{flex:0 0 32px}
+#postcardSheet{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#postcardPreview,#postcardCanvas{display:block;margin:12px auto;border-radius:var(--r-btn);max-width:calc(100% - 0px)}
+#postcardSheet .sheetHead{position:relative;top:auto}
+#postcardPreview,#postcardCanvas{width:min(100%,260px,30dvh)}
+#postcardSheet .bigbtn{min-height:52px;border-radius:var(--r-btn)}
+#postcardSheet .rowBtns{gap:12px;margin-top:8px}
+#postcardSheet .rowBtns .ghostbtn{min-height:52px;border:2px solid #d8c49a;border-radius:var(--r-btn);background:#fff8e6}
+#modeBelt{flex:1 1 auto;width:auto}
+.bulkBtn{flex:0 0 64px}
+#menuSheet .menuGrid .ghostbtn{min-height:52px!important}
+#picker{padding-left:16px;padding-right:16px}
+.stonePath{margin-left:0;margin-right:0;padding-left:0}
+.helpToolbar{margin-left:0;margin-right:0;max-width:none}
+body.first-hint .bulkBtn{display:none!important}

@@ -1,6 +1,6 @@
 # Bloom spec report — build b20261227-11 (P1/partials pass, 2026-12-27)
 
-Date: 2026-12-27. All 133 specs re-reviewed in batches; addressable P1/partial gaps implemented in build -10: core/plants/boy/animals honesty+guards, UI geometry/copy/keyboard/landscape cards, save health+multi-tab+schema coercion, analytics heartbeat/session-length removal+GPC, SW cache scope/offline 503, arch/deploy/discovery gates, templates. Reviewer loop: fresh 7/10, picker 6/10, landscape 2/10 -> landscape cards fixed + economy maths removed, recaptured. Remaining partials are device/naive-player/decision/art evidence, explicit per row/spec. Counts unchanged (no headless pass inflation): 28 pass/superseded, 79 partial, 26 blocked. Update 2026-12-27 evening: OD-3 decided — all five farm concepts added as PR-180–PR-184 (blocked: queued, not built), PR-154 blocked → partial (decided + specced, implementation pending). New counts: 28 pass/superseded, 80 partial, 30 blocked, 138 total. Update 2026-12-27 evening: OD-2 decided — separate ganeshks.com GA4 stream G-6DCMK9BP98 wired with allowlist/opt-out/GPC (PR-114/122 stay partial pending DebugView + property-settings + data).
+Date: 2026-12-27. All 133 specs re-reviewed in batches; addressable P1/partial gaps implemented in build -10: core/plants/boy/animals honesty+guards, UI geometry/copy/keyboard/landscape cards, save health+multi-tab+schema coercion, analytics heartbeat/session-length removal+GPC, SW cache scope/offline 503, arch/deploy/discovery gates, templates. Reviewer loop: fresh 7/10, picker 6/10, landscape 2/10 -> landscape cards fixed + economy maths removed, recaptured. Remaining partials are device/naive-player/decision/art evidence, explicit per row/spec. Counts unchanged (no headless pass inflation): 28 pass/superseded, 79 partial, 26 blocked. Update 2026-12-27 evening: OD-3 decided — all five farm concepts added as PR-180–PR-184 (blocked: queued, not built), PR-154 blocked → partial (decided + specced, implementation pending). New counts: 28 pass/superseded, 80 partial, 30 blocked, 138 total. Update 2026-12-27 evening: PR-185 help visual explainer added (partial: implemented + reviewer/e2e, device/naive-player owed). Counts: 28 pass/superseded, 81 partial, 30 blocked, 139 total. Update 2026-12-27 evening: OD-2 decided — separate ganeshks.com GA4 stream G-6DCMK9BP98 wired with allowlist/opt-out/GPC (PR-114/122 stay partial pending DebugView + property-settings + data).
 
 ## Gate evidence
 
@@ -38,9 +38,9 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 ## Summary
 
 - Pass/superseded: 28
-- Partial (implemented, acceptance incomplete): 80
+- Partial (implemented, acceptance incomplete): 81
 - Blocked (decision/device/traffic/art): 30
-- Total: 138/138
+- Total: 139/139
 
 ## Checklist
 
@@ -172,6 +172,7 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 | [PR-182](PR-182.md) | blocked | Dog Sniff Dig: pawprint spot, boy digs decoration/seed | Queued 3/5 in PR-154 sequence; not built |
 | [PR-183](PR-183.md) | blocked | Mystery Seed Postbox: unlabelled packet, reveal as it grows | Queued 4/5 in PR-154 sequence; not built |
 | [PR-184](PR-184.md) | blocked | Giant Sakura: centrepiece tree stages, petals, animals rest | Queued 5/5 in PR-154 sequence; not built |
+| [PR-185](PR-185.md) | partial | Help visual explainer: goal/loop, three tools, coins/plots/unlock, animals, glyph legend | Implemented in existing How to play sheet; reviewer + e2e evidence in delivery; real-iPhone/naive-player owed |
 | [PR-155](PR-155.md) | partial | Phase 5, polish and delight: visual consistency, animal | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-156](PR-156.md) | pass | Always-on: gameplay/UX quality outranks new systems; | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-160](PR-160.md) | blocked | First-action confusion kills distribution before depth | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |

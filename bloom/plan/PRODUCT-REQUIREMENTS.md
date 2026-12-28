@@ -693,6 +693,14 @@ when code merges.
   garden through visible stages, petals drift in the field, and
   animals rest beneath it. Field only, day only; it decorates and
   anchors the garden, it is not a plot, currency, or gate.
+- PR-185. Help visual explainer: the menu How to play sheet explains
+  the goal and loop visually with hand-drawn sprites (no emoji):
+  plant → water → harvest → coins → new plot; the three boy tools
+  (sow, water, harvest) and what to tap for each; coins buy plots,
+  plots unlock plants, plants invite animals; who may visit; come
+  back any time, nothing wilts; and the OD-8 glyph legend. Simple,
+  clear, engaging, one idea per card, readable by a new player
+  without a tutorial wall (PR-063/PR-064).
 - PR-155. Phase 5, polish and delight: visual consistency, animal
   and boy life, discovery moments, postcard beauty, and performance
   headroom, all through the PR-140–PR-144 quality gates.
@@ -752,9 +760,10 @@ when code merges.
 - OD-8. Glyph legend — DECIDED 2026-12-27: small legend inside the
   menu (droplet/coin/sprout/basket/lock/cat, one short label each);
   legend lives on the How to play sheet opened from the menu
-  Garden group: six short steps (sell, buy plot, plant, water,
-  unlock/animals, come back, nothing wilts) plus the legend.
-  No tutorial wall, minimal text kept (PR-063).
+  Garden group. Upgraded 2026-12-27 to the PR-185 visual
+  explainer: goal/loop, three tools, coins/plots/unlock, animals,
+  come back/nothing wilts, plus the legend. No tutorial wall,
+  minimal text kept (PR-063).
 - OD-9. Sheet drag-to-close: DECIDED 2026-12-27 by Ganesh, implement
   it for real on all sheets (handle/header drag, >96px or flick
   >0.55px/ms closes, settle 220ms; PR-069/PR-079).

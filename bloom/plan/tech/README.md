@@ -1,6 +1,6 @@
 # Bloom tech specs
 
-One detailed engineering spec per product requirement. Coverage: **138/138** PR ids in [../PRODUCT-REQUIREMENTS.md](../PRODUCT-REQUIREMENTS.md) (ids sparse by design), each mapped below to its PRD line and spec file. Detail standard (2026-12-26, Ganesh): boy/plant-level for every component/aspect — exact px/ms/%/states/copy/interfaces/data/errors/tests/acceptance, current-vs-target gaps, alternatives/risks/sources, every number labelled measured/current/target/proposed. Audit build b20261226-31 unless a spec says otherwise.
+One detailed engineering spec per product requirement. Coverage: **139/139** PR ids in [../PRODUCT-REQUIREMENTS.md](../PRODUCT-REQUIREMENTS.md) (ids sparse by design), each mapped below to its PRD line and spec file. Detail standard (2026-12-26, Ganesh): boy/plant-level for every component/aspect — exact px/ms/%/states/copy/interfaces/data/errors/tests/acceptance, current-vs-target gaps, alternatives/risks/sources, every number labelled measured/current/target/proposed. Audit build b20261226-31 unless a spec says otherwise.
 
 Priority: great gameplay and UX first. Economy balancing, monetization, coin sinks, and economy simulation are out of scope; coins are only the simple progress token in the core loop. Where an older spec passage conflicts with the PRD, the PRD wins.
 
@@ -162,19 +162,20 @@ Reviews: [GEMINI-UI-GAMEPLAY.md](GEMINI-UI-GAMEPLAY.md), [GEMINI-PRODUCT-REVIEW.
 - [PR-182](PR-182.md) — PRD L680 · spec 112 lines · Dog Sniff Dig: pawprint spot, boy digs decoration/seed, waits patiently
 - [PR-183](PR-183.md) — PRD L684 · spec 112 lines · Mystery Seed Postbox: unlabelled packet by sign, reveal as it grows
 - [PR-184](PR-184.md) — PRD L688 · spec 112 lines · Giant Sakura: centrepiece tree stages, petals, animals rest beneath
-- [PR-155](PR-155.md) — PRD L692 · spec 114 lines · Phase 5, polish and delight: visual consistency, animal
-- [PR-156](PR-156.md) — PRD L697 · spec 117 lines · Always-on: gameplay/UX quality outranks new systems;
+- [PR-185](PR-185.md) — PRD L696 · spec 86 lines · Help visual explainer: goal/loop, three tools, coins/plots/unlock, animals, glyph legend
+- [PR-155](PR-155.md) — PRD L700 · spec 114 lines · Phase 5, polish and delight: visual consistency, animal
+- [PR-156](PR-156.md) — PRD L705 · spec 117 lines · Always-on: gameplay/UX quality outranks new systems;
 ### 15. Risks
 
-- [PR-160](PR-160.md) — PRD L703 · spec 118 lines · First-action confusion kills distribution before depth
-- [PR-161](PR-161.md) — PRD L705 · spec 122 lines · Save loss through browser data clearing with no account
-- [PR-162](PR-162.md) — PRD L708 · spec 123 lines · Service worker and cache staleness on real devices; one
-- [PR-163](PR-163.md) — PRD L711 · spec 123 lines · A rare unreproduced renderer error was seen in two hourly
-- [PR-164](PR-164.md) — PRD L714 · spec 127 lines · Catalogue breadth without a discovery reason to explore
-- [PR-165](PR-165.md) — PRD L717 · spec 120 lines · Scope creep: every new system must serve the one loop and
+- [PR-160](PR-160.md) — PRD L711 · spec 118 lines · First-action confusion kills distribution before depth
+- [PR-161](PR-161.md) — PRD L713 · spec 122 lines · Save loss through browser data clearing with no account
+- [PR-162](PR-162.md) — PRD L716 · spec 123 lines · Service worker and cache staleness on real devices; one
+- [PR-163](PR-163.md) — PRD L719 · spec 123 lines · A rare unreproduced renderer error was seen in two hourly
+- [PR-164](PR-164.md) — PRD L722 · spec 127 lines · Catalogue breadth without a discovery reason to explore
+- [PR-165](PR-165.md) — PRD L725 · spec 120 lines · Scope creep: every new system must serve the one loop and
 ### 17. Review cadence
 
-- [PR-170](PR-170.md) — PRD L744 · spec 115 lines · After the device checklist, update section 10 and close or
-- [PR-171](PR-171.md) — PRD L746 · spec 121 lines · After each real-device gameplay/UX playtest, record what
-- [PR-172](PR-172.md) — PRD L748 · spec 115 lines · After first real traffic, replace PR-005 assumptions with
-- [PR-173](PR-173.md) — PRD L750 · spec 117 lines · This file is the product plan. New product direction edits
+- [PR-170](PR-170.md) — PRD L752 · spec 115 lines · After the device checklist, update section 10 and close or
+- [PR-171](PR-171.md) — PRD L754 · spec 121 lines · After each real-device gameplay/UX playtest, record what
+- [PR-172](PR-172.md) — PRD L756 · spec 115 lines · After first real traffic, replace PR-005 assumptions with
+- [PR-173](PR-173.md) — PRD L758 · spec 117 lines · This file is the product plan. New product direction edits

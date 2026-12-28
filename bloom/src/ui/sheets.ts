@@ -35,7 +35,9 @@ ctx.menuIcon = function menuIcon(name?: any){const f=frameOf(name);
  return '<span class="mIcon">'+iconHTML(name,w)+'</span>'};
 ctx.fillMenuIcons = function fillMenuIcons(){if(ctx.menuIconsDone)return;ctx.menuIconsDone=true;
  (document.querySelectorAll('#menuSheet [data-icon],#howToSheet [data-icon]') as any).forEach((b?: any)=>{
-  b.innerHTML=ctx.menuIcon(b.dataset.icon)+b.textContent});
+  const size=Number(b.dataset.iconSize||0);
+  if(size){const art=document.createElement('span');art.innerHTML=iconHTML(b.dataset.icon,size);b.prepend(art)}
+  else b.innerHTML=ctx.menuIcon(b.dataset.icon)+b.textContent});
  (document.getElementById('installHero') as any).innerHTML=iconHTML('torii',64);
  (document.getElementById('beeRow') as any).innerHTML=iconHTML('ajisai',36,true)+' \u00d7 '+iconHTML('ichigo',36,true)+
   ' \u2192 '+iconHTML('flowers_purple',36,true)+' Sakura Ajisai '+

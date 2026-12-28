@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261227-14"><link rel="manifest" href="manifest.webmanifest?v=b20261227-14"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261227-16"><link rel="manifest" href="manifest.webmanifest?v=b20261227-16"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom: a small garden</title>
 <meta name="description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki. No account. Miss a day and nothing is lost.">
 <link rel="canonical" href="https://ganeshks.com/bloom/">
@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="Bloom: a small garden">
 <meta name="twitter:description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki.">
 <meta name="twitter:image" content="https://ganeshks.com/bloom/og-image.jpg">
-<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261227-14">
+<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261227-16">
 <script>
 // Smart load: read the save before anything else; only the plant sprite
 // tiers this garden actually shows (visible crops + current seed) are critical.
@@ -70,7 +70,7 @@ function sanitizeEvent(name,params){
    clean[k]=Math.max(0,Math.min(1e9,v))}
   else if(BOOLEAN_PARAMS[k]&&typeof v==='boolean')clean[k]=v;
   else if(STRING_PARAMS[k]&&typeof v==='string'&&/^[a-z0-9][a-z0-9 _-]{0,39}$/i.test(v)&&!/[#?]|https?:|#(?:b|backup|visit|v|gift|pollen)=/i.test(v))clean[k]=v});
- clean.build='b20261227-14';clean.app='Bloom';
+ clean.build='b20261227-16';clean.app='Bloom';
  return{name:name,params:clean}}
 function flush(){if(!gtagReady||optedOut||!navigator.onLine)return;
  var pending=queue.splice(0,queue.length);persist();
@@ -191,7 +191,8 @@ set(.08,'Soil…');})();
 <div class="plantRow"><span id="plantIcon"></span><div style="flex:1"><h3 id="plantName"></h3></div><button class="xbtn" data-close aria-label="Close">×</button></div>
 <div class="chipRow" id="plantChips"></div><div class="statusPill" id="plantStatus" role="status"></div><div class="growBar" aria-hidden="true"><i id="growFill"></i></div><div class="stageDots" id="stageSteps"></div>
 <button class="bigbtn" id="plantActionBtn" style="margin-top:14px">Sell</button><div class="rowBtns" style="margin-top:8px"><button class="ghostbtn" id="chooseSeedBtn" style="display:none">Choose another seed</button><button class="ghostbtn" id="clearPlotBtn" style="display:none;color:#964732">Clear soil</button><button class="ghostbtn" id="cureBtn" style="display:none">Cure</button><button class="ghostbtn" id="crossBtn" style="display:none">Bee</button></div></div>
-<div class="sheet" id="menuSheet"><div class="sheetHead"><h3 id="menuTitle">My little garden</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
+<div class="sheet" id="menuSheet" style="max-height:92dvh"><div class="sheetHead"><h3 id="menuTitle">My little garden</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
+<style>#menuSheet .menuGrid .ghostbtn{min-height:46px;padding:7px 8px}#menuSheet .menuHead{margin-top:6px}</style>
 <div class="menuGrid">
 <h4 class="menuHead">Garden</h4>
 <button class="ghostbtn" id="tomorrowBtn" data-icon="kosumosu">What's next</button>
@@ -215,26 +216,50 @@ set(.08,'Soil…');})();
 <button class="ghostbtn" id="installBtn" data-icon="bush">Home screen</button>
 <button class="ghostbtn" id="notifyBtn" data-icon="droplet">Ripe alert</button>
 <button class="ghostbtn wide" id="analyticsBtn">Analytics · On</button>
-<p style="grid-column:1/-1;font-size:13px;color:#5d4a33;margin:2px 0 0">Counts visits and garden actions. No name, no garden contents. Off stops it.</p>
+<p style="grid-column:1/-1;font-size:13px;color:#5d4a33;margin:2px 0 0">Counts visits/actions. No name or garden contents.</p>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261227-14</p></div>
-<div class="sheet" id="howToSheet"><div class="sheetHead"><h3>How to play</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
-<ol style="margin:4px 0 6px;padding-left:22px;line-height:1.55;font-size:15px;color:#4c3a26">
-<li>Tap empty soil, pick a seed, and the boy plants it.</li>
-<li>Tap the droplet above a crop to water it. It grows on its own after that.</li>
-<li>Tap a ripe crop. The boy harvests and sells it for coins.</li>
-<li>Tap the BUY PLOT sign to spend coins on the next plot.</li>
-<li>New plots unlock new plants. Animals visit their favourite plants.</li>
-<li>Come back any time. Nothing wilts if you miss a day.</li>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261227-16</p></div>
+<div class="sheet" id="howToSheet" aria-labelledby="howToTitle"><div class="sheetHead"><h3 id="howToTitle">How to play</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
+<section class="helpHero" aria-label="The goal">
+ <div class="helpHeroArt" aria-hidden="true"><span class="helpSprite helpBob" data-icon="gardener-celebrate" data-icon-size="42"></span><span class="helpSprite helpHeroCrop" data-icon="ichigo" data-icon-size="34"></span><span class="helpSprite helpHeroTree" data-icon="sakura_tree" data-icon-size="50"></span></div>
+ <div><p class="helpKicker">Your goal</p><h4>Grow a garden that keeps surprising you.</h4>
+ <p>Plant, water, harvest. Coins buy new plots — and new plants.</p></div>
+</section>
+<ol class="helpLoop" aria-label="The garden loop">
+ <li><span class="helpSprite" data-icon="sakura_sprout" data-icon-size="30" aria-hidden="true"></span><b>Sow</b></li><li class="helpArrow" aria-hidden="true">→</li>
+ <li><span class="helpSprite" data-icon="droplet" data-icon-size="30" aria-hidden="true"></span><b>Water</b></li><li class="helpArrow" aria-hidden="true">→</li>
+ <li><span class="helpSprite" data-icon="basket" data-icon-size="30" aria-hidden="true"></span><b>Harvest</b></li><li class="helpArrow" aria-hidden="true">→</li>
+ <li><span class="helpSprite" data-icon="coin" data-icon-size="30" aria-hidden="true"></span><b>Coins</b></li><li class="helpArrow" aria-hidden="true">→</li>
+ <li><span class="helpSprite" data-icon="signpost" data-icon-size="30" aria-hidden="true"></span><b>Buy plot</b></li>
 </ol>
-<h4 class="menuHead" style="margin-top:14px">Icons</h4>
-<div id="glyphLegend" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:14px;color:#4c3a26;margin-top:4px">
-<span data-icon="droplet" style="display:flex;align-items:center;gap:6px">Needs water</span><span data-icon="ichigo" style="display:flex;align-items:center;gap:6px">Ripe crop</span>
-<span data-icon="sakura_sprout" style="display:flex;align-items:center;gap:6px">Plant</span><span data-icon="basket" style="display:flex;align-items:center;gap:6px">Harvest</span>
-<span data-icon="lock" style="display:flex;align-items:center;gap:6px">Locked</span><span data-icon="animal_cat_idle" style="display:flex;align-items:center;gap:6px">Animal request</span>
+<h4 class="helpHead">Your three tools</h4>
+<p class="helpIntro">Pick a tool at the bottom, then tap the garden. The boy walks over and does the job.</p>
+<div class="helpToolbar" aria-label="The tool buttons at the bottom of the garden"><span class="sel"><span class="helpSprite" data-icon="sakura_sprout" data-icon-size="28" aria-hidden="true"></span><b>Sow</b></span><span><span class="helpSprite" data-icon="droplet" data-icon-size="28" aria-hidden="true"></span><b>Water</b></span><span><span class="helpSprite" data-icon="basket" data-icon-size="28" aria-hidden="true"></span><b>Harvest</b></span></div>
+<div class="helpTools">
+ <article class="helpTool sow"><div class="helpToolArt" aria-hidden="true"><span class="helpSprite" data-icon="gardener-sow" data-icon-size="36"></span><span class="helpToolBadge"><span class="helpSprite" data-icon="sakura_sprout" data-icon-size="24"></span></span></div><h5>1 · Sow</h5><p>Tap empty soil and pick a seed.</p></article>
+ <article class="helpTool water"><div class="helpToolArt" aria-hidden="true"><span class="helpSprite" data-icon="gardener" data-icon-size="36"></span><span class="helpToolBadge"><span class="helpSprite" data-icon="droplet" data-icon-size="24"></span></span></div><h5>2 · Water</h5><p>Tap a crop with a droplet. Then wait — it grows by itself.</p></article>
+ <article class="helpTool harvest"><div class="helpToolArt" aria-hidden="true"><span class="helpSprite" data-icon="gardener-empty" data-icon-size="36"></span><span class="helpToolBadge"><span class="helpSprite" data-icon="basket" data-icon-size="24"></span></span></div><h5>3 · Harvest</h5><p>Tap a ripe crop to sell it for coins.</p></article>
 </div>
-<button class="bigbtn" data-close style="margin-top:12px">Back to garden</button></div>
+<h4 class="helpHead">Grow bigger</h4>
+<div class="helpGrow">
+ <article><span class="helpSprite" data-icon="coin" data-icon-size="44" aria-hidden="true"></span><div><h5>Coins buy land</h5><p>Tap the <b>BUY PLOT</b> sign when you can afford the next plot.</p></div></article>
+ <article><span class="helpSprite" data-icon="lock" data-icon-size="38" aria-hidden="true"></span><div><h5>Plots unlock plants</h5><p>Each new plot can unlock new seeds in the seed tray.</p></div></article>
+ <article><span class="helpSprite" data-icon="plant_kaki" data-icon-size="38" aria-hidden="true"></span><div><h5>Plants invite animals</h5><p>Grow a favorite plant and a visitor may stay while that plant is growing.</p></div></article>
+</div>
+<section class="helpAnimals" aria-label="Animals">
+ <div class="helpAnimalArt" aria-hidden="true"><span class="helpSprite helpDog" aria-hidden="true"><svg width="48" height="29" viewBox="0 0 20 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="1" width="2" height="1" fill="#5d3a1e"/><rect x="3" y="2" width="1" height="1" fill="#5d3a1e"/><rect x="4" y="2" width="2" height="1" fill="#8a5a33"/><rect x="6" y="2" width="1" height="1" fill="#5d3a1e"/><rect x="12" y="2" width="2" height="1" fill="#5d3a1e"/><rect x="3" y="3" width="1" height="1" fill="#5d3a1e"/><rect x="4" y="3" width="3" height="1" fill="#8a5a33"/><rect x="7" y="3" width="1" height="1" fill="#5d3a1e"/><rect x="11" y="3" width="1" height="1" fill="#5d3a1e"/><rect x="12" y="3" width="2" height="1" fill="#8a5a33"/><rect x="14" y="3" width="1" height="1" fill="#5d3a1e"/><rect x="4" y="4" width="11" height="1" fill="#8a5a33"/><rect x="15" y="4" width="1" height="1" fill="#5d3a1e"/><rect x="3" y="5" width="1" height="1" fill="#8a5a33"/><rect x="4" y="5" width="2" height="1" fill="#f6e5bd"/><rect x="6" y="5" width="9" height="1" fill="#8a5a33"/><rect x="3" y="6" width="1" height="1" fill="#8a5a33"/><rect x="4" y="6" width="1" height="1" fill="#f6e5bd"/><rect x="5" y="6" width="1" height="1" fill="#1f150f"/><rect x="6" y="6" width="8" height="1" fill="#8a5a33"/><rect x="14" y="6" width="1" height="1" fill="#5d3a1e"/><rect x="4" y="7" width="5" height="1" fill="#8a5a33"/><rect x="9" y="7" width="4" height="1" fill="#c73e1d"/><rect x="5" y="8" width="8" height="1" fill="#8a5a33"/><rect x="5" y="9" width="2" height="1" fill="#8a5a33"/><rect x="11" y="9" width="2" height="1" fill="#8a5a33"/><rect x="5" y="10" width="2" height="1" fill="#8a5a33"/><rect x="11" y="10" width="2" height="1" fill="#8a5a33"/><rect x="4" y="11" width="3" height="1" fill="#5d3a1e"/><rect x="11" y="11" width="3" height="1" fill="#5d3a1e"/></svg></span><span class="helpSprite" data-icon="animal_cat_idle" data-icon-size="38"></span><span class="helpSprite" data-icon="animal_coati_idle" data-icon-size="40"></span><span class="helpSprite" data-icon="animal_frog_idle" data-icon-size="30"></span><span class="helpSprite" data-icon="animal_rabbit_idle" data-icon-size="38"></span><span class="helpSprite" data-icon="animal_deer_idle" data-icon-size="50"></span></div>
+ <div><h4>Who might visit?</h4><p>The dog lives here. Other visitors come for the plants they love.</p></div>
+</section>
+<section class="helpReturn"><span class="helpSprite" data-icon="gardener-sleep" data-icon-size="44" aria-hidden="true"></span><div><h4>Come back any time</h4><p>Nothing wilts if you miss a day. Your garden waits for you.</p></div></section>
+<h4 class="helpHead">Icon guide</h4>
+<div id="glyphLegend" class="helpLegend">
+<span data-icon="sakura_sprout">Sow</span><span data-icon="droplet">Needs water</span>
+<span data-icon="ichigo">Ripe crop</span><span data-icon="basket">Harvest</span>
+<span data-icon="coin">Coins</span><span data-icon="signpost">Buy sign</span>
+<span data-icon="lock">Locked seed</span><span data-icon="animal_cat_idle">Wants a plant</span>
+</div>
+<button class="bigbtn helpBack" data-close>Back to garden</button></div>
 <div class="sheet" id="loadSheet"><div class="sheetHead"><h3>Load garden</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <div class="loadDrop" id="loadDrop">Drop a Bloom save file here<br><button class="bigbtn" id="loadPickBtn" type="button">Choose file</button>
 <input type="file" id="loadFileInput" accept=".json,.bloom,application/json,text/plain" hidden></div>
