@@ -47,11 +47,10 @@ ctx.syncGardenNameUI = function syncGardenNameUI(){
  if(btn)btn.innerHTML=ctx.menuIcon('signpost')+'<span class="gName">Rename</span>';
  const gb=(document.getElementById('gardensBtn') as any);
  if(gb&&typeof ctx.gardenStore!=='undefined'&&ctx.gardenStore)gb.innerHTML=
-  ctx.menuIcon('sakura_tree')+'<span class="gName">My gardens ('+
-  ctx.gardenStore.gardens.length+')</span>';
+  ctx.menuIcon('sakura_tree')+'<span class="gName">Gardens'+(ctx.gardenStore.gardens.length>1?' ('+ctx.gardenStore.gardens.length+')':'')+'</span>';
  const mt=(document.getElementById('menuTitle') as any);if(mt)mt.textContent=name;
- const tt=(document.getElementById('tomorrowTitle') as any);if(tt)tt.textContent=name+' \u00b7 Next';
- const pt=(document.getElementById('postcardTitle') as any);if(pt)pt.textContent=name;
+ const tt=(document.getElementById('tomorrowTitle') as any);if(tt)tt.textContent='Next';
+ const pt=(document.getElementById('postcardTitle') as any);if(pt)pt.textContent='Postcard';
  if(!ctx.visitMode)document.title=name+' \u00b7 Bloom'};
 ctx.syncGardenNameCount = function syncGardenNameCount(){
  const input=(document.getElementById('gardenNameInput') as any);
@@ -163,7 +162,7 @@ ctx.listen((document.getElementById('gardenNameInput') as any), 'keydown',(e?: a
 (document.getElementById('menuBtn') as any).onclick=()=>{ctx.fillMenuIcons();ctx.syncTimeButtons();
  const rq=ctx.currentRequest();
  (document.getElementById('requestBtn') as any).innerHTML=
-  ctx.menuIcon(rq?rq.icon:'animal_cat_idle')+'Animal request';
+  ctx.menuIcon(rq?rq.icon:'animal_cat_idle')+'Animal';
  (document.getElementById('menuNote') as any).textContent='';ctx.syncGardenNameUI();if(typeof ctx.syncUndoLoadBtn==='function')ctx.syncUndoLoadBtn();ctx.syncUndoClearBtn();ctx.syncRequestBadge();ctx.openSheet('menuSheet')};
 (document.getElementById('musicBtn') as any).onclick=()=>ctx.setMusic(!ctx.musicOn);
 (document.getElementById('musicMenuBtn') as any).onclick=()=>ctx.setMusic(!ctx.musicOn);

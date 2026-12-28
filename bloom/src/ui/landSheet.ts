@@ -180,8 +180,6 @@ ctx._landAtlasImgs = [];
 (document.getElementById('homeTorii') as any).innerHTML=iconHTML('torii',18);
 (document.getElementById('leavePollenBtn') as any).innerHTML=iconHTML('flowers',22,true)+' Pollen';
 (document.getElementById('returnGardenBtn') as any).innerHTML=iconHTML('torii',22,true)+' My garden';
-(document.getElementById('tomorrowInstallBtn') as any).innerHTML=iconHTML('torii',22,true)+' Home';
-(document.getElementById('tomorrowNotifyBtn') as any).innerHTML=iconHTML('droplet',22,true)+' Ripe';
 (document.getElementById('homeBtn') as any).onclick=()=>{ctx.frameGarden(true);ctx.draw()};
 {const zoomBy=(f?: any)=>{ctx.camTarget=null;const[wx,wy]=ctx.toWorld(ctx.VW/2,ctx.VH*.52);
   const nz=ctx.clampZoom(ctx.S.cam.z*f);ctx.S.cam.z=nz;ctx.S.cam.x=wx;ctx.S.cam.y=wy;ctx.clampCam();ctx.draw();ctx.syncZoomBtns();ctx.scheduleCamSave()};

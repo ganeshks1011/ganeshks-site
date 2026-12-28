@@ -172,7 +172,6 @@ ctx.FAMILY_COLORS = {flower:'#e58bb1',vegetable:'#7ba23f',fruit:'#e2703a',herb:'
  ctx.hint('Tap ripe crop')};
 (document.getElementById('undoDeleteBtn') as any).onclick=ctx.undoDeleteGarden;
 (document.getElementById('notifyBtn') as any).onclick=ctx.ripeReminder;
-(document.getElementById('tomorrowNotifyBtn') as any).onclick=ctx.ripeReminder;
 if(ctx.S.ripeNoteAt&&ctx.S.ripeNoteAt<Date.now()&&'Notification' in window&&Notification.permission==='granted'){
  ctx.S.ripeNoteAt=0;ctx.save();setTimeout(()=>ctx.toast('Welcome back','basket'),800)}
 (document.getElementById('giftBtn') as any).onclick=()=>{

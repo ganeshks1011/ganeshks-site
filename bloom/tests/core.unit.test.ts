@@ -119,3 +119,21 @@ describe("controller base", () => {
     expect(() => controller.destroy()).not.toThrow();
   });
 });
+
+import { TIPS, parseSeen, nextTip } from "../src/ui/tooltips";
+describe("first-time tooltips (PR-186)", () => {
+  test("parseSeen keeps only known tip ids", () => {
+    expect([...parseSeen('{"seen":["coins","nope",7]}')]).toEqual(["coins"]);
+  });
+  test("parseSeen survives corrupt storage", () => {
+    expect(parseSeen("{bad").size).toBe(0);
+  });
+  test("nextTip skips seen and hidden controls", () => {
+    const seen = new Set([TIPS[0].id]);
+    expect(nextTip(seen, () => true)?.id).toBe(TIPS[1].id);
+    expect(nextTip(new Set(TIPS.map((t) => t.id)), () => true)).toBeNull();
+  });
+  test("every tip body is short", () => {
+    expect(TIPS.every((t) => t.body.split(" ").length <= 11)).toBe(true);
+  });
+});

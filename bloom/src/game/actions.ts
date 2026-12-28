@@ -107,14 +107,14 @@ const tomorrowRowObjects = function tomorrowRowObjects(){const growing=ctx.S.cel
  const soon=growing.filter((c?: any)=>c.ripeAt&&c.ripeAt-Date.now()<3600e3).length;
  const tom=growing.filter((c?: any)=>c.ripeAt&&c.ripeAt-Date.now()>=3600e3&&c.ripeAt-Date.now()<36*3600e3).length;
  const later=growing.length-soon-tom;const nm=ctx.nextMilestone();const rows: any=[];
- if(ripeNow)rows.push({kind:'ripe',icon:'basket',label:ripeNow+' ripe now'});
+ if(ripeNow)rows.push({kind:'ripe',icon:'basket',label:ripeNow+' ripe'});
  if(soon)rows.push({kind:'soon',icon:'basket',label:soon+' soon'});
  if(tom)rows.push({kind:'tomorrow',icon:'basket',label:tom+' tomorrow'});
  if(later)rows.push({kind:'growing',icon:'sakura_sprout',label:later+' growing'});
  if(!growing.length&&!ripeNow)rows.push({kind:'plant',icon:'sakura_sprout',label:'Plant'});
  // Visiting is read-only: no buy/collect rows for someone else's garden.
  if(!ctx.visitMode){const p=ctx.price();
-  rows.push({kind:'plot',icon:'signpost',label:ctx.S.coins>=p?'Plot \u00b7 '+p:'Plot \u00b7 '+ctx.S.coins+'/'+p})}
+  rows.push({kind:'plot',icon:'signpost',label:ctx.S.coins>=p?'Plot \u00b7 '+p+' coins':'Plot \u00b7 '+ctx.S.coins+'/'+p+' coins'})}
  if(nm)rows.push({kind:'milestone',icon:nm.icon||'kosumosu',label:nm.title+' \u00b7 '+(nm.land-ctx.S.cells.length)+(nm.land-ctx.S.cells.length===1?' plot':' plots')});
  const npm=ctx.nextPlantMilestone();
  if(npm&&!(nm&&nm.title&&nm.title.includes(CROPS[npm].name)))rows.push({kind:'unlock',icon:CROPS[npm].sprite,label:ctx.unlockReason(npm)});

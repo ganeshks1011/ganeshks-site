@@ -80,7 +80,7 @@ ctx.buildPicker = function buildPicker(){
   '<button class="pickerClose" aria-label="Close">×</button></span></div>'+
   (expanded
    ?'<div class="groupTabs" role="tablist">'+tabs.map(([g,label]: any)=>
-     '<button class="groupTab'+(g===ctx.pickerGroup?' sel':'')+'" data-group="'+g+'" role="tab" aria-label="'+label+'" title="'+label+'"><span class="icwrap">'+iconHTML(ctx.GROUP_ICON[g],26)+'</span><span class="tabLabel">'+({Ready:'Ready',Flowers:'Flower',Vegetables:'Veg',Fruits:'Fruit',Herbs:'Herb',Trees:'Tree',Water:'Water'} as any)[label]+'</span></button>').join('')+'</div>'+
+     '<button class="groupTab'+(g===ctx.pickerGroup?' sel':'')+'" data-group="'+g+'" role="tab" aria-label="'+label+'" title="'+label+'"><span class="icwrap">'+iconHTML(ctx.GROUP_ICON[g],26)+'</span></button>').join('')+'</div>'+
     '<div class="pickerTools"><input class="seedSearch" placeholder="Search" aria-label="Search seeds">'+
     '<select class="seedFilter" aria-label="Filter seeds">'+
     '<option value="unlocked">Unlocked</option><option value="all">All</option>'+
@@ -121,7 +121,7 @@ ctx.buildPicker = function buildPicker(){
    (!chk.ok&&!isLocked?', '+chk.reason:'');
   const stateClass='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(ctx.S.coins<ctx.seedCost(k)?' poor':'')))+(k===ctx.S.currentSeed?' current':'');
   const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
-  const metaHTML=(isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+' plots</span>'
+  const metaHTML=(isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+'</span>'
      :iconHTML('coin',12,true)+'<span class="priceTxt">'+ctx.seedCost(k)+'\u2192'+ctx.sellPriceFor(k)+'</span>'+ctx.timeIcon(c)+
       (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
       (!chk.ok&&!isLocked?'<span class="needWord">'+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'channel':'soil')+'</span>':''));
@@ -132,7 +132,7 @@ ctx.buildPicker = function buildPicker(){
    const canAct=!isLocked&&chk.ok&&ctx.S.coins>=ctx.seedCost(k);
    const pred=isLocked?ctx.predecessors(k):[],grown=ctx.grownSet();
    renderSeedDetail(d,{sprite:c.sprite,name:displayName(k),priceHTML:ctx.priceLine(k),
-    metaHTML:ctx.timeIcon(c)+' '+growLabel(c)+' '+ctx.condIcon(c)+' '+COND_SHORT[c.cond]+
+    metaHTML:ctx.timeIcon(c)+' '+growLabel(c)+' '+ctx.condIcon(c)+' '+COND_FILTER[c.cond]+
      (needs?' '+ctx.needIcon(c):'')+(animal?' '+iconHTML('animal_'+animal.kind+'_idle',22,true):''),
     extraHTML:(needs?'<br>'+needs:'')+
      (isLocked?'<br>'+iconHTML('lock',18,true)+' Unlocks: '+ctx.unlockReason(k).replace(displayName(k)+' \u00b7 ','').replace(CROPS[k].name+' \u00b7 ',''):'')+
@@ -296,7 +296,7 @@ ctx.buildPicker = function buildPicker(){
     (!chk.ok&&!isLocked?', '+chk.reason:'');
    if(b.getAttribute('aria-label')!==aria)b.setAttribute('aria-label',aria);
    const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
-   const meta=isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+' plots</span>'
+   const meta=isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+'</span>'
     :iconHTML('coin',12,true)+'<span class="priceTxt">'+seedOf(k)+'\u2192'+sellOf(k)+'</span>'+ctx.timeIcon(c)+
      (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
      (!chk.ok&&!isLocked?'<span style="color:#c73e1d">\u2715</span>':'')+

@@ -158,7 +158,6 @@ addClearDataWarning("menuSheet");
 addClearDataWarning("loadSheet");
 (document.getElementById('installBtn') as any).onclick=ctx.doInstall;
 (document.getElementById('installNowBtn') as any).onclick=ctx.doInstall;
-(document.getElementById('tomorrowInstallBtn') as any).onclick=()=>ctx.openSheet('installSheet');
 (document.getElementById('backupBtn') as any).onclick=ctx.copyBackup;
 (document.getElementById('installBackupBtn') as any).onclick=ctx.copyBackup;
 ctx.pendingLoad = null;

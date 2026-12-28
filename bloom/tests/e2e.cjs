@@ -60,7 +60,7 @@ function check(module, name, pass, detail = "") {
     return { w: h.width, ringW: r.width,
       marketHidden: getComputedStyle(document.getElementById("marketBtn")).visibility };
   });
-  check("ui", "anchored first hint names ripe crop", /Tap the ripe/.test(firstHint), firstHint);
+  check("ui", "anchored first hint names ripe crop", /Tap the circled ripe/.test(firstHint), firstHint);
   check("ui", "first hint <=280px with ring, market quiet",
     hintBox.w <= 280 && hintBox.ringW >= 54 && hintBox.marketHidden === "hidden",
     JSON.stringify(hintBox));
@@ -698,7 +698,7 @@ function check(module, name, pass, detail = "") {
     await new Promise(r => setTimeout(r, 150));
     return {
       open: sheet.classList.contains("open"),
-      goal: /Grow a garden/.test(text),
+      goal: /Plant, water, harvest/.test(text),
       tools: sheet.querySelectorAll(".helpTool").length,
       loop: sheet.querySelectorAll(".helpLoop li b").length,
       grow: sheet.querySelectorAll(".helpGrow article").length,
@@ -713,11 +713,42 @@ function check(module, name, pass, detail = "") {
     };
   });
   check("ui", "help visual explainer goal/tools/animals/legend (PR-185)",
-    help.open && help.goal && help.tools === 3 && help.loop === 5 &&
-    help.grow === 3 && help.animals === 6 && help.legend === 8 &&
-    help.sprites >= 23 && help.emptyIcons === 0 && !help.emoji &&
+    help.open && help.goal && help.tools === 3 && help.loop === 0 &&
+    help.grow === 3 && help.animals === 6 && help.legend >= 30 &&
+    help.sprites >= 15 && help.emptyIcons === 0 && !help.emoji &&
     help.scrollable && help.backVisible, JSON.stringify(help));
   await page.evaluate(() => window.__bloom.closeSheets());
+
+  // PR-186: first-time tooltip shows once, persists, Help has meanings
+  const tipCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const tipPage = await tipCtx.newPage();
+  await tipPage.addInitScript(() => { localStorage.clear();
+    localStorage.setItem("bloom-music", "off"); });
+  await tipPage.goto(`${base}/index.html`);
+  await tipPage.waitForFunction(() => window.__pixiReady, { timeout: 40000 });
+  await tipPage.evaluate(() => { const c = window.__bloom.state.cells
+    .find(c => c.stage === "ripe"); window.__bloom.sell(c, 0, 0); });
+  const tip1 = await tipPage.waitForFunction(() => {
+    const pop = document.getElementById("tipPop");
+    return pop && !pop.hidden && pop.innerText;
+  }, null, { timeout: 15000 }).then(h => h.jsonValue()).catch(() => "");
+  await tipPage.evaluate(() => document.querySelector(".tipOk").click());
+  await tipPage.waitForTimeout(900);
+  const tipState = await tipPage.evaluate(() => ({
+    seen: JSON.parse(localStorage.getItem("bloom-tips-v1") || "{}").seen || [],
+    legend: document.querySelectorAll("#glyphLegend > span").length,
+  }));
+  await tipPage.reload();
+  await tipPage.waitForFunction(() => window.__pixiReady, { timeout: 40000 });
+  await tipPage.waitForTimeout(1500);
+  const tipAfterReload = await tipPage.evaluate(() =>
+    document.getElementById("tipPop")?.innerText || "");
+  check("ui", "first-time tooltip once + persisted + Help legend (PR-186)",
+    /Coins/.test(tip1) && tipState.seen.includes("coins") &&
+    tipState.legend >= 30 && !/Coins\nSell ripe/.test(tipAfterReload),
+    JSON.stringify({ tip1, tipState, tipAfterReload }));
+  await tipCtx.close();
 
   // audio: toggle API present, starts muted in test
   const audio = await page.evaluate(() => typeof window.__bloom.setMusic === "function");

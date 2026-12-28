@@ -191,6 +191,8 @@ export interface BloomContext {
   toast: (...args: any[]) => any;
   hintSeq: any;
   hint: (...args: any[]) => any;
+  tipsSeen: () => string[];
+  tipNow: () => string | null;
   clearToast: (...args: any[]) => any;
   buzz: (...args: any[]) => any;
   music: any;

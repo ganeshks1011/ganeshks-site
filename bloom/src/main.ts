@@ -39,6 +39,7 @@ import { registerSaveFile, initSaveFile } from "./save/saveFile";
 import { registerGardensUi, initGardensUi } from "./save/gardensUi";
 import { registerHashLinks, initHashLinks } from "./app/hashLinks";
 import { registerDebugSurface, initDebugSurface } from "./app/debugSurface";
+import { registerTooltips, initTooltips } from "./ui/index";
 
 // OD-6: preload IndexedDB (one record per garden) before init so
 // GardenRepository can stay synchronous over the seeded cache.
@@ -93,6 +94,7 @@ function initModule(
   registerGardensUi(ctx);
   registerHashLinks(ctx);
   registerDebugSurface(ctx);
+  registerTooltips(ctx);
 
 // Phase 2: init in original order (state, DOM, listeners, Pixi).
   modules.push(initModule("app/viewport", initViewport));
@@ -126,6 +128,7 @@ function initModule(
   modules.push(initModule("save/gardensUi", initGardensUi));
   modules.push(initModule("app/hashLinks", initHashLinks));
   modules.push(initModule("app/debugSurface", initDebugSurface));
+  modules.push(initModule("ui/tooltips", initTooltips));
 
 window.__bloomModules = moduleNames;
 export function destroyBloom(): void {

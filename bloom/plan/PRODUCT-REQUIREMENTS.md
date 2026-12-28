@@ -701,6 +701,13 @@ when code merges.
   back any time, nothing wilts; and the OD-8 glyph legend. Simple,
   clear, engaging, one idea per card, readable by a new player
   without a tutorial wall (PR-063/PR-064).
+- PR-186. First-time tooltips, less text: the first time a control
+  is visible, one small popup names it and says what it does, once
+  only per device (persisted), one at a time, dismiss on tap, Skip
+  tips marks all seen, long-press replays. After that the meaning
+  lives in Help > Icon guide, generated from the same catalogue.
+  Visible labels that repeat icon/number/title are cut; aria-labels
+  keep full names. Reviewer loop per screen (PR-063/PR-185).
 - PR-155. Phase 5, polish and delight: visual consistency, animal
   and boy life, discovery moments, postcard beauty, and performance
   headroom, all through the PR-140–PR-144 quality gates.

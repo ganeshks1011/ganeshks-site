@@ -32,3 +32,4 @@ export { registerLandSheet, initLandSheet } from "./landSheet";
 export { registerOrderDaily, initOrderDaily } from "./orderDaily";
 export { registerSeedIcons, initSeedIcons } from "./seedIcons";
 export { registerSeedPicker, initSeedPicker } from "./seedPicker";
+export { TIPS, parseSeen, nextTip, registerTooltips, initTooltips } from "./tooltips";
