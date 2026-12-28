@@ -10,9 +10,29 @@ const CROPS: any = CROPS__raw;
 import { seeded as seeded__raw } from "../core/format";
 const seeded: any = seeded__raw;
 import { cellType as cellType__raw } from "../state/land";
+import { beeFlightPoint } from "./pollination";
+import { drawBee } from "../garden/index";
 const cellType: any = cellType__raw;
 
 export function registerAmbient(ctx: BloomContext): void {
+// Bee Pollen flight (PR-181): one bee above the blooms, drawn in
+// screen space like the butterfly; never over signs (flight is
+// between crop centres, well above the soil).
+const drawBeeFlight = (g: Parameters<typeof drawBee>[0], now: number) => {
+ const flight = ctx.beeFlight;
+ if (!flight) return;
+ const progress = Math.max(0, Math.min(1,
+  (now - flight.startedAt) / flight.durationMs));
+ const from = cellCentre(flight.event.from);
+ const to = cellCentre(flight.event.to);
+ const point = beeFlightPoint(from, to, progress, !!ctx.reduced);
+ const [sx, sy] = ctx.toScreen(point.x, point.y);
+ const [gx, gy] = ctx.toScreen(point.x, point.y + 52);
+ g.ellipse(gx, gy, 16 * ctx.S.cam.z, 5 * ctx.S.cam.z)
+  .fill({ color: 0x1f150f, alpha: .18 * point.alpha });
+ drawBee(g, sx, sy, point.facing, flight.event.pollenColour,
+  now, !!ctx.reduced, Math.max(.7, ctx.S.cam.z * .88), point.alpha, progress);
+};
 ctx.phaseNow = function phaseNow(){return 'day'};
 ctx.morningFine = function morningFine(){let n=0;ctx.S.cells.forEach((c?: any)=>{if(c.crop&&CROPS[c.crop].dayFlower&&c.stage!=='empty'&&!c.morningFine){c.morningFine=true;n++}});
  if(n){ctx.toast('Morning Fine +20%','flowers');ctx.pluck(1047);
@@ -32,7 +52,7 @@ ctx.drawAmbient = function drawAmbient(now?: any){
  if(now-ctx.ambientLast<33)return;ctx.ambientLast=now;
  const g=ctx.L.ambient;if(!g)return;g.clear();
  if(document.hidden)return;
- if(ctx.reduced){ctx.drawAnimals(g,0,ctx.gardenBounds(),ctx.decorList(),ctx.decorList().find((d?: any)=>d[0]==='pond'),null,null);return}
+ if(ctx.reduced){ctx.drawAnimals(g,0,ctx.gardenBounds(),ctx.decorList(),ctx.decorList().find((d?: any)=>d[0]==='pond'),null,null);drawBeeFlight(g,now);return}
  const season=ctx.seasonNow(),slow=ctx.frameEMA>22?0.5:1; // adaptive particle caps
  const b=ctx.gardenBounds(),decor=ctx.decorList();
  const pondDecor=decor.find((d?: any)=>d[0]==='pond');
@@ -80,6 +100,7 @@ ctx.drawAmbient = function drawAmbient(now?: any){
   g.ellipse(spx+6*z*flap,spy-3*z,6*z*flap,4*z).fill({color:0xf4a9c0,alpha:.9});
   g.ellipse(spx,spy,2*z,5*z).fill({color:0x35241f,alpha:.9})}
  ctx.drawAnimals(g,now,b,decor,pondDecor,sakura,flowers);
+ drawBeeFlight(g,now);
  if(season==='winter'){const n=Math.round(10*slow);for(let i=0;i<n;i++){
   const x=(seeded(i*3)*ctx.VW+now/70*(1+seeded(i)))%ctx.VW;
   const y=(seeded(i*11)*ctx.VH+now/34*(1+seeded(i*5)))%ctx.VH;

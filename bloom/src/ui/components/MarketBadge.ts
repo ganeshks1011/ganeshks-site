@@ -7,12 +7,13 @@ export interface MarketBadgeProps {
 export function updateMarketBadge(root: HTMLElement, props: MarketBadgeProps | null): void {
   if (!props) { root.style.display = "none"; root.classList.remove("urgent"); return; }
   root.style.display = "flex";
+  root.dataset.kind = props.kind;
   root.classList.toggle("urgent", props.urgent);
   const key = `${props.sprite}|${props.kind}`;
   if (root.dataset.marketKey !== key) {
     root.dataset.marketKey = key;
     root.innerHTML = iconHTML(props.sprite, 26, true) +
-      `<span class="mDeal">${props.kind === "discount" ? "Seed −40%" : "Sell +50%"}</span>` +
+      `<span class="mDeal">${props.kind === "discount" ? "Seeds −40%" : "Sell +50%"}</span>` +
       `<span class="mTime"></span>`;
   }
   const time = root.querySelector<HTMLElement>(".mTime");

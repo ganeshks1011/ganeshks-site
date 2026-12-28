@@ -63,6 +63,7 @@ function validateCell(raw: unknown, seen: Set<string>): Cell | null {
     ? raw.stage as Stage
     : crop ? "young" : "empty";
   const cell: Cell = { ...raw, col, row, crop, stage };
+  if (cell.variant !== true) delete cell.variant;
   if (cell.type && !CELL_TYPES.includes(cell.type)) cell.type = "soil";
   for (const field of ["plantedAt", "ripeAt", "freshUntil"] as const) {
     const value = cell[field];
@@ -178,6 +179,15 @@ export function normalizeSaveState(state: SaveState): SaveState {
   // Unknown fields still round-trip untouched.
   state.packets = Math.max(0, Math.floor(finiteOr(state.packets, 0)));
   state.giftSeeds = numberRecord(state.giftSeeds);
+  // Bee Pollen keepsakes (PR-181): old saves default empty; only
+  // known plants round-trip, counts clamped like gift seeds.
+  state.keepsakeSeeds = Object.fromEntries(
+    Object.entries(numberRecord(state.keepsakeSeeds))
+      .filter(([crop, count]) => CROPS[crop] && count > 0));
+  if (typeof state.keepsakeDay !== "string"
+    || !/^\d{4}-\d{2}-\d{2}$/.test(state.keepsakeDay)) {
+    delete state.keepsakeDay;
+  }
   state.giftSeen = stringList(state.giftSeen, 200);
   if (state.pollenSeen !== undefined) {
     state.pollenSeen = stringList(state.pollenSeen, 200);
@@ -196,7 +206,9 @@ export function normalizeSaveState(state: SaveState): SaveState {
   state.goal.planted = Math.max(0, finiteOr(state.goal.planted, 0));
   state.goal.done = state.goal.done === true;
   for (const cell of state.cells) {
-    if (cell.crop && !state.grownEver.includes(cell.crop)) {
+    // A keepsake variant never counts toward unlocks (PR-181).
+    if (cell.crop && !cell.variant
+      && !state.grownEver.includes(cell.crop)) {
       state.grownEver.push(cell.crop);
     }
   }

@@ -4,7 +4,7 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 // on every deploy: a changed sw.js is what triggers the update flow.
 // PR-081: no skipWaiting, so a new worker waits and applies on the
 // next load; a live session is never reloaded mid-play.
-const BUILD: string = 'b20261228-6';
+const BUILD: string = 'b20261228-7';
 const CACHE = 'bloom-again-' + BUILD;
 // Critical only: page, renderer, core atlas, first plant tier, manifest.
 // Other plant tiers, animals, big icons and og-image are deferred: the page

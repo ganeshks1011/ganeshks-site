@@ -35,6 +35,7 @@ import { registerGestures, initGestures } from "./input/gestures";
 import { registerSharePostcard, initSharePostcard } from "./save/sharePostcard";
 import { registerRetention, initRetention } from "./pwa/retention";
 import { registerRequests, initRequests } from "./game/requests";
+import { registerPollination, initPollination } from "./game/index";
 import { registerSaveFile, initSaveFile } from "./save/saveFile";
 import { registerGardensUi, initGardensUi } from "./save/gardensUi";
 import { registerHashLinks, initHashLinks } from "./app/hashLinks";
@@ -90,6 +91,7 @@ function initModule(
   registerSharePostcard(ctx);
   registerRetention(ctx);
   registerRequests(ctx);
+  registerPollination(ctx);
   registerSaveFile(ctx);
   registerGardensUi(ctx);
   registerHashLinks(ctx);
@@ -124,6 +126,7 @@ function initModule(
   modules.push(initModule("save/sharePostcard", initSharePostcard));
   modules.push(initModule("pwa/retention", initRetention));
   modules.push(initModule("game/requests", initRequests));
+  modules.push(initModule("game/pollination", initPollination));
   modules.push(initModule("save/saveFile", initSaveFile));
   modules.push(initModule("save/gardensUi", initGardensUi));
   modules.push(initModule("app/hashLinks", initHashLinks));

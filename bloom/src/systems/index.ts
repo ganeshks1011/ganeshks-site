@@ -17,3 +17,5 @@ export type { AnalyticsEventName } from "./analytics";
 export { registerAmbient, initAmbient } from "./ambient";
 export { registerPestController, initPestController } from "./pestController";
 export { companionFactor, companionNeighbours, evaluateCompanions, pairHeartsVisible, MAX_HEART_PAIRS_DRAWN, COMPANION_BONUS_PER_NEIGHBOUR, COMPANION_BONUS_CAP } from "./companions";
+export { planPollination, liveBlooms, beeFlightPoint, variantTint, keepsakeTotal, pollinationDayKey } from "./pollination";
+export type { PollinationEvent, BeeFlight } from "./pollination";

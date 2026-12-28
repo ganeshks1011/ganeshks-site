@@ -189,7 +189,8 @@ export function registerSaveStore(
   }
 
   // IndexedDB failure falls back to localStorage inside the adapter;
-  // the player still hears about it and can export (PR-058).
+  // the alarm fires only when the fallback also fails, so a saved
+  // garden never gets a false "progress may be lost" warning.
   prepared?.setErrorHandler((error) => reportSaveError(error));
 
   function runStateMigrations(): void {

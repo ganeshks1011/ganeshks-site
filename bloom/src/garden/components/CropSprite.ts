@@ -1,6 +1,7 @@
 import { cellCentre, CROP_BASE_Y } from "../../geometry";
 import { seeded } from "../../core/format";
 import { harvestsLeft, isPerennial } from "../../plants/catalog";
+import { variantTint } from "../../systems/index";
 import type { Cell, CropDef } from "../../types";
 import { EntityViewBase } from "../../core/base";
 import { PIXI } from "../pixi";
@@ -21,6 +22,11 @@ export interface CropSpriteDeps {
     droplet: InstanceType<typeof PIXI.Sprite>, baseScale: number) => void;
 }
 function applyCropTint(sprite: InstanceType<typeof PIXI.Sprite>, cell: Cell, crop: CropDef): void {
+  if (cell.variant) {
+    // Keepsake colour variant (PR-181): palette-shifted parent.
+    sprite.tint = variantTint(crop.colour ?? 0xf4b8c9);
+    return;
+  }
   if (crop.ph) {
     const k = Math.floor(seeded(cell.col * 3 + cell.row * 7) * 3) % 3;
     sprite.tint = [0x8fb4f0, 0xffffff, 0xf7b8c9][k];

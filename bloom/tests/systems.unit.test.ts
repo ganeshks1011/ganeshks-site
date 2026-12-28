@@ -274,3 +274,74 @@ describe("companion hearts (PR-180)", () => {
     expect(pairHeartsVisible(pairs[0])).toBe(true);
   });
 });
+
+import {
+  beeFlightPoint, keepsakeTotal, liveBlooms, planPollination,
+  pollinationDayKey, variantTint,
+} from "../src/systems/pollination";
+import type { Cell } from "../src/types";
+
+describe("bee pollen (PR-181)", () => {
+  const bloom = (crop: string, col: number): Cell =>
+    ({ col, row: 0, crop, stage: "ripe" });
+  const twoBlooms = [bloom("ajisai", 0), bloom("kosumosu", 1)];
+  const noon = new Date(2026, 11, 28, 12).getTime();
+
+  test("two different ripe blooms plan a bee visit", () => {
+    expect(planPollination(twoBlooms, CROPS, noon, undefined, "g1"))
+      .not.toBeNull();
+  });
+  test("same garden and day gives the same offer (no reroll)", () => {
+    const a = planPollination(twoBlooms, CROPS, noon, undefined, "g1");
+    const b = planPollination(twoBlooms, CROPS, noon + 3600e3, undefined, "g1");
+    expect(b?.variantOf).toBe(a?.variantOf);
+  });
+  test("variant is one parent, pollen colour from the other", () => {
+    const event = planPollination(twoBlooms, CROPS, noon, undefined, "g1")!;
+    const other = event.variantOf === "ajisai" ? "kosumosu" : "ajisai";
+    expect(event.pollenColour).toBe(CROPS[other].colour);
+  });
+  test("daily cap: granted today means no second offer", () => {
+    expect(planPollination(twoBlooms, CROPS, noon,
+      pollinationDayKey(noon), "g1")).toBeNull();
+  });
+  test("clock moved backwards grants nothing extra", () => {
+    expect(planPollination(twoBlooms, CROPS, noon, "2026-12-29", "g1"))
+      .toBeNull();
+  });
+  test("one bloom live means no bee, no nagging", () => {
+    expect(planPollination([bloom("ajisai", 0)], CROPS, noon,
+      undefined, "g1")).toBeNull();
+  });
+  test("two blooms of one kind do not cross", () => {
+    expect(planPollination([bloom("ajisai", 0), bloom("ajisai", 1)],
+      CROPS, noon, undefined, "g1")).toBeNull();
+  });
+  test("unripe flowers are not blooms yet", () => {
+    const young: Cell[] = [
+      { col: 0, row: 0, crop: "ajisai", stage: "young" },
+      bloom("kosumosu", 1),
+    ];
+    expect(liveBlooms(young, CROPS).length).toBe(1);
+  });
+  test("a locked plant can still be a keepsake parent", () => {
+    const cells = [bloom("ajisai", 0), bloom("rainbow_ajisai", 1)];
+    const event = planPollination(cells, CROPS, noon, undefined, "g1");
+    expect(event).not.toBeNull();
+  });
+  test("flight arc rises between blooms and faces travel", () => {
+    const mid = beeFlightPoint([0, 100], [200, 100], 0.5, false);
+    expect(mid.x).toBe(100);
+    expect(mid.facing).toBe(1);
+  });
+  test("reduced motion fades instead of flying", () => {
+    const early = beeFlightPoint([0, 100], [200, 100], 0.25, true);
+    expect(early.x).toBe(0);
+  });
+  test("variant tint differs from the parent colour", () => {
+    expect(variantTint(CROPS.ajisai.colour!)).not.toBe(CROPS.ajisai.colour);
+  });
+  test("keepsake total ignores junk counts", () => {
+    expect(keepsakeTotal({ ajisai: 2, kosumosu: -1 })).toBe(2);
+  });
+});

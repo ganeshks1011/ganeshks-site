@@ -11,7 +11,7 @@
 .bloom-level-badge .petals i:nth-child(4){right:2px;bottom:2px}
 .bloom-level-badge .levelProg{position:absolute;left:7px;right:7px;bottom:4px;height:4px;border-radius:99px;background:#1f150f88;overflow:hidden;display:block}
 .bloom-level-badge .levelProg i{display:block;height:100%;background:#e9b842;border-radius:99px}
-.bloom-market-badge{pointer-events:auto;display:flex;align-items:center;gap:4px;max-width:132px;height:44px;padding:3px 7px;border-radius:14px;border:3px solid #1f150f;background:#35241fe8;color:#f6e5bd;font:inherit;font-size:11px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #1f150f;overflow:hidden;white-space:nowrap}
+.bloom-market-badge{pointer-events:auto;display:flex;align-items:center;gap:4px;height:44px;padding:3px 7px;border-radius:14px;border:3px solid #1f150f;background:#35241fe8;color:#f6e5bd;font:inherit;font-size:11px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #1f150f;white-space:nowrap;flex:0 0 auto;min-width:max-content}
 .bloom-market-badge .mDeal{font-size:12px;font-weight:900;white-space:nowrap}
 .bloom-market-badge .mTime{opacity:.85;font-size:11px}
 .bloom-market-badge.urgent{border-color:#e9b842}

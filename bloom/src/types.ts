@@ -14,6 +14,8 @@ export interface Cell {
   pestSince?: number; nibble?: number; nibbled?: boolean;
   freshUntil?: number; morningFine?: boolean; dawnBonus?: boolean;
   compBonus?: number;
+  /** Keepsake colour-variant plant (PR-181). */
+  variant?: boolean;
   [key: string]: unknown;
 }
 
@@ -54,6 +56,10 @@ export interface SaveState {
   }>>;
   favs: string[]; recent: string[]; packets: number;
   giftSeeds: Record<string, number>; giftSeen: string[];
+  /** Bee Pollen keepsake seeds per parent plant (PR-181). */
+  keepsakeSeeds?: Record<string, number>;
+  /** Local day of the last keepsake grant; daily cap. */
+  keepsakeDay?: string;
   pollenSeen?: string[]; pollenFlowers?: number;
   milestoneV1?: number; a2hsShown?: number; firstCross?: number;
   catalogueSeen?: unknown; dailyDone?: unknown; fishDay?: string;

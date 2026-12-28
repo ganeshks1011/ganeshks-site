@@ -288,6 +288,9 @@ export class PreparedGardenStorage implements StorageAdapter {
   private storeScheduled = false;
   private errorHandler: ((error: Error) => void) | null = null;
   private fallbackReported = false;
+  /** True when IndexedDB failed but localStorage holds the garden:
+   *  degraded, saved, and NOT a player-facing alarm. */
+  fallbackRecovered = false;
 
   constructor(
     private readonly local: StorageAdapter,
@@ -489,7 +492,15 @@ export class PreparedGardenStorage implements StorageAdapter {
     }).catch((error: unknown) => this.fallBack(error));
   }
 
-  /** IndexedDB failed: rewrite everything to localStorage, loudly. */
+  /**
+   * IndexedDB failed: rewrite everything to localStorage. The
+   * player alarm fires ONLY when that rewrite also fails (real
+   * save failure). A recovered fallback is saved state on the
+   * other store; warning "progress may be lost" then is a false
+   * alarm (desktop retest b20261228-6: toast shown, state had
+   * persisted across reload). Diagnostics stay in `errors` +
+   * `fallbackRecovered` for support/debug surfaces.
+   */
   private fallBack(cause: unknown): void {
     if (this.backend === "localstorage") return;
     this.backend = "localstorage";
@@ -498,6 +509,7 @@ export class PreparedGardenStorage implements StorageAdapter {
     this.errors.push(error);
     console.error("[bloom] IndexedDB storage failed, using localStorage",
       error);
+    let recovered = true;
     try {
       for (const [key, value] of this.cache) {
         if (key === GARDENS_KEY || isSlotKey(key)) {
@@ -507,10 +519,12 @@ export class PreparedGardenStorage implements StorageAdapter {
       const text = this.cache.get(GARDENS_KEY);
       if (text) this.writeSummary(text);
     } catch (localError) {
+      recovered = false;
       this.errors.push(localError instanceof Error
         ? localError : new Error(String(localError)));
     }
-    if (!this.fallbackReported) {
+    this.fallbackRecovered = recovered;
+    if (!recovered && !this.fallbackReported) {
       this.fallbackReported = true;
       this.errorHandler?.(error);
     }

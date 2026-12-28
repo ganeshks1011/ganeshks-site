@@ -20,6 +20,8 @@ export {
 
 // Orchestration modules extracted from legacy main.ts (b20261226-31):
 // register functions on BloomContext, init in order, destroy listeners.
+export { BeeView, createBeeView, drawBee } from "./components/BeeView";
+export type { BeeViewProps } from "./components/BeeView";
 export { registerCamera, initCamera } from "./camera";
 export { registerGardenRender, initGardenRender } from "./render";
 export { registerSceneSync, initSceneSync } from "./sceneSync";

@@ -40,7 +40,7 @@ ctx.migrateHarvests = function migrateHarvests(){ctx.S.cells.forEach((c?: any)=>
 ctx.harvestCell = function harvestCell(cell?: any){const k=cell.crop;
  delete cell.watered;delete cell.wateredAt;delete cell.morningFine;delete cell.ripeSince;
  delete cell.cureIntent;delete cell.crossAt;delete cell.crossDone;delete cell.compBonus;
- if(!isPerennial(k)){cell.prevCrop=k;cell.crop=null;cell.stage='empty';delete cell.ripeAt;
+ if(!isPerennial(k)){cell.prevCrop=k;cell.crop=null;cell.stage='empty';delete cell.ripeAt;delete cell.variant;
   delete cell.harvestsLeft;delete cell.harvestsUsed;return 'annual'}
  cell.harvestsLeft=Math.max(0,harvestsLeft(cell)-1);
  cell.harvestsUsed=CROPS[k].harvests-cell.harvestsLeft;
@@ -145,7 +145,10 @@ ctx.adjacentWater = function adjacentWater(cell?: any){return ctx.neighbours(cel
 ctx.isIrrigated = function isIrrigated(cell?: any){return ctx.S.cells.length>=50||ctx.adjacentWater(cell)};
 ctx.canPlant = function canPlant(cell?: any,key?: any){const c=CROPS[key];
  if(!c||!cell)return{ok:false,reason:'Unknown seed'};
- if(!ctx.isUnlocked(key))return{ok:false,locked:true,reason:ctx.unlockReason(key)};
+ // A keepsake seed plants even while its parent is locked
+ // (PR-181); it never unlocks the catalogue entry.
+ if(!ctx.isUnlocked(key)&&!((ctx.S.keepsakeSeeds?.[key]||0)>0))
+  return{ok:false,locked:true,reason:ctx.unlockReason(key)};
  if(c.needs==='pond')return cellType(cell)==='pond'?{ok:true}:{ok:false,reason:c.name+' needs pond'};
  if(c.needs==='paddy')return cellType(cell)==='paddy'?{ok:true}:{ok:false,reason:c.name+' needs a rice paddy'};
  if(c.needs==='irrigation')return(cellType(cell)==='soil'&&ctx.isIrrigated(cell))?{ok:true}:{ok:false,reason:c.name+' needs soil by a channel'};

@@ -984,6 +984,89 @@ function check(module, name, pass, detail = "") {
   check("ui", "plant sheet compact chips, HUD hidden behind sheet",
     companions.chipCols === 2 && companions.sheetH < 450 &&
     companions.hudVis === "hidden", JSON.stringify(companions));
+  // PR-181 bee pollen: two blooms -> bee -> keepsake -> plant variant
+  const pollen = await page.evaluate(async () => {
+    const B = window.__bloom, S = B.state, saved = S.cells;
+    const savedKeeps = S.keepsakeSeeds, savedDay = S.keepsakeDay;
+    const base = { ...S.cells[0] }, now = Date.now(), coins0 = S.coins;
+    S.cells = [
+      { ...base, col: 0, row: 0, crop: "ajisai", stage: "ripe", watered: true },
+      { ...base, col: 1, row: 0, crop: "kosumosu", stage: "ripe", watered: true },
+      { ...base, col: 0, row: 1, crop: null, stage: "empty" },
+      { ...base, col: 1, row: 1, crop: null, stage: "empty" },
+    ];
+    S.keepsakeSeeds = {}; delete S.keepsakeDay;
+    B.checkPollination(now);
+    const flying = B.pollination.flying;
+    const variantOf = B.pollination.variantOf;
+    // Harvest a bloom mid-flight: the seed is still granted.
+    S.cells[0].crop = null; S.cells[0].stage = "empty";
+    B.checkPollination(now + 10000);
+    const granted = B.pollination.keepsakeSeeds[variantOf] === 1;
+    B.checkPollination(now + 20000);
+    const capped = !B.pollination.flying &&
+      B.pollination.keepsakeSeeds[variantOf] === 1;
+    // Next sheet names the waiting seed; ignoring it is fine.
+    B.showTomorrow();
+    await new Promise(r => setTimeout(r, 300));
+    const nextRow = /Special seed waiting/.test(
+      document.getElementById("tomorrowSheet").textContent);
+    B.closeSheets();
+    // Seed tray badge + detail chip.
+    B.showPicker(2);
+    await new Promise(r => setTimeout(r, 500));
+    const card = document.querySelector(
+      `.seedCard[data-key="${variantOf}"]`);
+    const badge = !!card?.querySelector(".keepsakeBadge");
+    card?._showDetail();
+    await new Promise(r => setTimeout(r, 200));
+    const chip = /Keepsake seed/.test(
+      document.querySelector(".seedDetail")?.textContent || "");
+    B.hidePicker();
+    // Plant the keepsake: free, variant flag, consumed once.
+    B.plant(S.cells[2], variantOf);
+    for (let i = 0; i < 80 && S.cells[2].stage === "empty"; i++)
+      await new Promise(r => setTimeout(r, 100));
+    const planted = S.cells[2].crop === variantOf &&
+      S.cells[2].variant === true;
+    const consumed = (S.keepsakeSeeds[variantOf] || 0) === 0;
+    const free = S.coins === coins0;
+    S.cells = saved; S.keepsakeSeeds = savedKeeps;
+    if (savedDay) S.keepsakeDay = savedDay; else delete S.keepsakeDay;
+    B.drawNow();
+    return { flying, variantOf, granted, capped, nextRow, badge, chip,
+      planted, consumed, free };
+  });
+  check("game", "pollination:bee-variant-seed (PR-181)",
+    pollen.flying && pollen.granted && pollen.capped && pollen.nextRow &&
+    pollen.badge && pollen.chip && pollen.planted && pollen.consumed &&
+    pollen.free, JSON.stringify(pollen));
+  // P1 b20261228-6: HUD market chip value never truncates.
+  const marketChip = await page.evaluate(() => {
+    const B = window.__bloom, btn = document.getElementById("marketBtn");
+    B.syncMarket();
+    const live = btn.style.display !== "none" && btn.textContent.trim()
+      ? { text: btn.textContent.trim(), w: btn.clientWidth,
+          scrollW: btn.scrollWidth }
+      : null;
+    // Force both deal texts through the real chip CSS and measure.
+    const forced = ["Seeds \u221240%", "Sell +50%"].map((text) => {
+      btn.style.display = "flex";
+      btn.innerHTML = '<span style="width:26px;height:26px;flex:0 0 auto"></span>' +
+        `<span class="mDeal">${text}</span><span class="mTime"></span>`;
+      const deal = btn.querySelector(".mDeal");
+      return { text, chipW: btn.clientWidth, scrollW: btn.scrollWidth,
+        dealW: deal.clientWidth, dealScrollW: deal.scrollWidth,
+        right: btn.getBoundingClientRect().right, vw: innerWidth };
+    });
+    B.syncMarket();
+    return { live, forced };
+  });
+  check("ui", "market chip value readable, never truncated (P1)",
+    marketChip.forced.every(f => f.scrollW <= f.chipW + 1 &&
+      f.dealScrollW <= f.dealW + 1 && f.right <= f.vw) &&
+    (!marketChip.live || marketChip.live.scrollW <= marketChip.live.w + 1),
+    JSON.stringify(marketChip));
   // Reviewer b28: prompt matches selected tool; postcard states sequence.
   const modePrompt = await page.evaluate(async () => {
     const out = {};

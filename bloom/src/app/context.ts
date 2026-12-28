@@ -15,6 +15,7 @@ import type {
   GardenEntry, GardenRepository, GardenStore, SaveRecovery,
 } from "../save/repository";
 import type { SaveError } from "../save/schema";
+import type { BeeFlight } from "../systems/index";
 
 declare global {
   interface Window {
@@ -130,6 +131,14 @@ export interface BloomContext {
   reveal: any;
   chain: any;
   bee: any;
+  beeFlight: BeeFlight | null;
+  keepsakeCount: (key: string) => number;
+  checkPollination: (now?: number) => void;
+  pollinationState: () => {
+    flying: boolean; variantOf: string | null;
+    keepsakeSeeds: Record<string, number>;
+    keepsakeDay: string | null;
+  };
   camTarget: any;
   readyCount: (...args: any[]) => any;
   price: (...args: any[]) => any;

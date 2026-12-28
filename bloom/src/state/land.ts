@@ -30,7 +30,7 @@ export function sanitizeGardenName(v: unknown): string{
  const n=cleanGardenNameInput(v).trim().replace(/^[\s.'-]+|[\s.'-]+$/g,'');
  return n||DEFAULT_GARDEN_NAME}
 export function freshState(now = Date.now()): SaveState{const mk=(col:number,row:number,crop:string|null,stage:Stage,dt?:number):Cell=>({col,row,crop,stage,plantedAt:now-(dt||0),ripeAt:dt?now+dt:undefined});
- return{schemaVersion:3,gardenName:DEFAULT_GARDEN_NAME,coins:60,frontier:0,orderFilled:false,lastCrop:'ichigo',soldDay:'',soldCount:0,soldSpecies:{},favs:[],recent:[],packets:0,giftSeeds:{},giftSeen:[],goal:{sold:0,bought:0,planted:0,done:false},
+ return{schemaVersion:3,gardenName:DEFAULT_GARDEN_NAME,coins:60,frontier:0,orderFilled:false,lastCrop:'ichigo',soldDay:'',soldCount:0,soldSpecies:{},favs:[],recent:[],packets:0,giftSeeds:{},giftSeen:[],keepsakeSeeds:{},goal:{sold:0,bought:0,planted:0,done:false},
  layout:'iso-v3',cam:{x:205,y:480,z:1},
  cells:[mk(0,0,'ichigo','ripe'),mk(1,0,'kabocha','ripe'),mk(2,0,'ajisai','ripe'),
  mk(0,1,'ichigo','young',45000),mk(1,1,'ajisai','young',60000),mk(2,1,null,'empty'),

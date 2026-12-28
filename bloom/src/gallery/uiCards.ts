@@ -45,13 +45,13 @@ export function buildUICards(deps: GalleryDeps): void {
   );
   hudRow.appendChild(level.element);
   const market = createMarketBadge(
-    { sprite: CROPS.ichigo.sprite, kind: "discount", timeLeft: "12:34",
+    { sprite: CROPS.ichigo.sprite, kind: "discount", timeLeft: "12:34 left",
       ariaLabel: "Market: Ichigo seeds 40% off", urgent: false },
     { onTap: () => log("MarketBadge tapped") },
   );
   hudRow.appendChild(market.element);
   const premium = createMarketBadge(
-    { sprite: CROPS.kabocha.sprite, kind: "premium", timeLeft: "2:59",
+    { sprite: CROPS.kabocha.sprite, kind: "premium", timeLeft: "2:59 left",
       ariaLabel: "Market: Kabocha ripe sells 50% more", urgent: true },
     { onTap: () => log("MarketBadge premium tapped") },
   );

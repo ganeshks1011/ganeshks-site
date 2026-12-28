@@ -312,10 +312,34 @@ describe("IndexedDB storage (OD-6)", () => {
     repo.saveActive(store, active.id, { ...active.state, coins: 444 });
     await prepared.flush();
     expect(prepared.backend).toBe("localstorage");
-    expect(reported).not.toBeNull();
+    // Recovered on localStorage = saved; no false alarm.
+    expect(reported).toBeNull();
+    expect(prepared.fallbackRecovered).toBe(true);
     const fallback = JSON.parse(local.get(GARDENS_KEY)!);
     expect(fallback.gardens.length).toBe(3);
+    expect(fallback.gardens[1].state.coins).toBe(444);
   });
+
+  test("alarm fires only when IndexedDB and localStorage both fail",
+    async () => {
+      const local = new MemoryStorageAdapter();
+      local.set(GARDENS_KEY, JSON.stringify(multiGardenStore()));
+      const db = new FakeGardenDatabase();
+      db.failWrites = true;
+      const prepared = await prepareGardenStorage(local, () => db);
+      let reported: Error | null = null;
+      prepared.setErrorHandler((error) => { reported = error; });
+      const repo = new GardenRepository(prepared);
+      const { store, active } = repo.load();
+      // localStorage starts refusing writes after boot.
+      const realSet = local.set.bind(local);
+      local.set = () => { throw new Error("quota exceeded"); };
+      repo.saveActive(store, active.id, { ...active.state, coins: 555 });
+      await prepared.flush();
+      local.set = realSet;
+      expect(prepared.fallbackRecovered).toBe(false);
+      expect(reported).not.toBeNull();
+    });
 
   test("deleting a garden deletes only its record", async () => {
     const local = new MemoryStorageAdapter();
@@ -362,5 +386,30 @@ describe("IndexedDB storage (OD-6)", () => {
     expect(result.recovery?.blocked).toBe(true);
     expect(await prepared.finalizeMigration(true)).toBe(false);
     expect(local.get(GARDENS_KEY)).toBe("{not json");
+  });
+});
+
+describe("keepsake seeds migration (PR-181)", () => {
+  test("old save without keepsakeSeeds defaults empty", () => {
+    const legacy = legacyV2Save();
+    delete legacy.keepsakeSeeds;
+    expect(migrateSaveState(legacy).keepsakeSeeds).toEqual({});
+  });
+  test("keepsake counts round-trip for known plants only", () => {
+    const state = { ...freshState(), keepsakeSeeds: { ajisai: 2, nope: 5 } };
+    expect(validateSaveState(state).keepsakeSeeds).toEqual({ ajisai: 2 });
+  });
+  test("bad keepsakeDay is dropped, garden unchanged", () => {
+    const state = { ...freshState(), keepsakeDay: "yesterday" };
+    expect(validateSaveState(state).keepsakeDay).toBeUndefined();
+  });
+  test("variant plant does not count toward grownEver unlocks", () => {
+    const state = freshState();
+    state.grownEver = [];
+    state.cells = state.cells.map((cell, i) => i === 0
+      ? { ...cell, crop: "rainbow_ajisai", stage: "ripe" as const, variant: true }
+      : { ...cell, crop: null, stage: "empty" as const });
+    expect(validateSaveState(state).grownEver)
+      .not.toContain("rainbow_ajisai");
   });
 });

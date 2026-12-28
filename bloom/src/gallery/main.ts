@@ -14,6 +14,7 @@ import { createGardenSign, measureGardenSignWidth } from "../garden/components/G
 import { createBuySign, measureBuySignWidth } from "../garden/components/BuySign";
 import { createWaterPlot } from "../garden/components/WaterPlot";
 import { createCompanionHearts } from "../garden/components/CompanionHearts";
+import { createBeeView } from "../garden/components/BeeView";
 import { createDecorSprite } from "../garden/components/DecorSprite";
 import {
   createDropletBadge, createHarvestPips, createPestWarning,
@@ -389,6 +390,48 @@ async function buildCompanions(): Promise<void> {
   animate((t) => hearts.forEach((view) => view.tick(t)));
 }
 
+
+async function buildBeePollen(): Promise<void> {
+  const section = card("Bee Pollen: hover · carry · deliver · reduced · variant", "bee-pollen");
+  const app = await makeCanvas(section, 382, 300, "bee-pollen");
+  const centre = cellCentre({ col: 0, row: 0 });
+  const plot = (key: string, x: number, y: number, variant = false) => {
+    const cell = makeCell(key, "ripe", true);
+    if (variant) cell.variant = true;
+    for (const view of [
+      createSoilPlot({ cell, type: "soil", selected: false,
+        sowHighlight: "none", fresh: false }, spriteMaker).view,
+      createCropSprite({ cell, crop: CROPS[key], selected: false },
+        { makeSprite: spriteMaker, onAnim: () => {}, onProgressRing: () => {},
+          onDroplet: () => {} }).view,
+    ]) {
+      view.position.set(view.position.x + x - centre[0], view.position.y + y - centre[1]);
+      app.stage.addChild(view);
+    }
+  };
+  const bees: Array<ReturnType<typeof createBeeView>> = [];
+  const states = [
+    ["hover", false, 0.1, 0xf4a9c0], ["carry pollen", false, 0.5, 0x7a6ad7],
+    ["deliver seed", false, 0.95, 0xe85d75], ["reduced motion", true, 0.1, 0xf8b500],
+  ] as const;
+  states.forEach(([name, reducedMotion, progress, colour], i) => {
+    const x = 52 + i * 94;
+    plot(i % 2 ? "kosumosu" : "ajisai", x, 118);
+    const bee = createBeeView({ x, y: 52, facing: i % 2 ? -1 : 1,
+      pollenColour: colour, reducedMotion, progress });
+    bee.view.zIndex = 1000; // packet drops in front of the bloom
+    app.stage.addChild(bee.view);
+    bees.push(bee);
+    app.stage.addChild(label(name, x, 168, 10));
+  });
+  // Parent vs keepsake variant, side by side at game size.
+  plot("ajisai", 140, 248);
+  plot("ajisai", 242, 248, true);
+  app.stage.addChild(label("parent", 140, 278, 10));
+  app.stage.addChild(label("keepsake variant", 242, 278, 10));
+  animate((t) => bees.forEach((bee) => bee.tick(t)));
+}
+
 async function buildStateStrip(): Promise<void> {
   const key = params.get("crop") && CROPS[params.get("crop")!] ? params.get("crop")! : "ichigo";
   const section = card(`Animated state strip · ${displayName(key)}`, "state-strip");
@@ -670,6 +713,7 @@ async function boot(): Promise<void> {
   makePixelSprites(TEX);
   spriteMaker = createSpriteMaker(TEX);
   await buildCompanions(); // early: new-feature section must not bury under plant sheets
+  await buildBeePollen();
   await buildGardenComponents();
   await buildStateStrip();
   await buildPlantCategories();
