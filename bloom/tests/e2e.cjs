@@ -402,6 +402,49 @@ function check(module, name, pass, detail = "") {
   });
   check("ui", "12 seed cards fully visible at 390x844", tray.full >= 12,
     JSON.stringify(tray));
+  // Reviewer b20261228-3 P1s: one glyph+word badge per card (no
+  // animal corner badge); detail collapses on scroll, Plant stays.
+  const badges = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll("#picker .seedCard")]
+      .filter(c => c.style.display !== "none");
+    return {
+      perCard: cards.map(c => c.querySelectorAll(".badgeTL,.badgeTR").length),
+      words: cards.map(c => c.querySelector(".badgeWord")?.textContent || ""),
+      badgeH: cards[0]?.querySelector(".badgeTL")?.getBoundingClientRect().height || 0,
+    };
+  });
+  check("ui", "one word badge per seed card, no second corner badge",
+    badges.perCard.every(n => n === 1) &&
+    badges.words.every(w => w.length >= 3) && badges.badgeH >= 26,
+    JSON.stringify(badges.words.slice(0, 8)) + ` h=${badges.badgeH}`);
+  const expandedH = await page.evaluate(() =>
+    document.querySelector("#picker .seedDetail").getBoundingClientRect().height);
+  // For-you fits without scrolling now; browse a long tab instead.
+  await page.tap('.groupTab[data-group="flower"]');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    document.querySelector("#picker .pickerGrid").scrollTop = 300;
+  });
+  await page.waitForTimeout(250);
+  const collapsed = await page.evaluate(() => {
+    const d = document.querySelector("#picker .seedDetail");
+    const plant = d.querySelector(".plantBtn").getBoundingClientRect();
+    const picker = document.getElementById("picker").getBoundingClientRect();
+    return { cls: d.classList.contains("collapsed"),
+      h: Math.round(d.getBoundingClientRect().height),
+      plantVisible: plant.top >= picker.top && plant.bottom <= picker.bottom
+        && plant.height >= 44,
+      toggle: d.querySelector(".detailToggle").textContent };
+  });
+  check("ui", "detail collapses on scroll, Plant CTA stays",
+    collapsed.cls && collapsed.h <= 76 && collapsed.h < expandedH &&
+    collapsed.plantVisible && /Details/.test(collapsed.toggle),
+    JSON.stringify({ expandedH: Math.round(expandedH), ...collapsed }));
+  await page.tap("#picker .seedDetail .detailToggle");
+  await page.waitForTimeout(200);
+  const reexpanded = await page.evaluate(() =>
+    !document.querySelector("#picker .seedDetail").classList.contains("collapsed"));
+  check("ui", "Details re-expands the pinned detail", reexpanded);
   check("ui", "picker is modal: inert background, focus inside",
     tray.inert && tray.ariaModal === "true" && tray.focusInside,
     JSON.stringify(tray));

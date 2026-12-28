@@ -149,6 +149,15 @@ export const COND_FILTER: Record<PlantCondition, string> = {pollinator:'Bees',se
  spacing:'Space',nitrogen:'Rich soil',companion:'Companions',rotation:'New soil',soilchem:'Soil colour'};
 export function needsText(c: CropDef): string{return c.needs==='pond'?'Needs pond':c.needs==='paddy'?'Needs rice paddy':
  c.needs==='irrigation'?'Needs channel nearby':''}
+/** One short word on the seed-card badge pill, beside its glyph, so
+ *  the badge decodes itself at card size (reviewer b20261228-3 P1:
+ *  twin corner glyphs were illegible). Needs win over condition:
+ *  where it can grow matters before where it grows faster. */
+export const COND_BADGE_WORD: Record<PlantCondition, string> = {pollinator:'bees',season:'season',shade:'shade',
+ moist:'moist',sun:'sun',spacing:'space',nitrogen:'rich',companion:'pair',rotation:'new soil',soilchem:'colour'};
+export function badgeWordFor(c: CropDef): string{
+ return c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':
+  c.needs==='irrigation'?'channel':COND_BADGE_WORD[c.cond as PlantCondition]}
 /** How each soft condition may be described to the player (PR-023):
  *  `science` lines may state the real mechanism, `game-rule` lines
  *  must stay a plain preference, never a causal science claim. */

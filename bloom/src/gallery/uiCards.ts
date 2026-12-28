@@ -1,7 +1,8 @@
 // Gallery UI cards (DOM components), split from main.ts by card
 // family (PR-093). Pixi cards stay in main.ts; both share the
 // card/row/note/animate/log helpers through GalleryDeps.
-import { CROPS, displayName } from "../plants/catalog";
+import { CROPS, displayName, badgeWordFor } from "../plants/catalog";
+import { seedBadgeHTML, condIconHTML } from "../ui/seedIcons";
 import { iconHTML } from "../assets/atlas";
 import { createCoinPill } from "../ui/components/CoinPill";
 import { createLevelBadge } from "../ui/components/LevelBadge";
@@ -67,7 +68,7 @@ export function buildUICards(deps: GalleryDeps): void {
   const dock = card("SeedButton · ModeBelt · BulkButton · ZoomControls", "dock");
   const dockRow = row(dock, true);
   dockRow.appendChild(createSeedButton(
-    { sprite: CROPS.ichigo.sprite, name: "Ichigo", costLabel: "12" },
+    { sprite: CROPS.ichigo.sprite, name: "Ichigo", costLabel: String(CROPS.ichigo.cost) },
     { onTap: () => log("SeedButton tapped") },
   ).element);
   let mode: BoyMode = "sow";
@@ -85,11 +86,16 @@ export function buildUICards(deps: GalleryDeps): void {
     { icon: "basket", label: "All", visible: true, ariaLabel: "Harvest all" },
     { onTap: () => log("BulkButton tapped") },
   ).element);
+  // Zoom lives at the garden corner in the game, not in the dock;
+  // its own row keeps the dock representative at 390.
+  const zoomRow = row(dock, true);
+  zoomRow.classList.add("zoomRow");
   const zoom = createZoomControls(
     { canZoomIn: true, canZoomOut: false },
     { onZoomIn: () => log("Zoom in"), onZoomOut: () => log("Zoom out") },
   );
-  dockRow.appendChild(zoom.element);
+  zoomRow.appendChild(zoom.element);
+  note(zoomRow, "ZoomControls \u00b7 garden corner");
 
   const toastCard = card("Toast", "toast");
   const toast = createToast({ text: "Ichigo ripe", icon: "ichigo", shown: true });
@@ -115,26 +121,60 @@ export function buildUICards(deps: GalleryDeps): void {
   reopen.onclick = () => { sheet.element.classList.remove("closed"); log("Sheet open"); };
   sheetCard.appendChild(reopen);
 
-  const trayCard = card("SeedTray · SeedCard · SeedDetail", "seed-tray");
+  const trayCard = card("SeedTray \u00b7 SeedCard \u00b7 SeedDetail", "seed-tray");
+  // Representative of the game sheet (reviewer b20261228-3): real
+  // badge words, locked/current/bonus cards, detail expanded and
+  // collapsed-to-Plant-bar, catalogue prices.
+  const ichigo = CROPS.ichigo;
   const detail = createSeedDetail(
-    { sprite: CROPS.ichigo.sprite, name: displayName("ichigo"),
-      priceHTML: "12 → 34", metaHTML: "Ripe 3m", favourite: true,
-      canAct: true, actionLabel: "Plant" },
+    { sprite: ichigo.sprite, name: displayName("ichigo"),
+      compactName: ichigo.name,
+      priceHTML: iconHTML("coin", 16, true) + ` ${ichigo.cost} \u2192 ` +
+        iconHTML("coin", 16, true) +
+        ` ${ichigo.sell} per harvest \u00d7${ichigo.harvests} = ` +
+        iconHTML("coin", 16, true) + ` ${ichigo.sell * (ichigo.harvests || 1)}`,
+      metaHTML: "Ready in 10s" +
+        `<span class="detailChips"><span class="detailChip">${condIconHTML(ichigo.cond || 'moist')} moist \u00b7 faster here</span>` +
+        `<span class="detailChip">${iconHTML(CROPS.ajisai.sprite, 20, true)} +10% with Ajisai</span></span>`,
+      favourite: false, canAct: true, actionLabel: "Plant on soil" },
     { onFavourite: () => log("Favourite toggled"),
-      onAction: () => log("Plant tapped") },
+      onAction: () => log("Plant tapped"),
+      onToggle: () => log("Detail hide") },
   );
   trayCard.appendChild(detail.element);
+  const collapsedDetail = createSeedDetail(
+    { sprite: CROPS.kabocha.sprite, name: displayName("kabocha"),
+      priceHTML: "", metaHTML: "", favourite: false, canAct: true,
+      actionLabel: "Plant on soil", collapsed: true,
+      compactName: CROPS.kabocha.name },
+    { onAction: () => log("Plant tapped (collapsed)"),
+      onToggle: () => log("Detail expand") },
+  );
+  collapsedDetail.element.style.marginTop = "8px";
+  trayCard.appendChild(collapsedDetail.element);
+  note(trayCard, "Detail collapses on scroll; Plant stays. One badge per card: glyph + word.");
   const tray = createSeedTray({ label: "Seeds" });
   tray.grid.classList.add("seedGrid");
+  tray.grid.style.marginTop = "8px";
   trayCard.appendChild(tray.element);
-  for (const key of ["ichigo", "ajisai", "kabocha", "wildflower", "lotus", "rice", "sakura_crop", "mikan"]) {
+  const trayStates: Array<[string, string]> = [
+    ["wildflower", ""], ["ajisai", " bonus"], ["kabocha", ""],
+    ["ichigo", " current"], ["lotus", " locked"], ["rice", " locked"],
+    ["wasabi", " locked"], ["sakura_crop", " locked"],
+  ];
+  for (const [key, state] of trayStates) {
     const crop = CROPS[key];
     if (!crop) continue;
+    const locked = state.includes("locked");
     const seedCard = createSeedCard(
       { key, sprite: crop.sprite, ariaLabel: displayName(key),
-        stateClass: "seedCard" + (key === "ichigo" ? " current" : ""),
-        badgeTopLeftHTML: iconHTML("droplet", 15, true),
-        metaHTML: iconHTML("coin", 12, true) + `<span>${crop.cost}→${crop.sell}</span>` },
+        stateClass: "seedCard" + (locked ? " locked" : state.includes("current") ? " current" : ""),
+        badgeHTML: seedBadgeHTML(crop, badgeWordFor(crop)),
+        metaHTML: locked
+          ? iconHTML("lock", 16, true) + `<span>${crop.unlock} plots</span>`
+          : iconHTML("coin", 12, true) +
+            `<span class="priceTxt">${crop.cost}\u2192${crop.sell} \u00d7${crop.harvests}</span>` +
+            (state.includes("bonus") ? `<span class="marketBadge">bonus</span>` : "") },
       { onSelect: () => log("Seed " + key),
         onDetail: () => log("Seed detail " + key) },
     );

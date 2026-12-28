@@ -3,7 +3,7 @@ import { UIComponentBase } from "../../core/base";
 import type { Component } from "../../core/component";
 export interface SeedCardProps {
   key: string; sprite: string; ariaLabel: string;
-  stateClass: string; badgeTopLeftHTML: string; badgeTopRightHTML?: string;
+  stateClass: string; badgeHTML: string;
   metaHTML: string;
 }
 export interface SeedCardEvents { onSelect?: () => void; onDetail?: () => void }
@@ -24,9 +24,7 @@ export class SeedCard extends UIComponentBase<SeedCardProps> {
     // the card (PR-025); name lives in aria-label + detail only.
     button.removeAttribute("title");
     button.innerHTML =
-      `<span class="badgeTL" aria-hidden="true">${next.badgeTopLeftHTML}</span>` +
-      (next.badgeTopRightHTML
-        ? `<span class="badgeTR" aria-hidden="true"><span class="icwrap">${next.badgeTopRightHTML}</span></span>` : "") +
+      `<span class="badgeTL" aria-hidden="true">${next.badgeHTML}</span>` +
       `<span class="icwrap">${iconHTML(next.sprite, 56)}</span>` +
       `<span class="metaRow">${next.metaHTML}</span>`;
   };

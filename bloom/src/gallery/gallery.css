@@ -31,3 +31,21 @@ html,body{height:auto!important;overflow:visible!important;background:#8b9a44}
 /* Game stylesheet pins body fixed; gallery must scroll or lower
    sections (Companion Hearts) are unreachable at 390. */
 html,body{position:static!important;height:auto!important;overflow-y:auto!important}
+
+/* Dock representative of the game dock: one flex row at 390, tools
+   shrink like #bottom; zoom on its own row (garden corner). */
+[data-gallery-card="dock"] .row{flex-wrap:nowrap;gap:6px}
+[data-gallery-card="dock"] .bloom-seed-button,
+[data-gallery-card="dock"] .bloom-bulk-button{flex:1 1 0;width:auto;min-width:0}
+[data-gallery-card="dock"] .bloom-mode-belt{flex:3 1 0;min-width:0;flex-wrap:nowrap;gap:6px}
+[data-gallery-card="dock"] .bloom-mode-belt .modeBtn{flex:1 1 0;width:auto;min-width:0}
+[data-gallery-card="dock"] .toolLabel{font-size:11px}
+[data-gallery-card="dock"] .toolSub{font-size:9.5px}
+[data-gallery-card="dock"] .badge{min-width:20px;height:20px;line-height:16px;
+ padding:0 5px;font-size:11px;top:3px;right:3px}
+[data-gallery-card="dock"] .costBadge{min-width:0;padding:1px 6px;
+ font-size:11px;top:4px;right:4px;bottom:auto}
+[data-gallery-card="dock"] .zoomRow{margin-top:8px;align-items:center}
+[data-gallery-card="dock"] .zoomRow .note{color:#f6e5bd;opacity:.85;margin:0}
+[data-gallery-card="dock"] .bloom-zoom-controls{flex-direction:row;gap:6px}
+[data-gallery-card="dock"] .bloom-zoom-controls button{width:44px;height:44px}

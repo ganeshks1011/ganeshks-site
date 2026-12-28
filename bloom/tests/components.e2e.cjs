@@ -77,6 +77,28 @@ watchdog.unref();
   check("gallery", "dock ModeBelt buttons unclipped at 390",
     dockClip.every(b => b.left >= -1 && b.right >= -1 && b.h >= 64),
     JSON.stringify(dockClip));
+  // Reviewer b20261228-3: gallery dock + seed tray representative.
+  const representative = await page.evaluate(() => {
+    const dock = document.querySelector('[data-gallery-card="dock"] .row');
+    const dockTops = [...dock.children].map(e =>
+      Math.round(e.getBoundingClientRect().top));
+    const tray = document.querySelector('[data-gallery-card="seed-tray"]');
+    const cards = [...tray.querySelectorAll(".seedCard")];
+    return {
+      dockOneRow: Math.max(...dockTops) - Math.min(...dockTops) <= 2,
+      words: cards.map(c => c.querySelector(".badgeWord")?.textContent || ""),
+      locked: cards.filter(c => c.classList.contains("locked")).length,
+      current: cards.filter(c => c.classList.contains("current")).length,
+      collapsed: !!tray.querySelector(".seedDetail.collapsed .plantBtn"),
+      expanded: !!tray.querySelector(".seedDetail:not(.collapsed) .plantBtn"),
+    };
+  });
+  check("gallery", "dock one row, seed tray representative states",
+    representative.dockOneRow && representative.locked >= 3 &&
+    representative.current === 1 && representative.collapsed &&
+    representative.expanded &&
+    new Set(representative.words).size >= 6,
+    JSON.stringify(representative));
 
   // All plants x all states alignment audit (actual component views).
   const expected = data.plants.length * data.states.length;

@@ -7,7 +7,7 @@ import { cellCentre as cellCentre__raw } from "../index";
 const cellCentre: any = cellCentre__raw;
 import { iconHTML as iconHTML__raw } from "../assets";
 const iconHTML: any = iconHTML__raw;
-import { CROPS as CROPS__raw, COND_SHORT as COND_SHORT__raw, COND_FILTER as COND_FILTER__raw, glossOf as glossOf__raw, displayName as displayName__raw, needsText as needsText__raw, PLANT_GROUPS as PLANT_GROUPS__raw, groupOf as groupOf__raw, groupLabel as groupLabel__raw, groupCounts as groupCounts__raw } from "../plants/catalog";
+import { CROPS as CROPS__raw, COND_SHORT as COND_SHORT__raw, COND_FILTER as COND_FILTER__raw, glossOf as glossOf__raw, displayName as displayName__raw, needsText as needsText__raw, badgeWordFor, PLANT_GROUPS as PLANT_GROUPS__raw, groupOf as groupOf__raw, groupLabel as groupLabel__raw, groupCounts as groupCounts__raw } from "../plants/catalog";
 const CROPS: any = CROPS__raw;
 const COND_SHORT: any = COND_SHORT__raw;
 const COND_FILTER: any = COND_FILTER__raw;
@@ -34,6 +34,7 @@ const renderSeedDetail: any = renderSeedDetail__raw;
 import { createSeedTray as createSeedTray__raw } from "./components/SeedTray";
 const createSeedTray: any = createSeedTray__raw;
 import { modalGuard } from "./modal";
+import { seedBadgeHTML } from "./seedIcons";
 
 export function registerSeedPicker(ctx: BloomContext): void {
 ctx.openSeedPickerForCell = function openSeedPickerForCell(ci?: any){
@@ -94,8 +95,23 @@ ctx.buildPicker = function buildPicker(){
    '<div class="seedDetail" role="status"></div><div class="pickerMsg" role="status"></div>';
  ctx.picker.querySelector('.pickerClose').onclick=(ev?: any)=>{ev.stopPropagation();ctx.hidePicker();ctx.draw()};
  const grid=createSeedTray({label:'Seeds'}).grid;ctx.picker.appendChild(grid);
+ // Pinned detail collapses to a Plant bar once browsing starts, so
+ // the tray gets its rows back (reviewer b20261228-3 P1). Tapping
+ // another card while collapsed updates the bar in place; Details
+ // re-expands, Hide dismisses, reopening/tab change starts expanded.
+ let detailCollapsed=false;
+ let suppressCollapseUntil=0;
+ const setDetailCollapsed=(next: boolean)=>{
+  if(detailCollapsed===next)return;detailCollapsed=next;
+  const d=ctx.picker.querySelector('.seedDetail');
+  if(!d)return;d.classList.toggle('collapsed',next);
+  const t=d.querySelector('.detailToggle');
+  if(t){t.innerHTML=next?'Details \u2304':'\u2303';t.setAttribute('aria-label',next?'Show details':'Hide details');
+   t.setAttribute('aria-expanded',next?'false':'true')}};
  grid.addEventListener('scroll',()=>{ctx.picker.classList.toggle('at-end',
-  grid.scrollTop+grid.clientHeight>=grid.scrollHeight-24)},{passive:true});
+  grid.scrollTop+grid.clientHeight>=grid.scrollHeight-24);
+  if(grid.scrollTop>24&&Date.now()>suppressCollapseUntil)
+   setDetailCollapsed(true)},{passive:true}); // 24px: For-you max scroll is ~48px
  const msg=ctx.picker.querySelector('.pickerMsg');
  const rank=(k?: any)=>cell?(ctx.canPlant(cell,k).ok?0:1):(CROPS[k].needs?1:0);
  let forYou=[...new Set([ctx.S.currentSeed,ctx.featuredCrop(),...(ctx.S.favs||[]),...(ctx.S.recent||[]),
@@ -133,9 +149,9 @@ ctx.buildPicker = function buildPicker(){
    const chk=b._chk,isLocked=b._locked,cell=ctx.picker._cell;
    const canAct=!isLocked&&chk.ok&&ctx.S.coins>=ctx.seedCost(k);
    const pred=isLocked?ctx.predecessors(k):[],grown=ctx.grownSet();
-   renderSeedDetail(d,{sprite:c.sprite,name:displayName(k),priceHTML:ctx.priceLine(k),
-    metaHTML:'Ready in '+growLabel(c)+'<span class="detailChips"><span class="detailChip">'+ctx.condIcon(c)+' '+COND_SHORT[c.cond]+' \u00b7 faster there</span>'+
-     ((c.companions||[])[0]?'<span class="detailChip">'+iconHTML(CROPS[c.companions[0]].sprite,20,true)+' '+c.name+' + '+CROPS[c.companions[0]].name+' \u00b7 +10% faster</span>':'')+
+   renderSeedDetail(d,{sprite:c.sprite,name:displayName(k),collapsed:detailCollapsed,compactName:c.name.split(' ')[0],priceHTML:ctx.priceLine(k),
+    metaHTML:'Ready in '+growLabel(c)+'<span class="detailChips"><span class="detailChip">'+ctx.condIcon(c)+' '+badgeWordFor(c)+' \u00b7 faster here</span>'+
+     ((c.companions||[])[0]?'<span class="detailChip">'+iconHTML(CROPS[c.companions[0]].sprite,20,true)+' +10% with '+CROPS[c.companions[0]].name+'</span>':'')+
      (animal?'<span class="detailChip">'+iconHTML('animal_'+animal.kind+'_idle',20,true)+' Attracts '+animal.name.toLowerCase()+'</span>':'')+'</span>',
     extraHTML:(needs?'<br>'+needs:'')+
      (isLocked?'<br>'+iconHTML('lock',18,true)+' Unlocks: '+ctx.unlockReason(k).replace(displayName(k)+' \u00b7 ','').replace(CROPS[k].name+' \u00b7 ',''):'')+
@@ -146,7 +162,11 @@ ctx.buildPicker = function buildPicker(){
      :isLocked?(pred.find((x?: any)=>!grown.has(x))?'Grow':'See unlock')
      :!chk.ok?'Needs '+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'soil by channel':'soil')
      :'Need coins'},
-   {onFavourite:()=>{ctx.S.favs=ctx.S.favs||[];
+   {onToggle:()=>{ // expanding shrinks the grid; scroll anchoring
+     // would instantly re-collapse without this grace window
+     if(detailCollapsed)suppressCollapseUntil=Date.now()+800;
+     setDetailCollapsed(!detailCollapsed)},
+    onFavourite:()=>{ctx.S.favs=ctx.S.favs||[];
      const i=ctx.S.favs.indexOf(k);i>=0?ctx.S.favs.splice(i,1):ctx.S.favs.push(k);ctx.save();showDetail()},
     onAction:()=>{
      if(canAct){b._plant();return}
@@ -169,8 +189,7 @@ ctx.buildPicker = function buildPicker(){
    if(ctx.S.coins<c.cost){ctx.toast(c.name+' \u00b7 '+c.cost+' coins','coin');return}
    if(wasCurrent)plantSeed()};
   b=createSeedCard({key:k,sprite:c.sprite,ariaLabel,stateClass,
-   badgeTopLeftHTML:needs?ctx.needIcon(c):ctx.condIcon(c),
-   badgeTopRightHTML:animal?iconHTML('animal_'+animal.kind+'_idle',21):undefined,
+   badgeHTML:seedBadgeHTML(c,badgeWordFor(c)),
    metaHTML},
   {onSelect:selectSeed,
    onDetail:()=>{ctx.picker._suppressClick=Date.now();showDetail()}}).button;
@@ -225,7 +244,7 @@ ctx.buildPicker = function buildPicker(){
    :(i+(ev.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
   tabs[i].click();tabs[i].focus()});
  ctx.picker.querySelectorAll('.groupTab').forEach((t?: any)=>t.onclick=(ev?: any)=>{ev.stopPropagation();
-  ctx.pickerGroup=t.dataset.group;applyFilter();
+  ctx.pickerGroup=t.dataset.group;setDetailCollapsed(false);applyFilter();
   const first=[...grid.querySelectorAll('.seedCard')]
    .find((card?: any)=>card.style.display!=='none');
   if(first)first._showDetail()});
@@ -306,6 +325,7 @@ ctx.buildPicker = function buildPicker(){
      (offer&&offer.crop===k?'<span class="marketBadge">'+(offer.kind==='discount'?'sale':'bonus')+'</span>':'');
    const mr=b._mr||(b._mr=b.querySelector('.metaRow'));
    if(mr&&mr._html!==meta){mr._html=meta;mr.innerHTML=meta}});
+  setDetailCollapsed(false);
   applyFilter();
   const initCard=(preset&&preset.detail&&
     grid.querySelector('.seedCard[data-key="'+preset.detail+'"]'))||

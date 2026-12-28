@@ -4,7 +4,8 @@
 import { describe, expect, test } from "bun:test";
 import {
   CROPS, cropKeysForSheet, displayName, glossOf, groupCounts,
-  groupOf, harvestsFor, harvestsLeft, needsText, validateCatalogue,
+  badgeWordFor, groupOf, harvestsFor, harvestsLeft, needsText,
+  validateCatalogue,
 } from "../src/plants/catalog";
 import {
   EXPANSION, LEVEL_TIERS, freshState, gardenTierForPlots, priceFor,
@@ -371,5 +372,21 @@ describe("P1 batch A gaps (PR-012/013/021/023/024)", () => {
     const result = ctx.canPlant(
       { col: 0, row: 0 } as never, "nope" as never) as { ok: boolean };
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("seed badge word (reviewer b20261228-3 P1)", () => {
+  test("every crop badge word is short enough for the pill", () => {
+    const words = Object.values(CROPS).map((c) => badgeWordFor(c));
+    expect(words.every((w) => w.length >= 3 && w.length <= 8)).toBe(true);
+  });
+  test("needs win over condition on the badge", () => {
+    expect(badgeWordFor(CROPS.lotus)).toBe("pond");
+    expect(badgeWordFor(CROPS.rice)).toBe("paddy");
+    expect(badgeWordFor(CROPS.wasabi)).toBe("channel");
+  });
+  test("condition word decodes the glyph", () => {
+    expect(badgeWordFor(CROPS.ichigo)).toBe("moist");
+    expect(badgeWordFor(CROPS.kabocha)).toBe("sun");
   });
 });

@@ -1041,3 +1041,66 @@ body.sheet-open .hud{visibility:hidden;opacity:0;pointer-events:none!important}
 #plantChips .chip{min-height:32px;padding:4px 9px;font-size:12.5px;line-height:1.2;justify-content:flex-start}
 #plantSheet .statusPill{margin-top:8px}
 #plantSheet .growBar{margin:10px 0 5px}
+
+/* Reviewer b20261228-3 (7.8, no P0) P1s: pinned detail collapses
+   on scroll to a Plant bar; one enlarged glyph+word badge per card
+   (animal corner badge dropped, attraction stays in detail chips). */
+#picker .seedCard .badgeTL{width:auto;height:28px;top:4px;left:4px;
+ border-radius:999px;padding:0 6px 0 4px;gap:2px;background:#fff8e6;
+ border:2px solid #b49b78;box-shadow:0 1px 0 rgba(84,51,28,.35);
+ font-size:11px;font-weight:900;color:#4a3826;line-height:1;letter-spacing:-.2px}
+#picker .seedCard .badgeTL svg{width:17px;height:17px}
+#picker .seedCard .badgeWord{line-height:1;white-space:nowrap}
+#picker .seedCard.locked .badgeTL{filter:grayscale(1);opacity:.55}
+#picker .seedCard.current::after{top:auto;bottom:26px;right:4px;left:auto;transform:none}
+/* Detail grid: head spans the width (name never truncates beside
+   Hide), sprite + price/chips + fav/Plant below it. */
+#picker .seedDetail{grid-template-columns:44px minmax(0,1fr) auto;
+ grid-template-rows:auto auto;column-gap:8px;row-gap:2px;padding:8px 12px}
+#picker .seedDetail .dHead{grid-column:1/3;grid-row:1;display:flex;
+ align-items:center;gap:8px;min-width:0}
+#picker .seedDetail .dHead b{flex:1 1 auto;min-width:0;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+#picker .seedDetail .compactName{display:none}
+#picker .seedDetail .detailToggle{flex:0 0 auto;position:relative;
+ min-height:32px;padding:4px 10px;border:2px solid #b49b78;
+ border-radius:999px;background:#f3e5c3;color:#5d4a33;font:inherit;
+ font-size:12.5px;font-weight:900;cursor:pointer;line-height:1}
+#picker .seedDetail .detailToggle::after{content:'';position:absolute;
+ inset:-6px -2px}
+#picker .seedDetail>.icwrap{grid-column:1;grid-row:2}
+#picker .seedDetail .detailMore{grid-column:2;grid-row:2;display:block;
+ min-width:0}
+#picker .seedDetail .favBtn{grid-column:3;grid-row:1;justify-self:end;
+ width:38px;height:38px;position:relative}
+#picker .seedDetail .favBtn::after{content:'';position:absolute;inset:-3px}
+#picker .seedDetail .plantBtn{grid-column:3;grid-row:2;align-self:end}
+#picker .seedDetail.collapsed{min-height:0;padding:7px 10px;
+ grid-template-columns:36px minmax(0,1fr) auto;grid-template-rows:auto;
+ align-items:center}
+#picker .seedDetail.collapsed>.icwrap{grid-column:1;grid-row:1;
+ width:36px;flex-basis:36px}
+#picker .seedDetail.collapsed>.icwrap>span{transform:scale(.55)}
+#picker .seedDetail.collapsed .dHead{grid-column:2;grid-row:1}
+#picker .seedDetail.collapsed .fullName{display:none}
+#picker .seedDetail.collapsed .compactName{display:block}
+#picker .seedDetail.collapsed .detailMore,
+#picker .seedDetail.collapsed .favBtn{display:none}
+#picker .seedDetail.collapsed .plantBtn{grid-column:3;grid-row:1;
+ min-height:48px}
+@media (max-height:500px){
+ #picker .seedDetail{grid-template-columns:minmax(0,1fr) auto}
+ #picker .seedDetail .dHead{grid-column:1}
+ #picker .seedDetail>.icwrap{display:none}
+ #picker .seedDetail .detailMore{grid-column:1}
+ #picker .seedDetail .favBtn,#picker .seedDetail .plantBtn{grid-column:2}
+ #picker .seedDetail.collapsed{grid-template-columns:minmax(0,1fr) auto}
+ #picker .seedDetail.collapsed .dHead{grid-column:1}
+ #picker .seedDetail.collapsed .plantBtn{grid-column:2}
+}
+
+#picker .seedDetail.collapsed .dHead b{font-size:14.5px}
+#picker .seedDetail.collapsed .detailToggle{padding:4px 8px;font-size:12px}
+#picker .seedDetail.collapsed .plantBtn{padding:6px 10px}
+#picker .seedDetail.collapsed .plantBtn{font-size:14px;padding:6px 8px}
+#picker .seedDetail.collapsed .detailToggle{font-size:11.5px}
