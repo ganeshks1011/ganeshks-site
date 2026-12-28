@@ -23,7 +23,7 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end("nf"); }
 });
 await new Promise((r) => server.listen(0, r));
-const base = `http://127.0.0.1:${server.address().port}/?v=1`;
+const base = `http://127.0.0.1:${server.address().port}/?v=2`;
 const exe = ["/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
   "/usr/bin/chromium", "/usr/bin/google-chrome"].find((c) => existsSync(c));
 const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}),
@@ -80,7 +80,7 @@ async function joyBox() {
   });
 }
 // Drive joystick toward a world target (camera yaw stays 0: forward = -z).
-async function driveTo(tx, tz, { radius = 1.6, ms = 40000, untilStep = null } = {}) {
+async function driveTo(tx, tz, { radius = 1.6, ms = 90000, untilStep = null } = {}) {
   const center = await joyBox();
   const id = touchSeq++;
   await touch("touchStart", [{ x: center.x, y: center.y - 40, id }]);
@@ -116,6 +116,36 @@ async function holdButton(label, untilStep, ms = 60000) {
   finally { await touch("touchEnd", []); }
 }
 const shot = (name) => page.screenshot({ path: join(shotsDir, name) });
+async function buttonBox(label) {
+  return page.evaluate((text) => {
+    const b = [...document.querySelectorAll("button")].find((el) => el.textContent.trim() === text);
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+  }, label);
+}
+// Drag on open screen (centre-bottom, where Bujji drags): pitch must move.
+async function dragLook(dy) {
+  const id = touchSeq++;
+  const x = 410; const y = 430;
+  await touch("touchStart", [{ x, y, id }]);
+  for (let i = 1; i <= 6; i++) {
+    await touch("touchMove", [{ x, y: y + (dy * i) / 6, id }]);
+    await page.waitForTimeout(50);
+  }
+  await touch("touchEnd", []);
+  await page.waitForTimeout(200);
+}
+async function jumpPeak(label = "JUMP") {
+  const before = (await state()).player.y;
+  await tapButton(label);
+  let peak = before;
+  for (let i = 0; i < 22; i++) {
+    peak = Math.max(peak, (await state()).player.y);
+    await page.waitForTimeout(70);
+  }
+  return { before, peak };
+}
 
 await page.goto(base, { waitUntil: "networkidle" });
 await page.waitForFunction(() => window.__SL, null, { timeout: 30000 });
@@ -134,14 +164,70 @@ await page.waitForTimeout(600);
 let s = await state();
 check("airport objective", s.step === "airport" && s.objective === "Go to Terminal 3", s.objective);
 await shot("02-airport.png");
-await driveTo(0, -13, { untilStep: "plane" });
+check("airport JUMP+USE big", await (async () => {
+  const j = await buttonBox("JUMP"); const u = await buttonBox("USE");
+  return j && u && j.w >= 88 && u.w >= 88;
+})());
+await dragLook(-170);
+let pitchUp = (await state()).cameraPitch;
+await shot("02b-look-up.png");
+await dragLook(340);
+let pitchDown = (await state()).cameraPitch;
+await shot("02c-look-down.png");
+check("drag screen up/down pitch", pitchUp > 0.35 && pitchDown < -0.35, `${pitchUp.toFixed(2)} -> ${pitchDown.toFixed(2)}`);
+await dragLook(-170);
+const jump = await jumpPeak();
+check("airport jump y rises", jump.peak > jump.before + 0.7, `${jump.before.toFixed(2)} -> ${jump.peak.toFixed(2)}`);
+await page.waitForTimeout(700);
+await tapButton("USE");
+await page.waitForTimeout(300);
+check("airport USE hint", (await page.textContent("body")).includes("tap USE at the door"));
+await driveTo(0, -9.2, { radius: 1.2 });
+await tapButton("USE");
+await waitStep("plane");
 s = await state();
 check("plane pilot", s.step === "plane" && s.objective.includes("pilot"), s.objective);
 await shot("03-plane.png");
+check("plane UP/DOWN labels+buttons", await page.evaluate(() =>
+  document.querySelector('[data-testid="joy-up"]')?.textContent === "UP" &&
+  [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "UP") &&
+  [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "DOWN")));
+{
+  const gas = await buttonBox("HOLD GAS");
+  const joy = await joyBox();
+  const gasId = touchSeq++; const joyId = touchSeq++;
+  const y0 = (await state()).player.y;
+  const waitFor = async (fn, ms = 30000) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) { const v = await fn(); if (v) return v; await page.waitForTimeout(250); }
+    return null;
+  };
+  await touch("touchStart", [{ x: gas.x, y: gas.y, id: gasId }, { x: joy.x, y: joy.y - 48, id: joyId }]);
+  await waitFor(async () => (await state()).moveZ > 0.5);
+  const yUp = await waitFor(async () => { const y = (await state()).player.y; return y > y0 + 2 ? y : null; }) ?? (await state()).player.y;
+  await shot("03b-flight-up.png");
+  await touch("touchMove", [{ x: gas.x, y: gas.y, id: gasId }, { x: joy.x, y: joy.y + 48, id: joyId }]);
+  const moveDown = await waitFor(async () => (await state()).moveZ < -0.5);
+  const yDown = await waitFor(async () => { const y = (await state()).player.y; return y < yUp - 2 ? y : null; }) ?? (await state()).player.y;
+  check("plane joystick down registers", !!moveDown, `moveZ ${(await state()).moveZ.toFixed(2)}`);
+  await shot("03c-flight-down.png");
+  await touch("touchEnd", []);
+  check("plane joystick up climbs, down dives", yUp > y0 + 2 && yDown < yUp - 2,
+    `${y0.toFixed(1)} -> ${yUp.toFixed(1)} -> ${yDown.toFixed(1)}`);
+}
+await dragLook(-170);
+check("plane drag pitch up", (await state()).cameraPitch > 0.35, (await state()).cameraPitch.toFixed(2));
 await holdButton("HOLD GAS", "swim", 90000);
 s = await state();
 check("splash swim", s.step === "swim", s.objective);
 await shot("04-swim.png");
+check("swim JUMP+USE visible", !!(await buttonBox("JUMP")) && !!(await buttonBox("USE")));
+await dragLook(300);
+check("swim drag pitch down", (await state()).cameraPitch < -0.3, (await state()).cameraPitch.toFixed(2));
+await dragLook(-150);
+const swimJump = await jumpPeak();
+check("swim splash jump y rises", swimJump.peak > swimJump.before + 0.45,
+  `${swimJump.before.toFixed(2)} -> ${swimJump.peak.toFixed(2)}`);
 await driveTo(0, -10, { untilStep: "survive" });
 s = await state();
 check("cider island day 1", s.step === "survive" && s.objective.includes("Day 1 of 5"), s.objective);
@@ -150,7 +236,11 @@ check("part 1 done card", (await page.textContent("body")).includes("Part 1 done
 await shot("06-part1-done.png");
 await tapButton("Keep exploring");
 await driveTo(-3, 5, { radius: 2.2 });
-await tapButton("EAT");
+const islandJump = await jumpPeak();
+check("island jump y rises", islandJump.peak > islandJump.before + 0.7,
+  `${islandJump.before.toFixed(2)} -> ${islandJump.peak.toFixed(2)}`);
+await page.waitForTimeout(700);
+await tapButton("USE");
 await page.waitForTimeout(400);
 s = await state();
 check("eat coconut day 1", s.objective.includes("Explore the island"), s.objective);

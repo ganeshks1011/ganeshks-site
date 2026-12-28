@@ -61,7 +61,7 @@ export function App() {
     world.player = { x, y, z };
     world.speed = 0; world.heading = 0;
     input.cameraYaw = 0; input.cameraPitch = 0;
-    input.moveX = 0; input.moveZ = 0;
+    input.moveX = 0; input.moveZ = 0; input.climbUpHeld = false; input.climbDownHeld = false; input.gasHeld = false;
     if (step === "tour") setTourPhase(0);
     if (step === "annaSister") setCountdown(5);
     updateSave(step === "done" ? { step, done: true } : { step });
@@ -131,7 +131,8 @@ export function App() {
       getState: () => ({
         step: stepRef.current, objective,
         player: { ...world.player }, anna: { ...world.anna },
-        speed: world.speed, started,
+        speed: world.speed, started, cameraPitch: input.cameraPitch, cameraYaw: input.cameraYaw,
+        moveX: input.moveX, moveZ: input.moveZ, gasHeld: input.gasHeld,
       }),
       goTo: (step: Step) => { setStarted(true); go(step); },
       start: () => setStarted(true),
@@ -318,24 +319,36 @@ function Controls({ step }: { step: Step }) {
     onMouseDown: fn,
   });
   const btn = (color: string): React.CSSProperties => ({
-    width: 92, height: 92, borderRadius: "50%", border: "4px solid rgba(255,255,255,.85)",
+    width: 98, height: 98, borderRadius: "50%", border: "4px solid rgba(255,255,255,.85)",
     background: color, color: "#fff", fontSize: 19, fontWeight: 900,
-    boxShadow: "0 6px 20px rgba(0,0,0,.3)", touchAction: "none",
+    boxShadow: "0 6px 20px rgba(0,0,0,.3)", touchAction: "none", textShadow: "0 1px 3px rgba(0,0,0,.55)",
   });
 
   return (
     <>
-      <div aria-label="look" onTouchStart={lookStart} onTouchMove={lookMove}
+      {/* Full-screen drag look: drag anywhere not on joystick/buttons.
+          HUD banners are pointer-events none, so they never block it. */}
+      <div aria-label="look" data-testid="look" onTouchStart={lookStart} onTouchMove={lookMove}
         onTouchEnd={lookEnd} onTouchCancel={lookEnd}
-        style={{ position: "absolute", top: 0, right: 0, width: "55%", height: "62%", touchAction: "none" }} />
+        style={{ position: "absolute", inset: 0, touchAction: "none" }} />
       <div aria-label="joystick" data-testid="joystick"
         onTouchStart={joyStart} onTouchMove={joyMove} onTouchEnd={joyEnd} onTouchCancel={joyEnd}
         onMouseDown={(e) => { joyCenter.current = { x: e.clientX, y: e.clientY }; }}
         style={{ position: "absolute", left: 22, bottom: 22, width: 148, height: 148, borderRadius: "50%", background: "rgba(255,255,255,.28)", border: "3px solid rgba(255,255,255,.8)", touchAction: "none" }}>
         <div style={{ position: "absolute", left: "50%", top: "50%", width: 64, height: 64, borderRadius: "50%", background: "rgba(20,83,45,.9)", transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }} />
         <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 900, pointerEvents: "none", textShadow: "0 1px 4px #000" }}>MOVE</div>
+        {step === "plane" && (<>
+          <div data-testid="joy-up" style={{ position: "absolute", top: -14, left: "50%", transform: "translateX(-50%)", background: "#14532d", color: "#fff", fontWeight: 900, fontSize: 18, padding: "3px 14px", borderRadius: 999, pointerEvents: "none" }}>UP</div>
+          <div data-testid="joy-down" style={{ position: "absolute", bottom: -14, left: "50%", transform: "translateX(-50%)", background: "#14532d", color: "#fff", fontWeight: 900, fontSize: 18, padding: "3px 14px", borderRadius: 999, pointerEvents: "none" }}>DOWN</div>
+        </>)}
       </div>
-      <div style={{ position: "absolute", right: 18, bottom: 18, display: "flex", gap: 12, alignItems: "flex-end" }}>
+      <div style={{ position: "absolute", right: 18, bottom: 18, display: "flex", gap: 14, alignItems: "flex-end" }}>
+        {step === "plane" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <button style={btn("#7c3aed")} {...hold((v) => { input.climbUpHeld = v; })}>UP</button>
+            <button style={btn("#0284c7")} {...hold((v) => { input.climbDownHeld = v; })}>DOWN</button>
+          </div>
+        )}
         {step === "car" && (<>
           <button style={btn("#dc2626")} {...hold((v) => { input.brakeHeld = v; })}>BRAKE</button>
           <button style={btn("#7c3aed")} {...hold((v) => { input.reverseHeld = v; })}>REVERSE</button>
@@ -343,12 +356,12 @@ function Controls({ step }: { step: Step }) {
         {(step === "plane" || step === "car") && (
           <button style={btn("#16a34a")} {...hold((v) => { input.gasHeld = v; })}>HOLD GAS</button>
         )}
-        {step !== "plane" && step !== "car" && step !== "annaSister" && step !== "swim" && (
-          <button style={btn("#0ea5e9")} {...tap(() => { input.jumpQueued = true; })}>JUMP</button>
+        {step !== "plane" && step !== "car" && step !== "annaSister" && (
+          <button style={btn("#0284c7")} {...tap(() => { input.jumpQueued = true; })}>JUMP</button>
         )}
-        {(step === "survive" || step === "annaMonster" || step === "diamond" || step === "home") && (
-          <button style={btn("#f59e0b")} {...tap(() => { input.useQueued = true; })}>
-            {step === "survive" ? "EAT" : step === "home" ? "SLEEP" : step === "diamond" ? "TAKE" : "OPEN"}
+        {step !== "plane" && step !== "car" && step !== "annaSister" && (
+          <button style={btn("#d97706")} {...tap(() => { input.useQueued = true; })}>
+            {step === "home" ? "SLEEP" : step === "diamond" ? "TAKE" : "USE"}
           </button>
         )}
       </div>
@@ -375,7 +388,7 @@ function Scene(props: SceneProps) {
   const avatarRef = useRef<Group>(null);
   const state = useRef({
     vy: 0, grounded: true, annaIndex: 1, stopTime: 0, mazeTime: 0,
-    tourTimer: 0, splash: 0, stepSeen: step as Step,
+    tourTimer: 0, splash: 0, swimHop: 0, swimHopVy: 0, stepSeen: step as Step,
   });
 
   useFrame((_, rawDelta) => {
@@ -400,16 +413,26 @@ function Scene(props: SceneProps) {
 
     if (step === "plane") {
       world.speed = clamp(world.speed + (input.gasHeld ? 13 : -6) * delta, 0, 32);
-      p.x = clamp(p.x + input.moveX * 11 * delta * (world.speed / 32), -26, 26);
-      p.y = clamp(p.y + input.moveZ * 6 * delta * (world.speed / 32), 1.2, 16);
+      // Joystick up/down (or UP/DOWN buttons) pitch the plane. Climb works
+      // even before full speed so Bujji sees it move at once.
+      const climb = clamp(input.moveZ + (input.climbUpHeld ? 1 : 0) - (input.climbDownHeld ? 1 : 0), -1, 1);
+      const authority = 0.45 + 0.55 * (world.speed / 32);
+      p.x = clamp(p.x + input.moveX * 12 * delta * authority, -26, 26);
+      p.y = clamp(p.y + climb * 9.5 * delta * authority, 1.2, 17);
       p.z -= world.speed * delta;
       if (vehicle.current) {
         vehicle.current.position.set(p.x, p.y, p.z);
         vehicle.current.rotation.z = -input.moveX * 0.45;
-        vehicle.current.rotation.x = input.moveZ * 0.18;
+        vehicle.current.rotation.x = climb * 0.42;
       }
-      camera.position.set(p.x, p.y + 2.7, p.z + 5.6);
-      camera.lookAt(p.x + input.moveX * 6, p.y + 0.4, p.z - 30);
+      // Camera lags altitude so the plane visibly rises/dives in frame,
+      // and drag-look pitch/yaw moves the screen up/down here too.
+      camera.position.set(p.x, 3.1 + p.y * 0.76, p.z + 8.4);
+      camera.lookAt(
+        p.x + input.moveX * 6 - Math.sin(input.cameraYaw) * 24,
+        p.y * 0.96 + 0.4 + Math.sin(input.cameraPitch) * 24,
+        p.z - 30,
+      );
       if (p.z < -126) {
         props.go("swim", "Splash. We landed in the water. Swim to Cider Island.");
       }
@@ -456,12 +479,19 @@ function Scene(props: SceneProps) {
       else if (p.x > 1.8 && p.z <= -2 && p.y > 1.5) floorY = 3;
       else if (p.x > 1.8 && p.z <= -2 && p.y <= 1.5) floorY = 0;
     }
-    if (input.jumpQueued && s.grounded && step !== "swim") { s.vy = 5.2; s.grounded = false; }
+    if (input.jumpQueued && step === "swim" && s.swimHop <= 0.01) {
+      s.swimHopVy = 4.6; // splash hop out of the water
+    } else if (input.jumpQueued && s.grounded) { s.vy = 6.4; s.grounded = false; }
     input.jumpQueued = false;
     s.vy -= 13 * delta;
     p.y += s.vy * delta;
     if (p.y <= floorY) { p.y = floorY; s.vy = 0; s.grounded = true; }
-    if (step === "swim") p.y = -0.25 + Math.sin(performance.now() / 420) * 0.12;
+    if (step === "swim") {
+      s.swimHopVy -= 11 * delta;
+      s.swimHop = Math.max(0, s.swimHop + s.swimHopVy * delta);
+      if (s.swimHop === 0) s.swimHopVy = 0;
+      p.y = -0.25 + Math.sin(performance.now() / 420) * 0.12 + s.swimHop;
+    }
 
     if (avatarRef.current) {
       const fx = -Math.sin(yaw); const fz = -Math.cos(yaw);
@@ -481,8 +511,12 @@ function Scene(props: SceneProps) {
     const use = input.useQueued;
     input.useQueued = false;
 
-    if (step === "airport" && dist2d(p.x, p.z, 0, -13) < 2.6) {
-      props.go("plane", "Terminal 3. Inside the green plane. You sit in the pilot seat. Hold GAS.");
+    if (step === "airport" && (dist2d(p.x, p.z, 0, -13) < 2.6 || (use && dist2d(p.x, p.z, 0, -13) < 5))) {
+      props.go("plane", "Terminal 3. Pilot seat. Hold GAS. Push MOVE up to climb, down to dive.");
+    } else if (step === "airport" && use) {
+      props.say("Go to Terminal 3, then tap USE at the door.");
+    } else if (step === "swim" && use) {
+      p.z -= 1.6; props.say("Splash. Swim to Cider Island.");
     } else if (step === "swim" && p.z < -8.5) {
       props.onArrive(); props.go("survive", "Cider Island. Coconut trees. Day 1: survive.");
     } else if (step === "survive") {
@@ -499,7 +533,7 @@ function Scene(props: SceneProps) {
             props.setMeters((m) => ({ health: clamp(m.health + 20, 0, 100), stamina: 100, food: clamp(m.food - 12, 0, 100) }));
             props.say("Rest. Day 1 on Cider Island. Surviving 5 days comes next, after you play Part 1.");
           }
-        } else props.say("USE near a coconut to eat. USE on the mat to rest.");
+        } else props.say("Tap USE near a coconut to eat. Tap USE on the mat to rest.");
       }
     } else if (step === "clarkWalk" && dist2d(p.x, p.z, 0, -21.5) < 3) {
       props.go("tour", "Clark: Quick tour. Kitchen first.");
@@ -568,7 +602,7 @@ function Scene(props: SceneProps) {
       {step === "airport" && <Airport />}
       {step === "plane" && (<>
         <OceanIsland />
-        <group ref={vehicle}><PlaneModel /></group>
+        <group ref={vehicle} scale={0.72}><PlaneModel /></group>
       </>)}
       {(step === "swim" || step === "survive" || step === "clarkWalk" || step === "annaSister") && (
         <Island step={step} day={props.day} ateToday={props.ateToday} />

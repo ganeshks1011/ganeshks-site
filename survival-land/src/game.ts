@@ -19,11 +19,11 @@ export interface SaveState {
 }
 
 export const SAVE_KEY = "survival-land-v1";
-export const BUILD_VERSION = 1;
+export const BUILD_VERSION = 2;
 
 export const OBJECTIVES: Record<Step, string> = {
   airport: "Go to Terminal 3",
-  plane: "You are the pilot. Hold GAS and fly to the dinosaur island",
+  plane: "You are the pilot. Hold GAS. Push MOVE up to climb, down to dive",
   swim: "Splash. Swim to Cider Island",
   survive: "Survive on Cider Island",
   clarkWalk: "Day 5 done. Go to Clark's house",
@@ -72,6 +72,8 @@ export const input = {
   jumpQueued: false,
   useQueued: false,
   gasHeld: false,
+  climbUpHeld: false,
+  climbDownHeld: false,
   brakeHeld: false,
   reverseHeld: false,
   cameraYaw: 0,

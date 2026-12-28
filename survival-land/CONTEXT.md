@@ -7,3 +7,6 @@ Ship Part 1 first: airport Terminal 3, plane pilot flight, dinosaur island water
 
 ## Chapter 2 design notes (record only, do not build)
 Dad + son at park; scary clown kidnaps; ONE jumpscare approved by Bujji for Survival Land Chapter 2 only (exception to no-jump-scares, this game/chapter only); lava parkour, fall = restart (clarify later); find shovel, dig key, escape clown; car to Benjamin's house; eat burrito; Chapter 3 after.
+
+## Controls lesson (v2, Dec 27 2026)
+Bujji: "Move up or down it cannot do it", "I cannot move my screen up down", "I cannot jump. And there's no use button." Drag look must be full-screen, flight camera must take pitch, climb must be visible at low speed, JUMP and USE big and always visible in Part 1.
