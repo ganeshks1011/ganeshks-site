@@ -774,7 +774,7 @@ function check(module, name, pass, detail = "") {
     return t;
   });
   check("ui", "max level truthful, no Level 9",
-    /Top level/.test(maxLevel) && /Four garden goals/.test(maxLevel) &&
+    /Top level/.test(maxLevel) && /Optional seals/.test(maxLevel) &&
     !/Level 9/.test(maxLevel), maxLevel);
   // PR-185: menu help is a visual explainer, not a text wall
   const help = await page.evaluate(async () => {
