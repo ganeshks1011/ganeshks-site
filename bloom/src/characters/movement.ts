@@ -7,6 +7,8 @@
 import { GAIT } from "./catalog";
 import { applyFacing } from "./facing";
 import { FOOT_RX, FOOT_RY } from "./obstacles";
+import { sakuraRestSpot } from "../systems";
+import type { SakuraPlacement } from "../systems";
 import type {
   AnimalActivity, AnimalConfig, AnimalPeer, AnimalRuntime, AnimalSpot,
   AttractionResult, CollisionBody, DecorItem, GardenBounds,
@@ -69,6 +71,33 @@ export interface MovementEnvironment {
   /** Pet asked to follow the boy (PR-188). */
   followBoy?: boolean;
   pestActive?: boolean;
+  /** Giant Sakura shade (PR-184): idle/sleep rest target.
+   *  Pest, follow, dig and attraction anchors all win. */
+  sakura?: Pick<SakuraPlacement, "x" | "y" | "width" | "trunkRx">
+    | null;
+}
+
+/** Rest wins only for idle/sleep with nothing more urgent:
+ *  no pest, no follow (pet or dog auto-follow), no dig spot,
+ *  no attraction anchor, and never for the pond frog. */
+export function sakuraRestTarget(
+  cfg: AnimalConfig,
+  state: AnimalActivity,
+  env: MovementEnvironment,
+): { x: number; y: number } | null {
+  if (!env.sakura) return null;
+  if (state !== "idle" && state !== "sleep") return null;
+  if (env.pestActive || env.followBoy) return null;
+  if (cfg.kind === "frog") return null;
+  if (cfg.kind === "dog") {
+    if (env.digSpot) return null;
+    const autoFollow = Math.floor(env.now / DOG_FOLLOW_PERIOD_MS) % 2 === 0;
+    if (autoFollow && env.boy) return null;
+  }
+  if (env.attraction.state === "staying" && env.attraction.anchor) {
+    return null;
+  }
+  return sakuraRestSpot(env.sakura, cfg.phase);
 }
 
 /** Separation acts inside this multiple of the combined footprint. */
@@ -268,7 +297,10 @@ export function stepAnimalSpot(
     const vy = ahead.y - behind.y;
     applyFacing(runtime, vx, vy, Math.hypot(vx, vy) * 0.18);
   }
-  const target = animalPosAt(cfg, runtime.t, env);
+  const rest = sakuraRestTarget(cfg, state, env);
+  const target = rest
+    ? env.resolve(cfg, rest, env.peers)
+    : animalPosAt(cfg, runtime.t, env);
   if (!runtime.smooth) runtime.smooth = { x: target.x, y: target.y };
   const gait = GAIT[cfg.kind] ?? GAIT.cat;
   const dx = target.x - runtime.smooth.x;
@@ -284,6 +316,10 @@ export function stepAnimalSpot(
     && !reducedMotion) {
     state = distance > DOG_DIG_ARRIVE_PX ? "walk" : "sniff";
   }
+  // Heading to sakura shade reads as a walk; arrived, the
+  // idle/sleep pose takes over under the canopy (PR-184).
+  const headingToRest = !!rest && distance > 24 && !reducedMotion;
+  if (headingToRest) state = "walk";
   // Dog follow lag: lower accel when following boy, trails then catches up.
   const accel = (cfg.kind === "dog" ? DOG_ACCEL : ANIMAL_ACCEL) * dt / 1000;
   // Reduced motion still reaches the anchor (PR-035): it walks
@@ -291,6 +327,7 @@ export function stepAnimalSpot(
   const want = state === "walk" || reducedMotion
     ? gait.top * Math.min(1, distance / ARRIVE_RADIUS + ARRIVE_FLOOR)
     : 0;
+  // (headingToRest flips state to walk above, so want covers it.)
   // Separation steering: veer away from peers before contact;
   // resolveAnimalPos push-out below is the no-overlap guarantee.
   const separation = env.peers && env.peers.length

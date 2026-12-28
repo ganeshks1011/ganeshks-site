@@ -11,6 +11,7 @@ import { seeded as seeded__raw } from "../core/format";
 const seeded: any = seeded__raw;
 import { cellType as cellType__raw } from "../state/land";
 import { beeFlightPoint } from "./pollination";
+import { sakuraPetalCount } from "./sakura";
 import { drawBee } from "../garden/index";
 const cellType: any = cellType__raw;
 
@@ -74,13 +75,17 @@ ctx.drawAmbient = function drawAmbient(now?: any){
    const[spx,spy]=ctx.toScreen(px+Math.sin(pi+i)*rad*.35,py+Math.cos(i*2)*radY*.35);
    g.ellipse(spx,spy,(4+k*rad*.55)*ctx.S.cam.z,(1.8+k*radY*.55)*ctx.S.cam.z)
     .stroke({width:1.4,color:0xffffff,alpha:.28*(1-k)})}});
- // 2) Sakura petals: sparse, from the tree, drifting along the top edge.
- if(sakura){const n=Math.round((season==='spring'?14:season==='winter'?0:6)*slow);
+ // 2) Sakura petals (PR-184): count scales with tree stage,
+ // drift spans the canopy; reduced motion returns above.
+ if(sakura){const n=sakuraPetalCount(ctx.S.cells.length,season,slow<1);
+  const canopyW=sakura[3]||132;
   for(let i=0;i<n;i++){const life=7000+seeded(i*7)*5000,k=((now+seeded(i*13)*life)%life)/life;
-   const wx=sakura[1]-40+seeded(i*3)*90+k*130+Math.sin(now/650+i*2)*14;
-   const wy=sakura[2]-118+k*150;
+   const wx=sakura[1]-canopyW*.45+seeded(i*3)*canopyW*.85+k*(120+seeded(i*7)*110)+Math.sin(now/650+i*2)*16;
+   const wy=sakura[2]-canopyW*.8+seeded(i*11)*36+k*(130+seeded(i*5)*90);
    const[spx,spy]=ctx.toScreen(wx,wy);
-   g.ellipse(spx,spy,3.2,1.9).fill({color:0xf4b8c9,alpha:.34*(1-k*.6)})}}
+   const pa=.55*(1-k*.5),ps=.65+seeded(i*17)*.8;
+   g.ellipse(spx,spy,4.6*ps,2.8*ps).fill({color:0xdd6f97,alpha:pa*.85});
+   g.ellipse(spx-.8*ps,spy-.7*ps,3.4*ps,2*ps).fill({color:0xf9cdd9,alpha:pa})}}
  // 3) Grass wind: tuft blades around the margins, one shared wave.
  {const n=Math.round(24*slow);
   for(let i=0;i<n;i++){const side=i%4;let wx: any,wy: any;

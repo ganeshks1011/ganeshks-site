@@ -11,6 +11,8 @@ import { cellType } from "../state/land";
 import { ANIMALS } from "../characters/catalog";
 import { encodeVisitSnapshot, encodeBackupHash } from "./codec";
 import { trackSafely } from "../analytics/safety";
+import { sakuraPlacement } from "../systems";
+import { drawSakuraCanvas } from "../garden";
 
 export function registerSharePostcard(ctx: BloomContext): void {
 ctx.shareLink = function shareLink(hash?: any){return location.origin+location.pathname+hash};
@@ -27,7 +29,7 @@ ctx.loadQrCode = function loadQrCode(){
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise((resolve?: any,reject?: any)=>{
   const sc=(document.createElement('script') as any);
-  sc.src='qr.js?v=b20261228-16';sc.async=true;
+  sc.src='qr.js?v=b20261228-17';sc.async=true;
   sc.onload=()=>{if(window.qrcode)resolve(window.qrcode);
    else{ctx.qrLoadPromise=null;sc.remove();reject(new Error('QR unavailable'))}};
   sc.onerror=()=>{ctx.qrLoadPromise=null;sc.remove();
@@ -109,6 +111,10 @@ ctx.postcard = function postcard(){
   const mX=Math.min(150,Math.max(95,gw*.30)),mT=Math.min(175,Math.max(135,gh*.45)),
    mB=Math.min(115,Math.max(85,gh*.28));
   let minX=b.minX-mX,maxX=b.maxX+mX,minY=b.minY-mT,maxY=b.maxY+mB;
+  // Giant Sakura at current stage (PR-184): frame the whole tree.
+  const sakura=sakuraPlacement(b,ctx.S.cells.length);
+  minX=Math.min(minX,sakura.x-sakura.width/2-8);
+  minY=Math.min(minY,sakura.y-sakura.height-8);
   present.concat([boyPos]).forEach((a?: any)=>{minX=Math.min(minX,a.x-70);maxX=Math.max(maxX,a.x+70);
    minY=Math.min(minY,a.y-90);maxY=Math.max(maxY,a.y+40)});
   const scale=Math.min((1080-56)/(maxX-minX),(1010-44)/(maxY-minY));
@@ -176,6 +182,7 @@ ctx.postcard = function postcard(){
   // Y-sorted entities: decor, crops, boy, animals, name sign.
   const ents: any=[];
   decor.forEach(([nm,x,y,w]: any)=>ents.push({y,draw:()=>{
+   if(nm==='sakura_tree'){drawSakuraCanvas(g,X,Y,scale,x,y,sakura.stage,w);return}
    shadow(x,y,w*.34);drawSprite(nm,x,y,w)}}));
   ctx.S.cells.forEach((cell?: any)=>{if(!cell.crop||!CROPS[cell.crop])return;const c=cellCentre(cell);
    ents.push({y:c[1]+24,draw:()=>{
@@ -232,6 +239,7 @@ ctx.postcard = function postcard(){
   try{qrInfo=ctx.drawQrCode(g,url,736,1044,268)}catch(e: any){}
   ctx.postcardState={...ctx.postcardState,qrModules:qrInfo?qrInfo.modules:0,visitUrl:url,name,
    scene:{scale:+scale.toFixed(3),plots:ctx.S.cells.length,decor:decor.length,
+    sakura:sakura.stage,
     animals:present.map((a?: any)=>a.cfg.kind),boy:true}};
   if(!qrInfo){g.fillStyle='#263b2c';g.textAlign='center';
    g.font='900 34px system-ui';g.fillText('Visit',870,1162);

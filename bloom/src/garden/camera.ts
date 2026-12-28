@@ -7,6 +7,7 @@ import { cellPoly as cellPoly__raw, cellCentre as cellCentre__raw } from "../ind
 const cellPoly: any = cellPoly__raw;
 const cellCentre: any = cellCentre__raw;
 import { EXPANSION as EXPANSION__raw } from "../state/land";
+import { sakuraPlacement } from "../systems";
 const EXPANSION: any = EXPANSION__raw;
 
 export function registerCamera(ctx: BloomContext): void {
@@ -52,10 +53,11 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // framing centres the whole garden in the band with no dead grass below.
  const np=ctx.nameSignPos(),fp=ctx.frontierPos();
  // Postbox sits beside the name sign (PR-183); frame it too.
- const contentLeft=Math.min(b.minX-66,np[0]-ctx.nameSignWidth()/2-104,fp[0]-ctx.signWidth()/2-8);
+ const sakura=sakuraPlacement(b,ctx.S.cells.length);
+ const contentLeft=Math.min(b.minX-66,np[0]-ctx.nameSignWidth()/2-104,fp[0]-ctx.signWidth()/2-8,sakura.x-sakura.width/2-6);
  const contentRight=Math.max(b.maxX+58,np[0]+ctx.nameSignWidth()/2+104,fp[0]+ctx.signWidth()/2+8);
  const cx=(contentLeft+contentRight)/2;
- const contentTop=b.minY-64;
+ const contentTop=Math.min(b.minY-64,sakura.y-sakura.height-6);
  const contentBottom=Math.max(b.maxY+96,np[1]+34,fp[1]+96);
  const contentCy=(contentTop+contentBottom)/2;
  const w=(contentRight-contentLeft)+(early?36:64),h=contentBottom-contentTop;

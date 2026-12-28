@@ -96,14 +96,19 @@ export function buildObstacles(source: ObstacleSource): Obstacle[] {
   // Signs are rect obstacles (see signRects): an ellipse at the board
   // centre let feet stand below it while the body still covered the
   // board, since animals draw above the world layer.
-  for (const [name, x, y] of source.decor) {
+  for (const [name, x, y, width] of source.decor) {
     const footprint = DECOR_FOOTPRINTS[name];
     if (!footprint) continue;
+    // Giant Sakura (PR-184): trunk footprint grows with stage.
+    const rx = name === "sakura_tree" && width
+      ? Math.max(13, width * 0.11) : footprint[0];
+    const ry = name === "sakura_tree" && width
+      ? Math.max(5, width * 0.04) : footprint[1];
     list.push({
       x,
       y: name === "pond" ? y + POND_DECOR_DROP_Y : y,
-      rx: footprint[0],
-      ry: footprint[1],
+      rx,
+      ry,
       kind: name === "pond" || name === "paddy" ? "water" : "decor",
     });
   }

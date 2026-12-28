@@ -25,6 +25,8 @@ export type { BeeViewProps } from "./components/BeeView";
 export { DigSpotView, createDigSpotView, drawDigSpot } from "./components/DigSpotView";
 export { PostboxView, createPostboxView, drawPostbox, drawMysteryPacket, mysteryQuestion } from "./components/PostboxView";
 export type { PostboxViewProps } from "./components/PostboxView";
+export { SakuraView, createSakuraView, drawSakura, drawSakuraCanvas } from "./components/SakuraView";
+export type { SakuraViewProps } from "./components/SakuraView";
 export type { DigSpotViewProps } from "./components/DigSpotView";
 export { registerCamera, initCamera } from "./camera";
 export { registerGardenRender, initGardenRender } from "./render";

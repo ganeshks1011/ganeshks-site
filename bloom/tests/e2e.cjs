@@ -1221,6 +1221,66 @@ function check(module, name, pass, detail = "") {
     && pet.st.name === "Mochi" && pet.st.hearts === 3
     && pet.st.following && !pet.st.canFeed,
     JSON.stringify(pet));
+  // PR-184 giant sakura: stage-up on buy, signs clear, cap held.
+  const sakura = await page.evaluate(async () => {
+    const B = window.__bloom, S = B.state;
+    const saved = { cells: JSON.parse(JSON.stringify(S.cells)),
+      coins: S.coins, goal: { ...S.goal } };
+    const mk = (n) => {
+      const cells = [];
+      for (let row = 0; cells.length < n; row++)
+        for (let col = 0; col <= row && cells.length < n; col++)
+          cells.push({ col, row, crop: null, stage: "empty" });
+      // Fill to a rectangle-ish garden the frontier can extend.
+      return cells;
+    };
+    const grid = (w, h, drop) => {
+      const cells = [];
+      for (let row = 0; row < h; row++)
+        for (let col = 0; col < w; col++)
+          cells.push({ col, row, crop: null, stage: "empty" });
+      return cells.slice(0, w * h - drop);
+    };
+    S.cells = grid(4, 4, 1); // 15 plots: sapling
+    S.coins = 100000;
+    B.drawNow();
+    await new Promise(r => setTimeout(r, 300));
+    const before = { ...B.sakura };
+    const bought = B.buyLand(); // 16 plots: young
+    let toast = "";
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 100));
+      toast = B.toastState.text;
+      if (/sakura grew/i.test(toast)) break;
+    }
+    const young = { ...B.sakura };
+    const treeView = B.layers.entities.getChildByLabel("sakura");
+    const signView = B.layers.entities.getChildByLabel("nameSign");
+    S.cells = grid(8, 8, 1); // 63 plots: full
+    B.drawNow();
+    await new Promise(r => setTimeout(r, 300));
+    const full = { ...B.sakura };
+    B.buyLand(); // 64 plots: giant
+    await new Promise(r => setTimeout(r, 400));
+    const giant = { ...B.sakura };
+    const bounds = B.gardenBounds();
+    const clear = giant.canopyBottom < bounds.minY
+      && giant.y + giant.trunkRy < bounds.minY;
+    S.cells = saved.cells; S.coins = saved.coins; S.goal = saved.goal;
+    B.closeSheets(); B.drawNow();
+    return { before, young, full, giant, bought, toast, clear,
+      treeZ: treeView?.zIndex, signZ: signView?.zIndex,
+      words: toast.trim().split(/\s+/).length };
+  });
+  check("game", "sakura:centrepiece-stages (PR-184)",
+    sakura.before.stage === "sapling" && sakura.bought
+    && sakura.young.stage === "young"
+    && sakura.young.width > sakura.before.width
+    && /sakura grew/i.test(sakura.toast) && sakura.words <= 6
+    && sakura.full.stage === "full" && sakura.giant.stage === "giant"
+    && sakura.giant.width > sakura.full.width && sakura.clear
+    && sakura.signZ > sakura.treeZ,
+    JSON.stringify(sakura));
   // P1 b20261228-6: HUD market chip value never truncates.
   const marketChip = await page.evaluate(() => {
     const B = window.__bloom, btn = document.getElementById("marketBtn");

@@ -125,6 +125,11 @@ export interface BloomContext {
   armedSeed: any;
   boyMode: any;
   companionPairCount: number;
+  sakuraState: () => {
+    stage: string; step: number; plots: number;
+    x: number; y: number; width: number; height: number;
+    canopyBottom: number; trunkRx: number; trunkRy: number;
+  };
   boyModeManual: any;
   particles: any;
   ripples: any;

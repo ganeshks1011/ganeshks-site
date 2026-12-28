@@ -24,7 +24,7 @@ const ANIMALS: any = ANIMALS__raw;
 import { PLUCK_SCALE as SCALE__raw } from "../systems/audio";
 const SCALE: any = SCALE__raw;
 import { track as track__raw } from "../systems/analytics";
-import { companionFactor, companionNeighbours } from "../systems";
+import { companionFactor, companionNeighbours, sakuraPlacement, sakuraStep } from "../systems";
 const track: any = track__raw;
 import { isBuyableFrontier as isBuyableFrontier__raw, nextFrontierCell as nextFrontierCell__raw, gardenTierForPlots as gardenTierForPlots__raw } from "../state/land";
 const isBuyableFrontier: any = isBuyableFrontier__raw;
@@ -292,6 +292,15 @@ ctx.buyLandInner = function buyLandInner(choice?: any){const p=ctx.price();if(ct
  ctx.burst(c[0],c[1]-20,0xf4a9c0,16,false);ctx.burst(c[0],c[1]-10,0xf6e5bd,10,false);
  ctx.pluck(659);setTimeout(()=>ctx.pluck(880),140);ctx.buzz(28);const nl=(document.getElementById('newLand') as any);nl.style.display='block';clearTimeout(nl._t);nl._t=setTimeout(()=>nl.style.display='none',1400);// Tier-crossing buys receipt the gain, not the next cost (PR-001).
  ctx.toast(levelAfter>levelBefore?'Level '+levelAfter+' \u00b7 '+ctx.S.cells.length+' plots':'Plot \u00b7 '+ctx.price(),'signpost');
+ // Giant Sakura (PR-184): quiet stage-up, petal burst + short
+ // toast after the buy receipt. No modal, no currency.
+ if(sakuraStep(ctx.S.cells.length)>sakuraStep(plotsBefore)){
+  const tree=sakuraPlacement(ctx.gardenBounds(),ctx.S.cells.length);
+  ctx.burst(tree.x,tree.y-tree.height*.55,0xf4a9c9,18,false);
+  ctx.burst(tree.x,tree.y-tree.height*.4,0xfff0f3,10,false);
+  const words=ctx.S.cells.length>=100?'The sakura is giant':'The sakura grew';
+  setTimeout(()=>ctx.toast(words,'sakura_sprout'),1300);
+  track('sakura_grew',{plots:ctx.S.cells.length,stage:tree.stage})}
  ctx.hint('Tap new plot');ctx.frameGarden(true);ctx.checkGoal();
  const m=milestoneFor(ctx.S.cells.length);
  if(m)ctx.showDiscovery(m);

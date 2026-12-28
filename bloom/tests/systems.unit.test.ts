@@ -550,3 +550,99 @@ describe("pet animals (PR-188)", () => {
     expect(petHit({ x: 0, y: 0 }, 60, -18, 0.4)).toBe(true);
   });
 });
+
+import {
+  SAKURA_GROWTH_PLOTS, SAKURA_PALETTE, SAKURA_SPRITES, SAKURA_WIDTHS,
+  sakuraPetalCount, sakuraPlacement, sakuraPlacementValid,
+  sakuraRestSpot, sakuraStage, sakuraStep, sakuraWidth,
+} from "../src/systems/sakura";
+import { cellPoly } from "../src/geometry";
+import { EXPANSION, nextFrontierCell } from "../src/state/land";
+
+describe("giant sakura (PR-184)", () => {
+  test("sapling is present in the first 9-plot garden", () => {
+    expect(sakuraStage(9)).toBe("sapling");
+  });
+  test("stage thresholds at 16 / 36 / 64 plots", () => {
+    expect([15, 16, 35, 36, 63, 64].map(sakuraStage)).toEqual(
+      ["sapling", "young", "young", "full", "full", "giant"]);
+  });
+  test("growth steps land on 16 / 36 / 64 / 100", () => {
+    expect(SAKURA_GROWTH_PLOTS.map((n) => sakuraStep(n)))
+      .toEqual([1, 2, 3, 4]);
+  });
+  test("stage and width are monotonic to 200 plots", () => {
+    const widths = Array.from({ length: 201 }, (_, n) => sakuraWidth(n));
+    expect(widths.every((w, i) => i === 0 || w >= widths[i - 1]))
+      .toBe(true);
+  });
+  test("sapling does not dominate the first screen", () => {
+    expect(SAKURA_WIDTHS[0]).toBeLessThanOrEqual(80);
+  });
+  test("four unique sprite maps, rectangular, palette-only", () => {
+    const maps = Object.values(SAKURA_SPRITES);
+    expect(new Set(maps.map((m) => m.join("/"))).size).toBe(4);
+    for (const rows of maps) {
+      for (const row of rows) {
+        expect(row.length).toBe(rows[0].length);
+        for (const ch of row) {
+          expect(ch === "." || ch in SAKURA_PALETTE).toBe(true);
+        }
+      }
+    }
+  });
+  test("placement valid through frontier expansion to 144 plots", () => {
+    const cells = [];
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) cells.push({ col, row });
+    }
+    let valid = true;
+    while (cells.length <= 144) {
+      const frontier = nextFrontierCell(cells);
+      const pts = [...cells, ...(frontier ? [frontier] : [])]
+        .flatMap((c) => cellPoly(c.col, c.row));
+      const bounds = {
+        minX: Math.min(...pts.map((p) => p[0])),
+        maxX: Math.max(...pts.map((p) => p[0])),
+        minY: Math.min(...pts.map((p) => p[1])),
+        maxY: Math.max(...pts.map((p) => p[1])),
+      };
+      const cx = (bounds.minX + bounds.maxX) / 2;
+      const signs = [
+        // Name sign: front edge. Buy sign: frontier centre + 24.
+        { x0: cx - 90, x1: cx + 90,
+          y0: bounds.maxY + 4, y1: bounds.maxY + 92 },
+      ];
+      if (frontier) {
+        const c = cellPoly(frontier.col, frontier.row);
+        const fx = (c[0][0] + c[2][0]) / 2;
+        const fy = (c[0][1] + c[2][1]) / 2 + 24;
+        signs.push({ x0: fx - 62, x1: fx + 62, y0: fy - 50, y1: fy + 70 });
+      }
+      const placement = sakuraPlacement(bounds, cells.length);
+      if (!sakuraPlacementValid(placement, bounds, signs)) valid = false;
+      if (!frontier) break;
+      cells.push(frontier);
+    }
+    expect(cells.length).toBeGreaterThan(144);
+    expect(valid).toBe(true);
+    void EXPANSION;
+  });
+  test("rest spot sits under canopy, clear of the trunk", () => {
+    const bounds = { minX: 0, maxX: 900, minY: 390, maxY: 870 };
+    const tree = sakuraPlacement(bounds, 100);
+    for (const phase of [0, 0.25, 0.5, 0.75, 1]) {
+      const spot = sakuraRestSpot(tree, phase);
+      expect(Math.abs(spot.x - tree.x)).toBeLessThanOrEqual(tree.width / 2);
+      expect(Math.abs(spot.x - tree.x)).toBeGreaterThan(tree.trunkRx);
+      expect(spot.y).toBeLessThan(bounds.minY);
+    }
+  });
+  test("petals scale with stage, off in winter, halved when slow", () => {
+    expect(sakuraPetalCount(100, "spring", false))
+      .toBeGreaterThan(sakuraPetalCount(9, "spring", false));
+    expect(sakuraPetalCount(100, "winter", false)).toBe(0);
+    expect(sakuraPetalCount(100, "spring", true))
+      .toBeLessThan(sakuraPetalCount(100, "spring", false));
+  });
+});

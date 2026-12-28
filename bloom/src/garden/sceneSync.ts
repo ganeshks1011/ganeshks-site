@@ -19,6 +19,8 @@ import { drawProgressPetals as drawProgressPetals__raw } from "./components/Indi
 import { drawCompanionHearts } from "./components/CompanionHearts";
 import { createDigSpotView, drawDigReveal } from "./components/DigSpotView";
 import { createPostboxView } from "./components/PostboxView";
+import { createSakuraView } from "./components/SakuraView";
+import { sakuraStage } from "../systems";
 import type { PostboxView } from "./components/PostboxView";
 import type { DigSpotView } from "./components/DigSpotView";
 import { evaluateCompanions, pairHeartsVisible, MAX_HEART_PAIRS_DRAWN } from "../systems";
@@ -36,10 +38,17 @@ ctx.buildEntities = function buildEntities(){
   if(name==='pond'&&ctx.S.cells.some((c?: any)=>cellType(c)==='pond'))return;
   if(Math.abs(x-_fp[0])<ctx.signWidth()/2+54&&y>_fp[1]-6&&y<_fp[1]+150)return;
   if(Math.abs(x-_np[0])<ctx.nameSignWidth()/2+w*.4&&y>_np[1]-70&&y<_np[1]+64)return;
+  // Giant Sakura (PR-184): stage sprite, not the atlas decor;
+  // sway shrinks as the tree grows (a giant barely moves).
+  if(name==='sakura_tree'){
+   const tree=createSakuraView({x,y,stage:sakuraStage(ctx.S.cells.length),
+    width:w,reducedMotion:!!ctx.reduced});
+   ctx.L.entities.addChild(tree.view);
+   ctx.ambientDecor.push({cont:tree.view,phase:1.3,amp:.006*72/w});
+   return}
   const cont=createDecorSprite({name,x,y,width:w,tint},ctx.spriteMaker).view;
   ctx.L.entities.addChild(cont);
-  if(name==='bamboo')ctx.ambientDecor.push({cont,phase:x*.01,amp:.012});
-  if(name==='sakura_tree')ctx.ambientDecor.push({cont,phase:1.3,amp:.006})});
+  if(name==='bamboo')ctx.ambientDecor.push({cont,phase:x*.01,amp:.012})});
  ctx.S.cells.forEach((cell?: any)=>{const ct=cellType(cell);
   if(ct==='pond'||ct==='paddy')ctx.L.entities.addChild(createWaterPlot(cell,ct,ctx.spriteMaker).view);
   if(cell.stage!=='empty')ctx.L.entities.addChild(ctx.cropContainer(cell))});

@@ -37,3 +37,11 @@ export type {
   MysteryPacket, MysteryPlanInput, MysteryPlantDef, MysteryPools,
   MysteryReveal,
 } from "./mysterySeed";
+export {
+  SAKURA_GROWTH_PLOTS, SAKURA_WIDTHS, SAKURA_PALETTE, SAKURA_SPRITES,
+  sakuraStep, sakuraStage, sakuraWidth, sakuraHeight, sakuraPlacement,
+  sakuraPlacementValid, sakuraRestSpot, sakuraPetalCount,
+} from "./sakura";
+export type {
+  SakuraStage, SakuraBounds, SakuraPlacement, SakuraRect,
+} from "./sakura";

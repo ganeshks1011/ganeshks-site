@@ -26,6 +26,7 @@ import { createGardenSign as createGardenSign__raw, measureGardenSignWidth as me
 const createGardenSign: any = createGardenSign__raw;
 const measureGardenSignWidth: any = measureGardenSignWidth__raw;
 import { createBuySign as createBuySign__raw, measureBuySignWidth as measureBuySignWidth__raw } from "./components/BuySign";
+import { sakuraPlacement } from "../systems";
 const createBuySign: any = createBuySign__raw;
 const measureBuySignWidth: any = measureBuySignWidth__raw;
 
@@ -38,13 +39,20 @@ ctx.computeDecor = function computeDecor(b?: any){const cx=(b.minX+b.maxX)/2;
   const def=({ 'little-lantern':['lantern',28],'flower-patch':['flowers',44],
    'pebble-pile':['stones',50,0xffe2b8],'round-bush':['bush',50,0xffc9dc] } as any)[item.id];
   return def?[def[0],item.x,item.y,def[1],def[2]]:null}).filter(Boolean);
- return [...dug,['stones',cx+13,b.minY-42,62],['lantern',cx+47,b.minY-68,34],['sakura_tree',b.minX+17,b.minY-60,132],['torii',cx,b.minY-70,82],
+ const sakura=sakuraPlacement(b,ctx.S.cells.length);
+ return [...dug,['stones',cx+13,b.minY-42,62],['lantern',cx+47,b.minY-68,34],['sakura_tree',sakura.x,sakura.y,sakura.width],['torii',cx,b.minY-70,82],
  ['bamboo',b.maxX-11,b.minY-56,96],['pond',b.maxX+30,b.minY+80,104],['lantern',b.minX-21,b.minY-4,38],
  ['bush',b.minX-37,Math.max(566,b.maxY+30),64],['flowers_bush',b.maxX-13,Math.max(700,b.maxY+140),60],
  ['flowers',b.minX-5,592,42],['rocks',cx+87,b.minY-26,46],['stones',b.maxX-39,Math.max(600,b.maxY+60),58],
  ['lantern',b.maxX+7,Math.max(656,b.maxY+110),42],
  ['stones',b.minX+3,Math.max(752,b.maxY+170),120],['bush',b.minX+77,Math.max(742,b.maxY+160),84]]};
 ctx.decorList = function decorList(){return ctx.layoutCache().decor};
+// Giant Sakura (PR-184): stage derived from plot count, no save field.
+ctx.sakuraState = function sakuraState(){
+ const p=sakuraPlacement(ctx.gardenBounds(),ctx.S.cells.length);
+ return{stage:p.stage,step:p.step,plots:ctx.S.cells.length,
+  x:p.x,y:p.y,width:p.width,height:p.height,
+  canopyBottom:p.canopyBottom,trunkRx:p.trunkRx,trunkRy:p.trunkRy}};
 ctx.beePos = function beePos(){const ripe=ctx.S.cells.filter((c?: any)=>c.stage==='ripe'&&(c.crop==='ajisai'||c.crop==='ichigo'));
  const t=Date.now()/900;let base: any;
  if(ripe.length>=2){const a=cellCentre(ripe[0]),b=cellCentre(ripe[1]),k=(Math.sin(t)+1)/2;

@@ -18,6 +18,9 @@ import { createBeeView } from "../garden/components/BeeView";
 import { createDigSpotView } from "../garden/components/DigSpotView";
 import { createPostboxView, drawMysteryPacket, mysteryQuestion } from "../garden/components/PostboxView";
 import { DIG_DECOR } from "../systems/digSpots";
+import { createSakuraView } from "../garden/components/SakuraView";
+import { sakuraHeight, sakuraStage, sakuraWidth } from "../systems/sakura";
+import type { SakuraStage } from "../systems/sakura";
 import { createDecorSprite } from "../garden/components/DecorSprite";
 import {
   createDropletBadge, createHarvestPips, createPestWarning,
@@ -538,6 +541,45 @@ async function buildMysteryPostbox(): Promise<void> {
   animate((t) => boxes.forEach((box) => box.tick(t)));
 }
 
+async function buildGiantSakura(): Promise<void> {
+  const section = card("Giant Sakura: sapling · young · full · giant", "giant-sakura");
+  const app = await makeCanvas(section, 382, 830, "giant-sakura");
+  // Game widths (sapling 72 .. giant@100 248), ground lines
+  // stacked so every stage reads at real size on mobile width.
+  const stages: Array<[SakuraStage, number, number, number, string]> = [
+    ["sapling", 9, 80, 140, "sapling · 9 plots"],
+    ["young", 16, 255, 140, "young · 16 plots"],
+    ["full", 36, 191, 362, "full · 36 plots"],
+    ["giant", 100, 191, 622, "giant · 100 plots"],
+  ];
+  for (const [stage, plots, x, groundY, name] of stages) {
+    const width = sakuraWidth(plots);
+    const tree = createSakuraView({ x, y: groundY, stage, width,
+      reducedMotion: reduced });
+    app.stage.addChild(tree.view);
+    app.stage.addChild(label(name, x, groundY + 8, 10));
+    void sakuraHeight(plots);
+    void sakuraStage(plots);
+  }
+  // Sign + indicator in front of the giant: both stay readable,
+  // canopy never covers them (depth + reserved strip, PR-184).
+  const sign = createGardenSign({ name: "My little garden",
+    x: 191, y: 706, width: measureGardenSignWidth("My little garden") },
+    spriteMaker);
+  sign.view.zIndex = 90000;
+  app.stage.addChild(sign.view);
+  const badge = createDropletBadge(spriteMaker);
+  badge.ring.position.set(316, 596);
+  badge.droplet.position.set(316, 596);
+  badge.ring.zIndex = 89500;
+  badge.droplet.zIndex = 89501;
+  app.stage.addChild(badge.ring, badge.droplet);
+  app.stage.addChild(label("sign + indicator stay clear", 191, 762, 10));
+  app.stage.addChild(label("The sakura grew", 191, 786, 12));
+  note(section, "Derived from plot count, no save field. "
+    + "Animals rest in the shade when idle.");
+}
+
 async function buildStateStrip(): Promise<void> {
   const key = params.get("crop") && CROPS[params.get("crop")!] ? params.get("crop")! : "ichigo";
   const section = card(`Animated state strip · ${displayName(key)}`, "state-strip");
@@ -835,6 +877,7 @@ async function boot(): Promise<void> {
   await buildBeePollen();
   await buildDigSpot();
   await buildMysteryPostbox();
+  await buildGiantSakura();
   await buildGardenComponents();
   await buildStateStrip();
   await buildPlantCategories();

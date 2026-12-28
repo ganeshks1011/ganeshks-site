@@ -12,6 +12,7 @@ import {
   animalMeterText, attractionForCrop, detectTransition, evaluateAttraction,
 } from "./attraction";
 import { ANIMALS } from "./catalog";
+import { sakuraPlacement } from "../systems";
 import {
   animalPosAt as sampleAnimalPos, createAnimalRuntime, stepAnimalSpot,
 } from "./movement";
@@ -133,6 +134,7 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
         ? { x: ctx.S.digSpot.x, y: ctx.S.digSpot.y } : null,
       pestActive: ctx.S.cells.some((cell) => !!cell.pest),
       followBoy: !!ctx.S.animalFriends?.[cfg.kind]?.following,
+      sakura: sakuraPlacement(bounds, ctx.S.cells.length),
       attraction: controller.animalAttraction(cfg, now),
       runtime: runtimeByKind.get(cfg.kind),
       now,

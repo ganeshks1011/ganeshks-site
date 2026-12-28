@@ -506,3 +506,56 @@ describe("bump and turn (Ganesh 2026-12-28)", () => {
     expect(spread).toBeGreaterThan(20);
   });
 });
+
+import { sakuraRestTarget } from "../src/characters/movement";
+
+describe("sakura rest (PR-184)", () => {
+  const tree = { x: 100, y: 330, width: 216, trunkRx: 24 };
+  const baseEnv = (kind: AnimalConfig["kind"]) => ({
+    bounds: BOUNDS, decor: [], pondDecor: null,
+    boy: { x: 400, y: 500 },
+    attraction: attraction(kind, plots(30)),
+    now: NOW, sakura: tree,
+    resolve: (_body: unknown, pos: { x: number; y: number }) => pos,
+  });
+  test("idle cat rests under the canopy", () => {
+    const spot = sakuraRestTarget(animal("cat"), "idle", baseEnv("cat"));
+    expect(spot).not.toBeNull();
+    expect(Math.abs(spot!.x - tree.x)).toBeLessThanOrEqual(tree.width / 2);
+  });
+  test("walking animals do not rest", () => {
+    expect(sakuraRestTarget(animal("cat"), "walk", baseEnv("cat")))
+      .toBeNull();
+  });
+  test("pest wins over rest", () => {
+    expect(sakuraRestTarget(animal("cat"), "sleep",
+      { ...baseEnv("cat"), pestActive: true })).toBeNull();
+  });
+  test("follow wins over rest", () => {
+    expect(sakuraRestTarget(animal("cat"), "sleep",
+      { ...baseEnv("cat"), followBoy: true })).toBeNull();
+  });
+  test("frog stays at the pond", () => {
+    expect(sakuraRestTarget(animal("frog"), "sleep", baseEnv("frog")))
+      .toBeNull();
+  });
+  test("idle animal walks toward shade then rests", () => {
+    const cfg = animal("cat");
+    const runtime = createAnimalRuntime(cfg, NOW);
+    runtime.smooth = { x: 400, y: 500 };
+    // Find a now where the cat's activity cycle is idle/sleep.
+    let now = NOW;
+    while (!["idle", "sleep"].includes(activityAt(cfg, now, false))) {
+      now += 6500;
+    }
+    const env = { ...baseEnv("cat"), now };
+    const before = Math.hypot(runtime.smooth.x - tree.x,
+      runtime.smooth.y - tree.y);
+    let spot = stepAnimalSpot(cfg, runtime, now + 100, false, env);
+    for (let i = 2; i <= 40; i++) {
+      spot = stepAnimalSpot(cfg, runtime, now + i * 100, false, env);
+    }
+    const after = Math.hypot(spot.x - tree.x, spot.y - tree.y);
+    expect(after).toBeLessThan(before);
+  });
+});
