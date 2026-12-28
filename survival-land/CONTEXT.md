@@ -10,3 +10,7 @@ Dad + son at park; scary clown kidnaps; ONE jumpscare approved by Bujji for Surv
 
 ## Controls lesson (v2, Dec 27 2026)
 Bujji: "Move up or down it cannot do it", "I cannot move my screen up down", "I cannot jump. And there's no use button." Drag look must be full-screen, flight camera must take pitch, climb must be visible at low speed, JUMP and USE big and always visible in Part 1.
+
+## Day/night + Clark swim (Bujji Dec 27 2026 evening)
+"it should say how much mins in daytime how much in night at night there will be monster"; "Every five nights so we need to survive good and then the fifth day we should try and go to Clark's house"; go "By swimming to his house".
+Built v3: Daytime 2:00, Night 1:00, HUD Day X of 5 / Night X of 5 with both minutes, sun/moon/stars, sky darkens, 3 gentle night monsters chase (no jump scare), fire/mat safe ring, monster boop = small health/stamina + back to safe spot, sleep on mat at night advances (night timer ending also dawns), health/stamina/food tick, after night 5 objective swim to Clark's house across water with chevrons, arrival at door (tour interior next part).

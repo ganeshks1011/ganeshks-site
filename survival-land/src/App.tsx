@@ -10,10 +10,14 @@ import {
   AnnaMonster, CarModel, Coconut, Diamond, Dino, House, PalmTree,
   Person, PlaneModel, Sign,
 } from "./scenery";
+import {
+  DAY_SECONDS, NIGHT_SECONDS, dawnClock, formatMinutes,
+  sleepEvent, tickClock, type ClockState,
+} from "./daynight";
 
 const SPAWNS: Record<Step, [number, number, number]> = {
   airport: [0, 0, 14], plane: [0, 3, 12], swim: [0, 0, 25],
-  survive: [0, 0, 11], clarkWalk: [0, 0, 12], tour: [0, 0, 5.5],
+  survive: [0, 0, 11], clarkWalk: [0, 0, -6], tour: [0, 0, 5.5],
   annaMonster: [0, 0, 3], annaSister: [0, 0, 10], maze: [0, 0, 17],
   diamond: [0, 0, -19], car: [0, 0, 14], home: [0, 0, 5], done: [0, 0, 5],
 };
@@ -38,6 +42,13 @@ export function App() {
   const [tourPhase, setTourPhase] = useState(0);
   const [countdown, setCountdown] = useState(0);
   const [part1Done, setPart1Done] = useState(false);
+  const [clock, setClock] = useState<ClockState>(() => dawnClock());
+  const [clarkArrived, setClarkArrived] = useState(false);
+  const [guideAngle, setGuideAngle] = useState(0);
+  const clockRef = useRef(clock); clockRef.current = clock;
+  const dayRef = useRef(save.day); dayRef.current = save.day;
+  const metersRef = useRef(meters); metersRef.current = meters;
+  const clarkRef = useRef(clarkArrived); clarkRef.current = clarkArrived;
   const bannerTimer = useRef<number>(0);
   const stepRef = useRef(save.step);
   stepRef.current = save.step;
@@ -65,21 +76,62 @@ export function App() {
     if (step === "tour") setTourPhase(0);
     if (step === "annaSister") setCountdown(5);
     updateSave(step === "done" ? { step, done: true } : { step });
+    setBanner("");
     if (message) say(message);
   }, [say, updateSave]);
 
-  // Survival meters tick only on the island.
+  // Night survived (slept or timer ended): dawn next day, or Clark swim.
+  const lastAdvance = useRef(0);
+  const advanceAfterNight = useCallback((slept: boolean) => {
+    const now = Date.now();
+    if (now - lastAdvance.current < 8000) return; // one night, one advance
+    lastAdvance.current = now;
+    if (sleepEvent(dayRef.current) === "clark") {
+      clockRef.current = dawnClock(); setClock(dawnClock());
+      go("clarkWalk", "5 days and 5 nights survived. Swim to Clark's house.");
+    } else {
+      const nextDay = dayRef.current + 1;
+      dayRef.current = nextDay;
+      updateSave({ day: nextDay, ateToday: false });
+      clockRef.current = dawnClock(); setClock(dawnClock());
+      setMeters((m) => ({ health: clamp(m.health + 18, 0, 100), stamina: 100, food: clamp(m.food - 10, 0, 100) }));
+      say(slept ? `You slept safe. Day ${nextDay} of 5. Daytime ${formatMinutes(DAY_SECONDS)}.` : `Sun is up. Day ${nextDay} of 5. Daytime ${formatMinutes(DAY_SECONDS)}.`, 5200);
+    }
+  }, [go, say, updateSave]);
+  const advanceRef = useRef(advanceAfterNight); advanceRef.current = advanceAfterNight;
+
+  // Survival meters + day/night clock tick only on the island.
+  // Paused while the Part 1 card is up so reading never costs daytime.
   useEffect(() => {
     if (!started || save.step !== "survive" || part1Done) return;
     const id = window.setInterval(() => {
+      const night = clockRef.current.phase === "night";
       setMeters((m) => ({
-        food: clamp(m.food - 1.1, 0, 100),
-        stamina: clamp(m.stamina - 0.9, 0, 100),
-        health: clamp(m.health - (m.food < 25 ? 0.8 : 0), 5, 100),
+        food: clamp(m.food - 0.35, 0, 100),
+        stamina: clamp(m.stamina - (night ? 0.55 : 0.3), 0, 100),
+        health: clamp(m.health - (m.food < 20 ? 0.5 : 0), 5, 100),
       }));
+      const result = tickClock(clockRef.current, dayRef.current);
+      clockRef.current = result.clock; setClock(result.clock);
+      if (result.event === "nightFalls") {
+        say(`Night ${dayRef.current} of 5. Night ${formatMinutes(NIGHT_SECONDS)}. Monsters come out. Stay by the fire or sleep on the mat.`, 6500);
+      } else if (result.event === "dawn" || result.event === "clark") {
+        advanceRef.current(false);
+      }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [started, save.step, part1Done]);
+  }, [started, save.step, part1Done, say]);
+
+  // Guide arrow: night -> sleep mat, Clark swim -> house. Relative to look.
+  useEffect(() => {
+    if (!started || (save.step !== "survive" && save.step !== "clarkWalk")) return;
+    const id = window.setInterval(() => {
+      const target = save.step === "clarkWalk" ? { x: 0, z: -22.6 } : { x: 5, z: 6 };
+      const worldAngle = Math.atan2(target.x - world.player.x, -(target.z - world.player.z));
+      setGuideAngle(worldAngle + input.cameraYaw);
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [started, save.step]);
 
   // Anna drives us back: 5 second wait, then the diamond secret + maze.
   useEffect(() => {
@@ -118,7 +170,11 @@ export function App() {
   }, []);
 
   const objective = save.step === "survive"
-    ? `Day 1 of 5. Survive on Cider Island. ${save.ateToday ? "Explore the island" : "Eat a coconut"}`
+    ? clock.phase === "day"
+      ? `Day ${save.day} of 5 - Daytime ${formatMinutes(clock.secondsLeft)} left. ${save.ateToday ? "Explore before night" : "Eat a coconut"}`
+      : `Night ${save.day} of 5 - Night ${formatMinutes(clock.secondsLeft)} left. Monsters out. Sleep on the mat`
+    : save.step === "clarkWalk"
+      ? clarkArrived ? "You made it. Clark's house. Tour is the next part" : "Swim to Clark's house"
     : save.step === "tour"
       ? ["Follow Clark to the kitchen", "Follow Clark to the living room", "Clark is cutting the apple"][tourPhase] ?? OBJECTIVES.tour
       : save.step === "annaSister"
@@ -133,15 +189,24 @@ export function App() {
         player: { ...world.player }, anna: { ...world.anna },
         speed: world.speed, started, cameraPitch: input.cameraPitch, cameraYaw: input.cameraYaw,
         moveX: input.moveX, moveZ: input.moveZ, gasHeld: input.gasHeld,
+        day: dayRef.current, phase: clockRef.current.phase,
+        secondsLeft: clockRef.current.secondsLeft,
+        monsters: world.monsters.map((m) => ({ ...m })),
+        meters: { ...metersRef.current }, clarkArrived: clarkRef.current,
       }),
+      setClock: (phase: "day" | "night", secondsLeft: number) => {
+        clockRef.current = { phase, secondsLeft }; setClock({ phase, secondsLeft });
+      },
+      setDay: (day: number) => { dayRef.current = day; updateSave({ day }); },
       goTo: (step: Step) => { setStarted(true); go(step); },
       start: () => setStarted(true),
     };
-  }, [objective, started, go]);
+  }, [objective, started, go, updateSave]);
 
   const restart = () => {
     setMeters({ health: 100, stamina: 100, food: 80 });
     updateSave({ day: 1, ateToday: false, done: false });
+    setClock(dawnClock()); setClarkArrived(false);
     setStarted(true);
     go("airport", "Airport. Go to Terminal 3.");
   };
@@ -150,10 +215,12 @@ export function App() {
     <div style={{ position: "fixed", inset: 0, overflow: "hidden", background: "#7dd3fc", fontFamily: "system-ui, sans-serif", touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }}>
       <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 68, near: 0.1, far: 500, position: [0, 2, 20] }}
         gl={{ antialias: true }} onCreated={({ gl }) => { gl.toneMappingExposure = 1.05; }}>
-        <color attach="background" args={[save.step === "tour" || save.step === "annaMonster" || save.step === "home" || save.step === "done" ? "#fde68a" : "#7dd3fc"]} />
-        <fog attach="fog" args={["#bae6fd", 60, 240]} />
-        <hemisphereLight args={["#ffffff", "#86efac", 0.95]} />
-        <directionalLight position={[30, 42, 18]} intensity={2.1} castShadow
+        <color attach="background" args={[save.step === "survive" && clock.phase === "night" ? "#172554"
+          : save.step === "survive" && clock.secondsLeft <= 15 ? "#fb923c"
+          : save.step === "tour" || save.step === "annaMonster" || save.step === "home" || save.step === "done" ? "#fde68a" : "#7dd3fc"]} />
+        <fog attach="fog" args={[save.step === "survive" && clock.phase === "night" ? "#1e3a5f" : "#bae6fd", 60, 240]} />
+        <hemisphereLight args={["#ffffff", "#86efac", save.step === "survive" && clock.phase === "night" ? 0.38 : 0.95]} />
+        <directionalLight position={[30, 42, 18]} intensity={save.step === "survive" && clock.phase === "night" ? 0.55 : 2.1} castShadow
           shadow-mapSize={[1024, 1024]} shadow-camera-left={-45} shadow-camera-right={45}
           shadow-camera-top={45} shadow-camera-bottom={-45} />
         <Physics gravity={[0, -9.81, 0]}>
@@ -162,7 +229,10 @@ export function App() {
           </RigidBody>
           <Scene step={save.step} day={save.day} ateToday={save.ateToday} started={started}
             tourPhase={tourPhase} setTourPhase={setTourPhase} go={go} say={say}
-            updateSave={updateSave} setMeters={setMeters} onArrive={() => setPart1Done(true)} />
+            updateSave={updateSave} setMeters={setMeters} clock={clock}
+            onSleep={() => advanceAfterNight(true)}
+            onClarkArrive={() => setClarkArrived(true)}
+            onArrive={() => { setClock(dawnClock()); setPart1Done(true); }} />
         </Physics>
       </Canvas>
 
@@ -172,8 +242,15 @@ export function App() {
             {objective}
           </div>
           {save.step === "survive" && (
-            <div style={{ position: "absolute", top: 66, left: 12, background: "rgba(255,255,255,.92)", borderRadius: 14, padding: "8px 12px", fontWeight: 800, color: "#14532d", pointerEvents: "none", width: 168 }}>
-              <div>Day {save.day} of 5</div>
+            <div style={{ position: "absolute", top: 66, left: 12, background: "rgba(255,255,255,.92)", borderRadius: 14, padding: "8px 12px", fontWeight: 800, color: "#14532d", pointerEvents: "none", width: 218 }}>
+              <div data-testid="daynight-hud" style={{ fontSize: 17 }}>
+                Day {save.day} of 5 / Night {save.day} of 5
+              </div>
+              <div data-testid="daytime-left">{clock.phase === "day" ? `Daytime now ${formatMinutes(clock.secondsLeft)} left` : `Daytime next ${formatMinutes(DAY_SECONDS)}`}</div>
+              <div data-testid="night-left">{clock.phase === "night" ? `Night now ${formatMinutes(clock.secondsLeft)} left - monsters out` : `Night next ${formatMinutes(NIGHT_SECONDS)} - monsters come`}</div>
+              <div style={{ height: 8, background: "#e7e5e4", borderRadius: 5, overflow: "hidden", marginTop: 5 }}>
+                <div style={{ height: "100%", width: `${(clock.secondsLeft / (clock.phase === "day" ? DAY_SECONDS : NIGHT_SECONDS)) * 100}%`, background: clock.phase === "day" ? "#eab308" : "#6366f1" }} />
+              </div>
               {(["health", "stamina", "food"] as const).map((key) => (
                 <div key={key} style={{ marginTop: 5 }}>
                   <div style={{ fontSize: 13, textTransform: "capitalize" }}>{key} {Math.round(meters[key])}</div>
@@ -182,6 +259,12 @@ export function App() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+          {((save.step === "survive" && clock.phase === "night") || save.step === "clarkWalk") && (
+            <div data-testid="guide-arrow" style={{ position: "absolute", top: 66, right: 12, width: 92, height: 92, borderRadius: "50%", background: "rgba(255,255,255,.94)", color: "#14532d", fontWeight: 900, pointerEvents: "none", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 16px rgba(0,0,0,.25)" }}>
+              <div style={{ fontSize: 34, lineHeight: 1, transform: `rotate(${guideAngle}rad)` }}>↑</div>
+              <div style={{ fontSize: 15 }}>{save.step === "clarkWalk" ? "CLARK" : "MAT"}</div>
             </div>
           )}
           {save.step === "car" && (
@@ -233,8 +316,8 @@ export function App() {
         <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(20,83,45,.4)", padding: 16 }}>
           <div style={{ background: "#fff", borderRadius: 28, padding: 28, textAlign: "center", maxWidth: 520 }}>
             <h2 style={{ fontSize: 38, margin: "0 0 8px", color: "#14532d" }}>Part 1 done</h2>
-            <p style={{ fontSize: 20 }}>You made it to Cider Island. Day 1 of 5: survive.</p>
-            <p style={{ fontSize: 18 }}>Eat a coconut. Explore. Tell Cookie what to build next.</p>
+            <p style={{ fontSize: 20 }}>You made it to Cider Island. Survive 5 days and 5 nights.</p>
+            <p style={{ fontSize: 18 }}>Daytime 2:00. Night 1:00, monsters come out. Eat a coconut, stay by the fire, sleep on the mat. After night 5, swim to Clark's house.</p>
             <button onClick={() => setPart1Done(false)} style={bigButton("#16a34a")}>Keep exploring</button>
           </div>
         </div>
@@ -314,9 +397,10 @@ function Controls({ step }: { step: Step }) {
     onTouchCancel: () => set(false),
     onMouseDown: () => set(true), onMouseUp: () => set(false), onMouseLeave: () => set(false),
   });
+  const lastTouchTap = useRef(0);
   const tap = (fn: () => void) => ({
-    onTouchStart: () => { fn(); },
-    onMouseDown: fn,
+    onTouchStart: () => { lastTouchTap.current = Date.now(); fn(); },
+    onMouseDown: () => { if (Date.now() - lastTouchTap.current > 3000) fn(); },
   });
   const btn = (color: string): React.CSSProperties => ({
     width: 98, height: 98, borderRadius: "50%", border: "4px solid rgba(255,255,255,.85)",
@@ -376,6 +460,9 @@ interface SceneProps {
   say: (text: string, ms?: number) => void;
   updateSave: (patch: Partial<SaveState>) => void;
   setMeters: React.Dispatch<React.SetStateAction<Meters>>;
+  clock: ClockState;
+  onSleep: () => void;
+  onClarkArrive: () => void;
   onArrive: () => void;
 }
 
@@ -386,15 +473,18 @@ function Scene(props: SceneProps) {
   const annaRef = useRef<Group>(null);
   const clarkRef = useRef<Group>(null);
   const avatarRef = useRef<Group>(null);
+  const monsterRefs = useRef<(Group | null)[]>([]);
   const state = useRef({
     vy: 0, grounded: true, annaIndex: 1, stopTime: 0, mazeTime: 0,
     tourTimer: 0, splash: 0, swimHop: 0, swimHopVy: 0, stepSeen: step as Step,
+    monsters: [] as { x: number; z: number }[], monsterCooldown: 0, clarkTold: false,
   });
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.1);
     const s = state.current;
     if (s.stepSeen !== step) {
+      s.clarkTold = false; s.monsters = []; world.monsters = [];
       s.stepSeen = step; s.vy = 0; s.annaIndex = 1; s.stopTime = 0; s.mazeTime = 0; s.tourTimer = 0;
       world.anna = step === "maze" ? { x: MAZE_PATH[0]?.[0] ?? 0, z: MAZE_PATH[0]?.[1] ?? 14 } : world.anna;
     }
@@ -459,12 +549,13 @@ function Scene(props: SceneProps) {
     }
 
     // Walking / swimming.
-    const speed = step === "swim" ? 4.2 : 6.4;
+    const inClarkWater = step === "clarkWalk" && p.z < -14;
+    const speed = step === "swim" || inClarkWater ? 4.2 : 6.4;
     p.x += wishX * speed * delta;
     p.z += wishZ * speed * delta;
     const bounds: Record<string, [number, number, number, number]> = {
       airport: [-15, 15, -14, 18], swim: [-16, 16, -12, 27],
-      survive: [-16, 16, -16, 16], clarkWalk: [-14, 14, -23, 16],
+      survive: [-16, 16, -16, 16], clarkWalk: [-14, 14, -24.5, 16],
       tour: [-7.4, 7.4, -6.4, 6.4], annaMonster: [-7.4, 7.4, -6.4, 6.4],
       annaSister: [-14, 14, -14, 16], maze: [-13, 13, -24, 19],
       diamond: [-13, 13, -24, 19], home: [-7, 7, -6, 6], done: [-7, 7, -6, 6],
@@ -492,6 +583,7 @@ function Scene(props: SceneProps) {
       if (s.swimHop === 0) s.swimHopVy = 0;
       p.y = -0.25 + Math.sin(performance.now() / 420) * 0.12 + s.swimHop;
     }
+    if (inClarkWater) p.y = -0.25 + Math.sin(performance.now() / 420) * 0.12;
 
     if (avatarRef.current) {
       const fx = -Math.sin(yaw); const fz = -Math.cos(yaw);
@@ -520,23 +612,51 @@ function Scene(props: SceneProps) {
     } else if (step === "swim" && p.z < -8.5) {
       props.onArrive(); props.go("survive", "Cider Island. Coconut trees. Day 1: survive.");
     } else if (step === "survive") {
+      if (props.clock.phase === "night") {
+        if (s.monsters.length === 0) s.monsters = [{ x: -13, z: -10 }, { x: 13, z: -9 }, { x: 0, z: -15 }];
+        s.monsterCooldown = Math.max(0, s.monsterCooldown - delta);
+        const safe = dist2d(p.x, p.z, -5, 7) < 4.2 || dist2d(p.x, p.z, 5, 6) < 4.2;
+        for (const m of s.monsters) {
+          const d = dist2d(m.x, m.z, p.x, p.z);
+          const stopAt = safe ? 4.6 : 1.15;
+          if (d > stopAt) { m.x += ((p.x - m.x) / d) * 2.15 * delta; m.z += ((p.z - m.z) / d) * 2.15 * delta; }
+          if (!safe && d < 1.3 && s.monsterCooldown <= 0) {
+            s.monsterCooldown = 4;
+            props.setMeters((mm) => ({ ...mm, health: clamp(mm.health - 6, 5, 100), stamina: clamp(mm.stamina - 8, 0, 100) }));
+            p.x = 0; p.z = 8;
+            props.say("Monster boop. No big hurt. Run to the fire or sleep on the mat.", 5200);
+          }
+        }
+      } else if (s.monsters.length) s.monsters = [];
+      world.monsters = s.monsters;
+      monsterRefs.current.forEach((g, i) => {
+        const m = s.monsters[i];
+        if (g && m) { g.position.set(m.x, Math.abs(Math.sin(performance.now() / 260 + i)) * 0.14, m.z); g.rotation.y = Math.atan2(p.x - m.x, p.z - m.z); }
+      });
       if (use) {
         const nearCoconut = COCONUTS.some(([x, z]) => dist2d(p.x, p.z, x, z) < 3);
         const nearMat = dist2d(p.x, p.z, 5, 6) < 3;
-        if (nearCoconut) {
+        if (nearMat && props.clock.phase === "night") props.onSleep();
+        else if (nearCoconut) {
           props.setMeters((m) => ({ health: clamp(m.health + 8, 0, 100), stamina: clamp(m.stamina + 25, 0, 100), food: clamp(m.food + 48, 0, 100) }));
           props.updateSave({ ateToday: true });
           props.say("Yum. Coconut. Food and stamina up.");
         } else if (nearMat) {
-          if (!props.ateToday) props.say("Eat a coconut first, then rest.");
+          if (props.clock.phase === "night") props.onSleep();
+          else if (!props.ateToday) props.say("Eat a coconut first. Sleep on the mat at night.");
           else {
-            props.setMeters((m) => ({ health: clamp(m.health + 20, 0, 100), stamina: 100, food: clamp(m.food - 12, 0, 100) }));
-            props.say("Rest. Day 1 on Cider Island. Surviving 5 days comes next, after you play Part 1.");
+            props.setMeters((m) => ({ health: clamp(m.health + 12, 0, 100), stamina: 100, food: m.food }));
+            props.say("Rest by day. At night, tap USE on the mat to sleep safe.");
           }
-        } else props.say("Tap USE near a coconut to eat. Tap USE on the mat to rest.");
+        } else props.say(props.clock.phase === "night"
+          ? "Monsters out. Go to the fire, or tap USE on the mat to sleep."
+          : "Tap USE near a coconut to eat. At night tap USE on the mat to sleep.");
       }
-    } else if (step === "clarkWalk" && dist2d(p.x, p.z, 0, -21.5) < 3) {
-      props.go("tour", "Clark: Quick tour. Kitchen first.");
+    } else if (step === "clarkWalk" && dist2d(p.x, p.z, 0, -22.6) < 3.2) {
+      if (!s.clarkTold) {
+        s.clarkTold = true; props.onClarkArrive();
+        props.say("Clark's house. You swam here. Tour is the next part.", 6500);
+      }
     } else if (step === "tour") {
       const clarkTarget: [number, number] = props.tourPhase === 0 ? [-5, -3.2] : [5, -2.2];
       if (clarkRef.current) {
@@ -604,9 +724,14 @@ function Scene(props: SceneProps) {
         <OceanIsland />
         <group ref={vehicle} scale={0.72}><PlaneModel /></group>
       </>)}
-      {(step === "swim" || step === "survive" || step === "clarkWalk" || step === "annaSister") && (
-        <Island step={step} day={props.day} ateToday={props.ateToday} />
-      )}
+      {(step === "swim" || step === "survive" || step === "clarkWalk" || step === "annaSister") && (<>
+        <Island step={step} day={props.day} ateToday={props.ateToday} clock={props.clock} />
+        {step === "survive" && props.clock.phase === "night" && ([[-13, 0, -10], [13, 0, -9], [0, 0, -15]] as [number, number, number][]).map((pos, i) => (
+          <group key={i} ref={(g) => { monsterRefs.current[i] = g; }} position={pos} scale={1.3}>
+            <AnnaMonster position={[0, 0, 0]} />
+          </group>
+        ))}
+      </>)}
       {(step === "tour" || step === "annaMonster") && (
         <ClarkInterior step={step} tourPhase={props.tourPhase} clarkRef={clarkRef} />
       )}
@@ -714,7 +839,11 @@ function OceanIsland() {
   );
 }
 
-function Island({ step, day, ateToday = false }: { step: Step; day: number; ateToday?: boolean }) {
+function Island({ step, day, ateToday = false, clock }: { step: Step; day: number; ateToday?: boolean; clock?: ClockState }) {
+  const night = step === "survive" && clock?.phase === "night";
+  const progress = clock ? 1 - clock.secondsLeft / (clock.phase === "day" ? DAY_SECONDS : NIGHT_SECONDS) : 0;
+  const sunX = -26 + progress * 52;
+  const sunY = 7 + Math.sin(progress * Math.PI) * 15;
   return (
     <group>
       <mesh position={[0, -0.35, 16]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -724,6 +853,25 @@ function Island({ step, day, ateToday = false }: { step: Step; day: number; ateT
       <mesh position={[0, 0.16, -4]} receiveShadow><cylinderGeometry args={[15, 17, 0.35, 40]} />
         <meshStandardMaterial color="#4ade80" roughness={1} /></mesh>
       <Sign text="CIDER ISLAND" position={[-6.5, 3.4, -12]} width={9} />
+      {step === "survive" && !night && (
+        <group position={[sunX, sunY, -46]}>
+          <mesh><sphereGeometry args={[2.6, 20, 16]} />
+            <meshStandardMaterial color="#fde047" emissive="#eab308" emissiveIntensity={1.4} /></mesh>
+        </group>
+      )}
+      {night && (<>
+        <group position={[sunX, sunY, -46]}>
+          <mesh><sphereGeometry args={[2.1, 20, 16]} />
+            <meshStandardMaterial color="#f8fafc" emissive="#cbd5e1" emissiveIntensity={0.9} /></mesh>
+          <mesh position={[0.9, 0.35, 0.6]}><sphereGeometry args={[1.75, 18, 14]} />
+            <meshStandardMaterial color="#172554" /></mesh>
+        </group>
+        {Array.from({ length: 42 }, (_, i) => (
+          <mesh key={i} position={[-38 + ((i * 37) % 76), 13 + ((i * 23) % 18), -48]}>
+            <sphereGeometry args={[0.14, 6, 6]} />
+            <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={1.2} /></mesh>
+        ))}
+      </>)}
       {COCONUTS.map(([x, z], i) => (
         <group key={i}>
           <PalmTree position={[x, 0.2, z]} scale={1 + (i % 3) * 0.14} />
@@ -747,7 +895,18 @@ function Island({ step, day, ateToday = false }: { step: Step; day: number; ateT
       {(step === "survive" || step === "clarkWalk") && (<>
         <mesh position={[5, 0.32, 6]} receiveShadow><boxGeometry args={[2.6, 0.18, 1.6]} />
           <meshStandardMaterial color="#7c3aed" /></mesh>
-        <Sign text={`DAY ${day} SLEEP`} position={[5, 1.8, 7.6]} width={4.4} />
+        <Sign text={night ? `NIGHT ${day} SLEEP` : `DAY ${day} SLEEP`} position={[5, 1.8, 7.6]} width={4.4} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.38, 6.5]}>
+          <ringGeometry args={[4.4, 4.75, 40]} />
+          <meshStandardMaterial color={night ? "#fbbf24" : "#ffffff"} emissive="#f59e0b" emissiveIntensity={night ? 0.9 : 0.25} /></mesh>
+        {night && (<>
+          <pointLight position={[-5, 2.2, 7]} color="#fb923c" intensity={42} distance={17} />
+          <mesh position={[-5, 7, 7]}><cylinderGeometry args={[0.55, 0.9, 14, 12]} />
+            <meshStandardMaterial color="#fbbf24" emissive="#f59e0b" emissiveIntensity={1.1} transparent opacity={0.4} /></mesh>
+          <mesh position={[5, 7, 6]}><cylinderGeometry args={[0.45, 0.75, 14, 12]} />
+            <meshStandardMaterial color="#a78bfa" emissive="#7c3aed" emissiveIntensity={1} transparent opacity={0.35} /></mesh>
+        </>)}
+        <Sign text="SAFE FIRE" position={[-5, 2.6, 8.6]} width={3.6} bg="#ffedd5" color="#9a3412" />
         <mesh position={[-5, 0.45, 7]} castShadow><cylinderGeometry args={[0.8, 1, 0.7, 10]} />
           <meshStandardMaterial color="#78716c" /></mesh>
         <mesh position={[-5, 1.05, 7]}><coneGeometry args={[0.55, 0.9, 10]} />
@@ -757,7 +916,15 @@ function Island({ step, day, ateToday = false }: { step: Step; day: number; ateT
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.22, -15]} receiveShadow><planeGeometry args={[4, 18]} />
           <meshStandardMaterial color="#d6a35c" /></mesh>
         <House position={[0, 0, -27]} wall="#ffedd5" roof="#9a3412" width={12} depth={8} />
+        <Person position={[2.2, 0, -22.4]} shirt="#16a34a" hair="#451a03" scale={1.1} />
+        <Sign text="CLARK" position={[2.2, 2.9, -22.2]} width={3.2} />
         <Sign text="CLARK'S HOUSE" position={[0, 5.4, -22.8]} width={8} />
+        <Sign text="SWIM TO CLARK'S HOUSE" position={[0, 3.4, -13]} width={9} bg="#e0f2fe" color="#075985" />
+        {[-15.5, -18, -20.5].map((z) => (
+          <mesh key={z} position={[0, 0.18, z]} rotation={[-Math.PI / 2, 0, Math.PI]}>
+            <coneGeometry args={[0.8, 1.6, 3]} />
+            <meshStandardMaterial color="#fef08a" emissive="#eab308" emissiveIntensity={0.8} /></mesh>
+        ))}
       </>)}
       {step === "annaSister" && (<>
         <Person position={[2.5, 0.2, 4]} shirt="#ec4899" hair="#78350f" dress />

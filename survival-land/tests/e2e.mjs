@@ -23,7 +23,7 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end("nf"); }
 });
 await new Promise((r) => server.listen(0, r));
-const base = `http://127.0.0.1:${server.address().port}/?v=2`;
+const base = `http://127.0.0.1:${server.address().port}/?v=3`;
 const exe = ["/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
   "/usr/bin/chromium", "/usr/bin/google-chrome"].find((c) => existsSync(c));
 const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}),
@@ -243,10 +243,53 @@ await page.waitForTimeout(700);
 await tapButton("USE");
 await page.waitForTimeout(400);
 s = await state();
-check("eat coconut day 1", s.objective.includes("Explore the island"), s.objective);
-await shot("07-island-explore.png");
+check("eat coconut day 1", s.objective.includes("Explore before night"), s.objective);
+await shot("07-island-day-hud.png");
+{
+  const hud = await page.textContent("body");
+  check("day hud minutes", hud.includes("Day 1 of 5 / Night 1 of 5") && hud.includes("Daytime") && hud.includes("Night next 1:00 - monsters come"), hud.slice(0, 300));
+  const t0 = (await state()).secondsLeft;
+  await page.waitForTimeout(2300);
+  const t1 = (await state()).secondsLeft;
+  check("daytime timer counts", t1 < t0, `${t0} -> ${t1}`);
+  // Jump clock near nightfall (debug), real tick crosses into night.
+  await page.evaluate(() => window.__SL.setClock("day", 2));
+  await page.waitForFunction(() => window.__SL.getState().phase === "night", null, { timeout: 15000 });
+  await page.waitForTimeout(900);
+  s = await state();
+  const nightHud = await page.textContent("body");
+  check("night monsters spawn", s.monsters.length === 3 && s.objective.includes("Night 1 of 5") && nightHud.includes("monsters out"), JSON.stringify(s.monsters));
+  await shot("08-island-night-monsters.png");
+  const m0 = s.monsters.map((m) => ({ ...m }));
+  await page.waitForTimeout(1600);
+  const m1 = (await state()).monsters;
+  check("monsters chase", m1.some((m, i) => Math.hypot(m.x - m0[i].x, m.z - m0[i].z) > 0.4));
+  // Sleep on mat at night -> Day 2 dawn.
+  await driveTo(5, 6, { radius: 1.8 });
+  await tapButton("USE");
+  await page.waitForFunction(() => window.__SL.getState().day === 2 && window.__SL.getState().phase === "day", null, { timeout: 15000 });
+  s = await state();
+  check("sleep advances day 2", s.day === 2 && s.phase === "day" && s.secondsLeft > 100, `${s.day} ${s.phase} ${s.secondsLeft}`);
+  await shot("09-day2-dawn.png");
+  // Fast-forward nights 2-5 via debug clock + real sleep taps.
+  for (const day of [2, 3, 4, 5]) {
+    await page.evaluate((d) => { window.__SL.setDay(d); window.__SL.setClock("night", 55); }, day);
+    await page.waitForTimeout(700);
+    await driveTo(5, 6, { radius: 1.8 });
+    await tapButton("USE");
+    await page.waitForTimeout(900);
+  }
+  s = await state();
+  check("after night 5 swim to Clark", s.step === "clarkWalk" && s.objective.includes("Swim to Clark"), `${s.step} ${s.objective}`);
+  await shot("10-swim-to-clark.png");
+  await driveTo(0, -21, { radius: 1.6, ms: 120000 });
+  await page.waitForTimeout(800);
+  s = await state();
+  check("clark house arrival by swimming", s.clarkArrived === true && s.objective.includes("You made it"), s.objective);
+  await shot("11-clark-arrival.png");
+}
 check("save persisted", await page.evaluate(() =>
-  JSON.parse(localStorage.getItem("survival-land-v1")).step === "survive"));
+  JSON.parse(localStorage.getItem("survival-land-v1")).step === "clarkWalk"));
 check("zero console errors", errors.length === 0, errors.join(" | ").slice(0, 400));
 
 await browser.close();

@@ -19,7 +19,7 @@ export interface SaveState {
 }
 
 export const SAVE_KEY = "survival-land-v1";
-export const BUILD_VERSION = 2;
+export const BUILD_VERSION = 3;
 
 export const OBJECTIVES: Record<Step, string> = {
   airport: "Go to Terminal 3",
@@ -47,7 +47,7 @@ export function loadSave(): SaveState {
       "annaMonster", "annaSister", "maze", "diamond", "car", "home", "done"];
     const parsedStep = steps.includes(parsed.step as Step) ? (parsed.step as Step) : "airport";
     // Part 1 scope (Bujji Dec 27): later steps build after his playtest.
-    const part1Steps: Step[] = ["airport", "plane", "swim", "survive"];
+    const part1Steps: Step[] = ["airport", "plane", "swim", "survive", "clarkWalk"];
     return {
       schemaVersion: 1,
       step: part1Steps.includes(parsedStep) ? parsedStep : "survive",
@@ -86,4 +86,5 @@ export const world = {
   anna: { x: 0, z: 0 },
   speed: 0,
   heading: 0,
+  monsters: [] as { x: number; z: number }[],
 };

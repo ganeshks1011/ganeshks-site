@@ -10,3 +10,8 @@ Root causes: drag-look only on top-right 55%x62% patch and flight camera ignored
 Fixes: full-screen raw-touch drag look (HUD pointer-events none, joystick/buttons on top), pitch in flight camera, strong climb/dive with nose pitch + camera altitude lag, joystick UP/DOWN pills, stacked UP-over-DOWN hold buttons, big JUMP (airport/swim splash hop/island, grounded only) + big USE always in Part 1 (terminal door, swim splash, coconut/mat).
 Reviewer round: flight 4/10, swim 6/10. Applied: UP above DOWN spatially, dark-pill joystick labels knob cannot cover, shorter banner, plane shrunk 0.72 + camera back, buttons 98px darker with text shadow. Rejected with reason: remove UP/DOWN buttons or hide swim JUMP/USE — Bujji explicitly asked for up/down help, jump, and a USE button; buttons are alternatives, never required together (GAS+joystick is the two-thumb path). Remaining P1: swim character reads standing, sign partly blocked, palm geometry — next visual pass, not controls.
 External Gemini/ChatGPT review did not run.
+
+## Day/night v3 review (Dec 27 2026)
+Round 1: day 6/10, night 5/10, swim 3/10, arrival 4/10. P0s: duplicated/conflicting timers, stale toast, safe fire/mat not findable, swim not visible, Clark absent.
+Fixes: shorter objective, Daytime now/next + Night now/next (both minutes kept, Bujji asked), progress bar, banner cleared on step change, fire/mat light pillars + safe ring, bigger monsters, Clark person+sign at door, swim spawn nearer shore, MAT/CLARK guide arrow HUD.
+Round 2: 6/10, objective/minutes/progress/monsters fixed; safe spot still not findable facing away -> guide arrow added after. External Gemini/ChatGPT did not run.
