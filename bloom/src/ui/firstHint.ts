@@ -87,7 +87,7 @@ function place(ctx: BloomContext, cell: Cell): void {
   ring.style.height = `${ringSize}px`;
   ring.style.left = `${sx}px`;
   ring.style.top = `${sy}px`;
-  const copy = `Tap the circled ripe ${glossOf(cell.crop).toLowerCase()}`;
+  const copy = `Tap to harvest the ${glossOf(cell.crop).toLowerCase()}`;
   if (hint.textContent !== copy) {
     hint.textContent = copy;
     hintSize = { width: hint.offsetWidth || 220,

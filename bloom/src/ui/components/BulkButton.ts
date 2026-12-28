@@ -14,7 +14,8 @@ export function updateBulkButton(root: HTMLElement, props: BulkButtonProps): voi
     (root as HTMLButtonElement).tabIndex = 0;
   }
   if (props.visible) {
-    const html = iconHTML(props.icon, 30) + `<span class="bulkAll">${props.label}</span>`;
+    const html = `<span class="toolArt">${iconHTML(props.icon, 28)}</span>` +
+      `<span class="toolLabel">${props.label}</span>`;
     if (root.dataset.html !== html) { root.dataset.html = html; root.innerHTML = html; }
     root.setAttribute("aria-label", props.ariaLabel);
   }

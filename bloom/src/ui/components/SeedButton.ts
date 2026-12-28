@@ -5,8 +5,9 @@ export function updateSeedButton(root: HTMLElement, props: SeedButtonProps): voi
   const key = `${props.sprite}|${props.costLabel}`;
   if (root.dataset.seedKey !== key) {
     root.dataset.seedKey = key;
-    root.innerHTML = iconHTML(props.sprite, 38) +
-      `<span class="costBadge">${props.costLabel}</span>`;
+    root.innerHTML = `<span class="toolArt">${iconHTML(props.sprite, 30)}</span>` +
+      `<span class="toolLabel">Seed</span><span class="toolSub">pick seed</span>` +
+      `<span class="costBadge" aria-hidden="true">${props.costLabel === "FREE" ? "Free" : iconHTML("coin", 12, true) + props.costLabel}</span>`;
   }
   root.setAttribute("aria-label",
     `Choose seed, ${props.name}, ${props.costLabel === "FREE" ? "free" : props.costLabel + " coins"}`);

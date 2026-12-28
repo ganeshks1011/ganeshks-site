@@ -69,18 +69,18 @@ ctx.buildPicker = function buildPicker(){
  let unlocked=keys.filter((k?: any)=>ctx.isUnlocked(k));
  let nextLocked=keys.filter((k?: any)=>!ctx.isUnlocked(k));
  const expanded=true;ctx.pickerExpanded=true;
- const tabs: any=[['foryou','Can plant'],...PLANT_GROUPS.map(([g,label]: any)=>[g,label])];
+ const tabs: any=[['foryou','For you'],...PLANT_GROUPS.map(([g,label]: any)=>[g,label])];
  const nm=ctx.nextMilestone();
  const nmTitle=nm?nm.title:'Grand Festival';
  const pct=nm?Math.min(100,Math.round(ctx.S.cells.length/nm.land*100)):100;
  ctx.picker.classList.toggle('short',!expanded);
- ctx.picker.innerHTML='<div class="handle"></div><div class="pickerHead"><b>Seeds</b><span class="headIcons">'+
+ ctx.picker.innerHTML='<div class="handle"></div><div class="pickerHead"><b>Seeds</b><span class="pickerUnits">'+iconHTML('coin',14,true)+' cost \u2192 sell/harvest \u00b7 lock = plots</span><span class="headIcons">'+
   (expanded?'<button class="iconToggle searchToggle" type="button" aria-label="Search seeds">'+ctx.svgIcon('search',21)+'</button>'+
    '<button class="iconToggle filterToggle" type="button" aria-label="Filter seeds">'+ctx.svgIcon('filter',20)+'<span class="dot"></span></button>':'')+
   '<button class="pickerClose" aria-label="Close">×</button></span></div>'+
   (expanded
    ?'<div class="groupTabs" role="tablist">'+tabs.map(([g,label]: any)=>
-     '<button class="groupTab'+(g===ctx.pickerGroup?' sel':'')+'" data-group="'+g+'" role="tab" aria-label="'+label+'" title="'+label+'"><span class="icwrap">'+iconHTML(ctx.GROUP_ICON[g],26)+'</span></button>').join('')+'</div>'+
+     '<button class="groupTab'+(g===ctx.pickerGroup?' sel':'')+'" data-group="'+g+'" role="tab" aria-label="'+label+' seeds"><span class="icwrap">'+iconHTML(ctx.GROUP_ICON[g],24)+'</span><span class="tabLabel">'+label+'</span></button>').join('')+'</div>'+
     '<div class="pickerTools"><input class="seedSearch" placeholder="Search" aria-label="Search seeds">'+
     '<select class="seedFilter" aria-label="Filter seeds">'+
     '<option value="unlocked">Unlocked</option><option value="all">All</option>'+
@@ -121,8 +121,8 @@ ctx.buildPicker = function buildPicker(){
    (!chk.ok&&!isLocked?', '+chk.reason:'');
   const stateClass='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(ctx.S.coins<ctx.seedCost(k)?' poor':'')))+(k===ctx.S.currentSeed?' current':'');
   const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
-  const metaHTML=(isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+'</span>'
-     :iconHTML('coin',12,true)+'<span class="priceTxt">'+ctx.seedCost(k)+'\u2192'+ctx.sellPriceFor(k)+'</span>'+ctx.timeIcon(c)+
+  const metaHTML=(isLocked?iconHTML('lock',16,true)+'<span>'+c.unlock+' plots</span>'
+     :iconHTML('coin',12,true)+'<span class="priceTxt">'+ctx.seedCost(k)+'\u2192'+ctx.sellPriceFor(k)+' \u00d7'+c.harvests+'</span>'+
       (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
       (!chk.ok&&!isLocked?'<span class="needWord">'+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'channel':'soil')+'</span>':''));
   const showDetail=()=>{const d=ctx.picker.querySelector('.seedDetail');if(!d)return;
@@ -132,14 +132,14 @@ ctx.buildPicker = function buildPicker(){
    const canAct=!isLocked&&chk.ok&&ctx.S.coins>=ctx.seedCost(k);
    const pred=isLocked?ctx.predecessors(k):[],grown=ctx.grownSet();
    renderSeedDetail(d,{sprite:c.sprite,name:displayName(k),priceHTML:ctx.priceLine(k),
-    metaHTML:ctx.timeIcon(c)+' '+growLabel(c)+' '+ctx.condIcon(c)+' '+COND_FILTER[c.cond]+
-     (needs?' '+ctx.needIcon(c):'')+(animal?' '+iconHTML('animal_'+animal.kind+'_idle',22,true):''),
+    metaHTML:'Ready in '+growLabel(c)+'<span class="detailChips"><span class="detailChip">'+ctx.condIcon(c)+' '+COND_SHORT[c.cond]+' \u00b7 faster there</span>'+
+     (animal?'<span class="detailChip">'+iconHTML('animal_'+animal.kind+'_idle',20,true)+' Attracts '+animal.name.toLowerCase()+'</span>':'')+'</span>',
     extraHTML:(needs?'<br>'+needs:'')+
      (isLocked?'<br>'+iconHTML('lock',18,true)+' Unlocks: '+ctx.unlockReason(k).replace(displayName(k)+' \u00b7 ','').replace(CROPS[k].name+' \u00b7 ',''):'')+
      (!chk.ok&&!isLocked?' \u00b7 '+chk.reason:'')+
      (pred.length?'<br>'+pred.map((x?: any)=>'<span style="display:inline-block;vertical-align:-6px;'+(grown.has(x)?'':'filter:grayscale(1);opacity:.45')+'">'+iconHTML(CROPS[x].sprite,26)+'</span>'+(grown.has(x)?'\u2713':'')).join(' '):''),
     favourite:fav,canAct,
-    actionLabel:canAct?(cell&&cell.stage==='resting'&&cell.crop!==k?'Replace':'Plant')
+    actionLabel:canAct?(cell&&cell.stage==='resting'&&cell.crop!==k?'Replace':'Plant on soil')
      :isLocked?(pred.find((x?: any)=>!grown.has(x))?'Grow':'See unlock')
      :!chk.ok?'Needs '+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'soil by channel':'soil')
      :'Need coins'},
@@ -150,7 +150,7 @@ ctx.buildPicker = function buildPicker(){
      if(isLocked){const next=pred.find((x?: any)=>!grown.has(x)&&ctx.isUnlocked(x));
       if(next){const card=grid.querySelector('.seedCard[data-key="'+next+'"]');
        if(card){ctx.pickerGroup='foryou';applyFilter();card._showDetail();
-        card.scrollIntoView({block:'nearest'});return}}
+        grid.scrollTo({top:Math.max(0,card.offsetTop-grid.clientHeight+120)});return}}
       ctx.hidePicker();ctx.showLevel();return}
      if(!chk.ok){ctx.toast(chk.reason);return}
      ctx.toast(c.name+' \u00b7 '+ctx.seedCost(k)+' coins','coin')}})};
@@ -296,11 +296,11 @@ ctx.buildPicker = function buildPicker(){
     (!chk.ok&&!isLocked?', '+chk.reason:'');
    if(b.getAttribute('aria-label')!==aria)b.setAttribute('aria-label',aria);
    const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
-   const meta=isLocked?iconHTML('lock',18,true)+'<span>'+c.unlock+'</span>'
-    :iconHTML('coin',12,true)+'<span class="priceTxt">'+seedOf(k)+'\u2192'+sellOf(k)+'</span>'+ctx.timeIcon(c)+
+   const meta=isLocked?iconHTML('lock',16,true)+'<span>'+c.unlock+' plots</span>'
+    :iconHTML('coin',12,true)+'<span class="priceTxt">'+seedOf(k)+'\u2192'+sellOf(k)+' \u00d7'+c.harvests+'</span>'+
      (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
      (!chk.ok&&!isLocked?'<span style="color:#c73e1d">\u2715</span>':'')+
-     (offer&&offer.crop===k?'<span class="marketBadge">'+(offer.kind==='discount'?'\u2193':'\u2191')+'</span>':'');
+     (offer&&offer.crop===k?'<span class="marketBadge">'+(offer.kind==='discount'?'sale':'bonus')+'</span>':'');
    const mr=b._mr||(b._mr=b.querySelector('.metaRow'));
    if(mr&&mr._html!==meta){mr._html=meta;mr.innerHTML=meta}});
   applyFilter();

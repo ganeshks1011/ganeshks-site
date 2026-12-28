@@ -7,10 +7,10 @@ export interface ModeBeltProps {
   sowLabel: string; waterLabel: string; harvestLabel: string;
   otherEmpty?: { count: number; kind: "pond" | "soil" };
 }
-const MODES: { mode: BoyMode; icon: string; label: string }[] = [
-  { mode: "sow", icon: "sakura_sprout", label: "Sow" },
-  { mode: "water", icon: "droplet", label: "Water" },
-  { mode: "harvest", icon: "basket", label: "Harvest" },
+const MODES: { mode: BoyMode; icon: string; label: string; sub: string }[] = [
+  { mode: "sow", icon: "sakura_sprout", label: "Plant", sub: "tap soil" },
+  { mode: "water", icon: "droplet", label: "Water", sub: "tap droplet" },
+  { mode: "harvest", icon: "basket", label: "Harvest", sub: "tap ripe" },
 ];
 export function updateModeBelt(root: HTMLElement, props: ModeBeltProps): void {
   const labels = { sow: props.sowLabel, water: props.waterLabel, harvest: props.harvestLabel };
@@ -46,9 +46,10 @@ export function createModeBelt(
   element.dataset.component = "ModeBelt";
   element.setAttribute("role", "group");
   element.setAttribute("aria-label", "Boy tool");
-  element.innerHTML = MODES.map(({ mode, icon, label }) =>
+  element.innerHTML = MODES.map(({ mode, icon, label, sub }) =>
     `<button type="button" class="modeBtn" data-mode="${mode}" aria-label="${label}">` +
-    `<span class="modeIcon">${iconHTML(icon, 32)}</span><span class="badge"></span>` +
+    `<span class="modeIcon">${iconHTML(icon, 30)}</span>` +
+    `<span class="toolLabel">${label}</span><span class="toolSub">${sub}</span><span class="badge"></span>` +
     (mode === "sow" ? `<span class="badge pondBadge" style="display:none"></span>` : "") +
     `</button>`).join("");
   const onClick = (event: Event) => {

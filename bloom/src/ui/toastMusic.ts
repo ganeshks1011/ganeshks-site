@@ -14,6 +14,11 @@ import { startFirstHint, stopFirstHint } from "./firstHint";
 export function registerToastMusic(ctx: BloomContext): void {
 ctx.toastIcon = function toastIcon(t?: any){return toastIconFor(t)};
 ctx.showToastNow = function showToastNow(t?: any,icon?: any,aria?: any,holdMs?: any){
+ const openSheet=document.querySelector<HTMLElement>('.sheet.open');
+ if(openSheet){const slot=openSheet.querySelector<HTMLElement>('#menuNote,#postcardLinkText,#installHint')||openSheet.querySelector<HTMLElement>('.sheetFeedback');
+  if(slot){slot.textContent=t;openSheet.scrollTo({top:Math.max(0,slot.offsetTop-openSheet.clientHeight+120),behavior:'smooth'})}
+  ctx.toastBusy=true;ctx.toastLastText=t;ctx.toastLastAt=Date.now();
+  clearTimeout(ctx.toastHideTimer);ctx.toastHideTimer=setTimeout(ctx.hideToast,holdMs||2200);return}
  const e=(document.getElementById('toast') as any);
  updateToast(e,{text:t,icon:icon||ctx.toastIcon(t),ariaLabel:aria||t,shown:true});
  ctx.toastBusy=true;
@@ -56,7 +61,7 @@ ctx.actionToast = function actionToast(kind?: any,n?: any,coins?: any,detail?: a
  ctx.showToastNow(text,ctx.aggIcon(ctx.toastAgg),null,2000)};
 ctx.toast = function toast(t?: any,icon?: any,aria?: any,opts?: any){
  const pri=(opts&&opts.priority)||toastPriority(t),now=Date.now();
- if(pri==='low'){
+ if(pri==='low'){if(document.body.classList.contains('sheet-open'))return;
   if(ctx.toastBusy&&now<ctx.toastLockUntil)return; // never interrupt, never queue stale
   if(ctx.toastAgg&&now-ctx.toastAgg.lastAt<2600){
    if(/ripe/i.test(t))ctx.actionToast('ripe',1,0,t);return} // animal notes drop, never fold as ripe
@@ -80,7 +85,7 @@ ctx.toast = function toast(t?: any,icon?: any,aria?: any,opts?: any){
  ctx.toastAgg=null;ctx.toastLockUntil=0;
  ctx.showToastNow(t,icon,aria,2200)};
 ctx.hint = function hint(t?: any,queuedAt?: any){const e=(document.getElementById('hint') as any),seq=++ctx.hintSeq;
- t=String(t).replace(/^Tap sign\b/,'Tap BUY PLOT sign');e.textContent=t;
+ t=String(t).replace(/^Tap sign\b/,'Tap Buy plot sign');e.textContent=t;
  if(ctx.toastBusy){clearTimeout(e._t);const since=queuedAt||Date.now();
   e._t=setTimeout(()=>{if(seq===ctx.hintSeq&&Date.now()-since<2600)ctx.hint(t,since)},900);return}
  e.style.opacity=1;clearTimeout(e._t);
@@ -97,7 +102,7 @@ ctx.syncMusicUI = function syncMusicUI(){const b=(document.getElementById('music
   const sl=(document.getElementById('musicSlash') as any);if(sl)sl.style.display=ctx.musicOn?'none':'';
   b.style.opacity=ctx.musicOn?'1':'.55'}
  const m=(document.getElementById('musicMenuBtn') as any);
- if(m){m.textContent='Music \u00b7 '+(ctx.musicOn?'On':'Off');
+ if(m){const label=m.querySelector('.menuLabel');(label||m).textContent='Music \u00b7 '+(ctx.musicOn?'On':'Off');
   m.setAttribute('aria-pressed',ctx.musicOn?'true':'false')}};
 ctx.setMusic = function setMusic(on?: any){ctx.musicOn=on;ctx.music.setOn(on);
  ctx.syncMusicUI()};

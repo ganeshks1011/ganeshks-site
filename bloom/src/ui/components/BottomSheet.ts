@@ -101,6 +101,13 @@ export class SheetController {
     private onClose: () => void,
   ) {
     this.sheets.filter(Boolean).forEach((el) => {
+      if (!el.querySelector(":scope > .sheetFeedback")) {
+        const slot = document.createElement("p");
+        slot.className = "sheetFeedback";
+        slot.setAttribute("role", "status");
+        const head = el.querySelector(":scope > .sheetHead");
+        if (head) head.after(slot); else el.prepend(slot);
+      }
       if (!el.querySelector(":scope > .handle")) {
         const handle = document.createElement("div");
         handle.className = "handle";

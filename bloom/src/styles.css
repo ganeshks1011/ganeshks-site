@@ -802,3 +802,138 @@ body.first-hint .bulkBtn{display:none!important}
 #picker .groupTab{height:44px}
 #picker .seedDetail{padding:10px 12px}
 #picker{height:72dvh;max-height:72dvh}
+
+/* P1 ambiguity/text/spacing pass: one token recipe. */
+:root{--gutter:16px;--gap:8px;--card-gap:12px;--section:20px;--btn-h:52px;--touch:44px;--r-sheet:24px;--r-card:16px;--r-btn:14px;--line:#d8c49a}
+.sheet{border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding-left:var(--gutter);padding-right:var(--gutter)}
+#picker{border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding-left:var(--gutter);padding-right:var(--gutter)}
+.xbtn,#picker .pickerClose,.pickerHead .iconToggle{width:var(--touch);height:var(--touch);min-height:var(--touch);flex:0 0 var(--touch);border-radius:var(--r-btn);background:#e8d5ae;color:#5d4a33;box-shadow:inset 0 0 0 2px #b49b78}
+#bottom button{min-height:72px;border-radius:var(--r-card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 2px 6px}
+#seedsBtn{flex:0 0 72px}
+.modeBtn .modeIcon{height:34px}
+.toolArt{display:flex;align-items:center;justify-content:center;height:34px;line-height:0}
+.toolLabel{display:block;font-size:11px;line-height:1.1;font-weight:900;letter-spacing:.01em;color:#f6e5bd}
+#bottom button.sel .toolLabel{color:#fff}
+.badge{top:-6px;right:-6px;min-width:24px;height:24px;line-height:20px;background:#c73e1d;color:#fff}
+.modeBtn[data-mode="water"] .badge{background:#276c7b}
+.modeBtn[data-mode="harvest"] .badge{background:#b07d1e}
+.costBadge{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#e9b842;color:#35241f;border:2px solid #1f150f;font-size:12px;font-weight:900;line-height:20px;text-align:center;z-index:2}
+.bulkBtn .bulkAll{position:static;background:none;border:0;box-shadow:none;color:#f6e5bd;font-size:11px;padding:0}
+.pickerHead{gap:var(--gap)}
+.pickerUnits{display:flex;align-items:center;gap:4px;margin-right:auto;font-size:12px;font-weight:800;color:#5d4a33;white-space:nowrap}
+#picker .groupTab{height:52px;border-radius:var(--r-btn);gap:1px}
+#picker .groupTab .tabLabel{font-size:10px;line-height:1;font-weight:900;white-space:nowrap}
+#picker .groupTab.sel{outline:2px solid #e9b842;outline-offset:-2px}
+#picker .seedCard{border-radius:var(--r-card);padding-top:10px}
+#picker .seedCard .badgeTL,#picker .seedCard .badgeTR{width:26px;height:26px;top:5px}
+#picker .seedCard .badgeTL{left:5px}#picker .seedCard .badgeTR{right:5px}
+#picker .seedCard .metaRow{font-size:12.5px;gap:3px;color:#5d3a1e}
+#picker .seedCard.locked .metaRow{color:#4a3826}
+#picker .seedDetail{border-radius:var(--r-card);padding:12px}
+#picker .seedDetail .dText{font-size:13.5px;line-height:1.45}
+.menuGrid{gap:10px}
+#menuSheet .menuGrid .ghostbtn{min-height:56px!important;border-radius:var(--r-btn);gap:10px;padding:0 14px}
+#menuSheet .menuGrid .ghostbtn .mIcon{flex:0 0 32px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;overflow:visible;color:#405535}
+#menuSheet .menuHead{margin:var(--section) 0 2px;font-size:12px}
+.tomRows{gap:10px}
+.tomRow{width:100%;min-height:72px;padding:10px 14px;gap:12px;border-radius:var(--r-card);text-align:left;cursor:pointer;font:inherit;display:flex;align-items:center}
+.tomRow .tIcon{flex:0 0 36px;display:grid;place-items:center;line-height:0}
+.tomText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tomText b{font-size:16px;line-height:1.2}
+.tomText small{font-size:12.5px;line-height:1.25;color:#5d4a33;font-weight:700}
+.tomBar{display:block;height:5px;border-radius:999px;background:#e8d5ae;overflow:hidden;margin-top:4px}
+.tomBar i{display:block;height:100%;border-radius:999px;background:#7ba23f}
+.tomReward{flex:0 0 auto;display:flex;align-items:center;gap:4px;background:#fff3cf;border:2px solid #e9b842;border-radius:999px;padding:5px 9px;font-size:12.5px;font-weight:900;color:#5d3a1e;white-space:nowrap}
+.tomChev{flex:0 0 auto;color:#8a7558;font-size:20px}
+.seal{border-radius:var(--r-card);min-height:118px}
+.seal small{font-size:12px;line-height:1.3}
+.stone{border-radius:var(--r-btn)}
+.stonePath{mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
+#tipPop{border-radius:var(--r-card);padding:12px;gap:10px}
+#tipPop .tipIcon{flex:0 0 40px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#405535}
+.tipActions{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
+#tipPop .tipOk{min-height:44px;border-radius:var(--r-btn)}
+#tipPop .tipSkip{position:static;min-height:36px;padding:6px 10px;border-radius:var(--r-btn);background:none;color:#5d4a33;text-shadow:none;font-size:12.5px;font-weight:900;cursor:pointer}
+.helpToolbar{gap:var(--gap);padding:8px;border-radius:var(--r-card)}
+.helpToolbar>span{border-radius:var(--r-btn);padding:7px 2px}
+.helpToolbar small{font-size:11px;color:#5d4a33;font-weight:700}
+.helpReplay{width:100%;min-height:48px;margin:12px 0 2px;border:2px solid #405535!important;border-radius:var(--r-btn);background:#fff8e6;color:#263b2c;font-weight:900}
+.helpLegend{gap:10px}
+.helpLegend>span{padding:12px;border-radius:var(--r-card);gap:10px;min-height:64px}
+.legendIcon{flex:0 0 32px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#405535;line-height:0}
+.helpLegend b{font-size:14.5px}
+.helpLegend small{font-size:12.5px}
+@media (max-width:380px){.pickerUnits{display:none}.tomReward{padding:4px 7px;font-size:11.5px}}
+#picker .groupTabs{overflow-x:auto;scrollbar-width:none}
+#picker .groupTab{flex:0 0 54px;width:54px}
+#picker .groupTab .tabLabel{font-size:9.5px}
+#bottom button{min-height:80px}
+.toolSub{display:block;font-size:10px;line-height:1.1;font-weight:800;color:#f6e5bd;opacity:.62}
+.costBadge{display:flex;align-items:center;gap:3px;min-width:38px;justify-content:center}
+.detailChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.detailChip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:4px 9px;border-radius:999px;background:#eef3df;border:1.5px solid #b9c99a;font-size:12px;font-weight:800;color:#405535}
+.tomBarRow{display:flex;align-items:center;gap:8px;margin-top:4px}
+.tomBarRow .tomBar{flex:1;margin-top:0}
+.tomCount{font-size:12px;font-weight:900;color:#5d4a33;white-space:nowrap}
+.tomReward.cost{background:#fff8e6;border-color:#b49b78;color:#5d3a1e}
+#tipPop .tipSkip{min-height:44px;min-width:84px;font-size:14px}
+.helpToolbar>span.sel{outline:none;border-color:#b49b78;background:#fff8e6}
+#picker .seedDetail{padding:10px 12px}
+.detailChips{margin-top:5px;flex-wrap:nowrap;overflow:hidden}
+.detailChip{min-height:24px;padding:2px 8px;font-size:11.5px;white-space:nowrap}
+#bottom>*{flex:1 1 0;min-width:0}
+#seedsBtn{flex:1 1 0}
+.pickerHead b{font-size:22px}
+.pickerUnits{font-size:11.5px}
+#picker .pickerHead .headIcons{flex:0 0 auto}
+#picker{max-height:80dvh}
+#picker .seedCard{height:92px;min-height:92px}
+#picker .seedDetail{margin-bottom:4px}
+
+/* Real iPhone b19 fixes: viewport lock, feedback above sheets,
+   tooltip actions never squeeze/cover menu, postcard heading. */
+html,body{overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%}
+#wrap{overscroll-behavior:none}
+#toast{z-index:95;top:calc(76px + env(safe-area-inset-top));max-width:min(92vw,440px)}
+body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top))}
+.sheetHead h3{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+#postcardTitle{white-space:normal;overflow:visible;text-overflow:clip}
+#postcardLinkText{overflow-wrap:anywhere;line-height:1.35}
+#tipPop{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;max-height:calc(100dvh - 24px);overflow-y:auto}
+#tipPop .tipText{min-width:0;overflow-wrap:anywhere}
+#tipPop .tipActions{grid-column:1/-1;display:flex;flex-direction:row;justify-content:flex-end;gap:8px}
+#tipPop .tipOk,#tipPop .tipSkip{min-height:44px;white-space:nowrap}
+#howToSheet{max-height:min(92dvh,calc(100dvh - env(safe-area-inset-top) - 8px))}
+#picker{height:80dvh;max-height:80dvh}
+#menuNote{position:sticky;bottom:0;z-index:4;background:#fff8e6;border:2px solid #405535;border-radius:14px;padding:10px 12px;font-weight:900;color:#263b2c;text-align:center}
+#menuNote:empty{display:none}
+#picker .seedDetail .dText{min-width:0;overflow:hidden}
+.detailChips{max-width:100%}
+.detailChip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* Reviewer P0/P1: one feedback home inside open sheet. */
+body.tip-open #hint{opacity:0!important}
+#tipPop .tipSkip{min-width:88px;min-height:48px;border:2px solid #b49b78;background:#fff8e6}
+body.sheet-open .hud{opacity:.35;pointer-events:none!important}
+body.sheet-open #toast{visibility:hidden;opacity:0!important}
+.sheetFeedback{display:none;margin:0 0 12px;padding:10px 12px;border:2px solid #405535;border-radius:14px;background:#eef6d8;color:#263b2c;font-weight:900;text-align:center}
+.sheetFeedback:not(:empty){display:block}
+#menuNote{position:static;scroll-margin-bottom:24px}
+#menuSheet{scroll-padding-bottom:32px;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+#howToSheet{height:calc(100dvh - env(safe-area-inset-top));max-height:calc(100dvh - env(safe-area-inset-top));scroll-padding-bottom:32px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 32px),transparent)}
+.helpToolbar small{font-size:13px}
+.helpToolbar>span.sel{border-color:transparent;background:#fff8e6;box-shadow:none}
+.iconbtn:focus:not(:focus-visible),.xbtn:focus:not(:focus-visible),#menuBtn:focus:not(:focus-visible){outline:none!important;box-shadow:0 3px 0 #1f150f}
+#postcardShareBtn{background:#405535;border-color:#263b2c}
+#postcardLinkText{min-height:24px}
+#howToSheet{-webkit-mask-image:none;mask-image:none;padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+.sheetHead{position:sticky;top:-22px;z-index:3;background:#f3e5c3;padding-top:8px}
+body.tip-open #bottom .badge{opacity:0}
+.tipTarget{outline:none!important;box-shadow:0 0 0 3px #fff8e6,0 0 0 6px #405535!important}
+#tipPop .tipOk{background:#405535;color:#fff8e6;border-color:#263b2c}
+.xbtn:focus,.iconbtn:focus{outline:none!important}
+.xbtn:focus-visible,.iconbtn:focus-visible{outline:3px solid #405535!important;outline-offset:2px}
+#howToSheet::after{content:"⌄";position:sticky;bottom:6px;display:block;width:36px;height:36px;margin:8px auto 0;border-radius:50%;background:#405535;color:#fff8e6;text-align:center;font-size:24px;line-height:32px;pointer-events:none}
+#postcardLinkText{flex-basis:100%;text-align:center}
+#menuNote{grid-column:1/-1}
+.sheetHead{top:-14px}

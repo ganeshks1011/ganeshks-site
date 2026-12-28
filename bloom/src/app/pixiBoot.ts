@@ -11,7 +11,7 @@ import {
   shouldSpeculativeLoad,
 } from "../assets";
 import { PIXI, Assets } from "../garden/pixi";
-import { CROPS } from "../plants/catalog";
+import { CROPS, displayName } from "../plants/catalog";
 import { makePixelSprites as makePixelSpritesInto } from "../characters/pixelSprites";
 import { GardenScene } from "../scenes/GardenScene";
 
@@ -180,7 +180,7 @@ ctx.assetsReady = null;
  setTimeout(()=>{if(!ctx.pixiReady&&!ctx.assetRetryPending())fallback()},15000)})();
 const growthTimer=setInterval(()=>{if(document.hidden)return;let changed=false;const now=Date.now();
  ctx.S.cells.forEach((c?: any)=>{if(c.stage==='sprout'&&c.ripeAt&&now>(c.plantedAt||c.ripeAt-CROPS[c.crop].grow)+(c.ripeAt-(c.plantedAt||c.ripeAt-CROPS[c.crop].grow))*.55){c.stage='young';changed=true}
-  if((c.stage==='young'||c.stage==='sprout')&&c.ripeAt&&now>c.ripeAt){c.stage='ripe';c.ripeSince=now;if(CROPS[c.crop].dayFlower)c.morningFine=true;changed=true;ctx.toast(CROPS[c.crop].name+' ripe',CROPS[c.crop].sprite,null,{priority:'low'});ctx.pluck(880);ctx.updateAnimalPresence(now,true)}});
+  if((c.stage==='young'||c.stage==='sprout')&&c.ripeAt&&now>c.ripeAt){c.stage='ripe';c.ripeSince=now;if(CROPS[c.crop].dayFlower)c.morningFine=true;changed=true;ctx.toast(displayName(c.crop)+' ripe',CROPS[c.crop].sprite,null,{priority:'low'});ctx.pluck(880);ctx.updateAnimalPresence(now,true)}});
  ctx.S.cells.forEach((c?: any)=>{if(c.crossAt&&now>=c.crossAt&&!c.crossDone){c.crossDone=true;ctx.S.packets=(ctx.S.packets||0)+1;changed=true;ctx.toast('+1','sakura_sprout','Seed packet')}});if(changed){ctx.save();ctx.draw()}},500);
   return { destroy: () => {
     clearInterval(growthTimer);

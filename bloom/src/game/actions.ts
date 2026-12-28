@@ -103,25 +103,52 @@ ctx.clampRipeAt = function clampRipeAt(){const now=Date.now();let changed=false;
 // names (PR-043) instead of guessing from the label text. The tuple
 // form stays for debug/discovery callers.
 const tomorrowRowObjects = function tomorrowRowObjects(){const growing=ctx.S.cells.filter((c?: any)=>c.stage==='sprout'||c.stage==='young');
- const ripeNow=ctx.S.cells.filter((c?: any)=>c.stage==='ripe').length;
- const soon=growing.filter((c?: any)=>c.ripeAt&&c.ripeAt-Date.now()<3600e3).length;
+ const ripeCells=ctx.S.cells.filter((c: {stage: string})=>c.stage==='ripe');
+ const ripeNow=ripeCells.length;
+ const soonCells=growing.filter((c: {ripeAt?: number})=>c.ripeAt&&c.ripeAt-Date.now()<3600e3);
+ const soon=soonCells.length;
  const tom=growing.filter((c?: any)=>c.ripeAt&&c.ripeAt-Date.now()>=3600e3&&c.ripeAt-Date.now()<36*3600e3).length;
  const later=growing.length-soon-tom;const nm=ctx.nextMilestone();const rows: any=[];
- if(ripeNow)rows.push({kind:'ripe',icon:'basket',label:'Harvest '+ripeNow+' ripe'});
- if(soon)rows.push({kind:'soon',icon:'basket',label:soon+' ripe soon'});
- if(tom)rows.push({kind:'tomorrow',icon:'basket',label:tom+' tomorrow'});
- if(later)rows.push({kind:'growing',icon:'sakura_sprout',label:later+' growing'});
- if(!growing.length&&!ripeNow)rows.push({kind:'plant',icon:'sakura_sprout',label:'Plant a seed'});
+ const coinValue=(cells: object[])=>cells.reduce((sum: number,c: object)=>sum+(ctx.sellValue?ctx.sellValue(c):0),0);
+ if(ripeNow)rows.push({kind:'ripe',icon:'basket',label:'Harvest '+ripeNow+' ripe plant'+(ripeNow===1?'':'s'),
+  detail:'Tap a ripe plant to sell it',reward:'Sell \u2248 +'+coinValue(ripeCells),count:ripeNow+' ready'});
+ if(soon)rows.push({kind:'soon',icon:'sakura_sprout',label:soon+' plant'+(soon===1?'':'s')+' ripe soon',
+  detail:'Ready within an hour',reward:'Sell \u2248 +'+coinValue(soonCells),count:soon+' soon'});
+ if(tom)rows.push({kind:'tomorrow',icon:'sakura_sprout',label:tom+' ripe tomorrow',
+  detail:'Come back tomorrow',reward:'Harvest then'});
+ if(later)rows.push({kind:'growing',icon:'sakura_sprout',label:later+' growing',
+  detail:'Water droplet plants to help them',reward:'Harvest later'});
+ if(!growing.length&&!ripeNow)rows.push({kind:'plant',icon:'sakura_sprout',label:'Plant a seed',
+  detail:'Wildflower is free',reward:'Start growing',progress:0});
  // Visiting is read-only: no buy/collect rows for someone else's garden.
- if(!ctx.visitMode){const p=ctx.price();
-  rows.push({kind:'plot',icon:'signpost',label:ctx.S.coins>=p?'Buy plot \u00b7 '+p+' coins':'Buy plot \u00b7 '+ctx.S.coins+'/'+p+' coins'})}
- if(nm)rows.push({kind:'milestone',icon:nm.icon||'kosumosu',label:nm.title+' in '+(nm.land-ctx.S.cells.length)+(nm.land-ctx.S.cells.length===1?' plot':' plots')});
+ if(!ctx.visitMode){const p=ctx.price(),have=ctx.S.coins,delta=Math.max(0,p-have);
+  rows.push({kind:'plot',icon:'signpost',
+   label:delta?'Buy 1 more plot':'Buy 1 plot',
+   detail:delta?have+' of '+p+' coins \u00b7 '+delta+' more':'Ready \u00b7 '+(have-p)+' left after',
+   reward:'Cost '+p,count:delta?have+'/'+p:'Ready',progress:Math.min(1,have/p)})}
+ if(nm){const delta=nm.land-ctx.S.cells.length;
+  rows.push({kind:'milestone',icon:nm.icon||'kosumosu',
+   label:'Own '+nm.land+' plots',
+   detail:delta+' more plot'+(delta===1?'':'s')+' \u00b7 '+ctx.S.cells.length+'/'+nm.land,
+   reward:'Unlock: '+nm.title.replace(/ visitor$/,''),
+   count:ctx.S.cells.length+'/'+nm.land,progress:Math.min(1,ctx.S.cells.length/nm.land)})}
  const npm=ctx.nextPlantMilestone();
- if(npm&&!(nm&&nm.title&&nm.title.includes(CROPS[npm].name)))rows.push({kind:'unlock',icon:CROPS[npm].sprite,label:ctx.unlockReason(npm)});
+ if(npm&&!(nm&&nm.title&&nm.title.includes(CROPS[npm].name))){
+  const delta=Math.max(0,CROPS[npm].unlock-ctx.S.cells.length);
+  rows.push({kind:'unlock',icon:CROPS[npm].sprite,
+   label:'Unlock '+CROPS[npm].name,
+   detail:delta?delta+' more plot'+(delta===1?'':'s')+' \u00b7 '+ctx.S.cells.length+'/'+CROPS[npm].unlock:ctx.unlockReason(npm),
+   reward:'Seed: '+CROPS[npm].name,count:ctx.S.cells.length+'/'+CROPS[npm].unlock,progress:Math.min(1,ctx.S.cells.length/CROPS[npm].unlock)})}
  const curious=ANIMALS.map((cfg?: any)=>ctx.animalAttraction(cfg)).find((a?: any)=>a.state==='curious');
- if(curious)rows.push({kind:'animal',icon:'animal_'+curious.cfg.kind+'_idle',label:curious.cfg.name+' may visit'});
+ if(curious)rows.push({kind:'animal',icon:'animal_'+curious.cfg.kind+'_idle',
+  label:curious.cfg.name+' may come',detail:'Plant more of its favourite plants',
+  reward:'Meet animal',progress:.6});
  const req=!ctx.visitMode&&ctx.currentRequest();
- if(req)rows.push({kind:'request',icon:req.icon||'gardener',label:req.who+' wants a plant'});
+ if(req){const prog=req.prog?req.prog():null;
+  rows.push({kind:'request',icon:req.icon||'gardener',
+   label:req.who+' wants: '+req.text,
+   detail:prog?prog[0]+' of '+prog[1]+' done':(req.hint||'No deadline'),
+   reward:req.reward,progress:prog?Math.min(1,prog[0]/prog[1]):0})}
  return rows};
 ctx.tomorrowRows = function tomorrowRows(){
  return tomorrowRowObjects().map((r?: any)=>[r.icon,r.label])};
@@ -129,7 +156,7 @@ ctx.tomorrowLines = function tomorrowLines(){return ctx.tomorrowRows().map((r?: 
 ctx.showTomorrow = function showTomorrow(){ctx.syncGardenNameUI();const seen: any=new Set();
  const rows=tomorrowRowObjects().filter((r?: any)=>{if(seen.has(r.label))return false;seen.add(r.label);return true}).slice(0,5);
  (document.getElementById('tomorrowInfo') as any).innerHTML=
- rows.map((r?: any,i?: any)=>'<button class="tomRow" data-next="'+i+'" style="width:100%;text-align:left;cursor:pointer;font:inherit"><span class="tIcon">'+iconHTML(r.icon,26)+'</span><span>'+r.label+'</span><span style="margin-left:auto">\u203a</span></button>').join('');
+ rows.map((r?: any,i?: any)=>'<button class="tomRow" data-next="'+i+'" aria-label="'+r.label+(r.detail?', '+r.detail:'')+(r.reward?', reward '+r.reward:'')+'"><span class="tIcon">'+iconHTML(r.icon,28)+'</span><span class="tomText"><b>'+r.label+'</b>'+(r.detail?'<small>'+r.detail+'</small>':'')+(typeof r.progress==='number'?'<span class="tomBarRow"><span class="tomBar" aria-hidden="true"><i style="width:'+Math.round(r.progress*100)+'%"></i></span>'+(r.count?'<small class="tomCount">'+r.count+'</small>':'')+'</span>':'')+'</span>'+(r.reward?'<span class="tomReward'+(/^Cost /.test(r.reward)?' cost':'')+'">'+(/(\d|Cost)/.test(r.reward)?iconHTML('coin',16,true):'')+r.reward+'</span>':'')+'<span class="tomChev" aria-hidden="true">\u203a</span></button>').join('');
  (document.querySelectorAll('[data-next]') as any).forEach((btn?: any)=>btn.onclick=()=>{
   const row=rows[+btn.dataset.next];if(!row)return;ctx.closeSheets();
   // Re-resolve the target at tap time; a stale row is a graceful

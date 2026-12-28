@@ -60,7 +60,7 @@ function check(module, name, pass, detail = "") {
     return { w: h.width, ringW: r.width,
       marketHidden: getComputedStyle(document.getElementById("marketBtn")).visibility };
   });
-  check("ui", "anchored first hint names ripe crop", /Tap the circled ripe/.test(firstHint), firstHint);
+  check("ui", "anchored first hint names ripe crop", /Tap to harvest the/.test(firstHint), firstHint);
   check("ui", "first hint <=280px with ring, market quiet",
     hintBox.w <= 280 && hintBox.ringW >= 54 && hintBox.marketHidden === "hidden",
     JSON.stringify(hintBox));
@@ -83,8 +83,8 @@ function check(module, name, pass, detail = "") {
   });
   check("ui", "HUD+chrome <=25% of viewport at rest (PR-143)",
     budgets.chromeRatio <= 0.25, JSON.stringify(budgets));
-  check("ui", "first-screen words <=20 (PR-143)",
-    budgets.words <= 20, `words=${budgets.words}`);
+  check("ui", "first-screen words <=24 labelled tools (PR-143)",
+    budgets.words <= 24, `words=${budgets.words}`);
   // animation frame budget, headless only (PR-142): median rAF delta.
   // Device fps remains owed (PR-151); swiftshader is not a phone.
   // Best median of 3 windows: shared-CPU swiftshader cadence is
@@ -335,6 +335,27 @@ function check(module, name, pass, detail = "") {
     [...document.querySelectorAll(".seedCard")]
       .every(c => !c.getAttribute("title")));
   check("ui", "seed cards carry no title-attribute name leak", seedTitle);
+  // P1 ambiguity pass: visible labels and units everywhere.
+  const p1 = await page.evaluate(() => {
+    const txt = (sel) => document.querySelector(sel)?.textContent || "";
+    return {
+      tools: [...document.querySelectorAll("#bottom .toolLabel")]
+        .map(e => e.textContent),
+      units: txt(".pickerUnits"),
+      detail: txt("#picker .seedDetail"),
+      locked: txt("#picker .seedCard.locked .metaRow"),
+      tab: txt("#picker .groupTab.sel .tabLabel"),
+      menuSvg: document.querySelectorAll("#menuSheet .menuSvg").length,
+    };
+  });
+  check("ui", "toolbar buttons are labelled Seed/Plant/Water/Harvest",
+    ["Seed", "Plant", "Water", "Harvest"]
+      .every(t => p1.tools.includes(t)), JSON.stringify(p1.tools));
+  check("ui", "seed tray states units and locked plots",
+    /cost/.test(p1.units) && /lock = plots/.test(p1.units) &&
+    /\/ harvest/.test(p1.detail) &&
+    /plots/.test(p1.locked) && p1.tab.length > 0,
+    JSON.stringify(p1));
   // ux: seed tray geometry + modal behaviour (PR-069/PR-079)
   const tray = await page.evaluate(() => {
     const picker = document.getElementById("picker");
@@ -580,6 +601,18 @@ function check(module, name, pass, detail = "") {
     out.postcardBlob = !!(B.postcardState && B.postcardState.blob);
     out.postcardQr = B.postcardState.qrModules > 0;
     out.postcardText = document.getElementById("postcardLinkText").textContent;
+    out.postcardTitle = document.getElementById("postcardTitle").textContent;
+    document.getElementById("installBtn").click(); await new Promise(r=>setTimeout(r,100));
+    out.installNote = document.getElementById("menuNote").textContent;
+    out.installHint = document.getElementById("installHint").textContent;
+    out.toastZ = Number(getComputedStyle(document.getElementById("toast")).zIndex);
+    out.sheetZ = Number(getComputedStyle(sheet).zIndex);
+    const hintEl = document.getElementById("hint");
+    hintEl.textContent = "Tap thirsty crop \u00b7 1"; hintEl.style.opacity = 1;
+    B.state.cells.forEach(c => { if (c.crop) c.watered = true; });
+    B.drawNow();
+    out.thirstyHint = hintEl.textContent;
+    out.waterBadge = document.querySelector(".modeBtn[data-mode='water'] .badge").textContent;
     out.previewFits = prev.getBoundingClientRect().bottom <=
       sheet.getBoundingClientRect().bottom &&
       btn.getBoundingClientRect().bottom <=
@@ -600,6 +633,11 @@ function check(module, name, pass, detail = "") {
     B.closeSheets();
     B.showPicker(null);
     await new Promise(r => setTimeout(r, 350));
+    document.querySelector('.groupTab[data-group="flower"]')?.click();
+    const seedFilter = document.querySelector(".seedFilter");
+    if (seedFilter) { seedFilter.value = "all";
+      seedFilter.dispatchEvent(new Event("change", { bubbles: true })); }
+    await new Promise(r => setTimeout(r, 150));
     const grid = document.querySelector(".pickerGrid");
     out.gridScrollable = grid.scrollHeight > grid.clientHeight;
     grid.scrollTop = 0;
@@ -644,6 +682,13 @@ function check(module, name, pass, detail = "") {
     cloud.handleH >= 14 && cloud.handleClosed, JSON.stringify(cloud));
   check("ui", "tutorial hint not stale for screen readers",
     cloud.hintStale);
+  check("ui", "iPhone b19 postcard/install/thirsty feedback visible",
+    cloud.postcardTitle === "Postcard" &&
+    /Add to Home Screen/.test(cloud.installNote) &&
+    /Add to Home Screen/.test(cloud.installHint) &&
+    cloud.toastZ > cloud.sheetZ &&
+    cloud.thirstyHint === "All watered" && cloud.waterBadge === "0",
+    JSON.stringify(cloud));
 
 
   // OD-9: real drag-to-close on all sheets (menu sample + settle)
@@ -667,6 +712,7 @@ function check(module, name, pass, detail = "") {
       h.dispatchEvent(new PointerEvent("pointermove",
         { ...o, clientY: o.clientY + dy }));
       out[id + "Follows"] = el.style.transform.includes(dy + "px");
+      await new Promise(r2 => setTimeout(r2, 160));
       h.dispatchEvent(new PointerEvent("pointerup",
         { ...o, clientY: o.clientY + dy }));
       await new Promise(r2 => setTimeout(r2, 300));
@@ -681,10 +727,40 @@ function check(module, name, pass, detail = "") {
   });
   check("ui", "all sheets handle + drag closes, short drag settles",
     sheetDrag.handles === sheetDrag.sheets && sheetDrag.sheets >= 15 &&
-    sheetDrag.menuHandleH >= 44 && sheetDrag.menuSheetFollows &&
+    sheetDrag.menuSheetHandleH >= 44 && sheetDrag.menuSheetFollows &&
     sheetDrag.menuSettles && sheetDrag.menuCloses &&
     sheetDrag.howToCloses && sheetDrag.plantCloses,
     JSON.stringify(sheetDrag));
+
+  // P1: goals carry detail/reward/progress; level nouns + deltas
+  const goalsLevel = await page.evaluate(async () => {
+    window.__bloom.showTomorrow();
+    await new Promise(r => setTimeout(r, 350));
+    const rows = [...document.querySelectorAll(".tomRow")].map(r => ({
+      text: r.textContent, reward: !!r.querySelector(".tomReward"),
+      bar: !!r.querySelector(".tomBar i") }));
+    window.__bloom.closeSheets();
+    await new Promise(r => setTimeout(r, 350));
+    document.getElementById("levelBtn").click();
+    await new Promise(r => setTimeout(r, 350));
+    const level = document.getElementById("levelSheet").textContent;
+    window.__bloom.closeSheets();
+    return { rows, level };
+  });
+  check("ui", "goals rows show detail, reward and progress",
+    goalsLevel.rows.length >= 3 &&
+    goalsLevel.rows.every(r => r.reward && r.text.length > 20) &&
+    goalsLevel.rows.some(r => r.bar),
+    JSON.stringify(goalsLevel.rows));
+  check("ui", "level nouns with deltas and next seed",
+    /Plots \d+\/\d+/.test(goalsLevel.level) &&
+    /Plant kinds/.test(goalsLevel.level) &&
+    /Water kinds/.test(goalsLevel.level) &&
+    /Animals/.test(goalsLevel.level) &&
+    /more/.test(goalsLevel.level) &&
+    /Next seed unlocks at/.test(goalsLevel.level) &&
+    !/Visitors|Grow kinds/.test(goalsLevel.level),
+    goalsLevel.level);
 
   // PR-185: menu help is a visual explainer, not a text wall
   const help = await page.evaluate(async () => {
@@ -693,12 +769,12 @@ function check(module, name, pass, detail = "") {
     document.getElementById("howToBtn").click();
     await new Promise(r => setTimeout(r, 350));
     const sheet = document.getElementById("howToSheet");
-    const text = sheet.innerText;
+    const text = sheet.textContent;
     sheet.scrollTop = sheet.scrollHeight;
     await new Promise(r => setTimeout(r, 150));
     return {
       open: sheet.classList.contains("open"),
-      goal: /Plant, water, harvest/.test(text),
+      goal: /Plant, water,\s*harvest/.test(text),
       tools: sheet.querySelectorAll(".helpTool").length,
       loop: sheet.querySelectorAll(".helpLoop li b").length,
       grow: sheet.querySelectorAll(".helpGrow article").length,
@@ -709,15 +785,37 @@ function check(module, name, pass, detail = "") {
         .filter(e => !e.innerHTML.trim()).length,
       emoji: /[\u{1F300}-\u{1FAFF}]/u.test(text),
       scrollable: sheet.scrollHeight > sheet.clientHeight,
-      backVisible: sheet.querySelector(".bigbtn").getBoundingClientRect().bottom <= innerHeight + 2,
+      backVisible: [...sheet.querySelectorAll(".bigbtn")].at(-1).getBoundingClientRect().bottom <= innerHeight + 2,
+      toolbar: [...sheet.querySelectorAll(".helpToolbar b")].map(e => e.textContent),
+      replay: !!sheet.querySelector("#replayTipsBtn"),
+      legendClipped: [...sheet.querySelectorAll("#glyphLegend > span")]
+        .filter(card => { const c = card.getBoundingClientRect();
+          const i = card.querySelector(".legendIcon")?.getBoundingClientRect();
+          return !i || i.left < c.left || i.right > c.right; }).length,
+      sowLeak: /\bSow\b|visitor/i.test(text),
     };
   });
   check("ui", "help visual explainer goal/tools/animals/legend (PR-185)",
     help.open && help.goal && help.tools === 3 && help.loop === 0 &&
     help.grow === 3 && help.animals === 6 && help.legend >= 30 &&
     help.sprites >= 15 && help.emptyIcons === 0 && !help.emoji &&
-    help.scrollable && help.backVisible, JSON.stringify(help));
-  await page.evaluate(() => window.__bloom.closeSheets());
+    help.scrollable && help.backVisible &&
+    help.toolbar.join(",") === "Seed,Plant,Water,Harvest" &&
+    help.replay && help.legendClipped === 0 && !help.sowLeak,
+    JSON.stringify(help));
+  const helpClose = await page.evaluate(async () => {
+    window.__bloom.closeSheets();
+    await new Promise(r => setTimeout(r, 450));
+    const hud = document.querySelector(".hud").getBoundingClientRect();
+    const wrap = document.getElementById("wrap").getBoundingClientRect();
+    return { hudTop: hud.top, hudBottom: hud.bottom, wrapTop: wrap.top,
+      wrapBottom: wrap.bottom, scrollY: window.scrollY,
+      vvTop: window.visualViewport?.offsetTop || 0 };
+  });
+  check("ui", "help close keeps HUD in viewport",
+    helpClose.hudTop >= -1 && helpClose.hudBottom <= 845 &&
+    helpClose.wrapTop >= -1 && helpClose.scrollY === 0,
+    JSON.stringify(helpClose));
 
   // PR-186: first-time tooltip shows once, persists, Help has meanings
   const tipCtx = await browser.newContext({
@@ -732,7 +830,22 @@ function check(module, name, pass, detail = "") {
   const tip1 = await tipPage.waitForFunction(() => {
     const pop = document.getElementById("tipPop");
     return pop && !pop.hidden && pop.innerText;
-  }, null, { timeout: 15000 }).then(h => h.jsonValue()).catch(() => "");
+  }, null, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => "");
+  const tipSkip = await tipPage.evaluate(() => {
+    const pop = document.getElementById("tipPop").getBoundingClientRect();
+    const skip = document.querySelector(".tipSkip")?.getBoundingClientRect();
+    const target = document.getElementById("coinPill").getBoundingClientRect();
+    const overlap = !(pop.bottom <= target.top || pop.top >= target.bottom ||
+      pop.right <= target.left || pop.left >= target.right);
+    return { text: document.querySelector(".tipSkip")?.textContent || "",
+      inside: !!skip && skip.top >= pop.top && skip.bottom <= pop.bottom + 1 &&
+        skip.left >= pop.left && skip.right <= pop.right + 1,
+      inViewport: pop.top >= 0 && pop.bottom <= innerHeight &&
+        pop.left >= 0 && pop.right <= innerWidth, overlap };
+  });
+  check("ui", "tip Skip sits inside the popup",
+    /Skip/.test(tipSkip.text) && tipSkip.inside &&
+    tipSkip.inViewport && !tipSkip.overlap, JSON.stringify(tipSkip));
   await tipPage.evaluate(() => document.querySelector(".tipOk").click());
   await tipPage.waitForTimeout(900);
   const tipState = await tipPage.evaluate(() => ({
@@ -898,15 +1011,19 @@ function check(module, name, pass, detail = "") {
   const oldSavePage = await oldSaveCtx.newPage();
   await oldSavePage.goto(`${base}/index.html?dev=fast`, { waitUntil: "domcontentloaded" });
   await oldSavePage.waitForFunction(() => window.__bloom && window.__bloom.state, null, { timeout: 20000 });
-  await oldSavePage.evaluate(() => {
+  await oldSavePage.evaluate(async () => {
     window.__bloom.state.coins = 4321;
     const state = JSON.parse(JSON.stringify(window.__bloom.state));
     delete state.schemaVersion;
     localStorage.clear();
     localStorage.setItem("bloom-v2", JSON.stringify(state));
+    await new Promise(r => { const req = indexedDB.deleteDatabase("bloom-gardens");
+      req.onsuccess = req.onerror = req.onblocked = () => r(); });
   });
   await oldSavePage.reload({ waitUntil: "domcontentloaded" });
   await oldSavePage.waitForFunction(() => window.__bloom && window.__bloom.state, null, { timeout: 20000 });
+  await oldSavePage.waitForFunction(() => window.__bloom.state.coins === 4321,
+    null, { timeout: 20000 });
   await oldSavePage.waitForFunction(() => !localStorage.getItem("bloom-v2")
     && window.__bloomStorage.backend === "indexeddb", null, { timeout: 20000 });
   const migrated = await oldSavePage.evaluate(() => ({

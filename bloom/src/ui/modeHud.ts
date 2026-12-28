@@ -97,7 +97,7 @@ ctx.suggestedMode = function suggestedMode(n?: any){n=n||ctx.modeCounts();
 ctx.syncModeUI = function syncModeUI(n?: any){n=n||ctx.modeCounts();const sug=ctx.suggestedMode(n);
  const other=ctx.sowOtherEmpty();
  updateModeBelt((document.getElementById('modeBelt') as any),{mode:ctx.boyMode,suggested:sug,counts:n,
-  sowLabel:'Sow'+(sug==='sow'&&ctx.boyMode!=='sow'?', suggested':'')+', '+n.sow+' empty '+(CROPS[ctx.sowSeedKey()].needs==='pond'?'pond':'soil')+
+  sowLabel:'Plant'+(sug==='sow'&&ctx.boyMode!=='sow'?', suggested':'')+', '+n.sow+' empty '+(CROPS[ctx.sowSeedKey()].needs==='pond'?'pond':'soil')+
    ' plot'+(n.sow===1?'':'s')+(other.n?', plus '+other.n+' empty '+other.kind+
    ' plot'+(other.n===1?'':'s'):'')+'. Tap again to find them',
   waterLabel:'Water'+(sug==='water'&&ctx.boyMode!=='water'?', suggested':'')+', '+n.water+' thirsty crop'+(n.water===1?'':'s')+'. Tap again to find them',
@@ -113,6 +113,8 @@ ctx.syncLevelBtn = function syncLevelBtn(){const L=ctx.levelSeals(),b=(document.
  const tiers=LEVEL_TIERS,cur=tiers[L.lv-1]||9,next=tiers[L.lv]||100;
  const prog=L.lv>=8?1:Math.max(0,Math.min(1,(L.plots-cur)/(next-cur)));
  updateLevelBadge(b,{level:L.lv,plots:L.plots,nextPlots:next,seals:L.seals,progress:prog})};
+const pondSeedName=function(){const k=Object.keys(CROPS).filter((x: string)=>CROPS[x].needs==='pond').sort((a: string,b: string)=>CROPS[a].unlock-CROPS[b].unlock)[0];
+ return k?CROPS[k].name+' ('+CROPS[k].unlock+' plots)':'pond seed'};
 ctx.showLevel = function showLevel(){ctx.syncLevelBtn();const L=ctx.levelSeals(),npm=ctx.nextPlantMilestone(),grown=ctx.grownSet();
  (document.getElementById('levelTitle') as any).textContent='Level '+L.lv;
  const seal=(icon?: any,done?: any,label?: any)=>'<div class="seal'+(done?' done':'')+'" role="img" aria-label="'+label+(done?' done':'')+'">'+iconHTML(icon,34)+'<span class="'+(done?'ck':'todo')+'">'+(done?'\u2713':'\u25cb')+'</span><small>'+label+'</small></div>';
@@ -121,15 +123,22 @@ ctx.showLevel = function showLevel(){ctx.syncLevelBtn();const L=ctx.levelSeals()
  const capped=(cur?: any,goal?: any)=>Math.min(cur,goal)+'/'+goal;
  const predGated=npm&&ctx.S.cells.length>=CROPS[npm].unlock&&pred.some((x?: any)=>!grown.has(x));
  (document.getElementById('levelBody') as any).innerHTML=
-  '<p class="predHint">All four for Level '+(L.lv+1)+'</p><div class="stonePath">'+LEVEL_TIERS.map((t?: any,i?: any)=>'<div class="stone'+(i+1<L.lv?' done':i+1===L.lv?' cur':'')+'" role="img" aria-label="Level '+(i+1)+(i+1<L.lv?', done':i+1===L.lv?', current':'')+'">'+(i+1)+'</div>').join('')+'</div>'+
+  '<p class="predHint">Level '+(L.lv+1)+' needs all four</p><div class="stonePath">'+LEVEL_TIERS.map((t?: any,i?: any)=>'<div class="stone'+(i+1<L.lv?' done':i+1===L.lv?' cur':'')+'" role="img" aria-label="Level '+(i+1)+(i+1<L.lv?', done':i+1===L.lv?', current':'')+'">'+(i+1)+'</div>').join('')+'</div>'+
   '<div class="sealRow">'+
-  seal('signpost',L.seals[0],'Own plots '+capped(L.plots,L.next))+seal('sakura_sprout',L.seals[1],'Grow kinds '+capped(L.distinct,plantGoal))+
-  seal('pond',L.seals[2],'Water plants '+capped(L.habitats,habGoal))+seal('animal_cat_idle',L.seals[3],'Visitors '+capped(L.animals,aniGoal))+'</div>'+
+  seal('signpost',L.seals[0],'Plots '+capped(L.plots,L.next)+'<br>'+(L.plots<L.next?'Buy '+(L.next-L.plots)+' more':'Done'))+
+  seal('sakura_sprout',L.seals[1],'Plant kinds '+capped(L.distinct,plantGoal)+'<br>'+(L.distinct<plantGoal?'Plant '+(plantGoal-L.distinct)+' new kinds':'Done'))+
+  seal('pond',L.seals[2],'Water kinds '+capped(L.habitats,habGoal)+'<br>'+(L.habitats<habGoal?'Plant pond crop: '+pondSeedName():'Done'))+
+  seal('animal_cat_idle',L.seals[3],'Animals '+capped(L.animals,aniGoal)+'<br>'+(L.animals<aniGoal?'Attract '+(aniGoal-L.animals)+' more':'Done'))+'</div>'+
   (predGated?'<p class="predHint">Grow these first</p>':'')+
-  (npm?'<div class="predRow"><div class="pred" aria-label="Next: '+CROPS[npm].name+'">'+iconHTML(CROPS[npm].sprite,44)+'<small>Next: '+CROPS[npm].name+'</small></div>'+
+  (npm?'<div class="predRow"><div class="pred" aria-label="Next seed '+CROPS[npm].name+', unlocks at '+CROPS[npm].unlock+' plots">'+iconHTML(CROPS[npm].sprite,44)+'<small>Next seed unlocks at '+CROPS[npm].unlock+' plots: '+CROPS[npm].name+'<br>'+(CROPS[npm].unlock>L.plots?(CROPS[npm].unlock-L.plots)+' more plot'+(CROPS[npm].unlock-L.plots===1?'':'s')+' ('+L.plots+'/'+CROPS[npm].unlock+')':'Grow the plants below')+'</small></div>'+
    pred.map((x?: any)=>'<div class="pred'+(grown.has(x)?' done':'')+'" aria-label="'+CROPS[x].name+(grown.has(x)?' grown':'')+'"><span class="'+(grown.has(x)?'':'grey')+'">'+iconHTML(CROPS[x].sprite,40)+'</span>'+(grown.has(x)?'<span class="ck">\u2713</span>':'')+'<small>'+CROPS[x].name+'</small></div>').join('')+'</div>':'');
  ctx.openSheet('levelSheet');track('level_view',{level:L.lv})};
 ctx.syncHUD = function syncHUD(){ctx.syncLevelBtn();const mc=ctx.modeCounts(),ich=ctx.ripeIchigo().length;
+ {const h=(document.getElementById('hint') as any);const t=h?h.textContent:'';
+  if(/^Tap thirsty crop/.test(t)||/^Thirsty .*tap droplet/.test(t)){
+   const next=mc.water?'Tap thirsty crop \u00b7 '+mc.water:'All watered';
+   if(t!==next)ctx.hint(next)}
+  else if(t==='All watered'&&mc.water)ctx.hint('Tap thirsty crop \u00b7 '+mc.water)}
  const sig=[ctx.S.coins,mc.harvest,ctx.S.cells.length,ctx.price(),ctx.S.goal.sold,ctx.S.goal.bought,ctx.S.goal.planted,ctx.S.goal.tier,ich,ctx.armedSeed,ctx.boyMode,mc.sow,mc.water,window.__festivalActive?1:0].join('|');if(sig===ctx.hudSig)return;ctx.hudSig=sig;ctx.syncRequestBadge();
  if(!ctx.boyModeManual){const sug=ctx.suggestedMode(mc);
   if(sug!==ctx.boyMode){ctx.boyMode=sug;try{if(ctx.boy&&!ctx.boy.actionKind)ctx.drawBoyTool(ctx.boyMode==='sow'?'plant':ctx.boyMode,ctx.S.currentSeed)}catch(e: any){}}}

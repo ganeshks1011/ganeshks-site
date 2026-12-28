@@ -94,7 +94,7 @@ ctx.pixiTick = function pixiTick(ticker?: any){
    if(sp[0]-half<6)x+=(6-(sp[0]-half))/z;
    if(sp[0]+half>ctx.VW-6)x-=((sp[0]+half)-(ctx.VW-6))/z;
    bs.position.set(x,y);ctx.buySignWorld=[x,y]}}
- ctx.dropletBadges.forEach(([r,d,base]: any)=>{const v=ctx.boyMode==='water'||ctx.dropletBadges.length<=12||ctx.S.cam.z>=1.1;
+ ctx.dropletBadges.forEach(([r,d,base]: any)=>{const v=!document.body.classList.contains('first-hint')&&(ctx.boyMode==='water'||ctx.dropletBadges.length<=12||ctx.S.cam.z>=1.1);
   r.visible=v;d.visible=v;
   const sc=Math.max(.34,Math.min(1,.88/ctx.S.cam.z));r.scale.set(sc);d.scale.set(base*sc)});
  ctx.animCrops.forEach((a?: any)=>{a.sp.y=a.baseY; // base pinned at plot centre +8 (PR-065)

@@ -30,10 +30,29 @@ export function registerSheets(ctx: BloomContext): void {
 ctx.openSheet = function openSheet(id?: any){if(typeof ctx.hidePicker==='function')ctx.hidePicker();ctx.sheetController.open(id)};
 ctx.closeSheets = function closeSheets(){ctx.sheetController.close()};
 ctx.renderSeedGrid = function renderSeedGrid(){ctx.showPicker(null)};
+const MENU_SVG: Record<string,string> = {
+ target:'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/>',
+ book:'<path d="M5 4h13v16H5z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 8h7M8 12h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+ download:'<path d="M12 4v10m0 0 5-5m-5 5-5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+ upload:'<path d="M12 15V5m0 0 5 5m-5-5-5 5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+ phone:'<rect x="7" y="3" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M10.5 18h3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+ bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21h4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/>',
+ music:'<path d="M9 18V6l10-2v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="16.5" cy="15" r="2.8" fill="currentColor"/>',
+ leaf:'<path d="M5 19C5 10 11 4 20 4c0 9-5 15-13 15l-2 1z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M5 19C8 14 12 10 17 7" fill="none" stroke="currentColor" stroke-width="2"/>',
+ chart:'<path d="M5 20V10M12 20V4M19 20v-7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+ pencil:'<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/>',
+ grid:'<rect x="4" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/>',
+ postcard:'<rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2.3"/><circle cx="8" cy="10.5" r="1.6" fill="currentColor"/><path d="M4 17l5-4 4 3 3-2 4 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+ envelope:'<rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+ share:'<circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="17" cy="5.5" r="2.6" fill="currentColor"/><circle cx="17" cy="18.5" r="2.6" fill="currentColor"/><path d="M8.3 10.8 14.7 6.7M8.3 13.2l6.4 4.1" stroke="currentColor" stroke-width="2.2"/>'};
+ctx.menuSvgIcon = function menuSvgIcon(name: string){
+ return '<span class="mIcon menuSvg" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24">'+(MENU_SVG[name]||MENU_SVG.target)+'</svg></span>'};
 ctx.menuIcon = function menuIcon(name?: any){const f=frameOf(name);
  const w=f&&f[4]>f[3]?Math.max(12,Math.round(26*f[3]/f[4])):26;
  return '<span class="mIcon">'+iconHTML(name,w)+'</span>'};
 ctx.fillMenuIcons = function fillMenuIcons(){if(ctx.menuIconsDone)return;ctx.menuIconsDone=true;
+ (document.querySelectorAll('#menuSheet [data-svg]') as any).forEach((b?: any)=>{
+  if(!b.querySelector('.mIcon'))b.insertAdjacentHTML('afterbegin',ctx.menuSvgIcon(b.dataset.svg))});
  (document.querySelectorAll('#menuSheet [data-icon],#howToSheet [data-icon]') as any).forEach((b?: any)=>{
   const size=Number(b.dataset.iconSize||0);
   if(size){const art=document.createElement('span');art.innerHTML=iconHTML(b.dataset.icon,size);b.prepend(art)}
@@ -44,10 +63,10 @@ ctx.fillMenuIcons = function fillMenuIcons(){if(ctx.menuIconsDone)return;ctx.men
   '<span class="chip">'+iconHTML('coin',18,true)+'40</span>'};
 ctx.syncGardenNameUI = function syncGardenNameUI(){
  const name=ctx.gardenName(),btn=(document.getElementById('gardenNameBtn') as any);
- if(btn)btn.innerHTML=ctx.menuIcon('signpost')+'<span class="gName">Rename garden</span>';
+ if(btn)btn.innerHTML=ctx.menuSvgIcon('pencil')+'<span class="gName">Rename garden</span>';
  const gb=(document.getElementById('gardensBtn') as any);
  if(gb&&typeof ctx.gardenStore!=='undefined'&&ctx.gardenStore)gb.innerHTML=
-  ctx.menuIcon('sakura_tree')+'<span class="gName">Switch garden'+(ctx.gardenStore.gardens.length>1?' ('+ctx.gardenStore.gardens.length+')':'')+'</span>';
+  ctx.menuSvgIcon('grid')+'<span class="gName">Switch garden'+(ctx.gardenStore.gardens.length>1?' ('+ctx.gardenStore.gardens.length+')':'')+'</span>';
  const mt=(document.getElementById('menuTitle') as any);if(mt)mt.textContent=name;
  const tt=(document.getElementById('tomorrowTitle') as any);if(tt)tt.textContent='Goals';
  const pt=(document.getElementById('postcardTitle') as any);if(pt)pt.textContent='Postcard';
@@ -91,7 +110,7 @@ ctx.saveGardenName = function saveGardenName(){
   is_default:name===DEFAULT_GARDEN_NAME})};
 ctx.syncTimeButtons = function syncTimeButtons(){const b=(document.getElementById('seasonBtn') as any);
  const v=ctx.S.seasonPreview?ctx.S.seasonPreview[0].toUpperCase()+ctx.S.seasonPreview.slice(1):'Auto';
- b.textContent='Season look \u00b7 '+v;
+ const label=b.querySelector('.menuLabel');(label||b).textContent='Season look \u00b7 '+v;
  b.setAttribute('aria-label','Season preview, '+v+'. Tap to change')};
 }
 
@@ -102,7 +121,7 @@ ctx.sheetController = new SheetController(ctx.sheetEls,
  (id?: any)=>trackScreen(id.replace('Sheet','')),
  ()=>{ctx.selected=null;trackScreen('garden');
   if(window.__plantTimer){clearInterval(window.__plantTimer);window.__plantTimer=null}
-  try{window.scrollTo(0,0);ctx.resize();if(ctx.S.cells.length<=18)ctx.frameGarden(false);ctx.draw()}catch(e: any){}});
+  try{window.scrollTo(0,0);(document.activeElement as HTMLElement)?.blur?.();ctx.resize();requestAnimationFrame(()=>{window.scrollTo(0,0);(document.activeElement as HTMLElement)?.blur?.();ctx.resize();ctx.draw()});if(ctx.S.cells.length<=18)ctx.frameGarden(false);ctx.draw()}catch(e: any){}});
 // Note the tapped control before its click handler opens a dialog,
 // so focus can return to it even when touch never focused it.
 ctx.listen(document, 'click',(e?: any)=>{

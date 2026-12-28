@@ -15,9 +15,9 @@ import { trackSafely } from "../analytics/safety";
 
 export function registerSharePostcard(ctx: BloomContext): void {
 ctx.shareLink = function shareLink(hash?: any){return location.origin+location.pathname+hash};
-ctx.shareText = async function shareText(title?: any,text?: any,url?: any,copied?: any){if(navigator.share){try{await navigator.share({title,text,url});return}catch(e: any){if(e&&e.name==='AbortError')return}}
- if(navigator.clipboard){try{await navigator.clipboard.writeText(url);ctx.toast(copied||'Link copied');return}catch(e: any){}}
- ctx.toast('Copy failed. Try save a file instead','signpost')};
+ctx.shareText = async function shareText(title?: any,text?: any,url?: any,copied?: any){if(navigator.share){try{await navigator.share({title,text,url});return 'shared'}catch(e: any){if(e&&e.name==='AbortError')return 'aborted'}}
+ if(navigator.clipboard){try{await navigator.clipboard.writeText(url);ctx.toast(copied||'Link copied',null,null,{priority:'high'});return 'copied'}catch(e: any){}}
+ ctx.toast('Couldn\u2019t copy the link. Tap Copy garden link again.','signpost',null,{priority:'high'});return 'failed'};
 ctx.visitSnapshot = function visitSnapshot(){return{v:4,name:ctx.gardenName(),n:ctx.nonce(),land:ctx.S.cells.length,
  cells:ctx.S.cells.map((c?: any)=>[c.col,c.row,c.crop,c.stage,cellType(c)]),
  species:[...new Set(ctx.S.cells.map((c?: any)=>c.crop).filter(Boolean))].length}};
@@ -28,7 +28,7 @@ ctx.loadQrCode = function loadQrCode(){
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise((resolve?: any,reject?: any)=>{
   const sc=(document.createElement('script') as any);
-  sc.src='qr.js?v=b20261227-19';sc.async=true;
+  sc.src='qr.js?v=b20261227-20';sc.async=true;
   sc.onload=()=>{if(window.qrcode)resolve(window.qrcode);
    else{ctx.qrLoadPromise=null;sc.remove();reject(new Error('QR unavailable'))}};
   sc.onerror=()=>{ctx.qrLoadPromise=null;sc.remove();
@@ -63,9 +63,9 @@ ctx.postcard = function postcard(){
    cv2.id='postcardCanvas';cv2.setAttribute('role','img');
    cv2.setAttribute('aria-label','Garden postcard preview: '+name);
    img.style.display='none';img.parentNode.insertBefore(cv2,img);
-   (document.getElementById('postcardTitle') as any).textContent='Postcard \u00b7 '+name;
+   (document.getElementById('postcardTitle') as any).textContent='Postcard';
    (document.getElementById('postcardLinkText') as any).textContent=failed?
-    'Postcard failed. Share the visit link instead.':'Scan to visit · ganeshks.com/bloom';
+    'Postcard failed. Share the visit link instead.':name+' \u00b7 Scan to visit';
   const shareBtn=(document.getElementById('postcardShareBtn') as any),
    dlBtn=(document.getElementById('postcardDownloadBtn') as any);
   if(failed){shareBtn.disabled=false;dlBtn.disabled=true;
@@ -265,6 +265,6 @@ ctx.postcardState = null;
  if(!ctx.postcardState||!ctx.postcardState.visitUrl)return;
  trackSafely('share',{kind:'postcard_visit_link'});
  ctx.shareText(ctx.postcardState.name,'Visit '+ctx.postcardState.name,
-  ctx.postcardState.visitUrl,'Visit link copied')};
+  ctx.postcardState.visitUrl,'Visit link copied').then((r?: string)=>{(document.getElementById('postcardLinkText') as any).textContent=r==='copied'?'\u2713 Visit link copied \u00b7 '+ctx.postcardState.name:r==='failed'?'Couldn\u2019t copy the link \u00b7 tap Copy garden link again':'Scan to visit \u00b7 '+ctx.postcardState.name})};
   return { destroy: () => ctx.destroyListeners("save/sharePostcard") };
 }

@@ -372,6 +372,7 @@ export interface BloomContext {
   _bb: any;
   menuIconsDone: any;
   menuIcon: (...args: any[]) => any;
+  menuSvgIcon: (name: string) => string;
   fillMenuIcons: (...args: any[]) => any;
   gardenNameSource: any;
   nameTargetId: any;

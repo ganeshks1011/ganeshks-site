@@ -115,7 +115,7 @@ ctx.nameSignAt = function nameSignAt(wx?: any,wy?: any){const p=ctx.nameSignWorl
 ctx.nameSignContainer = function nameSignContainer(){
  const p=ctx.nameSignPos();
  return createGardenSign({name:ctx.gardenName(),x:p[0],y:p[1],width:ctx.nameSignWidth()},ctx.spriteMaker).view};
-ctx.signLabel = function signLabel(){return 'BUY '+(ctx.nextLandType()==='soil'?'PLOT':ctx.nextLandType().toUpperCase())};
+ctx.signLabel = function signLabel(){const t=ctx.nextLandType();return 'Buy '+(t==='soil'?'plot':t)};
 ctx.signWidth = function signWidth(){const label=ctx.signLabel();
  if(ctx._signWidthCache.label===label)return ctx._signWidthCache.w;
  const w=measureBuySignWidth(label);
