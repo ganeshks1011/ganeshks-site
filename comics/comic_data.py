@@ -94,11 +94,12 @@ COMICS = [
 TREND = "2026 trends"
 
 
-def trend(slug, date_iso, title, description, title_text, panels, caption=None):
+def trend(slug, date_iso, title, description, title_text, panels, caption=None,
+          series=TREND):
     label = date.fromisoformat(date_iso).strftime("%-d %b %Y")
     return {
         "slug": slug, "title": title, "date_iso": date_iso,
-        "date_label": label, "series": TREND,
+        "date_label": label, "series": series,
         "description": description, "caption": caption,
         "title_text": title_text, "panels": panels,
     }
@@ -525,5 +526,50 @@ COMICS += [
                            "They wave at each other. Probably Dave."),
                   "Both wave. Great to see you, probably Dave."),
         ],
+    ),
+    trend(
+        "until-friday", "2026-12-28", "Until Friday",
+        "An AI builds the admin system. It works for exactly one person.",
+        "One user. Retention: 100%.",
+        [
+            panel([("AI built my admin system.", "left"),
+                   ("Works perfectly.", "left")],
+                  svg_wrap(ground() + desk(36, 192, 220)
+                           + laptop(66, 180, 160, ["AI ADMIN"], 24)
+                           + f'<path d="M196 150 l8 8 l16 -18" fill="none" stroke="{INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+                           + person(330, arms="point"),
+                           "A laptop shows AI ADMIN with a big tick. The man points at it, proud."),
+                  "The laptop says AI ADMIN, ticked. He points at it, proud."),
+            panel([("It won't let me in.", "center"),
+                   ("Works for me.", "right")],
+                  svg_wrap(ground() + desk(28, 192, 200)
+                           + laptop(56, 180, 150, ["ACCESS", "DENIED"], 25)
+                           + person(262, arms="shrug", shirt=PAPER, face_kind="worried")
+                           + person(352, arms="shrug", face_kind="flat", s=0.62),
+                           "The friend is locked out. The man shrugs."),
+                  "ACCESS DENIED for the friend. A shrug: works for me."),
+            panel([("Just be me until Friday.", "right")],
+                  svg_wrap(ground() + desk(24, 192, 190)
+                           + laptop(48, 180, 140, ["welcome,", "admin"], 24)
+                           + person(228, arms="type", shirt=PAPER, face_kind="flat")
+                           + f'<circle cx="203" cy="98" r="8" fill="{PAPER}" stroke="{INK}" stroke-width="3.5"/>'
+                           + f'<path d="M212 118 q16 10 32 0" fill="none" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>'
+                           + f'<g transform="rotate(-6 234 68)">'
+                           f'<rect x="200" y="28" width="68" height="80" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           f'<path d="M200 28 h68 v80 h-68 Z M206 34 h56 v68 h-56 Z" fill="none" stroke="{LIGHT}" stroke-width="2"/>'
+                           f'<circle cx="234" cy="62" r="20" fill="{PAPER}" stroke="{INK}" stroke-width="3.5"/>'
+                           f'<path d="M218 52 q12 -10 26 -7 M222 45 q10 -6 20 -3" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round"/>'
+                           f'<circle cx="227" cy="60" r="2.6" fill="{INK}"/><circle cx="241" cy="60" r="2.6" fill="{INK}"/>'
+                           f'<path d="M227 72 h14" stroke="{INK}" stroke-width="3" stroke-linecap="round"/>'
+                           f'<path d="M212 108 l8 -14 h28 l8 14 Z" fill="{SHIRT}" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>'
+                           f'<path d="M268 108 l-12 -2 l4 -12 Z" fill="{LIGHT}" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round"/></g>'
+                           + person(326, arms="down", face_kind="flat")
+                           + f'<rect x="296" y="122" width="18" height="42" fill="{PAPER}"/>'
+                           + f'<path d="M314 142 L292 94 L270 48" stroke="{INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+                           + f'<path d="M270 48 l-8 -6 M270 48 l2 -10" stroke="{INK}" stroke-width="4" stroke-linecap="round" fill="none"/>',
+                           "He holds a printed photo of his own face over his friend's face while the friend types."),
+                  "A printed photo of his face, held over his friend's face. The friend types."),
+        ],
+        series="Building with AI",
     ),
 ]
