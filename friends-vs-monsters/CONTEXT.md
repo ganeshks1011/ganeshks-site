@@ -144,3 +144,31 @@ pointing below, bank building facade at the bank spot, USE hidden
 at home when nothing to use. Regression
 tests/home-buttons-e2e.mjs raw-touch: locked bank stays home +
 toast, fight button reaches fight, land 6 bank reaches bank.
+
+## Chapter 4 design (Bujji, Dec 28, 2026) "Park Clown"
+Bujji: "now let's make ch 4 in friends vs monsters", name
+"Park clown is the next chapter name". Both-like steps, in order:
+1. "clown comes when mom says go to the park Let's go! And when dad
+   and mom uses the bathroom monster should Kiddnap us" — Mom says
+   go to the park, play slide/swings, Dad and Mom use the bathroom,
+   clown monster kidnaps us. NO jump scare here (the one-jumpscare
+   exception was Survival Land Ch2 only): clown walks in slowly,
+   in plain sight, squeaky shoes.
+2. Kidnap "To his house" (clown house).
+3. Escape: "by digging with a bomb" (Tamil voice note) — kid-safe
+   cartoon BOOM, stars and dirt, tunnel, nobody hurt.
+4. "Go to our car again and trying to get on the bad guys spaceship"
+5. Spaceship flies "to Malta national lake" ("old Virgo" was a joke).
+6. "We go on a kayak to secretly get them then when they spot us we
+   keep chasing them" + Cookie idea Bujji liked: "monsters need to
+   run around the world like your idea" — kayak chase through buoy
+   gates country to country (Malta, Italy, Greece, Egypt, India),
+   elephant SPRAY slows the monsters, catch the spaceship key end.
+Objectives HUD matches each step in kid words (CH4_OBJECTIVES in
+src/stages/chapter4.tsx). Chapter select: Chapters 1-4 all open;
+starting Ch4 brings the elephant best friend (owned, free) for spray.
+Save fields ch4Step (0-12) / ch4Done, additive, old saves load.
+Stages: park / clownhouse / spaceship / malta, third person so the
+clown, kayak and elephant spray are visible. Shaped props (clown,
+car, spaceship, kayak, bomb) logged in MANIFEST; no new downloads.
+Regression tests/chapter4-e2e.mjs raw-touch full playthrough.

@@ -28,6 +28,8 @@ export interface SaveState {
   ch2IntroSeen: boolean;
   ch3Step: number;
   ch3Done: boolean;
+  ch4Step: number;
+  ch4Done: boolean;
 }
 
 export function freshSave(): SaveState {
@@ -38,6 +40,7 @@ export function freshSave(): SaveState {
     ch2Unlocked: false, ch2Done: false, ch2Puzzle: 0, ch2Lagoon: false,
     ch2Pearls: [], ch2Challenges: 0, ch2Gold: [], ch2MuseumDone: false,
     ch2IntroSeen: false, ch3Step: 0, ch3Done: false,
+    ch4Step: 0, ch4Done: false,
   };
 }
 
@@ -73,6 +76,8 @@ export function sanitizeSave(raw: Partial<SaveState>): SaveState {
   save.ch3Step = Math.floor(clampNumber(save.ch3Step, 0, 0, 11));
   if (save.ch3Done) save.ch3Step = 11;
   if (save.ch3Step > 0 && !save.ch2Done) save.ch2Done = true;
+  save.ch4Step = Math.floor(clampNumber(save.ch4Step, 0, 0, 12));
+  if (save.ch4Done) save.ch4Step = 12;
   if (!STAGE_NAMES.includes(save.stage)) save.stage = "world";
   if (typeof save.name !== "string") save.name = "";
   return save;

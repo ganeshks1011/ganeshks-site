@@ -7,6 +7,7 @@ import { loadSave, persistSave, restartedSave, type SaveState } from "./save";
 export interface Interactable {
   id: string;
   label: string;
+  action?: string;
   position: readonly [number, number, number];
   radius: number;
   onUse: () => void;

@@ -1,16 +1,18 @@
 // Named constants only. No magic numbers in components (AGENTS.md).
-export const GAME_VERSION = 9; // refactor build, shown on title screen
+export const GAME_VERSION = 10; // refactor build, shown on title screen
 export const SAVE_KEY = "friends-vs-monsters-v1"; // same key as v10: saves carry over
 
 export type StageName =
   | "title" | "world" | "shop" | "fight" | "home" | "inside" | "bank"
   | "island" | "temple" | "chase" | "lagoon" | "museum" | "boss"
-  | "snow" | "truck" | "police" | "building";
+  | "snow" | "truck" | "police" | "building"
+  | "park" | "clownhouse" | "spaceship" | "malta";
 
 export const STAGE_NAMES: readonly StageName[] = [
   "title", "world", "shop", "fight", "home", "inside", "bank",
   "island", "temple", "chase", "lagoon", "museum", "boss",
   "snow", "truck", "police", "building",
+  "park", "clownhouse", "spaceship", "malta",
 ];
 
 export type PetId = "cat" | "dog" | "owl" | "penguin" | "fish" | "coati" | "dragon";
@@ -68,6 +70,8 @@ export const STAGE_SPAWNS: Record<StageName, readonly [number, number, number]> 
   boss: [0, 1.2, 10],
   snow: [0, 1.2, 14], truck: [0, 1.6, 10], police: [0, 1.2, 10],
   building: [0, 1.2, 12],
+  park: [0, 1.2, 13], clownhouse: [0, 1.2, 1.5],
+  spaceship: [0, 1.2, 13], malta: [0, 1.2, 14],
 };
 
 export const ASSET_BASE = "./assets";

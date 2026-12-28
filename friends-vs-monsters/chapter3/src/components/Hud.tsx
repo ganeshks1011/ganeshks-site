@@ -203,10 +203,11 @@ export function Hud() {
   };
 
   const fighting = stage === "fight" || stage === "boss";
+  const spraying = fighting || (stage === "malta" && save.ch4Step === 10);
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5, fontFamily: "system-ui, sans-serif" }}>
       <div style={{ position: "absolute", top: 12, left: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <span style={pill}>${save.money}</span>
+        {!["park", "clownhouse", "spaceship", "malta"].includes(stage) && <span style={pill}>${save.money}</span>}
         {counterLabel && <span style={pill}>{counterLabel}</span>}
         {fighting && (
           <span style={pill} aria-label={`${hearts} hearts`}>
@@ -331,7 +332,10 @@ export function Hud() {
       <div style={{ position: "absolute", right: 22, bottom: 26, display: "flex", gap: 14, pointerEvents: "auto" }}>
         <button
           type="button"
-          style={{ ...bigButton, background: "#2e9e5b", width: 96, height: 96, borderRadius: "50%" }}
+          style={{
+            ...bigButton, background: "#2e9e5b", width: 96, height: 96, borderRadius: "50%",
+            visibility: stage === "malta" && save.ch4Step >= 9 ? "hidden" : "visible",
+          }}
           onTouchStart={() => { jumpPressedAt.current = performance.now(); queueJump(); }}
           onTouchEnd={() => {
             // Short kid taps can be missed between slow frames;
@@ -347,11 +351,11 @@ export function Hud() {
           type="button"
           style={{
             ...bigButton, width: 96, height: 96, borderRadius: "50%",
-            background: nearest || fighting ? "#e0684a" : "rgba(90,107,120,0.75)",
+            background: nearest || spraying ? "#e0684a" : "rgba(90,107,120,0.75)",
             visibility: stage === "home" && !nearest ? "hidden" : "visible",
           }}
           onTouchStart={() => {
-            if (fighting) input.sprayHeld = true;
+            if (spraying) input.sprayHeld = true;
             queueUse();
           }}
           onTouchEnd={() => { input.sprayHeld = false; }}
@@ -359,13 +363,13 @@ export function Hud() {
           onPointerDown={(event) => {
             if (event.pointerType === "touch") return;
             event.preventDefault();
-            if (fighting) input.sprayHeld = true;
+            if (spraying) input.sprayHeld = true;
             queueUse();
           }}
           onPointerUp={() => { input.sprayHeld = false; }}
           onPointerCancel={() => { input.sprayHeld = false; }}
         >
-          {fighting ? "SPRAY" : "USE"}
+          {spraying ? "SPRAY" : (nearest?.action ?? "USE")}
         </button>
       </div>
 
@@ -407,7 +411,7 @@ function Overlay({ children }: { children: React.ReactNode }) {
       position: "absolute", inset: 0, display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center", gap: 14, padding: 20,
       background: "rgba(10,24,38,0.72)", color: "#fff", textAlign: "center",
-      pointerEvents: "auto", zIndex: 8,
+      pointerEvents: "auto", zIndex: 8, overflowY: "auto",
     }}>
       {children}
     </div>
@@ -419,7 +423,7 @@ function ChapterSelect({ onClose }: { onClose: () => void }) {
   const store = useGameStore;
   const card: React.CSSProperties = {
     background: "rgba(255,255,255,0.96)", color: "#173042", borderRadius: 18,
-    padding: 16, width: "min(300px, 86vw)", display: "flex", flexDirection: "column", gap: 10,
+    padding: 14, width: "min(262px, 86vw)", display: "flex", flexDirection: "column", gap: 10,
   };
   return (
     <Overlay>
@@ -459,9 +463,22 @@ function ChapterSelect({ onClose }: { onClose: () => void }) {
             {save.ch3Done ? "Replay" : "Start"}
           </button>
         </div>
-        <div style={{ ...card, filter: "grayscale(0.9)", opacity: 0.75 }}>
-          <strong>Chapter 4 (locked)</strong>
-          <span>Bujji designs it next.</span>
+        <div style={card}>
+          <strong>Chapter 4: Park Clown</strong>
+          <span>Park, clown house, spaceship, Malta kayak chase.</span>
+          <button
+            type="button"
+            style={{ ...bigButton, background: "#c0392b" }}
+            onClick={() => {
+              const state = store.getState();
+              // Elephant best friend comes too (free, spray helper).
+              if (save.ch4Done) state.patchSave({ ch4Step: 0, ch4Done: false, owned: true });
+              else state.patchSave({ owned: true });
+              state.goToStage("park", STAGE_SPAWNS.park);
+            }}
+          >
+            {save.ch4Done ? "Replay" : "Start"}
+          </button>
         </div>
       </div>
       <button type="button" style={{ ...bigButton, background: "#b03a3a" }} onClick={() => store.getState().setConfirmRestart(true)}>

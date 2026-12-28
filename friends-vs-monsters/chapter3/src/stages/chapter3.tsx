@@ -26,7 +26,7 @@ export const CH3_OBJECTIVES: readonly string[] = [
   "Take the Calvin Moore potion.",
   "Use the potion on the ice cream truck.",
   "Find your parents in the abandoned building.",
-  "Chapter 3 complete. Chapter 4 is locked. Bujji designs it next.",
+  "Chapter 3 complete. Chapter 4 Park Clown is open.",
 ];
 
 const store = useGameStore;
@@ -504,7 +504,7 @@ export function BuildingStage() {
       onUse: () => {
         advanceTo(11);
         store.getState().patchSave({ ch3Done: true, ch3Step: 11 });
-        store.getState().showToast("Found them. Chapter 3 complete. Chapter 4 is locked until Bujji designs it.");
+        store.getState().showToast("Found them. Chapter 3 complete. Chapter 4 Park Clown is open in Chapters.");
       },
     }];
   }, [step]);

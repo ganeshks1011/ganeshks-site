@@ -20,6 +20,9 @@ import {
 import {
   BuildingStage, PoliceStage, SnowStage, TruckStage,
 } from "./stages/chapter3";
+import {
+  ClownHouseStage, MaltaStage, ParkStage, SpaceshipStage,
+} from "./stages/chapter4";
 
 // Preload every model at boot so stage changes never suspend movement.
 for (const url of Object.values(MODEL_PATHS)) {
@@ -27,7 +30,7 @@ for (const url of Object.values(MODEL_PATHS)) {
 }
 
 const FIRST_PERSON_STAGES: ReadonlySet<StageName> = new Set(["fight", "bank", "boss", "snow", "truck", "police", "building"]);
-const INDOOR_STAGES: ReadonlySet<StageName> = new Set(["inside", "bank", "temple", "museum", "police", "building"]);
+const INDOOR_STAGES: ReadonlySet<StageName> = new Set(["inside", "bank", "temple", "museum", "police", "building", "clownhouse"]);
 
 function StageScene({ stage }: { stage: StageName }) {
   switch (stage) {
@@ -47,6 +50,10 @@ function StageScene({ stage }: { stage: StageName }) {
     case "truck": return <TruckStage />;
     case "police": return <PoliceStage />;
     case "building": return <BuildingStage />;
+    case "park": return <ParkStage />;
+    case "clownhouse": return <ClownHouseStage />;
+    case "spaceship": return <SpaceshipStage />;
+    case "malta": return <MaltaStage />;
     default: return <WorldStage />;
   }
 }

@@ -67,3 +67,10 @@ House geometry/furniture (sofa, beds, kitchen, fireplace, stairs
 railing, chimney smoke) is shaped in `src/stages/gummyHouse.tsx`
 with the CC0 materials above; no licensed furniture model was
 downloaded in this build. Gameplay colliders/waypoints unchanged.
+
+## Chapter 4 Park Clown props (Dec 28, 2026)
+No new downloads. Clown, monsters, cartoon bomb, tunnel, car,
+spaceship, kayak, buoys and park play equipment are shaped in
+`src/stages/chapter4.tsx` (no licensed model sourced this build,
+same plain logging as Chapter 3 truck/sled/house). Elephant and
+trees reuse the licensed models above.
