@@ -211,7 +211,7 @@
     .wrap{gap:8px;padding-top:10px}
     .card{padding:12px 14px}
     .place{font-size:26px}
-    .detail{font-size:13.5px;-webkit-line-clamp:2}
+    .detail{font-size:13.5px;-webkit-line-clamp:3}
     .coords{margin-top:5px}
     .tile{padding:7px 10px}
     .tile b{font-size:15px}
@@ -389,7 +389,7 @@
     .read b{font-size:16.5px}
     .ticker{font-size:10px;left:10px;bottom:12px}
   }
-  @media (max-height:700px){
+  @media (max-height:620px){
     .sub,.privacy-line{display:none}
   }
   @media (min-width:1150px) and (min-height:680px){
@@ -764,12 +764,42 @@ function fitAt(lat,lon,pts){
   }
   return best;
 }
+/* 1-degree land bitmap, built once the coastline loads. Browsers run
+   on land: an ocean point must pay heavily, or a flat score surface
+   slides offshore (Lynnwood run, Dec 28: pin at 47N 129W). */
+let landGrid = null;
+function buildLandGrid(){
+  if(!landPolys) return;
+  landGrid = new Uint8Array(360*180);
+  for(let la=-89;la<90;la++) for(let lo=-180;lo<180;lo++){
+    const lat=la+.5, lon=lo+.5;
+    let inside=false;
+    for(const poly of landPolys) for(const ring of poly){
+      for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+        const [xi,yi]=ring[i], [xj,yj]=ring[j];
+        if((yi>lat)!==(yj>lat) && lon < (xj-xi)*(lat-yi)/(yj-yi)+xi) inside=!inside;
+      }
+    }
+    if(inside) landGrid[(la+90)*360+(lo+180)]=1;
+  }
+}
+function onLand(lat,lon){
+  if(!landGrid) return true;
+  /* 3x3 neighbourhood: coastal cities sit in cells whose centre is
+     water (Lynnwood's cell centre is Puget Sound). */
+  const la=Math.floor(lat), lo=Math.floor(wrapLon(lon));
+  for(let a=la-1;a<=la+1;a++) for(let o=lo-1;o<=lo+1;o++){
+    if(a<-90||a>89) continue;
+    const oo=((o+540)%360)-180;
+    if(landGrid[(a+90)*360+(oo+180)]===1) return true;
+  }
+  return false;
+}
 function cellScore(lat,lon,pts){
   const f = fitAt(lat,lon,pts);
-  /* Land prior: people run browsers on land, near cities. Without it a
-     flat score surface happily slides into mid-ocean. */
+  if(!onLand(lat,lon)) f.score += 260;
   const dCity = nearestCity(lat,lon).d;
-  if(dCity>700) f.score += Math.pow((dCity-700)/150,2)*30;
+  if(dCity>450) f.score += Math.pow((dCity-450)/150,2)*30;
   return f;
 }
 function estimate(pts){
@@ -938,23 +968,31 @@ fetch("land-110m.json")  /* self-hosted: no third-party CDN */
       const polys = g.type==="Polygon" ? [g.arcs] : g.arcs;
       return polys.map(poly=>poly.map(ring));
     });
+    buildLandGrid();
     draw();
   }).catch(()=>draw());
 
 let state = {cells:null,best:null,radius:null,pts:[],ignored:new Set()};
 function draw(){
   ctx.fillStyle = "#040906"; ctx.fillRect(0,0,W,H);
-  /* heat */
+  /* heat: rendered small, scaled up smooth — weather, not pixels */
   if(state.cells){
     const scores = state.cells.map(c=>c.score);
     const lo = Math.min(...scores);
+    const hc = draw.heatCanvas || (draw.heatCanvas=document.createElement("canvas"));
+    hc.width=360; hc.height=180;
+    const hx = hc.getContext("2d");
+    hx.clearRect(0,0,360,180);
     for(const c of state.cells){
       const t = Math.max(0, 1 - Math.log10(1+(c.score-lo)/60)/1.6);
       if(t<=0.02) continue;
-      ctx.fillStyle = `rgba(${Math.round(61+194*t)},${Math.round(255-98*t)},${Math.round(200-154*t)},${(0.38*t).toFixed(3)})`;
-      const w = 3/360*W*cam.scale+1, h = 3/180*H*cam.scale+1;
-      ctx.fillRect(X(c.lon)-w/2, Y(c.lat)-h/2, w, h);
+      hx.fillStyle = `rgba(${Math.round(61+194*t)},${Math.round(255-98*t)},${Math.round(200-154*t)},${(0.5*t).toFixed(3)})`;
+      hx.fillRect(c.lon+180-1.5, 90-c.lat-1.5, 3, 3);
     }
+    ctx.imageSmoothingEnabled = true;
+    const x0=X(-180), x1=X(180), y0=Y(90), y1=Y(-90);
+    for(const off of [-1,0,1])
+      ctx.drawImage(hc, x0+off*(x1-x0), y0, x1-x0, y1-y0);
   }
   /* graticule */
   ctx.strokeStyle = "rgba(61,255,200,.045)"; ctx.lineWidth = 1;
@@ -1188,7 +1226,11 @@ function render(done){
     $("mainCard").classList.remove("reveal"); void $("mainCard").offsetWidth;
     $("mainCard").classList.add("reveal");
     finalText = "Physics puts me near "+near.name+" (±"+est.radius.toLocaleString()+
-      " km), deduced from ping times alone. https://ganeshks.com/pingprint/";
+      " km), deduced from ping times alone. Fastest replies: "+
+      pts.slice(0,5).map(pt=>pt.city+" "+pt.raw+"ms").join(", ")+
+      (ignoredCount ? ". Rejected as impossible: "+
+        pts.filter(pt=>state.ignored.has(pt.city)).map(pt=>pt.city+" "+pt.raw+"ms").join(", ") : "")+
+      ". https://ganeshks.com/pingprint/";
     try{
       const prev = JSON.parse(localStorage.getItem("pingprint-last")||"null");
       if(prev && Date.now()-prev.t<86400000 && prev.place!==near.name)
