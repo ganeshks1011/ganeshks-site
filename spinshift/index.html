@@ -1,113 +1,125 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SpinShift — Stop discussing. Start eating.</title>
-<meta name="description" content="Decide dinner in one spin, from meals your household already likes. No account. Saved only on this phone.">
+<title>SpinShift — Decide once. One veto. No take-backs.</title>
+<meta name="description" content="Decide once from a list everyone accepts. One veto. No take-backs. No account. Saved only on this phone.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ganeshks.com/spinshift/">
-<meta property="og:title" content="SpinShift — Stop discussing. Start eating.">
-<meta property="og:description" content="Dinner decided in one spin, from meals you already like.">
+<meta property="og:title" content="SpinShift — Decide once. One veto. No take-backs.">
+<meta property="og:description" content="A fair pick from your list. Everyone gets a turn before anyone repeats.">
 <meta property="og:image" content="https://ganeshks.com/spinshift/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://ganeshks.com/spinshift/og.png">
 <meta name="theme-color" content="#171310">
-<meta name="spinshift-build" content="v2.0.0-2026-12-28">
+<meta name="spinshift-build" content="v3.0.0-2026-12-28">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css">
-</head><body data-view="tonight"><main>
-<header class="top"><span>SpinShift</span><span id="count"></span></header>
-<h1>Stop discussing.<br>Start eating.</h1>
-<p class="sub">Tonight, from meals you already like.</p>
+</head><body data-view="decide"><main>
+<header class="top"><span>SpinShift</span></header>
+<h1 id="headline">Decide once.</h1>
+<p class="sub" id="subline">One veto. No take-backs.</p>
 
 <section class="banner" id="incoming" hidden>
+  <p class="banner-title" id="incoming-title">Shared decision</p>
   <p id="incoming-text"></p>
-  <div class="row">
-    <button class="primary" id="keep-mine">Keep my meals</button>
-    <button class="ghost" id="use-theirs">Use their meals</button>
+  <div class="chips" id="incoming-items"></div>
+  <button id="incoming-spin" type="button">Spin to reveal</button>
+  <div class="row small-row">
+    <button class="ghost" id="keep-list" type="button">Keep this list</button>
+    <button class="ghost" id="go-mine" type="button">Go to my lists</button>
   </div>
+  <p class="fine" id="incoming-fine">Nothing is saved until you keep this list.</p>
 </section>
 
 <nav class="tabs" role="tablist" aria-label="Views">
-  <button role="tab" id="tab-tonight" aria-selected="true">Tonight</button>
-  <button role="tab" id="tab-meals" aria-selected="false">My meals</button>
-  <button role="tab" id="tab-week" aria-selected="false">Week</button>
+  <button role="tab" id="tab-decide" aria-selected="true" type="button">Decide</button>
+  <button role="tab" id="tab-lists" aria-selected="false" type="button">Lists</button>
+  <button role="tab" id="tab-history" aria-selected="false" type="button">History</button>
 </nav>
 
-<section id="view-tonight">
-  <div class="filter-row" role="group" aria-label="Time">
-    <span class="filter-label">Time</span>
-    <div class="chips" id="time-chips"></div>
+<section id="view-decide">
+  <button class="list-selector" id="list-selector" type="button">
+    <span id="active-list-name"></span><span class="selector-meta" id="active-list-meta"></span>
+  </button>
+  <div class="segmented" role="group" aria-label="Mode" id="mode-control"></div>
+  <div class="utility-row">
+    <span id="progress" aria-live="polite"></span>
+    <span id="utility-action"></span>
   </div>
-  <div class="filter-row" role="group" aria-label="Mode">
-    <span class="filter-label">Mode</span>
-    <div class="chips" id="mode-chips"></div>
-  </div>
-  <div class="filter-row" role="group" aria-label="More filters">
-    <span class="filter-label">Also</span>
-    <div class="chips" id="also-chips"></div>
-  </div>
-  <p class="eligible" id="eligible" aria-live="polite"></p>
-  <div class="wheelwrap">
+  <div class="wheelwrap" id="wheelwrap">
     <div class="pointer" aria-hidden="true"></div>
     <div id="wheel" aria-hidden="true"></div>
     <div class="hub" id="hub" aria-hidden="true"></div>
   </div>
-  <button id="spin">SPIN FOR TONIGHT</button>
+  <div class="slots" id="slots" hidden aria-hidden="true"></div>
+  <p class="contract" id="contract">First result stands. One veto can change it.</p>
+  <button id="spin" type="button">SPIN</button>
+  <div class="row small-row" id="decide-actions">
+    <button class="ghost" id="send-decide" type="button">Send this list</button>
+    <button class="ghost" id="edit-list" type="button">Edit list</button>
+  </div>
+  <div id="copy-fallback" hidden>
+    <label for="copy-text">Copy this text by hand.</label>
+    <textarea id="copy-text" readonly rows="4"></textarea>
+  </div>
 
   <section class="result" id="result" hidden aria-live="polite">
-    <div class="tonight-label" id="result-label">Tonight</div>
-    <h2 id="dish"></h2>
-    <p class="meta" id="dish-meta"></p>
-    <div id="needs-wrap" hidden>
-      <p class="needs-title">Check the fridge. Tick what you need.</p>
-      <div class="needs" id="needs"></div>
-    </div>
+    <div class="result-label" id="result-label">Result</div>
+    <h2 id="result-name"></h2>
+    <p class="meta" id="result-meta"></p>
+    <div class="result-lines" id="result-lines"></div>
+    <p class="veto-pill" id="veto-pill"></p>
     <div class="row" id="result-actions"></div>
-    <div class="row small-row" id="result-share"></div>
-    <div id="copy-fallback" hidden>
-      <label for="copy-text">Copy this link by hand.</label>
-      <input id="copy-text" readonly>
-    </div>
+    <div class="row small-row" id="result-secondary"></div>
+  </section>
+
+  <section class="items-block" id="items-block">
+    <div class="items-head"><h3>Items</h3><span id="items-hint">Tap an item to remove it from this round.</span></div>
+    <div class="chips" id="item-chips"></div>
+    <p class="fine">Picked items return in a new round.</p>
   </section>
 </section>
 
-<section id="view-meals" hidden>
-  <p class="hint">Your rotation.</p>
-  <button class="ghost wide" id="jump-add" type="button">Add a meal</button>
-  <ul class="meal-list" id="meal-list"></ul>
-  <form class="card" id="add-form">
-    <h3>Add a meal</h3>
-    <label>Meal name<input id="new-name" maxlength="48" placeholder="e.g. Dal and roti" autocomplete="off" required></label>
-    <div class="filter-row"><span class="filter-label">Time</span><div class="chips" id="new-time"></div></div>
-    <div class="filter-row"><span class="filter-label">Mode</span><div class="chips" id="new-mode"></div></div>
-    <div class="filter-row"><span class="filter-label">Also</span><div class="chips" id="new-also"></div></div>
-    <label>Uses up (optional)<input id="new-uses" maxlength="80" placeholder="e.g. spinach, eggs" autocomplete="off"></label>
-    <label>Shopping list (optional)<input id="new-needs" maxlength="120" placeholder="e.g. dal, roti, onions" autocomplete="off"></label>
-    <button class="primary wide" type="submit">Add meal</button>
+<section id="view-lists" hidden>
+  <div class="row" id="lists-actions">
+    <button class="primary" id="new-list" type="button">New list</button>
+    <button class="ghost" id="paste-open" type="button">Paste a list</button>
+  </div>
+  <form class="card" id="paste-form" hidden>
+    <h3>Paste a list</h3>
+    <label>List name<input id="paste-name" maxlength="40" placeholder="Friday plan" autocomplete="off"></label>
+    <label>One item per line<textarea id="paste-text" rows="7" placeholder="Ana&#10;Ben&#10;Priya&#10;Sam"></textarea></label>
+    <p class="fine" id="paste-preview" aria-live="polite"></p>
+    <button class="primary wide" type="submit">Create list</button>
+    <button class="ghost wide" id="paste-cancel" type="button">Cancel</button>
   </form>
-  <section class="card">
-    <h3>Recent nights</h3>
-    <div class="hist" id="hist"></div>
-  </section>
+  <h3 class="section-title">My lists</h3>
+  <ul class="list-rows" id="my-lists"></ul>
+  <h3 class="section-title">Ready-made lists</h3>
+  <div class="preset-grid" id="preset-grid"></div>
 </section>
 
-<section id="view-week" hidden>
-  <p class="hint">Four dinners. No repeats. One list.</p>
-  <button id="plan-week">PLAN 4 NIGHTS</button>
-  <ol class="week-list" id="week-list"></ol>
-  <div class="row" id="week-actions" hidden>
-    <button class="primary" id="copy-week-list">Copy list</button>
-    <button class="ghost" id="share-week">Share plan</button>
-  </div>
-  <div id="week-copy-fallback" hidden>
-    <label for="week-copy-text">Copy this text by hand.</label>
-    <textarea id="week-copy-text" readonly rows="6"></textarea>
-  </div>
+<section id="view-editor" hidden>
+  <button class="ghost" id="editor-back" type="button">Back to lists</button>
+  <form class="card" id="editor-form">
+    <label>List name<input id="editor-name" maxlength="40" autocomplete="off"></label>
+    <p class="fine" id="editor-saved" aria-live="polite"></p>
+    <ul class="list-rows" id="editor-items"></ul>
+    <label>Add item<input id="editor-new" maxlength="48" autocomplete="off" placeholder="Type a name or option"></label>
+    <button class="primary wide" type="submit">Add item</button>
+  </form>
+  <button class="danger wide" id="delete-list" type="button">Delete list</button>
 </section>
 
-<p class="privacy">No account. No tracking. Saved on this phone only.</p>
+<section id="view-history" hidden>
+  <div id="history-list"></div>
+  <button class="ghost wide" id="clear-history" type="button">Clear history</button>
+  <p class="privacy">History stays on this device.</p>
+</section>
+
+<p class="privacy" id="footer-note">No account. No tracking. Saved on this phone only.</p>
 </main><div class="toast" id="toast" role="status"></div>
 <script type="module" src="src/app.js"></script>
 </body></html>

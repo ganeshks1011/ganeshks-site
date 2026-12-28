@@ -1,20 +1,26 @@
-// One repository owns persistence. Schema v2, with migration from the
-// v1 pantry keys. Legacy keys stay until v2 reads back valid.
-import { STARTER_MEALS, mealsFromLegacyPantry, normalizeMeals } from "./logic.js";
+// One repository owns persistence. Schema v3 (generic lists), with
+// migration from v2 meals and v1 pantry keys. Legacy keys stay until
+// v3 reads back valid. A future schema is never overwritten.
+import {
+  MAX_HISTORY, MODES, TEAM_COUNTS, cleanName, listFromNames, listFromPreset,
+  normalizeLists,
+} from "./logic.js";
 
-export const STORE_KEY = "spinshift-v2";
+export const STORE_KEY = "spinshift-v3";
+const V2_KEY = "spinshift-v2";
 const LEGACY_ITEMS_KEY = "spinshift-items";
 const LEGACY_HISTORY_KEY = "spinshift-history";
+const SCHEMA_VERSION = 3;
 
 export function defaultState() {
+  const tonight = listFromPreset("tonight", "list-tonight");
   return {
-    version: 2,
-    meals: STARTER_MEALS.map(m => ({ ...m, uses: [...m.uses], needs: [...m.needs] })),
+    version: SCHEMA_VERSION,
+    lists: [tonight],
+    activeListId: tonight.id,
     history: [],
-    filter: { maxMinutes: 30, mode: "either", kidSafe: false, useUp: "" },
-    tonight: null, // {date, mealId, name, vetoedIds, locked}
-    weekPlanIds: [],
-    weekPlanStart: null,
+    pending: null,
+    hasLocked: false,
   };
 }
 
@@ -22,83 +28,131 @@ function parseJson(text) {
   try { return JSON.parse(text); } catch { return null; }
 }
 
-export function migrateLegacy(items, history) {
+function normalizeHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(entry => entry && typeof entry.date === "string" && typeof entry.result === "string")
+    .map(entry => ({
+      date: entry.date.slice(0, 10),
+      listName: cleanName(entry.listName, 40),
+      mode: MODES.includes(entry.mode) ? entry.mode : "pick",
+      result: entry.result.slice(0, 240),
+      vetoedName: cleanName(entry.vetoedName, 48),
+    }))
+    .slice(0, MAX_HISTORY);
+}
+
+function normalizePending(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  if (!Array.isArray(raw.poolNames) || !raw.poolNames.length) return null;
+  const poolNames = raw.poolNames.map(name => cleanName(name, 48)).filter(Boolean);
+  if (poolNames.length !== raw.poolNames.length) return null;
+  if (!MODES.includes(raw.mode)) return null;
+  if (!Number.isInteger(raw.seed) || raw.seed < 0 || raw.seed > 0xffffffff) return null;
+  return {
+    listId: typeof raw.listId === "string" ? raw.listId.slice(0, 64) : "",
+    listName: cleanName(raw.listName, 40) || "My list",
+    mode: raw.mode,
+    teamCount: TEAM_COUNTS.includes(raw.teamCount) ? raw.teamCount : 2,
+    seed: raw.seed >>> 0,
+    poolNames,
+    poolIds: Array.isArray(raw.poolIds) ? raw.poolIds.slice(0, poolNames.length).map(String) : [],
+    avoidName: cleanName(raw.avoidName, 48),
+    vetoUsed: raw.vetoUsed === true,
+    stage: raw.stage === "locked" ? "locked" : "decided",
+    shared: raw.shared === true,
+  };
+}
+
+export function normalizeState(raw) {
+  if (!raw || raw.version !== SCHEMA_VERSION) return null;
+  const lists = normalizeLists(raw.lists);
   const state = defaultState();
-  const meals = mealsFromLegacyPantry(Array.isArray(items) ? items : []);
-  if (meals.length >= 3) {
-    // Keep migrated meals first, then starters the user does not have.
-    const names = new Set(meals.map(m => m.name.toLowerCase()));
-    state.meals = [...meals, ...state.meals.filter(m => !names.has(m.name.toLowerCase()))].slice(0, 16);
+  // Empty and small list sets are valid user states. Presets are
+  // offered, never imposed over a saved state.
+  state.lists = lists;
+  state.activeListId = lists.some(list => list.id === raw.activeListId)
+    ? raw.activeListId : (lists[0] ? lists[0].id : "");
+  state.history = normalizeHistory(raw.history);
+  state.pending = normalizePending(raw.pending);
+  state.hasLocked = raw.hasLocked === true || state.history.length > 0;
+  return state;
+}
+
+/** v2 meals become one saved list. History keeps its names. */
+export function migrateV2(raw) {
+  const state = defaultState();
+  const meals = raw && Array.isArray(raw.meals) ? raw.meals : [];
+  const names = meals.map(meal => meal && meal.name).filter(name => typeof name === "string");
+  if (names.length) {
+    const list = listFromNames("list-migrated", "My list", names);
+    state.lists = [list];
+    state.activeListId = list.id;
   }
-  if (Array.isArray(history)) {
-    state.history = history
-      .filter(h => h && typeof h.date === "string" && typeof h.dish === "string")
-      .map(h => ({ date: h.date, mealId: "", name: h.dish }))
-      .slice(0, 30);
+  if (raw && Array.isArray(raw.history)) {
+    state.history = normalizeHistory(raw.history.map(entry => ({
+      date: entry && entry.date,
+      listName: "My list",
+      mode: "pick",
+      result: entry && entry.name,
+      vetoedName: "",
+    })));
+    state.hasLocked = state.history.length > 0;
   }
   return state;
 }
 
-export function normalizeState(raw) {
-  if (!raw || raw.version !== 2) return null;
+/** v1 pantry words become one saved list, words kept as written. */
+export function migrateV1(items, history) {
   const state = defaultState();
-  const meals = normalizeMeals(raw.meals);
-  if (meals.length >= 3) state.meals = meals;
-  if (Array.isArray(raw.history)) {
-    state.history = raw.history
-      .filter(h => h && typeof h.date === "string" && typeof h.name === "string")
-      .map(h => ({ date: h.date.slice(0, 10), mealId: String(h.mealId || ""), name: h.name.slice(0, 48) }))
-      .slice(0, 30);
+  const words = Array.isArray(items) ? items.filter(word => typeof word === "string") : [];
+  if (words.length) {
+    const list = listFromNames("list-migrated", "My list", words);
+    state.lists = [list];
+    state.activeListId = list.id;
   }
-  if (raw.filter && typeof raw.filter === "object") {
-    state.filter = {
-      maxMinutes: [15, 30, null].includes(raw.filter.maxMinutes) ? raw.filter.maxMinutes : 30,
-      mode: ["cook", "order", "either"].includes(raw.filter.mode) ? raw.filter.mode : "either",
-      kidSafe: raw.filter.kidSafe === true,
-      useUp: typeof raw.filter.useUp === "string" ? raw.filter.useUp.slice(0, 32) : "",
-    };
-  }
-  if (raw.tonight && typeof raw.tonight.date === "string" && typeof raw.tonight.name === "string") {
-    state.tonight = {
-      date: raw.tonight.date, mealId: String(raw.tonight.mealId || ""),
-      name: raw.tonight.name.slice(0, 48),
-      vetoedIds: Array.isArray(raw.tonight.vetoedIds) ? raw.tonight.vetoedIds.slice(0, 4).map(String) : [],
-      locked: raw.tonight.locked === true,
-      ticked: Array.isArray(raw.tonight.ticked) ? raw.tonight.ticked.slice(0, 8).map(String) : [],
-      snapshot: null,
-    };
-  }
-  if (state.tonight && raw.tonight.snapshot) {
-    const snap = normalizeMeals([raw.tonight.snapshot]);
-    if (snap.length) state.tonight.snapshot = snap[0];
-  }
-  if (Array.isArray(raw.weekPlanIds)) state.weekPlanIds = raw.weekPlanIds.slice(0, 4).map(String);
-  if (typeof raw.weekPlanStart === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.weekPlanStart)) {
-    state.weekPlanStart = raw.weekPlanStart;
+  if (Array.isArray(history)) {
+    state.history = normalizeHistory(history.map(entry => ({
+      date: entry && entry.date,
+      listName: "My list",
+      mode: "pick",
+      result: entry && entry.dish,
+      vetoedName: "",
+    })));
+    state.hasLocked = state.history.length > 0;
   }
   return state;
 }
 
 export function createStore(storage) {
-  return {
+  function futureVersionPresent() {
+    const raw = parseJson(storage.getItem(STORE_KEY));
+    return Boolean(raw && Number.isInteger(raw.version) && raw.version > SCHEMA_VERSION);
+  }
+  const store = {
     load() {
       const saved = normalizeState(parseJson(storage.getItem(STORE_KEY)));
       if (saved) return saved;
+      if (futureVersionPresent()) return defaultState();
+      const v2 = parseJson(storage.getItem(V2_KEY));
       const legacyItems = parseJson(storage.getItem(LEGACY_ITEMS_KEY));
       const legacyHistory = parseJson(storage.getItem(LEGACY_HISTORY_KEY));
-      const state = (legacyItems || legacyHistory)
-        ? migrateLegacy(legacyItems, legacyHistory) : defaultState();
-      this.save(state);
-      // Remove legacy keys only after v2 reads back valid.
-      if (normalizeState(parseJson(storage.getItem(STORE_KEY)))) {
+      let state;
+      if (v2 && v2.version === 2) state = migrateV2(v2);
+      else if (legacyItems || legacyHistory) state = migrateV1(legacyItems, legacyHistory);
+      else state = defaultState();
+      if (store.save(state) && normalizeState(parseJson(storage.getItem(STORE_KEY)))) {
+        storage.removeItem(V2_KEY);
         storage.removeItem(LEGACY_ITEMS_KEY);
         storage.removeItem(LEGACY_HISTORY_KEY);
       }
       return state;
     },
     save(state) {
+      if (futureVersionPresent()) return false;
       try { storage.setItem(STORE_KEY, JSON.stringify(state)); return true; }
       catch { return false; }
     },
   };
+  return store;
 }

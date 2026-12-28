@@ -1,152 +1,274 @@
-// Pure dinner-decision logic. No DOM, no storage, no clock reads:
-// callers inject dates and randomness so every rule is unit-testable.
+// Pure generic decision logic. No DOM, no storage, no clock reads:
+// callers inject dates, ids, and seeds so every rule is unit-testable.
+//
+// Product contract: a pre-accepted list, one veto per decision, no free
+// re-roll. Pick mode deals from a fair-round bag: every active item is
+// picked once before any item repeats.
 
-export const MAX_MEALS = 24;
-export const MIN_MEALS = 3;
-export const NO_REPEAT_NIGHTS = 3;
-export const WEEK_NIGHTS = 4;
-export const VETOES_PER_NIGHT = 1;
+export const MAX_LISTS = 20;
+export const MAX_ITEMS = 40;
+export const MAX_ITEM_CHARS = 48;
+export const MAX_LIST_NAME_CHARS = 40;
+export const MAX_HISTORY = 50;
+export const VETOES_PER_DECISION = 1;
+export const MODES = ["pick", "order", "teams"];
+export const TEAM_COUNTS = [2, 3, 4];
 
-/** @typedef {{id:string,name:string,mode:"cook"|"order",minutes:number,kidSafe:boolean,uses:string[],needs:string[]}} Meal */
-/** @typedef {{maxMinutes:number|null,mode:"cook"|"order"|"either",kidSafe:boolean,useUp:string}} TonightFilter */
-/** @typedef {{date:string,mealId:string,name:string}} HistoryEntry */
+/** @typedef {{id:string,name:string,out:boolean}} Item */
+/** @typedef {{id:string,name:string,presetId:string,mode:string,teamCount:number,items:Item[],pickedIds:string[],lastPickedId:string}} DecisionList */
 
-export const STARTER_MEALS = [
-  meal("lemon-chicken", "Lemon chicken traybake", "cook", 30, true, ["chicken", "potatoes"], ["chicken", "lemon", "potatoes"], "Lemon chicken"),
-  meal("chicken-stir-fry", "Chicken stir-fry", "cook", 15, true, ["chicken", "spinach"], ["chicken", "rice", "soy sauce"], "Stir-fry"),
-  meal("fried-rice", "Clean-out fried rice", "cook", 15, true, ["rice", "eggs", "spinach"], ["rice", "eggs", "spring onions"], "Fried rice"),
-  meal("garlic-pasta", "Garlic pasta", "cook", 15, true, ["pasta", "spinach"], ["pasta", "garlic", "parmesan"], "Garlic pasta"),
-  meal("shakshuka", "Eggs in tomato sauce", "cook", 30, false, ["eggs"], ["eggs", "tinned tomatoes", "bread"], "Eggs"),
-  meal("tofu-curry", "Tofu curry", "cook", 30, false, ["tofu", "spinach"], ["tofu", "coconut milk", "rice"], "Tofu curry"),
-  meal("potato-hash", "Crispy potato hash", "cook", 30, true, ["potatoes", "eggs"], ["potatoes", "eggs", "onions"], "Potato hash"),
-  meal("bean-chili", "Bean chili", "cook", 30, true, ["beans"], ["beans", "tinned tomatoes", "rice"], "Bean chili"),
-  meal("tacos", "Tacos", "cook", 30, true, ["beans", "chicken"], ["tortillas", "beans", "cheese"], "Tacos"),
-  meal("noodle-soup", "Noodle soup", "cook", 15, true, ["spinach", "eggs", "tofu"], ["noodles", "stock", "eggs"], "Noodle soup"),
-  meal("pizza-night", "Pizza (order in)", "order", 30, true, [], [], "Pizza"),
-  meal("sushi-night", "Sushi (order in)", "order", 30, false, [], [], "Sushi"),
+export const PRESETS = [
+  preset("tonight", "Tonight together", "pick",
+    ["Film", "Board game", "Walk", "Read together", "Music", "Dance", "Early night", "Call a friend"]),
+  preset("weekend", "Weekend", "pick",
+    ["Park", "Market", "Day trip", "Home project", "Sport", "Museum", "Picnic", "Do nothing"]),
+  preset("reset", "15-min reset", "pick",
+    ["Tidy one surface", "Walk around the block", "Stretch", "Read one chapter", "Water plants", "Clear inbox", "Make tea", "Step outside"]),
+  preset("chore", "Chore first", "pick",
+    ["Dishes", "Bins", "Bathroom", "Vacuum", "Laundry", "Kitchen counters", "Floors", "Recycling"]),
+  preset("first", "Who goes first?", "order",
+    ["Player 1", "Player 2", "Player 3", "Player 4"]),
 ];
 
-function meal(id, name, mode, minutes, kidSafe, uses, needs, short = "") {
-  return { id, name, mode, minutes, kidSafe, uses, needs, short };
+function preset(id, name, mode, items) {
+  return { id, name, mode, items };
 }
-
-const LEGACY_DISH = {
-  chicken: "Lemon chicken traybake", rice: "Clean-out fried rice",
-  spinach: "Spinach garlic pasta", pasta: "Garlic pasta",
-  eggs: "Eggs in tomato sauce", tofu: "Tofu curry",
-  potatoes: "Crispy potato hash", beans: "Bean chili",
-};
 
 export function slugify(name) {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "meal";
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
 }
 
-export function normalizeMeal(raw) {
+export function cleanName(value, maxChars) {
+  if (typeof value !== "string") return "";
+  return value.normalize("NFC").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, "")
+    .replace(/\s+/g, " ").trim().slice(0, maxChars);
+}
+
+export function dedupeKey(name) {
+  return cleanName(name, MAX_ITEM_CHARS).toLowerCase();
+}
+
+export function normalizeItem(raw, fallbackId) {
   if (!raw || typeof raw.name !== "string") return null;
-  const name = raw.name.trim().slice(0, 48);
+  const name = cleanName(raw.name, MAX_ITEM_CHARS);
   if (!name) return null;
   return {
-    id: typeof raw.id === "string" && raw.id ? raw.id.slice(0, 48) : slugify(name),
+    id: typeof raw.id === "string" && raw.id ? raw.id.slice(0, 64) : fallbackId,
     name,
-    mode: raw.mode === "order" ? "order" : "cook",
-    minutes: [15, 30, 45].includes(raw.minutes) ? raw.minutes : 30,
-    kidSafe: raw.kidSafe === true,
-    uses: cleanWords(raw.uses),
-    needs: cleanWords(raw.needs),
-    short: typeof raw.short === "string" ? raw.short.trim().slice(0, 16) : "",
+    out: raw.out === true,
   };
 }
 
-function cleanWords(value) {
-  if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter(v => typeof v === "string")
-    .map(v => v.trim().toLowerCase().slice(0, 32)).filter(Boolean))].slice(0, 8);
+export function normalizeItems(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seenNames = new Set();
+  const seenIds = new Set();
+  const items = [];
+  for (const entry of raw) {
+    const item = normalizeItem(entry, `item-${items.length + 1}-${slugify(String(entry && entry.name || ""))}`);
+    if (!item) continue;
+    const key = dedupeKey(item.name);
+    if (seenNames.has(key)) continue;
+    if (seenIds.has(item.id)) item.id = `${item.id}-${items.length + 1}`;
+    seenNames.add(key);
+    seenIds.add(item.id);
+    items.push(item);
+    if (items.length >= MAX_ITEMS) break;
+  }
+  return items;
 }
 
-export function normalizeMeals(raw) {
+export function normalizeList(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const name = cleanName(raw.name, MAX_LIST_NAME_CHARS) || "My list";
+  const items = normalizeItems(raw.items);
+  const itemIds = new Set(items.map(item => item.id));
+  const pickedIds = Array.isArray(raw.pickedIds)
+    ? [...new Set(raw.pickedIds.filter(id => itemIds.has(id)))] : [];
+  return {
+    id: typeof raw.id === "string" && raw.id ? raw.id.slice(0, 64) : `list-${slugify(name)}`,
+    name,
+    presetId: typeof raw.presetId === "string" ? raw.presetId.slice(0, 32) : "",
+    mode: MODES.includes(raw.mode) ? raw.mode : "pick",
+    teamCount: TEAM_COUNTS.includes(raw.teamCount) ? raw.teamCount : 2,
+    items,
+    pickedIds,
+    lastPickedId: itemIds.has(raw.lastPickedId) ? raw.lastPickedId : "",
+  };
+}
+
+export function normalizeLists(raw) {
   if (!Array.isArray(raw)) return [];
   const seen = new Set();
-  const meals = [];
-  for (const item of raw) {
-    const m = normalizeMeal(item);
-    if (!m || seen.has(m.name.toLowerCase())) continue;
-    seen.add(m.name.toLowerCase());
-    meals.push(m);
-    if (meals.length >= MAX_MEALS) break;
+  const lists = [];
+  for (const entry of raw) {
+    const list = normalizeList(entry);
+    if (!list) continue;
+    if (seen.has(list.id)) list.id = `${list.id}-${lists.length + 1}`;
+    seen.add(list.id);
+    lists.push(list);
+    if (lists.length >= MAX_LISTS) break;
   }
-  return meals;
+  return lists;
 }
 
-/** Old pantry items become meals. Nothing the user saved is thrown away. */
-export function mealsFromLegacyPantry(items) {
-  const meals = [];
-  for (const item of cleanWords(items)) {
-    const name = LEGACY_DISH[item] || `${capitalize(item)} skillet`;
-    const starter = STARTER_MEALS.find(m => m.name === name);
-    meals.push(starter ? { ...starter } : meal(slugify(name), name, "cook", 30, false, [item], [item]));
-  }
-  return normalizeMeals(meals);
+export function listFromPreset(presetId, listId) {
+  const found = PRESETS.find(p => p.id === presetId) || PRESETS[0];
+  return normalizeList({
+    id: listId,
+    name: found.name,
+    presetId: found.id,
+    mode: found.mode,
+    teamCount: 2,
+    items: found.items.map((name, i) => ({ id: `${found.id}-${i + 1}`, name, out: false })),
+    pickedIds: [],
+    lastPickedId: "",
+  });
 }
 
-function capitalize(word) { return word.charAt(0).toUpperCase() + word.slice(1); }
+export function listFromNames(id, name, names) {
+  return normalizeList({
+    id,
+    name,
+    presetId: "",
+    mode: "pick",
+    teamCount: 2,
+    items: names.map((itemName, i) => ({ id: `${id}-item-${i + 1}`, name: itemName, out: false })),
+    pickedIds: [],
+    lastPickedId: "",
+  });
+}
+
+/** Parse pasted text: one item per line, bullets and numbers stripped. */
+export function parsePaste(text) {
+  const lines = String(text || "").split(/\r?\n/);
+  const seen = new Set();
+  const names = [];
+  let duplicates = 0;
+  for (const line of lines) {
+    const cleaned = cleanName(line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, ""), MAX_ITEM_CHARS);
+    if (!cleaned) continue;
+    const key = dedupeKey(cleaned);
+    if (seen.has(key)) { duplicates++; continue; }
+    seen.add(key);
+    if (names.length < MAX_ITEMS) names.push(cleaned);
+    else duplicates++;
+  }
+  return { names, duplicates };
+}
+
+export function activeItems(list) {
+  return list.items.filter(item => !item.out);
+}
+
+/** Items still in the fair-round bag: active and not yet picked. */
+export function bagItems(list) {
+  const picked = new Set(list.pickedIds);
+  return activeItems(list).filter(item => !picked.has(item.id));
+}
+
+export function roundProgress(list) {
+  const active = activeItems(list);
+  const pickedActive = active.filter(item => list.pickedIds.includes(item.id)).length;
+  return { picked: pickedActive, total: active.length, left: active.length - pickedActive };
+}
+
+/** Pool a decision draws from. Pick uses the bag; Order and Teams use all active. */
+export function decisionPool(list) {
+  return list.mode === "pick" ? bagItems(list) : activeItems(list);
+}
 
 export function localDateKey(date) {
   const pad = n => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-function matchesFilter(m, filter) {
-  if (filter.mode !== "either" && m.mode !== filter.mode) return false;
-  if (filter.maxMinutes !== null && m.minutes > filter.maxMinutes) return false;
-  if (filter.kidSafe && !m.kidSafe) return false;
-  return true;
+// --- seeded randomness: frozen algorithm, integer math only ---------------
+
+export function hashSeed(text) {
+  let hash = 0x811c9dc5;
+  for (const ch of String(text)) {
+    hash ^= ch.codePointAt(0);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
 }
+
+export function createRng(seed) {
+  let state = seed >>> 0;
+  return function nextUint32() {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return (t ^ (t >>> 14)) >>> 0;
+  };
+}
+
+export function randInt(nextUint32, bound) {
+  if (!Number.isInteger(bound) || bound <= 0) throw new RangeError("bound must be positive");
+  const limit = Math.floor(0x100000000 / bound) * bound;
+  let value = nextUint32();
+  while (value >= limit) value = nextUint32();
+  return value % bound;
+}
+
+/** Fisher-Yates permutation of [0..count), deterministic for a seed. */
+export function seededPermutation(count, seed) {
+  const order = Array.from({ length: count }, (_, i) => i);
+  const next = createRng(seed >>> 0);
+  for (let i = count - 1; i > 0; i--) {
+    const j = randInt(next, i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
+const VETO_SEED_XOR = 0x9e3779b9;
 
 /**
- * Eligible meals for tonight. Recent nights and tonight's veto are
- * excluded, but rules relax oldest-first so the wheel never empties
- * while a filter match exists. Use-up narrows only when it can.
+ * Result of a decision, derived from pool names + mode + seed.
+ * The same inputs give the same first result and the same veto result
+ * on every device. avoidName keeps a new round from opening with the
+ * last pick of the prior round (local decisions only).
  */
-export function eligibleMeals(meals, filter, history, vetoedIds = []) {
-  const matched = meals.filter(m => matchesFilter(m, filter));
-  if (!matched.length) return { meals: [], useUpApplied: false };
-  const useUp = filter.useUp.trim().toLowerCase();
-  const useUpMatches = useUp ? matched.filter(m => m.uses.includes(useUp)) : [];
-  const pool = useUpMatches.length ? useUpMatches : matched;
-  const recentNames = history.slice(0, NO_REPEAT_NIGHTS).map(h => h.name.toLowerCase());
-  let result = pool.filter(m => !recentNames.includes(m.name.toLowerCase()) && !vetoedIds.includes(m.id));
-  // Relax no-repeat oldest-first; the veto never relaxes.
-  for (let keep = NO_REPEAT_NIGHTS - 1; result.length < 2 && keep >= 0; keep--) {
-    const blocked = new Set(recentNames.slice(0, keep));
-    result = pool.filter(m => !blocked.has(m.name.toLowerCase()) && !vetoedIds.includes(m.id));
+export function decisionResult(poolNames, mode, teamCount, seed, vetoUsed, avoidName = "") {
+  const count = poolNames.length;
+  if (!count) return null;
+  let order = seededPermutation(count, seed);
+  if (mode === "pick" && avoidName && count > 1 && poolNames[order[0]] === avoidName) {
+    [order[0], order[1]] = [order[1], order[0]];
   }
-  if (!result.length) result = pool.filter(m => !vetoedIds.includes(m.id));
-  return { meals: result.length ? result : pool, useUpApplied: useUpMatches.length > 0 };
-}
-
-export function pickIndex(count, random) {
-  if (count <= 0) throw new RangeError("pickIndex needs a positive count");
-  return Math.min(count - 1, Math.floor(random() * count));
-}
-
-/** Four distinct dinners, recent nights excluded when the pool allows. */
-export function planWeek(meals, history, random) {
-  const recent = new Set(history.slice(0, NO_REPEAT_NIGHTS).map(h => h.name.toLowerCase()));
-  const fresh = meals.filter(m => !recent.has(m.name.toLowerCase()));
-  const pool = [...(fresh.length >= WEEK_NIGHTS ? fresh : meals)];
-  const plan = [];
-  while (pool.length && plan.length < WEEK_NIGHTS) {
-    plan.push(pool.splice(pickIndex(pool.length, random), 1)[0]);
+  if (vetoUsed && mode !== "pick") {
+    const alt = seededPermutation(count, (seed ^ VETO_SEED_XOR) >>> 0);
+    order = alt;
+    if (count > 1 && alt.every((value, i) => value === seededPermutation(count, seed)[i])) {
+      [order[0], order[1]] = [order[1], order[0]];
+    }
   }
-  return plan;
+  if (mode === "pick") {
+    const index = vetoUsed ? Math.min(1, count - 1) : 0;
+    return { kind: "pick", name: poolNames[order[index]], vetoedName: vetoUsed ? poolNames[order[0]] : "" };
+  }
+  const names = order.map(i => poolNames[i]);
+  if (mode === "order") return { kind: "order", names };
+  const teams = Array.from({ length: teamCount }, () => []);
+  names.forEach((name, i) => teams[i % teamCount].push(name));
+  return { kind: "teams", teams };
 }
 
-export function mergedNeeds(meals) {
-  return [...new Set(meals.flatMap(m => m.needs))].sort();
+export function resultHeadline(result) {
+  if (!result) return "";
+  if (result.kind === "pick") return result.name;
+  if (result.kind === "order") return result.names.join(" → ");
+  return result.teams.map((team, i) => `Team ${i + 1}: ${team.join(", ")}`).join(" · ");
 }
 
-export function shoppingListText(meals) {
-  const items = mergedNeeds(meals);
-  if (!items.length) return "";
-  return `Dinner list\n${items.map(i => `- ${i}`).join("\n")}`;
+export function receiptText(listName, mode, result, vetoUsed) {
+  const modeLabel = mode === "pick" ? "Pick one" : mode === "order" ? "Order all" : "Teams";
+  return [
+    `SpinShift result: ${resultHeadline(result)}`,
+    `List: ${listName}. Mode: ${modeLabel}.`,
+    `Veto used: ${vetoUsed ? "Yes" : "No"}.`,
+  ].join("\n");
 }

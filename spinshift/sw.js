@@ -1,5 +1,5 @@
 // Offline shell. Bump CACHE on every release.
-const CACHE = "spinshift-v2.0.0";
+const CACHE = "spinshift-v3.0.0";
 const ASSETS = [
   ".", "index.html", "styles.css", "manifest.webmanifest", "icon.svg",
   "icon-192.png", "icon-512.png",
