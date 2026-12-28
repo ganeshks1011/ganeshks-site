@@ -127,7 +127,7 @@
 .bloom-seed-detail.collapsed .plantBtn{padding:6px 10px}
 
 .bloom-seed-detail .dHead b{font-size:14.5px}
-.bloom-seed-detail .detailChip{white-space:nowrap}
+.bloom-seed-detail .detailChip{white-space:normal;overflow:visible}
 .bloom-seed-detail{padding:8px}
 .bloom-seed-detail .dHead b{font-size:14px}
 .bloom-seed-detail .detailChip{font-size:10.5px}
