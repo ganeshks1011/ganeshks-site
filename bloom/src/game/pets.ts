@@ -36,26 +36,11 @@ export function registerPets(ctx: BloomContext): void {
     const feed = document.getElementById("petFeedBtn") as HTMLButtonElement | null;
     const follow = document.getElementById("petFollowBtn") as HTMLButtonElement | null;
     if (!hero || !name || !hearts || !feed || !follow) return;
-    if (current === "dog") {
-      // Front-facing hero dog, same cute style as visiting animals.
-      hero.innerHTML = `<svg width="124" height="124" viewBox="0 0 100 100" aria-hidden="true">
-        <ellipse cx="22" cy="38" rx="13" ry="24" fill="#8a5a33" transform="rotate(14 22 38)"/>
-        <ellipse cx="78" cy="38" rx="13" ry="24" fill="#8a5a33" transform="rotate(-14 78 38)"/>
-        <ellipse cx="50" cy="46" rx="31" ry="29" fill="#c98d54"/>
-        <ellipse cx="50" cy="60" rx="17" ry="13" fill="#f2ddba"/>
-        <circle cx="38" cy="42" r="4.6" fill="#2b1c12"/><circle cx="62" cy="42" r="4.6" fill="#2b1c12"/>
-        <circle cx="39.6" cy="40.4" r="1.5" fill="#fff"/><circle cx="63.6" cy="40.4" r="1.5" fill="#fff"/>
-        <ellipse cx="50" cy="55" rx="6" ry="4.4" fill="#2b1c12"/>
-        <path d="M50 59v4M50 63c-2 3-7 3-9 0M50 63c2 3 7 3 9 0" stroke="#2b1c12" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-        <ellipse cx="29" cy="54" rx="6" ry="4" fill="#f0a8b8" opacity=".75"/>
-        <ellipse cx="71" cy="54" rx="6" ry="4" fill="#f0a8b8" opacity=".75"/>
-        <path d="M28 76h44l-4 8H32z" fill="#c7507a"/><circle cx="50" cy="86" r="5" fill="#f4c542"/>
-        <ellipse cx="34" cy="94" rx="9" ry="5" fill="#c98d54"/><ellipse cx="66" cy="94" rx="9" ry="5" fill="#c98d54"/>
-      </svg>`;
-    } else {
-      hero.innerHTML = iconHTML(`animal_${current}_idle`,
-        current === "deer" ? 120 : 112, true);
-    }
+    // One cute pixel style for every animal, dog included: the same
+    // atlas idle sprite the garden shows (no flat-vector hero).
+    hero.innerHTML = iconHTML(
+      current === "dog" ? "dog_idle" : `animal_${current}_idle`,
+      current === "deer" ? 120 : current === "dog" ? 124 : 112, true);
     if (document.activeElement !== name) name.value = rec.petName ?? "";
     name.placeholder = cfg.name;
     name.setAttribute("aria-label", `Rename ${displayName(current)}`);

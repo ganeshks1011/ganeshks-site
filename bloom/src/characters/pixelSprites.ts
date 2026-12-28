@@ -1,67 +1,12 @@
-// Hand-drawn pixel sprites (dog + pests) from pixel maps, same chunky
-// style as the atlas animals. Native facing: right.
+// Hand-drawn pixel sprites (pests + deterrents) from pixel maps.
+// Animals (dog included) come from the atlas: one cute pixel style
+// everywhere - garden, pet sheet, postcard. Native facing: right.
 import { ATLAS_FRAMES } from "../assets/atlas.generated";
 import { PIXI } from "../garden/pixi";
 import type { TextureRegistry } from "../garden/components/SpriteFactory";
 
 export interface PixelMap { pal: Record<string, string>; rows: string[] }
 export const PIXEL_MAPS: Record<string, PixelMap> = {
-dog_idle:{pal:{B:'#9a6538',D:'#5d3a1e',L:'#c98a4b',W:'#f6e5bd',K:'#1f150f',R:'#c73e1d',P:'#f4a9c0'},rows:[
-'..DD......................',
-'.DBBD........BBBB.........',
-'.DBBBD......BBBBBB........',
-'..DBBBD....BDDDBBBB.......',
-'...DBBBBBBBDDDDBKBB.......',
-'....BBBBBBBBDDDBWWWK......',
-'...BLBBBBBBBBRRWWWP.......',
-'..BLLBBBBBBBBRRR..........',
-'..BLBBBBBBBBBB............',
-'...BBBBBBBBBB.............',
-'...BB......BB.............',
-'...BB......BB.............',
-'..DWW......DWW............']},
-dog_walk1:{pal:{B:'#9a6538',D:'#5d3a1e',L:'#c98a4b',W:'#f6e5bd',K:'#1f150f',R:'#c73e1d',P:'#f4a9c0'},rows:[
-'..DD......................',
-'.DBBD........BBBB.........',
-'.DBBBD......BBBBBB........',
-'..DBBBD....BDDDBBBB.......',
-'...DBBBBBBBDDDDBKBB.......',
-'....BBBBBBBBDDDBWWWK......',
-'...BLBBBBBBBBRRWWWP.......',
-'..BLLBBBBBBBBRRR..........',
-'..BLBBBBBBBBBB............',
-'...BBBBBBBBBB.............',
-'..BB........BB............',
-'..BB.........BB...........',
-'.DWW.........DWW..........']},
-dog_walk2:{pal:{B:'#9a6538',D:'#5d3a1e',L:'#c98a4b',W:'#f6e5bd',K:'#1f150f',R:'#c73e1d',P:'#f4a9c0'},rows:[
-'..DD......................',
-'.DBBD........BBBB.........',
-'.DBBBD......BBBBBB........',
-'..DBBBD....BDDDBBBB.......',
-'...DBBBBBBBDDDDBKBB.......',
-'....BBBBBBBBDDDBWWWK......',
-'...BLBBBBBBBBRRWWWP.......',
-'..BLLBBBBBBBBRRR..........',
-'..BLBBBBBBBBBB............',
-'...BBBBBBBBBB.............',
-'....BB....BB..............',
-'.....BBBBBB...............',
-'....DWW..DWW..............']},
-dog_sleep:{pal:{B:'#9a6538',D:'#5d3a1e',L:'#c98a4b',W:'#f6e5bd',K:'#1f150f',R:'#c73e1d',P:'#f4a9c0'},rows:[
-'..........................',
-'..........................',
-'......DDDDDDDD............',
-'....DDBBBBBBBBDD..........',
-'...DBLLBBBBBDDDBD.........',
-'..DBLLBBBBBBDDDKBD........',
-'..DBBBBBBBBBBWWWK.........',
-'...BBBBBBRRRR.............',
-'....BBBBBBBB..............',
-'.....DDDDDD...............',
-'..........................',
-'..........................',
-'..........................']},
 pest_rodent:{pal:{G:'#8a8a92',D:'#5a5a62',P:'#f4a9c0',K:'#1f150f',W:'#fff8e6'},rows:[
 '..............','..DD..........','.DGGD....PP...','.GGGGGGGGP....','GGKGGGGGGG....',
 '.GGGGGGGGD....','..GG..GG......','..DD..DD......']},

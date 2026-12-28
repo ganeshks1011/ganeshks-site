@@ -10,7 +10,6 @@ import { seeded } from "../core/format";
 import { cellType } from "../state/land";
 import { ANIMALS } from "../characters/catalog";
 import { encodeVisitSnapshot, encodeBackupHash } from "./codec";
-import { PIXEL_MAPS } from "../characters/pixelSprites";
 import { trackSafely } from "../analytics/safety";
 
 export function registerSharePostcard(ctx: BloomContext): void {
@@ -28,7 +27,7 @@ ctx.loadQrCode = function loadQrCode(){
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise((resolve?: any,reject?: any)=>{
   const sc=(document.createElement('script') as any);
-  sc.src='qr.js?v=b20261228-15';sc.async=true;
+  sc.src='qr.js?v=b20261228-16';sc.async=true;
   sc.onload=()=>{if(window.qrcode)resolve(window.qrcode);
    else{ctx.qrLoadPromise=null;sc.remove();reject(new Error('QR unavailable'))}};
   sc.onerror=()=>{ctx.qrLoadPromise=null;sc.remove();
@@ -194,14 +193,7 @@ ctx.postcard = function postcard(){
   present.forEach((a?: any)=>ents.push({y:a.y+30,draw:()=>{
    const cfg=a.cfg,w=(cfg.kind==='deer'?54:cfg.kind==='frog'?36:48)*cfg.scale;
    shadow(a.x,a.y,w*.42);
-   if(cfg.kind==='dog'){ // pixel-map sprite, drawn chunky like in game
-    const m=PIXEL_MAPS.dog_idle,px=w*scale/m.rows[0].length;
-    g.save();g.translate(X(a.x),Y(a.y));if(a.face<0)g.scale(-1,1);
-    m.rows.forEach((row?: any,ry?: any)=>{[...row].forEach((ch?: any,rx?: any)=>{
-     if(m.pal[ch]){g.fillStyle=m.pal[ch];
-      g.fillRect(-w*scale/2+rx*px,-m.rows.length*px+ry*px,px+.5,px+.5)}})});
-    g.restore()}
-   else drawSprite('animal_'+cfg.kind+'_idle',a.x,a.y,w,a.face<0)}}));
+   drawSprite(cfg.kind==='dog'?'dog_idle':'animal_'+cfg.kind+'_idle',a.x,a.y,w,a.face<0)}}));
   ents.push({y:ctx.nameSignPos()[1]+30,draw:()=>{
    const p=ctx.nameSignPos(),sx=X(p[0]),sy=Y(p[1]);
    const w=Math.max(165,Math.min(245,ctx.nameSignWidth()*scale*.95)),h=w*.34;
