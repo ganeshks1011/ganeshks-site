@@ -300,7 +300,15 @@ async function newPageWithStorage(browser, base, entries) {
     {
       const { ctx, page } = await newPage(browser, base);
       await page.evaluate(() => {
+        // Both stores fail: IndexedDB alone now recovers silently
+        // to localStorage (b20261228-7), so a real save failure
+        // needs the fallback to fail too.
         IDBObjectStore.prototype.put = function () {
+          const error = new Error("quota exceeded");
+          error.name = "QuotaExceededError";
+          throw error;
+        };
+        Storage.prototype.setItem = function () {
           const error = new Error("quota exceeded");
           error.name = "QuotaExceededError";
           throw error;

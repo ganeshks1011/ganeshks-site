@@ -2,7 +2,7 @@ import { EntityViewBase } from "../../core/base";
 import { PIXI } from "../pixi";
 import type { SpriteMaker } from "./SpriteFactory";
 
-export interface DecorSpriteProps { name: string; x: number; y: number; width: number }
+export interface DecorSpriteProps { name: string; x: number; y: number; width: number; tint?: number }
 const SHADOWED = ["sakura_tree", "torii", "bamboo", "lantern"];
 /** Landmark/decor sprite with contact shadow where the art needs it. */
 function buildDecorSpriteView(props: DecorSpriteProps, makeSprite: SpriteMaker) {
@@ -18,7 +18,9 @@ function buildDecorSpriteView(props: DecorSpriteProps, makeSprite: SpriteMaker) 
       .fill({ color: 0xf6e5bd, alpha: .12 });
     view.addChild(shadow);
   }
-  view.addChild(makeSprite(props.name, props.width));
+  const sprite = makeSprite(props.name, props.width);
+  if (props.tint) sprite.tint = props.tint;
+  view.addChild(sprite);
   return view;
 }
 

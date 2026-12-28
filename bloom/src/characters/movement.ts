@@ -18,6 +18,9 @@ export const DOG_FOLLOW_OFFSET_Y = 26;
 export const DOG_WANDER_RADIUS_X = 90;
 export const DOG_WANDER_RADIUS_Y = 18;
 export const DOG_WANDER_DROP_Y = 64;
+export const DOG_DIG_OFFSET_X = 52;
+export const DOG_DIG_OFFSET_Y = 30;
+export const DOG_DIG_ARRIVE_PX = 26;
 export const ANCHOR_ORBIT_RADIUS = 52;
 export const ANCHOR_ORBIT_FLATTEN = 0.38;
 export const ANCHOR_ORBIT_TURNS = 3;
@@ -56,6 +59,10 @@ export interface MovementEnvironment {
   resolve: ResolvePosition;
   /** Other present animals (snapshot): separation + collision. */
   peers?: readonly AnimalPeer[];
+  /** Waiting dig spot (PR-182): dog sniffs/sits beside it when
+   *  not following the boy; pest deterrence takes priority. */
+  digSpot?: { x: number; y: number } | null;
+  pestActive?: boolean;
 }
 
 /** Separation acts inside this multiple of the combined footprint. */
@@ -113,14 +120,18 @@ export function animalPosAt(
   if (cfg.kind === "dog") {
     const follow = Math.floor(env.now / DOG_FOLLOW_PERIOD_MS) % 2 === 0
       && env.boy != null;
-    const base = follow && env.boy
-      ? { x: env.boy.x + DOG_FOLLOW_OFFSET_X, y: env.boy.y + DOG_FOLLOW_OFFSET_Y }
-      : {
+    const base = env.digSpot && !env.pestActive
+      ? { x: env.digSpot.x + DOG_DIG_OFFSET_X,
+          y: env.digSpot.y + DOG_DIG_OFFSET_Y }
+      : follow && env.boy
+        ? { x: env.boy.x + DOG_FOLLOW_OFFSET_X,
+            y: env.boy.y + DOG_FOLLOW_OFFSET_Y }
+        : {
         x: (bounds.minX + bounds.maxX) / 2
           + Math.cos(t * Math.PI * 2) * DOG_WANDER_RADIUS_X,
-        y: bounds.maxY + DOG_WANDER_DROP_Y
-          + Math.sin(t * Math.PI * 2) * DOG_WANDER_RADIUS_Y,
-      };
+          y: bounds.maxY + DOG_WANDER_DROP_Y
+            + Math.sin(t * Math.PI * 2) * DOG_WANDER_RADIUS_Y,
+        };
     return env.resolve(cfg, base, env.peers);
   }
   const att = env.attraction;
@@ -233,7 +244,7 @@ export function stepAnimalSpot(
   reducedMotion: boolean,
   env: MovementEnvironment,
 ): AnimalSpot {
-  const state = activityAt(cfg, now, reducedMotion);
+  let state = activityAt(cfg, now, reducedMotion);
   const dt = Math.max(0, Math.min(MAX_STEP_MS, now - runtime.last));
   runtime.last = now;
   if (state === "walk" && !reducedMotion) {
@@ -250,6 +261,13 @@ export function stepAnimalSpot(
   const dx = target.x - runtime.smooth.x;
   const dy = target.y - runtime.smooth.y;
   const distance = Math.hypot(dx, dy);
+  // Dog Sniff Dig (PR-182): the dog heads to its spot promptly
+  // instead of waiting out the sniff/idle/sleep cycle, then
+  // sniffs beside it. Pest deterrence keeps priority (env).
+  if (cfg.kind === "dog" && env.digSpot && !env.pestActive
+    && !reducedMotion) {
+    state = distance > DOG_DIG_ARRIVE_PX ? "walk" : "sniff";
+  }
   // Dog follow lag: lower accel when following boy, trails then catches up.
   const accel = (cfg.kind === "dog" ? DOG_ACCEL : ANIMAL_ACCEL) * dt / 1000;
   // Reduced motion still reaches the anchor (PR-035): it walks

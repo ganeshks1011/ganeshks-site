@@ -17,3 +17,4 @@ export { registerGameActions, initGameActions } from "./actions";
 export { registerBulkActions, initBulkActions } from "./bulk";
 export { registerRequests, initRequests } from "./requests";
 export { registerPollination, initPollination } from "./pollination";
+export { registerDigSpot, initDigSpot } from "./digSpot";

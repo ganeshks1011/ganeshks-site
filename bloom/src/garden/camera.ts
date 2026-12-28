@@ -21,8 +21,10 @@ ctx.computeFrontierCell = function computeFrontierCell(){const owned: any=new Se
  for(const f of EXPANSION)if(!owned.has(f[0]+','+f[1]))return{col:f[0],row:f[1]};
  return{col:14,row:40}};
 ctx.layoutCache = function layoutCache(){
+ const digN=ctx.S.digDecor?ctx.S.digDecor.length:0;
  if(ctx._layoutCache&&ctx._layoutCache.cells===ctx.S.cells&&
-    ctx._layoutCache.n===ctx.S.cells.length&&ctx._layoutCache.gid===ctx.activeGardenId)
+    ctx._layoutCache.n===ctx.S.cells.length&&ctx._layoutCache.gid===ctx.activeGardenId&&
+    ctx._layoutCache.digN===digN)
   return ctx._layoutCache;
  const frontier=ctx.computeFrontierCell();
  let pts: any=[];ctx.S.cells.forEach((c?: any)=>pts.push(...cellPoly(c.col,c.row)));
@@ -36,7 +38,7 @@ ctx.layoutCache = function layoutCache(){
  const side=fp[0]<=cx?1:-1;
  const nameSign: any=[cx+side*Math.max(118,(bounds.maxX-bounds.minX)*.30),
   bounds.maxY+58];
- ctx._layoutCache={cells:ctx.S.cells,n:ctx.S.cells.length,gid:ctx.activeGardenId,bounds,
+ ctx._layoutCache={cells:ctx.S.cells,n:ctx.S.cells.length,gid:ctx.activeGardenId,digN,bounds,
   frontier,frontierPos:fp,nameSign,decor:ctx.computeDecor(bounds)};
  return ctx._layoutCache};
 ctx.gardenBounds = function gardenBounds(){return ctx.layoutCache().bounds};

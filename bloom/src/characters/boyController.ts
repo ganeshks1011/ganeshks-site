@@ -112,14 +112,16 @@ ctx.boyStartNext = function boyStartNext(){if(!ctx.boy||ctx.boy.task||!ctx.boy.q
  const t=ctx.boy.queue.shift();
  const cell=ctx.S.cells.find((c?: any)=>c.col===t.col&&c.row===t.row);
  // A cell deleted en route drops silently: no walk, tool or burst
- // on empty coordinates (PR-030).
- if(!cell){t.onDrop?.('invalid');ctx.boyStartNext();return}
+ // on empty coordinates (PR-030). Point targets (dig spot on
+ // grass, PR-182) carry their own centre + stand point instead.
+ if(!cell&&!t.target){t.onDrop?.('invalid');ctx.boyStartNext();return}
  ctx.boy.task=t;
- const stand=ctx.boyStandPoint(cell);t.stand=stand;t.centre=cellCentre(cell);
+ const stand=t.stand??ctx.boyStandPoint(cell);t.stand=stand;
+ t.centre=t.target?[t.target.x,t.target.y]:cellCentre(cell as {col:number;row:number});
  const dist=Math.hypot(stand.x-ctx.boy.x,stand.y-ctx.boy.y);
  if(ctx.reduced||ctx.S.cam.z<.32){ctx.boy.x=stand.x;ctx.boy.y=stand.y;ctx.boy.path=[];
   // Snap still faces the target, never the previous plot.
-  const c=cellCentre(cell);applyFacing(ctx.boy,c[0]-stand.x,c[1]-stand.y,
+  const c=t.centre;applyFacing(ctx.boy,c[0]-stand.x,c[1]-stand.y,
    Math.max(6,Math.abs(c[1]-stand.y)*.18));
   ctx.boy.direction=directionFromVector(c[0]-stand.x,c[1]-stand.y,ctx.boy.direction)}
  else{if(dist>300){const a=Math.atan2(ctx.boy.y-stand.y,ctx.boy.x-stand.x);
@@ -131,7 +133,8 @@ ctx.boyContact = function boyContact(){const t=ctx.boy.task;if(!t)return;
   ctx.boy.action=0;ctx.boy.timeline=null;ctx.drawBoyTool(null);
   t.onDrop?.('invalid');ctx.boyStartNext();return}
  // State change lands here, at tool contact (PR-072), with the burst.
- if(t.kind==='harvest')ctx.burst(t.centre[0],t.centre[1]-20,0xf4a9c0,6,false);
+ if(t.kind==='dig')ctx.burst(t.centre[0],t.centre[1]-6,0x9c7448,8,false);
+ else if(t.kind==='harvest')ctx.burst(t.centre[0],t.centre[1]-20,0xf4a9c0,6,false);
  else if(t.kind==='water')ctx.burst(t.centre[0],t.centre[1]-10,0x7ec8e3,10,false);
  else{ctx.burst(t.centre[0],t.centre[1]-8,0xe9b842,7,false);
       ctx.burst(t.centre[0],t.centre[1]-16,0xa9b75e,4,false)}

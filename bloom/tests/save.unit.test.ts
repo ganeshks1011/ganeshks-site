@@ -413,3 +413,42 @@ describe("keepsake seeds migration (PR-181)", () => {
       .not.toContain("rainbow_ajisai");
   });
 });
+
+describe("dog sniff dig migration (PR-182)", () => {
+  test("old save without dig fields defaults no spot, no digs", () => {
+    const legacy = legacyV2Save();
+    delete legacy.digSpot; delete legacy.digCount; delete legacy.digDecor;
+    const state = migrateSaveState(legacy);
+    expect(state.digSpot).toBeNull();
+    expect(state.digCount).toBe(0);
+    expect(state.digDecor).toEqual([]);
+  });
+  test("waiting spot and dug decor round-trip exactly", () => {
+    const state = { ...freshState(), digCount: 2,
+      lastDigDay: "2026-12-27",
+      digDecor: [{ id: "little-lantern", x: 300, y: 640 }],
+      digSpot: { id: "dig-2-3-2", col: 3, row: 2, x: 301, y: 554,
+        reward: { kind: "seed" as const, id: "ichigo" },
+        foundDay: "2026-12-28" } };
+    const loaded = validateSaveState(state);
+    expect(loaded.digSpot).toEqual(state.digSpot);
+    expect(loaded.digDecor).toEqual(state.digDecor);
+    expect(loaded.digCount).toBe(2);
+  });
+  test("malformed spot is dropped, garden unchanged", () => {
+    const state = { ...freshState(), coins: 77,
+      digSpot: { col: "x", reward: { kind: "coins", id: "all" } } };
+    const loaded = validateSaveState(state as never);
+    expect(loaded.digSpot).toBeNull();
+    expect(loaded.coins).toBe(77);
+    expect(loaded.cells.length).toBe(9);
+  });
+  test("unknown decor ids and bad days are dropped", () => {
+    const state = { ...freshState(), lastDigDay: "yesterday",
+      digDecor: [{ id: "castle", x: 1, y: 2 },
+        { id: "pebble-pile", x: 3, y: 4 }] };
+    const loaded = validateSaveState(state);
+    expect(loaded.lastDigDay).toBeUndefined();
+    expect(loaded.digDecor).toEqual([{ id: "pebble-pile", x: 3, y: 4 }]);
+  });
+});

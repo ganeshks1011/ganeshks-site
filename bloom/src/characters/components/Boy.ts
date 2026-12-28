@@ -10,7 +10,7 @@ import {
 import type { BoyPose } from "../boyAction";
 import { SPRITE_FACING, facingScaleX } from "../facing";
 
-export type BoyToolKind = "plant" | "water" | "harvest" | null;
+export type BoyToolKind = "plant" | "water" | "harvest" | "dig" | null;
 export type { BoyPose, FaceDirection };
 export { normalizeFace };
 
@@ -173,6 +173,9 @@ export class BoyView extends CharacterViewBase {
     if (this.currentToolKind === "water") return "gardener";
     if (this.currentToolKind === "harvest") return "gardener-empty";
     if (this.currentToolKind === "plant") return "gardener-sow";
+    // Dig reuses the sow arms-forward sprite; the trowel layer
+    // carries the action (PR-182, sow-arm timing family).
+    if (this.currentToolKind === "dig") return "gardener-sow";
     const phase2 = this.strideBucket % 2 === 1;
     switch (this.pose) {
       case "walk":
@@ -219,14 +222,22 @@ export class BoyView extends CharacterViewBase {
     this.actionElapsedMs = Math.max(0, elapsedMs);
     const pose = toolPoseAt(this.currentToolKind, this.actionElapsedMs);
     if (pose.streamVisible !== this.streamDrawn) this.drawTool();
+    // Dig soil clumps change per beat; redraw on 90ms buckets.
+    if (this.currentToolKind === "dig"
+      && Math.floor(this.actionElapsedMs / 90)
+        !== Math.floor((this.actionElapsedMs - 16) / 90)) {
+      this.drawTool();
+    }
     this.applyToolPose();
   }
 
   private applyToolPose(): void {
     if (!this.currentToolKind) return;
     const pose = toolPoseAt(this.currentToolKind, this.actionElapsedMs);
-    this.tool.position.set(pose.packetShakeX, pose.packetLiftY);
-    this.tool.rotation = this.face * pose.canTiltRad;
+    this.tool.position.set(pose.packetShakeX,
+      pose.packetLiftY + pose.trowelLiftY);
+    this.tool.rotation = this.face
+      * (pose.canTiltRad + pose.trowelTiltRad);
     if (this.flyCrop) {
       this.flyCrop.visible = this.actionElapsedMs
         >= BOY_ACTION_TIMING.harvest.contactMs;
@@ -274,6 +285,7 @@ export class BoyView extends CharacterViewBase {
     if (this.currentToolKind === "plant") this.drawSeedDots(g, fx);
     else if (this.currentToolKind === "water") this.drawWaterStream(g, fx);
     else if (this.currentToolKind === "harvest") this.drawBasket(g, fx);
+    else if (this.currentToolKind === "dig") this.drawTrowel(g, fx);
   }
 
   /** Sow sprite carries packet + arms; only falling seeds animate. */
@@ -328,6 +340,46 @@ export class BoyView extends CharacterViewBase {
       g.moveTo(handX + dx, handY + 2.2)
         .lineTo(handX + dx * 1.25, handY + 4.4)
         .stroke({ width: 1.25, color: SKIN, cap: "round" });
+    }
+  }
+
+  /** Hand trowel for the dig (PR-182): short forearm, small fist
+   *  with the wooden handle entering and exiting it, wide short
+   *  blade angled down to the mound, soil clods on the ground at
+   *  the tip after contact. Both facings. */
+  private drawTrowel(g: PixiGraphics, fx: FaceDirection): void {
+    const hx = fx * 9, hy = -16;
+    const tipX = fx * 21, tipY = 6;
+    this.drawArm(g, fx * 1, -35, fx * 5, -26, hx, hy);
+    // Handle through the fist: pommel behind, neck ahead.
+    g.moveTo(hx - fx * 5, hy - 6).lineTo(hx + fx * 5, hy + 4)
+      .stroke({ width: 5.4, color: 0x8a5a2a, cap: "round" });
+    g.moveTo(hx - fx * 5, hy - 6).lineTo(hx + fx * 5, hy + 4)
+      .stroke({ width: 2.2, color: 0xc79a5b, cap: "round" });
+    g.circle(hx - fx * 5.5, hy - 6.5, 2.6).fill(0x6e451f);
+    // Neck + wide pointed blade toward the mound.
+    g.moveTo(hx + fx * 5, hy + 4).lineTo(fx * 16, -7)
+      .stroke({ width: 3.2, color: 0x6e7a80, cap: "round" });
+    g.poly([
+      fx * 14, -10, fx * 19, -7, tipX, tipY, fx * 15, 3, fx * 12, -4,
+    ]).fill(0x9fb2ba).stroke({ width: 1.5, color: 0x4a565c });
+    g.poly([fx * 16, 0, tipX, tipY, fx * 15, 3])
+      .fill({ color: 0x7a5638, alpha: .85 });
+    g.poly([fx * 13, -10, fx * 19, -8, tipX, tipY, fx * 15, -3])
+      .fill({ color: 0xe8f0f2, alpha: .8 });
+    // Two small clods kicked onto the ground at the tip.
+    if (this.actionElapsedMs >= BOY_ACTION_TIMING.dig.contactMs) {
+      for (const [dx, dy, r] of [[25, 5, 2.2], [20, 7, 1.7]] as const) {
+        g.circle(fx * dx, dy, r).fill(0x7a5638)
+          .stroke({ width: .9, color: 0x4a3423, alpha: .6 });
+      }
+    }
+    // Small fist wrapped over the grip, handle visible both sides.
+    g.circle(hx, hy, 2.9).fill(SKIN)
+      .stroke({ width: 1, color: OUTLINE, alpha: .55 });
+    for (const dx of [-1.8, 0, 1.8]) {
+      g.moveTo(hx + dx, hy - 2.2).lineTo(hx + dx, hy + 2.2)
+        .stroke({ width: 1.2, color: SKIN, cap: "round" });
     }
   }
 

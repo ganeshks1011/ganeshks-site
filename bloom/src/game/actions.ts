@@ -129,6 +129,11 @@ const tomorrowRowObjects = function tomorrowRowObjects(){const growing=ctx.S.cel
    label:'Special seed waiting',
    detail:'A bee left it. Plant any time, or ignore it',
    reward:'Free seed',count:keeps.reduce((a,[,n])=>a+n,0)+' waiting'})}
+ // Dog Sniff Dig (PR-182): mentioned once, waits patiently.
+ if(!ctx.visitMode&&ctx.S.digSpot)rows.push({kind:'dig',icon:'dog_idle',
+  label:'The dog found something',
+  detail:'Tap the pawprints when you like',
+  reward:'A little surprise'});
  // Visiting is read-only: no buy/collect rows for someone else's garden.
  if(!ctx.visitMode){const p=ctx.price(),have=ctx.S.coins,delta=Math.max(0,p-have);
   rows.push({kind:'plot',icon:'signpost',
@@ -171,6 +176,8 @@ ctx.showTomorrow = function showTomorrow(){ctx.syncGardenNameUI();const seen: an
   // Re-resolve the target at tap time; a stale row is a graceful
   // no-op or lands on the current equivalent, never a wrong jump.
   if(row.kind==='keepsake'){ctx.showPicker(null);return}
+  if(row.kind==='dig'){const spot=ctx.S.digSpot;
+   if(spot)ctx.jumpTo(spot.x,spot.y,Math.max(ctx.S.cam.z,.9));return}
   if(row.kind==='request'){if(ctx.currentRequest())ctx.showRequest();return}
   if(row.kind==='plot'){if(!ctx.visitMode)ctx.openLand();return}
   if(row.kind==='animal'){ctx.frameGarden(true);return}

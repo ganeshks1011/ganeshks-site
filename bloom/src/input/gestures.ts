@@ -12,6 +12,7 @@ import { cellType as cellType__raw } from "../state/land";
 const cellType: any = cellType__raw;
 import { dismissFirstHint } from "../ui/firstHint";
 import { showTapAck, showWrongTap } from "../ui/tapFeedback";
+import { digSpotHit } from "../systems/index";
 
 // PR-071: a tap becomes a pan only after 8px of movement.
 const PAN_THRESHOLD_PX = 8;
@@ -140,6 +141,11 @@ ctx.tap = function tap(sx?: any,sy?: any){if(Date.now()<ctx.suppressTapUntil)ret
  const urgentHit=lastHitKind==='pest'||lastHitKind==='droplet';
  if(!urgentHit&&ctx.nameSignAt(wx,wy)){ctx.lastGrassTap=0;ctx.openGardens('sign');return}
  if(!urgentHit&&ctx.signAt(wx,wy,ci)){ctx.lastGrassTap=0;ctx.openLand();return}
+ // Dog Sniff Dig (PR-182): pawprints outrank grass/decor, never
+ // a sign or crop. The spot waits; tapping sends the boy to dig.
+ if(ci<0&&!ctx.visitMode&&ctx.S.digSpot&&
+    digSpotHit(ctx.S.digSpot,wx,wy,ctx.S.cam.z)){
+  ctx.lastGrassTap=0;ctx.tapDigSpot();return}
  if(ci<0){const now=Date.now();
    if(now-ctx.lastGrassTap<550&&Math.hypot(sx-ctx.lastGrassX,sy-ctx.lastGrassY)<48){
     const homeZ=ctx.homeCam.z||ctx.S.cam.z,intendedZ=ctx.camTarget?ctx.camTarget.z:ctx.S.cam.z,zoomed=intendedZ>homeZ*1.15;

@@ -20,8 +20,8 @@ const readDeletedGarden=(): any=>{
   return raw}catch(e: any){
   console.error('[bloom] deleted garden did not open',e);return null}};
 ctx.drawGardenThumb = function drawGardenThumb(cv?: any,state?: any){
- const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
- ctx.fillStyle='#9dbb63';ctx.fillRect(0,0,W,H);
+ const g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ g.fillStyle='#9dbb63';g.fillRect(0,0,W,H);
  const cells=state.cells||[];if(!cells.length)return;
  const pts=cells.map((c?: any)=>[(c.col-c.row)*24,(c.col+c.row)*12]);
  const xs=pts.map((p?: any)=>p[0]),ys=pts.map((p?: any)=>p[1]);
@@ -30,16 +30,16 @@ ctx.drawGardenThumb = function drawGardenThumb(cv?: any,state?: any){
  const sc=Math.min(W/(maxX-minX),H/(maxY-minY))*.94;
  const ox=W/2-(minX+maxX)/2*sc,oy=H/2-(minY+maxY)/2*sc;
  cells.forEach((c?: any,i?: any)=>{const x=pts[i][0]*sc+ox,y=pts[i][1]*sc+oy,w=24*sc,h=12*sc;
-  ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x+w,y);ctx.lineTo(x,y+h);ctx.lineTo(x-w,y);
-  ctx.closePath();
-  ctx.fillStyle=c.type==='pond'||c.type==='paddy'?'#7fb3d9':
-   c.type==='irrigation'?'#a8c8e0':'#8a6a48';ctx.fill();
-  ctx.strokeStyle='#6e543a';ctx.lineWidth=1;ctx.stroke();
+  g.beginPath();g.moveTo(x,y-h);g.lineTo(x+w,y);g.lineTo(x,y+h);g.lineTo(x-w,y);
+  g.closePath();
+  g.fillStyle=c.type==='pond'||c.type==='paddy'?'#7fb3d9':
+   c.type==='irrigation'?'#a8c8e0':'#8a6a48';g.fill();
+  g.strokeStyle='#6e543a';g.lineWidth=1;g.stroke();
   if(c.crop){const crop=CROPS[c.crop];
-   ctx.fillStyle=c.stage==='ripe'?'#e9b842':
+   g.fillStyle=c.stage==='ripe'?'#e9b842':
     (crop&&ctx.FAMILY_COLORS[crop.family])||'#4e9a51';
    const r=Math.max(2,(c.stage==='ripe'?7:c.stage==='young'?5:3.5)*sc);
-   ctx.beginPath();ctx.arc(x,y-h*.4,r,0,7);ctx.fill()}})};
+   g.beginPath();g.arc(x,y-h*.4,r,0,7);g.fill()}})};
 ctx.renderGardens = function renderGardens(){
  const list=(document.getElementById('gardenList') as any);if(!list)return;
  const only=ctx.gardenStore.gardens.length<=1;
@@ -162,8 +162,8 @@ ctx.ripeReminder = async function ripeReminder(){if(!('Notification' in window))
 
 export function initGardensUi(ctx: BloomContext): BloomModule {
 ctx.pendingDeleteId = null;
-ctx.FAMILY_COLORS = {flower:'#e58bb1',vegetable:'#7ba23f',fruit:'#e2703a',herb:'#4e9a51',
- tree:'#5d8a4a',water:'#5b8fd6'};
+ctx.FAMILY_COLORS = {flower:'#e58bb1',veg:'#7ba23f',fruit:'#e2703a',herb:'#4e9a51',
+ tree:'#5d8a4a',water:'#5b8fd6',grain:'#d9b84a',legume:'#8fbf6a'};
 (document.getElementById('gardensBtn') as any).onclick=()=>ctx.openGardens('menu');
 (document.getElementById('newGardenBtn') as any).onclick=()=>{
  const id=ctx.createGarden(undefined,undefined,'new');if(!id)return;

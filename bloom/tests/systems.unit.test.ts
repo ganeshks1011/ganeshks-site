@@ -345,3 +345,110 @@ describe("bee pollen (PR-181)", () => {
     expect(keepsakeTotal({ ajisai: 2, kosumosu: -1 })).toBe(2);
   });
 });
+
+import {
+  DIG_DECOR, digCandidates, digSpotDue, digSpotHit,
+  digSpotStillValid, planDigSpot,
+} from "../src/systems/digSpots";
+
+describe("dog sniff dig (PR-182)", () => {
+  const garden = (n = 3): Cell[] => {
+    const cells: Cell[] = [];
+    for (let row = 0; row < n; row++)
+      for (let col = 0; col < n; col++)
+        cells.push({ col, row, crop: null, stage: "empty" });
+    return cells;
+  };
+  const noon = new Date(2026, 11, 28, 12).getTime();
+  const plan = (over: Partial<Parameters<typeof planDigSpot>[0]> = {}) =>
+    planDigSpot({
+      cells: garden(), frontier: { col: 2, row: 3 },
+      unlockedSeeds: ["ichigo", "ajisai"], ownedDecorIds: [],
+      digCount: 0, gardenSeed: "g1", now: noon, ...over,
+    });
+
+  test("spot sits on grass beside the garden, never a plot", () => {
+    const spot = plan()!;
+    expect(garden().some((c) => c.col === spot.col && c.row === spot.row))
+      .toBe(false);
+  });
+  test("spot never takes the BUY frontier cell", () => {
+    for (let digCount = 0; digCount < 12; digCount++) {
+      const spot = plan({ digCount })!;
+      expect([spot.col, spot.row]).not.toEqual([2, 3]);
+    }
+  });
+  test("same garden and dig count gives the same spot (no reroll)", () => {
+    expect(plan({ now: noon + 86400e3 * 7 })).toEqual(
+      { ...plan(), foundDay: "2027-01-04" });
+  });
+  test("candidates exclude grass beside a pond plot", () => {
+    const cells = garden();
+    cells[8] = { ...cells[8], type: "pond" };
+    const near = digCandidates(cells, null)
+      .filter((c) => Math.abs(c.col - 2) + Math.abs(c.row - 2) === 1);
+    expect(near).toEqual([]);
+  });
+  test("100-plot garden still finds a grass edge", () => {
+    const spot = plan({ cells: garden(10), frontier: { col: 9, row: 10 } });
+    expect(spot).not.toBeNull();
+  });
+  test("reward is decor or an unlocked seed, never coins/locked", () => {
+    for (let digCount = 0; digCount < 16; digCount++) {
+      const spot = plan({ digCount })!;
+      if (spot.reward.kind === "seed")
+        expect(["ichigo", "ajisai"]).toContain(spot.reward.id);
+      else
+        expect(DIG_DECOR.map((d) => d.id)).toContain(spot.reward.id);
+    }
+  });
+  test("all decor owned falls back to a seed", () => {
+    const spot = plan({
+      ownedDecorIds: DIG_DECOR.map((d) => d.id),
+    })!;
+    expect(spot.reward.kind).toBe("seed");
+  });
+  test("no unlocked seed falls back to decor", () => {
+    expect(plan({ unlockedSeeds: [] })!.reward.kind).toBe("decor");
+  });
+  test("first spot waits for the first sale", () => {
+    expect(digSpotDue({ hasSpot: false, digCount: 0,
+      lastDigDay: undefined, soldEver: false, now: noon })).toBe(false);
+  });
+  test("later spot is paced a real day after the last dig", () => {
+    expect(digSpotDue({ hasSpot: false, digCount: 1,
+      lastDigDay: "2026-12-28", soldEver: true, now: noon })).toBe(false);
+    expect(digSpotDue({ hasSpot: false, digCount: 1,
+      lastDigDay: "2026-12-27", soldEver: true, now: noon })).toBe(true);
+  });
+  test("clock moved backwards grants nothing extra", () => {
+    expect(digSpotDue({ hasSpot: false, digCount: 1,
+      lastDigDay: "2026-12-29", soldEver: true, now: noon })).toBe(false);
+  });
+  test("a waiting spot blocks a second spot forever", () => {
+    expect(digSpotDue({ hasSpot: true, digCount: 3,
+      lastDigDay: "2026-01-01", soldEver: true,
+      now: noon + 86400e3 * 30 })).toBe(false);
+  });
+  test("spot bought over is no longer valid (dog re-sniffs)", () => {
+    const spot = plan()!;
+    const grown = [...garden(),
+      { col: spot.col, row: spot.row, crop: null, stage: "empty" as const }];
+    expect(digSpotStillValid(spot, grown, null)).toBe(false);
+  });
+  test("spot never sits under a sign (sign tap outranks dig)", () => {
+    // Block the whole front band centre; spot must move clear.
+    for (let digCount = 0; digCount < 12; digCount++) {
+      const plain = plan({ digCount })!;
+      const moved = plan({ digCount,
+        blockedPoints: [[plain.x, plain.y]] })!;
+      expect(Math.abs(moved.x - plain.x) > 118 ||
+        moved.y < plain.y - 78 || moved.y > plain.y + 58).toBe(true);
+    }
+  });
+  test("tap target is at least 44px on screen at low zoom", () => {
+    const spot = plan()!;
+    expect(digSpotHit(spot, spot.x + 40, spot.y, 0.5)).toBe(true);
+    expect(digSpotHit(spot, spot.x + 90, spot.y, 0.5)).toBe(false);
+  });
+});

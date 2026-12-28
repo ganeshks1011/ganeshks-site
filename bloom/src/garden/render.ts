@@ -34,7 +34,11 @@ ctx.backdropParallax = function backdropParallax(){const dx=-(ctx.S.cam.x-ctx.ho
  ctx.parX=Math.max(-16,Math.min(16,dx*.04));ctx.parY=Math.max(-8,Math.min(6,dy*.03));
  return{parX: ctx.parX,parY: ctx.parY,dx,dy}};
 ctx.computeDecor = function computeDecor(b?: any){const cx=(b.minX+b.maxX)/2;
- return [['stones',cx+13,b.minY-42,62],['lantern',cx+47,b.minY-68,34],['sakura_tree',b.minX+17,b.minY-60,132],['torii',cx,b.minY-70,82],
+ const dug=(ctx.S.digDecor||[]).map((item?: any)=>{
+  const def=({ 'little-lantern':['lantern',28],'flower-patch':['flowers',44],
+   'pebble-pile':['stones',50,0xffe2b8],'round-bush':['bush',50,0xffc9dc] } as any)[item.id];
+  return def?[def[0],item.x,item.y,def[1],def[2]]:null}).filter(Boolean);
+ return [...dug,['stones',cx+13,b.minY-42,62],['lantern',cx+47,b.minY-68,34],['sakura_tree',b.minX+17,b.minY-60,132],['torii',cx,b.minY-70,82],
  ['bamboo',b.maxX-11,b.minY-56,96],['pond',b.maxX+30,b.minY+80,104],['lantern',b.minX-21,b.minY-4,38],
  ['bush',b.minX-37,Math.max(566,b.maxY+30),64],['flowers_bush',b.maxX-13,Math.max(700,b.maxY+140),60],
  ['flowers',b.minX-5,592,42],['rocks',cx+87,b.minY-26,46],['stones',b.maxX-39,Math.max(600,b.maxY+60),58],

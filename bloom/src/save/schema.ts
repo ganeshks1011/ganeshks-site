@@ -6,6 +6,8 @@
 import { CROPS } from "../plants/catalog";
 import { FRONTIER, freshState, sanitizeGardenName } from "../state/land";
 import type { Cell, CellType, SaveState, Stage } from "../types";
+import { digDecorDef } from "../systems/index";
+import type { DigSpot } from "../systems/index";
 
 export const SAVE_SCHEMA_VERSION = 3;
 export const MAX_SAVE_CELLS = 1000;
@@ -143,6 +145,35 @@ function finiteOr(value: unknown, fallback: number): number {
   return Number.isFinite(number) ? number : fallback;
 }
 
+const DIG_DECOR_CAP = 24;
+
+/** A waiting dig spot, or null when the saved shape is unusable. */
+function validDigSpot(raw: unknown): DigSpot | null {
+  if (!isRecord(raw) || !isRecord(raw.reward)) return null;
+  const col = Number(raw.col);
+  const row = Number(raw.row);
+  const x = Number(raw.x);
+  const y = Number(raw.y);
+  if (!Number.isInteger(col) || !Number.isInteger(row)
+    || Math.abs(col) > 100 || Math.abs(row) > 100
+    || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const kind = raw.reward.kind;
+  const id = raw.reward.id;
+  if (typeof id !== "string") return null;
+  if (kind === "decor" && !digDecorDef(id)) return null;
+  if (kind === "seed" && !CROPS[id]) return null;
+  if (kind !== "decor" && kind !== "seed") return null;
+  return {
+    id: typeof raw.id === "string" && raw.id.length <= 64
+      ? raw.id : `dig-${col}-${row}`,
+    col, row, x, y,
+    reward: { kind, id },
+    foundDay: typeof raw.foundDay === "string"
+      && /^\d{4}-\d{2}-\d{2}$/.test(raw.foundDay)
+      ? raw.foundDay : "",
+  };
+}
+
 /** Fill defaults and drop legacy fields; safe on already-valid state. */
 export function normalizeSaveState(state: SaveState): SaveState {
   state.schemaVersion = SAVE_SCHEMA_VERSION;
@@ -188,6 +219,21 @@ export function normalizeSaveState(state: SaveState): SaveState {
     || !/^\d{4}-\d{2}-\d{2}$/.test(state.keepsakeDay)) {
     delete state.keepsakeDay;
   }
+  // Dog Sniff Dig (PR-182): old saves default no spot / no digs;
+  // a malformed spot is dropped, never a crash, and the garden
+  // itself is untouched. Decor only for known ids, finite spots.
+  state.digCount = Math.max(0, Math.floor(finiteOr(state.digCount, 0)));
+  if (typeof state.lastDigDay !== "string"
+    || !/^\d{4}-\d{2}-\d{2}$/.test(state.lastDigDay)) {
+    delete state.lastDigDay;
+  }
+  state.digDecor = (Array.isArray(state.digDecor) ? state.digDecor : [])
+    .filter((item) => item && digDecorDef(item.id)
+      && Number.isFinite(Number(item.x))
+      && Number.isFinite(Number(item.y)))
+    .slice(0, DIG_DECOR_CAP)
+    .map((item) => ({ id: item.id, x: Number(item.x), y: Number(item.y) }));
+  state.digSpot = validDigSpot(state.digSpot);
   state.giftSeen = stringList(state.giftSeen, 200);
   if (state.pollenSeen !== undefined) {
     state.pollenSeen = stringList(state.pollenSeen, 200);

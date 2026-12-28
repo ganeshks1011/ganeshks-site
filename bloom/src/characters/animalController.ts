@@ -129,6 +129,9 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
       decor: decor ?? ctx.decorList(),
       pondDecor: pondDecor ?? null,
       boy: ctx.boy ? { x: ctx.boy.x, y: ctx.boy.y } : null,
+      digSpot: !ctx.visitMode && ctx.S.digSpot
+        ? { x: ctx.S.digSpot.x, y: ctx.S.digSpot.y } : null,
+      pestActive: ctx.S.cells.some((cell) => !!cell.pest),
       attraction: controller.animalAttraction(cfg, now),
       runtime: runtimeByKind.get(cfg.kind),
       now,

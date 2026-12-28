@@ -1111,6 +1111,7 @@ body.sheet-open .hud{visibility:hidden;opacity:0;pointer-events:none!important}
  justify-content:center;line-height:1.15}
 
 /* Bee Pollen keepsake (PR-181): badge on seed card + detail chip */
+.giftBadge{display:inline-flex;align-items:center;gap:1px;background:#ffe9a8;color:#5a4310;border:1.5px solid #35241f;border-radius:999px;font-size:10px;font-weight:900;line-height:1;padding:1px 5px 1px 2px}
 .keepsakeBadge{display:inline-flex;align-items:center;gap:1px;background:#f4a9c0;color:#5a2438;border:1.5px solid #35241f;border-radius:999px;font-size:10px;font-weight:900;line-height:1;padding:1px 5px 1px 2px}
 .detailChip.keepsakeChip{background:#ffe3ec;border:1.5px solid #e86a92}
 /* HUD fit at phone width: market value readable, no overlap with

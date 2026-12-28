@@ -19,3 +19,11 @@ export { registerPestController, initPestController } from "./pestController";
 export { companionFactor, companionNeighbours, evaluateCompanions, pairHeartsVisible, MAX_HEART_PAIRS_DRAWN, COMPANION_BONUS_PER_NEIGHBOUR, COMPANION_BONUS_CAP } from "./companions";
 export { planPollination, liveBlooms, beeFlightPoint, variantTint, keepsakeTotal, pollinationDayKey } from "./pollination";
 export type { PollinationEvent, BeeFlight } from "./pollination";
+export {
+  DIG_DECOR, digCandidates, digDayKey, digDecorDef, digSpotDue,
+  digSpotHit, digSpotStillValid, planDigSpot,
+} from "./digSpots";
+export type {
+  DigCandidate, DigDecorDef, DigDecorItem, DigPlanInput, DigReward,
+  DigRewardKind, DigSpot,
+} from "./digSpots";

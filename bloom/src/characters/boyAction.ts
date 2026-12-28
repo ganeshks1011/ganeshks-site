@@ -13,7 +13,7 @@
 // full queue, invalidated, or destroyed before
 // contact, so a deferred mutation is never silently lost.
 
-export type BoyActionKind = "plant" | "water" | "harvest";
+export type BoyActionKind = "plant" | "water" | "harvest" | "dig";
 
 export interface BoyActionTiming {
   durationMs: number;
@@ -25,6 +25,9 @@ export const BOY_ACTION_TIMING: Readonly<Record<BoyActionKind, BoyActionTiming>>
   plant: { durationMs: 420, contactMs: 180 },
   water: { durationMs: 520, contactMs: 260 },
   harvest: { durationMs: 460, contactMs: 200 },
+  // Dog Sniff Dig (PR-182): sow-arm family, slower two-beat dig;
+  // reward lands at the 340ms trowel contact.
+  dig: { durationMs: 680, contactMs: 340 },
 };
 
 export type BoyVisitDropReason =
@@ -39,6 +42,10 @@ export interface BoyVisitOptions {
   onDrop?: (reason: BoyVisitDropReason) => void;
   /** Fired once after the full action settles. */
   onComplete?: () => void;
+  /** Point target on grass (dig spot): no owned cell required. */
+  target?: { x: number; y: number };
+  /** Where the boy stands for a point target. */
+  stand?: { x: number; y: number };
 }
 
 export interface BoyVisitTask extends BoyVisitOptions {
@@ -234,6 +241,10 @@ export interface ToolPose {
   canTiltRad: number;
   /** Fly-crop progress 0 at pluck contact, 1 landed by 420ms. */
   flyT: number;
+  /** Trowel tilt toward the mound, radians (dig only). */
+  trowelTiltRad: number;
+  /** Trowel lift offset, negative = raised (dig only). */
+  trowelLiftY: number;
 }
 
 const FLY_LAND_MS = 420;
@@ -268,6 +279,15 @@ export function toolPoseAt(kind: BoyActionKind, elapsedMs: number): ToolPose {
     flyT: kind === "harvest"
       ? clamp01((t - BOY_ACTION_TIMING.harvest.contactMs)
           / (FLY_LAND_MS - BOY_ACTION_TIMING.harvest.contactMs))
+      : 0,
+    // Two dig beats: raise, strike at contact, lift with soil.
+    trowelTiltRad: kind === "dig"
+      ? 0.5 * Math.sin(clamp01(
+          t / BOY_ACTION_TIMING.dig.durationMs) * Math.PI * 2)
+      : 0,
+    trowelLiftY: kind === "dig"
+      ? -7 * Math.abs(Math.sin(clamp01(
+          t / BOY_ACTION_TIMING.dig.durationMs) * Math.PI * 2))
       : 0,
   };
 }

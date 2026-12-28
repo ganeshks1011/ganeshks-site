@@ -15,6 +15,8 @@ import { createBuySign, measureBuySignWidth } from "../garden/components/BuySign
 import { createWaterPlot } from "../garden/components/WaterPlot";
 import { createCompanionHearts } from "../garden/components/CompanionHearts";
 import { createBeeView } from "../garden/components/BeeView";
+import { createDigSpotView } from "../garden/components/DigSpotView";
+import { DIG_DECOR } from "../systems/digSpots";
 import { createDecorSprite } from "../garden/components/DecorSprite";
 import {
   createDropletBadge, createHarvestPips, createPestWarning,
@@ -432,6 +434,61 @@ async function buildBeePollen(): Promise<void> {
   animate((t) => bees.forEach((bee) => bee.tick(t)));
 }
 
+async function buildDigSpot(): Promise<void> {
+  const section = card("Dog Sniff Dig", "dog-dig");
+  const app = await makeCanvas(section, 382, 300, "dog-dig");
+  const spots: Array<ReturnType<typeof createDigSpotView>> = [];
+  const states = [
+    ["waiting · pulse", false], ["reduced · no pulse", true],
+  ] as const;
+  states.forEach(([name, reducedMotion], i) => {
+    const x = 58 + i * 118;
+    const spot = createDigSpotView({ x, y: 84, reducedMotion });
+    app.stage.addChild(spot.view);
+    spots.push(spot);
+    app.stage.addChild(label(name, x, 128, 10));
+  });
+  // Dog sits beside the waiting spot, nose toward the mound.
+  const dog = createDogView(TEX, {
+    pose: "idle", face: -1, scale: 1.35, x: 232, y: 116,
+  });
+  app.stage.addChild(dog.view);
+  app.stage.addChild(label("dog waits", 232, 140, 10));
+  // Boy dig pose, both facings, real action beat.
+  const boys = ([1, -1] as const).map((face, i) => {
+    const x = 282 + i * 62;
+    const boy = createBoyView(spriteMaker);
+    boy.view.position.set(x, 108);
+    boy.setTool("dig", face);
+    app.stage.addChild(boy.view);
+    app.stage.addChild(label(face > 0 ? "dig east" : "dig west",
+      x, 128, 10));
+    return boy;
+  });
+  // Decor rewards at game size.
+  DIG_DECOR.forEach((def, i) => {
+    const x = 52 + i * 94;
+    const decor = createDecorSprite(
+      { name: def.sprite, x, y: 226, width: def.width,
+        tint: def.tint }, spriteMaker);
+    app.stage.addChild(decor.view);
+    app.stage.addChild(label(def.id.replace("-", " "), x, 248, 10));
+  });
+  app.stage.addChild(label(
+    "Tap the pawprints", 191, 276, 10));
+  animate((t) => {
+    spots.forEach((spot) => spot.tick(t));
+    const timing = BOY_ACTION_TIMING.dig;
+    const elapsed = t % (timing.durationMs + 700);
+    boys.forEach((boy, i) => {
+      boy.setActionProgress(Math.min(elapsed, timing.durationMs));
+      // Same acting lean the game controller applies.
+      boy.view.rotation = (i === 0 ? 1 : -1) * .12 * Math.sin(
+        Math.min(1, elapsed / timing.durationMs) * Math.PI);
+    });
+  });
+}
+
 async function buildStateStrip(): Promise<void> {
   const key = params.get("crop") && CROPS[params.get("crop")!] ? params.get("crop")! : "ichigo";
   const section = card(`Animated state strip · ${displayName(key)}`, "state-strip");
@@ -714,6 +771,7 @@ async function boot(): Promise<void> {
   spriteMaker = createSpriteMaker(TEX);
   await buildCompanions(); // early: new-feature section must not bury under plant sheets
   await buildBeePollen();
+  await buildDigSpot();
   await buildGardenComponents();
   await buildStateStrip();
   await buildPlantCategories();

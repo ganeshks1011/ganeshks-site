@@ -28,7 +28,7 @@ export const BASELINES = {
   },
   // PR-093: cross-feature internal imports (not via index.ts).
   // Gallery composition root exempt (renders internals by design).
-  boundaryImports: 195,
+  boundaryImports: 194,
   // PR-094: setInterval/ticker.add sites needing a named owner +
   // clear path. New sites must use core registries (UIComponentBase
   // .setInterval / ControllerBase.scheduleInterval) or ctx cleanup.

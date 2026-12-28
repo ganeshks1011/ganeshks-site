@@ -19,6 +19,16 @@ export interface Cell {
   [key: string]: unknown;
 }
 
+/** Dog Sniff Dig reward (PR-182): decoration or free seed. */
+export interface DigReward { kind: "decor" | "seed"; id: string }
+/** Waiting dig spot on grass beside the garden; never expires. */
+export interface DigSpot {
+  id: string; col: number; row: number; x: number; y: number;
+  reward: DigReward; foundDay: string;
+}
+/** Decoration dug up and placed in the field decor layer. */
+export interface DigDecorItem { id: string; x: number; y: number }
+
 export interface CropDef {
   name: string; cost: number; sell: number; sprite: string;
   time: string; grow: number; unlock: number; family: PlantFamily;
@@ -60,6 +70,14 @@ export interface SaveState {
   keepsakeSeeds?: Record<string, number>;
   /** Local day of the last keepsake grant; daily cap. */
   keepsakeDay?: string;
+  /** Dog Sniff Dig waiting spot (PR-182); null/absent = none. */
+  digSpot?: DigSpot | null;
+  /** Completed digs; drives deterministic placement + pacing. */
+  digCount?: number;
+  /** Local day of the last dig; next spot is a real day later. */
+  lastDigDay?: string;
+  /** Decorations dug up, placed in the field decor layer. */
+  digDecor?: DigDecorItem[];
   pollenSeen?: string[]; pollenFlowers?: number;
   milestoneV1?: number; a2hsShown?: number; firstCross?: number;
   catalogueSeen?: unknown; dailyDone?: unknown; fishDay?: string;

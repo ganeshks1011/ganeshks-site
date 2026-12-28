@@ -17,32 +17,45 @@ import { createDecorSprite as createDecorSprite__raw } from "./components/DecorS
 const createDecorSprite: any = createDecorSprite__raw;
 import { drawProgressPetals as drawProgressPetals__raw } from "./components/Indicator";
 import { drawCompanionHearts } from "./components/CompanionHearts";
+import { createDigSpotView, drawDigReveal } from "./components/DigSpotView";
+import type { DigSpotView } from "./components/DigSpotView";
 import { evaluateCompanions, pairHeartsVisible, MAX_HEART_PAIRS_DRAWN } from "../systems";
 const drawProgressPetals: any = drawProgressPetals__raw;
+
+let digSpotView: DigSpotView | null = null;
 
 export function registerSceneSync(ctx: BloomContext): void {
 ctx.buildEntities = function buildEntities(){
  destroyPixiChildren(ctx.L.entities, new Set(ctx.boyCont ? [ctx.boyCont] : []));ctx.animCrops=[];ctx.progressRings=[];ctx.ambientDecor=[];ctx.dropletBadges=[];
  const _fp=ctx.frontierPos();
  const _np=ctx.nameSignPos();
- ctx.decorList().forEach(([name,x,y,w]: any)=>{
+ ctx.decorList().forEach(([name,x,y,w,tint]: any)=>{
   if(name==='pond'&&ctx.S.cells.some((c?: any)=>cellType(c)==='pond'))return;
   if(Math.abs(x-_fp[0])<ctx.signWidth()/2+54&&y>_fp[1]-6&&y<_fp[1]+150)return;
   if(Math.abs(x-_np[0])<ctx.nameSignWidth()/2+w*.4&&y>_np[1]-70&&y<_np[1]+64)return;
-  const cont=createDecorSprite({name,x,y,width:w},ctx.spriteMaker).view;
+  const cont=createDecorSprite({name,x,y,width:w,tint},ctx.spriteMaker).view;
   ctx.L.entities.addChild(cont);
   if(name==='bamboo')ctx.ambientDecor.push({cont,phase:x*.01,amp:.012});
   if(name==='sakura_tree')ctx.ambientDecor.push({cont,phase:1.3,amp:.006})});
  ctx.S.cells.forEach((cell?: any)=>{const ct=cellType(cell);
   if(ct==='pond'||ct==='paddy')ctx.L.entities.addChild(createWaterPlot(cell,ct,ctx.spriteMaker).view);
   if(cell.stage!=='empty')ctx.L.entities.addChild(ctx.cropContainer(cell))});
+ digSpotView=null;
+ if(!ctx.visitMode&&ctx.S.digSpot){
+  digSpotView=createDigSpotView({x:ctx.S.digSpot.x,y:ctx.S.digSpot.y,
+   reducedMotion:!!ctx.reduced,
+   digging:!!ctx.digSpotState?.().digging});
+  ctx.L.entities.addChild(digSpotView.view)}
  ctx.L.entities.addChild(ctx.nameSignContainer());ctx.L.entities.addChild(ctx.signContainer());ctx.ensureBoy()};
 ctx.syncScene = function syncScene(force?: any){
  if(!ctx.pixiReady)return;
  const sig=ctx.S.cells.map((c?: any)=>[c.col,c.row,c.crop,c.stage,cellType(c),c.watered?1:0].join(':')).join('|')+
   '#'+ctx.selected+'#'+ctx.price()+'#'+ctx.gardenName()+'#'+(typeof ctx.armedSeed!=='undefined'?ctx.armedSeed:'')+
   '#'+(typeof ctx.boyMode!=='undefined'?ctx.boyMode:'')+'#'+(ctx.reveal?ctx.reveal.col+','+ctx.reveal.row:'')+
-  '#pending:'+(ctx.harvestPendingSig?ctx.harvestPendingSig():'');
+  '#pending:'+(ctx.harvestPendingSig?ctx.harvestPendingSig():'')+
+  '#dig:'+(ctx.S.digSpot?ctx.S.digSpot.id+','+ctx.S.digSpot.x+','+ctx.S.digSpot.y:'')+
+  '#digDecor:'+(ctx.S.digDecor?ctx.S.digDecor.length:0)+
+  '#digging:'+(ctx.digSpotState?.().digging?1:0);
  if(force||sig!==ctx.sceneSig){ctx.sceneSig=sig;
   destroyPixiChildren(ctx.L.soil);ctx.L.soil.addChild(ctx.soilGraphics());ctx.buildEntities()}
  const dsig=ctx.S.cells.length+'#'+ctx.VW+'x'+ctx.VH;
@@ -164,6 +177,10 @@ ctx.pixiTick = function pixiTick(ticker?: any){
    sx=s0x+(58-s0x)*k*k;sy=s0y+(34-s0y)*k*k-Math.sin(k*Math.PI)*36}
   else{[sx,sy]=ctx.toScreen(p.x+p.vx*k*60,p.y+p.vy*k*60-k*46)}
   pg.circle(sx,sy,p.r*(1-k*.4)).fill({color:p.col,alpha:1-k})});
+ if(digSpotView)digSpotView.tick(now);
+ {const reveal=ctx.digSpotState?.().reveal;
+  if(reveal&&!ctx.visitMode)
+   drawDigReveal(ctx.L.fx,reveal.x,reveal.y,now,!!ctx.reduced)}
  ctx.syncHUD();ctx.applyAmbience(false);ctx.drawAmbient(now);
  // adaptive resolution: sustained slow frames -> step DPR down
  ctx.frameEMA=ctx.frameEMA*.95+ticker.elapsedMS*.05;

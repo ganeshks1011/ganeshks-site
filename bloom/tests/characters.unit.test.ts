@@ -193,6 +193,33 @@ describe("movement", () => {
     const stepped = stepAnimalSpot(cfg, runtime, NOW + 100, false, env("cat"));
     expect(readAnimalSpot(runtime, stepped.state)).toEqual(stepped);
   });
+  test("dog heads to a dig spot instead of sleeping (PR-182)", () => {
+    const cfg = animal("dog");
+    const runtime = createAnimalRuntime(cfg, NOW);
+    runtime.smooth = { x: 0, y: 300 };
+    const stepped = stepAnimalSpot(cfg, runtime, NOW + 100, false, {
+      ...env("dog"), digSpot: { x: 300, y: 300 },
+    });
+    expect(stepped.state).toBe("walk");
+  });
+  test("dog sniffs beside the dig spot on arrival (PR-182)", () => {
+    const cfg = animal("dog");
+    const runtime = createAnimalRuntime(cfg, NOW);
+    runtime.smooth = { x: 340, y: 322 };
+    const stepped = stepAnimalSpot(cfg, runtime, NOW + 100, false, {
+      ...env("dog"), digSpot: { x: 300, y: 300 },
+    });
+    expect(stepped.state).toBe("sniff");
+  });
+  test("pest deterrence beats the dig spot (PR-182)", () => {
+    const cfg = animal("dog");
+    const runtime = createAnimalRuntime(cfg, NOW);
+    runtime.smooth = { x: 0, y: 300 };
+    const stepped = stepAnimalSpot(cfg, runtime, NOW + 100, false, {
+      ...env("dog"), digSpot: { x: 300, y: 300 }, pestActive: true,
+    });
+    expect(stepped.state).not.toBe("sniff");
+  });
   test("runtime starts at the catalogue phase", () => {
     const cfg = animal("cat");
     expect(createAnimalRuntime(cfg, NOW).t).toBe(cfg.phase);

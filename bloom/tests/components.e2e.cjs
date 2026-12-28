@@ -58,7 +58,7 @@ watchdog.unref();
   }));
   check("gallery", "component cards present",
     ["hud", "dock", "toast", "sheet", "seed-tray", "menu", "systems", "garden",
-     "state-strip", "boy", "animals", "companions", "bee-pollen"].every(id => data.cards.includes(id)),
+     "state-strip", "boy", "animals", "companions", "bee-pollen", "dog-dig"].every(id => data.cards.includes(id)),
     data.cards.join(","));
   check("gallery", "category contact sheets present",
     data.groups.every(g => data.cards.includes("plants-" + g)), data.groups.join(","));

@@ -22,6 +22,8 @@ export {
 // register functions on BloomContext, init in order, destroy listeners.
 export { BeeView, createBeeView, drawBee } from "./components/BeeView";
 export type { BeeViewProps } from "./components/BeeView";
+export { DigSpotView, createDigSpotView, drawDigSpot } from "./components/DigSpotView";
+export type { DigSpotViewProps } from "./components/DigSpotView";
 export { registerCamera, initCamera } from "./camera";
 export { registerGardenRender, initGardenRender } from "./render";
 export { registerSceneSync, initSceneSync } from "./sceneSync";

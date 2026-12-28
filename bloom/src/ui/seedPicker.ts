@@ -111,7 +111,11 @@ ctx.buildPicker = function buildPicker(){
  const rank=(k?: any)=>cell?(ctx.canPlant(cell,k).ok?0:1):(CROPS[k].needs?1:0);
  const keepsakeOf=(k: string)=>Math.max(0,Math.floor(ctx.S.keepsakeSeeds?.[k]||0));
  const keepsakeKeys=()=>Object.keys(ctx.S.keepsakeSeeds||{}).filter((k)=>keepsakeOf(k)>0&&CROPS[k]);
- let forYou=[...new Set([...keepsakeKeys(),ctx.S.currentSeed,ctx.featuredCrop(),...(ctx.S.favs||[]),...(ctx.S.recent||[]),
+ // Free seeds (dog dig PR-182, gifts): badge + tray priority so a
+ // dug-up seed is findable, never a hidden inventory.
+ const giftOf=(k: string)=>Math.max(0,Math.floor(ctx.S.giftSeeds?.[k]||0));
+ const giftKeys=()=>Object.keys(ctx.S.giftSeeds||{}).filter((k)=>giftOf(k)>0&&CROPS[k]);
+ let forYou=[...new Set([...keepsakeKeys(),...giftKeys(),ctx.S.currentSeed,ctx.featuredCrop(),...(ctx.S.favs||[]),...(ctx.S.recent||[]),
   ...unlocked.slice().sort((a?: any,b?: any)=>rank(a)-rank(b)),...nextLocked])]
   .filter((k?: any)=>CROPS[k]&&!CROPS[k].special)
   // Fill the Ready tray with the next unlocks (locked silhouettes
@@ -132,7 +136,7 @@ ctx.buildPicker = function buildPicker(){
   const animal=ctx.attractionForCrop(k)[0];
   const ariaLabel=displayName(k)+', '+(c.cost?ctx.seedCost(k)+' coins':'free')+', sells '+ctx.sellPriceFor(k)+(c.harvests>1?' each, '+c.harvests+' harvests':'')+', ripe '+growLabel(c)+
    (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+(c.harvests>1?', '+c.harvests+' harvests, then rests':'')+
-   (animal?', '+animal.name+' loves it':'')+(keep?', keepsake seed, free, new colour':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
+   (animal?', '+animal.name+' loves it':'')+(keep?', keepsake seed, free, new colour':'')+(giftOf(k)?', free seed waiting':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
    (!chk.ok&&!isLocked?', '+chk.reason:'');
   const stateClass='seedCard'+(isLocked?' locked':(!chk.ok?' blocked':(ctx.S.coins<ctx.seedCost(k)&&!keep?' poor':'')))+(k===ctx.S.currentSeed?' current':'');
   const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
@@ -140,7 +144,7 @@ ctx.buildPicker = function buildPicker(){
      :(keep?'<span class="priceTxt"><s>'+ctx.seedCost(k)+'</s> 0\u2192'+ctx.sellPriceFor(k)+'</span>':iconHTML('coin',12,true)+'<span class="priceTxt">'+ctx.seedCost(k)+'\u2192'+ctx.sellPriceFor(k)+' \u00d7'+c.harvests+'</span>')+
       (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
       (!chk.ok&&!isLocked?'<span class="needWord">'+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'channel':'soil')+'</span>':'')+
-      (keep?'<span class="keepsakeBadge">\u00d7'+keep+' free</span>':''));
+      (keep?'<span class="keepsakeBadge">\u00d7'+keep+' free</span>':'')+(!keep&&giftOf(k)?'<span class="giftBadge">\u00d7'+giftOf(k)+' free</span>':''));
   const showDetail=()=>{const d=ctx.picker.querySelector('.seedDetail');if(!d)return;
    ctx.picker.querySelectorAll('.seedCard').forEach((e?: any)=>e.classList.toggle('current',e.dataset.key===k));
    const fav=(ctx.S.favs||[]).includes(k);
@@ -333,7 +337,7 @@ ctx.buildPicker = function buildPicker(){
    const animal=b._animal;
    const aria=displayName(k)+', '+(c.cost?seedOf(k)+' coins':'free')+', sells '+sellOf(k)+(c.harvests>1?' each, '+c.harvests+' harvests':'')+', ripe '+growLabel(c)+
     (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+(c.harvests>1?', '+c.harvests+' harvests, then rests':'')+
-    (animal?', '+animal.name+' loves it':'')+(keep?', keepsake seed, free, new colour':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
+    (animal?', '+animal.name+' loves it':'')+(keep?', keepsake seed, free, new colour':'')+(giftOf(k)?', free seed waiting':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
     (!chk.ok&&!isLocked?', '+chk.reason:'');
    if(b.getAttribute('aria-label')!==aria)b.setAttribute('aria-label',aria);
    const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
@@ -342,7 +346,7 @@ ctx.buildPicker = function buildPicker(){
      (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
      (!chk.ok&&!isLocked?'<span class="needWord">'+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'channel':'soil')+'</span>':'')+
      (offer&&offer.crop===k?'<span class="marketBadge">'+(offer.kind==='discount'?'sale':'bonus')+'</span>':'')+
-     (keep?'<span class="keepsakeBadge">\u00d7'+keep+' free</span>':'');
+     (keep?'<span class="keepsakeBadge">\u00d7'+keep+' free</span>':'')+(!keep&&giftOf(k)?'<span class="giftBadge">\u00d7'+giftOf(k)+' free</span>':'');
    const mr=b._mr||(b._mr=b.querySelector('.metaRow'));
    if(mr&&mr._html!==meta){mr._html=meta;mr.innerHTML=meta}});
   setDetailCollapsed(false);

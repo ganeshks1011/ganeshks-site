@@ -1041,6 +1041,51 @@ function check(module, name, pass, detail = "") {
     pollen.flying && pollen.granted && pollen.capped && pollen.nextRow &&
     pollen.badge && pollen.chip && pollen.planted && pollen.consumed &&
     pollen.free, JSON.stringify(pollen));
+  // PR-182 dog sniff dig: spot appears, waits 7 days, tap digs.
+  const dig = await page.evaluate(async () => {
+    const B = window.__bloom, S = B.state;
+    const saved = { spot: S.digSpot, count: S.digCount,
+      decor: S.digDecor, last: S.lastDigDay, sold: S.goal.sold,
+      gift: { ...S.giftSeeds } };
+    const now = Date.now();
+    S.digSpot = null; S.digCount = 0; S.digDecor = [];
+    delete S.lastDigDay; S.goal.sold = Math.max(1, S.goal.sold);
+    B.checkDigSpot(now);
+    const spot = B.digSpot.spot;
+    const appeared = !!spot;
+    // Ignore it for a week: same spot, no loss, no second spot.
+    B.checkDigSpot(now + 7 * 86400e3);
+    const waited = B.digSpot.spot?.id === spot?.id;
+    B.showTomorrow();
+    await new Promise(r => setTimeout(r, 300));
+    const nextRow = /The dog found something/.test(
+      document.getElementById("tomorrowSheet").textContent);
+    B.closeSheets();
+    // Tap the pawprints on screen; boy walks over and digs.
+    const giftBefore = { ...S.giftSeeds };
+    const [sx, sy] = B.toScreen(spot.x, spot.y);
+    B.tap(sx, sy);
+    for (let i = 0; i < 90 && B.digSpot.spot; i++)
+      await new Promise(r => setTimeout(r, 100));
+    const dug = !B.digSpot.spot && B.digSpot.digCount === 1;
+    const rewarded = spot.reward.kind === "decor"
+      ? B.digSpot.digDecor.some(d => d.id === spot.reward.id)
+      : (S.giftSeeds[spot.reward.id] || 0)
+        === (giftBefore[spot.reward.id] || 0) + 1;
+    // No second spot the same day.
+    B.checkDigSpot(Date.now());
+    const paced = !B.digSpot.spot;
+    S.digSpot = saved.spot; S.digCount = saved.count;
+    S.digDecor = saved.decor; S.goal.sold = saved.sold;
+    S.giftSeeds = saved.gift;
+    if (saved.last) S.lastDigDay = saved.last; else delete S.lastDigDay;
+    B.drawNow();
+    return { appeared, waited, nextRow, dug, rewarded, paced,
+      reward: spot?.reward };
+  });
+  check("game", "dig:dog-sniff-spot (PR-182)",
+    dig.appeared && dig.waited && dig.nextRow && dig.dug &&
+    dig.rewarded && dig.paced, JSON.stringify(dig));
   // P1 b20261228-6: HUD market chip value never truncates.
   const marketChip = await page.evaluate(() => {
     const B = window.__bloom, btn = document.getElementById("marketBtn");

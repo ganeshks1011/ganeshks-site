@@ -22,7 +22,10 @@ ctx.drawAnimals = function drawAnimals(g: InstanceType<typeof PIXI.Graphics>,now
   const a=ctx.animalSpot(cfg,now,b,pondDecor,decor);
   const[spx,spy]=ctx.toScreen(a.x,a.y);
   if(spx<-110||spx>ctx.VW+110||spy<-110||spy>ctx.VH+110){hide();continue}
-  const walk=a.state==='walk',sleep=a.state==='sleep',sniff=a.state==='sniff';
+  const walk=a.state==='walk',sleep=a.state==='sleep';
+  const digSpot=!ctx.visitMode&&cfg.kind==='dog'?ctx.S.digSpot:null;
+  const atDigSpot=!!digSpot&&Math.hypot(a.x-digSpot.x,a.y-digSpot.y)<78;
+  const sniff=a.state==='sniff'||(atDigSpot&&a.speed<=14&&!sleep);
   const pose=sleep?'sleep':walk?(Math.floor(now/260+cfg.phase*9)%2?'walk2':'walk1'):'idle';
   const name=cfg.kind==='dog'?'dog_'+pose:'animal_'+cfg.kind+'_'+pose;
   if(!ctx.TEX[name]){hide();continue}
@@ -35,7 +38,8 @@ ctx.drawAnimals = function drawAnimals(g: InstanceType<typeof PIXI.Graphics>,now
   if(!av){av=createAnimalView(ctx.TEX,{kind:cfg.kind,pose,face:a.face,scale:cfg.scale,x:spx,y:spy});
    ctx.L.animalSprites[cfg.kind]=av;ctx.L.animals.addChild(av.view)}
   av.view.visible=true;
-  av.update({kind:cfg.kind,pose,face:a.face,scale:cfg.scale,x:spx,y:spy+4*z,
+  const face=atDigSpot&&digSpot?(digSpot.x<a.x?-1:1):a.face;
+  av.update({kind:cfg.kind,pose,face,scale:cfg.scale,x:spx,y:spy+4*z,
    bob,width:targetW*z,squash,
    lean:ctx.reduced?0:sniff?0.06:(a.speed>14?Math.sin(a.gait)*(GAIT[cfg.kind]||GAIT.cat).lean+a.vx*.0004*a.face:0)});
   const u=z*cfg.scale;
@@ -44,13 +48,13 @@ ctx.drawAnimals = function drawAnimals(g: InstanceType<typeof PIXI.Graphics>,now
   if(sleep){const zz=1+Math.sin(now/700)*.15,top=spy-targetW*z*fr[4]/fr[3];
    g.circle(spx+20*a.face*z,top-4*z,3*zz*z).stroke({width:1.6*z,color:0x264653,alpha:.75});
    g.circle(spx+28*a.face*z,top-13*z,4.2*zz*z).stroke({width:1.6*z,color:0x264653,alpha:.55})}
-  if(['cat','frog','deer','tanuki','dog'].includes(cfg.kind)){
+  if(['cat','frog','deer','tanuki','dog'].includes(cfg.kind)&&!atDigSpot){
    const sy=spy-(cfg.kind==='deer'?86:64)*u;
    g.poly([spx,sy-8*u,spx+7*u,sy-5*u,spx+7*u,sy+3*u,spx,sy+9*u,spx-7*u,sy+3*u,spx-7*u,sy-5*u])
     .fill({color:0x7ba23f,alpha:.92}).stroke({width:1.6*u,color:0x1f150f,alpha:.85});
    g.poly([spx-3.4*u,sy,spx-1*u,sy+3*u,spx+3.8*u,sy-3.4*u])
     .stroke({width:2*u,color:0xfff8e6,alpha:.95})}
-  if(nearBoy&&!sleep){const hy=spy-(cfg.kind==='deer'?72:52)*u+Math.sin(now/300)*2;
+  if(nearBoy&&!sleep&&!atDigSpot){const hy=spy-(cfg.kind==='deer'?72:52)*u+Math.sin(now/300)*2;
    g.circle(spx-4*u,hy,4.4*u).fill({color:0xf28ba8,alpha:.95});
    g.circle(spx+4*u,hy,4.4*u).fill({color:0xf28ba8,alpha:.95});
    g.poly([spx-7.6*u,hy+2*u,spx+7.6*u,hy+2*u,spx,hy+11*u]).fill({color:0xf28ba8,alpha:.95})}
