@@ -120,21 +120,6 @@ def extra_html(comic):
 </div>"""
 
 
-def transcript_html(comic):
-    rows = []
-    for i, panel in enumerate(comic["panels"], 1):
-        spoken = " ".join(line for line, _ in panel["lines"])
-        rows.append(f"<p><strong>Panel {i}.</strong> {esc(panel['alt'])} {esc(spoken)}</p>")
-    if comic.get("caption"):
-        rows.append(f"<p><strong>Caption.</strong> {esc(comic['caption'])}</p>")
-    rows.append(f"<p><strong>Extra line.</strong> {esc(comic['title_text'])}</p>")
-    return (
-        '<details class="transcript"><summary>Show transcript</summary>'
-        + "".join(rows)
-        + "</details>"
-    )
-
-
 def comic_block(index, heading_level="h1"):
     comic = COMICS[index]
     total = len(COMICS)
@@ -164,8 +149,7 @@ def comic_block(index, heading_level="h1"):
 </div>
 </div>
 {next_html}
-{nav_row(index, "Comic navigation, bottom")}
-{transcript_html(comic)}"""
+{nav_row(index, "Comic navigation, bottom")}"""
 
 
 def archive_html():

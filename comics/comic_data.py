@@ -108,26 +108,29 @@ COMICS += [
     trend(
         "approve", "2026-01-20", "Approve",
         "An AI agent does the work. A human does the approving.",
-        "It has started approving my requests now. Faster that way.",
+        "It approves my requests now. Faster that way.",
         [
-            panel([("I fixed the bug.", "left"), ("Approve.", "right")],
+            panel([("Fixed it.", "left"), ("Approve.", "right")],
                   svg_wrap(ground() + desk(40, 190, 200) + laptop(70, 178, 140, ["agent", "done"])
                            + person(320, arms="press"),
                            "An agent window says done. The man approves."),
                   "Agent window on a desk. The man reaches to approve."),
-            panel([("I also emailed 400 customers.", "left"),
-                   ("We are a bakery now.", "left"), ("Wait.", "right")],
+            panel([("Emailed 400 customers.", "left"),
+                   ("We're a bakery now.", "left"), ("Wait—", "right")],
                   svg_wrap(ground() + desk(30, 190, 210) + laptop(55, 178, 160, ["400 emails", "bakery"])
                            + person(330, arms="up", face_kind="o") + sweat(292, 92),
                            "The agent emailed 400 customers. The man panics."),
                   "Laptop full of sent email. The man throws his hands up."),
-            panel([("Which part did I approve?", "left"),
-                   ("You approved the button.", "right")],
-                  svg_wrap(ground() + person(90, arms="press", face_kind="worried")
-                           + f'<rect x="170" y="96" width="200" height="92" rx="46" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
-                           + text(270, 156, "APPROVE", 40),
-                           "One huge approve button. The man hesitates."),
-                  "One huge APPROVE button fills the panel."),
+            panel([("We're a funeral home now.", "left"),
+                   ("Approve.", "right")],
+                  svg_wrap(ground() + person(96, arms="press", face_kind="flat")
+                           + f'<path d="M78 128 h36 l6 62 h-48 Z" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + f'<ellipse cx="70" cy="150" rx="34" ry="9" fill="{LIGHT}" stroke="{INK}" stroke-width="4"/>'
+                           + f'<ellipse cx="70" cy="140" rx="20" ry="11" fill="{WASH}" stroke="{INK}" stroke-width="4"/>'
+                           + f'<rect x="196" y="92" width="188" height="96" rx="48" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
+                           + text(290, 154, "APPROVE", 38),
+                           "In a bakery apron, holding a tray, he clicks approve again."),
+                  "Bakery apron, tray in one hand, clicking the huge APPROVE button."),
         ],
     ),
     trend(
@@ -139,23 +142,22 @@ COMICS += [
                   svg_wrap(ground() + bed(30, 196, 230) + person(330, arms="stretch"),
                            "The man wakes up and stretches, smiling."),
                   "Morning. The man stretches beside the bed, smiling."),
-            panel([("Recovery: 41%.", "center"), ("Avoid joy today.", "center")],
+            panel([("Avoid joy today.", "center")],
                   svg_wrap(f'<rect x="150" y="8" width="100" height="52" rx="16" fill="{LIGHT}" stroke="{INK}" stroke-width="4"/>'
                            f'<rect x="150" y="196" width="100" height="52" rx="16" fill="{LIGHT}" stroke="{INK}" stroke-width="4"/>'
                            f'<rect x="96" y="56" width="208" height="144" rx="36" fill="{PAPER}" stroke="{INK}" stroke-width="6"/>'
                            + text(200, 118, "41%", 58) + text(200, 164, "recovery", 28),
                            "A giant watch face shows recovery 41 percent."),
                   "A giant watch face fills the panel: 41 percent."),
-            panel([("Fine. No joy.", "left")],
-                  svg_wrap(ground() + bed(36, 196, 250) + head_only(120, 168, 0.55, "sleepy")
-                           + f'<rect x="316" y="168" width="58" height="46" rx="12" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
-                           + text(345, 190, "not a", 17) + text(345, 210, "doctor", 17),
-                           "Back in bed. The watch says not a doctor."),
-                  "Back in bed under the blanket. The watch admits it is not a doctor."),
+            panel([("Can't. 41%.", "right")],
+                  svg_wrap(ground() + bed(24, 196, 240) + head_only(108, 168, 0.55, "sleepy")
+                           + phone(292, 52, 84, ["Happy", "birthday!"], 21, rotate=6),
+                           "Back in bed, replying to a birthday text: can't, 41 percent."),
+                  "Back in bed. A phone shows a birthday text he is declining."),
         ],
     ),
     trend(
-        "memory", "2026-03-18", "Memories for sale",
+        "memory", "2026-03-18", "Summer 2019",
         "RAM went up in price. Something had to be sold.",
         "The AI kept a copy of Summer 2019. It charges rent.",
         [
@@ -166,13 +168,15 @@ COMICS += [
                            + f'<rect x="96" y="150" width="128" height="78" fill="{WASH}" stroke="{INK}" stroke-width="4"/>'
                            + f'<path d="M96 166 h128" stroke="{INK}" stroke-width="3"/>'
                            + text(160, 200, "SUMMER 2019", 21)
+                           + f'<g transform="rotate(-12 214 158)"><rect x="186" y="144" width="56" height="28" rx="4" fill="{PAPER}" stroke="{INK}" stroke-width="3"/>'
+                           + text(214, 164, "32GB", 19) + "</g>"
                            + f'<rect x="108" y="104" width="104" height="46" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
                            + text(160, 134, "FIRST CAR", 19)
                            + person(268, arms="down")
                            + person(352, arms="point", shirt=PAPER, flip=True),
                            "Boxes labelled Summer 2019 and First car under a Memories for sale sign."),
                   "A yard sale. Boxes of memories. A buyer asks about Summer 2019."),
-            panel([("That.", "left")],
+            panel([("Deal.", "right")],
                   svg_wrap(ground() + person(110, arms="point")
                            + f'<rect x="240" y="146" width="104" height="30" rx="5" fill="{PAPER}" stroke="{INK}" stroke-width="4" transform="rotate(-10 292 161)"/>'
                            + "".join(f'<path d="M{252 + i * 16} 176 v10" stroke="{INK}" stroke-width="4"/>' for i in range(6))
@@ -180,13 +184,13 @@ COMICS += [
                            + person(348, arms="hold", shirt=PAPER, face_kind="o", flip=True),
                            "The seller points at the RAM stick in the buyer hand."),
                   "The price is the RAM stick in the buyer hand."),
-            panel([("Worth it. I think.", "right"),
-                   ("I cannot remember why.", "right")],
+            panel([("You loved that summer.", "left"),
+                   ("I'll take your word for it.", "right")],
                   svg_wrap(ground()
                            + person(150, arms="carry", shirt=PAPER, flip=True)
                            + f'<rect x="52" y="132" width="104" height="72" fill="{WASH}" stroke="{INK}" stroke-width="4"/>'
                            + text(104, 172, "SUMMER", 19) + text(104, 196, "2019", 19)
-                           + f'<path d="M132 158 L96 190 M168 158 L150 196" stroke="{INK}" stroke-width="7" stroke-linecap="round" fill="none"/>'
+                           + f'<path d="M140 204 L104 204 M172 196 L156 208" stroke="{INK}" stroke-width="7" stroke-linecap="round" fill="none"/>'
                            + person(326, arms="hold", face_kind="flat")
                            + f'<rect x="282" y="138" width="88" height="30" rx="5" fill="{PAPER}" stroke="{INK}" stroke-width="4" transform="rotate(-12 326 153)"/>'
                            + "".join(f'<path d="M{292 + i * 14} 168 v9" stroke="{INK}" stroke-width="4"/>' for i in range(6))
@@ -200,9 +204,9 @@ COMICS += [
         "A website asks for proof of humanity.",
         "My typos are my fingerprint now. I make them with confidence.",
         [
-            panel([("Prove you are human.", "left"), ("Type: necessary.", "left")],
-                  svg_wrap(ground() + screen(56, 44, 288, 128, ["prove you are human", "type: necessary"], 27)
-                           + person(200, arms="type"),
+            panel([],
+                  svg_wrap(ground() + screen(28, 44, 250, 128, ["prove you are human", "type: necessary"], 26)
+                           + person(340, arms="type"),
                            "A screen asks to type the word necessary."),
                   "A login screen: prove you are human, type necessary."),
             panel([("neccessary.", "left"), ("On purpose.", "right")],
@@ -210,19 +214,21 @@ COMICS += [
                            + person(330, arms="type", face_kind="flat"),
                            "He types the word wrong on purpose."),
                   "He types neccessary, with the extra c, carefully."),
-            panel([("Welcome, human.", "left"), ("thnak you", "right")],
-                  svg_wrap(ground() + screen(56, 44, 288, 110, ["welcome, human"], 30)
-                           + person(200, arms="wave"),
-                           "The screen welcomes him. He says thnak you."),
-                  "The screen says welcome, human. He waves."),
+            panel([("thnak you", "right")],
+                  svg_wrap(ground() + screen(28, 44, 240, 110, ["welcome, human"], 30)
+                           + person(336, arms="down", face_kind="flat")
+                           + f'<g transform="rotate(-10 340 62)"><rect x="294" y="46" width="92" height="34" rx="4" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + text(340, 71, "HUMAN", 25) + "</g>",
+                           "The screen welcomes him. A HUMAN stamp sits on his forehead."),
+                  "Welcome, human. The stamp is on his forehead. He bows."),
         ],
     ),
     trend(
         "housework", "2026-05-19", "Tucked in",
         "A humanoid robot comes to help. It needs care.",
-        "Every labor-saving device eventually needs a carer.",
+        "Every labor-saving device needs a carer.",
         [
-            panel([("I am here to do the housework.", "left")],
+            panel([("I'm here to do the housework.", "left")],
                   svg_wrap(ground()
                            + f'<path d="M300 228 V60 h84 v168" fill="none" stroke="{INK}" stroke-width="5"/>'
                            + robot(150, arms="down")
@@ -246,28 +252,27 @@ COMICS += [
                            + person(336, arms="down"),
                            "The man tucks the robot into bed. A cable runs to the wall."),
                   "Night. The robot is in bed, plugged in. The man checks on it."),
-            panel([("It folded a towel today.", "left"),
-                   ("It took a lot out of it.", "left")],
-                  svg_wrap(ground() + bed(20, 198, 210)
-                           + f'<path d="M104 200 q56 -26 126 -4 l0 26 l-126 0 Z" fill="{WASH}" stroke="{INK}" stroke-width="4"/>'
-                           + f'<rect x="44" y="146" width="52" height="48" rx="11" fill="{WASH}" stroke="{INK}" stroke-width="5"/>'
-                           + f'<path d="M56 166 h10 M76 166 h10" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
-                           + text(122, 128, "z z", 26, fill=GREY)
-                           + desk(268, 196, 112)
-                           + f'<rect x="292" y="162" width="62" height="34" rx="5" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
-                           + f'<path d="M292 179 h62" stroke="{INK}" stroke-width="3"/>'
-                           + person(248, arms="hold", face_kind="flat"),
-                           "The robot sleeps. The man folds a towel beside the bed."),
-                  "The robot sleeps. Beside the bed, the man folds the laundry."),
+            panel([("Tomorrow, we try two towels.", "right")],
+                  svg_wrap(ground() + bed(16, 188, 230)
+                           + f'<rect x="40" y="132" width="56" height="52" rx="12" fill="{WASH}" stroke="{INK}" stroke-width="5"/>'
+                           + f'<path d="M52 152 h10 M74 152 h10" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
+                           + f'<path d="M68 132 v-16" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>'
+                           + f'<circle cx="68" cy="108" r="7" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + f'<path d="M96 188 q64 -30 150 -4 l0 30 l-150 0 Z" fill="{WASH}" stroke="{INK}" stroke-width="4"/>'
+                           + f'<path d="M150 176 q40 14 74 2" fill="none" stroke="{INK}" stroke-width="9" stroke-linecap="round"/>'
+                           + text(150, 112, "z z", 26, fill=GREY)
+                           + head_only(280, 196, 0.55, "sleepy")
+                           + f'<path d="M298 228 v-20 q44 -14 86 -2 v22 Z" fill="{LIGHT}" stroke="{INK}" stroke-width="4"/>',
+                           "The robot sprawls in the bed. The man sleeps on the floor."),
+                  "Robot in the bed, man on the floor under a thin blanket."),
         ],
     ),
     trend(
         "premium-simplicity", "2026-06-16", "Premium simplicity",
         "A phone that does almost nothing, beautifully.",
-        "We removed friction for twenty years, then sold it back as wellness.",
+        "We removed friction for twenty years. Then sold it back.",
         [
-            panel([("No apps. No feed.", "left"),
-                   ("It does almost nothing, beautifully.", "left")],
+            panel([("No apps. No feed.", "left")],
                   svg_wrap(ground() + person(92, arms="point", shirt=PAPER)
                            + phone(196, 84, 56, [])
                            + person(330, arms="down"),
@@ -277,17 +282,17 @@ COMICS += [
                    ("More than the phone", "left"),
                    ("that does everything.", "left")],
                   svg_wrap(ground() + person(92, arms="shrug", shirt=PAPER)
-                           + phone(196, 84, 56, ["$999"], 24)
+                           + phone(188, 76, 64, ["$999"], 26)
                            + person(330, arms="up", face_kind="o"),
                            "The plain phone costs 999 dollars."),
                   "The plain phone has a 999 dollar price tag."),
-            panel([("I paid extra to be unreachable.", "left")],
-                  svg_wrap(ground() + person(170, arms="hold")
-                           + phone(196, 118, 44, [], 20, rotate=-8)
-                           + f'<path d="M300 84 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6 Z" fill="{INK}"/>'
-                           + f'<path d="M84 64 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4 Z" fill="{INK}"/>',
-                           "He holds the plain phone like a jewel."),
-                  "He holds the plain phone with both hands, like a jewel."),
+            panel([("So how do I reach you?", "left"),
+                   ("You don't.", "right")],
+                  svg_wrap(ground() + person(96, arms="shrug", shirt=PAPER, face_kind="flat")
+                           + person(300, arms="hold")
+                           + phone(238, 118, 44, [], 20, rotate=-8),
+                           "He holds the plain phone proudly. His friend cannot reach him."),
+                  "Friend asks how to reach him. He holds the blank phone, proud."),
         ],
     ),
 ]
@@ -301,20 +306,44 @@ def crosswalk(x):
 
 
 def taxi(x, flip, shirt=PAPER, face_kind="flat"):
-    """Driverless taxi, 168 wide, nose toward +x before flip. x is the tail."""
+    """Waymo Zeekr-style robotaxi, 168 wide, nose toward +x before flip.
+
+    Tall boxy pod van: short sloping nose, wraparound glass, black front
+    mask with a headlight slit, roof lidar dome, corner sensor pods,
+    sliding-door seams with no B-pillar, passenger seated behind an
+    empty front seat and screen. No logo, no driver.
+    """
     sx = -1 if flip else 1
     return (
         f'<g transform="translate({x},0) scale({sx},1)">'
-        f'<path d="M8 198 v-26 q0 -12 14 -14 l26 -26 q7 -8 20 -8 h44 q14 0 22 10 l22 24 q16 3 18 16 v24" '
+        # body shell: vertical rear, flat roof, short sloping nose
+        f'<path d="M16 204 V98 q0 -16 18 -17 l58 -2 q16 0 24 12 l36 52 q10 6 10 18 v43 Z" '
         f'fill="{PAPER}" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
-        f'<path d="M54 158 l22 -24 h54 l20 24 Z" fill="{WASH}" '
-        f'stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
-        f'<rect x="70" y="150" width="34" height="26" rx="8" fill="{shirt}" stroke="{INK}" stroke-width="4"/>'
-        f'<circle cx="48" cy="202" r="19" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
-        f'<circle cx="48" cy="202" r="6" fill="{INK}"/>'
-        f'<circle cx="138" cy="202" r="19" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
-        f'<circle cx="138" cy="202" r="6" fill="{INK}"/>'
-        + head_only(87, 140, 0.46, face_kind)
+        # wraparound glass band
+        f'<path d="M24 148 V102 q0 -9 11 -10 l54 -2 q11 0 17 8 l32 44 q3 5 -3 6 Z" '
+        f'fill="{WASH}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+        # black front mask + headlight slit
+        f'<path d="M130 146 l32 10 v16 h-34 Z" fill="{INK}"/>'
+        f'<rect x="140" y="152" width="15" height="7" rx="3" fill="{PAPER}"/>'
+        # sliding doors, no B-pillar, flush handles, door rail
+        f'<path d="M56 88 v116 M102 86 v118" stroke="{GREY}" stroke-width="3"/>'
+        f'<path d="M22 166 h132" stroke="{GREY}" stroke-width="3"/>'
+        f'<circle cx="94" cy="160" r="3.5" fill="{INK}"/>'
+        f'<circle cx="64" cy="160" r="3.5" fill="{INK}"/>'
+        # roof lidar dome + sensor cylinder
+        f'<path d="M50 82 a26 19 0 0 1 52 0 Z" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+        f'<rect x="68" y="54" width="16" height="13" rx="4" fill="{LIGHT}" stroke="{INK}" stroke-width="3"/>'
+        # corner sensor pods, attached to the body
+        f'<rect x="140" y="100" width="18" height="13" rx="6" fill="{LIGHT}" stroke="{INK}" stroke-width="3"/>'
+        f'<rect x="5" y="96" width="17" height="13" rx="6" fill="{LIGHT}" stroke="{INK}" stroke-width="3"/>'
+        # empty front seat screen; passenger sits behind it
+        f'<rect x="108" y="118" width="20" height="15" rx="3" fill="{PAPER}" stroke="{GREY}" stroke-width="3"/>'
+        f'<rect x="50" y="130" width="34" height="24" rx="8" fill="{shirt}" stroke="{INK}" stroke-width="4"/>'
+        + head_only(67, 116, 0.42, face_kind)
+        + f'<circle cx="46" cy="206" r="18" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
+        f'<circle cx="46" cy="206" r="6" fill="{INK}"/>'
+        f'<circle cx="130" cy="206" r="18" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
+        f'<circle cx="130" cy="206" r="6" fill="{INK}"/>'
         + "</g>"
     )
 
@@ -337,18 +366,18 @@ COMICS += [
                            + head_only(51, 116, 0.52, "flat"),
                            "Two robots shake hands. The man watches through glass."),
                   "Two robots shake hands across a desk. The man is outside the glass."),
-            panel([("Email: We chose a candidate who", "left"),
-                   ("applied 4,000 times.", "left"), ("He sounds driven.", "right")],
-                  svg_wrap(ground() + phone(70, 52, 92, ["4,000", "times"], 25)
-                           + person(300, arms="shrug", face_kind="flat"),
-                           "An email says the winner applied 4,000 times."),
-                  "He reads the rejection email on his phone."),
+            panel([("Apply again. Angrier.", "right"),
+                   ("Already did. 4,000 times.", "left")],
+                  svg_wrap(ground() + desk(36, 192, 220) + laptop(66, 180, 160, ["4,000 sent"])
+                           + person(330, arms="type", face_kind="flat"),
+                           "He orders his agent to apply again. It already has, 4000 times."),
+                  "The laptop already shows 4,000 applications sent."),
         ],
     ),
     trend(
         "protein", "2026-08-18", "Protein egg",
         "Two eggs. One label. Four dollars.",
-        "I did not buy protein. I bought evidence that I am trying.",
+        "I didn't buy protein. I bought evidence that I'm trying.",
         [
             panel([],
                   svg_wrap(ground()
@@ -359,26 +388,18 @@ COMICS += [
                            + text(282, 60, "PROTEIN EGG", 34) + f'<rect x="256" y="198" width="52" height="26" fill="{PAPER}" stroke="{INK}" stroke-width="3"/>' + text(282, 218, "$4", 20),
                            "Two identical eggs. One is labelled protein egg and costs more."),
                   "A shelf with two identical eggs. EGG $1. PROTEIN EGG $4."),
-            panel([("Same egg.", "left")],
-                  svg_wrap(ground() + person(96, arms="shrug", shirt=PAPER)
-                           + desk(150, 198, 150)
-                           + f'<ellipse cx="226" cy="164" rx="27" ry="34" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
-                           + person(344, arms="hold", face_kind="o", flip=True),
-                           "At the checkout, the clerk says it is the same egg."),
-                  "Checkout. The clerk points at the egg: same egg."),
-            panel([("This one believes in me.", "left")],
-                  svg_wrap(ground() + person(190, arms="hold")
-                           + f'<ellipse cx="216" cy="146" rx="23" ry="30" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
-                           + f'<path d="M204 156 L196 168" stroke="{INK}" stroke-width="7" stroke-linecap="round"/>'
-                           + f'<circle cx="198" cy="166" r="8" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
-                           + f'<path d="M286 84 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6 Z" fill="{INK}"/>'
-                           + f'<path d="M96 64 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4 Z" fill="{INK}"/>',
-                           "He hugs the protein egg."),
-                  "He holds the egg with both hands, like it matters."),
+            panel([("Same egg.", "left"), ("Shh. It doesn't know.", "right")],
+                  svg_wrap(ground() + person(92, arms="shrug", shirt=PAPER)
+                           + desk(146, 198, 140)
+                           + f'<ellipse cx="218" cy="162" rx="28" ry="36" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
+                           + text(218, 120, "PROTEIN", 20)
+                           + person(340, arms="hold", face_kind="worried", flip=True),
+                           "At the checkout, the clerk says it is the same egg. He shields it."),
+                  "Checkout. Clerk: same egg. He shields the protein egg."),
         ],
     ),
     trend(
-        "five-stars", "2026-09-15", "Representatives",
+        "five-stars", "2026-09-15", "Right of way",
         "The cars are calm now. The passengers are not.",
         "We removed the drivers and kept the road rage. It just needed representatives.",
         [
@@ -393,13 +414,14 @@ COMICS += [
                            + taxi(392, True, face_kind="worried"),
                            "Both passengers lean out of the windows, shouting."),
                   "The passengers lean out, shouting for their cars."),
-            panel([],
+            panel([("Sorry about him.", "left"),
+                   ("He's usually parked.", "left")],
                   svg_wrap(ground() + crosswalk(186)
                            + taxi(-14, False, shirt=SHIRT, face_kind="worried")
                            + taxi(414, True, face_kind="worried")
                            + person(200, arms="down", shirt=PAPER, s=0.6),
-                           "A pedestrian crosses between the waiting taxis."),
-                  "Both taxis wait. A pedestrian crosses between them, in no hurry."),
+                           "A pedestrian crosses. One passenger apologises for his robotaxi."),
+                  "Both robotaxis wait. A pedestrian crosses. A passenger apologises for his car."),
         ],
     ),
     trend(
@@ -412,23 +434,28 @@ COMICS += [
                            + phone(196, 96, 58, ["play"], 20, rotate=-6),
                            "He scrolls his phone, half asleep."),
                   "Half asleep, still scrolling."),
-            panel([("The feed has no bottom.", "left")],
+            panel([("Guilty. Put the phone down.", "left")],
                   svg_wrap(ground()
-                           + f'<rect x="56" y="150" width="288" height="66" fill="{WASH}" stroke="{INK}" stroke-width="5"/>'
-                           + f'<path d="M56 150 h288" stroke="{INK}" stroke-width="5"/>'
-                           + head_only(200, 104, 0.62, "flat")
-                           + f'<path d="M262 138 l34 -22" stroke="{INK}" stroke-width="6" stroke-linecap="round"/>'
-                           + f'<rect x="292" y="98" width="34" height="18" rx="4" fill="{PAPER}" stroke="{INK}" stroke-width="4" transform="rotate(-32 309 107)"/>',
-                           "A judge behind a bench with a gavel."),
-                  "A judge behind the bench, gavel raised."),
-            panel([("After this one.", "right")],
+                           + f'<rect x="36" y="158" width="220" height="58" fill="{WASH}" stroke="{INK}" stroke-width="5"/>'
+                           + head_only(146, 100, 0.62, "flat")
+                           + f'<path d="M104 158 q8 -34 42 -34 q34 0 42 34 Z" fill="{INK}"/>'
+                           + f'<path d="M176 140 L214 104" stroke="{INK}" stroke-width="7" stroke-linecap="round"/>'
+                           + f'<g transform="rotate(-42 224 96)"><rect x="196" y="84" width="56" height="24" rx="6" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + f'<path d="M208 84 v24 M240 84 v24" stroke="{INK}" stroke-width="4"/></g>'
+                           + f'<ellipse cx="238" cy="156" rx="26" ry="7" fill="{LIGHT}" stroke="{INK}" stroke-width="3"/>'
+                           + person(330, arms="scroll", face_kind="sleepy", s=0.62),
+                           "A judge bangs the gavel. The defendant keeps scrolling."),
+                  "Courtroom. Judge, gavel raised. Defendant still on his phone."),
+            panel([("After this one.", "left")],
                   svg_wrap(ground()
-                           + f'<rect x="36" y="170" width="180" height="46" fill="{WASH}" stroke="{INK}" stroke-width="5"/>'
-                           + person(292, arms="scroll", face_kind="sleepy")
-                           + phone(196, 70, 84, ["VERDICT"], 21, rotate=8)
-                           + f'<path d="M150 60 q30 -18 58 -8" fill="none" stroke="{GREY}" stroke-width="3" stroke-linecap="round"/>',
-                           "In court he swipes away a verdict banner."),
-                  "In the courtroom, he swipes the VERDICT banner away."),
+                           + f'<rect x="28" y="166" width="190" height="50" fill="{WASH}" stroke="{INK}" stroke-width="5"/>'
+                           + head_only(104, 122, 0.55, "sleepy")
+                           + f'<path d="M74 166 q30 -18 60 0 Z" fill="{INK}"/>'
+                           + phone(150, 108, 46, ["play"], 17, rotate=-6)
+                           + person(308, arms="scroll", face_kind="sleepy", s=0.66)
+                           + phone(240, 112, 42, ["play"], 16, rotate=6),
+                           "Judge and defendant both scroll. After this one."),
+                  "Both of them scrolling now, judge included."),
         ],
     ),
     trend(
@@ -436,28 +463,33 @@ COMICS += [
         "A phone checks what is real. Then it checks him.",
         "The sunset has appealed.",
         [
-            panel([("AI generated. 98% sure.", "left")],
-                  svg_wrap(ground() + phone(120, 30, 150, ["cat mayor", "AI? 98%"], 26)
+            panel([],
+                  svg_wrap(ground() + f'<rect x="104" y="16" width="182" height="206" rx="14" fill="none" stroke="{GREY}" stroke-width="3"/>'
+                           + phone(120, 30, 150, ["cat mayor", "AI? 98%"], 26)
                            + f'<circle cx="196" cy="86" r="26" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
                            + f'<path d="M176 70 l-6 -18 l18 8 M216 70 l6 -18 l-18 8" fill="{PAPER}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
                            + f'<circle cx="187" cy="84" r="3.5" fill="{INK}"/><circle cx="205" cy="84" r="3.5" fill="{INK}"/>'
-                           + f'<path d="M188 98 q8 6 16 0" fill="none" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>',
+                           + f'<path d="M188 98 q8 6 16 0" fill="none" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>'
+                           + f'<path d="M182 112 h28" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>',
                            "A phone labels a cat mayor video as AI generated."),
-                  "A cat mayor cuts a ribbon. The phone says AI, 98 percent sure."),
-            panel([("AI generated. 87% sure.", "left")],
-                  svg_wrap(ground()
+                  "A cat mayor. The phone says AI, 98 percent sure."),
+            panel([],
+                  svg_wrap(ground() + f'<rect x="52" y="34" width="296" height="196" rx="10" fill="none" stroke="{GREY}" stroke-width="3"/>'
                            + f'<circle cx="200" cy="168" r="52" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
                            + f'<path d="M60 196 h280" stroke="{INK}" stroke-width="4"/>'
                            + f'<path d="M112 92 l-18 -22 M200 76 v-30 M288 92 l18 -22" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
                            + screen(96, 196, 208, 44, ["AI? 87% sure"], 24),
                            "A real sunset labeled AI generated, 87 percent sure."),
                   "A plain sunset over a line. Labeled AI, 87 percent sure."),
-            panel([("Unverified.", "left"), ("Finally. An honest review.", "right")],
-                  svg_wrap(ground() + phone(66, 36, 130, ["unverified"], 25)
-                           + head_only(131, 104, 0.55, "flat")
-                           + person(318, arms="shrug"),
-                           "The front camera labels his own face unverified."),
-                  "Front camera: his own face, labeled unverified."),
+            panel([],
+                  svg_wrap(ground() + phone(56, 36, 120, ["nice try"], 27)
+                           + head_only(116, 104, 0.5, "flat")
+                           + person(322, arms="hold", face_kind="flat", flip=True)
+                           + f'<rect x="212" y="104" width="72" height="48" rx="6" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + f'<circle cx="232" cy="124" r="10" fill="none" stroke="{INK}" stroke-width="3"/>'
+                           + f'<path d="M252 116 h20 M252 130 h20 M222 144 h52" stroke="{GREY}" stroke-width="3" stroke-linecap="round"/>',
+                           "He holds his ID up to the phone. The phone says nice try."),
+                  "His ID card, held up to his own phone. Nice try."),
         ],
     ),
     trend(
