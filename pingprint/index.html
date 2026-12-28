@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pingprint: your location, deduced from latency</title>
 <meta name="description" content="Pingprint times public cloud servers around the world from your browser and deduces your approximate location from the speed of light in fiber.">
 <meta property="og:title" content="Pingprint">
@@ -16,7 +16,7 @@
   @font-face{font-family:"IBM Plex Mono";src:url("fonts/IBMPlexMono-400.woff2") format("woff2");font-weight:400;font-display:swap}
   @font-face{font-family:"IBM Plex Mono";src:url("fonts/IBMPlexMono-600.woff2") format("woff2");font-weight:600;font-display:swap}
   :root{
-    --void:#04070d; --ocean:#050b16; --panel:rgba(10,18,30,.86); --panel2:rgba(16,28,44,.9);
+    --void:#04070d; --ocean:#050b16; --panel:rgba(10,18,30,.86); --panel2:rgba(16,28,44,.92);
     --line:rgba(94,234,212,.16); --line-strong:rgba(94,234,212,.38);
     --text:#eaf6ff; --muted:#93a7bc; --faint:#64798e;
     --signal:#2ee6c8; --ion:#38bdf8; --amber:#ffb000; --bad:#ff6b6b;
@@ -24,7 +24,11 @@
     --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;padding:0;color:var(--text);
+  [hidden]{display:none!important}
+  /* Panel: the page itself never scrolls. The map flexes to absorb
+     whatever height the header, result and actions leave behind. */
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none}
+  body{color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     background:
       radial-gradient(900px 480px at 50% -80px, rgba(46,230,200,.10), transparent 65%),
@@ -33,107 +37,246 @@
       var(--void);
     background-size:auto,48px 48px,48px 48px,auto}
   a{color:var(--signal)}
-  .wrap{max-width:1060px;margin:0 auto;padding:28px 18px 64px}
-  header h1{font-family:var(--disp);font-weight:700;font-size:clamp(42px,9vw,72px);
-    margin:0 0 8px;letter-spacing:-.03em;line-height:.98;text-transform:uppercase}
+  .wrap{height:100vh;height:100dvh;max-width:1120px;margin:0 auto;
+    padding:14px 16px calc(12px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;gap:10px}
+  header{flex:none;display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 20px}
+  header h1{font-family:var(--disp);font-weight:700;font-size:clamp(30px,4.5vw,44px);
+    margin:0;letter-spacing:-.03em;line-height:1;text-transform:uppercase}
   header h1 .q{color:var(--signal);text-shadow:0 0 22px rgba(46,230,200,.45)}
-  .sub{color:var(--muted);font-size:clamp(16px,2.4vw,19px);line-height:1.5;margin:0 0 6px;max-width:760px}
-  .badges{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
+  .sub{color:var(--muted);font-size:14.5px;line-height:1.4;margin:0;max-width:400px}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 2px auto;
+    justify-content:flex-end;max-width:410px}
   .badge{border:1px solid var(--line);background:var(--panel);color:var(--muted);
-    padding:7px 12px 7px 10px;border-radius:3px;font-family:var(--mono);font-size:12px;
-    text-transform:uppercase;letter-spacing:.06em;display:inline-flex;align-items:center;gap:8px}
+    padding:5px 8px 5px 7px;border-radius:3px;font-family:var(--mono);font-size:10.5px;
+    text-transform:uppercase;letter-spacing:.05em;display:inline-flex;align-items:center;gap:7px}
   .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--signal);
-    box-shadow:0 0 8px var(--signal)}
+    box-shadow:0 0 8px var(--signal);flex:none}
   .badge b{color:var(--text);font-weight:600}
-  .mapbox{position:relative;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden;
-    background:var(--ocean);box-shadow:0 24px 60px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.03)}
+  .mapbox{flex:1 1 auto;min-height:0;position:relative;border:1px solid var(--line-strong);
+    border-radius:6px;overflow:hidden;background:var(--ocean);
+    box-shadow:0 24px 60px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.03)}
   .mapbox::before,.mapbox::after{content:"";position:absolute;width:18px;height:18px;z-index:3;pointer-events:none}
   .mapbox::before{top:8px;left:8px;border-top:2px solid var(--signal);border-left:2px solid var(--signal)}
   .mapbox::after{bottom:8px;right:8px;border-bottom:2px solid var(--signal);border-right:2px solid var(--signal)}
-  canvas#map{display:block;width:100%;height:auto}
+  /* object-fit keeps the 1600x1000 map undistorted inside whatever
+     rectangle the panel leaves; the letterbox matches the ocean fill. */
+  canvas#map{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
   .sweep{position:absolute;inset:-40%;pointer-events:none;opacity:.10;z-index:2;
     background:conic-gradient(from 0deg at 50% 50%, transparent 0deg, var(--ion) 28deg, transparent 60deg);
     animation:sweep 7s linear infinite;transition:opacity .6s}
   .sweep.off{opacity:0}
   @keyframes sweep{to{transform:rotate(360deg)}}
-  .hud{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:4;display:flex;
-    align-items:center;gap:10px;background:rgba(4,10,18,.78);border:1px solid var(--line);
+  .hud{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:4;display:flex;
+    align-items:center;gap:10px;background:rgba(4,10,18,.92);border:1px solid var(--line);
     border-radius:3px;padding:7px 14px;font-family:var(--mono);font-size:11px;
-    letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
-  .hud .phase{color:var(--faint);transition:color .3s}
-  .hud .phase.active{color:var(--ion)}
-  .hud .phase.done{color:var(--signal)}
-  .hud .hudline{width:34px;height:1px;background:var(--line-strong)}
-  .progress{height:4px;background:rgba(94,234,212,.10)}
+    letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;max-width:calc(100% - 16px)}
+  .hud .phase{color:var(--faint);opacity:.55;transition:color .3s,opacity .3s}
+  .hud .phase.active{color:var(--ion);opacity:1;box-shadow:inset 0 -2px 0 var(--ion)}
+  .hud .phase.done{color:var(--signal);opacity:1}
+  .hud .phase.done::before{content:"✓ "}
+  .hud .hudline{width:34px;height:1px;background:var(--line-strong);flex:none}
+  .progress{position:absolute;left:0;right:0;bottom:0;z-index:4;height:4px;background:rgba(94,234,212,.10)}
   .progress i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);
     background:linear-gradient(90deg,var(--ion),var(--signal),var(--amber));transition:transform .35s ease}
-  .result{display:flex;gap:14px;flex-wrap:wrap;align-items:stretch;margin:16px 0}
+  .result{flex:none;display:flex;gap:10px;flex-wrap:nowrap;align-items:stretch;margin:0}
   .card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
-    border-radius:6px;padding:20px 22px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
-  .card.main{flex:1 1 420px;position:relative}
-  .card.side{flex:1 1 280px}
+    border-radius:6px;padding:14px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35);min-width:0}
+  .card.main{flex:1.35 1 0;position:relative}
+  .card.side{flex:1 1 0}
   .label{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.18em;
-    text-transform:uppercase;color:var(--ion);margin:0 0 8px}
+    text-transform:uppercase;color:var(--ion);margin:0 0 6px}
   .label.locked{color:var(--amber)}
-  .place{font-family:var(--disp);font-weight:700;font-size:clamp(30px,7vw,48px);
-    line-height:1.05;margin:0;letter-spacing:-.02em}
+  .place{font-family:var(--disp);font-weight:700;font-size:clamp(27px,3.4vw,38px);
+    line-height:1.05;margin:0;letter-spacing:-.02em;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .place .near{color:var(--signal);text-shadow:0 0 18px rgba(46,230,200,.35)}
-  .coords{font-family:var(--mono);font-size:14px;color:var(--ion);margin:10px 0 0;letter-spacing:.04em}
-  .detail{color:var(--muted);line-height:1.6;margin:10px 0 0;font-size:15px}
+  .coords{font-family:var(--mono);font-size:13.5px;color:var(--ion);margin:8px 0 0;
+    letter-spacing:.04em;min-height:17px}
+  .detail{color:var(--muted);line-height:1.5;margin:6px 0 0;font-size:14.5px;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .detail b{color:var(--text)}
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);
     border:1px solid var(--line);border-radius:4px;overflow:hidden}
-  .tile{background:var(--panel);padding:12px 14px}
-  .tile span{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;
-    text-transform:uppercase;color:var(--faint);margin-bottom:5px}
-  .tile b{font-family:var(--mono);font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
+  .tile{background:var(--panel);padding:8px 12px;min-width:0}
+  .tile span{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.13em;
+    text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+  .tile b{font-family:var(--mono);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;
+    display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tile b.amber{color:var(--amber)} .tile b.cyan{color:var(--signal)}
-  .tech{font-family:var(--mono);font-size:12px;color:var(--faint);margin:12px 2px 0;line-height:1.7}
-  .actions{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 26px}
+  .tech{font-family:var(--mono);font-size:11.5px;color:var(--faint);margin:9px 2px 0;line-height:1.5;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .actions{flex:none;display:flex;gap:8px;margin:0}
+  .map-chip{position:absolute;right:12px;bottom:14px;z-index:5;min-height:40px;
+    padding:8px 16px;background:rgba(6,12,20,.88);backdrop-filter:blur(6px)}
   button{background:var(--signal);color:#03211b;border:1px solid var(--signal);border-radius:3px;
-    padding:13px 22px;min-height:48px;font-family:var(--mono);font-size:13px;font-weight:600;
-    letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+    padding:10px 18px;min-height:46px;font-family:var(--mono);font-size:12.5px;font-weight:600;
+    letter-spacing:.07em;text-transform:uppercase;cursor:pointer;white-space:nowrap;
     clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
     transition:transform .12s, box-shadow .2s}
-  button.secondary{background:transparent;color:var(--text);border-color:var(--line-strong)}
+  button.secondary{background:transparent;color:var(--text);border-color:var(--line-strong);
+    clip-path:none}
+  #again:disabled{background:transparent;color:var(--faint);border-color:var(--line);
+    clip-path:none;opacity:1}
   button:active{transform:scale(.97)}
   @media (hover:hover){ button:not(:disabled):hover{box-shadow:0 0 18px rgba(46,230,200,.35)} }
   button:disabled{opacity:.38;cursor:default}
   button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
-  h2{font-family:var(--disp);font-weight:600;font-size:clamp(22px,5vw,30px);margin:38px 0 10px;letter-spacing:-.01em}
+  .actions .spacer{flex:1}
+  .count-note{align-self:center;text-align:center;font-family:var(--mono);font-size:11px;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--faint);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:1150px){ .count-note{visibility:hidden} }
+  /* Evidence / explainer live in a sheet over the panel; only the
+     sheet body scrolls, never the page. */
+  .backdrop{position:fixed;inset:0;z-index:20;background:rgba(2,5,10,.68);
+    backdrop-filter:blur(3px)}
+  .sheet{position:fixed;z-index:21;top:6dvh;bottom:14px;left:14px;right:14px;
+    max-width:880px;margin-inline:auto;display:flex;flex-direction:column;
+    background:linear-gradient(165deg,#101d30,#0a1424);border:1px solid var(--line-strong);
+    border-radius:8px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
+  .sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 16px;border-bottom:1px solid var(--line)}
+  .sheet-head h2{font-family:var(--disp);font-weight:600;font-size:22px;margin:0;letter-spacing:-.01em}
+  .sheet-head button{min-height:40px;padding:8px 16px}
+  .sheet-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    padding:4px 18px 28px}
+  .sheet::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;
+    pointer-events:none;background:linear-gradient(transparent,rgba(10,20,36,.92))}
   p.body{color:var(--muted);line-height:1.65;max-width:820px}
+  .evidence-summary{font-family:var(--mono);font-size:12px;letter-spacing:.05em;
+    text-transform:uppercase;color:var(--ion);margin:14px 0 4px}
   p.body b{color:var(--text)}
   table{width:100%;border-collapse:collapse;font-size:15px}
   th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
   th{color:var(--faint);font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
   td.ms{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;text-align:right}
   th.ms{text-align:right}
-  td .prov{color:var(--faint);font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+  td .prov{display:block;margin-top:2px;color:var(--faint);font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
   tr.ignored td{opacity:.42}
   .bar{height:4px;background:rgba(94,234,212,.12);min-width:70px}
   .bar i{display:block;height:100%;background:var(--signal)}
   .bar i.slow{background:var(--amber)} .bar i.vslow{background:var(--bad)}
   #showAll{margin-top:14px}
-  footer{margin-top:48px;color:var(--faint);font-size:14px;border-top:1px solid var(--line);
-    padding-top:18px;line-height:1.65}
+  footer{margin-top:28px;color:var(--faint);font-size:14px;border-top:1px solid var(--line);
+    padding-top:16px;line-height:1.65}
   @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   @keyframes pulseLabel{0%,100%{opacity:.55}50%{opacity:1}}
   .scanning .label{animation:pulseLabel 1.6s ease-in-out infinite}
   .reveal{animation:rise .55s cubic-bezier(.16,1,.3,1) both}
   header,.mapbox,.result{animation:rise .6s cubic-bezier(.16,1,.3,1) both}
   .mapbox{animation-delay:.08s} .result{animation-delay:.16s}
+  @media (min-width:900px){
+    .sub{max-width:360px}
+    .badges{display:grid;grid-template-columns:auto auto;justify-content:end;max-width:470px}
+    .badge:last-child{grid-column:1/-1;justify-self:end}
+  }
   @media (max-width:640px){
-    .wrap{padding:18px 12px 90px}
+    .wrap{padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:8px}
+    header h1{font-size:30px}
+    .sub{font-size:13.5px;max-width:none}
+    .badges{margin:2px 0 0;justify-content:flex-start;max-width:none}
+    .badge{font-size:10.5px;padding:4px 8px 4px 7px}
+    .badge:nth-child(n+3){display:none}
+    .result{flex-wrap:wrap}
+    .card{padding:13px 14px}
+    .card.main,.card.side{flex:1 1 100%}
+    .place{font-size:27px}
+    .detail{font-size:13.5px;-webkit-line-clamp:4}
+    .tech{font-size:11px}
+    .tile{padding:8px 10px}
+    .tile b{font-size:14px}
+    .hud{font-size:8.5px;letter-spacing:.02em;padding:6px 9px;top:9px;gap:6px}
+    .hud .hudline{display:none}
+    .actions{gap:6px}
+    .actions button{flex:1 1 0;min-width:0;padding:6px 2px;font-size:12px;
+      letter-spacing:.03em;min-height:46px;white-space:normal;line-height:1.25}
+    .actions #again{flex:1.4 1 0}
+    .actions #openHow{white-space:nowrap;font-size:11px;letter-spacing:0}
+    .tech{display:none}
+    .mapbox::before,.mapbox::after{width:12px;height:12px}
+    .actions .spacer{display:none}
+    .sheet{top:11dvh;bottom:8px;left:8px;right:8px;border-radius:16px 16px 10px 10px}
+    .sheet::before{content:"";position:absolute;top:7px;left:50%;transform:translateX(-50%);
+      width:44px;height:4px;border-radius:2px;background:var(--line-strong);z-index:2}
+    .sheet-head{padding-top:18px}
     .bar{display:none} th.barc,td.barc{display:none} th.phys,td.phys{display:none}
-    .card{padding:16px} .card.main,.card.side{flex:1 1 100%}
-    .hud{font-size:10px;padding:6px 10px;top:10px}
-    .hud .hudline{width:18px}
-    .actions{position:sticky;bottom:10px;z-index:6;background:rgba(6,12,20,.92);
-      border:1px solid var(--line-strong);border-radius:6px;padding:10px;margin:4px 0 20px;
-      backdrop-filter:blur(8px)}
-    .actions button{flex:1 1 30%;padding:12px 6px;font-size:12px}
     td,th{padding:8px 6px} table{font-size:14px}
-    .badge{font-size:11px}
+  }
+  /* Short viewports (browser chrome, small windows): shed the pitch
+     and badges first, then tighten, so the map keeps real height. */
+  @media (max-height:700px){
+    .sub,.badges{display:none}
+    header h1{font-size:28px}
+    .wrap{gap:8px;padding-top:10px}
+    .card{padding:12px 14px}
+    .place{font-size:26px}
+    .detail{font-size:13.5px;-webkit-line-clamp:2}
+    .coords{margin-top:5px}
+    .tile{padding:7px 10px}
+    .tile b{font-size:15px}
+    .tech{margin-top:6px;font-size:11px}
+    button{min-height:42px}
+  }
+  /* Landscape phones: result goes side by side, detail and tech drop. */
+  @media (max-height:480px){
+    header h1{font-size:22px}
+    .result{flex-wrap:nowrap}
+    .card.main{flex:1.25 1 0}
+    .card.side{flex:1 1 0}
+    .detail,.tech{display:none}
+    .place{font-size:22px}
+    .label{margin-bottom:3px}
+    .coords{margin-top:4px;min-height:0}
+    .tiles{grid-template-columns:repeat(4,1fr)}
+    .tile{padding:6px 8px}
+    .tile span{font-size:8.5px;letter-spacing:.08em}
+    .tile b{font-size:13.5px}
+    button{min-height:38px;padding:6px 14px}
+    .hud{top:8px;font-size:8.5px;letter-spacing:.02em;padding:5px 9px;gap:6px}
+    .hud .hudline{display:none}
+  }
+  /* Wide but short (landscape phone): map left, result and actions
+     in a side column, so the map keeps a usable size. */
+  @media (max-height:480px) and (min-width:700px){
+    .wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;
+      grid-template-rows:auto minmax(0,1fr) auto}
+    header{grid-column:1/-1}
+    .mapbox{grid-row:2/4;min-height:0}
+    .result{flex-direction:column;flex-wrap:nowrap;gap:8px;min-height:0}
+    .card.main,.card.side{flex:none}
+    .card{padding:10px 12px}
+    .place{font-size:20px}
+    .coords{font-size:12px}
+    .tile{padding:5px 8px}
+    .actions{gap:6px}
+    .tiles{grid-template-columns:1fr 1fr}
+    .tile span{font-size:9.5px}
+    .tile b{font-size:13.5px}
+    .actions{flex-wrap:wrap}
+    .actions .spacer{display:none}
+    .actions button{flex:1 1 30%;min-width:0;padding:6px 2px;font-size:11.5px;
+      white-space:normal;line-height:1.25;min-height:44px}
+  }
+  @media (min-width:1150px) and (min-height:680px){
+    .wrap{max-width:min(1400px,97vw);display:grid;
+      grid-template-columns:minmax(0,1fr) 364px;
+      grid-template-rows:auto minmax(0,1fr) auto}
+    header{grid-column:1/-1}
+    .mapbox{grid-row:2/4;min-height:0}
+    .result{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start}
+    .result .card.side{flex:1 1 auto;display:flex;flex-direction:column}
+    .card.side .tiles{flex:1}
+    .card.side .tile{display:flex;flex-direction:column;justify-content:center}
+    .card.main,.card.side{flex:none}
+    .place{font-size:34px}
+    .detail{-webkit-line-clamp:6}
+    .tile{padding:11px 12px}
+    .tile b{font-size:13.5px}
+    .actions{flex-wrap:wrap}
+    .actions button{flex:1 1 40%}
+    .actions .spacer{order:5;flex:1 1 100%;visibility:visible;text-align:left;
+      font-size:10px;letter-spacing:.04em}
   }
   @media (prefers-reduced-motion: reduce){
     .sweep{animation:none;opacity:0}
@@ -147,12 +290,11 @@
   <header>
     <h1>Ping<span class="q">print</span></h1>
     <p class="sub">Every reply from a distant server carries a clue: it cannot arrive faster
-    than light in fiber. Time enough servers, in enough directions, and your location falls out.</p>
+    than light in fiber.</p>
     <div class="badges">
       <span class="badge"><b>No location permission</b></span>
       <span class="badge"><b>No IP database</b></span>
       <span class="badge">Runs entirely in your browser</span>
-      <span class="badge" id="countBadge">Adaptive scan</span>
     </div>
   </header>
 
@@ -161,6 +303,7 @@
     <div class="sweep" id="sweep"></div>
     <div class="hud"><span class="phase active" id="phase1">01 · Global scan</span><span class="hudline"></span><span class="phase" id="phase2">02 · Pinpoint</span><span class="hudline"></span><span class="phase" id="phase3">03 · Anchors</span><span class="hudline"></span><span class="phase" id="phase4">04 · Precision</span></div>
     <div class="progress"><i id="prog"></i></div>
+    <button id="zoom" class="secondary map-chip" disabled aria-label="Zoom to region">Zoom in</button>
   </div>
 
   <div class="result">
@@ -168,9 +311,8 @@
       <p class="label" id="statusLabel">Phase 01 · Global scan</p>
       <p class="place" id="place">Pinging servers on five continents</p>
       <p class="coords" id="coords"></p>
-      <p class="detail" id="detail">A coarse scan of a few dozen servers finds your region first.
-      Then only the servers near that region get pinged again, harder — fewer pings, sharper answer.
-      Every server gets a warm-up request so timings measure the round trip, not handshakes.</p>
+      <p class="detail" id="detail">A coarse scan finds your region first. Then only nearby
+      servers get pinged again, harder. Warm-up requests keep the timings honest.</p>
     </div>
     <div class="card side">
       <div class="tiles">
@@ -179,29 +321,39 @@
         <div class="tile"><span>Pings used</span><b id="stPings">—</b></div>
         <div class="tile"><span>Uncertainty</span><b class="amber" id="stRad">—</b></div>
       </div>
-      <p class="tech" id="stTech">Fitted overhead — · route stretch —</p>
+      <p class="tech" id="stTech">Overhead — · stretch —</p>
     </div>
   </div>
 
   <div class="actions">
-    <button id="again" disabled>Run it again</button>
-    <button id="zoom" class="secondary" disabled>Zoom to region</button>
-    <button id="share" class="secondary" disabled>Copy my result</button>
+    <button id="again" disabled>Run again</button>
+    <button id="share" class="secondary" disabled>Copy</button>
+    <span class="spacer count-note" id="countBadge">Adaptive scan</span>
+    <button id="openEvidence" class="secondary">Evidence</button>
+    <button id="openHow" class="secondary">How it works</button>
   </div>
 
-  <h2>The raw evidence</h2>
+  <div class="backdrop" id="backdrop" hidden></div>
+  <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">The raw evidence</h2>
+      <button id="closeSheet" class="secondary">Close</button>
+    </div>
+    <div class="sheet-body">
+    <section id="evidenceSection">
+  <p class="evidence-summary" id="evidenceSummary">Waiting for the first replies…</p>
+  <table>
+    <thead><tr><th>City</th><th class="ms" title="Round-trip time">RTT</th><th class="barc"></th><th class="phys">Physics allows at most</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="4" style="color:var(--muted)">Waiting for the first replies…</td></tr></tbody>
+  </table>
+  <button id="showAll" class="secondary" hidden>Show all cities</button>
   <p class="body">Fastest answer per city, sorted. Before fitting, each provider’s typical server
   overhead is estimated from cities where several providers answered and subtracted, so a
   slow provider cannot drag the estimate away from its cities. A reply that arrives <b>too fast</b> for the
   estimated location is physically impossible, so it is treated as a broken or anycast endpoint
   and ignored — that is how a stray 7&nbsp;ms “Germany” gets thrown out instead of teleporting you.</p>
-  <table>
-    <thead><tr><th>City</th><th class="ms">Round trip</th><th class="barc"></th><th class="phys">Physics allows at most</th></tr></thead>
-    <tbody id="rows"><tr><td colspan="4" style="color:var(--muted)">Waiting for the first replies…</td></tr></tbody>
-  </table>
-  <button id="showAll" class="secondary" hidden>Show all cities</button>
-
-  <h2>How the deduction works</h2>
+    </section>
+    <section id="howSection" hidden>
   <p class="body">Light in fiber travels about <b>200,000 km/s</b> — two-thirds of its vacuum speed.
   So a 40&nbsp;ms round trip means the server is at most <b>4,000 km</b> away, and a 160&nbsp;ms
   reply puts it within 16,000&nbsp;km. One ping gives a circle. Dozens of pings, in every
@@ -230,6 +382,9 @@
     Google Cloud, Oracle, Akamai, DigitalOcean, Vultr, IBM Cloud and Hetzner, timed with warm-connection HTTPS requests, plus nearby RIPE Atlas measurement anchors (atlas.ripe.net) timed by connection refusal.
     The estimator, map and mistakes are mine.
   </footer>
+    </section>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -593,12 +748,12 @@ function zoomToRegion(){
   const scale = Math.min(6, 180/spanDeg);
   const lat = Math.max(-(90-spanDeg/2), Math.min(90-spanDeg/2, state.best.lat));
   zoomed = true;
-  document.getElementById("zoom").textContent = "Show whole world";
+  document.getElementById("zoom").textContent = "Zoom out";
   animateCamera({lat, lon:state.best.lon, scale}, 1900);
 }
 function zoomToWorld(){
   zoomed = false;
-  document.getElementById("zoom").textContent = "Zoom to region";
+  document.getElementById("zoom").textContent = "Zoom in";
   animateCamera({lat:0, lon:0, scale:1}, 1500);
 }
 let landPolys = null;
@@ -828,11 +983,10 @@ function render(done){
       Math.round(near.d).toLocaleString()+" km from "+near.name.split(",")[0];
     const alts = (state.modes||[]).slice(1).filter(m=>m.pct>=8);
     $("detail").innerHTML =
-      "The dashed circle is the honest uncertainty: inside it, your timings still make sense. "+
+      "Inside the dashed circle, your timings still make sense. "+
       "This is your <b>network</b> location — a VPN or hotel Wi-Fi can move it."+
       (alts.length ? "<br>Also plausible: "+alts.map(m=>"<b>"+m.near.name+"</b> ("+m.pct+"%)").join(", ")+"." : "");
-    $("stTech").textContent = "Fitted overhead "+Math.round(base)+" ms · route stretch "+
-      k.toFixed(1)+"× · catalog "+ENDPOINTS.length+" servers";
+    $("stTech").textContent = "Overhead "+Math.round(base)+" ms · stretch "+k.toFixed(1)+"×";
     countUpRadius(est.radius);
     $("mainCard").classList.remove("reveal"); void $("mainCard").offsetWidth;
     $("mainCard").classList.add("reveal");
@@ -841,10 +995,16 @@ function render(done){
     try{
       const prev = JSON.parse(localStorage.getItem("pingprint-last")||"null");
       if(prev && Date.now()-prev.t<86400000 && prev.place!==near.name)
-        $("stTech").textContent += " · previous run: near "+prev.place;
+        $("stTech").textContent += " · prev: "+prev.place;
       localStorage.setItem("pingprint-last",
         JSON.stringify({t:Date.now(),place:near.name,lat,lon,radius:est.radius}));
     }catch(e){}
+  }
+  if(pts.length){
+    const ignoredCount = pts.filter(pt=>state.ignored.has(pt.city)).length;
+    $("evidenceSummary").textContent = pts.length+" cities · fastest "+
+      pts[0].city+" "+pts[0].raw+" ms"+
+      (ignoredCount ? " · "+ignoredCount+" ignored as impossible" : "");
   }
   const maxMs = Math.max(...pts.map(p=>p.raw),1);
   const shown = showAll ? pts : pts.slice(0,10);
@@ -1017,7 +1177,7 @@ async function run(){
        performance.setResourceTimingBufferSize(1000); }catch(e){}
   cancelAnimationFrame(camAnim);
   cam = {lat:0, lon:0, scale:1}; zoomed = false;
-  $("zoom").disabled = true; $("zoom").textContent = "Zoom to region";
+  $("zoom").disabled = true; $("zoom").textContent = "Zoom in";
   $("sweep").classList.remove("off");
   $("phase1").className = "phase active"; $("phase2").className = "phase"; $("phase3").className = "phase"; $("phase4").className = "phase";
   $("statusLabel").textContent = "Phase 01 · Global scan";
@@ -1118,11 +1278,32 @@ $("zoom").addEventListener("click",()=> zoomed ? zoomToWorld() : zoomToRegion())
 $("share").addEventListener("click",async()=>{
   try{ await navigator.clipboard.writeText(finalText); $("share").textContent = "Copied"; }
   catch(e){ $("share").textContent = finalText; }
-  setTimeout(()=>$("share").textContent="Copy my result",2500);
+  setTimeout(()=>$("share").textContent="Copy",2500);
 });
-$("countBadge").textContent = ENDPOINTS.length+" cloud servers + Atlas anchors · "+
-  new Set(ENDPOINTS.map(e=>e.provider)).size+" providers · adaptive";
+$("countBadge").textContent = ENDPOINTS.length+"-server catalog · "+
+  new Set(ENDPOINTS.map(e=>e.provider)).size+" providers · adaptive scan";
 $("showAll").addEventListener("click",()=>{ showAll=!showAll; render(false); });
+/* Evidence / explainer sheet over the panel. */
+let sheetReturnFocus = null;
+function openSheet(which){
+  sheetReturnFocus = document.activeElement;
+  $("evidenceSection").hidden = which !== "evidence";
+  $("howSection").hidden = which !== "how";
+  $("sheetTitle").textContent = which === "evidence" ? "The raw evidence" : "How the deduction works";
+  $("backdrop").hidden = false;
+  $("sheet").hidden = false;
+  $("closeSheet").focus();
+}
+function closeSheet(){
+  $("backdrop").hidden = true;
+  $("sheet").hidden = true;
+  if(sheetReturnFocus) sheetReturnFocus.focus();
+}
+$("openEvidence").addEventListener("click",()=>openSheet("evidence"));
+$("openHow").addEventListener("click",()=>openSheet("how"));
+$("closeSheet").addEventListener("click",closeSheet);
+$("backdrop").addEventListener("click",closeSheet);
+addEventListener("keydown",e=>{ if(e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
 draw();
 run();
 </script>
