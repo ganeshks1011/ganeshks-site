@@ -197,3 +197,146 @@ overlays and missing legs that an outside reviewer caught at once).
    Pure logic with no rendered change is exempt; if in doubt,
    capture and review. The reviewer never edits code; the builder
    never reviews their own screenshot as the only check.
+
+## New game / app playbook (learned from FLIPFALL, 2026-12-28)
+
+Reusable recipe when Ganesh asks to build, fine-tune, refactor
+or move a game/app on ganeshks.com. FLIPFALL
+(`games/flipfall/`, build f20261228-1) is the worked example;
+Bloom is the large-scale version of the same pattern.
+
+### Stack and location defaults
+
+- Kept games use a framework, not hand-rolled canvas:
+  **Vite + TypeScript (strict) + PixiJS v8**, same as Bloom.
+  DOM HUD/panels over the Pixi stage, procedural WebAudio,
+  no `@pixi/ui`, no `@pixi/sound`. Pixi imports live only in
+  `render/`, named imports via `render/pixi.ts` with
+  `manageImports: false` (tree-shaken). Know the cost before
+  choosing it: FLIPFALL's bundle is ~628KB total (main chunk
+  355KB / 109KB gzip, renderer chunks lazy). That is the
+  framework price; a throwaway prototype may stay single-file,
+  a kept game gets the framework.
+- Canonical home for a game is `games/<slug>/`
+  (e.g. `games/swell/`, `games/flipfall/`), never a root
+  `<slug>.html`. Share URL, `og:url` and canonical all point
+  at `https://ganeshks.com/games/<slug>/`.
+- Moving a game: the old URL becomes a redirect stub (meta
+  refresh + JS `location.replace` preserving query + hash +
+  canonical link + plain anchor fallback). Existing shares
+  keep working; never just delete the old path. Fix relative
+  links for the new depth (`../../index.html`,
+  `../../games.html`) and verify assets/favicon resolve.
+- Link sweep on every move/rename: grep the repo (excluding
+  `bloom/`, `node_modules/`, `.git/`, built output) for the
+  old path; update `index.html`, `projects.html`,
+  `games.html`, `sitemap.xml`, `llms.txt` where present.
+  External links (Substack posts, social) update only AFTER
+  the new URL is verified live, so nothing points at a dead
+  page in the gap; the redirect covers the gap. Editing a
+  published Substack post: change link text AND href, use
+  "Update now", never re-send email to subscribers, verify
+  on the public post that the old URL is gone (check captions
+  too). Concurrent lanes edit this repo: re-check
+  `git status`/`git diff` before editing shared pages and
+  stage only your hunks.
+
+### Architecture, scaled to the game
+
+- Feature modules behind explicit `index.ts` boundaries:
+  `config/` (all tuning numbers, palettes, milestones, build
+  tag; balance changes happen here only), `core/` (types,
+  layout, RNG, lifecycle bases), `systems/` (pure rules:
+  physics, collision, spawn planning, scoring; no DOM, Pixi,
+  clock or storage; RNG and dt injected; unit-tested),
+  `game/` (controller owns runtime state, emits typed events,
+  touches no DOM/Pixi/audio), `render/` (Pixi views:
+  `EntityViewBase` composes a `Container`, one reusable
+  `Graphics` cleared per frame, idempotent `destroy()`),
+  `ui/` (DOM HUD/panels, props in / events out), `input/`
+  (pointer/keyboard parity, pause on hidden), `audio/`
+  (procedural synth), `save/` (schema + repository, central
+  validation), `app/` (wiring + typed context, bootstrap
+  only in `main.ts`). No `any` shims; an arch test enforces
+  the boundaries. Scale the module count to the game:
+  extensible, not bloated.
+- Save keys are a compatibility contract. localStorage is
+  origin-scoped, so a path move preserves saves IF keys and
+  format stay identical. Validate on read, never rename
+  without a migration, and prove it in e2e by seeding a
+  legacy save on the old path and reading it on the new one.
+- Preserve behaviour/balance by default in a refactor: core
+  loop, tuning numbers, palettes, milestones, share text.
+  Every deliberate gameplay change is named in the report.
+
+### Build and deploy
+
+- Edit `src/` only, never built output. Built output
+  (`index.html` + `bundle/`) is committed because GitHub
+  Pages serves the folder directly; `dist/` and
+  `node_modules/` are gitignored. `build.mjs` builds
+  Vite -> `dist/` -> deploy root; `--check` rebuilds and
+  fails if committed output is stale vs `src/`, and verifies
+  any redirect stub. No service worker by default (stale-
+  cache traps); add one only for a measured offline need.
+- Bump the build tag (`<letter>YYYYMMDD-N`) in every place it
+  lives (config + entry HTML meta/footer) together, rebuild,
+  run gates, stage only the project's paths explicitly
+  (never `git add -A`; unrelated lanes live in this repo),
+  push to `main`, verify live build tag + MD5 at the
+  canonical URL and that the old URL redirects. Pages can
+  lag; retry before claiming live, and say
+  pushed-but-not-yet-live plainly if it is.
+
+### "Like a real game" UI checklist
+
+- Ready screen teaches in one glance (FLIPFALL: 3 how-to
+  rows); icons over text, first-time intro cards for new
+  actions, player copy says what to tap and what happens.
+  No em dashes, no emoji icons (SVG), 44px touch targets,
+  safe-area insets, visible focus states, aria-live for
+  score/game-over, `prefers-reduced-motion` respected
+  (no shake, calmer pulse/particles).
+- HUD hierarchy: score hero, best/streak/milestone quiet;
+  nothing overlaps at 390px. Game-over is a card (score,
+  new-best + previous best, run stats, Retry/Share as real
+  buttons), pause is a card with score. Dim+blur overlays.
+  Footer/build tag only where it does not fight gameplay.
+- Pause on tab hidden/blur + P/Esc + HUD button; the resume
+  tap must never trigger the game action. Retry has a guard
+  delay (~700ms) so the death tap cannot restart; share and
+  retry cannot double-trigger. Pointer and keyboard parity.
+- Desktop is intentional: capped playfield column with side
+  context, not stretched mobile. Palette/theme shifts ease,
+  never snap. Player/obstacle/pickup readability at 390px
+  wide is the bar; solid readable shapes over placeholder
+  marks.
+
+### Gameplay fine-tune audit (check every game)
+
+- Streaks/combos expire without a bonus (visible timer);
+  increment-only streaks are a bug.
+- Spawn fairness at max speed: gap-time floor, a tall
+  obstacle caps the next opposite one; unit-test it.
+- Pickups clamped inside the playfield and excluded from
+  obstacle rects; risk/reward placement is deliberate.
+- Resize recomputes entity sizes, clamps the player, shifts
+  entities/background; score/streak never overlap on small
+  screens; buttons are 44px and cannot double-fire.
+
+### Gates and evidence
+
+- `typecheck` zero errors; unit tests for pure logic
+  (seeded RNG determinism, fairness, scoring, save
+  migration); e2e in an isolated profile covering both old
+  and new URLs, legacy save, start/action/pause paths,
+  persistence, canonical URL, no page errors. A failing
+  check blocks deploy. Keep a screenshots script capturing
+  ready/playing/paused/game-over at 390x844 + desktop.
+- Reviewer loop per above; save scores and P0/P1
+  dispositions in the project (`plan/REVIEW.md`). FLIPFALL
+  went 5/10 -> 6.5 -> 7.3, no P0. If external
+  Gemini/ChatGPT review is blocked, say so plainly.
+- Honest remainders always: feel, tap latency, safe areas
+  and audio unlock need Ganesh's real iPhone. Headless
+  tests do not prove feel.
