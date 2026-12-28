@@ -19,7 +19,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"Ganesh Kumar","alternateName":"ganeshks","jobTitle":"Software Engineer","worksFor":{"@type":"Organization","name":"Meta"},"url":"https://ganeshks.com/","description":"Ganesh is a software engineer at Meta. In his free time, he builds tiny little games and tools nobody asked for. Then he publishes the results.","sameAs":["https://www.linkedin.com/in/ganeshks1011/","https://gnshks.substack.com/","https://github.com/ganeshks1011","https://x.com/codevuhq"]}
 </script>
-<meta name="theme-color" content="#fbfaf7">
+<meta name="theme-color" content="#faf5ec">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6c90e'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='%2316130e'%3EG%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,25 +38,49 @@
       <a href="/comics">Comics</a>
       <a href="/bio">Bio</a>
     </nav>
-    <a class="h2-btn h2-btn-linkedin h2-btn-small" href="https://www.linkedin.com/in/ganeshks1011/" target="_blank" rel="noreferrer">LinkedIn</a>
   </div>
 </header>
 
 <main class="h2-wrap">
   <section class="h2-hero">
-    <h1>I am Ganesh.</h1>
+    <p class="h2-board-eyebrow">Six moves</p>
+    <h1 aria-label="I am Ganesh."><span class="h2-h1-hand">I am</span></h1>
+    <figure class="h2-figure" aria-hidden="true">
+      <svg viewBox="0 0 120 190" role="img" aria-label="Stick figure Ganesh waving, blue shirt">
+        <g transform="translate(60,38)">
+          <circle cx="0" cy="0" r="26" fill="#fff" stroke="#16130e" stroke-width="4"/>
+          <path d="M-22 -10 q13 -11 27 -8 M-17 -18 q11 -6 22 -3" fill="none" stroke="#16130e" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="-9" cy="-2" r="3" fill="#16130e"/><circle cx="9" cy="-2" r="3" fill="#16130e"/>
+          <path d="M-10 11 Q0 19 10 10" fill="none" stroke="#16130e" stroke-width="3.5" stroke-linecap="round"/>
+          <rect x="-22" y="32" width="44" height="54" rx="12" fill="#2e86ab" stroke="#16130e" stroke-width="4"/>
+          <path class="h2-wave-arm" d="M-22 42 L-46 -8" stroke="#16130e" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <path d="M22 42 L34 78" stroke="#16130e" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <path d="M-10 86 L-12 142 M10 86 L12 142" fill="none" stroke="#16130e" stroke-width="16" stroke-linecap="round"/>
+          <ellipse cx="-14" cy="146" rx="10" ry="5" fill="#16130e"/><ellipse cx="14" cy="146" rx="10" ry="5" fill="#16130e"/>
+        </g>
+      </svg>
+    </figure>
+    <nav class="h2-board" aria-label="Ganesh board. Each letter opens one part of the site.">
+      <a class="h2-tile" href="/games" aria-label="G. Games"><span class="h2-tile-num">1</span><span class="h2-tile-letter">G</span><span class="h2-tile-label">Games</span></a>
+      <a class="h2-tile" href="#writing" aria-label="A. Articles"><span class="h2-tile-num">2</span><span class="h2-tile-letter">A</span><span class="h2-tile-label">Articles</span></a>
+      <button class="h2-tile h2-tile-flip" type="button" aria-pressed="false" aria-label="N. Nobody asked. Select to flip the tile."><span class="h2-tile-inner"><span class="h2-tile-face"><span class="h2-tile-num">3</span><span class="h2-tile-letter">N</span><span class="h2-tile-label">Nobody asked</span></span><span class="h2-tile-face h2-tile-back">Built it anyway.</span></span></button>
+      <a class="h2-tile" href="/bio" aria-label="E. Engineer. Read the bio."><span class="h2-tile-num">4</span><span class="h2-tile-letter">E</span><span class="h2-tile-label">Engineer</span></a>
+      <a class="h2-tile" href="https://gnshks.substack.com/" target="_blank" rel="noreferrer" aria-label="S. Substack"><span class="h2-tile-num">5</span><span class="h2-tile-letter">S</span><span class="h2-tile-label">Substack</span></a>
+      <a class="h2-tile" href="#comics" aria-label="H. Hand-drawn comics"><span class="h2-tile-num">6</span><span class="h2-tile-letter">H</span><span class="h2-tile-label">Hand-drawn</span></a>
+    </nav>
     <p class="h2-lede">By day, I'm a software engineer at Meta. In my free time, I build tiny little games and tools nobody asked for. Then I publish the results.</p>
+    <a class="h2-btn h2-btn-start" href="#projects"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 2l10 6-10 6z" fill="#16130e"/></svg>Press start</a>
     <div class="h2-actions">
-      <a class="h2-btn h2-btn-linkedin" href="https://www.linkedin.com/in/ganeshks1011/" target="_blank" rel="noreferrer">Connect on LinkedIn</a>
-      <a class="h2-btn h2-btn-outline" href="https://gnshks.substack.com/" target="_blank" rel="noreferrer">Read on Substack</a>
+      <a class="h2-btn h2-btn-primary" href="https://gnshks.substack.com/" target="_blank" rel="noreferrer">Read on Substack</a>
       <a class="h2-btn h2-btn-outline" href="https://github.com/ganeshks1011" target="_blank" rel="noreferrer">GitHub</a>
       <a class="h2-btn h2-btn-outline" href="https://x.com/codevuhq" target="_blank" rel="noreferrer">Connect on X</a>
     </div>
   </section>
 
   <section id="projects" class="h2-section">
+    <p class="h2-eyebrow">01 · play</p>
     <h2>Start with these projects</h2>
-    <p class="h2-sub">These projects are live. Select a project. You do not need an account.</p>
+    <p class="h2-sub">Select a project. You do not need an account.</p>
 
     <a class="h2-feature" href="https://dailyfreewordgames.com/">
       <span class="h2-feature-copy">
@@ -68,23 +92,105 @@
       <span class="h2-thumb h2-thumb-feature"><img src="assets/thumbs/daily-games.webp" alt="Daily puzzle boards. The boards show word tiles, a hive, a sudoku grid, crowns, and a crossword." width="960" height="640"></span>
     </a>
 
-    <div class="h2-pair">
-      <a class="h2-card h2-card-blue" href="https://dailyfreewordgames.com/learn">
-        <span class="h2-thumb h2-thumb-banner"><img src="assets/thumbs/graspwithai.webp" alt="GraspWithAI. Courses run inside your AI. The AI teaches you. Then it tests you." width="640" height="400" loading="lazy"></span>
-        <span class="h2-kicker">Interview preparation</span>
-        <span class="h2-card-title">GraspWithAI</span>
-        <span class="h2-card-sub">The first courses help you prepare for interviews. You learn in the AI that you use now. You do not install a new app.</span>
-        <span class="h2-cta">Start a course &rarr;</span>
-      </a>
-      <a class="h2-card h2-card-yellow" href="pingprint/">
+    <div class="h2-pair h2-pair-single">
+      <a class="h2-card h2-card-yellow h2-card-wide" href="pingprint/">
         <span class="h2-thumb h2-thumb-banner"><img src="assets/thumbs/pingprint.webp" alt="Pingprint world map. The tool measures response times from cloud regions." width="640" height="400" loading="lazy"></span>
-        <span class="h2-kicker">No GPS. The tool collects no data.</span>
+        <span class="h2-card-copy"><span class="h2-kicker">No GPS. The tool collects no data.</span>
         <span class="h2-card-title">Pingprint</span>
         <span class="h2-card-sub">The tool measures response times from cloud regions. It uses the times to estimate your location.</span>
-        <span class="h2-cta">Use Pingprint &rarr;</span>
+        <span class="h2-cta">Use Pingprint &rarr;</span></span>
       </a>
     </div>
 
+  </section>
+
+  <section id="comics" class="h2-section">
+    <p class="h2-eyebrow">bonus panels · drawn by hand</p>
+    <h2>Comics about the work</h2>
+    <p class="h2-sub">The latest comic is below. Select a comic to read it.</p>
+    <div class="h2-comic-strip">
+      <div class="h2-comic-strip-head">
+        <span class="h2-comic-latest">Latest</span>
+        <a class="h2-comic-strip-title" href="/comics/probably-dave">63% sure</a>
+      </div>
+      <div class="h2-panels">
+        <section class="h2-panel"><div class="lines"><p class="line left">My glasses translate, record,</p><p class="line left">and identify people.</p></div><svg class="scene" viewBox="0 0 400 250" role="img" aria-label="He wears smart glasses and points at them."><path d="M10 228 q70 -5 140 -1 t140 -1 t100 -2" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><g transform="translate(170,94.08000000000001) scale(0.72,0.72)">
+<circle cx="0" cy="0" r="32" fill="#fff" stroke="#111" stroke-width="5"/>
+<path d="M-28 -12 q16 -14 34 -10 M-22 -22 q14 -8 28 -4 M26 -18 q8 -2 12 -8" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<circle cx="-11" cy="-2" r="3.5" fill="#111"/><circle cx="11" cy="-2" r="3.5" fill="#111"/><path d="M-12 13 Q0 23 12 11" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<rect x="-27" y="40" width="54" height="66" rx="14" fill="#2e86ab" stroke="#111" stroke-width="5"/>
+<g stroke="#111" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-27 54 q-14 26 -10 52 M27 54 L62 30"/></g>
+<path d="M-12 106 L-15 176 M12 106 L15 176" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/>
+<ellipse cx="-18" cy="181" rx="12" ry="6" fill="#111"/>
+<ellipse cx="18" cy="181" rx="12" ry="6" fill="#111"/>
+</g><g fill="none" stroke="#111" stroke-width="4"><circle cx="158" cy="94" r="11"/><circle cx="182" cy="94" r="11"/><path d="M169 94 h2"/></g><path d="M286 70 q26 22 0 44 M312 52 q40 40 0 80" fill="none" stroke="#666" stroke-width="3" stroke-linecap="round"/></svg></section>
+        <section class="h2-panel"><div class="lines"><p class="line left">You remember my name, right?</p></div><svg class="scene" viewBox="0 0 400 250" role="img" aria-label="A label over the friend says Dave, 63 percent sure."><path d="M10 228 q70 -5 140 -1 t140 -1 t100 -2" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><g transform="translate(104,94.08000000000001) scale(0.72,0.72)">
+<circle cx="0" cy="0" r="32" fill="#fff" stroke="#111" stroke-width="5"/>
+<path d="M-28 -12 q16 -14 34 -10 M-22 -22 q14 -8 28 -4 M26 -18 q8 -2 12 -8" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<circle cx="-11" cy="-2" r="3.5" fill="#111"/><circle cx="11" cy="-2" r="3.5" fill="#111"/><path d="M-12 13 Q0 23 12 11" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<rect x="-27" y="40" width="54" height="66" rx="14" fill="#fff" stroke="#111" stroke-width="5"/>
+<g stroke="#111" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-27 54 q-14 26 -10 52 M27 54 q14 26 10 52"/></g>
+<path d="M-12 106 L-15 176 M12 106 L15 176" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/>
+<ellipse cx="-18" cy="181" rx="12" ry="6" fill="#111"/>
+<ellipse cx="18" cy="181" rx="12" ry="6" fill="#111"/>
+</g><rect x="28" y="18" width="190" height="52" rx="8" fill="#fff" stroke="#111" stroke-width="4"/><text x="123.0" y="53.0" text-anchor="middle" font-family="'Patrick Hand','Segoe Print','Comic Sans MS',cursive" font-size="25" fill="#111">Dave (63% sure)</text><path d="M104 70 v22" stroke="#111" stroke-width="3" stroke-dasharray="5 6"/><g transform="translate(322,94.08000000000001) scale(-0.72,0.72)">
+<circle cx="0" cy="0" r="32" fill="#fff" stroke="#111" stroke-width="5"/>
+<path d="M-28 -12 q16 -14 34 -10 M-22 -22 q14 -8 28 -4 M26 -18 q8 -2 12 -8" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<circle cx="-11" cy="-2" r="3.5" fill="#111"/><circle cx="11" cy="-2" r="3.5" fill="#111"/><path d="M-10 16 h20" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<rect x="-27" y="40" width="54" height="66" rx="14" fill="#2e86ab" stroke="#111" stroke-width="5"/>
+<g stroke="#111" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-27 54 q-14 26 -10 52 M27 54 q14 26 10 52"/></g>
+<path d="M-12 106 L-15 176 M12 106 L15 176" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/>
+<ellipse cx="-18" cy="181" rx="12" ry="6" fill="#111"/>
+<ellipse cx="18" cy="181" rx="12" ry="6" fill="#111"/>
+</g><g fill="none" stroke="#111" stroke-width="4"><circle cx="310" cy="94" r="11"/><circle cx="334" cy="94" r="11"/><path d="M321 94 h2"/></g></svg></section>
+        <section class="h2-panel"><div class="lines"><p class="line left">Great to see you, probably Dave.</p></div><svg class="scene" viewBox="0 0 400 250" role="img" aria-label="They wave at each other. Probably Dave."><path d="M10 228 q70 -5 140 -1 t140 -1 t100 -2" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><g transform="translate(120,94.08000000000001) scale(0.72,0.72)">
+<circle cx="0" cy="0" r="32" fill="#fff" stroke="#111" stroke-width="5"/>
+<path d="M-28 -12 q16 -14 34 -10 M-22 -22 q14 -8 28 -4 M26 -18 q8 -2 12 -8" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<circle cx="-11" cy="-2" r="3.5" fill="#111"/><circle cx="11" cy="-2" r="3.5" fill="#111"/><path d="M-12 13 Q0 23 12 11" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<rect x="-27" y="40" width="54" height="66" rx="14" fill="#fff" stroke="#111" stroke-width="5"/>
+<g stroke="#111" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-27 54 q-14 26 -10 52 M27 54 q22 -20 14 -48"/></g>
+<path d="M-12 106 L-15 176 M12 106 L15 176" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/>
+<ellipse cx="-18" cy="181" rx="12" ry="6" fill="#111"/>
+<ellipse cx="18" cy="181" rx="12" ry="6" fill="#111"/>
+</g><g transform="translate(300,94.08000000000001) scale(-0.72,0.72)">
+<circle cx="0" cy="0" r="32" fill="#fff" stroke="#111" stroke-width="5"/>
+<path d="M-28 -12 q16 -14 34 -10 M-22 -22 q14 -8 28 -4 M26 -18 q8 -2 12 -8" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<circle cx="-11" cy="-2" r="3.5" fill="#111"/><circle cx="11" cy="-2" r="3.5" fill="#111"/><path d="M-12 13 Q0 23 12 11" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<rect x="-27" y="40" width="54" height="66" rx="14" fill="#2e86ab" stroke="#111" stroke-width="5"/>
+<g stroke="#111" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-27 54 q-14 26 -10 52 M27 54 q22 -20 14 -48"/></g>
+<path d="M-12 106 L-15 176 M12 106 L15 176" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/>
+<ellipse cx="-18" cy="181" rx="12" ry="6" fill="#111"/>
+<ellipse cx="18" cy="181" rx="12" ry="6" fill="#111"/>
+</g><g fill="none" stroke="#111" stroke-width="4"><circle cx="288" cy="94" r="11"/><circle cx="312" cy="94" r="11"/><path d="M299 94 h2"/></g></svg></section>
+      </div>
+      <p class="h2-more"><a href="/comics/probably-dave">Read 63% sure &rarr;</a></p>
+    </div>
+    <div class="h2-comic-minis">
+      <a class="h2-comic-mini" href="/comics/unverified"><span class="h2-comic-mini-art"><svg class="scene" viewBox="0 0 400 250" aria-hidden="true" ><path d="M10 228 q70 -5 140 -1 t140 -1 t100 -2" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><rect x="120" y="30" width="150" height="285.0" rx="10" fill="#fff" stroke="#111" stroke-width="4"/><text x="195.0" y="165.86" text-anchor="middle" font-family="'Patrick Hand','Segoe Print','Comic Sans MS',cursive" font-size="26" fill="#111">cat mayor</text><text x="195.0" y="197.86" text-anchor="middle" font-family="'Patrick Hand','Segoe Print','Comic Sans MS',cursive" font-size="26" fill="#111">AI? 98%</text><circle cx="196" cy="86" r="26" fill="#fff" stroke="#111" stroke-width="4"/><path d="M176 70 l-6 -18 l18 8 M216 70 l6 -18 l-18 8" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round"/><circle cx="187" cy="84" r="3.5" fill="#111"/><circle cx="205" cy="84" r="3.5" fill="#111"/><path d="M188 98 q8 6 16 0" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/></svg></span><span class="h2-comic-mini-title">Unverified</span><span class="h2-comic-mini-date">Nov 2026</span></a>
+      <a class="h2-comic-mini" href="/comics/the-bottom"><span class="h2-comic-mini-art"><svg class="scene" viewBox="0 0 400 250" aria-hidden="true" ><path d="M10 228 q70 -5 140 -1 t140 -1 t100 -2" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><g transform="translate(140,94.08000000000001) scale(0.72,0.72)">
+<circle cx="0" cy="0" r="32" fill="#fff" stroke="#111" stroke-width="5"/>
+<path d="M-28 -12 q16 -14 34 -10 M-22 -22 q14 -8 28 -4 M26 -18 q8 -2 12 -8" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<path d="M-17 -2 h11 M6 -2 h11" stroke="#111" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M-8 15 Q0 20 8 15" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<rect x="-27" y="40" width="54" height="66" rx="14" fill="#2e86ab" stroke="#111" stroke-width="5"/>
+<g stroke="#111" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-27 54 L-4 82 M27 54 L10 84"/></g>
+<path d="M-12 106 L-15 176 M12 106 L15 176" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/>
+<ellipse cx="-18" cy="181" rx="12" ry="6" fill="#111"/>
+<ellipse cx="18" cy="181" rx="12" ry="6" fill="#111"/>
+</g><g transform="rotate(-6 225.0 151.1)"><rect x="196" y="96" width="58" height="110.19999999999999" rx="10" fill="#fff" stroke="#111" stroke-width="4"/><text x="225.0" y="158.29999999999998" text-anchor="middle" font-family="'Patrick Hand','Segoe Print','Comic Sans MS',cursive" font-size="20" fill="#111">play</text></g></svg></span><span class="h2-comic-mini-title">The bottom</span><span class="h2-comic-mini-date">Oct 2026</span></a>
+      <a class="h2-comic-mini" href="/comics/five-stars"><span class="h2-comic-mini-art"><svg class="scene" viewBox="0 0 400 250" aria-hidden="true" ><path d="M10 228 q70 -5 140 -1 t140 -1 t100 -2" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><rect x="186" y="150" width="28" height="11" fill="#d9d9d9"/><rect x="186" y="172" width="28" height="11" fill="#d9d9d9"/><rect x="186" y="194" width="28" height="11" fill="#d9d9d9"/><rect x="186" y="216" width="28" height="11" fill="#d9d9d9"/><path d="M178 228 V140 M222 228 V140" stroke="#666" stroke-width="3" stroke-dasharray="7 8"/><g transform="translate(8,0) scale(1,1)"><path d="M8 198 v-26 q0 -12 14 -14 l26 -26 q7 -8 20 -8 h44 q14 0 22 10 l22 24 q16 3 18 16 v24" fill="#fff" stroke="#111" stroke-width="5" stroke-linejoin="round"/><path d="M54 158 l22 -24 h54 l20 24 Z" fill="#f4f4f4" stroke="#111" stroke-width="4" stroke-linejoin="round"/><rect x="70" y="150" width="34" height="26" rx="8" fill="#2e86ab" stroke="#111" stroke-width="4"/><circle cx="48" cy="202" r="19" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="48" cy="202" r="6" fill="#111"/><circle cx="138" cy="202" r="19" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="138" cy="202" r="6" fill="#111"/><g transform="translate(87,140) scale(0.46)">
+<circle cx="0" cy="0" r="32" fill="#fff" stroke="#111" stroke-width="5"/>
+<path d="M-28 -12 q16 -14 34 -10 M-22 -22 q14 -8 28 -4" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<circle cx="-11" cy="-2" r="3.5" fill="#111"/><circle cx="11" cy="-2" r="3.5" fill="#111"/><path d="M-10 16 h20" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/></g></g><g transform="translate(392,0) scale(-1,1)"><path d="M8 198 v-26 q0 -12 14 -14 l26 -26 q7 -8 20 -8 h44 q14 0 22 10 l22 24 q16 3 18 16 v24" fill="#fff" stroke="#111" stroke-width="5" stroke-linejoin="round"/><path d="M54 158 l22 -24 h54 l20 24 Z" fill="#f4f4f4" stroke="#111" stroke-width="4" stroke-linejoin="round"/><rect x="70" y="150" width="34" height="26" rx="8" fill="#fff" stroke="#111" stroke-width="4"/><circle cx="48" cy="202" r="19" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="48" cy="202" r="6" fill="#111"/><circle cx="138" cy="202" r="19" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="138" cy="202" r="6" fill="#111"/><g transform="translate(87,140) scale(0.46)">
+<circle cx="0" cy="0" r="32" fill="#fff" stroke="#111" stroke-width="5"/>
+<path d="M-28 -12 q16 -14 34 -10 M-22 -22 q14 -8 28 -4" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+<circle cx="-11" cy="-2" r="3.5" fill="#111"/><circle cx="11" cy="-2" r="3.5" fill="#111"/><path d="M-10 16 h20" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/></g></g></svg></span><span class="h2-comic-mini-title">Representatives</span><span class="h2-comic-mini-date">Sep 2026</span></a>
+    </div>
+    <p class="h2-more"><a href="/comics">See all comics &rarr;</a></p>
+  </section>
+
+  <section class="h2-section">
+    <p class="h2-eyebrow">02 · three small games</p>
+    <h2>Small games, live now</h2>
     <div class="h2-rows">
       <a class="h2-row" href="bloom/"><span class="h2-thumb h2-thumb-row"><img src="assets/thumbs/bloom.webp" alt="Bloom garden with a red gate, a garden plot, and a boy with a watering can." width="320" height="320" loading="lazy"></span><span class="h2-row-copy"><b>Bloom</b><small>Plant seeds. Give water to the plants. Sell the plants. Make the garden larger.</small></span><span class="h2-arrow">&rarr;</span></a>
       <a class="h2-row" href="games/flipfall/"><span class="h2-thumb h2-thumb-row"><img src="assets/thumbs/flipfall.webp" alt="FLIPFALL game screen. A ball moves between the floor and the ceiling." width="320" height="320" loading="lazy"></span><span class="h2-row-copy"><b>FLIPFALL</b><small>Tap one time to reverse gravity. I made the game in 4 minutes. Read the article for the test results.</small></span><span class="h2-arrow">&rarr;</span></a>
@@ -94,8 +200,8 @@
   </section>
 
   <section id="writing" class="h2-section">
+    <p class="h2-eyebrow">field notes</p>
     <h2>Latest articles</h2>
-    <p class="h2-sub">One article compares two methods to make a game. One article examines CRM prices.</p>
     <div class="h2-articles">
       <a class="h2-article" href="https://gnshks.substack.com/p/one-ai-built-a-game-in-4-minutes" target="_blank" rel="noreferrer">
         <span class="h2-date">Dec 23, 2026</span>
@@ -118,42 +224,25 @@
   </section>
 
   <section class="h2-section">
+    <p class="h2-eyebrow">player card</p>
     <div class="h2-about">
-      <svg viewBox="0 0 120 190" width="72" height="114" role="img" aria-label="Stick figure Ganesh waving, blue shirt">
-        <g transform="translate(60,38)">
-          <circle cx="0" cy="0" r="26" fill="#fff" stroke="#16130e" stroke-width="4"/>
-          <path d="M-22 -10 q13 -11 27 -8 M-17 -18 q11 -6 22 -3" fill="none" stroke="#16130e" stroke-width="3.5" stroke-linecap="round"/>
-          <circle cx="-9" cy="-2" r="3" fill="#16130e"/><circle cx="9" cy="-2" r="3" fill="#16130e"/>
-          <path d="M-10 11 Q0 19 10 10" fill="none" stroke="#16130e" stroke-width="3.5" stroke-linecap="round"/>
-          <rect x="-22" y="32" width="44" height="54" rx="12" fill="#2e86ab" stroke="#16130e" stroke-width="4"/>
-          <g stroke="#16130e" stroke-width="6" stroke-linecap="round" fill="none"><path d="M-22 42 L-46 -8"/><path d="M22 42 L34 78"/></g>
-          <path d="M-10 86 L-12 142 M10 86 L12 142" fill="none" stroke="#16130e" stroke-width="16" stroke-linecap="round"/>
-          <ellipse cx="-14" cy="146" rx="10" ry="5" fill="#16130e"/><ellipse cx="14" cy="146" rx="10" ry="5" fill="#16130e"/>
-        </g>
-      </svg>
       <div>
-        <h2>I make small products.</h2>
-        <p>I work as a software engineer. I also make small products. I publish each product. I publish the results. My commit history shows the work.</p>
+        <h2>This site is the evidence.</h2>
+        <p>Each project is live. Each article shows the results. My commit history shows the work.</p>
         <p class="h2-more"><a href="/bio">Read my bio &rarr;</a></p>
       </div>
     </div>
 
-    <h2 class="h2-comics-title">Comics about the work</h2>
-    <div class="h2-rows">
-      <a class="h2-row" href="/comics/demo-day"><span><b>Demo day</b><small>It works on my machine. It worked on my machine.</small></span><span class="h2-arrow">&rarr;</span></a>
-      <a class="h2-row" href="/comics/just-one-more-feature"><span><b>Just one more feature</b><small>A person adds too many functions to a to-do list app.</small></span><span class="h2-arrow">&rarr;</span></a>
-      <a class="h2-row" href="/comics/how-i-build-websites-now"><span><b>How I build websites now</b><small>The work starts with one small error at 2 AM.</small></span><span class="h2-arrow">&rarr;</span></a>
-    </div>
-    <p class="h2-more"><a href="/comics">See all comics &rarr;</a></p>
   </section>
 
   <section class="h2-closing">
+    <p class="h2-eyebrow h2-eyebrow-dark">end of the board</p>
     <h2>Contact me</h2>
-    <p>LinkedIn shows my work history. This site shows my projects and articles.</p>
+    <p>Substack shows the numbers. X shows the work in progress.</p>
     <div class="h2-actions">
-      <a class="h2-btn h2-btn-linkedin" href="https://www.linkedin.com/in/ganeshks1011/" target="_blank" rel="noreferrer">Connect on LinkedIn</a>
       <a class="h2-btn h2-btn-light" href="https://gnshks.substack.com/" target="_blank" rel="noreferrer">Subscribe on Substack</a>
       <a class="h2-btn h2-btn-light" href="https://x.com/codevuhq" target="_blank" rel="noreferrer">Connect on X</a>
+      <a class="h2-btn h2-btn-light" href="#">Play again &uarr;</a>
     </div>
   </section>
 </main>
@@ -173,5 +262,24 @@
   </div>
 </footer>
 
+<script>
+document.documentElement.classList.add('js');
+(function(){
+  var tile=document.querySelector('.h2-tile-flip'),timer=null;
+  if(tile){tile.addEventListener('click',function(){
+    var on=tile.classList.toggle('flipped');
+    tile.setAttribute('aria-pressed',on?'true':'false');
+    clearTimeout(timer);
+    if(on){timer=setTimeout(function(){tile.classList.remove('flipped');tile.setAttribute('aria-pressed','false');},1800);}
+  });}
+  var items=document.querySelectorAll('.h2-feature,.h2-card,.h2-row,.h2-comic-strip,.h2-comic-mini,.h2-article,.h2-about,.h2-closing');
+  if(!('IntersectionObserver' in window)){return;}
+  items.forEach(function(el){el.classList.add('h2-reveal');});
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+  },{threshold:.12});
+  items.forEach(function(el){io.observe(el);});
+})();
+</script>
 </body>
 </html>
