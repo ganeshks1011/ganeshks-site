@@ -68,10 +68,16 @@ function check(module, name, pass, detail = "") {
   // P0 (reviewer b28-2): first prompt never contradicts the tool.
   const firstMode = await page.evaluate(async () => {
     const out = {};
+    const want = { water: /Tap Harvest, then/, sow: /Tap Harvest, then/,
+      harvest: /Tap to harvest the/ };
     for (const mode of ["water", "sow", "harvest"]) {
       document.querySelector(`.modeBtn[data-mode="${mode}"]`).click();
-      await new Promise(r => setTimeout(r, 350));
-      out[mode] = document.getElementById("firstHint").textContent;
+      // Poll, don't fixed-wait: swiftshader under load lags >350ms.
+      for (let i = 0; i < 40; i++) {
+        await new Promise(r => setTimeout(r, 100));
+        out[mode] = document.getElementById("firstHint").textContent;
+        if (want[mode].test(out[mode])) break;
+      }
     }
     return out;
   });
@@ -417,15 +423,36 @@ function check(module, name, pass, detail = "") {
     badges.perCard.every(n => n === 1) &&
     badges.words.every(w => w.length >= 3) && badges.badgeH >= 26,
     JSON.stringify(badges.words.slice(0, 8)) + ` h=${badges.badgeH}`);
+  // Reviewer b20261228-4 P2: a card's market badge ("bonus"/"sale")
+  // explains itself in the detail chips when that seed is selected.
+  // No badge this market window = nothing to explain (ambient deal).
+  const bonusExplain = await page.evaluate(() => {
+    const card = [...document.querySelectorAll("#picker .seedCard")]
+      .find(c => c.style.display !== "none" &&
+        c.querySelector(".marketBadge"));
+    if (!card) return { badge: null, detail: "" };
+    card._showDetail();
+    return { badge: card.querySelector(".marketBadge").textContent,
+      detail: document.querySelector("#picker .seedDetail").textContent };
+  });
+  check("ui", "market bonus/sale badge explains itself in detail",
+    !bonusExplain.badge ||
+    (bonusExplain.badge === "bonus"
+      ? /Market bonus \u00b7 sells \+50%/.test(bonusExplain.detail)
+      : /Market sale \u00b7 seeds \u221240%/.test(bonusExplain.detail)),
+    JSON.stringify(bonusExplain));
   const expandedH = await page.evaluate(() =>
     document.querySelector("#picker .seedDetail").getBoundingClientRect().height);
   // For-you fits without scrolling now; browse a long tab instead.
   await page.tap('.groupTab[data-group="flower"]');
   await page.waitForTimeout(300);
-  await page.evaluate(() => {
+  // Re-scroll while polling: one scrollTop write can land inside
+  // the expand-suppress window or lag under load.
+  await page.waitForFunction(() => {
     document.querySelector("#picker .pickerGrid").scrollTop = 300;
-  });
-  await page.waitForTimeout(250);
+    return document.querySelector("#picker .seedDetail")
+      .classList.contains("collapsed");
+  }, null, { timeout: 6000 }).catch(() => {});
   const collapsed = await page.evaluate(() => {
     const d = document.querySelector("#picker .seedDetail");
     const plant = d.querySelector(".plantBtn").getBoundingClientRect();
@@ -445,6 +472,39 @@ function check(module, name, pass, detail = "") {
   const reexpanded = await page.evaluate(() =>
     !document.querySelector("#picker .seedDetail").classList.contains("collapsed"));
   check("ui", "Details re-expands the pinned detail", reexpanded);
+  // Reviewer b20261228-4 P1: locked CTA names the actual plot
+  // threshold ("12 plots to unlock"), never bare "Grow", and the
+  // collapsed bar keeps the name readable beside it.
+  const lockedCta = await page.evaluate(() => {
+    const card = [...document.querySelectorAll("#picker .seedCard.locked")]
+      .find(c => c.style.display !== "none");
+    if (!card) return null;
+    card.click();
+    const d = document.querySelector("#picker .seedDetail");
+    const cta = d.querySelector(".plantBtn").textContent.trim();
+    const meta = card.querySelector(".metaRow").textContent.trim();
+    return { cta, meta };
+  });
+  await page.waitForFunction(() => {
+    document.querySelector("#picker .pickerGrid").scrollTop = 300;
+    return document.querySelector("#picker .seedDetail")
+      .classList.contains("collapsed");
+  }, null, { timeout: 6000 }).catch(() => {});
+  const lockedBar = await page.evaluate(() => {
+    const d = document.querySelector("#picker .seedDetail");
+    const name = d.querySelector(".compactName");
+    return { collapsed: d.classList.contains("collapsed"),
+      h: Math.round(d.getBoundingClientRect().height),
+      cta: d.querySelector(".plantBtn").textContent.trim(),
+      name: name.textContent,
+      nameTruncated: name.scrollWidth > name.clientWidth + 1 };
+  });
+  check("ui", "locked CTA shows actual plots-to-unlock threshold",
+    !!lockedCta && /^\d+ plots to unlock$/.test(lockedCta.cta) &&
+    lockedCta.cta.startsWith(lockedCta.meta.replace(/[^0-9]/g, "") + " plots") &&
+    lockedBar.collapsed && lockedBar.cta === lockedCta.cta &&
+    lockedBar.h <= 76 && !lockedBar.nameTruncated,
+    JSON.stringify({ ...lockedCta, ...lockedBar }));
   check("ui", "picker is modal: inert background, focus inside",
     tray.inert && tray.ariaModal === "true" && tray.focusInside,
     JSON.stringify(tray));

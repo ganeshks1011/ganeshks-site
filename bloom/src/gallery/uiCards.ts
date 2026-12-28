@@ -135,6 +135,7 @@ export function buildUICards(deps: GalleryDeps): void {
         iconHTML("coin", 16, true) + ` ${ichigo.sell * (ichigo.harvests || 1)}`,
       metaHTML: "Ready in 10s" +
         `<span class="detailChips"><span class="detailChip">${condIconHTML(ichigo.cond || 'moist')} moist \u00b7 faster here</span>` +
+        `<span class="detailChip">${iconHTML("coin", 20, true)} Market bonus \u00b7 sells +50%</span>` +
         `<span class="detailChip">${iconHTML(CROPS.ajisai.sprite, 20, true)} +10% with Ajisai</span></span>`,
       favourite: false, canAct: true, actionLabel: "Plant on soil" },
     { onFavourite: () => log("Favourite toggled"),
@@ -152,7 +153,19 @@ export function buildUICards(deps: GalleryDeps): void {
   );
   collapsedDetail.element.style.marginTop = "8px";
   trayCard.appendChild(collapsedDetail.element);
-  note(trayCard, "Detail collapses on scroll; Plant stays. One badge per card: glyph + word.");
+  // Locked collapsed bar (reviewer b20261228-4 P1): CTA carries the
+  // actual plot threshold, never a bare disabled-looking "Grow".
+  const lockedDetail = createSeedDetail(
+    { sprite: CROPS.lotus.sprite, name: displayName("lotus"),
+      priceHTML: "", metaHTML: "", favourite: false, canAct: false,
+      actionLabel: `${CROPS.lotus.unlock} plots to unlock`,
+      collapsed: true, compactName: CROPS.lotus.name },
+    { onAction: () => log("Locked CTA tapped (threshold)"),
+      onToggle: () => log("Detail expand") },
+  );
+  lockedDetail.element.style.marginTop = "8px";
+  trayCard.appendChild(lockedDetail.element);
+  note(trayCard, "Detail collapses on scroll; Plant stays. Locked CTA names its plot threshold. One badge per card: glyph + word; market bonus explains itself in the detail chips.");
   const tray = createSeedTray({ label: "Seeds" });
   tray.grid.classList.add("seedGrid");
   tray.grid.style.marginTop = "8px";

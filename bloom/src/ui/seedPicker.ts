@@ -149,8 +149,23 @@ ctx.buildPicker = function buildPicker(){
    const chk=b._chk,isLocked=b._locked,cell=ctx.picker._cell;
    const canAct=!isLocked&&chk.ok&&ctx.S.coins>=ctx.seedCost(k);
    const pred=isLocked?ctx.predecessors(k):[],grown=ctx.grownSet();
+   // Locked CTA names the actual blocker (reviewer b20261228-4 P1):
+   // bare "Grow" read as a disabled Plant button. Plot threshold
+   // first (same precedence as unlockReason); once plots are met,
+   // name the predecessor to grow instead.
+   const missingPred=pred.find((x?: any)=>!grown.has(x));
+   const plotsShort=isLocked&&ctx.S.cells.length<c.unlock;
+   // Market badge on the card ("bonus"/"sale") explains itself in
+   // the detail (reviewer b20261228-4 P2): premium sells +50%,
+   // discount seeds cost 40% less (systems/market pct).
+   const offer=ctx.marketOffer();
+   const marketChip=offer&&offer.crop===k
+    ?'<span class="detailChip">'+iconHTML('coin',20,true)+' '+
+     (offer.kind==='discount'?'Market sale \u00b7 seeds \u221240%'
+      :'Market bonus \u00b7 sells +50%')+'</span>':'';
    renderSeedDetail(d,{sprite:c.sprite,name:displayName(k),collapsed:detailCollapsed,compactName:c.name.split(' ')[0],priceHTML:ctx.priceLine(k),
     metaHTML:'Ready in '+growLabel(c)+'<span class="detailChips"><span class="detailChip">'+ctx.condIcon(c)+' '+badgeWordFor(c)+' \u00b7 faster here</span>'+
+     marketChip+
      ((c.companions||[])[0]?'<span class="detailChip">'+iconHTML(CROPS[c.companions[0]].sprite,20,true)+' +10% with '+CROPS[c.companions[0]].name+'</span>':'')+
      (animal?'<span class="detailChip">'+iconHTML('animal_'+animal.kind+'_idle',20,true)+' Attracts '+animal.name.toLowerCase()+'</span>':'')+'</span>',
     extraHTML:(needs?'<br>'+needs:'')+
@@ -159,7 +174,8 @@ ctx.buildPicker = function buildPicker(){
      (pred.length?'<br>'+pred.map((x?: any)=>'<span style="display:inline-block;vertical-align:-6px;'+(grown.has(x)?'':'filter:grayscale(1);opacity:.45')+'">'+iconHTML(CROPS[x].sprite,26)+'</span>'+(grown.has(x)?'\u2713':'')).join(' '):''),
     favourite:fav,canAct,
     actionLabel:canAct?(cell&&cell.stage==='resting'&&cell.crop!==k?'Replace':'Plant on soil')
-     :isLocked?(pred.find((x?: any)=>!grown.has(x))?'Grow':'See unlock')
+     :plotsShort?c.unlock+' plots to unlock'
+     :isLocked?(missingPred?'Grow '+CROPS[missingPred].name:'See unlock')
      :!chk.ok?'Needs '+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'soil by channel':'soil')
      :'Need coins'},
    {onToggle:()=>{ // expanding shrinks the grid; scroll anchoring
