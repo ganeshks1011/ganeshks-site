@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261228-11"><link rel="manifest" href="manifest.webmanifest?v=b20261228-11"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261228-12"><link rel="manifest" href="manifest.webmanifest?v=b20261228-12"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom: a small garden</title>
 <meta name="description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki. No account. Miss a day and nothing is lost.">
 <link rel="canonical" href="https://ganeshks.com/bloom/">
@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="Bloom: a small garden">
 <meta name="twitter:description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki.">
 <meta name="twitter:image" content="https://ganeshks.com/bloom/og-image.jpg">
-<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261228-11">
+<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261228-12">
 <script>
 // Smart load: read the save before anything else; only the plant sprite
 // tiers this garden actually shows (visible crops + current seed) are critical.
@@ -70,7 +70,7 @@ function sanitizeEvent(name,params){
    clean[k]=Math.max(0,Math.min(1e9,v))}
   else if(BOOLEAN_PARAMS[k]&&typeof v==='boolean')clean[k]=v;
   else if(STRING_PARAMS[k]&&typeof v==='string'&&/^[a-z0-9][a-z0-9 _-]{0,39}$/i.test(v)&&!/[#?]|https?:|#(?:b|backup|visit|v|gift|pollen)=/i.test(v))clean[k]=v});
- clean.build='b20261228-11';clean.app='Bloom';
+ clean.build='b20261228-12';clean.app='Bloom';
  return{name:name,params:clean}}
 function flush(){if(!gtagReady||optedOut||!navigator.onLine)return;
  var pending=queue.splice(0,queue.length);persist();
@@ -187,7 +187,7 @@ set(.08,'Soil…');})();
 <button class="bigbtn" id="fillBtn">Fill</button></div>
 <div class="sheet" id="beeSheet"><div class="sheetHead"><h3>New seeds</h3><button class="xbtn" data-close aria-label="Close">×</button></div><div class="beeRow" id="beeRow"></div>
 <button class="bigbtn" id="beePlantBtn">Plant</button><button class="ghostbtn" id="beeKeepBtn">Keep</button></div>
-<div class="sheet" id="mysterySheet" aria-label="Mystery seed packet"><div class="handle" style="width:44px;height:5px;border-radius:999px;background:#b49b78;margin:2px auto 10px"></div><div class="sheetHead mysteryHead"><button class="xbtn" data-close aria-label="Close">×</button></div><div class="mysteryHero" id="mysteryHero" aria-hidden="true"><svg width="96" height="114" viewBox="0 0 86 104"><rect x="8" y="6" width="70" height="92" rx="7" fill="#f6e5bd" stroke="#8a6a3a" stroke-width="5"/><rect x="8" y="6" width="70" height="17" fill="#ecd3a0"/><path d="M8 23 L78 23" stroke="#8a6a3a" stroke-width="3"/><path d="M18 14.5 h10 M38 14.5 h10 M58 14.5 h10" stroke="#8a6a3a" stroke-width="3.5" stroke-linecap="round"/><text x="43" y="74" text-anchor="middle" font-size="50" font-weight="900" fill="#8a5a2a" font-family="system-ui">?</text><ellipse cx="30" cy="88" rx="4" ry="5.5" fill="#8a6540" stroke="#5d4028" stroke-width="1.6"/><ellipse cx="43" cy="90" rx="4" ry="5.5" fill="#8a6540" stroke="#5d4028" stroke-width="1.6"/><ellipse cx="56" cy="88" rx="4" ry="5.5" fill="#8a6540" stroke="#5d4028" stroke-width="1.6"/></svg></div><p class="mysteryCopy" id="mysteryCopy">No packet yet</p>
+<div class="sheet" id="mysterySheet" aria-label="Mystery seed packet"><div class="handle" style="width:44px;height:5px;border-radius:999px;background:#b49b78;margin:2px auto 10px"></div><div class="sheetHead mysteryHead"><button class="xbtn" data-close aria-label="Close">×</button></div><div class="mysteryHero" id="mysteryHero" aria-hidden="true"><svg width="130" height="157" viewBox="0 0 86 104"><rect x="8" y="6" width="70" height="92" rx="7" fill="#f6e5bd" stroke="#8a6a3a" stroke-width="5"/><rect x="8" y="6" width="70" height="17" fill="#ecd3a0"/><path d="M8 23 L78 23" stroke="#8a6a3a" stroke-width="3"/><path d="M14 14.5 h58" stroke="#8a6a3a" stroke-width="2.5" stroke-linecap="round" opacity=".55"/><text x="43" y="74" text-anchor="middle" font-size="50" font-weight="900" fill="#8a5a2a" font-family="system-ui">?</text><ellipse cx="30" cy="87" rx="4" ry="5.5" fill="#8a6540" stroke="#5d4028" stroke-width="1.6"/><ellipse cx="43" cy="87" rx="4" ry="5.5" fill="#8a6540" stroke="#5d4028" stroke-width="1.6"/><ellipse cx="56" cy="87" rx="4" ry="5.5" fill="#8a6540" stroke="#5d4028" stroke-width="1.6"/></svg></div><p class="mysteryCopy" id="mysteryCopy">No packet yet</p>
 <button class="bigbtn" id="mysteryPlantBtn" style="display:none">Plant</button></div>
 <div class="sheet" id="plantSheet"><div class="handle" style="width:44px;height:5px;border-radius:999px;background:#b49b78;margin:2px auto 10px"></div>
 <div class="plantRow"><span id="plantIcon"></span><div style="flex:1"><h3 id="plantName"></h3></div><button class="xbtn" data-close aria-label="Close">×</button></div>
@@ -221,7 +221,7 @@ set(.08,'Soil…');})();
 <p style="grid-column:1/-1;font-size:13px;color:#5d4a33;margin:2px 0 0">Google Analytics counts visits and garden actions. No name or garden contents.</p>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261228-11</p></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261228-12</p></div>
 <div class="sheet" id="howToSheet" aria-labelledby="howToTitle"><div class="sheetHead"><h3 id="howToTitle">Help</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <section class="helpHero" aria-label="The goal">
  <div class="helpHeroArt" aria-hidden="true"><span class="helpSprite helpBob" data-icon="gardener-celebrate" data-icon-size="42"></span><span class="helpSprite helpHeroCrop" data-icon="ichigo" data-icon-size="34"></span><span class="helpSprite helpHeroTree" data-icon="sakura_tree" data-icon-size="50"></span></div>

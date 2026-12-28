@@ -68,20 +68,21 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
       // One marker only: the soil tag. No floating bubble (the
       // badge belongs to the young stage, then nothing at ripe).
       const tag = new PIXI.Graphics();
-      tag.ellipse(0, CROP_BASE_Y + 2, 17, 6)
-        .fill({ color: 0xd9c49a, alpha: .55 });
-      tag.moveTo(15, CROP_BASE_Y + 4).lineTo(17, CROP_BASE_Y - 10)
+      tag.ellipse(0, CROP_BASE_Y + 1, 15, 5)
+        .fill({ color: 0xb08d5f, alpha: .5 });
+      // Tag sits left: the water-drop badge owns the right side.
+      tag.moveTo(-16, CROP_BASE_Y + 4).lineTo(-19, CROP_BASE_Y - 12)
         .stroke({ width: 2.6, color: 0x5d4028 });
-      tag.roundRect(7, CROP_BASE_Y - 24, 20, 14, 2).fill(0xfff3d6)
+      tag.roundRect(-31, CROP_BASE_Y - 30, 24, 18, 2).fill(0xfff3d6)
         .stroke({ width: 2, color: 0x5d4028 });
       view.addChild(tag);
       const tagQ = new PIXI.Text({
         text: "?",
-        style: { fontFamily: "system-ui", fontSize: 11,
+        style: { fontFamily: "system-ui", fontSize: 13,
           fontWeight: "900", fill: 0x5d4028 },
       });
       tagQ.anchor.set(.5);
-      tagQ.position.set(17, CROP_BASE_Y - 17);
+      tagQ.position.set(-19, CROP_BASE_Y - 21);
       view.addChild(tagQ);
     }
   } else if (cell.stage === "young") {
@@ -102,13 +103,13 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
       leafBase.tint = 0x8fbc6a; leafBase.scale.x *= -1;
       view.addChild(leafBase);
       // Buds stay pale green-cream: hue is part of the reveal.
-      const budColour = 0xcfe0ae;
+      const budColour = 0x93b96a;
       const buds = new PIXI.Graphics();
-      for (const [bx, by, r] of [[-11, -26, 6], [2, -34, 7.5],
-          [13, -24, 5.5]] as const) {
+      for (const [bx, by, r] of [[-12, -28, 7], [2, -38, 8.5],
+          [14, -26, 6.5]] as const) {
         buds.moveTo(bx * .4, CROP_BASE_Y - 4)
           .lineTo(bx, by + r)
-          .stroke({ width: 2.2, color: 0x5d7742 });
+          .stroke({ width: 2.8, color: 0x5d7742 });
         // Round closed bud: no species silhouette, no colour
         // promise (a pointed white bud reads as a tulip).
         buds.ellipse(bx, by, r * .82, r).fill(budColour)
@@ -116,20 +117,20 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
         buds.poly([bx - r * .85, by + r * .35, bx + r * .85,
           by + r * .35, bx, by + r * 1.3]).fill(0x6e9a4e)
           .stroke({ width: 1.3, color: 0x46632f, alpha: .9 });
-        buds.ellipse(bx - r * .22, by - r * .35, r * .26, r * .5)
-          .fill({ color: 0xffffff, alpha: .5 });
+        buds.ellipse(bx - r * .25, by - r * .3, r * .2, r * .38)
+          .fill({ color: 0xd8e8b8, alpha: .55 });
       }
       view.addChild(buds);
       const badge = new PIXI.Graphics();
-      badge.circle(0, -56, 9).fill(0xfff3d6)
+      badge.circle(0, -58, 10.5).fill(0xfff3d6)
         .stroke({ width: 2, color: 0x8a5a2a });
       view.addChild(badge);
       const q = new PIXI.Text({
         text: "?",
-        style: { fontFamily: "system-ui", fontSize: 13,
+        style: { fontFamily: "system-ui", fontSize: 15,
           fontWeight: "900", fill: 0x8a5a2a },
       });
-      q.anchor.set(.5); q.position.set(0, -56);
+      q.anchor.set(.5); q.position.set(0, -58);
       view.addChild(q);
     } else {
       view.addChild(sp);

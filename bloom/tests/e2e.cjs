@@ -1154,13 +1154,20 @@ function check(module, name, pass, detail = "") {
     const youngNamed = document.getElementById("plantName")
       .textContent.includes(B.CROPS[packet.plantId].name);
     B.closeSheets();
-    // Ripe harvest names the reveal and pays coins.
+    // Ripe harvest names the reveal and pays coins. Drain the
+    // boy queue first: earlier checks leave tasks that starve
+    // this harvest under load (isolated it lands in ~2s).
+    for (let i = 0; i < 300 && (B.boy.task || B.boy.queue.length); i++)
+      await new Promise(r => setTimeout(r, 100));
     cell.stage = "ripe"; cell.ripeAt = Date.now() - 1000;
     const coins0 = S.coins;
     B.sell(cell, 100, 100);
-    for (let i = 0; i < 600 && cell.crop; i++) // boy travel lags under load
+    // Perennial packet plants (ichigo, trees) regrow: crop stays,
+    // stage leaves ripe. Annuals clear the cell. Either pays.
+    for (let i = 0; i < 600 && cell.stage === "ripe"; i++)
       await new Promise(r => setTimeout(r, 100));
-    const harvested = !cell.crop && S.coins > coins0;
+    const harvested = cell.stage !== "ripe" && !cell.mystery
+      && S.coins > coins0;
     // Pacing: no new packet today, one two days later.
     B.checkMysterySeed(Date.now());
     const paced = !B.mysterySeed.packet;

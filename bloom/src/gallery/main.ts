@@ -509,7 +509,7 @@ async function buildMysteryPostbox(): Promise<void> {
   const sheetG = new PIXI.Graphics();
   drawMysteryPacket(sheetG, 322, 74, 1.7, -.05);
   app.stage.addChild(sheetG);
-  app.stage.addChild(mysteryQuestion(322, 82, 40));
+  app.stage.addChild(mysteryQuestion(322, 74, 40));
   app.stage.addChild(label("packet (sheet)", 322, 142, 10));
   // Reveal: generic sprout, hinted young, full ripe.
   const centre = cellCentre({ col: 0, row: 0 });

@@ -43,6 +43,13 @@ ctx.buildEntities = function buildEntities(){
  ctx.S.cells.forEach((cell?: any)=>{const ct=cellType(cell);
   if(ct==='pond'||ct==='paddy')ctx.L.entities.addChild(createWaterPlot(cell,ct,ctx.spriteMaker).view);
   if(cell.stage!=='empty')ctx.L.entities.addChild(ctx.cropContainer(cell))});
+ // Droplet badges ride above every crop sprite: a thirsty back
+ // plot's badge must never hide behind a ripe front crop
+ // (one primary indicator, always fully visible).
+ ctx.dropletBadges.forEach(([r,d]: any)=>{const p=r.parent;if(!p)return;
+  const wx=p.position.x+r.position.x,wy=p.position.y+r.position.y;
+  r.position.set(wx,wy);d.position.set(wx,wy);
+  r.zIndex=89500;d.zIndex=89501;ctx.L.entities.addChild(r,d)});
  digSpotView=null;
  if(!ctx.visitMode&&ctx.S.digSpot){
   digSpotView=createDigSpotView({x:ctx.S.digSpot.x,y:ctx.S.digSpot.y,
@@ -54,7 +61,7 @@ ctx.buildEntities = function buildEntities(){
  // packet contents never enter a visit snapshot).
  {const np=ctx.nameSignPos(),b=ctx.gardenBounds();
   const dir=np[0]>=(b.minX+b.maxX)/2?1:-1;
-  const px=np[0]+dir*(ctx.nameSignWidth()/2+54),py=np[1]+28;
+  const px=np[0]+dir*(ctx.nameSignWidth()/2+62),py=np[1]+28;
   postboxView=createPostboxView({x:px,y:py,
    waiting:!ctx.visitMode&&!!ctx.S.mysteryPacket,
    reducedMotion:!!ctx.reduced});
@@ -197,7 +204,7 @@ ctx.pixiTick = function pixiTick(ticker?: any){
  if(postboxView&&ctx.nameSignWorld){const ns=ctx.nameSignWorld;
   const sc=ctx.nameSignScale||1,b=ctx.gardenBounds();
   const dir=ns[0]>=(b.minX+b.maxX)/2?1:-1;
-  let px=ns[0]+dir*(ctx.nameSignWidth()*sc/2+54*sc);const py=ns[1]+28*sc;
+  let px=ns[0]+dir*(ctx.nameSignWidth()*sc/2+62*sc);const py=ns[1]+28*sc;
   // Keep the whole postbox (flag included) on screen at any pan.
   const spx=ctx.toScreen(px,py)[0];
   if(spx>ctx.VW-54)px-=(spx-(ctx.VW-54))/ctx.S.cam.z;

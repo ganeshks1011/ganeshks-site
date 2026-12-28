@@ -49,15 +49,15 @@ export function drawMysteryPacket(
   ].flat();
   g.poly(seam).fill(0xecd3a0)
     .stroke({ width: 1.4 * scale, color: PACKET_EDGE, alpha: .8 });
-  for (let i = -2; i <= 2; i++) {
-    const a = at(i * 5.4 * scale - 1.8 * scale, -h / 2 + 4 * scale);
-    const b = at(i * 5.4 * scale + 1.8 * scale, -h / 2 + 4 * scale);
+  { // One folded seam line (dashes read as calendar binding).
+    const a = at(-w / 2 + 3 * scale, -h / 2 + 4 * scale);
+    const b = at(w / 2 - 3 * scale, -h / 2 + 4 * scale);
     g.moveTo(a[0], a[1]).lineTo(b[0], b[1])
-      .stroke({ width: 1.3 * scale, color: PACKET_EDGE, alpha: .9 });
+      .stroke({ width: 1.3 * scale, color: PACKET_EDGE, alpha: .55 });
   }
   // Three seed shapes under the "?" (never a badge dot).
   for (const dx of [-7, 0, 7]) {
-    const seed = at(dx * scale, h / 2 - 6.5 * scale);
+    const seed = at(dx * scale, h / 2 - 5.5 * scale);
     g.ellipse(seed[0], seed[1], 2.4 * scale, 3.4 * scale)
       .fill(0x8a6540).stroke({ width: 1 * scale, color: 0x5d4028 });
   }
@@ -140,19 +140,19 @@ export function drawPostbox(
     g.rect(flagPivotX - 1.5, flagPivotY - 4, 3, 24).fill(0x7a5230)
       .stroke({ width: 1, color: WOOD_DARK, alpha: .8 });
     g.poly([
-      flagPivotX + 1, flagPivotY + 6,
-      flagPivotX + 15, flagPivotY + 9,
-      flagPivotX + 15, flagPivotY + 17,
-      flagPivotX + 1, flagPivotY + 18,
-    ]).fill(FLAG).stroke({ width: 1.4, color: 0x5d2413, alpha: .9 });
+      flagPivotX + 1, flagPivotY + 10,
+      flagPivotX + 14, flagPivotY + 13,
+      flagPivotX + 14, flagPivotY + 20,
+      flagPivotX + 1, flagPivotY + 21,
+    ]).fill(0x8a4a38).stroke({ width: 1.4, color: 0x5d2413, alpha: .8 });
   }
   if (!waiting) return;
   // Packet tucked into the slot, gentle bob; flag + packet are
   // signal enough, no ring (that language belongs to the dog).
   const bob = reducedMotion ? 0 : Math.sin(now / 620) * 1.6;
-  drawMysteryPacket(g, x - 5, y - 61 + bob, .86, -.1);
+  drawMysteryPacket(g, x - 8, y - 63 + bob, 1.05, -.08);
   // Front lip over the packet's bottom edge: it emerges, not sticks.
-  g.roundRect(x - 24, y - 48, 48, 7, 3).fill(WOOD)
+  g.roundRect(x - 24, y - 45, 48, 7, 3).fill(WOOD)
     .stroke({ width: 1.6, color: WOOD_DARK, alpha: .85 });
 }
 
@@ -182,7 +182,7 @@ export class PostboxView extends EntityViewBase<PostboxViewProps> {
       this.question = null;
     }
     if (props.waiting) {
-      this.question = mysteryQuestion(-5, -57, 20);
+      this.question = mysteryQuestion(-8, -64, 24);
       this.view.addChild(this.question);
     }
   }
@@ -196,7 +196,7 @@ export class PostboxView extends EntityViewBase<PostboxViewProps> {
     if (this.question) {
       const bob = this.props.reducedMotion
         ? 0 : Math.sin(now / 620) * 1.6;
-      this.question.position.set(-5, -57 + bob);
+      this.question.position.set(-8, -64 + bob);
     }
   }
 }
