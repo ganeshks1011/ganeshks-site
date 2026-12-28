@@ -1,0 +1,66 @@
+import { BUILD_TAG } from "../config";
+import type { VergeApp } from "./bootstrap";
+
+// Test and screenshot surface, only installed behind ?dev=1 so
+// the player build carries no cheat hooks. E2E drives the real
+// UI for flow and uses this only to place deterministic scenes.
+export interface VergeDebug {
+  build: string;
+  snapshot(): {
+    phase: string;
+    mode: string;
+    level: number;
+    difficultyLevel: number;
+    seed: string;
+    beatScore: number | null;
+    fallTurnFlag: number | null;
+    score: number;
+    turns: number;
+    heading: string;
+    ball: { u: number; v: number };
+    segmentIndex: number;
+    best: number;
+    unlockedLevel: number;
+    gamesPlayed: number;
+  };
+  forceFinish(): void;
+  forceFall(): void;
+}
+
+declare global {
+  interface Window {
+    __verge?: VergeDebug;
+    __vergeBuild?: string;
+  }
+}
+
+export function installDebugSurface(app: VergeApp): void {
+  window.__vergeBuild = BUILD_TAG;
+  if (!new URLSearchParams(window.location.search).has("dev")) return;
+  const { game, save } = app;
+  window.__verge = {
+    build: BUILD_TAG,
+    snapshot: () => {
+      const snapshot = game.snapshot();
+      return {
+        phase: snapshot.phase,
+        mode: snapshot.mode,
+        level: snapshot.level,
+        difficultyLevel: snapshot.difficultyLevel,
+        seed: snapshot.seed,
+        beatScore: snapshot.beatScore,
+        fallTurnFlag: snapshot.fallTurnFlag,
+        score: snapshot.score,
+        turns: snapshot.turns,
+        heading: snapshot.heading,
+        ball: snapshot.ball,
+        segmentIndex: snapshot.segmentIndex,
+        best: save.snapshot.best[snapshot.mode],
+        unlockedLevel: save.snapshot.unlockedLevel,
+        gamesPlayed: save.snapshot.gamesPlayed,
+      };
+    },
+    forceFinish: () => game.devForceFinish(),
+    forceFall: () => game.devForceFall(),
+  };
+}

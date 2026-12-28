@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>VERGE. One tap. Ride the edge. | ganeshks.com</title>
+<meta name="description" content="VERGE: a one-tap ridge game. Tap to turn the ember, ride the edge for points, clear 100 seeded levels, and send a friend your exact ridge to beat.">
+<meta name="theme-color" content="#f6efe3">
+<meta name="verge-build" content="v20261228-1">
+<meta property="og:title" content="VERGE. One tap. Ride the edge.">
+<meta property="og:description" content="Tap to turn. Ride the edge. Do not fall. 100 levels, one thumb.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ganeshks.com/games/verge/">
+<link rel="canonical" href="https://ganeshks.com/games/verge/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6efe3'/%3E%3Cpath d='M8 44 L32 30 L56 44 L56 52 L32 38 L8 52 Z' fill='%232e2a33'/%3E%3Ccircle cx='32' cy='24' r='8' fill='%23f59e0b'/%3E%3C/svg%3E">
+  <script type="module" crossorigin src="./bundle/main-j2dm9-TF.js"></script>
+  <link rel="stylesheet" crossorigin href="./bundle/main-Bor4RWiP.css">
+</head>
+<body>
+<main id="app">
+  <div id="stage" role="img" aria-label="VERGE game. Tap or press Space to turn the ember along the ridge. Ride the edge for points. Do not fall.">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <div id="progressTrack" aria-hidden="true"><div id="progressBar"></div></div>
+
+  <header class="hud-bar">
+    <a class="brand" id="brand" href="../../">VERGE<small>ganeshks.com</small></a>
+    <div class="hud-actions" id="hudActions">
+      <div class="pill" id="beatPill">Beat 0</div>
+      <div class="pill" id="levelLabel">L1</div>
+      <button class="icon-button is-hidden" id="pauseButton" type="button" aria-label="Pause game">
+        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+      </button>
+      <button class="icon-button" id="muteButton" type="button" aria-label="Mute sound" aria-pressed="false">
+        <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path class="wave" d="M15 9.2a4 4 0 0 1 0 5.6M17.4 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="score-wrap" id="scoreWrap" aria-hidden="true">
+    <div id="score">0</div>
+    <div class="combo-pill is-hidden" id="comboPill">x2</div>
+  </div>
+    <p class="visually-hidden" id="liveRegion" aria-live="polite"></p>
+
+  <section class="panel ready-panel" id="readyPanel" aria-label="VERGE start screen">
+    <h1>VERGE</h1>
+    <p class="tagline">One tap turns the ember. Ride the edge, or fall trying.</p>
+    <div class="how-card" id="howCard">
+      <div class="how-row">
+        <span class="how-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 L12 12 L19 5" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6"/></svg></span>
+        <span><b>Tap to turn</b><small>Early or late sets your line.</small></span>
+      </div>
+      <div class="how-row">
+        <span class="how-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17 L20 7" fill="none" stroke-width="2.4" stroke-linecap="round"/><path d="M13 5l2 2-2 2-2-2z"/></svg></span>
+        <span><b>Near the edge scores more</b><small>Graze and sparks pay.</small></span>
+      </div>
+    </div>
+
+    <div class="mode-switch" id="modeSwitch" role="group" aria-label="Game mode">
+      <button type="button" data-mode="levels" aria-pressed="true">Levels</button>
+      <button type="button" data-mode="endless" aria-pressed="false">Endless</button>
+      <button type="button" data-mode="daily" aria-pressed="false">Daily</button>
+    </div>
+
+    <div class="level-stepper" id="levelStepper">
+      <button class="icon-button" id="levelDown" type="button" aria-label="Previous level">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span id="levelValue">Level 1</span>
+      <button class="icon-button" id="levelUp" type="button" aria-label="Next level">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <p class="challenge-line is-hidden" id="challengeLine"></p>
+    <div class="modifier-line is-hidden" id="modifierLine"></div>
+    <p class="best-line" id="bestLine">Best 0</p>
+    <button class="play-button" id="playButton" type="button">Play Level 1</button>
+  </section>
+
+  <section class="panel card-panel is-hidden" id="pausedPanel" aria-label="Paused">
+    <h2>Paused</h2>
+    <div class="big-score" id="pauseScore">0</div>
+    <div class="button-row">
+      <button class="primary-button" id="resumeButton" type="button">Resume</button>
+      <button class="ghost-button" id="pauseRestartButton" type="button">Restart</button>
+      <button class="ghost-button" id="pauseHomeButton" type="button">Home</button>
+    </div>
+  </section>
+
+  <section class="panel card-panel is-hidden" id="gameOverPanel" aria-label="Game over">
+    <p class="feedback" id="finalFeedback">Off the edge</p>
+    <p class="feedback-detail" id="finalDetail"></p>
+    <div class="big-score" id="finalScore">0</div>
+    <p class="stats-line" id="finalStats"></p>
+    <p class="breakdown-line" id="finalBreakdown"></p>
+    <p class="best-badge" id="finalBest">Best 0</p>
+    <div class="button-row">
+      <button class="primary-button" id="restartButton" type="button">Ride again</button>
+      <button class="ghost-button" id="shareButton" type="button">Share challenge</button>
+      <button class="ghost-button" id="gameOverHomeButton" type="button">Home</button>
+    </div>
+    <p class="share-feedback" id="shareFeedback" aria-live="polite"></p>
+  </section>
+
+  <section class="panel card-panel is-hidden" id="completePanel" aria-label="Level complete">
+    <h2 id="completeTitle">Level 1 complete</h2>
+    <div class="big-score" id="completeScore">0</div>
+    <p class="stats-line" id="completeStats"></p>
+    <p class="breakdown-line" id="completeBreakdown"></p>
+    <p class="best-badge" id="completeUnlock"></p>
+    <div class="button-row">
+      <button class="primary-button" id="nextLevelButton" type="button">Next level</button>
+      <button class="ghost-button" id="completeShareButton" type="button">Share challenge</button>
+      <button class="ghost-button" id="completeHomeButton" type="button">Home</button>
+    </div>
+    <p class="share-feedback" id="completeShareFeedback" aria-live="polite"></p>
+  </section>
+
+</main>
+</body>
+</html>

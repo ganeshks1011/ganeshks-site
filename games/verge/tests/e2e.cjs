@@ -1,0 +1,150 @@
+// VERGE e2e: Playwright, mobile viewport, isolated profile.
+// Serves the repo root so /games/verge/ is exercised as deployed.
+// Exit 1 on any FAIL. Uses the workspace screenshot-tool install
+// (same as FLIPFALL and Bloom).
+let chromium;
+try { ({ chromium } = require("playwright")); }
+catch { ({ chromium } = require("/home/hatch/workspace/.screenshot-tool/node_modules/playwright")); }
+const http = require("http"), fs = require("fs"), path = require("path");
+const repoRoot = path.join(__dirname, "..", "..", "..");
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+  ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json",
+  ".webp": "image/webp" };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split("?")[0]);
+  if (p.endsWith("/")) p += "index.html";
+  fs.readFile(path.join(repoRoot, p), (e, d) => {
+    if (e) { res.writeHead(404); res.end(); }
+    else { res.writeHead(200, { "Content-Type": types[path.extname(p)] || "application/octet-stream" }); res.end(d); }
+  });
+});
+const results = [];
+function check(name, pass, detail = "") {
+  results.push({ name, pass: !!pass });
+  console.log(`${pass ? "PASS" : "FAIL"} ${name}${detail ? " — " + detail : ""}`);
+}
+
+(async () => {
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ args: ["--no-sandbox"] });
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+
+  await page.goto(`${base}/games/verge/?dev=1`);
+  await page.waitForFunction(() => window.__verge, { timeout: 30000 });
+  let snap = await page.evaluate(() => window.__verge.snapshot());
+  check("build tag present",
+    /^v\d{8}-\d+$/.test(await page.evaluate(() => window.__vergeBuild)));
+  check("ready screen visible", await page.locator("#readyPanel").isVisible());
+  check("starts in levels mode at level 1",
+    snap.phase === "ready" && snap.mode === "levels" && snap.level === 1,
+    JSON.stringify(snap));
+  check("canonical url", await page.evaluate(() =>
+    document.querySelector('link[rel="canonical"]').href
+      === "https://ganeshks.com/games/verge/"));
+
+  // Tap starts; ball moves.
+  await page.tap("#stage", { position: { x: 195, y: 300 } });
+  await page.waitForFunction(
+    () => window.__verge.snapshot().phase === "playing");
+  const ballAtStart = await page.evaluate(
+    () => window.__verge.snapshot().ball);
+  await page.waitForTimeout(600);
+  snap = await page.evaluate(() => window.__verge.snapshot());
+  check("tap starts and ball rolls",
+    snap.ball.u > ballAtStart.u + 0.5, JSON.stringify(snap.ball));
+  check("game counted in save", snap.gamesPlayed === 1);
+
+  // Turn near the first corner (5 tiles at 2.6 tiles/s is ~1.9s).
+  await page.waitForTimeout(1150);
+  const headingBefore = snap.heading;
+  await page.tap("#stage", { position: { x: 195, y: 300 } });
+  snap = await page.evaluate(() => window.__verge.snapshot());
+  check("tap turns the ball 90 degrees",
+    snap.heading !== headingBefore && snap.turns === 1,
+    JSON.stringify(snap));
+
+  // Pause with P, resume with the button; resume must not turn.
+  await page.keyboard.press("KeyP");
+  await page.waitForFunction(
+    () => window.__verge.snapshot().phase === "paused");
+  check("P pauses and shows pause card",
+    await page.locator("#pausedPanel").isVisible());
+  const turnsAtPause = await page.evaluate(
+    () => window.__verge.snapshot().turns);
+  await page.tap("#resumeButton", { force: true });
+  await page.waitForFunction(
+    () => window.__verge.snapshot().phase === "playing");
+  snap = await page.evaluate(() => window.__verge.snapshot());
+  check("resume does not turn the ball", snap.turns === turnsAtPause);
+
+  // Death, game over card, restart after the guard.
+  await page.evaluate(() => window.__verge.forceFall());
+  await page.waitForFunction(
+    () => window.__verge.snapshot().phase === "gameover",
+    { timeout: 5000 });
+  check("fall shows game over card",
+    await page.locator("#gameOverPanel").isVisible());
+  await page.waitForTimeout(800);
+  await page.tap("#restartButton", { force: true });
+  await page.waitForFunction(
+    () => window.__verge.snapshot().phase === "playing");
+  snap = await page.evaluate(() => window.__verge.snapshot());
+  check("restart starts a fresh run", snap.turns === 0 && snap.score < 30,
+    JSON.stringify(snap));
+
+  // Level complete unlocks the next level and persists.
+  await page.evaluate(() => window.__verge.forceFinish());
+  await page.waitForFunction(
+    () => window.__verge.snapshot().phase === "complete",
+    { timeout: 8000 });
+  snap = await page.evaluate(() => window.__verge.snapshot());
+  check("finishing level 1 unlocks level 2",
+    snap.unlockedLevel === 2, JSON.stringify(snap));
+  check("complete card visible",
+    await page.locator("#completePanel").isVisible());
+  await page.reload();
+  await page.waitForFunction(() => window.__verge, { timeout: 30000 });
+  snap = await page.evaluate(() => window.__verge.snapshot());
+  check("unlock and best persist after reload",
+    snap.unlockedLevel === 2 && snap.best > 0, JSON.stringify(snap));
+
+  // Challenge link loads the identical seed, beat target and flag.
+  await page.goto(
+    `${base}/games/verge/?dev=1&l=37&s=TESTSEED&beat=412&d=23`);
+  await page.waitForFunction(() => window.__verge, { timeout: 30000 });
+  snap = await page.evaluate(() => window.__verge.snapshot());
+  check("challenge link loads seed, level, beat and fall flag",
+    snap.seed === "TESTSEED" && snap.level === 37
+      && snap.beatScore === 412 && snap.fallTurnFlag === 23,
+    JSON.stringify(snap));
+  check("challenge line shows the target",
+    (await page.locator("#challengeLine").textContent())
+      .includes("Challenge")
+    && (await page.locator("#bestLine").textContent()).includes("412"));
+
+  // Daily mode from the ready screen.
+  await page.goto(`${base}/games/verge/?dev=1`);
+  await page.waitForFunction(() => window.__verge, { timeout: 30000 });
+  await page.tap('[data-mode="daily"]', { force: true });
+  snap = await page.evaluate(() => window.__verge.snapshot());
+  check("daily mode loads a date seed",
+    snap.mode === "daily" && snap.seed.startsWith("daily-"),
+    JSON.stringify(snap));
+
+  check("no page errors", errs.length === 0, errs.join("; "));
+
+  await browser.close();
+  server.close();
+  const failed = results.filter((r) => !r.pass);
+  console.log(`\n${results.length - failed.length}/${results.length} e2e checks passed`);
+  process.exit(failed.length ? 1 : 0);
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
