@@ -113,6 +113,15 @@ def strip_html(comic):
     )
 
 
+def vote_html(comic):
+    version = "r2" if comic["slug"] == "approve" else "r1"
+    return f"""<div class="vote" data-vote="{esc(comic['slug'])}" data-vote-version="{version}">
+<button type="button" data-vote-btn="funny" aria-pressed="false">Funny</button>
+<button type="button" data-vote-btn="not" aria-pressed="false">Not funny</button>
+<span class="vote-result" data-vote-result role="status"></span>
+</div>"""
+
+
 def extra_html(comic):
     return f"""<div class="extra">
 <button type="button" data-extra-button aria-expanded="false">Show the extra line</button>
@@ -141,6 +150,7 @@ def comic_block(index, heading_level="h1"):
 </div>
 {nav_row(index, "Comic navigation, top")}
 {strip_html(comic)}
+{vote_html(comic)}
 <div class="actions">
 {extra_html(comic)}
 <div class="share-row">
@@ -168,7 +178,8 @@ def archive_html():
             f'<li><a href="{comic_href(comic["slug"])}">'
             f'<span class="num">#{i + 1}</span>'
             f'<span class="thumb">{thumb}</span>'
-            f'<span class="t">{esc(comic["title"])}{latest}</span>'
+            f'<span class="t">{esc(comic["title"])}{latest}'
+            f'<span class="votes" data-vote-count="{esc(comic["slug"])}"></span></span>'
             f'<span class="d">{esc(short_date)}</span></a></li>'
         )
     return f"""<h2 class="section" id="archive">All comics</h2>
