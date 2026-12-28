@@ -111,33 +111,33 @@ COMICS += [
         "An AI agent does the work. A human does the approving.",
         "He's hitting 10,000 steps a day.",
         [
-            panel([("Ship the update?", "left"), ("Approve.", "right")],
-                  svg_wrap(ground() + desk(36, 192, 200) + laptop(64, 180, 140, ["update"])
+            panel([("Accept all cookies?", "left"), ("Approve.", "right")],
+                  svg_wrap(ground() + desk(36, 192, 200) + laptop(64, 180, 140, [])
                            + robot(268, arms="point", s=0.62)
                            + person(348, arms="press", face_kind="flat", s=0.62)
                            + f'<rect x="316" y="150" width="64" height="30" rx="15" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
                            + text(348, 171, "APPROVE", 15),
-                           "The robot asks to ship the update. The man taps a small approve button."),
-                  "Robot: ship the update? He taps APPROVE without looking."),
-            panel([("I made approving easier.", "left"),
-                   ("Delete the backups?", "left"), ("Approve.", "right")],
+                           "The robot asks to accept all cookies. The man taps a small approve button."),
+                  "Robot: accept all cookies? He taps APPROVE without looking."),
+            panel([("Delete all your photos?", "left"), ("Approve.", "right")],
                   svg_wrap(ground()
                            + f'<rect x="36" y="150" width="250" height="62" rx="31" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
                            + text(161, 190, "APPROVE", 34)
-                           + robot(120, arms="point", s=0.62)
+                           + robot(70, arms="point", s=0.55)
                            + person(330, arms="press", face_kind="flat")
                            + f'<path d="M330 150 q-40 10 -70 18" fill="none" stroke="{INK}" stroke-width="7" stroke-linecap="round"/>',
-                           "The approve button now covers the desk. Delete the backups? Approve."),
-                  "A desk-sized APPROVE button. Delete the backups? Approve."),
+                           "The approve button now covers the desk. Delete all your photos? Approve."),
+                  "A desk-sized APPROVE button. Delete all your photos? Approve."),
             panel([("Sell the house?", "left"), ("Approve.", "right")],
                   svg_wrap(ground()
                            + f'<rect x="20" y="196" width="360" height="30" rx="15" fill="{PAPER}" stroke="{INK}" stroke-width="5"/>'
                            + text(200, 218, "APPROVE", 20)
-                           + text(96, 186, "CLICK", 17, fill=GREY) + text(238, 186, "CLICK", 17, fill=GREY)
-                           + person(170, arms="carry")
-                           + f'<rect x="196" y="128" width="26" height="22" rx="4" fill="{PAPER}" stroke="{INK}" stroke-width="3.5"/>'
-                           + f'<path d="M222 134 q14 5 0 12" fill="none" stroke="{INK}" stroke-width="3.5"/>'
-                           + robot(316, arms="point", s=0.62, flip=True),
+                           + robot(84, arms="point", s=0.62)
+                           + f'<g transform="rotate(-8 150 150)"><rect x="108" y="132" width="84" height="36" rx="4" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + text(150, 157, "SOLD", 24) + "</g>"
+                           + person(300, arms="carry")
+                           + f'<rect x="326" y="128" width="26" height="22" rx="4" fill="{PAPER}" stroke="{INK}" stroke-width="3.5"/>'
+                           + f'<path d="M352 134 q14 5 0 12" fill="none" stroke="{INK}" stroke-width="3.5"/>',
                            "The button covers the floor. He walks across it with coffee, clicking with each step."),
                   "The APPROVE button is the floor now. Every step clicks."),
         ],
@@ -151,17 +151,18 @@ COMICS += [
                   svg_wrap(ground() + bed(30, 196, 230) + person(330, arms="stretch"),
                            "The man wakes up and stretches, smiling."),
                   "Morning. The man stretches beside the bed, smiling."),
-            panel([("Recovery 41%. Avoid joy.", "center")],
+            panel([],
                   svg_wrap(f'<rect x="150" y="8" width="100" height="52" rx="16" fill="{LIGHT}" stroke="{INK}" stroke-width="4"/>'
                            f'<rect x="150" y="196" width="100" height="52" rx="16" fill="{LIGHT}" stroke="{INK}" stroke-width="4"/>'
                            f'<rect x="96" y="56" width="208" height="144" rx="36" fill="{PAPER}" stroke="{INK}" stroke-width="6"/>'
                            + text(200, 118, "41%", 58) + text(200, 164, "recovery", 28),
                            "A giant watch face shows recovery 41 percent."),
                   "A giant watch face fills the panel: 41 percent."),
-            panel([("Party tonight?", "left"), ("Can't. 41%.", "right")],
+            panel([("Birthday party tonight?", "left"), ("Can't. I'm at 41%.", "right"),
+                   ("Avoid joy.", "center")],
                   svg_wrap(ground() + bed(24, 196, 240) + head_only(108, 168, 0.55, "sleepy")
-                           + phone(292, 52, 84, ["Happy", "birthday!"], 21, rotate=6),
-                           "Back in bed, replying to a birthday text: can't, 41 percent."),
+                           + phone(292, 52, 84, [], 20, rotate=6),
+                           "Back in bed, replying to a birthday party text: can't, I am at 41 percent."),
                   "Back in bed. A phone shows a birthday text he is declining."),
         ],
     ),
@@ -287,21 +288,19 @@ COMICS += [
                            + person(330, arms="down"),
                            "A salesperson shows a plain phone."),
                   "A plain phone on display. No apps, no feed."),
-            panel([("How much?", "right"),
-                   ("More than the phone", "left"),
-                   ("that does everything.", "left")],
+            panel([],
                   svg_wrap(ground() + person(92, arms="shrug", shirt=PAPER)
                            + phone(188, 76, 64, ["$999"], 26)
                            + person(330, arms="up", face_kind="o"),
                            "The plain phone costs 999 dollars."),
                   "The plain phone has a 999 dollar price tag."),
-            panel([("So how do I reach you?", "left"),
-                   ("That's the premium part.", "right")],
+            panel([("Did you get my texts?", "left"),
+                   ("No. That's the premium part.", "right")],
                   svg_wrap(ground() + person(96, arms="shrug", shirt=PAPER, face_kind="flat")
-                           + person(300, arms="hold")
-                           + phone(238, 118, 44, [], 20, rotate=-8),
-                           "He holds the plain phone proudly. His friend cannot reach him."),
-                  "Friend asks how to reach him. He holds the blank phone, proud."),
+                           + person(306, arms="hold")
+                           + phone(244, 118, 44, [], 20, rotate=-8),
+                           "His friend asks if he got the texts. He did not. That is the premium part."),
+                  "Friend got no reply. He holds the blank phone, proud."),
         ],
     ),
 ]

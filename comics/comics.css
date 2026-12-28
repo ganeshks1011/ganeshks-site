@@ -108,10 +108,10 @@ h2.section{font-size:1.35rem;margin:44px 0 6px;letter-spacing:-.01em}
 .archive a:hover{background:var(--wash)}
 .archive .num{font-family:var(--mono);font-size:.85rem;color:var(--grey);flex:0 0 36px}
 .archive .group{font-weight:800;padding:18px 6px 6px;border-bottom:0}
-.archive .latest-tag{font-family:var(--mono);font-size:.75rem;color:var(--shirt);display:inline;margin-left:8px}
+.archive .latest-tag{font-family:var(--mono);font-size:.75rem;color:var(--shirt);display:inline;margin-left:8px;white-space:nowrap}
 .archive .thumb{flex:0 0 72px;width:72px;height:48px;border:2px solid var(--ink);background:#fff;overflow:hidden}
 .archive .thumb svg{width:100%;height:100%;display:block}
-.archive .t{font-weight:700;font-size:1.05rem;line-height:1.25}
+.archive .t{font-weight:700;font-size:1.05rem;line-height:1.25;flex:1;min-width:0}
 .archive .d{margin-left:auto;font-family:var(--mono);font-size:.82rem;color:var(--grey);text-align:right;flex:0 0 auto}
 .archive .series{display:block;font-weight:400;font-size:.85rem;color:var(--grey)}
 

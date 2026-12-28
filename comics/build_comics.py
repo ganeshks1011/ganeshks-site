@@ -17,14 +17,15 @@ from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from comic_data import COMICS as ALL_COMICS  # noqa: E402
 
-# Removed 2026-12-28 relatability + laugh cull (see
+# Removed 2026-12-28 relatability + laugh cull, plus premium-simplicity
+# in the COMIC-SPEC application loop (funniness median 6 after 3 rounds; see
 # workspace/comics-review/relatability-cull-2026-12-28.md). Data stays in
 # comic_data.py; these slugs get a redirect page to /comics instead of a reader.
 REMOVED_SLUGS = [
     "memory", "housework", "final-round", "protein",
     "five-stars", "unverified", "until-friday",
     "how-i-build-websites-now", "just-one-more-feature",
-    "demo-day", "probably-dave",
+    "demo-day", "probably-dave", "premium-simplicity",
 ]
 COMICS = [c for c in ALL_COMICS if c["slug"] not in REMOVED_SLUGS]
 
