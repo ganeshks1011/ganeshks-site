@@ -23,14 +23,14 @@ export const CH4_OBJECTIVES: readonly string[] = [
   "Talk to Mom.",
   "Play: slide, then swings.",
   "Wait by the bathroom.",
-  "Pick up the bomb.",
-  "Dig with the bomb on the X.",
-  "Crawl through the tunnel.",
+  "Pick up bomb. Monsters attack!",
+  "Dig on the X. Spray monsters!",
+  "Crawl tunnel. Dodge monsters!",
   "Get in our car.",
-  "Sneak up the spaceship ramp.",
+  "Sneak ramp. Spray the guards!",
   "Malta lake. Get in the kayak.",
   "Paddle secretly. Shhh.",
-  "Chase them! Hold SPRAY.",
+  "Chase fast! Spray + gates!",
   "Catch the spaceship key.",
   "Chapter 4 complete!",
 ];
@@ -203,6 +203,191 @@ function MonsterBuddy({ position, color }: {
         </mesh>
       ))}
     </group>
+  );
+}
+
+
+/* ---- Monster attacks (Bujji Dec 28: "too easy, monsters attack us") ----
+   Easy first, then harder: clown house slow, spaceship guards faster,
+   kayak splash throws + shrinking gate timers. Every attack is
+   telegraphed (red ring + warning) so Bujji can move or hold SPRAY
+   to stun. Attackers keep north-side slots, so the south escape gap
+   is always open: they never surround or trap. Hearts are gentle:
+   a bonk costs one heart, zero hearts refills, nobody is sent back. */
+const ATTACK_RANGE_METERS = 2.35;
+const ATTACK_HIT_METERS = 2.7;
+const ATTACK_WINDUP_SECONDS = 0.85;
+const ATTACK_COOLDOWN_SECONDS = 2.6;
+const SPRAY_STUN_RANGE_METERS = 10;
+const SPRAY_STUN_SECONDS = 2.4;
+const PLAYER_INVULNERABLE_SECONDS = 2.0;
+const CH4_HEARTS = 3;
+
+type AttackPhase = "chase" | "windup" | "stunned" | "retreat";
+interface AttackerState {
+  pos: THREE.Vector3;
+  home: THREE.Vector3;
+  slotX: number;
+  phase: AttackPhase;
+  timer: number;
+}
+
+export function useCh4Hearts(active: boolean): void {
+  useEffect(() => {
+    if (active) store.getState().setHearts(CH4_HEARTS);
+  }, [active]);
+}
+
+function loseHeart(message: string): void {
+  const next = store.getState().hearts - 1;
+  if (next <= 0) {
+    store.getState().setHearts(CH4_HEARTS);
+    store.getState().showToast("Bonk! Hearts refilled. Best friends try again.");
+  } else {
+    store.getState().setHearts(next);
+    store.getState().showToast(message);
+  }
+}
+
+function MonsterAttackers({ spawns, speed, colors, active }: {
+  spawns: ReadonlyArray<readonly [number, number]>;
+  speed: number;
+  colors: readonly string[];
+  active: boolean;
+}) {
+  const groups = useRef<Array<THREE.Group | null>>([]);
+  const rings = useRef<Array<THREE.Mesh | null>>([]);
+  const sprayTarget = useRef(new THREE.Vector3(0, 1.4, -8));
+  const invulnerableUntil = useRef(0);
+  const warned = useRef(false);
+  const [phases, setPhases] = useState<AttackPhase[]>(spawns.map(() => "chase" as AttackPhase));
+  const [nearestIndex, setNearestIndex] = useState(0);
+  const strikeRing = useRef<THREE.Mesh>(null);
+  const attackers = useRef<AttackerState[]>(spawns.map(([x, z], index) => ({
+    pos: new THREE.Vector3(x, 0, z),
+    home: new THREE.Vector3(x, 0, z),
+    slotX: index % 2 === 0 ? -1.5 : 1.5,
+    phase: "chase" as AttackPhase,
+    timer: 0,
+  })));
+
+  useFrame((_, rawDelta) => {
+    if (!active) return;
+    const delta = Math.min(rawDelta, 0.05);
+    const now = performance.now() / 1000;
+    let nearest: AttackerState | null = null;
+    let nearestDistance = Infinity;
+    for (const attacker of attackers.current) {
+      const distance = Math.hypot(playerPosition.x - attacker.pos.x, playerPosition.z - attacker.pos.z);
+      if (distance < nearestDistance) { nearestDistance = distance; nearest = attacker; }
+      // Spray defense: holding SPRAY near a monster stuns it.
+      if (input.sprayHeld && distance < SPRAY_STUN_RANGE_METERS && attacker.phase !== "stunned") {
+        attacker.phase = "stunned";
+        attacker.timer = SPRAY_STUN_SECONDS;
+        store.getState().setCounterLabel("Stunned! Run now!");
+        store.getState().showToast("Spray stunned the monster. Run now!");
+      }
+      attacker.timer -= delta;
+      if (attacker.phase === "stunned") {
+        // Drift back north while dizzy, opening the escape gap.
+        attacker.pos.z -= delta * 1.6;
+        if (attacker.timer <= 0) { attacker.phase = "retreat"; attacker.timer = 1.2; }
+      } else if (attacker.phase === "retreat") {
+        const toHome = attacker.home.clone().sub(attacker.pos);
+        if (toHome.length() > 0.4) attacker.pos.add(toHome.normalize().multiplyScalar(speed * 1.4 * delta));
+        if (attacker.timer <= 0) attacker.phase = "chase";
+      } else if (attacker.phase === "windup") {
+        if (attacker.timer <= 0) {
+          if (distance < ATTACK_HIT_METERS && now > invulnerableUntil.current) {
+            invulnerableUntil.current = now + PLAYER_INVULNERABLE_SECONDS;
+            loseHeart("Bonk! Monster hit you. Run south, hold SPRAY!");
+          } else {
+            store.getState().showToast("Missed! Good dodge, best friend.");
+          }
+          attacker.phase = "retreat";
+          attacker.timer = ATTACK_COOLDOWN_SECONDS;
+          warned.current = false;
+        }
+      } else {
+        // Chase a north-side slot beside the player, never surrounding.
+        const goal = new THREE.Vector3(playerPosition.x + attacker.slotX, 0, playerPosition.z - 1.5);
+        const toGoal = goal.sub(attacker.pos);
+        if (toGoal.length() > 0.25) {
+          attacker.pos.add(toGoal.normalize().multiplyScalar(Math.min(speed * delta, toGoal.length())));
+        }
+        if (distance < ATTACK_RANGE_METERS && now > invulnerableUntil.current) {
+          attacker.phase = "windup";
+          attacker.timer = ATTACK_WINDUP_SECONDS;
+          if (!warned.current) {
+            warned.current = true;
+            store.getState().setCounterLabel("Monster attack! Move or SPRAY!");
+            store.getState().showToast("Monster attack! Move away or hold SPRAY!");
+          }
+        }
+      }
+    }
+    const nearIdx = attackers.current.indexOf(nearest as AttackerState);
+    if (nearIdx >= 0 && nearIdx !== nearestIndex) setNearestIndex(nearIdx);
+    const nextPhases = attackers.current.map((attacker) => attacker.phase);
+    if (nextPhases.some((phase, index) => phase !== phases[index])) setPhases(nextPhases);
+    const winding = attackers.current.some((attacker) => attacker.phase === "windup");
+    if (strikeRing.current) {
+      strikeRing.current.visible = winding;
+      strikeRing.current.position.set(playerPosition.x, 0.16, playerPosition.z);
+      const pulse = 1 + Math.sin(now * 14) * 0.15;
+      strikeRing.current.scale.set(pulse, pulse, pulse);
+    }
+    attackers.current.forEach((attacker, index) => {
+      const group = groups.current[index];
+      if (group) {
+        group.position.copy(attacker.pos);
+        group.rotation.z = attacker.phase === "stunned" ? 0.38 + Math.sin(now * 9 + index) * 0.1 : 0;
+        group.rotation.x = attacker.phase === "windup" ? -0.28 : 0;
+        group.rotation.y = Math.atan2(playerPosition.x - attacker.pos.x, playerPosition.z - attacker.pos.z);
+      }
+      const ring = rings.current[index];
+      if (ring) {
+        ring.visible = attacker.phase === "windup";
+        const pulse = 1 + Math.sin(now * 14) * 0.18;
+        ring.scale.set(pulse, pulse, pulse);
+      }
+    });
+    if (nearest) sprayTarget.current.copy(nearest.pos);
+  });
+
+  if (!active) return null;
+  return (
+    <>
+      {spawns.map(([x, z], index) => (
+        <group key={index} ref={(group) => { groups.current[index] = group; }} position={[x, 0, z]}>
+          <MonsterBuddy position={[0, 0, 0]} color={colors[index % colors.length] ?? "#8e6cc8"} />
+          <mesh ref={(mesh) => { rings.current[index] = mesh; }} visible={false}
+            position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[1.15, 1.5, 26]} />
+            <meshBasicMaterial color="#e05252" transparent opacity={0.95} />
+          </mesh>
+          {(phases[index] === "windup" || (index === nearestIndex && phases[index] === "chase")) && (
+            <TextLabel position={[0, 3.15, 0]} text="!" color="#b03a3a" />
+          )}
+          {phases[index] === "stunned" && (
+            <>
+              <TextLabel position={[0, 3.15, 0]} text="STUNNED" color="#14507a" />
+              {([[-0.55, 2.75, 0.3], [0.55, 2.9, -0.2], [0, 3.05, 0.45]] as const).map(([x, y, z], star) => (
+                <mesh key={star} position={[x, y, z]}>
+                  <octahedronGeometry args={[0.2]} />
+                  <meshStandardMaterial color="#ffd166" emissive="#d9a441" emissiveIntensity={0.9} />
+                </mesh>
+              ))}
+            </>
+          )}
+        </group>
+      ))}
+      <mesh ref={strikeRing} visible={false} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[1.5, 1.95, 28]} />
+        <meshBasicMaterial color="#e05252" transparent opacity={0.95} />
+      </mesh>
+      <SprayStream target={sprayTarget} targetHeight={1.5} />
+    </>
   );
 }
 
@@ -386,6 +571,14 @@ export function ParkStage() {
 export function ClownHouseStage() {
   const step = useGameStore((state) => state.save.ch4Step);
   useChapter4Objective(step);
+  useCh4Hearts(step >= 3 && step <= 5);
+  const clownObjective = useGameStore((state) => state.objective);
+  const clownSpawn = useGameStore((state) => state.spawn);
+  useEffect(() => {
+    if (step >= 3 && step <= 5 && !store.getState().counterLabel) {
+      store.getState().setCounterLabel("Monsters attack! Hold SPRAY");
+    }
+  }, [step, clownObjective, clownSpawn]);
   const [boom, setBoom] = useState(step >= 5);
 
   const items = useMemo<Interactable[]>(() => {
@@ -441,7 +634,7 @@ export function ClownHouseStage() {
       ))}
       <Block size={[3.4, 0.7, 1.8]} color="#38618c" position={[-6, 0.35, -2]} />
       <Block size={[3.4, 0.3, 1.8]} color="#ff8fc7" position={[-6, 0.85, -2]} />
-      <Block size={[2.6, 0.9, 1.5]} color="#8a5a33" position={[0, 0.45, -6]} />
+      <Block size={[2.6, 0.9, 1.5]} color="#8a5a33" position={[-7.8, 0.45, -5]} />
       <Clown position={[7.6, 0, 1.5]} rotationY={0.5} />
       {/* Cartoon bomb in the corner */}
       {step === 3 && (
@@ -491,6 +684,10 @@ export function ClownHouseStage() {
         )}
       </group>
       {step >= 4 && !boom && <TextLabel position={[5.5, 2.6, -8]} text="DIG HERE" color="#8c2b52" />}
+      <MonsterAttackers active={step >= 3 && step <= 5}
+        spawns={[[-4, -10.5], [4, -10.5]]}
+        speed={step <= 3 ? 1.7 : step === 4 ? 2.1 : 2.5}
+        colors={["#8e6cc8", "#57b368"]} />
       {step === 3 && <Marker position={[-6.5, 0, -8]} />}
       {step >= 4 && <Marker position={[5.5, 0, -8]} color={step >= 5 ? "#57b368" : "#e05252"} />}
       <BoundaryWalls halfExtent={16} halfExtentZ={18} centerZ={-2} />
@@ -530,6 +727,14 @@ const FLY_SECONDS = 3.2;
 export function SpaceshipStage() {
   const step = useGameStore((state) => state.save.ch4Step);
   useChapter4Objective(step);
+  useCh4Hearts(step === 7);
+  const shipObjective = useGameStore((state) => state.objective);
+  const shipSpawn = useGameStore((state) => state.spawn);
+  useEffect(() => {
+    if (step === 7 && !store.getState().counterLabel) {
+      store.getState().setCounterLabel("Guards attack! Hold SPRAY");
+    }
+  }, [step, shipObjective, shipSpawn]);
   const [flying, setFlying] = useState(false);
   const shipGroup = useRef<THREE.Group>(null);
   const flyElapsed = useRef(0);
@@ -623,6 +828,10 @@ export function SpaceshipStage() {
       </group>
       
       <Trees spots={[[-12, 6], [12, 4], [-13, -8], [13, -10], [10, -20]]} />
+      <MonsterAttackers active={step === 7 && !flying}
+        spawns={[[-5.5, -7], [5.5, -7]]}
+        speed={2.7}
+        colors={["#e0684a", "#38618c"]} />
       {step === 6 && <Marker position={[-4.5, 0, 8]} color="#57b368" />}
       {step === 7 && !flying && <Marker position={[0, 0, -8]} color="#ffd166" />}
       <BoundaryWalls halfExtent={20} halfExtentZ={24} centerZ={-2} />
@@ -639,7 +848,12 @@ const GATE_SPOTS: ReadonlyArray<readonly [number, number]> = [
 ];
 const STEALTH_SPOT: readonly [number, number, number] = [0, 0, -4];
 const KEY_SPOT: readonly [number, number, number] = [0, 0, -78];
-const MONSTER_RUN_SPEED = 3.1;
+const MONSTER_RUN_SPEED = 3.1; // +0.4 per gate: easy first, then harder
+const GATE_SECONDS: readonly number[] = [32, 27, 22, 19, 16];
+const GATE_RADIUS_METERS: readonly number[] = [3.0, 2.8, 2.6, 2.4, 2.2];
+const SPLASH_WARN_SECONDS = 1.0;
+const SPLASH_FLY_SECONDS = 0.6;
+const SPLASH_HIT_METERS = 2.4;
 const MONSTER_SPRAYED_SPEED = 0.75;
 const SPRAY_RANGE_METERS = 23; // generous kid aim assist, wider than monster max lead
 const MONSTER_MAX_LEAD_METERS = 17;
@@ -684,7 +898,7 @@ function ElephantBoat() {
     group.current.position.set(
       playerPosition.x + 1.9 * Math.cos(yaw) - 1.6 * Math.sin(yaw),
       -0.12,
-      playerPosition.z - 1.9 * Math.sin(yaw) - 1.6 * Math.cos(yaw),
+      playerPosition.z - 1.5 * Math.sin(yaw) - 1.6 * Math.cos(yaw),
     );
     group.current.rotation.y = yaw;
   });
@@ -701,11 +915,21 @@ function ElephantBoat() {
 export function MaltaStage() {
   const step = useGameStore((state) => state.save.ch4Step);
   useChapter4Objective(step);
+  useCh4Hearts(step === 10);
   const [gateIndex, setGateIndex] = useState(0);
   const [sprayed, setSprayed] = useState(false);
   const monsterGroup = useRef<THREE.Group>(null);
   const monsterPos = useRef(new THREE.Vector3(0, 0, -16));
   const sprayTarget = useRef(new THREE.Vector3(0, 1, -16));
+  const gateSecondsLeft = useRef(GATE_SECONDS[0] ?? 32);
+  const labelClock = useRef(0);
+  const splashPhase = useRef<"wait" | "warn" | "fly">("wait");
+  const splashTimer = useRef(3.5);
+  const splashTarget = useRef(new THREE.Vector3());
+  const splashFrom = useRef(new THREE.Vector3());
+  const splashBall = useRef<THREE.Mesh>(null);
+  const splashRing = useRef<THREE.Mesh>(null);
+  const kayakInvulnerableUntil = useRef(0);
 
   useEffect(() => {
     if (step === 10) {
@@ -724,14 +948,73 @@ export function MaltaStage() {
     }
     if (step === 10) {
       const gate = GATE_SPOTS[gateIndex];
-      if (gate && Math.hypot(playerPosition.x - gate[0], playerPosition.z - gate[1]) < 3.0) {
+      const gateRadius = GATE_RADIUS_METERS[gateIndex] ?? 2.2;
+      if (gate && Math.hypot(playerPosition.x - gate[0], playerPosition.z - gate[1]) < gateRadius) {
         const next = gateIndex + 1;
         if (next >= GATE_SPOTS.length) {
           store.getState().showToast("Caught them at the last buoy. The spaceship key fell out.");
           advanceTo(11);
         } else {
           setGateIndex(next);
-          store.getState().showToast(`${COUNTRIES[gateIndex]} gate done. Next country: ${COUNTRIES[next]}.`);
+          gateSecondsLeft.current = GATE_SECONDS[next] ?? 16;
+          store.getState().showToast(`${COUNTRIES[gateIndex]} gate done. Next country: ${COUNTRIES[next]}. Faster!`);
+        }
+      }
+      // Gate timer: brain-game pressure, gentle when it runs out.
+      gateSecondsLeft.current -= delta;
+      if (gateSecondsLeft.current <= 0) {
+        gateSecondsLeft.current = GATE_SECONDS[gateIndex] ?? 16;
+        loseHeart("Time up! Splash! Paddle faster to the gate.");
+      }
+      labelClock.current += delta;
+      if (labelClock.current > 0.25) {
+        labelClock.current = 0;
+        const seconds = Math.max(0, Math.ceil(gateSecondsLeft.current));
+        store.getState().setCounterLabel(
+          sprayed
+            ? `Gates ${gateIndex} of ${COUNTRIES.length} · 0:${String(seconds).padStart(2, "0")} · Stunned!`
+            : `Gates ${gateIndex} of ${COUNTRIES.length} · 0:${String(seconds).padStart(2, "0")}`,
+        );
+      }
+      // Splash throws: telegraphed ring, then a water ball. Move or
+      // hold SPRAY to stun the throwers. Faster every gate.
+      const nowSeconds = performance.now() / 1000;
+      splashTimer.current -= delta;
+      if (splashPhase.current === "wait" && splashTimer.current <= 0 && !sprayed) {
+        splashPhase.current = "warn";
+        splashTimer.current = SPLASH_WARN_SECONDS;
+        splashTarget.current.set(playerPosition.x, 0, playerPosition.z);
+        store.getState().showToast("Splash coming! Move out of the red ring!");
+      } else if (splashPhase.current === "warn" && splashTimer.current <= 0) {
+        splashPhase.current = "fly";
+        splashTimer.current = SPLASH_FLY_SECONDS;
+        splashFrom.current.copy(monsterPos.current);
+      } else if (splashPhase.current === "fly" && splashTimer.current <= 0) {
+        splashPhase.current = "wait";
+        splashTimer.current = Math.max(2.2, 4.6 - gateIndex * 0.45);
+        const hitDistance = Math.hypot(
+          playerPosition.x - splashTarget.current.x,
+          playerPosition.z - splashTarget.current.z,
+        );
+        if (hitDistance < SPLASH_HIT_METERS && nowSeconds > kayakInvulnerableUntil.current) {
+          kayakInvulnerableUntil.current = nowSeconds + PLAYER_INVULNERABLE_SECONDS;
+          loseHeart("Splash hit! Heart lost. Keep paddling, best friend.");
+        } else {
+          store.getState().showToast("Splash missed! Good dodge.");
+        }
+      }
+      if (splashRing.current) {
+        splashRing.current.visible = splashPhase.current === "warn";
+        splashRing.current.position.set(splashTarget.current.x, 0.16, splashTarget.current.z);
+        const pulse = 1 + Math.sin(nowSeconds * 14) * 0.15;
+        splashRing.current.scale.set(pulse, pulse, pulse);
+      }
+      if (splashBall.current) {
+        splashBall.current.visible = splashPhase.current === "fly";
+        if (splashPhase.current === "fly") {
+          const t = 1 - Math.max(0, splashTimer.current) / SPLASH_FLY_SECONDS;
+          splashBall.current.position.lerpVectors(splashFrom.current, splashTarget.current, t);
+          splashBall.current.position.y = 1.6 + Math.sin(t * Math.PI) * 2.4;
         }
       }
       // Monsters run ahead around the world; elephant spray slows them.
@@ -740,15 +1023,10 @@ export function MaltaStage() {
         playerPosition.z - monsterPos.current.z,
       );
       const spraying = input.sprayHeld && distance < SPRAY_RANGE_METERS;
-      if (spraying !== sprayed) {
-        setSprayed(spraying);
-        store.getState().setCounterLabel(
-          spraying ? "Spray slowed them!" : `Gates ${gateIndex} of ${COUNTRIES.length}`,
-        );
-      }
+      if (spraying !== sprayed) setSprayed(spraying);
       const lead = playerPosition.z - monsterPos.current.z;
       if (monsterPos.current.z > KEY_SPOT[2] + 3 && lead < MONSTER_MAX_LEAD_METERS) {
-        monsterPos.current.z -= (spraying ? MONSTER_SPRAYED_SPEED : MONSTER_RUN_SPEED) * delta;
+        monsterPos.current.z -= (spraying ? MONSTER_SPRAYED_SPEED : MONSTER_RUN_SPEED + gateIndex * 0.4) * delta;
         monsterPos.current.x = Math.sin(monsterPos.current.z / 9) * 3.4;
       }
     }
@@ -824,6 +1102,18 @@ export function MaltaStage() {
         <Clown position={[0, 0, -2.2]} rotationY={Math.PI} dizzy={step >= 11} />
       </group>
       {step === 10 && <SprayStream target={sprayTarget} targetHeight={1.5} />}
+      {step === 10 && (
+        <>
+          <mesh ref={splashRing} visible={false} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[1.7, 2.15, 28]} />
+            <meshBasicMaterial color="#e05252" transparent opacity={0.95} />
+          </mesh>
+          <mesh ref={splashBall} visible={false}>
+            <sphereGeometry args={[0.42, 14, 12]} />
+            <meshStandardMaterial color="#7fd4f7" emissive="#3d9bd6" emissiveIntensity={0.8} roughness={0.2} />
+          </mesh>
+        </>
+      )}
       {/* Spaceship key at the finish */}
       {step >= 11 && (
         <group position={[KEY_SPOT[0], 1.5, KEY_SPOT[2]]}>

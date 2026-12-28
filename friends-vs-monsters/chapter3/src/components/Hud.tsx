@@ -203,16 +203,23 @@ export function Hud() {
   };
 
   const fighting = stage === "fight" || stage === "boss";
-  const spraying = fighting || (stage === "malta" && save.ch4Step === 10);
+  // Chapter 4 attacks (Bujji: "too easy, monsters attack us"): SPRAY
+  // is the defense in the clown house, at the spaceship guards and
+  // in the kayak chase. Tap = use, hold = spray, same big button.
+  const ch4Attack =
+    (stage === "clownhouse" && save.ch4Step >= 3 && save.ch4Step <= 5)
+    || (stage === "spaceship" && save.ch4Step === 7)
+    || (stage === "malta" && save.ch4Step === 10);
+  const spraying = fighting || ch4Attack;
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5, fontFamily: "system-ui, sans-serif" }}>
       <div style={{ position: "absolute", top: 12, left: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
         {!["park", "clownhouse", "spaceship", "malta"].includes(stage) && <span style={pill}>${save.money}</span>}
         {counterLabel && <span style={pill}>{counterLabel}</span>}
-        {fighting && (
+        {(fighting || ch4Attack) && (
           <span style={pill} aria-label={`${hearts} hearts`}>
             {[0, 1, 2].map((index) => (
-              <span key={index} style={{ color: index < hearts ? "#ff5d73" : "#5a6b78", fontSize: 18 }}>&#9829;</span>
+              <span key={index} style={{ color: index < hearts ? "#ff5d73" : "#5a6b78", fontSize: 27, lineHeight: 1 }}>&#9829;</span>
             ))}
           </span>
         )}
@@ -301,7 +308,7 @@ export function Hud() {
           </div>
         </div>
       )}
-      {fighting && (
+      {(fighting || ch4Attack) && (
         <div style={{
           position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)",
           color: "#fff", fontSize: 26, fontWeight: 300, textShadow: "0 1px 4px #000",
@@ -351,25 +358,29 @@ export function Hud() {
           type="button"
           style={{
             ...bigButton, width: 96, height: 96, borderRadius: "50%",
-            background: nearest || spraying ? "#e0684a" : "rgba(90,107,120,0.75)",
+            background: spraying && !nearest ? "#2e86ab" : nearest ? "#e0684a" : "rgba(90,107,120,0.75)",
             visibility: stage === "home" && !nearest ? "hidden" : "visible",
           }}
           onTouchStart={() => {
             if (spraying) input.sprayHeld = true;
-            queueUse();
+            queueUse(); // tap uses at once; holding keeps spraying
           }}
-          onTouchEnd={() => { input.sprayHeld = false; }}
+          onTouchEnd={() => {
+            input.sprayHeld = false;
+          }}
           onTouchCancel={() => { input.sprayHeld = false; }}
           onPointerDown={(event) => {
             if (event.pointerType === "touch") return;
             event.preventDefault();
             if (spraying) input.sprayHeld = true;
-            queueUse();
+            queueUse(); // tap uses at once; holding keeps spraying
           }}
-          onPointerUp={() => { input.sprayHeld = false; }}
+          onPointerUp={() => {
+            input.sprayHeld = false;
+          }}
           onPointerCancel={() => { input.sprayHeld = false; }}
         >
-          {spraying ? "SPRAY" : (nearest?.action ?? "USE")}
+          {spraying && !nearest ? "SPRAY" : (nearest?.action ?? (spraying ? "SPRAY" : "USE"))}
         </button>
       </div>
 

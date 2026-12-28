@@ -61,3 +61,26 @@ Remaining P1 accepted for playtest: spaceship duplicate prompt +
 dome crop + vision cone reads as blob, kayak no wake/spray arc in
 still frame, player small, grey USE out of range. Watch Bujji at
 clown grab and spaceship ramp.
+
+## v11 monster attacks reviewer loop (Dec 28, 2026)
+Round 1: 3.5/10, P0s remain. Attack had no readable telegraph in
+stills (! on both monsters always, idle pose), spray arc read
+backwards (monster spraying boy), stun existed only as text,
+hearts tiny, SPRAY orange-red.
+Fixes: ! only during windup, lean-back windup pose, red strike
+ring at the player, counter cue "Monster attack! Move or SPRAY!",
+STUNNED label + tilt + stars on stunned monsters, singular
+"Stunned! Run now!" copy, hearts 27px, SPRAY blue, denser/bigger
+spray droplets from beside the player. Accepted P1s: boy small vs
+elephant/monsters (existing), capsule people, elephant style
+clash, HUD pills shift when counter appears, spray origin partly
+hidden behind furniture in clown house still. External
+Gemini/ChatGPT review did not run.
+Round 2: 4.7/10 do not ship (spray direction, which guard).
+Round 3: 6.0/10, one P0 left, after table moved out of spray
+sightline, ! only on nearest attacker, spray stream tube.
+Round 4: 6.8/10, SHIP for Bujji playtest, no P0 visible, after
+windup frame evidence (ch4-03d-windup.png: red strike ring around
+boy, ! + red rings on winding monsters, south escape open) and
+spray tube connecting boy to stunned monster. Remaining P1
+accepted: boy small, capsule people, elephant style clash.

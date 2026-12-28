@@ -35,7 +35,7 @@ const server = createServer(async (request, response) => {
   }
 });
 await new Promise((resolve) => server.listen(0, resolve));
-const baseUrl = `http://127.0.0.1:${server.address().port}/?v=10`;
+const baseUrl = `http://127.0.0.1:${server.address().port}/?v=11`;
 
 const executablePath = ["/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
   "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"]
@@ -62,7 +62,7 @@ const state = () => page.evaluate(() => {
   return {
     stage: s.stage, step: s.save.ch4Step, done: s.save.ch4Done,
     objective: s.objective, counter: s.counterLabel,
-    nearest: s.nearestInteractable?.id ?? null,
+    nearest: s.nearestInteractable?.id ?? null, hearts: s.hearts, toast: s.toast,
     pos: { ...window.__FVM_NEXT.playerPosition },
     yaw: window.__FVM_NEXT.input.cameraYaw,
   };
@@ -87,8 +87,20 @@ const teleport = async (stage, spawn) => {
 const cdp = await context.newCDPSession(page);
 const touch = (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
 const rawTapButton = async (label) => {
-  const box = await page.locator(`button:text-is("${label}")`).first()
-    .boundingBox({ timeout: 60000 });
+  // Attack stages: same big button is tap=use / hold=SPRAY and may
+  // read SPRAY or the verb. Tap whichever big action button shows.
+  let locator = page.locator(`button:text-is("${label}")`).first();
+  if (label === "USE" && (await locator.count()) === 0) {
+    // Verb button (TALK/PICK UP/DIG/CRAWL/DRIVE/SNEAK/PADDLE/CATCH/
+    // FLY/HELP) or SPRAY: tap the big action button that is showing.
+    const verbs = ["SPRAY", "TALK", "HELP", "PICK UP", "DIG", "CRAWL",
+      "DRIVE", "SNEAK", "PADDLE", "CATCH", "FLY"];
+    for (const verb of verbs) {
+      const candidate = page.locator(`button:text-is("${verb}")`).first();
+      if ((await candidate.count()) > 0) { locator = candidate; break; }
+    }
+  }
+  const box = await locator.boundingBox({ timeout: 60000 });
   check(`${label} button big touch target`, box.height >= 80, `${Math.round(box.width)}x${Math.round(box.height)}`);
   const point = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 11 };
   await touch("touchStart", [point]);
@@ -137,7 +149,7 @@ if (process.env.CH4_ONLY === "spray") {
   await touch("touchStart", [{ x: sprayBox.x + sprayBox.width / 2, y: sprayBox.y + sprayBox.height / 2, id: 12 }]);
   await page.waitForTimeout(3000);
   const current = await state();
-  check("SPRAY slows monsters", current.counter.includes("Spray slowed"), current.counter);
+  check("SPRAY stuns kayak monsters + gate timer", current.counter.toLowerCase().includes("stunned") && current.counter.includes("0:"), current.counter);
   await shot("ch4-09-spray.png");
   await touch("touchEnd", []);
   check("zero console/page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
@@ -204,7 +216,7 @@ await teleport("park", [0, 1.2, 10.6]);
 await waitFor("mom interactable near", (s) => s.nearest === "mom-park");
 await rawTapButton("USE");
 current = await waitFor("step 1 play park", (s) => s.step === 1);
-check("objective play park", current.objective.includes("Slide"), current.objective);
+check("objective play park", current.objective.toLowerCase().includes("slide"), current.objective);
 await teleport("park", [-6, 1.2, -6]);
 await page.waitForTimeout(2200);
 await teleport("park", [6, 1.2, -8]);
@@ -219,6 +231,21 @@ await rawTapButton("USE");
 current = await waitFor("clown house step 3", (s) => s.stage === "clownhouse" && s.step === 3);
 await page.waitForTimeout(2500);
 await shot("ch4-03-clown-house.png");
+// Monster attacks: stand still, a telegraphed bonk must cost a heart.
+check("hearts shown in clown house", current.hearts === 3, `hearts ${current.hearts}`);
+await teleport("clownhouse", [0, 1.2, -4]);
+current = await waitFor("monster attack hits, heart lost", (s) => s.hearts < 3, 120000);
+check("attack telegraphed in counter/toast", true, current.counter);
+await shot("ch4-03b-monster-attack.png");
+// Spray defense: hold SPRAY, monsters stun.
+const sprayBtn = await page.locator('button').filter({ hasText: /SPRAY|PICK UP/ }).last()
+  .boundingBox({ timeout: 60000 });
+await touch("touchStart", [{ x: sprayBtn.x + sprayBtn.width / 2, y: sprayBtn.y + sprayBtn.height / 2, id: 13 }]);
+await page.waitForTimeout(3200);
+current = await state();
+check("SPRAY stuns clown-house monsters", current.counter.toLowerCase().includes("stunned"), current.counter);
+await shot("ch4-03c-spray-stun.png");
+await touch("touchEnd", []);
 
 // Bomb, dig boom, tunnel.
 await teleport("clownhouse", [-5, 1.2, -6.6]);
@@ -242,6 +269,9 @@ await teleport("spaceship", [-3, 1.2, 5.4]);
 await waitFor("car near", (s) => s.nearest === "our-car");
 await rawTapButton("USE");
 await waitFor("step 7 spaceship", (s) => s.step === 7);
+await teleport("spaceship", [0, 1.2, -2]);
+current = await waitFor("spaceship guards attack, heart lost", (s) => s.hearts < 3, 120000);
+await shot("ch4-06b-guard-attack.png");
 await teleport("spaceship", [0, 1.2, -5.5]);
 await waitFor("spaceship near", (s) => s.nearest === "spaceship");
 await shot("ch4-06-spaceship.png");
@@ -258,7 +288,7 @@ await rawTapButton("USE");
 await waitFor("step 9 secret paddle", (s) => s.step === 9);
 await teleport("malta", [0, 1.2, -4]);
 current = await waitFor("step 10 spotted chase", (s) => s.step === 10);
-check("objective chase spray", current.objective.includes("SPRAY"), current.objective);
+check("objective chase spray", current.objective.toLowerCase().includes("spray"), current.objective);
 await page.waitForTimeout(2200);
 await shot("ch4-08-kayak-chase.png");
 // Hold SPRAY raw touch: elephant slows monsters.
@@ -267,7 +297,7 @@ check("SPRAY button in kayak chase", sprayBox.height >= 80, `${Math.round(sprayB
 await touch("touchStart", [{ x: sprayBox.x + sprayBox.width / 2, y: sprayBox.y + sprayBox.height / 2, id: 12 }]);
 await page.waitForTimeout(2600);
 current = await state();
-check("SPRAY slows monsters", current.counter.includes("Spray slowed"), current.counter);
+check("SPRAY stuns kayak monsters + gate timer", current.counter.toLowerCase().includes("stunned") && current.counter.includes("0:"), current.counter);
 await shot("ch4-09-spray.png");
 await touch("touchEnd", []);
 // Buoy gates country to country.

@@ -172,3 +172,18 @@ Stages: park / clownhouse / spaceship / malta, third person so the
 clown, kayak and elephant spray are visible. Shaped props (clown,
 car, spaceship, kayak, bomb) logged in MANIFEST; no new downloads.
 Regression tests/chapter4-e2e.mjs raw-touch full playthrough.
+
+Harder pass (Bujji voice Dec 28, 2026, refactor v11): "chapter four
+is good. But chapter four kind of sounds too easy. And we need like
+the monsters to attack us." Monster attacks added, easy first then
+harder: clown house 2 monsters chase (speed up per step), spaceship
+2 guards faster, kayak splash throws + shrinking gate timers
+(32/27/22/19/16s) + smaller gates + faster monsters per country.
+Every attack telegraphed (lean-back, !, red strike ring, "Monster
+attack! Move or SPRAY!"); hold SPRAY stuns (STUNNED label, tilt,
+stars); attackers keep north-side slots so south escape gap stays
+open, never surround/trap; 3 hearts, bonk/splash/time-up costs one,
+zero refills, nobody sent back; no jump scare. Same big button:
+tap uses, hold sprays. Regression tests/chapter4-e2e.mjs now checks
+attack hit heart loss, spray stun, guard attack, kayak stun+timer,
+full completion, zero errors.
