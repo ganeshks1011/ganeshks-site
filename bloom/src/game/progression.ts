@@ -38,6 +38,7 @@ ctx.migrateHarvests = function migrateHarvests(){ctx.S.cells.forEach((c?: any)=>
   c.harvestsLeft=harvestsLeft(c);c.harvestsUsed=total-c.harvestsLeft}
  else{delete c.harvestsLeft;delete c.harvestsUsed}})};
 ctx.harvestCell = function harvestCell(cell?: any){const k=cell.crop;
+ delete cell.mystery; // PR-183: revealed by ripe/harvest
  delete cell.watered;delete cell.wateredAt;delete cell.morningFine;delete cell.ripeSince;
  delete cell.cureIntent;delete cell.crossAt;delete cell.crossDone;delete cell.compBonus;
  if(!isPerennial(k)){cell.prevCrop=k;cell.crop=null;cell.stage='empty';delete cell.ripeAt;delete cell.variant;

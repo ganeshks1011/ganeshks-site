@@ -18,7 +18,7 @@ ctx.showToastNow = function showToastNow(t?: any,icon?: any,aria?: any,holdMs?: 
   ctx.toastSlot.textContent='';
  ctx.toastSlot=null;
  const openSheet=document.querySelector<HTMLElement>('.sheet.open');
- if(openSheet){const slot=openSheet.querySelector<HTMLElement>('#menuNote,#installHint')||openSheet.querySelector<HTMLElement>('.sheetFeedback');
+ if(openSheet){const slot=openSheet.querySelector<HTMLElement>('#menuNote')||openSheet.querySelector<HTMLElement>('.sheetFeedback');
   if(slot){slot.textContent=t;ctx.toastSlot=slot;
    openSheet.scrollTo({top:Math.max(0,slot.offsetTop-openSheet.clientHeight+120),behavior:'smooth'})}
   ctx.toastBusy=true;ctx.toastLastText=t;ctx.toastLastAt=Date.now();

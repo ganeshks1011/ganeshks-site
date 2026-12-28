@@ -16,6 +16,8 @@ export interface Cell {
   compBonus?: number;
   /** Keepsake colour-variant plant (PR-181). */
   variant?: boolean;
+  /** Mystery packet crop (PR-183): identity hidden until young. */
+  mystery?: boolean;
   [key: string]: unknown;
 }
 
@@ -25,6 +27,11 @@ export interface DigReward { kind: "decor" | "seed"; id: string }
 export interface DigSpot {
   id: string; col: number; row: number; x: number; y: number;
   reward: DigReward; foundDay: string;
+}
+/** Unlabelled seed packet waiting in the postbox (PR-183).
+ *  Contents are stored at offer time, so reload cannot reroll. */
+export interface MysteryPacket {
+  id: string; plantId: string; offeredAt: number;
 }
 /** Decoration dug up and placed in the field decor layer. */
 export interface DigDecorItem { id: string; x: number; y: number }
@@ -78,6 +85,12 @@ export interface SaveState {
   lastDigDay?: string;
   /** Decorations dug up, placed in the field decor layer. */
   digDecor?: DigDecorItem[];
+  /** Mystery packet waiting in the postbox (PR-183); null = none. */
+  mysteryPacket?: MysteryPacket | null;
+  /** Mystery packets planted; drives determinism + pacing. */
+  mysteryCount?: number;
+  /** When the last mystery packet was planted (ms epoch). */
+  mysteryLastPlantedAt?: number;
   pollenSeen?: string[]; pollenFlowers?: number;
   milestoneV1?: number; a2hsShown?: number; firstCross?: number;
   catalogueSeen?: unknown; dailyDone?: unknown; fishDay?: string;

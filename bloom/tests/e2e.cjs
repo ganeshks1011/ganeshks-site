@@ -756,8 +756,11 @@ function check(module, name, pass, detail = "") {
     out.copyBtn = document.getElementById("postcardCopyBtn").textContent;
     out.copyNote = document.getElementById("postcardLinkText").textContent;
     document.getElementById("installBtn").click(); await new Promise(r=>setTimeout(r,100));
-    out.installNote = document.getElementById("menuNote").textContent;
-    out.installHint = document.getElementById("installHint").textContent;
+    const installSheet = document.getElementById("installSheet");
+    out.installNote = installSheet.textContent;
+    out.installOpen = installSheet.classList.contains("open");
+    out.installHeight = installSheet.getBoundingClientRect().height;
+    out.installAddButton = !!installSheet.querySelector("#installNowBtn,.bigbtn");
     out.toastZ = Number(getComputedStyle(document.getElementById("toast")).zIndex);
     out.sheetZ = Number(getComputedStyle(sheet).zIndex);
     const hintEl = document.getElementById("hint");
@@ -855,8 +858,10 @@ function check(module, name, pass, detail = "") {
     cloud.hintStale);
   check("ui", "iPhone b19 postcard/install/thirsty feedback visible",
     cloud.postcardTitle === "Postcard" &&
+    /Share/.test(cloud.installNote) &&
     /Add to Home Screen/.test(cloud.installNote) &&
-    /Add to Home Screen/.test(cloud.installHint) &&
+    cloud.installOpen && !cloud.installAddButton &&
+    cloud.installHeight < 220 &&
     cloud.toastZ > cloud.sheetZ &&
     cloud.thirstyHint === "All watered" && cloud.waterBadge === "0",
     JSON.stringify(cloud));
@@ -1086,6 +1091,89 @@ function check(module, name, pass, detail = "") {
   check("game", "dig:dog-sniff-spot (PR-182)",
     dig.appeared && dig.waited && dig.nextRow && dig.dug &&
     dig.rewarded && dig.paced, JSON.stringify(dig));
+  // PR-183 mystery seed postbox: arrive, wait, plant, reveal.
+  const mystery = await page.evaluate(async () => {
+    const B = window.__bloom, S = B.state;
+    const saved = { packet: S.mysteryPacket, count: S.mysteryCount,
+      last: S.mysteryLastPlantedAt, sold: S.goal.sold,
+      cells: JSON.parse(JSON.stringify(S.cells)), coins: S.coins };
+    const now = Date.now();
+    S.mysteryPacket = null; S.mysteryCount = 0;
+    delete S.mysteryLastPlantedAt;
+    S.goal.sold = Math.max(1, S.goal.sold);
+    B.checkMysterySeed(now);
+    const packet = B.mysterySeed.packet;
+    const appeared = !!packet && !B.CROPS[packet.plantId].needs;
+    // Ignore it for a week: same packet, no reroll, no loss.
+    B.checkMysterySeed(now + 7 * 86400e3);
+    const waited = B.mysterySeed.packet?.id === packet?.id
+      && B.mysterySeed.packet?.plantId === packet?.plantId;
+    B.showTomorrow();
+    await new Promise(r => setTimeout(r, 300));
+    const nextRow = /A seed packet arrived/.test(
+      document.getElementById("tomorrowSheet").textContent);
+    B.closeSheets();
+    // Visit snapshot never leaks packet contents.
+    const snap = JSON.stringify(B.visitSnapshot());
+    const noLeak = !snap.includes("mystery")
+      && !snap.includes(packet.plantId + '"');
+    // Tap the postbox: sheet opens, one Plant action.
+    B.drawNow();
+    const pb = B.mysterySeed.postbox;
+    const [sx, sy] = B.toScreen(pb.x, pb.y - 40);
+    B.tap(sx, sy);
+    await new Promise(r => setTimeout(r, 300));
+    const sheet = document.getElementById("mysterySheet");
+    const sheetOpen = sheet.classList.contains("open")
+      && /See what grows/.test(sheet.textContent)
+      && !sheet.textContent.includes(B.CROPS[packet.plantId].name);
+    document.getElementById("mysteryPlantBtn").click();
+    let cell = null;
+    for (let i = 0; i < 90 && !cell; i++) {
+      await new Promise(r => setTimeout(r, 100));
+      cell = S.cells.find(c => c.mystery);
+    }
+    const planted = !!cell && cell.crop === packet.plantId
+      && cell.stage === "sprout" && !B.mysterySeed.packet
+      && B.mysterySeed.mysteryCount === 1;
+    // Sprout sheet hides identity; young sheet names it.
+    B.showPlant(cell);
+    await new Promise(r => setTimeout(r, 200));
+    const sproutHidden = document.getElementById("plantName")
+      .textContent === "Mystery seed";
+    cell.stage = "young"; B.showPlant(cell);
+    await new Promise(r => setTimeout(r, 200));
+    const youngNamed = document.getElementById("plantName")
+      .textContent.includes(B.CROPS[packet.plantId].name);
+    B.closeSheets();
+    // Ripe harvest names the reveal and pays coins.
+    cell.stage = "ripe"; cell.ripeAt = Date.now() - 1000;
+    const coins0 = S.coins;
+    B.sell(cell, 100, 100);
+    for (let i = 0; i < 240 && cell.crop; i++)
+      await new Promise(r => setTimeout(r, 100));
+    const harvested = !cell.crop && S.coins > coins0;
+    // Pacing: no new packet today, one two days later.
+    B.checkMysterySeed(Date.now());
+    const paced = !B.mysterySeed.packet;
+    B.checkMysterySeed(Date.now() + 2 * 86400e3 + 1000);
+    const nextArrived = B.mysterySeed.packet?.id === "mystery-1";
+    S.mysteryPacket = saved.packet; S.mysteryCount = saved.count;
+    if (saved.last) S.mysteryLastPlantedAt = saved.last;
+    else delete S.mysteryLastPlantedAt;
+    S.goal.sold = saved.sold; S.cells = saved.cells;
+    S.coins = saved.coins;
+    B.closeSheets(); B.drawNow();
+    return { appeared, waited, nextRow, noLeak, sheetOpen, planted,
+      sproutHidden, youngNamed, harvested, paced, nextArrived,
+      plantId: packet?.plantId };
+  });
+  check("game", "mystery:postbox-seed (PR-183)",
+    mystery.appeared && mystery.waited && mystery.nextRow
+    && mystery.noLeak && mystery.sheetOpen && mystery.planted
+    && mystery.sproutHidden && mystery.youngNamed
+    && mystery.harvested && mystery.paced && mystery.nextArrived,
+    JSON.stringify(mystery));
   // P1 b20261228-6: HUD market chip value never truncates.
   const marketChip = await page.evaluate(() => {
     const B = window.__bloom, btn = document.getElementById("marketBtn");

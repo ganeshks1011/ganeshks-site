@@ -12,7 +12,7 @@ import { cellType as cellType__raw } from "../state/land";
 const cellType: any = cellType__raw;
 import { dismissFirstHint } from "../ui/firstHint";
 import { showTapAck, showWrongTap } from "../ui/tapFeedback";
-import { digSpotHit } from "../systems/index";
+import { digSpotHit, postboxHit } from "../systems/index";
 
 // PR-071: a tap becomes a pan only after 8px of movement.
 const PAN_THRESHOLD_PX = 8;
@@ -143,6 +143,11 @@ ctx.tap = function tap(sx?: any,sy?: any){if(Date.now()<ctx.suppressTapUntil)ret
  if(!urgentHit&&ctx.signAt(wx,wy,ci)){ctx.lastGrassTap=0;ctx.openLand();return}
  // Dog Sniff Dig (PR-182): pawprints outrank grass/decor, never
  // a sign or crop. The spot waits; tapping sends the boy to dig.
+ // Mystery Seed Postbox (PR-183): beside the garden sign, never
+ // over a crop; tapping opens the packet sheet (or honest empty).
+ if(!ctx.visitMode&&ctx.postboxWorld&&
+    postboxHit(ctx.postboxWorld,wx,wy,ctx.S.cam.z)){
+  ctx.lastGrassTap=0;ctx.tapPostbox();return}
  if(ci<0&&!ctx.visitMode&&ctx.S.digSpot&&
     digSpotHit(ctx.S.digSpot,wx,wy,ctx.S.cam.z)){
   ctx.lastGrassTap=0;ctx.tapDigSpot();return}

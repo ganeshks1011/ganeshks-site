@@ -217,7 +217,16 @@ body.picker-open #bottom{opacity:0;pointer-events:none}
 .stageDots i.on{background:#7ba23f;border-color:#405535}
 .stageDots b{font-size:13px;color:#263b2c;margin-left:4px}
 .beeRow{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:900;color:#35241f;margin:6px 0 12px}
-.installHero{display:grid;place-items:center;margin:0 0 6px}
+#installSheet{padding:18px 16px calc(14px + env(safe-area-inset-bottom))}
+#installSheet .installHead{position:absolute;left:auto;top:6px;right:10px;min-height:44px;margin:0;padding:0;background:none}
+.installHead .xbtn{color:#35241f;font-size:22px}
+ .installSteps{display:flex;align-items:flex-start;justify-content:center;gap:10px;margin:0 34px 0 0;padding:12px 10px 10px;border:1px solid #d8c49a;border-radius:16px;background:#fff3d6;font-weight:900;color:#35241f;text-align:center}
+.installStep{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:88px;font-size:15px;line-height:1.15}
+.installStep.wide{width:168px}
+.installStep i{position:absolute;top:-4px;left:18px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#405535;color:#fff;font-size:11px;font-style:normal}
+.installStep.wide i{left:44px}
+.installStep svg{width:42px;height:42px;color:#405535}
+.installArrow{flex:0 0 28px;width:28px;height:16px;margin-top:14px;color:#405535}
 @media (prefers-reduced-motion:reduce){.landCell.cand{animation:none}}
 
 /* seed tray: visual recognition, no card text (council winner) */
@@ -1156,3 +1165,12 @@ body.sheet-open .hud{visibility:hidden;opacity:0;pointer-events:none!important}
 /* Re-review P0.1: free-seed badge inline in meta row, never
    covering the plant sprite. */
 .seedCard .keepsakeBadge,.seedCard .giftBadge{position:static}
+
+/* Mystery Seed Postbox sheet (PR-183): packet hero, one line, one action. */
+#mysterySheet{padding-top:10px}
+#mysterySheet .mysteryHead{justify-content:flex-end;margin-bottom:0;padding:0;background:none;position:static}
+.mysteryHero{display:flex;justify-content:center;padding:0}
+.mysteryHero svg{transform:rotate(-3deg)}
+.mysteryHero:not(.waiting) svg{opacity:.45;filter:grayscale(.5)}
+.mysteryCopy{text-align:center;font-size:18px;font-weight:900;color:#35241f;margin:2px 0 8px}
+#mysterySheet .bigbtn{min-height:52px;background:#5d7742}

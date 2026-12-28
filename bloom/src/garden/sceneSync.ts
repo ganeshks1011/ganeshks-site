@@ -18,11 +18,14 @@ const createDecorSprite: any = createDecorSprite__raw;
 import { drawProgressPetals as drawProgressPetals__raw } from "./components/Indicator";
 import { drawCompanionHearts } from "./components/CompanionHearts";
 import { createDigSpotView, drawDigReveal } from "./components/DigSpotView";
+import { createPostboxView } from "./components/PostboxView";
+import type { PostboxView } from "./components/PostboxView";
 import type { DigSpotView } from "./components/DigSpotView";
 import { evaluateCompanions, pairHeartsVisible, MAX_HEART_PAIRS_DRAWN } from "../systems";
 const drawProgressPetals: any = drawProgressPetals__raw;
 
 let digSpotView: DigSpotView | null = null;
+let postboxView: PostboxView | null = null;
 
 export function registerSceneSync(ctx: BloomContext): void {
 ctx.buildEntities = function buildEntities(){
@@ -46,6 +49,17 @@ ctx.buildEntities = function buildEntities(){
    reducedMotion:!!ctx.reduced,
    digging:!!ctx.digSpotState?.().digging});
   ctx.L.entities.addChild(digSpotView.view)}
+ // Mystery Seed Postbox (PR-183): beside the garden sign, on the
+ // outer side away from the plots; renders in visits too (empty:
+ // packet contents never enter a visit snapshot).
+ {const np=ctx.nameSignPos(),b=ctx.gardenBounds();
+  const dir=np[0]>=(b.minX+b.maxX)/2?1:-1;
+  const px=np[0]+dir*(ctx.nameSignWidth()/2+54),py=np[1]+28;
+  postboxView=createPostboxView({x:px,y:py,
+   waiting:!ctx.visitMode&&!!ctx.S.mysteryPacket,
+   reducedMotion:!!ctx.reduced});
+  ctx.postboxWorld={x:px,y:py};
+  ctx.L.entities.addChild(postboxView.view)}
  ctx.L.entities.addChild(ctx.nameSignContainer());ctx.L.entities.addChild(ctx.signContainer());ctx.ensureBoy()};
 ctx.syncScene = function syncScene(force?: any){
  if(!ctx.pixiReady)return;
@@ -55,7 +69,8 @@ ctx.syncScene = function syncScene(force?: any){
   '#pending:'+(ctx.harvestPendingSig?ctx.harvestPendingSig():'')+
   '#dig:'+(ctx.S.digSpot?ctx.S.digSpot.id+','+ctx.S.digSpot.x+','+ctx.S.digSpot.y:'')+
   '#digDecor:'+(ctx.S.digDecor?ctx.S.digDecor.length:0)+
-  '#digging:'+(ctx.digSpotState?.().digging?1:0);
+  '#digging:'+(ctx.digSpotState?.().digging?1:0)+
+  '#mystery:'+(ctx.S.mysteryPacket?ctx.S.mysteryPacket.id:'');
  if(force||sig!==ctx.sceneSig){ctx.sceneSig=sig;
   destroyPixiChildren(ctx.L.soil);ctx.L.soil.addChild(ctx.soilGraphics());ctx.buildEntities()}
  const dsig=ctx.S.cells.length+'#'+ctx.VW+'x'+ctx.VH;
@@ -178,6 +193,17 @@ ctx.pixiTick = function pixiTick(ticker?: any){
   else{[sx,sy]=ctx.toScreen(p.x+p.vx*k*60,p.y+p.vy*k*60-k*46)}
   pg.circle(sx,sy,p.r*(1-k*.4)).fill({color:p.col,alpha:1-k})});
  if(digSpotView)digSpotView.tick(now);
+ // Postbox follows the sign's safe-band clamping, same scale.
+ if(postboxView&&ctx.nameSignWorld){const ns=ctx.nameSignWorld;
+  const sc=ctx.nameSignScale||1,b=ctx.gardenBounds();
+  const dir=ns[0]>=(b.minX+b.maxX)/2?1:-1;
+  let px=ns[0]+dir*(ctx.nameSignWidth()*sc/2+54*sc);const py=ns[1]+28*sc;
+  // Keep the whole postbox (flag included) on screen at any pan.
+  const spx=ctx.toScreen(px,py)[0];
+  if(spx>ctx.VW-54)px-=(spx-(ctx.VW-54))/ctx.S.cam.z;
+  if(spx<54)px+=(54-spx)/ctx.S.cam.z;
+  postboxView.view.position.set(px,py);postboxView.view.scale.set(sc*.92);
+  ctx.postboxWorld={x:px,y:py};postboxView.tick(now)}
  {const reveal=ctx.digSpotState?.().reveal;
   if(reveal&&!ctx.visitMode)
    drawDigReveal(ctx.L.fx,reveal.x,reveal.y,now,!!ctx.reduced)}

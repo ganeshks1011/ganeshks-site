@@ -40,6 +40,10 @@ export const ANIMAL_ACCEL = 420;
 export const ARRIVE_RADIUS = 70;
 export const ARRIVE_FLOOR = 0.15;
 export const FACING_MIN_SPEED = 14;
+/** On bump, head away from the obstacle this long before resuming. */
+export const BUMP_DETOUR_MS = 900;
+export const BUMP_MIN_CORRECTION_PX = 1.5;
+export const BUMP_TANGENT_WEIGHT = 0.65;
 
 export type ResolvePosition = (
   body: CollisionBody,
@@ -280,8 +284,11 @@ export function stepAnimalSpot(
   const separation = env.peers && env.peers.length
     ? separationForce(cfg, runtime.smooth, env.peers, gait.top)
     : { x: 0, y: 0 };
-  const desiredVx = (distance > 1 ? dx / distance * want : 0) + separation.x;
-  const desiredVy = (distance > 1 ? dy / distance * want : 0) + separation.y;
+  const bumping = now < (runtime.bumpUntil ?? 0) && want > 0;
+  const desiredVx = bumping ? (runtime.bumpVx ?? 0)
+    : (distance > 1 ? dx / distance * want : 0) + separation.x;
+  const desiredVy = bumping ? (runtime.bumpVy ?? 0)
+    : (distance > 1 ? dy / distance * want : 0) + separation.y;
   const dvx = desiredVx - runtime.vx;
   const dvy = desiredVy - runtime.vy;
   const dv = Math.hypot(dvx, dvy);
@@ -296,8 +303,11 @@ export function stepAnimalSpot(
   const beforeY = runtime.smooth.y;
   runtime.smooth.x += runtime.vx * dt / 1000;
   runtime.smooth.y += runtime.vy * dt / 1000;
+  const intendedX = runtime.smooth.x;
+  const intendedY = runtime.smooth.y;
   const pos = env.resolve(cfg, runtime.smooth, env.peers);
   runtime.smooth = { x: pos.x, y: pos.y };
+  turnAfterBump(runtime, now, intendedX, intendedY, pos, gait.top);
   // Gait follows actual displacement, so an animal blocked by a plot
   // or peer does not walk in place (PR-035).
   const moved = Math.hypot(pos.x - beforeX, pos.y - beforeY);
@@ -307,4 +317,46 @@ export function stepAnimalSpot(
     applyFacing(runtime, runtime.vx, runtime.vy, runtime.speed * 0.14);
   }
   return readAnimalSpot(runtime, state);
+}
+
+/**
+ * Bump rule (Ganesh 2026-12-28): hitting a plot/decor/sign/peer
+ * turns the animal away instead of pushing into it or walking
+ * over it. Resolve push-out gives the surface normal; reflect
+ * velocity across it, add a tangent so it veers round the edge,
+ * and hold that heading briefly before resuming its path.
+ */
+function turnAfterBump(
+  runtime: AnimalRuntime,
+  now: number,
+  intendedX: number,
+  intendedY: number,
+  resolved: { x: number; y: number },
+  topSpeed: number,
+): void {
+  const correctionX = resolved.x - intendedX;
+  const correctionY = resolved.y - intendedY;
+  const correction = Math.hypot(correctionX, correctionY);
+  const speed = Math.hypot(runtime.vx, runtime.vy);
+  if (correction < BUMP_MIN_CORRECTION_PX || speed < FACING_MIN_SPEED) return;
+  const normalX = correctionX / correction;
+  const normalY = correctionY / correction;
+  const intoSurface = runtime.vx * normalX + runtime.vy * normalY;
+  if (intoSurface >= 0) return;
+  const reflectedX = runtime.vx - 2 * intoSurface * normalX;
+  const reflectedY = runtime.vy - 2 * intoSurface * normalY;
+  const side = normalX * runtime.vy - normalY * runtime.vx >= 0 ? 1 : -1;
+  const tangentX = -normalY * side;
+  const tangentY = normalX * side;
+  let headingX = reflectedX / speed + tangentX * BUMP_TANGENT_WEIGHT;
+  let headingY = reflectedY / speed + tangentY * BUMP_TANGENT_WEIGHT;
+  const heading = Math.hypot(headingX, headingY) || 1;
+  headingX = headingX / heading * topSpeed;
+  headingY = headingY / heading * topSpeed;
+  runtime.bumpVx = headingX;
+  runtime.bumpVy = headingY;
+  runtime.bumpUntil = now + BUMP_DETOUR_MS;
+  runtime.vx = headingX;
+  runtime.vy = headingY;
+  applyFacing(runtime, headingX, headingY, topSpeed * 0.14);
 }

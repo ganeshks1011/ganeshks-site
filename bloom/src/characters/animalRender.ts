@@ -30,7 +30,7 @@ ctx.drawAnimals = function drawAnimals(g: InstanceType<typeof PIXI.Graphics>,now
   const name=cfg.kind==='dog'?'dog_'+pose:'animal_'+cfg.kind+'_'+pose;
   if(!ctx.TEX[name]){hide();continue}
   const fr=ATLAS_FRAMES[name];
-  const targetW=(cfg.kind==='deer'?54:cfg.kind==='frog'?36:48)*cfg.scale;
+  const targetW=(cfg.kind==='deer'?54:cfg.kind==='frog'?36:cfg.kind==='dog'?62:48)*cfg.scale;
   // Reduced motion: no bob, squash or lean theatre (PR-035/036);
   // the animal still reaches its anchor via movement.ts.
   const bob=ctx.reduced?0:a.speed>14?Math.abs(Math.sin(a.gait))*(GAIT[cfg.kind]||GAIT.cat).bob*z:(sleep?Math.sin(now/900)*.7*z:0);

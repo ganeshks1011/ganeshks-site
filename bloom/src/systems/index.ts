@@ -27,3 +27,11 @@ export type {
   DigCandidate, DigDecorDef, DigDecorItem, DigPlanInput, DigReward,
   DigRewardKind, DigSpot,
 } from "./digSpots";
+export {
+  MYSTERY_NEXT_TIER_WEIGHT, MYSTERY_PACING_MS, mysteryPacketDue,
+  mysteryPools, mysteryReveal, planMysteryPacket, postboxHit,
+} from "./mysterySeed";
+export type {
+  MysteryPacket, MysteryPlanInput, MysteryPlantDef, MysteryPools,
+  MysteryReveal,
+} from "./mysterySeed";

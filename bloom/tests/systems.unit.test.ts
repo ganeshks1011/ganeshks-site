@@ -452,3 +452,80 @@ describe("dog sniff dig (PR-182)", () => {
     expect(digSpotHit(spot, spot.x + 90, spot.y, 0.5)).toBe(false);
   });
 });
+
+import {
+  MYSTERY_PACING_MS, mysteryPacketDue, mysteryPools, mysteryReveal,
+  planMysteryPacket, postboxHit,
+} from "../src/systems/mysterySeed";
+
+describe("mystery seed postbox (PR-183)", () => {
+  const pools = mysteryPools(CROPS, 9,
+    (key) => CROPS[key].unlock <= 9);
+  const plan = (count: number, seed = "garden-a") =>
+    planMysteryPacket({ gardenSeed: seed, mysteryCount: count,
+      pools, now: 1000 });
+
+  test("same garden seed and count plan the same packet", () => {
+    expect(plan(0)).toEqual(plan(0));
+  });
+  test("packet id carries the count, never a plant name", () => {
+    expect(plan(2)?.id).toBe("mystery-2");
+  });
+  test("contents come from unlocked-or-next-tier soil plants", () => {
+    const allowed = new Set([...pools.unlockedSoil,
+      ...pools.nextTierSoil]);
+    for (let count = 0; count < 40; count++) {
+      expect(allowed.has(plan(count)!.plantId)).toBe(true);
+    }
+  });
+  test("habitat restriction: no pond, paddy or channel plants", () => {
+    for (let count = 0; count < 40; count++) {
+      expect(CROPS[plan(count)!.plantId].needs).toBeUndefined();
+    }
+  });
+  test("next tier is the first unlock above the garden size", () => {
+    const unlocks = pools.nextTierSoil.map((k) => CROPS[k].unlock);
+    expect(Math.min(...unlocks)).toBeGreaterThan(9);
+    expect(new Set(unlocks).size).toBe(1);
+  });
+  test("empty pools plan no packet", () => {
+    expect(planMysteryPacket({ gardenSeed: "g", mysteryCount: 0,
+      pools: { unlockedSoil: [], nextTierSoil: [] }, now: 0 }))
+      .toBeNull();
+  });
+  test("first packet waits for a first sale", () => {
+    expect(mysteryPacketDue({ hasPacket: false, mysteryCount: 0,
+      lastPlantedAt: undefined, soldEver: false, now: 0 })).toBe(false);
+  });
+  test("first packet arrives after a first sale", () => {
+    expect(mysteryPacketDue({ hasPacket: false, mysteryCount: 0,
+      lastPlantedAt: undefined, soldEver: true, now: 0 })).toBe(true);
+  });
+  test("a waiting packet blocks a second one forever", () => {
+    expect(mysteryPacketDue({ hasPacket: true, mysteryCount: 1,
+      lastPlantedAt: 0, soldEver: true,
+      now: 365 * 86400e3 })).toBe(false);
+  });
+  test("next packet is paced two real days after planting", () => {
+    expect(mysteryPacketDue({ hasPacket: false, mysteryCount: 1,
+      lastPlantedAt: 1000, soldEver: true,
+      now: 1000 + MYSTERY_PACING_MS - 1 })).toBe(false);
+  });
+  test("packet is due exactly two days after planting", () => {
+    expect(mysteryPacketDue({ hasPacket: false, mysteryCount: 1,
+      lastPlantedAt: 1000, soldEver: true,
+      now: 1000 + MYSTERY_PACING_MS })).toBe(true);
+  });
+  test("clock moved backwards grants nothing extra", () => {
+    expect(mysteryPacketDue({ hasPacket: false, mysteryCount: 1,
+      lastPlantedAt: 1000, soldEver: true, now: 0 })).toBe(false);
+  });
+  test("reveal: sprout hidden, young hint, ripe known", () => {
+    expect([mysteryReveal("sprout"), mysteryReveal("young"),
+      mysteryReveal("ripe")]).toEqual(["hidden", "hint", "known"]);
+  });
+  test("postbox tap target is at least 44px at low zoom", () => {
+    expect(postboxHit({ x: 100, y: 100 }, 100 + 22 / 0.5, 86, 0.5))
+      .toBe(true);
+  });
+});

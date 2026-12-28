@@ -57,7 +57,6 @@ ctx.fillMenuIcons = function fillMenuIcons(){if(ctx.menuIconsDone)return;ctx.men
   const size=Number(b.dataset.iconSize||0);
   if(size){const art=document.createElement('span');art.innerHTML=iconHTML(b.dataset.icon,size);b.prepend(art)}
   else b.innerHTML=ctx.menuIcon(b.dataset.icon)+b.textContent});
- (document.getElementById('installHero') as any).innerHTML=iconHTML('torii',64);
  (document.getElementById('beeRow') as any).innerHTML=iconHTML('ajisai',36,true)+' \u00d7 '+iconHTML('ichigo',36,true)+
   ' \u2192 '+iconHTML('flowers_purple',36,true)+' Sakura Ajisai '+
   '<span class="chip">'+iconHTML('coin',18,true)+'40</span>'};
@@ -115,7 +114,7 @@ ctx.syncTimeButtons = function syncTimeButtons(){const b=(document.getElementByI
 }
 
 export function initSheets(ctx: BloomContext): BloomModule {
-ctx.sheets = ['marketSheet','landSheet','todaySheet','basketSheet','menuSheet','beeSheet','plantSheet','tomorrowSheet','installSheet','requestSheet','levelSheet','nameSheet','postcardSheet','loadSheet','gardensSheet','howToSheet'];
+ctx.sheets = ['marketSheet','landSheet','todaySheet','basketSheet','menuSheet','beeSheet','mysterySheet','plantSheet','tomorrowSheet','installSheet','requestSheet','levelSheet','nameSheet','postcardSheet','loadSheet','gardensSheet','howToSheet'];
 ctx.sheetEls = ctx.sheets.map((id?: any)=>(document.getElementById(id) as any));
 ctx.sheetController = new SheetController(ctx.sheetEls,
  (id?: any)=>trackScreen(id.replace('Sheet','')),

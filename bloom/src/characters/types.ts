@@ -67,6 +67,10 @@ export interface AnimalRuntime {
   vy: number;
   speed: number;
   gait: number;
+  /** Bump detour: heading away after hitting an obstacle. */
+  bumpUntil?: number;
+  bumpVx?: number;
+  bumpVy?: number;
 }
 
 export interface AnimalFriendRecord {

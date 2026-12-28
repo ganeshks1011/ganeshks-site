@@ -37,7 +37,10 @@ watchdog.unref();
 (async () => {
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+  const browser = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader",
+    // Gallery holds 14 Pixi canvases; default context budget
+    // loses the last cards under swiftshader.
+    "--enable-unsafe-swiftshader", "--max-active-webgl-contexts=32"] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   page.setDefaultTimeout(20000);
@@ -58,7 +61,7 @@ watchdog.unref();
   }));
   check("gallery", "component cards present",
     ["hud", "dock", "toast", "sheet", "seed-tray", "menu", "systems", "garden",
-     "state-strip", "boy", "animals", "companions", "bee-pollen", "dog-dig"].every(id => data.cards.includes(id)),
+     "state-strip", "boy", "animals", "companions", "bee-pollen", "dog-dig", "mystery-postbox"].every(id => data.cards.includes(id)),
     data.cards.join(","));
   check("gallery", "category contact sheets present",
     data.groups.every(g => data.cards.includes("plants-" + g)), data.groups.join(","));

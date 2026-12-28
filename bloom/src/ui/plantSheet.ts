@@ -39,8 +39,11 @@ ctx.stageName = function stageName(cell?: any){if(cell.stage==='ripe')return 'Ri
  if(cell.harvestsUsed>0)return 'Regrowing';
  const p=ctx.growthProgress(cell);return p<.33?'Sprout':p<.66?'Young':'Bud'};
 ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell;if(!cell||!cell.crop)return;const c=CROPS[cell.crop];
- (document.getElementById('plantIcon') as any).innerHTML=iconHTML(c.sprite,64);
- (document.getElementById('plantName') as any).textContent=displayName(cell.crop);
+ // Mystery sprout (PR-183): no name, sprite or identity chips
+ // until young; then the name appears here first.
+ const mysteryHidden=!!cell.mystery&&cell.stage==='sprout';
+ (document.getElementById('plantIcon') as any).innerHTML=iconHTML(mysteryHidden?'sakura_sprout':c.sprite,64);
+ (document.getElementById('plantName') as any).textContent=mysteryHidden?'Mystery seed':displayName(cell.crop);
  const bb=ctx.bonusBreakdown(cell),value=ctx.sellValue(cell);
  const remain=Math.max(0,(cell.ripeAt||Date.now())-Date.now());
  const chips: any=[];
@@ -50,9 +53,9 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
   'Harvests '+'\u25cf'.repeat(harvestsLeft(cell))+
   '\u25cb'.repeat(Math.max(0,c.harvests-harvestsLeft(cell)))+
   ' '+harvestsLeft(cell)+' of '+c.harvests+' left',harvestsLeft(cell)>0?1:0]);
- chips.push(['coin','Sells '+value+(isPerennial(cell.crop)?' each harvest':'')+(value>c.sell?' \u00b7 bonus price':''),value>c.sell?1:0]);
- {const o=ctx.marketOffer();if(o&&o.crop===cell.crop)chips.push(['coin',o.kind==='discount'?'Market: seeds cheaper':'Market: sells for more',1])}
- {const mates=companionNeighbours(cell,ctx.S.cells,CROPS);
+ if(!mysteryHidden)chips.push(['coin','Sells '+value+(isPerennial(cell.crop)?' each harvest':'')+(value>c.sell?' \u00b7 bonus price':''),value>c.sell?1:0]);
+ if(!mysteryHidden){const o=ctx.marketOffer();if(o&&o.crop===cell.crop)chips.push(['coin',o.kind==='discount'?'Market: seeds cheaper':'Market: sells for more',1])}
+ if(!mysteryHidden){const mates=companionNeighbours(cell,ctx.S.cells,CROPS);
   const mateKeys=[...new Set(mates.map((m)=>m.crop as string))];
   const pct=Math.round(COMPANION_BONUS_PER_NEIGHBOUR*Math.min(2,mates.length)*100);
   if(mates.length)chips.push([CROPS[mateKeys[0]].sprite,
@@ -61,7 +64,7 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
   else if((c.companions||[])[0]){const mateKey=c.companions[0];
    chips.push([CROPS[mateKey].sprite,'Likes beside '+CROPS[mateKey].name+
     ' \u00b7 +'+Math.round(COMPANION_BONUS_PER_NEIGHBOUR*100)+'% faster',0])}}
- chips.push([ctx.conditionMet(cell)?'flowers':'sakura_sprout',
+ if(!mysteryHidden)chips.push([ctx.conditionMet(cell)?'flowers':'sakura_sprout',
   COND_SHORT[c.cond]+(ctx.conditionMet(cell)?' \u2713 +15%':''),ctx.conditionMet(cell)?1:0]);
  if(bb.total)chips.push(['coin',bb.parts.length===1
   ?'Bonus \u00b7 '+bb.parts[0][0]+' +'+bb.parts[0][1]+'%'
@@ -73,15 +76,15 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
  if(cell.pest)chips.push([ctx.PESTS[cell.pest].sprite,
   ctx.PESTS[cell.pest].name+' \u00b7 water \u00b7 '+
   ctx.PESTS[cell.pest].fix.charAt(0).toLowerCase()+ctx.PESTS[cell.pest].fix.slice(1),0]);
- const attCfg=ctx.attractionForCrop(cell.crop)[0];
+ if(!mysteryHidden){const attCfg=ctx.attractionForCrop(cell.crop)[0];
  if(attCfg)chips.push(['animal_'+attCfg.kind+'_idle',
-  ctx.animalMeterText(attCfg,ctx.animalAttraction(attCfg)),0]);
+  ctx.animalMeterText(attCfg,ctx.animalAttraction(attCfg)),0]);}
  const pestChip=chips.findIndex((ch?: any)=>/water \u00b7/.test(ch[1]));
  if(pestChip>0)chips.unshift(chips.splice(pestChip,1)[0]);
  const shownChips=chips.slice(0,5);
  (document.getElementById('plantChips') as any).innerHTML=shownChips.map((ch?: any)=>
   '<span class="chip'+(ch[2]?' good':'')+(/beside/.test(ch[1])?' companion':'')+'">'+iconHTML(ch[0],20,true)+ch[1]+'</span>').join('');
- {const label=displayName(cell.crop)+', '+shownChips.map((ch?: any)=>ch[1]).join(', ');
+ {const label=(mysteryHidden?'Mystery seed':displayName(cell.crop))+', '+shownChips.map((ch?: any)=>ch[1]).join(', ');
   const sheetEl=document.getElementById('plantSheet') as any;
   if(sheetEl.getAttribute('aria-label')!==label)sheetEl.setAttribute('aria-label',label)}
  const pill=(document.getElementById('plantStatus') as any);
@@ -194,7 +197,7 @@ ctx.waterCellInner = function waterCellInner(cell?: any,silent?: any,atContact?:
  cell.watered=true;cell.wateredAt=Date.now();
  cell.ripeAt=Date.now()+Math.max(3000,(cell.ripeAt-Date.now())*.55);
  if(!ctx.bulkBoy){const p=cellCentre(cell);ctx.burst(p[0],p[1]-20,0x7ec8e3,9,false);
-  if(!silent)ctx.actionToast('watered',1,0,CROPS[cell.crop].name+' watered');
+  if(!silent)ctx.actionToast('watered',1,0,(cell.mystery&&cell.stage==='sprout'?'Mystery seed':CROPS[cell.crop].name)+' watered');
   ctx.save();ctx.syncModeUI();ctx.draw()}return true};
 }
 

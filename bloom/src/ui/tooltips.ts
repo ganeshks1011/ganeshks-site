@@ -88,6 +88,9 @@ export const TIPS: Tip[] = [
     title: "Send seed", body: "Send a free seed to a friend." },
   { id: "home-screen", selector: "#installBtn", icon: "svg:phone",
     title: "Add to phone", body: "Add Bloom to your home screen." },
+  { id: "mystery-plant", selector: "#mysteryPlantBtn",
+    icon: "sakura_sprout", title: "Mystery seed",
+    body: "Plant the packet. See what grows. It waits for you." },
   { id: "level-seals", selector: ".sealRow", icon: "sakura_pink",
     title: "Level goals", body: "Plots, plant kinds, water kinds, animals." },
 ];

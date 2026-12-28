@@ -1,7 +1,7 @@
 import { cellCentre, CROP_BASE_Y } from "../../geometry";
 import { seeded } from "../../core/format";
 import { harvestsLeft, isPerennial } from "../../plants/catalog";
-import { variantTint } from "../../systems/index";
+import { mysteryReveal, variantTint } from "../../systems/index";
 import type { Cell, CropDef } from "../../types";
 import { EntityViewBase } from "../../core/base";
 import { PIXI } from "../pixi";
@@ -41,35 +41,104 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
   view.position.set(cx, cy);
   view.zIndex = cy + 24;
   const makeSprite = deps.makeSprite;
+  const reveal = cell.mystery ? mysteryReveal(cell.stage) : "known";
   if (cell.stage === "sprout") {
     const sd = seeded(cell.col * 31 + cell.row * 17);
     // Before watering a sown plot must not read ripe: no crop sprite
     // at all, only the tinted sprout below. After watering a small
     // green-tinted mini hints identity without fruit/flower colour.
-    if (cell.watered) {
+    // Mystery sprout (PR-183): fully generic, no identity hint.
+    if (cell.watered && reveal !== "hidden") {
       const mini = makeSprite(crop.sprite, 15 + sd * 5);
       mini.alpha = .5; mini.tint = 0x9fc47a; mini.x = 0; mini.y = CROP_BASE_Y;
       if (sd > .5) mini.scale.x *= -1;
       view.addChild(mini);
     }
-    const sprout = makeSprite("sakura_sprout", 19 + sd * 11);
+    const sprout = makeSprite("sakura_sprout",
+      reveal === "hidden" ? 30 : 19 + sd * 11);
     sprout.x = 0; sprout.y = CROP_BASE_Y;
-    sprout.tint = ({ fruit: 0xcde8a8, flower: 0xf6d3e0, veg: 0xa8d47a, herb: 0x8fd8b0,
+    sprout.tint = reveal === "hidden" ? 0xbfe3a0
+      : ({ fruit: 0xcde8a8, flower: 0xf6d3e0, veg: 0xa8d47a, herb: 0x8fd8b0,
       legume: 0xe0eab0, tree: 0xb0cc90, water: 0xa8dce8, grain: 0xe8dda8 } as Record<string, number>)[crop.family] || 0xffffff;
     if (sd <= .5) sprout.scale.x *= -1;
     view.addChild(sprout);
+    // Mystery sprout marker: tiny cream garden tag in the soil,
+    // so the plot is findable without giving anything away.
+    if (reveal === "hidden") {
+      // One marker only: the soil tag. No floating bubble (the
+      // badge belongs to the young stage, then nothing at ripe).
+      const tag = new PIXI.Graphics();
+      tag.ellipse(0, CROP_BASE_Y + 2, 17, 6)
+        .fill({ color: 0xd9c49a, alpha: .55 });
+      tag.moveTo(15, CROP_BASE_Y + 4).lineTo(17, CROP_BASE_Y - 10)
+        .stroke({ width: 2.6, color: 0x5d4028 });
+      tag.roundRect(7, CROP_BASE_Y - 24, 20, 14, 2).fill(0xfff3d6)
+        .stroke({ width: 2, color: 0x5d4028 });
+      view.addChild(tag);
+      const tagQ = new PIXI.Text({
+        text: "?",
+        style: { fontFamily: "system-ui", fontSize: 11,
+          fontWeight: "900", fill: 0x5d4028 },
+      });
+      tagQ.anchor.set(.5);
+      tagQ.position.set(17, CROP_BASE_Y - 17);
+      view.addChild(tagQ);
+    }
   } else if (cell.stage === "young") {
     const sd = seeded(cell.col * 13 + cell.row * 29);
     const sp = makeSprite(crop.sprite, 38 + sd * 10);
     sp.x = 0; sp.y = CROP_BASE_Y; sp.alpha = .92; sp.tint = 0xdcebc8;
     if (sd > .5) sp.scale.x *= -1;
     applyCropTint(sp, cell, crop);
-    view.addChild(sp);
+    if (reveal === "hint") {
+      // Mystery young (PR-183): generic leaves + closed buds in
+      // the crop's colour. No open petals, no ripe silhouette:
+      // a hint, never the answer. Name waits in the plant sheet.
+      const leaves = makeSprite("sakura_sprout", 40);
+      leaves.x = 0; leaves.y = CROP_BASE_Y; leaves.tint = 0x9fc47a;
+      view.addChild(leaves);
+      const leafBase = makeSprite("sakura_sprout", 30);
+      leafBase.x = -12; leafBase.y = CROP_BASE_Y + 2;
+      leafBase.tint = 0x8fbc6a; leafBase.scale.x *= -1;
+      view.addChild(leafBase);
+      // Buds stay pale green-cream: hue is part of the reveal.
+      const budColour = 0xcfe0ae;
+      const buds = new PIXI.Graphics();
+      for (const [bx, by, r] of [[-11, -26, 6], [2, -34, 7.5],
+          [13, -24, 5.5]] as const) {
+        buds.moveTo(bx * .4, CROP_BASE_Y - 4)
+          .lineTo(bx, by + r)
+          .stroke({ width: 2.2, color: 0x5d7742 });
+        // Round closed bud: no species silhouette, no colour
+        // promise (a pointed white bud reads as a tulip).
+        buds.ellipse(bx, by, r * .82, r).fill(budColour)
+          .stroke({ width: 1.6, color: 0x5d7742, alpha: .85 });
+        buds.poly([bx - r * .85, by + r * .35, bx + r * .85,
+          by + r * .35, bx, by + r * 1.3]).fill(0x6e9a4e)
+          .stroke({ width: 1.3, color: 0x46632f, alpha: .9 });
+        buds.ellipse(bx - r * .22, by - r * .35, r * .26, r * .5)
+          .fill({ color: 0xffffff, alpha: .5 });
+      }
+      view.addChild(buds);
+      const badge = new PIXI.Graphics();
+      badge.circle(0, -56, 9).fill(0xfff3d6)
+        .stroke({ width: 2, color: 0x8a5a2a });
+      view.addChild(badge);
+      const q = new PIXI.Text({
+        text: "?",
+        style: { fontFamily: "system-ui", fontSize: 13,
+          fontWeight: "900", fill: 0x8a5a2a },
+      });
+      q.anchor.set(.5); q.position.set(0, -56);
+      view.addChild(q);
+    } else {
+      view.addChild(sp);
+    }
     const ring = new PIXI.Graphics();
     ring.position.set(-29, 13); ring.scale.set(.8);
     view.addChild(ring);
     deps.onProgressRing(ring, cell);
-    deps.onAnim({ sp, baseY: CROP_BASE_Y, phase: cell.col * 1.7 + cell.row, spark: null, glow: null });
+    if (reveal !== "hint") deps.onAnim({ sp, baseY: CROP_BASE_Y, phase: cell.col * 1.7 + cell.row, spark: null, glow: null });
   } else if (cell.stage === "resting") {
     const sp = makeSprite(crop.sprite, 44);
     sp.y = CROP_BASE_Y; sp.alpha = .55; sp.tint = 0xb8c4a8;

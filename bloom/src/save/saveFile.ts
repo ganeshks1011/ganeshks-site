@@ -15,7 +15,7 @@ ctx.doInstall = async function doInstall(){ctx.requestPersistentStorage();
  if(ctx.installPrompt){ctx.installPrompt.prompt();const r=await ctx.installPrompt.userChoice;
   if(r.outcome==='accepted')ctx.toast('Saved','torii');
   ctx.installPrompt=null;ctx.closeSheets();return}
- {const note=document.getElementById('menuNote');if(note){document.getElementById('installBtn')?.after(note);note.textContent='Tap Share, then Add to Home Screen.';{const sheet=note.closest<HTMLElement>('.sheet');if(sheet)sheet.scrollTo({top:Math.max(0,note.offsetTop-sheet.clientHeight+120),behavior:'smooth'})}}const ih=(document.getElementById('installHint') as any);if(ih)ih.textContent='Tap Share, then Add to Home Screen.';ctx.toast('Share \u2192 Add to Home Screen','torii',null,{priority:'high'})}};
+ ctx.openSheet('installSheet')};
 ctx.copyBackup = async function copyBackup(){(document.getElementById('menuNote') as any).textContent='';
  const hash=await ctx.encodeBackupHash();
  trackSafely('backup_link',{compressed:hash.startsWith('#b='),url_length:hash.length});
@@ -157,9 +157,7 @@ export function initSaveFile(ctx: BloomContext): BloomModule {
 addClearDataWarning("menuSheet");
 addClearDataWarning("loadSheet");
 (document.getElementById('installBtn') as any).onclick=ctx.doInstall;
-(document.getElementById('installNowBtn') as any).onclick=ctx.doInstall;
 (document.getElementById('backupBtn') as any).onclick=ctx.copyBackup;
-(document.getElementById('installBackupBtn') as any).onclick=ctx.copyBackup;
 ctx.pendingLoad = null;
 (document.getElementById('saveFileBtn') as any).onclick=ctx.downloadSaveFile;
 (document.getElementById('loadFileBtn') as any).onclick=ctx.openLoadSheet;

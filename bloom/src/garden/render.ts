@@ -156,6 +156,7 @@ ctx._nameSignWidthCache = {name:null,w:168};
 ctx.nameSignWorld = null;
 ctx.buySignWorld = null;
 ctx.nameSignScale = 1;
+ctx.postboxWorld = null;
 ctx.buySignScale = 1;
 ctx._signWidthCache = {label:null,w:96};
   return { destroy: () => ctx.destroyListeners("garden/render") };

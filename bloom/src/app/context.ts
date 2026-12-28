@@ -15,7 +15,7 @@ import type {
   GardenEntry, GardenRepository, GardenStore, SaveRecovery,
 } from "../save/repository";
 import type { SaveError } from "../save/schema";
-import type { BeeFlight, DigSpot } from "../systems/index";
+import type { BeeFlight, DigSpot, MysteryPacket } from "../systems/index";
 
 declare global {
   interface Window {
@@ -141,6 +141,17 @@ export interface BloomContext {
   };
   checkDigSpot: (now?: number) => void;
   tapDigSpot: () => boolean;
+  checkMysterySeed: (now?: number) => void;
+  tapPostbox: () => boolean;
+  openMysterySheet: () => void;
+  plantMysterySeed: () => boolean;
+  postboxWorld: { x: number; y: number } | null;
+  mysterySeedState: () => {
+    packet: MysteryPacket | null;
+    mysteryCount: number;
+    planting: boolean;
+    postbox: { x: number; y: number } | null;
+  };
   digSpotState: () => {
     spot: DigSpot | null;
     digCount: number;

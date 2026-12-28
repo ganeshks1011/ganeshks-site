@@ -460,3 +460,49 @@ describe("P1 batch A gaps (PR-030/033/035)", () => {
     expect([spot.speed, runtime.gait - gaitBefore]).toEqual([0, 0]);
   });
 });
+
+describe("bump and turn (Ganesh 2026-12-28)", () => {
+  const signRects = buildSignRects({
+    frontierPos: [200, 520], buySignWorld: [200, 544],
+    nameSignWorld: [80, 560], nameSignPos: [80, 560],
+    signWidth: 110, nameSignWidth: 150,
+  });
+  const plot = { x: 200, y: 200, rx: 50, ry: 25, kind: "plot" as const };
+  function runBumpSim() {
+    const cfg = animal("dog");
+    const runtime = createAnimalRuntime(cfg, NOW);
+    runtime.smooth = { x: 110, y: 200 };
+    const spots = [];
+    for (let step = 0; step < 375; step++) {
+      const now = NOW + step * 16;
+      spots.push(stepAnimalSpot(cfg, runtime, now, false, {
+        bounds: BOUNDS, decor: [], pondDecor: null, boy: null,
+        attraction: attraction("dog", plots(9)), runtime, now,
+        digSpot: { x: 300, y: 200 },
+        resolve: (body, pos, peers) => resolveAnimalPos(body, pos, {
+          obstacles: [plot], signRects, bounds: BOUNDS, boy: null, peers,
+        }),
+      }));
+    }
+    return spots;
+  }
+  test("animal never walks over the obstacle it bumps", () => {
+    const hits = runBumpSim()
+      .filter((spot) => hitsEllipse(animal("dog"), spot.x, spot.y, plot));
+    expect(hits.length).toBe(0);
+  });
+  test("animal turns and heads away after the bump", () => {
+    const spots = runBumpSim();
+    const contact = spots.findIndex((spot) => spot.x > 125);
+    const after = spots.slice(contact, contact + 90);
+    expect(Math.min(...after.map((spot) => spot.x)))
+      .toBeLessThan(spots[contact].x - 12);
+  });
+  test("animal does not stay stuck against the obstacle", () => {
+    const spots = runBumpSim();
+    const tail = spots.slice(-120);
+    const spread = Math.max(...tail.map((spot) => spot.x))
+      - Math.min(...tail.map((spot) => spot.x));
+    expect(spread).toBeGreaterThan(20);
+  });
+});

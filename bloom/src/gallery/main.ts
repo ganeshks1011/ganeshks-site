@@ -16,6 +16,7 @@ import { createWaterPlot } from "../garden/components/WaterPlot";
 import { createCompanionHearts } from "../garden/components/CompanionHearts";
 import { createBeeView } from "../garden/components/BeeView";
 import { createDigSpotView } from "../garden/components/DigSpotView";
+import { createPostboxView, drawMysteryPacket, mysteryQuestion } from "../garden/components/PostboxView";
 import { DIG_DECOR } from "../systems/digSpots";
 import { createDecorSprite } from "../garden/components/DecorSprite";
 import {
@@ -489,6 +490,54 @@ async function buildDigSpot(): Promise<void> {
   });
 }
 
+async function buildMysteryPostbox(): Promise<void> {
+  const section = card("Mystery Seed Postbox", "mystery-postbox");
+  const app = await makeCanvas(section, 382, 340, "mystery-postbox");
+  const boxes: Array<ReturnType<typeof createPostboxView>> = [];
+  const states = [
+    ["empty postbox", false], ["packet waiting", true],
+  ] as const;
+  states.forEach(([name, waiting], i) => {
+    const x = 64 + i * 118;
+    const box = createPostboxView({ x, y: 118, waiting,
+      reducedMotion: reduced });
+    app.stage.addChild(box.view);
+    boxes.push(box);
+    app.stage.addChild(label(name, x, 142, 10));
+  });
+  // Sheet packet at sheet size: "?" only, never a plant name.
+  const sheetG = new PIXI.Graphics();
+  drawMysteryPacket(sheetG, 322, 74, 1.7, -.05);
+  app.stage.addChild(sheetG);
+  app.stage.addChild(mysteryQuestion(322, 82, 40));
+  app.stage.addChild(label("packet (sheet)", 322, 142, 10));
+  // Reveal: generic sprout, hinted young, full ripe.
+  const centre = cellCentre({ col: 0, row: 0 });
+  const reveal = [
+    ["sprout — hidden", "sprout"], ["young — hint", "young"],
+    ["ripe — known", "ripe"],
+  ] as const;
+  reveal.forEach(([name, stage], i) => {
+    const x = 64 + i * 127;
+    const cell = makeCell("kosumosu", stage, true);
+    cell.mystery = true;
+    for (const view of [
+      createSoilPlot({ cell, type: "soil", selected: false,
+        sowHighlight: "none", fresh: false }, spriteMaker).view,
+      createCropSprite({ cell, crop: CROPS.kosumosu, selected: false },
+        { makeSprite: spriteMaker, onAnim: () => {},
+          onProgressRing: () => {}, onDroplet: () => {} }).view,
+    ]) {
+      view.position.set(view.position.x + x - centre[0],
+        view.position.y + 238 - centre[1]);
+      app.stage.addChild(view);
+    }
+    app.stage.addChild(label(name, x, 282, 10));
+  });
+  app.stage.addChild(label("Tap the postbox", 191, 316, 10));
+  animate((t) => boxes.forEach((box) => box.tick(t)));
+}
+
 async function buildStateStrip(): Promise<void> {
   const key = params.get("crop") && CROPS[params.get("crop")!] ? params.get("crop")! : "ichigo";
   const section = card(`Animated state strip · ${displayName(key)}`, "state-strip");
@@ -756,6 +805,19 @@ async function buildCharacters(): Promise<void> {
   });
 }
 
+// Many gallery canvases share the browser WebGL context budget;
+// a lost context must not crash rendering the rest.
+function renderGalleryApps(): void {
+  for (const app of galleryApps) {
+    try {
+      const gl = (app.renderer as unknown as {
+        gl?: WebGLRenderingContext }).gl;
+      if (gl?.isContextLost()) continue;
+      app.renderer.render(app.stage);
+    } catch { /* lost context: skip this card */ }
+  }
+}
+
 async function boot(): Promise<void> {
   buildUICards({ card, row, note, animate, log, reduced });
   await Assets.init({ manifest: "manifest.json", basePath: "assets/" });
@@ -772,6 +834,7 @@ async function boot(): Promise<void> {
   await buildCompanions(); // early: new-feature section must not bury under plant sheets
   await buildBeePollen();
   await buildDigSpot();
+  await buildMysteryPostbox();
   await buildGardenComponents();
   await buildStateStrip();
   await buildPlantCategories();
@@ -785,9 +848,9 @@ async function boot(): Promise<void> {
     ready: true, reduced, audit, states: STATES,
     plants: Object.keys(CROPS), groups: PLANT_GROUPS.map(([group]) => group),
     setTime: (t: number) => { manualClock = true; runClock(t);
-      for (const app of galleryApps) app.renderer.render(app.stage); },
+      renderGalleryApps(); },
     pause: () => { for (const app of galleryApps) app.ticker.stop(); },
-    renderAll: () => { for (const app of galleryApps) app.renderer.render(app.stage); },
+    renderAll: () => { renderGalleryApps(); },
   };
   runClock(clockMs);
 }

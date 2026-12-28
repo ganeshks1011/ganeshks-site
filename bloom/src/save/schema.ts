@@ -7,7 +7,7 @@ import { CROPS } from "../plants/catalog";
 import { FRONTIER, freshState, sanitizeGardenName } from "../state/land";
 import type { Cell, CellType, SaveState, Stage } from "../types";
 import { digDecorDef } from "../systems/index";
-import type { DigSpot } from "../systems/index";
+import type { DigSpot, MysteryPacket } from "../systems/index";
 
 export const SAVE_SCHEMA_VERSION = 3;
 export const MAX_SAVE_CELLS = 1000;
@@ -66,6 +66,7 @@ function validateCell(raw: unknown, seen: Set<string>): Cell | null {
     : crop ? "young" : "empty";
   const cell: Cell = { ...raw, col, row, crop, stage };
   if (cell.variant !== true) delete cell.variant;
+  if (cell.mystery !== true) delete cell.mystery;
   if (cell.type && !CELL_TYPES.includes(cell.type)) cell.type = "soil";
   for (const field of ["plantedAt", "ripeAt", "freshUntil"] as const) {
     const value = cell[field];
@@ -174,6 +175,23 @@ function validDigSpot(raw: unknown): DigSpot | null {
   };
 }
 
+/** A waiting mystery packet, or null when the shape is unusable.
+ *  Contents must be a known soil plant, so a crafted save can
+ *  never plant a pond crop in soil or leak a fake packet. */
+function validMysteryPacket(raw: unknown): MysteryPacket | null {
+  if (!isRecord(raw)) return null;
+  const plantId = raw.plantId;
+  if (typeof plantId !== "string" || !CROPS[plantId]
+    || CROPS[plantId].special || CROPS[plantId].needs) return null;
+  const offeredAt = Number(raw.offeredAt);
+  return {
+    id: typeof raw.id === "string" && raw.id.length <= 64
+      ? raw.id : "mystery-0",
+    plantId,
+    offeredAt: Number.isFinite(offeredAt) ? offeredAt : 0,
+  };
+}
+
 /** Fill defaults and drop legacy fields; safe on already-valid state. */
 export function normalizeSaveState(state: SaveState): SaveState {
   state.schemaVersion = SAVE_SCHEMA_VERSION;
@@ -234,6 +252,18 @@ export function normalizeSaveState(state: SaveState): SaveState {
     .slice(0, DIG_DECOR_CAP)
     .map((item) => ({ id: item.id, x: Number(item.x), y: Number(item.y) }));
   state.digSpot = validDigSpot(state.digSpot);
+  // Mystery Seed Postbox (PR-183): old saves default no packet /
+  // none planted; a malformed packet is dropped, never a crash.
+  // Per-garden by construction: it lives in this garden's save.
+  state.mysteryCount = Math.max(0,
+    Math.floor(finiteOr(state.mysteryCount, 0)));
+  state.mysteryPacket = validMysteryPacket(state.mysteryPacket);
+  if (!Number.isFinite(Number(state.mysteryLastPlantedAt))
+    || Number(state.mysteryLastPlantedAt) <= 0) {
+    delete state.mysteryLastPlantedAt;
+  } else {
+    state.mysteryLastPlantedAt = Number(state.mysteryLastPlantedAt);
+  }
   state.giftSeen = stringList(state.giftSeen, 200);
   if (state.pollenSeen !== undefined) {
     state.pollenSeen = stringList(state.pollenSeen, 200);
@@ -253,7 +283,7 @@ export function normalizeSaveState(state: SaveState): SaveState {
   state.goal.done = state.goal.done === true;
   for (const cell of state.cells) {
     // A keepsake variant never counts toward unlocks (PR-181).
-    if (cell.crop && !cell.variant
+    if (cell.crop && !cell.variant && !cell.mystery
       && !state.grownEver.includes(cell.crop)) {
       state.grownEver.push(cell.crop);
     }

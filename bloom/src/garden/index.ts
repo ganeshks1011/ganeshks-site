@@ -23,6 +23,8 @@ export {
 export { BeeView, createBeeView, drawBee } from "./components/BeeView";
 export type { BeeViewProps } from "./components/BeeView";
 export { DigSpotView, createDigSpotView, drawDigSpot } from "./components/DigSpotView";
+export { PostboxView, createPostboxView, drawPostbox, drawMysteryPacket, mysteryQuestion } from "./components/PostboxView";
+export type { PostboxViewProps } from "./components/PostboxView";
 export type { DigSpotViewProps } from "./components/DigSpotView";
 export { registerCamera, initCamera } from "./camera";
 export { registerGardenRender, initGardenRender } from "./render";

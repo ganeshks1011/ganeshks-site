@@ -452,3 +452,42 @@ describe("dog sniff dig migration (PR-182)", () => {
     expect(loaded.digDecor).toEqual([{ id: "pebble-pile", x: 3, y: 4 }]);
   });
 });
+
+describe("mystery seed postbox migration (PR-183)", () => {
+  test("old save without mystery fields defaults null and 0", () => {
+    const legacy = { ...freshState() } as Record<string, unknown>;
+    delete legacy.mysteryPacket; delete legacy.mysteryCount;
+    const state = migrateSaveState(legacy);
+    expect(state.mysteryPacket).toBeNull();
+    expect(state.mysteryCount).toBe(0);
+  });
+  test("waiting packet round-trips unchanged (no reroll)", () => {
+    const packet = { id: "mystery-1", plantId: "kosumosu",
+      offeredAt: 123456 };
+    const loaded = migrateSaveState({ ...freshState(),
+      mysteryPacket: packet, mysteryCount: 1,
+      mysteryLastPlantedAt: 999 });
+    expect(loaded.mysteryPacket).toEqual(packet);
+  });
+  test("malformed or habitat packet is dropped, garden intact", () => {
+    const loaded = migrateSaveState({ ...freshState(),
+      mysteryPacket: { id: "x", plantId: "lotus", offeredAt: 1 } });
+    expect(loaded.mysteryPacket).toBeNull();
+  });
+  test("packet is per-garden: one garden never leaks to another", () => {
+    const a = migrateSaveState({ ...freshState(),
+      mysteryPacket: { id: "mystery-0", plantId: "ichigo",
+        offeredAt: 1 }, mysteryCount: 0 });
+    const b = migrateSaveState(freshState());
+    expect(a.mysteryPacket?.plantId).toBe("ichigo");
+    expect(b.mysteryPacket).toBeNull();
+  });
+  test("mystery sprout does not count as grown before reveal", () => {
+    const state = freshState();
+    state.cells[5] = { col: 2, row: 1, crop: "kosumosu",
+      stage: "sprout", mystery: true };
+    state.grownEver = [];
+    expect(migrateSaveState(state).grownEver)
+      .not.toContain("kosumosu");
+  });
+});
