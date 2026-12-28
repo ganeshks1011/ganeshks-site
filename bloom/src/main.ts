@@ -10,6 +10,7 @@ import type { BloomContext, BloomModule } from "./app/context";
 import { registerViewport, initViewport } from "./app/viewport";
 import { registerProgression, initProgression } from "./game/progression";
 import { registerSaveStore, initSaveStore } from "./save/store";
+import { LocalStorageAdapter, prepareGardenStorage } from "./save/index";
 import { registerMarketSheet, initMarketSheet } from "./ui/marketSheet";
 import { registerModeHud, initModeHud } from "./ui/modeHud";
 import { registerToastMusic, initToastMusic } from "./ui/toastMusic";
@@ -39,6 +40,14 @@ import { registerGardensUi, initGardensUi } from "./save/gardensUi";
 import { registerHashLinks, initHashLinks } from "./app/hashLinks";
 import { registerDebugSurface, initDebugSurface } from "./app/debugSurface";
 
+// OD-6: preload IndexedDB (one record per garden) before init so
+// GardenRepository can stay synchronous over the seeded cache.
+// Falls back to localStorage on any IndexedDB problem; the loader
+// stays up while this resolves (2s open timeout inside).
+const preparedStorage = await prepareGardenStorage(
+  new LocalStorageAdapter());
+(window as any).__bloomStorage = preparedStorage;
+
 const ctx = createBloomContext();
 const modules: BloomModule[] = [];
 const moduleNames: string[] = [];
@@ -55,7 +64,7 @@ function initModule(
 // Phase 1: register every module's functions (hoisting equivalent).
   registerViewport(ctx);
   registerProgression(ctx);
-  registerSaveStore(ctx);
+  registerSaveStore(ctx, preparedStorage);
   registerMarketSheet(ctx);
   registerModeHud(ctx);
   registerToastMusic(ctx);

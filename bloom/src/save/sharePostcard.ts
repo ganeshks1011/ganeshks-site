@@ -28,7 +28,7 @@ ctx.loadQrCode = function loadQrCode(){
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise((resolve?: any,reject?: any)=>{
   const sc=(document.createElement('script') as any);
-  sc.src='qr.js?v=b20261227-11';sc.async=true;
+  sc.src='qr.js?v=b20261227-13';sc.async=true;
   sc.onload=()=>{if(window.qrcode)resolve(window.qrcode);
    else{ctx.qrLoadPromise=null;sc.remove();reject(new Error('QR unavailable'))}};
   sc.onerror=()=>{ctx.qrLoadPromise=null;sc.remove();
@@ -122,12 +122,19 @@ ctx.postcard = function postcard(){
    g.beginPath();g.ellipse(seeded(i*17+4)*1080,seeded(i*17+9)*1010,7,4,seeded(i*3)*3,0,7);g.fill()}
   g.globalAlpha=1;
   const drawSprite=(name?: any,x?: any,y?: any,w?: any,flip?: any,alpha?: any)=>{
-   const f=frameOf(name);if(!f||f[0]<0||!ctx.atlasLoaded[f[0]])return false;
-   const dw=w*scale,dh=dw*f[4]/f[3];
+   // atlasLoaded is a boolean flag, not an image: draw from the Pixi
+   // texture's source resource + frame rect (drawImage(true) threw
+   // and failed the whole postcard).
+   const tex=ctx.TEX[name]||ctx.TEX['plant_'+name];
+   const resource=tex&&tex.source&&tex.source.resource;
+   const fr=tex&&tex.frame;
+   if(!resource||!fr)return false;
+   const dw=w*scale,dh=dw*fr.height/fr.width;
    g.save();if(alpha!=null)g.globalAlpha=alpha;
    g.translate(X(x),Y(y));if(flip)g.scale(-1,1);
    g.imageSmoothingEnabled=false;
-   g.drawImage(ctx.atlasLoaded[f[0]],f[1],f[2],f[3],f[4],-dw/2,-dh,dw,dh);
+   try{g.drawImage(resource,fr.x,fr.y,fr.width,fr.height,-dw/2,-dh,dw,dh)}
+   catch{g.restore();return false}
    g.restore();return true};
   const shadow=(x?: any,y?: any,rx?: any)=>{g.fillStyle='rgba(31,47,41,.28)';
    g.beginPath();g.ellipse(X(x),Y(y),rx*scale,rx*.28*scale,0,0,7);g.fill()};
@@ -141,12 +148,8 @@ ctx.postcard = function postcard(){
     '#'+(ctx.BIOME_SOIL[Math.min(cell.row,ctx.BIOME_SOIL.length-1)]||0x765039).toString(16).padStart(6,'0');
    g.fill();
    if(ct==='soil'||ct==='irrigation'){
-    const variant=['soil_a','soil_b','soil_c','soil_d']
-     [Math.floor(seeded(cell.col*7+cell.row*13)*4)%4];
-    const f=frameOf(variant);
-    if(f&&ctx.atlasLoaded[f[0]]){const dw=97*scale,dh=dw*f[4]/f[3];
-     g.imageSmoothingEnabled=false;
-     g.drawImage(ctx.atlasLoaded[f[0]],f[1],f[2],f[3],f[4],X(c[0])-dw/2,Y(c[1])-dh/2,dw,dh)}}
+    const variant=['soil_a','soil_b','soil_c','soil_d'][Math.floor(seeded(cell.col*7+cell.row*13)*4)%4];
+    drawSprite(variant,c[0],c[1]+24,97)}
    if(ct==='irrigation'){g.strokeStyle='#3d8ab5';g.lineWidth=11*scale;g.lineCap='round';
     g.beginPath();g.moveTo(X(pts[3][0]),Y(pts[3][1]));g.lineTo(X(pts[1][0]),Y(pts[1][1]));g.stroke();
     g.strokeStyle='#9fd4ee';g.lineWidth=4*scale;

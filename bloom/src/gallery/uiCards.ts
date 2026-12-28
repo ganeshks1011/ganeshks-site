@@ -144,10 +144,10 @@ export function buildUICards(deps: GalleryDeps): void {
   const menuCard = card("MenuGrid", "menu");
   const menu = createMenuGrid(
     { items: [
-      { id: "gardens", labelHTML: iconHTML("torii", 26) + "Gardens" },
-      { id: "postcard", labelHTML: iconHTML("sakura_sprout", 26) + "Postcard" },
-      { id: "music", labelHTML: iconHTML("lantern", 26) + "Music" },
-      { id: "save", labelHTML: iconHTML("signpost", 26) + "Save file" },
+      { id: "gardens", head: "Garden", labelHTML: iconHTML("torii", 26) + "Gardens" },
+      { id: "postcard", head: "Share", labelHTML: iconHTML("sakura_sprout", 26) + "Postcard" },
+      { id: "music", head: "Settings", labelHTML: iconHTML("lantern", 26) + "Music" },
+      { id: "save", head: "Save", labelHTML: iconHTML("signpost", 26) + "Save file" },
     ] },
     { onItem: (id) => log("Menu " + id) },
   );

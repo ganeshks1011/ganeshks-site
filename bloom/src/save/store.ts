@@ -12,11 +12,19 @@ import {
   newGardenId,
 } from "./repository";
 import type { GardenEntry, GardenStore, SaveRecovery } from "./repository";
+import { STORAGE_SUMMARY_KEY } from "./indexedDb";
+import type { PreparedGardenStorage } from "./indexedDb";
 import { SaveError, cloneSaveState, normalizeSaveState } from "./schema";
 
-export function registerSaveStore(ctx: BloomContext): void {
-  const repository = new GardenRepository(new LocalStorageAdapter());
+export function registerSaveStore(
+  ctx: BloomContext, prepared?: PreparedGardenStorage,
+): void {
+  const repository = new GardenRepository(
+    prepared ?? new LocalStorageAdapter());
   ctx.saveRepository = repository;
+  ctx.saveStorage = prepared ?? null;
+  ctx.saveStorageBackend = () => prepared?.backend ?? "localstorage";
+  ctx.flushSaveStorage = () => prepared?.flush() ?? Promise.resolve();
   ctx.saveRecovery = null;
   ctx.saveHealthy = true;
   let saveFailureShown = false;
@@ -136,6 +144,7 @@ export function registerSaveStore(ctx: BloomContext): void {
     ctx.saveRecovery = null;
     hideBanner("saveRecoveryBanner");
     ctx.save();
+    void ctx.saveStorage?.finalizeMigration(false);
     ctx.toast?.("Garden saved on this device.", "torii");
     return true;
   };
@@ -178,6 +187,10 @@ export function registerSaveStore(ctx: BloomContext): void {
       note.textContent = "";
     }
   }
+
+  // IndexedDB failure falls back to localStorage inside the adapter;
+  // the player still hears about it and can export (PR-058).
+  prepared?.setErrorHandler((error) => reportSaveError(error));
 
   function runStateMigrations(): void {
     // Each migration is idempotent; failures surface, never vanish.
@@ -334,11 +347,20 @@ export function registerSaveStore(ctx: BloomContext): void {
     return id;
   };
   ctx.listen(window, "storage", (event: StorageEvent) => {
-    if (event.key !== GARDENS_KEY || !event.newValue) return;
-    if (event.newValue === lastWrittenStore) return;
+    if (!event.newValue) return;
+    // IndexedDB writes surface cross-tab via the summary key;
+    // localStorage fallback writes surface via the gardens key.
+    const isSummary = event.key === STORAGE_SUMMARY_KEY;
+    if (!isSummary && event.key !== GARDENS_KEY) return;
+    if (isSummary && event.newValue === prepared?.lastSummaryText) return;
+    if (!isSummary && event.newValue === lastWrittenStore) return;
     externalChangeBlocked = true;
     ctx.saveHealthy = false;
     showExternalChangeBanner();
+  });
+  ctx.listen(window, "pagehide", () => { void ctx.flushSaveStorage(); });
+  ctx.listen(document, "visibilitychange", () => {
+    if (document.hidden) void ctx.flushSaveStorage();
   });
 }
 
@@ -368,6 +390,18 @@ export function initSaveStore(ctx: BloomContext): BloomModule {
   } else {
     ctx.save();
     if (result.recovery) ctx.showSaveRecovery();
+    // OD-6: legacy localStorage keys are removed only after the
+    // IndexedDB copy (one record per garden) reads back verified.
+    void ctx.saveStorage?.finalizeMigration(false)
+      .then((migrated: boolean) => {
+        if (migrated) {
+          console.info("[bloom] gardens stored in IndexedDB, "
+            + "one record per garden");
+        }
+      })
+      .catch((error: unknown) => {
+        console.error("[bloom] storage migration check failed", error);
+      });
   }
   return { destroy: () => ctx.destroyListeners("save/store") };
 }

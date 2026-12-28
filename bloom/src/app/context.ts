@@ -87,6 +87,9 @@ export interface BloomContext {
   gardenName: (...args: any[]) => any;
   S: SaveState;
   saveRepository: GardenRepository;
+  saveStorage: any;
+  saveStorageBackend: () => string;
+  flushSaveStorage: () => Promise<void>;
   saveLoadErrors: SaveError[];
   saveRecovery: SaveRecovery | null;
   commitSaveRecovery: () => boolean;

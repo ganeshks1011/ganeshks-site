@@ -1,11 +1,11 @@
-// GA4 safety boundary (PR-114): allowlisted events/params only, no
-// URL/hash/title/garden-name/save data can pass, consent + opt-out
-// gate sending, and the measurement id stays empty so nothing is
-// sent. The inline transport in index.html mirrors this allowlist
-// (keep both in sync); until an id is set, id='' means dark.
+// GA4 safety boundary (PR-114/122): allowlisted events/params only,
+// no URL/hash/title/garden-name/save data can pass. OD-2 decided
+// 2026-12-27: separate ganeshks.com property/stream (not codevu).
+// The inline transport in index.html mirrors this allowlist and ID
+// (keep both in sync); opt-out/GPC/dev gate sending there.
 import { track } from "../systems/analytics";
 
-export const GA_MEASUREMENT_ID = "";
+export const GA_MEASUREMENT_ID = "G-6DCMK9BP98";
 export const ANALYTICS_OPT_OUT_KEY = "bloom-analytics";
 
 export type AnalyticsConsent = "unknown" | "granted" | "denied";
@@ -118,7 +118,12 @@ export function resolveAnalyticsConsent(
   return stored;
 }
 
-/** Sending needs an id AND explicit consent; today id is empty. */
+/**
+ * Strict helper for explicit-consent contexts. The shipped menu
+ * model is opt-out (unknown = on, denied/GPC = off), enforced by
+ * the inline transport; this helper stays stricter for callers
+ * that need granted-only sending.
+ */
 export function canSendAnalytics(input: {
   measurementId: string;
   consent: AnalyticsConsent;
@@ -146,9 +151,8 @@ function browserConsent(): AnalyticsConsent {
 }
 
 /**
- * Track through the allowlist. Denied consent drops the event.
- * With GA_MEASUREMENT_ID empty the bridge only queues locally and
- * nothing leaves the device.
+ * Track through the allowlist. Denied consent (opt-out or GPC
+ * without explicit menu grant) drops the event before transport.
  */
 export function trackSafely(
   name: AnalyticsEventName,

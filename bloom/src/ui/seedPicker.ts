@@ -340,6 +340,21 @@ ctx.showPicker=function(){for(let i=1;i<=4;i++)ctx.loadAtlas(i);return ctx._show
  ctx.listen(ctx.picker, 'touchend',(e?: any)=>end(e.changedTouches[0].clientY),{passive:true});
  ctx.listen(ctx.picker, 'pointerdown',(e?: any)=>{if(e.pointerType!=='touch')start(e.clientY,e)});
  ctx.listen(ctx.picker, 'pointermove',(e?: any)=>{if(e.pointerType!=='touch')move(e.clientY)});
- ctx.listen(ctx.picker, 'pointerup',(e?: any)=>{if(e.pointerType!=='touch')end(e.clientY)})}
+ ctx.listen(ctx.picker, 'pointerup',(e?: any)=>{if(e.pointerType!=='touch')end(e.clientY)});
+ // Mouse/pen drag-scrolls the seed grid (touch scrolls natively);
+ // a drag past 8px suppresses the card click it ends on.
+ let gridDrag: {grid: HTMLElement; y: number; top: number; moved: boolean}|null=null;
+ ctx.listen(ctx.picker,'pointerdown',(e: PointerEvent)=>{if(e.pointerType==='touch')return;
+  const grid=(e.target as HTMLElement).closest('.pickerGrid') as HTMLElement|null;if(!grid)return;
+  gridDrag={grid,y:e.clientY,top:grid.scrollTop,moved:false}});
+ ctx.listen(ctx.picker,'pointermove',(e: PointerEvent)=>{if(!gridDrag)return;
+  const dy=e.clientY-gridDrag.y;
+  if(Math.abs(dy)>8){gridDrag.moved=true;gridDrag.grid.classList.add('dragging')}
+  if(gridDrag.moved)gridDrag.grid.scrollTop=gridDrag.top-dy});
+ const endGrid=()=>{if(!gridDrag)return;
+  if(gridDrag.moved)ctx.picker._suppressClick=Date.now();
+  gridDrag.grid.classList.remove('dragging');gridDrag=null};
+ ctx.listen(ctx.picker,'pointerup',endGrid);
+ ctx.listen(ctx.picker,'pointercancel',endGrid)}
   return { destroy: () => ctx.destroyListeners("ui/seedPicker") };
 }

@@ -174,12 +174,17 @@ describe("backup codec (PR-053)", () => {
 });
 
 describe("GA4 safety (PR-114)", () => {
-  test("measurement id is empty: nothing is sent", () => {
-    expect(GA_MEASUREMENT_ID).toBe("");
+  test("measurement id is the separate ganeshks.com stream", () => {
+    expect(GA_MEASUREMENT_ID).toBe("G-6DCMK9BP98");
   });
-  test("canSend is false with empty id even when granted", () => {
+  test("canSend is true with id and granted consent", () => {
     expect(canSendAnalytics({
       measurementId: GA_MEASUREMENT_ID, consent: "granted", dev: false,
+    })).toBe(true);
+  });
+  test("canSend is false in dev even when granted", () => {
+    expect(canSendAnalytics({
+      measurementId: GA_MEASUREMENT_ID, consent: "granted", dev: true,
     })).toBe(false);
   });
   test("canSend requires explicit consent", () => {
@@ -227,6 +232,14 @@ describe("GA4 safety (PR-114)", () => {
     const storage = new MemoryStorageAdapter();
     storage.set("bloom-analytics", "off");
     expect(readAnalyticsConsent(storage)).toBe("denied");
+  });
+  test("GPC denies unless menu explicitly granted", () => {
+    const storage = new MemoryStorageAdapter();
+    expect(resolveAnalyticsConsent(storage, true)).toBe("denied");
+    storage.set("bloom-analytics", "on");
+    expect(resolveAnalyticsConsent(storage, true)).toBe("granted");
+    storage.set("bloom-analytics", "off");
+    expect(resolveAnalyticsConsent(storage, false)).toBe("denied");
   });
   test("consent write round-trips through the opt-out key", () => {
     const storage = new MemoryStorageAdapter();

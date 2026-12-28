@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261227-11"><link rel="manifest" href="manifest.webmanifest?v=b20261227-11"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261227-13"><link rel="manifest" href="manifest.webmanifest?v=b20261227-13"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom: a small garden</title>
 <meta name="description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki. No account. Miss a day and nothing is lost.">
 <link rel="canonical" href="https://ganeshks.com/bloom/">
@@ -17,40 +17,45 @@
 <meta name="twitter:title" content="Bloom: a small garden">
 <meta name="twitter:description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki.">
 <meta name="twitter:image" content="https://ganeshks.com/bloom/og-image.jpg">
-<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261227-11">
+<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261227-13">
 <script>
 // Smart load: read the save before anything else; only the plant sprite
 // tiers this garden actually shows (visible crops + current seed) are critical.
 (function(){var T=[["ajisai","ichigo","kabocha","wildflower","sakura_pink","hanamizuki","edamame","tsutsuji","satsuki","kiku","shiso","himawari","kosumosu","asagao","fujibakama","lotus","higanbana","mikan","suisen","rice","tulip_jp","lily_yuri","iris_hanashobu","suiren"],["yuzu","gama","ashi","kaki","mizuna","komatsuna","tsubaki","hourensou","daikon","ninjin","gobou","momiji","satsumaimo","jagaimo","tamanegi","ninniku","tea","negi","nira","nasu","kyuri","moonflower","tomato_jp","piman"],["tougarashi","okra","bamboo_crop","goya","renkon","kuwai","makomo","azuki","sakura_crop","soramame","ingen","endou","myouga","pine","shouga","wasabi","mitsuba","aojiso","fuji","akajiso","sansho","yomogi","biwa","golden_ichigo"],["nashi","ringo","momo","sakuranbo","ume","budou","ichijiku","zakuro","sudachi","kabosu","amanatsu","ginkgo","keyaki","kusu","rainbow_ajisai","sugi","hinoki","matsu","take_shoot","wisteria_white","botan","shakuyaku","rindou","kikyou"]];
 var need={0:1};
-try{var store=JSON.parse(localStorage.getItem('bloom-gardens-v1'));var sv=store&&store.gardens&&(store.gardens.find(function(g){return g.id===store.activeId})||store.gardens[0]);sv=sv&&(sv.state||sv);
-var crops=[];if(sv&&sv.cells)sv.cells.forEach(function(c){if(c.crop)crops.push(c.crop)});
-if(sv&&sv.currentSeed)crops.push(sv.currentSeed);
+try{var summary=JSON.parse(localStorage.getItem('bloom-storage-v1'));var crops=(summary&&summary.crops)||[];
+if(!crops.length){var store=JSON.parse(localStorage.getItem('bloom-gardens-v1'));var sv=store&&store.gardens&&(store.gardens.find(function(g){return g.id===store.activeId})||store.gardens[0]);sv=sv&&(sv.state||sv);
+if(sv&&sv.cells)sv.cells.forEach(function(c){if(c.crop)crops.push(c.crop)});
+if(sv&&sv.currentSeed)crops.push(sv.currentSeed)}
 if(location.hash.indexOf('#gift=')===0)crops.push(location.hash.slice(6).split('.')[0]);
 crops.forEach(function(k){for(var i=0;i<4;i++)if(T[i].indexOf(k)>=0)need[i]=1})}catch(e){}
 window.__needTiers=Object.keys(need).map(Number)})();
 </script>
 <script>
 /* BLOOM analytics (GA4). No PII, no save data, no garden contents.
-   Set GA_MEASUREMENT_ID to a ganeshks.com web-stream ID to go live.
-   Empty = events queue locally only (debug), nothing is sent.
-   Existing codevu property G-DXCK509X76 is a different site/property;
-   do not reuse it here without deciding to merge reporting. */
+   OD-2 decided 2026-12-27: separate ganeshks.com property/stream
+   below (not the codevu property). Menu opt-out, GPC (unless the
+   menu was explicitly turned on) and dev-fast all stop sending. */
 (function(){
-var GA_MEASUREMENT_ID='';
+var GA_MEASUREMENT_ID='G-6DCMK9BP98';
 var debug=/[?&]ga_debug=1/.test(location.search);
 /* Dev fast-growth only via explicit ?dev=fast or local flag; excluded from analytics */
 var BLOOM_DEV=false;try{BLOOM_DEV=/[?&]dev=fast/.test(location.search)||localStorage.getItem('bloom-dev')==='1'}catch(e){}
 window.__bloomDev=BLOOM_DEV;
-var optedOut=false;try{optedOut=localStorage.getItem('bloom-analytics')==='off'}catch(e){}
-var queue=[];try{queue=JSON.parse(localStorage.getItem('bloom-ga-queue')||'[]');if(!Array.isArray(queue))queue=[];queue=queue.slice(-200)}catch(e){queue=[]}
+var storedConsent=null;try{storedConsent=localStorage.getItem('bloom-analytics')}catch(e){}
+var gpc=navigator.globalPrivacyControl===true;
+var optedOut=storedConsent==='off'||(gpc&&storedConsent!=='on');
+var queue=[];try{queue=JSON.parse(localStorage.getItem('bloom-ga-queue')||'[]');if(!Array.isArray(queue))queue=[];
+ var cutoff=Date.now()-72*60*60*1000;
+ queue=queue.filter(function(ev){return ev&&typeof ev.at==='number'&&ev.at>=cutoff}).slice(-200);
+ if(optedOut||BLOOM_DEV)queue=[]}catch(e){queue=[]}
 var events=[],gtagReady=false,sessionStart=Date.now(),visibleSince=document.hidden?0:Date.now(),visibleMs=0;
 var screen='garden',screenSince=Date.now();
 function persist(){try{localStorage.setItem('bloom-ga-queue',JSON.stringify(queue.slice(-200)))}catch(e){}}
 /* Inline mirror of src/analytics/safety.ts allowlist (PR-114):
    allowlisted events/params only, enum slugs, no name/title/url/
-   hash/save data. Keep both lists in sync. ID stays empty. */
-var ALLOWED_EVENTS={'session_start':1,'session_end':1,'screen_time':1,'page_view':1,'analytics_on':1,'plant':1,'harvest':1,'buy_plot':1,'level_up':1,'level_view':1,'discovery':1,'animal_visit':1,'share':1,'install':1,'install_prompt':1,'install_choice':1,'market':1,'market_rotate':1,'market_action':1,'market_tap':1,'pest':1,'pest_arrived':1,'pest_cleared':1,'mode_change':1,'garden_name_open':1,'garden_named':1,'garden_create':1,'garden_switch':1,'garden_duplicate':1,'garden_delete':1,'garden_delete_undo':1,'gardens_open':1,'backup_link':1,'save_file':1,'load_preview':1,'load_error':1,'load_replace':1,'load_undo':1,'load_new_garden':1,'postcard_preview':1,'postcard_download':1,'clear_plot':1,'clear_plot_undo':1};
+   hash/save data. Keep both lists and the ID in sync. */
+var ALLOWED_EVENTS={'session_start':1,'page_view':1,'analytics_on':1,'plant':1,'harvest':1,'buy_plot':1,'level_up':1,'level_view':1,'discovery':1,'animal_visit':1,'share':1,'install':1,'install_prompt':1,'install_choice':1,'market':1,'market_rotate':1,'market_action':1,'market_tap':1,'pest':1,'pest_arrived':1,'pest_cleared':1,'mode_change':1,'garden_name_open':1,'garden_named':1,'garden_create':1,'garden_switch':1,'garden_duplicate':1,'garden_delete':1,'garden_delete_undo':1,'gardens_open':1,'backup_link':1,'save_file':1,'load_preview':1,'load_error':1,'load_replace':1,'load_undo':1,'load_new_garden':1,'postcard_preview':1,'postcard_download':1,'clear_plot':1,'clear_plot_undo':1};
 var NUMBER_PARAMS={'value':1,'chain':1,'cost':1,'plots':1,'price':1,'level':1,'length':1,'count':1,'url_length':1,'qr_modules':1};
 var BOOLEAN_PARAMS={'major':1,'manual':1,'on':1,'compressed':1,'qr':1,'standalone':1,'returning':1,'is_default':1};
 var STRING_PARAMS={'crop':1,'kind':1,'mode':1,'type':1,'screen':1,'outcome':1,'method':1,'how':1,'pest':1,'animal':1,'source':1,'market':1};
@@ -65,7 +70,7 @@ function sanitizeEvent(name,params){
    clean[k]=Math.max(0,Math.min(1e9,v))}
   else if(BOOLEAN_PARAMS[k]&&typeof v==='boolean')clean[k]=v;
   else if(STRING_PARAMS[k]&&typeof v==='string'&&/^[a-z0-9][a-z0-9 _-]{0,39}$/i.test(v)&&!/[#?]|https?:|#(?:b|backup|visit|v|gift|pollen)=/i.test(v))clean[k]=v});
- clean.build='b20261227-11';clean.app='Bloom';
+ clean.build='b20261227-13';clean.app='Bloom';
  return{name:name,params:clean}}
 function flush(){if(!gtagReady||optedOut||!navigator.onLine)return;
  var pending=queue.splice(0,queue.length);persist();
@@ -79,11 +84,16 @@ function track(name,params){if(optedOut||BLOOM_DEV)return; // dev excluded
  if(debug&&window.console)console.log('[bloom-ga]',safe.name,safe.params);
  if(GA_MEASUREMENT_ID){queue.push(ev);if(queue.length>200)queue.splice(0,queue.length-200);persist();flush()}}
 function trackScreen(next){screen=next;screenSince=Date.now()}
-function loadGA(){if(!GA_MEASUREMENT_ID||optedOut||gtagReady||window.__gaLoading)return;
+function loadGA(){if(!GA_MEASUREMENT_ID||optedOut||BLOOM_DEV||gtagReady||window.__gaLoading)return;
  window.__gaLoading=1;window.dataLayer=window.dataLayer||[];
  window.gtag=function(){window.dataLayer.push(arguments)};
  window.gtag('js',new Date());
- window.gtag('config',GA_MEASUREMENT_ID,{anonymize_ip:true,send_page_view:false,transport_type:'beacon'});
+ window.gtag('consent','default',{ad_storage:'denied',
+  ad_user_data:'denied',ad_personalization:'denied',
+  analytics_storage:'granted'});
+ window.gtag('config',GA_MEASUREMENT_ID,{send_page_view:false,
+  transport_type:'beacon',page_location:location.origin+'/bloom/',
+  page_title:'Bloom',page_referrer:''});
  var sc=document.createElement('script');sc.async=true;
  sc.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(GA_MEASUREMENT_ID);
  sc.onload=function(){gtagReady=true;track('page_view',{page_path:'/bloom/'});flush()};
@@ -95,14 +105,14 @@ else addEventListener('load',scheduleLoad);
 addEventListener('pointerdown',loadGA,{once:true,passive:true});
 addEventListener('online',flush);
 track('session_start',{standalone:!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches),
- returning:!!localStorage.getItem('bloom-gardens-v1')});
+ returning:!!(localStorage.getItem('bloom-storage-v1')||localStorage.getItem('bloom-gardens-v1'))});
 document.addEventListener('visibilitychange',function(){
  if(document.hidden){if(visibleSince)visibleMs+=Date.now()-visibleSince;visibleSince=0;
   screenSince=Date.now()}
  else visibleSince=Date.now()});
 addEventListener('pagehide',function(){
  if(visibleSince)visibleMs+=Date.now()-visibleSince;
- track('session_end',{screen:screen});flush()});
+ flush()});
 window.track=track;window.trackScreen=trackScreen;
 window.__bloomAnalytics={id:GA_MEASUREMENT_ID,events:events,track:track,
  queue:function(){return queue.slice()},
@@ -183,30 +193,48 @@ set(.08,'Soil…');})();
 <button class="bigbtn" id="plantActionBtn" style="margin-top:14px">Sell</button><div class="rowBtns" style="margin-top:8px"><button class="ghostbtn" id="chooseSeedBtn" style="display:none">Choose another seed</button><button class="ghostbtn" id="clearPlotBtn" style="display:none;color:#964732">Clear soil</button><button class="ghostbtn" id="cureBtn" style="display:none">Cure</button><button class="ghostbtn" id="crossBtn" style="display:none">Bee</button></div></div>
 <div class="sheet" id="menuSheet"><div class="sheetHead"><h3 id="menuTitle">My little garden</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <div class="menuGrid">
+<h4 class="menuHead">Garden</h4>
 <button class="ghostbtn wide" id="gardenNameBtn" aria-label="Name garden"></button>
 <button class="ghostbtn wide" id="gardensBtn" aria-label="Switch garden"></button>
+<button class="ghostbtn" id="tomorrowBtn" data-icon="kosumosu">Next</button>
+<button class="ghostbtn" id="requestBtn" data-icon="animal_cat_idle">Request</button>
+<button class="ghostbtn wide" id="howToBtn" data-icon="lantern">How to play</button>
 <button class="ghostbtn wide" id="undoLoadBtn" style="display:none">Undo load</button>
 <button class="ghostbtn wide" id="undoClearBtn" style="display:none">Undo clear</button>
-
-<button class="ghostbtn" id="installBtn" data-icon="torii">Home screen</button>
-<button class="ghostbtn" id="backupBtn" data-icon="signpost">Backup link</button>
-<button class="ghostbtn" id="saveFileBtn" data-icon="basket">Save file</button>
-<button class="ghostbtn" id="loadFileBtn" data-icon="sakura_sprout">Load file</button>
-
+<h4 class="menuHead">Share</h4>
 <button class="ghostbtn" id="postcardBtn" data-icon="sakura_tree">Postcard</button>
 <button class="ghostbtn" id="giftBtn" data-icon="sakura_sprout">Gift seed</button>
 <button class="ghostbtn" id="visitBtn" data-icon="lantern">Visit link</button>
-<button class="ghostbtn" id="tomorrowBtn" data-icon="kosumosu">Next</button>
-
-<button class="ghostbtn" id="requestBtn" data-icon="animal_cat_idle">Request</button>
+<button class="ghostbtn" id="backupBtn" data-icon="signpost">Backup link</button>
+<h4 class="menuHead">Save</h4>
+<button class="ghostbtn" id="saveFileBtn" data-icon="basket">Save file</button>
+<button class="ghostbtn" id="loadFileBtn" data-icon="sakura_sprout">Load file</button>
+<button class="ghostbtn" id="installBtn" data-icon="torii">Home screen</button>
 <button class="ghostbtn" id="notifyBtn" data-icon="droplet">Ripe alert</button>
-
+<h4 class="menuHead">Settings</h4>
 <button class="ghostbtn" id="musicMenuBtn">Music On</button>
 <button class="ghostbtn" id="seasonBtn">Season Auto</button>
-<button class="ghostbtn" id="analyticsBtn">Analytics On</button>
+<button class="ghostbtn wide" id="analyticsBtn">Analytics On</button>
+<p style="grid-column:1/-1;font-size:14px;line-height:1.45;color:#4c3a26;margin:2px 0 0">Google Analytics counts visits and garden actions. It does not receive your name or garden contents. Turn Analytics off to stop this counting.</p>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261227-11</p></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261227-13</p></div>
+<div class="sheet" id="howToSheet"><div class="sheetHead"><h3>How to play</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
+<ol style="margin:4px 0 6px;padding-left:22px;line-height:1.55;font-size:15px;color:#4c3a26">
+<li>Tap a ripe crop. The boy harvests and sells it for coins.</li>
+<li>Tap the BUY PLOT sign to buy the next plot with coins.</li>
+<li>Tap empty soil, pick a seed, and the boy plants it.</li>
+<li>Tap a droplet to water. Crops grow on their own after that.</li>
+<li>New plots unlock new plants. Animals visit their favourite plants.</li>
+<li>Come back any time. Nothing wilts if you miss a day.</li>
+</ol>
+<h4 class="menuHead" style="margin-top:14px">Icons</h4>
+<div id="glyphLegend" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;color:#6b5638;margin-top:4px">
+<span data-icon="droplet" style="display:flex;align-items:center;gap:6px">Needs water</span><span data-icon="coin" style="display:flex;align-items:center;gap:6px">Coins</span>
+<span data-icon="sakura_sprout" style="display:flex;align-items:center;gap:6px">Plant</span><span data-icon="basket" style="display:flex;align-items:center;gap:6px">Harvest</span>
+<span data-icon="lock" style="display:flex;align-items:center;gap:6px">Locked</span><span data-icon="animal_cat_idle" style="display:flex;align-items:center;gap:6px">Animal request</span>
+</div>
+<button class="bigbtn" data-close style="margin-top:12px">Back to garden</button></div>
 <div class="sheet" id="loadSheet"><div class="sheetHead"><h3>Load garden</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <div class="loadDrop" id="loadDrop">Drop a Bloom save file here<br><button class="bigbtn" id="loadPickBtn" type="button">Choose file</button>
 <input type="file" id="loadFileInput" accept=".json,.bloom,application/json,text/plain" hidden></div>

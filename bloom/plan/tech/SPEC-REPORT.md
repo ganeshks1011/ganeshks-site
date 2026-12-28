@@ -1,6 +1,6 @@
 # Bloom spec report — build b20261227-11 (P1/partials pass, 2026-12-27)
 
-Date: 2026-12-27. All 133 specs re-reviewed in batches; addressable P1/partial gaps implemented in build -10: core/plants/boy/animals honesty+guards, UI geometry/copy/keyboard/landscape cards, save health+multi-tab+schema coercion, analytics heartbeat/session-length removal+GPC, SW cache scope/offline 503, arch/deploy/discovery gates, templates. Reviewer loop: fresh 7/10, picker 6/10, landscape 2/10 -> landscape cards fixed + economy maths removed, recaptured. Remaining partials are device/naive-player/decision/art evidence, explicit per row/spec. Counts unchanged (no headless pass inflation): 28 pass/superseded, 79 partial, 26 blocked. Update 2026-12-27 evening: OD-3 decided — all five farm concepts added as PR-180–PR-184 (blocked: queued, not built), PR-154 blocked → partial (decided + specced, implementation pending). New counts: 28 pass/superseded, 80 partial, 30 blocked, 138 total.
+Date: 2026-12-27. All 133 specs re-reviewed in batches; addressable P1/partial gaps implemented in build -10: core/plants/boy/animals honesty+guards, UI geometry/copy/keyboard/landscape cards, save health+multi-tab+schema coercion, analytics heartbeat/session-length removal+GPC, SW cache scope/offline 503, arch/deploy/discovery gates, templates. Reviewer loop: fresh 7/10, picker 6/10, landscape 2/10 -> landscape cards fixed + economy maths removed, recaptured. Remaining partials are device/naive-player/decision/art evidence, explicit per row/spec. Counts unchanged (no headless pass inflation): 28 pass/superseded, 79 partial, 26 blocked. Update 2026-12-27 evening: OD-3 decided — all five farm concepts added as PR-180–PR-184 (blocked: queued, not built), PR-154 blocked → partial (decided + specced, implementation pending). New counts: 28 pass/superseded, 80 partial, 30 blocked, 138 total. Update 2026-12-27 evening: OD-2 decided — separate ganeshks.com GA4 stream G-6DCMK9BP98 wired with allowlist/opt-out/GPC (PR-114/122 stay partial pending DebugView + property-settings + data).
 
 ## Gate evidence
 
@@ -85,7 +85,7 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 | [PR-043](PR-043.md) | partial | A Next sheet lists at most five actionable rows (ripe now, | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-050](PR-050.md) | partial | Multiple named gardens are supported, each with independent | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-051](PR-051.md) | partial | The garden name shows on a wooden sign in the field, in the | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
-| [PR-052](PR-052.md) | pass | Save lives on device in `localStorage` JSON. No account, no | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
+| [PR-052](PR-052.md) | pass | Save lives on device in IndexedDB, one record per garden (OD-6). No account, no | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-053](PR-053.md) | pass | Save file export downloads or shares a `.bloom.json` | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-054](PR-054.md) | pass | Visit, gift, and postcard links work without a server using | Implemented/audited in build32; acceptance gaps remain in linked spec (device, measurement, geometry, art, or coverage) |
 | [PR-055](PR-055.md) | blocked | The postcard is a wide scene (garden hero, surroundings, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
@@ -146,10 +146,10 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 | [PR-111](PR-111.md) | superseded | Known feel risk: early expansion can feel like a grind and | Superseded by Ganesh: economy removed, no rebalance workstream |
 | [PR-112](PR-112.md) | blocked | First-action clarity is the weakest scored area in outside | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-113](PR-113.md) | pass | Save maintainability (PR-057) landed in build 31: schema | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
-| [PR-114](PR-114.md) | partial | Analytics plumbing exists with an empty GA4 measurement id, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-114](PR-114.md) | partial | Analytics wired to separate ganeshks.com GA4 G-6DCMK9BP98 (OD-2 decided), | Local events verified; DebugView/property settings/data owed; see linked spec |
 | [PR-120](PR-120.md) | blocked | North star: weekly returning gardeners who complete the | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-121](PR-121.md) | blocked | Funnel metrics, in order: load (first playable time, load | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-122](PR-122.md) | partial | Analytics events are typed, opt-out exists in the menu, no | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-122](PR-122.md) | partial | Analytics events are typed, opt-out exists in the menu, no | Allowlist/opt-out/GPC wired + tested local; GA4 admin checklist/DebugView owed |
 | [PR-123](PR-123.md) | partial | Guardrails: session length and coin balance are not goals. | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-124](PR-124.md) | blocked | Retention is read as cohorts once measurement is on: | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-130](PR-130.md) | partial | Home is ganeshks.com/bloom, linked plainly from the | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
@@ -188,10 +188,10 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 ## Decisions / blockers for Ganesh
 
 1. Real iPhone + 5 naive players: first action, boy contact feel, zoom, sheets, postcard QR scan, save-file share, install/offline/music.
-2. GA4 OD-2: new ganeshks.com stream, merge codevu, or stay dark. Safety allowlist landed; ID still empty, nothing sent.
+2. GA4 OD-2: DECIDED 2026-12-27 — separate ganeshks.com stream G-6DCMK9BP98 wired; verify GA4 admin settings + DebugView, then baseline after >=7 days data.
 3. Farm concepts OD-3: DECIDED 2026-12-27 — all five (PR-180–PR-184), sequenced WIP = 1; build order may change on playtest evidence.
 4. Postcard OD-5: PNG vs WebP + second-phone/messenger QR scan.
-5. Menu grouping, glyph legend, sheet drag OD-9, storage shape OD-6.
+5. Menu grouping, glyph legend, sheet drag OD-9. Storage OD-6 decided 2026-12-27: IndexedDB per garden, localStorage migration/fallback, verified unit + indexeddb e2e 7/7.
 6. Pest nibble vs no-punishment, finite frontier wording, unlock semantics, channel/irrigation at scale.
 7. Visual baselines: seed after human screenshot review; CI workflow push needs workflow scope.
 

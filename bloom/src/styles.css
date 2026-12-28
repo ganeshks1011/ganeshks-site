@@ -613,3 +613,43 @@ body.first-hint #bottom .badge{visibility:hidden}
 #picker .seedCard.locked .icwrap{filter:grayscale(.55);opacity:.68}
 #picker .seedCard .metaRow{justify-content:center;gap:3px}
 @media (max-height:500px){#picker .pickerGrid{grid-template-columns:repeat(6,1fr)}#picker .seedCard{min-height:84px}}
+
+/* Cloud-test fixes b20261227-12: postcard preview fits sheet with
+   buttons visible; menu bottom not masked/clipped; seed handle is a
+   full-width 44px drag target; grid scrolls by drag + wheel. */
+#postcardSheet,#menuSheet{max-height:92dvh}
+#postcardPreview,#postcardCanvas{width:min(100%,300px,24dvh)}
+#menuSheet{-webkit-mask-image:none;mask-image:none;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#picker .handle{width:100%;height:14px;margin:0;background:transparent;position:relative;touch-action:none;cursor:grab;flex:0 0 auto}
+#picker .handle::after{content:'';position:absolute;left:0;right:0;top:-15px;height:44px}
+#picker .handle::before{content:'';position:absolute;left:50%;top:50%;width:44px;height:5px;border-radius:999px;background:#b49b78;transform:translate(-50%,-50%)}
+#picker .pickerHead{touch-action:none}
+#picker .pickerGrid{cursor:grab;scrollbar-width:thin}
+#picker .pickerGrid.dragging{cursor:grabbing}
+#picker .pickerGrid.dragging .seedCard{pointer-events:none}
+
+/* Real drag-to-close all sheets (OD-9): 44px handle hit area,
+   header/handle drag follows finger; body still scrolls. */
+.sheet>.handle{width:100%!important;height:44px!important;margin:-8px 0 0!important;background:transparent!important;position:relative;touch-action:none;cursor:grab;flex:0 0 auto}
+.sheet>.handle::before{content:'';position:absolute;left:50%;top:50%;width:44px;height:5px;border-radius:999px;background:#b49b78;transform:translate(-50%,-50%)}
+.sheet .sheetHead{touch-action:none;cursor:grab}
+.sheet.dragging{cursor:grabbing;user-select:none}
+.sheet.open{transition:transform .22s cubic-bezier(.25,1,.5,1),visibility .22s}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet.open{transition:none!important}}
+/* Reviewer P0: visible pill, compressed sheet header */
+.sheet>.handle{margin:-14px 0 -10px!important}
+.sheet>.handle::before{width:56px;height:6px;background:#8a6d4b}
+#picker .handle::before{width:56px;height:6px;background:#8a6d4b}
+.sheet .sheetHead{padding:2px 0 4px;margin-bottom:6px}
+
+/* Reviewer round b12: seed cards must render (content-visibility
+   left them blank in Chromium), menu fits Settings row, postcard
+   preview bigger, handle visible. */
+#picker .seedCard{content-visibility:visible}
+#menuSheet{padding-top:8px}
+#menuSheet .menuGrid{gap:5px}
+#menuSheet .menuGrid .ghostbtn{min-height:44px;padding:6px 8px}
+#menuSheet .menuHead{margin:5px 0 0}
+#postcardPreview,#postcardCanvas{width:min(100%,300px,34dvh)}
+#picker .handle{margin-top:2px;z-index:3}
+#picker .handle::before{z-index:2;background:#8a6f4d}

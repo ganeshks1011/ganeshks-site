@@ -211,7 +211,9 @@ and visual quality.
   menu, on the postcard, and in share text. The sign is always
   readable and never behind crops. Names are length-capped and
   sanitized; analytics never records the name.
-- PR-052. Save lives on device in `localStorage` JSON. No account, no
+- PR-052. Save lives on device in IndexedDB, one record per garden
+  (OD-6 decided 2026-12-27), with localStorage as migration source
+  and emergency fallback. No account, no
   server, $0 infrastructure. Clearing browser site data deletes the
   garden unless exported, and the UI says so plainly where export
   lives.
@@ -237,8 +239,8 @@ and visual quality.
   migration; unknown legacy fields round-trip.
 - PR-057. Save maintainability target: typed `SaveState` with an
   explicit schema version; one repository class owns persistence with
-  an injected storage adapter (localStorage in game, memory in
-  tests); validation and migrations centralized in one schema module
+  an injected storage adapter (IndexedDB per garden in game,
+  localStorage fallback, memory in tests); validation and migrations centralized in one schema module
   that every entering save passes through; state replaced through one
   entry point; explicit named errors with player-readable messages,
   never silent catches; legacy keys migrated and removed only after
@@ -553,9 +555,10 @@ Recorded at build 32 so requirements above are read honestly:
   version 3, repository with injected storage, centralized
   validation/migrations, explicit errors, legacy mirror migrated
   and removed after verified persist.
-- PR-114. Analytics plumbing exists with an empty GA4 measurement id,
-  so nothing is sent. No traffic or retention number may be invented;
-  every number is labelled verified or inferred.
+- PR-114. Analytics plumbing is wired to the separate ganeshks.com
+  GA4 stream `G-6DCMK9BP98` (OD-2 decided 2026-12-27; not codevu).
+  No traffic or retention number may be invented; every number is
+  labelled verified or inferred, and none exists until data lands.
 
 ## 11. Metrics
 
@@ -573,7 +576,8 @@ Recorded at build 32 so requirements above are read honestly:
   cost per day with a $0 target).
 - PR-122. Analytics events are typed, opt-out exists in the menu, no
   personal data, no save data, no garden name, offline queue capped,
-  dev-fast excluded. Measurement turns on only after OD-2.
+  dev-fast excluded, GPC honoured as opt-out unless the menu was
+  explicitly turned on. Measurement is on (OD-2 decided).
 - PR-123. Guardrails: session length and coin balance are not goals.
   A calm one-minute visit that returns tomorrow beats a long anxious
   session. No metric may reward pressure, grind, or FOMO.
@@ -720,22 +724,40 @@ when code merges.
 
 ## 16. Open decisions for Ganesh
 
-- OD-2. GA4: new ganeshks.com stream, merge into the codevu property,
-  or stay dark (PR-114, PR-122).
+- OD-2. GA4 — DECIDED 2026-12-27: separate ganeshks.com property/
+  stream `G-6DCMK9BP98`, America/Los_Angeles, USD; not merged into
+  codevu. Opt-out menu model + GPC + allowlist (PR-114, PR-122).
+  Property settings (Signals/ads/enhanced measurement/retention/
+  internal traffic) still to verify in GA4 admin; no numbers yet.
 - OD-3. Farm concept pick — DECIDED 2026-12-27: build all five
   (Companion Hearts, Bee Pollen, Dog Sniff Dig, Mystery Seed
   Postbox, Giant Sakura), sequenced one at a time (PR-154,
   PR-180–PR-184). Remaining choice is only build order if playtest
   evidence argues for reordering.
-- OD-4. Menu grouping: many equal actions today; group or keep flat.
+- OD-4. Menu grouping — DECIDED 2026-12-27 (option C): keep one flat
+  grid, reorder by use, garden options first, visual group labels
+  Garden / Share / Save / Settings inside the flat grid; no tabs,
+  no nested screens. Start over stays last, outside the grid.
 - OD-5. Postcard format: large PNG or smaller WebP, after a real QR
   scan and share test on phones (PR-055).
-- OD-6. Storage shape: per-garden keys and the `bloom-v2` mirror, as
-  the save repository lands (PR-057).
-- OD-8. Glyph legend: does icon-first UI need one, against minimal
-  text (PR-063).
-- OD-9. Sheet drag-to-close: implement it for real or remove the
-  handle affordance (PR-069).
+- OD-6. Storage shape — DECIDED 2026-12-27 by Ganesh: IndexedDB,
+  one record per garden plus meta (active/order) and slots
+  (undo/delete/quarantine). localStorage `bloom-gardens-v1` /
+  `bloom-v2` / `bloom-sprites-v1` migrate in with no data loss;
+  legacy keys are removed only after IndexedDB readback verifies;
+  any IndexedDB failure falls back to localStorage and surfaces.
+  A tiny `bloom-storage-v1` summary (active, count, crops, revision)
+  stays in localStorage for smart-load and multi-tab detection.
+  Multiple gardens fully supported (PR-050/PR-052/PR-057).
+- OD-8. Glyph legend — DECIDED 2026-12-27: small legend inside the
+  menu (droplet/coin/sprout/basket/lock/cat, one short label each);
+  legend lives on the How to play sheet opened from the menu
+  Garden group: six short steps (sell, buy plot, plant, water,
+  unlock/animals, come back, nothing wilts) plus the legend.
+  No tutorial wall, minimal text kept (PR-063).
+- OD-9. Sheet drag-to-close: DECIDED 2026-12-27 by Ganesh, implement
+  it for real on all sheets (handle/header drag, >96px or flick
+  >0.55px/ms closes, settle 220ms; PR-069/PR-079).
 - OD-10. Real-iPhone verdict on the current build, item by item
   (PR-151).
 

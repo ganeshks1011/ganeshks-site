@@ -28,12 +28,13 @@ function camMoving(): void {
 }
 export function registerGestures(ctx: BloomContext): void {
 ctx.clampCam = function clampCam(){ctx.S.cam.z=ctx.clampZoom(ctx.S.cam.z);const b=ctx.gardenBounds(),z=ctx.S.cam.z;
- // Garden (plus front signs) must overlap the safe viewport, but every
- // plot stays reachable when zoomed in on a large garden.
- const loX=b.minX-ctx.VW/(2*z)+70,hiX=b.maxX+ctx.VW/(2*z)-70;
- ctx.S.cam.x=Math.max(loX,Math.min(hiX,ctx.S.cam.x));
- const loY=b.minY-(ctx.VH-120-ctx.VH*.52)/z,hiY=b.maxY+140+(ctx.VH*.52-120)/z;
- ctx.S.cam.y=Math.max(loY,Math.min(hiY,ctx.S.cam.y))};
+ // Symmetric 70px overlap on every side. When the whole garden fits,
+ // lo>hi: pin to the interval midpoint instead of one edge (the old
+ // Math.max(lo,Math.min(hi,x)) pinned small gardens to lo, so pan
+ // felt asymmetric/stuck).
+ const clampRange=(v:number,lo:number,hi:number)=>lo>hi?(lo+hi)/2:Math.max(lo,Math.min(hi,v));
+ ctx.S.cam.x=clampRange(ctx.S.cam.x,b.minX-ctx.VW/(2*z)+70,b.maxX+ctx.VW/(2*z)-70);
+ ctx.S.cam.y=clampRange(ctx.S.cam.y,b.minY+70-(ctx.VH*.48)/z,b.maxY-70+(ctx.VH*.52)/z)};
 ctx.signAt = function signAt(wx?: any,wy?: any,ci?: any){const fp=ctx.frontierPos(),bp=ctx.buySignWorld||[fp[0],fp[1]+24];
  // A plot behind the sign wins unless the tap is on the sign board itself
  // (lower half), so pond/crop taps near the sign still open the plot.
@@ -141,7 +142,7 @@ ctx.tap = function tap(sx?: any,sy?: any){if(Date.now()<ctx.suppressTapUntil)ret
  if(!urgentHit&&ctx.signAt(wx,wy,ci)){ctx.lastGrassTap=0;ctx.openLand();return}
  if(ci<0){const now=Date.now();
    if(now-ctx.lastGrassTap<550&&Math.hypot(sx-ctx.lastGrassX,sy-ctx.lastGrassY)<48){
-    const homeZ=ctx.homeCam.z||ctx.S.cam.z,zoomed=ctx.S.cam.z>homeZ*1.15;
+    const homeZ=ctx.homeCam.z||ctx.S.cam.z,intendedZ=ctx.camTarget?ctx.camTarget.z:ctx.S.cam.z,zoomed=intendedZ>homeZ*1.15;
     const nz=zoomed?homeZ:ctx.clampZoom(Math.max(1.5,homeZ*1.9));
     const[wx0,wy0]=ctx.toWorld(sx,sy);
     const target=zoomed?{x:ctx.homeCam.x,y:ctx.homeCam.y,z:nz}

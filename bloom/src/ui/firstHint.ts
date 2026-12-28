@@ -55,8 +55,13 @@ function hide(): void {
   placedAt = "";
   document.body.classList.remove("first-hint");
   for (const id of ["firstHint", "firstRing"]) {
-    document.getElementById(id)?.classList.remove("show");
+    const el = document.getElementById(id);
+    el?.classList.remove("show");
+    el?.setAttribute("aria-hidden", "true");
   }
+  // role=status keeps announcing stale copy if text stays in DOM.
+  const hint = document.getElementById("firstHint");
+  if (hint) hint.textContent = "";
 }
 
 /** Correct tap: the hint leaves at once, not on the next frame. */
@@ -82,7 +87,7 @@ function place(ctx: BloomContext, cell: Cell): void {
   ring.style.height = `${ringSize}px`;
   ring.style.left = `${sx}px`;
   ring.style.top = `${sy}px`;
-  const copy = `Tap the ripe ${glossOf(cell.crop).toLowerCase()}`;
+  const copy = `Tap the circled ripe ${glossOf(cell.crop).toLowerCase()}`;
   if (hint.textContent !== copy) {
     hint.textContent = copy;
     hintSize = { width: hint.offsetWidth || 220,
@@ -99,6 +104,8 @@ function place(ctx: BloomContext, cell: Cell): void {
   if (!shown) {
     shown = true;
     document.body.classList.add("first-hint");
+    hint.removeAttribute("aria-hidden");
+    ring.removeAttribute("aria-hidden");
     hint.classList.add("show");
     ring.classList.add("show");
   }

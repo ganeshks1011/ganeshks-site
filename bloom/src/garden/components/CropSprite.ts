@@ -37,11 +37,15 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
   const makeSprite = deps.makeSprite;
   if (cell.stage === "sprout") {
     const sd = seeded(cell.col * 31 + cell.row * 17);
-    const mini = makeSprite(crop.sprite, 24 + sd * 8);
-    mini.alpha = .85; mini.x = 0; mini.y = CROP_BASE_Y;
-    if (sd > .5) mini.scale.x *= -1;
-    applyCropTint(mini, cell, crop);
-    view.addChild(mini);
+    // Before watering a sown plot must not read ripe: no crop sprite
+    // at all, only the tinted sprout below. After watering a small
+    // green-tinted mini hints identity without fruit/flower colour.
+    if (cell.watered) {
+      const mini = makeSprite(crop.sprite, 15 + sd * 5);
+      mini.alpha = .5; mini.tint = 0x9fc47a; mini.x = 0; mini.y = CROP_BASE_Y;
+      if (sd > .5) mini.scale.x *= -1;
+      view.addChild(mini);
+    }
     const sprout = makeSprite("sakura_sprout", 19 + sd * 11);
     sprout.x = 0; sprout.y = CROP_BASE_Y;
     sprout.tint = ({ fruit: 0xcde8a8, flower: 0xf6d3e0, veg: 0xa8d47a, herb: 0x8fd8b0,

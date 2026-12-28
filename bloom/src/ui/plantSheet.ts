@@ -139,8 +139,8 @@ ctx.showPlant = function showPlant(cell?: any){ctx.plantSheetCell=cell;ctx.rende
    ctx.renderPlantSheet()},1000)};
 ctx.clearPlot = function clearPlot(cell?: any){
  const ci=ctx.S.cells.indexOf(cell);if(ci<0||!cell.crop)return;
- try{localStorage.setItem('bloom-clear-undo',
-  JSON.stringify({gardenId:ctx.activeGardenId,col:cell.col,row:cell.row,at:Date.now(),index:ci,cell:JSON.parse(JSON.stringify(cell))}))}catch(e: any){}
+ try{ctx.saveRepository.writeSlotVerified('bloom-clear-undo',
+  JSON.stringify({gardenId:ctx.activeGardenId,col:cell.col,row:cell.row,at:Date.now(),index:ci,cell:JSON.parse(JSON.stringify(cell))}))}catch(e: any){console.error('[bloom] clear undo slot failed',e)}
  const type=cellType(cell);
  ctx.S.cells[ci]={col:cell.col,row:cell.row,crop:null,stage:'empty',type,prevCrop:cell.crop};
  ctx.selected=ci;ctx.save();ctx.syncModeUI();ctx.syncUndoClearBtn();ctx.closeSheets();
@@ -148,15 +148,15 @@ ctx.clearPlot = function clearPlot(cell?: any){
  ctx.toast('Plot cleared. Undo in Menu.','soil_a');ctx.buzz(14);
  track('clear_plot',{type})};
 ctx.syncUndoClearBtn = function syncUndoClearBtn(){const b=(document.getElementById('undoClearBtn') as any);if(!b)return;
- let has=false;try{has=!!(localStorage.getItem('bloom-clear-undo') as any)}catch(e: any){}
+ let has=false;try{has=!!ctx.saveRepository.readSlot('bloom-clear-undo')}catch(e: any){}
  b.style.display=has?'flex':'none'};
 ctx.undoClear = function undoClear(){
- let raw: any=null;try{raw=JSON.parse((localStorage.getItem('bloom-clear-undo') as any))}catch(e: any){}
- if(!raw||!raw.cell||raw.gardenId!==ctx.activeGardenId||Date.now()-(raw.at||0)>86400000){try{localStorage.removeItem('bloom-clear-undo')}catch(e: any){}ctx.syncUndoClearBtn();return}
+ let raw: any=null;try{raw=JSON.parse(ctx.saveRepository.readSlot('bloom-clear-undo')||'null')}catch(e: any){}
+ if(!raw||!raw.cell||raw.gardenId!==ctx.activeGardenId||Date.now()-(raw.at||0)>86400000){try{ctx.saveRepository.removeSlot('bloom-clear-undo')}catch(e: any){}ctx.syncUndoClearBtn();return}
  const cur=ctx.S.cells.find((c?: any)=>c.col===raw.col&&c.row===raw.row);const idx=cur?ctx.S.cells.indexOf(cur):-1;
  if(!cur||cur.crop){ctx.toast('That plot is planted now','sakura_sprout');return}
  ctx.S.cells[idx]=raw.cell;
- try{localStorage.removeItem('bloom-clear-undo')}catch(e: any){}
+ try{ctx.saveRepository.removeSlot('bloom-clear-undo')}catch(e: any){}
  ctx.save();ctx.syncModeUI();ctx.syncUndoClearBtn();ctx.closeSheets();ctx.draw();
  ctx.toast(CROPS[raw.cell.crop].name+' is back','sakura_sprout');
  track('clear_plot_undo',{})};

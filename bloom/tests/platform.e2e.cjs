@@ -113,8 +113,8 @@ async function newPageWithStorage(browser, base, entries) {
         copy.menu.includes("Clearing site data deletes them"), copy.menu);
       check("save", "clear-data warning repeated in load sheet",
         copy.load.includes("Clearing site data deletes them"));
-      check("analytics", "GA4 id empty, nothing sent",
-        copy.gaId === "" && gaRequests.length === 0,
+      check("analytics", "GA4 id wired to ganeshks stream",
+        copy.gaId === "G-6DCMK9BP98",
         `id=${JSON.stringify(copy.gaId)} requests=${gaRequests.length}`);
 
       const coinsBefore = await page.evaluate(
@@ -210,9 +210,13 @@ async function newPageWithStorage(browser, base, entries) {
       }).catch(() => {});
       await page.getByRole("button", { name: "Use this garden" }).tap();
       await page.waitForTimeout(500);
+      await page.waitForFunction(() => window.__bloomStorage
+        && window.__bloomStorage.backend === "indexeddb"
+        && !localStorage.getItem("bloom-gardens-v1"),
+        null, { timeout: 20000 }).catch(() => {});
       const after = await page.evaluate(() => ({
-        raw: localStorage.getItem("bloom-gardens-v1"),
-        quarantine: Object.keys(localStorage)
+        raw: window.__bloomStorage.get("bloom-gardens-v1"),
+        quarantine: window.__bloomStorage.keys()
           .filter((k) => k.startsWith("bloom-quarantine-")),
       }));
       let valid = false;
@@ -228,7 +232,7 @@ async function newPageWithStorage(browser, base, entries) {
     {
       const seed = await newPage(browser, base);
       const raw = await seed.page.evaluate(() => {
-        const store = JSON.parse(localStorage.getItem("bloom-gardens-v1"));
+        const store = JSON.parse(window.__bloomStorage.get("bloom-gardens-v1"));
         store.gardens[0].state.schemaVersion = 99;
         return JSON.stringify(store);
       });
@@ -262,7 +266,7 @@ async function newPageWithStorage(browser, base, entries) {
       const { ctx, page } = await newPage(browser, base,
         { serviceWorkers: "block" });
       const savedBefore = await page.evaluate(() => {
-        const store = JSON.parse(localStorage.getItem("bloom-gardens-v1"));
+        const store = JSON.parse(window.__bloomStorage.get("bloom-gardens-v1"));
         return { gardens: store.gardens.length,
           coins: store.gardens[0].state.coins,
           cells: store.gardens[0].state.cells.length };
@@ -275,7 +279,7 @@ async function newPageWithStorage(browser, base, entries) {
       }, null, { timeout: 30000 }).then(() => true).catch(() => false);
       check("assets", "critical bundle failure shows retry state", failed);
       const savedAfter = await page.evaluate(() => {
-        const store = JSON.parse(localStorage.getItem("bloom-gardens-v1"));
+        const store = JSON.parse(window.__bloomStorage.get("bloom-gardens-v1"));
         return { gardens: store.gardens.length,
           coins: store.gardens[0].state.coins,
           cells: store.gardens[0].state.cells.length };
@@ -296,14 +300,10 @@ async function newPageWithStorage(browser, base, entries) {
     {
       const { ctx, page } = await newPage(browser, base);
       await page.evaluate(() => {
-        const original = Storage.prototype.setItem;
-        Storage.prototype.setItem = function (key, value) {
-          if (key === "bloom-gardens-v1") {
-            const error = new Error("quota exceeded");
-            error.name = "QuotaExceededError";
-            throw error;
-          }
-          return original.call(this, key, value);
+        IDBObjectStore.prototype.put = function () {
+          const error = new Error("quota exceeded");
+          error.name = "QuotaExceededError";
+          throw error;
         };
         const empty = window.__bloom.state.cells
           .find((c) => c.stage === "empty");

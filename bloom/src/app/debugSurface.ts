@@ -84,9 +84,8 @@ if(location.search.includes('test=1')){
  const camx=ctx.S.cam.x;ctx.S.cam.x+=120;ctx.draw();ok('pan moves camera',ctx.S.cam.x!==camx);ctx.frameGarden(false);ctx.draw();
  ['todaySheet','basketSheet','menuSheet'].forEach((id?: any)=>{ctx.openSheet(id);
   ok('sheet '+id,(document.getElementById(id) as any).classList.contains('open'))});ctx.closeSheets();
- const savedStore=JSON.parse((localStorage.getItem('bloom-gardens-v1') as any));
- const saved=savedStore&&savedStore.gardens.find((g: any)=>g.id===savedStore.activeId)?.state;
- ok('save persisted gardens store',saved&&saved.cells.length===ctx.S.cells.length&&!localStorage.getItem('bloom-v2'));
+ const saved=ctx.gardenStore.gardens.find((g: any)=>g.id===ctx.gardenStore.activeId)?.state;
+ ok('save persisted gardens store',saved&&saved.cells.length===ctx.S.cells.length&&!localStorage.getItem('bloom-v2')&&!!localStorage.getItem('bloom-storage-v1'));
  const pre=(document.createElement('pre') as any);pre.id='test-results';
  pre.textContent=out.join('\n')+'\n'+out.filter((x?: any)=>x.startsWith('PASS')).length+'/'+out.length+' PASS';
  document.body.appendChild(pre);document.title='TESTS '+out.filter((x?: any)=>x.startsWith('PASS')).length+'/'+out.length;

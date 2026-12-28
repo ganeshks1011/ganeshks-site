@@ -145,3 +145,222 @@ describe("repository", () => {
     expect(storage.get(LEGACY_MIRROR_KEY)).not.toBeNull();
   });
 });
+
+import {
+  prepareGardenStorage, STORAGE_SUMMARY_KEY,
+} from "../src/save/indexedDb";
+import type {
+  GardenDatabase, GardenDatabaseSnapshot,
+} from "../src/save/indexedDb";
+import type { GardenStore } from "../src/save/repository";
+
+class FakeGardenDatabase implements GardenDatabase {
+  gardens = new Map<string, unknown>();
+  slots = new Map<string, string>();
+  activeId: string | null = null;
+  order: string[] = [];
+  updatedAt: string | null = null;
+  failWrites = false;
+  lastChanged: string[] = [];
+  lastDeleted: string[] = [];
+
+  async load(): Promise<GardenDatabaseSnapshot> {
+    return {
+      gardens: [...this.gardens.values()],
+      activeId: this.activeId, order: [...this.order],
+      updatedAt: this.updatedAt,
+      slots: Object.fromEntries(this.slots),
+    };
+  }
+  async replaceStore(
+    store: GardenStore, changedIds: string[], deletedIds: string[],
+  ): Promise<void> {
+    if (this.failWrites) throw new Error("idb quota");
+    this.lastChanged = changedIds;
+    this.lastDeleted = deletedIds;
+    for (const garden of store.gardens) {
+      if (changedIds.includes(garden.id)) {
+        this.gardens.set(garden.id, JSON.parse(JSON.stringify(garden)));
+      }
+    }
+    for (const id of deletedIds) this.gardens.delete(id);
+    this.activeId = store.activeId;
+    this.order = store.gardens.map((garden) => garden.id);
+    this.updatedAt = new Date().toISOString();
+  }
+  async putSlot(key: string, value: string): Promise<void> {
+    if (this.failWrites) throw new Error("idb quota");
+    this.slots.set(key, value);
+  }
+  async removeSlot(key: string): Promise<void> {
+    if (this.failWrites) throw new Error("idb quota");
+    this.slots.delete(key);
+  }
+  close(): void {}
+}
+
+function multiGardenStore(): GardenStore {
+  const now = new Date().toISOString();
+  const one = { ...freshState(), coins: 111, gardenName: "One" };
+  const two = { ...freshState(), coins: 222, gardenName: "Two" };
+  const three = { ...freshState(), coins: 333, gardenName: "Three" };
+  return {
+    activeId: "g-two",
+    gardens: [
+      { id: "g-one", createdAt: now, updatedAt: now, state: one },
+      { id: "g-two", createdAt: now, updatedAt: now, state: two },
+      { id: "g-three", createdAt: now, updatedAt: now, state: three },
+    ],
+  };
+}
+
+describe("IndexedDB storage (OD-6)", () => {
+  test("localStorage multi-garden store migrates per garden", async () => {
+    const local = new MemoryStorageAdapter();
+    local.set(GARDENS_KEY, JSON.stringify(multiGardenStore()));
+    local.set("bloom-undo", "{\"savedAt\":\"x\"}");
+    const db = new FakeGardenDatabase();
+    const prepared = await prepareGardenStorage(local, () => db);
+    const result = new GardenRepository(prepared).load();
+    expect(result.store.gardens.length).toBe(3);
+    expect(await prepared.finalizeMigration(false)).toBe(true);
+    expect(db.gardens.size).toBe(3);
+  });
+
+  test("migration removes legacy keys only after readback", async () => {
+    const local = new MemoryStorageAdapter();
+    local.set(GARDENS_KEY, JSON.stringify(multiGardenStore()));
+    local.set(LEGACY_MIRROR_KEY, JSON.stringify(legacyV2Save()));
+    const db = new FakeGardenDatabase();
+    const prepared = await prepareGardenStorage(local, () => db);
+    new GardenRepository(prepared).load();
+    await prepared.finalizeMigration(false);
+    expect(local.get(GARDENS_KEY)).toBeNull();
+    expect(local.get(LEGACY_MIRROR_KEY)).toBeNull();
+    expect(local.get(STORAGE_SUMMARY_KEY)).not.toBeNull();
+  });
+
+  test("reload from IndexedDB only keeps every garden and active", async () => {
+    const local = new MemoryStorageAdapter();
+    local.set(GARDENS_KEY, JSON.stringify(multiGardenStore()));
+    const db = new FakeGardenDatabase();
+    const first = await prepareGardenStorage(local, () => db);
+    new GardenRepository(first).load();
+    await first.finalizeMigration(false);
+    const second = await prepareGardenStorage(local, () => db);
+    const result = new GardenRepository(second).load();
+    expect(result.store.gardens.map((g) => g.state.coins))
+      .toEqual([111, 222, 333]);
+    expect(result.active.id).toBe("g-two");
+    expect(second.source).toBe("indexeddb");
+  });
+
+  test("slots migrate to IndexedDB and back", async () => {
+    const local = new MemoryStorageAdapter();
+    local.set(GARDENS_KEY, JSON.stringify(multiGardenStore()));
+    local.set("bloom-deleted-garden", "{\"garden\":{}}");
+    const db = new FakeGardenDatabase();
+    const first = await prepareGardenStorage(local, () => db);
+    new GardenRepository(first).load();
+    await first.finalizeMigration(false);
+    const second = await prepareGardenStorage(local, () => db);
+    expect(second.get("bloom-deleted-garden")).toBe("{\"garden\":{}}");
+    expect(local.get("bloom-deleted-garden")).toBeNull();
+  });
+
+  test("newer localStorage store wins over older IndexedDB", async () => {
+    const local = new MemoryStorageAdapter();
+    const store = multiGardenStore();
+    store.gardens[1].state.coins = 999;
+    store.gardens[1].updatedAt = new Date(Date.now() + 60000).toISOString();
+    local.set(GARDENS_KEY, JSON.stringify(store));
+    const db = new FakeGardenDatabase();
+    const old = multiGardenStore();
+    for (const garden of old.gardens) db.gardens.set(garden.id, garden);
+    db.activeId = old.activeId;
+    db.order = old.gardens.map((g) => g.id);
+    db.updatedAt = new Date(Date.now() - 60000).toISOString();
+    const prepared = await prepareGardenStorage(local, () => db);
+    const result = new GardenRepository(prepared).load();
+    expect(result.active.state.coins).toBe(999);
+    await prepared.finalizeMigration(false);
+    expect((db.gardens.get("g-two") as { state: { coins: number } })
+      .state.coins).toBe(999);
+  });
+
+  test("IndexedDB unavailable falls back to localStorage", async () => {
+    const local = new MemoryStorageAdapter();
+    local.set(GARDENS_KEY, JSON.stringify(multiGardenStore()));
+    const prepared = await prepareGardenStorage(local, () => {
+      throw new Error("no idb");
+    });
+    expect(prepared.backend).toBe("localstorage");
+    const result = new GardenRepository(prepared).load();
+    expect(result.store.gardens.length).toBe(3);
+  });
+
+  test("IndexedDB write failure rewrites localStorage fallback", async () => {
+    const local = new MemoryStorageAdapter();
+    local.set(GARDENS_KEY, JSON.stringify(multiGardenStore()));
+    const db = new FakeGardenDatabase();
+    db.failWrites = true;
+    const prepared = await prepareGardenStorage(local, () => db);
+    let reported: Error | null = null;
+    prepared.setErrorHandler((error) => { reported = error; });
+    const repo = new GardenRepository(prepared);
+    const { store, active } = repo.load();
+    repo.saveActive(store, active.id, { ...active.state, coins: 444 });
+    await prepared.flush();
+    expect(prepared.backend).toBe("localstorage");
+    expect(reported).not.toBeNull();
+    const fallback = JSON.parse(local.get(GARDENS_KEY)!);
+    expect(fallback.gardens.length).toBe(3);
+  });
+
+  test("deleting a garden deletes only its record", async () => {
+    const local = new MemoryStorageAdapter();
+    local.set(GARDENS_KEY, JSON.stringify(multiGardenStore()));
+    const db = new FakeGardenDatabase();
+    const prepared = await prepareGardenStorage(local, () => db);
+    const repo = new GardenRepository(prepared);
+    const { store } = repo.load();
+    await prepared.finalizeMigration(false);
+    store.gardens = store.gardens.filter((g) => g.id !== "g-three");
+    repo.persist(store);
+    await prepared.flush();
+    expect(db.gardens.has("g-three")).toBe(false);
+    expect(db.gardens.size).toBe(2);
+    expect(db.lastDeleted).toEqual(["g-three"]);
+  });
+
+  test("corrupt local copy beside healthy IndexedDB is quarantined",
+    async () => {
+      const local = new MemoryStorageAdapter();
+      const db = new FakeGardenDatabase();
+      const store = multiGardenStore();
+      for (const garden of store.gardens) db.gardens.set(garden.id, garden);
+      db.activeId = store.activeId;
+      db.order = store.gardens.map((g) => g.id);
+      db.updatedAt = new Date().toISOString();
+      local.set(GARDENS_KEY, "{not json");
+      const prepared = await prepareGardenStorage(local, () => db);
+      const result = new GardenRepository(prepared).load();
+      expect(result.store.gardens.length).toBe(3);
+      await prepared.finalizeMigration(false);
+      expect([...db.slots.keys()]
+        .some((key) => key.startsWith("bloom-quarantine-local-")))
+        .toBe(true);
+      expect(local.get(GARDENS_KEY)).toBeNull();
+    });
+
+  test("blocked recovery never deletes preserved local bytes", async () => {
+    const local = new MemoryStorageAdapter();
+    local.set(GARDENS_KEY, "{not json");
+    const db = new FakeGardenDatabase();
+    const prepared = await prepareGardenStorage(local, () => db);
+    const result = new GardenRepository(prepared).load();
+    expect(result.recovery?.blocked).toBe(true);
+    expect(await prepared.finalizeMigration(true)).toBe(false);
+    expect(local.get(GARDENS_KEY)).toBe("{not json");
+  });
+});

@@ -1,6 +1,7 @@
 // Garden repository: the only module that reads/writes save storage.
 // Storage is injected (StorageAdapter) so tests use memory storage and
-// the game uses localStorage. Errors are explicit SaveErrors, never
+// the game uses IndexedDB per garden with localStorage fallback
+// (src/save/indexedDb.ts, OD-6). Errors are explicit SaveErrors, never
 // silent catches: callers decide how to tell the player.
 //
 // No-destroy rule (PR-056): boot never overwrites stored gardens it
@@ -25,6 +26,7 @@ export interface StorageAdapter {
   get(key: string): string | null;
   set(key: string, value: string): void;
   remove(key: string): void;
+  keys?: () => string[];
 }
 
 export class LocalStorageAdapter implements StorageAdapter {
@@ -36,6 +38,9 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
   remove(key: string): void {
     localStorage.removeItem(key);
+  }
+  keys(): string[] {
+    return Object.keys(localStorage);
   }
 }
 
@@ -49,6 +54,9 @@ export class MemoryStorageAdapter implements StorageAdapter {
   }
   remove(key: string): void {
     this.data.delete(key);
+  }
+  keys(): string[] {
+    return [...this.data.keys()];
   }
 }
 

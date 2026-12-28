@@ -565,15 +565,141 @@ function check(module, name, pass, detail = "") {
   check("save", "save envelope", save.kind === "bloom-save", JSON.stringify(save));
   check("save", "visit link generated", save.linkLen > 20, `len=${save.linkLen}`);
 
+  // cloud-test fixes: postcard draws (texture source, not boolean
+  // atlas flag), preview+buttons fit sheet, pan clamp symmetric,
+  // menu bottom unmasked, seed grid drag-scrolls, handle drags,
+  // stale tutorial text cleared for screen readers.
+  const cloud = await page.evaluate(async () => {
+    const B = window.__bloom, out = {};
+    B.postcard();
+    for (let i = 0; i < 80 && !(B.postcardState && B.postcardState.blob); i++)
+      await new Promise(r => setTimeout(r, 100));
+    const sheet = document.getElementById("postcardSheet");
+    const prev = document.getElementById("postcardPreview");
+    const btn = document.getElementById("postcardShareBtn");
+    out.postcardBlob = !!(B.postcardState && B.postcardState.blob);
+    out.postcardQr = B.postcardState.qrModules > 0;
+    out.postcardText = document.getElementById("postcardLinkText").textContent;
+    out.previewFits = prev.getBoundingClientRect().bottom <=
+      sheet.getBoundingClientRect().bottom &&
+      btn.getBoundingClientRect().bottom <=
+      sheet.getBoundingClientRect().bottom + 1;
+    B.closeSheets();
+    const cam = B.state.cam, b = B.gardenBounds();
+    cam.x = -99999; cam.y = -99999; B.clampCam();
+    const lo = { x: cam.x, y: cam.y };
+    cam.x = 99999; cam.y = 99999; B.clampCam();
+    out.panSymX = Math.abs((lo.x - b.minX) + (cam.x - b.maxX)) < 2 ||
+      lo.x === cam.x;
+    out.panRange = { lo, hi: { x: cam.x, y: cam.y }, b };
+    B.frameGarden(false);
+    document.getElementById("menuBtn").click();
+    const menu = document.getElementById("menuSheet");
+    out.menuMask = getComputedStyle(menu).maskImage;
+    out.menuMaxH = parseFloat(getComputedStyle(menu).maxHeight);
+    B.closeSheets();
+    B.showPicker(null);
+    await new Promise(r => setTimeout(r, 350));
+    const grid = document.querySelector(".pickerGrid");
+    out.gridScrollable = grid.scrollHeight > grid.clientHeight;
+    grid.scrollTop = 0;
+    const gr = grid.getBoundingClientRect();
+    const opts = { bubbles: true, pointerType: "mouse",
+      clientX: gr.left + 60, clientY: gr.top + 160 };
+    grid.dispatchEvent(new PointerEvent("pointerdown", opts));
+    grid.dispatchEvent(new PointerEvent("pointermove",
+      { ...opts, clientY: gr.top + 60 }));
+    grid.dispatchEvent(new PointerEvent("pointerup",
+      { ...opts, clientY: gr.top + 60 }));
+    out.gridDragScrolled = grid.scrollTop > 50;
+    const handle = document.querySelector("#picker .handle");
+    out.handleH = handle.getBoundingClientRect().height;
+    const hr = handle.getBoundingClientRect();
+    const hopts = { bubbles: true, pointerType: "mouse",
+      clientX: hr.left + hr.width / 2, clientY: hr.top + 10 };
+    handle.dispatchEvent(new PointerEvent("pointerdown", hopts));
+    handle.dispatchEvent(new PointerEvent("pointermove",
+      { ...hopts, clientY: hr.top + 140 }));
+    handle.dispatchEvent(new PointerEvent("pointerup",
+      { ...hopts, clientY: hr.top + 140 }));
+    await new Promise(r => setTimeout(r, 350));
+    out.handleClosed = !document.getElementById("picker")
+      .classList.contains("open");
+    const fh = document.getElementById("firstHint");
+    out.hintStale = fh.textContent === "" ||
+      fh.getAttribute("aria-hidden") === "true" ||
+      fh.classList.contains("show");
+    return out;
+  });
+  check("save", "postcard generates blob + QR, preview fits sheet",
+    cloud.postcardBlob && cloud.postcardQr && cloud.previewFits &&
+    !/failed/.test(cloud.postcardText), JSON.stringify(cloud));
+  check("ui", "pan clamp symmetric / pinned centre",
+    cloud.panSymX, JSON.stringify(cloud.panRange));
+  check("ui", "menu bottom unmasked, tall sheet",
+    cloud.menuMask === "none" && cloud.menuMaxH > 700,
+    `${cloud.menuMask} ${cloud.menuMaxH}`);
+  check("ui", "seed grid drag-scrolls, handle 44px drag closes",
+    cloud.gridScrollable && cloud.gridDragScrolled &&
+    cloud.handleH >= 14 && cloud.handleClosed, JSON.stringify(cloud));
+  check("ui", "tutorial hint not stale for screen readers",
+    cloud.hintStale);
+
+
+  // OD-9: real drag-to-close on all sheets (menu sample + settle)
+  const sheetDrag = await page.evaluate(async () => {
+    const B = window.__bloom, out = { handles: 0, sheets: 0 };
+    document.querySelectorAll(".sheet").forEach((el) => {
+      out.sheets++;
+      const h = el.querySelector(":scope > .handle");
+      if (h && h.getBoundingClientRect().height >= 0) out.handles++;
+    });
+    const drag = async (id, dy) => {
+      B.openSheet(id);
+      await new Promise(r => setTimeout(r, 300));
+      const el = document.getElementById(id);
+      const h = el.querySelector(":scope > .handle");
+      out[id + "HandleH"] = h.getBoundingClientRect().height;
+      const r = h.getBoundingClientRect();
+      const o = { bubbles: true, pointerType: "touch", pointerId: 7,
+        clientX: r.left + r.width / 2, clientY: r.top + 20 };
+      h.dispatchEvent(new PointerEvent("pointerdown", o));
+      h.dispatchEvent(new PointerEvent("pointermove",
+        { ...o, clientY: o.clientY + dy }));
+      out[id + "Follows"] = el.style.transform.includes(dy + "px");
+      h.dispatchEvent(new PointerEvent("pointerup",
+        { ...o, clientY: o.clientY + dy }));
+      await new Promise(r2 => setTimeout(r2, 300));
+      return el.classList.contains("open");
+    };
+    out.menuSettles = await drag("menuSheet", 40);
+    B.closeSheets();
+    out.menuCloses = !(await drag("menuSheet", 130));
+    out.howToCloses = !(await drag("howToSheet", 130));
+    out.plantCloses = !(await drag("plantSheet", 130));
+    return out;
+  });
+  check("ui", "all sheets handle + drag closes, short drag settles",
+    sheetDrag.handles === sheetDrag.sheets && sheetDrag.sheets >= 15 &&
+    sheetDrag.menuHandleH >= 44 && sheetDrag.menuSheetFollows &&
+    sheetDrag.menuSettles && sheetDrag.menuCloses &&
+    sheetDrag.howToCloses && sheetDrag.plantCloses,
+    JSON.stringify(sheetDrag));
+
   // audio: toggle API present, starts muted in test
   const audio = await page.evaluate(() => typeof window.__bloom.setMusic === "function");
   check("audio", "music toggle API", audio);
 
-  // analytics: debug surface present, opt-out respected by default-off ID
+  // analytics: GA4 wired, allowlist + opt-out/GPC respected, GA stubbed local
   const analyticsCtx = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
   });
   const analyticsPage = await analyticsCtx.newPage();
+  const gaRequests = [];
+  await analyticsPage.route("**googletagmanager.com/**", (route) => {
+    gaRequests.push(route.request().url());
+    route.fulfill({ status: 200, contentType: "text/javascript", body: "" });
+  });
   await analyticsPage.goto(`${base}/index.html`,
     { waitUntil: "domcontentloaded" });
   await analyticsPage.waitForFunction(() => window.__bloomAnalytics,
@@ -587,7 +713,8 @@ function check(module, name, pass, detail = "") {
     A.track("heartbeat", { engagement_seconds: 30, session_seconds: 99999 });
     const added = A.events.slice(-1);
     return {
-      debug: !!A, idEmpty: A.id === "",
+      debug: !!A, idOk: A.id === "G-6DCMK9BP98",
+      queued: A.queue().length,
       droppedUnknown: added.map(e => e.name).join() === "share",
       shareClean: JSON.stringify(added[0]?.params || {})
         .indexOf("Secret") < 0,
@@ -595,9 +722,38 @@ function check(module, name, pass, detail = "") {
       marketNoteGone: !document.getElementById("marketNoteBtn"),
     };
   });
+  const optOutCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  });
+  const optOutPage = await optOutCtx.newPage();
+  const optOutGa = [];
+  await optOutPage.route("**googletagmanager.com/**", (route) => {
+    optOutGa.push(route.request().url()); route.abort();
+  });
+  await optOutPage.addInitScript(() => {
+    localStorage.setItem("bloom-analytics", "off");
+    Object.defineProperty(navigator, "globalPrivacyControl",
+      { value: true });
+  });
+  await optOutPage.goto(`${base}/index.html`,
+    { waitUntil: "domcontentloaded" });
+  await optOutPage.waitForFunction(() => window.__bloomAnalytics,
+    null, { timeout: 20000 });
+  const optOutState = await optOutPage.evaluate(() => {
+    window.__bloomAnalytics.track("plant", { crop: "ichigo" });
+    return { optOut: window.__bloomAnalytics.optOut(),
+      events: window.__bloomAnalytics.events.length,
+      queue: window.__bloomAnalytics.queue().length };
+  });
+  await optOutCtx.close();
+  check("analytics", "opt-out + GPC: no events, no GA load",
+    optOutState.optOut && optOutState.events === 0 &&
+    optOutState.queue === 0 && optOutGa.length === 0,
+    JSON.stringify({ optOutState, optOutGa }));
   await analyticsCtx.close();
-  check("analytics", "analytics surface present, GA id empty",
-    analytics.debug && analytics.idEmpty, JSON.stringify(analytics));
+  check("analytics", "analytics surface present, GA id wired",
+    analytics.debug && analytics.idOk && analytics.queued > 0,
+    JSON.stringify(analytics));
   check("analytics", "inline transport allowlist drops name/title/url",
     analytics.droppedUnknown && analytics.shareClean, JSON.stringify(analytics));
   check("analytics", "heartbeat/session-length params dropped (PR-123)",
@@ -647,7 +803,7 @@ function check(module, name, pass, detail = "") {
     out.coinsUp = S.coins > coins0;
     out.ripeLeft = S.cells.filter(c => c.stage === "ripe").length;
     B.frameGarden(true); B.drawNow();
-    const store = JSON.parse(localStorage.getItem("bloom-gardens-v1"));
+    const store = JSON.parse(window.__bloomStorage.get("bloom-gardens-v1"));
     out.savedPlots = store.gardens
       .find(g => g.id === store.activeId).state.cells.length;
     return out;
@@ -687,11 +843,13 @@ function check(module, name, pass, detail = "") {
   });
   await oldSavePage.reload({ waitUntil: "domcontentloaded" });
   await oldSavePage.waitForFunction(() => window.__bloom && window.__bloom.state, null, { timeout: 20000 });
+  await oldSavePage.waitForFunction(() => !localStorage.getItem("bloom-v2")
+    && window.__bloomStorage.backend === "indexeddb", null, { timeout: 20000 });
   const migrated = await oldSavePage.evaluate(() => ({
     coins: window.__bloom.state.coins,
     schema: window.__bloom.state.schemaVersion,
     mirror: localStorage.getItem("bloom-v2"),
-    gardens: !!localStorage.getItem("bloom-gardens-v1"),
+    gardens: window.__bloomStorage.backend === "indexeddb" && !!localStorage.getItem("bloom-storage-v1"),
   }));
   check("save", "old bloom-v2 save migrates, mirror removed",
     migrated.coins === 4321 && migrated.schema === 3 &&

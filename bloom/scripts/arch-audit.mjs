@@ -169,6 +169,7 @@ export function auditArchitecture(root) {
     }
     // Storage ownership + SW next-load (pre-existing gates).
     if (file.startsWith("src/save/") && file !== "src/save/repository.ts"
+      && file !== "src/save/indexedDb.ts"
       && /\blocalStorage\b/.test(body)) {
       failures.push(`${file}: localStorage outside repository`);
     }
@@ -187,13 +188,18 @@ export function auditArchitecture(root) {
     failures.push(`boundary imports grew ${BASELINES.boundaryImports} -> ${boundaryTotal} (PR-093)`);
   }
 
-  // GA4 stays dark until OD-2.
+  // GA4 OD-2 decided 2026-12-27: separate ganeshks.com stream.
+  // Inline transport and safety module must carry the same ID, and
+  // the GPC/opt-out guards must stay in the inline transport.
   const indexHtml = readFileSync(join(root, "src/index.html"), "utf8");
-  if (!/GA_MEASUREMENT_ID\s*=\s*''/.test(indexHtml)) {
-    failures.push("src/index.html: GA_MEASUREMENT_ID must stay empty");
+  if (!/GA_MEASUREMENT_ID\s*=\s*'G-6DCMK9BP98'/.test(indexHtml)) {
+    failures.push("src/index.html: GA_MEASUREMENT_ID must be G-6DCMK9BP98");
   }
-  if (!/GA_MEASUREMENT_ID = ""/.test(texts.get("src/analytics/safety.ts") ?? "")) {
-    failures.push("src/analytics/safety.ts: GA id must stay empty");
+  if (!/GA_MEASUREMENT_ID = "G-6DCMK9BP98"/.test(texts.get("src/analytics/safety.ts") ?? "")) {
+    failures.push("src/analytics/safety.ts: GA id must match index.html");
+  }
+  if (!indexHtml.includes("globalPrivacyControl")) {
+    failures.push("src/index.html: GPC guard missing from analytics transport");
   }
   for (const pattern of FOMO_PATTERNS) {
     if (pattern.test(indexHtml)) failures.push(`src/index.html: FOMO copy ${pattern} (PR-143)`);

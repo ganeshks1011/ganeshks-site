@@ -25,8 +25,11 @@ export class BottomSheet extends UIComponentBase<BottomSheetProps> {
   });
   render(props);
   this.renderFn = render;
+  this.detachDrag = attachSheetDrag(element, () => events.onClose?.());
   }
   private renderFn!: (next: BottomSheetProps) => void;
+  private detachDrag: () => void = () => {};
+  protected onDestroy(): void { this.detachDrag(); super.onDestroy(); }
   protected render(next: BottomSheetProps): void { this.renderFn(next); }
 }
 export function createBottomSheet(
@@ -34,14 +37,79 @@ export function createBottomSheet(
 ): BottomSheet {
   return new BottomSheet(props, events);
 }
+
+export const SHEET_DRAG_CLOSE_PX = 96;
+export const SHEET_DRAG_FLICK_PX_PER_MS = 0.55;
+/** Real drag-to-close (OD-9 decided 2026-12-27): handle/header drag
+ *  follows the finger, closes past 96px or on a >0.55px/ms downward
+ *  flick, otherwise settles back (220ms via sheet transition).
+ *  Body drag still scrolls; interactive controls never start a drag. */
+export function attachSheetDrag(
+  el: HTMLElement, onClose: () => void,
+): () => void {
+  let drag: { id: number; startY: number; samples: { y: number; at: number }[] } | null = null;
+  const down = (e: PointerEvent) => {
+    const t = e.target as HTMLElement;
+    if (!el.classList.contains("open")) return;
+    if (!t.closest(".handle,.sheetHead")) return;
+    if (t.closest("button,input,select,textarea,a,[data-close]")) return;
+    drag = { id: e.pointerId, startY: e.clientY,
+      samples: [{ y: e.clientY, at: performance.now() }] };
+    try { el.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+  };
+  const move = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = Math.max(0, e.clientY - drag.startY);
+    drag.samples.push({ y: e.clientY, at: performance.now() });
+    drag.samples = drag.samples.filter((s) => performance.now() - s.at < 120);
+    el.style.transition = "none";
+    el.style.transform = `translateY(${dy}px)`;
+    el.classList.add("dragging");
+  };
+  const end = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.startY;
+    const first = drag.samples[0];
+    const velocity = first && performance.now() > first.at
+      ? (e.clientY - first.y) / (performance.now() - first.at) : 0;
+    drag = null;
+    el.style.transition = "";
+    el.style.transform = "";
+    el.classList.remove("dragging");
+    if (dy > SHEET_DRAG_CLOSE_PX ||
+        (dy > 24 && velocity > SHEET_DRAG_FLICK_PX_PER_MS)) onClose();
+  };
+  el.addEventListener("pointerdown", down);
+  el.addEventListener("pointermove", move);
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  return () => {
+    el.removeEventListener("pointerdown", down);
+    el.removeEventListener("pointermove", move);
+    el.removeEventListener("pointerup", end);
+    el.removeEventListener("pointercancel", end);
+  };
+}
+
 /** Open/close/focus behaviour for the game's existing sheet elements. */
 export class SheetController {
   private focusTimers: number[] = [];
+  private dragCleanups: (() => void)[] = [];
   constructor(
     private sheets: HTMLElement[],
     private onOpen: (id: string) => void,
     private onClose: () => void,
-  ) {}
+  ) {
+    this.sheets.filter(Boolean).forEach((el) => {
+      if (!el.querySelector(":scope > .handle")) {
+        const handle = document.createElement("div");
+        handle.className = "handle";
+        handle.setAttribute("aria-hidden", "true");
+        el.prepend(handle);
+      }
+      this.dragCleanups.push(attachSheetDrag(el, () => this.close()));
+    });
+  }
   open(id: string): void {
     this.sheets.forEach((el) => el.classList.toggle("open", el.id === id));
     document.body.classList.add("sheet-open");
@@ -70,6 +138,8 @@ export class SheetController {
   }
   destroy(): void {
     this.clearFocusTimers();
+    this.dragCleanups.forEach((fn) => fn());
+    this.dragCleanups = [];
   }
   close(): boolean {
     this.clearFocusTimers();

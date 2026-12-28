@@ -306,12 +306,15 @@ Applied in build b20261226-31:
   (validation + migrations centralized, `SaveError` explicit),
   `src/save/repository.ts` (`GardenRepository` + injected
   `StorageAdapter`). `ctx.S` is typed `SaveState`; replace only via
-  `ctx.replaceState`. Legacy `bloom-v2` mirror migrated into
-  `bloom-gardens-v1` and removed after verified persist/readback;
-  on persist failure the mirror is rewritten as fallback and the
-  error surfaces (log + toast once). Old saves (v1, bloom-v2,
-  no-schemaVersion) keep loading; newer-schema saves are rejected
-  with a readable error.
+  `ctx.replaceState`. Storage (OD-6, 2026-12-27): IndexedDB
+  `bloom-gardens`, one record per garden + meta/slots, preloaded in
+  `main.ts` into the synchronous cache (`src/save/indexedDb.ts`);
+  localStorage is migration source + emergency fallback, legacy
+  keys removed only after IndexedDB readback verifies, blocked
+  recovery never deletes preserved bytes, tiny `bloom-storage-v1`
+  summary feeds smart-load/multi-tab. Old saves (v1, bloom-v2,
+  no-schemaVersion, localStorage multi-garden) keep loading;
+  newer-schema saves are rejected with a readable error.
 - Tests: `npm run test:unit` (bun; characters + save, one assert
   per test), e2e matrix incl. boy tools both faces, animal
   attraction/presence/collision, old-save migration; component

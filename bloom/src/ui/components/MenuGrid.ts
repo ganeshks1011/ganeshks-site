@@ -1,5 +1,5 @@
 import type { Component } from "../../core/component";
-export interface MenuItem { id: string; labelHTML: string; wide?: boolean; danger?: boolean }
+export interface MenuItem { id: string; labelHTML: string; wide?: boolean; danger?: boolean; head?: string }
 export interface MenuGridProps { items: MenuItem[] }
 export function createMenuGrid(
   props: MenuGridProps, events: { onItem?: (id: string) => void } = {},
@@ -9,6 +9,7 @@ export function createMenuGrid(
   element.dataset.component = "MenuGrid";
   const render = (next: MenuGridProps) => {
     element.innerHTML = next.items.map((item) =>
+      (item.head ? `<h4 class="menuHead">${item.head}</h4>` : "") +
       `<button type="button" class="ghostbtn${item.wide ? " wide" : ""}" data-menu-id="${item.id}"` +
       `${item.danger ? ` style="color:#964732"` : ""}>${item.labelHTML}</button>`).join("");
   };

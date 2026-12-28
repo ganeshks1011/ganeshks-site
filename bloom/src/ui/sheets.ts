@@ -34,7 +34,7 @@ ctx.menuIcon = function menuIcon(name?: any){const f=frameOf(name);
  const w=f&&f[4]>f[3]?Math.max(12,Math.round(26*f[3]/f[4])):26;
  return '<span class="mIcon">'+iconHTML(name,w)+'</span>'};
 ctx.fillMenuIcons = function fillMenuIcons(){if(ctx.menuIconsDone)return;ctx.menuIconsDone=true;
- (document.querySelectorAll('#menuSheet [data-icon]') as any).forEach((b?: any)=>{
+ (document.querySelectorAll('#menuSheet [data-icon],#howToSheet [data-icon]') as any).forEach((b?: any)=>{
   b.innerHTML=ctx.menuIcon(b.dataset.icon)+b.textContent});
  (document.getElementById('installHero') as any).innerHTML=iconHTML('torii',64);
  (document.getElementById('beeRow') as any).innerHTML=iconHTML('ajisai',36,true)+' \u00d7 '+iconHTML('ichigo',36,true)+
@@ -95,7 +95,7 @@ ctx.syncTimeButtons = function syncTimeButtons(){const b=(document.getElementByI
 }
 
 export function initSheets(ctx: BloomContext): BloomModule {
-ctx.sheets = ['marketSheet','landSheet','todaySheet','basketSheet','menuSheet','beeSheet','plantSheet','tomorrowSheet','installSheet','requestSheet','levelSheet','nameSheet','postcardSheet','loadSheet','gardensSheet'];
+ctx.sheets = ['marketSheet','landSheet','todaySheet','basketSheet','menuSheet','beeSheet','plantSheet','tomorrowSheet','installSheet','requestSheet','levelSheet','nameSheet','postcardSheet','loadSheet','gardensSheet','howToSheet'];
 ctx.sheetEls = ctx.sheets.map((id?: any)=>(document.getElementById(id) as any));
 ctx.sheetController = new SheetController(ctx.sheetEls,
  (id?: any)=>trackScreen(id.replace('Sheet','')),
@@ -174,6 +174,7 @@ ctx.listen(window, 'appinstalled',()=>track('install',{}));
   track('install_choice',{outcome:r.outcome});if(r.outcome==='accepted')ctx.toast('Saved','torii');ctx.installPrompt=null;return}
  ctx.toast('Share \u2192 Add to Home Screen','torii')};
 (document.getElementById('tomorrowBtn') as any).onclick=ctx.showTomorrow;
+(document.getElementById('howToBtn') as any).onclick=()=>{ctx.fillMenuIcons();ctx.openSheet('howToSheet')};
 (document.getElementById('postcardBtn') as any).onclick=()=>{ctx.toast('Making postcard','sakura_tree');ctx.postcard()};
 (document.getElementById('giftBtn') as any).onclick=()=>{track('share',{kind:'gift'});const k=ctx.S.currentSeed||'ichigo';
  (document.getElementById('menuNote') as any).textContent='';

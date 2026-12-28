@@ -33,3 +33,10 @@ export type {
   StorageAdapter, GardenEntry, GardenStore, LoadResult, LoadSource,
   SaveRecovery, SaveRecoveryKind,
 } from "./repository";
+export {
+  BrowserGardenDatabase, PreparedGardenStorage, prepareGardenStorage,
+  INDEXED_DB_NAME, INDEXED_DB_VERSION, STORAGE_SUMMARY_KEY,
+} from "./indexedDb";
+export type {
+  GardenDatabase, GardenDatabaseSnapshot, StorageBackend,
+} from "./indexedDb";
