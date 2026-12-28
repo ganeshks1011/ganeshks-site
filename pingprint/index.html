@@ -238,6 +238,12 @@
   }
   /* Wide but short (landscape phone): map left, result and actions
      in a side column, so the map keeps a usable size. */
+  @media (max-height:480px){
+    .readout{grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr);gap:12px}
+    .read b{font-size:13.5px}
+    .ticker{font-size:10px}
+    .caveat{display:block}
+  }
   @media (max-height:480px) and (min-width:700px){
     .wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;
       grid-template-rows:auto minmax(0,1fr) auto}
@@ -278,6 +284,132 @@
     .actions .spacer{order:5;flex:1 1 100%;visibility:visible;text-align:left;
       font-size:10px;letter-spacing:.04em}
   }
+  /* ---- The Night Watch (LLM council, Dec 28) ----
+     One dark room, one wall screen. The map is the light source;
+     everything else is glass, shadow, or a slate. Phosphor is the
+     key light, sodium amber the practical. No grain, no scanlines,
+     no fake terminal: drama comes from real replies arriving. */
+  :root{
+    --void:#030604; --ocean:#040906;
+    --panel:rgba(8,14,11,.62); --panel2:rgba(10,18,14,.78);
+    --line:rgba(61,255,200,.14); --line-strong:rgba(61,255,200,.34);
+    --text:#eef7f1; --muted:#9db8aa; --faint:#6d8578;
+    --signal:#3dffc8; --ion:#cfe3d8; --amber:#ff9d2e; --bad:#ff7a5c;
+  }
+  body{background:
+      radial-gradient(1000px 520px at 50% -120px, rgba(61,255,200,.08), transparent 65%),
+      var(--void)}
+  body::after{content:"";position:fixed;inset:0;z-index:10;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 42%, transparent 55%, rgba(0,0,0,.52) 100%)}
+  header{transition:opacity .8s ease}
+  body.scanning header{opacity:.55}
+  body.hush header,body.hush .result,body.hush .actions{opacity:.3}
+  .result,.actions{transition:opacity .45s ease}
+  header h1 .q{color:var(--signal);text-shadow:0 0 26px rgba(61,255,200,.5)}
+  .sub{color:var(--muted)}
+  .privacy-line{margin:0 0 2px auto;font-family:var(--mono);font-size:11px;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:right}
+  .mapbox{border:none;border-radius:0;box-shadow:none;background:var(--ocean)}
+  .mapbox::before,.mapbox::after{display:none}
+  .sweep{inset:0;opacity:1;
+    background:linear-gradient(90deg,transparent 42%,rgba(61,255,200,.05) 48%,
+      rgba(61,255,200,.11) 50%,rgba(61,255,200,.05) 52%,transparent 58%);
+    background-size:240% 100%;animation:searchlight 6.5s linear infinite}
+  @keyframes searchlight{from{background-position:130% 0}to{background-position:-130% 0}}
+  .hud{background:rgba(3,8,6,.72);border:none;border-radius:0;backdrop-filter:blur(6px)}
+  .progress{height:2px;background:rgba(61,255,200,.08)}
+  .progress i{background:var(--signal);box-shadow:0 0 10px rgba(61,255,200,.7)}
+  .ticker{position:absolute;left:0;bottom:0;z-index:5;font-family:var(--mono);
+    font-size:11px;letter-spacing:.08em;text-transform:uppercase;line-height:1.9;
+    padding:14px 90px 12px 12px;color:rgba(207,227,216,.68);pointer-events:none;
+    background:linear-gradient(90deg,rgba(2,8,6,.95),rgba(2,8,6,.82) 68%,transparent);
+    transition:opacity .8s ease}
+  body:not(.scanning) .ticker{opacity:.55}
+  .ticker b{color:var(--signal);font-weight:600}
+  .phase.done{opacity:.5}
+  .ticker .new{color:var(--text)}
+  .card{background:linear-gradient(165deg,rgba(12,22,17,.82),rgba(6,12,9,.66));
+    border:1px solid var(--line);border-radius:3px;backdrop-filter:blur(14px) saturate(1.2);
+    box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .label{display:flex;align-items:center;gap:10px;color:var(--amber);
+    font-size:10.5px;letter-spacing:.3em}
+  .label::before{content:"";width:24px;height:1px;background:var(--amber);flex:none}
+  .place{color:rgba(238,247,241,.78)}
+  .place .near{color:var(--signal);text-shadow:0 0 16px rgba(61,255,200,.34);white-space:nowrap}
+  .coords{color:rgba(207,227,216,.62);letter-spacing:.08em}
+  .readout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;height:100%;align-content:center}
+  .read span{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+  .read b{font-family:var(--mono);font-weight:600;font-size:19px;color:var(--text);
+    font-variant-numeric:tabular-nums;display:block;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .read b.cyan{color:var(--signal)} .read b.amber{color:var(--amber)}
+  .read + .read{border-left:1px solid var(--line);padding-left:16px}
+  .caveat{display:none;color:var(--muted);font-size:12.5px;margin:5px 0 0}
+  .witnesses{margin-top:22px;border-top:1px solid var(--line);padding-top:14px;
+    font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--faint);line-height:2}
+  .witnesses b{color:var(--ion);font-weight:600}
+  @media (max-width:1149px){.witnesses{display:none}}
+  .tech{border-top:1px solid var(--line);padding-top:9px;white-space:normal}
+  button{background:transparent;color:var(--signal);border:1px solid var(--signal);
+    clip-path:none;transition:background .18s,color .18s,transform .12s}
+  @media (hover:hover){
+    button:not(:disabled):hover{background:var(--signal);color:#03211b;box-shadow:0 0 22px rgba(61,255,200,.35)}
+    button.secondary:not(:disabled):hover{background:rgba(61,255,200,.12);color:var(--text)}
+  }
+  button.secondary{color:var(--text);border-color:var(--line-strong)}
+  .sheet{background:linear-gradient(165deg,#0a120d,#050a07);border-color:var(--line-strong)}
+  .sheet-head h2{font-family:var(--mono);font-size:13px;font-weight:600;
+    letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
+  .evidence-summary{color:var(--signal)}
+  .evidence-verdict{color:var(--amber);font-size:15px;line-height:1.55;margin:6px 0 2px}
+  .how-hook{font-family:var(--disp);font-size:clamp(21px,4.6vw,27px);font-weight:600;
+    line-height:1.35;color:var(--text);margin:18px 0 6px;max-width:640px}
+  .how-hook .glow{color:var(--signal);text-shadow:0 0 20px rgba(61,255,200,.4)}
+  h3.beat{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.26em;
+    text-transform:uppercase;color:var(--amber);margin:30px 0 8px;
+    display:flex;align-items:center;gap:12px}
+  h3.beat::after{content:"";flex:1;height:1px;background:var(--line)}
+  .formula{font-family:var(--mono);font-size:14.5px;color:var(--signal);
+    border-left:2px solid var(--amber);padding:4px 0 4px 14px;margin:16px 0;line-height:1.6}
+  .how-personal{border:1px solid var(--line-strong);border-radius:3px;
+    background:rgba(61,255,200,.05);padding:13px 16px;color:var(--text);
+    line-height:1.6;margin:16px 0}
+  .how-personal b{color:var(--signal)}
+  @media (max-width:640px){
+    .actions{display:grid;grid-template-columns:1.25fr 1fr 1fr 1.15fr;gap:6px}
+    .actions .spacer{display:none}
+    .actions button{font-size:11px;letter-spacing:.02em;padding:6px 2px}
+    .hud{display:none}
+    .privacy-line{margin:2px 0 0;text-align:left;font-size:10px;letter-spacing:.04em;white-space:nowrap}
+    .privacy-line .wide-only{display:none}
+    .place{font-size:32px}
+    header h1{font-size:27px}
+    .read b{font-size:16.5px}
+    .ticker{font-size:10px;left:10px;bottom:12px}
+  }
+  @media (max-height:700px){
+    .sub,.privacy-line{display:none}
+  }
+  @media (min-width:1150px) and (min-height:680px){
+    .place{font-size:38px}
+    .result .card.side{display:flex;flex-direction:column}
+    .readout{grid-template-columns:minmax(0,1fr);align-content:start;gap:30px;padding-top:8px;height:auto}
+    .read + .read{border-left:none;padding-left:0}
+    .read b{font-size:26px}
+  }
+  @media (max-height:480px){
+    .readout{grid-template-columns:minmax(0,1.5fr) minmax(0,.85fr);gap:12px}
+    .read b{font-size:13.5px}
+    .read + .read{padding-left:12px}
+    .ticker{font-size:10px}
+    .caveat{display:block}
+  }
+  @media (max-height:480px) and (min-width:700px){
+    .actions{display:grid;grid-template-columns:1fr 1fr}
+    .actions .spacer{display:none}
+  }
   @media (prefers-reduced-motion: reduce){
     .sweep{animation:none;opacity:0}
     header,.mapbox,.result,.reveal,.scanning .label{animation:none}
@@ -289,19 +421,15 @@
 <div class="wrap">
   <header>
     <h1>Ping<span class="q">print</span></h1>
-    <p class="sub">Every reply from a distant server carries a clue: it cannot arrive faster
-    than light in fiber.</p>
-    <div class="badges">
-      <span class="badge"><b>No location permission</b></span>
-      <span class="badge"><b>No IP database</b></span>
-      <span class="badge">Runs entirely in your browser</span>
-    </div>
+    <p class="sub">Your location is hidden. Your latency is not.</p>
+    <p class="privacy-line">No location permission · No IP database<span class="wide-only"> · Runs in your browser</span></p>
   </header>
 
   <div class="mapbox" id="mapbox">
     <canvas id="map" width="1600" height="1000" aria-label="World map with estimated location"></canvas>
     <div class="sweep" id="sweep"></div>
-    <div class="hud"><span class="phase active" id="phase1">01 · Global scan</span><span class="hudline"></span><span class="phase" id="phase2">02 · Pinpoint</span><span class="hudline"></span><span class="phase" id="phase3">03 · Anchors</span><span class="hudline"></span><span class="phase" id="phase4">04 · Precision</span></div>
+    <div class="hud"><span class="phase active" id="phase1">01 · Global scan</span><span class="hudline"></span><span class="phase" id="phase2">02 · Narrowing</span><span class="hudline"></span><span class="phase" id="phase3">03 · Local anchors</span><span class="hudline"></span><span class="phase" id="phase4">04 · Final fit</span></div>
+    <div class="ticker" id="ticker" aria-hidden="true"></div>
     <div class="progress"><i id="prog"></i></div>
     <button id="zoom" class="secondary map-chip" disabled aria-label="Zoom to region">Zoom in</button>
   </div>
@@ -311,24 +439,24 @@
       <p class="label" id="statusLabel">Phase 01 · Global scan</p>
       <p class="place" id="place">Pinging servers on five continents</p>
       <p class="coords" id="coords"></p>
+      <p class="caveat">Network location — a VPN can move this. No location permission, no IP database.</p>
       <p class="detail" id="detail">A coarse scan finds your region first. Then only nearby
       servers get pinged again, harder. Warm-up requests keep the timings honest.</p>
     </div>
     <div class="card side">
-      <div class="tiles">
-        <div class="tile"><span>Fastest reply</span><b class="cyan" id="stFast">—</b></div>
-        <div class="tile"><span>Servers answering</span><b id="stCount">—</b></div>
-        <div class="tile"><span>Pings used</span><b id="stPings">—</b></div>
-        <div class="tile"><span>Uncertainty</span><b class="amber" id="stRad">—</b></div>
+      <div class="readout">
+        <div class="read"><span>Closest witness</span><b class="cyan" id="stFast">—</b></div>
+        <div class="read"><span>Uncertainty</span><b class="amber" id="stRad">—</b></div>
       </div>
-      <p class="tech" id="stTech">Overhead — · stretch —</p>
+      <div class="witnesses" id="witnessList" hidden></div>
+      <p class="tech" id="stTech">Listening for replies…</p>
     </div>
   </div>
 
   <div class="actions">
     <button id="again" disabled>Run again</button>
     <button id="share" class="secondary" disabled>Copy</button>
-    <span class="spacer count-note" id="countBadge">Adaptive scan</span>
+    <span class="spacer"></span>
     <button id="openEvidence" class="secondary">Evidence</button>
     <button id="openHow" class="secondary">How it works</button>
   </div>
@@ -342,6 +470,7 @@
     <div class="sheet-body">
     <section id="evidenceSection">
   <p class="evidence-summary" id="evidenceSummary">Waiting for the first replies…</p>
+  <p class="evidence-verdict" id="evidenceVerdict" hidden></p>
   <table>
     <thead><tr><th>City</th><th class="ms" title="Round-trip time">RTT</th><th class="barc"></th><th class="phys">Physics allows at most</th></tr></thead>
     <tbody id="rows"><tr><td colspan="4" style="color:var(--muted)">Waiting for the first replies…</td></tr></tbody>
@@ -354,33 +483,69 @@
   and ignored — that is how a stray 7&nbsp;ms “Germany” gets thrown out instead of teleporting you.</p>
     </section>
     <section id="howSection" hidden>
-  <p class="body">Light in fiber travels about <b>200,000 km/s</b> — two-thirds of its vacuum speed.
-  So a 40&nbsp;ms round trip means the server is at most <b>4,000 km</b> away, and a 160&nbsp;ms
-  reply puts it within 16,000&nbsp;km. One ping gives a circle. Dozens of pings, in every
-  direction, give an intersection.</p>
-  <p class="body"><b>Adaptive, to stay light on your connection:</b> phase one pings a few
-  dozen servers spread over the planet and solves for a rough region. Phase two ignores the
-  far side of the Earth and spends its pings on the dense cluster of servers near that region,
-  repeating the closest ones for cleaner numbers. A catalog of about two hundred servers, but
-  typically fewer than seventy-five ever get pinged — on mobile, fewer still.</p>
-  <p class="body">The estimate fits a simple model to every city at once:
-  <b>round trip ≈ local overhead + route stretch × distance ÷ 100 km/ms</b>. It searches the whole
-  globe for the spot where that model best explains all your timings, penalising answers that are
-  faster than physics allows far more than answers that are merely slow. The glow on the map is
-  that score: bright where your timings make sense, dark where they do not.</p>
-  <p class="body"><b>Why only approximate?</b> Your traffic does not fly in straight lines. It follows
-  undersea cables and your provider’s favourite hubs, so the estimate finds your
-  <i>network</i> location, which can sit a few hundred kilometres from your chair. A VPN moves it
-  to the VPN’s city. Hotel Wi-Fi, mobile data and satellite links add overhead that widens the
-  uncertainty circle. That is the honest limit of the method — and the fun of it.</p>
-  <p class="body"><b>Privacy:</b> there is no server behind this page collecting anything. Your
-  browser talks directly to the cloud endpoints listed above; the maths happens on this device.
-  Nothing about the result is sent anywhere unless you copy it yourself.</p>
+  <p class="how-hook">A dark map. Dozens of distant machines answer, one after another.
+  None of them knows where you are. But every reply arrives with a timestamp,
+  and <span class="glow">timestamps cannot make distance disappear.</span></p>
+  <p class="how-personal" id="howPersonal" hidden></p>
+
+  <h3 class="beat">01 · The speed limit</h3>
+  <p class="body">Light in fiber travels at about <b>200,000 km/s</b> — two-thirds of its
+  speed in a vacuum. Fast, but not instant. That delay is the clue.</p>
+  <p class="body">If a server answers in <b>40 milliseconds</b>, it can be at most
+  <b>4,000 km away</b>. If it takes <b>160 milliseconds</b>, it must be within
+  <b>16,000 km</b>. One ping does not give Pingprint a location. It gives it a circle:
+  somewhere on this ring, no farther than physics allows.</p>
+  <p class="body">Then another server answers. Another circle. Then dozens more, from
+  every direction. <b>Where the circles agree, you appear.</b></p>
+
+  <h3 class="beat">02 · The dragnet</h3>
+  <p class="body">Pingprint does not interrogate the whole planet equally. First, a few
+  dozen servers spread across the globe — that rough pass finds your region. Then it
+  changes tactics: it ignores the far side of Earth and concentrates on the dense cluster
+  of servers near that region, repeating the closest ones for cleaner timings.</p>
+  <p class="body">The catalog holds <b>180 servers</b>, but a typical run pings fewer
+  than <b>75</b>. On mobile, fewer still. Wide net first. Then pressure where it matters.</p>
+
+  <h3 class="beat">03 · The impossible alibi</h3>
+  <p class="body">Real networks are messy, so every timing is fitted to one model:</p>
+  <p class="formula">round trip ≈ local overhead + route stretch × distance ÷ 100 km/ms</p>
+  <p class="body">Pingprint searches the globe for the place where that model best
+  explains all the replies at once. The glow on the map is that score: bright where your
+  timings make sense, dark where they do not.</p>
+  <p class="body">Slow answers are forgiven — traffic takes detours. <b>Impossibly fast
+  answers are not.</b> If a server claims to be in Germany but replies as though it were
+  next door, something is wrong with the endpoint: broken, mislabeled, or answering from
+  somewhere else through anycast. That witness gets thrown out, instead of teleporting
+  you across an ocean.</p>
+
+  <h3 class="beat">04 · Why the circle stays wide</h3>
+  <p class="body">Pingprint does not find your chair. It finds your <b>network
+  location</b>. Your traffic follows undersea cables, provider hubs, and whatever route
+  your network prefers — a path that may bend hundreds of kilometres from the straight
+  line on the map. Hotel Wi-Fi, mobile data and satellite links add their own delay,
+  and more delay means a wider circle.</p>
+  <p class="body">That uncertainty is not a failure hidden in small print.
+  <b>It is drawn on the map.</b></p>
+
+  <h3 class="beat">05 · Try moving without moving</h3>
+  <p class="body">Run Pingprint once. Then turn on a VPN in another city and run it
+  again. You have not moved. Your traffic has. Watch the estimate abandon your real
+  location and follow the VPN instead.</p>
+  <p class="body">That is the reveal: Pingprint was never tracking you. It was listening
+  to the route your packets took. <b>The replies gave you away.</b></p>
+
+  <h3 class="beat">06 · Nobody is watching</h3>
+  <p class="body">There is no Pingprint server collecting your result. Your browser talks
+  directly to the cloud endpoints, does the maths on this device, and keeps the answer
+  here. Nothing is sent anywhere unless you choose to copy it.</p>
+  <p class="body">No location permission. No IP database. Just distance, delay, and
+  light refusing to hurry.</p>
 
   <footer>
-    Built on <a href="/">ganeshks.com</a>. Endpoints are public regional addresses of AWS,
-    Google Cloud, Oracle, Akamai, DigitalOcean, Vultr, IBM Cloud and Hetzner, timed with warm-connection HTTPS requests, plus nearby RIPE Atlas measurement anchors (atlas.ripe.net) timed by connection refusal.
-    The estimator, map and mistakes are mine.
+    <b>Credits.</b> Endpoints are public regional addresses from AWS, Google Cloud, Oracle,
+    Akamai, DigitalOcean, Vultr, IBM Cloud and Hetzner, timed over warm HTTPS connections,
+    plus nearby RIPE Atlas anchors timed by connection refusal.
+    Built on <a href="/">ganeshks.com</a>. The estimator, map and mistakes are mine.
   </footer>
     </section>
     </div>
@@ -680,7 +845,10 @@ async function measure(ep, warmup, repeats){
       const ms = await timedFetch(ep.url, 2000, "HEAD");
       if(ms<best) best = ms;
     }
-    if(best<Infinity) ep.ms = Math.round(best);
+    if(best<Infinity){
+      ep.ms = Math.round(best);
+      if(!ep.tickered){ ep.tickered = true; ep.arrivedAt = performance.now(); noteReply(ep); }
+    }
   }catch(e){ if(ep.ms==null) ep.ms = null; }
   ep.done = true;
 }
@@ -775,7 +943,7 @@ fetch("land-110m.json")  /* self-hosted: no third-party CDN */
 
 let state = {cells:null,best:null,radius:null,pts:[],ignored:new Set()};
 function draw(){
-  ctx.fillStyle = "#050b16"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "#040906"; ctx.fillRect(0,0,W,H);
   /* heat */
   if(state.cells){
     const scores = state.cells.map(c=>c.score);
@@ -783,13 +951,13 @@ function draw(){
     for(const c of state.cells){
       const t = Math.max(0, 1 - Math.log10(1+(c.score-lo)/60)/1.6);
       if(t<=0.02) continue;
-      ctx.fillStyle = `rgba(${Math.round(56+199*t)},${Math.round(225-60*t)},${Math.round(198-198*t)},${(0.55*t).toFixed(3)})`;
+      ctx.fillStyle = `rgba(${Math.round(61+194*t)},${Math.round(255-98*t)},${Math.round(200-154*t)},${(0.38*t).toFixed(3)})`;
       const w = 3/360*W*cam.scale+1, h = 3/180*H*cam.scale+1;
       ctx.fillRect(X(c.lon)-w/2, Y(c.lat)-h/2, w, h);
     }
   }
   /* graticule */
-  ctx.strokeStyle = "rgba(56,189,248,.10)"; ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(61,255,200,.045)"; ctx.lineWidth = 1;
   const gStep = cam.scale>3 ? 10 : 30;
   for(let lon=Math.floor((cam.lon-180)/gStep)*gStep; lon<=cam.lon+180; lon+=gStep){
     ctx.beginPath(); ctx.moveTo(X(lon),0); ctx.lineTo(X(lon),H); ctx.stroke();
@@ -797,8 +965,10 @@ function draw(){
   for(let lat=-80;lat<=80;lat+=gStep){ ctx.beginPath(); ctx.moveTo(0,Y(lat)); ctx.lineTo(W,Y(lat)); ctx.stroke(); }
   /* land */
   if(landPolys){
-    ctx.fillStyle = "rgba(16,35,59,.85)";
-    ctx.strokeStyle = "rgba(125,211,252,.42)"; ctx.lineWidth = 1.1;
+    ctx.fillStyle = "rgba(14,28,22,.95)";
+    const small = matchMedia("(max-width:640px)").matches;
+    ctx.strokeStyle = small ? "rgba(61,255,200,.85)" : "rgba(61,255,200,.65)";
+    ctx.lineWidth = small ? 1.4 : 1.1;
     for(const poly of landPolys){
       ctx.beginPath();
       for(const r of poly){
@@ -814,20 +984,46 @@ function draw(){
       ctx.fill(); ctx.stroke();
     }
   }
-  /* server dots */
+  /* the estimate lights the room */
+  if(state.best){
+    const gx=X(state.best.lon), gy=Y(state.best.lat);
+    const gr=Math.max(state.radius/111/180*H*cam.scale*1.6, 130);
+    const glow=ctx.createRadialGradient(gx,gy,0,gx,gy,gr);
+    glow.addColorStop(0,"rgba(61,255,200,.20)");
+    glow.addColorStop(1,"rgba(61,255,200,0)");
+    ctx.fillStyle=glow; ctx.fillRect(gx-gr,gy-gr,gr*2,gr*2);
+  }
+  /* server dots: city lights, halo + core, ring on arrival */
+  const nowMs = performance.now();
   for(const ep of ENDPOINTS){
     if(!ep.done || ep.ms==null) continue;
-    ctx.fillStyle = ep.ms<80 ? "#2ee6c8" : ep.ms<170 ? "#ffb000" : "rgba(255,107,107,.75)";
-    ctx.globalAlpha = (cam.scale>1.2 && state.best &&
+    const col = ep.ms<80 ? "61,255,200" : ep.ms<170 ? "255,157,46" : "255,122,92";
+    const rejectedDot = state.ignored && state.ignored.has(ep.city);
+    const dim = rejectedDot ? .3 : (cam.scale>1.2 && state.best &&
       distKm(state.best.lat,state.best.lon,ep.lat,ep.lon)>state.radius*2.2) ? .22 : 1;
-    ctx.beginPath(); ctx.arc(X(ep.lon),Y(ep.lat),3.2*Math.min(1.8,Math.sqrt(cam.scale)),0,7); ctx.fill();
+    const r = 3.2*Math.min(1.8,Math.sqrt(cam.scale));
+    ctx.globalAlpha = .16*dim; ctx.fillStyle = `rgb(${col})`;
+    ctx.beginPath(); ctx.arc(X(ep.lon),Y(ep.lat),r*2.6,0,7); ctx.fill();
+    ctx.globalAlpha = dim;
+    ctx.beginPath(); ctx.arc(X(ep.lon),Y(ep.lat),r,0,7); ctx.fill();
+    if(rejectedDot){
+      ctx.globalAlpha=.9; ctx.strokeStyle="rgba(255,157,46,.95)"; ctx.lineWidth=1.4;
+      const dx=X(ep.lon), dy=Y(ep.lat), o=r+3.5;
+      ctx.beginPath(); ctx.arc(dx,dy,o,0,7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(dx-o*.72,dy+o*.72); ctx.lineTo(dx+o*.72,dy-o*.72); ctx.stroke();
+    }
+    if(ep.arrivedAt && nowMs-ep.arrivedAt<1400){
+      const t=(nowMs-ep.arrivedAt)/1400;
+      ctx.globalAlpha=(1-t)*.7*dim; ctx.strokeStyle=`rgb(${col})`; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(X(ep.lon),Y(ep.lat),r+4+t*22,0,7); ctx.stroke();
+    }
   }
   ctx.globalAlpha = 1;
   /* estimate */
   if(state.best){
     const {lat,lon} = state.best, x=X(lon), y=Y(lat);
     const rPx = state.radius/111/180*H*cam.scale;
-    ctx.strokeStyle = "rgba(255,176,0,.85)"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(255,157,46,.9)"; ctx.lineWidth = 2;
     ctx.setLineDash([8,7]); ctx.lineDashOffset = -(performance.now()/90)%30;
     ctx.beginPath(); ctx.arc(x,y,Math.max(rPx,14),0,7); ctx.stroke();
     ctx.setLineDash([]);
@@ -836,12 +1032,12 @@ function draw(){
       for(let i=0;i<2;i++){
         const t = (age-i*450)/1600;
         if(t>0 && t<1){
-          ctx.strokeStyle = "rgba(255,176,0,"+(0.55*(1-t)).toFixed(3)+")"; ctx.lineWidth = 2;
+          ctx.strokeStyle = "rgba(255,157,46,"+(0.55*(1-t)).toFixed(3)+")"; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(x,y,10+t*Math.max(rPx,60),0,7); ctx.stroke();
         }
       }
     }
-    ctx.fillStyle = "#ffb000";
+    ctx.fillStyle = "#ff9d2e";
     ctx.beginPath(); ctx.arc(x,y,7,0,7); ctx.fill();
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(x,y,7,0,7); ctx.stroke();
@@ -968,9 +1164,8 @@ function render(done){
   draw();
   if(pts.length){
     $("stFast").textContent = pts[0].city+" · "+pts[0].raw+" ms";
-    $("stCount").textContent = ENDPOINTS.filter(e=>e.ms!=null).length+" / "+
-      ENDPOINTS.filter(e=>e.pinged).length;
-    $("stPings").textContent = reqCount;
+    $("stTech").textContent = ENDPOINTS.filter(e=>e.ms!=null).length+" of "+
+      ENDPOINTS.filter(e=>e.pinged).length+" answering · "+reqCount+" pings";
   }
   if(est){
     const {lat,lon,k,base} = est.best;
@@ -979,15 +1174,17 @@ function render(done){
     $("statusLabel").classList.add("locked");
     $("place").innerHTML = "near <span class='near'>"+near.name+"</span>";
     $("coords").textContent = Math.abs(lat).toFixed(1)+"°"+(lat>=0?"N":"S")+" · "+
-      Math.abs(lon).toFixed(1)+"°"+(lon>=0?"E":"W")+" · about "+
-      Math.round(near.d).toLocaleString()+" km from "+near.name.split(",")[0];
+      Math.abs(lon).toFixed(1)+"°"+(lon>=0?"E":"W")+" · ±"+
+      est.radius.toLocaleString()+" km";
     const alts = (state.modes||[]).slice(1).filter(m=>m.pct>=8);
     $("detail").innerHTML =
-      "Inside the dashed circle, your timings still make sense. "+
+      "Best fit inside the dashed circle; the timings cannot rule out the wider region. "+
       "This is your <b>network</b> location — a VPN or hotel Wi-Fi can move it."+
-      (alts.length ? "<br>Also plausible: "+alts.map(m=>"<b>"+m.near.name+"</b> ("+m.pct+"%)").join(", ")+"." : "");
-    $("stTech").textContent = "Overhead "+Math.round(base)+" ms · stretch "+k.toFixed(1)+"×";
+      (alts.length ? "<br>Fit vs best: "+alts.map(m=>"<b>"+m.near.name+"</b> ("+m.pct+"%)").join(", ")+"." : "");
     countUpRadius(est.radius);
+    /* the hush: room dims, light lands, then the name */
+    document.body.classList.add("hush");
+    setTimeout(()=>document.body.classList.remove("hush"), 750);
     $("mainCard").classList.remove("reveal"); void $("mainCard").offsetWidth;
     $("mainCard").classList.add("reveal");
     finalText = "Physics puts me near "+near.name+" (±"+est.radius.toLocaleString()+
@@ -995,7 +1192,7 @@ function render(done){
     try{
       const prev = JSON.parse(localStorage.getItem("pingprint-last")||"null");
       if(prev && Date.now()-prev.t<86400000 && prev.place!==near.name)
-        $("stTech").textContent += " · prev: "+prev.place;
+        $("stTech").textContent += " · last seen near "+prev.place;
       localStorage.setItem("pingprint-last",
         JSON.stringify({t:Date.now(),place:near.name,lat,lon,radius:est.radius}));
     }catch(e){}
@@ -1005,6 +1202,22 @@ function render(done){
     $("evidenceSummary").textContent = pts.length+" cities · fastest "+
       pts[0].city+" "+pts[0].raw+" ms"+
       (ignoredCount ? " · "+ignoredCount+" ignored as impossible" : "");
+    $("witnessList").hidden = false;
+    $("witnessList").innerHTML = pts.slice(0,3).map((pt,i)=>
+      (i+1)+". <b>"+pt.city+"</b> · "+pt.raw+" ms").join("<br>")+
+      (ignoredCount ? "<br>Rejected: "+pts.filter(pt=>state.ignored.has(pt.city)).map(pt=>pt.city).join(", ") : "");
+    const rejected = pts.filter(pt=>state.ignored.has(pt.city));
+    $("evidenceVerdict").hidden = !rejected.length;
+    if(rejected.length)
+      $("evidenceVerdict").textContent = rejected[0].city+" answered in "+
+        rejected[0].raw+" ms. Faster than light allows from the estimate. Rejected.";
+    if(state.best){
+      $("howPersonal").hidden = false;
+      $("howPersonal").innerHTML = "Your run: the fastest reply was <b>"+
+        pts[0].city+", "+pts[0].raw+" ms</b> — so you cannot be more than about <b>"+
+        (pts[0].raw*100).toLocaleString()+" km</b> from "+pts[0].city+
+        ". Every other reply drew another circle.";
+    }
   }
   const maxMs = Math.max(...pts.map(p=>p.raw),1);
   const shown = showAll ? pts : pts.slice(0,10);
@@ -1015,7 +1228,7 @@ function render(done){
     const cls = p.raw<80?"":p.raw<170?"slow":"vslow";
     const ign = state.ignored.has(p.city);
     return "<tr class='"+(ign?"ignored":"")+"'><td>"+p.city+
-      " <span class='prov'>"+p.provider+(ign?" · ignored, outlier":"")+"</span></td>"+
+      " <span class='prov'>"+p.provider+(ign?" · ignored · too fast for its claimed city":"")+"</span></td>"+
       "<td class='ms'>"+p.raw+" ms</td>"+
       "<td class='barc'><div class='bar'><i class='"+cls+"' style='width:"+Math.max(3,p.raw/maxMs*100)+"%'></i></div></td>"+
       "<td class='phys'>"+(p.raw*100).toLocaleString()+" km</td></tr>";
@@ -1079,7 +1292,7 @@ async function anchorPhase(mobile){
   }
   if(!picked.length) return;
   $("phase2").className = "phase done"; $("phase3").className = "phase active";
-  $("statusLabel").textContent = "Phase 03 · Atlas anchors";
+  $("statusLabel").textContent = "Phase 03 · Local anchors";
   $("place").innerHTML = "Refining with <span class='near'>RIPE Atlas anchors</span> near the estimate";
   const eps = picked.map(a=>({city:a.city+" (anchor)",lat:a.lat,lon:a.lon,
     provider:"RIPE Atlas",url:"https://"+a.fqdn+"/",ms:null,pinged:false,done:false,anchor:true}));
@@ -1136,7 +1349,7 @@ async function govPhase(mobile){
     if(!added) break;
   }
   if(!picked.length) return;
-  $("statusLabel").textContent = "Phase 03 · Government sites";
+  $("statusLabel").textContent = "Phase 03 · Local anchors";
   $("place").innerHTML = "Refining with <span class='near'>government portals</span> near the estimate";
   const eps = picked.map(a=>({city:a.city+" (gov)",lat:a.lat,lon:a.lon,
     provider:"Government",url:"https://"+a.host+"/",ms:null,pinged:false,done:false,gov:true}));
@@ -1170,7 +1383,9 @@ async function run(){
   const concurrency = mobile ? 8 : 14;
   $("again").disabled = true; $("share").disabled = true;
   ENDPOINTS = ENDPOINTS.filter(ep=>!ep.anchor && !ep.gov);
-  ENDPOINTS.forEach(ep=>{ ep.ms=null; ep.done=false; ep.pinged=false; });
+  ENDPOINTS.forEach(ep=>{ ep.ms=null; ep.done=false; ep.pinged=false;
+    ep.tickered=false; ep.arrivedAt=null; });
+  ticker = []; $("ticker").innerHTML = "";
   state = {cells:null,best:null,radius:null,pts:[],ignored:new Set(),lockAt:null};
   reqCount = 0; showAll = false;
   try{ performance.clearResourceTimings();
@@ -1200,7 +1415,7 @@ async function run(){
   if(rough){
     const {lat,lon} = rough.best;
     const near = nearestCity(lat,lon);
-    $("statusLabel").textContent = "Phase 02 · Pinpoint";
+    $("statusLabel").textContent = "Phase 02 · Narrowing";
     $("place").innerHTML = "Signal narrowed near <span class='near'>"+near.name+"</span>";
     const R = Math.min(6000, Math.max(3500, rough.radius*2.2));
     /* Ring, not cluster: round-robin across azimuth sectors so anchors
@@ -1243,7 +1458,7 @@ async function run(){
     .sort((a,b)=>a.ms-b.ms).slice(0, mobile ? 10 : 12);
   if(fastest.length){
     $("phase3").className = "phase done"; $("phase4").className = "phase active";
-    $("statusLabel").textContent = "Phase 04 · Precision pass";
+    $("statusLabel").textContent = "Phase 04 · Final fit";
     /* Sequential and interleaved in shuffled order, so slow Wi-Fi drift
        hits every anchor equally instead of biasing whichever went last. */
     const samples = new Map(fastest.map(ep=>[ep,[ep.ms]]));
@@ -1280,8 +1495,6 @@ $("share").addEventListener("click",async()=>{
   catch(e){ $("share").textContent = finalText; }
   setTimeout(()=>$("share").textContent="Copy",2500);
 });
-$("countBadge").textContent = ENDPOINTS.length+"-server catalog · "+
-  new Set(ENDPOINTS.map(e=>e.provider)).size+" providers · adaptive scan";
 $("showAll").addEventListener("click",()=>{ showAll=!showAll; render(false); });
 /* Evidence / explainer sheet over the panel. */
 let sheetReturnFocus = null;
@@ -1304,6 +1517,14 @@ $("openHow").addEventListener("click",()=>openSheet("how"));
 $("closeSheet").addEventListener("click",closeSheet);
 $("backdrop").addEventListener("click",closeSheet);
 addEventListener("keydown",e=>{ if(e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+/* Live ticker: last replies, newest brightest. Real events only. */
+let ticker = [];
+function noteReply(ep){
+  ticker.unshift(ep.city+" · "+ep.ms+" ms");
+  ticker = ticker.slice(0,3);
+  $("ticker").innerHTML = ticker.map((t,i)=>
+    i===0 ? "<span class='new'><b>"+t+"</b></span>" : t).join("<br>");
+}
 draw();
 run();
 </script>
