@@ -5,25 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Games | Ganesh</title>
 <meta name="description" content="Sixteen daily games on dailyfreewordgames.com, new puzzles each day, no account. Plus playable experiments on ganeshks.com.">
-<meta name="theme-color" content="#fbfbfd">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121315">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232e86ab'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
-<script>try{var t=localStorage.getItem("ganesh-theme");var m={dark:"apple-dark",comic:"apple",paper:"apple"};var o=t;t=m[t]||t;if(t&&t!==o)localStorage.setItem("ganesh-theme",t);if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"apple-dark":"apple";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="ui/ganesh.css?v=1.1">
+<script>try{var t=localStorage.getItem("ganesh-theme");var m={behance:"comic",apple:"comic",paper:"comic",editorial:"comic",poster:"comic","behance-dark":"dark","apple-dark":"dark",linear:"dark"};var o=t;t=m[t]||t;if(t&&t!==o)localStorage.setItem("ganesh-theme",t);if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"comic";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="ui/ganesh.css?v=1.2">
 </head>
 <body >
 
 <header class="g-header"><div class="g-header-in">
 <a class="g-brand" href="/">ganeshks<span>.</span></a>
-<nav class="g-nav" aria-label="Site"><a href="/projects">Projects</a><a href="/#writing">Articles</a><a href="/games" aria-current="page">Games</a><a href="/comics">Comics</a><a href="/bio">Bio</a></nav><button class="g-theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme"><svg class="g-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><svg class="g-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></button>
+<nav class="g-nav" aria-label="Site"><a href="/projects">Projects</a><a href="/#writing">Articles</a><a href="/games" aria-current="page">Games</a><a href="/comics">Comics</a>
+<a href="/#writing">Articles</a><a href="/bio">Bio</a></nav><button class="g-theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme"><svg class="g-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><svg class="g-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></button>
 </div></header>
 <main class="g-container">
   <section class="g-page-head">
     <p class="g-page-note">browser games and daily puzzles</p>
     <h1>Games<span class="g-dot">.</span></h1>
-    <p class="g-lede">16 daily puzzles. No account.</p>
-    <div class="g-actions"><a class="g-btn g-btn-secondary" href="#play-here">Browse games</a>
-      <a class="g-btn g-btn-primary" href="https://dailyfreewordgames.com/">Play today's puzzles</a></div>
+    <p class="g-lede">Browser games here. 16 daily puzzles there.</p>
+    <div class="g-actions"><a class="g-btn g-btn-primary" href="https://dailyfreewordgames.com/">Play today's puzzles</a>
+      <a class="g-btn g-btn-secondary" href="#play-here">Browse games</a></div>
+    <nav class="g-chips" aria-label="Game sections" style="margin-top:24px">
+      <a class="g-chip is-active" href="#play-here" aria-current="true">On this site</a>
+      <a class="g-chip" href="#daily">Daily puzzles</a>
+    </nav>
   </section>
 
   <section class="g-section" id="play-here">
@@ -39,7 +44,7 @@
     </div>
   </section>
 
-  <section class="g-section">
+  <section class="g-section" id="daily">
     <div class="g-section-head"><h2>Daily Free Word Games</h2></div>
     <div class="g-card-grid">
       <a class="g-game-card" href="https://dailyfreewordgames.com/group-up"><span class="g-thumb g-thumb-square"><img src="assets/thumbs/daily-group-up.webp" alt="Group Up board. Sixteen word tiles form four groups." width="480" height="480" loading="lazy"></span><span class="g-game-card-copy"><b>GROUP UP</b><small>Sort 16 words into 4 hidden groups.</small><span class="g-play">Play &rarr;</span></span></a>
@@ -83,6 +88,6 @@
 <a href="https://x.com/codevuhq" target="_blank" rel="noreferrer">X</a>
 </div></footer>
 
-<script src="ui/ganesh.js?v=1.1" defer></script>
+<script src="ui/ganesh.js?v=1.2" defer></script>
 </body>
 </html>

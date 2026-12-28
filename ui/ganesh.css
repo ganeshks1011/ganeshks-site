@@ -1,20 +1,187 @@
 /* ganesh.css — shared UI library for ganeshks.com
-   Version 1.1.0 · 2026-12-28
+   Version 1.2.0 · 2026-12-28
    Bootstrap-like, sized for a static site: one link tag, plain
    g- classes, design tokens, themes via [data-theme] on <html>.
    Layers: tokens -> base -> components -> utilities. Page CSS
    (unlayered) wins over all of these, so overrides are easy.
-   Themes: apple (default light) + apple-dark, comic + dark
-   (the previous pair, retained), paper (proof theme). No
-   attribute means apple, or apple-dark when the system asks
-   for dark. Stored legacy choices migrate on the light/dark
-   axis only: comic/paper -> apple, dark -> apple-dark.
+   Themes: comic (default light) + dark, behance +
+   behance-dark, apple + apple-dark, editorial, linear,
+   poster, paper, all retained as options. No attribute
+   means comic, or dark when the system asks for dark.
+   Stored choices migrate on the light/dark axis only:
+   light themes -> comic, dark themes -> dark.
+   Comic type: Space Grotesk display headings/wordmark,
+   Inter body/UI, mono meta, Patrick Hand dialogue only.
    Comic panels stay white plates in every theme: the strip
    art is black ink on white, like a printed comic. */
 @layer tokens, base, components, utilities;
 
 @layer tokens {
   :root {
+    /* colour — comic theme (default): white, ink, one blue */
+    --g-bg: #fff; --g-surface: #fff; --g-section-bg: transparent;
+    --g-plate: #fff; --g-plate-ink: #111;
+    --g-ink: #111; --g-soft: #333; --g-muted: #555; --g-faint: #767676;
+    --g-line: #d9d9d9; --g-wash: #f4f4f4;
+    --g-accent: #2e86ab; --g-link: #1c6a8c; --g-on-ink: #fff; --g-focus: #2e86ab;
+    --g-frame: #111; --g-btn-border: #111; --g-btn-border-width: 2px;
+    --g-btn-primary-bg: #111; --g-btn-primary-hover: #333;
+    --g-btn-secondary-bg: #fff; --g-btn-secondary-hover: #f4f4f4;
+    --g-header-bg: #fff; --g-header-blur: none;
+    --g-card-bg: transparent; --g-card-border: 0; --g-rules-bg: #f4f4f4;
+    --g-group-bg: transparent; --g-group-border: 0;
+    --g-footer-bg: transparent; --g-footer-link: #111;
+    --g-selection: #f4f4f4;
+    --g-radius-card: 0px; --g-radius-thumb: 0px;
+    --g-shadow-card: none; --g-shadow-card-hover: none; --g-shadow-group: none;
+    --g-thumb-border: #111; --g-thumb-border-width: 2px; --g-thumb-pad: 0px;
+    --g-card-pad: 0px; --g-card-pad-lg: 0px;
+    --g-row-pad-x: 0px; --g-row-pad-y: 12px;
+    --g-grid-gap: 20px; --g-grid-row-gap: 28px;
+    /* type: Space Grotesk display, Inter body, mono meta */
+    --g-font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --g-font-display: "Space Grotesk", Inter, -apple-system, "Segoe UI", sans-serif;
+    --g-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --g-font-hand: "Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+    --g-font-meta: var(--g-font-mono);
+    --g-text-title: 30px; --g-text-title-lg: 36px;
+    --g-text-section: 21px; --g-text-section-lg: 22px;
+    --g-text-card: 17px; --g-text-row: 16px;
+    --g-text-lede: 17px; --g-text-lede-lg: 18px;
+    --g-text-body: 16px; --g-text-body-lg: 16px;
+    --g-text-small: 14px; --g-text-action: 14px; --g-text-nav: 13px;
+    --g-text-footer: 14px; --g-text-meta: 12px; --g-text-dialogue: 20px;
+    --g-weight-body: 400; --g-weight-nav: 600; --g-weight-brand: 700;
+    --g-weight-bold: 700; --g-weight-title: 700; --g-weight-link: 700;
+    --g-tracking-title: -.02em; --g-tracking-section: -.01em;
+    --g-leading-title: 1.12; --g-leading-section: 1.2;
+    --g-leading-card: 1.3; --g-leading-row: 1.35;
+    --g-leading-lede: 1.45; --g-leading-body: 1.5;
+    --g-leading-small: 1.45; --g-leading-meta: 1.4;
+    --g-space-1: 4px; --g-space-2: 8px; --g-space-3: 12px; --g-space-4: 16px;
+    --g-space-5: 24px; --g-space-6: 32px; --g-space-7: 48px; --g-space-8: 64px;
+    --g-gutter: 16px; --g-container: 1120px; --g-header-h: 48px;
+    --g-target: 44px; --g-radius-pill: 999px;
+    --g-border: 1px; --g-border-strong: 2px; --g-border-frame: 3px;
+    --g-section-pad: 32px; --g-section-pad-lg: 48px;
+    --g-hero-pad: 20px; --g-hero-pad-lg: 28px;
+    --g-footer-gap: 32px; --g-focus-width: 3px;
+    color-scheme: light;
+  }
+  /* behance pair: retained option, portfolio grid tokens */
+  :root[data-theme^="behance"] {
+    /* colour — behance: white ground, near-black, one blue */
+    --g-bg: #fff;
+    --g-surface: #fff;
+    --g-section-bg: #fff;
+    --g-plate: #fff;
+    --g-plate-ink: #111;
+    --g-ink: #191919;
+    --g-soft: #3d3d3d;
+    --g-muted: #6d6d6d;
+    --g-faint: #959595;
+    --g-line: #e8e8e8;
+    --g-wash: #f2f2f2;
+    --g-accent: #0057ff;
+    --g-link: #0057ff;
+    --g-on-ink: #fff;
+    --g-focus: #0057ff;
+    --g-frame: #e8e8e8;
+    --g-btn-border: transparent;
+    --g-btn-border-width: 0px;
+    --g-btn-primary-bg: #0057ff;
+    --g-btn-primary-hover: #0046cc;
+    --g-btn-secondary-bg: #f2f2f2;
+    --g-btn-secondary-hover: #e8e8e8;
+    --g-header-bg: #fff;
+    --g-header-blur: none;
+    --g-card-bg: transparent;
+    --g-card-border: 0;
+    --g-rules-bg: #f2f2f2;
+    --g-group-bg: transparent;
+    --g-group-border: 0;
+    --g-footer-bg: #fff;
+    --g-footer-link: #191919;
+    --g-selection: rgba(0, 87, 255, .16);
+    /* surfaces: cover imagery carries the card, no elevation */
+    --g-radius-card: 8px;
+    --g-radius-thumb: 8px;
+    --g-shadow-card: none;
+    --g-shadow-card-hover: none;
+    --g-shadow-group: none;
+    --g-thumb-border: #e8e8e8;
+    --g-thumb-border-width: 1px;
+    --g-thumb-pad: 0px;
+    --g-card-pad: 0px;
+    --g-card-pad-lg: 0px;
+    --g-row-pad-x: 0px;
+    --g-row-pad-y: 14px;
+    --g-grid-gap: 20px;
+    --g-grid-row-gap: 28px;
+    /* type: grotesque stack, bold compact titles, dense meta */
+    --g-font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --g-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --g-font-hand: "Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+    --g-font-meta: var(--g-font-sans);
+    --g-text-title: 32px;
+    --g-text-title-lg: 40px;
+    --g-text-section: 22px;
+    --g-text-section-lg: 24px;
+    --g-text-card: 17px;
+    --g-text-row: 16px;
+    --g-text-lede: 16px;
+    --g-text-lede-lg: 17px;
+    --g-text-body: 15px;
+    --g-text-body-lg: 16px;
+    --g-text-small: 14px;
+    --g-text-action: 14px;
+    --g-text-nav: 14px;
+    --g-text-footer: 13px;
+    --g-text-meta: 13px;
+    --g-text-dialogue: 20px;
+    --g-weight-body: 400;
+    --g-weight-nav: 600;
+    --g-weight-brand: 700;
+    --g-weight-bold: 700;
+    --g-weight-title: 700;
+    --g-weight-link: 600;
+    --g-tracking-title: -.02em;
+    --g-tracking-section: -.01em;
+    --g-leading-title: 1.1;
+    --g-leading-section: 1.2;
+    --g-leading-card: 1.3;
+    --g-leading-row: 1.35;
+    --g-leading-lede: 1.45;
+    --g-leading-body: 1.5;
+    --g-leading-small: 1.45;
+    --g-leading-meta: 1.4;
+    /* spacing scale */
+    --g-space-1: 4px;
+    --g-space-2: 8px;
+    --g-space-3: 12px;
+    --g-space-4: 16px;
+    --g-space-5: 24px;
+    --g-space-6: 32px;
+    --g-space-7: 48px;
+    --g-space-8: 64px;
+    --g-gutter: 16px;
+    --g-container: 1200px;
+    --g-header-h: 56px;
+    --g-target: 44px;
+    --g-radius-pill: 999px;
+    --g-border: 1px;
+    --g-border-strong: 2px;
+    --g-border-frame: 3px;
+    --g-section-pad: 36px;
+    --g-section-pad-lg: 48px;
+    --g-hero-pad: 28px;
+    --g-hero-pad-lg: 40px;
+    --g-footer-gap: 48px;
+    --g-focus-width: 3px;
+    color-scheme: light;
+  }
+  /* apple pair: retained, token values as shipped in v1.1.0 */
+  :root[data-theme^="apple"] {
     /* colour — apple theme (default) */
     --g-bg: #fbfbfd;
     --g-surface: #fff;
@@ -124,12 +291,12 @@
     --g-focus-width: 3px;
     color-scheme: light;
   }
+
   @media (min-width: 900px) {
     :root { --g-gutter: 24px; }
   }
   /* legacy structure shared by comic / dark / paper: the
      pre-apple token values, so those themes render as before */
-  :root[data-theme="comic"], :root[data-theme="dark"],
   :root[data-theme="paper"] {
     --g-section-bg: transparent;
     --g-header-blur: none;
@@ -245,38 +412,47 @@
     --g-thumb-border: rgba(255, 255, 255, .1);
     color-scheme: dark;
   }
+  /* behance-dark: chosen, or system when nothing is chosen */
+  :root[data-theme="behance-dark"] {
+    --g-bg: #121212;
+    --g-surface: #1e1e1e;
+    --g-section-bg: #121212;
+    --g-ink: #f5f5f5;
+    --g-soft: #d6d6d6;
+    --g-muted: #a8a8a8;
+    --g-faint: #8a8a8a;
+    --g-line: #2e2e2e;
+    --g-wash: #262626;
+    --g-accent: #4d8dff;
+    --g-link: #6ea8ff;
+    --g-on-ink: #fff;
+    --g-focus: #6ea8ff;
+    --g-frame: #2e2e2e;
+    --g-btn-primary-bg: #0057ff;
+    --g-btn-primary-hover: #2b74ff;
+    --g-btn-secondary-bg: #262626;
+    --g-btn-secondary-hover: #333;
+    --g-header-bg: #121212;
+    --g-card-bg: transparent;
+    --g-rules-bg: #1e1e1e;
+    --g-group-bg: transparent;
+    --g-footer-bg: #121212;
+    --g-footer-link: #f5f5f5;
+    --g-selection: rgba(77, 141, 255, .35);
+    --g-thumb-border: #2e2e2e;
+    color-scheme: dark;
+  }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) {
-      --g-bg: #000;
-      --g-surface: #1d1d1f;
-      --g-section-bg: #161617;
-      --g-ink: #f5f5f7;
-      --g-soft: #d2d2d7;
-      --g-muted: #a1a1a6;
-      --g-line: rgba(255, 255, 255, .16);
-      --g-wash: #2c2c2e;
-      --g-accent: #2997ff;
-      --g-link: #2997ff;
-      --g-on-ink: #fff;
-      --g-focus: #2997ff;
-      --g-frame: rgba(255, 255, 255, .18);
-      --g-btn-primary-bg: #0071e3;
-      --g-btn-primary-hover: #0066cc;
-      --g-btn-secondary-bg: #2c2c2e;
-      --g-btn-secondary-hover: #3a3a3c;
-      --g-header-bg: rgba(22, 22, 23, .94);
-      --g-card-bg: #1d1d1f;
-      --g-rules-bg: #1d1d1f;
-      --g-group-bg: #1d1d1f;
-      --g-group-border: 1px solid rgba(255, 255, 255, .08);
-    --g-card-border: 1px solid rgba(255, 255, 255, .08);
-      --g-footer-bg: #161617;
-      --g-footer-link: #d2d2d7;
-      --g-selection: rgba(41, 151, 255, .32);
-      --g-shadow-card: 0 4px 24px rgba(0, 0, 0, .45);
-      --g-shadow-card-hover: 0 12px 32px rgba(0, 0, 0, .55);
-      --g-shadow-group: 0 4px 24px rgba(0, 0, 0, .4);
-      --g-thumb-border: rgba(255, 255, 255, .1);
+      --g-bg: #121315; --g-surface: #17191c; --g-ink: #f2f2ef;
+      --g-soft: #d8d8d3; --g-muted: #a9a9a3; --g-line: #3d4046;
+      --g-frame: #4a4a4a; --g-btn-border: #8a8a8a; --g-wash: #1d1f23;
+      --g-accent: #4aa3c7; --g-link: #7cc0dc; --g-on-ink: #121315;
+      --g-focus: #7cc0dc; --g-btn-primary-bg: #f2f2ef;
+      --g-btn-primary-hover: #d8d8d3; --g-btn-secondary-bg: #121315;
+      --g-btn-secondary-hover: #1d1f23; --g-header-bg: #121315;
+      --g-rules-bg: #1d1f23; --g-footer-link: #f2f2ef;
+      --g-thumb-border: #4a4a4a; --g-selection: #1d1f23;
       color-scheme: dark;
     }
   }
@@ -351,6 +527,16 @@
     outline: var(--g-focus-width) solid var(--g-focus); outline-offset: 2px;
   }
   ::selection { background: var(--g-selection); }
+  @font-face {
+    font-family: Inter;
+    src: url("../assets/fonts/inter.woff2") format("woff2");
+    font-weight: 100 900; font-display: swap;
+  }
+  @font-face {
+    font-family: "Space Grotesk";
+    src: url("../assets/fonts/space-grotesk.woff2") format("woff2");
+    font-weight: 300 700; font-display: swap;
+  }
   @font-face {
     font-family: "Patrick Hand";
     src: url("../comics/patrick-hand.woff2") format("woff2");
@@ -897,242 +1083,241 @@
   .g-skip:focus { left: 0; }
 }
 
-/* apple themes: structural refinements tokens cannot express.
-   Applies to the default (no attribute) and both apple themes. */
+/* apple themes: structural refinements tokens cannot express. */
 @layer components {
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-nav a:hover {
+  :root[data-theme^="apple"] .g-nav a:hover {
     text-decoration: none; color: var(--g-link);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-nav a[aria-current="page"] {
+  :root[data-theme^="apple"] .g-nav a[aria-current="page"] {
     color: var(--g-ink); font-weight: var(--g-weight-bold);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-brand span,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-dot { color: var(--g-accent); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-tagline {
+  :root[data-theme^="apple"] .g-brand span,
+  :root[data-theme^="apple"] .g-dot { color: var(--g-accent); }
+  :root[data-theme^="apple"] .g-tagline {
     font-size: var(--g-text-lede); color: var(--g-muted);
     margin-top: var(--g-space-3);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-page-note {
+  :root[data-theme^="apple"] .g-page-note {
     font-size: var(--g-text-small); margin-top: var(--g-space-2);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-hero-figure {
+  :root[data-theme^="apple"] .g-hero-figure {
     background: var(--g-section-bg); border-radius: var(--g-radius-card);
     corner-shape: squircle; padding: var(--g-space-3) var(--g-space-4);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-hero-figure svg { height: 72px; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index {
+  :root[data-theme^="apple"] .g-hero-figure svg { height: 72px; }
+  :root[data-theme^="apple"] .g-index {
     background: var(--g-group-bg); border: var(--g-group-border);
     border-radius: var(--g-radius-card); box-shadow: var(--g-shadow-group);
     corner-shape: squircle; padding: 0 var(--g-row-pad-x);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index a:nth-child(odd) { border-right: 0; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index a:hover {
+  :root[data-theme^="apple"] .g-index a:nth-child(odd) { border-right: 0; }
+  :root[data-theme^="apple"] .g-index a:hover {
     background: none; color: var(--g-link);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index a:nth-last-child(-n+2) { border-bottom: 0; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-section-head {
+  :root[data-theme^="apple"] .g-index a:nth-last-child(-n+2) { border-bottom: 0; }
+  :root[data-theme^="apple"] .g-section-head {
     border-top: 0; padding-top: 0; margin-bottom: var(--g-space-2);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-eyebrow,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-kicker {
+  :root[data-theme^="apple"] .g-eyebrow,
+  :root[data-theme^="apple"] .g-kicker {
     font-size: 14px; font-weight: var(--g-weight-bold); color: var(--g-link);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-eyebrow span { color: var(--g-muted); font-weight: var(--g-weight-body); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-kicker { color: var(--g-muted); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-section-note { font-size: var(--g-text-small); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-arrow { color: var(--g-muted); font-weight: var(--g-weight-body); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-rows .g-row:last-child,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-articles .g-article:last-child { border-bottom: 0; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-rows-plain {
+  :root[data-theme^="apple"] .g-eyebrow span { color: var(--g-muted); font-weight: var(--g-weight-body); }
+  :root[data-theme^="apple"] .g-kicker { color: var(--g-muted); }
+  :root[data-theme^="apple"] .g-section-note { font-size: var(--g-text-small); }
+  :root[data-theme^="apple"] .g-arrow { color: var(--g-muted); font-weight: var(--g-weight-body); }
+  :root[data-theme^="apple"] .g-rows .g-row:last-child,
+  :root[data-theme^="apple"] .g-articles .g-article:last-child { border-bottom: 0; }
+  :root[data-theme^="apple"] .g-rows-plain {
     background: none; border: 0; box-shadow: none; padding-left: 0; padding-right: 0;
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-panels {
+  :root[data-theme^="apple"] .g-panels {
     border: 1px solid var(--g-frame); border-radius: var(--g-radius-card);
     corner-shape: squircle; overflow: hidden; box-shadow: var(--g-shadow-card);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-panel { border-bottom: 1px solid var(--g-line); }
+  :root[data-theme^="apple"] .g-panel { border-bottom: 1px solid var(--g-line); }
   @media (min-width: 900px) {
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-panel {
+    :root[data-theme^="apple"] .g-panel {
       border-bottom: 0; border-right: 1px solid var(--g-line);
     }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-panel:last-child { border-right: 0; }
+    :root[data-theme^="apple"] .g-panel:last-child { border-right: 0; }
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-comic-nav {
+  :root[data-theme^="apple"] .g-comic-nav {
     border-top: 0; border-bottom: 0; gap: var(--g-space-2);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-comic-nav a {
+  :root[data-theme^="apple"] .g-comic-nav a {
     background: var(--g-btn-secondary-bg); border-radius: var(--g-radius-pill);
     font-size: 14px; font-weight: var(--g-weight-bold);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-comic-nav a:hover {
+  :root[data-theme^="apple"] .g-comic-nav a:hover {
     background: var(--g-btn-secondary-hover); text-decoration: none;
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-archive {
+  :root[data-theme^="apple"] .g-archive {
     background: var(--g-group-bg); border: var(--g-group-border);
     border-radius: var(--g-radius-card); box-shadow: var(--g-shadow-group);
     corner-shape: squircle; padding: 0 var(--g-row-pad-x);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-archive li:last-child { border-bottom: 0; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-archive a:hover { background: none; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-about svg {
+  :root[data-theme^="apple"] .g-archive li:last-child { border-bottom: 0; }
+  :root[data-theme^="apple"] .g-archive a:hover { background: none; }
+  :root[data-theme^="apple"] .g-about svg {
     background: var(--g-section-bg); border-radius: var(--g-radius-card);
     corner-shape: squircle; padding: var(--g-space-3); height: 88px;
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-closing {
+  :root[data-theme^="apple"] .g-closing {
     background: var(--g-section-bg); border-top: 0;
     border-radius: var(--g-radius-card); corner-shape: squircle;
     margin-top: var(--g-section-pad); padding: var(--g-card-pad);
   }
   @media (min-width: 900px) {
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-closing {
+    :root[data-theme^="apple"] .g-closing {
       margin-top: var(--g-section-pad-lg); padding: var(--g-card-pad-lg);
     }
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-footer a:hover {
+  :root[data-theme^="apple"] .g-footer a:hover {
     text-decoration: underline; text-underline-offset: 3px;
   }
   @media (max-width: 700px) {
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-hero-figure svg { height: 56px; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-hero .g-lede { padding-right: 76px; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-tagline { padding-right: 76px; }
+    :root[data-theme^="apple"] .g-hero-figure svg { height: 56px; }
+    :root[data-theme^="apple"] .g-hero .g-lede { padding-right: 76px; }
+    :root[data-theme^="apple"] .g-tagline { padding-right: 76px; }
   }
 
   /* reviewer round 1 fixes */
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-dot,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-brand span { color: var(--g-link); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-nav a { opacity: .8; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-nav a[aria-current="page"] { opacity: 1; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-eyebrow,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-kicker { font-size: 13px; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-tagline { margin-top: var(--g-space-2); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-lede { margin-bottom: var(--g-space-5); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-hero-figure {
+  :root[data-theme^="apple"] .g-dot,
+  :root[data-theme^="apple"] .g-brand span { color: var(--g-link); }
+  :root[data-theme^="apple"] .g-nav a { opacity: .8; }
+  :root[data-theme^="apple"] .g-nav a[aria-current="page"] { opacity: 1; }
+  :root[data-theme^="apple"] .g-eyebrow,
+  :root[data-theme^="apple"] .g-kicker { font-size: 13px; }
+  :root[data-theme^="apple"] .g-tagline { margin-top: var(--g-space-2); }
+  :root[data-theme^="apple"] .g-lede { margin-bottom: var(--g-space-5); }
+  :root[data-theme^="apple"] .g-hero-figure {
     background: none; padding: 0; border-radius: 0;
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-hero-figure svg { height: 88px; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-about svg {
+  :root[data-theme^="apple"] .g-hero-figure svg { height: 88px; }
+  :root[data-theme^="apple"] .g-about svg {
     background: none; padding: 0; border-radius: 0;
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index a {
+  :root[data-theme^="apple"] .g-index a {
     font-weight: 500; min-height: 52px;
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index a::after {
+  :root[data-theme^="apple"] .g-index a::after {
     content: "\203a"; margin-left: auto; color: var(--g-muted); font-weight: 400;
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index a span { flex-basis: 28px; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-card-sub,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-row small,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card small,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-article-sub,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-feature-sub { color: var(--g-muted); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-tally li { color: var(--g-soft); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-closing {
+  :root[data-theme^="apple"] .g-index a span { flex-basis: 28px; }
+  :root[data-theme^="apple"] .g-card-sub,
+  :root[data-theme^="apple"] .g-row small,
+  :root[data-theme^="apple"] .g-game-card small,
+  :root[data-theme^="apple"] .g-article-sub,
+  :root[data-theme^="apple"] .g-feature-sub { color: var(--g-muted); }
+  :root[data-theme^="apple"] .g-tally li { color: var(--g-soft); }
+  :root[data-theme^="apple"] .g-closing {
     background: var(--g-card-bg); box-shadow: var(--g-shadow-card);
   }
   /* full-bleed card imagery, padded copy */
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-feature,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-card,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-mini {
+  :root[data-theme^="apple"] .g-feature,
+  :root[data-theme^="apple"] .g-card,
+  :root[data-theme^="apple"] .g-game-card,
+  :root[data-theme^="apple"] .g-mini {
     padding: 0; overflow: hidden; border: var(--g-card-border);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) div.g-card { padding: var(--g-card-pad); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-feature .g-thumb,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-card .g-thumb,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card .g-thumb,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-mini-art {
+  :root[data-theme^="apple"] div.g-card { padding: var(--g-card-pad); }
+  :root[data-theme^="apple"] .g-feature .g-thumb,
+  :root[data-theme^="apple"] .g-card .g-thumb,
+  :root[data-theme^="apple"] .g-game-card .g-thumb,
+  :root[data-theme^="apple"] .g-mini-art {
     border: 0; border-radius: 0;
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-feature-copy { padding: var(--g-card-pad); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-card-copy { padding: var(--g-space-4) var(--g-card-pad) var(--g-card-pad); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-card-wide .g-card-copy { padding: var(--g-card-pad); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card-copy { padding: var(--g-space-3) var(--g-space-4) var(--g-space-4); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-mini-title { padding-left: var(--g-space-4); padding-right: var(--g-space-4); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-mini-date { padding: var(--g-space-1) var(--g-space-4) var(--g-space-4); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card-wide .g-thumb-square { flex: 0 0 240px; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card-wide .g-game-card-copy { max-width: 420px; padding: var(--g-card-pad); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card-wide b { font-size: 24px; letter-spacing: var(--g-tracking-section); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-strip-head {
+  :root[data-theme^="apple"] .g-feature-copy { padding: var(--g-card-pad); }
+  :root[data-theme^="apple"] .g-card-copy { padding: var(--g-space-4) var(--g-card-pad) var(--g-card-pad); }
+  :root[data-theme^="apple"] .g-card-wide .g-card-copy { padding: var(--g-card-pad); }
+  :root[data-theme^="apple"] .g-game-card-copy { padding: var(--g-space-3) var(--g-space-4) var(--g-space-4); }
+  :root[data-theme^="apple"] .g-mini-title { padding-left: var(--g-space-4); padding-right: var(--g-space-4); }
+  :root[data-theme^="apple"] .g-mini-date { padding: var(--g-space-1) var(--g-space-4) var(--g-space-4); }
+  :root[data-theme^="apple"] .g-game-card-wide .g-thumb-square { flex: 0 0 240px; }
+  :root[data-theme^="apple"] .g-game-card-wide .g-game-card-copy { max-width: 420px; padding: var(--g-card-pad); }
+  :root[data-theme^="apple"] .g-game-card-wide b { font-size: 24px; letter-spacing: var(--g-tracking-section); }
+  :root[data-theme^="apple"] .g-strip-head {
     flex-direction: column; align-items: flex-start; gap: var(--g-space-1);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-strip-date { margin-left: 0; }
+  :root[data-theme^="apple"] .g-strip-date { margin-left: 0; }
   @media (max-width: 700px) {
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-actions .g-btn { flex: 0 1 auto; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-hero-figure svg { height: 64px; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card-copy { padding: var(--g-space-3) 14px 14px; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card b { font-size: 16px; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card small { font-size: 14px; line-height: 1.4; min-height: 40px; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card-wide .g-thumb-square { flex-basis: 38%; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-theme-toggle { width: var(--g-target); }
+    :root[data-theme^="apple"] .g-actions .g-btn { flex: 0 1 auto; }
+    :root[data-theme^="apple"] .g-hero-figure svg { height: 64px; }
+    :root[data-theme^="apple"] .g-game-card-copy { padding: var(--g-space-3) 14px 14px; }
+    :root[data-theme^="apple"] .g-game-card b { font-size: 16px; }
+    :root[data-theme^="apple"] .g-game-card small { font-size: 14px; line-height: 1.4; min-height: 40px; }
+    :root[data-theme^="apple"] .g-game-card-wide .g-thumb-square { flex-basis: 38%; }
+    :root[data-theme^="apple"] .g-theme-toggle { width: var(--g-target); }
   }
   @media (max-width: 460px) {
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-nav a[href="/#writing"] { display: none; }
+    :root[data-theme^="apple"] .g-nav a[href="/#writing"] { display: none; }
   }
 
   /* reviewer round 2 fixes */
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-tagline {
+  :root[data-theme^="apple"] .g-tagline {
     font-size: 17px; line-height: 1.35; padding-right: 48px;
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-page-note {
+  :root[data-theme^="apple"] .g-page-note {
     font-size: 13px; font-weight: var(--g-weight-bold); line-height: 1.25;
     margin: 0 0 var(--g-space-2);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-lede em { font-weight: var(--g-weight-bold); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-eyebrow span { margin-right: 10px; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-section-head { margin-bottom: 6px; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-section-note { font-size: 14px; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index a { min-height: 50px; font-size: 16px; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index a span { flex-basis: 24px; }
+  :root[data-theme^="apple"] .g-lede em { font-weight: var(--g-weight-bold); }
+  :root[data-theme^="apple"] .g-eyebrow span { margin-right: 10px; }
+  :root[data-theme^="apple"] .g-section-head { margin-bottom: 6px; }
+  :root[data-theme^="apple"] .g-section-note { font-size: 14px; }
+  :root[data-theme^="apple"] .g-index a { min-height: 50px; font-size: 16px; }
+  :root[data-theme^="apple"] .g-index a span { flex-basis: 24px; }
   @media (min-width: 900px) {
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index a { min-height: 54px; font-size: 17px; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index a:nth-child(odd) {
+    :root[data-theme^="apple"] .g-index a { min-height: 54px; font-size: 17px; }
+    :root[data-theme^="apple"] .g-index a:nth-child(odd) {
       border-right: var(--g-border) solid var(--g-line);
     }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-feature-title { font-size: 32px; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-feature-sub { font-size: 17px; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-nav a { padding: 0 10px; }
+    :root[data-theme^="apple"] .g-feature-title { font-size: 32px; }
+    :root[data-theme^="apple"] .g-feature-sub { font-size: 17px; }
+    :root[data-theme^="apple"] .g-nav a { padding: 0 10px; }
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-feature-title { font-size: 24px; }
+  :root[data-theme^="apple"] .g-feature-title { font-size: 24px; }
   @media (min-width: 900px) {
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-feature-title { font-size: 32px; }
+    :root[data-theme^="apple"] .g-feature-title { font-size: 32px; }
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card-wide small { min-height: 0; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-play { padding-top: 10px; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-rows-plain {
+  :root[data-theme^="apple"] .g-game-card-wide small { min-height: 0; }
+  :root[data-theme^="apple"] .g-play { padding-top: 10px; }
+  :root[data-theme^="apple"] .g-rows-plain {
     background: var(--g-group-bg); border: var(--g-group-border);
     box-shadow: var(--g-shadow-group); border-radius: var(--g-radius-card);
     padding-left: var(--g-row-pad-x); padding-right: var(--g-row-pad-x);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) div.g-card h3 { font-size: 20px; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-tally li {
+  :root[data-theme^="apple"] div.g-card h3 { font-size: 20px; }
+  :root[data-theme^="apple"] .g-tally li {
     font-size: 16px; line-height: 1.5; margin-top: var(--g-space-1);
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-closing h2,
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-colophon { font-size: 24px; }
+  :root[data-theme^="apple"] .g-closing h2,
+  :root[data-theme^="apple"] .g-colophon { font-size: 24px; }
   @media (max-width: 700px) {
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-actions .g-btn-primary { flex: 1 1 100%; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-actions .g-btn-secondary { flex: 1 1 40%; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-card-grid { gap: 12px; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-card-grid .g-thumb-square { aspect-ratio: 4/3; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card b { font-size: 17px; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card small {
+    :root[data-theme^="apple"] .g-actions .g-btn-primary { flex: 1 1 100%; }
+    :root[data-theme^="apple"] .g-actions .g-btn-secondary { flex: 1 1 40%; }
+    :root[data-theme^="apple"] .g-card-grid { gap: 12px; }
+    :root[data-theme^="apple"] .g-card-grid .g-thumb-square { aspect-ratio: 4/3; }
+    :root[data-theme^="apple"] .g-game-card b { font-size: 17px; }
+    :root[data-theme^="apple"] .g-game-card small {
       font-size: 13px; line-height: 1.4; min-height: 36px; margin-top: var(--g-space-1);
     }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-hero .g-lede { padding-right: 0; }
+    :root[data-theme^="apple"] .g-hero .g-lede { padding-right: 0; }
   }
 
   /* reviewer round 3 P1 fixes */
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-thumb-square img { object-fit: cover; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-page-head .g-lede { margin-bottom: 0; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-page-head .g-actions { margin-top: var(--g-space-5); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-page-head + .g-section { padding-top: var(--g-space-5); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-index a:nth-child(odd) { padding-right: var(--g-space-4); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-closing { margin-top: var(--g-space-5); }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-tally li {
+  :root[data-theme^="apple"] .g-thumb-square img { object-fit: cover; }
+  :root[data-theme^="apple"] .g-page-head .g-lede { margin-bottom: 0; }
+  :root[data-theme^="apple"] .g-page-head .g-actions { margin-top: var(--g-space-5); }
+  :root[data-theme^="apple"] .g-page-head + .g-section { padding-top: var(--g-space-5); }
+  :root[data-theme^="apple"] .g-index a:nth-child(odd) { padding-right: var(--g-space-4); }
+  :root[data-theme^="apple"] .g-closing { margin-top: var(--g-space-5); }
+  :root[data-theme^="apple"] .g-tally li {
     border-bottom: var(--g-border) solid var(--g-line); padding: var(--g-space-2) 0;
   }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-tally li:last-child { border-bottom: 0; }
-  :root:is(:not([data-theme]), [data-theme^="apple"]) .g-play {
+  :root[data-theme^="apple"] .g-tally li:last-child { border-bottom: 0; }
+  :root[data-theme^="apple"] .g-play {
     padding: var(--g-space-3) 0 var(--g-space-1); margin-top: calc(-1 * var(--g-space-2));
   }
   :root[data-theme="apple-dark"] .g-thumb img,
@@ -1142,11 +1327,11 @@
     :root:not([data-theme]) .g-mini-art { filter: brightness(.92); }
   }
   @media (min-width: 900px) {
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card-wide { grid-column: span 2; }
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-game-card-wide .g-thumb-square { flex-basis: 220px; }
+    :root[data-theme^="apple"] .g-game-card-wide { grid-column: span 2; }
+    :root[data-theme^="apple"] .g-game-card-wide .g-thumb-square { flex-basis: 220px; }
   }
   @media (max-width: 700px) {
-    :root:is(:not([data-theme]), [data-theme^="apple"]) .g-feature-copy { padding-bottom: var(--g-space-5); }
+    :root[data-theme^="apple"] .g-feature-copy { padding-bottom: var(--g-space-5); }
   }
   @media (prefers-reduced-motion: reduce) {
     .g-btn:active, a.g-feature:hover, a.g-card:hover,
@@ -1158,16 +1343,634 @@
 
 /* icon swap + dark figure inversion (dark and apple-dark) */
 .g-theme-toggle .g-icon-sun{display:none}
-:root:is([data-theme="dark"],[data-theme="apple-dark"]) .g-theme-toggle .g-icon-sun{display:block}
-:root:is([data-theme="dark"],[data-theme="apple-dark"]) .g-theme-toggle .g-icon-moon{display:none}
+:root:is([data-theme="dark"],[data-theme="apple-dark"],[data-theme="behance-dark"]) .g-theme-toggle .g-icon-sun{display:block}
+:root:is([data-theme="dark"],[data-theme="apple-dark"],[data-theme="behance-dark"]) .g-theme-toggle .g-icon-moon{display:none}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme]) .g-theme-toggle .g-icon-sun{display:block}
   :root:not([data-theme]) .g-theme-toggle .g-icon-moon{display:none}
 }
-:root:is([data-theme="dark"],[data-theme="apple-dark"]) .g-hero-figure svg,
-:root:is([data-theme="dark"],[data-theme="apple-dark"]) .g-about svg{filter:invert(1) hue-rotate(180deg)}
+:root:is([data-theme="dark"],[data-theme="apple-dark"],[data-theme="behance-dark"]) .g-hero-figure svg,
+:root:is([data-theme="dark"],[data-theme="apple-dark"],[data-theme="behance-dark"]) .g-about svg{filter:invert(1) hue-rotate(180deg)}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme]) .g-hero-figure svg,
   :root:not([data-theme]) .g-about svg{filter:invert(1) hue-rotate(180deg)}
 }
 :root[data-theme="dark"] .g-dot,:root[data-theme="dark"] .g-brand span{color:var(--g-link)}
+
+/* behance themes: portfolio-grid structure tokens cannot
+   express. Default (no attribute) + behance pair. The work
+   is the interface: cover first, bold title, quiet meta. */
+@layer components {
+  /* filter chips: anchor navigation, active = black pill */
+  .g-chips {
+    display: flex; gap: var(--g-space-2); flex-wrap: wrap;
+    margin: 0 0 var(--g-space-5); padding: 0; list-style: none;
+  }
+  .g-chip {
+    display: inline-flex; align-items: center; min-height: var(--g-target);
+    padding: 0 16px; border-radius: var(--g-radius-pill);
+    background: var(--g-wash); color: var(--g-ink);
+    font-size: 14px; font-weight: 600; line-height: 1.2;
+    text-decoration: none; white-space: nowrap;
+    transition: background .15s ease, color .15s ease;
+  }
+  .g-chip:hover { background: var(--g-line); }
+  .g-chip.is-active { background: var(--g-ink); color: var(--g-bg); }
+  .g-profile-meta {
+    font-size: var(--g-text-meta); line-height: var(--g-leading-meta);
+    color: var(--g-muted); margin: var(--g-space-2) 0 0;
+  }
+  .g-see-all {
+    margin-left: auto; font-size: 14px; font-weight: 600;
+    color: var(--g-link); text-decoration: none;
+    display: inline-flex; align-items: center; min-height: var(--g-target);
+  }
+  .g-see-all:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  :root[data-theme^="behance"] .g-header-in { min-height: var(--g-header-h); }
+  :root[data-theme^="behance"] .g-brand { font-size: 20px; letter-spacing: -.02em; }
+  :root[data-theme^="behance"] .g-brand span { color: var(--g-accent); }
+  :root[data-theme^="behance"] .g-nav { margin-left: var(--g-space-5); }
+  :root[data-theme^="behance"] .g-nav a { color: var(--g-soft); padding: 0 10px; }
+  :root[data-theme^="behance"] .g-nav a:hover { color: var(--g-ink); text-decoration: none; }
+  :root[data-theme^="behance"] .g-nav a[aria-current="page"] { color: var(--g-ink); font-weight: 700; }
+  :root[data-theme^="behance"] .g-theme-toggle { margin-left: auto; }
+  @media (max-width: 700px) {
+    :root[data-theme^="behance"] .g-brand { font-size: 18px; }
+    :root[data-theme^="behance"] .g-nav { margin-left: var(--g-space-2); }
+    :root[data-theme^="behance"] .g-nav a { padding: 0 5px; font-size: 13px; }
+  }
+  @media (max-width: 460px) {
+    :root[data-theme^="behance"] .g-nav a[href="/#writing"] { display: none; }
+  }
+
+  /* creator profile hero: avatar circle, name, meta, pills */
+  :root[data-theme^="behance"] .g-hero-head {
+    display: flex; align-items: center; gap: var(--g-space-5);
+  }
+  :root[data-theme^="behance"] .g-hero-figure {
+    position: static; order: -1; flex: 0 0 auto;
+    width: 96px; height: 96px; border-radius: 50%;
+    background: var(--g-wash); overflow: hidden;
+    display: flex; align-items: flex-start; justify-content: center;
+  }
+  :root[data-theme^="behance"] .g-hero-figure svg { height: 132px; margin-top: 6px; }
+  :root[data-theme^="behance"] .g-tagline {
+    font-size: var(--g-text-lede); color: var(--g-soft);
+    margin: var(--g-space-4) 0 0; padding-right: 0;
+  }
+  :root[data-theme^="behance"] .g-intro { padding-top: var(--g-space-2); }
+  :root[data-theme^="behance"] .g-lede { margin-bottom: var(--g-space-5); max-width: 65ch; }
+  :root[data-theme^="behance"] .g-lede em { font-style: normal; font-weight: 700; color: var(--g-ink); }
+  @media (max-width: 700px) {
+    :root[data-theme^="behance"] .g-hero-head { gap: var(--g-space-4); }
+    :root[data-theme^="behance"] .g-hero-figure { width: 72px; height: 72px; }
+    :root[data-theme^="behance"] .g-hero-figure svg { height: 100px; }
+    :root[data-theme^="behance"] .g-hero .g-lede { padding-right: 0; }
+  }
+
+  /* page head: meta above title, compact */
+  :root[data-theme^="behance"] .g-page-head { display: block; }
+  :root[data-theme^="behance"] .g-page-note {
+    font-size: var(--g-text-meta); color: var(--g-muted); margin: 0 0 var(--g-space-1);
+  }
+  :root[data-theme^="behance"] .g-page-head .g-lede { margin: var(--g-space-2) 0 0; }
+  :root[data-theme^="behance"] .g-page-head .g-actions { margin-top: var(--g-space-4); }
+  :root[data-theme^="behance"] .g-page-head + .g-section { padding-top: var(--g-space-5); }
+
+  /* section heads: small bold title, see-all right */
+  :root[data-theme^="behance"] .g-section-head {
+    border-top: 0; padding-top: 0; margin-bottom: var(--g-space-1);
+    align-items: center;
+  }
+  :root[data-theme^="behance"] .g-eyebrow {
+    font-size: var(--g-text-meta); font-weight: 600; color: var(--g-muted);
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  :root[data-theme^="behance"] .g-eyebrow span { display: none; }
+  :root[data-theme^="behance"] .g-section-note { display: none; }
+  :root[data-theme^="behance"] .g-section h2 { margin-bottom: var(--g-space-4); }
+
+  /* project cards: cover, title, meta. No card surface. */
+  :root[data-theme^="behance"] .g-feature,
+  :root[data-theme^="behance"] .g-card,
+  :root[data-theme^="behance"] .g-game-card,
+  :root[data-theme^="behance"] .g-mini {
+    background: transparent; box-shadow: none; border: 0; padding: 0;
+    border-radius: 0; corner-shape: normal;
+  }
+  :root[data-theme^="behance"] a.g-feature:hover,
+  :root[data-theme^="behance"] a.g-card:hover,
+  :root[data-theme^="behance"] a.g-game-card:hover,
+  :root[data-theme^="behance"] a.g-mini:hover {
+    transform: none; box-shadow: none;
+  }
+  :root[data-theme^="behance"] .g-thumb img {
+    transition: transform .35s ease;
+  }
+  :root[data-theme^="behance"] a:hover .g-thumb img,
+  :root[data-theme^="behance"] a:focus-visible .g-thumb img {
+    transform: scale(1.04);
+  }
+  :root[data-theme^="behance"] .g-feature { grid-template-columns: 1fr; }
+  :root[data-theme^="behance"] .g-feature .g-thumb-feature { order: -1; aspect-ratio: 16/9; }
+  :root[data-theme^="behance"] .g-feature-copy { padding: var(--g-space-3) 0 0; }
+  :root[data-theme^="behance"] .g-feature-title { font-size: 20px; margin-bottom: 2px; }
+  :root[data-theme^="behance"] .g-feature-sub,
+  :root[data-theme^="behance"] .g-card-sub,
+  :root[data-theme^="behance"] .g-row small,
+  :root[data-theme^="behance"] .g-game-card small,
+  :root[data-theme^="behance"] .g-article-sub {
+    color: var(--g-muted); font-size: var(--g-text-meta); line-height: var(--g-leading-meta);
+  }
+  :root[data-theme^="behance"] .g-kicker {
+    font-size: var(--g-text-meta); color: var(--g-muted); margin: 0 0 2px;
+  }
+  :root[data-theme^="behance"] .g-pair { grid-template-columns: 1fr 1fr; gap: var(--g-grid-row-gap) var(--g-grid-gap); margin-top: var(--g-grid-row-gap); }
+  :root[data-theme^="behance"] .g-pair-single { grid-template-columns: 1fr 1fr; }
+  :root[data-theme^="behance"] .g-card-wide { display: block; }
+  :root[data-theme^="behance"] .g-card-copy,
+  :root[data-theme^="behance"] .g-card-wide .g-card-copy { padding: var(--g-space-3) 0 0; }
+  :root[data-theme^="behance"] .g-card-title { font-size: 17px; margin-bottom: 2px; }
+  :root[data-theme^="behance"] .g-thumb-banner { aspect-ratio: 4/3; }
+  :root[data-theme^="behance"] .g-link { font-size: 14px; min-height: 0; padding-top: var(--g-space-2); }
+  :root[data-theme^="behance"] div.g-card {
+    background: var(--g-rules-bg); border-radius: var(--g-radius-card);
+    padding: var(--g-space-5);
+  }
+  @media (max-width: 700px) {
+    :root[data-theme^="behance"] .g-pair,
+    :root[data-theme^="behance"] .g-pair-single { grid-template-columns: 1fr; }
+  }
+
+  /* game grid: identical cover cards, 3 / 2 / 2 */
+  :root[data-theme^="behance"] .g-card-grid {
+    grid-template-columns: repeat(3, 1fr); margin-top: 0;
+  }
+  @media (max-width: 900px) {
+    :root[data-theme^="behance"] .g-card-grid { grid-template-columns: 1fr 1fr; }
+  }
+  :root[data-theme^="behance"] .g-game-card-copy { padding: var(--g-space-3) 0 0; }
+  :root[data-theme^="behance"] .g-game-card b { font-size: 15px; }
+  :root[data-theme^="behance"] .g-game-card small { min-height: 0; margin-top: 2px; }
+  :root[data-theme^="behance"] .g-play { display: none; }
+  :root[data-theme^="behance"] .g-thumb-square { aspect-ratio: 4/3; }
+  :root[data-theme^="behance"] .g-game-card-wide {
+    grid-column: span 2; flex-direction: column; gap: 0; align-items: stretch;
+  }
+  :root[data-theme^="behance"] .g-game-card-wide .g-thumb-square { flex: none; aspect-ratio: 16/9; }
+  :root[data-theme^="behance"] .g-game-card-wide .g-game-card-copy { padding: var(--g-space-3) 0 0; }
+  @media (max-width: 700px) {
+    :root[data-theme^="behance"] .g-card-grid { gap: var(--g-space-5) var(--g-space-3); }
+    :root[data-theme^="behance"] .g-game-card b { font-size: 14px; }
+  }
+
+  /* rows + articles: cover thumb left, hairline list */
+  :root[data-theme^="behance"] .g-rows,
+  :root[data-theme^="behance"] .g-articles {
+    background: transparent; border: 0; box-shadow: none;
+    border-radius: 0; padding-left: 0; padding-right: 0;
+  }
+  :root[data-theme^="behance"] .g-thumb-row {
+    width: 104px; height: 78px; border-radius: var(--g-radius-thumb);
+  }
+  :root[data-theme^="behance"] .g-row { align-items: center; }
+  :root[data-theme^="behance"] .g-arrow { color: var(--g-faint); }
+  :root[data-theme^="behance"] a.g-row:hover b,
+  :root[data-theme^="behance"] .g-article:hover .g-article-title { color: var(--g-link); }
+  :root[data-theme^="behance"] .g-article-title { font-size: 17px; }
+  :root[data-theme^="behance"] .g-rows-plain small { margin-left: 0; }
+  :root[data-theme^="behance"] .g-num { color: var(--g-muted); font-family: var(--g-font-sans); font-weight: 700; }
+  @media (max-width: 700px) {
+    :root[data-theme^="behance"] .g-thumb-row { width: 80px; height: 60px; }
+  }
+
+  /* comic strip as featured cover plate; minis as cover cards */
+  :root[data-theme^="behance"] .g-strip-head { align-items: center; margin-bottom: var(--g-space-3); }
+  :root[data-theme^="behance"] .g-strip-latest {
+    background: var(--g-ink); color: var(--g-bg); font-weight: 600;
+    padding: 4px 10px; border-radius: var(--g-radius-pill);
+  }
+  :root[data-theme^="behance"] .g-strip-title { font-size: 20px; min-height: 0; }
+  :root[data-theme^="behance"] .g-panels {
+    border: 1px solid var(--g-line); border-radius: var(--g-radius-card);
+    overflow: hidden; box-shadow: none;
+  }
+  :root[data-theme^="behance"] .g-panel { border-bottom: 1px solid var(--g-line); }
+  @media (min-width: 900px) {
+    :root[data-theme^="behance"] .g-panel { border-bottom: 0; border-right: 1px solid var(--g-line); }
+    :root[data-theme^="behance"] .g-panel:last-child { border-right: 0; }
+  }
+  :root[data-theme^="behance"] .g-minis { margin-top: var(--g-space-5); }
+  :root[data-theme^="behance"] .g-mini-art { border-radius: var(--g-radius-thumb); }
+  :root[data-theme^="behance"] .g-mini-title {
+    font-size: 15px; padding: var(--g-space-3) 0 0; min-height: 0;
+  }
+  :root[data-theme^="behance"] .g-mini-date { padding: 2px 0 0; }
+  :root[data-theme^="behance"] .g-comic-nav { border-top: 0; border-bottom: 0; gap: var(--g-space-2); }
+  :root[data-theme^="behance"] .g-comic-nav a {
+    background: var(--g-wash); border-radius: var(--g-radius-pill); font-size: 14px;
+  }
+  :root[data-theme^="behance"] .g-comic-nav a:hover { background: var(--g-line); text-decoration: none; }
+  :root[data-theme^="behance"] .g-archive { border-top: 0; }
+  :root[data-theme^="behance"] .g-archive a:hover { background: var(--g-wash); border-radius: var(--g-radius-thumb); }
+
+  /* about avatar, closing band, buttons, footer */
+  :root[data-theme^="behance"] .g-about svg {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: var(--g-wash); padding: 8px 14px 0;
+  }
+  :root[data-theme^="behance"] .g-closing {
+    background: var(--g-wash); border-top: 0; border-radius: var(--g-radius-card);
+    margin-top: var(--g-section-pad); padding: var(--g-space-5);
+  }
+  :root[data-theme^="behance"] .g-closing h2,
+  :root[data-theme^="behance"] .g-colophon { font-size: 22px; }
+  :root[data-theme^="behance"] .g-btn { padding: 0 18px; font-weight: 600; }
+  :root[data-theme^="behance"] .g-btn-wide { width: auto; display: inline-flex; }
+  :root[data-theme^="behance"] .g-footer a { font-weight: 600; }
+  :root[data-theme^="behance"] .g-index {
+    border-top: 0; margin-bottom: var(--g-space-5);
+  }
+  :root[data-theme="behance-dark"] .g-thumb img { filter: brightness(.94); }
+}
+
+/* ===== PREVIEW THEMES (local, unshipped): B comic-hybrid,
+   C editorial, D linear, E poster. Same components/content,
+   theme-scoped tokens + structure only. ===== */
+@layer tokens {
+  :root[data-theme="editorial"] {
+    --g-bg:#faf8f3; --g-surface:#fff; --g-section-bg:#faf8f3;
+    --g-ink:#191b1c; --g-soft:#3a3e3c; --g-muted:#5d615e; --g-faint:#8a8d89;
+    --g-line:#ddd7cc; --g-wash:#f1ebdf; --g-accent:#2e86ab; --g-link:#1d5f7d;
+    --g-on-ink:#faf8f3; --g-focus:#1d5f7d; --g-frame:#ddd7cc;
+    --g-btn-primary-bg:#191b1c; --g-btn-primary-hover:#1d5f7d;
+    --g-btn-secondary-bg:transparent; --g-btn-secondary-hover:#fff;
+    --g-btn-border:#b9b2a4; --g-btn-border-width:1px;
+    --g-header-bg:rgba(250,248,243,.94); --g-header-blur:saturate(1.2) blur(10px);
+    --g-card-bg:#fff; --g-card-border:1px solid #ddd7cc; --g-rules-bg:#fff;
+    --g-group-bg:transparent; --g-group-border:0;
+    --g-footer-bg:transparent; --g-footer-link:#191b1c;
+    --g-radius-card:4px; --g-radius-thumb:3px;
+    --g-shadow-card:none; --g-shadow-card-hover:none; --g-shadow-group:none;
+    --g-thumb-border:#ddd7cc; --g-thumb-border-width:1px; --g-thumb-pad:10px;
+    --g-card-pad:20px; --g-card-pad-lg:28px; --g-row-pad-x:0px; --g-row-pad-y:16px;
+    --g-grid-gap:20px; --g-grid-row-gap:24px;
+    --g-font-sans:Inter,-apple-system,"Segoe UI",sans-serif;
+    --g-font-serif:"Fraunces",Georgia,serif;
+    --g-font-meta:var(--g-font-sans);
+    --g-text-title:44px; --g-text-title-lg:76px; --g-text-section:28px; --g-text-section-lg:36px;
+    --g-text-card:19px; --g-text-row:17px; --g-text-lede:18px; --g-text-lede-lg:20px;
+    --g-text-body:16px; --g-text-body-lg:16px; --g-text-small:14px; --g-text-action:14px;
+    --g-text-nav:14px; --g-text-footer:13px; --g-text-meta:12px;
+    --g-weight-nav:500; --g-weight-brand:600; --g-weight-bold:600; --g-weight-title:500; --g-weight-link:600;
+    --g-tracking-title:-.02em; --g-tracking-section:-.015em;
+    --g-container:1080px; --g-header-h:52px;
+    --g-section-pad:48px; --g-section-pad-lg:72px; --g-hero-pad:36px; --g-hero-pad-lg:64px;
+    color-scheme:light;
+  }
+  :root[data-theme="linear"] {
+    --g-bg:#08090a; --g-surface:#0f1011; --g-section-bg:#0b0c0d;
+    --g-ink:#f7f8f8; --g-soft:#d0d6e0; --g-muted:#8a8f98; --g-faint:#62666d;
+    --g-line:rgba(255,255,255,.08); --g-wash:#17181a; --g-accent:#5e6ad2; --g-link:#8b93e8;
+    --g-on-ink:#fff; --g-focus:#8b93e8; --g-frame:rgba(255,255,255,.1);
+    --g-btn-primary-bg:#5e6ad2; --g-btn-primary-hover:#6e7ae0;
+    --g-btn-secondary-bg:#17181a; --g-btn-secondary-hover:#1f2023;
+    --g-btn-border:rgba(255,255,255,.1); --g-btn-border-width:1px;
+    --g-header-bg:rgba(8,9,10,.8); --g-header-blur:saturate(1.4) blur(12px);
+    --g-card-bg:#0f1011; --g-card-border:1px solid rgba(255,255,255,.08);
+    --g-rules-bg:#0f1011; --g-group-bg:#0f1011; --g-group-border:1px solid rgba(255,255,255,.08);
+    --g-footer-bg:#08090a; --g-footer-link:#d0d6e0;
+    --g-radius-card:12px; --g-radius-thumb:8px;
+    --g-shadow-card:0 0 0 1px rgba(0,0,0,.2); --g-shadow-card-hover:0 8px 32px rgba(0,0,0,.5); --g-shadow-group:none;
+    --g-thumb-border:rgba(255,255,255,.08); --g-thumb-border-width:1px; --g-thumb-pad:0px;
+    --g-card-pad:16px; --g-card-pad-lg:20px; --g-row-pad-x:16px; --g-row-pad-y:12px;
+    --g-grid-gap:14px; --g-grid-row-gap:14px;
+    --g-font-sans:Inter,-apple-system,"Segoe UI",sans-serif; --g-font-meta:var(--g-font-sans);
+    --g-text-title:32px; --g-text-title-lg:44px; --g-text-section:20px; --g-text-section-lg:24px;
+    --g-text-card:15px; --g-text-row:14px; --g-text-lede:15px; --g-text-lede-lg:16px;
+    --g-text-body:14px; --g-text-body-lg:15px; --g-text-small:13px; --g-text-action:13px;
+    --g-text-nav:13px; --g-text-footer:12px; --g-text-meta:12px;
+    --g-weight-nav:500; --g-weight-brand:600; --g-weight-bold:600; --g-weight-title:600; --g-weight-link:500;
+    --g-tracking-title:-.03em; --g-tracking-section:-.02em;
+    --g-container:1120px; --g-header-h:48px;
+    --g-section-pad:36px; --g-section-pad-lg:56px; --g-hero-pad:40px; --g-hero-pad-lg:72px;
+    color-scheme:dark;
+  }
+  :root[data-theme="poster"] {
+    --g-bg:#fff6e5; --g-surface:#fff; --g-section-bg:#ffe9b8;
+    --g-ink:#16130e; --g-soft:#3d382f; --g-muted:#6e675c; --g-faint:#9a917f;
+    --g-line:#16130e; --g-wash:#ffe9b8; --g-accent:#e4572e; --g-link:#b23a10;
+    --g-on-ink:#16130e; --g-focus:#b23a10; --g-frame:#16130e;
+    --g-btn-primary-bg:#f6c90e; --g-btn-primary-hover:#ffd83d;
+    --g-btn-secondary-bg:#fff; --g-btn-secondary-hover:#ffe9b8;
+    --g-btn-border:#16130e; --g-btn-border-width:2px;
+    --g-header-bg:#fff6e5; --g-header-blur:none;
+    --g-card-bg:#fff; --g-card-border:3px solid #16130e; --g-rules-bg:#d7e9f2;
+    --g-group-bg:#fff; --g-group-border:3px solid #16130e;
+    --g-footer-bg:#16130e; --g-footer-link:#faf5ec;
+    --g-radius-card:16px; --g-radius-thumb:10px;
+    --g-shadow-card:5px 5px 0 #16130e; --g-shadow-card-hover:7px 7px 0 #16130e; --g-shadow-group:5px 5px 0 #16130e;
+    --g-thumb-border:#16130e; --g-thumb-border-width:2px; --g-thumb-pad:0px;
+    --g-card-pad:16px; --g-card-pad-lg:20px; --g-row-pad-x:16px; --g-row-pad-y:14px;
+    --g-grid-gap:18px; --g-grid-row-gap:22px;
+    --g-font-sans:Inter,-apple-system,"Segoe UI",sans-serif; --g-font-meta:var(--g-font-sans);
+    --g-text-title:38px; --g-text-title-lg:56px; --g-text-section:26px; --g-text-section-lg:34px;
+    --g-text-card:18px; --g-text-row:17px; --g-text-lede:17px; --g-text-lede-lg:19px;
+    --g-text-body:16px; --g-text-body-lg:16px; --g-text-small:14px; --g-text-action:15px;
+    --g-text-nav:14px; --g-text-footer:13px; --g-text-meta:12px;
+    --g-weight-nav:700; --g-weight-brand:800; --g-weight-bold:700; --g-weight-title:800; --g-weight-link:700;
+    --g-tracking-title:-.02em; --g-tracking-section:-.02em;
+    --g-container:1120px; --g-header-h:56px;
+    --g-section-pad:40px; --g-section-pad-lg:56px; --g-hero-pad:32px; --g-hero-pad-lg:56px;
+    color-scheme:light;
+  }
+}
+@layer base {
+  @font-face{font-family:"Fraunces";src:url("../assets/fonts/fraunces.woff2") format("woff2");font-weight:300 600;font-display:swap}
+  @font-face{font-family:"Fraunces";src:url("../assets/fonts/fraunces-italic.woff2") format("woff2");font-weight:300 600;font-style:italic;font-display:swap}
+}
+@layer components {
+  /* B comic ink + Behance cover-card grid hybrid */
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-container{max-width:1120px}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-header-in{max-width:1120px}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-footer-in{max-width:1120px}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-hero-head{display:flex;align-items:center;gap:var(--g-space-5)}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-hero-figure{position:static;order:-1;flex:0 0 auto;width:88px;height:88px;border:3px solid var(--g-frame);border-radius:50%;background:var(--g-plate);overflow:hidden;display:flex;justify-content:center}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-hero-figure svg{height:124px;margin-top:4px}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature,:root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-card,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-game-card,:root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-mini{background:transparent;box-shadow:none;padding:0}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) a.g-feature:hover,:root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) a.g-card:hover,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) a.g-game-card:hover,:root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) a.g-mini:hover{transform:none}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature{grid-template-columns:1fr}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature .g-thumb-feature{order:-1;aspect-ratio:16/9}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature-copy{padding:var(--g-space-3) 0 0}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-pair{grid-template-columns:1fr 1fr;gap:28px 20px;margin-top:28px}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-pair-single{grid-template-columns:1fr 1fr}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-card-wide{display:block}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-card-copy,:root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-card-wide .g-card-copy{padding:var(--g-space-3) 0 0}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-thumb-banner{aspect-ratio:4/3}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-card-grid{grid-template-columns:repeat(3,1fr);gap:28px 20px;margin-top:0}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-game-card-copy{padding:var(--g-space-3) 0 0}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-game-card b{font-size:15px}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-game-card small{min-height:0;margin-top:2px}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-play{display:none}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-thumb-square{aspect-ratio:4/3}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-thumb img{transition:transform .35s ease}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) a:hover .g-thumb img{transform:scale(1.04)}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-mini-title{padding:var(--g-space-3) 0 0;min-height:0;font-size:15px}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-mini-date{padding:2px 0 0}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-game-card-wide{grid-column:span 2;flex-direction:column;gap:0;align-items:stretch}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-game-card-wide .g-thumb-square{flex:none;aspect-ratio:16/9}
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-game-card-wide .g-game-card-copy{padding:var(--g-space-3) 0 0}
+  @media(max-width:900px){:root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-card-grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:700px){
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-pair,:root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-pair-single{grid-template-columns:1fr}
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-hero-figure{width:68px;height:68px}
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-hero-figure svg{height:96px}
+  }
+
+  /* C editorial magazine */
+  :root[data-theme="editorial"] .g-brand{font-family:var(--g-font-serif);font-size:20px}
+  :root[data-theme="editorial"] .g-hero{border-bottom:1px solid var(--g-line);padding-bottom:var(--g-space-6)}
+  :root[data-theme="editorial"] .g-hero-head{display:block}
+  :root[data-theme="editorial"] .g-hero h1{font-family:var(--g-font-serif);font-weight:450}
+  :root[data-theme="editorial"] .g-dot{color:var(--g-accent)}
+  :root[data-theme="editorial"] .g-hero-figure{position:absolute;right:0;top:auto;bottom:0}
+  :root[data-theme="editorial"] .g-hero-figure svg{height:64px}
+  :root[data-theme="editorial"] .g-profile-meta{text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:600}
+  :root[data-theme="editorial"] .g-tagline{font-family:var(--g-font-serif);font-style:italic;font-size:19px;color:var(--g-link);margin-top:var(--g-space-3)}
+  :root[data-theme="editorial"] .g-lede{font-family:var(--g-font-serif);font-size:21px;line-height:1.4;max-width:38ch}
+  :root[data-theme="editorial"] .g-lede em{font-style:italic;color:var(--g-link);font-weight:400}
+  :root[data-theme="editorial"] .g-chips{display:none}
+  :root[data-theme="editorial"] .g-section-head{border-top:1px solid var(--g-line);padding-top:var(--g-space-3);margin-bottom:var(--g-space-2)}
+  :root[data-theme="editorial"] .g-eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:600}
+  :root[data-theme="editorial"] .g-eyebrow span{color:var(--g-link);margin-right:14px}
+  :root[data-theme="editorial"] .g-section h2,:root[data-theme="editorial"] .g-feature-title,
+  :root[data-theme="editorial"] .g-card-title,:root[data-theme="editorial"] .g-article-title,
+  :root[data-theme="editorial"] .g-strip-title,:root[data-theme="editorial"] .g-closing h2{
+    font-family:var(--g-font-serif);font-weight:460}
+  :root[data-theme="editorial"] .g-feature,:root[data-theme="editorial"] .g-card,
+  :root[data-theme="editorial"] .g-game-card,:root[data-theme="editorial"] .g-mini{
+    padding:0;overflow:hidden;border:var(--g-card-border)}
+  :root[data-theme="editorial"] .g-feature-copy{padding:var(--g-card-pad)}
+  :root[data-theme="editorial"] .g-card-copy,:root[data-theme="editorial"] .g-card-wide .g-card-copy{padding:var(--g-space-4) var(--g-card-pad) var(--g-card-pad)}
+  :root[data-theme="editorial"] .g-game-card-copy{padding:var(--g-space-3) var(--g-space-4) var(--g-space-4)}
+  :root[data-theme="editorial"] .g-mini-title{padding-left:var(--g-space-4);padding-right:var(--g-space-4)}
+  :root[data-theme="editorial"] .g-mini-date{padding:var(--g-space-1) var(--g-space-4) var(--g-space-4)}
+  :root[data-theme="editorial"] .g-panels{border:1px solid var(--g-line);border-radius:4px;overflow:hidden}
+  :root[data-theme="editorial"] .g-panel{border-bottom:1px solid var(--g-line)}
+  @media(min-width:900px){
+    :root[data-theme="editorial"] .g-panel{border-bottom:0;border-right:1px solid var(--g-line)}
+    :root[data-theme="editorial"] .g-panel:last-child{border-right:0}
+  }
+  :root[data-theme="editorial"] .g-closing{border-top:1px solid var(--g-line);padding-top:var(--g-space-5)}
+  :root[data-theme="editorial"] .g-colophon em{font-style:italic;color:var(--g-link)}
+
+  /* D linear product */
+  :root[data-theme="linear"] body{background:radial-gradient(900px 480px at 50% -120px,rgba(94,106,210,.22),transparent 65%),var(--g-bg)}
+  :root[data-theme="linear"] .g-brand{font-size:15px}
+  :root[data-theme="linear"] .g-brand span{color:var(--g-accent)}
+  :root[data-theme="linear"] .g-nav a{color:var(--g-muted)}
+  :root[data-theme="linear"] .g-nav a:hover{color:var(--g-ink);text-decoration:none}
+  :root[data-theme="linear"] .g-nav a[aria-current="page"]{color:var(--g-ink)}
+  :root[data-theme="linear"] .g-hero{text-align:center}
+  :root[data-theme="linear"] .g-hero-head{display:block}
+  :root[data-theme="linear"] .g-hero-figure{position:static;margin:0 auto var(--g-space-4);width:56px;height:56px;border:1px solid var(--g-line);border-radius:50%;background:var(--g-wash);overflow:hidden;display:flex;justify-content:center}
+  :root[data-theme="linear"] .g-hero-figure svg{height:80px;margin-top:4px;filter:invert(1) hue-rotate(180deg)}
+  :root[data-theme="linear"] .g-profile-meta{color:var(--g-muted)}
+  :root[data-theme="linear"] .g-tagline{color:var(--g-muted);font-size:14px;margin-top:var(--g-space-3)}
+  :root[data-theme="linear"] .g-lede{margin-left:auto;margin-right:auto;color:var(--g-soft)}
+  :root[data-theme="linear"] .g-lede em{font-style:normal;color:var(--g-ink);font-weight:600}
+  :root[data-theme="linear"] .g-chips{justify-content:center}
+  :root[data-theme="linear"] .g-chip{background:var(--g-wash);border:1px solid var(--g-line);color:var(--g-soft);min-height:36px}
+  :root[data-theme="linear"] .g-chip.is-active{background:var(--g-ink);color:#08090a}
+  :root[data-theme="linear"] .g-actions{justify-content:center}
+  :root[data-theme="linear"] .g-section-head{border-top:0;padding-top:0}
+  :root[data-theme="linear"] .g-eyebrow{color:var(--g-accent);font-weight:600}
+  :root[data-theme="linear"] .g-section-note{display:none}
+  :root[data-theme="linear"] .g-feature,:root[data-theme="linear"] .g-card,
+  :root[data-theme="linear"] .g-game-card,:root[data-theme="linear"] .g-mini{padding:0;overflow:hidden;border:var(--g-card-border)}
+  :root[data-theme="linear"] .g-feature-copy{padding:var(--g-card-pad-lg)}
+  :root[data-theme="linear"] .g-card-copy,:root[data-theme="linear"] .g-card-wide .g-card-copy{padding:var(--g-space-3) var(--g-card-pad) var(--g-card-pad)}
+  :root[data-theme="linear"] .g-game-card-copy{padding:var(--g-space-3) var(--g-card-pad) var(--g-card-pad)}
+  :root[data-theme="linear"] .g-mini-title{padding-left:var(--g-card-pad);padding-right:var(--g-card-pad)}
+  :root[data-theme="linear"] .g-mini-date{padding:var(--g-space-1) var(--g-card-pad) var(--g-card-pad)}
+  :root[data-theme="linear"] .g-thumb img{filter:brightness(.94)}
+  :root[data-theme="linear"] .g-panels{border:1px solid var(--g-line);border-radius:12px;overflow:hidden}
+  :root[data-theme="linear"] .g-panel{border-bottom:1px solid var(--g-line)}
+  @media(min-width:900px){
+    :root[data-theme="linear"] .g-panel{border-bottom:0;border-right:1px solid var(--g-line)}
+    :root[data-theme="linear"] .g-panel:last-child{border-right:0}
+  }
+  :root[data-theme="linear"] .g-about svg{filter:invert(1) hue-rotate(180deg)}
+  :root[data-theme="linear"] .g-closing{background:var(--g-surface);border:1px solid var(--g-line);border-radius:12px;padding:var(--g-space-5)}
+
+  /* E playful poster */
+  :root[data-theme="poster"] .g-header{border-bottom:3px solid var(--g-ink)}
+  :root[data-theme="poster"] .g-brand{font-size:20px}
+  :root[data-theme="poster"] .g-brand span{color:var(--g-accent)}
+  :root[data-theme="poster"] .g-nav a[aria-current="page"]{color:var(--g-link)}
+  :root[data-theme="poster"] .g-hero{background:#f6c90e;border:3px solid var(--g-ink);border-radius:20px;box-shadow:6px 6px 0 var(--g-ink);padding:var(--g-space-5);margin-top:var(--g-space-5)}
+  :root[data-theme="poster"] .g-hero-head{display:flex;align-items:center;gap:var(--g-space-4)}
+  :root[data-theme="poster"] .g-hero-figure{position:static;order:2;margin-left:auto;flex:0 0 auto;background:#fff;border:3px solid var(--g-ink);border-radius:50%;width:92px;height:92px;overflow:hidden;display:flex;justify-content:center;transform:rotate(3deg)}
+  :root[data-theme="poster"] .g-hero-figure svg{height:128px;margin-top:4px}
+  :root[data-theme="poster"] .g-profile-meta{font-weight:700;color:var(--g-soft)}
+  :root[data-theme="poster"] .g-tagline{font-family:var(--g-font-hand);font-size:22px;color:var(--g-link);transform:rotate(-1deg);margin-top:var(--g-space-3)}
+  :root[data-theme="poster"] .g-lede em{font-style:normal;background:#fff;padding:0 6px;border-radius:6px}
+  :root[data-theme="poster"] .g-chip{background:#fff;border:2px solid var(--g-ink);box-shadow:3px 3px 0 var(--g-ink)}
+  :root[data-theme="poster"] .g-chip.is-active{background:var(--g-ink);color:#f6c90e}
+  :root[data-theme="poster"] .g-btn{box-shadow:3px 3px 0 var(--g-ink)}
+  :root[data-theme="poster"] .g-section-head{border-top:0;padding-top:0}
+  :root[data-theme="poster"] .g-eyebrow{display:none}
+  :root[data-theme="poster"] .g-section-note{display:none}
+  :root[data-theme="poster"] .g-section h2{display:inline-block;background:linear-gradient(transparent 58%,#f6c90e 58%);padding:0 6px;transform:rotate(-.6deg)}
+  :root[data-theme="poster"] .g-feature,:root[data-theme="poster"] .g-card,
+  :root[data-theme="poster"] .g-game-card,:root[data-theme="poster"] .g-mini{padding:0;overflow:hidden;border:var(--g-card-border)}
+  :root[data-theme="poster"] .g-feature-copy{padding:var(--g-card-pad-lg)}
+  :root[data-theme="poster"] .g-card-copy,:root[data-theme="poster"] .g-card-wide .g-card-copy{padding:var(--g-space-3) var(--g-card-pad) var(--g-card-pad)}
+  :root[data-theme="poster"] .g-game-card-copy{padding:var(--g-space-3) var(--g-card-pad) var(--g-card-pad)}
+  :root[data-theme="poster"] .g-mini:nth-child(odd){transform:rotate(-1deg)}
+  :root[data-theme="poster"] .g-mini:nth-child(even){transform:rotate(1deg)}
+  :root[data-theme="poster"] .g-mini-title{padding-left:var(--g-card-pad);padding-right:var(--g-card-pad)}
+  :root[data-theme="poster"] .g-mini-date{padding:var(--g-space-1) var(--g-card-pad) var(--g-card-pad)}
+  :root[data-theme="poster"] .g-panels{border:3px solid var(--g-ink);border-radius:16px;overflow:hidden;box-shadow:5px 5px 0 var(--g-ink)}
+  :root[data-theme="poster"] .g-strip-latest{background:var(--g-accent);color:#fff;font-weight:700;padding:4px 10px;border:2px solid var(--g-ink);border-radius:999px;transform:rotate(-2deg)}
+  :root[data-theme="poster"] .g-closing{background:#d7e9f2;border:3px solid var(--g-ink);border-radius:20px;box-shadow:6px 6px 0 var(--g-ink);padding:var(--g-space-5)}
+  :root[data-theme="poster"] .g-footer{color:#faf5ec}
+  :root[data-theme="poster"] .g-footer-in{color:#d8d2c4}
+  @media(max-width:700px){
+    :root[data-theme="poster"] .g-hero{padding:var(--g-space-4)}
+    :root[data-theme="poster"] .g-hero-figure{width:68px;height:68px}
+    :root[data-theme="poster"] .g-hero-figure svg{height:96px}
+  }
+}
+@layer components { :root[data-theme="poster"] body { overflow-x: clip; } }
+@layer components {
+  @media (max-width:460px){
+    :root:is(:not([data-theme]),[data-theme^="behance"]) .g-nav a[href="/#writing"]{display:inline-flex}
+    :root:is(:not([data-theme]),[data-theme^="behance"]) .g-nav a{padding:0 3px}
+    :root[data-theme="editorial"] .g-hero-figure{display:none}
+  }
+  :root[data-theme="poster"] .g-btn-primary{background:#16130e;color:#f6c90e}
+  :root[data-theme="poster"] .g-btn-primary:hover{background:#3d382f;color:#f6c90e}
+  :root[data-theme="poster"]{overflow-x:clip}
+}
+
+/* comic ink type: Space Grotesk display + Inter body.
+   Patrick Hand is comic dialogue only. */
+@layer components {
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-brand,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-hero h1,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-page-head h1,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-section h2,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-subhead,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature-title,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-card-title,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-strip-title,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-mini-title,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-article-title,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-about h2,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-card h3,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-closing h2,
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-colophon {
+    font-family: var(--g-font-display); font-weight: 700;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-brand {
+    font-size: 19px; letter-spacing: -.02em;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-nav {
+    gap: var(--g-space-2);
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-nav a {
+    font-size: 13px; font-weight: 600; padding: 0 2px; min-width: 0;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-theme-toggle {
+    width: var(--g-target);
+  }
+  @media (max-width: 460px) {
+    /* 360px device: brand + 4 nav + toggle fit, Articles in footer */
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-nav a[href="/#writing"] { display: none; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-brand { font-size: 17px; }
+  }
+  :root[data-theme="dark"] .g-hero-figure { background: var(--g-surface); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .g-hero-figure { background: var(--g-surface); }
+    :root:not([data-theme]) .g-thumb img { filter: brightness(.94); }
+  }
+  :root[data-theme="dark"] .g-thumb img { filter: brightness(.94); }
+}
+
+/* reviewer round 1 fixes (comic/dark) */
+@layer components {
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-thumb-square img { object-fit: cover; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature .g-thumb-feature { aspect-ratio: 3/2; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-thumb-banner { aspect-ratio: 16/10; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-nav a[aria-current="page"] {
+    text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-game-card small { min-height: 42px; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-row {
+    min-height: 56px; padding-top: var(--g-space-4); padding-bottom: var(--g-space-4);
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-arrow {
+    color: var(--g-link); font-size: 16px;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-page-head + .g-section { padding-top: var(--g-space-5); }
+  :root[data-theme="dark"] .g-hero-figure { border-color: #e8e8e8; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .g-hero-figure { border-color: #e8e8e8; }
+  }
+  @media (max-width: 700px) {
+    /* primary first, full width; secondary pair below */
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-hero .g-actions .g-btn-primary { flex: 1 1 100%; min-height: 48px; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-hero .g-actions .g-btn-secondary { flex: 1 1 40%; min-height: 48px; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-about svg { height: 44px; margin: 0 0 var(--g-space-2); }
+  }
+  @media (min-width: 900px) {
+    /* feature: cover + copy side by side, no billboard */
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature {
+      grid-template-columns: 1.15fr .85fr; align-items: center; gap: var(--g-space-6);
+    }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature .g-thumb-feature { order: 0; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature-copy { padding: 0; }
+  }
+  /* games filters: blue active, outline inactive (one black pill) */
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-chip {
+    background: transparent; border: 2px solid var(--g-btn-border); color: var(--g-ink);
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-chip.is-active {
+    background: var(--g-accent); border-color: var(--g-accent); color: #fff;
+  }
+}
+
+/* reviewer round 2 fixes */
+@layer components {
+  /* square game art in square frames: no cropped cover text */
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-thumb-square { aspect-ratio: 1/1; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-game-card b { min-height: 2.4em; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-game-card-wide .g-thumb-square { aspect-ratio: 16/9; }
+  @media (min-width: 900px) {
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature { align-items: start; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature-copy { padding-top: var(--g-space-2); }
+  }
+  /* games filters are text tabs, pills are actions only */
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-chips { gap: var(--g-space-5); }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-chip {
+    background: transparent; border: 0; border-radius: 0; padding: 0 2px;
+    color: var(--g-muted); font-weight: 600;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-chip:hover { color: var(--g-ink); }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-chip.is-active {
+    background: transparent; color: var(--g-ink);
+    text-decoration: underline; text-decoration-thickness: 3px;
+    text-underline-offset: 6px; text-decoration-color: var(--g-accent);
+  }
+  :root[data-theme="dark"] { --g-btn-border: #a8a8a8; }
+  @media (max-width: 700px) {
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-about {
+      display: flex; gap: var(--g-space-3); align-items: flex-start;
+    }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-about svg { margin: 0; flex: 0 0 auto; }
+  }
+}

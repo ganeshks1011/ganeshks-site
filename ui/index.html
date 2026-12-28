@@ -6,22 +6,22 @@
 <title>UI library | Ganesh</title>
 <meta name="description" content="Shared UI components and themes for ganeshks.com.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#fbfbfd">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121315">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232e86ab'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
-<script>try{var t=localStorage.getItem("ganesh-theme");var m={dark:"apple-dark",comic:"apple",paper:"apple"};var o=t;t=m[t]||t;if(t&&t!==o)localStorage.setItem("ganesh-theme",t);if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"apple-dark":"apple";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="ganesh.css?v=1.1">
+<script>try{var t=localStorage.getItem("ganesh-theme");var m={behance:"comic",apple:"comic",paper:"comic",editorial:"comic",poster:"comic","behance-dark":"dark","apple-dark":"dark",linear:"dark"};var o=t;t=m[t]||t;if(t&&t!==o)localStorage.setItem("ganesh-theme",t);if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"comic";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="ganesh.css?v=1.2">
 <style>
   .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;margin-top:16px}
   .swatch{border:1px solid var(--g-line);border-radius:var(--g-radius-thumb);padding:12px;background:var(--g-surface)}
   .swatch i{display:block;height:40px;border:1px solid var(--g-line);border-radius:8px;margin-bottom:8px}
-  pre{background:var(--g-wash);border-radius:var(--g-radius-thumb);padding:16px;overflow-x:auto;scrollbar-width:none;font-family:var(--g-font-mono);font-size:13px;line-height:1.5}
+  pre{background:var(--g-wash);border:2px solid var(--g-frame);border-radius:var(--g-radius-thumb);padding:16px;white-space:pre-wrap;word-break:break-all;font-family:var(--g-font-mono);font-size:12px;line-height:1.5}
   pre::-webkit-scrollbar{display:none}
   @media(max-width:480px){pre{font-size:12.5px;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}}
-  .theme-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;flex-basis:100%;background:var(--g-wash);border-radius:999px;padding:4px}
+  .theme-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;flex-basis:100%;background:var(--g-wash);border-radius:24px;padding:4px}
   .theme-grid .g-btn{padding:0 8px;font-size:14px;min-height:40px}
   .theme-grid .g-btn-secondary{background:transparent}
-  @media(max-width:700px){.theme-grid{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}.theme-grid::-webkit-scrollbar{display:none}.theme-grid .g-btn,.theme-grid .g-btn-primary{flex:0 0 auto;padding:0 16px}}
+  @media(max-width:700px){.theme-grid{grid-template-columns:repeat(3,1fr)}.theme-grid .g-btn,.theme-grid .g-btn-primary{padding:0 8px;min-height:40px}}
   .theme-grid .g-btn{width:100%}
   table{border-collapse:collapse;width:100%;margin-top:16px}
   td,th{border-bottom:1px solid var(--g-line);padding:8px 0;text-align:left;font-size:15px}
@@ -31,18 +31,23 @@
 <body>
 <header class="g-header"><div class="g-header-in">
 <a class="g-brand" href="/">ganeshks<span>.</span></a>
-<nav class="g-nav" aria-label="Site"><a href="/projects">Projects</a><a href="/#writing">Articles</a><a href="/games">Games</a><a href="/comics">Comics</a><a href="/bio">Bio</a></nav><button class="g-theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme"><svg class="g-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><svg class="g-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></button>
+<nav class="g-nav" aria-label="Site"><a href="/projects">Projects</a><a href="/#writing">Articles</a><a href="/games">Games</a><a href="/comics">Comics</a><a href="/#writing">Articles</a><a href="/bio">Bio</a></nav><button class="g-theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme"><svg class="g-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><svg class="g-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></button>
 </div></header>
 <main class="g-container">
   <section class="g-page-head">
     <h1>UI library<span class="g-dot">.</span></h1>
-    <p class="g-page-note">ganesh.css v1.1.0 · one link, plain classes, five themes</p>
+    <p class="g-page-note">ganesh.css v1.2.0 · one link, plain classes, ten themes</p>
     <p class="g-lede">Shared components for every page and subproject on this site.</p>
     <div class="g-actions theme-grid">
-      <button class="g-btn g-btn-primary" type="button" data-set-theme="apple" aria-pressed="true">Apple</button>
-      <button class="g-btn g-btn-secondary" type="button" data-set-theme="apple-dark" aria-pressed="false">Apple dark</button>
-      <button class="g-btn g-btn-secondary" type="button" data-set-theme="comic" aria-pressed="false">Comic</button>
+      <button class="g-btn g-btn-primary" type="button" data-set-theme="comic" aria-pressed="true">Comic</button>
       <button class="g-btn g-btn-secondary" type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
+      <button class="g-btn g-btn-secondary" type="button" data-set-theme="behance" aria-pressed="false">Behance</button>
+      <button class="g-btn g-btn-secondary" type="button" data-set-theme="behance-dark" aria-pressed="false">Behance dark</button>
+      <button class="g-btn g-btn-secondary" type="button" data-set-theme="apple" aria-pressed="false">Apple</button>
+      <button class="g-btn g-btn-secondary" type="button" data-set-theme="apple-dark" aria-pressed="false">Apple dark</button>
+      <button class="g-btn g-btn-secondary" type="button" data-set-theme="editorial" aria-pressed="false">Editorial</button>
+      <button class="g-btn g-btn-secondary" type="button" data-set-theme="linear" aria-pressed="false">Linear</button>
+      <button class="g-btn g-btn-secondary" type="button" data-set-theme="poster" aria-pressed="false">Poster</button>
       <button class="g-btn g-btn-secondary" type="button" data-set-theme="paper" aria-pressed="false">Paper</button>
     </div>
   </section>
@@ -52,51 +57,53 @@
     <h2>Adopt in any subproject</h2>
     <p class="g-more"><button class="g-btn g-btn-secondary" type="button" data-copy-pre>Copy snippet</button></p>
     <pre id="adopt-snippet">&lt;script&gt;try{var t=localStorage.getItem("ganesh-theme");
-var m={dark:"apple-dark",comic:"apple",paper:"apple"};
+var m={behance:"comic",apple:"comic",paper:"comic",
+editorial:"comic",poster:"comic","behance-dark":"dark",
+"apple-dark":"dark",linear:"dark"};
 var o=t;t=m[t]||t;
 if(t&&t!==o)localStorage.setItem("ganesh-theme",t);
 if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches
-?"apple-dark":"apple";
+?"dark":"comic";
 document.documentElement.setAttribute("data-theme",t)}catch(e){}&lt;/script&gt;
-&lt;link rel="stylesheet" href="/ui/ganesh.css?v=1.1"&gt;
+&lt;link rel="stylesheet" href="/ui/ganesh.css?v=1.2"&gt;
 ...
-&lt;script src="/ui/ganesh.js?v=1.1" defer&gt;&lt;/script&gt;</pre>
-    <p>Set a theme with <span class="g-mono g-nowrap">data-theme="apple-dark"</span> on the html element. No attribute means apple, or apple-dark when the system asks for dark. The header toggle switches the apple pair and saves the choice. Comic, dark, and paper stay in the library as retained themes; a stored legacy choice migrates on the light/dark axis (comic/paper to apple, dark to apple-dark) on the next load. Pages work with JavaScript off.</p>
+&lt;script src="/ui/ganesh.js?v=1.2" defer&gt;&lt;/script&gt;</pre>
+    <p>Set a theme with <span class="g-mono g-nowrap">data-theme="dark"</span> on the html element. No attribute means comic, or dark when the system asks for dark. The header toggle switches the comic pair and saves the choice. Behance, apple, editorial, linear, poster, and paper stay in the library as retained themes; a stored choice migrates on the light/dark axis (light themes to comic, dark themes to dark) on the next load. Pages work with JavaScript off. Comic type: Space Grotesk headings and wordmark, Inter body, mono meta, Patrick Hand comic dialogue only.</p>
   </section>
 
   <section class="g-section">
     <div class="g-section-head"><p class="g-eyebrow"><span>02</span>Tokens</p><p class="g-section-note">Components use tokens only.</p></div>
     <h2>Colour tokens</h2>
     <div class="swatches">
-      <div class="swatch"><i style="background:var(--g-bg)"></i><span class="g-mono">--g-bg</span><br><small>#fbfbfd / #000 · page background</small></div>
-      <div class="swatch"><i style="background:var(--g-ink)"></i><span class="g-mono">--g-ink</span><br><small>#1d1d1f / #f5f5f7 · text</small></div>
-      <div class="swatch"><i style="background:var(--g-soft)"></i><span class="g-mono">--g-soft</span><br><small>#515154 / #d2d2d7 · secondary text</small></div>
-      <div class="swatch"><i style="background:var(--g-muted)"></i><span class="g-mono">--g-muted</span><br><small>#6e6e73 / #a1a1a6 · meta, captions</small></div>
-      <div class="swatch"><i style="background:var(--g-line)"></i><span class="g-mono">--g-line</span><br><small>rgba(0,0,0,.1) / rgba(255,255,255,.16) · hairlines</small></div>
-      <div class="swatch"><i style="background:var(--g-wash)"></i><span class="g-mono">--g-wash</span><br><small>#f5f5f7 / #2c2c2e · section wash, hover</small></div>
-      <div class="swatch"><i style="background:var(--g-accent)"></i><span class="g-mono">--g-accent</span><br><small>#0071e3 / #2997ff · accent, primary button</small></div>
-      <div class="swatch"><i style="background:var(--g-link)"></i><span class="g-mono">--g-link</span><br><small>#0066cc / #2997ff · link text AA</small></div>
+      <div class="swatch"><i style="background:var(--g-bg)"></i><span class="g-mono">--g-bg</span><br><small>#fff / #121315 · page background</small></div>
+      <div class="swatch"><i style="background:var(--g-ink)"></i><span class="g-mono">--g-ink</span><br><small>#111 / #f2f2ef · text</small></div>
+      <div class="swatch"><i style="background:var(--g-soft)"></i><span class="g-mono">--g-soft</span><br><small>#333 / #d8d8d3 · secondary text</small></div>
+      <div class="swatch"><i style="background:var(--g-muted)"></i><span class="g-mono">--g-muted</span><br><small>#555 / #a9a9a3 · meta, captions</small></div>
+      <div class="swatch"><i style="background:var(--g-line)"></i><span class="g-mono">--g-line</span><br><small>#d9d9d9 / #3d4046 · hairlines</small></div>
+      <div class="swatch"><i style="background:var(--g-wash)"></i><span class="g-mono">--g-wash</span><br><small>#f4f4f4 / #1d1f23 · chips, hover</small></div>
+      <div class="swatch"><i style="background:var(--g-accent)"></i><span class="g-mono">--g-accent</span><br><small>#2e86ab / #4aa3c7 · one blue accent</small></div>
+      <div class="swatch"><i style="background:var(--g-link)"></i><span class="g-mono">--g-link</span><br><small>#1c6a8c / #7cc0dc · link text AA</small></div>
       <div class="swatch"><i style="background:var(--g-plate)"></i><span class="g-mono">--g-plate</span><br><small>#fff both · comic plates</small></div>
-      <div class="swatch"><i style="background:var(--g-card-bg)"></i><span class="g-mono">--g-card-bg</span><br><small>#fff / #1d1d1f · card surface</small></div>
-      <div class="swatch"><i style="background:var(--g-section-bg)"></i><span class="g-mono">--g-section-bg</span><br><small>#f5f5f7 / #161617 · grouped wash, footer</small></div>
-      <div class="swatch"><i style="background:var(--g-header-bg)"></i><span class="g-mono">--g-header-bg</span><br><small>translucent + blur · frosted header</small></div>
+      <div class="swatch"><i style="background:var(--g-card-bg)"></i><span class="g-mono">--g-card-bg</span><br><small>transparent · cover carries the card</small></div>
+      <div class="swatch"><i style="background:var(--g-section-bg)"></i><span class="g-mono">--g-section-bg</span><br><small>transparent · section ground</small></div>
+      <div class="swatch"><i style="background:var(--g-header-bg)"></i><span class="g-mono">--g-header-bg</span><br><small>solid white / #121315 · slim header</small></div>
     </div>
     <table>
       <tr><th>Token</th><th>Value</th><th>Use</th></tr>
       <tr><td>--g-space-1..8</td><td>4 / 8 / 12 / 16 / 24 / 32 / 48 / 64px</td><td>All padding, margins, gaps</td></tr>
       <tr><td>--g-gutter</td><td>16px, 24px desktop</td><td>Header, content, footer</td></tr>
-      <tr><td>--g-container</td><td>980px apple, 820px legacy</td><td>Column width</td></tr>
-      <tr><td>--g-radius-card</td><td>18px squircle, 0 legacy</td><td>Cards, grouped lists, panels</td></tr>
-      <tr><td>--g-shadow-card</td><td>0 4px 24px rgba(0,0,0,.06)</td><td>Card elevation, none legacy</td></tr>
-      <tr><td>--g-section-pad</td><td>40px, 64px desktop</td><td>Section rhythm</td></tr>
-      <tr><td>--g-text-title</td><td>36px / 48px desktop, 700, tight</td><td>Page h1</td></tr>
-      <tr><td>--g-text-section</td><td>26px / 32px desktop, 700, tight</td><td>Section h2, feature title</td></tr>
-      <tr><td>--g-text-card</td><td>19px, 600</td><td>Card and article titles</td></tr>
-      <tr><td>--g-text-row</td><td>17px, 600</td><td>Row and game titles</td></tr>
-      <tr><td>--g-text-lede</td><td>17px / 19px desktop, 400</td><td>Page intro</td></tr>
-      <tr><td>--g-text-body</td><td>16px / 17px desktop, 1.47</td><td>Prose</td></tr>
-      <tr><td>--g-text-small</td><td>15px / 1.47</td><td>Card and row subtext, one line</td></tr>
-      <tr><td>--g-text-meta</td><td>13px caption sans (mono legacy)</td><td>Dates, counts, labels only</td></tr>
+      <tr><td>--g-container</td><td>1120px comic, 1200px behance, 980px apple</td><td>Column width</td></tr>
+      <tr><td>--g-radius-card</td><td>0 comic, 8px behance, 20px apple</td><td>Cards, grouped lists, panels</td></tr>
+      <tr><td>--g-shadow-card</td><td>none comic/behance, soft shadow apple</td><td>Card elevation, none legacy</td></tr>
+      <tr><td>--g-section-pad</td><td>32px, 48px desktop</td><td>Section rhythm</td></tr>
+      <tr><td>--g-text-title</td><td>30px / 36px desktop, Space Grotesk 700</td><td>Page h1</td></tr>
+      <tr><td>--g-text-section</td><td>21px / 22px desktop, Space Grotesk 700</td><td>Section h2, feature title</td></tr>
+      <tr><td>--g-text-card</td><td>17px, Space Grotesk 700</td><td>Card and article titles</td></tr>
+      <tr><td>--g-text-row</td><td>16px, 700</td><td>Row and game titles</td></tr>
+      <tr><td>--g-text-lede</td><td>17px / 18px desktop, Inter 400</td><td>Page intro</td></tr>
+      <tr><td>--g-text-body</td><td>16px, Inter 400, 1.5</td><td>Prose</td></tr>
+      <tr><td>--g-text-small</td><td>14px / 1.45</td><td>Card and row subtext, one line</td></tr>
+      <tr><td>--g-text-meta</td><td>12px mono</td><td>Dates, counts, labels only</td></tr>
       <tr><td>--g-text-dialogue</td><td>20px Patrick Hand</td><td>Comic dialogue only</td></tr>
       <tr><td>--g-target</td><td>44px</td><td>Minimum touch target</td></tr>
     </table>
@@ -111,6 +118,13 @@ document.documentElement.setAttribute("data-theme",t)}catch(e){}&lt;/script&gt;
       <button class="g-btn g-btn-secondary" type="button" disabled>Disabled</button>
     </div>
     <p class="g-more"><a href="#">Text link &rarr;</a></p>
+    <h2 class="g-gap-top">Filter chips</h2><p class="g-mono">.g-chips &gt; a.g-chip (.is-active = black pill)</p>
+    <nav class="g-chips" aria-label="Chip demo">
+      <a class="g-chip is-active" href="#" aria-current="true">All work</a>
+      <a class="g-chip" href="#">Projects</a>
+      <a class="g-chip" href="#">Games</a>
+      <a class="g-chip" href="#">Comics</a>
+    </nav>
 
     <h2 class="g-gap-top">Rows</h2><p class="g-mono">.g-rows &gt; a.g-row &gt; b + small + .g-arrow</p>
     <div class="g-rows">
@@ -159,6 +173,6 @@ document.documentElement.setAttribute("data-theme",t)}catch(e){}&lt;/script&gt;
 <a href="/bio">Bio</a><a href="/projects">Projects</a><a href="/games">Games</a><a href="/comics">Comics</a><a href="/comics/feed.xml">Comic feed</a><a href="https://www.linkedin.com/in/ganeshks1011/" target="_blank" rel="noreferrer">LinkedIn</a><a href="https://gnshks.substack.com/" target="_blank" rel="noreferrer">Substack</a><a href="https://x.com/codevuhq" target="_blank" rel="noreferrer">X</a>
 </div></footer>
 <script>document.querySelector("[data-copy-pre]").addEventListener("click",function(){navigator.clipboard&&navigator.clipboard.writeText(document.getElementById("adopt-snippet").textContent);this.textContent="Copied"});</script>
-<script src="ganesh.js?v=1.1" defer></script>
+<script src="ganesh.js?v=1.2" defer></script>
 </body>
 </html>
