@@ -66,6 +66,8 @@ export interface MovementEnvironment {
   /** Waiting dig spot (PR-182): dog sniffs/sits beside it when
    *  not following the boy; pest deterrence takes priority. */
   digSpot?: { x: number; y: number } | null;
+  /** Pet asked to follow the boy (PR-188). */
+  followBoy?: boolean;
   pestActive?: boolean;
 }
 
@@ -121,8 +123,15 @@ export function animalPosAt(
   env: MovementEnvironment,
 ): { x: number; y: number } {
   const bounds = env.bounds;
+  if (env.followBoy && env.boy && cfg.kind !== "dog") {
+    const angle = cfg.phase * Math.PI * 2;
+    return env.resolve(cfg, {
+      x: env.boy.x + Math.cos(angle) * 62,
+      y: env.boy.y + 30 + Math.sin(angle) * 16,
+    }, env.peers);
+  }
   if (cfg.kind === "dog") {
-    const follow = Math.floor(env.now / DOG_FOLLOW_PERIOD_MS) % 2 === 0
+    const follow = (env.followBoy || Math.floor(env.now / DOG_FOLLOW_PERIOD_MS) % 2 === 0)
       && env.boy != null;
     const base = env.digSpot && !env.pestActive
       ? { x: env.digSpot.x + DOG_DIG_OFFSET_X,
@@ -268,6 +277,9 @@ export function stepAnimalSpot(
   // Dog Sniff Dig (PR-182): the dog heads to its spot promptly
   // instead of waiting out the sniff/idle/sleep cycle, then
   // sniffs beside it. Pest deterrence keeps priority (env).
+  if (env.followBoy && env.boy && !reducedMotion) {
+    state = distance > 30 ? "walk" : "idle";
+  }
   if (cfg.kind === "dog" && env.digSpot && !env.pestActive
     && !reducedMotion) {
     state = distance > DOG_DIG_ARRIVE_PX ? "walk" : "sniff";

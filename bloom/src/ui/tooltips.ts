@@ -4,7 +4,7 @@
 // that the meaning lives in Help > Icon guide, which is generated
 // from this same catalogue so the two can never drift.
 import type { BloomContext, BloomModule } from "../app/index";
-import { iconHTML } from "../assets";
+import { iconHTML } from "../assets/index";
 
 export interface Tip {
   id: string;

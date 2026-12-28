@@ -35,7 +35,7 @@ import { registerGestures, initGestures } from "./input/gestures";
 import { registerSharePostcard, initSharePostcard } from "./save/sharePostcard";
 import { registerRetention, initRetention } from "./pwa/retention";
 import { registerRequests, initRequests } from "./game/requests";
-import { registerPollination, initPollination, registerDigSpot, initDigSpot, registerMysterySeed, initMysterySeed } from "./game/index";
+import { registerPollination, initPollination, registerDigSpot, initDigSpot, registerMysterySeed, initMysterySeed, registerPets, initPets } from "./game/index";
 import { registerSaveFile, initSaveFile } from "./save/saveFile";
 import { registerGardensUi, initGardensUi } from "./save/gardensUi";
 import { registerHashLinks, initHashLinks } from "./app/hashLinks";
@@ -94,6 +94,7 @@ function initModule(
   registerPollination(ctx);
   registerDigSpot(ctx);
   registerMysterySeed(ctx);
+  registerPets(ctx);
   registerSaveFile(ctx);
   registerGardensUi(ctx);
   registerHashLinks(ctx);
@@ -131,6 +132,7 @@ function initModule(
   modules.push(initModule("game/pollination", initPollination));
   modules.push(initModule("game/digSpot", initDigSpot));
   modules.push(initModule("game/mysterySeed", initMysterySeed));
+  modules.push(initModule("game/pets", initPets));
   modules.push(initModule("save/saveFile", initSaveFile));
   modules.push(initModule("save/gardensUi", initGardensUi));
   modules.push(initModule("app/hashLinks", initHashLinks));

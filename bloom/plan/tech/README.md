@@ -164,6 +164,7 @@ Reviews: [GEMINI-UI-GAMEPLAY.md](GEMINI-UI-GAMEPLAY.md), [GEMINI-PRODUCT-REVIEW.
 - [PR-184](PR-184.md) — PRD L688 · spec 112 lines · Giant Sakura: centrepiece tree stages, petals, animals rest beneath
 - [PR-186](PR-186.md) — First-time tooltips once-only + text reduction, Help icon guide from catalogue
 - [PR-185](PR-185.md) — PRD L696 · spec 86 lines · Help visual explainer: goal/loop, three tools, coins/plots/unlock, animals, glyph legend
+- [PR-188](PR-188.md) — Pet animals: tap to name/pet/feed/follow, icon-only sheet, intro card once
 - [PR-155](PR-155.md) — PRD L700 · spec 114 lines · Phase 5, polish and delight: visual consistency, animal
 - [PR-156](PR-156.md) — PRD L705 · spec 117 lines · Always-on: gameplay/UX quality outranks new systems;
 ### 15. Risks

@@ -27,6 +27,8 @@ export type {
   DigCandidate, DigDecorDef, DigDecorItem, DigPlanInput, DigReward,
   DigRewardKind, DigSpot,
 } from "./digSpots";
+export { PET_NAME_MAX, PET_HEARTS_MAX, PET_COOLDOWN_MS, sanitizePetName, petDayKey, canFeed, canPet, addHearts, petHit } from "./pets";
+export type { PetRecord } from "./pets";
 export {
   MYSTERY_NEXT_TIER_WEIGHT, MYSTERY_PACING_MS, mysteryPacketDue,
   mysteryPools, mysteryReveal, planMysteryPacket, postboxHit,

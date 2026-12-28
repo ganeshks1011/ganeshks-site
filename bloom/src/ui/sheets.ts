@@ -114,7 +114,7 @@ ctx.syncTimeButtons = function syncTimeButtons(){const b=(document.getElementByI
 }
 
 export function initSheets(ctx: BloomContext): BloomModule {
-ctx.sheets = ['marketSheet','landSheet','todaySheet','basketSheet','menuSheet','beeSheet','mysterySheet','plantSheet','tomorrowSheet','installSheet','requestSheet','levelSheet','nameSheet','postcardSheet','loadSheet','gardensSheet','howToSheet'];
+ctx.sheets = ['marketSheet','landSheet','todaySheet','basketSheet','menuSheet','beeSheet','mysterySheet','plantSheet','tomorrowSheet','installSheet','requestSheet','petSheet','levelSheet','nameSheet','postcardSheet','loadSheet','gardensSheet','howToSheet'];
 ctx.sheetEls = ctx.sheets.map((id?: any)=>(document.getElementById(id) as any));
 ctx.sheetController = new SheetController(ctx.sheetEls,
  (id?: any)=>trackScreen(id.replace('Sheet','')),

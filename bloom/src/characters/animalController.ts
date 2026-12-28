@@ -132,6 +132,7 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
       digSpot: !ctx.visitMode && ctx.S.digSpot
         ? { x: ctx.S.digSpot.x, y: ctx.S.digSpot.y } : null,
       pestActive: ctx.S.cells.some((cell) => !!cell.pest),
+      followBoy: !!ctx.S.animalFriends?.[cfg.kind]?.following,
       attraction: controller.animalAttraction(cfg, now),
       runtime: runtimeByKind.get(cfg.kind),
       now,

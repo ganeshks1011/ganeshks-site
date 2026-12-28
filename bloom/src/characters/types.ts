@@ -79,6 +79,11 @@ export interface AnimalFriendRecord {
   grandfathered?: number;
   curiousSeen?: number;
   visits?: number;
+  petName?: string;
+  hearts?: number;
+  fedDay?: string;
+  following?: number;
+  pettedAt?: number;
 }
 
 export type AnimalFriends = Partial<Record<AnimalKind, AnimalFriendRecord>>;

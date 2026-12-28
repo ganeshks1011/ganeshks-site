@@ -719,6 +719,10 @@ when code merges.
   Creative garden (unlimited coins/seeds/plots, no unlocks) is parked
   as a possible later garden type, never a toggle on a normal garden,
   so progression, postcards and analytics stay honest.
+- PR-188. Pet animals (2026-12-28): tap dog or any visiting
+  animal for an icon-only sheet: name, pet (+1 heart), feed a
+  daily treat (+2), paw toggles following the boy. First open
+  shows one intro card, then icons only. No hunger or decay.
 - PR-155. Phase 5, polish and delight: visual consistency, animal
   and boy life, discovery moments, postcard beauty, and performance
   headroom, all through the PR-140–PR-144 quality gates.

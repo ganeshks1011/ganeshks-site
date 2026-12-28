@@ -15,6 +15,7 @@ import {
   sellPriceForCrop,
 } from "../src/systems/market";
 import { dogDetersPest, nibbleCut, pestWindow } from "../src/systems/pests";
+import { addHearts, canFeed, canPet, petHit, sanitizePetName } from "../src/systems/pets";
 
 const src = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -527,5 +528,25 @@ describe("mystery seed postbox (PR-183)", () => {
   test("postbox tap target is at least 44px at low zoom", () => {
     expect(postboxHit({ x: 100, y: 100 }, 100 + 22 / 0.5, 86, 0.5))
       .toBe(true);
+  });
+});
+
+describe("pet animals (PR-188)", () => {
+  test("name keeps letters and spaces only", () => {
+    expect(sanitizePetName("  Mochi!! 2 ")).toBe("Mochi");
+  });
+  test("feed is once a day", () => {
+    const now = new Date(2026, 11, 28, 10).getTime();
+    expect(canFeed({ fedDay: "2026-12-28" }, now)).toBe(false);
+  });
+  test("pet has a short cooldown", () => {
+    expect(canPet({ pettedAt: 1000 }, 2000)).toBe(false);
+  });
+  test("hearts cap", () => {
+    const rec = { hearts: 98 };
+    expect(addHearts(rec, 5)).toBe(99);
+  });
+  test("tap hit grows when zoomed out", () => {
+    expect(petHit({ x: 0, y: 0 }, 60, -18, 0.4)).toBe(true);
   });
 });

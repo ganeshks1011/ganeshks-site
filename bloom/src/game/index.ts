@@ -19,3 +19,4 @@ export { registerRequests, initRequests } from "./requests";
 export { registerPollination, initPollination } from "./pollination";
 export { registerDigSpot, initDigSpot } from "./digSpot";
 export { registerMysterySeed, initMysterySeed } from "./mysterySeed";
+export { registerPets, initPets } from "./pets";

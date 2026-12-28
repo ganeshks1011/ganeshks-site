@@ -70,6 +70,8 @@ export interface SaveState {
   animalFriends?: Partial<Record<string, {
     met?: number; friend?: number; grandfathered?: number;
     curiousSeen?: number; visits?: number;
+    petName?: string; hearts?: number; fedDay?: string;
+    following?: number; pettedAt?: number;
   }>>;
   favs: string[]; recent: string[]; packets: number;
   giftSeeds: Record<string, number>; giftSeen: string[];

@@ -369,6 +369,11 @@ export interface BloomContext {
   makePixelSprites: (...args: any[]) => any;
   initPixi: (...args: any[]) => any;
   burst: (...args: any[]) => any;
+  openPet: (kind: string) => void;
+  petAt: (wx: number, wy: number) => string | null;
+  petAction: (action: string) => boolean;
+  petState: () => { kind: string; name: string; hearts: number;
+    following: boolean; canFeed: boolean };
   coinPop: (...args: any[]) => any;
   goalTargets: (...args: any[]) => any;
   checkGoal: (...args: any[]) => any;

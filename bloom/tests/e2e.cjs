@@ -1189,6 +1189,38 @@ function check(module, name, pass, detail = "") {
     && mystery.sproutHidden && mystery.youngNamed
     && mystery.harvested && mystery.paced && mystery.nextArrived,
     JSON.stringify(mystery));
+  // PR-188 pet animals: name, pet, feed, follow.
+  const pet = await page.evaluate(async () => {
+    const B = window.__bloom, S = B.state;
+    const saved = JSON.parse(JSON.stringify(S.animalFriends || {}));
+    S.animalFriends = S.animalFriends || {};
+    delete S.animalFriends.dog;
+    B.openPet("dog");
+    await new Promise(r => setTimeout(r, 300));
+    const sheet = document.getElementById("petSheet");
+    const open = sheet.classList.contains("open");
+    const intro = document.getElementById("petIntro").style.display !== "none"
+      || localStorage.getItem("bloom-pet-intro-seen") === "1";
+    const input = document.getElementById("petName");
+    input.value = "Mochi";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    document.getElementById("petPetBtn").click();
+    document.getElementById("petFeedBtn").click();
+    document.getElementById("petFollowBtn").click();
+    await new Promise(r => setTimeout(r, 200));
+    const st = B.pet;
+    const fedDisabled = document.getElementById("petFeedBtn").disabled;
+    const iconOnly = [...sheet.querySelectorAll(".petBtn")]
+      .every(b => !b.textContent.trim());
+    B.closeSheets();
+    S.animalFriends = saved;
+    return { open, intro, st, fedDisabled, iconOnly };
+  });
+  check("game", "pet:animals (PR-188)",
+    pet.open && pet.intro && pet.iconOnly && pet.fedDisabled
+    && pet.st.name === "Mochi" && pet.st.hearts === 3
+    && pet.st.following && !pet.st.canFeed,
+    JSON.stringify(pet));
   // P1 b20261228-6: HUD market chip value never truncates.
   const marketChip = await page.evaluate(() => {
     const B = window.__bloom, btn = document.getElementById("marketBtn");

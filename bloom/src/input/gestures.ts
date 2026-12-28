@@ -145,6 +145,8 @@ ctx.tap = function tap(sx?: any,sy?: any){if(Date.now()<ctx.suppressTapUntil)ret
  // a sign or crop. The spot waits; tapping sends the boy to dig.
  // Mystery Seed Postbox (PR-183): beside the garden sign, never
  // over a crop; tapping opens the packet sheet (or honest empty).
+ const petKind=!urgentHit&&ctx.petAt?ctx.petAt(wx,wy):null;
+ if(petKind){ctx.lastGrassTap=0;ctx.openPet(petKind);return}
  if(!ctx.visitMode&&ctx.postboxWorld&&
     postboxHit(ctx.postboxWorld,wx,wy,ctx.S.cam.z)){
   ctx.lastGrassTap=0;ctx.tapPostbox();return}
