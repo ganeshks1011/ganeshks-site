@@ -68,7 +68,8 @@ composition inside renderer objects:
 
 - Typed state (`SaveState`) with an explicit schema version.
 - One repository class owns persistence, with the storage adapter
-  injected (localStorage in the game, memory in tests).
+  injected (IndexedDB per garden in Bloom with localStorage
+  fallback, memory in tests).
 - Validation and migrations are centralized in one schema module;
   every save entering the app (storage, file, link, undo) passes
   through it. Old saves are a compatibility contract: never rename
