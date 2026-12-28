@@ -654,14 +654,41 @@ when code merges.
   Acceptance: real traffic numbers exist, labelled verified or
   inferred. If nobody returns, fix the first minute, not the
   catalogue.
-- PR-154. Phase 4, one retention concept chosen by Ganesh (OD-3) from
-  the council candidates: Companion Hearts, Bee Pollen Painting,
-  Dog's Dream Dig, drag the rain cloud, Mystery Seed Postbox, Crop
-  Quilt Postcard, Giant Sakura Centerpiece, Pest Picnic Corner, Petal
-  Paths, Garden Tea Corner. It must deepen the one loop, obey
-  PR-060–PR-070, ship as small components with e2e/visual tests, and
-  add no missing-day punishment. Acceptance: playable, visually
-  tested, met by a returning player without a tutorial wall.
+- PR-154. Phase 4, retention concepts: Ganesh decided OD-3 on
+  2026-12-27 — build all five of Companion Hearts (PR-180), Bee
+  Pollen (PR-181), Dog Sniff Dig (PR-182), Mystery Seed Postbox
+  (PR-183), and Giant Sakura (PR-184), sequenced one at a time
+  (WIP = 1, in that order unless playtest evidence reorders them).
+  The other council candidates (drag the rain cloud, Crop Quilt
+  Postcard, Pest Picnic Corner, Petal Paths, Garden Tea Corner)
+  stay parked. Each concept must deepen the one loop, obey
+  PR-060–PR-070, ship as small components with e2e/visual tests and
+  the reviewer loop, and add no missing-day punishment, streak,
+  energy, new currency, or new screen. Acceptance per concept:
+  playable, visually tested, met by a returning player without a
+  tutorial wall; the next concept starts only after the previous
+  one passes its acceptance or is cut on evidence.
+- PR-180. Companion Hearts: friendly neighbouring plant pairs glow
+  softly, show small hand-drawn hearts, and grow a little faster.
+  Zero new screens; the pair is discoverable by sight and named in
+  the plant sheet in plain words. Bonus only, never a penalty for
+  planting alone.
+- PR-181. Bee Pollen: bees carry coloured pollen between two
+  blooms and can leave a colour-variant seed of one parent plant.
+  The variant is a keepsake seed the player may plant or ignore;
+  it never replaces or blocks normal seeds.
+- PR-182. Dog Sniff Dig: the resident dog sometimes sniffs out a
+  spot marked by pawprints; tapping it, the boy digs up a small
+  decoration or seed. The spot waits patiently — no timer, no
+  expiry, no missing-day loss.
+- PR-183. Mystery Seed Postbox: an animal visitor occasionally
+  leaves an unlabelled seed packet by the garden sign. Planting it
+  is a surprise that reveals itself as it grows. No daily claim,
+  no streak; an unopened packet simply waits.
+- PR-184. Giant Sakura: one centrepiece sakura tree grows with the
+  garden through visible stages, petals drift in the field, and
+  animals rest beneath it. Field only, day only; it decorates and
+  anchors the garden, it is not a plot, currency, or gate.
 - PR-155. Phase 5, polish and delight: visual consistency, animal
   and boy life, discovery moments, postcard beauty, and performance
   headroom, all through the PR-140–PR-144 quality gates.
@@ -695,8 +722,11 @@ when code merges.
 
 - OD-2. GA4: new ganeshks.com stream, merge into the codevu property,
   or stay dark (PR-114, PR-122).
-- OD-3. Farm concept pick from the council candidates, or none
-  (PR-154).
+- OD-3. Farm concept pick — DECIDED 2026-12-27: build all five
+  (Companion Hearts, Bee Pollen, Dog Sniff Dig, Mystery Seed
+  Postbox, Giant Sakura), sequenced one at a time (PR-154,
+  PR-180–PR-184). Remaining choice is only build order if playtest
+  evidence argues for reordering.
 - OD-4. Menu grouping: many equal actions today; group or keep flat.
 - OD-5. Postcard format: large PNG or smaller WebP, after a real QR
   scan and share test on phones (PR-055).

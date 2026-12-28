@@ -1,6 +1,6 @@
 # Bloom spec report — build b20261227-11 (P1/partials pass, 2026-12-27)
 
-Date: 2026-12-27. All 133 specs re-reviewed in batches; addressable P1/partial gaps implemented in build -10: core/plants/boy/animals honesty+guards, UI geometry/copy/keyboard/landscape cards, save health+multi-tab+schema coercion, analytics heartbeat/session-length removal+GPC, SW cache scope/offline 503, arch/deploy/discovery gates, templates. Reviewer loop: fresh 7/10, picker 6/10, landscape 2/10 -> landscape cards fixed + economy maths removed, recaptured. Remaining partials are device/naive-player/decision/art evidence, explicit per row/spec. Counts unchanged (no headless pass inflation): 28 pass/superseded, 79 partial, 26 blocked.
+Date: 2026-12-27. All 133 specs re-reviewed in batches; addressable P1/partial gaps implemented in build -10: core/plants/boy/animals honesty+guards, UI geometry/copy/keyboard/landscape cards, save health+multi-tab+schema coercion, analytics heartbeat/session-length removal+GPC, SW cache scope/offline 503, arch/deploy/discovery gates, templates. Reviewer loop: fresh 7/10, picker 6/10, landscape 2/10 -> landscape cards fixed + economy maths removed, recaptured. Remaining partials are device/naive-player/decision/art evidence, explicit per row/spec. Counts unchanged (no headless pass inflation): 28 pass/superseded, 79 partial, 26 blocked. Update 2026-12-27 evening: OD-3 decided — all five farm concepts added as PR-180–PR-184 (blocked: queued, not built), PR-154 blocked → partial (decided + specced, implementation pending). New counts: 28 pass/superseded, 80 partial, 30 blocked, 138 total.
 
 ## Gate evidence
 
@@ -38,9 +38,9 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 ## Summary
 
 - Pass/superseded: 28
-- Partial (implemented, acceptance incomplete): 79
-- Blocked (decision/device/traffic/art): 26
-- Total: 133/133
+- Partial (implemented, acceptance incomplete): 80
+- Blocked (decision/device/traffic/art): 30
+- Total: 138/138
 
 ## Checklist
 
@@ -166,7 +166,12 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 | [PR-151](PR-151.md) | blocked | Phase 1, real device truth: Ganesh playtests on iPhone | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-152](PR-152.md) | blocked | Phase 2, first minute and game feel: anchored first-action | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-153](PR-153.md) | blocked | Phase 3, distribution test: measurement on (OD-2), share | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-154](PR-154.md) | blocked | Phase 4, one retention concept chosen by Ganesh (OD-3) from | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-154](PR-154.md) | partial | Phase 4, retention concepts: all five chosen (OD-3 decided 2026-12-27), sequenced WIP = 1 | Decided + specced (PR-180–PR-184); implementation pending, one concept at a time |
+| [PR-180](PR-180.md) | blocked | Companion Hearts: friendly pairs glow, hearts, grow faster | Queued 1/5 in PR-154 sequence; not built |
+| [PR-181](PR-181.md) | blocked | Bee Pollen: bees carry pollen, colour-variant keepsake seed | Queued 2/5 in PR-154 sequence; not built |
+| [PR-182](PR-182.md) | blocked | Dog Sniff Dig: pawprint spot, boy digs decoration/seed | Queued 3/5 in PR-154 sequence; not built |
+| [PR-183](PR-183.md) | blocked | Mystery Seed Postbox: unlabelled packet, reveal as it grows | Queued 4/5 in PR-154 sequence; not built |
+| [PR-184](PR-184.md) | blocked | Giant Sakura: centrepiece tree stages, petals, animals rest | Queued 5/5 in PR-154 sequence; not built |
 | [PR-155](PR-155.md) | partial | Phase 5, polish and delight: visual consistency, animal | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-156](PR-156.md) | pass | Always-on: gameplay/UX quality outranks new systems; | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-160](PR-160.md) | blocked | First-action confusion kills distribution before depth | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
@@ -184,7 +189,7 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 
 1. Real iPhone + 5 naive players: first action, boy contact feel, zoom, sheets, postcard QR scan, save-file share, install/offline/music.
 2. GA4 OD-2: new ganeshks.com stream, merge codevu, or stay dark. Safety allowlist landed; ID still empty, nothing sent.
-3. Farm concept OD-3: pick one council concept or none.
+3. Farm concepts OD-3: DECIDED 2026-12-27 — all five (PR-180–PR-184), sequenced WIP = 1; build order may change on playtest evidence.
 4. Postcard OD-5: PNG vs WebP + second-phone/messenger QR scan.
 5. Menu grouping, glyph legend, sheet drag OD-9, storage shape OD-6.
 6. Pest nibble vs no-punishment, finite frontier wording, unlock semantics, channel/irrigation at scale.
