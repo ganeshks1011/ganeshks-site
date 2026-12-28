@@ -15,7 +15,16 @@ import sys
 from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from comic_data import COMICS  # noqa: E402
+from comic_data import COMICS as ALL_COMICS  # noqa: E402
+
+# Removed 2026-12-28 relatability + laugh cull (see
+# workspace/comics-review/relatability-cull-2026-12-28.md). Data stays in
+# comic_data.py; these slugs get a redirect page to /comics instead of a reader.
+REMOVED_SLUGS = [
+    "memory", "housework", "final-round", "protein",
+    "five-stars", "unverified", "until-friday",
+]
+COMICS = [c for c in ALL_COMICS if c["slug"] not in REMOVED_SLUGS]
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://ganeshks.com"
@@ -116,6 +125,7 @@ def strip_html(comic):
 def vote_html(comic):
     version = "r2" if comic["slug"] == "approve" else "r1"
     return f"""<div class="vote" data-vote="{esc(comic['slug'])}" data-vote-version="{version}">
+<span class="vote-q">Funny or not?</span>
 <button type="button" data-vote-btn="funny" aria-pressed="false">Funny</button>
 <button type="button" data-vote-btn="not" aria-pressed="false">Not funny</button>
 <span class="vote-result" data-vote-result role="status"></span>
@@ -179,11 +189,11 @@ def archive_html():
             f'<span class="num">#{i + 1}</span>'
             f'<span class="thumb">{thumb}</span>'
             f'<span class="t">{esc(comic["title"])}{latest}'
-            f'<span class="votes" data-vote-count="{esc(comic["slug"])}"></span></span>'
+            f'<span class="votes" data-vote-count="{esc(comic["slug"])}">no votes yet</span></span>'
             f'<span class="d">{esc(short_date)}</span></a></li>'
         )
     return f"""<h2 class="section" id="archive">All comics</h2>
-<p class="section-note">Newest first.</p>
+<p class="section-note">Newest first. New comics will appear here.</p>
 <ol class="archive">{"".join(rows)}</ol>"""
 
 
@@ -232,8 +242,7 @@ def write(path, content):
 def main():
     latest = len(COMICS) - 1
     index_body = f"""{comic_block(latest, heading_level="h1")}
-{archive_html()}
-<p class="section-note" style="margin-top:26px">New comics will appear here.</p>"""
+{archive_html()}"""
     write(
         os.path.join(ROOT, "comics.html"),
         page(
@@ -275,6 +284,18 @@ def main():
         + "</channel></rss>\n"
     )
     write(os.path.join(ROOT, "comics", "feed.xml"), feed)
+    for slug in REMOVED_SLUGS:
+        redirect = (
+            '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+            "<title>Comics | Ganesh</title>"
+            '<link rel="canonical" href="https://ganeshks.com/comics">'
+            '<meta http-equiv="refresh" content="0; url=/comics">'
+            "</head><body>"
+            '<p>This comic was removed. <a href="/comics">See all comics</a>.</p>'
+            "<script>location.replace('/comics')</script>"
+            "</body></html>\n"
+        )
+        write(os.path.join(ROOT, "comics", slug + ".html"), redirect)
 
 
 if __name__ == "__main__":

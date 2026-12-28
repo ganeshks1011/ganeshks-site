@@ -66,10 +66,10 @@ h2.section{font-size:1.35rem;margin:44px 0 6px;letter-spacing:-.01em}
 
 /* funny / not funny vote */
 .vote{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:20px 0 0}
-.vote-q{font-family:var(--hand);font-size:1.25rem;margin-right:2px}
+.vote-q{font-family:var(--hand);font-size:1.25rem;flex-basis:100%;text-align:center}
 .vote button{
   font:inherit;font-weight:700;font-size:.92rem;min-height:44px;width:128px;padding:8px 16px;cursor:pointer;
-  background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:999px}
+  background:var(--paper);color:var(--ink);border:2px solid var(--shirt);border-radius:999px}
 .vote button:hover{background:var(--wash)}
 .vote button[aria-pressed="true"]{background:var(--shirt);border-color:var(--shirt);color:#fff}
 .vote button[aria-pressed="true"]::before{content:"\2713 "}
@@ -81,8 +81,8 @@ h2.section{font-size:1.35rem;margin:44px 0 6px;letter-spacing:-.01em}
 .extra{text-align:center}
 .extra button{
   font:inherit;font-weight:700;font-size:.86rem;min-height:44px;padding:8px 13px;white-space:nowrap;cursor:pointer;
-  background:var(--ink);color:#fff;border:2px solid var(--ink);border-radius:999px}
-.extra button:hover{background:#2a2a2a}
+  background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:999px}
+.extra button:hover{background:var(--wash)}
 .extra-line{font-family:var(--hand);font-size:1.25rem;margin:10px auto 0;max-width:34ch}
 .extra-hint{color:var(--grey);font-size:.9rem;margin:8px 0 0}
 
