@@ -962,3 +962,31 @@ body.tip-open #bottom .badge{opacity:0}
 #picker .pickerGrid{mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent);-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent)}
 #howToSheet::after{margin-left:auto;margin-right:16px}
 #howToSheet{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+
+/* iPhone b22 retest: seed grid black layer, tab overflow, HUD restore/clip */
+#picker{will-change:auto}
+#picker.open{transform:none}
+#picker .pickerGrid{mask-image:none;-webkit-mask-image:none;background:transparent}
+#picker .seedCard{content-visibility:visible;background:linear-gradient(#fffaf0,#fdf3d8)}
+#picker .groupTabs{overflow-x:hidden;gap:4px}
+#picker .groupTab{flex:1 1 0;width:auto;min-width:0;padding:4px 1px}
+#picker .groupTab .tabLabel{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:9px}
+.hud{flex-wrap:nowrap}
+.hud>div:first-child{min-width:0;overflow:visible}
+#coinPill{overflow:visible;max-width:none;flex:0 0 auto}
+#coins{white-space:nowrap}
+#marketBtn{min-width:0;max-width:104px}
+#marketBtn>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
+body:not(.sheet-open) .hud{opacity:1;visibility:visible}
+#howToSheet{height:min(92dvh,calc(100dvh - env(safe-area-inset-top) - 8px));max-height:min(92dvh,calc(100dvh - env(safe-area-inset-top) - 8px))}
+#postcardLinkText{background:#eef6d8;border:2px solid #b9c99a;border-radius:12px;padding:8px 10px}
+
+.chip.companion{background:#ffe3ec;border:1.5px solid #e86a92}
+/* Reviewer P1 b22: equal tools, badge inside, HUD hidden behind sheets */
+#bottom #seedsBtn{flex:1 1 0}
+#bottom #modeBelt{flex:3 1 0;display:flex;gap:var(--gap)}
+#bottom .modeBtn{flex:1 1 0;min-width:0}
+.costBadge{top:6px;right:6px}
+body.sheet-open #marketBtn{visibility:hidden}
+#picker .groupTab .tabLabel{text-overflow:clip}
+#postcardCanvas{position:static;inset:auto}

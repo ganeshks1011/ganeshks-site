@@ -27,6 +27,7 @@ import { nibbleLevel as nibbleLevel__raw, nibbleCut as nibbleCut__raw } from "..
 const nibbleLevel: any = nibbleLevel__raw;
 const nibbleCut: any = nibbleCut__raw;
 import { track as track__raw } from "../systems/analytics";
+import { companionNeighbours } from "../systems";
 const track: any = track__raw;
 
 export function registerPlantSheet(ctx: BloomContext): void {
@@ -50,6 +51,9 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
   ' '+harvestsLeft(cell)+' of '+c.harvests+' left',harvestsLeft(cell)>0?1:0]);
  chips.push(['coin','Sells '+value+(value>c.sell?' \u2605':'')+(isPerennial(cell.crop)?' each harvest':''),0]);
  {const o=ctx.marketOffer();if(o&&o.crop===cell.crop)chips.push(['coin',(o.kind==='discount'?'\u2193':'\u2191'),1])}
+ {const mates=companionNeighbours(cell,ctx.S.cells,CROPS);
+  const mateKey=mates[0]?.crop||(c.companions||[])[0];
+  if(mateKey)chips.push([CROPS[mateKey].sprite,(mates.length?'Happy beside ':'Likes beside ')+CROPS[mateKey].name+' \u00b7 grows faster'+(mates.length?' \u2713':''),mates.length?1:0])}
  chips.push([ctx.conditionMet(cell)?'flowers':'sakura_sprout',
   COND_SHORT[c.cond]+(ctx.conditionMet(cell)?' \u2713 +15%':''),ctx.conditionMet(cell)?1:0]);
  if(bb.total)chips.push(['coin',bb.parts.length===1
@@ -69,7 +73,7 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
  if(pestChip>0)chips.unshift(chips.splice(pestChip,1)[0]);
  const shownChips=chips.slice(0,5);
  (document.getElementById('plantChips') as any).innerHTML=shownChips.map((ch?: any)=>
-  '<span class="chip'+(ch[2]?' good':'')+'">'+iconHTML(ch[0],20,true)+ch[1]+'</span>').join('');
+  '<span class="chip'+(ch[2]?' good':'')+(/beside/.test(ch[1])?' companion':'')+'">'+iconHTML(ch[0],20,true)+ch[1]+'</span>').join('');
  {const label=displayName(cell.crop)+', '+shownChips.map((ch?: any)=>ch[1]).join(', ');
   const sheetEl=document.getElementById('plantSheet') as any;
   if(sheetEl.getAttribute('aria-label')!==label)sheetEl.setAttribute('aria-label',label)}

@@ -69,12 +69,12 @@ ctx.buildPicker = function buildPicker(){
  let unlocked=keys.filter((k?: any)=>ctx.isUnlocked(k));
  let nextLocked=keys.filter((k?: any)=>!ctx.isUnlocked(k));
  const expanded=true;ctx.pickerExpanded=true;
- const tabs: any=[['foryou','For you'],...PLANT_GROUPS.map(([g,label]: any)=>[g,label])];
+ const tabs: any=[['foryou','For you'],...PLANT_GROUPS.map(([g,label]: any)=>[g,label==='Vegetables'?'Veg':label])];
  const nm=ctx.nextMilestone();
  const nmTitle=nm?nm.title:'Grand Festival';
  const pct=nm?Math.min(100,Math.round(ctx.S.cells.length/nm.land*100)):100;
  ctx.picker.classList.toggle('short',!expanded);
- ctx.picker.innerHTML='<div class="handle"></div><div class="pickerHead"><b>Seeds</b><span class="pickerUnits">'+iconHTML('coin',14,true)+' cost \u2192 sell</span><span class="headIcons">'+
+ ctx.picker.innerHTML='<div class="handle"></div><div class="pickerHead"><b>Seeds</b><span class="pickerUnits">'+iconHTML('coin',14,true)+' cost \u2192 sell \u00b7 lock = plots</span><span class="headIcons">'+
   (expanded?'<button class="iconToggle searchToggle" type="button" aria-label="Search seeds">'+ctx.svgIcon('search',21)+'</button>'+
    '<button class="iconToggle filterToggle" type="button" aria-label="Filter seeds">'+ctx.svgIcon('filter',20)+'<span class="dot"></span></button>':'')+
   '<button class="pickerClose" aria-label="Close">×</button></span></div>'+

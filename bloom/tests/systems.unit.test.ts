@@ -216,3 +216,61 @@ describe("P1 batch A gaps (PR-015/041)", () => {
     expect(src("src/game/bulk.ts")).toContain("c.stage==='resting'");
   });
 });
+
+import { validateCatalogue } from "../src/plants/catalog";
+import {
+  companionFactor, companionNeighbours, evaluateCompanions,
+  pairHeartsVisible,
+} from "../src/systems/companions";
+import type { Cell } from "../src/types";
+
+const cell = (col: number, row: number, crop: string | null,
+  stage: Cell["stage"] = "young", extra: Partial<Cell> = {}): Cell =>
+  ({ col, row, crop, stage, watered: true, ...extra });
+
+describe("companion hearts (PR-180)", () => {
+  test("catalogue companion pairs are symmetric and valid", () => {
+    expect(validateCatalogue().filter((e) => e.includes("companion"))).toEqual([]);
+  });
+  test("adjacent friendly pair is detected once", () => {
+    const pairs = evaluateCompanions(
+      [cell(0, 0, "ichigo"), cell(1, 0, "ajisai")], CROPS);
+    expect(pairs.length).toBe(1);
+  });
+  test("diagonal neighbours do not pair", () => {
+    expect(evaluateCompanions(
+      [cell(0, 0, "ichigo"), cell(1, 1, "ajisai")], CROPS).length).toBe(0);
+  });
+  test("resting and empty neighbours do not pair", () => {
+    expect(evaluateCompanions(
+      [cell(0, 0, "ichigo"), cell(1, 0, "ajisai", "resting")], CROPS).length).toBe(0);
+  });
+  test("same species does not self-pair", () => {
+    expect(evaluateCompanions(
+      [cell(0, 0, "ichigo"), cell(1, 0, "ichigo")], CROPS).length).toBe(0);
+  });
+  test("solo planting factor is unchanged", () => {
+    expect(companionFactor(0)).toBe(1);
+  });
+  test("one companion neighbour is +10% speed", () => {
+    expect(companionFactor(1)).toBeCloseTo(1 / 1.1, 10);
+  });
+  test("bonus caps at +20% speed", () => {
+    expect(companionFactor(4)).toBeCloseTo(1 / 1.2, 10);
+  });
+  test("companion neighbours counted for a new sowing", () => {
+    const cells = [cell(0, 0, null, "empty"), cell(1, 0, "ajisai")];
+    expect(companionNeighbours(cells[0], cells, CROPS, "ichigo").length).toBe(1);
+  });
+  test("hearts yield to a thirsty crop", () => {
+    const pairs = evaluateCompanions(
+      [cell(0, 0, "ichigo", "sprout", { watered: false }),
+       cell(1, 0, "ajisai")], CROPS);
+    expect(pairHeartsVisible(pairs[0])).toBe(false);
+  });
+  test("hearts show for a watered growing pair", () => {
+    const pairs = evaluateCompanions(
+      [cell(0, 0, "ichigo"), cell(1, 0, "ajisai")], CROPS);
+    expect(pairHeartsVisible(pairs[0])).toBe(true);
+  });
+});

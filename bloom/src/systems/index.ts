@@ -16,3 +16,4 @@ export type { AnalyticsEventName } from "./analytics";
 // register functions on BloomContext, init in order, destroy listeners.
 export { registerAmbient, initAmbient } from "./ambient";
 export { registerPestController, initPestController } from "./pestController";
+export { companionFactor, companionNeighbours, evaluateCompanions, pairHeartsVisible, MAX_HEART_PAIRS_DRAWN } from "./companions";

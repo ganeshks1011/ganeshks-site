@@ -123,6 +123,7 @@ export interface BloomContext {
   selected: any;
   armedSeed: any;
   boyMode: any;
+  companionPairCount: number;
   boyModeManual: any;
   particles: any;
   ripples: any;

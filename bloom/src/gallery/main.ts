@@ -13,6 +13,7 @@ import { createFrontierPlot } from "../garden/components/FrontierPlot";
 import { createGardenSign, measureGardenSignWidth } from "../garden/components/GardenSign";
 import { createBuySign, measureBuySignWidth } from "../garden/components/BuySign";
 import { createWaterPlot } from "../garden/components/WaterPlot";
+import { createCompanionHearts } from "../garden/components/CompanionHearts";
 import { createDecorSprite } from "../garden/components/DecorSprite";
 import {
   createDropletBadge, createHarvestPips, createPestWarning,
@@ -344,6 +345,50 @@ async function buildGardenComponents(): Promise<void> {
   ] as const) app.stage.addChild(label(text, x, y));
 }
 
+async function buildCompanions(): Promise<void> {
+  const section = card("Companion Hearts: pair · broken · reduced · thirsty wins", "companions");
+  const app = await makeCanvas(section, 382, 210, "companions");
+  const centre = cellCentre({ col: 0, row: 0 });
+  const plot = (key: string, stage: Stage, watered: boolean, x: number, y: number) => {
+    const cell = makeCell(key, stage, watered);
+    for (const view of [
+      createSoilPlot({ cell, type: "soil", selected: false,
+        sowHighlight: "none", fresh: false }, spriteMaker).view,
+      createCropSprite({ cell, crop: CROPS[key], selected: false },
+        { makeSprite: spriteMaker, onAnim: () => {}, onProgressRing: () => {},
+          onDroplet: () => {} }).view,
+    ]) {
+      view.position.set(view.position.x + x - centre[0], view.position.y + y - centre[1]);
+      app.stage.addChild(view);
+    }
+  };
+  const states = [
+    ["pair", false, true], ["broken pair", false, false],
+    ["reduced motion", true, true], ["thirsty wins", false, false],
+  ] as const;
+  const hearts: Array<ReturnType<typeof createCompanionHearts>> = [];
+  states.forEach(([name, reducedMotion, show], i) => {
+    const x = 52 + i * 94;
+    plot("ichigo", "young", name !== "thirsty wins", x - 24, 92);
+    if (name === "broken pair") plot("kabocha", "empty", false, x + 24, 116);
+    else plot("ajisai", "young", true, x + 24, 116);
+    if (show) {
+      const view = createCompanionHearts({ x, y: 62, reducedMotion, phase: i });
+      app.stage.addChild(view.view);
+      hearts.push(view);
+    }
+    if (name === "thirsty wins") {
+      const badge = createDropletBadge(spriteMaker);
+      badge.ring.position.set(x - 24 + 31, 92 - 14);
+      badge.droplet.position.set(x - 24 + 31, 92 - 14);
+      app.stage.addChild(badge.ring, badge.droplet);
+    }
+    app.stage.addChild(label(name, x, 168, 10));
+  });
+  app.stage.addChild(label("Ichigo + Ajisai · likes beside", 191, 190, 10));
+  animate((t) => hearts.forEach((view) => view.tick(t)));
+}
+
 async function buildStateStrip(): Promise<void> {
   const key = params.get("crop") && CROPS[params.get("crop")!] ? params.get("crop")! : "ichigo";
   const section = card(`Animated state strip · ${displayName(key)}`, "state-strip");
@@ -625,6 +670,7 @@ async function boot(): Promise<void> {
   makePixelSprites(TEX);
   spriteMaker = createSpriteMaker(TEX);
   await buildGardenComponents();
+  await buildCompanions();
   await buildStateStrip();
   await buildPlantCategories();
   await buildCharacters();

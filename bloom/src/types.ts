@@ -13,6 +13,7 @@ export interface Cell {
   harvestsLeft?: number; harvestsUsed?: number; pest?: string;
   pestSince?: number; nibble?: number; nibbled?: boolean;
   freshUntil?: number; morningFine?: boolean; dawnBonus?: boolean;
+  compBonus?: number;
   [key: string]: unknown;
 }
 
@@ -24,6 +25,7 @@ export interface CropDef {
   dayFlower?: number; shade?: number; ph?: number; cure?: number;
   nitrogen?: number; morning?: number; tall?: number;
   harvests?: number; perennial?: number; regrowFrac?: number;
+  companions?: string[];
 }
 export type PlantDef = CropDef;
 

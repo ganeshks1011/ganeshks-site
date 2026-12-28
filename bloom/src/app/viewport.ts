@@ -9,7 +9,7 @@ import { PIXI as PIXI__raw } from "../garden/pixi";
 const PIXI: any = PIXI__raw;
 
 export function registerViewport(ctx: BloomContext): void {
-ctx.resize = function resize(){ctx.DPR=Math.min(devicePixelRatio||1,2);const vv=window.visualViewport;if(ctx.wrap&&vv){ctx.wrap.style.height=Math.round(vv.height)+'px';ctx.wrap.style.transform=''}ctx.VW=ctx.wrap?ctx.wrap.clientWidth:innerWidth;ctx.VH=vv?Math.round(vv.height):(ctx.wrap?ctx.wrap.clientHeight:innerHeight);ctx.safeBandCache=null;if(window.__pixiResize)window.__pixiResize();ctx.draw()};
+ctx.resize = function resize(){ctx.DPR=Math.min(devicePixelRatio||1,2);const vv=window.visualViewport;if(ctx.wrap&&vv){ctx.wrap.style.height=Math.round(vv.height)+'px';ctx.wrap.style.transform=vv.offsetTop?'translateY('+Math.round(vv.offsetTop)+'px)':''}ctx.VW=ctx.wrap?ctx.wrap.clientWidth:innerWidth;ctx.VH=vv?Math.round(vv.height):(ctx.wrap?ctx.wrap.clientHeight:innerHeight);ctx.safeBandCache=null;if(window.__pixiResize)window.__pixiResize();ctx.draw()};
 }
 
 export function initViewport(ctx: BloomContext): BloomModule {

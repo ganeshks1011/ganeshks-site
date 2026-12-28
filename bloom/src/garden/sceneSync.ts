@@ -16,6 +16,8 @@ const createWaterPlot: any = createWaterPlot__raw;
 import { createDecorSprite as createDecorSprite__raw } from "./components/DecorSprite";
 const createDecorSprite: any = createDecorSprite__raw;
 import { drawProgressPetals as drawProgressPetals__raw } from "./components/Indicator";
+import { drawCompanionHearts } from "./components/CompanionHearts";
+import { evaluateCompanions, pairHeartsVisible, MAX_HEART_PAIRS_DRAWN } from "../systems";
 const drawProgressPetals: any = drawProgressPetals__raw;
 
 export function registerSceneSync(ctx: BloomContext): void {
@@ -47,7 +49,7 @@ ctx.syncScene = function syncScene(force?: any){
  if(force||dsig!==ctx.decorSig){ctx.decorSig=dsig;ctx.buildGrass();ctx.buildEntities()}};
 ctx.draw = function draw(){if(ctx.drawQueued)return;ctx.drawQueued=true;
  requestAnimationFrame(()=>{ctx.drawQueued=false;ctx.drawNow()})};
-ctx.drawNow = function drawNow(){if(!ctx.VW)return;ctx.syncScene(false);ctx.syncHUD();ctx.syncZoomBtns();
+ctx.drawNow = function drawNow(){if(!ctx.VW)return;ctx.companionPairCount=evaluateCompanions(ctx.S.cells,CROPS).filter(pairHeartsVisible).length;ctx.syncScene(false);ctx.syncHUD();ctx.syncZoomBtns();
  // Pixi's ticker renders every frame; an explicit render here made every
  // action/camera frame render twice. Only render if the ticker is stopped.
  if(ctx.app&&ctx.pixiReady&&!ctx.app.ticker.started)ctx.app.renderer.render(ctx.app.stage)};
@@ -138,6 +140,13 @@ ctx.pixiTick = function pixiTick(ticker?: any){
    const c=cellCentre(cell);
    ctx.L.fx.circle(c[0]+31,c[1]-14,focus?17:15)
     .stroke({width:focus?4:2.5,color:0x276c7b,alpha:focus?1:pulse})})}
+ // Companion Hearts (PR-180): glow + hearts at shared edge, capped,
+ // yielding to droplet/pest/ripe primary indicators.
+ if(!ctx.visitMode){const pairs=evaluateCompanions(ctx.S.cells,CROPS)
+   .filter(pairHeartsVisible).slice(0,MAX_HEART_PAIRS_DRAWN);
+  ctx.companionPairCount=pairs.length;
+  pairs.forEach((pair,i)=>{const a=cellCentre(pair.a),b=cellCentre(pair.b);
+   drawCompanionHearts(ctx.L.fx,(a[0]+b[0])/2,(a[1]+b[1])/2-24,now,ctx.reduced,i)})}
  ctx.S.cells.forEach((cell?: any)=>{if(!cell.pest)return;const c=cellCentre(cell);
   ctx.L.fx.ellipse(c[0],c[1],34,17).stroke({width:3.5,color:0xc73e1d,alpha:.9});
   ctx.L.fx.ellipse(c[0],c[1],40,20).stroke({width:2,color:0xe9b842,alpha:.8})});

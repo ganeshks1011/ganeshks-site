@@ -24,12 +24,13 @@ const devFastActive: any = devFastActive__raw;
 import { ANIMALS as ANIMALS__raw } from "../characters/catalog";
 const ANIMALS: any = ANIMALS__raw;
 import { track as track__raw } from "../systems/analytics";
+import { companionFactor, companionNeighbours } from "../systems";
 const track: any = track__raw;
 
 export function registerProgression(ctx: BloomContext): void {
 ctx.regrowMs = function regrowMs(cell?: any){const c=CROPS[cell?.crop];
  if(!c)return 0;
- return growMsFor(c,(c.regrowFrac||1)*ctx.habitatFactor(cell),devFastActive())};
+ return growMsFor(c,(c.regrowFrac||1)*ctx.habitatFactor(cell)*companionFactor(companionNeighbours(cell,ctx.S.cells,CROPS).length),devFastActive())};
 ctx.migrateHarvests = function migrateHarvests(){ctx.S.cells.forEach((c?: any)=>{if(!c.crop)return;
  // Counters are an invariant (PR-024): left clamped to 0..total and
  // used always total-left, whatever a legacy/corrupt save carried.
@@ -38,7 +39,7 @@ ctx.migrateHarvests = function migrateHarvests(){ctx.S.cells.forEach((c?: any)=>
  else{delete c.harvestsLeft;delete c.harvestsUsed}})};
 ctx.harvestCell = function harvestCell(cell?: any){const k=cell.crop;
  delete cell.watered;delete cell.wateredAt;delete cell.morningFine;delete cell.ripeSince;
- delete cell.cureIntent;delete cell.crossAt;delete cell.crossDone;
+ delete cell.cureIntent;delete cell.crossAt;delete cell.crossDone;delete cell.compBonus;
  if(!isPerennial(k)){cell.prevCrop=k;cell.crop=null;cell.stage='empty';delete cell.ripeAt;
   delete cell.harvestsLeft;delete cell.harvestsUsed;return 'annual'}
  cell.harvestsLeft=Math.max(0,harvestsLeft(cell)-1);

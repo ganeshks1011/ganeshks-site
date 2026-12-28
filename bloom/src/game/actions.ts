@@ -24,6 +24,7 @@ const ANIMALS: any = ANIMALS__raw;
 import { PLUCK_SCALE as SCALE__raw } from "../systems/audio";
 const SCALE: any = SCALE__raw;
 import { track as track__raw } from "../systems/analytics";
+import { companionFactor, companionNeighbours } from "../systems";
 const track: any = track__raw;
 import { isBuyableFrontier as isBuyableFrontier__raw, nextFrontierCell as nextFrontierCell__raw, gardenTierForPlots as gardenTierForPlots__raw } from "../state/land";
 const isBuyableFrontier: any = isBuyableFrontier__raw;
@@ -219,6 +220,13 @@ ctx.plantInner = function plantInner(cell?: any,cropKey?: any,silent?: any,atCon
  if(nb.some((x?: any)=>x.crop&&CROPS[x.crop].nitrogen))gf*=.85;
  cell.habitatMet=ctx.SOFT_COND.includes(c.cond)?ctx.conditionMetFor(cell,cropKey):undefined;
  gf*=ctx.habitatFactor(cell,cropKey); // soft habitat: bonus/faster or slower, never fail
+ // Companion Hearts (PR-180): +10% speed per friendly neighbour, cap +20%.
+ const mates=companionNeighbours(cell,ctx.S.cells,CROPS,cropKey);
+ gf*=companionFactor(mates.length);cell.compBonus=Math.min(2,mates.length);
+ // The already-growing neighbour speeds up too, once per new pair.
+ mates.forEach((m)=>{const applied=m.compBonus||0;
+  if(applied<2&&m.ripeAt&&m.stage!=='ripe'){m.compBonus=applied+1;
+   m.ripeAt=Date.now()+Math.max(1000,(m.ripeAt-Date.now())*companionFactor(applied+1)/companionFactor(applied))}});
  gf=Math.min(1.25,Math.max(.7,gf)); // growth bonus capped +30%
  cell.ripeAt=Date.now()+growMsFor(c,gf,devFastActive());ctx.S.goal.planted++;
  const p=cellCentre(cell);ctx.burst(p[0],p[1]-8,0x7ec8e3,5,false);ctx.burst(p[0],p[1]-14,0xa9b75e,5,false);

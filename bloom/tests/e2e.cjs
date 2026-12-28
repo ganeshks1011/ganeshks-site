@@ -353,7 +353,7 @@ function check(module, name, pass, detail = "") {
       .every(t => p1.tools.includes(t)), JSON.stringify(p1.tools));
   check("ui", "seed tray states units and locked plots",
     /cost/.test(p1.units) && /lock = plots/.test(p1.units) &&
-    /\/ harvest/.test(p1.detail) &&
+    /per harvest/.test(p1.detail) &&
     /plots/.test(p1.locked) && p1.tab.length > 0,
     JSON.stringify(p1));
   // ux: seed tray geometry + modal behaviour (PR-069/PR-079)
@@ -602,6 +602,10 @@ function check(module, name, pass, detail = "") {
     out.postcardQr = B.postcardState.qrModules > 0;
     out.postcardText = document.getElementById("postcardLinkText").textContent;
     out.postcardTitle = document.getElementById("postcardTitle").textContent;
+    document.getElementById("postcardCopyBtn").click();
+    await new Promise(r=>setTimeout(r,300));
+    out.copyBtn = document.getElementById("postcardCopyBtn").textContent;
+    out.copyNote = document.getElementById("postcardLinkText").textContent;
     document.getElementById("installBtn").click(); await new Promise(r=>setTimeout(r,100));
     out.installNote = document.getElementById("menuNote").textContent;
     out.installHint = document.getElementById("installHint").textContent;
@@ -638,7 +642,12 @@ function check(module, name, pass, detail = "") {
     if (seedFilter) { seedFilter.value = "all";
       seedFilter.dispatchEvent(new Event("change", { bubbles: true })); }
     await new Promise(r => setTimeout(r, 150));
+    const tabs = document.querySelector(".groupTabs");
+    out.tabsFit = tabs.scrollWidth <= tabs.clientWidth + 1;
     const grid = document.querySelector(".pickerGrid");
+    out.gridMask = getComputedStyle(grid).maskImage;
+    out.gridVisible = grid.getBoundingClientRect().height > 80 &&
+      !!grid.querySelector(".seedCard");
     out.gridScrollable = grid.scrollHeight > grid.clientHeight;
     grid.scrollTop = 0;
     const gr = grid.getBoundingClientRect();
@@ -680,6 +689,10 @@ function check(module, name, pass, detail = "") {
   check("ui", "seed grid drag-scrolls, handle 44px drag closes",
     cloud.gridScrollable && cloud.gridDragScrolled &&
     cloud.handleH >= 14 && cloud.handleClosed, JSON.stringify(cloud));
+  check("ui", "iPhone b22 seed tabs fit, grid unmasked, copy confirms",
+    cloud.tabsFit && cloud.gridMask === "none" && cloud.gridVisible &&
+    /copied/.test(cloud.copyBtn) && /copied/.test(cloud.copyNote),
+    JSON.stringify(cloud));
   check("ui", "tutorial hint not stale for screen readers",
     cloud.hintStale);
   check("ui", "iPhone b19 postcard/install/thirsty feedback visible",
@@ -776,6 +789,33 @@ function check(module, name, pass, detail = "") {
   check("ui", "max level truthful, no Level 9",
     /Top level/.test(maxLevel) && /Optional seals/.test(maxLevel) &&
     !/Level 9/.test(maxLevel), maxLevel);
+  // PR-180 companion hearts: pair shows, sheet names mate, harvest breaks it
+  const companions = await page.evaluate(async () => {
+    const S = window.__bloom.state, saved = S.cells, base = { ...S.cells[0] };
+    const now = Date.now();
+    S.cells = [
+      { ...base, col: 0, row: 0, crop: "ichigo", stage: "young", watered: true, plantedAt: now, ripeAt: now + 60000 },
+      { ...base, col: 1, row: 0, crop: "ajisai", stage: "young", watered: true, plantedAt: now, ripeAt: now + 60000 },
+      { ...base, col: 0, row: 1, crop: null, stage: "empty" },
+      { ...base, col: 1, row: 1, crop: null, stage: "empty" },
+    ];
+    window.__bloom.drawNow();
+    await new Promise(r => setTimeout(r, 400));
+    const pairs = window.__bloom.companionPairCount;
+    window.__bloom.showPlant(S.cells[0]);
+    await new Promise(r => setTimeout(r, 300));
+    const sheet = document.getElementById("plantSheet").textContent;
+    window.__bloom.closeSheets();
+    S.cells[1].crop = null; S.cells[1].stage = "empty";
+    window.__bloom.drawNow();
+    await new Promise(r => setTimeout(r, 400));
+    const broken = window.__bloom.companionPairCount;
+    S.cells = saved; window.__bloom.drawNow();
+    return { pairs, sheet, broken };
+  });
+  check("game", "companions:hearts-and-bonus pair, sheet, broken (PR-180)",
+    companions.pairs === 1 && /Happy beside Ajisai/.test(companions.sheet) &&
+    companions.broken === 0, JSON.stringify(companions));
   // PR-185: menu help is a visual explainer, not a text wall
   const help = await page.evaluate(async () => {
     document.getElementById("menuBtn").click();

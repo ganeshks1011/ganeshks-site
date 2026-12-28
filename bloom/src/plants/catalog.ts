@@ -92,6 +92,22 @@ Object.entries(CROPS).forEach(([k,c],i)=>{if(!c.cond)c.cond=(['pollinator','mois
  if(!c.colour)c.colour=c.tint||0xf4b8c9});
 // Every plant has its own generated sprite (plant_<key> in atlas); no shared form/tint art.
 Object.keys(CROPS).forEach(k=>{if(!CROPS[k].special){CROPS[k].sprite='plant_'+k;delete CROPS[k].tint}});
+
+// Companion Hearts pairs (PR-180): friendly neighbours, symmetric by
+// construction and validated below. Early pairs use starter plants so
+// the first garden can discover hearts by sight.
+export const COMPANION_PAIRS: ReadonlyArray<readonly [string, string]> = [
+  ["ichigo", "ajisai"], ["ichigo", "kosumosu"], ["kabocha", "edamame"],
+  ["kabocha", "ingen"], ["negi", "ninjin"], ["nira", "tomato_jp"],
+  ["endou", "ninjin"], ["aojiso", "tomato_jp"], ["shiso", "nasu"],
+  ["himawari", "kyuri"], ["mitsuba", "ninjin"], ["lotus", "suiren"],
+  ["ashi", "gama"], ["rice", "kuwai"], ["sakura_pink", "tsutsuji"],
+  ["mikan", "yuzu"],
+];
+COMPANION_PAIRS.forEach(([a, b]) => {
+  (CROPS[a].companions = CROPS[a].companions || []).push(b);
+  (CROPS[b].companions = CROPS[b].companions || []).push(a);
+});
 // Multi-harvest perennials: berries, fruit trees, herbs and trees regrow
 // 3-5 times, then rest until replanted. Annuals harvest once.
 // Economy: seed x2, per-harvest sell x0.7, regrow 40-60% of first grow.
@@ -233,6 +249,15 @@ export function validateCatalogue(): string[] {
     }
     if (harvests > 1 && !(crop.regrowFrac && crop.regrowFrac > 0 && crop.regrowFrac < 1)) {
       errors.push(`${key}: perennial without a regrow fraction`);
+    }
+  }
+  for (const [key, crop] of Object.entries(CROPS)) {
+    for (const mate of crop.companions || []) {
+      if (mate === key) errors.push(`${key}: companion is itself`);
+      if (!CROPS[mate]) errors.push(`${key}: companion ${mate} unknown`);
+      else if (!CROPS[mate].companions?.includes(key)) {
+        errors.push(`${key}: companion ${mate} not symmetric`);
+      }
     }
   }
   for (const key of cropKeysForSheet()) {

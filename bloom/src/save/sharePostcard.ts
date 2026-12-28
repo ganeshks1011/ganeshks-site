@@ -28,7 +28,7 @@ ctx.loadQrCode = function loadQrCode(){
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise((resolve?: any,reject?: any)=>{
   const sc=(document.createElement('script') as any);
-  sc.src='qr.js?v=b20261227-22';sc.async=true;
+  sc.src='qr.js?v=b20261228-1';sc.async=true;
   sc.onload=()=>{if(window.qrcode)resolve(window.qrcode);
    else{ctx.qrLoadPromise=null;sc.remove();reject(new Error('QR unavailable'))}};
   sc.onerror=()=>{ctx.qrLoadPromise=null;sc.remove();
@@ -261,10 +261,19 @@ ctx.postcardState = null;
  const a=(document.createElement('a') as any);a.href=ctx.postcardState.objectUrl;
  a.download='bloom-postcard.png';a.click();trackSafely('postcard_download',{});
  ctx.toast('Postcard saved','sakura_tree')};
-(document.getElementById('postcardCopyBtn') as any).onclick=()=>{
+(document.getElementById('postcardCopyBtn') as any).onclick=async()=>{
  if(!ctx.postcardState||!ctx.postcardState.visitUrl)return;
  trackSafely('share',{kind:'postcard_visit_link'});
- ctx.shareText(ctx.postcardState.name,'Visit '+ctx.postcardState.name,
-  ctx.postcardState.visitUrl,'Visit link copied').then((r?: string)=>{(document.getElementById('postcardLinkText') as any).textContent=r==='copied'?'\u2713 Visit link copied \u00b7 '+ctx.postcardState.name:r==='failed'?'Couldn\u2019t copy the link \u00b7 tap Copy garden link again':'Scan to visit \u00b7 '+ctx.postcardState.name})};
+ const btn=document.getElementById('postcardCopyBtn') as HTMLElement;
+ const note=document.getElementById('postcardLinkText') as HTMLElement;
+ btn.textContent='Copying\u2026';
+ let copied=false;
+ try{await navigator.clipboard.writeText(ctx.postcardState.visitUrl);copied=true}catch{
+  const ta=document.createElement('textarea');ta.value=ctx.postcardState.visitUrl;
+  ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);
+  ta.select();try{copied=document.execCommand('copy')}catch{copied=false}ta.remove()}
+ btn.textContent=copied?'\u2713 Link copied':'Copy garden link';
+ note.textContent=copied?'\u2713 Visit link copied \u00b7 '+ctx.postcardState.name:
+  'Couldn\u2019t copy the link \u00b7 tap Copy garden link again'};
   return { destroy: () => ctx.destroyListeners("save/sharePostcard") };
 }
