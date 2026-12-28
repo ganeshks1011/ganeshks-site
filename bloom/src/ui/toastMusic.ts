@@ -97,7 +97,7 @@ ctx.syncMusicUI = function syncMusicUI(){const b=(document.getElementById('music
   const sl=(document.getElementById('musicSlash') as any);if(sl)sl.style.display=ctx.musicOn?'none':'';
   b.style.opacity=ctx.musicOn?'1':'.55'}
  const m=(document.getElementById('musicMenuBtn') as any);
- if(m){m.textContent='Music '+(ctx.musicOn?'On':'Off');
+ if(m){m.textContent='Music \u00b7 '+(ctx.musicOn?'On':'Off');
   m.setAttribute('aria-pressed',ctx.musicOn?'true':'false')}};
 ctx.setMusic = function setMusic(on?: any){ctx.musicOn=on;ctx.music.setOn(on);
  ctx.syncMusicUI()};

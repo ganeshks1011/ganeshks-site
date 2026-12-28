@@ -42,11 +42,11 @@ ctx.fillMenuIcons = function fillMenuIcons(){if(ctx.menuIconsDone)return;ctx.men
   '<span class="chip">'+iconHTML('coin',18,true)+'40</span>'};
 ctx.syncGardenNameUI = function syncGardenNameUI(){
  const name=ctx.gardenName(),btn=(document.getElementById('gardenNameBtn') as any);
- if(btn)btn.innerHTML=ctx.menuIcon('signpost')+'<span class="gName">Name · '+escapeHTML(name)+'</span>';
+ if(btn)btn.innerHTML=ctx.menuIcon('signpost')+'<span class="gName">Rename</span>';
  const gb=(document.getElementById('gardensBtn') as any);
  if(gb&&typeof ctx.gardenStore!=='undefined'&&ctx.gardenStore)gb.innerHTML=
-  ctx.menuIcon('sakura_tree')+'<span class="gName">Gardens \u00b7 '+
-  ctx.gardenStore.gardens.length+'</span>';
+  ctx.menuIcon('sakura_tree')+'<span class="gName">My gardens ('+
+  ctx.gardenStore.gardens.length+')</span>';
  const mt=(document.getElementById('menuTitle') as any);if(mt)mt.textContent=name;
  const tt=(document.getElementById('tomorrowTitle') as any);if(tt)tt.textContent=name+' \u00b7 Next';
  const pt=(document.getElementById('postcardTitle') as any);if(pt)pt.textContent=name;
@@ -90,7 +90,7 @@ ctx.saveGardenName = function saveGardenName(){
   is_default:name===DEFAULT_GARDEN_NAME})};
 ctx.syncTimeButtons = function syncTimeButtons(){const b=(document.getElementById('seasonBtn') as any);
  const v=ctx.S.seasonPreview?ctx.S.seasonPreview[0].toUpperCase()+ctx.S.seasonPreview.slice(1):'Auto';
- b.textContent='Season '+v;
+ b.textContent='Season \u00b7 '+v;
  b.setAttribute('aria-label','Season preview, '+v+'. Tap to change')};
 }
 
@@ -161,7 +161,7 @@ ctx.listen((document.getElementById('gardenNameInput') as any), 'keydown',(e?: a
 (document.getElementById('menuBtn') as any).onclick=()=>{ctx.fillMenuIcons();ctx.syncTimeButtons();
  const rq=ctx.currentRequest();
  (document.getElementById('requestBtn') as any).innerHTML=
-  ctx.menuIcon(rq?rq.icon:'animal_cat_idle')+'Request';
+  ctx.menuIcon(rq?rq.icon:'animal_cat_idle')+'Animal request';
  (document.getElementById('menuNote') as any).textContent='';ctx.syncGardenNameUI();if(typeof ctx.syncUndoLoadBtn==='function')ctx.syncUndoLoadBtn();ctx.syncUndoClearBtn();ctx.syncRequestBadge();ctx.openSheet('menuSheet')};
 (document.getElementById('musicBtn') as any).onclick=()=>ctx.setMusic(!ctx.musicOn);
 (document.getElementById('musicMenuBtn') as any).onclick=()=>ctx.setMusic(!ctx.musicOn);

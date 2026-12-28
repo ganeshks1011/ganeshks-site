@@ -653,3 +653,11 @@ body.first-hint #bottom .badge{visibility:hidden}
 #postcardPreview,#postcardCanvas{width:min(100%,300px,34dvh)}
 #picker .handle{margin-top:2px;z-index:3}
 #picker .handle::before{z-index:2;background:#8a6f4d}
+
+/* Re-review P0s: picker handle pill visible; menu footer scroll
+   affordance + end padding so last line is never clipped. */
+#picker .handle{height:18px;margin:0 0 2px}
+#picker .handle::before{width:56px;height:6px;background:#54331c}
+#menuSheet{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);padding-bottom:calc(44px + env(safe-area-inset-bottom))}
+.sheet>.handle::before,#picker .handle::before{transition:background .12s,width .12s}
+.sheet.dragging>.handle::before,#picker.dragging .handle::before{background:#6f5436;width:64px}
