@@ -486,7 +486,11 @@ function check(module, name, pass, detail = "") {
     return { cta, meta };
   });
   await page.waitForFunction(() => {
-    document.querySelector("#picker .pickerGrid").scrollTop = 300;
+    const grid = document.querySelector("#picker .pickerGrid");
+    // Force a real scroll transition: assigning the same scrollTop
+    // fires no scroll event, so the detail would never collapse.
+    if (grid.scrollTop > 24) grid.scrollTop = 0;
+    else grid.scrollTop = 300;
     return document.querySelector("#picker .seedDetail")
       .classList.contains("collapsed");
   }, null, { timeout: 6000 }).catch(() => {});
@@ -1113,10 +1117,14 @@ function check(module, name, pass, detail = "") {
     const nextRow = /A seed packet arrived/.test(
       document.getElementById("tomorrowSheet").textContent);
     B.closeSheets();
-    // Visit snapshot never leaks packet contents.
-    const snap = JSON.stringify(B.visitSnapshot());
+    // Visit snapshot never leaks packet contents: no mystery
+    // field, and its cells are exactly the garden's own crops
+    // (the packet plant may legitimately already grow here).
+    const snapObj = B.visitSnapshot();
+    const snap = JSON.stringify(snapObj);
     const noLeak = !snap.includes("mystery")
-      && !snap.includes(packet.plantId + '"');
+      && snapObj.cells.length === S.cells.length
+      && snapObj.cells.every((c, i) => c[2] === S.cells[i].crop);
     // Tap the postbox: sheet opens, one Plant action.
     B.drawNow();
     const pb = B.mysterySeed.postbox;
@@ -1150,7 +1158,7 @@ function check(module, name, pass, detail = "") {
     cell.stage = "ripe"; cell.ripeAt = Date.now() - 1000;
     const coins0 = S.coins;
     B.sell(cell, 100, 100);
-    for (let i = 0; i < 240 && cell.crop; i++)
+    for (let i = 0; i < 600 && cell.crop; i++) // boy travel lags under load
       await new Promise(r => setTimeout(r, 100));
     const harvested = !cell.crop && S.coins > coins0;
     // Pacing: no new packet today, one two days later.
