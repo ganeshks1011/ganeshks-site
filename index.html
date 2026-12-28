@@ -23,26 +23,25 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121315">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232e86ab'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
 <script>try{var t=localStorage.getItem("ganesh-theme");var m={behance:"comic",apple:"comic",paper:"comic",editorial:"comic",poster:"comic","behance-dark":"dark","apple-dark":"dark",linear:"dark"};var o=t;t=m[t]||t;if(t&&t!==o)localStorage.setItem("ganesh-theme",t);if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"comic";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="ui/ganesh.css?v=1.2">
+<link rel="stylesheet" href="ui/ganesh.css?v=1.2.1">
 </head>
 <body >
 
 <header class="g-header"><div class="g-header-in">
 <a class="g-brand" href="/">ganeshks<span>.</span></a>
-<nav class="g-nav" aria-label="Site"><a href="/projects">Projects</a><a href="/#writing">Articles</a><a href="/games">Games</a><a href="/comics">Comics</a>
-<a href="/#writing">Articles</a><a href="/bio">Bio</a></nav><button class="g-theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme"><svg class="g-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><svg class="g-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></button>
+<nav class="g-nav" aria-label="Site"><a href="/projects">Projects</a><a href="/#writing">Articles</a><a href="/games">Games</a><a href="/comics">Comics</a><a href="/bio">Bio</a></nav><button class="g-theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme"><svg class="g-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><svg class="g-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></button>
 </div></header>
 
 <main class="g-container">
   <section class="g-hero">
     <div class="g-hero-head">
     <h1 aria-label="Ganesh Kumar">Ganesh Kumar<span class="g-dot">.</span></h1>
-      <figure class="g-hero-figure" aria-hidden="true">
+      <button class="g-hero-figure g-figure-btn" type="button" data-figure aria-label="Say hello to Ganesh">
       <svg viewBox="0 0 120 190" role="img" aria-label="Stick figure Ganesh waving, blue shirt">
         <g transform="translate(60,38)">
           <circle cx="0" cy="0" r="26" fill="#fff" stroke="#111" stroke-width="4"/>
           <path d="M-22 -10 q13 -11 27 -8 M-17 -18 q11 -6 22 -3" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
-          <circle cx="-9" cy="-2" r="3" fill="#111"/><circle cx="9" cy="-2" r="3" fill="#111"/>
+          <circle class="g-eye" cx="-9" cy="-2" r="3" fill="#111"/><circle class="g-eye" cx="9" cy="-2" r="3" fill="#111"/>
           <path d="M-10 11 Q0 19 10 10" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
           <rect x="-22" y="32" width="44" height="54" rx="12" fill="#2e86ab" stroke="#111" stroke-width="4"/>
           <path class="g-wave-arm" d="M-22 42 L-46 -8" stroke="#111" stroke-width="6" stroke-linecap="round" fill="none"/>
@@ -51,7 +50,8 @@
           <ellipse cx="-14" cy="146" rx="10" ry="5" fill="#111"/><ellipse cx="14" cy="146" rx="10" ry="5" fill="#111"/>
         </g>
       </svg>
-      </figure>
+      </button>
+      <span class="g-speech" data-speech hidden aria-live="polite"></span>
     </div>
     <p class="g-profile-meta">Software engineer at Meta &middot; Lynnwood, WA</p>
     <p class="g-tagline">Uncommissioned works, published anyway.</p>
@@ -136,7 +136,12 @@
 <ellipse cx="-18" cy="181" rx="12" ry="6" fill="#111"/>
 <ellipse cx="18" cy="181" rx="12" ry="6" fill="#111"/>
 </g><g transform="rotate(6 261.0 151.9)"><rect x="240" y="112" width="42" height="79.8" rx="10" fill="#fff" stroke="#111" stroke-width="4"/><text x="261.0" y="157.66" text-anchor="middle" font-family="'Patrick Hand','Segoe Print','Comic Sans MS',cursive" font-size="16" fill="#111">play</text></g></svg></section></div>
-      <p class="g-more"><a href="/comics/the-bottom">Read The bottom &rarr;</a></p>
+      <p class="g-extra-line" data-extra-line hidden>They finally put a warning on the feed. It was below the fold.</p>
+      <div class="g-strip-actions">
+        <button class="g-btn g-btn-secondary" type="button" data-extra-btn aria-expanded="false">Show the extra line</button>
+        <a class="g-btn g-btn-secondary" href="/comics/approve" data-random-comic>Random comic</a>
+        <a class="g-btn g-btn-primary" href="/comics/the-bottom">Read The bottom &rarr;</a>
+      </div>
     </div>
     <div class="g-minis">
             <a class="g-mini" href="/comics/approve"><span class="g-mini-art"><svg class="g-scene" aria-hidden="true" viewBox="0 0 400 250" aria-hidden="true" ><path d="M10 228 q70 -5 140 -1 t140 -1 t100 -2" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/><path d="M36 192 h200" stroke="#111" stroke-width="6" stroke-linecap="round"/><path d="M50 192 v36 M222 192 v36" stroke="#111" stroke-width="5" stroke-linecap="round"/><rect x="64" y="93.2" width="140" height="86.8" rx="7" fill="#fff" stroke="#111" stroke-width="4"/><path d="M52 192 h164 l-10 -12 h-144 Z" fill="#d9d9d9" stroke="#111" stroke-width="4" stroke-linejoin="round"/><g transform="translate(268,112.68) scale(0.62,0.62)">
@@ -233,7 +238,7 @@
   </section>
 
   <section class="g-closing">
-    <h2 class="g-colophon">Nobody asked. <em>Published anyway.</em></h2>
+    <h2 class="g-colophon"><button class="g-stamp-btn" type="button" data-stamp aria-pressed="false" aria-label="Stamp it: Nobody asked. Published anyway.">Nobody asked. <em>Published anyway.</em><span class="g-stamp-mark" aria-hidden="true">Published</span></button></h2>
     <p>Substack for numbers. X for work in progress.</p>
     <div class="g-actions">
       <a class="g-btn g-btn-primary" href="https://gnshks.substack.com/" target="_blank" rel="noreferrer">Subscribe on Substack</a>
@@ -255,6 +260,6 @@
 <a href="https://x.com/codevuhq" target="_blank" rel="noreferrer">X</a>
 </div></footer>
 
-<script src="ui/ganesh.js?v=1.2" defer></script>
+<script src="ui/ganesh.js?v=1.2.1" defer></script>
 </body>
 </html>

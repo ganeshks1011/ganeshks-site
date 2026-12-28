@@ -1,5 +1,5 @@
 /* ganesh.css — shared UI library for ganeshks.com
-   Version 1.2.0 · 2026-12-28
+   Version 1.2.1 · 2026-12-28
    Bootstrap-like, sized for a static site: one link tag, plain
    g- classes, design tokens, themes via [data-theme] on <html>.
    Layers: tokens -> base -> components -> utilities. Page CSS
@@ -10,8 +10,8 @@
    means comic, or dark when the system asks for dark.
    Stored choices migrate on the light/dark axis only:
    light themes -> comic, dark themes -> dark.
-   Comic type: Space Grotesk display headings/wordmark,
-   Inter body/UI, mono meta, Patrick Hand dialogue only.
+   Comic type: Inter everywhere (headings, body, meta),
+   Patrick Hand comic dialogue only.
    Comic panels stay white plates in every theme: the strip
    art is black ink on white, like a printed comic. */
 @layer tokens, base, components, utilities;
@@ -38,12 +38,12 @@
     --g-card-pad: 0px; --g-card-pad-lg: 0px;
     --g-row-pad-x: 0px; --g-row-pad-y: 12px;
     --g-grid-gap: 20px; --g-grid-row-gap: 28px;
-    /* type: Space Grotesk display, Inter body, mono meta */
+    /* type: Inter everywhere, Patrick Hand dialogue only */
     --g-font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-    --g-font-display: "Space Grotesk", Inter, -apple-system, "Segoe UI", sans-serif;
+    --g-font-display: var(--g-font-sans);
     --g-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --g-font-hand: "Patrick Hand", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
-    --g-font-meta: var(--g-font-mono);
+    --g-font-meta: var(--g-font-sans);
     --g-text-title: 30px; --g-text-title-lg: 36px;
     --g-text-section: 21px; --g-text-section-lg: 22px;
     --g-text-card: 17px; --g-text-row: 16px;
@@ -52,8 +52,8 @@
     --g-text-small: 14px; --g-text-action: 14px; --g-text-nav: 13px;
     --g-text-footer: 14px; --g-text-meta: 12px; --g-text-dialogue: 20px;
     --g-weight-body: 400; --g-weight-nav: 600; --g-weight-brand: 700;
-    --g-weight-bold: 700; --g-weight-title: 700; --g-weight-link: 700;
-    --g-tracking-title: -.02em; --g-tracking-section: -.01em;
+    --g-weight-bold: 700; --g-weight-title: 800; --g-weight-link: 700;
+    --g-tracking-title: -.03em; --g-tracking-section: -.02em;
     --g-leading-title: 1.12; --g-leading-section: 1.2;
     --g-leading-card: 1.3; --g-leading-row: 1.35;
     --g-leading-lede: 1.45; --g-leading-body: 1.5;
@@ -531,11 +531,6 @@
     font-family: Inter;
     src: url("../assets/fonts/inter.woff2") format("woff2");
     font-weight: 100 900; font-display: swap;
-  }
-  @font-face {
-    font-family: "Space Grotesk";
-    src: url("../assets/fonts/space-grotesk.woff2") format("woff2");
-    font-weight: 300 700; font-display: swap;
   }
   @font-face {
     font-family: "Patrick Hand";
@@ -1857,7 +1852,7 @@
   :root[data-theme="poster"]{overflow-x:clip}
 }
 
-/* comic ink type: Space Grotesk display + Inter body.
+/* comic ink type: Inter everywhere.
    Patrick Hand is comic dialogue only. */
 @layer components {
   :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-brand,
@@ -1874,10 +1869,10 @@
   :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-card h3,
   :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-closing h2,
   :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-colophon {
-    font-family: var(--g-font-display); font-weight: 700;
+    font-family: var(--g-font-display); font-weight: 800; letter-spacing: -.02em;
   }
   :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-brand {
-    font-size: 19px; letter-spacing: -.02em;
+    font-size: 19px; letter-spacing: -.03em; font-weight: 800;
   }
   :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-nav {
     gap: var(--g-space-2);
@@ -1973,4 +1968,204 @@
     }
     :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-about svg { margin: 0; flex: 0 0 auto; }
   }
+}
+
+/* interactive layer (v1.2.1): Inter everywhere on comic/dark,
+   tasteful motion, all off under prefers-reduced-motion. */
+@layer components {
+  /* meta hierarchy without mono: weight + colour + spacing */
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  :is(.g-eyebrow,.g-kicker,.g-meta,.g-date,.g-mini-date,.g-strip-latest,.g-profile-meta,.g-page-note) {
+    font-weight: 600; letter-spacing: .01em;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  :is(.g-index a span,.g-num) { font-weight: 700; color: var(--g-link); }
+
+  /* living stick figure */
+  .g-figure-btn {
+    appearance: none; background: none; border: 0; padding: 0;
+    cursor: pointer; pointer-events: auto; min-width: var(--g-target);
+    min-height: var(--g-target); font: inherit; color: inherit;
+  }
+  .g-figure-btn:focus-visible { outline: var(--g-focus-width) solid var(--g-focus); outline-offset: 4px; border-radius: 50%; }
+  .g-figure-btn svg { transition: transform .25s ease; transform-origin: 50% 90%; }
+  .g-eye { transition: transform .12s ease-out; }
+  .g-figure-btn.is-waving .g-wave-arm { animation: g-wave .45s ease-in-out 4 alternate; }
+  .g-speech {
+    position: absolute; left: 10px; top: calc(100% + 10px); z-index: 5;
+    width: max-content; max-width: 180px; text-align: left;
+    font-family: var(--g-font-hand); font-size: 19px; line-height: 1.2;
+    color: #111; background: #fff; border: 2px solid #111; border-radius: 14px;
+    padding: 6px 12px; box-shadow: 3px 3px 0 rgba(17,17,17,.9);
+    animation: g-pop .22s cubic-bezier(.2,1.4,.4,1);
+  }
+  .g-speech::after {
+    content: ""; position: absolute; left: 22px; top: -8px;
+    width: 12px; height: 12px; background: #fff;
+    border-top: 2px solid #111; border-left: 2px solid #111;
+    transform: rotate(45deg);
+  }
+  @keyframes g-pop { from { transform: scale(.7) rotate(-3deg); opacity: 0; } }
+
+  /* hero letters */
+  .g-letter { display: inline-block; transition: transform .18s ease, color .18s ease; }
+  .g-letter:hover, .g-letter.is-lifted { transform: translateY(-4px) rotate(-2deg); color: var(--g-accent); }
+
+  /* cards: tilt (JS vars, desktop), press, focus zoom parity */
+  a.g-feature, a.g-card, a.g-game-card, a.g-mini { will-change: transform; }
+  a.g-feature.is-tilting, a.g-card.is-tilting, a.g-game-card.is-tilting, a.g-mini.is-tilting {
+    transform: perspective(700px) rotateX(var(--g-tilt-x,0deg)) rotateY(var(--g-tilt-y,0deg)) translateY(-2px);
+    transition: transform .08s ease-out;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  a:is(.g-feature,.g-card,.g-game-card,.g-mini):active { transform: scale(.985); }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  a:focus-visible .g-thumb img { transform: scale(1.04); }
+
+  /* comic extra line + random */
+  .g-strip-actions { display: flex; flex-wrap: wrap; gap: var(--g-space-2); margin-top: var(--g-space-4); }
+  .g-extra-line {
+    font-family: var(--g-font-hand); font-size: 21px; line-height: 1.3;
+    margin: var(--g-space-3) 0 0; animation: g-pop .25s cubic-bezier(.2,1.4,.4,1);
+    transform-origin: left top;
+  }
+  .g-panels { cursor: pointer; }
+
+  /* scroll reveals (JS adds .g-reveal only below the fold) */
+  .g-reveal { opacity: 0; transform: translateY(16px); }
+  .g-reveal.is-in {
+    opacity: 1; transform: none;
+    transition: opacity .5s ease, transform .5s cubic-bezier(.2,.8,.2,1);
+    transition-delay: var(--g-reveal-delay, 0ms);
+  }
+
+  /* theme toggle morph + colour transition */
+  .g-theme-toggle svg { transition: transform .45s cubic-bezier(.2,1.2,.3,1); }
+  .g-theme-toggle.is-spinning svg { transform: rotate(360deg) scale(1.12); }
+  html.g-theme-anim body, html.g-theme-anim .g-header, html.g-theme-anim .g-footer,
+  html.g-theme-anim a, html.g-theme-anim .g-btn, html.g-theme-anim .g-chip {
+    transition: background-color .35s ease, color .35s ease, border-color .35s ease;
+  }
+
+  /* games filter */
+  [data-game-section][hidden] { display: none; }
+  .g-chip { min-height: var(--g-target); display: inline-flex; align-items: center; }
+
+  /* closing stamp */
+  .g-stamp-btn {
+    appearance: none; background: none; border: 0; padding: 4px 2px;
+    font: inherit; color: inherit; cursor: pointer; text-align: left;
+    position: relative; min-height: var(--g-target);
+  }
+  .g-stamp-btn:focus-visible { outline: var(--g-focus-width) solid var(--g-focus); outline-offset: 4px; }
+  .g-stamp-mark {
+    position: absolute; right: 10px; top: -30px; pointer-events: none; transform-origin: right center;
+    font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--g-link); border: 3px solid var(--g-link); border-radius: 6px;
+    padding: 2px 8px; opacity: 0; transform: rotate(-14deg) scale(2.2);
+  }
+  .g-stamp-btn.is-stamped .g-stamp-mark {
+    opacity: .92; transform: rotate(-8deg) scale(1);
+    transition: transform .28s cubic-bezier(.2,1.6,.4,1), opacity .15s ease;
+  }
+  .g-stamp-btn.is-stamped { animation: g-stamp-thud .3s ease; }
+  @keyframes g-stamp-thud { 30% { transform: translateY(2px) rotate(-.4deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .g-speech, .g-extra-line, .g-stamp-btn.is-stamped { animation: none; }
+    .g-reveal { opacity: 1; transform: none; }
+    .g-letter:hover, .g-letter.is-lifted { transform: none; }
+    .g-theme-toggle.is-spinning svg { transform: none; }
+    .g-stamp-btn.is-stamped .g-stamp-mark { transition: none; }
+  }
+}
+
+/* reviewer fixes v1.2.1 */
+@layer components {
+  .g-figure-btn { align-self: flex-start; height: 88px; position: relative; }
+  .g-figure-btn:active svg { transform: scale(.94); }
+  .g-article-note::before { content: "\00b7"; margin: 0 6px; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  :is(.g-eyebrow,.g-page-note) {
+    font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-eyebrow span { color: var(--g-link); }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-date { font-size: 13px; font-weight: 600; color: var(--g-soft); }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-article-note { font-weight: 500; color: var(--g-muted); }
+  .g-strip-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .g-strip-actions .g-btn-primary { grid-column: 1 / -1; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  [data-game-filter] {
+    display: inline-flex; gap: 4px; background: var(--g-wash);
+    border: 2px solid var(--g-frame); border-radius: 999px; padding: 4px;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  [data-game-filter] .g-chip {
+    border: 0; background: transparent; min-height: 40px; padding: 0 14px;
+    border-radius: 999px; text-decoration: none;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  [data-game-filter] .g-chip.is-active { background: var(--g-ink); color: var(--g-bg); }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-card b { font-size: 16px; font-weight: 800; color: var(--g-ink); letter-spacing: .01em; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-card small { font-size: 14px; color: var(--g-muted); }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-closing { padding-top: 36px; }
+  .g-stamp-mark { top: -34px; right: 0; }
+  .g-lede em { white-space: nowrap; }
+  @media (max-width: 700px) {
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-about { display: block; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-about svg { float: left; height: 52px; margin: 0 12px 4px 0; }
+  }
+}
+
+/* reviewer round 2 fixes */
+@layer components {
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-figure-btn {
+    position: relative; align-self: flex-start; flex: 0 0 auto; z-index: 6;
+  }
+  .g-speech { left: 4px; top: calc(100% + 10px); box-shadow: 2px 2px 0 rgba(17,17,17,.85); pointer-events: none; }
+  .g-extra-line { margin: var(--g-space-3) 0 var(--g-space-2); }
+  .g-stamp-mark { top: -16px; right: 8px; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) [data-game-filter] {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  [data-game-filter] .g-chip { justify-content: center; text-align: center; padding: 0 6px; }
+  @media (max-width: 700px) {
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-about:has(> svg) {
+      display: grid; grid-template-columns: 48px 1fr; column-gap: 16px;
+    }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-about svg {
+      float: none; height: 64px; margin: 0;
+    }
+  }
+  @media (min-width: 900px) {
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-feature {
+      align-items: center; grid-template-columns: minmax(300px,420px) 1fr; column-gap: 48px;
+    }
+  }
+}
+
+@layer components {
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-hero-head { position: relative; }
+  .g-speech { left: 20px; top: 82px; z-index: 6; }
+}
+
+@layer components {
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-hero-head { flex-wrap: wrap; }
+  .g-speech {
+    position: relative; left: 0; top: 0; flex: 1 1 100%;
+    width: max-content; margin-top: 10px; align-self: flex-start;
+  }
+  .g-stamp-mark { top: -27px; right: 2px; }
+}
+@layer components {
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-profile-meta { margin-top: 22px; }
 }
