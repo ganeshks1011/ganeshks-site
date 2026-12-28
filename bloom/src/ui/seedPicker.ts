@@ -121,7 +121,7 @@ ctx.buildPicker = function buildPicker(){
    (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+(c.harvests>1?', '+c.harvests+' harvests, then rests':'')+
    (animal?', '+animal.name+' loves it':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
    (!chk.ok&&!isLocked?', '+chk.reason:'');
-  const stateClass='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(ctx.S.coins<ctx.seedCost(k)?' poor':'')))+(k===ctx.S.currentSeed?' current':'');
+  const stateClass='seedCard'+(isLocked?' locked':(!chk.ok?' blocked':(ctx.S.coins<ctx.seedCost(k)?' poor':'')))+(k===ctx.S.currentSeed?' current':'');
   const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
   const metaHTML=(isLocked?iconHTML('lock',16,true)+'<span>'+c.unlock+' plots</span>'
      :iconHTML('coin',12,true)+'<span class="priceTxt">'+ctx.seedCost(k)+'\u2192'+ctx.sellPriceFor(k)+' \u00d7'+c.harvests+'</span>'+
@@ -288,7 +288,7 @@ ctx.buildPicker = function buildPicker(){
      return{ok:false,locked:true,reason:r,toastReason:r}})()
     :(cell?ctx.canPlant(cell,k):{ok:true});
    b._chk=chk;b._locked=isLocked;
-   const cls='seedCard'+(isLocked?' locked':(!chk.ok?' locked':(ctx.S.coins<seedOf(k)?' poor':'')))+(k===ctx.S.currentSeed?' current':'');
+   const cls='seedCard'+(isLocked?' locked':(!chk.ok?' blocked':(ctx.S.coins<seedOf(k)?' poor':'')))+(k===ctx.S.currentSeed?' current':'');
    if(b.className!==cls)b.className=cls;
    const needs=needsText(c);
    if(!('_animal' in b))b._animal=ctx.attractionForCrop(k)[0]||null;
@@ -302,7 +302,7 @@ ctx.buildPicker = function buildPicker(){
    const meta=isLocked?iconHTML('lock',16,true)+'<span>'+c.unlock+' plots</span>'
     :iconHTML('coin',12,true)+'<span class="priceTxt">'+seedOf(k)+'\u2192'+sellOf(k)+' \u00d7'+c.harvests+'</span>'+
      (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
-     (!chk.ok&&!isLocked?'<span style="color:#c73e1d">\u2715</span>':'')+
+     (!chk.ok&&!isLocked?'<span class="needWord">'+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'channel':'soil')+'</span>':'')+
      (offer&&offer.crop===k?'<span class="marketBadge">'+(offer.kind==='discount'?'sale':'bonus')+'</span>':'');
    const mr=b._mr||(b._mr=b.querySelector('.metaRow'));
    if(mr&&mr._html!==meta){mr._html=meta;mr.innerHTML=meta}});

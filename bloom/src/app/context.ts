@@ -184,6 +184,7 @@ export interface BloomContext {
   toastPendingTimer: any;
   toastLastText: any;
   toastLastAt: any;
+  toastSlot: HTMLElement | null;
   toastIcon: (...args: any[]) => any;
   showToastNow: (...args: any[]) => any;
   hideToast: (...args: any[]) => any;

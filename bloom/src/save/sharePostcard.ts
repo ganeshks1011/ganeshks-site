@@ -28,7 +28,7 @@ ctx.loadQrCode = function loadQrCode(){
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise((resolve?: any,reject?: any)=>{
   const sc=(document.createElement('script') as any);
-  sc.src='qr.js?v=b20261228-2';sc.async=true;
+  sc.src='qr.js?v=b20261228-3';sc.async=true;
   sc.onload=()=>{if(window.qrcode)resolve(window.qrcode);
    else{ctx.qrLoadPromise=null;sc.remove();reject(new Error('QR unavailable'))}};
   sc.onerror=()=>{ctx.qrLoadPromise=null;sc.remove();
@@ -65,17 +65,17 @@ ctx.postcard = function postcard(){
    cv2.setAttribute('aria-label','Garden postcard preview: '+name);
    img.style.display='none';img.parentNode.insertBefore(cv2,img);
    (document.getElementById('postcardTitle') as any).textContent='Postcard';
+   // One Making indicator only (the note); buttons keep their
+   // real labels so the sheet never reads Making x3.
    (document.getElementById('postcardLinkText') as any).textContent=failed?
     'Postcard failed. Share the visit link instead.':
-    ctx.postcardState&&ctx.postcardState.copied?
-    '\u2713 Link copied \u00b7 image still making\u2026':
-    'Making postcard image\u2026 link is ready to copy';
+    'Making image\u2026 link is ready';
   const shareBtn=(document.getElementById('postcardShareBtn') as any),
    dlBtn=(document.getElementById('postcardDownloadBtn') as any);
   if(failed){shareBtn.disabled=false;dlBtn.disabled=true;
    shareBtn.textContent='Share link';dlBtn.textContent='No image'}
-  else{shareBtn.disabled=true;dlBtn.disabled=true;
-   shareBtn.textContent='Making\u2026';dlBtn.textContent='Making\u2026'} // until the PNG blob lands
+  else{shareBtn.disabled=false;dlBtn.disabled=true;
+   shareBtn.textContent='Share link';dlBtn.textContent='Save image'}
    if(failed&&ctx.postcardState)ctx.postcardState.making=false;
    ctx.openSheet('postcardSheet');
    trackSafely('postcard_preview',{qr:!!(ctx.postcardState&&ctx.postcardState.qrModules),
@@ -255,25 +255,11 @@ ctx.postcard = function postcard(){
 export function initSharePostcard(ctx: BloomContext): BloomModule {
 ctx.qrLoadPromise = null;
 ctx.postcardState = null;
-(document.getElementById('postcardShareBtn') as any).onclick=async()=>{
+// Postcard confirmations live in the sheet (button + note) only:
+// a toast here leaks into the sheet feedback slot and duplicates
+// the note, so copy/share fallback never toasts.
+const copyVisitLink=async()=>{
  if(!ctx.postcardState||!ctx.postcardState.visitUrl)return;
- if(!ctx.postcardState.blob){trackSafely('share',{kind:'postcard_visit_link'});
-  ctx.shareText(ctx.postcardState.name,'Visit '+ctx.postcardState.name,
-   ctx.postcardState.visitUrl,'Visit link copied');return}
- const f: any=new File([ctx.postcardState.blob],'bloom-postcard.png',{type:'image/png'});
- trackSafely('share',{kind:'postcard'});
- if(navigator.canShare&&navigator.canShare({files:[f]})){
-  try{await navigator.share({files:[f],title:ctx.postcardState.name,
-   text:'Visit '+ctx.postcardState.name+' \u00b7 Bloom',url:ctx.postcardState.visitUrl});return}catch(e: any){if(e&&e.name==='AbortError')return}}
- ctx.shareText(ctx.postcardState.name,'Visit '+ctx.postcardState.name,ctx.postcardState.visitUrl,'Visit link copied')};
-(document.getElementById('postcardDownloadBtn') as any).onclick=()=>{
- if(!ctx.postcardState||!ctx.postcardState.objectUrl)return;
- const a=(document.createElement('a') as any);a.href=ctx.postcardState.objectUrl;
- a.download='bloom-postcard.png';a.click();trackSafely('postcard_download',{});
- ctx.toast('Postcard saved','sakura_tree')};
-(document.getElementById('postcardCopyBtn') as any).onclick=async()=>{
- if(!ctx.postcardState||!ctx.postcardState.visitUrl)return;
- trackSafely('share',{kind:'postcard_visit_link'});
  const btn=document.getElementById('postcardCopyBtn') as HTMLElement;
  const note=document.getElementById('postcardLinkText') as HTMLElement;
  btn.textContent='Copying\u2026';
@@ -287,9 +273,37 @@ ctx.postcardState = null;
   btn.focus({preventScroll:true})}
  ctx.postcardState.copied=copied;
  btn.textContent=copied?'\u2713 Link copied':'Copy garden link';
+ // Button already says copied; note carries only the image state.
  note.textContent=copied?(ctx.postcardState.making?
-   '\u2713 Link copied \u00b7 image still making\u2026':
+   'Making image\u2026':
    '\u2713 Visit link copied \u00b7 '+ctx.postcardState.name):
   'Couldn\u2019t copy the link \u00b7 tap Copy garden link again'};
+const shareVisitLink=async()=>{
+ if(!ctx.postcardState||!ctx.postcardState.visitUrl)return;
+ trackSafely('share',{kind:'postcard_visit_link'});
+ if(navigator.share){
+  try{await navigator.share({title:ctx.postcardState.name,
+   text:'Visit '+ctx.postcardState.name,url:ctx.postcardState.visitUrl});return}
+  catch(e){if(e instanceof DOMException&&e.name==='AbortError')return}}
+ await copyVisitLink()};
+(document.getElementById('postcardShareBtn') as any).onclick=async()=>{
+ if(!ctx.postcardState||!ctx.postcardState.visitUrl)return;
+ if(!ctx.postcardState.blob){await shareVisitLink();return}
+ const f: any=new File([ctx.postcardState.blob],'bloom-postcard.png',{type:'image/png'});
+ trackSafely('share',{kind:'postcard'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){
+  try{await navigator.share({files:[f],title:ctx.postcardState.name,
+   text:'Visit '+ctx.postcardState.name+' \u00b7 Bloom',url:ctx.postcardState.visitUrl});return}catch(e: any){if(e&&e.name==='AbortError')return}}
+ await shareVisitLink()};
+(document.getElementById('postcardDownloadBtn') as any).onclick=()=>{
+ if(!ctx.postcardState||!ctx.postcardState.objectUrl)return;
+ const a=(document.createElement('a') as any);a.href=ctx.postcardState.objectUrl;
+ a.download='bloom-postcard.png';a.click();trackSafely('postcard_download',{});
+ (document.getElementById('postcardLinkText') as HTMLElement).textContent=
+  '\u2713 Postcard saved'};
+(document.getElementById('postcardCopyBtn') as any).onclick=async()=>{
+ if(!ctx.postcardState||!ctx.postcardState.visitUrl)return;
+ trackSafely('share',{kind:'postcard_visit_link'});
+ await copyVisitLink()};
   return { destroy: () => ctx.destroyListeners("save/sharePostcard") };
 }

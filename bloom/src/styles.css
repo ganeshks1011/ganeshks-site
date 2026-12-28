@@ -1011,3 +1011,33 @@ body.sheet-open #marketBtn{visibility:hidden}
 #picker .seedDetail .detailChips{gap:4px;margin-top:4px}
 #picker .seedDetail .detailChip{min-height:22px;padding:1px 7px;font-size:11px}
 #picker{height:min(86dvh,calc(100dvh - env(safe-area-inset-top) - 12px));max-height:min(86dvh,calc(100dvh - env(safe-area-inset-top) - 12px))}
+
+/* Reviewer b20261228-2 (6.7): P0/P1 fixes.
+   Help/sheets: HUD never ghosts over sheet content (no scrim
+   needed once it is gone); bottom dock already hides this way. */
+body.sheet-open .hud{visibility:hidden;opacity:0;pointer-events:none!important}
+/* Locked seeds read locked at a glance: sprite + badges greyed
+   hard, card flat; lock + plots line stays dark and readable.
+   Wrong-tile seeds are .blocked instead: full colour, need word. */
+#picker .seedCard.locked{background:#e2d5b8;border-color:#c9b891;box-shadow:none}
+#picker .seedCard.locked>.icwrap{filter:grayscale(1);opacity:.38}
+#picker .seedCard.locked .badgeTL,#picker .seedCard.locked .badgeTR{filter:grayscale(1);opacity:.5}
+#picker .seedCard.locked .metaRow{color:#4a3826}
+#picker .seedCard.blocked{background:linear-gradient(#fffaf0,#f7ecd2)}
+#picker .seedCard.blocked>.icwrap{filter:saturate(.55);opacity:.75}
+/* Seed badges legible at card size: 26px solid discs, dark rim.
+   Names stay off cards (owner rule); detail panel names the plant. */
+#picker .seedCard .badgeTL,#picker .seedCard .badgeTR{width:26px;height:26px;top:4px;background:#fff8e6;border:2px solid #b49b78;box-shadow:0 1px 0 rgba(84,51,28,.35)}
+#picker .seedCard .badgeTL{left:4px}#picker .seedCard .badgeTR{right:4px}
+#picker .seedCard .badgeTL svg{width:18px;height:18px}
+#picker .seedCard .badgeTR .icwrap{filter:none;opacity:1}
+#picker .seedCard.current::after{top:4px}
+/* Plant sheet: chips in two columns, no dead right-hand space;
+   shorter title row. Sheet shrinks, garden stays visible. */
+#plantSheet .plantRow{min-height:52px}
+#plantSheet #plantIcon{line-height:0}
+#plantSheet #plantIcon>span{transform:scale(.8);transform-origin:left center}
+#plantChips{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 2px}
+#plantChips .chip{min-height:32px;padding:4px 9px;font-size:12.5px;line-height:1.2;justify-content:flex-start}
+#plantSheet .statusPill{margin-top:8px}
+#plantSheet .growBar{margin:10px 0 5px}

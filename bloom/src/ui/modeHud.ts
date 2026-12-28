@@ -146,7 +146,11 @@ ctx.syncHUD = function syncHUD(){ctx.syncLevelBtn();const mc=ctx.modeCounts(),ic
    if(t!==next)ctx.hint(next)}}
  const sig=[ctx.S.coins,mc.harvest,ctx.S.cells.length,ctx.price(),ctx.S.goal.sold,ctx.S.goal.bought,ctx.S.goal.planted,ctx.S.goal.tier,ich,ctx.armedSeed,ctx.boyMode,mc.sow,mc.water,window.__festivalActive?1:0].join('|');if(sig===ctx.hudSig)return;ctx.hudSig=sig;ctx.syncRequestBadge();
  if(!ctx.boyModeManual){const sug=ctx.suggestedMode(mc);
-  if(sug!==ctx.boyMode){ctx.boyMode=sug;try{if(ctx.boy&&!ctx.boy.actionKind)ctx.drawBoyTool(ctx.boyMode==='sow'?'plant':ctx.boyMode,ctx.S.currentSeed)}catch(e: any){}}}
+  if(sug!==ctx.boyMode){ctx.boyMode=sug;try{if(ctx.boy&&!ctx.boy.actionKind)ctx.drawBoyTool(ctx.boyMode==='sow'?'plant':ctx.boyMode,ctx.S.currentSeed)}catch(e: any){}
+   // Auto-switch must not leave the previous tool's prompt up (P0).
+   const h=(document.getElementById('hint') as any);
+   if(h&&/^(Tap thirsty crop|Tap ripe crop|Tap empty soil|Tap the pond|Tap the rice paddy|Tap soil by the channel|All watered|Nothing ripe yet|No empty plots|Empty pond \u00b7 tap it|Empty soil \u00b7 pick)/.test(h.textContent))
+    ctx.hint(ctx.modeHintText(mc))}}
  ctx.syncArmed(mc);
  updateCoinPill((document.getElementById('coinPill') as any),{coins:ctx.S.coins});
  const r=mc.harvest,el=(document.getElementById('ready') as any);

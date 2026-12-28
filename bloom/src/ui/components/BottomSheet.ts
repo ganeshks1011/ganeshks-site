@@ -122,6 +122,10 @@ export class SheetController {
     document.body.classList.add("sheet-open");
     const el = this.sheets.find((sheet) => sheet.id === id);
     if (!el) return;
+    // A toast written into a previous open must not leak into
+    // this one; feedback starts empty every open.
+    const feedback = el.querySelector<HTMLElement>(":scope > .sheetFeedback");
+    if (feedback) feedback.textContent = "";
     // Inert background, focus into the sheet, focus return on close
     // (PR-069). The timers below stay as a safety net for sheets
     // whose content re-renders after open.

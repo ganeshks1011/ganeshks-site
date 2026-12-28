@@ -14,9 +14,13 @@ import { startFirstHint, stopFirstHint } from "./firstHint";
 export function registerToastMusic(ctx: BloomContext): void {
 ctx.toastIcon = function toastIcon(t?: any){return toastIconFor(t)};
 ctx.showToastNow = function showToastNow(t?: any,icon?: any,aria?: any,holdMs?: any){
+ if(ctx.toastSlot&&ctx.toastSlot.textContent===ctx.toastLastText)
+  ctx.toastSlot.textContent='';
+ ctx.toastSlot=null;
  const openSheet=document.querySelector<HTMLElement>('.sheet.open');
  if(openSheet){const slot=openSheet.querySelector<HTMLElement>('#menuNote,#installHint')||openSheet.querySelector<HTMLElement>('.sheetFeedback');
-  if(slot){slot.textContent=t;openSheet.scrollTo({top:Math.max(0,slot.offsetTop-openSheet.clientHeight+120),behavior:'smooth'})}
+  if(slot){slot.textContent=t;ctx.toastSlot=slot;
+   openSheet.scrollTo({top:Math.max(0,slot.offsetTop-openSheet.clientHeight+120),behavior:'smooth'})}
   ctx.toastBusy=true;ctx.toastLastText=t;ctx.toastLastAt=Date.now();
   clearTimeout(ctx.toastHideTimer);ctx.toastHideTimer=setTimeout(ctx.hideToast,holdMs||2200);return}
  const e=(document.getElementById('toast') as any);
@@ -28,7 +32,13 @@ ctx.showToastNow = function showToastNow(t?: any,icon?: any,aria?: any,holdMs?: 
  ctx.toastHideTimer=setTimeout(ctx.hideToast,holdMs||2200)};
 ctx.hideToast = function hideToast(){
  const e=(document.getElementById('toast') as any);
- e.classList.remove('show');ctx.toastBusy=false;ctx.toastAgg=null;ctx.toastLockUntil=0};
+ e.classList.remove('show');ctx.toastBusy=false;ctx.toastAgg=null;ctx.toastLockUntil=0;
+ // Sheet feedback is a toast home, not a permanent note: clear
+ // the exact text this toast wrote so it cannot leak into the
+ // next sheet open. Other writers' notes stay untouched.
+ if(ctx.toastSlot&&ctx.toastSlot.textContent===ctx.toastLastText)
+  ctx.toastSlot.textContent='';
+ ctx.toastSlot=null};
 ctx.aggText = function aggText(a?: any){
  const total=a.planted+a.watered+a.harvested+a.ripe;
  if(total===1&&a.detail)return a.detail;
@@ -116,6 +126,7 @@ ctx.toastHideTimer = null;
 ctx.toastPendingTimer = null;
 ctx.toastLastText = '';
 ctx.toastLastAt = 0;
+ctx.toastSlot = null;
 ctx.hintSeq = 0;
 ctx.music = new ProceduralMusic();
 ctx.musicOn = ctx.music.on;

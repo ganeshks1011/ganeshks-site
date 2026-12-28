@@ -79,7 +79,7 @@ function place(ctx: BloomContext, cell: Cell): void {
   const [sx, sy] = ctx.toScreen(centre[0], centre[1] - 16) as number[];
   // The rAF loop runs while the first action is pending; only touch
   // layout when the target actually moved on screen.
-  const key = `${Math.round(sx)},${Math.round(sy)},${zoom.toFixed(3)},${cell.crop}`;
+  const key = `${Math.round(sx)},${Math.round(sy)},${zoom.toFixed(3)},${cell.crop},${ctx.boyMode}`;
   if (shown && key === placedAt) return;
   placedAt = key;
   const ringSize = Math.max(54, Math.min(88, 68 * zoom));
@@ -87,7 +87,12 @@ function place(ctx: BloomContext, cell: Cell): void {
   ring.style.height = `${ringSize}px`;
   ring.style.left = `${sx}px`;
   ring.style.top = `${sy}px`;
-  const copy = `Tap to harvest the ${glossOf(cell.crop).toLowerCase()}`;
+  // P0: the prompt must never contradict the selected tool. In
+  // Plant/Water mode tapping the ripe crop opens its sheet, so
+  // name the Harvest tool first instead of saying "tap to harvest".
+  const copy = ctx.boyMode === "harvest"
+    ? `Tap to harvest the ${glossOf(cell.crop).toLowerCase()}`
+    : `Tap Harvest, then the ${glossOf(cell.crop).toLowerCase()}`;
   if (hint.textContent !== copy) {
     hint.textContent = copy;
     hintSize = { width: hint.offsetWidth || 220,

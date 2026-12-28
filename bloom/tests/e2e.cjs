@@ -65,6 +65,21 @@ function check(module, name, pass, detail = "") {
   check("ui", "first hint <=280px with ring, market quiet",
     hintBox.w <= 280 && hintBox.ringW >= 54 && hintBox.marketHidden === "hidden",
     JSON.stringify(hintBox));
+  // P0 (reviewer b28-2): first prompt never contradicts the tool.
+  const firstMode = await page.evaluate(async () => {
+    const out = {};
+    for (const mode of ["water", "sow", "harvest"]) {
+      document.querySelector(`.modeBtn[data-mode="${mode}"]`).click();
+      await new Promise(r => setTimeout(r, 350));
+      out[mode] = document.getElementById("firstHint").textContent;
+    }
+    return out;
+  });
+  check("ui", "first prompt matches selected tool (P0)",
+    /Tap Harvest, then/.test(firstMode.water) &&
+    /Tap Harvest, then/.test(firstMode.sow) &&
+    /Tap to harvest the/.test(firstMode.harvest),
+    JSON.stringify(firstMode));
 
   // clarity budgets (PR-143): garden is the hero at rest.
   const budgets = await page.evaluate(() => {
@@ -163,7 +178,7 @@ function check(module, name, pass, detail = "") {
     S.soldDay = new Date().toDateString(); S.soldCount = 99;
     S.soldSpecies = { ichigo: 99 };
     B.drawNow();
-    out.expectedCoins = B.sellPriceFor("ichigo");
+    out.expectedCoins = B.sellValue(cell); // exact payout incl. bonuses
     const coins0 = S.coins, ripe0 = S.cells.filter(c => c.stage === "ripe").length;
     out.first = B.sell(cell);
     out.pendingImmediate = B.isHarvestPending(cell);
@@ -345,6 +360,15 @@ function check(module, name, pass, detail = "") {
       units: txt(".pickerUnits"),
       detail: txt("#picker .seedDetail"),
       locked: txt("#picker .seedCard.locked .metaRow"),
+      lockedDim: (() => { const ic = document.querySelector(
+        "#picker .seedCard.locked > .icwrap");
+        return ic ? { opacity: Number(getComputedStyle(ic).opacity),
+          filter: getComputedStyle(ic).filter } : null; })(),
+      badgeW: document.querySelector("#picker .seedCard .badgeTL")
+        ?.getBoundingClientRect().width || 0,
+      cardNames: [...document.querySelectorAll("#picker .seedCard")]
+        .filter(c => c.style.display !== "none")
+        .some(c => /Ichigo|Ajisai|Kabocha/.test(c.innerText)),
       tab: txt("#picker .groupTab.sel .tabLabel"),
       menuSvg: document.querySelectorAll("#menuSheet .menuSvg").length,
     };
@@ -356,6 +380,11 @@ function check(module, name, pass, detail = "") {
     /cost/.test(p1.units) && /lock = plots/.test(p1.units) &&
     /per harvest/.test(p1.detail) &&
     /plots/.test(p1.locked) && p1.tab.length > 0,
+    JSON.stringify(p1));
+  check("ui", "locked seeds dimmed, badges legible, no card names",
+    p1.lockedDim && p1.lockedDim.opacity <= 0.45 &&
+    /grayscale\(1\)/.test(p1.lockedDim.filter) &&
+    p1.badgeW >= 25 && !p1.cardNames,
     JSON.stringify(p1));
   // ux: seed tray geometry + modal behaviour (PR-069/PR-079)
   const tray = await page.evaluate(() => {
@@ -593,7 +622,23 @@ function check(module, name, pass, detail = "") {
   // stale tutorial text cleared for screen readers.
   const cloud = await page.evaluate(async () => {
     const B = window.__bloom, out = {};
+    // Hold PNG encode so the Making state is observable: exactly
+    // one Making indicator, buttons keep their real labels.
+    const origToBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (cb, ...a) {
+      setTimeout(() => origToBlob.call(this, cb, ...a), 2500); };
     B.postcard();
+    for (let i = 0; i < 80 &&
+      !document.getElementById("postcardSheet").classList.contains("open"); i++)
+      await new Promise(r => setTimeout(r, 100));
+    out.makingTexts = ["postcardShareBtn", "postcardDownloadBtn",
+      "postcardCopyBtn", "postcardLinkText"]
+      .map(id => document.getElementById(id).textContent);
+    out.makingCount = out.makingTexts
+      .filter(t => /Making/.test(t)).length;
+    out.shareWhileMaking = document.getElementById("postcardShareBtn")
+      .disabled;
+    HTMLCanvasElement.prototype.toBlob = origToBlob;
     for (let i = 0; i < 80 && !(B.postcardState && B.postcardState.blob); i++)
       await new Promise(r => setTimeout(r, 100));
     const sheet = document.getElementById("postcardSheet");
@@ -622,6 +667,12 @@ function check(module, name, pass, detail = "") {
       sheet.getBoundingClientRect().bottom &&
       btn.getBoundingClientRect().bottom <=
       sheet.getBoundingClientRect().bottom + 1;
+    // Toast feedback must not leak into the next sheet open.
+    const feedback = sheet.querySelector(".sheetFeedback");
+    if (feedback) feedback.textContent = "stale toast";
+    B.closeSheets();
+    B.openSheet("postcardSheet");
+    out.feedbackCleared = !feedback || feedback.textContent === "";
     B.closeSheets();
     const cam = B.state.cam, b = B.gardenBounds();
     cam.x = -99999; cam.y = -99999; B.clampCam();
@@ -682,6 +733,9 @@ function check(module, name, pass, detail = "") {
   check("save", "postcard generates blob + QR, preview fits sheet",
     cloud.postcardBlob && cloud.postcardQr && cloud.previewFits &&
     !/failed/.test(cloud.postcardText), JSON.stringify(cloud));
+  check("ui", "postcard one Making, share link live, no toast leak",
+    cloud.makingCount === 1 && cloud.shareWhileMaking === false &&
+    cloud.feedbackCleared, JSON.stringify(cloud.makingTexts));
   check("ui", "pan clamp symmetric / pinned centre",
     cloud.panSymX, JSON.stringify(cloud.panRange));
   check("ui", "menu bottom unmasked, tall sheet",
@@ -806,17 +860,27 @@ function check(module, name, pass, detail = "") {
     window.__bloom.showPlant(S.cells[0]);
     await new Promise(r => setTimeout(r, 300));
     const sheet = document.getElementById("plantSheet").textContent;
+    const sheetEl = document.getElementById("plantSheet");
+    const chipCols = getComputedStyle(
+      document.getElementById("plantChips")).gridTemplateColumns
+      .split(" ").length;
+    const sheetH = sheetEl.getBoundingClientRect().height;
+    const hudVis = getComputedStyle(
+      document.querySelector(".hud")).visibility;
     window.__bloom.closeSheets();
     S.cells[1].crop = null; S.cells[1].stage = "empty";
     window.__bloom.drawNow();
     await new Promise(r => setTimeout(r, 400));
     const broken = window.__bloom.companionPairCount;
     S.cells = saved; window.__bloom.drawNow();
-    return { pairs, sheet, broken };
+    return { pairs, sheet, broken, chipCols, sheetH, hudVis };
   });
   check("game", "companions:hearts-and-bonus pair, sheet, broken (PR-180)",
     companions.pairs === 1 && /Ichigo \+ Ajisai · \+10% faster/.test(companions.sheet) && /Ripe in/.test(companions.sheet) && !/★/.test(companions.sheet) &&
     companions.broken === 0, JSON.stringify(companions));
+  check("ui", "plant sheet compact chips, HUD hidden behind sheet",
+    companions.chipCols === 2 && companions.sheetH < 450 &&
+    companions.hudVis === "hidden", JSON.stringify(companions));
   // Reviewer b28: prompt matches selected tool; postcard states sequence.
   const modePrompt = await page.evaluate(async () => {
     const out = {};
@@ -842,7 +906,13 @@ function check(module, name, pass, detail = "") {
     const sheet = document.getElementById("howToSheet");
     const text = sheet.textContent;
     sheet.scrollTop = sheet.scrollHeight;
-    await new Promise(r => setTimeout(r, 150));
+    // Sheet slide-in can lag under swiftshader load; wait for
+    // the Back button to settle into the viewport.
+    for (let i = 0; i < 50; i++) {
+      const b = [...sheet.querySelectorAll(".bigbtn")].at(-1);
+      if (b && b.getBoundingClientRect().bottom <= innerHeight + 2) break;
+      await new Promise(r => setTimeout(r, 100));
+    }
     return {
       open: sheet.classList.contains("open"),
       goal: /Plant, water,\s*harvest/.test(text),
@@ -859,6 +929,7 @@ function check(module, name, pass, detail = "") {
       backVisible: [...sheet.querySelectorAll(".bigbtn")].at(-1).getBoundingClientRect().bottom <= innerHeight + 2,
       toolbar: [...sheet.querySelectorAll(".helpToolbar b")].map(e => e.textContent),
       replay: !!sheet.querySelector("#replayTipsBtn"),
+      hudVis: getComputedStyle(document.querySelector(".hud")).visibility,
       legendClipped: [...sheet.querySelectorAll("#glyphLegend > span")]
         .filter(card => { const c = card.getBoundingClientRect();
           const i = card.querySelector(".legendIcon")?.getBoundingClientRect();
@@ -871,7 +942,7 @@ function check(module, name, pass, detail = "") {
     help.grow === 3 && help.animals === 6 && help.legend >= 30 &&
     help.sprites >= 15 && help.emptyIcons === 0 && !help.emoji &&
     help.scrollable && help.backVisible &&
-    help.toolbar.join(",") === "Seed,Plant,Water,Harvest" &&
+    help.toolbar.join(",") === "Seed,Plant,Water,Harvest" && help.hudVis === "hidden" &&
     help.replay && help.legendClipped === 0 && !help.sowLeak,
     JSON.stringify(help));
   const helpClose = await page.evaluate(async () => {
