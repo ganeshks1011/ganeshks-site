@@ -236,6 +236,15 @@ Bloom is the large-scale version of the same pattern.
   imports confined to `render/` (named imports via one
   `render/<framework>.ts` entry, tree-shaken), pure logic
   framework-free so the renderer can be swapped later.
+  Starting defaults by genre are in
+  `games/flipfall/plan/FRAMEWORK.md` section 2 (researched
+  2026-12-28: sprite sim -> PixiJS, vector arcade -> plain
+  Canvas/DOM+TS, physics/platformer -> Phaser, 3D -> vanilla
+  Three.js, word/DOM games and tool apps -> DOM+TS/Preact);
+  treat them as hypotheses to re-verify, and state a
+  first-load gzip budget before choosing (share-link phone
+  games: aim under ~50KB gzip unless sprites/3D justify
+  more).
 - Canonical home for a game is `games/<slug>/`
   (e.g. `games/swell/`, `games/flipfall/`), never a root
   `<slug>.html`. Share URL, `og:url` and canonical all point
