@@ -126,9 +126,9 @@ const tomorrowRowObjects = function tomorrowRowObjects(){const growing=ctx.S.cel
  if(!ctx.visitMode){const keeps=Object.entries(ctx.S.keepsakeSeeds||{})
    .filter(([,n])=>n>0);
   if(keeps.length)rows.push({kind:'keepsake',icon:CROPS[keeps[0][0]].sprite,
-   label:'Special seed waiting',
-   detail:'A bee left it. Plant any time, or ignore it',
-   reward:'Free seed',count:keeps.reduce((a,[,n])=>a+n,0)+' waiting'})}
+   label:'Free seeds',
+   detail:'From a bee. Plant any time',
+   reward:'\u00d7'+keeps.reduce((a,[,n])=>a+n,0),count:'\u00d7'+keeps.reduce((a,[,n])=>a+n,0)})}
  // Dog Sniff Dig (PR-182): mentioned once, waits patiently.
  if(!ctx.visitMode&&ctx.S.digSpot)rows.push({kind:'dig',icon:'dog_idle',
   label:'The dog found something',

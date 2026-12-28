@@ -6,7 +6,7 @@ export function updateSeedButton(root: HTMLElement, props: SeedButtonProps): voi
   if (root.dataset.seedKey !== key) {
     root.dataset.seedKey = key;
     root.innerHTML = `<span class="toolArt">${iconHTML(props.sprite, 30)}</span>` +
-      `<span class="toolLabel">Seed</span><span class="toolSub">pick seed</span>` +
+      `<span class="toolLabel">Seed</span>` +
       `<span class="costBadge" aria-hidden="true">${props.costLabel === "FREE" ? "Free" : iconHTML("coin", 12, true) + props.costLabel}</span>`;
   }
   root.setAttribute("aria-label",

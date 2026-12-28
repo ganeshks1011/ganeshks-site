@@ -108,7 +108,7 @@ ctx.pluck = function pluck(f?: any){ctx.music.pluck(f)};
 ctx.startMusic = function startMusic(){ctx.music.start()};
 ctx.stopMusic = function stopMusic(){ctx.music.stop()};
 ctx.syncMusicUI = function syncMusicUI(){const b=(document.getElementById('musicBtn') as any);
- if(b){b.setAttribute('aria-pressed',ctx.musicOn?'true':'false');
+ if(b){b.setAttribute('aria-pressed',ctx.musicOn?'true':'false');b.setAttribute('aria-label',ctx.musicOn?'Music on':'Music off');
   const sl=(document.getElementById('musicSlash') as any);if(sl)sl.style.display=ctx.musicOn?'none':'';
   b.style.opacity=ctx.musicOn?'1':'.55'}
  const m=(document.getElementById('musicMenuBtn') as any);

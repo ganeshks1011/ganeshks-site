@@ -97,7 +97,7 @@ watchdog.unref();
     representative.dockOneRow && representative.locked >= 3 &&
     representative.current === 1 && representative.collapsed &&
     representative.expanded &&
-    new Set(representative.words).size >= 6,
+    representative.words.every(w => w === ""),
     JSON.stringify(representative));
 
   // All plants x all states alignment audit (actual component views).

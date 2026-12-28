@@ -61,15 +61,15 @@ function check(module, name, pass, detail = "") {
     return { w: h.width, ringW: r.width,
       marketHidden: getComputedStyle(document.getElementById("marketBtn")).visibility };
   });
-  check("ui", "anchored first hint names ripe crop", /Tap to harvest the/.test(firstHint), firstHint);
+  check("ui", "anchored first hint short", firstHint === "Tap to harvest", firstHint);
   check("ui", "first hint <=280px with ring, market quiet",
     hintBox.w <= 280 && hintBox.ringW >= 54 && hintBox.marketHidden === "hidden",
     JSON.stringify(hintBox));
   // P0 (reviewer b28-2): first prompt never contradicts the tool.
   const firstMode = await page.evaluate(async () => {
     const out = {};
-    const want = { water: /Tap Harvest, then/, sow: /Tap Harvest, then/,
-      harvest: /Tap to harvest the/ };
+    const want = { water: /Tap Harvest first/, sow: /Tap Harvest first/,
+      harvest: /^Tap to harvest$/ };
     for (const mode of ["water", "sow", "harvest"]) {
       document.querySelector(`.modeBtn[data-mode="${mode}"]`).click();
       // Poll, don't fixed-wait: swiftshader under load lags >350ms.
@@ -82,9 +82,9 @@ function check(module, name, pass, detail = "") {
     return out;
   });
   check("ui", "first prompt matches selected tool (P0)",
-    /Tap Harvest, then/.test(firstMode.water) &&
-    /Tap Harvest, then/.test(firstMode.sow) &&
-    /Tap to harvest the/.test(firstMode.harvest),
+    /Tap Harvest first/.test(firstMode.water) &&
+    /Tap Harvest first/.test(firstMode.sow) &&
+    firstMode.harvest === "Tap to harvest",
     JSON.stringify(firstMode));
 
   // clarity budgets (PR-143): garden is the hero at rest.
@@ -382,10 +382,12 @@ function check(module, name, pass, detail = "") {
   check("ui", "toolbar buttons are labelled Seed/Plant/Water/Harvest",
     ["Seed", "Plant", "Water", "Harvest"]
       .every(t => p1.tools.includes(t)), JSON.stringify(p1.tools));
-  check("ui", "seed tray states units and locked plots",
-    /cost/.test(p1.units) && /lock = plots/.test(p1.units) &&
-    /per harvest/.test(p1.detail) &&
-    /plots/.test(p1.locked) && p1.tab.length > 0,
+  // Content review 2026-12-28: icon-first tray, no legend or
+  // economics words; coin/basket/lock/grid icons carry units,
+  // aria labels carry the words.
+  check("ui", "seed tray icon-first, no legend words",
+    p1.units === "" && !/per harvest|cost|sell/.test(p1.detail) &&
+    /^\d+$/.test(p1.locked.trim()),
     JSON.stringify(p1));
   check("ui", "locked seeds dimmed, badges legible, no card names",
     p1.lockedDim && p1.lockedDim.opacity <= 0.45 &&
@@ -408,8 +410,8 @@ function check(module, name, pass, detail = "") {
   });
   check("ui", "12 seed cards fully visible at 390x844", tray.full >= 12,
     JSON.stringify(tray));
-  // Reviewer b20261228-3 P1s: one glyph+word badge per card (no
-  // animal corner badge); detail collapses on scroll, Plant stays.
+  // Content review 2026-12-28: one glyph badge per card, no word
+  // pill (aria carries it); detail collapses on scroll, Plant stays.
   const badges = await page.evaluate(() => {
     const cards = [...document.querySelectorAll("#picker .seedCard")]
       .filter(c => c.style.display !== "none");
@@ -419,12 +421,12 @@ function check(module, name, pass, detail = "") {
       badgeH: cards[0]?.querySelector(".badgeTL")?.getBoundingClientRect().height || 0,
     };
   });
-  check("ui", "one word badge per seed card, no second corner badge",
+  check("ui", "one glyph badge per seed card, no word pill",
     badges.perCard.every(n => n === 1) &&
-    badges.words.every(w => w.length >= 3) && badges.badgeH >= 26,
+    badges.words.every(w => w === "") && badges.badgeH >= 22,
     JSON.stringify(badges.words.slice(0, 8)) + ` h=${badges.badgeH}`);
-  // Reviewer b20261228-4 P2: a card's market badge ("bonus"/"sale")
-  // explains itself in the detail chips when that seed is selected.
+  // Content review 2026-12-28: market badge is the % itself and
+  // repeats in the detail chip when that seed is selected.
   // No badge this market window = nothing to explain (ambient deal).
   const bonusExplain = await page.evaluate(() => {
     const card = [...document.querySelectorAll("#picker .seedCard")]
@@ -435,11 +437,9 @@ function check(module, name, pass, detail = "") {
     return { badge: card.querySelector(".marketBadge").textContent,
       detail: document.querySelector("#picker .seedDetail").textContent };
   });
-  check("ui", "market bonus/sale badge explains itself in detail",
+  check("ui", "market % badge repeats in detail",
     !bonusExplain.badge ||
-    (bonusExplain.badge === "bonus"
-      ? /Market bonus \u00b7 sells \+50%/.test(bonusExplain.detail)
-      : /Market sale \u00b7 seeds \u221240%/.test(bonusExplain.detail)),
+    bonusExplain.detail.includes(bonusExplain.badge),
     JSON.stringify(bonusExplain));
   const expandedH = await page.evaluate(() =>
     document.querySelector("#picker .seedDetail").getBoundingClientRect().height);
@@ -1009,7 +1009,7 @@ function check(module, name, pass, detail = "") {
     // Next sheet names the waiting seed; ignoring it is fine.
     B.showTomorrow();
     await new Promise(r => setTimeout(r, 300));
-    const nextRow = /Special seed waiting/.test(
+    const nextRow = /Free seeds/.test(
       document.getElementById("tomorrowSheet").textContent);
     B.closeSheets();
     // Seed tray badge + detail chip.
@@ -1020,7 +1020,7 @@ function check(module, name, pass, detail = "") {
     const badge = !!card?.querySelector(".keepsakeBadge");
     card?._showDetail();
     await new Promise(r => setTimeout(r, 200));
-    const chip = /Keepsake seed/.test(
+    const chip = /Free seeds/.test(
       document.querySelector(".seedDetail")?.textContent || "");
     B.hidePicker();
     // Plant the keepsake: free, variant flag, consumed once.

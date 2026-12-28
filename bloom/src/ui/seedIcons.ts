@@ -28,6 +28,7 @@ const SVG_PATHS: Record<string, string> = {
  wave:'<path d="M2 9c3-3 6-3 10 0s7 3 10 0M2 15c3-3 6-3 10 0s7 3 10 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
  rice:'<path d="M12 22V10M12 10C9 7 8 4 8 2M12 10c3-3 4-6 4-8M12 14C9 12 6 11 4 11M12 14c3-2 6-3 8-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
  channel:'<path d="M3 20h18M5 20c2-4 4-6 7-6s5 2 7 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 3c2.4 3.2 4 5.6 4 7.8a4 4 0 0 1-8 0C8 8.6 9.6 6.2 12 3z" fill="currentColor"/>',
+ clock:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
  grid:'<rect x="4" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/>'};
 export function svgIconHTML(name: string, size = 20): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${SVG_PATHS[name] || ""}</svg>`;
@@ -41,14 +42,15 @@ export function condIconHTML(cond: string, size = 17): string {
 export function needIconHTML(needs: string, size = 17): string {
   return `<span style="color:#276c7b;line-height:0;display:inline-flex">${svgIconHTML(NEED_SVG[needs] || 'drop', size)}</span>`;
 }
-/** The one seed-card badge: glyph + word pill. Animal attraction
- *  lives in the detail chips, not a second corner glyph. */
+/** The one seed-card badge: glyph only (content review
+ *  2026-12-28: word pills made the tray a spec table; the card
+ *  aria-label carries the word). Animal attraction lives in the
+ *  detail chips, not a second corner glyph. */
 export function seedBadgeHTML(
-  crop: { cond?: string; needs?: string }, word: string,
+  crop: { cond?: string; needs?: string },
 ): string {
-  const glyph = crop.needs
-    ? needIconHTML(crop.needs, 19) : condIconHTML(crop.cond || 'moist', 19);
-  return `${glyph}<span class="badgeWord">${word}</span>`;
+  return crop.needs
+    ? needIconHTML(crop.needs, 22) : condIconHTML(crop.cond || 'moist', 22);
 }
 
 export function registerSeedIcons(ctx: BloomContext): void {

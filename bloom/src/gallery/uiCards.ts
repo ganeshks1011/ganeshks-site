@@ -1,7 +1,7 @@
 // Gallery UI cards (DOM components), split from main.ts by card
 // family (PR-093). Pixi cards stay in main.ts; both share the
 // card/row/note/animate/log helpers through GalleryDeps.
-import { CROPS, displayName, badgeWordFor } from "../plants/catalog";
+import { CROPS, displayName } from "../plants/catalog";
 import { seedBadgeHTML, condIconHTML } from "../ui/seedIcons";
 import { iconHTML } from "../assets/atlas";
 import { createCoinPill } from "../ui/components/CoinPill";
@@ -129,15 +129,14 @@ export function buildUICards(deps: GalleryDeps): void {
   const detail = createSeedDetail(
     { sprite: ichigo.sprite, name: displayName("ichigo"),
       compactName: ichigo.name,
-      priceHTML: iconHTML("coin", 16, true) + ` ${ichigo.cost} \u2192 ` +
-        iconHTML("coin", 16, true) +
-        ` ${ichigo.sell} per harvest \u00d7${ichigo.harvests} = ` +
-        iconHTML("coin", 16, true) + ` ${ichigo.sell * (ichigo.harvests || 1)}`,
-      metaHTML: "Ready in 10s" +
-        `<span class="detailChips"><span class="detailChip">${condIconHTML(ichigo.cond || 'moist')} moist \u00b7 faster here</span>` +
-        `<span class="detailChip">${iconHTML("coin", 20, true)} Market bonus \u00b7 sells +50%</span>` +
-        `<span class="detailChip">${iconHTML(CROPS.ajisai.sprite, 20, true)} +10% with Ajisai</span></span>`,
-      favourite: false, canAct: true, actionLabel: "Plant on soil" },
+      priceHTML: iconHTML("coin", 16, true) + ` ${ichigo.cost} ` +
+        iconHTML("basket", 16, true) +
+        ` ${ichigo.sell} \u00d7${ichigo.harvests} = ${ichigo.sell * (ichigo.harvests || 1)}`,
+      metaHTML: "10s" +
+        `<span class="detailChips"><span class="detailChip">${condIconHTML(ichigo.cond || 'moist')} +15%</span>` +
+        `<span class="detailChip">${iconHTML("coin", 20, true)} +50%</span>` +
+        `<span class="detailChip">${iconHTML(CROPS.ajisai.sprite, 20, true)} +10%</span></span>`,
+      favourite: false, canAct: true, actionLabel: "Plant" },
     { onFavourite: () => log("Favourite toggled"),
       onAction: () => log("Plant tapped"),
       onToggle: () => log("Detail hide") },
@@ -146,7 +145,7 @@ export function buildUICards(deps: GalleryDeps): void {
   const collapsedDetail = createSeedDetail(
     { sprite: CROPS.kabocha.sprite, name: displayName("kabocha"),
       priceHTML: "", metaHTML: "", favourite: false, canAct: true,
-      actionLabel: "Plant on soil", collapsed: true,
+      actionLabel: "Plant", collapsed: true,
       compactName: CROPS.kabocha.name },
     { onAction: () => log("Plant tapped (collapsed)"),
       onToggle: () => log("Detail expand") },
@@ -165,7 +164,7 @@ export function buildUICards(deps: GalleryDeps): void {
   );
   lockedDetail.element.style.marginTop = "8px";
   trayCard.appendChild(lockedDetail.element);
-  note(trayCard, "Detail collapses on scroll; Plant stays. Locked CTA names its plot threshold. One badge per card: glyph + word; market bonus explains itself in the detail chips.");
+  note(trayCard, "Detail collapses on scroll; Plant stays. Locked CTA names its plot threshold. One glyph badge per card; numbers carry coin/basket icons.");
   const tray = createSeedTray({ label: "Seeds" });
   tray.grid.classList.add("seedGrid");
   tray.grid.style.marginTop = "8px";
@@ -182,12 +181,13 @@ export function buildUICards(deps: GalleryDeps): void {
     const seedCard = createSeedCard(
       { key, sprite: crop.sprite, ariaLabel: displayName(key),
         stateClass: "seedCard" + (locked ? " locked" : state.includes("current") ? " current" : ""),
-        badgeHTML: seedBadgeHTML(crop, badgeWordFor(crop)),
+        badgeHTML: seedBadgeHTML(crop),
         metaHTML: locked
-          ? iconHTML("lock", 16, true) + `<span>${crop.unlock} plots</span>`
+          ? iconHTML("lock", 16, true) + `<span>${crop.unlock}</span>`
           : iconHTML("coin", 12, true) +
-            `<span class="priceTxt">${crop.cost}\u2192${crop.sell} \u00d7${crop.harvests}</span>` +
-            (state.includes("bonus") ? `<span class="marketBadge">bonus</span>` : "") },
+            `<span class="priceTxt">${crop.cost}</span>` + iconHTML("basket", 13, true) +
+            `<span class="priceTxt">${crop.sell}${(crop.harvests || 1) > 1 ? " \u00d7" + crop.harvests : ""}</span>` +
+            (state.includes("bonus") ? `<span class="marketBadge">+50%</span>` : "") },
       { onSelect: () => log("Seed " + key),
         onDetail: () => log("Seed detail " + key) },
     );

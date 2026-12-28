@@ -33,7 +33,7 @@ export function registerPollination(ctx: BloomContext): void {
         (ctx.S.keepsakeSeeds[event.variantOf] ?? 0) + 1;
       ctx.S.keepsakeDay = event.day;
       ctx.save();
-      ctx.toast("Keepsake seed +1 \u00b7 in Seed tray", "flowers");
+      ctx.toast("Free seeds +1", "flowers");
       ctx.draw();
       return;
     }

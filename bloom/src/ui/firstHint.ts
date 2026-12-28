@@ -8,7 +8,6 @@
 // ordinary hint line (PR-089), not this one.
 
 import { cellCentre } from "../index";
-import { glossOf } from "../plants/catalog";
 import type { BloomContext } from "../app/context";
 import type { Cell } from "../types";
 
@@ -91,8 +90,8 @@ function place(ctx: BloomContext, cell: Cell): void {
   // Plant/Water mode tapping the ripe crop opens its sheet, so
   // name the Harvest tool first instead of saying "tap to harvest".
   const copy = ctx.boyMode === "harvest"
-    ? `Tap to harvest the ${glossOf(cell.crop).toLowerCase()}`
-    : `Tap Harvest, then the ${glossOf(cell.crop).toLowerCase()}`;
+    ? "Tap to harvest"
+    : "Tap Harvest first";
   if (hint.textContent !== copy) {
     hint.textContent = copy;
     hintSize = { width: hint.offsetWidth || 220,

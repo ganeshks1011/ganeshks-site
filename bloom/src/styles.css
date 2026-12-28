@@ -1147,3 +1147,12 @@ body.sheet-open .hud{visibility:hidden;opacity:0;pointer-events:none!important}
 /* Reviewer round2 PR-181: keepsake chip text inside pill. */
 #picker .seedDetail .detailChip.keepsakeChip{box-sizing:border-box;max-width:100%;padding:4px 12px;flex-wrap:wrap;border-radius:14px}
 #marketBtn[data-kind="discount"]{border-color:#b7e28a}
+
+/* Content review 2026-12-28: icon-first seed tray. Bee glyph
+   needs its gold; coin+basket numbers must fit one card row. */
+.keepsakeBadge svg{color:#b07d1e}
+#picker .seedDetail .detailChip.keepsakeChip>svg{color:#d9a514}
+#picker .seedCard .metaRow{gap:2px;font-size:11.5px}
+/* Re-review P0.1: free-seed badge inline in meta row, never
+   covering the plant sprite. */
+.seedCard .keepsakeBadge,.seedCard .giftBadge{position:static}

@@ -31,7 +31,7 @@ const drawBeeFlight = (g: Parameters<typeof drawBee>[0], now: number) => {
  g.ellipse(gx, gy, 16 * ctx.S.cam.z, 5 * ctx.S.cam.z)
   .fill({ color: 0x1f150f, alpha: .18 * point.alpha });
  drawBee(g, sx, sy, point.facing, flight.event.pollenColour,
-  now, !!ctx.reduced, Math.max(.7, ctx.S.cam.z * .88), point.alpha, progress);
+  now, !!ctx.reduced, Math.max(1.05, ctx.S.cam.z * 1.3), point.alpha, progress);
 };
 ctx.phaseNow = function phaseNow(){return 'day'};
 ctx.morningFine = function morningFine(){let n=0;ctx.S.cells.forEach((c?: any)=>{if(c.crop&&CROPS[c.crop].dayFlower&&c.stage!=='empty'&&!c.morningFine){c.morningFine=true;n++}});

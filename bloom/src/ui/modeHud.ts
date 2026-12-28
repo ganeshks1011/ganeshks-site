@@ -116,6 +116,7 @@ ctx.syncArmed = function syncArmed(n?: any){if(ctx.armedSeed&&ctx.S.currentSeed!
 ctx.syncLevelBtn = function syncLevelBtn(){const L=ctx.levelSeals(),b=(document.getElementById('levelBtn') as any);if(!b)return;
  const tiers=LEVEL_TIERS,cur=tiers[L.lv-1]||9,next=tiers[L.lv]||100;
  const prog=L.lv>=8?1:Math.max(0,Math.min(1,(L.plots-cur)/(next-cur)));
+ b.setAttribute('aria-label','Level '+L.lv+', '+L.plots+' plots');
  updateLevelBadge(b,{level:L.lv,plots:L.plots,nextPlots:next,seals:L.seals,progress:prog})};
 const pondSeedName=function(){const k=Object.keys(CROPS).filter((x: string)=>CROPS[x].needs==='pond').sort((a: string,b: string)=>CROPS[a].unlock-CROPS[b].unlock)[0];
  return k?CROPS[k].name+' ('+CROPS[k].unlock+' plots)':'pond seed'};

@@ -7,7 +7,7 @@ import { cellCentre as cellCentre__raw } from "../index";
 const cellCentre: any = cellCentre__raw;
 import { iconHTML as iconHTML__raw } from "../assets";
 const iconHTML: any = iconHTML__raw;
-import { CROPS as CROPS__raw, COND_SHORT as COND_SHORT__raw, COND_FILTER as COND_FILTER__raw, glossOf as glossOf__raw, displayName as displayName__raw, needsText as needsText__raw, badgeWordFor, PLANT_GROUPS as PLANT_GROUPS__raw, groupOf as groupOf__raw, groupLabel as groupLabel__raw, groupCounts as groupCounts__raw } from "../plants/catalog";
+import { CROPS as CROPS__raw, COND_SHORT as COND_SHORT__raw, COND_FILTER as COND_FILTER__raw, glossOf as glossOf__raw, displayName as displayName__raw, needsText as needsText__raw, PLANT_GROUPS as PLANT_GROUPS__raw, groupOf as groupOf__raw, groupLabel as groupLabel__raw, groupCounts as groupCounts__raw } from "../plants/catalog";
 const CROPS: any = CROPS__raw;
 const COND_SHORT: any = COND_SHORT__raw;
 const COND_FILTER: any = COND_FILTER__raw;
@@ -70,13 +70,13 @@ ctx.buildPicker = function buildPicker(){
  const nmTitle=nm?nm.title:'Grand Festival';
  const pct=nm?Math.min(100,Math.round(ctx.S.cells.length/nm.land*100)):100;
  ctx.picker.classList.toggle('short',!expanded);
- ctx.picker.innerHTML='<div class="handle"></div><div class="pickerHead"><b>Seeds</b><span class="pickerUnits">'+iconHTML('coin',14,true)+' cost \u2192 sell \u00b7 lock = plots</span><span class="headIcons">'+
+ ctx.picker.innerHTML='<div class="handle"></div><div class="pickerHead"><b>Seeds</b><span class="headIcons">'+
   (expanded?'<button class="iconToggle searchToggle" type="button" aria-label="Search seeds">'+ctx.svgIcon('search',21)+'</button>'+
    '<button class="iconToggle filterToggle" type="button" aria-label="Filter seeds">'+ctx.svgIcon('filter',20)+'<span class="dot"></span></button>':'')+
   '<button class="pickerClose" aria-label="Close">×</button></span></div>'+
   (expanded
    ?'<div class="groupTabs" role="tablist">'+tabs.map(([g,label]: any)=>
-     '<button class="groupTab'+(g===ctx.pickerGroup?' sel':'')+'" data-group="'+g+'" role="tab" aria-label="'+label+' seeds"><span class="icwrap">'+iconHTML(ctx.GROUP_ICON[g],24)+'</span><span class="tabLabel">'+label+'</span></button>').join('')+'</div>'+
+     '<button class="groupTab'+(g===ctx.pickerGroup?' sel':'')+'" data-group="'+g+'" role="tab" aria-label="'+label+' seeds"><span class="icwrap">'+iconHTML(ctx.GROUP_ICON[g],24)+'</span>'+(g==='foryou'?'':'<span class="tabLabel">'+label+'</span>')+'</button>').join('')+'</div>'+
     '<div class="pickerTools"><input class="seedSearch" placeholder="Search" aria-label="Search seeds">'+
     '<select class="seedFilter" aria-label="Filter seeds">'+
     '<option value="unlocked">Unlocked</option><option value="all">All</option>'+
@@ -134,17 +134,14 @@ ctx.buildPicker = function buildPicker(){
   let b: any;
   const needs=needsText(c);
   const animal=ctx.attractionForCrop(k)[0];
-  const ariaLabel=displayName(k)+', '+(c.cost?ctx.seedCost(k)+' coins':'free')+', sells '+ctx.sellPriceFor(k)+(c.harvests>1?' each, '+c.harvests+' harvests':'')+', ripe '+growLabel(c)+
+  const ariaLabel=displayName(k)+', '+(keep?'first seed free, then '+ctx.seedCost(k)+' coins':c.cost?ctx.seedCost(k)+' coins':'free')+', sells '+ctx.sellPriceFor(k)+(c.harvests>1?' each, '+c.harvests+' harvests':'')+', ripe '+growLabel(c)+
    (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+(c.harvests>1?', '+c.harvests+' harvests, then rests':'')+
-   (animal?', '+animal.name+' loves it':'')+(keep?', keepsake seed, free, new colour':'')+(giftOf(k)?', free seed waiting':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
+   (animal?', '+animal.name+' loves it':'')+(keep?', free seeds, new colour from a bee':'')+(giftOf(k)?', free seeds waiting':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
    (!chk.ok&&!isLocked?', '+chk.reason:'');
   const stateClass='seedCard'+(isLocked?' locked':(!chk.ok?' blocked':(ctx.S.coins<ctx.seedCost(k)&&!keep?' poor':'')))+(k===ctx.S.currentSeed?' current':'');
   const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
-  const metaHTML=(isLocked?iconHTML('lock',16,true)+'<span>'+c.unlock+' plots</span>'
-     :(keep?'<span class="priceTxt"><s>'+ctx.seedCost(k)+'</s> 0\u2192'+ctx.sellPriceFor(k)+'</span>':iconHTML('coin',12,true)+'<span class="priceTxt">'+ctx.seedCost(k)+'\u2192'+ctx.sellPriceFor(k)+' \u00d7'+c.harvests+'</span>')+
-      (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
-      (!chk.ok&&!isLocked?'<span class="needWord">'+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'channel':'soil')+'</span>':'')+
-      (keep?'<span class="keepsakeBadge">\u00d7'+keep+' free</span>':'')+(!keep&&giftOf(k)?'<span class="giftBadge">\u00d7'+giftOf(k)+' free</span>':''));
+  const metaHTML=(isLocked?iconHTML('lock',16,true)+'<span>'+c.unlock+'</span>'+ctx.svgIcon('grid',13)
+     :(keep?iconHTML('coin',12,true)+'<span class="priceTxt">0</span>':iconHTML('coin',12,true)+'<span class="priceTxt">'+ctx.seedCost(k)+'</span>')+iconHTML('basket',13,true)+'<span class="priceTxt">'+ctx.sellPriceFor(k)+(c.harvests>1?' \u00d7'+c.harvests:'')+'</span>'+(!chk.ok&&!isLocked?ctx.needIcon(c,15):'')+(keep?'<span class="keepsakeBadge">'+ctx.svgIcon('bee',13)+'\u00d7'+keep+'</span>':'')+(!keep&&giftOf(k)?'<span class="giftBadge">'+iconHTML('sakura_sprout',13,true)+'\u00d7'+giftOf(k)+'</span>':''));
   const showDetail=()=>{const d=ctx.picker.querySelector('.seedDetail');if(!d)return;
    ctx.picker.querySelectorAll('.seedCard').forEach((e?: any)=>e.classList.toggle('current',e.dataset.key===k));
    const fav=(ctx.S.favs||[]).includes(k);
@@ -164,22 +161,21 @@ ctx.buildPicker = function buildPicker(){
    const offer=ctx.marketOffer();
    const marketChip=!keep&&offer&&offer.crop===k
     ?'<span class="detailChip">'+iconHTML('coin',20,true)+' '+
-     (offer.kind==='discount'?'Market sale \u00b7 seeds \u221240%'
-      :'Market bonus \u00b7 sells +50%')+'</span>':'';
-   renderSeedDetail(d,{sprite:c.sprite,name:displayName(k),collapsed:detailCollapsed,compactName:c.name.split(' ')[0],
-    priceHTML:keep?'Free seed (normally '+ctx.seedCost(k)+' coins)<br>Sells for '+ctx.sellPriceFor(k)+' per harvest':ctx.priceLine(k),
-    metaHTML:'Ready in '+growLabel(c)+'<span class="detailChips">'+
-     (keep?'<span class="detailChip keepsakeChip">'+iconHTML(c.sprite,20,true)+'\u2192<span style="display:inline-block;filter:hue-rotate(45deg) saturate(1.5)">'+iconHTML(c.sprite,20,true)+'</span> Keepsake \u00d7'+keep+' \u00b7 free \u00b7 new colour</span>':'')+
-     '<span class="detailChip">'+ctx.condIcon(c)+' '+badgeWordFor(c)+' \u00b7 faster here</span>'+
+     (offer.kind==='discount'?'\u221240%':'+50%')+'</span>':'';
+   renderSeedDetail(d,{sprite:c.sprite,name:c.name.split(' ')[0],collapsed:detailCollapsed,compactName:c.name.split(' ')[0],
+    priceHTML:keep?iconHTML('basket',16,true)+' '+ctx.sellPriceFor(k):ctx.priceLine(k),
+    metaHTML:ctx.svgIcon('clock',15)+' '+growLabel(c)+'<span class="detailChips">'+
+     (keep?'<span class="detailChip keepsakeChip">'+ctx.svgIcon('bee',24)+' '+iconHTML(c.sprite,20,true)+'\u2192<span style="display:inline-block;filter:hue-rotate(45deg) saturate(1.5)">'+iconHTML(c.sprite,20,true)+'</span>'+iconHTML('sakura_sprout',20,true)+' Free seeds \u00d7'+keep+' \u00b7 then '+iconHTML('coin',14,true)+ctx.seedCost(k)+'</span>':'')+
+     '<span class="detailChip">'+ctx.condIcon(c)+ctx.svgIcon('clock',14)+'\u2193 +15%</span>'+
      marketChip+
-     ((c.companions||[])[0]?'<span class="detailChip">'+iconHTML(CROPS[c.companions[0]].sprite,20,true)+' +10% with '+CROPS[c.companions[0]].name+'</span>':'')+
-     (animal?'<span class="detailChip">'+iconHTML('animal_'+animal.kind+'_idle',20,true)+' Attracts '+animal.name.toLowerCase()+'</span>':'')+'</span>',
+     ((c.companions||[])[0]?'<span class="detailChip">'+iconHTML(CROPS[c.companions[0]].sprite,20,true)+ctx.svgIcon('clock',14)+'\u2193 +10%</span>':'')+
+     (animal?'<span class="detailChip">'+iconHTML('animal_'+animal.kind+'_idle',20,true)+'</span>':'')+'</span>',
     extraHTML:(needs?'<br>'+needs:'')+
      (isLocked?'<br>'+iconHTML('lock',18,true)+' Unlocks: '+ctx.unlockReason(k).replace(displayName(k)+' \u00b7 ','').replace(CROPS[k].name+' \u00b7 ',''):'')+
      (!chk.ok&&!isLocked?' \u00b7 '+chk.reason:'')+
      (pred.length?'<br>'+pred.map((x?: any)=>'<span style="display:inline-block;vertical-align:-6px;'+(grown.has(x)?'':'filter:grayscale(1);opacity:.45')+'">'+iconHTML(CROPS[x].sprite,26)+'</span>'+(grown.has(x)?'\u2713':'')).join(' '):''),
     favourite:fav,canAct,
-    actionLabel:canAct?(keep?'Plant free seed':cell&&cell.stage==='resting'&&cell.crop!==k?'Replace':'Plant on soil')
+    actionLabel:canAct?(cell&&cell.stage==='resting'&&cell.crop!==k?'Replace':'Plant')
      :plotsShort?c.unlock+' plots to unlock'
      :isLocked?(missingPred?'Grow '+CROPS[missingPred].name:'See unlock')
      :!chk.ok?'Needs '+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'soil by channel':'soil')
@@ -211,7 +207,7 @@ ctx.buildPicker = function buildPicker(){
    if(ctx.S.coins<c.cost&&!keepsakeOf(k)){ctx.toast(c.name+' \u00b7 '+c.cost+' coins','coin');return}
    if(wasCurrent)plantSeed()};
   b=createSeedCard({key:k,sprite:c.sprite,ariaLabel,stateClass,
-   badgeHTML:seedBadgeHTML(c,badgeWordFor(c)),
+   badgeHTML:seedBadgeHTML(c),
    metaHTML},
   {onSelect:selectSeed,
    onDetail:()=>{ctx.picker._suppressClick=Date.now();showDetail()}}).button;
@@ -335,18 +331,14 @@ ctx.buildPicker = function buildPicker(){
    const needs=needsText(c);
    if(!('_animal' in b))b._animal=ctx.attractionForCrop(k)[0]||null;
    const animal=b._animal;
-   const aria=displayName(k)+', '+(c.cost?seedOf(k)+' coins':'free')+', sells '+sellOf(k)+(c.harvests>1?' each, '+c.harvests+' harvests':'')+', ripe '+growLabel(c)+
+   const aria=displayName(k)+', '+(keep?'first seed free, then '+seedOf(k)+' coins':c.cost?seedOf(k)+' coins':'free')+', sells '+sellOf(k)+(c.harvests>1?' each, '+c.harvests+' harvests':'')+', ripe '+growLabel(c)+
     (needs?', '+needs.toLowerCase():'')+', '+COND_SHORT[c.cond].toLowerCase()+(c.harvests>1?', '+c.harvests+' harvests, then rests':'')+
-    (animal?', '+animal.name+' loves it':'')+(keep?', keepsake seed, free, new colour':'')+(giftOf(k)?', free seed waiting':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
+    (animal?', '+animal.name+' loves it':'')+(keep?', free seeds, new colour from a bee':'')+(giftOf(k)?', free seeds waiting':'')+(isLocked?', locked, unlocks at '+chk.reason:'')+
     (!chk.ok&&!isLocked?', '+chk.reason:'');
    if(b.getAttribute('aria-label')!==aria)b.setAttribute('aria-label',aria);
    const bonusHere=cell&&chk.ok&&ctx.conditionMetFor(cell,k);
-   const meta=isLocked?iconHTML('lock',16,true)+'<span>'+c.unlock+' plots</span>'
-    :(keep?'<span class="priceTxt"><s>'+seedOf(k)+'</s> 0\u2192'+sellOf(k)+'</span>':iconHTML('coin',12,true)+'<span class="priceTxt">'+seedOf(k)+'\u2192'+sellOf(k)+' \u00d7'+c.harvests+'</span>')+
-     (bonusHere?'<span style="color:#405535">\u2713</span>':'')+
-     (!chk.ok&&!isLocked?'<span class="needWord">'+(c.needs==='pond'?'pond':c.needs==='paddy'?'paddy':c.needs==='irrigation'?'channel':'soil')+'</span>':'')+
-     (offer&&offer.crop===k?'<span class="marketBadge">'+(offer.kind==='discount'?'sale':'bonus')+'</span>':'')+
-     (keep?'<span class="keepsakeBadge">\u00d7'+keep+' free</span>':'')+(!keep&&giftOf(k)?'<span class="giftBadge">\u00d7'+giftOf(k)+' free</span>':'');
+   const meta=isLocked?iconHTML('lock',16,true)+'<span>'+c.unlock+'</span>'+ctx.svgIcon('grid',13)
+    :(keep?iconHTML('coin',12,true)+'<span class="priceTxt">0</span>':iconHTML('coin',12,true)+'<span class="priceTxt">'+seedOf(k)+'</span>')+iconHTML('basket',13,true)+'<span class="priceTxt">'+sellOf(k)+(c.harvests>1?' \u00d7'+c.harvests:'')+'</span>'+(!chk.ok&&!isLocked?ctx.needIcon(c,15):'')+(offer&&offer.crop===k?'<span class="marketBadge">'+iconHTML('coin',11,true)+(offer.kind==='discount'?'\u221240%':'+50%')+'</span>':'')+(keep?'<span class="keepsakeBadge">'+ctx.svgIcon('bee',13)+'\u00d7'+keep+'</span>':'')+(!keep&&giftOf(k)?'<span class="giftBadge">'+iconHTML('sakura_sprout',13,true)+'\u00d7'+giftOf(k)+'</span>':'');
    const mr=b._mr||(b._mr=b.querySelector('.metaRow'));
    if(mr&&mr._html!==meta){mr._html=meta;mr.innerHTML=meta}});
   setDetailCollapsed(false);
