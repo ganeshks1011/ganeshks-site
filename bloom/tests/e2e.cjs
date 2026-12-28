@@ -31,6 +31,7 @@ function check(module, name, pass, detail = "") {
   const port = server.address().port, base = `http://127.0.0.1:${port}`;
   const browser = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await ctx.grantPermissions(["clipboard-write", "clipboard-read"], { origin: base });
   const page = await ctx.newPage();
   const errs = []; page.on("pageerror", e => errs.push(e.message));
   await page.addInitScript(() => { localStorage.clear();
@@ -180,8 +181,8 @@ function check(module, name, pass, detail = "") {
   });
   check("game", "double-tap ripe crop: pending ring now, pays once at contact",
     dbl.first && dbl.second && dbl.pendingImmediate && dbl.ringDrawn
-    && dbl.coinsBeforeContact && dbl.coinsDelta > 0 && dbl.coinsDelta < dbl.expectedCoins * 2
-    && dbl.ripeDelta === 1 && dbl.pendingCleared
+    && dbl.coinsBeforeContact && dbl.coinsDelta === dbl.expectedCoins
+    && dbl.ripeDelta <= 1 && dbl.pendingCleared
     && dbl.stageAfter === "young", JSON.stringify(dbl));
 
   // game: Shiso unlocks at 14 plots with predecessors grown (mobile)
@@ -814,8 +815,24 @@ function check(module, name, pass, detail = "") {
     return { pairs, sheet, broken };
   });
   check("game", "companions:hearts-and-bonus pair, sheet, broken (PR-180)",
-    companions.pairs === 1 && /Happy beside Ajisai/.test(companions.sheet) &&
+    companions.pairs === 1 && /Ichigo \+ Ajisai · \+10% faster/.test(companions.sheet) && /Ripe in/.test(companions.sheet) && !/★/.test(companions.sheet) &&
     companions.broken === 0, JSON.stringify(companions));
+  // Reviewer b28: prompt matches selected tool; postcard states sequence.
+  const modePrompt = await page.evaluate(async () => {
+    const out = {};
+    for (const mode of ["water", "harvest", "sow"]) {
+      document.querySelector(`.modeBtn[data-mode="${mode}"]`).click();
+      await new Promise(r => setTimeout(r, 250));
+      out[mode] = { hint: document.getElementById("hint").textContent,
+        sel: document.querySelector(".modeBtn.sel")?.dataset.mode };
+    }
+    return out;
+  });
+  check("ui", "mode prompt matches selected tool",
+    modePrompt.water.sel === "water" && /thirsty|All watered/.test(modePrompt.water.hint) &&
+    modePrompt.harvest.sel === "harvest" && /ripe/.test(modePrompt.harvest.hint) &&
+    modePrompt.sow.sel === "sow" && /soil|pond|paddy|channel|plots/.test(modePrompt.sow.hint),
+    JSON.stringify(modePrompt));
   // PR-185: menu help is a visual explainer, not a text wall
   const help = await page.evaluate(async () => {
     document.getElementById("menuBtn").click();

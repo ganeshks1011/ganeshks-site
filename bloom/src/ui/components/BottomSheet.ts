@@ -158,11 +158,17 @@ export class SheetController {
     if (openSheet) modalGuard.close(openSheet);
     // iOS Safari can leave the visual viewport scrolled after a
     // full-height sheet (Help) closes, pushing the HUD off-screen.
-    window.scrollTo(0, 0);
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-    window.dispatchEvent(new Event("resize"));
-    requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    const repin = () => {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      window.dispatchEvent(new Event("resize"));
+    };
+    repin();
+    requestAnimationFrame(repin);
+    // Focus return / visual-viewport settle can re-scroll after the
+    // sheet transition; pin once more when it has finished.
+    window.setTimeout(repin, 360);
     this.onClose();
     return !!openSheet;
   }

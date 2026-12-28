@@ -385,7 +385,7 @@ async function buildCompanions(): Promise<void> {
     }
     app.stage.addChild(label(name, x, 168, 10));
   });
-  app.stage.addChild(label("Ichigo + Ajisai · likes beside", 191, 190, 10));
+  app.stage.addChild(label("Ichigo + Ajisai · +10% faster", 191, 190, 10));
   animate((t) => hearts.forEach((view) => view.tick(t)));
 }
 
@@ -669,8 +669,8 @@ async function boot(): Promise<void> {
   }
   makePixelSprites(TEX);
   spriteMaker = createSpriteMaker(TEX);
+  await buildCompanions(); // early: new-feature section must not bury under plant sheets
   await buildGardenComponents();
-  await buildCompanions();
   await buildStateStrip();
   await buildPlantCategories();
   await buildCharacters();

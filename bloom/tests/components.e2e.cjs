@@ -63,6 +63,20 @@ watchdog.unref();
   check("gallery", "category contact sheets present",
     data.groups.every(g => data.cards.includes("plants-" + g)), data.groups.join(","));
   check("gallery", "no horizontal overflow at 390", data.overflow <= 0, "overflow=" + data.overflow);
+  check("gallery", "companions section early (visible, not buried)",
+    data.cards.indexOf("companions") >= 0 && data.cards.indexOf("companions") < 8,
+    data.cards.join(","));
+  const dockClip = await page.evaluate(() => {
+    const card = document.querySelector('[data-gallery-card="dock"]');
+    const cr = card.getBoundingClientRect();
+    return [...card.querySelectorAll(".modeBtn,.bloom-seed-button,.bloom-bulk-button")]
+      .map(b => { const r = b.getBoundingClientRect();
+        return { t: b.textContent.trim().slice(0, 12), left: r.left - cr.left,
+          right: cr.right - r.right, h: r.height }; });
+  });
+  check("gallery", "dock ModeBelt buttons unclipped at 390",
+    dockClip.every(b => b.left >= -1 && b.right >= -1 && b.h >= 64),
+    JSON.stringify(dockClip));
 
   // All plants x all states alignment audit (actual component views).
   const expected = data.plants.length * data.states.length;

@@ -167,6 +167,7 @@ export interface BloomContext {
   jumpToNextThirsty: (...args: any[]) => any;
   bulkWater: (...args: any[]) => any;
   sowHintText: (...args: any[]) => any;
+  modeHintText: (n?: { sow: number; water: number; harvest: number }) => string;
   jumpToNextSowTarget: (...args: any[]) => any;
   suggestedMode: (...args: any[]) => any;
   syncModeUI: (...args: any[]) => any;

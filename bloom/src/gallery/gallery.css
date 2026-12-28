@@ -25,3 +25,9 @@ canvas{display:block;width:100%;border-radius:12px;background:#8b9a44}
 /* Game stylesheet pins its canvas fixed; gallery canvases flow. */
 #gallery canvas{position:static!important;inset:auto!important;width:100%!important;height:auto!important;touch-action:auto}
 html,body{height:auto!important;overflow:visible!important;background:#8b9a44}
+/* Dock row wraps instead of clipping at 390. */
+.row{max-width:100%}
+.row.dark{padding:12px 10px}
+/* Game stylesheet pins body fixed; gallery must scroll or lower
+   sections (Companion Hearts) are unreachable at 390. */
+html,body{position:static!important;height:auto!important;overflow-y:auto!important}

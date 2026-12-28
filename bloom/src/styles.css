@@ -990,3 +990,24 @@ body:not(.sheet-open) .hud{opacity:1;visibility:visible}
 body.sheet-open #marketBtn{visibility:hidden}
 #picker .groupTab .tabLabel{text-overflow:clip}
 #postcardCanvas{position:static;inset:auto}
+
+/* Reviewer round b20261228-2: postcard contrast, clear demote,
+   seed fade/badges, help Back always reachable. */
+#postcardSheet .bigbtn:disabled,#postcardSheet .ghostbtn:disabled{background:#5d7052;border-color:#405535;color:#fff8e6;opacity:1;box-shadow:none}
+#postcardSheet .rowBtns .ghostbtn:disabled{background:#e8dcc0;color:#5d4a33}
+#plantSheet .rowBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#plantSheet .rowBtns .ghostbtn{flex:1 1 140px}
+#plantSheet #clearPlotBtn{flex:0 1 auto;order:9;border:0;background:transparent;box-shadow:none;min-height:44px;padding:8px 14px;font-size:13px;font-weight:800;color:#8a5a44;text-decoration:underline;text-underline-offset:3px}
+#plantSheet #clearPlotBtn.armed{background:#964732;color:#fff8e6;text-decoration:none;border-radius:14px}
+#picker{position:absolute}
+#picker::after{content:'';position:absolute;left:0;right:0;bottom:0;height:30px;z-index:4;pointer-events:none;background:linear-gradient(to bottom,transparent,#f6e5bd);transition:opacity .15s}
+#picker.at-end::after{opacity:0}
+#picker .seedCard .badgeTL,#picker .seedCard .badgeTR{width:22px;height:22px;top:4px}
+#picker .seedCard .badgeTL{left:4px}#picker .seedCard .badgeTR{right:4px}
+#picker .seedCard.current::after{top:4px;bottom:auto;right:auto;left:50%;transform:translateX(-50%);width:19px;height:19px;font-size:12px;line-height:19px}
+#picker .seedCard{padding-top:12px}
+#picker .seedCard .marketBadge{bottom:26px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.helpBack{position:sticky;bottom:12px;z-index:6;box-shadow:0 4px 14px #0004}
+#picker .seedDetail .detailChips{gap:4px;margin-top:4px}
+#picker .seedDetail .detailChip{min-height:22px;padding:1px 7px;font-size:11px}
+#picker{height:min(86dvh,calc(100dvh - env(safe-area-inset-top) - 12px));max-height:min(86dvh,calc(100dvh - env(safe-area-inset-top) - 12px))}

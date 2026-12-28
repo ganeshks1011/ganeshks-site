@@ -49,3 +49,16 @@
 @media (prefers-reduced-motion: reduce){
   .bloom-toast{transition:none}
 }
+/* Gallery dock: belt buttons carry label+sub like the game dock;
+   54px squares clipped both. Badges stay inside the button. */
+.bloom-mode-belt{gap:8px;flex-wrap:wrap}
+.bloom-mode-belt .modeBtn{flex:0 0 64px;width:64px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:linear-gradient(#5a3a26,#3c2718);color:#fff;overflow:visible}
+.bloom-mode-belt .modeBtn.sel{outline:3px solid #e9b842;outline-offset:-3px;background:linear-gradient(#7a4a21,#54331c)}
+.bloom-mode-belt .badge{top:3px;right:3px;min-width:20px;height:20px;line-height:16px;font-size:11px;padding:0 4px}
+.bloom-mode-belt .pondBadge{top:auto;bottom:3px;right:3px}
+.bloom-seed-button,.bloom-bulk-button{width:64px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#fff;overflow:visible}
+.bloom-seed-button .costBadge{right:3px;bottom:3px}
+.bloom-bulk-button .bulkAll{right:3px;bottom:3px}
+.bloom-mode-belt .modeIcon{height:28px;display:flex;align-items:center;justify-content:center;line-height:0}
+.bloom-mode-belt .pondBadge{left:3px;right:auto}
+.bloom-mode-belt .pondBadge{top:3px;bottom:auto;left:3px;right:auto}

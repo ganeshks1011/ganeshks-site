@@ -92,6 +92,10 @@ ctx.jumpToNextSowTarget = function jumpToNextSowTarget(){
  const kind=cellType(cell)==='pond'?'Empty pond':cellType(cell)==='paddy'?'Empty rice paddy':'Empty soil';
  ctx.hint(kind+' \u00b7 tap to plant');
  ctx.pluck(659);ctx.buzz(8);ctx.draw();return cell};
+ctx.modeHintText = function modeHintText(n?: { sow: number; water: number; harvest: number }){const counts=n||ctx.modeCounts();
+ if(ctx.boyMode==='water')return counts.water?'Tap thirsty crop \u00b7 '+counts.water:'All watered';
+ if(ctx.boyMode==='harvest')return counts.harvest?'Tap ripe crop \u00b7 '+counts.harvest:'Nothing ripe yet';
+ return ctx.sowHintText()};
 ctx.suggestedMode = function suggestedMode(n?: any){n=n||ctx.modeCounts();
  return n.harvest?'harvest':n.sow?'sow':n.water?'water':'sow'};
 ctx.syncModeUI = function syncModeUI(n?: any){n=n||ctx.modeCounts();const sug=ctx.suggestedMode(n);
@@ -135,10 +139,11 @@ ctx.showLevel = function showLevel(){ctx.syncLevelBtn();const L=ctx.levelSeals()
  ctx.openSheet('levelSheet');track('level_view',{level:L.lv})};
 ctx.syncHUD = function syncHUD(){ctx.syncLevelBtn();const mc=ctx.modeCounts(),ich=ctx.ripeIchigo().length;
  {const h=(document.getElementById('hint') as any);const t=h?h.textContent:'';
-  if(/^Tap thirsty crop/.test(t)||/^Thirsty .*tap droplet/.test(t)){
-   const next=mc.water?'Tap thirsty crop \u00b7 '+mc.water:'All watered';
-   if(t!==next)ctx.hint(next)}
-  else if(t==='All watered'&&mc.water)ctx.hint('Tap thirsty crop \u00b7 '+mc.water)}
+  // Generic mode prompts always match the selected tool + counts;
+  // specific prompts (Thirsty X, Empty soil \u00b7 tap to plant) stay.
+  if(/^(Tap thirsty crop|Tap ripe crop|Tap empty soil|Tap the pond|Tap the rice paddy|Tap soil by the channel|All watered|Nothing ripe yet|No empty plots|Empty pond \u00b7 tap it|Empty soil \u00b7 pick)/.test(t)){
+   const next=ctx.modeHintText(mc);
+   if(t!==next)ctx.hint(next)}}
  const sig=[ctx.S.coins,mc.harvest,ctx.S.cells.length,ctx.price(),ctx.S.goal.sold,ctx.S.goal.bought,ctx.S.goal.planted,ctx.S.goal.tier,ich,ctx.armedSeed,ctx.boyMode,mc.sow,mc.water,window.__festivalActive?1:0].join('|');if(sig===ctx.hudSig)return;ctx.hudSig=sig;ctx.syncRequestBadge();
  if(!ctx.boyModeManual){const sug=ctx.suggestedMode(mc);
   if(sug!==ctx.boyMode){ctx.boyMode=sug;try{if(ctx.boy&&!ctx.boy.actionKind)ctx.drawBoyTool(ctx.boyMode==='sow'?'plant':ctx.boyMode,ctx.S.currentSeed)}catch(e: any){}}}

@@ -27,7 +27,7 @@ import { nibbleLevel as nibbleLevel__raw, nibbleCut as nibbleCut__raw } from "..
 const nibbleLevel: any = nibbleLevel__raw;
 const nibbleCut: any = nibbleCut__raw;
 import { track as track__raw } from "../systems/analytics";
-import { companionNeighbours } from "../systems";
+import { companionNeighbours, COMPANION_BONUS_PER_NEIGHBOUR } from "../systems";
 const track: any = track__raw;
 
 export function registerPlantSheet(ctx: BloomContext): void {
@@ -44,16 +44,23 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
  const bb=ctx.bonusBreakdown(cell),value=ctx.sellValue(cell);
  const remain=Math.max(0,(cell.ripeAt||Date.now())-Date.now());
  const chips: any=[];
- if(cell.stage!=='resting'&&cell.stage!=='ripe')chips.push(['sakura_sprout',fmtCountdown(remain,cell.ripeAt),0]);
+ if(cell.stage!=='resting'&&cell.stage!=='ripe'){const when=fmtCountdown(remain,cell.ripeAt);
+  chips.push(['sakura_sprout',when==='now'?'Ripe now':'Ripe '+when,0])}
  if(isPerennial(cell.crop)&&cell.stage!=='resting')chips.push(['basket',
   'Harvests '+'\u25cf'.repeat(harvestsLeft(cell))+
   '\u25cb'.repeat(Math.max(0,c.harvests-harvestsLeft(cell)))+
   ' '+harvestsLeft(cell)+' of '+c.harvests+' left',harvestsLeft(cell)>0?1:0]);
- chips.push(['coin','Sells '+value+(value>c.sell?' \u2605':'')+(isPerennial(cell.crop)?' each harvest':''),0]);
- {const o=ctx.marketOffer();if(o&&o.crop===cell.crop)chips.push(['coin',(o.kind==='discount'?'\u2193':'\u2191'),1])}
+ chips.push(['coin','Sells '+value+(isPerennial(cell.crop)?' each harvest':'')+(value>c.sell?' \u00b7 bonus price':''),value>c.sell?1:0]);
+ {const o=ctx.marketOffer();if(o&&o.crop===cell.crop)chips.push(['coin',o.kind==='discount'?'Market: seeds cheaper':'Market: sells for more',1])}
  {const mates=companionNeighbours(cell,ctx.S.cells,CROPS);
-  const mateKey=mates[0]?.crop||(c.companions||[])[0];
-  if(mateKey)chips.push([CROPS[mateKey].sprite,(mates.length?'Happy beside ':'Likes beside ')+CROPS[mateKey].name+' \u00b7 grows faster'+(mates.length?' \u2713':''),mates.length?1:0])}
+  const mateKeys=[...new Set(mates.map((m)=>m.crop as string))];
+  const pct=Math.round(COMPANION_BONUS_PER_NEIGHBOUR*Math.min(2,mates.length)*100);
+  if(mates.length)chips.push([CROPS[mateKeys[0]].sprite,
+   c.name+' + '+mateKeys.map((k)=>CROPS[k].name).join(' + ')+
+   ' \u00b7 +'+pct+'% faster \u2713',1]);
+  else if((c.companions||[])[0]){const mateKey=c.companions[0];
+   chips.push([CROPS[mateKey].sprite,'Likes beside '+CROPS[mateKey].name+
+    ' \u00b7 +'+Math.round(COMPANION_BONUS_PER_NEIGHBOUR*100)+'% faster',0])}}
  chips.push([ctx.conditionMet(cell)?'flowers':'sakura_sprout',
   COND_SHORT[c.cond]+(ctx.conditionMet(cell)?' \u2713 +15%':''),ctx.conditionMet(cell)?1:0]);
  if(bb.total)chips.push(['coin',bb.parts.length===1
@@ -79,8 +86,7 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
   if(sheetEl.getAttribute('aria-label')!==label)sheetEl.setAttribute('aria-label',label)}
  const pill=(document.getElementById('plantStatus') as any);
  if(cell.watered&&cell.stage!=='ripe'){pill.style.display='flex';
-  const pillHTML=iconHTML('droplet',18,true)+' Watered'+
-   (cell.wateredAt?' \u00b7 '+new Date(cell.wateredAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'');
+  const pillHTML=iconHTML('droplet',18,true)+' Watered \u2713 \u00b7 ripe sooner';
   if(pill.innerHTML!==pillHTML)pill.innerHTML=pillHTML}
  else pill.style.display='none';
  (document.getElementById('growFill') as any).style.width=Math.round(ctx.growthProgress(cell)*100)+'%';
@@ -104,10 +110,11 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
  const clearBtn=(document.getElementById('clearPlotBtn') as any);
  const typeName=({soil:'soil',pond:'pond',paddy:'paddy',irrigation:'channel'} as any)[cellType(cell)];
  clearBtn.style.display=cell.crop?'':'none';
+ clearBtn.classList.toggle('armed',clearBtn.dataset.armed==='1');
  if(clearBtn.dataset.armed!=='1')clearBtn.textContent='Clear '+typeName;
  clearBtn.setAttribute('aria-label','Clear this '+typeName+' plot');
  clearBtn.onclick=()=>{
-  if(clearBtn.dataset.armed!=='1'){clearBtn.dataset.armed='1';
+  if(clearBtn.dataset.armed!=='1'){clearBtn.dataset.armed='1';clearBtn.classList.add('armed');
    clearBtn.textContent='Clear plot? Tap again';
    setTimeout(()=>{delete clearBtn.dataset.armed;
     if(ctx.plantSheetCell===cell)ctx.renderPlantSheet()},4000);return}

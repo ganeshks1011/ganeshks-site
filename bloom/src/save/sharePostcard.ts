@@ -28,7 +28,7 @@ ctx.loadQrCode = function loadQrCode(){
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise((resolve?: any,reject?: any)=>{
   const sc=(document.createElement('script') as any);
-  sc.src='qr.js?v=b20261228-1';sc.async=true;
+  sc.src='qr.js?v=b20261228-2';sc.async=true;
   sc.onload=()=>{if(window.qrcode)resolve(window.qrcode);
    else{ctx.qrLoadPromise=null;sc.remove();reject(new Error('QR unavailable'))}};
   sc.onerror=()=>{ctx.qrLoadPromise=null;sc.remove();
@@ -53,7 +53,8 @@ ctx.postcard = function postcard(){
  const seq=++postcardSeq;
  const name=ctx.gardenName(),url=ctx.visitLink(),cv2=(document.createElement('canvas') as any);
  const prevObjectUrl=ctx.postcardState?ctx.postcardState.objectUrl:null;
- ctx.postcardState={blob:null,objectUrl:null,visitUrl:url,name,qrModules:0,scene:null};
+ ctx.postcardState={blob:null,objectUrl:null,visitUrl:url,name,qrModules:0,scene:null,copied:false,making:true};
+ const copyBtn0=document.getElementById('postcardCopyBtn');if(copyBtn0)copyBtn0.textContent='Copy garden link';
  cv2.width=1080;cv2.height=1350;const g=cv2.getContext('2d');
  g.fillStyle='#849b49';g.fillRect(0,0,1080,1350);
  const finish=(failed?: any)=>{ // show the drawn canvas at once; PNG encode can take
@@ -65,13 +66,17 @@ ctx.postcard = function postcard(){
    img.style.display='none';img.parentNode.insertBefore(cv2,img);
    (document.getElementById('postcardTitle') as any).textContent='Postcard';
    (document.getElementById('postcardLinkText') as any).textContent=failed?
-    'Postcard failed. Share the visit link instead.':name+' \u00b7 Scan to visit';
+    'Postcard failed. Share the visit link instead.':
+    ctx.postcardState&&ctx.postcardState.copied?
+    '\u2713 Link copied \u00b7 image still making\u2026':
+    'Making postcard image\u2026 link is ready to copy';
   const shareBtn=(document.getElementById('postcardShareBtn') as any),
    dlBtn=(document.getElementById('postcardDownloadBtn') as any);
   if(failed){shareBtn.disabled=false;dlBtn.disabled=true;
    shareBtn.textContent='Share link';dlBtn.textContent='No image'}
   else{shareBtn.disabled=true;dlBtn.disabled=true;
    shareBtn.textContent='Making\u2026';dlBtn.textContent='Making\u2026'} // until the PNG blob lands
+   if(failed&&ctx.postcardState)ctx.postcardState.making=false;
    ctx.openSheet('postcardSheet');
    trackSafely('postcard_preview',{qr:!!(ctx.postcardState&&ctx.postcardState.qrModules),
     qr_modules:ctx.postcardState?ctx.postcardState.qrModules||0:0,url_length:url.length});
@@ -79,11 +84,16 @@ ctx.postcard = function postcard(){
    cv2.toBlob((b?: any)=>{if(seq!==postcardSeq)return;
     if(!b){shareBtn.disabled=false;dlBtn.disabled=true;
      shareBtn.textContent='Share link';dlBtn.textContent='No image';
+     if(ctx.postcardState)ctx.postcardState.making=false;
      (document.getElementById('postcardLinkText') as any).textContent=
+      ctx.postcardState&&ctx.postcardState.copied?
+      '\u2713 Link copied \u00b7 image failed, share the link':
       'Postcard failed. Share the visit link instead.';return}
     if(prevObjectUrl)URL.revokeObjectURL(prevObjectUrl);
     const objectUrl=URL.createObjectURL(b);
-    ctx.postcardState={blob:b,objectUrl,visitUrl:url,name,qrModules:ctx.postcardState?ctx.postcardState.qrModules:0,scene:ctx.postcardState?ctx.postcardState.scene:null};
+    const wasCopied=!!(ctx.postcardState&&ctx.postcardState.copied);
+    ctx.postcardState={blob:b,objectUrl,visitUrl:url,name,qrModules:ctx.postcardState?ctx.postcardState.qrModules:0,scene:ctx.postcardState?ctx.postcardState.scene:null,copied:wasCopied,making:false};
+    document.getElementById('postcardLinkText')!.textContent=wasCopied?'\u2713 Link copied \u00b7 image ready':name+' \u00b7 Scan to visit';
     shareBtn.disabled=false;dlBtn.disabled=false;shareBtn.textContent='Share image';dlBtn.textContent='Save image';
     img.src=objectUrl;img.style.display='';cv2.remove()},'image/png')};
  const drawCard=()=>{
@@ -228,7 +238,7 @@ ctx.postcard = function postcard(){
   g.beginPath();g.roundRect(724,1032,292,292,18);g.fill();g.stroke();
   let qrInfo: any=null;
   try{qrInfo=ctx.drawQrCode(g,url,736,1044,268)}catch(e: any){}
-  ctx.postcardState={qrModules:qrInfo?qrInfo.modules:0,visitUrl:url,name,
+  ctx.postcardState={...ctx.postcardState,qrModules:qrInfo?qrInfo.modules:0,visitUrl:url,name,
    scene:{scale:+scale.toFixed(3),plots:ctx.S.cells.length,decor:decor.length,
     animals:present.map((a?: any)=>a.cfg.kind),boy:true}};
   if(!qrInfo){g.fillStyle='#263b2c';g.textAlign='center';
@@ -270,10 +280,16 @@ ctx.postcardState = null;
  let copied=false;
  try{await navigator.clipboard.writeText(ctx.postcardState.visitUrl);copied=true}catch{
   const ta=document.createElement('textarea');ta.value=ctx.postcardState.visitUrl;
-  ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);
-  ta.select();try{copied=document.execCommand('copy')}catch{copied=false}ta.remove()}
+  ta.readOnly=true;ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';
+  (btn.closest('.sheet')||document.body).appendChild(ta);ta.focus({preventScroll:true});
+  ta.select();ta.setSelectionRange(0,ta.value.length);
+  try{copied=document.execCommand('copy')}catch{copied=false}ta.remove();
+  btn.focus({preventScroll:true})}
+ ctx.postcardState.copied=copied;
  btn.textContent=copied?'\u2713 Link copied':'Copy garden link';
- note.textContent=copied?'\u2713 Visit link copied \u00b7 '+ctx.postcardState.name:
+ note.textContent=copied?(ctx.postcardState.making?
+   '\u2713 Link copied \u00b7 image still making\u2026':
+   '\u2713 Visit link copied \u00b7 '+ctx.postcardState.name):
   'Couldn\u2019t copy the link \u00b7 tap Copy garden link again'};
   return { destroy: () => ctx.destroyListeners("save/sharePostcard") };
 }

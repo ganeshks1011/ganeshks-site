@@ -94,6 +94,8 @@ ctx.buildPicker = function buildPicker(){
    '<div class="seedDetail" role="status"></div><div class="pickerMsg" role="status"></div>';
  ctx.picker.querySelector('.pickerClose').onclick=(ev?: any)=>{ev.stopPropagation();ctx.hidePicker();ctx.draw()};
  const grid=createSeedTray({label:'Seeds'}).grid;ctx.picker.appendChild(grid);
+ grid.addEventListener('scroll',()=>{ctx.picker.classList.toggle('at-end',
+  grid.scrollTop+grid.clientHeight>=grid.scrollHeight-24)},{passive:true});
  const msg=ctx.picker.querySelector('.pickerMsg');
  const rank=(k?: any)=>cell?(ctx.canPlant(cell,k).ok?0:1):(CROPS[k].needs?1:0);
  let forYou=[...new Set([ctx.S.currentSeed,ctx.featuredCrop(),...(ctx.S.favs||[]),...(ctx.S.recent||[]),
@@ -133,6 +135,7 @@ ctx.buildPicker = function buildPicker(){
    const pred=isLocked?ctx.predecessors(k):[],grown=ctx.grownSet();
    renderSeedDetail(d,{sprite:c.sprite,name:displayName(k),priceHTML:ctx.priceLine(k),
     metaHTML:'Ready in '+growLabel(c)+'<span class="detailChips"><span class="detailChip">'+ctx.condIcon(c)+' '+COND_SHORT[c.cond]+' \u00b7 faster there</span>'+
+     ((c.companions||[])[0]?'<span class="detailChip">'+iconHTML(CROPS[c.companions[0]].sprite,20,true)+' '+c.name+' + '+CROPS[c.companions[0]].name+' \u00b7 +10% faster</span>':'')+
      (animal?'<span class="detailChip">'+iconHTML('animal_'+animal.kind+'_idle',20,true)+' Attracts '+animal.name.toLowerCase()+'</span>':'')+'</span>',
     extraHTML:(needs?'<br>'+needs:'')+
      (isLocked?'<br>'+iconHTML('lock',18,true)+' Unlocks: '+ctx.unlockReason(k).replace(displayName(k)+' \u00b7 ','').replace(CROPS[k].name+' \u00b7 ',''):'')+
@@ -211,7 +214,7 @@ ctx.buildPicker = function buildPicker(){
   const det=ctx.picker.querySelector('.seedDetail');
   if(det){det.style.display=shown?'':'none';
    if(shown)det.removeAttribute('aria-hidden');else det.setAttribute('aria-hidden','true')}
-  if(expanded)grid.scrollTop=0};
+  if(expanded){grid.scrollTop=0;ctx.picker.classList.remove('at-end')}};
  const tabsEl=ctx.picker.querySelector('.groupTabs');
  if(tabsEl)ctx.listen(tabsEl, 'keydown',(ev?: any)=>{
   if(!['ArrowRight','ArrowLeft','Home','End'].includes(ev.key))return;

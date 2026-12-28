@@ -121,7 +121,7 @@ ctx.sheetController = new SheetController(ctx.sheetEls,
  (id?: any)=>trackScreen(id.replace('Sheet','')),
  ()=>{ctx.selected=null;trackScreen('garden');
   if(window.__plantTimer){clearInterval(window.__plantTimer);window.__plantTimer=null}
-  try{window.scrollTo(0,0);(document.activeElement as HTMLElement)?.blur?.();ctx.resize();requestAnimationFrame(()=>{window.scrollTo(0,0);(document.activeElement as HTMLElement)?.blur?.();ctx.resize();ctx.draw()});if(ctx.S.cells.length<=18)ctx.frameGarden(false);ctx.draw()}catch(e: any){}});
+  try{window.scrollTo(0,0);ctx.resize();requestAnimationFrame(()=>{window.scrollTo(0,0);ctx.resize();ctx.draw()});if(ctx.S.cells.length<=18)ctx.frameGarden(false);ctx.draw()}catch(e: any){}});
 // Note the tapped control before its click handler opens a dialog,
 // so focus can return to it even when touch never focused it.
 ctx.listen(document, 'click',(e?: any)=>{
@@ -154,6 +154,7 @@ ctx.listen(document, 'keydown',(e?: any)=>{
   const anyVisible=targets.some((cell?: any)=>{const c=cellCentre(cell),sp=ctx.toScreen(c[0],c[1]);
    return sp[0]>40&&sp[0]<ctx.VW-40&&sp[1]>110&&sp[1]<ctx.VH-170});
   if(targets.length&&!anyVisible)ctx.jumpToNextSowTarget()}
+ if(b.dataset.mode==='harvest'){ctx.hint(ctx.modeHintText())}
  if(b.dataset.mode==='water'){ctx.waterFocusKey=null;
   const targets=ctx.thirstyTargets();
   ctx.hint(targets.length?'Tap thirsty crop \u00b7 '+targets.length:'All watered');
@@ -201,7 +202,7 @@ ctx.listen(window, 'appinstalled',()=>track('install',{}));
  if(help){ctx.listen(help,'scroll',syncChevron,{passive:true});
   new MutationObserver(syncChevron).observe(help,{attributes:true,attributeFilter:['class']});
   requestAnimationFrame(syncChevron)}}
-(document.getElementById('postcardBtn') as any).onclick=()=>{ctx.toast('Making postcard','sakura_tree');ctx.postcard()};
+(document.getElementById('postcardBtn') as any).onclick=()=>{ctx.postcard()}; // sheet itself shows Making state
 (document.getElementById('giftBtn') as any).onclick=()=>{track('share',{kind:'gift'});const k=ctx.S.currentSeed||'ichigo';
  (document.getElementById('menuNote') as any).textContent='';
  ctx.shareText(ctx.gardenName()+' gift','A free '+displayName(k)+' seed from '+ctx.gardenName(),ctx.shareLink('#gift='+k+'.'+ctx.nonce()+'.'+textToB64Url(ctx.gardenName())),'Gift link copied')};
