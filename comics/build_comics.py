@@ -23,6 +23,8 @@ from comic_data import COMICS as ALL_COMICS  # noqa: E402
 REMOVED_SLUGS = [
     "memory", "housework", "final-round", "protein",
     "five-stars", "unverified", "until-friday",
+    "how-i-build-websites-now", "just-one-more-feature",
+    "demo-day", "probably-dave",
 ]
 COMICS = [c for c in ALL_COMICS if c["slug"] not in REMOVED_SLUGS]
 
