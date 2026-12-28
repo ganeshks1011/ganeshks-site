@@ -57,7 +57,7 @@
   document.querySelectorAll('[data-random]').forEach(function (link) {
     link.addEventListener('click', function (event) {
       var list = JSON.parse(link.getAttribute('data-random'));
-      var here = window.location.pathname.split('/').pop();
+      var here = window.location.pathname.split('/').pop().replace(/\.html$/, '');
       var choices = list.filter(function (slug) { return slug !== here; });
       if (!choices.length) return;
       event.preventDefault();
