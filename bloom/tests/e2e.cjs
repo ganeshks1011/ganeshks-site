@@ -1199,7 +1199,7 @@ function check(module, name, pass, detail = "") {
     await new Promise(r => setTimeout(r, 300));
     const sheet = document.getElementById("petSheet");
     const open = sheet.classList.contains("open");
-    const intro = document.getElementById("petIntro").style.display !== "none"
+    const intro = document.getElementById("petSheet").classList.contains("petIntroPulse")
       || localStorage.getItem("bloom-pet-intro-seen") === "1";
     const input = document.getElementById("petName");
     input.value = "Mochi";

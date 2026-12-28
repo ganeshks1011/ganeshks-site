@@ -1218,3 +1218,20 @@ body.sheet-open .hud{visibility:hidden;opacity:0;pointer-events:none!important}
 #petSheet .petHead{flex-direction:row}
 #petSheet .xbtn{margin-left:auto;order:2}
 #petHearts{order:1}
+/* Pet reviewer P0/P1 (b14): no arrow strip, fixed 76px actions */
+#petSheet{max-height:none;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.petHero{width:196px;height:140px}
+.petActions{gap:12px;margin-top:14px}
+.petBtn{width:76px;height:76px}
+.petBtn svg{width:36px;height:36px}
+.petBtn.on{box-shadow:inset 0 0 0 3px #9e3a5c}
+.petNameWrap{width:252px}
+#petName{height:52px;font-size:20px}
+.petPencil{color:#35241f;font-size:20px;right:16px}
+#petHearts{min-width:64px;box-sizing:border-box}
+#petSheet .xbtn{width:44px;height:44px}
+@keyframes petPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.petIntroPulse .petBtn{animation:petPulse .45s ease}
+.petIntroPulse #petFeedBtn{animation-delay:.57s}
+.petIntroPulse #petFollowBtn{animation-delay:1.14s}
+@media (prefers-reduced-motion:reduce){.petIntroPulse .petBtn{animation:none}}

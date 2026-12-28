@@ -2,7 +2,7 @@
 // animal for an icon-only sheet — name, pet, feed, follow.
 // First open shows one intro card; after that icons only.
 import type { BloomContext, BloomModule } from "../app/index";
-import { ANIMALS, PIXEL_MAPS } from "../characters/index";
+import { ANIMALS } from "../characters/index";
 import type { AnimalKind } from "../characters/index";
 import { iconHTML } from "../assets/index";
 import {
@@ -35,40 +35,47 @@ export function registerPets(ctx: BloomContext): void {
     const hearts = document.getElementById("petHearts");
     const feed = document.getElementById("petFeedBtn") as HTMLButtonElement | null;
     const follow = document.getElementById("petFollowBtn") as HTMLButtonElement | null;
-    const intro = document.getElementById("petIntro");
-    if (!hero || !name || !hearts || !feed || !follow || !intro) return;
+    if (!hero || !name || !hearts || !feed || !follow) return;
     if (current === "dog") {
-      // Dog is a pixel-map sprite (frame -1), so iconHTML is empty.
-      const map = PIXEL_MAPS.dog_idle;
-      const rects = map.rows.flatMap((row, y) => [...row].map((ch, x) =>
-        map.pal[ch]
-          ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${map.pal[ch]}"/>`
-          : "")).join("");
-      hero.innerHTML = `<svg width="132" height="66" viewBox="0 0 ${map.rows[0].length} ${map.rows.length}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+      // Front-facing hero dog, same cute style as visiting animals.
+      hero.innerHTML = `<svg width="124" height="124" viewBox="0 0 100 100" aria-hidden="true">
+        <ellipse cx="22" cy="38" rx="13" ry="24" fill="#8a5a33" transform="rotate(14 22 38)"/>
+        <ellipse cx="78" cy="38" rx="13" ry="24" fill="#8a5a33" transform="rotate(-14 78 38)"/>
+        <ellipse cx="50" cy="46" rx="31" ry="29" fill="#c98d54"/>
+        <ellipse cx="50" cy="60" rx="17" ry="13" fill="#f2ddba"/>
+        <circle cx="38" cy="42" r="4.6" fill="#2b1c12"/><circle cx="62" cy="42" r="4.6" fill="#2b1c12"/>
+        <circle cx="39.6" cy="40.4" r="1.5" fill="#fff"/><circle cx="63.6" cy="40.4" r="1.5" fill="#fff"/>
+        <ellipse cx="50" cy="55" rx="6" ry="4.4" fill="#2b1c12"/>
+        <path d="M50 59v4M50 63c-2 3-7 3-9 0M50 63c2 3 7 3 9 0" stroke="#2b1c12" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="29" cy="54" rx="6" ry="4" fill="#f0a8b8" opacity=".75"/>
+        <ellipse cx="71" cy="54" rx="6" ry="4" fill="#f0a8b8" opacity=".75"/>
+        <path d="M28 76h44l-4 8H32z" fill="#c7507a"/><circle cx="50" cy="86" r="5" fill="#f4c542"/>
+        <ellipse cx="34" cy="94" rx="9" ry="5" fill="#c98d54"/><ellipse cx="66" cy="94" rx="9" ry="5" fill="#c98d54"/>
+      </svg>`;
     } else {
       hero.innerHTML = iconHTML(`animal_${current}_idle`,
-        current === "deer" ? 104 : 96, true);
+        current === "deer" ? 120 : 112, true);
     }
     if (document.activeElement !== name) name.value = rec.petName ?? "";
     name.placeholder = cfg.name;
-    name.setAttribute("aria-label", `Name your ${cfg.name.toLowerCase()}`);
-    hearts.textContent = `♥ ${rec.hearts ?? 0}`;
+    name.setAttribute("aria-label", `Rename ${displayName(current)}`);
+    hearts.textContent = rec.hearts ? `♥ ${rec.hearts}` : "♡";
     hearts.setAttribute("aria-label", `${rec.hearts ?? 0} hearts`);
     const fed = !canFeed(rec, Date.now());
     feed.disabled = fed;
     feed.classList.toggle("done", fed);
-    feed.setAttribute("aria-label", fed
-      ? `${displayName(current)} already had a treat today`
-      : `Feed ${displayName(current)} a treat`);
+feed.setAttribute("aria-label", `Feed ${displayName(current)}`);
     const following = !!rec.following;
     follow.classList.toggle("on", following);
     follow.setAttribute("aria-pressed", String(following));
     follow.setAttribute("aria-label", following
-      ? `${displayName(current)} follows you. Tap to stop`
-      : `Ask ${displayName(current)} to follow you`);
+      ? `Stop following ${displayName(current)}`
+      : `Follow ${displayName(current)}`);
+    const pet = document.getElementById("petPetBtn");
+    pet?.setAttribute("aria-label", `Pet ${displayName(current)}`);
     let seen = false;
     try { seen = localStorage.getItem(INTRO_KEY) === "1"; } catch { /* private mode */ }
-    intro.style.display = seen ? "none" : "";
+    document.getElementById("petSheet")?.classList.toggle("petIntroPulse", !seen);
   };
 
   const celebrate = (amount: number): void => {
@@ -162,6 +169,7 @@ class PetsController extends ControllerBase {
     const name = document.getElementById("petName");
     if (name) {
       ctx.listen(name, "change", () => ctx.petAction("name"));
+      ctx.listen(name, "focus", () => (name as HTMLInputElement).select());
       ctx.listen(name, "keydown", (e: KeyboardEvent) => {
         if (e.key === "Enter") (name as HTMLInputElement).blur();
       });
