@@ -59,6 +59,7 @@ export class Puffer3D {
   private readonly dummy = new THREE.Object3D();
   private readonly tint = new THREE.Color();
   private sculpted: THREE.Group | null = null;
+  private readonly causticTime = { value: 0 };
 
   constructor() {
     const skin = skinTexture();
@@ -194,6 +195,7 @@ export class Puffer3D {
         base * lerp(0.82, 1, eased),
       );
       this.sculpted.rotation.y = Math.PI / 2 - 0.3 + Math.sin(time * 2.4) * 0.06;
+      this.causticTime.value = time;
     }
     this.outline.scale.set(rx, ry, rz);
     tintFor(s, this.tint);
@@ -271,6 +273,20 @@ export class Puffer3D {
           mat.emissive = new THREE.Color(0x2a4a52);
           mat.emissiveIntensity = 0.35;
           mat.vertexColors = true;
+          mat.onBeforeCompile = (shader) => {
+            shader.uniforms.uTime = this.causticTime;
+            shader.vertexShader = shader.vertexShader
+              .replace("#include <common>", "#include <common>\nvarying vec3 vWPos; varying vec3 vWNormal;")
+              .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWNormal = normalize(mat3(modelMatrix) * objectNormal);");
+            shader.fragmentShader = shader.fragmentShader
+              .replace("#include <common>", "#include <common>\nuniform float uTime; varying vec3 vWPos; varying vec3 vWNormal;")
+              .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+                float ca = sin(vWPos.x * 0.11 + uTime * 1.7) * sin(vWPos.y * 0.13 - uTime * 1.3);
+                ca = pow(max(ca, 0.0), 3.0);
+                float rim = pow(1.0 - abs(normalize(vWNormal).z), 2.0);
+                totalEmissiveRadiance += vec3(0.45, 0.75, 0.8) * ca * 0.35;
+                totalEmissiveRadiance += vec3(0.2, 0.55, 0.65) * rim * 0.28;`);
+          };
           mat.needsUpdate = true;
         }
       });
