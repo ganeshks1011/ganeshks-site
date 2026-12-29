@@ -31,15 +31,17 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
 
     ctx.font = font("700", Math.min(18, layout.w * 0.045 + 4));
     ctx.fillStyle = COLORS.textSoft;
-    ctx.fillText("Hold: inhale, puff, rise.", cx, layout.h * 0.2 + 38);
-    ctx.fillText("Release: exhale, sink.", cx, layout.h * 0.2 + 62);
+    ctx.fillText("Hold to rise. Release to sink.", cx, layout.h * 0.2 + 40);
     ctx.fillStyle = COLORS.gem;
-    ctx.fillText("Puffed up scores. Puffed up pops.", cx, layout.h * 0.2 + 92);
+    ctx.fillText("Puffed up scores. Puffed up pops.", cx, layout.h * 0.2 + 68);
 
     if (snapshot.beatTarget !== null) {
-      ctx.fillStyle = COLORS.gem;
-      ctx.font = font("900", 20);
-      ctx.fillText(`BEAT ${snapshot.beatTarget}`, cx, layout.h * 0.2 + 126);
+      const beatText = `BEAT ${snapshot.beatTarget}`;
+      ctx.font = font("900", 15);
+      const beatW = ctx.measureText(beatText).width + 34;
+      glassPanel(ctx, cx - beatW / 2, layout.h * 0.2 + 86, beatW, 32, 16, "110, 78, 8");
+      ctx.fillStyle = COLORS.white;
+      ctx.fillText(beatText, cx, layout.h * 0.2 + 107);
     }
 
     const pulse = 1 + Math.sin(snapshot.time * 5) * 0.07;
@@ -77,7 +79,7 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
     ctx.scale(cardScale, cardScale);
     ctx.translate(-layout.w / 2, -(y + cardH / 2));
     ctx.save();
-    glassPanel(ctx, x, y, cardW, cardH, 28);
+    glassPanel(ctx, x, y, cardW, cardH, 28, "5, 38, 56");
 
     const cx = layout.w / 2;
     ctx.textAlign = "center";
@@ -120,7 +122,7 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
       glassPanel(ctx, x + 20 + col * colW, y + 190 + row * 58, colW - 8, 52, 14);
       const sx = x + 24 + col * colW + colW / 2 - 4;
       const sy = y + 210 + row * 58;
-      ctx.fillStyle = COLORS.textGhost;
+      ctx.fillStyle = "rgba(255,255,255,0.78)";
       ctx.font = font("700", 12);
       ctx.fillText(label.toUpperCase(), sx, sy);
       ctx.fillStyle = COLORS.white;
@@ -162,9 +164,10 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
       buttonY + 34,
     );
 
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = font("700", 15);
-    ctx.fillText("Tap elsewhere to retry", cx, y + cardH - 16);
+    glassPanel(ctx, cx - 86, y + cardH - 38, 172, 30, 15);
+    ctx.fillStyle = COLORS.white;
+    ctx.font = font("800", 14);
+    ctx.fillText("Tap elsewhere to retry", cx, y + cardH - 18);
     ctx.restore();
     ctx.restore();
   }

@@ -4,6 +4,7 @@ import type { ReefMaterials } from "./textures";
 import {
   causticsTexture,
   hash,
+  reefBackdropTexture,
   rockGeometry,
   seededRandom,
   surfaceTexture,
@@ -140,6 +141,8 @@ export class Environment {
   private readonly kelpDark: THREE.MeshLambertMaterial;
   private chunks: Chunk[] = [];
   private readonly floor: THREE.Mesh;
+  private readonly backdropFar: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private readonly backdropMid: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly caustics: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private readonly surface: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly rays: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] = [];
@@ -160,6 +163,29 @@ export class Environment {
     this.materials = materials;
     this.kelp = kelpMaterial(materials.seaweed);
     this.kelpDark = kelpMaterial(materials.seaweedDark);
+
+    // Painted backdrop panoramas: far + mid silhouette layers,
+    // two draw calls for all the distant reef depth.
+    const farTex = reefBackdropTexture(7, "#2e7d99", 0.28);
+    farTex.repeat.set(2, 1);
+    this.backdropFar = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({
+        map: farTex, transparent: true, depthWrite: false, fog: false,
+      }),
+    );
+    this.backdropFar.position.z = -340;
+    this.group.add(this.backdropFar);
+    const midTex = reefBackdropTexture(19, "#14586f", 0.38);
+    midTex.repeat.set(2, 1);
+    this.backdropMid = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({
+        map: midTex, transparent: true, depthWrite: false, fog: false,
+      }),
+    );
+    this.backdropMid.position.z = -230;
+    this.group.add(this.backdropMid);
 
     // Sand floor with a GLSL caustics sheet above it.
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(2600, 900), materials.sand);
@@ -330,6 +356,11 @@ export class Environment {
     this.bandBottom.position.x = width / 2;
     this.bandTop.position.set(width / 2, height + 24, 26);
     this.floor.position.x = width / 2;
+    for (const layer of [this.backdropFar, this.backdropMid]) {
+      layer.scale.set(width * 2.4, height * 1.12, 1);
+      layer.position.x = width / 2;
+      layer.position.y = height / 2;
+    }
     this.caustics.position.x = width / 2;
     const needed = Math.max(7, Math.ceil(width / CHUNK_LENGTH) + 3);
     while (this.chunks.length < needed) {
@@ -409,7 +440,7 @@ export class Environment {
     // Distant reef spires rising into the upper water.
     for (let i = 0; i < 2; i++) {
       const spire = new THREE.Mesh(rockGeometry(index * 83 + i * 29, 1), silhouette);
-      const spireH = this.height * (0.5 + rand() * 0.34);
+      const spireH = this.height * (0.32 + rand() * 0.22);
       spire.scale.set(20 + rand() * 34, spireH / 2, 28);
       spire.position.set(rand() * CHUNK_LENGTH, spireH / 2 - 14, -335 - rand() * 40);
       spire.rotation.z = (rand() - 0.5) * 0.22;
@@ -466,6 +497,11 @@ export class Environment {
       surfaceMap.offset.x = distance * 0.0003 + time * 0.006;
       surfaceMap.offset.y = time * 0.004;
     }
+    // Backdrop parallax: far layer crawls, mid layer drifts.
+    const farMap = this.backdropFar.material.map;
+    if (farMap) farMap.offset.x = distance * 0.000012;
+    const midMap = this.backdropMid.material.map;
+    if (midMap) midMap.offset.x = distance * 0.00003;
     this.caustics.material.uniforms.uTime.value = time;
     this.caustics.material.uniforms.uScroll.value = distance;
 

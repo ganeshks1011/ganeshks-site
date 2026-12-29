@@ -67,7 +67,7 @@ export function rockTexture(): THREE.CanvasTexture {
   // Cracks.
   const rand = seededRandom(41);
   ctx.strokeStyle = "rgba(24, 34, 28, 0.55)";
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 18; i++) {
     ctx.lineWidth = 0.8 + rand() * 1.4;
     let x = rand() * size;
     let y = rand() * size;
@@ -213,28 +213,28 @@ export function makeMaterials(): ReefMaterials {
   const rock = rockTexture();
   return {
     rock: new THREE.MeshLambertMaterial({ map: rock, flatShading: true }),
-    rockDark: new THREE.MeshLambertMaterial({ map: rock, color: 0x87a8ad, flatShading: true }),
-    sand: new THREE.MeshLambertMaterial({ map: sandTexture(), color: 0xf0dfae }),
+    rockDark: new THREE.MeshLambertMaterial({ map: rock, color: 0x74969e, flatShading: true }),
+    sand: new THREE.MeshLambertMaterial({ map: sandTexture(), color: 0xf2dc9e }),
     wood: new THREE.MeshLambertMaterial({ map: woodTexture() }),
     rust: new THREE.MeshLambertMaterial({ color: 0x7a4a30, flatShading: true }),
-    coralOrange: new THREE.MeshLambertMaterial({ color: 0xf07f2e, flatShading: true }),
-    coralPurple: new THREE.MeshLambertMaterial({ color: 0x9a5fc0, flatShading: true }),
-    coralPink: new THREE.MeshLambertMaterial({ color: 0xf08a76, flatShading: true }),
+    coralOrange: new THREE.MeshLambertMaterial({ color: 0xe86a14, flatShading: true }),
+    coralPurple: new THREE.MeshLambertMaterial({ color: 0x8446b8, flatShading: true }),
+    coralPink: new THREE.MeshLambertMaterial({ color: 0xf0704f, flatShading: true }),
     seaweed: new THREE.MeshLambertMaterial({
-      color: 0x1f9a55, side: THREE.DoubleSide,
+      color: 0x1c7a4a, side: THREE.DoubleSide,
       transparent: true, opacity: 0.85,
     }),
     seaweedDark: new THREE.MeshLambertMaterial({
       color: 0x0f4630, side: THREE.DoubleSide,
       transparent: true, opacity: 0.38,
     }),
-    urchin: new THREE.MeshLambertMaterial({ color: 0x4a2570 }),
-    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x8a4ab5 }),
+    urchin: new THREE.MeshLambertMaterial({ color: 0x38185c }),
+    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x9a52c8 }),
     pearl: new THREE.MeshStandardMaterial({
       color: 0xfff2dd,
       emissive: 0xffdf9e, emissiveIntensity: 1.15,
     }),
-    shell: new THREE.MeshLambertMaterial({ color: 0xf2b79b, side: THREE.DoubleSide }),
+    shell: new THREE.MeshLambertMaterial({ color: 0xffc9a8, side: THREE.DoubleSide }),
   };
 }
 
@@ -279,4 +279,84 @@ export function columnGeometry(seed: number): THREE.BufferGeometry {
   }
   geometry.computeVertexNormals();
   return geometry;
+}
+
+// Painted far-background panorama: reef silhouettes, kelp, coral
+// and fish schools on transparency. Two layers at different
+// depths/parallax give natural depth for two draw calls instead
+// of hundreds of background meshes. Tileable horizontally:
+// shapes wrap by drawing at x and x +/- width.
+export function reefBackdropTexture(
+  seed: number,
+  tone: string,
+  alpha: number,
+): THREE.CanvasTexture {
+  const W = 1024;
+  const H = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
+  const rand = seededRandom(seed);
+  ctx.fillStyle = tone;
+  ctx.globalAlpha = alpha;
+
+  const wrap = (draw: (x: number) => void, x: number): void => {
+    draw(x - W);
+    draw(x);
+    draw(x + W);
+  };
+
+  // Distant rock spires and reef mounds along the bottom.
+  for (let i = 0; i < 18; i++) {
+    const x = rand() * W;
+    const w = 110 + rand() * 220;
+    const h = 50 + rand() * 140;
+    wrap((cx) => {
+      ctx.beginPath();
+      ctx.moveTo(cx - w / 2, H);
+      ctx.quadraticCurveTo(cx - w * 0.28, H - h * 0.72, cx - w * 0.06, H - h);
+      ctx.quadraticCurveTo(cx + w * 0.16, H - h * 0.8, cx + w / 2, H);
+      ctx.closePath();
+      ctx.fill();
+    }, x);
+  }
+  // Kelp strands.
+  ctx.lineCap = "round";
+  for (let i = 0; i < 40; i++) {
+    const x = rand() * W;
+    const h = 60 + rand() * 130;
+    const sway = (rand() - 0.5) * 70;
+    ctx.lineWidth = 5 + rand() * 8;
+    wrap((cx) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, H);
+      ctx.quadraticCurveTo(cx + sway * 0.3, H - h * 0.55, cx + sway, H - h);
+      ctx.strokeStyle = tone;
+      ctx.stroke();
+    }, x);
+  }
+  // Coral fans: branching strokes.
+  for (let i = 0; i < 22; i++) {
+    const x = rand() * W;
+    const baseY = H - rand() * 60;
+    const size = 34 + rand() * 70;
+    ctx.lineWidth = 4 + rand() * 4;
+    wrap((cx) => {
+      for (let b = -2; b <= 2; b++) {
+        ctx.beginPath();
+        ctx.moveTo(cx, baseY);
+        ctx.quadraticCurveTo(
+          cx + b * size * 0.22, baseY - size * 0.6,
+          cx + b * size * 0.42, baseY - size,
+        );
+        ctx.strokeStyle = tone;
+        ctx.stroke();
+      }
+    }, x);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }

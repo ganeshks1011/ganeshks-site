@@ -18,6 +18,8 @@ export interface HudProps {
 // rect from the last draw so the app can hit-test presses.
 export class HudView extends CanvasViewBase<HudProps> {
   muteRect: Rect | null = null;
+  private lastScore = -1;
+  private scorePulseAt = 0;
 
   draw(ctx: CanvasRenderingContext2D, props: HudProps): void {
     const { layout, snapshot } = props;
@@ -27,7 +29,12 @@ export class HudView extends CanvasViewBase<HudProps> {
       return;
     }
     const top = 14 + safeTopInset(layout);
-    // Glass best pill, top-left.
+    if (snapshot.phase === "playing" || snapshot.phase === "dying") {
+      this.drawScoreCapsule(ctx, props, top);
+      this.drawMuteButton(ctx, layout, top, props.muted);
+      return;
+    }
+    // Glass best pill, top-left (ready screen).
     ctx.font = font("800", 13);
     const bestText = `★ BEST ${props.bestScore}`;
     const bestW = ctx.measureText(bestText).width + 26;
@@ -42,49 +49,52 @@ export class HudView extends CanvasViewBase<HudProps> {
       ctx.fillText(streakText, 12 + streakW / 2, top + 58);
     }
 
-    if (snapshot.phase === "playing" || snapshot.phase === "dying") {
-      // Shadow keeps the score stack readable when a gate pillar
-      // passes behind it (reviewer P1, 2026-12-28).
-      // No backdrop panel: it would hide an incoming gate tip.
-      // A strong shadow keeps text readable over a pillar.
+    this.drawMuteButton(ctx, layout, top, props.muted);
+  }
+
+  private drawScoreCapsule(
+    ctx: CanvasRenderingContext2D,
+    props: HudProps,
+    top: number,
+  ): void {
+    const { layout, snapshot } = props;
+    {
       // Glass score capsule: big number, gate chip inside.
       const scoreSize = Math.min(58, layout.w * 0.15);
       ctx.font = font("900", scoreSize);
       const scoreText = String(snapshot.score);
       const capsuleW = Math.max(132, ctx.measureText(scoreText).width + 64);
       const capsuleX = layout.w / 2 - capsuleW / 2;
-      glassPanel(ctx, capsuleX, top, capsuleW, 92, 26);
+      glassPanel(ctx, capsuleX, top, capsuleW, 78, 24);
       ctx.save();
       ctx.shadowColor = "rgba(0, 40, 60, 0.55)";
       ctx.shadowBlur = 6;
       ctx.shadowOffsetY = 2;
       ctx.textAlign = "center";
       ctx.fillStyle = COLORS.white;
-      ctx.fillText(scoreText, layout.w / 2, top + 56);
+      if (snapshot.score !== this.lastScore) {
+        this.lastScore = snapshot.score;
+        this.scorePulseAt = snapshot.time;
+      }
+      const pulseAge = snapshot.time - this.scorePulseAt;
+      const pulse = pulseAge < 0.28 ? 1 + 0.22 * (1 - pulseAge / 0.28) : 1;
+      ctx.translate(layout.w / 2, top + 38);
+      ctx.scale(pulse, pulse);
+      ctx.fillText(scoreText, 0, 18);
       ctx.restore();
 
-      ctx.font = font("800", 13);
+      ctx.font = font("800", 12);
       let line = `GATE ${snapshot.currentGate}`;
       if (snapshot.streak > 0) {
         line += `  ·  STREAK ${snapshot.streak}  ·  GEMS x${streakGemMultiplier(snapshot.streak)}`;
+      } else if (snapshot.beatTarget !== null) {
+        line += snapshot.targetBeaten
+          ? "  ·  TARGET BEATEN"
+          : `  ·  BEAT ${snapshot.beatTarget}`;
       }
       ctx.fillStyle = "rgba(255,255,255,0.92)";
-      ctx.fillText(line, layout.w / 2, top + 80);
-
-      if (snapshot.beatTarget !== null) {
-        const beatText = snapshot.targetBeaten
-          ? "TARGET BEATEN"
-          : `BEAT ${snapshot.beatTarget}`;
-        ctx.font = font("900", 13);
-        const beatW = ctx.measureText(beatText).width + 30;
-        glassPanel(ctx, layout.w / 2 - beatW / 2, top + 100, beatW, 28, 14,
-          snapshot.targetBeaten ? "16, 90, 52" : "110, 78, 8");
-        ctx.fillStyle = COLORS.white;
-        ctx.fillText(beatText, layout.w / 2, top + 119);
-      }
+      ctx.fillText(line, layout.w / 2, top + 68);
     }
-
-    this.drawMuteButton(ctx, layout, top, props.muted);
   }
 
   private drawMuteButton(
@@ -99,7 +109,7 @@ export class HudView extends CanvasViewBase<HudProps> {
     void top;
     this.muteRect = { x, y, w: size, h: size };
     ctx.save();
-    glassPanel(ctx, x, y, size, size, 14);
+    glassPanel(ctx, x, y, size, size, 14, "4, 34, 50");
     ctx.fillStyle = COLORS.white;
     ctx.font = font("800", 20);
     ctx.textAlign = "center";
