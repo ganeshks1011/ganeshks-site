@@ -107,6 +107,14 @@ export class Renderer {
       : this.canvasRenderer.debugPose();
   }
 
+  debugCamera(): {
+    heroXPct: number; heroYPct: number;
+    camYawDeg: number; camLateral: number;
+  } | null {
+    return this.threeActive && this.three
+      ? this.three.debugCamera() : null;
+  }
+
   riderBubbleAnchor(): { x: number; y: number } {
     return this.threeActive && this.three
       ? this.three.riderBubbleAnchor()

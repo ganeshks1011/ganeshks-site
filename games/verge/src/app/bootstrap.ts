@@ -434,21 +434,32 @@ export function bootstrap(): VergeApp {
 
   let lastMs = performance.now();
   let lastScoreShown = -1;
+  // Fixed-timestep simulation (v27 smoothness): game state
+  // advances in exact 1/120s steps from an accumulator, so
+  // motion per real second is identical at 60Hz, 120Hz and
+  // under frame hitches; variable dt made speed and camera
+  // lag breathe with frame rate. Frame time is clamped to
+  // 100ms so a hitch slows briefly instead of teleporting.
+  const STEP_SECONDS = 1 / 120;
+  let accumulator = 0;
   const frame = (nowMs: number): void => {
-    const dt = Math.min(0.05, (nowMs - lastMs) / 1000);
+    const dt = Math.min(0.1, Math.max(0, (nowMs - lastMs) / 1000));
     lastMs = nowMs;
     const before = game.currentPhase;
-    if (autoplay) {
-      // Bot drives the same paths a player does: start, tap to
-      // turn, Ride again after the guard. Restart direction is
-      // exercised every autoplay death.
-      if (before === "ready") startRun();
-      else if (before === "playing"
+    if (autoplay && before === "ready") startRun();
+    else if (autoplay
+      && (before === "gameover" || before === "complete")
+      && nowMs - endedAtMs > RESTART_GUARD_MS + 100) restart();
+    accumulator += dt;
+    while (accumulator >= STEP_SECONDS) {
+      // Bot drives the same paths a player does, checked per
+      // simulation step: tap to turn, Ride again after the
+      // guard. Restart direction is exercised every death.
+      if (autoplay && game.currentPhase === "playing"
         && autoplay.shouldTap(game.snapshot())) game.tap();
-      else if ((before === "gameover" || before === "complete")
-        && nowMs - endedAtMs > RESTART_GUARD_MS + 100) restart();
+      game.update(STEP_SECONDS);
+      accumulator -= STEP_SECONDS;
     }
-    game.update(dt);
     const snapshot = game.snapshot();
     if (before === "falling" && snapshot.phase === "gameover") {
       recordResult();

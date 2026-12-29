@@ -66,8 +66,8 @@ const RIDER_POSE_ASPECT: Record<RiderPose, number> = {
 // mirror flipped instantly at the turn midpoint with a 42%
 // width squeeze. Now a generated lean/skid pose cross-fades
 // over the arc and hides the flip at peak opacity.
-const TURN_SLOW_SECONDS = 0.44;
-const TURN_SKID_SECONDS = 0.54;
+const TURN_SLOW_SECONDS = 0.30;
+const TURN_SKID_SECONDS = 0.40;
 // Heading alignment (council judge 3 P0): sprite axis must
 // match road axis (~+-35deg screen), not stand vertical while
 // road runs diagonal. Tilt spring eases between headings, so
@@ -83,6 +83,11 @@ const RIDER_TILT = 0.4;
 interface CamVariant {
   elev: number; fov: number; dist: number; yawDeg: number;
   lookahead: number; lateral: number;
+  // Anchored (v27, Ganesh: "screen shifts when turning"):
+  // focus locked to the hero plus a constant north offset, no
+  // heading-dependent focus/yaw/lateral/zoom, so the hero's
+  // screen position never moves and the road flows past.
+  anchored?: boolean;
 }
 const CAM_VARIANTS: Record<string, CamVariant> = {
   a: { elev: 0.62, fov: 38, dist: 12.9, yawDeg: 0,
@@ -93,11 +98,13 @@ const CAM_VARIANTS: Record<string, CamVariant> = {
     lookahead: 3.0, lateral: 0.2 },
   d: { elev: 0.38, fov: 47, dist: 11.2, yawDeg: 16,
     lookahead: 2.9, lateral: 0.22 },
+  e: { elev: 0.50, fov: 42, dist: 12.2, yawDeg: 0,
+    lookahead: 2.4, lateral: 0, anchored: true },
 };
 function camVariant(): CamVariant {
   const key = new URLSearchParams(window.location.search)
-    .get("cam") ?? "b";
-  return CAM_VARIANTS[key] ?? CAM_VARIANTS.b!;
+    .get("cam") ?? "e";
+  return CAM_VARIANTS[key] ?? CAM_VARIANTS.e!;
 }
 
 // Tight-angle headings (Ganesh 2026-12-28: "Make the turns
@@ -237,6 +244,9 @@ export class ThreeRenderer {
   private turnToMirror = -1;
   private judgedDot: THREE.Mesh;
   private bubbleAnchor = { x: 0, y: 0 };
+  // Last-frame camera metrics for ?dev=1 smoothness evidence:
+  // hero contact patch in screen %, camera yaw/lateral state.
+  private heroScreen = { xPct: 50, yPct: 65 };
   private flagScreen: { x: number; y: number } | null = null;
   private flagKey = "";
   private finishKey = "";
@@ -755,6 +765,19 @@ export class ThreeRenderer {
       if (texture === this.riderMat.map) texturePose = pose;
     }
     return { pose: this.pose, texturePose };
+  }
+
+  /** Debug/e2e: hero screen anchor + camera shift state. */
+  debugCamera(): {
+    heroXPct: number; heroYPct: number;
+    camYawDeg: number; camLateral: number;
+  } {
+    return {
+      heroXPct: this.heroScreen.xPct,
+      heroYPct: this.heroScreen.yPct,
+      camYawDeg: this.camYaw * 180 / Math.PI,
+      camLateral: this.camLateral,
+    };
   }
 
   resetCamera(): void {
@@ -1553,7 +1576,7 @@ export class ThreeRenderer {
     if (!this.reducedMotion && stepDt > 0) {
       this.lean = stepSpring(this.lean, 0, 52, 9.5, stepDt);
       this.tilt = stepSpring(this.tilt,
-        snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT, 34, 8.5, stepDt);
+        snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT, 72, 13, stepDt);
       this.suspension = stepSpring(this.suspension, 0, 84, 10, stepDt);
       this.squash = stepSpring(this.squash, 0, 96, 11, stepDt);
     }
@@ -1771,47 +1794,67 @@ export class ThreeRenderer {
     this.riderLight.position.copy(
       riderPos.clone().add(new THREE.Vector3(0, 1.2, 0)));
 
-    // Camera: iso-like, ball just below centre heading up.
-    const ahead = headingVector(snapshot.heading);
-    const lateralTarget = snapshot.heading === "u"
-      ? -this.cam.lateral : this.cam.lateral;
-    const lateralT = 1 - Math.exp(-Math.max(dt, 0.001) / 0.38);
-    this.camLateral += (lateralTarget - this.camLateral) * lateralT;
-    const lateral = this.camLateral;
-    // Chase yaw: ease the camera azimuth behind the current
-    // heading so the ridden segment steepens toward the
-    // target render and the next segment shallows across.
-    const yawTarget = (snapshot.heading === "u" ? -1 : 1)
-      * this.cam.yawDeg * Math.PI / 180;
-    const yawT = 1 - Math.exp(-Math.max(dt, 0.001) / 0.45);
-    this.camYaw += (yawTarget - this.camYaw) * yawT;
-    const focus = (falling && snapshot.fallAt
-      ? world(snapshot.fallAt, 0) : ballWorld)
-      .add(new THREE.Vector3(lateral, 0, -0.25))
-      .addScaledVector(ahead,
-        snapshot.phase === "playing" ? this.cam.lookahead : 1.6);
-    if (!this.camReady) {
-      this.camTarget.copy(focus);
+    // Camera. Anchored (default): focus is the hero plus a
+    // constant north offset, set directly every frame with no
+    // lag, yaw, lateral flip or phase zoom. The hero contact
+    // patch therefore sits at one screen position through
+    // every turn; only the road moves, ZigZag-style. Legacy
+    // chase variants (?cam=a|b|c|d) keep the v25 behaviour
+    // for A/B: heading-dependent focus jumped sideways at
+    // each turn and the lagged target swung the screen.
+    const portrait = this.height > this.width;
+    let dist = portrait ? this.cam.dist : this.cam.dist - 1.2;
+    let turnSwing = 0;
+    if (this.cam.anchored) {
+      this.camYaw = 0;
+      this.camLateral = 0;
+      const anchor = falling && snapshot.fallAt
+        ? world(snapshot.fallAt, 0) : ballWorld;
+      this.camTarget.set(
+        anchor.x, 0, anchor.z - this.cam.lookahead);
       this.camReady = true;
     } else {
-      const t = 1 - Math.exp(-Math.max(dt, 0.001)
-        / (snapshot.phase === "playing" ? 0.16 : 0.22));
-      this.camTarget.lerp(focus, t);
+      const ahead = headingVector(snapshot.heading);
+      const lateralTarget = snapshot.heading === "u"
+        ? -this.cam.lateral : this.cam.lateral;
+      const lateralT = 1 - Math.exp(-Math.max(dt, 0.001) / 0.38);
+      this.camLateral += (lateralTarget - this.camLateral)
+        * lateralT;
+      const yawTarget = (snapshot.heading === "u" ? -1 : 1)
+        * this.cam.yawDeg * Math.PI / 180;
+      const yawT = 1 - Math.exp(-Math.max(dt, 0.001) / 0.45);
+      this.camYaw += (yawTarget - this.camYaw) * yawT;
+      const focus = (falling && snapshot.fallAt
+        ? world(snapshot.fallAt, 0) : ballWorld)
+        .add(new THREE.Vector3(this.camLateral, 0, -0.25))
+        .addScaledVector(ahead,
+          snapshot.phase === "playing" ? this.cam.lookahead : 1.6);
+      if (!this.camReady) {
+        this.camTarget.copy(focus);
+        this.camReady = true;
+      } else {
+        const t = 1 - Math.exp(-Math.max(dt, 0.001)
+          / (snapshot.phase === "playing" ? 0.16 : 0.22));
+        this.camTarget.lerp(focus, t);
+      }
+      dist *= snapshot.phase === "ready" ? 0.94
+        : falling || snapshot.phase === "complete" ? 1.06 : 1;
+      turnSwing = this.reducedMotion ? 0
+        : Math.sin(Math.min(1, this.turnAge / this.turnDuration)
+          * Math.PI) * (this.turnToMirror - this.turnFromMirror)
+          * 0.12;
     }
-    const portrait = this.height > this.width;
-    const dist = (portrait ? this.cam.dist : this.cam.dist - 1.2)
-      * (snapshot.phase === "ready" ? 0.94
-        : falling || snapshot.phase === "complete" ? 1.06 : 1);
-    const turnSwing = this.reducedMotion ? 0
-      : Math.sin(Math.min(1, this.turnAge / this.turnDuration)
-        * Math.PI) * (this.turnToMirror - this.turnFromMirror)
-        * 0.12;
     const offset = new THREE.Vector3(
       Math.sin(this.camYaw) + turnSwing, this.cam.elev,
       Math.cos(this.camYaw))
       .normalize().multiplyScalar(dist);
     this.camera.position.copy(this.camTarget).add(offset);
     this.camera.lookAt(this.camTarget);
+    const heroProjected = ballWorld.clone().project(this.camera);
+    this.heroScreen = {
+      xPct: (heroProjected.x * 0.5 + 0.5) * 100,
+      yPct: (-heroProjected.y * 0.5 + 0.5) * 100,
+    };
 
     // Backdrop follows the action; animation is calm and freezes
     // under reduced motion.

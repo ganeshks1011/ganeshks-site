@@ -45,6 +45,10 @@ export interface VergeDebug {
     auto: boolean;
   } | null;
   setPerfTier(tier: "cinematic" | "balanced" | "fast"): void;
+  camera(): {
+    heroXPct: number; heroYPct: number;
+    camYawDeg: number; camLateral: number;
+  } | null;
 }
 
 declare global {
@@ -98,5 +102,6 @@ export function installDebugSurface(app: VergeApp): void {
     setDistanceMetres: (metres) => game.devSetDistanceMetres(metres),
     perf: () => renderer.perfInfo(),
     setPerfTier: (tier) => renderer.setPerfTier(tier),
+    camera: () => renderer.debugCamera(),
   };
 }

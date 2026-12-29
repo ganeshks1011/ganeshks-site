@@ -155,3 +155,35 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
   61.0% (v25 10.0/47.3), L100 sigma40 99.7%. Tap lockout
   70 -> 45ms, restart guard 700 -> 250ms, gems 0.42 -> 0.65
   regular / 0.45 corner, score pop per tick.
+
+## v27 anchored camera + calm opening (2026-12-29)
+- Ganesh: "Position is incorrect and the screen shifts when
+  turning it. doesn't feel like a smooth game" + "Make the
+  roads longer so you dont have to hit turn too soon initially".
+- Root cause measured in autoplay (?auto=1, in-page rAF
+  samples, ?dev=1 camera metrics): v26 hero x swung
+  -37..137% screen, y 48.6%, camera yaw -17..+16deg. Focus
+  was ball + lookahead along heading, so it jumped ~3 tiles
+  sideways at every turn; lagged camTarget (tau 0.16),
+  lateral flip and +-18deg chase yaw swung the screen.
+  Headless 2-4fps exaggerates lag; direction is real.
+- Fix: anchored camera default (?cam=e; legacy chase a-d
+  kept for A/B). Focus = hero + constant north offset 2.4,
+  set directly, no yaw/lateral/phase zoom. Hero contact
+  patch locked 50.0% x / 63.9% y, zero drift across turns
+  (e2e asserts). Fixed-timestep sim 1/120s accumulator,
+  frame clamp 100ms. Turn arc tightened 0.44/0.54 ->
+  0.30/0.40s, tilt spring 34/8.5 -> 72/13 (council P0:
+  rider must visibly turn).
+- Calm opening every run/mode: first turn 8 tiles (~2.6s
+  L1), segment ramp x2.2/1.9/1.6/1.35/1.15 then v26 pace.
+  L1 gaps 2.66/2.32/1.99/1.68/1.44 -> 1.25s steady
+  (5.0 turns/10s opening, 7.9 steady). Bot L1 death
+  sigma40 13.3% sigma70 62.0% (v26 12.0/61.0).
+- Council smoothness: judge1 7.0, judge2 7.5 (position 8,
+  smoothness 7 provisional), judge3 skeptic 6.0. Below 7.5
+  bar on stills; ceiling is proof, not structure: real
+  iPhone frame recording decides. External review not run.
+- Gates: typecheck, 72 unit, build+check, e2e 43/43 incl
+  anchored-camera assert. Headless frame median ~400-500ms
+  SwiftShader proves calls/anchor only, not phone fps.

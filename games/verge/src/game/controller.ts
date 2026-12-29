@@ -643,7 +643,10 @@ export class GameController {
     this.ball = segmentPoint(last, this.track.finishAlong - 0.05, 0);
     this.heading = last.heading;
     this.segmentIndex = last.index;
+    // Revive from any phase: headless e2e may fall during the
+    // evaluate roundtrip before this hook lands.
     if (this.phase === "ready") this.start();
+    else this.phase = "playing";
   }
 
   devForceFall(): void {

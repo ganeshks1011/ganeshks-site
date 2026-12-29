@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { GameController } from "../src/game/controller";
 import {
-  difficultyAt, distanceThemeIndex, edgeGraceForLevel,
-  isSkidTurn, scoreForRun,
+  createTrack, difficultyAt, distanceThemeIndex,
+  edgeGraceForLevel, isSkidTurn, scoreForRun,
 } from "../src/systems";
 
 describe("v23 council + Ganesh steers, v26 pace", () => {
@@ -54,5 +54,19 @@ describe("v23 council + Ganesh steers, v26 pace", () => {
     // more time points per metre; stars offset via corner 4.
     expect(scoreForRun(10, 0)).toBe(10);
     expect(scoreForRun(10, 4)).toBe(14);
+  });
+});
+
+describe("v27 calm opening ramp", () => {
+  test("opening segments longer than steady pace, then ramp ends", () => {
+    const track = createTrack("endless", 1, "ramp-check").track;
+    const lengths = track.segments.map((s) => s.length);
+    // First turn 8 tiles in; segments 1-3 well above L1 max 4.6.
+    expect(lengths[1]).toBeGreaterThan(6);
+    expect(lengths[2]).toBeGreaterThan(5.5);
+    expect(lengths[3]).toBeGreaterThan(4.6);
+    // By segment 8 the ramp is over: back inside band range
+    // (allowing the after-short/hard-modifier floors).
+    expect(lengths[8]).toBeLessThan(5.6);
   });
 });

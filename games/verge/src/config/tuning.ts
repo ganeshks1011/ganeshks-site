@@ -1,12 +1,20 @@
 // All balance numbers live here. Tuning changes happen in this
 // file only; systems read these constants and stay pure.
 
-export const BUILD_TAG = "v20261228-26";
+export const BUILD_TAG = "v20261228-27";
 export const GAME_NAME = "VERGE";
 export const CANONICAL_URL = "https://ganeshks.com/games/verge/";
 
 export const MAX_LEVEL = 100;
-export const FIRST_SEGMENT_TILES = 5;
+// v27 (Ganesh: "Make the roads longer so you dont have to hit
+// turn too soon initially"): calm opening ramp every run.
+// First turn at 8 tiles (~2.6s at L1 speed), then segment
+// lengths scale down over the first five turns to full v26
+// pace. Index-based, so every mode and restart gets it.
+export const FIRST_SEGMENT_TILES = 8;
+export const OPENING_RAMP: readonly number[] = [
+  2.2, 1.9, 1.6, 1.35, 1.15,
+];
 export const START_PAD_TILES = 2;
 export const BALL_RADIUS_TILES = 0.17;
 export const EDGE_GRACE_TILES = 0.07;

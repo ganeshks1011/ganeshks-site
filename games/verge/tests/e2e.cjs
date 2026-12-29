@@ -82,10 +82,23 @@ function check(name, pass, detail = "") {
     await page.locator("#scoreWrap").isVisible()
     && (await page.locator("#bestPlay").textContent()).includes("Best"));
 
-  // Turn near the first corner (5 tiles at 2.6 tiles/s is ~1.9s).
-  await page.waitForTimeout(1150);
+  // Turn near the first corner (v27 calm opening: 8 tiles in).
+  // Poll ball position; headless frame rate makes wall-clock
+  // waits unreliable.
   const headingBefore = snap.heading;
-  await page.tap("#stage", { position: { x: 195, y: 300 } });
+  // Dispatch in-page the moment the ball reaches the corner
+  // window; Playwright tap latency spans several headless
+  // frames and overshoots the corner.
+  await page.waitForFunction(() => {
+    const s = window.__verge.snapshot();
+    if (s.phase === "playing" && s.ball.u > 7.4) {
+      document.getElementById("stage").dispatchEvent(
+        new PointerEvent("pointerdown",
+          { clientX: 195, clientY: 300, bubbles: true }));
+      return true;
+    }
+    return false;
+  }, null, { timeout: 90000 });
   snap = await page.evaluate(() => window.__verge.snapshot());
   check("tap turns the ball 90 degrees",
     snap.heading !== headingBefore && snap.turns === 1,
@@ -143,7 +156,7 @@ function check(name, pass, detail = "") {
   await page.evaluate(() => window.__verge.forceFinish());
   await page.waitForFunction(
     () => window.__verge.snapshot().phase === "complete",
-    { timeout: 8000 });
+    null, { timeout: 90000 });
   snap = await page.evaluate(() => window.__verge.snapshot());
   check("finishing level 1 unlocks level 2",
     snap.unlockedLevel === 2, JSON.stringify(snap));
@@ -269,6 +282,18 @@ function check(name, pass, detail = "") {
   check("autoplay does not touch save or best",
     snap.gamesPlayed === 0 && snap.best === 0,
     JSON.stringify(snap));
+  // Anchored camera (v27): hero contact patch locked on screen
+  // through turns, no yaw/lateral screen shift.
+  const camA = await autoPage.evaluate(() => window.__verge.camera());
+  await autoPage.waitForTimeout(1500);
+  const camB = await autoPage.evaluate(() => window.__verge.camera());
+  check("hero anchored on screen, camera does not shift",
+    camA && camB
+      && Math.abs(camA.heroXPct - 50) < 0.5
+      && Math.abs(camB.heroXPct - camA.heroXPct) < 0.5
+      && Math.abs(camB.heroYPct - camA.heroYPct) < 0.5
+      && camB.camYawDeg === 0 && camB.camLateral === 0,
+    JSON.stringify({ camA, camB }));
   await autoPage.evaluate(() => window.__verge.forceFall());
   await autoPage.waitForFunction(
     () => window.__verge.snapshot().phase === "gameover",

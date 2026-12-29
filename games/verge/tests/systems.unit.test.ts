@@ -79,10 +79,10 @@ describe("track generation", () => {
     expect(track.finishSegmentIndex).toBe(24);
   });
 
-  test("first turn is 5 tiles from the ball", () => {
+  test("first turn is 8 tiles from the ball (calm opening)", () => {
     const track = createTrack("levels", 1, "level-1").track;
     const first = track.segments[0]!;
-    expect(cornerOffset(first, { u: 0, v: 0 })).toBeCloseTo(-5);
+    expect(cornerOffset(first, { u: 0, v: 0 })).toBeCloseTo(-8);
   });
 
   test("fairness rules hold across levels and seeds", () => {

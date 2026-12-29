@@ -1,6 +1,7 @@
 import {
   FIRST_SEGMENT_TILES,
   MODIFIER,
+  OPENING_RAMP,
   START_PAD_TILES,
 } from "../config";
 import type {
@@ -24,7 +25,8 @@ import {
 
 // Track generation. Pure: seed and mode in, segments out. Fairness
 // rules enforced here and unit-tested:
-// - first turn 5 tiles in (about 1.9s at level 1 speed)
+// - first turn 8 tiles in (about 2.6s at level 1 speed),
+//   opening ramp lengthens the first five segments (v27)
 // - no modifier in the first three segments
 // - no two hard modifiers adjacent
 // - the segment after a hard modifier is at least 3 tiles
@@ -206,6 +208,8 @@ function appendSegment(state: GeneratorState): Segment {
     length = difficulty.segmentMinTiles
       + state.rng()
         * (difficulty.segmentMaxTiles - difficulty.segmentMinTiles);
+    // Calm opening ramp: first five turns generous, then pace.
+    length *= OPENING_RAMP[index - 1] ?? 1;
     const previousWasShort = previous !== undefined
       && previous.length < difficulty.segmentMinTiles + 0.35;
     if (previousWasShort) {
