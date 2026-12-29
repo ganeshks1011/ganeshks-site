@@ -497,3 +497,20 @@ sprite 27.9KB from the approved render.
   cinematic 54 / DPR 2, fast 26 / DPR 1. New assets
   ~310KB webp cutouts+ocean. 62 unit, 34/34 e2e.
 - External Gemini/ChatGPT review not attempted.
+
+## v8 realism round 7 (2026-12-28 late)
+- Council v7 detail: camera too close (3 turns visible),
+  no rider shadow (blob alpha map was invisible; root
+  cause map alpha + backface), ocean mirror seam, clouds
+  absent at road level, rider oversized. Reviewer P0 left
+  heading was a falling-frame capture; verified heading v
+  playing with mirrored sprite, scarf trailing right.
+- Build: camera dist 9.8->11.6, rider 1.68->1.44, blob
+  shadow alphaMap + DoubleSide (long soft shadow now
+  visible), ocean repeat wrapping (mirror seam gone) +
+  turquoise lift, 6 road-level cloud puffs.
+- Council v8 re-score: closeness 6.2/10, bear/scooter 8,
+  road 7, environment 4. Facing both headings PASS.
+  Still under 7; environment integration is the ceiling.
+- Perf e2e: balanced 61 calls / DPR 1.5, cinematic 66/2,
+  fast 27/1. 62 unit, 34/34 e2e, typecheck, build check.

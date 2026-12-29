@@ -58,7 +58,7 @@ const RIBBON_DEPTH = 0.44;
 // Rear-view ride sprite (back to camera, facing travel):
 // tall aspect, upright with a small heading lean. Sad and
 // celebrate card poses face camera and keep their own aspect.
-const RIDER_HEIGHT = 1.68;
+const RIDER_HEIGHT = 1.44;
 const RIDER_POSE_ASPECT: Record<RiderPose, number> = {
   ride: 560 / 384, sad: 467 / 384, celebrate: 488 / 384,
 };
@@ -359,9 +359,9 @@ export class ThreeRenderer {
     // not a flat gradient.
     const oceanTex = new THREE.TextureLoader().load(oceanTexUrl);
     oceanTex.colorSpace = THREE.SRGBColorSpace;
-    oceanTex.wrapS = THREE.MirroredRepeatWrapping;
-    oceanTex.wrapT = THREE.MirroredRepeatWrapping;
-    oceanTex.repeat.set(15, 12);
+    oceanTex.wrapS = THREE.RepeatWrapping;
+    oceanTex.wrapT = THREE.RepeatWrapping;
+    oceanTex.repeat.set(9, 7);
     oceanTex.anisotropy = 8;
     this.oceanPhotoTex = oceanTex;
     const photoOcean = new THREE.Mesh(
@@ -659,6 +659,23 @@ export class ThreeRenderer {
       this.backdrop.add(sprite);
     }
 
+    for (const [x, y, z, scale] of [
+      [-5.5, -3.4, -9, 8], [5.8, -3.8, -10, 9],
+      [-4.2, -1.8, -16, 7], [4.6, -2.1, -18, 8],
+      [0, -4.6, -13, 10], [-6.5, -5.2, -7, 7],
+    ] as const) {
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: cloudTexture, transparent: true, opacity: 0.72,
+          depthWrite: false, fog: false,
+        }));
+      sprite.position.set(x, y, z);
+      sprite.scale.set(scale, scale * 0.38, 1);
+      sprite.renderOrder = 2;
+      this.clouds.push(sprite);
+      this.backdrop.add(sprite);
+    }
+
     // Sun glow.
     const sunTexture = canvasTexture(256, (ctx) => {
       const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 126);
@@ -764,21 +781,22 @@ export class ThreeRenderer {
 
     const blobTexture = canvasTexture(128, (ctx) => {
       const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
-      grad.addColorStop(0, "rgba(8,12,16,0.85)");
-      grad.addColorStop(0.55, "rgba(8,12,16,0.45)");
-      grad.addColorStop(1, "rgba(8,12,16,0)");
+      grad.addColorStop(0, "rgba(255,255,255,0.95)");
+      grad.addColorStop(0.55, "rgba(255,255,255,0.55)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 128, 128);
     });
     this.shadowBlob = new THREE.Mesh(
       new THREE.CircleGeometry(0.52, 24),
       new THREE.MeshBasicMaterial({
-        map: blobTexture, transparent: true, opacity: 0.66,
-        depthWrite: false, depthTest: false,
+        alphaMap: blobTexture, color: 0x000000, transparent: true,
+        opacity: 0.62, depthWrite: false, depthTest: false,
+        side: THREE.DoubleSide,
       }));
     this.shadowBlob.rotation.set(-Math.PI / 2, 0, -0.5);
     this.shadowBlob.position.y = 0.012;
-    this.shadowBlob.scale.set(2.7, 1.15, 1);
+    this.shadowBlob.scale.set(1.75, 0.82, 1);
     this.shadowBlob.renderOrder = 4;
     this.scene.add(this.shadowBlob);
 
@@ -1745,11 +1763,11 @@ export class ThreeRenderer {
     const shadowAt = falling && snapshot.fallAt
       ? world(snapshot.fallAt, 0) : ballWorld;
     this.shadowBlob.position.set(
-      shadowAt.x + 0.36, 0.012, shadowAt.z + 0.27);
+      shadowAt.x + 0.15, 0.012, shadowAt.z + 0.11);
     (this.shadowBlob.material as THREE.MeshBasicMaterial).opacity =
       falling
-        ? 0.66 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)
-        : 0.66;
+        ? 0.62 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)
+        : 0.62;
     this.judgedDot.position.set(ballWorld.x, 0.05, ballWorld.z);
     this.judgedDot.visible = !falling;
 
@@ -1824,7 +1842,7 @@ export class ThreeRenderer {
       this.camTarget.lerp(focus, t);
     }
     const portrait = this.height > this.width;
-    const dist = (portrait ? 9.8 : 8.6)
+    const dist = (portrait ? 11.6 : 9.6)
       * (snapshot.phase === "ready" ? 0.94
         : falling || snapshot.phase === "complete" ? 1.06 : 1);
     const offset = new THREE.Vector3(0, 0.44, 1)
