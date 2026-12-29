@@ -2,12 +2,12 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
-import type { BloomContext, BloomModule } from "../app/context";
-import { CROPS, displayName } from "../plants/catalog";
+import type { BloomContext, BloomModule } from "../app/index";
+import { CROPS, displayName } from "../plants/index";
 import { escapeHTML } from "../core/format";
 import { MAX_GARDEN_NAME } from "../state/land";
 import { textToB64Url } from "./codec";
-import { trackSafely } from "../analytics/safety";
+import { trackSafely } from "../analytics/index";
 import type { GardenEntry } from "./repository";
 
 /** Deleted-garden undo snapshot persisted in the save slot. */

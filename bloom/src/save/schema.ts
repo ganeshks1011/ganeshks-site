@@ -3,7 +3,7 @@
 // undo snapshot) passes through here before touching game state.
 // Old saves are a compatibility contract: fields are never renamed
 // or removed without a migration step below.
-import { CROPS } from "../plants/catalog";
+import { CROPS } from "../plants/index";
 import { FRONTIER, freshState, sanitizeGardenName } from "../state/land";
 import type { Cell, CellType, SaveState, Stage } from "../types";
 import { digDecorDef } from "../systems/index";

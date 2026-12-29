@@ -4,15 +4,15 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type {
   BloomContext, BloomModule, PostcardState, QrCodeFactory, QrDrawResult,
-} from "../app/context";
+} from "../app/index";
 import { gridPoint, cellPoly, cellCentre } from "../index";
 import { frameOf } from "../assets";
-import { CROPS } from "../plants/catalog";
+import { CROPS } from "../plants/index";
 import { seeded } from "../core/format";
 import { cellType } from "../state/land";
 import { ANIMALS } from "../characters/catalog";
 import { encodeVisitSnapshot, encodeBackupHash, type VisitCell } from "./codec";
-import { trackSafely } from "../analytics/safety";
+import { trackSafely } from "../analytics/index";
 import { sakuraPlacement } from "../systems";
 import { drawSakuraCanvas } from "../garden";
 import type { Point } from "../geometry";

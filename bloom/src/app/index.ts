@@ -17,5 +17,6 @@ export type {
   SeedCardElement, PlantOptions, TomorrowRow, BoyMode, ModeCounts,
   ClearUndoRecord, SeedPickerElement, PlantCheck,
   SeedMetaRowElement, InstallPromptEvent, ToastActionKind,
-  ToastAggregate,
+  ToastAggregate, ParsedSave, PostcardState, QrCodeFactory,
+  QrDrawResult,
 } from "./context";

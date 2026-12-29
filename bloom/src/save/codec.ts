@@ -1,7 +1,7 @@
 // Save/share codec: compressed visit snapshots + backup hashes.
 // Pure given a snapshot/state; privacy rule: visit links carry garden
 // name + plot crop/stage/type only, never coins or the full save.
-import { CROPS } from "../plants/catalog";
+import { CROPS } from "../plants/index";
 import { EXPANSION, sanitizeGardenName } from "../state/land";
 import type { SaveState } from "../types";
 

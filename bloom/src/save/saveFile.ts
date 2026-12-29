@@ -1,12 +1,12 @@
 // Install, backup copy, save-file download/load/validate/undo.
 // Validation/migrations centralized in schema.ts; storage via
 // GardenRepository (store.ts). Errors are explicit and shown.
-import type { BloomContext, BloomModule, ParsedSave } from "../app/context";
+import type { BloomContext, BloomModule, ParsedSave } from "../app/index";
 import { escapeHTML } from "../core/format";
 import { sanitizeGardenName } from "../state/land";
 import { decodeBackupHash } from "./codec";
 import { SAVE_SCHEMA_VERSION, validateSaveState } from "./schema";
-import { trackSafely } from "../analytics/safety";
+import { trackSafely } from "../analytics/index";
 import type { SaveState } from "../types";
 
 /** Untrusted save-file JSON shape before schema validation. */
