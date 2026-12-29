@@ -37,3 +37,16 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
   shadow visible, rim saturated (judge: oversized neon).
 - Council r5: 6.5/6.4/6.0 avg 6.3. Facing PASS all frames
   incl ride-again every round. Ship v22.
+
+## Rounds 6-11 — plateau, stop
+- r6 v23 curb thinner/HUD smaller/cliffs bigger: 6.3/6.3/6.3 flat.
+- r7-r11 v24-v28 generated portrait backdrop plate, ocean
+  plane shortened, plate resized/cropped five ways: plate
+  occluded by ocean below horizon, cliffs cropped, then
+  framing landed but traded sky/horizon. Council r11:
+  6.1/6.3/6.3 avg 6.23, flat/regressing.
+- Stop condition met: 3+ flat rounds (6.2/6.2/6.3/6.3/6.23).
+  Unshipped v23-v28 reverted; live stays v22 (6.3).
+- Ceiling: sprite rider + photo plate/cutouts vs full 3D
+  world; environment enclosure is the gap, not tuning.
+  Facing PASS both headings + ride-again every round.
