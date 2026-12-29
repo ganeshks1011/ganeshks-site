@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07382a">
 <meta name="description" content="DAPPLE. A koi in a halftone pond. Hold to swell. Release to sink.">
-<meta name="dapple-build" content="d20261229-11">
+<meta name="dapple-build" content="d20261229-12">
 <meta property="og:title" content="DAPPLE: hold to swell, release to sink">
 <meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores more. Fat koi pops.">
 <meta property="og:type" content="website">
@@ -128,7 +128,7 @@
    painted into the scene, so they glow through the dots; only the
    small best pill, x2 badge and panels stay crisp on top. */
 
-const BUILD = "d20261229-11";
+const BUILD = "d20261229-12";
 const BEST_KEY = "dapple.best";
 const LEGACY_BEST_KEY = "swell-v2.best"; // pre-rename save, migrated on load
 const CELL_PX = 5;               // dot grid pitch, CSS px
@@ -145,7 +145,7 @@ const GATE_SPACING = 308;
 const GAP_START = 318;
 const GAP_MIN = 168;
 const GAP_SHRINK_PER_GATE = 3.0;
-const FIRST_GATE_DELAY_S = 1.15;
+const FIRST_GATE_DELAY_S = 0.8;
 const RETRY_GUARD_MS = 700;
 const FOOD_POINTS = 2;           // centre food; offset food pays 3
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -264,7 +264,7 @@ function makeGate(x) {
   buildPadCluster(pads, x, -30, gapY - gapH / 2, 1);
   buildPadCluster(pads, x, H + 30, gapY + gapH / 2, -1);
   return { x, gapY, gapH, pads, passed: false, foodTaken: false, grazed: false,
-           foodY: gapY + foodOffset, foodPts: foodOffset ? 5 : FOOD_POINTS,
+           foodY: gapY + foodOffset, foodPts: foodOffset ? 4 : FOOD_POINTS,
            lotusSeed: rand(), foodBob: rand() * 6.28 };
 }
 /* Overlapping pads from one edge to the gap lip, so the boundary reads
@@ -956,9 +956,10 @@ function paintGate(g, gate) {
                       Math.abs(predY - gate.gapY);
     const label = "+" + pts;
     const w = label.length * 6 * cell - cell;
-    paintGlyphs(g, label, GLYPHS_5X7,
-                Math.round((gate.x - w / 2) / cell) * cell,
-                Math.round((gate.gapY - gate.gapH / 2 - 34) / cell) * cell,
+    const px = Math.round((gate.x - w / 2) / cell) * cell;
+    const py = Math.round((gate.gapY - 52) / cell) * cell;
+    paintGlyphs(g, label, GLYPHS_5X7, px + cell, py + cell, "rgba(2,16,12,0.9)");
+    paintGlyphs(g, label, GLYPHS_5X7, px, py,
                 clearance < 0 ? "rgba(255,90,70,0.95)" : clearance < 26 ? "rgba(255,190,80,0.95)" : fat ? "rgba(160,255,170,0.95)" : "rgba(243,234,211,0.6)");
   }
   // Centre-precision target: a faint cream ring at gap centre.
@@ -1104,7 +1105,7 @@ window.__dapple = {
   get nextGate() { const g = gates.find(g => g.x > player.x - 60); return g ? { x: g.x, gapY: g.gapY, foodY: g.foodY } : null; },
   press, release,
   setPaused(v) { paused = !!v; },
-  stageShot(yFrac, swell) { state = 'playing'; gates = []; player.y = H * yFrac; player.vy = 0; player.swell = swell; introEl.classList.add('hidden'); overEl.classList.add('hidden'); },
+  stageShot(yFrac, swell) { state = 'playing'; hudCache = ''; gates = []; player.y = H * yFrac; player.vy = 0; player.swell = swell; introEl.classList.add('hidden'); overEl.classList.add('hidden'); syncHud(); },
   forceGateAtPlayer() { // place a centred gate just ahead, food included
     const g = makeGate(player.x + 190);
     g.gapY = player.y; g.pads = [];

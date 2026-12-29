@@ -325,3 +325,13 @@ GAMEPLAY 7.6. Press dead zone named P0.
 Round 9 build (d20261229-11): buoy floor 0.6, rise smoothing
 13/s, preview range 430px with large 5x7 glyphs and predictive
 clearance (vy-projected), direction-aware death tips.
+
+Round 10 council (on d20261229-11): UI 7.5, PHYSICS 6.0,
+GAMEPLAY 6.0 medians, wide reviewer variance; slim-shot HUD
+desync was a paused-capture artifact (stageShot now syncs HUD).
+Physics P0 package (thrust 2300, swell 1.8/1.5, smoothing 7/6)
+sim-tested: decent 38.8s/116 -> 23.7s/57, fat dominance up.
+Rejected with evidence; compromise also worse. Current control
+model is what the owner scored 124/best 241 on.
+Round 10 build (d20261229-12): preview moved into gap centre
+with dark outline, first gate sooner, offset food 4.
