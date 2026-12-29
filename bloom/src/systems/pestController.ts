@@ -2,18 +2,17 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import type { AnimalKind } from "../characters";
 import type { Cell } from "../types";
 import type { Graphics } from "pixi.js";
 import type { PestKind } from "./pests";
 import { cellCentre } from "../index";
-import { PIXI } from "../garden/pixi";
-import { CROPS } from "../plants/catalog";
+import { PIXI, createPestWarning } from "../garden/index";
+import { CROPS } from "../plants/index";
 import { PEST_DEFS, PEST_GAIT, isPestKind, nibbleLevel, pestHash, pestWindow, dogDetersPest } from "./pests";
 import { MAX_GROW_MS } from "./growth";
 import { ANIMALS } from "../characters/catalog";
-import { createPestWarning } from "../garden/components/Indicator";
 import { track } from "./analytics";
 
 export function registerPestController(ctx: BloomContext): void {

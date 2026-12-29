@@ -3,7 +3,7 @@
 // no countdown is shown to the player, no urgent state, no
 // notification; missing a deal costs nothing. Pure: time, eligible
 // crops and the actionable check are passed in; no global state.
-import { CROPS } from "../plants/catalog";
+import { CROPS } from "../plants/index";
 export const MARKET_MS = 45 * 60e3;
 export type MarketKind = "discount" | "premium";
 export interface MarketOffer {
