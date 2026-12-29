@@ -2,11 +2,11 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import type { Cell } from "../types";
 import { ISO, cellCentre } from "../index";
-import { CROPS } from "../plants/catalog";
-import { cellType } from "../state/land";
+import { CROPS } from "../plants/index";
+import { cellType } from "../state/index";
 import { dismissFirstHint } from "../ui/firstHint";
 import { showTapAck, showWrongTap } from "../ui/tapFeedback";
 import { digSpotHit, postboxHit } from "../systems/index";
