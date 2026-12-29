@@ -564,7 +564,7 @@ export class ThreeRenderer {
     this.shadowBlob.rotation.set(-Math.PI / 2, 0, -0.52);
     this.shadowBlob.position.y = 0.04;
     // Long cast: ~1.75x hero height, soft, sun upper-left.
-    this.shadowBlob.scale.set(1.95, 0.52, 1);
+    this.shadowBlob.scale.set(2.15, 0.6, 1);
     this.shadowBlob.renderOrder = 4;
     this.scene.add(this.shadowBlob);
     // Tight contact ellipse at the true contact patch: this is

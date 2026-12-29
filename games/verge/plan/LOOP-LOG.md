@@ -226,3 +226,16 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
 - Anchored camera preserved: hero 50.0% x / 63.9% y zero
   drift autoplay both headings. Balanced 47-50 draw calls
   DPR1.5, ~12k tris. Sprite = load fallback only.
+
+## v30 teddy larger + retro scooter (2026-12-29)
+- Ganesh: "motion is good, make teddy larger than scooter".
+  Teddy scale 0.34/0.38 -> 0.46/0.52, tan ear patches,
+  arms/legs procedural to grips/floorboard, scarf up.
+- Sketchfab Vespa chosen then rejected: CC-BY + NoAI
+  ("may not be used as inputs to generative AI programs"),
+  CC0-only asset rule. Fallback Mint Green Retro Scooter
+  CC0, 172,144 B optimized. See plan/ASSETS.md.
+- Council A/B: v29 realism 4.2, v30 first candidate 3.8
+  (readability 4.5 -> 7.0, scooter occluded, arm logs);
+  fixes: scooter lengthened/scaled, arms shortened black,
+  legs out, ears smaller. Anchor 50.0/63.9 zero drift.

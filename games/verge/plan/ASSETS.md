@@ -63,3 +63,21 @@ tris / attribution + NoAI note), Meshopia Vespa CC0 138MB
 stylized + license ambiguity, Poly Haven no bear/scooter.
 Next lever: custom textured/rigged hero or Mint generation
 from Cookie reference (paid credits, Ganesh call).
+
+## v30 teddy larger + scooter swap (2026-12-29)
+Ganesh: "motion is good, make teddy larger than scooter";
+then chose Sketchfab true Vespa (The Salty Popeye,
+https://sketchfab.com/3d-models/vespa-scooter-cbbceaccc1d24bbb8c7c060542ac20ad).
+Verified on source page 2026-12-29: CC Attribution, 26.1k
+tris, BUT NoAI: "This model may not be used in datasets
+for, in the development of, or as inputs to generative AI
+programs." An AI agent downloading/optimizing/recoloring
+it sits inside that restriction's spirit, and this file's
+rule is CC0 only. Not used. Fallback per instruction:
+Mint Green Retro Scooter, CC0 1.0 verified on
+https://mint.gg/free-3d-models/mint-green-retro-scooter
+(no account, no attribution, commercial), 1,750,844 B,
+19,062 tris, inspected sandboxed, optimized quantize +
+webp 384 + simplify 0.12 to 172,144 B hero-scooter.glb.
+No credit line needed (CC0). Teddy scaled 0.34/0.38 ->
+0.46/0.52 dominant over scooter.

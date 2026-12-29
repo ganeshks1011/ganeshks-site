@@ -25,9 +25,9 @@ function recolor(
   const shared = {
     map: std.map ?? null,
     normalMap: std.normalMap ?? null,
-    roughness: mode === "scooter" ? 0.22 : 0.92,
+    roughness: mode === "scooter" ? 0.15 : 0.85,
     metalness: mode === "scooter" ? 0.08 : 0,
-    envMapIntensity: mode === "scooter" ? 1.6 : 0.9,
+    envMapIntensity: mode === "scooter" ? 1.9 : 1.15,
   };
   // Standard materials both: physical clearcoat/sheen cost
   // headless frame time (e2e tap timeout at dsf3). Vespa
@@ -53,8 +53,8 @@ function recolor(
                smoothstep(0.52, 0.78, lum));`
           : `vec3 dark = vec3(0.03, 0.035, 0.04)
                * (0.5 + lum * 2.0);
-             vec3 teal = vec3(0.02, 0.62, 0.58)
-               * (0.35 + lum * 1.25);
+             vec3 teal = vec3(0.01, 0.5, 0.48)
+               * (0.3 + lum * 1.05);
              diffuseColor.rgb = mix(dark, teal,
                smoothstep(0.16, 0.42, lum));`}
       }`);
@@ -117,8 +117,8 @@ export class Hero3D {
     const loader = new GLTFLoader();
     loader.load(scooterUrl, (gltf) => {
       const model = gltf.scene;
-      model.scale.setScalar(0.66);
-      model.position.set(0, 0.48, 0);
+      model.scale.setScalar(0.7);
+      model.position.set(0, 0.53, -0.02);
       model.rotation.y = Math.PI;
       model.traverse((node) => {
         if (node instanceof THREE.Mesh) {
@@ -132,8 +132,8 @@ export class Hero3D {
     });
     loader.load(teddyUrl, (gltf) => {
       const model = gltf.scene;
-      model.scale.set(0.34, 0.38, 0.38);
-      model.position.set(0, 0.7, 0.16);
+      model.scale.set(0.46, 0.52, 0.52);
+      model.position.set(0, 0.86, 0.22);
       model.rotation.y = Math.PI;
       model.rotation.x = -0.1;
       model.traverse((node) => {
@@ -159,28 +159,27 @@ export class Hero3D {
   // Procedural arms shoulder->grip with tan paws on the bars,
   // scarf collar + streaming ribbon (static GLB has no rig).
   private buildArmsAndScarf(): void {
-    const fur = new THREE.MeshPhysicalMaterial({
-      color: 0x17171c, roughness: 0.95, sheen: 1,
-      sheenColor: new THREE.Color(0xffd9a0),
-      sheenRoughness: 0.5,
+    const fur = new THREE.MeshStandardMaterial({
+      color: 0x14141a, roughness: 0.92,
+      envMapIntensity: 0.9,
     });
     const paw = new THREE.MeshStandardMaterial({
       color: TAN, roughness: 0.85,
     });
     for (const side of [-1, 1]) {
-      const shoulder = new THREE.Vector3(side * 0.14, 0.8, 0.02);
-      const grip = new THREE.Vector3(side * 0.24, 0.74, -0.36);
-      this.body.add(limb(shoulder, grip, 0.052, fur));
+      const shoulder = new THREE.Vector3(side * 0.19, 0.98, 0.04);
+      const grip = new THREE.Vector3(side * 0.23, 0.76, -0.27);
+      this.body.add(limb(shoulder, grip, 0.05, fur));
       const pawMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.058, 12, 10), paw);
+        new THREE.SphereGeometry(0.072, 12, 10), paw);
       pawMesh.position.copy(grip);
       pawMesh.scale.set(1, 0.8, 1.25);
       pawMesh.castShadow = false;
       this.body.add(pawMesh);
       // Grip bar stub under each paw.
       const bar = limb(
-        new THREE.Vector3(side * 0.08, 0.76, -0.38),
-        new THREE.Vector3(side * 0.27, 0.74, -0.36),
+        new THREE.Vector3(side * 0.08, 0.78, -0.29),
+        new THREE.Vector3(side * 0.26, 0.76, -0.27),
         0.018,
         new THREE.MeshStandardMaterial({
           color: 0xd8dee6, roughness: 0.25, metalness: 0.9,
@@ -188,7 +187,7 @@ export class Hero3D {
       this.body.add(bar);
       const stalk = limb(
         grip.clone(),
-        new THREE.Vector3(side * 0.3, 0.92, -0.38),
+        new THREE.Vector3(side * 0.29, 0.94, -0.29),
         0.012,
         new THREE.MeshStandardMaterial({
           color: 0x2a2f36, roughness: 0.4, metalness: 0.7,
@@ -200,17 +199,36 @@ export class Hero3D {
           color: 0xcfe4ee, roughness: 0.12, metalness: 0.9,
           envMapIntensity: 1.6,
         }));
-      mirror.position.set(side * 0.31, 0.95, -0.38);
+      mirror.position.set(side * 0.3, 0.97, -0.29);
       mirror.scale.set(1, 1.25, 0.35);
       this.body.add(mirror);
+      // Leg hip -> floorboard, tan foot: seat contact reads
+      // as a plush sitting ON the scooter, not floating.
+      const hip = new THREE.Vector3(side * 0.22, 0.76, 0.12);
+      const footAt = new THREE.Vector3(side * 0.27, 0.34, -0.2);
+      this.body.add(limb(hip, footAt, 0.082, fur));
+      const foot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 12, 10), paw);
+      foot.position.copy(footAt);
+      foot.scale.set(1, 0.65, 1.5);
+      foot.castShadow = false;
+      this.body.add(foot);
+      // Tan ear patch visible from behind (Cookie inner-ear
+      // tan faces forward, rear identity was all black).
+      const ear = new THREE.Mesh(
+        new THREE.SphereGeometry(0.058, 12, 10), paw);
+      ear.position.set(side * 0.21, 1.29, 0.32);
+      ear.scale.set(1, 1.1, 0.45);
+      ear.castShadow = false;
+      this.body.add(ear);
     }
     const collar = new THREE.Mesh(
-      new THREE.TorusGeometry(0.13, 0.042, 10, 24),
+      new THREE.TorusGeometry(0.175, 0.058, 10, 24),
       new THREE.MeshStandardMaterial({
         color: SCARF, roughness: 0.8,
         emissive: TEAL, emissiveIntensity: 0.12,
       }));
-    collar.position.set(0, 0.88, 0.14);
+    collar.position.set(0, 1.1, 0.2);
     collar.rotation.x = Math.PI / 2 - 0.25;
     collar.castShadow = false;
     this.body.add(collar);
@@ -244,12 +262,12 @@ export class Hero3D {
     const stream = 0.3 + Math.min(1, speed / 3.6) * 0.55;
     for (let i = 0; i < 9; i += 1) {
       const t = i / 8;
-      const z = 0.2 + t * 0.55 * stream;
-      const y = 0.88 - t * 0.2
+      const z = 0.28 + t * 0.62 * stream;
+      const y = 1.1 - t * 0.24
         + Math.sin(time * 7 - t * 5.2) * 0.055 * t;
       const x = 0.06 * t + Math.sin(time * 5.3 - t * 4.1) * 0.07 * t
         - lean * 0.35 * t;
-      const half = 0.048 * (1 - t * 0.35);
+      const half = 0.062 * (1 - t * 0.35);
       positions.setXYZ(i * 2, x - half, y, z);
       positions.setXYZ(i * 2 + 1, x + half, y + 0.02, z);
     }
