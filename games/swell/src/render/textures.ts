@@ -220,7 +220,7 @@ export function makeMaterials(): ReefMaterials {
   return {
     rock: new THREE.MeshLambertMaterial({ map: rock, flatShading: true }),
     rockDark: new THREE.MeshLambertMaterial({ map: rock, color: 0x74969e, flatShading: true }),
-    sand: new THREE.MeshLambertMaterial({ map: sandTexture(), color: 0xf2dc9e }),
+    sand: new THREE.MeshLambertMaterial({ map: sandTexture(), color: 0xcbb27e }),
     wood: new THREE.MeshLambertMaterial({ map: woodTexture() }),
     rust: new THREE.MeshLambertMaterial({ color: 0x7a4a30, flatShading: true }),
     coralOrange: new THREE.MeshLambertMaterial({ color: 0xe86a14, flatShading: true }),
@@ -234,8 +234,8 @@ export function makeMaterials(): ReefMaterials {
       color: 0x0f4630, side: THREE.DoubleSide,
       transparent: true, opacity: 0.38,
     }),
-    urchin: new THREE.MeshLambertMaterial({ color: 0x14081f }),
-    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x241038 }),
+    urchin: new THREE.MeshLambertMaterial({ color: 0x2e1a33 }),
+    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x3a2450 }),
     pearl: new THREE.MeshStandardMaterial({
       color: 0xfff2dd,
       emissive: 0xffdf9e, emissiveIntensity: 1.15,

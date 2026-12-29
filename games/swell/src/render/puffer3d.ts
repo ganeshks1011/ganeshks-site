@@ -189,7 +189,7 @@ export class Puffer3D {
       // slim state is a squash-stretch morph.
       const base = 1.64 / 1.71;
       this.sculpted.scale.set(
-        base * lerp(1.32, 1, eased),
+        base * lerp(1.45, 1, eased),
         base * lerp(0.78, 1, eased),
         base * lerp(0.82, 1, eased),
       );
@@ -251,6 +251,8 @@ export class Puffer3D {
         if (mat && "color" in mat) {
           mat.color.multiply(new THREE.Color(0xd9c4a3));
           mat.roughness = Math.min(1, (mat.roughness ?? 0.6) + 0.15);
+          mat.emissive = new THREE.Color(0x2a4a52);
+          mat.emissiveIntensity = 0.35;
         }
       });
       const wrap = new THREE.Group();
