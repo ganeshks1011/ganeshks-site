@@ -57,9 +57,12 @@ export class Puffer3D {
   private readonly tint = new THREE.Color();
 
   constructor() {
+    const skin = skinTexture();
     this.skin = new THREE.MeshStandardMaterial({
-      map: skinTexture(),
-      roughness: 0.55,
+      map: skin,
+      bumpMap: skin,
+      bumpScale: 0.6,
+      roughness: 0.38,
       metalness: 0.02,
     });
     this.body = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), this.skin);
@@ -67,7 +70,7 @@ export class Puffer3D {
     this.outline = new THREE.Mesh(
       new THREE.SphereGeometry(1.045, 32, 22),
       new THREE.MeshBasicMaterial({
-        color: 0x2a1c08, transparent: true, opacity: 0.32, side: THREE.BackSide,
+        color: 0x2a1c08, transparent: true, opacity: 0.16, side: THREE.BackSide,
       }),
     );
     this.group.add(this.outline, this.body);
@@ -77,7 +80,7 @@ export class Puffer3D {
     spineGeo.translate(0, 0.5, 0);
     const spineMat = new THREE.MeshStandardMaterial({ color: 0x96754c, roughness: 0.5 });
     const rand = seededRandom(201);
-    while (this.spineDirs.length < 230) {
+    while (this.spineDirs.length < 330) {
       const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1);
       if (dir.lengthSq() > 1 || dir.lengthSq() < 0.05) continue;
       dir.normalize();
@@ -89,8 +92,8 @@ export class Puffer3D {
     this.group.add(this.spines);
 
     const finMat = new THREE.MeshStandardMaterial({
-      color: 0xd9973e, roughness: 0.6, side: THREE.DoubleSide,
-      transparent: true, opacity: 0.95,
+      color: 0xe0a44a, roughness: 0.45, side: THREE.DoubleSide,
+      transparent: true, opacity: 0.82,
     });
     this.tail = new THREE.Mesh(finGeometry(0.74, 0.6), finMat);
     this.tail.castShadow = true;
@@ -171,9 +174,9 @@ export class Puffer3D {
     this.group.scale.setScalar(radius);
     this.group.rotation.z = pitch;
 
-    const rx = lerp(1.3, 0.8, s);
-    const ry = lerp(0.8, 0.78, s);
-    const rz = lerp(0.62, 0.78, s);
+    const rx = lerp(1.02, 0.86, s);
+    const ry = lerp(0.92, 0.84, s);
+    const rz = lerp(0.8, 0.84, s);
     this.body.scale.set(rx, ry, rz);
     this.outline.scale.set(rx, ry, rz);
     tintFor(s, this.tint);
@@ -181,7 +184,7 @@ export class Puffer3D {
 
     // Spines stand up as the fish puffs; tips end at the
     // collision edge (local radius 1) in the XY plane.
-    const spineLen = lerp(0.07, 0.16, Math.pow(s, 1.25));
+    const spineLen = lerp(0.09, 0.19, Math.pow(s, 1.25));
     const up = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < this.spineDirs.length; i++) {
       const dir = this.spineDirs[i] as THREE.Vector3;

@@ -65,34 +65,21 @@ export class Obstacles {
     }
   }
 
+  // Pickup is a clam: what puffers crack with their beak teeth
+  // (Ganesh, 2026-12-28). Photo sprite, gentle bob and pulse.
   private buildPearl(): THREE.Group {
     const group = new THREE.Group();
-    const pearl = new THREE.Mesh(new THREE.SphereGeometry(11, 24, 18), this.materials.pearl);
-    pearl.position.y = 0;
-    pearl.castShadow = true;
-    group.add(pearl);
-    const haloCanvas = document.createElement("canvas");
-    haloCanvas.width = 128;
-    haloCanvas.height = 128;
-    const haloCtx = haloCanvas.getContext("2d");
-    if (haloCtx) {
-      const grad = haloCtx.createRadialGradient(64, 64, 4, 64, 64, 64);
-      grad.addColorStop(0, "rgba(255, 240, 205, 0.9)");
-      grad.addColorStop(0.35, "rgba(255, 226, 170, 0.45)");
-      grad.addColorStop(1, "rgba(255, 232, 190, 0)");
-      haloCtx.fillStyle = grad;
-      haloCtx.fillRect(0, 0, 128, 128);
-    }
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(haloCanvas),
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }));
-    halo.scale.setScalar(52);
-    halo.position.set(0, 4, -6);
-    group.add(halo);
-
+    const tex = new THREE.TextureLoader().load("assets/clam.webp");
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const clam = new THREE.Mesh(
+      new THREE.PlaneGeometry(46, 38),
+      new THREE.MeshBasicMaterial({
+        map: tex, transparent: true, depthWrite: false,
+      }),
+    );
+    clam.renderOrder = 9;
+    group.add(clam);
     return group;
   }
 
@@ -362,7 +349,7 @@ export class Obstacles {
           layout.h - gem.y + Math.sin(time * 2.6 + gate.spec.number) * 5,
           6,
         );
-        slot.pearl.rotation.y = Math.sin(time * 1.4 + gate.spec.number) * 0.35;
+        slot.pearl.rotation.z = Math.sin(time * 1.4 + gate.spec.number) * 0.12;
         const pulse = 1 + Math.sin(time * 5 + gate.spec.number) * 0.07;
         slot.pearl.scale.setScalar(pulse * layout.radiusScale);
       } else {
