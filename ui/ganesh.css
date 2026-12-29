@@ -1,5 +1,5 @@
 /* ganesh.css — shared UI library for ganeshks.com
-   Version 1.2.1 · 2026-12-28
+   Version 1.2.2 · 2026-12-28
    Bootstrap-like, sized for a static site: one link tag, plain
    g- classes, design tokens, themes via [data-theme] on <html>.
    Layers: tokens -> base -> components -> utilities. Page CSS
@@ -2168,4 +2168,15 @@
 }
 @layer components {
   :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"]) .g-profile-meta { margin-top: 22px; }
+}
+
+/* long-name hero (v1.2.2): surname stays one word, tagline keeps prominence */
+@layer components {
+  .g-word { display: inline-block; white-space: nowrap; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-profile-meta { margin-top: 30px; }
+  @media (max-width: 700px) {
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-hero h1 { font-size: 28px; }
+  }
 }

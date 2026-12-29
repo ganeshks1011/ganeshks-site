@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UI library | Ganesh</title>
+<title>UI library | Ganesh Shanmugasundaram</title>
 <meta name="description" content="Shared UI components and themes for ganeshks.com.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121315">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232e86ab'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
 <script>try{var t=localStorage.getItem("ganesh-theme");var m={behance:"comic",apple:"comic",paper:"comic",editorial:"comic",poster:"comic","behance-dark":"dark","apple-dark":"dark",linear:"dark"};var o=t;t=m[t]||t;if(t&&t!==o)localStorage.setItem("ganesh-theme",t);if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"comic";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="ganesh.css?v=1.2.1">
+<link rel="stylesheet" href="ganesh.css?v=1.2.2">
 <style>
   .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;margin-top:16px}
   .swatch{border:1px solid var(--g-line);border-radius:var(--g-radius-thumb);padding:12px;background:var(--g-surface)}
@@ -36,7 +36,7 @@
 <main class="g-container">
   <section class="g-page-head">
     <h1>UI library<span class="g-dot">.</span></h1>
-    <p class="g-page-note">ganesh.css v1.2.1 · one link, plain classes, ten themes</p>
+    <p class="g-page-note">ganesh.css v1.2.2 · one link, plain classes, ten themes</p>
     <p class="g-lede">Shared components for every page and subproject on this site.</p>
     <div class="g-actions theme-grid">
       <button class="g-btn g-btn-primary" type="button" data-set-theme="comic" aria-pressed="true">Comic</button>
@@ -65,9 +65,9 @@ if(t&&t!==o)localStorage.setItem("ganesh-theme",t);
 if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches
 ?"dark":"comic";
 document.documentElement.setAttribute("data-theme",t)}catch(e){}&lt;/script&gt;
-&lt;link rel="stylesheet" href="/ui/ganesh.css?v=1.2.1"&gt;
+&lt;link rel="stylesheet" href="/ui/ganesh.css?v=1.2.2"&gt;
 ...
-&lt;script src="/ui/ganesh.js?v=1.2.1" defer&gt;&lt;/script&gt;</pre>
+&lt;script src="/ui/ganesh.js?v=1.2.2" defer&gt;&lt;/script&gt;</pre>
     <p>Set a theme with <span class="g-mono g-nowrap">data-theme="dark"</span> on the html element. No attribute means comic, or dark when the system asks for dark. The header toggle switches the comic pair and saves the choice. Behance, apple, editorial, linear, poster, and paper stay in the library as retained themes; a stored choice migrates on the light/dark axis (light themes to comic, dark themes to dark) on the next load. Pages work with JavaScript off. Comic type: Inter everywhere (headings, wordmark, body, meta), Patrick Hand comic dialogue only. Interactive layer in ganesh.js: living stick figure, hero letters, card tilt, comic extra line and random comic, scroll reveals, animated theme toggle, games filter, closing stamp. All progressive enhancement; pages work with JavaScript off and motion off under prefers-reduced-motion.</p>
   </section>
 
@@ -169,10 +169,10 @@ document.documentElement.setAttribute("data-theme",t)}catch(e){}&lt;/script&gt;
   </section>
 </main>
 <footer class="g-footer"><div class="g-footer-in">
-<span>&copy; 2026 Ganesh</span>
+<span>&copy; 2026 Ganesh Shanmugasundaram</span>
 <a href="/bio">Bio</a><a href="/projects">Projects</a><a href="/games">Games</a><a href="/comics">Comics</a><a href="/comics/feed.xml">Comic feed</a><a href="https://www.linkedin.com/in/ganeshks1011/" target="_blank" rel="noreferrer">LinkedIn</a><a href="https://gnshks.substack.com/" target="_blank" rel="noreferrer">Substack</a><a href="https://x.com/codevuhq" target="_blank" rel="noreferrer">X</a>
 </div></footer>
 <script>document.querySelector("[data-copy-pre]").addEventListener("click",function(){navigator.clipboard&&navigator.clipboard.writeText(document.getElementById("adopt-snippet").textContent);this.textContent="Copied"});</script>
-<script src="ganesh.js?v=1.2.1" defer></script>
+<script src="ganesh.js?v=1.2.2" defer></script>
 </body>
 </html>

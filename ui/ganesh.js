@@ -120,12 +120,16 @@
     heroTitle.childNodes.forEach(function (node) {
       if (node.nodeType !== 3) return;
       var frag = document.createDocumentFragment();
-      node.textContent.split("").forEach(function (ch) {
-        if (ch === " ") { frag.appendChild(document.createTextNode(" ")); return; }
-        var span = document.createElement("span");
-        span.className = "g-letter"; span.textContent = ch;
-        span.setAttribute("aria-hidden", "true");
-        frag.appendChild(span);
+      node.textContent.split(" ").forEach(function (word, i) {
+        if (i > 0) frag.appendChild(document.createTextNode(" "));
+        var wrap = document.createElement("span");
+        wrap.className = "g-word"; wrap.setAttribute("aria-hidden", "true");
+        word.split("").forEach(function (ch) {
+          var span = document.createElement("span");
+          span.className = "g-letter"; span.textContent = ch;
+          wrap.appendChild(span);
+        });
+        frag.appendChild(wrap);
       });
       node.replaceWith(frag);
     });
