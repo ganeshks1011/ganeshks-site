@@ -228,7 +228,7 @@ export class Puffer3D {
     this.dorsal.rotation.z = 0.7 + Math.sin(time * 14) * 0.16;
 
     this.eye.position.set(rx * 0.52, ry * 0.3, rz * 0.8);
-    this.eye.scale.setScalar(lerp(1.12, 0.88, s));
+    this.eye.scale.setScalar(lerp(0.84, 0.66, s));
 
     // Mouth: open O inhaling, pursed tube exhaling.
     this.mouth.position.set(rx * 0.98, -ry * 0.1, 0);
@@ -301,7 +301,7 @@ export class Puffer3D {
       // Keep amber tail/pectoral fins and the readable eye over
       // the sculpted body: council rounds 13-16, fins and face.
       for (const part of [this.body, this.outline, this.spines,
-        this.dorsal, this.mouth]) {
+        this.tail, this.pectoral, this.dorsal, this.mouth]) {
         part.visible = false;
       }
     });
