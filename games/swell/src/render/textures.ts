@@ -151,17 +151,18 @@ export function skinTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("2d context unavailable for textures");
   const gradient = ctx.createLinearGradient(0, 0, 0, h);
-  gradient.addColorStop(0, "#a87c3e");
-  gradient.addColorStop(0.45, "#c49a52");
-  gradient.addColorStop(0.72, "#e8d9b4");
-  gradient.addColorStop(1, "#f6efdc");
+  gradient.addColorStop(0, "#8a6234");
+  gradient.addColorStop(0.42, "#b08248");
+  gradient.addColorStop(0.62, "#d9c294");
+  gradient.addColorStop(0.74, "#f2e8ce");
+  gradient.addColorStop(1, "#f8f2e2");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, w, h);
   const rand = seededRandom(103);
   for (let i = 0; i < 950; i++) {
     const y = Math.pow(rand(), 1.5) * h * 0.72;
     const r = 1.4 + rand() * 4.2;
-    ctx.fillStyle = "rgba(52, 36, 18, 0.78)";
+    ctx.fillStyle = "rgba(30, 20, 10, 0.92)";
     ctx.beginPath();
     ctx.ellipse(rand() * w, y, r, r * 0.8, rand() * 3, 0, Math.PI * 2);
     ctx.fill();
@@ -413,13 +414,13 @@ export function foregroundCoralTexture(seed: number): THREE.CanvasTexture {
   const tones = ["#9a5a30", "#7d4c2e", "#6a5a7d", "#8f6535", "#5f6d3d"];
   for (let i = 0; i < 9; i++) {
     branch(40 + rand() * (W - 80), H - 30 - rand() * 70,
-      (rand() - 0.5) * 0.7, 58 + rand() * 50, 9 + rand() * 5,
+      (rand() - 0.5) * 0.7, 58 + rand() * 50, 17 + rand() * 8,
       tones[i % tones.length] as string);
   }
   // Kelp ribbons, olive.
   for (let i = 0; i < 7; i++) {
     const x = rand() * W;
-    ctx.strokeStyle = i % 2 ? "rgba(90,110,52,0.9)" : "rgba(112,124,58,0.9)";
+    ctx.strokeStyle = i % 2 ? "rgba(84,92,44,0.9)" : "rgba(98,104,50,0.9)";
     ctx.lineWidth = 13 + rand() * 9;
     ctx.lineCap = "round";
     ctx.beginPath();

@@ -73,11 +73,11 @@ export class Puffer3D {
     this.group.add(this.outline, this.body);
 
     // Spines: instanced cones over the back and flanks, face clear.
-    const spineGeo = new THREE.ConeGeometry(0.06, 1, 6);
+    const spineGeo = new THREE.ConeGeometry(0.045, 1, 6);
     spineGeo.translate(0, 0.5, 0);
-    const spineMat = new THREE.MeshStandardMaterial({ color: 0xa8895a, roughness: 0.5 });
+    const spineMat = new THREE.MeshStandardMaterial({ color: 0x96754c, roughness: 0.5 });
     const rand = seededRandom(201);
-    while (this.spineDirs.length < 150) {
+    while (this.spineDirs.length < 230) {
       const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1);
       if (dir.lengthSq() > 1 || dir.lengthSq() < 0.05) continue;
       dir.normalize();
@@ -95,7 +95,7 @@ export class Puffer3D {
     this.tail = new THREE.Mesh(finGeometry(0.74, 0.6), finMat);
     this.tail.castShadow = true;
     this.group.add(this.tail);
-    this.pectoral = new THREE.Mesh(finGeometry(0.5, 0.3), finMat);
+    this.pectoral = new THREE.Mesh(finGeometry(0.66, 0.42), finMat);
     this.group.add(this.pectoral);
     this.dorsal = new THREE.Mesh(finGeometry(0.42, 0.26), finMat);
     this.group.add(this.dorsal);
@@ -106,18 +106,18 @@ export class Puffer3D {
       new THREE.SphereGeometry(0.21, 20, 14),
       new THREE.MeshStandardMaterial({ color: 0xb08d58, roughness: 0.3 }),
     );
-    eyeWhite.scale.set(1, 1, 0.5);
+    eyeWhite.scale.set(1, 1, 0.35);
     const iris = new THREE.Mesh(
       new THREE.SphereGeometry(0.17, 20, 14),
       new THREE.MeshStandardMaterial({ color: 0x6a4514, roughness: 0.3 }),
     );
-    iris.scale.set(1, 1, 0.5);
+    iris.scale.set(1, 1, 0.35);
     iris.position.set(0.02, 0, 0.055);
     const pupil = new THREE.Mesh(
       new THREE.SphereGeometry(0.095, 16, 12),
       new THREE.MeshStandardMaterial({ color: 0x0d0906, roughness: 0.2 }),
     );
-    pupil.scale.set(1, 1, 0.5);
+    pupil.scale.set(1, 1, 0.35);
     pupil.position.set(0.03, 0, 0.1);
     const glint = new THREE.Mesh(
       new THREE.SphereGeometry(0.028, 10, 8),
@@ -181,7 +181,7 @@ export class Puffer3D {
 
     // Spines stand up as the fish puffs; tips end at the
     // collision edge (local radius 1) in the XY plane.
-    const spineLen = lerp(0.1, 0.22, Math.pow(s, 1.25));
+    const spineLen = lerp(0.07, 0.16, Math.pow(s, 1.25));
     const up = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < this.spineDirs.length; i++) {
       const dir = this.spineDirs[i] as THREE.Vector3;

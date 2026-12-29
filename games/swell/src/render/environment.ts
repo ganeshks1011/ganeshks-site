@@ -170,7 +170,7 @@ export class Environment {
 
     // Painted backdrop panoramas: far + mid silhouette layers,
     // two draw calls for all the distant reef depth.
-    const farTex = reefBackdropTexture(7, "#4a9ab5", 0.2);
+    const farTex = reefBackdropTexture(7, "#4a9ab5", 0.3);
     farTex.repeat.set(2, 1);
     this.backdropFar = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
@@ -180,7 +180,7 @@ export class Environment {
     );
     this.backdropFar.position.z = -340;
     this.group.add(this.backdropFar);
-    const midTex = reefBackdropTexture(19, "#1a647e", 0.44);
+    const midTex = reefBackdropTexture(19, "#1a647e", 0.55);
     midTex.repeat.set(2, 1);
     this.backdropMid = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
@@ -226,7 +226,7 @@ export class Environment {
             vec2 uv2 = vUv * vec2(5.2, 2.0) + vec2(-uScroll * 0.0011 - uTime * 0.006, -uTime * 0.004);
             float c = texture2D(uMap, uv1).r * texture2D(uMap, uv2).r;
             float fade = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.35, vUv.y);
-            gl_FragColor = vec4(vec3(0.7, 1.0, 0.95) * c * 4.6, c * fade);
+            gl_FragColor = vec4(vec3(0.85, 1.05, 1.0) * pow(c, 1.4) * 7.0, pow(c, 1.4) * fade);
           }`,
       }),
     );
@@ -260,7 +260,7 @@ export class Environment {
             vec3 pale = mix(sand, vec3(0.93, 0.94, 0.86), 0.55);
             float n = sin(vUv.x * 140.0 + uScroll * 0.02) * 0.5
               + sin(vUv.x * 47.0 - uScroll * 0.008) * 0.5;
-            float edge = 0.88 + n * 0.045;
+            float edge = 0.80 + n * 0.05;
             float alpha = smoothstep(1.0, edge, vUv.y);
             gl_FragColor = vec4(pale, alpha);
           }`,
@@ -645,7 +645,7 @@ export class Environment {
       }
       this.dummy.position.set(x, this.height + 10, 26);
       this.dummy.rotation.set(0, hash(cell * 23) * Math.PI, (hash(cell * 29) - 0.5) * 0.5);
-      if (x <= this.width + 80 && hash(cell * 43) > 0.62) {
+      if (x <= this.width + 80 && hash(cell * 43) > 0.74) {
         this.dummy.scale.set(
           24 + hash(cell * 31) * 20,
           15 + hash(cell * 37) * 13,
