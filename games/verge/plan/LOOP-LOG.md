@@ -187,3 +187,12 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
 - Gates: typecheck, 72 unit, build+check, e2e 43/43 incl
   anchored-camera assert. Headless frame median ~400-500ms
   SwiftShader proves calls/anchor only, not phone fps.
+- Council P0/P1 dispositions: judge2 "shift sprite left
+  20-24px, visual mass right of centre" rejected with
+  evidence: sprite is centred on the true contact patch;
+  apparent offset in stills is lane offset from late
+  autoplay taps. Shifting the sprite would misalign wheels
+  from lane/edge truth (judge1 P1 opposite). Anchor y:
+  judge2 65-66% vs judge1 58-60% + zoom; kept 63.9%
+  pending Ganesh iPhone A/B. Far-road braid/diamond clutter
+  and contact-shadow strength accepted P1 for next pass.
