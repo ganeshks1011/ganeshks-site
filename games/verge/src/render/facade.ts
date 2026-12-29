@@ -9,6 +9,9 @@ import type { GameSnapshot } from "../game";
 import type { MascotState } from "../ui/mascot";
 import { CanvasRenderer } from "./renderer";
 import type { ThreeRenderer } from "./renderer3d";
+import type {
+  FrameStats, QualityTierId,
+} from "../../../../shared/three-perf/src/index";
 
 export class Renderer {
   private canvasRenderer: CanvasRenderer;
@@ -89,6 +92,16 @@ export class Renderer {
   onStar(): void {
     this.canvasRenderer.onStar();
     this.three?.onStar();
+  }
+
+  /** Perf kit stats, null while still on the Canvas fallback. */
+  perfInfo(): (FrameStats & { auto: boolean }) | null {
+    if (!this.three) return null;
+    return { ...this.three.perfStats(), auto: this.three.perfAuto() };
+  }
+
+  setPerfTier(tier: QualityTierId): void {
+    this.three?.setPerfTier(tier);
   }
 
   riderBubbleAnchor(): { x: number; y: number } {

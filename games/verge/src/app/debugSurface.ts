@@ -35,6 +35,12 @@ export interface VergeDebug {
   setLane(lane: number): void;
   tap(): void;
   addScore(points: number): void;
+  perf(): {
+    fps: number; frameMs: number; drawCalls: number;
+    triangles: number; pixelRatio: number; tier: string;
+    auto: boolean;
+  } | null;
+  setPerfTier(tier: "cinematic" | "balanced" | "fast"): void;
 }
 
 declare global {
@@ -47,7 +53,7 @@ declare global {
 export function installDebugSurface(app: VergeApp): void {
   window.__vergeBuild = BUILD_TAG;
   if (!new URLSearchParams(window.location.search).has("dev")) return;
-  const { game, save } = app;
+  const { game, save, renderer } = app;
   window.__verge = {
     build: BUILD_TAG,
     snapshot: () => {
@@ -82,5 +88,7 @@ export function installDebugSurface(app: VergeApp): void {
     setLane: (lane) => game.devSetLane(lane),
     tap: () => game.tap(),
     addScore: (points) => game.devAddStarPoints(points),
+    perf: () => renderer.perfInfo(),
+    setPerfTier: (tier) => renderer.setPerfTier(tier),
   };
 }

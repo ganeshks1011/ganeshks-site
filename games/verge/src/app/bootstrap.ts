@@ -28,6 +28,7 @@ import { isSkidTurn, modifierDefinition } from "../systems";
 export interface VergeApp {
   game: GameController;
   save: SaveRepository;
+  renderer: Renderer;
   restart(): void;
   home(): void;
 }
@@ -437,5 +438,5 @@ export function bootstrap(): VergeApp {
   };
   requestAnimationFrame(frame);
 
-  return { game, save, restart, home };
+  return { game, save, renderer, restart, home };
 }

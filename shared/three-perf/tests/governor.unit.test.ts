@@ -123,6 +123,13 @@ describe("FpsGovernor", () => {
     expect(governor.setTier("cinematic", 2000)).toBeNull();
   });
 
+  test("tab-hidden gap does not poison the EMA", () => {
+    const governor = new FpsGovernor("balanced");
+    governor.trackFrame(16);
+    governor.trackFrame(5000);
+    expect(governor.smoothedFrameMs).toBeLessThan(30);
+  });
+
   test("ignores invalid frame samples", () => {
     const governor = new FpsGovernor("balanced");
     expect(governor.sample(0, 100)).toBeNull();

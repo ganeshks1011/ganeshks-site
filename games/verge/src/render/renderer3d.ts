@@ -9,6 +9,12 @@
 // Lazy-loaded after first paint; see plan/FRAMEWORK.md.
 
 import * as THREE from "three";
+import {
+  PerfRig, TIERS, applyShadowTier, createInstancedProps,
+  setVisibleFraction,
+  type FrameStats, type PropTransform, type QualityTierId,
+  type TierSettings,
+} from "../../../../shared/three-perf/src/index";
 import { paletteForLevel, type Palette } from "../config";
 import type {
   Heading, ModifierId, Segment, TurnTier, Vec,
@@ -101,7 +107,14 @@ export class ThreeRenderer {
   private clouds: THREE.Sprite[] = [];
   private mountains: THREE.Mesh[] = [];
   private oceanMat: THREE.ShaderMaterial | null = null;
-  private waterfallMats: THREE.MeshBasicMaterial[] = [];
+  private waterfallMat: THREE.MeshBasicMaterial | null = null;
+  private waterfallProps: THREE.InstancedMesh | null = null;
+  private treeProps: THREE.InstancedMesh | null = null;
+  private treeCount = 0;
+  private rig: PerfRig;
+  private perfSettings: TierSettings = TIERS.balanced;
+  private perfHud: HTMLDivElement | null = null;
+  private perfHudAt = 0;
   private cliffMat = new THREE.MeshStandardMaterial({
     color: 0x9a6a4a, roughness: 1, flatShading: true,
     envMapIntensity: 0.35,
@@ -121,8 +134,8 @@ export class ThreeRenderer {
   private sunSprite: THREE.Sprite;
 
   private topMat = new THREE.MeshStandardMaterial({
-    color: 0x9aa0a8, roughness: 0.36, metalness: 0.1,
-    envMapIntensity: 1.05,
+    color: 0x9aa0a8, roughness: 0.27, metalness: 0.12,
+    envMapIntensity: 1.65,
   });
   private sideMat = new THREE.MeshStandardMaterial({
     color: 0xc65a35, roughness: 0.95,
@@ -132,6 +145,10 @@ export class ThreeRenderer {
     color: 0xf5c518, roughness: 0.38, metalness: 0.05,
     emissive: 0xf5c518, emissiveIntensity: 0.12,
     envMapIntensity: 0.8,
+  });
+  private dashMat = new THREE.MeshBasicMaterial({
+    color: 0xf7f3e8, transparent: true, opacity: 0.5,
+    depthWrite: false,
   });
   private trackGroup = new THREE.Group();
   private trackKey = "";
@@ -199,9 +216,6 @@ export class ThreeRenderer {
       canvas: this.canvas, antialias: true, alpha: false,
       powerPreference: "high-performance",
     });
-    const weak = (navigator.hardwareConcurrency || 8) <= 4;
-    this.renderer.setPixelRatio(Math.min(
-      window.devicePixelRatio || 1, weak ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -333,54 +347,81 @@ export class ThreeRenderer {
       [0.5, 44, -10, 12], [-0.75, 22, -6.5, 5],
       [0.05, 24, -5.5, 5], [-1.15, 24, -8.5, 6],
     ];
+    // Cliffs, grass, trees and waterfalls are instanced: one
+    // draw call each instead of ~70 (perf kit budget <=100).
+    const cliffTransforms: PropTransform[] = [];
+    const grassTransforms: PropTransform[] = [];
+    const fallsTransforms: PropTransform[] = [];
+    const treesByIsland: PropTransform[][] = [];
     islands.forEach(([angle, radius, topY, size], index) => {
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
-      const cliff = new THREE.Mesh(
-        new THREE.CylinderGeometry(
-          size * 0.62, size * 0.16, size * 1.15, 7),
-        this.cliffMat);
-      cliff.position.set(x, topY - size * 0.57, z);
-      cliff.rotation.y = index * 1.3;
-      this.backdrop.add(cliff);
-      const grass = new THREE.Mesh(
-        new THREE.CylinderGeometry(
-          size * 0.66, size * 0.6, size * 0.14, 7),
-        this.grassMat);
-      grass.position.set(x, topY, z);
-      grass.rotation.y = index * 1.3;
-      this.backdrop.add(grass);
+      cliffTransforms.push({
+        position: [x, topY - size * 0.57, z],
+        rotationY: index * 1.3, scale: size,
+      });
+      grassTransforms.push({
+        position: [x, topY, z],
+        rotationY: index * 1.3, scale: size,
+      });
       const trees = 3 + (index % 4);
+      const islandTrees: PropTransform[] = [];
       for (let t = 0; t < trees; t += 1) {
         const treeAngle = (t / trees) * Math.PI * 2 + index;
         const treeR = size * (0.18 + (t % 3) * 0.13);
-        const tree = new THREE.Mesh(
-          new THREE.ConeGeometry(
-            size * 0.13, size * 0.42, 6), this.treeMat);
-        tree.position.set(
-          x + Math.cos(treeAngle) * treeR,
-          topY + size * 0.26,
-          z + Math.sin(treeAngle) * treeR);
-        this.backdrop.add(tree);
-      }
-      if (index % 2 === 0) {
-        const fallMat = new THREE.MeshBasicMaterial({
-          map: waterfallTexture.clone(), transparent: true,
-          opacity: 0.88, depthWrite: false,
-          side: THREE.DoubleSide,
+        islandTrees.push({
+          position: [
+            x + Math.cos(treeAngle) * treeR,
+            topY + size * 0.26,
+            z + Math.sin(treeAngle) * treeR,
+          ],
+          scale: size,
         });
-        fallMat.map!.repeat.set(1, 2.2);
-        this.waterfallMats.push(fallMat);
-        const fall = new THREE.Mesh(
-          new THREE.PlaneGeometry(size * 0.5, size * 1.6),
-          fallMat);
+      }
+      treesByIsland.push(islandTrees);
+      if (index % 2 === 0) {
         // Pour from the cliff edge facing the camera (south-west).
-        fall.position.set(
-          x - size * 0.55, topY - size * 0.72, z + size * 0.55);
-        fall.rotation.y = Math.PI / 4;
-        this.backdrop.add(fall);
+        fallsTransforms.push({
+          position: [
+            x - size * 0.55, topY - size * 0.72, z + size * 0.55,
+          ],
+          rotationY: Math.PI / 4, scale: size,
+        });
       }
     });
+    // Interleave trees across islands so tier propScale thins
+    // every island evenly instead of stripping the last ones.
+    const treeTransforms: PropTransform[] = [];
+    const maxTrees = Math.max(
+      ...treesByIsland.map((list) => list.length));
+    for (let t = 0; t < maxTrees; t += 1) {
+      for (const list of treesByIsland) {
+        if (list[t]) treeTransforms.push(list[t]!);
+      }
+    }
+    this.treeCount = treeTransforms.length;
+    this.treeProps = createInstancedProps(
+      new THREE.ConeGeometry(0.13, 0.42, 6),
+      this.treeMat, treeTransforms);
+    this.waterfallMat = new THREE.MeshBasicMaterial({
+      map: waterfallTexture, transparent: true,
+      opacity: 0.88, depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    this.waterfallMat.map!.repeat.set(1, 2.2);
+    this.waterfallProps = createInstancedProps(
+      new THREE.PlaneGeometry(0.5, 1.6),
+      this.waterfallMat, fallsTransforms);
+    this.backdrop.add(
+      createInstancedProps(
+        new THREE.CylinderGeometry(0.62, 0.16, 1.15, 7),
+        this.cliffMat, cliffTransforms),
+      createInstancedProps(
+        new THREE.CylinderGeometry(0.66, 0.6, 0.14, 7),
+        this.grassMat, grassTransforms),
+      this.treeProps,
+      this.waterfallProps,
+    );
 
     // Drifting clouds: soft blob sprites.
     const cloudTexture = canvasTexture(256, (ctx) => {
@@ -586,6 +627,83 @@ export class ThreeRenderer {
       }));
     this.particlePoints.frustumCulled = false;
     this.scene.add(this.particlePoints);
+
+    // Shared perf kit: start balanced, governor auto. DPR caps
+    // 2 / 1.5 / 1, shadow 2048 / 1024 / 512, onApply toggles
+    // transparent layers, prop/particle density, env intensity.
+    this.rig = new PerfRig({
+      renderer: this.renderer,
+      initialTier: "balanced",
+      auto: true,
+      onApply: (settings) => this.applyTier(settings),
+    });
+    if (new URLSearchParams(window.location.search).has("perf")) {
+      this.perfHud = document.createElement("div");
+      this.perfHud.id = "perfHud";
+      this.perfHud.setAttribute("aria-hidden", "true");
+      this.perfHud.style.cssText = [
+        "position:absolute",
+        "left:calc(env(safe-area-inset-left, 0px) + 10px)",
+        "bottom:calc(env(safe-area-inset-bottom, 0px) + 12px)",
+        "z-index:30", "pointer-events:none",
+        "font:11px ui-monospace, monospace",
+        "color:#fff", "background:rgba(20,16,12,0.72)",
+        "padding:5px 8px", "border-radius:8px",
+      ].join(";");
+      host.appendChild(this.perfHud);
+    }
+    this.resize();
+  }
+
+  // Tier toggles owned by the scene. Balanced is the shipped
+  // look: env intensity is scaled relative to balanced so
+  // reflections stay as tuned there, stronger on cinematic,
+  // weaker but present on fast.
+  private applyTier(settings: TierSettings): void {
+    this.perfSettings = settings;
+    applyShadowTier(this.sun, settings);
+    const env = settings.envIntensity / TIERS.balanced.envIntensity;
+    this.topMat.envMapIntensity = 1.65 * env;
+    this.railMat.envMapIntensity = 1.0 * env;
+    this.cliffMat.envMapIntensity = 0.35 * env;
+    this.grassMat.envMapIntensity = 0.4 * env;
+    this.treeMat.envMapIntensity = 0.4 * env;
+    // Transparent layers: clouds thin by propScale, waterfalls
+    // and pollen off entirely on fast (transparency false).
+    const cloudFraction = settings.transparency
+      ? settings.propScale : 0;
+    this.clouds.forEach((cloud, index) => {
+      const lowBand = index >= 24;
+      cloud.visible = lowBand
+        ? settings.id === "cinematic"
+        : Math.floor((index + 1) * cloudFraction)
+          > Math.floor(index * cloudFraction);
+    });
+    if (this.waterfallProps) {
+      this.waterfallProps.visible = settings.transparency;
+    }
+    this.pollen.visible = settings.transparency;
+    this.pollen.geometry.setDrawRange(
+      0, Math.floor(240 * settings.particleScale));
+    this.sunSprite.visible = true;
+    if (this.treeProps) {
+      setVisibleFraction(
+        this.treeProps, settings.propScale, this.treeCount);
+    }
+  }
+
+  perfStats(): FrameStats {
+    return this.rig.stats();
+  }
+
+  perfAuto(): boolean {
+    return this.rig.isAuto;
+  }
+
+  /** Manual tier for ?perf=1 checks and e2e; stops the governor. */
+  setPerfTier(tier: QualityTierId): void {
+    this.rig.setAuto(false);
+    this.rig.setTier(tier, performance.now());
     this.resize();
   }
 
@@ -593,7 +711,7 @@ export class ThreeRenderer {
     const rect = this.host.getBoundingClientRect();
     this.width = rect.width || window.innerWidth;
     this.height = rect.height || window.innerHeight;
-    this.renderer.setSize(this.width, this.height);
+    this.rig.handleResize(this.width, this.height);
     this.camera.aspect = this.width / this.height;
     this.camera.fov = this.width > this.height ? 34 : 44;
     this.camera.updateProjectionMatrix();
@@ -614,7 +732,9 @@ export class ThreeRenderer {
 
   burst(at: Vec, color: string, count: number): void {
     void color;
-    const n = this.reducedMotion ? Math.ceil(count / 3) : count;
+    const scaled = Math.max(1, Math.round(
+      count * this.perfSettings.particleScale));
+    const n = this.reducedMotion ? Math.ceil(scaled / 3) : scaled;
     for (let i = 0; i < n; i += 1) {
       const angle = Math.random() * Math.PI * 2;
       this.particles.push({
@@ -876,45 +996,61 @@ export class ThreeRenderer {
     this.trackGroup.add(ribbon);
 
     // Yellow curbs: painted curb blocks with depth along both
-    // road edges, mitred by the union boundary chains.
+    // road edges, mitred by the union boundary chains. One
+    // instanced draw call for every block (perf budget).
+    const curbMatrices: THREE.Matrix4[] = [];
     for (const chain of [chainA, chainB]) {
       for (let i = 0; i + 1 < chain.length; i += 1) {
         const a = world(chain[i]!, 0);
         const b = world(chain[i + 1]!, 0);
         const length = a.distanceTo(b);
         if (length < 0.01) continue;
-        const curb = new THREE.Mesh(
-          new THREE.BoxGeometry(length + 0.1, 0.11, 0.13),
-          this.railMat);
-        curb.position.copy(a.clone().add(b).multiplyScalar(0.5));
-        curb.position.y = 0.055;
-        curb.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
-        curb.castShadow = true;
-        curb.receiveShadow = true;
-        this.trackGroup.add(curb);
+        const mid = a.clone().add(b).multiplyScalar(0.5);
+        mid.y = 0.055;
+        curbMatrices.push(new THREE.Matrix4().compose(
+          mid,
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            -Math.atan2(b.z - a.z, b.x - a.x)),
+          new THREE.Vector3(length + 0.1, 0.11, 0.13),
+        ));
       }
     }
+    const curbs = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1), this.railMat,
+      curbMatrices.length);
+    curbMatrices.forEach((matrix, index) =>
+      curbs.setMatrixAt(index, matrix));
+    curbs.instanceMatrix.needsUpdate = true;
+    curbs.castShadow = true;
+    curbs.receiveShadow = true;
+    this.trackGroup.add(curbs);
     // Centre dashed lane line: it is a road now. Subtle, stops
     // short of bends so edge judgement stays on the curbs.
-    const dashMat = new THREE.MeshBasicMaterial({
-      color: 0xf7f3e8, transparent: true, opacity: 0.5,
-      depthWrite: false,
-    });
+    // Also one instanced draw call.
+    const dashMatrices: THREE.Matrix4[] = [];
+    const flatQuat = new THREE.Quaternion().setFromAxisAngle(
+      new THREE.Vector3(1, 0, 0), -Math.PI / 2);
     for (let i = from; i <= to; i += 1) {
       const segment = segments[i]!;
       for (let along = 0.55; along < segment.length - 0.35;
         along += 0.62) {
         const at = segmentPoint(segment, along, 0);
-        const dash = new THREE.Mesh(
-          new THREE.PlaneGeometry(
+        dashMatrices.push(new THREE.Matrix4().compose(
+          world(at, 0.045), flatQuat,
+          new THREE.Vector3(
             segment.heading === "u" ? 0.3 : 0.07,
-            segment.heading === "u" ? 0.07 : 0.3),
-          dashMat);
-        dash.rotation.x = -Math.PI / 2;
-        dash.position.copy(world(at, 0.045));
-        this.trackGroup.add(dash);
+            segment.heading === "u" ? 0.07 : 0.3, 1),
+        ));
       }
     }
+    const dashes = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1, 1), this.dashMat,
+      dashMatrices.length);
+    dashMatrices.forEach((matrix, index) =>
+      dashes.setMatrixAt(index, matrix));
+    dashes.instanceMatrix.needsUpdate = true;
+    this.trackGroup.add(dashes);
 
     for (let i = from; i <= to; i += 1) {
       const segment = segments[i]!;
@@ -925,7 +1061,9 @@ export class ThreeRenderer {
           new THREE.MeshStandardMaterial({
             color: 0xf7d774, emissive: 0xe8a81c,
             emissiveIntensity: 0.55, roughness: 0.16,
-            metalness: 0.35, envMapIntensity: 1.4,
+            metalness: 0.35,
+            envMapIntensity: 1.4 * this.perfSettings.envIntensity
+              / TIERS.balanced.envIntensity,
             flatShading: true,
           }));
         const at = segmentPoint(segment, star.along, star.lane);
@@ -1366,7 +1504,9 @@ export class ThreeRenderer {
     for (const star of this.starMeshes) {
       const taken = star.segment.sparks
         .find((s) => s.id === star.id)?.taken ?? false;
-      star.mesh.visible = !taken;
+      star.mesh.visible = !taken
+        && (star.mesh.name !== "gem-glow"
+          || this.perfSettings.transparency);
       if (!taken && !this.reducedMotion
         && star.mesh.name !== "gem-glow") {
         star.mesh.rotation.y += stepDt * 2.4;
@@ -1434,8 +1574,8 @@ export class ThreeRenderer {
       if (this.oceanMat) {
         this.oceanMat.uniforms.time!.value = ambientSeconds;
       }
-      for (const mat of this.waterfallMats) {
-        if (mat.map) mat.map.offset.y -= stepDt * 0.55;
+      if (this.waterfallMat?.map) {
+        this.waterfallMat.map.offset.y -= stepDt * 0.55;
       }
       for (const cloud of this.clouds) {
         cloud.position.x += stepDt * 1.6;
@@ -1546,5 +1686,15 @@ export class ThreeRenderer {
     this.bubbleAnchor = { x: bubbleX, y: bubbleY };
 
     this.renderer.render(this.scene, this.camera);
+    const nowMs = performance.now();
+    this.rig.sampleFrame(nowMs);
+    if (this.perfHud && nowMs - this.perfHudAt > 250) {
+      this.perfHudAt = nowMs;
+      const stats = this.rig.stats();
+      this.perfHud.textContent =
+        `${stats.tier}${this.rig.isAuto ? " auto" : ""}`
+        + ` ${stats.fps}fps ${stats.drawCalls} calls`
+        + ` ${stats.triangles} tris dpr ${stats.pixelRatio}`;
+    }
   }
 }

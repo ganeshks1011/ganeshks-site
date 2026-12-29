@@ -1,7 +1,7 @@
-// VERGE v4 screenshots for the reviewer loop: ready, playing,
+// VERGE v5 screenshots for the reviewer loop: ready, playing,
 // perfect ring, graze, paused, game over, complete at 390x844,
 // level 37/85/100 scenes, plus desktop.
-// Output: ~/workspace/verge-review/ with v4- prefix.
+// Output: ~/workspace/verge-review/ with v5- prefix.
 let chromium;
 try { ({ chromium } = require("playwright")); }
 catch { ({ chromium } = require("/home/hatch/workspace/.screenshot-tool/node_modules/playwright")); }
@@ -40,16 +40,22 @@ const server = http.createServer((req, res) => {
       () => document.body.dataset.renderer3d === "ready",
       null, { timeout: 15000 }).catch(() => undefined);
     await page.waitForTimeout(450);
+    // Pin balanced: headless SwiftShader runs ~1fps and the
+    // governor correctly steps to fast, which would hide the
+    // balanced look the reviewer must judge.
+    await page.evaluate(
+      () => window.__verge.setPerfTier("balanced"));
+    await page.waitForTimeout(250);
   };
 
   await gotoReady();
-  await shot("v4-ready-390.png");
+  await shot("v5-ready-390.png");
   await page.waitForTimeout(2600);
-  await shot("v4-bg-t2-390.png");
+  await shot("v5-bg-t2-390.png");
 
   await page.tap("#stage", { position: { x: 195, y: 300 } });
   await page.waitForTimeout(1500);
-  await shot("v4-playing-390.png");
+  await shot("v5-playing-390.png");
   // Turn at the corner so the capture is on the outgoing
   // up-left segment, not a falling frame.
   await page.evaluate(() => {
@@ -57,7 +63,7 @@ const server = http.createServer((req, res) => {
     window.__verge.tap();
   });
   await page.waitForTimeout(550);
-  await shot("v4-playing-turned-390.png");
+  await shot("v5-playing-turned-390.png");
 
   // Fast skid turn at L85 speed (above the 3.15 threshold):
   // smoke, skid marks, yaw overshoot.
@@ -74,11 +80,11 @@ const server = http.createServer((req, res) => {
     window.__verge.tap();
   });
   await page.waitForTimeout(180);
-  await shot("v4-skid-1-390.png");
+  await shot("v5-skid-1-390.png");
   await page.waitForTimeout(260);
-  await shot("v4-skid-2-390.png");
+  await shot("v5-skid-2-390.png");
   await page.waitForTimeout(420);
-  await shot("v4-skid-3-390.png");
+  await shot("v5-skid-3-390.png");
 
   // Perfect ring at the ball, captured inside its 240ms life.
   await gotoReady();
@@ -89,7 +95,7 @@ const server = http.createServer((req, res) => {
     window.__verge.tap();
   });
   await page.waitForTimeout(90);
-  await shot("v4-perfect-390.png");
+  await shot("v5-perfect-390.png");
 
   // Graze: ride the edge band, rail heats.
   await gotoReady();
@@ -97,23 +103,23 @@ const server = http.createServer((req, res) => {
   await page.waitForTimeout(200);
   await page.evaluate(() => window.__verge.setLane(0.48));
   await page.waitForTimeout(420);
-  await shot("v4-graze-390.png");
+  await shot("v5-graze-390.png");
 
   await page.keyboard.press("KeyP");
   await page.waitForFunction(
     () => window.__verge.snapshot().phase === "paused");
   await page.waitForTimeout(300);
-  await shot("v4-paused-390.png");
+  await shot("v5-paused-390.png");
   await page.tap("#resumeButton", { force: true });
   await page.waitForTimeout(250);
 
   await page.evaluate(() => window.__verge.forceFall());
   await page.waitForTimeout(220);
-  await shot("v4-falling-390.png");
+  await shot("v5-falling-390.png");
   await page.waitForFunction(
     () => window.__verge.snapshot().phase === "gameover");
   await page.waitForTimeout(1150);
-  await shot("v4-gameover-390.png");
+  await shot("v5-gameover-390.png");
 
   // Ganesh screenshot scenario: tap late at a corner, fall off.
   await gotoReady();
@@ -126,7 +132,7 @@ const server = http.createServer((req, res) => {
     () => window.__verge.snapshot().phase === "gameover",
     null, { timeout: 25000 }).catch(() => undefined);
   await page.waitForTimeout(1400);
-  await shot("v4-late-turn-gameover-390.png");
+  await shot("v5-late-turn-gameover-390.png");
 
   await gotoReady();
   await page.tap("#stage", { position: { x: 195, y: 300 } });
@@ -142,18 +148,30 @@ const server = http.createServer((req, res) => {
   await page.waitForFunction(
     () => window.__verge.snapshot().phase === "complete");
   await page.waitForTimeout(1150);
-  await shot("v4-complete-390.png");
+  await shot("v5-complete-390.png");
 
   for (const level of [37, 85, 100]) {
     await gotoReady(`?dev=1&l=${level}&s=level-${level}`);
-    await shot(`v4-level${level}-ready-390.png`);
+    await shot(`v5-level${level}-ready-390.png`);
     await page.tap("#stage", { position: { x: 195, y: 300 } });
     // Capture before the first corner: at L100 speed the ball
     // reaches it in about 1.4s and an unturned capture is a
     // death frame, not playing.
     await page.waitForTimeout(900);
-    await shot(`v4-level${level}-playing-390.png`);
+    await shot(`v5-level${level}-playing-390.png`);
   }
+
+  // Perf HUD (?perf=1) playing, and fast tier look.
+  await gotoReady("?dev=1&perf=1");
+  await page.tap("#stage", { position: { x: 195, y: 300 } });
+  await page.waitForTimeout(1500);
+  await shot("v5-perf-390.png");
+  await page.evaluate(() => window.__verge.setPerfTier("fast"));
+  await page.waitForTimeout(700);
+  await shot("v5-fast-390.png");
+  await page.evaluate(() => window.__verge.setPerfTier("cinematic"));
+  await page.waitForTimeout(700);
+  await shot("v5-cinematic-390.png");
 
   const desktop = await browser.newContext({
     viewport: { width: 1280, height: 800 },
@@ -163,13 +181,13 @@ const server = http.createServer((req, res) => {
   await deskPage.waitForFunction(() => window.__verge);
   await deskPage.waitForTimeout(500);
   await deskPage.screenshot({
-    path: path.join(outDir, "v4-ready-desktop.png") });
-  console.log("v4-ready-desktop.png");
+    path: path.join(outDir, "v5-ready-desktop.png") });
+  console.log("v5-ready-desktop.png");
   await deskPage.mouse.click(640, 300);
   await deskPage.waitForTimeout(1700);
   await deskPage.screenshot({
-    path: path.join(outDir, "v4-playing-desktop.png") });
-  console.log("v4-playing-desktop.png");
+    path: path.join(outDir, "v5-playing-desktop.png") });
+  console.log("v5-playing-desktop.png");
 
   await browser.close();
   server.close();

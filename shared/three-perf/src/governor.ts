@@ -35,6 +35,7 @@ const DEFAULTS: Required<GovernorOptions> = {
 };
 
 const EMA_ALPHA = 0.08;
+const MAX_FRAME_MS = 100;
 
 export class FpsGovernor {
   private readonly options: Required<GovernorOptions>;
@@ -75,10 +76,14 @@ export class FpsGovernor {
   /** Update the smoothed frame time without any tier decision. */
   trackFrame(frameMs: number): void {
     if (!Number.isFinite(frameMs) || frameMs <= 0) return;
+    // Clamp hitches and tab-hidden gaps: one multi-second frame
+    // must not poison the EMA and step quality down on resume.
+    // Sustained 10fps still reads as 100ms and counts bad.
+    const clamped = Math.min(frameMs, MAX_FRAME_MS);
     this.emaFrameMs =
       this.emaFrameMs === null
-        ? frameMs
-        : this.emaFrameMs + EMA_ALPHA * (frameMs - this.emaFrameMs);
+        ? clamped
+        : this.emaFrameMs + EMA_ALPHA * (clamped - this.emaFrameMs);
   }
 
   sample(frameMs: number, nowMs: number): TierChange | null {

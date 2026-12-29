@@ -393,3 +393,36 @@ sprite 27.9KB from the approved render.
   remains P1, accepted for ship: it is pre-existing v3 polish,
   smoke/marks/lean/screech present in motion, still frame reads
   weak. Real-iPhone skid feel check owed.
+
+## v5 perf kit integration (2026-12-28, Ganesh "Ok - build it")
+- Shared three-perf PerfRig wired into renderer3d: start
+  balanced AUTO, governor tiers cinematic/balanced/fast, DPR
+  caps 2/1.5/1, shadow 2048/1024/512, onApply toggles clouds
+  (propScale; low band cinematic-only), waterfalls/pollen/gem
+  glow off on fast, tree propScale, particleScale, env
+  intensity scaled relative to balanced. Gameplay core,
+  facing sprite, skid, Canvas fallback untouched. Hidden
+  ?perf=1 HUD (fps/calls/tris/tier/DPR, safe-area), absent for
+  players. Kit bug fix: governor clamps frameMs at 100 so a
+  tab-hidden gap cannot poison the EMA and step quality down
+  on resume (+unit test).
+- Instancing to meet budget: cliffs/grass/trees/waterfalls,
+  curbs and dashes are one draw call each. Measured playing
+  L1 390x844: cinematic 54 calls / 4,104 tris / DPR 2,
+  balanced 46 / 3,956 / 1.5, fast 27 / 3,622 / 1. E2E gates
+  DPR caps exact at deviceScaleFactor 3 and balanced <=100.
+  Bundle delta +3,257 B gzip (renderer3d +3,186, main +71).
+- Reviewer round 1: 6.7/10, no P0, facing PASS both headings,
+  perf HUD PASS, fast PASS, balanced narrow FAIL on invisible
+  road sheen + cloud smears. Fixes: asphalt roughness
+  0.36->0.27, env intensity up, low clouds cinematic-only,
+  sun glow kept on fast, HUD safe-area both axes. Other P1s
+  (dead lower frame, card size, fall clipping, flag, progress
+  sliver) are pre-existing v4-accepted polish, rejected for
+  this scope. Round 2: 7.0/10, no P0; road sheen still subtle
+  in stills, accepted with evidence (same accepted state as
+  v3 reflections 4/10; scooter/gem/curb reflections visible,
+  sheen reads in motion). External Gemini/ChatGPT not attempted.
+- Honest remainder: headless SwiftShader ~1fps steps governor
+  to fast by design; real-iPhone fps, governor feel, tier
+  transitions in play still owed.

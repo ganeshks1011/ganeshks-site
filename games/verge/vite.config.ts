@@ -5,8 +5,15 @@ import { fileURLToPath } from "node:url";
 // VERGE: Vite + TypeScript + plain Canvas 2D (see plan/FRAMEWORK.md).
 // root is src/ (index.html entry); build output dist/ is copied to
 // the deploy root (verge/) by build.mjs for GitHub Pages.
+const here = fileURLToPath(new URL(".", import.meta.url));
+
 export default defineConfig({
   root: "src",
+  resolve: {
+    // shared/three-perf imports "three"; resolve it from this
+    // game's node_modules so the kit stays dependency-free.
+    alias: { three: resolve(here, "node_modules/three") },
+  },
   base: "./",
   publicDir: false,
   build: {

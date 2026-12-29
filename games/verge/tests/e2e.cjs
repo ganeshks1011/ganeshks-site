@@ -176,6 +176,54 @@ function check(name, pass, detail = "") {
   check("rider celebrates past 200",
     await page.locator("#mascotBubble").isVisible());
 
+  // Perf kit gates: DPR caps exact at deviceScaleFactor 3,
+  // balanced draw calls within the 100 budget, ?perf=1 HUD only
+  // when asked for. Headless fps proves nothing; calls/DPR do.
+  check("no perf HUD for players",
+    await page.evaluate(() => !document.getElementById("perfHud")));
+  const perfCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true,
+    hasTouch: true, deviceScaleFactor: 3,
+  });
+  const perfPage = await perfCtx.newPage();
+  perfPage.on("pageerror", (e) => errs.push(e.message));
+  await perfPage.goto(`${base}/games/verge/?dev=1&perf=1`);
+  await perfPage.waitForFunction(() => window.__verge,
+    { timeout: 30000 });
+  await perfPage.waitForFunction(
+    () => document.body.dataset.renderer3d === "ready",
+    null, { timeout: 30000 });
+  await perfPage.tap("#stage", { position: { x: 195, y: 300 } });
+  await perfPage.waitForTimeout(1200);
+  const initialPerf = await perfPage.evaluate(
+    () => window.__verge.perf());
+  check("perf rig auto from balanced (headless may step down)",
+    initialPerf && initialPerf.auto === true
+      && ["balanced", "fast"].includes(initialPerf.tier),
+    JSON.stringify(initialPerf));
+  check("perf HUD visible with ?perf=1",
+    await perfPage.locator("#perfHud").isVisible());
+  const tierExpect = [
+    ["cinematic", 2], ["balanced", 1.5], ["fast", 1],
+  ];
+  for (const [tier, dpr] of tierExpect) {
+    await perfPage.evaluate(
+      (t) => window.__verge.setPerfTier(t), tier);
+    await perfPage.waitForTimeout(700);
+    const stats = await perfPage.evaluate(
+      () => window.__verge.perf());
+    console.log(`PERF ${tier}: ${JSON.stringify(stats)}`);
+    check(`${tier} DPR cap exact at dsf3`,
+      stats.tier === tier && stats.pixelRatio === dpr,
+      JSON.stringify(stats));
+    if (tier === "balanced") {
+      check("balanced draw calls within 100 budget",
+        stats.drawCalls > 0 && stats.drawCalls <= 100,
+        `${stats.drawCalls} calls ${stats.triangles} tris`);
+    }
+  }
+  await perfCtx.close();
+
   check("no page errors", errs.length === 0, errs.join("; "));
 
   await browser.close();
