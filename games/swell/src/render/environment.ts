@@ -156,6 +156,7 @@ export class Environment {
   private readonly backdropMid: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly caustics: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private readonly surface: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private readonly surfaceTime = { value: 0 };
   private readonly rays: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] = [];
   private readonly particles: THREE.Points;
   private readonly particlePos: Float32Array;
@@ -331,6 +332,22 @@ export class Environment {
       }),
     );
     this.surface.rotation.x = Math.PI / 2;
+    // Animated caustics sparkle on the surface (no video: decode
+    // cost, loop seam, iOS autoplay). Time uniform updated below.
+    this.surface.material.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = this.surfaceTime;
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec2 vUv2;")
+        .replace("#include <uv_vertex>", "#include <uv_vertex>\nvUv2 = uv;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float uTime; varying vec2 vUv2;")
+        .replace("#include <map_fragment>", `#include <map_fragment>
+          vec2 p = vUv2 * vec2(90.0, 30.0);
+          float c1 = sin(p.x + uTime * 1.6 + sin(p.y * 1.7 - uTime)) *
+                     sin(p.y - uTime * 1.2 + sin(p.x * 0.6 + uTime * 0.8));
+          float ca = pow(max(c1, 0.0), 4.0);
+          diffuseColor.rgb += vec3(0.75, 0.95, 1.0) * ca * 0.55;`);
+    };
     this.group.add(this.surface);
 
     // God-ray shafts: additive GLSL quads.
@@ -572,6 +589,7 @@ export class Environment {
     // Floor/surface texture scroll with travel.
     const sand = this.materials.sand.map;
     if (sand) sand.offset.x = distance * 0.00042;
+    this.surfaceTime.value = time;
     const surfaceMap = this.surface.material.map;
     if (surfaceMap) {
       surfaceMap.offset.x = distance * 0.0003 + time * 0.006;
