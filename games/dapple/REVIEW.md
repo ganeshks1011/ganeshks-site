@@ -278,3 +278,16 @@ dorsal stripe thinned, HUD top scrim, pointerId tracking,
 graze lip-pads only.
 Bot: naive 20.5s/29, decent 42.2s/125, fat 47.1s/176,
 perfect 71.8s/147.
+
+Round 5 council (on d20261229-6): UI 7.6, PHYSICS 7.5,
+GAMEPLAY 7.3. Levers: visual hierarchy, real fat tax,
+risk/payoff/escalation alignment in a 60-90s run.
+Round 5 build (d20261229-7): held floor 0.5 / residual 0.18,
+hit radius 14->26, fat pad grace 18->4, gate scores at x-48
+(after the fish clears), food pickup r+12, centre food 2 +
+centre-precision bonus +2 within 18px of gap centre, pads
+muted one step, tail orange-cream, eye larger, death-cause tip
+on game over, haptics on fat crossing and death.
+Bot (approx): naive 22.1s/49, decent 38.8s/116, fat 51.6s/221,
+perfect 71.8s/187. Fat bot is also the better controller, so
+fat-vs-decent gaps overstate dominance; noted, not over-taxed.

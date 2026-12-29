@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07382a">
 <meta name="description" content="DAPPLE. A koi in a halftone pond. Hold to swell. Release to sink.">
-<meta name="dapple-build" content="d20261229-6">
+<meta name="dapple-build" content="d20261229-7">
 <meta property="og:title" content="DAPPLE: hold to swell, release to sink">
 <meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores more. Fat koi pops.">
 <meta property="og:type" content="website">
@@ -114,7 +114,7 @@
   <div class="rule"></div>
   <div class="big" id="finalScore">0</div>
   <p id="finalLine">Best 0</p>
-  <p class="sub">Tap anywhere to retry</p>
+  <p class="sub" id="deathTip">Tap anywhere to retry</p>
 </div>
 
 <div class="sr" aria-live="polite" id="live"></div>
@@ -128,7 +128,7 @@
    painted into the scene, so they glow through the dots; only the
    small best pill, x2 badge and panels stay crisp on top. */
 
-const BUILD = "d20261229-6";
+const BUILD = "d20261229-7";
 const BEST_KEY = "dapple.best";
 const LEGACY_BEST_KEY = "swell-v2.best"; // pre-rename save, migrated on load
 const CELL_PX = 5;               // dot grid pitch, CSS px
@@ -147,7 +147,7 @@ const GAP_MIN = 168;
 const GAP_SHRINK_PER_GATE = 3.0;
 const FIRST_GATE_DELAY_S = 1.15;
 const RETRY_GUARD_MS = 700;
-const FOOD_POINTS = 1;           // centre food; offset food pays 5
+const FOOD_POINTS = 2;           // centre food; offset food pays 3
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const canvas = document.getElementById("pond");
@@ -158,14 +158,14 @@ const el = id => document.getElementById(id);
 const hudEl = document.querySelector(".hud");
 const scoreEl = el("score"), distEl = el("dist"), distLabelEl = el("distLabel"), bestEl = el("best"),
       fatEl = el("fat"), swellBarEl = el("swellBar"), swellFillEl = el("swellFill"), introEl = el("intro"), overEl = el("over"),
-      finalScoreEl = el("finalScore"), finalLineEl = el("finalLine"), liveEl = el("live");
+      finalScoreEl = el("finalScore"), deathTipEl = el("deathTip"), finalLineEl = el("finalLine"), liveEl = el("live");
 
 let W = 0, H = 0, cols = 0, rows = 0, cell = CELL_PX;
 let state = "ready";             // ready | playing | dying | over
 let holding = false;
 let time = 0, scroll = 0, distance = 0;
 let score = 0, gatesPassed = 0, overAt = 0;
-let fatStreak = 0, foodEaten = 0, fatGates = 0, grazeCount = 0, dyingFor = 0, deathFlash = null;
+let fatStreak = 0, foodEaten = 0, fatGates = 0, grazeCount = 0, dyingFor = 0, deathFlash = null, deathTip = "";
 let best = loadBest();
 let gates = [], ripples = [], floaters = [];
 let nextGateIn = 0, lastGapY = 0.5;
@@ -219,7 +219,7 @@ function resize() {
 }
 addEventListener("resize", resize);
 
-function playerRadius() { return lerp(14, 24, player.swell); } // hit radius; visual belly is wider
+function playerRadius() { return lerp(14, 26, player.swell); } // hit radius; visual belly is wider
 function playerLength() { return lerp(138, 122, player.swell); }
 function playerWidth() { return lerp(30, 66, player.swell); }
 function scrollSpeed() {
@@ -319,6 +319,7 @@ function showGameOver() {
     (grazeCount ? " · " + grazeCount + " GRAZE" : "");
   overEl.classList.remove("hidden");
   introEl.classList.add("hidden");
+  deathTipEl.textContent = deathTip + " Tap anywhere to retry.";
   liveEl.textContent = "Game over. Score " + score + ". Tap anywhere to retry.";
   syncHud();
 }
@@ -407,6 +408,7 @@ function update(dt) {
     (target ? SWELL_UP : -SWELL_DOWN) * dt, 0, 1);
   if (state === "playing" && swellBefore < FAT_AT && player.swell >= FAT_AT) {
     tone(990, 0.09, "sine", 0.035);
+    if (navigator.vibrate) navigator.vibrate(12);
     ripples.push({ x: player.x, y: player.y, r: 16, a: 0.55 });
   }
   if (state === "ready") player.swell = 0.25 + Math.sin(time * 1.6) * 0.12;
@@ -417,7 +419,7 @@ function update(dt) {
     // sinks. The 0.5 floor keeps the first press snappy; residual
     // buoyancy while deflating means fat buys control, not just tax.
     const lift = Math.pow(player.swell, 0.9);
-    const buoyancy = holding ? 0.45 + 0.55 * lift : 0.3 * lift;
+    const buoyancy = holding ? 0.5 + 0.5 * lift : 0.18 * lift;
     player.vy += (GRAVITY - THRUST * buoyancy) * dt;
     player.vy *= Math.exp(-(2.3 + 0.9 * player.swell) * dt); // fat = draggy/stable
     player.vy = clamp(player.vy, -(360 + 70 * player.swell),
@@ -469,12 +471,12 @@ function checkGatesAndCollision() {
   for (const g of gates) {
     // Food: centre pays 2, offset toward a pad pays 3.
     if (!g.foodTaken &&
-        Math.hypot(g.x - player.x, g.foodY - player.y) < r + 20) {
+        Math.hypot(g.x - player.x, g.foodY - player.y) < r + 12) {
       g.foodTaken = true; foodEaten++; score += g.foodPts;
       floater(player.x + 26, player.y - 30, "+" + g.foodPts);
       splash(g.x, g.foodY, 2); tone(880, 0.14, "sine", 0.045);
     }
-    if (!g.passed && g.x < player.x - 10) {
+    if (!g.passed && g.x < player.x - 48) {
       g.passed = true; gatesPassed++;
       let pts;
       if (player.swell >= FAT_AT) {
@@ -483,6 +485,11 @@ function checkGatesAndCollision() {
       } else { fatStreak = 0; pts = 2; }
       score += pts;
       floater(player.x + 30, player.y - 44, "+" + pts);
+      if (Math.abs(player.y - g.gapY) < 18) {
+        score += 2;
+        floater(player.x + 30, player.y - 74, "+2");
+        tone(1175, 0.1, "sine", 0.035);
+      }
       tone(440 * Math.pow(2, Math.min(fatStreak, 8) / 12), 0.13, "triangle", 0.04);
     }
     for (const p of g.pads) {
@@ -492,7 +499,7 @@ function checkGatesAndCollision() {
         const cx = player.x + ox * Math.cos(player.tilt);
         const cy = player.y + ox * Math.sin(player.tilt);
         const ddx = g.x + p.dx - cx, ddy = p.y - cy;
-        const hh = Math.max(10, p.r - (18 - 8 * player.swell)) + r * orad; // fat grace shrinks
+        const hh = Math.max(10, p.r - (18 - 14 * player.swell)) + r * orad; // fat grace shrinks
         if (ddx * ddx + ddy * ddy - hh * hh < d2 - hit * hit) {
           dx = ddx; dy = ddy; hit = hh; d2 = ddx * ddx + ddy * ddy;
         }
@@ -503,6 +510,10 @@ function checkGatesAndCollision() {
         a = ((a % 6.283) + 6.283) % 6.283;
         if (a < 0.4 || a > 5.883) continue;
         deathFlash = { x: g.x + p.dx, y: p.y, r: p.r };
+        deathTip = player.swell >= FAT_AT ? "Too fat for that gate."
+                 : Math.abs(player.vy) > 330 ? "Ease off earlier."
+                 : "Thread the pale rim.";
+        if (navigator.vibrate) navigator.vibrate(60);
         return gameOver();
       }
       // Graze: skim a pad edge, once per gate, +1 and a tick.
@@ -785,7 +796,7 @@ function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
   }
   // Tail fan.
   const tail = spine[0], tailWave = Math.sin(phase + 0.6) * len * 0.13;
-  g.fillStyle = alpha < 1 ? "rgba(240,236,205,0.5)" : "rgba(252,244,220,0.82)";
+  g.fillStyle = alpha < 1 ? "rgba(240,220,180,0.5)" : "rgba(255,205,150,0.85)";
   g.beginPath();
   g.moveTo(tail.x + 4, tail.y);
   g.quadraticCurveTo(tail.x - len * 0.26, tail.y + tailWave - width * 0.62,
@@ -827,7 +838,7 @@ function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
     for (const side of [-1, 1]) {
       g.fillStyle = "#1c120a";
       g.beginPath();
-      g.arc(head.x - 1, head.y + side * head.w * 0.55, Math.max(4.5, width * 0.1), 0, 6.29);
+      g.arc(head.x - 1, head.y + side * head.w * 0.55, Math.max(5.5, width * 0.12), 0, 6.29);
       g.fill();
       g.fillStyle = "rgba(255,252,240,0.95)";
       g.beginPath();
@@ -861,7 +872,7 @@ function paintPadShadow(g, x, y, r) {
   g.beginPath(); g.ellipse(x + 6, y + 10, r, r * 0.94, 0, 0, 6.29); g.fill();
 }
 function paintPad(g, x, y, r, rot, shade, lotus, lip, dim) {
-  const base = dim ? "#2e6b34" : shade > 0.66 ? "#4da344" : shade > 0.33 ? "#43963c" : "#388435";
+  const base = dim ? "#2a6331" : shade > 0.66 ? "#418c3e" : shade > 0.33 ? "#3a7f38" : "#327233";
   g.fillStyle = base;
   g.beginPath();
   const notch = 0.42;
@@ -881,7 +892,7 @@ function paintPad(g, x, y, r, rot, shade, lotus, lip, dim) {
   // so the collision boundary is unmistakable.
   g.strokeStyle = "#06301f"; g.lineWidth = 7;
   g.beginPath(); g.arc(x, y, r - 1, rot + notch, rot + 6.283 - notch); g.stroke();
-  g.strokeStyle = dim ? "rgba(150,205,115,0.1)" : lip ? "rgba(220,250,175,0.95)" : "rgba(28,92,40,0.55)";
+  g.strokeStyle = dim ? "rgba(150,205,115,0.1)" : lip ? "rgba(198,238,160,0.85)" : "rgba(28,92,40,0.55)";
   g.lineWidth = lip ? 7 : 4;
   g.beginPath(); g.arc(x, y, r - 2, rot + notch, rot + 6.283 - notch); g.stroke();
   // Radial veins.
