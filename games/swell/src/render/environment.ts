@@ -329,8 +329,11 @@ export class Environment {
     toothGeo.translate(0, 15, 0);
     const toothMat = new THREE.MeshLambertMaterial({ color: 0xd8b490 });
     // Bottom hazard is a stone bed, not spikes: instanced rocks.
+    const stoneMat = new THREE.MeshLambertMaterial({
+      map: this.materials.rock.map, color: 0x8a5f3a, flatShading: true,
+    });
     this.teethBottom = new THREE.InstancedMesh(
-      rockGeometry(99, 1), this.materials.rock, 90,
+      rockGeometry(99, 1), stoneMat, 90,
     );
     this.teethTop = new THREE.InstancedMesh(toothGeo, toothMat, 90);
     this.group.add(this.teethBottom, this.teethTop);
@@ -572,13 +575,13 @@ export class Environment {
         this.dummy.scale.set(0.75 + hash(Math.floor(distance / spacing) + i * 3) * 0.55, 0.55 + hash(Math.floor(distance / spacing) + i * 7) * 1.25, 1);
       }
       const cell = Math.floor(distance / spacing) + i;
-      this.dummy.position.set(x, 3, 26);
+      this.dummy.position.set(x, 6, 26);
       this.dummy.rotation.set(0, hash(cell * 13) * Math.PI, (hash(cell * 17) - 0.5) * 0.5);
       if (x <= this.width + 80) {
         this.dummy.scale.set(
-          16 + hash(cell * 3) * 14,
-          12 + hash(cell * 7) * 11,
-          12 + hash(cell * 19) * 8,
+          30 + hash(cell * 3) * 26,
+          22 + hash(cell * 7) * 20,
+          20 + hash(cell * 19) * 14,
         );
       }
       this.dummy.updateMatrix();
