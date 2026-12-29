@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07382a">
 <meta name="description" content="DAPPLE. A koi in a halftone pond. Hold to swell. Release to sink.">
-<meta name="dapple-build" content="d20261229-9">
+<meta name="dapple-build" content="d20261229-10">
 <meta property="og:title" content="DAPPLE: hold to swell, release to sink">
 <meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores more. Fat koi pops.">
 <meta property="og:type" content="website">
@@ -63,7 +63,7 @@
   .panel h1 { font-size:31px; letter-spacing:.36em; text-indent:.36em; font-weight:400;
               color:#f3ead3; margin-bottom:14px;
               text-shadow:0 2px 18px rgba(0,0,0,.85), 0 0 34px rgba(2,20,16,.6); }
-  .panel p { font-size:17px; font-style:italic; font-weight:400; color:rgba(243,234,211,.94);
+  .panel p { text-shadow:0 1px 3px rgba(0,10,6,.95), 0 0 18px rgba(0,10,6,.8); font-size:17px; font-style:italic; font-weight:400; color:rgba(243,234,211,.94);
              text-shadow:0 1px 10px rgba(0,0,0,.9); }
   .panel .sub { margin-top:10px; font-size:14px; font-style:italic; color:rgba(243,234,211,.8); }
   .hidden { display:none !important; }
@@ -128,7 +128,7 @@
    painted into the scene, so they glow through the dots; only the
    small best pill, x2 badge and panels stay crisp on top. */
 
-const BUILD = "d20261229-9";
+const BUILD = "d20261229-10";
 const BEST_KEY = "dapple.best";
 const LEGACY_BEST_KEY = "swell-v2.best"; // pre-rename save, migrated on load
 const CELL_PX = 5;               // dot grid pitch, CSS px
@@ -289,7 +289,7 @@ function reset(toPlaying) {
   fatStreak = 0; foodEaten = 0; fatGates = 0; grazeCount = 0; deathFlash = null;
   gates = []; ripples = []; floaters = [];
   lastGapY = 0.5;
-  player.y = H * 0.52; player.vy = 0; player.swell = 0; player.tilt = 0;
+  player.y = H * 0.52; player.vy = 0; player.swell = 0; player.tilt = 0; player.buoy = 0.2;
   nextGateIn = FIRST_GATE_DELAY_S * BASE_SPEED + W * 0.35;
   state = toPlaying ? "playing" : "ready";
   introEl.classList.toggle("hidden", toPlaying);
@@ -313,7 +313,7 @@ function showGameOver() {
   if (isBest) best = score;
   saveBest();
   finalScoreEl.textContent = score;
-  finalLineEl.textContent = (isBest && score > 0 ? "NEW BEST" :
+  finalLineEl.textContent = (isBest && score >= 20 ? "NEW BEST" :
     "BEST " + best + (best - score > 0 ? " · " + (best - score) + " SHORT" : "")) +
     " · " + Math.round(distance) + "m · " + gatesPassed +
     (gatesPassed === 1 ? " GATE · " : " GATES · ") + foodEaten + " FOOD" +
@@ -426,7 +426,7 @@ function update(dt) {
     // Smoothed: no acceleration discontinuity on press/release.
     // (Pure swell-only buoyancy sim-tested twice: fat cannot sink,
     // fat bot dies in 6-12s. Rejected with evidence, see REVIEW.)
-    player.buoy = lerp(player.buoy, buoyTarget, 1 - Math.exp(-9 * dt));
+    player.buoy = lerp(player.buoy, buoyTarget, 1 - Math.exp(-(buoyTarget > player.buoy ? 9 : 14) * dt));
     const buoyancy = player.buoy;
     player.vy += (GRAVITY - THRUST * buoyancy) * dt;
     player.vy *= Math.exp(-(2.3 + 0.9 * player.swell) * dt); // fat = draggy/stable
@@ -949,12 +949,14 @@ function paintGate(g, gate) {
       !gate.passed) {
     const fat = player.swell >= FAT_AT;
     const pts = fat ? Math.min(10, 5 + fatStreak) : 2;
+    const clearance = gate.gapH / 2 - playerWidth() / 2 -
+                      Math.abs(player.y - gate.gapY);
     const label = "+" + pts;
     const w = label.length * 4 * cell - cell;
     paintGlyphs(g, label, GLYPHS_3X5,
                 Math.round((gate.x - w / 2) / cell) * cell,
                 Math.round((gate.gapY - gate.gapH / 2 - 34) / cell) * cell,
-                fat ? "rgba(240,192,120,0.95)" : "rgba(243,234,211,0.55)");
+                clearance < 0 ? "rgba(255,90,70,0.95)" : clearance < 26 ? "rgba(255,190,80,0.95)" : fat ? "rgba(160,255,170,0.95)" : "rgba(243,234,211,0.6)");
   }
   // Centre-precision target: a faint cream ring at gap centre.
   g.strokeStyle = "rgba(243,234,211,0.35)"; g.lineWidth = 4;
@@ -1062,7 +1064,7 @@ function paintDots() {
 
 /* ---------- main loop with gentle adaptive dot size ---------- */
 
-let lastTs = 0, stepDebt = 0;
+let lastTs = 0, stepDebt = 0, paused = false;
 const STEP = 1 / 120;
 function frame(ts) {
   requestAnimationFrame(frame);
@@ -1075,7 +1077,7 @@ function frame(ts) {
   }
   // Fixed-step physics: frame rate changes smoothness, never speed.
   stepDebt = Math.min(stepDebt + frameMs / 1000, 0.1);
-  while (stepDebt >= STEP) { update(STEP); stepDebt -= STEP; }
+  while (stepDebt >= STEP) { if (!paused) update(STEP); stepDebt -= STEP; }
   paintScene();
   paintDots();
 }
@@ -1098,7 +1100,8 @@ window.__dapple = {
   get fatStreak() { return fatStreak; },
   get nextGate() { const g = gates.find(g => g.x > player.x - 60); return g ? { x: g.x, gapY: g.gapY, foodY: g.foodY } : null; },
   press, release,
-  stageShot(yFrac, swell) { gates = []; player.y = H * yFrac; player.vy = 0; player.swell = swell; },
+  setPaused(v) { paused = !!v; },
+  stageShot(yFrac, swell) { state = 'playing'; gates = []; player.y = H * yFrac; player.vy = 0; player.swell = swell; introEl.classList.add('hidden'); overEl.classList.add('hidden'); },
   forceGateAtPlayer() { // place a centred gate just ahead, food included
     const g = makeGate(player.x + 190);
     g.gapY = player.y; g.pads = [];

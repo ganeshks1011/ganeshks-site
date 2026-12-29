@@ -311,3 +311,11 @@ sim-tested again in two forms and rejected: fat bot 6-12s,
 decent score halved), fat points judged on minimum swell across
 the whole crossing, projected +N preview above approaching
 gates (gold when fat, dim when slim).
+
+Round 8 council (on d20261229-9): UI 7.6, PHYSICS 7.4,
+GAMEPLAY 7.5 (capture artifacts under headless load dragged
+scores; capture now pauses the sim for staged shots).
+Round 8 build (d20261229-10): fit-aware gate preview colour
+(green clears / amber tight / red too fat, from live clearance),
+asymmetric buoyancy smoothing (9/s up, 14/s down), buoy reset
+on run start, NEW BEST floor at 20, intro text backing.
