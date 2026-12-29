@@ -181,11 +181,11 @@ export class Environment {
     // Generated photo reef panorama, two parallax layers
     // (realism loop pivot 2026-12-28). Mirrored repeat hides
     // tiling seams; far layer tinted into haze.
-    const photoTex = (offsetX = 0.37): THREE.Texture => {
+    const photoTex = (offsetX = 0.37, repeatX = 0.85): THREE.Texture => {
       const tex = new THREE.TextureLoader().load("assets/reef-backdrop.webp");
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.MirroredRepeatWrapping;
-      tex.repeat.set(1.6, 1);
+      tex.repeat.set(repeatX, 1);
       tex.offset.x = offsetX;
       tex.anisotropy = 4;
       return tex;
@@ -193,7 +193,7 @@ export class Environment {
     this.backdropFar = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
-        map: photoTex(), color: 0x5d93a6, depthWrite: false, fog: false,
+        map: photoTex(), color: 0x4a7d92, depthWrite: false, fog: false,
       }),
     );
     this.backdropFar.position.z = -340;
@@ -201,7 +201,7 @@ export class Environment {
     this.backdropMid = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
-        map: photoTex(0.74), color: 0x7499a5, transparent: true, opacity: 0.24,
+        map: photoTex(0.13, 1.25), color: 0x5d8a99, transparent: true, opacity: 0.18,
         depthWrite: false, fog: false,
       }),
     );

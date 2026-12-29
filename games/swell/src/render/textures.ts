@@ -216,11 +216,12 @@ export function makeMaterials(): ReefMaterials {
   const rock = new THREE.TextureLoader().load("assets/rock-photo.webp");
   rock.colorSpace = THREE.SRGBColorSpace;
   rock.wrapS = rock.wrapT = THREE.MirroredRepeatWrapping;
+  rock.repeat.set(2.5, 2.5);
   rock.anisotropy = 4;
   return {
     rock: new THREE.MeshLambertMaterial({ map: rock, flatShading: true }),
     rockDark: new THREE.MeshLambertMaterial({ map: rock, color: 0x74969e, flatShading: true }),
-    sand: new THREE.MeshLambertMaterial({ map: sandTexture(), color: 0xcbb27e }),
+    sand: new THREE.MeshLambertMaterial({ map: sandTexture(), color: 0x8a7648 }),
     wood: new THREE.MeshLambertMaterial({ map: woodTexture() }),
     rust: new THREE.MeshLambertMaterial({ color: 0x7a4a30, flatShading: true }),
     coralOrange: new THREE.MeshLambertMaterial({ color: 0xe86a14, flatShading: true }),
