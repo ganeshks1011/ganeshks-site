@@ -9,6 +9,7 @@ export type GameEvent =
   | { type: "graze"; at: Vec; side: number }
   | { type: "portal"; at: Vec }
   | { type: "levelUp"; level: number }
+  | { type: "distanceMilestone"; metres: number; themeIndex: number }
   | { type: "fell"; at: Vec }
   | { type: "finished" };
 

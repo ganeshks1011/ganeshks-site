@@ -50,3 +50,30 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
 - Ceiling: sprite rider + photo plate/cutouts vs full 3D
   world; environment enclosure is the gap, not tuning.
   Facing PASS both headings + ride-again every round.
+
+## v23 council top5 + Ganesh steers (2026-12-29)
+- Longer roads: segments L1 7.8-13.6, L100 3.8-6.7 tiles;
+  turns 15-54, width L1 1.36 L100 0.90, shortest L100 gap
+  987ms. Bot death vs v22: L1 s40 27.0->10.0, L10 40->27.7,
+  L50 88.7->87.0, L100 95.7->95.3 (early easier by design).
+- Distance metres in score pill; 50m blue, 100m violet,
+  150m teal, 200m rose, cycle 250m, ~1s cross-fade.
+- Landmark plates rotate per band: Space Needle/Golden Gate,
+  Eiffel/Big Ben, Taj/Opera, Fuji/Liberty. Generated webp,
+  496,884 B total, loaded on demand, haze tint by theme.
+- Cookie 1.35->1.11 (-18%). Smooth turn mirror min width,
+  counter-steer, speed lean, suspension dive, camera swing.
+- Tyre trail ribbon on actual path, skid darker/wider,
+  contact+cast shadow, dust, engine vibration.
+- Physics council: r1 2.8/2.8/4.6 avg3.4; r2 3.7/3.4/3.1
+  avg3.4 flat; root cause lean sign inverted in Three.js
+  (CCW) vs canvas (CW) + weak kick, fixed round3.
+  Ceiling: rear-view sprite, no articulated wheels/body;
+  7.5 needs multi-pose/3D hero, not tuning.
+- Effects kept: ACES (existing, exposure1.12), road
+  clearcoat sheen, gloss/rim/tail glow sprites, light
+  shafts, ocean ripple sparkle, contact AO, camera swing.
+  Skipped: bloom, motion blur, rain, interior mapping,
+  hard-surface modelling (sprite hero won).
+- Gates: typecheck, 71 unit, build+check, e2e 42/42,
+  balanced 75 calls DPR1.5 dsf3. External review not run.

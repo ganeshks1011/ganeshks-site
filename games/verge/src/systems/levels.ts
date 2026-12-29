@@ -1,5 +1,10 @@
 import {
   DIFFICULTY_BANDS,
+  DISTANCE_THEME_BAND_METRES,
+  DISTANCE_THEMES,
+  EDGE_GRACE_EARLY_TILES,
+  EDGE_GRACE_TAPER_END_LEVEL,
+  EDGE_GRACE_TILES,
   MAX_LEVEL,
   TURNS_AT_LEVEL_1,
   TURNS_CAP,
@@ -69,4 +74,21 @@ export function endlessLevelAtTurns(turns: number): number {
 export function shortestTurnIntervalMs(level: number): number {
   const difficulty = difficultyAt(level);
   return (difficulty.segmentMinTiles / difficulty.speedTilesPerSecond) * 1000;
+}
+
+// Edge grace by level: 0.10 while learning, tapering to the
+// standard 0.07 by level 20 (council fairness fix).
+export function edgeGraceForLevel(level: number): number {
+  const target = clampLevel(level);
+  if (target >= EDGE_GRACE_TAPER_END_LEVEL) return EDGE_GRACE_TILES;
+  const t = (target - 1) / (EDGE_GRACE_TAPER_END_LEVEL - 1);
+  return lerp(EDGE_GRACE_EARLY_TILES, EDGE_GRACE_TILES, t);
+}
+
+// Distance theme band: 0 amber, 1 blue at 50m, then violet,
+// teal, rose, cycling every 250m.
+export function distanceThemeIndex(distanceMetres: number): number {
+  const band = Math.floor(
+    Math.max(0, distanceMetres) / DISTANCE_THEME_BAND_METRES);
+  return band % DISTANCE_THEMES.length;
 }

@@ -84,7 +84,7 @@ export class Hud {
   private score = element("score");
   private scoreWrap = element("scoreWrap");
   private bestPlay = element("bestPlay");
-  private levelLabel = element("levelLabel");
+  private distancePlay = element("distancePlay");
   private progressBar = element("progressBar");
   private readyPanel = element("readyPanel");
   private pausedPanel = element("pausedPanel");
@@ -152,6 +152,12 @@ export class Hud {
     });
     element("gameOverHomeButton").addEventListener("click", () => {
       this.callbacks.onHome();
+    });
+    element("gameOverDailyButton").addEventListener("click", () => {
+      this.callbacks.onModeChange("daily");
+    });
+    element("gameOverLevelsButton").addEventListener("click", () => {
+      this.callbacks.onModeChange("levels");
     });
     this.playButton.addEventListener("click", () => {
       this.callbacks.onPlay();
@@ -371,11 +377,8 @@ export class Hud {
     const showScore = snapshot.phase === "playing"
       || snapshot.phase === "falling";
     this.scoreWrap.classList.toggle("is-hidden", !showScore);
-    this.levelLabel.textContent = snapshot.mode === "levels"
-      ? `LV ${snapshot.level}`
-      : `LV ${snapshot.difficultyLevel}`;
-    this.levelLabel.classList.toggle(
-      "is-hidden", snapshot.phase === "ready");
+    this.distancePlay.textContent =
+      `${Math.floor(snapshot.distanceMetres)}m`;
     element("hudLeft").classList.toggle(
       "is-invisible", snapshot.phase === "ready");
     this.progressBar.style.width = `${Math.round(snapshot.progress * 100)}%`;
@@ -410,6 +413,8 @@ export class Hud {
     if (result.turns > 0) {
       stats.push(`<span class="stat">${ICONS.turn}${result.turns}</span>`);
     }
+    stats.push(
+      `<span class="stat">${Math.floor(result.distanceMetres)}m</span>`);
     if (result.stars > 0) {
       stats.push(`<span class="stat">${ICONS.star}${result.stars}</span>`);
     }

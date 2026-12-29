@@ -1,4 +1,5 @@
 import {
+  DISTANCE_THEMES,
   paletteForLevel,
   parseHex,
   type Palette,
@@ -494,8 +495,17 @@ export class CanvasRenderer {
     this.camera.y = lerp(this.camera.y, target.y, t);
   }
 
-  private easePalette(level: number, dt: number): void {
+  private easePalette(
+    level: number, dt: number, distanceMetres = 0,
+  ): void {
     const target = toRgbPalette(paletteForLevel(level));
+    // Distance theme parity: edge rails turn blue at 50m.
+    const band = Math.floor(distanceMetres / 50);
+    const theme = DISTANCE_THEMES[
+      ((band % DISTANCE_THEMES.length)
+        + DISTANCE_THEMES.length) % DISTANCE_THEMES.length]!;
+    target.edgeLine = parseHex(theme.curbTop);
+    target.ribbonSideNear = parseHex(theme.slabSide);
     // About a one-second cross-fade at decade boundaries.
     const t = 1 - Math.exp(-dt / 0.34);
     for (const key of Object.keys(target) as Array<keyof Palette>) {
@@ -508,14 +518,15 @@ export class CanvasRenderer {
     const frozen = snapshot.phase === "paused";
     const stepDt = frozen ? 0 : dt;
     this.updateCamera(snapshot, Math.max(dt, 0.001));
-    this.easePalette(snapshot.difficultyLevel, dt);
+    this.easePalette(
+      snapshot.difficultyLevel, dt, snapshot.distanceMetres);
     this.bank.x *= Math.exp(-stepDt / 0.055);
     this.bank.y *= Math.exp(-stepDt / 0.055);
     this.kick.x *= Math.exp(-stepDt / 0.14);
     this.kick.y *= Math.exp(-stepDt / 0.14);
     this.finishAge += stepDt;
     if (!this.reducedMotion && stepDt > 0) {
-      this.lean = stepSpring(this.lean, 0, 70, 9, stepDt);
+      this.lean = stepSpring(this.lean, 0, 52, 9.5, stepDt);
       this.suspension = stepSpring(
         this.suspension, 0, 110, 10, stepDt);
       this.squash = stepSpring(this.squash, 0, 130, 11, stepDt);
@@ -840,7 +851,7 @@ export class CanvasRenderer {
       return false;
     };
     chains.forEach((chain, chainIndex) => {
-      ctx.lineWidth = chainIndex === 0 ? 2.4 : 3;
+      ctx.lineWidth = chainIndex === 0 ? 1.4 : 1.8;
       const baseAlpha = chainIndex === 0 ? 0.45 : 0.95;
       for (let i = 0; i + 1 < chain.length; i += 1) {
         const a = chain[i]!;
@@ -1375,7 +1386,7 @@ export class CanvasRenderer {
     // Sprite width in px: the scooter spans about 1.55 tiles
     // along the heading, scaled down on narrow ribbon so the
     // edges stay judgeable.
-    const spriteWidth = this.scale * 1.01 * widthFactor; // v14 -26%
+    const spriteWidth = this.scale * 0.83 * widthFactor; // v23 smaller again
     const falling = snapshot.phase === "falling"
       || snapshot.phase === "gameover";
 

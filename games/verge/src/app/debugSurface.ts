@@ -25,6 +25,7 @@ export interface VergeDebug {
     stars: number;
     speed: number;
     coyoteProgress: number;
+    distanceMetres: number;
     seenHint: boolean;
     seenModifiers: string[];
     riderPose: string;
@@ -37,6 +38,7 @@ export interface VergeDebug {
   setLane(lane: number): void;
   tap(): void;
   addScore(points: number): void;
+  setDistanceMetres(metres: number): void;
   perf(): {
     fps: number; frameMs: number; drawCalls: number;
     triangles: number; pixelRatio: number; tier: string;
@@ -79,6 +81,7 @@ export function installDebugSurface(app: VergeApp): void {
         stars: snapshot.stars,
         speed: snapshot.speed,
         coyoteProgress: snapshot.coyoteProgress,
+        distanceMetres: snapshot.distanceMetres,
         seenHint: save.snapshot.seenHint,
         seenModifiers: [...save.snapshot.seenModifiers],
         riderPose: renderer.debugPose().pose,
@@ -92,6 +95,7 @@ export function installDebugSurface(app: VergeApp): void {
     setLane: (lane) => game.devSetLane(lane),
     tap: () => game.tap(),
     addScore: (points) => game.devAddStarPoints(points),
+    setDistanceMetres: (metres) => game.devSetDistanceMetres(metres),
     perf: () => renderer.perfInfo(),
     setPerfTier: (tier) => renderer.setPerfTier(tier),
   };

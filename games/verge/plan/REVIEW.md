@@ -637,3 +637,16 @@ sprite 27.9KB from the approved render.
   v16 runs: perf-section timeout then 33/34 (tap-rolls timing
   flake at headless ~1fps), gameplay assertions passed.
   External Gemini/ChatGPT review not attempted.
+
+## v23 council top5 + physics/effects
+- Death/share: game-over score+best+metres, Ride again,
+  Share, Daily, 100 levels; og.jpg 1200x630 + meta.
+- Shadow contact+cast, curb half width top/side faces,
+  gems outline+core, grayscale checked readable.
+- LV pill removed, score top-right, pause 44px, parallax.
+- L1 width1.36 grace0.10 taper, perfect ring/surge,
+  corner radius0.24, skid edge-only, score economy test.
+- Physics council r1 avg3.4 r2 avg3.4, lean sign fix r3.
+  UI skeptic r1 6.3 r2 6.0 (landmarks noise); v22 6.2/6.2.
+  No P0 in e2e/autoplay/Ride again; P1 realism ceiling
+  sprite hero, landmarks distant/small, iPhone feel owed.

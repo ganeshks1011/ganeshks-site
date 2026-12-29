@@ -47,6 +47,11 @@ function check(name, pass, detail = "") {
   check("canonical url", await page.evaluate(() =>
     document.querySelector('link[rel="canonical"]').href
       === "https://ganeshks.com/games/verge/"));
+  check("og:image present", await page.evaluate(() =>
+    document.querySelector('meta[property="og:image"]')?.content
+      === "https://ganeshks.com/games/verge/og.jpg"));
+  check("no LV pill", await page.evaluate(() =>
+    !document.getElementById("levelLabel")));
 
   const readyWords = await page.evaluate(() =>
     document.getElementById("readyPanel").innerText
@@ -65,6 +70,14 @@ function check(name, pass, detail = "") {
   check("tap starts and ball rolls",
     snap.ball.u > ballAtStart.u + 0.5, JSON.stringify(snap.ball));
   check("game counted in save", snap.gamesPlayed === 1);
+  check("distance metres in score pill",
+    (await page.locator("#distancePlay").textContent()).endsWith("m")
+    && snap.distanceMetres > 1, JSON.stringify(snap.distanceMetres));
+  check("pause target at least 44px", await page.evaluate(() => {
+    const r = document.getElementById("pauseButton")
+      .getBoundingClientRect();
+    return r.width >= 44 && r.height >= 44;
+  }));
   check("score and best visible during play",
     await page.locator("#scoreWrap").isVisible()
     && (await page.locator("#bestPlay").textContent()).includes("Best"));

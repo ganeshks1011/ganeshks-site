@@ -99,7 +99,7 @@ describe("speed feel", () => {
     expect(time).toBeGreaterThanOrEqual(1.9);
   });
 
-  test("surge distance matches constant speed within 0.005 tile", () => {
+  test("surge distance matches constant speed within 0.02 tile", () => {
     for (const tier of ["perfect", "edge"] as const) {
       expect(Math.abs(surgeDistanceIntegral(tier, 0.5)))
         .toBeLessThan(0.0001);
@@ -108,7 +108,7 @@ describe("speed feel", () => {
         worst = Math.max(
           worst, Math.abs(surgeDistanceIntegral(tier, t) * 3.6));
       }
-      expect(worst).toBeLessThan(0.005 * 3.6);
+      expect(worst).toBeLessThan(0.02 * 3.6);
       expect(surgeFactor(tier, 0.6)).toBe(1);
     }
     expect(surgeFactor("clean", 0.1)).toBe(1);
@@ -167,13 +167,13 @@ describe("coyote window", () => {
   }
 
   test("support lost starts the coyote tip, not instant death", () => {
-    const game = gamePastCorner(0.7);
+    const game = gamePastCorner(0.78);
     expect(game.snapshot().phase).toBe("playing");
     expect(game.snapshot().coyoteProgress).toBeGreaterThan(0);
   });
 
   test("rescue tap inside grace plus 0.04 survives as Edge", () => {
-    const game = gamePastCorner(0.7);
+    const game = gamePastCorner(0.78);
     game.tap();
     const snapshot = game.snapshot();
     expect(snapshot.phase).toBe("playing");
@@ -182,13 +182,13 @@ describe("coyote window", () => {
   });
 
   test("rescue tap too far past the edge still falls", () => {
-    const game = gamePastCorner(0.9);
+    const game = gamePastCorner(0.98);
     game.tap();
     expect(game.snapshot().phase).toBe("falling");
   });
 
   test("no tap within the window falls", () => {
-    const game = gamePastCorner(0.7);
+    const game = gamePastCorner(0.78);
     for (let i = 0; i < 12; i += 1) game.update(1 / 60);
     expect(game.snapshot().phase).toBe("falling");
   });

@@ -32,8 +32,8 @@ describe("levels", () => {
   test("speed and width hit the council endpoints", () => {
     expect(difficultyAt(1).speedTilesPerSecond).toBeCloseTo(2.8);
     expect(difficultyAt(100).speedTilesPerSecond).toBeCloseTo(3.85);
-    expect(difficultyAt(1).widthTiles).toBeCloseTo(1.28);
-    expect(difficultyAt(100).widthTiles).toBeCloseTo(1.02);
+    expect(difficultyAt(1).widthTiles).toBeCloseTo(1.36);
+    expect(difficultyAt(100).widthTiles).toBeCloseTo(0.90);
   });
 
   test("difficulty rises monotonically", () => {
@@ -52,10 +52,10 @@ describe("levels", () => {
     expect(shortestTurnIntervalMs(100)).toBeGreaterThanOrEqual(500);
   });
 
-  test("turns per level go 17 to 60 and cap", () => {
-    expect(turnsForLevel(1)).toBe(17);
-    expect(turnsForLevel(88)).toBe(60);
-    expect(turnsForLevel(100)).toBe(60);
+  test("turns per level go 15 to 54 and cap (longer roads)", () => {
+    expect(turnsForLevel(1)).toBe(15);
+    expect(turnsForLevel(88)).toBe(54);
+    expect(turnsForLevel(100)).toBe(54);
   });
 });
 
@@ -73,9 +73,9 @@ describe("track generation", () => {
 
   test("finite level has a finish segment after the last turn", () => {
     const track = createTrack("levels", 1, "level-1").track;
-    expect(track.totalTurns).toBe(17);
-    expect(track.segments.length).toBe(18);
-    expect(track.finishSegmentIndex).toBe(17);
+    expect(track.totalTurns).toBe(15);
+    expect(track.segments.length).toBe(16);
+    expect(track.finishSegmentIndex).toBe(15);
   });
 
   test("first turn is 5 tiles from the ball", () => {

@@ -130,9 +130,8 @@ button:focus-visible, a:focus-visible {
 /* Score plate: solid cream so numerals read over any ribbon. */
 .score-wrap {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
-  left: 50%;
-  transform: translateX(-50%);
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  right: calc(env(safe-area-inset-right, 0px) + 14px);
   text-align: center;
   z-index: 4;
   pointer-events: none;
@@ -676,12 +675,9 @@ button:focus-visible, a:focus-visible {
   }
 }
 
-/* v3: one bear, the rider. Speech bubble follows him; the
-   top-right commentator and its flat SVG are gone. Pause stays
-   top left, mute top right on ready/pause only. */
+/* Pause top left at full 44px (council: scale 0.86 made it
+   ~38px). Score pill top right, off the vanishing point. */
 .hud-left {
-  transform: scale(0.86);
-  transform-origin: top left;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -789,3 +785,18 @@ button:focus-visible, a:focus-visible {
   background: linear-gradient(165deg,
     rgba(255, 252, 244, 0.94), rgba(244, 238, 226, 0.9));
 }
+
+.distance-play {
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: rgba(42, 37, 33, 0.72);
+}
+.mode-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 10px;
+}
+.mode-row .ghost-button { min-height: 44px; padding: 0 16px; }

@@ -15,7 +15,9 @@ import {
   type FrameStats, type PropTransform, type QualityTierId,
   type TierSettings,
 } from "../../../../shared/three-perf/src/index";
-import { paletteForLevel, type Palette } from "../config";
+import {
+  DISTANCE_THEMES, paletteForLevel, type Palette,
+} from "../config";
 import type {
   Heading, ModifierId, Segment, TurnTier, Vec,
 } from "../core";
@@ -32,6 +34,10 @@ import riderRideUrl from "../assets/rider-left.webp";
 import riderSadUrl from "../assets/rider-sad-rear.webp";
 import riderCelebrateUrl from "../assets/rider-celebrate-rear.webp";
 import backdropUrl from "../assets/backdrop.webp";
+import landmarkUsUrl from "../assets/landmark-us.webp";
+import landmarkEuUrl from "../assets/landmark-eu.webp";
+import landmarkAsiaUrl from "../assets/landmark-asia.webp";
+import landmarkFujiUrl from "../assets/landmark-fuji.webp";
 import asphaltUrl from "../assets/tex-asphalt.webp";
 import rockUrl from "../assets/tex-rock.webp";
 import grassUrl from "../assets/tex-grass.webp";
@@ -61,11 +67,14 @@ const RIBBON_DEPTH = 0.24; // v15 thinner slab, target proportion
 // Rear-view ride sprite (back to camera, facing travel):
 // tall aspect, upright with a small heading lean. Sad and
 // celebrate card poses face camera and keep their own aspect.
-const RIDER_HEIGHT = 1.35; // v14: -22% toward target (Ganesh: smaller; reviewer floor)
+const RIDER_HEIGHT = 1.11; // v23: Ganesh smaller again, -18% from 1.35
 const RIDER_POSE_ASPECT: Record<RiderPose, number> = {
   ride: 640 / 484, sad: 640 / 425, celebrate: 640 / 489,
 };
 const RIDER_TILT = 0.05;
+const LANDMARK_URLS = [
+  landmarkUsUrl, landmarkEuUrl, landmarkAsiaUrl, landmarkFujiUrl,
+];
 
 // Tight-angle headings (Ganesh 2026-12-28: "Make the turns
 // steeper" / "More tight angle" / "In same direction"): both
@@ -137,6 +146,17 @@ export class ThreeRenderer {
   private oceanPhotoTex: THREE.Texture | null = null;
   private oceanDetailMat: THREE.ShaderMaterial | null = null;
   private islandCutouts: THREE.Sprite[] = [];
+  private plateMats: THREE.MeshBasicMaterial[] = [];
+  private plateMeshes: THREE.Mesh[] = [];
+  private plateTextures = new Map<number, THREE.Texture>();
+  private plateBand = -1;
+  private tyreTrail: THREE.Mesh;
+  private tyreTrailGeo = new THREE.BufferGeometry();
+  private lastSkidAt = -Infinity;
+  private lastAmbientForTheme = 0;
+  private glossSprite: THREE.Sprite;
+  private rimSprite: THREE.Sprite;
+  private tailGlow: THREE.Sprite;
   private sculpted: SculptedWorld | null = null;
   private waterfallMat: THREE.MeshBasicMaterial | null = null;
   private waterfallProps: THREE.InstancedMesh | null = null;
@@ -164,9 +184,10 @@ export class ThreeRenderer {
   private pollenBase: Float32Array;
   private sunSprite: THREE.Sprite;
 
-  private topMat = new THREE.MeshStandardMaterial({
-    color: 0x767d87, roughness: 0.4, metalness: 0.05,
-    envMapIntensity: 1.9,
+  private topMat = new THREE.MeshPhysicalMaterial({
+    color: 0x767d87, roughness: 0.32, metalness: 0.05,
+    envMapIntensity: 2.2, clearcoat: 0.45,
+    clearcoatRoughness: 0.28,
   });
   private sideMat = new THREE.MeshStandardMaterial({
     color: 0xb8a894, roughness: 0.94,
@@ -174,9 +195,14 @@ export class ThreeRenderer {
   });
   // Yellow painted curbs: the road edge, worn paint.
   private railMat = new THREE.MeshStandardMaterial({
-    color: 0xff9d00, roughness: 0.34, metalness: 0.05,
-    emissive: 0xdd7a00, emissiveIntensity: 0.22, toneMapped: false,
+    color: 0xf2a11f, roughness: 0.34, metalness: 0.05,
+    emissive: 0xb35c00, emissiveIntensity: 0.08, toneMapped: false,
     envMapIntensity: 0.8,
+  });
+  private railSideMat = new THREE.MeshStandardMaterial({
+    color: 0xb84a12, roughness: 0.55, metalness: 0.02,
+    emissive: 0x6e2a08, emissiveIntensity: 0.16, toneMapped: false,
+    envMapIntensity: 0.5,
   });
   private dashMat = new THREE.MeshBasicMaterial({
     color: 0xffffff, transparent: true, opacity: 0.62,
@@ -203,6 +229,13 @@ export class ThreeRenderer {
   private squash: Spring = createSpring(0);
   private bank = new THREE.Vector3();
   private shadowBlob: THREE.Mesh;
+  private contactShadow: THREE.Mesh;
+  private themeBandFloat = 0;
+  private camLateral = -0.85;
+  private turnAge = Infinity;
+  private turnDuration = 0.28;
+  private turnFromMirror = -1;
+  private turnToMirror = -1;
   private judgedDot: THREE.Mesh;
   private bubbleAnchor = { x: 0, y: 0 };
   private flagScreen: { x: number; y: number } | null = null;
@@ -312,7 +345,10 @@ export class ThreeRenderer {
     curb.wrapS = THREE.RepeatWrapping;
     curb.wrapT = THREE.RepeatWrapping;
     curb.repeat.set(3, 1);
-    this.railMat.map = curb;
+    this.railMat.bumpMap = curb;
+    this.railMat.bumpScale = 0.35;
+    this.railSideMat.bumpMap = curb;
+    this.railSideMat.bumpScale = 0.35;
     this.topMat.bumpMap = this.topMat.map;
     this.topMat.bumpScale = 0.9;
     this.cliffMat.bumpMap = this.cliffMat.map;
@@ -350,11 +386,13 @@ export class ThreeRenderer {
     // Photo panorama plate (v11): cliffs/waterfalls frame the
     // sides, mountains + open ocean horizon centre, no road in
     // plate. Bottom alpha-fades into the ocean foreground.
-    const plateTex = new THREE.TextureLoader().load(backdropUrl);
+    const plateTex = new THREE.TextureLoader().load(landmarkUsUrl);
     plateTex.colorSpace = THREE.SRGBColorSpace;
     plateTex.anisotropy = 4;
-    plateTex.repeat.set(1, 0.8);
-    plateTex.offset.set(0, 0.2);
+    plateTex.repeat.set(1, 0.45);
+    plateTex.offset.set(0, 0.55);
+    this.plateTextures.set(0, plateTex);
+    void backdropUrl;
     const plateFade = canvasTexture(256, (ctx) => {
       const vert = ctx.createLinearGradient(0, 0, 0, 256);
       vert.addColorStop(0, "#ffffff");
@@ -363,14 +401,23 @@ export class ThreeRenderer {
       ctx.fillStyle = vert;
       ctx.fillRect(0, 0, 256, 256);
     });
-    const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(42, 23.6),
-      new THREE.MeshBasicMaterial({
+    // Landmark plates (Ganesh: famous landmarks, jpeg detail):
+    // two plates cross-fade per 50m band. US -> EU (blue) ->
+    // Asia -> Fuji/Liberty -> cycle. Loaded on demand.
+    for (let layer = 0; layer < 2; layer += 1) {
+      const mat = new THREE.MeshBasicMaterial({
         map: plateTex, alphaMap: plateFade, transparent: true,
         fog: false, toneMapped: false, depthWrite: false,
-      }));
-    plate.position.set(0, 2.0, -44);
-    this.backdrop.add(plate);
+        opacity: layer === 0 ? 1 : 0,
+      });
+      const plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(19, 10), mat);
+      plate.position.set(0, -1.55, -34 - layer * 0.5);
+      plate.renderOrder = layer;
+      this.plateMats.push(mat);
+      this.plateMeshes.push(plate);
+      this.backdrop.add(plate);
+    }
     // Photo ocean foreground: bottom crop of the same plate on
     // a ground plane so the lower frame is detailed water,
     // not a flat gradient.
@@ -417,9 +464,9 @@ export class ThreeRenderer {
           float sparkle = noise(vUv * vec2(260.0, 210.0)
             + vec2(time * 0.05, 0.0));
           col = mix(col, vec3(0.75, 0.95, 0.95),
-            smoothstep(0.78, 0.95, sparkle) * 0.35);
+            smoothstep(0.72, 0.95, sparkle) * 0.45);
           alpha = max(alpha,
-            smoothstep(0.78, 0.95, sparkle) * 0.18);
+            smoothstep(0.72, 0.95, sparkle) * 0.24);
           gl_FragColor = vec4(col, alpha);
         }`,
     });
@@ -463,6 +510,7 @@ export class ThreeRenderer {
       sprite.position.set(x, y, z);
       sprite.scale.set(mirror * w, w * aspect, 1);
       sprite.renderOrder = 1;
+      sprite.userData.baseX = sprite.position.x;
       this.islandCutouts.push(sprite);
       this.backdrop.add(sprite);
     }
@@ -862,10 +910,94 @@ export class ThreeRenderer {
         side: THREE.DoubleSide,
       }));
     this.shadowBlob.rotation.set(-Math.PI / 2, 0, -0.52);
-    this.shadowBlob.position.y = 0.045;
-    this.shadowBlob.scale.set(2.0, 0.66, 1); // long cast shadow, sun from upper-left
+    this.shadowBlob.position.y = 0.04;
+    // Long cast: ~1.75x hero height, soft, sun upper-left.
+    this.shadowBlob.scale.set(1.95, 0.52, 1);
     this.shadowBlob.renderOrder = 4;
     this.scene.add(this.shadowBlob);
+    // Tight contact ellipse at the true contact patch: this is
+    // what grounds Cookie (council P0, all four judges).
+    this.contactShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({
+        map: blobTexture, transparent: true,
+        opacity: 0.52, depthWrite: false,
+        side: THREE.DoubleSide,
+      }));
+    this.contactShadow.rotation.set(-Math.PI / 2, 0, 0);
+    this.contactShadow.position.y = 0.05;
+    this.contactShadow.scale.set(0.78, 0.44, 1);
+    this.contactShadow.renderOrder = 5;
+    this.scene.add(this.contactShadow);
+    // Graphics effects (Ganesh list): clearcoat gloss overlay
+    // on the Vespa body, warm SSS-style rim behind Cookie,
+    // emissive tail-light glow. Additive sprites, 3 calls.
+    const glowTex = canvasTexture(128, (ctx) => {
+      const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+      grad.addColorStop(0, "rgba(255,255,255,0.9)");
+      grad.addColorStop(0.4, "rgba(255,255,255,0.28)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+    });
+    const makeGlow = (color: number, opacity: number) => {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color, transparent: true, opacity,
+        depthWrite: false, blending: THREE.AdditiveBlending,
+      }));
+      sprite.renderOrder = 7;
+      this.scene.add(sprite);
+      return sprite;
+    };
+    this.glossSprite = makeGlow(0xbfefff, 0.2);
+    this.rimSprite = makeGlow(0xffc98a, 0.16);
+    this.tailGlow = makeGlow(0xff3b30, 0.5);
+    // Volumetric-style light shafts between islands.
+    for (const [x, z, rot] of [
+      [-9, -26, 0.5], [7, -30, 0.42], [-4, -38, 0.58],
+    ] as const) {
+      const shaft = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.6, 17),
+        new THREE.MeshBasicMaterial({
+          color: 0xfff2cf, transparent: true, opacity: 0.055,
+          depthWrite: false, blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide, fog: false,
+        }));
+      shaft.position.set(x, 3.5, z);
+      shaft.rotation.z = rot;
+      shaft.renderOrder = 2;
+      this.backdrop.add(shaft);
+    }
+    // Tyre trail: dark ribbon following the actual contact
+    // path, fading behind. Skid turns lay it darker/wider.
+    const trailPositions = new Float32Array(260 * 2 * 3);
+    const trailAlphas = new Float32Array(260 * 2);
+    this.tyreTrailGeo.setAttribute("position",
+      new THREE.BufferAttribute(trailPositions, 3));
+    this.tyreTrailGeo.setAttribute("aAlpha",
+      new THREE.BufferAttribute(trailAlphas, 1));
+    const trailIndices: number[] = [];
+    for (let i = 0; i < 259; i += 1) {
+      const a = i * 2;
+      trailIndices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    this.tyreTrailGeo.setIndex(trailIndices);
+    this.tyreTrail = new THREE.Mesh(
+      this.tyreTrailGeo,
+      new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        vertexShader: `attribute float aAlpha;
+          varying float vAlpha;
+          void main(){ vAlpha = aAlpha;
+            gl_Position = projectionMatrix * modelViewMatrix
+              * vec4(position, 1.0); }`,
+        fragmentShader: `varying float vAlpha;
+          void main(){
+            gl_FragColor = vec4(0.04, 0.04, 0.05, vAlpha); }`,
+      }));
+    this.tyreTrail.frustumCulled = false;
+    this.tyreTrail.renderOrder = 3;
+    this.scene.add(this.tyreTrail);
 
     this.judgedDot = new THREE.Mesh(
       new THREE.CircleGeometry(0.055, 16),
@@ -928,6 +1060,7 @@ export class ThreeRenderer {
     const env = settings.envIntensity / TIERS.balanced.envIntensity;
     this.topMat.envMapIntensity = 1.65 * env;
     this.railMat.envMapIntensity = 1.0 * env;
+    this.railSideMat.envMapIntensity = 0.6 * env;
     this.cliffMat.envMapIntensity = 0.35 * env;
     this.grassMat.envMapIntensity = 0.4 * env;
     this.treeMat.envMapIntensity = 0.4 * env;
@@ -1046,6 +1179,12 @@ export class ThreeRenderer {
     this.disposeGroup(this.finishGroup);
     this.finishAge = Infinity;
     this.trackKey = "";
+    this.themeBandFloat = 0;
+    this.plateBand = -1;
+    this.camLateral = -0.85;
+    this.turnAge = Infinity;
+    this.turnFromMirror = -1;
+    this.turnToMirror = -1;
   }
 
   burst(at: Vec, color: string, count: number): void {
@@ -1088,9 +1227,15 @@ export class ThreeRenderer {
 
   onTurn(tier: TurnTier, at: Vec, headingAfter: Heading,
     speed = 0): void {
-    const skid = isSkidTurn(speed);
+    const skid = isSkidTurn(speed, tier);
+    this.turnFromMirror = this.turnToMirror;
+    this.turnToMirror = headingAfter === "u" ? -1 : 1;
+    this.turnAge = 0;
+    this.turnDuration = skid ? 0.38 : 0.28;
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.3, 0.38, 32),
+      new THREE.RingGeometry(
+        tier === "perfect" ? 0.34 : 0.3,
+        tier === "perfect" ? 0.46 : 0.38, 32),
       new THREE.MeshBasicMaterial({
         color: tier === "edge" ? 0xa08c78 : 0xfff0c4,
         transparent: true, opacity: 0.85, depthWrite: false,
@@ -1104,18 +1249,34 @@ export class ThreeRenderer {
       // Slow: clean steer, tilt spring settles on the new
       // heading. Fast: skid, tilt overshoots past the heading
       // then catches, rear steps out via bank.
+      const speedFactor = clamp(speed / 3.85, 0.55, 1.15);
+      const turnSign = headingAfter === "u" ? -1 : 1;
+      // Counter-steer initiation: brief opposite tilt kick,
+      // then lean rolls in proportional to speed.
+      this.tilt = kickSpring(this.tilt, -turnSign * 0.9);
       this.tilt = kickSpring(this.tilt,
-        (headingAfter === "u" ? -RIDER_TILT : RIDER_TILT) - this.tilt.value > 0
-          ? (skid ? 7 : 2.2) : (skid ? -7 : -2.2));
+        turnSign * (skid ? 5.2 : 2.4) * speedFactor);
+      // Three.js rotateZ is CCW-positive, canvas lean sign
+      // is clockwise-positive: negate, and kick hard enough
+      // to read at play distance (physics council round 2).
       this.lean = kickSpring(
-        this.lean, leanTargetForHeading(headingAfter)
-          * (skid ? 24 : 11));
-      this.suspension = kickSpring(this.suspension, 2.6);
-      this.squash = kickSpring(this.squash, 1.4);
+        this.lean, -leanTargetForHeading(headingAfter)
+          * (skid ? 36 : 24) * speedFactor);
+      // Braking dive into the turn, squat on exit.
+      this.suspension = kickSpring(this.suspension,
+        (skid ? 3.0 : 2.2) * speedFactor);
+      this.squash = kickSpring(this.squash, 1.2 * speedFactor);
+      if (tier === "perfect") {
+        // Scarf/suspension surge: mastery you can feel, no label.
+        this.tilt = kickSpring(this.tilt,
+          headingAfter === "u" ? -1.4 : 1.4);
+        this.suspension = kickSpring(this.suspension, -2.2);
+      }
       const old = headingVector(
         headingAfter === "u" ? "v" : "u").clone().negate();
-      this.bank.copy(old.multiplyScalar(skid ? 0.24 : 0.09));
+      this.bank.copy(old.multiplyScalar(skid ? 0.3 : 0.1));
     }
+    if (skid) this.lastSkidAt = this.ambientSeconds;
     if (skid && !this.reducedMotion) this.addSkid(at, headingAfter);
     for (let i = 0; i < (this.reducedMotion ? 2 : 7); i += 1) {
       this.particles.push({
@@ -1126,7 +1287,7 @@ export class ThreeRenderer {
         life: 0, maxLife: 0.3, size: 1,
       });
     }
-    if (tier === "perfect") this.burst(at, "#f2c14e", 8);
+    if (tier === "perfect") this.burst(at, "#f2c14e", 16);
   }
 
   // Skid marks on the asphalt + tyre smoke at the rear wheel.
@@ -1393,7 +1554,10 @@ export class ThreeRenderer {
     // Yellow curbs: painted curb blocks with depth along both
     // road edges, mitred by the union boundary chains. One
     // instanced draw call for every block (perf budget).
-    const curbMatrices: THREE.Matrix4[] = [];
+    // Council: curb half width (0.17 -> 0.085), taller so the
+    // darker side face reads, top cap in the theme colour.
+    const curbTopMatrices: THREE.Matrix4[] = [];
+    const curbSideMatrices: THREE.Matrix4[] = [];
     for (const chain of [chainA, chainB]) {
       for (let i = 0; i + 1 < chain.length; i += 1) {
         const a = world(chain[i]!, 0);
@@ -1401,25 +1565,33 @@ export class ThreeRenderer {
         const length = a.distanceTo(b);
         if (length < 0.01) continue;
         const mid = a.clone().add(b).multiplyScalar(0.5);
-        mid.y = 0.045;
-        curbMatrices.push(new THREE.Matrix4().compose(
-          mid,
-          new THREE.Quaternion().setFromAxisAngle(
-            new THREE.Vector3(0, 1, 0),
-            -Math.atan2(b.z - a.z, b.x - a.x)),
-          new THREE.Vector3(length + 0.1, 0.06, 0.17),
+        const quat = new THREE.Quaternion().setFromAxisAngle(
+          new THREE.Vector3(0, 1, 0),
+          -Math.atan2(b.z - a.z, b.x - a.x));
+        curbSideMatrices.push(new THREE.Matrix4().compose(
+          new THREE.Vector3(mid.x, 0.02, mid.z), quat,
+          new THREE.Vector3(length + 0.08, 0.16, 0.095),
+        ));
+        curbTopMatrices.push(new THREE.Matrix4().compose(
+          new THREE.Vector3(mid.x, 0.105, mid.z), quat,
+          new THREE.Vector3(length + 0.08, 0.03, 0.085),
         ));
       }
     }
-    const curbs = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1, 1, 1), this.railMat,
-      curbMatrices.length);
-    curbMatrices.forEach((matrix, index) =>
-      curbs.setMatrixAt(index, matrix));
-    curbs.instanceMatrix.needsUpdate = true;
-    curbs.castShadow = true;
-    curbs.receiveShadow = true;
-    this.trackGroup.add(curbs);
+    for (const [matrices, material] of [
+      [curbSideMatrices, this.railSideMat],
+      [curbTopMatrices, this.railMat],
+    ] as const) {
+      const curbs = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(1, 1, 1), material,
+        matrices.length);
+      matrices.forEach((matrix, index) =>
+        curbs.setMatrixAt(index, matrix));
+      curbs.instanceMatrix.needsUpdate = true;
+      curbs.castShadow = true;
+      curbs.receiveShadow = true;
+      this.trackGroup.add(curbs);
+    }
     // Centre dashed lane line: it is a road now. Subtle, stops
     // short of bends so edge judgement stays on the curbs.
     // Also one instanced draw call.
@@ -1467,6 +1639,32 @@ export class ThreeRenderer {
         mesh.scale.set(1, 1.15, 1);
         mesh.castShadow = true;
         this.trackGroup.add(mesh);
+        // Dark outline shell + white core tip: gems must not
+        // camouflage against the curb (council, colour-blind).
+        const outline = new THREE.Mesh(
+          new THREE.OctahedronGeometry(star.corner ? 0.2 : 0.15),
+          new THREE.MeshBasicMaterial({
+            color: 0x2a1a05, side: THREE.BackSide,
+          }));
+        outline.position.copy(world(at, 0.52));
+        outline.scale.set(1.22, 1.4, 1.22);
+        outline.name = "gem-outline";
+        this.trackGroup.add(outline);
+        const core = new THREE.Mesh(
+          new THREE.OctahedronGeometry(star.corner ? 0.09 : 0.07),
+          new THREE.MeshBasicMaterial({
+            color: 0xffffff, toneMapped: false,
+          }));
+        core.position.copy(world(at, 0.66));
+        core.scale.set(0.7, 1.5, 0.7);
+        core.name = "gem-core";
+        this.trackGroup.add(core);
+        for (const extra of [outline, core]) {
+          this.starMeshes.push({
+            mesh: extra, segment, along: star.along,
+            lane: star.lane, corner: star.corner, id: star.id,
+          });
+        }
         // Gem glow pool reflected on the asphalt.
         const glow = new THREE.Mesh(
           new THREE.CircleGeometry(star.corner ? 0.42 : 0.3, 20),
@@ -1728,7 +1926,80 @@ export class ThreeRenderer {
     };
   }
 
-  private easePalette(level: number, dt: number): void {
+  private landmarkTexture(band: number): THREE.Texture {
+    const index = ((band % LANDMARK_URLS.length)
+      + LANDMARK_URLS.length) % LANDMARK_URLS.length;
+    let texture = this.plateTextures.get(index);
+    if (!texture) {
+      texture = new THREE.TextureLoader().load(
+        LANDMARK_URLS[index]!);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 4;
+      texture.repeat.set(1, 0.45);
+      texture.offset.set(0, 0.55);
+      this.plateTextures.set(index, texture);
+    }
+    return texture;
+  }
+
+  private updateLandmarkPlates(
+    bandIndex: number,
+    bandFrac: number,
+    themeColor: (key: "fogTint") => THREE.Color,
+  ): void {
+    if (this.plateMats.length < 2) return;
+    if (bandIndex !== this.plateBand) {
+      this.plateBand = bandIndex;
+      this.plateMats[0]!.map = this.landmarkTexture(bandIndex);
+      this.plateMats[1]!.map = this.landmarkTexture(bandIndex + 1);
+      this.plateMats[0]!.needsUpdate = true;
+      this.plateMats[1]!.needsUpdate = true;
+    }
+    const plateOffsets = [1.8, 1.5, 1.7, -1.2];
+    const offsetFor = (band: number) => plateOffsets[
+      ((band % plateOffsets.length) + plateOffsets.length)
+        % plateOffsets.length]!;
+    if (this.plateMeshes[0]) {
+      this.plateMeshes[0].position.x = offsetFor(bandIndex);
+    }
+    if (this.plateMeshes[1]) {
+      this.plateMeshes[1].position.x = offsetFor(bandIndex + 1);
+    }
+    this.plateMats[0]!.opacity = 1;
+    this.plateMats[1]!.opacity = bandFrac;
+    const tint = new THREE.Color(0xffffff)
+      .lerp(themeColor("fogTint"), 0.18);
+    this.plateMats[0]!.color.copy(tint);
+    this.plateMats[1]!.color.copy(tint);
+  }
+
+  private easePalette(
+    level: number, dt: number, distanceMetres = 0,
+  ): void {
+    // Distance theme: band float eases toward the milestone
+    // band, so 50m cross-fades amber -> blue over ~1s.
+    const targetBand = Math.floor(distanceMetres / 50);
+    const realDt = Math.min(0.25, Math.max(dt,
+      this.ambientSeconds - this.lastAmbientForTheme));
+    this.lastAmbientForTheme = this.ambientSeconds;
+    const bandT = 1 - Math.exp(-realDt / 0.34);
+    this.themeBandFloat +=
+      (targetBand - this.themeBandFloat) * bandT;
+    if (Math.abs(targetBand - this.themeBandFloat) < 0.001) {
+      this.themeBandFloat = targetBand;
+    }
+    const bandIndex = Math.floor(this.themeBandFloat);
+    const bandFrac = this.themeBandFloat - bandIndex;
+    const themeFrom = DISTANCE_THEMES[
+      ((bandIndex % DISTANCE_THEMES.length)
+        + DISTANCE_THEMES.length) % DISTANCE_THEMES.length]!;
+    const themeTo = DISTANCE_THEMES[
+      (bandIndex + 1) % DISTANCE_THEMES.length]!;
+    const themeColor = (
+      key: "curbTop" | "curbSide" | "slabSide" | "fogTint",
+    ): THREE.Color => new THREE.Color(themeFrom[key])
+      .lerp(new THREE.Color(themeTo[key]), bandFrac);
+    this.updateLandmarkPlates(bandIndex, bandFrac, themeColor);
     this.palette = paletteForLevel(level);
     const t = 1 - Math.exp(-dt / 0.34);
     for (const key of (Object.keys(this.palette) as
@@ -1739,12 +2010,16 @@ export class ThreeRenderer {
     const c = (key: keyof Palette) => this.colors.get(key)!;
     this.topMat.color.set(0x767d87)
       .lerp(c("ribbonTopFar"), 0.08);
-    // Rock road shoulder, biome-tinted.
-    this.sideMat.color.set(0xc65312)
-      .lerp(c("ribbonSideNear"), 0.18);
-    this.railMat.color.set(0xf6a21e)
-      .lerp(c("edgeLine"), 0.12);
-    this.railMat.emissive.set(0xb35c00);
+    // Slab side + curb follow the distance theme (blue at 50m).
+    this.sideMat.color.copy(themeColor("slabSide"))
+      .lerp(c("ribbonSideNear"), 0.1);
+    this.sideMat.emissive.copy(themeColor("curbSide"))
+      .multiplyScalar(0.55);
+    this.railMat.color.copy(themeColor("curbTop"));
+    this.railMat.emissive.copy(themeColor("curbSide"));
+    this.railSideMat.color.copy(themeColor("curbSide"));
+    this.railSideMat.emissive.copy(themeColor("curbSide"))
+      .multiplyScalar(0.5);
     this.groundMat.color.copy(c("ridgeNear"))
       .lerp(c("paperFar"), 0.45);
     this.mountainMat.color.copy(c("ridgeFar"))
@@ -1765,24 +2040,69 @@ export class ThreeRenderer {
     (this.skyMat.uniforms.bottom!.value as THREE.Color)
       .set(0xcfe9f2).lerp(c("paper"), 0.08);
     (this.scene.fog as THREE.Fog).color.copy(c("paperFar"))
-      .lerp(new THREE.Color(0x8fc6dc), 0.78);
+      .lerp(themeColor("fogTint"), 0.78);
     this.sunSprite.material.color.copy(c("edgeLine"));
+  }
+
+  private updateTyreTrail(snapshot: GameSnapshot): void {
+    const points = [...snapshot.path.slice(-258), snapshot.ball];
+    const positions = this.tyreTrailGeo
+      .getAttribute("position") as THREE.BufferAttribute;
+    const alphas = this.tyreTrailGeo
+      .getAttribute("aAlpha") as THREE.BufferAttribute;
+    const skidRecent = this.ambientSeconds - this.lastSkidAt < 1.2;
+    const count = Math.min(points.length, 260);
+    for (let i = 0; i < 260; i += 1) {
+      const point = points[Math.min(i, count - 1)] ?? snapshot.ball;
+      const next = points[Math.min(i + 1, count - 1)] ?? point;
+      const prev = points[Math.max(i - 1, 0)] ?? point;
+      const dirU = next.u - prev.u;
+      const dirV = next.v - prev.v;
+      const len = Math.hypot(dirU, dirV) || 1;
+      // Perpendicular in uv space.
+      const perp = { u: -dirV / len, v: dirU / len };
+      const age = count - 1 - i;
+      const fade = Math.max(0, 1 - age / 180);
+      const width = (skidRecent && age < 30 ? 0.095 : 0.065)
+        * (0.4 + 0.6 * fade);
+      const left = world({
+        u: point.u + perp.u * width,
+        v: point.v + perp.v * width,
+      }, 0.035);
+      const right = world({
+        u: point.u - perp.u * width,
+        v: point.v - perp.v * width,
+      }, 0.035);
+      positions.setXYZ(i * 2, left.x, left.y, left.z);
+      positions.setXYZ(i * 2 + 1, right.x, right.y, right.z);
+      const alpha = (skidRecent && age < 30 ? 0.72 : 0.5)
+        * fade * fade;
+      alphas.setX(i * 2, alpha);
+      alphas.setX(i * 2 + 1, alpha);
+    }
+    positions.needsUpdate = true;
+    alphas.needsUpdate = true;
+    this.tyreTrailGeo.setDrawRange(
+      0, Math.max(0, (count - 1) * 6));
+    this.tyreTrail.visible = snapshot.phase !== "ready";
   }
 
   draw(snapshot: GameSnapshot, dt: number, ambientSeconds = 0): void {
     this.ambientSeconds = ambientSeconds;
     const frozen = snapshot.phase === "paused";
     const stepDt = frozen ? 0 : Math.min(dt, 0.05);
-    this.easePalette(snapshot.difficultyLevel, Math.max(dt, 0.001));
+    this.easePalette(
+      snapshot.difficultyLevel, Math.max(dt, 0.001),
+      snapshot.distanceMetres);
     this.rebuildTrack(snapshot);
     if (snapshot.phase === "complete") this.rebuildFinish(snapshot);
     this.finishAge += stepDt;
     if (!this.reducedMotion && stepDt > 0) {
-      this.lean = stepSpring(this.lean, 0, 70, 9, stepDt);
+      this.lean = stepSpring(this.lean, 0, 52, 9.5, stepDt);
       this.tilt = stepSpring(this.tilt,
-        snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT, 95, 11, stepDt);
-      this.suspension = stepSpring(this.suspension, 0, 110, 10, stepDt);
-      this.squash = stepSpring(this.squash, 0, 130, 11, stepDt);
+        snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT, 58, 9, stepDt);
+      this.suspension = stepSpring(this.suspension, 0, 84, 10, stepDt);
+      this.squash = stepSpring(this.squash, 0, 96, 11, stepDt);
     }
     this.bank.multiplyScalar(Math.exp(-stepDt / 0.055));
 
@@ -1825,7 +2145,10 @@ export class ThreeRenderer {
         body.pos.addScaledVector(body.vel, stepDt);
         body.angle += body.spin * stepDt;
       }
-      if (body.pos.y < -1.7) body.pos.y = -1.7;
+      if (body.pos.y < -1.7) {
+        body.pos.y = -1.7;
+        if (body.vel.y < -2) body.vel.y *= -0.28;
+      }
       riderPos = body.pos.clone();
       fallAngle = clamp(body.angle, -0.95, 0.95);
     } else {
@@ -1836,24 +2159,41 @@ export class ThreeRenderer {
       : snapshot.phase === "ready"
         ? Math.sin(ambientSeconds * 2.2) * 0.045
         : snapshot.phase === "playing"
-          ? Math.sin(ambientSeconds * 9) * 0.02
-            + this.suspension.value * 0.05
+          ? Math.sin(ambientSeconds * 9) * 0.006
+            + Math.sin(ambientSeconds * 47) * 0.0025
+            + this.suspension.value * 0.025
           : 0;
     const leanAngle = this.reducedMotion ? 0
-      : clamp(this.lean.value, -0.3, 0.3);
+      : clamp(this.lean.value, -0.42, 0.42);
     const squashScale = this.reducedMotion ? 1
       : 1 + clamp(this.squash.value, -0.5, 0.5) * 0.03;
     // Ride sprite is rear view: back to camera, scarf trailing
     // left as drawn. Mirror only for heading v so the scarf
     // trails behind travel. Sad/celebrate face camera (card
     // states) and keep their drawn orientation per heading.
+    // Smooth turn (Ganesh): mirror yaw interpolates through the
+    // turn with smoothstep instead of snapping; the sprite
+    // narrows mid-turn like a real yaw, lean rolls with it.
+    this.turnAge += stepDt;
+    const turnT = this.reducedMotion
+      ? 1 : Math.min(1, this.turnAge / this.turnDuration);
+    const turnEase = turnT * turnT * (3 - 2 * turnT);
+    const mirrorSign = turnEase < 0.5
+      ? this.turnFromMirror : this.turnToMirror;
+    const rideMirror = mirrorSign
+      * (0.58 + 0.42 * Math.abs(2 * turnEase - 1));
     const mirror = this.pose === "ride"
-      ? (snapshot.heading === "u" ? -1 : 1)
+      ? rideMirror
       : (snapshot.heading === "v" ? -1 : 1);
     this.rider.position.set(
-      riderPos.x, riderPos.y + RIDER_HEIGHT * 0.46 + bob,
+      riderPos.x, riderPos.y + RIDER_HEIGHT * 0.48 + bob,
       riderPos.z);
     this.rider.quaternion.copy(this.camera.quaternion);
+    this.rider.rotateY(
+      Math.sin(turnEase * Math.PI)
+        * (this.turnToMirror - this.turnFromMirror) * 0.18);
+    this.rider.rotateX(clamp(this.suspension.value, -0.4, 0.4)
+      * 0.06);
     this.rider.rotateZ((this.pose === "sad" ? fallAngle * 0.25
       : fallAngle) + leanAngle
       + (this.reducedMotion
@@ -1864,16 +2204,37 @@ export class ThreeRenderer {
       mirror * poseWidth * squashScale,
       RIDER_HEIGHT * (2 - squashScale), 1);
 
+    this.glossSprite.position.set(
+      riderPos.x + 0.08, riderPos.y + RIDER_HEIGHT * 0.3,
+      riderPos.z + 0.05);
+    this.glossSprite.scale.set(0.42, 0.3, 1);
+    this.rimSprite.position.set(
+      riderPos.x - 0.16, riderPos.y + RIDER_HEIGHT * 0.62,
+      riderPos.z - 0.05);
+    this.rimSprite.scale.set(0.85, 1.0, 1);
+    this.tailGlow.position.set(
+      riderPos.x, riderPos.y + RIDER_HEIGHT * 0.22,
+      riderPos.z + 0.08);
+    this.tailGlow.scale.set(0.3, 0.22, 1);
+    const glowVisible = this.pose === "ride";
+    this.glossSprite.visible = glowVisible;
+    this.rimSprite.visible = glowVisible;
+    this.tailGlow.visible = glowVisible;
     // Contact shadow + judged point at the true position.
     const shadowAt = ballWorld;
+    const shadowFade = falling
+      ? Math.max(0, 1 - snapshot.fallSeconds / 0.55) : 1;
+    this.contactShadow.position.set(
+      shadowAt.x, 0.05, shadowAt.z);
+    (this.contactShadow.material as THREE.MeshBasicMaterial)
+      .opacity = 0.64 * shadowFade;
     this.shadowBlob.position.set(
-      shadowAt.x + 0.34, 0.045, shadowAt.z + 0.22);
+      shadowAt.x + 0.42, 0.04, shadowAt.z + 0.3);
     (this.shadowBlob.material as THREE.MeshBasicMaterial).opacity =
-      falling
-        ? 0.42 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)
-        : 0.42;
+      0.42 * shadowFade;
     this.shadowBlob.rotation.z =
       snapshot.heading === "u" ? -0.52 : 0.52;
+    this.updateTyreTrail(snapshot);
     this.judgedDot.position.set(ballWorld.x, 0.05, ballWorld.z);
     this.judgedDot.visible = !falling;
 
@@ -1902,7 +2263,8 @@ export class ThreeRenderer {
         && star.mesh.name !== "gem-glow") {
         star.mesh.rotation.y += stepDt * 2.4;
         const at = segmentPoint(star.segment, star.along, star.lane);
-        star.mesh.position.y = 0.52
+        star.mesh.position.y = (star.mesh.name === "gem-core"
+          ? 0.66 : 0.52)
           + Math.sin(ambientSeconds * 3.2 + star.id) * 0.05;
         const starWorld = world(at, 0);
         star.mesh.position.x = starWorld.x;
@@ -1935,7 +2297,10 @@ export class ThreeRenderer {
 
     // Camera: iso-like, ball just below centre heading up.
     const ahead = headingVector(snapshot.heading);
-    const lateral = snapshot.heading === "u" ? -0.85 : 0.85;
+    const lateralTarget = snapshot.heading === "u" ? -0.85 : 0.85;
+    const lateralT = 1 - Math.exp(-Math.max(dt, 0.001) / 0.22);
+    this.camLateral += (lateralTarget - this.camLateral) * lateralT;
+    const lateral = this.camLateral;
     const focus = (falling && snapshot.fallAt
       ? world(snapshot.fallAt, 0) : ballWorld)
       .add(new THREE.Vector3(lateral, 0, -0.25))
@@ -1952,15 +2317,31 @@ export class ThreeRenderer {
     const dist = (portrait ? 11.3 : 10.2)
       * (snapshot.phase === "ready" ? 0.94
         : falling || snapshot.phase === "complete" ? 1.06 : 1);
-    const offset = new THREE.Vector3(0, 0.48, 1)
+    const turnSwing = this.reducedMotion ? 0
+      : Math.sin(Math.min(1, this.turnAge / this.turnDuration)
+        * Math.PI) * (this.turnToMirror - this.turnFromMirror)
+        * 0.32;
+    const offset = new THREE.Vector3(turnSwing, 0.46, 1)
       .normalize().multiplyScalar(dist);
     this.camera.position.copy(this.camTarget).add(offset);
     this.camera.lookAt(this.camTarget);
 
     // Backdrop follows the action; animation is calm and freezes
     // under reduced motion.
+    // Parallax optic flow: backdrop follows at 97%, island
+    // cutouts lag further, so depth moves against the road.
+    const flow = this.reducedMotion ? 1 : 0.97;
     this.backdrop.position.set(
-      this.camTarget.x, 0, this.camTarget.z);
+      this.camTarget.x * flow, 0, this.camTarget.z * flow);
+    if (!this.reducedMotion) {
+      this.islandCutouts.forEach((cutout, index) => {
+        const base = cutout.userData.baseX as number | undefined;
+        if (base !== undefined) {
+          cutout.position.x = base
+            - this.camTarget.x * (0.04 + index * 0.012);
+        }
+      });
+    }
     this.sculpted?.update(
       ambientSeconds, this.camTarget, this.reducedMotion);
     if (!this.reducedMotion && stepDt > 0) {
@@ -2029,11 +2410,11 @@ export class ThreeRenderer {
         ring.mesh.geometry.dispose();
         return false;
       }
-      const scale = lerp(1, ring.tier === "perfect" ? 2.6 : 1.8,
+      const scale = lerp(1, ring.tier === "perfect" ? 1.7 : 1.35,
         ring.age / duration);
       ring.mesh.scale.set(scale, scale, 1);
       (ring.mesh.material as THREE.MeshBasicMaterial).opacity =
-        0.85 * (1 - ring.age / duration);
+        0.55 * (1 - ring.age / duration);
       return true;
     });
     this.floaters = this.floaters.filter((floater) => {

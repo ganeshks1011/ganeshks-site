@@ -1,7 +1,8 @@
 import {
   COYOTE_SECONDS,
-  COYOTE_SUPPORT_GRACE_TILES,
+  DISTANCE_THEME_BAND_METRES,
   GRAZE_EDGE_TILES,
+  METRES_PER_TILE,
   MODIFIER,
 } from "../config";
 import type {
@@ -19,6 +20,8 @@ import {
   cornerOffset,
   createTrack,
   difficultyAt,
+  distanceThemeIndex,
+  edgeGraceForLevel,
   earlyLateLabel,
   endlessLevelAtTurns,
   ensureSegmentsAhead,
@@ -53,6 +56,7 @@ export interface RunResult {
   stars: number;
   starPoints: number;
   elapsedSeconds: number;
+  distanceMetres: number;
   fallTurn: number;
   feedback: string;
   finished: boolean;
@@ -76,6 +80,7 @@ export interface GameSnapshot {
   stars: number;
   starPoints: number;
   elapsedSeconds: number;
+  distanceMetres: number;
   progress: number;
   timeSeconds: number;
   speed: number;
@@ -123,6 +128,8 @@ export class GameController {
   private turns = 0;
   private perfects = 0;
   private timeSeconds = 0;
+  private distanceTiles = 0;
+  private lastMilestoneBand = 0;
   private lastTurnOffsetTiles = 0;
   private lastTurnAtSeconds = -Infinity;
   private lastTurnTier: TurnTier | null = null;
@@ -177,6 +184,8 @@ export class GameController {
     this.turns = 0;
     this.perfects = 0;
     this.timeSeconds = 0;
+    this.distanceTiles = 0;
+    this.lastMilestoneBand = 0;
     this.lastTurnOffsetTiles = 0;
     this.lastTurnAtSeconds = -Infinity;
     this.lastTurnTier = null;
@@ -320,7 +329,7 @@ export class GameController {
     this.turn("edge");
     const support = supportAt(
       this.track, this.ball, this.timeSeconds, this.segmentIndex,
-      COYOTE_SUPPORT_GRACE_TILES);
+      edgeGraceForLevel(this.difficultyLevel()) + 0.04);
     if (support.supported && support.segment !== null) {
       this.segmentIndex = support.segment.index;
       ensureSegmentsAhead(
@@ -380,6 +389,8 @@ export class GameController {
 
     this.ball.u += dir.u * speed * dt;
     this.ball.v += dir.v * speed * dt;
+    this.distanceTiles += speed * dt;
+    this.checkDistanceMilestone();
 
     // Slick drift decays exponentially; total drift is fixed.
     this.ball.u += this.drift.u * dt;
@@ -410,7 +421,8 @@ export class GameController {
     this.recordTrace();
 
     const support = supportAt(
-      this.track, this.ball, this.timeSeconds, this.segmentIndex);
+      this.track, this.ball, this.timeSeconds, this.segmentIndex,
+      edgeGraceForLevel(this.difficultyLevel()));
     if (!support.supported || support.segment === null) {
       this.handleUnsupported(speed);
       return;
@@ -462,13 +474,29 @@ export class GameController {
     }
   }
 
+  private checkDistanceMilestone(): void {
+    const metres = this.distanceTiles * METRES_PER_TILE;
+    const band = Math.floor(metres / DISTANCE_THEME_BAND_METRES);
+    if (band > this.lastMilestoneBand) {
+      this.lastMilestoneBand = band;
+      this.emit({
+        type: "distanceMilestone",
+        metres: band * DISTANCE_THEME_BAND_METRES,
+        themeIndex: distanceThemeIndex(metres),
+      });
+    }
+  }
+
   private collectStars(segment: Segment): void {
     for (const star of segment.sparks) {
       if (star.taken) continue;
       const at = segmentPoint(segment, star.along, star.lane);
       const distance = Math.hypot(
         at.u - this.ball.u, at.v - this.ball.v);
-      if (distance <= MODIFIER.starCollectRadiusTiles) {
+      const radius = star.corner
+        ? MODIFIER.cornerStarCollectRadiusTiles
+        : MODIFIER.starCollectRadiusTiles;
+      if (distance <= radius) {
         star.taken = true;
         this.starsCollected += 1;
         this.starPoints += star.value;
@@ -556,6 +584,7 @@ export class GameController {
       stars: this.starsCollected,
       starPoints: this.starPoints,
       elapsedSeconds: this.timeSeconds,
+      distanceMetres: this.distanceTiles * METRES_PER_TILE,
       fallTurn: this.turns,
       feedback,
       finished,
@@ -584,6 +613,7 @@ export class GameController {
       stars: this.starsCollected,
       starPoints: this.starPoints,
       elapsedSeconds: this.timeSeconds,
+      distanceMetres: this.distanceTiles * METRES_PER_TILE,
       progress,
       timeSeconds: this.timeSeconds,
       speed: this.phase === "playing" ? this.currentSpeed() : 0,
@@ -636,7 +666,7 @@ export class GameController {
   // flaky headless, where one slow frame (dt capped at 50ms)
   // can eat the whole 52ms window before a poll observes it.
   devCoyoteRescue(): { tipped: boolean; phase: Phase } {
-    this.devPlaceAtCorner(0.63);
+    this.devPlaceAtCorner(0.72);
     const stepSeconds = 1 / 240;
     for (let step = 0; step < 480; step += 1) {
       this.update(stepSeconds);
@@ -647,6 +677,12 @@ export class GameController {
       if (this.phase !== "playing") break;
     }
     return { tipped: false, phase: this.phase };
+  }
+
+  devSetDistanceMetres(metres: number): void {
+    this.distanceTiles = metres / METRES_PER_TILE;
+    this.lastMilestoneBand = Math.floor(
+      metres / DISTANCE_THEME_BAND_METRES);
   }
 
   devAddStarPoints(points: number): void {

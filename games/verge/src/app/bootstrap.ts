@@ -1,4 +1,6 @@
-import { RESTART_GUARD_MS, mixHex, paletteForLevel } from "../config";
+import {
+  DISTANCE_THEMES, RESTART_GUARD_MS, mixHex, paletteForLevel,
+} from "../config";
 import {
   dailySeed,
   levelSeed,
@@ -272,7 +274,7 @@ export function bootstrap(): VergeApp {
   game.on((event) => {
     const snapshot = game.snapshot();
     if (event.type === "turn") {
-      if (isSkidTurn(snapshot.speed)) synth.skid();
+      if (isSkidTurn(snapshot.speed, event.tier)) synth.skid();
       else synth.turn(event.tier);
       renderer.onTurn(
         event.tier, event.at, event.heading, snapshot.speed);
@@ -293,6 +295,10 @@ export function bootstrap(): VergeApp {
     } else if (event.type === "portal") {
       synth.portal();
       renderer.burst(event.at, "#2a9d8f", 22);
+    } else if (event.type === "distanceMilestone") {
+      const theme = DISTANCE_THEMES[event.themeIndex]!;
+      hud.showToast(`${event.metres}m`, theme.curbTop);
+      synth.star(true);
     } else if (event.type === "levelUp") {
       applyPaletteVars(event.level);
     } else if (event.type === "fell") {

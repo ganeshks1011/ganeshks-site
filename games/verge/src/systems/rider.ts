@@ -1,4 +1,4 @@
-import type { Heading } from "../core";
+import type { Heading, TurnTier } from "../core";
 
 // Rider presentation physics, pure. The deterministic game core
 // (tap judgement, lane, scoring) never reads this. It drives how
@@ -69,12 +69,19 @@ export function leanTargetForHeading(heading: Heading): number {
 }
 
 // Skid threshold (Ganesh 2026-12-28): slow turns are clean
-// steer-and-lean; fast turns skid. Base speed runs 2.6 tiles/s
-// at L1 to 3.6 at L100, tempo pads boost above base, so 3.15
+// steer-and-lean; fast turns skid. Base speed runs 2.8 tiles/s
+// at L1 to 3.85 at L100, tempo pads boost above base, so 3.15
 // means skids start around the mid levels or on a tempo boost
 // earlier: predictable from speed, never random.
 export const SKID_SPEED_TILES_PER_SECOND = 3.15;
 
-export function isSkidTurn(speedTilesPerSecond: number): boolean {
-  return speedTilesPerSecond >= SKID_SPEED_TILES_PER_SECOND;
+// Council mastery fix: skid is the edge-tier reward/risk
+// signal, not the default at speed. Clean/perfect turns at
+// speed stay clean arcs; only edge-tier turns skid.
+export function isSkidTurn(
+  speedTilesPerSecond: number,
+  tier: TurnTier = "edge",
+): boolean {
+  return tier === "edge"
+    && speedTilesPerSecond >= SKID_SPEED_TILES_PER_SECOND;
 }
