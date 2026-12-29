@@ -586,27 +586,42 @@ COMICS += [
         [
             panel([("That should fix it.", "right")],
                   svg_wrap(ground() + desk(24, 196, 230)
-                           + laptop(44, 184, 190, ["Please stop", "replying all."], 25)
-                           + person(330, arms="type", shirt=LIGHT, flip=True),
+                           + laptop(34, 184, 210, ["TO: EVERYONE (200)", "Please stop", "replying all."], 22)
+                           + f'<g transform="rotate(-8 150 52)"><rect x="96" y="34" width="108" height="34" fill="none" stroke="{SHIRT}" stroke-width="4"/>'
+                           + text(150, 60, "SENT", 26, fill=SHIRT) + "</g>"
+                           + f'<rect x="252" y="170" width="26" height="24" rx="4" fill="{PAPER}" stroke="{INK}" stroke-width="3.5"/>'
+                           + f'<path d="M284 174 q14 4 0 14 M264 158 q4 -8 0 -14 M276 158 q4 -8 0 -14" fill="none" stroke="{GREY}" stroke-width="3" stroke-linecap="round"/>'
+                           + person(336, arms="type", shirt=LIGHT, flip=True)
+                           + f'<path d="M336 118 l-7 12 l7 34 l7 -34 Z" fill="{INK}"/>',
                            "The boss sends an email: please stop replying all."),
                   "Boss at a laptop. The email says: please stop replying all."),
             panel([("It's fixing it loudly.", "left")],
                   svg_wrap(ground()
-                           + screen(20, 18, 190, 64, ["INBOX  47"], 32)
+                           + screen(14, 8, 206, 66, ["INBOX  47", "12 \u2192 31 \u2192 47"], 28)
                            + f'<rect x="196" y="96" width="118" height="44" rx="20" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
                            + text(255, 126, "Got it.", 24)
                            + f'<rect x="250" y="146" width="128" height="44" rx="20" fill="{WASH}" stroke="{INK}" stroke-width="4"/>'
                            + text(314, 176, "Thanks!", 24)
                            + f'<rect x="150" y="196" width="196" height="44" rx="20" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
                            + text(248, 226, "Please remove me.", 23)
-                           + person(66, arms="down", face_kind="flat", s=0.62),
+                           + f'<rect x="238" y="52" width="64" height="40" rx="18" fill="{WASH}" stroke="{INK}" stroke-width="3.5"/>'
+                           + text(270, 79, "+1", 23)
+                           + f'<rect x="316" y="34" width="70" height="40" rx="18" fill="{PAPER}" stroke="{INK}" stroke-width="3.5"/>'
+                           + text(351, 61, "Same.", 21)
+                           + phone(28, 118, 46, ["47"], 20, rotate=-6)
+                           + f'<path d="M18 130 l-8 -6 M84 124 l8 -8 M20 176 l-9 2" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>'
+                           + person(116, arms="facepalm", face_kind="worried", s=0.58),
                            "The inbox counter reads 47. Replies say got it, thanks, please remove me."),
                   "Inbox: 47. Got it. Thanks! Please remove me."),
             panel([("Meeting tomorrow about this.", "right")],
                   svg_wrap(ground() + desk(24, 196, 230)
-                           + laptop(44, 184, 190, ["REPLY ALL"], 30)
-                           + f'<path d="M196 96 l26 14 l-26 14 Z" fill="{SHIRT}" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>'
-                           + person(330, arms="type", shirt=LIGHT, face_kind="flat", flip=True),
+                           + laptop(34, 184, 210, ["MEETING TOMORROW", "about this email"], 23)
+                           + f'<rect x="64" y="128" width="150" height="40" rx="10" fill="{SHIRT}" stroke="{INK}" stroke-width="4"/>'
+                           + text(139, 157, "REPLY ALL", 25, fill=PAPER)
+                           + f'<path d="M224 138 l24 10 l-24 10 Z" fill="{PAPER}" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>'
+                           + text(139, 50, "200 invited", 26)
+                           + person(336, arms="type", shirt=LIGHT, flip=True)
+                           + f'<path d="M336 118 l-7 12 l7 34 l7 -34 Z" fill="{INK}"/>',
                            "The boss types again. The reply all button is highlighted."),
                   "The boss hits reply all again, for the meeting."),
         ],
@@ -622,7 +637,12 @@ COMICS += [
                            + text(127, 58, "COFFEE", 27)
                            + text(127, 104, "$4.50", 40)
                            + f'<path d="M74 132 h106 M74 156 h106 M74 180 h70" stroke="{LIGHT}" stroke-width="5" stroke-linecap="round"/>'
-                           + person(310, arms="point"),
+                           + f'<path d="M52 214 l13 10 l13 -10 l13 10 l13 -10 l13 10 l13 -10 l13 10 l13 -10 l13 10 l13 -10 l13 10 l7 -6" fill="none" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>'
+                           + f'<rect x="222" y="150" width="44" height="38" rx="6" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + f'<path d="M266 158 q22 6 0 24 M234 138 q5 -10 0 -18 M252 138 q5 -10 0 -18" fill="none" stroke="{GREY}" stroke-width="3.5" stroke-linecap="round"/>'
+                           + f'<path d="M244 108 v-34 M230 88 l14 -16 l14 16" fill="none" stroke="{SHIRT}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+                           + text(244, 214, "uploaded", 20, fill=GREY)
+                           + person(336, arms="point", s=0.66),
                            "A receipt for one coffee, $4.50. He points at it, pleased."),
                   "One receipt. Coffee, $4.50. Simple one."),
             panel([("It's coffee.", "left")],
@@ -631,7 +651,9 @@ COMICS += [
                            + head_only(172, 52, 0.4, "flat") + head_only(232, 52, 0.4, "flat")
                            + head_only(292, 52, 0.4, "flat") + head_only(352, 52, 0.4, "flat")
                            + f'<path d="M78 52 h8 M138 52 h8 M198 52 h8 M258 52 h8 M318 52 h8" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
-                           + text(202, 104, "6 approvers", 24)
+                           + text(52, 16, "?", 24, fill=GREY) + text(172, 16, "?", 24, fill=GREY)
+                           + text(292, 16, "?", 24, fill=GREY)
+                           + text(238, 104, "6 approvers, 0 approvals", 23)
                            + screen(150, 122, 228, 84, ["9 attachments", "receipt for the receipt"], 22)
                            + person(72, arms="shrug", face_kind="worried", s=0.62),
                            "Six approvers in a chain. The form wants 9 attachments and a receipt for the receipt."),
@@ -644,7 +666,12 @@ COMICS += [
                            + text(141, 116, "$4.50", 36)
                            + f'<g transform="rotate(-9 141 156)"><rect x="66" y="136" width="150" height="40" fill="none" stroke="{INK}" stroke-width="4"/>'
                            + text(141, 165, "REJECTED", 27) + "</g>"
-                           + person(322, arms="down", face_kind="flat"),
+                           + f'<path d="M60 0 L110 16 M226 0 L176 16" stroke="{LIGHT}" stroke-width="10" stroke-linecap="round"/>'
+                           + f'<rect x="246" y="52" width="140" height="56" fill="{PAPER}" stroke="{INK}" stroke-width="3.5"/>'
+                           + text(316, 78, "Coffee, $4.50", 20) + text(316, 101, "REJECTED, 2026", 18)
+                           + f'<path d="M40 208 q100 -24 200 0" fill="none" stroke="{SHIRT}" stroke-width="5" stroke-linecap="round"/>'
+                           + f'<path d="M40 226 v-44 M240 226 v-44" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>'
+                           + person(336, arms="crossed", face_kind="flat", s=0.6),
                            "The rejected receipt hangs framed on the wall like art."),
                   "Framed on the wall, stamped REJECTED. Art now."),
         ],
@@ -656,19 +683,29 @@ COMICS += [
         [
             panel([],
                   svg_wrap(ground()
-                           + text(64, 52, "4 PM", 32)
-                           + f'<rect x="34" y="120" width="62" height="52" rx="8" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
-                           + f'<path d="M96 132 q30 6 0 30" fill="none" stroke="{INK}" stroke-width="4"/>'
+                           + f'<circle cx="40" cy="36" r="17" fill="{WASH}" stroke="{INK}" stroke-width="3.5"/>'
+                           + f'<path d="M40 8 v-6 M14 36 h-6 M66 36 h6 M22 18 l-5 -5 M58 18 l5 -5" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>'
+                           + text(98, 48, "4 PM", 30)
+                           + person(64, arms="hold", s=0.66)
+                           + f'<rect x="92" y="156" width="38" height="32" rx="6" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + f'<path d="M130 164 q18 5 0 18 M102 146 q4 -9 0 -16 M118 146 q4 -9 0 -16" fill="none" stroke="{GREY}" stroke-width="3.5" stroke-linecap="round"/>'
                            + f'<path d="M140 36 v150 h230" fill="none" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
                            + f'<path d="M148 176 C220 150 300 110 362 66" fill="none" stroke="{SHIRT}" stroke-width="5" stroke-linecap="round"/>'
                            + f'<path d="M148 186 C230 182 310 140 362 40" fill="none" stroke="{INK}" stroke-width="5" stroke-dasharray="9 8" stroke-linecap="round"/>'
-                           + text(258, 82, "alertness", 22)
-                           + text(322, 34, "regret", 22),
+                           + text(252, 96, "alertness", 22, fill=SHIRT)
+                           + text(316, 34, "regret", 22)
+                           + text(330, 210, "tonight \u2192", 19, fill=GREY),
                            "4 PM. A coffee next to a chart: alertness rising, regret rising faster."),
                   "4 PM coffee. Alertness up. Regret up faster."),
             panel([],
                   svg_wrap(ground() + bed(24, 190, 236)
-                           + head_only(66, 164, 0.58, "flat")
+                           + head_only(66, 164, 0.58, "o")
+                           + f'<circle cx="118" cy="128" r="6" fill="{PAPER}" stroke="{INK}" stroke-width="3"/>'
+                           + f'<circle cx="134" cy="110" r="9" fill="{PAPER}" stroke="{INK}" stroke-width="3"/>'
+                           + f'<ellipse cx="150" cy="78" rx="32" ry="22" fill="{PAPER}" stroke="{INK}" stroke-width="3.5"/>'
+                           + f'<rect x="137" y="67" width="26" height="20" rx="4" fill="{PAPER}" stroke="{INK}" stroke-width="3.5"/>'
+                           + text(52, 40, "\u2605", 20, fill=GREY) + text(96, 26, "\u2605", 16, fill=GREY)
+                           + text(150, 44, "\u2605", 18, fill=GREY)
                            + text(338, 44, "2 AM", 30)
                            + f'<path d="M252 22 a20 20 0 1 0 14 34 a15 15 0 1 1 -14 -34" fill="{LIGHT}" stroke="{INK}" stroke-width="3.5"/>'
                            + f'<path d="M196 66 v92 h176" fill="none" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
@@ -684,6 +721,9 @@ COMICS += [
                            + f'<path d="M66 194 C160 188 250 140 326 38" fill="none" stroke="{INK}" stroke-width="5" stroke-dasharray="9 8" stroke-linecap="round"/>'
                            + f'<circle cx="272" cy="88" r="15" fill="none" stroke="{INK}" stroke-width="4"/>'
                            + text(150, 128, "worth it", 34, rotate=-4)
+                           + f'<path d="M96 142 q54 8 108 -4" fill="none" stroke="{SHIRT}" stroke-width="4" stroke-linecap="round"/>'
+                           + text(286, 52, "2 AM", 22, fill=GREY)
+                           + f'<path d="M312 104 l24 -32 l10 8 l-24 32 l-14 4 Z" fill="{WASH}" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>'
                            + person(356, arms="point", face_kind="flat", s=0.62, flip=True),
                            "He writes worth it under the point where the lines cross."),
                   "Under the crossing point, in pen: worth it."),
