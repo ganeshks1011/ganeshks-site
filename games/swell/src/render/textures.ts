@@ -224,7 +224,7 @@ export function makeMaterials(): ReefMaterials {
     coralPurple: new THREE.MeshLambertMaterial({ color: 0x8446b8, flatShading: true }),
     coralPink: new THREE.MeshLambertMaterial({ color: 0xf0704f, flatShading: true }),
     seaweed: new THREE.MeshLambertMaterial({
-      color: 0x2e8a4a, side: THREE.DoubleSide,
+      color: 0x4a6d3d, side: THREE.DoubleSide,
       transparent: true, opacity: 0.85,
     }),
     seaweedDark: new THREE.MeshLambertMaterial({

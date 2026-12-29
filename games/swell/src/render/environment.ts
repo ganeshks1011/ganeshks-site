@@ -176,6 +176,7 @@ export class Environment {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.MirroredRepeatWrapping;
       tex.repeat.set(1.6, 1);
+      tex.offset.x = 0.37;
       tex.anisotropy = 4;
       return tex;
     };
@@ -299,6 +300,7 @@ export class Environment {
         }),
       );
       fg.position.set(i * 520, 62, 150);
+      fg.visible = false;
       this.foreground.push(fg);
       this.group.add(fg);
     }
@@ -658,7 +660,7 @@ export class Environment {
       }
       this.dummy.position.set(x, this.height + 10, 26);
       this.dummy.rotation.set(0, hash(cell * 23) * Math.PI, (hash(cell * 29) - 0.5) * 0.5);
-      if (x <= this.width + 80 && hash(cell * 43) > 0.74) {
+      if (x <= this.width + 80 && hash(cell * 43) > 0.88) {
         this.dummy.scale.set(
           24 + hash(cell * 31) * 20,
           15 + hash(cell * 37) * 13,

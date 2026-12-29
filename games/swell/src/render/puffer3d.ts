@@ -22,6 +22,7 @@ function spritePlane(path: string): THREE.Mesh<
     new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({
       map: texture,
+      color: 0xd8ecec,
       transparent: true,
       depthWrite: false,
     }),
