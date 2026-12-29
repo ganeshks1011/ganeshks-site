@@ -67,7 +67,7 @@ body {
 }
 
 .level-label {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: #2a2521;
@@ -138,15 +138,15 @@ button:focus-visible, a:focus-visible {
   pointer-events: none;
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  padding: 1px 10px 3px;
+  gap: 7px;
+  padding: 2px 9px 3px;
   border-radius: 999px;
   background: rgba(250, 246, 238, 0.985);
   box-shadow: 0 10px 26px rgba(42, 37, 33, 0.18);
 }
 
 #score {
-  font-size: 24px;
+  font-size: 22px;
   font-variant-numeric: tabular-nums;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -660,7 +660,7 @@ button:focus-visible, a:focus-visible {
 
 @media (max-height: 700px) {
   .ready-panel h1 { font-size: 44px; }
-  #score { font-size: 48px; }
+  #score { font-size: 22px; }
   .big-score { font-size: 56px; }
   .complete-numeral { font-size: 60px; }
   .run-trace { height: 64px; }
@@ -680,6 +680,8 @@ button:focus-visible, a:focus-visible {
    top-right commentator and its flat SVG are gone. Pause stays
    top left, mute top right on ready/pause only. */
 .hud-left {
+  transform: scale(0.86);
+  transform-origin: top left;
   display: flex;
   align-items: center;
   gap: 4px;

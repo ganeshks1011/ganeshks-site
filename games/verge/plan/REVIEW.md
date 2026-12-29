@@ -542,3 +542,37 @@ sprite 27.9KB from the approved render.
 - Honest remainder: closeness under 7, lower ocean still
   saturated/soft, slab side wood-grain, gems flat, real
   iPhone fps/feel/safe-area check owed.
+
+## v12 sculpted push + hero rebuild (2026-12-28 23:48)
+- Ganesh chose sculpted 3D assets over accepting v11, then
+  "Cookie is also not great" + iPhone screenshot defects
+  (front sad sprite, detached shadow, ocean kaleidoscope,
+  road cropped, HUD oversized, flat gem). His screenshot
+  outranks council.
+- Built sculptedWorld.ts: displaced cliff islands (4
+  variants, strata vertex colours), grass caps, instanced
+  3D pines (trunk+3 layers, sway shader), shader
+  waterfalls, shader ocean. Council round1: 5.0-5.9
+  overall, env 4.6-5.2, bear 5.5-6.8 (v11 6.2-6.5).
+  Round2 hybrid cutouts+sculpted: 5.2-5.4, cone island P0.
+  Round3 sculpted ocean only: 5.9, ocean regression P0.
+  Round4: v11 photo env restored, sculpted scenery/ocean
+  hidden in code, hero/HUD/gem/shadow fixes kept: 6.5
+  overall, env 6.2, bear 6.4, SHIP, no P0. Plateau under
+  7.5; procedural sculpted env is a regression vs photo
+  plate at this budget, honest ceiling recorded.
+- Hero route verdict unanimous B multi-pose sprites over
+  A procedural sculpted Cookie (ceiling ~5 vs B ~8).
+  New rear-left sprite mirrored both headings, sad-rear,
+  celebrate-rear from cookie-avatar + close-up target;
+  falling always rear sad, never front-facing. Source
+  sprites judged 8.7, in-game bear 6.4 (scale/shadow).
+- Defect fixes: shadow anchored contact patch, HUD score
+  48px short-viewport bug fixed + pills shrunk, gem
+  smaller faceted material, flag hidden while falling,
+  composition lookahead centred.
+- Perf: balanced 65 calls / 88k tris headless (budget
+  100), DPR cap 1.5. Renderer3d ~152KB gzip. Hero assets
+  ~172KB webp. 62 unit pass. E2E headless SwiftShader
+  timing failures (tap timeouts at ~1fps), not gameplay;
+  real iPhone fps/feel owed. External review not attempted.

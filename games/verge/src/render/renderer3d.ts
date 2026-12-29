@@ -28,9 +28,9 @@ import {
   type Spring,
 } from "../systems";
 import type { MascotState } from "../ui/mascot";
-import riderRideUrl from "../assets/rider-ride.webp";
-import riderSadUrl from "../assets/rider-sad.webp";
-import riderCelebrateUrl from "../assets/rider-celebrate.webp";
+import riderRideUrl from "../assets/rider-left.webp";
+import riderSadUrl from "../assets/rider-sad-rear.webp";
+import riderCelebrateUrl from "../assets/rider-celebrate-rear.webp";
 import backdropUrl from "../assets/backdrop.webp";
 import asphaltUrl from "../assets/tex-asphalt.webp";
 import rockUrl from "../assets/tex-rock.webp";
@@ -40,6 +40,7 @@ import cutIslandUrl from "../assets/cut-island.webp";
 import cutPinesUrl from "../assets/cut-pines.webp";
 import cutIsland2Url from "../assets/cut-island2.webp";
 import oceanTexUrl from "../assets/tex-ocean.webp";
+import { SculptedWorld } from "./sculptedWorld";
 
 type RiderPose = "ride" | "sad" | "celebrate";
 
@@ -58,9 +59,9 @@ const RIBBON_DEPTH = 0.44;
 // Rear-view ride sprite (back to camera, facing travel):
 // tall aspect, upright with a small heading lean. Sad and
 // celebrate card poses face camera and keep their own aspect.
-const RIDER_HEIGHT = 1.62;
+const RIDER_HEIGHT = 1.74;
 const RIDER_POSE_ASPECT: Record<RiderPose, number> = {
-  ride: 560 / 384, sad: 467 / 384, celebrate: 488 / 384,
+  ride: 640 / 484, sad: 640 / 425, celebrate: 640 / 489,
 };
 const RIDER_TILT = 0.05;
 
@@ -134,6 +135,7 @@ export class ThreeRenderer {
   private oceanPhotoTex: THREE.Texture | null = null;
   private oceanDetailMat: THREE.ShaderMaterial | null = null;
   private islandCutouts: THREE.Sprite[] = [];
+  private sculpted: SculptedWorld | null = null;
   private waterfallMat: THREE.MeshBasicMaterial | null = null;
   private waterfallProps: THREE.InstancedMesh | null = null;
   private treeProps: THREE.InstancedMesh | null = null;
@@ -270,7 +272,7 @@ export class ThreeRenderer {
       return tex;
     };
     this.topMat.map = photo(asphaltUrl, 0.8, 0.8);
-    this.sideMat.map = photo(rockUrl, 2.5, 0.8);
+    this.sideMat.map = photo(rockUrl, 0.45, 0.28);
     this.cliffMat.map = photo(rockUrl, 2.2, 1.6);
     this.grassMat.map = photo(grassUrl, 2.4, 2.4);
     this.treeMat.map = photo(pineUrl, 1.6, 1.6);
@@ -372,6 +374,7 @@ export class ThreeRenderer {
       }));
     photoOcean.rotation.x = -Math.PI / 2;
     photoOcean.position.set(0, -8.2, -95);
+    photoOcean.visible = true;
     this.backdrop.add(photoOcean);
     // Ocean detail overlay: cloud shadows + sun glints break
     // the flat saturated lower third (council P0 v8). One call.
@@ -411,6 +414,7 @@ export class ThreeRenderer {
     oceanDetail.rotation.x = -Math.PI / 2;
     oceanDetail.position.set(0, -8.05, -95);
     oceanDetail.renderOrder = 1;
+    oceanDetail.visible = true;
     this.backdrop.add(oceanDetail);
     // Foreground cliff/pine photo cutouts framing the road at
     // road level (target composition), staggered depths for
@@ -706,7 +710,7 @@ export class ThreeRenderer {
     ] as const) {
       const sprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
-          map: cloudTexture, transparent: true, opacity: 0.72,
+          map: cloudTexture, transparent: true, opacity: 0.42,
           depthWrite: false, fog: false,
         }));
       sprite.position.set(x, y, z);
@@ -760,6 +764,13 @@ export class ThreeRenderer {
       }));
     this.backdrop.add(this.pollen);
     this.scene.add(this.backdrop);
+    // Sculpted 3D world: displaced cliffs, 3D pines, shader
+    // waterfalls/ocean in world space for real parallax.
+    this.sculpted = new SculptedWorld({
+      rock: this.cliffMat.map!, grass: this.grassMat.map!,
+      pine: this.treeMat.map!,
+    });
+    this.scene.add(this.sculpted.group);
     // Environment reflections from the sky/sun backdrop:
     // road sheen, curb paint, gem facets, chrome glints.
     try {
@@ -833,12 +844,12 @@ export class ThreeRenderer {
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
         alphaMap: blobTexture, color: 0x06121c, transparent: true,
-        opacity: 0.38, depthWrite: false,
+        opacity: 0.5, depthWrite: false,
         side: THREE.DoubleSide,
       }));
     this.shadowBlob.rotation.set(-Math.PI / 2, 0, -0.52);
     this.shadowBlob.position.y = 0.012;
-    this.shadowBlob.scale.set(2.5, 1.15, 1);
+    this.shadowBlob.scale.set(2.45, 1.15, 1);
     this.shadowBlob.renderOrder = 4;
     this.scene.add(this.shadowBlob);
 
@@ -927,6 +938,7 @@ export class ThreeRenderer {
     this.islandCutouts.forEach((cutout, index) => {
       cutout.visible = settings.id !== "fast" || index < 2;
     });
+    this.sculpted?.applyTier(settings);
     if (this.treeProps) {
       setVisibleFraction(
         this.treeProps, settings.propScale, this.treeCount);
@@ -1378,11 +1390,11 @@ export class ThreeRenderer {
       this.addSegmentMarks(snapshot, segment);
       for (const star of segment.sparks) {
         const mesh = new THREE.Mesh(
-          new THREE.OctahedronGeometry(star.corner ? 0.34 : 0.26),
+          new THREE.OctahedronGeometry(star.corner ? 0.3 : 0.23),
           new THREE.MeshStandardMaterial({
-            color: 0xff9500, emissive: 0xd96a00,
-            emissiveIntensity: 0.85, roughness: 0.16,
-            metalness: 0.35,
+            color: 0xffb020, emissive: 0xcc6600,
+            emissiveIntensity: 0.12, roughness: 0.18,
+            metalness: 0.55,
             envMapIntensity: 1.4 * this.perfSettings.envIntensity
               / TIERS.balanced.envIntensity,
             flatShading: true,
@@ -1665,7 +1677,7 @@ export class ThreeRenderer {
     this.topMat.color.set(0x767d87)
       .lerp(c("ribbonTopFar"), 0.08);
     // Rock road shoulder, biome-tinted.
-    this.sideMat.color.set(0xcf7434)
+    this.sideMat.color.set(0xe8843a)
       .lerp(c("ribbonSideNear"), 0.18);
     this.railMat.color.set(0xffa200)
       .lerp(c("edgeLine"), 0.12);
@@ -1717,7 +1729,7 @@ export class ThreeRenderer {
 
     // Pose selection, instant swap (crossfade ghosted in 2D).
     const wanted: RiderPose = falling
-      ? (this.riderState === "sad" ? "sad" : "ride")
+      ? "sad"
       : this.riderState === "celebrate"
         || ambientSeconds < this.starPoseUntil
         ? "celebrate" : "ride";
@@ -1780,7 +1792,7 @@ export class ThreeRenderer {
     // trails behind travel. Sad/celebrate face camera (card
     // states) and keep their drawn orientation per heading.
     const mirror = this.pose === "ride"
-      ? (snapshot.heading === "v" ? -1 : 1)
+      ? (snapshot.heading === "u" ? -1 : 1)
       : (snapshot.heading === "v" ? -1 : 1);
     this.rider.position.set(
       riderPos.x, riderPos.y + RIDER_HEIGHT * 0.46 + bob,
@@ -1797,14 +1809,13 @@ export class ThreeRenderer {
       RIDER_HEIGHT * (2 - squashScale), 1);
 
     // Contact shadow + judged point at the true position.
-    const shadowAt = falling && snapshot.fallAt
-      ? world(snapshot.fallAt, 0) : ballWorld;
+    const shadowAt = ballWorld;
     this.shadowBlob.position.set(
-      shadowAt.x + 0.16, 0.012, shadowAt.z + 0.13);
+      shadowAt.x + 0.18, 0.012, shadowAt.z + 0.15);
     (this.shadowBlob.material as THREE.MeshBasicMaterial).opacity =
       falling
-        ? 0.38 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)
-        : 0.38;
+        ? 0.5 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)
+        : 0.5;
     this.shadowBlob.rotation.z =
       snapshot.heading === "u" ? -0.52 : 0.52;
     this.judgedDot.position.set(ballWorld.x, 0.05, ballWorld.z);
@@ -1870,8 +1881,8 @@ export class ThreeRenderer {
     const ahead = headingVector(snapshot.heading);
     const focus = (falling && snapshot.fallAt
       ? world(snapshot.fallAt, 0) : ballWorld)
-      .add(new THREE.Vector3(0, 0, -0.55))
-      .addScaledVector(ahead, snapshot.phase === "playing" ? 2.6 : 1.4);
+      .add(new THREE.Vector3(0, 0, -0.25))
+      .addScaledVector(ahead, snapshot.phase === "playing" ? 2.3 : 1.4);
     if (!this.camReady) {
       this.camTarget.copy(focus);
       this.camReady = true;
@@ -1881,10 +1892,10 @@ export class ThreeRenderer {
       this.camTarget.lerp(focus, t);
     }
     const portrait = this.height > this.width;
-    const dist = (portrait ? 10.8 : 9.2)
+    const dist = (portrait ? 10.4 : 9.2)
       * (snapshot.phase === "ready" ? 0.94
         : falling || snapshot.phase === "complete" ? 1.06 : 1);
-    const offset = new THREE.Vector3(0, 0.5, 1)
+    const offset = new THREE.Vector3(0, 0.44, 1)
       .normalize().multiplyScalar(dist);
     this.camera.position.copy(this.camTarget).add(offset);
     this.camera.lookAt(this.camTarget);
@@ -1893,6 +1904,8 @@ export class ThreeRenderer {
     // under reduced motion.
     this.backdrop.position.set(
       this.camTarget.x, 0, this.camTarget.z);
+    this.sculpted?.update(
+      ambientSeconds, this.camTarget, this.reducedMotion);
     if (!this.reducedMotion && stepDt > 0) {
       this.skyMat.uniforms.time!.value = ambientSeconds;
       if (this.oceanMat) {
@@ -2003,6 +2016,7 @@ export class ThreeRenderer {
       return true;
     });
 
+    this.flagGroup.visible = !falling;
     this.updateFlag(snapshot);
 
     // Speech bubble anchor above the rider's head, shifted away
