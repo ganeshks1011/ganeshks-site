@@ -174,9 +174,10 @@ export class Puffer3D {
     this.group.scale.setScalar(radius);
     this.group.rotation.z = pitch;
 
-    const rx = lerp(1.02, 0.86, s);
-    const ry = lerp(0.92, 0.84, s);
-    const rz = lerp(0.8, 0.84, s);
+    const eased = 1 - Math.pow(1 - s, 1.4);
+    const rx = lerp(1.02, 0.86, eased);
+    const ry = lerp(0.92, 0.84, eased);
+    const rz = lerp(0.8, 0.84, eased);
     this.body.scale.set(rx, ry, rz);
     this.outline.scale.set(rx, ry, rz);
     tintFor(s, this.tint);

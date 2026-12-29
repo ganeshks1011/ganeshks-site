@@ -21,6 +21,8 @@ export class World3D {
   private readonly environment: Environment;
   private readonly obstacles: Obstacles;
   private readonly puffer = new Puffer3D();
+  private pitch = 0;
+  private pitchVel = 0;
   private readonly sun: THREE.DirectionalLight;
   private readonly backdrop: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private distance = 0;
@@ -177,12 +179,20 @@ export class World3D {
       ? 0.82 + Math.sin(snapshot.time * 2.2) * 0.13
       : orb.size;
     const inhaling = ready ? true : holding;
-    const pitch =
+    const pitchTarget =
       -clamp(orb.vy / (TUNING.maxVy * layout.unit), -1, 1) * 0.42;
+    // Pitch spring: nose follows velocity a beat late, settles
+    // with a slight wobble, like a real fish turning.
+    const stiffness = 40;
+    const damping = 12;
+    this.pitchVel +=
+      ((pitchTarget - this.pitch) * stiffness - this.pitchVel * damping) * dt;
+    this.pitch += this.pitchVel * dt;
+    const pitch = this.pitch + Math.sin(snapshot.time * 5.1) * 0.03;
     this.puffer.setVisible(snapshot.phase !== "dying" && snapshot.phase !== "dead");
     this.puffer.update(
       ready ? layout.w / 2 : layout.orbX,
-      layout.h - orb.y + (ready ? -layout.h * 0.045 : 0),
+      layout.h - orb.y + (ready ? -layout.h * 0.045 : Math.sin(snapshot.time * 5.0) * 3),
       radius,
       visualSize,
       ready ? Math.sin(snapshot.time * 2.2) * 0.07 : pitch,

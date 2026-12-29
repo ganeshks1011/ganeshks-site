@@ -37,10 +37,13 @@ export function stepOrb(
     } else {
       state.size = clamp(state.size - h / TUNING.shrinkSeconds, 0, 1);
     }
-    state.vy += netAccel(state.size) * unit * h;
-    // Puffed fish pushes more water: drag grows with area.
-    const drag = TUNING.drag * (0.75 + state.size * 0.7);
-    state.vy *= Math.exp(-drag * h);
+    // Added mass: a puffed fish carries water with it, so it
+    // starts moving slower and overshoots on release.
+    state.vy += (netAccel(state.size) / (1 + 0.8 * state.size)) * unit * h;
+    // Quadratic drag: gentle at low speed, firm ceiling high.
+    const k = 0.0016 * (0.75 + state.size * 0.7) / unit;
+    state.vy -= k * state.vy * Math.abs(state.vy) * h;
+    state.vy *= Math.exp(-TUNING.drag * 0.35 * h);
     const maxVy = TUNING.maxVy * unit;
     state.vy = maxVy * Math.tanh(state.vy / maxVy);
     state.y += state.vy * h;
