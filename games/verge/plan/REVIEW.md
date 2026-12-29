@@ -514,3 +514,31 @@ sprite 27.9KB from the approved render.
   Still under 7; environment integration is the ceiling.
 - Perf e2e: balanced 61 calls / DPR 1.5, cinematic 66/2,
   fast 27/1. 62 unit, 34/34 e2e, typecheck, build check.
+
+## v9-v11 realism loop (2026-12-28 late, council)
+- v9 candidate: split backdrop plates (open centre horizon),
+  camera closer/rider bigger, ocean cloud-shadow overlay,
+  shaped shadow, saturated rim, lighter HUD. Council 3 judges
+  closeness 6.4/6.6/6.7 (avg 6.57, v8 6.2). P0s: washed
+  horizon, shadow blob on water, sparse cropped islands,
+  game-over flag artifact, left-heading framing. Not shipped.
+- v10: richer framing, shadow ellipse on asphalt elongated
+  along travel, thicker golden curb, brighter dashes,
+  saturated smaller gems, smaller HUD/ready/game-over cards,
+  flag/finish shrunk. Council 6.7/6.7/6.8 (avg 6.73), env 5.3.
+  Not shipped; environment still flat backdrop.
+- v11: generated no-road panorama backdrop (cliffs/waterfalls
+  sides, mountains, glinting ocean horizon, 286KB webp),
+  thumbnail refreshed from gameplay. Council 6.8 / 5.9
+  (environment subscore 6.1, up from 4.0 v8) / 6.8.
+  Plateau declared: increments 6.2 -> 6.57 -> 6.73 -> ~6.8
+  with one harsh outlier; ceiling is sprite rider + flat
+  photo plate + extruded slab vs full 3D world. Ship v11 as
+  material increment, not final art. Facing PASS both
+  headings every round. External Gemini/ChatGPT not attempted.
+- Perf e2e v11: balanced 62 calls / DPR 1.5 (budget 100),
+  cinematic 66/2, fast 28/1. 62 unit, 34/34 e2e, typecheck,
+  build --check. Bundle renderer3d ~149KB gzip, main ~27KB.
+- Honest remainder: closeness under 7, lower ocean still
+  saturated/soft, slab side wood-grain, gems flat, real
+  iPhone fps/feel/safe-area check owed.

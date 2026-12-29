@@ -139,14 +139,14 @@ button:focus-visible, a:focus-visible {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 4px 16px 6px;
+  padding: 1px 10px 3px;
   border-radius: 999px;
   background: rgba(250, 246, 238, 0.985);
   box-shadow: 0 10px 26px rgba(42, 37, 33, 0.18);
 }
 
 #score {
-  font-size: 34px;
+  font-size: 24px;
   font-variant-numeric: tabular-nums;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -223,7 +223,7 @@ button:focus-visible, a:focus-visible {
 
 .ready-panel h1 {
   margin: 0;
-  font-size: clamp(44px, 13vw, 62px);
+  font-size: clamp(36px, 11vw, 50px);
   font-weight: 900;
   letter-spacing: 0.14em;
   line-height: 1;
@@ -231,8 +231,8 @@ button:focus-visible, a:focus-visible {
 }
 
 .tagline {
-  margin: 10px 0 0;
-  font-size: 16px;
+  margin: 4px 0 0;
+  font-size: 14px;
   font-weight: 650;
 }
 
@@ -240,7 +240,7 @@ button:focus-visible, a:focus-visible {
   max-width: min(340px, calc(100vw - 118px));
   background: rgba(250, 246, 238, 0.985);
   border-radius: 22px;
-  padding: 16px 22px 14px;
+  padding: 10px 18px 9px;
   box-shadow: 0 12px 30px rgba(42, 37, 33, 0.16);
   color: #2a2521;
 }
@@ -432,7 +432,7 @@ button:focus-visible, a:focus-visible {
   background: var(--card);
   border: 1px solid var(--hairline);
   border-radius: 22px;
-  padding: 16px 20px 16px;
+  padding: 12px 18px 12px;
   box-shadow: 0 0 0 100vmax rgba(42, 37, 33, 0.08),
     0 18px 44px rgba(42, 37, 33, 0.22);
   animation: card-in 280ms ease-out;
@@ -464,7 +464,7 @@ button:focus-visible, a:focus-visible {
 
 .big-score {
   font-variant-numeric: tabular-nums;
-  font-size: 72px;
+  font-size: 56px;
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -762,7 +762,7 @@ button:focus-visible, a:focus-visible {
     transparent 58%, rgba(10, 24, 32, 0.20) 100%);
   z-index: 3;
 }
-.hud-left, .score-wrap, .icon-button, .ready-head,
+.ready-head,
 .card-panel, .modifier-toast, .rider-bubble {
   background: linear-gradient(165deg,
     rgba(255, 252, 244, 0.82), rgba(244, 238, 226, 0.68));
@@ -775,6 +775,14 @@ button:focus-visible, a:focus-visible {
     0 12px 30px rgba(16, 32, 40, 0.28);
 }
 
+.hud-left, .score-wrap, .icon-button {
+  background: linear-gradient(165deg,
+    rgba(255, 252, 244, 0.6), rgba(244, 238, 226, 0.46));
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 6px 18px rgba(16, 32, 40, 0.2);
+}
 .card-panel {
   background: linear-gradient(165deg,
     rgba(255, 252, 244, 0.94), rgba(244, 238, 226, 0.9));

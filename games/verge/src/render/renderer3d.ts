@@ -58,7 +58,7 @@ const RIBBON_DEPTH = 0.44;
 // Rear-view ride sprite (back to camera, facing travel):
 // tall aspect, upright with a small heading lean. Sad and
 // celebrate card poses face camera and keep their own aspect.
-const RIDER_HEIGHT = 1.44;
+const RIDER_HEIGHT = 1.62;
 const RIDER_POSE_ASPECT: Record<RiderPose, number> = {
   ride: 560 / 384, sad: 467 / 384, celebrate: 488 / 384,
 };
@@ -120,7 +120,7 @@ export class ThreeRenderer {
   private targetColors = new Map<keyof Palette, THREE.Color>();
 
   private hemi = new THREE.HemisphereLight(0xcfe8ff, 0x6a5a42, 0.72);
-  private sun = new THREE.DirectionalLight(0xfff0d6, 2.9);
+  private sun = new THREE.DirectionalLight(0xfff0d6, 2.4);
   private riderLight = new THREE.PointLight(0xffd98a, 0, 10, 1.6);
   private skyMat: THREE.ShaderMaterial;
   private groundMat = new THREE.MeshStandardMaterial({
@@ -131,8 +131,8 @@ export class ThreeRenderer {
   private clouds: THREE.Sprite[] = [];
   private mountains: THREE.Mesh[] = [];
   private oceanMat: THREE.ShaderMaterial | null = null;
-  private plateTex: THREE.Texture | null = null;
   private oceanPhotoTex: THREE.Texture | null = null;
+  private oceanDetailMat: THREE.ShaderMaterial | null = null;
   private islandCutouts: THREE.Sprite[] = [];
   private waterfallMat: THREE.MeshBasicMaterial | null = null;
   private waterfallProps: THREE.InstancedMesh | null = null;
@@ -161,21 +161,21 @@ export class ThreeRenderer {
   private sunSprite: THREE.Sprite;
 
   private topMat = new THREE.MeshStandardMaterial({
-    color: 0xb9bec6, roughness: 0.34, metalness: 0.05,
+    color: 0x767d87, roughness: 0.4, metalness: 0.05,
     envMapIntensity: 1.9,
   });
   private sideMat = new THREE.MeshStandardMaterial({
     color: 0xb8a894, roughness: 0.94,
-    emissive: 0x8a4200, emissiveIntensity: 0.38,
+    emissive: 0x8a4200, emissiveIntensity: 0.18,
   });
   // Yellow painted curbs: the road edge, worn paint.
   private railMat = new THREE.MeshStandardMaterial({
-    color: 0xf5c518, roughness: 0.38, metalness: 0.05,
-    emissive: 0xf5c518, emissiveIntensity: 0.1,
+    color: 0xff9d00, roughness: 0.34, metalness: 0.05,
+    emissive: 0xcc7000, emissiveIntensity: 0.26,
     envMapIntensity: 0.8,
   });
   private dashMat = new THREE.MeshBasicMaterial({
-    color: 0xf7f3e8, transparent: true, opacity: 0.5,
+    color: 0xffffff, transparent: true, opacity: 0.62,
     depthWrite: false,
   });
   private trackGroup = new THREE.Group();
@@ -248,7 +248,7 @@ export class ThreeRenderer {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.22;
+    this.renderer.toneMappingExposure = 1.12;
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 240);
 
     for (const key of (Object.keys(this.palette) as
@@ -257,7 +257,7 @@ export class ThreeRenderer {
       this.targetColors.set(key,
         new THREE.Color(this.palette[key]));
     }
-    this.scene.fog = new THREE.Fog(0xc4e2ee, 19, 72);
+    this.scene.fog = new THREE.Fog(0xa8d4e2, 24, 98);
     // Photoreal material set (Ganesh: "It doesn't look
     // realistic"): generated photo textures, mirror-tiled.
     const photo = (url: string, rx: number, ry: number) => {
@@ -269,8 +269,8 @@ export class ThreeRenderer {
       tex.anisotropy = 8;
       return tex;
     };
-    this.topMat.map = photo(asphaltUrl, 0.3, 0.3);
-    this.sideMat.map = photo(rockUrl, 0.9, 0.35);
+    this.topMat.map = photo(asphaltUrl, 0.8, 0.8);
+    this.sideMat.map = photo(rockUrl, 2.5, 0.8);
     this.cliffMat.map = photo(rockUrl, 2.2, 1.6);
     this.grassMat.map = photo(grassUrl, 2.4, 2.4);
     this.treeMat.map = photo(pineUrl, 1.6, 1.6);
@@ -300,7 +300,7 @@ export class ThreeRenderer {
     curb.repeat.set(3, 1);
     this.railMat.map = curb;
     this.topMat.bumpMap = this.topMat.map;
-    this.topMat.bumpScale = 0.6;
+    this.topMat.bumpScale = 0.9;
     this.cliffMat.bumpMap = this.cliffMat.map;
     this.cliffMat.bumpScale = 2.4;
     this.grassMat.bumpMap = this.grassMat.map;
@@ -333,45 +333,85 @@ export class ThreeRenderer {
     // Photo backdrop plate: real sky islands, waterfalls and
     // ocean carry the far field; textured 3D islands sit in
     // the midground for parallax. One draw call.
+    // Photo panorama plate (v11): cliffs/waterfalls frame the
+    // sides, mountains + open ocean horizon centre, no road in
+    // plate. Bottom alpha-fades into the ocean foreground.
     const plateTex = new THREE.TextureLoader().load(backdropUrl);
     plateTex.colorSpace = THREE.SRGBColorSpace;
     plateTex.anisotropy = 4;
-    this.plateTex = plateTex;
-    const plateFade = canvasTexture(64, (ctx) => {
-      const grad = ctx.createLinearGradient(0, 0, 0, 64);
-      grad.addColorStop(0, "#ffffff");
-      grad.addColorStop(0.72, "#ffffff");
-      grad.addColorStop(1, "#000000");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 64, 64);
+    const plateFade = canvasTexture(256, (ctx) => {
+      const vert = ctx.createLinearGradient(0, 0, 0, 256);
+      vert.addColorStop(0, "#ffffff");
+      vert.addColorStop(0.62, "#ffffff");
+      vert.addColorStop(1, "#000000");
+      ctx.fillStyle = vert;
+      ctx.fillRect(0, 0, 256, 256);
     });
     const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(38, 24),
+      new THREE.PlaneGeometry(38, 21.4),
       new THREE.MeshBasicMaterial({
         map: plateTex, alphaMap: plateFade, transparent: true,
         fog: false, toneMapped: false, depthWrite: false,
       }));
-    plate.position.set(0, 1.5, -34);
-    plate.rotation.y = 0;
+    plate.position.set(0, 1.6, -42);
     this.backdrop.add(plate);
     // Photo ocean foreground: bottom crop of the same plate on
     // a ground plane so the lower frame is detailed water,
     // not a flat gradient.
     const oceanTex = new THREE.TextureLoader().load(oceanTexUrl);
     oceanTex.colorSpace = THREE.SRGBColorSpace;
-    oceanTex.wrapS = THREE.RepeatWrapping;
-    oceanTex.wrapT = THREE.RepeatWrapping;
-    oceanTex.repeat.set(9, 7);
+    oceanTex.wrapS = THREE.MirroredRepeatWrapping;
+    oceanTex.wrapT = THREE.MirroredRepeatWrapping;
+    oceanTex.repeat.set(14, 11);
     oceanTex.anisotropy = 8;
     this.oceanPhotoTex = oceanTex;
     const photoOcean = new THREE.Mesh(
       new THREE.PlaneGeometry(320, 280),
       new THREE.MeshBasicMaterial({
-        map: oceanTex, fog: true, toneMapped: false,
+        map: oceanTex, color: 0xd6e8dd, fog: true, toneMapped: false,
       }));
     photoOcean.rotation.x = -Math.PI / 2;
     photoOcean.position.set(0, -8.2, -95);
     this.backdrop.add(photoOcean);
+    // Ocean detail overlay: cloud shadows + sun glints break
+    // the flat saturated lower third (council P0 v8). One call.
+    this.oceanDetailMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: false,
+      uniforms: { time: { value: 0 } },
+      vertexShader: `varying vec2 vUv;
+        void main(){ vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix
+            * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec2 vUv; uniform float time;
+        float hash(vec2 p){ return fract(sin(dot(p,
+          vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p){ vec2 i = floor(p);
+          vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+            mix(hash(i + vec2(0, 1)),
+              hash(i + vec2(1, 1)), f.x), f.y); }
+        void main(){
+          vec2 p = vUv * vec2(14.0, 11.0)
+            + vec2(time * 0.008, time * 0.005);
+          float cloud = smoothstep(0.55, 0.85,
+            noise(p) * 0.65 + noise(p * 2.7) * 0.35);
+          vec3 col = vec3(0.02, 0.23, 0.3);
+          float alpha = cloud * 0.26;
+          float sparkle = noise(vUv * vec2(260.0, 210.0)
+            + vec2(time * 0.05, 0.0));
+          col = mix(col, vec3(0.75, 0.95, 0.95),
+            smoothstep(0.78, 0.95, sparkle) * 0.35);
+          alpha = max(alpha,
+            smoothstep(0.78, 0.95, sparkle) * 0.18);
+          gl_FragColor = vec4(col, alpha);
+        }`,
+    });
+    const oceanDetail = new THREE.Mesh(
+      new THREE.PlaneGeometry(320, 280), this.oceanDetailMat);
+    oceanDetail.rotation.x = -Math.PI / 2;
+    oceanDetail.position.set(0, -8.05, -95);
+    oceanDetail.renderOrder = 1;
+    this.backdrop.add(oceanDetail);
     // Foreground cliff/pine photo cutouts framing the road at
     // road level (target composition), staggered depths for
     // parallax. Sprites billboard to camera; alphaTest avoids
@@ -387,13 +427,13 @@ export class ThreeRenderer {
     const island2Tex = cutout(cutIsland2Url);
     const cutouts: Array<[THREE.Texture, number, number, number,
       number, number]> = [
-      // texture, x, y, z, width, mirror
-      [pinesTex, -6.8, -3.3, -14, 8.5, 1],
-      [islandTex, 7, -3.7, -15, 9.5, -1],
-      [island2Tex, -10, -3.4, -25, 12, 1],
-      [islandTex, 10.5, -3.8, -27, 11.5, 1],
-      [island2Tex, -6.5, -2.6, -36, 11, -1],
-      [pinesTex, 7, -2.4, -38, 10, -1],
+      // texture, x, y, z, width, mirror: sides only, no centre
+      [pinesTex, -8.2, -5.6, -12, 9, 1],
+      [islandTex, 8.5, -5.8, -13, 9.6, -1],
+      [island2Tex, -14, -4.0, -30, 9, 1],
+      [islandTex, 14.5, -4.4, -32, 9, 1],
+      [island2Tex, -11, -3.6, -42, 9.5, -1],
+      [pinesTex, 11.5, -3.4, -44, 8, -1],
     ];
     for (const [tex, x, y, z, w, mirror] of cutouts) {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -779,24 +819,26 @@ export class ThreeRenderer {
     loadPose("sad", riderSadUrl);
     loadPose("celebrate", riderCelebrateUrl);
 
-    const blobTexture = canvasTexture(128, (ctx) => {
-      const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    // Soft shadow on the asphalt, elongated along travel,
+    // anchored under the scooter (council P0: blob on water).
+    const blobTexture = canvasTexture(256, (ctx) => {
+      const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 124);
       grad.addColorStop(0, "rgba(255,255,255,0.95)");
-      grad.addColorStop(0.55, "rgba(255,255,255,0.55)");
+      grad.addColorStop(0.55, "rgba(255,255,255,0.5)");
       grad.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillRect(0, 0, 256, 256);
     });
     this.shadowBlob = new THREE.Mesh(
-      new THREE.CircleGeometry(0.52, 24),
+      new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
-        alphaMap: blobTexture, color: 0x000000, transparent: true,
-        opacity: 0.62, depthWrite: false, depthTest: false,
+        alphaMap: blobTexture, color: 0x06121c, transparent: true,
+        opacity: 0.38, depthWrite: false,
         side: THREE.DoubleSide,
       }));
-    this.shadowBlob.rotation.set(-Math.PI / 2, 0, -0.5);
+    this.shadowBlob.rotation.set(-Math.PI / 2, 0, -0.52);
     this.shadowBlob.position.y = 0.012;
-    this.shadowBlob.scale.set(1.75, 0.82, 1);
+    this.shadowBlob.scale.set(2.5, 1.15, 1);
     this.shadowBlob.renderOrder = 4;
     this.scene.add(this.shadowBlob);
 
@@ -914,11 +956,6 @@ export class ThreeRenderer {
     this.height = rect.height || window.innerHeight;
     this.rig.handleResize(this.width, this.height);
     this.camera.aspect = this.width / this.height;
-    if (this.plateTex) {
-      const crop = clamp(this.camera.aspect * 2.1, 0.5, 1);
-      this.plateTex.repeat.set(crop, 1);
-      this.plateTex.offset.set((1 - crop) / 2, 0);
-    }
     this.camera.fov = this.width > this.height ? 40 : 52;
     this.camera.updateProjectionMatrix();
   }
@@ -1295,7 +1332,7 @@ export class ThreeRenderer {
           new THREE.Quaternion().setFromAxisAngle(
             new THREE.Vector3(0, 1, 0),
             -Math.atan2(b.z - a.z, b.x - a.x)),
-          new THREE.Vector3(length + 0.1, 0.09, 0.17),
+          new THREE.Vector3(length + 0.1, 0.075, 0.14),
         ));
       }
     }
@@ -1317,14 +1354,14 @@ export class ThreeRenderer {
     for (let i = from; i <= to; i += 1) {
       const segment = segments[i]!;
       for (let along = 0.55; along < segment.length - 0.35;
-        along += 0.62) {
+        along += 0.8) {
         const at = segmentPoint(segment, along, 0);
         const dashQuat = new THREE.Quaternion()
           .setFromAxisAngle(new THREE.Vector3(0, 1, 0),
             headingYaw(segment.heading)).multiply(flatQuat);
         dashMatrices.push(new THREE.Matrix4().compose(
           world(at, 0.045), dashQuat,
-          new THREE.Vector3(0.3, 0.07, 1),
+          new THREE.Vector3(0.3, 0.065, 1),
         ));
       }
     }
@@ -1343,12 +1380,12 @@ export class ThreeRenderer {
         const mesh = new THREE.Mesh(
           new THREE.OctahedronGeometry(star.corner ? 0.34 : 0.26),
           new THREE.MeshStandardMaterial({
-            color: 0xffbf00, emissive: 0xff8f00,
-            emissiveIntensity: 0.7, roughness: 0.16,
+            color: 0xff9500, emissive: 0xd96a00,
+            emissiveIntensity: 0.85, roughness: 0.16,
             metalness: 0.35,
             envMapIntensity: 1.4 * this.perfSettings.envIntensity
               / TIERS.balanced.envIntensity,
-            flatShading: true, toneMapped: false,
+            flatShading: true,
           }));
         const at = segmentPoint(segment, star.along, star.lane);
         mesh.position.copy(world(at, 0.52));
@@ -1357,9 +1394,9 @@ export class ThreeRenderer {
         this.trackGroup.add(mesh);
         // Gem glow pool reflected on the asphalt.
         const glow = new THREE.Mesh(
-          new THREE.CircleGeometry(star.corner ? 0.78 : 0.56, 20),
+          new THREE.CircleGeometry(star.corner ? 0.66 : 0.48, 20),
           new THREE.MeshBasicMaterial({
-            color: 0xf7c948, transparent: true, opacity: 0.32,
+            color: 0xf7c948, transparent: true, opacity: 0.2,
             depthWrite: false, blending: THREE.AdditiveBlending,
           }));
         glow.rotation.x = -Math.PI / 2;
@@ -1517,9 +1554,9 @@ export class ThreeRenderer {
       }
     });
     const banner = new THREE.Mesh(
-      new THREE.PlaneGeometry(segment.width, 0.34),
+      new THREE.PlaneGeometry(segment.width, 0.26),
       new THREE.MeshBasicMaterial({
-        map: bannerTexture, side: THREE.DoubleSide,
+        map: bannerTexture, side: THREE.DoubleSide, fog: true,
       }));
     const mid = world({
       u: (left.u + right.u) / 2, v: (left.v + right.v) / 2,
@@ -1581,11 +1618,11 @@ export class ThreeRenderer {
     if (!base) return;
     const at = world(base, 0);
     const pole = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.028, 0.028, 0.8, 8),
+      new THREE.CylinderGeometry(0.02, 0.02, 0.55, 8),
       new THREE.MeshStandardMaterial({
         color: 0x2a2118, roughness: 0.5,
       }));
-    pole.position.set(at.x, 0.4, at.z);
+    pole.position.set(at.x, 0.28, at.z);
     pole.castShadow = true;
     const flagShape = new THREE.Shape();
     flagShape.moveTo(0, 0);
@@ -1598,10 +1635,10 @@ export class ThreeRenderer {
         color: new THREE.Color(
           this.palette.accent), side: THREE.DoubleSide,
       }));
-    flag.position.set(at.x, 0.8, at.z);
+    flag.position.set(at.x, 0.55, at.z);
     flag.rotation.y = headingYaw(snapshot.heading) - 0.5;
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.2, 0.26, 28),
+      new THREE.RingGeometry(0.14, 0.19, 28),
       new THREE.MeshBasicMaterial({
         color: 0xfff0c4, transparent: true, opacity: 0.9,
         depthWrite: false, side: THREE.DoubleSide,
@@ -1625,14 +1662,14 @@ export class ThreeRenderer {
       this.colors.get(key)!.lerp(this.targetColors.get(key)!, t);
     }
     const c = (key: keyof Palette) => this.colors.get(key)!;
-    this.topMat.color.set(0x9298a1)
+    this.topMat.color.set(0x767d87)
       .lerp(c("ribbonTopFar"), 0.08);
     // Rock road shoulder, biome-tinted.
-    this.sideMat.color.set(0xe07a2e)
+    this.sideMat.color.set(0xcf7434)
       .lerp(c("ribbonSideNear"), 0.18);
-    this.railMat.color.set(0xe08a00)
+    this.railMat.color.set(0xffa200)
       .lerp(c("edgeLine"), 0.12);
-    this.railMat.emissive.set(0x9a6200);
+    this.railMat.emissive.set(0xb35c00);
     this.groundMat.color.copy(c("ridgeNear"))
       .lerp(c("paperFar"), 0.45);
     this.mountainMat.color.copy(c("ridgeFar"))
@@ -1648,12 +1685,12 @@ export class ThreeRenderer {
         .set(0x4fd2c8).lerp(c("paperFar"), 0.18);
     }
     (this.skyMat.uniforms.top!.value as THREE.Color)
-      .copy(c("paperFar")).lerp(new THREE.Color(0x2f9be8), 0.88)
+      .copy(c("paperFar")).lerp(new THREE.Color(0x6fc3ee), 0.88)
       .lerp(c("accent"), 0.14);
     (this.skyMat.uniforms.bottom!.value as THREE.Color)
-      .set(0x2e8fb8).lerp(c("paper"), 0.22);
+      .set(0xcfe9f2).lerp(c("paper"), 0.08);
     (this.scene.fog as THREE.Fog).color.copy(c("paperFar"))
-      .lerp(c("paper"), 0.4);
+      .lerp(new THREE.Color(0x8fc6dc), 0.78);
     this.sunSprite.material.color.copy(c("edgeLine"));
   }
 
@@ -1763,11 +1800,13 @@ export class ThreeRenderer {
     const shadowAt = falling && snapshot.fallAt
       ? world(snapshot.fallAt, 0) : ballWorld;
     this.shadowBlob.position.set(
-      shadowAt.x + 0.15, 0.012, shadowAt.z + 0.11);
+      shadowAt.x + 0.16, 0.012, shadowAt.z + 0.13);
     (this.shadowBlob.material as THREE.MeshBasicMaterial).opacity =
       falling
-        ? 0.62 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)
-        : 0.62;
+        ? 0.38 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)
+        : 0.38;
+    this.shadowBlob.rotation.z =
+      snapshot.heading === "u" ? -0.52 : 0.52;
     this.judgedDot.position.set(ballWorld.x, 0.05, ballWorld.z);
     this.judgedDot.visible = !falling;
 
@@ -1816,8 +1855,8 @@ export class ThreeRenderer {
     const lantern = current?.modifier === "lantern"
       || next?.modifier === "lantern";
     const fog = this.scene.fog as THREE.Fog;
-    const fogNear = lantern ? 7 : 19;
-    const fogFar = lantern ? 30 : 72;
+    const fogNear = lantern ? 7 : 24;
+    const fogFar = lantern ? 30 : 82;
     fog.near = lerp(fog.near, fogNear, 0.06);
     fog.far = lerp(fog.far, fogFar, 0.06);
     this.hemi.intensity = lerp(
@@ -1832,7 +1871,7 @@ export class ThreeRenderer {
     const focus = (falling && snapshot.fallAt
       ? world(snapshot.fallAt, 0) : ballWorld)
       .add(new THREE.Vector3(0, 0, -0.55))
-      .addScaledVector(ahead, snapshot.phase === "playing" ? 2.3 : 1.0);
+      .addScaledVector(ahead, snapshot.phase === "playing" ? 2.6 : 1.4);
     if (!this.camReady) {
       this.camTarget.copy(focus);
       this.camReady = true;
@@ -1842,10 +1881,10 @@ export class ThreeRenderer {
       this.camTarget.lerp(focus, t);
     }
     const portrait = this.height > this.width;
-    const dist = (portrait ? 11.6 : 9.6)
+    const dist = (portrait ? 10.8 : 9.2)
       * (snapshot.phase === "ready" ? 0.94
         : falling || snapshot.phase === "complete" ? 1.06 : 1);
-    const offset = new THREE.Vector3(0, 0.44, 1)
+    const offset = new THREE.Vector3(0, 0.5, 1)
       .normalize().multiplyScalar(dist);
     this.camera.position.copy(this.camTarget).add(offset);
     this.camera.lookAt(this.camTarget);
@@ -1858,6 +1897,9 @@ export class ThreeRenderer {
       this.skyMat.uniforms.time!.value = ambientSeconds;
       if (this.oceanMat) {
         this.oceanMat.uniforms.time!.value = ambientSeconds;
+      }
+      if (this.oceanDetailMat) {
+        this.oceanDetailMat.uniforms.time!.value = ambientSeconds;
       }
       if (this.oceanPhotoTex) {
         this.oceanPhotoTex.offset.x =
