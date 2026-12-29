@@ -151,17 +151,17 @@ export function skinTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("2d context unavailable for textures");
   const gradient = ctx.createLinearGradient(0, 0, 0, h);
-  gradient.addColorStop(0, "#d9a441");
-  gradient.addColorStop(0.52, "#e0aa3e");
-  gradient.addColorStop(0.78, "#f2e3bd");
-  gradient.addColorStop(1, "#f6ead0");
+  gradient.addColorStop(0, "#a87c3e");
+  gradient.addColorStop(0.45, "#c49a52");
+  gradient.addColorStop(0.72, "#e8d9b4");
+  gradient.addColorStop(1, "#f6efdc");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, w, h);
   const rand = seededRandom(103);
-  for (let i = 0; i < 210; i++) {
+  for (let i = 0; i < 340; i++) {
     const y = Math.pow(rand(), 1.5) * h * 0.72;
     const r = 3 + rand() * 9;
-    ctx.fillStyle = "rgba(84, 58, 26, 0.68)";
+    ctx.fillStyle = "rgba(52, 36, 18, 0.78)";
     ctx.beginPath();
     ctx.ellipse(rand() * w, y, r, r * 0.8, rand() * 3, 0, Math.PI * 2);
     ctx.fill();
@@ -230,8 +230,8 @@ export function makeMaterials(): ReefMaterials {
       color: 0x0f4630, side: THREE.DoubleSide,
       transparent: true, opacity: 0.38,
     }),
-    urchin: new THREE.MeshLambertMaterial({ color: 0x2a1245 }),
-    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x5a2e85 }),
+    urchin: new THREE.MeshLambertMaterial({ color: 0x14081f }),
+    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x241038 }),
     pearl: new THREE.MeshStandardMaterial({
       color: 0xfff2dd,
       emissive: 0xffdf9e, emissiveIntensity: 1.15,
@@ -296,9 +296,10 @@ export function reefBackdropTexture(
   const W = 1024;
   const H = 512;
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W / 2;
+  canvas.height = H / 2;
   const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
+  ctx.scale(0.5, 0.5); // half-res paint = soft distant edges
   const rand = seededRandom(seed);
   ctx.fillStyle = tone;
   ctx.globalAlpha = alpha;
@@ -321,40 +322,6 @@ export function reefBackdropTexture(
       ctx.quadraticCurveTo(cx + w * 0.16, H - h * 0.8, cx + w / 2, H);
       ctx.closePath();
       ctx.fill();
-    }, x);
-  }
-  // Kelp strands.
-  ctx.lineCap = "round";
-  for (let i = 0; i < 16; i++) {
-    const x = rand() * W;
-    const h = 60 + rand() * 130;
-    const sway = (rand() - 0.5) * 70;
-    ctx.lineWidth = 12 + rand() * 14;
-    wrap((cx) => {
-      ctx.beginPath();
-      ctx.moveTo(cx, H);
-      ctx.quadraticCurveTo(cx + sway * 0.3, H - h * 0.55, cx + sway, H - h);
-      ctx.strokeStyle = tone;
-      ctx.stroke();
-    }, x);
-  }
-  // Coral fans: branching strokes.
-  for (let i = 0; i < 22; i++) {
-    const x = rand() * W;
-    const baseY = H - rand() * 60;
-    const size = 34 + rand() * 70;
-    ctx.lineWidth = 4 + rand() * 4;
-    wrap((cx) => {
-      for (let b = -2; b <= 2; b++) {
-        ctx.beginPath();
-        ctx.moveTo(cx, baseY);
-        ctx.quadraticCurveTo(
-          cx + b * size * 0.22, baseY - size * 0.6,
-          cx + b * size * 0.42, baseY - size,
-        );
-        ctx.strokeStyle = tone;
-        ctx.stroke();
-      }
     }, x);
   }
   // Coral heads: desaturated color blobs on the mounds.
@@ -396,6 +363,71 @@ export function reefBackdropTexture(
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+// Painted foreground coral cluster: warm, sharp, close to camera.
+export function foregroundCoralTexture(seed: number): THREE.CanvasTexture {
+  const W = 512;
+  const H = 448;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
+  const rand = seededRandom(seed);
+  // Rock base.
+  for (let i = 0; i < 26; i++) {
+    const x = rand() * W;
+    const y = H - rand() * 130;
+    const r = 34 + rand() * 74;
+    ctx.fillStyle = ["#5a4630", "#6b543a", "#4a3a28", "#77603f"][i % 4] as string;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * 0.62, rand() * 0.6 - 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(240,220,170,0.20)";
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.25, y - r * 0.3, r * 0.55, r * 0.3, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Branching staghorn coral.
+  const branch = (x: number, y: number, angle: number, len: number, w: number, tone: string): void => {
+    if (len < 12 || w < 1.4) return;
+    const x2 = x + Math.sin(angle) * len;
+    const y2 = y - Math.cos(angle) * len;
+    ctx.strokeStyle = tone;
+    ctx.lineWidth = w;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,236,200,0.85)";
+    ctx.beginPath();
+    ctx.arc(x2, y2, w * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    branch(x2, y2, angle - 0.32 - rand() * 0.3, len * 0.74, w * 0.72, tone);
+    branch(x2, y2, angle + 0.3 + rand() * 0.3, len * 0.7, w * 0.7, tone);
+    if (rand() > 0.55) branch(x2, y2, angle + (rand() - 0.5) * 0.4, len * 0.62, w * 0.62, tone);
+  };
+  const tones = ["#9a5a30", "#7d4c2e", "#6a5a7d", "#8f6535", "#5f6d3d"];
+  for (let i = 0; i < 9; i++) {
+    branch(40 + rand() * (W - 80), H - 30 - rand() * 70,
+      (rand() - 0.5) * 0.7, 58 + rand() * 50, 9 + rand() * 5,
+      tones[i % tones.length] as string);
+  }
+  // Kelp ribbons, olive.
+  for (let i = 0; i < 7; i++) {
+    const x = rand() * W;
+    ctx.strokeStyle = i % 2 ? "rgba(90,110,52,0.9)" : "rgba(112,124,58,0.9)";
+    ctx.lineWidth = 13 + rand() * 9;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x, H);
+    ctx.quadraticCurveTo(x + (rand() - 0.5) * 130, H - 150, x + (rand() - 0.5) * 190, H - 250 - rand() * 130);
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }

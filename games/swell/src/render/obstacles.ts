@@ -105,8 +105,8 @@ export class Obstacles {
     body.castShadow = true;
     group.add(body);
     const spineCount = 130;
-    const spineGeo = new THREE.ConeGeometry(radius * 0.075, radius * 1.4, 5);
-    spineGeo.translate(0, radius * 0.7, 0);
+    const spineGeo = new THREE.ConeGeometry(radius * 0.045, radius * 2.1, 5);
+    spineGeo.translate(0, radius * 1.05, 0);
     const spines = new THREE.InstancedMesh(spineGeo, this.materials.urchinSpine, spineCount);
     const up = new THREE.Vector3(0, 1, 0);
     let placed = 0;

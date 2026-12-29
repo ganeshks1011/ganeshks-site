@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { ReefMaterials } from "./textures";
 import {
   causticsTexture,
+  foregroundCoralTexture,
   hash,
   reefBackdropTexture,
   rockGeometry,
@@ -155,6 +156,9 @@ export class Environment {
   private readonly bandBottom: THREE.Mesh;
   private readonly ceilingRocks: THREE.InstancedMesh;
   private readonly bandTop: THREE.Mesh;
+  private readonly sandBand: THREE.Mesh;
+  private readonly sandGlow: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private readonly foreground: THREE.Mesh[] = [];
   private readonly dummy = new THREE.Object3D();
   private height = 700;
   private width = 400;
@@ -166,7 +170,7 @@ export class Environment {
 
     // Painted backdrop panoramas: far + mid silhouette layers,
     // two draw calls for all the distant reef depth.
-    const farTex = reefBackdropTexture(7, "#2e7d99", 0.5);
+    const farTex = reefBackdropTexture(7, "#4a9ab5", 0.27);
     farTex.repeat.set(2, 1);
     this.backdropFar = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
@@ -176,7 +180,7 @@ export class Environment {
     );
     this.backdropFar.position.z = -340;
     this.group.add(this.backdropFar);
-    const midTex = reefBackdropTexture(19, "#14586f", 0.66);
+    const midTex = reefBackdropTexture(19, "#1a647e", 0.44);
     midTex.repeat.set(2, 1);
     this.backdropMid = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
@@ -222,13 +226,41 @@ export class Environment {
             vec2 uv2 = vUv * vec2(5.2, 2.0) + vec2(-uScroll * 0.0011 - uTime * 0.006, -uTime * 0.004);
             float c = texture2D(uMap, uv1).r * texture2D(uMap, uv2).r;
             float fade = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.35, vUv.y);
-            gl_FragColor = vec4(vec3(0.55, 0.9, 0.88) * c * 3.2, c * fade);
+            gl_FragColor = vec4(vec3(0.7, 1.0, 0.95) * c * 4.6, c * fade);
           }`,
       }),
     );
     this.caustics.rotation.x = -Math.PI / 2;
     this.caustics.position.set(0, -1, -190);
     this.group.add(this.caustics);
+
+    // Camera-facing pale sand band: the photo's lit bottom third.
+    this.sandBand = new THREE.Mesh(
+      new THREE.PlaneGeometry(2600, 190),
+      new THREE.MeshLambertMaterial({ map: materials.sand.map, color: 0xf2e2b8 }),
+    );
+    this.sandBand.position.set(0, 62, -120);
+    this.group.add(this.sandBand);
+    this.sandGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2600, 190),
+      this.caustics.material.clone(),
+    );
+    this.sandGlow.position.set(0, 62, -118);
+    this.group.add(this.sandGlow);
+
+    // Painted foreground coral framing the bottom corners.
+    for (let i = 0; i < 3; i++) {
+      const fg = new THREE.Mesh(
+        new THREE.PlaneGeometry(272, 238),
+        new THREE.MeshBasicMaterial({
+          map: foregroundCoralTexture(31 + i * 17),
+          transparent: true, depthWrite: false, fog: false,
+        }),
+      );
+      fg.position.set(i * 520, 62, 150);
+      this.foreground.push(fg);
+      this.group.add(fg);
+    }
 
     // Water surface seen from below.
     this.surface = new THREE.Mesh(
@@ -268,7 +300,7 @@ export class Environment {
               float edge = smoothstep(0.0, 0.42, vUv.x) * smoothstep(1.0, 0.58, vUv.x);
               float fade = smoothstep(0.0, 0.35, vUv.y) * vUv.y;
               float shimmer = 0.72 + 0.28 * sin(uTime * 0.55 + uSeed + vUv.y * 4.0);
-              gl_FragColor = vec4(vec3(0.62, 0.92, 0.9), edge * fade * shimmer * 0.22);
+              gl_FragColor = vec4(vec3(0.62, 0.92, 0.9), edge * fade * shimmer * 0.15);
             }`,
         }),
       );
@@ -371,6 +403,18 @@ export class Environment {
       layer.position.y = height / 2;
     }
     this.caustics.position.x = width / 2;
+    this.sandBand.position.x = width / 2;
+    this.sandGlow.position.x = width / 2;
+    const sandH = Math.min(190, height * 0.22);
+    this.sandBand.scale.y = sandH / 190;
+    this.sandGlow.scale.y = sandH / 190;
+    this.sandBand.position.y = sandH / 2 - 8;
+    this.sandGlow.position.y = sandH / 2 - 8;
+    const fgScale = Math.min(1, height / 760);
+    for (const fg of this.foreground) {
+      fg.scale.setScalar(fgScale);
+      fg.position.y = 62 * fgScale;
+    }
     const needed = Math.max(7, Math.ceil(width / CHUNK_LENGTH) + 3);
     while (this.chunks.length < needed) {
       const chunk: Chunk = { group: new THREE.Group(), index: this.chunks.length };
@@ -513,6 +557,14 @@ export class Environment {
     if (midMap) midMap.offset.x = distance * 0.00003;
     this.caustics.material.uniforms.uTime.value = time;
     this.caustics.material.uniforms.uScroll.value = distance;
+    this.sandGlow.material.uniforms.uTime.value = time;
+    this.sandGlow.material.uniforms.uScroll.value = distance * 1.6;
+    const fgSpan = this.width + 760;
+    for (let i = 0; i < this.foreground.length; i++) {
+      const fg = this.foreground[i] as THREE.Mesh;
+      const travel = i * 520 - distance * 0.32;
+      fg.position.x = ((travel % fgSpan) + fgSpan) % fgSpan - 300;
+    }
 
     for (let i = 0; i < this.rays.length; i++) {
       const ray = this.rays[i] as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
@@ -597,12 +649,14 @@ export class Environment {
       }
       this.dummy.position.set(x, this.height + 10, 26);
       this.dummy.rotation.set(0, hash(cell * 23) * Math.PI, (hash(cell * 29) - 0.5) * 0.5);
-      if (x <= this.width + 80) {
+      if (x <= this.width + 80 && hash(cell * 43) > 0.42) {
         this.dummy.scale.set(
-          28 + hash(cell * 31) * 24,
-          20 + hash(cell * 37) * 18,
-          18 + hash(cell * 41) * 12,
+          24 + hash(cell * 31) * 20,
+          15 + hash(cell * 37) * 13,
+          16 + hash(cell * 41) * 10,
         );
+      } else {
+        this.dummy.scale.setScalar(0.0001);
       }
       this.dummy.rotation.set(0, 0, Math.PI);
       this.dummy.updateMatrix();

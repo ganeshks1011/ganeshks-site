@@ -66,16 +66,17 @@ export class World3D {
           varying vec2 vUv;
           void main() {
             vec3 top = vec3(0.40, 0.88, 0.90);
-            vec3 mid = vec3(0.03, 0.34, 0.50);
-            vec3 bottom = vec3(0.01, 0.15, 0.28);
+            vec3 mid = vec3(0.05, 0.44, 0.58);
+            vec3 bottom = vec3(0.02, 0.24, 0.40);
             vec3 color = mix(bottom, mid, smoothstep(0.0, 0.55, vUv.y));
             color = mix(color, top, smoothstep(0.55, 1.0, vUv.y));
             float glow = pow(max(0.0, 1.0 - distance(vUv, vec2(0.62, 1.08))), 2.2);
             color += vec3(0.95, 1.05, 0.82) * glow * (0.8 + 0.2 * sin(uTime * 0.7));
-            float surface = smoothstep(0.90, 1.0, vUv.y);
-            float sparkle = 0.75 + 0.25 * sin(vUv.x * 220.0 + uTime * 2.2)
-              * sin(vUv.x * 57.0 - uTime * 1.4);
-            color += vec3(0.55, 0.72, 0.68) * surface * sparkle;
+            float surface = smoothstep(0.80, 1.0, vUv.y);
+            float sparkle = 0.7 + 0.3 * sin(vUv.x * 260.0 + uTime * 2.6)
+              * sin(vUv.x * 71.0 - uTime * 1.7)
+              + 0.18 * sin(vUv.x * 540.0 - uTime * 3.4);
+            color += vec3(0.85, 1.0, 0.95) * surface * sparkle;
             gl_FragColor = vec4(color, 1.0);
           }`,
       }),
@@ -83,7 +84,7 @@ export class World3D {
     this.backdrop.position.z = -460;
     this.scene.add(this.backdrop);
 
-    const hemisphere = new THREE.HemisphereLight(0xe2feff, 0x123c2a, 1.25);
+    const hemisphere = new THREE.HemisphereLight(0xe8feff, 0x8a7a52, 1.3);
     this.scene.add(hemisphere);
     this.sun = new THREE.DirectionalLight(0xfff6e0, 3.6);
     this.sun.castShadow = false;
@@ -167,7 +168,7 @@ export class World3D {
     const widthBoost = Math.min(1.7, Math.max(1, layout.w / 520));
     const radius =
       radiusForSize(orb.size, layout.radiusScale) *
-      (ready ? 2.6 : 1.62 - orb.size * 0.3) *
+      (ready ? 2.6 : 2.05 - orb.size * 0.38) *
       widthBoost;
     // Ready fish demonstrates the puff: round and breathing.
     const visualSize = ready

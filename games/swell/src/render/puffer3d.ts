@@ -10,9 +10,9 @@ import { skinTexture, seededRandom } from "./textures";
 
 const SKIN_TINTS = [
   { at: 0, color: new THREE.Color(0xffffff) },
-  { at: 0.55, color: new THREE.Color(0xffe2ae) },
-  { at: 0.8, color: new THREE.Color(0xffb98a) },
-  { at: 1, color: new THREE.Color(0xf28a66) },
+  { at: 0.55, color: new THREE.Color(0xf5e3bc) },
+  { at: 0.8, color: new THREE.Color(0xecc9a0) },
+  { at: 1, color: new THREE.Color(0xe0b48c) },
 ];
 
 function tintFor(size: number, out: THREE.Color): void {
@@ -73,9 +73,9 @@ export class Puffer3D {
     this.group.add(this.outline, this.body);
 
     // Spines: instanced cones over the back and flanks, face clear.
-    const spineGeo = new THREE.ConeGeometry(0.055, 1, 6);
+    const spineGeo = new THREE.ConeGeometry(0.06, 1, 6);
     spineGeo.translate(0, 0.5, 0);
-    const spineMat = new THREE.MeshStandardMaterial({ color: 0xf2e6c4, roughness: 0.5 });
+    const spineMat = new THREE.MeshStandardMaterial({ color: 0xa8895a, roughness: 0.5 });
     const rand = seededRandom(201);
     while (this.spineDirs.length < 150) {
       const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1);
@@ -103,39 +103,42 @@ export class Puffer3D {
     // Eye: white, golden iris, pupil, glint. On the camera flank.
     this.eye = new THREE.Group();
     const eyeWhite = new THREE.Mesh(
-      new THREE.SphereGeometry(0.24, 20, 14),
-      new THREE.MeshStandardMaterial({ color: 0xf7f2df, roughness: 0.25 }),
+      new THREE.SphereGeometry(0.21, 20, 14),
+      new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.3 }),
     );
+    eyeWhite.scale.set(1, 1, 0.5);
     const iris = new THREE.Mesh(
-      new THREE.SphereGeometry(0.175, 20, 14),
-      new THREE.MeshStandardMaterial({ color: 0xc98f2e, roughness: 0.3 }),
+      new THREE.SphereGeometry(0.155, 20, 14),
+      new THREE.MeshStandardMaterial({ color: 0x6a4514, roughness: 0.3 }),
     );
-    iris.position.set(0.06, 0, 0.095);
+    iris.scale.set(1, 1, 0.5);
+    iris.position.set(0.02, 0, 0.055);
     const pupil = new THREE.Mesh(
-      new THREE.SphereGeometry(0.078, 16, 12),
-      new THREE.MeshStandardMaterial({ color: 0x171106, roughness: 0.2 }),
+      new THREE.SphereGeometry(0.095, 16, 12),
+      new THREE.MeshStandardMaterial({ color: 0x0d0906, roughness: 0.2 }),
     );
-    pupil.position.set(0.105, 0, 0.16);
+    pupil.scale.set(1, 1, 0.5);
+    pupil.position.set(0.03, 0, 0.1);
     const glint = new THREE.Mesh(
-      new THREE.SphereGeometry(0.032, 10, 8),
+      new THREE.SphereGeometry(0.028, 10, 8),
       new THREE.MeshBasicMaterial({ color: 0xffffff }),
     );
-    glint.position.set(0.06, 0.09, 0.2);
+    glint.position.set(-0.02, 0.07, 0.14);
     this.eye.add(eyeWhite, iris, pupil, glint);
     this.group.add(this.eye);
 
     // Mouth: lip torus + dark throat disc. Opens on inhale.
     this.mouth = new THREE.Group();
     this.lips = new THREE.Mesh(
-      new THREE.TorusGeometry(0.17, 0.05, 10, 20),
-      new THREE.MeshStandardMaterial({ color: 0xd9a37e, roughness: 0.55 }),
+      new THREE.TorusGeometry(0.115, 0.04, 10, 20),
+      new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.55 }),
     );
-    this.lips.rotation.y = 1.02;
+    this.lips.rotation.y = Math.PI / 2;
     this.mouthHole = new THREE.Mesh(
-      new THREE.CircleGeometry(0.165, 20),
-      new THREE.MeshBasicMaterial({ color: 0x3a1f1a }),
+      new THREE.CircleGeometry(0.11, 20),
+      new THREE.MeshBasicMaterial({ color: 0x3a1f1a, side: THREE.DoubleSide }),
     );
-    this.mouthHole.rotation.y = 1.02;
+    this.mouthHole.rotation.y = Math.PI / 2;
     this.mouthHole.position.x = -0.02;
     this.mouth.add(this.lips, this.mouthHole);
     this.group.add(this.mouth);
@@ -178,7 +181,7 @@ export class Puffer3D {
 
     // Spines stand up as the fish puffs; tips end at the
     // collision edge (local radius 1) in the XY plane.
-    const spineLen = lerp(0.15, 0.3, Math.pow(s, 1.25));
+    const spineLen = lerp(0.1, 0.22, Math.pow(s, 1.25));
     const up = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < this.spineDirs.length; i++) {
       const dir = this.spineDirs[i] as THREE.Vector3;
@@ -201,12 +204,12 @@ export class Puffer3D {
     this.dorsal.position.set(-rx * 0.45, ry * 0.88, 0);
     this.dorsal.rotation.z = 0.7 + Math.sin(time * 14) * 0.16;
 
-    this.eye.position.set(rx * 0.48, ry * 0.34, rz * 0.68);
-    this.eye.scale.setScalar(lerp(1.35, 0.92, s));
+    this.eye.position.set(rx * 0.52, ry * 0.3, rz * 0.8);
+    this.eye.scale.setScalar(lerp(1.12, 0.88, s));
 
     // Mouth: open O inhaling, pursed tube exhaling.
-    this.mouth.position.set(rx * 0.96, -ry * 0.08, rz * 0.18);
-    const open = inhaling ? lerp(1.15, 1.5, s) : 0.42;
+    this.mouth.position.set(rx * 0.98, -ry * 0.1, 0);
+    const open = inhaling ? lerp(1.05, 1.3, s) : 0.5;
     this.mouth.scale.set(inhaling ? 0.8 : 1.5, open, open);
     this.mouthHole.visible = inhaling;
 
