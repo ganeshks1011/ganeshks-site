@@ -213,28 +213,28 @@ export function makeMaterials(): ReefMaterials {
   const rock = rockTexture();
   return {
     rock: new THREE.MeshLambertMaterial({ map: rock, flatShading: true }),
-    rockDark: new THREE.MeshLambertMaterial({ map: rock, color: 0x6d8b94, flatShading: true }),
-    sand: new THREE.MeshLambertMaterial({ map: sandTexture(), color: 0xd8c9a0 }),
+    rockDark: new THREE.MeshLambertMaterial({ map: rock, color: 0x87a8ad, flatShading: true }),
+    sand: new THREE.MeshLambertMaterial({ map: sandTexture(), color: 0xf0dfae }),
     wood: new THREE.MeshLambertMaterial({ map: woodTexture() }),
     rust: new THREE.MeshLambertMaterial({ color: 0x7a4a30, flatShading: true }),
-    coralOrange: new THREE.MeshLambertMaterial({ color: 0xd97c3f, flatShading: true }),
-    coralPurple: new THREE.MeshLambertMaterial({ color: 0x7e5a96, flatShading: true }),
-    coralPink: new THREE.MeshLambertMaterial({ color: 0xd98a7e, flatShading: true }),
+    coralOrange: new THREE.MeshLambertMaterial({ color: 0xf07f2e, flatShading: true }),
+    coralPurple: new THREE.MeshLambertMaterial({ color: 0x9a5fc0, flatShading: true }),
+    coralPink: new THREE.MeshLambertMaterial({ color: 0xf08a76, flatShading: true }),
     seaweed: new THREE.MeshLambertMaterial({
-      color: 0x267347, side: THREE.DoubleSide,
+      color: 0x1f9a55, side: THREE.DoubleSide,
       transparent: true, opacity: 0.85,
     }),
     seaweedDark: new THREE.MeshLambertMaterial({
       color: 0x0f4630, side: THREE.DoubleSide,
       transparent: true, opacity: 0.38,
     }),
-    urchin: new THREE.MeshLambertMaterial({ color: 0x3a1f52 }),
-    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x6b3a8f }),
+    urchin: new THREE.MeshLambertMaterial({ color: 0x4a2570 }),
+    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x8a4ab5 }),
     pearl: new THREE.MeshStandardMaterial({
       color: 0xfff2dd,
-      emissive: 0xffe9c4, emissiveIntensity: 0.35,
+      emissive: 0xffdf9e, emissiveIntensity: 1.15,
     }),
-    shell: new THREE.MeshLambertMaterial({ color: 0xe0a58e, side: THREE.DoubleSide }),
+    shell: new THREE.MeshLambertMaterial({ color: 0xf2b79b, side: THREE.DoubleSide }),
   };
 }
 

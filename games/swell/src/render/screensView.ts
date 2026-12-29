@@ -2,7 +2,7 @@ import { COLORS } from "../config";
 import { CanvasViewBase } from "./viewBase";
 import type { Layout, Rect } from "../core";
 import type { GameSnapshot } from "../game";
-import { font, roundRectPath, wrapText } from "./text";
+import { font, glassPanel, roundRectPath, wrapText } from "./text";
 
 export interface ScreensProps {
   layout: Layout;
@@ -43,6 +43,7 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
     }
 
     const pulse = 1 + Math.sin(snapshot.time * 5) * 0.07;
+    glassPanel(ctx, cx - 92, layout.h * 0.74 - 46, 184, 64, 32);
     ctx.save();
     ctx.translate(cx, layout.h * 0.74);
     ctx.scale(pulse, pulse);
@@ -76,12 +77,7 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
     ctx.scale(cardScale, cardScale);
     ctx.translate(-layout.w / 2, -(y + cardH / 2));
     ctx.save();
-    ctx.fillStyle = COLORS.cardFill;
-    ctx.strokeStyle = COLORS.cardStroke;
-    ctx.lineWidth = 2;
-    roundRectPath(ctx, x, y, cardW, cardH, 22);
-    ctx.fill();
-    ctx.stroke();
+    glassPanel(ctx, x, y, cardW, cardH, 28);
 
     const cx = layout.w / 2;
     ctx.textAlign = "center";
@@ -121,8 +117,9 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
     stats.forEach(([label, value], i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
-      const sx = x + 24 + col * colW + colW / 2;
-      const sy = y + 212 + row * 48;
+      glassPanel(ctx, x + 20 + col * colW, y + 190 + row * 58, colW - 8, 52, 14);
+      const sx = x + 24 + col * colW + colW / 2 - 4;
+      const sy = y + 210 + row * 58;
       ctx.fillStyle = COLORS.textGhost;
       ctx.font = font("700", 12);
       ctx.fillText(label.toUpperCase(), sx, sy);
@@ -141,9 +138,22 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
       w: buttonW * cardScale,
       h: buttonH * cardScale,
     };
-    ctx.fillStyle = COLORS.buttonFill;
-    roundRectPath(ctx, buttonX, buttonY, buttonW, buttonH, 16);
+    const btnGrad = ctx.createLinearGradient(buttonX, buttonY, buttonX, buttonY + buttonH);
+    btnGrad.addColorStop(0, "#ffe08a");
+    btnGrad.addColorStop(0.5, "#ffc94d");
+    btnGrad.addColorStop(1, "#f5a623");
+    ctx.save();
+    ctx.shadowColor = "rgba(245, 166, 35, 0.55)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 4;
+    ctx.fillStyle = btnGrad;
+    roundRectPath(ctx, buttonX, buttonY, buttonW, buttonH, 18);
     ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+    ctx.lineWidth = 1.4;
+    roundRectPath(ctx, buttonX + 0.7, buttonY + 0.7, buttonW - 1.4, buttonH - 1.4, 18);
+    ctx.stroke();
     ctx.fillStyle = COLORS.buttonText;
     ctx.font = font("900", 19);
     ctx.fillText(

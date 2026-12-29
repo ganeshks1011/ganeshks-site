@@ -88,7 +88,8 @@ export class Obstacles {
     const haloCtx = haloCanvas.getContext("2d");
     if (haloCtx) {
       const grad = haloCtx.createRadialGradient(64, 64, 4, 64, 64, 64);
-      grad.addColorStop(0, "rgba(255, 232, 190, 0.55)");
+      grad.addColorStop(0, "rgba(255, 240, 205, 0.9)");
+      grad.addColorStop(0.35, "rgba(255, 226, 170, 0.45)");
       grad.addColorStop(1, "rgba(255, 232, 190, 0)");
       haloCtx.fillStyle = grad;
       haloCtx.fillRect(0, 0, 128, 128);
@@ -99,7 +100,7 @@ export class Obstacles {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     }));
-    halo.scale.setScalar(38);
+    halo.scale.setScalar(64);
     halo.position.set(0, 4, -6);
     group.add(halo);
 

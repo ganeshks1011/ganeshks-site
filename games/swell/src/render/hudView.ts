@@ -4,7 +4,7 @@ import { CanvasViewBase } from "./viewBase";
 import type { Layout, Rect } from "../core";
 import type { GameSnapshot } from "../game";
 import { streakGemMultiplier } from "../systems";
-import { font, roundRectPath } from "./text";
+import { font, glassPanel } from "./text";
 
 export interface HudProps {
   layout: Layout;
@@ -26,13 +26,20 @@ export class HudView extends CanvasViewBase<HudProps> {
       this.muteRect = null;
       return;
     }
-    const top = 18 + safeTopInset(layout);
-    ctx.textAlign = "left";
-    ctx.fillStyle = COLORS.textMuted;
-    ctx.font = font("700", 14);
-    ctx.fillText(`BEST ${props.bestScore}`, 16, top + 14);
+    const top = 14 + safeTopInset(layout);
+    // Glass best pill, top-left.
+    ctx.font = font("800", 13);
+    const bestText = `★ BEST ${props.bestScore}`;
+    const bestW = ctx.measureText(bestText).width + 26;
+    glassPanel(ctx, 12, top, bestW, 30, 15);
+    ctx.textAlign = "center";
+    ctx.fillStyle = COLORS.white;
+    ctx.fillText(bestText, 12 + bestW / 2, top + 20);
     if (props.dayStreak > 1) {
-      ctx.fillText(`DAY STREAK ${props.dayStreak}`, 16, top + 36);
+      const streakText = `DAY STREAK ${props.dayStreak}`;
+      const streakW = ctx.measureText(streakText).width + 26;
+      glassPanel(ctx, 12, top + 38, streakW, 30, 15);
+      ctx.fillText(streakText, 12 + streakW / 2, top + 58);
     }
 
     if (snapshot.phase === "playing" || snapshot.phase === "dying") {
@@ -40,37 +47,41 @@ export class HudView extends CanvasViewBase<HudProps> {
       // passes behind it (reviewer P1, 2026-12-28).
       // No backdrop panel: it would hide an incoming gate tip.
       // A strong shadow keeps text readable over a pillar.
+      // Glass score capsule: big number, gate chip inside.
+      const scoreSize = Math.min(58, layout.w * 0.15);
+      ctx.font = font("900", scoreSize);
+      const scoreText = String(snapshot.score);
+      const capsuleW = Math.max(132, ctx.measureText(scoreText).width + 64);
+      const capsuleX = layout.w / 2 - capsuleW / 2;
+      glassPanel(ctx, capsuleX, top, capsuleW, 92, 26);
       ctx.save();
-      ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetY = 1;
+      ctx.shadowColor = "rgba(0, 40, 60, 0.55)";
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 2;
       ctx.textAlign = "center";
       ctx.fillStyle = COLORS.white;
-      ctx.font = font("900", Math.min(64, layout.w * 0.16));
-      ctx.fillText(String(snapshot.score), layout.w / 2, top + 54);
+      ctx.fillText(scoreText, layout.w / 2, top + 56);
+      ctx.restore();
 
-      ctx.font = font("800", 15);
-      ctx.fillStyle = "rgba(255,255,255,0.78)";
+      ctx.font = font("800", 13);
       let line = `GATE ${snapshot.currentGate}`;
       if (snapshot.streak > 0) {
-        line += `   STREAK ${snapshot.streak}   GEMS x${streakGemMultiplier(snapshot.streak)}`;
+        line += `  ·  STREAK ${snapshot.streak}  ·  GEMS x${streakGemMultiplier(snapshot.streak)}`;
       }
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
       ctx.fillText(line, layout.w / 2, top + 80);
 
       if (snapshot.beatTarget !== null) {
-        ctx.fillStyle = snapshot.targetBeaten
-          ? COLORS.targetGreen
-          : COLORS.gem;
-        ctx.font = font("800", 15);
-        ctx.fillText(
-          snapshot.targetBeaten
-            ? "TARGET BEATEN"
-            : `BEAT ${snapshot.beatTarget}`,
-          layout.w / 2,
-          top + 104,
-        );
+        const beatText = snapshot.targetBeaten
+          ? "TARGET BEATEN"
+          : `BEAT ${snapshot.beatTarget}`;
+        ctx.font = font("900", 13);
+        const beatW = ctx.measureText(beatText).width + 30;
+        glassPanel(ctx, layout.w / 2 - beatW / 2, top + 100, beatW, 28, 14,
+          snapshot.targetBeaten ? "16, 90, 52" : "110, 78, 8");
+        ctx.fillStyle = COLORS.white;
+        ctx.fillText(beatText, layout.w / 2, top + 119);
       }
-      ctx.restore();
     }
 
     this.drawMuteButton(ctx, layout, top, props.muted);
@@ -88,9 +99,7 @@ export class HudView extends CanvasViewBase<HudProps> {
     void top;
     this.muteRect = { x, y, w: size, h: size };
     ctx.save();
-    ctx.fillStyle = COLORS.muteFill;
-    roundRectPath(ctx, x, y, size, size, 12);
-    ctx.fill();
+    glassPanel(ctx, x, y, size, size, 14);
     ctx.fillStyle = COLORS.white;
     ctx.font = font("800", 20);
     ctx.textAlign = "center";

@@ -6,6 +6,9 @@ body {
   overflow: hidden;
   background: #0a3d55;
   overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   position: fixed;
   inset: 0;
 }
@@ -18,6 +21,7 @@ canvas {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
   cursor: pointer;
 }
 

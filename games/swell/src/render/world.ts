@@ -42,10 +42,10 @@ export class World3D {
     this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.14;
+    this.renderer.toneMappingExposure = 1.28;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-    this.scene.fog = new THREE.FogExp2(0x0d4a63, 0.00042);
+    this.scene.fog = new THREE.FogExp2(0x146b84, 0.00034);
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2600);
 
     // Water gradient backdrop.
@@ -65,13 +65,13 @@ export class World3D {
           uniform float uTime;
           varying vec2 vUv;
           void main() {
-            vec3 top = vec3(0.16, 0.55, 0.62);
-            vec3 mid = vec3(0.05, 0.32, 0.45);
-            vec3 bottom = vec3(0.015, 0.14, 0.24);
+            vec3 top = vec3(0.30, 0.76, 0.80);
+            vec3 mid = vec3(0.08, 0.45, 0.58);
+            vec3 bottom = vec3(0.03, 0.22, 0.36);
             vec3 color = mix(bottom, mid, smoothstep(0.0, 0.55, vUv.y));
             color = mix(color, top, smoothstep(0.55, 1.0, vUv.y));
             float glow = pow(max(0.0, 1.0 - distance(vUv, vec2(0.62, 1.08))), 2.2);
-            color += vec3(0.35, 0.5, 0.46) * glow * (0.8 + 0.2 * sin(uTime * 0.7));
+            color += vec3(0.55, 0.68, 0.58) * glow * (0.8 + 0.2 * sin(uTime * 0.7));
             gl_FragColor = vec4(color, 1.0);
           }`,
       }),
@@ -79,15 +79,15 @@ export class World3D {
     this.backdrop.position.z = -460;
     this.scene.add(this.backdrop);
 
-    const hemisphere = new THREE.HemisphereLight(0xc4f0f2, 0x1d4a3a, 1.05);
+    const hemisphere = new THREE.HemisphereLight(0xd8fbff, 0x2a6a4e, 1.35);
     this.scene.add(hemisphere);
-    this.sun = new THREE.DirectionalLight(0xfff0d4, 2.5);
+    this.sun = new THREE.DirectionalLight(0xfff3da, 3.1);
     this.sun.castShadow = false;
     this.sun.shadow.mapSize.set(512, 512);
     this.sun.shadow.bias = -0.0006;
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
-    const fill = new THREE.DirectionalLight(0x7fd4dc, 0.55);
+    const fill = new THREE.DirectionalLight(0x8fe6ee, 0.8);
     fill.position.set(-300, 200, 600);
     this.scene.add(fill);
 
