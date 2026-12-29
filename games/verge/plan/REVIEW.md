@@ -471,3 +471,29 @@ sprite 27.9KB from the approved render.
   horizon seam), rider is a sprite, no real cliff geometry
   under road. Honest closeness still under 7; ship v6 as
   material increment, loop continues next round.
+
+## v7 realism round 5-6 (2026-12-28 late)
+- Council v6j re-score: realism 3.5, environment 2,
+  skeptic 4.2 closeness. Gaps: horizon seam mid-frame,
+  flat ocean foreground, no foreground cliffs/pines,
+  thin dark slab, weak shadow, small gems, washed sky.
+- Build: generated photo cliff/pine cutouts (magenta-keyed,
+  despilled) framing road both sides at staggered depths,
+  backdrop plate resized to show full island panorama with
+  alpha-faded bottom (seam gone), photo ocean texture
+  mirror-tiled + drift, slab depth 0.24->0.44 with orange
+  rock-textured side + emissive, elongated rider shadow
+  lower-right, gems 0.17->0.26 (corner 0.34) saturated
+  toneMapped off, low clouds at road level on balanced,
+  saturation grade on backdrop/ocean, camera higher +
+  look-ahead, sun ahead-left.
+- Council v7 re-score: realism 4.8, environment 3.5;
+  reviewer playing 6/10, ready 5/10, turned capture 3/10
+  (falling frame timing in headless capture, facing PASS
+  right heading). Still under 7: flat slab vs photo world,
+  sprite rider, ocean foreground softness are the ceiling.
+  Ship v7 as material increment; loop continues.
+- Perf e2e: balanced 51 draw calls / DPR 1.5 (budget 100),
+  cinematic 54 / DPR 2, fast 26 / DPR 1. New assets
+  ~310KB webp cutouts+ocean. 62 unit, 34/34 e2e.
+- External Gemini/ChatGPT review not attempted.

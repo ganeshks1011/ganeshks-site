@@ -36,6 +36,10 @@ import asphaltUrl from "../assets/tex-asphalt.webp";
 import rockUrl from "../assets/tex-rock.webp";
 import grassUrl from "../assets/tex-grass.webp";
 import pineUrl from "../assets/tex-pine.webp";
+import cutIslandUrl from "../assets/cut-island.webp";
+import cutPinesUrl from "../assets/cut-pines.webp";
+import cutIsland2Url from "../assets/cut-island2.webp";
+import oceanTexUrl from "../assets/tex-ocean.webp";
 
 type RiderPose = "ride" | "sad" | "celebrate";
 
@@ -50,7 +54,7 @@ const GLYPH_CHARS: Record<ModifierId, string> = {
   crumbling: "✕", wind: "≋", fork: "Y", sliding: "⇄",
   portal: "◎", lantern: "☾",
 };
-const RIBBON_DEPTH = 0.24;
+const RIBBON_DEPTH = 0.44;
 // Rear-view ride sprite (back to camera, facing travel):
 // tall aspect, upright with a small heading lean. Sad and
 // celebrate card poses face camera and keep their own aspect.
@@ -128,6 +132,8 @@ export class ThreeRenderer {
   private mountains: THREE.Mesh[] = [];
   private oceanMat: THREE.ShaderMaterial | null = null;
   private plateTex: THREE.Texture | null = null;
+  private oceanPhotoTex: THREE.Texture | null = null;
+  private islandCutouts: THREE.Sprite[] = [];
   private waterfallMat: THREE.MeshBasicMaterial | null = null;
   private waterfallProps: THREE.InstancedMesh | null = null;
   private treeProps: THREE.InstancedMesh | null = null;
@@ -160,6 +166,7 @@ export class ThreeRenderer {
   });
   private sideMat = new THREE.MeshStandardMaterial({
     color: 0xb8a894, roughness: 0.94,
+    emissive: 0x8a4200, emissiveIntensity: 0.38,
   });
   // Yellow painted curbs: the road edge, worn paint.
   private railMat = new THREE.MeshStandardMaterial({
@@ -241,7 +248,7 @@ export class ThreeRenderer {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.14;
+    this.renderer.toneMappingExposure = 1.22;
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 240);
 
     for (const key of (Object.keys(this.palette) as
@@ -263,7 +270,7 @@ export class ThreeRenderer {
       return tex;
     };
     this.topMat.map = photo(asphaltUrl, 0.3, 0.3);
-    this.sideMat.map = photo(rockUrl, 0.5, 0.5);
+    this.sideMat.map = photo(rockUrl, 0.9, 0.35);
     this.cliffMat.map = photo(rockUrl, 2.2, 1.6);
     this.grassMat.map = photo(grassUrl, 2.4, 2.4);
     this.treeMat.map = photo(pineUrl, 1.6, 1.6);
@@ -330,29 +337,77 @@ export class ThreeRenderer {
     plateTex.colorSpace = THREE.SRGBColorSpace;
     plateTex.anisotropy = 4;
     this.plateTex = plateTex;
+    const plateFade = canvasTexture(64, (ctx) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, 64);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.72, "#ffffff");
+      grad.addColorStop(1, "#000000");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+    });
     const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(104, 68),
+      new THREE.PlaneGeometry(38, 24),
       new THREE.MeshBasicMaterial({
-        map: plateTex, fog: false, toneMapped: false,
+        map: plateTex, alphaMap: plateFade, transparent: true,
+        fog: false, toneMapped: false, depthWrite: false,
       }));
-    plate.position.set(0, -9, -30);
+    plate.position.set(0, 1.5, -34);
     plate.rotation.y = 0;
     this.backdrop.add(plate);
     // Photo ocean foreground: bottom crop of the same plate on
     // a ground plane so the lower frame is detailed water,
     // not a flat gradient.
-    const oceanTex = plateTex.clone();
-    oceanTex.repeat.set(1.6, 0.34);
-    oceanTex.offset.set(-0.3, 0);
-    oceanTex.needsUpdate = true;
+    const oceanTex = new THREE.TextureLoader().load(oceanTexUrl);
+    oceanTex.colorSpace = THREE.SRGBColorSpace;
+    oceanTex.wrapS = THREE.MirroredRepeatWrapping;
+    oceanTex.wrapT = THREE.MirroredRepeatWrapping;
+    oceanTex.repeat.set(15, 12);
+    oceanTex.anisotropy = 8;
+    this.oceanPhotoTex = oceanTex;
     const photoOcean = new THREE.Mesh(
-      new THREE.PlaneGeometry(110, 95),
+      new THREE.PlaneGeometry(320, 280),
       new THREE.MeshBasicMaterial({
-        map: oceanTex, fog: false, toneMapped: false,
+        map: oceanTex, fog: true, toneMapped: false,
       }));
     photoOcean.rotation.x = -Math.PI / 2;
-    photoOcean.position.set(0, -8.5, -32);
+    photoOcean.position.set(0, -8.2, -95);
     this.backdrop.add(photoOcean);
+    // Foreground cliff/pine photo cutouts framing the road at
+    // road level (target composition), staggered depths for
+    // parallax. Sprites billboard to camera; alphaTest avoids
+    // sorting cost. Mirrored pairs reuse textures.
+    const cutout = (url: string) => {
+      const tex = new THREE.TextureLoader().load(url);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    };
+    const islandTex = cutout(cutIslandUrl);
+    const pinesTex = cutout(cutPinesUrl);
+    const island2Tex = cutout(cutIsland2Url);
+    const cutouts: Array<[THREE.Texture, number, number, number,
+      number, number]> = [
+      // texture, x, y, z, width, mirror
+      [pinesTex, -6.8, -3.3, -14, 8.5, 1],
+      [islandTex, 7, -3.7, -15, 9.5, -1],
+      [island2Tex, -10, -3.4, -25, 12, 1],
+      [islandTex, 10.5, -3.8, -27, 11.5, 1],
+      [island2Tex, -6.5, -2.6, -36, 11, -1],
+      [pinesTex, 7, -2.4, -38, 10, -1],
+    ];
+    for (const [tex, x, y, z, w, mirror] of cutouts) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: tex, transparent: true, alphaTest: 0.06,
+        depthWrite: false, fog: false,
+      }));
+      const aspect = tex === island2Tex ? 435 / 470
+        : tex === pinesTex ? 695 / 512 : 647 / 512;
+      sprite.position.set(x, y, z);
+      sprite.scale.set(mirror * w, w * aspect, 1);
+      sprite.renderOrder = 1;
+      this.islandCutouts.push(sprite);
+      this.backdrop.add(sprite);
+    }
 
     // Sky-island world (Ganesh reference 2026-12-28): the road
     // floats above turquoise ocean, rocky cliff islands with
@@ -593,12 +648,12 @@ export class ThreeRenderer {
           depthWrite: false, fog: false,
         }));
       const angle = -1.5 + (i / 7) * 1.9;
-      const radius = 15 + ((i * 31) % 13);
+      const radius = 9 + ((i * 31) % 8);
       sprite.position.set(
         0.707 * radius * (Math.cos(angle) + Math.sin(angle)),
-        -3.5 - (i % 4),
+        -2.2 - (i % 4) * 0.8,
         0.707 * radius * (-Math.cos(angle) + Math.sin(angle)));
-      const scale = 10 + ((i * 19) % 7);
+      const scale = 11 + ((i * 19) % 7);
       sprite.scale.set(scale, scale * 0.4, 1);
       this.clouds.push(sprite);
       this.backdrop.add(sprite);
@@ -718,12 +773,12 @@ export class ThreeRenderer {
     this.shadowBlob = new THREE.Mesh(
       new THREE.CircleGeometry(0.52, 24),
       new THREE.MeshBasicMaterial({
-        map: blobTexture, transparent: true, opacity: 0.5,
+        map: blobTexture, transparent: true, opacity: 0.66,
         depthWrite: false, depthTest: false,
       }));
-    this.shadowBlob.rotation.x = -Math.PI / 2;
+    this.shadowBlob.rotation.set(-Math.PI / 2, 0, -0.5);
     this.shadowBlob.position.y = 0.012;
-    this.shadowBlob.scale.set(1.15, 0.6, 1);
+    this.shadowBlob.scale.set(2.7, 1.15, 1);
     this.shadowBlob.renderOrder = 4;
     this.scene.add(this.shadowBlob);
 
@@ -798,7 +853,7 @@ export class ThreeRenderer {
     this.clouds.forEach((cloud, index) => {
       const lowBand = index >= 24;
       cloud.visible = lowBand
-        ? settings.id === "cinematic"
+        ? settings.transparency
         : Math.floor((index + 1) * cloudFraction)
           > Math.floor(index * cloudFraction);
     });
@@ -809,6 +864,9 @@ export class ThreeRenderer {
     this.pollen.geometry.setDrawRange(
       0, Math.floor(240 * settings.particleScale));
     this.sunSprite.visible = true;
+    this.islandCutouts.forEach((cutout, index) => {
+      cutout.visible = settings.id !== "fast" || index < 2;
+    });
     if (this.treeProps) {
       setVisibleFraction(
         this.treeProps, settings.propScale, this.treeCount);
@@ -839,11 +897,11 @@ export class ThreeRenderer {
     this.rig.handleResize(this.width, this.height);
     this.camera.aspect = this.width / this.height;
     if (this.plateTex) {
-      const crop = clamp(this.camera.aspect * 1.15, 0.5, 1);
+      const crop = clamp(this.camera.aspect * 2.1, 0.5, 1);
       this.plateTex.repeat.set(crop, 1);
       this.plateTex.offset.set((1 - crop) / 2, 0);
     }
-    this.camera.fov = this.width > this.height ? 40 : 54;
+    this.camera.fov = this.width > this.height ? 40 : 52;
     this.camera.updateProjectionMatrix();
   }
 
@@ -1201,7 +1259,6 @@ export class ThreeRenderer {
     ribbon.castShadow = true;
     ribbon.receiveShadow = true;
     this.trackGroup.add(ribbon);
-    void chainA; void chainB;
 
     // Yellow curbs: painted curb blocks with depth along both
     // road edges, mitred by the union boundary chains. One
@@ -1266,24 +1323,25 @@ export class ThreeRenderer {
       this.addSegmentMarks(snapshot, segment);
       for (const star of segment.sparks) {
         const mesh = new THREE.Mesh(
-          new THREE.OctahedronGeometry(star.corner ? 0.23 : 0.17),
+          new THREE.OctahedronGeometry(star.corner ? 0.34 : 0.26),
           new THREE.MeshStandardMaterial({
-            color: 0xf7d774, emissive: 0xe8a81c,
-            emissiveIntensity: 0.55, roughness: 0.16,
+            color: 0xffbf00, emissive: 0xff8f00,
+            emissiveIntensity: 0.7, roughness: 0.16,
             metalness: 0.35,
             envMapIntensity: 1.4 * this.perfSettings.envIntensity
               / TIERS.balanced.envIntensity,
-            flatShading: true,
+            flatShading: true, toneMapped: false,
           }));
         const at = segmentPoint(segment, star.along, star.lane);
-        mesh.position.copy(world(at, 0.42));
+        mesh.position.copy(world(at, 0.52));
+        mesh.scale.set(1, 1.4, 1);
         mesh.castShadow = true;
         this.trackGroup.add(mesh);
         // Gem glow pool reflected on the asphalt.
         const glow = new THREE.Mesh(
-          new THREE.CircleGeometry(star.corner ? 0.5 : 0.36, 20),
+          new THREE.CircleGeometry(star.corner ? 0.78 : 0.56, 20),
           new THREE.MeshBasicMaterial({
-            color: 0xf7c948, transparent: true, opacity: 0.18,
+            color: 0xf7c948, transparent: true, opacity: 0.32,
             depthWrite: false, blending: THREE.AdditiveBlending,
           }));
         glow.rotation.x = -Math.PI / 2;
@@ -1303,7 +1361,7 @@ export class ThreeRenderer {
           const ring = new THREE.Mesh(
             new THREE.TorusGeometry(0.26, 0.022, 8, 28),
             this.railMat);
-          ring.position.copy(world(at, 0.42));
+          ring.position.copy(world(at, 0.52));
           ring.rotation.x = Math.PI / 2.4;
           this.trackGroup.add(ring);
           this.starMeshes.push({
@@ -1552,9 +1610,9 @@ export class ThreeRenderer {
     this.topMat.color.set(0x9298a1)
       .lerp(c("ribbonTopFar"), 0.08);
     // Rock road shoulder, biome-tinted.
-    this.sideMat.color.set(0xffab63)
+    this.sideMat.color.set(0xe07a2e)
       .lerp(c("ribbonSideNear"), 0.18);
-    this.railMat.color.set(0xffbe1e)
+    this.railMat.color.set(0xe08a00)
       .lerp(c("edgeLine"), 0.12);
     this.railMat.emissive.set(0x9a6200);
     this.groundMat.color.copy(c("ridgeNear"))
@@ -1572,7 +1630,7 @@ export class ThreeRenderer {
         .set(0x4fd2c8).lerp(c("paperFar"), 0.18);
     }
     (this.skyMat.uniforms.top!.value as THREE.Color)
-      .copy(c("paperFar")).lerp(new THREE.Color(0x4fb2ec), 0.8)
+      .copy(c("paperFar")).lerp(new THREE.Color(0x2f9be8), 0.88)
       .lerp(c("accent"), 0.14);
     (this.skyMat.uniforms.bottom!.value as THREE.Color)
       .set(0x2e8fb8).lerp(c("paper"), 0.22);
@@ -1686,11 +1744,12 @@ export class ThreeRenderer {
     // Contact shadow + judged point at the true position.
     const shadowAt = falling && snapshot.fallAt
       ? world(snapshot.fallAt, 0) : ballWorld;
-    this.shadowBlob.position.set(shadowAt.x, 0.012, shadowAt.z);
+    this.shadowBlob.position.set(
+      shadowAt.x + 0.36, 0.012, shadowAt.z + 0.27);
     (this.shadowBlob.material as THREE.MeshBasicMaterial).opacity =
       falling
-        ? 0.5 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)
-        : 0.5;
+        ? 0.66 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)
+        : 0.66;
     this.judgedDot.position.set(ballWorld.x, 0.05, ballWorld.z);
     this.judgedDot.visible = !falling;
 
@@ -1719,7 +1778,7 @@ export class ThreeRenderer {
         && star.mesh.name !== "gem-glow") {
         star.mesh.rotation.y += stepDt * 2.4;
         const at = segmentPoint(star.segment, star.along, star.lane);
-        star.mesh.position.y = 0.42
+        star.mesh.position.y = 0.52
           + Math.sin(ambientSeconds * 3.2 + star.id) * 0.05;
         const starWorld = world(at, 0);
         star.mesh.position.x = starWorld.x;
@@ -1755,7 +1814,7 @@ export class ThreeRenderer {
     const focus = (falling && snapshot.fallAt
       ? world(snapshot.fallAt, 0) : ballWorld)
       .add(new THREE.Vector3(0, 0, -0.55))
-      .addScaledVector(ahead, snapshot.phase === "playing" ? 1.9 : 0.6);
+      .addScaledVector(ahead, snapshot.phase === "playing" ? 2.3 : 1.0);
     if (!this.camReady) {
       this.camTarget.copy(focus);
       this.camReady = true;
@@ -1765,10 +1824,10 @@ export class ThreeRenderer {
       this.camTarget.lerp(focus, t);
     }
     const portrait = this.height > this.width;
-    const dist = (portrait ? 9.4 : 8.4)
+    const dist = (portrait ? 9.8 : 8.6)
       * (snapshot.phase === "ready" ? 0.94
         : falling || snapshot.phase === "complete" ? 1.06 : 1);
-    const offset = new THREE.Vector3(0, 0.36, 1)
+    const offset = new THREE.Vector3(0, 0.44, 1)
       .normalize().multiplyScalar(dist);
     this.camera.position.copy(this.camTarget).add(offset);
     this.camera.lookAt(this.camTarget);
@@ -1781,6 +1840,12 @@ export class ThreeRenderer {
       this.skyMat.uniforms.time!.value = ambientSeconds;
       if (this.oceanMat) {
         this.oceanMat.uniforms.time!.value = ambientSeconds;
+      }
+      if (this.oceanPhotoTex) {
+        this.oceanPhotoTex.offset.x =
+          (ambientSeconds * 0.004) % 1;
+        this.oceanPhotoTex.offset.y =
+          (ambientSeconds * 0.0025) % 1;
       }
       if (this.waterfallMat?.map) {
         this.waterfallMat.map.offset.y -= stepDt * 0.55;
@@ -1803,7 +1868,7 @@ export class ThreeRenderer {
       pos.needsUpdate = true;
     }
     this.sun.position.copy(this.camTarget)
-      .add(new THREE.Vector3(14, 18, -6));
+      .add(new THREE.Vector3(-11, 17, -9));
     this.sun.target.position.copy(this.camTarget);
 
     // Particles, rings, floaters.
