@@ -20,7 +20,7 @@ import {
   type BestContext,
   type MascotState,
 } from "../ui";
-import { modifierDefinition } from "../systems";
+import { isSkidTurn, modifierDefinition } from "../systems";
 
 // Wiring only: controller, renderer, HUD, input, audio and save
 // meet here. Game rules stay in systems/ and game/.
@@ -95,6 +95,7 @@ export function bootstrap(): VergeApp {
   const setMascot = (state: MascotState, speak: boolean): void => {
     mascotState = state;
     mascotLineIndex += 1;
+    renderer.setRiderState(state);
     hud.setMascot(
       state, speak ? pickMascotLine(state, mascotLineIndex) : undefined);
   };
@@ -260,8 +261,10 @@ export function bootstrap(): VergeApp {
   game.on((event) => {
     const snapshot = game.snapshot();
     if (event.type === "turn") {
-      synth.turn(event.tier);
-      renderer.onTurn(event.tier, event.at, event.heading);
+      if (isSkidTurn(snapshot.speed)) synth.skid();
+      else synth.turn(event.tier);
+      renderer.onTurn(
+        event.tier, event.at, event.heading, snapshot.speed);
       if (event.tier === "perfect") {
         hud.popScore();
         vibrate(10);
@@ -269,6 +272,7 @@ export function bootstrap(): VergeApp {
     } else if (event.type === "star") {
       synth.star(event.corner);
       renderer.burst(event.at, "#f2c14e", event.corner ? 16 : 9);
+      renderer.onStar();
       renderer.floatText(
         event.at, `+${event.points}`,
         event.corner ? "#b44a24" : "#8a6d1f");
@@ -427,6 +431,7 @@ export function bootstrap(): VergeApp {
     synth.setRolling(
       snapshot.phase === "playing" ? snapshot.speed : 0);
     renderer.draw(snapshot, dt, nowMs / 1000);
+    hud.positionBubble(renderer.riderBubbleAnchor());
     hud.updateHud(snapshot, bestContext());
     requestAnimationFrame(frame);
   };

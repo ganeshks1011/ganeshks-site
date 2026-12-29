@@ -185,20 +185,44 @@ export class Hud {
       "aria-label", muted ? "Unmute sound" : "Mute sound");
   }
 
-  private mascot = element("mascot");
   private mascotBubble = element("mascotBubble");
   private bubbleTimer = 0;
 
+  // One bear only in v3: the rider. The commentator mascot is
+  // gone; its lines now speak from a bubble above the rider,
+  // positioned every frame from the renderer's anchor.
   setMascot(state: MascotState, line?: string): void {
-    this.mascot.className = `mascot is-${state}`;
+    document.body.dataset.riderState = state;
     if (line) {
-      this.mascotBubble.textContent = line;
-      this.mascotBubble.classList.remove("is-hidden");
       window.clearTimeout(this.bubbleTimer);
-      this.bubbleTimer = window.setTimeout(() => {
+      const show = (): void => {
+        this.mascotBubble.textContent = line;
+        this.mascotBubble.classList.remove("is-hidden");
+        this.bubbleTimer = window.setTimeout(() => {
+          this.mascotBubble.classList.add("is-hidden");
+        }, state === "sad" ? 6500
+          : state === "celebrate" ? 3200 : 1800);
+      };
+      // Sad line waits for the fall to settle; a bubble mid-tumble
+      // reads as a bug (reviewer P1).
+      if (state === "sad") {
         this.mascotBubble.classList.add("is-hidden");
-      }, 1800);
+        this.bubbleTimer = window.setTimeout(show, 850);
+      } else {
+        show();
+      }
     }
+  }
+
+  positionBubble(anchor: { x: number; y: number }): void {
+    if (this.mascotBubble.classList.contains("is-hidden")) return;
+    const width = this.mascotBubble.offsetWidth;
+    const x = Math.min(
+      window.innerWidth - width - 10,
+      Math.max(10, anchor.x - width / 2));
+    const y = Math.max(64, anchor.y - 44);
+    this.mascotBubble.style.transform =
+      `translate(${x}px, ${y}px)`;
   }
 
   popScore(): void {
@@ -264,7 +288,7 @@ export class Hud {
     if (isChallenge) {
       const seen = new Set<string>();
       const rows: Array<{ swatch: string; text: string }> = [
-        { swatch: "tap", text: "Tap to turn the ember" },
+        { swatch: "tap", text: "Tap to turn Cookie" },
         { swatch: "sparks", text: "Stars score. Corner stars score 4" },
       ];
       for (const segment of snapshot.track.segments.slice(0, 16)) {

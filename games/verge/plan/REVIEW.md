@@ -258,3 +258,119 @@ illegible. Fix: legend chip uses an inline SVG of the same
 branching crack as the in-world badge. External Gemini/
 ChatGPT review not attempted; independent loop is the
 evidence, real-iPhone feel remains Ganesh's check.
+
+## v3 (2026-12-28): Ganesh playtest defects + scooter pivot
+
+Ganesh v2 defects: ball spin direction incorrect; colours dull
+(his game-over screenshot: beige/grey wash, near-black ribbon,
+ball apparently stopped on the ribbon tethered by a pale line to
+the fall flag, pointed corner join, no mascot in game over);
+mascot not realistic. Pivots: realistic plush Cookie riding a
+scooter instead of the ball; realistic animation, good physics,
+use a framework.
+
+Spin root cause (verified numerically): roll axis was correct
+in right-handed (u,v,z), but the sphere projection camera basis
+was left-handed (SCREEN_RIGHT x SCREEN_UP = -VIEW_DIR), so the
+surface was mirrored and rotation read reversed against the
+ground projection. The ball is gone; the equivalent contract is
+now wheel rotation sign per heading, unit-tested in
+tests/v3.unit.test.ts (u clockwise, v counter-clockwise), plus
+spring settling/overshoot/stability and palette contrast at
+every level including sky top.
+
+Framework: Matter.js 0.20.0 lazy-loaded for the fall tumble
+only (27.7KB gzip, after first paint, spring fallback if the
+chunk fails); custom spring integrator for suspension, lean,
+squash; wheel angle matched to ground speed. PixiJS/Phaser/
+GSAP/Rive rejected with reasons in plan/FRAMEWORK.md. Sprites:
+three generated realistic plush poses (ride/sad/celebrate),
+white-background cutout, 384px WebP, 34.4/33.3/38.4KB; ride
+eager, sad/celebrate lazy. First load ~66KB gzip. One bear
+only: top-right commentator removed, lines speak from a bubble
+above the rider (sad mock-curse under threshold, motivate 100+,
+celebrate 200+, Levels 35/60).
+
+Colours: ten decade biomes rebuilt with coloured skies, tinted
+ribbon tops, saturated strata; saturation reserved for rails,
+stars, teal scooter. Round 2 saturated Teal Canyon sky
+#bfe0dd -> #8fd0c4 and Lantern Indigo #aebadd -> #8ba3e0 with
+deeper ridges after reviewer called L37/L85 washed out.
+
+Reviewer round 1 (fresh independent, 5.3/10 FIX-FIRST): tether
+and on-ribbon death fixed, but flag floated in void on no-turn
+death, sprite covered the judged corner, join overlap, pose
+crossfade ghosted a duplicate bear, HUD icons clipped under
+pills, sun blob, desktop void, bubble mid-fall, pale scratch
+seam. Fixes: sprite 1.62 -> 1.30 scale factor, wheelbase
+aligned to iso axis, per-wheel contact shadows + judged-centre
+dot, single flag on missed corner centre with ring, crossfade
+removed, glyphs/stars suppressed in HUD band, sun removed,
+parallax stronger, desktop scale up (max 118), sad bubble
+delayed 850ms, white bubble, dim 0.2 -> 0.08, dark tyre seam,
+smaller glyphs, stronger lean kick. Rejected/deferred with
+reason: 3/4 top-down resprite (generated side pose is the
+realistic read Ganesh asked for; heading/edge legibility fixed
+by size/alignment instead, real-iPhone verdict is his),
+separate bear/scooter tumble rates (single rigid body is the
+Matter presentation; splitting needs layered sprites).
+External Gemini/ChatGPT review not attempted.
+
+Reviewer round 2 (fresh independent, 6.6/10 FIX-FIRST): colour,
+character, biomes, HUD fixed; P0s were up-left capture actually
+a falling frame (capture bug: tap before corner), flag hidden
+behind bear on no-turn death, bubble occluding flag on
+late-turn death. Fixes: turned capture now turns at the corner
+on the outgoing segment; flag drawn above rider with taller
+pole, fall clears the edge further; bubble anchor shifts away
+from the flag; judged dot ringed, ready ring shrunk, desktop
+HUD column widened. Then Ganesh steered 3D UI with animated
+backgrounds: Three.js scene supersedes the 2D presentation
+(Canvas kept as fallback), see plan/FRAMEWORK.md. Round 3
+review judges the 3D build.
+
+Reviewer round 3 (3D, 6.5 FIX-FIRST): rider covering edge,
+background imperceptible, late-turn capture invalid. Round 4
+(7.0 FIX-FIRST): tilt insufficient, no contact shadow, clouds
+invisible, late death still not evidenced. Ganesh then steered:
+face direction of travel, slow clean turn vs fast skid turn,
+road with yellow curbs, sky-island environment from his
+reference image, reflections. Implemented: approved Cookie
+render sprite facing travel both headings, tilt spring aligned
+to segment angle, visible contact shadow; skid threshold
+3.15 tiles/s (unit-tested, ~mid levels or tempo boost) with
+yaw overshoot, rear step-out, tyre smoke, fading skid marks,
+screech; asphalt noise road, yellow curb blocks, centre
+dashes; procedural sky-island world (cliff islands, trees,
+animated waterfalls, ocean shimmer/glints, low/high drifting
+clouds, mesas, sun glow) with biome tints; PMREM environment
+reflections, road sheen, gem metalness. Environment assets are
+procedural geometry/shaders, zero added asset weight; ride
+sprite 27.9KB from the approved render.
+
+## v3 reviewer rounds 5-6 (road / sky-island / reflections)
+- Round 5: 7.3/10 FIX-FIRST. P0 NW heading axis horizontal (tilt
+  spring too slow to settle in capture + weak kick); P0 skid smoke
+  opaque oval covering curb corner. P1 peach sky, cardboard mesas,
+  no visible waterfall, diamond ocean glints, reflections invisible
+  in stills, stale L85 frame.
+- Fixes: tilt spring 95/11 + stronger kick (NW axis now aligns with
+  segment in recapture); smoke 0.55 scale, 0.5 opacity, anchored
+  behind rear wheel; mesas removed (ocean horizon + blue sky
+  gradient visible); sky top lerps 0.62 to #4fb2ec, gradient band
+  steepened; waterfall opacity 0.88, wider, moved to SW cliff edge,
+  DoubleSide; ocean glints sparkle-sized (hash p*16, weaker);
+  gem glow pools (additive, 0.18) reflected on asphalt + road
+  roughness 0.36 / envMapIntensity 1.05 sheen; fresh L85 skid
+  captures on current build.
+- Bundle: renderer3d lazy chunk 143,129 B gzip; main 26,633 B gzip;
+  matter fallback lazy 27,447 B gzip; ride sprite 27,946 B,
+  sad 33,340 B, celebrate 38,444 B (lazy). Environment procedural,
+  zero added asset weight. Skid threshold 3.15 tiles/s.
+- Round 6: 7.6/10 SHIP. Both P0s closed in evidence (NW facing,
+  smoke no longer covers curb). Remaining P1 polish accepted for
+  ship: skid subtle (then strengthened: puffs trail behind rear
+  wheel along old heading, darker/longer mark), waterfall and
+  reflections not visible in stills (do not claim fixed), L1 sky
+  grey-peach dawn (blue lerp raised to 0.8), island undersides
+  flat, dead lower frame, distant icon clutter.

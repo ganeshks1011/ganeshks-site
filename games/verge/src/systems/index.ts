@@ -7,3 +7,4 @@ export * from "./speed";
 export * from "./inputTiming";
 export * from "./roll";
 export * from "./path";
+export * from "./rider";

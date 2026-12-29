@@ -1,5 +1,4 @@
 import {
-  BALL_RADIUS_TILES,
   paletteForLevel,
   parseHex,
   type Palette,
@@ -8,26 +7,36 @@ import type { Heading, ModifierId, Segment, TurnTier, Vec } from "../core";
 import { clamp, lerp } from "../core";
 import type { GameSnapshot } from "../game";
 import {
-  CRUST_SPOTS,
-  advanceRoll,
+  createSpring,
   distancesBehind,
   framePosition,
-  identityRoll,
-  projectSurfacePoint,
+  kickSpring,
+  leanTargetForHeading,
   segmentPoint,
   slidingOffset,
+  stepSpring,
   supportZones,
-  type Quat,
+  wheelAngleDelta,
+  type Spring,
 } from "../systems";
+import type { MascotState } from "../ui/mascot";
+import riderRideUrl from "../assets/rider-ride.webp";
 
 // Canvas isometric renderer. It reads a typed snapshot and owns
-// only visual state: camera, particles, seam, palette easing,
-// ball crust orientation, banking and squash. Swapping this file
-// for another renderer touches no game logic.
+// only visual state: camera, particles, tyre track, palette
+// easing, and the rider's presentation physics. Swapping this
+// file for another renderer touches no game logic.
 //
-// v2 look: no road markings. Amber edge rails, two-tone rust
-// sides with strata, soft drop shadow, calm decade biomes with
-// parallax ridge silhouettes, a scorch seam along the travelled
+// v3 look (Ganesh pivot): realistic plush Cookie riding a teal
+// scooter instead of a rolling ball. Sprite poses are generated
+// from the Cookie reference and cut out to transparent WebP;
+// the ride pose loads with the game, sad/celebrate poses and
+// Matter.js (fall tumble only) lazy-load after first paint.
+// Suspension, lean and wheel spin are spring integrators in
+// systems/rider.ts. See plan/FRAMEWORK.md for the framework
+// decision and bundle cost. Amber edge rails, strata sides,
+// soft drop shadow, coloured decade skies with parallax ridges,
+// a faint tyre track along the travelled
 // path, and a ball whose crust actually rolls.
 
 interface Particle {
@@ -96,7 +105,47 @@ const GLYPH_COLORS: Record<ModifierId, string> = {
   lantern: "#f2d06b",
 };
 
-export class Renderer {
+type RiderPose = "ride" | "sad" | "celebrate";
+
+// Pose sprite geometry, measured on the cutouts: wheel hub
+// positions as fractions of sprite size, and the rotation that
+// aligns the scooter's wheel axis with the isometric heading
+// (up-right, -30 degrees) before mirroring for heading v.
+const RIDER_POSES: Record<RiderPose, {
+  aspect: number;
+  alignRadians: number;
+  frontHub: readonly [number, number];
+  rearHub: readonly [number, number];
+  anchorX: number;
+  anchorY: number;
+}> = {
+  ride: {
+    // Approved reference render: scooter faces left, mirrored
+    // per heading in drawRider so Cookie faces travel.
+    aspect: 420 / 412, alignRadians: 0.19,
+    frontHub: [0.21, 0.88], rearHub: [0.82, 0.86],
+    anchorX: 0.5, anchorY: 0.92,
+  },
+  sad: {
+    aspect: 467 / 384, alignRadians: -0.2,
+    frontHub: [0.867, 0.862], rearHub: [0.124, 0.813],
+    anchorX: 0.5, anchorY: 0.92,
+  },
+  celebrate: {
+    aspect: 488 / 384, alignRadians: -0.2,
+    frontHub: [0.904, 0.879], rearHub: [0.146, 0.847],
+    anchorX: 0.52, anchorY: 0.92,
+  },
+};
+
+interface FallBody {
+  x: number;
+  y: number;
+  angle: number;
+  step: (dtSeconds: number) => void;
+}
+
+export class CanvasRenderer {
   private context: CanvasRenderingContext2D;
   private width = 0;
   private height = 0;
@@ -110,11 +159,27 @@ export class Renderer {
   private rings: Ring[] = [];
   private reducedMotion: boolean;
   private ambientSeconds = 0;
-  private roll: Quat = identityRoll();
   private lastBall: Vec | null = null;
   private bank = { x: 0, y: 0 };
-  private tilt = 0;
-  private squashAge = Infinity;
+  private lean: Spring = createSpring(0);
+  private suspension: Spring = createSpring(0);
+  private squash: Spring = createSpring(0);
+  private wheelAngle = 0;
+  private riderState: MascotState = "encourage";
+  private pose: RiderPose = "ride";
+  private poseBlend = 1;
+  private previousPose: RiderPose = "ride";
+  private starPoseUntil = 0;
+  private sprites = new Map<RiderPose, HTMLImageElement>();
+  private fallBody: FallBody | null = null;
+  private fallFallback: {
+    x: number; y: number; vx: number; vy: number;
+    angle: number; spin: number;
+  } | null = null;
+  private fallStarted = false;
+  private matterLoading = false;
+  private bubbleAnchor = { x: 0, y: 0 };
+  private flagScreen: { x: number; y: number } | null = null;
   private kick = { x: 0, y: 0 };
   private zoom = 1;
   private dustTimer = 0;
@@ -127,7 +192,11 @@ export class Renderer {
     this.palette = toRgbPalette(paletteForLevel(1));
     this.reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)").matches;
+    const ride = new Image();
+    ride.src = riderRideUrl;
+    this.sprites.set("ride", ride);
     this.resize();
+    this.lazyLoadExtras();
   }
 
   resize(): void {
@@ -142,9 +211,10 @@ export class Renderer {
     this.canvas.style.width = `${width}px`;
     this.canvas.style.height = `${height}px`;
     this.context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const playWidth = Math.min(width, 520);
+    const playWidth = Math.min(width, width > 900 ? 760 : 520);
     this.baseScale = clamp(
-      Math.min(playWidth * 0.15, height * 0.105), 46, 90);
+      Math.min(playWidth * 0.15, height * (width > 900 ? 0.14 : 0.105)),
+      46, width > 900 ? 118 : 90);
     this.scale = this.baseScale;
     this.cameraReady = false;
   }
@@ -154,11 +224,17 @@ export class Renderer {
     this.particles = [];
     this.floaters = [];
     this.rings = [];
-    this.roll = identityRoll();
     this.lastBall = null;
     this.bank = { x: 0, y: 0 };
-    this.tilt = 0;
-    this.squashAge = Infinity;
+    this.lean = createSpring(0);
+    this.suspension = createSpring(0);
+    this.squash = createSpring(0);
+    this.wheelAngle = 0;
+    this.pose = "ride";
+    this.previousPose = "ride";
+    this.poseBlend = 1;
+    this.fallBody = null;
+    this.fallStarted = false;
     this.kick = { x: 0, y: 0 };
     this.zoom = 1;
     this.finishAge = Infinity;
@@ -190,22 +266,25 @@ export class Renderer {
     this.floaters.push({ at: { ...at }, text, life: 0, color });
   }
 
-  // Turn feedback at the ball: subtle ring, dust, banking lag
-  // toward the old heading, tilt and squash. No labels.
-  onTurn(tier: TurnTier, at: Vec, headingAfter: Heading): void {
+  // Turn feedback at the rider: subtle ring, dust, banking lag
+  // toward the old heading, lean and suspension springs. No labels.
+  onTurn(tier: TurnTier, at: Vec, headingAfter: Heading,
+    speed = 0): void {
     this.rings.push({ at: { ...at }, age: 0, tier });
     const oldDir = this.headingScreenDir(
       headingAfter === "u" ? "v" : "u");
     if (!this.reducedMotion) {
       const peak = 0.035 * this.scale;
       this.bank = { x: oldDir.x * peak, y: oldDir.y * peak };
-      this.tilt = (headingAfter === "u" ? 1 : -1) * 0.22;
+      this.lean = kickSpring(
+        this.lean, leanTargetForHeading(headingAfter) * 11);
+      this.suspension = kickSpring(this.suspension, 2.6);
+      this.squash = kickSpring(this.squash, 1.4);
       const newDir = this.headingScreenDir(headingAfter);
       const kickPx = tier === "perfect" ? 3.5 : 2.5;
       this.kick = { x: newDir.x * kickPx, y: newDir.y * kickPx };
       if (tier === "perfect") this.zoom = 1.008;
     }
-    this.squashAge = 0;
     const dustCount = this.reducedMotion ? 2 : 7;
     for (let i = 0; i < dustCount; i += 1) {
       this.particles.push({
@@ -250,6 +329,87 @@ export class Renderer {
     this.finishAge = 0;
     this.burst(at, "#f2c14e", 26);
     this.burst(at, "#2a9d8f", 14);
+  }
+
+  setRiderState(state: MascotState): void {
+    this.riderState = state;
+  }
+
+  onStar(): void {
+    this.starPoseUntil = this.ambientSeconds + 0.7;
+    if (!this.reducedMotion) {
+      this.suspension = kickSpring(this.suspension, -3.2);
+    }
+  }
+
+  riderBubbleAnchor(): { x: number; y: number } {
+    return this.bubbleAnchor;
+  }
+
+  // Sad/celebrate poses and Matter.js are not needed for first
+  // paint: load them once the ready screen is up.
+  private lazyLoadExtras(): void {
+    const load = (): void => {
+      void import("../assets/rider-sad.webp").then((module) => {
+        const image = new Image();
+        image.src = module.default;
+        this.sprites.set("sad", image);
+      }).catch(() => undefined);
+      void import("../assets/rider-celebrate.webp").then((module) => {
+        const image = new Image();
+        image.src = module.default;
+        this.sprites.set("celebrate", image);
+      }).catch(() => undefined);
+      void this.loadMatter();
+    };
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (
+        callback: () => void, options?: { timeout: number },
+      ) => void;
+    };
+    if (idleWindow.requestIdleCallback) {
+      idleWindow.requestIdleCallback(load, { timeout: 2500 });
+    } else {
+      window.setTimeout(load, 600);
+    }
+  }
+
+  private matterFactory: ((
+    x: number, y: number, vx: number, vy: number,
+    angularVelocity: number,
+  ) => FallBody) | null = null;
+
+  private async loadMatter(): Promise<void> {
+    if (this.matterLoading || this.matterFactory) return;
+    this.matterLoading = true;
+    try {
+      const Matter = (await import("matter-js")).default;
+      this.matterFactory = (x, y, vx, vy, angularVelocity) => {
+        const engine = Matter.Engine.create();
+        engine.gravity.y = 1.6;
+        const body = Matter.Bodies.rectangle(x, y, 64, 84, {
+          frictionAir: 0.012,
+        });
+        Matter.Body.setVelocity(body, { x: vx / 60, y: vy / 60 });
+        Matter.Body.setAngularVelocity(body, angularVelocity / 60);
+        Matter.Composite.add(engine.world, body);
+        return {
+          get x() { return body.position.x; },
+          get y() { return body.position.y; },
+          get angle() { return body.angle; },
+          step: (dtSeconds: number) => {
+            Matter.Engine.update(
+              engine, Math.min(dtSeconds, 1 / 30) * 1000);
+          },
+        };
+      };
+    } catch {
+      // Fall falls back to the spring integrator below; the game
+      // must never break because a lazy chunk failed.
+      this.matterFactory = null;
+    } finally {
+      this.matterLoading = false;
+    }
   }
 
   private headingScreenDir(heading: Heading): { x: number; y: number } {
@@ -342,47 +502,65 @@ export class Renderer {
     this.easePalette(snapshot.difficultyLevel, dt);
     this.bank.x *= Math.exp(-stepDt / 0.055);
     this.bank.y *= Math.exp(-stepDt / 0.055);
-    this.tilt *= Math.exp(-stepDt / 0.09);
     this.kick.x *= Math.exp(-stepDt / 0.14);
     this.kick.y *= Math.exp(-stepDt / 0.14);
-    this.squashAge += stepDt;
     this.finishAge += stepDt;
-    this.advanceBallRoll(snapshot, stepDt);
+    if (!this.reducedMotion && stepDt > 0) {
+      this.lean = stepSpring(this.lean, 0, 70, 9, stepDt);
+      this.suspension = stepSpring(
+        this.suspension, 0, 110, 10, stepDt);
+      this.squash = stepSpring(this.squash, 0, 130, 11, stepDt);
+    }
+    this.advanceRider(snapshot, stepDt);
     const ctx = this.context;
     this.drawBackground(ctx);
     this.drawTrack(ctx, snapshot);
     this.drawSeam(ctx, snapshot);
     this.drawRings(ctx, stepDt);
-    this.drawBall(ctx, snapshot, stepDt);
+    this.drawRider(ctx, snapshot, stepDt);
+    // Flag above the rider: pole/triangle/ring must never be
+    // hidden behind the bear on the death screen (reviewer P0).
+    this.drawFallFlag(ctx, snapshot);
     this.drawParticles(ctx, stepDt);
     this.drawFloaters(ctx, stepDt);
     this.drawLanternDark(ctx, snapshot);
   }
 
-  private advanceBallRoll(snapshot: GameSnapshot, dt: number): void {
-    if (this.lastBall && dt > 0
-      && (snapshot.phase === "playing" || snapshot.phase === "falling")) {
+  private advanceRider(snapshot: GameSnapshot, dt: number): void {
+    if (this.lastBall && dt > 0 && snapshot.phase === "playing") {
       const displacement = {
         u: snapshot.ball.u - this.lastBall.u,
         v: snapshot.ball.v - this.lastBall.v,
       };
       const distance = Math.hypot(displacement.u, displacement.v);
       if (distance > 0.0001 && distance < 1) {
-        const width = snapshot.track.segments[
-          snapshot.segmentIndex]?.width ?? 1.15;
-        const radiusTiles = BALL_RADIUS_TILES
-          * clamp(width - 0.15, 0.67, 1) * 1.32;
-        this.roll = advanceRoll(
-          this.roll, displacement, radiusTiles,
-          Math.max(snapshot.speed, distance / Math.max(dt, 0.001)));
+        this.wheelAngle += wheelAngleDelta(
+          snapshot.heading, distance, 0.13);
       }
     }
     this.lastBall = { ...snapshot.ball };
+    // Pose selection with a short crossfade, never a pop.
+    const wanted: RiderPose = snapshot.phase === "gameover"
+      || snapshot.phase === "falling"
+      ? (this.riderState === "sad" ? "sad" : "ride")
+      : this.riderState === "celebrate"
+        || this.ambientSeconds < this.starPoseUntil
+        ? "celebrate"
+        : "ride";
+    if (wanted !== this.pose && this.sprites.has(wanted)) {
+      this.previousPose = this.pose;
+      this.pose = wanted;
+      this.poseBlend = 0;
+    }
+    if (this.poseBlend < 1 && dt > 0) {
+      this.poseBlend = Math.min(1, this.poseBlend + dt / 0.16);
+    }
   }
-
   private drawBackground(ctx: CanvasRenderingContext2D): void {
     const gradient = ctx.createLinearGradient(0, 0, 0, this.height);
     gradient.addColorStop(0, css(this.palette.paperFar));
+    gradient.addColorStop(0.55, css(mixColor(
+      this.palette.paperFar, this.palette.paper, 0.55)));
     gradient.addColorStop(1, css(this.palette.paper));
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, this.width, this.height);
@@ -403,9 +581,9 @@ export class Renderer {
     // fractions of camera travel. They fill the desktop void and
     // give motion a reference without a dot grid.
     const layers = [
-      { horizon: 0.58, amp: 26, color: this.palette.ridgeFar, alpha: 0.1, drift: 0.02, seed: 1.7 },
-      { horizon: 0.7, amp: 34, color: this.palette.ridgeFar, alpha: 0.13, drift: 0.05, seed: 4.1 },
-      { horizon: 0.84, amp: 42, color: this.palette.ridgeNear, alpha: 0.16, drift: 0.09, seed: 8.3 },
+      { horizon: 0.5, amp: 30, color: this.palette.ridgeFar, alpha: 0.32, drift: 0.02, seed: 1.7 },
+      { horizon: 0.64, amp: 38, color: this.palette.ridgeFar, alpha: 0.42, drift: 0.05, seed: 4.1 },
+      { horizon: 0.8, amp: 46, color: this.palette.ridgeNear, alpha: 0.5, drift: 0.09, seed: 8.3 },
     ];
     for (const layer of layers) {
       const offset = this.camera.x * layer.drift
@@ -514,7 +692,6 @@ export class Renderer {
       this.drawGlyph(ctx, snapshot, segments[i]!);
     }
     this.drawFinishArch(ctx, snapshot);
-    this.drawFallFlag(ctx, snapshot);
   }
 
   // True union boundary chains. Lane sign pattern per segment
@@ -745,12 +922,12 @@ export class Renderer {
       }
       if (phase === "shadow") {
       ctx.save();
-      ctx.translate(0, depth + 14);
+      ctx.translate(0, depth + 4);
       this.pathPolygon(ctx, polygon);
-      ctx.shadowColor = "rgba(24,16,10,0.18)";
-      ctx.shadowBlur = 24;
+      ctx.shadowColor = "rgba(24,16,10,0.1)";
+      ctx.shadowBlur = 18;
       ctx.shadowOffsetY = 4;
-      ctx.fillStyle = "rgba(24,16,10,0.16)";
+      ctx.fillStyle = "rgba(24,16,10,0.07)";
       ctx.fill();
       ctx.restore();
       continue;
@@ -903,6 +1080,7 @@ export class Renderer {
         ? 0
         : Math.sin(this.ambientSeconds * 3.2 + star.id) * 2.5;
       const p = this.mark(segment, star.along, star.lane);
+      if (p.y < 96) continue;
       const lift = this.scale * 0.2;
       // Ground shadow so the star sits in the world.
       ctx.beginPath();
@@ -953,11 +1131,11 @@ export class Renderer {
     const entry = this.mark(segment, Math.max(0.75, segment.length / 2), 0);
     const x = entry.x;
     const y = entry.y - this.scale * 0.3 + bob;
-    if (y < -30 || y > this.height + 30) return;
+    if (y < 104 || y > this.height + 30) return;
     ctx.save();
     ctx.translate(x, y);
     ctx.beginPath();
-    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.arc(0, 0, 12, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(38,34,31,0.92)";
     ctx.fill();
     ctx.strokeStyle = "rgba(250,246,238,0.95)";
@@ -1049,6 +1227,28 @@ export class Renderer {
     ctx: CanvasRenderingContext2D,
     snapshot: GameSnapshot,
   ): void {
+    // Own death: one flag planted on the missed corner centre,
+    // never floating at the raw exit point past the ribbon tip.
+    if ((snapshot.phase === "falling"
+      || snapshot.phase === "gameover") && snapshot.fallAt) {
+      const segment = snapshot.track.segments[snapshot.segmentIndex];
+      let base = this.project(snapshot.fallAt);
+      if (segment) {
+        const frame = framePosition(segment, snapshot.fallAt);
+        if (frame.along > segment.length - segment.width / 2) {
+          base = this.mark(segment, segment.length, 0);
+        }
+      }
+      ctx.beginPath();
+      ctx.arc(base.x, base.y, 11, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,240,196,0.9)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      this.flagScreen = { x: base.x, y: base.y };
+      this.drawFlag(ctx, base.x, base.y, css(this.palette.accent));
+      return;
+    }
+    // Challenge links: flag where the challenger fell.
     if (snapshot.fallTurnFlag === null || snapshot.fallTurnFlag < 1) return;
     const segment = snapshot.track.segments[snapshot.fallTurnFlag - 1];
     if (!segment) return;
@@ -1062,7 +1262,7 @@ export class Renderer {
     y: number,
     color: string,
   ): void {
-    const poleTop = y - this.scale * 0.85;
+    const poleTop = y - this.scale * 1.1;
     ctx.strokeStyle = css(this.palette.ink);
     ctx.lineWidth = 3;
     ctx.lineCap = "round";
@@ -1079,13 +1279,19 @@ export class Renderer {
     ctx.fill();
   }
 
-  // Scorch seam along the travelled contact path: glowing, at
-  // most 3px, alpha capped, cooling behind the ball (faster past
-  // level 50), flaring at Perfect knots, never ahead of the ball
-  // and never over the edge rails' job of telling the truth.
+  // Tyre track along the travelled path: short, faint, ends
+  // behind the scooter, and fades out completely once the
+  // rider falls. In v2 it stayed drawn to the stopped ball and
+  // read as a ruler tethering it to the fall flag (Ganesh
+  // screenshot, 2026-12-28).
   private drawSeam(ctx: CanvasRenderingContext2D, snapshot: GameSnapshot): void {
     const path = snapshot.path;
-    if (path.length < 2 || snapshot.phase === "ready") return;
+    if (path.length < 2 || snapshot.phase === "ready"
+      || snapshot.phase === "gameover") return;
+    const seamAlpha = snapshot.phase === "falling"
+      ? Math.max(0, 1 - snapshot.fallSeconds / 0.3)
+      : 1;
+    if (seamAlpha <= 0) return;
     const behind = distancesBehind(path);
     const fadeTiles = snapshot.difficultyLevel > 50 ? 7 : 13;
     ctx.save();
@@ -1097,7 +1303,7 @@ export class Renderer {
     ctx.beginPath();
     started = false;
     for (let i = 0; i < path.length; i += 1) {
-      if (behind[i]! > 1.1) { started = false; continue; }
+      if (behind[i]! > 0.85 || behind[i]! < 0.22) { started = false; continue; }
       const point = this.project(path[i]!);
       if (!started) {
         ctx.moveTo(point.x, point.y);
@@ -1106,9 +1312,9 @@ export class Renderer {
         ctx.lineTo(point.x, point.y);
       }
     }
-    ctx.strokeStyle = "rgba(255,243,196,0.6)";
-    ctx.lineWidth = 2;
-    ctx.shadowColor = "rgba(242,193,78,0.55)";
+    ctx.strokeStyle = `rgba(18,12,8,${0.34 * seamAlpha})`;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = `rgba(0,0,0,${0.25 * seamAlpha})`;
     ctx.shadowBlur = 5;
     ctx.stroke();
     ctx.shadowBlur = 0;
@@ -1148,7 +1354,7 @@ export class Renderer {
     });
   }
 
-  private drawBall(
+  private drawRider(
     ctx: CanvasRenderingContext2D,
     snapshot: GameSnapshot,
     dt: number,
@@ -1156,23 +1362,15 @@ export class Renderer {
     const ground = this.project(snapshot.ball);
     const ribbonWidth = snapshot.track.segments[
       snapshot.segmentIndex]?.width ?? 1.15;
-    const radius = BALL_RADIUS_TILES * this.scale
-      * clamp(ribbonWidth - 0.15, 0.67, 1) * 1.32;
+    const widthFactor = clamp(ribbonWidth - 0.1, 0.72, 1.05);
+    // Sprite width in px: the scooter spans about 1.55 tiles
+    // along the heading, scaled down on narrow ribbon so the
+    // edges stay judgeable.
+    const spriteWidth = this.scale * 1.3 * widthFactor;
     const falling = snapshot.phase === "falling"
       || snapshot.phase === "gameover";
-    const fallT = snapshot.fallSeconds;
-    // Tip for about 80ms, then gravity. Horizontal velocity is
-    // retained by the controller; the shadow stays at the exit.
-    const drop = falling && fallT > 0.08
-      ? 0.5 * 17 * (fallT - 0.08) ** 2 * this.scale
-      : 0;
-    const shrink = falling ? 1 - snapshot.fallProgress * 0.18 : 1;
-    const alpha = falling ? 1 - snapshot.fallProgress * 0.25 : 1;
-    const bob = snapshot.phase === "ready" && !this.reducedMotion
-      ? Math.sin(this.ambientSeconds * 2.4) * 3
-      : 0;
 
-    // Contact dust while rolling.
+    // Contact dust while riding.
     if (snapshot.phase === "playing" && dt > 0) {
       this.dustTimer -= dt;
       if (this.dustTimer <= 0) {
@@ -1196,172 +1394,198 @@ export class Renderer {
       }
     }
 
-    // Shadow at the true position (exit point while falling):
-    // dark core plus soft outer, offset from the light, tightening
-    // just after a turn.
+    // Shadow under the scooter at the true position. While
+    // falling it stays at the exit point and fades as the rider
+    // drops away, so the exit stays legible.
     const shadowGround = falling && snapshot.fallAt
       ? this.project(snapshot.fallAt)
       : ground;
-    const squashPulse = this.squashAmount();
-    const tighten = 1 - 0.16 * Math.abs(squashPulse);
     const shadowAlpha = falling
-      ? 0.38 * (1 - snapshot.fallProgress * 0.75)
-      : 0.38;
-    ctx.beginPath();
-    ctx.ellipse(
-      shadowGround.x + radius * 0.2, shadowGround.y + radius * 0.36,
-      radius * 1.18 * tighten * shrink,
-      radius * 0.44 * tighten * shrink, 0, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(20,14,8,${shadowAlpha * 0.55})`;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(
-      shadowGround.x + radius * 0.12, shadowGround.y + radius * 0.32,
-      radius * 0.62 * tighten * shrink,
-      radius * 0.3 * tighten * shrink, 0, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(20,14,8,${shadowAlpha})`;
-    ctx.fill();
-
-    if (falling && snapshot.fallAt) {
-      // Amber flag at the exit point, not a red X.
-      const exit = this.project(snapshot.fallAt);
-      ctx.beginPath();
-      ctx.arc(exit.x, exit.y, 13, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255,240,196,0.85)";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      this.drawFlag(ctx, exit.x, exit.y, "#e8930c");
+      ? 0.34 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)
+      : 0.34;
+    if (shadowAlpha > 0.01) {
+      const dir = this.headingScreenDir(snapshot.heading);
+      ctx.fillStyle = `rgba(20,14,8,${shadowAlpha})`;
+      for (const along of [-0.3, 0.3]) {
+        ctx.beginPath();
+        ctx.ellipse(
+          shadowGround.x + dir.x * spriteWidth * along,
+          shadowGround.y + dir.y * spriteWidth * along
+            + spriteWidth * 0.05,
+          spriteWidth * 0.17, spriteWidth * 0.07,
+          snapshot.heading === "u" ? -0.5 : 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (!falling) {
+        ctx.beginPath();
+        ctx.arc(ground.x, ground.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,240,196,0.95)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(42,33,24,0.8)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
     }
 
-    const bankScale = snapshot.grazing || falling ? 0 : 1;
-    const centreX = ground.x + this.bank.x * bankScale;
-    const centreY = ground.y - radius * 0.72 + drop + bob
-      + this.bank.y * bankScale;
+    // Single fall flag, planted by drawFallFlag on the missed
+    // corner. A second flag at the raw exit point floated in
+    // the void past the ribbon tip (reviewer P0).
 
-    // Ready tap ring around the ember.
+    // Ready tap ring under the scooter.
     if (snapshot.phase === "ready") {
       const phase = this.reducedMotion
         ? 0.35
         : (this.ambientSeconds % 1.6) / 1.6;
       ctx.beginPath();
-      ctx.ellipse(centreX, ground.y, radius * (1.25 + phase * 1.1),
-        radius * (0.55 + phase * 0.5), 0, 0, Math.PI * 2);
+      ctx.ellipse(ground.x, ground.y + 4,
+        spriteWidth * (0.34 + phase * 0.22),
+        spriteWidth * (0.13 + phase * 0.09), 0, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(232,147,12,${0.55 * (1 - phase)})`;
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
 
-    // Short motion smear behind the ball, replacing the old
-    // dotted trail; the seam carries the longer history.
-    if (snapshot.phase === "playing") {
-      const dir = this.headingScreenDir(snapshot.heading);
-      const tailX = centreX - dir.x * radius * 2.1;
-      const tailY = centreY - dir.y * radius * 2.1;
-      const smear = ctx.createLinearGradient(tailX, tailY, centreX, centreY);
-      smear.addColorStop(0, "rgba(242,193,78,0)");
-      smear.addColorStop(1, "rgba(242,193,78,0.22)");
-      ctx.beginPath();
-      ctx.moveTo(tailX, tailY);
-      ctx.lineTo(centreX, centreY);
-      ctx.strokeStyle = smear;
-      ctx.lineWidth = radius * 0.95;
-      ctx.lineCap = "round";
-      ctx.stroke();
+    // Rider centre: physics position is the contact patch.
+    // Falling is a Matter.js rigid body seeded at the exit with
+    // the heading velocity plus an outward push, so the rider
+    // clearly leaves the ribbon into the void and tumbles; if
+    // Matter has not lazy-loaded yet, a spring/gravity fallback
+    // with the same trajectory shape is used.
+    let centreX = ground.x + this.bank.x;
+    let centreY = ground.y + this.bank.y;
+    let fallAngle = 0;
+    let fallAlpha = 1;
+    if (falling && snapshot.fallAt) {
+      const exit = this.project(snapshot.fallAt);
+      if (!this.fallStarted) {
+        this.fallStarted = true;
+        const dir = this.headingScreenDir(snapshot.heading);
+        const outward = snapshot.heading === "u"
+          ? { x: ISO_Y * snapshot.fallSide, y: ISO_X * snapshot.fallSide }
+          : { x: ISO_Y * snapshot.fallSide, y: -ISO_X * snapshot.fallSide };
+        const vx = dir.x * this.scale * 1.9 + outward.x * 62;
+        const vy = dir.y * this.scale * 1.9 + outward.y * 62 - 18;
+        const spin = (snapshot.heading === "u" ? 1 : -1) * 2.4;
+        this.fallBody = this.matterFactory
+          ? this.matterFactory(exit.x, exit.y, vx, vy, spin)
+          : null;
+        this.fallFallback = {
+          x: exit.x, y: exit.y, vx, vy, angle: 0, spin,
+        };
+      }
+      if (this.fallBody) {
+        if (dt > 0 && snapshot.phase === "falling") {
+          this.fallBody.step(dt);
+        } else if (dt > 0 && snapshot.fallSeconds < 0.9) {
+          this.fallBody.step(dt);
+        }
+        centreX = this.fallBody.x;
+        centreY = this.fallBody.y;
+        fallAngle = clamp(this.fallBody.angle, -0.9, 0.9);
+      } else if (this.fallFallback) {
+        const body = this.fallFallback;
+        if (dt > 0 && snapshot.fallSeconds < 0.9) {
+          body.vy += 1500 * dt;
+          body.x += body.vx * dt;
+          body.y += body.vy * dt;
+          body.angle += body.spin * dt;
+        }
+        centreX = body.x;
+        centreY = body.y;
+        fallAngle = clamp(body.angle, -0.9, 0.9);
+      }
+      // Settle: after the drop the sad rider rests in the void
+      // below the edge instead of falling forever.
+      const maxDrop = spriteWidth * 1.4;
+      if (centreY > exit.y + maxDrop) centreY = exit.y + maxDrop;
+      fallAlpha = snapshot.phase === "gameover" ? 0.96 : 1;
+    } else {
+      this.fallStarted = false;
+      this.fallBody = null;
+      this.fallFallback = null;
     }
 
-    // Contact glow, stronger while grazing.
-    if (snapshot.phase === "playing") {
-      ctx.beginPath();
-      ctx.ellipse(ground.x, ground.y + radius * 0.18,
-        radius * 1.05, radius * 0.42, 0, 0, Math.PI * 2);
-      ctx.fillStyle = snapshot.grazing
-        ? "rgba(255,233,168,0.4)"
-        : "rgba(242,193,78,0.18)";
-      ctx.fill();
+    const bob = this.reducedMotion ? 0
+      : snapshot.phase === "ready"
+        ? Math.sin(this.ambientSeconds * 2.2) * 2.5
+        : snapshot.phase === "playing"
+          ? Math.sin(this.ambientSeconds * 9) * 1.1
+            + this.suspension.value * 3
+          : 0;
+    const leanAngle = this.reducedMotion ? 0
+      : clamp(this.lean.value, -0.3, 0.3);
+    const squashScale = this.reducedMotion ? 1
+      : 1 + clamp(this.squash.value, -0.5, 0.5) * 0.03;
+    const mirror = (this.pose === "ride" ? -1 : 1)
+      * (snapshot.heading === "v" ? -1 : 1);
+
+    const drawPose = (pose: RiderPose, alpha: number): void => {
+      const image = this.sprites.get(pose);
+      if (!image || !image.complete || image.naturalWidth === 0) {
+        return;
+      }
+      const meta = RIDER_POSES[pose];
+      const width = spriteWidth;
+      const height = width * meta.aspect;
+      ctx.save();
+      ctx.globalAlpha = alpha * fallAlpha;
+      ctx.translate(centreX, centreY + bob);
+      ctx.rotate(fallAngle + leanAngle);
+      ctx.scale(mirror * squashScale, 2 - squashScale);
+      ctx.rotate(meta.alignRadians);
+      ctx.drawImage(
+        image,
+        -meta.anchorX * width,
+        -meta.anchorY * height,
+        width,
+        height,
+      );
+      // Wheel spin cue: rotating spokes over both hubs, angle
+      // matched to ground speed with the correct sign per
+      // heading (systems/rider.ts, unit-tested).
+      if (snapshot.phase === "playing" && !this.reducedMotion) {
+        for (const hub of [meta.frontHub, meta.rearHub]) {
+          const hx = (hub[0] - meta.anchorX) * width;
+          const hy = (hub[1] - meta.anchorY) * height;
+          const wheelRadius = width * 0.085;
+          ctx.save();
+          ctx.translate(hx, hy);
+          ctx.rotate(this.wheelAngle * mirror);
+          ctx.strokeStyle = "rgba(240,240,235,0.5)";
+          ctx.lineWidth = 1.6;
+          for (let spoke = 0; spoke < 3; spoke += 1) {
+            const angle = (spoke / 3) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(
+              Math.cos(angle) * wheelRadius,
+              Math.sin(angle) * wheelRadius);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    };
+
+    // No pose crossfade: blending two different bear poses read
+    // as a translucent duplicate bear (reviewer P0). Pose swaps
+    // are instant; springs carry the motion.
+    drawPose(this.pose, 1);
+
+    // Speech bubble anchor: above the bear's head, clamped by
+    // the HUD so it never leaves the screen.
+    let bubbleX = centreX;
+    if (falling && this.flagScreen
+      && Math.abs(this.flagScreen.x - centreX) < 190) {
+      bubbleX = centreX
+        + (centreX <= this.flagScreen.x ? -105 : 105);
     }
-
-    const headingAngle = Math.atan2(
-      this.headingScreenDir(snapshot.heading).y,
-      this.headingScreenDir(snapshot.heading).x);
-    const stretch = snapshot.phase === "playing"
-      ? 0.01 + clamp((snapshot.speed - 2.6) / 1.9, 0, 1) * 0.03
-      : 0;
-    const squashScale = this.reducedMotion ? 0.5 : 1;
-    const along = (1 + stretch + squashPulse * squashScale) * shrink;
-    const across = (1 / (1 + stretch + squashPulse * squashScale))
-      * shrink;
-    const coyoteTip = snapshot.coyoteProgress * 0.38
-      * (snapshot.fallSide >= 0 ? 1 : -1);
-    const fallTip = falling
-      ? clamp(fallT / 0.08, 0, 1) * 0.3
-        * (snapshot.fallSide >= 0 ? 1 : -1)
-      : 0;
-
-    ctx.save();
-    ctx.translate(centreX, centreY);
-    ctx.rotate(this.tilt * 0.5 + coyoteTip + fallTip);
-    ctx.rotate(headingAngle);
-    ctx.scale(along, across);
-    ctx.rotate(-headingAngle);
-
-    // Sphere body.
-    const gradient = ctx.createRadialGradient(
-      -radius * 0.35, -radius * 0.4, radius * 0.15,
-      0, 0, radius * 1.15);
-    gradient.addColorStop(0, css(this.palette.ballHot, alpha));
-    gradient.addColorStop(0.55, css(this.palette.ball, alpha));
-    gradient.addColorStop(1, css(this.palette.accent, alpha));
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.fillStyle = gradient;
-    ctx.fill();
-    ctx.clip();
-
-    // Rolling crust: spots and the molten seam, projected
-    // orthographically, far side faded out.
-    for (const spot of CRUST_SPOTS) {
-      const projected = projectSurfacePoint(this.roll, spot.at);
-      if (projected.depth < -0.15) continue;
-      const fade = clamp((projected.depth + 0.15) / 0.5, 0, 1);
-      const spotRadius = radius * spot.radius
-        * (0.55 + 0.45 * Math.max(0, projected.depth));
-      ctx.beginPath();
-      ctx.ellipse(
-        projected.x * radius, projected.y * radius,
-        spotRadius * Math.max(0.3, projected.depth + 0.35),
-        spotRadius, 0, 0, Math.PI * 2);
-      ctx.fillStyle = spot.pale
-        ? `rgba(255,244,214,${0.75 * fade * alpha})`
-        : `rgba(74,36,12,${0.62 * fade * alpha})`;
-      ctx.fill();
-    }
-    // Terminator crescent opposite the fixed highlight.
-    const terminator = ctx.createRadialGradient(
-      -radius * 0.42, -radius * 0.48, radius * 0.25,
-      0, 0, radius * 1.08);
-    terminator.addColorStop(0, "rgba(40,16,4,0)");
-    terminator.addColorStop(0.62, "rgba(40,16,4,0)");
-    terminator.addColorStop(1, `rgba(40,16,4,${0.42 * alpha})`);
-    ctx.fillStyle = terminator;
-    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
-
-    // Fixed highlight: the light does not roll with the ball.
-    ctx.beginPath();
-    ctx.arc(-radius * 0.34, -radius * 0.38, radius * 0.19,
-      0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255,255,255,${0.8 * alpha})`;
-    ctx.fill();
-    ctx.restore();
+    this.bubbleAnchor = {
+      x: bubbleX,
+      y: centreY + bob - spriteWidth * 1.02,
+    };
   }
-
-  // Volume-preserving squash pulse: 1.08 along the heading at the
-  // turn, spring recovery about 140ms, overshoot under 2%.
-  private squashAmount(): number {
-    if (this.squashAge > 0.45) return 0;
-    return 0.08 * Math.exp(-this.squashAge / 0.05)
-      * Math.cos(this.squashAge * 45);
-  }
-
   private drawParticles(ctx: CanvasRenderingContext2D, dt: number): void {
     this.particles = this.particles.filter((particle) => {
       particle.life += dt;

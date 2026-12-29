@@ -1,0 +1,1536 @@
+// Three.js 3D renderer (Ganesh steer 2026-12-28: "3d UI. with
+// animated backgrounds"). True extruded ribbon geometry with
+// clean solid corner joins, soft shadows, fog, animated biome
+// backgrounds (drifting clouds, mountain ring, floating pollen,
+// sun glow), and the realistic plush rider as a shaded billboard
+// with lean/suspension springs and a rigid-body fall tumble.
+// Gameplay core is untouched: this reads the same snapshot as
+// the Canvas renderer, which remains the WebGL-failure fallback.
+// Lazy-loaded after first paint; see plan/FRAMEWORK.md.
+
+import * as THREE from "three";
+import { paletteForLevel, type Palette } from "../config";
+import type {
+  Heading, ModifierId, Segment, TurnTier, Vec,
+} from "../core";
+import { clamp, lerp } from "../core";
+import type { GameSnapshot } from "../game";
+import {
+  createSpring, framePosition, kickSpring, leanTargetForHeading,
+  isSkidTurn, segmentPoint, slidingOffset, stepSpring,
+  supportZones,
+  type Spring,
+} from "../systems";
+import type { MascotState } from "../ui/mascot";
+import riderRideUrl from "../assets/rider-ride.webp";
+import riderSadUrl from "../assets/rider-sad.webp";
+import riderCelebrateUrl from "../assets/rider-celebrate.webp";
+
+type RiderPose = "ride" | "sad" | "celebrate";
+
+const GLYPH_COLORS: Record<ModifierId, string> = {
+  sparks: "#e8b34b", narrow: "#e06a4a", slick: "#5b9bd5",
+  tempo: "#f0a832", crumbling: "#c49a6c", wind: "#cfe8f2",
+  fork: "#d98a3d", sliding: "#2a9d8f", portal: "#9a8fe0",
+  lantern: "#f2d06b",
+};
+const GLYPH_CHARS: Record<ModifierId, string> = {
+  sparks: "★", narrow: "><", slick: "≈", tempo: "»",
+  crumbling: "✕", wind: "≋", fork: "Y", sliding: "⇄",
+  portal: "◎", lantern: "☾",
+};
+const RIBBON_DEPTH = 0.34;
+const RIDER_WIDTH = 1.08;
+const RIDER_HEIGHT = RIDER_WIDTH * (420 / 412);
+
+function world(point: Vec, y = 0): THREE.Vector3 {
+  return new THREE.Vector3(point.u, y, -point.v);
+}
+
+function canvasTexture(
+  size: number,
+  draw: (ctx: CanvasRenderingContext2D) => void,
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  draw(ctx);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+interface Particle {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  life: number;
+  maxLife: number;
+  size: number;
+}
+
+export class ThreeRenderer {
+  readonly canvas: HTMLCanvasElement;
+  ready = false;
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera: THREE.PerspectiveCamera;
+  private width = 0;
+  private height = 0;
+  private reducedMotion: boolean;
+  private ambientSeconds = 0;
+  private palette: Palette = paletteForLevel(1);
+  private colors = new Map<keyof Palette, THREE.Color>();
+  private targetColors = new Map<keyof Palette, THREE.Color>();
+
+  private hemi = new THREE.HemisphereLight(0xffffff, 0x8a6a4a, 1.05);
+  private sun = new THREE.DirectionalLight(0xfff2dd, 2.1);
+  private riderLight = new THREE.PointLight(0xffd98a, 0, 10, 1.6);
+  private skyMat: THREE.ShaderMaterial;
+  private groundMat = new THREE.MeshStandardMaterial({
+    color: 0xe8b98a, roughness: 1,
+  });
+  private ground: THREE.Mesh;
+  private backdrop = new THREE.Group();
+  private clouds: THREE.Sprite[] = [];
+  private mountains: THREE.Mesh[] = [];
+  private oceanMat: THREE.ShaderMaterial | null = null;
+  private waterfallMats: THREE.MeshBasicMaterial[] = [];
+  private cliffMat = new THREE.MeshStandardMaterial({
+    color: 0x9a6a4a, roughness: 1, flatShading: true,
+    envMapIntensity: 0.35,
+  });
+  private grassMat = new THREE.MeshStandardMaterial({
+    color: 0x5da85c, roughness: 0.9, envMapIntensity: 0.4,
+  });
+  private treeMat = new THREE.MeshStandardMaterial({
+    color: 0x3e7d44, roughness: 0.9, flatShading: true,
+    envMapIntensity: 0.4,
+  });
+  private mountainMat = new THREE.MeshStandardMaterial({
+    color: 0xd99a68, roughness: 1, flatShading: true,
+  });
+  private pollen: THREE.Points;
+  private pollenBase: Float32Array;
+  private sunSprite: THREE.Sprite;
+
+  private topMat = new THREE.MeshStandardMaterial({
+    color: 0x9aa0a8, roughness: 0.36, metalness: 0.1,
+    envMapIntensity: 1.05,
+  });
+  private sideMat = new THREE.MeshStandardMaterial({
+    color: 0xc65a35, roughness: 0.95,
+  });
+  // Yellow painted curbs: the road edge, worn paint.
+  private railMat = new THREE.MeshStandardMaterial({
+    color: 0xf5c518, roughness: 0.38, metalness: 0.05,
+    emissive: 0xf5c518, emissiveIntensity: 0.12,
+    envMapIntensity: 0.8,
+  });
+  private trackGroup = new THREE.Group();
+  private trackKey = "";
+  private starMeshes: Array<{
+    mesh: THREE.Mesh; segment: Segment; along: number;
+    lane: number; corner: boolean; id: number;
+  }> = [];
+  private glyphMeshes: THREE.Sprite[] = [];
+  private flagGroup = new THREE.Group();
+  private finishGroup = new THREE.Group();
+
+  private rider: THREE.Mesh;
+  private riderMat: THREE.MeshBasicMaterial;
+  private poseTextures = new Map<RiderPose, THREE.Texture>();
+  private pose: RiderPose = "ride";
+  private riderState: MascotState = "encourage";
+  private starPoseUntil = 0;
+  private lean: Spring = createSpring(0);
+  private suspension: Spring = createSpring(0);
+  private squash: Spring = createSpring(0);
+  private bank = new THREE.Vector3();
+  private shadowBlob: THREE.Mesh;
+  private judgedDot: THREE.Mesh;
+  private bubbleAnchor = { x: 0, y: 0 };
+  private flagScreen: { x: number; y: number } | null = null;
+  private flagKey = "";
+  private finishKey = "";
+
+  private camTarget = new THREE.Vector3();
+  private camReady = false;
+  private particles: Particle[] = [];
+  private particlePoints: THREE.Points;
+  private particleGeo = new THREE.BufferGeometry();
+  private rings: Array<{
+    mesh: THREE.Mesh; age: number; tier: TurnTier;
+  }> = [];
+  private floaters: Array<{
+    sprite: THREE.Sprite; life: number;
+  }> = [];
+  private fallState: {
+    pos: THREE.Vector3; vel: THREE.Vector3;
+    angle: number; spin: number;
+  } | null = null;
+  private dustTimer = 0;
+  private tilt: Spring = createSpring(-0.44);
+  private skidMarks: Array<{
+    mesh: THREE.Mesh; life: number;
+  }> = [];
+  private smoke: Array<{
+    sprite: THREE.Sprite; life: number; vel: THREE.Vector3;
+  }> = [];
+  private smokeTexture: THREE.Texture | null = null;
+  private finishAge = Infinity;
+
+  constructor(private host: HTMLElement) {
+    this.reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)").matches;
+    this.canvas = document.createElement("canvas");
+    this.canvas.style.position = "absolute";
+    this.canvas.style.inset = "0";
+    this.canvas.style.display = "none";
+    this.canvas.setAttribute("aria-hidden", "true");
+    host.appendChild(this.canvas);
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas, antialias: true, alpha: false,
+      powerPreference: "high-performance",
+    });
+    const weak = (navigator.hardwareConcurrency || 8) <= 4;
+    this.renderer.setPixelRatio(Math.min(
+      window.devicePixelRatio || 1, weak ? 1.5 : 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 240);
+
+    for (const key of (Object.keys(this.palette) as
+      Array<keyof Palette>)) {
+      this.colors.set(key, new THREE.Color(this.palette[key]));
+      this.targetColors.set(key,
+        new THREE.Color(this.palette[key]));
+    }
+    this.scene.fog = new THREE.Fog(0xf7d9b0, 24, 95);
+    const asphalt = canvasTexture(256, (ctx) => {
+      ctx.fillStyle = "#3b4048";
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 5200; i += 1) {
+        const shade = 46 + Math.random() * 42;
+        ctx.fillStyle = `rgb(${shade},${shade + 3},${shade + 9})`;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256,
+          1.6, 1.6);
+      }
+      for (let i = 0; i < 26; i += 1) {
+        ctx.fillStyle = "rgba(255,255,255,0.05)";
+        ctx.beginPath();
+        ctx.arc(Math.random() * 256, Math.random() * 256,
+          8 + Math.random() * 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    asphalt.wrapS = THREE.RepeatWrapping;
+    asphalt.wrapT = THREE.RepeatWrapping;
+    this.topMat.map = asphalt;
+
+    // Animated sky dome: living gradient, colours ease per biome.
+    this.skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: {
+        top: { value: new THREE.Color(0xf7d9b0) },
+        bottom: { value: new THREE.Color(0xfdf3df) },
+        time: { value: 0 },
+      },
+      vertexShader: `varying vec3 vPos;
+        void main(){ vPos = position;
+          gl_Position = projectionMatrix * modelViewMatrix
+            * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec3 vPos;
+        uniform vec3 top; uniform vec3 bottom; uniform float time;
+        void main(){
+          float h = clamp(normalize(vPos).y * 2.6 + 0.55, 0.0, 1.0);
+          float shimmer = sin(vPos.x * 0.08 + time * 0.25)
+            * sin(vPos.z * 0.06 - time * 0.18) * 0.02;
+          gl_FragColor = vec4(mix(bottom, top, h) + shimmer, 1.0);
+        }`,
+    });
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(110, 24, 16), this.skyMat);
+    this.backdrop.add(sky);
+
+    // Sky-island world (Ganesh reference 2026-12-28): the road
+    // floats above turquoise ocean, rocky cliff islands with
+    // trees, waterfalls pouring down, clouds between cliffs.
+    // Shadow catcher just under the road for the floating read.
+    this.ground = new THREE.Mesh(
+      new THREE.CircleGeometry(42, 40),
+      new THREE.ShadowMaterial({ opacity: 0.16 }));
+    this.ground.rotation.x = -Math.PI / 2;
+    this.ground.position.y = -2.6;
+    this.ground.receiveShadow = true;
+    this.backdrop.add(this.ground);
+
+    // Ocean far below: animated shimmer + sun glints.
+    this.oceanMat = new THREE.ShaderMaterial({
+      fog: false,
+      uniforms: {
+        time: { value: 0 },
+        deep: { value: new THREE.Color(0x1a7f96) },
+        shallow: { value: new THREE.Color(0x4fd2c8) },
+        sunDir: { value: new THREE.Vector2(0.6, -0.8) },
+      },
+      vertexShader: `varying vec2 vUv;
+        void main(){ vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix
+            * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec2 vUv;
+        uniform float time; uniform vec3 deep;
+        uniform vec3 shallow; uniform vec2 sunDir;
+        float hash(vec2 p){ return fract(sin(dot(p,
+          vec2(127.1, 311.7))) * 43758.5453); }
+        void main(){
+          vec2 p = vUv * 90.0;
+          float wave = sin(p.x * 1.7 + time * 0.9)
+            * sin(p.y * 2.3 - time * 0.7)
+            + sin((p.x + p.y) * 0.8 + time * 0.5);
+          vec3 col = mix(deep, shallow,
+            0.5 + wave * 0.22);
+          float glint = step(0.992,
+            hash(floor(p * 16.0) + floor(time * 2.0)));
+          float sunPath = pow(max(0.0, 1.0 - abs(
+            dot(normalize(vUv - 0.5), sunDir))), 6.0);
+          col += glint * (0.05 + sunPath * 0.3);
+          col += sunPath * 0.18;
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    });
+    const ocean = new THREE.Mesh(
+      new THREE.CircleGeometry(130, 40), this.oceanMat);
+    ocean.rotation.x = -Math.PI / 2;
+    ocean.position.y = -15;
+    this.backdrop.add(ocean);
+
+    // Cliff islands with grass tops, trees and waterfalls.
+    const waterfallTexture = canvasTexture(128, (ctx) => {
+      ctx.clearRect(0, 0, 128, 128);
+      for (let x = 4; x < 128; x += 7) {
+        const grad = ctx.createLinearGradient(x, 0, x + 4, 0);
+        grad.addColorStop(0, "rgba(190,240,255,0)");
+        grad.addColorStop(0.5, "rgba(220,250,255,0.85)");
+        grad.addColorStop(1, "rgba(190,240,255,0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, 0, 4, 128);
+      }
+    });
+    waterfallTexture.wrapS = THREE.RepeatWrapping;
+    waterfallTexture.wrapT = THREE.RepeatWrapping;
+    const islands: Array<[number, number, number, number]> = [
+      // angle, radius, topY, size
+      [-1.35, 30, -5, 7], [-0.95, 38, -7, 9], [-0.5, 27, -4, 6],
+      [-0.12, 40, -8, 10], [0.22, 30, -6, 7], [-1.6, 42, -9, 11],
+      [0.5, 44, -10, 12], [-0.75, 22, -6.5, 5],
+      [0.05, 24, -5.5, 5], [-1.15, 24, -8.5, 6],
+    ];
+    islands.forEach(([angle, radius, topY, size], index) => {
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const cliff = new THREE.Mesh(
+        new THREE.CylinderGeometry(
+          size * 0.62, size * 0.16, size * 1.15, 7),
+        this.cliffMat);
+      cliff.position.set(x, topY - size * 0.57, z);
+      cliff.rotation.y = index * 1.3;
+      this.backdrop.add(cliff);
+      const grass = new THREE.Mesh(
+        new THREE.CylinderGeometry(
+          size * 0.66, size * 0.6, size * 0.14, 7),
+        this.grassMat);
+      grass.position.set(x, topY, z);
+      grass.rotation.y = index * 1.3;
+      this.backdrop.add(grass);
+      const trees = 3 + (index % 4);
+      for (let t = 0; t < trees; t += 1) {
+        const treeAngle = (t / trees) * Math.PI * 2 + index;
+        const treeR = size * (0.18 + (t % 3) * 0.13);
+        const tree = new THREE.Mesh(
+          new THREE.ConeGeometry(
+            size * 0.13, size * 0.42, 6), this.treeMat);
+        tree.position.set(
+          x + Math.cos(treeAngle) * treeR,
+          topY + size * 0.26,
+          z + Math.sin(treeAngle) * treeR);
+        this.backdrop.add(tree);
+      }
+      if (index % 2 === 0) {
+        const fallMat = new THREE.MeshBasicMaterial({
+          map: waterfallTexture.clone(), transparent: true,
+          opacity: 0.88, depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        fallMat.map!.repeat.set(1, 2.2);
+        this.waterfallMats.push(fallMat);
+        const fall = new THREE.Mesh(
+          new THREE.PlaneGeometry(size * 0.5, size * 1.6),
+          fallMat);
+        // Pour from the cliff edge facing the camera (south-west).
+        fall.position.set(
+          x - size * 0.55, topY - size * 0.72, z + size * 0.55);
+        fall.rotation.y = Math.PI / 4;
+        this.backdrop.add(fall);
+      }
+    });
+
+    // Drifting clouds: soft blob sprites.
+    const cloudTexture = canvasTexture(256, (ctx) => {
+      for (const [x, y, r] of [
+        [128, 140, 62], [82, 152, 44], [176, 152, 48],
+        [112, 118, 46], [152, 122, 40],
+      ] as const) {
+        const grad = ctx.createRadialGradient(x, y, 4, x, y, r);
+        grad.addColorStop(0, "rgba(255,255,255,0.85)");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    for (let i = 0; i < 14; i += 1) {
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: cloudTexture, transparent: true,
+          opacity: 0.92, depthWrite: false,
+          fog: false,
+        }));
+      const angle = -1.45 + (i / 13) * 1.7;
+      const radius = 16 + ((i * 41) % 9);
+      sprite.position.set(
+        Math.cos(angle) * radius, 4.2 + ((i * 31) % 5),
+        Math.sin(angle) * radius);
+      const scale = 8 + ((i * 23) % 6);
+      sprite.scale.set(scale, scale * 0.42, 1);
+      this.clouds.push(sprite);
+      this.backdrop.add(sprite);
+    }
+
+    // Foreground clouds inside the visible sky band, drifting
+    // visibly across the top of frame.
+    for (const [x, y, z, scale] of [
+      [-13, 6.5, -19, 11], [12, 7.5, -21, 13],
+      [-2, 9.5, -26, 15], [20, 5.5, -16, 9],
+    ] as const) {
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: cloudTexture, transparent: true, opacity: 0.95,
+          depthWrite: false, fog: false,
+        }));
+      sprite.position.set(x, y, z);
+      sprite.scale.set(scale, scale * 0.42, 1);
+      this.clouds.push(sprite);
+      this.backdrop.add(sprite);
+    }
+
+    // Low clouds drifting between the cliffs, below the road.
+    for (let i = 0; i < 8; i += 1) {
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: cloudTexture, transparent: true, opacity: 0.88,
+          depthWrite: false, fog: false,
+        }));
+      const angle = -1.5 + (i / 7) * 1.9;
+      const radius = 15 + ((i * 31) % 13);
+      sprite.position.set(
+        Math.cos(angle) * radius, -3.5 - (i % 4),
+        Math.sin(angle) * radius);
+      const scale = 10 + ((i * 19) % 7);
+      sprite.scale.set(scale, scale * 0.4, 1);
+      this.clouds.push(sprite);
+      this.backdrop.add(sprite);
+    }
+
+    // Sun glow.
+    const sunTexture = canvasTexture(256, (ctx) => {
+      const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 126);
+      grad.addColorStop(0, "rgba(255,240,200,0.95)");
+      grad.addColorStop(0.35, "rgba(255,214,140,0.45)");
+      grad.addColorStop(1, "rgba(255,214,140,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+    });
+    this.sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: sunTexture, transparent: true, depthWrite: false,
+      fog: false,
+    }));
+    this.sunSprite.position.set(17, 11, -24);
+    this.sunSprite.scale.set(24, 24, 1);
+    this.backdrop.add(this.sunSprite);
+
+    // Floating pollen / dust motes.
+    const pollenCount = 240;
+    this.pollenBase = new Float32Array(pollenCount * 3);
+    const pollenPos = new Float32Array(pollenCount * 3);
+    for (let i = 0; i < pollenCount; i += 1) {
+      this.pollenBase[i * 3] = (Math.random() - 0.5) * 34;
+      this.pollenBase[i * 3 + 1] = Math.random() * 7;
+      this.pollenBase[i * 3 + 2] = (Math.random() - 0.5) * 34;
+    }
+    pollenPos.set(this.pollenBase);
+    const pollenGeo = new THREE.BufferGeometry();
+    pollenGeo.setAttribute("position",
+      new THREE.BufferAttribute(pollenPos, 3));
+    const pollenTexture = canvasTexture(64, (ctx) => {
+      const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      grad.addColorStop(0, "rgba(255,243,208,1)");
+      grad.addColorStop(1, "rgba(255,243,208,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+    });
+    this.pollen = new THREE.Points(pollenGeo,
+      new THREE.PointsMaterial({
+        color: 0xfff3d0, size: 0.16, map: pollenTexture,
+        transparent: true, opacity: 0.65, depthWrite: false,
+      }));
+    this.backdrop.add(this.pollen);
+    this.scene.add(this.backdrop);
+    // Environment reflections from the sky/sun backdrop:
+    // road sheen, curb paint, gem facets, chrome glints.
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const envScene = new THREE.Scene();
+      envScene.add(new THREE.Mesh(
+        new THREE.SphereGeometry(50, 16, 12), this.skyMat));
+      const envSun = new THREE.Mesh(
+        new THREE.SphereGeometry(6, 12, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfff0c0 }));
+      envSun.position.set(24, 20, -30);
+      envScene.add(envSun);
+      this.scene.environment = pmrem.fromScene(envScene, 0.04)
+        .texture;
+      pmrem.dispose();
+    } catch {
+      // Reflections are polish; never block the game.
+    }
+
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(1024, 1024);
+    this.sun.shadow.camera.left = -11;
+    this.sun.shadow.camera.right = 11;
+    this.sun.shadow.camera.top = 11;
+    this.sun.shadow.camera.bottom = -11;
+    this.sun.shadow.camera.far = 60;
+    this.scene.add(this.hemi, this.sun, this.sun.target,
+      this.riderLight);
+    this.scene.add(this.trackGroup, this.flagGroup,
+      this.finishGroup);
+
+    // Rider billboard with realistic plush poses.
+    const loader = new THREE.TextureLoader();
+    const loadPose = (pose: RiderPose, url: string): void => {
+      loader.load(url, (texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = 4;
+        this.poseTextures.set(pose, texture);
+        if (pose === this.pose) {
+          this.riderMat.map = texture;
+          this.riderMat.needsUpdate = true;
+        }
+        if (pose === "ride") this.ready = true;
+      });
+    };
+    this.riderMat = new THREE.MeshBasicMaterial({
+      transparent: true, depthWrite: false, alphaTest: 0.02,
+    });
+    this.rider = new THREE.Mesh(
+      new THREE.PlaneGeometry(RIDER_WIDTH, RIDER_HEIGHT),
+      this.riderMat);
+    this.rider.renderOrder = 10;
+    this.scene.add(this.rider);
+    loadPose("ride", riderRideUrl);
+    loadPose("sad", riderSadUrl);
+    loadPose("celebrate", riderCelebrateUrl);
+
+    this.shadowBlob = new THREE.Mesh(
+      new THREE.CircleGeometry(0.62, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0x000000, transparent: true, opacity: 0.38,
+        depthWrite: false, depthTest: false,
+      }));
+    this.shadowBlob.rotation.x = -Math.PI / 2;
+    this.shadowBlob.position.y = 0.012;
+    this.shadowBlob.scale.set(1.15, 0.6, 1);
+    this.shadowBlob.renderOrder = 4;
+    this.scene.add(this.shadowBlob);
+
+    this.judgedDot = new THREE.Mesh(
+      new THREE.CircleGeometry(0.055, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfff0c4 }));
+    this.judgedDot.rotation.x = -Math.PI / 2;
+    this.judgedDot.position.y = 0.02;
+    this.scene.add(this.judgedDot);
+
+    this.particleGeo.setAttribute("position",
+      new THREE.BufferAttribute(new Float32Array(300 * 3), 3));
+    const puffTexture = canvasTexture(64, (ctx) => {
+      const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      grad.addColorStop(0, "rgba(255,255,255,1)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+    });
+    this.particlePoints = new THREE.Points(this.particleGeo,
+      new THREE.PointsMaterial({
+        color: 0xf2c14e, size: 0.2, map: puffTexture,
+        transparent: true, opacity: 0.9, depthWrite: false,
+      }));
+    this.particlePoints.frustumCulled = false;
+    this.scene.add(this.particlePoints);
+    this.resize();
+  }
+
+  resize(): void {
+    const rect = this.host.getBoundingClientRect();
+    this.width = rect.width || window.innerWidth;
+    this.height = rect.height || window.innerHeight;
+    this.renderer.setSize(this.width, this.height);
+    this.camera.aspect = this.width / this.height;
+    this.camera.fov = this.width > this.height ? 34 : 44;
+    this.camera.updateProjectionMatrix();
+  }
+
+  resetCamera(): void {
+    this.camReady = false;
+    this.particles = [];
+    this.lean = createSpring(0);
+    this.suspension = createSpring(0);
+    this.squash = createSpring(0);
+    this.fallState = null;
+    this.tilt = createSpring(-0.44);
+    this.pose = "ride";
+    this.finishAge = Infinity;
+    this.trackKey = "";
+  }
+
+  burst(at: Vec, color: string, count: number): void {
+    void color;
+    const n = this.reducedMotion ? Math.ceil(count / 3) : count;
+    for (let i = 0; i < n; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      this.particles.push({
+        pos: world(at, 0.35),
+        vel: new THREE.Vector3(
+          Math.cos(angle) * (0.8 + Math.random() * 1.6),
+          1.6 + Math.random() * 2,
+          Math.sin(angle) * (0.8 + Math.random() * 1.6)),
+        life: 0, maxLife: 0.45 + Math.random() * 0.35, size: 1,
+      });
+    }
+  }
+
+  floatText(at: Vec, text: string, color: string): void {
+    const texture = canvasTexture(128, (ctx) => {
+      ctx.font = "800 52px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "rgba(42,33,24,0.85)";
+      ctx.lineWidth = 7;
+      ctx.strokeText(text, 64, 64);
+      ctx.fillText(text, 64, 64);
+    });
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: texture, transparent: true, depthWrite: false,
+    }));
+    sprite.position.copy(world(at, 1.1));
+    sprite.scale.set(0.9, 0.9, 1);
+    this.scene.add(sprite);
+    this.floaters.push({ sprite, life: 0 });
+  }
+
+  onTurn(tier: TurnTier, at: Vec, headingAfter: Heading,
+    speed = 0): void {
+    const skid = isSkidTurn(speed);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.3, 0.38, 32),
+      new THREE.MeshBasicMaterial({
+        color: tier === "edge" ? 0xa08c78 : 0xfff0c4,
+        transparent: true, opacity: 0.85, depthWrite: false,
+        side: THREE.DoubleSide,
+      }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.copy(world(at, 0.055));
+    this.scene.add(ring);
+    this.rings.push({ mesh: ring, age: 0, tier });
+    if (!this.reducedMotion) {
+      // Slow: clean steer, tilt spring settles on the new
+      // heading. Fast: skid, tilt overshoots past the heading
+      // then catches, rear steps out via bank.
+      this.tilt = kickSpring(this.tilt,
+        (headingAfter === "u" ? -0.44 : 0.44) - this.tilt.value > 0
+          ? (skid ? 9 : 5.5) : (skid ? -9 : -5.5));
+      this.lean = kickSpring(
+        this.lean, leanTargetForHeading(headingAfter)
+          * (skid ? 17 : 11));
+      this.suspension = kickSpring(this.suspension, 2.6);
+      this.squash = kickSpring(this.squash, 1.4);
+      const old = headingAfter === "u"
+        ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(-1, 0, 0);
+      this.bank.copy(old.multiplyScalar(skid ? 0.24 : 0.09));
+    }
+    if (skid && !this.reducedMotion) this.addSkid(at, headingAfter);
+    for (let i = 0; i < (this.reducedMotion ? 2 : 7); i += 1) {
+      this.particles.push({
+        pos: world(at, 0.12),
+        vel: new THREE.Vector3(
+          (Math.random() - 0.5) * 1.2, 0.5 + Math.random(),
+          (Math.random() - 0.5) * 1.2),
+        life: 0, maxLife: 0.3, size: 1,
+      });
+    }
+    if (tier === "perfect") this.burst(at, "#f2c14e", 8);
+  }
+
+  // Skid marks on the asphalt + tyre smoke at the rear wheel.
+  private addSkid(at: Vec, headingAfter: Heading): void {
+    const markMat = new THREE.MeshBasicMaterial({
+      color: 0x0c0e12, transparent: true, opacity: 0.85,
+      depthWrite: false,
+    });
+    for (const [dx, dz, rot] of [
+      [0, 0, headingAfter === "u" ? 0 : Math.PI / 2],
+      [headingAfter === "u" ? -0.45 : 0,
+        headingAfter === "u" ? 0 : 0.45,
+        headingAfter === "u" ? Math.PI / 2 : 0],
+    ] as const) {
+      const mark = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.6, 0.18), markMat.clone());
+      mark.rotation.x = -Math.PI / 2;
+      mark.rotation.z = rot;
+      const pos = world(at, 0.05);
+      mark.position.set(pos.x + dx, 0.05, pos.z + dz);
+      mark.renderOrder = 3;
+      this.scene.add(mark);
+      this.skidMarks.push({ mesh: mark, life: 0 });
+    }
+    if (!this.smokeTexture) {
+      this.smokeTexture = canvasTexture(128, (ctx) => {
+        for (const [x, y, r] of [
+          [64, 70, 34], [42, 78, 24], [88, 78, 26],
+        ] as const) {
+          const grad = ctx.createRadialGradient(x, y, 3, x, y, r);
+          grad.addColorStop(0, "rgba(245,245,245,0.9)");
+          grad.addColorStop(1, "rgba(245,245,245,0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+    for (let i = 0; i < 14; i += 1) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this.smokeTexture, transparent: true,
+        opacity: 0.38, depthWrite: false,
+      }));
+      const back = 0.25 + (i % 5) * 0.16;
+      const behind = headingAfter === "u"
+        ? { u: at.u, v: at.v - back } : { u: at.u - back, v: at.v };
+      sprite.position.copy(world(behind, 0.2));
+      sprite.scale.set(0.55, 0.4, 1);
+      this.scene.add(sprite);
+      this.smoke.push({
+        sprite, life: 0,
+        vel: new THREE.Vector3(
+          (Math.random() - 0.5) * 1.6, 0.7 + Math.random() * 0.8,
+          (Math.random() - 0.5) * 1.6),
+      });
+    }
+  }
+
+  grazeSparks(at: Vec, side: number): void {
+    void side;
+    this.burst(at, "#ffe9a8", this.reducedMotion ? 1 : 4);
+  }
+
+  onFinish(at: Vec): void {
+    this.finishAge = 0;
+    this.burst(at, "#f2c14e", 26);
+    this.burst(at, "#2a9d8f", 14);
+  }
+
+  setRiderState(state: MascotState): void {
+    this.riderState = state;
+  }
+
+  onStar(): void {
+    this.starPoseUntil = this.ambientSeconds + 0.7;
+    if (!this.reducedMotion) {
+      this.suspension = kickSpring(this.suspension, -3.2);
+    }
+  }
+
+  riderBubbleAnchor(): { x: number; y: number } {
+    return this.bubbleAnchor;
+  }
+
+  // True union boundary chains in uv space (same construction as
+  // the Canvas renderer, but geometry here is solid extruded).
+  private boundaryChains(
+    snapshot: GameSnapshot, from: number, to: number,
+  ): [Vec[], Vec[]] {
+    const segments = snapshot.track.segments;
+    const chains: [Vec[], Vec[]] = [[], []];
+    for (let chain = 0; chain < 2; chain += 1) {
+      const points = chains[chain]!;
+      const first = segments[from]!;
+      const firstHalf = first.width / 2;
+      const firstSign = (first.heading === "u" ? 1 : -1)
+        * (chain === 0 ? 1 : -1);
+      points.push(segmentPoint(
+        first, from === 0 ? -firstHalf : firstHalf,
+        firstSign * firstHalf));
+      for (let i = from; i <= to; i += 1) {
+        const segment = segments[i]!;
+        const half = segment.width / 2;
+        const innerSign = segment.heading === "u" ? 1 : -1;
+        const sign = innerSign * (chain === 0 ? 1 : -1);
+        const slide = segment.modifier === "sliding"
+          ? slidingOffset(segment, snapshot.timeSeconds) : 0;
+        if (segment.modifier === "narrow") {
+          points.push(segmentPoint(
+            segment, segment.length / 2, sign * 0.325));
+        }
+        let lane = sign * half + slide;
+        if (segment.modifier === "fork") {
+          const zones = supportZones(
+            segment, segment.length, snapshot.timeSeconds);
+          lane = sign < 0 ? zones[0]![0] : zones[zones.length - 1]![1];
+        }
+        const endAlong = i === segments.length - 1
+          ? segment.length + half
+          : segment.length + (chain === 0 ? -half : half);
+        points.push(segmentPoint(segment, endAlong, lane));
+        const next = segments[i + 1];
+        if (next && segment.heading === "v") {
+          const centre = segmentPoint(segment, segment.length, 0);
+          if (chain === 0) {
+            points.push({ u: centre.u - half, v: centre.v + half });
+            points.push({ u: centre.u + half, v: centre.v + half });
+          } else {
+            points.push({ u: centre.u + half, v: centre.v - half });
+          }
+        }
+      }
+    }
+    return chains;
+  }
+
+  private disposeGroup(group: THREE.Group): void {
+    for (const child of [...group.children]) {
+      group.remove(child);
+      child.traverse((node) => {
+        if (node instanceof THREE.Mesh
+          || node instanceof THREE.Sprite) {
+          node.geometry?.dispose();
+        }
+      });
+    }
+  }
+
+  private rebuildTrack(snapshot: GameSnapshot): void {
+    const segments = snapshot.track.segments;
+    const from = Math.max(0, snapshot.segmentIndex - 4);
+    const to = Math.min(segments.length - 1,
+      snapshot.segmentIndex + 16);
+    const sliding = segments.slice(from, to + 1)
+      .some((s) => s.modifier === "sliding");
+    const key = `${snapshot.track.seed}:${from}:${to}:`
+      + (sliding ? Math.round(snapshot.timeSeconds * 12) : 0);
+    if (key === this.trackKey) return;
+    this.trackKey = key;
+    this.disposeGroup(this.trackGroup);
+    this.starMeshes = [];
+    this.glyphMeshes = [];
+
+    const [chainA, chainB] = this.boundaryChains(snapshot, from, to);
+    const outline = [...chainA, ...[...chainB].reverse()];
+    const shape = new THREE.Shape();
+    outline.forEach((point, index) => {
+      if (index === 0) shape.moveTo(point.u, point.v);
+      else shape.lineTo(point.u, point.v);
+    });
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: RIBBON_DEPTH, bevelEnabled: true,
+      bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1,
+    });
+    const ribbon = new THREE.Mesh(geo, [this.topMat, this.sideMat]);
+    ribbon.rotation.x = -Math.PI / 2;
+    ribbon.position.y = -RIBBON_DEPTH;
+    ribbon.castShadow = true;
+    ribbon.receiveShadow = true;
+    this.trackGroup.add(ribbon);
+
+    // Yellow curbs: painted curb blocks with depth along both
+    // road edges, mitred by the union boundary chains.
+    for (const chain of [chainA, chainB]) {
+      for (let i = 0; i + 1 < chain.length; i += 1) {
+        const a = world(chain[i]!, 0);
+        const b = world(chain[i + 1]!, 0);
+        const length = a.distanceTo(b);
+        if (length < 0.01) continue;
+        const curb = new THREE.Mesh(
+          new THREE.BoxGeometry(length + 0.1, 0.11, 0.13),
+          this.railMat);
+        curb.position.copy(a.clone().add(b).multiplyScalar(0.5));
+        curb.position.y = 0.055;
+        curb.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
+        curb.castShadow = true;
+        curb.receiveShadow = true;
+        this.trackGroup.add(curb);
+      }
+    }
+    // Centre dashed lane line: it is a road now. Subtle, stops
+    // short of bends so edge judgement stays on the curbs.
+    const dashMat = new THREE.MeshBasicMaterial({
+      color: 0xf7f3e8, transparent: true, opacity: 0.5,
+      depthWrite: false,
+    });
+    for (let i = from; i <= to; i += 1) {
+      const segment = segments[i]!;
+      for (let along = 0.55; along < segment.length - 0.35;
+        along += 0.62) {
+        const at = segmentPoint(segment, along, 0);
+        const dash = new THREE.Mesh(
+          new THREE.PlaneGeometry(
+            segment.heading === "u" ? 0.3 : 0.07,
+            segment.heading === "u" ? 0.07 : 0.3),
+          dashMat);
+        dash.rotation.x = -Math.PI / 2;
+        dash.position.copy(world(at, 0.045));
+        this.trackGroup.add(dash);
+      }
+    }
+
+    for (let i = from; i <= to; i += 1) {
+      const segment = segments[i]!;
+      this.addSegmentMarks(snapshot, segment);
+      for (const star of segment.sparks) {
+        const mesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(star.corner ? 0.17 : 0.13),
+          new THREE.MeshStandardMaterial({
+            color: 0xf7d774, emissive: 0xe8a81c,
+            emissiveIntensity: 0.55, roughness: 0.16,
+            metalness: 0.35, envMapIntensity: 1.4,
+            flatShading: true,
+          }));
+        const at = segmentPoint(segment, star.along, star.lane);
+        mesh.position.copy(world(at, 0.42));
+        mesh.castShadow = true;
+        this.trackGroup.add(mesh);
+        // Gem glow pool reflected on the asphalt.
+        const glow = new THREE.Mesh(
+          new THREE.CircleGeometry(star.corner ? 0.5 : 0.36, 20),
+          new THREE.MeshBasicMaterial({
+            color: 0xf7c948, transparent: true, opacity: 0.18,
+            depthWrite: false, blending: THREE.AdditiveBlending,
+          }));
+        glow.rotation.x = -Math.PI / 2;
+        glow.position.copy(world(at, 0.052));
+        glow.renderOrder = 3;
+        glow.name = "gem-glow";
+        this.trackGroup.add(glow);
+        this.starMeshes.push({
+          mesh: glow, segment, along: star.along,
+          lane: star.lane, corner: star.corner, id: star.id,
+        });
+        this.starMeshes.push({
+          mesh, segment, along: star.along, lane: star.lane,
+          corner: star.corner, id: star.id,
+        });
+        if (star.corner) {
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.26, 0.022, 8, 28),
+            this.railMat);
+          ring.position.copy(world(at, 0.42));
+          ring.rotation.x = Math.PI / 2.4;
+          this.trackGroup.add(ring);
+          this.starMeshes.push({
+            mesh: ring, segment, along: star.along,
+            lane: star.lane, corner: true, id: star.id,
+          });
+        }
+      }
+      if (segment.modifier && i >= snapshot.segmentIndex) {
+        const entry = segmentPoint(
+          segment, Math.max(0.75, segment.length / 2), 0);
+        const modifier = segment.modifier;
+        const texture = canvasTexture(128, (ctx) => {
+          ctx.beginPath();
+          ctx.arc(64, 64, 56, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(38,34,31,0.94)";
+          ctx.fill();
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = "rgba(250,246,238,0.95)";
+          ctx.stroke();
+          ctx.fillStyle = GLYPH_COLORS[modifier];
+          ctx.font = "800 52px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(GLYPH_CHARS[modifier], 64, 68);
+        });
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: texture, transparent: true, depthWrite: false,
+        }));
+        sprite.position.copy(world(entry, 0.72));
+        sprite.scale.set(0.52, 0.52, 1);
+        this.trackGroup.add(sprite);
+        this.glyphMeshes.push(sprite);
+      }
+    }
+    this.rebuildFinish(snapshot);
+  }
+
+  private addSegmentMarks(
+    snapshot: GameSnapshot, segment: Segment,
+  ): void {
+    void snapshot;
+    const centre = segmentPoint(segment, segment.length / 2, 0);
+    const flat = (
+      width: number, length: number, color: number,
+      opacity: number, lane = 0,
+    ): void => {
+      const at = segmentPoint(segment, segment.length / 2, lane);
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(
+          segment.heading === "u" ? length : width,
+          segment.heading === "u" ? width : length),
+        new THREE.MeshBasicMaterial({
+          color, transparent: true, opacity, depthWrite: false,
+        }));
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.copy(world(at, 0.042));
+      this.trackGroup.add(mesh);
+    };
+    switch (segment.modifier) {
+      case "slick":
+        flat(segment.width, segment.length, 0xbae6fd, 0.3);
+        break;
+      case "lantern":
+        flat(segment.width, segment.length, 0x080612, 0.45);
+        break;
+      case "crumbling":
+        flat(segment.width, segment.length, 0xc49a6c, 0.35);
+        break;
+      case "tempo":
+        flat(segment.width, segment.length, 0xf0a832, 0.18);
+        break;
+      case "fork":
+        flat(0.34, segment.length, 0x140e08, 0.55);
+        break;
+      default:
+        break;
+    }
+    if (segment.modifier === "portal" || segment.portalExit) {
+      const along = segment.modifier === "portal"
+        ? segment.length - 0.6 : 0.4;
+      const at = segmentPoint(segment, along, 0);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.42, 0.045, 10, 32),
+        new THREE.MeshStandardMaterial({
+          color: 0x9a8fe0, emissive: 0x6a5fd0,
+          emissiveIntensity: 0.6, roughness: 0.35,
+        }));
+      ring.position.copy(world(at, 0.5));
+      ring.rotation.y = segment.heading === "u"
+        ? Math.PI / 2 : 0;
+      this.trackGroup.add(ring);
+    }
+    void centre;
+  }
+
+  private rebuildFinish(snapshot: GameSnapshot): void {
+    const key = `${snapshot.mode}:${snapshot.track.seed}:`
+      + `${snapshot.phase === "complete"}`;
+    if (key === this.finishKey) return;
+    this.finishKey = key;
+    this.disposeGroup(this.finishGroup);
+    if (snapshot.mode !== "levels") return;
+    const segment = snapshot.track.segments[
+      snapshot.track.finishSegmentIndex];
+    if (!segment) return;
+    const half = segment.width / 2 - 0.04;
+    const ignited = snapshot.phase === "complete";
+    for (const lane of [-half, half]) {
+      const at = segmentPoint(
+        segment, snapshot.track.finishAlong, lane);
+      const post = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 1.95, 8),
+        new THREE.MeshStandardMaterial({
+          color: ignited ? 0xf2c14e : 0x2a2118,
+          emissive: ignited ? 0xe8a81c : 0x000000,
+          emissiveIntensity: ignited ? 0.5 : 0,
+          roughness: 0.5,
+        }));
+      post.position.copy(world(at, 0.97));
+      post.castShadow = true;
+      this.finishGroup.add(post);
+    }
+    const left = segmentPoint(
+      segment, snapshot.track.finishAlong, -half);
+    const right = segmentPoint(
+      segment, snapshot.track.finishAlong, half);
+    const bannerTexture = canvasTexture(256, (ctx) => {
+      const cell = 32;
+      for (let x = 0; x < 8; x += 1) {
+        for (let y = 0; y < 2; y += 1) {
+          ctx.fillStyle = (x + y) % 2 === 0
+            ? (ignited ? "#f2c14e" : "#2a2118") : "#fffbf2";
+          ctx.fillRect(x * cell, y * cell * 2, cell, cell * 2);
+        }
+      }
+    });
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(segment.width, 0.34),
+      new THREE.MeshBasicMaterial({
+        map: bannerTexture, side: THREE.DoubleSide,
+      }));
+    const mid = world({
+      u: (left.u + right.u) / 2, v: (left.v + right.v) / 2,
+    }, 1.82);
+    banner.position.copy(mid);
+    banner.rotation.y = segment.heading === "u"
+      ? Math.PI / 2 : 0;
+    this.finishGroup.add(banner);
+    // Chequered threshold strip on the ribbon.
+    const strip = new THREE.Mesh(
+      new THREE.PlaneGeometry(
+        segment.heading === "u" ? 0.3 : segment.width,
+        segment.heading === "u" ? segment.width : 0.3),
+      new THREE.MeshBasicMaterial({
+        map: bannerTexture, transparent: true, opacity: 0.95,
+      }));
+    const stripAt = segmentPoint(
+      segment, snapshot.track.finishAlong, 0);
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.copy(world(stripAt, 0.048));
+    this.finishGroup.add(strip);
+  }
+
+  private updateFlag(snapshot: GameSnapshot): void {
+    const falling = snapshot.phase === "falling"
+      || snapshot.phase === "gameover";
+    let base: Vec | null = null;
+    if (falling && snapshot.fallAt) {
+      base = snapshot.fallAt;
+      const segment = snapshot.track.segments[snapshot.segmentIndex];
+      if (segment) {
+        const frame = framePosition(segment, snapshot.fallAt);
+        if (frame.along > segment.length - segment.width / 2) {
+          base = segmentPoint(segment, segment.length, 0);
+        }
+      }
+    } else if (snapshot.fallTurnFlag !== null
+      && snapshot.fallTurnFlag >= 1) {
+      const segment = snapshot.track.segments[
+        snapshot.fallTurnFlag - 1];
+      if (segment) base = segmentPoint(segment, segment.length, 0);
+    }
+    const key = base
+      ? `${base.u.toFixed(3)}:${base.v.toFixed(3)}:`
+        + `${snapshot.heading}` : "";
+    if (key === this.flagKey) {
+      if (base) {
+        const projected = world(base, 0).project(this.camera);
+        this.flagScreen = {
+          x: (projected.x * 0.5 + 0.5) * this.width,
+          y: (-projected.y * 0.5 + 0.5) * this.height,
+        };
+      }
+      return;
+    }
+    this.flagKey = key;
+    this.disposeGroup(this.flagGroup);
+    this.flagScreen = null;
+    if (!base) return;
+    const at = world(base, 0);
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.028, 0.028, 1.25, 8),
+      new THREE.MeshStandardMaterial({
+        color: 0x2a2118, roughness: 0.5,
+      }));
+    pole.position.set(at.x, 0.62, at.z);
+    pole.castShadow = true;
+    const flagShape = new THREE.Shape();
+    flagShape.moveTo(0, 0);
+    flagShape.lineTo(0.52, -0.14);
+    flagShape.lineTo(0, -0.3);
+    flagShape.closePath();
+    const flag = new THREE.Mesh(
+      new THREE.ShapeGeometry(flagShape),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(
+          this.palette.accent), side: THREE.DoubleSide,
+      }));
+    flag.position.set(at.x, 1.24, at.z);
+    flag.rotation.y = snapshot.heading === "u"
+      ? Math.PI * 0.78 : -Math.PI / 4;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.2, 0.26, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xfff0c4, transparent: true, opacity: 0.9,
+        depthWrite: false, side: THREE.DoubleSide,
+      }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(at.x, 0.055, at.z);
+    this.flagGroup.add(pole, flag, ring);
+    const projected = at.clone().project(this.camera);
+    this.flagScreen = {
+      x: (projected.x * 0.5 + 0.5) * this.width,
+      y: (-projected.y * 0.5 + 0.5) * this.height,
+    };
+  }
+
+  private easePalette(level: number, dt: number): void {
+    this.palette = paletteForLevel(level);
+    const t = 1 - Math.exp(-dt / 0.34);
+    for (const key of (Object.keys(this.palette) as
+      Array<keyof Palette>)) {
+      this.targetColors.get(key)!.set(this.palette[key]);
+      this.colors.get(key)!.lerp(this.targetColors.get(key)!, t);
+    }
+    const c = (key: keyof Palette) => this.colors.get(key)!;
+    this.topMat.color.set(0xb8bcc2)
+      .lerp(c("ribbonTopFar"), 0.28);
+    // Concrete road shoulder, biome-tinted.
+    this.sideMat.color.set(0x8d8378)
+      .lerp(c("ribbonSideNear"), 0.35);
+    this.railMat.color.set(0xf5c518)
+      .lerp(c("edgeLine"), 0.18);
+    this.railMat.emissive.copy(this.railMat.color);
+    this.groundMat.color.copy(c("ridgeNear"))
+      .lerp(c("paperFar"), 0.45);
+    this.mountainMat.color.copy(c("ridgeFar"))
+      .lerp(new THREE.Color(0x9fc8e8), 0.45);
+    this.cliffMat.color.set(0x9a6a4a)
+      .lerp(c("ribbonSideNear"), 0.3);
+    this.grassMat.color.set(0x5da85c).lerp(c("spark"), 0.22);
+    this.treeMat.color.set(0x3e7d44).lerp(c("spark"), 0.18);
+    if (this.oceanMat) {
+      (this.oceanMat.uniforms.deep!.value as THREE.Color)
+        .set(0x1a7f96).lerp(c("spark"), 0.3);
+      (this.oceanMat.uniforms.shallow!.value as THREE.Color)
+        .set(0x4fd2c8).lerp(c("paperFar"), 0.18);
+    }
+    (this.skyMat.uniforms.top!.value as THREE.Color)
+      .copy(c("paperFar")).lerp(new THREE.Color(0x4fb2ec), 0.8)
+      .lerp(c("accent"), 0.14);
+    (this.skyMat.uniforms.bottom!.value as THREE.Color)
+      .copy(c("paper")).lerp(new THREE.Color(0xbfe3f7), 0.35);
+    (this.scene.fog as THREE.Fog).color.copy(c("paperFar"))
+      .lerp(c("paper"), 0.4);
+    this.sunSprite.material.color.copy(c("edgeLine"));
+  }
+
+  draw(snapshot: GameSnapshot, dt: number, ambientSeconds = 0): void {
+    this.ambientSeconds = ambientSeconds;
+    const frozen = snapshot.phase === "paused";
+    const stepDt = frozen ? 0 : Math.min(dt, 0.05);
+    this.easePalette(snapshot.difficultyLevel, Math.max(dt, 0.001));
+    this.rebuildTrack(snapshot);
+    if (snapshot.phase === "complete") this.rebuildFinish(snapshot);
+    this.finishAge += stepDt;
+    if (!this.reducedMotion && stepDt > 0) {
+      this.lean = stepSpring(this.lean, 0, 70, 9, stepDt);
+      this.tilt = stepSpring(this.tilt,
+        snapshot.heading === "u" ? -0.44 : 0.44, 95, 11, stepDt);
+      this.suspension = stepSpring(this.suspension, 0, 110, 10, stepDt);
+      this.squash = stepSpring(this.squash, 0, 130, 11, stepDt);
+    }
+    this.bank.multiplyScalar(Math.exp(-stepDt / 0.055));
+
+    const ballWorld = world(snapshot.ball, 0);
+    const falling = snapshot.phase === "falling"
+      || snapshot.phase === "gameover";
+
+    // Pose selection, instant swap (crossfade ghosted in 2D).
+    const wanted: RiderPose = falling
+      ? (this.riderState === "sad" ? "sad" : "ride")
+      : this.riderState === "celebrate"
+        || ambientSeconds < this.starPoseUntil
+        ? "celebrate" : "ride";
+    if (wanted !== this.pose) {
+      this.pose = wanted;
+      const texture = this.poseTextures.get(wanted);
+      if (texture) {
+        this.riderMat.map = texture;
+        this.riderMat.needsUpdate = true;
+      }
+    }
+
+    // Rider position: physics point is the contact patch.
+    let riderPos = ballWorld.clone().add(this.bank);
+    let fallAngle = 0;
+    if (falling && snapshot.fallAt) {
+      if (!this.fallState) {
+        const exit = world(snapshot.fallAt, 0);
+        const headingVel = snapshot.heading === "u"
+          ? new THREE.Vector3(2.6, 0, 0)
+          : new THREE.Vector3(0, 0, -2.6);
+        const outward = snapshot.heading === "u"
+          ? new THREE.Vector3(0, 0, -snapshot.fallSide * 1.1)
+          : new THREE.Vector3(snapshot.fallSide * 1.1, 0, 0);
+        this.fallState = {
+          pos: exit,
+          vel: headingVel.add(outward).add(
+            new THREE.Vector3(0, 0.7, 0)),
+          angle: 0,
+          spin: (snapshot.heading === "u" ? 1 : -1) * 2.2,
+        };
+      }
+      const body = this.fallState;
+      if (stepDt > 0 && snapshot.fallSeconds < 1.1) {
+        body.vel.y -= 13 * stepDt;
+        body.pos.addScaledVector(body.vel, stepDt);
+        body.angle += body.spin * stepDt;
+      }
+      if (body.pos.y < -1.7) body.pos.y = -1.7;
+      riderPos = body.pos.clone();
+      fallAngle = clamp(body.angle, -0.95, 0.95);
+    } else {
+      this.fallState = null;
+    }
+
+    const bob = this.reducedMotion ? 0
+      : snapshot.phase === "ready"
+        ? Math.sin(ambientSeconds * 2.2) * 0.045
+        : snapshot.phase === "playing"
+          ? Math.sin(ambientSeconds * 9) * 0.02
+            + this.suspension.value * 0.05
+          : 0;
+    const leanAngle = this.reducedMotion ? 0
+      : clamp(this.lean.value, -0.3, 0.3);
+    const squashScale = this.reducedMotion ? 1
+      : 1 + clamp(this.squash.value, -0.5, 0.5) * 0.03;
+    // Approved ride sprite faces left; sad/celebrate face
+    // right. Mirror so Cookie always faces travel.
+    const mirror = (this.pose === "ride" ? -1 : 1)
+      * (snapshot.heading === "v" ? -1 : 1);
+    this.rider.position.set(
+      riderPos.x, riderPos.y + RIDER_HEIGHT * 0.46 + bob,
+      riderPos.z);
+    this.rider.quaternion.copy(this.camera.quaternion);
+    this.rider.rotateZ(fallAngle + leanAngle
+      + (this.reducedMotion
+        ? (snapshot.heading === "u" ? -0.44 : 0.44)
+        : this.tilt.value));
+    this.rider.scale.set(
+      mirror * squashScale, 2 - squashScale, 1);
+
+    // Contact shadow + judged point at the true position.
+    const shadowAt = falling && snapshot.fallAt
+      ? world(snapshot.fallAt, 0) : ballWorld;
+    this.shadowBlob.position.set(shadowAt.x, 0.012, shadowAt.z);
+    (this.shadowBlob.material as THREE.MeshBasicMaterial).opacity =
+      falling
+        ? 0.38 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)
+        : 0.38;
+    this.judgedDot.position.set(ballWorld.x, 0.05, ballWorld.z);
+    this.judgedDot.visible = !falling;
+
+    // Contact dust while riding.
+    if (snapshot.phase === "playing" && stepDt > 0) {
+      this.dustTimer -= stepDt;
+      if (this.dustTimer <= 0) {
+        this.dustTimer = 0.16;
+        this.particles.push({
+          pos: ballWorld.clone().add(new THREE.Vector3(0, 0.08, 0)),
+          vel: new THREE.Vector3(
+            snapshot.heading === "u" ? -0.7 : 0, 0.4,
+            snapshot.heading === "v" ? 0.7 : 0),
+          life: 0, maxLife: 0.32, size: 1,
+        });
+      }
+    }
+
+    // Stars bob/spin, hide taken; glyphs bob.
+    for (const star of this.starMeshes) {
+      const taken = star.segment.sparks
+        .find((s) => s.id === star.id)?.taken ?? false;
+      star.mesh.visible = !taken;
+      if (!taken && !this.reducedMotion
+        && star.mesh.name !== "gem-glow") {
+        star.mesh.rotation.y += stepDt * 2.4;
+        const at = segmentPoint(star.segment, star.along, star.lane);
+        star.mesh.position.y = 0.42
+          + Math.sin(ambientSeconds * 3.2 + star.id) * 0.05;
+        star.mesh.position.x = at.u;
+        star.mesh.position.z = -at.v;
+      }
+    }
+    this.glyphMeshes.forEach((glyph, index) => {
+      if (!this.reducedMotion) {
+        glyph.position.y = 0.72
+          + Math.sin(ambientSeconds * 2.6 + index) * 0.05;
+      }
+    });
+
+    // Lantern dark stretches: fog closes in, rider light on.
+    const current = snapshot.track.segments[snapshot.segmentIndex];
+    const next = snapshot.track.segments[snapshot.segmentIndex + 1];
+    const lantern = current?.modifier === "lantern"
+      || next?.modifier === "lantern";
+    const fog = this.scene.fog as THREE.Fog;
+    const fogNear = lantern ? 7 : 24;
+    const fogFar = lantern ? 30 : 95;
+    fog.near = lerp(fog.near, fogNear, 0.06);
+    fog.far = lerp(fog.far, fogFar, 0.06);
+    this.hemi.intensity = lerp(
+      this.hemi.intensity, lantern ? 0.4 : 1.05, 0.06);
+    this.riderLight.intensity = lerp(
+      this.riderLight.intensity, lantern ? 16 : 0, 0.08);
+    this.riderLight.position.copy(
+      riderPos.clone().add(new THREE.Vector3(0, 1.2, 0)));
+
+    // Camera: iso-like, ball just below centre heading up.
+    const ahead = snapshot.heading === "u"
+      ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, -1);
+    const focus = (falling && snapshot.fallAt
+      ? world(snapshot.fallAt, 0) : ballWorld)
+      .add(new THREE.Vector3(0.55, 0, -0.55))
+      .addScaledVector(ahead, snapshot.phase === "playing" ? 0.7 : 0.2);
+    if (!this.camReady) {
+      this.camTarget.copy(focus);
+      this.camReady = true;
+    } else {
+      const t = 1 - Math.exp(-Math.max(dt, 0.001)
+        / (snapshot.phase === "playing" ? 0.16 : 0.22));
+      this.camTarget.lerp(focus, t);
+    }
+    const portrait = this.height > this.width;
+    const dist = (portrait ? 13.4 : 9.8)
+      * (snapshot.phase === "ready" ? 0.94
+        : falling || snapshot.phase === "complete" ? 1.06 : 1);
+    const offset = new THREE.Vector3(-1, 0.62, 1)
+      .normalize().multiplyScalar(dist);
+    this.camera.position.copy(this.camTarget).add(offset);
+    this.camera.lookAt(this.camTarget);
+
+    // Backdrop follows the action; animation is calm and freezes
+    // under reduced motion.
+    this.backdrop.position.set(
+      this.camTarget.x, 0, this.camTarget.z);
+    if (!this.reducedMotion && stepDt > 0) {
+      this.skyMat.uniforms.time!.value = ambientSeconds;
+      if (this.oceanMat) {
+        this.oceanMat.uniforms.time!.value = ambientSeconds;
+      }
+      for (const mat of this.waterfallMats) {
+        if (mat.map) mat.map.offset.y -= stepDt * 0.55;
+      }
+      for (const cloud of this.clouds) {
+        cloud.position.x += stepDt * 1.6;
+        if (cloud.position.x > 30) cloud.position.x = -30;
+      }
+      const pos = this.pollen.geometry
+        .getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i += 1) {
+        pos.setXYZ(i,
+          this.pollenBase[i * 3]!
+            + Math.sin(ambientSeconds * 0.4 + i) * 0.7,
+          this.pollenBase[i * 3 + 1]!
+            + Math.sin(ambientSeconds * 0.7 + i * 1.3) * 0.35,
+          this.pollenBase[i * 3 + 2]!
+            + Math.cos(ambientSeconds * 0.3 + i * 0.7) * 0.7);
+      }
+      pos.needsUpdate = true;
+    }
+    this.sun.position.copy(this.camTarget)
+      .add(new THREE.Vector3(9, 15, 5));
+    this.sun.target.position.copy(this.camTarget);
+
+    // Particles, rings, floaters.
+    this.particles = this.particles.filter((particle) => {
+      particle.life += stepDt;
+      if (particle.life >= particle.maxLife) return false;
+      particle.vel.y -= 5.5 * stepDt;
+      particle.pos.addScaledVector(particle.vel, stepDt);
+      return true;
+    });
+    const attr = this.particleGeo
+      .getAttribute("position") as THREE.BufferAttribute;
+    for (let i = 0; i < 300; i += 1) {
+      const particle = this.particles[i];
+      if (particle) {
+        attr.setXYZ(i, particle.pos.x, particle.pos.y,
+          particle.pos.z);
+      } else {
+        attr.setXYZ(i, 0, -50, 0);
+      }
+    }
+    attr.needsUpdate = true;
+    this.rings = this.rings.filter((ring) => {
+      ring.age += stepDt;
+      const duration = ring.tier === "perfect" ? 0.24 : 0.18;
+      if (ring.age >= duration) {
+        this.scene.remove(ring.mesh);
+        ring.mesh.geometry.dispose();
+        return false;
+      }
+      const scale = lerp(1, ring.tier === "perfect" ? 2.6 : 1.8,
+        ring.age / duration);
+      ring.mesh.scale.set(scale, scale, 1);
+      (ring.mesh.material as THREE.MeshBasicMaterial).opacity =
+        0.85 * (1 - ring.age / duration);
+      return true;
+    });
+    this.floaters = this.floaters.filter((floater) => {
+      floater.life += stepDt;
+      floater.sprite.position.y += stepDt * 0.9;
+      (floater.sprite.material as THREE.SpriteMaterial).opacity =
+        Math.max(0, 1 - floater.life / 0.85);
+      if (floater.life > 0.85) {
+        this.scene.remove(floater.sprite);
+        return false;
+      }
+      return true;
+    });
+
+    this.skidMarks = this.skidMarks.filter((mark) => {
+      mark.life += stepDt;
+      (mark.mesh.material as THREE.MeshBasicMaterial).opacity =
+        0.72 * Math.max(0, 1 - mark.life / 2.6);
+      if (mark.life > 2.6) {
+        this.scene.remove(mark.mesh);
+        mark.mesh.geometry.dispose();
+        return false;
+      }
+      return true;
+    });
+    this.smoke = this.smoke.filter((puff) => {
+      puff.life += stepDt;
+      puff.sprite.position.addScaledVector(puff.vel, stepDt);
+      const grow = 0.55 + puff.life * 1.1;
+      puff.sprite.scale.set(grow, grow * 0.7, 1);
+      (puff.sprite.material as THREE.SpriteMaterial).opacity =
+        0.38 * Math.max(0, 1 - puff.life / 0.85);
+      if (puff.life > 0.85) {
+        this.scene.remove(puff.sprite);
+        return false;
+      }
+      return true;
+    });
+
+    this.updateFlag(snapshot);
+
+    // Speech bubble anchor above the rider's head, shifted away
+    // from the fall flag so it never eats it (reviewer P0).
+    const head = riderPos.clone()
+      .add(new THREE.Vector3(0, RIDER_HEIGHT * 1.02, 0))
+      .project(this.camera);
+    let bubbleX = (head.x * 0.5 + 0.5) * this.width;
+    const bubbleY = (-head.y * 0.5 + 0.5) * this.height;
+    if (falling && this.flagScreen
+      && Math.abs(this.flagScreen.x - bubbleX) < 200) {
+      bubbleX += bubbleX <= this.flagScreen.x ? -110 : 110;
+    }
+    this.bubbleAnchor = { x: bubbleX, y: bubbleY };
+
+    this.renderer.render(this.scene, this.camera);
+  }
+}

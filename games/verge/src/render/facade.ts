@@ -1,0 +1,114 @@
+// Renderer facade: Canvas 2D paints first (fast, always works),
+// Three.js 3D lazy-loads after first paint and takes over when
+// its first frame is ready. WebGL failure keeps Canvas forever:
+// never a blank screen. Both renderers read the same snapshot;
+// gameplay never knows which is active.
+
+import type { Heading, TurnTier, Vec } from "../core";
+import type { GameSnapshot } from "../game";
+import type { MascotState } from "../ui/mascot";
+import { CanvasRenderer } from "./renderer";
+import type { ThreeRenderer } from "./renderer3d";
+
+export class Renderer {
+  private canvasRenderer: CanvasRenderer;
+  private three: ThreeRenderer | null = null;
+  private threeActive = false;
+
+  constructor(private canvas: HTMLCanvasElement) {
+    this.canvasRenderer = new CanvasRenderer(canvas);
+    const load = (): void => {
+      void import("./renderer3d").then(({ ThreeRenderer }) => {
+        try {
+          const host = canvas.parentElement;
+          if (!host) return;
+          this.three = new ThreeRenderer(host);
+          this.three.resize();
+        } catch (error) {
+          console.warn("VERGE 3D unavailable, staying on Canvas",
+            error);
+          this.three = null;
+        }
+      }).catch((error: unknown) => {
+        console.warn("VERGE 3D chunk failed, staying on Canvas",
+          error);
+      });
+    };
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (
+        cb: () => void, opts?: { timeout: number }) => void;
+    };
+    if (idleWindow.requestIdleCallback) {
+      idleWindow.requestIdleCallback(load, { timeout: 1200 });
+    } else {
+      window.setTimeout(load, 350);
+    }
+  }
+
+  resize(): void {
+    this.canvasRenderer.resize();
+    this.three?.resize();
+  }
+
+  resetCamera(): void {
+    this.canvasRenderer.resetCamera();
+    this.three?.resetCamera();
+  }
+
+  burst(at: Vec, color: string, count: number): void {
+    this.canvasRenderer.burst(at, color, count);
+    this.three?.burst(at, color, count);
+  }
+
+  floatText(at: Vec, text: string, color: string): void {
+    this.canvasRenderer.floatText(at, text, color);
+    this.three?.floatText(at, text, color);
+  }
+
+  onTurn(tier: TurnTier, at: Vec, headingAfter: Heading,
+    speed = 0): void {
+    this.canvasRenderer.onTurn(tier, at, headingAfter, speed);
+    this.three?.onTurn(tier, at, headingAfter, speed);
+  }
+
+  grazeSparks(at: Vec, side: number): void {
+    this.canvasRenderer.grazeSparks(at, side);
+    this.three?.grazeSparks(at, side);
+  }
+
+  onFinish(at: Vec): void {
+    this.canvasRenderer.onFinish(at);
+    this.three?.onFinish(at);
+  }
+
+  setRiderState(state: MascotState): void {
+    this.canvasRenderer.setRiderState(state);
+    this.three?.setRiderState(state);
+  }
+
+  onStar(): void {
+    this.canvasRenderer.onStar();
+    this.three?.onStar();
+  }
+
+  riderBubbleAnchor(): { x: number; y: number } {
+    return this.threeActive && this.three
+      ? this.three.riderBubbleAnchor()
+      : this.canvasRenderer.riderBubbleAnchor();
+  }
+
+  draw(snapshot: GameSnapshot, dt: number,
+    ambientSeconds = 0): void {
+    if (this.three && this.three.ready && !this.threeActive) {
+      this.threeActive = true;
+      this.three.canvas.style.display = "block";
+      this.canvas.style.visibility = "hidden";
+      document.body.dataset.renderer3d = "ready";
+    }
+    if (this.threeActive && this.three) {
+      this.three.draw(snapshot, dt, ambientSeconds);
+    } else {
+      this.canvasRenderer.draw(snapshot, dt, ambientSeconds);
+    }
+  }
+}

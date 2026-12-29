@@ -141,6 +141,13 @@ export class Synth {
     if (tier === "perfect") this.tone(880, 0.16, "sine", 0.05, 1174);
   }
 
+  // Fast skid turn: tyre screech, band-passed noise sweeping
+  // down as the rear catches. Mute-safe via noiseBurst.
+  skid(): void {
+    this.noiseBurst(1800, 0.32, 0.06, "bandpass");
+    this.tone(1250, 0.28, "sawtooth", 0.018, 620);
+  }
+
   graze(): void {
     this.noiseBurst(2400, 0.09, 0.025, "highpass");
   }

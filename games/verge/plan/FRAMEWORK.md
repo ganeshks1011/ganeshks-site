@@ -51,3 +51,59 @@ case; adding a mode is a generation policy, not a rewrite.
   vanilla.
 - A measured offline/PWA need: a service worker decision,
   separate from framework; the tiny bundle precaches cheaply.
+
+## v3 update (2026-12-28, Ganesh steer)
+
+Ganesh: "make the animation realistic. with good physics. use
+some framework", after pivoting the ball to a realistic plush
+Cookie riding a scooter. The v1/v2 plain-Canvas rationale is
+superseded where it conflicts; candidates re-weighed for sprite
+character animation + presentation physics:
+
+| Candidate | Cost (gzip) | Verdict |
+|---|---:|---|
+| PixiJS v8 | ~150KB measured in FLIPFALL | Rejected: rewriting the 1,500-line Canvas isometric renderer for one sprite character buys batching/filters we do not need at 5x the current first load. |
+| Phaser | ~370-400KB | Rejected: scenes/tilemaps/arcade physics unused; deterministic core must stay custom anyway. |
+| GSAP core | ~27KB | Rejected: tweening/easing only; physics plugins are club-only. Springs are 40 lines of integrator we control and unit-test. |
+| Rive/Spine | runtime + asset pipeline | Rejected: needs rigged vector character; our character is a photographic plush sprite, no rig exists. |
+| Matter.js 0.20 | 27.7KB lazy chunk | **Chosen for the fall tumble only**: rigid body with gravity, air friction and angular velocity, seeded from heading velocity at the exit point. Lazy-loaded after first paint with a spring/gravity fallback, so first load does not pay for it. |
+| Custom spring integrator | ~1KB | **Chosen for suspension/lean/squash/wheel spin** (`systems/rider.ts`, pure, unit-tested): spring-damper with overshoot, substepped at 240Hz. |
+
+Deterministic gameplay core is untouched: tap judgement, lane,
+scoring, seeds and fairness never read presentation physics.
+
+Bundle v3: first load about 66KB gzip (HTML 2.5 + CSS 3.4 +
+JS 26 + ride sprite 34.4). Lazy after idle: Matter 27.7KB +
+sad/celebrate sprites 71.7KB. Sprites are generated from the
+Cookie reference photo, cut out to transparent WebP 384px wide
+(ride 34.4KB, sad 33.3KB, celebrate 38.4KB).
+
+## v3 3D update (2026-12-28 17:36 PST, Ganesh steer)
+
+Ganesh: "3d UI. with animated backgrounds". This is the
+revisit trigger named above (true 3D camera/lighting as the
+product), so the framework question reopens and settles:
+
+| Candidate | Cost (gzip) | Verdict |
+|---|---:|---|
+| Three.js 0.180 vanilla | 141.8KB lazy chunk (tree-shaken, measured in build) | **Chosen**: true extruded ribbon geometry (clean solid corner joins), soft shadow maps, fog, animated biome backgrounds. Genre default for 3D. Lazy-loaded after first paint; Canvas renderer paints instantly and remains the WebGL-failure fallback, never blank. |
+| PixiJS pseudo-3D | ~150KB | Rejected: same cost as Three, still fake geometry; corner joins and shadows stay hand-drawn illusions. |
+
+Scene: extruded union-outline ribbon with bevel, gold tube
+rails, directional shadow map (1024, pixel ratio capped 2,
+1.5 on weak devices), fog depth cueing, iso-like camera with
+the rider just below centre heading up. Animated backgrounds
+per biome: shader sky gradient with shimmer, drifting cloud
+sprites, mountain ring, floating pollen, sun glow; colours
+ease per level; reduced-motion freezes background animation.
+Rider is the realistic plush sprite as a billboard in the 3D
+scene (a generated 3D model of Cookie was not quality-safe);
+lean/suspension/squash springs and the fall tumble carry over,
+fall now a 3D rigid integrator (gravity + angular velocity,
+equivalent to the Matter presentation; Matter remains only in
+the Canvas fallback path). HUD/cards/bubble stay DOM.
+
+Bundle: first load unchanged about 67KB gzip (Canvas paints
+first). Lazy after idle: Three.js chunk 141.8KB gzip +
+sad/celebrate sprites. Mechanics, fairness, scoring, seeds
+unchanged; both renderers read the same snapshot.

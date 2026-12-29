@@ -433,7 +433,7 @@ button:focus-visible, a:focus-visible {
   border: 1px solid var(--hairline);
   border-radius: 22px;
   padding: 16px 20px 16px;
-  box-shadow: 0 0 0 100vmax rgba(42, 37, 33, 0.2),
+  box-shadow: 0 0 0 100vmax rgba(42, 37, 33, 0.08),
     0 18px 44px rgba(42, 37, 33, 0.22);
   animation: card-in 280ms ease-out;
   transition: background 900ms ease;
@@ -676,7 +676,9 @@ button:focus-visible, a:focus-visible {
   }
 }
 
-/* Comic mascot bear, top right. Pause moved top left. */
+/* v3: one bear, the rider. Speech bubble follows him; the
+   top-right commentator and its flat SVG are gone. Pause stays
+   top left, mute top right on ready/pause only. */
 .hud-left {
   display: flex;
   align-items: center;
@@ -698,135 +700,43 @@ button:focus-visible, a:focus-visible {
 
 .hud-right .icon-button { pointer-events: auto; }
 
-.mascot-wrap {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  pointer-events: none;
-}
-
-.mascot {
-  width: 56px;
-  height: 56px;
-  position: relative;
-  transform-origin: 50% 85%;
-}
-
-.mascot svg { width: 100%; height: 100%; display: block; }
-.bear-ear, .bear-head, .bear-body, .bear-arm { fill: #26221f; }
-.bear-inner-ear, .bear-muzzle, .bear-belly { fill: #d9a86c; }
-.bear-nose { fill: #171310; }
-.bear-eye { fill: #f6efe3; }
-.bear-mouth { stroke: #5a3a22; fill: none; stroke-width: 2.4; stroke-linecap: round; }
-.bear-mouth-open { fill: #7a3b2e; stroke: none; }
-.mascot .bear-mouth-sad, .mascot .bear-mouth-open { display: none; }
-.mascot.is-sad .bear-mouth-happy { display: none; }
-.mascot.is-sad .bear-mouth-sad { display: block; }
-.mascot.is-celebrate .bear-mouth-happy { display: none; }
-.mascot.is-celebrate .bear-mouth-open { display: block; }
-.mascot .bear-arm { transform-origin: center; }
-
-@keyframes mascot-dance {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50% { transform: translateY(-5px) rotate(3deg); }
-}
-
-@keyframes mascot-dance-fast {
-  0%, 100% { transform: translateY(0) rotate(-6deg) scale(1); }
-  50% { transform: translateY(-8px) rotate(6deg) scale(1.05); }
-}
-
-.mascot.is-encourage { animation: mascot-dance 1.15s ease-in-out infinite; }
-.mascot.is-motivate { animation: mascot-dance 0.62s ease-in-out infinite; }
-.mascot.is-celebrate { animation: mascot-dance-fast 0.42s ease-in-out infinite; }
-.mascot.is-sad { transform: translateY(3px) rotate(-4deg); opacity: 0.92; }
-.mascot .bear-ear, .mascot .bear-arm {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.mascot.is-sad .bear-ear { transform: translateY(3px) rotate(-14deg); }
-.mascot.is-celebrate .bear-arm-left { transform: translateY(-7px) rotate(-38deg); }
-.mascot.is-celebrate .bear-arm-right { transform: translateY(-7px) rotate(38deg); }
-.mascot.is-motivate .bear-arm-left { transform: translateY(-4px) rotate(-22deg); }
-.mascot.is-motivate .bear-arm-right { transform: translateY(-4px) rotate(22deg); }
-
-.mascot .confetti { display: none; }
-.mascot.is-celebrate .confetti {
-  display: block;
-  position: absolute;
-  width: 5px;
-  height: 8px;
-  border-radius: 2px;
-  animation: confetti-fall 0.9s ease-in infinite;
-}
-.confetti.c1 { left: 6px; top: 2px; background: #e8930c; }
-.confetti.c2 { left: 20px; top: -2px; background: #2a9d8f; animation-delay: 0.15s; }
-.confetti.c3 { left: 34px; top: 0; background: #b44a24; animation-delay: 0.3s; }
-.confetti.c4 { left: 46px; top: 4px; background: #e8b34b; animation-delay: 0.45s; }
-.confetti.c5 { left: 13px; top: 8px; background: #7fb3c8; animation-delay: 0.6s; }
-.confetti.c6 { left: 40px; top: 10px; background: #c05a8a; animation-delay: 0.75s; }
-
-@keyframes confetti-fall {
-  0% { transform: translateY(-4px) rotate(0deg); opacity: 1; }
-  100% { transform: translateY(26px) rotate(240deg); opacity: 0; }
-}
-
-.mascot-wrap::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -3px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgba(42, 37, 33, 0.2);
-  filter: blur(2px);
-}
-
-.mascot-bubble::after {
-  content: "";
-  position: absolute;
-  top: -6px;
-  right: 20px;
-  width: 12px;
-  height: 12px;
-  background: inherit;
-  border-left: 1px solid var(--hairline);
-  border-top: 1px solid var(--hairline);
-  transform: rotate(45deg);
-}
-
-.mascot-bubble {
-  position: absolute;
-  top: 58px;
-  right: 0;
+.rider-bubble {
+  position: fixed;
+  left: 0;
+  top: 0;
   width: max-content;
-  max-width: 132px;
-  padding: 7px 10px;
+  max-width: 196px;
+  padding: 7px 11px;
   border-radius: 14px;
-  background: var(--card);
+  background: #ffffff;
+  text-wrap: balance;
   border: 1px solid var(--hairline);
   color: var(--ink);
   font-size: 13px;
   font-weight: 750;
   line-height: 1.25;
-  text-align: left;
-  box-shadow: 0 8px 22px rgba(42, 37, 33, 0.16);
-  animation: bubble-in 240ms ease-out;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(42, 37, 33, 0.18);
+  pointer-events: none;
   z-index: 6;
+  will-change: transform;
 }
 
-@keyframes bubble-in {
-  from { opacity: 0; transform: translateY(-4px) scale(0.96); }
-  to { opacity: 1; transform: none; }
+.rider-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border-right: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  transform: translateX(-50%) rotate(45deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mascot.is-encourage, .mascot.is-motivate, .mascot.is-celebrate {
-    animation: none;
-  }
-  .mascot.is-celebrate .confetti { display: none; }
-  .mascot-bubble { animation: none; }
+  .rider-bubble { animation: none; }
 }
 
 .dots-label {
@@ -835,4 +745,8 @@ button:focus-visible, a:focus-visible {
   font-weight: 750;
   opacity: 0.65;
   font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 900px) {
+  .hud-bar { max-width: 880px; }
 }

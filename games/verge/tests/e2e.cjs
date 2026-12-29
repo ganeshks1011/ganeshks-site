@@ -60,7 +60,7 @@ function check(name, pass, detail = "") {
     () => window.__verge.snapshot().phase === "playing");
   const ballAtStart = await page.evaluate(
     () => window.__verge.snapshot().ball);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(3200);
   snap = await page.evaluate(() => window.__verge.snapshot());
   check("tap starts and ball rolls",
     snap.ball.u > ballAtStart.u + 0.5, JSON.stringify(snap.ball));
@@ -168,12 +168,12 @@ function check(name, pass, detail = "") {
   await page.tap("#stage", { position: { x: 195, y: 300 } });
   await page.evaluate(() => window.__verge.addScore(100));
   await page.waitForFunction(() =>
-    document.getElementById("mascot").className.includes("is-motivate"));
-  check("mascot motivates at 100", true);
+    document.body.dataset.riderState === "motivate");
+  check("rider motivates at 100", true);
   await page.evaluate(() => window.__verge.addScore(101));
   await page.waitForFunction(() =>
-    document.getElementById("mascot").className.includes("is-celebrate"));
-  check("mascot celebrates past 200",
+    document.body.dataset.riderState === "celebrate");
+  check("rider celebrates past 200",
     await page.locator("#mascotBubble").isVisible());
 
   check("no page errors", errs.length === 0, errs.join("; "));
