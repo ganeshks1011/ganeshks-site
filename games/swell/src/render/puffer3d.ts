@@ -230,14 +230,17 @@ export class Puffer3D {
     const mouthY = -ry * 0.08;
     const count = 14;
     for (let i = 0; i < count; i++) {
-      const t = (time * (inhaling ? 1.35 : 0.85) + i / count) % 1;
+      const t = (time * (inhaling ? 1.9 : 0.85) + i / count) % 1;
       let x: number;
       let y: number;
       let r: number;
       if (inhaling) {
-        x = mouthX + Math.pow(1 - t, 1.6) * 1.35;
-        y = mouthY + Math.sin(i * 2.1) * 0.42 * (1 - t) * (1 - t);
-        r = 0.115 * (1 - t * 0.65);
+        // Bubbles stream INTO the mouth: wide cone in front,
+        // accelerating and shrinking as they are sucked in.
+        const suck = Math.pow(1 - t, 2.2);
+        x = mouthX + suck * 1.7;
+        y = mouthY + Math.sin(i * 2.1) * 0.62 * suck;
+        r = 0.13 * (1 - t * 0.8);
       } else {
         x = mouthX + t * 1.25;
         y = mouthY + t * t * 1.2 + Math.sin(t * 7 + i * 1.7) * 0.12;

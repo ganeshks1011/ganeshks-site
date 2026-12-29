@@ -85,7 +85,7 @@ describe("gate ramp (Dec 23 retune, preserved)", () => {
   test("interval tightens from 2.1s to 1.45s (Dec 28 wider spacing)", () => {
     expect(intervalForGate(1)).toBeCloseTo(2.1);
     expect(intervalForGate(30)).toBeCloseTo(1.45);
-    expect(intervalForGate(60)).toBeCloseTo(0.98);
+    expect(intervalForGate(60)).toBeCloseTo(1.45);
   });
 });
 
