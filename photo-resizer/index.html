@@ -510,25 +510,39 @@ function previewSize(){
   if(h>900){h=900;w=Math.round(h/ratio)}
   return[w,h];
 }
+function adjustPixels(c,W,H){
+  /* Direct pixel math: ctx.filter is silently ignored by older Safari. */
+  var x=c.getContext("2d",{willReadFrequently:true});
+  var img=x.getImageData(0,0,W,H),d=img.data;
+  var b=state.bright/100,k=state.contrast/100,lut=new Uint8ClampedArray(256);
+  for(var v=0;v<256;v++)lut[v]=((v*b/255-0.5)*k+0.5)*255;
+  for(var i=0;i<d.length;i+=4){
+    if(d[i+3]===0)continue;
+    d[i]=lut[d[i]];d[i+1]=lut[d[i+1]];d[i+2]=lut[d[i+2]];
+  }
+  x.putImageData(img,0,0);
+}
 function drawTo(c,W,H){
   var x=c.getContext("2d");
   x.save();
   x.fillStyle=$("pr-bg").value;
   x.fillRect(0,0,W,H);
-  if(state.img){
-    var iw=state.iw,ih=state.ih;
-    var swapped=state.quarter%2===1;
-    var ew=swapped?ih:iw,eh=swapped?iw:ih;
-    var base=state.fit?Math.min(W/ew,H/eh):Math.max(W/ew,H/eh);
-    var scale=base*state.zoom;
-    x.translate(W/2+state.ox*W,H/2+state.oy*W);
-    x.rotate((state.quarter*90+state.straighten)*Math.PI/180);
-    x.scale((state.flip?-1:1)*scale,scale);
-    try{x.filter="brightness("+state.bright+"%) contrast("+state.contrast+"%)"}catch(e){}
-    x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
-    x.drawImage(state.img,-iw/2,-ih/2,iw,ih);
-  }
   x.restore();
+  if(!state.img)return;
+  var iw=state.iw,ih=state.ih;
+  var swapped=state.quarter%2===1;
+  var ew=swapped?ih:iw,eh=swapped?iw:ih;
+  var base=state.fit?Math.min(W/ew,H/eh):Math.max(W/ew,H/eh);
+  var scale=base*state.zoom;
+  var tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;
+  var t=tmp.getContext("2d");
+  t.translate(W/2+state.ox*W,H/2+state.oy*W);
+  t.rotate((state.quarter*90+state.straighten)*Math.PI/180);
+  t.scale((state.flip?-1:1)*scale,scale);
+  t.imageSmoothingEnabled=true;t.imageSmoothingQuality="high";
+  t.drawImage(state.img,-iw/2,-ih/2,iw,ih);
+  if(state.bright!==100||state.contrast!==100)adjustPixels(tmp,W,H);
+  x.drawImage(tmp,0,0);
 }
 function drawPreview(){
   var size=previewSize();
