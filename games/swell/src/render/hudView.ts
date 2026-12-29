@@ -68,7 +68,7 @@ export class HudView extends CanvasViewBase<HudProps> {
     ctx.font = font("800", 17);
     const capsuleW = Math.max(112, ctx.measureText(line).width + 36);
     const capsuleX = layout.w / 2 - capsuleW / 2;
-    glassPanel(ctx, capsuleX, top, capsuleW, 44, 22, "4, 32, 48");
+    glassPanel(ctx, capsuleX, top, capsuleW, 44, 22, "2, 24, 38");
     ctx.save();
     ctx.shadowColor = "rgba(0, 40, 60, 0.55)";
     ctx.shadowBlur = 6;

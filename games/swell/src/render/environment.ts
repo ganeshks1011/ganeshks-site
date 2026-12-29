@@ -201,7 +201,7 @@ export class Environment {
     this.backdropMid = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
-        map: photoTex(0.74), color: 0x86aeb8, transparent: true, opacity: 0.38,
+        map: photoTex(0.74), color: 0x7499a5, transparent: true, opacity: 0.24,
         depthWrite: false, fog: false,
       }),
     );
@@ -314,6 +314,7 @@ export class Environment {
       fg.position.set(i * 520, 24, 150);
       fg.scale.x = i % 2 ? -1 : 1;
       fg.scale.multiplyScalar([1, 0.78, 1.22][i] as number);
+      fg.visible = false; // council: clip-art coral, deleted
       this.foreground.push(fg);
       this.group.add(fg);
     }

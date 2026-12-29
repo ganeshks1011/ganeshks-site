@@ -96,7 +96,7 @@ export class Obstacles {
       const sprite = new THREE.Mesh(
         new THREE.PlaneGeometry(66, 48),
         new THREE.MeshBasicMaterial({
-          map: tex, transparent: true, depthWrite: false,
+          map: tex, color: 0xd8e2e0, transparent: true, depthWrite: false,
         }),
       );
       sprite.renderOrder = 9;
