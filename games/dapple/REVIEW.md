@@ -247,3 +247,19 @@ fish-head size, fat xN label + swell bar with fat tick, fat
 crossing chime + ripple, game-over delta-to-best + stronger scrim.
 Bot: naive 17.1s/27, decent 37.4s/122, fat 43.4s/143,
 perfect 74.2s/160 (endgame now kills perfect play).
+
+Round 3 council (on d20261229-4): UI 7.4, PHYSICS 7.2,
+GAMEPLAY 7.1. P0s: slim/swollen capture both fat (autopilot
+artifact, fixed capture), obstacle boundary ambiguous, food vs
+decoration language collision, fat incentive +17% only.
+Round 3 build (d20261229-5): finer dot pitch 6->5px (adaptive
+still protects slow devices), swell 2.8/2.6 analogue dial, drag
+2.3+0.9s, terminals 310+80s / 480-100s (overshoot down), fat pad
+grace 18->10, fish 116/104 long width 24->60, first gate sooner
+(1.15s, 152px/s), fat ladder 6-12, offset food 3, pattern phase
+shift after gate 75, dotted 0 glyph cleaned, swell bar 4px,
+BEST label, intro "Slim 2 · fat 6 to 12. Tap to start.",
+game-over grammar + graze in breakdown, decorative pads rimless,
+tail cream, sparkles white/turquoise only, amber softer.
+Bot: naive 17.1s/19, decent 47s/132, fat 44.7s/169 (+28%),
+perfect 71.8s/138.
