@@ -515,6 +515,7 @@ export class Environment {
     for (let i = 0; i < 3; i++) {
       const coral = coralBranch(m, rand, 0.9 + rand() * 0.9);
       coral.position.set(rand() * CHUNK_LENGTH, 0, -135 - rand() * 65);
+      coral.visible = false; // council: clip-art coral fingers
       chunk.group.add(coral);
     }
     const kelpCount = 0; // photo coral carries foreground

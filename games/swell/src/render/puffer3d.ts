@@ -271,6 +271,7 @@ export class Puffer3D {
           mat.emissive = new THREE.Color(0x2a4a52);
           mat.emissiveIntensity = 0.35;
           mat.vertexColors = true;
+          mat.needsUpdate = true;
         }
       });
       const wrap = new THREE.Group();
