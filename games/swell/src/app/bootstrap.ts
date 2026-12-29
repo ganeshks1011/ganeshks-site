@@ -85,7 +85,20 @@ export class SwellApp extends ControllerBase {
         TUNING.maxFrameSeconds,
       );
       this.lastTimestamp = now;
-      const holding = this.input.holding;
+      let holding = this.input.holding;
+      // Auto mode (?auto=1): autopilot for gameplay verification.
+      // Steers toward the next gate gap centre, restarts on death.
+      if (new URLSearchParams(window.location.search).has("auto")) {
+        const snap = game.snapshot;
+        if (snap.phase === "ready" || snap.phase === "dead") {
+          this.pressStart(this.layout.w / 2, this.layout.h / 2);
+        }
+        const next = snap.gates.find((g) => !g.passed);
+        const targetY = next
+          ? next.spec.centerFrac * this.layout.h
+          : this.layout.h / 2;
+        holding = snap.orb.y > targetY + snap.orb.vy * 0.22;
+      }
       if (holding !== this.wasHolding && game.snapshot.phase === "playing") {
         if (holding) this.context.synth.inhale();
         else this.context.synth.exhale();
