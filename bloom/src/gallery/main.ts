@@ -153,7 +153,7 @@ function makeStateView(key: string, state: GalleryState, simpleSoil = false): St
     view.addChild(diamond);
   } else {
     const soil = createSoilPlot(
-      { cell, type: habitat, selected: false, sowHighlight: "none", fresh: false,
+      { cell, type: habitat, selected: false, fresh: false,
         emptyMarkerSprite: crop.sprite },
       spriteMaker,
     ).view;
@@ -289,17 +289,14 @@ async function buildGardenComponents(): Promise<void> {
     app.stage.addChild(view);
   };
   const empty = makeCell("ichigo", "empty", false);
-  place(createSoilPlot({ cell: empty, type: "soil", selected: true,
-    sowHighlight: "ok", fresh: false }, spriteMaker).view, 62, 58);
+  place(createSoilPlot({ cell: empty, type: "soil", selected: true, fresh: false }, spriteMaker).view, 62, 58);
   const ripeCell = makeCell("ichigo", "ripe", true);
-  place(createSoilPlot({ cell: ripeCell, type: "soil", selected: false,
-    sowHighlight: "none", fresh: true }, spriteMaker).view, 160, 58);
+  place(createSoilPlot({ cell: ripeCell, type: "soil", selected: false, fresh: true }, spriteMaker).view, 160, 58);
   place(createCropSprite({ cell: ripeCell, crop: CROPS.ichigo, selected: true },
     { makeSprite: spriteMaker, onAnim: () => {}, onProgressRing: () => {},
       onDroplet: () => {} }).view, 160, 58);
   const pondCell = { ...makeCell("lotus", "ripe", true) };
-  place(createSoilPlot({ cell: pondCell, type: "pond", selected: false,
-    sowHighlight: "none", fresh: false }, spriteMaker).view, 258, 58);
+  place(createSoilPlot({ cell: pondCell, type: "pond", selected: false, fresh: false }, spriteMaker).view, 258, 58);
   place(createWaterPlot(pondCell, "pond", spriteMaker).view, 258, 58);
   place(createCropSprite({ cell: pondCell, crop: CROPS.lotus, selected: false },
     { makeSprite: spriteMaker, onAnim: () => {}, onProgressRing: () => {},
@@ -312,12 +309,10 @@ async function buildGardenComponents(): Promise<void> {
   frontier.position.set(338 - frontierCentre[0], 58 - frontierCentre[1]);
   app.stage.addChild(frontier);
   const paddyCell = { ...makeCell("rice", "young", true) };
-  place(createSoilPlot({ cell: paddyCell, type: "paddy", selected: false,
-    sowHighlight: "water", fresh: false }, spriteMaker).view, 62, 150);
+  place(createSoilPlot({ cell: paddyCell, type: "paddy", selected: false, fresh: false }, spriteMaker).view, 62, 150);
   place(createWaterPlot(paddyCell, "paddy", spriteMaker).view, 62, 150);
   const channelCell = makeCell("wasabi", "empty", false);
-  place(createSoilPlot({ cell: channelCell, type: "irrigation", selected: false,
-    sowHighlight: "none", fresh: false }, spriteMaker).view, 160, 150);
+  place(createSoilPlot({ cell: channelCell, type: "irrigation", selected: false, fresh: false }, spriteMaker).view, 160, 150);
   for (const [name, x, w] of [["torii", 248, 64], ["lantern", 308, 34], ["bamboo", 348, 52]] as const) {
     app.stage.addChild(createDecorSprite({ name, x, y: 176, width: w }, spriteMaker).view);
   }
@@ -359,8 +354,7 @@ async function buildCompanions(): Promise<void> {
   const plot = (key: string, stage: Stage, watered: boolean, x: number, y: number) => {
     const cell = makeCell(key, stage, watered);
     for (const view of [
-      createSoilPlot({ cell, type: "soil", selected: false,
-        sowHighlight: "none", fresh: false }, spriteMaker).view,
+      createSoilPlot({ cell, type: "soil", selected: false, fresh: false }, spriteMaker).view,
       createCropSprite({ cell, crop: CROPS[key], selected: false },
         { makeSprite: spriteMaker, onAnim: () => {}, onProgressRing: () => {},
           onDroplet: () => {} }).view,
@@ -405,8 +399,7 @@ async function buildBeePollen(): Promise<void> {
     const cell = makeCell(key, "ripe", true);
     if (variant) cell.variant = true;
     for (const view of [
-      createSoilPlot({ cell, type: "soil", selected: false,
-        sowHighlight: "none", fresh: false }, spriteMaker).view,
+      createSoilPlot({ cell, type: "soil", selected: false, fresh: false }, spriteMaker).view,
       createCropSprite({ cell, crop: CROPS[key], selected: false },
         { makeSprite: spriteMaker, onAnim: () => {}, onProgressRing: () => {},
           onDroplet: () => {} }).view,
@@ -525,8 +518,7 @@ async function buildMysteryPostbox(): Promise<void> {
     const cell = makeCell("kosumosu", stage, true);
     cell.mystery = true;
     for (const view of [
-      createSoilPlot({ cell, type: "soil", selected: false,
-        sowHighlight: "none", fresh: false }, spriteMaker).view,
+      createSoilPlot({ cell, type: "soil", selected: false, fresh: false }, spriteMaker).view,
       createCropSprite({ cell, crop: CROPS.kosumosu, selected: false },
         { makeSprite: spriteMaker, onAnim: () => {},
           onProgressRing: () => {}, onDroplet: () => {} }).view,

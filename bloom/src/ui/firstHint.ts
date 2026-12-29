@@ -125,7 +125,11 @@ function tick(ctx: BloomContext): void {
   } else if (!playableSince) {
     playableSince = performance.now();
   }
-  const target = !sheetOpen && playableSince &&
+  // A deliberate Plant/Water selection outranks the teaching hint:
+  // never instruct Harvest while another tool is highlighted
+  // (reviewer P0). Switching back to Harvest brings it back.
+  const manualOtherTool = ctx.boyModeManual && ctx.boyMode !== "harvest";
+  const target = !sheetOpen && !manualOtherTool && playableSince &&
     performance.now() - playableSince >= SHOW_DELAY_MS &&
     isFreshGarden(ctx)
     ? ripeTarget(ctx)

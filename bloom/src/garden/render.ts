@@ -101,10 +101,8 @@ ctx.soilGraphics = function soilGraphics(){
  const cont: any=new PIXI.Container();
  ctx.S.cells.forEach((cell?: any)=>{
   const ct=cellType(cell);
-  const sowHighlight=(typeof ctx.boyMode!=='undefined'&&ctx.boyMode==='sow'&&cell.stage==='empty'&&!cell.crop)
-   ?(ctx.canPlant(cell,ctx.sowSeedKey()).ok?'ok':(ct==='pond'||ct==='paddy')?'water':'none'):'none';
   cont.addChild(createSoilPlot({cell,type:ct,selected:ctx.selected!==null&&ctx.S.cells[ctx.selected]===cell,
-   sowHighlight,fresh:!!(cell.freshUntil&&Date.now()<cell.freshUntil)},ctx.spriteMaker).view)});
+   fresh:!!(cell.freshUntil&&Date.now()<cell.freshUntil)},ctx.spriteMaker).view)});
  // BUY ghost last, exact frontier diamond, aligned with the sign post.
  cont.addChild(createFrontierPlot({cell:ctx.frontierCell(),
   owned:new Set(ctx.S.cells.map((c?: any)=>c.col+','+c.row))},ctx.spriteMaker).view);

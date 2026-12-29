@@ -8,7 +8,7 @@ import type { SpriteMaker } from "./SpriteFactory";
 export const BIOME_SOIL = [0x765039,0x765039,0x7a5a3a,0x6e5638,0x6b4f36,0x7d5c35,0x755234,0x68502f,0x5f4c2e];
 export interface SoilPlotProps {
   cell: Cell; type: CellType; selected: boolean;
-  sowHighlight: "none" | "ok" | "water"; fresh: boolean;
+  fresh: boolean;
   emptyMarkerSprite?: string;
 }
 export interface SoilPlotView {
@@ -75,9 +75,9 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
   g.poly(flat).stroke({ width: 3, color: 0x3d2817, alpha: .8 });
   ov.poly([c[0], c[1] - 19, c[0] + 38, c[1], c[0], c[1] + 19, c[0] - 38, c[1]])
     .stroke({ width: 1.2, color: 0xf6e5bd, alpha: .16 });
-  if (props.selected) ov.poly(flat).stroke({ width: 3, color: 0xe9b842, alpha: 1 });
-  if (props.sowHighlight === "ok") ov.poly(flat).stroke({ width: 3.5, color: 0xffd76b, alpha: .95 });
-  else if (props.sowHighlight === "water") ov.poly(flat).stroke({ width: 3, color: 0x7ec8e3, alpha: .9 });
+  // No mode grid/highlight (2026-12-28): targeting is exact, so the
+  // soil stays quiet; only a subtle cream edge marks selection.
+  if (props.selected) ov.poly(flat).stroke({ width: 2, color: 0xf6e5bd, alpha: .55 });
   if (cell.stage === "empty" && !cell.crop) {
     if (ct === "pond" || ct === "paddy") {
       const marker = makeSprite(props.emptyMarkerSprite || (ct === "pond" ? "lotus" : "rice"), 30);

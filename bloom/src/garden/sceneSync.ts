@@ -143,9 +143,10 @@ ctx.pixiTick = function pixiTick(ticker?: any){
  ctx.dropletBadges.forEach(([r,d,base]: any)=>{const v=!document.body.classList.contains('first-hint')&&(ctx.boyMode==='water'||ctx.dropletBadges.length<=12||ctx.S.cam.z>=1.1);
   r.visible=v;d.visible=v;
   const sc=Math.max(.34,Math.min(1,.88/ctx.S.cam.z));r.scale.set(sc);d.scale.set(base*sc)});
- ctx.animCrops.forEach((a?: any)=>{a.sp.y=a.baseY; // base pinned at plot centre +8 (PR-065)
+ ctx.animCrops.forEach((a?: any)=>{a.sp.alpha=ctx.boyMode==='sow'?.82:1;a.sp.y=a.baseY; // base pinned at plot centre +8 (PR-065)
   a.sp.rotation=ctx.reduced?0:Math.sin(now/900+a.phase)*.022; // sway by lean, never by lifting the base
-  if(a.spark){a.spark.rotation=ctx.reduced?0:Math.sin(now/700)*.4;
+  if(a.spark){a.spark.alpha=ctx.boyMode==='harvest'?1:.35;
+   a.spark.rotation=ctx.reduced?0:Math.sin(now/700)*.4;
    const sc=ctx.reduced?1:1+Math.sin(now/420+a.phase)*.18;a.spark.scale.set(sc)}
   if(a.glow)a.glow.alpha=ctx.reduced?.85:.8+Math.sin(now/520+a.phase)*.15});
  ctx.ambientDecor.forEach((d?: any)=>{d.cont.rotation=ctx.reduced?0:Math.sin(now/1400+d.phase)*d.amp});
@@ -165,25 +166,42 @@ ctx.pixiTick = function pixiTick(ticker?: any){
    const part=per.slice(0,Math.max(2,Math.floor(per.length*k)));
    ctx.L.fx.poly(part.flat(),false).stroke({width:4,color:0xe9b842})}
   else ctx.reveal=null}
- // sow mode: pulse the truly empty plots this seed can go in
+ // No mode grid (2026-12-28): exact tap targeting replaced the
+ // yellow/blue diamond highlights. Only the single jump-to-next
+ // focus target gets a subtle ring; droplet badges carry Water.
  if(ctx.boyMode==='sow'&&!ctx.visitMode){
-  const pulse=ctx.reduced?.85:.6+.35*Math.sin(now/280);
-  ctx.sowTargets().forEach((cell?: any)=>{
+  // Subtle empty-tile affordance (reviewer P0): pale mound + seed
+  // hole drawn above neighbour foliage spill, no diamond grid.
+  ctx.sowTargets().forEach((cell?: any)=>{const c=cellCentre(cell);
    const focus=ctx.sowFocusKey===cell.col+','+cell.row;
-   ctx.L.fx.poly(cellPoly(cell.col,cell.row).flat())
-    .stroke({width:focus?5:3,color:0xffd76b,alpha:focus?1:pulse});
-   if(focus){const c=cellCentre(cell);
-    const r=ctx.reduced?16:16+4*Math.sin(now/280);
-    ctx.L.fx.ellipse(c[0],c[1],r,r/2).stroke({width:3,color:0xf6e5bd,alpha:.95})}})}
- if(ctx.boyMode==='water'&&!ctx.visitMode){
-  const pulse=ctx.reduced?.85:.6+.35*Math.sin(now/280);
-  ctx.thirstyTargets().forEach((cell?: any)=>{
-   const focus=ctx.waterFocusKey===cell.col+','+cell.row;
-   ctx.L.fx.poly(cellPoly(cell.col,cell.row).flat())
-    .stroke({width:focus?5:3,color:0x7ec8e3,alpha:focus?1:pulse});
-   const c=cellCentre(cell);
-   ctx.L.fx.circle(c[0]+31,c[1]-14,focus?17:15)
-    .stroke({width:focus?4:2.5,color:0x276c7b,alpha:focus?1:pulse})})}
+   const pulse=ctx.reduced?1:.78+.22*Math.sin(now/600);
+   // Dashed cream inset diamond, Plant-mode empty tiles only:
+   // findable at device size, not a yellow grid.
+   const inset=[[c[0],c[1]-17],[c[0]+34,c[1]],[c[0],c[1]+17],[c[0]-34,c[1]]];
+   for(let e=0;e<4;e++){const a=inset[e],b=inset[(e+1)%4];
+    for(let d=0;d<3;d++){const t0=d/3,t1=t0+.18;
+     ctx.L.fx.moveTo(a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0)
+      .lineTo(a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1)
+      .stroke({width:4.4,color:0x4a3120,alpha:.55*pulse,cap:'round'});
+     ctx.L.fx.moveTo(a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0)
+      .lineTo(a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1)
+      .stroke({width:2.6,color:0xfff6da,alpha:(focus?.95:.9)*pulse,cap:'round'})}}
+   ctx.L.fx.ellipse(c[0],c[1]+2,18,9).fill({color:0xf6e5bd,alpha:focus?.65:.52});
+   ctx.L.fx.ellipse(c[0],c[1]+2,7,3.5).fill({color:0x4a3120,alpha:.7});
+   // Cream halo separates the sprout from green-on-green foliage.
+   ctx.L.fx.ellipse(c[0],c[1]-9,19,14).fill({color:0xfff6da,alpha:.82*pulse}).stroke({width:2.4,color:0x4a3120,alpha:.65*pulse});
+   // Ghost sprout: "plant here" without a grid or outline.
+   ctx.L.fx.moveTo(c[0],c[1]+1).lineTo(c[0],c[1]-13)
+    .stroke({width:3.6,color:0x2f5d1e,alpha:.95,cap:'round'});
+   ctx.L.fx.poly([c[0],c[1]-13,c[0]-12,c[1]-22,c[0]-15,c[1]-11,c[0]-2,c[1]-8])
+    .fill({color:0x3e7a26,alpha:.95});
+   ctx.L.fx.poly([c[0],c[1]-14,c[0]+12,c[1]-23,c[0]+15,c[1]-12,c[0]+2,c[1]-9])
+    .fill({color:0x4c8a2e,alpha:.95});
+   if(focus)ctx.L.fx.ellipse(c[0],c[1],16,8).stroke({width:2,color:0xf6e5bd,alpha:.5})})}
+ if(ctx.boyMode==='water'&&!ctx.visitMode&&ctx.waterFocusKey){
+  const cell=ctx.thirstyTargets().find((c?: any)=>ctx.waterFocusKey===c.col+','+c.row);
+  if(cell){const c=cellCentre(cell);
+   ctx.L.fx.circle(c[0]+31,c[1]-14,17).stroke({width:2,color:0x7ec8e3,alpha:.55})}}
  // Companion Hearts (PR-180): glow + hearts at shared edge, capped,
  // yielding to droplet/pest/ripe primary indicators.
  if(!ctx.visitMode){const pairs=evaluateCompanions(ctx.S.cells,CROPS)

@@ -68,7 +68,7 @@ function check(module, name, pass, detail = "") {
   // P0 (reviewer b28-2): first prompt never contradicts the tool.
   const firstMode = await page.evaluate(async () => {
     const out = {};
-    const want = { water: /Tap Harvest first/, sow: /Tap Harvest first/,
+    const want = { water: /^$/, sow: /^$/,
       harvest: /^Tap to harvest$/ };
     for (const mode of ["water", "sow", "harvest"]) {
       document.querySelector(`.modeBtn[data-mode="${mode}"]`).click();
@@ -81,9 +81,8 @@ function check(module, name, pass, detail = "") {
     }
     return out;
   });
-  check("ui", "first prompt matches selected tool (P0)",
-    /Tap Harvest first/.test(firstMode.water) &&
-    /Tap Harvest first/.test(firstMode.sow) &&
+  check("ui", "first prompt yields to manual tool, returns on Harvest (P0)",
+    firstMode.water === "" && firstMode.sow === "" &&
     firstMode.harvest === "Tap to harvest",
     JSON.stringify(firstMode));
 
@@ -592,6 +591,44 @@ function check(module, name, pass, detail = "") {
   check("ui", "wrong tap: outline label, no modal, no state change",
     wrong.coinsSame && !wrong.sheet && wrong.shown &&
     wrong.label.split(" ").length <= 5, JSON.stringify(wrong));
+  // dense tap targeting (PR-071): ripe neighbours must not steal a
+  // Plant tap on the empty tile beside them; Harvest body still wins
+  // over the empty tile behind it.
+  const denseTap = await page.evaluate(() => {
+    const B = window.__bloom, S = B.state;
+    const saved = JSON.stringify(S.cells);
+    S.cells.forEach((c) => {
+      const centre = c.col === 1 && c.row === 1;
+      if (centre) { c.crop = null; c.stage = "empty"; c.watered = false; }
+      else {
+        c.crop = (c.col + c.row) % 2 ? "ajisai" : "ichigo";
+        c.stage = "ripe"; c.watered = true;
+      }
+      delete c.pest;
+    });
+    B.setArmed("ajisai"); B.setBoyMode("sow", true);
+    const centre = S.cells.find((c) => c.col === 1 && c.row === 1);
+    const ci = S.cells.indexOf(centre), cc = B.cellCentre(centre);
+    let plantWins = 0, total = 0;
+    for (let dy = -20; dy <= 20; dy += 4)
+      for (let dx = -44; dx <= 44; dx += 4) {
+        if (Math.abs(dx) / 48 + Math.abs(dy) / 24 > 0.92) continue;
+        total++;
+        if (B.cellAt(cc[0] + dx, cc[1] + dy) === ci) plantWins++;
+      }
+    B.setBoyMode("harvest", true);
+    const ripe = S.cells.find((c) => c.col === 1 && c.row === 0);
+    const rc = B.cellCentre(ripe);
+    const harvestCentre = B.cellAt(rc[0], rc[1]) === S.cells.indexOf(ripe);
+    const bodyHit = B.cellAt(cc[0], cc[1] + 8);
+    const harvestBody = bodyHit >= 0 && S.cells[bodyHit].stage === "ripe";
+    S.cells = JSON.parse(saved); B.drawNow();
+    return { plantWins, total, harvestCentre, harvestBody };
+  });
+  check("ui", "dense garden: Plant tap reaches empty tile, Harvest body wins",
+    denseTap.plantWins === denseTap.total && denseTap.total > 100 &&
+    denseTap.harvestCentre && denseTap.harvestBody,
+    JSON.stringify(denseTap));
   // pan threshold: 6px drag is a tap, 12px drag pans (PR-071)
   const pan = await page.evaluate(() => {
     const B = window.__bloom, cv = document.getElementById("c");

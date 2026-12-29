@@ -13,6 +13,7 @@ const cellType: any = cellType__raw;
 import { dismissFirstHint } from "../ui/firstHint";
 import { showTapAck, showWrongTap } from "../ui/tapFeedback";
 import { digSpotHit, postboxHit } from "../systems/index";
+import { isModeActionable, pickTapCell } from "./tapTarget";
 
 // PR-071: a tap becomes a pan only after 8px of movement.
 const PAN_THRESHOLD_PX = 8;
@@ -42,53 +43,24 @@ ctx.signAt = function signAt(wx?: any,wy?: any,ci?: any){const fp=ctx.frontierPo
  const top=ci!=null&&ci>=0?bp[1]+46*ctx.buySignScale:bp[1]+8*ctx.buySignScale;
  return Math.abs(wx-bp[0])<Math.max(58*ctx.buySignScale,ctx.signWidth()*ctx.buySignScale/2+10)&&wy>top&&wy<bp[1]+84*ctx.buySignScale};
 ctx.cellAt = function cellAt(wx?: any,wy?: any){
- // Overlap priority (PR-071): pest or droplet, then sign (checked in
- // tap(), which yields to a pest/droplet hit), then crop, then soil,
- // then decor (grass: double-tap zoom). The exact soil diamond beats
- // a neighbour crop's lower sprite spill so a visible-soil tap always
- // plants there; the crop's upper body still wins over soil behind.
- const zoom=ctx.S.cam.z||1;
- // Pest first: sprite sits right of the crop, warning badge above.
- for(let i=0;i<ctx.S.cells.length;i++){const c=ctx.S.cells[i];
-  if(!c.pest)continue;
-  const p=cellCentre(c),rx=Math.max(30,24/zoom),ry=Math.max(36,24/zoom);
-  const ex=(wx-(p[0]+32))/rx,ey=(wy-(p[1]-14))/ry;
-  if(ex*ex+ey*ey<=1){lastHitKind='pest';return i}}
- // Thirsty droplet badge at (31,-14), 44px screen target. Only
- // while badges are actually drawn (sceneSync hides them when
- // there are many and the player is not watering): an invisible
- // droplet must not steal the tap.
- const dropletVisible=ctx.boyMode==='water'||zoom>=1.1||
-  ctx.S.cells.filter((c?: any)=>c.crop&&(c.stage==='sprout'||c.stage==='young')&&!c.watered).length<=12;
- for(let i=0;dropletVisible&&i<ctx.S.cells.length;i++){const c=ctx.S.cells[i];
-  if(!c.crop||(c.stage!=='sprout'&&c.stage!=='young')||c.watered)continue;
-  const p=cellCentre(c),r=Math.max(17,22/zoom);
-  const ex=(wx-(p[0]+31))/r,ey=(wy-(p[1]-14))/r;
-  if(ex*ex+ey*ey<=1){lastHitKind='droplet';return i}}
- // Crop upper body above the soil line wins over the plot behind.
- {let best=-1,bd=1e9;ctx.S.cells.forEach((c?: any,i?: any)=>{
-   if(c.stage==='empty'||!c.crop)return;const p=cellCentre(c);
-   const ex=wx-p[0],ey=wy-p[1];
-   if(Math.abs(ex)<30&&ey<-20&&ey>-78){const d=Math.hypot(ex,ey+24);
-    if(d<bd){bd=d;best=i}}});
-  if(best>=0){lastHitKind='crop';return best}}
- // Pond/paddy water wins over neighbouring crop sprites that overlap it:
- // tapping the visible water must hit the water plot, not the reed beside it.
- for(let i=0;i<ctx.S.cells.length;i++){const c=ctx.S.cells[i],ct=cellType(c);
-  if(ct!=='pond'&&ct!=='paddy')continue;
-  const p=cellCentre(c),ex=(wx-p[0])/48,ey=(wy-(p[1]+2))/25;
-  if(ex*ex+ey*ey<=1){lastHitKind=c.crop?'crop':'soil';return i}}
- // Exact isometric inverse: col steps down-right, row steps down-left.
+ // Mode-aware priority (tapTarget.ts): the exact diamond wins when it
+ // is what the current tool acts on, so a ripe neighbour's sprite
+ // spill cannot steal a Plant tap on the empty tile beside it (and a
+ // front neighbour cannot steal a Harvest tap on a ripe tile's own
+ // centre). Crop bodies still win over non-actionable tiles behind
+ // them in Harvest/Water; pests outrank signs, droplets are
+ // Water-mode only.
  const dx=wx-ISO.ox,dy=wy-ISO.oy;
  const col=Math.floor((dx/ISO.hw+dy/ISO.hh)/2),row=Math.floor((dy/ISO.hh-dx/ISO.hw)/2);
- const exact=ctx.S.cells.findIndex((c?: any)=>c.col===col&&c.row===row);
- if(exact>=0){lastHitKind=ctx.S.cells[exact].crop?'crop':'soil';return exact}
- // Crop sprites stand above their diamond: allow tapping the plant body.
- let best=-1,bd=1e9;ctx.S.cells.forEach((c?: any,i?: any)=>{if(c.stage==='empty')return;const p=cellCentre(c);
-  const ex=wx-p[0],ey=wy-p[1];
-  if(Math.abs(ex)<34&&ey>-78&&ey<24){const d=Math.hypot(ex,ey+24);if(d<bd){bd=d;best=i}}});
- lastHitKind=best>=0?'crop':'decor';
- return best};
+ const exactIndex=ctx.S.cells.findIndex((c?: any)=>c.col===col&&c.row===row);
+ const seedKey=ctx.armedSeed||ctx.S.currentSeed;
+ const pick=pickTapCell(ctx.S.cells,wx,wy,{
+  mode:ctx.boyMode||'harvest',zoom:ctx.S.cam.z||1,
+  centre:(c: any)=>cellCentre(c),exactIndex,
+  isWaterPlot:(c: any)=>{const t=cellType(c);return t==='pond'||t==='paddy'},
+  isPlantable:(c: any)=>!!seedKey&&ctx.canPlant(c,seedKey).ok});
+ lastHitKind=pick.kind;
+ return pick.index};
 ctx.gestureStart = function gestureStart(x?: any,y?: any,kind?: any){const r=ctx.wrap.getBoundingClientRect(),sx=x-r.left,sy=y-r.top,[wx,wy]=ctx.toWorld(sx,sy);
  // Acknowledgement within the same frame as the press (PR-071
  // 50ms target); the ring shows even if the press becomes a pan.
@@ -145,9 +117,14 @@ ctx.tap = function tap(sx?: any,sy?: any){if(Date.now()<ctx.suppressTapUntil)ret
  // a sign or crop. The spot waits; tapping sends the boy to dig.
  // Mystery Seed Postbox (PR-183): beside the garden sign, never
  // over a crop; tapping opens the packet sheet (or honest empty).
- const petKind=!urgentHit&&ctx.petAt?ctx.petAt(wx,wy):null;
+ // An animal/postbox standing over a tile the current tool acts on
+ // must not steal that tap (dense garden, PR-071): tool target first.
+ const seedKey=ctx.armedSeed||ctx.S.currentSeed;
+ const toolTarget=ci>=0&&isModeActionable(ctx.S.cells[ci],
+  ctx.boyMode||'harvest',(c: any)=>!!seedKey&&ctx.canPlant(c,seedKey).ok);
+ const petKind=!urgentHit&&!toolTarget&&ctx.petAt?ctx.petAt(wx,wy):null;
  if(petKind){ctx.lastGrassTap=0;ctx.openPet(petKind);return}
- if(!ctx.visitMode&&ctx.postboxWorld&&
+ if(!toolTarget&&!ctx.visitMode&&ctx.postboxWorld&&
     postboxHit(ctx.postboxWorld,wx,wy,ctx.S.cam.z)){
   ctx.lastGrassTap=0;ctx.tapPostbox();return}
  if(ci<0&&!ctx.visitMode&&ctx.S.digSpot&&
