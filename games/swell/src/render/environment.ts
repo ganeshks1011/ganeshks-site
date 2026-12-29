@@ -312,6 +312,8 @@ export class Environment {
         }),
       );
       fg.position.set(i * 520, 62, 150);
+      fg.scale.x = i % 2 ? -1 : 1;
+      fg.scale.multiplyScalar([1, 0.78, 1.22][i] as number);
       this.foreground.push(fg);
       this.group.add(fg);
     }
@@ -514,7 +516,7 @@ export class Environment {
       coral.position.set(rand() * CHUNK_LENGTH, 0, -135 - rand() * 65);
       chunk.group.add(coral);
     }
-    const kelpCount = 8;
+    const kelpCount = 0; // photo coral carries foreground
     const kelp = new THREE.InstancedMesh(
       seaweedGeometry(22, 115),
       this.kelp,

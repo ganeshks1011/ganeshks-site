@@ -1,60 +1,162 @@
 import * as THREE from "three";
 import { clamp, lerp } from "../core";
+import { skinTexture, seededRandom } from "./textures";
 
-// The player: generated photo sprites, slim and puffed states
-// crossfaded by size (realism loop pivot, 2026-12-28: council
-// verdict was procedural painting cannot reach photo realism).
-// Hold = inhale (bubbles converge into the mouth), release =
-// exhale (bubbles blow out and rise). Collision circle in
-// systems/ is unchanged; the sprite is visual only.
+// The player: a procedural 3D pufferfish. Slim and streamlined
+// when deflated; round, spiny and flushed when puffed. Hold =
+// inhale (mouth opens, bubbles converge), release = exhale
+// (pursed lips, bubbles blow out). Body stays inside the
+// collision circle; spine tips reach it, never past it.
 
-const SLIM_ASPECT = 640 / 207;
-const PUFFED_ASPECT = 560 / 436;
+const SKIN_TINTS = [
+  { at: 0, color: new THREE.Color(0xffffff) },
+  { at: 0.55, color: new THREE.Color(0xf5e3bc) },
+  { at: 0.8, color: new THREE.Color(0xecc9a0) },
+  { at: 1, color: new THREE.Color(0xe0b48c) },
+];
 
-function spritePlane(path: string): THREE.Mesh<
-  THREE.PlaneGeometry,
-  THREE.MeshBasicMaterial
-> {
-  const texture = new THREE.TextureLoader().load(path);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({
-      map: texture,
-      color: 0xd8ecec,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
+function tintFor(size: number, out: THREE.Color): void {
+  const s = clamp(size, 0, 1);
+  for (let i = 0; i < SKIN_TINTS.length - 1; i++) {
+    const a = SKIN_TINTS[i] as (typeof SKIN_TINTS)[number];
+    const b = SKIN_TINTS[i + 1] as (typeof SKIN_TINTS)[number];
+    if (s >= a.at && s <= b.at) {
+      out.copy(a.color).lerp(b.color, (s - a.at) / (b.at - a.at));
+      return;
+    }
+  }
+  out.copy((SKIN_TINTS[SKIN_TINTS.length - 1] as (typeof SKIN_TINTS)[number]).color);
+}
+
+function finGeometry(length: number, height: number): THREE.BufferGeometry {
+  // Fan fin in the XY plane, root at origin, tip toward -X.
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.quadraticCurveTo(-length * 0.7, height, -length, height * 0.78);
+  shape.quadraticCurveTo(-length * 0.8, 0, -length, -height * 0.78);
+  shape.quadraticCurveTo(-length * 0.7, -height, 0, 0);
+  return new THREE.ShapeGeometry(shape, 8);
 }
 
 export class Puffer3D {
   readonly group = new THREE.Group();
-  private readonly slim = spritePlane("assets/puffer-slim.webp");
-  private readonly puffed = spritePlane("assets/puffer-puffed.webp");
+  private readonly body: THREE.Mesh;
+  private readonly outline: THREE.Mesh;
+  private readonly skin: THREE.MeshStandardMaterial;
+  private readonly spines: THREE.InstancedMesh;
+  private readonly spineDirs: THREE.Vector3[] = [];
+  private readonly tail: THREE.Mesh;
+  private readonly pectoral: THREE.Mesh;
+  private readonly dorsal: THREE.Mesh;
+  private readonly eye: THREE.Group;
+  private readonly mouth: THREE.Group;
+  private readonly mouthHole: THREE.Mesh;
+  private readonly lips: THREE.Mesh;
   private readonly bubbles: THREE.InstancedMesh;
   private readonly dummy = new THREE.Object3D();
+  private readonly tint = new THREE.Color();
 
   constructor() {
-    this.slim.renderOrder = 10;
-    this.puffed.renderOrder = 11;
-    this.group.add(this.slim, this.puffed);
+    this.skin = new THREE.MeshStandardMaterial({
+      map: skinTexture(),
+      roughness: 0.55,
+      metalness: 0.02,
+    });
+    this.body = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), this.skin);
+    this.body.castShadow = true;
+    this.outline = new THREE.Mesh(
+      new THREE.SphereGeometry(1.045, 32, 22),
+      new THREE.MeshBasicMaterial({
+        color: 0x2a1c08, transparent: true, opacity: 0.32, side: THREE.BackSide,
+      }),
+    );
+    this.group.add(this.outline, this.body);
 
+    // Spines: instanced cones over the back and flanks, face clear.
+    const spineGeo = new THREE.ConeGeometry(0.045, 1, 6);
+    spineGeo.translate(0, 0.5, 0);
+    const spineMat = new THREE.MeshStandardMaterial({ color: 0x96754c, roughness: 0.5 });
+    const rand = seededRandom(201);
+    while (this.spineDirs.length < 230) {
+      const dir = new THREE.Vector3(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1);
+      if (dir.lengthSq() > 1 || dir.lengthSq() < 0.05) continue;
+      dir.normalize();
+      if (dir.x > 0.55) continue; // keep the face clear
+      this.spineDirs.push(dir);
+    }
+    this.spines = new THREE.InstancedMesh(spineGeo, spineMat, this.spineDirs.length);
+    this.spines.castShadow = true;
+    this.group.add(this.spines);
+
+    const finMat = new THREE.MeshStandardMaterial({
+      color: 0xd9973e, roughness: 0.6, side: THREE.DoubleSide,
+      transparent: true, opacity: 0.95,
+    });
+    this.tail = new THREE.Mesh(finGeometry(0.74, 0.6), finMat);
+    this.tail.castShadow = true;
+    this.group.add(this.tail);
+    this.pectoral = new THREE.Mesh(finGeometry(0.66, 0.42), finMat);
+    this.group.add(this.pectoral);
+    this.dorsal = new THREE.Mesh(finGeometry(0.42, 0.26), finMat);
+    this.group.add(this.dorsal);
+
+    // Eye: white, golden iris, pupil, glint. On the camera flank.
+    this.eye = new THREE.Group();
+    const eyeWhite = new THREE.Mesh(
+      new THREE.SphereGeometry(0.21, 20, 14),
+      new THREE.MeshStandardMaterial({ color: 0xb08d58, roughness: 0.3 }),
+    );
+    eyeWhite.scale.set(1, 1, 0.35);
+    const iris = new THREE.Mesh(
+      new THREE.SphereGeometry(0.17, 20, 14),
+      new THREE.MeshStandardMaterial({ color: 0x6a4514, roughness: 0.3 }),
+    );
+    iris.scale.set(1, 1, 0.35);
+    iris.position.set(0.02, 0, 0.055);
+    const pupil = new THREE.Mesh(
+      new THREE.SphereGeometry(0.095, 16, 12),
+      new THREE.MeshStandardMaterial({ color: 0x0d0906, roughness: 0.2 }),
+    );
+    pupil.scale.set(1, 1, 0.35);
+    pupil.position.set(0.03, 0, 0.1);
+    const glint = new THREE.Mesh(
+      new THREE.SphereGeometry(0.028, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    );
+    glint.position.set(-0.02, 0.07, 0.14);
+    this.eye.add(eyeWhite, iris, pupil, glint);
+    this.group.add(this.eye);
+
+    // Mouth: lip torus + dark throat disc. Opens on inhale.
+    this.mouth = new THREE.Group();
+    this.lips = new THREE.Mesh(
+      new THREE.TorusGeometry(0.115, 0.04, 10, 20),
+      new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.55 }),
+    );
+    this.lips.rotation.y = Math.PI / 2;
+    this.mouthHole = new THREE.Mesh(
+      new THREE.CircleGeometry(0.11, 20),
+      new THREE.MeshBasicMaterial({ color: 0x3a1f1a, side: THREE.DoubleSide }),
+    );
+    this.mouthHole.rotation.y = Math.PI / 2;
+    this.mouthHole.position.x = -0.02;
+    this.mouth.add(this.lips, this.mouthHole);
+    this.group.add(this.mouth);
+
+    // Breath bubbles, instanced.
     const bubbleGeo = new THREE.SphereGeometry(1, 12, 9);
     const bubbleMat = new THREE.MeshStandardMaterial({
-      color: 0xdff6fa,
-      roughness: 0.15,
-      metalness: 0,
-      transparent: true,
-      opacity: 0.38,
+      color: 0xdff6fa, roughness: 0.15, metalness: 0,
+      transparent: true, opacity: 0.38,
     });
     this.bubbles = new THREE.InstancedMesh(bubbleGeo, bubbleMat, 14);
-    this.bubbles.renderOrder = 12;
     this.group.add(this.bubbles);
+    // Warm emissive lift so the fish never gets lost in blue.
+    this.skin.emissive = new THREE.Color(0x3a2408);
   }
 
-  // radius: visual radius in px. size 0..1 (0 slim, 1 puffed).
+  // radius: collision radius in px. size 0..1. All local units
+  // are multiples of radius, scaled by the group.
   update(
     x: number,
     y: number,
@@ -65,31 +167,63 @@ export class Puffer3D {
     time: number,
   ): void {
     const s = clamp(size, 0, 1);
-    this.group.position.set(x, y, 30);
+    this.group.position.set(x, y, 0);
+    this.group.scale.setScalar(radius);
     this.group.rotation.z = pitch;
 
-    const height = radius * 2 * lerp(0.8, 1.05, s);
-    const aspect = lerp(SLIM_ASPECT, PUFFED_ASPECT, s);
-    const width = height * aspect;
-    const puffMix = clamp((s - 0.22) / 0.5, 0, 1);
-    for (const [plane, opacity] of [
-      [this.slim, 1 - puffMix],
-      [this.puffed, puffMix],
-    ] as const) {
-      plane.scale.set(width, height, 1);
-      plane.material.opacity = opacity;
-      plane.visible = opacity > 0.01;
-    }
+    const rx = lerp(1.3, 0.8, s);
+    const ry = lerp(0.8, 0.78, s);
+    const rz = lerp(0.62, 0.78, s);
+    this.body.scale.set(rx, ry, rz);
+    this.outline.scale.set(rx, ry, rz);
+    tintFor(s, this.tint);
+    this.skin.color.copy(this.tint);
 
-    this.updateBreathBubbles(width / 2, radius, inhaling, time);
+    // Spines stand up as the fish puffs; tips end at the
+    // collision edge (local radius 1) in the XY plane.
+    const spineLen = lerp(0.07, 0.16, Math.pow(s, 1.25));
+    const up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < this.spineDirs.length; i++) {
+      const dir = this.spineDirs[i] as THREE.Vector3;
+      const base = new THREE.Vector3(dir.x * rx, dir.y * ry, dir.z * rz);
+      this.dummy.position.copy(base).multiplyScalar(0.94);
+      this.dummy.quaternion.setFromUnitVectors(up, dir);
+      this.dummy.scale.set(1, spineLen * (0.75 + ((i * 37) % 10) / 22), 1);
+      this.dummy.updateMatrix();
+      this.spines.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.spines.instanceMatrix.needsUpdate = true;
+
+    // Fins: tail wags, pectoral rows, dorsal flutters.
+    const wag = Math.sin(time * (inhaling ? 7 : 11)) * 0.34;
+    this.tail.position.set(-rx * 0.92, 0, 0);
+    this.tail.rotation.y = wag;
+    this.tail.scale.setScalar(lerp(1.05, 0.8, s));
+    this.pectoral.position.set(rx * 0.05, -ry * 0.32, rz * 0.82);
+    this.pectoral.rotation.set(0.4, -0.5 + Math.sin(time * 16) * 0.5, 2.6);
+    this.dorsal.position.set(-rx * 0.45, ry * 0.88, 0);
+    this.dorsal.rotation.z = 0.7 + Math.sin(time * 14) * 0.16;
+
+    this.eye.position.set(rx * 0.52, ry * 0.3, rz * 0.8);
+    this.eye.scale.setScalar(lerp(1.12, 0.88, s));
+
+    // Mouth: open O inhaling, pursed tube exhaling.
+    this.mouth.position.set(rx * 0.98, -ry * 0.1, 0);
+    const open = inhaling ? lerp(1.05, 1.3, s) : 0.5;
+    this.mouth.scale.set(inhaling ? 0.8 : 1.5, open, open);
+    this.mouthHole.visible = inhaling;
+
+    this.updateBreathBubbles(rx, ry, inhaling, time);
   }
 
   private updateBreathBubbles(
-    mouthX: number,
-    radius: number,
+    rx: number,
+    ry: number,
     inhaling: boolean,
     time: number,
   ): void {
+    const mouthX = rx * 1.02;
+    const mouthY = -ry * 0.08;
     const count = 14;
     for (let i = 0; i < count; i++) {
       const t = (time * (inhaling ? 1.35 : 0.85) + i / count) % 1;
@@ -97,17 +231,17 @@ export class Puffer3D {
       let y: number;
       let r: number;
       if (inhaling) {
-        x = mouthX + Math.pow(1 - t, 1.6) * radius * 1.5;
-        y = Math.sin(i * 2.1) * radius * 0.42 * (1 - t) * (1 - t);
-        r = radius * 0.1 * (1 - t * 0.65);
+        x = mouthX + Math.pow(1 - t, 1.6) * 1.35;
+        y = mouthY + Math.sin(i * 2.1) * 0.42 * (1 - t) * (1 - t);
+        r = 0.115 * (1 - t * 0.65);
       } else {
-        x = mouthX + t * radius * 1.4;
-        y = t * t * radius * 1.3 + Math.sin(t * 7 + i * 1.7) * radius * 0.12;
-        r = radius * (0.04 + t * 0.09);
+        x = mouthX + t * 1.25;
+        y = mouthY + t * t * 1.2 + Math.sin(t * 7 + i * 1.7) * 0.12;
+        r = 0.045 + t * 0.1;
       }
-      this.dummy.position.set(x, y, 6);
+      this.dummy.position.set(x, y, 0.12);
       this.dummy.quaternion.identity();
-      this.dummy.scale.setScalar(Math.max(1, r));
+      this.dummy.scale.setScalar(Math.max(0.012, r));
       this.dummy.updateMatrix();
       this.bubbles.setMatrixAt(i, this.dummy.matrix);
     }
@@ -122,8 +256,7 @@ export class Puffer3D {
     this.group.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
         obj.geometry.dispose();
-        const material = obj.material as THREE.MeshBasicMaterial;
-        material.map?.dispose();
+        const material = obj.material as THREE.Material;
         material.dispose();
       }
     });
