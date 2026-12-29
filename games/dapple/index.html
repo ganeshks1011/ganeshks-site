@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07382a">
 <meta name="description" content="DAPPLE. A koi in a halftone pond. Hold to swell. Release to sink.">
-<meta name="dapple-build" content="d20261229-8">
+<meta name="dapple-build" content="d20261229-9">
 <meta property="og:title" content="DAPPLE: hold to swell, release to sink">
 <meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores more. Fat koi pops.">
 <meta property="og:type" content="website">
@@ -128,7 +128,7 @@
    painted into the scene, so they glow through the dots; only the
    small best pill, x2 badge and panels stay crisp on top. */
 
-const BUILD = "d20261229-8";
+const BUILD = "d20261229-9";
 const BEST_KEY = "dapple.best";
 const LEGACY_BEST_KEY = "swell-v2.best"; // pre-rename save, migrated on load
 const CELL_PX = 5;               // dot grid pitch, CSS px
@@ -174,7 +174,7 @@ let audio = null;
 let frameMsAvg = 16, adaptiveCell = CELL_PX;
 let waterGrad = null, vignetteGrad = null;
 
-const player = { x: 0, y: 0, vy: 0, swell: 0, tilt: 0, rippleIn: 0, phase: 0 };
+const player = { x: 0, y: 0, vy: 0, swell: 0, tilt: 0, rippleIn: 0, phase: 0, buoy: 0.2 };
 
 function loadBest() {
   try {
@@ -422,7 +422,12 @@ function update(dt) {
     // sinks. The 0.5 floor keeps the first press snappy; residual
     // buoyancy while deflating means fat buys control, not just tax.
     const lift = Math.pow(player.swell, 0.9);
-    const buoyancy = holding ? 0.5 + 0.5 * lift : 0.18 * lift;
+    const buoyTarget = holding ? 0.5 + 0.5 * lift : 0.18 * lift;
+    // Smoothed: no acceleration discontinuity on press/release.
+    // (Pure swell-only buoyancy sim-tested twice: fat cannot sink,
+    // fat bot dies in 6-12s. Rejected with evidence, see REVIEW.)
+    player.buoy = lerp(player.buoy, buoyTarget, 1 - Math.exp(-9 * dt));
+    const buoyancy = player.buoy;
     player.vy += (GRAVITY - THRUST * buoyancy) * dt;
     player.vy *= Math.exp(-(2.3 + 0.9 * player.swell) * dt); // fat = draggy/stable
     player.vy = clamp(player.vy, -(360 + 70 * player.swell),
@@ -479,8 +484,8 @@ function checkGatesAndCollision() {
       floater(player.x + 26, player.y - 30, "+" + g.foodPts);
       splash(g.x, g.foodY, 2); tone(880, 0.14, "sine", 0.045);
     }
-    if (g.lockedSwell === undefined && g.x < player.x + 40)
-      g.lockedSwell = player.swell;
+    if (g.x < player.x + 40 && g.x > player.x - 48)
+      g.lockedSwell = Math.min(g.lockedSwell ?? 1, player.swell);
     if (!g.passed && g.x < player.x - 48) {
       g.passed = true; gatesPassed++;
       let pts;
@@ -939,6 +944,18 @@ function paintGate(g, gate) {
   for (const p of gate.pads) paintPadShadow(g, gate.x + p.dx, p.y, p.r);
   for (const p of gate.pads)
     paintPad(g, gate.x + p.dx, p.y, p.r, p.rot, p.shade, p.lotus, p.lip, false);
+  // Projected points preview as the gate approaches.
+  if (state === "playing" && gate.x > player.x && gate.x < player.x + 280 &&
+      !gate.passed) {
+    const fat = player.swell >= FAT_AT;
+    const pts = fat ? Math.min(10, 5 + fatStreak) : 2;
+    const label = "+" + pts;
+    const w = label.length * 4 * cell - cell;
+    paintGlyphs(g, label, GLYPHS_3X5,
+                Math.round((gate.x - w / 2) / cell) * cell,
+                Math.round((gate.gapY - gate.gapH / 2 - 34) / cell) * cell,
+                fat ? "rgba(240,192,120,0.95)" : "rgba(243,234,211,0.55)");
+  }
   // Centre-precision target: a faint cream ring at gap centre.
   g.strokeStyle = "rgba(243,234,211,0.35)"; g.lineWidth = 4;
   g.beginPath(); g.arc(gate.x, gate.gapY, 13, 0, 6.29); g.stroke();

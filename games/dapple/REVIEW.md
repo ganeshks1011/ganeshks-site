@@ -301,3 +301,13 @@ interval and direction (rise 430 / sink 320 basis), fat sink
 terminal up (460-40s), swell locked at nose crossing for fat
 points, offset food 5 (above centre 2+2), pads sage-muted, lip
 rim brighter, centre-precision ring at gap centre, press tone.
+
+Round 7 council (on d20261229-8): UI 7.8, PHYSICS 7.5,
+GAMEPLAY 7.6. Levers: live gate legibility (projected points),
+continuous buoyancy, min-swell lock.
+Round 7 build (d20261229-9): buoyancy state smoothed at 9/s
+(no press/release acceleration step; pure swell-only buoyancy
+sim-tested again in two forms and rejected: fat bot 6-12s,
+decent score halved), fat points judged on minimum swell across
+the whole crossing, projected +N preview above approaching
+gates (gold when fat, dim when slim).
