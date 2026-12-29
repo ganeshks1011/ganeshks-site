@@ -45,7 +45,8 @@ export class EffectsView extends CanvasViewBase<EffectsProps> {
     for (const f of snapshot.floaters) {
       ctx.globalAlpha = clamp(1 - f.age / f.life, 0, 1);
       ctx.fillStyle = f.color;
-      ctx.font = font("900", f.size * layout.radiusScale + 4);
+      ctx.font = font("800", Math.min(17, f.size * layout.radiusScale));
+      if (f.text.startsWith("+")) ctx.fillStyle = "#ffd166";
       ctx.fillText(f.text, f.x, f.y);
     }
     ctx.restore();

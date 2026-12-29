@@ -92,8 +92,8 @@ export class Puffer3D {
     this.group.add(this.spines);
 
     const finMat = new THREE.MeshStandardMaterial({
-      color: 0xe0a44a, roughness: 0.45, side: THREE.DoubleSide,
-      transparent: true, opacity: 0.82,
+      color: 0xb97e34, roughness: 0.55, side: THREE.DoubleSide,
+      transparent: true, opacity: 0.62,
     });
     this.tail = new THREE.Mesh(finGeometry(0.74, 0.6), finMat);
     this.tail.castShadow = true;
@@ -150,7 +150,7 @@ export class Puffer3D {
     const bubbleGeo = new THREE.SphereGeometry(1, 12, 9);
     const bubbleMat = new THREE.MeshStandardMaterial({
       color: 0xdff6fa, roughness: 0.15, metalness: 0,
-      transparent: true, opacity: 0.2,
+      transparent: true, opacity: 0.13,
     });
     this.bubbles = new THREE.InstancedMesh(bubbleGeo, bubbleMat, 14);
     this.group.add(this.bubbles);
@@ -202,6 +202,7 @@ export class Puffer3D {
     const wag = Math.sin(time * (inhaling ? 7 : 11)) * 0.34;
     this.tail.position.set(-rx * 0.92, 0, 0);
     this.tail.rotation.y = wag;
+    this.tail.rotation.z = Math.sin(time * (inhaling ? 13.8 : 7.5)) * 0.3;
     this.tail.scale.setScalar(lerp(1.05, 0.8, s));
     this.pectoral.position.set(rx * 0.05, -ry * 0.32, rz * 0.82);
     this.pectoral.rotation.set(0.4, -0.5 + Math.sin(time * 16) * 0.5, 2.6);

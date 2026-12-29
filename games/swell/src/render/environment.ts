@@ -304,14 +304,14 @@ export class Environment {
     // Painted foreground coral framing the bottom corners.
     for (let i = 0; i < 3; i++) {
       const fg = new THREE.Mesh(
-        new THREE.PlaneGeometry(238, 180),
+        new THREE.PlaneGeometry(176, 132),
         new THREE.MeshBasicMaterial({
           map: coralPhotoTexture(),
-          color: 0x93aca6,
+          color: 0x71867f,
           transparent: true, depthWrite: false, fog: false,
         }),
       );
-      fg.position.set(i * 520, 38, 150);
+      fg.position.set(i * 520, 24, 150);
       fg.scale.x = i % 2 ? -1 : 1;
       fg.scale.multiplyScalar([1, 0.78, 1.22][i] as number);
       this.foreground.push(fg);

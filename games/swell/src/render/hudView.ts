@@ -68,7 +68,7 @@ export class HudView extends CanvasViewBase<HudProps> {
     ctx.font = font("800", 17);
     const capsuleW = Math.max(112, ctx.measureText(line).width + 36);
     const capsuleX = layout.w / 2 - capsuleW / 2;
-    glassPanel(ctx, capsuleX, top, capsuleW, 42, 21, "4, 32, 48");
+    glassPanel(ctx, capsuleX, top, capsuleW, 44, 22, "4, 32, 48");
     ctx.save();
     ctx.shadowColor = "rgba(0, 40, 60, 0.55)";
     ctx.shadowBlur = 6;
@@ -86,27 +86,21 @@ export class HudView extends CanvasViewBase<HudProps> {
     ctx.fillText(line, 0, 6);
     ctx.restore();
 
-    // Puff meter: teal to amber to red, tick at pop threshold.
+    // Puff meter inside the capsule bottom edge.
     if (snapshot.phase === "playing") {
-      const barW = 76;
-      const barX = layout.w / 2 - barW / 2;
-      const barY = top + 50;
       const size = snapshot.orb.size;
+      const barW = capsuleW - 28;
+      const barX = layout.w / 2 - barW / 2;
+      const barY = top + 34;
       ctx.save();
-      ctx.fillStyle = "rgba(4,32,48,0.45)";
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
       ctx.beginPath();
-      ctx.roundRect(barX, barY, barW, 6, 3);
+      ctx.roundRect(barX, barY, barW, 3, 2);
       ctx.fill();
-      const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-      grad.addColorStop(0, "#2dd4bf");
-      grad.addColorStop(0.65, "#fbbf24");
-      grad.addColorStop(1, "#ef4444");
-      ctx.fillStyle = grad;
+      ctx.fillStyle = size < 0.6 ? "#2dd4bf" : size < 0.85 ? "#fbbf24" : "#ef4444";
       ctx.beginPath();
-      ctx.roundRect(barX, barY, Math.max(6, barW * size), 6, 3);
+      ctx.roundRect(barX, barY, Math.max(3, barW * size), 3, 2);
       ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.95)";
-      ctx.fillRect(barX + barW * 0.92 - 1, barY - 2, 2, 10);
       ctx.restore();
     }
   }
@@ -123,7 +117,7 @@ export class HudView extends CanvasViewBase<HudProps> {
     void top;
     this.muteRect = { x, y, w: size, h: size };
     ctx.save();
-    glassPanel(ctx, x, y, size, size, 14, "4, 34, 50");
+    glassPanel(ctx, x, y, size, size, 14, "2, 24, 38");
     ctx.fillStyle = COLORS.white;
     ctx.font = font("800", 20);
     ctx.textAlign = "center";
