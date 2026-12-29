@@ -1,6 +1,6 @@
 import { cellCentre, CROP_BASE_Y } from "../../geometry";
 import { seeded } from "../../core/format";
-import { harvestsLeft, isPerennial } from "../../plants/catalog";
+import { harvestsLeft, isPerennial } from "../../plants/index";
 import { mysteryReveal, variantTint } from "../../systems/index";
 import type { Cell, CropDef } from "../../types";
 import { EntityViewBase } from "../../core/base";

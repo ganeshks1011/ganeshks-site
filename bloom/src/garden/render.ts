@@ -4,11 +4,11 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type {
   BloomContext, BloomModule, GardenLayers,
-} from "../app/context";
+} from "../app/index";
 import { destroyPixiChildren } from "../core/pixiDestroy";
 import { cellCentre } from "../index";
 import { PIXI } from "./pixi";
-import { CROPS } from "../plants/catalog";
+import { CROPS } from "../plants/index";
 import { seeded } from "../core/format";
 import { cellType } from "../state/land";
 import { createSpriteMaker } from "./components/SpriteFactory";

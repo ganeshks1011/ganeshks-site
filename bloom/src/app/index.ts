@@ -12,4 +12,4 @@ export { registerPixiBoot, initPixiBoot } from "./pixiBoot";
 export { registerHashLinks, initHashLinks } from "./hashLinks";
 export { registerDebugSurface, initDebugSurface } from "./debugSurface";
 export { createBloomContext, setContextOwner } from "./context";
-export type { BloomContext, BloomModule } from "./context";
+export type { BloomContext, BloomModule, GardenLayers } from "./context";
