@@ -75,8 +75,8 @@ export class Obstacles {
     haloCanvas.width = haloCanvas.height = 128;
     const hctx = haloCanvas.getContext("2d") as CanvasRenderingContext2D;
     const grad = hctx.createRadialGradient(64, 64, 4, 64, 64, 64);
-    grad.addColorStop(0, "rgba(255,205,92,0.5)");
-    grad.addColorStop(0.55, "rgba(255,205,92,0.22)");
+    grad.addColorStop(0, "rgba(255,205,92,0.34)");
+    grad.addColorStop(0.55, "rgba(255,205,92,0.14)");
     grad.addColorStop(1, "rgba(255,205,92,0)");
     hctx.fillStyle = grad;
     hctx.fillRect(0, 0, 128, 128);
