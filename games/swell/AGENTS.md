@@ -1,9 +1,11 @@
 # SWELL — agent instructions
 
-SWELL is the one-thumb bubble-grow arcade game at
-ganeshks.com/games/swell/. Hold to swell and rise, release to
-shrink and sink, thread seeded gates fat for points. No
-account, no monetization, save lives on device.
+SWELL is the one-thumb pufferfish arcade game at
+ganeshks.com/games/swell/. Hold to inhale and puff up,
+release to exhale and sink, thread seeded reef gates puffed
+for points. No account, no monetization, save lives on
+device. Listed on the home page and the Games page; keep
+both listings (copy + thumbnail) in step with the game.
 Inherits the repo-root `../../AGENTS.md` (module pattern,
 clean code, reviewer loop); this file adds project specifics.
 
@@ -33,7 +35,8 @@ and panels, procedural WebAudio, no assets.
     collision/clearance, scoring/graze, effects stepping. No
     DOM, canvas, clock or storage; RNG and dt are injected.
     Unit-tested, including golden seeded-gate values.
-  - `src/render/` — Canvas 2D views (background, gates, orb,
+  - `src/render/` — Canvas 2D views (reef background, rock
+    gates, pufferfish,
     effects, HUD, screens) composing a `Renderer`; views read
     a snapshot and never mutate it. Canvas access lives here
     (and the app's context creation) only.

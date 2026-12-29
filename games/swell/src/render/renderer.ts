@@ -5,7 +5,7 @@ import { BackgroundView } from "./backgroundView";
 import { EffectsView } from "./effectsView";
 import { GatesView } from "./gatesView";
 import { HudView } from "./hudView";
-import { OrbView } from "./orbView";
+import { PufferView } from "./pufferView";
 import { ScreensView } from "./screensView";
 
 export interface RenderProps {
@@ -24,7 +24,7 @@ export interface RenderProps {
 export class Renderer extends ControllerBase {
   private readonly background = new BackgroundView();
   private readonly gates = new GatesView();
-  private readonly orb = new OrbView();
+  private readonly puffer = new PufferView();
   private readonly effects = new EffectsView();
   private readonly hud = new HudView();
   private readonly screens = new ScreensView();
@@ -34,7 +34,7 @@ export class Renderer extends ControllerBase {
     this.onCleanup(() => {
       this.background.destroy();
       this.gates.destroy();
-      this.orb.destroy();
+      this.puffer.destroy();
       this.effects.destroy();
       this.hud.destroy();
       this.screens.destroy();
@@ -60,7 +60,7 @@ export class Renderer extends ControllerBase {
     }
     this.background.draw(ctx, props);
     this.gates.draw(ctx, props);
-    this.orb.draw(ctx, props);
+    this.puffer.draw(ctx, props);
     this.effects.draw(ctx, props);
     ctx.restore();
 

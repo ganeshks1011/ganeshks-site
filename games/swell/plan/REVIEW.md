@@ -54,3 +54,24 @@ this refactor; the independent reviewer loop ran twice).
 - Headless pass does not prove feel: hold/release feel, tap
   latency, safe area and audio unlock still need Ganesh's
   real iPhone.
+
+## Pufferfish reskin (2026-12-28, build s20261228-2)
+
+Bubble orb replaced by a pufferfish in a reef: hold = inhale
+(open O mouth, stream lines and bubbles converge in, spines
+stand up, skin flushes olive to gold to capped red-orange),
+release = exhale (pursed lips, bubbles blow out). Rock/coral
+gates with pale bone teeth whose tips land on the collision
+line, pearl in an open shell, foam-crested lethal surface and
+rock-teeth floor. Gameplay, tuning, saves, seeds unchanged.
+Home and Games listings updated (copy + thumbnail from the
+ready screen).
+
+Reviewer loop (independent subagent, 390x844 screenshots):
+round 1 5.4/10 do-not-ship (hitbox silhouette, gate-tip
+falsehood, lethal edges, inhale/exhale, flat fish, pearl
+flare, striped rays, duplicated HUD) -> fixes -> round 2
+6.1 (HUD panel occluded gate, sand floor friendly, inhale
+read as exhale) -> fixes -> round 3 7.0 (surface still not
+lethal) -> surface mirrors floor, inhale lines shortened ->
+round 4 final check pending at write time.

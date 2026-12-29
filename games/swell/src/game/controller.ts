@@ -293,16 +293,16 @@ export class GameController {
     this.topUpGates();
 
     // Trail at high tiers: being fat should look fast and dangerous.
-    if (tier >= 4 && this.random() < 0.55) {
+    if (tier >= 4 && this.random() < 0.3) {
       this.particles.push({
-        x: layout.orbX - radius * 0.8,
+        x: layout.orbX - radius * 1.15,
         y: this.orb.y + (this.random() - 0.5) * radius,
         vx: -speed * 0.55,
         vy: (this.random() - 0.5) * 30,
         life: 0.32,
         age: 0,
         radius: 2 + this.random() * 3,
-        color: orbColor(this.orb.size),
+        color: "#bfe8ea",
       });
     }
 
@@ -439,13 +439,13 @@ export class GameController {
     const gateNumber = gate ? gate.spec.number : this.currentGateNumber();
     let line: string;
     if (cause === "pillar" && tooFat !== null) {
-      line = `Popped at x${tier}, ${tooFat}px too fat for Gate ${gateNumber}`;
+      line = `Popped at x${tier}, ${tooFat}px too puffed for Gate ${gateNumber}`;
     } else if (cause === "pillar") {
-      line = `Hit Gate ${gateNumber} at x${tier}. Shrank too late.`;
+      line = `Hit Gate ${gateNumber} at x${tier}. Exhaled too late.`;
     } else if (cause === "floor") {
       line = `Sank at x${tier} before Gate ${gateNumber}. Hold sooner.`;
     } else {
-      line = `Swelled into the ceiling at x${tier} before Gate ${gateNumber}.`;
+      line = `Puffed into the surface at x${tier} before Gate ${gateNumber}.`;
     }
 
     this.death = { cause, gate: gateNumber, tier, line, score: this.score };

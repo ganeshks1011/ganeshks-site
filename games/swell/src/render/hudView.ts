@@ -21,6 +21,11 @@ export class HudView extends CanvasViewBase<HudProps> {
 
   draw(ctx: CanvasRenderingContext2D, props: HudProps): void {
     const { layout, snapshot } = props;
+    // The death card owns the screen; no duplicated HUD under it.
+    if (snapshot.phase === "dead") {
+      this.muteRect = null;
+      return;
+    }
     const top = 18 + safeTopInset(layout);
     ctx.textAlign = "left";
     ctx.fillStyle = COLORS.textMuted;
@@ -33,9 +38,11 @@ export class HudView extends CanvasViewBase<HudProps> {
     if (snapshot.phase === "playing" || snapshot.phase === "dying") {
       // Shadow keeps the score stack readable when a gate pillar
       // passes behind it (reviewer P1, 2026-12-28).
+      // No backdrop panel: it would hide an incoming gate tip.
+      // A strong shadow keeps text readable over a pillar.
       ctx.save();
-      ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
-      ctx.shadowBlur = 5;
+      ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+      ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 1;
       ctx.textAlign = "center";
       ctx.fillStyle = COLORS.white;
@@ -84,7 +91,7 @@ export class HudView extends CanvasViewBase<HudProps> {
     roundRectPath(ctx, x, y, size, size, 12);
     ctx.fill();
     ctx.fillStyle = COLORS.white;
-    ctx.font = font("800", 17);
+    ctx.font = font("800", 20);
     ctx.textAlign = "center";
     ctx.fillText(muted ? "✕" : "♪", x + size / 2, y + size / 2 + 6);
     ctx.restore();

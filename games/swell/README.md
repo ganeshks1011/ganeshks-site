@@ -1,8 +1,9 @@
 # SWELL
 
-Hold to swell and rise. Release to shrink and sink.
-Thread the gates fat for points, thin to survive.
-Fat scores. Fat pops.
+You are a pufferfish. Hold to inhale and puff up.
+Release to exhale and sink. Thread the reef gates
+puffed for points, slim to survive.
+Puffed up scores. Puffed up pops.
 
 Play: https://ganeshks.com/games/swell/
 Challenge a friend: finish a run and tap SHARE CHALLENGE;

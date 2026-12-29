@@ -31,10 +31,10 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
 
     ctx.font = font("700", Math.min(18, layout.w * 0.045 + 4));
     ctx.fillStyle = COLORS.textSoft;
-    ctx.fillText("Hold to swell and rise.", cx, layout.h * 0.2 + 38);
-    ctx.fillText("Release to shrink and sink.", cx, layout.h * 0.2 + 62);
+    ctx.fillText("Hold: inhale, puff, rise.", cx, layout.h * 0.2 + 38);
+    ctx.fillText("Release: exhale, sink.", cx, layout.h * 0.2 + 62);
     ctx.fillStyle = COLORS.gem;
-    ctx.fillText("Fat scores. Fat pops.", cx, layout.h * 0.2 + 92);
+    ctx.fillText("Puffed up scores. Puffed up pops.", cx, layout.h * 0.2 + 92);
 
     if (snapshot.beatTarget !== null) {
       ctx.fillStyle = COLORS.gem;
@@ -63,7 +63,7 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
     const { layout, snapshot } = props;
     if (!snapshot.death) return;
     const cardW = Math.min(layout.w - 36, 380);
-    const cardH = 432;
+    const cardH = 396;
     const x = (layout.w - cardW) / 2;
     const y = Math.max(14, (layout.h - cardH) / 2);
     const cardScale = Math.min(1, (layout.h - 28) / cardH);
@@ -109,7 +109,7 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
 
     const graze =
       snapshot.closestGrazeRun === null
-        ? "-"
+        ? "NONE"
         : `${snapshot.closestGrazeRun}px`;
     const stats: Array<[string, string]> = [
       ["Gate", String(snapshot.death.gate)],
@@ -122,7 +122,7 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
       const col = i % 2;
       const row = Math.floor(i / 2);
       const sx = x + 24 + col * colW + colW / 2;
-      const sy = y + 222 + row * 52;
+      const sy = y + 212 + row * 48;
       ctx.fillStyle = COLORS.textGhost;
       ctx.font = font("700", 12);
       ctx.fillText(label.toUpperCase(), sx, sy);
@@ -134,7 +134,7 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
     const buttonW = cardW - 64;
     const buttonH = 52;
     const buttonX = cx - buttonW / 2;
-    const buttonY = y + cardH - 92;
+    const buttonY = y + cardH - 84;
     this.shareRect = {
       x: cx + (buttonX - cx) * cardScale,
       y: y + cardH / 2 + (buttonY - (y + cardH / 2)) * cardScale,
@@ -154,7 +154,7 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
 
     ctx.fillStyle = COLORS.textMuted;
     ctx.font = font("700", 15);
-    ctx.fillText("Tap anywhere else to retry", cx, y + cardH - 16);
+    ctx.fillText("Tap elsewhere to retry", cx, y + cardH - 16);
     ctx.restore();
     ctx.restore();
   }
