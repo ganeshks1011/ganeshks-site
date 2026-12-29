@@ -241,7 +241,9 @@ function check(name, pass, detail = "") {
   });
   const autoPage = await autoCtx.newPage();
   autoPage.on("pageerror", (e) => errs.push(e.message));
-  await autoPage.goto(`${base}/games/verge/?dev=1&auto=1&s=auto-e2e`);
+  await page.close();
+  await autoPage.bringToFront();
+  await autoPage.goto(`${base}/games/verge/?dev=1&auto=1&s=auto-1`);
   await autoPage.waitForFunction(() => window.__verge,
     { timeout: 30000 });
   await autoPage.waitForFunction(

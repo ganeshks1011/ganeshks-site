@@ -23,3 +23,17 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
   rim saturation split (#F6A21E top / #C65312 side), FOV -5deg
   compression, foreground cliff framing, long hero shadow,
   gems -40-50%, ocean turquoise, HUD -20%.
+
+## Rounds 1-5 — v18-v22 composition fixes
+- r1 v18: rim split, FOV 45, foreground cliffs, long shadow,
+  gems -40%, ocean turquoise. Council 6.3/6.1/6.2 avg 6.2 flat;
+  fixes invisible (rim washed, shadow missing).
+- Root causes found: shadow blob y 0.012 under road bevel top
+  0.03; alphaMap white gradient; waterfall streaks baked into
+  tex-ocean.webp; ACES washing rim/side/gems.
+- r2-r5 v19-v22: toneMapped off rim/side/gems, shadow map
+  texture at y 0.045, plate crop test + plate-off test,
+  generated clean seamless ocean texture. Streaks gone,
+  shadow visible, rim saturated (judge: oversized neon).
+- Council r5: 6.5/6.4/6.0 avg 6.3. Facing PASS all frames
+  incl ride-again every round. Ship v22.
