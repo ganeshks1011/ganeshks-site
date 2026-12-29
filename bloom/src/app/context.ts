@@ -8,7 +8,8 @@
 // garden/camera, systems/ambient, characters/boyController,
 // game/bulk, ui/toastMusic, input/gestures, ui/sheets,
 // ui/seedPicker, ui/landSheet, game/progression, save/saveFile,
-// save/sharePostcard, game/actions, ui/modeHud) declare exact
+// save/sharePostcard, game/actions, ui/modeHud, ui/plantSheet,
+// ui/marketSheet) declare exact
 // signatures.
 
 import type {
@@ -45,7 +46,7 @@ declare global {
     __bloomTapAckAt?: number;
     __bloomSwUpdate?: string; __bloomStorage: PreparedGardenStorage;
     __pickerSyncMs: any; __pickerVisibleMs: any; __pixiReady: any;
-    __pixiResize: any; __bloomModules: string[]; __plantTimer: any; __smartLoad: any;
+    __pixiResize: any; __bloomModules: string[]; __plantTimer: ReturnType<typeof setInterval> | null; __smartLoad: any;
     qrcode?: QrCodeFactory;
   }
   interface Navigator { standalone?: boolean }
@@ -223,6 +224,17 @@ export interface TomorrowRow {
 /** Planting options (mystery packet seed, game/actions plantInner). */
 export interface PlantOptions { mystery?: boolean }
 
+/** Sell bonus parts + capped total (ui/marketSheet bonusBreakdown). */
+export interface BonusBreakdown {
+  parts: [string, number][]; total: number;
+}
+
+/** Clear-plot undo record persisted in the save slot (ui/plantSheet). */
+export interface ClearUndoRecord {
+  gardenId?: string; col?: number; row?: number; at?: number;
+  index?: number; cell?: Cell;
+}
+
 export interface BloomContext {
   cv: HTMLCanvasElement;
   wrap: HTMLElement;
@@ -360,26 +372,26 @@ export interface BloomContext {
   camTarget: Camera | null;
   readyCount: () => number;
   price: () => number;
-  demandCap: (...args: any[]) => any;
-  speciesCap: (...args: any[]) => any;
+  demandCap: () => number;
+  speciesCap: () => number;
   demandValue: (cell: Cell) => number;
-  bonusBreakdown: (...args: any[]) => any;
-  baseSellValue: (...args: any[]) => any;
+  bonusBreakdown: (cell: Cell) => BonusBreakdown;
+  baseSellValue: (cell: Cell) => number;
   sellValue: (cell: Cell) => number;
-  _marketEligibleKey: any;
-  _marketEligible: any;
+  _marketEligibleKey: string;
+  _marketEligible: string[];
   marketOffer: (now?: number) => MarketOffer | null;
   seedCost: (k: string) => number;
-  marketPremium: (...args: any[]) => any;
+  marketPremium: (k: string) => number;
   sellPriceFor: (k: string) => number;
   priceLine: (k: string) => string;
-  marketWinSeen: any;
-  _marketBtn: any;
-  _marketCd: any;
-  _marketSheetEl: any;
-  syncMarket: (...args: any[]) => any;
-  idleStart: any;
-  showMarket: (...args: any[]) => any;
+  marketWinSeen: number | null;
+  _marketBtn: HTMLElement | null;
+  _marketCd: unknown;
+  _marketSheetEl: HTMLElement | null;
+  syncMarket: () => void;
+  idleStart: (fn: () => void) => number | ReturnType<typeof setTimeout>;
+  showMarket: () => void;
   ripeIchigo: () => Cell[];
   syncCurrentSeed: () => void;
   setCurrentSeed: (k: string) => void;
@@ -632,16 +644,17 @@ export interface BloomContext {
   saveGardenName: () => void;
   installPrompt: InstallPromptEvent | null;
   syncTimeButtons: () => void;
-  plantSheetCell: any;
-  growthProgress: (...args: any[]) => any;
-  stageName: (...args: any[]) => any;
-  renderPlantSheet: (...args: any[]) => any;
-  showPlant: (...args: any[]) => any;
-  clearPlot: (...args: any[]) => any;
+  plantSheetCell: Cell | null;
+  growthProgress: (cell: Cell) => number;
+  stageName: (cell: Cell) => string;
+  renderPlantSheet: () => void;
+  showPlant: (cell: Cell) => void;
+  clearPlot: (cell: Cell) => void;
   syncUndoClearBtn: () => void;
-  undoClear: (...args: any[]) => any;
+  undoClear: () => void;
   waterCell: (cell: Cell, silent?: boolean) => boolean;
-  waterCellInner: (...args: any[]) => any;
+  waterCellInner: (cell: Cell, silent?: boolean,
+    atContact?: boolean) => boolean;
   selectedLandChoice: CellCoord | null;
   frontierOptions: () => CellCoord[];
   landChoiceLabel: (cell: CellCoord) => string;
