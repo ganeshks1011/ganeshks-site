@@ -79,7 +79,7 @@ ctx.gestureStart = function gestureStart(x: number,y: number,kind: string){const
  if(mode==='harvest'||mode==='paint'||mode==='water'){ctx.ptr.batched=true;ctx.saveDepth++}
  if(mode==='harvest'){dismissFirstHint();ctx.ptr.painted.add(ci);if(ctx.sell(ctx.S.cells[ci],sx,sy))ctx.ptr.harvested++}
  if(mode==='water'){if(ctx.waterCell(ctx.S.cells[ci],true))ctx.ptr.painted.add(ci)}
- if(mode==='paint'){ctx.armedSeed=ctx.armedSeed||ctx.S.currentSeed;if(ctx.plant(ctx.S.cells[ci],ctx.armedSeed,true))ctx.ptr.painted.add(ci);else if(ctx.S.coins<CROPS[ctx.armedSeed].cost){ctx.toast('Wildflower is free','coin');ctx.armedSeed='wildflower';ctx.setCurrentSeed('wildflower');ctx.syncArmed()}}};
+ if(mode==='paint'){ctx.armedSeed=ctx.armedSeed||ctx.S.currentSeed||null;if(ctx.plant(ctx.S.cells[ci],ctx.armedSeed,true))ctx.ptr.painted.add(ci);else if(ctx.S.coins<CROPS[ctx.armedSeed as string].cost){ctx.toast('Wildflower is free','coin');ctx.armedSeed='wildflower';ctx.setCurrentSeed('wildflower');ctx.syncArmed()}}};
 ctx.gestureMove = function gestureMove(x: number,y: number){const r0=ctx.wrap.getBoundingClientRect();
  const[gwX,gwY]=ctx.toWorld(x-r0.left,y-r0.top);
  const gci=ctx.cellAt(gwX,gwY);if(gci!==ctx.ghostCell){ctx.ghostCell=gci>=0?gci:null;ctx.updateGhost()}
@@ -101,7 +101,7 @@ ctx.gestureMove = function gestureMove(x: number,y: number){const r0=ctx.wrap.ge
 ctx.flushGestureBatch = function flushGestureBatch(p: typeof ctx.ptr){if(p&&p.batched){p.batched=false;ctx.saveDepth--;if(!ctx.saveDepth&&ctx.saveDirty){ctx.saveDirty=false;ctx.save()}}};
 ctx.gestureEnd = function gestureEnd(x: number,y: number){ctx.ghostCell=null;ctx.updateGhost();if(!ctx.ptr)return;const p=ctx.ptr;ctx.ptr=null;const wasBatched=!!p.batched;ctx.flushGestureBatch(p);
  if(p.mode==='harvest'){if(p.harvested&&!wasBatched)ctx.save();return}
- if(p.mode==='paint'){if(p.painted.size)ctx.actionToast('planted',p.painted.size,0,p.painted.size+' '+CROPS[ctx.armedSeed||ctx.S.currentSeed].name+' planted');if(!wasBatched)ctx.save();ctx.draw();return}
+ if(p.mode==='paint'){if(p.painted.size)ctx.actionToast('planted',p.painted.size,0,p.painted.size+' '+CROPS[(ctx.armedSeed||ctx.S.currentSeed) as string].name+' planted');if(!wasBatched)ctx.save();ctx.draw();return}
  if(p.mode==='water'){if(p.painted.size)ctx.actionToast('watered',p.painted.size,0,p.painted.size+' watered');if(!wasBatched)ctx.save();ctx.draw();return}
  if(p.moved){ctx.lastGrassTap=0;ctx.hidePicker();ctx.scheduleCamSave();return}
  ctx.lastTapAt=Date.now();ctx.lastTapX=x;ctx.lastTapY=y;
@@ -167,7 +167,7 @@ ctx.tap = function tap(sx: number,sy: number){if(Date.now()<ctx.suppressTapUntil
    if(check.ok){ctx.plant(cell,key);return}
    // Wrong habitat for the armed seed: say so in place (PR-071)
    // instead of opening the picker over the garden.
-   const needs=CROPS[key].needs;
+   const needs=CROPS[key as string].needs;
    showWrongTap(sx,sy,needs==='pond'?'Needs a pond'
     :needs==='paddy'?'Needs a rice paddy'
     :needs==='irrigation'?'Soil by a channel':'Needs soil');

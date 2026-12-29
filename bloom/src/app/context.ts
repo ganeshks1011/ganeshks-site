@@ -7,8 +7,8 @@
 // app/pixiBoot, ui/seedIcons, pwa/retention, ui/orderDaily,
 // garden/camera, systems/ambient, characters/boyController,
 // game/bulk, ui/toastMusic, input/gestures, ui/sheets,
-// ui/seedPicker, ui/landSheet, game/progression) declare exact
-// signatures.
+// ui/seedPicker, ui/landSheet, game/progression, save/saveFile,
+// save/sharePostcard) declare exact signatures.
 
 import type {
   AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
@@ -34,6 +34,8 @@ import type {
   BoyActionKind, BoyActionTimeline, BoyDirection, BoyPose, BoyToolKind,
   BoyView, BoyVisitOptions, BoyVisitTask,
 } from "../characters/index";
+import type { SaveEnvelope, VisitSnapshot } from "../save/index";
+import type { TextureRegistry } from "../garden/index";
 
 declare global {
   interface Window {
@@ -42,7 +44,8 @@ declare global {
     __bloomTapAckAt?: number;
     __bloomSwUpdate?: string; __bloomStorage: PreparedGardenStorage;
     __pickerSyncMs: any; __pickerVisibleMs: any; __pixiReady: any;
-    __pixiResize: any; __bloomModules: string[]; __plantTimer: any; __smartLoad: any; qrcode: any;
+    __pixiResize: any; __bloomModules: string[]; __plantTimer: any; __smartLoad: any;
+    qrcode?: QrCodeFactory;
   }
   interface Navigator { standalone?: boolean }
   var BloomLoader: any;
@@ -166,6 +169,35 @@ export interface LevelSeals {
   habitats: number; animals: number; seals: boolean[];
 }
 
+/** QR encoder factory from qr.js (save/sharePostcard loads it). */
+export interface QrCode {
+  addData(data: string, mode: string): void;
+  make(): void;
+  getModuleCount(): number;
+  isDark(row: number, col: number): boolean;
+}
+export type QrCodeFactory = (typeNumber: number,
+  errorCorrectionLevel: string) => QrCode;
+
+/** Drawn QR geometry (save/sharePostcard drawQrCode). */
+export interface QrDrawResult { modules: number; scale: number; drawn: number }
+
+/** Postcard scene summary kept for share/debug (sharePostcard). */
+export interface PostcardScene {
+  scale: number; plots: number; decor: number; sakura: string;
+  animals: string[]; boy: boolean;
+}
+
+/** In-flight postcard share state (save/sharePostcard owns it). */
+export interface PostcardState {
+  blob: Blob | null; objectUrl: string | null; visitUrl: string;
+  name: string; qrModules: number; scene: PostcardScene | null;
+  copied: boolean; making: boolean;
+}
+
+/** Parsed save awaiting load confirmation (save/saveFile). */
+export interface ParsedSave { state: SaveState; savedAt: string | null }
+
 export interface BloomContext {
   cv: HTMLCanvasElement;
   wrap: HTMLElement;
@@ -235,7 +267,7 @@ export interface BloomContext {
   replaceState: (state: SaveState) => SaveState;
   runStateMigrations: () => void;
   GARDENS_KEY: any;
-  MAX_GARDENS: any;
+  MAX_GARDENS: number;
   gardenStore: GardenStore;
   activeGardenId: string;
   newGardenId: () => string;
@@ -258,7 +290,7 @@ export interface BloomContext {
   uniqueGardenName: (base?: string, excludeId?: string) => string;
   createGarden: (state?: SaveState, name?: string, source?: string) => string | null;
   selected: number | null;
-  armedSeed: any;
+  armedSeed: string | null;
   boyMode: BoyMode;
   companionPairCount: number;
   sakuraState: () => {
@@ -324,7 +356,7 @@ export interface BloomContext {
   idleStart: any;
   showMarket: (...args: any[]) => any;
   ripeIchigo: () => Cell[];
-  syncCurrentSeed: (...args: any[]) => any;
+  syncCurrentSeed: () => void;
   setCurrentSeed: (k: string) => void;
   sowSeedKey: (...args: any[]) => any;
   sowTargets: (key?: string) => Cell[];
@@ -402,9 +434,9 @@ export interface BloomContext {
   computeDecor: (...args: any[]) => any;
   decorList: () => DecorItem[];
   beePos: (...args: any[]) => any;
-  BIOME_SOIL: any;
+  BIOME_SOIL: number[];
   app: any;
-  TEX: any;
+  TEX: TextureRegistry;
   backdropTex: PixiTexture | null;
   sceneSig: any;
   decorSig: any;
@@ -639,13 +671,14 @@ export interface BloomContext {
   shareLink: (hash?: string) => string;
   shareText: (title?: string, text?: string, url?: string,
     copied?: string) => Promise<string>;
-  visitSnapshot: (...args: any[]) => any;
-  visitLink: (...args: any[]) => any;
+  visitSnapshot: () => VisitSnapshot;
+  visitLink: () => string;
   encodeBackupHash: (state?: SaveState) => Promise<string>;
-  qrLoadPromise: any;
-  loadQrCode: (...args: any[]) => any;
-  drawQrCode: (...args: any[]) => any;
-  postcardState: any;
+  qrLoadPromise: Promise<QrCodeFactory> | null;
+  loadQrCode: () => Promise<QrCodeFactory>;
+  drawQrCode: (g: CanvasRenderingContext2D, url: string, x: number,
+    y: number, size: number) => QrDrawResult | null;
+  postcardState: PostcardState | null;
   postcard: () => void;
   isStandalone: () => boolean;
   requestPersistentStorage: () => Promise<boolean>;
@@ -658,26 +691,26 @@ export interface BloomContext {
   checkRequest: (...args: any[]) => any;
   showRequest: (...args: any[]) => any;
   maybeFirstCross: (...args: any[]) => any;
-  doInstall: (...args: any[]) => any;
-  copyBackup: (...args: any[]) => any;
-  pendingLoad: any;
-  saveFileName: (...args: any[]) => any;
-  saveEnvelope: (...args: any[]) => any;
-  downloadSaveFile: (...args: any[]) => any;
-  loadError: (...args: any[]) => any;
+  doInstall: () => Promise<void>;
+  copyBackup: () => Promise<void>;
+  pendingLoad: ParsedSave | null;
+  saveFileName: () => string;
+  saveEnvelope: (state: SaveState) => SaveEnvelope;
+  downloadSaveFile: () => Promise<void>;
+  loadError: (msg?: string) => void;
   validateSaveState: (raw: unknown) => SaveState;
-  parseSaveText: (...args: any[]) => any;
-  fmtSaveDate: (...args: any[]) => any;
-  showLoadPreview: (...args: any[]) => any;
-  previewSaveText: (...args: any[]) => any;
-  previewSaveFile: (...args: any[]) => any;
-  applyLoadedState: (...args: any[]) => any;
+  parseSaveText: (text?: string) => Promise<ParsedSave>;
+  fmtSaveDate: (v?: string | null) => string;
+  showLoadPreview: (parsed: ParsedSave, source?: string) => void;
+  previewSaveText: (text?: string, source?: string) => Promise<void>;
+  previewSaveFile: (file?: File | null) => Promise<void>;
+  applyLoadedState: (state: SaveState, undoKind?: string) => void;
   syncUndoLoadBtn: () => void;
-  replaceWithPendingLoad: (...args: any[]) => any;
-  undoLoad: (...args: any[]) => any;
-  openLoadSheet: (...args: any[]) => any;
-  loadPasteTimer: any;
-  loadAsNewGarden: (...args: any[]) => any;
+  replaceWithPendingLoad: () => void;
+  undoLoad: () => void;
+  openLoadSheet: () => void;
+  loadPasteTimer: ReturnType<typeof setTimeout> | null;
+  loadAsNewGarden: () => void;
   pendingDeleteId: any;
   FAMILY_COLORS: any;
   drawGardenThumb: (...args: any[]) => any;
