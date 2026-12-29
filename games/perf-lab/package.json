@@ -1,0 +1,23 @@
+{
+  "name": "perf-lab",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "PERF LAB: proof scene for shared/three-perf. Unlisted demo, not linked from home/games pages.",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "bun test ../../shared/three-perf/tests/*.unit.test.ts",
+    "test:e2e": "node tests/e2e.cjs",
+    "test": "npm run typecheck && npm run test:unit && npm run build && npm run check && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@types/three": "0.180.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  }
+}

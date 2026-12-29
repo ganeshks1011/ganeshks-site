@@ -1,0 +1,1 @@
+{"description":"Shared Three.js performance kit for ganeshks.com games: quality tiers, FPS governor, budgets, instancing, pooled particles, disposal, lifecycle guards.","exports":"./src/index.ts","name":"three-perf","peerDependencies":{"three":"^0.180.0"},"private":true,"scripts":{"test:unit":"bun test tests/*.unit.test.ts"},"type":"module","version":"1.0.0"}

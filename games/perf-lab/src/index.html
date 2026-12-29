@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="build-tag" content="p20261228-1">
+<meta name="robots" content="noindex">
+<title>PERF LAB</title>
+<meta name="description" content="Three.js performance kit proof scene: quality tiers, FPS governor, budgets.">
+<link rel="canonical" href="https://ganeshks.com/games/perf-lab/">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<canvas id="stage" aria-label="3D sky-island road scene"></canvas>
+<div id="vignette" aria-hidden="true"></div>
+
+<header id="hud" aria-live="polite">
+  <div id="titleRow">
+    <div id="title">PERF LAB <span id="buildTag">p20261228-1</span></div>
+    <div id="tierPill"><span id="budgetDot">●</span><span id="tierBadge">BALANCED</span><span id="tierStatus">–</span></div>
+  </div>
+  <div id="stats">
+    <div class="stat hero"><span id="fps">–</span><label>fps</label></div>
+    <div class="stat"><span id="frameMs">–</span><label>ms</label></div>
+    <div class="stat"><span id="drawCalls">–</span><label>calls</label></div>
+    <div class="stat"><span id="triangles">–</span><label>tris</label></div>
+    <div class="stat"><span id="dpr">–</span><label>dpr</label></div>
+  </div>
+</header>
+
+<div id="hint" hidden>Push stress. Watch the tier.</div>
+<div id="contextLost" hidden>Graphics paused. Restoring…</div>
+
+<footer id="controls">
+  <div id="tierButtons" role="group" aria-label="Quality tier">
+    <button id="autoBtn" class="ctl active" aria-pressed="true" aria-label="Auto quality governor">AUTO</button>
+    <button class="ctl tierBtn" data-tier="cinematic" aria-label="Cinematic tier">CINE</button>
+    <button class="ctl tierBtn" data-tier="balanced" aria-label="Balanced tier">BAL</button>
+    <button class="ctl tierBtn" data-tier="fast" aria-label="Fast tier">FAST</button>
+  </div>
+  <label id="stressWrap">
+    <span id="stressLabel">STRESS</span>
+    <input id="stress" type="range" min="25" max="300" value="100" step="5" aria-label="Stress: prop count">
+    <span id="stressValue">1.0×</span>
+  </label>
+</footer>
+
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
