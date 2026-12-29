@@ -25,6 +25,12 @@ export class World3D {
   private readonly backdrop: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private distance = 0;
   private lastTime = 0;
+  // Adaptive quality, Babylon SceneOptimizer style: measure
+  // real frame time, degrade DPR then shadows until smooth.
+  private qualityTier = 0;
+  private frameMsEma = 16;
+  private lastFrameAt = 0;
+  private tierCheckAt = 0;
   private layout: Layout | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -93,7 +99,11 @@ export class World3D {
 
   resize(layout: Layout): void {
     this.layout = layout;
-    const dpr = Math.min(window.devicePixelRatio || 1, layout.w < 700 ? 1.25 : 1.5);
+    const baseDpr = layout.w < 700 ? 1.25 : 1.5;
+    const dpr = Math.min(
+      window.devicePixelRatio || 1,
+      this.qualityTier >= 1 ? 1 : baseDpr,
+    );
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(layout.w, layout.h, false);
     const halfW = layout.w / 2;
@@ -174,6 +184,27 @@ export class World3D {
     );
 
     this.renderer.render(this.scene, this.camera);
+    this.adaptQuality(layout);
+  }
+
+  private adaptQuality(layout: Layout): void {
+    const now = performance.now();
+    if (this.lastFrameAt > 0) {
+      const frameMs = now - this.lastFrameAt;
+      if (frameMs < 250) {
+        this.frameMsEma = this.frameMsEma * 0.92 + frameMs * 0.08;
+      }
+    }
+    this.lastFrameAt = now;
+    if (now < this.tierCheckAt || this.qualityTier >= 2) return;
+    this.tierCheckAt = now + 2000;
+    if (this.frameMsEma <= 21) return;
+    this.qualityTier++;
+    if (this.qualityTier === 1) {
+      this.resize(layout);
+    } else if (this.qualityTier === 2) {
+      this.sun.castShadow = false;
+    }
   }
 
   dispose(): void {
