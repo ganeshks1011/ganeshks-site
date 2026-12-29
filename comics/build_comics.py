@@ -23,11 +23,14 @@ from comic_data import COMICS as ALL_COMICS  # noqa: E402
 # comic_data.py; these slugs get a redirect page to /comics instead of a reader.
 # probably-dave ("63% sure") and protein ("Protein egg") restored
 # 2026-12-28 at Ganesh's request.
+# reply-all and worth-it built 2026-12-28, held after image-only review
+# (medians 4 and 4.5 of 10; four-fifty shipped at median 6).
 REMOVED_SLUGS = [
     "memory", "housework", "final-round",
     "five-stars", "unverified", "until-friday",
     "how-i-build-websites-now", "just-one-more-feature",
     "demo-day", "premium-simplicity",
+    "reply-all", "worth-it",
 ]
 COMICS = [c for c in ALL_COMICS if c["slug"] not in REMOVED_SLUGS]
 

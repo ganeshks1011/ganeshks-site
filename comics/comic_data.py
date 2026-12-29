@@ -579,4 +579,114 @@ COMICS += [
         ],
         series="Building with AI",
     ),
+    trend(
+        "reply-all", "2026-12-28", "Reply all",
+        "One email asks everyone to stop replying all. Everyone replies.",
+        "The meeting invite also went to everyone.",
+        [
+            panel([("That should fix it.", "right")],
+                  svg_wrap(ground() + desk(24, 196, 230)
+                           + laptop(44, 184, 190, ["Please stop", "replying all."], 25)
+                           + person(330, arms="type", shirt=LIGHT, flip=True),
+                           "The boss sends an email: please stop replying all."),
+                  "Boss at a laptop. The email says: please stop replying all."),
+            panel([("It's fixing it loudly.", "left")],
+                  svg_wrap(ground()
+                           + screen(20, 18, 190, 64, ["INBOX  47"], 32)
+                           + f'<rect x="196" y="96" width="118" height="44" rx="20" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + text(255, 126, "Got it.", 24)
+                           + f'<rect x="250" y="146" width="128" height="44" rx="20" fill="{WASH}" stroke="{INK}" stroke-width="4"/>'
+                           + text(314, 176, "Thanks!", 24)
+                           + f'<rect x="150" y="196" width="196" height="44" rx="20" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + text(248, 226, "Please remove me.", 23)
+                           + person(66, arms="down", face_kind="flat", s=0.62),
+                           "The inbox counter reads 47. Replies say got it, thanks, please remove me."),
+                  "Inbox: 47. Got it. Thanks! Please remove me."),
+            panel([("Meeting tomorrow about this.", "right")],
+                  svg_wrap(ground() + desk(24, 196, 230)
+                           + laptop(44, 184, 190, ["REPLY ALL"], 30)
+                           + f'<path d="M196 96 l26 14 l-26 14 Z" fill="{SHIRT}" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>'
+                           + person(330, arms="type", shirt=LIGHT, face_kind="flat", flip=True),
+                           "The boss types again. The reply all button is highlighted."),
+                  "The boss hits reply all again, for the meeting."),
+        ],
+    ),
+    trend(
+        "four-fifty", "2026-12-28", "$4.50",
+        "A coffee receipt meets six approvers.",
+        "Six people approved nothing for $4.50. That's $0.75 of approval each.",
+        [
+            panel([("Simple one.", "right")],
+                  svg_wrap(ground()
+                           + f'<rect x="52" y="18" width="150" height="196" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + text(127, 58, "COFFEE", 27)
+                           + text(127, 104, "$4.50", 40)
+                           + f'<path d="M74 132 h106 M74 156 h106 M74 180 h70" stroke="{LIGHT}" stroke-width="5" stroke-linecap="round"/>'
+                           + person(310, arms="point"),
+                           "A receipt for one coffee, $4.50. He points at it, pleased."),
+                  "One receipt. Coffee, $4.50. Simple one."),
+            panel([("It's coffee.", "left")],
+                  svg_wrap(ground()
+                           + head_only(52, 52, 0.4, "flat") + head_only(112, 52, 0.4, "flat")
+                           + head_only(172, 52, 0.4, "flat") + head_only(232, 52, 0.4, "flat")
+                           + head_only(292, 52, 0.4, "flat") + head_only(352, 52, 0.4, "flat")
+                           + f'<path d="M78 52 h8 M138 52 h8 M198 52 h8 M258 52 h8 M318 52 h8" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
+                           + text(202, 104, "6 approvers", 24)
+                           + screen(150, 122, 228, 84, ["9 attachments", "receipt for the receipt"], 22)
+                           + person(72, arms="shrug", face_kind="worried", s=0.62),
+                           "Six approvers in a chain. The form wants 9 attachments and a receipt for the receipt."),
+                  "Six approvers. Nine attachments. A receipt for the receipt."),
+            panel([("Cheaper to keep it as art.", "right")],
+                  svg_wrap(ground()
+                           + f'<rect x="46" y="16" width="190" height="190" fill="{WASH}" stroke="{INK}" stroke-width="7"/>'
+                           + f'<rect x="76" y="36" width="130" height="150" fill="{PAPER}" stroke="{INK}" stroke-width="3.5"/>'
+                           + text(141, 74, "COFFEE", 24)
+                           + text(141, 116, "$4.50", 36)
+                           + f'<g transform="rotate(-9 141 156)"><rect x="66" y="136" width="150" height="40" fill="none" stroke="{INK}" stroke-width="4"/>'
+                           + text(141, 165, "REJECTED", 27) + "</g>"
+                           + person(322, arms="down", face_kind="flat"),
+                           "The rejected receipt hangs framed on the wall like art."),
+                  "Framed on the wall, stamped REJECTED. Art now."),
+        ],
+    ),
+    trend(
+        "worth-it", "2026-12-28", "Worth it",
+        "A 4 PM coffee. Two lines on a chart. One verdict at 2 AM.",
+        "Decaf is just coffee with the volume turned down.",
+        [
+            panel([],
+                  svg_wrap(ground()
+                           + text(64, 52, "4 PM", 32)
+                           + f'<rect x="34" y="120" width="62" height="52" rx="8" fill="{PAPER}" stroke="{INK}" stroke-width="4"/>'
+                           + f'<path d="M96 132 q30 6 0 30" fill="none" stroke="{INK}" stroke-width="4"/>'
+                           + f'<path d="M140 36 v150 h230" fill="none" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
+                           + f'<path d="M148 176 C220 150 300 110 362 66" fill="none" stroke="{SHIRT}" stroke-width="5" stroke-linecap="round"/>'
+                           + f'<path d="M148 186 C230 182 310 140 362 40" fill="none" stroke="{INK}" stroke-width="5" stroke-dasharray="9 8" stroke-linecap="round"/>'
+                           + text(258, 82, "alertness", 22)
+                           + text(322, 34, "regret", 22),
+                           "4 PM. A coffee next to a chart: alertness rising, regret rising faster."),
+                  "4 PM coffee. Alertness up. Regret up faster."),
+            panel([],
+                  svg_wrap(ground() + bed(24, 190, 236)
+                           + head_only(66, 164, 0.58, "flat")
+                           + text(338, 44, "2 AM", 30)
+                           + f'<path d="M252 22 a20 20 0 1 0 14 34 a15 15 0 1 1 -14 -34" fill="{LIGHT}" stroke="{INK}" stroke-width="3.5"/>'
+                           + f'<path d="M196 66 v92 h176" fill="none" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
+                           + f'<path d="M204 148 C260 132 320 108 364 88" fill="none" stroke="{SHIRT}" stroke-width="5" stroke-linecap="round"/>'
+                           + f'<path d="M204 156 C270 152 330 116 364 76" fill="none" stroke="{INK}" stroke-width="5" stroke-dasharray="9 8" stroke-linecap="round"/>'
+                           + f'<circle cx="338" cy="98" r="13" fill="none" stroke="{INK}" stroke-width="4"/>',
+                           "2 AM. Wide awake in bed. On the chart, the regret line has crossed alertness."),
+                  "2 AM. Wide awake. The lines have crossed."),
+            panel([],
+                  svg_wrap(ground()
+                           + f'<path d="M56 30 v168 h280" fill="none" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
+                           + f'<path d="M66 186 C150 156 240 112 326 62" fill="none" stroke="{SHIRT}" stroke-width="5" stroke-linecap="round"/>'
+                           + f'<path d="M66 194 C160 188 250 140 326 38" fill="none" stroke="{INK}" stroke-width="5" stroke-dasharray="9 8" stroke-linecap="round"/>'
+                           + f'<circle cx="272" cy="88" r="15" fill="none" stroke="{INK}" stroke-width="4"/>'
+                           + text(150, 128, "worth it", 34, rotate=-4)
+                           + person(356, arms="point", face_kind="flat", s=0.62, flip=True),
+                           "He writes worth it under the point where the lines cross."),
+                  "Under the crossing point, in pen: worth it."),
+        ],
+    ),
 ]
