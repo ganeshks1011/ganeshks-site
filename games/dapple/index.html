@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07382a">
 <meta name="description" content="DAPPLE. A koi in a halftone pond. Hold to swell. Release to sink.">
-<meta name="dapple-build" content="d20261229-3">
+<meta name="dapple-build" content="d20261229-4">
 <meta property="og:title" content="DAPPLE: hold to swell, release to sink">
 <meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores more. Fat koi pops.">
 <meta property="og:type" content="website">
@@ -35,7 +35,7 @@
      the DOM copies stay for layout only, never shown crisp. */
   .score b { font-size:44px; line-height:1; font-weight:400; visibility:hidden; }
   .score #dist { display:block; margin-top:3px; font-size:13px; visibility:hidden; }
-  .best { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:400;
+  .best { display:flex; align-items:center; gap:7px; font-size:16px; font-weight:400;
           letter-spacing:.18em; font-variant-numeric:lining-nums tabular-nums;
           color:rgba(243,234,211,.92); text-shadow:0 1px 2px rgba(0,10,6,.9), 0 0 14px rgba(0,10,6,.7);
           padding:4px 2px; }
@@ -49,6 +49,13 @@
                font-size:12px; letter-spacing:.22em; color:rgba(243,234,211,.92);
                font-variant-numeric:lining-nums tabular-nums;
                text-shadow:0 1px 2px rgba(0,10,6,.85), 0 0 14px rgba(0,10,6,.65); }
+  #swellBar { position:fixed; left:30px; top:calc(var(--score-bottom, 72px) + 58px);
+              width:74px; height:3px; background:rgba(243,234,211,.22);
+              border-radius:2px; }
+  #swellBar i { display:block; height:100%; width:0; background:#f0c078;
+                border-radius:2px; }
+  #swellBar b { position:absolute; left:62%; top:-3px; width:1px; height:9px;
+                background:rgba(243,234,211,.8); }
   .hud.off { opacity:0; } .hud { transition:opacity .25s; }
   .panel { position:fixed; left:0; right:0; z-index:4; pointer-events:none; text-align:center;
            padding:calc(env(safe-area-inset-top, 0px) + 64px) 24px 40px; top:0;
@@ -62,7 +69,7 @@
   .hidden { display:none !important; }
   #over { inset:0; padding-top:34vh;
           background:radial-gradient(ellipse 92% 54% at 50% 47%,
-                      rgba(3,18,12,.68), rgba(3,18,12,.46) 58%, rgba(3,18,12,.16)); }
+                      rgba(3,18,12,.8), rgba(3,18,12,.58) 58%, rgba(3,18,12,.2)); }
   #over .wordmark { font-size:14px; letter-spacing:.38em; text-indent:.38em; font-weight:400;
                     color:rgba(243,234,211,.95);
                     text-shadow:0 1px 10px rgba(0,0,0,.9); }
@@ -91,7 +98,7 @@
 <div class="hud" aria-hidden="true">
   <div class="brand" aria-hidden="true"></div>
   <div id="distLabel">0 m</div>
-  <div class="score"><b id="score">0</b><span id="fat" class="fatbadge hidden">fat</span><span id="dist">0 m</span></div>
+  <div class="score"><b id="score">0</b><span id="fat" class="fatbadge hidden">fat x5</span><span id="swellBar" class="hidden"><i id="swellFill"></i><b></b></span><span id="dist">0 m</span></div>
   <div class="best"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d9b86a" stroke-width="2.4" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v4M8 21h8M12 18v3"/></svg> <span id="best">0</span></div>
 </div>
 
@@ -121,26 +128,26 @@
    painted into the scene, so they glow through the dots; only the
    small best pill, x2 badge and panels stay crisp on top. */
 
-const BUILD = "d20261229-3";
+const BUILD = "d20261229-4";
 const BEST_KEY = "dapple.best";
 const LEGACY_BEST_KEY = "swell-v2.best"; // pre-rename save, migrated on load
 const CELL_PX = 6;               // dot grid pitch, CSS px
 const MAX_COLS = 190;
 const GRAVITY = 1050;            // px/s^2 pulling down
 const THRUST = 2600;             // buoyancy at full swell; coupled below
-const SWELL_UP = 4.2;            // swell 0..1 per second while holding
-const SWELL_DOWN = 3.4;          // deflate per second released
+const SWELL_UP = 3.4;            // swell 0..1 per second while holding
+const SWELL_DOWN = 3.2;          // deflate per second released
 const FAT_AT = 0.62;             // swell level that scores fat points
 const BASE_SPEED = 152;          // pond scroll px/s
 const SPEED_PER_GATE = 4.5;
-const MAX_SPEED = 330;
+const MAX_SPEED = 340;
 const GATE_SPACING = 308;
 const GAP_START = 318;
-const GAP_MIN = 182;
-const GAP_SHRINK_PER_GATE = 4.2;
+const GAP_MIN = 168;
+const GAP_SHRINK_PER_GATE = 3.0;
 const FIRST_GATE_DELAY_S = 1.7;
 const RETRY_GUARD_MS = 700;
-const FOOD_POINTS = 2;           // centre food; offset food pays 3
+const FOOD_POINTS = 1;           // centre food; offset food pays 5
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const canvas = document.getElementById("pond");
@@ -150,7 +157,7 @@ const sctx = scene.getContext("2d", { willReadFrequently: true });
 const el = id => document.getElementById(id);
 const hudEl = document.querySelector(".hud");
 const scoreEl = el("score"), distEl = el("dist"), distLabelEl = el("distLabel"), bestEl = el("best"),
-      fatEl = el("fat"), introEl = el("intro"), overEl = el("over"),
+      fatEl = el("fat"), swellBarEl = el("swellBar"), swellFillEl = el("swellFill"), introEl = el("intro"), overEl = el("over"),
       finalScoreEl = el("finalScore"), finalLineEl = el("finalLine"), liveEl = el("live");
 
 let W = 0, H = 0, cols = 0, rows = 0, cell = CELL_PX;
@@ -213,14 +220,14 @@ function resize() {
 addEventListener("resize", resize);
 
 function playerRadius() { return lerp(14, 24, player.swell); } // hit radius; visual belly is wider
-function playerLength() { return lerp(132, 120, player.swell); }
-function playerWidth() { return lerp(30, 52, player.swell); }
+function playerLength() { return lerp(128, 112, player.swell); }
+function playerWidth() { return lerp(27, 58, player.swell); }
 function scrollSpeed() {
   if (gatesPassed < 3) return W > 700 ? 176 : 138;      // gentle head
   const base = W > 700 ? 196 : BASE_SPEED;
-  const late = gatesPassed > 24 ? (gatesPassed - 24) * 1.6 : 0;
+  const late = gatesPassed > 40 ? (gatesPassed - 40) * 1.2 : 0;
   return Math.min(MAX_SPEED + (W > 700 ? 40 : 0),
-                  base + gatesPassed * SPEED_PER_GATE + late);
+                  base + gatesPassed * 4.0 + late);
 }
 function gapHeight() {
   if (gatesPassed < 3) return [340, 330, 320][gatesPassed];
@@ -228,32 +235,41 @@ function gapHeight() {
 }
 function gateSpacing() {
   const base = W > 700 ? 470 : GATE_SPACING;
-  return Math.max(base - 48, base - Math.max(0, gatesPassed - 24) * 1.2);
+  return Math.max(base - 56, base - Math.max(0, gatesPassed - 24) * 1.1);
 }
 
 function makeGate(x) {
   const gapH = gapHeight();
   const margin = gapH / 2 + 56;
-  const target = gatesPassed < 1 ? 0.5 : 0.24 + rand() * 0.52;
+  // Authored patterns from gate 16, in 8-gate phrases: stairs,
+  // slalom, pinch-relief, breather. Random walk before that.
+  let target = gatesPassed < 1 ? 0.5 : 0.24 + rand() * 0.52;
+  if (gatesPassed >= 16) {
+    const ph = gatesPassed % 32, step = ph % 8;
+    if (ph < 8) target = 0.3 + step * 0.055;                    // stairs down
+    else if (ph < 16) target = step % 2 ? 0.72 : 0.3;          // slalom
+    else if (ph < 24) target = [0.5,0.38,0.62,0.5,0.34,0.66,0.5,0.5][step];
+    else target = 0.42 + (step % 3) * 0.08;                    // breather
+  }
   let gapY = clamp(lerp(lastGapY, target, 0.72), margin / H, 1 - margin / H) * H;
   gapY = clamp(gapY, lastGapY * H - 190, lastGapY * H + 190); // reachable
   lastGapY = gapY / H;
   // Food leaves the safe centre line from gate 6: offset toward a pad
   // two gates in three, and pays 3 instead of 2.
-  const foodOffset = gatesPassed >= 5 && gatesPassed % 3 !== 2
+  const foodOffset = gatesPassed >= 2 && gatesPassed % 3 !== 2
     ? (rand() < 0.5 ? -1 : 1) * (0.35 + rand() * 0.2) * (gapH / 2) : 0;
   const pads = [];
   buildPadCluster(pads, x, -30, gapY - gapH / 2, 1);
   buildPadCluster(pads, x, H + 30, gapY + gapH / 2, -1);
   return { x, gapY, gapH, pads, passed: false, foodTaken: false, grazed: false,
-           foodY: gapY + foodOffset, foodPts: foodOffset ? 3 : FOOD_POINTS,
+           foodY: gapY + foodOffset, foodPts: foodOffset ? 5 : FOOD_POINTS,
            lotusSeed: rand(), foodBob: rand() * 6.28 };
 }
 /* Overlapping pads from one edge to the gap lip, so the boundary reads
    as one leafy wall with a scalloped edge. */
 function buildPadCluster(pads, x, edgeY, lipY, dir) {
   const depth = Math.abs(lipY - edgeY);
-  const mainR = clamp(depth * 0.55, 78, 130);
+  const mainR = clamp(depth * 0.5, 72, 112);
   const add = (dx, y, r, lotus, lip) => pads.push(
     { dx, y, r, rot: rand() * 6.28, shade: rand(), lotus, lip: !!lip });
   // Edge fillers first (drawn underneath), then shoulders, lip pad last
@@ -295,7 +311,8 @@ function showGameOver() {
   if (isBest) best = score;
   saveBest();
   finalScoreEl.textContent = score;
-  finalLineEl.textContent = (isBest && score > 0 ? "NEW BEST" : "BEST " + best) +
+  finalLineEl.textContent = (isBest && score > 0 ? "NEW BEST" :
+    "BEST " + best + (best - score > 0 ? " · " + (best - score) + " SHORT" : "")) +
     " · " + Math.round(distance) + "m · " + gatesPassed + " GATES · " +
     foodEaten + " FOOD" + (fatGates ? " · " + fatGates + " FAT" : "");
   overEl.classList.remove("hidden");
@@ -306,14 +323,19 @@ function showGameOver() {
 let hudCache = "";
 function syncHud() {
   const key = score + "|" + Math.round(distance) + "|" + best + "|" + state +
-              "|" + (player.swell >= FAT_AT);
+              "|" + (player.swell >= FAT_AT) + "|" + fatStreak + "|" +
+              Math.round(player.swell * 20);
   if (key === hudCache) return;
   hudCache = key;
   scoreEl.textContent = score;
   distEl.textContent = Math.round(distance) + " m";
   distLabelEl.textContent = Math.round(distance) + " m";
   bestEl.textContent = best;
-  fatEl.classList.toggle("hidden", !(state === "playing" && player.swell >= FAT_AT));
+  const isFat = state === "playing" && player.swell >= FAT_AT;
+  fatEl.classList.toggle("hidden", !isFat);
+  if (isFat) fatEl.textContent = "fat x" + Math.min(10, 5 + fatStreak);
+  swellBarEl.classList.toggle("hidden", state !== "playing");
+  swellFillEl.style.width = Math.round(player.swell * 100) + "%";
   hudEl.classList.toggle("off", state !== "playing");
 }
 
@@ -369,8 +391,13 @@ function update(dt) {
 
   // Swell dial: inflate fast, deflate a touch slower.
   const target = holding && state === "playing" ? 1 : 0;
+  const swellBefore = player.swell;
   player.swell = clamp(player.swell +
     (target ? SWELL_UP : -SWELL_DOWN) * dt, 0, 1);
+  if (state === "playing" && swellBefore < FAT_AT && player.swell >= FAT_AT) {
+    tone(990, 0.09, "sine", 0.035);
+    ripples.push({ x: player.x, y: player.y, r: 16, a: 0.55 });
+  }
   if (state === "ready") player.swell = 0.25 + Math.sin(time * 1.6) * 0.12;
 
   if (state === "playing") {
@@ -379,7 +406,7 @@ function update(dt) {
     // sinks. The 0.5 floor keeps the first press snappy; residual
     // buoyancy while deflating means fat buys control, not just tax.
     const lift = Math.pow(player.swell, 1.15);
-    const buoyancy = holding ? 0.5 + 0.5 * lift : 0.5 * lift;
+    const buoyancy = holding ? 0.58 + 0.42 * lift : 0.44 * lift;
     player.vy += (GRAVITY - THRUST * buoyancy) * dt;
     player.vy *= Math.exp(-(1.9 + 0.9 * player.swell) * dt); // fat = draggy/stable
     player.vy = clamp(player.vy, -(340 + 90 * player.swell),
@@ -441,16 +468,24 @@ function checkGatesAndCollision() {
       let pts;
       if (player.swell >= FAT_AT) {
         fatStreak++; fatGates++;
-        pts = Math.min(7, 3 + fatStreak);   // 4,5,6,7 ladder
+        pts = Math.min(10, 4 + fatStreak);  // 5,6,7,8,9,10 ladder
       } else { fatStreak = 0; pts = 2; }
       score += pts;
       floater(player.x + 30, player.y - 44, "+" + pts);
       tone(440 * Math.pow(2, Math.min(fatStreak, 8) / 12), 0.13, "triangle", 0.04);
     }
     for (const p of g.pads) {
-      const dx = g.x + p.dx - player.x, dy = p.y - player.y;
-      const hit = Math.max(10, p.r - 12) + r * 0.85; // constant ~12px grace
-      const d2 = dx * dx + dy * dy;
+      // Three spine circles, tilt-rotated: nose and tail are honest.
+      let hit = 0, d2 = 1e9, dx = 0, dy = 0;
+      for (const [ox, orad] of [[-38, 0.75], [0, 1], [38, 0.8]]) {
+        const cx = player.x + ox * Math.cos(player.tilt);
+        const cy = player.y + ox * Math.sin(player.tilt);
+        const ddx = g.x + p.dx - cx, ddy = p.y - cy;
+        const hh = Math.max(10, p.r - 18) + r * orad;
+        if (ddx * ddx + ddy * ddy - hh * hh < d2 - hit * hit) {
+          dx = ddx; dy = ddy; hit = hh; d2 = ddx * ddx + ddy * ddy;
+        }
+      }
       if (d2 < hit * hit) {
         // The notch wedge is empty water: do not die in it.
         let a = Math.atan2(-dy, -dx) - p.rot;
@@ -801,9 +836,9 @@ function koiColor(t, alpha, swell) {
   // Orange and white patches along the body; flush deepens when fat.
   const hot = swell > FAT_AT;
   if (t > 0.8) return hot ? "#ff4208" : "#ff5c10";        // head patch
-  if (t > 0.72) return "#ffe9c4";                         // pale collar
+  if (t > 0.72) return "#ff7a26";                         // shoulder
   if (t > 0.44) return hot ? "#ff4a0a" : "#ff6414";       // orange saddle
-  if (t > 0.36) return "#ffe9c4";
+  if (t > 0.36) return "#ffd9a0";
   if (t > 0.16) return "#ff8a2a";
   return "#ffe4b8";
 }
@@ -815,7 +850,7 @@ function paintPadShadow(g, x, y, r) {
   g.beginPath(); g.ellipse(x + 6, y + 10, r, r * 0.94, 0, 0, 6.29); g.fill();
 }
 function paintPad(g, x, y, r, rot, shade, lotus, lip, dim) {
-  const base = dim ? "#2a7033" : shade > 0.66 ? "#368236" : shade > 0.33 ? "#2f7431" : "#26652c";
+  const base = dim ? "#1e5c2a" : shade > 0.66 ? "#2c7231" : shade > 0.33 ? "#25652c" : "#1d5727";
   g.fillStyle = base;
   g.beginPath();
   const notch = 0.42;
@@ -823,7 +858,7 @@ function paintPad(g, x, y, r, rot, shade, lotus, lip, dim) {
   g.arc(x, y, r, rot + notch, rot + 6.283 - notch);
   g.closePath(); g.fill();
   // Sunlit upper-left of the leaf.
-  g.fillStyle = dim ? "rgba(150,220,105,0.15)" : "rgba(170,240,115,0.16)";
+  g.fillStyle = dim ? "rgba(150,220,105,0.1)" : "rgba(170,240,115,0.11)";
   g.beginPath();
   g.ellipse(x - r * 0.3, y - r * 0.34, r * 0.52, r * 0.4, -0.6, 0, 6.29);
   g.fill();
@@ -835,11 +870,11 @@ function paintPad(g, x, y, r, rot, shade, lotus, lip, dim) {
   // so the collision boundary is unmistakable.
   g.strokeStyle = "#06301f"; g.lineWidth = 7;
   g.beginPath(); g.arc(x, y, r - 1, rot + notch, rot + 6.283 - notch); g.stroke();
-  g.strokeStyle = lip ? "rgba(226,250,170,0.95)" : "rgba(195,232,135,0.5)";
-  g.lineWidth = lip ? 9 : 5;
+  g.strokeStyle = lip ? "rgba(190,232,145,0.8)" : "rgba(150,205,115,0.32)";
+  g.lineWidth = lip ? 7 : 4;
   g.beginPath(); g.arc(x, y, r - 2, rot + notch, rot + 6.283 - notch); g.stroke();
   // Radial veins.
-  g.strokeStyle = dim ? "rgba(195,235,140,0.5)" : "rgba(215,246,155,0.62)"; g.lineWidth = 7;
+  g.strokeStyle = dim ? "rgba(195,235,140,0.28)" : "rgba(205,240,150,0.34)"; g.lineWidth = 5;
   for (let i = 0; i < 7; i++) {
     const a = rot + notch + (i / 6) * (6.283 - notch * 2);
     g.beginPath(); g.moveTo(x, y);
@@ -889,8 +924,8 @@ function paintFood(g, gate) {
   g.lineWidth = 4;
   g.beginPath(); g.ellipse(x, y, 24 + pulse * 22, 17 + pulse * 15, 0, 0, 6.29); g.stroke();
   g.fillStyle = "rgba(3,34,32,0.55)";
-  g.beginPath(); g.ellipse(x, y, 25, 19, 0, 0, 6.29); g.fill();
-  const pellets = [[0,0,10],[-13,-6,7],[13,-7,7],[-11,8,7],[12,8,7],[0,-13,6],[1,13,6]];
+  g.beginPath(); g.ellipse(x, y, 34, 26, 0, 0, 6.29); g.fill();
+  const pellets = [[0,0,14],[-18,-8,10],[18,-9,10],[-15,11,10],[16,11,10],[0,-18,8],[1,18,8]];
   for (const [dx, dy, r] of pellets) {
     g.fillStyle = "#ffb52e";
     g.beginPath(); g.arc(x + dx, y + dy, r, 0, 6.29); g.fill();
@@ -898,7 +933,7 @@ function paintFood(g, gate) {
     g.beginPath(); g.arc(x + dx - r * 0.3, y + dy - r * 0.3, r * 0.38, 0, 6.29); g.fill();
   }
   g.fillStyle = "#fffdf2";
-  g.fillRect(x - 3, y - 3, 6, 6);
+  g.fillRect(x - 4, y - 4, 8, 8);
 }
 function paintReadyPads(g) {
   // A composed pond behind the intro, echoing the reference corners.

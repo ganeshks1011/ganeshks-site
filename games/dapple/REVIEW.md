@@ -231,3 +231,19 @@ intro title top + "Fat through the gate scores more.", game-over
 88px score + gates/food/fat breakdown, streak-pitch tones.
 Bot after: naive 20.4s/36, decent 38.8s/116, fat 41.3s/137
 (fat now beats decent), perfect 228s median (still long tail).
+
+Round 2 council (on d20261229-3): UI 7.3, PHYSICS 7.0,
+GAMEPLAY 6.8. P0s: slim/swollen near-identical, food tiny,
+hitbox vs body length dishonest, fat/streak illegible, no
+endgame, gate vs decorative pads same language.
+Round 2 build (d20261229-4): spine-circle collision (3 circles,
+tilt-rotated, pad grace 18), press floor 0.58, residual 0.44,
+swell 3.4/3.2, staggered ramp (gap shrink 3.0 to 168, speed
+4.0/gate + late to 340, spacing to 252), authored 32-gate
+pattern phrases from gate 16, economy centre food 1 / offset 5
+(from gate 3), fat ladder 5-10, fish width step 27->58, pads
+darker with faint veins and capped diameter, food pellet cluster
+fish-head size, fat xN label + swell bar with fat tick, fat
+crossing chime + ripple, game-over delta-to-best + stronger scrim.
+Bot: naive 17.1s/27, decent 37.4s/122, fat 43.4s/143,
+perfect 74.2s/160 (endgame now kills perfect play).
