@@ -258,7 +258,7 @@ export function initTooltips(ctx: BloomContext): BloomModule {
   function scan(): void {
     if (destroyed || current) return;
     if (document.getElementById("loading")) { schedule(600); return; }
-    if ((window as any).__bloomDev) return; // dev-fast: no tips in tests
+    if (window.__bloomDev) return; // dev-fast: no tips in tests
     if (document.body.classList.contains("first-hint")) { schedule(600); return; }
     const tip = nextTip(seen, (candidate) =>
       isVisible(document.querySelector(candidate.selector)));

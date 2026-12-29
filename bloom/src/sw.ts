@@ -15,7 +15,7 @@ const CACHE = 'bloom-again-' + BUILD;
 import { PRECACHE } from './pwa/precache.generated';
 const CORE: string[] = PRECACHE;
 
-sw.addEventListener('install', (e: any) => {
+sw.addEventListener('install', (e: ExtendableEvent) => {
   // Manifest reload; page copy here is only the offline fallback (online
   // navigations are no-store in the fetch handler), versioned assets immutable by
   // ?v=BUILD, so precache reuses the HTTP cache instead of re-downloading
@@ -44,7 +44,7 @@ sw.addEventListener('install', (e: any) => {
     );
 });
 
-sw.addEventListener('activate', (e: any) => {
+sw.addEventListener('activate', (e: ExtendableEvent) => {
   // Only Bloom's own caches: other ganeshks.com apps share this
   // origin's Cache Storage and must not be wiped by a Bloom deploy.
   e.waitUntil(caches.keys()
@@ -59,7 +59,7 @@ function offlineResponse(): Response {
     { status: 503, headers: { 'Content-Type': 'text/plain' } });
 }
 
-sw.addEventListener('fetch', (e: any) => {
+sw.addEventListener('fetch', (e: FetchEvent) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
@@ -104,7 +104,7 @@ sw.addEventListener('fetch', (e: any) => {
     .then(hit => hit || offlineResponse())));
 });
 
-sw.addEventListener('notificationclick', (e: any) => {
+sw.addEventListener('notificationclick', (e: NotificationEvent) => {
   e.notification.close();
   // Focus the open garden instead of spawning a second tab/window.
   e.waitUntil(sw.clients.matchAll({ type: 'window', includeUncontrolled: true })

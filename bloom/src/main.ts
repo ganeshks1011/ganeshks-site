@@ -48,7 +48,7 @@ import { registerTooltips, initTooltips } from "./ui/index";
 // stays up while this resolves (2s open timeout inside).
 const preparedStorage = await prepareGardenStorage(
   new LocalStorageAdapter());
-(window as any).__bloomStorage = preparedStorage;
+window.__bloomStorage = preparedStorage;
 
 const ctx = createBloomContext();
 const modules: BloomModule[] = [];

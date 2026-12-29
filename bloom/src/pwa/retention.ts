@@ -14,19 +14,19 @@ ctx.requestPersistentStorage = async function requestPersistentStorage(){
    &&await navigator.storage.persisted())return true;
   if(navigator.storage&&navigator.storage.persist)
    return await navigator.storage.persist();
- }catch(e: any){console.error('[bloom] persistent storage request failed',e)}
+ }catch(e){console.error('[bloom] persistent storage request failed',e)}
  return false};
 ctx.nonce = function nonce(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)};
 }
 
 export function initRetention(ctx: BloomContext): BloomModule {
 ctx.BLOOM_BUILD = 'b20261228-18';
-(()=>{const h=location.hash;const set=(t?: any,d?: any)=>{document.title=t;
- (document.querySelector('meta[property="og:title"]') as any)?.setAttribute('content',t);
- (document.querySelector('meta[property="og:description"]') as any)?.setAttribute('content',d)};
+(()=>{const h=location.hash;const set=(t: string,d: string)=>{document.title=t;
+ (document.querySelector('meta[property="og:title"]') as HTMLMetaElement | null)?.setAttribute('content',t);
+ (document.querySelector('meta[property="og:description"]') as HTMLMetaElement | null)?.setAttribute('content',d)};
  if(h.startsWith('#gift='))set('A seed for your garden: Bloom','A free seed for your garden. Plant it when you like.');
  else if(h.startsWith('#visit='))set('Visit my garden: Bloom','Come and see the garden. Leave pollen for a flower.');})();
-ctx.listen(document, 'visibilitychange',()=>{const f=(document.getElementById('faviconSvg') as any);if(!f)return;
+ctx.listen(document, 'visibilitychange',()=>{const f=(document.getElementById('faviconSvg') as HTMLLinkElement | null);if(!f)return;
  f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261228-18'});
 window.__bloomBuild=ctx.BLOOM_BUILD;
 let swCheckTimer: ReturnType<typeof setInterval>|undefined;
@@ -37,22 +37,22 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
  const hadController=!!navigator.serviceWorker.controller;
  const noteUpdate=(event: 'controllerchange'|'updatefound')=>{
   if(swUpdateAction(event,hadController)==='next-load')
-   (window as any).__bloomSwUpdate='next-load'};
+   window.__bloomSwUpdate='next-load'};
  ctx.listen(navigator.serviceWorker,'controllerchange',
   ()=>noteUpdate('controllerchange'));
  // updateViaCache:'none' bypasses the HTTP cache (GitHub Pages sends
  // max-age=600) for sw.js, so update checks always see the newest worker.
- const registerSW=()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then((reg?: any)=>{
+ const registerSW=()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then((reg: ServiceWorkerRegistration)=>{
   if(reg.waiting&&hadController)noteUpdate('updatefound');
   ctx.listen(reg,'updatefound',()=>noteUpdate('updatefound'));
-  const check=()=>{reg.update().catch((e: any)=>{
+  const check=()=>{reg.update().catch((e)=>{
    console.error('[bloom] service worker update check failed',e)})};check();
   ctx.listen(document,'visibilitychange',()=>{if(!document.hidden)check()});
   ctx.listen(window,'focus',check);
-  ctx.listen(window,'pageshow',(e?: any)=>{if(e.persisted)check()});
+  ctx.listen(window,'pageshow',(e: PageTransitionEvent)=>{if(e.persisted)check()});
   swCheckTimer=setInterval(check,15*60*1000);
- }).catch((e: any)=>{console.error('[bloom] service worker register failed',e)});
- if((window as any).requestIdleCallback)requestIdleCallback(registerSW,{timeout:4000});
+ }).catch((e)=>{console.error('[bloom] service worker register failed',e)});
+ if((window as Window & {requestIdleCallback?: typeof requestIdleCallback}).requestIdleCallback)requestIdleCallback(registerSW,{timeout:4000});
  else setTimeout(registerSW,1500)}
   return { destroy: () => {
     if (swCheckTimer) clearInterval(swCheckTimer);

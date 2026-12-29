@@ -4,24 +4,27 @@
 // Legacy values are explicitly `any` at this boundary until each
 // feature's types are tightened; no implicit any anywhere. Tightened
 // features (characters/animalController, app/viewport, app/hashLinks,
-// app/pixiBoot, ui/seedIcons) declare exact signatures.
+// app/pixiBoot, ui/seedIcons, pwa/retention, ui/orderDaily)
+// declare exact signatures.
 
 import type {
   AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
   AnimalSpot, AttractionResult, CollisionBody, DecorItem,
   GardenBounds, Obstacle, SignRect,
 } from "../characters/types";
-import type { CropDef, SaveState } from "../types";
+import type { Cell, CropDef, SaveState } from "../types";
 import type {
   GardenEntry, GardenRepository, GardenStore, SaveRecovery,
 } from "../save/repository";
 import type { SaveError } from "../save/schema";
+import type { PreparedGardenStorage } from "../save/indexedDb";
 import type { BeeFlight, DigSpot, MysteryPacket } from "../systems/index";
 
 declare global {
   interface Window {
     PIXI: any; BloomLoader: any; __bloom: any; __bloomBuild: string;
-    __bloomDev: any; __festivalActive: any; __needTiers: any;
+    __bloomDev: boolean; __festivalActive: any; __needTiers: any;
+    __bloomSwUpdate?: string; __bloomStorage: PreparedGardenStorage;
     __pickerSyncMs: any; __pickerVisibleMs: any; __pixiReady: any;
     __pixiResize: any; __bloomModules: string[]; __plantTimer: any; __smartLoad: any; qrcode: any;
   }
@@ -46,7 +49,7 @@ export interface BloomContext {
   resize: () => void;
   regrowMs: (...args: any[]) => any;
   migrateHarvests: (...args: any[]) => any;
-  harvestCell: (...args: any[]) => any;
+  harvestCell: (cell: Cell) => string;
   conditionMetFor: (...args: any[]) => any;
   conditionMet: (...args: any[]) => any;
   SOFT_COND: any;
@@ -88,7 +91,7 @@ export interface BloomContext {
   seasonNow: (...args: any[]) => any;
   featuredCrop: (...args: any[]) => any;
   FEATURED: any;
-  gardenName: (...args: any[]) => any;
+  gardenName: (state?: SaveState) => string;
   S: SaveState;
   saveRepository: GardenRepository;
   saveStorage: any;
@@ -190,7 +193,7 @@ export interface BloomContext {
   syncMarket: (...args: any[]) => any;
   idleStart: any;
   showMarket: (...args: any[]) => any;
-  ripeIchigo: (...args: any[]) => any;
+  ripeIchigo: () => Cell[];
   syncCurrentSeed: (...args: any[]) => any;
   setCurrentSeed: (...args: any[]) => any;
   sowSeedKey: (...args: any[]) => any;
@@ -450,11 +453,11 @@ export interface BloomContext {
   _camSaveTimer: any;
   scheduleCamSave: (...args: any[]) => any;
   syncZoomBtns: (...args: any[]) => any;
-  dailyGrid: any;
-  dailyState: any;
-  dailyBloom: (...args: any[]) => any;
-  updateOrder: (...args: any[]) => any;
-  resetArmed: any;
+  dailyGrid: HTMLElement;
+  dailyState: boolean[];
+  dailyBloom: (i: number) => void;
+  updateOrder: () => void;
+  resetArmed: boolean;
   picker: any;
   hidePicker: () => void;
   animateCam: () => void;
@@ -490,20 +493,21 @@ export interface BloomContext {
   gestureEnd: (...args: any[]) => any;
   tap: (...args: any[]) => any;
   hiddenAt: any;
-  shareLink: (...args: any[]) => any;
-  shareText: (...args: any[]) => any;
+  shareLink: (hash?: string) => string;
+  shareText: (title?: string, text?: string, url?: string,
+    copied?: string) => Promise<string>;
   visitSnapshot: (...args: any[]) => any;
   visitLink: (...args: any[]) => any;
-  encodeBackupHash: (...args: any[]) => any;
+  encodeBackupHash: (state?: SaveState) => Promise<string>;
   qrLoadPromise: any;
   loadQrCode: (...args: any[]) => any;
   drawQrCode: (...args: any[]) => any;
   postcardState: any;
   postcard: (...args: any[]) => any;
-  isStandalone: (...args: any[]) => any;
-  requestPersistentStorage: (...args: any[]) => any;
-  BLOOM_BUILD: any;
-  nonce: (...args: any[]) => any;
+  isStandalone: () => boolean;
+  requestPersistentStorage: () => Promise<boolean>;
+  BLOOM_BUILD: string;
+  nonce: () => string;
   REQUESTS: any;
   currentRequest: (...args: any[]) => any;
   requestReady: (...args: any[]) => any;
