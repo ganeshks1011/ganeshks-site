@@ -5,15 +5,15 @@
 import type {
   BloomContext, BloomModule, PlantCheck, SeedCardElement,
   SeedMetaRowElement,
-} from "../app/context";
+} from "../app/index";
 import type { Cell, PlantCondition } from "../types";
 import { cellCentre } from "../index";
 import { iconHTML } from "../assets";
 import {
   CROPS, COND_SHORT, COND_FILTER, glossOf, displayName, needsText,
   PLANT_GROUPS, groupOf, groupLabel,
-} from "../plants/catalog";
-import { cellType } from "../state/land";
+} from "../plants/index";
+import { cellType } from "../state/index";
 import { growLabel, trackScreen }
   from "../systems/index";
 import { createSeedCard } from "./components/SeedCard";

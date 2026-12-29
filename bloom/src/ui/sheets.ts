@@ -4,16 +4,16 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type {
   BloomContext, BloomModule, BoyMode, InstallPromptEvent,
-} from "../app/context";
+} from "../app/index";
 import { cellCentre } from "../index";
 import { frameOf, iconHTML } from "../assets";
-import { displayName } from "../plants/catalog";
+import { displayName } from "../plants/index";
 import {
   DEFAULT_GARDEN_NAME, MAX_GARDEN_NAME, cleanGardenNameInput,
   sanitizeGardenName,
-} from "../state/land";
-import { textToB64Url } from "../save/codec";
-import { track, trackScreen } from "../systems/analytics";
+} from "../state/index";
+import { textToB64Url } from "../save/index";
+import { track, trackScreen } from "../systems/index";
 import { SheetController } from "./components/BottomSheet";
 import { modalGuard } from "./modal";
 

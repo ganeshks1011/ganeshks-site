@@ -5,19 +5,16 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import type { Cell } from "../types";
 import { cellCentre } from "../index";
 import { iconHTML } from "../assets";
-import { CROPS, displayName } from "../plants/catalog";
-import { priceFor } from "../state/land";
+import { CROPS, displayName } from "../plants/index";
+import { priceFor } from "../state/index";
 import {
   profitFloorFor, marketOfferAt, seedCostFor, marketPremiumFor,
-  sellPriceForCrop,
-} from "../systems/market";
-import { realGrowMs, growLabel } from "../systems/growth";
-import { nibbleCut } from "../systems/pests";
-import { track } from "../systems/analytics";
+  sellPriceForCrop, realGrowMs, growLabel, nibbleCut, track,
+} from "../systems/index";
 import { updateMarketBadge } from "./components/MarketBadge";
 
 export function registerMarketSheet(ctx: BloomContext): void {

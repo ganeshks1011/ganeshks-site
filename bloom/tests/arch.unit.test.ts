@@ -27,7 +27,7 @@ describe("arch audit", () => {
     expect(BASELINES.anyOccurrences).toBe(0);
     expect(BASELINES.rawShims).toEqual({});
     expect(BASELINES.unknownCasts).toBe(7);
-    expect(BASELINES.boundaryImports).toBe(160);
+    expect(BASELINES.boundaryImports).toBe(124);
   });
 });
 

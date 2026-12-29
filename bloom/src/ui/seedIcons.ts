@@ -4,10 +4,10 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type {
   BloomContext, BloomModule, SeedPickerElement,
-} from "../app/context";
+} from "../app/index";
 import type { CropDef } from "../types";
 import { cellCentre } from "../index";
-import { realGrowMs } from "../systems/growth";
+import { realGrowMs } from "../systems/index";
 import { modalGuard } from "./modal";
 
 /** Pure badge glyphs (no ctx): the gallery renders the same icons

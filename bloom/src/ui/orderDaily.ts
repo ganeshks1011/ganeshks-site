@@ -2,11 +2,11 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import { iconHTML } from "../assets";
 import { seeded } from "../core/format";
-import { freshState } from "../state/land";
-import { track } from "../systems/analytics";
+import { freshState } from "../state/index";
+import { track } from "../systems/index";
 
 export function registerOrderDaily(ctx: BloomContext): void {
 ctx.dailyBloom = function dailyBloom(i: number){if(ctx.dailyState[i])return;const q: number[]=[i];let n=0;

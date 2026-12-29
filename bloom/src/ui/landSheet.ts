@@ -2,13 +2,13 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import type { CellCoord } from "../geometry";
 import { cellCentre } from "../index";
 import { ATLAS_FILES, frameOf, iconHTML } from "../assets";
-import { CROPS } from "../plants/catalog";
+import { CROPS } from "../plants/index";
 import { seeded } from "../core/format";
-import { EXPANSION, cellType } from "../state/land";
+import { EXPANSION, cellType } from "../state/index";
 import { updateZoomControls } from "./components/ZoomControls";
 
 export function registerLandSheet(ctx: BloomContext): void {

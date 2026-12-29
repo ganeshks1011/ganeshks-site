@@ -4,19 +4,19 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type {
   BloomContext, BloomModule, ClearUndoRecord,
-} from "../app/context";
+} from "../app/index";
 import type { Cell, CellType, PlantCondition } from "../types";
 import { cellCentre } from "../index";
 import { iconHTML } from "../assets";
 import {
   CROPS, COND_SHORT, isPerennial, harvestsLeft, displayName,
-} from "../plants/catalog";
+} from "../plants/index";
 import { seeded, fmtCountdown } from "../core/format";
-import { cellType } from "../state/land";
-import { realGrowMs } from "../systems/growth";
-import { nibbleLevel, nibbleCut } from "../systems/pests";
-import { track } from "../systems/analytics";
-import { companionNeighbours, COMPANION_BONUS_PER_NEIGHBOUR } from "../systems";
+import { cellType } from "../state/index";
+import {
+  realGrowMs, nibbleLevel, nibbleCut, track, companionNeighbours,
+  COMPANION_BONUS_PER_NEIGHBOUR,
+} from "../systems/index";
 
 /** One plant-sheet chip: icon sprite, label, good flag (1/0). */
 type PlantChip = [string, string, number];

@@ -4,12 +4,12 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type {
   BloomContext, BloomModule, BoyMode, ModeCounts,
-} from "../app/context";
+} from "../app/index";
 import { cellCentre } from "../index";
 import { iconHTML } from "../assets";
-import { CROPS } from "../plants/catalog";
-import { LEVEL_TIERS, cellType } from "../state/land";
-import { track } from "../systems/analytics";
+import { CROPS } from "../plants/index";
+import { LEVEL_TIERS, cellType } from "../state/index";
+import { track } from "../systems/index";
 import { updateCoinPill } from "./components/CoinPill";
 import { updateLevelBadge } from "./components/LevelBadge";
 import { updateSeedButton } from "./components/SeedButton";

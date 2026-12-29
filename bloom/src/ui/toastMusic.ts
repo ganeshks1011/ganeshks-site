@@ -4,8 +4,8 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type {
   BloomContext, BloomModule, ToastActionKind, ToastAggregate,
-} from "../app/context";
-import { ProceduralMusic } from "../systems/audio";
+} from "../app/index";
+import { ProceduralMusic } from "../systems/index";
 import { updateToast, toastIconFor, toastPriority } from "./components/Toast";
 import { startFirstHint, stopFirstHint } from "./firstHint";
 

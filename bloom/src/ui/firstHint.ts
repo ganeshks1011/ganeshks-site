@@ -8,7 +8,7 @@
 // ordinary hint line (PR-089), not this one.
 
 import { cellCentre } from "../index";
-import type { BloomContext } from "../app/context";
+import type { BloomContext } from "../app/index";
 import type { Cell } from "../types";
 
 const SHOW_DELAY_MS = 250;

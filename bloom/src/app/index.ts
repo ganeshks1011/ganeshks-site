@@ -14,5 +14,8 @@ export { registerDebugSurface, initDebugSurface } from "./debugSurface";
 export { createBloomContext, setContextOwner } from "./context";
 export type {
   BloomContext, BloomModule, GardenLayers, DiscoveryCard,
-  SeedCardElement, PlantOptions, TomorrowRow,
+  SeedCardElement, PlantOptions, TomorrowRow, BoyMode, ModeCounts,
+  ClearUndoRecord, SeedPickerElement, PlantCheck,
+  SeedMetaRowElement, InstallPromptEvent, ToastActionKind,
+  ToastAggregate,
 } from "./context";
