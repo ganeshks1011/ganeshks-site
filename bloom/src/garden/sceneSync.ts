@@ -4,18 +4,12 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
 import { destroyPixiChildren } from "../core/pixiDestroy";
-import { cellPoly as cellPoly__raw, cellCentre as cellCentre__raw } from "../index";
-const cellPoly: any = cellPoly__raw;
-const cellCentre: any = cellCentre__raw;
-import { CROPS as CROPS__raw } from "../plants/catalog";
-const CROPS: any = CROPS__raw;
-import { cellType as cellType__raw } from "../state/land";
-const cellType: any = cellType__raw;
-import { createWaterPlot as createWaterPlot__raw } from "./components/WaterPlot";
-const createWaterPlot: any = createWaterPlot__raw;
-import { createDecorSprite as createDecorSprite__raw } from "./components/DecorSprite";
-const createDecorSprite: any = createDecorSprite__raw;
-import { drawProgressPetals as drawProgressPetals__raw } from "./components/Indicator";
+import { cellPoly, cellCentre, type Point } from "../index";
+import { CROPS } from "../plants/catalog";
+import { cellType } from "../state/land";
+import { createWaterPlot } from "./components/WaterPlot";
+import { createDecorSprite } from "./components/DecorSprite";
+import { drawProgressPetals } from "./components/Indicator";
 import { drawCompanionHearts } from "./components/CompanionHearts";
 import { createDigSpotView, drawDigReveal } from "./components/DigSpotView";
 import { createPostboxView } from "./components/PostboxView";
@@ -24,7 +18,6 @@ import { sakuraStage } from "../systems";
 import type { PostboxView } from "./components/PostboxView";
 import type { DigSpotView } from "./components/DigSpotView";
 import { evaluateCompanions, pairHeartsVisible, MAX_HEART_PAIRS_DRAWN } from "../systems";
-const drawProgressPetals: any = drawProgressPetals__raw;
 
 let digSpotView: DigSpotView | null = null;
 let postboxView: PostboxView | null = null;
@@ -34,8 +27,8 @@ ctx.buildEntities = function buildEntities(){
  destroyPixiChildren(ctx.L.entities, new Set(ctx.boyCont ? [ctx.boyCont] : []));ctx.animCrops=[];ctx.progressRings=[];ctx.ambientDecor=[];ctx.dropletBadges=[];
  const _fp=ctx.frontierPos();
  const _np=ctx.nameSignPos();
- ctx.decorList().forEach(([name,x,y,w,tint]: any)=>{
-  if(name==='pond'&&ctx.S.cells.some((c?: any)=>cellType(c)==='pond'))return;
+ ctx.decorList().forEach(([name,x,y,w,tint])=>{
+  if(name==='pond'&&ctx.S.cells.some((c)=>cellType(c)==='pond'))return;
   if(Math.abs(x-_fp[0])<ctx.signWidth()/2+54&&y>_fp[1]-6&&y<_fp[1]+150)return;
   if(Math.abs(x-_np[0])<ctx.nameSignWidth()/2+w*.4&&y>_np[1]-70&&y<_np[1]+64)return;
   // Giant Sakura (PR-184): stage sprite, not the atlas decor;
@@ -49,13 +42,13 @@ ctx.buildEntities = function buildEntities(){
   const cont=createDecorSprite({name,x,y,width:w,tint},ctx.spriteMaker).view;
   ctx.L.entities.addChild(cont);
   if(name==='bamboo')ctx.ambientDecor.push({cont,phase:x*.01,amp:.012})});
- ctx.S.cells.forEach((cell?: any)=>{const ct=cellType(cell);
+ ctx.S.cells.forEach((cell)=>{const ct=cellType(cell);
   if(ct==='pond'||ct==='paddy')ctx.L.entities.addChild(createWaterPlot(cell,ct,ctx.spriteMaker).view);
   if(cell.stage!=='empty')ctx.L.entities.addChild(ctx.cropContainer(cell))});
  // Droplet badges ride above every crop sprite: a thirsty back
  // plot's badge must never hide behind a ripe front crop
  // (one primary indicator, always fully visible).
- ctx.dropletBadges.forEach(([r,d]: any)=>{const p=r.parent;if(!p)return;
+ ctx.dropletBadges.forEach(([r,d])=>{const p=r.parent;if(!p)return;
   const wx=p.position.x+r.position.x,wy=p.position.y+r.position.y;
   r.position.set(wx,wy);d.position.set(wx,wy);
   r.zIndex=89500;d.zIndex=89501;ctx.L.entities.addChild(r,d)});
@@ -77,9 +70,9 @@ ctx.buildEntities = function buildEntities(){
   ctx.postboxWorld={x:px,y:py};
   ctx.L.entities.addChild(postboxView.view)}
  ctx.L.entities.addChild(ctx.nameSignContainer());ctx.L.entities.addChild(ctx.signContainer());ctx.ensureBoy()};
-ctx.syncScene = function syncScene(force?: any){
+ctx.syncScene = function syncScene(force){
  if(!ctx.pixiReady)return;
- const sig=ctx.S.cells.map((c?: any)=>[c.col,c.row,c.crop,c.stage,cellType(c),c.watered?1:0].join(':')).join('|')+
+ const sig=ctx.S.cells.map((c)=>[c.col,c.row,c.crop,c.stage,cellType(c),c.watered?1:0].join(':')).join('|')+
   '#'+ctx.selected+'#'+ctx.price()+'#'+ctx.gardenName()+'#'+(typeof ctx.armedSeed!=='undefined'?ctx.armedSeed:'')+
   '#'+(typeof ctx.boyMode!=='undefined'?ctx.boyMode:'')+'#'+(ctx.reveal?ctx.reveal.col+','+ctx.reveal.row:'')+
   '#pending:'+(ctx.harvestPendingSig?ctx.harvestPendingSig():'')+
@@ -97,16 +90,16 @@ ctx.drawNow = function drawNow(){if(!ctx.VW)return;ctx.companionPairCount=evalua
  // Pixi's ticker renders every frame; an explicit render here made every
  // action/camera frame render twice. Only render if the ticker is stopped.
  if(ctx.app&&ctx.pixiReady&&!ctx.app.ticker.started)ctx.app.renderer.render(ctx.app.stage)};
-ctx.pixiTick = function pixiTick(ticker?: any){
+ctx.pixiTick = function pixiTick(ticker){
  const now=Date.now();ctx.syncScene(false);
  if(ctx.camTarget){const k=ctx.reduced?1:1-Math.exp(-Math.min(50,ticker.deltaMS||16.7)/70);
   ctx.S.cam.x+=(ctx.camTarget.x-ctx.S.cam.x)*k;ctx.S.cam.y+=(ctx.camTarget.y-ctx.S.cam.y)*k;
   ctx.S.cam.z+=(ctx.camTarget.z-ctx.S.cam.z)*k;
   if(Math.abs(ctx.camTarget.x-ctx.S.cam.x)<.6&&Math.abs(ctx.camTarget.y-ctx.S.cam.y)<.6&&
      Math.abs(ctx.camTarget.z-ctx.S.cam.z)<.005){ctx.S.cam={...ctx.camTarget};ctx.camTarget=null}}
- {const hb=(document.getElementById('homeBtn') as any);const far=Math.hypot(ctx.S.cam.x-ctx.homeCam.x,ctx.S.cam.y-ctx.homeCam.y)*ctx.S.cam.z>70;const disp=(far||ctx.S.cells.length>=16)?'block':'none';if(hb.style.display!==disp)hb.style.display=disp;
-  const ph=(document.getElementById('panHint') as any);
-  if(ph){if(ctx.panSeenCache===null){try{ctx.panSeenCache=!!(localStorage.getItem('bloom-pan-seen') as any)}catch(e: any){ctx.panSeenCache=false}}
+ {const hb=(document.getElementById('homeBtn') as HTMLElement);const far=Math.hypot(ctx.S.cam.x-ctx.homeCam.x,ctx.S.cam.y-ctx.homeCam.y)*ctx.S.cam.z>70;const disp=(far||ctx.S.cells.length>=16)?'block':'none';if(hb.style.display!==disp)hb.style.display=disp;
+  const ph=(document.getElementById('panHint') as HTMLElement);
+  if(ph){if(ctx.panSeenCache===null){try{ctx.panSeenCache=!!localStorage.getItem('bloom-pan-seen')}catch(e: unknown){ctx.panSeenCache=false}}
    ph.classList.toggle('show',ctx.S.cells.length>=16&&!ctx.panSeenCache&&!ctx.toastBusy&&
     !document.body.classList.contains('picker-open')&&!document.body.classList.contains('sheet-open'))}}
  ctx.L.world.position.set(ctx.VW/2,ctx.VH*.52);ctx.L.world.pivot.set(ctx.S.cam.x,ctx.S.cam.y);
@@ -140,27 +133,27 @@ ctx.pixiTick = function pixiTick(ticker?: any){
    if(sp[0]-half<6)x+=(6-(sp[0]-half))/z;
    if(sp[0]+half>ctx.VW-6)x-=((sp[0]+half)-(ctx.VW-6))/z;
    bs.position.set(x,y);ctx.buySignWorld=[x,y]}}
- ctx.dropletBadges.forEach(([r,d,base]: any)=>{const v=!document.body.classList.contains('first-hint')&&(ctx.boyMode==='water'||ctx.dropletBadges.length<=12||ctx.S.cam.z>=1.1);
+ ctx.dropletBadges.forEach(([r,d,base])=>{const v=!document.body.classList.contains('first-hint')&&(ctx.boyMode==='water'||ctx.dropletBadges.length<=12||ctx.S.cam.z>=1.1);
   r.visible=v;d.visible=v;
   const sc=Math.max(.34,Math.min(1,.88/ctx.S.cam.z));r.scale.set(sc);d.scale.set(base*sc)});
- ctx.animCrops.forEach((a?: any)=>{a.sp.alpha=ctx.boyMode==='sow'?.82:1;a.sp.y=a.baseY; // base pinned at plot centre +8 (PR-065)
+ ctx.animCrops.forEach((a)=>{a.sp.alpha=ctx.boyMode==='sow'?.82:1;a.sp.y=a.baseY; // base pinned at plot centre +8 (PR-065)
   a.sp.rotation=ctx.reduced?0:Math.sin(now/900+a.phase)*.022; // sway by lean, never by lifting the base
   if(a.spark){a.spark.alpha=ctx.boyMode==='harvest'?1:.35;
    a.spark.rotation=ctx.reduced?0:Math.sin(now/700)*.4;
    const sc=ctx.reduced?1:1+Math.sin(now/420+a.phase)*.18;a.spark.scale.set(sc)}
   if(a.glow)a.glow.alpha=ctx.reduced?.85:.8+Math.sin(now/520+a.phase)*.15});
- ctx.ambientDecor.forEach((d?: any)=>{d.cont.rotation=ctx.reduced?0:Math.sin(now/1400+d.phase)*d.amp});
- ctx.progressRings.forEach((ring?: any)=>{const{g,cell}=ring;
+ ctx.ambientDecor.forEach((d)=>{d.cont.rotation=ctx.reduced?0:Math.sin(now/1400+d.phase)*d.amp});
+ ctx.progressRings.forEach((ring)=>{const{g,cell}=ring;
   g.visible=!(cell.crop&&(cell.stage==='sprout'||cell.stage==='young')&&!cell.watered);
   if(!cell.ripeAt)return;
-  const total=Math.max(1000,cell.ripeAt-(cell.plantedAt||cell.ripeAt-CROPS[cell.crop].grow)),k=Math.max(0,Math.min(1,1-(cell.ripeAt-now)/total));
+  const total=Math.max(1000,cell.ripeAt-(cell.plantedAt||cell.ripeAt-CROPS[cell.crop as string].grow)),k=Math.max(0,Math.min(1,1-(cell.ripeAt-now)/total));
   const petals=Math.min(5,Math.floor(k*5));
   if(ring.petals===petals)return;ring.petals=petals;
   drawProgressPetals(g,k)});
  // reveal gold trace
  ctx.L.fx.clear();
  if(ctx.reveal){const k=Math.min(1,(now-ctx.reveal.t)/650);
-  if(k<1){const pts=cellPoly(ctx.reveal.col,ctx.reveal.row),per: any=[];
+  if(k<1){const pts=cellPoly(ctx.reveal.col,ctx.reveal.row),per: Point[]=[];
    for(let e=0;e<4;e++){const a=pts[e],b=pts[(e+1)%4];
     for(let j=0;j<10;j++)per.push([a[0]+(b[0]-a[0])*j/10,a[1]+(b[1]-a[1])*j/10])}
    const part=per.slice(0,Math.max(2,Math.floor(per.length*k)));
@@ -172,7 +165,7 @@ ctx.pixiTick = function pixiTick(ticker?: any){
  if(ctx.boyMode==='sow'&&!ctx.visitMode){
   // Subtle empty-tile affordance (reviewer P0): pale mound + seed
   // hole drawn above neighbour foliage spill, no diamond grid.
-  ctx.sowTargets().forEach((cell?: any)=>{const c=cellCentre(cell);
+  ctx.sowTargets().forEach((cell)=>{const c=cellCentre(cell);
    const focus=ctx.sowFocusKey===cell.col+','+cell.row;
    const pulse=ctx.reduced?1:.78+.22*Math.sin(now/600);
    // Dashed cream inset diamond, Plant-mode empty tiles only:
@@ -199,7 +192,7 @@ ctx.pixiTick = function pixiTick(ticker?: any){
     .fill({color:0x4c8a2e,alpha:.95});
    if(focus)ctx.L.fx.ellipse(c[0],c[1],16,8).stroke({width:2,color:0xf6e5bd,alpha:.5})})}
  if(ctx.boyMode==='water'&&!ctx.visitMode&&ctx.waterFocusKey){
-  const cell=ctx.thirstyTargets().find((c?: any)=>ctx.waterFocusKey===c.col+','+c.row);
+  const cell=ctx.thirstyTargets().find((c)=>ctx.waterFocusKey===c.col+','+c.row);
   if(cell){const c=cellCentre(cell);
    ctx.L.fx.circle(c[0]+31,c[1]-14,17).stroke({width:2,color:0x7ec8e3,alpha:.55})}}
  // Companion Hearts (PR-180): glow + hearts at shared edge, capped,
@@ -209,19 +202,19 @@ ctx.pixiTick = function pixiTick(ticker?: any){
   ctx.companionPairCount=pairs.length;
   pairs.forEach((pair,i)=>{const a=cellCentre(pair.a),b=cellCentre(pair.b);
    drawCompanionHearts(ctx.L.fx,(a[0]+b[0])/2,(a[1]+b[1])/2-24,now,ctx.reduced,i)})}
- ctx.S.cells.forEach((cell?: any)=>{if(!cell.pest)return;const c=cellCentre(cell);
+ ctx.S.cells.forEach((cell)=>{if(!cell.pest)return;const c=cellCentre(cell);
   ctx.L.fx.ellipse(c[0],c[1],34,17).stroke({width:3.5,color:0xc73e1d,alpha:.9});
   ctx.L.fx.ellipse(c[0],c[1],40,20).stroke({width:2,color:0xe9b842,alpha:.8})});
- ctx.ripples=ctx.ripples.filter((r?: any)=>now-r.t<700);
- ctx.ripples.forEach((r?: any)=>{const k=(now-r.t)/700;
+ ctx.ripples=ctx.ripples.filter((r)=>now-r.t<700);
+ ctx.ripples.forEach((r)=>{const k=(now-r.t)/700;
   ctx.L.fx.ellipse(r.x,r.y,8+k*34,4+k*17)
    .stroke({width:3,color:0x7ec8e3,alpha:.9*(1-k)});
   ctx.L.fx.ellipse(r.x,r.y,4+k*20,2+k*10)
    .stroke({width:2,color:0xfff8e6,alpha:.8*(1-k)})});
  // particles (screen space)
- ctx.particles=ctx.particles.filter((p?: any)=>now-p.t<p.life);
+ ctx.particles=ctx.particles.filter((p)=>now-p.t<p.life);
  const pg=ctx.L.particles;pg.clear();
- ctx.particles.forEach((p?: any)=>{const k=(now-p.t)/p.life;let sx: any,sy: any;
+ ctx.particles.forEach((p)=>{const k=(now-p.t)/p.life;let sx: number,sy: number;
   if(p.fly){const[s0x,s0y]=ctx.toScreen(p.x,p.y);
    sx=s0x+(58-s0x)*k*k;sy=s0y+(34-s0y)*k*k-Math.sin(k*Math.PI)*36}
   else{[sx,sy]=ctx.toScreen(p.x+p.vx*k*60,p.y+p.vy*k*60-k*46)}

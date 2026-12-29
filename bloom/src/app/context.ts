@@ -10,7 +10,8 @@
 // ui/seedPicker, ui/landSheet, game/progression, save/saveFile,
 // save/sharePostcard, game/actions, ui/modeHud, ui/plantSheet,
 // ui/marketSheet, app/debugSurface, systems/pestController,
-// garden/render) declare exact
+// garden/render, save/gardensUi, garden/sceneSync,
+// game/requests) declare exact
 // signatures.
 
 import type {
@@ -19,11 +20,12 @@ import type {
   GardenBounds, Obstacle, SignRect,
 } from "../characters/types";
 import type {
-  Camera, Cell, CellType, CropDef, PlantCondition, SaveState,
+  Camera, Cell, CellType, CropDef, PlantCondition, PlantFamily,
+  SaveState,
 } from "../types";
 import type { CellCoord, Point } from "../geometry";
 import type {
-  Container, Graphics, Sprite, Texture as PixiTexture,
+  Container, Graphics, Sprite, Texture as PixiTexture, Ticker,
 } from "pixi.js";
 import type {
   GardenEntry, GardenRepository, GardenStore, SaveRecovery,
@@ -84,7 +86,13 @@ export interface AmbientDecorEntry {
 }
 
 /** Crop progress ring awaiting per-frame redraw (garden/render). */
-export interface ProgressRing { g: Graphics; cell: Cell }
+export interface ProgressRing {
+  g: Graphics; cell: Cell; petals?: number;
+}
+
+/** One expanding water ripple (input/gestures pushes, sceneSync
+ *  animates and expires). */
+export interface Ripple { x: number; y: number; t: number }
 
 /** Thirst droplet badge: ring, droplet sprite, base scale. */
 export type DropletBadge = [Graphics, Sprite, number];
@@ -371,7 +379,7 @@ export interface BloomContext {
   };
   boyModeManual: boolean;
   particles: Particle[];
-  ripples: any;
+  ripples: Ripple[];
   reveal: LandReveal | null;
   chain: HarvestChain;
   bee: { x: number; y: number; t: number };
@@ -567,12 +575,12 @@ export interface BloomContext {
   boyContact: () => void;
   boyCelebrate: () => void;
   updateBoy: (dtMs?: number) => void;
-  buildEntities: (...args: any[]) => any;
-  syncScene: (...args: any[]) => any;
-  drawQueued: any;
+  buildEntities: () => void;
+  syncScene: (force?: boolean) => void;
+  drawQueued: boolean;
   draw: () => void;
-  drawNow: (...args: any[]) => any;
-  pixiTick: (...args: any[]) => any;
+  drawNow: () => void;
+  pixiTick: (ticker: Ticker) => void;
   phaseNow: () => string;
   ambienceSig: string;
   morningFine: () => void;
@@ -760,11 +768,11 @@ export interface BloomContext {
   nonce: () => string;
   REQUESTS: GardenRequest[];
   currentRequest: () => GardenRequest | null;
-  requestReady: (...args: any[]) => any;
+  requestReady: () => boolean;
   syncRequestBadge: () => void;
-  checkRequest: (...args: any[]) => any;
-  showRequest: (...args: any[]) => any;
-  maybeFirstCross: (...args: any[]) => any;
+  checkRequest: () => void;
+  showRequest: () => void;
+  maybeFirstCross: (cell: Cell) => void;
   doInstall: () => Promise<void>;
   copyBackup: () => Promise<void>;
   pendingLoad: ParsedSave | null;
@@ -785,16 +793,16 @@ export interface BloomContext {
   openLoadSheet: () => void;
   loadPasteTimer: ReturnType<typeof setTimeout> | null;
   loadAsNewGarden: () => void;
-  pendingDeleteId: any;
-  FAMILY_COLORS: any;
-  drawGardenThumb: (...args: any[]) => any;
+  pendingDeleteId: string | null;
+  FAMILY_COLORS: Record<PlantFamily, string>;
+  drawGardenThumb: (cv: HTMLCanvasElement, state: SaveState) => void;
   renderGardens: () => void;
-  openGardens: (...args: any[]) => any;
-  switchGarden: (...args: any[]) => any;
-  duplicateGarden: (...args: any[]) => any;
-  deleteGarden: (...args: any[]) => any;
-  undoDeleteGarden: (...args: any[]) => any;
-  ripeReminder: (...args: any[]) => any;
+  openGardens: (source?: string) => void;
+  switchGarden: (id: string) => void;
+  duplicateGarden: (id: string) => void;
+  deleteGarden: (id: string) => void;
+  undoDeleteGarden: () => void;
+  ripeReminder: () => Promise<void>;
   visitNonce: string | null;
   handleHash: () => void;
   listen: (target: any, type: string, handler: any, options?: any) => void;
