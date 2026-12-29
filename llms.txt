@@ -10,3 +10,4 @@ This site is the profile of Ganesh Shanmugasundaram (ganeshks). Ganesh is a soft
 - Games: https://ganeshks.com/games.html
 - Pingprint: https://ganeshks.com/pingprint/
 - VERGE game: https://ganeshks.com/games/verge/
+- Photo Resizer: https://ganeshks.com/photo-resizer/ (free passport and visa photo resizer for all countries, processed on the user device, no upload)

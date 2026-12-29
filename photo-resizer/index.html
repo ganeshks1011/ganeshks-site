@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Free Passport Photo Resizer for All Countries | ganeshks</title>
+<meta name="description" content="Resize a passport, visa, or ID photo for any country. Free, no account, no upload. The photo is processed on your device and does not leave it.">
+<link rel="canonical" href="https://ganeshks.com/photo-resizer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ganeshks">
+<meta property="og:title" content="Photo Resizer: free, all countries, on your device">
+<meta property="og:description" content="Passport, visa, and ID photo sizes for every country. Crop with a head guide. Download one photo or a print sheet. No upload.">
+<meta property="og:url" content="https://ganeshks.com/photo-resizer/">
+<meta property="og:image" content="https://ganeshks.com/assets/thumbs/photo-resizer.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121315">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232e86ab'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("ganesh-theme");var m={behance:"comic",apple:"comic",paper:"comic",editorial:"comic",poster:"comic","behance-dark":"dark","apple-dark":"dark",linear:"dark"};var o=t;t=m[t]||t;if(t&&t!==o)localStorage.setItem("ganesh-theme",t);if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"comic";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="../ui/ganesh.css?v=1.2.2">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Photo Resizer","url":"https://ganeshks.com/photo-resizer/","applicationCategory":"PhotographyApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free passport, visa, and ID photo resizer for all countries. Processing happens on the user device. No upload."}
+</script>
+<style>
+  .pr-wrap{max-width:1120px}
+  .pr-hero{padding:14px 0 10px}
+  .pr-hero h1{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:6px 0 8px;font-weight:800}
+  .pr-hero .g-lede{max-width:640px;margin:0}
+  .pr-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .pr-badge{border:2px solid var(--g-frame);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700;background:var(--g-surface);color:var(--g-ink)}
+  .pr-badge b{color:inherit}
+  .pr-tool{border:3px solid var(--g-frame);background:var(--g-surface);margin:14px 0 8px}
+  .pr-grid{display:grid;grid-template-columns:1fr;gap:0;grid-template-areas:"s1" "s2" "s3"}
+  .pr-step1{grid-area:s1}.pr-step2{grid-area:s2}.pr-right{grid-area:s3}
+  @media(min-width:900px){.pr-grid{grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr);
+      grid-template-areas:"s2 s1" "s2 s3";align-items:start}
+    .pr-step2{border-right:2px solid var(--g-line);position:sticky;top:52px}}
+  .pr-step1,.pr-step2,.pr-right{padding:16px}
+  @media(min-width:900px){.pr-step1,.pr-step2,.pr-right{padding:20px}.pr-canvas-box{max-width:min(400px,calc(100vh - 300px))}}
+  .pr-step{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--g-link);margin:0 0 8px}
+  .pr-step span{display:inline-grid;place-items:center;width:20px;height:20px;border:2px solid var(--g-frame);border-radius:50%;margin-right:7px;color:var(--g-ink);font-size:11px;vertical-align:-4px}
+  .pr-field{margin-bottom:16px}
+  .pr-field>label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+  .pr-select,.pr-input{width:100%;min-height:48px;border:2px solid var(--g-frame);background:var(--g-bg);color:var(--g-ink);font:inherit;font-size:16px;padding:9px 12px;border-radius:0;appearance:none}
+  .pr-select{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 55%,calc(100% - 14px) 55%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+  .pr-select:focus,.pr-input:focus{outline:3px solid var(--g-focus);outline-offset:1px}
+  .pr-seg{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--g-frame)}
+  .pr-seg button{min-height:46px;border:0;border-right:2px solid var(--g-frame);background:var(--g-bg);color:var(--g-ink);font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:6px 4px}
+  .pr-seg button:last-child{border-right:0}
+  .pr-seg button[aria-pressed="true"]{background:var(--g-ink);color:var(--g-bg)}
+  .pr-seg button:focus-visible,.pr-chip:focus-visible,.pr-iconbtn:focus-visible{outline:3px solid var(--g-focus);outline-offset:-3px}
+  .pr-spec{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;background:var(--g-wash);border:1px solid var(--g-line);padding:8px 12px;margin-top:10px;font-size:14px}
+  .pr-spec b{font-size:17px}
+  .pr-spec .pr-note{flex-basis:100%;color:var(--g-soft);font-size:14px;line-height:1.45}
+  .pr-other{margin-top:10px}.pr-other summary{cursor:pointer;font-weight:700;font-size:14px;padding:8px 0;min-height:40px}.pr-other summary span{color:var(--g-muted);font-weight:600}
+  .pr-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .pr-chip{border:2px solid var(--g-frame);background:var(--g-bg);color:var(--g-ink);border-radius:999px;min-height:44px;padding:5px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  .pr-chip[aria-pressed="true"]{background:var(--g-ink);border-color:var(--g-ink);color:var(--g-bg)}
+  .pr-custom{display:none;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:end;margin-top:10px}
+  .pr-custom.open{display:grid}
+  .pr-custom label{font-size:13px;font-weight:700;display:block;margin-bottom:5px}
+  .pr-custom .pr-x{padding-bottom:13px;font-weight:800;color:var(--g-muted)}
+  .pr-drop{border:3px dashed var(--g-frame);background:var(--g-wash);text-align:center;padding:18px 16px;cursor:pointer}
+  .pr-drop.drag{background:var(--g-selection);border-color:var(--g-accent)}
+  .pr-drop svg{width:40px;height:40px;color:var(--g-accent)}
+  .pr-drop p{margin:8px 0 4px;font-weight:800;font-size:17px}
+  .pr-drop small{color:var(--g-muted);font-size:13px;line-height:1.45;display:block}
+  .pr-drop-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+  .pr-stage{display:none}
+  .pr-stage.open{display:block}
+  .pr-canvas-box{position:relative;margin:0 auto;background:
+    repeating-conic-gradient(#e7e7e7 0% 25%,#f7f7f7 0% 50%) 0 0/20px 20px;
+    border:3px solid var(--g-frame);touch-action:none;overflow:hidden;max-width:430px}
+  :root[data-theme="dark"] .pr-canvas-box{background:repeating-conic-gradient(#2a2c2f 0% 25%,#1d1f22 0% 50%) 0 0/20px 20px}
+  .pr-canvas-box canvas{display:block;width:100%;height:auto;cursor:grab}
+  .pr-canvas-box canvas:active{cursor:grabbing}
+  .pr-guide{position:absolute;inset:0;pointer-events:none}
+  .pr-guide[hidden]{display:none}
+  .pr-hint{text-align:center;color:var(--g-muted);font-size:13px;margin:9px 0 0}
+  .pr-tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  .pr-iconbtn{display:inline-flex;align-items:center;gap:7px;min-height:42px;border:2px solid var(--g-frame);background:var(--g-bg);color:var(--g-ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  .pr-iconbtn[aria-pressed="true"]{background:var(--g-ink);color:var(--g-bg)}
+  .pr-iconbtn svg{width:17px;height:17px;flex:none}
+  .pr-sliders{margin-top:14px;display:grid;gap:4px}
+  .pr-slider{display:grid;grid-template-columns:92px 1fr 44px;align-items:center;gap:10px;font-size:13px;font-weight:700;min-height:44px}
+  .pr-slider output{text-align:right;font-variant-numeric:tabular-nums;color:var(--g-muted);font-weight:600}
+  .pr-slider input[type=range]{width:100%;accent-color:var(--g-accent);height:32px;margin:0}
+  .pr-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pr-check{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.4;padding:8px 0;cursor:pointer}
+  .pr-check input{width:20px;height:20px;accent-color:var(--g-accent);flex:none;margin:1px 0 0}
+  .pr-color{display:flex;align-items:center;gap:10px}
+  .pr-color input[type=color]{width:52px;height:44px;border:2px solid var(--g-frame);background:none;padding:2px;cursor:pointer}
+  .pr-out{background:var(--g-wash);border:1px solid var(--g-line);padding:11px 12px;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+  .pr-out b{font-size:15px}
+  .pr-actions{display:grid;gap:10px;margin-top:14px}
+  .pr-actions .g-btn{justify-content:center;min-height:52px;font-size:16px;width:100%}
+  .pr-actions .g-btn[disabled]{opacity:.45;pointer-events:none}
+  .pr-subactions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pr-subactions .g-btn{min-height:46px;font-size:14px}
+  .pr-msg{display:none;border:2px solid var(--g-frame);padding:10px 12px;font-size:14px;line-height:1.45;margin-top:12px}
+  .pr-msg.show{display:block}
+  .pr-msg.err{border-color:#b3261e;color:#b3261e}
+  :root[data-theme="dark"] .pr-msg.err{color:#ff9d97;border-color:#ff9d97}
+  .pr-privacy{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--g-muted);line-height:1.5;margin-top:14px}
+  .pr-privacy svg{width:18px;height:18px;flex:none;color:var(--g-accent);margin-top:1px}
+  .pr-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+  .pr-table th,.pr-table td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--g-line);vertical-align:top}
+  .pr-table th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--g-muted)}
+  .pr-faq details{border-bottom:1px solid var(--g-line);padding:4px 0}
+  .pr-faq summary{font-weight:700;cursor:pointer;padding:11px 0;font-size:16px}
+  .pr-faq p{margin:0 0 13px;color:var(--g-soft);line-height:1.55;font-size:15px}
+  .pr-sticky{display:none}
+  @media(max-width:899px){
+    .pr-hero h1{font-size:29px}
+    .pr-hero .g-lede{font-size:15.5px}
+    .pr-badges{margin-top:10px;gap:6px}
+    .pr-tools{display:grid;grid-template-columns:1fr 1fr}
+    .pr-iconbtn{justify-content:center;min-height:48px}
+    .pr-sticky.open{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:10px;
+      padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+      background:var(--g-header-bg);border-top:2px solid var(--g-frame)}
+    .pr-sticky .g-btn{flex:1;justify-content:center;min-height:50px;font-size:15px}
+    body.pr-has-photo{padding-bottom:76px}
+  }
+  @media(max-width:480px){.g-nav a[href="/bio"]{display:none}}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="g-header"><div class="g-header-in">
+<a class="g-brand" href="/">ganeshks<span>.</span></a>
+<nav class="g-nav" aria-label="Site"><a href="/projects">Projects</a><a href="/#writing">Articles</a><a href="/games">Games</a><a href="/comics">Comics</a><a href="/bio">Bio</a></nav><button class="g-theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme"><svg class="g-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg><svg class="g-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/></svg></button>
+</div></header>
+
+<main class="g-container pr-wrap">
+  <section class="pr-hero">
+    <p class="g-eyebrow"><span>Free tool</span>No upload</p>
+    <h1>Passport photo, any country. Free.</h1>
+    <p class="g-lede">Pick a country. Add a photo. Line up the head guide. Download the exact size or a print sheet.</p>
+  </section>
+
+  <section class="pr-tool" aria-label="Photo resizer tool">
+    <div class="pr-grid">
+      <div class="pr-step1">
+        <div class="pr-field">
+          <p class="pr-step"><span>1</span>Country and document</p>
+          <label for="pr-country">Country</label>
+          <select class="pr-select" id="pr-country" aria-describedby="pr-spec"></select>
+          <div style="height:10px"></div>
+          <div class="pr-seg" role="group" aria-label="Document type">
+            <button type="button" data-doc="passport" aria-pressed="true">Passport</button>
+            <button type="button" data-doc="visa" aria-pressed="false">Visa</button>
+            <button type="button" data-doc="custom" aria-pressed="false">Custom size</button>
+          </div>
+          <div class="pr-custom" id="pr-custom">
+            <div><label for="pr-cw">Width</label><input class="pr-input" id="pr-cw" type="number" inputmode="decimal" min="1" step="any" value="35"></div>
+            <span class="pr-x" aria-hidden="true">×</span>
+            <div><label for="pr-ch">Height</label><input class="pr-input" id="pr-ch" type="number" inputmode="decimal" min="1" step="any" value="45"></div>
+            <div><label for="pr-cu">Unit</label>
+              <select class="pr-select" id="pr-cu" style="width:auto">
+                <option value="mm">mm</option><option value="in">inch</option><option value="px">px</option>
+              </select></div>
+          </div>
+          <details class="pr-other"><summary>Other sizes <span>(overrides country)</span></summary><div class="pr-chips" id="pr-chips" aria-label="Common sizes"></div></details>
+          <div class="pr-spec" id="pr-spec" aria-live="polite"></div>
+        </div>
+
+      </div>
+      <div class="pr-step2">
+        <div class="pr-field" style="margin-bottom:0">
+          <p class="pr-step"><span>2</span>Your photo</p>
+          <div class="pr-drop" id="pr-drop" role="button" tabindex="0" aria-label="Add a photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 15l-4.5-4.5L7 20"/></svg>
+            <p>Drop a photo here, or tap to choose</p>
+            <small>JPG, PNG, WebP, and most phone photos. You can also paste a copied image.<br>The photo stays on this device. Nothing is uploaded.</small>
+            <div class="pr-drop-actions">
+              <button class="g-btn g-btn-primary" type="button" id="pr-choose">Choose photo</button>
+              <button class="g-btn g-btn-secondary" type="button" id="pr-camera">Take photo</button>
+              <button class="g-btn g-btn-secondary" type="button" id="pr-sample">Try a sample</button>
+            </div>
+          </div>
+          <input type="file" id="pr-file" accept="image/*" hidden>
+          <input type="file" id="pr-file-camera" accept="image/*" capture="user" hidden>
+
+          <div class="pr-stage" id="pr-stage">
+            <div class="pr-canvas-box" id="pr-canvas-box">
+              <canvas id="pr-canvas" width="640" height="823" aria-label="Photo crop preview. Drag to move the photo. Use the zoom slider to change the size."></canvas>
+              <svg class="pr-guide" id="pr-guide" aria-hidden="true" preserveAspectRatio="none"></svg>
+            </div>
+            <p class="pr-hint">Drag to position. Pinch to zoom. Put the crown and chin on the lines.</p>
+            <div class="pr-tools">
+              <button class="pr-iconbtn" type="button" id="pr-guide-btn" aria-pressed="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="10" rx="6" ry="7.5"/><path d="M4 21c1.5-3 4.5-4 8-4s6.5 1 8 4"/></svg>Head guide</button>
+              <button class="pr-iconbtn" type="button" id="pr-rotate">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Rotate 90°</button>
+              <button class="pr-iconbtn" type="button" id="pr-flip" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18"/><path d="M8 7L4 12l4 5M16 7l4 5-4 5"/></svg>Flip sideways</button>
+              <button class="pr-iconbtn" type="button" id="pr-fit" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><rect x="8.5" y="8.5" width="7" height="7"/></svg>Whole photo</button>
+              <button type="button" id="pr-replace" style="grid-column:1/-1;background:none;border:0;color:var(--g-link);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:8px;min-height:44px;text-decoration:underline">Change photo</button>
+            </div>
+            <div class="pr-sliders">
+              <div class="pr-slider"><label for="pr-zoom">Zoom</label><input type="range" id="pr-zoom" min="0.5" max="2.5" step="0.01" value="1"><output id="pr-zoom-out">100%</output></div>
+              <div class="pr-slider"><label for="pr-straighten">Straighten</label><input type="range" id="pr-straighten" min="-15" max="15" step="0.5" value="0"><output id="pr-straighten-out">0°</output></div>
+              <div class="pr-slider"><label for="pr-bright">Brightness</label><input type="range" id="pr-bright" min="70" max="130" step="1" value="100"><output id="pr-bright-out">100%</output></div>
+              <div class="pr-slider"><label for="pr-contrast">Contrast</label><input type="range" id="pr-contrast" min="70" max="130" step="1" value="100"><output id="pr-contrast-out">100%</output></div>
+            </div>
+          </div>
+          <div class="pr-msg" id="pr-msg" role="alert"></div>
+        </div>
+      </div>
+
+      <div class="pr-right">
+        <p class="pr-step"><span>3</span>Download</p>
+        <details class="pr-other" style="margin:0 0 12px"><summary>Download options <span>(file type, quality, size limit, paper)</span></summary>
+        <div class="pr-row2" style="margin-top:10px">
+          <div class="pr-field">
+            <label for="pr-format">File type</label>
+            <select class="pr-select" id="pr-format">
+              <option value="image/jpeg">JPG</option>
+              <option value="image/png">PNG</option>
+              <option value="image/webp">WebP</option>
+            </select>
+          </div>
+          <div class="pr-field">
+            <label for="pr-dpi">Print quality</label>
+            <select class="pr-select" id="pr-dpi">
+              <option value="300">300 DPI</option>
+              <option value="600">600 DPI</option>
+              <option value="150">150 DPI</option>
+            </select>
+          </div>
+        </div>
+        <div class="pr-row2">
+          <div class="pr-field">
+            <label for="pr-maxkb">Max file size (KB)</label>
+            <input class="pr-input" id="pr-maxkb" type="number" inputmode="numeric" min="0" step="10" placeholder="No limit">
+          </div>
+          <div class="pr-field">
+            <label for="pr-paper">Print sheet paper</label>
+            <select class="pr-select" id="pr-paper">
+              <option value="4x6">4 × 6 inch</option>
+              <option value="5x7">5 × 7 inch</option>
+              <option value="a4">A4</option>
+              <option value="letter">US Letter</option>
+            </select>
+          </div>
+        </div>
+        <div class="pr-field">
+          <label for="pr-bg">Padding color</label>
+          <div class="pr-color">
+            <input type="color" id="pr-bg" value="#ffffff">
+            <span style="font-size:13px;color:var(--g-muted);line-height:1.4"><b id="pr-bg-name" style="color:var(--g-ink)">White.</b> Used behind transparent areas and in Whole photo mode. It does not remove the background in your photo.</span>
+          </div>
+        </div>
+        </details>
+        <p style="font-size:13.5px;color:var(--g-soft);line-height:1.5;margin:0 0 12px">Use a plain white or light background, no glasses, and a neutral face. Most offices reject photos that break these rules.</p>
+
+        <div class="pr-out" id="pr-out" aria-live="polite"></div>
+
+        <div class="pr-actions">
+          <button class="g-btn g-btn-primary" type="button" id="pr-download" disabled>Download photo</button>
+          <div class="pr-subactions">
+            <button class="g-btn g-btn-secondary" type="button" id="pr-sheet" disabled>Print sheet</button>
+            <button class="g-btn g-btn-secondary" type="button" id="pr-copy" disabled>Copy image</button>
+          </div>
+          <button type="button" id="pr-share" style="background:none;border:0;color:var(--g-link);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:8px;min-height:44px;text-decoration:underline">Copy link for this country</button>
+        </div>
+
+        <p class="pr-privacy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <span><b>Private by design.</b> The crop and resize run in your browser. The photo is not sent to a server, and it is not saved here. Close the tab and it is gone.</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section">
+    <p class="g-eyebrow">Sizes</p>
+    <h2>The sizes that cover the world</h2>
+    <p style="color:var(--g-soft);line-height:1.55;max-width:680px">Most countries use one of a few sizes. The picker above has every country. If your form asks for a different size, use Custom size and type the exact numbers from the form.</p>
+    <div style="overflow-x:auto">
+    <table class="pr-table">
+      <thead><tr><th>Size</th><th>Used by</th><th>Pixels at 300 DPI</th></tr></thead>
+      <tbody>
+        <tr><td><b>35 × 45 mm</b></td><td>UK, EU and Schengen, Australia, Japan, South Korea, Singapore, India passport, and most other countries</td><td>413 × 531</td></tr>
+        <tr><td><b>50.8 × 50.8 mm</b> (2 × 2 inch)</td><td>United States passport and visa, India visa and OCI</td><td>600 × 600</td></tr>
+        <tr><td><b>50 × 70 mm</b></td><td>Canada passport, Brazil passport</td><td>591 × 827</td></tr>
+        <tr><td><b>33 × 48 mm</b></td><td>China passport and visa</td><td>390 × 567</td></tr>
+        <tr><td><b>40 × 60 mm</b></td><td>Vietnam, Indonesia, Saudi Arabia, Greece</td><td>472 × 709</td></tr>
+        <tr><td><b>50 × 60 mm</b></td><td>Türkiye biometric passport and ID</td><td>591 × 709</td></tr>
+        <tr><td><b>43 × 55 mm</b></td><td>United Arab Emirates visa</td><td>508 × 650</td></tr>
+        <tr><td><b>35 × 50 mm</b></td><td>Malaysia passport and visa</td><td>413 × 591</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="color:var(--g-muted);font-size:13px;line-height:1.5;margin-top:10px">Photo rules change, and one country can use different sizes for a passport, a visa, and an ID card. Some offices also take the photo themselves, or want a commercial photographer. Check the official form for your application before you submit.</p>
+  </section>
+
+  <section class="g-section pr-faq">
+    <p class="g-eyebrow">Questions</p>
+    <h2>Before you submit</h2>
+    <details><summary>Is it really free?</summary><p>Yes. There is no account, no watermark, and no paid download. The work happens on your device, so there is no server cost to pass on.</p></details>
+    <details><summary>Does my photo get uploaded?</summary><p>No. The photo is read by your browser and drawn on a canvas on this page. It is not sent anywhere and it is not stored. Only your country and size choices are remembered on this device.</p></details>
+    <details><summary>How do I print it at the right size?</summary><p>Use Print sheet. It puts as many copies as fit on 4 × 6 inch, 5 × 7 inch, A4, or US Letter paper, with cut lines. Print at 100% scale, with no “fit to page” option. Then cut on the lines.</p></details>
+    <details><summary>My form has a KB limit. What do I do?</summary><p>Type the limit in Max file size. The tool lowers the JPG quality first. If that is not enough, it reduces the pixel size and tells you the final size before you download.</p></details>
+    <details><summary>Can it remove my background?</summary><p>No. Many offices reject edited backgrounds, and the United States does not allow a digitally replaced background for passport photos. Take the photo against a plain white or light wall, with even light and no shadow.</p></details>
+    <details><summary>What makes a photo get rejected?</summary><p>The common reasons are a head that is too small or too large, glasses, a shadow on the face or wall, a busy background, and a photo that is too old. Use the head guide, look at the camera, and keep a neutral face.</p></details>
+  </section>
+
+  <section class="g-closing">
+    <h2>More small tools</h2>
+    <p>Pingprint finds your location from network times. No GPS.</p>
+    <div class="g-actions">
+      <a class="g-btn g-btn-secondary" href="../pingprint/">Use Pingprint</a>
+      <a class="g-btn g-btn-primary" href="/projects">See all projects</a>
+    </div>
+  </section>
+</main>
+
+<footer class="g-footer"><div class="g-footer-in">
+<span>&copy; 2026 Ganesh Shanmugasundaram</span>
+<a href="/bio">Bio</a>
+<a href="/projects">Projects</a>
+<a href="/games">Games</a>
+<a href="/comics">Comics</a>
+<a href="/comics/feed.xml">Comic feed</a>
+<a href="https://www.linkedin.com/in/ganeshks1011/" target="_blank" rel="noreferrer">LinkedIn</a>
+<a href="https://gnshks.substack.com/" target="_blank" rel="noreferrer">Substack</a>
+<a href="https://x.com/codevuhq" target="_blank" rel="noreferrer">X</a>
+</div></footer>
+
+<div class="pr-sticky" id="pr-sticky">
+  <button class="g-btn g-btn-primary" type="button" id="pr-download-m">Download photo</button>
+  <button class="g-btn g-btn-secondary" type="button" id="pr-sheet-m" style="flex:0 0 auto">Print sheet</button>
+</div>
+
+<script src="../ui/ganesh.js?v=1.2.2" defer></script>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+
+/* Every country, plus a few territories people ask for by name.
+   Sizes: [widthMm, heightMm]. Default is the ICAO 35x45 size.
+   EXCEPTIONS holds the countries and documents that differ. */
+var COUNTRIES=("Afghanistan|AF,Albania|AL,Algeria|DZ,Andorra|AD,Angola|AO,Antigua and Barbuda|AG,Argentina|AR,Armenia|AM,Australia|AU,Austria|AT,Azerbaijan|AZ,Bahamas|BS,Bahrain|BH,Bangladesh|BD,Barbados|BB,Belarus|BY,Belgium|BE,Belize|BZ,Benin|BJ,Bhutan|BT,Bolivia|BO,Bosnia and Herzegovina|BA,Botswana|BW,Brazil|BR,Brunei|BN,Bulgaria|BG,Burkina Faso|BF,Burundi|BI,Cabo Verde|CV,Cambodia|KH,Cameroon|CM,Canada|CA,Central African Republic|CF,Chad|TD,Chile|CL,China|CN,Colombia|CO,Comoros|KM,Congo|CG,Congo (DRC)|CD,Costa Rica|CR,Croatia|HR,Cuba|CU,Cyprus|CY,Czechia|CZ,Denmark|DK,Djibouti|DJ,Dominica|DM,Dominican Republic|DO,Ecuador|EC,Egypt|EG,El Salvador|SV,Equatorial Guinea|GQ,Eritrea|ER,Estonia|EE,Eswatini|SZ,Ethiopia|ET,Fiji|FJ,Finland|FI,France|FR,Gabon|GA,Gambia|GM,Georgia|GE,Germany|DE,Ghana|GH,Greece|GR,Grenada|GD,Guatemala|GT,Guinea|GN,Guinea-Bissau|GW,Guyana|GY,Haiti|HT,Honduras|HN,Hong Kong|HK,Hungary|HU,Iceland|IS,India|IN,Indonesia|ID,Iran|IR,Iraq|IQ,Ireland|IE,Israel|IL,Italy|IT,Ivory Coast|CI,Jamaica|JM,Japan|JP,Jordan|JO,Kazakhstan|KZ,Kenya|KE,Kiribati|KI,Kosovo|XK,Kuwait|KW,Kyrgyzstan|KG,Laos|LA,Latvia|LV,Lebanon|LB,Lesotho|LS,Liberia|LR,Libya|LY,Liechtenstein|LI,Lithuania|LT,Luxembourg|LU,Madagascar|MG,Malawi|MW,Malaysia|MY,Maldives|MV,Mali|ML,Malta|MT,Marshall Islands|MH,Mauritania|MR,Mauritius|MU,Mexico|MX,Micronesia|FM,Moldova|MD,Monaco|MC,Mongolia|MN,Montenegro|ME,Morocco|MA,Mozambique|MZ,Myanmar|MM,Namibia|NA,Nauru|NR,Nepal|NP,Netherlands|NL,New Zealand|NZ,Nicaragua|NI,Niger|NE,Nigeria|NG,North Korea|KP,North Macedonia|MK,Norway|NO,Oman|OM,Pakistan|PK,Palau|PW,Palestine|PS,Panama|PA,Papua New Guinea|PG,Paraguay|PY,Peru|PE,Philippines|PH,Poland|PL,Portugal|PT,Qatar|QA,Romania|RO,Russia|RU,Rwanda|RW,Saint Kitts and Nevis|KN,Saint Lucia|LC,Saint Vincent and the Grenadines|VC,Samoa|WS,San Marino|SM,Sao Tome and Principe|ST,Saudi Arabia|SA,Senegal|SN,Serbia|RS,Seychelles|SC,Sierra Leone|SL,Singapore|SG,Slovakia|SK,Slovenia|SI,Solomon Islands|SB,Somalia|SO,South Africa|ZA,South Korea|KR,South Sudan|SS,Spain|ES,Sri Lanka|LK,Sudan|SD,Suriname|SR,Sweden|SE,Switzerland|CH,Syria|SY,Taiwan|TW,Tajikistan|TJ,Tanzania|TZ,Thailand|TH,Timor-Leste|TL,Togo|TG,Tonga|TO,Trinidad and Tobago|TT,Tunisia|TN,Türkiye|TR,Turkmenistan|TM,Tuvalu|TV,Uganda|UG,Ukraine|UA,United Arab Emirates|AE,United Kingdom|GB,United States|US,Uruguay|UY,Uzbekistan|UZ,Vanuatu|VU,Vatican City|VA,Venezuela|VE,Vietnam|VN,Yemen|YE,Zambia|ZM,Zimbabwe|ZW").split(",").map(function(s){var p=s.split("|");return{name:p[0],code:p[1]}});
+
+/* passport / visa sizes in mm, head height as a share of photo height, note */
+var EX={
+  US:{p:[50.8,50.8],v:[50.8,50.8],head:[.50,.69],note:"2 × 2 inch. Head 25 to 35 mm, chin to crown. No glasses."},
+  CA:{p:[50,70],v:[35,45],head:[.44,.51],note:"Passport prints: 50 × 70 mm. Visitor, study, and work visas: 35 × 45 mm."},
+  BR:{p:[50,70],v:[50.8,50.8],head:[.50,.65],note:"Passport 50 × 70 mm. Consular visa photos are 2 × 2 inch."},
+  CN:{p:[33,48],v:[33,48],head:[.58,.69],note:"Head 28 to 33 mm tall, 15 to 22 mm wide. Plain white background."},
+  IN:{p:[35,45],v:[50.8,50.8],head:[.70,.80],note:"Passport Seva: 35 × 45 mm. India visa, e-Visa, and OCI: 2 × 2 inch."},
+  AE:{p:[35,45],v:[43,55],head:[.70,.80],note:"Passport and Emirates ID: 35 × 45 mm. Many visa centres: 43 × 55 mm."},
+  SA:{p:[40,60],v:[40,60],head:[.70,.80]},
+  TR:{p:[50,60],v:[50,60],head:[.60,.75],note:"Biometric photo for passport and ID card."},
+  MY:{p:[35,50],v:[35,50],head:[.60,.75]},
+  VN:{p:[40,60],v:[40,60],head:[.65,.80]},
+  ID:{p:[40,60],v:[40,60],head:[.65,.80],note:"Background colour rules differ by document. Check the form."},
+  HK:{p:[40,50],v:[40,50],head:[.64,.72]},
+  AR:{p:[40,40],v:[40,40],head:[.65,.80]},
+  CL:{p:[40,50],v:[40,50],head:[.65,.80]},
+  BD:{p:[45,55],v:[45,55],head:[.65,.80]},
+  FI:{p:[36,47],v:[35,45],head:[.70,.80],note:"Finland passport photo is 36 × 47 mm. Schengen visa is 35 × 45 mm."},
+  GR:{p:[40,60],v:[35,45],head:[.70,.80],note:"Greek passport photo is 40 × 60 mm. Schengen visa is 35 × 45 mm."},
+  AF:{p:[40,50],v:[40,50],head:[.65,.80]},
+  KW:{p:[40,50],v:[40,50],head:[.65,.80]},
+  QA:{p:[38,48],v:[38,48],head:[.65,.80]},
+  KE:{p:[50.8,63.5],v:[50.8,50.8],head:[.55,.70],note:"Kenya passport photo is 2 × 2.5 inch. eTA and visa uploads are square."},
+  EG:{p:[40,60],v:[50.8,50.8],head:[.65,.80],note:"Passport 40 × 60 mm. e-Visa upload is square."},
+  GB:{p:[35,45],v:[35,45],head:[.64,.76],note:"Head 29 to 34 mm, chin to crown. Plain cream or light grey background."},
+  NZ:{p:[35,45],v:[35,45],head:[.65,.75],note:"Online uploads need a 3:4 ratio. Use Custom size, 900 × 1200 px, if the form asks for pixels."},
+  ES:{p:[35,45],v:[35,45],head:[.70,.80],note:"Passport and Schengen visa are 35 × 45 mm. The DNI card photo is 26 × 32 mm. Use Custom size for DNI."},
+  SG:{p:[35,45],v:[35,45],head:[.56,.78],note:"ICA digital photo is 400 × 514 px. Set Max file size to 60 KB for that upload."}
+};
+var CHIPS=[
+  {label:"35 × 45 mm",w:35,h:45,u:"mm"},
+  {label:"2 × 2 inch",w:2,h:2,u:"in"},
+  {label:"50 × 70 mm",w:50,h:70,u:"mm"},
+  {label:"40 × 60 mm",w:40,h:60,u:"mm"},
+  {label:"33 × 48 mm",w:33,h:48,u:"mm"},
+  {label:"Square 1080 px",w:1080,h:1080,u:"px"},
+  {label:"4 × 6 inch print",w:4,h:6,u:"in"}
+];
+var PAPERS={"4x6":[101.6,152.4,"4x6"],"5x7":[127,177.8,"5x7"],a4:[210,297,"A4"],letter:[215.9,279.4,"Letter"]};
+
+var state={
+  country:"US",doc:"passport",custom:{w:35,h:45,u:"mm"},
+  img:null,imgName:"photo",iw:0,ih:0,
+  zoom:1,ox:0,oy:0,quarter:0,flip:false,fit:false,
+  straighten:0,bright:100,contrast:100,guide:true,
+  estKB:null,estNote:"",busy:false
+};
+
+var countrySel=$("pr-country");
+COUNTRIES.forEach(function(c){
+  var o=document.createElement("option");
+  o.value=c.code;o.textContent=c.name+" ("+c.code+")";
+  countrySel.appendChild(o);
+});
+var chipsBox=$("pr-chips");
+CHIPS.forEach(function(chip,i){
+  var b=document.createElement("button");
+  b.type="button";b.className="pr-chip";b.textContent=chip.label;
+  b.setAttribute("aria-pressed","false");
+  b.addEventListener("click",function(){
+    state.doc="custom";state.custom={w:chip.w,h:chip.h,u:chip.u};
+    $("pr-cw").value=chip.w;$("pr-ch").value=chip.h;$("pr-cu").value=chip.u;
+    syncDoc();refresh();
+  });
+  chipsBox.appendChild(b);
+});
+
+function countryName(code){
+  for(var i=0;i<COUNTRIES.length;i++)if(COUNTRIES[i].code===code)return COUNTRIES[i].name;
+  return code;
+}
+function spec(){
+  if(state.doc==="custom"){
+    var w=parseFloat(state.custom.w)||35,h=parseFloat(state.custom.h)||45,u=state.custom.u;
+    if(u==="px")return{wmm:w*25.4/300,hmm:h*25.4/300,px:[Math.round(w),Math.round(h)],head:[.70,.80],note:"Custom pixel size. Print quality does not change it.",customPx:true};
+    var f=u==="in"?25.4:1;
+    return{wmm:w*f,hmm:h*f,head:[.70,.80],note:"Custom size. Use the exact numbers from your form."};
+  }
+  var ex=EX[state.country];
+  var size=ex?(state.doc==="visa"?ex.v:ex.p):[35,45];
+  return{wmm:size[0],hmm:size[1],head:ex&&ex.head?ex.head:[.70,.80],
+    note:ex&&ex.note?ex.note:"The common ICAO size, 35 × 45 mm, with the head at 70 to 80% of the height."};
+}
+function outPx(){
+  var s=spec();
+  if(s.customPx)return s.px;
+  var dpi=parseInt($("pr-dpi").value,10)||300;
+  return[Math.max(1,Math.round(s.wmm/25.4*dpi)),Math.max(1,Math.round(s.hmm/25.4*dpi))];
+}
+function fmt(n,d){return n.toFixed(d===undefined?1:d).replace(/\.0$/,"")}
+
+function renderSpec(){
+  var s=spec(),px=outPx();
+  var title=state.doc==="custom"?"Custom size":
+    countryName(state.country)+" "+(state.doc==="visa"?"visa":"passport");
+  $("pr-spec").innerHTML=(s.customPx?"<b>"+px[0]+" × "+px[1]+" px</b>":"<b>"+fmt(s.wmm)+" × "+fmt(s.hmm)+" mm</b>")+
+    "<span>"+fmt(s.wmm/25.4,2)+" × "+fmt(s.hmm/25.4,2)+" inch</span>"+
+    (s.customPx?"":"<span>"+px[0]+" × "+px[1]+" px</span>")+
+    "<span class='pr-note'><b style='font-size:13px'>"+title+".</b> "+s.note+
+    " Rules change. Check the official form before you submit.</span>";
+  /* chips pressed state */
+  var kids=chipsBox.children;
+  for(var i=0;i<kids.length;i++){
+    var c=CHIPS[i];
+    var cw=c.u==="in"?c.w*25.4:c.w,ch=c.u==="in"?c.h*25.4:c.h;
+    var on=c.u!=="px"&&Math.abs(cw-s.wmm)<0.6&&Math.abs(ch-s.hmm)<0.6;
+    kids[i].setAttribute("aria-pressed",on?"true":"false");
+  }
+}
+function renderOut(){
+  var s=spec(),px=outPx();
+  var ext={"image/jpeg":"JPG","image/png":"PNG","image/webp":"WebP"}[$("pr-format").value];
+  var maxkb=parseInt($("pr-maxkb").value,10);
+  var html="<b>"+px[0]+" × "+px[1]+" px</b> · "+fmt(s.wmm)+" × "+fmt(s.hmm)+" mm · "+ext;
+  if(state.img&&state.estKB!==null){
+    html+="<br>File size about <b>"+state.estKB+" KB</b>"+(state.estNote?" · "+state.estNote:"");
+  }else if(!state.img){
+    html+="<br>Add a photo to see the file size.";
+  }
+  if(maxkb>0)html+="<br>Limit: "+maxkb+" KB. Quality drops first, then pixel size.";
+  var paper=PAPERS[$("pr-paper").value];
+  html+="<br>Print sheet: "+sheetCount(s,paper)+" copies on "+paper[2]+" paper, with cut lines.";
+  $("pr-out").innerHTML=html;
+}
+function sheetLayout(s,paper){
+  var best=null;
+  [5,3,0].forEach(function(margin){
+    var gap=margin===0?0:3;
+    [[paper[0],paper[1]],[paper[1],paper[0]]].forEach(function(dims){
+      var cols=Math.floor((dims[0]-2*margin+gap)/(s.wmm+gap));
+      var rows=Math.floor((dims[1]-2*margin+gap)/(s.hmm+gap));
+      if(cols<1||rows<1)return;
+      var lay={cols:cols,rows:rows,n:cols*rows,pw:dims[0],ph:dims[1],margin:margin,gap:gap};
+      if(!best||lay.n>best.n)best=lay;
+    });
+  });
+  return best||{cols:1,rows:1,n:1,pw:paper[0],ph:paper[1],margin:0,gap:0};
+}
+function sheetCount(s,paper){return sheetLayout(s,paper).n}
+
+/* ---------- canvas drawing ---------- */
+var canvas=$("pr-canvas"),ctx=canvas.getContext("2d");
+function previewSize(){
+  var s=spec(),ratio=s.hmm/s.wmm;
+  var w=640,h=Math.round(w*ratio);
+  if(h>900){h=900;w=Math.round(h/ratio)}
+  return[w,h];
+}
+function drawTo(c,W,H){
+  var x=c.getContext("2d");
+  x.save();
+  x.fillStyle=$("pr-bg").value;
+  x.fillRect(0,0,W,H);
+  if(state.img){
+    var iw=state.iw,ih=state.ih;
+    var swapped=state.quarter%2===1;
+    var ew=swapped?ih:iw,eh=swapped?iw:ih;
+    var base=state.fit?Math.min(W/ew,H/eh):Math.max(W/ew,H/eh);
+    var scale=base*state.zoom;
+    x.translate(W/2+state.ox*W,H/2+state.oy*W);
+    x.rotate((state.quarter*90+state.straighten)*Math.PI/180);
+    x.scale((state.flip?-1:1)*scale,scale);
+    try{x.filter="brightness("+state.bright+"%) contrast("+state.contrast+"%)"}catch(e){}
+    x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
+    x.drawImage(state.img,-iw/2,-ih/2,iw,ih);
+  }
+  x.restore();
+}
+function drawPreview(){
+  var size=previewSize();
+  if(canvas.width!==size[0]||canvas.height!==size[1]){canvas.width=size[0];canvas.height=size[1]}
+  drawTo(canvas,size[0],size[1]);
+  drawGuide(size[0],size[1]);
+}
+function drawGuide(W,H){
+  var svg=$("pr-guide");
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  if(!state.guide||!state.img){svg.hidden=true;return}
+  svg.hidden=false;
+  var head=spec().head;
+  var headAvg=(head[0]+head[1])/2;
+  var topY=(1-headAvg)*0.42, chinY=topY+headAvg;
+  var cx=W/2, ry=H*(chinY-topY)/2, cy=H*(topY+chinY)/2;
+  var rx=Math.min(W*0.36,ry*0.74);
+  var col="#1c6a8c";
+  function line(y,label){
+    var w=label.length*15+18;
+    return "<line x1='0' y1='"+(y*H)+"' x2='"+W+"' y2='"+(y*H)+"' stroke='"+col+"' stroke-width='3' stroke-dasharray='8 6' opacity='.95'/>"+
+      "<rect x='6' y='"+(y*H-34)+"' width='"+w+"' height='30' fill='white' opacity='.92'/>"+
+      "<text x='14' y='"+(y*H-12)+"' font-size='21' font-weight='700' fill='"+col+"'>"+label+"</text>";
+  }
+  svg.innerHTML=
+    line(topY,"Top of head")+
+    line(chinY,"Chin")+
+    "<line x1='"+cx+"' y1='0' x2='"+cx+"' y2='"+H+"' stroke='"+col+"' stroke-width='2' stroke-dasharray='4 8' opacity='.38'/>";
+}
+
+/* ---------- export ---------- */
+function exportCanvas(){
+  var px=outPx();
+  var c=document.createElement("canvas");
+  c.width=px[0];c.height=px[1];
+  drawTo(c,px[0],px[1]);
+  return c;
+}
+function canvasBlob(c,type,q){
+  return new Promise(function(res){c.toBlob(function(b){res(b)},type,q)});
+}
+function scaledCanvas(c,f){
+  var n=document.createElement("canvas");
+  n.width=Math.max(1,Math.round(c.width*f));
+  n.height=Math.max(1,Math.round(c.height*f));
+  var x=n.getContext("2d");
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
+  x.drawImage(c,0,0,n.width,n.height);
+  return n;
+}
+async function makeBlob(){
+  var type=$("pr-format").value;
+  var maxkb=parseInt($("pr-maxkb").value,10);
+  var c=exportCanvas();
+  var note="";
+  if(type==="image/png"){
+    var b=await canvasBlob(c,type);
+    var guard=0;
+    while(maxkb>0&&b&&b.size>maxkb*1024&&guard<8){
+      c=scaledCanvas(c,0.85);guard++;
+      b=await canvasBlob(c,type);
+      note="reduced to "+c.width+" × "+c.height+" px to fit the limit";
+    }
+    return{blob:b,note:note,w:c.width,h:c.height};
+  }
+  var blob=await canvasBlob(c,type,0.92);
+  if(maxkb>0&&blob&&blob.size>maxkb*1024){
+    var lo=0.3,hi=0.92,best=null;
+    for(var i=0;i<9;i++){
+      var q=(lo+hi)/2;
+      var t=await canvasBlob(c,type,q);
+      if(t&&t.size<=maxkb*1024){best=t;lo=q}else{hi=q}
+    }
+    if(best){blob=best;note="quality lowered to fit the limit"}
+    var g=0;
+    while(blob&&blob.size>maxkb*1024&&g<8){
+      c=scaledCanvas(c,0.85);g++;
+      blob=await canvasBlob(c,type,0.82);
+      note="reduced to "+c.width+" × "+c.height+" px to fit the limit";
+    }
+  }
+  return{blob:blob,note:note,w:c.width,h:c.height};
+}
+var estTimer=null,estSeq=0;
+function scheduleEstimate(){
+  if(!state.img)return;
+  clearTimeout(estTimer);
+  var seq=++estSeq;
+  estTimer=setTimeout(async function(){
+    try{
+      var r=await makeBlob();
+      if(seq!==estSeq)return;
+      state.estKB=r.blob?Math.max(1,Math.round(r.blob.size/1024)):null;
+      state.estNote=r.note;
+      renderOut();
+    }catch(e){}
+  },350);
+}
+function refresh(){
+  var bn=$("pr-bg-name");if(bn)bn.textContent=$("pr-bg").value.toLowerCase()==="#ffffff"?"White.":$("pr-bg").value.toUpperCase()+".";
+  renderSpec();drawPreview();renderOut();scheduleEstimate();savePrefs();
+}
+function fileName(suffix){
+  var s=spec();
+  var base=state.doc==="custom"?"photo":state.country.toLowerCase()+"-"+state.doc;
+  var ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[$("pr-format").value];
+  return base+"-"+fmt(s.wmm)+"x"+fmt(s.hmm)+"mm"+(suffix||"")+"."+ext;
+}
+function downloadBlob(blob,name){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+}
+function showMsg(text,isErr){
+  var m=$("pr-msg");
+  m.textContent=text||"";
+  m.className="pr-msg"+(text?" show":"")+(isErr?" err":"");
+}
+async function doDownload(){
+  if(!state.img||state.busy)return;
+  state.busy=true;
+  try{
+    var r=await makeBlob();
+    if(!r.blob)throw new Error("no blob");
+    downloadBlob(r.blob,fileName(""));
+    showMsg("Saved "+fileName("")+" ("+r.w+" × "+r.h+" px, "+Math.max(1,Math.round(r.blob.size/1024))+" KB)."+
+      " Check the background is plain and light before you submit.",false);
+  }catch(e){showMsg("The download failed in this browser. Try PNG, or try a smaller photo.",true)}
+  state.busy=false;
+}
+async function doSheet(){
+  if(!state.img||state.busy)return;
+  state.busy=true;
+  try{
+    var s=spec(),paper=PAPERS[$("pr-paper").value];
+    var dpi=300,mm=dpi/25.4;
+    var lay=sheetLayout(s,paper),gap=lay.gap;
+    var sheet=document.createElement("canvas");
+    sheet.width=Math.round(lay.pw*mm);sheet.height=Math.round(lay.ph*mm);
+    var x=sheet.getContext("2d");
+    x.fillStyle="#ffffff";x.fillRect(0,0,sheet.width,sheet.height);
+    var photo=exportCanvas();
+    var pw=s.wmm*mm,ph=s.hmm*mm;
+    var gridW=lay.cols*pw+(lay.cols-1)*gap*mm;
+    var gridH=lay.rows*ph+(lay.rows-1)*gap*mm;
+    var x0=(sheet.width-gridW)/2,y0=(sheet.height-gridH)/2;
+    x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
+    for(var r=0;r<lay.rows;r++)for(var cI=0;cI<lay.cols;cI++){
+      var px=x0+cI*(pw+gap*mm),py=y0+r*(ph+gap*mm);
+      x.drawImage(photo,px,py,pw,ph);
+      x.strokeStyle="#bbbbbb";x.lineWidth=1.5;x.setLineDash([7,6]);
+      x.strokeRect(px,py,pw,ph);x.setLineDash([]);
+    }
+    var type=$("pr-format").value==="image/webp"?"image/png":$("pr-format").value;
+    var blob=await canvasBlob(sheet,type,0.95);
+    if(!blob)throw new Error("no blob");
+    var ext=type==="image/png"?"png":"jpg";
+    var name=fileName("-print-sheet-"+paper[2].toLowerCase()).replace(/\.(jpg|png|webp)$/,"."+ext);
+    downloadBlob(blob,name);
+    showMsg("Saved a print sheet with "+lay.n+" copies. Print at 100% scale. Do not use fit to page. Cut on the dashed lines.",false);
+  }catch(e){showMsg("The print sheet failed in this browser. Try the single photo download.",true)}
+  state.busy=false;
+}
+async function doCopy(){
+  if(!state.img)return;
+  try{
+    var c=exportCanvas();
+    var blob=await canvasBlob(c,"image/png");
+    await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);
+    showMsg("Copied. Paste the photo into your form or document.",false);
+  }catch(e){showMsg("Copy is not available in this browser. Use Download photo instead.",true)}
+}
+
+/* ---------- photo loading ---------- */
+async function loadFile(file){
+  if(!file)return;
+  showMsg("",false);
+  try{
+    var bmp=null;
+    if(window.createImageBitmap){
+      try{bmp=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){bmp=null}
+    }
+    if(!bmp){
+      bmp=await new Promise(function(res,rej){
+        var url=URL.createObjectURL(file);
+        var im=new Image();
+        im.onload=function(){res(im)};
+        im.onerror=function(){URL.revokeObjectURL(url);rej(new Error("decode"))};
+        im.src=url;
+      });
+    }
+    setImage(bmp,bmp.width||bmp.naturalWidth,bmp.height||bmp.naturalHeight,file.name||"photo");
+    showMsg("Photo added ("+state.iw+" × "+state.ih+" px). Drag it so the crown and chin sit on the guide lines.",false);
+  }catch(e){
+    showMsg("This browser could not open that photo. HEIC photos often fail outside Safari. Export it as JPG, then try again.",true);
+  }
+}
+function setImage(img,w,h,name){
+  state.img=img;state.iw=w;state.ih=h;state.imgName=name;
+  state.zoom=1;state.ox=0;state.oy=0;state.quarter=0;state.flip=false;
+  state.straighten=0;state.bright=100;state.contrast=100;state.estKB=null;state.estNote="";
+  $("pr-zoom").value=1;$("pr-straighten").value=0;$("pr-bright").value=100;$("pr-contrast").value=100;
+  $("pr-flip").setAttribute("aria-pressed","false");
+  syncSliderLabels();
+  $("pr-drop").style.display="none";
+  $("pr-stage").classList.add("open");
+  $("pr-sticky").classList.add("open");
+  document.body.classList.add("pr-has-photo");
+  ["pr-download","pr-sheet","pr-copy"].forEach(function(id){$(id).disabled=false});
+  refresh();
+}
+function loadSample(){
+  var c=document.createElement("canvas");c.width=900;c.height=1100;
+  var x=c.getContext("2d");
+  var g=x.createLinearGradient(0,0,0,1100);
+  g.addColorStop(0,"#eef4f7");g.addColorStop(1,"#d9e6ec");
+  x.fillStyle=g;x.fillRect(0,0,900,1100);
+  x.fillStyle="#2e86ab";
+  x.beginPath();x.moveTo(190,1100);x.quadraticCurveTo(220,820,450,800);
+  x.quadraticCurveTo(680,820,710,1100);x.closePath();x.fill();
+  x.fillStyle="#e8b98d";x.fillRect(405,700,90,130);
+  x.beginPath();x.ellipse(450,520,185,235,0,0,Math.PI*2);x.fill();
+  x.fillStyle="#22252a";
+  x.beginPath();x.ellipse(450,345,195,130,0,Math.PI,Math.PI*2);x.fill();
+  x.fillRect(255,330,34,230);x.fillRect(611,330,34,230);
+  x.fillStyle="#22252a";
+  x.beginPath();x.ellipse(380,520,17,11,0,0,Math.PI*2);x.fill();
+  x.beginPath();x.ellipse(520,520,17,11,0,0,Math.PI*2);x.fill();
+  x.strokeStyle="#22252a";x.lineWidth=9;x.lineCap="round";
+  x.beginPath();x.moveTo(345,472);x.quadraticCurveTo(380,458,415,472);x.stroke();
+  x.beginPath();x.moveTo(485,472);x.quadraticCurveTo(520,458,555,472);x.stroke();
+  x.strokeStyle="#b97a56";x.lineWidth=8;
+  x.beginPath();x.moveTo(450,535);x.quadraticCurveTo(438,590,452,605);x.stroke();
+  x.strokeStyle="#a85f4d";x.lineWidth=10;
+  x.beginPath();x.moveTo(398,665);x.quadraticCurveTo(450,688,502,665);x.stroke();
+  setImage(c,900,1100,"sample");
+  var sz=previewSize(),head=spec().head,headAvg=(head[0]+head[1])/2;
+  var base=Math.max(sz[0]/900,sz[1]/1100),ratio=base*1100/sz[1];
+  state.zoom=Math.min(2,Math.max(0.5,headAvg/(0.491*ratio)));
+  var topY=(1-headAvg)*0.42;
+  state.oy=(topY-0.5+ratio*state.zoom/2-0.195*ratio*state.zoom)*(sz[1]/sz[0]);
+  state.ox=0;$("pr-zoom").value=state.zoom;syncSliderLabels();drawPreview();scheduleEstimate();
+  showMsg("Sample photo loaded. Drag it, zoom it, then download. Replace it with your photo when you are ready.",false);
+}
+
+/* ---------- controls ---------- */
+function syncDoc(){
+  document.querySelectorAll("[data-doc]").forEach(function(b){
+    b.setAttribute("aria-pressed",b.dataset.doc===state.doc?"true":"false");
+  });
+  $("pr-custom").classList.toggle("open",state.doc==="custom");
+}
+document.querySelectorAll("[data-doc]").forEach(function(b){
+  b.addEventListener("click",function(){state.doc=b.dataset.doc;syncDoc();refresh()});
+});
+countrySel.addEventListener("change",function(){
+  state.country=countrySel.value;
+  if(state.doc==="custom")state.doc="passport";
+  syncDoc();refresh();
+});
+["pr-cw","pr-ch","pr-cu"].forEach(function(id){
+  $(id).addEventListener("input",function(){
+    state.custom={w:$("pr-cw").value,h:$("pr-ch").value,u:$("pr-cu").value};
+    refresh();
+  });
+});
+["pr-format","pr-dpi","pr-paper","pr-bg"].forEach(function(id){
+  $(id).addEventListener("input",refresh);
+  $(id).addEventListener("change",refresh);
+});
+$("pr-maxkb").addEventListener("input",function(){renderOut();scheduleEstimate()});
+
+$("pr-choose").addEventListener("click",function(e){e.stopPropagation();$("pr-file").click()});
+$("pr-camera").addEventListener("click",function(e){e.stopPropagation();$("pr-file-camera").click()});
+$("pr-sample").addEventListener("click",function(e){e.stopPropagation();loadSample()});
+$("pr-replace").addEventListener("click",function(){$("pr-file").click()});
+$("pr-file").addEventListener("change",function(){loadFile(this.files[0]);this.value=""});
+$("pr-file-camera").addEventListener("change",function(){loadFile(this.files[0]);this.value=""});
+var drop=$("pr-drop");
+drop.addEventListener("click",function(){$("pr-file").click()});
+drop.addEventListener("keydown",function(e){
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();$("pr-file").click()}
+});
+["dragenter","dragover"].forEach(function(ev){
+  document.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("drag")});
+});
+["dragleave","drop"].forEach(function(ev){
+  document.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("drag")});
+});
+document.addEventListener("drop",function(e){
+  var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(f)loadFile(f);
+});
+document.addEventListener("paste",function(e){
+  var items=e.clipboardData&&e.clipboardData.items;
+  if(!items)return;
+  for(var i=0;i<items.length;i++){
+    if(items[i].type.indexOf("image/")===0){loadFile(items[i].getAsFile());break}
+  }
+});
+
+function syncSliderLabels(){
+  $("pr-zoom-out").textContent=Math.round(state.zoom*100)+"%";
+  $("pr-straighten-out").textContent=state.straighten+"°";
+  $("pr-bright-out").textContent=state.bright+"%";
+  $("pr-contrast-out").textContent=state.contrast+"%";
+}
+$("pr-zoom").addEventListener("input",function(){state.zoom=parseFloat(this.value);syncSliderLabels();drawPreview();scheduleEstimate()});
+$("pr-straighten").addEventListener("input",function(){state.straighten=parseFloat(this.value);syncSliderLabels();drawPreview();scheduleEstimate()});
+$("pr-bright").addEventListener("input",function(){state.bright=parseInt(this.value,10);syncSliderLabels();drawPreview();scheduleEstimate()});
+$("pr-contrast").addEventListener("input",function(){state.contrast=parseInt(this.value,10);syncSliderLabels();drawPreview();scheduleEstimate()});
+$("pr-guide-btn").addEventListener("click",function(){
+  state.guide=!state.guide;
+  this.setAttribute("aria-pressed",state.guide?"true":"false");
+  drawPreview();
+});
+$("pr-rotate").addEventListener("click",function(){state.quarter=(state.quarter+1)%4;drawPreview();scheduleEstimate()});
+$("pr-flip").addEventListener("click",function(){
+  state.flip=!state.flip;
+  this.setAttribute("aria-pressed",state.flip?"true":"false");
+  drawPreview();scheduleEstimate();
+});
+$("pr-fit").addEventListener("click",function(){
+  state.fit=!state.fit;
+  this.setAttribute("aria-pressed",state.fit?"true":"false");
+  drawPreview();scheduleEstimate();
+});
+
+/* drag, pinch, wheel on the preview */
+var pointers=new Map(),lastPinch=0;
+var box=$("pr-canvas-box");
+box.addEventListener("pointerdown",function(e){
+  box.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+});
+box.addEventListener("pointermove",function(e){
+  if(!pointers.has(e.pointerId)||!state.img)return;
+  var prev=pointers.get(e.pointerId);
+  var rect=box.getBoundingClientRect();
+  if(pointers.size===1){
+    state.ox+=(e.clientX-prev.x)/rect.width;
+    state.oy+=(e.clientY-prev.y)/rect.width;
+  }
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2){
+    var pts=Array.from(pointers.values());
+    var d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    if(lastPinch>0){
+      state.zoom=Math.min(2.5,Math.max(0.5,state.zoom*d/lastPinch));
+      $("pr-zoom").value=state.zoom;syncSliderLabels();
+    }
+    lastPinch=d;
+  }
+  drawPreview();
+});
+function endPointer(e){
+  pointers.delete(e.pointerId);
+  if(pointers.size<2)lastPinch=0;
+  scheduleEstimate();
+}
+box.addEventListener("pointerup",endPointer);
+box.addEventListener("pointercancel",endPointer);
+box.addEventListener("wheel",function(e){
+  if(!state.img)return;
+  e.preventDefault();
+  state.zoom=Math.min(2.5,Math.max(0.5,state.zoom*(e.deltaY<0?1.07:0.935)));
+  $("pr-zoom").value=state.zoom;syncSliderLabels();
+  drawPreview();scheduleEstimate();
+},{passive:false});
+
+$("pr-download").addEventListener("click",doDownload);
+$("pr-download-m").addEventListener("click",doDownload);
+$("pr-sheet").addEventListener("click",doSheet);
+$("pr-sheet-m").addEventListener("click",doSheet);
+$("pr-copy").addEventListener("click",doCopy);
+$("pr-share").addEventListener("click",async function(){
+  var url=location.origin+location.pathname+"?country="+state.country+"&doc="+state.doc;
+  try{
+    if(navigator.share){await navigator.share({title:"Photo Resizer",url:url});return}
+    throw new Error("no share");
+  }catch(e){
+    try{await navigator.clipboard.writeText(url);showMsg("Link copied: "+url,false)}
+    catch(e2){showMsg("Copy this link: "+url,false)}
+  }
+});
+
+/* ---------- prefs and deep link ---------- */
+function savePrefs(){
+  try{localStorage.setItem("pr-prefs",JSON.stringify({
+    country:state.country,doc:state.doc,custom:state.custom,
+    format:$("pr-format").value,dpi:$("pr-dpi").value,paper:$("pr-paper").value
+  }))}catch(e){}
+}
+(function init(){
+  var params=new URLSearchParams(location.search);
+  var saved=null;
+  try{saved=JSON.parse(localStorage.getItem("pr-prefs")||"null")}catch(e){}
+  if(saved){
+    if(saved.country)state.country=saved.country;
+    if(saved.doc)state.doc=saved.doc;
+    if(saved.custom)state.custom=saved.custom;
+    if(saved.format)$("pr-format").value=saved.format;
+    if(saved.dpi)$("pr-dpi").value=saved.dpi;
+    if(saved.paper)$("pr-paper").value=saved.paper;
+  }
+  var c=(params.get("country")||"").toUpperCase();
+  if(c&&COUNTRIES.some(function(x){return x.code===c}))state.country=c;
+  var d=params.get("doc");
+  if(d==="passport"||d==="visa"||d==="custom")state.doc=d;
+  countrySel.value=state.country;
+  if(countrySel.value!==state.country){state.country="US";countrySel.value="US"}
+  $("pr-cw").value=state.custom.w;$("pr-ch").value=state.custom.h;$("pr-cu").value=state.custom.u;
+  syncDoc();syncSliderLabels();refresh();
+})();
+})();
+</script>
+</body>
+</html>
