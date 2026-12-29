@@ -21,11 +21,12 @@ from comic_data import COMICS as ALL_COMICS  # noqa: E402
 # in the COMIC-SPEC application loop (funniness median 6 after 3 rounds; see
 # workspace/comics-review/relatability-cull-2026-12-28.md). Data stays in
 # comic_data.py; these slugs get a redirect page to /comics instead of a reader.
+# probably-dave ("63% sure") restored 2026-12-28 at Ganesh's request.
 REMOVED_SLUGS = [
     "memory", "housework", "final-round", "protein",
     "five-stars", "unverified", "until-friday",
     "how-i-build-websites-now", "just-one-more-feature",
-    "demo-day", "probably-dave", "premium-simplicity",
+    "demo-day", "premium-simplicity",
 ]
 COMICS = [c for c in ALL_COMICS if c["slug"] not in REMOVED_SLUGS]
 
