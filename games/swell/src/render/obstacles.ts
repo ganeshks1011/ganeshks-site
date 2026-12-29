@@ -177,22 +177,40 @@ export class Obstacles {
     const m = this.materials;
     const group = slot.group;
 
-    // Rock core column, diameter just inside collision width.
+    // Shape archetype varies per obstacle: columnar, bulbous,
+    // jagged, leaning.
+    const archetype = Math.abs(seed) % 4;
+    const lean = archetype === 3 ? (rand() - 0.5) * 0.16 : 0;
     const core = new THREE.Mesh(columnGeometry(seed), family === "wreck" ? m.rockDark : m.rock);
-    core.scale.set(width * 0.48, height, width * 0.44);
+    core.scale.set(
+      width * (archetype === 1 ? 0.4 : 0.48),
+      height,
+      width * 0.44,
+    );
+    core.rotation.z = lean;
     core.position.y = height / 2;
     core.castShadow = true;
     core.receiveShadow = true;
     group.add(core);
 
     // Stacked boulders for an irregular silhouette.
-    const rows = Math.max(2, Math.floor(height / 68));
+    const rowGap = archetype === 1 ? 96 : archetype === 2 ? 48 : 68;
+    const rows = Math.max(2, Math.floor(height / rowGap));
     for (let i = 0; i < rows; i++) {
-      const rock = new THREE.Mesh(rockGeometry(seed + i * 13, 2), i % 2 ? m.rockDark : m.rock);
-      const s = width * (0.34 + rand() * 0.18);
-      rock.scale.set(s, s * (0.62 + rand() * 0.4), s * 0.8);
+      const rock = new THREE.Mesh(
+        rockGeometry(seed + i * 13, archetype === 2 ? 1 : 2),
+        i % 2 ? m.rockDark : m.rock,
+      );
+      const s = width * (archetype === 1
+        ? 0.44 + rand() * 0.22
+        : 0.3 + rand() * 0.2);
+      rock.scale.set(
+        s,
+        s * (archetype === 2 ? 1.1 + rand() * 0.7 : 0.62 + rand() * 0.4),
+        s * 0.8,
+      );
       rock.position.set(
-        (rand() - 0.5) * width * 0.62,
+        (rand() - 0.5) * width * 0.62 + lean * (i + 0.5) * (height / rows),
         (i + 0.5) * (height / rows),
         (rand() - 0.5) * width * 0.62,
       );

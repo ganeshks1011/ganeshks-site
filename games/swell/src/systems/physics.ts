@@ -29,15 +29,21 @@ export function stepOrb(
   dt: number,
   unit: number,
 ): OrbState {
-  if (holding) {
-    state.size = clamp(state.size + dt / TUNING.expandSeconds, 0, 1);
-  } else {
-    state.size = clamp(state.size - dt / TUNING.shrinkSeconds, 0, 1);
+  const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
+  const h = dt / steps;
+  for (let i = 0; i < steps; i++) {
+    if (holding) {
+      state.size = clamp(state.size + h / TUNING.expandSeconds, 0, 1);
+    } else {
+      state.size = clamp(state.size - h / TUNING.shrinkSeconds, 0, 1);
+    }
+    state.vy += netAccel(state.size) * unit * h;
+    // Puffed fish pushes more water: drag grows with area.
+    const drag = TUNING.drag * (0.75 + state.size * 0.7);
+    state.vy *= Math.exp(-drag * h);
+    const maxVy = TUNING.maxVy * unit;
+    state.vy = maxVy * Math.tanh(state.vy / maxVy);
+    state.y += state.vy * h;
   }
-  state.vy += netAccel(state.size) * unit * dt;
-  state.vy *= Math.exp(-TUNING.drag * dt);
-  const maxVy = TUNING.maxVy * unit;
-  state.vy = clamp(state.vy, -maxVy, maxVy);
-  state.y += state.vy * dt;
   return state;
 }
