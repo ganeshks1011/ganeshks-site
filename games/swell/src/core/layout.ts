@@ -15,5 +15,5 @@ export function computeLayout(w: number, h: number): Layout {
 // Canvas is full-bleed; keep HUD clear of notches with a modest
 // inset in portrait.
 export function safeTopInset(layout: Layout): number {
-  return layout.h > layout.w ? 12 : 0;
+  return layout.h > layout.w ? 48 : 0;
 }
