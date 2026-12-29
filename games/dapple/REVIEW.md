@@ -291,3 +291,13 @@ on game over, haptics on fat crossing and death.
 Bot (approx): naive 22.1s/49, decent 38.8s/116, fat 51.6s/221,
 perfect 71.8s/187. Fat bot is also the better controller, so
 fat-vs-decent gaps overstate dominance; noted, not over-taxed.
+
+Round 6 council (on d20261229-7): UI 7.7, PHYSICS 7.6,
+GAMEPLAY 7.5. Game-over capture was mid-dying (panel not yet
+shown); capture wait fixed. Levers: gate language, direction-
+aware reachable gates, offset food dominated by centre total.
+Round 6 build (d20261229-8): gap delta clamped by real gate
+interval and direction (rise 430 / sink 320 basis), fat sink
+terminal up (460-40s), swell locked at nose crossing for fat
+points, offset food 5 (above centre 2+2), pads sage-muted, lip
+rim brighter, centre-precision ring at gap centre, press tone.
