@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07382a">
 <meta name="description" content="DAPPLE. A koi in a halftone pond. Hold to swell. Release to sink.">
-<meta name="dapple-build" content="d20261229-12">
+<meta name="dapple-build" content="d20261229-13">
 <meta property="og:title" content="DAPPLE: hold to swell, release to sink">
 <meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores more. Fat koi pops.">
 <meta property="og:type" content="website">
@@ -128,7 +128,7 @@
    painted into the scene, so they glow through the dots; only the
    small best pill, x2 badge and panels stay crisp on top. */
 
-const BUILD = "d20261229-12";
+const BUILD = "d20261229-13";
 const BEST_KEY = "dapple.best";
 const LEGACY_BEST_KEY = "swell-v2.best"; // pre-rename save, migrated on load
 const CELL_PX = 5;               // dot grid pitch, CSS px
@@ -570,6 +570,7 @@ function paintScene() {
     g.beginPath(); g.arc(deathFlash.x, deathFlash.y, deathFlash.r - 2, 0, 6.29); g.stroke();
   }
   paintSparkles(g);
+  paintDragonfly(g);
   paintVignette(g);
   paintFloaters(g);
   if (state === "playing") paintDottedScore(g);
@@ -962,9 +963,16 @@ function paintGate(g, gate) {
     paintGlyphs(g, label, GLYPHS_5X7, px, py,
                 clearance < 0 ? "rgba(255,90,70,0.95)" : clearance < 26 ? "rgba(255,190,80,0.95)" : fat ? "rgba(160,255,170,0.95)" : "rgba(243,234,211,0.6)");
   }
-  // Centre-precision target: a faint cream ring at gap centre.
-  g.strokeStyle = "rgba(243,234,211,0.35)"; g.lineWidth = 4;
-  g.beginPath(); g.arc(gate.x, gate.gapY, 13, 0, 6.29); g.stroke();
+  // Fit ring: scales with current body width, colour = clearance.
+  if (state === "playing" && !gate.passed && gate.x > player.x - 60) {
+    const eta2 = Math.max(0, (gate.x - player.x)) / Math.max(scrollSpeed(), 1);
+    const predY2 = player.y + player.vy * Math.min(eta2, 0.6) * 0.7;
+    const clear2 = gate.gapH / 2 - playerWidth() / 2 - Math.abs(predY2 - gate.gapY);
+    g.strokeStyle = clear2 < 0 ? "rgba(255,90,70,0.9)"
+      : clear2 < 26 ? "rgba(255,190,80,0.9)" : "rgba(160,255,170,0.75)";
+    g.lineWidth = 5;
+    g.beginPath(); g.arc(gate.x, gate.gapY, playerWidth() / 2 + 7, 0, 6.29); g.stroke();
+  }
   if (!gate.foodTaken) paintFood(g, gate);
 }
 function paintFood(g, gate) {
@@ -1012,6 +1020,24 @@ function paintRipples(g) {
     g.lineWidth = 6;
     g.beginPath(); g.ellipse(r.x, r.y, r.r * 1.5, r.r, 0, 0, 6.29); g.stroke();
   }
+}
+function paintDragonfly(g) {
+  if (REDUCED) return;
+  const span = W + 200;
+  const x = span - ((time * 55) % span);
+  const y = H * 0.24 + Math.sin(time * 1.7) * 36;
+  const flap = Math.sin(time * 42) * 0.5;
+  g.strokeStyle = "rgba(220,255,250,0.75)"; g.lineWidth = 4;
+  for (const side of [-1, 1]) {
+    g.beginPath(); g.moveTo(x, y);
+    g.lineTo(x + side * 20, y - 12 - flap * 8); g.stroke();
+    g.beginPath(); g.moveTo(x, y);
+    g.lineTo(x + side * 17, y + 9 + flap * 6); g.stroke();
+  }
+  g.strokeStyle = "rgba(90,220,200,0.95)"; g.lineWidth = 6;
+  g.beginPath(); g.moveTo(x - 16, y + 4); g.lineTo(x + 14, y - 3); g.stroke();
+  g.fillStyle = "#e8fff8";
+  g.beginPath(); g.arc(x + 16, y - 4, 5, 0, 6.29); g.fill();
 }
 function paintVignette(g) {
   if (!vignetteGrad) {

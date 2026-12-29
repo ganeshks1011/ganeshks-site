@@ -335,3 +335,10 @@ Rejected with evidence; compromise also worse. Current control
 model is what the owner scored 124/best 241 on.
 Round 10 build (d20261229-12): preview moved into gap centre
 with dark outline, first gate sooner, offset food 4.
+
+Round 11 council (on d20261229-12): UI 7.5, PHYSICS 7.0,
+GAMEPLAY 7.5. Plateau forming around 7.5 across rounds 8-11
+despite bigger levers; stills-only judging and headless capture
+cap physics/UI scores, real-iPhone feel unproven.
+Round 11 build (d20261229-13): fit ring at gate centre scaling
+with body width and clearance colour, ambient dragonfly.
