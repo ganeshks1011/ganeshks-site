@@ -71,17 +71,6 @@ export class Obstacles {
     pearl.position.y = 0;
     pearl.castShadow = true;
     group.add(pearl);
-    for (const side of [-1, 1]) {
-      const shell = new THREE.Mesh(
-        new THREE.SphereGeometry(22, 20, 12, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
-        this.materials.shell,
-      );
-      shell.scale.set(1.15, 0.62, 1);
-      shell.position.y = -4;
-      shell.rotation.z = side * 0.38;
-      shell.rotation.x = side * 0.22;
-      group.add(shell);
-    }
     const haloCanvas = document.createElement("canvas");
     haloCanvas.width = 128;
     haloCanvas.height = 128;
@@ -100,7 +89,7 @@ export class Obstacles {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     }));
-    halo.scale.setScalar(64);
+    halo.scale.setScalar(52);
     halo.position.set(0, 4, -6);
     group.add(halo);
 

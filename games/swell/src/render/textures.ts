@@ -59,11 +59,13 @@ function speckle(
 export function rockTexture(): THREE.CanvasTexture {
   const size = 256;
   const [canvas, ctx] = makeCanvas(size);
-  ctx.fillStyle = "#6e6a5c";
+  ctx.fillStyle = "#6b5a43";
   ctx.fillRect(0, 0, size, size);
-  speckle(ctx, size, 900, 11, ["#5a564a", "#7d7868", "#8a8474", "#4c4a40", "#97917e"], 2, 9);
-  speckle(ctx, size, 150, 23, ["#55704e", "#68855c", "#46603f"], 3, 10); // moss
-  speckle(ctx, size, 140, 37, ["#c9b183", "#a68f63"], 1, 3.5); // barnacle grit
+  speckle(ctx, size, 1100, 11, ["#57493a", "#7d6a50", "#8a7558", "#453a2e", "#9a8464"], 2, 9);
+  speckle(ctx, size, 260, 23, ["#3f6b4a", "#557a52", "#2f5638"], 3, 12); // moss/algae
+  speckle(ctx, size, 180, 29, ["#a8763e", "#8a5a30", "#c98a6a"], 2, 7); // rust/coral stain
+  speckle(ctx, size, 320, 37, ["#e3d3ac", "#c9b183", "#f0e6c8"], 1, 3.5); // barnacles
+  speckle(ctx, size, 500, 43, ["#2e2820", "#3a3226"], 1, 2.5); // crevice speckle
   // Cracks.
   const rand = seededRandom(41);
   ctx.strokeStyle = "rgba(24, 34, 28, 0.55)";
@@ -221,15 +223,15 @@ export function makeMaterials(): ReefMaterials {
     coralPurple: new THREE.MeshLambertMaterial({ color: 0x8446b8, flatShading: true }),
     coralPink: new THREE.MeshLambertMaterial({ color: 0xf0704f, flatShading: true }),
     seaweed: new THREE.MeshLambertMaterial({
-      color: 0x1c7a4a, side: THREE.DoubleSide,
+      color: 0x2e8a4a, side: THREE.DoubleSide,
       transparent: true, opacity: 0.85,
     }),
     seaweedDark: new THREE.MeshLambertMaterial({
       color: 0x0f4630, side: THREE.DoubleSide,
       transparent: true, opacity: 0.38,
     }),
-    urchin: new THREE.MeshLambertMaterial({ color: 0x38185c }),
-    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x9a52c8 }),
+    urchin: new THREE.MeshLambertMaterial({ color: 0x2a1245 }),
+    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x5a2e85 }),
     pearl: new THREE.MeshStandardMaterial({
       color: 0xfff2dd,
       emissive: 0xffdf9e, emissiveIntensity: 1.15,
@@ -323,11 +325,11 @@ export function reefBackdropTexture(
   }
   // Kelp strands.
   ctx.lineCap = "round";
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 16; i++) {
     const x = rand() * W;
     const h = 60 + rand() * 130;
     const sway = (rand() - 0.5) * 70;
-    ctx.lineWidth = 5 + rand() * 8;
+    ctx.lineWidth = 12 + rand() * 14;
     wrap((cx) => {
       ctx.beginPath();
       ctx.moveTo(cx, H);
@@ -355,6 +357,43 @@ export function reefBackdropTexture(
       }
     }, x);
   }
+  // Coral heads: desaturated color blobs on the mounds.
+  const coralTones = ["#7a5a8a", "#a86a4a", "#c9b490", "#5a7a6a"];
+  for (let i = 0; i < 30; i++) {
+    const x = rand() * W;
+    const y = H - 12 - rand() * 64;
+    const r = 8 + rand() * 20;
+    ctx.fillStyle = coralTones[i % coralTones.length] as string;
+    ctx.globalAlpha = alpha * 0.38;
+    wrap((cx) => {
+      for (let b = 0; b < 6; b++) {
+        ctx.beginPath();
+        ctx.arc(cx + (rand() - 0.5) * r * 1.6, y + (rand() - 0.5) * r * 0.7,
+          r * (0.3 + rand() * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }, x);
+  }
+  // Wreck silhouette, once per tile.
+  ctx.fillStyle = tone;
+  ctx.globalAlpha = alpha * 0.9;
+  const wreckX = W * (0.2 + rand() * 0.5);
+  wrap((cx) => {
+    ctx.beginPath();
+    ctx.moveTo(cx - 150, H - 26);
+    ctx.lineTo(cx + 130, H - 26);
+    ctx.lineTo(cx + 92, H - 78);
+    ctx.lineTo(cx - 96, H - 66);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(cx - 12, H - 168, 9, 96);
+    ctx.save();
+    ctx.translate(cx - 8, H - 150);
+    ctx.rotate(0.5);
+    ctx.fillRect(0, -4, 86, 7);
+    ctx.restore();
+  }, wreckX);
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;

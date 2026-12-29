@@ -166,7 +166,7 @@ export class Environment {
 
     // Painted backdrop panoramas: far + mid silhouette layers,
     // two draw calls for all the distant reef depth.
-    const farTex = reefBackdropTexture(7, "#2e7d99", 0.28);
+    const farTex = reefBackdropTexture(7, "#2e7d99", 0.5);
     farTex.repeat.set(2, 1);
     this.backdropFar = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
@@ -176,7 +176,7 @@ export class Environment {
     );
     this.backdropFar.position.z = -340;
     this.group.add(this.backdropFar);
-    const midTex = reefBackdropTexture(19, "#14586f", 0.38);
+    const midTex = reefBackdropTexture(19, "#14586f", 0.66);
     midTex.repeat.set(2, 1);
     this.backdropMid = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
@@ -245,9 +245,9 @@ export class Environment {
     this.group.add(this.surface);
 
     // God-ray shafts: additive GLSL quads.
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 8; i++) {
       const ray = new THREE.Mesh(
-        new THREE.PlaneGeometry(90 + hash(i + 3) * 110, 900),
+        new THREE.PlaneGeometry(46 + hash(i + 3) * 70, 900),
         new THREE.ShaderMaterial({
           transparent: true,
           depthWrite: false,
@@ -268,7 +268,7 @@ export class Environment {
               float edge = smoothstep(0.0, 0.42, vUv.x) * smoothstep(1.0, 0.58, vUv.x);
               float fade = smoothstep(0.0, 0.35, vUv.y) * vUv.y;
               float shimmer = 0.72 + 0.28 * sin(uTime * 0.55 + uSeed + vUv.y * 4.0);
-              gl_FragColor = vec4(vec3(0.62, 0.92, 0.9), edge * fade * shimmer * 0.13);
+              gl_FragColor = vec4(vec3(0.62, 0.92, 0.9), edge * fade * shimmer * 0.22);
             }`,
         }),
       );
@@ -335,7 +335,10 @@ export class Environment {
     this.teethBottom = new THREE.InstancedMesh(
       rockGeometry(99, 1), stoneMat, 90,
     );
-    this.teethTop = new THREE.InstancedMesh(toothGeo, toothMat, 90);
+    const ceilingMat = new THREE.MeshLambertMaterial({
+      map: this.materials.rock.map, color: 0x6a5138, flatShading: true,
+    });
+    this.teethTop = new THREE.InstancedMesh(rockGeometry(55, 1), ceilingMat, 90);
     this.group.add(this.teethBottom, this.teethTop);
     // Dark rock base bands the teeth grow from, both edges.
     const bandMat = this.materials.rockDark;
@@ -413,7 +416,7 @@ export class Environment {
     }
     const kelpCount = 8;
     const kelp = new THREE.InstancedMesh(
-      seaweedGeometry(9, 115),
+      seaweedGeometry(22, 115),
       this.kelp,
       kelpCount,
     );
@@ -592,7 +595,15 @@ export class Environment {
       } else {
         this.dummy.scale.set(0.75 + hash(cell * 3) * 0.55, 0.55 + hash(cell * 7) * 1.25, 1);
       }
-      this.dummy.position.set(x, this.height + 6, 26);
+      this.dummy.position.set(x, this.height + 10, 26);
+      this.dummy.rotation.set(0, hash(cell * 23) * Math.PI, (hash(cell * 29) - 0.5) * 0.5);
+      if (x <= this.width + 80) {
+        this.dummy.scale.set(
+          28 + hash(cell * 31) * 24,
+          20 + hash(cell * 37) * 18,
+          18 + hash(cell * 41) * 12,
+        );
+      }
       this.dummy.rotation.set(0, 0, Math.PI);
       this.dummy.updateMatrix();
       this.teethTop.setMatrixAt(i, this.dummy.matrix);

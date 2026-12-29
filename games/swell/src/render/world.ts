@@ -45,7 +45,7 @@ export class World3D {
     this.renderer.toneMappingExposure = 1.22;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-    this.scene.fog = new THREE.FogExp2(0x083c54, 0.00038);
+    this.scene.fog = new THREE.FogExp2(0x0e5a74, 0.00032);
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2600);
 
     // Water gradient backdrop.
@@ -65,13 +65,17 @@ export class World3D {
           uniform float uTime;
           varying vec2 vUv;
           void main() {
-            vec3 top = vec3(0.34, 0.82, 0.86);
-            vec3 mid = vec3(0.02, 0.26, 0.42);
-            vec3 bottom = vec3(0.004, 0.08, 0.18);
+            vec3 top = vec3(0.40, 0.88, 0.90);
+            vec3 mid = vec3(0.03, 0.34, 0.50);
+            vec3 bottom = vec3(0.01, 0.15, 0.28);
             vec3 color = mix(bottom, mid, smoothstep(0.0, 0.55, vUv.y));
             color = mix(color, top, smoothstep(0.55, 1.0, vUv.y));
             float glow = pow(max(0.0, 1.0 - distance(vUv, vec2(0.62, 1.08))), 2.2);
             color += vec3(0.95, 1.05, 0.82) * glow * (0.8 + 0.2 * sin(uTime * 0.7));
+            float surface = smoothstep(0.90, 1.0, vUv.y);
+            float sparkle = 0.75 + 0.25 * sin(vUv.x * 220.0 + uTime * 2.2)
+              * sin(vUv.x * 57.0 - uTime * 1.4);
+            color += vec3(0.55, 0.72, 0.68) * surface * sparkle;
             gl_FragColor = vec4(color, 1.0);
           }`,
       }),
