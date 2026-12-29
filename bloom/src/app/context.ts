@@ -3,7 +3,8 @@
 // their functions on it, then init in original main.ts order.
 // Legacy values are explicitly `any` at this boundary until each
 // feature's types are tightened; no implicit any anywhere. Tightened
-// features (characters/animalController) declare exact signatures.
+// features (characters/animalController, app/viewport) declare exact
+// signatures.
 
 import type {
   AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
@@ -33,14 +34,16 @@ export interface BloomModule {
 }
 
 export interface BloomContext {
-  cv: any;
-  wrap: any;
-  VW: any;
-  VH: any;
-  DPR: any;
-  safeBandCache: any;
-  reduced: any;
-  resize: (...args: any[]) => any;
+  cv: HTMLCanvasElement;
+  wrap: HTMLElement;
+  VW: number;
+  VH: number;
+  DPR: number;
+  safeBandCache: {
+    top: number; bottom: number; height: number; center: number;
+  } | null;
+  reduced: boolean;
+  resize: () => void;
   regrowMs: (...args: any[]) => any;
   migrateHarvests: (...args: any[]) => any;
   harvestCell: (...args: any[]) => any;

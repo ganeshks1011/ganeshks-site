@@ -4,9 +4,9 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "./context";
 import { iconHTML as iconHTML__raw } from "../assets";
-const iconHTML: any = iconHTML__raw;
+const iconHTML: typeof import("../assets").iconHTML = iconHTML__raw;
 import { PIXI as PIXI__raw } from "../garden/pixi";
-const PIXI: any = PIXI__raw;
+const PIXI: typeof import("../garden/pixi").PIXI = PIXI__raw;
 
 export function registerViewport(ctx: BloomContext): void {
 ctx.resize = function resize(){ctx.DPR=Math.min(devicePixelRatio||1,2);const vv=window.visualViewport;if(ctx.wrap&&vv){const keyboardOpen=vv.height<window.innerHeight-80;ctx.wrap.style.height=keyboardOpen?Math.round(vv.height)+'px':'';ctx.wrap.style.transform=keyboardOpen&&vv.offsetTop>0?'translateY('+Math.round(vv.offsetTop)+'px)':''}ctx.VW=ctx.wrap?ctx.wrap.clientWidth:innerWidth;ctx.VH=vv?Math.round(vv.height):(ctx.wrap?ctx.wrap.clientHeight:innerHeight);ctx.safeBandCache=null;if(window.__pixiResize)window.__pixiResize();ctx.draw()};
@@ -14,9 +14,9 @@ ctx.resize = function resize(){ctx.DPR=Math.min(devicePixelRatio||1,2);const vv=
 
 export function initViewport(ctx: BloomContext): BloomModule {
 window.PIXI = PIXI;
-ctx.cv = (document.getElementById('c') as any);
-ctx.wrap = (document.getElementById('wrap') as any);
-(document.getElementById('coinIcon') as any).innerHTML=iconHTML('coin',30);
+ctx.cv = document.getElementById('c') as HTMLCanvasElement;
+ctx.wrap = document.getElementById('wrap') as HTMLElement;
+(document.getElementById('coinIcon') as HTMLElement).innerHTML=iconHTML('coin',30);
 ctx.VW = 390;
 ctx.VH = 844;
 ctx.DPR = 1;
