@@ -227,8 +227,14 @@ export class Hud {
   positionBubble(anchor: { x: number; y: number }): void {
     if (this.mascotBubble.classList.contains("is-hidden")) return;
     const width = this.bubbleWidth || this.mascotBubble.offsetWidth;
+    // Anchor is in stage coordinates; clamp inside the play
+    // column, which is letterboxed narrower than the window
+    // on desktop (v34).
+    const columnWidth =
+      this.mascotBubble.parentElement?.clientWidth
+      ?? window.innerWidth;
     const x = Math.min(
-      window.innerWidth - width - 10,
+      columnWidth - width - 10,
       Math.max(10, anchor.x - width / 2));
     const y = Math.max(64, anchor.y - 44);
     this.mascotBubble.style.transform =

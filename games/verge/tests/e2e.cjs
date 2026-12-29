@@ -313,6 +313,37 @@ function check(name, pass, detail = "") {
     JSON.stringify(snap));
   await autoCtx.close();
 
+  // Desktop letterbox (v34, Ganesh wide screenshot): play
+  // column capped at 3:4 centred, hero anchor on screen.
+  const deskCtx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  const deskPage = await deskCtx.newPage();
+  deskPage.on("pageerror", (e) => errs.push(e.message));
+  await deskPage.goto(`${base}/games/verge/?dev=1&auto=1&s=auto-1`);
+  await deskPage.waitForFunction(() => window.__verge,
+    { timeout: 30000 });
+  await deskPage.waitForFunction(
+    () => window.__verge.snapshot().turns >= 1,
+    null, { timeout: 90000 });
+  const desk = await deskPage.evaluate(() => {
+    const app = document.getElementById("app")
+      .getBoundingClientRect();
+    return {
+      appWidth: app.width, appLeft: app.left,
+      cam: window.__verge.camera(),
+    };
+  });
+  check("desktop letterbox column 3:4 centred",
+    Math.abs(desk.appWidth - 675) < 2
+      && Math.abs(desk.appLeft - (1440 - 675) / 2) < 2,
+    JSON.stringify(desk));
+  check("desktop hero anchor visible",
+    desk.cam && Math.abs(desk.cam.heroXPct - 50) < 1
+      && desk.cam.heroYPct > 50 && desk.cam.heroYPct < 80,
+    JSON.stringify(desk.cam));
+  await deskCtx.close();
+
   check("no page errors", errs.length === 0, errs.join("; "));
 
   await browser.close();

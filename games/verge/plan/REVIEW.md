@@ -663,3 +663,22 @@ sprite 27.9KB from the approved render.
   0.38->0.55. Re-review 6.5/10, facing PASS both, no P0.
   Remaining P1 accepted: static GLB anatomy (arms/feet),
   pale segment palette. External Gemini/ChatGPT not run.
+
+## v34 desktop letterbox + road texture (2026-12-29)
+- Ganesh desktop screenshot: hero off top, huge gems, blue
+  curb walls. Root cause portrait-tuned camera full-bleed
+  at wide aspect. Fix: 3:4 portrait column centred only
+  when width > 0.75xheight, ocean side fill, mobile
+  untouched; bubble clamped to column.
+- Road realism: generated asphalt aggregate/cracks +
+  bump/roughness, worn dash alpha erosion, curb worn-paint
+  luminance map, slab strata texture, anisotropy 8, wet
+  sheen roughness 0.42, trail narrower/fainter.
+- Reviewer r1 desktop 6.0 mobile 7.0 road 4.0 no P0;
+  P1 fixes applied (ocean sides, charcoal asphalt, curb/
+  slab contrast, dash wear, trail); r2 6.5/7.5/5.5 no P0.
+  Remaining P1 accepted: letterbox is the brief (full-
+  bleed rejected), road still stylised not photoreal.
+  External Gemini/ChatGPT not run.
+- Gates: typecheck, 72 unit, build+check, e2e 45/45
+  incl desktop letterbox/anchor, balanced 46 calls DPR1.5.

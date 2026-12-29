@@ -699,7 +699,7 @@ button:focus-visible, a:focus-visible {
 .hud-right .icon-button { pointer-events: auto; }
 
 .rider-bubble {
-  position: fixed;
+  position: absolute;
   left: 0;
   top: 0;
   width: max-content;
@@ -745,8 +745,27 @@ button:focus-visible, a:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-@media (min-width: 900px) {
-  .hud-bar { max-width: 880px; }
+/* v34 desktop letterbox (Ganesh screenshot 2026-12-29): the
+   camera, gems and curbs are tuned for portrait. At wide
+   aspect the full-bleed stage blew the road up, pushed the
+   hero off the top and turned curbs into walls. Cap the
+   play column at 3:4, centred, only when the viewport is
+   wider than 0.75 x height; portrait phones untouched. */
+@media (min-aspect-ratio: 3/4) {
+  body {
+    background:
+      linear-gradient(180deg, rgba(191,227,242,0.82) 0%,
+        rgba(127,196,216,0.45) 34%, rgba(29,111,142,0.55) 100%),
+      url("./assets/tex-ocean.webp") center / cover;
+  }
+  #app {
+    left: 50%;
+    right: auto;
+    width: min(100vw, 75vh);
+    transform: translateX(-50%);
+    box-shadow: 0 0 36px rgba(8, 38, 54, 0.35);
+  }
+  .hud-bar { max-width: none; }
 }
 
 /* v26: solid translucent HUD, no backdrop-filter blur.

@@ -34,10 +34,12 @@ import riderLeanUrl from "../assets/rider-lean.webp";
 import riderSkidUrl from "../assets/rider-skid.webp";
 import riderSadUrl from "../assets/rider-sad-rear.webp";
 import riderCelebrateUrl from "../assets/rider-celebrate-rear.webp";
-import asphaltUrl from "../assets/tex-asphalt.webp";
+import asphaltUrl from "../assets/tex-asphalt2.webp";
+import asphaltBumpUrl from "../assets/tex-asphalt-bump.webp";
+import curbTexUrl from "../assets/tex-curb.webp";
+import slabTexUrl from "../assets/tex-slab.webp";
 import cutIslandUrl from "../assets/cut-island.webp";
 import oceanTexUrl from "../assets/tex-ocean.webp";
-import slabRockUrl from "../assets/cc0-rock-color.webp";
 import slabRockNormalUrl from "../assets/cc0-rock-normal.webp";
 import { Hero3D } from "./hero3d";
 
@@ -116,7 +118,7 @@ function camVariant(): CamVariant {
 const HEADING_U = new THREE.Vector3(0.5, 0, -0.866);
 const HEADING_V = new THREE.Vector3(-0.5, 0, -0.866);
 const SKY_TOP = new THREE.Color(0x6fb3d9);
-const ROAD_TINT = new THREE.Color(0x33414f);
+const ROAD_TINT = new THREE.Color(0x565a60);
 function headingVector(heading: Heading): THREE.Vector3 {
   return heading === "u" ? HEADING_U : HEADING_V;
 }
@@ -187,8 +189,8 @@ export class ThreeRenderer {
   // Standard, not Physical clearcoat: clearcoat doubles the
   // road fragment cost for a sheen envMap already gives (v26).
   private topMat = new THREE.MeshStandardMaterial({
-    color: 0x767d87, roughness: 0.55, metalness: 0.02,
-    envMapIntensity: 0.7,
+    color: 0x767d87, roughness: 0.42, metalness: 0.02,
+    envMapIntensity: 1.0,
   });
   private sideMat = new THREE.MeshStandardMaterial({
     color: 0xb8a894, roughness: 0.94,
@@ -196,8 +198,8 @@ export class ThreeRenderer {
   });
   // Yellow painted curbs: the road edge, worn paint.
   private railMat = new THREE.MeshStandardMaterial({
-    color: 0xf2a11f, roughness: 0.34, metalness: 0.05,
-    emissive: 0xb35c00, emissiveIntensity: 0.08, toneMapped: false,
+    color: 0xf2a11f, roughness: 0.58, metalness: 0.05,
+    emissive: 0xb35c00, emissiveIntensity: 0.03, toneMapped: false,
     envMapIntensity: 0.8,
   });
   private railSideMat = new THREE.MeshStandardMaterial({
@@ -317,10 +319,25 @@ export class ThreeRenderer {
       tex.anisotropy = 4;
       return tex;
     };
-    this.topMat.map = photo(asphaltUrl, 0.8, 0.8);
-    // Slab side: ambientCG Rocks025 CC0 PBR (plan/ASSETS.md),
-    // warm-tinted; kills the wood-grain read of the old photo.
-    this.sideMat.map = photo(slabRockUrl, 0.22, 0.14);
+    // v34 road realism (Ganesh: more texture): generated
+    // asphalt aggregate/cracks/patches, finer repeat, real
+    // bump map, wet-sheen roughness, anisotropy 8 so grain
+    // holds at grazing angles down the road.
+    this.topMat.map = photo(asphaltUrl, 2.4, 2.4);
+    this.topMat.map.anisotropy = 8;
+    const asphaltBump = new THREE.TextureLoader()
+      .load(asphaltBumpUrl);
+    asphaltBump.wrapS = THREE.RepeatWrapping;
+    asphaltBump.wrapT = THREE.RepeatWrapping;
+    asphaltBump.repeat.set(2.4, 2.4);
+    asphaltBump.anisotropy = 8;
+    this.topMat.bumpMap = asphaltBump;
+    this.topMat.bumpScale = 1.4;
+    this.topMat.roughnessMap = asphaltBump;
+    // Slab side: generated strata texture over the ambientCG
+    // Rocks025 CC0 normal (plan/ASSETS.md), theme-tinted.
+    this.sideMat.map = photo(slabTexUrl, 0.35, 0.22);
+    this.sideMat.map.anisotropy = 8;
     const slabNormal = new THREE.TextureLoader()
       .load(slabRockNormalUrl);
     slabNormal.wrapS = THREE.RepeatWrapping;
@@ -353,12 +370,29 @@ export class ThreeRenderer {
     curb.wrapS = THREE.RepeatWrapping;
     curb.wrapT = THREE.RepeatWrapping;
     curb.repeat.set(3, 1);
+    // Generated worn-paint luminance map: chips/scuffs read
+    // under every distance theme tint (amber, blue at 50m).
+    const curbMap = photo(curbTexUrl, 2.5, 1);
+    curbMap.anisotropy = 8;
+    this.railMat.map = curbMap;
+    this.railSideMat.map = curbMap;
     this.railMat.bumpMap = curb;
     this.railMat.bumpScale = 0.35;
     this.railSideMat.bumpMap = curb;
     this.railSideMat.bumpScale = 0.35;
-    this.topMat.bumpMap = this.topMat.map;
-    this.topMat.bumpScale = 0.9;
+    // Worn centre dashes: alpha-eroded paint, not clean bars.
+    const dashTex = canvasTexture(128, (ctx) => {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.globalCompositeOperation = "destination-out";
+      for (let i = 0; i < 2400; i += 1) {
+        ctx.fillStyle = `rgba(0,0,0,${0.25 + Math.random() * 0.6})`;
+        ctx.fillRect(Math.random() * 128, Math.random() * 128,
+          1 + Math.random() * 4, 1 + Math.random() * 2);
+      }
+    });
+    this.dashMat.map = dashTex;
+    this.dashMat.opacity = 0.62;
 
     // Animated sky dome: living gradient, colours ease per biome.
     this.skyMat = new THREE.ShaderMaterial({
@@ -626,7 +660,7 @@ export class ThreeRenderer {
             gl_FragColor = vec4(0.04, 0.04, 0.05, vAlpha); }`,
       }));
     this.tyreTrail.frustumCulled = false;
-    this.tyreTrail.renderOrder = 3;
+    this.tyreTrail.renderOrder = 2;
     this.scene.add(this.tyreTrail);
 
     this.judgedDot = new THREE.Mesh(
@@ -1542,7 +1576,7 @@ export class ThreeRenderer {
       const perp = { u: -dirV / len, v: dirU / len };
       const age = count - 1 - i;
       const fade = Math.max(0, 1 - age / 180);
-      const width = (skidRecent && age < 30 ? 0.095 : 0.065)
+      const width = (skidRecent && age < 30 ? 0.07 : 0.045)
         * (0.4 + 0.6 * fade);
       const left = world({
         u: point.u + perp.u * width,
@@ -1554,7 +1588,7 @@ export class ThreeRenderer {
       }, 0.035);
       positions.setXYZ(i * 2, left.x, left.y, left.z);
       positions.setXYZ(i * 2 + 1, right.x, right.y, right.z);
-      const alpha = (skidRecent && age < 30 ? 0.72 : 0.5)
+      const alpha = (skidRecent && age < 30 ? 0.55 : 0.32)
         * fade * fade;
       alphas.setX(i * 2, alpha);
       alphas.setX(i * 2 + 1, alpha);
