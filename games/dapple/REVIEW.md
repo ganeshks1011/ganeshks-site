@@ -342,3 +342,10 @@ despite bigger levers; stills-only judging and headless capture
 cap physics/UI scores, real-iPhone feel unproven.
 Round 11 build (d20261229-13): fit ring at gate centre scaling
 with body width and clearance colour, ambient dragonfly.
+
+Round 12 council (on d20261229-13): UI 7.0, PHYSICS 6.0,
+GAMEPLAY 6.0 medians, high variance, stills-capped physics.
+Slow-dial package (hold 0.35+0.45lift, swell 1.6/1.3) sim:
+decent gates 21 -> 14, fat% up. Rejected with evidence.
+Round 12 build (d20261229-14): on-fish fit ring (clearance
+colour around the koi), stronger gap light channel.
