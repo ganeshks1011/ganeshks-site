@@ -94,9 +94,9 @@ export class Obstacles {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
       const sprite = new THREE.Mesh(
-        new THREE.PlaneGeometry(52, 38),
+        new THREE.PlaneGeometry(48, 35),
         new THREE.MeshBasicMaterial({
-          map: tex, color: 0xb9cdc9, transparent: true, depthWrite: false,
+          map: tex, color: 0x9fb8b2, transparent: true, depthWrite: false,
         }),
       );
       sprite.renderOrder = 9;
