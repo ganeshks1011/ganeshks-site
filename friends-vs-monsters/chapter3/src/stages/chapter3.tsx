@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import { MODEL_PATHS, INTERACT_RADIUS } from "../constants";
 import { playerPosition } from "../input";
 import { useGameStore, type Interactable } from "../store";
@@ -15,7 +16,7 @@ import { GummyHouse, SnowyGround } from "./gummyHouse";
 // Objectives match each step, in Bujji's words where he gave them:
 // "You add the objectives that matches the game."
 export const CH3_OBJECTIVES: readonly string[] = [
-  "Ride the sled boat to Gummy's house.",
+  "Tap RIDE. Go to Gummy.",
   "Follow Gummy's tour.",
   "Run upstairs and search the rooms.",
   "Escape through the window.",
@@ -162,7 +163,7 @@ function Gummy({ position, walking }: {
 }) {
   return (
     <group position={[position[0], position[1], position[2]]}>
-      <AnimalModel url={MODEL_PATHS.penguin} heightMeters={0.95} walking={walking} />
+      <AnimalModel url={MODEL_PATHS.penguin} heightMeters={1.7} walking={walking} />
     </group>
   );
 }
@@ -186,6 +187,23 @@ function Marker({ position, color = "#ffd166" }: {
   );
 }
 
+function NameLabel({ position, text }: {
+  position: readonly [number, number, number]; text: string;
+}) {
+  const overlayOpen = useGameStore((state) => state.showChapters || state.paused);
+  if (overlayOpen) return null;
+  return (
+    <Html position={[position[0], position[1], position[2]]} center distanceFactor={9} zIndexRange={[10, 0]}
+      occlude={false} style={{ pointerEvents: "none" }}>
+      <div style={{
+        background: "rgba(255,255,255,0.94)", color: "#14507a", padding: "6px 16px",
+        borderRadius: 999, fontSize: 18, fontWeight: 900, whiteSpace: "nowrap",
+        fontFamily: "system-ui, sans-serif", border: "3px solid #2e86ab",
+      }}>{text}</div>
+    </Html>
+  );
+}
+
 /* ---------------- Snow + Gummy's house (steps 0-3) ---------------- */
 
 const TOUR_WAYPOINTS: ReadonlyArray<readonly [number, number, number]> = [
@@ -203,7 +221,7 @@ export function SnowStage() {
   const [tourIndex, setTourIndex] = useState(0);
   const [roomIndex, setRoomIndex] = useState(0);
   const gummyGroup = useRef<THREE.Group>(null);
-  const gummyPos = useRef(new THREE.Vector3(1.9, 0, -10.6));
+  const gummyPos = useRef(new THREE.Vector3(0, 0, -8.2));
   const [gummyWalking, setGummyWalking] = useState(false);
 
   useFrame((_, delta) => {
@@ -213,7 +231,8 @@ export function SnowStage() {
       if (target) {
         const goal = new THREE.Vector3(target[0], 0, target[2]);
         const distance = gummyPos.current.distanceTo(goal);
-        if (distance > 0.25) {
+        const playerNear = Math.hypot(playerPosition.x - gummyPos.current.x, playerPosition.z - gummyPos.current.z) < 5;
+        if (distance > 0.25 && playerNear) {
           gummyPos.current.lerp(goal, Math.min(1, (GUMMY_TOUR_SPEED * delta) / distance));
           if (!gummyWalking) setGummyWalking(true);
         } else if (gummyWalking) setGummyWalking(false);
@@ -254,11 +273,11 @@ export function SnowStage() {
     const list: Interactable[] = [];
     if (step === 0) {
       list.push({
-        id: "sled-boat", label: "Ride the sled boat", position: [0, 0, 9], radius: INTERACT_RADIUS,
+        id: "sled-boat", action: "RIDE", label: "Ride to Gummy", position: [0, 0, 9], radius: INTERACT_RADIUS + 2.6,
         onUse: () => {
           advanceTo(1);
-          store.getState().showToast("Wheee. Sled boat through the snow to Gummy's house.");
-          store.getState().goToStage("snow", [0, 1.2, -11.5], 0);
+          store.getState().showToast("There is Gummy the penguin. Follow his tour.");
+          store.getState().goToStage("snow", [0, 1.2, -3.2], 0);
         },
       });
     }
@@ -283,8 +302,8 @@ export function SnowStage() {
       <Ground size={[44, 56]} color="#eef4fa" position={[0, 0, -6]} />
       <SnowyGround />
       <Block size={[2.2, 0.06, 30]} color="#aec6da" position={[0, 0.03, 2]} />
-      <SledBoat position={[0, 0, 9]} />
-      <SignPost position={[3.2, 0, 11]} color="#38618c" />
+      <SledBoat position={[-3.4, 0, 9]} />
+      <SignPost position={[5.5, 0, 13]} color="#38618c" />
       {([[-8, 6], [8, 2], [-10, -4], [10, -8], [-8, -12], [9, -13]] as const).map(([x, z], index) => (
         <PineTree key={index} position={[x, z]} />
       ))}
@@ -292,6 +311,8 @@ export function SnowStage() {
       <GummyHouse />
       <group ref={gummyGroup}>
         <Gummy position={[0, 0, 0]} walking={gummyWalking} />
+        {step <= 1 && <NameLabel position={[0, 2.6, 0]} text="GUMMY" />}
+        {step <= 1 && <Marker position={[0, 0, 0]} color="#2e86ab" />}
       </group>
       {step >= 2 && (
         <>
@@ -299,6 +320,9 @@ export function SnowStage() {
           <IceCreamTruck position={[4.5, 0, -7]} rotationY={0.4} />
         </>
       )}
+      <NameLabel position={[0, 5.6, -14]} text="GUMMY'S HOUSE" />
+      {step === 0 && <Marker position={[0, 0, 9]} color="#2e86ab" />}
+      
       {step === 1 && tourTarget && <Marker position={tourTarget} />}
       {step === 2 && roomTarget && <Marker position={roomTarget} color="#7fd4e8" />}
       {step === 3 && <Marker position={[6.8, 3.2, -22]} color="#57b368" />}

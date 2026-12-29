@@ -137,6 +137,22 @@ export function Hud() {
     store.getState().goToStage(resumeStage, STAGE_SPAWNS[resumeStage]);
   };
 
+  // Chapter entry always starts that chapter from its first step.
+  // Bujji Dec 29: "Why is the penguin not showing me the tour? And I
+  // don't see the clown. Nor the park." Root cause: cards only reset
+  // a finished chapter, so a mid-chapter save landed in the start
+  // stage with a later step and its tour/clown prompts gated off.
+  const startChapter3 = () => {
+    store.getState().patchSave({ ch3Step: 0, ch3Done: false });
+    store.getState().goToStage("snow", STAGE_SPAWNS.snow);
+    store.getState().showToast("Gummy the penguin is at his house. Ride the sled boat to his tour.");
+  };
+  const startChapter4 = () => {
+    store.getState().patchSave({ ch4Step: 0, ch4Done: false, owned: true });
+    store.getState().goToStage("park", STAGE_SPAWNS.park);
+    store.getState().showToast("This is the park. Talk to Mom, play, then watch for the clown.");
+  };
+
   if (stage === "title") {
     return (
       <div style={{
@@ -164,11 +180,19 @@ export function Hud() {
         <button type="button" style={{ ...bigButton, background: "#2e9e5b", fontSize: 22 }} onClick={startWorld}>
           {save.started ? "Continue" : "Go to world"}
         </button>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
+          <button type="button" style={{ ...bigButton, background: "#2e86ab", fontSize: 20, minHeight: 60 }} onClick={startChapter3}>
+            Gummy Penguin Tour
+          </button>
+          <button type="button" style={{ ...bigButton, background: "#c0392b", fontSize: 20, minHeight: 60 }} onClick={startChapter4}>
+            Park Clown
+          </button>
+        </div>
         <button type="button" style={{ ...bigButton, background: "#38618c" }} onClick={() => store.getState().setShowChapters(true)}>
           Chapters
         </button>
         <p style={{ margin: 0, opacity: 0.85, fontSize: 14 }}>
-          Ready. Type your name and go to the world. All chapters open in Chapters. (v{GAME_VERSION} next)
+          Tap Gummy or Park Clown to play. Name is just for you. (v{GAME_VERSION})
         </p>
         {!isStandaloneApp() && (
           <p style={{ margin: 0, opacity: 0.85, fontSize: 14 }}>
@@ -235,7 +259,7 @@ export function Hud() {
       >
         ||
       </button>
-      {objective && (
+      {objective && !showChapters && !paused && (
         <div style={{
           position: "absolute", top: 60, left: "50%", transform: "translateX(-50%)",
           ...pill, maxWidth: "92vw", textAlign: "center", pointerEvents: "none",
@@ -280,7 +304,7 @@ export function Hud() {
           </button>
         </div>
       )}
-      {toast && (
+      {toast && !showChapters && !paused && (
         <div style={{
           position: "absolute", bottom: stage === "home" ? 176 : 150, left: "50%", transform: "translateX(-50%)",
           ...pill, background: "rgba(46,94,52,0.92)", maxWidth: "92vw", textAlign: "center",
@@ -315,6 +339,7 @@ export function Hud() {
         }}>+</div>
       )}
 
+      {!showChapters && !paused && (<>
       <div
         ref={joystickElement}
         role="application"
@@ -384,6 +409,7 @@ export function Hud() {
         </button>
       </div>
 
+      </>)}
       {paused && (
         <Overlay>
           <h2 style={{ margin: 0 }}>Paused</h2>
@@ -421,8 +447,8 @@ function Overlay({ children }: { children: React.ReactNode }) {
     <div style={{
       position: "absolute", inset: 0, display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center", gap: 14, padding: 20,
-      background: "rgba(10,24,38,0.72)", color: "#fff", textAlign: "center",
-      pointerEvents: "auto", zIndex: 8, overflowY: "auto",
+      background: "rgba(10,24,38,0.94)", color: "#fff", textAlign: "center",
+      pointerEvents: "auto", zIndex: 9999, overflowY: "auto",
     }}>
       {children}
     </div>
@@ -432,6 +458,16 @@ function Overlay({ children }: { children: React.ReactNode }) {
 function ChapterSelect({ onClose }: { onClose: () => void }) {
   const save = useGameStore((state) => state.save);
   const store = useGameStore;
+  const startChapter3 = () => {
+    store.getState().patchSave({ ch3Step: 0, ch3Done: false });
+    store.getState().goToStage("snow", STAGE_SPAWNS.snow);
+    store.getState().showToast("Gummy the penguin is at his house. Ride the sled boat to his tour.");
+  };
+  const startChapter4 = () => {
+    store.getState().patchSave({ ch4Step: 0, ch4Done: false, owned: true });
+    store.getState().goToStage("park", STAGE_SPAWNS.park);
+    store.getState().showToast("This is the park. Talk to Mom, play, then watch for the clown.");
+  };
   const card: React.CSSProperties = {
     background: "rgba(255,255,255,0.96)", color: "#173042", borderRadius: 18,
     padding: 14, width: "min(262px, 86vw)", display: "flex", flexDirection: "column", gap: 10,
@@ -461,38 +497,29 @@ function ChapterSelect({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <div style={card}>
-          <strong>Chapter 3</strong>
-          <span>Gummy, the sled boat and the ice cream truck.</span>
+          <strong style={{ fontSize: 21 }}>Chapter 3: Gummy Penguin Tour</strong>
+          <span>See Gummy the penguin. Follow his house tour.</span>
           <button
             type="button"
             style={{ ...bigButton, background: "#2e9e5b" }}
-            onClick={() => {
-              if (save.ch3Done) store.getState().patchSave({ ch3Step: 0, ch3Done: false });
-              store.getState().goToStage("snow", STAGE_SPAWNS.snow);
-            }}
+            onClick={startChapter3}
           >
-            {save.ch3Done ? "Replay" : "Start"}
+            Play Gummy Tour
           </button>
         </div>
         <div style={card}>
-          <strong>Chapter 4: Park Clown</strong>
-          <span>Park, clown house, spaceship, Malta kayak chase.</span>
+          <strong style={{ fontSize: 21 }}>Chapter 4: Park Clown</strong>
+          <span>Go to the park. Play, then see the clown.</span>
           <button
             type="button"
             style={{ ...bigButton, background: "#c0392b" }}
-            onClick={() => {
-              const state = store.getState();
-              // Elephant best friend comes too (free, spray helper).
-              if (save.ch4Done) state.patchSave({ ch4Step: 0, ch4Done: false, owned: true });
-              else state.patchSave({ owned: true });
-              state.goToStage("park", STAGE_SPAWNS.park);
-            }}
+            onClick={startChapter4}
           >
-            {save.ch4Done ? "Replay" : "Start"}
+            Play Park Clown
           </button>
         </div>
       </div>
-      <button type="button" style={{ ...bigButton, background: "#b03a3a" }} onClick={() => store.getState().setConfirmRestart(true)}>
+      <button type="button" style={{ ...bigButton, background: "#5a6b78", fontSize: 13, padding: "8px 16px" }} onClick={() => store.getState().setConfirmRestart(true)}>
         Restart Chapters 1 and 2
       </button>
       <button type="button" style={{ ...bigButton, background: "#38618c" }} onClick={onClose}>

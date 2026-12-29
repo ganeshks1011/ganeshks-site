@@ -14,6 +14,7 @@ export function Interactables({ items }: { items: Interactable[] }) {
   // depending on it re-registers even when `items` is memo-identical;
   // without this the museum exit prompt died after the first catch.
   const spawn = useGameStore((state) => state.spawn);
+  const overlayOpen = useGameStore((state) => state.showChapters || state.paused);
 
   useEffect(() => {
     register(items);
@@ -40,18 +41,18 @@ export function Interactables({ items }: { items: Interactable[] }) {
     }
   });
 
-  if (!nearest) return null;
+  if (!nearest || overlayOpen) return null;
   return (
     <Html
-      position={[nearest.position[0], nearest.position[1] + 2.1, nearest.position[2]]}
+      position={[nearest.position[0], nearest.position[1] + 3.4, nearest.position[2]]}
       center
-      distanceFactor={14}
+      distanceFactor={9} zIndexRange={[10, 0]}
       occlude={false}
       style={{ pointerEvents: "none" }}
     >
       <div style={{
         background: "rgba(16,32,44,0.88)", color: "#fff", padding: "6px 14px",
-        borderRadius: 999, fontSize: 15, fontWeight: 700, whiteSpace: "nowrap",
+        borderRadius: 999, fontSize: 13, fontWeight: 700, whiteSpace: "nowrap",
         fontFamily: "system-ui, sans-serif",
       }}>
         {nearest.label}

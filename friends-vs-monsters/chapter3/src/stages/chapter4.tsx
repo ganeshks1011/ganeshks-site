@@ -20,7 +20,7 @@ import { Trees, WallRun } from "./scenery";
 // them, catch the spaceship key. No jump scare: the clown walks in
 // slowly, in plain sight. Cartoon boom only, nobody gets hurt.
 export const CH4_OBJECTIVES: readonly string[] = [
-  "Talk to Mom.",
+  "Talk to Mom at the park.",
   "Play: slide, then swings.",
   "Wait by the bathroom.",
   "Pick up bomb. Monsters attack!",
@@ -396,8 +396,10 @@ function TextLabel({ position, text, color = "#173042" }: {
   text: string;
   color?: string;
 }) {
+  const overlayOpen = useGameStore((state) => state.showChapters || state.paused);
+  if (overlayOpen) return null;
   return (
-    <Html position={[position[0], position[1], position[2]]} center distanceFactor={16} occlude={false}
+    <Html position={[position[0], position[1], position[2]]} center distanceFactor={9} zIndexRange={[10, 0]} occlude={false}
       style={{ pointerEvents: "none" }}>
       <div style={{
         background: "rgba(255,255,255,0.92)", color, padding: "5px 13px",
@@ -526,6 +528,19 @@ export function ParkStage() {
       <Block size={[1.5, 2.7, 0.16]} color="#38618c" position={[-2.6, 1.35, -18.85]} />
       <Block size={[1.5, 2.7, 0.16]} color="#b03a6e" position={[2.6, 1.35, -18.85]} />
       <Trees spots={[[-11, 4], [11, 2], [-12, -10], [12, -13], [-9, -18], [10, -19]]} />
+      <TextLabel position={[-4.6, 3.4, 3]} text="PARK" color="#1d6b35" />
+      <TextLabel position={[-6, 3.6, -6]} text="SLIDE" color="#8c2b2b" />
+      <TextLabel position={[6, 4.1, -8]} text="SWINGS" color="#24507a" />
+      {/* Clown waits far by the bathroom from the start, in plain
+          sight (Bujji Dec 29: "I don't see the clown"); he only
+          walks in at step 2, slowly, never a jump scare. */}
+      {step < 2 && (
+        <group position={[7.5, 0, -4]} scale={1.9}>
+          <Clown position={[0, 0, 0]} rotationY={0.25} />
+          <TextLabel position={[0, 3.7, 0]} text="CLOWN" color="#8c2b2b" />
+          <Marker position={[0, 0, 0]} color="#e05252" />
+        </group>
+      )}
       {/* Mom and Dad: gate first, then into the bathroom */}
       {!parentsAtBathroom && (
         <>

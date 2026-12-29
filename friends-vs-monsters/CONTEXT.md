@@ -187,3 +187,16 @@ zero refills, nobody sent back; no jump scare. Same big button:
 tap uses, hold sprays. Regression tests/chapter4-e2e.mjs now checks
 attack hit heart loss, spray stun, guard attack, kayak stun+timer,
 full completion, zero errors.
+
+Entry fix (Bujji Dec 29, 2026, refactor v12): "Why is the penguin
+not showing me the tour? And I don't see the clown. Nor the park."
+Root cause: chapter cards only reset a finished chapter, so a
+mid-chapter save entered the start stage with a later step and the
+tour/clown prompts gated off; spawns also sat far from first targets.
+Fix: title has direct "Gummy Penguin Tour" / "Park Clown Park"
+buttons, cards named "Chapter 3: Gummy Penguin Tour" / "Play Park
+Clown", starting a chapter always resets its step to 0, spawns face
+the sled boat (RIDE ready) and Mom at the park (TALK ready),
+GUMMY'S HOUSE / GUMMY / PARK / SLIDE / SWINGS / CLOWN labels, clown
+visible far by the bathroom from park start (walks in step 2 only).
+Regression tests/entry-v12-e2e.mjs fresh + mid-chapter old save.
