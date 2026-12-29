@@ -71,12 +71,20 @@ export class Obstacles {
   // (Ganesh, 2026-12-28). Photo sprite, gentle bob and pulse.
   private buildPearl(): THREE.Group {
     const group = new THREE.Group();
+    const halo = new THREE.Mesh(
+      new THREE.CircleGeometry(34, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0xffcd5c, transparent: true, opacity: 0.26, depthWrite: false,
+      }),
+    );
+    halo.renderOrder = 8;
+    group.add(halo);
     for (const food of FOODS) {
       const tex = new THREE.TextureLoader().load(food);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
       const sprite = new THREE.Mesh(
-        new THREE.PlaneGeometry(50, 36),
+        new THREE.PlaneGeometry(58, 42),
         new THREE.MeshBasicMaterial({
           map: tex, transparent: true, depthWrite: false,
         }),
@@ -85,7 +93,7 @@ export class Obstacles {
       sprite.visible = false;
       group.add(sprite);
     }
-    (group.children[0] as THREE.Mesh).visible = true;
+    (group.children[1] as THREE.Mesh).visible = true;
     return group;
   }
 
@@ -369,7 +377,7 @@ export class Obstacles {
         const gem = gemPosition(gate, layout);
         slot.pearl.visible = true;
         slot.pearl.children.forEach((child, i) => {
-          child.visible = i === gate.spec.number % FOODS.length;
+          child.visible = i === 0 || i - 1 === gate.spec.number % FOODS.length;
         });
         slot.pearl.position.set(
           gem.x,

@@ -60,12 +60,12 @@ export class HudView extends CanvasViewBase<HudProps> {
     const { layout, snapshot } = props;
     {
       // Glass score capsule: big number, gate chip inside.
-      const scoreSize = Math.min(58, layout.w * 0.15);
+      const scoreSize = Math.min(30, layout.w * 0.08);
       ctx.font = font("900", scoreSize);
       const scoreText = String(snapshot.score);
-      const capsuleW = Math.max(132, ctx.measureText(scoreText).width + 64);
+      const capsuleW = Math.max(88, ctx.measureText(scoreText).width + 40);
       const capsuleX = layout.w / 2 - capsuleW / 2;
-      glassPanel(ctx, capsuleX, top, capsuleW, 78, 24);
+      glassPanel(ctx, capsuleX, top, capsuleW, 54, 18);
       ctx.save();
       ctx.shadowColor = "rgba(0, 40, 60, 0.55)";
       ctx.shadowBlur = 6;
@@ -78,12 +78,12 @@ export class HudView extends CanvasViewBase<HudProps> {
       }
       const pulseAge = snapshot.time - this.scorePulseAt;
       const pulse = pulseAge < 0.28 ? 1 + 0.22 * (1 - pulseAge / 0.28) : 1;
-      ctx.translate(layout.w / 2, top + 38);
+      ctx.translate(layout.w / 2, top + 24);
       ctx.scale(pulse, pulse);
-      ctx.fillText(scoreText, 0, 18);
+      ctx.fillText(scoreText, 0, 11);
       ctx.restore();
 
-      ctx.font = font("800", 12);
+      ctx.font = font("800", 10);
       let line = `GATE ${snapshot.currentGate}`;
       if (snapshot.beatTarget !== null) {
         line += snapshot.targetBeaten
@@ -91,7 +91,7 @@ export class HudView extends CanvasViewBase<HudProps> {
           : `  ·  BEAT ${snapshot.beatTarget}`;
       }
       ctx.fillStyle = "rgba(255,255,255,0.92)";
-      ctx.fillText(line, layout.w / 2, top + 68);
+      ctx.fillText(line, layout.w / 2, top + 46);
     }
   }
 
@@ -101,7 +101,7 @@ export class HudView extends CanvasViewBase<HudProps> {
     top: number,
     muted: boolean,
   ): void {
-    const size = 40;
+    const size = 44;
     const x = layout.w - size - 12;
     const y = layout.h - size - 34;
     void top;
