@@ -349,3 +349,13 @@ Slow-dial package (hold 0.35+0.45lift, swell 1.6/1.3) sim:
 decent gates 21 -> 14, fat% up. Rejected with evidence.
 Round 12 build (d20261229-14): on-fish fit ring (clearance
 colour around the koi), stronger gap light channel.
+
+Round 13 council (on d20261229-14): UI 7.1, PHYSICS 6.0,
+GAMEPLAY 6.5 medians. Scores have plateaued/declined across
+rounds 8-13 (best medians UI 7.8 / PHYSICS 7.6 / GAMEPLAY 7.6
+at round 6) despite fit rings, previews, buoyancy variants
+sim-rejected, and economy changes. Stills-only judging caps
+physics; gate legibility in the dot medium is the ceiling.
+Round 13 build (d20261229-15): competing gate-centre ring
+deleted (on-fish fit ring + preview remain), gate pads darker
+silhouette than decorative pads.
