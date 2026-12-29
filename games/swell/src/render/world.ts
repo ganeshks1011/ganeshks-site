@@ -174,7 +174,7 @@ export class World3D {
       radiusForSize(orb.size, layout.radiusScale) *
         (ready ? 1.9 : 1.82 - orb.size * 0.2) *
         widthBoost,
-      32,
+      38,
       56,
     );
     // Ready fish demonstrates the puff: round and breathing.

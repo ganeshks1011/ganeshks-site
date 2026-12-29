@@ -245,6 +245,14 @@ export class Puffer3D {
       const box = new THREE.Box3().setFromObject(obj);
       const center = box.getCenter(new THREE.Vector3());
       obj.position.set(-center.x, -center.y, -center.z);
+      obj.traverse((node) => {
+        const mesh = node as THREE.Mesh;
+        const mat = mesh.material as THREE.MeshStandardMaterial | undefined;
+        if (mat && "color" in mat) {
+          mat.color.multiply(new THREE.Color(0xd9c4a3));
+          mat.roughness = Math.min(1, (mat.roughness ?? 0.6) + 0.15);
+        }
+      });
       const wrap = new THREE.Group();
       wrap.add(obj);
       this.sculpted = wrap;
