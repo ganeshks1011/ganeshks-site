@@ -96,7 +96,7 @@ export class World3D {
     this.sun.shadow.bias = -0.0006;
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
-    const fill = new THREE.DirectionalLight(0x6fd8e8, 0.55);
+    const fill = new THREE.DirectionalLight(0x6fd8e8, 1.15);
     fill.position.set(-300, 200, 600);
     this.scene.add(fill);
 

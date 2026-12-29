@@ -307,7 +307,7 @@ export class Environment {
         new THREE.PlaneGeometry(132, 99),
         new THREE.MeshBasicMaterial({
           map: coralPhotoTexture(),
-          color: 0x5f7268,
+          color: 0x4e6058,
           transparent: true, depthWrite: false, fog: false,
         }),
       );

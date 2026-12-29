@@ -32,9 +32,10 @@ function finGeometry(length: number, height: number): THREE.BufferGeometry {
   // Fan fin in the XY plane, root at origin, tip toward -X.
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
-  shape.quadraticCurveTo(-length * 0.7, height, -length, height * 0.78);
-  shape.quadraticCurveTo(-length * 0.8, 0, -length, -height * 0.78);
-  shape.quadraticCurveTo(-length * 0.7, -height, 0, 0);
+  shape.quadraticCurveTo(-length * 0.65, height, -length, height * 0.92);
+  shape.quadraticCurveTo(-length * 0.78, height * 0.3, -length * 0.72, 0);
+  shape.quadraticCurveTo(-length * 0.78, -height * 0.3, -length, -height * 0.92);
+  shape.quadraticCurveTo(-length * 0.65, -height, 0, 0);
   return new THREE.ShapeGeometry(shape, 8);
 }
 
