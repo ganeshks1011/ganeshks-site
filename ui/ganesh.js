@@ -191,11 +191,11 @@
         entry.target.classList.add("is-in");
         observer.unobserve(entry.target);
       });
-    }, { threshold: .1, rootMargin: "0px 0px -6% 0px" });
+    }, { threshold: .1, rootMargin: "0px 0px 12% 0px" });
     revealEls.forEach(function (el, i) {
       if (el.getBoundingClientRect().top < innerHeight * .92) return;
       el.classList.add("g-reveal");
-      el.style.setProperty("--g-reveal-delay", Math.min(i % 6, 5) * 60 + "ms");
+      el.style.setProperty("--g-reveal-delay", Math.min(i % 4, 3) * 40 + "ms");
       observer.observe(el);
     });
   }

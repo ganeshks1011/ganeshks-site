@@ -1,5 +1,5 @@
 /* ganesh.css — shared UI library for ganeshks.com
-   Version 1.3.0 · 2026-12-28
+   Version 1.4.0 · 2026-12-28
    Bootstrap-like, sized for a static site: one link tag, plain
    g- classes, design tokens, themes via [data-theme] on <html>.
    Layers: tokens -> base -> components -> utilities. Page CSS
@@ -2403,4 +2403,140 @@
       grid-template-columns: minmax(0,552px) minmax(0,1fr); gap: 32px;
     }
   }
+}
+
+/* uniform square thumbnails + mobile repair (v1.4.0).
+   One thumb system for comic/dark: every thumbnail is square and
+   the same size at a given width - one grid, 2 columns on mobile,
+   4 on desktop, thumb = column width. Feature, pair, row and mini
+   thumbs all join the grid. Comic strip panels are content, not
+   thumbnails, and keep their natural shape. */
+@layer components {
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  :is(.g-card-grid,.g-minis,.g-rows:has(.g-thumb-row)) {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 28px 16px; margin-top: 20px;
+  }
+  /* every thumb: square, column width, art constrained inside */
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  :is(.g-thumb-square,.g-thumb-feature,.g-thumb-banner,.g-thumb-row,.g-mini-art) {
+    position: relative; width: 100%; height: auto; aspect-ratio: 1/1;
+    flex: none; min-width: 0; overflow: hidden;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-thumb img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: center;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-thumb-contain { background: var(--g-plate); }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-thumb-contain img { object-fit: contain; }
+  /* comic minis: square mat, scene intact inside */
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-mini-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-mini-title { min-height: 0; font-size: 15px; padding-top: 10px; }
+
+  /* cards in the uniform grid */
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-card-grid > :is(.g-card,.g-game-card) {
+    display: flex; flex-direction: column; min-width: 0;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-card-copy { display: flex; flex-direction: column; flex: 1; padding-top: 12px; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-card-copy .g-kicker { margin-bottom: 4px; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-card-title { font-size: 16px; line-height: 1.25; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-card-copy .g-link { margin-top: auto; padding-top: 6px; min-height: 32px; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-card b { min-height: 0; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-card small { min-height: 0; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-card .g-play { margin-top: auto; padding-top: 8px; }
+  /* SWELL is a normal card now, CTA tile is thumb-sized */
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-card-wide { grid-column: auto; flex-direction: column; gap: 0; align-items: stretch; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-card-wide .g-game-card-copy { padding-top: 12px; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-cta {
+    aspect-ratio: 1/1; width: 100%; min-height: 0; align-self: start;
+    align-items: flex-start; text-align: left; justify-content: center;
+  }
+
+  /* thumb rows become grid cards (bio text rows untouched) */
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-rows:has(.g-thumb-row) .g-row {
+    display: flex; flex-direction: column; align-items: stretch;
+    gap: 0; min-height: 0; padding: 0; border-bottom: 0; min-width: 0;
+  }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-rows:has(.g-thumb-row) .g-row-copy { padding-top: 12px; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-rows:has(.g-thumb-row) .g-arrow { display: none; }
+
+  /* mobile repair: reveal never blanks content on a fast scroll */
+  .g-reveal { opacity: .25; transform: translateY(10px); }
+  .g-reveal.is-in { transition-duration: .35s; }
+
+  @media (min-width: 1024px) {
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    :is(.g-card-grid,.g-minis,.g-rows:has(.g-thumb-row)) {
+      grid-template-columns: repeat(4, 1fr); gap: 40px 24px; margin-top: 24px;
+    }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-card-title { font-size: 18px; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-mini-title { font-size: 16px; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-rows:has(.g-thumb-row) .g-row b { font-size: 17px; }
+  }
+}
+@layer components {
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-card-wide .g-thumb-square { aspect-ratio: 1/1; flex: none; }
+}
+
+/* reviewer round: CTA fills row, copy aligns, hero tighter */
+@layer components {
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-cta { aspect-ratio: auto; align-self: stretch; height: 100%; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-card-copy .g-kicker { min-height: 2.6em; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-card-title { min-height: 2.5em; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-card b { min-height: 2.5em; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-card small { min-height: 2.9em; }
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  #projects .g-card-title { font-size: 18px; }
+  @media (max-width: 700px) {
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-hero { padding-top: 16px; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-hero-figure { width: 56px; height: 56px; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-hero-figure svg { height: 80px; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-hero-head { gap: 12px; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-hero .g-lede { margin: 14px 0; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-section { padding-top: 36px; }
+  }
+  @media (min-width: 1024px) {
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    #projects .g-card-title { font-size: 20px; }
+    :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+    .g-card-copy .g-kicker { min-height: 1.3em; }
+  }
+}
+@layer components {
+  :root:is(:not([data-theme]),[data-theme="comic"],[data-theme="dark"])
+  .g-game-cta { justify-content: center; }
 }
