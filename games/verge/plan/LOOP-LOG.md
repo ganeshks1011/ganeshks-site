@@ -262,3 +262,14 @@ frame, judge P0 crop), pause opacity 1.0 + shadow, bear fur
 lifted black-on-black. Rejected: scooter cream recolor
 (teal Vespa is Ganesh-approved identity), mastery scoring
 change (economy is Ganesh's call), camera shift (anchored).
+
+## v33 TRELLIS/Hunyuan hero trial, rejected (2026-12-29)
+- TRELLIS MIT textured GLB 2.3MB/44,820 tris optimized
+  416KB/23,858 tris; Hunyuan shape-only 8.96MB/497,618
+  tris optimized 249KB, black silhouette recolor.
+- Council three-way: v32 5.5 realism/6.5 overall, TRELLIS
+  4.5/5.0, Hunyuan 2.0/2.5. Skeptic picked TRELLIS after
+  fixes; fixes applied (scarf ribbon removed, wider model,
+  fur lift) re-judge TRELLIS 5.7/5.9 still below v32
+  overall. Keep v32 live, trial reverted.
+  Evidence ~/workspace/verge-review/v33/three-way.jpg

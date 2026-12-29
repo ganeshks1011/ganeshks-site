@@ -81,3 +81,16 @@ https://mint.gg/free-3d-models/mint-green-retro-scooter
 webp 384 + simplify 0.12 to 172,144 B hero-scooter.glb.
 No credit line needed (CC0). Teddy scaled 0.34/0.38 ->
 0.46/0.52 dominant over scooter.
+
+## v33 TRELLIS Cookie hero trial, NOT shipped (2026-12-29)
+TRELLIS (Microsoft, MIT) image-to-3D via free Hugging Face
+Space, HF account codevu, from straight-facing Cookie
+reference. Raw GLB 2,297,960 B, single mesh 44,820 tris,
+one PNG texture. Optimized gltf-transform quantize + webp
+384 + simplify 0.15/error 0.002 to 415,820 B (trial asset, reverted),
+23,858 tris. MIT weights, commercial use unrestricted.
+Hunyuan3D also tried: Tencent Community License (regional
+EU/UK/Korea restrictions, MAU caps), shape-only white mesh
+8,956,152 B / 497,618 tris, optimized 248,630 B; position
+recolor rendered black silhouette (no normals/texture),
+rejected. Not shipped, licence risk avoided.
