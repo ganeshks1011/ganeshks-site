@@ -2,7 +2,7 @@
 // file only. Values are the original single-file game's,
 // preserved exactly by the 2026-12-28 refactor (including the
 // Dec 23 retune: gentle first gates, mastery ramp later).
-export const BUILD_TAG = "s20261228-29";
+export const BUILD_TAG = "s20261228-30";
 
 export const TUNING = {
   // Orb size (radius in px at scale 1)
@@ -27,8 +27,8 @@ export const TUNING = {
   speedGrowthEarly: 1.04, // +4% per gate, gates 6 to 15
   speedGrowthLate: 1.015, // +1.5% per gate after 15
   speedFactorCap: 2.1,
-  intervalStart: 1.45, // seconds between gates, early
-  intervalEnd: 0.98, // seconds between gates, late
+  intervalStart: 2.1, // seconds between gates, early
+  intervalEnd: 1.45, // seconds between gates, late
   gateWidth: 56,
 
   // Scoring
