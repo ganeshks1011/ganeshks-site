@@ -263,3 +263,18 @@ game-over grammar + graze in breakdown, decorative pads rimless,
 tail cream, sparkles white/turquoise only, amber softer.
 Bot: naive 17.1s/19, decent 47s/132, fat 44.7s/169 (+28%),
 perfect 71.8s/138.
+
+Round 4 council (on d20261229-5): UI 7.4, PHYSICS 7.4,
+GAMEPLAY 7.3. Biggest levers named: solid veined pads over
+darkened background, swell-as-state buoyancy, authored
+slim/fat rhythm phrases. Capture artifacts (dying-state HUD
+off) hurt scores; capture now stages alive swollen/playing.
+Round 4 build (d20261229-6): buoyancy floor 0.45/residual 0.3
+(swell-only buoyancy sim-tested and rejected: fat cannot sink,
+fat bot died 6s), terminals rise 360+70 / sink 440-70, swell
+3.0/2.4, fat ladder 5-10, solid bright pad fill with dark veins
+and dark rim (lip edge pale), fish 138/122 long 30->66 wide,
+dorsal stripe thinned, HUD top scrim, pointerId tracking,
+graze lip-pads only.
+Bot: naive 20.5s/29, decent 42.2s/125, fat 47.1s/176,
+perfect 71.8s/147.

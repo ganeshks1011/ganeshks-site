@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07382a">
 <meta name="description" content="DAPPLE. A koi in a halftone pond. Hold to swell. Release to sink.">
-<meta name="dapple-build" content="d20261229-5">
+<meta name="dapple-build" content="d20261229-6">
 <meta property="og:title" content="DAPPLE: hold to swell, release to sink">
 <meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores more. Fat koi pops.">
 <meta property="og:type" content="website">
@@ -25,7 +25,7 @@
          color:#f3ead3; font-variant-numeric:proportional-nums;
          touch-action:none; user-select:none; -webkit-user-select:none; overscroll-behavior:none; }
   #pond { position:fixed; inset:0; display:block; }
-  .hud { position:fixed; left:0; right:0; top:0; z-index:3; pointer-events:none;
+   .hud { background:linear-gradient(to bottom, rgba(2,14,10,.55), rgba(2,14,10,0)); position:fixed; left:0; right:0; top:0; z-index:3; pointer-events:none;
          padding:calc(env(safe-area-inset-top, 0px) + 14px) 18px 0;
          display:flex; align-items:flex-start; justify-content:space-between; }
   .brand { font-size:13px; font-weight:400; letter-spacing:.34em; text-shadow:0 1px 8px rgba(0,0,0,.65); }
@@ -105,7 +105,7 @@
 <div class="panel" id="intro">
   <h1>DAPPLE</h1>
   <p>Hold to swell. Release to sink.</p>
-  <p class="sub">Slim 2 · fat 6 to 12. Tap to start.</p>
+  <p class="sub">Fatter through a gate scores more. Tap to start.</p>
   
 </div>
 
@@ -128,15 +128,15 @@
    painted into the scene, so they glow through the dots; only the
    small best pill, x2 badge and panels stay crisp on top. */
 
-const BUILD = "d20261229-5";
+const BUILD = "d20261229-6";
 const BEST_KEY = "dapple.best";
 const LEGACY_BEST_KEY = "swell-v2.best"; // pre-rename save, migrated on load
 const CELL_PX = 5;               // dot grid pitch, CSS px
 const MAX_COLS = 220;
 const GRAVITY = 1050;            // px/s^2 pulling down
 const THRUST = 2600;             // buoyancy at full swell; coupled below
-const SWELL_UP = 2.8;            // swell 0..1 per second while holding
-const SWELL_DOWN = 2.6;          // deflate per second released
+const SWELL_UP = 3.0;            // swell 0..1 per second while holding
+const SWELL_DOWN = 2.4;          // deflate per second released
 const FAT_AT = 0.62;             // swell level that scores fat points
 const BASE_SPEED = 152;          // pond scroll px/s
 const SPEED_PER_GATE = 4.5;
@@ -220,8 +220,8 @@ function resize() {
 addEventListener("resize", resize);
 
 function playerRadius() { return lerp(14, 24, player.swell); } // hit radius; visual belly is wider
-function playerLength() { return lerp(116, 104, player.swell); }
-function playerWidth() { return lerp(24, 60, player.swell); }
+function playerLength() { return lerp(138, 122, player.swell); }
+function playerWidth() { return lerp(30, 66, player.swell); }
 function scrollSpeed() {
   if (gatesPassed < 3) return W > 700 ? 188 : 152;      // gentle head
   const base = W > 700 ? 196 : BASE_SPEED;
@@ -335,7 +335,7 @@ function syncHud() {
   bestEl.textContent = best;
   const isFat = state === "playing" && player.swell >= FAT_AT;
   fatEl.classList.toggle("hidden", !isFat);
-  if (isFat) fatEl.textContent = "fat x" + Math.min(12, 6 + fatStreak);
+  if (isFat) fatEl.textContent = "fat x" + Math.min(10, 5 + fatStreak);
   swellBarEl.classList.toggle("hidden", state !== "playing");
   swellFillEl.style.width = Math.round(player.swell * 100) + "%";
   hudEl.classList.toggle("off", state !== "playing");
@@ -351,9 +351,18 @@ function press() {
   holding = true;
 }
 function release() { holding = false; }
-addEventListener("pointerdown", e => { e.preventDefault(); press(); }, { passive: false });
-addEventListener("pointerup", release);
-addEventListener("pointercancel", release);
+let activePointer = null;
+addEventListener("pointerdown", e => {
+  e.preventDefault();
+  if (activePointer !== null) return;
+  activePointer = e.pointerId; press();
+}, { passive: false });
+function endPointer(e) {
+  if (e.pointerId !== activePointer) return;
+  activePointer = null; release();
+}
+addEventListener("pointerup", endPointer);
+addEventListener("pointercancel", endPointer);
 addEventListener("blur", release);
 document.addEventListener("visibilitychange", () => { if (document.hidden) release(); });
 addEventListener("keydown", e => {
@@ -407,12 +416,12 @@ function update(dt) {
     // Buoyancy is coupled to swell: a fat koi floats, a slim koi
     // sinks. The 0.5 floor keeps the first press snappy; residual
     // buoyancy while deflating means fat buys control, not just tax.
-    const lift = Math.pow(player.swell, 1.15);
-    const buoyancy = holding ? 0.58 + 0.42 * lift : 0.44 * lift;
+    const lift = Math.pow(player.swell, 0.9);
+    const buoyancy = holding ? 0.45 + 0.55 * lift : 0.3 * lift;
     player.vy += (GRAVITY - THRUST * buoyancy) * dt;
     player.vy *= Math.exp(-(2.3 + 0.9 * player.swell) * dt); // fat = draggy/stable
-    player.vy = clamp(player.vy, -(310 + 80 * player.swell),
-                      480 - 100 * player.swell);
+    player.vy = clamp(player.vy, -(360 + 70 * player.swell),
+                      440 - 70 * player.swell);
     player.y += player.vy * dt;
     // Soft surface and pond floor: brush and slow, never invisible death.
     const r = playerRadius();
@@ -470,7 +479,7 @@ function checkGatesAndCollision() {
       let pts;
       if (player.swell >= FAT_AT) {
         fatStreak++; fatGates++;
-        pts = Math.min(12, 5 + fatStreak);  // 6..12 ladder
+        pts = Math.min(10, 4 + fatStreak);  // 5..10 ladder
       } else { fatStreak = 0; pts = 2; }
       score += pts;
       floater(player.x + 30, player.y - 44, "+" + pts);
@@ -497,7 +506,7 @@ function checkGatesAndCollision() {
         return gameOver();
       }
       // Graze: skim a pad edge, once per gate, +1 and a tick.
-      if (!g.grazed && g.x > player.x - 60 && g.x < player.x + 30 &&
+      if (!g.grazed && p.lip && g.x > player.x - 60 && g.x < player.x + 30 &&
           d2 < (hit + 15) * (hit + 15)) {
         g.grazed = true; grazeCount++; score += 1;
         floater(player.x + 24, player.y - 58, "+1");
@@ -808,10 +817,10 @@ function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
     g.beginPath(); g.ellipse(s.x, s.y, s.w * 1.18, s.w, 0, 0, 6.29); g.fill();
   }
   // Bright back stripe catches the light.
-  g.fillStyle = alpha < 1 ? "rgba(252,248,214,0.55)" : "rgba(255,248,224,0.55)";
+  g.fillStyle = alpha < 1 ? "rgba(252,248,214,0.3)" : "rgba(255,248,224,0.32)";
   for (let i = 4; i < segs; i++) {
     const s = spine[i];
-    g.beginPath(); g.ellipse(s.x, s.y - s.w * 0.34, s.w * 0.62, s.w * 0.3, 0, 0, 6.29); g.fill();
+    g.beginPath(); g.ellipse(s.x, s.y - s.w * 0.42, s.w * 0.55, s.w * 0.18, 0, 0, 6.29); g.fill();
   }
   if (alpha >= 1) {
     const head = spine[segs - 1];
@@ -852,7 +861,7 @@ function paintPadShadow(g, x, y, r) {
   g.beginPath(); g.ellipse(x + 6, y + 10, r, r * 0.94, 0, 0, 6.29); g.fill();
 }
 function paintPad(g, x, y, r, rot, shade, lotus, lip, dim) {
-  const base = dim ? "#1e5c2a" : shade > 0.66 ? "#2c7231" : shade > 0.33 ? "#25652c" : "#1d5727";
+  const base = dim ? "#2e6b34" : shade > 0.66 ? "#4da344" : shade > 0.33 ? "#43963c" : "#388435";
   g.fillStyle = base;
   g.beginPath();
   const notch = 0.42;
@@ -872,11 +881,11 @@ function paintPad(g, x, y, r, rot, shade, lotus, lip, dim) {
   // so the collision boundary is unmistakable.
   g.strokeStyle = "#06301f"; g.lineWidth = 7;
   g.beginPath(); g.arc(x, y, r - 1, rot + notch, rot + 6.283 - notch); g.stroke();
-  g.strokeStyle = dim ? "rgba(150,205,115,0.12)" : lip ? "rgba(205,242,160,0.9)" : "rgba(150,205,115,0.3)";
+  g.strokeStyle = dim ? "rgba(150,205,115,0.1)" : lip ? "rgba(220,250,175,0.95)" : "rgba(28,92,40,0.55)";
   g.lineWidth = lip ? 7 : 4;
   g.beginPath(); g.arc(x, y, r - 2, rot + notch, rot + 6.283 - notch); g.stroke();
   // Radial veins.
-  g.strokeStyle = dim ? "rgba(195,235,140,0.28)" : "rgba(205,240,150,0.34)"; g.lineWidth = 5;
+  g.strokeStyle = dim ? "rgba(20,70,30,0.35)" : "rgba(24,84,34,0.45)"; g.lineWidth = 5;
   for (let i = 0; i < 7; i++) {
     const a = rot + notch + (i / 6) * (6.283 - notch * 2);
     g.beginPath(); g.moveTo(x, y);
@@ -983,7 +992,7 @@ function dotStyle(r, gg, b) {
   let s = styleCache.get(key);
   if (!s) {
     const avg = (qr + qg + qb) / 3, boost = 1.34;
-    const deepen = avg < 56 ? 0.82 : 1;   // keep dark dots deep
+    const deepen = avg < 70 ? 0.78 : 1;   // keep dark dots deep
     const br = clamp(Math.round((avg + (qr - avg) * boost) * deepen), 0, 255);
     const bg = clamp(Math.round((avg + (qg - avg) * boost) * deepen), 0, 255);
     const bb = clamp(Math.round((avg + (qb - avg) * boost) * deepen), 0, 255);
@@ -1053,6 +1062,7 @@ window.__dapple = {
   get fatStreak() { return fatStreak; },
   get nextGate() { const g = gates.find(g => g.x > player.x - 60); return g ? { x: g.x, gapY: g.gapY, foodY: g.foodY } : null; },
   press, release,
+  stageShot(yFrac, swell) { gates = []; player.y = H * yFrac; player.vy = 0; player.swell = swell; },
   forceGateAtPlayer() { // place a centred gate just ahead, food included
     const g = makeGate(player.x + 190);
     g.gapY = player.y; g.pads = [];
