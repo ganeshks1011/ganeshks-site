@@ -3,20 +3,22 @@
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
+import type { Point } from "../geometry";
+type GardenBounds = ReturnType<BloomContext["gardenBounds"]>;
 import { cellPoly as cellPoly__raw, cellCentre as cellCentre__raw } from "../index";
-const cellPoly: any = cellPoly__raw;
-const cellCentre: any = cellCentre__raw;
+const cellPoly: typeof import("../index").cellPoly = cellPoly__raw;
+const cellCentre: typeof import("../index").cellCentre = cellCentre__raw;
 import { EXPANSION as EXPANSION__raw } from "../state/land";
 import { sakuraPlacement } from "../systems";
-const EXPANSION: any = EXPANSION__raw;
+const EXPANSION: typeof import("../state/land").EXPANSION = EXPANSION__raw;
 
 export function registerCamera(ctx: BloomContext): void {
-ctx.computeFrontierCell = function computeFrontierCell(){const owned: any=new Set(ctx.S.cells.map((c?: any)=>c.col+','+c.row));
+ctx.computeFrontierCell = function computeFrontierCell(){const owned=new Set(ctx.S.cells.map((c)=>c.col+','+c.row));
  // Edge-adjacent only: the ghost diamond must share an edge with the
  // garden, never hang off a corner (expansion order alone picks the
  // diagonal band cell first).
- const adjacent=(f?: any)=>[[1,0],[-1,0],[0,1],[0,-1]]
-  .some(([dc,dr]: any)=>owned.has((f[0]+dc)+','+(f[1]+dr)));
+ const adjacent=(f: [number, number])=>[[1,0],[-1,0],[0,1],[0,-1]]
+  .some(([dc,dr])=>owned.has((f[0]+dc)+','+(f[1]+dr)));
  for(const f of EXPANSION)
   if(!owned.has(f[0]+','+f[1])&&adjacent(f))return{col:f[0],row:f[1]};
  for(const f of EXPANSION)if(!owned.has(f[0]+','+f[1]))return{col:f[0],row:f[1]};
@@ -28,16 +30,16 @@ ctx.layoutCache = function layoutCache(){
     ctx._layoutCache.digN===digN)
   return ctx._layoutCache;
  const frontier=ctx.computeFrontierCell();
- let pts: any=[];ctx.S.cells.forEach((c?: any)=>pts.push(...cellPoly(c.col,c.row)));
+ let pts: Point[]=[];ctx.S.cells.forEach((c)=>pts.push(...cellPoly(c.col,c.row)));
  pts.push(...cellPoly(frontier.col,frontier.row));
- const xs=pts.map((p?: any)=>p[0]),ys=pts.map((p?: any)=>p[1]);
- const bounds: any={minX:Math.min(...xs),maxX:Math.max(...xs),
+ const xs=pts.map((p)=>p[0]),ys=pts.map((p)=>p[1]);
+ const bounds: GardenBounds={minX:Math.min(...xs),maxX:Math.max(...xs),
   minY:Math.min(...ys),maxY:Math.max(...ys)};
  const cx=(bounds.minX+bounds.maxX)/2,fp=cellCentre(frontier);
  // Front edge on the grass, opposite the BUY sign: never inside the plots,
  // never behind crops. Board top sits below the front plot tips.
  const side=fp[0]<=cx?1:-1;
- const nameSign: any=[cx+side*Math.max(118,(bounds.maxX-bounds.minX)*.30),
+ const nameSign: Point=[cx+side*Math.max(118,(bounds.maxX-bounds.minX)*.30),
   bounds.maxY+58];
  ctx._layoutCache={cells:ctx.S.cells,n:ctx.S.cells.length,gid:ctx.activeGardenId,digN,bounds,
   frontier,frontierPos:fp,nameSign,decor:ctx.computeDecor(bounds)};
@@ -45,8 +47,8 @@ ctx.layoutCache = function layoutCache(){
 ctx.gardenBounds = function gardenBounds(){return ctx.layoutCache().bounds};
 ctx.frontierCell = function frontierCell(){return ctx.layoutCache().frontier};
 ctx.frontierPos = function frontierPos(){return ctx.layoutCache().frontierPos};
-ctx.toScreen = function toScreen(x?: any,y?: any){return[(x-ctx.S.cam.x)*ctx.S.cam.z+ctx.VW/2,(y-ctx.S.cam.y)*ctx.S.cam.z+ctx.VH*.52]};
-ctx.toWorld = function toWorld(sx?: any,sy?: any){return[(sx-ctx.VW/2)/ctx.S.cam.z+ctx.S.cam.x,(sy-ctx.VH*.52)/ctx.S.cam.z+ctx.S.cam.y]};
+ctx.toScreen = function toScreen(x: number,y: number){return[(x-ctx.S.cam.x)*ctx.S.cam.z+ctx.VW/2,(y-ctx.S.cam.y)*ctx.S.cam.z+ctx.VH*.52]};
+ctx.toWorld = function toWorld(sx: number,sy: number){return[(sx-ctx.VW/2)/ctx.S.cam.z+ctx.S.cam.x,(sy-ctx.VH*.52)/ctx.S.cam.z+ctx.S.cam.y]};
 ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  const early=ctx.S.cells.length<=18;
  // content: crop/decor tops to the front-edge name + BUY signs, so home
@@ -70,14 +72,14 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  const z=Math.min(zCap,Math.max(fitZ,zFloor));
  return{cx,contentCy,band,fitZ,z}};
 ctx.minZoom = function minZoom(){return ctx.frameMetrics().fitZ*.55};
-ctx.clampZoom = function clampZoom(z?: any){return Math.max(ctx.minZoom(),Math.min(ctx.MAX_ZOOM,z))};
-ctx.safeInset = function safeInset(name?: any){try{return parseFloat(
- getComputedStyle(document.documentElement).getPropertyValue(name))||0}catch(e: any){return 0}};
+ctx.clampZoom = function clampZoom(z: number){return Math.max(ctx.minZoom(),Math.min(ctx.MAX_ZOOM,z))};
+ctx.safeInset = function safeInset(name: string){try{return parseFloat(
+ getComputedStyle(document.documentElement).getPropertyValue(name))||0}catch(e){return 0}};
 ctx.safeBand = function safeBand(){if(ctx.safeBandCache)return ctx.safeBandCache;
  const top=164+ctx.safeInset('--safe-top');
  const bottom=ctx.VH-80-ctx.safeInset('--safe-bottom');
  return ctx.safeBandCache={top,bottom,height:Math.max(220,bottom-top),center:(top+bottom)/2}};
-ctx.frameGarden = function frameGarden(animate?: any){const m=ctx.frameMetrics();
+ctx.frameGarden = function frameGarden(animate?: boolean){const m=ctx.frameMetrics();
  const cy=m.contentCy-(m.band.center-ctx.VH*.52)/m.z;
  ctx.camTarget={x:m.cx,y:cy,z:m.z};ctx.homeCam={x:m.cx,y:cy,z:m.z};
  if(!animate||ctx.reduced){ctx.S.cam={...ctx.camTarget};ctx.camTarget=null}};

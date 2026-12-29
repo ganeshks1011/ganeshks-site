@@ -4,15 +4,17 @@
 // Legacy values are explicitly `any` at this boundary until each
 // feature's types are tightened; no implicit any anywhere. Tightened
 // features (characters/animalController, app/viewport, app/hashLinks,
-// app/pixiBoot, ui/seedIcons, pwa/retention, ui/orderDaily)
-// declare exact signatures.
+// app/pixiBoot, ui/seedIcons, pwa/retention, ui/orderDaily,
+// garden/camera, systems/ambient) declare exact signatures.
 
 import type {
   AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
   AnimalSpot, AttractionResult, CollisionBody, DecorItem,
   GardenBounds, Obstacle, SignRect,
 } from "../characters/types";
-import type { Cell, CropDef, SaveState } from "../types";
+import type { Camera, Cell, CropDef, SaveState } from "../types";
+import type { CellCoord, Point } from "../geometry";
+import type { Graphics, Texture as PixiTexture } from "pixi.js";
 import type {
   GardenEntry, GardenRepository, GardenStore, SaveRecovery,
 } from "../save/repository";
@@ -36,15 +38,27 @@ export interface BloomModule {
   destroy(): void;
 }
 
+export interface SafeBand {
+  top: number; bottom: number; height: number; center: number;
+}
+
+export interface LayoutCache {
+  cells: Cell[]; n: number; gid: string; digN: number;
+  bounds: GardenBounds; frontier: CellCoord; frontierPos: Point;
+  nameSign: Point; decor: DecorItem[];
+}
+
+export interface FrameMetrics {
+  cx: number; contentCy: number; band: SafeBand; fitZ: number; z: number;
+}
+
 export interface BloomContext {
   cv: HTMLCanvasElement;
   wrap: HTMLElement;
   VW: number;
   VH: number;
   DPR: number;
-  safeBandCache: {
-    top: number; bottom: number; height: number; center: number;
-  } | null;
+  safeBandCache: SafeBand | null;
   reduced: boolean;
   resize: () => void;
   regrowMs: (...args: any[]) => any;
@@ -88,7 +102,7 @@ export interface BloomContext {
   canPlant: (...args: any[]) => any;
   cropKeysForSheet: (...args: any[]) => any;
   grownInGroup: (...args: any[]) => any;
-  seasonNow: (...args: any[]) => any;
+  seasonNow: () => string;
   featuredCrop: (...args: any[]) => any;
   FEATURED: any;
   gardenName: (state?: SaveState) => string;
@@ -170,7 +184,7 @@ export interface BloomContext {
     digging: boolean;
     reveal: { x: number; y: number } | null;
   };
-  camTarget: any;
+  camTarget: Camera | null;
   readyCount: (...args: any[]) => any;
   price: (...args: any[]) => any;
   demandCap: (...args: any[]) => any;
@@ -245,34 +259,34 @@ export interface BloomContext {
   stopMusic: (...args: any[]) => any;
   syncMusicUI: (...args: any[]) => any;
   setMusic: (...args: any[]) => any;
-  _layoutCache: any;
+  _layoutCache: LayoutCache | null;
   computeFrontierCell: (...args: any[]) => any;
-  layoutCache: (...args: any[]) => any;
-  gardenBounds: (...args: any[]) => any;
+  layoutCache: () => LayoutCache;
+  gardenBounds: () => GardenBounds;
   frontierCell: (...args: any[]) => any;
-  frontierPos: (...args: any[]) => any;
+  frontierPos: () => Point;
   toScreen: (...args: any[]) => any;
   toWorld: (...args: any[]) => any;
-  MAX_ZOOM: any;
-  frameMetrics: (...args: any[]) => any;
-  minZoom: (...args: any[]) => any;
-  clampZoom: (...args: any[]) => any;
-  safeInset: (...args: any[]) => any;
-  safeBand: (...args: any[]) => any;
-  frameGarden: (...args: any[]) => any;
+  MAX_ZOOM: number;
+  frameMetrics: () => FrameMetrics;
+  minZoom: () => number;
+  clampZoom: (z: number) => number;
+  safeInset: (name: string) => number;
+  safeBand: () => SafeBand;
+  frameGarden: (animate?: boolean) => void;
   horizonY: any;
   baseHorizon: any;
-  homeCam: any;
+  homeCam: { x: number; y: number; z?: number };
   parX: any;
   parY: any;
   backdropParallax: (...args: any[]) => any;
   computeDecor: (...args: any[]) => any;
-  decorList: (...args: any[]) => any;
+  decorList: () => DecorItem[];
   beePos: (...args: any[]) => any;
   BIOME_SOIL: any;
   app: any;
   TEX: any;
-  backdropTex: any;
+  backdropTex: PixiTexture | null;
   sceneSig: any;
   decorSig: any;
   animCrops: any;
@@ -280,9 +294,9 @@ export interface BloomContext {
   L: any;
   ambientDecor: any;
   dropletBadges: any;
-  frameEMA: any;
+  frameEMA: number;
   slowFrames: any;
-  pixiReady: any;
+  pixiReady: boolean;
   spriteMaker: any;
   sprite: (...args: any[]) => any;
   grassTex: any;
@@ -291,9 +305,9 @@ export interface BloomContext {
   buildBackdrop: (...args: any[]) => any;
   soilGraphics: (...args: any[]) => any;
   cropContainer: (...args: any[]) => any;
-  nameSignPos: (...args: any[]) => any;
+  nameSignPos: () => Point;
   _nameSignWidthCache: any;
-  nameSignWidth: (...args: any[]) => any;
+  nameSignWidth: () => number;
   nameSignAt: (...args: any[]) => any;
   nameSignWorld: any;
   buySignWorld: any;
@@ -302,7 +316,7 @@ export interface BloomContext {
   nameSignContainer: (...args: any[]) => any;
   signLabel: (...args: any[]) => any;
   _signWidthCache: any;
-  signWidth: (...args: any[]) => any;
+  signWidth: () => number;
   signContainer: (...args: any[]) => any;
   boy: any;
   boyCont: any;
@@ -331,13 +345,13 @@ export interface BloomContext {
   draw: (...args: any[]) => any;
   drawNow: (...args: any[]) => any;
   pixiTick: (...args: any[]) => any;
-  phaseNow: (...args: any[]) => any;
-  ambienceSig: any;
-  morningFine: (...args: any[]) => any;
-  dawnBloom: any;
-  applyAmbience: (...args: any[]) => any;
-  ambientLast: any;
-  drawAmbient: (...args: any[]) => any;
+  phaseNow: () => string;
+  ambienceSig: string;
+  morningFine: () => void;
+  dawnBloom: () => void;
+  applyAmbience: (force?: boolean) => void;
+  ambientLast: number;
+  drawAmbient: (now: number) => void;
   migrateAnimalFriends: (force?: boolean) => void;
   animalAttraction: (cfg: AnimalConfig, now?: number) => AttractionResult;
   attractionForCrop: (cropKey: string) => AnimalConfig[];
@@ -363,7 +377,9 @@ export interface BloomContext {
   updatePests: (...args: any[]) => any;
   scarePest: (...args: any[]) => any;
   drawPests: (...args: any[]) => any;
-  drawAnimals: (...args: any[]) => any;
+  drawAnimals: (g: Graphics, now: number, bounds: GardenBounds,
+    decor: DecorItem[], pondDecor: DecorItem | null,
+    sakura?: DecorItem | null, flowers?: DecorItem | null) => void;
   ghostCell: any;
   updateGhost: (...args: any[]) => any;
   atlasLoaded: Record<number, boolean>;

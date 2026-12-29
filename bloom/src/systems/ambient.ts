@@ -4,16 +4,17 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
 import { cellCentre as cellCentre__raw } from "../index";
-const cellCentre: any = cellCentre__raw;
+const cellCentre: typeof import("../index").cellCentre = cellCentre__raw;
 import { CROPS as CROPS__raw } from "../plants/catalog";
-const CROPS: any = CROPS__raw;
+const CROPS: typeof import("../plants/catalog").CROPS = CROPS__raw;
 import { seeded as seeded__raw } from "../core/format";
-const seeded: any = seeded__raw;
+const seeded: typeof import("../core/format").seeded = seeded__raw;
 import { cellType as cellType__raw } from "../state/land";
 import { beeFlightPoint } from "./pollination";
 import { sakuraPetalCount } from "./sakura";
 import { drawBee } from "../garden/index";
-const cellType: any = cellType__raw;
+type DecorItem = ReturnType<BloomContext["decorList"]>[number];
+const cellType: typeof import("../state/land").cellType = cellType__raw;
 
 export function registerAmbient(ctx: BloomContext): void {
 // Bee Pollen flight (PR-181): one bee above the blooms, drawn in
@@ -35,37 +36,37 @@ const drawBeeFlight = (g: Parameters<typeof drawBee>[0], now: number) => {
   now, !!ctx.reduced, Math.max(1.05, ctx.S.cam.z * 1.3), point.alpha, progress);
 };
 ctx.phaseNow = function phaseNow(){return 'day'};
-ctx.morningFine = function morningFine(){let n=0;ctx.S.cells.forEach((c?: any)=>{if(c.crop&&CROPS[c.crop].dayFlower&&c.stage!=='empty'&&!c.morningFine){c.morningFine=true;n++}});
+ctx.morningFine = function morningFine(){let n=0;ctx.S.cells.forEach((c)=>{if(c.crop&&CROPS[c.crop].dayFlower&&c.stage!=='empty'&&!c.morningFine){c.morningFine=true;n++}});
  if(n){ctx.toast('Morning Fine +20%','flowers');ctx.pluck(1047);
-  ctx.S.cells.filter((c?: any)=>c.morningFine).slice(0,6).forEach((c?: any)=>{const p=cellCentre(c);ctx.burst(p[0],p[1]-26,0xf4a9c0,5,false)})}};
-ctx.applyAmbience = function applyAmbience(force?: any){
+  ctx.S.cells.filter((c)=>c.morningFine).slice(0,6).forEach((c)=>{const p=cellCentre(c);ctx.burst(p[0],p[1]-26,0xf4a9c0,5,false)})}};
+ctx.applyAmbience = function applyAmbience(force?: boolean){
  if(!ctx.pixiReady)return;
  const season=ctx.seasonNow(),sig='day|'+season+'|'+ctx.VW+'x'+ctx.VH;
  {const bd0=ctx.L.backdrop.getChildByLabel('bd');
   if(bd0){bd0.texture=ctx.backdropTex;bd0.tint=0xffffff}}
  if(!force&&sig===ctx.ambienceSig)return;ctx.ambienceSig=sig;
  // Gentle seasonal tint only, always in daylight.
- const seasonTint=({spring:[0xf4a9c0,.05],summer:[0xfff2b0,.04],autumn:[0xd97a2e,.10],winter:[0xdfeaf5,.14]} as any)[season];
+ const seasonTint=({spring:[0xf4a9c0,.05],summer:[0xfff2b0,.04],autumn:[0xd97a2e,.10],winter:[0xdfeaf5,.14]} as Record<string, [number, number]>)[season];
  const g=ctx.L.ambience;g.clear();
  if(seasonTint[1])g.rect(0,0,ctx.VW,ctx.VH).fill({color:seasonTint[0],alpha:seasonTint[1]});
  if(ctx.L.glow){ctx.L.glow.destroy();ctx.L.glow=null}};
-ctx.drawAmbient = function drawAmbient(now?: any){
+ctx.drawAmbient = function drawAmbient(now: number){
  if(now-ctx.ambientLast<33)return;ctx.ambientLast=now;
  const g=ctx.L.ambient;if(!g)return;g.clear();
  if(document.hidden)return;
- if(ctx.reduced){ctx.drawAnimals(g,0,ctx.gardenBounds(),ctx.decorList(),ctx.decorList().find((d?: any)=>d[0]==='pond'),null,null);drawBeeFlight(g,now);return}
+ if(ctx.reduced){ctx.drawAnimals(g,0,ctx.gardenBounds(),ctx.decorList(),ctx.decorList().find((d)=>d[0]==='pond') as DecorItem | null,null,null);drawBeeFlight(g,now);return}
  const season=ctx.seasonNow(),slow=ctx.frameEMA>22?0.5:1; // adaptive particle caps
  const b=ctx.gardenBounds(),decor=ctx.decorList();
- const pondDecor=decor.find((d?: any)=>d[0]==='pond');
- const sakura=decor.find((d?: any)=>d[0]==='sakura_tree');
- const flowers=decor.find((d?: any)=>d[0]==='flowers_bush')||decor.find((d?: any)=>d[0]==='flowers');
+ const pondDecor=decor.find((d)=>d[0]==='pond') as DecorItem | null;
+ const sakura=decor.find((d)=>d[0]==='sakura_tree');
+ const flowers=decor.find((d)=>d[0]==='flowers_bush')||decor.find((d)=>d[0]==='flowers');
  // 1) Koi + ripples: contained in pond decor and pond plots.
- const ponds: any=[];
+ const ponds: [number, number, number, number][]=[];
  // Water centre is ~56px above decor anchor (sprite anchor bottom-centre);
  // koi orbit + body + ripples stay inside the water ellipse, never on stones.
  if(pondDecor)ponds.push([pondDecor[1],pondDecor[2]-56,24,10]);
- ctx.S.cells.filter((c?: any)=>cellType(c)==='pond').slice(0,3).forEach((c?: any)=>{const p=cellCentre(c);ponds.push([p[0],p[1],18,7])});
- ponds.forEach(([px,py,rad,radY]: any,pi?: any)=>{
+ ctx.S.cells.filter((c)=>cellType(c)==='pond').slice(0,3).forEach((c)=>{const p=cellCentre(c);ponds.push([p[0],p[1],18,7])});
+ ponds.forEach(([px,py,rad,radY],pi)=>{
   for(let i=0;i<3;i++){const a=now/(2600+i*700)+i*2.1+pi;
    const kx=px+Math.cos(a)*rad*.62,ky=py+Math.sin(a)*radY*.62;
    const[spx,spy]=ctx.toScreen(kx,ky),z=ctx.S.cam.z;
@@ -88,7 +89,7 @@ ctx.drawAmbient = function drawAmbient(now?: any){
    g.ellipse(spx-.8*ps,spy-.7*ps,3.4*ps,2*ps).fill({color:0xf9cdd9,alpha:pa})}}
  // 3) Grass wind: tuft blades around the margins, one shared wave.
  {const n=Math.round(24*slow);
-  for(let i=0;i<n;i++){const side=i%4;let wx: any,wy: any;
+  for(let i=0;i<n;i++){const side=i%4;let wx: number,wy: number;
    if(side===0){wx=b.minX-70+seeded(i*3)*(b.maxX-b.minX+140);wy=b.minY-46-seeded(i*5)*36}
    else if(side===1){wx=b.minX-70+seeded(i*3)*(b.maxX-b.minX+140);wy=b.maxY+44+seeded(i*5)*70}
    else if(side===2){wx=b.minX-52-seeded(i*5)*44;wy=b.minY+seeded(i*3)*(b.maxY-b.minY)}
