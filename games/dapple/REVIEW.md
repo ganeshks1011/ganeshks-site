@@ -195,3 +195,39 @@ release sinks, collision game over, best saved, tap retries,
 legacy migrates, redirect keeps query+hash, no page errors).
 Real iPhone Iowan Old Style rendering still owed: owner
 verdict next. Still unlisted; original SWELL untouched.
+
+## Council loop to 9+ (2026-12-29, owner ask)
+
+Protocol: 3 independent Muse reviewers per round (UI / physics /
+gameplay focus), each scores all three categories; bot metrics
+(40 seeds/policy: naive, decent, fat-greedy, perfect-ish) and
+390x844 frames per round in ~/workspace/dapple-review/rounds/.
+Stop at all medians >=9, evidenced plateau, or 14 rounds.
+
+Round 0 baseline (d20261229-2, serif font): UI 7.0, PHYSICS 6.4,
+GAMEPLAY 5.6 (medians). Unanimous P0s: fat is a trap (fat-greedy
+44 vs decent 121), buoyancy decoupled from swell, ramp flatlines
+~gate 24, food at safe centre is 56% of score, fish reads side-on
+goldfish, pads amorphous, HUD pills clash, death freeze-frame,
+tail phase snap on press/release, naive dies 6.7s.
+Bot baseline: naive 6.7s/2, decent 53.1s/121, fat 31.2s/44,
+perfect timeouts.
+
+Round 1 (d20261229-3): buoyancy coupled to swell (0.5 floor +
+0.5*swell^1.15 held, residual float released), drag/terminals by
+size, swell 4.2 up / 3.4 down, soft surface (no invisible edge
+death), fixed-step 120Hz physics, accumulated tail phase,
+proportional tilt, 0.55s dying state (deflate, sink, killer-pad
+flash) before panel. Economy: slim gate 2, fat ladder 4-7 by
+streak, food centre 2 / offset toward pad 3 from gate 6, graze
++1 once per gate. Ramp: gentle first 3 gates (340/330/320, 138px/s,
+centred), speed to 330, gap to 182, spacing 308->260, gapY delta
+clamped 190px reachable. Collision: constant 12px grace, notch
+wedge safe, hit radius 14-24 vs wider visual belly. UI: elongated
+top-down koi (132 long, 30->52 wide, dark outline, eyes+glint,
+spine patches), pad lip rim palest + stronger veins, food as
+amber pellet cluster, pills removed (plain serif best, fat label),
+intro title top + "Fat through the gate scores more.", game-over
+88px score + gates/food/fat breakdown, streak-pitch tones.
+Bot after: naive 20.4s/36, decent 38.8s/116, fat 41.3s/137
+(fat now beats decent), perfect 228s median (still long tail).

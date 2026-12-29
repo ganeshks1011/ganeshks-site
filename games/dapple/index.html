@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07382a">
 <meta name="description" content="DAPPLE. A koi in a halftone pond. Hold to swell. Release to sink.">
-<meta name="dapple-build" content="d20261229-2">
+<meta name="dapple-build" content="d20261229-3">
 <meta property="og:title" content="DAPPLE: hold to swell, release to sink">
-<meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores double. Fat koi pops.">
+<meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores more. Fat koi pops.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ganeshks.com/games/dapple/">
 <link rel="canonical" href="https://ganeshks.com/games/dapple/">
@@ -35,17 +35,14 @@
      the DOM copies stay for layout only, never shown crisp. */
   .score b { font-size:44px; line-height:1; font-weight:400; visibility:hidden; }
   .score #dist { display:block; margin-top:3px; font-size:13px; visibility:hidden; }
-  .best { display:flex; align-items:center; gap:7px; font-size:15px; font-weight:400;
-          font-variant-numeric:lining-nums tabular-nums;
-          color:#f3ead3; text-shadow:0 1px 6px rgba(0,0,0,.7);
-          background:rgba(6,24,16,.74); border:1px solid rgba(243,234,211,.3);
-          border-radius:999px; padding:6px 13px 7px; }
-  .fatbadge { position:fixed; left:28px; top:calc(var(--score-bottom, 72px) + 34px);
-              background:rgba(6,24,16,.74); color:#f0c078;
-              border:1px solid rgba(240,192,120,.45);
-              font-size:15px; font-style:italic; font-weight:600;
-              border-radius:999px; padding:2px 11px 4px;
-              text-shadow:0 1px 6px rgba(0,0,0,.7); }
+  .best { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:400;
+          letter-spacing:.18em; font-variant-numeric:lining-nums tabular-nums;
+          color:rgba(243,234,211,.92); text-shadow:0 1px 2px rgba(0,10,6,.9), 0 0 14px rgba(0,10,6,.7);
+          padding:4px 2px; }
+  .fatbadge { position:fixed; left:30px; top:calc(var(--score-bottom, 72px) + 32px);
+              color:#f0c078; font-size:15px; font-style:italic; font-weight:400;
+              letter-spacing:.08em;
+              text-shadow:0 1px 2px rgba(0,10,6,.9), 0 0 14px rgba(0,10,6,.75); }
   /* Distance under the dotted score: small dotted glyphs disintegrate,
      so distance is crisp serif caps; the score itself stays dotted. */
   #distLabel { position:fixed; left:30px; top:calc(var(--score-bottom, 72px) + 7px);
@@ -54,8 +51,8 @@
                text-shadow:0 1px 2px rgba(0,10,6,.85), 0 0 14px rgba(0,10,6,.65); }
   .hud.off { opacity:0; } .hud { transition:opacity .25s; }
   .panel { position:fixed; left:0; right:0; z-index:4; pointer-events:none; text-align:center;
-           padding:70px 24px calc(env(safe-area-inset-bottom, 0px) + 44px); bottom:0;
-           background:linear-gradient(to top, rgba(3,18,12,.82), rgba(3,18,12,.45) 55%, rgba(3,18,12,0)); }
+           padding:calc(env(safe-area-inset-top, 0px) + 64px) 24px 40px; top:0;
+           background:linear-gradient(to bottom, rgba(3,18,12,.78), rgba(3,18,12,.38) 55%, rgba(3,18,12,0)); }
   .panel h1 { font-size:31px; letter-spacing:.36em; text-indent:.36em; font-weight:400;
               color:#f3ead3; margin-bottom:14px;
               text-shadow:0 2px 18px rgba(0,0,0,.85), 0 0 34px rgba(2,20,16,.6); }
@@ -72,7 +69,7 @@
   #over .rule { width:46px; height:1px; margin:12px auto 16px;
                 background:linear-gradient(to right, transparent,
                            rgba(243,234,211,.65), transparent); }
-  #over .big { font-size:76px; font-weight:400; font-variant-numeric:lining-nums tabular-nums; line-height:1; letter-spacing:.015em;
+  #over .big { font-size:88px; font-weight:400; font-variant-numeric:lining-nums tabular-nums; line-height:1; letter-spacing:.015em;
                color:#f3ead3;
                text-shadow:0 2px 22px rgba(0,0,0,.85), 0 0 44px rgba(2,20,16,.65); }
   #over p { margin-top:12px; }
@@ -94,13 +91,14 @@
 <div class="hud" aria-hidden="true">
   <div class="brand" aria-hidden="true"></div>
   <div id="distLabel">0 m</div>
-  <div class="score"><b id="score">0</b><span id="fat" class="fatbadge hidden">x2</span><span id="dist">0 m</span></div>
+  <div class="score"><b id="score">0</b><span id="fat" class="fatbadge hidden">fat</span><span id="dist">0 m</span></div>
   <div class="best"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d9b86a" stroke-width="2.4" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v4M8 21h8M12 18v3"/></svg> <span id="best">0</span></div>
 </div>
 
 <div class="panel" id="intro">
   <h1>DAPPLE</h1>
   <p>Hold to swell. Release to sink.</p>
+  <p class="sub">Fat through the gate scores more.</p>
   
 </div>
 
@@ -123,28 +121,26 @@
    painted into the scene, so they glow through the dots; only the
    small best pill, x2 badge and panels stay crisp on top. */
 
-const BUILD = "d20261229-2";
+const BUILD = "d20261229-3";
 const BEST_KEY = "dapple.best";
 const LEGACY_BEST_KEY = "swell-v2.best"; // pre-rename save, migrated on load
 const CELL_PX = 6;               // dot grid pitch, CSS px
 const MAX_COLS = 190;
-const GRAVITY = 1050;            // px/s^2 pulling down when released
-const THRUST = 2050;             // px/s^2 up while holding (net rise)
-const DRAG = 2.1;                // velocity damping /s
-const MAX_FALL = 540;
-const MAX_RISE = 430;
-const SWELL_RATE = 3.4;          // swell 0..1 per second
-const FAT_AT = 0.62;             // swell level that scores double
+const GRAVITY = 1050;            // px/s^2 pulling down
+const THRUST = 2600;             // buoyancy at full swell; coupled below
+const SWELL_UP = 4.2;            // swell 0..1 per second while holding
+const SWELL_DOWN = 3.4;          // deflate per second released
+const FAT_AT = 0.62;             // swell level that scores fat points
 const BASE_SPEED = 152;          // pond scroll px/s
 const SPEED_PER_GATE = 4.5;
-const MAX_SPEED = 262;
+const MAX_SPEED = 330;
 const GATE_SPACING = 308;
 const GAP_START = 318;
-const GAP_MIN = 212;
-const GAP_SHRINK_PER_GATE = 5;
+const GAP_MIN = 182;
+const GAP_SHRINK_PER_GATE = 4.2;
 const FIRST_GATE_DELAY_S = 1.7;
 const RETRY_GUARD_MS = 700;
-const FOOD_POINTS = 2;
+const FOOD_POINTS = 2;           // centre food; offset food pays 3
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const canvas = document.getElementById("pond");
@@ -158,10 +154,11 @@ const scoreEl = el("score"), distEl = el("dist"), distLabelEl = el("distLabel"),
       finalScoreEl = el("finalScore"), finalLineEl = el("finalLine"), liveEl = el("live");
 
 let W = 0, H = 0, cols = 0, rows = 0, cell = CELL_PX;
-let state = "ready";             // ready | playing | over
+let state = "ready";             // ready | playing | dying | over
 let holding = false;
 let time = 0, scroll = 0, distance = 0;
 let score = 0, gatesPassed = 0, overAt = 0;
+let fatStreak = 0, foodEaten = 0, fatGates = 0, grazeCount = 0, dyingFor = 0, deathFlash = null;
 let best = loadBest();
 let gates = [], ripples = [], floaters = [];
 let nextGateIn = 0, lastGapY = 0.5;
@@ -170,7 +167,7 @@ let audio = null;
 let frameMsAvg = 16, adaptiveCell = CELL_PX;
 let waterGrad = null, vignetteGrad = null;
 
-const player = { x: 0, y: 0, vy: 0, swell: 0, tilt: 0, rippleIn: 0 };
+const player = { x: 0, y: 0, vy: 0, swell: 0, tilt: 0, rippleIn: 0, phase: 0 };
 
 function loadBest() {
   try {
@@ -215,22 +212,41 @@ function resize() {
 }
 addEventListener("resize", resize);
 
-function playerRadius() { return lerp(17, 30, player.swell); }
-function playerLength() { return lerp(121, 111, player.swell); }
-function scrollSpeed() { const base = W > 700 ? 196 : BASE_SPEED;
-  return Math.min(MAX_SPEED + (W > 700 ? 40 : 0), base + gatesPassed * SPEED_PER_GATE); }
-function gapHeight() { return Math.max(GAP_MIN, GAP_START - gatesPassed * GAP_SHRINK_PER_GATE); }
+function playerRadius() { return lerp(14, 24, player.swell); } // hit radius; visual belly is wider
+function playerLength() { return lerp(132, 120, player.swell); }
+function playerWidth() { return lerp(30, 52, player.swell); }
+function scrollSpeed() {
+  if (gatesPassed < 3) return W > 700 ? 176 : 138;      // gentle head
+  const base = W > 700 ? 196 : BASE_SPEED;
+  const late = gatesPassed > 24 ? (gatesPassed - 24) * 1.6 : 0;
+  return Math.min(MAX_SPEED + (W > 700 ? 40 : 0),
+                  base + gatesPassed * SPEED_PER_GATE + late);
+}
+function gapHeight() {
+  if (gatesPassed < 3) return [340, 330, 320][gatesPassed];
+  return Math.max(GAP_MIN, GAP_START - (gatesPassed - 2) * GAP_SHRINK_PER_GATE);
+}
+function gateSpacing() {
+  const base = W > 700 ? 470 : GATE_SPACING;
+  return Math.max(base - 48, base - Math.max(0, gatesPassed - 24) * 1.2);
+}
 
 function makeGate(x) {
   const gapH = gapHeight();
   const margin = gapH / 2 + 56;
-  const target = 0.24 + rand() * 0.52;
-  const gapY = clamp(lerp(lastGapY, target, 0.72), margin / H, 1 - margin / H) * H;
+  const target = gatesPassed < 1 ? 0.5 : 0.24 + rand() * 0.52;
+  let gapY = clamp(lerp(lastGapY, target, 0.72), margin / H, 1 - margin / H) * H;
+  gapY = clamp(gapY, lastGapY * H - 190, lastGapY * H + 190); // reachable
   lastGapY = gapY / H;
+  // Food leaves the safe centre line from gate 6: offset toward a pad
+  // two gates in three, and pays 3 instead of 2.
+  const foodOffset = gatesPassed >= 5 && gatesPassed % 3 !== 2
+    ? (rand() < 0.5 ? -1 : 1) * (0.35 + rand() * 0.2) * (gapH / 2) : 0;
   const pads = [];
   buildPadCluster(pads, x, -30, gapY - gapH / 2, 1);
   buildPadCluster(pads, x, H + 30, gapY + gapH / 2, -1);
-  return { x, gapY, gapH, pads, passed: false, foodTaken: false,
+  return { x, gapY, gapH, pads, passed: false, foodTaken: false, grazed: false,
+           foodY: gapY + foodOffset, foodPts: foodOffset ? 3 : FOOD_POINTS,
            lotusSeed: rand(), foodBob: rand() * 6.28 };
 }
 /* Overlapping pads from one edge to the gap lip, so the boundary reads
@@ -252,6 +268,7 @@ function buildPadCluster(pads, x, edgeY, lipY, dir) {
 function reset(toPlaying) {
   rngState = (Math.random() * 1e9) | 0;
   score = 0; gatesPassed = 0; distance = 0; scroll = 0;
+  fatStreak = 0; foodEaten = 0; fatGates = 0; grazeCount = 0; deathFlash = null;
   gates = []; ripples = []; floaters = [];
   lastGapY = 0.5;
   player.y = H * 0.52; player.vy = 0; player.swell = 0; player.tilt = 0;
@@ -266,19 +283,24 @@ function startRun() {
   liveEl.textContent = "Swim. Hold to swell and rise.";
 }
 function gameOver() {
-  state = "over"; overAt = performance.now(); holding = false;
-  player.y = clamp(player.y, 46, H - 46); player.vy = 0;
+  if (state !== "playing") return;
+  state = "dying"; dyingFor = 0; holding = false;
+  splash(player.x, player.y, 4);
+  tone(120, 0.35, "sine", 0.06);
+  syncHud();
+}
+function showGameOver() {
+  state = "over"; overAt = performance.now();
   const isBest = score > best;
   if (isBest) best = score;
   saveBest();
   finalScoreEl.textContent = score;
   finalLineEl.textContent = (isBest && score > 0 ? "NEW BEST" : "BEST " + best) +
-    " · " + Math.round(distance) + "m";
+    " · " + Math.round(distance) + "m · " + gatesPassed + " GATES · " +
+    foodEaten + " FOOD" + (fatGates ? " · " + fatGates + " FAT" : "");
   overEl.classList.remove("hidden");
   introEl.classList.add("hidden");
   liveEl.textContent = "Game over. Score " + score + ". Tap anywhere to retry.";
-  splash(player.x, player.y, 3);
-  tone(160, 0.25, "sine", 0.05);
   syncHud();
 }
 let hudCache = "";
@@ -340,41 +362,62 @@ function floater(x, y, text) { floaters.push({ x, y, text, life: 1 }); }
 
 function update(dt) {
   time += dt;
-  const speed = state === "playing" ? scrollSpeed() : 26;
+  const speed = state === "playing" ? scrollSpeed()
+              : state === "dying" ? scrollSpeed() * Math.exp(-6 * dyingFor) : 26;
   scroll += speed * dt;
+  player.phase += dt * (8 + 3.5 * player.swell + Math.abs(player.vy) * 0.004);
 
-  // Swell dial eases toward held/released.
+  // Swell dial: inflate fast, deflate a touch slower.
   const target = holding && state === "playing" ? 1 : 0;
-  player.swell = clamp(player.swell + (target ? SWELL_RATE : -SWELL_RATE * 0.85) * dt *
-                       (target > player.swell ? 1 : 1), 0, 1);
+  player.swell = clamp(player.swell +
+    (target ? SWELL_UP : -SWELL_DOWN) * dt, 0, 1);
   if (state === "ready") player.swell = 0.25 + Math.sin(time * 1.6) * 0.12;
 
   if (state === "playing") {
     distance += speed * dt / 46;
-    player.vy += (GRAVITY - (holding ? THRUST : 0)) * dt;
-    player.vy *= Math.exp(-DRAG * dt);
-    player.vy = clamp(player.vy, -MAX_RISE, MAX_FALL);
+    // Buoyancy is coupled to swell: a fat koi floats, a slim koi
+    // sinks. The 0.5 floor keeps the first press snappy; residual
+    // buoyancy while deflating means fat buys control, not just tax.
+    const lift = Math.pow(player.swell, 1.15);
+    const buoyancy = holding ? 0.5 + 0.5 * lift : 0.5 * lift;
+    player.vy += (GRAVITY - THRUST * buoyancy) * dt;
+    player.vy *= Math.exp(-(1.9 + 0.9 * player.swell) * dt); // fat = draggy/stable
+    player.vy = clamp(player.vy, -(340 + 90 * player.swell),
+                      540 - 120 * player.swell);
     player.y += player.vy * dt;
+    // Soft surface and pond floor: brush and slow, never invisible death.
+    const r = playerRadius();
+    if (player.y < r + 6) { player.y = r + 6; player.vy = Math.max(player.vy, 0) * 0.25; }
+    if (player.y > H - r - 6) { player.y = H - r - 6; player.vy = Math.min(player.vy, 0) * 0.25; }
     player.rippleIn -= dt;
     if (player.rippleIn <= 0 && !REDUCED) {
-      player.rippleIn = holding ? 0.34 : 0.55;
+      player.rippleIn = holding ? 0.3 : 0.55;
       ripples.push({ x: player.x - playerLength() * 0.3, y: player.y, r: 8, a: 0.34 });
     }
     nextGateIn -= speed * dt;
     if (nextGateIn <= 0) {
       gates.push(makeGate(W + 130));
-      nextGateIn = W > 700 ? 470 : GATE_SPACING;
+      nextGateIn = gateSpacing();
     }
     for (const g of gates) g.x -= speed * dt;
     gates = gates.filter(g => g.x > -170);
     checkGatesAndCollision();
+  } else if (state === "dying") {
+    dyingFor += dt;
+    player.swell = clamp(player.swell - 5 * dt, 0, 1);   // pop and deflate
+    player.vy = lerp(player.vy, 150, 1 - Math.exp(-3 * dt));
+    player.y = clamp(player.y + player.vy * dt, 40, H - 40);
+    for (const g of gates) g.x -= speed * dt;
+    if (dyingFor > 0.55) showGameOver();
   } else if (state === "ready") {
-    player.y = H * 0.52 + Math.sin(time * 1.3) * 14;
+    player.y = H * 0.56 + Math.sin(time * 1.3) * 14;
     player.vy = Math.cos(time * 1.3) * 18;
   } else {
     player.y += Math.sin(time * 2) * 6 * dt; // gentle float on game over
+    player.swell = clamp(player.swell - dt, 0, 0.2);
   }
-  player.tilt = lerp(player.tilt, clamp(player.vy / 900, -0.42, 0.42), 1 - Math.exp(-8 * dt));
+  const tiltTarget = clamp(player.vy / 1100, -0.38, 0.38) - 0.05 * player.swell;
+  player.tilt = lerp(player.tilt, tiltTarget, 1 - Math.exp(-6.5 * dt));
 
   for (const r of ripples) { r.r += 46 * dt; r.a -= 0.32 * dt; r.x -= speed * dt * 0.55; }
   ripples = ripples.filter(r => r.a > 0.02);
@@ -385,26 +428,45 @@ function update(dt) {
 
 function checkGatesAndCollision() {
   const r = playerRadius();
-  if (player.y - r < 6 || player.y + r > H - 6) return gameOver();
   for (const g of gates) {
-    // Food at gap centre.
-    if (!g.foodTaken && Math.abs(g.x - player.x) < r + 17 &&
-        Math.abs(g.gapY - player.y) < r + 17) {
-      g.foodTaken = true; score += FOOD_POINTS;
-      floater(player.x + 26, player.y - 30, "+" + FOOD_POINTS);
-      splash(g.x, g.gapY, 2); tone(880, 0.14, "sine", 0.045);
+    // Food: centre pays 2, offset toward a pad pays 3.
+    if (!g.foodTaken &&
+        Math.hypot(g.x - player.x, g.foodY - player.y) < r + 20) {
+      g.foodTaken = true; foodEaten++; score += g.foodPts;
+      floater(player.x + 26, player.y - 30, "+" + g.foodPts);
+      splash(g.x, g.foodY, 2); tone(880, 0.14, "sine", 0.045);
     }
     if (!g.passed && g.x < player.x - 10) {
       g.passed = true; gatesPassed++;
-      const pts = player.swell >= FAT_AT ? 2 : 1;
+      let pts;
+      if (player.swell >= FAT_AT) {
+        fatStreak++; fatGates++;
+        pts = Math.min(7, 3 + fatStreak);   // 4,5,6,7 ladder
+      } else { fatStreak = 0; pts = 2; }
       score += pts;
       floater(player.x + 30, player.y - 44, "+" + pts);
-      tone(pts === 2 ? 660 : 520, 0.12, "triangle", 0.04);
+      tone(440 * Math.pow(2, Math.min(fatStreak, 8) / 12), 0.13, "triangle", 0.04);
     }
     for (const p of g.pads) {
       const dx = g.x + p.dx - player.x, dy = p.y - player.y;
-      const hit = p.r * 0.8 + r * 0.86;   // forgiving: leaves brush, not bite
-      if (dx * dx + dy * dy < hit * hit) return gameOver();
+      const hit = Math.max(10, p.r - 12) + r * 0.85; // constant ~12px grace
+      const d2 = dx * dx + dy * dy;
+      if (d2 < hit * hit) {
+        // The notch wedge is empty water: do not die in it.
+        let a = Math.atan2(-dy, -dx) - p.rot;
+        a = ((a % 6.283) + 6.283) % 6.283;
+        if (a < 0.4 || a > 5.883) continue;
+        deathFlash = { x: g.x + p.dx, y: p.y, r: p.r };
+        return gameOver();
+      }
+      // Graze: skim a pad edge, once per gate, +1 and a tick.
+      if (!g.grazed && g.x > player.x - 60 && g.x < player.x + 30 &&
+          d2 < (hit + 15) * (hit + 15)) {
+        g.grazed = true; grazeCount++; score += 1;
+        floater(player.x + 24, player.y - 58, "+1");
+        ripples.push({ x: player.x + 20, y: player.y, r: 10, a: 0.5 });
+        tone(1320, 0.07, "sine", 0.03);
+      }
     }
   }
 }
@@ -434,8 +496,12 @@ function paintScene() {
   for (const gate of gates) paintGate(g, gate);
   if (state === "ready") paintReadyPads(g);
   paintRipples(g);
-  paintKoi(g, player.x, player.y, playerLength(), playerRadius() * 2,
-           player.tilt, time * (holding ? 11 : 8), 1, player.swell);
+  paintKoi(g, player.x, player.y, playerLength(), playerWidth(),
+           player.tilt, player.phase, state === "over" ? 0.55 : 1, player.swell);
+  if (deathFlash && (state === "dying" || state === "over")) {
+    g.strokeStyle = "rgba(255,240,190,0.85)"; g.lineWidth = 8;
+    g.beginPath(); g.arc(deathFlash.x, deathFlash.y, deathFlash.r - 2, 0, 6.29); g.stroke();
+  }
   paintSparkles(g);
   paintVignette(g);
   paintFloaters(g);
@@ -665,29 +731,39 @@ function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
     const t = i / segs;                       // 0 tail, 1 head
     const sx = (t - 0.42) * len;
     const sy = Math.sin(phase - t * 4.4) * len * 0.085 * (1.15 - t);
-    const wProfile = Math.sin(Math.min(1, t * 1.04) * Math.PI * 0.76 + 0.12);
+    // Elongated top-down taper: narrow tail stalk, widest behind
+    // the head, rounded nose. Not a side-on goldfish disc stack.
+    const wProfile = t < 0.12 ? 0.22 + t * 2.2
+      : Math.pow(Math.sin(Math.PI * (0.16 + 0.72 * t)), 0.72);
     spine.push({ x: sx, y: sy, t, w: Math.max(2.5, width * 0.5 * wProfile) });
   }
   // Tail fan.
   const tail = spine[0], tailWave = Math.sin(phase + 0.6) * len * 0.13;
-  g.fillStyle = alpha < 1 ? "rgba(238,230,180,0.6)" : "rgba(255,240,205,0.92)";
+  g.fillStyle = alpha < 1 ? "rgba(238,230,180,0.5)" : "rgba(255,226,180,0.78)";
   g.beginPath();
   g.moveTo(tail.x + 4, tail.y);
-  g.quadraticCurveTo(tail.x - len * 0.3, tail.y + tailWave - width * 0.52,
-                     tail.x - len * 0.38, tail.y + tailWave - width * 0.34);
-  g.quadraticCurveTo(tail.x - len * 0.26, tail.y + tailWave, tail.x - len * 0.38,
-                     tail.y + tailWave + width * 0.4);
-  g.quadraticCurveTo(tail.x - len * 0.28, tail.y + tailWave + width * 0.5, tail.x + 4, tail.y);
+  g.quadraticCurveTo(tail.x - len * 0.26, tail.y + tailWave - width * 0.62,
+                     tail.x - len * 0.4, tail.y + tailWave - width * 0.5);
+  g.quadraticCurveTo(tail.x - len * 0.3, tail.y + tailWave, tail.x - len * 0.4,
+                     tail.y + tailWave + width * 0.52);
+  g.quadraticCurveTo(tail.x - len * 0.26, tail.y + tailWave + width * 0.64, tail.x + 4, tail.y);
   g.fill();
   // Pectoral fins.
   const chest = spine[Math.floor(segs * 0.72)];
-  g.fillStyle = alpha < 1 ? "rgba(234,226,172,0.55)" : "rgba(255,214,150,0.95)";
+  g.fillStyle = alpha < 1 ? "rgba(234,226,172,0.45)" : "rgba(255,214,150,0.8)";
   for (const side of [-1, 1]) {
     const flap = Math.sin(phase * 1.4) * 0.25;
     g.beginPath();
-    g.ellipse(chest.x - len * 0.05, chest.y + side * (chest.w + width * 0.16),
-              len * 0.13, width * 0.17, side * (0.7 + flap), 0, 6.29);
+    g.ellipse(chest.x - len * 0.08, chest.y + side * (chest.w + width * 0.1),
+              len * 0.11, width * 0.13, side * (0.9 + flap), 0, 6.29);
     g.fill();
+  }
+  // One-dot dark outline so the fish separates from bright pools.
+  if (alpha >= 1) {
+    g.fillStyle = "rgba(40,18,8,0.85)";
+    for (const s of spine) {
+      g.beginPath(); g.ellipse(s.x, s.y, s.w * 1.18 + 3.5, s.w + 3.5, 0, 0, 6.29); g.fill();
+    }
   }
   // Body discs, tail to head so the head sits on top.
   for (const s of spine) {
@@ -702,10 +778,14 @@ function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
   }
   if (alpha >= 1) {
     const head = spine[segs - 1];
-    g.fillStyle = "#241a12";
     for (const side of [-1, 1]) {
+      g.fillStyle = "#1c120a";
       g.beginPath();
-      g.arc(head.x - 2, head.y + side * head.w * 0.52, Math.max(4, width * 0.09), 0, 6.29);
+      g.arc(head.x - 1, head.y + side * head.w * 0.55, Math.max(4.5, width * 0.1), 0, 6.29);
+      g.fill();
+      g.fillStyle = "rgba(255,252,240,0.95)";
+      g.beginPath();
+      g.arc(head.x, head.y + side * head.w * 0.55 - 1.5, 1.8, 0, 6.29);
       g.fill();
     }
     // Mouth opens wider as it swells.
@@ -720,12 +800,12 @@ function koiColor(t, alpha, swell) {
   if (alpha < 1) return t > 0.8 ? "#f2e7ba" : "#d9dc9e";
   // Orange and white patches along the body; flush deepens when fat.
   const hot = swell > FAT_AT;
-  if (t > 0.82) return hot ? "#ff4208" : "#ff5c10";       // head patch
-  if (t > 0.7) return "#fff3d8";                          // white collar
-  if (t > 0.48) return hot ? "#ff4a0a" : "#ff6414";       // orange saddle
-  if (t > 0.34) return "#ffefc8";
-  if (t > 0.18) return "#ff8a2a";
-  return "#fff0cc";
+  if (t > 0.8) return hot ? "#ff4208" : "#ff5c10";        // head patch
+  if (t > 0.72) return "#ffe9c4";                         // pale collar
+  if (t > 0.44) return hot ? "#ff4a0a" : "#ff6414";       // orange saddle
+  if (t > 0.36) return "#ffe9c4";
+  if (t > 0.16) return "#ff8a2a";
+  return "#ffe4b8";
 }
 
 function paintPadShadow(g, x, y, r) {
@@ -755,11 +835,11 @@ function paintPad(g, x, y, r, rot, shade, lotus, lip, dim) {
   // so the collision boundary is unmistakable.
   g.strokeStyle = "#06301f"; g.lineWidth = 7;
   g.beginPath(); g.arc(x, y, r - 1, rot + notch, rot + 6.283 - notch); g.stroke();
-  g.strokeStyle = lip ? "rgba(210,240,140,0.72)" : "rgba(195,232,135,0.42)";
-  g.lineWidth = lip ? 7 : 5;
+  g.strokeStyle = lip ? "rgba(226,250,170,0.95)" : "rgba(195,232,135,0.5)";
+  g.lineWidth = lip ? 9 : 5;
   g.beginPath(); g.arc(x, y, r - 2, rot + notch, rot + 6.283 - notch); g.stroke();
   // Radial veins.
-  g.strokeStyle = dim ? "rgba(195,235,140,0.42)" : "rgba(205,240,145,0.48)"; g.lineWidth = 7;
+  g.strokeStyle = dim ? "rgba(195,235,140,0.5)" : "rgba(215,246,155,0.62)"; g.lineWidth = 7;
   for (let i = 0; i < 7; i++) {
     const a = rot + notch + (i / 6) * (6.283 - notch * 2);
     g.beginPath(); g.moveTo(x, y);
@@ -800,25 +880,32 @@ function paintGate(g, gate) {
   if (!gate.foodTaken) paintFood(g, gate);
 }
 function paintFood(g, gate) {
-  const bob = Math.sin(time * 3 + gate.foodBob) * 5;
-  const x = gate.x, y = gate.gapY + bob;
+  // A tight cluster of amber pellets with one white sparkle and a
+  // faint ripple, not a UI target ring.
+  const bob = Math.sin(time * 3 + gate.foodBob) * 4;
+  const x = gate.x, y = gate.foodY + bob;
   const pulse = (time * 0.9 + gate.foodBob) % 1;
-  g.strokeStyle = "rgba(255,240,190," + (0.55 * (1 - pulse)).toFixed(3) + ")";
-  g.lineWidth = 5;
-  g.beginPath(); g.arc(x, y, 27 + pulse * 26, 0, 6.29); g.stroke();
-  g.fillStyle = "rgba(3,34,32,0.72)";
-  g.beginPath(); g.arc(x, y, 32, 0, 6.29); g.fill();
-  g.strokeStyle = "#ffcf1f"; g.lineWidth = 12;
-  g.beginPath(); g.arc(x, y, 21, 0, 6.29); g.stroke();
-  g.fillStyle = "#fff8e2";
-  g.beginPath(); g.arc(x, y, 11, 0, 6.29); g.fill();
+  g.strokeStyle = "rgba(255,240,190," + (0.4 * (1 - pulse)).toFixed(3) + ")";
+  g.lineWidth = 4;
+  g.beginPath(); g.ellipse(x, y, 24 + pulse * 22, 17 + pulse * 15, 0, 0, 6.29); g.stroke();
+  g.fillStyle = "rgba(3,34,32,0.55)";
+  g.beginPath(); g.ellipse(x, y, 25, 19, 0, 0, 6.29); g.fill();
+  const pellets = [[0,0,10],[-13,-6,7],[13,-7,7],[-11,8,7],[12,8,7],[0,-13,6],[1,13,6]];
+  for (const [dx, dy, r] of pellets) {
+    g.fillStyle = "#ffb52e";
+    g.beginPath(); g.arc(x + dx, y + dy, r, 0, 6.29); g.fill();
+    g.fillStyle = "rgba(255,246,210,0.9)";
+    g.beginPath(); g.arc(x + dx - r * 0.3, y + dy - r * 0.3, r * 0.38, 0, 6.29); g.fill();
+  }
+  g.fillStyle = "#fffdf2";
+  g.fillRect(x - 3, y - 3, 6, 6);
 }
 function paintReadyPads(g) {
   // A composed pond behind the intro, echoing the reference corners.
   const pads = [
-    [W * 0.88, H * 0.2, 88, 2.6, 0.8, true], [W * 0.8, H * 0.4, 72, 0.4, 0.5, false], [W * 0.99, H * 0.52, 62, 1.1, 0.4, true],
-    [W * 0.08, H * 0.78, 84, 1.2, 0.6, false], [W * 0.2, H * 0.92, 56, 3.4, 0.9, false],
-    [W * 0.92, H * 0.84, 76, 5.1, 0.5, true], [W * 0.74, H * 0.96, 52, 1.9, 0.7, false]
+    [W * 0.86, H * 0.34, 80, 2.6, 0.8, true], [W * 0.78, H * 0.52, 64, 0.4, 0.5, false],
+    [W * 0.1, H * 0.82, 80, 1.2, 0.6, false], [W * 0.24, H * 0.94, 52, 3.4, 0.9, false],
+    [W * 0.88, H * 0.86, 70, 5.1, 0.5, true], [W * 0.7, H * 0.97, 48, 1.9, 0.7, false]
   ];
   for (const [x, y, r, rot, shade, lotus] of pads) paintPadShadow(g, x, y, r);
   for (const [x, y, r, rot, shade, lotus] of pads) paintPad(g, x, y, r, rot, shade, lotus, false, true);
@@ -893,18 +980,20 @@ function paintDots() {
 
 /* ---------- main loop with gentle adaptive dot size ---------- */
 
-let lastTs = 0;
+let lastTs = 0, stepDebt = 0;
+const STEP = 1 / 120;
 function frame(ts) {
   requestAnimationFrame(frame);
   if (!lastTs) lastTs = ts;
   const frameMs = ts - lastTs;
-  const dt = Math.min(frameMs / 1000, 1 / 30);
   lastTs = ts;
   if (frameMs > 0 && frameMs < 100) {
     frameMsAvg = frameMsAvg * 0.95 + frameMs * 0.05;
     if (frameMsAvg > 24 && adaptiveCell < 9) { adaptiveCell++; frameMsAvg = 16; resize(); }
   }
-  if (dt > 0) update(dt);
+  // Fixed-step physics: frame rate changes smoothness, never speed.
+  stepDebt = Math.min(stepDebt + frameMs / 1000, 0.1);
+  while (stepDebt >= STEP) { update(STEP); stepDebt -= STEP; }
   paintScene();
   paintDots();
 }
@@ -924,6 +1013,8 @@ window.__dapple = {
   get vy() { return player.vy; },
   get gates() { return gates.length; },
   get gatesPassed() { return gatesPassed; },
+  get fatStreak() { return fatStreak; },
+  get nextGate() { const g = gates.find(g => g.x > player.x - 60); return g ? { x: g.x, gapY: g.gapY, foodY: g.foodY } : null; },
   press, release,
   forceGateAtPlayer() { // place a centred gate just ahead, food included
     const g = makeGate(player.x + 90);
