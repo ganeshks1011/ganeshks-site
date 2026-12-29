@@ -311,28 +311,46 @@ export function reefBackdropTexture(
     draw(x + W);
   };
 
-  // Distant rock spires and reef mounds along the bottom.
-  for (let i = 0; i < 18; i++) {
+  // Reef mounds with lit tops and shadow sides, filling the
+  // lower half like the target photo.
+  for (let i = 0; i < 26; i++) {
     const x = rand() * W;
-    const w = 110 + rand() * 220;
-    const h = 26 + rand() * 66;
+    const w = 150 + rand() * 300;
+    const h = 70 + rand() * 190;
     wrap((cx) => {
+      ctx.fillStyle = tone;
+      ctx.globalAlpha = alpha;
       ctx.beginPath();
       ctx.moveTo(cx - w / 2, H);
-      ctx.quadraticCurveTo(cx - w * 0.28, H - h * 0.72, cx - w * 0.06, H - h);
-      ctx.quadraticCurveTo(cx + w * 0.16, H - h * 0.8, cx + w / 2, H);
+      ctx.quadraticCurveTo(cx - w * 0.3, H - h * 0.75, cx - w * 0.05, H - h);
+      ctx.quadraticCurveTo(cx + w * 0.18, H - h * 0.82, cx + w / 2, H);
+      ctx.closePath();
+      ctx.fill();
+      // Lit top edge.
+      ctx.strokeStyle = "rgba(170,220,228,0.20)";
+      ctx.lineWidth = 3 + rand() * 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.34, H - h * 0.68);
+      ctx.quadraticCurveTo(cx - w * 0.05, H - h * 1.02, cx + w * 0.2, H - h * 0.78);
+      ctx.stroke();
+      // Shadow side.
+      ctx.fillStyle = "rgba(4,32,48,0.35)";
+      ctx.beginPath();
+      ctx.moveTo(cx + w * 0.05, H - h * 0.9);
+      ctx.quadraticCurveTo(cx + w * 0.3, H - h * 0.6, cx + w / 2, H);
+      ctx.lineTo(cx + w * 0.08, H);
       ctx.closePath();
       ctx.fill();
     }, x);
   }
   // Coral heads: desaturated color blobs on the mounds.
-  const coralTones = ["#7a5a8a", "#a86a4a", "#c9b490", "#5a7a6a"];
-  for (let i = 0; i < 30; i++) {
+  const coralTones = ["#5f4a6d", "#7d5238", "#96835f", "#47604f"];
+  for (let i = 0; i < 64; i++) {
     const x = rand() * W;
-    const y = H - 12 - rand() * 64;
+    const y = H - 12 - rand() * 190;
     const r = 8 + rand() * 20;
     ctx.fillStyle = coralTones[i % coralTones.length] as string;
-    ctx.globalAlpha = alpha * 0.38;
+    ctx.globalAlpha = alpha * 0.42;
     wrap((cx) => {
       for (let b = 0; b < 6; b++) {
         ctx.beginPath();

@@ -72,11 +72,13 @@ export class World3D {
             color = mix(color, top, smoothstep(0.55, 1.0, vUv.y));
             float glow = pow(max(0.0, 1.0 - distance(vUv, vec2(0.62, 1.08))), 2.2);
             color += vec3(0.95, 1.05, 0.82) * glow * (0.8 + 0.2 * sin(uTime * 0.7));
-            float surface = smoothstep(0.80, 1.0, vUv.y);
-            float sparkle = 0.7 + 0.3 * sin(vUv.x * 260.0 + uTime * 2.6)
-              * sin(vUv.x * 71.0 - uTime * 1.7)
-              + 0.18 * sin(vUv.x * 540.0 - uTime * 3.4);
-            color += vec3(0.85, 1.0, 0.95) * surface * sparkle;
+            float surface = smoothstep(0.78, 1.0, vUv.y);
+            float cells = sin(vUv.x * 180.0 + sin(vUv.y * 90.0 + uTime * 1.8) * 3.0)
+              * sin(vUv.x * 64.0 - uTime * 1.2 + sin(vUv.y * 140.0) * 2.0);
+            float membrane = smoothstep(0.25, 0.95, cells);
+            color += vec3(0.9, 1.02, 0.98) * surface * (0.35 + membrane * 0.85);
+            vec2 vc = vUv - vec2(0.5, 0.46);
+            color *= 1.0 - dot(vc, vc) * 0.34;
             gl_FragColor = vec4(color, 1.0);
           }`,
       }),
