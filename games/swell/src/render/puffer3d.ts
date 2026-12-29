@@ -255,9 +255,9 @@ export class Puffer3D {
           for (let i = 0; i < pos.count; i++) {
             const z = pos.getZ(i);
             const t = Math.min(1, Math.max(0, (-z - 0.45) / 0.45));
-            colors[i * 3] = 1 - t * 0.42;
-            colors[i * 3 + 1] = 1 - t * 0.55;
-            colors[i * 3 + 2] = 1 - t * 0.68;
+            colors[i * 3] = 1 - t * 0.62;
+            colors[i * 3 + 1] = 1 - t * 0.72;
+            colors[i * 3 + 2] = 1 - t * 0.82;
           }
           mesh.geometry.setAttribute(
             "color",
