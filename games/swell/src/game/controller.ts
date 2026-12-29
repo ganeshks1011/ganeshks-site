@@ -54,6 +54,7 @@ export interface GameSnapshot {
   time: number;
   bgOffset: number;
   currentGate: number;
+  distanceM: number;
 }
 
 export interface ControllerDeps {
@@ -100,6 +101,7 @@ export class GameController {
   private targetBeaten = false;
   private time = 0;
   private bgOffset = 0;
+  private distancePx = 0;
 
   constructor(deps: ControllerDeps) {
     this.layout = deps.layout;
@@ -140,6 +142,7 @@ export class GameController {
       time: this.time,
       bgOffset: this.bgOffset,
       currentGate: this.currentGateNumber(),
+      distanceM: Math.floor(this.distancePx / 50),
     };
   }
 
@@ -194,6 +197,7 @@ export class GameController {
     this.targetBeaten = false;
     this.time = 0;
     this.bgOffset = 0;
+    this.distancePx = 0;
     this.spawnInitialGates();
   }
 
@@ -282,6 +286,7 @@ export class GameController {
 
     const speed = scrollSpeed(this.gatesPassed, layout);
     this.bgOffset = (this.bgOffset + speed * dt) % 48;
+    this.distancePx += speed * dt;
 
     for (const gate of this.gates) gate.x -= speed * dt;
     while (

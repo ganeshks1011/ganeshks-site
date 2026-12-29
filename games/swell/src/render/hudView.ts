@@ -84,7 +84,7 @@ export class HudView extends CanvasViewBase<HudProps> {
       ctx.restore();
 
       ctx.font = font("800", 10);
-      let line = `GATE ${snapshot.currentGate}`;
+      let line = `${snapshot.distanceM} m`;
       if (snapshot.beatTarget !== null) {
         line += snapshot.targetBeaten
           ? "  ·  TARGET BEATEN"

@@ -110,7 +110,7 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
         ? "NONE"
         : `${snapshot.closestGrazeRun}px`;
     const stats: Array<[string, string]> = [
-      ["Gate", String(snapshot.death.gate)],
+      ["Distance", `${snapshot.distanceM} m`],
     ];
     const colW = (cardW - 48) / 2;
     stats.forEach(([label, value], i) => {
