@@ -328,7 +328,10 @@ export class Environment {
     const toothGeo = new THREE.ConeGeometry(7.5, 30, 7);
     toothGeo.translate(0, 15, 0);
     const toothMat = new THREE.MeshLambertMaterial({ color: 0xd8b490 });
-    this.teethBottom = new THREE.InstancedMesh(toothGeo, toothMat, 90);
+    // Bottom hazard is a stone bed, not spikes: instanced rocks.
+    this.teethBottom = new THREE.InstancedMesh(
+      rockGeometry(99, 1), this.materials.rock, 90,
+    );
     this.teethTop = new THREE.InstancedMesh(toothGeo, toothMat, 90);
     this.group.add(this.teethBottom, this.teethTop);
     // Dark rock base bands the teeth grow from, both edges.
@@ -568,10 +571,24 @@ export class Environment {
       } else {
         this.dummy.scale.set(0.75 + hash(Math.floor(distance / spacing) + i * 3) * 0.55, 0.55 + hash(Math.floor(distance / spacing) + i * 7) * 1.25, 1);
       }
-      this.dummy.position.set(x, -6, 26);
-      this.dummy.rotation.set(0, 0, 0);
+      const cell = Math.floor(distance / spacing) + i;
+      this.dummy.position.set(x, 3, 26);
+      this.dummy.rotation.set(0, hash(cell * 13) * Math.PI, (hash(cell * 17) - 0.5) * 0.5);
+      if (x <= this.width + 80) {
+        this.dummy.scale.set(
+          16 + hash(cell * 3) * 14,
+          12 + hash(cell * 7) * 11,
+          12 + hash(cell * 19) * 8,
+        );
+      }
       this.dummy.updateMatrix();
       this.teethBottom.setMatrixAt(i, this.dummy.matrix);
+      this.dummy.rotation.set(0, 0, 0);
+      if (x > this.width + 80) {
+        this.dummy.scale.setScalar(0.0001);
+      } else {
+        this.dummy.scale.set(0.75 + hash(cell * 3) * 0.55, 0.55 + hash(cell * 7) * 1.25, 1);
+      }
       this.dummy.position.set(x, this.height + 6, 26);
       this.dummy.rotation.set(0, 0, Math.PI);
       this.dummy.updateMatrix();
