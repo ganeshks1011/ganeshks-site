@@ -433,6 +433,7 @@ export function bootstrap(): VergeApp {
   };
 
   let lastMs = performance.now();
+  let lastScoreShown = -1;
   const frame = (nowMs: number): void => {
     const dt = Math.min(0.05, (nowMs - lastMs) / 1000);
     lastMs = nowMs;
@@ -445,7 +446,7 @@ export function bootstrap(): VergeApp {
       else if (before === "playing"
         && autoplay.shouldTap(game.snapshot())) game.tap();
       else if ((before === "gameover" || before === "complete")
-        && nowMs - endedAtMs > RESTART_GUARD_MS + 600) restart();
+        && nowMs - endedAtMs > RESTART_GUARD_MS + 100) restart();
     }
     game.update(dt);
     const snapshot = game.snapshot();
@@ -458,7 +459,8 @@ export function bootstrap(): VergeApp {
         snapshot.score, snapshot.mode);
       if (nextState !== mascotState
         && (nextState === "motivate" || nextState === "celebrate")) {
-        setMascot(nextState, true);
+        // v26 declutter: bubble only on celebrate, not motivate.
+        setMascot(nextState, nextState === "celebrate");
         if (nextState === "celebrate") {
           renderer.burst(snapshot.ball, "#f2c14e", 24);
         }
@@ -468,6 +470,11 @@ export function bootstrap(): VergeApp {
     }
     synth.setRolling(
       snapshot.phase === "playing" ? snapshot.speed : 0);
+    if (snapshot.phase === "playing"
+      && snapshot.score !== lastScoreShown) {
+      lastScoreShown = snapshot.score;
+      hud.popScore();
+    }
     renderer.draw(snapshot, dt, nowMs / 1000);
     hud.positionBubble(renderer.riderBubbleAnchor());
     hud.updateHud(snapshot, bestContext());

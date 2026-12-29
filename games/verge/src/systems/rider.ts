@@ -73,7 +73,7 @@ export function leanTargetForHeading(heading: Heading): number {
 // at L1 to 3.85 at L100, tempo pads boost above base, so 3.15
 // means skids start around the mid levels or on a tempo boost
 // earlier: predictable from speed, never random.
-export const SKID_SPEED_TILES_PER_SECOND = 3.15;
+export const SKID_SPEED_TILES_PER_SECOND = 4.0;
 
 // Council mastery fix: skid is the edge-tier reward/risk
 // signal, not the default at speed. Clean/perfect turns at

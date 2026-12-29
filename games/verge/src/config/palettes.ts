@@ -27,69 +27,38 @@ export const BIOME_NAMES: readonly string[] = [
   "Lantern Indigo", "Ember Dusk",
 ];
 
-// v3 colour pass (Ganesh: "make the colors look better", on a
-// dull beige/grey screenshot). v2 spent its whole contrast
-// budget on near-black ribbon over washed paper, so every biome
-// read the same. v3: a real sky gradient (paperFar is a coloured
-// sky, paper the pale horizon), ribbon tops tinted toward the
-// biome hue instead of near-black, saturated strata sides, and
-// saturation reserved for rails, stars and the teal scooter.
-// Still calm: no neon, value contrast does the work.
+// v26 palette system (Ganesh: "color palette does not
+// complement each other"). One complementary pair carries the
+// whole game: teal-blue world (sky, ocean, scooter, scarf)
+// against one warm amber accent (curb, gems, sun). Everything
+// else is desaturated slate/clay/cream so hues never compete.
+// Decades drift only in accent temperature and sky depth; the
+// old ten unrelated biomes (rose/plum/rust/violet) are gone.
 const base: Palette = {
-  paper: "#fdf3df", paperFar: "#f7d9b0",
-  ribbonTop: "#2e3448", ribbonTopFar: "#3d4666",
-  ribbonSideNear: "#c65a35", ribbonSideFar: "#96401f",
-  edgeLine: "#f2b84b", ball: "#e8930c", ballHot: "#f7d774",
-  spark: "#15917b", ink: "#2a2118", accent: "#c24e2a",
-  ridgeFar: "#e8b98a", ridgeNear: "#d99a68",
+  paper: "#e8f3f6", paperFar: "#bfe3f2",
+  ribbonTop: "#33414f", ribbonTopFar: "#415364",
+  ribbonSideNear: "#9c6644", ribbonSideFar: "#7d4f33",
+  edgeLine: "#e8a33d", ball: "#e8a33d", ballHot: "#ffd98a",
+  spark: "#1f8a9c", ink: "#22303c", accent: "#b45a32",
+  ridgeFar: "#9fc6d4", ridgeNear: "#6fa3b5",
 };
 
+// Subtle decade drift: sky deepens, accent warms/cools a touch.
+const drift = (
+  paperFar: string, edgeLine: string, accent: string,
+): Palette => ({ ...base, paperFar, edgeLine, ball: edgeLine, accent });
+
 export const DECADE_PALETTES: readonly Palette[] = [
-  { ...base },
-  { ...base, paper: "#fdeeea", paperFar: "#f3c6c0",
-    ribbonTop: "#3a2b3f", ribbonTopFar: "#4d3a52",
-    ribbonSideNear: "#b44a5e", ribbonSideFar: "#84344a",
-    accent: "#b03a52", ridgeFar: "#e0a49c", ridgeNear: "#c97f78" },
-  { ...base, paper: "#f2f6df", paperFar: "#cfe3b8",
-    ribbonTop: "#23403a", ribbonTopFar: "#2f544b",
-    ribbonSideNear: "#a86a34", ribbonSideFar: "#7d4c22",
-    spark: "#15917b", accent: "#7a7a1e",
-    ridgeFar: "#a9c48c", ridgeNear: "#86a868" },
-  { ...base, paper: "#e8f6ee", paperFar: "#8fd0c4",
-    ribbonTop: "#1f3a4d", ribbonTopFar: "#2b4d63",
-    ribbonSideNear: "#c06a3a", ribbonSideFar: "#8f4a26",
-    spark: "#0e8fa3", accent: "#1d6e7e",
-    ridgeFar: "#5fae9f", ridgeNear: "#3f8a7c" },
-  { ...base, paper: "#eef0fb", paperFar: "#a8b0e8",
-    ribbonTop: "#2c2f52", ribbonTopFar: "#3b4068",
-    ribbonSideNear: "#9c4a68", ribbonSideFar: "#70334c",
-    spark: "#2a93a8", accent: "#7a4a9c",
-    ridgeFar: "#a3a9d4", ridgeNear: "#7f88bc" },
-  { ...base, paper: "#f9eef5", paperFar: "#e3c2dd",
-    ribbonTop: "#3d2745", ribbonTopFar: "#50355a",
-    ribbonSideNear: "#c05238", ribbonSideFar: "#8f3a26",
-    accent: "#8c3a7a", ridgeFar: "#c79cc0", ridgeNear: "#a878a0" },
-  { ...base, paper: "#fdf0dd", paperFar: "#f6cfa8",
-    ribbonTop: "#402e33", ribbonTopFar: "#543e42",
-    ribbonSideNear: "#b84a2a", ribbonSideFar: "#84331c",
-    accent: "#b03a28", ridgeFar: "#e3a87e", ridgeNear: "#c9855c" },
-  { ...base, paper: "#fdf6da", paperFar: "#f8dd9e",
-    ribbonTop: "#38302a", ribbonTopFar: "#4a4034",
-    ribbonSideNear: "#a85a24", ribbonSideFar: "#7a3f16",
-    edgeLine: "#ffd166", accent: "#c05a1e",
-    ridgeFar: "#e8c078", ridgeNear: "#d09c4e" },
-  { ...base, paper: "#e2e8fa", paperFar: "#8ba3e0",
-    ribbonTop: "#232a47", ribbonTopFar: "#303a5e",
-    ribbonSideNear: "#b06a34", ribbonSideFar: "#7c4620",
-    edgeLine: "#f6cf6b", spark: "#1d9ec4", accent: "#3c5a9c",
-    ridgeFar: "#6478b8", ridgeNear: "#46589c" },
-  // Ember dusk stays light enough for dark ink; the lantern
-  // modifier provides the true dark stretches.
-  { ...base, paper: "#fbe8d2", paperFar: "#f0b98f",
-    ribbonTop: "#45303e", ribbonTopFar: "#5a4050",
-    ribbonSideNear: "#c05a30", ribbonSideFar: "#8a3e20",
-    edgeLine: "#ffd166", ball: "#f09a1e", ballHot: "#f9de8a",
-    accent: "#c04a1e", ridgeFar: "#dda07c", ridgeNear: "#c07c58" },
+  drift("#bfe3f2", "#e8a33d", "#b45a32"),
+  drift("#b8ddf0", "#eaa63f", "#b85c34"),
+  drift("#aed8ec", "#e8a33d", "#b45a32"),
+  drift("#a4d2e8", "#eda83e", "#ba5e33"),
+  drift("#9acbe4", "#e8a33d", "#b45a32"),
+  drift("#92c4e0", "#eaa63f", "#b85c34"),
+  drift("#8abddc", "#e8a33d", "#b45a32"),
+  drift("#84b6d8", "#eda83e", "#ba5e33"),
+  drift("#7aafd4", "#e8a33d", "#b45a32"),
+  drift("#72a8d0", "#eaa63f", "#b85c34"),
 ];
 
 type Rgb = readonly [number, number, number];

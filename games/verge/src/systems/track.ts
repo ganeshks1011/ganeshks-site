@@ -175,7 +175,7 @@ function decorateStars(segment: Segment, seed: string): void {
   } else if (segment.portalExit) {
     stars.push(...starLine(segment.index, 1.4, 0, 3));
   } else if (segment.index >= 2 && segment.modifier !== "fork"
-    && rng() < 0.42) {
+    && rng() < 0.65) {
     const lane = segment.modifier === "sliding"
       ? 0
       : (rng() < 0.5 ? -1 : 1) * 0.16;
@@ -184,9 +184,9 @@ function decorateStars(segment: Segment, seed: string): void {
       segment.length * (0.35 + rng() * 0.3),
       lane, 1, false));
   }
-  if (segment.index >= 3 && segment.length >= 2.2
+  if (segment.index >= 3 && segment.length >= 1.9
     && segment.modifier !== "fork" && segment.modifier !== "portal"
-    && rng() < 0.3) {
+    && rng() < 0.45) {
     stars.push(star(
       segment.index, segment.length - 0.06, 0, 4, true));
   }

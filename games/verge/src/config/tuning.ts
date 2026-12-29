@@ -1,7 +1,7 @@
 // All balance numbers live here. Tuning changes happen in this
 // file only; systems read these constants and stay pure.
 
-export const BUILD_TAG = "v20261228-25";
+export const BUILD_TAG = "v20261228-26";
 export const GAME_NAME = "VERGE";
 export const CANONICAL_URL = "https://ganeshks.com/games/verge/";
 
@@ -12,16 +12,16 @@ export const BALL_RADIUS_TILES = 0.17;
 export const EDGE_GRACE_TILES = 0.07;
 // Council fairness: generous grace while learning (levels 1-10),
 // tapering to the standard grace by level 20.
-export const EDGE_GRACE_EARLY_TILES = 0.10;
+export const EDGE_GRACE_EARLY_TILES = 0.12;
 export const EDGE_GRACE_TAPER_END_LEVEL = 20;
 // Input feel (v2 physics council): shorter lockout, a tap buffer
 // for taps that land just inside the lockout, and a coyote window
 // after support is lost. See systems/inputTiming.ts.
-export const TAP_LOCKOUT_MS = 70;
-export const TAP_BUFFER_MIN_MS = 35;
+export const TAP_LOCKOUT_MS = 45;
+export const TAP_BUFFER_MIN_MS = 20;
 export const COYOTE_SECONDS = 0.052;
 export const COYOTE_SUPPORT_GRACE_TILES = EDGE_GRACE_TILES + 0.04;
-export const RESTART_GUARD_MS = 700;
+export const RESTART_GUARD_MS = 250;
 export const TURN_LEAN_MS = 70;
 
 // Turn quality windows. Tiers are internal only in v2 (ring size,
@@ -42,8 +42,8 @@ export const SCORE = {
 // The surge is one sine period, so its distance integral over the
 // full period is zero; it never stacks (a new turn replaces it).
 export const SPEED_FEEL = {
-  startEaseFrom: 0.84,
-  startEaseSeconds: 0.8,
+  startEaseFrom: 0.92,
+  startEaseSeconds: 0.35,
   surgeAmplitude: 0.05,
   surgePeriodSeconds: 0.5,
   tempoRampTauSeconds: 0.07,
@@ -82,21 +82,26 @@ export interface DifficultyBand {
   segmentMaxTiles: number;
 }
 
-// v23 (Ganesh: "make the roads even longer"): segments ~45%
-// longer than v6. Width narrows from mid levels and turns per
-// level drop (below) so bot death rates hold; level 1 widens
-// per council fairness. Shortest turn gap L100: 3.8/3.85=987ms.
+// v26 (Ganesh 2026-12-29: cluttered, palette clash, low
+// framerate, "in zig zag it is fast and user changes the ball
+// direction multiple times. It is not engaging"): pace reverses
+// the v23 long roads. Mean segment / speed is the turn cadence:
+// L1 3.8/3.1 = 1.23s (8.1 turns/10s, was 3.8s / 2.6), L100
+// 2.4/4.4 = 0.55s (18.3/10s). Shortest L100 gap
+// 2.0/4.4 = 455ms, above the 370ms fairness floor. Width and
+// early grace widened after bot regression showed frequent
+// bends alone pushed L1 casual death to 76%.
 export const DIFFICULTY_BANDS: readonly DifficultyBand[] = [
-  { level: 1, speedTilesPerSecond: 2.8, widthTiles: 1.36, segmentMinTiles: 7.8, segmentMaxTiles: 13.6 },
-  { level: 10, speedTilesPerSecond: 2.95, widthTiles: 1.22, segmentMinTiles: 7.4, segmentMaxTiles: 12.9 },
-  { level: 25, speedTilesPerSecond: 3.15, widthTiles: 1.12, segmentMinTiles: 6.7, segmentMaxTiles: 11.7 },
-  { level: 50, speedTilesPerSecond: 3.4, widthTiles: 0.98, segmentMinTiles: 5.7, segmentMaxTiles: 10.2 },
-  { level: 75, speedTilesPerSecond: 3.6, widthTiles: 0.93, segmentMinTiles: 4.6, segmentMaxTiles: 8.6 },
-  { level: 100, speedTilesPerSecond: 3.85, widthTiles: 0.90, segmentMinTiles: 3.8, segmentMaxTiles: 6.7 },
+  { level: 1, speedTilesPerSecond: 3.1, widthTiles: 1.45, segmentMinTiles: 3.0, segmentMaxTiles: 4.6 },
+  { level: 10, speedTilesPerSecond: 3.35, widthTiles: 1.32, segmentMinTiles: 2.7, segmentMaxTiles: 4.0 },
+  { level: 25, speedTilesPerSecond: 3.6, widthTiles: 1.20, segmentMinTiles: 2.45, segmentMaxTiles: 3.6 },
+  { level: 50, speedTilesPerSecond: 3.9, widthTiles: 1.10, segmentMinTiles: 2.25, segmentMaxTiles: 3.25 },
+  { level: 75, speedTilesPerSecond: 4.15, widthTiles: 1.02, segmentMinTiles: 2.1, segmentMaxTiles: 3.0 },
+  { level: 100, speedTilesPerSecond: 4.4, widthTiles: 0.98, segmentMinTiles: 2.0, segmentMaxTiles: 2.8 },
 ];
 
-export const TURNS_AT_LEVEL_1 = 15;
-export const TURNS_CAP = 54;
+export const TURNS_AT_LEVEL_1 = 24;
+export const TURNS_CAP = 90;
 export const TURNS_CAP_LEVEL = 88;
 
 // Distance colour milestones (Ganesh 2026-12-29: at 50 metres
@@ -113,14 +118,17 @@ export interface DistanceTheme {
   fogTint: string;
 }
 export const DISTANCE_THEMES: readonly DistanceTheme[] = [
-  { name: "amber", curbTop: "#f2a11f", curbSide: "#b84a12",
-    slabSide: "#c65312", fogTint: "#8fc6dc" },
-  { name: "blue", curbTop: "#2f7fe0", curbSide: "#174a8f",
-    slabSide: "#1d4e89", fogTint: "#7fb2e8" },
-  { name: "violet", curbTop: "#8b5cf6", curbSide: "#4c2a8f",
-    slabSide: "#55308f", fogTint: "#b7a6e8" },
-  { name: "teal", curbTop: "#14b8a6", curbSide: "#0b5f56",
-    slabSide: "#0e6b5e", fogTint: "#8fd8cf" },
-  { name: "rose", curbTop: "#f04d7a", curbSide: "#8f1d3f",
-    slabSide: "#9c2748", fogTint: "#e8a6bb" },
+  // v26 complementary system: teal-blue world, one warm amber
+  // accent (blue/orange complement). Milestone hues stay muted
+  // and analogous to the ocean so bands harmonise, not clash.
+  { name: "amber", curbTop: "#e8a33d", curbSide: "#9a4a28",
+    slabSide: "#9c6644", fogTint: "#a8d4e2" },
+  { name: "blue", curbTop: "#5ea8d8", curbSide: "#2f6fa3",
+    slabSide: "#3d6b8a", fogTint: "#a9cfe8" },
+  { name: "violet", curbTop: "#a9a8dd", curbSide: "#5d5fa8",
+    slabSide: "#5f6396", fogTint: "#c3c8e8" },
+  { name: "teal", curbTop: "#3fb3a4", curbSide: "#1f7a70",
+    slabSide: "#357a72", fogTint: "#a9ddd6" },
+  { name: "rose", curbTop: "#e8a0ae", curbSide: "#a84a63",
+    slabSide: "#96606e", fogTint: "#e3c3cb" },
 ];

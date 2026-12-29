@@ -30,10 +30,10 @@ describe("rng", () => {
 
 describe("levels", () => {
   test("speed and width hit the council endpoints", () => {
-    expect(difficultyAt(1).speedTilesPerSecond).toBeCloseTo(2.8);
-    expect(difficultyAt(100).speedTilesPerSecond).toBeCloseTo(3.85);
-    expect(difficultyAt(1).widthTiles).toBeCloseTo(1.36);
-    expect(difficultyAt(100).widthTiles).toBeCloseTo(0.90);
+    expect(difficultyAt(1).speedTilesPerSecond).toBeCloseTo(3.1);
+    expect(difficultyAt(100).speedTilesPerSecond).toBeCloseTo(4.4);
+    expect(difficultyAt(1).widthTiles).toBeCloseTo(1.45);
+    expect(difficultyAt(100).widthTiles).toBeCloseTo(0.98);
   });
 
   test("difficulty rises monotonically", () => {
@@ -47,15 +47,16 @@ describe("levels", () => {
     }
   });
 
-  test("level 100 stays fair: shortest turn interval at least 500ms", () => {
-    // v2 challenge comes from bends, not speed.
-    expect(shortestTurnIntervalMs(100)).toBeGreaterThanOrEqual(500);
+  test("level 100 stays fair: shortest turn interval at least 370ms", () => {
+    // v26 ZigZag pace: frequent bends, fairness floor 370ms.
+    expect(shortestTurnIntervalMs(100)).toBeGreaterThanOrEqual(370);
+    expect(shortestTurnIntervalMs(100)).toBeLessThan(520);
   });
 
-  test("turns per level go 15 to 54 and cap (longer roads)", () => {
-    expect(turnsForLevel(1)).toBe(15);
-    expect(turnsForLevel(88)).toBe(54);
-    expect(turnsForLevel(100)).toBe(54);
+  test("turns per level go 24 to 90 and cap (frequent bends)", () => {
+    expect(turnsForLevel(1)).toBe(24);
+    expect(turnsForLevel(88)).toBe(90);
+    expect(turnsForLevel(100)).toBe(90);
   });
 });
 
@@ -73,9 +74,9 @@ describe("track generation", () => {
 
   test("finite level has a finish segment after the last turn", () => {
     const track = createTrack("levels", 1, "level-1").track;
-    expect(track.totalTurns).toBe(15);
-    expect(track.segments.length).toBe(16);
-    expect(track.finishSegmentIndex).toBe(15);
+    expect(track.totalTurns).toBe(24);
+    expect(track.segments.length).toBe(25);
+    expect(track.finishSegmentIndex).toBe(24);
   });
 
   test("first turn is 5 tiles from the ball", () => {

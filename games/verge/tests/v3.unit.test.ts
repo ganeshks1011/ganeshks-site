@@ -88,6 +88,6 @@ describe("skid threshold", () => {
     expect(isSkidTurn(SKID_SPEED_TILES_PER_SECOND - 0.01)).toBe(false);
     expect(isSkidTurn(SKID_SPEED_TILES_PER_SECOND)).toBe(true);
     expect(isSkidTurn(2.6)).toBe(false);
-    expect(isSkidTurn(3.6)).toBe(true);
+    expect(isSkidTurn(4.2)).toBe(true);
   });
 });

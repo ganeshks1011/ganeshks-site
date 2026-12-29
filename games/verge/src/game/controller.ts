@@ -648,7 +648,9 @@ export class GameController {
 
   devForceFall(): void {
     if (this.phase === "ready") this.start();
-    this.ball = { u: this.ball.u + 3, v: this.ball.v + 3 };
+    // v26 frequent bends: +3 landed on a later segment and
+    // the bot survived its own forced fall. Teleport clear.
+    this.ball = { u: this.ball.u + 30, v: this.ball.v + 30 };
   }
 
   devPlaceAtCorner(offsetTiles: number): void {

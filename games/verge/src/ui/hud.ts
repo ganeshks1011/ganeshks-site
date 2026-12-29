@@ -105,6 +105,9 @@ export class Hud {
   private toast = element("modifierToast");
   private toastTimer = 0;
   private lastAnnouncedScore = -1;
+  private hudCache = new Map<string, string>();
+  private bubbleWidth = 0;
+  private hudLeft = element("hudLeft");
   private reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)").matches;
 
@@ -204,6 +207,7 @@ export class Hud {
       const show = (): void => {
         this.mascotBubble.textContent = line;
         this.mascotBubble.classList.remove("is-hidden");
+        this.bubbleWidth = this.mascotBubble.offsetWidth;
         this.bubbleTimer = window.setTimeout(() => {
           this.mascotBubble.classList.add("is-hidden");
         }, state === "sad" ? 6500
@@ -222,7 +226,7 @@ export class Hud {
 
   positionBubble(anchor: { x: number; y: number }): void {
     if (this.mascotBubble.classList.contains("is-hidden")) return;
-    const width = this.mascotBubble.offsetWidth;
+    const width = this.bubbleWidth || this.mascotBubble.offsetWidth;
     const x = Math.min(
       window.innerWidth - width - 10,
       Math.max(10, anchor.x - width / 2));
@@ -372,24 +376,46 @@ export class Hud {
   }
 
   updateHud(snapshot: GameSnapshot, best: BestContext): void {
-    this.score.textContent = String(snapshot.score);
-    this.bestPlay.textContent = `${best.label} ${best.value}`;
+    // v26: called every frame; write DOM only on change.
+    // Uncached text/class/style writes + element lookup each
+    // frame forced style recalc over the WebGL canvas.
+    const set = (key: string, apply: () => void): void => {
+      if (this.hudCache.get(key) === key) return;
+      this.hudCache.set(key, key);
+      apply();
+    };
+    const score = String(snapshot.score);
+    set(`s${score}`, () => { this.score.textContent = score; });
+    const bestText = `${best.label} ${best.value}`;
+    set(`b${bestText}`, () => {
+      this.bestPlay.textContent = bestText;
+    });
     const showScore = snapshot.phase === "playing"
       || snapshot.phase === "falling";
-    this.scoreWrap.classList.toggle("is-hidden", !showScore);
-    this.distancePlay.textContent =
-      `${Math.floor(snapshot.distanceMetres)}m`;
-    element("hudLeft").classList.toggle(
-      "is-invisible", snapshot.phase === "ready");
-    this.progressBar.style.width = `${Math.round(snapshot.progress * 100)}%`;
+    set(`w${showScore}`, () =>
+      this.scoreWrap.classList.toggle("is-hidden", !showScore));
+    const distance = `${Math.floor(snapshot.distanceMetres)}m`;
+    set(`d${distance}`, () => {
+      this.distancePlay.textContent = distance;
+    });
+    set(`l${snapshot.phase === "ready"}`, () =>
+      this.hudLeft.classList.toggle(
+        "is-invisible", snapshot.phase === "ready"));
+    const progress = Math.round(snapshot.progress * 100);
+    set(`p${progress}`, () => {
+      this.progressBar.style.width = `${progress}%`;
+    });
     const playing = snapshot.phase === "playing";
-    this.pauseButton.classList.toggle("is-hidden", !playing);
+    set(`pause${playing}`, () =>
+      this.pauseButton.classList.toggle("is-hidden", !playing));
     // Mute lives on ready and pause only; play stays quiet.
-    this.muteButton.classList.toggle(
-      "is-hidden",
-      !(snapshot.phase === "ready" || snapshot.phase === "paused"));
-    this.pauseButton.classList.toggle(
-      "is-paused", snapshot.phase === "paused");
+    const muteShown = snapshot.phase === "ready"
+      || snapshot.phase === "paused";
+    set(`mute${muteShown}`, () =>
+      this.muteButton.classList.toggle("is-hidden", !muteShown));
+    set(`paused${snapshot.phase === "paused"}`, () =>
+      this.pauseButton.classList.toggle(
+        "is-paused", snapshot.phase === "paused"));
     if (snapshot.phase === "playing"
       && snapshot.score !== this.lastAnnouncedScore
       && snapshot.score % 25 === 0 && snapshot.score > 0) {

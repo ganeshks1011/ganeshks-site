@@ -1,8 +1,8 @@
 :root {
-  --paper: #f6efe3;
-  --ink: #2a2521;
-  --accent: #b44a24;
-  --amber: #e8b34b;
+  --paper: #e8f3f6;
+  --ink: #22303c;
+  --accent: #b45a32;
+  --amber: #e8a33d;
   --card: #fffbf2;
   --hairline: rgba(42, 37, 33, 0.16);
 }
@@ -749,8 +749,9 @@ button:focus-visible, a:focus-visible {
   .hud-bar { max-width: 880px; }
 }
 
-/* v6 realism: frosted glass HUD/cards over the photo world,
-   subtle vignette. Numerals stay ink on light glass. */
+/* v26: solid translucent HUD, no backdrop-filter blur.
+   Blur over a full-screen WebGL canvas re-composites every
+   frame and was a real framerate cost on iPhone. */
 #stage::after {
   content: "";
   position: absolute;
@@ -762,10 +763,7 @@ button:focus-visible, a:focus-visible {
 }
 .ready-head,
 .card-panel, .modifier-toast, .rider-bubble {
-  background: linear-gradient(165deg,
-    rgba(255, 252, 244, 0.82), rgba(244, 238, 226, 0.68));
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
+  background: rgba(248, 251, 252, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.65);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
@@ -774,16 +772,12 @@ button:focus-visible, a:focus-visible {
 }
 
 .hud-left, .score-wrap, .icon-button {
-  background: linear-gradient(165deg,
-    rgba(255, 252, 244, 0.6), rgba(244, 238, 226, 0.46));
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
+  background: rgba(248, 251, 252, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow: 0 6px 18px rgba(16, 32, 40, 0.2);
 }
 .card-panel {
-  background: linear-gradient(165deg,
-    rgba(255, 252, 244, 0.94), rgba(244, 238, 226, 0.9));
+  background: rgba(248, 251, 252, 0.96);
 }
 
 .distance-play {

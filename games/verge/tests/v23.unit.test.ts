@@ -5,15 +5,20 @@ import {
   isSkidTurn, scoreForRun,
 } from "../src/systems";
 
-describe("v23 council + Ganesh steers", () => {
-  test("roads even longer than v6 bands", () => {
-    expect(difficultyAt(1).segmentMinTiles).toBeGreaterThan(7);
-    expect(difficultyAt(1).segmentMaxTiles).toBeGreaterThan(13);
-    expect(difficultyAt(100).segmentMinTiles).toBeGreaterThan(3.5);
+describe("v23 council + Ganesh steers, v26 pace", () => {
+  test("v26 ZigZag pace: turn about every second at L1", () => {
+    const l1 = difficultyAt(1);
+    const meanGap = ((l1.segmentMinTiles + l1.segmentMaxTiles) / 2)
+      / l1.speedTilesPerSecond;
+    expect(meanGap).toBeGreaterThan(0.9);
+    expect(meanGap).toBeLessThan(1.35);
+    expect(10 / meanGap).toBeGreaterThan(8);
+    const l100 = difficultyAt(100);
+    expect(l100.segmentMinTiles).toBeLessThan(2.2);
   });
   test("L1 wider, grace generous then tapers", () => {
-    expect(difficultyAt(1).widthTiles).toBeCloseTo(1.36);
-    expect(edgeGraceForLevel(1)).toBeCloseTo(0.10);
+    expect(difficultyAt(1).widthTiles).toBeCloseTo(1.45);
+    expect(edgeGraceForLevel(1)).toBeCloseTo(0.12);
     expect(edgeGraceForLevel(20)).toBeCloseTo(0.07);
     expect(edgeGraceForLevel(100)).toBeCloseTo(0.07);
   });
@@ -39,10 +44,10 @@ describe("v23 council + Ganesh steers", () => {
     expect(milestones).toEqual([50]);
   });
   test("skid only edge tier at speed", () => {
-    expect(isSkidTurn(3.6, "edge")).toBe(true);
-    expect(isSkidTurn(3.6, "clean")).toBe(false);
-    expect(isSkidTurn(3.6, "perfect")).toBe(false);
-    expect(isSkidTurn(2.8, "edge")).toBe(false);
+    expect(isSkidTurn(4.2, "edge")).toBe(true);
+    expect(isSkidTurn(4.2, "clean")).toBe(false);
+    expect(isSkidTurn(4.2, "perfect")).toBe(false);
+    expect(isSkidTurn(3.2, "edge")).toBe(false);
   });
   test("score economy: time points quantified", () => {
     // Ganesh rule kept: 1s = 1pt. A tempo-slow segment earns

@@ -30,7 +30,7 @@ describe("palettes", () => {
     const at40 = paletteForLevel(40);
     const at41 = paletteForLevel(41);
     const at37 = paletteForLevel(37);
-    expect(at37.paper).not.toBe(paletteForLevel(31).paper);
+    expect(at37.paperFar).not.toBe(paletteForLevel(31).paperFar);
     // Adjacent levels across the decade boundary are close.
     const channel = (hex: string) => parseInt(hex.slice(1, 3), 16);
     expect(Math.abs(channel(at40.paper) - channel(at41.paper)))
@@ -116,22 +116,22 @@ describe("speed feel", () => {
 });
 
 describe("tap buffer", () => {
-  test("tap inside 35ms is a double and ignored", () => {
+  test("tap inside 20ms is a double and ignored", () => {
     const buffer = new TapBuffer();
     buffer.noteStart(0);
     expect(buffer.tap(1000)).toBe("turn");
-    expect(buffer.tap(1020)).toBe("ignored");
+    expect(buffer.tap(1015)).toBe("ignored");
     expect(buffer.poll(1200)).toBe(false);
   });
 
-  test("tap at 50ms buffers and executes at lockout end", () => {
+  test("tap at 30ms buffers and executes at lockout end", () => {
     const buffer = new TapBuffer();
     buffer.noteStart(0);
     expect(buffer.tap(1000)).toBe("turn");
-    expect(buffer.tap(1050)).toBe("buffered");
-    expect(buffer.poll(1069)).toBe(false);
-    expect(buffer.poll(1070)).toBe(true);
-    expect(buffer.poll(1080)).toBe(false);
+    expect(buffer.tap(1030)).toBe("buffered");
+    expect(buffer.poll(1044)).toBe(false);
+    expect(buffer.poll(1045)).toBe(true);
+    expect(buffer.poll(1055)).toBe(false);
   });
 
   test("controller executes a buffered tap after the lockout", () => {
@@ -144,10 +144,10 @@ describe("tap buffer", () => {
     for (let i = 0; i < 60; i += 1) game.update(1 / 60);
     game.tap();
     expect(game.snapshot().turns).toBe(1);
-    for (let i = 0; i < 3; i += 1) game.update(1 / 60);
+    for (let i = 0; i < 2; i += 1) game.update(1 / 60);
     game.tap();
     expect(game.snapshot().turns).toBe(1);
-    for (let i = 0; i < 4; i += 1) game.update(1 / 60);
+    for (let i = 0; i < 2; i += 1) game.update(1 / 60);
     expect(game.snapshot().turns).toBe(2);
   });
 });
@@ -167,13 +167,13 @@ describe("coyote window", () => {
   }
 
   test("support lost starts the coyote tip, not instant death", () => {
-    const game = gamePastCorner(0.78);
+    const game = gamePastCorner(0.85);
     expect(game.snapshot().phase).toBe("playing");
     expect(game.snapshot().coyoteProgress).toBeGreaterThan(0);
   });
 
   test("rescue tap inside grace plus 0.04 survives as Edge", () => {
-    const game = gamePastCorner(0.78);
+    const game = gamePastCorner(0.82);
     game.tap();
     const snapshot = game.snapshot();
     expect(snapshot.phase).toBe("playing");
@@ -188,7 +188,7 @@ describe("coyote window", () => {
   });
 
   test("no tap within the window falls", () => {
-    const game = gamePastCorner(0.78);
+    const game = gamePastCorner(0.85);
     for (let i = 0; i < 12; i += 1) game.update(1 / 60);
     expect(game.snapshot().phase).toBe("falling");
   });

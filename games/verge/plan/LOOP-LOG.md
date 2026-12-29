@@ -120,3 +120,38 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
   pushed out/back/down; pause 52->44px total.
 - Plateau <7: backdrop plate/cutouts vs enclosed world,
   hero grounding shadow. iPhone owed.
+
+## v26 declutter + palette + framerate + pace (2026-12-29)
+- Ganesh verdict: cluttered, palette does not complement,
+  framerate low / users wait, ZigZag fast frequent direction
+  changes, not engaging. Reverses landmark/clutter additions.
+- Removed: landmark plates, backdrop plate, cliff/pine
+  cutouts (2 distant islands left), waterfall streaks, pollen,
+  light shafts, gloss/rim sprites, ocean shader overlay,
+  hidden instanced cliffs/trees/grass, sculpted world build,
+  gem core+glow meshes, glyph sprites beyond +2 segments,
+  backdrop-filter HUD blur, bubble on motivate (celebrate
+  only). Clouds 38 -> 6. Track window +16 -> +10 segments.
+- Palette: analogous teal-blue + one amber accent. Road
+  slate #33414f, curb #e8a33d/#9a4a28, slab #9c6644, sky
+  #bfe3f2/#6fb3d9, fog #a8d4e2, gem pale lemon #ffe27a.
+  50m themes deepened after colour council P0 (ice-blue/teal
+  curb camouflage): blue #5ea8d8, teal #3fb3a4. Contrast
+  curb/road 4.6-5.5 all themes; deuteranopia curb/road 7.2.
+  Colour council v25 3.5 -> v26 7.5.
+- Perf: balanced draw calls 57 -> 27, bundle 2.5MB -> 1.4MB
+  (landmark/backdrop/cutout assets out of bundle), standard
+  material not physical clearcoat, anisotropy 8 -> 4, HUD DOM
+  writes cached/change-only, bubble width cached, facade
+  stops double canvas work, Three loads after first paint
+  (not idle 1.2s), governor steps down after one 400ms bad
+  window, fast tier shadow map off. Headless SwiftShader
+  ~1-3fps proves calls/DPR only; iPhone fps owed.
+- Pace: L1 segments 7.8-13.6 -> 3.0-4.6, speed 2.8 -> 3.1,
+  mean turn gap 3.82s -> 1.23s (2.6 -> 8.1 turns/10s); L100
+  gap 1.36s -> 0.55s (18.3/10s), shortest 455ms > 370 floor.
+  Width L1 1.45 grace 0.12 after bot showed 76% casual death
+  at first attempt; final L1 death sigma40 12.0% sigma70
+  61.0% (v25 10.0/47.3), L100 sigma40 99.7%. Tap lockout
+  70 -> 45ms, restart guard 700 -> 250ms, gems 0.42 -> 0.65
+  regular / 0.45 corner, score pop per tick.

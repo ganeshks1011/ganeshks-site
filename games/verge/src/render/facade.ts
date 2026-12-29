@@ -37,15 +37,10 @@ export class Renderer {
           error);
       });
     };
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (
-        cb: () => void, opts?: { timeout: number }) => void;
-    };
-    if (idleWindow.requestIdleCallback) {
-      idleWindow.requestIdleCallback(load, { timeout: 1200 });
-    } else {
-      window.setTimeout(load, 350);
-    }
+    // v26: load right after first Canvas paint. Idle-callback
+    // delay (up to 1.2s) made players wait / watch a renderer
+    // swap mid-run.
+    requestAnimationFrame(() => window.setTimeout(load, 0));
   }
 
   resize(): void {
@@ -59,38 +54,40 @@ export class Renderer {
   }
 
   burst(at: Vec, color: string, count: number): void {
-    this.canvasRenderer.burst(at, color, count);
+    if (!this.threeActive) this.canvasRenderer.burst(at, color, count);
     this.three?.burst(at, color, count);
   }
 
   floatText(at: Vec, text: string, color: string): void {
-    this.canvasRenderer.floatText(at, text, color);
+    if (!this.threeActive) this.canvasRenderer.floatText(at, text, color);
     this.three?.floatText(at, text, color);
   }
 
   onTurn(tier: TurnTier, at: Vec, headingAfter: Heading,
     speed = 0): void {
-    this.canvasRenderer.onTurn(tier, at, headingAfter, speed);
+    if (!this.threeActive) {
+      this.canvasRenderer.onTurn(tier, at, headingAfter, speed);
+    }
     this.three?.onTurn(tier, at, headingAfter, speed);
   }
 
   grazeSparks(at: Vec, side: number): void {
-    this.canvasRenderer.grazeSparks(at, side);
+    if (!this.threeActive) this.canvasRenderer.grazeSparks(at, side);
     this.three?.grazeSparks(at, side);
   }
 
   onFinish(at: Vec): void {
-    this.canvasRenderer.onFinish(at);
+    if (!this.threeActive) this.canvasRenderer.onFinish(at);
     this.three?.onFinish(at);
   }
 
   setRiderState(state: MascotState): void {
-    this.canvasRenderer.setRiderState(state);
+    if (!this.threeActive) this.canvasRenderer.setRiderState(state);
     this.three?.setRiderState(state);
   }
 
   onStar(): void {
-    this.canvasRenderer.onStar();
+    if (!this.threeActive) this.canvasRenderer.onStar();
     this.three?.onStar();
   }
 

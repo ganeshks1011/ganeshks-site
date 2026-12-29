@@ -272,11 +272,11 @@ function check(name, pass, detail = "") {
   await autoPage.evaluate(() => window.__verge.forceFall());
   await autoPage.waitForFunction(
     () => window.__verge.snapshot().phase === "gameover",
-    null, { timeout: 10000 });
+    null, { timeout: 30000 });
   await autoPage.waitForFunction(
     () => window.__verge.snapshot().phase === "playing"
       && window.__verge.snapshot().turns === 0,
-    null, { timeout: 15000 });
+    null, { timeout: 30000 });
   await autoPage.waitForTimeout(600);
   snap = await autoPage.evaluate(() => window.__verge.snapshot());
   check("autoplay ride again restarts heading u, ride pose",

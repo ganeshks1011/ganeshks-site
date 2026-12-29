@@ -1,9 +1,9 @@
 import { TAP_BUFFER_MIN_MS, TAP_LOCKOUT_MS } from "../config";
 
-// Tap timing, pure. Lockout 70ms stops double-tap accidents. A
-// tap landing 35-70ms after the previous turn is buffered and
-// executes the moment the lockout ends, judged at the ball's
-// position then; a tap earlier than 35ms is a double and is
+// Tap timing, pure. Lockout 45ms stops double-tap accidents
+// without eating fast ZigZag taps (v26). A tap landing
+// 20-45ms after the previous turn is buffered and executes
+// the moment the lockout ends; earlier than 20ms is a double.
 // ignored. Times are game-clock milliseconds injected by the
 // controller, so pause cannot leak into judgement.
 

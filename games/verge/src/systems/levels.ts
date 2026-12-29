@@ -62,9 +62,10 @@ export function turnsForLevel(level: number): number {
   return Math.round(lerp(TURNS_AT_LEVEL_1, TURNS_CAP, t));
 }
 
-// Endless and daily difficulty: one level every three turns.
+// Endless and daily difficulty: one level every six turns
+// (v26 frequent bends would ramp 2x too fast at three).
 export function endlessLevelAtTurns(turns: number): number {
-  return clampLevel(1 + Math.floor(turns / 3));
+  return clampLevel(1 + Math.floor(turns / 6));
 }
 
 // Fairness floor: time between two turns on the shortest segment
