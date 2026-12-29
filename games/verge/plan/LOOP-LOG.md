@@ -257,3 +257,8 @@ Motion/camera/pace untouched (Ganesh: motion good).
 Mint custom Cookie generation (paid, approval needed),
 commissioned model, sprite return, environment rebuild
 (rejected history), engine stay Three.js.
+v32 round 2: OG recomposed panel (hero head + zigzag in
+frame, judge P0 crop), pause opacity 1.0 + shadow, bear fur
+lifted black-on-black. Rejected: scooter cream recolor
+(teal Vespa is Ganesh-approved identity), mastery scoring
+change (economy is Ganesh's call), camera shift (anchored).

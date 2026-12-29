@@ -1,4 +1,4 @@
-import{p as gc,c as Nn,k as Fn,s as At,a as iu,b as su,f as ru,d as Ys,e as mi,l as os,i as ou,g as au,D as gi}from"./main-DlyaPIJj.js";/**
+import{p as gc,c as Nn,k as Fn,s as At,a as iu,b as su,f as ru,d as Ys,e as mi,l as os,i as ou,g as au,D as gi}from"./main-KsjP5SB0.js";/**
  * @license
  * Copyright 2010-2025 Three.js Authors
  * SPDX-License-Identifier: MIT
@@ -3841,7 +3841,7 @@ void main() {
       {
         float lum = dot(diffuseColor.rgb,
           vec3(0.299, 0.587, 0.114));
-        ${e==="bear"?`vec3 fur = vec3(0.055, 0.05, 0.06)
+        ${e==="bear"?`vec3 fur = vec3(0.11, 0.105, 0.12)
                * (0.55 + lum * 1.5);
              vec3 tan = vec3(0.85, 0.63, 0.38)
                * (0.45 + lum * 0.85);

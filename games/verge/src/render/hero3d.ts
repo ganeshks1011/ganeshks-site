@@ -45,7 +45,7 @@ function recolor(
         float lum = dot(diffuseColor.rgb,
           vec3(0.299, 0.587, 0.114));
         ${mode === "bear"
-          ? `vec3 fur = vec3(0.055, 0.05, 0.06)
+          ? `vec3 fur = vec3(0.11, 0.105, 0.12)
                * (0.55 + lum * 1.5);
              vec3 tan = vec3(0.85, 0.63, 0.38)
                * (0.45 + lum * 0.85);
