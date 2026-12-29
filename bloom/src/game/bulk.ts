@@ -6,10 +6,10 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import { cellCentre } from "../index";
 import { iconHTML } from "../assets";
-import { CROPS } from "../plants/catalog";
+import { CROPS } from "../plants/index";
 
 export function registerBulkActions(ctx: BloomContext): void {
 ctx.bulkPlantPlan = function bulkPlantPlan(){

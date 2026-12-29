@@ -4,16 +4,17 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type {
   BloomContext, BloomModule, DiscoveryCard, SeedCardElement,
-} from "../app/context";
+} from "../app/index";
 import type { Cell, CropDef, SaveState } from "../types";
 import { iconHTML } from "../assets";
-import { CROPS, isPerennial, harvestsLeft, groupOf } from "../plants/catalog";
+import { CROPS, isPerennial, harvestsLeft, groupOf } from "../plants/index";
 import { sanitizeGardenName, LEVEL_TIERS, SPECIAL_LAND, cellType, gardenTierForPlots } from "../state/land";
 import { nextMilestoneFor } from "../state/milestones";
-import { growMsFor, devFastActive } from "../systems/growth";
 import { ANIMALS } from "../characters/catalog";
-import { track } from "../systems/analytics";
-import { companionFactor, companionNeighbours } from "../systems";
+import {
+  companionFactor, companionNeighbours, growMsFor, devFastActive,
+  track,
+} from "../systems/index";
 
 export function registerProgression(ctx: BloomContext): void {
 ctx.regrowMs = function regrowMs(cell: Cell){const c=CROPS[cell.crop as string];

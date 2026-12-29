@@ -4,7 +4,7 @@
 // The plan is captured at flight start, so harvesting a bloom
 // mid-flight never loses the seed. Ignoring the keepsake is
 // always fine: it never expires and never blocks normal seeds.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import { CROPS } from "../plants/index";
 import { devFastActive, planPollination } from "../systems/index";
 import type { BeeFlight } from "../systems/index";

@@ -2,13 +2,13 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import { iconHTML } from "../assets";
-import { CROPS } from "../plants/catalog";
+import { CROPS } from "../plants/index";
 import {
   ANIMALS, type AnimalConfig, type AnimalKind,
 } from "../characters/catalog";
-import { devFastActive } from "../systems/growth";
+import { devFastActive } from "../systems/index";
 
 /** Look animals up by kind, never by catalogue index (PR-043): the
  *  Cat request once read the dog (no favourites) and the Rabbit

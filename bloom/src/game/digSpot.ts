@@ -4,7 +4,7 @@
 // unlocked seed) lands at trowel contact, never on tap. Ignoring
 // the spot changes nothing: it waits forever, the dog still
 // follows and deters pests, and no timer ever runs on it.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import { CROPS } from "../plants/index";
 import {
   digDayKey, digDecorDef, digSpotDue, digSpotStillValid,

@@ -4,18 +4,19 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type {
   BloomContext, BloomModule, PlantOptions, TomorrowRow,
-} from "../app/context";
+} from "../app/index";
 import type { Cell } from "../types";
 import type { CellCoord } from "../geometry";
 import { cellCentre } from "../index";
 import { iconHTML } from "../assets";
-import { CROPS, isPerennial, harvestsLeft } from "../plants/catalog";
+import { CROPS, isPerennial, harvestsLeft } from "../plants/index";
 import { milestoneFor, MILESTONE_MAJOR } from "../state/milestones";
-import { growLabel, growMsFor, devFastActive, MAX_GROW_MS } from "../systems/growth";
 import { ANIMALS } from "../characters/catalog";
-import { PLUCK_SCALE as SCALE } from "../systems/audio";
-import { track } from "../systems/analytics";
-import { companionFactor, companionNeighbours, sakuraPlacement, sakuraStep } from "../systems";
+import {
+  companionFactor, companionNeighbours, sakuraPlacement, sakuraStep,
+  growLabel, growMsFor, devFastActive, MAX_GROW_MS,
+  PLUCK_SCALE as SCALE, track,
+} from "../systems/index";
 import { isBuyableFrontier, nextFrontierCell, gardenTierForPlots } from "../state/land";
 
 export function registerGameActions(ctx: BloomContext): void {

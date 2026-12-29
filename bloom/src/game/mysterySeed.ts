@@ -4,7 +4,7 @@
 // action; planting uses the normal sow flow (boy navigates,
 // packet in hand) into the first empty soil plot. Ignoring the
 // packet changes nothing: it waits forever, no badge, no timer.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import { CROPS } from "../plants/index";
 import {
   mysteryPacketDue, mysteryPools, planMysteryPacket,
