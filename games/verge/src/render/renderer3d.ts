@@ -61,7 +61,7 @@ const RIBBON_DEPTH = 0.44;
 // Rear-view ride sprite (back to camera, facing travel):
 // tall aspect, upright with a small heading lean. Sad and
 // celebrate card poses face camera and keep their own aspect.
-const RIDER_HEIGHT = 1.74;
+const RIDER_HEIGHT = 1.35; // v14: -22% toward target (Ganesh: smaller; reviewer floor)
 const RIDER_POSE_ASPECT: Record<RiderPose, number> = {
   ride: 640 / 484, sad: 640 / 425, celebrate: 640 / 489,
 };
@@ -861,7 +861,7 @@ export class ThreeRenderer {
       }));
     this.shadowBlob.rotation.set(-Math.PI / 2, 0, -0.52);
     this.shadowBlob.position.y = 0.012;
-    this.shadowBlob.scale.set(2.45, 1.15, 1);
+    this.shadowBlob.scale.set(1.18, 0.56, 1); // tight contact patch, inside road width
     this.shadowBlob.renderOrder = 4;
     this.scene.add(this.shadowBlob);
 
@@ -1823,7 +1823,7 @@ export class ThreeRenderer {
     // Contact shadow + judged point at the true position.
     const shadowAt = ballWorld;
     this.shadowBlob.position.set(
-      shadowAt.x + 0.18, 0.012, shadowAt.z + 0.15);
+      shadowAt.x + 0.04, 0.012, shadowAt.z + 0.03);
     (this.shadowBlob.material as THREE.MeshBasicMaterial).opacity =
       falling
         ? 0.5 * Math.max(0, 1 - snapshot.fallSeconds / 0.55)

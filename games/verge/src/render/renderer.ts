@@ -1366,7 +1366,7 @@ export class CanvasRenderer {
     // Sprite width in px: the scooter spans about 1.55 tiles
     // along the heading, scaled down on narrow ribbon so the
     // edges stay judgeable.
-    const spriteWidth = this.scale * 1.3 * widthFactor;
+    const spriteWidth = this.scale * 1.01 * widthFactor; // v14 -26%
     const falling = snapshot.phase === "falling"
       || snapshot.phase === "gameover";
 

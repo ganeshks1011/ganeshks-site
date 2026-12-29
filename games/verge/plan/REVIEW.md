@@ -601,3 +601,15 @@ sprite 27.9KB from the approved render.
 - Perf: renderer3d 151.6KB gzip, added textures 30,068 B.
   Typecheck clean, 62 unit, build + --check pass. Real
   iPhone fps/feel/safe-area still owed.
+
+## v14 smaller hero (Ganesh 2026-12-29 "Make the scooter and cookie smaller")
+- Rider height 1.74 -> 1.28 first, reviewer 6/10: proportion 6,
+  readability 7, facing PASS both headings, shadow FAIL detached
+  semicircle on slab side (P0), hero frame share overshot small.
+- Fixes: rider 1.35 (-22% vs v13, reviewer floor), Canvas fallback
+  sprite 1.3 -> 1.01 scale, shadow blob 2.45x1.15 -> 1.18x0.56
+  centred under scooter inside road width. Detached shadow gone
+  in recapture; contact patch subtle. Scarf sideways vector and
+  hero down-frame placement carried to v15 composition rebuild.
+- Gates: typecheck clean, 62 unit, build + --check, e2e 34/34,
+  balanced 64 calls / DPR 1.5. External review not attempted.
