@@ -196,3 +196,14 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
   judge2 65-66% vs judge1 58-60% + zoom; kept 63.9%
   pending Ganesh iPhone A/B. Far-road braid/diamond clutter
   and contact-shadow strength accepted P1 for next pass.
+
+## Hero 3D model A/B (2026-12-29)
+- Mint CC0 teddy + scooter GLBs optimized 395KB total,
+  recolored Cookie/teal, scarf, tail light, autoplay frames
+  both headings vs sprite.
+- Council 3 judges: model 3.0/4.0/3.5, sprite 6.5/7.5/6.5.
+  Round 2 fixes (smaller bear, bigger saturated scooter,
+  streaming scarf): model 4.0 vs sprite 7.2. KEEP SPRITE
+  unanimous; model not shipped, live stays v27.
+- Ceiling: sourced static GLB anatomy/material, not tuning.
+  Custom rigged/textured hero is the next lever.

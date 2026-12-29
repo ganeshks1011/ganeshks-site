@@ -37,3 +37,26 @@ inspected sandboxed (`run-sandboxed`) before integration.
 - Kenney / OpenGameArt / Mint.gg: no realistic cliff+pine set
   beating the Poly Haven scans at this budget; Mint precedent
   was a single hero creature, not environment kit.
+
+## Hero 3D model search (2026-12-29, Ganesh steer)
+
+| Asset | Source | License | Original | Optimized |
+|---|---|---|---|---|
+| Teddy Bear (seated plush) | https://mint.gg/free-3d-models/brown-teddy-bear | CC0 1.0, commercial, no attribution | 2,338,044 B, 18,436 tris | 175,112 B |
+| Realistic Scooter | https://mint.gg/free-3d-models/modern-commuter-scooter | CC0 1.0, commercial, no attribution | 1,873,920 B, 18,280 tris | 219,912 B |
+
+Optimization: gltf-transform quantize + webp 384px +
+simplify 0.28; total hero 395,024 B. Recolored at load to
+Cookie black/tan + teal scooter, scarf ribbon, tail light,
+true yaw/lean transforms. Council autoplay A/B both
+headings: model 3.0/4.0/3.5 vs sprite 6.5/7.5/6.5, round 2
+after fixes model 4.0 vs sprite 7.2. Unanimous KEEP SPRITE:
+bear featureless black mass, arms off bars, scooter pale
+glassy, scarf ribbon. Model not shipped; code/assets
+reverted, evidence ~/workspace/verge-review/v28/.
+Other candidates rejected: Sketchfab Vespa CC-BY (2.2M
+tris / attribution + NoAI note), Meshopia Vespa CC0 138MB
+850k tris, Kenney bear 134 tris low-poly, Quaternius
+stylized + license ambiguity, Poly Haven no bear/scooter.
+Next lever: custom textured/rigged hero or Mint generation
+from Cookie reference (paid credits, Ganesh call).
