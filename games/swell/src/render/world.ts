@@ -172,7 +172,7 @@ export class World3D {
     const widthBoost = Math.min(1.7, Math.max(1, layout.w / 520));
     const radius =
       radiusForSize(orb.size, layout.radiusScale) *
-      (ready ? 2.0 : 1.95 - orb.size * 0.35) *
+      (ready ? 1.9 : 1.82 - orb.size * 0.2) *
       widthBoost;
     // Ready fish demonstrates the puff: round and breathing.
     const visualSize = ready

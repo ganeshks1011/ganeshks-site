@@ -150,7 +150,7 @@ export class Puffer3D {
     const bubbleGeo = new THREE.SphereGeometry(1, 12, 9);
     const bubbleMat = new THREE.MeshStandardMaterial({
       color: 0xdff6fa, roughness: 0.15, metalness: 0,
-      transparent: true, opacity: 0.38,
+      transparent: true, opacity: 0.2,
     });
     this.bubbles = new THREE.InstancedMesh(bubbleGeo, bubbleMat, 14);
     this.group.add(this.bubbles);

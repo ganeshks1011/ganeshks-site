@@ -193,7 +193,7 @@ export class Environment {
     this.backdropFar = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
-        map: photoTex(), color: 0x7fb6c4, depthWrite: false, fog: false,
+        map: photoTex(), color: 0x5d93a6, depthWrite: false, fog: false,
       }),
     );
     this.backdropFar.position.z = -340;
@@ -201,7 +201,7 @@ export class Environment {
     this.backdropMid = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
-        map: photoTex(), transparent: true, opacity: 0.55,
+        map: photoTex(), color: 0x86aeb8, transparent: true, opacity: 0.38,
         depthWrite: false, fog: false,
       }),
     );
@@ -304,14 +304,14 @@ export class Environment {
     // Painted foreground coral framing the bottom corners.
     for (let i = 0; i < 3; i++) {
       const fg = new THREE.Mesh(
-        new THREE.PlaneGeometry(300, 228),
+        new THREE.PlaneGeometry(238, 180),
         new THREE.MeshBasicMaterial({
           map: coralPhotoTexture(),
-          color: 0xc4d8d4,
+          color: 0x93aca6,
           transparent: true, depthWrite: false, fog: false,
         }),
       );
-      fg.position.set(i * 520, 62, 150);
+      fg.position.set(i * 520, 38, 150);
       fg.scale.x = i % 2 ? -1 : 1;
       fg.scale.multiplyScalar([1, 0.78, 1.22][i] as number);
       this.foreground.push(fg);

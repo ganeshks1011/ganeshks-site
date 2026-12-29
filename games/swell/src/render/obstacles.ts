@@ -234,10 +234,15 @@ export class Obstacles {
       const side = rand() > 0.5 ? 1 : -1;
       const y = 26 + rand() * Math.max(20, height - 60);
       if (rand() > 0.45) {
-        const coral = this.coralCluster(rand, 0.65 + rand() * 0.6);
-        coral.position.set(side * width * 0.4, y, (rand() - 0.5) * width * 0.4);
-        coral.rotation.z = side * (0.7 + rand() * 0.5);
-        group.add(coral);
+        // Encrusted barnacle rock only: neon coral on pillars
+        // blurred the collision silhouette (council, Dec 28).
+        const barnacle = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(9 + rand() * 8, 1),
+          this.materials.rockDark,
+        );
+        barnacle.position.set(side * width * 0.38, y, (rand() - 0.5) * width * 0.4);
+        barnacle.scale.y = 0.7;
+        group.add(barnacle);
       } else {
         const kelpGeo = new THREE.PlaneGeometry(11, 74, 1, 7);
         kelpGeo.translate(0, 37, 0);
