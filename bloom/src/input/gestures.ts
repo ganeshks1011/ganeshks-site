@@ -232,7 +232,7 @@ ctx.frameGarden(false);
 ctx.syncCurrentSeed();
 ctx.syncGardenNameUI();
 ctx.syncHUD();
-setTimeout(()=>{const h=(document.getElementById('hint') as HTMLElement);if(ctx.S.cells.length>=18&&h.textContent.startsWith('Tap ripe'))h.style.opacity=0 as unknown as string},6000);
+setTimeout(()=>{const h=(document.getElementById('hint') as HTMLElement);if(ctx.S.cells.length>=18&&h.textContent.startsWith('Tap ripe'))h.style.opacity='0'},6000);
 ctx.hiddenAt = 0;
 ctx.listen(document, 'visibilitychange',()=>{if(document.hidden){ctx.hiddenAt=Date.now();ctx.save();ctx.stopMusic()}
  else{if(ctx.musicOn&&ctx.music.started)ctx.startMusic();if(ctx.S.cells.length<=18)ctx.frameGarden(true);if(ctx.hiddenAt&&Date.now()-ctx.hiddenAt>600000)ctx.showTomorrow()}});

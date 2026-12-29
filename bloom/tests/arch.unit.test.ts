@@ -26,6 +26,7 @@ describe("arch audit", () => {
   test("any and __raw baselines are zero, boundary is recorded", () => {
     expect(BASELINES.anyOccurrences).toBe(0);
     expect(BASELINES.rawShims).toEqual({});
+    expect(BASELINES.unknownCasts).toBe(7);
     expect(BASELINES.boundaryImports).toBeGreaterThan(0);
   });
 });

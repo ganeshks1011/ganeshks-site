@@ -135,7 +135,6 @@ ctx.parY = 0;
 ctx.BIOME_SOIL = [0x765039,0x765039,0x7a5a3a,0x6e5638,0x6b4f36,0x7d5c35,0x755234,0x68502f,0x5f4c2e];
 ctx.app = null;
 ctx.TEX = {};
-ctx.backdropTex = null;
 ctx.sceneSig = '';
 ctx.decorSig = '';
 ctx.animCrops = [];

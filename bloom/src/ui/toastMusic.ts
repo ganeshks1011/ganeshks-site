@@ -30,7 +30,7 @@ ctx.showToastNow = function showToastNow(t: string,icon?: string | null,aria?: s
  updateToast(e,{text:t,icon:icon||ctx.toastIcon(t),ariaLabel:aria||t,shown:true});
  ctx.toastBusy=true;
  ctx.toastLastText=t;ctx.toastLastAt=Date.now();
- (document.getElementById('hint') as HTMLElement).style.opacity=0 as unknown as string;
+ (document.getElementById('hint') as HTMLElement).style.opacity='0';
  clearTimeout(ctx.toastHideTimer as ReturnType<typeof setTimeout>);
  ctx.toastHideTimer=setTimeout(ctx.hideToast,holdMs||2200)};
 ctx.hideToast = function hideToast(){
@@ -101,11 +101,11 @@ ctx.hint = function hint(t: string,queuedAt?: number){const e=(document.getEleme
  t=String(t).replace(/^Tap sign\b/,'Tap Buy plot sign');e.textContent=t;
  if(ctx.toastBusy){clearTimeout(e._t);const since=queuedAt||Date.now();
   e._t=setTimeout(()=>{if(seq===ctx.hintSeq&&Date.now()-since<2600)ctx.hint(t,since)},900);return}
- e.style.opacity=1 as unknown as string;clearTimeout(e._t);
- e._t=setTimeout(()=>{if(seq===ctx.hintSeq)e.style.opacity=0 as unknown as string},5200)};
+ e.style.opacity='1';clearTimeout(e._t);
+ e._t=setTimeout(()=>{if(seq===ctx.hintSeq)e.style.opacity='0'},5200)};
 ctx.clearToast = function clearToast(){clearTimeout(ctx.toastHideTimer as ReturnType<typeof setTimeout>);clearTimeout(ctx.toastPendingTimer as ReturnType<typeof setTimeout>);
  ctx.hideToast();ctx.hintSeq++;
- const e=(document.getElementById('hint') as HintElement);clearTimeout(e._t);e.style.opacity=0 as unknown as string};
+ const e=(document.getElementById('hint') as HintElement);clearTimeout(e._t);e.style.opacity='0'};
 ctx.buzz = function buzz(ms?: number){try{if(navigator.vibrate)navigator.vibrate(ms||12)}catch(e){}};
 ctx.pluck = function pluck(f?: number){ctx.music.pluck(f)};
 ctx.startMusic = function startMusic(){ctx.music.start()};

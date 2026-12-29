@@ -33,8 +33,6 @@ for(let i=0;i<12;i++){const b=(document.createElement('button') as HTMLButtonEle
  r.slice(0,2).forEach((c)=>ctx.harvestCell(c));ctx.S.coins+=52;ctx.S.ordersDone=(ctx.S.ordersDone||0)+1;ctx.S.orderFilled=false;
  ctx.coinPop(ctx.VW/2-30,ctx.VH*.55,'+52');ctx.burst(195,470,0xe9b842,10,true);ctx.toast('+52 \u00b7 Aiko happy','basket');ctx.pluck(1047);ctx.buzz(24);ctx.updateOrder();ctx.save();ctx.draw()};
 (document.getElementById('backupBtn') as HTMLElement).onclick=async()=>{(document.getElementById('menuNote') as HTMLElement).textContent='';const hash=await ctx.encodeBackupHash();track('backup_link',{compressed:hash.startsWith('#b='),url_length:hash.length});ctx.shareText(ctx.gardenName(),'Restore '+ctx.gardenName(),ctx.shareLink(hash),'Garden link copied')};
-if(false)(document.getElementById('backupBtn') as HTMLElement).onclick=()=>{const link=location.href.split('#')[0]+'#save='+btoa(unescape(encodeURIComponent(JSON.stringify(ctx.S))));
- if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>ctx.toast('Link copied','signpost'))};
 ctx.resetArmed = false;
 (document.getElementById('resetBtn') as HTMLElement).onclick=(e: MouseEvent)=>{
  if(!ctx.resetArmed){ctx.resetArmed=true;(e.target as HTMLElement).textContent='Erase this garden? Tap again';

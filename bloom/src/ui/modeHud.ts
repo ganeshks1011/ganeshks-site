@@ -153,7 +153,7 @@ ctx.syncHUD = function syncHUD(){ctx.syncLevelBtn();const mc=ctx.modeCounts(),ic
  const g=ctx.S.goal;const gt=ctx.goalTargets();(document.getElementById('goal') as HTMLElement).innerHTML=' GOAL '+(g.tier?''+g.tier+' ':'')+'<br>Sell '+Math.min(g.sold-(g.baseSold||0),gt.sell)+'/'+gt.sell+' Buy '+Math.min(g.bought-(g.baseBought||0),gt.buy)+'/'+gt.buy+' Plant '+Math.min(g.planted-(g.basePlanted||0),gt.plant)+'/'+gt.plant;
  (document.getElementById('orderChip') as HTMLElement).innerHTML=ctx.S.orderFilled?' AIKO\'S ORDER<br>Thank you ':
   'AIKO '+Math.min(ich,2)+'/2<br>52 coins';
- if(ctx.S.cells.length>=18)((document.getElementById('hint') as HTMLElement).style as {opacity: unknown}).opacity=0;
+ if(ctx.S.cells.length>=18)(document.getElementById('hint') as HTMLElement).style.opacity='0';
  {const h=(document.getElementById('hint') as HTMLElement);
   if(h.textContent==='Tap ripe crop'&&!ctx.S.cells.some((c)=>c.crop))h.textContent='Tap empty soil'}
  const hb=(document.getElementById('harvestAllBtn') as HTMLElement),pb=(document.getElementById('plantAllBtn') as HTMLElement),

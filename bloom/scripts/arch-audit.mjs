@@ -14,6 +14,9 @@ export const BASELINES = {
   // PR-096/100: `any` occurrences in src/**/*.ts (string literals
   // excluded, so player copy like "Plant any time" is not debt).
   anyOccurrences: 0,
+  // PR-096: `as unknown as` only at validated boundaries (context
+  // construction, SW global, vendor window globals, gallery GL).
+  unknownCasts: 7,
   // PR-096: modules still carrying *__raw shims (count per file).
   rawShims: {},
   // PR-093: cross-feature internal imports (not via index.ts).
@@ -104,12 +107,17 @@ export function auditArchitecture(root) {
   }
 
   let anyTotal = 0;
+  let unknownCastTotal = 0;
   let boundaryTotal = 0;
   const timerSites = {};
   for (const file of files) {
     const text = texts.get(file);
     const body = code.get(file);
     anyTotal += count(stripStrings(body), /\bany\b/g);
+    unknownCastTotal += count(stripStrings(body), /\bas unknown as\b/g);
+    if (/\bif\s*\(\s*false\s*\)/.test(stripStrings(body))) {
+      failures.push(`${file}: dead if(false) branch (PR-096)`);
+    }
     if (text.includes("@ts-nocheck")) failures.push(`${file}: @ts-nocheck`);
     if (/from\s+["']\.\/?["']/.test(body) || /from\s+["']\.\/index["']/.test(body)) {
       failures.push(`${file}: barrel self-import (PR-093)`);
@@ -180,6 +188,9 @@ export function auditArchitecture(root) {
       && !/no skipWaiting/.test(text)) {
       failures.push("src/sw.ts: skipWaiting breaks next-load update");
     }
+  }
+  if (unknownCastTotal > BASELINES.unknownCasts) {
+    failures.push(`as unknown as grew ${BASELINES.unknownCasts} -> ${unknownCastTotal} (PR-096)`);
   }
   if (anyTotal > BASELINES.anyOccurrences) {
     failures.push(`any grew ${BASELINES.anyOccurrences} -> ${anyTotal} (PR-096/100)`);
@@ -263,6 +274,7 @@ export function auditArchitecture(root) {
     failures,
     metrics: {
       anyOccurrences: anyTotal,
+      unknownCasts: unknownCastTotal,
       boundaryImports: boundaryTotal,
       rawShimFiles: Object.keys(BASELINES.rawShims).length,
       timerSites,
@@ -282,6 +294,7 @@ if (isMain) {
     console.error("arch audit FAIL:\n  " + failures.join("\n  "));
   } else {
     console.log(`arch audit clean: any=${metrics.anyOccurrences}`
+      + ` unknownCasts=${metrics.unknownCasts}`
       + ` boundary=${metrics.boundaryImports} tag=${metrics.buildTag}`);
   }
   process.exit(failures.length ? 1 : 0);

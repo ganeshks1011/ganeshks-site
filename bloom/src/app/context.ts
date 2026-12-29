@@ -140,8 +140,7 @@ export type DropletBadge = [Graphics, Sprite, number];
 
 /** Pixi scene layers (app/pixiBoot creates them, garden/render
  *  resets the holder before boot). Sprite maps are keyed by animal
- *  kind (animalSprites) and by cell key (pestSprites/pestWarnings).
- *  glow is a legacy layer only ever destroyed, never created. */
+ *  kind (animalSprites) and by cell key (pestSprites/pestWarnings). */
 export interface GardenLayers {
   backdrop: Container;
   forest: Container;
@@ -159,7 +158,6 @@ export interface GardenLayers {
   animalSprites: Partial<Record<AnimalKind, AnimalView>>;
   pestSprites: Record<string, Sprite>;
   grassMask: Graphics;
-  glow?: Container | null;
   pestWarnings: Record<string, Container>;
 }
 
@@ -582,7 +580,6 @@ export interface BloomContext {
   BIOME_SOIL: number[];
   app: Application | null;
   TEX: TextureRegistry;
-  backdropTex: PixiTexture | null;
   sceneSig: string;
   decorSig: string;
   animCrops: CropAnimEntry[];

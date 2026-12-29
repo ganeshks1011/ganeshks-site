@@ -2,7 +2,6 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
-import type { Sprite } from "pixi.js";
 import type { BloomContext, BloomModule } from "../app/context";
 import { cellCentre } from "../index";
 import { CROPS } from "../plants/catalog";
@@ -39,14 +38,12 @@ ctx.morningFine = function morningFine(){let n=0;ctx.S.cells.forEach((c)=>{if(c.
 ctx.applyAmbience = function applyAmbience(force?: boolean){
  if(!ctx.pixiReady)return;
  const season=ctx.seasonNow(),sig='day|'+season+'|'+ctx.VW+'x'+ctx.VH;
- {const bd0=ctx.L.backdrop.getChildByLabel('bd');
-  if(bd0){(bd0 as Sprite).texture=ctx.backdropTex!;bd0.tint=0xffffff}}
  if(!force&&sig===ctx.ambienceSig)return;ctx.ambienceSig=sig;
  // Gentle seasonal tint only, always in daylight.
  const seasonTint=({spring:[0xf4a9c0,.05],summer:[0xfff2b0,.04],autumn:[0xd97a2e,.10],winter:[0xdfeaf5,.14]} as Record<string, [number, number]>)[season];
  const g=ctx.L.ambience;g.clear();
  if(seasonTint[1])g.rect(0,0,ctx.VW,ctx.VH).fill({color:seasonTint[0],alpha:seasonTint[1]});
- if(ctx.L.glow){ctx.L.glow.destroy();ctx.L.glow=null}};
+};
 ctx.drawAmbient = function drawAmbient(now: number){
  if(now-ctx.ambientLast<33)return;ctx.ambientLast=now;
  const g=ctx.L.ambient;if(!g)return;g.clear();

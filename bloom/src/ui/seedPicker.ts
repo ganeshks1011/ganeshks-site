@@ -44,7 +44,7 @@ ctx.openSeedPickerForCell = function openSeedPickerForCell(ci: number){
  else ctx.picker._preset=null;
  ctx.showPicker(ci)};
 ctx.showPicker = function showPicker(ci: number | null,sx?: number,sy?: number){const _t0=performance.now();ctx.closeSheets();ctx.selected=ci;
- const hintEl=(document.getElementById('hint') as HTMLElement & {_t?: ReturnType<typeof setTimeout>});clearTimeout(hintEl._t);hintEl.style.opacity=0 as unknown as string;
+ const hintEl=(document.getElementById('hint') as HTMLElement & {_t?: ReturnType<typeof setTimeout>});clearTimeout(hintEl._t);hintEl.style.opacity='0';
  ctx.picker._cell=ci==null?null:ctx.S.cells[ci];trackScreen('seeds');
  if(!ctx.picker._built)ctx.buildPicker();
  ctx.picker._refresh();
@@ -355,7 +355,7 @@ ctx.buildPicker = function buildPicker(){
 
 export function initSeedPicker(ctx: BloomContext): BloomModule {
 ctx._showPicker = ctx.showPicker;
-ctx.showPicker=function(){for(let i=1;i<=4;i++)ctx.loadAtlas(i);return ctx._showPicker.apply(null,arguments as unknown as [number | null, number?, number?])};
+ctx.showPicker=function(ci: number | null,sx?: number,sy?: number){for(let i=1;i<=4;i++)ctx.loadAtlas(i);ctx._showPicker(ci,sx,sy)};
 {let dragY: number | null=null,dragFromGrid=false,lastY=0,lastAt=0,velocity=0;
  const start=(y: number,e: Event)=>{dragY=y;lastY=y;lastAt=performance.now();velocity=0;dragFromGrid=!!((e.target as HTMLElement).closest&&(e.target as HTMLElement).closest('.pickerGrid,.groupTabs,.pickerTools'))};
  const move=(y: number)=>{if(dragY===null||dragFromGrid)return;const dy=Math.max(0,y-dragY);

@@ -97,7 +97,7 @@ ctx.showMarket = function showMarket(){const o=ctx.marketOffer();if(!o)return;co
   :ripeN?iconHTML('basket',24,true)+' Harvest \u00b7 '+ripeN
   :'No ripe '+c.name+' to sell';
  btn.disabled=o.kind==='premium'&&!ripeN;
- (btn.style as {opacity: unknown}).opacity=btn.disabled?.55:1;
+ btn.style.opacity=btn.disabled?'.55':'1';
  btn.onclick=()=>{track('market_action',{crop:o.crop,kind:o.kind});
   if(o.kind==='discount'){ctx.closeSheets();ctx.armedSeed=o.crop;ctx.setCurrentSeed(o.crop);
    ctx.setBoyMode('sow',true);ctx.syncArmed();ctx.hint('Tap empty soil')}
