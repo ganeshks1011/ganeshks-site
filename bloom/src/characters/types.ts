@@ -95,8 +95,11 @@ export interface GardenBounds {
   maxY: number;
 }
 
-/** Decor tuple from the garden layout: [name, x, y, width]. */
-export type DecorItem = readonly [name: string, x: number, y: number, w: number];
+/** Decor tuple from the garden layout: [name, x, y, width], plus an
+ *  optional tint for dug-up decorations (garden/render computeDecor). */
+export type DecorItem = readonly [
+  name: string, x: number, y: number, w: number, tint?: number,
+];
 
 export type ObstacleKind = "plot" | "water" | "decor" | "boy" | "animal";
 

@@ -9,7 +9,8 @@
 // game/bulk, ui/toastMusic, input/gestures, ui/sheets,
 // ui/seedPicker, ui/landSheet, game/progression, save/saveFile,
 // save/sharePostcard, game/actions, ui/modeHud, ui/plantSheet,
-// ui/marketSheet, app/debugSurface, systems/pestController) declare exact
+// ui/marketSheet, app/debugSurface, systems/pestController,
+// garden/render) declare exact
 // signatures.
 
 import type {
@@ -21,7 +22,9 @@ import type {
   Camera, Cell, CellType, CropDef, PlantCondition, SaveState,
 } from "../types";
 import type { CellCoord, Point } from "../geometry";
-import type { Graphics, Texture as PixiTexture } from "pixi.js";
+import type {
+  Container, Graphics, Sprite, Texture as PixiTexture,
+} from "pixi.js";
 import type {
   GardenEntry, GardenRepository, GardenStore, SaveRecovery,
 } from "../save/repository";
@@ -38,7 +41,9 @@ import type {
   BoyView, BoyVisitOptions, BoyVisitTask,
 } from "../characters/index";
 import type { SaveEnvelope, VisitSnapshot } from "../save/index";
-import type { TextureRegistry } from "../garden/index";
+import type {
+  CropAnimEntry, SpriteMaker, TextureRegistry,
+} from "../garden/index";
 
 declare global {
   interface Window {
@@ -67,6 +72,22 @@ export interface LayoutCache {
   bounds: GardenBounds; frontier: CellCoord; frontierPos: Point;
   nameSign: Point; decor: DecorItem[];
 }
+
+/** Backdrop parallax offsets (garden/render backdropParallax). */
+export interface BackdropParallax {
+  parX: number; parY: number; dx: number; dy: number;
+}
+
+/** Swaying decor entry (garden/sceneSync fills, pixiTick animates). */
+export interface AmbientDecorEntry {
+  cont: Container; phase: number; amp: number;
+}
+
+/** Crop progress ring awaiting per-frame redraw (garden/render). */
+export interface ProgressRing { g: Graphics; cell: Cell }
+
+/** Thirst droplet badge: ring, droplet sprite, base scale. */
+export type DropletBadge = [Graphics, Sprite, number];
 
 export interface FrameMetrics {
   cx: number; contentCy: number; band: SafeBand; fitZ: number; z: number;
@@ -353,7 +374,7 @@ export interface BloomContext {
   ripples: any;
   reveal: LandReveal | null;
   chain: HarvestChain;
-  bee: any;
+  bee: { x: number; y: number; t: number };
   beeFlight: BeeFlight | null;
   keepsakeCount: (key: string) => number;
   checkPollination: (now?: number) => void;
@@ -461,10 +482,10 @@ export interface BloomContext {
   syncMusicUI: () => void;
   setMusic: (on: boolean) => void;
   _layoutCache: LayoutCache | null;
-  computeFrontierCell: (...args: any[]) => any;
+  computeFrontierCell: () => CellCoord;
   layoutCache: () => LayoutCache;
   gardenBounds: () => GardenBounds;
-  frontierCell: (...args: any[]) => any;
+  frontierCell: () => CellCoord;
   frontierPos: () => Point;
   toScreen: (x: number, y: number) => Point;
   toWorld: (x: number, y: number) => Point;
@@ -475,50 +496,50 @@ export interface BloomContext {
   safeInset: (name: string) => number;
   safeBand: () => SafeBand;
   frameGarden: (animate?: boolean) => void;
-  horizonY: any;
-  baseHorizon: any;
+  horizonY: number;
+  baseHorizon: number;
   homeCam: { x: number; y: number; z?: number };
-  parX: any;
-  parY: any;
-  backdropParallax: (...args: any[]) => any;
-  computeDecor: (...args: any[]) => any;
+  parX: number;
+  parY: number;
+  backdropParallax: () => BackdropParallax;
+  computeDecor: (bounds: GardenBounds) => DecorItem[];
   decorList: () => DecorItem[];
-  beePos: (...args: any[]) => any;
+  beePos: () => Point;
   BIOME_SOIL: number[];
   app: any;
   TEX: TextureRegistry;
   backdropTex: PixiTexture | null;
-  sceneSig: any;
-  decorSig: any;
-  animCrops: any;
-  progressRings: any;
+  sceneSig: string;
+  decorSig: string;
+  animCrops: CropAnimEntry[];
+  progressRings: ProgressRing[];
   L: any;
-  ambientDecor: any;
-  dropletBadges: any;
+  ambientDecor: AmbientDecorEntry[];
+  dropletBadges: DropletBadge[];
   frameEMA: number;
-  slowFrames: any;
+  slowFrames: number;
   pixiReady: boolean;
-  spriteMaker: any;
-  sprite: (...args: any[]) => any;
-  grassTex: any;
-  makeGrassTexture: (...args: any[]) => any;
-  buildGrass: (...args: any[]) => any;
-  buildBackdrop: (...args: any[]) => any;
-  soilGraphics: (...args: any[]) => any;
-  cropContainer: (...args: any[]) => any;
+  spriteMaker: SpriteMaker;
+  sprite: SpriteMaker;
+  grassTex: PixiTexture | null;
+  makeGrassTexture: () => PixiTexture;
+  buildGrass: () => void;
+  buildBackdrop: () => void;
+  soilGraphics: () => Container;
+  cropContainer: (cell: Cell) => Container;
   nameSignPos: () => Point;
-  _nameSignWidthCache: any;
+  _nameSignWidthCache: { name: string | null; w: number };
   nameSignWidth: () => number;
-  nameSignAt: (...args: any[]) => any;
-  nameSignWorld: any;
+  nameSignAt: (wx: number, wy: number) => boolean;
+  nameSignWorld: Point | null;
   buySignWorld: Point | null;
-  nameSignScale: any;
+  nameSignScale: number;
   buySignScale: number;
-  nameSignContainer: (...args: any[]) => any;
-  signLabel: (...args: any[]) => any;
-  _signWidthCache: any;
+  nameSignContainer: () => Container;
+  signLabel: () => string;
+  _signWidthCache: { label: string | null; w: number };
   signWidth: () => number;
-  signContainer: (...args: any[]) => any;
+  signContainer: () => Container;
   boy: BoyState | null;
   boyCont: BoyView["view"] | null;
   boySprite: BoyView["sprite"] | null;

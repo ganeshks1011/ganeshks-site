@@ -3,6 +3,7 @@
 // Pure functions over explicit inputs; the cache lives in an
 // ObstacleCache instance owned by the controller, never on ctx/catalog.
 import { cellCentre } from "../geometry";
+import type { CellCoord } from "../geometry";
 import { cellType } from "../state/land";
 import type { Cell } from "../types";
 import type {
@@ -46,7 +47,7 @@ export const DEER_BACK_OFFSET = 78;
 
 export interface ObstacleSource {
   cells: readonly Cell[];
-  frontier: Cell;
+  frontier: CellCoord;
   decor: readonly DecorItem[];
 }
 
@@ -80,7 +81,7 @@ function obstacleSignature(source: ObstacleSource): string {
 
 export function buildObstacles(source: ObstacleSource): Obstacle[] {
   const list: Obstacle[] = [];
-  const addCell = (cell: Cell): void => {
+  const addCell = (cell: CellCoord & Pick<Cell, "type">): void => {
     const centre = cellCentre(cell);
     const type = cellType(cell);
     list.push({
