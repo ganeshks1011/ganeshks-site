@@ -170,10 +170,13 @@ export class World3D {
     const orb = snapshot.orb;
     const ready = snapshot.phase === "ready";
     const widthBoost = Math.min(1.7, Math.max(1, layout.w / 520));
-    const radius =
+    const radius = clamp(
       radiusForSize(orb.size, layout.radiusScale) *
-      (ready ? 1.9 : 1.82 - orb.size * 0.2) *
-      widthBoost;
+        (ready ? 1.9 : 1.82 - orb.size * 0.2) *
+        widthBoost,
+      32,
+      56,
+    );
     // Ready fish demonstrates the puff: round and breathing.
     const visualSize = ready
       ? 0.82 + Math.sin(snapshot.time * 2.2) * 0.13

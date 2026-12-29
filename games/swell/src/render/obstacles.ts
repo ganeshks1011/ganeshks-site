@@ -22,15 +22,15 @@ type Family = "rock" | "coral" | "urchin" | "wreck";
 
 function familyFor(seed: number, gateNumber: number, top: boolean): Family {
   const roll = hash(seed * 0.001 + gateNumber * 7.3 + (top ? 101 : 7));
-  if (gateNumber <= 5) return roll > 0.55 ? "coral" : "rock";
+  if (gateNumber <= 5) return "rock";
   if (gateNumber <= 15) {
     if (roll > 0.78) return "urchin";
-    if (roll > 0.45) return "coral";
+    if (roll > 0.45) return "rock";
     return "rock";
   }
   if (roll > 0.8) return "wreck";
   if (roll > 0.52) return "urchin";
-  if (roll > 0.26) return "coral";
+  if (roll > 0.26) return "rock";
   return "rock";
 }
 
@@ -71,10 +71,20 @@ export class Obstacles {
   // (Ganesh, 2026-12-28). Photo sprite, gentle bob and pulse.
   private buildPearl(): THREE.Group {
     const group = new THREE.Group();
+    const haloCanvas = document.createElement("canvas");
+    haloCanvas.width = haloCanvas.height = 128;
+    const hctx = haloCanvas.getContext("2d") as CanvasRenderingContext2D;
+    const grad = hctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0, "rgba(255,205,92,0.5)");
+    grad.addColorStop(0.55, "rgba(255,205,92,0.22)");
+    grad.addColorStop(1, "rgba(255,205,92,0)");
+    hctx.fillStyle = grad;
+    hctx.fillRect(0, 0, 128, 128);
+    const haloTex = new THREE.CanvasTexture(haloCanvas);
     const halo = new THREE.Mesh(
-      new THREE.CircleGeometry(34, 24),
+      new THREE.PlaneGeometry(84, 84),
       new THREE.MeshBasicMaterial({
-        color: 0xffcd5c, transparent: true, opacity: 0.26, depthWrite: false,
+        map: haloTex, transparent: true, depthWrite: false,
       }),
     );
     halo.renderOrder = 8;

@@ -58,40 +58,56 @@ export class HudView extends CanvasViewBase<HudProps> {
     top: number,
   ): void {
     const { layout, snapshot } = props;
-    {
-      // Glass score capsule: big number, gate chip inside.
-      const scoreSize = Math.min(30, layout.w * 0.08);
-      ctx.font = font("900", scoreSize);
-      const scoreText = String(snapshot.score);
-      const capsuleW = Math.max(88, ctx.measureText(scoreText).width + 40);
-      const capsuleX = layout.w / 2 - capsuleW / 2;
-      glassPanel(ctx, capsuleX, top, capsuleW, 54, 18);
-      ctx.save();
-      ctx.shadowColor = "rgba(0, 40, 60, 0.55)";
-      ctx.shadowBlur = 6;
-      ctx.shadowOffsetY = 2;
-      ctx.textAlign = "center";
-      ctx.fillStyle = COLORS.white;
-      if (snapshot.score !== this.lastScore) {
-        this.lastScore = snapshot.score;
-        this.scorePulseAt = snapshot.time;
-      }
-      const pulseAge = snapshot.time - this.scorePulseAt;
-      const pulse = pulseAge < 0.28 ? 1 + 0.22 * (1 - pulseAge / 0.28) : 1;
-      ctx.translate(layout.w / 2, top + 24);
-      ctx.scale(pulse, pulse);
-      ctx.fillText(scoreText, 0, 11);
-      ctx.restore();
+    // One line: score and distance. Puff meter below shows pop risk.
+    let line = `${snapshot.score}  ·  ${snapshot.distanceM} m`;
+    if (snapshot.beatTarget !== null) {
+      line += snapshot.targetBeaten
+        ? "  ·  TARGET BEATEN"
+        : `  ·  BEAT ${snapshot.beatTarget}`;
+    }
+    ctx.font = font("800", 17);
+    const capsuleW = Math.max(112, ctx.measureText(line).width + 36);
+    const capsuleX = layout.w / 2 - capsuleW / 2;
+    glassPanel(ctx, capsuleX, top, capsuleW, 42, 21, "4, 32, 48");
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 40, 60, 0.55)";
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    ctx.textAlign = "center";
+    ctx.fillStyle = COLORS.white;
+    if (snapshot.score !== this.lastScore) {
+      this.lastScore = snapshot.score;
+      this.scorePulseAt = snapshot.time;
+    }
+    const pulseAge = snapshot.time - this.scorePulseAt;
+    const pulse = pulseAge < 0.28 ? 1 + 0.12 * (1 - pulseAge / 0.28) : 1;
+    ctx.translate(layout.w / 2, top + 21);
+    ctx.scale(pulse, pulse);
+    ctx.fillText(line, 0, 6);
+    ctx.restore();
 
-      ctx.font = font("800", 10);
-      let line = `${snapshot.distanceM} m`;
-      if (snapshot.beatTarget !== null) {
-        line += snapshot.targetBeaten
-          ? "  ·  TARGET BEATEN"
-          : `  ·  BEAT ${snapshot.beatTarget}`;
-      }
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
-      ctx.fillText(line, layout.w / 2, top + 46);
+    // Puff meter: teal to amber to red, tick at pop threshold.
+    if (snapshot.phase === "playing") {
+      const barW = 76;
+      const barX = layout.w / 2 - barW / 2;
+      const barY = top + 50;
+      const size = snapshot.orb.size;
+      ctx.save();
+      ctx.fillStyle = "rgba(4,32,48,0.45)";
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, 6, 3);
+      ctx.fill();
+      const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+      grad.addColorStop(0, "#2dd4bf");
+      grad.addColorStop(0.65, "#fbbf24");
+      grad.addColorStop(1, "#ef4444");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, Math.max(6, barW * size), 6, 3);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.fillRect(barX + barW * 0.92 - 1, barY - 2, 2, 10);
+      ctx.restore();
     }
   }
 
