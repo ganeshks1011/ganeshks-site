@@ -22,7 +22,7 @@ let criticalFailed = false;
 let pixiInitStarted = false;
 const deferredRetried = new Set<number>();
 let deferredToastShown = false;
-ctx.bundleForSheet = (idx?: any)=>idx<=1?'preload':'gameplay';
+ctx.bundleForSheet = (idx: number)=>idx<=1?'preload':'gameplay';
 ctx.initAssets = function initAssets(){ // AssetPack manifest: preload + gameplay bundles
  if(!ctx.assetsReady){
   ctx.assetsReady=Assets.init({manifest:'manifest.json',basePath:'assets/'})
@@ -33,7 +33,7 @@ ctx.initAssets = function initAssets(){ // AssetPack manifest: preload + gamepla
  return ctx.assetsReady};
 ctx.loadAtlas = function loadAtlas(idx: number){
  if(ctx.atlasLoaded[idx])return Promise.resolve(true);
- if(ctx.atlasLoading[idx])return ctx.atlasLoading[idx];
+ if(ctx.atlasLoading[idx])return ctx.atlasLoading[idx] as Promise<boolean>;
  ctx.atlasLoading[idx]=(async()=>{
   for(let attempt=1;;attempt++){
    try{
@@ -47,8 +47,8 @@ ctx.loadAtlas = function loadAtlas(idx: number){
     if(!ctx.atlasLoaded[idx])throw new Error('sheet missing: '+idx);
     if(ctx.pixiReady){ctx.decorSig='';ctx.sceneSig='';ctx.draw()}
     return true;
-   }catch(e: any){
-    console.error('atlas load failed',idx,'attempt',attempt,e&&e.message);
+   }catch(e){
+    console.error('atlas load failed',idx,'attempt',attempt,e&&(e as Error).message);
     const delay=bundleRetryDelayMs(attempt);
     if(delay===null){
      delete ctx.atlasLoading[idx];
@@ -61,8 +61,8 @@ ctx.loadAtlas = function loadAtlas(idx: number){
     await new Promise((resolve)=>setTimeout(resolve,delay));
    }
   }})();
- return ctx.atlasLoading[idx]};
-ctx.ensureCropAtlas = function ensureCropAtlas(k?: any){const t=PLANT_TIER[k];if(t!==undefined)ctx.loadAtlas(1+t)};
+ return ctx.atlasLoading[idx] as Promise<boolean>};
+ctx.ensureCropAtlas = function ensureCropAtlas(k?: string | null){const t=PLANT_TIER[k as string];if(t!==undefined)ctx.loadAtlas(1+t)};
 ctx.neededTiers = function neededTiers(){
  const need=new Set<number>([0]);
  const add=(crop: string|null|undefined)=>{
@@ -101,23 +101,23 @@ ctx.cacheDeferredAtlases = async function cacheDeferredAtlases(){
   const results=await Promise.allSettled(want.map((path)=>cache.add(path)));
   results.forEach((r,i)=>{if(r.status==='rejected')
    console.error('atlas cache fill failed',want[i],r.reason)});
- }catch(e: any){console.error('atlas cache fill failed',e)}};
+ }catch(e){console.error('atlas cache fill failed',e)}};
 ctx.deferRest = function deferRest(){
  // After first playable frame: remaining plant tiers + animals, idle only.
  // Seed tray is predictive: warm it when there are empty plots to plant.
- const connection=(navigator as any).connection;
+ const connection=(navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
  const speculative=shouldSpeculativeLoad({
   saveData:connection?.saveData,effectiveType:connection?.effectiveType});
  const jobs: Array<()=>unknown>=[];
  if(speculative)
   for(let i=1;i<=5;i++)if(!ctx.atlasLoaded[i])jobs.push(()=>ctx.loadAtlas(i));
- const empty=ctx.S.cells.some((c?: any)=>c.stage==='empty'||c.stage==='resting');
+ const empty=ctx.S.cells.some((c)=>c.stage==='empty'||c.stage==='resting');
  if(empty&&speculative)jobs.push(()=>{if(!ctx.picker._built)ctx.buildPicker()});
  window.__smartLoad={critical:['assets/manifest.json','preload bundle'],bundles:['preload','gameplay'],
   deferred:jobs.length,emptyPlots:empty,playableAt:Math.round(performance.now())};
  const step=()=>{const j=jobs.shift();if(!j){window.__smartLoad.deferredDone=true;ctx.cacheDeferredAtlases();return}
   Promise.resolve(j()).then(()=>setTimeout(step,60))};
- if((window as any).requestIdleCallback)requestIdleCallback(step,{timeout:4000});
+ if((window as Window & {requestIdleCallback?: typeof requestIdleCallback}).requestIdleCallback)requestIdleCallback(step,{timeout:4000});
  else setTimeout(step,1200)};
 ctx.assetRetryPending = ()=>criticalFailed;
 ctx.makePixelSprites = function makePixelSprites(){makePixelSpritesInto(ctx.TEX)};
@@ -176,12 +176,12 @@ ctx.assetsReady = null;
  // garden/pixi.ts); assets come from the AssetPack manifest.
  const fallback=()=>{location.href='index-canvas.html'+location.search};
  window.BloomLoader&&BloomLoader.set(.38,'Growing…');
- new GardenScene({init:ctx.initPixi,resize:()=>ctx.resize()}).init().catch((e?: any)=>{console.error('pixi init failed',e&&e.message);if(!ctx.assetRetryPending())fallback()});
+ new GardenScene({init:ctx.initPixi,resize:()=>ctx.resize()}).init().catch((e: unknown)=>{console.error('pixi init failed',e&&(e as Error).message);if(!ctx.assetRetryPending())fallback()});
  setTimeout(()=>{if(!ctx.pixiReady&&!ctx.assetRetryPending())fallback()},15000)})();
 const growthTimer=setInterval(()=>{if(document.hidden)return;let changed=false;const now=Date.now();
- ctx.S.cells.forEach((c?: any)=>{if(c.stage==='sprout'&&c.ripeAt&&now>(c.plantedAt||c.ripeAt-CROPS[c.crop].grow)+(c.ripeAt-(c.plantedAt||c.ripeAt-CROPS[c.crop].grow))*.55){c.stage='young';changed=true}
-  if((c.stage==='young'||c.stage==='sprout')&&c.ripeAt&&now>c.ripeAt){c.stage='ripe';c.ripeSince=now;if(CROPS[c.crop].dayFlower)c.morningFine=true;changed=true;ctx.toast(displayName(c.crop)+' ripe',CROPS[c.crop].sprite,null,{priority:'low'});ctx.pluck(880);ctx.updateAnimalPresence(now,true)}});
- ctx.S.cells.forEach((c?: any)=>{if(c.crossAt&&now>=c.crossAt&&!c.crossDone){c.crossDone=true;ctx.S.packets=(ctx.S.packets||0)+1;changed=true;ctx.toast('+1','sakura_sprout','Seed packet')}});if(changed){ctx.save();ctx.draw()}},500);
+ ctx.S.cells.forEach((c)=>{if(c.stage==='sprout'&&c.ripeAt&&now>(c.plantedAt||(c.ripeAt as number)-CROPS[c.crop as string].grow)+((c.ripeAt as number)-(c.plantedAt||(c.ripeAt as number)-CROPS[c.crop as string].grow))*.55){c.stage='young';changed=true}
+  if((c.stage==='young'||c.stage==='sprout')&&c.ripeAt&&now>(c.ripeAt as number)){c.stage='ripe';c.ripeSince=now;if(CROPS[c.crop as string].dayFlower)c.morningFine=true;changed=true;ctx.toast(displayName(c.crop as string)+' ripe',CROPS[c.crop as string].sprite,null,{priority:'low'});ctx.pluck(880);ctx.updateAnimalPresence(now,true)}});
+ ctx.S.cells.forEach((c)=>{if(c.crossAt&&now>=(c.crossAt as number)&&!c.crossDone){c.crossDone=true;ctx.S.packets=(ctx.S.packets||0)+1;changed=true;ctx.toast('+1','sakura_sprout','Seed packet')}});if(changed){ctx.save();ctx.draw()}},500);
   return { destroy: () => {
     clearInterval(growthTimer);
     ctx.destroyListeners("app/pixiBoot");

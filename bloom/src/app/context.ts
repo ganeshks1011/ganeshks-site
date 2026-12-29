@@ -3,15 +3,15 @@
 // their functions on it, then init in original main.ts order.
 // Legacy values are explicitly `any` at this boundary until each
 // feature's types are tightened; no implicit any anywhere. Tightened
-// features (characters/animalController, app/viewport) declare exact
-// signatures.
+// features (characters/animalController, app/viewport, app/hashLinks,
+// app/pixiBoot, ui/seedIcons) declare exact signatures.
 
 import type {
   AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
   AnimalSpot, AttractionResult, CollisionBody, DecorItem,
   GardenBounds, Obstacle, SignRect,
 } from "../characters/types";
-import type { SaveState } from "../types";
+import type { CropDef, SaveState } from "../types";
 import type {
   GardenEntry, GardenRepository, GardenStore, SaveRecovery,
 } from "../save/repository";
@@ -113,8 +113,8 @@ export interface BloomContext {
   saveHealthy: boolean;
   activeGarden: () => GardenEntry | null;
   normalizeState: (state: SaveState) => SaveState;
-  visitMode: any;
-  ownGardenBackup: any;
+  visitMode: boolean;
+  ownGardenBackup: SaveState | null;
   bulkDepth: any;
   saveDepth: any;
   saveDirty: any;
@@ -363,19 +363,19 @@ export interface BloomContext {
   drawAnimals: (...args: any[]) => any;
   ghostCell: any;
   updateGhost: (...args: any[]) => any;
-  atlasLoaded: any;
-  atlasLoading: any;
-  SHEET_NAMES: any;
-  bundleForSheet: any;
-  assetsReady: any;
-  initAssets: (...args: any[]) => any;
-  loadAtlas: (...args: any[]) => any;
-  ensureCropAtlas: (...args: any[]) => any;
-  neededTiers: (...args: any[]) => any;
-  cacheDeferredAtlases: (...args: any[]) => any;
-  deferRest: (...args: any[]) => any;
-  makePixelSprites: (...args: any[]) => any;
-  initPixi: (...args: any[]) => any;
+  atlasLoaded: Record<number, boolean>;
+  atlasLoading: Record<number, Promise<boolean> | undefined>;
+  SHEET_NAMES: string[];
+  bundleForSheet: (idx: number) => string;
+  assetsReady: Promise<unknown> | null;
+  initAssets: () => Promise<unknown> | null;
+  loadAtlas: (idx: number) => Promise<boolean>;
+  ensureCropAtlas: (k: string | null | undefined) => void;
+  neededTiers: () => number[];
+  cacheDeferredAtlases: () => Promise<void>;
+  deferRest: () => void;
+  makePixelSprites: () => void;
+  initPixi: () => Promise<void>;
   burst: (...args: any[]) => any;
   openPet: (kind: string) => void;
   petAt: (wx: number, wy: number) => string | null;
@@ -456,18 +456,18 @@ export interface BloomContext {
   updateOrder: (...args: any[]) => any;
   resetArmed: any;
   picker: any;
-  hidePicker: (...args: any[]) => any;
-  animateCam: (...args: any[]) => any;
-  nudgeForSheet: (...args: any[]) => any;
-  pickerGroup: any;
-  pickerExpanded: any;
-  GROUP_ICON: any;
-  COND_SVG: any;
-  NEED_SVG: any;
-  svgIcon: (...args: any[]) => any;
-  timeIcon: (...args: any[]) => any;
-  condIcon: (...args: any[]) => any;
-  needIcon: (...args: any[]) => any;
+  hidePicker: () => void;
+  animateCam: () => void;
+  nudgeForSheet: (ci: number) => void;
+  pickerGroup: string;
+  pickerExpanded: boolean;
+  GROUP_ICON: Record<string, string>;
+  COND_SVG: Record<string, string>;
+  NEED_SVG: Record<string, string>;
+  svgIcon: (n: string, size?: number) => string;
+  timeIcon: (c: CropDef) => string;
+  condIcon: (c: CropDef, size?: number) => string;
+  needIcon: (c: CropDef, size?: number) => string;
   openSeedPickerForCell: (...args: any[]) => any;
   showPicker: (...args: any[]) => any;
   buildPicker: (...args: any[]) => any;
@@ -541,8 +541,8 @@ export interface BloomContext {
   deleteGarden: (...args: any[]) => any;
   undoDeleteGarden: (...args: any[]) => any;
   ripeReminder: (...args: any[]) => any;
-  visitNonce: any;
-  handleHash: (...args: any[]) => any;
+  visitNonce: string | null;
+  handleHash: () => void;
   listen: (target: any, type: string, handler: any, options?: any) => void;
   destroyListeners: (owner: string) => void;
 }

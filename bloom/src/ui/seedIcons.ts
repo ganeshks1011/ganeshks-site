@@ -3,11 +3,12 @@
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
+import type { CropDef } from "../types";
 import { cellCentre as cellCentre__raw } from "../index";
-const cellCentre: any = cellCentre__raw;
+const cellCentre: typeof import("../index").cellCentre = cellCentre__raw;
 import { realGrowMs as realGrowMs__raw } from "../systems/growth";
 import { modalGuard } from "./modal";
-const realGrowMs: any = realGrowMs__raw;
+const realGrowMs: typeof import("../systems/growth").realGrowMs = realGrowMs__raw;
 
 /** Pure badge glyphs (no ctx): the gallery renders the same icons
  *  as the game, so its seed tray stays representative. */
@@ -54,9 +55,9 @@ export function seedBadgeHTML(
 }
 
 export function registerSeedIcons(ctx: BloomContext): void {
-ctx.hidePicker = function hidePicker(){try{window.scrollTo(0,0)}catch(e: any){}const wasOpen=ctx.picker.classList.contains('open');ctx.picker.classList.remove('open');if(wasOpen)modalGuard.close(ctx.picker);document.body.classList.remove('picker-open');ctx.picker.style.transform='';ctx.selected=null;ctx.ghostCell=null;ctx.picker.querySelectorAll('.seedCard.current').forEach((e?: any)=>e.classList.remove('current'));ctx.updateGhost()};
+ctx.hidePicker = function hidePicker(){try{window.scrollTo(0,0)}catch(e){}const wasOpen=ctx.picker.classList.contains('open');ctx.picker.classList.remove('open');if(wasOpen)modalGuard.close(ctx.picker);document.body.classList.remove('picker-open');ctx.picker.style.transform='';ctx.selected=null;ctx.ghostCell=null;ctx.picker.querySelectorAll('.seedCard.current').forEach((e: Element)=>e.classList.remove('current'));ctx.updateGhost()};
 ctx.animateCam = function animateCam(){if(!ctx.camTarget)return;ctx.drawNow();if(ctx.camTarget)requestAnimationFrame(ctx.animateCam)};
-ctx.nudgeForSheet = function nudgeForSheet(ci?: any){
+ctx.nudgeForSheet = function nudgeForSheet(ci: number){
  // Keep selected soil AND the BUY LAND sign visible above the sheet.
  const sheetTop=ctx.VH-ctx.picker.offsetHeight-6;
  const sel=cellCentre(ctx.S.cells[ci]),sp=ctx.toScreen(sel[0],sel[1]);
@@ -70,18 +71,18 @@ ctx.nudgeForSheet = function nudgeForSheet(ci?: any){
  if(Math.abs(dy)>2){ctx.camTarget={x:ctx.S.cam.x,
    y:Math.max(ctx.homeCam.y-240,Math.min(ctx.homeCam.y+160,ctx.S.cam.y+dy/ctx.S.cam.z)),z:ctx.S.cam.z};
   ctx.animateCam()}};
-ctx.svgIcon = function svgIcon(n?: any,size?: any){return svgIconHTML(n,size||20)};
-ctx.timeIcon = function timeIcon(c?: any){ // sun = today, moon = tomorrow, moon+n = n days
+ctx.svgIcon = function svgIcon(n: string,size?: number){return svgIconHTML(n,size||20)};
+ctx.timeIcon = function timeIcon(c: CropDef){ // sun = today, moon = tomorrow, moon+n = n days
  const ms=realGrowMs(c);
  if(ms<=30*60e3)return '<span style="color:#d98a1f;line-height:0">'+ctx.svgIcon('sun',17)+'</span>';
  const d=ms>=36*3600e3?2:ms>=20*3600e3?1:0;
  return '<span style="color:#354b72;line-height:0;display:inline-flex;align-items:center;gap:1px">'+ctx.svgIcon('moon',15)+(d>0?'<b style="font-size:11px">'+d+'</b>':'')+'</span>'};
-ctx.condIcon = function condIcon(c?: any,size?: any){return condIconHTML(c.cond,size||17)};
-ctx.needIcon = function needIcon(c?: any,size?: any){return needIconHTML(c.needs,size||17)};
+ctx.condIcon = function condIcon(c: CropDef,size?: number){return condIconHTML(c.cond as string,size||17)};
+ctx.needIcon = function needIcon(c: CropDef,size?: number){return needIconHTML(c.needs as string,size||17)};
 }
 
 export function initSeedIcons(ctx: BloomContext): BloomModule {
-ctx.picker = (document.getElementById('picker') as any);
+ctx.picker = (document.getElementById('picker') as HTMLElement);
 ctx.pickerGroup = 'foryou';
 ctx.pickerExpanded = false;
 ctx.GROUP_ICON = {foryou:'sakura_sprout',flower:'plant_ajisai',veg:'plant_kabocha',fruit:'plant_ichigo',herb:'plant_shiso',tree:'plant_sakura_crop',water:'plant_lotus'};
