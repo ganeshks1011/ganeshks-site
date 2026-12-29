@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07382a">
 <meta name="description" content="DAPPLE. A koi in a halftone pond. Hold to swell. Release to sink.">
-<meta name="dapple-build" content="d20261229-10">
+<meta name="dapple-build" content="d20261229-11">
 <meta property="og:title" content="DAPPLE: hold to swell, release to sink">
 <meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores more. Fat koi pops.">
 <meta property="og:type" content="website">
@@ -128,7 +128,7 @@
    painted into the scene, so they glow through the dots; only the
    small best pill, x2 badge and panels stay crisp on top. */
 
-const BUILD = "d20261229-10";
+const BUILD = "d20261229-11";
 const BEST_KEY = "dapple.best";
 const LEGACY_BEST_KEY = "swell-v2.best"; // pre-rename save, migrated on load
 const CELL_PX = 5;               // dot grid pitch, CSS px
@@ -422,11 +422,11 @@ function update(dt) {
     // sinks. The 0.5 floor keeps the first press snappy; residual
     // buoyancy while deflating means fat buys control, not just tax.
     const lift = Math.pow(player.swell, 0.9);
-    const buoyTarget = holding ? 0.5 + 0.5 * lift : 0.18 * lift;
+    const buoyTarget = holding ? 0.6 + 0.4 * lift : 0.18 * lift;
     // Smoothed: no acceleration discontinuity on press/release.
     // (Pure swell-only buoyancy sim-tested twice: fat cannot sink,
     // fat bot dies in 6-12s. Rejected with evidence, see REVIEW.)
-    player.buoy = lerp(player.buoy, buoyTarget, 1 - Math.exp(-(buoyTarget > player.buoy ? 9 : 14) * dt));
+    player.buoy = lerp(player.buoy, buoyTarget, 1 - Math.exp(-(buoyTarget > player.buoy ? 13 : 14) * dt));
     const buoyancy = player.buoy;
     player.vy += (GRAVITY - THRUST * buoyancy) * dt;
     player.vy *= Math.exp(-(2.3 + 0.9 * player.swell) * dt); // fat = draggy/stable
@@ -521,7 +521,7 @@ function checkGatesAndCollision() {
         if (a < 0.4 || a > 5.883) continue;
         deathFlash = { x: g.x + p.dx, y: p.y, r: p.r };
         deathTip = player.swell >= FAT_AT ? "Too fat for that gate."
-                 : Math.abs(player.vy) > 330 ? "Ease off earlier."
+                 : player.vy < -330 ? "Ease off earlier." : player.vy > 330 ? "Hold sooner."
                  : "Thread the pale rim.";
         if (navigator.vibrate) navigator.vibrate(60);
         return gameOver();
@@ -582,6 +582,7 @@ function paintScene() {
    corner block. Sampled crisp text turned to mush on the grid;
    explicit glyphs stay readable. Best pill stays crisp top-right. */
 const GLYPHS_5X7 = {
+  "+": ["00000","00100","00100","01110","00100","00100","00000"],
   "0": ["01110","10001","10001","10001","10001","10001","01110"],
   "1": ["00100","01100","00100","00100","00100","00100","01110"],
   "2": ["01110","10001","00001","00110","01000","10000","11111"],
@@ -945,15 +946,17 @@ function paintGate(g, gate) {
   for (const p of gate.pads)
     paintPad(g, gate.x + p.dx, p.y, p.r, p.rot, p.shade, p.lotus, p.lip, false);
   // Projected points preview as the gate approaches.
-  if (state === "playing" && gate.x > player.x && gate.x < player.x + 280 &&
+  if (state === "playing" && gate.x > player.x && gate.x < player.x + 430 &&
       !gate.passed) {
     const fat = player.swell >= FAT_AT;
     const pts = fat ? Math.min(10, 5 + fatStreak) : 2;
+    const eta = Math.max(0, (gate.x - player.x)) / Math.max(scrollSpeed(), 1);
+    const predY = player.y + player.vy * Math.min(eta, 0.6) * 0.7;
     const clearance = gate.gapH / 2 - playerWidth() / 2 -
-                      Math.abs(player.y - gate.gapY);
+                      Math.abs(predY - gate.gapY);
     const label = "+" + pts;
-    const w = label.length * 4 * cell - cell;
-    paintGlyphs(g, label, GLYPHS_3X5,
+    const w = label.length * 6 * cell - cell;
+    paintGlyphs(g, label, GLYPHS_5X7,
                 Math.round((gate.x - w / 2) / cell) * cell,
                 Math.round((gate.gapY - gate.gapH / 2 - 34) / cell) * cell,
                 clearance < 0 ? "rgba(255,90,70,0.95)" : clearance < 26 ? "rgba(255,190,80,0.95)" : fat ? "rgba(160,255,170,0.95)" : "rgba(243,234,211,0.6)");

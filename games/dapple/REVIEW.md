@@ -319,3 +319,9 @@ Round 8 build (d20261229-10): fit-aware gate preview colour
 (green clears / amber tight / red too fat, from live clearance),
 asymmetric buoyancy smoothing (9/s up, 14/s down), buoy reset
 on run start, NEW BEST floor at 20, intro text backing.
+
+Round 9 council (on d20261229-10): UI 7.7, PHYSICS 7.3,
+GAMEPLAY 7.6. Press dead zone named P0.
+Round 9 build (d20261229-11): buoy floor 0.6, rise smoothing
+13/s, preview range 430px with large 5x7 glyphs and predictive
+clearance (vy-projected), direction-aware death tips.
