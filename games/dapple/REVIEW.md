@@ -96,3 +96,66 @@ legacy best migrates and legacy key removed, swell-v2 redirect
 keeps query and hash). Headless fps 12-41 across runs with
 machine load; adaptive dot cell unchanged. Real-iPhone feel
 and frame rate still owed.
+
+## Dark green, brighter fish, dotted corner score (2026-12-29)
+
+Owner verdict on the vibrancy pass: "The green is too bright".
+Same pass steers: "The fish should be brighter", "make the score
+as part of the dots as well", "dark corners and have score in
+one of the corners". Build d20261229-1. Still unlisted; original
+SWELL untouched. Too-bright shot kept as
+~/workspace/dapple-review/bright-playing-390.png.
+
+Changes: water gradient emerald #2e7d46/#14663f/#0d553c/#083f34
+to deep pond green #114f30/#0a422c/#07382a/#052e26 (green
+dominant, rich not grey, darker below); turquoise stays only in
+light pools, amber reflection/sparkles unchanged; pads down a
+notch (base #368236/#2f7431/#26652c, sunlit/vein/lip alphas
+down) but still brighter yellow-green than water; vine leaves
+de-neoned and faded/cleared behind the score corner; vignette
+strengthened for dark corners (0.22 at 52%, 0.8 at edge).
+Player koi brighter: hotter orange (#ff5c10/#ff6414/#ff8a2a,
+hot #ff4208/#ff4a0a), warm-cream whites, brighter tail/fins,
+warm glow ellipse up (0.36 alpha, larger); ambient koi glow
+down so they do not compete. Score + distance moved into the
+dot matrix top-left (best pill crisp top-right, x2 badge crisp
+under the score corner): hand-defined bitmap font, score 5x7
+glyphs, distance 3x5 + m, one bitmap pixel per dot at the
+current cell size, uniform lit dots, two-dot gap, soft dark
+suppression shade behind the block. +1/+2 floaters use the
+same dot font inside the scene. DOM score/distance copies are
+visibility-hidden layout only; aria-live announcements unchanged.
+
+Reviewer loop (independent, reference + bright before + new
+390x844 intro/playing/score-check/game-over):
+- Round 1: closeness 6.5/10, readability 6/10. Green pass
+  (slight dark overshoot), koi mostly pass, corners mostly
+  pass, pad separation pass. P0: sampled-crisp-text dotted
+  score malformed, distance illegible. Fixed with the bitmap
+  font above; also koi white to cream, water lifted one step,
+  pad highlights down, best pill backing darker, floaters
+  dotted. Deferred with reason (pre-existing, outside this
+  color/score pass, listing polish): tail/fin redraw, ambient
+  koi silhouette, lotus position near pill, decorative vs
+  obstacle pad distinction, vine strand shape.
+- Round 2: score P0 fixed, distance unit glyph still
+  illegible, pad rims too bright. Fixed: m glyph redesigned
+  (101/111/111/101/101), lip rim alpha 0.92 to 0.72.
+- Round 3: closeness 7.2/10, readability 7.8/10, no P0,
+  "ship it to the phone". Reviewer read score 0 over 3M and
+  3 over 5M at a glance; green deep like reference, koi pops
+  not blown, corners dark, pad separation and rims pass.
+  P1s then addressed: score-corner shade strengthened
+  (0.97/0.9), m glyph given x-height so it reads metres not
+  millions, pad base toned another ~10% (#368236/#2f7431/
+  #26652c). Remaining polish: foreground pad size vs
+  reference, fin blob in some poses, pill border faint.
+
+Verification: headless playtest 390x844 all pass (ready, build
+tag d20261229-1, title, hold swells/rises, gate pass scores 3
+with dotted score updating 0 to 3 in screenshots, release
+sinks/slims, collision game over, best saved to dapple.best,
+tap retries, legacy best migrates, swell-v2 redirect keeps
+query+hash, no page errors). Headless fps 14-58 across runs
+with machine load; final run 58. Real-iPhone feel, frame rate
+and dotted-score glanceability still owed: owner verdict next.
