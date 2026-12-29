@@ -235,8 +235,8 @@ export function makeMaterials(): ReefMaterials {
       color: 0x0f4630, side: THREE.DoubleSide,
       transparent: true, opacity: 0.38,
     }),
-    urchin: new THREE.MeshLambertMaterial({ color: 0x2e1a33 }),
-    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x3a2450 }),
+    urchin: new THREE.MeshLambertMaterial({ color: 0x23272e }),
+    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x2c3138 }),
     pearl: new THREE.MeshStandardMaterial({
       color: 0xfff2dd,
       emissive: 0xffdf9e, emissiveIntensity: 1.15,

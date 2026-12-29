@@ -368,7 +368,7 @@ export class Environment {
     }
 
     // Floating particles (marine snow).
-    const particleCount = 520;
+    const particleCount = 260;
     this.particlePos = new Float32Array(particleCount * 3);
     const rand = seededRandom(307);
     for (let i = 0; i < particleCount; i++) {
@@ -399,7 +399,7 @@ export class Environment {
 
     // Distant fish silhouettes.
     const fishMat = new THREE.MeshBasicMaterial({ color: 0x14506b, fog: true, transparent: true, opacity: 0.5 });
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 0; i++) {
       const fish = new THREE.Group();
       const body = new THREE.Mesh(new THREE.SphereGeometry(9, 12, 8), fishMat);
       body.scale.set(1.9, 0.72, 0.4);
@@ -419,7 +419,7 @@ export class Environment {
     const toothMat = new THREE.MeshLambertMaterial({ color: 0xd8b490 });
     // Bottom hazard is a stone bed, not spikes: instanced rocks.
     const stoneMat = new THREE.MeshLambertMaterial({
-      map: this.materials.rock.map, color: 0x8a5f3a, flatShading: true,
+      map: this.materials.rock.map, color: 0x6e6a58, flatShading: true,
     });
     this.teethBottom = new THREE.InstancedMesh(
       rockGeometry(99, 1), stoneMat, 90,
