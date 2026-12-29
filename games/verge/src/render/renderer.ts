@@ -120,11 +120,11 @@ const RIDER_POSES: Record<RiderPose, {
   anchorY: number;
 }> = {
   ride: {
-    // Approved reference render: scooter faces left, mirrored
-    // per heading in drawRider so Cookie faces travel.
-    aspect: 420 / 412, alignRadians: 0.19,
-    frontHub: [0.21, 0.88], rearHub: [0.82, 0.86],
-    anchorX: 0.5, anchorY: 0.92,
+    // Rear view: back to camera, facing travel, scarf trailing.
+    // Mirrored for heading v; small lean toward heading.
+    aspect: 560 / 384, alignRadians: 0.05,
+    frontHub: [0.915, 0.72], rearHub: [0.28, 0.965],
+    anchorX: 0.598, anchorY: 0.98,
   },
   sad: {
     aspect: 467 / 384, alignRadians: -0.2,
@@ -1516,8 +1516,7 @@ export class CanvasRenderer {
       : clamp(this.lean.value, -0.3, 0.3);
     const squashScale = this.reducedMotion ? 1
       : 1 + clamp(this.squash.value, -0.5, 0.5) * 0.03;
-    const mirror = (this.pose === "ride" ? -1 : 1)
-      * (snapshot.heading === "v" ? -1 : 1);
+    const mirror = snapshot.heading === "v" ? -1 : 1;
 
     const drawPose = (pose: RiderPose, alpha: number): void => {
       const image = this.sprites.get(pose);
@@ -1525,7 +1524,7 @@ export class CanvasRenderer {
         return;
       }
       const meta = RIDER_POSES[pose];
-      const width = spriteWidth;
+      const width = spriteWidth * (pose === "ride" ? 0.78 : 1);
       const height = width * meta.aspect;
       ctx.save();
       ctx.globalAlpha = alpha * fallAlpha;

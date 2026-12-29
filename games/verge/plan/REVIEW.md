@@ -374,3 +374,22 @@ sprite 27.9KB from the approved render.
   reflections not visible in stills (do not claim fixed), L1 sky
   grey-peach dawn (blue lerp raised to 0.8), island undersides
   flat, dead lower frame, distant icon clutter.
+
+## v4 rider facing (Ganesh repeated steer 2026-12-28 18:51)
+- V3 sprite showed Cookie's face to camera riding NE. First v4
+  attempt square rear sprite: reviewer round 1 5/10 NO-SHIP,
+  face hidden but scooter axis vertical both headings, skid
+  indistinct, rider too big, shadow oversized, plate bright.
+- Fix: generated yawed three-quarter-rear sprite (black plush
+  Cookie, teal Vespa axis diagonal NE, scarf trailing down-left,
+  tail light, muted plate), mirrored for NW; rider height
+  1.3 -> 1.12, shadow radius 0.62 -> 0.46, tighter matte.
+  Round 2: 7/10, facing PASS both headings, P1 skid weak.
+- Skid strengthened: smoke larger/more opaque, marks
+  repositioned as L on road behind corner, stronger lean kick.
+  External Gemini/ChatGPT review not attempted.
+- Final re-review: 7.5/10, facing PASS NE and NW (axis aligned,
+  back of head only, scarf trailing behind). Skid presentation
+  remains P1, accepted for ship: it is pre-existing v3 polish,
+  smoke/marks/lean/screech present in motion, still frame reads
+  weak. Real-iPhone skid feel check owed.

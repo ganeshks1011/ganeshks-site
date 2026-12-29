@@ -40,8 +40,14 @@ const GLYPH_CHARS: Record<ModifierId, string> = {
   portal: "◎", lantern: "☾",
 };
 const RIBBON_DEPTH = 0.34;
-const RIDER_WIDTH = 1.08;
-const RIDER_HEIGHT = RIDER_WIDTH * (420 / 412);
+// Rear-view ride sprite (back to camera, facing travel):
+// tall aspect, upright with a small heading lean. Sad and
+// celebrate card poses face camera and keep their own aspect.
+const RIDER_HEIGHT = 1.12;
+const RIDER_POSE_ASPECT: Record<RiderPose, number> = {
+  ride: 560 / 384, sad: 467 / 384, celebrate: 488 / 384,
+};
+const RIDER_TILT = 0.05;
 
 function world(point: Vec, y = 0): THREE.Vector3 {
   return new THREE.Vector3(point.u, y, -point.v);
@@ -170,7 +176,7 @@ export class ThreeRenderer {
     angle: number; spin: number;
   } | null = null;
   private dustTimer = 0;
-  private tilt: Spring = createSpring(-0.44);
+  private tilt: Spring = createSpring(-RIDER_TILT);
   private skidMarks: Array<{
     mesh: THREE.Mesh; life: number;
   }> = [];
@@ -391,7 +397,7 @@ export class ThreeRenderer {
         ctx.fill();
       }
     });
-    for (let i = 0; i < 14; i += 1) {
+    for (let i = 0; i < 20; i += 1) {
       const sprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: cloudTexture, transparent: true,
@@ -537,7 +543,7 @@ export class ThreeRenderer {
       transparent: true, depthWrite: false, alphaTest: 0.02,
     });
     this.rider = new THREE.Mesh(
-      new THREE.PlaneGeometry(RIDER_WIDTH, RIDER_HEIGHT),
+      new THREE.PlaneGeometry(1, 1),
       this.riderMat);
     this.rider.renderOrder = 10;
     this.scene.add(this.rider);
@@ -546,7 +552,7 @@ export class ThreeRenderer {
     loadPose("celebrate", riderCelebrateUrl);
 
     this.shadowBlob = new THREE.Mesh(
-      new THREE.CircleGeometry(0.62, 24),
+      new THREE.CircleGeometry(0.46, 24),
       new THREE.MeshBasicMaterial({
         color: 0x000000, transparent: true, opacity: 0.38,
         depthWrite: false, depthTest: false,
@@ -600,7 +606,7 @@ export class ThreeRenderer {
     this.suspension = createSpring(0);
     this.squash = createSpring(0);
     this.fallState = null;
-    this.tilt = createSpring(-0.44);
+    this.tilt = createSpring(-RIDER_TILT);
     this.pose = "ride";
     this.finishAge = Infinity;
     this.trackKey = "";
@@ -661,11 +667,11 @@ export class ThreeRenderer {
       // heading. Fast: skid, tilt overshoots past the heading
       // then catches, rear steps out via bank.
       this.tilt = kickSpring(this.tilt,
-        (headingAfter === "u" ? -0.44 : 0.44) - this.tilt.value > 0
-          ? (skid ? 9 : 5.5) : (skid ? -9 : -5.5));
+        (headingAfter === "u" ? -RIDER_TILT : RIDER_TILT) - this.tilt.value > 0
+          ? (skid ? 7 : 2.2) : (skid ? -7 : -2.2));
       this.lean = kickSpring(
         this.lean, leanTargetForHeading(headingAfter)
-          * (skid ? 17 : 11));
+          * (skid ? 24 : 11));
       this.suspension = kickSpring(this.suspension, 2.6);
       this.squash = kickSpring(this.squash, 1.4);
       const old = headingAfter === "u"
@@ -691,18 +697,21 @@ export class ThreeRenderer {
       color: 0x0c0e12, transparent: true, opacity: 0.85,
       depthWrite: false,
     });
-    for (const [dx, dz, rot] of [
-      [0, 0, headingAfter === "u" ? 0 : Math.PI / 2],
-      [headingAfter === "u" ? -0.45 : 0,
-        headingAfter === "u" ? 0 : 0.45,
-        headingAfter === "u" ? Math.PI / 2 : 0],
+    // Marks lie on the road: long mark behind the corner along
+    // the old heading, short mark ahead along the new heading.
+    const uAfter = headingAfter === "u";
+    for (const [du, dv, rot, len] of [
+      [uAfter ? 0 : -0.55, uAfter ? -0.55 : 0,
+        uAfter ? Math.PI / 2 : 0, 1.3],
+      [uAfter ? 0.35 : 0, uAfter ? 0 : 0.35,
+        uAfter ? 0 : Math.PI / 2, 0.8],
     ] as const) {
       const mark = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.6, 0.18), markMat.clone());
+        new THREE.PlaneGeometry(len, 0.22), markMat.clone());
       mark.rotation.x = -Math.PI / 2;
       mark.rotation.z = rot;
-      const pos = world(at, 0.05);
-      mark.position.set(pos.x + dx, 0.05, pos.z + dz);
+      const pos = world({ u: at.u + du, v: at.v + dv }, 0.05);
+      mark.position.set(pos.x, 0.05, pos.z);
       mark.renderOrder = 3;
       this.scene.add(mark);
       this.skidMarks.push({ mesh: mark, life: 0 });
@@ -722,16 +731,16 @@ export class ThreeRenderer {
         }
       });
     }
-    for (let i = 0; i < 14; i += 1) {
+    for (let i = 0; i < 20; i += 1) {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
         map: this.smokeTexture, transparent: true,
-        opacity: 0.38, depthWrite: false,
+        opacity: 0.55, depthWrite: false,
       }));
       const back = 0.25 + (i % 5) * 0.16;
       const behind = headingAfter === "u"
         ? { u: at.u, v: at.v - back } : { u: at.u - back, v: at.v };
       sprite.position.copy(world(behind, 0.2));
-      sprite.scale.set(0.55, 0.4, 1);
+      sprite.scale.set(0.85, 0.6, 1);
       this.scene.add(sprite);
       this.smoke.push({
         sprite, life: 0,
@@ -1238,7 +1247,7 @@ export class ThreeRenderer {
     if (!this.reducedMotion && stepDt > 0) {
       this.lean = stepSpring(this.lean, 0, 70, 9, stepDt);
       this.tilt = stepSpring(this.tilt,
-        snapshot.heading === "u" ? -0.44 : 0.44, 95, 11, stepDt);
+        snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT, 95, 11, stepDt);
       this.suspension = stepSpring(this.suspension, 0, 110, 10, stepDt);
       this.squash = stepSpring(this.squash, 0, 130, 11, stepDt);
     }
@@ -1307,20 +1316,25 @@ export class ThreeRenderer {
       : clamp(this.lean.value, -0.3, 0.3);
     const squashScale = this.reducedMotion ? 1
       : 1 + clamp(this.squash.value, -0.5, 0.5) * 0.03;
-    // Approved ride sprite faces left; sad/celebrate face
-    // right. Mirror so Cookie always faces travel.
-    const mirror = (this.pose === "ride" ? -1 : 1)
-      * (snapshot.heading === "v" ? -1 : 1);
+    // Ride sprite is rear view: back to camera, scarf trailing
+    // left as drawn. Mirror only for heading v so the scarf
+    // trails behind travel. Sad/celebrate face camera (card
+    // states) and keep their drawn orientation per heading.
+    const mirror = this.pose === "ride"
+      ? (snapshot.heading === "v" ? -1 : 1)
+      : (snapshot.heading === "v" ? -1 : 1);
     this.rider.position.set(
       riderPos.x, riderPos.y + RIDER_HEIGHT * 0.46 + bob,
       riderPos.z);
     this.rider.quaternion.copy(this.camera.quaternion);
     this.rider.rotateZ(fallAngle + leanAngle
       + (this.reducedMotion
-        ? (snapshot.heading === "u" ? -0.44 : 0.44)
+        ? (snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT)
         : this.tilt.value));
+    const poseWidth = RIDER_HEIGHT / RIDER_POSE_ASPECT[this.pose];
     this.rider.scale.set(
-      mirror * squashScale, 2 - squashScale, 1);
+      mirror * poseWidth * squashScale,
+      RIDER_HEIGHT * (2 - squashScale), 1);
 
     // Contact shadow + judged point at the true position.
     const shadowAt = falling && snapshot.fallAt
