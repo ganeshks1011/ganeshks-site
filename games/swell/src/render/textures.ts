@@ -193,48 +193,48 @@ export function surfaceTexture(): THREE.CanvasTexture {
 }
 
 export interface ReefMaterials {
-  rock: THREE.MeshStandardMaterial;
-  rockDark: THREE.MeshStandardMaterial;
-  sand: THREE.MeshStandardMaterial;
-  wood: THREE.MeshStandardMaterial;
-  rust: THREE.MeshStandardMaterial;
-  coralOrange: THREE.MeshStandardMaterial;
-  coralPurple: THREE.MeshStandardMaterial;
-  coralPink: THREE.MeshStandardMaterial;
-  seaweed: THREE.MeshStandardMaterial;
-  seaweedDark: THREE.MeshStandardMaterial;
-  urchin: THREE.MeshStandardMaterial;
-  urchinSpine: THREE.MeshStandardMaterial;
+  rock: THREE.MeshLambertMaterial;
+  rockDark: THREE.MeshLambertMaterial;
+  sand: THREE.MeshLambertMaterial;
+  wood: THREE.MeshLambertMaterial;
+  rust: THREE.MeshLambertMaterial;
+  coralOrange: THREE.MeshLambertMaterial;
+  coralPurple: THREE.MeshLambertMaterial;
+  coralPink: THREE.MeshLambertMaterial;
+  seaweed: THREE.MeshLambertMaterial;
+  seaweedDark: THREE.MeshLambertMaterial;
+  urchin: THREE.MeshLambertMaterial;
+  urchinSpine: THREE.MeshLambertMaterial;
   pearl: THREE.MeshStandardMaterial;
-  shell: THREE.MeshStandardMaterial;
+  shell: THREE.MeshLambertMaterial;
 }
 
 export function makeMaterials(): ReefMaterials {
   const rock = rockTexture();
   return {
-    rock: new THREE.MeshStandardMaterial({ map: rock, roughness: 0.95, metalness: 0, flatShading: true }),
-    rockDark: new THREE.MeshStandardMaterial({ map: rock, color: 0x6d8b94, roughness: 1, flatShading: true }),
-    sand: new THREE.MeshStandardMaterial({ map: sandTexture(), color: 0xd8c9a0, roughness: 1 }),
-    wood: new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.92 }),
-    rust: new THREE.MeshStandardMaterial({ color: 0x7a4a30, roughness: 0.85, metalness: 0.45, flatShading: true }),
-    coralOrange: new THREE.MeshStandardMaterial({ color: 0xd97c3f, roughness: 0.8, flatShading: true }),
-    coralPurple: new THREE.MeshStandardMaterial({ color: 0x7e5a96, roughness: 0.8, flatShading: true }),
-    coralPink: new THREE.MeshStandardMaterial({ color: 0xd98a7e, roughness: 0.85, flatShading: true }),
-    seaweed: new THREE.MeshStandardMaterial({
-      color: 0x267347, roughness: 0.7, side: THREE.DoubleSide,
+    rock: new THREE.MeshLambertMaterial({ map: rock, flatShading: true }),
+    rockDark: new THREE.MeshLambertMaterial({ map: rock, color: 0x6d8b94, flatShading: true }),
+    sand: new THREE.MeshLambertMaterial({ map: sandTexture(), color: 0xd8c9a0 }),
+    wood: new THREE.MeshLambertMaterial({ map: woodTexture() }),
+    rust: new THREE.MeshLambertMaterial({ color: 0x7a4a30, flatShading: true }),
+    coralOrange: new THREE.MeshLambertMaterial({ color: 0xd97c3f, flatShading: true }),
+    coralPurple: new THREE.MeshLambertMaterial({ color: 0x7e5a96, flatShading: true }),
+    coralPink: new THREE.MeshLambertMaterial({ color: 0xd98a7e, flatShading: true }),
+    seaweed: new THREE.MeshLambertMaterial({
+      color: 0x267347, side: THREE.DoubleSide,
       transparent: true, opacity: 0.85,
     }),
-    seaweedDark: new THREE.MeshStandardMaterial({
-      color: 0x0f4630, roughness: 0.75, side: THREE.DoubleSide,
+    seaweedDark: new THREE.MeshLambertMaterial({
+      color: 0x0f4630, side: THREE.DoubleSide,
       transparent: true, opacity: 0.38,
     }),
-    urchin: new THREE.MeshStandardMaterial({ color: 0x3a1f52, roughness: 0.6 }),
-    urchinSpine: new THREE.MeshStandardMaterial({ color: 0x6b3a8f, roughness: 0.45 }),
+    urchin: new THREE.MeshLambertMaterial({ color: 0x3a1f52 }),
+    urchinSpine: new THREE.MeshLambertMaterial({ color: 0x6b3a8f }),
     pearl: new THREE.MeshStandardMaterial({
-      color: 0xfff2dd, roughness: 0.22, metalness: 0.25,
+      color: 0xfff2dd,
       emissive: 0xffe9c4, emissiveIntensity: 0.35,
     }),
-    shell: new THREE.MeshStandardMaterial({ color: 0xe0a58e, roughness: 0.6, side: THREE.DoubleSide }),
+    shell: new THREE.MeshLambertMaterial({ color: 0xe0a58e, side: THREE.DoubleSide }),
   };
 }
 

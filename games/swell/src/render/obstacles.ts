@@ -49,7 +49,7 @@ interface GateSlot {
 export class Obstacles {
   readonly group = new THREE.Group();
   private readonly materials: ReefMaterials;
-  private readonly kelp: THREE.MeshStandardMaterial;
+  private readonly kelp: THREE.MeshLambertMaterial;
   private readonly slots: GateSlot[] = [];
   private readonly dummy = new THREE.Object3D();
 
@@ -302,7 +302,7 @@ export class Obstacles {
     geo.translate(0, -8.5, 0);
     const teeth = new THREE.InstancedMesh(
       geo,
-      new THREE.MeshStandardMaterial({ color: 0xe8e0c8, roughness: 0.5 }),
+      new THREE.MeshLambertMaterial({ color: 0xe8e0c8 }),
       count,
     );
     for (let i = 0; i < count; i++) {

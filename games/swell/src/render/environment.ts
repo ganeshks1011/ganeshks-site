@@ -16,7 +16,7 @@ import {
 
 export const kelpUniform = { value: 0 };
 
-export function kelpMaterial(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+export function kelpMaterial(base: THREE.MeshLambertMaterial): THREE.MeshLambertMaterial {
   const material = base.clone();
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = kelpUniform;
@@ -136,8 +136,8 @@ interface Chunk {
 export class Environment {
   readonly group = new THREE.Group();
   private readonly materials: ReefMaterials;
-  private readonly kelp: THREE.MeshStandardMaterial;
-  private readonly kelpDark: THREE.MeshStandardMaterial;
+  private readonly kelp: THREE.MeshLambertMaterial;
+  private readonly kelpDark: THREE.MeshLambertMaterial;
   private chunks: Chunk[] = [];
   private readonly floor: THREE.Mesh;
   private readonly caustics: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
@@ -219,7 +219,7 @@ export class Environment {
     this.group.add(this.surface);
 
     // God-ray shafts: additive GLSL quads.
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 4; i++) {
       const ray = new THREE.Mesh(
         new THREE.PlaneGeometry(90 + hash(i + 3) * 110, 900),
         new THREE.ShaderMaterial({
@@ -275,8 +275,8 @@ export class Environment {
     // Ambient bubbles.
     this.bubbles = new THREE.InstancedMesh(
       new THREE.SphereGeometry(1, 10, 8),
-      new THREE.MeshStandardMaterial({
-        color: 0xdff6fa, roughness: 0.15, transparent: true, opacity: 0.2,
+      new THREE.MeshLambertMaterial({
+        color: 0xdff6fa, transparent: true, opacity: 0.2,
       }),
       56,
     );
@@ -301,7 +301,7 @@ export class Environment {
     // Hazard teeth strips along floor and surface, gameplay plane.
     const toothGeo = new THREE.ConeGeometry(7.5, 30, 7);
     toothGeo.translate(0, 15, 0);
-    const toothMat = new THREE.MeshStandardMaterial({ color: 0xd8b490, roughness: 0.6 });
+    const toothMat = new THREE.MeshLambertMaterial({ color: 0xd8b490 });
     this.teethBottom = new THREE.InstancedMesh(toothGeo, toothMat, 90);
     this.teethTop = new THREE.InstancedMesh(toothGeo, toothMat, 90);
     this.group.add(this.teethBottom, this.teethTop);
@@ -315,8 +315,8 @@ export class Environment {
     // Irregular rock ceiling: overlapping boulders, no straight edge.
     this.ceilingRocks = new THREE.InstancedMesh(
       rockGeometry(991, 1),
-      new THREE.MeshStandardMaterial({
-        map: materials.rock.map, color: 0x9fc4b8, roughness: 1, flatShading: true,
+      new THREE.MeshLambertMaterial({
+        map: materials.rock.map, color: 0x9fc4b8, flatShading: true,
       }),
       44,
     );
