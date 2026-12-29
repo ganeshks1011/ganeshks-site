@@ -27,21 +27,21 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
     ctx.textAlign = "center";
     ctx.fillStyle = COLORS.white;
     ctx.font = font("900", Math.min(72, layout.w * 0.19));
-    ctx.fillText("SWELL", cx, layout.h * 0.2);
+    ctx.fillText("SWELL", cx, layout.h * 0.25);
 
     ctx.font = font("700", Math.min(18, layout.w * 0.045 + 4));
     ctx.fillStyle = COLORS.textSoft;
-    ctx.fillText("Hold to rise. Release to sink.", cx, layout.h * 0.2 + 40);
+    ctx.fillText("Hold to rise. Release to sink.", cx, layout.h * 0.25 + 40);
     ctx.fillStyle = COLORS.gem;
-    ctx.fillText("Puffed up scores. Puffed up pops.", cx, layout.h * 0.2 + 68);
+    ctx.fillText("Puffed up scores. Puffed up pops.", cx, layout.h * 0.25 + 68);
 
     if (snapshot.beatTarget !== null) {
       const beatText = `BEAT ${snapshot.beatTarget}`;
       ctx.font = font("900", 15);
       const beatW = ctx.measureText(beatText).width + 34;
-      glassPanel(ctx, cx - beatW / 2, layout.h * 0.2 + 86, beatW, 32, 16, "110, 78, 8");
+      glassPanel(ctx, cx - beatW / 2, layout.h * 0.25 + 86, beatW, 32, 16, "110, 78, 8");
       ctx.fillStyle = COLORS.white;
-      ctx.fillText(beatText, cx, layout.h * 0.2 + 107);
+      ctx.fillText(beatText, cx, layout.h * 0.25 + 107);
     }
 
     const pulse = 1 + Math.sin(snapshot.time * 5) * 0.07;
