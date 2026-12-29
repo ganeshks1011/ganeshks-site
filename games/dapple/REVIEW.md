@@ -159,3 +159,39 @@ tap retries, legacy best migrates, swell-v2 redirect keeps
 query+hash, no page errors). Headless fps 14-58 across runs
 with machine load; final run 58. Real-iPhone feel, frame rate
 and dotted-score glanceability still owed: owner verdict next.
+
+## Font pass (d20261229-2)
+
+Owner sent his real iPhone game-over screenshot
+(~/workspace/user/files/519A24A8-FFE5-4316-90C6-EFDDA22C48B5-photo-C6D27B60-0A7A-4B27-BD07-EB0BD99751A5.jpg:
+stark white bold system sans "124 / Best 241 · 261 m / Tap
+anywhere to retry") and said "Improve this font as well".
+Elegant serif system, zero external bytes: "Iowan Old Style",
+Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif
+(Apple devices get Iowan/Palatino; headless shots fall back to a
+generic serif, same voice). Warm cream #f3ead3 everywhere, no
+stark white, no bold sans. Game over: letterspaced DAPPLE
+wordmark + hairline rule, large light serif score (weight 400,
+lining tabular), BEST label in letterspaced caps with lowercase
+m unit, italic retry line (plain text, gentle pulse, reduced
+motion respected), radial scrim behind the cluster. Intro title
+letterspaced serif, instruction italic. Best pill and x2 badge
+dark translucent serif pills. Dotted corner score tinted cream
+to match; small dotted distance replaced by crisp serif caps
+under it (reviewer: small dotted glyphs disintegrate), x2
+stacked below with cell-aware spacing so it never overlaps.
+Copy wording unchanged. Gameplay/pond/colors untouched.
+Reviewer loop (independent, owner before vs new 390x844
+game-over/intro/playing): round 1 game over 6.5/10, intro
+8/10, HUD 5.5/10; P0s no scrim behind overlay text and x2
+overlapping illegible dotted distance, both fixed as above
+plus its P1s (wordmark size/tracking, score weight 400 lining
+tabular, BEST tracking/unit, retry size/pulse, secondary
+shadows, best pill contrast). Round 2: no P0, "ship to
+owner's phone"; game over elegance 8.5/readability 8, intro
+9/9, HUD 7.5/7. Verification: headless playtest all pass
+(ready, build d20261229-2, hold swells/rises, gate scores,
+release sinks, collision game over, best saved, tap retries,
+legacy migrates, redirect keeps query+hash, no page errors).
+Real iPhone Iowan Old Style rendering still owed: owner
+verdict next. Still unlisted; original SWELL untouched.

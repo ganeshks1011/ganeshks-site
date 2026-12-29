@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07382a">
 <meta name="description" content="DAPPLE. A koi in a halftone pond. Hold to swell. Release to sink.">
-<meta name="dapple-build" content="d20261229-1">
+<meta name="dapple-build" content="d20261229-2">
 <meta property="og:title" content="DAPPLE: hold to swell, release to sink">
 <meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores double. Fat koi pops.">
 <meta property="og:type" content="website">
@@ -13,39 +13,78 @@
 <link rel="canonical" href="https://ganeshks.com/games/dapple/">
 <title>DAPPLE: hold to swell, release to sink</title>
 <style>
+  /* Type system: elegant serif voice, warm cream on the pond.
+     System serif stack only (Iowan Old Style / Palatino on Apple
+     devices, Georgia elsewhere): zero external bytes. Letterspaced
+     caps for labels, light serif for numbers, italic for guidance.
+     The in-play score stays dotted; its cream tint matches here. */
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; overflow:hidden; background:#04120e; }
-  body { font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; color:#fff;
+  body { font-family:"Iowan Old Style", Palatino, "Palatino Linotype",
+           "Book Antiqua", Georgia, "Times New Roman", serif;
+         color:#f3ead3; font-variant-numeric:proportional-nums;
          touch-action:none; user-select:none; -webkit-user-select:none; overscroll-behavior:none; }
   #pond { position:fixed; inset:0; display:block; }
   .hud { position:fixed; left:0; right:0; top:0; z-index:3; pointer-events:none;
          padding:calc(env(safe-area-inset-top, 0px) + 14px) 18px 0;
          display:flex; align-items:flex-start; justify-content:space-between; }
-  .brand { font-size:13px; font-weight:700; letter-spacing:.22em; text-shadow:0 1px 8px rgba(0,0,0,.65); }
-  .brand small { display:block; margin-top:3px; font-size:11px; font-weight:500; letter-spacing:.04em; opacity:.82; }
+  .brand { font-size:13px; font-weight:400; letter-spacing:.34em; text-shadow:0 1px 8px rgba(0,0,0,.65); }
+  .brand small { display:block; margin-top:3px; font-size:11px; font-style:italic; letter-spacing:.04em; opacity:.82; }
   .score { text-align:center; min-width:96px; position:relative; }
   /* Score + distance are painted into the dot scene (paintDottedScore);
      the DOM copies stay for layout only, never shown crisp. */
-  .score b { font-size:44px; line-height:1; font-weight:800; visibility:hidden; }
-  .score #dist { display:block; margin-top:3px; font-size:13px; font-weight:700; visibility:hidden; }
-  .best { display:flex; align-items:center; gap:6px; font-size:16px; font-weight:700;
-          background:rgba(3,34,24,.78); border-radius:999px; padding:6px 12px; }
-  .fatbadge { position:fixed; left:18px; top:calc(env(safe-area-inset-top, 0px) + 128px);
-              background:#ffb84d; color:#3a2205;
-              font-size:14px; font-weight:800; border-radius:999px; padding:2px 9px; }
+  .score b { font-size:44px; line-height:1; font-weight:400; visibility:hidden; }
+  .score #dist { display:block; margin-top:3px; font-size:13px; visibility:hidden; }
+  .best { display:flex; align-items:center; gap:7px; font-size:15px; font-weight:400;
+          font-variant-numeric:lining-nums tabular-nums;
+          color:#f3ead3; text-shadow:0 1px 6px rgba(0,0,0,.7);
+          background:rgba(6,24,16,.74); border:1px solid rgba(243,234,211,.3);
+          border-radius:999px; padding:6px 13px 7px; }
+  .fatbadge { position:fixed; left:28px; top:calc(var(--score-bottom, 72px) + 34px);
+              background:rgba(6,24,16,.74); color:#f0c078;
+              border:1px solid rgba(240,192,120,.45);
+              font-size:15px; font-style:italic; font-weight:600;
+              border-radius:999px; padding:2px 11px 4px;
+              text-shadow:0 1px 6px rgba(0,0,0,.7); }
+  /* Distance under the dotted score: small dotted glyphs disintegrate,
+     so distance is crisp serif caps; the score itself stays dotted. */
+  #distLabel { position:fixed; left:30px; top:calc(var(--score-bottom, 72px) + 7px);
+               font-size:12px; letter-spacing:.22em; color:rgba(243,234,211,.92);
+               font-variant-numeric:lining-nums tabular-nums;
+               text-shadow:0 1px 2px rgba(0,10,6,.85), 0 0 14px rgba(0,10,6,.65); }
   .hud.off { opacity:0; } .hud { transition:opacity .25s; }
   .panel { position:fixed; left:0; right:0; z-index:4; pointer-events:none; text-align:center;
-           padding:70px 24px calc(env(safe-area-inset-bottom, 0px) + 40px); bottom:0;
-           background:linear-gradient(to top, rgba(2,22,20,.72), rgba(2,22,20,0)); }
-  .panel h1 { font-size:34px; letter-spacing:.3em; font-weight:800; margin-bottom:10px;
-              text-shadow:0 2px 18px rgba(0,0,0,.8); }
-  .panel p { font-size:17px; font-weight:600; text-shadow:0 1px 10px rgba(0,0,0,.85); }
-  .panel .sub { margin-top:8px; font-size:13px; font-weight:500; opacity:.85; }
+           padding:70px 24px calc(env(safe-area-inset-bottom, 0px) + 44px); bottom:0;
+           background:linear-gradient(to top, rgba(3,18,12,.82), rgba(3,18,12,.45) 55%, rgba(3,18,12,0)); }
+  .panel h1 { font-size:31px; letter-spacing:.36em; text-indent:.36em; font-weight:400;
+              color:#f3ead3; margin-bottom:14px;
+              text-shadow:0 2px 18px rgba(0,0,0,.85), 0 0 34px rgba(2,20,16,.6); }
+  .panel p { font-size:17px; font-style:italic; font-weight:400; color:rgba(243,234,211,.94);
+             text-shadow:0 1px 10px rgba(0,0,0,.9); }
+  .panel .sub { margin-top:10px; font-size:14px; font-style:italic; color:rgba(243,234,211,.8); }
   .hidden { display:none !important; }
-  #over { inset:0; padding-top:32vh; background:rgba(2,20,18,.46); }
-  #over .big { font-size:56px; font-weight:800; line-height:1; text-shadow:0 2px 18px rgba(0,0,0,.85); }
+  #over { inset:0; padding-top:34vh;
+          background:radial-gradient(ellipse 92% 54% at 50% 47%,
+                      rgba(3,18,12,.68), rgba(3,18,12,.46) 58%, rgba(3,18,12,.16)); }
+  #over .wordmark { font-size:14px; letter-spacing:.38em; text-indent:.38em; font-weight:400;
+                    color:rgba(243,234,211,.95);
+                    text-shadow:0 1px 10px rgba(0,0,0,.9); }
+  #over .rule { width:46px; height:1px; margin:12px auto 16px;
+                background:linear-gradient(to right, transparent,
+                           rgba(243,234,211,.65), transparent); }
+  #over .big { font-size:76px; font-weight:400; font-variant-numeric:lining-nums tabular-nums; line-height:1; letter-spacing:.015em;
+               color:#f3ead3;
+               text-shadow:0 2px 22px rgba(0,0,0,.85), 0 0 44px rgba(2,20,16,.65); }
   #over p { margin-top:12px; }
-  #over .sub { font-size:15px; }
+  #over #finalLine { margin-top:14px; font-size:13px; font-style:normal; font-weight:400;
+                     letter-spacing:.18em; text-indent:.18em;
+                     color:#f3ead3;
+                     text-shadow:0 1px 2px rgba(0,10,6,.85), 0 0 18px rgba(0,10,6,.6); }
+  #over .sub { margin-top:24px; font-size:17px; color:rgba(243,234,211,.96);
+               text-shadow:0 1px 2px rgba(0,10,6,.85), 0 0 18px rgba(0,10,6,.6);
+               animation:retryPulse 2.2s ease-in-out infinite; }
+  @keyframes retryPulse { 0%,100% { opacity:.72; } 50% { opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { #over .sub { animation:none; } }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 </style>
 </head>
@@ -54,8 +93,9 @@
 
 <div class="hud" aria-hidden="true">
   <div class="brand" aria-hidden="true"></div>
+  <div id="distLabel">0 m</div>
   <div class="score"><b id="score">0</b><span id="fat" class="fatbadge hidden">x2</span><span id="dist">0 m</span></div>
-  <div class="best"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffd76a" stroke-width="2.4" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v4M8 21h8M12 18v3"/></svg> <span id="best">0</span></div>
+  <div class="best"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d9b86a" stroke-width="2.4" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v4M8 21h8M12 18v3"/></svg> <span id="best">0</span></div>
 </div>
 
 <div class="panel" id="intro">
@@ -65,6 +105,8 @@
 </div>
 
 <div class="panel hidden" id="over">
+  <div class="wordmark">DAPPLE</div>
+  <div class="rule"></div>
   <div class="big" id="finalScore">0</div>
   <p id="finalLine">Best 0</p>
   <p class="sub">Tap anywhere to retry</p>
@@ -81,7 +123,7 @@
    painted into the scene, so they glow through the dots; only the
    small best pill, x2 badge and panels stay crisp on top. */
 
-const BUILD = "d20261229-1";
+const BUILD = "d20261229-2";
 const BEST_KEY = "dapple.best";
 const LEGACY_BEST_KEY = "swell-v2.best"; // pre-rename save, migrated on load
 const CELL_PX = 6;               // dot grid pitch, CSS px
@@ -111,7 +153,7 @@ const scene = document.createElement("canvas");
 const sctx = scene.getContext("2d", { willReadFrequently: true });
 const el = id => document.getElementById(id);
 const hudEl = document.querySelector(".hud");
-const scoreEl = el("score"), distEl = el("dist"), bestEl = el("best"),
+const scoreEl = el("score"), distEl = el("dist"), distLabelEl = el("distLabel"), bestEl = el("best"),
       fatEl = el("fat"), introEl = el("intro"), overEl = el("over"),
       finalScoreEl = el("finalScore"), finalLineEl = el("finalLine"), liveEl = el("live");
 
@@ -163,6 +205,8 @@ function resize() {
   canvas.style.width = W + "px"; canvas.style.height = H + "px";
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cell = Math.max(adaptiveCell, Math.ceil(W / MAX_COLS));
+  // Dotted score occupies top 24px + 7 dot rows; stack crisp HUD below it.
+  document.documentElement.style.setProperty("--score-bottom", (24 + 7 * cell) + "px");
   cols = Math.ceil(W / cell); rows = Math.ceil(H / cell);
   scene.width = cols; scene.height = rows;
   waterGrad = null; vignetteGrad = null;
@@ -228,8 +272,8 @@ function gameOver() {
   if (isBest) best = score;
   saveBest();
   finalScoreEl.textContent = score;
-  finalLineEl.textContent = (isBest && score > 0 ? "New best" : "Best " + best) +
-    " · " + Math.round(distance) + " m";
+  finalLineEl.textContent = (isBest && score > 0 ? "NEW BEST" : "BEST " + best) +
+    " · " + Math.round(distance) + "m";
   overEl.classList.remove("hidden");
   introEl.classList.add("hidden");
   liveEl.textContent = "Game over. Score " + score + ". Tap anywhere to retry.";
@@ -245,6 +289,7 @@ function syncHud() {
   hudCache = key;
   scoreEl.textContent = score;
   distEl.textContent = Math.round(distance) + " m";
+  distLabelEl.textContent = Math.round(distance) + " m";
   bestEl.textContent = best;
   fatEl.classList.toggle("hidden", !(state === "playing" && player.swell >= FAT_AT));
   hudEl.classList.toggle("off", state !== "playing");
@@ -397,7 +442,8 @@ function paintScene() {
   if (state === "playing") paintDottedScore(g);
 }
 
-/* Score + distance inside the dot matrix (owner steers): a
+/* Score inside the dot matrix (owner steer); distance is crisp
+   serif caps under it (small dotted glyphs disintegrate): a
    hand-defined bitmap font painted into the offscreen scene, one
    bitmap pixel per dot, uniform lit dots on a suppressed dark
    corner block. Sampled crisp text turned to mush on the grid;
@@ -436,13 +482,11 @@ function paintGlyphs(g, text, glyphs, x, y, color) {
 }
 function paintDottedScore(g) {
   const scoreText = String(score);
-  const distText = Math.round(distance) + "m";
   const left = Math.round(30 / cell) * cell;
   const top = Math.round(24 / cell) * cell;
   const scoreW = scoreText.length * 6 * cell - cell;
-  const distW = distText.length * 4 * cell - cell;
-  const blockW = Math.max(scoreW, distW) + cell * 4;
-  const blockH = 7 * cell + 2 * cell + 5 * cell + cell * 3;
+  const blockW = scoreW + cell * 4;
+  const blockH = 7 * cell + cell * 3;
   // Suppress vines, pads and sparkles behind the whole block, with
   // a soft edge so the dark corner melts into the pond.
   const cx = left - cell * 2 + blockW / 2, cy = top - cell * 2 + blockH / 2;
@@ -452,8 +496,7 @@ function paintDottedScore(g) {
   shade.addColorStop(1, "rgba(1,16,12,0)");
   g.fillStyle = shade;
   g.beginPath(); g.ellipse(cx, cy, blockW * 0.78, blockH * 0.66, 0, 0, 6.29); g.fill();
-  paintGlyphs(g, scoreText, GLYPHS_5X7, left, top, "#f6fff8");
-  paintGlyphs(g, distText, GLYPHS_3X5, left, top + 9 * cell, "#b8f4d8");
+  paintGlyphs(g, scoreText, GLYPHS_5X7, left, top, "#f3ead3");
 }
 function paintFloaters(g) {
   // +1/+2 popups in the same dot font, part of the pond image.
