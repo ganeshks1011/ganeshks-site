@@ -46,6 +46,8 @@ interface GateSlot {
   gateNumber: number;
 }
 
+const FOODS = ["assets/clam.webp", "assets/shrimp.webp", "assets/crab.webp", "assets/snail.webp"];
+
 export class Obstacles {
   readonly group = new THREE.Group();
   private readonly materials: ReefMaterials;
@@ -69,17 +71,21 @@ export class Obstacles {
   // (Ganesh, 2026-12-28). Photo sprite, gentle bob and pulse.
   private buildPearl(): THREE.Group {
     const group = new THREE.Group();
-    const tex = new THREE.TextureLoader().load("assets/clam.webp");
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    const clam = new THREE.Mesh(
-      new THREE.PlaneGeometry(46, 38),
-      new THREE.MeshBasicMaterial({
-        map: tex, transparent: true, depthWrite: false,
-      }),
-    );
-    clam.renderOrder = 9;
-    group.add(clam);
+    for (const food of FOODS) {
+      const tex = new THREE.TextureLoader().load(food);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      const sprite = new THREE.Mesh(
+        new THREE.PlaneGeometry(50, 36),
+        new THREE.MeshBasicMaterial({
+          map: tex, transparent: true, depthWrite: false,
+        }),
+      );
+      sprite.renderOrder = 9;
+      sprite.visible = false;
+      group.add(sprite);
+    }
+    (group.children[0] as THREE.Mesh).visible = true;
     return group;
   }
 
@@ -344,6 +350,9 @@ export class Obstacles {
       if (gate.spec.hasGem && !gate.gemTaken) {
         const gem = gemPosition(gate, layout);
         slot.pearl.visible = true;
+        slot.pearl.children.forEach((child, i) => {
+          child.visible = i === gate.spec.number % FOODS.length;
+        });
         slot.pearl.position.set(
           gem.x,
           layout.h - gem.y + Math.sin(time * 2.6 + gate.spec.number) * 5,

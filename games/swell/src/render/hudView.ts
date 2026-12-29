@@ -85,9 +85,7 @@ export class HudView extends CanvasViewBase<HudProps> {
 
       ctx.font = font("800", 12);
       let line = `GATE ${snapshot.currentGate}`;
-      if (snapshot.streak > 0) {
-        line += `  ·  STREAK ${snapshot.streak}  ·  GEMS x${streakGemMultiplier(snapshot.streak)}`;
-      } else if (snapshot.beatTarget !== null) {
+      if (snapshot.beatTarget !== null) {
         line += snapshot.targetBeaten
           ? "  ·  TARGET BEATEN"
           : `  ·  BEAT ${snapshot.beatTarget}`;

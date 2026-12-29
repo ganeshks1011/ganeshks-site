@@ -111,9 +111,6 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
         : `${snapshot.closestGrazeRun}px`;
     const stats: Array<[string, string]> = [
       ["Gate", String(snapshot.death.gate)],
-      ["Max tier", `x${snapshot.maxTier}`],
-      ["Best streak", String(snapshot.bestStreakRun)],
-      ["Closest graze", graze],
     ];
     const colW = (cardW - 48) / 2;
     stats.forEach(([label, value], i) => {
@@ -164,10 +161,9 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
       buttonY + 34,
     );
 
-    glassPanel(ctx, cx - 86, y + cardH - 38, 172, 30, 15);
-    ctx.fillStyle = COLORS.white;
-    ctx.font = font("800", 14);
-    ctx.fillText("Tap elsewhere to retry", cx, y + cardH - 18);
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.font = font("700", 14);
+    ctx.fillText("Tap anywhere to retry", cx, y + cardH - 18);
     ctx.restore();
     ctx.restore();
   }
