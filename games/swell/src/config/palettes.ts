@@ -32,8 +32,8 @@ export const COLORS = {
   targetGreen: "#8ff0a4",
   cardFill: "rgba(6, 42, 56, 0.94)",
   cardStroke: "rgba(127, 231, 220, 0.45)",
-  cardDim: "rgba(3, 24, 36, 0.72)",
+  cardDim: "rgba(3, 24, 36, 0.5)",
   buttonFill: "#f4c95d",
   buttonText: "#17323a",
-  muteFill: "rgba(6, 42, 56, 0.45)",
+  muteFill: "rgba(4, 30, 42, 0.78)",
 } as const;

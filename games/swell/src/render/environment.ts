@@ -1,0 +1,569 @@
+import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import type { ReefMaterials } from "./textures";
+import {
+  causticsTexture,
+  hash,
+  rockGeometry,
+  seededRandom,
+  surfaceTexture,
+} from "./textures";
+
+// Infinite reef environment: seeded modular chunks recycled
+// behind the camera, layered background / midground /
+// foreground, caustics shader on the sand, GLSL god rays,
+// kelp sway in the vertex shader, particles and bubbles.
+
+export const kelpUniform = { value: 0 };
+
+export function kelpMaterial(base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  const material = base.clone();
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = kelpUniform;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uTime;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+         float swayPhase = float(gl_InstanceID) * 1.37;
+         float heightFrac = clamp(position.y / 90.0, 0.0, 1.0);
+         transformed.x += sin(uTime * 1.6 + swayPhase + position.y * 0.045)
+           * heightFrac * heightFrac * 13.0;
+         transformed.z += cos(uTime * 1.25 + swayPhase + position.y * 0.04)
+           * heightFrac * heightFrac * 7.0;`,
+      );
+  };
+  return material;
+}
+
+function seaweedGeometry(width: number, height: number): THREE.BufferGeometry {
+  const geometry = new THREE.PlaneGeometry(width, height, 1, 9);
+  geometry.translate(0, height / 2, 0);
+  const pos = geometry.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const taper = 1 - (y / height) * 0.62;
+    pos.setX(i, pos.getX(i) * taper + Math.sin(y * 0.05) * 3);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function coralBranch(
+  materials: ReefMaterials,
+  rand: () => number,
+  scale: number,
+): THREE.Group {
+  const group = new THREE.Group();
+  const mats = [materials.coralOrange, materials.coralPurple, materials.coralPink];
+  const material = mats[Math.floor(rand() * mats.length)] as THREE.Material;
+  const parts: THREE.BufferGeometry[] = [];
+  const branch = (
+    origin: THREE.Vector3,
+    dir: THREE.Vector3,
+    length: number,
+    radius: number,
+    depth: number,
+  ): void => {
+    const geo = new THREE.CylinderGeometry(radius * 0.55, radius, length, 6);
+    geo.translate(0, length / 2, 0);
+    const quat = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0), dir.clone().normalize(),
+    );
+    geo.applyQuaternion(quat);
+    geo.translate(origin.x, origin.y, origin.z);
+    parts.push(geo);
+    const end = origin.clone().addScaledVector(dir, length);
+    if (depth <= 0) {
+      const tip = new THREE.SphereGeometry(radius * 0.9, 8, 6);
+      tip.translate(end.x, end.y, end.z);
+      parts.push(tip);
+      return;
+    }
+    const forks = 2 + Math.floor(rand() * 2);
+    for (let i = 0; i < forks; i++) {
+      const next = dir.clone();
+      next.x += (rand() - 0.5) * 1.15;
+      next.z += (rand() - 0.5) * 1.15;
+      next.y += rand() * 0.35;
+      branch(end, next.normalize(), length * (0.62 + rand() * 0.2), radius * 0.68, depth - 1);
+    }
+  };
+  branch(new THREE.Vector3(), new THREE.Vector3((rand() - 0.5) * 0.4, 1, (rand() - 0.5) * 0.4), 34 * scale, 7 * scale, 3);
+  const merged = new THREE.Mesh(mergeGeometries(parts), material);
+  merged.castShadow = true;
+  group.add(merged);
+  return group;
+}
+
+function shipwreck(materials: ReefMaterials, rand: () => number): THREE.Group {
+  const group = new THREE.Group();
+  // Broken hull: angled plank walls.
+  for (let i = 0; i < 7; i++) {
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(150 - i * 9, 13, 7), materials.wood);
+    plank.position.set((rand() - 0.5) * 16, 12 + i * 13, (rand() - 0.5) * 10);
+    plank.rotation.z = 0.16 + (rand() - 0.5) * 0.08;
+    plank.castShadow = true;
+    group.add(plank);
+  }
+  // Ribs and a snapped mast.
+  for (let i = 0; i < 5; i++) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(9, 92 - i * 9, 9), materials.wood);
+    rib.position.set(-58 + i * 30, 44, 16);
+    rib.rotation.z = -0.42 + i * 0.1;
+    group.add(rib);
+  }
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 6.5, 132, 8), materials.wood);
+  mast.position.set(24, 96, -6);
+  mast.rotation.z = 0.38;
+  mast.castShadow = true;
+  const yard = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.6, 78, 7), materials.wood);
+  yard.position.set(48, 138, -6);
+  yard.rotation.z = Math.PI / 2 - 0.3;
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 84, 12, 1, true), materials.rust);
+  pipe.position.set(-84, 26, 26);
+  pipe.rotation.z = Math.PI / 2.4;
+  group.add(mast, yard, pipe);
+  return group;
+}
+
+const CHUNK_LENGTH = 560;
+
+interface Chunk {
+  group: THREE.Group;
+  index: number;
+}
+
+export class Environment {
+  readonly group = new THREE.Group();
+  private readonly materials: ReefMaterials;
+  private readonly kelp: THREE.MeshStandardMaterial;
+  private readonly kelpDark: THREE.MeshStandardMaterial;
+  private chunks: Chunk[] = [];
+  private readonly floor: THREE.Mesh;
+  private readonly caustics: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private readonly surface: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private readonly rays: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] = [];
+  private readonly particles: THREE.Points;
+  private readonly particlePos: Float32Array;
+  private readonly bubbles: THREE.InstancedMesh;
+  private readonly fish: THREE.Group[] = [];
+  private readonly teethTop: THREE.InstancedMesh;
+  private readonly teethBottom: THREE.InstancedMesh;
+  private readonly bandBottom: THREE.Mesh;
+  private readonly ceilingRocks: THREE.InstancedMesh;
+  private readonly bandTop: THREE.Mesh;
+  private readonly dummy = new THREE.Object3D();
+  private height = 700;
+  private width = 400;
+
+  constructor(materials: ReefMaterials) {
+    this.materials = materials;
+    this.kelp = kelpMaterial(materials.seaweed);
+    this.kelpDark = kelpMaterial(materials.seaweedDark);
+
+    // Sand floor with a GLSL caustics sheet above it.
+    this.floor = new THREE.Mesh(new THREE.PlaneGeometry(2600, 900), materials.sand);
+    this.floor.rotation.x = -Math.PI / 2;
+    this.floor.position.set(0, -4, -190);
+    this.floor.receiveShadow = true;
+    this.group.add(this.floor);
+
+    const causticsTex = causticsTexture();
+    this.caustics = new THREE.Mesh(
+      new THREE.PlaneGeometry(2600, 900),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uMap: { value: causticsTex },
+          uTime: { value: 0 },
+          uScroll: { value: 0 },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }`,
+        fragmentShader: `
+          uniform sampler2D uMap;
+          uniform float uTime;
+          uniform float uScroll;
+          varying vec2 vUv;
+          void main() {
+            vec2 uv1 = vUv * vec2(7.0, 2.6) + vec2(uScroll * 0.0016 + uTime * 0.008, uTime * 0.005);
+            vec2 uv2 = vUv * vec2(5.2, 2.0) + vec2(-uScroll * 0.0011 - uTime * 0.006, -uTime * 0.004);
+            float c = texture2D(uMap, uv1).r * texture2D(uMap, uv2).r;
+            float fade = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.35, vUv.y);
+            gl_FragColor = vec4(vec3(0.55, 0.9, 0.88) * c * 3.2, c * fade);
+          }`,
+      }),
+    );
+    this.caustics.rotation.x = -Math.PI / 2;
+    this.caustics.position.set(0, -1, -190);
+    this.group.add(this.caustics);
+
+    // Water surface seen from below.
+    this.surface = new THREE.Mesh(
+      new THREE.PlaneGeometry(2600, 900),
+      new THREE.MeshBasicMaterial({
+        map: surfaceTexture(),
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        fog: false,
+      }),
+    );
+    this.surface.rotation.x = Math.PI / 2;
+    this.group.add(this.surface);
+
+    // God-ray shafts: additive GLSL quads.
+    for (let i = 0; i < 6; i++) {
+      const ray = new THREE.Mesh(
+        new THREE.PlaneGeometry(90 + hash(i + 3) * 110, 900),
+        new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          uniforms: { uTime: { value: 0 }, uSeed: { value: i * 1.73 } },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }`,
+          fragmentShader: `
+            uniform float uTime;
+            uniform float uSeed;
+            varying vec2 vUv;
+            void main() {
+              float edge = smoothstep(0.0, 0.42, vUv.x) * smoothstep(1.0, 0.58, vUv.x);
+              float fade = smoothstep(0.0, 0.35, vUv.y) * vUv.y;
+              float shimmer = 0.72 + 0.28 * sin(uTime * 0.55 + uSeed + vUv.y * 4.0);
+              gl_FragColor = vec4(vec3(0.62, 0.92, 0.9), edge * fade * shimmer * 0.13);
+            }`,
+        }),
+      );
+      ray.rotation.z = 0.32;
+      ray.position.z = -150 - i * 26;
+      this.rays.push(ray);
+      this.group.add(ray);
+    }
+
+    // Floating particles (marine snow).
+    const particleCount = 520;
+    this.particlePos = new Float32Array(particleCount * 3);
+    const rand = seededRandom(307);
+    for (let i = 0; i < particleCount; i++) {
+      this.particlePos[i * 3] = rand() * 1600 - 400;
+      this.particlePos[i * 3 + 1] = rand() * 900;
+      this.particlePos[i * 3 + 2] = -320 + rand() * 430;
+    }
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute("position", new THREE.BufferAttribute(this.particlePos, 3));
+    this.particles = new THREE.Points(
+      particleGeo,
+      new THREE.PointsMaterial({
+        color: 0xd8f4f2, size: 2, sizeAttenuation: false,
+        transparent: true, opacity: 0.3, depthWrite: false,
+      }),
+    );
+    this.group.add(this.particles);
+
+    // Ambient bubbles.
+    this.bubbles = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(1, 10, 8),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xdff6fa, roughness: 0.05, transparent: true, opacity: 0.2,
+      }),
+      56,
+    );
+    this.group.add(this.bubbles);
+
+    // Distant fish silhouettes.
+    const fishMat = new THREE.MeshBasicMaterial({ color: 0x14506b, fog: true, transparent: true, opacity: 0.5 });
+    for (let i = 0; i < 9; i++) {
+      const fish = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.SphereGeometry(9, 12, 8), fishMat);
+      body.scale.set(1.9, 0.72, 0.4);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(7, 13, 4), fishMat);
+      tail.position.x = -20;
+      tail.rotation.z = Math.PI / 2;
+      tail.scale.z = 0.3;
+      fish.add(body, tail);
+      fish.position.z = -270 - hash(i + 9) * 90;
+      this.fish.push(fish);
+      this.group.add(fish);
+    }
+
+    // Hazard teeth strips along floor and surface, gameplay plane.
+    const toothGeo = new THREE.ConeGeometry(7.5, 30, 7);
+    toothGeo.translate(0, 15, 0);
+    const toothMat = new THREE.MeshStandardMaterial({ color: 0xd8b490, roughness: 0.6 });
+    this.teethBottom = new THREE.InstancedMesh(toothGeo, toothMat, 90);
+    this.teethTop = new THREE.InstancedMesh(toothGeo, toothMat, 90);
+    this.group.add(this.teethBottom, this.teethTop);
+    // Dark rock base bands the teeth grow from, both edges.
+    const bandMat = this.materials.rockDark;
+    this.bandBottom = new THREE.Mesh(new THREE.BoxGeometry(2600, 52, 38), bandMat);
+    this.bandBottom.position.set(0, -24, 26);
+    this.bandTop = new THREE.Mesh(new THREE.BoxGeometry(2600, 52, 38), bandMat);
+    this.bandTop.position.set(0, 0, 26);
+    this.group.add(this.bandBottom, this.bandTop);
+    // Irregular rock ceiling: overlapping boulders, no straight edge.
+    this.ceilingRocks = new THREE.InstancedMesh(
+      rockGeometry(991, 1),
+      new THREE.MeshStandardMaterial({
+        map: materials.rock.map, color: 0x9fc4b8, roughness: 1, flatShading: true,
+      }),
+      44,
+    );
+    this.group.add(this.ceilingRocks);
+  }
+
+  setViewport(width: number, height: number): void {
+    this.width = width;
+    this.height = height;
+    this.surface.position.set(width / 2, height + 26, -190);
+    this.bandBottom.position.x = width / 2;
+    this.bandTop.position.set(width / 2, height + 24, 26);
+    this.floor.position.x = width / 2;
+    this.caustics.position.x = width / 2;
+    const needed = Math.ceil(width / CHUNK_LENGTH) + 3;
+    while (this.chunks.length < needed) {
+      const chunk: Chunk = { group: new THREE.Group(), index: Number.NaN };
+      this.chunks.push(chunk);
+      this.group.add(chunk.group);
+    }
+  }
+
+  private buildChunk(chunk: Chunk, index: number): void {
+    // Clear previous contents.
+    chunk.group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) obj.geometry.dispose();
+    });
+    chunk.group.clear();
+    chunk.index = index;
+    const rand = seededRandom(1000 + index * 7919);
+    const m = this.materials;
+
+    // Background reef formations, low and far.
+    for (let i = 0; i < 3; i++) {
+      const rock = new THREE.Mesh(rockGeometry(index * 31 + i * 7, 1), m.rockDark);
+      const s = 44 + rand() * 62;
+      rock.scale.set(s * (rand() > 0.5 ? 1 : -1), s * (0.5 + rand() * 0.55), s * 0.7);
+      rock.position.set(rand() * CHUNK_LENGTH, s * 0.1, -320 - rand() * 80);
+      rock.rotation.y = rand() * 6.28;
+      chunk.group.add(rock);
+    }
+    // Midground rocks, coral, kelp.
+    for (let i = 0; i < 6; i++) {
+      const rock = new THREE.Mesh(rockGeometry(index * 41 + i * 11, 2), m.rock);
+      const s = 24 + rand() * 40;
+      rock.scale.set(s, s * (0.6 + rand() * 0.55), s * 0.8);
+      rock.position.set(rand() * CHUNK_LENGTH, s * 0.18, -165 - rand() * 60);
+      rock.rotation.y = rand() * 6.28;
+      rock.castShadow = true;
+      rock.receiveShadow = true;
+      chunk.group.add(rock);
+    }
+    for (let i = 0; i < 5; i++) {
+      const coral = coralBranch(m, rand, 0.9 + rand() * 0.9);
+      coral.position.set(rand() * CHUNK_LENGTH, 0, -135 - rand() * 65);
+      chunk.group.add(coral);
+    }
+    const kelpCount = 11;
+    const kelp = new THREE.InstancedMesh(
+      seaweedGeometry(9, 115),
+      this.kelp,
+      kelpCount,
+    );
+    for (let i = 0; i < kelpCount; i++) {
+      this.dummy.position.set(rand() * CHUNK_LENGTH, -4, -120 - rand() * 80);
+      this.dummy.rotation.set(0, rand() * 0.9 - 0.45, (rand() - 0.5) * 0.12);
+      const s = 0.55 + rand() * 0.8;
+      this.dummy.scale.set(s, s * (0.8 + rand() * 0.9), 1);
+      this.dummy.updateMatrix();
+      kelp.setMatrixAt(i, this.dummy.matrix);
+    }
+    chunk.group.add(kelp);
+
+    // Tall translucent reef silhouettes: depth in upper water.
+    const silhouette = new THREE.MeshBasicMaterial({
+      color: 0x14506b, transparent: true, opacity: 0.3, fog: true,
+    });
+    for (let i = 0; i < 2; i++) {
+      const column = new THREE.Mesh(rockGeometry(index * 61 + i * 19, 1), silhouette);
+      const colH = this.height * (0.26 + rand() * 0.22);
+      column.scale.set(36 + rand() * 26, colH / 2, 30);
+      const fromCeiling = rand() > 0.45;
+      column.position.set(
+        rand() * CHUNK_LENGTH,
+        fromCeiling ? this.height - colH / 2 + 24 : colH / 2 - 16,
+        -345 - rand() * 40,
+      );
+      chunk.group.add(column);
+    }
+    // Distant reef spires rising into the upper water.
+    for (let i = 0; i < 2; i++) {
+      const spire = new THREE.Mesh(rockGeometry(index * 83 + i * 29, 1), silhouette);
+      const spireH = this.height * (0.5 + rand() * 0.34);
+      spire.scale.set(20 + rand() * 34, spireH / 2, 28);
+      spire.position.set(rand() * CHUNK_LENGTH, spireH / 2 - 14, -335 - rand() * 40);
+      spire.rotation.z = (rand() - 0.5) * 0.22;
+      spire.rotation.y = rand() * 6.28;
+      chunk.group.add(spire);
+    }
+    // Shipwreck sections roughly every fourth chunk.
+    if (hash(index * 3 + 17) > 0.86) {
+      const wreck = shipwreck(m, rand);
+      wreck.position.set(CHUNK_LENGTH * (0.25 + rand() * 0.4), -16, -205);
+      wreck.scale.setScalar(1.15 + rand() * 0.5);
+      chunk.group.add(wreck);
+    }
+    // Cave arch silhouette occasionally.
+    if (hash(index * 5 + 29) > 0.78) {
+      const arch = new THREE.Mesh(
+        new THREE.TorusGeometry(120, 30, 8, 14, Math.PI),
+        m.rockDark,
+      );
+      arch.position.set(CHUNK_LENGTH * 0.5, 0, -235);
+      arch.scale.set(1, 1.25, 0.8);
+      chunk.group.add(arch);
+    }
+    // Foreground kelp framing, sparse and dark.
+    if (rand() > 0.4) {
+      const fg = new THREE.InstancedMesh(seaweedGeometry(13, 185), this.kelpDark, 3);
+      for (let i = 0; i < 3; i++) {
+        this.dummy.position.set(rand() * CHUNK_LENGTH, -8, 125 + rand() * 45);
+        this.dummy.rotation.set(0, rand() * 0.7 - 0.35, (rand() - 0.5) * 0.1);
+        const s = 0.9 + rand() * 0.7;
+        this.dummy.scale.set(s, s, 1);
+        this.dummy.updateMatrix();
+        fg.setMatrixAt(i, this.dummy.matrix);
+      }
+      chunk.group.add(fg);
+    }
+  }
+
+  update(distance: number, time: number, dt: number): void {
+    kelpUniform.value = time;
+    const baseIndex = Math.floor(distance / CHUNK_LENGTH);
+    for (let i = 0; i < this.chunks.length; i++) {
+      const chunk = this.chunks[i] as Chunk;
+      const index = baseIndex + i - 1;
+      if (chunk.index !== index) this.buildChunk(chunk, index);
+      chunk.group.position.x = index * CHUNK_LENGTH - distance;
+    }
+
+    // Floor/surface texture scroll with travel.
+    const sand = this.materials.sand.map;
+    if (sand) sand.offset.x = distance * 0.00042;
+    const surfaceMap = this.surface.material.map;
+    if (surfaceMap) {
+      surfaceMap.offset.x = distance * 0.0003 + time * 0.006;
+      surfaceMap.offset.y = time * 0.004;
+    }
+    this.caustics.material.uniforms.uTime.value = time;
+    this.caustics.material.uniforms.uScroll.value = distance;
+
+    for (let i = 0; i < this.rays.length; i++) {
+      const ray = this.rays[i] as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+      ray.material.uniforms.uTime.value = time;
+      const span = this.width + 500;
+      ray.position.x = ((hash(i + 3) * span - distance * 0.35 - time * 6) % span + span) % span - 250;
+      ray.position.y = this.height * 0.62;
+      ray.scale.y = this.height / 760;
+    }
+
+    // Particles drift and wrap around the viewport.
+    const pos = this.particles.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      let x = this.particlePos[i * 3] as number;
+      let y = this.particlePos[i * 3 + 1] as number;
+      x -= dt * (14 + hash(i) * 22);
+      y += Math.sin(time * 0.7 + i) * dt * 4;
+      if (x < -260) x += this.width + 560;
+      if (y > this.height + 30) y = -20;
+      if (y < -30) y = this.height + 20;
+      this.particlePos[i * 3] = x;
+      this.particlePos[i * 3 + 1] = y;
+    }
+    pos.needsUpdate = true;
+
+    // Ambient bubbles rise.
+    for (let i = 0; i < 56; i++) {
+      const speed = 26 + hash(i + 31) * 44;
+      const y = ((hash(i + 41) * (this.height + 80) + time * speed) % (this.height + 80)) - 40;
+      const x = ((hash(i + 53) * (this.width + 300) - distance * 0.55) % (this.width + 300) + this.width + 300) % (this.width + 300) - 150
+        + Math.sin(time * 1.7 + i * 2.4) * 6;
+      this.dummy.position.set(x, y, -60 - hash(i + 67) * 170);
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.scale.setScalar(1 + hash(i + 71) * 2.8);
+      this.dummy.updateMatrix();
+      this.bubbles.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.bubbles.instanceMatrix.needsUpdate = true;
+
+    // Distant fish swim slowly against the scroll.
+    for (let i = 0; i < this.fish.length; i++) {
+      const fish = this.fish[i] as THREE.Group;
+      const span = this.width + 700;
+      const dir = i % 3 === 0 ? 1 : -1;
+      const travel = time * (16 + hash(i + 5) * 18) * dir - distance * 0.22;
+      fish.position.x = ((hash(i + 13) * span + travel) % span + span) % span - 350;
+      fish.position.y = this.height * (0.3 + hash(i + 19) * 0.52)
+        + Math.sin(time * 1.3 + i * 2) * 9;
+      fish.rotation.y = dir > 0 ? 0 : Math.PI;
+      fish.rotation.z = Math.sin(time * 2.2 + i * 1.7) * 0.08;
+      const s = 0.75 + hash(i + 23) * 0.6;
+      fish.scale.setScalar(s);
+    }
+
+    // Hazard teeth strips scroll with the world.
+    const spacing = 44;
+    const offset = -(distance % spacing);
+    for (let i = 0; i < 90; i++) {
+      const x = offset + i * spacing - 60 + (hash(Math.floor(distance / spacing) + i * 11) - 0.5) * 13;
+      if (x > this.width + 80) {
+        this.dummy.scale.setScalar(0.0001);
+      } else {
+        this.dummy.scale.set(0.75 + hash(Math.floor(distance / spacing) + i * 3) * 0.55, 0.55 + hash(Math.floor(distance / spacing) + i * 7) * 1.25, 1);
+      }
+      this.dummy.position.set(x, -6, 26);
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.updateMatrix();
+      this.teethBottom.setMatrixAt(i, this.dummy.matrix);
+      this.dummy.position.set(x, this.height + 6, 26);
+      this.dummy.rotation.set(0, 0, Math.PI);
+      this.dummy.updateMatrix();
+      this.teethTop.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.teethBottom.instanceMatrix.needsUpdate = true;
+    this.teethTop.instanceMatrix.needsUpdate = true;
+    const rockSpacing = 74;
+    const rockOffset = -(distance % rockSpacing);
+    for (let i = 0; i < 44; i++) {
+      const cell = Math.floor(distance / rockSpacing) + i;
+      const x = rockOffset + i * rockSpacing - 80;
+      const s = 30 + hash(cell * 3) * 30;
+      this.dummy.position.set(x, this.height + 24 - hash(cell * 7) * 22, 18);
+      this.dummy.rotation.set(0, hash(cell * 11) * 6.28, 0);
+      this.dummy.scale.set(s * (x > this.width + 90 ? 0.0001 : 1), s * 0.55, s * 0.8);
+      this.dummy.updateMatrix();
+      this.ceilingRocks.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.ceilingRocks.instanceMatrix.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
+        obj.geometry.dispose();
+      }
+    });
+  }
+}

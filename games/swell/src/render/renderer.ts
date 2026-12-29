@@ -1,12 +1,10 @@
 import { ControllerBase } from "../core";
 import type { Layout, Rect } from "../core";
 import type { GameSnapshot } from "../game";
-import { BackgroundView } from "./backgroundView";
 import { EffectsView } from "./effectsView";
-import { GatesView } from "./gatesView";
 import { HudView } from "./hudView";
-import { PufferView } from "./pufferView";
 import { ScreensView } from "./screensView";
+import { World3D } from "./world";
 
 export interface RenderProps {
   layout: Layout;
@@ -18,23 +16,23 @@ export interface RenderProps {
   copied: boolean;
 }
 
-// Canvas 2D renderer: composes the views in the original draw
-// order (shake applies to the world, not the HUD). Views read
-// the snapshot and never mutate it.
+// Two layers: the Three.js reef world on the WebGL canvas,
+// HUD / screens / floaters on a transparent 2D overlay canvas.
+// Views read the snapshot and never mutate it.
 export class Renderer extends ControllerBase {
-  private readonly background = new BackgroundView();
-  private readonly gates = new GatesView();
-  private readonly puffer = new PufferView();
+  private readonly world: World3D;
   private readonly effects = new EffectsView();
   private readonly hud = new HudView();
   private readonly screens = new ScreensView();
 
-  constructor(private readonly random: () => number) {
+  constructor(
+    glCanvas: HTMLCanvasElement,
+    private readonly random: () => number,
+  ) {
     super();
+    this.world = new World3D(glCanvas);
     this.onCleanup(() => {
-      this.background.destroy();
-      this.gates.destroy();
-      this.puffer.destroy();
+      this.world.dispose();
       this.effects.destroy();
       this.hud.destroy();
       this.screens.destroy();
@@ -49,21 +47,14 @@ export class Renderer extends ControllerBase {
     return this.screens.shareRect;
   }
 
-  draw(ctx: CanvasRenderingContext2D, props: RenderProps): void {
-    const { snapshot } = props;
-    ctx.save();
-    if (snapshot.shake > 0) {
-      ctx.translate(
-        (this.random() - 0.5) * snapshot.shake,
-        (this.random() - 0.5) * snapshot.shake,
-      );
-    }
-    this.background.draw(ctx, props);
-    this.gates.draw(ctx, props);
-    this.puffer.draw(ctx, props);
-    this.effects.draw(ctx, props);
-    ctx.restore();
+  resize(layout: Layout): void {
+    this.world.resize(layout);
+  }
 
+  draw(ctx: CanvasRenderingContext2D, props: RenderProps): void {
+    this.world.draw(props.layout, props.snapshot, props.holding, this.random);
+    ctx.clearRect(0, 0, props.layout.w, props.layout.h);
+    this.effects.draw(ctx, props);
     this.hud.draw(ctx, props);
     this.screens.draw(ctx, props);
   }

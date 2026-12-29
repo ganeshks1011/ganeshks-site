@@ -9,8 +9,9 @@ Play: https://ganeshks.com/games/swell/
 Challenge a friend: finish a run and tap SHARE CHALLENGE;
 the link (`?s=<seed>&beat=<score>`) replays your exact gates.
 
-Source is TypeScript in `src/` (plain Canvas 2D, no
-framework; see `plan/FRAMEWORK.md` and `ARCHITECTURE.md`).
+Source is TypeScript in `src/` (Three.js 3D reef world,
+orthographic camera, procedural geometry/textures/audio, no
+external assets; HUD on a 2D overlay canvas).
 Built output (`index.html` + `bundle/`) is committed for
 GitHub Pages.
 

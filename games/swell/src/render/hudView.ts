@@ -84,7 +84,8 @@ export class HudView extends CanvasViewBase<HudProps> {
   ): void {
     const size = 40;
     const x = layout.w - size - 12;
-    const y = top;
+    const y = layout.h - size - 34;
+    void top;
     this.muteRect = { x, y, w: size, h: size };
     ctx.save();
     ctx.fillStyle = COLORS.muteFill;

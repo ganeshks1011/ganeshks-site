@@ -76,3 +76,28 @@ read as exhale) -> fixes -> round 3 7.0 (surface still not
 lethal) -> surface mirrors floor, inhale lines shortened ->
 round 4 SHIP 7.5/10, no P0. Live s20261228-2,
 commit dedc4fb, MD5 verified. Real-iPhone feel check owed.
+
+## 3D reef world (s20261228-3, 2026-12-28)
+
+Ganesh supplied a reference image + spec: infinite 3D
+underwater environment, Three.js ortho camera, GLSL god rays
+and caustics, FogExp2, seeded recycled chunks, modular
+urchin/coral/rock/wreck obstacle families, pooled pillars,
+procedural everything, no external assets. Gameplay, tuning,
+seeds, saves unchanged; bundle 153KB gzip (Three.js),
+superseding the 50KB budget by his direction.
+
+Reviewer loop, 7 rounds at 390x844 + desktop:
+4.5 -> 5.5 -> 6.0 -> 6.2 -> 6.4 -> 6.4 -> SHIP 6.8/10, no P0.
+Fixed across rounds: fish presence (scale, gold skin, rim
+light, puffed ready hero, slim stub spines), inhale read
+(streamlines tried, removed; converging bubbles only),
+urchin tips inside pillar width then scaled to read as
+hazards, hazard teeth irregular on rock bands, rock ceiling
+replacing ice strip, distant spires, floating coral removed,
+desktop fish scale, pearl shell/halo, mute bottom-right.
+Remaining P1s: still-frame bubble ambiguity, background
+silhouettes shard-like on desktop, ceiling dark, stylised
+low-poly not reference realism, desktop sparse.
+Real-iPhone feel/perf check owed; headless FPS unmeasurable
+(software GL, rAF throttled).

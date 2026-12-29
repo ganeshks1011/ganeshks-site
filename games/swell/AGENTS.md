@@ -11,11 +11,15 @@ clean code, reviewer loop); this file adds project specifics.
 
 ## Source layout and build
 
-Stack: **Vite + TypeScript (strict), plain Canvas 2D, no
-framework** — researched 2026-12-28, see `plan/FRAMEWORK.md`
-(Pixi/Phaser/KAPLAY all bust the ~50KB gzip share-link budget
-for capabilities this vector game does not use). Canvas HUD
-and panels, procedural WebAudio, no assets.
+Stack: **Vite + TypeScript (strict), Three.js** (Ganesh
+2026-12-28: infinite 3D underwater environment, reference
+image in chat). OrthographicCamera with slight elevation for
+crisp gate alignment; GLSL god rays + caustics, kelp sway in
+the vertex shader, FogExp2 depth haze. HUD/screens on a 2D
+overlay canvas. Procedural WebAudio (breath, chimes, thud),
+no external assets: all geometry and textures procedural.
+Bundle ~150KB gzip (Three.js), superseding the ~50KB
+share-link budget in `plan/FRAMEWORK.md` by his direction.
 
 - Edit `src/`, never built output (`index.html`, `bundle/`,
   `dist/`). Built output is committed because GitHub Pages
@@ -35,11 +39,15 @@ and panels, procedural WebAudio, no assets.
     collision/clearance, scoring/graze, effects stepping. No
     DOM, canvas, clock or storage; RNG and dt are injected.
     Unit-tested, including golden seeded-gate values.
-  - `src/render/` — Canvas 2D views (reef background, rock
-    gates, pufferfish,
-    effects, HUD, screens) composing a `Renderer`; views read
-    a snapshot and never mutate it. Canvas access lives here
-    (and the app's context creation) only.
+  - `src/render/` — Three.js world (`world.ts` scene/camera/
+    lights, `environment.ts` seeded recycled chunks/layers,
+    `obstacles.ts` pooled gate pillars with instanced spike
+    tips and pearl, `puffer3d.ts` procedural fish,
+    `textures.ts` procedural canvas textures/materials) plus
+    2D overlay views (effects, HUD, screens) composing a
+    `Renderer`; views read a snapshot and never mutate it.
+    Collision geometry stays the seeded rectangle in
+    `systems/`; visuals never widen it.
   - `src/ui/` — share text + share/clipboard flow.
   - `src/input/` — pointer/Space hold tracking; blur releases.
   - `src/audio/` — procedural synth SFX. Mute is in-memory

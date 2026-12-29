@@ -26,18 +26,21 @@ function pointInRect(x: number, y: number, rect: Rect | null): boolean {
 export class SwellApp extends ControllerBase {
   readonly context: SwellContext;
   private readonly canvas: HTMLCanvasElement;
+  private readonly hudCanvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly renderer: Renderer;
   private readonly input: Input;
   private layout: Layout;
   private copiedUntil = 0;
+  private wasHolding = false;
   private lastTimestamp = 0;
   private frameId = 0;
 
-  private constructor(canvas: HTMLCanvasElement) {
+  private constructor(canvas: HTMLCanvasElement, hudCanvas: HTMLCanvasElement) {
     super();
     this.canvas = canvas;
-    const ctx = canvas.getContext("2d");
+    this.hudCanvas = hudCanvas;
+    const ctx = hudCanvas.getContext("2d");
     if (!ctx) throw new Error("Canvas 2D unavailable");
     this.ctx = ctx;
 
@@ -58,7 +61,7 @@ export class SwellApp extends ControllerBase {
       saveState: save.load(),
       synth: new Synth(),
     };
-    this.renderer = new Renderer(Math.random);
+    this.renderer = new Renderer(canvas, Math.random);
     this.input = new Input(canvas, {
       onPress: (x, y) => this.pressStart(x, y),
       onSpacePress: () => this.spacePress(),
@@ -82,25 +85,34 @@ export class SwellApp extends ControllerBase {
         TUNING.maxFrameSeconds,
       );
       this.lastTimestamp = now;
-      this.handleEvents(game.update(dt, this.input.holding));
+      const holding = this.input.holding;
+      if (holding !== this.wasHolding && game.snapshot.phase === "playing") {
+        if (holding) this.context.synth.inhale();
+        else this.context.synth.exhale();
+      }
+      this.wasHolding = holding;
+      this.handleEvents(game.update(dt, holding));
       this.draw();
       this.frameId = requestAnimationFrame(frame);
     };
     this.frameId = requestAnimationFrame(frame);
   }
 
-  static create(canvas: HTMLCanvasElement): SwellApp {
-    return new SwellApp(canvas);
+  static create(canvas: HTMLCanvasElement, hudCanvas: HTMLCanvasElement): SwellApp {
+    return new SwellApp(canvas, hudCanvas);
   }
 
   private resize(): void {
     this.layout = computeLayout(window.innerWidth, window.innerHeight);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(this.layout.w * dpr);
-    this.canvas.height = Math.round(this.layout.h * dpr);
     this.canvas.style.width = `${this.layout.w}px`;
     this.canvas.style.height = `${this.layout.h}px`;
+    this.hudCanvas.width = Math.round(this.layout.w * dpr);
+    this.hudCanvas.height = Math.round(this.layout.h * dpr);
+    this.hudCanvas.style.width = `${this.layout.w}px`;
+    this.hudCanvas.style.height = `${this.layout.h}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.renderer.resize(this.layout);
     this.context.game.setLayout(this.layout);
   }
 

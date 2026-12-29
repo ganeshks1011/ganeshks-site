@@ -293,7 +293,7 @@ export class GameController {
     this.topUpGates();
 
     // Trail at high tiers: being fat should look fast and dangerous.
-    if (tier >= 4 && this.random() < 0.3) {
+    if (tier >= 4 && !holding && this.random() < 0.3) {
       this.particles.push({
         x: layout.orbX - radius * 1.15,
         y: this.orb.y + (this.random() - 0.5) * radius,
