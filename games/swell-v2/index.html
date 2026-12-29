@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04120e">
+<meta name="description" content="SWELL V2. A koi in a halftone pond. Hold to swell. Release to sink.">
+<meta name="swell-v2-build" content="s20261228-1">
+<link rel="canonical" href="https://ganeshks.com/games/swell-v2/">
+<title>SWELL V2</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; background:#04120e; }
+  body { font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; color:#fff;
+         touch-action:none; user-select:none; -webkit-user-select:none; overscroll-behavior:none; }
+  #pond { position:fixed; inset:0; display:block; }
+  .hud { position:fixed; left:0; right:0; top:0; z-index:3; pointer-events:none;
+         padding:calc(env(safe-area-inset-top, 0px) + 14px) 18px 0;
+         display:flex; align-items:flex-start; justify-content:space-between; }
+  .brand { font-size:13px; font-weight:700; letter-spacing:.22em; text-shadow:0 1px 8px rgba(0,0,0,.65); }
+  .brand small { display:block; margin-top:3px; font-size:11px; font-weight:500; letter-spacing:.04em; opacity:.82; }
+  .score { text-align:center; min-width:96px; }
+  .score b { font-size:44px; line-height:1; font-weight:800; text-shadow:0 2px 14px rgba(0,0,0,.7); }
+  .score #dist { display:block; margin-top:3px; font-size:13px; font-weight:700; opacity:.95;
+               text-shadow:0 1px 6px rgba(0,0,0,.9); }
+  .best { display:flex; align-items:center; gap:6px; font-size:16px; font-weight:700;
+          background:rgba(3,32,28,.55); border-radius:999px; padding:6px 12px; }
+  .fatbadge { display:inline-block; margin-left:8px; vertical-align:12px; background:#ffb84d; color:#3a2205;
+              font-size:14px; font-weight:800; border-radius:999px; padding:2px 9px; }
+  .hud.off { opacity:0; } .hud { transition:opacity .25s; }
+  .panel { position:fixed; left:0; right:0; z-index:4; pointer-events:none; text-align:center;
+           padding:70px 24px calc(env(safe-area-inset-bottom, 0px) + 40px); bottom:0;
+           background:linear-gradient(to top, rgba(2,22,20,.72), rgba(2,22,20,0)); }
+  .panel h1 { font-size:34px; letter-spacing:.3em; font-weight:800; margin-bottom:10px;
+              text-shadow:0 2px 18px rgba(0,0,0,.8); }
+  .panel p { font-size:17px; font-weight:600; text-shadow:0 1px 10px rgba(0,0,0,.85); }
+  .panel .sub { margin-top:8px; font-size:13px; font-weight:500; opacity:.85; }
+  .hidden { display:none !important; }
+  #over { inset:0; padding-top:32vh; background:rgba(2,20,18,.38); }
+  #over .big { font-size:56px; font-weight:800; line-height:1; text-shadow:0 2px 18px rgba(0,0,0,.85); }
+  #over p { margin-top:12px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<canvas id="pond" aria-label="SWELL V2 game. Hold anywhere to swell and rise. Release to sink."></canvas>
+
+<div class="hud" aria-hidden="true">
+  <div class="brand" aria-hidden="true"></div>
+  <div class="score"><b id="score">0</b><span id="fat" class="fatbadge hidden">x2</span><span id="dist">0 m</span></div>
+  <div class="best"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffd76a" stroke-width="2.4" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v4M8 21h8M12 18v3"/></svg> <span id="best">0</span></div>
+</div>
+
+<div class="panel" id="intro">
+  <h1>SWELL V2</h1>
+  <p>Hold to swell. Release to sink.</p>
+  
+</div>
+
+<div class="panel hidden" id="over">
+  <div class="big" id="finalScore">0</div>
+  <p id="finalLine">Best 0</p>
+  <p class="sub">Tap anywhere to retry</p>
+</div>
+
+<div class="sr" aria-live="polite" id="live"></div>
+
+<script>
+"use strict";
+/* SWELL V2: a separate fork. Halftone dot-matrix pond, top-down koi.
+   The scene is painted painterly to a tiny offscreen canvas (one pixel
+   per dot), then each pixel becomes one dot on the main canvas:
+   brighter pixel, bigger and brighter dot. HUD stays crisp on top. */
+
+const BUILD = "s20261228-1";
+const BEST_KEY = "swell-v2.best";
+const CELL_PX = 6;               // dot grid pitch, CSS px
+const MAX_COLS = 190;
+const GRAVITY = 1050;            // px/s^2 pulling down when released
+const THRUST = 2050;             // px/s^2 up while holding (net rise)
+const DRAG = 2.1;                // velocity damping /s
+const MAX_FALL = 540;
+const MAX_RISE = 430;
+const SWELL_RATE = 3.4;          // swell 0..1 per second
+const FAT_AT = 0.62;             // swell level that scores double
+const BASE_SPEED = 152;          // pond scroll px/s
+const SPEED_PER_GATE = 4.5;
+const MAX_SPEED = 262;
+const GATE_SPACING = 308;
+const GAP_START = 318;
+const GAP_MIN = 212;
+const GAP_SHRINK_PER_GATE = 5;
+const FIRST_GATE_DELAY_S = 1.7;
+const RETRY_GUARD_MS = 700;
+const FOOD_POINTS = 2;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const canvas = document.getElementById("pond");
+const ctx = canvas.getContext("2d", { alpha: false });
+const scene = document.createElement("canvas");
+const sctx = scene.getContext("2d", { willReadFrequently: true });
+const el = id => document.getElementById(id);
+const hudEl = document.querySelector(".hud");
+const scoreEl = el("score"), distEl = el("dist"), bestEl = el("best"),
+      fatEl = el("fat"), introEl = el("intro"), overEl = el("over"),
+      finalScoreEl = el("finalScore"), finalLineEl = el("finalLine"), liveEl = el("live");
+
+let W = 0, H = 0, cols = 0, rows = 0, cell = CELL_PX;
+let state = "ready";             // ready | playing | over
+let holding = false;
+let time = 0, scroll = 0, distance = 0;
+let score = 0, gatesPassed = 0, overAt = 0;
+let best = loadBest();
+let gates = [], ripples = [], floaters = [];
+let nextGateIn = 0, lastGapY = 0.5;
+let rngState = 20261228;
+let audio = null;
+let frameMsAvg = 16, adaptiveCell = CELL_PX;
+let waterGrad = null, vignetteGrad = null;
+
+const player = { x: 0, y: 0, vy: 0, swell: 0, tilt: 0, rippleIn: 0 };
+
+function loadBest() {
+  try { return Math.max(0, parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0); }
+  catch (e) { return 0; }
+}
+function saveBest() {
+  try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* private mode */ }
+}
+function rand() { // mulberry32, seeded so runs feel fair and repeatable-ish
+  rngState |= 0; rngState = rngState + 0x6D2B79F5 | 0;
+  let t = Math.imul(rngState ^ rngState >>> 15, 1 | rngState);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function resize() {
+  W = innerWidth; H = innerHeight;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  canvas.style.width = W + "px"; canvas.style.height = H + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cell = Math.max(adaptiveCell, Math.ceil(W / MAX_COLS));
+  cols = Math.ceil(W / cell); rows = Math.ceil(H / cell);
+  scene.width = cols; scene.height = rows;
+  waterGrad = null; vignetteGrad = null;
+  player.x = W * (W > 700 ? 0.36 : 0.32);
+  player.y = clamp(player.y || H * 0.52, 40, H - 40);
+}
+addEventListener("resize", resize);
+
+function playerRadius() { return lerp(17, 30, player.swell); }
+function playerLength() { return lerp(114, 104, player.swell); }
+function scrollSpeed() { const base = W > 700 ? 196 : BASE_SPEED;
+  return Math.min(MAX_SPEED + (W > 700 ? 40 : 0), base + gatesPassed * SPEED_PER_GATE); }
+function gapHeight() { return Math.max(GAP_MIN, GAP_START - gatesPassed * GAP_SHRINK_PER_GATE); }
+
+function makeGate(x) {
+  const gapH = gapHeight();
+  const margin = gapH / 2 + 56;
+  const target = 0.24 + rand() * 0.52;
+  const gapY = clamp(lerp(lastGapY, target, 0.72), margin / H, 1 - margin / H) * H;
+  lastGapY = gapY / H;
+  const pads = [];
+  buildPadCluster(pads, x, -30, gapY - gapH / 2, 1);
+  buildPadCluster(pads, x, H + 30, gapY + gapH / 2, -1);
+  return { x, gapY, gapH, pads, passed: false, foodTaken: false,
+           lotusSeed: rand(), foodBob: rand() * 6.28 };
+}
+/* Overlapping pads from one edge to the gap lip, so the boundary reads
+   as one leafy wall with a scalloped edge. */
+function buildPadCluster(pads, x, edgeY, lipY, dir) {
+  const depth = Math.abs(lipY - edgeY);
+  const mainR = clamp(depth * 0.55, 78, 130);
+  const add = (dx, y, r, lotus, lip) => pads.push(
+    { dx, y, r, rot: rand() * 6.28, shade: rand(), lotus, lip: !!lip });
+  // Edge fillers first (drawn underneath), then shoulders, lip pad last
+  // so its rim and veins stay readable as one big leaf framing the gap.
+  for (const dx of [-118, 0, 118]) add(dx + (rand() - 0.5) * 26, edgeY, 84 + rand() * 22, rand() < 0.14);
+  if (depth > 300) add((rand() - 0.5) * 60, (edgeY + lipY) / 2, 98 + rand() * 24, rand() < 0.2);
+  for (const side of [-1, 1])
+    add(side * mainR * 0.94, lipY - dir * mainR * 1.02, mainR * (0.72 + rand() * 0.14), rand() < 0.24);
+  add((rand() - 0.5) * 22, lipY - dir * (mainR - 4), mainR, false, true);
+}
+
+function reset(toPlaying) {
+  rngState = (Math.random() * 1e9) | 0;
+  score = 0; gatesPassed = 0; distance = 0; scroll = 0;
+  gates = []; ripples = []; floaters = [];
+  lastGapY = 0.5;
+  player.y = H * 0.52; player.vy = 0; player.swell = 0; player.tilt = 0;
+  nextGateIn = FIRST_GATE_DELAY_S * BASE_SPEED + W * 0.35;
+  state = toPlaying ? "playing" : "ready";
+  introEl.classList.toggle("hidden", toPlaying);
+  overEl.classList.add("hidden");
+  syncHud();
+}
+function startRun() {
+  reset(true);
+  liveEl.textContent = "Swim. Hold to swell and rise.";
+}
+function gameOver() {
+  state = "over"; overAt = performance.now(); holding = false;
+  player.y = clamp(player.y, 46, H - 46); player.vy = 0;
+  const isBest = score > best;
+  if (isBest) best = score;
+  saveBest();
+  finalScoreEl.textContent = score;
+  finalLineEl.textContent = (isBest && score > 0 ? "New best" : "Best " + best) +
+    " · " + Math.round(distance) + " m";
+  overEl.classList.remove("hidden");
+  introEl.classList.add("hidden");
+  liveEl.textContent = "Game over. Score " + score + ". Tap anywhere to retry.";
+  splash(player.x, player.y, 3);
+  tone(160, 0.25, "sine", 0.05);
+  syncHud();
+}
+let hudCache = "";
+function syncHud() {
+  const key = score + "|" + Math.round(distance) + "|" + best + "|" + state +
+              "|" + (player.swell >= FAT_AT);
+  if (key === hudCache) return;
+  hudCache = key;
+  scoreEl.textContent = score;
+  distEl.textContent = Math.round(distance) + " m";
+  bestEl.textContent = best;
+  fatEl.classList.toggle("hidden", !(state === "playing" && player.swell >= FAT_AT));
+  hudEl.classList.toggle("off", state !== "playing");
+}
+
+function press() {
+  ensureAudio();
+  if (state === "ready") { startRun(); holding = true; return; }
+  if (state === "over") {
+    if (performance.now() - overAt < RETRY_GUARD_MS) return;
+    startRun(); holding = true; return;
+  }
+  holding = true;
+}
+function release() { holding = false; }
+addEventListener("pointerdown", e => { e.preventDefault(); press(); }, { passive: false });
+addEventListener("pointerup", release);
+addEventListener("pointercancel", release);
+addEventListener("blur", release);
+document.addEventListener("visibilitychange", () => { if (document.hidden) release(); });
+addEventListener("keydown", e => {
+  if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); if (!e.repeat) press(); }
+});
+addEventListener("keyup", e => {
+  if (e.code === "Space" || e.code === "ArrowUp") release();
+});
+addEventListener("contextmenu", e => e.preventDefault());
+addEventListener("gesturestart", e => e.preventDefault());
+
+function ensureAudio() {
+  if (audio || REDUCED) return;
+  try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; }
+}
+function tone(freq, dur, type, gain) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(gain, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+}
+
+function splash(x, y, n) {
+  for (let i = 0; i < n; i++)
+    ripples.push({ x, y, r: 6 + i * 9, a: 0.5 - i * 0.12 });
+}
+function floater(x, y, text) { floaters.push({ x, y, text, life: 1 }); }
+
+function update(dt) {
+  time += dt;
+  const speed = state === "playing" ? scrollSpeed() : 26;
+  scroll += speed * dt;
+
+  // Swell dial eases toward held/released.
+  const target = holding && state === "playing" ? 1 : 0;
+  player.swell = clamp(player.swell + (target ? SWELL_RATE : -SWELL_RATE * 0.85) * dt *
+                       (target > player.swell ? 1 : 1), 0, 1);
+  if (state === "ready") player.swell = 0.25 + Math.sin(time * 1.6) * 0.12;
+
+  if (state === "playing") {
+    distance += speed * dt / 46;
+    player.vy += (GRAVITY - (holding ? THRUST : 0)) * dt;
+    player.vy *= Math.exp(-DRAG * dt);
+    player.vy = clamp(player.vy, -MAX_RISE, MAX_FALL);
+    player.y += player.vy * dt;
+    player.rippleIn -= dt;
+    if (player.rippleIn <= 0 && !REDUCED) {
+      player.rippleIn = holding ? 0.34 : 0.55;
+      ripples.push({ x: player.x - playerLength() * 0.3, y: player.y, r: 8, a: 0.34 });
+    }
+    nextGateIn -= speed * dt;
+    if (nextGateIn <= 0) {
+      gates.push(makeGate(W + 130));
+      nextGateIn = W > 700 ? 470 : GATE_SPACING;
+    }
+    for (const g of gates) g.x -= speed * dt;
+    gates = gates.filter(g => g.x > -170);
+    checkGatesAndCollision();
+  } else if (state === "ready") {
+    player.y = H * 0.52 + Math.sin(time * 1.3) * 14;
+    player.vy = Math.cos(time * 1.3) * 18;
+  } else {
+    player.y += Math.sin(time * 2) * 6 * dt; // gentle float on game over
+  }
+  player.tilt = lerp(player.tilt, clamp(player.vy / 900, -0.42, 0.42), 1 - Math.exp(-8 * dt));
+
+  for (const r of ripples) { r.r += 46 * dt; r.a -= 0.32 * dt; r.x -= speed * dt * 0.55; }
+  ripples = ripples.filter(r => r.a > 0.02);
+  for (const f of floaters) { f.y -= 42 * dt; f.life -= dt * 0.9; }
+  floaters = floaters.filter(f => f.life > 0);
+  syncHud();
+}
+
+function checkGatesAndCollision() {
+  const r = playerRadius();
+  if (player.y - r < 6 || player.y + r > H - 6) return gameOver();
+  for (const g of gates) {
+    // Food at gap centre.
+    if (!g.foodTaken && Math.abs(g.x - player.x) < r + 17 &&
+        Math.abs(g.gapY - player.y) < r + 17) {
+      g.foodTaken = true; score += FOOD_POINTS;
+      floater(player.x + 26, player.y - 30, "+" + FOOD_POINTS);
+      splash(g.x, g.gapY, 2); tone(880, 0.14, "sine", 0.045);
+    }
+    if (!g.passed && g.x < player.x - 10) {
+      g.passed = true; gatesPassed++;
+      const pts = player.swell >= FAT_AT ? 2 : 1;
+      score += pts;
+      floater(player.x + 30, player.y - 44, "+" + pts);
+      tone(pts === 2 ? 660 : 520, 0.12, "triangle", 0.04);
+    }
+    for (const p of g.pads) {
+      const dx = g.x + p.dx - player.x, dy = p.y - player.y;
+      const hit = p.r * 0.8 + r * 0.86;   // forgiving: leaves brush, not bite
+      if (dx * dx + dy * dy < hit * hit) return gameOver();
+    }
+  }
+}
+
+/* ---------- painterly scene (drawn tiny, one pixel per dot) ---------- */
+
+function paintScene() {
+  const g = sctx;
+  g.setTransform(cols / W, 0, 0, rows / H, 0, 0);
+
+  // Water: light green-teal at top, deep teal below.
+  if (!waterGrad) {
+    waterGrad = g.createLinearGradient(0, 0, 0, H);
+    waterGrad.addColorStop(0, "#32603e");
+    waterGrad.addColorStop(0.32, "#185040");
+    waterGrad.addColorStop(0.66, "#10423e");
+    waterGrad.addColorStop(1, "#082e30");
+  }
+  g.fillStyle = waterGrad; g.fillRect(0, 0, W, H);
+
+  paintDapple(g);
+  paintAmbientKoi(g);
+  paintVines(g);
+  for (const gate of gates) paintGate(g, gate);
+  if (state === "ready") paintReadyPads(g);
+  paintRipples(g);
+  paintKoi(g, player.x, player.y, playerLength(), playerRadius() * 2,
+           player.tilt, time * (holding ? 11 : 8), 1, player.swell);
+  paintSparkles(g);
+  paintVignette(g);
+}
+
+function paintDapple(g) {
+  // Slow drifting light pools and dark depths, like sun through leaves.
+  for (let i = 0; i < 34; i++) {
+    const seed = i * 7.13;
+    const span = W + 420;
+    const x = ((hash(seed) * span - scroll * (0.16 + hash(seed + 1) * 0.2)) % span + span) % span - 210;
+    const y = hash(seed + 2) * H;
+    const r = 60 + hash(seed + 3) * 150;
+    const light = hash(seed + 4) > 0.34;
+    const warm = hash(seed + 5) > 0.72;
+    const rot = hash(seed + 6) * 3;
+    for (const [scale, alpha] of [[1, 0.10], [0.66, 0.13], [0.38, 0.16]]) {
+      g.fillStyle = light
+        ? (warm ? "rgba(226,236,160," : "rgba(104,232,204,") + alpha + ")"
+        : "rgba(2,24,24," + alpha * 1.5 + ")";
+      g.beginPath();
+      g.ellipse(x, y, r * scale, r * 0.62 * scale, rot, 0, 6.29);
+      g.fill();
+    }
+  }
+}
+
+function paintSparkles(g) {
+  const n = REDUCED ? 40 : 130;
+  for (let i = 0; i < n; i++) {
+    const span = W + 60;
+    const x = ((hash(i * 3.7) * span - scroll * 0.5) % span + span) % span - 30;
+    const y = hash(i * 9.1) * H;
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(time * 1.7 + i * 1.93));
+    g.fillStyle = "rgba(235,255,220," + (0.5 * tw).toFixed(3) + ")";
+    g.fillRect(x, y, 5, 5);
+  }
+}
+
+function paintVines(g) {
+  // Hanging strands along the top, leaf dashes catching light.
+  const spacing = 27;
+  const offset = -(scroll * 0.32 % spacing);
+  for (let x = offset - spacing; x < W + spacing; x += spacing) {
+    const i = Math.round((x + scroll * 0.32) / spacing);
+    const len = 70 + hash(i * 5.3) * H * 0.3;
+    const sway = Math.sin(time * 0.7 + i) * 5;
+    g.strokeStyle = "rgba(28,76,38,0.9)"; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(x, -6);
+    g.quadraticCurveTo(x + sway, len * 0.55, x + sway * 1.6, len); g.stroke();
+    for (let d = 14; d < len; d += 17) {
+      const lx = x + sway * (d / len) * 1.4 + (hash(i * 31 + d) - 0.5) * 13;
+      g.fillStyle = hash(i + d) > 0.5 ? "rgba(150,196,84,0.9)" : "rgba(74,140,62,0.9)";
+      g.beginPath(); g.ellipse(lx, d, 9, 4.6, hash(i * 7 + d) * 3, 0, 6.29); g.fill();
+    }
+  }
+}
+
+function paintAmbientKoi(g) {
+  const fish = [
+    { sp: 0.20, y: 0.30, len: 128, ph: 0.0, a: 0.72 },
+    { sp: 0.14, y: 0.74, len: 104, ph: 2.4, a: 0.62 },
+    { sp: 0.26, y: 0.58, len: 84, ph: 4.7, a: 0.5 }
+  ];
+  for (const f of fish) {
+    const span = W + 340;
+    const x = span - (((scroll * f.sp + f.ph * 300) % span) + span) % span - 170;
+    const y = f.y * H + Math.sin(time * 0.5 + f.ph) * 26;
+    paintKoi(g, x, y, f.len, f.len * 0.3, Math.cos(time * 0.5 + f.ph) * 0.16,
+             time * 5 + f.ph * 4, f.a * (state === "playing" ? 0.5 : 1), 0);
+  }
+}
+
+/* Top-down koi: undulating spine of overlapping discs, cream body,
+   orange patches, translucent tail and fins. alpha<1 = ambient ghost. */
+function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
+  g.save();
+  g.translate(x, y); g.rotate(tilt);
+  g.globalAlpha = alpha;
+  const segs = 15;
+  const spine = [];
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;                       // 0 tail, 1 head
+    const sx = (t - 0.42) * len;
+    const sy = Math.sin(phase - t * 4.4) * len * 0.085 * (1.15 - t);
+    const wProfile = Math.sin(Math.min(1, t * 1.04) * Math.PI * 0.76 + 0.12);
+    spine.push({ x: sx, y: sy, t, w: Math.max(2.5, width * 0.5 * wProfile) });
+  }
+  // Tail fan.
+  const tail = spine[0], tailWave = Math.sin(phase + 0.6) * len * 0.13;
+  g.fillStyle = alpha < 1 ? "rgba(216,222,196,0.55)" : "rgba(244,226,196,0.72)";
+  g.beginPath();
+  g.moveTo(tail.x + 4, tail.y);
+  g.quadraticCurveTo(tail.x - len * 0.3, tail.y + tailWave - width * 0.52,
+                     tail.x - len * 0.38, tail.y + tailWave - width * 0.34);
+  g.quadraticCurveTo(tail.x - len * 0.26, tail.y + tailWave, tail.x - len * 0.38,
+                     tail.y + tailWave + width * 0.4);
+  g.quadraticCurveTo(tail.x - len * 0.28, tail.y + tailWave + width * 0.5, tail.x + 4, tail.y);
+  g.fill();
+  // Pectoral fins.
+  const chest = spine[Math.floor(segs * 0.72)];
+  g.fillStyle = alpha < 1 ? "rgba(210,216,190,0.5)" : "rgba(250,214,170,0.8)";
+  for (const side of [-1, 1]) {
+    const flap = Math.sin(phase * 1.4) * 0.25;
+    g.beginPath();
+    g.ellipse(chest.x - len * 0.05, chest.y + side * (chest.w + width * 0.16),
+              len * 0.13, width * 0.17, side * (0.7 + flap), 0, 6.29);
+    g.fill();
+  }
+  // Body discs, tail to head so the head sits on top.
+  for (const s of spine) {
+    g.fillStyle = koiColor(s.t, alpha, swell);
+    g.beginPath(); g.ellipse(s.x, s.y, s.w * 1.18, s.w, 0, 0, 6.29); g.fill();
+  }
+  // Bright back stripe catches the light.
+  g.fillStyle = alpha < 1 ? "rgba(240,242,220,0.5)" : "rgba(255,248,226,0.55)";
+  for (let i = 4; i < segs; i++) {
+    const s = spine[i];
+    g.beginPath(); g.ellipse(s.x, s.y - s.w * 0.34, s.w * 0.62, s.w * 0.3, 0, 0, 6.29); g.fill();
+  }
+  if (alpha >= 1) {
+    const head = spine[segs - 1];
+    g.fillStyle = "#241a12";
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      g.arc(head.x - 2, head.y + side * head.w * 0.52, Math.max(4, width * 0.09), 0, 6.29);
+      g.fill();
+    }
+    // Mouth opens wider as it swells.
+    g.fillStyle = "rgba(120,44,26,0.9)";
+    g.beginPath();
+    g.ellipse(spine[segs].x + 2, spine[segs].y, 3 + swell * 5, 2.4 + swell * 4.6, 0, 0, 6.29);
+    g.fill();
+  }
+  g.restore();
+}
+function koiColor(t, alpha, swell) {
+  if (alpha < 1) return t > 0.8 ? "#e3e2c4" : "#c4c8a6";
+  // Orange and white patches along the body; flush deepens when fat.
+  const hot = swell > FAT_AT;
+  if (t > 0.82) return hot ? "#e8541e" : "#ef6c2a";       // head patch
+  if (t > 0.7) return "#f6ecd8";                          // white collar
+  if (t > 0.48) return hot ? "#dd4d1c" : "#e86428";       // orange saddle
+  if (t > 0.34) return "#f3e3c8";
+  if (t > 0.18) return "#e97a34";
+  return "#eed9b8";
+}
+
+function paintPadShadow(g, x, y, r) {
+  g.fillStyle = "rgba(2,26,24,0.4)";
+  g.beginPath(); g.ellipse(x + 6, y + 10, r, r * 0.94, 0, 0, 6.29); g.fill();
+}
+function paintPad(g, x, y, r, rot, shade, lotus, lip, dim) {
+  const base = dim ? "#47754a" : shade > 0.5 ? "#4c8a42" : "#3f7d3e";
+  g.fillStyle = base;
+  g.beginPath();
+  const notch = 0.42;
+  g.moveTo(x, y);
+  g.arc(x, y, r, rot + notch, rot + 6.283 - notch);
+  g.closePath(); g.fill();
+  // Sunlit upper-left of the leaf.
+  g.fillStyle = dim ? "rgba(140,190,110,0.22)" : "rgba(168,220,120,0.3)";
+  g.beginPath();
+  g.ellipse(x - r * 0.3, y - r * 0.34, r * 0.52, r * 0.4, -0.6, 0, 6.29);
+  g.fill();
+  g.fillStyle = "rgba(20,60,34,0.35)";
+  g.beginPath();
+  g.ellipse(x + r * 0.36, y + r * 0.4, r * 0.5, r * 0.38, -0.6, 0, 6.29);
+  g.fill();
+  // Dark rim separates pad from water; lip pads get a bright edge
+  // so the collision boundary is unmistakable.
+  g.strokeStyle = "#0b2f22"; g.lineWidth = 7;
+  g.beginPath(); g.arc(x, y, r - 1, rot + notch, rot + 6.283 - notch); g.stroke();
+  g.strokeStyle = lip ? "rgba(216,243,165,0.95)" : "rgba(205,240,160,0.55)";
+  g.lineWidth = lip ? 7 : 5;
+  g.beginPath(); g.arc(x, y, r - 2, rot + notch, rot + 6.283 - notch); g.stroke();
+  // Radial veins.
+  g.strokeStyle = dim ? "rgba(200,234,160,0.58)" : "rgba(216,243,165,0.68)"; g.lineWidth = 6;
+  for (let i = 0; i < 7; i++) {
+    const a = rot + notch + (i / 6) * (6.283 - notch * 2);
+    g.beginPath(); g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * r * 0.94, y + Math.sin(a) * r * 0.94); g.stroke();
+  }
+  g.fillStyle = "rgba(232,248,190,0.9)";
+  g.beginPath(); g.arc(x, y, 6, 0, 6.29); g.fill();
+  if (lotus) paintLotus(g, x + r * 0.3, y - r * 0.26, Math.max(17, r * 0.34));
+}
+function paintLotus(g, x, y, r) {
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * 6.283 + 0.4;
+    g.fillStyle = i % 2 ? "#b85a72" : "#c96a84";
+    g.beginPath();
+    g.ellipse(x + Math.cos(a) * r * 0.52, y + Math.sin(a) * r * 0.52,
+              r * 0.52, r * 0.3, a, 0, 6.29);
+    g.fill();
+  }
+  g.fillStyle = "#ffd23f";
+  g.beginPath(); g.arc(x, y, r * 0.34, 0, 6.29); g.fill();
+  g.fillStyle = "#8a5a1e";
+  for (let i = 0; i < 5; i++) {
+    g.beginPath();
+    g.arc(x + Math.cos(i * 2.5) * r * 0.16, y + Math.sin(i * 2.5) * r * 0.16, 2.2, 0, 6.29);
+    g.fill();
+  }
+}
+function paintGate(g, gate) {
+  // Light pool frames the opening.
+  const pool = g.createRadialGradient(gate.x, gate.gapY, 0, gate.x, gate.gapY, gate.gapH * 0.62);
+  pool.addColorStop(0, "rgba(150,240,214,0.20)");
+  pool.addColorStop(1, "rgba(150,240,214,0)");
+  g.fillStyle = pool;
+  g.beginPath(); g.ellipse(gate.x, gate.gapY, 120, gate.gapH * 0.62, 0, 0, 6.29); g.fill();
+  for (const p of gate.pads) paintPadShadow(g, gate.x + p.dx, p.y, p.r);
+  for (const p of gate.pads)
+    paintPad(g, gate.x + p.dx, p.y, p.r, p.rot, p.shade, p.lotus, p.lip, false);
+  if (!gate.foodTaken) paintFood(g, gate);
+}
+function paintFood(g, gate) {
+  const bob = Math.sin(time * 3 + gate.foodBob) * 5;
+  const x = gate.x, y = gate.gapY + bob;
+  const pulse = (time * 0.9 + gate.foodBob) % 1;
+  g.strokeStyle = "rgba(255,240,190," + (0.55 * (1 - pulse)).toFixed(3) + ")";
+  g.lineWidth = 5;
+  g.beginPath(); g.arc(x, y, 22 + pulse * 24, 0, 6.29); g.stroke();
+  g.fillStyle = "rgba(3,34,32,0.72)";
+  g.beginPath(); g.arc(x, y, 27, 0, 6.29); g.fill();
+  g.strokeStyle = "#ffd23f"; g.lineWidth = 10;
+  g.beginPath(); g.arc(x, y, 17, 0, 6.29); g.stroke();
+  g.fillStyle = "#fff8e2";
+  g.beginPath(); g.arc(x, y, 9.5, 0, 6.29); g.fill();
+}
+function paintReadyPads(g) {
+  // A composed pond behind the intro, echoing the reference corners.
+  const pads = [
+    [W * 0.88, H * 0.2, 88, 2.6, 0.8, true], [W * 0.8, H * 0.4, 72, 0.4, 0.5, false], [W * 0.99, H * 0.52, 62, 1.1, 0.4, true],
+    [W * 0.08, H * 0.78, 84, 1.2, 0.6, false], [W * 0.2, H * 0.92, 56, 3.4, 0.9, false],
+    [W * 0.92, H * 0.84, 76, 5.1, 0.5, true], [W * 0.74, H * 0.96, 52, 1.9, 0.7, false]
+  ];
+  for (const [x, y, r, rot, shade, lotus] of pads) paintPadShadow(g, x, y, r);
+  for (const [x, y, r, rot, shade, lotus] of pads) paintPad(g, x, y, r, rot, shade, lotus, false, true);
+}
+function paintRipples(g) {
+  if (state === "ready" && !REDUCED) {
+    const pulse = (time * 0.8) % 1;
+    g.strokeStyle = "rgba(255,255,255," + (0.6 * (1 - pulse)).toFixed(3) + ")";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.ellipse(player.x, player.y, 44 + pulse * 34, 30 + pulse * 24, 0, 0, 6.29);
+    g.stroke();
+  }
+  for (const r of ripples) {
+    g.strokeStyle = "rgba(190,240,220," + r.a.toFixed(3) + ")";
+    g.lineWidth = 6;
+    g.beginPath(); g.ellipse(r.x, r.y, r.r * 1.5, r.r, 0, 0, 6.29); g.stroke();
+  }
+}
+function paintVignette(g) {
+  if (!vignetteGrad) {
+    vignetteGrad = g.createRadialGradient(W / 2, H * 0.44, Math.min(W, H) * 0.42,
+                                          W / 2, H * 0.52, Math.max(W, H) * 0.78);
+    vignetteGrad.addColorStop(0, "rgba(0,0,0,0)");
+    vignetteGrad.addColorStop(1, "rgba(1,14,13,0.52)");
+  }
+  g.fillStyle = vignetteGrad; g.fillRect(0, 0, W, H);
+}
+
+/* ---------- halftone pass: one dot per scene pixel ---------- */
+
+const styleCache = new Map();
+function dotStyle(r, gg, b) {
+  // Quantize and boost saturation so dots pop like the reference.
+  const qr = r & 0xf8, qg = gg & 0xf8, qb = b & 0xf8;
+  const key = (qr << 16) | (qg << 8) | qb;
+  let s = styleCache.get(key);
+  if (!s) {
+    const avg = (qr + qg + qb) / 3, boost = 1.22;
+    const br = clamp(Math.round(avg + (qr - avg) * boost) + 8, 0, 255);
+    const bg = clamp(Math.round(avg + (qg - avg) * boost) + 8, 0, 255);
+    const bb = clamp(Math.round(avg + (qb - avg) * boost) + 8, 0, 255);
+    s = "rgb(" + br + "," + bg + "," + bb + ")";
+    if (styleCache.size > 4096) styleCache.clear();
+    styleCache.set(key, s);
+  }
+  return s;
+}
+function paintDots() {
+  const img = sctx.getImageData(0, 0, cols, rows).data;
+  ctx.fillStyle = "#03100c";
+  ctx.fillRect(0, 0, W, H);
+  const buckets = new Map();
+  for (let row = 0; row < rows; row++) {
+    const cy = row * cell + cell / 2;
+    let i = row * cols * 4;
+    for (let col = 0; col < cols; col++, i += 4) {
+      const r = img[i], gg = img[i + 1], b = img[i + 2];
+      const lum = (r * 0.299 + gg * 0.587 + b * 0.114) / 255;
+      const radius = cell * (0.12 + 0.41 * Math.pow(lum, 0.62));
+      const style = dotStyle(r, gg, b);
+      let path = buckets.get(style);
+      if (!path) { path = new Path2D(); buckets.set(style, path); }
+      path.moveTo(col * cell + cell / 2 + radius, cy);
+      path.arc(col * cell + cell / 2, cy, radius, 0, 6.283);
+    }
+  }
+  for (const [style, path] of buckets) { ctx.fillStyle = style; ctx.fill(path); }
+  // Crisp floaters above the dots, like the reference UI layer.
+  ctx.textAlign = "center";
+  ctx.font = "800 21px -apple-system, sans-serif";
+  for (const f of floaters) {
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(3,32,28," + f.life.toFixed(3) + ")";
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = "rgba(255,240,200," + f.life.toFixed(3) + ")";
+    ctx.fillText(f.text, f.x, f.y);
+  }
+}
+
+/* ---------- main loop with gentle adaptive dot size ---------- */
+
+let lastTs = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  if (!lastTs) lastTs = ts;
+  const frameMs = ts - lastTs;
+  const dt = Math.min(frameMs / 1000, 1 / 30);
+  lastTs = ts;
+  if (frameMs > 0 && frameMs < 100) {
+    frameMsAvg = frameMsAvg * 0.95 + frameMs * 0.05;
+    if (frameMsAvg > 24 && adaptiveCell < 9) { adaptiveCell++; frameMsAvg = 16; resize(); }
+  }
+  if (dt > 0) update(dt);
+  paintScene();
+  paintDots();
+}
+
+resize();
+reset(false);
+requestAnimationFrame(frame);
+
+/* Test hooks for headless playthroughs. */
+window.__swellV2 = {
+  build: BUILD,
+  get state() { return state; },
+  get score() { return score; },
+  get best() { return best; },
+  get swell() { return player.swell; },
+  get y() { return player.y; },
+  get vy() { return player.vy; },
+  get gates() { return gates.length; },
+  get gatesPassed() { return gatesPassed; },
+  press, release,
+  forceGateAtPlayer() { // place a centred gate just ahead, food included
+    const g = makeGate(player.x + 90);
+    g.gapY = player.y; g.pads = [];
+    buildPadCluster(g.pads, g.x, -30, g.gapY - g.gapH / 2, 1);
+    buildPadCluster(g.pads, g.x, H + 30, g.gapY + g.gapH / 2, -1);
+    gates.push(g); return true;
+  },
+  forceCollision() { const g = makeGate(player.x); g.pads.push(
+    { dx: 0, y: player.y, r: 70, rot: 0, shade: 0.5, lotus: false }); gates.push(g); }
+};
+</script>
+</body>
+</html>
