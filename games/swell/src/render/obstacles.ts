@@ -201,9 +201,9 @@ export class Obstacles {
     const lean = archetype === 3 ? (rand() - 0.5) * 0.16 : 0;
     const core = new THREE.Mesh(columnGeometry(seed), family === "wreck" ? m.rockDark : m.rock);
     core.scale.set(
-      width * (archetype === 1 ? 0.4 : 0.48),
+      width * (archetype === 1 ? 0.52 : 0.62),
       height,
-      width * 0.44,
+      width * 0.56,
     );
     core.rotation.z = lean;
     core.position.y = height / 2;

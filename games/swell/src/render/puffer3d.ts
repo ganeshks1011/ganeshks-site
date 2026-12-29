@@ -193,7 +193,7 @@ export class Puffer3D {
         base * lerp(0.78, 1, eased),
         base * lerp(0.82, 1, eased),
       );
-      this.sculpted.rotation.y = Math.PI / 2 + Math.sin(time * 2.4) * 0.05;
+      this.sculpted.rotation.y = Math.PI / 2 - 0.3 + Math.sin(time * 2.4) * 0.06;
     }
     this.outline.scale.set(rx, ry, rz);
     tintFor(s, this.tint);
