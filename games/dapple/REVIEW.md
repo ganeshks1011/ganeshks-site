@@ -376,3 +376,65 @@ pond illusion (bright arch/notches), (3) slower swell dial
 A/B on device, (4) listing + stranger first-10-seconds test.
 Bot final approx: naive ~20s, decent ~40s/120, fat ~47s/175,
 perfect dies ~72s. Still unlisted; SWELL untouched.
+
+## Restore round 6 peak + gate aperture redesign (d20261229-16)
+
+Owner steer superseded the final build: restore to round 6 peak,
+then aperture redesign on top. Peak identified exactly: round 6
+build d20261229-8, commit 4eb9713 (the build the next council
+scored UI 7.8 / PHYSICS 7.5 / GAMEPLAY 7.6; summary table labels
+it r6). games/dapple/index.html restored to that exact state;
+rounds 7-14 changes (smoothed buoyancy, previews, fit rings,
+dragonfly, darker gates, offset food 4, first gate 0.8s) are
+gone by design. Physics/tuning/scoring/save keys = round 6.
+Only test-hook additions: paused/setPaused + stageShot sync.
+
+Aperture prototypes, identical staged state 390x844 (fat koi,
+gate right, amber food in gap), screenshots in
+workspace/dapple-review/aperture/variant-*.png:
+- current (round 6 gate): full pale pad rims, light pool.
+- A lantern lips: lotus lanterns at aperture corners, gold lip
+  arcs, light shaft, shadow mass, lit lip pads.
+- B bamboo/torii: bamboo posts to edges, rosewood lintels,
+  gold caps, mint lip arcs.
+- C negative-space corridor: dark silhouette pads, mint lip
+  arcs, elongated pool + horizontal streaks.
+Council (3 independent, medians legibility/elegance/pond):
+current 4.2/7.8/8.2, A 7.5/7.4/7.0, B 7.0/5.4/4.6,
+C 7.8/7.0/6.0. Winner C by median legibility. A rejected:
+lantern/food confusion (same warm cluster language). B
+rejected: hollow pads + diagram post kills pond identity.
+
+Implemented C with council fixes: solid deep-green pad mass
+(darker than water, not hollow), mint arc only on gap-facing
+lip at the collision boundary, faint non-lip rim, teal corridor
+band through the exact opening fading toward the koi, dashed
+streaks on the true lip lines (gapTop+4 / gapBot-4), cream
+terminal dots on aperture endpoints, amber reserved for food.
+Collision geometry unchanged; visual edges on/inside it.
+Rejected with evidence: lip colour shift when koi diameter
+exceeds aperture (dead branch: max fat width 66px, min gap
+168px, can never trigger).
+
+Final council (3 independent, final vs round 6 vs round 13):
+legibility 8.2/7.4/8.2 (median 8.2), elegance 7.9/7.5/8.4
+(7.9), pond 6.4/6.6/6.8 (6.6), overall UI 8.0/7.5/8.0
+(median 8.0 vs 7.8 peak). No P0. Legibility clearly beats
+round 13 (all three). Consensus P1 polish applied: pad fill
+lightened one step + sunlit/vein/outer-rim cues restored,
+lip arc dimmed/greened ~20%, terminal dots enlarged to
+cream r10, streaks strengthened, pool softened. Deferred
+with evidence: staged BEST 0 (capture artifact, score staged
+manually), fat x5 vs x8 size (both staged swell 0.9),
+game-over stat wrap and food-as-flower (round 6 traits,
+outside aperture scope, owner call).
+
+Verified headless 390x844: ready, hold swells/rises, gate
+pass scores, collision game over, best saved dapple.best,
+tap retries, no page errors. Bot decent (fast-forward sim,
+3 seeds): 30.7s/89, 59.8s/222, 59.8s/220, consistent with
+round 6 physics untouched. Final shots:
+workspace/dapple-review/aperture/final-staged.png and
+aperture/final/{intro,slim,swollen,playing,gameover}.png.
+Still unlisted; SWELL untouched. Real-iPhone glanceability
+and feel are the owner's verdict.
