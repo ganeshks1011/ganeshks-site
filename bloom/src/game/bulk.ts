@@ -7,12 +7,9 @@
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
-import { cellCentre as cellCentre__raw } from "../index";
-const cellCentre: typeof import("../index").cellCentre = cellCentre__raw;
-import { iconHTML as iconHTML__raw } from "../assets";
-const iconHTML: typeof import("../assets").iconHTML = iconHTML__raw;
-import { CROPS as CROPS__raw } from "../plants/catalog";
-const CROPS: typeof import("../plants/catalog").CROPS = CROPS__raw;
+import { cellCentre } from "../index";
+import { iconHTML } from "../assets";
+import { CROPS } from "../plants/catalog";
 
 export function registerBulkActions(ctx: BloomContext): void {
 ctx.bulkPlantPlan = function bulkPlantPlan(){

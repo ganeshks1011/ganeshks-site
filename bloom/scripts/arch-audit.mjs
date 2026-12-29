@@ -1,7 +1,8 @@
 // Architecture audits as fail gates (PR-090..099, PR-100, PR-143).
 // Legacy debt is a ratchet: counts may shrink, never grow; new
-// modules start clean. Baselines measured 2026-12-27 (build -9);
-// lower them in the same change that cleans a module.
+// modules start clean. Baselines re-measured 2026-12-29: `any` and
+// `__raw` reached zero (PR-096), so both are hard bans now; lower
+// any remaining baseline in the same change that cleans a module.
 //
 //   node scripts/arch-audit.mjs          audit, exit 1 on failure
 //   node scripts/arch-audit.mjs --json   machine-readable report
@@ -10,25 +11,14 @@ import { dirname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const BASELINES = {
-  // PR-096/100: `any` occurrences in src/**/*.ts.
-  anyOccurrences: 1940,
+  // PR-096/100: `any` occurrences in src/**/*.ts (string literals
+  // excluded, so player copy like "Plant any time" is not debt).
+  anyOccurrences: 0,
   // PR-096: modules still carrying *__raw shims (count per file).
-  rawShims: {
-    "src/app/viewport.ts": 4, "src/app/debugSurface.ts": 64,
-    "src/game/progression.ts": 30, "src/game/actions.ts": 34,
-    "src/game/bulk.ts": 6, "src/game/requests.ts": 8,
-    "src/garden/camera.ts": 6, "src/garden/render.ts": 26,
-    "src/garden/sceneSync.ts": 14, "src/ui/marketSheet.ts": 28,
-    "src/ui/modeHud.ts": 22, "src/ui/toastMusic.ts": 8,
-    "src/ui/sheets.ts": 26, "src/ui/plantSheet.ts": 32,
-    "src/ui/landSheet.ts": 18, "src/ui/orderDaily.ts": 8,
-    "src/ui/seedIcons.ts": 4, "src/ui/seedPicker.ts": 40,
-    "src/systems/ambient.ts": 8, "src/systems/pestController.ts": 28,
-    "src/input/gestures.ts": 8,
-  },
+  rawShims: {},
   // PR-093: cross-feature internal imports (not via index.ts).
   // Gallery composition root exempt (renders internals by design).
-  boundaryImports: 194,
+  boundaryImports: 193,
   // PR-094: setInterval/ticker.add sites needing a named owner +
   // clear path. New sites must use core registries (UIComponentBase
   // .setInterval / ControllerBase.scheduleInterval) or ctx cleanup.
@@ -78,6 +68,16 @@ function stripComments(text) {
     .split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
 }
 
+// Blank string/template literals so copy is never counted as code
+// debt. Interpolations are blanked too: a type cannot hide there
+// without the surrounding expression still being checked by tsc.
+function stripStrings(text) {
+  return text.replace(
+    /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/gs,
+    (literal) => literal.replace(/[^\n]/g, " "),
+  );
+}
+
 function count(text, pattern) {
   return [...text.matchAll(pattern)].length;
 }
@@ -109,7 +109,7 @@ export function auditArchitecture(root) {
   for (const file of files) {
     const text = texts.get(file);
     const body = code.get(file);
-    anyTotal += count(body, /\bany\b/g);
+    anyTotal += count(stripStrings(body), /\bany\b/g);
     if (text.includes("@ts-nocheck")) failures.push(`${file}: @ts-nocheck`);
     if (/from\s+["']\.\/?["']/.test(body) || /from\s+["']\.\/index["']/.test(body)) {
       failures.push(`${file}: barrel self-import (PR-093)`);
@@ -118,7 +118,7 @@ export function auditArchitecture(root) {
       failures.push(`${file}: @pixi/ui|sound banned (PR-092)`);
     }
     // PR-096 ratchet.
-    const rawCount = count(body, /__raw\b/g);
+    const rawCount = count(stripStrings(body), /__raw\b/g);
     const cleaned = CLEANED_FILES.has(file)
       || CLEANED_PREFIXES.some((prefix) => file.startsWith(prefix));
     if (rawCount && cleaned) failures.push(`${file}: __raw shim in cleaned area`);

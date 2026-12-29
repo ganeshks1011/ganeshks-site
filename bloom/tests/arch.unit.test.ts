@@ -23,8 +23,9 @@ describe("arch audit", () => {
     const { failures } = auditArchitecture(root);
     expect(failures).toEqual([]);
   });
-  test("baselines are recorded numbers", () => {
-    expect(BASELINES.anyOccurrences).toBeGreaterThan(0);
+  test("any and __raw baselines are zero, boundary is recorded", () => {
+    expect(BASELINES.anyOccurrences).toBe(0);
+    expect(BASELINES.rawShims).toEqual({});
     expect(BASELINES.boundaryImports).toBeGreaterThan(0);
   });
 });

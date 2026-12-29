@@ -6,11 +6,9 @@ import type {
   BloomContext, BloomModule, SeedPickerElement,
 } from "../app/context";
 import type { CropDef } from "../types";
-import { cellCentre as cellCentre__raw } from "../index";
-const cellCentre: typeof import("../index").cellCentre = cellCentre__raw;
-import { realGrowMs as realGrowMs__raw } from "../systems/growth";
+import { cellCentre } from "../index";
+import { realGrowMs } from "../systems/growth";
 import { modalGuard } from "./modal";
-const realGrowMs: typeof import("../systems/growth").realGrowMs = realGrowMs__raw;
 
 /** Pure badge glyphs (no ctx): the gallery renders the same icons
  *  as the game, so its seed tray stays representative. */

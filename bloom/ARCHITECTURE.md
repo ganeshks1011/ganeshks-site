@@ -60,9 +60,9 @@ strict typecheck is zero. Modules share one `BloomContext`
 (`src/app/context.ts`): register phase installs all functions
 (hoisting equivalent), init phase runs in original order, so
 behaviour/save/offline contracts are preserved. Context members
-are explicit `any` at that boundary until each feature's types
-are tightened; `destroy()` removes listeners registered via
-`ctx.listen`. One pre-existing bug was fixed in passing: the seed
+are fully typed at that boundary (zero `any`/`__raw` in `src/`
+since 2026-12-29, arch-audit enforced); `destroy()` removes
+listeners registered via `ctx.listen`. One pre-existing bug was fixed in passing: the seed
 tray More button referenced undefined `ci/sx/sy`; it now reopens
 for the picker's current cell.
 

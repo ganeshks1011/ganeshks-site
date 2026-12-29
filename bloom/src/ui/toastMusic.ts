@@ -5,12 +5,8 @@
 import type {
   BloomContext, BloomModule, ToastActionKind, ToastAggregate,
 } from "../app/context";
-import { ProceduralMusic as ProceduralMusic__raw } from "../systems/audio";
-const ProceduralMusic: typeof import("../systems/audio").ProceduralMusic = ProceduralMusic__raw;
-import { updateToast as updateToast__raw, toastIconFor as toastIconFor__raw, toastPriority as toastPriority__raw } from "./components/Toast";
-const updateToast: typeof import("./components/Toast").updateToast = updateToast__raw;
-const toastIconFor: typeof import("./components/Toast").toastIconFor = toastIconFor__raw;
-const toastPriority: typeof import("./components/Toast").toastPriority = toastPriority__raw;
+import { ProceduralMusic } from "../systems/audio";
+import { updateToast, toastIconFor, toastPriority } from "./components/Toast";
 import { startFirstHint, stopFirstHint } from "./firstHint";
 
 /** Hint element carries its hide timer as an expando. */

@@ -30,9 +30,10 @@ need; ARCHITECTURE.md has the module map, README.md the quickstart.
     market/pests/growth/audio/analytics), `pwa/retention`. Each
     module exports `registerX(ctx)` / `initX(ctx): BloomModule`
     via its feature `index.ts`; `destroy()` removes listeners
-    registered through `ctx.listen`. Context values are explicit
-    `any` at that one boundary until feature types tighten; no
-    implicit any, strict typecheck zero.
+    registered through `ctx.listen`. The `BloomContext` boundary is
+    fully typed (2026-12-29): zero explicit or implicit `any`, zero
+    `*__raw` shims in `src/`, strict typecheck zero. Keep it that
+    way; the arch audit bans both.
   - `src/garden/pixi.ts` — PixiJS v8 named imports only (tree-shaken;
     `manageImports:false` + explicit `pixi.js/graphics|text|
     sprite-tiling|events`). No `@pixi/ui` (HTML HUD) and no
@@ -86,8 +87,8 @@ need; ARCHITECTURE.md has the module map, README.md the quickstart.
   each component animated at mobile width, including every plant in
   every state and boy/animal states; keep it green when touching
   components. Orchestration modules follow the same contract
-  against `BloomContext`; tighten context `any`s feature by
-  feature, behaviour first.
+  against the fully typed `BloomContext`; no new `any`/`__raw`
+  shims, behaviour first.
 - Every deploy: bump the build tag (`bYYYYMMDD-N`) in
   `src/pwa/retention.ts` (`BLOOM_BUILD`, favicon URL),
   `src/save/sharePostcard.ts` (qr URL), `src/index.html` (meta, manifest,
@@ -213,8 +214,8 @@ need; ARCHITECTURE.md has the module map, README.md the quickstart.
 - Keep lines short, separate concepts vertically, one assert per
   test, tests named for the behaviour they pin down.
 - Apply incrementally in Bloom: new/extracted modules in `src/` are
-  typed, small and boundary-exported; `BloomContext` legacy `any`s
-  get tightened as features are touched, behaviour preserved.
+  typed, small and boundary-exported; `BloomContext` is fully typed
+  with zero `any`/`__raw` (arch-audit enforced), behaviour preserved.
 
 ## PixiJS v8 + TypeScript guidelines
 
@@ -222,8 +223,7 @@ Follow these verbatim for all Bloom rendering code:
 
 - Vite + strict TypeScript. `tsconfig` strict mode on; typecheck
   must pass with zero errors everywhere (no `@ts-nocheck`). The
-  `BloomContext` boundary carries explicit legacy `any`s; tighten
-  them feature by feature, no new untyped code.
+  `BloomContext` boundary is fully typed; no new untyped code.
 - Structure: `src/core` (pure geometry/types/constants),
   `src/scenes` (scene lifecycle), `src/entities` (boy, animals,
   crops as composed views), `src/systems` (market, pests, growth,

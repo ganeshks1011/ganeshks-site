@@ -4,18 +4,14 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { Sprite } from "pixi.js";
 import type { BloomContext, BloomModule } from "../app/context";
-import { cellCentre as cellCentre__raw } from "../index";
-const cellCentre: typeof import("../index").cellCentre = cellCentre__raw;
-import { CROPS as CROPS__raw } from "../plants/catalog";
-const CROPS: typeof import("../plants/catalog").CROPS = CROPS__raw;
-import { seeded as seeded__raw } from "../core/format";
-const seeded: typeof import("../core/format").seeded = seeded__raw;
-import { cellType as cellType__raw } from "../state/land";
+import { cellCentre } from "../index";
+import { CROPS } from "../plants/catalog";
+import { seeded } from "../core/format";
+import { cellType } from "../state/land";
 import { beeFlightPoint } from "./pollination";
 import { sakuraPetalCount } from "./sakura";
 import { drawBee } from "../garden/index";
 type DecorItem = ReturnType<BloomContext["decorList"]>[number];
-const cellType: typeof import("../state/land").cellType = cellType__raw;
 
 export function registerAmbient(ctx: BloomContext): void {
 // Bee Pollen flight (PR-181): one bee above the blooms, drawn in

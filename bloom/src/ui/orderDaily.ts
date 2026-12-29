@@ -3,14 +3,10 @@
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
-import { iconHTML as iconHTML__raw } from "../assets";
-const iconHTML: typeof import("../assets").iconHTML = iconHTML__raw;
-import { seeded as seeded__raw } from "../core/format";
-const seeded: typeof import("../core/format").seeded = seeded__raw;
-import { freshState as freshState__raw } from "../state/land";
-const freshState: typeof import("../state/land").freshState = freshState__raw;
-import { track as track__raw } from "../systems/analytics";
-const track: typeof import("../systems/analytics").track = track__raw;
+import { iconHTML } from "../assets";
+import { seeded } from "../core/format";
+import { freshState } from "../state/land";
+import { track } from "../systems/analytics";
 
 export function registerOrderDaily(ctx: BloomContext): void {
 ctx.dailyBloom = function dailyBloom(i: number){if(ctx.dailyState[i])return;const q: number[]=[i];let n=0;

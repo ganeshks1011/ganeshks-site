@@ -5,12 +5,9 @@
 import type { BloomContext, BloomModule } from "../app/context";
 import type { Point } from "../geometry";
 type GardenBounds = ReturnType<BloomContext["gardenBounds"]>;
-import { cellPoly as cellPoly__raw, cellCentre as cellCentre__raw } from "../index";
-const cellPoly: typeof import("../index").cellPoly = cellPoly__raw;
-const cellCentre: typeof import("../index").cellCentre = cellCentre__raw;
-import { EXPANSION as EXPANSION__raw } from "../state/land";
+import { cellPoly, cellCentre } from "../index";
+import { EXPANSION } from "../state/land";
 import { sakuraPlacement } from "../systems";
-const EXPANSION: typeof import("../state/land").EXPANSION = EXPANSION__raw;
 
 export function registerCamera(ctx: BloomContext): void {
 ctx.computeFrontierCell = function computeFrontierCell(){const owned=new Set(ctx.S.cells.map((c)=>c.col+','+c.row));

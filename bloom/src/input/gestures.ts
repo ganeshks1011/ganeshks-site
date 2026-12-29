@@ -4,13 +4,9 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
 import type { Cell } from "../types";
-import { ISO as ISO__raw, cellCentre as cellCentre__raw } from "../index";
-const ISO: typeof import("../index").ISO = ISO__raw;
-const cellCentre: typeof import("../index").cellCentre = cellCentre__raw;
-import { CROPS as CROPS__raw } from "../plants/catalog";
-const CROPS: typeof import("../plants/catalog").CROPS = CROPS__raw;
-import { cellType as cellType__raw } from "../state/land";
-const cellType: typeof import("../state/land").cellType = cellType__raw;
+import { ISO, cellCentre } from "../index";
+import { CROPS } from "../plants/catalog";
+import { cellType } from "../state/land";
 import { dismissFirstHint } from "../ui/firstHint";
 import { showTapAck, showWrongTap } from "../ui/tapFeedback";
 import { digSpotHit, postboxHit } from "../systems/index";
