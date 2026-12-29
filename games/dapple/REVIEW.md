@@ -359,3 +359,20 @@ physics; gate legibility in the dot medium is the ceiling.
 Round 13 build (d20261229-15): competing gate-centre ring
 deleted (on-fish fit ring + preview remain), gate pads darker
 silhouette than decorative pads.
+
+Final council round 14 (on d20261229-15): UI 7.5, PHYSICS 6.5,
+GAMEPLAY 7.0 medians. Loop ends at the 14-round cap below 9.
+Score progression (medians UI/PHYSICS/GAMEPLAY): r0 7.0/6.4/5.6,
+r1 7.3/7.0/6.8, r2 7.4/7.2/7.1, r3 7.4/7.4/7.3, r4 7.6/7.5/7.3,
+r5 7.7/7.6/7.5, r6 7.8/7.5/7.6 (peak), r7 7.6/7.4/7.5,
+r8 7.7/7.3/7.6, r9 7.5/6.0/6.0, r10 7.5/7.0/7.5,
+r11 7.1/6.0/6.5, r12 7.0/6.0/6.0, r13 7.5/6.5/7.0.
+Ceiling diagnosis: gate legibility inside the halftone medium
+(pads vs decor vs rim), stills-only physics judging (reviewers
+cap physics without motion/feel), and reviewer variance.
+Bigger levers for owner call: (1) real-iPhone playtest verdict
+before more tuning, (2) gate aperture redesign breaking the
+pond illusion (bright arch/notches), (3) slower swell dial
+A/B on device, (4) listing + stranger first-10-seconds test.
+Bot final approx: naive ~20s, decent ~40s/120, fat ~47s/175,
+perfect dies ~72s. Still unlisted; SWELL untouched.
