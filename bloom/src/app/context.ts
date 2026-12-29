@@ -1,18 +1,17 @@
 // Shared game context: the typed boundary every extracted module
 // receives. State lives here (one garden session), modules register
-// their functions on it, then init in original main.ts order.
-// Legacy values are explicitly `any` at this boundary until each
-// feature's types are tightened; no implicit any anywhere. Tightened
-// features (characters/animalController, app/viewport, app/hashLinks,
+// their functions on it, then init in original main.ts order. Every
+// field declares an exact signature; the boundary is fully typed,
+// with no untyped values left. Tightened features
+// (characters/animalController, app/viewport, app/hashLinks,
 // app/pixiBoot, ui/seedIcons, pwa/retention, ui/orderDaily,
 // garden/camera, systems/ambient, characters/boyController,
 // game/bulk, ui/toastMusic, input/gestures, ui/sheets,
 // ui/seedPicker, ui/landSheet, game/progression, save/saveFile,
 // save/sharePostcard, game/actions, ui/modeHud, ui/plantSheet,
 // ui/marketSheet, app/debugSurface, systems/pestController,
-// garden/render, save/gardensUi, garden/sceneSync,
-// game/requests) declare exact
-// signatures.
+// garden/render, save/gardensUi, garden/sceneSync, game/requests)
+// declare exact signatures.
 
 import type {
   AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
@@ -25,7 +24,8 @@ import type {
 } from "../types";
 import type { CellCoord, Point } from "../geometry";
 import type {
-  Container, Graphics, Sprite, Texture as PixiTexture, Ticker,
+  Application, Assets, Container, Graphics, Rectangle, Sprite, Text,
+  Texture as PixiTexture, Ticker, TilingSprite,
 } from "pixi.js";
 import type {
   GardenEntry, GardenRepository, GardenStore, SaveRecovery,
@@ -39,26 +39,67 @@ import type {
 import type { BoyMode, ModeCounts, SheetController } from "../ui/index";
 export type { BoyMode, ModeCounts };
 import type {
-  BoyActionKind, BoyActionTimeline, BoyDirection, BoyPose, BoyToolKind,
-  BoyView, BoyVisitOptions, BoyVisitTask,
+  AnimalView, BoyActionKind, BoyActionTimeline, BoyDirection, BoyPose,
+  BoyToolKind, BoyView, BoyVisitOptions, BoyVisitTask,
 } from "../characters/index";
 import type { SaveEnvelope, VisitSnapshot } from "../save/index";
 import type {
   CropAnimEntry, SpriteMaker, TextureRegistry,
 } from "../garden/index";
 
+/** The Pixi constructors garden/pixi re-exports, exposed on window
+ *  for tests and the debug surface (app/viewport assigns it). */
+export interface PixiNamespace {
+  Application: typeof Application;
+  Assets: typeof Assets;
+  Container: typeof Container;
+  Graphics: typeof Graphics;
+  Rectangle: typeof Rectangle;
+  Sprite: typeof Sprite;
+  Text: typeof Text;
+  Texture: typeof PixiTexture;
+  TilingSprite: typeof TilingSprite;
+}
+
+/** Loading-screen API the inline index.html script installs. */
+export interface BloomLoaderApi {
+  set(progress: number, label?: string): void;
+  finish(): void;
+  fail(): void;
+}
+
+/** Smart-load summary app/pixiBoot publishes for tests. */
+export interface SmartLoadState {
+  critical: string[];
+  bundles: string[];
+  deferred: number;
+  emptyPlots: boolean;
+  playableAt: number;
+  deferredDone?: boolean;
+}
+
+/** Test/debug surface app/debugSurface installs as window.__bloom.
+ *  Its members are the context functions themselves, so the honest
+ *  boundary type is a name-to-value record. */
+export type BloomDebugSurface = Record<string, unknown>;
+
 declare global {
   interface Window {
-    PIXI: any; BloomLoader: any; __bloom: any; __bloomBuild: string;
-    __bloomDev: boolean; __festivalActive: boolean; __needTiers: any;
+    PIXI: PixiNamespace; BloomLoader: BloomLoaderApi;
+    __bloom: BloomDebugSurface; __bloomBuild: string;
+    __bloomDev: boolean; __festivalActive: boolean;
+    __needTiers: number[];
     __bloomTapAckAt?: number;
     __bloomSwUpdate?: string; __bloomStorage: PreparedGardenStorage;
-    __pickerSyncMs: any; __pickerVisibleMs: any; __pixiReady: any;
-    __pixiResize: any; __bloomModules: string[]; __plantTimer: ReturnType<typeof setInterval> | null; __smartLoad: any;
+    __pickerSyncMs: number; __pickerVisibleMs: number;
+    __pixiReady: boolean;
+    __pixiResize?: () => void; __bloomModules: string[];
+    __plantTimer: ReturnType<typeof setInterval> | null;
+    __smartLoad: SmartLoadState;
     qrcode?: QrCodeFactory;
   }
   interface Navigator { standalone?: boolean }
-  var BloomLoader: any;
+  var BloomLoader: BloomLoaderApi;
 }
 
 export interface BloomModule {
@@ -96,6 +137,31 @@ export interface Ripple { x: number; y: number; t: number }
 
 /** Thirst droplet badge: ring, droplet sprite, base scale. */
 export type DropletBadge = [Graphics, Sprite, number];
+
+/** Pixi scene layers (app/pixiBoot creates them, garden/render
+ *  resets the holder before boot). Sprite maps are keyed by animal
+ *  kind (animalSprites) and by cell key (pestSprites/pestWarnings).
+ *  glow is a legacy layer only ever destroyed, never created. */
+export interface GardenLayers {
+  backdrop: Container;
+  forest: Container;
+  haze: Container;
+  world: Container;
+  grass: Container;
+  soil: Container;
+  entities: Container;
+  fx: Graphics;
+  particles: Graphics;
+  ghost: Container;
+  ambience: Graphics;
+  ambient: Graphics;
+  animals: Container;
+  animalSprites: Partial<Record<AnimalKind, AnimalView>>;
+  pestSprites: Record<string, Sprite>;
+  grassMask: Graphics;
+  glow?: Container | null;
+  pestWarnings: Record<string, Container>;
+}
 
 export interface FrameMetrics {
   cx: number; contentCy: number; band: SafeBand; fitZ: number; z: number;
@@ -335,7 +401,7 @@ export interface BloomContext {
   gardenName: (state?: SaveState) => string;
   S: SaveState;
   saveRepository: GardenRepository;
-  saveStorage: any;
+  saveStorage: PreparedGardenStorage | null;
   saveStorageBackend: () => string;
   flushSaveStorage: () => Promise<void>;
   saveLoadErrors: SaveError[];
@@ -345,7 +411,7 @@ export interface BloomContext {
   assetRetryPending: () => boolean;
   replaceState: (state: SaveState) => SaveState;
   runStateMigrations: () => void;
-  GARDENS_KEY: any;
+  GARDENS_KEY: string;
   MAX_GARDENS: number;
   gardenStore: GardenStore;
   activeGardenId: string;
@@ -514,14 +580,14 @@ export interface BloomContext {
   decorList: () => DecorItem[];
   beePos: () => Point;
   BIOME_SOIL: number[];
-  app: any;
+  app: Application | null;
   TEX: TextureRegistry;
   backdropTex: PixiTexture | null;
   sceneSig: string;
   decorSig: string;
   animCrops: CropAnimEntry[];
   progressRings: ProgressRing[];
-  L: any;
+  L: GardenLayers;
   ambientDecor: AmbientDecorEntry[];
   dropletBadges: DropletBadge[];
   frameEMA: number;
@@ -617,7 +683,7 @@ export interface BloomContext {
     decor: DecorItem[], pondDecor: DecorItem | null,
     sakura?: DecorItem | null, flowers?: DecorItem | null) => void;
   ghostCell: number | null;
-  updateGhost: (...args: any[]) => any;
+  updateGhost: () => void;
   atlasLoaded: Record<number, boolean>;
   atlasLoading: Record<number, Promise<boolean> | undefined>;
   SHEET_NAMES: string[];
@@ -805,23 +871,45 @@ export interface BloomContext {
   ripeReminder: () => Promise<void>;
   visitNonce: string | null;
   handleHash: () => void;
-  listen: (target: any, type: string, handler: any, options?: any) => void;
+  listen: <E extends Event>(target: EventTarget | null, type: string,
+    handler: (event: E) => void,
+    options?: boolean | AddEventListenerOptions) => void;
   destroyListeners: (owner: string) => void;
 }
 
+/** One listener registered through ctx.listen, kept for destroy().
+ *  The handler's event type is erased to never at rest: every
+ *  handler accepts its own event subtype, and removal only needs
+ *  the function identity. */
+interface RegisteredListener {
+  owner: string;
+  target: EventTarget | null;
+  type: string;
+  handler: (event: never) => void;
+  options?: boolean | AddEventListenerOptions;
+}
+
+/** The context plus its owner switch, which only module wiring
+ *  (main.ts via setContextOwner) may call. */
+interface OwnedBloomContext extends BloomContext {
+  __setOwner(owner: string): void;
+}
+
 export function createBloomContext(): BloomContext {
-  const listeners: Array<{ owner: string; target: any; type: string; handler: any; options?: any }> = [];
+  const listeners: RegisteredListener[] = [];
   let currentOwner = "app";
   const ctx = {
-    listen(target: any, type: string, handler: any, options?: any): void {
+    listen<E extends Event>(target: EventTarget | null, type: string,
+        handler: (event: E) => void,
+        options?: boolean | AddEventListenerOptions): void {
       listeners.push({ owner: currentOwner, target, type, handler, options });
-      target.addEventListener(type, handler, options);
+      target!.addEventListener(type, handler as (event: Event) => void, options);
     },
     destroyListeners(owner: string): void {
       for (let i = listeners.length - 1; i >= 0; i--) {
         if (listeners[i].owner !== owner) continue;
         const l = listeners.splice(i, 1)[0];
-        try { l.target.removeEventListener(l.type, l.handler, l.options); } catch { /* already gone */ }
+        try { l.target!.removeEventListener(l.type, l.handler as (event: Event) => void, l.options); } catch { /* already gone */ }
       }
     },
     __setOwner(owner: string): void { currentOwner = owner; },
@@ -830,5 +918,5 @@ export function createBloomContext(): BloomContext {
 }
 
 export function setContextOwner(ctx: BloomContext, owner: string): void {
-  (ctx as any).__setOwner(owner);
+  (ctx as OwnedBloomContext).__setOwner(owner);
 }

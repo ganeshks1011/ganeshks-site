@@ -237,9 +237,9 @@ ctx.pixiTick = function pixiTick(ticker){
  ctx.syncHUD();ctx.applyAmbience(false);ctx.drawAmbient(now);
  // adaptive resolution: sustained slow frames -> step DPR down
  ctx.frameEMA=ctx.frameEMA*.95+ticker.elapsedMS*.05;
- if(ctx.frameEMA>22&&ctx.app.renderer.resolution>1.25){if(++ctx.slowFrames>90){ctx.slowFrames=0;
-   ctx.app.renderer.resolution=Math.max(1.25,ctx.app.renderer.resolution-.25);
-   ctx.app.renderer.resize(ctx.VW,ctx.VH)}}
+ if(ctx.frameEMA>22&&ctx.app!.renderer.resolution>1.25){if(++ctx.slowFrames>90){ctx.slowFrames=0;
+   ctx.app!.renderer.resolution=Math.max(1.25,ctx.app!.renderer.resolution-.25);
+   ctx.app!.renderer.resize(ctx.VW,ctx.VH)}}
  else ctx.slowFrames=Math.max(0,ctx.slowFrames-1)};
 }
 

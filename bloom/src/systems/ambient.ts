@@ -2,6 +2,7 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
+import type { Sprite } from "pixi.js";
 import type { BloomContext, BloomModule } from "../app/context";
 import { cellCentre as cellCentre__raw } from "../index";
 const cellCentre: typeof import("../index").cellCentre = cellCentre__raw;
@@ -43,7 +44,7 @@ ctx.applyAmbience = function applyAmbience(force?: boolean){
  if(!ctx.pixiReady)return;
  const season=ctx.seasonNow(),sig='day|'+season+'|'+ctx.VW+'x'+ctx.VH;
  {const bd0=ctx.L.backdrop.getChildByLabel('bd');
-  if(bd0){bd0.texture=ctx.backdropTex;bd0.tint=0xffffff}}
+  if(bd0){(bd0 as Sprite).texture=ctx.backdropTex!;bd0.tint=0xffffff}}
  if(!force&&sig===ctx.ambienceSig)return;ctx.ambienceSig=sig;
  // Gentle seasonal tint only, always in daylight.
  const seasonTint=({spring:[0xf4a9c0,.05],summer:[0xfff2b0,.04],autumn:[0xd97a2e,.10],winter:[0xdfeaf5,.14]} as Record<string, [number, number]>)[season];
