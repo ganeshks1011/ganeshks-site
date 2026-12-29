@@ -1,6 +1,7 @@
 // Boy navigation, tools, visit queue, movement update.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule, WorldPoint } from "../app/context";
 import { cellCentre } from "../geometry";
+import type { CellCoord } from "../geometry";
 import { applyFacing } from "./facing";
 import { cellType } from "../state/land";
 import { createBoyView } from "./components/Boy";
@@ -8,7 +9,9 @@ import {
   BOY_ACTION_TIMING, BoyActionTimeline, CELEBRATE_MS, directionFromVector,
   enqueueBoyVisit, toolPoseAt,
 } from "./boyAction";
-import type { BoyPose, BoyVisitOptions, BoyVisitTask } from "./boyAction";
+import type {
+  BoyActionKind, BoyPose, BoyVisitOptions, BoyVisitTask,
+} from "./boyAction";
 
 /** Idle this long with no task, the boy dozes (PR-035/036). */
 export const BOY_SLEEP_AFTER_MS = 25000;
@@ -19,14 +22,14 @@ ctx.ensureBoy = function ensureBoy(){if(!ctx.pixiReady)return;
  if(!ctx.boy){const h=ctx.boyHome();ctx.boy={x:h.x,y:h.y,face:1,dirX:1,dirY:0,direction:'east',queue:[],task:null,path:[],action:0,actionKind:null,actionElapsed:0,timeline:null,phase:0,visited:[],idleMs:0,celebrateMs:-1,pendingCelebrate:false,pose:'idle'}}
  if(!ctx.boyView){ctx.boyView=createBoyView(ctx.spriteMaker);ctx.boyCont=ctx.boyView.view;
   ctx.boySprite=ctx.boyView.sprite;ctx.boyShadow=ctx.boyView.shadow;ctx.boyTool=ctx.boyView.tool}
- if(ctx.boyCont.parent!==ctx.L.entities)ctx.L.entities.addChild(ctx.boyCont);
- ctx.boyCont.position.set(ctx.boy.x,ctx.boy.y);ctx.boyCont.zIndex=ctx.boy.y+34};
-ctx.pointInCell = function pointInCell(x?: any,y?: any,cell?: any,pad?: any){const c=cellCentre(cell);
+ if(ctx.boyCont!.parent!==ctx.L.entities)ctx.L.entities.addChild(ctx.boyCont!);
+ ctx.boyCont!.position.set(ctx.boy.x,ctx.boy.y);ctx.boyCont!.zIndex=ctx.boy.y+34};
+ctx.pointInCell = function pointInCell(x: number,y: number,cell: CellCoord,pad?: number){const c=cellCentre(cell);
  return Math.abs(x-c[0])/(48+(pad||0))+Math.abs(y-c[1])/(24+(pad||0)/2)<1};
-ctx.boyStandPoint = function boyStandPoint(cell?: any){const c=cellCentre(cell);
- const offs: any=[[-74,12],[74,12],[-52,42],[52,42],[0,54],[-78,-6],[78,-6]];
- let best: any=null,bs=1e18,fallback: any=null,fs=1e18;
- for(const[ox,oy]of offs){const x=c[0]+ox,y=c[1]+oy;let score=Math.hypot(x-ctx.boy.x,y-ctx.boy.y);
+ctx.boyStandPoint = function boyStandPoint(cell: CellCoord){const c=cellCentre(cell);
+ const offs: [number, number][]=[[-74,12],[74,12],[-52,42],[52,42],[0,54],[-78,-6],[78,-6]];
+ let best: WorldPoint | null=null,bs=1e18,fallback: WorldPoint | null=null,fs=1e18;
+ for(const[ox,oy]of offs){const x=c[0]+ox,y=c[1]+oy;let score=Math.hypot(x-ctx.boy!.x,y-ctx.boy!.y);
   // Hard reject: never stand inside another plot, pond/paddy,
   // landmark decor or a sign rect when any candidate is clear.
   let blocked=false;
@@ -41,18 +44,18 @@ ctx.boyStandPoint = function boyStandPoint(cell?: any){const c=cellCentre(cell);
    if(Math.hypot(x-oc[0],y-(oc[1]-14))<44)score+=380}}
   if(score<fs){fs=score;fallback={x,y}}
   if(!blocked&&score<bs){bs=score;best={x,y}}}
- return best||fallback};
-ctx.segHitsRect = function segHitsRect(a?: any,b?: any,r?: any){for(let i=1;i<16;i++){const t=i/16,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+ return (best||fallback) as WorldPoint};
+ctx.segHitsRect = function segHitsRect(a: WorldPoint,b: WorldPoint,r: {x0: number;x1: number;y0: number;y1: number}){for(let i=1;i<16;i++){const t=i/16,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
   if(x>r.x0&&x<r.x1&&y>r.y0&&y<r.y1)return true}return false};
-ctx.boyRoute = function boyRoute(from?: any,to?: any){const b=ctx.gardenBounds();
- const rect: any={x0:b.minX-8,x1:b.maxX+8,y0:b.minY-8,y1:b.maxY+8};
- const inside=(p?: any)=>p.x>rect.x0&&p.x<rect.x1&&p.y>rect.y0&&p.y<rect.y1;
- let pts: any=[];
+ctx.boyRoute = function boyRoute(from: WorldPoint,to: WorldPoint){const b=ctx.gardenBounds();
+ const rect={x0:b.minX-8,x1:b.maxX+8,y0:b.minY-8,y1:b.maxY+8};
+ const inside=(p: WorldPoint)=>p.x>rect.x0&&p.x<rect.x1&&p.y>rect.y0&&p.y<rect.y1;
+ let pts: WorldPoint[]=[];
  // Walk around the bed (front corners) instead of through the crops.
  if(!inside(from)&&ctx.segHitsRect(from,to,rect)){
-  const corners: any=[{x:rect.x0-34,y:rect.y1+42},{x:rect.x1+34,y:rect.y1+42},
+  const corners: WorldPoint[]=[{x:rect.x0-34,y:rect.y1+42},{x:rect.x1+34,y:rect.y1+42},
                  {x:rect.x0-34,y:rect.y0-26},{x:rect.x1+34,y:rect.y0-26}];
-  corners.sort((p?: any,q?: any)=>(Math.hypot(p.x-from.x,p.y-from.y)+Math.hypot(to.x-p.x,to.y-p.y))-
+  corners.sort((p,q)=>(Math.hypot(p.x-from.x,p.y-from.y)+Math.hypot(to.x-p.x,to.y-p.y))-
                       (Math.hypot(q.x-from.x,q.y-from.y)+Math.hypot(to.x-q.x,to.y-q.y)));
   pts.push(corners[0]);
   // If the chosen corner is at the back, come down the same side to the front.
@@ -60,15 +63,15 @@ ctx.boyRoute = function boyRoute(from?: any,to?: any){const b=ctx.gardenBounds()
  }
  pts.push(to);
  // Detour around pond/paddy cells and landmarks if a leg clips them.
- const obstacles: any=[];
- ctx.S.cells.forEach((o?: any)=>{if(cellType(o)==='pond'||cellType(o)==='paddy'){
+ const obstacles: {x: number;y: number;r: number}[]=[];
+ ctx.S.cells.forEach((o)=>{if(cellType(o)==='pond'||cellType(o)==='paddy'){
   const c=cellCentre(o);obstacles.push({x:c[0],y:c[1],r:58})}});
- ctx.decorList().forEach(([name,x,y,w]: any)=>{
+ ctx.decorList().forEach(([name,x,y,w])=>{
   if(['sakura_tree','torii','bamboo','pond','paddy'].includes(name))
    obstacles.push({x,y:y-8,r:Math.max(34,w*.42)})});
  {const np=ctx.nameSignPos();obstacles.push({x:np[0],y:np[1]-10,r:Math.max(54,ctx.nameSignWidth()/2)})}
- for(let guard=0;guard<4;guard++){let changed=false;const out: any=[];let prev=from;
-  for(const pt of pts){let detour: any=null;
+ for(let guard=0;guard<4;guard++){let changed=false;const out: WorldPoint[]=[];let prev=from;
+  for(const pt of pts){let detour: WorldPoint | null=null;
    for(const o of obstacles){
     // distance from obstacle centre to segment prev->pt
     const vx=pt.x-prev.x,vy=pt.y-prev.y,L2=vx*vx+vy*vy||1;
@@ -76,8 +79,8 @@ ctx.boyRoute = function boyRoute(from?: any,to?: any){const b=ctx.gardenBounds()
     const cx=prev.x+vx*t,cy=prev.y+vy*t;
     if(Math.hypot(o.x-cx,o.y-cy)<o.r&&Math.hypot(pt.x-o.x,pt.y-o.y)>o.r*.7){
      const len=Math.sqrt(L2),nx=-vy/len,ny=vx/len;
-     const d1: any={x:o.x+nx*(o.r+16),y:o.y+ny*(o.r+16)+14};
-     const d2: any={x:o.x-nx*(o.r+16),y:o.y-ny*(o.r+16)+14};
+     const d1: WorldPoint={x:o.x+nx*(o.r+16),y:o.y+ny*(o.r+16)+14};
+     const d2: WorldPoint={x:o.x-nx*(o.r+16),y:o.y-ny*(o.r+16)+14};
      detour=(Math.hypot(d1.x-prev.x,d1.y-prev.y)+Math.hypot(pt.x-d1.x,pt.y-d1.y)<
              Math.hypot(d2.x-prev.x,d2.y-prev.y)+Math.hypot(pt.x-d2.x,pt.y-d2.y))?d1:d2;
      break}}
@@ -85,22 +88,22 @@ ctx.boyRoute = function boyRoute(from?: any,to?: any){const b=ctx.gardenBounds()
    out.push(pt);prev=pt}
   pts=out;if(!changed)break}
  return pts};
-ctx.drawBoyTool = function drawBoyTool(kind?: any,cropKey?: any){if(!ctx.boyView)return;
+ctx.drawBoyTool = function drawBoyTool(kind: BoyActionKind | null,cropKey?: string | null){if(!ctx.boyView)return;
  // Tools appear only for their action (PR-036): idle/walk/celebrate/
  // sleep show no packet, stream or basket, whatever mode is armed.
  const acting=ctx.boy&&ctx.boy.actionKind;
  const shown=kind&&acting===kind?kind:null;
  ctx.boyToolKind=shown;
- ctx.boyView.setTool(shown,ctx.boy?ctx.boy.face:1,cropKey)};
+ ctx.boyView.setTool(shown,ctx.boy?ctx.boy.face:1,cropKey as string | undefined)};
 ctx.boyCelebrate = function boyCelebrate(){ctx.ensureBoy();if(!ctx.boy)return;
  if(ctx.boy.task||ctx.boy.queue.length)ctx.boy.pendingCelebrate=true;
  else{ctx.boy.celebrateMs=0;ctx.boy.idleMs=0}};
-ctx.boyVisit = function boyVisit(cell?: any,kind?: any,cropKey?: any,options?: BoyVisitOptions){
+ctx.boyVisit = function boyVisit(cell: (CellCoord & {crop?: string | null}) | null | undefined,kind: BoyActionKind,cropKey?: string | null,options?: BoyVisitOptions){
  if(!cell)return{queued:0,coalesced:false,dropped:0};
  ctx.ensureBoy();if(!ctx.boy)return{queued:0,coalesced:false,dropped:0};
  ctx.boy.idleMs=0;ctx.boy.celebrateMs=-1; // a tap wakes / interrupts
  const task: BoyVisitTask={col:cell.col,row:cell.row,kind,
-  crop:cropKey||cell.crop||ctx.S.currentSeed,...options};
+  crop:(cropKey||cell.crop||ctx.S.currentSeed) as string | null,...options};
  const result=enqueueBoyVisit(ctx.boy.queue,ctx.boy.task,task);
  ctx.boy.queue=result.queue;
  for(const dropped of result.dropped)dropped.onDrop?.('queue-full');
@@ -109,52 +112,52 @@ ctx.boyVisit = function boyVisit(cell?: any,kind?: any,cropKey?: any,options?: B
  return{queued:ctx.boy.queue.length+(ctx.boy.task?1:0),
   coalesced:result.coalesced,dropped:result.dropped.length}};
 ctx.boyStartNext = function boyStartNext(){if(!ctx.boy||ctx.boy.task||!ctx.boy.queue.length)return;
- const t=ctx.boy.queue.shift();
- const cell=ctx.S.cells.find((c?: any)=>c.col===t.col&&c.row===t.row);
+ const t=ctx.boy.queue.shift()!;
+ const cell=ctx.S.cells.find((c)=>c.col===t.col&&c.row===t.row);
  // A cell deleted en route drops silently: no walk, tool or burst
  // on empty coordinates (PR-030). Point targets (dig spot on
  // grass, PR-182) carry their own centre + stand point instead.
  if(!cell&&!t.target){t.onDrop?.('invalid');ctx.boyStartNext();return}
  ctx.boy.task=t;
- const stand=t.stand??ctx.boyStandPoint(cell);t.stand=stand;
+ const stand=t.stand??ctx.boyStandPoint(cell as CellCoord);t.stand=stand;
  t.centre=t.target?[t.target.x,t.target.y]:cellCentre(cell as {col:number;row:number});
  const dist=Math.hypot(stand.x-ctx.boy.x,stand.y-ctx.boy.y);
  if(ctx.reduced||ctx.S.cam.z<.32){ctx.boy.x=stand.x;ctx.boy.y=stand.y;ctx.boy.path=[];
   // Snap still faces the target, never the previous plot.
-  const c=t.centre;applyFacing(ctx.boy,c[0]-stand.x,c[1]-stand.y,
+  const c=t.centre!;applyFacing(ctx.boy,c[0]-stand.x,c[1]-stand.y,
    Math.max(6,Math.abs(c[1]-stand.y)*.18));
   ctx.boy.direction=directionFromVector(c[0]-stand.x,c[1]-stand.y,ctx.boy.direction)}
  else{if(dist>300){const a=Math.atan2(ctx.boy.y-stand.y,ctx.boy.x-stand.x);
    ctx.boy.x=stand.x+Math.cos(a)*150;ctx.boy.y=stand.y+Math.sin(a)*90}
   ctx.boy.path=ctx.boyRoute({x:ctx.boy.x,y:ctx.boy.y},stand)}
  ctx.boy.action=0;ctx.boy.actionKind=null;ctx.boy.actionElapsed=0;ctx.boy.timeline=null};
-ctx.boyContact = function boyContact(){const t=ctx.boy.task;if(!t)return;
- if(t.validate&&!t.validate()){ctx.boy.task=null;ctx.boy.actionKind=null;
-  ctx.boy.action=0;ctx.boy.timeline=null;ctx.drawBoyTool(null);
+ctx.boyContact = function boyContact(){const t=ctx.boy!.task;if(!t)return;
+ if(t.validate&&!t.validate()){ctx.boy!.task=null;ctx.boy!.actionKind=null;
+  ctx.boy!.action=0;ctx.boy!.timeline=null;ctx.drawBoyTool(null);
   t.onDrop?.('invalid');ctx.boyStartNext();return}
  // State change lands here, at tool contact (PR-072), with the burst.
- if(t.kind==='dig')ctx.burst(t.centre[0],t.centre[1]-6,0x9c7448,8,false);
- else if(t.kind==='harvest')ctx.burst(t.centre[0],t.centre[1]-20,0xf4a9c0,6,false);
- else if(t.kind==='water')ctx.burst(t.centre[0],t.centre[1]-10,0x7ec8e3,10,false);
- else{ctx.burst(t.centre[0],t.centre[1]-8,0xe9b842,7,false);
-      ctx.burst(t.centre[0],t.centre[1]-16,0xa9b75e,4,false)}
- ctx.boy.visited.push(t.kind+':'+t.col+','+t.row);
- if(ctx.boy.visited.length>60)ctx.boy.visited.shift();
+ if(t.kind==='dig')ctx.burst(t.centre![0],t.centre![1]-6,0x9c7448,8,false);
+ else if(t.kind==='harvest')ctx.burst(t.centre![0],t.centre![1]-20,0xf4a9c0,6,false);
+ else if(t.kind==='water')ctx.burst(t.centre![0],t.centre![1]-10,0x7ec8e3,10,false);
+ else{ctx.burst(t.centre![0],t.centre![1]-8,0xe9b842,7,false);
+      ctx.burst(t.centre![0],t.centre![1]-16,0xa9b75e,4,false)}
+ ctx.boy!.visited.push(t.kind+':'+t.col+','+t.row);
+ if(ctx.boy!.visited.length>60)ctx.boy!.visited.shift();
  try{t.onContact?.()}catch(error){console.error('boy onContact failed',error)}};
-ctx.boyDoAction = function boyDoAction(){const t=ctx.boy.task;if(!t)return;
- if(t.validate&&!t.validate()){ctx.boy.task=null;
+ctx.boyDoAction = function boyDoAction(){const t=ctx.boy!.task;if(!t)return;
+ if(t.validate&&!t.validate()){ctx.boy!.task=null;
   t.onDrop?.('invalid');ctx.boyStartNext();return}
- ctx.boy.actionKind=t.kind;
- ctx.boy.timeline=new BoyActionTimeline(t.kind);
- ctx.boy.actionElapsed=0;
- ctx.boy.action=BOY_ACTION_TIMING[t.kind as keyof typeof BOY_ACTION_TIMING].durationMs;
- const adx=t.centre[0]-ctx.boy.x,ady=t.centre[1]-ctx.boy.y;
- applyFacing(ctx.boy,adx,ady,Math.max(6,Math.abs(ady)*.18));
- ctx.boy.direction=directionFromVector(adx,ady,ctx.boy.direction);
- ctx.boy.flyK=0;
+ ctx.boy!.actionKind=t.kind;
+ ctx.boy!.timeline=new BoyActionTimeline(t.kind);
+ ctx.boy!.actionElapsed=0;
+ ctx.boy!.action=BOY_ACTION_TIMING[t.kind as keyof typeof BOY_ACTION_TIMING].durationMs;
+ const adx=t.centre![0]-ctx.boy!.x,ady=t.centre![1]-ctx.boy!.y;
+ applyFacing(ctx.boy!,adx,ady,Math.max(6,Math.abs(ady)*.18));
+ ctx.boy!.direction=directionFromVector(adx,ady,ctx.boy!.direction);
+ ctx.boy!.flyK=0;
  ctx.drawBoyTool(t.kind,t.crop);
  ctx.boyView?.setActionProgress(0)};
-ctx.updateBoy = function updateBoy(dtMs?: any){if(!ctx.pixiReady)return;ctx.ensureBoy();if(!ctx.boy||!ctx.boyCont)return;
+ctx.updateBoy = function updateBoy(dtMs?: number){if(!ctx.pixiReady)return;ctx.ensureBoy();if(!ctx.boy||!ctx.boyCont)return;
  const dt=Math.max(0,Math.min(120,dtMs==null?16:dtMs))/1000;
  if(!ctx.boy.task)ctx.boyStartNext();
  let moving=false;
@@ -192,12 +195,12 @@ ctx.updateBoy = function updateBoy(dtMs?: any){if(!ctx.pixiReady)return;ctx.ensu
   const step=ctx.boy.timeline.advance(dt*1000);
   ctx.boy.actionElapsed=step.elapsedMs;
   ctx.boy.action=Math.max(0,ctx.boy.timeline.timing.durationMs-step.elapsedMs);
-  ctx.boyView.setActionProgress(step.elapsedMs);
+  ctx.boyView!.setActionProgress(step.elapsedMs);
   if(step.contact)ctx.boyContact();
   if(step.done&&ctx.boy.task===actingTask){const doneTask=ctx.boy.task;
    ctx.boy.task=null;ctx.boy.actionKind=null;ctx.boy.timeline=null;
    ctx.boy.action=0;ctx.drawBoyTool(null);
-   try{doneTask.onComplete?.()}catch(error){
+   try{doneTask!.onComplete?.()}catch(error){
     console.error('boy onComplete failed',error)}
    ctx.boyStartNext();
    if(!ctx.boy.task&&ctx.boy.pendingCelebrate){
@@ -218,7 +221,7 @@ ctx.updateBoy = function updateBoy(dtMs?: any){if(!ctx.pixiReady)return;ctx.ensu
  ctx.boy.pose=pose;
  const poseElapsed=pose==='celebrate'?ctx.boy.celebrateMs
   :pose==='sleep'?ctx.boy.idleMs-BOY_SLEEP_AFTER_MS:nowMs;
- const frame=ctx.boyView.updatePose(pose,poseElapsed,nowMs,!!ctx.reduced);
+ const frame=ctx.boyView!.updatePose(pose,poseElapsed,nowMs,!!ctx.reduced);
  // Bob: walk 4px (north 3px), idle breath +-1.5px/4400ms,
  // sleep breath +-1px/5650ms; reduced motion none (PR-036).
  const bob=ctx.reduced?0
@@ -237,15 +240,15 @@ ctx.updateBoy = function updateBoy(dtMs?: any){if(!ctx.pixiReady)return;ctx.ensu
  const leanX=lean*(ctx.boy.dirX||ctx.boy.face),leanY=lean*(ctx.boy.dirY||0)*.6;
  ctx.boyCont.position.set(ctx.boy.x+leanX,ctx.boy.y-bob+leanY);
  ctx.boyCont.zIndex=ctx.boy.y+34;
- ctx.boyView.setFace(ctx.boy.face);
- ctx.boySprite.scale.y=Math.abs(ctx.boySprite.scale.x)*squash;
- ctx.boySprite.rotation=tilt;
+ ctx.boyView!.setFace(ctx.boy.face);
+ ctx.boySprite!.scale.y=Math.abs(ctx.boySprite!.scale.x)*squash;
+ ctx.boySprite!.rotation=tilt;
  const shadowScale=(1-bob*.025)*(1-frame.hopPx/16*.2);
- ctx.boyShadow.scale.set(shadowScale,shadowScale*(1-bob*.015));
+ ctx.boyShadow!.scale.set(shadowScale,shadowScale*(1-bob*.015));
  if(ctx.boy.actionKind==='harvest'&&ctx.boy.task){
-  const fly=ctx.boyView.getTool().flyCrop;
+  const fly=ctx.boyView!.getTool().flyCrop;
   if(fly){const k=toolPoseAt('harvest',ctx.boy.actionElapsed).flyT;
-   const sx=ctx.boy.task.centre[0]-ctx.boy.x,sy=ctx.boy.task.centre[1]-24-ctx.boy.y;
+   const sx=ctx.boy.task.centre![0]-ctx.boy.x,sy=ctx.boy.task.centre![1]-24-ctx.boy.y;
    const ex=ctx.boy.face*12,ey=-24,arc=Math.sin(k*Math.PI)*40;
    fly.position.set(sx+(ex-sx)*k,sy+(ey-sy)*k-arc);
    const base=Math.abs(fly.scale.x)/(1-(ctx.boy.flyK||0)*.2);

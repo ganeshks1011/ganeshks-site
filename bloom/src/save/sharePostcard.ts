@@ -115,7 +115,7 @@ ctx.postcard = function postcard(){
   const sakura=sakuraPlacement(b,ctx.S.cells.length);
   minX=Math.min(minX,sakura.x-sakura.width/2-8);
   minY=Math.min(minY,sakura.y-sakura.height-8);
-  present.concat([boyPos]).forEach((a?: any)=>{minX=Math.min(minX,a.x-70);maxX=Math.max(maxX,a.x+70);
+  present.concat([boyPos] as typeof present).forEach((a?: any)=>{minX=Math.min(minX,a.x-70);maxX=Math.max(maxX,a.x+70);
    minY=Math.min(minY,a.y-90);maxY=Math.max(maxY,a.y+40)});
   const scale=Math.min((1080-56)/(maxX-minX),(1010-44)/(maxY-minY));
   const cx=(minX+maxX)/2,cy=(minY+maxY)/2;

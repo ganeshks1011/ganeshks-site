@@ -5,7 +5,8 @@
 // feature's types are tightened; no implicit any anywhere. Tightened
 // features (characters/animalController, app/viewport, app/hashLinks,
 // app/pixiBoot, ui/seedIcons, pwa/retention, ui/orderDaily,
-// garden/camera, systems/ambient) declare exact signatures.
+// garden/camera, systems/ambient, characters/boyController,
+// game/bulk, ui/toastMusic, input/gestures) declare exact signatures.
 
 import type {
   AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
@@ -20,12 +21,19 @@ import type {
 } from "../save/repository";
 import type { SaveError } from "../save/schema";
 import type { PreparedGardenStorage } from "../save/indexedDb";
-import type { BeeFlight, DigSpot, MysteryPacket } from "../systems/index";
+import type {
+  BeeFlight, DigSpot, MysteryPacket, ProceduralMusic,
+} from "../systems/index";
+import type {
+  BoyActionKind, BoyActionTimeline, BoyDirection, BoyPose, BoyToolKind,
+  BoyView, BoyVisitOptions, BoyVisitTask,
+} from "../characters/index";
 
 declare global {
   interface Window {
     PIXI: any; BloomLoader: any; __bloom: any; __bloomBuild: string;
-    __bloomDev: boolean; __festivalActive: any; __needTiers: any;
+    __bloomDev: boolean; __festivalActive: boolean; __needTiers: any;
+    __bloomTapAckAt?: number;
     __bloomSwUpdate?: string; __bloomStorage: PreparedGardenStorage;
     __pickerSyncMs: any; __pickerVisibleMs: any; __pixiReady: any;
     __pixiResize: any; __bloomModules: string[]; __plantTimer: any; __smartLoad: any; qrcode: any;
@@ -50,6 +58,39 @@ export interface LayoutCache {
 
 export interface FrameMetrics {
   cx: number; contentCy: number; band: SafeBand; fitZ: number; z: number;
+}
+
+export interface WorldPoint { x: number; y: number }
+
+/** Boy runtime state (characters/boyController owns it). */
+export interface BoyState {
+  x: number; y: number; face: number; dirX: number; dirY: number;
+  direction: BoyDirection; queue: BoyVisitTask[];
+  task: BoyVisitTask | null; path: WorldPoint[];
+  action: number; actionKind: BoyActionKind | null;
+  actionElapsed: number; timeline: BoyActionTimeline | null;
+  phase: number; visited: string[]; idleMs: number;
+  celebrateMs: number; pendingCelebrate: boolean; pose: BoyPose;
+  vx?: number; vy?: number; speed?: number; flyK?: number;
+}
+
+export type ToastActionKind = "planted" | "watered" | "harvested" | "ripe";
+
+export interface ToastAggregate {
+  planted: number; watered: number; harvested: number; ripe: number;
+  coins: number; detail: string; lastAt: number; firstAt: number;
+}
+
+export interface FestivalState { active: boolean; target: number; sold: number }
+
+export interface GesturePointer {
+  x: number; y: number; cx: number; cy: number; moved: boolean;
+  kind: string; mode: string; painted: Set<number>; harvested: number;
+  batched?: boolean;
+}
+
+export interface GesturePinch {
+  d: number; z: number; mx: number; my: number; w: Point;
 }
 
 export interface BloomContext {
@@ -132,10 +173,10 @@ export interface BloomContext {
   normalizeState: (state: SaveState) => SaveState;
   visitMode: boolean;
   ownGardenBackup: SaveState | null;
-  bulkDepth: any;
-  saveDepth: any;
-  saveDirty: any;
-  panSeenCache: any;
+  bulkDepth: number;
+  saveDepth: number;
+  saveDirty: boolean;
+  panSeenCache: boolean | null;
   withSaveBatch: <T>(fn: () => T) => T;
   save: () => boolean;
   activateGarden: (id: string, skipSave?: boolean) => boolean;
@@ -231,34 +272,37 @@ export interface BloomContext {
   showLevel: (...args: any[]) => any;
   hudSig: any;
   syncHUD: (...args: any[]) => any;
-  toastBusy: any;
-  toastAgg: any;
-  toastLockUntil: any;
-  toastHideTimer: any;
-  toastPendingTimer: any;
-  toastLastText: any;
-  toastLastAt: any;
+  toastBusy: boolean;
+  toastAgg: ToastAggregate | null;
+  toastLockUntil: number;
+  toastHideTimer: ReturnType<typeof setTimeout> | null;
+  toastPendingTimer: ReturnType<typeof setTimeout> | null;
+  toastLastText: string;
+  toastLastAt: number;
   toastSlot: HTMLElement | null;
-  toastIcon: (...args: any[]) => any;
-  showToastNow: (...args: any[]) => any;
-  hideToast: (...args: any[]) => any;
-  aggText: (...args: any[]) => any;
-  aggIcon: (...args: any[]) => any;
-  actionToast: (...args: any[]) => any;
-  toast: (...args: any[]) => any;
-  hintSeq: any;
-  hint: (...args: any[]) => any;
+  toastIcon: (t: string) => string;
+  showToastNow: (t: string, icon?: string | null, aria?: string | null,
+    holdMs?: number) => void;
+  hideToast: () => void;
+  aggText: (a: ToastAggregate) => string;
+  aggIcon: (a: ToastAggregate) => string;
+  actionToast: (kind: ToastActionKind, n?: number, coins?: number,
+    detail?: string) => void;
+  toast: (t: string, icon?: string | null, aria?: string | null,
+    opts?: { priority?: string }) => void;
+  hintSeq: number;
+  hint: (t: string, queuedAt?: number) => void;
   tipsSeen: () => string[];
   tipNow: () => string | null;
-  clearToast: (...args: any[]) => any;
-  buzz: (...args: any[]) => any;
-  music: any;
-  musicOn: any;
-  pluck: (...args: any[]) => any;
-  startMusic: (...args: any[]) => any;
-  stopMusic: (...args: any[]) => any;
-  syncMusicUI: (...args: any[]) => any;
-  setMusic: (...args: any[]) => any;
+  clearToast: () => void;
+  buzz: (ms?: number) => void;
+  music: ProceduralMusic;
+  musicOn: boolean;
+  pluck: (f?: number) => void;
+  startMusic: () => void;
+  stopMusic: () => void;
+  syncMusicUI: () => void;
+  setMusic: (on: boolean) => void;
   _layoutCache: LayoutCache | null;
   computeFrontierCell: (...args: any[]) => any;
   layoutCache: () => LayoutCache;
@@ -310,35 +354,41 @@ export interface BloomContext {
   nameSignWidth: () => number;
   nameSignAt: (...args: any[]) => any;
   nameSignWorld: any;
-  buySignWorld: any;
+  buySignWorld: Point | null;
   nameSignScale: any;
-  buySignScale: any;
+  buySignScale: number;
   nameSignContainer: (...args: any[]) => any;
   signLabel: (...args: any[]) => any;
   _signWidthCache: any;
   signWidth: () => number;
   signContainer: (...args: any[]) => any;
-  boy: any;
-  boyCont: any;
-  boySprite: any;
-  boyShadow: any;
-  boyTool: any;
-  boyToolKind: any;
-  bulkBoy: any;
-  boyView: any;
-  boyHome: (...args: any[]) => any;
-  ensureBoy: (...args: any[]) => any;
-  pointInCell: (...args: any[]) => any;
-  boyStandPoint: (...args: any[]) => any;
-  segHitsRect: (...args: any[]) => any;
-  boyRoute: (...args: any[]) => any;
-  drawBoyTool: (...args: any[]) => any;
-  boyVisit: (...args: any[]) => any;
-  boyStartNext: (...args: any[]) => any;
-  boyDoAction: (...args: any[]) => any;
-  boyContact: (...args: any[]) => any;
-  boyCelebrate: (...args: any[]) => any;
-  updateBoy: (...args: any[]) => any;
+  boy: BoyState | null;
+  boyCont: BoyView["view"] | null;
+  boySprite: BoyView["sprite"] | null;
+  boyShadow: BoyView["shadow"] | null;
+  boyTool: BoyView["tool"] | null;
+  boyToolKind: BoyToolKind;
+  bulkBoy: boolean;
+  boyView: BoyView | null;
+  boyHome: () => WorldPoint;
+  ensureBoy: () => void;
+  pointInCell: (x: number, y: number, cell: CellCoord,
+    pad?: number) => boolean;
+  boyStandPoint: (cell: CellCoord) => WorldPoint;
+  segHitsRect: (a: WorldPoint, b: WorldPoint,
+    r: { x0: number; x1: number; y0: number; y1: number }) => boolean;
+  boyRoute: (from: WorldPoint, to: WorldPoint) => WorldPoint[];
+  drawBoyTool: (kind: BoyActionKind | null,
+    cropKey?: string | null) => void;
+  boyVisit: (cell: (CellCoord & { crop?: string | null }) | null | undefined,
+    kind: BoyActionKind, cropKey?: string | null,
+    options?: BoyVisitOptions) =>
+    { queued: number; coalesced: boolean; dropped: number };
+  boyStartNext: () => void;
+  boyDoAction: () => void;
+  boyContact: () => void;
+  boyCelebrate: () => void;
+  updateBoy: (dtMs?: number) => void;
   buildEntities: (...args: any[]) => any;
   syncScene: (...args: any[]) => any;
   drawQueued: any;
@@ -380,7 +430,7 @@ export interface BloomContext {
   drawAnimals: (g: Graphics, now: number, bounds: GardenBounds,
     decor: DecorItem[], pondDecor: DecorItem | null,
     sakura?: DecorItem | null, flowers?: DecorItem | null) => void;
-  ghostCell: any;
+  ghostCell: number | null;
   updateGhost: (...args: any[]) => any;
   atlasLoaded: Record<number, boolean>;
   atlasLoading: Record<number, Promise<boolean> | undefined>;
@@ -418,15 +468,15 @@ export interface BloomContext {
   plantInner: (...args: any[]) => any;
   buyLand: (...args: any[]) => any;
   buyLandInner: (...args: any[]) => any;
-  bulkPlantPlan: (...args: any[]) => any;
-  bulkPlantEstimate: (...args: any[]) => any;
-  festival: any;
-  festivalSold: (...args: any[]) => any;
-  bulkHarvest: (...args: any[]) => any;
-  bulkPlant: (...args: any[]) => any;
-  minimapSig: any;
-  drawMinimap: (...args: any[]) => any;
-  jumpTo: (...args: any[]) => any;
+  bulkPlantPlan: () => [Cell, string][];
+  bulkPlantEstimate: () => number;
+  festival: FestivalState;
+  festivalSold: () => void;
+  bulkHarvest: () => number;
+  bulkPlant: () => number;
+  minimapSig: string;
+  drawMinimap: () => void;
+  jumpTo: (x: number, y: number, z?: number) => void;
   sheets: any;
   sheetEls: any;
   sheetController: any;
@@ -491,24 +541,24 @@ export interface BloomContext {
   showPicker: (...args: any[]) => any;
   buildPicker: (...args: any[]) => any;
   _showPicker: any;
-  ptr: any;
-  pinch: any;
-  lastGrassTap: any;
-  lastGrassX: any;
-  lastGrassY: any;
-  suppressTapUntil: any;
-  clampCam: (...args: any[]) => any;
-  signAt: (...args: any[]) => any;
-  cellAt: (...args: any[]) => any;
-  gestureStart: (...args: any[]) => any;
-  gestureMove: (...args: any[]) => any;
-  lastTapAt: any;
-  lastTapX: any;
-  lastTapY: any;
-  flushGestureBatch: (...args: any[]) => any;
-  gestureEnd: (...args: any[]) => any;
-  tap: (...args: any[]) => any;
-  hiddenAt: any;
+  ptr: GesturePointer | null;
+  pinch: GesturePinch | null;
+  lastGrassTap: number;
+  lastGrassX: number;
+  lastGrassY: number;
+  suppressTapUntil: number;
+  clampCam: () => void;
+  signAt: (wx: number, wy: number, ci?: number) => boolean;
+  cellAt: (wx: number, wy: number) => number;
+  gestureStart: (x: number, y: number, kind: string) => void;
+  gestureMove: (x: number, y: number) => void;
+  lastTapAt: number;
+  lastTapX: number;
+  lastTapY: number;
+  flushGestureBatch: (p: GesturePointer | null) => void;
+  gestureEnd: (x: number, y: number) => void;
+  tap: (sx: number, sy: number) => void;
+  hiddenAt: number;
   shareLink: (hash?: string) => string;
   shareText: (title?: string, text?: string, url?: string,
     copied?: string) => Promise<string>;

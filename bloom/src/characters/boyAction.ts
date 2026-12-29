@@ -53,6 +53,9 @@ export interface BoyVisitTask extends BoyVisitOptions {
   row: number;
   kind: BoyActionKind;
   crop: string | null;
+  /** World centre of the target; set by the controller when the
+   *  visit starts, before contact. */
+  centre?: [number, number];
 }
 
 /** Retained visits including the active one (PR-030). */

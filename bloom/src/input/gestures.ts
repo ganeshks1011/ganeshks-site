@@ -3,13 +3,14 @@
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/context";
+import type { Cell } from "../types";
 import { ISO as ISO__raw, cellCentre as cellCentre__raw } from "../index";
-const ISO: any = ISO__raw;
-const cellCentre: any = cellCentre__raw;
+const ISO: typeof import("../index").ISO = ISO__raw;
+const cellCentre: typeof import("../index").cellCentre = cellCentre__raw;
 import { CROPS as CROPS__raw } from "../plants/catalog";
-const CROPS: any = CROPS__raw;
+const CROPS: typeof import("../plants/catalog").CROPS = CROPS__raw;
 import { cellType as cellType__raw } from "../state/land";
-const cellType: any = cellType__raw;
+const cellType: typeof import("../state/land").cellType = cellType__raw;
 import { dismissFirstHint } from "../ui/firstHint";
 import { showTapAck, showWrongTap } from "../ui/tapFeedback";
 import { digSpotHit, postboxHit } from "../systems/index";
@@ -37,12 +38,12 @@ ctx.clampCam = function clampCam(){ctx.S.cam.z=ctx.clampZoom(ctx.S.cam.z);const 
  const clampRange=(v:number,lo:number,hi:number)=>lo>hi?(lo+hi)/2:Math.max(lo,Math.min(hi,v));
  ctx.S.cam.x=clampRange(ctx.S.cam.x,b.minX-ctx.VW/(2*z)+70,b.maxX+ctx.VW/(2*z)-70);
  ctx.S.cam.y=clampRange(ctx.S.cam.y,b.minY+70-(ctx.VH*.48)/z,b.maxY-70+(ctx.VH*.52)/z)};
-ctx.signAt = function signAt(wx?: any,wy?: any,ci?: any){const fp=ctx.frontierPos(),bp=ctx.buySignWorld||[fp[0],fp[1]+24];
+ctx.signAt = function signAt(wx: number,wy: number,ci?: number){const fp=ctx.frontierPos(),bp=ctx.buySignWorld||[fp[0],fp[1]+24];
  // A plot behind the sign wins unless the tap is on the sign board itself
  // (lower half), so pond/crop taps near the sign still open the plot.
  const top=ci!=null&&ci>=0?bp[1]+46*ctx.buySignScale:bp[1]+8*ctx.buySignScale;
  return Math.abs(wx-bp[0])<Math.max(58*ctx.buySignScale,ctx.signWidth()*ctx.buySignScale/2+10)&&wy>top&&wy<bp[1]+84*ctx.buySignScale};
-ctx.cellAt = function cellAt(wx?: any,wy?: any){
+ctx.cellAt = function cellAt(wx: number,wy: number){
  // Mode-aware priority (tapTarget.ts): the exact diamond wins when it
  // is what the current tool acts on, so a ripe neighbour's sprite
  // spill cannot steal a Plant tap on the empty tile beside it (and a
@@ -52,19 +53,19 @@ ctx.cellAt = function cellAt(wx?: any,wy?: any){
  // Water-mode only.
  const dx=wx-ISO.ox,dy=wy-ISO.oy;
  const col=Math.floor((dx/ISO.hw+dy/ISO.hh)/2),row=Math.floor((dy/ISO.hh-dx/ISO.hw)/2);
- const exactIndex=ctx.S.cells.findIndex((c?: any)=>c.col===col&&c.row===row);
+ const exactIndex=ctx.S.cells.findIndex((c)=>c.col===col&&c.row===row);
  const seedKey=ctx.armedSeed||ctx.S.currentSeed;
  const pick=pickTapCell(ctx.S.cells,wx,wy,{
   mode:ctx.boyMode||'harvest',zoom:ctx.S.cam.z||1,
-  centre:(c: any)=>cellCentre(c),exactIndex,
-  isWaterPlot:(c: any)=>{const t=cellType(c);return t==='pond'||t==='paddy'},
-  isPlantable:(c: any)=>!!seedKey&&ctx.canPlant(c,seedKey).ok});
+  centre:(c)=>cellCentre(c),exactIndex,
+  isWaterPlot:(c)=>{const t=cellType(c as Cell);return t==='pond'||t==='paddy'},
+  isPlantable:(c)=>!!seedKey&&ctx.canPlant(c,seedKey).ok});
  lastHitKind=pick.kind;
  return pick.index};
-ctx.gestureStart = function gestureStart(x?: any,y?: any,kind?: any){const r=ctx.wrap.getBoundingClientRect(),sx=x-r.left,sy=y-r.top,[wx,wy]=ctx.toWorld(sx,sy);
+ctx.gestureStart = function gestureStart(x: number,y: number,kind: string){const r=ctx.wrap.getBoundingClientRect(),sx=x-r.left,sy=y-r.top,[wx,wy]=ctx.toWorld(sx,sy);
  // Acknowledgement within the same frame as the press (PR-071
  // 50ms target); the ring shows even if the press becomes a pan.
- showTapAck(sx,sy);(window as any).__bloomTapAckAt=performance.now();
+ showTapAck(sx,sy);window.__bloomTapAckAt=performance.now();
  const ci=ctx.cellAt(wx,wy);let mode='pan';
  const bp0=ctx.beePos();
  // Sign board outranks the crop/soil behind it (PR-071), unless the
@@ -79,7 +80,7 @@ ctx.gestureStart = function gestureStart(x?: any,y?: any,kind?: any){const r=ctx
  if(mode==='harvest'){dismissFirstHint();ctx.ptr.painted.add(ci);if(ctx.sell(ctx.S.cells[ci],sx,sy))ctx.ptr.harvested++}
  if(mode==='water'){if(ctx.waterCell(ctx.S.cells[ci],true))ctx.ptr.painted.add(ci)}
  if(mode==='paint'){ctx.armedSeed=ctx.armedSeed||ctx.S.currentSeed;if(ctx.plant(ctx.S.cells[ci],ctx.armedSeed,true))ctx.ptr.painted.add(ci);else if(ctx.S.coins<CROPS[ctx.armedSeed].cost){ctx.toast('Wildflower is free','coin');ctx.armedSeed='wildflower';ctx.setCurrentSeed('wildflower');ctx.syncArmed()}}};
-ctx.gestureMove = function gestureMove(x?: any,y?: any){const r0=ctx.wrap.getBoundingClientRect();
+ctx.gestureMove = function gestureMove(x: number,y: number){const r0=ctx.wrap.getBoundingClientRect();
  const[gwX,gwY]=ctx.toWorld(x-r0.left,y-r0.top);
  const gci=ctx.cellAt(gwX,gwY);if(gci!==ctx.ghostCell){ctx.ghostCell=gci>=0?gci:null;ctx.updateGhost()}
  if(!ctx.ptr)return;const dx=x-ctx.ptr.x,dy=y-ctx.ptr.y;
@@ -94,18 +95,18 @@ ctx.gestureMove = function gestureMove(x?: any,y?: any){const r0=ctx.wrap.getBou
  if(ctx.ptr.mode==='water'){const ci=ctx.cellAt(wx,wy);
   if(ci>=0&&!ctx.ptr.painted.has(ci)&&ctx.waterCell(ctx.S.cells[ci],true)){ctx.ptr.painted.add(ci);ctx.pluck(740)}return}
  if(ctx.ptr.moved){camMoving();ctx.camTarget=null;ctx.S.cam.x=ctx.ptr.cx-dx/ctx.S.cam.z;ctx.S.cam.y=ctx.ptr.cy-dy/ctx.S.cam.z;ctx.clampCam();
-  if(!ctx.panSeenCache){ctx.panSeenCache=true;try{localStorage.setItem('bloom-pan-seen','1')}catch(e: any){}
-   const ph=(document.getElementById('panHint') as any);if(ph)ph.classList.remove('show')}
+  if(!ctx.panSeenCache){ctx.panSeenCache=true;try{localStorage.setItem('bloom-pan-seen','1')}catch(e){}
+   const ph=(document.getElementById('panHint') as HTMLElement | null);if(ph)ph.classList.remove('show')}
   ctx.draw()}};
-ctx.flushGestureBatch = function flushGestureBatch(p?: any){if(p&&p.batched){p.batched=false;ctx.saveDepth--;if(!ctx.saveDepth&&ctx.saveDirty){ctx.saveDirty=false;ctx.save()}}};
-ctx.gestureEnd = function gestureEnd(x?: any,y?: any){ctx.ghostCell=null;ctx.updateGhost();if(!ctx.ptr)return;const p=ctx.ptr;ctx.ptr=null;const wasBatched=!!p.batched;ctx.flushGestureBatch(p);
+ctx.flushGestureBatch = function flushGestureBatch(p: typeof ctx.ptr){if(p&&p.batched){p.batched=false;ctx.saveDepth--;if(!ctx.saveDepth&&ctx.saveDirty){ctx.saveDirty=false;ctx.save()}}};
+ctx.gestureEnd = function gestureEnd(x: number,y: number){ctx.ghostCell=null;ctx.updateGhost();if(!ctx.ptr)return;const p=ctx.ptr;ctx.ptr=null;const wasBatched=!!p.batched;ctx.flushGestureBatch(p);
  if(p.mode==='harvest'){if(p.harvested&&!wasBatched)ctx.save();return}
  if(p.mode==='paint'){if(p.painted.size)ctx.actionToast('planted',p.painted.size,0,p.painted.size+' '+CROPS[ctx.armedSeed||ctx.S.currentSeed].name+' planted');if(!wasBatched)ctx.save();ctx.draw();return}
  if(p.mode==='water'){if(p.painted.size)ctx.actionToast('watered',p.painted.size,0,p.painted.size+' watered');if(!wasBatched)ctx.save();ctx.draw();return}
  if(p.moved){ctx.lastGrassTap=0;ctx.hidePicker();ctx.scheduleCamSave();return}
  ctx.lastTapAt=Date.now();ctx.lastTapX=x;ctx.lastTapY=y;
  const r=ctx.wrap.getBoundingClientRect();ctx.withSaveBatch(()=>ctx.tap(x-r.left,y-r.top))};
-ctx.tap = function tap(sx?: any,sy?: any){if(Date.now()<ctx.suppressTapUntil)return;
+ctx.tap = function tap(sx: number,sy: number){if(Date.now()<ctx.suppressTapUntil)return;
  if(ctx.picker.classList.contains('open'))ctx.hidePicker(); // garden tap closes sheet and still acts
  ctx.closeSheets();const[wx,wy]=ctx.toWorld(sx,sy);
  const ci=ctx.cellAt(wx,wy);
@@ -121,7 +122,7 @@ ctx.tap = function tap(sx?: any,sy?: any){if(Date.now()<ctx.suppressTapUntil)ret
  // must not steal that tap (dense garden, PR-071): tool target first.
  const seedKey=ctx.armedSeed||ctx.S.currentSeed;
  const toolTarget=ci>=0&&isModeActionable(ctx.S.cells[ci],
-  ctx.boyMode||'harvest',(c: any)=>!!seedKey&&ctx.canPlant(c,seedKey).ok);
+  ctx.boyMode||'harvest',(c)=>!!seedKey&&ctx.canPlant(c,seedKey).ok);
  const petKind=!urgentHit&&!toolTarget&&ctx.petAt?ctx.petAt(wx,wy):null;
  if(petKind){ctx.lastGrassTap=0;ctx.openPet(petKind);return}
  if(!toolTarget&&!ctx.visitMode&&ctx.postboxWorld&&
@@ -186,18 +187,18 @@ ctx.suppressTapUntil = 0;
 ctx.lastTapAt = 0;
 ctx.lastTapX = 0;
 ctx.lastTapY = 0;
-ctx.listen(ctx.cv, 'pointerdown',(e?: any)=>{if(e.pointerType==='touch')return;ctx.gestureStart(e.clientX,e.clientY,'pointer')});
-ctx.listen(ctx.cv, 'pointermove',(e?: any)=>{if(e.pointerType==='touch')return;
+ctx.listen(ctx.cv, 'pointerdown',(e: PointerEvent)=>{if(e.pointerType==='touch')return;ctx.gestureStart(e.clientX,e.clientY,'pointer')});
+ctx.listen(ctx.cv, 'pointermove',(e: PointerEvent)=>{if(e.pointerType==='touch')return;
  if(!ctx.ptr&&ctx.armedSeed){const r=ctx.wrap.getBoundingClientRect();
   const[wx,wy]=ctx.toWorld(e.clientX-r.left,e.clientY-r.top);const ci=ctx.cellAt(wx,wy);
   ctx.ghostCell=ci>=0?ci:null;ctx.updateGhost()}
  ctx.gestureMove(e.clientX,e.clientY)});
-ctx.listen(ctx.cv, 'pointerup',(e?: any)=>{if(e.pointerType==='touch')return;ctx.gestureEnd(e.clientX,e.clientY)});
+ctx.listen(ctx.cv, 'pointerup',(e: PointerEvent)=>{if(e.pointerType==='touch')return;ctx.gestureEnd(e.clientX,e.clientY)});
 ctx.listen(ctx.cv, 'pointercancel',()=>{if(ctx.ptr&&ctx.ptr.kind==='pointer'){ctx.flushGestureBatch(ctx.ptr);ctx.ptr=null}});
-ctx.listen(ctx.cv, 'touchstart',(e?: any)=>{e.preventDefault();
+ctx.listen(ctx.cv, 'touchstart',(e: TouchEvent)=>{e.preventDefault();
  if(e.touches.length===2){ctx.flushGestureBatch(ctx.ptr);ctx.ptr=null;const[a,b]=e.touches;const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2;const r=ctx.wrap.getBoundingClientRect();ctx.pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:ctx.S.cam.z,mx:mx-r.left,my:my-r.top,w:ctx.toWorld(mx-r.left,my-r.top)};return}
  const t=e.changedTouches[0];ctx.gestureStart(t.clientX,t.clientY,'touch')},{passive:false});
-ctx.listen(ctx.cv, 'touchmove',(e?: any)=>{e.preventDefault();
+ctx.listen(ctx.cv, 'touchmove',(e: TouchEvent)=>{e.preventDefault();
  if(ctx.pinch&&e.touches.length===2){const[a,b]=e.touches;const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   camMoving();ctx.camTarget=null;const nz=ctx.clampZoom(ctx.pinch.z*d/Math.max(1,ctx.pinch.d));ctx.S.cam.z=nz;
   const r=ctx.wrap.getBoundingClientRect();
@@ -205,12 +206,12 @@ ctx.listen(ctx.cv, 'touchmove',(e?: any)=>{e.preventDefault();
   ctx.S.cam.x=ctx.pinch.w[0]-(cmx-ctx.VW/2)/nz;ctx.S.cam.y=ctx.pinch.w[1]-(cmy-ctx.VH*.52)/nz;
   ctx.clampCam();ctx.draw();return}
  const t=e.changedTouches[0];ctx.gestureMove(t.clientX,t.clientY)},{passive:false});
-ctx.listen(ctx.cv, 'touchend',(e?: any)=>{e.preventDefault();if(ctx.pinch){if(e.touches.length<2){ctx.pinch=null;ctx.save()}return}
+ctx.listen(ctx.cv, 'touchend',(e: TouchEvent)=>{e.preventDefault();if(ctx.pinch){if(e.touches.length<2){ctx.pinch=null;ctx.save()}return}
  const t=e.changedTouches[0];ctx.gestureEnd(t.clientX,t.clientY)},{passive:false});
 ctx.listen(ctx.cv, 'touchcancel',()=>{ctx.pinch=null;if(ctx.ptr&&ctx.ptr.kind==='touch'){ctx.flushGestureBatch(ctx.ptr);ctx.ptr=null}},{passive:false});
-ctx.listen(ctx.cv, 'click',(e?: any)=>{if(Date.now()-ctx.lastTapAt<800&&Math.hypot(e.clientX-ctx.lastTapX,e.clientY-ctx.lastTapY)<40)return;
+ctx.listen(ctx.cv, 'click',(e: MouseEvent)=>{if(Date.now()-ctx.lastTapAt<800&&Math.hypot(e.clientX-ctx.lastTapX,e.clientY-ctx.lastTapY)<40)return;
  const r=ctx.wrap.getBoundingClientRect();ctx.withSaveBatch(()=>ctx.tap(e.clientX-r.left,e.clientY-r.top))});
-ctx.listen(ctx.cv, 'keydown',(e?: any)=>{
+ctx.listen(ctx.cv, 'keydown',(e: KeyboardEvent)=>{
  const step=64/ctx.S.cam.z;let used=true;
  if(e.key==='ArrowLeft')ctx.S.cam.x-=step;
  else if(e.key==='ArrowRight')ctx.S.cam.x+=step;
@@ -224,7 +225,7 @@ ctx.listen(ctx.cv, 'keydown',(e?: any)=>{
  else if(e.key==='h'||e.key==='H')ctx.frameGarden(true);
  else used=false;
  if(used){e.preventDefault();ctx.camTarget=null;ctx.clampCam();ctx.draw();ctx.syncModeUI()}});
-ctx.listen(ctx.cv, 'wheel',(e?: any)=>{e.preventDefault();ctx.camTarget=null;
+ctx.listen(ctx.cv, 'wheel',(e: WheelEvent)=>{e.preventDefault();ctx.camTarget=null;
  const r=ctx.wrap.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
  const[wx,wy]=ctx.toWorld(sx,sy);
  const nz=ctx.clampZoom(ctx.S.cam.z*Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0016));
@@ -235,7 +236,7 @@ ctx.frameGarden(false);
 ctx.syncCurrentSeed();
 ctx.syncGardenNameUI();
 ctx.syncHUD();
-setTimeout(()=>{const h=(document.getElementById('hint') as any);if(ctx.S.cells.length>=18&&h.textContent.startsWith('Tap ripe'))h.style.opacity=0},6000);
+setTimeout(()=>{const h=(document.getElementById('hint') as HTMLElement);if(ctx.S.cells.length>=18&&h.textContent.startsWith('Tap ripe'))h.style.opacity=0 as unknown as string},6000);
 ctx.hiddenAt = 0;
 ctx.listen(document, 'visibilitychange',()=>{if(document.hidden){ctx.hiddenAt=Date.now();ctx.save();ctx.stopMusic()}
  else{if(ctx.musicOn&&ctx.music.started)ctx.startMusic();if(ctx.S.cells.length<=18)ctx.frameGarden(true);if(ctx.hiddenAt&&Date.now()-ctx.hiddenAt>600000)ctx.showTomorrow()}});
