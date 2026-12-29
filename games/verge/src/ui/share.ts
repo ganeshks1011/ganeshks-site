@@ -21,13 +21,13 @@ export function shareText(request: RunRequest, result: RunResult): string {
   const url = challengeUrl(request, result);
   if (result.finished) {
     return `VERGE L${request.level} complete. ${result.score} pts, `
-      + `${result.perfects} Perfects. Beat my ridge: ${url}`;
+      + `${result.stars} stars. Beat my ridge: ${url}`;
   }
   const levelLabel = request.mode === "levels"
     ? `L${request.level}`
     : `level ${result.level}`;
   return `VERGE ${levelLabel}. ${result.score} pts, `
-    + `${result.perfects} Perfects. I fell at turn ${result.fallTurn}. `
+    + `${result.stars} stars. I fell at turn ${result.fallTurn}. `
     + `Beat my ridge: ${url}`;
 }
 

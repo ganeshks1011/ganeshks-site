@@ -1,4 +1,4 @@
-import type { Mode } from "../core";
+import type { Mode, ModifierId } from "../core";
 import {
   SAVE_KEY,
   defaultSave,
@@ -64,8 +64,17 @@ export class SaveRepository {
       unlockedLevel = finishedLevel + 1;
       unlocked = unlockedLevel;
     }
+    const levelBest = { ...this.state.levelBest };
+    if (mode === "levels" && finishedLevel !== null) {
+      const key = String(finishedLevel);
+      levelBest[key] = Math.max(levelBest[key] ?? 0, score);
+    } else if (mode === "levels") {
+      const key = String(levelReached);
+      levelBest[key] = Math.max(levelBest[key] ?? 0, score);
+    }
     this.state = {
       ...this.state,
+      levelBest,
       best: {
         ...this.state.best,
         [mode]: Math.max(previousBest, score),
@@ -91,6 +100,21 @@ export class SaveRepository {
     };
     this.persist();
     return streak;
+  }
+
+  markHintSeen(): void {
+    if (this.state.seenHint) return;
+    this.state = { ...this.state, seenHint: true };
+    this.persist();
+  }
+
+  markModifierSeen(id: ModifierId): void {
+    if (this.state.seenModifiers.includes(id)) return;
+    this.state = {
+      ...this.state,
+      seenModifiers: [...this.state.seenModifiers, id],
+    };
+    this.persist();
   }
 
   setMuted(muted: boolean): void {

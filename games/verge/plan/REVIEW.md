@@ -115,3 +115,146 @@ says pale stone while swatch is slate, score pill overlap,
 L85 ready gap. None held the release.
 
 Final gate: PASS. Scores 4.4 -> 6.2 -> 7.2 -> 7.7 -> 8.0.
+
+## v2 reviewer round 1 (independent, 5.0/10 FIX FIRST)
+
+Dispositions, all implemented unless noted:
+
+- P0-1 HUD plate: solid cream plate top-centre (score 52px,
+  Best/Beat 15px/700), LV+pause on same plate, halos deleted.
+  "Beat" kept only for true challenge targets (a target is not a
+  best; Best everywhere else) on the readable plate.
+- P0-2 Bubble: no bubble at run start or halfway; speech only
+  at score milestones during play (1.8s, max 132px), plus
+  ready/game-over/complete. Mascot dances silently otherwise.
+  Route-quadrant suppression not implemented: milestone-only
+  speech is rare and brief; noted as accepted.
+- P0-3 Edge truth: rails redrawn as per-segment inner/outer
+  lines with asymmetric ends (inner corner-to-corner, outer
+  extended half width); neighbouring endpoints coincide, zero
+  gaps, 3px. A small rust side-face sliver can still show at
+  outer corners (a few px, the side face of the next segment);
+  accepted and documented here.
+- P0-4 Seam: solid hot amber trail 1.4 tiles behind ball plus
+  faint cooled solid seam (alpha 0.13), no dashes. Slick marks
+  are diagonal sheen bands at 18% white.
+- P0-5 Complete: score 72px biggest, "Level N complete" above,
+  giant numeral deleted, zero stats suppressed, bubble gated on
+  the actual score band. Screenshot now uses a realistic score.
+- P1-6 Ready: "Tap anywhere" deleted, title/tagline on cream
+  plate, scene scaled up and ball just below centre, trophy
+  hidden until best > 0, mode labels under icons, chevrons on
+  solid plates.
+- P1-7 Game over: compact card, stats only when non-zero,
+  Share demoted to rust outline beside Ride again, trace only
+  when turns >= 3, info 44px, new-best only when previous best
+  > 0, seam teleport beam removed (jump segments skipped).
+- P1-8 Dots labelled "Level N of 100", bigger dots, plain
+  unlock copy, chequered threshold strip across the ribbon at
+  the finish arch.
+- P1-9 Glyphs: 28px dark circular badge, gold glyph, cream
+  ring, seated on the ribbon at segment entry. First-encounter
+  toast moved to the bottom.
+- P1-10 Desktop: stage column capped 520px, HUD anchored to a
+  560px column, outside background darker, mascot inside.
+- P1-11 Ball: white seam stripe deleted, six smaller speckles,
+  tighter darker contact shadow.
+- P1-12 Mascot: arms up motivate/celebrate, ears down + flat
+  sad mouth, ground shadow, bubble tail.
+- P2: star halo reduced, pause/sound solid plates. Background
+  banding at L85 left as calm strata (accepted).
+
+## v2 reviewer round 2 (5.9/10 FIX FIRST)
+
+- P0-1 Union track: gold trim is now only the true union
+  boundary. Two boundary chains (north-west / south-east) with
+  alternating lane sign and corner-square connector points at
+  v-to-u joints; start/finish caps clipped; tops are flat
+  colour rects plus corner squares (no square extensions, no
+  double-draw patch); shadows, walls, tops and rails are drawn
+  in phases interleaved far-to-near so no far boundary paints
+  across a near surface. Walls only under the south-east chain,
+  mitred at joint points. Cooled seam removed; trail is a short
+  pale 2px line distinct from the 3px gold boundary.
+- P0-2 Occlusion: HUD plates near-opaque (0.985), mascot 44px,
+  playing scale 0.9x and anchor 61% to reserve the top band,
+  lookahead cap 16px. Route still scrolls under the HUD band
+  eventually (inherent to a fixed HUD); next corners and stars
+  are visible in the L1/L85/L100 captures.
+- P0-3 Modifier surface: wind arrows, tempo chevrons, narrow
+  lines, crumbling zigzag and sliding arrows deleted; badge
+  (30px, centred on segment, inside the surface) plus subtle
+  slick sheen / portal rings only.
+- P1: L85/L100 captures are normal play showing Best (Beat only
+  on challenge links); playing captures after 1.5s so score is
+  non-zero; ready plate opaque, equal mode segments, disabled
+  chevrons clearer; game-over stats deduped (time removed,
+  score encodes it), Details labelled; complete has one level
+  label (dots labelled Progress); desktop background full-bleed
+  with soft vignette, no hard seams.
+- P2: strata calmer, star bigger, mascot lines punctuated,
+  motivate band copy at 41 in Levels is correct (threshold 35).
+
+## v2 reviewer round 3 (fresh independent, 6.1/10 FIX FIRST)
+
+Four P0s: gold trim false lines + full-length graze glow;
+modifier badges not telegraphing; bear states unreadable;
+L100 playing apparently no pause + score plate occlusion.
+Dispositions: graze glow shortened to a streak near the ball
+offset inside the trim, particles damped; score plate shrunk
+then replaced by a single-line pill (score + Best inline);
+bear 56px with cream eyes and thicker mouth, bubble only at
+milestones; L100 "no pause" was a capture artifact (frame was
+a death frame, pause hides on game over; capture retimed to
+900ms, before the first corner). Stars enlarged with dark
+outline and a ring on 4-point corner stars; chevron disabled
+state keeps its plate (pale right chevron on ready is correct:
+next level locked); mode labels enlarged; a mangled
+reduced-motion CSS block found and repaired. E2E coyote step
+was flaky headless (50ms dt cap eats the 52ms window before an
+rAF poll sees it); now driven deterministically on the game
+clock via a dev hook, unit tests unchanged.
+
+## v2 reviewer round 4 (fresh independent, 7.0/10 FIX FIRST)
+
+Three P0s remain: gold false lines, score plate occlusion,
+badge telegraphing. Fixes: segment tops start-extended by half
+width (fills the previous corner square) and rails drawn as
+one continuous union-boundary stroke after all tops;
+single-line score pill; ready screen lists up to 3 modifier
+chips on every level, not only at unlock.
+
+## v2 reviewer round 5 (fresh independent, 7.2/10 NO-SHIP)
+
+Two P0s: transverse gold seams; legend swatches not matching
+badges (blue meant two modifiers, rail drawn over badges).
+Analysis: the seam is the near arm's north-west edge
+silhouetted across the far arm behind it in isometric
+projection, geometrically the true edge, but full-gold it
+reads as a transverse bar. Fix: north-west rail dimmed to
+45% alpha / 2.4px, south-east rail stays full gold. Badges
+moved above the rail layer; one unique colour per modifier
+(slick deep blue, wind pale); legend chips rebuilt as dark
+discs with the same glyph and colour as the in-world badge,
+plus the effect rule in words. Rejected with evidence:
+Perfect/Graze word labels (Ganesh explicitly asked for less
+info and no Perfect/Edge labels; feedback stays particles,
+ring, sound and seam flare); chevron enabled/disabled
+indistinguishable (right chevron is disabled because the next
+level is locked in captures). Accepted P1 backlog: desktop
+void, complete-screen dots/icons, game-over flag in void,
+trail stick read, ready top-right crowding at high levels.
+
+## v2 reviewer rounds 6-7 (fresh independent, 7.6 then 8.1/10)
+
+Round 6: seam still full strength (dimming had hit the wrong
+rail). Fix: rail portions lying over a farther segment's top
+(screen-space polygon test, subdivided stroke) dimmed to 22%
+alpha; silhouette stays full gold. Wind rule copy changed to
+"gusts push you sideways" (no arrows are drawn). Round 7
+verified the seam pixel-level (seam RGB 135,115,80 vs edge
+239,196,91), no P0; residual P1 crumbling legend glyph
+illegible. Fix: legend chip uses an inline SVG of the same
+branching crack as the in-world badge. External Gemini/
+ChatGPT review not attempted; independent loop is the
+evidence, real-iPhone feel remains Ganesh's check.

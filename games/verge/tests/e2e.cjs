@@ -48,6 +48,12 @@ function check(name, pass, detail = "") {
     document.querySelector('link[rel="canonical"]').href
       === "https://ganeshks.com/games/verge/"));
 
+  const readyWords = await page.evaluate(() =>
+    document.getElementById("readyPanel").innerText
+      .split(/\s+/).filter(Boolean));
+  check("ready screen is a poster, at most 12 visible words",
+    readyWords.length <= 12, readyWords.join(" "));
+
   // Tap starts; ball moves.
   await page.tap("#stage", { position: { x: 195, y: 300 } });
   await page.waitForFunction(
@@ -59,6 +65,9 @@ function check(name, pass, detail = "") {
   check("tap starts and ball rolls",
     snap.ball.u > ballAtStart.u + 0.5, JSON.stringify(snap.ball));
   check("game counted in save", snap.gamesPlayed === 1);
+  check("score and best visible during play",
+    await page.locator("#scoreWrap").isVisible()
+    && (await page.locator("#bestPlay").textContent()).includes("Best"));
 
   // Turn near the first corner (5 tiles at 2.6 tiles/s is ~1.9s).
   await page.waitForTimeout(1150);
@@ -90,6 +99,8 @@ function check(name, pass, detail = "") {
     { timeout: 5000 });
   check("fall shows game over card",
     await page.locator("#gameOverPanel").isVisible());
+  check("short run hides run trace",
+    !(await page.locator("#runTrace").isVisible()));
   await page.waitForTimeout(800);
   await page.tap("#restartButton", { force: true });
   await page.waitForFunction(
@@ -97,6 +108,15 @@ function check(name, pass, detail = "") {
   snap = await page.evaluate(() => window.__verge.snapshot());
   check("restart starts a fresh run", snap.turns === 0 && snap.score < 30,
     JSON.stringify(snap));
+
+  // Coyote rescue via dev hook, stepped on the game clock in
+  // fixed increments: rAF polling misses the 52ms window when
+  // a slow headless frame eats it whole.
+  const coyote = await page.evaluate(() => window.__verge.coyoteRescue());
+  check("coyote window tips instead of instant death",
+    coyote.tipped, JSON.stringify(coyote));
+  check("coyote rescue tap survives",
+    coyote.phase === "playing", JSON.stringify(coyote));
 
   // Level complete unlocks the next level and persists.
   await page.evaluate(() => window.__verge.forceFinish());
@@ -108,11 +128,15 @@ function check(name, pass, detail = "") {
     snap.unlockedLevel === 2, JSON.stringify(snap));
   check("complete card visible",
     await page.locator("#completePanel").isVisible());
+  check("complete dots filled to current level",
+    await page.evaluate(() =>
+      document.querySelectorAll("#levelDots .dot.is-filled").length === 1));
   await page.reload();
   await page.waitForFunction(() => window.__verge, { timeout: 30000 });
   snap = await page.evaluate(() => window.__verge.snapshot());
   check("unlock and best persist after reload",
     snap.unlockedLevel === 2 && snap.best > 0, JSON.stringify(snap));
+  check("first-run hint seen persists", snap.seenHint === true);
 
   // Challenge link loads the identical seed, beat target and flag.
   await page.goto(
@@ -136,6 +160,21 @@ function check(name, pass, detail = "") {
   check("daily mode loads a date seed",
     snap.mode === "daily" && snap.seed.startsWith("daily-"),
     JSON.stringify(snap));
+
+  // Mascot thresholds via score injection (endless 100/200).
+  await page.goto(`${base}/games/verge/?dev=1`);
+  await page.waitForFunction(() => window.__verge, { timeout: 30000 });
+  await page.tap('[data-mode="endless"]', { force: true });
+  await page.tap("#stage", { position: { x: 195, y: 300 } });
+  await page.evaluate(() => window.__verge.addScore(100));
+  await page.waitForFunction(() =>
+    document.getElementById("mascot").className.includes("is-motivate"));
+  check("mascot motivates at 100", true);
+  await page.evaluate(() => window.__verge.addScore(101));
+  await page.waitForFunction(() =>
+    document.getElementById("mascot").className.includes("is-celebrate"));
+  check("mascot celebrates past 200",
+    await page.locator("#mascotBubble").isVisible());
 
   check("no page errors", errs.length === 0, errs.join("; "));
 

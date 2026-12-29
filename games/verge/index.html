@@ -3,36 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>VERGE. One tap. Ride the edge. | ganeshks.com</title>
-<meta name="description" content="VERGE: a one-tap ridge game. Tap to turn the ember, ride the edge for points, clear 100 seeded levels, and send a friend your exact ridge to beat.">
+<title>VERGE. Tap to turn. Ride the edge. | ganeshks.com</title>
+<meta name="description" content="VERGE: a one-tap ridge game. Tap to turn the ember, collect stars, clear 100 seeded levels, and send a friend your exact ridge to beat.">
 <meta name="theme-color" content="#f6efe3">
-<meta name="verge-build" content="v20261228-1">
-<meta property="og:title" content="VERGE. One tap. Ride the edge.">
+<meta name="verge-build" content="v20261228-2">
+<meta property="og:title" content="VERGE. Tap to turn. Ride the edge.">
 <meta property="og:description" content="Tap to turn. Ride the edge. Do not fall. 100 levels, one thumb.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ganeshks.com/games/verge/">
 <link rel="canonical" href="https://ganeshks.com/games/verge/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6efe3'/%3E%3Cpath d='M8 44 L32 30 L56 44 L56 52 L32 38 L8 52 Z' fill='%232e2a33'/%3E%3Ccircle cx='32' cy='24' r='8' fill='%23f59e0b'/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="./bundle/main-j2dm9-TF.js"></script>
-  <link rel="stylesheet" crossorigin href="./bundle/main-Bor4RWiP.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6efe3'/%3E%3Cpath d='M8 44 L32 30 L56 44 L56 52 L32 38 L8 52 Z' fill='%2337313b'/%3E%3Ccircle cx='32' cy='24' r='8' fill='%23e8930c'/%3E%3C/svg%3E">
+  <script type="module" crossorigin src="./bundle/main-Cnaeoxjf.js"></script>
+  <link rel="stylesheet" crossorigin href="./bundle/main-BWf0zlsA.css">
 </head>
 <body>
 <main id="app">
-  <div id="stage" role="img" aria-label="VERGE game. Tap or press Space to turn the ember along the ridge. Ride the edge for points. Do not fall.">
+  <div id="stage" role="img" aria-label="VERGE game. Tap or press Space to turn the ember along the ridge. Collect stars. Do not fall.">
     <canvas id="gameCanvas"></canvas>
   </div>
 
   <div id="progressTrack" aria-hidden="true"><div id="progressBar"></div></div>
 
   <header class="hud-bar">
-    <a class="brand" id="brand" href="../../">VERGE<small>ganeshks.com</small></a>
-    <div class="hud-actions" id="hudActions">
-      <div class="pill" id="beatPill">Beat 0</div>
-      <div class="pill" id="levelLabel">L1</div>
+    <div class="hud-left" id="hudLeft">
+      <div class="level-label is-hidden" id="levelLabel">LV 1</div>
       <button class="icon-button is-hidden" id="pauseButton" type="button" aria-label="Pause game">
         <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
         <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
       </button>
+    </div>
+    <div class="hud-right">
+      <div class="mascot-wrap" id="mascotWrap" aria-hidden="true">
+        <div class="mascot-bubble is-hidden" id="mascotBubble"></div>
+        <div class="mascot is-encourage" id="mascot">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle class="bear-ear" cx="16" cy="14" r="8"/>
+            <circle class="bear-ear" cx="48" cy="14" r="8"/>
+            <circle class="bear-inner-ear" cx="16" cy="14" r="4"/>
+            <circle class="bear-inner-ear" cx="48" cy="14" r="4"/>
+            <ellipse class="bear-body" cx="32" cy="52" rx="15" ry="11"/>
+            <ellipse class="bear-belly" cx="32" cy="54" rx="8.5" ry="7"/>
+            <ellipse class="bear-arm bear-arm-left" cx="15" cy="48" rx="5" ry="8"/>
+            <ellipse class="bear-arm bear-arm-right" cx="49" cy="48" rx="5" ry="8"/>
+            <circle class="bear-head" cx="32" cy="28" r="19"/>
+            <ellipse class="bear-muzzle" cx="32" cy="36" rx="9.5" ry="7"/>
+            <ellipse class="bear-nose" cx="32" cy="32.5" rx="3.6" ry="2.6"/>
+            <path class="bear-mouth bear-mouth-happy" d="M26 39.5 Q32 44 38 39.5" fill="none" stroke-width="2" stroke-linecap="round"/>
+            <path class="bear-mouth bear-mouth-sad" d="M26 42 Q32 37.5 38 42" fill="none" stroke-width="2" stroke-linecap="round"/>
+            <ellipse class="bear-mouth bear-mouth-open" cx="32" cy="40.5" rx="3.4" ry="2.8"/>
+            <circle class="bear-eye" cx="24" cy="25" r="2.4"/>
+            <circle class="bear-eye" cx="40" cy="25" r="2.4"/>
+          </svg>
+          <span class="confetti c1"></span><span class="confetti c2"></span>
+          <span class="confetti c3"></span><span class="confetti c4"></span>
+          <span class="confetti c5"></span><span class="confetti c6"></span>
+        </div>
+      </div>
       <button class="icon-button" id="muteButton" type="button" aria-label="Mute sound" aria-pressed="false">
         <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path class="wave" d="M15 9.2a4 4 0 0 1 0 5.6M17.4 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg>
         <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="1.9" stroke-linecap="round"/></svg>
@@ -40,46 +66,44 @@
     </div>
   </header>
 
-  <div class="score-wrap" id="scoreWrap" aria-hidden="true">
+  <div class="score-wrap is-hidden" id="scoreWrap" aria-hidden="true">
     <div id="score">0</div>
-    <div class="combo-pill is-hidden" id="comboPill">x2</div>
+    <div class="best-play" id="bestPlay">Best 0</div>
   </div>
-    <p class="visually-hidden" id="liveRegion" aria-live="polite"></p>
+  <div class="modifier-toast is-hidden" id="modifierToast" aria-live="polite"></div>
+  <p class="visually-hidden" id="liveRegion" aria-live="polite"></p>
 
   <section class="panel ready-panel" id="readyPanel" aria-label="VERGE start screen">
-    <h1>VERGE</h1>
-    <p class="tagline">One tap turns the ember. Ride the edge, or fall trying.</p>
-    <div class="how-card" id="howCard">
-      <div class="how-row">
-        <span class="how-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 L12 12 L19 5" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6"/></svg></span>
-        <span><b>Tap to turn</b><small>Early or late sets your line.</small></span>
+    <div class="ready-head">
+      <h1>VERGE</h1>
+      <p class="tagline">Tap to turn. Ride the edge.</p>
+    </div>
+    <p class="hint-line is-hidden" id="hintLine"></p>
+    <div class="ready-controls">
+      <p class="challenge-line is-hidden" id="challengeLine"></p>
+      <div class="modifier-line is-hidden" id="modifierLine"></div>
+      <div class="mode-switch" id="modeSwitch" role="group" aria-label="Game mode">
+        <button type="button" data-mode="levels" aria-pressed="true" aria-label="Levels">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4" fill="none" stroke-width="2.2" stroke-linecap="round"/><path d="M6 4.5c4-2 7 1.6 12-.4v8c-5 2-8-1.6-12 .4z"/></svg><span>Levels</span>
+        </button>
+        <button type="button" data-mode="endless" aria-pressed="false" aria-label="Endless">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 8.5c-2.2 0-4 1.6-4 3.5s1.8 3.5 4 3.5c3.6 0 5.4-7 9-7 2.2 0 4 1.6 4 3.5s-1.8 3.5-4 3.5c-3.6 0-5.4-7-9-7z" fill="none" stroke-width="2.1" stroke-linejoin="round"/></svg><span>Endless</span>
+        </button>
+        <button type="button" data-mode="daily" aria-pressed="false" aria-label="Daily">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke-width="2.1"/><path d="M3.5 9.8h17M8 3v4M16 3v4" fill="none" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="14.8" r="2.1"/></svg><span>Daily</span>
+        </button>
       </div>
-      <div class="how-row">
-        <span class="how-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17 L20 7" fill="none" stroke-width="2.4" stroke-linecap="round"/><path d="M13 5l2 2-2 2-2-2z"/></svg></span>
-        <span><b>Near the edge scores more</b><small>Graze and sparks pay.</small></span>
+      <div class="play-row">
+        <button class="icon-button stepper-button" id="levelDown" type="button" aria-label="Previous level">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="play-button" id="playButton" type="button">Play 1</button>
+        <button class="icon-button stepper-button" id="levelUp" type="button" aria-label="Next level">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
       </div>
+      <p class="best-line" id="bestLine"></p>
     </div>
-
-    <div class="mode-switch" id="modeSwitch" role="group" aria-label="Game mode">
-      <button type="button" data-mode="levels" aria-pressed="true">Levels</button>
-      <button type="button" data-mode="endless" aria-pressed="false">Endless</button>
-      <button type="button" data-mode="daily" aria-pressed="false">Daily</button>
-    </div>
-
-    <div class="level-stepper" id="levelStepper">
-      <button class="icon-button" id="levelDown" type="button" aria-label="Previous level">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <span id="levelValue">Level 1</span>
-      <button class="icon-button" id="levelUp" type="button" aria-label="Next level">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-    </div>
-
-    <p class="challenge-line is-hidden" id="challengeLine"></p>
-    <div class="modifier-line is-hidden" id="modifierLine"></div>
-    <p class="best-line" id="bestLine">Best 0</p>
-    <button class="play-button" id="playButton" type="button">Play Level 1</button>
   </section>
 
   <section class="panel card-panel is-hidden" id="pausedPanel" aria-label="Paused">
@@ -94,29 +118,47 @@
 
   <section class="panel card-panel is-hidden" id="gameOverPanel" aria-label="Game over">
     <p class="feedback" id="finalFeedback">Off the edge</p>
-    <p class="feedback-detail" id="finalDetail"></p>
+    <svg class="run-trace" id="runTrace" viewBox="0 0 260 92" aria-hidden="true"></svg>
     <div class="big-score" id="finalScore">0</div>
-    <p class="stats-line" id="finalStats"></p>
-    <p class="breakdown-line" id="finalBreakdown"></p>
+    <div class="stat-row" id="finalStats"></div>
     <p class="best-badge" id="finalBest">Best 0</p>
-    <div class="button-row">
+    <button class="info-button" id="finalInfoButton" type="button" aria-expanded="false" aria-label="Run details">Details 
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke-width="2"/><circle cx="12" cy="8" r="1.4"/><path d="M12 11v5" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <p class="detail-line is-hidden" id="finalDetail"></p>
+    <div class="button-row button-row-main">
       <button class="primary-button" id="restartButton" type="button">Ride again</button>
-      <button class="ghost-button" id="shareButton" type="button">Share challenge</button>
-      <button class="ghost-button" id="gameOverHomeButton" type="button">Home</button>
+      <button class="share-button" id="shareButton" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7L12 2.5 16.5 7" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12v8h14v-8" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Share
+      </button>
+      <button class="ghost-button icon-only" id="gameOverHomeButton" type="button" aria-label="Home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5M6.5 10v9.5h11V10" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </div>
     <p class="share-feedback" id="shareFeedback" aria-live="polite"></p>
   </section>
 
   <section class="panel card-panel is-hidden" id="completePanel" aria-label="Level complete">
-    <h2 id="completeTitle">Level 1 complete</h2>
+    <div class="complete-numeral" id="completeNumeral">1</div>
+    <h2 id="completeTitle">Level complete</h2>
     <div class="big-score" id="completeScore">0</div>
-    <p class="stats-line" id="completeStats"></p>
-    <p class="breakdown-line" id="completeBreakdown"></p>
+    <div class="stat-row" id="completeStats"></div>
+    <p class="dots-label" id="dotsLabel">Level 1 of 100</p>
+    <div class="level-dots" id="levelDots" aria-hidden="true"></div>
     <p class="best-badge" id="completeUnlock"></p>
-    <div class="button-row">
-      <button class="primary-button" id="nextLevelButton" type="button">Next level</button>
-      <button class="ghost-button" id="completeShareButton" type="button">Share challenge</button>
-      <button class="ghost-button" id="completeHomeButton" type="button">Home</button>
+    <div class="button-row button-row-main">
+      <button class="primary-button" id="nextLevelButton" type="button">
+        <span class="next-chip" id="nextChip" aria-hidden="true"></span>
+        <span id="nextLevelLabel">Next</span>
+      </button>
+      <button class="share-button" id="completeShareButton" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7L12 2.5 16.5 7" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12v8h14v-8" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Share
+      </button>
+      <button class="ghost-button icon-only" id="completeHomeButton" type="button" aria-label="Home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5M6.5 10v9.5h11V10" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </div>
     <p class="share-feedback" id="completeShareFeedback" aria-live="polite"></p>
   </section>

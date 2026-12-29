@@ -22,9 +22,19 @@ export interface VergeDebug {
     best: number;
     unlockedLevel: number;
     gamesPlayed: number;
+    stars: number;
+    speed: number;
+    coyoteProgress: number;
+    seenHint: boolean;
+    seenModifiers: string[];
   };
   forceFinish(): void;
   forceFall(): void;
+  placeAtCorner(offsetTiles: number): void;
+  coyoteRescue(): { tipped: boolean; phase: string };
+  setLane(lane: number): void;
+  tap(): void;
+  addScore(points: number): void;
 }
 
 declare global {
@@ -58,9 +68,19 @@ export function installDebugSurface(app: VergeApp): void {
         best: save.snapshot.best[snapshot.mode],
         unlockedLevel: save.snapshot.unlockedLevel,
         gamesPlayed: save.snapshot.gamesPlayed,
+        stars: snapshot.stars,
+        speed: snapshot.speed,
+        coyoteProgress: snapshot.coyoteProgress,
+        seenHint: save.snapshot.seenHint,
+        seenModifiers: [...save.snapshot.seenModifiers],
       };
     },
     forceFinish: () => game.devForceFinish(),
     forceFall: () => game.devForceFall(),
+    placeAtCorner: (offsetTiles) => game.devPlaceAtCorner(offsetTiles),
+    coyoteRescue: () => game.devCoyoteRescue(),
+    setLane: (lane) => game.devSetLane(lane),
+    tap: () => game.tap(),
+    addScore: (points) => game.devAddStarPoints(points),
   };
 }

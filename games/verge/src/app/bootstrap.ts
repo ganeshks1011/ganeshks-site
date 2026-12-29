@@ -1,4 +1,4 @@
-import { RESTART_GUARD_MS } from "../config";
+import { RESTART_GUARD_MS, mixHex, paletteForLevel } from "../config";
 import {
   dailySeed,
   levelSeed,
@@ -11,7 +11,16 @@ import { attachInput } from "../input";
 import { Renderer } from "../render";
 import { SaveRepository } from "../save";
 import { Synth } from "../audio";
-import { Hud, shareRun } from "../ui";
+import {
+  Hud,
+  mascotStateForLoss,
+  mascotStateForScore,
+  pickMascotLine,
+  shareRun,
+  type BestContext,
+  type MascotState,
+} from "../ui";
+import { modifierDefinition } from "../systems";
 
 // Wiring only: controller, renderer, HUD, input, audio and save
 // meet here. Game rules stay in systems/ and game/.
@@ -52,6 +61,17 @@ function dateKey(date: Date): string {
   return dailySeed(date).replace("daily-", "");
 }
 
+function vibrate(pattern: number): void {
+  if ("vibrate" in navigator) navigator.vibrate(pattern);
+}
+
+const TOAST_COLORS: Record<string, string> = {
+  sparks: "#e8b34b", narrow: "#c05a3a", slick: "#7fb3c8",
+  tempo: "#e8b34b", crumbling: "#a8763e", wind: "#8fb8c9",
+  fork: "#c05a3a", sliding: "#2a9d8f", portal: "#2a9d8f",
+  lantern: "#eec25a",
+};
+
 export function bootstrap(): VergeApp {
   const stage = document.getElementById("stage")!;
   const canvas = document.getElementById(
@@ -67,7 +87,49 @@ export function bootstrap(): VergeApp {
   let mode: Mode = "levels";
   let endedAtMs = 0;
   let resultRecorded = false;
-  let grazeEvents = 0;
+  let paletteLevel = -1;
+  let mascotState: MascotState = "encourage";
+  let mascotLineIndex = Math.floor(Math.random() * 6);
+  let mascotHalfwayShown = false;
+
+  const setMascot = (state: MascotState, speak: boolean): void => {
+    mascotState = state;
+    mascotLineIndex += 1;
+    hud.setMascot(
+      state, speak ? pickMascotLine(state, mascotLineIndex) : undefined);
+  };
+
+  // DOM colours follow the biome palette so dark decades stay
+  // readable; CSS transitions cross-fade them.
+  const applyPaletteVars = (level: number): void => {
+    if (level === paletteLevel) return;
+    paletteLevel = level;
+    const palette = paletteForLevel(level);
+    const root = document.documentElement.style;
+    root.setProperty("--paper", palette.paper);
+    root.setProperty("--ink", palette.ink);
+    root.setProperty("--accent", palette.accent);
+    root.setProperty("--amber", palette.edgeLine);
+    root.setProperty(
+      "--card", mixHex(palette.paper, palette.ink, 0.04));
+    root.setProperty("--hairline", `${palette.ink}2e`);
+    document.querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", palette.paper);
+  };
+
+  const bestContext = (): BestContext => {
+    const snapshot = game.snapshot();
+    if (snapshot.beatScore !== null) {
+      return { label: "Beat", value: snapshot.beatScore };
+    }
+    if (snapshot.mode === "levels") {
+      return {
+        label: "Best",
+        value: save.snapshot.levelBest[String(snapshot.level)] ?? 0,
+      };
+    }
+    return { label: "Best", value: save.snapshot.best[snapshot.mode] };
+  };
 
   const requestFor = (
     nextMode: Mode,
@@ -101,15 +163,16 @@ export function bootstrap(): VergeApp {
     resultRecorded = false;
     game.loadRun(request);
     renderer.resetCamera();
-    hud.showReady(game.snapshot(), save.snapshot, selectedLevel);
+    applyPaletteVars(game.snapshot().difficultyLevel);
+    mascotHalfwayShown = false;
+    setMascot("encourage", false);
+    hud.showReady(
+      game.snapshot(), save.snapshot, selectedLevel, bestContext());
     hud.showShareFeedback("");
   };
 
   const restart = (): void => {
     const current = game.currentRequest;
-    // Challenge and daily restarts ride the identical ridge.
-    // Endless restarts get a fresh seed. Levels are seeded by
-    // level, so a retry is the same ridge to master.
     if (current.beatScore !== null || current.mode !== "endless") {
       load(current);
     } else {
@@ -125,6 +188,7 @@ export function bootstrap(): VergeApp {
   const startRun = (): void => {
     synth.unlock();
     save.recordGameStarted();
+    save.markHintSeen();
     if (mode === "daily") {
       const today = new Date();
       const yesterday = new Date(today);
@@ -132,6 +196,7 @@ export function bootstrap(): VergeApp {
       save.recordDailyPlayed(dateKey(today), dateKey(yesterday));
     }
     game.start();
+    setMascot("encourage", false);
     hud.hidePaused();
     document.getElementById("readyPanel")?.classList.add("is-hidden");
     document.getElementById("gameOverPanel")?.classList.add("is-hidden");
@@ -153,7 +218,9 @@ export function bootstrap(): VergeApp {
       const phase = game.currentPhase;
       if (phase === "playing") {
         game.pause();
+        synth.setRolling(0);
         hud.showPaused(game.snapshot());
+        hud.updateHud(game.snapshot(), bestContext());
       } else if (phase === "paused") {
         game.resume();
         hud.hidePaused();
@@ -193,34 +260,40 @@ export function bootstrap(): VergeApp {
   game.on((event) => {
     const snapshot = game.snapshot();
     if (event.type === "turn") {
-      synth.turn(event.multiplier, event.tier === "perfect");
+      synth.turn(event.tier);
+      renderer.onTurn(event.tier, event.at, event.heading);
       if (event.tier === "perfect") {
-        renderer.burst(event.at, "#f59e0b", 12);
-        renderer.floatText(event.at, "PERFECT", "#c2410c");
+        hud.popScore();
+        vibrate(10);
       }
-    } else if (event.type === "spark") {
-      synth.spark();
-      renderer.burst(event.at, "#14b8a6", 10);
-      renderer.floatText(event.at, `+${event.points}`, "#0f766e");
+    } else if (event.type === "star") {
+      synth.star(event.corner);
+      renderer.burst(event.at, "#f2c14e", event.corner ? 16 : 9);
+      renderer.floatText(
+        event.at, `+${event.points}`,
+        event.corner ? "#b44a24" : "#8a6d1f");
     } else if (event.type === "graze") {
-      renderer.burst(event.at, "#fbbf24", 3);
-      grazeEvents += 1;
-      if (grazeEvents % 6 === 1) {
-        renderer.floatText(event.at, "+Edge", "#b45309");
-      }
+      synth.graze();
+      renderer.grazeSparks(event.at, event.side);
     } else if (event.type === "portal") {
       synth.portal();
-      renderer.burst(event.at, "#14b8a6", 22);
-      renderer.floatText(event.at, "PORTAL", "#0f766e");
+      renderer.burst(event.at, "#2a9d8f", 22);
     } else if (event.type === "levelUp") {
-      renderer.floatText(snapshot.ball, `LEVEL ${event.level}`, "#c2410c");
+      applyPaletteVars(event.level);
     } else if (event.type === "fell") {
+      setMascot(
+        mascotStateForLoss(snapshot.score, snapshot.mode), true);
       synth.fall();
-      renderer.burst(event.at, "#a83c2a", 18);
+      renderer.burst(event.at, "#a8503a", 16);
+      vibrate(35);
       endedAtMs = performance.now();
     } else if (event.type === "finished") {
+      const finishState = mascotStateForScore(
+        snapshot.score, snapshot.mode);
+      setMascot(finishState, finishState !== "encourage");
       synth.finish();
-      renderer.burst(snapshot.ball, "#f59e0b", 30);
+      renderer.onFinish(snapshot.ball);
+      vibrate(20);
       endedAtMs = performance.now();
       recordResult();
     }
@@ -233,21 +306,25 @@ export function bootstrap(): VergeApp {
     if (!result) return;
     resultRecorded = true;
     const finishedLevel = result.finished ? snapshot.level : null;
+    const previousBest = bestContext().value;
     const outcome = save.recordResult(
       snapshot.mode, result.score, result.level, finishedLevel);
+    const newBest = snapshot.beatScore === null
+      && previousBest > 0 && result.score > previousBest;
     if (result.finished) {
       hud.showComplete(result, snapshot.level, outcome.unlocked);
     } else {
       hud.showGameOver(
         result,
-        save.snapshot.best[snapshot.mode],
-        outcome.newBest,
+        bestContext().value,
+        newBest,
         snapshot.beatScore,
         snapshot.mode === "levels"
           ? `Level ${snapshot.level}`
           : snapshot.mode === "daily"
             ? "Daily"
-            : "Endless");
+            : "Endless",
+        snapshot.trace);
     }
   };
 
@@ -260,21 +337,21 @@ export function bootstrap(): VergeApp {
         return;
       }
       if (phase === "playing") {
-        game.tap(nowMs);
+        game.tap();
         return;
       }
       if ((phase === "gameover" || phase === "complete")
         && nowMs - endedAtMs > RESTART_GUARD_MS) {
         restart();
       }
-      // Paused, falling and the restart guard window swallow taps:
-      // a resume tap or death tap must never turn or restart.
     },
     onPauseToggle: () => {
       const phase = game.currentPhase;
       if (phase === "playing") {
         game.pause();
+        synth.setRolling(0);
         hud.showPaused(game.snapshot());
+        hud.updateHud(game.snapshot(), bestContext());
       } else if (phase === "paused") {
         game.resume();
         hud.hidePaused();
@@ -285,19 +362,43 @@ export function bootstrap(): VergeApp {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && game.currentPhase === "playing") {
       game.pause();
+      synth.setRolling(0);
       hud.showPaused(game.snapshot());
+      hud.updateHud(game.snapshot(), bestContext());
     }
   });
   window.addEventListener("blur", () => {
     if (game.currentPhase === "playing") {
       game.pause();
+      synth.setRolling(0);
       hud.showPaused(game.snapshot());
+      hud.updateHud(game.snapshot(), bestContext());
     }
   });
   window.addEventListener("resize", () => renderer.resize());
 
   const challenge = parseChallenge();
   load(challenge ?? requestFor("levels", selectedLevel, false));
+
+  // First-encounter modifier toast: icon colour plus at most
+  // three words, once ever per modifier, persisted in the save.
+  const checkModifierToast = (): void => {
+    const snapshot = game.snapshot();
+    if (snapshot.phase !== "playing") return;
+    for (let i = snapshot.segmentIndex + 1;
+      i <= snapshot.segmentIndex + 2; i += 1) {
+      const segment = snapshot.track.segments[i];
+      if (!segment?.modifier) continue;
+      if (save.snapshot.seenModifiers.includes(segment.modifier)) {
+        continue;
+      }
+      const definition = modifierDefinition(segment.modifier);
+      hud.showToast(
+        definition.label, TOAST_COLORS[segment.modifier] ?? "#e8b34b");
+      save.markModifierSeen(segment.modifier);
+      return;
+    }
+  };
 
   let lastMs = performance.now();
   const frame = (nowMs: number): void => {
@@ -309,8 +410,24 @@ export function bootstrap(): VergeApp {
     if (before === "falling" && snapshot.phase === "gameover") {
       recordResult();
     }
+    checkModifierToast();
+    if (snapshot.phase === "playing") {
+      const nextState = mascotStateForScore(
+        snapshot.score, snapshot.mode);
+      if (nextState !== mascotState
+        && (nextState === "motivate" || nextState === "celebrate")) {
+        setMascot(nextState, true);
+        if (nextState === "celebrate") {
+          renderer.burst(snapshot.ball, "#f2c14e", 24);
+        }
+      } else if (!mascotHalfwayShown && snapshot.progress >= 0.5) {
+        mascotHalfwayShown = true;
+      }
+    }
+    synth.setRolling(
+      snapshot.phase === "playing" ? snapshot.speed : 0);
     renderer.draw(snapshot, dt, nowMs / 1000);
-    hud.updateHud(snapshot);
+    hud.updateHud(snapshot, bestContext());
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

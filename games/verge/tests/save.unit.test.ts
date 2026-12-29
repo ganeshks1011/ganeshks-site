@@ -25,6 +25,7 @@ describe("save validation", () => {
 
   test("out of range values are clamped, unknown fields round-trip", () => {
     const save = validateSave({
+      schemaVersion: 2,
       unlockedLevel: 500,
       best: { levels: -4, endless: 90 },
       futureField: "keep me",
@@ -63,13 +64,48 @@ describe("save repository", () => {
     expect(repo.recordDailyPlayed("2027-01-05", "2027-01-04")).toBe(1);
   });
 
+  test("v1 save migrates: bests reset for the new score scale", () => {
+    const save = validateSave({
+      schemaVersion: 1,
+      best: { levels: 412, endless: 900, daily: 300 },
+      unlockedLevel: 37,
+      highestLevel: 37,
+      muted: true,
+      gamesPlayed: 50,
+    });
+    expect(save.schemaVersion).toBe(2);
+    expect(save.best).toEqual({ levels: 0, endless: 0, daily: 0 });
+    expect(save.levelBest).toEqual({});
+    expect(save.unlockedLevel).toBe(37);
+    expect(save.muted).toBe(true);
+    expect(save.seenHint).toBe(false);
+    expect(save.seenModifiers).toEqual([]);
+  });
+
+  test("seen state validates and drops unknown modifiers", () => {
+    const save = validateSave({
+      schemaVersion: 2,
+      seenHint: true,
+      seenModifiers: ["narrow", "bogus", "narrow", "portal"],
+      levelBest: { "37": 44, "0": 9, "101": 9, x: 3 },
+    });
+    expect(save.seenHint).toBe(true);
+    expect(save.seenModifiers).toEqual(["narrow", "portal"]);
+    expect(save.levelBest).toEqual({ "37": 44 });
+  });
+
   test("state persists through storage", () => {
     const storage = memoryStorage();
     const first = new SaveRepository(storage);
     first.recordGameStarted();
     first.setMuted(true);
+    first.markHintSeen();
+    first.markModifierSeen("narrow");
+    first.markModifierSeen("narrow");
     const second = new SaveRepository(storage);
     expect(second.snapshot.gamesPlayed).toBe(1);
     expect(second.snapshot.muted).toBe(true);
+    expect(second.snapshot.seenHint).toBe(true);
+    expect(second.snapshot.seenModifiers).toEqual(["narrow"]);
   });
 });

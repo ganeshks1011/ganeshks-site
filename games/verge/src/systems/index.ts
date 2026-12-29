@@ -3,3 +3,7 @@ export * from "./modifiers";
 export * from "./track";
 export * from "./physics";
 export * from "./scoring";
+export * from "./speed";
+export * from "./inputTiming";
+export * from "./roll";
+export * from "./path";

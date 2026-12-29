@@ -22,13 +22,13 @@ export interface ModifierDefinition {
 }
 
 export const MODIFIER_REGISTRY: readonly ModifierDefinition[] = [
-  { id: "sparks", unlockLevel: 3, weight: 10, hard: false, label: "Edge sparks", rule: "teal sparks sit near the edge" },
+  { id: "sparks", unlockLevel: 3, weight: 10, hard: false, label: "Star line", rule: "stars are worth a point" },
   { id: "narrow", unlockLevel: 8, weight: 7, hard: true, label: "Narrow spine", rule: "the ridge pinches narrow" },
   { id: "slick", unlockLevel: 15, weight: 6, hard: true, label: "Slick stone", rule: "pale stone drifts after a turn" },
   { id: "tempo", unlockLevel: 22, weight: 6, hard: false, label: "Tempo pads", rule: "chevrons change your speed" },
   { id: "crumbling", unlockLevel: 30, weight: 5, hard: false, label: "Crumbling ridge", rule: "cracked ridge sheds behind you" },
-  { id: "wind", unlockLevel: 40, weight: 5, hard: true, label: "Wind gust", rule: "arrows push you sideways" },
-  { id: "fork", unlockLevel: 50, weight: 5, hard: true, label: "Fork", rule: "wide safe side, narrow spark side" },
+  { id: "wind", unlockLevel: 40, weight: 5, hard: true, label: "Wind gust", rule: "gusts push you sideways" },
+  { id: "fork", unlockLevel: 50, weight: 5, hard: true, label: "Fork", rule: "wide safe side, narrow star side" },
   { id: "sliding", unlockLevel: 60, weight: 4, hard: true, label: "Sliding bridge", rule: "the bridge slides side to side" },
   { id: "portal", unlockLevel: 72, weight: 3, hard: true, label: "Portal pair", rule: "rings jump you ahead" },
   { id: "lantern", unlockLevel: 85, weight: 4, hard: false, label: "Lantern dark", rule: "dark stretch, edges glow" },

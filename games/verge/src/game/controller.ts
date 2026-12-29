@@ -1,8 +1,8 @@
 import {
+  COYOTE_SECONDS,
+  COYOTE_SUPPORT_GRACE_TILES,
   GRAZE_EDGE_TILES,
   MODIFIER,
-  SCORE,
-  TAP_LOCKOUT_MS,
 } from "../config";
 import type {
   Heading,
@@ -14,9 +14,9 @@ import type {
   Vec,
 } from "../core";
 import {
-  applyTurnToCombo,
+  TapBuffer,
+  appendPathPoint,
   cornerOffset,
-  createCombo,
   createTrack,
   difficultyAt,
   earlyLateLabel,
@@ -26,35 +26,33 @@ import {
   headingVector,
   lateralPush,
   otherHeading,
+  rampFactor,
+  scoreForRun,
   segmentPoint,
   slidingOffset,
   speedFactor,
+  startEaseFactor,
   supportAt,
-  turnPoints,
+  surgeFactor,
   turnTier,
-  type Combo,
 } from "../systems";
 import type { GameEvent, GameEventListener } from "./events";
 
 // Runtime state owner. No DOM, canvas, clock or storage here:
 // time arrives as dt, taps arrive as method calls, and everything
 // the outside world needs leaves as typed events or the snapshot.
-
-export interface ScoreBreakdown {
-  distance: number;
-  turns: number;
-  graze: number;
-  sparks: number;
-  bonus: number;
-}
+//
+// Scoring (v2): one second survived is one point, stars add 1,
+// corner stars add 4. Turn tiers are internal feedback only.
 
 export interface RunResult {
   score: number;
-  breakdown: ScoreBreakdown;
   level: number;
   turns: number;
   perfects: number;
-  sparks: number;
+  stars: number;
+  starPoints: number;
+  elapsedSeconds: number;
   fallTurn: number;
   feedback: string;
   finished: boolean;
@@ -73,26 +71,43 @@ export interface GameSnapshot {
   heading: Heading;
   segmentIndex: number;
   score: number;
-  combo: Combo;
   turns: number;
   perfects: number;
-  sparks: number;
+  stars: number;
+  starPoints: number;
+  elapsedSeconds: number;
   progress: number;
   timeSeconds: number;
+  speed: number;
   fallProgress: number;
+  fallSeconds: number;
+  fallAt: Vec | null;
   fallSide: number;
   lean: number;
   grazing: boolean;
+  grazeSide: number;
+  edgeDistance: number;
+  // 0 when supported; 0..1 while tipping in the coyote span.
+  coyoteProgress: number;
+  // Travelled contact path for the scorch seam (capped), Perfect
+  // turn points for seam knots, and the full-run trace for the
+  // game-over mini map.
+  path: Vec[];
+  knots: Vec[];
+  trace: Vec[];
   result: RunResult | null;
 }
 
 const SUBSTEP_TILES = 0.02;
-const FALL_SECONDS = 0.55;
+const FALL_SECONDS = 0.45;
 const GRAZE_EVENT_INTERVAL_SECONDS = 0.18;
+const TRACE_SPACING_TILES = 0.45;
+const TRACE_MAX_POINTS = 900;
 
 export class GameController {
   private listeners = new Set<GameEventListener>();
   private extendTrack: (count: number) => void = () => undefined;
+  private tapBuffer = new TapBuffer();
 
   private request: RunRequest = {
     mode: "levels", level: 1, seed: "level-1",
@@ -103,25 +118,35 @@ export class GameController {
   private ball: Vec = { u: 0, v: 0 };
   private heading: Heading = "u";
   private segmentIndex = 0;
-  private score = 0;
-  private breakdown: ScoreBreakdown = {
-    distance: 0, turns: 0, graze: 0, sparks: 0, bonus: 0,
-  };
-  private combo: Combo = createCombo();
+  private starPoints = 0;
+  private starsCollected = 0;
   private turns = 0;
   private perfects = 0;
-  private sparksCollected = 0;
   private timeSeconds = 0;
-  private lastTapMs = -Infinity;
   private lastTurnOffsetTiles = 0;
   private lastTurnAtSeconds = -Infinity;
+  private lastTurnTier: TurnTier | null = null;
+  private tempoFactor = 1;
   private drift: Vec = { u: 0, v: 0 };
   private previousSlidingOffset = 0;
   private grazeEventCooldown = 0;
   private fallProgress = 0;
+  private fallSeconds = 0;
+  private fallAt: Vec | null = null;
+  private fallSpeed = 0;
   private fallSide = 1;
   private lean = 0;
   private grazing = false;
+  private grazeSide = 1;
+  private edgeDistance = 1;
+  private coyoteActive = false;
+  private coyoteStartedAt = 0;
+  private coyoteCornerIndex = -1;
+  private coyoteUsedCornerIndex = -1;
+  private path: Vec[] = [];
+  private knots: Vec[] = [];
+  private trace: Vec[] = [];
+  private traceSpacing = TRACE_SPACING_TILES;
   private result: RunResult | null = null;
   private announcedLevel = 1;
 
@@ -147,22 +172,31 @@ export class GameController {
     this.ball = { u: 0, v: 0 };
     this.heading = "u";
     this.segmentIndex = 0;
-    this.score = 0;
-    this.breakdown = {
-      distance: 0, turns: 0, graze: 0, sparks: 0, bonus: 0,
-    };
-    this.combo = createCombo();
+    this.starPoints = 0;
+    this.starsCollected = 0;
     this.turns = 0;
     this.perfects = 0;
-    this.sparksCollected = 0;
     this.timeSeconds = 0;
-    this.lastTapMs = -Infinity;
     this.lastTurnOffsetTiles = 0;
     this.lastTurnAtSeconds = -Infinity;
+    this.lastTurnTier = null;
+    this.tempoFactor = 1;
+    this.tapBuffer.reset();
     this.drift = { u: 0, v: 0 };
     this.previousSlidingOffset = 0;
     this.fallProgress = 0;
+    this.fallSeconds = 0;
+    this.fallAt = null;
     this.lean = 0;
+    this.grazing = false;
+    this.edgeDistance = 1;
+    this.coyoteActive = false;
+    this.coyoteCornerIndex = -1;
+    this.coyoteUsedCornerIndex = -1;
+    this.path = [{ ...this.ball }];
+    this.knots = [];
+    this.trace = [{ ...this.ball }];
+    this.traceSpacing = TRACE_SPACING_TILES;
     this.result = null;
     this.announcedLevel = this.difficultyLevel();
   }
@@ -180,9 +214,14 @@ export class GameController {
     return endlessLevelAtTurns(this.turns);
   }
 
+  private get score(): number {
+    return scoreForRun(this.timeSeconds, this.starPoints);
+  }
+
   start(): void {
     if (this.phase !== "ready") return;
     this.phase = "playing";
+    this.tapBuffer.noteStart(0);
     this.emit({ type: "started" });
   }
 
@@ -194,19 +233,22 @@ export class GameController {
     if (this.phase === "paused") this.phase = "playing";
   }
 
-  // One tap. In ready it starts; in play it turns; the caller owns
-  // pause, restart guard and button routing so a resume tap or a
-  // death tap can never turn the ball by accident.
-  tap(nowMs: number): void {
+  // One tap, judged on the game clock. In ready it starts; in
+  // play it turns (or buffers inside the lockout); during the
+  // coyote window it is the rescue turn. The caller owns pause,
+  // restart guard and button routing.
+  tap(): void {
     if (this.phase === "ready") {
       this.start();
-      this.lastTapMs = nowMs;
       return;
     }
     if (this.phase !== "playing") return;
-    if (nowMs - this.lastTapMs < TAP_LOCKOUT_MS) return;
-    this.lastTapMs = nowMs;
-    this.turn();
+    if (this.coyoteActive) {
+      this.coyoteTurn();
+      return;
+    }
+    const outcome = this.tapBuffer.tap(this.timeSeconds * 1000);
+    if (outcome === "turn") this.turn();
   }
 
   private currentSegment(): Segment {
@@ -232,20 +274,20 @@ export class GameController {
     return best;
   }
 
-  private turn(): void {
+  private turn(forcedTier?: TurnTier): void {
     const segment = this.cornerSegment();
     const offset = cornerOffset(segment, this.ball);
-    const tier: TurnTier = turnTier(offset);
+    const tier: TurnTier = forcedTier ?? turnTier(offset);
     const oldHeading = this.heading;
     this.heading = otherHeading(this.heading);
     this.turns += 1;
     this.lastTurnOffsetTiles = offset;
     this.lastTurnAtSeconds = this.timeSeconds;
-    if (tier === "perfect") this.perfects += 1;
-    this.combo = applyTurnToCombo(this.combo, tier);
-    const turnScore = turnPoints(tier) * this.combo.multiplier;
-    this.score += turnScore;
-    this.breakdown.turns += turnScore;
+    this.lastTurnTier = tier;
+    if (tier === "perfect") {
+      this.perfects += 1;
+      this.knots.push({ ...this.ball });
+    }
     this.lean = this.heading === "u" ? 1 : -1;
 
     // Slick stone: momentum carries the ball along its old heading
@@ -264,22 +306,53 @@ export class GameController {
       this.emit({ type: "levelUp", level });
     }
     this.emit({
-      type: "turn",
-      tier,
-      multiplier: this.combo.multiplier,
-      at: { ...this.ball },
+      type: "turn", tier, at: { ...this.ball }, heading: this.heading,
     });
+  }
+
+  // Rescue turn inside the coyote window: always Edge quality,
+  // and it only saves the run if the new heading is supported
+  // within grace + 0.04 tile at the tap position.
+  private coyoteTurn(): void {
+    this.coyoteUsedCornerIndex = this.coyoteCornerIndex;
+    this.coyoteActive = false;
+    this.tapBuffer.noteStart(this.timeSeconds * 1000);
+    this.turn("edge");
+    const support = supportAt(
+      this.track, this.ball, this.timeSeconds, this.segmentIndex,
+      COYOTE_SUPPORT_GRACE_TILES);
+    if (support.supported && support.segment !== null) {
+      this.segmentIndex = support.segment.index;
+      ensureSegmentsAhead(
+        this.track, this.extendTrack, this.segmentIndex);
+    } else {
+      this.fall(this.cornerSegment(), this.currentSpeed());
+    }
   }
 
   update(dtSeconds: number): void {
     if (this.phase === "falling") {
-      this.fallProgress = Math.min(
-        1, this.fallProgress + dtSeconds / FALL_SECONDS);
-      if (this.fallProgress >= 1) this.phase = "gameover";
+      this.fallSeconds += dtSeconds;
+      // Horizontal velocity is retained while tipping and falling;
+      // the renderer adds gravity on screen.
+      const dir = headingVector(this.heading);
+      this.ball.u += dir.u * this.fallSpeed * dtSeconds;
+      this.ball.v += dir.v * this.fallSpeed * dtSeconds;
+      this.fallProgress = Math.min(1, this.fallSeconds / FALL_SECONDS);
+      if (this.fallSeconds >= FALL_SECONDS) this.phase = "gameover";
       return;
     }
     if (this.phase !== "playing") return;
 
+    if (this.tapBuffer.poll(this.timeSeconds * 1000)) {
+      if (this.coyoteActive) this.coyoteTurn();
+      else this.turn();
+      if (this.phase !== "playing") return;
+    }
+    this.tempoFactor = rampFactor(
+      this.tempoFactor,
+      speedFactor(this.currentSegment()),
+      dtSeconds);
     const speed = this.currentSpeed();
     const steps = Math.max(
       1, Math.ceil((speed * dtSeconds) / SUBSTEP_TILES));
@@ -293,7 +366,10 @@ export class GameController {
   private currentSpeed(): number {
     const difficulty = difficultyAt(this.difficultyLevel());
     return difficulty.speedTilesPerSecond
-      * speedFactor(this.currentSegment());
+      * this.tempoFactor
+      * startEaseFactor(this.timeSeconds)
+      * surgeFactor(
+        this.lastTurnTier, this.timeSeconds - this.lastTurnAtSeconds);
   }
 
   private step(dt: number): void {
@@ -304,9 +380,6 @@ export class GameController {
 
     this.ball.u += dir.u * speed * dt;
     this.ball.v += dir.v * speed * dt;
-    const distanceScore = speed * dt * SCORE.distancePerTile;
-    this.score += distanceScore;
-    this.breakdown.distance += distanceScore;
 
     // Slick drift decays exponentially; total drift is fixed.
     this.ball.u += this.drift.u * dt;
@@ -333,37 +406,75 @@ export class GameController {
       this.previousSlidingOffset = 0;
     }
 
+    appendPathPoint(this.path, this.ball);
+    this.recordTrace();
+
     const support = supportAt(
       this.track, this.ball, this.timeSeconds, this.segmentIndex);
     if (!support.supported || support.segment === null) {
-      this.fall(this.cornerSegment(), speed);
+      this.handleUnsupported(speed);
       return;
     }
+    // Support regained on its own (a sliding bridge came back):
+    // the coyote window closes unused.
+    this.coyoteActive = false;
+    this.edgeDistance = support.edgeDistance;
     if (support.segment.index !== this.segmentIndex) {
       this.segmentIndex = support.segment.index;
       ensureSegmentsAhead(this.track, this.extendTrack, this.segmentIndex);
     }
 
-    this.collectSparks(support.segment);
+    this.collectStars(support.segment);
     this.checkPortal(support.segment, support.along, support.lane);
     if (this.phase !== "playing") return;
-    this.checkGraze(support.edgeDistance, dt);
+    this.checkGraze(support.edgeDistance, support.lane, dt);
     this.checkFinish(support.segment, support.along);
   }
 
-  private collectSparks(segment: Segment): void {
-    for (const spark of segment.sparks) {
-      if (spark.taken) continue;
-      const at = segmentPoint(segment, spark.along, spark.lane);
+  private recordTrace(): void {
+    const added = appendPathPoint(
+      this.trace, this.ball, this.traceSpacing, TRACE_MAX_POINTS + 1);
+    if (added && this.trace.length > TRACE_MAX_POINTS) {
+      // Very long endless run: downsample so the mini trace keeps
+      // the whole run shape instead of only the tail.
+      this.trace = this.trace.filter((_, index) => index % 2 === 0);
+      this.traceSpacing *= 2;
+    }
+  }
+
+  private handleUnsupported(speed: number): void {
+    this.grazing = false;
+    this.edgeDistance = -1;
+    if (!this.coyoteActive) {
+      const corner = this.cornerSegment();
+      if (this.coyoteUsedCornerIndex !== corner.index) {
+        this.coyoteActive = true;
+        this.coyoteStartedAt = this.timeSeconds;
+        this.coyoteCornerIndex = corner.index;
+        return;
+      }
+      this.fall(corner, speed);
+      return;
+    }
+    if (this.timeSeconds - this.coyoteStartedAt >= COYOTE_SECONDS) {
+      this.coyoteActive = false;
+      this.fall(this.cornerSegment(), speed);
+    }
+  }
+
+  private collectStars(segment: Segment): void {
+    for (const star of segment.sparks) {
+      if (star.taken) continue;
+      const at = segmentPoint(segment, star.along, star.lane);
       const distance = Math.hypot(
         at.u - this.ball.u, at.v - this.ball.v);
-      if (distance <= MODIFIER.sparkCollectRadiusTiles) {
-        spark.taken = true;
-        this.sparksCollected += 1;
-        const points = SCORE.spark * this.combo.multiplier;
-        this.score += points;
-        this.breakdown.sparks += points;
-        this.emit({ type: "spark", at, points });
+      if (distance <= MODIFIER.starCollectRadiusTiles) {
+        star.taken = true;
+        this.starsCollected += 1;
+        this.starPoints += star.value;
+        this.emit({
+          type: "star", at, points: star.value, corner: star.corner,
+        });
       }
     }
   }
@@ -382,24 +493,23 @@ export class GameController {
     this.heading = exit.heading;
     this.segmentIndex = exit.index;
     this.drift = { u: 0, v: 0 };
-    const portalScore = SCORE.portalBonus * this.combo.multiplier;
-    this.score += portalScore;
-    this.breakdown.bonus += portalScore;
+    // The seam must not streak across the jump.
+    this.path = [{ ...this.ball }];
     ensureSegmentsAhead(this.track, this.extendTrack, this.segmentIndex);
     this.emit({ type: "portal", at: { ...this.ball } });
   }
 
-  private checkGraze(edgeDistance: number, dt: number): void {
+  private checkGraze(edgeDistance: number, lane: number, dt: number): void {
     this.grazeEventCooldown -= dt;
     this.grazing = edgeDistance >= 0
       && edgeDistance <= GRAZE_EDGE_TILES;
     if (!this.grazing) return;
-    const grazeScore = SCORE.grazePerSecond * this.combo.multiplier * dt;
-    this.score += grazeScore;
-    this.breakdown.graze += grazeScore;
+    this.grazeSide = lane >= 0 ? 1 : -1;
     if (this.grazeEventCooldown <= 0) {
       this.grazeEventCooldown = GRAZE_EVENT_INTERVAL_SECONDS;
-      this.emit({ type: "graze", at: { ...this.ball } });
+      this.emit({
+        type: "graze", at: { ...this.ball }, side: this.grazeSide,
+      });
     }
   }
 
@@ -407,10 +517,6 @@ export class GameController {
     if (this.request.mode !== "levels") return;
     if (segment.index !== this.track.finishSegmentIndex) return;
     if (along < this.track.finishAlong) return;
-    const finishScore = SCORE.finishBonusBase
-      + SCORE.finishBonusPerLevel * this.request.level;
-    this.score += finishScore;
-    this.breakdown.bonus += finishScore;
     this.phase = "complete";
     this.result = this.buildResult(true, "Ridge complete");
     this.emit({ type: "finished" });
@@ -421,6 +527,9 @@ export class GameController {
     this.fallSide = frame.lane >= 0 ? 1 : -1;
     this.phase = "falling";
     this.fallProgress = 0;
+    this.fallSeconds = 0;
+    this.fallAt = { ...this.ball };
+    this.fallSpeed = speed;
 
     const sinceTurn = this.timeSeconds - this.lastTurnAtSeconds;
     let feedback: string;
@@ -440,18 +549,13 @@ export class GameController {
 
   private buildResult(finished: boolean, feedback: string): RunResult {
     return {
-      score: Math.floor(this.score),
-      breakdown: {
-        distance: Math.floor(this.breakdown.distance),
-        turns: Math.floor(this.breakdown.turns),
-        graze: Math.floor(this.breakdown.graze),
-        sparks: Math.floor(this.breakdown.sparks),
-        bonus: Math.floor(this.breakdown.bonus),
-      },
+      score: this.score,
       level: this.difficultyLevel(),
       turns: this.turns,
       perfects: this.perfects,
-      sparks: this.sparksCollected,
+      stars: this.starsCollected,
+      starPoints: this.starPoints,
+      elapsedSeconds: this.timeSeconds,
       fallTurn: this.turns,
       feedback,
       finished,
@@ -474,17 +578,30 @@ export class GameController {
       ball: { ...this.ball },
       heading: this.heading,
       segmentIndex: this.segmentIndex,
-      score: Math.floor(this.score),
-      combo: { ...this.combo },
+      score: this.score,
       turns: this.turns,
       perfects: this.perfects,
-      sparks: this.sparksCollected,
+      stars: this.starsCollected,
+      starPoints: this.starPoints,
+      elapsedSeconds: this.timeSeconds,
       progress,
       timeSeconds: this.timeSeconds,
+      speed: this.phase === "playing" ? this.currentSpeed() : 0,
       fallProgress: this.fallProgress,
+      fallSeconds: this.fallSeconds,
+      fallAt: this.fallAt ? { ...this.fallAt } : null,
       fallSide: this.fallSide,
       lean: this.lean,
       grazing: this.grazing,
+      grazeSide: this.grazeSide,
+      edgeDistance: this.edgeDistance,
+      coyoteProgress: this.coyoteActive
+        ? Math.min(
+          1, (this.timeSeconds - this.coyoteStartedAt) / COYOTE_SECONDS)
+        : 0,
+      path: this.path,
+      knots: this.knots,
+      trace: this.trace,
       result: this.result,
     };
   }
@@ -502,6 +619,45 @@ export class GameController {
   devForceFall(): void {
     if (this.phase === "ready") this.start();
     this.ball = { u: this.ball.u + 3, v: this.ball.v + 3 };
+  }
+
+  devPlaceAtCorner(offsetTiles: number): void {
+    if (this.phase === "ready") this.start();
+    const segment = this.cornerSegment();
+    const frame = framePosition(segment, this.ball);
+    this.ball = segmentPoint(
+      segment, segment.length + offsetTiles, frame.lane);
+    this.segmentIndex = segment.index;
+  }
+
+  // Deterministic coyote scene for e2e: place past the corner,
+  // step the game clock in fixed increments until the tip
+  // starts, then rescue-tap. Driving this from rAF polls is
+  // flaky headless, where one slow frame (dt capped at 50ms)
+  // can eat the whole 52ms window before a poll observes it.
+  devCoyoteRescue(): { tipped: boolean; phase: Phase } {
+    this.devPlaceAtCorner(0.63);
+    const stepSeconds = 1 / 240;
+    for (let step = 0; step < 480; step += 1) {
+      this.update(stepSeconds);
+      if (this.coyoteActive) {
+        this.tap();
+        return { tipped: true, phase: this.phase };
+      }
+      if (this.phase !== "playing") break;
+    }
+    return { tipped: false, phase: this.phase };
+  }
+
+  devAddStarPoints(points: number): void {
+    this.starPoints += points;
+  }
+
+  devSetLane(lane: number): void {
+    if (this.phase === "ready") this.start();
+    const segment = this.currentSegment();
+    const frame = framePosition(segment, this.ball);
+    this.ball = segmentPoint(segment, frame.along, lane);
   }
 }
 

@@ -63,8 +63,9 @@ export function endlessLevelAtTurns(turns: number): number {
 }
 
 // Fairness floor: time between two turns on the shortest segment
-// at this level. Level 100 must stay at or above 370ms; turns are
-// anticipated from the visible ridge, never reacted to blind.
+// at this level. v2 challenge comes from bends, not speed, so
+// level 100 stays at or above 500ms; turns are anticipated from
+// the visible ridge, never reacted to blind.
 export function shortestTurnIntervalMs(level: number): number {
   const difficulty = difficultyAt(level);
   return (difficulty.segmentMinTiles / difficulty.speedTilesPerSecond) * 1000;

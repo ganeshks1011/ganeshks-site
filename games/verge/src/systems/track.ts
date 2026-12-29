@@ -63,6 +63,7 @@ export function segmentPoint(
 
 interface GeneratorState {
   rng: Rng;
+  seed: string;
   mode: Mode;
   level: number;
   segments: Segment[];
@@ -123,38 +124,73 @@ function variantFor(rng: Rng, modifier: ModifierId | null): number {
   }
 }
 
-function sparkLine(
+function star(
+  segmentIndex: number,
+  along: number,
+  lane: number,
+  value: 1 | 4,
+  corner: boolean,
+): Spark {
+  return {
+    id: nextSparkId++, segmentIndex, along, lane,
+    taken: false, value, corner,
+  };
+}
+
+function starLine(
   segmentIndex: number,
   centreAlong: number,
   lane: number,
   count: number,
 ): Spark[] {
-  const sparks: Spark[] = [];
+  const stars: Spark[] = [];
   for (let i = 0; i < count; i += 1) {
-    sparks.push({
-      id: nextSparkId++,
+    stars.push(star(
       segmentIndex,
-      along: centreAlong + (i - (count - 1) / 2) * 0.55,
-      lane,
-      taken: false,
-    });
+      centreAlong + (i - (count - 1) / 2) * 0.55,
+      lane, 1, false));
   }
-  return sparks;
+  return stars;
 }
 
-function decorateSparks(segment: Segment): void {
+// Stars use a separate RNG stream keyed by seed and segment, so
+// v1 ridge shapes (lengths, modifiers) and challenge seeds are
+// unchanged; only the collectibles are new. Regular stars sit on
+// a sane reachable lane; corner stars sit at the segment apex on
+// the centreline, so the precise previous turn collects them.
+function decorateStars(segment: Segment, seed: string): void {
   const half = segment.width / 2;
+  const rng = createRng(`stars:${seed}:${segment.index}`);
+  const stars: Spark[] = [];
   if (segment.modifier === "sparks") {
-    const lane = Math.sign(segment.variant || 1) * (half - 0.16);
-    segment.sparks = sparkLine(
-      segment.index, segment.length / 2, lane, 3);
-  } else if (segment.modifier === "fork") {
+    const lane = Math.sign(segment.variant || 1) * (half - 0.3);
+    stars.push(...starLine(
+      segment.index, segment.length / 2, lane, 3));
+  } else if (segment.modifier === "fork" && segment.length >= 3) {
+    // Branch stars only where the fork has opened enough for the
+    // branch to exist under them.
     const side = Math.sign(segment.variant || 1);
-    segment.sparks = sparkLine(
-      segment.index, segment.length / 2, side * (half + 0.2), 4);
+    stars.push(...starLine(
+      segment.index, segment.length * 0.55, side * (half + 0.12), 3));
   } else if (segment.portalExit) {
-    segment.sparks = sparkLine(segment.index, 1.4, 0, 3);
+    stars.push(...starLine(segment.index, 1.4, 0, 3));
+  } else if (segment.index >= 2 && segment.modifier !== "fork"
+    && rng() < 0.42) {
+    const lane = segment.modifier === "sliding"
+      ? 0
+      : (rng() < 0.5 ? -1 : 1) * 0.16;
+    stars.push(star(
+      segment.index,
+      segment.length * (0.35 + rng() * 0.3),
+      lane, 1, false));
   }
+  if (segment.index >= 3 && segment.length >= 2.2
+    && segment.modifier !== "fork" && segment.modifier !== "portal"
+    && rng() < 0.3) {
+    stars.push(star(
+      segment.index, segment.length - 0.06, 0, 4, true));
+  }
+  segment.sparks = stars;
 }
 
 function appendSegment(state: GeneratorState): Segment {
@@ -203,7 +239,7 @@ function appendSegment(state: GeneratorState): Segment {
     portalExit,
     sparks: [],
   };
-  decorateSparks(segment);
+  decorateStars(segment, state.seed);
   state.segments.push(segment);
   return segment;
 }
@@ -215,6 +251,7 @@ export function createTrack(
 ): { track: Track; extend: (count: number) => void } {
   const state: GeneratorState = {
     rng: createRng(`${mode}:${level}:${seed}`),
+    seed,
     mode,
     level,
     segments: [],

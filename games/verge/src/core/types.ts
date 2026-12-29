@@ -30,12 +30,18 @@ export type ModifierId =
   | "portal"
   | "lantern";
 
+// A star on the ribbon. Regular stars are worth 1 and sit on a
+// sane reachable lane; corner stars are worth 4 and sit at a
+// segment apex, rewarding the precise line. (The type keeps its
+// v1 name; the collectible changed, the contract did not.)
 export interface Spark {
   id: number;
   segmentIndex: number;
   along: number;
   lane: number;
   taken: boolean;
+  value: 1 | 4;
+  corner: boolean;
 }
 
 export interface Segment {
