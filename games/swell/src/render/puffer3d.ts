@@ -89,10 +89,10 @@ export class Puffer3D {
     this.group.add(this.spines);
 
     const finMat = new THREE.MeshStandardMaterial({
-      color: 0xe8b45e, roughness: 0.6, side: THREE.DoubleSide,
-      transparent: true, opacity: 0.88,
+      color: 0xd9973e, roughness: 0.6, side: THREE.DoubleSide,
+      transparent: true, opacity: 0.95,
     });
-    this.tail = new THREE.Mesh(finGeometry(0.62, 0.5), finMat);
+    this.tail = new THREE.Mesh(finGeometry(0.74, 0.6), finMat);
     this.tail.castShadow = true;
     this.group.add(this.tail);
     this.pectoral = new THREE.Mesh(finGeometry(0.5, 0.3), finMat);
@@ -104,11 +104,11 @@ export class Puffer3D {
     this.eye = new THREE.Group();
     const eyeWhite = new THREE.Mesh(
       new THREE.SphereGeometry(0.21, 20, 14),
-      new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.3 }),
+      new THREE.MeshStandardMaterial({ color: 0xb08d58, roughness: 0.3 }),
     );
     eyeWhite.scale.set(1, 1, 0.5);
     const iris = new THREE.Mesh(
-      new THREE.SphereGeometry(0.155, 20, 14),
+      new THREE.SphereGeometry(0.17, 20, 14),
       new THREE.MeshStandardMaterial({ color: 0x6a4514, roughness: 0.3 }),
     );
     iris.scale.set(1, 1, 0.5);

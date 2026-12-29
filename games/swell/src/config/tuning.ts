@@ -2,7 +2,7 @@
 // file only. Values are the original single-file game's,
 // preserved exactly by the 2026-12-28 refactor (including the
 // Dec 23 retune: gentle first gates, mastery ramp later).
-export const BUILD_TAG = "s20261228-13";
+export const BUILD_TAG = "s20261228-14";
 
 export const TUNING = {
   // Orb size (radius in px at scale 1)

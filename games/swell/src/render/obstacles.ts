@@ -67,7 +67,7 @@ export class Obstacles {
 
   private buildPearl(): THREE.Group {
     const group = new THREE.Group();
-    const pearl = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 18), this.materials.pearl);
+    const pearl = new THREE.Mesh(new THREE.SphereGeometry(11, 24, 18), this.materials.pearl);
     pearl.position.y = 0;
     pearl.castShadow = true;
     group.add(pearl);

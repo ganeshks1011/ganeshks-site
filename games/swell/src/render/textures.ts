@@ -158,9 +158,9 @@ export function skinTexture(): THREE.CanvasTexture {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, w, h);
   const rand = seededRandom(103);
-  for (let i = 0; i < 340; i++) {
+  for (let i = 0; i < 950; i++) {
     const y = Math.pow(rand(), 1.5) * h * 0.72;
-    const r = 3 + rand() * 9;
+    const r = 1.4 + rand() * 4.2;
     ctx.fillStyle = "rgba(52, 36, 18, 0.78)";
     ctx.beginPath();
     ctx.ellipse(rand() * w, y, r, r * 0.8, rand() * 3, 0, Math.PI * 2);
@@ -314,7 +314,7 @@ export function reefBackdropTexture(
   for (let i = 0; i < 18; i++) {
     const x = rand() * W;
     const w = 110 + rand() * 220;
-    const h = 50 + rand() * 140;
+    const h = 26 + rand() * 66;
     wrap((cx) => {
       ctx.beginPath();
       ctx.moveTo(cx - w / 2, H);

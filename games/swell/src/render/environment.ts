@@ -170,7 +170,7 @@ export class Environment {
 
     // Painted backdrop panoramas: far + mid silhouette layers,
     // two draw calls for all the distant reef depth.
-    const farTex = reefBackdropTexture(7, "#4a9ab5", 0.27);
+    const farTex = reefBackdropTexture(7, "#4a9ab5", 0.2);
     farTex.repeat.set(2, 1);
     this.backdropFar = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
@@ -237,7 +237,34 @@ export class Environment {
     // Camera-facing pale sand band: the photo's lit bottom third.
     this.sandBand = new THREE.Mesh(
       new THREE.PlaneGeometry(2600, 190),
-      new THREE.MeshLambertMaterial({ map: materials.sand.map, color: 0xf2e2b8 }),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: { uMap: { value: materials.sand.map }, uScroll: { value: 0 } },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }`,
+        fragmentShader: `
+          uniform sampler2D uMap;
+          uniform float uScroll;
+          varying vec2 vUv;
+          float hash21(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+          }
+          void main() {
+            vec3 sand = texture2D(uMap, vUv * vec2(9.0, 1.4)
+              + vec2(uScroll * 0.0016, 0.0)).rgb;
+            vec3 pale = mix(sand, vec3(0.93, 0.94, 0.86), 0.55);
+            float n = sin(vUv.x * 140.0 + uScroll * 0.02) * 0.5
+              + sin(vUv.x * 47.0 - uScroll * 0.008) * 0.5;
+            float edge = 0.88 + n * 0.045;
+            float alpha = smoothstep(1.0, edge, vUv.y);
+            gl_FragColor = vec4(pale, alpha);
+          }`,
+      }),
     );
     this.sandBand.position.set(0, 62, -120);
     this.group.add(this.sandBand);
@@ -254,6 +281,7 @@ export class Environment {
         new THREE.PlaneGeometry(272, 238),
         new THREE.MeshBasicMaterial({
           map: foregroundCoralTexture(31 + i * 17),
+          color: 0xb8a894,
           transparent: true, depthWrite: false, fog: false,
         }),
       );
@@ -368,7 +396,7 @@ export class Environment {
       rockGeometry(99, 1), stoneMat, 90,
     );
     const ceilingMat = new THREE.MeshLambertMaterial({
-      map: this.materials.rock.map, color: 0x6a5138, flatShading: true,
+      map: this.materials.rock.map, color: 0x9a7a50, flatShading: true,
     });
     this.teethTop = new THREE.InstancedMesh(rockGeometry(55, 1), ceilingMat, 90);
     this.group.add(this.teethBottom, this.teethTop);
@@ -474,39 +502,6 @@ export class Environment {
     }
     chunk.group.add(kelp);
 
-    // Tall translucent reef silhouettes: depth in upper water.
-    const silhouette = new THREE.MeshBasicMaterial({
-      color: 0x14506b, transparent: true, opacity: 0.3, fog: true,
-    });
-    for (let i = 0; i < 2; i++) {
-      const column = new THREE.Mesh(rockGeometry(index * 61 + i * 19, 1), silhouette);
-      const colH = this.height * (0.26 + rand() * 0.22);
-      column.scale.set(36 + rand() * 26, colH / 2, 30);
-      const fromCeiling = rand() > 0.45;
-      column.position.set(
-        rand() * CHUNK_LENGTH,
-        fromCeiling ? this.height - colH / 2 + 24 : colH / 2 - 16,
-        -345 - rand() * 40,
-      );
-      chunk.group.add(column);
-    }
-    // Distant reef spires rising into the upper water.
-    for (let i = 0; i < 2; i++) {
-      const spire = new THREE.Mesh(rockGeometry(index * 83 + i * 29, 1), silhouette);
-      const spireH = this.height * (0.32 + rand() * 0.22);
-      spire.scale.set(20 + rand() * 34, spireH / 2, 28);
-      spire.position.set(rand() * CHUNK_LENGTH, spireH / 2 - 14, -335 - rand() * 40);
-      spire.rotation.z = (rand() - 0.5) * 0.22;
-      spire.rotation.y = rand() * 6.28;
-      chunk.group.add(spire);
-    }
-    // Shipwreck sections roughly every fourth chunk.
-    if (hash(index * 3 + 17) > 0.86) {
-      const wreck = shipwreck(m, rand);
-      wreck.position.set(CHUNK_LENGTH * (0.25 + rand() * 0.4), -16, -205);
-      wreck.scale.setScalar(1.15 + rand() * 0.5);
-      chunk.group.add(wreck);
-    }
     // Cave arch silhouette occasionally.
     if (hash(index * 5 + 29) > 0.78) {
       const arch = new THREE.Mesh(
@@ -559,6 +554,7 @@ export class Environment {
     this.caustics.material.uniforms.uScroll.value = distance;
     this.sandGlow.material.uniforms.uTime.value = time;
     this.sandGlow.material.uniforms.uScroll.value = distance * 1.6;
+    (this.sandBand.material as THREE.ShaderMaterial).uniforms.uScroll.value = distance;
     const fgSpan = this.width + 760;
     for (let i = 0; i < this.foreground.length; i++) {
       const fg = this.foreground[i] as THREE.Mesh;
@@ -649,7 +645,7 @@ export class Environment {
       }
       this.dummy.position.set(x, this.height + 10, 26);
       this.dummy.rotation.set(0, hash(cell * 23) * Math.PI, (hash(cell * 29) - 0.5) * 0.5);
-      if (x <= this.width + 80 && hash(cell * 43) > 0.42) {
+      if (x <= this.width + 80 && hash(cell * 43) > 0.62) {
         this.dummy.scale.set(
           24 + hash(cell * 31) * 20,
           15 + hash(cell * 37) * 13,
