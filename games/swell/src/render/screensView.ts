@@ -65,106 +65,80 @@ export class ScreensView extends CanvasViewBase<ScreensProps> {
   ): void {
     const { layout, snapshot } = props;
     if (!snapshot.death) return;
-    const cardW = Math.min(layout.w - 36, 380);
-    const cardH = 396;
+    const cardW = Math.min(layout.w - 56, 320);
+    const cardH = 348;
     const x = (layout.w - cardW) / 2;
     const y = Math.max(14, (layout.h - cardH) / 2);
     const cardScale = Math.min(1, (layout.h - 28) / cardH);
 
-    ctx.fillStyle = COLORS.cardDim;
+    ctx.fillStyle = "rgba(3, 24, 38, 0.42)";
     ctx.fillRect(0, 0, layout.w, layout.h);
 
     ctx.save();
     ctx.translate(layout.w / 2, y + cardH / 2);
     ctx.scale(cardScale, cardScale);
     ctx.translate(-layout.w / 2, -(y + cardH / 2));
-    ctx.save();
-    glassPanel(ctx, x, y, cardW, cardH, 28, "5, 38, 56");
+    glassPanel(ctx, x, y, cardW, cardH, 32, "5, 38, 56");
 
     const cx = layout.w / 2;
     ctx.textAlign = "center";
-    ctx.fillStyle = COLORS.accentPink;
-    ctx.font = font("900", 34);
-    ctx.fillText("POP!", cx, y + 48);
+    ctx.fillStyle = "#ff8a7a";
+    ctx.font = font("800", 15);
+    ctx.fillText("P O P !", cx, y + 52);
 
     ctx.fillStyle = COLORS.white;
-    ctx.font = font("900", 64);
-    ctx.fillText(String(snapshot.score), cx, y + 112);
+    ctx.font = font("800", 76);
+    ctx.fillText(String(snapshot.score), cx, y + 128);
 
-    if (snapshot.isNewBest) {
-      ctx.fillStyle = COLORS.gem;
-      ctx.font = font("900", 16);
-      ctx.fillText("NEW BEST", cx, y + 138);
-    } else {
-      ctx.fillStyle = COLORS.textFaint;
-      ctx.font = font("700", 15);
-      ctx.fillText(`BEST ${props.bestScore}`, cx, y + 138);
-    }
+    ctx.fillStyle = "rgba(255,255,255,0.62)";
+    ctx.font = font("600", 13);
+    ctx.fillText(
+      snapshot.isNewBest ? "New best" : `Best ${props.bestScore}`,
+      cx,
+      y + 154,
+    );
 
+    const line = snapshot.death.line
+      .replace(/, \d+px too puffed for Gate \d+/, ", too puffed")
+      .replace(/ before Gate \d+/, "")
+      .replace(/Hit Gate \d+/, "Hit the rocks");
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.font = font("600", 15);
+    wrapText(ctx, line, cx, y + 188, cardW - 56, 21);
+
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.font = font("600", 12);
+    ctx.fillText("DISTANCE", cx, y + 228);
     ctx.fillStyle = COLORS.white;
-    ctx.font = font("700", Math.min(16, cardW * 0.045));
-    wrapText(ctx, snapshot.death.line, cx, y + 168, cardW - 40, 21);
+    ctx.font = font("700", 22);
+    ctx.fillText(`${snapshot.distanceM} m`, cx, y + 254);
 
-    const graze =
-      snapshot.closestGrazeRun === null
-        ? "NONE"
-        : `${snapshot.closestGrazeRun}px`;
-    const stats: Array<[string, string]> = [
-      ["Distance", `${snapshot.distanceM} m`],
-    ];
-    const colW = (cardW - 48) / 2;
-    stats.forEach(([label, value], i) => {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      glassPanel(ctx, x + 20 + col * colW, y + 190 + row * 58, colW - 8, 52, 14);
-      const sx = x + 24 + col * colW + colW / 2 - 4;
-      const sy = y + 210 + row * 58;
-      ctx.fillStyle = "rgba(255,255,255,0.78)";
-      ctx.font = font("700", 12);
-      ctx.fillText(label.toUpperCase(), sx, sy);
-      ctx.fillStyle = COLORS.white;
-      ctx.font = font("900", 24);
-      ctx.fillText(value, sx, sy + 28);
-    });
-
-    const buttonW = cardW - 64;
-    const buttonH = 52;
+    const buttonW = 196;
+    const buttonH = 46;
     const buttonX = cx - buttonW / 2;
-    const buttonY = y + cardH - 84;
+    const buttonY = y + cardH - 76;
     this.shareRect = {
       x: cx + (buttonX - cx) * cardScale,
       y: y + cardH / 2 + (buttonY - (y + cardH / 2)) * cardScale,
       w: buttonW * cardScale,
       h: buttonH * cardScale,
     };
-    const btnGrad = ctx.createLinearGradient(buttonX, buttonY, buttonX, buttonY + buttonH);
-    btnGrad.addColorStop(0, "#ffe08a");
-    btnGrad.addColorStop(0.5, "#ffc94d");
-    btnGrad.addColorStop(1, "#f5a623");
     ctx.save();
-    ctx.shadowColor = "rgba(245, 166, 35, 0.55)";
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 4;
-    ctx.fillStyle = btnGrad;
-    roundRectPath(ctx, buttonX, buttonY, buttonW, buttonH, 18);
+    ctx.fillStyle = "rgba(255, 205, 92, 0.92)";
+    roundRectPath(ctx, buttonX, buttonY, buttonW, buttonH, 23);
     ctx.fill();
     ctx.restore();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
-    ctx.lineWidth = 1.4;
-    roundRectPath(ctx, buttonX + 0.7, buttonY + 0.7, buttonW - 1.4, buttonH - 1.4, 18);
-    ctx.stroke();
-    ctx.fillStyle = COLORS.buttonText;
-    ctx.font = font("900", 19);
+    ctx.fillStyle = "#17384a";
+    ctx.font = font("800", 15);
     ctx.fillText(
-      props.copied ? "COPIED. SEND IT." : "SHARE CHALLENGE",
+      props.copied ? "Copied. Send it." : "Share challenge",
       cx,
-      buttonY + 34,
+      buttonY + 29,
     );
 
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    ctx.font = font("700", 14);
-    ctx.fillText("Tap anywhere to retry", cx, y + cardH - 18);
-    ctx.restore();
+    ctx.fillStyle = "rgba(255,255,255,0.66)";
+    ctx.font = font("600", 13);
+    ctx.fillText("Tap anywhere to retry", cx, y + cardH - 16);
     ctx.restore();
   }
 }

@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "Quicksand";
+  src: url("../assets/quicksand.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 html,
 body {
   margin: 0;

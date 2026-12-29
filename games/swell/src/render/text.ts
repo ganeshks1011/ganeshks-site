@@ -1,5 +1,5 @@
 export function font(weight: string, size: number): string {
-  return `${weight} ${Math.round(size)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  return `${weight} ${Math.round(size)}px Quicksand, system-ui, -apple-system, sans-serif`;
 }
 
 export function roundRectPath(

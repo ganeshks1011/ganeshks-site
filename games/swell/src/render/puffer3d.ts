@@ -247,12 +247,30 @@ export class Puffer3D {
       obj.position.set(-center.x, -center.y, -center.z);
       obj.traverse((node) => {
         const mesh = node as THREE.Mesh;
+        // Darken the tail (back of the mesh) toward amber-brown
+        // via vertex colors; asset is a single mesh.
+        if (mesh.geometry?.attributes.position) {
+          const pos = mesh.geometry.attributes.position;
+          const colors = new Float32Array(pos.count * 3);
+          for (let i = 0; i < pos.count; i++) {
+            const z = pos.getZ(i);
+            const t = Math.min(1, Math.max(0, (-z - 0.45) / 0.45));
+            colors[i * 3] = 1 - t * 0.42;
+            colors[i * 3 + 1] = 1 - t * 0.55;
+            colors[i * 3 + 2] = 1 - t * 0.68;
+          }
+          mesh.geometry.setAttribute(
+            "color",
+            new THREE.BufferAttribute(colors, 3),
+          );
+        }
         const mat = mesh.material as THREE.MeshStandardMaterial | undefined;
         if (mat && "color" in mat) {
           mat.color.multiply(new THREE.Color(0xd9c4a3));
           mat.roughness = Math.min(1, (mat.roughness ?? 0.6) + 0.15);
           mat.emissive = new THREE.Color(0x2a4a52);
           mat.emissiveIntensity = 0.35;
+          mat.vertexColors = true;
         }
       });
       const wrap = new THREE.Group();
