@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { clamp, lerp } from "../core";
 import { skinTexture, seededRandom } from "./textures";
 
@@ -56,6 +58,7 @@ export class Puffer3D {
   private readonly bubbles: THREE.InstancedMesh;
   private readonly dummy = new THREE.Object3D();
   private readonly tint = new THREE.Color();
+  private sculpted: THREE.Group | null = null;
 
   constructor() {
     const skin = skinTexture();
@@ -155,6 +158,7 @@ export class Puffer3D {
     });
     this.bubbles = new THREE.InstancedMesh(bubbleGeo, bubbleMat, 14);
     this.group.add(this.bubbles);
+    this.loadSculpted();
     // Warm emissive lift so the fish never gets lost in blue.
     this.skin.emissive = new THREE.Color(0x1d2e22);
   }
@@ -180,6 +184,17 @@ export class Puffer3D {
     const ry = lerp(0.86, 0.82, eased);
     const rz = lerp(0.8, 0.84, eased);
     this.body.scale.set(rx, ry, rz);
+    if (this.sculpted) {
+      // Sculpted porcupinefish (CC0, Mint): inflated asset,
+      // slim state is a squash-stretch morph.
+      const base = 1.64 / 1.71;
+      this.sculpted.scale.set(
+        base * lerp(1.32, 1, eased),
+        base * lerp(0.78, 1, eased),
+        base * lerp(0.82, 1, eased),
+      );
+      this.sculpted.rotation.y = Math.PI / 2 + Math.sin(time * 2.4) * 0.05;
+    }
     this.outline.scale.set(rx, ry, rz);
     tintFor(s, this.tint);
     this.skin.color.copy(this.tint);
@@ -220,6 +235,25 @@ export class Puffer3D {
     this.mouthHole.visible = inhaling;
 
     this.updateBreathBubbles(rx, ry, inhaling, time);
+  }
+
+  private loadSculpted(): void {
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    loader.load("assets/puffer.glb", (gltf) => {
+      const obj = gltf.scene;
+      const box = new THREE.Box3().setFromObject(obj);
+      const center = box.getCenter(new THREE.Vector3());
+      obj.position.set(-center.x, -center.y, -center.z);
+      const wrap = new THREE.Group();
+      wrap.add(obj);
+      this.sculpted = wrap;
+      this.group.add(wrap);
+      for (const part of [this.body, this.outline, this.spines, this.tail,
+        this.pectoral, this.dorsal, this.eye, this.mouth]) {
+        part.visible = false;
+      }
+    });
   }
 
   private updateBreathBubbles(
