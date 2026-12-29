@@ -4,7 +4,7 @@ import type { Layout } from "./types";
 // Viewport-derived geometry, same formulas as the original game.
 export function computeLayout(wIn: number, h: number): Layout {
   // Desktop letterbox: portrait column centred on wide screens.
-  const w = Math.min(wIn, Math.round(h * 0.55));
+  const w = wIn > h * 0.75 ? Math.min(wIn, Math.round(h * 0.55)) : wIn;
   return {
     w,
     h,
