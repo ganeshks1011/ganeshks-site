@@ -85,6 +85,32 @@ const TURN_SKID_SECONDS = 0.54;
 // road runs diagonal. Tilt spring eases between headings, so
 // the turn reads as the scooter yawing onto the new segment.
 const RIDER_TILT = 0.4;
+// Projection variants (Ganesh 2026-12-29 "Projection still
+// off"). Target render measured: current segment ~31deg from
+// vertical, next segment ~74deg, horizon ~8% from top. That is
+// a chase camera yawed behind the current heading, not the
+// symmetric iso view v24 shipped (both headings 47.6deg,
+// horizon 40% above frame: sky can never enter). ?cam=a|b|c|d
+// selects a variant for council A/B; default is the winner.
+interface CamVariant {
+  elev: number; fov: number; dist: number; yawDeg: number;
+  lookahead: number; lateral: number;
+}
+const CAM_VARIANTS: Record<string, CamVariant> = {
+  a: { elev: 0.62, fov: 38, dist: 12.9, yawDeg: 0,
+    lookahead: 2.2, lateral: 0.45 },
+  b: { elev: 0.40, fov: 44, dist: 11.5, yawDeg: 18,
+    lookahead: 3.0, lateral: 0.25 },
+  c: { elev: 0.34, fov: 50, dist: 10.8, yawDeg: 18,
+    lookahead: 3.0, lateral: 0.2 },
+  d: { elev: 0.38, fov: 47, dist: 11.2, yawDeg: 16,
+    lookahead: 2.9, lateral: 0.22 },
+};
+function camVariant(): CamVariant {
+  const key = new URLSearchParams(window.location.search)
+    .get("cam") ?? "b";
+  return CAM_VARIANTS[key] ?? CAM_VARIANTS.b!;
+}
 const LANDMARK_URLS = [
   landmarkUsUrl, landmarkEuUrl, landmarkAsiaUrl, landmarkFujiUrl,
 ];
@@ -248,7 +274,9 @@ export class ThreeRenderer {
   private shadowBlob: THREE.Mesh;
   private contactShadow: THREE.Mesh;
   private themeBandFloat = 0;
-  private camLateral = -0.45;
+  private camLateral = -0.22;
+  private camYaw = 0;
+  private cam: CamVariant = camVariant();
   private turnAge = Infinity;
   private turnDuration = TURN_SLOW_SECONDS;
   private turnFromMirror = -1;
@@ -410,12 +438,24 @@ export class ThreeRenderer {
     plateTex.offset.set(0, 0.55);
     this.plateTextures.set(0, plateTex);
     void backdropUrl;
+    // Fade every plate edge: with the lower chase camera the
+    // plate top/side edges enter frame as a hard rectangle
+    // (v25 variant sheets) unless alpha dies at all borders.
     const plateFade = canvasTexture(256, (ctx) => {
       const vert = ctx.createLinearGradient(0, 0, 0, 256);
-      vert.addColorStop(0, "#ffffff");
+      vert.addColorStop(0, "#000000");
+      vert.addColorStop(0.18, "#ffffff");
       vert.addColorStop(0.62, "#ffffff");
       vert.addColorStop(1, "#000000");
       ctx.fillStyle = vert;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.globalCompositeOperation = "multiply";
+      const horiz = ctx.createLinearGradient(0, 0, 256, 0);
+      horiz.addColorStop(0, "#000000");
+      horiz.addColorStop(0.16, "#ffffff");
+      horiz.addColorStop(0.84, "#ffffff");
+      horiz.addColorStop(1, "#000000");
+      ctx.fillStyle = horiz;
       ctx.fillRect(0, 0, 256, 256);
     });
     // Landmark plates (Ganesh: famous landmarks, jpeg detail):
@@ -428,8 +468,8 @@ export class ThreeRenderer {
         opacity: layer === 0 ? 1 : 0,
       });
       const plate = new THREE.Mesh(
-        new THREE.PlaneGeometry(19, 10), mat);
-      plate.position.set(0, -1.55, -34 - layer * 0.5);
+        new THREE.PlaneGeometry(30, 16), mat);
+      plate.position.set(0, 1.0, -46 - layer * 0.5);
       plate.renderOrder = layer;
       this.plateMats.push(mat);
       this.plateMeshes.push(plate);
@@ -510,8 +550,8 @@ export class ThreeRenderer {
     const cutouts: Array<[THREE.Texture, number, number, number,
       number, number]> = [
       // texture, x, y, z, width, mirror: sides only, no centre
-      [pinesTex, -7.9, -7.8, -10, 11, 1],
-      [islandTex, 7.7, -7.0, -11, 11.5, -1],
+      [pinesTex, -13, -10.5, -18, 8.5, 1],
+      [islandTex, 13, -10, -18, 9, -1],
       [island2Tex, -12.5, -3.2, -30, 10, 1],
       [islandTex, 13, -3.6, -32, 10, 1],
       [island2Tex, -10, -2.8, -42, 10.5, -1],
@@ -519,7 +559,7 @@ export class ThreeRenderer {
     ];
     for (const [tex, x, y, z, w, mirror] of cutouts) {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: tex, transparent: true, alphaTest: 0.2, opacity: 0.97,
+        map: tex, transparent: true, alphaTest: 0.08, opacity: 0.92,
         depthWrite: false, fog: false,
       }));
       const aspect = tex === island2Tex ? 435 / 470
@@ -1145,7 +1185,8 @@ export class ThreeRenderer {
     // Portrait FOV 45 exaggerated near/far road scale
     // (Ganesh projection screenshot): 38 + longer dolly
     // keeps foreshortening coherent segment to segment.
-    this.camera.fov = this.width > this.height ? 34 : 38;
+    this.camera.fov = this.width > this.height
+      ? this.cam.fov - 6 : this.cam.fov;
     this.camera.updateProjectionMatrix();
   }
 
@@ -1211,7 +1252,8 @@ export class ThreeRenderer {
     this.trackKey = "";
     this.themeBandFloat = 0;
     this.plateBand = -1;
-    this.camLateral = -0.45;
+    this.camLateral = -this.cam.lateral;
+    this.camYaw = 0;
     this.turnAge = Infinity;
     this.turnFromMirror = -1;
     this.turnToMirror = -1;
@@ -2368,14 +2410,23 @@ export class ThreeRenderer {
 
     // Camera: iso-like, ball just below centre heading up.
     const ahead = headingVector(snapshot.heading);
-    const lateralTarget = snapshot.heading === "u" ? -0.45 : 0.45;
+    const lateralTarget = snapshot.heading === "u"
+      ? -this.cam.lateral : this.cam.lateral;
     const lateralT = 1 - Math.exp(-Math.max(dt, 0.001) / 0.38);
     this.camLateral += (lateralTarget - this.camLateral) * lateralT;
     const lateral = this.camLateral;
+    // Chase yaw: ease the camera azimuth behind the current
+    // heading so the ridden segment steepens toward the
+    // target render and the next segment shallows across.
+    const yawTarget = (snapshot.heading === "u" ? -1 : 1)
+      * this.cam.yawDeg * Math.PI / 180;
+    const yawT = 1 - Math.exp(-Math.max(dt, 0.001) / 0.45);
+    this.camYaw += (yawTarget - this.camYaw) * yawT;
     const focus = (falling && snapshot.fallAt
       ? world(snapshot.fallAt, 0) : ballWorld)
       .add(new THREE.Vector3(lateral, 0, -0.25))
-      .addScaledVector(ahead, snapshot.phase === "playing" ? 2.2 : 1.6);
+      .addScaledVector(ahead,
+        snapshot.phase === "playing" ? this.cam.lookahead : 1.6);
     if (!this.camReady) {
       this.camTarget.copy(focus);
       this.camReady = true;
@@ -2385,14 +2436,16 @@ export class ThreeRenderer {
       this.camTarget.lerp(focus, t);
     }
     const portrait = this.height > this.width;
-    const dist = (portrait ? 12.9 : 11.4)
+    const dist = (portrait ? this.cam.dist : this.cam.dist - 1.2)
       * (snapshot.phase === "ready" ? 0.94
         : falling || snapshot.phase === "complete" ? 1.06 : 1);
     const turnSwing = this.reducedMotion ? 0
       : Math.sin(Math.min(1, this.turnAge / this.turnDuration)
         * Math.PI) * (this.turnToMirror - this.turnFromMirror)
         * 0.12;
-    const offset = new THREE.Vector3(turnSwing, 0.62, 1)
+    const offset = new THREE.Vector3(
+      Math.sin(this.camYaw) + turnSwing, this.cam.elev,
+      Math.cos(this.camYaw))
       .normalize().multiplyScalar(dist);
     this.camera.position.copy(this.camTarget).add(offset);
     this.camera.lookAt(this.camTarget);

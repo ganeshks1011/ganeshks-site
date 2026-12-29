@@ -105,3 +105,18 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
 - Ceiling: rear sprite, no articulated wheels/handlebar;
   lean pose cross-fade is presentation, not simulation.
   iPhone feel owed.
+
+## v25 projection deep fix (2026-12-29, Ganesh "still off")
+- Measured target: current segment ~31deg from vertical, next
+  ~74deg, horizon ~8% from top = chase camera yawed behind
+  heading. v24 symmetric iso: both headings 47.6deg, pitch
+  31.8deg FOV38, horizon 40% above frame (sky impossible).
+- Variants ?cam=a|b|c|d autoplay sheets; council B winner
+  (judge2 B6.6/D6.4/C6.1 projection, B turn readability 7.2).
+  B: elev0.40 pitch21.8 FOV44 dist11.5 yaw18 eased 0.45s,
+  lookahead3.0. Angles ~30/72deg, horizon ~0-8%.
+- Plate edges alpha-faded all borders (multiply, alphaMap
+  green channel), plate 30x16 z-46; foreground cutouts
+  pushed out/back/down; pause 52->44px total.
+- Plateau <7: backdrop plate/cutouts vs enclosed world,
+  hero grounding shadow. iPhone owed.

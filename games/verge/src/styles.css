@@ -684,7 +684,7 @@ button:focus-visible, a:focus-visible {
   pointer-events: auto;
   background: rgba(250, 246, 238, 0.985);
   border-radius: 999px;
-  padding: 4px;
+  padding: 0;
   box-shadow: 0 8px 22px rgba(42, 37, 33, 0.16);
 }
 
