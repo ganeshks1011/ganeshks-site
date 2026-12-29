@@ -142,16 +142,14 @@ export class Puffer3D {
 
     // Breath bubbles, instanced.
     const bubbleGeo = new THREE.SphereGeometry(1, 12, 9);
-    const bubbleMat = new THREE.MeshPhysicalMaterial({
-      color: 0xdff6fa, roughness: 0.05, metalness: 0,
+    const bubbleMat = new THREE.MeshStandardMaterial({
+      color: 0xdff6fa, roughness: 0.15, metalness: 0,
       transparent: true, opacity: 0.38,
     });
     this.bubbles = new THREE.InstancedMesh(bubbleGeo, bubbleMat, 14);
     this.group.add(this.bubbles);
-    // Warm rim/key light so the fish never gets lost in blue.
-    const rim = new THREE.PointLight(0xffd9a0, 2600, 340, 2);
-    rim.position.set(0.6, 1.1, 2.6);
-    this.group.add(rim);
+    // Warm emissive lift so the fish never gets lost in blue.
+    this.skin.emissive = new THREE.Color(0x3a2408);
   }
 
   // radius: collision radius in px. size 0..1. All local units

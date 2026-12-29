@@ -34,7 +34,7 @@ export class World3D {
       powerPreference: "high-performance",
     });
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.14;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -77,7 +77,7 @@ export class World3D {
     this.scene.add(hemisphere);
     this.sun = new THREE.DirectionalLight(0xfff0d4, 2.5);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(1024, 1024);
+    this.sun.shadow.mapSize.set(512, 512);
     this.sun.shadow.bias = -0.0006;
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
@@ -93,7 +93,7 @@ export class World3D {
 
   resize(layout: Layout): void {
     this.layout = layout;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+    const dpr = Math.min(window.devicePixelRatio || 1, layout.w < 700 ? 1.25 : 1.5);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(layout.w, layout.h, false);
     const halfW = layout.w / 2;

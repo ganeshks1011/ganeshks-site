@@ -91,7 +91,6 @@ function coralBranch(
   };
   branch(new THREE.Vector3(), new THREE.Vector3((rand() - 0.5) * 0.4, 1, (rand() - 0.5) * 0.4), 34 * scale, 7 * scale, 3);
   const merged = new THREE.Mesh(mergeGeometries(parts), material);
-  merged.castShadow = true;
   group.add(merged);
   return group;
 }
@@ -276,8 +275,8 @@ export class Environment {
     // Ambient bubbles.
     this.bubbles = new THREE.InstancedMesh(
       new THREE.SphereGeometry(1, 10, 8),
-      new THREE.MeshPhysicalMaterial({
-        color: 0xdff6fa, roughness: 0.05, transparent: true, opacity: 0.2,
+      new THREE.MeshStandardMaterial({
+        color: 0xdff6fa, roughness: 0.15, transparent: true, opacity: 0.2,
       }),
       56,
     );
@@ -332,9 +331,10 @@ export class Environment {
     this.bandTop.position.set(width / 2, height + 24, 26);
     this.floor.position.x = width / 2;
     this.caustics.position.x = width / 2;
-    const needed = Math.ceil(width / CHUNK_LENGTH) + 3;
+    const needed = Math.max(7, Math.ceil(width / CHUNK_LENGTH) + 3);
     while (this.chunks.length < needed) {
-      const chunk: Chunk = { group: new THREE.Group(), index: Number.NaN };
+      const chunk: Chunk = { group: new THREE.Group(), index: this.chunks.length };
+      this.buildChunk(chunk, chunk.index + 40);
       this.chunks.push(chunk);
       this.group.add(chunk.group);
     }
@@ -360,22 +360,21 @@ export class Environment {
       chunk.group.add(rock);
     }
     // Midground rocks, coral, kelp.
-    for (let i = 0; i < 6; i++) {
-      const rock = new THREE.Mesh(rockGeometry(index * 41 + i * 11, 2), m.rock);
+    for (let i = 0; i < 4; i++) {
+      const rock = new THREE.Mesh(rockGeometry(index * 41 + i * 11, 1), m.rock);
       const s = 24 + rand() * 40;
       rock.scale.set(s, s * (0.6 + rand() * 0.55), s * 0.8);
       rock.position.set(rand() * CHUNK_LENGTH, s * 0.18, -165 - rand() * 60);
       rock.rotation.y = rand() * 6.28;
-      rock.castShadow = true;
       rock.receiveShadow = true;
       chunk.group.add(rock);
     }
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       const coral = coralBranch(m, rand, 0.9 + rand() * 0.9);
       coral.position.set(rand() * CHUNK_LENGTH, 0, -135 - rand() * 65);
       chunk.group.add(coral);
     }
-    const kelpCount = 11;
+    const kelpCount = 8;
     const kelp = new THREE.InstancedMesh(
       seaweedGeometry(9, 115),
       this.kelp,
@@ -454,9 +453,9 @@ export class Environment {
     const baseIndex = Math.floor(distance / CHUNK_LENGTH);
     for (let i = 0; i < this.chunks.length; i++) {
       const chunk = this.chunks[i] as Chunk;
-      const index = baseIndex + i - 1;
-      if (chunk.index !== index) this.buildChunk(chunk, index);
-      chunk.group.position.x = index * CHUNK_LENGTH - distance;
+      const slot = ((baseIndex + i - 1) % this.chunks.length + this.chunks.length) % this.chunks.length;
+      const target = this.chunks[slot] as Chunk;
+      target.group.position.x = (baseIndex + i - 1) * CHUNK_LENGTH - distance;
     }
 
     // Floor/surface texture scroll with travel.

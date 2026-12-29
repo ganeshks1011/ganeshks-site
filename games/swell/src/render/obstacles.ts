@@ -102,9 +102,7 @@ export class Obstacles {
     halo.scale.setScalar(38);
     halo.position.set(0, 4, -6);
     group.add(halo);
-    const glow = new THREE.PointLight(0xffe2ae, 900, 150, 2);
-    glow.position.set(0, 6, 26);
-    group.add(glow);
+
     return group;
   }
 
@@ -205,7 +203,7 @@ export class Obstacles {
     group.add(core);
 
     // Stacked boulders for an irregular silhouette.
-    const rows = Math.max(2, Math.floor(height / 42));
+    const rows = Math.max(2, Math.floor(height / 68));
     for (let i = 0; i < rows; i++) {
       const rock = new THREE.Mesh(rockGeometry(seed + i * 13, 2), i % 2 ? m.rockDark : m.rock);
       const s = width * (0.34 + rand() * 0.18);
@@ -222,7 +220,7 @@ export class Obstacles {
     }
 
     // Side dressing: coral, kelp, barnacle rocks.
-    const dressings = Math.max(2, Math.floor(height / 95));
+    const dressings = Math.max(1, Math.floor(height / 150));
     for (let i = 0; i < dressings; i++) {
       const side = rand() > 0.5 ? 1 : -1;
       const y = 26 + rand() * Math.max(20, height - 60);

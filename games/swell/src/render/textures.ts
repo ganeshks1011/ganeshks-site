@@ -205,7 +205,7 @@ export interface ReefMaterials {
   seaweedDark: THREE.MeshStandardMaterial;
   urchin: THREE.MeshStandardMaterial;
   urchinSpine: THREE.MeshStandardMaterial;
-  pearl: THREE.MeshPhysicalMaterial;
+  pearl: THREE.MeshStandardMaterial;
   shell: THREE.MeshStandardMaterial;
 }
 
@@ -230,9 +230,9 @@ export function makeMaterials(): ReefMaterials {
     }),
     urchin: new THREE.MeshStandardMaterial({ color: 0x3a1f52, roughness: 0.6 }),
     urchinSpine: new THREE.MeshStandardMaterial({ color: 0x6b3a8f, roughness: 0.45 }),
-    pearl: new THREE.MeshPhysicalMaterial({
-      color: 0xfff2dd, roughness: 0.18, metalness: 0.1, emissive: 0xffe9c4, emissiveIntensity: 0.35,
-      iridescence: 0.85, iridescenceIOR: 1.3, clearcoat: 0.7,
+    pearl: new THREE.MeshStandardMaterial({
+      color: 0xfff2dd, roughness: 0.22, metalness: 0.25,
+      emissive: 0xffe9c4, emissiveIntensity: 0.35,
     }),
     shell: new THREE.MeshStandardMaterial({ color: 0xe0a58e, roughness: 0.6, side: THREE.DoubleSide }),
   };
