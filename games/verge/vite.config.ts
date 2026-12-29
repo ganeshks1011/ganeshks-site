@@ -12,7 +12,12 @@ export default defineConfig({
   resolve: {
     // shared/three-perf imports "three"; resolve it from this
     // game's node_modules so the kit stays dependency-free.
-    alias: { three: resolve(here, "node_modules/three") },
+    alias: [
+      { find: /^three$/, replacement:
+        resolve(here, "node_modules/three") },
+      { find: /^three\/addons\/(.*)$/, replacement:
+        resolve(here, "node_modules/three/examples/jsm/$1") },
+    ],
   },
   base: "./",
   publicDir: false,

@@ -1,0 +1,39 @@
+# VERGE third-party assets (CC0 only)
+
+Rule: CC0 / public domain only. No attribution-required, no
+NC/SA, no ripped game assets. Verified 2026-12-29.
+
+## Sourced and evaluated in v13
+
+| Asset | Source | License | Original | Optimized |
+|---|---|---|---|---|
+| Rock Face 01 (cliff mesh) | https://polyhaven.com/a/rock_face_01 | CC0 1.0 (Poly Haven: https://polyhaven.com/license) | 3.05 MB glTF 1K | `src/assets/cc0-cliff1.glb` 137,732 B |
+| Rock Face 02 (cliff mesh) | https://polyhaven.com/a/rock_face_02 | CC0 1.0 | 3.53 MB glTF 1K | `src/assets/cc0-cliff2.glb` 158,944 B |
+| Pine Sapling Small | https://polyhaven.com/a/pine_sapling_small | CC0 1.0 | 21.89 MB glTF 1K | `src/assets/cc0-pine.glb` 137,344 B |
+| Rocks025 (slab PBR color+normal) | https://ambientcg.com/view?id=Rocks025 | CC0 1.0 (ambientCG license) | 8.7 MB 1K JPG zip | `cc0-rock-color.webp` 16,876 B + `cc0-rock-normal.webp` 13,192 B (256px) |
+
+Council round 1 rejected the cliff/pine meshes in-game
+(5.9/6.0/6.2 vs v12 6.5: ghost cliffs, green cap disc,
+bonsai saplings). Meshes and GLTFLoader were removed before
+ship; only the ambientCG slab PBR textures ship in v13
+(+30,068 B). Optimized GLBs totalled 434,020 B and are
+recorded above for a future composition-first retry.
+
+Optimization: `@gltf-transform/cli optimize` with quantize
+(no meshopt decoder needed), webp textures (cliffs 320/256px,
+pine 128px), simplify ratio 0.2 cliffs / 0.006 pine with
+error bounds recorded in REVIEW.md v13. Downloaded files were
+inspected sandboxed (`run-sandboxed`) before integration.
+
+## Searched, not used
+
+- Poly Haven coastal_cliff_02/04: CC0 but 29/46 MB geometry;
+  decimation to budget would destroy the scan detail that is
+  the point. Rock faces are the same collection at 1/10 size.
+- Poly Haven pine_tree_01 / fir_tree_01: CC0, 958/487 MB.
+  Pine sapling is the usable member of the pine_forest set.
+- Quaternius Stylized Nature MegaKit: CC0, glTF, but stylized
+  low-poly; council already rejected that read in v12.
+- Kenney / OpenGameArt / Mint.gg: no realistic cliff+pine set
+  beating the Poly Haven scans at this budget; Mint precedent
+  was a single hero creature, not environment kit.

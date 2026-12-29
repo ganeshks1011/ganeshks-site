@@ -576,3 +576,28 @@ sprite 27.9KB from the approved render.
   ~172KB webp. 62 unit pass. E2E headless SwiftShader
   timing failures (tap timeouts at ~1fps), not gameplay;
   real iPhone fps/feel owed. External review not attempted.
+
+## v13 CC0 PBR sourcing (2026-12-29, Ganesh chose CC0 assets)
+- Sourced verified CC0: Poly Haven rock_face_01/02 cliff
+  meshes, pine_sapling_small, ambientCG Rocks025 PBR.
+  Licenses/sizes/optimization in plan/ASSETS.md. Coastal
+  cliffs (29-46MB) and pine/fir trees (487-958MB) rejected
+  on size; Quaternius stylized rejected on read.
+- Round 1 integrated instanced scanned cliffs + pines +
+  grass caps + waterfalls, slab PBR: council 5.9/6.0/6.2
+  closeness, NO-SHIP vs v12 6.5. P0 ghost fog-washed cliffs,
+  green cap disc, bonsai saplings, detached waterfall.
+  Balanced 67 calls / 118k tris / DPR 1.5, +464KB assets,
+  renderer +25KB gzip (GLTFLoader).
+- Round 2: meshes/loader removed, texture-only ship:
+  ambientCG slab side warm orange + normal, ocean teal
+  grade. Council 6.6 SHIP barely (env 5.5, bear 7.5, road
+  6.0); reviewer 6.6, game-over capture artifact from debug
+  tap (ready+playing HUD overlap in capture only, logic
+  unchanged from v12). Plateau named: scanned meshes clash
+  with photo plate same as procedural sculpted in v12;
+  composition-first environment rebuild is next lever, not
+  more assets dropped in. External review not attempted.
+- Perf: renderer3d 151.6KB gzip, added textures 30,068 B.
+  Typecheck clean, 62 unit, build + --check pass. Real
+  iPhone fps/feel/safe-area still owed.

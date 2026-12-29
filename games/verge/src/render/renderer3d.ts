@@ -41,6 +41,8 @@ import cutPinesUrl from "../assets/cut-pines.webp";
 import cutIsland2Url from "../assets/cut-island2.webp";
 import oceanTexUrl from "../assets/tex-ocean.webp";
 import { SculptedWorld } from "./sculptedWorld";
+import slabRockUrl from "../assets/cc0-rock-color.webp";
+import slabRockNormalUrl from "../assets/cc0-rock-normal.webp";
 
 type RiderPose = "ride" | "sad" | "celebrate";
 
@@ -272,7 +274,17 @@ export class ThreeRenderer {
       return tex;
     };
     this.topMat.map = photo(asphaltUrl, 0.8, 0.8);
-    this.sideMat.map = photo(rockUrl, 0.45, 0.28);
+    // Slab side: ambientCG Rocks025 CC0 PBR (plan/ASSETS.md),
+    // warm-tinted; kills the wood-grain read of the old photo.
+    this.sideMat.map = photo(slabRockUrl, 0.22, 0.14);
+    const slabNormal = new THREE.TextureLoader()
+      .load(slabRockNormalUrl);
+    slabNormal.wrapS = THREE.RepeatWrapping;
+    slabNormal.wrapT = THREE.RepeatWrapping;
+    slabNormal.repeat.set(0.22, 0.14);
+    this.sideMat.normalMap = slabNormal;
+    this.sideMat.normalScale.set(0.7, 0.7);
+    this.sideMat.color = new THREE.Color(0xe08a4e);
     this.cliffMat.map = photo(rockUrl, 2.2, 1.6);
     this.grassMat.map = photo(grassUrl, 2.4, 2.4);
     this.treeMat.map = photo(pineUrl, 1.6, 1.6);
@@ -370,7 +382,7 @@ export class ThreeRenderer {
     const photoOcean = new THREE.Mesh(
       new THREE.PlaneGeometry(320, 280),
       new THREE.MeshBasicMaterial({
-        map: oceanTex, color: 0xd6e8dd, fog: true, toneMapped: false,
+        map: oceanTex, color: 0xbfe0d2, fog: true, toneMapped: false,
       }));
     photoOcean.rotation.x = -Math.PI / 2;
     photoOcean.position.set(0, -8.2, -95);
