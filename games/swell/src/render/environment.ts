@@ -281,12 +281,14 @@ export class Environment {
       }),
     );
     this.sandBand.position.set(0, 62, -120);
+    this.sandBand.visible = false; // photo backdrop owns the floor
     this.group.add(this.sandBand);
     this.sandGlow = new THREE.Mesh(
       new THREE.PlaneGeometry(2600, 190),
       this.caustics.material.clone(),
     );
     this.sandGlow.position.set(0, 62, -118);
+    this.sandGlow.visible = false;
     this.group.add(this.sandGlow);
 
     // Painted foreground coral framing the bottom corners.
@@ -421,6 +423,7 @@ export class Environment {
     this.bandBottom.position.set(0, -24, 26);
     this.bandTop = new THREE.Mesh(new THREE.BoxGeometry(2600, 52, 38), bandMat);
     this.bandTop.position.set(0, 0, 26);
+    this.bandTop.visible = false; // photo surface owns the top
     this.group.add(this.bandBottom, this.bandTop);
     // Irregular rock ceiling: overlapping boulders, no straight edge.
     this.ceilingRocks = new THREE.InstancedMesh(
@@ -430,6 +433,7 @@ export class Environment {
       }),
       44,
     );
+    this.ceilingRocks.visible = false;
     this.group.add(this.ceilingRocks);
   }
 
@@ -529,7 +533,7 @@ export class Environment {
     }
     // Foreground kelp framing, sparse and dark.
     if (rand() > 0.4) {
-      const fg = new THREE.InstancedMesh(seaweedGeometry(13, 185), this.kelpDark, 3);
+      const fg = new THREE.InstancedMesh(seaweedGeometry(13, 185), this.kelpDark, 0);
       for (let i = 0; i < 3; i++) {
         this.dummy.position.set(rand() * CHUNK_LENGTH, -8, 125 + rand() * 45);
         this.dummy.rotation.set(0, rand() * 0.7 - 0.35, (rand() - 0.5) * 0.1);
