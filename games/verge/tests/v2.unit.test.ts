@@ -167,13 +167,13 @@ describe("coyote window", () => {
   }
 
   test("support lost starts the coyote tip, not instant death", () => {
-    const game = gamePastCorner(0.64);
+    const game = gamePastCorner(0.7);
     expect(game.snapshot().phase).toBe("playing");
     expect(game.snapshot().coyoteProgress).toBeGreaterThan(0);
   });
 
   test("rescue tap inside grace plus 0.04 survives as Edge", () => {
-    const game = gamePastCorner(0.64);
+    const game = gamePastCorner(0.7);
     game.tap();
     const snapshot = game.snapshot();
     expect(snapshot.phase).toBe("playing");
@@ -188,7 +188,7 @@ describe("coyote window", () => {
   });
 
   test("no tap within the window falls", () => {
-    const game = gamePastCorner(0.64);
+    const game = gamePastCorner(0.7);
     for (let i = 0; i < 12; i += 1) game.update(1 / 60);
     expect(game.snapshot().phase).toBe("falling");
   });

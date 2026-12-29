@@ -750,3 +750,32 @@ button:focus-visible, a:focus-visible {
 @media (min-width: 900px) {
   .hud-bar { max-width: 880px; }
 }
+
+/* v6 realism: frosted glass HUD/cards over the photo world,
+   subtle vignette. Numerals stay ink on light glass. */
+#stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%,
+    transparent 58%, rgba(10, 24, 32, 0.20) 100%);
+  z-index: 3;
+}
+.hud-left, .score-wrap, .icon-button, .ready-head,
+.card-panel, .modifier-toast, .rider-bubble {
+  background: linear-gradient(165deg,
+    rgba(255, 252, 244, 0.82), rgba(244, 238, 226, 0.68));
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(120, 100, 70, 0.14),
+    0 12px 30px rgba(16, 32, 40, 0.28);
+}
+
+.card-panel {
+  background: linear-gradient(165deg,
+    rgba(255, 252, 244, 0.94), rgba(244, 238, 226, 0.9));
+}

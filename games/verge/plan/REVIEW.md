@@ -426,3 +426,48 @@ sprite 27.9KB from the approved render.
 - Honest remainder: headless SwiftShader ~1fps steps governor
   to fast by design; real-iPhone fps, governor feel, tier
   transitions in play still owed.
+
+## v6 realism + tight-angle rebuild (Ganesh 2026-12-28 22:05-22:16)
+- Ganesh: "It doesn't look realistic" / "Ui should feel
+  realistic" / "Make the turns steeper" / "More tight angle" /
+  "It can have longer roads" / "In same direction" / "Can you
+  use this ui to build the game" (left-travel render). His
+  feedback seated as council voice, not overridden.
+- Targets: verge-review/target-gameplay.webp, target-skid.webp,
+  target-wide.webp, target-photo.webp; left-heading render
+  imagine_media/verge-teddy-traveling-left.webp is the UI spec.
+- Council baseline v5 vs target: 2 / 2.5 / 2.5 closeness.
+  Gaps: flat low-poly, cone trees, peach slabs, flat ocean,
+  grey sky, small rider, opaque cream HUD, 90 degree turns.
+- Build: photo backdrop plate + photo ocean foreground,
+  generated photo textures (asphalt/rock/grass/pine, mirror
+  tiled, bump), worn yellow curb paint, ACES grade, warm sun,
+  fog aerial perspective, frosted-glass HUD/cards, vignette,
+  larger rider lower-centre, bigger gems. 3D cone islands
+  hidden: photo plate carries islands/trees/waterfalls.
+- Tight angle: renderer-only 60 degree heading basis, both
+  headings travel forward up-screen; deterministic core, lane
+  offset, buffer+coyote untouched. Segments lengthened ~35%
+  (L1 5.4-9.4 tiles, L100 2.6-4.6), width 1.28->1.02, speed
+  2.8->3.85. Shortest turn gap: L1 1929ms, L10 1729ms,
+  L25 1460ms, L50 1147ms, L75 889ms, L100 675ms (floor 500).
+- Bot regression 300 runs/cell same seeds, death% sigma40:
+  L1 27.0 (v2 19.0), L10 40.0 (35.0), L50 88.7, L100 95.7
+  (95.3); sigma70 L1 69.0, L10 81.0, L50 98.7, L100 100.
+  Longer straights compensated by width/speed; not easier.
+- Council round 2 (v6f): closeness 3.8/10; reviewer 5.5/10
+  FAIL, facing PASS both headings. Fixes: backdrop saturation,
+  game-over card opacity, flag pole shortened, sad pose
+  rotation damped, closer camera, wider road, photo ocean.
+- Perf: balanced 39 draw calls / DPR 1.5 (budget 100),
+  cinematic 49 / DPR 2, fast 23 / DPR 1 (e2e gates).
+  New photo assets ~159KB webp; renderer3d chunk ~148KB gzip.
+- External Gemini/ChatGPT review not attempted.
+- Council round 3 (v6i): closeness 4.7/10, ship 6.1/10 FAIL
+  vs target; up from 2-2.5 baseline. Round 4 tweaks: closer
+  camera, larger rider, thinner brighter orange slab side,
+  larger asphalt grain, higher-res saturated backdrop.
+  Remaining ceiling: backdrop plate is a flat photo (blur/
+  horizon seam), rider is a sprite, no real cliff geometry
+  under road. Honest closeness still under 7; ship v6 as
+  material increment, loop continues next round.

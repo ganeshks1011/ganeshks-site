@@ -30,10 +30,10 @@ describe("rng", () => {
 
 describe("levels", () => {
   test("speed and width hit the council endpoints", () => {
-    expect(difficultyAt(1).speedTilesPerSecond).toBeCloseTo(2.6);
-    expect(difficultyAt(100).speedTilesPerSecond).toBeCloseTo(3.6);
-    expect(difficultyAt(1).widthTiles).toBeCloseTo(1.15);
-    expect(difficultyAt(100).widthTiles).toBeCloseTo(0.92);
+    expect(difficultyAt(1).speedTilesPerSecond).toBeCloseTo(2.8);
+    expect(difficultyAt(100).speedTilesPerSecond).toBeCloseTo(3.85);
+    expect(difficultyAt(1).widthTiles).toBeCloseTo(1.28);
+    expect(difficultyAt(100).widthTiles).toBeCloseTo(1.02);
   });
 
   test("difficulty rises monotonically", () => {

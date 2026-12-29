@@ -1,7 +1,7 @@
 // All balance numbers live here. Tuning changes happen in this
 // file only; systems read these constants and stay pure.
 
-export const BUILD_TAG = "v20261228-5";
+export const BUILD_TAG = "v20261228-6";
 export const GAME_NAME = "VERGE";
 export const CANONICAL_URL = "https://ganeshks.com/games/verge/";
 
@@ -60,10 +60,13 @@ export const MODIFIER = {
 
 // Difficulty bands, interpolated smoothly between band edges in
 // systems/levels.ts. v2 (Ganesh, council member): challenge from
-// bends, not speed. Top speed 3.6 tiles/s (v1: 5.4); segments
-// shorten so bends arrive more often, but the shortest turn gap
-// at level 100 is 1.9 / 3.6 = 528ms, above the 500ms floor.
-// Width narrows only mildly (1.15 to 0.92).
+// bends, not speed. v6 (Ganesh: "Make the turns steeper" /
+// "More tight angle" / "It can have longer roads" / "In same
+// direction"): headings render at a tight 60 degree angle, both
+// travelling up-screen, and segments lengthen ~35% for longer
+// straights. Width narrows a touch and speed rises a touch to
+// compensate; shortest turn gap at level 100 is
+// 2.6 / 3.85 = 675ms, above the 500ms floor.
 export interface DifficultyBand {
   level: number;
   speedTilesPerSecond: number;
@@ -73,12 +76,12 @@ export interface DifficultyBand {
 }
 
 export const DIFFICULTY_BANDS: readonly DifficultyBand[] = [
-  { level: 1, speedTilesPerSecond: 2.6, widthTiles: 1.15, segmentMinTiles: 4, segmentMaxTiles: 7 },
-  { level: 10, speedTilesPerSecond: 2.75, widthTiles: 1.12, segmentMinTiles: 3.8, segmentMaxTiles: 6.6 },
-  { level: 25, speedTilesPerSecond: 2.95, widthTiles: 1.08, segmentMinTiles: 3.4, segmentMaxTiles: 6 },
-  { level: 50, speedTilesPerSecond: 3.2, widthTiles: 1.02, segmentMinTiles: 2.9, segmentMaxTiles: 5.2 },
-  { level: 75, speedTilesPerSecond: 3.4, widthTiles: 0.97, segmentMinTiles: 2.4, segmentMaxTiles: 4.4 },
-  { level: 100, speedTilesPerSecond: 3.6, widthTiles: 0.92, segmentMinTiles: 1.9, segmentMaxTiles: 3.4 },
+  { level: 1, speedTilesPerSecond: 2.8, widthTiles: 1.28, segmentMinTiles: 5.4, segmentMaxTiles: 9.4 },
+  { level: 10, speedTilesPerSecond: 2.95, widthTiles: 1.24, segmentMinTiles: 5.1, segmentMaxTiles: 8.9 },
+  { level: 25, speedTilesPerSecond: 3.15, widthTiles: 1.19, segmentMinTiles: 4.6, segmentMaxTiles: 8.1 },
+  { level: 50, speedTilesPerSecond: 3.4, widthTiles: 1.12, segmentMinTiles: 3.9, segmentMaxTiles: 7 },
+  { level: 75, speedTilesPerSecond: 3.6, widthTiles: 1.07, segmentMinTiles: 3.2, segmentMaxTiles: 5.9 },
+  { level: 100, speedTilesPerSecond: 3.85, widthTiles: 1.02, segmentMinTiles: 2.6, segmentMaxTiles: 4.6 },
 ];
 
 export const TURNS_AT_LEVEL_1 = 17;
