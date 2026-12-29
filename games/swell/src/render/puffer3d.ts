@@ -260,7 +260,7 @@ export class Puffer3D {
           }
           for (let i = 0; i < pos.count; i++) {
             const z = pos.getZ(i) / (zMax || 1);
-            const t = Math.min(1, Math.max(0, (z - 0.45) / 0.45));
+            const t = Math.min(1, Math.max(0, (-z - 0.4) / 0.5));
             colors[i * 3] = 1 - t * 0.62;
             colors[i * 3 + 1] = 1 - t * 0.72;
             colors[i * 3 + 2] = 1 - t * 0.82;
@@ -277,13 +277,21 @@ export class Puffer3D {
           mat.emissive = new THREE.Color(0x2a4a52);
           mat.emissiveIntensity = 0.35;
           mat.vertexColors = true;
+          mat.transparent = false;
+          mat.alphaTest = 0;
+          mat.opacity = 1;
+          mat.side = THREE.DoubleSide;
+          mat.depthWrite = true;
           mat.onBeforeCompile = (shader) => {
             shader.uniforms.uTime = this.causticTime;
             shader.vertexShader = shader.vertexShader
-              .replace("#include <common>", "#include <common>\nvarying vec3 vWPos; varying vec3 vWNormal;")
-              .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWNormal = normalize(mat3(modelMatrix) * objectNormal);");
+              .replace("#include <common>", "#include <common>\nvarying vec3 vWPos; varying vec3 vWNormal; varying vec3 vLocal;")
+              .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWNormal = normalize(mat3(modelMatrix) * objectNormal); vLocal = position;");
             shader.fragmentShader = shader.fragmentShader
-              .replace("#include <common>", "#include <common>\nuniform float uTime; varying vec3 vWPos; varying vec3 vWNormal;")
+              .replace("#include <common>", "#include <common>\nuniform float uTime; varying vec3 vWPos; varying vec3 vWNormal; varying vec3 vLocal;")
+              .replace("#include <color_fragment>", `#include <color_fragment>
+                float tailF = smoothstep(0.35, 0.85, -vLocal.z / 32767.0);
+                diffuseColor.rgb *= mix(vec3(1.0), vec3(0.42, 0.3, 0.18), tailF);`)
               .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
                 float ca = sin(vWPos.x * 0.11 + uTime * 1.7) * sin(vWPos.y * 0.13 - uTime * 1.3);
                 ca = pow(max(ca, 0.0), 3.0);
