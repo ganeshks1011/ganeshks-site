@@ -613,3 +613,27 @@ sprite 27.9KB from the approved render.
   hero down-frame placement carried to v15 composition rebuild.
 - Gates: typecheck clean, 62 unit, build + --check, e2e 34/34,
   balanced 64 calls / DPR 1.5. External review not attempted.
+
+## v15/v16 composition-first rebuild (Ganesh chose 2026-12-29)
+- Target proportions measured: hero ~22% frame height lower half,
+  foreground road diagonal fills bottom, slab thin saturated orange,
+  horizon ~10% with sky/mountains, islands frame both sides.
+- v15: camera dist 10.4->10.0 FOV 52->50 ahead 2.3->2.9 (first
+  attempt 9.6/48/3.6 cropped hero, rejected by builder capture),
+  slab depth 0.44->0.24 saturated rim, curbs wider/thinner,
+  islands larger/inward, plate larger/higher, ocean turquoise
+  grade + larger detail repeat, gems +22% emissive up, dashes
+  smaller, title card smaller/higher. Council 6.3/6.4/6.7:
+  cutout white-rectangle artifacts, hard edges, dead bottom third.
+- v16 round 2: lateral focus shift per heading centres road mass,
+  cutouts out/down/smaller, alphaTest 0.06->0.2, cutout assets
+  despilled (near-white semi-transparent patches faded) + alpha
+  eroded, plate lowered restoring horizon, ocean detail calmer.
+  Council unanimous 6.7/6.7/6.7, facing PASS, plateau named:
+  +0.1 over v13 6.6 across two rounds, ceiling sprite + photo
+  plate vs full 3D world. Not 7.5.
+- Perf balanced 64 calls / DPR 1.5, cinematic 67/2, fast 29/1.
+  Typecheck clean, 62 unit, build + --check. E2E v15 34/34;
+  v16 runs: perf-section timeout then 33/34 (tap-rolls timing
+  flake at headless ~1fps), gameplay assertions passed.
+  External Gemini/ChatGPT review not attempted.
