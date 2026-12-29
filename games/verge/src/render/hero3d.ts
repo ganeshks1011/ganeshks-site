@@ -33,6 +33,10 @@ function recolor(
   // headless frame time (e2e tap timeout at dsf3). Vespa
   // gloss reads from low roughness + env intensity.
   const mat = new THREE.MeshStandardMaterial(shared);
+  // Program cache key defaults to onBeforeCompile source,
+  // identical for both modes, so the first-compiled shader
+  // (scooter teal) was reused for the bear. Key by mode.
+  mat.customProgramCacheKey = () => `hero-recolor-${mode}`;
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
