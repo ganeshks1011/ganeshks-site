@@ -261,8 +261,8 @@ export class Environment {
             vec2 cuv = vUv * vec2(26.0, 5.0) + vec2(uScroll * 0.004, 0.0);
             float web = pow(abs(sin(cuv.x + sin(cuv.y * 2.1) * 1.6)
               * sin(cuv.y + sin(cuv.x * 0.7) * 1.6)), 6.0);
-            pale += vec3(0.55, 0.62, 0.55) * web * (1.0 - vUv.y * 0.55);
-            float ripple = sin(vUv.y * 90.0 + sin(vUv.x * 30.0) * 2.0) * 0.03;
+            pale += vec3(0.8, 0.88, 0.78) * web * (1.0 - vUv.y * 0.4);
+            float ripple = sin(vUv.y * 90.0 + sin(vUv.x * 30.0) * 2.0) * 0.055;
             pale += ripple;
             pale *= 0.82 + 0.18 * (1.0 - vUv.y);
             float n = sin(vUv.x * 140.0 + uScroll * 0.02) * 0.5

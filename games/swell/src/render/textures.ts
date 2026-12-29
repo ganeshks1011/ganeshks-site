@@ -297,10 +297,10 @@ export function reefBackdropTexture(
   const W = 1024;
   const H = 512;
   const canvas = document.createElement("canvas");
-  canvas.width = W / 2;
-  canvas.height = H / 2;
+  canvas.width = W / 4;
+  canvas.height = H / 4;
   const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
-  ctx.scale(0.5, 0.5); // half-res paint = soft distant edges
+  ctx.scale(0.25, 0.25); // quarter-res paint = hazy distant reef
   const rand = seededRandom(seed);
   ctx.fillStyle = tone;
   ctx.globalAlpha = alpha;
@@ -311,54 +311,50 @@ export function reefBackdropTexture(
     draw(x + W);
   };
 
-  // Reef mounds with lit tops and shadow sides, filling the
-  // lower half like the target photo.
-  for (let i = 0; i < 26; i++) {
-    const x = rand() * W;
-    const w = 150 + rand() * 300;
-    const h = 70 + rand() * 190;
-    wrap((cx) => {
-      ctx.fillStyle = tone;
-      ctx.globalAlpha = alpha;
-      ctx.beginPath();
-      ctx.moveTo(cx - w / 2, H);
-      ctx.quadraticCurveTo(cx - w * 0.3, H - h * 0.75, cx - w * 0.05, H - h);
-      ctx.quadraticCurveTo(cx + w * 0.18, H - h * 0.82, cx + w / 2, H);
-      ctx.closePath();
-      ctx.fill();
-      // Lit top edge.
-      ctx.strokeStyle = "rgba(170,220,228,0.20)";
-      ctx.lineWidth = 3 + rand() * 4;
-      ctx.beginPath();
-      ctx.moveTo(cx - w * 0.34, H - h * 0.68);
-      ctx.quadraticCurveTo(cx - w * 0.05, H - h * 1.02, cx + w * 0.2, H - h * 0.78);
-      ctx.stroke();
-      // Shadow side.
-      ctx.fillStyle = "rgba(4,32,48,0.35)";
-      ctx.beginPath();
-      ctx.moveTo(cx + w * 0.05, H - h * 0.9);
-      ctx.quadraticCurveTo(cx + w * 0.3, H - h * 0.6, cx + w / 2, H);
-      ctx.lineTo(cx + w * 0.08, H);
-      ctx.closePath();
-      ctx.fill();
-    }, x);
-  }
-  // Coral heads: desaturated color blobs on the mounds.
-  const coralTones = ["#5f4a6d", "#7d5238", "#96835f", "#47604f"];
-  for (let i = 0; i < 64; i++) {
-    const x = rand() * W;
-    const y = H - 12 - rand() * 190;
-    const r = 8 + rand() * 20;
-    ctx.fillStyle = coralTones[i % coralTones.length] as string;
-    ctx.globalAlpha = alpha * 0.42;
-    wrap((cx) => {
-      for (let b = 0; b < 6; b++) {
+  // Opaque rounded reef mounds, overlapping, encrusted speckle,
+  // warm lit tops. No shards, no floating blobs.
+  for (let layer = 0; layer < 3; layer++) {
+    const baseY = H - layer * 46;
+    for (let i = 0; i < 14; i++) {
+      const x = rand() * W;
+      const w = 190 + rand() * 320;
+      const h = 90 + rand() * 210 - layer * 26;
+      wrap((cx) => {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = tone;
         ctx.beginPath();
-        ctx.arc(cx + (rand() - 0.5) * r * 1.6, y + (rand() - 0.5) * r * 0.7,
-          r * (0.3 + rand() * 0.4), 0, Math.PI * 2);
+        ctx.ellipse(cx, baseY + h * 0.32, w / 2, h / 2 + 60, 0, Math.PI, Math.PI * 2);
         ctx.fill();
-      }
-    }, x);
+        ctx.fillRect(cx - w / 2, baseY + h * 0.32 - 2, w, H - baseY);
+        // Warm encrusted top.
+        ctx.globalAlpha = alpha * 0.5;
+        ctx.fillStyle = "#8a6f4a";
+        ctx.beginPath();
+        ctx.ellipse(cx - w * 0.08, baseY - h * 0.34, w * 0.3, h * 0.2, -0.15, Math.PI, Math.PI * 2);
+        ctx.fill();
+        // Crevice speckle.
+        ctx.globalAlpha = alpha * 0.35;
+        for (let d = 0; d < 22; d++) {
+          const dx = cx + (rand() - 0.5) * w * 0.86;
+          const dy = baseY - rand() * h * 0.52;
+          ctx.fillStyle = rand() > 0.5 ? "rgba(6,30,42,0.8)" : "rgba(210,225,205,0.7)";
+          ctx.beginPath();
+          ctx.arc(dx, dy, 1.5 + rand() * 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Coral nubs clustered on the mound, low.
+        const nubTones = ["#7d5238", "#5f4a6d", "#47604f", "#96835f"];
+        for (let d = 0; d < 9; d++) {
+          const dx = cx + (rand() - 0.5) * w * 0.7;
+          const dy = baseY - rand() * h * 0.3;
+          ctx.globalAlpha = alpha * 0.75;
+          ctx.fillStyle = nubTones[d % nubTones.length] as string;
+          ctx.beginPath();
+          ctx.arc(dx, dy, 6 + rand() * 15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }, x);
+    }
   }
   // Wreck silhouette, once per tile.
   ctx.fillStyle = tone;
