@@ -389,6 +389,9 @@ export class Hud {
     const bestText = `${best.label} ${best.value}`;
     set(`b${bestText}`, () => {
       this.bestPlay.textContent = bestText;
+      // Council P0: a mid-run screenshot must never say Best 0.
+      this.bestPlay.classList.toggle(
+        "is-hidden", best.value <= 0);
     });
     const showScore = snapshot.phase === "playing"
       || snapshot.phase === "falling";

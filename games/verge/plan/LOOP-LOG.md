@@ -239,3 +239,21 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
   (readability 4.5 -> 7.0, scooter occluded, arm logs);
   fixes: scooter lengthened/scaled, arms shortened black,
   legs out, ears smaller. Anchor 50.0/63.9 zero drift.
+
+## Council loop to 9+ (2026-12-29, Ganesh steer)
+Baseline v30 independent judges: UI 6.4, palette 6.8,
+hero 4.7, gameplay 6.7, physics 7.3, performance 7.0,
+mobile UX 7.5, virality 4.0. No aspect at 9; ceilings with
+current assets in plan/ASSET-PLAN-9.md (hero ~5.5 static
+GLB, virality ~7.5 concept, UI ~7.5).
+v31 fixes: Best 0 hidden in HUD pill (virality P0), OG card
+recomposed hero+wordmark (was empty ocean/glitch), share
+image card via navigator.share files + stakes text (daily
+date, metres, same-ridge challenge), fog 26/92 -> 19/66
+far-braid declutter, contact shadow 0.52 -> 0.68 larger.
+Rescore: UI 6.9, palette 7.1, hero 4.9, virality 5.1.
+Motion/camera/pace untouched (Ganesh: motion good).
+9 unreachable current assets; asset plan options ranked:
+Mint custom Cookie generation (paid, approval needed),
+commissioned model, sprite return, environment rebuild
+(rejected history), engine stay Three.js.

@@ -305,7 +305,7 @@ export class ThreeRenderer {
       this.targetColors.set(key,
         new THREE.Color(this.palette[key]));
     }
-    this.scene.fog = new THREE.Fog(0xa8d4e2, 26, 92);
+    this.scene.fog = new THREE.Fog(0xa8d4e2, 19, 66);
     // Photoreal material set (Ganesh: "It doesn't look
     // realistic"): generated photo textures, mirror-tiled.
     const photo = (url: string, rx: number, ry: number) => {
@@ -573,12 +573,12 @@ export class ThreeRenderer {
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
         map: blobTexture, transparent: true,
-        opacity: 0.52, depthWrite: false,
+        opacity: 0.68, depthWrite: false,
         side: THREE.DoubleSide,
       }));
     this.contactShadow.rotation.set(-Math.PI / 2, 0, 0);
     this.contactShadow.position.y = 0.05;
-    this.contactShadow.scale.set(0.78, 0.44, 1);
+    this.contactShadow.scale.set(0.92, 0.52, 1);
     this.contactShadow.renderOrder = 5;
     this.scene.add(this.contactShadow);
     // Tail-light glow only (v26 declutter: gloss/rim/shaft
