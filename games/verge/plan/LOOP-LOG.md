@@ -273,3 +273,15 @@ change (economy is Ganesh's call), camera shift (anchored).
   fur lift) re-judge TRELLIS 5.7/5.9 still below v32
   overall. Keep v32 live, trial reverted.
   Evidence ~/workspace/verge-review/v33/three-way.jpg
+
+## v33 TRELLIS hero iteration shipped (2026-12-29)
+- Ganesh chose iterate TRELLIS fixes. Root cause black
+  render: GLB ships no NORMAL attribute; computeVertexNormals
+  + grade shader (teal lower-body, warm tan, narrow fresnel
+  rim), tan paws/feet, narrower darker scarf, contact
+  shadow 0.64 -> 0.8, cast blob tightened.
+- Council: iter5 judge1 5.0 realism/6.1 overall keep v32,
+  skeptic ship; fixes blacker fur/scarf/paws; iter6
+  re-judge SHIP realism 6.1, beats v32 5.5/6.5 overall.
+- Hero GLB 415,820 B optimized quantize+webp384+simplify
+  0.12, MIT. Motion/camera/anchor unchanged.

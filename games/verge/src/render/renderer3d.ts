@@ -564,7 +564,7 @@ export class ThreeRenderer {
     this.shadowBlob.rotation.set(-Math.PI / 2, 0, -0.52);
     this.shadowBlob.position.y = 0.04;
     // Long cast: ~1.75x hero height, soft, sun upper-left.
-    this.shadowBlob.scale.set(2.15, 0.6, 1);
+    this.shadowBlob.scale.set(2.05, 0.58, 1);
     this.shadowBlob.renderOrder = 4;
     this.scene.add(this.shadowBlob);
     // Tight contact ellipse at the true contact patch: this is
@@ -578,7 +578,7 @@ export class ThreeRenderer {
       }));
     this.contactShadow.rotation.set(-Math.PI / 2, 0, 0);
     this.contactShadow.position.y = 0.05;
-    this.contactShadow.scale.set(0.92, 0.52, 1);
+    this.contactShadow.scale.set(1.08, 0.62, 1);
     this.contactShadow.renderOrder = 5;
     this.scene.add(this.contactShadow);
     // Tail-light glow only (v26 declutter: gloss/rim/shaft
@@ -1755,11 +1755,11 @@ export class ThreeRenderer {
     this.contactShadow.position.set(
       shadowAt.x, 0.05, shadowAt.z);
     (this.contactShadow.material as THREE.MeshBasicMaterial)
-      .opacity = 0.64 * shadowFade;
+      .opacity = 0.8 * shadowFade;
     this.shadowBlob.position.set(
       shadowAt.x + 0.42, 0.04, shadowAt.z + 0.3);
     (this.shadowBlob.material as THREE.MeshBasicMaterial).opacity =
-      0.42 * shadowFade;
+      0.38 * shadowFade;
     this.shadowBlob.rotation.z =
       snapshot.heading === "u" ? -0.52 : 0.52;
     this.updateTyreTrail(snapshot);
