@@ -168,24 +168,30 @@ export class Environment {
     this.kelp = kelpMaterial(materials.seaweed);
     this.kelpDark = kelpMaterial(materials.seaweedDark);
 
-    // Painted backdrop panoramas: far + mid silhouette layers,
-    // two draw calls for all the distant reef depth.
-    const farTex = reefBackdropTexture(7, "#3d8aa8", 0.85);
-    farTex.repeat.set(2, 1);
+    // Generated photo reef panorama, two parallax layers
+    // (realism loop pivot 2026-12-28). Mirrored repeat hides
+    // tiling seams; far layer tinted into haze.
+    const photoTex = (): THREE.Texture => {
+      const tex = new THREE.TextureLoader().load("assets/reef-backdrop.webp");
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.MirroredRepeatWrapping;
+      tex.repeat.set(1.6, 1);
+      tex.anisotropy = 4;
+      return tex;
+    };
     this.backdropFar = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
-        map: farTex, transparent: true, depthWrite: false, fog: false,
+        map: photoTex(), color: 0x7fb6c4, depthWrite: false, fog: false,
       }),
     );
     this.backdropFar.position.z = -340;
     this.group.add(this.backdropFar);
-    const midTex = reefBackdropTexture(19, "#14586f", 1.0);
-    midTex.repeat.set(2, 1);
     this.backdropMid = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
-        map: midTex, transparent: true, depthWrite: false, fog: false,
+        map: photoTex(), transparent: true, opacity: 0.55,
+        depthWrite: false, fog: false,
       }),
     );
     this.backdropMid.position.z = -230;

@@ -17,7 +17,7 @@ image in chat). OrthographicCamera with slight elevation for
 crisp gate alignment; GLSL god rays + caustics, kelp sway in
 the vertex shader, FogExp2 depth haze. HUD/screens on a 2D
 overlay canvas. Procedural WebAudio (breath, chimes, thud),
-no external assets: all geometry and textures procedural.
+generated photo textures in `assets/` (reef backdrop, puffer sprites) since the 2026-12-28 realism loop pivot; remaining geometry/textures procedural.
 Bundle ~150KB gzip (Three.js), superseding the ~50KB
 share-link budget in `plan/FRAMEWORK.md` by his direction.
 
