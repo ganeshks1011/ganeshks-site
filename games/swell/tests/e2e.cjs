@@ -90,10 +90,10 @@ function check(name, pass, detail = "") {
   check("retry replays the challenge seed", snap.seed === 42);
 
   // Mute button toggles (top-right, canvas-drawn).
-  await page.mouse.click(390 - 12 - 22, 34);
+  await page.mouse.click(390 - 12 - 22, 84);
   snap = await page.evaluate(() => window.__swell.snapshot());
   check("mute toggles", snap.muted === true);
-  await page.mouse.click(390 - 12 - 22, 34);
+  await page.mouse.click(390 - 12 - 22, 84);
   snap = await page.evaluate(() => window.__swell.snapshot());
   check("mute toggles back", snap.muted === false);
 
