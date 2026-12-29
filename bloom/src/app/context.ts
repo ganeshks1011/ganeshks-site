@@ -6,7 +6,8 @@
 // features (characters/animalController, app/viewport, app/hashLinks,
 // app/pixiBoot, ui/seedIcons, pwa/retention, ui/orderDaily,
 // garden/camera, systems/ambient, characters/boyController,
-// game/bulk, ui/toastMusic, input/gestures) declare exact signatures.
+// game/bulk, ui/toastMusic, input/gestures, ui/sheets,
+// ui/seedPicker) declare exact signatures.
 
 import type {
   AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
@@ -22,8 +23,10 @@ import type {
 import type { SaveError } from "../save/schema";
 import type { PreparedGardenStorage } from "../save/indexedDb";
 import type {
-  BeeFlight, DigSpot, MysteryPacket, ProceduralMusic,
+  BeeFlight, DigSpot, MarketOffer, MysteryPacket, ProceduralMusic,
 } from "../systems/index";
+import type { BoyMode, ModeCounts, SheetController } from "../ui/index";
+export type { BoyMode };
 import type {
   BoyActionKind, BoyActionTimeline, BoyDirection, BoyPose, BoyToolKind,
   BoyView, BoyVisitOptions, BoyVisitTask,
@@ -93,6 +96,60 @@ export interface GesturePinch {
   d: number; z: number; mx: number; my: number; w: Point;
 }
 
+/** Result of canPlant: ok, or why not (locked carries its reason). */
+export interface PlantCheck {
+  ok: boolean; locked?: boolean; reason?: string; toastReason?: string;
+}
+
+/** Next land milestone (state/milestones owns the content). */
+export interface NextMilestone {
+  title: string; major: boolean; land: number; body: string;
+  icon: string; crop?: string;
+}
+
+/** Seed-picker preset: open on a group/filter/detail (pond, paddy,
+ *  channel, resting-plot replace) with a title and message. */
+export interface PickerPreset {
+  group: string; filter: string; detail: string | null;
+  title?: string; msg?: string;
+}
+
+/** The #picker element plus the state seedPicker hangs on it. */
+export interface SeedPickerElement extends HTMLElement {
+  _preset?: PickerPreset | null;
+  _cell?: Cell | null;
+  _built?: boolean;
+  _refresh: () => void;
+  _suppressClick?: number;
+}
+
+export interface SeedMetaRowElement extends HTMLElement {
+  _html?: string;
+}
+
+/** A seed card button plus the check/handlers seedPicker hangs on it. */
+export interface SeedCardElement extends HTMLButtonElement {
+  _chk: PlantCheck;
+  _locked: boolean;
+  _showDetail: () => void;
+  _plant: () => void;
+  _hay?: string;
+  _animal?: AnimalConfig | null;
+  _mr?: SeedMetaRowElement | null;
+}
+
+/** Deferred beforeinstallprompt event (not in the DOM lib). */
+export interface InstallPromptEvent extends Event {
+  prompt: () => void;
+  userChoice: Promise<{ outcome: string }>;
+}
+
+/** Animal request card (game/requests owns the list). */
+export interface GardenRequest {
+  who: string; text: string; hint?: string; icon: string;
+  reward: string; check: () => boolean; prog?: () => number[];
+}
+
 export interface BloomContext {
   cv: HTMLCanvasElement;
   wrap: HTMLElement;
@@ -105,21 +162,21 @@ export interface BloomContext {
   regrowMs: (...args: any[]) => any;
   migrateHarvests: (...args: any[]) => any;
   harvestCell: (cell: Cell) => string;
-  conditionMetFor: (...args: any[]) => any;
+  conditionMetFor: (cell: Cell, key: string | null | undefined) => boolean;
   conditionMet: (...args: any[]) => any;
   SOFT_COND: any;
   habitatFactor: (...args: any[]) => any;
   PRED_CACHE: any;
-  predecessors: (...args: any[]) => any;
+  predecessors: (k: string) => string[];
   _grownRef: any;
   _grownLen: any;
   _grownCache: any;
-  grownSet: (...args: any[]) => any;
+  grownSet: () => Set<string>;
   milestoneMet: (...args: any[]) => any;
   _unlockKey: any;
   _unlockCache: any;
-  isUnlocked: (...args: any[]) => any;
-  unlockReason: (...args: any[]) => any;
+  isUnlocked: (k: string) => boolean;
+  unlockReason: (k: string) => string;
   migrateMilestones: (...args: any[]) => any;
   gardenTier: (...args: any[]) => any;
   levelSeals: (...args: any[]) => any;
@@ -127,7 +184,7 @@ export interface BloomContext {
   UNLOCKS: any;
   gardenLevel: (...args: any[]) => any;
   nextUnlock: (...args: any[]) => any;
-  nextMilestone: (...args: any[]) => any;
+  nextMilestone: () => NextMilestone | null;
   discoveryQueue: any;
   discoveryTimer: any;
   showDiscovery: (...args: any[]) => any;
@@ -140,11 +197,13 @@ export interface BloomContext {
   neighbours: (...args: any[]) => any;
   adjacentWater: (...args: any[]) => any;
   isIrrigated: (...args: any[]) => any;
-  canPlant: (...args: any[]) => any;
-  cropKeysForSheet: (...args: any[]) => any;
+  canPlant: (cell: { col: number; row: number;
+      crop?: string | null; type?: Cell["type"] } | null | undefined,
+    key: string | null | undefined) => PlantCheck;
+  cropKeysForSheet: () => string[];
   grownInGroup: (...args: any[]) => any;
   seasonNow: () => string;
-  featuredCrop: (...args: any[]) => any;
+  featuredCrop: () => string;
   FEATURED: any;
   gardenName: (state?: SaveState) => string;
   S: SaveState;
@@ -165,7 +224,7 @@ export interface BloomContext {
   activeGardenId: string;
   newGardenId: () => string;
   cloneState: (state: SaveState) => SaveState;
-  gardenJson: any;
+  gardenJson: Map<string, string>;
   gardenEntry: (garden: GardenEntry) => string;
   persistGardens: () => boolean;
   saveHealthy: boolean;
@@ -182,16 +241,16 @@ export interface BloomContext {
   activateGarden: (id: string, skipSave?: boolean) => boolean;
   uniqueGardenName: (base?: string, excludeId?: string) => string;
   createGarden: (state?: SaveState, name?: string, source?: string) => string | null;
-  selected: any;
+  selected: number | null;
   armedSeed: any;
-  boyMode: any;
+  boyMode: BoyMode;
   companionPairCount: number;
   sakuraState: () => {
     stage: string; step: number; plots: number;
     x: number; y: number; width: number; height: number;
     canopyBottom: number; trunkRx: number; trunkRy: number;
   };
-  boyModeManual: any;
+  boyModeManual: boolean;
   particles: any;
   ripples: any;
   reveal: any;
@@ -236,11 +295,11 @@ export interface BloomContext {
   sellValue: (...args: any[]) => any;
   _marketEligibleKey: any;
   _marketEligible: any;
-  marketOffer: (...args: any[]) => any;
-  seedCost: (...args: any[]) => any;
+  marketOffer: (now?: number) => MarketOffer | null;
+  seedCost: (k: string) => number;
   marketPremium: (...args: any[]) => any;
-  sellPriceFor: (...args: any[]) => any;
-  priceLine: (...args: any[]) => any;
+  sellPriceFor: (k: string) => number;
+  priceLine: (k: string) => string;
   marketWinSeen: any;
   _marketBtn: any;
   _marketCd: any;
@@ -250,26 +309,26 @@ export interface BloomContext {
   showMarket: (...args: any[]) => any;
   ripeIchigo: () => Cell[];
   syncCurrentSeed: (...args: any[]) => any;
-  setCurrentSeed: (...args: any[]) => any;
+  setCurrentSeed: (k: string) => void;
   sowSeedKey: (...args: any[]) => any;
-  sowTargets: (...args: any[]) => any;
+  sowTargets: (key?: string) => Cell[];
   emptyByType: (...args: any[]) => any;
   sowOtherEmpty: (...args: any[]) => any;
   modeCounts: (...args: any[]) => any;
-  thirstyTargets: (...args: any[]) => any;
-  sowFocusKey: any;
-  waterFocusKey: any;
-  jumpToNextThirsty: (...args: any[]) => any;
+  thirstyTargets: () => Cell[];
+  sowFocusKey: string | null;
+  waterFocusKey: string | null;
+  jumpToNextThirsty: () => Cell | null;
   bulkWater: (...args: any[]) => any;
-  sowHintText: (...args: any[]) => any;
+  sowHintText: () => string;
   modeHintText: (n?: { sow: number; water: number; harvest: number }) => string;
-  jumpToNextSowTarget: (...args: any[]) => any;
+  jumpToNextSowTarget: () => Cell | null;
   suggestedMode: (...args: any[]) => any;
   syncModeUI: (...args: any[]) => any;
-  setBoyMode: (...args: any[]) => any;
-  syncArmed: (...args: any[]) => any;
+  setBoyMode: (mode: BoyMode, manual?: boolean) => void;
+  syncArmed: (n?: ModeCounts) => void;
   syncLevelBtn: (...args: any[]) => any;
-  showLevel: (...args: any[]) => any;
+  showLevel: () => void;
   hudSig: any;
   syncHUD: (...args: any[]) => any;
   toastBusy: boolean;
@@ -309,8 +368,8 @@ export interface BloomContext {
   gardenBounds: () => GardenBounds;
   frontierCell: (...args: any[]) => any;
   frontierPos: () => Point;
-  toScreen: (...args: any[]) => any;
-  toWorld: (...args: any[]) => any;
+  toScreen: (x: number, y: number) => Point;
+  toWorld: (x: number, y: number) => Point;
   MAX_ZOOM: number;
   frameMetrics: () => FrameMetrics;
   minZoom: () => number;
@@ -392,7 +451,7 @@ export interface BloomContext {
   buildEntities: (...args: any[]) => any;
   syncScene: (...args: any[]) => any;
   drawQueued: any;
-  draw: (...args: any[]) => any;
+  draw: () => void;
   drawNow: (...args: any[]) => any;
   pixiTick: (...args: any[]) => any;
   phaseNow: () => string;
@@ -445,7 +504,8 @@ export interface BloomContext {
   deferRest: () => void;
   makePixelSprites: () => void;
   initPixi: () => Promise<void>;
-  burst: (...args: any[]) => any;
+  burst: (wx: number, wy: number, col: number, n: number,
+    fly?: boolean) => void;
   openPet: (kind: string) => void;
   petAt: (wx: number, wy: number) => string | null;
   petAction: (action: string) => boolean;
@@ -461,10 +521,11 @@ export interface BloomContext {
   clampRipeAt: (...args: any[]) => any;
   tomorrowRows: (...args: any[]) => any;
   tomorrowLines: (...args: any[]) => any;
-  showTomorrow: (...args: any[]) => any;
+  showTomorrow: () => void;
   tomorrowPicture: (...args: any[]) => any;
   maybeTomorrowCard: (...args: any[]) => any;
-  plant: (...args: any[]) => any;
+  plant: (cell: Cell, cropKey: string | null | undefined,
+    silent?: boolean) => boolean;
   plantInner: (...args: any[]) => any;
   buyLand: (...args: any[]) => any;
   buyLandInner: (...args: any[]) => any;
@@ -477,32 +538,32 @@ export interface BloomContext {
   minimapSig: string;
   drawMinimap: () => void;
   jumpTo: (x: number, y: number, z?: number) => void;
-  sheets: any;
-  sheetEls: any;
-  sheetController: any;
-  openSheet: (...args: any[]) => any;
-  closeSheets: (...args: any[]) => any;
-  renderSeedGrid: (...args: any[]) => any;
-  _bb: any;
-  menuIconsDone: any;
-  menuIcon: (...args: any[]) => any;
+  sheets: string[];
+  sheetEls: HTMLElement[];
+  sheetController: SheetController;
+  openSheet: (id: string) => void;
+  closeSheets: () => void;
+  renderSeedGrid: () => void;
+  _bb: HTMLElement | null;
+  menuIconsDone: boolean;
+  menuIcon: (name?: string) => string;
   menuSvgIcon: (name: string) => string;
-  fillMenuIcons: (...args: any[]) => any;
-  gardenNameSource: any;
-  nameTargetId: any;
-  syncGardenNameUI: (...args: any[]) => any;
-  syncGardenNameCount: (...args: any[]) => any;
-  openGardenName: (...args: any[]) => any;
-  saveGardenName: (...args: any[]) => any;
-  installPrompt: any;
-  syncTimeButtons: (...args: any[]) => any;
+  fillMenuIcons: () => void;
+  gardenNameSource: string;
+  nameTargetId: string | null;
+  syncGardenNameUI: () => void;
+  syncGardenNameCount: () => void;
+  openGardenName: (source?: string, targetId?: string | null) => void;
+  saveGardenName: () => void;
+  installPrompt: InstallPromptEvent | null;
+  syncTimeButtons: () => void;
   plantSheetCell: any;
   growthProgress: (...args: any[]) => any;
   stageName: (...args: any[]) => any;
   renderPlantSheet: (...args: any[]) => any;
   showPlant: (...args: any[]) => any;
   clearPlot: (...args: any[]) => any;
-  syncUndoClearBtn: (...args: any[]) => any;
+  syncUndoClearBtn: () => void;
   undoClear: (...args: any[]) => any;
   waterCell: (...args: any[]) => any;
   waterCellInner: (...args: any[]) => any;
@@ -524,7 +585,7 @@ export interface BloomContext {
   dailyBloom: (i: number) => void;
   updateOrder: () => void;
   resetArmed: boolean;
-  picker: any;
+  picker: SeedPickerElement;
   hidePicker: () => void;
   animateCam: () => void;
   nudgeForSheet: (ci: number) => void;
@@ -537,10 +598,10 @@ export interface BloomContext {
   timeIcon: (c: CropDef) => string;
   condIcon: (c: CropDef, size?: number) => string;
   needIcon: (c: CropDef, size?: number) => string;
-  openSeedPickerForCell: (...args: any[]) => any;
-  showPicker: (...args: any[]) => any;
-  buildPicker: (...args: any[]) => any;
-  _showPicker: any;
+  openSeedPickerForCell: (ci: number) => void;
+  showPicker: (ci: number | null, sx?: number, sy?: number) => void;
+  buildPicker: () => void;
+  _showPicker: (ci: number | null, sx?: number, sy?: number) => void;
   ptr: GesturePointer | null;
   pinch: GesturePinch | null;
   lastGrassTap: number;
@@ -569,15 +630,15 @@ export interface BloomContext {
   loadQrCode: (...args: any[]) => any;
   drawQrCode: (...args: any[]) => any;
   postcardState: any;
-  postcard: (...args: any[]) => any;
+  postcard: () => void;
   isStandalone: () => boolean;
   requestPersistentStorage: () => Promise<boolean>;
   BLOOM_BUILD: string;
   nonce: () => string;
-  REQUESTS: any;
-  currentRequest: (...args: any[]) => any;
+  REQUESTS: GardenRequest[];
+  currentRequest: () => GardenRequest | null;
   requestReady: (...args: any[]) => any;
-  syncRequestBadge: (...args: any[]) => any;
+  syncRequestBadge: () => void;
   checkRequest: (...args: any[]) => any;
   showRequest: (...args: any[]) => any;
   maybeFirstCross: (...args: any[]) => any;
@@ -595,7 +656,7 @@ export interface BloomContext {
   previewSaveText: (...args: any[]) => any;
   previewSaveFile: (...args: any[]) => any;
   applyLoadedState: (...args: any[]) => any;
-  syncUndoLoadBtn: (...args: any[]) => any;
+  syncUndoLoadBtn: () => void;
   replaceWithPendingLoad: (...args: any[]) => any;
   undoLoad: (...args: any[]) => any;
   openLoadSheet: (...args: any[]) => any;
@@ -604,7 +665,7 @@ export interface BloomContext {
   pendingDeleteId: any;
   FAMILY_COLORS: any;
   drawGardenThumb: (...args: any[]) => any;
-  renderGardens: (...args: any[]) => any;
+  renderGardens: () => void;
   openGardens: (...args: any[]) => any;
   switchGarden: (...args: any[]) => any;
   duplicateGarden: (...args: any[]) => any;

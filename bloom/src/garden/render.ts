@@ -109,7 +109,7 @@ ctx.soilGraphics = function soilGraphics(){
  return cont};
 ctx.cropContainer = function cropContainer(cell?: any){
  return createCropSprite({cell,crop:CROPS[cell.crop],
-  selected:ctx.S.cells[ctx.selected]===cell,
+  selected:ctx.S.cells[ctx.selected as number]===cell,
   pendingHarvest:!!ctx.isHarvestPending?.(cell)},{makeSprite:ctx.spriteMaker,
   onAnim:(entry?: any)=>ctx.animCrops.push(entry),
   onProgressRing:(g?: any,c?: any)=>ctx.progressRings.push({g,cell:c}),

@@ -64,7 +64,7 @@ ctx.jumpToNextThirsty = function jumpToNextThirsty(){
  i=(i+1)%targets.length;
  const cell=targets[i];ctx.waterFocusKey=cell.col+','+cell.row;
  const c=cellCentre(cell);ctx.jumpTo(c[0],c[1],Math.max(ctx.S.cam.z,.95));
- ctx.hint('Thirsty '+CROPS[cell.crop].name+' \u00b7 tap droplet');
+ ctx.hint('Thirsty '+CROPS[cell.crop as string].name+' \u00b7 tap droplet');
  ctx.pluck(740);ctx.buzz(8);ctx.draw();return cell};
 // Bulk water is instant by design (bulkBoy), theatre visits after;
 // single water defers to boy contact. See game/bulk.ts.

@@ -213,7 +213,7 @@ ctx.plantInner = function plantInner(cell?: any,cropKey?: any,silent?: any,atCon
  const chk=mysteryFree
   ?((cell.type||'soil')==='soil'?{ok:true}:{ok:false,reason:'Needs soil'})
   :ctx.canPlant(cell,cropKey);
- if(!chk.ok){if(!silent)ctx.toast(chk.reason);return false}
+ if(!chk.ok){if(!silent)ctx.toast(chk.reason as string);return false}
  const keepsakeFree=!mysteryFree&&!!(ctx.S.keepsakeSeeds&&ctx.S.keepsakeSeeds[cropKey]>0);
  const giftFree=!mysteryFree&&!keepsakeFree&&!!(ctx.S.giftSeeds&&ctx.S.giftSeeds[cropKey]>0),cost=mysteryFree?0:ctx.seedCost(cropKey);if(ctx.S.coins<cost&&!giftFree&&!keepsakeFree){if(!silent){ctx.toast(c.name+' \u00b7 '+cost+' coins','coin');ctx.armedSeed='wildflower';ctx.setCurrentSeed('wildflower');ctx.syncArmed();ctx.buzz(20)}return false}
  if(cropKey==='sakura_ajisai'&&!(ctx.S.packets>0)){if(!silent)ctx.toast('No bee packet yet','flowers');return false}
@@ -272,7 +272,7 @@ ctx.plantInner = function plantInner(cell?: any,cropKey?: any,silent?: any,atCon
  cell.ripeAt=Date.now()+growMsFor(c,gf,devFastActive());ctx.S.goal.planted++;
  const p=cellCentre(cell);ctx.burst(p[0],p[1]-8,0x7ec8e3,5,false);ctx.burst(p[0],p[1]-14,0xa9b75e,5,false);
  if(!silent)ctx.actionToast('planted',1,0,c.name+' planted \u00b7 ripe '+growLabel(c));if(!ctx.bulkBoy&&!ctx.S.cells.some((x?: any)=>x.stage==='empty'||x.stage==='resting'))ctx.maybeTomorrowCard();
- if(!ctx.bulkBoy){track('plant',{crop:mysteryFree?'mystery':cropKey,cost:(giftFree||keepsakeFree||mysteryFree)?0:cost,plots:ctx.S.cells.length,market:ctx.marketOffer()&&ctx.marketOffer().crop===cropKey?ctx.marketOffer().kind:'none'});ctx.checkGoal();ctx.checkRequest();ctx.updateAnimalPresence(Date.now(),true);ctx.updatePests();ctx.save();ctx.draw()}return true};
+ if(!ctx.bulkBoy){track('plant',{crop:mysteryFree?'mystery':cropKey,cost:(giftFree||keepsakeFree||mysteryFree)?0:cost,plots:ctx.S.cells.length,market:ctx.marketOffer()&&(ctx.marketOffer() as NonNullable<ReturnType<BloomContext['marketOffer']>>).crop===cropKey?(ctx.marketOffer() as NonNullable<ReturnType<BloomContext['marketOffer']>>).kind:'none'});ctx.checkGoal();ctx.checkRequest();ctx.updateAnimalPresence(Date.now(),true);ctx.updatePests();ctx.save();ctx.draw()}return true};
 ctx.buyLand = function buyLand(...a: any[]){return ctx.withSaveBatch(()=>ctx.buyLandInner(...a))};
 ctx.buyLandInner = function buyLandInner(choice?: any){const p=ctx.price();if(ctx.S.coins<p){ctx.toast('Sell ripe first','basket');return false}
  // Exactly one adjacent, unowned frontier plot per buy (PR-012): a

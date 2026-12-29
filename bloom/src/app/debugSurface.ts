@@ -65,7 +65,7 @@ if(location.search.includes('test=1')){
  ok('start 60 coins 3 ready',ctx.S.coins===60&&ctx.readyCount()===3);
  const fp0=ctx.frontierPos(),poly=cellPoly(3,1);
  ok('frontier iso diamond front',Math.abs((poly[1][0]-poly[0][0])-48)<.01&&Math.abs((poly[1][1]-poly[0][1])-24)<.01&&Math.abs((poly[3][0]-poly[0][0])+48)<.01&&fp0[1]>500);
- ctx.setBoyMode('water',true);const s0=ctx.toScreen(...cellCentre(ctx.S.cells[0]));ctx.tap(s0[0],s0[1]);
+ ctx.setBoyMode('water',true);const s0=ctx.toScreen(...(cellCentre(ctx.S.cells[0]) as [number, number]));ctx.tap(s0[0],s0[1]);
  ok('tap ripe shows plant sheet',(document.getElementById('plantSheet') as any).classList.contains('open')&&
   (document.getElementById('plantName') as any).textContent.includes('Ichigo'));
  (document.getElementById('plantActionBtn') as any).click();

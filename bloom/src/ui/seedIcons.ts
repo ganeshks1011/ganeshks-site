@@ -2,7 +2,9 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
-import type { BloomContext, BloomModule } from "../app/context";
+import type {
+  BloomContext, BloomModule, SeedPickerElement,
+} from "../app/context";
 import type { CropDef } from "../types";
 import { cellCentre as cellCentre__raw } from "../index";
 const cellCentre: typeof import("../index").cellCentre = cellCentre__raw;
@@ -82,7 +84,7 @@ ctx.needIcon = function needIcon(c: CropDef,size?: number){return needIconHTML(c
 }
 
 export function initSeedIcons(ctx: BloomContext): BloomModule {
-ctx.picker = (document.getElementById('picker') as HTMLElement);
+ctx.picker = (document.getElementById('picker') as SeedPickerElement);
 ctx.pickerGroup = 'foryou';
 ctx.pickerExpanded = false;
 ctx.GROUP_ICON = {foryou:'sakura_sprout',flower:'plant_ajisai',veg:'plant_kabocha',fruit:'plant_ichigo',herb:'plant_shiso',tree:'plant_sakura_crop',water:'plant_lotus'};
