@@ -135,6 +135,16 @@ interface Chunk {
   index: number;
 }
 
+let coralTex: THREE.Texture | null = null;
+function coralPhotoTexture(): THREE.Texture {
+  if (!coralTex) {
+    coralTex = new THREE.TextureLoader().load("assets/coral-cluster.webp");
+    coralTex.colorSpace = THREE.SRGBColorSpace;
+    coralTex.anisotropy = 4;
+  }
+  return coralTex;
+}
+
 export class Environment {
   readonly group = new THREE.Group();
   private readonly materials: ReefMaterials;
@@ -294,15 +304,14 @@ export class Environment {
     // Painted foreground coral framing the bottom corners.
     for (let i = 0; i < 3; i++) {
       const fg = new THREE.Mesh(
-        new THREE.PlaneGeometry(272, 238),
+        new THREE.PlaneGeometry(300, 228),
         new THREE.MeshBasicMaterial({
-          map: foregroundCoralTexture(31 + i * 17),
-          color: 0xb8a894,
+          map: coralPhotoTexture(),
+          color: 0xc4d8d4,
           transparent: true, depthWrite: false, fog: false,
         }),
       );
       fg.position.set(i * 520, 62, 150);
-      fg.visible = false;
       this.foreground.push(fg);
       this.group.add(fg);
     }

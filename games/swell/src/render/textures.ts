@@ -213,7 +213,10 @@ export interface ReefMaterials {
 }
 
 export function makeMaterials(): ReefMaterials {
-  const rock = rockTexture();
+  const rock = new THREE.TextureLoader().load("assets/rock-photo.webp");
+  rock.colorSpace = THREE.SRGBColorSpace;
+  rock.wrapS = rock.wrapT = THREE.MirroredRepeatWrapping;
+  rock.anisotropy = 4;
   return {
     rock: new THREE.MeshLambertMaterial({ map: rock, flatShading: true }),
     rockDark: new THREE.MeshLambertMaterial({ map: rock, color: 0x74969e, flatShading: true }),
