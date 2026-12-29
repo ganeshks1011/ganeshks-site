@@ -97,7 +97,7 @@ export class HudView extends CanvasViewBase<HudProps> {
       ctx.beginPath();
       ctx.roundRect(barX, barY - 1, barW, 5, 3);
       ctx.fill();
-      ctx.fillStyle = size < 0.6 ? "#2dd4bf" : size < 0.85 ? "#fbbf24" : "#ef4444";
+      ctx.fillStyle = size < 0.7 ? "#2dd4bf" : size < 0.9 ? "#fbbf24" : "#ef4444";
       ctx.beginPath();
       ctx.roundRect(barX, barY - 1, Math.max(5, barW * size), 5, 3);
       ctx.fill();

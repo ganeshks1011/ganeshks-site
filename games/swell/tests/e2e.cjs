@@ -89,11 +89,11 @@ function check(name, pass, detail = "") {
   check("tap retries after death", snap.phase === "playing");
   check("retry replays the challenge seed", snap.seed === 42);
 
-  // Mute button toggles (bottom-right, canvas-drawn).
-  await page.mouse.click(390 - 12 - 20, 844 - 34 - 20);
+  // Mute button toggles (top-right, canvas-drawn).
+  await page.mouse.click(390 - 12 - 22, 34);
   snap = await page.evaluate(() => window.__swell.snapshot());
   check("mute toggles", snap.muted === true);
-  await page.mouse.click(390 - 12 - 20, 844 - 34 - 20);
+  await page.mouse.click(390 - 12 - 22, 34);
   snap = await page.evaluate(() => window.__swell.snapshot());
   check("mute toggles back", snap.muted === false);
 

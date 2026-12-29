@@ -175,8 +175,8 @@ export class Puffer3D {
     this.group.rotation.z = pitch;
 
     const eased = 1 - Math.pow(1 - s, 1.4);
-    const rx = lerp(1.02, 0.86, eased);
-    const ry = lerp(0.92, 0.84, eased);
+    const rx = lerp(1.18, 0.92, eased);
+    const ry = lerp(0.86, 0.82, eased);
     const rz = lerp(0.8, 0.84, eased);
     this.body.scale.set(rx, ry, rz);
     this.outline.scale.set(rx, ry, rz);
