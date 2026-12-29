@@ -3,11 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#04120e">
-<meta name="description" content="SWELL V2. A koi in a halftone pond. Hold to swell. Release to sink.">
-<meta name="swell-v2-build" content="s20261228-1">
-<link rel="canonical" href="https://ganeshks.com/games/swell-v2/">
-<title>SWELL V2</title>
+<meta name="theme-color" content="#0a4632">
+<meta name="description" content="DAPPLE. A koi in a halftone pond. Hold to swell. Release to sink.">
+<meta name="dapple-build" content="d20261228-1">
+<meta property="og:title" content="DAPPLE: hold to swell, release to sink">
+<meta property="og:description" content="A koi in a halftone pond. Hold to swell. Release to sink. Fat koi scores double. Fat koi pops.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ganeshks.com/games/dapple/">
+<link rel="canonical" href="https://ganeshks.com/games/dapple/">
+<title>DAPPLE: hold to swell, release to sink</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; overflow:hidden; background:#04120e; }
@@ -24,7 +28,7 @@
   .score #dist { display:block; margin-top:3px; font-size:13px; font-weight:700; opacity:.95;
                text-shadow:0 1px 6px rgba(0,0,0,.9); }
   .best { display:flex; align-items:center; gap:6px; font-size:16px; font-weight:700;
-          background:rgba(3,32,28,.55); border-radius:999px; padding:6px 12px; }
+          background:rgba(6,66,44,.6); border-radius:999px; padding:6px 12px; }
   .fatbadge { display:inline-block; margin-left:8px; vertical-align:12px; background:#ffb84d; color:#3a2205;
               font-size:14px; font-weight:800; border-radius:999px; padding:2px 9px; }
   .hud.off { opacity:0; } .hud { transition:opacity .25s; }
@@ -36,14 +40,15 @@
   .panel p { font-size:17px; font-weight:600; text-shadow:0 1px 10px rgba(0,0,0,.85); }
   .panel .sub { margin-top:8px; font-size:13px; font-weight:500; opacity:.85; }
   .hidden { display:none !important; }
-  #over { inset:0; padding-top:32vh; background:rgba(2,20,18,.38); }
+  #over { inset:0; padding-top:32vh; background:rgba(2,20,18,.46); }
   #over .big { font-size:56px; font-weight:800; line-height:1; text-shadow:0 2px 18px rgba(0,0,0,.85); }
   #over p { margin-top:12px; }
+  #over .sub { font-size:15px; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 </style>
 </head>
 <body>
-<canvas id="pond" aria-label="SWELL V2 game. Hold anywhere to swell and rise. Release to sink."></canvas>
+<canvas id="pond" aria-label="DAPPLE game. Hold anywhere to swell and rise. Release to sink."></canvas>
 
 <div class="hud" aria-hidden="true">
   <div class="brand" aria-hidden="true"></div>
@@ -52,7 +57,7 @@
 </div>
 
 <div class="panel" id="intro">
-  <h1>SWELL V2</h1>
+  <h1>DAPPLE</h1>
   <p>Hold to swell. Release to sink.</p>
   
 </div>
@@ -67,13 +72,14 @@
 
 <script>
 "use strict";
-/* SWELL V2: a separate fork. Halftone dot-matrix pond, top-down koi.
+/* DAPPLE: halftone dot-matrix pond, top-down koi.
    The scene is painted painterly to a tiny offscreen canvas (one pixel
    per dot), then each pixel becomes one dot on the main canvas:
    brighter pixel, bigger and brighter dot. HUD stays crisp on top. */
 
-const BUILD = "s20261228-1";
-const BEST_KEY = "swell-v2.best";
+const BUILD = "d20261228-1";
+const BEST_KEY = "dapple.best";
+const LEGACY_BEST_KEY = "swell-v2.best"; // pre-rename save, migrated on load
 const CELL_PX = 6;               // dot grid pitch, CSS px
 const MAX_COLS = 190;
 const GRAVITY = 1050;            // px/s^2 pulling down when released
@@ -121,8 +127,17 @@ let waterGrad = null, vignetteGrad = null;
 const player = { x: 0, y: 0, vy: 0, swell: 0, tilt: 0, rippleIn: 0 };
 
 function loadBest() {
-  try { return Math.max(0, parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0); }
-  catch (e) { return 0; }
+  try {
+    const saved = localStorage.getItem(BEST_KEY);
+    if (saved !== null) return Math.max(0, parseInt(saved, 10) || 0);
+    const legacy = localStorage.getItem(LEGACY_BEST_KEY);
+    if (legacy === null) return 0;
+    const adopted = Math.max(0, parseInt(legacy, 10) || 0);
+    localStorage.setItem(BEST_KEY, String(adopted));
+    if (localStorage.getItem(BEST_KEY) === String(adopted))
+      localStorage.removeItem(LEGACY_BEST_KEY);
+    return adopted;
+  } catch (e) { return 0; }
 }
 function saveBest() {
   try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* private mode */ }
@@ -153,7 +168,7 @@ function resize() {
 addEventListener("resize", resize);
 
 function playerRadius() { return lerp(17, 30, player.swell); }
-function playerLength() { return lerp(114, 104, player.swell); }
+function playerLength() { return lerp(121, 111, player.swell); }
 function scrollSpeed() { const base = W > 700 ? 196 : BASE_SPEED;
   return Math.min(MAX_SPEED + (W > 700 ? 40 : 0), base + gatesPassed * SPEED_PER_GATE); }
 function gapHeight() { return Math.max(GAP_MIN, GAP_START - gatesPassed * GAP_SHRINK_PER_GATE); }
@@ -179,7 +194,7 @@ function buildPadCluster(pads, x, edgeY, lipY, dir) {
     { dx, y, r, rot: rand() * 6.28, shade: rand(), lotus, lip: !!lip });
   // Edge fillers first (drawn underneath), then shoulders, lip pad last
   // so its rim and veins stay readable as one big leaf framing the gap.
-  for (const dx of [-118, 0, 118]) add(dx + (rand() - 0.5) * 26, edgeY, 84 + rand() * 22, rand() < 0.14);
+  for (const dx of [-118, 0, 118]) add(dx + (rand() - 0.5) * 26, edgeY, 84 + rand() * 22, false);
   if (depth > 300) add((rand() - 0.5) * 60, (edgeY + lipY) / 2, 98 + rand() * 24, rand() < 0.2);
   for (const side of [-1, 1])
     add(side * mainR * 0.94, lipY - dir * mainR * 1.02, mainR * (0.72 + rand() * 0.14), rand() < 0.24);
@@ -351,17 +366,19 @@ function paintScene() {
   const g = sctx;
   g.setTransform(cols / W, 0, 0, rows / H, 0, 0);
 
-  // Water: light green-teal at top, deep teal below.
+  // Water: emerald green at top, deep forest green below.
+  // Turquoise appears only in light pools and dapple, never the base.
   if (!waterGrad) {
     waterGrad = g.createLinearGradient(0, 0, 0, H);
-    waterGrad.addColorStop(0, "#32603e");
-    waterGrad.addColorStop(0.32, "#185040");
-    waterGrad.addColorStop(0.66, "#10423e");
-    waterGrad.addColorStop(1, "#082e30");
+    waterGrad.addColorStop(0, "#2e7d46");
+    waterGrad.addColorStop(0.32, "#14663f");
+    waterGrad.addColorStop(0.66, "#0d553c");
+    waterGrad.addColorStop(1, "#083f34");
   }
   g.fillStyle = waterGrad; g.fillRect(0, 0, W, H);
 
   paintDapple(g);
+  paintReflections(g);
   paintAmbientKoi(g);
   paintVines(g);
   for (const gate of gates) paintGate(g, gate);
@@ -380,14 +397,14 @@ function paintDapple(g) {
     const span = W + 420;
     const x = ((hash(seed) * span - scroll * (0.16 + hash(seed + 1) * 0.2)) % span + span) % span - 210;
     const y = hash(seed + 2) * H;
-    const r = 60 + hash(seed + 3) * 150;
+    const r = 44 + hash(seed + 3) * 104;
     const light = hash(seed + 4) > 0.34;
     const warm = hash(seed + 5) > 0.72;
     const rot = hash(seed + 6) * 3;
-    for (const [scale, alpha] of [[1, 0.10], [0.66, 0.13], [0.38, 0.16]]) {
+    for (const [scale, alpha] of [[1, 0.11], [0.66, 0.14], [0.38, 0.18]]) {
       g.fillStyle = light
-        ? (warm ? "rgba(226,236,160," : "rgba(104,232,204,") + alpha + ")"
-        : "rgba(2,24,24," + alpha * 1.5 + ")";
+        ? (warm ? "rgba(255,238,140," : "rgba(36,214,178,") + alpha + ")"
+        : "rgba(2,36,24," + alpha * 1.15 + ")";
       g.beginPath();
       g.ellipse(x, y, r * scale, r * 0.62 * scale, rot, 0, 6.29);
       g.fill();
@@ -395,14 +412,82 @@ function paintDapple(g) {
   }
 }
 
+/* Reflected canopy: warm amber shimmer patches and broken vertical
+   streaks drifting on the green water, wobbling with time and with
+   nearby ripples. Painted into the scene, so the dot pass samples it
+   like everything else. Subtle by design: gates stay the loudest
+   shapes, food stays the brightest small cue. */
+function rippleWobble(x, y) {
+  let w = 0;
+  for (const r of ripples) {
+    const dx = x - r.x, dy = y - r.y;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (d < r.r * 2.2) w += Math.sin(d * 0.22 - time * 7) * 3.2 * r.a;
+  }
+  return w;
+}
+function paintReflections(g) {
+  const patches = REDUCED ? 7 : 14;
+  for (let i = 0; i < patches; i++) {
+    const seed = i * 11.31 + 4.7;
+    const span = W + 380;
+    const x = ((hash(seed) * span - scroll * (0.2 + hash(seed + 1) * 0.16)) % span + span) % span - 190;
+    const y = hash(seed + 2) * H;
+    const r = 46 + hash(seed + 3) * 92;
+    const glow = g.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, "rgba(255,148,44,0.38)");
+    glow.addColorStop(0.6, "rgba(245,138,46,0.14)");
+    glow.addColorStop(1, "rgba(255,150,52,0)");
+    g.fillStyle = glow;
+    g.beginPath(); g.ellipse(x, y, r, r * 0.66, 0.3, 0, 6.29); g.fill();
+    // Broken vertical streaks inside the patch, shimmering.
+    const streaks = 5;
+    for (let k = 0; k < streaks; k++) {
+      const sx = x + (hash(seed + k * 3.1) - 0.5) * r * 1.3;
+      const sy = y + (hash(seed + k * 5.7) - 0.5) * r * 0.8;
+      const len = 16 + hash(seed + k * 7.9) * 30;
+      const tw = 0.5 + 0.5 * Math.sin(time * 2.3 + seed + k * 1.7);
+      g.strokeStyle = "rgba(255," + (132 + Math.round(tw * 30)) + ",40," +
+                      (0.36 + tw * 0.34).toFixed(3) + ")";
+      g.lineWidth = 7;
+      g.beginPath();
+      for (let d = 0; d <= len; d += 8) {
+        const px = sx + Math.sin(time * 2 + (sy + d) * 0.06 + seed) * 3.4 +
+                   rippleWobble(sx, sy + d);
+        if (d === 0) g.moveTo(px, sy + d); else g.lineTo(px, sy + d);
+      }
+      g.stroke();
+    }
+  }
+}
+
 function paintSparkles(g) {
-  const n = REDUCED ? 40 : 130;
+  // Bright glints clustered like sun sparkle on water, small enough
+  // never to compete with the food ring.
+  const clusters = REDUCED ? 4 : 11;
+  for (let c = 0; c < clusters; c++) {
+    const seed = c * 17.73 + 2.9;
+    const span = W + 240;
+    const cx = ((hash(seed) * span - scroll * 0.34) % span + span) % span - 120;
+    const cy = hash(seed + 1) * H;
+    for (let k = 0; k < 9; k++) {
+      const gx = cx + (hash(seed + k * 2.3) - 0.5) * 84;
+      const gy = cy + (hash(seed + k * 4.1) - 0.5) * 56;
+      const tw = Math.pow(0.5 + 0.5 * Math.sin(time * 3.1 + seed * 3 + k * 2.39), 3);
+      if (tw < 0.08) continue;
+      g.fillStyle = (k % 3 ? "rgba(255,255,244," : "rgba(196,255,226,") +
+                    (0.96 * tw).toFixed(3) + ")";
+      const sz = 4 + tw * 4;
+      g.fillRect(gx - sz / 2, gy - sz / 2, sz, sz);
+    }
+  }
+  const n = REDUCED ? 24 : 52;
   for (let i = 0; i < n; i++) {
     const span = W + 60;
     const x = ((hash(i * 3.7) * span - scroll * 0.5) % span + span) % span - 30;
     const y = hash(i * 9.1) * H;
     const tw = 0.35 + 0.65 * Math.abs(Math.sin(time * 1.7 + i * 1.93));
-    g.fillStyle = "rgba(235,255,220," + (0.5 * tw).toFixed(3) + ")";
+    g.fillStyle = "rgba(255,252,205," + (0.5 * tw).toFixed(3) + ")";
     g.fillRect(x, y, 5, 5);
   }
 }
@@ -415,12 +500,12 @@ function paintVines(g) {
     const i = Math.round((x + scroll * 0.32) / spacing);
     const len = 70 + hash(i * 5.3) * H * 0.3;
     const sway = Math.sin(time * 0.7 + i) * 5;
-    g.strokeStyle = "rgba(28,76,38,0.9)"; g.lineWidth = 6;
+    g.strokeStyle = "rgba(24,110,52,0.92)"; g.lineWidth = 6;
     g.beginPath(); g.moveTo(x, -6);
     g.quadraticCurveTo(x + sway, len * 0.55, x + sway * 1.6, len); g.stroke();
     for (let d = 14; d < len; d += 17) {
       const lx = x + sway * (d / len) * 1.4 + (hash(i * 31 + d) - 0.5) * 13;
-      g.fillStyle = hash(i + d) > 0.5 ? "rgba(150,196,84,0.9)" : "rgba(74,140,62,0.9)";
+      g.fillStyle = hash(i + d) > 0.5 ? "rgba(196,232,74,0.94)" : "rgba(84,204,78,0.92)";
       g.beginPath(); g.ellipse(lx, d, 9, 4.6, hash(i * 7 + d) * 3, 0, 6.29); g.fill();
     }
   }
@@ -447,6 +532,10 @@ function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
   g.save();
   g.translate(x, y); g.rotate(tilt);
   g.globalAlpha = alpha;
+  g.fillStyle = "rgba(255,140,50,0.2)";
+  g.beginPath(); g.ellipse(6, width * 0.3, len * 0.46, width * 0.72, 0, 0, 6.29); g.fill();
+  g.fillStyle = alpha < 1 ? "rgba(2,30,20,0.3)" : "rgba(2,30,20,0.52)";
+  g.beginPath(); g.ellipse(9, width * 0.44, len * 0.42, width * 0.62, 0, 0, 6.29); g.fill();
   const segs = 15;
   const spine = [];
   for (let i = 0; i <= segs; i++) {
@@ -458,7 +547,7 @@ function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
   }
   // Tail fan.
   const tail = spine[0], tailWave = Math.sin(phase + 0.6) * len * 0.13;
-  g.fillStyle = alpha < 1 ? "rgba(216,222,196,0.55)" : "rgba(244,226,196,0.72)";
+  g.fillStyle = alpha < 1 ? "rgba(238,230,180,0.6)" : "rgba(247,227,194,0.82)";
   g.beginPath();
   g.moveTo(tail.x + 4, tail.y);
   g.quadraticCurveTo(tail.x - len * 0.3, tail.y + tailWave - width * 0.52,
@@ -469,7 +558,7 @@ function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
   g.fill();
   // Pectoral fins.
   const chest = spine[Math.floor(segs * 0.72)];
-  g.fillStyle = alpha < 1 ? "rgba(210,216,190,0.5)" : "rgba(250,214,170,0.8)";
+  g.fillStyle = alpha < 1 ? "rgba(234,226,172,0.55)" : "rgba(255,206,140,0.85)";
   for (const side of [-1, 1]) {
     const flap = Math.sin(phase * 1.4) * 0.25;
     g.beginPath();
@@ -483,7 +572,7 @@ function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
     g.beginPath(); g.ellipse(s.x, s.y, s.w * 1.18, s.w, 0, 0, 6.29); g.fill();
   }
   // Bright back stripe catches the light.
-  g.fillStyle = alpha < 1 ? "rgba(240,242,220,0.5)" : "rgba(255,248,226,0.55)";
+  g.fillStyle = alpha < 1 ? "rgba(252,248,214,0.55)" : "rgba(255,250,232,0.6)";
   for (let i = 4; i < segs; i++) {
     const s = spine[i];
     g.beginPath(); g.ellipse(s.x, s.y - s.w * 0.34, s.w * 0.62, s.w * 0.3, 0, 0, 6.29); g.fill();
@@ -497,7 +586,7 @@ function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
       g.fill();
     }
     // Mouth opens wider as it swells.
-    g.fillStyle = "rgba(120,44,26,0.9)";
+    g.fillStyle = "rgba(150,36,18,0.92)";
     g.beginPath();
     g.ellipse(spine[segs].x + 2, spine[segs].y, 3 + swell * 5, 2.4 + swell * 4.6, 0, 0, 6.29);
     g.fill();
@@ -505,23 +594,25 @@ function paintKoi(g, x, y, len, width, tilt, phase, alpha, swell) {
   g.restore();
 }
 function koiColor(t, alpha, swell) {
-  if (alpha < 1) return t > 0.8 ? "#e3e2c4" : "#c4c8a6";
+  if (alpha < 1) return t > 0.8 ? "#f2e7ba" : "#d9dc9e";
   // Orange and white patches along the body; flush deepens when fat.
   const hot = swell > FAT_AT;
-  if (t > 0.82) return hot ? "#e8541e" : "#ef6c2a";       // head patch
-  if (t > 0.7) return "#f6ecd8";                          // white collar
-  if (t > 0.48) return hot ? "#dd4d1c" : "#e86428";       // orange saddle
-  if (t > 0.34) return "#f3e3c8";
-  if (t > 0.18) return "#e97a34";
-  return "#eed9b8";
+  if (t > 0.82) return hot ? "#f43d0c" : "#ff5a14";       // head patch
+  if (t > 0.7) return "#fff6e0";                          // white collar
+  if (t > 0.48) return hot ? "#ef420e" : "#ff5e18";       // orange saddle
+  if (t > 0.34) return "#fff0d2";
+  if (t > 0.18) return "#ff7d26";
+  return "#ffe9c4";
 }
 
 function paintPadShadow(g, x, y, r) {
-  g.fillStyle = "rgba(2,26,24,0.4)";
+  g.strokeStyle = "rgba(120,255,170,0.13)"; g.lineWidth = 9;
+  g.beginPath(); g.ellipse(x + 6, y + 12, r + 3, (r + 3) * 0.94, 0, 0, 6.29); g.stroke();
+  g.fillStyle = "rgba(2,30,22,0.4)";
   g.beginPath(); g.ellipse(x + 6, y + 10, r, r * 0.94, 0, 0, 6.29); g.fill();
 }
 function paintPad(g, x, y, r, rot, shade, lotus, lip, dim) {
-  const base = dim ? "#47754a" : shade > 0.5 ? "#4c8a42" : "#3f7d3e";
+  const base = dim ? "#3a9447" : shade > 0.66 ? "#4aa843" : shade > 0.33 ? "#419c3e" : "#348c3e";
   g.fillStyle = base;
   g.beginPath();
   const notch = 0.42;
@@ -529,42 +620,42 @@ function paintPad(g, x, y, r, rot, shade, lotus, lip, dim) {
   g.arc(x, y, r, rot + notch, rot + 6.283 - notch);
   g.closePath(); g.fill();
   // Sunlit upper-left of the leaf.
-  g.fillStyle = dim ? "rgba(140,190,110,0.22)" : "rgba(168,220,120,0.3)";
+  g.fillStyle = dim ? "rgba(170,240,120,0.24)" : "rgba(190,255,130,0.27)";
   g.beginPath();
   g.ellipse(x - r * 0.3, y - r * 0.34, r * 0.52, r * 0.4, -0.6, 0, 6.29);
   g.fill();
-  g.fillStyle = "rgba(20,60,34,0.35)";
+  g.fillStyle = "rgba(16,92,36,0.34)";
   g.beginPath();
   g.ellipse(x + r * 0.36, y + r * 0.4, r * 0.5, r * 0.38, -0.6, 0, 6.29);
   g.fill();
   // Dark rim separates pad from water; lip pads get a bright edge
   // so the collision boundary is unmistakable.
-  g.strokeStyle = "#0b2f22"; g.lineWidth = 7;
+  g.strokeStyle = "#06301f"; g.lineWidth = 7;
   g.beginPath(); g.arc(x, y, r - 1, rot + notch, rot + 6.283 - notch); g.stroke();
-  g.strokeStyle = lip ? "rgba(216,243,165,0.95)" : "rgba(205,240,160,0.55)";
+  g.strokeStyle = lip ? "rgba(234,255,158,0.97)" : "rgba(214,255,150,0.62)";
   g.lineWidth = lip ? 7 : 5;
   g.beginPath(); g.arc(x, y, r - 2, rot + notch, rot + 6.283 - notch); g.stroke();
   // Radial veins.
-  g.strokeStyle = dim ? "rgba(200,234,160,0.58)" : "rgba(216,243,165,0.68)"; g.lineWidth = 6;
+  g.strokeStyle = dim ? "rgba(216,255,160,0.66)" : "rgba(226,255,165,0.78)"; g.lineWidth = 7;
   for (let i = 0; i < 7; i++) {
     const a = rot + notch + (i / 6) * (6.283 - notch * 2);
     g.beginPath(); g.moveTo(x, y);
     g.lineTo(x + Math.cos(a) * r * 0.94, y + Math.sin(a) * r * 0.94); g.stroke();
   }
-  g.fillStyle = "rgba(232,248,190,0.9)";
+  g.fillStyle = "rgba(244,255,196,0.94)";
   g.beginPath(); g.arc(x, y, 6, 0, 6.29); g.fill();
   if (lotus) paintLotus(g, x + r * 0.3, y - r * 0.26, Math.max(17, r * 0.34));
 }
 function paintLotus(g, x, y, r) {
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * 6.283 + 0.4;
-    g.fillStyle = i % 2 ? "#b85a72" : "#c96a84";
+    g.fillStyle = i % 2 ? "#b03a58" : "#c94f6e";
     g.beginPath();
     g.ellipse(x + Math.cos(a) * r * 0.52, y + Math.sin(a) * r * 0.52,
               r * 0.52, r * 0.3, a, 0, 6.29);
     g.fill();
   }
-  g.fillStyle = "#ffd23f";
+  g.fillStyle = "#ffc93c";
   g.beginPath(); g.arc(x, y, r * 0.34, 0, 6.29); g.fill();
   g.fillStyle = "#8a5a1e";
   for (let i = 0; i < 5; i++) {
@@ -575,11 +666,11 @@ function paintLotus(g, x, y, r) {
 }
 function paintGate(g, gate) {
   // Light pool frames the opening.
-  const pool = g.createRadialGradient(gate.x, gate.gapY, 0, gate.x, gate.gapY, gate.gapH * 0.62);
-  pool.addColorStop(0, "rgba(150,240,214,0.20)");
-  pool.addColorStop(1, "rgba(150,240,214,0)");
+  const pool = g.createRadialGradient(gate.x, gate.gapY, 0, gate.x, gate.gapY, gate.gapH * 0.5);
+  pool.addColorStop(0, "rgba(80,226,196,0.15)");
+  pool.addColorStop(1, "rgba(80,226,196,0)");
   g.fillStyle = pool;
-  g.beginPath(); g.ellipse(gate.x, gate.gapY, 120, gate.gapH * 0.62, 0, 0, 6.29); g.fill();
+  g.beginPath(); g.ellipse(gate.x, gate.gapY, 80, gate.gapH * 0.5, 0, 0, 6.29); g.fill();
   for (const p of gate.pads) paintPadShadow(g, gate.x + p.dx, p.y, p.r);
   for (const p of gate.pads)
     paintPad(g, gate.x + p.dx, p.y, p.r, p.rot, p.shade, p.lotus, p.lip, false);
@@ -591,13 +682,13 @@ function paintFood(g, gate) {
   const pulse = (time * 0.9 + gate.foodBob) % 1;
   g.strokeStyle = "rgba(255,240,190," + (0.55 * (1 - pulse)).toFixed(3) + ")";
   g.lineWidth = 5;
-  g.beginPath(); g.arc(x, y, 22 + pulse * 24, 0, 6.29); g.stroke();
+  g.beginPath(); g.arc(x, y, 27 + pulse * 26, 0, 6.29); g.stroke();
   g.fillStyle = "rgba(3,34,32,0.72)";
-  g.beginPath(); g.arc(x, y, 27, 0, 6.29); g.fill();
-  g.strokeStyle = "#ffd23f"; g.lineWidth = 10;
-  g.beginPath(); g.arc(x, y, 17, 0, 6.29); g.stroke();
+  g.beginPath(); g.arc(x, y, 32, 0, 6.29); g.fill();
+  g.strokeStyle = "#ffcf1f"; g.lineWidth = 12;
+  g.beginPath(); g.arc(x, y, 21, 0, 6.29); g.stroke();
   g.fillStyle = "#fff8e2";
-  g.beginPath(); g.arc(x, y, 9.5, 0, 6.29); g.fill();
+  g.beginPath(); g.arc(x, y, 11, 0, 6.29); g.fill();
 }
 function paintReadyPads(g) {
   // A composed pond behind the intro, echoing the reference corners.
@@ -619,7 +710,7 @@ function paintRipples(g) {
     g.stroke();
   }
   for (const r of ripples) {
-    g.strokeStyle = "rgba(190,240,220," + r.a.toFixed(3) + ")";
+    g.strokeStyle = "rgba(170,255,232," + r.a.toFixed(3) + ")";
     g.lineWidth = 6;
     g.beginPath(); g.ellipse(r.x, r.y, r.r * 1.5, r.r, 0, 0, 6.29); g.stroke();
   }
@@ -629,7 +720,7 @@ function paintVignette(g) {
     vignetteGrad = g.createRadialGradient(W / 2, H * 0.44, Math.min(W, H) * 0.42,
                                           W / 2, H * 0.52, Math.max(W, H) * 0.78);
     vignetteGrad.addColorStop(0, "rgba(0,0,0,0)");
-    vignetteGrad.addColorStop(1, "rgba(1,14,13,0.52)");
+    vignetteGrad.addColorStop(1, "rgba(1,28,20,0.42)");
   }
   g.fillStyle = vignetteGrad; g.fillRect(0, 0, W, H);
 }
@@ -643,10 +734,11 @@ function dotStyle(r, gg, b) {
   const key = (qr << 16) | (qg << 8) | qb;
   let s = styleCache.get(key);
   if (!s) {
-    const avg = (qr + qg + qb) / 3, boost = 1.22;
-    const br = clamp(Math.round(avg + (qr - avg) * boost) + 8, 0, 255);
-    const bg = clamp(Math.round(avg + (qg - avg) * boost) + 8, 0, 255);
-    const bb = clamp(Math.round(avg + (qb - avg) * boost) + 8, 0, 255);
+    const avg = (qr + qg + qb) / 3, boost = 1.34;
+    const deepen = avg < 56 ? 0.82 : 1;   // keep dark dots deep
+    const br = clamp(Math.round((avg + (qr - avg) * boost) * deepen), 0, 255);
+    const bg = clamp(Math.round((avg + (qg - avg) * boost) * deepen), 0, 255);
+    const bb = clamp(Math.round((avg + (qb - avg) * boost) * deepen), 0, 255);
     s = "rgb(" + br + "," + bg + "," + bb + ")";
     if (styleCache.size > 4096) styleCache.clear();
     styleCache.set(key, s);
@@ -655,7 +747,7 @@ function dotStyle(r, gg, b) {
 }
 function paintDots() {
   const img = sctx.getImageData(0, 0, cols, rows).data;
-  ctx.fillStyle = "#03100c";
+  ctx.fillStyle = "#02120d";
   ctx.fillRect(0, 0, W, H);
   const buckets = new Map();
   for (let row = 0; row < rows; row++) {
@@ -707,7 +799,7 @@ reset(false);
 requestAnimationFrame(frame);
 
 /* Test hooks for headless playthroughs. */
-window.__swellV2 = {
+window.__dapple = {
   build: BUILD,
   get state() { return state; },
   get score() { return score; },
