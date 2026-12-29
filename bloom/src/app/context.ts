@@ -8,7 +8,8 @@
 // garden/camera, systems/ambient, characters/boyController,
 // game/bulk, ui/toastMusic, input/gestures, ui/sheets,
 // ui/seedPicker, ui/landSheet, game/progression, save/saveFile,
-// save/sharePostcard) declare exact signatures.
+// save/sharePostcard, game/actions, ui/modeHud) declare exact
+// signatures.
 
 import type {
   AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
@@ -29,7 +30,7 @@ import type {
   BeeFlight, DigSpot, MarketOffer, MysteryPacket, ProceduralMusic,
 } from "../systems/index";
 import type { BoyMode, ModeCounts, SheetController } from "../ui/index";
-export type { BoyMode };
+export type { BoyMode, ModeCounts };
 import type {
   BoyActionKind, BoyActionTimeline, BoyDirection, BoyPose, BoyToolKind,
   BoyView, BoyVisitOptions, BoyVisitTask,
@@ -198,6 +199,30 @@ export interface PostcardState {
 /** Parsed save awaiting load confirmation (save/saveFile). */
 export interface ParsedSave { state: SaveState; savedAt: string | null }
 
+/** One burst particle (game/actions burst owns creation). */
+export interface Particle {
+  x: number; y: number; vx: number; vy: number;
+  t: number; life: number; col: number; r: number; fly: boolean;
+}
+
+/** Harvest chain counter (game/actions sellInner). */
+export interface HarvestChain { n: number; at: number }
+
+/** Freshly bought plot awaiting its gold trace (game/actions). */
+export interface LandReveal { col: number; row: number; t: number }
+
+/** Daily goal targets (game/actions goalTargets). */
+export interface GoalTargets { sell: number; buy: number; plant: number }
+
+/** One Next/Goals row (game/actions tomorrowRowObjects). */
+export interface TomorrowRow {
+  kind: string; icon: string; label: string;
+  detail?: string; reward?: string; count?: string; progress?: number;
+}
+
+/** Planting options (mystery packet seed, game/actions plantInner). */
+export interface PlantOptions { mystery?: boolean }
+
 export interface BloomContext {
   cv: HTMLCanvasElement;
   wrap: HTMLElement;
@@ -299,10 +324,10 @@ export interface BloomContext {
     canopyBottom: number; trunkRx: number; trunkRy: number;
   };
   boyModeManual: boolean;
-  particles: any;
+  particles: Particle[];
   ripples: any;
-  reveal: any;
-  chain: any;
+  reveal: LandReveal | null;
+  chain: HarvestChain;
   bee: any;
   beeFlight: BeeFlight | null;
   keepsakeCount: (key: string) => number;
@@ -333,14 +358,14 @@ export interface BloomContext {
     reveal: { x: number; y: number } | null;
   };
   camTarget: Camera | null;
-  readyCount: (...args: any[]) => any;
+  readyCount: () => number;
   price: () => number;
   demandCap: (...args: any[]) => any;
   speciesCap: (...args: any[]) => any;
-  demandValue: (...args: any[]) => any;
+  demandValue: (cell: Cell) => number;
   bonusBreakdown: (...args: any[]) => any;
   baseSellValue: (...args: any[]) => any;
-  sellValue: (...args: any[]) => any;
+  sellValue: (cell: Cell) => number;
   _marketEligibleKey: any;
   _marketEligible: any;
   marketOffer: (now?: number) => MarketOffer | null;
@@ -358,11 +383,11 @@ export interface BloomContext {
   ripeIchigo: () => Cell[];
   syncCurrentSeed: () => void;
   setCurrentSeed: (k: string) => void;
-  sowSeedKey: (...args: any[]) => any;
+  sowSeedKey: () => string;
   sowTargets: (key?: string) => Cell[];
-  emptyByType: (...args: any[]) => any;
-  sowOtherEmpty: (...args: any[]) => any;
-  modeCounts: (...args: any[]) => any;
+  emptyByType: () => Record<CellType, number>;
+  sowOtherEmpty: () => { n: number; kind: "pond" | "soil" };
+  modeCounts: () => ModeCounts & { empty: number };
   thirstyTargets: () => Cell[];
   sowFocusKey: string | null;
   waterFocusKey: string | null;
@@ -371,14 +396,14 @@ export interface BloomContext {
   sowHintText: () => string;
   modeHintText: (n?: { sow: number; water: number; harvest: number }) => string;
   jumpToNextSowTarget: () => Cell | null;
-  suggestedMode: (...args: any[]) => any;
-  syncModeUI: (...args: any[]) => any;
+  suggestedMode: (n?: ModeCounts) => BoyMode;
+  syncModeUI: (n?: ModeCounts) => void;
   setBoyMode: (mode: BoyMode, manual?: boolean) => void;
   syncArmed: (n?: ModeCounts) => void;
-  syncLevelBtn: (...args: any[]) => any;
+  syncLevelBtn: () => void;
   showLevel: () => void;
-  hudSig: any;
-  syncHUD: (...args: any[]) => any;
+  hudSig: string;
+  syncHUD: () => void;
   toastBusy: boolean;
   toastAgg: ToastAggregate | null;
   toastLockUntil: number;
@@ -559,24 +584,26 @@ export interface BloomContext {
   petAction: (action: string) => boolean;
   petState: () => { kind: string; name: string; hearts: number;
     following: boolean; canFeed: boolean };
-  coinPop: (...args: any[]) => any;
-  goalTargets: (...args: any[]) => any;
-  checkGoal: (...args: any[]) => any;
-  sell: (...args: any[]) => any;
-  isHarvestPending: (...args: any[]) => any;
-  harvestPendingSig: (...args: any[]) => any;
-  sellInner: (...args: any[]) => any;
-  clampRipeAt: (...args: any[]) => any;
-  tomorrowRows: (...args: any[]) => any;
-  tomorrowLines: (...args: any[]) => any;
+  coinPop: (sx: number, sy: number, txt: string) => void;
+  goalTargets: () => GoalTargets;
+  checkGoal: () => void;
+  sell: (cell?: Cell | null, sx?: number, sy?: number) => boolean;
+  isHarvestPending: (cell?: Cell | null) => boolean;
+  harvestPendingSig: () => string;
+  sellInner: (cell?: Cell | null, sx?: number, sy?: number,
+    atContact?: boolean) => boolean;
+  clampRipeAt: () => boolean;
+  tomorrowRows: () => [string, string][];
+  tomorrowLines: () => string[];
   showTomorrow: () => void;
-  tomorrowPicture: (...args: any[]) => any;
-  maybeTomorrowCard: (...args: any[]) => any;
+  tomorrowPicture: () => string;
+  maybeTomorrowCard: () => void;
   plant: (cell: Cell, cropKey: string | null | undefined,
     silent?: boolean) => boolean;
-  plantInner: (...args: any[]) => any;
-  buyLand: (...args: any[]) => any;
-  buyLandInner: (...args: any[]) => any;
+  plantInner: (cell: Cell, cropKey: string, silent?: boolean,
+    atContact?: boolean, opts?: PlantOptions) => boolean;
+  buyLand: (choice?: CellCoord | null) => boolean;
+  buyLandInner: (choice?: CellCoord | null) => boolean;
   bulkPlantPlan: () => [Cell, string][];
   bulkPlantEstimate: () => number;
   festival: FestivalState;
@@ -613,7 +640,7 @@ export interface BloomContext {
   clearPlot: (...args: any[]) => any;
   syncUndoClearBtn: () => void;
   undoClear: (...args: any[]) => any;
-  waterCell: (...args: any[]) => any;
+  waterCell: (cell: Cell, silent?: boolean) => boolean;
   waterCellInner: (...args: any[]) => any;
   selectedLandChoice: CellCoord | null;
   frontierOptions: () => CellCoord[];

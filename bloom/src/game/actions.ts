@@ -2,34 +2,21 @@
 // Extracted from legacy main.ts (build b20261226-30 refactor): props are
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
-import type { BloomContext, BloomModule } from "../app/context";
-import { cellCentre as cellCentre__raw } from "../index";
-const cellCentre: any = cellCentre__raw;
-import { iconHTML as iconHTML__raw } from "../assets";
-const iconHTML: any = iconHTML__raw;
-import { CROPS as CROPS__raw, isPerennial as isPerennial__raw, harvestsLeft as harvestsLeft__raw } from "../plants/catalog";
-const CROPS: any = CROPS__raw;
-const isPerennial: any = isPerennial__raw;
-const harvestsLeft: any = harvestsLeft__raw;
-import { milestoneFor as milestoneFor__raw, MILESTONE_MAJOR as MILESTONE_MAJOR__raw } from "../state/milestones";
-const milestoneFor: any = milestoneFor__raw;
-const MILESTONE_MAJOR: any = MILESTONE_MAJOR__raw;
-import { growLabel as growLabel__raw, growMsFor as growMsFor__raw, devFastActive as devFastActive__raw, MAX_GROW_MS as MAX_GROW_MS__raw } from "../systems/growth";
-const growMsFor: any = growMsFor__raw;
-const devFastActive: any = devFastActive__raw;
-const MAX_GROW_MS: any = MAX_GROW_MS__raw;
-const growLabel: any = growLabel__raw;
-import { ANIMALS as ANIMALS__raw } from "../characters/catalog";
-const ANIMALS: any = ANIMALS__raw;
-import { PLUCK_SCALE as SCALE__raw } from "../systems/audio";
-const SCALE: any = SCALE__raw;
-import { track as track__raw } from "../systems/analytics";
+import type {
+  BloomContext, BloomModule, PlantOptions, TomorrowRow,
+} from "../app/context";
+import type { Cell } from "../types";
+import type { CellCoord } from "../geometry";
+import { cellCentre } from "../index";
+import { iconHTML } from "../assets";
+import { CROPS, isPerennial, harvestsLeft } from "../plants/catalog";
+import { milestoneFor, MILESTONE_MAJOR } from "../state/milestones";
+import { growLabel, growMsFor, devFastActive, MAX_GROW_MS } from "../systems/growth";
+import { ANIMALS } from "../characters/catalog";
+import { PLUCK_SCALE as SCALE } from "../systems/audio";
+import { track } from "../systems/analytics";
 import { companionFactor, companionNeighbours, sakuraPlacement, sakuraStep } from "../systems";
-const track: any = track__raw;
-import { isBuyableFrontier as isBuyableFrontier__raw, nextFrontierCell as nextFrontierCell__raw, gardenTierForPlots as gardenTierForPlots__raw } from "../state/land";
-const isBuyableFrontier: any = isBuyableFrontier__raw;
-const nextFrontierCell: any = nextFrontierCell__raw;
-const gardenTierForPlots: any = gardenTierForPlots__raw;
+import { isBuyableFrontier, nextFrontierCell, gardenTierForPlots } from "../state/land";
 
 export function registerGameActions(ctx: BloomContext): void {
 // Deferred plants reserve coins/gift seeds until contact settles,
@@ -39,26 +26,26 @@ const pendingGiftSeeds=new Map<string,number>();
 const pendingKeepsakeSeeds=new Map<string,number>();
 const pendingPlantCells=new Set<string>();
 const pendingHarvestCells=new Set<string>();
-ctx.isHarvestPending=function isHarvestPending(cell?: any){
+ctx.isHarvestPending=function isHarvestPending(cell?: Cell | null){
  return !!cell&&pendingHarvestCells.has(cell.col+','+cell.row)};
 ctx.harvestPendingSig=function harvestPendingSig(){
  return [...pendingHarvestCells].sort().join(';')};
 const PARTICLE_CAP=64; // hard cap, oldest dropped first (PR-098)
-ctx.burst = function burst(wx?: any,wy?: any,col?: any,n?: any,fly?: any){if(ctx.reduced)n=Math.min(n,3);
+ctx.burst = function burst(wx: number,wy: number,col: number,n: number,fly?: boolean){if(ctx.reduced)n=Math.min(n,3);
  const room=Math.max(0,PARTICLE_CAP-n);
  if(ctx.particles.length>room)ctx.particles.splice(0,ctx.particles.length-room);
  for(let i=0;i<n;i++)ctx.particles.push({x:wx,y:wy,vx:(Math.random()-.5)*1.6,vy:-Math.random(),t:Date.now()+i*24,life:fly?430:650,col,r:fly?7:5,fly:!!fly})};
-ctx.coinPop = function coinPop(sx?: any,sy?: any,txt?: any){const e=(document.createElement('div') as any);e.className='pop';e.textContent=txt;
+ctx.coinPop = function coinPop(sx: number,sy: number,txt: string){const e=document.createElement('div');e.className='pop';e.textContent=txt;
  e.style.left=sx+'px';e.style.top=sy+'px';ctx.wrap.appendChild(e);
  requestAnimationFrame(()=>{e.style.left='52px';e.style.top='22px';e.style.opacity='0';e.style.transform='scale(.7)'});setTimeout(()=>e.remove(),480)};
 ctx.goalTargets = function goalTargets(){const n=ctx.S.cells.length;return{sell:Math.min(8,3+Math.floor(n/18)),buy:n>=35?2:1,plant:Math.min(6,2+Math.floor(n/18))}};
 ctx.checkGoal = function checkGoal(){const g=ctx.S.goal;const t=g.tier||0,gt=ctx.goalTargets();if(!g.done&&g.sold-(g.baseSold||0)>=gt.sell&&g.bought-(g.baseBought||0)>=gt.buy&&g.planted-(g.basePlanted||0)>=gt.plant){g.tier=t+1;g.baseSold=g.sold;g.baseBought=g.bought;g.basePlanted=g.planted;ctx.S.packets=(ctx.S.packets||0)+1;
  ctx.toast('+1','sakura_sprout','Seed packet');ctx.pluck(1047);ctx.buzz(30)}};
-ctx.sell = function sell(...a: any[]){return ctx.withSaveBatch(()=>ctx.sellInner(...a))};
+ctx.sell = function sell(...a: [cell?: Cell | null, sx?: number, sy?: number]){return ctx.withSaveBatch(()=>ctx.sellInner(...a))};
 // Single harvest defers its mutation to boy tool contact
 // (validate/onDrop below); bulk harvest (bulkBoy) is instant by
 // design and documented in game/bulk.ts — theatre visits follow.
-ctx.sellInner = function sellInner(cell?: any,sx?: any,sy?: any,atContact?: any){if(ctx.visitMode){ctx.toast('Visiting','lantern');return false}if(!cell||cell.stage!=='ripe'||!CROPS[cell.crop])return false;if(isPerennial(cell.crop)&&harvestsLeft(cell)<=0)return false;const cropKey=cell.crop;
+ctx.sellInner = function sellInner(cell?: Cell | null,sx?: number,sy?: number,atContact?: boolean){if(ctx.visitMode){ctx.toast('Visiting','lantern');return false}if(!cell||cell.stage!=='ripe'||!CROPS[cell.crop as string])return false;if(isPerennial(cell.crop as string)&&harvestsLeft(cell)<=0)return false;const cropKey=cell.crop;
  if(!ctx.bulkBoy&&!atContact){
   const cellKey=cell.col+','+cell.row;
   // Idempotent: a second tap while the boy is coming is acked by
@@ -76,7 +63,7 @@ ctx.sellInner = function sellInner(cell?: any,sx?: any,sy?: any,atContact?: any)
    if(apply)ctx.sellInner(cell,sx,sy,true)};
   ctx.boyVisit(cell,'harvest',cropKey,{
    validate:()=>!ctx.visitMode&&cell.stage==='ripe'&&cell.crop===cropKey
-    &&!(isPerennial(cell.crop)&&harvestsLeft(cell)<=0),
+    &&!(isPerennial(cell.crop as string)&&harvestsLeft(cell)<=0),
    onContact:()=>settle(true),
    // Queue-full/destroyed: apply now so the tap is never lost.
    // Coalesced/invalid: the retained visit owns the payout.
@@ -84,14 +71,14 @@ ctx.sellInner = function sellInner(cell?: any,sx?: any,sy?: any,atContact?: any)
     reason==='queue-full'||reason==='destroyed')});
   return true}
  const v=ctx.demandValue(cell),c=cellCentre(cell);
- const mysteryReveal=cell.mystery?CROPS[cropKey].name:null;
+ const mysteryReveal=cell.mystery?CROPS[cropKey as string].name:null;
  if(mysteryReveal){ctx.S.grownEver=ctx.S.grownEver||[];
-  if(!ctx.S.grownEver.includes(cropKey))ctx.S.grownEver.push(cropKey)}
+  if(!ctx.S.grownEver.includes(cropKey as string))ctx.S.grownEver.push(cropKey as string)}
  ctx.maybeFirstCross(cell);const now=Date.now();ctx.chain.n=(now-ctx.chain.at<2600)?ctx.chain.n+1:1;ctx.chain.at=now;
  ctx.S.coins+=v;ctx.S.goal.sold++;const outcome=ctx.harvestCell(cell);
  ctx.burst(c[0],c[1]-24,0xe9b842,7,true);ctx.burst(c[0],c[1]-18,0xf4a9c0,6,false);
- ctx.coinPop(sx,sy,'+'+v+(ctx.chain.n>1?' ×'+ctx.chain.n:''));ctx.pluck(SCALE[Math.min(ctx.chain.n-1,SCALE.length-1)]);ctx.buzz(14);
- const pill=(document.getElementById('coinPill') as any),rdy=(document.getElementById('ready') as any);
+ ctx.coinPop(sx as number,sy as number,'+'+v+(ctx.chain.n>1?' ×'+ctx.chain.n:''));ctx.pluck(SCALE[Math.min(ctx.chain.n-1,SCALE.length-1)]);ctx.buzz(14);
+ const pill=(document.getElementById('coinPill') as HTMLElement),rdy=(document.getElementById('ready') as HTMLElement);
  pill.classList.remove('pulse');rdy.classList.remove('pulse');void pill.offsetWidth;pill.classList.add('pulse');rdy.classList.add('pulse');
  ctx.actionToast('harvested',1,v,
   mysteryReveal?('It was '+mysteryReveal+' \u00b7 +'+v+' coins')
@@ -102,20 +89,20 @@ ctx.sellInner = function sellInner(cell?: any,sx?: any,sy?: any,atContact?: any)
  if(!ctx.bulkBoy&&ctx.readyCount()===0)ctx.maybeTomorrowCard();
  track('harvest',{crop:cropKey,value:v,chain:ctx.chain.n,outcome:outcome});ctx.checkGoal();ctx.checkRequest();ctx.updateAnimalPresence(Date.now(),true);if(ctx.festival.active)ctx.festivalSold();ctx.save();ctx.draw();return true};
 ctx.clampRipeAt = function clampRipeAt(){const now=Date.now();let changed=false;
- ctx.S.cells.forEach((cell?: any)=>{if(cell.ripeAt&&cell.ripeAt>now+MAX_GROW_MS){
+ ctx.S.cells.forEach((cell)=>{if(cell.ripeAt&&cell.ripeAt>now+MAX_GROW_MS){
   cell.ripeAt=now+MAX_GROW_MS;changed=true}});
  if(changed)ctx.save();return changed};
 // Next rows carry their kind so a tap lands on the thing the row
 // names (PR-043) instead of guessing from the label text. The tuple
 // form stays for debug/discovery callers.
-const tomorrowRowObjects = function tomorrowRowObjects(){const growing=ctx.S.cells.filter((c?: any)=>c.stage==='sprout'||c.stage==='young');
+const tomorrowRowObjects = function tomorrowRowObjects(){const growing=ctx.S.cells.filter((c)=>c.stage==='sprout'||c.stage==='young');
  const ripeCells=ctx.S.cells.filter((c: {stage: string})=>c.stage==='ripe');
  const ripeNow=ripeCells.length;
  const soonCells=growing.filter((c: {ripeAt?: number})=>c.ripeAt&&c.ripeAt-Date.now()<3600e3);
  const soon=soonCells.length;
- const tom=growing.filter((c?: any)=>c.ripeAt&&c.ripeAt-Date.now()>=3600e3&&c.ripeAt-Date.now()<36*3600e3).length;
- const later=growing.length-soon-tom;const nm=ctx.nextMilestone();const rows: any=[];
- const coinValue=(cells: object[])=>cells.reduce((sum: number,c: object)=>sum+(ctx.sellValue?ctx.sellValue(c):0),0);
+ const tom=growing.filter((c)=>c.ripeAt&&c.ripeAt-Date.now()>=3600e3&&c.ripeAt-Date.now()<36*3600e3).length;
+ const later=growing.length-soon-tom;const nm=ctx.nextMilestone();const rows: TomorrowRow[]=[];
+ const coinValue=(cells: Cell[])=>cells.reduce((sum: number,c: Cell)=>sum+(ctx.sellValue?ctx.sellValue(c):0),0);
  if(ripeNow)rows.push({kind:'ripe',icon:'basket',label:'Harvest '+ripeNow+' ripe plant'+(ripeNow===1?'':'s'),
   detail:'Tap a ripe plant to sell it',reward:'Sell \u2248 +'+coinValue(ripeCells),count:ripeNow+' ready'});
  if(soon)rows.push({kind:'soon',icon:'sakura_sprout',label:soon+' plant'+(soon===1?'':'s')+' ripe soon',
@@ -161,7 +148,7 @@ const tomorrowRowObjects = function tomorrowRowObjects(){const growing=ctx.S.cel
    label:'Unlock '+CROPS[npm].name,
    detail:delta?delta+' more plot'+(delta===1?'':'s')+' \u00b7 '+ctx.S.cells.length+'/'+CROPS[npm].unlock:ctx.unlockReason(npm),
    reward:'Seed: '+CROPS[npm].name,count:ctx.S.cells.length+'/'+CROPS[npm].unlock,progress:Math.min(1,ctx.S.cells.length/CROPS[npm].unlock)})}
- const curious=ANIMALS.map((cfg?: any)=>ctx.animalAttraction(cfg)).find((a?: any)=>a.state==='curious');
+ const curious=ANIMALS.map((cfg)=>ctx.animalAttraction(cfg)).find((a)=>a.state==='curious');
  if(curious)rows.push({kind:'animal',icon:'animal_'+curious.cfg.kind+'_idle',
   label:curious.cfg.name+' may come',detail:'Plant more of its favourite plants',
   reward:'Meet animal',progress:.6});
@@ -172,15 +159,15 @@ const tomorrowRowObjects = function tomorrowRowObjects(){const growing=ctx.S.cel
    detail:prog?prog[0]+' of '+prog[1]+' done':(req.hint||'No deadline'),
    reward:req.reward,progress:prog?Math.min(1,prog[0]/prog[1]):0})}
  return rows};
-ctx.tomorrowRows = function tomorrowRows(){
- return tomorrowRowObjects().map((r?: any)=>[r.icon,r.label])};
-ctx.tomorrowLines = function tomorrowLines(){return ctx.tomorrowRows().map((r?: any)=>r[1])};
-ctx.showTomorrow = function showTomorrow(){ctx.syncGardenNameUI();const seen: any=new Set();
- const rows=tomorrowRowObjects().filter((r?: any)=>{if(seen.has(r.label))return false;seen.add(r.label);return true}).slice(0,5);
- (document.getElementById('tomorrowInfo') as any).innerHTML=
- rows.map((r?: any,i?: any)=>'<button class="tomRow" data-next="'+i+'" aria-label="'+r.label+(r.detail?', '+r.detail:'')+(r.reward?', reward '+r.reward:'')+'"><span class="tIcon">'+iconHTML(r.icon,28)+'</span><span class="tomText"><b>'+r.label+'</b>'+(r.detail?'<small>'+r.detail+'</small>':'')+(typeof r.progress==='number'?'<span class="tomBarRow"><span class="tomBar" aria-hidden="true"><i style="width:'+Math.round(r.progress*100)+'%"></i></span>'+(r.count?'<small class="tomCount">'+r.count+'</small>':'')+'</span>':'')+'</span>'+(r.reward?'<span class="tomReward'+(/^Cost /.test(r.reward)?' cost':'')+'">'+(/(\d|Cost)/.test(r.reward)?iconHTML('coin',16,true):'')+r.reward+'</span>':'')+'<span class="tomChev" aria-hidden="true">\u203a</span></button>').join('');
- (document.querySelectorAll('[data-next]') as any).forEach((btn?: any)=>btn.onclick=()=>{
-  const row=rows[+btn.dataset.next];if(!row)return;ctx.closeSheets();
+ctx.tomorrowRows = function tomorrowRows(): [string, string][]{
+ return tomorrowRowObjects().map((r): [string, string]=>[r.icon,r.label])};
+ctx.tomorrowLines = function tomorrowLines(){return ctx.tomorrowRows().map((r)=>r[1])};
+ctx.showTomorrow = function showTomorrow(){ctx.syncGardenNameUI();const seen=new Set<string>();
+ const rows=tomorrowRowObjects().filter((r)=>{if(seen.has(r.label))return false;seen.add(r.label);return true}).slice(0,5);
+ (document.getElementById('tomorrowInfo') as HTMLElement).innerHTML=
+ rows.map((r,i)=>'<button class="tomRow" data-next="'+i+'" aria-label="'+r.label+(r.detail?', '+r.detail:'')+(r.reward?', reward '+r.reward:'')+'"><span class="tIcon">'+iconHTML(r.icon,28)+'</span><span class="tomText"><b>'+r.label+'</b>'+(r.detail?'<small>'+r.detail+'</small>':'')+(typeof r.progress==='number'?'<span class="tomBarRow"><span class="tomBar" aria-hidden="true"><i style="width:'+Math.round(r.progress*100)+'%"></i></span>'+(r.count?'<small class="tomCount">'+r.count+'</small>':'')+'</span>':'')+'</span>'+(r.reward?'<span class="tomReward'+(/^Cost /.test(r.reward)?' cost':'')+'">'+(/(\d|Cost)/.test(r.reward)?iconHTML('coin',16,true):'')+r.reward+'</span>':'')+'<span class="tomChev" aria-hidden="true">\u203a</span></button>').join('');
+ document.querySelectorAll<HTMLButtonElement>('[data-next]').forEach((btn)=>btn.onclick=()=>{
+  const row=rows[+(btn.dataset.next as string)];if(!row)return;ctx.closeSheets();
   // Re-resolve the target at tap time; a stale row is a graceful
   // no-op or lands on the current equivalent, never a wrong jump.
   if(row.kind==='keepsake'){ctx.showPicker(null);return}
@@ -191,9 +178,9 @@ ctx.showTomorrow = function showTomorrow(){ctx.syncGardenNameUI();const seen: an
   if(row.kind==='plot'){if(!ctx.visitMode)ctx.openLand();return}
   if(row.kind==='animal'){ctx.frameGarden(true);return}
   if(row.kind==='milestone'||row.kind==='unlock'){ctx.showLevel();return}
-  const ripe=ctx.S.cells.find((c?: any)=>c.stage==='ripe');
-  const growing=ctx.S.cells.find((c?: any)=>c.stage==='sprout'||c.stage==='young');
-  const empty=ctx.S.cells.find((c?: any)=>c.stage==='empty'||c.stage==='resting');
+  const ripe=ctx.S.cells.find((c)=>c.stage==='ripe');
+  const growing=ctx.S.cells.find((c)=>c.stage==='sprout'||c.stage==='young');
+  const empty=ctx.S.cells.find((c)=>c.stage==='empty'||c.stage==='resting');
   const cell=row.kind==='ripe'?ripe:row.kind==='plant'?empty:growing||ripe;
   if(cell){const c=cellCentre(cell);ctx.jumpTo(c[0],c[1],Math.max(ctx.S.cam.z,.9))}
   else ctx.showLevel()});
@@ -202,10 +189,10 @@ ctx.tomorrowPicture = function tomorrowPicture(){return ctx.tomorrowLines().join
 ctx.maybeTomorrowCard = function maybeTomorrowCard(){const today=new Date().toDateString();
  if(ctx.S.tomorrowShown===today)return;ctx.S.tomorrowShown=today;ctx.save();
  setTimeout(()=>ctx.showDiscovery({title:'Goals',body:ctx.tomorrowLines().slice(0,2).join(' \u00b7 '),icon:'kosumosu',major:false}),900)};
-ctx.plant = function plant(...a: any[]){return ctx.withSaveBatch(()=>ctx.plantInner(...a))};
+ctx.plant = function plant(...a: [cell: Cell, cropKey: string | null | undefined, silent?: boolean]){return ctx.withSaveBatch(()=>ctx.plantInner(...(a as [Cell, string, boolean?])))};
 // Single plant defers its mutation (coins, packet, cell) to boy
 // tool contact; bulk plant (bulkBoy) is instant, see game/bulk.ts.
-ctx.plantInner = function plantInner(cell?: any,cropKey?: any,silent?: any,atContact?: any,opts?: any){if(ctx.visitMode){if(!silent)ctx.toast('Visiting','lantern');return false}const c=CROPS[cropKey];if(cell.stage!=='empty'&&cell.stage!=='resting'){if(!silent){ctx.toast('Plot full','soil_a');ctx.buzz(20)}return false}
+ctx.plantInner = function plantInner(cell: Cell,cropKey: string,silent?: boolean,atContact?: boolean,opts?: PlantOptions){if(ctx.visitMode){if(!silent)ctx.toast('Visiting','lantern');return false}const c=CROPS[cropKey];if(cell.stage!=='empty'&&cell.stage!=='resting'){if(!silent){ctx.toast('Plot full','soil_a');ctx.buzz(20)}return false}
  if(!c){if(!silent)ctx.toast('Unknown seed');return false}
  // Mystery packet (PR-183): free, soil-only, may be next-tier
  // (locked) by design; identity stays hidden until young.
@@ -254,11 +241,11 @@ ctx.plantInner = function plantInner(cell?: any,cropKey?: any,silent?: any,atCon
  if(cropKey==='sakura_ajisai'&&!mysteryFree)ctx.S.packets--;
  if(keepsakeFree&&ctx.S.keepsakeSeeds)ctx.S.keepsakeSeeds[cropKey]--;else if(giftFree)ctx.S.giftSeeds[cropKey]--;else if(!mysteryFree)ctx.S.coins-=cost;
  // Mystery: no grownEver/recent/current-seed leak before reveal.
- if(!mysteryFree){ctx.S.grownEver=ctx.S.grownEver||[];if(!keepsakeFree&&!ctx.S.grownEver.includes(cropKey))ctx.S.grownEver.push(cropKey);ctx.S.recent=[cropKey,...(ctx.S.recent||[]).filter((x?: any)=>x!==cropKey)].slice(0,12);if(!silent)ctx.setCurrentSeed(cropKey)}
+ if(!mysteryFree){ctx.S.grownEver=ctx.S.grownEver||[];if(!keepsakeFree&&!ctx.S.grownEver.includes(cropKey))ctx.S.grownEver.push(cropKey);ctx.S.recent=[cropKey,...(ctx.S.recent||[]).filter((x)=>x!==cropKey)].slice(0,12);if(!silent)ctx.setCurrentSeed(cropKey)}
  cell.crop=cropKey;cell.stage='sprout';if(keepsakeFree)cell.variant=true;else delete cell.variant;
  if(mysteryFree)cell.mystery=true;else delete cell.mystery;cell.plantedAt=Date.now();cell.harvestsLeft=c.harvests;cell.harvestsUsed=0;delete cell.watered;delete cell.wateredAt;delete cell.morningFine;delete cell.dawnBonus;delete cell.ripeSince;
  const nb=ctx.neighbours(cell);let gf=(ctx.S.cells.length>=50?.85:1)*(ctx.isIrrigated(cell)?.78:1);
- if(nb.some((x?: any)=>x.crop&&CROPS[x.crop].nitrogen))gf*=.85;
+ if(nb.some((x)=>x.crop&&CROPS[x.crop].nitrogen))gf*=.85;
  cell.habitatMet=ctx.SOFT_COND.includes(c.cond)?ctx.conditionMetFor(cell,cropKey):undefined;
  gf*=ctx.habitatFactor(cell,cropKey); // soft habitat: bonus/faster or slower, never fail
  // Companion Hearts (PR-180): +10% speed per friendly neighbour, cap +20%.
@@ -271,10 +258,10 @@ ctx.plantInner = function plantInner(cell?: any,cropKey?: any,silent?: any,atCon
  gf=Math.min(1.25,Math.max(.7,gf)); // growth bonus capped +30%
  cell.ripeAt=Date.now()+growMsFor(c,gf,devFastActive());ctx.S.goal.planted++;
  const p=cellCentre(cell);ctx.burst(p[0],p[1]-8,0x7ec8e3,5,false);ctx.burst(p[0],p[1]-14,0xa9b75e,5,false);
- if(!silent)ctx.actionToast('planted',1,0,c.name+' planted \u00b7 ripe '+growLabel(c));if(!ctx.bulkBoy&&!ctx.S.cells.some((x?: any)=>x.stage==='empty'||x.stage==='resting'))ctx.maybeTomorrowCard();
+ if(!silent)ctx.actionToast('planted',1,0,c.name+' planted \u00b7 ripe '+growLabel(c));if(!ctx.bulkBoy&&!ctx.S.cells.some((x)=>x.stage==='empty'||x.stage==='resting'))ctx.maybeTomorrowCard();
  if(!ctx.bulkBoy){track('plant',{crop:mysteryFree?'mystery':cropKey,cost:(giftFree||keepsakeFree||mysteryFree)?0:cost,plots:ctx.S.cells.length,market:ctx.marketOffer()&&(ctx.marketOffer() as NonNullable<ReturnType<BloomContext['marketOffer']>>).crop===cropKey?(ctx.marketOffer() as NonNullable<ReturnType<BloomContext['marketOffer']>>).kind:'none'});ctx.checkGoal();ctx.checkRequest();ctx.updateAnimalPresence(Date.now(),true);ctx.updatePests();ctx.save();ctx.draw()}return true};
-ctx.buyLand = function buyLand(...a: any[]){return ctx.withSaveBatch(()=>ctx.buyLandInner(...a))};
-ctx.buyLandInner = function buyLandInner(choice?: any){const p=ctx.price();if(ctx.S.coins<p){ctx.toast('Sell ripe first','basket');return false}
+ctx.buyLand = function buyLand(...a: [choice?: CellCoord | null]){return ctx.withSaveBatch(()=>ctx.buyLandInner(...a))};
+ctx.buyLandInner = function buyLandInner(choice?: CellCoord | null){const p=ctx.price();if(ctx.S.coins<p){ctx.toast('Sell ripe first','basket');return false}
  // Exactly one adjacent, unowned frontier plot per buy (PR-012): a
  // stale or crafted choice falls back to the next frontier cell,
  // and an exhausted frontier charges nothing.
@@ -290,7 +277,7 @@ ctx.buyLandInner = function buyLandInner(choice?: any){const p=ctx.price();if(ct
  if(levelAfter>levelBefore){track('level_up',{level:levelAfter,plots:ctx.S.cells.length});
   if(typeof ctx.boyCelebrate==='function')ctx.boyCelebrate()}const c=cellCentre(f);
  ctx.burst(c[0],c[1]-20,0xf4a9c0,16,false);ctx.burst(c[0],c[1]-10,0xf6e5bd,10,false);
- ctx.pluck(659);setTimeout(()=>ctx.pluck(880),140);ctx.buzz(28);const nl=(document.getElementById('newLand') as any);nl.style.display='block';clearTimeout(nl._t);nl._t=setTimeout(()=>nl.style.display='none',1400);// Tier-crossing buys receipt the gain, not the next cost (PR-001).
+ ctx.pluck(659);setTimeout(()=>ctx.pluck(880),140);ctx.buzz(28);const nl=(document.getElementById('newLand') as HTMLElement & {_t?: ReturnType<typeof setTimeout>});nl.style.display='block';clearTimeout(nl._t);nl._t=setTimeout(()=>nl.style.display='none',1400);// Tier-crossing buys receipt the gain, not the next cost (PR-001).
  ctx.toast(levelAfter>levelBefore?'Level '+levelAfter+' \u00b7 '+ctx.S.cells.length+' plots':'Plot \u00b7 '+ctx.price(),'signpost');
  // Giant Sakura (PR-184): quiet stage-up, petal burst + short
  // toast after the buy receipt. No modal, no currency.
@@ -305,7 +292,7 @@ ctx.buyLandInner = function buyLandInner(choice?: any){const p=ctx.price();if(ct
  const m=milestoneFor(ctx.S.cells.length);
  if(m)ctx.showDiscovery(m);
  ctx.updateAnimalPresence(Date.now(),true);
- if(ctx.S.cells.length===10&&!ctx.S.a2hsShown&&!(localStorage.getItem('bloom-a2hs') as any)&&!ctx.isStandalone()){ctx.S.a2hsShown=1;try{localStorage.setItem('bloom-a2hs','1')}catch(e: any){}ctx.save();const ask=()=>{if((document.getElementById('discovery') as any).classList.contains('show')||(document.querySelector('.sheet.open') as any)||ctx.picker.classList.contains('open')){setTimeout(ask,1800);return}ctx.openSheet('installSheet')};setTimeout(ask,2200)}
+ if(ctx.S.cells.length===10&&!ctx.S.a2hsShown&&!localStorage.getItem('bloom-a2hs')&&!ctx.isStandalone()){ctx.S.a2hsShown=1;try{localStorage.setItem('bloom-a2hs','1')}catch(e: unknown){}ctx.save();const ask=()=>{if((document.getElementById('discovery') as HTMLElement).classList.contains('show')||document.querySelector('.sheet.open')||ctx.picker.classList.contains('open')){setTimeout(ask,1800);return}ctx.openSheet('installSheet')};setTimeout(ask,2200)}
  if(ctx.S.cells.length%7===0)setTimeout(()=>{ctx.S.packets=(ctx.S.packets||0)+1;ctx.save();ctx.toast('+1','sakura_sprout','Seed packet')},2200);if([12,25,50,100].includes(ctx.S.cells.length))setTimeout(()=>ctx.toast('Save garden link','signpost'),3200);ctx.requestPersistentStorage()
  if(lt!=='soil'&&!MILESTONE_MAJOR[ctx.S.cells.length])
   setTimeout(()=>ctx.toast(lt==='pond'?'Pond: lotus here':lt==='paddy'?'Rice paddy: plant rice here':'Channel waters nearby soil',lt==='pond'?'pond':lt==='paddy'?'paddy':'droplet'),900);
