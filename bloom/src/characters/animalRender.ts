@@ -75,7 +75,7 @@ ctx.updateGhost = function updateGhost(){
  const ac=CROPS[ctx.armedSeed];
  const label=ac.needs?needsText(ac):ctx.SOFT_COND.includes(ac.cond)
   ?(ctx.conditionMetFor(cell,ctx.armedSeed)?'\u2713 Bonus here':'Slower here')
-  :ctx.conditionMetFor(cell,ctx.armedSeed)?'Bonus here':nb.length?('Beside '+[...new Set(nb.map((x: {crop: string})=>CROPS[x.crop]?.name))].slice(0,2).join(' + ')):'Open soil';
+  :ctx.conditionMetFor(cell,ctx.armedSeed)?'Bonus here':nb.length?('Beside '+[...new Set(nb.map((x)=>CROPS[x.crop as string]?.name))].slice(0,2).join(' + ')):'Open soil';
  const t=new PIXI.Text({text:label,style:{fontFamily:'system-ui',fontSize:13,fontWeight:'900',fill:0x35241f,stroke:{color:0xf6e5bd,width:4}}});
  t.anchor.set(.5);t.position.set(c[0],c[1]-58);ctx.L.ghost.addChild(t)};
 }

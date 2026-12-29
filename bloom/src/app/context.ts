@@ -7,14 +7,17 @@
 // app/pixiBoot, ui/seedIcons, pwa/retention, ui/orderDaily,
 // garden/camera, systems/ambient, characters/boyController,
 // game/bulk, ui/toastMusic, input/gestures, ui/sheets,
-// ui/seedPicker) declare exact signatures.
+// ui/seedPicker, ui/landSheet, game/progression) declare exact
+// signatures.
 
 import type {
   AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
   AnimalSpot, AttractionResult, CollisionBody, DecorItem,
   GardenBounds, Obstacle, SignRect,
 } from "../characters/types";
-import type { Camera, Cell, CropDef, SaveState } from "../types";
+import type {
+  Camera, Cell, CellType, CropDef, PlantCondition, SaveState,
+} from "../types";
 import type { CellCoord, Point } from "../geometry";
 import type { Graphics, Texture as PixiTexture } from "pixi.js";
 import type {
@@ -150,6 +153,19 @@ export interface GardenRequest {
   reward: string; check: () => boolean; prog?: () => number[];
 }
 
+/** Discovery card (game/progression owns the queue; milestones and
+ *  animal visits supply cards, crop/animal drive the action). */
+export interface DiscoveryCard {
+  title: string; body: string; icon: string; major: boolean;
+  crop?: string; animal?: string; land?: number; at?: number;
+}
+
+/** Level seals summary (game/progression levelSeals). */
+export interface LevelSeals {
+  lv: number; next: number; plots: number; distinct: number;
+  habitats: number; animals: number; seals: boolean[];
+}
+
 export interface BloomContext {
   cv: HTMLCanvasElement;
   wrap: HTMLElement;
@@ -159,52 +175,52 @@ export interface BloomContext {
   safeBandCache: SafeBand | null;
   reduced: boolean;
   resize: () => void;
-  regrowMs: (...args: any[]) => any;
-  migrateHarvests: (...args: any[]) => any;
+  regrowMs: (cell: Cell) => number;
+  migrateHarvests: () => void;
   harvestCell: (cell: Cell) => string;
   conditionMetFor: (cell: Cell, key: string | null | undefined) => boolean;
-  conditionMet: (...args: any[]) => any;
-  SOFT_COND: any;
-  habitatFactor: (...args: any[]) => any;
-  PRED_CACHE: any;
+  conditionMet: (cell: Cell) => boolean;
+  SOFT_COND: (PlantCondition | undefined)[];
+  habitatFactor: (cell: Cell, key?: string | null) => number;
+  PRED_CACHE: Record<string, string[]>;
   predecessors: (k: string) => string[];
-  _grownRef: any;
-  _grownLen: any;
-  _grownCache: any;
+  _grownRef: string[] | null;
+  _grownLen: number;
+  _grownCache: Set<string> | null;
   grownSet: () => Set<string>;
-  milestoneMet: (...args: any[]) => any;
-  _unlockKey: any;
-  _unlockCache: any;
+  milestoneMet: (k: string) => boolean;
+  _unlockKey: string;
+  _unlockCache: Record<string, boolean>;
   isUnlocked: (k: string) => boolean;
   unlockReason: (k: string) => string;
-  migrateMilestones: (...args: any[]) => any;
-  gardenTier: (...args: any[]) => any;
-  levelSeals: (...args: any[]) => any;
-  nextPlantMilestone: (...args: any[]) => any;
-  UNLOCKS: any;
-  gardenLevel: (...args: any[]) => any;
-  nextUnlock: (...args: any[]) => any;
+  migrateMilestones: () => void;
+  gardenTier: () => number;
+  levelSeals: () => LevelSeals;
+  nextPlantMilestone: () => string | null;
+  UNLOCKS: [string, CropDef][];
+  gardenLevel: () => number;
+  nextUnlock: () => [string, CropDef] | undefined;
   nextMilestone: () => NextMilestone | null;
-  discoveryQueue: any;
-  discoveryTimer: any;
-  showDiscovery: (...args: any[]) => any;
-  nextLandType: (...args: any[]) => any;
-  _cellIdx: any;
-  _cellIdxFor: any;
-  _cellIdxLen: any;
-  cellIndex: (...args: any[]) => any;
-  cellAtCoord: (...args: any[]) => any;
-  neighbours: (...args: any[]) => any;
-  adjacentWater: (...args: any[]) => any;
-  isIrrigated: (...args: any[]) => any;
+  discoveryQueue: DiscoveryCard[];
+  discoveryTimer: ReturnType<typeof setTimeout> | null;
+  showDiscovery: (m: DiscoveryCard) => void;
+  nextLandType: () => CellType;
+  _cellIdx: Map<string, number> | null;
+  _cellIdxFor: Cell[] | null;
+  _cellIdxLen: number;
+  cellIndex: () => Map<string, number>;
+  cellAtCoord: (col: number, row: number) => Cell | null;
+  neighbours: (cell: CellCoord) => Cell[];
+  adjacentWater: (cell: CellCoord) => boolean;
+  isIrrigated: (cell: CellCoord) => boolean;
   canPlant: (cell: { col: number; row: number;
       crop?: string | null; type?: Cell["type"] } | null | undefined,
     key: string | null | undefined) => PlantCheck;
   cropKeysForSheet: () => string[];
-  grownInGroup: (...args: any[]) => any;
+  grownInGroup: (g: string) => number;
   seasonNow: () => string;
   featuredCrop: () => string;
-  FEATURED: any;
+  FEATURED: string;
   gardenName: (state?: SaveState) => string;
   S: SaveState;
   saveRepository: GardenRepository;
@@ -286,7 +302,7 @@ export interface BloomContext {
   };
   camTarget: Camera | null;
   readyCount: (...args: any[]) => any;
-  price: (...args: any[]) => any;
+  price: () => number;
   demandCap: (...args: any[]) => any;
   speciesCap: (...args: any[]) => any;
   demandValue: (...args: any[]) => any;
@@ -319,7 +335,7 @@ export interface BloomContext {
   sowFocusKey: string | null;
   waterFocusKey: string | null;
   jumpToNextThirsty: () => Cell | null;
-  bulkWater: (...args: any[]) => any;
+  bulkWater: () => number;
   sowHintText: () => string;
   modeHintText: (n?: { sow: number; water: number; harvest: number }) => string;
   jumpToNextSowTarget: () => Cell | null;
@@ -567,19 +583,19 @@ export interface BloomContext {
   undoClear: (...args: any[]) => any;
   waterCell: (...args: any[]) => any;
   waterCellInner: (...args: any[]) => any;
-  selectedLandChoice: any;
-  frontierOptions: (...args: any[]) => any;
-  landChoiceLabel: (...args: any[]) => any;
-  landAdjacency: (...args: any[]) => any;
-  landArrow: (...args: any[]) => any;
-  _landAtlasImgs: any;
-  landAtlasImg: (...args: any[]) => any;
-  openLand: (...args: any[]) => any;
-  _zoomInBtn: any;
-  _zoomOutBtn: any;
-  _camSaveTimer: any;
-  scheduleCamSave: (...args: any[]) => any;
-  syncZoomBtns: (...args: any[]) => any;
+  selectedLandChoice: CellCoord | null;
+  frontierOptions: () => CellCoord[];
+  landChoiceLabel: (cell: CellCoord) => string;
+  landAdjacency: (cell: CellCoord) => string;
+  landArrow: (cell: CellCoord) => string;
+  _landAtlasImgs: HTMLImageElement[];
+  landAtlasImg: (idx: number) => HTMLImageElement;
+  openLand: () => void;
+  _zoomInBtn: HTMLElement | null;
+  _zoomOutBtn: HTMLElement | null;
+  _camSaveTimer: ReturnType<typeof setTimeout> | null;
+  scheduleCamSave: () => void;
+  syncZoomBtns: () => void;
   dailyGrid: HTMLElement;
   dailyState: boolean[];
   dailyBloom: (i: number) => void;

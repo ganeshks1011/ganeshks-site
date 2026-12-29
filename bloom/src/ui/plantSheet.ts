@@ -136,8 +136,8 @@ ctx.renderPlantSheet = function renderPlantSheet(){const cell=ctx.plantSheetCell
  cureBtn.innerHTML=iconHTML('kabocha',22,true)+(cell.cureIntent?' Curing':' Cure \u00b7 ~'+Math.round(value*1.2));
  cureBtn.setAttribute('aria-label','Leave to cure, about '+Math.round(value*1.2)+' coins');
  crossBtn.style.display=crossMate?'':'none';
- crossBtn.innerHTML=crossMate?iconHTML('flowers',22,true)+(cell.crossAt?' Bee visiting':' Bee \u00b7 '+CROPS[crossMate.crop].name):'';
- if(crossMate)crossBtn.setAttribute('aria-label','Leave for bee, cross with '+CROPS[crossMate.crop].name)};
+ crossBtn.innerHTML=crossMate?iconHTML('flowers',22,true)+(cell.crossAt?' Bee visiting':' Bee \u00b7 '+CROPS[crossMate.crop as string].name):'';
+ if(crossMate)crossBtn.setAttribute('aria-label','Leave for bee, cross with '+CROPS[crossMate.crop as string].name)};
 ctx.showPlant = function showPlant(cell?: any){ctx.plantSheetCell=cell;ctx.renderPlantSheet();ctx.openSheet('plantSheet');
  if(window.__plantTimer)clearInterval(window.__plantTimer);
  window.__plantTimer=setInterval(()=>{const sheet=document.getElementById('plantSheet') as any;
