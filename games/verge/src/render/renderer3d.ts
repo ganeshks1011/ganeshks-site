@@ -984,6 +984,28 @@ export class ThreeRenderer {
     this.camera.updateProjectionMatrix();
   }
 
+  // Single pose-swap path: pose state and texture always move
+  // together. Resetting pose without the texture left the sad
+  // sprite mirrored for the ride heading after Ride again
+  // (Ganesh iPhone bug, 2026-12-29: direction messed up).
+  private setPose(pose: RiderPose): void {
+    this.pose = pose;
+    const texture = this.poseTextures.get(pose);
+    if (texture && this.riderMat.map !== texture) {
+      this.riderMat.map = texture;
+      this.riderMat.needsUpdate = true;
+    }
+  }
+
+  /** Debug/e2e: pose state plus the texture actually shown. */
+  debugPose(): { pose: RiderPose; texturePose: RiderPose | null } {
+    let texturePose: RiderPose | null = null;
+    for (const [pose, texture] of this.poseTextures) {
+      if (texture === this.riderMat.map) texturePose = pose;
+    }
+    return { pose: this.pose, texturePose };
+  }
+
   resetCamera(): void {
     this.camReady = false;
     this.particles = [];
@@ -992,7 +1014,34 @@ export class ThreeRenderer {
     this.squash = createSpring(0);
     this.fallState = null;
     this.tilt = createSpring(-RIDER_TILT);
-    this.pose = "ride";
+    this.setPose("ride");
+    this.riderState = "encourage";
+    this.starPoseUntil = 0;
+    this.bank.set(0, 0, 0);
+    this.dustTimer = 0;
+    for (const ring of this.rings) {
+      this.scene.remove(ring.mesh);
+      ring.mesh.geometry.dispose();
+    }
+    this.rings = [];
+    for (const floater of this.floaters) {
+      this.scene.remove(floater.sprite);
+    }
+    this.floaters = [];
+    for (const mark of this.skidMarks) {
+      this.scene.remove(mark.mesh);
+      mark.mesh.geometry.dispose();
+    }
+    this.skidMarks = [];
+    for (const puff of this.smoke) {
+      this.scene.remove(puff.sprite);
+    }
+    this.smoke = [];
+    this.flagKey = "";
+    this.flagScreen = null;
+    this.disposeGroup(this.flagGroup);
+    this.finishKey = "";
+    this.disposeGroup(this.finishGroup);
     this.finishAge = Infinity;
     this.trackKey = "";
   }
@@ -1745,14 +1794,7 @@ export class ThreeRenderer {
       : this.riderState === "celebrate"
         || ambientSeconds < this.starPoseUntil
         ? "celebrate" : "ride";
-    if (wanted !== this.pose) {
-      this.pose = wanted;
-      const texture = this.poseTextures.get(wanted);
-      if (texture) {
-        this.riderMat.map = texture;
-        this.riderMat.needsUpdate = true;
-      }
-    }
+    if (wanted !== this.pose) this.setPose(wanted);
 
     // Rider position: physics point is the contact patch.
     let riderPos = ballWorld.clone().add(this.bank);

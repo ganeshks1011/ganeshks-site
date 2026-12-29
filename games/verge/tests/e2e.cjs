@@ -108,6 +108,14 @@ function check(name, pass, detail = "") {
   snap = await page.evaluate(() => window.__verge.snapshot());
   check("restart starts a fresh run", snap.turns === 0 && snap.score < 30,
     JSON.stringify(snap));
+  // Regression (Ganesh 2026-12-29): Ride again after dying on
+  // heading v left the sad texture mirrored for heading u.
+  await page.waitForTimeout(600);
+  snap = await page.evaluate(() => window.__verge.snapshot());
+  check("ride again restores ride pose texture and heading u",
+    snap.heading === "u" && snap.riderPose === "ride"
+      && snap.riderTexturePose === "ride",
+    JSON.stringify(snap));
 
   // Coyote rescue via dev hook, stepped on the game clock in
   // fixed increments: rAF polling misses the 52ms window when
@@ -223,6 +231,44 @@ function check(name, pass, detail = "") {
     }
   }
   await perfCtx.close();
+
+  // Autoplay (?auto=1): bot starts, turns, survives corners,
+  // never touches save/best, and Ride-agains itself after death
+  // with correct restart direction.
+  const autoCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true,
+    hasTouch: true,
+  });
+  const autoPage = await autoCtx.newPage();
+  autoPage.on("pageerror", (e) => errs.push(e.message));
+  await autoPage.goto(`${base}/games/verge/?dev=1&auto=1&s=auto-e2e`);
+  await autoPage.waitForFunction(() => window.__verge,
+    { timeout: 30000 });
+  await autoPage.waitForFunction(
+    () => window.__verge.snapshot().turns >= 2,
+    null, { timeout: 90000 });
+  snap = await autoPage.evaluate(() => window.__verge.snapshot());
+  check("autoplay bot turns and survives corners",
+    snap.phase === "playing" && snap.turns >= 2,
+    JSON.stringify(snap));
+  check("autoplay does not touch save or best",
+    snap.gamesPlayed === 0 && snap.best === 0,
+    JSON.stringify(snap));
+  await autoPage.evaluate(() => window.__verge.forceFall());
+  await autoPage.waitForFunction(
+    () => window.__verge.snapshot().phase === "gameover",
+    null, { timeout: 10000 });
+  await autoPage.waitForFunction(
+    () => window.__verge.snapshot().phase === "playing"
+      && window.__verge.snapshot().turns === 0,
+    null, { timeout: 15000 });
+  await autoPage.waitForTimeout(600);
+  snap = await autoPage.evaluate(() => window.__verge.snapshot());
+  check("autoplay ride again restarts heading u, ride pose",
+    snap.heading === "u" && snap.riderPose === "ride"
+      && snap.riderTexturePose === "ride",
+    JSON.stringify(snap));
+  await autoCtx.close();
 
   check("no page errors", errs.length === 0, errs.join("; "));
 

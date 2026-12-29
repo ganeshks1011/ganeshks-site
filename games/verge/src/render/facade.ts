@@ -104,6 +104,12 @@ export class Renderer {
     this.three?.setPerfTier(tier);
   }
 
+  debugPose(): { pose: string; texturePose: string | null } {
+    return this.threeActive && this.three
+      ? this.three.debugPose()
+      : this.canvasRenderer.debugPose();
+  }
+
   riderBubbleAnchor(): { x: number; y: number } {
     return this.threeActive && this.three
       ? this.three.riderBubbleAnchor()

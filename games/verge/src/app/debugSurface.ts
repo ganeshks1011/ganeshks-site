@@ -27,6 +27,8 @@ export interface VergeDebug {
     coyoteProgress: number;
     seenHint: boolean;
     seenModifiers: string[];
+    riderPose: string;
+    riderTexturePose: string | null;
   };
   forceFinish(): void;
   forceFall(): void;
@@ -79,6 +81,8 @@ export function installDebugSurface(app: VergeApp): void {
         coyoteProgress: snapshot.coyoteProgress,
         seenHint: save.snapshot.seenHint,
         seenModifiers: [...save.snapshot.seenModifiers],
+        riderPose: renderer.debugPose().pose,
+        riderTexturePose: renderer.debugPose().texturePose,
       };
     },
     forceFinish: () => game.devForceFinish(),

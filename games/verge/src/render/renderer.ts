@@ -231,6 +231,8 @@ export class CanvasRenderer {
     this.squash = createSpring(0);
     this.wheelAngle = 0;
     this.pose = "ride";
+    this.riderState = "encourage";
+    this.starPoseUntil = 0;
     this.previousPose = "ride";
     this.poseBlend = 1;
     this.fallBody = null;
@@ -333,6 +335,13 @@ export class CanvasRenderer {
 
   setRiderState(state: MascotState): void {
     this.riderState = state;
+  }
+
+  debugPose(): { pose: RiderPose; texturePose: RiderPose | null } {
+    return {
+      pose: this.pose,
+      texturePose: this.sprites.has(this.pose) ? this.pose : null,
+    };
   }
 
   onStar(): void {

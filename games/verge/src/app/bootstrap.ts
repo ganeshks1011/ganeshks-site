@@ -20,7 +20,9 @@ import {
   type BestContext,
   type MascotState,
 } from "../ui";
-import { isSkidTurn, modifierDefinition } from "../systems";
+import {
+  AutoplayBot, isSkidTurn, modifierDefinition,
+} from "../systems";
 
 // Wiring only: controller, renderer, HUD, input, audio and save
 // meet here. Game rules stay in systems/ and game/.
@@ -89,6 +91,12 @@ export function bootstrap(): VergeApp {
   let endedAtMs = 0;
   let resultRecorded = false;
   let paletteLevel = -1;
+  // ?auto=1 autoplay for screenshot evidence (Ganesh
+  // 2026-12-29): bot plays, saves/bests never touched.
+  const autoParams = new URLSearchParams(window.location.search);
+  const autoplay = autoParams.has("auto")
+    ? new AutoplayBot(autoParams.get("s") ?? "auto-1")
+    : null;
   let mascotState: MascotState = "encourage";
   let mascotLineIndex = Math.floor(Math.random() * 6);
   let mascotHalfwayShown = false;
@@ -189,9 +197,11 @@ export function bootstrap(): VergeApp {
 
   const startRun = (): void => {
     synth.unlock();
-    save.recordGameStarted();
-    save.markHintSeen();
-    if (mode === "daily") {
+    if (!autoplay) {
+      save.recordGameStarted();
+      save.markHintSeen();
+    }
+    if (!autoplay && mode === "daily") {
       const today = new Date();
       const yesterday = new Date(today);
       yesterday.setDate(today.getDate() - 1);
@@ -312,9 +322,12 @@ export function bootstrap(): VergeApp {
     resultRecorded = true;
     const finishedLevel = result.finished ? snapshot.level : null;
     const previousBest = bestContext().value;
-    const outcome = save.recordResult(
-      snapshot.mode, result.score, result.level, finishedLevel);
-    const newBest = snapshot.beatScore === null
+    // Autoplay shows the card but never writes the save.
+    const outcome = autoplay
+      ? { unlocked: save.snapshot.unlockedLevel }
+      : save.recordResult(
+        snapshot.mode, result.score, result.level, finishedLevel);
+    const newBest = !autoplay && snapshot.beatScore === null
       && previousBest > 0 && result.score > previousBest;
     if (result.finished) {
       hud.showComplete(result, snapshot.level, outcome.unlocked);
@@ -383,7 +396,15 @@ export function bootstrap(): VergeApp {
   window.addEventListener("resize", () => renderer.resize());
 
   const challenge = parseChallenge();
-  load(challenge ?? requestFor("levels", selectedLevel, false));
+  if (autoplay) {
+    load({
+      mode: "endless", level: 1,
+      seed: autoParams.get("s") ?? "auto-1",
+      beatScore: null, fallTurn: null,
+    });
+  } else {
+    load(challenge ?? requestFor("levels", selectedLevel, false));
+  }
 
   // First-encounter modifier toast: icon colour plus at most
   // three words, once ever per modifier, persisted in the save.
@@ -400,7 +421,7 @@ export function bootstrap(): VergeApp {
       const definition = modifierDefinition(segment.modifier);
       hud.showToast(
         definition.label, TOAST_COLORS[segment.modifier] ?? "#e8b34b");
-      save.markModifierSeen(segment.modifier);
+      if (!autoplay) save.markModifierSeen(segment.modifier);
       return;
     }
   };
@@ -410,6 +431,16 @@ export function bootstrap(): VergeApp {
     const dt = Math.min(0.05, (nowMs - lastMs) / 1000);
     lastMs = nowMs;
     const before = game.currentPhase;
+    if (autoplay) {
+      // Bot drives the same paths a player does: start, tap to
+      // turn, Ride again after the guard. Restart direction is
+      // exercised every autoplay death.
+      if (before === "ready") startRun();
+      else if (before === "playing"
+        && autoplay.shouldTap(game.snapshot())) game.tap();
+      else if ((before === "gameover" || before === "complete")
+        && nowMs - endedAtMs > RESTART_GUARD_MS + 600) restart();
+    }
     game.update(dt);
     const snapshot = game.snapshot();
     if (before === "falling" && snapshot.phase === "gameover") {
