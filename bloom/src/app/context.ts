@@ -9,7 +9,7 @@
 // game/bulk, ui/toastMusic, input/gestures, ui/sheets,
 // ui/seedPicker, ui/landSheet, game/progression, save/saveFile,
 // save/sharePostcard, game/actions, ui/modeHud, ui/plantSheet,
-// ui/marketSheet) declare exact
+// ui/marketSheet, app/debugSurface, systems/pestController) declare exact
 // signatures.
 
 import type {
@@ -28,7 +28,8 @@ import type {
 import type { SaveError } from "../save/schema";
 import type { PreparedGardenStorage } from "../save/indexedDb";
 import type {
-  BeeFlight, DigSpot, MarketOffer, MysteryPacket, ProceduralMusic,
+  BeeFlight, DigSpot, MarketOffer, MysteryPacket, PestDef, PestKind,
+  ProceduralMusic,
 } from "../systems/index";
 import type { BoyMode, ModeCounts, SheetController } from "../ui/index";
 export type { BoyMode, ModeCounts };
@@ -234,6 +235,18 @@ export interface ClearUndoRecord {
   gardenId?: string; col?: number; row?: number; at?: number;
   index?: number; cell?: Cell;
 }
+
+/** Pest definition plus its arrival/deterrent predicates
+ *  (systems/pestController owns the table). */
+export interface PestRuntime extends PestDef {
+  test: (cell: Cell) => boolean;
+  deter: (cell: Cell, now?: number) => boolean;
+}
+
+/** Pest table keyed by kind; string indexing covers save cells
+ *  whose pest field is still an unvalidated string. */
+export type PestTable = Record<PestKind, PestRuntime> &
+  Record<string, PestRuntime>;
 
 export interface BloomContext {
   cv: HTMLCanvasElement;
@@ -563,14 +576,14 @@ export interface BloomContext {
   animalSpot: (cfg: AnimalConfig, now: number, bounds: GardenBounds,
     pondDecor?: DecorItem | null, decor?: readonly DecorItem[]) => AnimalSpot;
   animalRuntime: (kind: AnimalKind) => AnimalRuntime | undefined;
-  PESTS: any;
-  animalPresent: (...args: any[]) => any;
-  herbCount: (...args: any[]) => any;
-  pestFor: (...args: any[]) => any;
-  clearPest: (...args: any[]) => any;
-  updatePests: (...args: any[]) => any;
-  scarePest: (...args: any[]) => any;
-  drawPests: (...args: any[]) => any;
+  PESTS: PestTable;
+  animalPresent: (kind?: AnimalKind) => boolean;
+  herbCount: () => number;
+  pestFor: (cell?: Cell | null) => PestKind | null;
+  clearPest: (cell?: Cell | null, why?: string) => boolean;
+  updatePests: (now?: number) => number;
+  scarePest: (cell?: Cell | null) => boolean;
+  drawPests: (g: Graphics, now: number) => void;
   drawAnimals: (g: Graphics, now: number, bounds: GardenBounds,
     decor: DecorItem[], pondDecor: DecorItem | null,
     sakura?: DecorItem | null, flowers?: DecorItem | null) => void;
