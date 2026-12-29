@@ -74,4 +74,5 @@ flare, striped rays, duplicated HUD) -> fixes -> round 2
 6.1 (HUD panel occluded gate, sand floor friendly, inhale
 read as exhale) -> fixes -> round 3 7.0 (surface still not
 lethal) -> surface mirrors floor, inhale lines shortened ->
-round 4 final check pending at write time.
+round 4 SHIP 7.5/10, no P0. Live s20261228-2,
+commit dedc4fb, MD5 verified. Real-iPhone feel check owed.
