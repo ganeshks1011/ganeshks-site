@@ -227,7 +227,10 @@ function check(name, pass, detail = "") {
   await perfPage.waitForFunction(
     () => document.body.dataset.renderer3d === "ready",
     null, { timeout: 30000 });
-  await perfPage.tap("#stage", { position: { x: 195, y: 300 } });
+  // force: dsf3 SwiftShader frame time makes Playwright's
+  // stability wait time out; tap semantics covered above.
+  await perfPage.tap("#stage",
+    { position: { x: 195, y: 300 }, force: true });
   await perfPage.waitForTimeout(1200);
   const initialPerf = await perfPage.evaluate(
     () => window.__verge.perf());

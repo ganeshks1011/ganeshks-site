@@ -39,6 +39,7 @@ import cutIslandUrl from "../assets/cut-island.webp";
 import oceanTexUrl from "../assets/tex-ocean.webp";
 import slabRockUrl from "../assets/cc0-rock-color.webp";
 import slabRockNormalUrl from "../assets/cc0-rock-normal.webp";
+import { Hero3D } from "./hero3d";
 
 type RiderPose = "ride" | "sad" | "celebrate" | "lean" | "skid";
 
@@ -186,8 +187,8 @@ export class ThreeRenderer {
   // Standard, not Physical clearcoat: clearcoat doubles the
   // road fragment cost for a sheen envMap already gives (v26).
   private topMat = new THREE.MeshStandardMaterial({
-    color: 0x767d87, roughness: 0.38, metalness: 0.05,
-    envMapIntensity: 1.4,
+    color: 0x767d87, roughness: 0.55, metalness: 0.02,
+    envMapIntensity: 0.7,
   });
   private sideMat = new THREE.MeshStandardMaterial({
     color: 0xb8a894, roughness: 0.94,
@@ -221,6 +222,7 @@ export class ThreeRenderer {
   private rider: THREE.Mesh;
   private riderMat: THREE.MeshBasicMaterial;
   private riderTurn: THREE.Mesh;
+  private hero = new Hero3D();
   private riderTurnMat: THREE.MeshBasicMaterial;
   private turnSkid = false;
   private turnSpeedFactor = 1;
@@ -535,6 +537,7 @@ export class ThreeRenderer {
     this.riderTurn.renderOrder = 11;
     this.riderTurn.visible = false;
     this.scene.add(this.riderTurn);
+    this.scene.add(this.hero.group);
     loadPose("ride", riderRideUrl);
     loadPose("lean", riderLeanUrl);
     loadPose("skid", riderSkidUrl);
@@ -1718,6 +1721,28 @@ export class ThreeRenderer {
         turnMirror * turnWidth, RIDER_HEIGHT, 1);
     }
 
+    // 3D teddy+Vespa (Ganesh: "Teddy and Vespa is ok"):
+    // true yaw through the turn arc, lean/skid/fall as
+    // whole-body transforms. Sprite hides once GLBs load and
+    // remains the load-failure fallback.
+    const heroYawMirror = this.turnFromMirror
+      + (this.turnToMirror - this.turnFromMirror) * turnEase;
+    this.hero.update({
+      pos: riderPos,
+      yaw: heroYawMirror * Math.PI / 6
+        + (this.turnSkid ? turnBump * turnDir * 0.14 : 0),
+      lean: -(leanAngle + profileLean) * 0.9,
+      pitch: clamp(this.suspension.value, -0.4, 0.4) * 0.05,
+      fallAngle: this.pose === "sad" ? fallAngle : 0,
+      bob,
+      time: ambientSeconds,
+      speed: snapshot.phase === "playing" ? snapshot.speed : 0,
+      celebrate: this.pose === "celebrate",
+    });
+    if (this.hero.ready) {
+      this.rider.visible = false;
+      this.riderTurn.visible = false;
+    }
     this.tailGlow.position.set(
       riderPos.x, riderPos.y + RIDER_HEIGHT * 0.22,
       riderPos.z + 0.08);

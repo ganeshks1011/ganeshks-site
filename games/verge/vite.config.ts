@@ -20,6 +20,7 @@ export default defineConfig({
     ],
   },
   base: "./",
+  assetsInclude: ["**/*.glb"],
   publicDir: false,
   build: {
     target: "es2022",

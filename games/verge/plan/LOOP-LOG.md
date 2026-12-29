@@ -207,3 +207,22 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
   unanimous; model not shipped, live stays v27.
 - Ceiling: sourced static GLB anatomy/material, not tuning.
   Custom rigged/textured hero is the next lever.
+
+## v28 3D teddy+Vespa shipped (2026-12-29)
+- Ganesh after model-vs-sprite: "Teddy and Vespa is ok".
+  His verdict supersedes council keep-sprite (model 4.0 vs
+  sprite 7.2). Mint CC0 GLBs restored, re-optimized
+  quantize+webp+simplify0.12: teddy 116,252 B, scooter
+  165,320 B, hero total 281,572 B (<500KB).
+- Improvements over trial: luminance-split recolor (tan
+  muzzle/belly/pads survive, fur near-black; scooter
+  saturated teal clearcoat, dark tyres/seat), sheen fur +
+  warm rim light, procedural arms shoulder-to-grip with tan
+  paws + bar stubs, scarf collar + streaming ribbon,
+  emissive tail light, bigger scooter/smaller bear readable
+  proportion, true yaw through turn arc, lean/skid/fall
+  whole-body transforms, engine vibration. Static GLBs:
+  no rig, wheels not separable (no wheel spin).
+- Anchored camera preserved: hero 50.0% x / 63.9% y zero
+  drift autoplay both headings. Balanced 47-50 draw calls
+  DPR1.5, ~12k tris. Sprite = load fallback only.

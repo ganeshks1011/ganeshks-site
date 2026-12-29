@@ -42,18 +42,21 @@ inspected sandboxed (`run-sandboxed`) before integration.
 
 | Asset | Source | License | Original | Optimized |
 |---|---|---|---|---|
-| Teddy Bear (seated plush) | https://mint.gg/free-3d-models/brown-teddy-bear | CC0 1.0, commercial, no attribution | 2,338,044 B, 18,436 tris | 175,112 B |
-| Realistic Scooter | https://mint.gg/free-3d-models/modern-commuter-scooter | CC0 1.0, commercial, no attribution | 1,873,920 B, 18,280 tris | 219,912 B |
+| Teddy Bear (seated plush) | https://mint.gg/free-3d-models/brown-teddy-bear | CC0 1.0, commercial, no attribution | 2,338,044 B, 18,436 tris | `src/assets/hero-teddy.glb` 116,252 B |
+| Realistic Scooter | https://mint.gg/free-3d-models/modern-commuter-scooter | CC0 1.0, commercial, no attribution | 1,873,920 B, 18,280 tris | `src/assets/hero-scooter.glb` 165,320 B |
 
 Optimization: gltf-transform quantize + webp 384px +
-simplify 0.28; total hero 395,024 B. Recolored at load to
+simplify 0.12 error 0.015; total hero 281,572 B. Recolored at load to
 Cookie black/tan + teal scooter, scarf ribbon, tail light,
 true yaw/lean transforms. Council autoplay A/B both
 headings: model 3.0/4.0/3.5 vs sprite 6.5/7.5/6.5, round 2
 after fixes model 4.0 vs sprite 7.2. Unanimous KEEP SPRITE:
 bear featureless black mass, arms off bars, scooter pale
-glassy, scarf ribbon. Model not shipped; code/assets
-reverted, evidence ~/workspace/verge-review/v28/.
+glassy, scarf ribbon. Model not shipped then; evidence
+~/workspace/verge-review/v28/. Ganesh then said "Teddy and
+Vespa is ok" (2026-12-29), superseding council: shipped
+v28 with luminance-split recolor, arms-to-grips, scarf,
+rim light, clearcoat teal, tail light.
 Other candidates rejected: Sketchfab Vespa CC-BY (2.2M
 tris / attribution + NoAI note), Meshopia Vespa CC0 138MB
 850k tris, Kenney bear 134 tris low-poly, Quaternius

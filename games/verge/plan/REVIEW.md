@@ -650,3 +650,16 @@ sprite 27.9KB from the approved render.
   UI skeptic r1 6.3 r2 6.0 (landmarks noise); v22 6.2/6.2.
   No P0 in e2e/autoplay/Ride again; P1 realism ceiling
   sprite hero, landmarks distant/small, iPhone feel owed.
+
+## v28 3D teddy+Vespa (2026-12-29)
+- Ganesh "Teddy and Vespa is ok" superseded council
+  keep-sprite. Independent reviewer round1 6/10, facing
+  PASS both headings, no P0. P1s: arms not to grips,
+  floating, front weak/mirrors detached, scarf merges,
+  road blowout.
+- Fixes: procedural arms to wider/higher grips + tan paws
+  + mirror stalks, bear lowered/narrowed, scarf darker +
+  side stream, road envMapIntensity 1.4->0.7 roughness
+  0.38->0.55. Re-review 6.5/10, facing PASS both, no P0.
+  Remaining P1 accepted: static GLB anatomy (arms/feet),
+  pale segment palette. External Gemini/ChatGPT not run.
