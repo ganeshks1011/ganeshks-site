@@ -1,6 +1,6 @@
 # ganeshks.com
 
-This site is the profile of Ganesh Kumar (ganeshks). Ganesh is a software engineer at Meta. In his free time, he builds tiny little games and tools nobody asked for. Then he publishes what he learns.
+This site is the profile of Ganesh Shanmugasundaram (ganeshks). Ganesh is a software engineer at Meta. In his free time, he builds tiny little games and tools nobody asked for. Then he publishes what he learns.
 
 - LinkedIn: https://www.linkedin.com/in/ganeshks1011/
 - Articles on Substack: https://gnshks.substack.com/
