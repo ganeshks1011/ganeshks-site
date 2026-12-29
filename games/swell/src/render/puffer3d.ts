@@ -92,8 +92,8 @@ export class Puffer3D {
     this.group.add(this.spines);
 
     const finMat = new THREE.MeshStandardMaterial({
-      color: 0xb97e34, roughness: 0.55, side: THREE.DoubleSide,
-      transparent: true, opacity: 0.62,
+      color: 0x9a6428, roughness: 0.6, side: THREE.DoubleSide,
+      transparent: true, opacity: 0.55,
     });
     this.tail = new THREE.Mesh(finGeometry(0.74, 0.6), finMat);
     this.tail.castShadow = true;
@@ -155,7 +155,7 @@ export class Puffer3D {
     this.bubbles = new THREE.InstancedMesh(bubbleGeo, bubbleMat, 14);
     this.group.add(this.bubbles);
     // Warm emissive lift so the fish never gets lost in blue.
-    this.skin.emissive = new THREE.Color(0x3a2408);
+    this.skin.emissive = new THREE.Color(0x1d2e22);
   }
 
   // radius: collision radius in px. size 0..1. All local units
@@ -200,7 +200,7 @@ export class Puffer3D {
 
     // Fins: tail wags, pectoral rows, dorsal flutters.
     const wag = Math.sin(time * (inhaling ? 7 : 11)) * 0.34;
-    this.tail.position.set(-rx * 0.92, 0, 0);
+    this.tail.position.set(-rx * 0.8, 0, 0);
     this.tail.rotation.y = wag;
     this.tail.rotation.z = Math.sin(time * (inhaling ? 13.8 : 7.5)) * 0.3;
     this.tail.scale.setScalar(lerp(1.05, 0.8, s));
@@ -231,7 +231,7 @@ export class Puffer3D {
     const mouthY = -ry * 0.08;
     const count = 14;
     for (let i = 0; i < count; i++) {
-      const t = (time * (inhaling ? 1.9 : 0.85) + i / count) % 1;
+      const t = (time * (inhaling ? 1.9 : 0.85) + i / count + ((i * 37) % 10) * 0.012) % 1;
       let x: number;
       let y: number;
       let r: number;

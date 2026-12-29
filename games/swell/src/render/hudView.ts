@@ -95,11 +95,11 @@ export class HudView extends CanvasViewBase<HudProps> {
       ctx.save();
       ctx.fillStyle = "rgba(255,255,255,0.22)";
       ctx.beginPath();
-      ctx.roundRect(barX, barY, barW, 3, 2);
+      ctx.roundRect(barX, barY - 1, barW, 5, 3);
       ctx.fill();
       ctx.fillStyle = size < 0.6 ? "#2dd4bf" : size < 0.85 ? "#fbbf24" : "#ef4444";
       ctx.beginPath();
-      ctx.roundRect(barX, barY, Math.max(3, barW * size), 3, 2);
+      ctx.roundRect(barX, barY - 1, Math.max(5, barW * size), 5, 3);
       ctx.fill();
       ctx.restore();
     }
@@ -113,7 +113,7 @@ export class HudView extends CanvasViewBase<HudProps> {
   ): void {
     const size = 44;
     const x = layout.w - size - 12;
-    const y = layout.h - size - 34;
+    const y = top;
     void top;
     this.muteRect = { x, y, w: size, h: size };
     ctx.save();
