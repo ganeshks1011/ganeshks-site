@@ -1,7 +1,6 @@
 import { CharacterViewBase, normalizeFace } from "../../core/base";
 import type { FaceDirection } from "../../core/base";
-import { PIXI } from "../../garden/pixi";
-import type { TextureRegistry } from "../../garden/components/SpriteFactory";
+import { PIXI, type TextureRegistry } from "../../garden/index";
 import { SPRITE_FACING, facingScaleX } from "../facing";
 import type { AnimalKind } from "../types";
 

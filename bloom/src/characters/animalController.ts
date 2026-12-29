@@ -4,15 +4,14 @@
 // context (state, toasts, discovery, analytics) with side effects at
 // the edge. registerAnimalController is a thin ctx adapter — every
 // ctx method delegates to the one controller instance.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import { ControllerBase } from "../core/base";
-import { CROPS } from "../plants/catalog";
-import { track } from "../systems/analytics";
+import { CROPS } from "../plants/index";
 import {
   animalMeterText, attractionForCrop, detectTransition, evaluateAttraction,
 } from "./attraction";
 import { ANIMALS } from "./catalog";
-import { sakuraPlacement } from "../systems";
+import { sakuraPlacement, track } from "../systems/index";
 import {
   animalPosAt as sampleAnimalPos, createAnimalRuntime, stepAnimalSpot,
 } from "./movement";

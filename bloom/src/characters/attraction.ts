@@ -3,7 +3,7 @@
 // bounds and leaving state are passed in explicitly, so every rule is
 // unit-testable and deterministic.
 import { cellCentre } from "../geometry";
-import { cellType } from "../state/land";
+import { cellType } from "../state/index";
 import type { Cell } from "../types";
 import type {
   AnimalConfig, AnimalFriendRecord, AnimalPresence, AttractionResult,

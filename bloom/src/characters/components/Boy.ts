@@ -1,9 +1,8 @@
 import { CharacterViewBase, normalizeFace } from "../../core/base";
 import type { FaceDirection } from "../../core/base";
 import { destroyPixiView } from "../../core/pixiDestroy";
-import { PIXI } from "../../garden/pixi";
-import type { SpriteMaker } from "../../garden/components/SpriteFactory";
-import { CROPS } from "../../plants/catalog";
+import { PIXI, type SpriteMaker } from "../../garden/index";
+import { CROPS } from "../../plants/index";
 import {
   BOY_ACTION_TIMING, blinkAt, celebrateHopPx, sleepZAt, toolPoseAt,
 } from "../boyAction";

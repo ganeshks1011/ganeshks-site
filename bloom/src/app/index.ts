@@ -18,5 +18,5 @@ export type {
   ClearUndoRecord, SeedPickerElement, PlantCheck,
   SeedMetaRowElement, InstallPromptEvent, ToastActionKind,
   ToastAggregate, ParsedSave, PostcardState, QrCodeFactory,
-  QrDrawResult,
+  QrDrawResult, WorldPoint,
 } from "./context";

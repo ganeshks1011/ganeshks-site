@@ -1,11 +1,11 @@
 // Animal sprite drawing + ghost-cell highlight. Presence is evaluated
 // once per frame (updateAnimalPresence map) and reused per animal.
-import type { BloomContext, BloomModule } from "../app/context";
+import type { BloomContext, BloomModule } from "../app/index";
 import { destroyPixiChildren } from "../core/pixiDestroy";
 import { cellCentre, cellPoly } from "../geometry";
 import { ATLAS_FRAMES } from "../assets";
-import { PIXI } from "../garden/pixi";
-import { CROPS, needsText } from "../plants/catalog";
+import { PIXI } from "../garden/index";
+import { CROPS, needsText } from "../plants/index";
 import { ANIMALS, GAIT } from "./catalog";
 import { createAnimalView } from "./components/Animal";
 import type { AnimalConfig, DecorItem, GardenBounds } from "./types";

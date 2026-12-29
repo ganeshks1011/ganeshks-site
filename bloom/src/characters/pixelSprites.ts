@@ -1,9 +1,8 @@
 // Hand-drawn pixel sprites (pests + deterrents) from pixel maps.
 // Animals (dog included) come from the atlas: one cute pixel style
 // everywhere - garden, pet sheet, postcard. Native facing: right.
-import { ATLAS_FRAMES } from "../assets/atlas.generated";
-import { PIXI } from "../garden/pixi";
-import type { TextureRegistry } from "../garden/components/SpriteFactory";
+import { ATLAS_FRAMES } from "../assets/index";
+import { PIXI, type TextureRegistry } from "../garden/index";
 
 export interface PixelMap { pal: Record<string, string>; rows: string[] }
 export const PIXEL_MAPS: Record<string, PixelMap> = {

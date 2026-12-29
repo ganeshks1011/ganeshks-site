@@ -4,7 +4,7 @@
 // ObstacleCache instance owned by the controller, never on ctx/catalog.
 import { cellCentre } from "../geometry";
 import type { CellCoord } from "../geometry";
-import { cellType } from "../state/land";
+import { cellType } from "../state/index";
 import type { Cell } from "../types";
 import type {
   AnimalPeer, CollisionBody, DecorItem, GardenBounds, Obstacle, SignRect,

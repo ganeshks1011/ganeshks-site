@@ -1,9 +1,9 @@
 // Boy navigation, tools, visit queue, movement update.
-import type { BloomContext, BloomModule, WorldPoint } from "../app/context";
+import type { BloomContext, BloomModule, WorldPoint } from "../app/index";
 import { cellCentre } from "../geometry";
 import type { CellCoord } from "../geometry";
 import { applyFacing } from "./facing";
-import { cellType } from "../state/land";
+import { cellType } from "../state/index";
 import { createBoyView } from "./components/Boy";
 import {
   BOY_ACTION_TIMING, BoyActionTimeline, CELEBRATE_MS, directionFromVector,

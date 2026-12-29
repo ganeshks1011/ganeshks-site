@@ -1,4 +1,4 @@
-import type { TextureRegistry } from "../../garden/components/SpriteFactory";
+import type { TextureRegistry } from "../../garden/index";
 import { DogView } from "./Animal";
 import type { SpeciesViewProps } from "./Animal";
 
