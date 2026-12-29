@@ -77,3 +77,31 @@ Stop: closeness >= 7.5, or 3 flat/regressing rounds, or morning.
   hard-surface modelling (sprite hero won).
 - Gates: typecheck, 71 unit, build+check, e2e 42/42,
   balanced 75 calls DPR1.5 dsf3. External review not run.
+
+## v24 turnings + projection (2026-12-29, Ganesh iPhone)
+- Ganesh: "Turnings are bad" + "The projection also seems off"
+  (screenshot: near segment huge, mid narrow, corner join line,
+  bubble occluding rider, pause huge).
+- Root causes: mirror flipped instantly at turn midpoint with
+  42% width squeeze; lean spring kick overshoot; camera lateral
+  flip +-0.85; portrait FOV 45 + short dolly exaggerated
+  near/far road scale; sprite axis vertical vs road diagonal
+  (council judge 3 P0).
+- Fix: generated lean + skid poses (cookie-avatar ref,
+  magenta-keyed, 62KB + 77KB webp) cross-faded over
+  440/540ms arc hiding flip, deterministic speed-scaled lean
+  profile + anticipation counter-lean, gentler springs, bank
+  decay 55ms -> 170ms, camera lateral +-0.45 tau 0.38, swing
+  0.32 -> 0.12, FOV portrait 45 -> 38, dolly 11.3 -> 12.9,
+  elevation offset 0.46 -> 0.62, lookahead 2.6 -> 2.2, curb
+  overlap +0.08 -> +0.02, bevel halved, bubble max-width
+  196 -> 158px font 13 -> 11.5, heading alignment tilt
+  0.05 -> 0.4 rad eased spring (scooter axis = road axis).
+- Council turning: v23 3.4 -> round1 4.5/4.6/3.5 avg 4.2
+  (pre-alignment), round2 after alignment 5.8/4.7 avg 5.3, facing PASS.
+- Gates: typecheck, 71 unit, build+check, e2e 42/42,
+  balanced 61 calls DPR 1.5. Facing PASS both headings +
+  Ride again (autoplay assertion).
+- Ceiling: rear sprite, no articulated wheels/handlebar;
+  lean pose cross-fade is presentation, not simulation.
+  iPhone feel owed.

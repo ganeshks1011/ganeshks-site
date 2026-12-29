@@ -280,7 +280,7 @@ export class CanvasRenderer {
       const peak = 0.035 * this.scale;
       this.bank = { x: oldDir.x * peak, y: oldDir.y * peak };
       this.lean = kickSpring(
-        this.lean, leanTargetForHeading(headingAfter) * 11);
+        this.lean, leanTargetForHeading(headingAfter) * 6);
       this.suspension = kickSpring(this.suspension, 2.6);
       this.squash = kickSpring(this.squash, 1.4);
       const newDir = this.headingScreenDir(headingAfter);

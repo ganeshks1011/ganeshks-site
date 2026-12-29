@@ -31,6 +31,8 @@ import {
 } from "../systems";
 import type { MascotState } from "../ui/mascot";
 import riderRideUrl from "../assets/rider-left.webp";
+import riderLeanUrl from "../assets/rider-lean.webp";
+import riderSkidUrl from "../assets/rider-skid.webp";
 import riderSadUrl from "../assets/rider-sad-rear.webp";
 import riderCelebrateUrl from "../assets/rider-celebrate-rear.webp";
 import backdropUrl from "../assets/backdrop.webp";
@@ -50,7 +52,7 @@ import { SculptedWorld } from "./sculptedWorld";
 import slabRockUrl from "../assets/cc0-rock-color.webp";
 import slabRockNormalUrl from "../assets/cc0-rock-normal.webp";
 
-type RiderPose = "ride" | "sad" | "celebrate";
+type RiderPose = "ride" | "sad" | "celebrate" | "lean" | "skid";
 
 const GLYPH_COLORS: Record<ModifierId, string> = {
   sparks: "#e8b34b", narrow: "#e06a4a", slick: "#5b9bd5",
@@ -70,8 +72,19 @@ const RIBBON_DEPTH = 0.24; // v15 thinner slab, target proportion
 const RIDER_HEIGHT = 1.11; // v23: Ganesh smaller again, -18% from 1.35
 const RIDER_POSE_ASPECT: Record<RiderPose, number> = {
   ride: 640 / 484, sad: 640 / 425, celebrate: 640 / 489,
+  lean: 640 / 536, skid: 640 / 579,
 };
-const RIDER_TILT = 0.05;
+// Turn arc (Ganesh 2026-12-29 "Turnings are bad"): the old
+// mirror flipped instantly at the turn midpoint with a 42%
+// width squeeze. Now a generated lean/skid pose cross-fades
+// over the arc and hides the flip at peak opacity.
+const TURN_SLOW_SECONDS = 0.44;
+const TURN_SKID_SECONDS = 0.54;
+// Heading alignment (council judge 3 P0): sprite axis must
+// match road axis (~+-35deg screen), not stand vertical while
+// road runs diagonal. Tilt spring eases between headings, so
+// the turn reads as the scooter yawing onto the new segment.
+const RIDER_TILT = 0.4;
 const LANDMARK_URLS = [
   landmarkUsUrl, landmarkEuUrl, landmarkAsiaUrl, landmarkFujiUrl,
 ];
@@ -220,6 +233,10 @@ export class ThreeRenderer {
 
   private rider: THREE.Mesh;
   private riderMat: THREE.MeshBasicMaterial;
+  private riderTurn: THREE.Mesh;
+  private riderTurnMat: THREE.MeshBasicMaterial;
+  private turnSkid = false;
+  private turnSpeedFactor = 1;
   private poseTextures = new Map<RiderPose, THREE.Texture>();
   private pose: RiderPose = "ride";
   private riderState: MascotState = "encourage";
@@ -231,9 +248,9 @@ export class ThreeRenderer {
   private shadowBlob: THREE.Mesh;
   private contactShadow: THREE.Mesh;
   private themeBandFloat = 0;
-  private camLateral = -0.85;
+  private camLateral = -0.45;
   private turnAge = Infinity;
-  private turnDuration = 0.28;
+  private turnDuration = TURN_SLOW_SECONDS;
   private turnFromMirror = -1;
   private turnToMirror = -1;
   private judgedDot: THREE.Mesh;
@@ -286,7 +303,7 @@ export class ThreeRenderer {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
-    this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 240);
+    this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 240);
 
     for (const key of (Object.keys(this.palette) as
       Array<keyof Palette>)) {
@@ -888,7 +905,17 @@ export class ThreeRenderer {
       this.riderMat);
     this.rider.renderOrder = 10;
     this.scene.add(this.rider);
+    this.riderTurnMat = new THREE.MeshBasicMaterial({
+      transparent: true, depthWrite: false, opacity: 0,
+    });
+    this.riderTurn = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1), this.riderTurnMat);
+    this.riderTurn.renderOrder = 11;
+    this.riderTurn.visible = false;
+    this.scene.add(this.riderTurn);
     loadPose("ride", riderRideUrl);
+    loadPose("lean", riderLeanUrl);
+    loadPose("skid", riderSkidUrl);
     loadPose("sad", riderSadUrl);
     loadPose("celebrate", riderCelebrateUrl);
 
@@ -1115,7 +1142,10 @@ export class ThreeRenderer {
     this.height = rect.height || window.innerHeight;
     this.rig.handleResize(this.width, this.height);
     this.camera.aspect = this.width / this.height;
-    this.camera.fov = this.width > this.height ? 36 : 45;
+    // Portrait FOV 45 exaggerated near/far road scale
+    // (Ganesh projection screenshot): 38 + longer dolly
+    // keeps foreshortening coherent segment to segment.
+    this.camera.fov = this.width > this.height ? 34 : 38;
     this.camera.updateProjectionMatrix();
   }
 
@@ -1181,7 +1211,7 @@ export class ThreeRenderer {
     this.trackKey = "";
     this.themeBandFloat = 0;
     this.plateBand = -1;
-    this.camLateral = -0.85;
+    this.camLateral = -0.45;
     this.turnAge = Infinity;
     this.turnFromMirror = -1;
     this.turnToMirror = -1;
@@ -1231,7 +1261,9 @@ export class ThreeRenderer {
     this.turnFromMirror = this.turnToMirror;
     this.turnToMirror = headingAfter === "u" ? -1 : 1;
     this.turnAge = 0;
-    this.turnDuration = skid ? 0.38 : 0.28;
+    this.turnDuration = skid ? TURN_SKID_SECONDS
+      : TURN_SLOW_SECONDS;
+    this.turnSkid = skid;
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(
         tier === "perfect" ? 0.34 : 0.3,
@@ -1253,15 +1285,16 @@ export class ThreeRenderer {
       const turnSign = headingAfter === "u" ? -1 : 1;
       // Counter-steer initiation: brief opposite tilt kick,
       // then lean rolls in proportional to speed.
-      this.tilt = kickSpring(this.tilt, -turnSign * 0.9);
+      this.turnSpeedFactor = speedFactor;
+      this.tilt = kickSpring(this.tilt, -turnSign * 0.35);
       this.tilt = kickSpring(this.tilt,
-        turnSign * (skid ? 5.2 : 2.4) * speedFactor);
+        turnSign * (skid ? 2.2 : 1.1) * speedFactor);
       // Three.js rotateZ is CCW-positive, canvas lean sign
       // is clockwise-positive: negate, and kick hard enough
       // to read at play distance (physics council round 2).
       this.lean = kickSpring(
         this.lean, -leanTargetForHeading(headingAfter)
-          * (skid ? 36 : 24) * speedFactor);
+          * (skid ? 14 : 9) * speedFactor);
       // Braking dive into the turn, squat on exit.
       this.suspension = kickSpring(this.suspension,
         (skid ? 3.0 : 2.2) * speedFactor);
@@ -1274,7 +1307,7 @@ export class ThreeRenderer {
       }
       const old = headingVector(
         headingAfter === "u" ? "v" : "u").clone().negate();
-      this.bank.copy(old.multiplyScalar(skid ? 0.3 : 0.1));
+      this.bank.copy(old.multiplyScalar(skid ? 0.2 : 0.05));
     }
     if (skid) this.lastSkidAt = this.ambientSeconds;
     if (skid && !this.reducedMotion) this.addSkid(at, headingAfter);
@@ -1541,7 +1574,7 @@ export class ThreeRenderer {
     shape.closePath();
     const geo = new THREE.ExtrudeGeometry(shape, {
       depth: RIBBON_DEPTH, bevelEnabled: true,
-      bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1,
+      bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 1,
     });
     geo.applyMatrix4(new THREE.Matrix4().makeBasis(
       HEADING_U, HEADING_V, new THREE.Vector3(0, 1, 0)));
@@ -1570,11 +1603,11 @@ export class ThreeRenderer {
           -Math.atan2(b.z - a.z, b.x - a.x));
         curbSideMatrices.push(new THREE.Matrix4().compose(
           new THREE.Vector3(mid.x, 0.02, mid.z), quat,
-          new THREE.Vector3(length + 0.08, 0.16, 0.095),
+          new THREE.Vector3(length + 0.02, 0.16, 0.095),
         ));
         curbTopMatrices.push(new THREE.Matrix4().compose(
           new THREE.Vector3(mid.x, 0.105, mid.z), quat,
-          new THREE.Vector3(length + 0.08, 0.03, 0.085),
+          new THREE.Vector3(length + 0.02, 0.03, 0.085),
         ));
       }
     }
@@ -2100,11 +2133,11 @@ export class ThreeRenderer {
     if (!this.reducedMotion && stepDt > 0) {
       this.lean = stepSpring(this.lean, 0, 52, 9.5, stepDt);
       this.tilt = stepSpring(this.tilt,
-        snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT, 58, 9, stepDt);
+        snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT, 34, 8.5, stepDt);
       this.suspension = stepSpring(this.suspension, 0, 84, 10, stepDt);
       this.squash = stepSpring(this.squash, 0, 96, 11, stepDt);
     }
-    this.bank.multiplyScalar(Math.exp(-stepDt / 0.055));
+    this.bank.multiplyScalar(Math.exp(-stepDt / 0.17));
 
     const ballWorld = world(snapshot.ball, 0);
     const falling = snapshot.phase === "falling"
@@ -2178,24 +2211,38 @@ export class ThreeRenderer {
     const turnT = this.reducedMotion
       ? 1 : Math.min(1, this.turnAge / this.turnDuration);
     const turnEase = turnT * turnT * (3 - 2 * turnT);
+    const turning = this.pose === "ride" && turnT < 1
+      && this.turnFromMirror !== this.turnToMirror;
+    // Lean pose opacity peaks mid-arc and hides the mirror
+    // flip; anticipation counter-lean in the first 15%.
+    const turnBump = turning
+      ? Math.sin(Math.min(1, turnT * 1.08) * Math.PI) : 0;
     const mirrorSign = turnEase < 0.5
       ? this.turnFromMirror : this.turnToMirror;
     const rideMirror = mirrorSign
-      * (0.58 + 0.42 * Math.abs(2 * turnEase - 1));
+      * (0.84 + 0.16 * Math.abs(2 * turnEase - 1));
     const mirror = this.pose === "ride"
       ? rideMirror
       : (snapshot.heading === "v" ? -1 : 1);
+    // Deterministic lean profile through the arc, speed-scaled,
+    // on top of the gentler spring settle.
+    const turnDir = this.turnToMirror - this.turnFromMirror;
+    const profileLean = turning
+      ? -turnDir * 0.5 * (this.turnSkid ? 0.34 : 0.24)
+        * this.turnSpeedFactor * turnBump
+        + turnDir * 0.05 * Math.max(0, 1 - turnT / 0.15)
+      : 0;
+    const yawArc = turning
+      ? turnDir * 0.5 * 0.34 * (turnEase - 0.5) : 0;
     this.rider.position.set(
       riderPos.x, riderPos.y + RIDER_HEIGHT * 0.48 + bob,
       riderPos.z);
     this.rider.quaternion.copy(this.camera.quaternion);
-    this.rider.rotateY(
-      Math.sin(turnEase * Math.PI)
-        * (this.turnToMirror - this.turnFromMirror) * 0.18);
+    this.rider.rotateY(yawArc);
     this.rider.rotateX(clamp(this.suspension.value, -0.4, 0.4)
       * 0.06);
     this.rider.rotateZ((this.pose === "sad" ? fallAngle * 0.25
-      : fallAngle) + leanAngle
+      : fallAngle) + leanAngle + profileLean
       + (this.reducedMotion
         ? (snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT)
         : this.tilt.value));
@@ -2203,6 +2250,30 @@ export class ThreeRenderer {
     this.rider.scale.set(
       mirror * poseWidth * squashScale,
       RIDER_HEIGHT * (2 - squashScale), 1);
+    this.riderMat.opacity = turning ? 1 - 0.92 * turnBump : 1;
+    // Cross-fade lean/skid pose over the arc. Drawn travelling
+    // left banked into the turn; mirror for the other heading.
+    const turnPose: RiderPose = this.turnSkid ? "skid" : "lean";
+    const turnTexture = this.poseTextures.get(turnPose);
+    this.riderTurn.visible = turning && !!turnTexture;
+    if (turning && turnTexture) {
+      if (this.riderTurnMat.map !== turnTexture) {
+        this.riderTurnMat.map = turnTexture;
+        this.riderTurnMat.needsUpdate = true;
+      }
+      this.riderTurnMat.opacity = Math.min(1, turnBump * 1.6);
+      this.riderTurn.position.copy(this.rider.position);
+      this.riderTurn.quaternion.copy(this.camera.quaternion);
+      this.riderTurn.rotateY(yawArc);
+      this.riderTurn.rotateZ(profileLean * 0.35
+        + leanAngle * 0.5);
+      const turnWidth = RIDER_HEIGHT
+        / RIDER_POSE_ASPECT[turnPose];
+      // Lean pose faces left; heading v is the left turn.
+      const turnMirror = snapshot.heading === "v" ? 1 : -1;
+      this.riderTurn.scale.set(
+        turnMirror * turnWidth, RIDER_HEIGHT, 1);
+    }
 
     this.glossSprite.position.set(
       riderPos.x + 0.08, riderPos.y + RIDER_HEIGHT * 0.3,
@@ -2297,14 +2368,14 @@ export class ThreeRenderer {
 
     // Camera: iso-like, ball just below centre heading up.
     const ahead = headingVector(snapshot.heading);
-    const lateralTarget = snapshot.heading === "u" ? -0.85 : 0.85;
-    const lateralT = 1 - Math.exp(-Math.max(dt, 0.001) / 0.22);
+    const lateralTarget = snapshot.heading === "u" ? -0.45 : 0.45;
+    const lateralT = 1 - Math.exp(-Math.max(dt, 0.001) / 0.38);
     this.camLateral += (lateralTarget - this.camLateral) * lateralT;
     const lateral = this.camLateral;
     const focus = (falling && snapshot.fallAt
       ? world(snapshot.fallAt, 0) : ballWorld)
       .add(new THREE.Vector3(lateral, 0, -0.25))
-      .addScaledVector(ahead, snapshot.phase === "playing" ? 2.6 : 1.8);
+      .addScaledVector(ahead, snapshot.phase === "playing" ? 2.2 : 1.6);
     if (!this.camReady) {
       this.camTarget.copy(focus);
       this.camReady = true;
@@ -2314,14 +2385,14 @@ export class ThreeRenderer {
       this.camTarget.lerp(focus, t);
     }
     const portrait = this.height > this.width;
-    const dist = (portrait ? 11.3 : 10.2)
+    const dist = (portrait ? 12.9 : 11.4)
       * (snapshot.phase === "ready" ? 0.94
         : falling || snapshot.phase === "complete" ? 1.06 : 1);
     const turnSwing = this.reducedMotion ? 0
       : Math.sin(Math.min(1, this.turnAge / this.turnDuration)
         * Math.PI) * (this.turnToMirror - this.turnFromMirror)
-        * 0.32;
-    const offset = new THREE.Vector3(turnSwing, 0.46, 1)
+        * 0.12;
+    const offset = new THREE.Vector3(turnSwing, 0.62, 1)
       .normalize().multiplyScalar(dist);
     this.camera.position.copy(this.camTarget).add(offset);
     this.camera.lookAt(this.camTarget);
@@ -2460,7 +2531,7 @@ export class ThreeRenderer {
     // Speech bubble anchor above the rider's head, shifted away
     // from the fall flag so it never eats it (reviewer P0).
     const head = riderPos.clone()
-      .add(new THREE.Vector3(0, RIDER_HEIGHT * 1.02, 0))
+      .add(new THREE.Vector3(0, RIDER_HEIGHT * 1.18, 0))
       .project(this.camera);
     let bubbleX = (head.x * 0.5 + 0.5) * this.width;
     const bubbleY = (-head.y * 0.5 + 0.5) * this.height;
