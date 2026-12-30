@@ -347,6 +347,7 @@ export class ThreeRenderer {
   private tyreTrail: THREE.Mesh;
   private tyreTrailGeo = new THREE.BufferGeometry();
   private lastSkidAt = -Infinity;
+  private heroYawOverride: number | null = null;
   private lastAmbientForTheme = 0;
   private tailGlow: THREE.Sprite;
   private rig: PerfRig;
@@ -498,7 +499,10 @@ export class ThreeRenderer {
       this.targetColors.set(key,
         new THREE.Color(this.palette[key]));
     }
-    this.scene.fog = new THREE.Fog(0x8fb8c6, 40, 155);
+    // Distance haze (graphics #9): linear fog tightened so
+    // the far ridge melts into sky/water; true volumetric
+    // raymarching rejected (fullscreen cost + edge read).
+    this.scene.fog = new THREE.Fog(0x8fb8c6, 34, 138);
     // Photoreal material set (Ganesh: "It doesn't look
     // realistic"): generated photo textures, mirror-tiled.
     const photo = (url: string, rx: number, ry: number) => {
@@ -979,8 +983,9 @@ export class ThreeRenderer {
     // washed out by paint under the tyre.
     const patchTexture = canvasTexture(256, (ctx) => {
       const patch = (cy: number, core: number) => {
-        for (const [r, a] of [[86, 0.26], [58, 0.5],
-          [core, 0.88]] as const) {
+        // r13: tighter halo, stronger core -- contact, not smear.
+        for (const [r, a] of [[68, 0.16], [46, 0.42],
+          [core, 0.94]] as const) {
           const grad = ctx.createRadialGradient(
             128, cy, 2, 128, cy, r);
           grad.addColorStop(0, `rgba(2,6,10,${a})`);
@@ -996,13 +1001,13 @@ export class ThreeRenderer {
       };
       // Texture v runs opposite plane length: front patch
       // (ahead, +0.68) at top, rear (-0.54) below centre.
-      patch(256 * (0.5 - 0.68 / 1.7), 40);
-      patch(256 * (0.5 + 0.54 / 1.7), 44);
+      patch(256 * (0.5 - 0.68 / 1.7), 33);
+      patch(256 * (0.5 + 0.54 / 1.7), 36);
       // Connecting underbody shade between the patches so the
       // scooter body also sits in shadow, not just the tyres.
       const grad = ctx.createLinearGradient(0, 60, 0, 210);
       grad.addColorStop(0, "rgba(2,6,10,0)");
-      grad.addColorStop(0.5, "rgba(2,6,10,0.3)");
+      grad.addColorStop(0.5, "rgba(2,6,10,0.16)");
       grad.addColorStop(1, "rgba(2,6,10,0)");
       ctx.fillStyle = grad;
       ctx.save();
@@ -1015,7 +1020,7 @@ export class ThreeRenderer {
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
         map: patchTexture, transparent: true,
-        opacity: 0.84, depthWrite: false,
+        opacity: 0.92, depthWrite: false,
         side: THREE.DoubleSide,
       }));
     this.contactShadow.rotation.set(-Math.PI / 2, 0, 0);
@@ -1234,6 +1239,12 @@ export class ThreeRenderer {
       if (texture === this.riderMat.map) texturePose = pose;
     }
     return { pose: this.pose, texturePose };
+  }
+
+  /** Dev evidence only: pin hero yaw (front/lean identity
+   *  frame); null restores gameplay yaw. Never set in play. */
+  setHeroYawOverride(radians: number | null): void {
+    this.heroYawOverride = radians;
   }
 
   /** Debug/e2e: hero screen anchor + camera shift state. */
@@ -2453,8 +2464,10 @@ export class ThreeRenderer {
       // r07: the trail read as a dark ghost stripe under
       // the dashes. Thinner, shorter, fainter: a tyre line,
       // not a second centre line.
-      const fade = Math.max(0, 1 - age / 110);
-      const width = (skidRecent && age < 30 ? 0.05 : 0.03)
+      // r13: no skid-smear streak in normal riding (r12 P1);
+      // the trail only reads during/just after a skid turn.
+      const fade = Math.max(0, 1 - age / 55);
+      const width = (skidRecent && age < 22 ? 0.042 : 0.02)
         * (0.4 + 0.6 * fade);
       const left = world({
         u: point.u + perp.u * width,
@@ -2466,7 +2479,7 @@ export class ThreeRenderer {
       }, 0.035);
       positions.setXYZ(i * 2, left.x, left.y, left.z);
       positions.setXYZ(i * 2 + 1, right.x, right.y, right.z);
-      const alpha = (skidRecent && age < 30 ? 0.42 : 0.15)
+      const alpha = (skidRecent && age < 22 ? 0.3 : 0.04)
         * fade * fade;
       alphas.setX(i * 2, alpha);
       alphas.setX(i * 2 + 1, alpha);
@@ -2536,8 +2549,10 @@ export class ThreeRenderer {
         body.pos.addScaledVector(body.vel, stepDt);
         body.angle += body.spin * stepDt;
       }
-      if (body.pos.y < -1.7) {
-        body.pos.y = -1.7;
+      // r13: rest higher so the fallen hero stays in frame
+      // beside the slab on the game-over card (r12 P1).
+      if (body.pos.y < -1.02) {
+        body.pos.y = -1.02;
         if (body.vel.y < -2) body.vel.y *= -0.28;
       }
       riderPos = body.pos.clone();
@@ -2641,8 +2656,8 @@ export class ThreeRenderer {
       + (this.turnToMirror - this.turnFromMirror) * turnEase;
     this.hero.update({
       pos: riderPos,
-      yaw: heroYawMirror * Math.PI / 6
-        + (this.turnSkid ? turnBump * turnDir * 0.14 : 0),
+      yaw: this.heroYawOverride ?? (heroYawMirror * Math.PI / 6
+        + (this.turnSkid ? turnBump * turnDir * 0.14 : 0)),
       lean: -(leanAngle + profileLean) * 0.9,
       pitch: clamp(this.suspension.value, -0.4, 0.4) * 0.05,
       fallAngle: this.pose === "sad" ? fallAngle : 0,
@@ -2668,7 +2683,7 @@ export class ThreeRenderer {
     this.contactShadow.position.set(
       shadowAt.x, 0.06, shadowAt.z);
     (this.contactShadow.material as THREE.MeshBasicMaterial)
-      .opacity = 0.84 * shadowFade;
+      .opacity = 0.92 * shadowFade;
     this.contactShadow.rotation.z =
       snapshot.heading === "u" ? -0.52 : 0.52;
     // Soft blob offset along the sun's shadow direction

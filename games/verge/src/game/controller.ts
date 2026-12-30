@@ -142,6 +142,7 @@ export class GameController {
   private fallAt: Vec | null = null;
   private fallSpeed = 0;
   private fallSide = 1;
+  private devFallFrozen = false;
   private lean = 0;
   private grazing = false;
   private grazeSide = 1;
@@ -341,6 +342,10 @@ export class GameController {
 
   update(dtSeconds: number): void {
     if (this.phase === "falling") {
+      // Dev evidence freeze (?dev=1 only): hold the falling
+      // phase so a headless capture can frame the hero
+      // mid-fall; never set in play.
+      if (this.devFallFrozen) return;
       this.fallSeconds += dtSeconds;
       // Horizontal velocity is retained while tipping and falling;
       // the renderer adds gravity on screen.
@@ -647,6 +652,10 @@ export class GameController {
     // evaluate roundtrip before this hook lands.
     if (this.phase === "ready") this.start();
     else this.phase = "playing";
+  }
+
+  devSetFallFrozen(frozen: boolean): void {
+    this.devFallFrozen = frozen;
   }
 
   devForceFall(): void {

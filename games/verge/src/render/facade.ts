@@ -101,6 +101,11 @@ export class Renderer {
     this.three?.setPerfTier(tier);
   }
 
+  /** Dev evidence only: pin hero yaw for identity frame. */
+  setHeroYawOverride(radians: number | null): void {
+    this.three?.setHeroYawOverride(radians);
+  }
+
   debugPose(): { pose: string; texturePose: string | null } {
     return this.threeActive && this.three
       ? this.three.debugPose()

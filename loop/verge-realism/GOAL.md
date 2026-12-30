@@ -26,6 +26,7 @@ Baseline: v34 hero realism 6.1 (council), raised curb wall.
 | 09 | 7.4 | 2 | 6 | Road 8.0 unblocked, true 3D headings; shadow-plane edge on water, floating slab, toy scooter, painted water | — |
 | 10 | 7.3 | 4 | 8 | Pillars/grounding added but pillars end above water, no bridge shadow/reflection, plush bear, merged scooter front | — |
 | 11 | 7.3 | 3 | 6 | Flat vs 09/10: pillar bases float, rider contact fails close-up, faceted flat water; readability 8.8, road 7.8 | v41 |
+| 12 | 7.6 | 0 | 5 | One Cookie + smaller scooter fixed; tan marks unproven, grey felt fur, scooter detail unreadable, skid smear, fall unverified | v42 |
 
 ## Ceiling (closed 2026-12-30, v20261229-41)
 
@@ -53,3 +54,12 @@ second bear) + "make the scooter smaller than cookie". Builder r12:
 all procedural bear overlays deleted, GLB regraded black-fur in shader,
 bear-up/scooter-down vertex deform + shrunk scooter subgroup, v20261230-42.
 Evidence loop/verge-realism/round-12/evidence/. Awaiting fresh reviewer.
+
+## Round 13 (2026-12-30, builder)
+P1s from round-12 review + Ganesh 12-item graphics list audit
+(disposition per item in round-13/evidence/PROOF.md): tan
+identity insets + front frame, true-black directional pile +
+fur normal map + rim, readable scooter cues, tighter contact
+/no skid streak, fall hero in frame, e2e green 45/45.
+v20261230-43. Evidence loop/verge-realism/round-13/evidence/.
+Awaiting fresh reviewer.

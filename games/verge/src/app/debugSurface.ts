@@ -33,6 +33,7 @@ export interface VergeDebug {
   };
   forceFinish(): void;
   forceFall(): void;
+  setFallFrozen(frozen: boolean): void;
   placeAtCorner(offsetTiles: number): void;
   coyoteRescue(): { tipped: boolean; phase: string };
   setLane(lane: number): void;
@@ -45,6 +46,7 @@ export interface VergeDebug {
     auto: boolean;
   } | null;
   setPerfTier(tier: "cinematic" | "balanced" | "fast"): void;
+  setHeroYaw(degrees: number | null): void;
   camera(): {
     heroXPct: number; heroYPct: number;
     camYawDeg: number; camLateral: number;
@@ -94,6 +96,7 @@ export function installDebugSurface(app: VergeApp): void {
     },
     forceFinish: () => game.devForceFinish(),
     forceFall: () => game.devForceFall(),
+    setFallFrozen: (frozen) => game.devSetFallFrozen(frozen),
     placeAtCorner: (offsetTiles) => game.devPlaceAtCorner(offsetTiles),
     coyoteRescue: () => game.devCoyoteRescue(),
     setLane: (lane) => game.devSetLane(lane),
@@ -103,5 +106,7 @@ export function installDebugSurface(app: VergeApp): void {
     perf: () => renderer.perfInfo(),
     setPerfTier: (tier) => renderer.setPerfTier(tier),
     camera: () => renderer.debugCamera(),
+    setHeroYaw: (degrees) => renderer.setHeroYawOverride(
+      degrees === null ? null : degrees * Math.PI / 180),
   };
 }
