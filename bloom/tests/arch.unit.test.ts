@@ -21,6 +21,9 @@ import { planBump } from "../scripts/bump-build.mjs";
 import { validateRecord } from "../scripts/playtest-record.mjs";
 import { discoveryBands, discoveryGaps } from "../scripts/discovery-audit";
 import { ATLAS_FRAMES } from "../src/assets/atlas.generated";
+import {
+  ALLOWED_EVENT_NAMES, ANALYTICS_OPT_OUT_KEY, GA_MEASUREMENT_ID,
+} from "../src/analytics/safety";
 
 const root = join(import.meta.dir, "..");
 
@@ -302,5 +305,130 @@ describe("literal svg icon names", () => {
       .map((match) => match[1]);
     expect(fallbacks).toHaveLength(2);
     expect(fallbacks.filter((name) => !keys.has(name))).toEqual([]);
+  });
+});
+
+describe("literal analytics events", () => {
+  // sanitize drops any event/param outside the allowlist silently,
+  // and systems/analytics.ts types names as string & {}, so an
+  // emitted-but-unlisted event breaks no type/build and simply
+  // never reaches GA (same silent class as the b18 animals images).
+  // The inline transport in src/index.html mirrors the safety.ts
+  // lists by hand; guard the mirror against drift too.
+  const indexHtml = readFileSync(join(root, "src/index.html"), "utf8");
+  const safety = readFileSync(
+    join(root, "src/analytics/safety.ts"), "utf8");
+  // Known missing, fix rides the next deploy/tag bump (Ganesh's
+  // call, with flowers_purple): game/actions.ts emits sakura_grew
+  // {plots, stage} when the giant sakura grows a stage; neither
+  // the event nor the stage param is allowlisted, so both drop.
+  const KNOWN_MISSING_EVENTS = ["sakura_grew"];
+  const KNOWN_MISSING_PARAMS = ["stage"];
+  // Dropped on purpose, permanently: discovery title can carry
+  // player-facing copy, so it must never enter the allowlist.
+  const PRIVACY_DROPPED_PARAMS = ["title"];
+
+  function sourceFiles(dir: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return sourceFiles(path);
+      return path.endsWith(".ts") && !path.endsWith(".generated.ts")
+        ? [path] : [];
+    });
+  }
+  function emittedIn(text: string): { event: string; params: string[] }[] {
+    const calls = [...text.matchAll(
+      /\btrack(?:Safely)?\(\s*['"]([a-z_]+)['"]\s*(,)?/g)];
+    return calls.map((call) => {
+      const params: string[] = [];
+      let open = (call.index ?? 0) + call[0].length;
+      while (text[open] === " " || text[open] === "\n") open++;
+      if (call[2] && text[open] === "{") {
+        let depth = 0;
+        let part = "";
+        const parts: string[] = [];
+        for (let i = open; i < text.length; i++) {
+          const ch = text[i];
+          if ("{[(".includes(ch)) depth++;
+          if ("}])".includes(ch)) depth--;
+          if (depth === 0) { parts.push(part); break; }
+          if (ch === "," && depth === 1) { parts.push(part); part = ""; }
+          else part += ch;
+        }
+        for (const piece of parts) {
+          const key = piece.match(/^\s*\{?\s*([a-z_]+)\s*(:|$)/);
+          if (key) params.push(key[1]);
+        }
+      }
+      return { event: call[1], params };
+    });
+  }
+  function emitted(): { event: string; params: string[] }[] {
+    const files = sourceFiles(join(root, "src"));
+    return [...files.flatMap((file) =>
+      emittedIn(readFileSync(file, "utf8"))), ...emittedIn(indexHtml)];
+  }
+  function inlineKeys(name: string): string[] {
+    const block = indexHtml.match(
+      new RegExp(`var ${name}=\\{([^}]*)\\}`));
+    return block
+      ? [...block[1].matchAll(/'([a-z_]+)':1/g)].map((m) => m[1]) : [];
+  }
+  function safetyKeys(name: string): string[] {
+    const block = safety.match(
+      new RegExp(`const ${name}[^=]*= new Set\\(\\[([\\s\\S]*?)\\]\\)`));
+    return block
+      ? [...block[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]) : [];
+  }
+  const allowedParams = new Set([
+    ...safetyKeys("NUMBER_PARAMS"), ...safetyKeys("BOOLEAN_PARAMS"),
+    ...safetyKeys("STRING_PARAMS"), "page_path",
+  ]);
+
+  test("extractor names bogus events and params", () => {
+    expect(emittedIn("track('no_such_event',{bogus_key:1,plots:2})"))
+      .toEqual([{ event: "no_such_event", params: ["bogus_key", "plots"] }]);
+  });
+  test("every literal track event is allowlisted", () => {
+    const events = [...new Set(emitted().map((call) => call.event))];
+    expect(events).toContain("plant");
+    expect(events).toContain("page_view");
+    const missing = events.filter((event) =>
+      !ALLOWED_EVENT_NAMES.includes(
+        event as typeof ALLOWED_EVENT_NAMES[number])
+      && !KNOWN_MISSING_EVENTS.includes(event));
+    expect(missing).toEqual([]);
+  });
+  test("every emitted param key is allowlisted", () => {
+    const params = [...new Set(emitted().flatMap((call) => call.params))];
+    expect(params).toContain("plots");
+    const missing = params.filter((param) => !allowedParams.has(param)
+      && !KNOWN_MISSING_PARAMS.includes(param)
+      && !PRIVACY_DROPPED_PARAMS.includes(param));
+    expect(missing).toEqual([]);
+  });
+  test("known-missing allowlists have not rotted", () => {
+    const calls = emitted();
+    for (const event of KNOWN_MISSING_EVENTS) {
+      expect(calls.some((call) => call.event === event)).toBe(true);
+      expect(ALLOWED_EVENT_NAMES).not.toContain(event);
+    }
+    for (const param of KNOWN_MISSING_PARAMS) {
+      expect(calls.some((call) => call.params.includes(param))).toBe(true);
+      expect(allowedParams.has(param)).toBe(false);
+    }
+    for (const param of PRIVACY_DROPPED_PARAMS) {
+      expect(allowedParams.has(param)).toBe(false);
+    }
+  });
+  test("inline transport mirror matches safety.ts", () => {
+    expect(inlineKeys("ALLOWED_EVENTS").sort())
+      .toEqual([...ALLOWED_EVENT_NAMES].sort());
+    for (const name of ["NUMBER_PARAMS", "BOOLEAN_PARAMS", "STRING_PARAMS"]) {
+      expect(inlineKeys(name).sort()).toEqual(safetyKeys(name).sort());
+    }
+    expect(indexHtml).toContain(
+      `var GA_MEASUREMENT_ID='${GA_MEASUREMENT_ID}'`);
+    expect(indexHtml).toContain(`'${ANALYTICS_OPT_OUT_KEY}'`);
   });
 });
