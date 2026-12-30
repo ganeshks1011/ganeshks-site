@@ -192,3 +192,115 @@ describe("literal icon and sprite names", () => {
     expect(stillMissing).toEqual(KNOWN_MISSING);
   });
 });
+
+describe("literal svg icon names", () => {
+  // svgIconHTML renders an empty <svg> for a name with no SVG_PATHS
+  // entry, and condIconHTML/needIconHTML silently fall back to
+  // 'leaf'/'drop' for an unmapped condition/need, so a typo'd or
+  // renamed literal or map value degrades silently (same class as
+  // the b18 animals images). COND_SVG/NEED_SVG exist twice in
+  // seedIcons.ts (module consts + ctx copies in initSeedIcons);
+  // guard both copies and their agreement.
+  const seedIcons = readFileSync(
+    join(root, "src/ui/seedIcons.ts"), "utf8");
+  const types = readFileSync(join(root, "src/types.ts"), "utf8");
+
+  function svgPathKeys(text: string): Set<string> {
+    const block = text.match(/const SVG_PATHS[^=]*=\s*\{([\s\S]*?)\};/);
+    return new Set(block
+      ? [...block[1].matchAll(/([a-z][a-z0-9_]*):'</g)]
+        .map((match) => match[1])
+      : []);
+  }
+  function mapEntries(
+    text: string, marker: string,
+  ): Record<string, string> {
+    const start = text.indexOf(marker);
+    if (start < 0) return {};
+    const block = text.slice(start).match(/\{([^}]*)\}/);
+    return Object.fromEntries(block
+      ? [...block[1].matchAll(/([a-z][a-z0-9_]*):'([a-z0-9_-]+)'/g)]
+        .map((match) => [match[1], match[2]])
+      : []);
+  }
+  function svgNamesIn(text: string): string[] {
+    return [
+      ...text.matchAll(/\bsvgIconHTML\(\s*['"]([a-z0-9_-]+)['"]/g),
+      ...text.matchAll(/\bsvgIcon\(\s*['"]([a-z0-9_-]+)['"]/g),
+    ].map((match) => match[1]);
+  }
+  function sourceFiles(dir: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return sourceFiles(path);
+      return path.endsWith(".ts") && !path.endsWith(".generated.ts")
+        ? [path] : [];
+    });
+  }
+  function unionMembers(typeName: string): string[] {
+    const decl = types.match(
+      new RegExp(`export type ${typeName} = ([^;]+);`));
+    return decl
+      ? [...decl[1].matchAll(/"([a-z]+)"/g)].map((match) => match[1])
+      : [];
+  }
+
+  const keys = svgPathKeys(seedIcons);
+  const condMaps = [
+    mapEntries(seedIcons, "const COND_SVG"),
+    mapEntries(seedIcons, "ctx.COND_SVG ="),
+  ];
+  const needMaps = [
+    mapEntries(seedIcons, "const NEED_SVG"),
+    mapEntries(seedIcons, "ctx.NEED_SVG ="),
+  ];
+
+  test("extractor names bogus literals and map values", () => {
+    expect(svgNamesIn(
+      "ctx.svgIcon('no_such_svg', 13); svgIconHTML(\"also_missing\")",
+    )).toEqual(["also_missing", "no_such_svg"]);
+    const doctored = mapEntries(
+      "const COND_SVG = {moist:'no_such_svg'};", "const COND_SVG");
+    expect(Object.values(doctored).filter((name) => !keys.has(name)))
+      .toEqual(["no_such_svg"]);
+  });
+  test("every literal svgIcon/svgIconHTML name resolves", () => {
+    const referenced = sourceFiles(join(root, "src"))
+      .flatMap((file) => svgNamesIn(readFileSync(file, "utf8")));
+    expect(referenced).toContain("search");
+    const missing = [...new Set(referenced)]
+      .filter((name) => !keys.has(name));
+    expect(missing).toEqual([]);
+  });
+  test("cond/need map values resolve and copies agree", () => {
+    expect(keys.size).toBeGreaterThan(10);
+    for (const map of [...condMaps, ...needMaps]) {
+      expect(Object.keys(map).length).toBeGreaterThan(0);
+      expect(Object.values(map).filter((name) => !keys.has(name)))
+        .toEqual([]);
+    }
+    expect(condMaps[1]).toEqual(condMaps[0]);
+    expect(needMaps[1]).toEqual(needMaps[0]);
+  });
+  test("every condition and need has an icon, fallbacks resolve", () => {
+    const conditions = unionMembers("PlantCondition");
+    expect(conditions.length).toBeGreaterThan(0);
+    // 'soil' is the no-need cell type; every other CellType is a
+    // crop need that needIconHTML must map, not drop-fallback.
+    const needs = unionMembers("CellType")
+      .filter((name) => name !== "soil");
+    expect(needs).toEqual(
+      expect.arrayContaining(["pond", "paddy", "irrigation"]));
+    for (const map of condMaps) {
+      expect(conditions.filter((name) => !(name in map))).toEqual([]);
+    }
+    for (const map of needMaps) {
+      expect(needs.filter((name) => !(name in map))).toEqual([]);
+    }
+    const fallbacks = [...seedIcons.matchAll(
+      /svgIconHTML\([A-Z_]+\[\w+\] \|\| '([a-z]+)'/g)]
+      .map((match) => match[1]);
+    expect(fallbacks).toHaveLength(2);
+    expect(fallbacks.filter((name) => !keys.has(name))).toEqual([]);
+  });
+});
