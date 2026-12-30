@@ -432,3 +432,100 @@ describe("literal analytics events", () => {
     expect(indexHtml).toContain(`'${ANALYTICS_OPT_OUT_KEY}'`);
   });
 });
+
+describe("literal DOM ids", () => {
+  // getElementById returns null for a typo'd or renamed id:
+  // guarded call sites silently no-op and cast-and-dereference
+  // sites throw only when reached, so neither breaks the build
+  // (same silent class as the b18 animals images). Ids resolve
+  // against both entry pages (index.html for the game,
+  // components.html for the gallery) plus ids created at runtime
+  // in TS templates / .id assignments, extracted from source.
+  // Known missing, cleanup rides the next deploy/tag bump
+  // (Ganesh's call, with flowers_purple): ui/sheets.ts looks up
+  // basketBtn, removed with Basket/Today; the lookup is guarded
+  // by if(ctx._bb) and _bb is typed HTMLElement | null, so it is
+  // dead but harmless.
+  const KNOWN_MISSING = ["basketBtn"];
+
+  function sourceFiles(dir: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return sourceFiles(path);
+      return path.endsWith(".ts") && !path.endsWith(".generated.ts")
+        ? [path] : [];
+    });
+  }
+  function referencedIdsIn(text: string): string[] {
+    return [...text.matchAll(
+      /\bgetElementById\(\s*['"]([A-Za-z][\w-]*)['"]/g)]
+      .map((match) => match[1]);
+  }
+  function sheetIdsIn(text: string): string[] {
+    return [...text.matchAll(/\bopenSheet\(\s*['"]([A-Za-z][\w-]*)['"]/g)]
+      .map((match) => match[1]);
+  }
+  function dynamicIdsIn(text: string): string[] {
+    return [
+      ...text.matchAll(/\.id\s*=\s*['"]([A-Za-z][\w-]*)['"]/g),
+      ...text.matchAll(/\bid=\\?['"]([A-Za-z][\w-]*)['"]/g),
+      ...text.matchAll(
+        /setAttribute\(\s*['"]id['"]\s*,\s*['"]([A-Za-z][\w-]*)['"]/g),
+    ].map((match) => match[1]);
+  }
+  function htmlIds(file: string): string[] {
+    const text = readFileSync(join(root, file), "utf8");
+    return [...text.matchAll(/\bid\s*=\s*['"]([A-Za-z][\w-]*)['"]/g)]
+      .map((match) => match[1]);
+  }
+  function sheetElementIds(): string[] {
+    const text = readFileSync(join(root, "src/index.html"), "utf8");
+    return [...text.matchAll(/<[^>]*>/g)].flatMap((tag) => {
+      const id = tag[0].match(/\bid\s*=\s*['"]([A-Za-z][\w-]*)['"]/);
+      const classes = tag[0].match(/\bclass\s*=\s*['"]([^'"]*)['"]/);
+      return id && classes && classes[1].split(/\s+/).includes("sheet")
+        ? [id[1]] : [];
+    });
+  }
+  const sources = sourceFiles(join(root, "src"))
+    .map((file) => readFileSync(file, "utf8"));
+  const referenced = sources.flatMap(referencedIdsIn);
+  const defined = new Set([
+    ...htmlIds("src/index.html"),
+    ...htmlIds("src/components.html"),
+    ...sources.flatMap(dynamicIdsIn),
+  ]);
+
+  test("extractor names bogus literals", () => {
+    expect(referencedIdsIn("document.getElementById('no_such_id')"))
+      .toEqual(["no_such_id"]);
+    expect(sheetIdsIn("ctx.openSheet('no_such_sheet')"))
+      .toEqual(["no_such_sheet"]);
+    expect(dynamicIdsIn("el.id = 'made_up'; `<p id=\"also_made\">`"))
+      .toEqual(["made_up", "also_made"]);
+  });
+  test("every literal getElementById id resolves", () => {
+    expect(referenced).toContain("menuBtn");
+    // gallery resolves in components.html; galleryLog and
+    // postcardCanvas only exist as runtime-created ids.
+    expect(referenced).toContain("gallery");
+    expect(referenced).toContain("galleryLog");
+    expect(referenced).toContain("postcardCanvas");
+    const missing = [...new Set(referenced)]
+      .filter((id) => !defined.has(id) && !KNOWN_MISSING.includes(id));
+    expect(missing).toEqual([]);
+  });
+  test("known-missing allowlist has not rotted", () => {
+    for (const id of KNOWN_MISSING) {
+      expect(referenced).toContain(id);
+      expect(defined.has(id)).toBe(false);
+    }
+  });
+  test("every literal openSheet id is a sheet element", () => {
+    const opened = [...new Set(sources.flatMap(sheetIdsIn))];
+    expect(opened).toContain("marketSheet");
+    const sheets = new Set(sheetElementIds());
+    expect(sheets.size).toBeGreaterThan(10);
+    expect(opened.filter((id) => !sheets.has(id))).toEqual([]);
+  });
+});
