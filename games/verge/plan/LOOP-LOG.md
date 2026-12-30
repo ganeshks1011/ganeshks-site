@@ -285,3 +285,22 @@ change (economy is Ganesh's call), camera shift (anchored).
   re-judge SHIP realism 6.1, beats v32 5.5/6.5 overall.
 - Hero GLB 415,820 B optimized quantize+webp384+simplify
   0.12, MIT. Motion/camera/anchor unchanged.
+
+## v35 realism textures + road not blocked (2026-12-29)
+- Ganesh: bear/scooter/road realistic texture; road not blocked.
+- Goal loop loop/verge-realism/: 6.1 -> 6.6 -> 6.7 -> 6.7
+  CEILING (sprite-over-slab-over-photo-plate ~6.7-7.1).
+  Road-not-blocked 8.5-9.0 every round: curb height
+  0.16 -> flush painted edge strip 0.045 wide, no wall.
+- Bear: strand fur grain, fuzz fresnel, matte roughness,
+  stitched back seam, fur-bump tan paws/feet, legs, red
+  fabric scarf. Scooter: per-material shader (paint
+  roughness 0.16 clearcoat glint, seat satin + stitch,
+  tyre rough), procedural treaded wheels + chrome hubs,
+  dark-glass mirrors, chrome bar, red tail light.
+- Road: mirrored-repeat asphalt (stamp killed), bump,
+  anisotropy 8, worn bigger dashes, matte edge paint,
+  desaturated slab, stronger directional contact shadow.
+- Ceiling break options: true 3D hero + scene lighting
+  (only 8.5-9 route, Ganesh sign-off), pre-rendered
+  multi-pose hero (~7.5-8), or accept stylized diorama.

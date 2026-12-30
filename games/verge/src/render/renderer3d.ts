@@ -189,22 +189,22 @@ export class ThreeRenderer {
   // Standard, not Physical clearcoat: clearcoat doubles the
   // road fragment cost for a sheen envMap already gives (v26).
   private topMat = new THREE.MeshStandardMaterial({
-    color: 0x767d87, roughness: 0.42, metalness: 0.02,
-    envMapIntensity: 1.0,
+    color: 0x716e68, roughness: 0.54, metalness: 0.0,
+    envMapIntensity: 0.9,
   });
   private sideMat = new THREE.MeshStandardMaterial({
     color: 0xb8a894, roughness: 0.94,
-    emissive: 0xa84e00, emissiveIntensity: 0.16, toneMapped: false,
+    emissive: 0xa84e00, emissiveIntensity: 0.05, toneMapped: false,
   });
   // Yellow painted curbs: the road edge, worn paint.
   private railMat = new THREE.MeshStandardMaterial({
-    color: 0xf2a11f, roughness: 0.58, metalness: 0.05,
+    color: 0xf2a11f, roughness: 0.85, metalness: 0.0,
     emissive: 0xb35c00, emissiveIntensity: 0.03, toneMapped: false,
     envMapIntensity: 0.8,
   });
   private railSideMat = new THREE.MeshStandardMaterial({
     color: 0xb84a12, roughness: 0.55, metalness: 0.02,
-    emissive: 0x6e2a08, emissiveIntensity: 0.16, toneMapped: false,
+    emissive: 0x6e2a08, emissiveIntensity: 0.06, toneMapped: false,
     envMapIntensity: 0.5,
   });
   private dashMat = new THREE.MeshBasicMaterial({
@@ -323,16 +323,20 @@ export class ThreeRenderer {
     // asphalt aggregate/cracks/patches, finer repeat, real
     // bump map, wet-sheen roughness, anisotropy 8 so grain
     // holds at grazing angles down the road.
-    this.topMat.map = photo(asphaltUrl, 2.4, 2.4);
-    this.topMat.map.anisotropy = 8;
+    this.topMat.map = photo(asphaltUrl, 1.7, 1.7);
+    this.topMat.map.wrapS = THREE.MirroredRepeatWrapping;
+    this.topMat.map.wrapT = THREE.MirroredRepeatWrapping;
+    this.topMat.map.anisotropy = Math.min(8,
+      this.renderer.capabilities.getMaxAnisotropy());
     const asphaltBump = new THREE.TextureLoader()
       .load(asphaltBumpUrl);
-    asphaltBump.wrapS = THREE.RepeatWrapping;
-    asphaltBump.wrapT = THREE.RepeatWrapping;
-    asphaltBump.repeat.set(2.4, 2.4);
-    asphaltBump.anisotropy = 8;
+    asphaltBump.wrapS = THREE.MirroredRepeatWrapping;
+    asphaltBump.wrapT = THREE.MirroredRepeatWrapping;
+    asphaltBump.repeat.set(1.7, 1.7);
+    asphaltBump.anisotropy = Math.min(8,
+      this.renderer.capabilities.getMaxAnisotropy());
     this.topMat.bumpMap = asphaltBump;
-    this.topMat.bumpScale = 1.4;
+    this.topMat.bumpScale = 1.05;
     this.topMat.roughnessMap = asphaltBump;
     // Slab side: generated strata texture over the ambientCG
     // Rocks025 CC0 normal (plan/ASSETS.md), theme-tinted.
@@ -344,8 +348,8 @@ export class ThreeRenderer {
     slabNormal.wrapT = THREE.RepeatWrapping;
     slabNormal.repeat.set(0.22, 0.14);
     this.sideMat.normalMap = slabNormal;
-    this.sideMat.normalScale.set(0.7, 0.7);
-    this.sideMat.color = new THREE.Color(0x9c6644);
+    this.sideMat.normalScale.set(0.5, 0.5);
+    this.sideMat.color = new THREE.Color(0x7d7f7a);
     // Worn yellow curb paint: chips, grime, sun fade.
     const curb = canvasTexture(256, (ctx) => {
       ctx.fillStyle = "#f59e0b";
@@ -377,9 +381,9 @@ export class ThreeRenderer {
     this.railMat.map = curbMap;
     this.railSideMat.map = curbMap;
     this.railMat.bumpMap = curb;
-    this.railMat.bumpScale = 0.35;
+    this.railMat.bumpScale = 0.55;
     this.railSideMat.bumpMap = curb;
-    this.railSideMat.bumpScale = 0.35;
+    this.railSideMat.bumpScale = 0.55;
     // Worn centre dashes: alpha-eroded paint, not clean bars.
     const dashTex = canvasTexture(128, (ctx) => {
       ctx.fillStyle = "#ffffff";
@@ -598,7 +602,7 @@ export class ThreeRenderer {
     this.shadowBlob.rotation.set(-Math.PI / 2, 0, -0.52);
     this.shadowBlob.position.y = 0.04;
     // Long cast: ~1.75x hero height, soft, sun upper-left.
-    this.shadowBlob.scale.set(2.05, 0.58, 1);
+    this.shadowBlob.scale.set(2.5, 0.66, 1);
     this.shadowBlob.renderOrder = 4;
     this.scene.add(this.shadowBlob);
     // Tight contact ellipse at the true contact patch: this is
@@ -612,7 +616,7 @@ export class ThreeRenderer {
       }));
     this.contactShadow.rotation.set(-Math.PI / 2, 0, 0);
     this.contactShadow.position.y = 0.05;
-    this.contactShadow.scale.set(1.08, 0.62, 1);
+    this.contactShadow.scale.set(1.4, 0.85, 1);
     this.contactShadow.renderOrder = 5;
     this.scene.add(this.contactShadow);
     // Tail-light glow only (v26 declutter: gloss/rim/shaft
@@ -657,7 +661,7 @@ export class ThreeRenderer {
               * vec4(position, 1.0); }`,
         fragmentShader: `varying float vAlpha;
           void main(){
-            gl_FragColor = vec4(0.04, 0.04, 0.05, vAlpha); }`,
+            gl_FragColor = vec4(0.04, 0.04, 0.05, vAlpha * 0.55); }`,
       }));
     this.tyreTrail.frustumCulled = false;
     this.tyreTrail.renderOrder = 2;
@@ -777,8 +781,8 @@ export class ThreeRenderer {
     // Portrait FOV 45 exaggerated near/far road scale
     // (Ganesh projection screenshot): 38 + longer dolly
     // keeps foreshortening coherent segment to segment.
-    this.camera.fov = this.width > this.height
-      ? this.cam.fov - 6 : this.cam.fov;
+    this.camera.fov = this.width / this.height > 0.6
+      ? this.cam.fov - 7 : this.cam.fov;
     this.camera.updateProjectionMatrix();
   }
 
@@ -1158,11 +1162,10 @@ export class ThreeRenderer {
     ribbon.receiveShadow = true;
     this.trackGroup.add(ribbon);
 
-    // Yellow curbs: painted curb blocks with depth along both
-    // road edges, mitred by the union boundary chains. One
-    // instanced draw call for every block (perf budget).
-    // Council: curb half width (0.17 -> 0.085), taller so the
-    // darker side face reads, top cap in the theme colour.
+    // Yellow edge paint: flush painted strip along both road
+    // edges, mitred by the union boundary chains. Ganesh:
+    // "the road should not be blocked" - no raised curb wall,
+    // rider path open, fall-off still reads from slab side.
     const curbTopMatrices: THREE.Matrix4[] = [];
     const curbSideMatrices: THREE.Matrix4[] = [];
     for (const chain of [chainA, chainB]) {
@@ -1176,12 +1179,12 @@ export class ThreeRenderer {
           new THREE.Vector3(0, 1, 0),
           -Math.atan2(b.z - a.z, b.x - a.x));
         curbSideMatrices.push(new THREE.Matrix4().compose(
-          new THREE.Vector3(mid.x, 0.02, mid.z), quat,
-          new THREE.Vector3(length + 0.02, 0.16, 0.095),
+          new THREE.Vector3(mid.x, -0.004, mid.z), quat,
+          new THREE.Vector3(length + 0.02, 0.014, 0.07),
         ));
         curbTopMatrices.push(new THREE.Matrix4().compose(
-          new THREE.Vector3(mid.x, 0.105, mid.z), quat,
-          new THREE.Vector3(length + 0.02, 0.03, 0.085),
+          new THREE.Vector3(mid.x, 0.008, mid.z), quat,
+          new THREE.Vector3(length + 0.02, 0.008, 0.045),
         ));
       }
     }
@@ -1195,7 +1198,7 @@ export class ThreeRenderer {
       matrices.forEach((matrix, index) =>
         curbs.setMatrixAt(index, matrix));
       curbs.instanceMatrix.needsUpdate = true;
-      curbs.castShadow = true;
+      curbs.castShadow = false;
       curbs.receiveShadow = true;
       this.trackGroup.add(curbs);
     }
@@ -1208,14 +1211,14 @@ export class ThreeRenderer {
     for (let i = from; i <= to; i += 1) {
       const segment = segments[i]!;
       for (let along = 0.55; along < segment.length - 0.35;
-        along += 0.8) {
+        along += 0.72) {
         const at = segmentPoint(segment, along, 0);
         const dashQuat = new THREE.Quaternion()
           .setFromAxisAngle(new THREE.Vector3(0, 1, 0),
             headingYaw(segment.heading)).multiply(flatQuat);
         dashMatrices.push(new THREE.Matrix4().compose(
           world(at, 0.045), dashQuat,
-          new THREE.Vector3(0.24, 0.05, 1),
+          new THREE.Vector3(0.34, 0.07, 1),
         ));
       }
     }
@@ -1789,11 +1792,11 @@ export class ThreeRenderer {
     this.contactShadow.position.set(
       shadowAt.x, 0.05, shadowAt.z);
     (this.contactShadow.material as THREE.MeshBasicMaterial)
-      .opacity = 0.8 * shadowFade;
+      .opacity = 0.95 * shadowFade;
     this.shadowBlob.position.set(
       shadowAt.x + 0.42, 0.04, shadowAt.z + 0.3);
     (this.shadowBlob.material as THREE.MeshBasicMaterial).opacity =
-      0.38 * shadowFade;
+      0.55 * shadowFade;
     this.shadowBlob.rotation.z =
       snapshot.heading === "u" ? -0.52 : 0.52;
     this.updateTyreTrail(snapshot);
