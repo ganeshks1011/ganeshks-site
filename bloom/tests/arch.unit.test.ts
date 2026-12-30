@@ -644,3 +644,113 @@ describe("literal CSS classes", () => {
     }
   });
 });
+
+describe("literal CSS variables", () => {
+  // A var(--x) whose definition was renamed fails silently: the
+  // declaration is invalid at computed-value time and the property
+  // quietly falls back to inherited/initial, breaking no type or
+  // build (same silent class as the b18 animals images). Every
+  // var() use without a fallback must resolve to a definition in
+  // src/**/*.css or a JS setProperty literal, and every JS read
+  // (safeInset / getPropertyValue literal) must be CSS-defined,
+  // since safeInset swallows a miss as 0. --p is the loader
+  // progress value: set from JS in index.html, read with a
+  // fallback, never CSS-defined. The known-unused tokens are
+  // defined design tokens nothing reads yet; pinning them means
+  // a new dead token (or a use silently dropped) is named.
+  const KNOWN_UNUSED = [
+    "--btn-h", "--card-gap", "--gold", "--pad", "--paper",
+    "--r", "--s6", "--safe-left", "--safe-right",
+  ];
+
+  function filesUnder(dir: string, suffix: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return filesUnder(path, suffix);
+      return path.endsWith(suffix)
+        && !path.endsWith(".generated.ts") ? [path] : [];
+    });
+  }
+  function definedVarsIn(css: string): string[] {
+    const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    return [...stripped.matchAll(/(--[A-Za-z][\w-]*)\s*:/g)]
+      .map((match) => match[1]);
+  }
+  function usedVarsIn(text: string): { name: string; fallback: boolean }[] {
+    return [...text.matchAll(/var\(\s*(--[A-Za-z][\w-]*)\s*(,|\))/g)]
+      .map((match) => ({ name: match[1], fallback: match[2] === "," }));
+  }
+  function jsSetVarsIn(text: string): string[] {
+    return [...text.matchAll(
+      /setProperty\(\s*['"](--[A-Za-z][\w-]*)['"]/g)]
+      .map((match) => match[1]);
+  }
+  function jsReadVarsIn(text: string): string[] {
+    return [...text.matchAll(
+      /(?:safeInset|getPropertyValue)\(\s*['"](--[A-Za-z][\w-]*)['"]/g)]
+      .map((match) => match[1]);
+  }
+  const sources = filesUnder(join(root, "src"), ".ts")
+    .map((file) => readFileSync(file, "utf8"));
+  const pages = ["src/index.html", "src/components.html"]
+    .map((file) => readFileSync(join(root, file), "utf8"));
+  const defined = new Set(
+    filesUnder(join(root, "src"), ".css")
+      .flatMap((file) => definedVarsIn(readFileSync(file, "utf8"))));
+  const used = [
+    ...filesUnder(join(root, "src"), ".css")
+      .flatMap((file) => usedVarsIn(readFileSync(file, "utf8"))),
+    ...sources.flatMap(usedVarsIn),
+    ...pages.flatMap(usedVarsIn),
+  ];
+  const jsSet = new Set([
+    ...sources.flatMap(jsSetVarsIn), ...pages.flatMap(jsSetVarsIn),
+  ]);
+  const jsRead = [...new Set([
+    ...sources.flatMap(jsReadVarsIn), ...pages.flatMap(jsReadVarsIn),
+  ])];
+
+  test("extractor names bogus literals", () => {
+    expect(definedVarsIn(
+      ":root{--real:1px}/* --commented:2px */.a{--own:3px}"))
+      .toEqual(["--real", "--own"]);
+    expect(usedVarsIn(
+      ".a{width:var(--no_such_var);height:var(--also_missing, 4px)}"))
+      .toEqual([
+        { name: "--no_such_var", fallback: false },
+        { name: "--also_missing", fallback: true },
+      ]);
+    expect(jsSetVarsIn("el.style.setProperty('--made_up', 1)"))
+      .toEqual(["--made_up"]);
+    expect(jsReadVarsIn(
+      "ctx.safeInset('--not_here');"
+      + " style.getPropertyValue('--nested_missing')"))
+      .toEqual(["--not_here", "--nested_missing"]);
+  });
+  test("every var() without a fallback resolves", () => {
+    const names = used.map((use) => use.name);
+    expect(names).toContain("--ink");
+    // --p is JS-set loader progress, only ever read with fallback.
+    expect(defined.has("--p")).toBe(false);
+    expect(jsSet.has("--p")).toBe(true);
+    expect(used.filter((use) => use.name === "--p")
+      .every((use) => use.fallback)).toBe(true);
+    const missing = [...new Set(used
+      .filter((use) => !use.fallback
+        && !defined.has(use.name) && !jsSet.has(use.name))
+      .map((use) => use.name))];
+    expect(missing).toEqual([]);
+  });
+  test("every JS-read variable is CSS-defined", () => {
+    expect(jsRead).toContain("--safe-top");
+    expect(jsRead).toContain("--safe-bottom");
+    expect(jsRead.filter((name) => !defined.has(name))).toEqual([]);
+  });
+  test("known-unused allowlist has not rotted", () => {
+    const read = new Set([
+      ...used.map((use) => use.name), ...jsRead, ...jsSet,
+    ]);
+    const unused = [...defined].filter((name) => !read.has(name));
+    expect(unused.sort()).toEqual([...KNOWN_UNUSED].sort());
+  });
+});
