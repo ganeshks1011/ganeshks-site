@@ -1,0 +1,18 @@
+[
+ {
+  "tMs": 101,
+  "heading": "v",
+  "turnT": 0.5,
+  "bankDeg": 36.3,
+  "turnOpacity": 1,
+  "rideOpacity": 0
+ },
+ {
+  "tMs": 1209,
+  "heading": "u",
+  "turnT": 0.167,
+  "bankDeg": -19.6,
+  "turnOpacity": 1,
+  "rideOpacity": 0
+ }
+]

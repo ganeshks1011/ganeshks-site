@@ -317,16 +317,26 @@ button:focus-visible, a:focus-visible {
 .play-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   justify-content: center;
 }
 
-.stepper-button { flex: 0 0 44px; box-shadow: 0 6px 18px rgba(42,37,33,0.18); }
+/* vs4 P2: arrows fully inside the row at 390px (44+10+240+10
+   +44 = 348 < 358 controls width), opaque over the road. */
+.stepper-button {
+  flex: 0 0 44px;
+  position: relative;
+  z-index: 1;
+  background: rgba(250, 246, 238, 0.98);
+  box-shadow: 0 6px 18px rgba(42,37,33,0.18);
+}
+
+.play-row .stepper-button:disabled { opacity: 0.65; }
 
 .play-button {
   flex: 1;
-  max-width: 280px;
+  max-width: 240px;
   min-height: 58px;
   border: 0;
   border-radius: 999px;
@@ -548,16 +558,17 @@ button:focus-visible, a:focus-visible {
 }
 
 .level-dots {
-  margin: 14px auto 2px;
+  margin: 10px auto 2px;
   display: grid;
   grid-template-columns: repeat(20, 1fr);
-  gap: 4px;
-  max-width: 330px;
+  gap: 3px;
+  max-width: 290px;
+  opacity: 0.75;
 }
 
 .level-dots .dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   margin-inline: auto;
   background: var(--hairline);

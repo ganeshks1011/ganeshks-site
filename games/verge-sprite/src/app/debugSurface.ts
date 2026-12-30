@@ -26,6 +26,8 @@ export interface VergeDebug {
     unlockedLevel: number;
     gamesPlayed: number;
     stars: number;
+    bonusPoints: number;
+    perfectStreak: number;
     speed: number;
     coyoteProgress: number;
     distanceMetres: number;
@@ -60,6 +62,11 @@ export interface VergeDebug {
     riderXPct: number; riderYPct: number;
     bankDeg: number; rideOpacity: number;
     floaterCount: number; floaterTexts: string[];
+    glyphs: Array<{
+      modifier: string; segmentIndex: number; lane: number;
+      xPct: number; yPct: number; diameterPx: number;
+      opacity: number;
+    }>;
   } | null;
   sharePreview(): {
     text: string; url: string; cardDataUrl: string | null;
@@ -98,6 +105,8 @@ export function installDebugSurface(app: VergeApp): void {
         unlockedLevel: save.snapshot.unlockedLevel,
         gamesPlayed: save.snapshot.gamesPlayed,
         stars: snapshot.stars,
+        bonusPoints: snapshot.bonusPoints,
+        perfectStreak: snapshot.perfectStreak,
         speed: snapshot.speed,
         coyoteProgress: snapshot.coyoteProgress,
         distanceMetres: snapshot.distanceMetres,

@@ -85,3 +85,25 @@ export function isSkidTurn(
   return tier === "edge"
     && speedTilesPerSecond >= SKID_SPEED_TILES_PER_SECOND;
 }
+
+// Turn cross-fade opacities (vs4, round-03 P1 ghost twin): the
+// old sine bump kept ride and lean both near half opacity for
+// a third of the arc, reading as a second bear. This curve is
+// single-silhouette: ride is gone by 9% of the arc, the turn
+// pose owns the middle at full opacity, and ride only returns
+// after 88% as the turn pose leaves. At every t at most one
+// pose exceeds 0.35 opacity outside a brief hand-off.
+export function turnPoseOpacities(turnT: number): {
+  ride: number; turn: number;
+} {
+  const t = Math.min(1, Math.max(0, turnT));
+  const smooth = (from: number, to: number): number => {
+    const x = Math.min(1, Math.max(0, (t - from) / (to - from)));
+    return x * x * (3 - 2 * x);
+  };
+  const turn = Math.min(smooth(0, 0.14), 1 - smooth(0.84, 0.97));
+  const ride = t < 0.5
+    ? 1 - smooth(0, 0.09)
+    : smooth(0.9, 1);
+  return { ride, turn: t >= 1 ? 0 : turn };
+}

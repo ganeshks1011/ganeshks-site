@@ -1,4 +1,4 @@
-// VERGE Sprite live-motion evidence (round 03 P0): record a
+// VERGE Sprite live-motion evidence (round 04 P1 ghost): record a
 // real turn on video (no freezeTurnArc), extract frames with
 // ffmpeg, and log the in-page rAF sampler so cross-fade timing
 // is proven by timestamps, not frozen dev state.
@@ -10,7 +10,7 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const { execFileSync } = require("child_process");
 const repoRoot = path.join(__dirname, "..", "..", "..");
 const outDir = process.argv[2] || "/tmp/verge-sprite-motion";
-const prefix = process.argv[3] || "vs3";
+const prefix = process.argv[3] || "vs4";
 fs.mkdirSync(outDir, { recursive: true });
 const types = { ".html": "text/html", ".js": "text/javascript",
   ".css": "text/css", ".webp": "image/webp", ".png": "image/png" };

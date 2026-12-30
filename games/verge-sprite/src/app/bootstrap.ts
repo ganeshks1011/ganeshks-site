@@ -102,7 +102,8 @@ export function bootstrap(): VergeApp {
   let mascotState: MascotState = "encourage";
   let mascotLineIndex = Math.floor(Math.random() * 6);
   let mascotHalfwayShown = false;
-  let lastGrazeLabelMs = -Infinity;
+  let lastGrazeLabelGameSec = -Infinity;
+  let lastGrazeBonusGameSec = -Infinity;
 
   const setMascot = (state: MascotState, speak: boolean): void => {
     mascotState = state;
@@ -296,7 +297,12 @@ export function bootstrap(): VergeApp {
         hud.popScore();
         // vs2: named feedback at the rider, readable ~0.9s
         // (reviewer P1: perfect was invisible in its shot).
-        renderer.floatText(event.at, "Perfect", "#b44a24", 1.15);
+        renderer.floatText(
+          event.at,
+          event.streak > 1
+            ? `Perfect x${event.streak} +${event.bonus}`
+            : `Perfect +${event.bonus}`,
+          "#b44a24", 1.15);
         vibrate(10);
       }
     } else if (event.type === "star") {
@@ -309,11 +315,24 @@ export function bootstrap(): VergeApp {
     } else if (event.type === "graze") {
       synth.graze();
       renderer.grazeSparks(event.at, event.side);
-      // Throttled label: graze events repeat along the edge.
-      const nowMs = performance.now();
-      if (nowMs - lastGrazeLabelMs > 1400) {
-        lastGrazeLabelMs = nowMs;
-        renderer.floatText(event.at, "Graze", "#8a6d1f", 1.0);
+      // Throttled label on the game clock (wall clock let an
+      // unpaid label replace "Graze +1" under slow frames).
+      // A paid graze second always labels, with its points,
+      // and suppresses unpaid labels for 1.4 game-seconds.
+      const gameSec = snapshot.timeSeconds;
+      if (event.bonus > 0) lastGrazeBonusGameSec = gameSec;
+      if (event.bonus > 0
+        || (gameSec - lastGrazeLabelGameSec > 1.4
+          && gameSec - lastGrazeBonusGameSec > 1.4)) {
+        lastGrazeLabelGameSec = gameSec;
+        renderer.floatText(
+          event.at,
+          event.bonus > 0
+            ? (event.streak > 1
+              ? `Graze x${event.streak} +${event.bonus}`
+              : `Graze +${event.bonus}`)
+            : "Graze",
+          "#8a6d1f", 1.0);
       }
     } else if (event.type === "portal") {
       synth.portal();

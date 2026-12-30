@@ -1,5 +1,6 @@
 import {
   COYOTE_SECONDS,
+  SCORE,
   DISTANCE_THEME_BAND_METRES,
   GRAZE_EDGE_TILES,
   METRES_PER_TILE,
@@ -29,6 +30,7 @@ import {
   framePosition,
   headingVector,
   lateralPush,
+  perfectStreakBonus,
   otherHeading,
   rampFactor,
   scoreForRun,
@@ -46,8 +48,9 @@ import type { GameEvent, GameEventListener } from "./events";
 // time arrives as dt, taps arrive as method calls, and everything
 // the outside world needs leaves as typed events or the snapshot.
 //
-// Scoring (v2): one second survived is one point, stars add 1,
-// corner stars add 4. Turn tiers are internal feedback only.
+// Scoring: one second survived is one point, stars add 1,
+// corner stars add 4, Perfect/Graze streaks add bonusPoints
+// (vs4, round-03 P2).
 
 export interface RunResult {
   score: number;
@@ -56,6 +59,8 @@ export interface RunResult {
   perfects: number;
   stars: number;
   starPoints: number;
+  bonusPoints: number;
+  perfectStreak: number;
   elapsedSeconds: number;
   distanceMetres: number;
   fallTurn: number;
@@ -80,6 +85,8 @@ export interface GameSnapshot {
   perfects: number;
   stars: number;
   starPoints: number;
+  bonusPoints: number;
+  perfectStreak: number;
   elapsedSeconds: number;
   distanceMetres: number;
   progress: number;
@@ -130,6 +137,10 @@ export class GameController {
   private starsCollected = 0;
   private turns = 0;
   private perfects = 0;
+  private bonusPoints = 0;
+  private perfectStreak = 0;
+  private grazeRunSeconds = 0;
+  private grazeStreak = 0;
   private timeSeconds = 0;
   private distanceTiles = 0;
   private lastMilestoneBand = 0;
@@ -186,6 +197,10 @@ export class GameController {
     this.starsCollected = 0;
     this.turns = 0;
     this.perfects = 0;
+    this.bonusPoints = 0;
+    this.perfectStreak = 0;
+    this.grazeRunSeconds = 0;
+    this.grazeStreak = 0;
     this.timeSeconds = 0;
     this.distanceTiles = 0;
     this.lastMilestoneBand = 0;
@@ -227,7 +242,8 @@ export class GameController {
   }
 
   private get score(): number {
-    return scoreForRun(this.timeSeconds, this.starPoints);
+    return scoreForRun(
+      this.timeSeconds, this.starPoints, this.bonusPoints);
   }
 
   start(): void {
@@ -296,9 +312,15 @@ export class GameController {
     this.lastTurnOffsetTiles = offset;
     this.lastTurnAtSeconds = this.timeSeconds;
     this.lastTurnTier = tier;
+    let bonus = 0;
     if (tier === "perfect") {
       this.perfects += 1;
+      this.perfectStreak += 1;
+      bonus = perfectStreakBonus(this.perfectStreak);
+      this.bonusPoints += bonus;
       this.knots.push({ ...this.ball });
+    } else {
+      this.perfectStreak = 0;
     }
     this.lean = this.heading === "u" ? 1 : -1;
 
@@ -318,7 +340,9 @@ export class GameController {
       this.emit({ type: "levelUp", level });
     }
     this.emit({
-      type: "turn", tier, at: { ...this.ball }, heading: this.heading,
+      type: "turn", tier, at: { ...this.ball },
+      heading: this.heading, bonus,
+      streak: this.perfectStreak,
     });
   }
 
@@ -536,12 +560,29 @@ export class GameController {
     this.grazeEventCooldown -= dt;
     this.grazing = edgeDistance >= 0
       && edgeDistance <= GRAZE_EDGE_TILES;
-    if (!this.grazing) return;
+    if (!this.grazing) {
+      // Leaving the edge band ends the graze run and its streak.
+      this.grazeRunSeconds = 0;
+      this.grazeStreak = 0;
+      return;
+    }
     this.grazeSide = lane >= 0 ? 1 : -1;
-    if (this.grazeEventCooldown <= 0) {
+    // vs4: a sustained graze pays +1 per full second in the
+    // band; brief edge brushes pay nothing, so it cannot be
+    // farmed by tapping along the curb.
+    this.grazeRunSeconds += dt;
+    let bonus = 0;
+    if (this.grazeRunSeconds >= SCORE.grazeBonusSeconds) {
+      this.grazeRunSeconds -= SCORE.grazeBonusSeconds;
+      this.grazeStreak += 1;
+      bonus = SCORE.grazeBonusPoints;
+      this.bonusPoints += bonus;
+    }
+    if (bonus > 0 || this.grazeEventCooldown <= 0) {
       this.grazeEventCooldown = GRAZE_EVENT_INTERVAL_SECONDS;
       this.emit({
-        type: "graze", at: { ...this.ball }, side: this.grazeSide,
+        type: "graze", at: { ...this.ball },
+        side: this.grazeSide, bonus, streak: this.grazeStreak,
       });
     }
   }
@@ -588,6 +629,8 @@ export class GameController {
       perfects: this.perfects,
       stars: this.starsCollected,
       starPoints: this.starPoints,
+      bonusPoints: this.bonusPoints,
+      perfectStreak: this.perfectStreak,
       elapsedSeconds: this.timeSeconds,
       distanceMetres: this.distanceTiles * METRES_PER_TILE,
       fallTurn: this.turns,
@@ -617,6 +660,8 @@ export class GameController {
       perfects: this.perfects,
       stars: this.starsCollected,
       starPoints: this.starPoints,
+      bonusPoints: this.bonusPoints,
+      perfectStreak: this.perfectStreak,
       elapsedSeconds: this.timeSeconds,
       distanceMetres: this.distanceTiles * METRES_PER_TILE,
       progress,

@@ -1,7 +1,7 @@
 // All balance numbers live here. Tuning changes happen in this
 // file only; systems read these constants and stay pure.
 
-export const BUILD_TAG = "vs20261229-3";
+export const BUILD_TAG = "vs20261229-4";
 export const GAME_NAME = "VERGE Sprite";
 export const CANONICAL_URL = "https://ganeshks.com/games/verge-sprite/";
 
@@ -34,9 +34,9 @@ export const COYOTE_SUPPORT_GRACE_TILES = EDGE_GRACE_TILES + 0.04;
 export const RESTART_GUARD_MS = 700;
 export const TURN_LEAN_MS = 70;
 
-// Turn quality windows. Tiers are internal only in v2 (ring size,
-// speed surge, seam knot); nothing on screen names them and they
-// carry no points. Scoring is time plus stars.
+// Turn quality windows. vs4 (round-03 P2): Perfect and Graze
+// now carry visible streak points, named in the floater, so
+// feedback has a consequence in the score chase.
 export const PERFECT_WINDOW_TILES = 0.14;
 export const CLEAN_WINDOW_TILES = 0.32;
 export const GRAZE_EDGE_TILES = 0.12;
@@ -46,6 +46,16 @@ export const SCORE = {
   perSecond: 1,
   star: 1,
   cornerStar: 4,
+  // Perfect streak: +1 per Perfect, rising to +2 from the
+  // 4th consecutive Perfect (milestone, not per-turn ramp:
+  // bot regression showed a +3 cap inflating median score
+  // ~60%). A clean/edge turn resets the streak.
+  perfectStreakMilestone: 4,
+  perfectStreakMilestoneBonus: 2,
+  // Graze: +1 per full second spent in the edge band in one
+  // continuous graze run, streak count shown in the floater.
+  grazeBonusSeconds: 1,
+  grazeBonusPoints: 1,
 } as const;
 
 // Speed feel: start ease and the integral-compensated turn surge.

@@ -1,4 +1,9 @@
-// VERGE Sprite screenshots for the reviewer loop, round 03:
+// VERGE Sprite screenshots for the reviewer loop, round 04:
+// glyph discs capped at the road edge (lantern/wind recapture
+// with glyph screen geometry logged), thinner skid tyre mark,
+// single-silhouette cross-fade sampler, perfect/graze streak
+// points visible, smaller gems, distinct celebrate, ready
+// arrows unclipped, diagonal wind gusts. Round 03 set:
 // ready/playing, LIVE-MOTION turn sequence with timestamps +
 // in-page rAF sampler (cross-fade timing proof, not frozen),
 // lean + skid 3-frame turn arcs on both headings (dev
@@ -13,7 +18,7 @@ catch { ({ chromium } = require("/home/hatch/workspace/.screenshot-tool/node_mod
 const http = require("http"), fs = require("fs"), path = require("path");
 const repoRoot = path.join(__dirname, "..", "..", "..");
 const outDir = process.argv[2] || "/tmp/verge-sprite-shots";
-const prefix = process.argv[3] || "vs3";
+const prefix = process.argv[3] || "vs4";
 fs.mkdirSync(outDir, { recursive: true });
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
@@ -62,6 +67,10 @@ const server = http.createServer((req, res) => {
     console.log(label, JSON.stringify({
       phase: state.snap.phase, heading: state.snap.heading,
       pose: state.snap.riderPose, speed: state.snap.speed,
+      score: state.snap.score,
+      bonusPoints: state.snap.bonusPoints,
+      perfectStreak: state.snap.perfectStreak,
+      segmentIndex: state.snap.segmentIndex,
       distance: state.snap.distanceMetres,
       cam: state.cam, turn: state.turn,
     }));
@@ -158,6 +167,13 @@ const server = http.createServer((req, res) => {
   console.log("perfect-score-before", JSON.stringify(
     await page.evaluate(
       () => window.__vergeSprite.snapshot().score)));
+  // Two consecutive Perfects: second floater must read
+  // "Perfect x2 +1" (round-03 P2 streak points visible).
+  await page.evaluate(() => {
+    window.__vergeSprite.placeAtCorner(-0.02);
+    window.__vergeSprite.tap();
+  });
+  await page.waitForTimeout(700);
   await page.evaluate(() => {
     window.__vergeSprite.placeAtCorner(-0.02);
     window.__vergeSprite.tap();
@@ -173,11 +189,14 @@ const server = http.createServer((req, res) => {
   // Graze label riding the edge band.
   await gotoReady();
   await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
-  await page.waitForFunction(
-    () => window.__vergeSprite.snapshot().score >= 2,
-    null, { timeout: 90000 }).catch(() => undefined);
+  // Edge lane from the start of the long first segment, so a
+  // full paid graze second lands before the first corner.
   await page.evaluate(() => window.__vergeSprite.setLane(0.7));
-  await page.waitForTimeout(350);
+  // Wait for the paid graze second: floater "Graze +1".
+  await page.waitForFunction(
+    () => window.__vergeSprite.snapshot().bonusPoints >= 1,
+    null, { timeout: 90000 }).catch(() => undefined);
+  await page.waitForTimeout(120);
   await logState("graze");
   await shot(`${prefix}-graze-390.png`);
 
@@ -267,6 +286,7 @@ const server = http.createServer((req, res) => {
   await page.waitForTimeout(300);
   await page.evaluate(() => window.__vergeSprite.placeAtSegment(7, 0.4));
   await page.waitForTimeout(250);
+  await logState("lantern-ahead");
   await shot(`${prefix}-lantern-ahead-390.png`);
   await page.evaluate(() => window.__vergeSprite.placeAtSegment(8, 0.4));
   await page.waitForTimeout(650);
@@ -274,6 +294,7 @@ const server = http.createServer((req, res) => {
   await shot(`${prefix}-lantern-inside-390.png`);
   await page.evaluate(() => window.__vergeSprite.placeAtSegment(9, 0.4));
   await page.waitForTimeout(250);
+  await logState("wind-ahead");
   await shot(`${prefix}-wind-ahead-390.png`);
   await page.evaluate(() => window.__vergeSprite.placeAtSegment(10, 0.4));
   await page.waitForTimeout(350);

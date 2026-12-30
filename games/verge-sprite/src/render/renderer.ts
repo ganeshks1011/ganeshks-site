@@ -268,8 +268,9 @@ export class CanvasRenderer {
 
   floatText(at: Vec, text: string, color: string,
     scale = 1): void {
+    const family = text.split(" ")[0];
     this.floaters = this.floaters.filter(
-      (floater) => floater.text !== text);
+      (floater) => floater.text.split(" ")[0] !== family);
     this.floaters.push({ at: { ...at }, text, life: 0, color, scale });
   }
 
@@ -1064,6 +1065,48 @@ export class CanvasRenderer {
         ctx.fill();
       }
     }
+    if (segment.modifier === "wind") {
+      // vs4: diagonal gust streaks toward the push side,
+      // never transverse crosswalk bars.
+      const push = Math.sign(segment.variant || 1);
+      ctx.strokeStyle = "rgba(234,246,251,0.65)";
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      for (let i = 0; i < 5; i += 1) {
+        const along = segment.length * (0.16 + i * 0.17);
+        const lane = -push * segment.width * 0.28
+          + push * i * segment.width * 0.11;
+        const a = this.mark(segment, along - 0.22,
+          lane - push * 0.14);
+        const b = this.mark(segment, along + 0.22,
+          lane + push * 0.14);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    }
+    if (segment.modifier === "lantern") {
+      const quad = [
+        this.mark(segment, 0.3, -half + 0.04),
+        this.mark(segment, segment.length - 0.3, -half + 0.04),
+        this.mark(segment, segment.length - 0.3, half - 0.04),
+        this.mark(segment, 0.3, half - 0.04),
+      ];
+      this.pathPolygon(ctx, quad);
+      ctx.fillStyle = "rgba(8,6,18,0.45)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(242,193,78,0.9)";
+      ctx.lineWidth = 2.4;
+      for (const lane of [-half + 0.05, half - 0.05]) {
+        const a = this.mark(segment, 0.3, lane);
+        const b = this.mark(segment, segment.length - 0.3, lane);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    }
     if (segment.modifier === "portal") {
       this.drawPortalRing(ctx, segment, segment.length - 0.6);
     }
@@ -1123,7 +1166,7 @@ export class CanvasRenderer {
         this.scale * 0.04, 0, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(20,14,8,0.28)";
       ctx.fill();
-      const radius = this.scale * (star.corner ? 0.17 : 0.13)
+      const radius = this.scale * (star.corner ? 0.13 : 0.1)
         * gemScale;
       ctx.save();
       ctx.translate(p.x, p.y - lift + bob);
@@ -1160,18 +1203,28 @@ export class CanvasRenderer {
     segment: Segment,
   ): void {
     if (!segment.modifier) return;
-    if (segment.index < snapshot.segmentIndex) return;
+    const ahead = segment.index - snapshot.segmentIndex;
+    if (ahead < 0 || ahead > 3) return;
     const bob = this.reducedMotion
       ? 0
-      : Math.sin(this.ambientSeconds * 2.6 + segment.index) * 2.5;
-    const entry = this.mark(segment, Math.max(0.75, segment.length / 2), 0);
+      : Math.sin(this.ambientSeconds * 2.6 + segment.index) * 2;
+    // vs4 P0 parity: outside the outer curb (lane-), capped
+    // 22px disc, fading out before it reaches the hero.
+    const lane = -(segment.width / 2 + 0.26);
+    const at = segmentPoint(segment, 0.65, lane);
+    const ballDist = Math.hypot(
+      at.u - snapshot.ball.u, at.v - snapshot.ball.v);
+    const fade = clamp((ballDist - 0.55) / 0.8, 0, 1);
+    if (fade <= 0.02) return;
+    const entry = this.mark(segment, 0.65, lane);
     const x = entry.x;
-    const y = entry.y - this.scale * 0.3 + bob;
+    const y = entry.y - this.scale * 0.22 + bob;
     if (y < 104 || y > this.height + 30) return;
     ctx.save();
+    ctx.globalAlpha = 0.92 * fade;
     ctx.translate(x, y);
     ctx.beginPath();
-    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.arc(0, 0, 11, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(38,34,31,0.92)";
     ctx.fill();
     ctx.strokeStyle = "rgba(250,246,238,0.95)";
@@ -1402,7 +1455,8 @@ export class CanvasRenderer {
     // Sprite width in px: the scooter spans about 1.55 tiles
     // along the heading, scaled down on narrow ribbon so the
     // edges stay judgeable.
-    const spriteWidth = this.scale * 0.83 * widthFactor; // v23 smaller again
+    const spriteWidth = this.scale * 0.83 * widthFactor
+      * (snapshot.phase === "complete" ? 1.3 : 1);
     const falling = snapshot.phase === "falling"
       || snapshot.phase === "gameover";
 

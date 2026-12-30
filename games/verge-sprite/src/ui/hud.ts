@@ -565,7 +565,9 @@ export class Hud {
     element("finalStats").innerHTML = this.statRow(result);
     element("finalDetail").textContent =
       `${Math.round(result.elapsedSeconds)}s survived · `
-      + `${result.starPoints} star points · Level ${result.level}`;
+      + `${result.starPoints} star points · `
+      + `${result.bonusPoints} streak points · `
+      + `Level ${result.level}`;
     element("finalDetail").classList.add("is-hidden");
     element("finalInfoButton").setAttribute("aria-expanded", "false");
     element("finalBest").textContent = beatScore !== null

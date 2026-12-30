@@ -281,7 +281,8 @@ describe("stars", () => {
     const snapshot = game.snapshot();
     expect(snapshot.starPoints).toBeGreaterThan(0);
     expect(snapshot.score).toBe(
-      Math.floor(snapshot.elapsedSeconds) + snapshot.starPoints);
+      Math.floor(snapshot.elapsedSeconds) + snapshot.starPoints
+        + snapshot.bonusPoints);
   });
 });
 

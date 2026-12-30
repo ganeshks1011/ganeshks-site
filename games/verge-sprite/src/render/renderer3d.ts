@@ -25,6 +25,7 @@ import type { GameSnapshot } from "../game";
 import {
   createSpring, framePosition, kickSpring, leanTargetForHeading,
   isSkidTurn, segmentPoint, slidingOffset, stepSpring,
+  turnPoseOpacities,
   supportZones,
   type Spring,
 } from "../systems";
@@ -79,6 +80,16 @@ const TURN_SKID_SECONDS = 0.40;
 // contact patch, clearly past the ride tilt on both headings.
 const TURN_BANK_LEAN_RADIANS = 0.66;
 const TURN_BANK_SKID_RADIANS = 0.78;
+// vs4 (round-03 P0): modifier glyphs are edge signposts, not
+// lane-centre discs. Screen diameter is capped in px however
+// close the camera gets, they sit outside the outer curb
+// (lane- is the convex side on every segment), and they fade
+// out before they can reach the hero/floater at the anchor.
+const GLYPH_DIAMETER_PX = [34, 34, 30, 26];
+const GLYPH_EDGE_CLEARANCE_TILES = 0.26;
+const GLYPH_BASE_HEIGHT = 0.52;
+const GLYPH_FADE_START_TILES = 1.35;
+const GLYPH_FADE_END_TILES = 0.55;
 // Heading alignment (council judge 3 P0): sprite axis must
 // match road axis (~+-35deg screen), not stand vertical while
 // road runs diagonal. Tilt spring eases between headings, so
@@ -226,7 +237,15 @@ export class ThreeRenderer {
     lane: number; corner: boolean; id: number;
     baseScale: THREE.Vector3;
   }> = [];
-  private glyphMeshes: THREE.Sprite[] = [];
+  private glyphMeshes: Array<{
+    sprite: THREE.Sprite; modifier: ModifierId;
+    segmentIndex: number; lane: number; at: Vec;
+  }> = [];
+  private glyphDebug: Array<{
+    modifier: string; segmentIndex: number; lane: number;
+    xPct: number; yPct: number; diameterPx: number;
+    opacity: number;
+  }> = [];
   private flagGroup = new THREE.Group();
   private finishGroup = new THREE.Group();
 
@@ -906,6 +925,11 @@ export class ThreeRenderer {
     riderXPct: number; riderYPct: number;
     bankDeg: number; rideOpacity: number;
     floaterCount: number; floaterTexts: string[];
+    glyphs: Array<{
+      modifier: string; segmentIndex: number; lane: number;
+      xPct: number; yPct: number; diameterPx: number;
+      opacity: number;
+    }>;
   } {
     return {
       turnT: Math.min(1, this.turnAge / this.turnDuration),
@@ -918,6 +942,7 @@ export class ThreeRenderer {
       rideOpacity: this.riderMat.opacity,
       floaterCount: this.floaters.length,
       floaterTexts: this.floaters.map((f) => f.text),
+      glyphs: this.glyphDebug,
     };
   }
 
@@ -951,6 +976,15 @@ export class ThreeRenderer {
     ctx.fillStyle = color;
     ctx.strokeStyle = "rgba(255,251,242,0.92)";
     ctx.lineWidth = 10;
+    // vs4: streak labels ("Perfect x2 +2") are longer; shrink
+    // the font to fit the canvas instead of clipping, and
+    // widen the sprite so glyphs keep their size.
+    const textWidth = ctx.measureText(text).width;
+    const fit = Math.min(1, 356 / Math.max(1, textWidth));
+    if (fit < 1) {
+      ctx.font = `800 ${Math.round(64 * fit)}px `
+        + "system-ui, sans-serif";
+    }
     ctx.strokeText(text, 192, 64);
     ctx.fillText(text, 192, 64);
     const texture = new THREE.CanvasTexture(canvas);
@@ -959,11 +993,15 @@ export class ThreeRenderer {
       map: texture, transparent: true, depthWrite: false,
     }));
     sprite.position.copy(world(at, 1.25));
-    sprite.scale.set(1.35 * scale, 0.45 * scale, 1);
-    // One label of each kind at a time: continuous graze
-    // must not stack copies of the same word.
+    const widen = Math.min(1.45,
+      Math.max(1, textWidth / 240));
+    sprite.scale.set(
+      1.35 * scale * widen, 0.45 * scale, 1);
+    // One label of each family at a time: "Perfect +1" and
+    // "Perfect x2 +2" must not stack (vs4 capture caught it).
+    const family = text.split(" ")[0];
     this.floaters = this.floaters.filter((floater) => {
-      if (floater.text !== text) return true;
+      if (floater.text.split(" ")[0] !== family) return true;
       this.scene.remove(floater.sprite);
       return false;
     });
@@ -1056,31 +1094,33 @@ export class ThreeRenderer {
     const indices: number[] = [];
     for (let i = 0; i <= segments; i += 1) {
       const t = i / segments;
-      // Quadratic arc: 0.85 tiles behind the corner along the
-      // old heading, through the corner, 0.7 ahead on the new.
+      // Quadratic arc: 0.6 tiles behind the corner along the
+      // old heading, through the corner, 0.5 ahead on the new.
+      // vs4 (round-03 P1): a tyre mark, not a hole: half the
+      // ribbon width and opacity of vs3, shorter arc.
       const a = (1 - t) * (1 - t);
       const b = 2 * (1 - t) * t;
       const c = t * t;
       const px = centre.x
-        + a * (-back.x * 0.85) + c * (fwd.x * 0.7);
+        + a * (-back.x * 0.6) + c * (fwd.x * 0.5);
       const pz = centre.z
-        + a * (-back.z * 0.85) + c * (fwd.z * 0.7);
+        + a * (-back.z * 0.6) + c * (fwd.z * 0.5);
       void b;
       // Tangent of the arc for the ribbon perpendicular.
-      const tx = -2 * (1 - t) * (-back.x * 0.85)
-        + 2 * t * (fwd.x * 0.7);
-      const tz = -2 * (1 - t) * (-back.z * 0.85)
-        + 2 * t * (fwd.z * 0.7);
+      const tx = -2 * (1 - t) * (-back.x * 0.6)
+        + 2 * t * (fwd.x * 0.5);
+      const tz = -2 * (1 - t) * (-back.z * 0.6)
+        + 2 * t * (fwd.z * 0.5);
       const len = Math.hypot(tx, tz) || 1;
       const taper = Math.sin(Math.PI * Math.min(1,
         Math.max(0, t))) ** 0.45;
-      const halfWidth = 0.1 * taper;
+      const halfWidth = 0.045 * taper;
       const nx = -tz / len;
       const nz = tx / len;
       positions.push(
         px + nx * halfWidth, 0.05, pz + nz * halfWidth,
         px - nx * halfWidth, 0.05, pz - nz * halfWidth);
-      const alpha = 0.85 * taper;
+      const alpha = 0.5 * taper;
       alphas.push(alpha, alpha);
       if (i < segments) {
         const base = i * 2;
@@ -1127,16 +1167,16 @@ export class ThreeRenderer {
         }
       });
     }
-    for (let i = 0; i < 20; i += 1) {
+    for (let i = 0; i < 8; i += 1) {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
         map: this.smokeTexture, transparent: true,
-        opacity: 0.55, depthWrite: false,
+        opacity: 0.28, depthWrite: false,
       }));
-      const back = 0.25 + (i % 5) * 0.16;
+      const back = 0.18 + (i % 4) * 0.12;
       const behind = headingAfter === "u"
         ? { u: at.u, v: at.v - back } : { u: at.u - back, v: at.v };
       sprite.position.copy(world(behind, 0.2));
-      sprite.scale.set(0.85, 0.6, 1);
+      sprite.scale.set(0.38, 0.27, 1);
       this.scene.add(sprite);
       this.smoke.push({
         sprite, life: 0,
@@ -1350,7 +1390,7 @@ export class ThreeRenderer {
         const gemScale = gemAhead <= 1 ? 1 : gemAhead === 2
           ? 0.8 : gemAhead === 3 ? 0.6 : 0.45;
         const mesh = new THREE.Mesh(
-          new THREE.OctahedronGeometry(star.corner ? 0.17 : 0.13),
+          new THREE.OctahedronGeometry(star.corner ? 0.13 : 0.1),
           new THREE.MeshStandardMaterial({
             color: 0xffe27a, emissive: 0xcc8800,
             emissiveIntensity: 0.75, roughness: 0.18, toneMapped: false,
@@ -1360,7 +1400,7 @@ export class ThreeRenderer {
             flatShading: true,
           }));
         const at = segmentPoint(segment, star.along, star.lane);
-        mesh.position.copy(world(at, 0.34));
+        mesh.position.copy(world(at, 0.3));
         mesh.scale.set(gemScale, 1.15 * gemScale, gemScale);
         this.trackGroup.add(mesh);
         this.starMeshes.push({
@@ -1371,11 +1411,11 @@ export class ThreeRenderer {
         // Dark outline shell + white core tip: gems must not
         // camouflage against the curb (council, colour-blind).
         const outline = new THREE.Mesh(
-          new THREE.OctahedronGeometry(star.corner ? 0.17 : 0.13),
+          new THREE.OctahedronGeometry(star.corner ? 0.13 : 0.1),
           new THREE.MeshBasicMaterial({
             color: 0x2a1a05, side: THREE.BackSide,
           }));
-        outline.position.copy(world(at, 0.34));
+        outline.position.copy(world(at, 0.3));
         outline.scale.set(
           1.22 * gemScale, 1.4 * gemScale, 1.22 * gemScale);
         outline.name = "gem-outline";
@@ -1387,9 +1427,9 @@ export class ThreeRenderer {
         });
         if (star.corner) {
           const ring = new THREE.Mesh(
-            new THREE.TorusGeometry(0.17, 0.018, 8, 28),
+            new THREE.TorusGeometry(0.13, 0.015, 8, 28),
             this.railMat);
-          ring.position.copy(world(at, 0.34));
+          ring.position.copy(world(at, 0.3));
           ring.rotation.x = Math.PI / 2.4;
           ring.scale.setScalar(gemScale);
           this.trackGroup.add(ring);
@@ -1402,14 +1442,18 @@ export class ThreeRenderer {
       }
       if (segment.modifier && i >= snapshot.segmentIndex
         && i <= snapshot.segmentIndex + 3) {
-        // Glyph at segment entry, not centre: centre stars
-        // live at the centre now and must not hide under it.
-        const entry = segmentPoint(segment, 0.65, 0);
+        // vs4 P0: glyph outside the outer curb at segment
+        // entry, never on the lane centreline, never over the
+        // centre gem or the judged corner. Screen size is
+        // capped per-frame in draw(); this is only a seed.
+        const lane = -(segment.width / 2
+          + GLYPH_EDGE_CLEARANCE_TILES);
+        const entry = segmentPoint(segment, 0.65, lane);
         const modifier = segment.modifier;
         const texture = canvasTexture(128, (ctx) => {
           ctx.beginPath();
           ctx.arc(64, 64, 56, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(38,34,31,0.94)";
+          ctx.fillStyle = "rgba(38,34,31,0.9)";
           ctx.fill();
           ctx.lineWidth = 6;
           ctx.strokeStyle = "rgba(250,246,238,0.95)";
@@ -1423,13 +1467,39 @@ export class ThreeRenderer {
         const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
           map: texture, transparent: true, depthWrite: false,
         }));
-        sprite.position.copy(world(entry, 0.78));
-        sprite.scale.set(0.62, 0.62, 1);
+        sprite.position.copy(world(entry, GLYPH_BASE_HEIGHT));
+        sprite.scale.set(0.3, 0.3, 1);
+        sprite.renderOrder = 6;
         this.trackGroup.add(sprite);
-        this.glyphMeshes.push(sprite);
+        this.glyphMeshes.push({
+          sprite, modifier, segmentIndex: segment.index,
+          lane, at: entry,
+        });
       }
     }
     this.rebuildFinish(snapshot);
+  }
+
+  // Thin paint strip angled in the road plane (wind gusts):
+  // length runs diagonally forward toward the push side.
+  private flatAngled(
+    segment: Segment, width: number, length: number,
+    color: number, opacity: number, lane: number,
+    along: number, angleRadians: number,
+  ): void {
+    const at = segmentPoint(segment, along, lane);
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(length, width),
+      new THREE.MeshBasicMaterial({
+        color, transparent: true, opacity, depthWrite: false,
+      }));
+    mesh.quaternion.setFromAxisAngle(
+      new THREE.Vector3(0, 1, 0),
+      headingYaw(segment.heading) + angleRadians);
+    mesh.rotateX(-Math.PI / 2);
+    mesh.position.copy(world(at, 0.043));
+    mesh.renderOrder = 2;
+    this.trackGroup.add(mesh);
   }
 
   private addSegmentMarks(
@@ -1477,19 +1547,20 @@ export class ThreeRenderer {
         break;
       }
       case "wind": {
-        // Visible tell: pale gust streaks across the lane,
-        // offset toward the push side, so direction reads
-        // before arrival (round-02 P1: no in-play tell).
+        // vs4 (round-03 P2): diagonal gust streaks angled
+        // forward toward the push side, staggered across the
+        // lane. The vs3 transverse bars read as a crosswalk.
         const push = Math.sign(segment.variant || 1);
-        for (let i = 0; i < 4; i += 1) {
+        for (let i = 0; i < 5; i += 1) {
           const along = segment.length
-            * (0.22 + i * 0.19);
-          // Streaks run across the lane toward the push side:
-          // long on the lane axis, thin along the heading.
-          flat(segment.width * 0.72, 0.09, 0xeaf6fb, 0.75,
-            push * 0.08, along);
-          flat(segment.width * 0.45, 0.05, 0xeaf6fb, 0.55,
-            push * 0.22, along + 0.16);
+            * (0.16 + i * 0.17);
+          const lane = -push * segment.width * 0.28
+            + push * i * segment.width * 0.11;
+          this.flatAngled(segment, 0.045, 0.52, 0xeaf6fb,
+            0.6, lane, along, push * 0.62);
+          this.flatAngled(segment, 0.03, 0.34, 0xeaf6fb,
+            0.42, lane + push * 0.16, along + 0.2,
+            push * 0.62);
         }
         break;
       }
@@ -1537,16 +1608,25 @@ export class ThreeRenderer {
       const at = segmentPoint(
         segment, snapshot.track.finishAlong, lane);
       const post = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.045, 1.95, 8),
+        new THREE.CylinderGeometry(0.055, 0.055, 1.95, 10),
         new THREE.MeshStandardMaterial({
-          color: ignited ? 0xf2c14e : 0x2a2118,
+          color: 0x2a2118,
           emissive: ignited ? 0xe8a81c : 0x000000,
-          emissiveIntensity: ignited ? 0.5 : 0,
+          emissiveIntensity: ignited ? 0.22 : 0,
           roughness: 0.5,
         }));
       post.position.copy(world(at, 0.97));
       post.castShadow = true;
       this.finishGroup.add(post);
+      const cap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.1, 14, 10),
+        new THREE.MeshStandardMaterial({
+          color: 0xf2c14e, emissive: 0xe8a81c,
+          emissiveIntensity: ignited ? 0.65 : 0.25,
+          roughness: 0.35,
+        }));
+      cap.position.copy(world(at, 1.98));
+      this.finishGroup.add(cap);
     }
     const left = segmentPoint(
       segment, snapshot.track.finishAlong, -half);
@@ -1736,7 +1816,7 @@ export class ThreeRenderer {
       const perp = { u: -dirV / len, v: dirU / len };
       const age = count - 1 - i;
       const fade = Math.max(0, 1 - age / 180);
-      const width = (skidRecent && age < 30 ? 0.07 : 0.045)
+      const width = (skidRecent && age < 30 ? 0.05 : 0.04)
         * (0.4 + 0.6 * fade);
       const left = world({
         u: point.u + perp.u * width,
@@ -1748,7 +1828,7 @@ export class ThreeRenderer {
       }, 0.035);
       positions.setXYZ(i * 2, left.x, left.y, left.z);
       positions.setXYZ(i * 2 + 1, right.x, right.y, right.z);
-      const alpha = (skidRecent && age < 30 ? 0.55 : 0.32)
+      const alpha = (skidRecent && age < 30 ? 0.4 : 0.28)
         * fade * fade;
       alphas.setX(i * 2, alpha);
       alphas.setX(i * 2 + 1, alpha);
@@ -1835,14 +1915,19 @@ export class ThreeRenderer {
       this.fallState = null;
     }
 
+    const celebrating = snapshot.phase === "complete";
     const bob = this.reducedMotion ? 0
-      : snapshot.phase === "ready"
-        ? Math.sin(ambientSeconds * 2.2) * 0.045
-        : snapshot.phase === "playing"
-          ? Math.sin(ambientSeconds * 9) * 0.006
-            + Math.sin(ambientSeconds * 47) * 0.0025
-            + this.suspension.value * 0.025
-          : 0;
+      : celebrating
+        // vs4 P2: celebrate must not read as ride-from-behind:
+        // a clear bounce, bigger and upright below.
+        ? Math.abs(Math.sin(ambientSeconds * 5.2)) * 0.09
+        : snapshot.phase === "ready"
+          ? Math.sin(ambientSeconds * 2.2) * 0.045
+          : snapshot.phase === "playing"
+            ? Math.sin(ambientSeconds * 9) * 0.006
+              + Math.sin(ambientSeconds * 47) * 0.0025
+              + this.suspension.value * 0.025
+            : 0;
     const leanAngle = this.reducedMotion ? 0
       : clamp(this.lean.value, -0.42, 0.42);
     const squashScale = this.reducedMotion ? 1
@@ -1893,23 +1978,30 @@ export class ThreeRenderer {
     this.turnBankRadians = bankAngle;
     const yawArc = turning
       ? turnDir * 0.5 * 0.34 * (turnEase - 0.5) : 0;
+    const heroScale = celebrating ? 1.32 : 1;
     this.rider.position.set(
-      riderPos.x, riderPos.y + RIDER_HEIGHT * 0.48 + bob,
+      riderPos.x,
+      riderPos.y + RIDER_HEIGHT * 0.48 * heroScale + bob,
       riderPos.z);
     this.rider.quaternion.copy(this.camera.quaternion);
     this.rider.rotateY(yawArc);
     this.rider.rotateX(clamp(this.suspension.value, -0.4, 0.4)
       * 0.06);
-    this.rider.rotateZ((this.pose === "sad" ? fallAngle * 0.25
-      : fallAngle) + leanAngle + profileLean
-      + (this.reducedMotion
-        ? (snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT)
-        : this.tilt.value));
+    this.rider.rotateZ(celebrating
+      ? Math.sin(ambientSeconds * 5.2) * 0.05
+      : (this.pose === "sad" ? fallAngle * 0.25
+        : fallAngle) + leanAngle + profileLean
+        + (this.reducedMotion
+          ? (snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT)
+          : this.tilt.value));
     const poseWidth = RIDER_HEIGHT / RIDER_POSE_ASPECT[this.pose];
     this.rider.scale.set(
-      mirror * poseWidth * squashScale,
-      RIDER_HEIGHT * (2 - squashScale), 1);
-    this.riderMat.opacity = turning ? 1 - 0.98 * turnBump : 1;
+      mirror * poseWidth * squashScale * heroScale,
+      RIDER_HEIGHT * (2 - squashScale) * heroScale, 1);
+    // vs4 P1: single-silhouette opacity curve (systems/rider).
+    const opacities = turning
+      ? turnPoseOpacities(turnT) : { ride: 1, turn: 0 };
+    this.riderMat.opacity = opacities.ride;
     // Cross-fade lean/skid pose over the arc. Drawn travelling
     // left banked into the turn; mirror for the other heading.
     const turnPose: RiderPose = this.turnSkid ? "skid" : "lean";
@@ -1920,7 +2012,7 @@ export class ThreeRenderer {
         this.riderTurnMat.map = turnTexture;
         this.riderTurnMat.needsUpdate = true;
       }
-      this.riderTurnMat.opacity = Math.min(1, turnBump * 1.6);
+      this.riderTurnMat.opacity = opacities.turn;
       // Pivot on the contact patch: as the sprite banks, its
       // centre swings toward the inside of the turn and drops
       // slightly, wheels staying planted at the anchor.
@@ -1991,19 +2083,13 @@ export class ThreeRenderer {
       if (!taken && !this.reducedMotion) {
         star.mesh.rotation.y += stepDt * 2.4;
         const at = segmentPoint(star.segment, star.along, star.lane);
-        star.mesh.position.y = 0.42
-          + Math.sin(ambientSeconds * 3.2 + star.id) * 0.04;
+        star.mesh.position.y = 0.36
+          + Math.sin(ambientSeconds * 3.2 + star.id) * 0.03;
         const starWorld = world(at, 0);
         star.mesh.position.x = starWorld.x;
         star.mesh.position.z = starWorld.z;
       }
     }
-    this.glyphMeshes.forEach((glyph, index) => {
-      if (!this.reducedMotion) {
-        glyph.position.y = 0.78
-          + Math.sin(ambientSeconds * 2.6 + index) * 0.05;
-      }
-    });
 
     // Lantern dark stretches: fog closes in, rider light on.
     const current = snapshot.track.segments[snapshot.segmentIndex];
@@ -2102,6 +2188,50 @@ export class ThreeRenderer {
       yPct: (-riderProjected.y * 0.5 + 0.5) * 100,
     };
 
+    // vs4 P0 glyph cap/fade: constant capped screen diameter
+    // (world scale shrinks as the camera closes in), fade out
+    // before the glyph can reach the hero/floater anchor, and
+    // record screen geometry for evidence.
+    this.glyphDebug = this.glyphMeshes.map((glyph, index) => {
+      const ahead = glyph.segmentIndex - snapshot.segmentIndex;
+      const targetPx = GLYPH_DIAMETER_PX[
+        Math.min(GLYPH_DIAMETER_PX.length - 1,
+          Math.max(0, ahead))]!;
+      glyph.sprite.position.y = GLYPH_BASE_HEIGHT
+        + (this.reducedMotion ? 0
+          : Math.sin(ambientSeconds * 2.6 + index) * 0.03);
+      const dist = this.camera.position
+        .distanceTo(glyph.sprite.position);
+      const visibleHeight = 2 * dist
+        * Math.tan(this.camera.fov * Math.PI / 360);
+      const diameter = Math.min(0.42, Math.max(0.14,
+        targetPx * visibleHeight / Math.max(1, this.height)));
+      glyph.sprite.scale.set(diameter, diameter, 1);
+      const ballDist = Math.hypot(
+        glyph.at.u - snapshot.ball.u,
+        glyph.at.v - snapshot.ball.v);
+      const fade = clamp(
+        (ballDist - GLYPH_FADE_END_TILES)
+          / (GLYPH_FADE_START_TILES - GLYPH_FADE_END_TILES),
+        0, 1);
+      const opacity = 0.92 * fade;
+      (glyph.sprite.material as THREE.SpriteMaterial)
+        .opacity = opacity;
+      glyph.sprite.visible = opacity > 0.02 && ahead >= 0;
+      const projected = glyph.sprite.position.clone()
+        .project(this.camera);
+      return {
+        modifier: glyph.modifier,
+        segmentIndex: glyph.segmentIndex,
+        lane: glyph.lane,
+        xPct: (projected.x * 0.5 + 0.5) * 100,
+        yPct: (-projected.y * 0.5 + 0.5) * 100,
+        diameterPx: glyph.sprite.visible
+          ? diameter * this.height / visibleHeight : 0,
+        opacity: glyph.sprite.visible ? opacity : 0,
+      };
+    });
+
     // Backdrop follows the action; animation is calm and freezes
     // under reduced motion.
     // Parallax optic flow: backdrop follows at 97%, island
@@ -2198,7 +2328,7 @@ export class ThreeRenderer {
           .project(this.camera);
         const centrePx = (centre.x * 0.5 + 0.5) * this.width;
         const halfTextPx = Math.abs(
-          (edge.x - centre.x) * 0.5 * this.width) * 0.68;
+          (edge.x - centre.x) * 0.5 * this.width) * 0.92;
         const margin = 8;
         const overRight = centrePx + halfTextPx
           - (this.width - margin);
@@ -2239,11 +2369,11 @@ export class ThreeRenderer {
     this.smoke = this.smoke.filter((puff) => {
       puff.life += stepDt;
       puff.sprite.position.addScaledVector(puff.vel, stepDt);
-      const grow = 0.55 + puff.life * 1.1;
+      const grow = 0.34 + puff.life * 0.45;
       puff.sprite.scale.set(grow, grow * 0.7, 1);
       (puff.sprite.material as THREE.SpriteMaterial).opacity =
-        0.38 * Math.max(0, 1 - puff.life / 0.85);
-      if (puff.life > 0.85) {
+        0.24 * Math.max(0, 1 - puff.life / 0.6);
+      if (puff.life > 0.6) {
         this.scene.remove(puff.sprite);
         return false;
       }

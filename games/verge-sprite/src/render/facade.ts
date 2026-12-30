@@ -117,6 +117,11 @@ export class Renderer {
     riderXPct: number; riderYPct: number;
     bankDeg: number; rideOpacity: number;
     floaterCount: number; floaterTexts: string[];
+    glyphs: Array<{
+      modifier: string; segmentIndex: number; lane: number;
+      xPct: number; yPct: number; diameterPx: number;
+      opacity: number;
+    }>;
   } | null {
     return this.threeActive && this.three
       ? this.three.debugTurn() : null;
