@@ -56,8 +56,10 @@ export function compareTrees(root, deployDir, distDir, hashContents = true) {
 // blind spot that let b20261228-18 ship without its animals atlas
 // images. Follow every reference instead: local src/href in both
 // deployed HTML files, the og-image absolute URL under /bloom/,
-// manifest.webmanifest icons, and qr.js (loaded dynamically by
-// save/sharePostcard, so no HTML names it).
+// manifest.webmanifest icons, qr.js (loaded dynamically by
+// save/sharePostcard, so no HTML names it), and index-canvas.html
+// (the self-contained renderer-failure fallback pixiBoot redirects
+// to via location.href, likewise named in no HTML).
 const SITE_PREFIX = "https://ganeshks.com/bloom/";
 
 function referencedPath(reference) {
@@ -70,7 +72,7 @@ function referencedPath(reference) {
 }
 
 export function checkReferencedFiles(root) {
-  const referenced = new Set(["qr.js"]);
+  const referenced = new Set(["qr.js", "index-canvas.html"]);
   for (const file of ["index.html", "components.html"]) {
     if (!existsSync(join(root, file))) continue;
     const html = readFileSync(join(root, file), "utf8");

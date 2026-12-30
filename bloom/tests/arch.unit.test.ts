@@ -63,13 +63,14 @@ describe("deploy check", () => {
     expect(failures).toContain("og-image.jpg: referenced but missing");
     expect(failures).toContain("icon-v2-192.png: referenced but missing");
     expect(failures).toContain("qr.js: referenced but missing");
+    expect(failures).toContain("index-canvas.html: referenced but missing");
     expect(failures).not.toContain("small garden");
   });
   test("present referenced root files pass", () => {
     const dir = mkdtempSync(join(tmpdir(), "bloom-refs-"));
     writeFileSync(join(dir, "index.html"),
       '<link rel="icon" href="favicon.svg?v=b1">');
-    for (const file of ["favicon.svg", "qr.js"]) {
+    for (const file of ["favicon.svg", "qr.js", "index-canvas.html"]) {
       writeFileSync(join(dir, file), "x");
     }
     expect(checkReferencedFiles(dir)).toEqual([]);
