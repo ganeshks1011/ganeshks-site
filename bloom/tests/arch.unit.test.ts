@@ -3,7 +3,10 @@
 // playtest record validation. Fixtures are temp dirs; real tree is
 // audited read-only.
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync, mkdirSync, readFileSync, readdirSync, statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain .mjs gate scripts, no types
@@ -17,6 +20,7 @@ import { planBump } from "../scripts/bump-build.mjs";
 // @ts-expect-error plain .mjs gate scripts, no types
 import { validateRecord } from "../scripts/playtest-record.mjs";
 import { discoveryBands, discoveryGaps } from "../scripts/discovery-audit";
+import { ATLAS_FRAMES } from "../src/assets/atlas.generated";
 
 const root = join(import.meta.dir, "..");
 
@@ -119,5 +123,72 @@ describe("playtest record", () => {
   test("missing fields are named", () => {
     expect(validateRecord("- Build tag: x").join(" "))
       .toContain("missing field: Device");
+  });
+});
+
+describe("literal icon and sprite names", () => {
+  // iconHTML returns "" and the sprite factory falls back to "flowers"
+  // for a name with no atlas frame, so a typo'd or renamed literal
+  // degrades silently (same class as the b18 animals images).
+  // Constructed names are guarded elsewhere: animal poses in
+  // characters.unit.test.ts, plant sprites via the catalogue.
+  const NAME_PATTERNS = [
+    /iconHTML\(['"]([a-z0-9_-]+)['"]/g,
+    /\.sprite\(['"]([a-z0-9_-]+)['"]/g,
+    /spriteMaker\(['"]([a-z0-9_-]+)['"]/g,
+    /\bseal\(['"]([a-z0-9_-]+)['"]/g,
+    /\bicon:\s*['"]([a-z0-9_-]+)['"]/g,
+    /\bsprite:\s*['"]([a-z0-9_-]+)['"]/g,
+    /data-icon="([a-z0-9_-]+)"/g,
+  ];
+  // Known missing, fix rides the next deploy/tag bump (Ganesh's call):
+  // ui/sheets.ts beeRow icon renders blank, garden/render.ts ambient
+  // flowers fall back to "flowers", plants/catalog.ts values are dead
+  // (overwritten with plant_<key> for every non-special crop).
+  const KNOWN_MISSING = ["flowers_purple"];
+
+  function namesIn(text: string): string[] {
+    // Trailing-underscore captures are constructed-name fragments
+    // ('animal_' + kind + '_idle'), guarded by their constructors.
+    return NAME_PATTERNS.flatMap((pattern) =>
+      [...text.matchAll(pattern)].map((match) => match[1]))
+      .filter((name) => !name.endsWith("_"));
+  }
+  function sourceFiles(dir: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return sourceFiles(path);
+      return path.endsWith(".ts") && !path.endsWith(".generated.ts")
+        ? [path] : [];
+    });
+  }
+  function referencedNames(): string[] {
+    const files = [...sourceFiles(join(root, "src")),
+      join(root, "src/index.html")];
+    return files.flatMap((file) => namesIn(readFileSync(file, "utf8")));
+  }
+  function pixelSpriteNames(): string[] {
+    const text = readFileSync(
+      join(root, "src/characters/pixelSprites.ts"), "utf8");
+    return [...text.matchAll(/^([a-z0-9_]+):\{pal:/gm)]
+      .map((match) => match[1]);
+  }
+  function resolves(name: string): boolean {
+    return Boolean(ATLAS_FRAMES[name] || ATLAS_FRAMES["plant_" + name]
+      || pixelSpriteNames().includes(name));
+  }
+
+  test("extractor names a bogus literal", () => {
+    expect(namesIn("iconHTML('no_such_icon', 24)"))
+      .toEqual(["no_such_icon"]);
+  });
+  test("every literal icon/sprite name resolves to a frame", () => {
+    const missing = [...new Set(referencedNames())]
+      .filter((name) => !resolves(name) && !KNOWN_MISSING.includes(name));
+    expect(missing).toEqual([]);
+  });
+  test("known-missing allowlist has not rotted", () => {
+    const stillMissing = KNOWN_MISSING.filter((name) => !resolves(name));
+    expect(stillMissing).toEqual(KNOWN_MISSING);
   });
 });
