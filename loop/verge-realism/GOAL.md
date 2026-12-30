@@ -46,3 +46,10 @@ Break options (expected-value order, from round-11 review):
   soft shadows matched to one sun, subtle bloom, colour grade (+~0.3-0.5 alone).
 - D. Desktop composition: widen camera FOV / playfield instead of blurred
   letterbox bars so extra width shows water and road.
+
+## Round 12 reopened (2026-12-30, Ganesh chose break option B)
+User P0s: "there are 2 cookies" (procedural tan limbs over GLB read as a
+second bear) + "make the scooter smaller than cookie". Builder r12:
+all procedural bear overlays deleted, GLB regraded black-fur in shader,
+bear-up/scooter-down vertex deform + shrunk scooter subgroup, v20261230-42.
+Evidence loop/verge-realism/round-12/evidence/. Awaiting fresh reviewer.
