@@ -966,3 +966,95 @@ describe("literal storage keys", () => {
     }
   });
 });
+
+describe("literal hash-link prefixes", () => {
+  // A hash prefix is a string contract between the code that
+  // writes a share link and every place that reads one back:
+  // renaming one side breaks no type or build, the link just
+  // quietly opens as a plain garden (or, for a backup, never
+  // offers the restore). Current writers emit #gift=, #pollen=,
+  // #v= (visit), #b= (compressed backup) and #backup= (plain
+  // fallback). #visit= and #save= are legacy reader-only
+  // prefixes: old links must keep opening, nothing writes them.
+  // Alias pairs (visit/v, backup/b) must be handled together:
+  // a file that special-cases the legacy spelling but not the
+  // current one is dead code for every link written today.
+  // Known bug, pinned below: pwa/retention.ts swaps the page
+  // title/OG text for #gift= and legacy #visit= only, so a
+  // current #v= visit link never gets the visit title. The
+  // one-line fix rides the next deploy/tag bump.
+  const KNOWN_ALIAS_GAPS = ["src/pwa/retention.ts"];
+  const LEGACY_READERS = ["save", "visit"];
+
+  function filesUnder(dir: string, suffix: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return filesUnder(path, suffix);
+      return path.endsWith(suffix)
+        && !path.endsWith(".generated.ts") ? [path] : [];
+    });
+  }
+  function writerPrefixesIn(text: string): string[] {
+    return [...text.matchAll(
+      /(?:shareLink\(|return)\s*['"]#([A-Za-z]+)=/g)]
+      .map((match) => match[1]);
+  }
+  function readerPrefixesIn(text: string): string[] {
+    return [...text.matchAll(
+      /(?:startsWith|indexOf)\(\s*['"]#([A-Za-z]+)=/g)]
+      .map((match) => match[1]);
+  }
+  function regexPrefixesIn(text: string): string[] {
+    return [...text.matchAll(/#\(\?:([A-Za-z|]+)\)=/g)]
+      .flatMap((match) => match[1].split("|"));
+  }
+  const files = [
+    ...filesUnder(join(root, "src"), ".ts"),
+    ...filesUnder(join(root, "src"), ".html"),
+  ];
+  const byFile = files.map((file) => ({
+    name: file.slice(root.length + 1),
+    text: readFileSync(file, "utf8"),
+  }));
+  const writers = new Set(
+    byFile.flatMap(({ text }) => writerPrefixesIn(text)));
+  const readers = new Set(byFile.flatMap(({ text }) => [
+    ...readerPrefixesIn(text), ...regexPrefixesIn(text),
+  ]));
+
+  test("extractor names bogus literals", () => {
+    expect(writerPrefixesIn(
+      "ctx.shareLink('#gift='+k); return'#b='+bytes;"
+      + " ctx.shareLink(hash); // legacy #visit= link"))
+      .toEqual(["gift", "b"]);
+    expect(readerPrefixesIn(
+      "if(h.startsWith('#visitBogus='))x();"
+      + " location.hash.indexOf('#gift=')===0"))
+      .toEqual(["visitBogus", "gift"]);
+    expect(regexPrefixesIn(
+      "t.match(/#(?:b|backup|save)=[^\\s]+/);"
+      + " /#(?:v|visit)=/i.test(v)"))
+      .toEqual(["b", "backup", "save", "v", "visit"]);
+  });
+  test("every written hash prefix has a reader", () => {
+    expect([...writers].sort())
+      .toEqual(["b", "backup", "gift", "pollen", "v"]);
+    expect([...writers].filter((name) => !readers.has(name)))
+      .toEqual([]);
+  });
+  test("legacy prefixes stay reader-only", () => {
+    const readerOnly = [...readers]
+      .filter((name) => !writers.has(name));
+    expect(readerOnly.sort()).toEqual([...LEGACY_READERS].sort());
+  });
+  test("alias pairs are handled together, known gap pinned", () => {
+    const gaps = byFile
+      .filter(({ text }) => {
+        const read = new Set(readerPrefixesIn(text));
+        return (read.has("visit") && !read.has("v"))
+          || (read.has("backup") && !read.has("b"));
+      })
+      .map(({ name }) => name);
+    expect(gaps).toEqual(KNOWN_ALIAS_GAPS);
+  });
+});
