@@ -115,6 +115,8 @@ export class Renderer {
   debugTurn(): {
     turnT: number; turnPose: string; turnOpacity: number;
     riderXPct: number; riderYPct: number;
+    bankDeg: number; rideOpacity: number;
+    floaterCount: number; floaterTexts: string[];
   } | null {
     return this.threeActive && this.three
       ? this.three.debugTurn() : null;

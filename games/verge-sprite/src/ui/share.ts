@@ -1,6 +1,30 @@
 import { CANONICAL_URL } from "../config";
 import type { RunRequest } from "../core";
 import type { RunResult } from "../game";
+import riderCelebrateUrl from "../assets/rider-celebrate-rear.webp";
+
+// Idle-preloaded so the synchronous share-card render can draw
+// Cookie on the card (vs3 P2: hero on the share card) without
+// competing with first paint. If it has not loaded yet the
+// card simply omits him.
+const shareHeroImage: HTMLImageElement | null =
+  typeof Image !== "undefined" ? new Image() : null;
+if (shareHeroImage && typeof window !== "undefined") {
+  const load = (): void => {
+    shareHeroImage.src = riderCelebrateUrl;
+  };
+  const idleWindow = window as Window & {
+    requestIdleCallback?: (
+      callback: () => void,
+      options?: { timeout: number },
+    ) => void;
+  };
+  if (idleWindow.requestIdleCallback) {
+    idleWindow.requestIdleCallback(load, { timeout: 4000 });
+  } else {
+    window.setTimeout(load, 2500);
+  }
+}
 
 // Challenge links carry the exact seed, so the recipient rides
 // the identical ridge and sees a flag where the sender fell.
@@ -34,8 +58,10 @@ export function shareText(request: RunRequest, result: RunResult): string {
   const label = modeLabel(request, result);
   const metres = Math.floor(result.distanceMetres);
   if (result.finished) {
+    const stars = result.stars > 0
+      ? `, ${result.stars} stars` : "";
     return `VERGE Sprite ${label} complete: ${result.score} pts, `
-      + `${metres}m, ${result.stars} stars. `
+      + `${metres}m${stars}. `
       + `Same ridge, beat me: ${url}`;
   }
   return `VERGE Sprite ${label}: ${result.score} pts, ${metres}m, `
@@ -83,6 +109,16 @@ export function shareCardDataUrl(
       ctx.fillRect(-17, -17, 34, 34);
       ctx.restore();
     }
+    // Cookie hero, right side, grounded on the road diagonal.
+    if (shareHeroImage && shareHeroImage.complete
+      && shareHeroImage.naturalWidth > 0) {
+      const heroH = 430;
+      const heroW = heroH
+        * shareHeroImage.naturalWidth
+        / shareHeroImage.naturalHeight;
+      ctx.drawImage(shareHeroImage,
+        1200 - heroW - 36, 630 - heroH - 8, heroW, heroH);
+    }
     ctx.fillStyle = "#ffffff";
     ctx.font = "900 92px system-ui, sans-serif";
     ctx.fillText("VERGE Sprite", 56, 128);
@@ -93,8 +129,10 @@ export function shareCardDataUrl(
     ctx.font = "700 44px system-ui, sans-serif";
     const label = modeLabel(request, result);
     const metres = Math.floor(result.distanceMetres);
+    const stars = result.stars > 0
+      ? ` · ${result.stars} stars` : "";
     ctx.fillText(
-      `pts · ${label} · ${metres}m · ${result.stars} stars`,
+      `pts · ${label} · ${metres}m${stars}`,
       58, 578);
     return canvas.toDataURL("image/png");
   } catch {

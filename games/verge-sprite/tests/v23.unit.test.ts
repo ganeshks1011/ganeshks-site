@@ -14,14 +14,14 @@ describe("v23 council + Ganesh steers, v26 pace", () => {
     expect(meanGap).toBeLessThan(1.35);
     expect(10 / meanGap).toBeGreaterThan(8);
     const l100 = difficultyAt(100);
-    // vs2 softened ramp: longer L100 segments than v26.
-    expect(l100.segmentMinTiles).toBeCloseTo(2.45);
+    // vs3 softened ramp: longer L100 segments than v26.
+    expect(l100.segmentMinTiles).toBeCloseTo(2.5);
   });
   test("L1 wider, grace generous then tapers", () => {
     expect(difficultyAt(1).widthTiles).toBeCloseTo(1.55);
-    expect(edgeGraceForLevel(1)).toBeCloseTo(0.23);
-    expect(edgeGraceForLevel(20)).toBeCloseTo(0.17);
-    expect(edgeGraceForLevel(100)).toBeCloseTo(0.17);
+    expect(edgeGraceForLevel(1)).toBeCloseTo(0.26);
+    expect(edgeGraceForLevel(20)).toBeCloseTo(0.20);
+    expect(edgeGraceForLevel(100)).toBeCloseTo(0.20);
   });
   test("distance theme blue at 50m, cycles", () => {
     expect(distanceThemeIndex(0)).toBe(0);

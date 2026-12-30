@@ -37,6 +37,7 @@ export interface VergeDebug {
   forceFinish(): void;
   forceFall(): void;
   placeAtCorner(offsetTiles: number): void;
+  placeAtSegment(index: number, alongTiles?: number): void;
   coyoteRescue(): { tipped: boolean; phase: string };
   setLane(lane: number): void;
   tap(): void;
@@ -57,6 +58,8 @@ export interface VergeDebug {
   turn(): {
     turnT: number; turnPose: string; turnOpacity: number;
     riderXPct: number; riderYPct: number;
+    bankDeg: number; rideOpacity: number;
+    floaterCount: number; floaterTexts: string[];
   } | null;
   sharePreview(): {
     text: string; url: string; cardDataUrl: string | null;
@@ -107,6 +110,8 @@ export function installDebugSurface(app: VergeApp): void {
     forceFinish: () => game.devForceFinish(),
     forceFall: () => game.devForceFall(),
     placeAtCorner: (offsetTiles) => game.devPlaceAtCorner(offsetTiles),
+    placeAtSegment: (index, along) =>
+      game.devPlaceAtSegment(index, along),
     coyoteRescue: () => game.devCoyoteRescue(),
     setLane: (lane) => game.devSetLane(lane),
     tap: () => game.tap(),

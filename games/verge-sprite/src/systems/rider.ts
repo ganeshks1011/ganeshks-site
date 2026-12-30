@@ -69,11 +69,11 @@ export function leanTargetForHeading(heading: Heading): number {
 }
 
 // Skid threshold (Ganesh 2026-12-28): slow turns are clean
-// steer-and-lean; fast turns skid. vs2 base speed runs
-// 3.0 tiles/s at L1 to 3.9 at L100, so 3.6 means edge-tier
+// steer-and-lean; fast turns skid. vs3 base speed runs
+// 3.0 tiles/s at L1 to 3.72 at L100, so 3.45 means edge-tier
 // skids start around level 50 or on a tempo boost earlier:
 // predictable from speed, never random.
-export const SKID_SPEED_TILES_PER_SECOND = 3.6;
+export const SKID_SPEED_TILES_PER_SECOND = 3.45;
 
 // Council mastery fix: skid is the edge-tier reward/risk
 // signal, not the default at speed. Clean/perfect turns at

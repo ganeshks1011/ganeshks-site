@@ -283,8 +283,10 @@ export class CanvasRenderer {
     if (!this.reducedMotion) {
       const peak = 0.035 * this.scale;
       this.bank = { x: oldDir.x * peak, y: oldDir.y * peak };
+      // vs3: kick hard enough that the fallback bank reads at
+      // 390px, matching the 3D turn-sprite bank.
       this.lean = kickSpring(
-        this.lean, leanTargetForHeading(headingAfter) * 6);
+        this.lean, leanTargetForHeading(headingAfter) * 16);
       this.suspension = kickSpring(this.suspension, 2.6);
       this.squash = kickSpring(this.squash, 1.4);
       const newDir = this.headingScreenDir(headingAfter);
@@ -546,7 +548,8 @@ export class CanvasRenderer {
     // hidden behind the bear on the death screen (reviewer P0).
     this.drawFallFlag(ctx, snapshot);
     this.drawParticles(ctx, stepDt);
-    this.drawFloaters(ctx, stepDt);
+    // Floaters age on real time even while paused (vs3).
+    this.drawFloaters(ctx, Math.min(dt, 0.05));
     this.drawLanternDark(ctx, snapshot);
   }
 
@@ -1120,7 +1123,7 @@ export class CanvasRenderer {
         this.scale * 0.04, 0, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(20,14,8,0.28)";
       ctx.fill();
-      const radius = this.scale * (star.corner ? 0.21 : 0.16)
+      const radius = this.scale * (star.corner ? 0.17 : 0.13)
         * gemScale;
       ctx.save();
       ctx.translate(p.x, p.y - lift + bob);
@@ -1550,7 +1553,7 @@ export class CanvasRenderer {
             + this.suspension.value * 3
           : 0;
     const leanAngle = this.reducedMotion ? 0
-      : clamp(this.lean.value, -0.3, 0.3);
+      : clamp(this.lean.value, -0.55, 0.55);
     const squashScale = this.reducedMotion ? 1
       : 1 + clamp(this.squash.value, -0.5, 0.5) * 0.03;
     const mirror = snapshot.heading === "v" ? -1 : 1;
@@ -1652,10 +1655,17 @@ export class CanvasRenderer {
       const p = this.project(floater.at);
       ctx.font = `800 ${Math.round(17 * floater.scale)}px `
         + "system-ui, sans-serif";
+      // Clamp inside the frame with an 8px margin (vs3).
+      const halfText = ctx.measureText(floater.text).width / 2;
+      const x = clamp(p.x, halfText + 8,
+        Math.max(halfText + 8, this.width - halfText - 8));
       ctx.globalAlpha = Math.min(1, 1.6 - floater.life / 0.95);
       ctx.fillStyle = floater.color;
-      ctx.fillText(
-        floater.text, p.x, p.y - this.scale * 0.55 - floater.life * 38);
+      ctx.strokeStyle = "rgba(255,251,242,0.92)";
+      ctx.lineWidth = 4;
+      const y = p.y - this.scale * 0.55 - floater.life * 38;
+      ctx.strokeText(floater.text, x, y);
+      ctx.fillText(floater.text, x, y);
       ctx.globalAlpha = 1;
       return true;
     });

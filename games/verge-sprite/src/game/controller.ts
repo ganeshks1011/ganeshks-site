@@ -687,9 +687,9 @@ export class GameController {
   // flaky headless, where one slow frame (dt capped at 50ms)
   // can eat the whole 52ms window before a poll observes it.
   devCoyoteRescue(): { tipped: boolean; phase: Phase } {
-    // Past half-width + early grace (0.775 + 0.23) so the tip
+    // Past half-width + early grace (0.775 + 0.26) so the tip
     // starts, inside rescue grace + 0.04 so the tap saves.
-    this.devPlaceAtCorner(1.02);
+    this.devPlaceAtCorner(1.06);
     const stepSeconds = 1 / 240;
     for (let step = 0; step < 480; step += 1) {
       this.update(stepSeconds);
@@ -710,6 +710,20 @@ export class GameController {
 
   devAddStarPoints(points: number): void {
     this.starPoints += points;
+  }
+
+  // Deterministic modifier scene for evidence: stand at the
+  // start of segment `index` so its tell (lantern dark, wind
+  // streaks, glyph) is in frame before arrival.
+  devPlaceAtSegment(index: number, alongTiles = 0.4): void {
+    if (this.phase === "ready") this.start();
+    const segment = this.track.segments[
+      Math.max(0, Math.min(
+        index, this.track.segments.length - 1))]!;
+    this.ball = segmentPoint(segment, alongTiles, 0);
+    this.heading = segment.heading;
+    this.segmentIndex = segment.index;
+    this.phase = "playing";
   }
 
   devSetLane(lane: number): void {

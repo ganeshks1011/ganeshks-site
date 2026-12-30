@@ -1,8 +1,11 @@
-// VERGE Sprite screenshots for the reviewer loop, round 02:
-// ready/playing both headings, lean + skid 3-frame turn arcs
-// on both headings (dev freezeTurnArc, real cross-fade state),
-// perfect/graze labels, paused, falling, game over, complete,
-// share card + challenge landing, level 37/85/100, desktop.
+// VERGE Sprite screenshots for the reviewer loop, round 03:
+// ready/playing, LIVE-MOTION turn sequence with timestamps +
+// in-page rAF sampler (cross-fade timing proof, not frozen),
+// lean + skid 3-frame turn arcs on both headings (dev
+// freezeTurnArc), perfect/graze with nonzero score, paused
+// (floater dedupe recapture), falling, game over, complete,
+// share card + challenge landing, level 37/85/100 plus
+// lantern/wind modifier tells, desktop.
 // Usage: node tests/screenshots.cjs <outDir> <prefix>
 let chromium;
 try { ({ chromium } = require("playwright")); }
@@ -10,7 +13,7 @@ catch { ({ chromium } = require("/home/hatch/workspace/.screenshot-tool/node_mod
 const http = require("http"), fs = require("fs"), path = require("path");
 const repoRoot = path.join(__dirname, "..", "..", "..");
 const outDir = process.argv[2] || "/tmp/verge-sprite-shots";
-const prefix = process.argv[3] || "vs2";
+const prefix = process.argv[3] || "vs3";
 fs.mkdirSync(outDir, { recursive: true });
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
@@ -29,7 +32,7 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
-    deviceScaleFactor: 2,
+    deviceScaleFactor: 1, // vs3: dsf2 SwiftShader shots took >10s each; 390x844 CSS px is the judged size
   });
   const page = await ctx.newPage();
   page.setDefaultTimeout(90000);
@@ -81,7 +84,9 @@ const server = http.createServer((req, res) => {
     await page.waitForTimeout(300);
     await shot(`${prefix}-${name}-3-390.png`);
     await page.evaluate(() => window.__vergeSprite.resumeTurnArc());
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(900);
+    // Hero clear of the corner: skid arc mark revealed.
+    await shot(`${prefix}-${name}-after-390.png`);
   };
 
   await gotoReady();
@@ -91,44 +96,96 @@ const server = http.createServer((req, res) => {
   await logState("playing-u");
   await shot(`${prefix}-playing-390.png`);
 
-  // Lean arc to heading v, then lean arc back to heading u.
-  await turnArc("lean-v", -0.02);
+  // LIVE-MOTION turn evidence (round-03 P0): no freeze. Place
+  // at the corner, install an rAF sampler recording turn-arc
+  // state every frame, tap for real, and screenshot the live
+  // cross-fade at logged wall-clock timestamps.
+  await page.evaluate(() => {
+    window.__vergeSprite.placeAtCorner(-0.02);
+    window.__motionSamples = [];
+    const t0 = performance.now();
+    const sample = () => {
+      const turn = window.__vergeSprite.turn();
+      const snap = window.__vergeSprite.snapshot();
+      window.__motionSamples.push({
+        tMs: Math.round(performance.now() - t0),
+        heading: snap.heading, score: snap.score,
+        turnT: turn && +turn.turnT.toFixed(3),
+        bankDeg: turn && +turn.bankDeg.toFixed(1),
+        turnOpacity: turn && +turn.turnOpacity.toFixed(2),
+        rideOpacity: turn && +turn.rideOpacity.toFixed(2),
+      });
+      if (performance.now() - t0 < 900) {
+        requestAnimationFrame(sample);
+      }
+    };
+    requestAnimationFrame(sample);
+  });
+  await page.evaluate(() => window.__vergeSprite.tap());
+  await page.waitForTimeout(1100);
+  const motionSamples = await page.evaluate(
+    () => window.__motionSamples);
+  console.log("motion-samples", JSON.stringify(motionSamples));
+  await shot(`${prefix}-motion-after-390.png`);
+  await logState("after-motion");
+
+  // Motion turn landed on heading v, so the first frozen arc
+  // turns to u, the second back to v.
+  await turnArc("lean-u", -0.02);
   await page.waitForTimeout(500);
   await shot(`${prefix}-playing-turned-390.png`);
-  await turnArc("lean-u", -0.02);
+  await turnArc("lean-v", -0.02);
 
-  // Skid arcs at L85: edge-tier turn at speed >= 3.6.
-  await gotoReady("?dev=1&l=85&s=level-85");
+  // Skid arcs at L100: edge-tier turn at speed >= 3.45.
+  // Place+tap+freeze atomically before the first corner, so
+  // slow headless frames cannot fall first (round-03 fix).
+  await gotoReady("?dev=1&l=100&s=level-100");
   await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
   await page.waitForFunction(
-    () => window.__vergeSprite.snapshot().speed >= 3.65,
-    null, { timeout: 30000 }).catch(() => undefined);
+    () => window.__vergeSprite.snapshot().speed >= 3.5,
+    null, { timeout: 60000 }).catch(() => undefined);
   await turnArc("skid-v", 0.45);
   await turnArc("skid-u", 0.45);
 
   // Perfect label at the rider.
   await gotoReady();
   await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
-  await page.waitForTimeout(250);
+  // Ride long enough that the score pill is nonzero when the
+  // Perfect label lands (round-02 P1: label at score 0).
+  await page.waitForFunction(
+    () => window.__vergeSprite.snapshot().score >= 2,
+    null, { timeout: 90000 }).catch(() => undefined);
+  console.log("perfect-score-before", JSON.stringify(
+    await page.evaluate(
+      () => window.__vergeSprite.snapshot().score)));
   await page.evaluate(() => {
     window.__vergeSprite.placeAtCorner(-0.02);
     window.__vergeSprite.tap();
   });
   await page.waitForTimeout(160);
+  await logState("perfect");
   await shot(`${prefix}-perfect-390.png`);
+  await page.waitForTimeout(1200);
+  console.log("perfect-score-after", JSON.stringify(
+    await page.evaluate(
+      () => window.__vergeSprite.snapshot().score)));
 
   // Graze label riding the edge band.
   await gotoReady();
   await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
-  await page.waitForTimeout(200);
+  await page.waitForFunction(
+    () => window.__vergeSprite.snapshot().score >= 2,
+    null, { timeout: 90000 }).catch(() => undefined);
   await page.evaluate(() => window.__vergeSprite.setLane(0.7));
   await page.waitForTimeout(350);
+  await logState("graze");
   await shot(`${prefix}-graze-390.png`);
 
   await page.keyboard.press("KeyP");
   await page.waitForFunction(
     () => window.__vergeSprite.snapshot().phase === "paused");
   await page.waitForTimeout(300);
+  await logState("paused");
   await shot(`${prefix}-paused-390.png`);
   await page.tap("#resumeButton", { force: true });
   await page.waitForTimeout(250);
@@ -201,6 +258,27 @@ const server = http.createServer((req, res) => {
     await page.waitForTimeout(900);
     await shot(`${prefix}-level${level}-playing-390.png`);
   }
+
+  // Modifier tells at L100 (round-02 P1): lantern segment 8,
+  // wind segment 10 on the level-100 seed. Shots approaching
+  // and inside each, glyph + marks visible before they bite.
+  await gotoReady("?dev=1&l=100&s=level-100");
+  await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.__vergeSprite.placeAtSegment(7, 0.4));
+  await page.waitForTimeout(250);
+  await shot(`${prefix}-lantern-ahead-390.png`);
+  await page.evaluate(() => window.__vergeSprite.placeAtSegment(8, 0.4));
+  await page.waitForTimeout(650);
+  await logState("lantern-inside");
+  await shot(`${prefix}-lantern-inside-390.png`);
+  await page.evaluate(() => window.__vergeSprite.placeAtSegment(9, 0.4));
+  await page.waitForTimeout(250);
+  await shot(`${prefix}-wind-ahead-390.png`);
+  await page.evaluate(() => window.__vergeSprite.placeAtSegment(10, 0.4));
+  await page.waitForTimeout(350);
+  await logState("wind-inside");
+  await shot(`${prefix}-wind-inside-390.png`);
 
   const desktop = await browser.newContext({
     viewport: { width: 1280, height: 800 },

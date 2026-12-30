@@ -41,4 +41,5 @@ loop, "Fork code".
 | Round | Score | P0 | P1 | Summary | Commit |
 |---|---|---|---|---|---|
 | 01 | 6.5 | 3 | 7 | Fork from VERGE v35, sprite hero live; ITERATE: end poses invisible, skid evidence invalid, difficulty wall (bot sigma70 L50/L100 100% death) | a0a7ede |
-| 02 | pending | - | - | Builder fixes: fall settle + end framing, celebrate/sad always shown, lean/skid turn-arc evidence both headings, ramp softened in config (bot sigma70 L10 35.7% / L50 86.3% / L100 98.3%), perfect/graze labels, 700ms restart guard, gems fade with distance, share/challenge evidence, desktop anchor + letterbox | pending |
+| 02 | 7.9 | 1 | 5 | End poses visible, ramp softened (sigma70 L10 35.7% / L50 86.3% / L100 98.3%); ITERATE: lean pose unreadable + skid plank, floater clip/spam, gems on corners, ramp tail/modifier tells | 06b4615 |
+| 03 | pending | - | - | Builder fixes: lean banks 36deg mid-arc both headings (skid 44deg), tapered faded skid arc, live-motion video/GIF/contact sheet + sampler, floater clamp + paused expiry recapture, centre gems (next corner gem-free), ramp tail sigma70 L50 73.3% / L100 87.7% (sigma40 L100 22.7%), lantern/wind tells + wedge inset, perfect/graze nonzero score, share hero/no zero stars, Details pill, bundle budget stated | pending |

@@ -1,7 +1,7 @@
 // All balance numbers live here. Tuning changes happen in this
 // file only; systems read these constants and stay pure.
 
-export const BUILD_TAG = "vs20261229-2";
+export const BUILD_TAG = "vs20261229-3";
 export const GAME_NAME = "VERGE Sprite";
 export const CANONICAL_URL = "https://ganeshks.com/games/verge-sprite/";
 
@@ -17,12 +17,12 @@ export const OPENING_RAMP: readonly number[] = [
 ];
 export const START_PAD_TILES = 2;
 export const BALL_RADIUS_TILES = 0.17;
-export const EDGE_GRACE_TILES = 0.17;
+export const EDGE_GRACE_TILES = 0.20;
 // vs2: grace is the late-tap margin at a corner notch (an
 // early lane makes the next late tap fall), so round-02
 // raised it 0.07 -> 0.17 (early 0.12 -> 0.23) as part of
 // the difficulty-wall fix; see DIFFICULTY_BANDS below.
-export const EDGE_GRACE_EARLY_TILES = 0.23;
+export const EDGE_GRACE_EARLY_TILES = 0.26;
 export const EDGE_GRACE_TAPER_END_LEVEL = 20;
 // Input feel (v2 physics council): shorter lockout, a tap buffer
 // for taps that land just inside the lockout, and a coyote window
@@ -60,12 +60,12 @@ export const SPEED_FEEL = {
 } as const;
 
 export const MODIFIER = {
-  narrowWidthTiles: 0.8,
+  narrowWidthTiles: 0.86,
   slickDriftTiles: 0.22,
   slickDriftTauSeconds: 0.09,
   tempoFastFactor: 1.25,
   tempoSlowFactor: 0.8,
-  windPushTilesPerSecond: 0.18,
+  windPushTilesPerSecond: 0.14,
   slidingAmplitudeTiles: 0.25,
   slidingPeriodSeconds: 2,
   portalRingLaneTiles: 0.34,
@@ -104,13 +104,19 @@ export interface DifficultyBand {
 // Bot sigma70 after: L10 35.7%, L50 86.3%, L100 98.3%,
 // median L100 survival 16.0s; sigma40 L100 still 40%.
 // Full table in loop round-02 PROOF.md.
+// vs3 (round 03, reviewer P1 ramp tail): L50+ bands softened
+// again (L100 speed 3.9 -> 3.72, width 1.16 -> 1.22, shortest
+// gap 628ms -> 672ms), edge grace 0.17 -> 0.20 (early
+// 0.23 -> 0.26), narrow spine 0.8 -> 0.86, wind push
+// 0.18 -> 0.14. Targets: sigma70 L50 < 75%, L100 < 95%,
+// sigma40 L100 still dies often enough to be a game.
 export const DIFFICULTY_BANDS: readonly DifficultyBand[] = [
   { level: 1, speedTilesPerSecond: 3.0, widthTiles: 1.55, segmentMinTiles: 3.0, segmentMaxTiles: 4.4 },
   { level: 10, speedTilesPerSecond: 3.2, widthTiles: 1.45, segmentMinTiles: 2.85, segmentMaxTiles: 4.05 },
   { level: 25, speedTilesPerSecond: 3.4, widthTiles: 1.35, segmentMinTiles: 2.7, segmentMaxTiles: 3.8 },
-  { level: 50, speedTilesPerSecond: 3.55, widthTiles: 1.28, segmentMinTiles: 2.6, segmentMaxTiles: 3.55 },
-  { level: 75, speedTilesPerSecond: 3.72, widthTiles: 1.24, segmentMinTiles: 2.5, segmentMaxTiles: 3.4 },
-  { level: 100, speedTilesPerSecond: 3.9, widthTiles: 1.16, segmentMinTiles: 2.45, segmentMaxTiles: 3.15 },
+  { level: 50, speedTilesPerSecond: 3.45, widthTiles: 1.32, segmentMinTiles: 2.65, segmentMaxTiles: 3.6 },
+  { level: 75, speedTilesPerSecond: 3.58, widthTiles: 1.27, segmentMinTiles: 2.55, segmentMaxTiles: 3.45 },
+  { level: 100, speedTilesPerSecond: 3.72, widthTiles: 1.22, segmentMinTiles: 2.5, segmentMaxTiles: 3.3 },
 ];
 
 export const TURNS_AT_LEVEL_1 = 24;

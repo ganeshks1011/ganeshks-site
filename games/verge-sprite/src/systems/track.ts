@@ -158,8 +158,11 @@ function starLine(
 // Stars use a separate RNG stream keyed by seed and segment, so
 // v1 ridge shapes (lengths, modifiers) and challenge seeds are
 // unchanged; only the collectibles are new. Regular stars sit on
-// a sane reachable lane; corner stars sit at the segment apex on
-// the centreline, so the precise previous turn collects them.
+// a sane reachable lane; the 4-point star sits at the segment
+// centre on the centreline (vs3: it used to sit at the apex,
+// exactly on the judged corner notch, floating over water in
+// projection; the next corner is now gem-free by construction
+// and a tight centreline still collects it).
 function decorateStars(segment: Segment, seed: string): void {
   const half = segment.width / 2;
   const rng = createRng(`stars:${seed}:${segment.index}`);
@@ -190,7 +193,9 @@ function decorateStars(segment: Segment, seed: string): void {
     && segment.modifier !== "fork" && segment.modifier !== "portal"
     && rng() < 0.45) {
     stars.push(star(
-      segment.index, segment.length - 0.06, 0, 4, true));
+      segment.index,
+      Math.min(segment.length * 0.55, segment.length - 1.0),
+      0, 4, true));
   }
   segment.sparks = stars;
 }

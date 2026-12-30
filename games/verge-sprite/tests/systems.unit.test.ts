@@ -29,12 +29,12 @@ describe("rng", () => {
 });
 
 describe("levels", () => {
-  test("speed and width hit the vs2 softened endpoints", () => {
+  test("speed and width hit the vs3 softened endpoints", () => {
     // Round-02 difficulty-wall fix, config only.
     expect(difficultyAt(1).speedTilesPerSecond).toBeCloseTo(3.0);
-    expect(difficultyAt(100).speedTilesPerSecond).toBeCloseTo(3.9);
+    expect(difficultyAt(100).speedTilesPerSecond).toBeCloseTo(3.72);
     expect(difficultyAt(1).widthTiles).toBeCloseTo(1.55);
-    expect(difficultyAt(100).widthTiles).toBeCloseTo(1.16);
+    expect(difficultyAt(100).widthTiles).toBeCloseTo(1.22);
   });
 
   test("difficulty rises monotonically", () => {
@@ -49,7 +49,7 @@ describe("levels", () => {
   });
 
   test("level 100 stays fair: shortest turn interval at least 370ms", () => {
-    // vs2: shortest L100 gap 628ms, above the 370ms floor
+    // vs3: shortest L100 gap 672ms, above the 370ms floor
     // with real margin, still under a calm 700ms.
     expect(shortestTurnIntervalMs(100)).toBeGreaterThanOrEqual(370);
     expect(shortestTurnIntervalMs(100)).toBeLessThan(700);

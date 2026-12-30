@@ -162,7 +162,7 @@ describe("coyote window", () => {
     game.start();
     game.update(1 / 60);
     game.devPlaceAtCorner(offset);
-    // One 240Hz step: a 60Hz step at vs2 grace would carry
+    // One 240Hz step: a 60Hz step at vs3 grace would carry
     // the rescue case past grace + 0.04 before the tap.
     game.update(1 / 240);
     return game;
@@ -176,7 +176,7 @@ describe("coyote window", () => {
   });
 
   test("rescue tap inside grace plus 0.04 survives as Edge", () => {
-    const game = gamePastCorner(1.02);
+    const game = gamePastCorner(1.06);
     game.tap();
     const snapshot = game.snapshot();
     expect(snapshot.phase).toBe("playing");
@@ -227,7 +227,7 @@ describe("stars", () => {
     }
   });
 
-  test("corner stars are worth 4 at the apex centreline", () => {
+  test("centre stars are worth 4, next corner gem-free", () => {
     let found = 0;
     for (let level = 1; level <= 100; level += 7) {
       const track = createTrack("levels", level, `level-${level}`).track;
@@ -237,7 +237,12 @@ describe("stars", () => {
             found += 1;
             expect(star.value).toBe(4);
             expect(star.lane).toBe(0);
-            expect(star.along).toBeCloseTo(segment.length - 0.06);
+            // vs3: segment centre, never the judged corner.
+            expect(star.along).toBeCloseTo(
+              Math.min(segment.length * 0.55,
+                segment.length - 1.0));
+            expect(segment.length - star.along)
+              .toBeGreaterThanOrEqual(0.99);
           } else {
             expect(star.value).toBe(1);
           }

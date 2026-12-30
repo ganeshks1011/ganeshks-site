@@ -70,6 +70,15 @@ const RIDER_POSE_ASPECT: Record<RiderPose, number> = {
 // over the arc and hides the flip at peak opacity.
 const TURN_SLOW_SECONDS = 0.30;
 const TURN_SKID_SECONDS = 0.40;
+// vs3 (round 03 P0): the lean pose must actually lean. The turn
+// sprite previously rotated only profileLean*0.8 (about 9deg)
+// and missed the heading tilt, so mid-arc it stood upright
+// while the ride pose banked 23deg: frame 2 read as frame 1
+// mirrored. Now the turn sprite banks into the new heading by
+// a deterministic angle peaking mid-arc, pivoting on the
+// contact patch, clearly past the ride tilt on both headings.
+const TURN_BANK_LEAN_RADIANS = 0.66;
+const TURN_BANK_SKID_RADIANS = 0.78;
 // Heading alignment (council judge 3 P0): sprite axis must
 // match road axis (~+-35deg screen), not stand vertical while
 // road runs diagonal. Tilt spring eases between headings, so
@@ -275,6 +284,7 @@ export class ThreeRenderer {
   private endBlend = 0;
   private turnFrozen = false;
   private riderScreen = { xPct: 50, yPct: 64 };
+  private turnBankRadians = 0;
   private dustTimer = 0;
   private tilt: Spring = createSpring(-RIDER_TILT);
   private skidMarks: Array<{
@@ -894,6 +904,8 @@ export class ThreeRenderer {
   debugTurn(): {
     turnT: number; turnPose: string; turnOpacity: number;
     riderXPct: number; riderYPct: number;
+    bankDeg: number; rideOpacity: number;
+    floaterCount: number; floaterTexts: string[];
   } {
     return {
       turnT: Math.min(1, this.turnAge / this.turnDuration),
@@ -902,6 +914,10 @@ export class ThreeRenderer {
         ? this.riderTurnMat.opacity : 0,
       riderXPct: this.riderScreen.xPct,
       riderYPct: this.riderScreen.yPct,
+      bankDeg: this.turnBankRadians * 180 / Math.PI,
+      rideOpacity: this.riderMat.opacity,
+      floaterCount: this.floaters.length,
+      floaterTexts: this.floaters.map((f) => f.text),
     };
   }
 
@@ -1023,35 +1039,79 @@ export class ThreeRenderer {
     if (tier === "perfect") this.burst(at, "#f2c14e", 16);
   }
 
-  // Skid marks on the asphalt + tyre smoke at the rear wheel.
+  // Skid mark on the asphalt + tyre smoke at the rear wheel.
+  // vs3 (round 03 P0): one tapered, faded arc following the
+  // turn path (old heading into new heading through the
+  // corner), widest/darkest at the apex and feathering to
+  // nothing at both ends, instead of two straight black
+  // planks laid across the road edge.
   private addSkid(at: Vec, headingAfter: Heading): void {
-    const markMat = new THREE.MeshBasicMaterial({
-      color: 0x0c0e12, transparent: true, opacity: 0.5,
-      depthWrite: false,
-    });
-    // Marks lie on the road: long mark behind the corner along
-    // the old heading, short mark ahead along the new heading.
-    const uAfter = headingAfter === "u";
-    for (const [du, dv, rot, len] of [
-      [uAfter ? 0 : -0.55, uAfter ? -0.55 : 0,
-        uAfter ? Math.PI / 2 : 0, 1.3],
-      [uAfter ? 0.35 : 0, uAfter ? 0 : 0.35,
-        uAfter ? 0 : Math.PI / 2, 0.8],
-    ] as const) {
-      const mark = new THREE.Mesh(
-        new THREE.PlaneGeometry(len, 0.14), markMat.clone());
-      void rot;
-      mark.quaternion.setFromAxisAngle(
-        new THREE.Vector3(0, 1, 0),
-        headingYaw(du === 0 && dv !== 0
-          ? (uAfter ? "v" : "u") : headingAfter));
-      mark.rotateX(-Math.PI / 2);
-      const pos = world({ u: at.u + du, v: at.v + dv }, 0.05);
-      mark.position.set(pos.x, 0.05, pos.z);
-      mark.renderOrder = 3;
-      this.scene.add(mark);
-      this.skidMarks.push({ mesh: mark, life: 0 });
+    const oldHeading: Heading = headingAfter === "u" ? "v" : "u";
+    const back = headingVector(oldHeading);
+    const fwd = headingVector(headingAfter);
+    const centre = world(at, 0);
+    const segments = 14;
+    const positions: number[] = [];
+    const alphas: number[] = [];
+    const indices: number[] = [];
+    for (let i = 0; i <= segments; i += 1) {
+      const t = i / segments;
+      // Quadratic arc: 0.85 tiles behind the corner along the
+      // old heading, through the corner, 0.7 ahead on the new.
+      const a = (1 - t) * (1 - t);
+      const b = 2 * (1 - t) * t;
+      const c = t * t;
+      const px = centre.x
+        + a * (-back.x * 0.85) + c * (fwd.x * 0.7);
+      const pz = centre.z
+        + a * (-back.z * 0.85) + c * (fwd.z * 0.7);
+      void b;
+      // Tangent of the arc for the ribbon perpendicular.
+      const tx = -2 * (1 - t) * (-back.x * 0.85)
+        + 2 * t * (fwd.x * 0.7);
+      const tz = -2 * (1 - t) * (-back.z * 0.85)
+        + 2 * t * (fwd.z * 0.7);
+      const len = Math.hypot(tx, tz) || 1;
+      const taper = Math.sin(Math.PI * Math.min(1,
+        Math.max(0, t))) ** 0.45;
+      const halfWidth = 0.1 * taper;
+      const nx = -tz / len;
+      const nz = tx / len;
+      positions.push(
+        px + nx * halfWidth, 0.05, pz + nz * halfWidth,
+        px - nx * halfWidth, 0.05, pz - nz * halfWidth);
+      const alpha = 0.85 * taper;
+      alphas.push(alpha, alpha);
+      if (i < segments) {
+        const base = i * 2;
+        indices.push(base, base + 1, base + 2,
+          base + 1, base + 3, base + 2);
+      }
     }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position",
+      new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute("aAlpha",
+      new THREE.Float32BufferAttribute(alphas, 1));
+    geo.setIndex(indices);
+    const mark = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: "attribute float aAlpha;"
+        + "varying float vAlpha;"
+        + "void main(){ vAlpha=aAlpha;"
+        + " gl_Position=projectionMatrix*modelViewMatrix"
+        + "*vec4(position,1.0); }",
+      fragmentShader: "varying float vAlpha;"
+        + "uniform float uFade;"
+        + "void main(){ gl_FragColor="
+        + "vec4(0.05,0.055,0.07,vAlpha*uFade); }",
+      uniforms: { uFade: { value: 1 } },
+    }));
+    mark.renderOrder = 3;
+    mark.frustumCulled = false;
+    this.scene.add(mark);
+    this.skidMarks.push({ mesh: mark, life: 0 });
     if (!this.smokeTexture) {
       this.smokeTexture = canvasTexture(128, (ctx) => {
         for (const [x, y, r] of [
@@ -1290,7 +1350,7 @@ export class ThreeRenderer {
         const gemScale = gemAhead <= 1 ? 1 : gemAhead === 2
           ? 0.8 : gemAhead === 3 ? 0.6 : 0.45;
         const mesh = new THREE.Mesh(
-          new THREE.OctahedronGeometry(star.corner ? 0.2 : 0.15),
+          new THREE.OctahedronGeometry(star.corner ? 0.17 : 0.13),
           new THREE.MeshStandardMaterial({
             color: 0xffe27a, emissive: 0xcc8800,
             emissiveIntensity: 0.75, roughness: 0.18, toneMapped: false,
@@ -1300,7 +1360,7 @@ export class ThreeRenderer {
             flatShading: true,
           }));
         const at = segmentPoint(segment, star.along, star.lane);
-        mesh.position.copy(world(at, 0.38));
+        mesh.position.copy(world(at, 0.34));
         mesh.scale.set(gemScale, 1.15 * gemScale, gemScale);
         this.trackGroup.add(mesh);
         this.starMeshes.push({
@@ -1311,11 +1371,11 @@ export class ThreeRenderer {
         // Dark outline shell + white core tip: gems must not
         // camouflage against the curb (council, colour-blind).
         const outline = new THREE.Mesh(
-          new THREE.OctahedronGeometry(star.corner ? 0.2 : 0.15),
+          new THREE.OctahedronGeometry(star.corner ? 0.17 : 0.13),
           new THREE.MeshBasicMaterial({
             color: 0x2a1a05, side: THREE.BackSide,
           }));
-        outline.position.copy(world(at, 0.38));
+        outline.position.copy(world(at, 0.34));
         outline.scale.set(
           1.22 * gemScale, 1.4 * gemScale, 1.22 * gemScale);
         outline.name = "gem-outline";
@@ -1329,7 +1389,7 @@ export class ThreeRenderer {
           const ring = new THREE.Mesh(
             new THREE.TorusGeometry(0.17, 0.018, 8, 28),
             this.railMat);
-          ring.position.copy(world(at, 0.38));
+          ring.position.copy(world(at, 0.34));
           ring.rotation.x = Math.PI / 2.4;
           ring.scale.setScalar(gemScale);
           this.trackGroup.add(ring);
@@ -1341,9 +1401,10 @@ export class ThreeRenderer {
         }
       }
       if (segment.modifier && i >= snapshot.segmentIndex
-        && i <= snapshot.segmentIndex + 2) {
-        const entry = segmentPoint(
-          segment, Math.max(0.75, segment.length / 2), 0);
+        && i <= snapshot.segmentIndex + 3) {
+        // Glyph at segment entry, not centre: centre stars
+        // live at the centre now and must not hide under it.
+        const entry = segmentPoint(segment, 0.65, 0);
         const modifier = segment.modifier;
         const texture = canvasTexture(128, (ctx) => {
           ctx.beginPath();
@@ -1362,8 +1423,8 @@ export class ThreeRenderer {
         const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
           map: texture, transparent: true, depthWrite: false,
         }));
-        sprite.position.copy(world(entry, 0.72));
-        sprite.scale.set(0.52, 0.52, 1);
+        sprite.position.copy(world(entry, 0.78));
+        sprite.scale.set(0.62, 0.62, 1);
         this.trackGroup.add(sprite);
         this.glyphMeshes.push(sprite);
       }
@@ -1375,12 +1436,20 @@ export class ThreeRenderer {
     snapshot: GameSnapshot, segment: Segment,
   ): void {
     void snapshot;
-    const centre = segmentPoint(segment, segment.length / 2, 0);
+    // vs3 wedge fix: overlay rectangles used to span the full
+    // segment length and width, so their corners flapped past
+    // the mitred corner union as a wide triangular wedge over
+    // the notch (round-02 L100 shot). Inset every overlay by
+    // half the road width at both ends and keep it inside the
+    // curbs, so marks read as paint on the segment, never as
+    // geometry.
+    const insetLength = Math.max(
+      0.4, segment.length - segment.width);
     const flat = (
       width: number, length: number, color: number,
-      opacity: number, lane = 0,
+      opacity: number, lane = 0, along = segment.length / 2,
     ): void => {
-      const at = segmentPoint(segment, segment.length / 2, lane);
+      const at = segmentPoint(segment, along, lane);
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(length, width),
         new THREE.MeshBasicMaterial({
@@ -1390,23 +1459,48 @@ export class ThreeRenderer {
         new THREE.Vector3(0, 1, 0), headingYaw(segment.heading));
       mesh.rotateX(-Math.PI / 2);
       mesh.position.copy(world(at, 0.042));
+      mesh.renderOrder = 2;
       this.trackGroup.add(mesh);
     };
+    const innerWidth = segment.width * 0.92;
     switch (segment.modifier) {
       case "slick":
-        flat(segment.width, segment.length, 0xbae6fd, 0.3);
+        flat(innerWidth, insetLength, 0xbae6fd, 0.3);
         break;
-      case "lantern":
-        flat(segment.width, segment.length, 0x080612, 0.45);
+      case "lantern": {
+        // Visible tell before it bites: dark stretch with
+        // glowing amber edges (round-02 P1: plain daylight).
+        flat(innerWidth, insetLength, 0x080612, 0.62);
+        const edgeLane = segment.width / 2 - 0.07;
+        flat(0.07, insetLength, 0xf2c14e, 0.95, -edgeLane);
+        flat(0.07, insetLength, 0xf2c14e, 0.95, edgeLane);
         break;
+      }
+      case "wind": {
+        // Visible tell: pale gust streaks across the lane,
+        // offset toward the push side, so direction reads
+        // before arrival (round-02 P1: no in-play tell).
+        const push = Math.sign(segment.variant || 1);
+        for (let i = 0; i < 4; i += 1) {
+          const along = segment.length
+            * (0.22 + i * 0.19);
+          // Streaks run across the lane toward the push side:
+          // long on the lane axis, thin along the heading.
+          flat(segment.width * 0.72, 0.09, 0xeaf6fb, 0.75,
+            push * 0.08, along);
+          flat(segment.width * 0.45, 0.05, 0xeaf6fb, 0.55,
+            push * 0.22, along + 0.16);
+        }
+        break;
+      }
       case "crumbling":
-        flat(segment.width, segment.length, 0xc49a6c, 0.35);
+        flat(innerWidth, insetLength, 0xc49a6c, 0.35);
         break;
       case "tempo":
-        flat(segment.width, segment.length, 0xf0a832, 0.18);
+        flat(innerWidth, insetLength, 0xf0a832, 0.18);
         break;
       case "fork":
-        flat(0.34, segment.length, 0x140e08, 0.55);
+        flat(0.34, insetLength, 0x140e08, 0.55);
         break;
       default:
         break;
@@ -1425,7 +1519,6 @@ export class ThreeRenderer {
       ring.rotation.y = headingYaw(segment.heading);
       this.trackGroup.add(ring);
     }
-    void centre;
   }
 
   private rebuildFinish(snapshot: GameSnapshot): void {
@@ -1779,13 +1872,25 @@ export class ThreeRenderer {
       ? rideMirror
       : (snapshot.heading === "v" ? -1 : 1);
     // Deterministic lean profile through the arc, speed-scaled,
-    // on top of the gentler spring settle.
+    // on top of the gentler spring settle. vs3: bank sign is the
+    // new heading's tilt sign (u banks clockwise/negative, v
+    // counter-clockwise/positive); the old profileLean sign
+    // opposed the tilt and cancelled it mid-arc.
     const turnDir = this.turnToMirror - this.turnFromMirror;
+    const bankSign = snapshot.heading === "u" ? -1 : 1;
     const profileLean = turning
-      ? -turnDir * 0.5 * (this.turnSkid ? 0.34 : 0.24)
-        * this.turnSpeedFactor * turnBump
-        + turnDir * 0.05 * Math.max(0, 1 - turnT / 0.15)
+      ? bankSign * (this.turnSkid ? 0.4 : 0.3)
+        * turnBump
+        - bankSign * 0.05 * Math.max(0, 1 - turnT / 0.15)
       : 0;
+    // Turn-sprite bank: peaks mid-arc well past the 0.4rad ride
+    // tilt, so the lean silhouette differs at a glance.
+    const bankAngle = turning
+      ? bankSign * (this.turnSkid
+          ? TURN_BANK_SKID_RADIANS : TURN_BANK_LEAN_RADIANS)
+        * (0.85 + 0.15 * this.turnSpeedFactor) * turnBump
+      : 0;
+    this.turnBankRadians = bankAngle;
     const yawArc = turning
       ? turnDir * 0.5 * 0.34 * (turnEase - 0.5) : 0;
     this.rider.position.set(
@@ -1816,17 +1921,24 @@ export class ThreeRenderer {
         this.riderTurnMat.needsUpdate = true;
       }
       this.riderTurnMat.opacity = Math.min(1, turnBump * 1.6);
+      // Pivot on the contact patch: as the sprite banks, its
+      // centre swings toward the inside of the turn and drops
+      // slightly, wheels staying planted at the anchor.
+      const pivotH = RIDER_HEIGHT * 0.48;
       this.riderTurn.position.copy(this.rider.position);
+      this.riderTurn.position.x +=
+        -Math.sin(bankAngle) * pivotH;
+      this.riderTurn.position.y +=
+        (Math.cos(bankAngle) - 1) * pivotH;
       this.riderTurn.quaternion.copy(this.camera.quaternion);
       this.riderTurn.rotateY(yawArc);
-      this.riderTurn.rotateZ(profileLean * 0.8
-        + leanAngle * 0.5);
+      this.riderTurn.rotateZ(bankAngle + leanAngle * 0.25);
       const turnWidth = RIDER_HEIGHT
         / RIDER_POSE_ASPECT[turnPose];
       // Lean pose faces left; heading v is the left turn.
       const turnMirror = snapshot.heading === "v" ? 1 : -1;
       this.riderTurn.scale.set(
-        turnMirror * turnWidth, RIDER_HEIGHT, 1);
+        turnMirror * turnWidth * 0.94, RIDER_HEIGHT * 1.04, 1);
     }
 
     // Sprite hero (fork point): pre-rendered multi-pose Cookie
@@ -1879,8 +1991,8 @@ export class ThreeRenderer {
       if (!taken && !this.reducedMotion) {
         star.mesh.rotation.y += stepDt * 2.4;
         const at = segmentPoint(star.segment, star.along, star.lane);
-        star.mesh.position.y = 0.52
-          + Math.sin(ambientSeconds * 3.2 + star.id) * 0.05;
+        star.mesh.position.y = 0.42
+          + Math.sin(ambientSeconds * 3.2 + star.id) * 0.04;
         const starWorld = world(at, 0);
         star.mesh.position.x = starWorld.x;
         star.mesh.position.z = starWorld.z;
@@ -1888,7 +2000,7 @@ export class ThreeRenderer {
     }
     this.glyphMeshes.forEach((glyph, index) => {
       if (!this.reducedMotion) {
-        glyph.position.y = 0.72
+        glyph.position.y = 0.78
           + Math.sin(ambientSeconds * 2.6 + index) * 0.05;
       }
     });
@@ -2059,7 +2171,11 @@ export class ThreeRenderer {
       return true;
     });
     this.floaters = this.floaters.filter((floater) => {
-      floater.life += stepDt;
+      // vs3: floaters age on real time even while paused, so a
+      // paused shot can never show a frozen trail of labels
+      // (round-02 P1 paused Graze spam).
+      const lifeDt = Math.min(dt, 0.05);
+      floater.life += lifeDt;
       // Follow the rider so the label stays readable at the
       // anchor instead of drifting off the edge behind.
       const follow = 1 - Math.exp(-stepDt / 0.12);
@@ -2067,7 +2183,36 @@ export class ThreeRenderer {
         (ballWorld.x - floater.sprite.position.x) * follow;
       floater.sprite.position.z +=
         (ballWorld.z - floater.sprite.position.z) * follow;
-      floater.sprite.position.y += stepDt * 0.9;
+      floater.sprite.position.y += lifeDt * 0.9;
+      // Clamp inside the frame (round-02 P1: "Perfec" clipped
+      // at the right edge in normal play). Project the sprite,
+      // estimate the text half-width on screen, and shift in
+      // world x (screen right under the anchored camera) by
+      // however much it overhangs, with an 8px margin.
+      if (this.width > 0) {
+        const centre = floater.sprite.position.clone()
+          .project(this.camera);
+        const edge = floater.sprite.position.clone()
+          .add(new THREE.Vector3(
+            floater.sprite.scale.x / 2, 0, 0))
+          .project(this.camera);
+        const centrePx = (centre.x * 0.5 + 0.5) * this.width;
+        const halfTextPx = Math.abs(
+          (edge.x - centre.x) * 0.5 * this.width) * 0.68;
+        const margin = 8;
+        const overRight = centrePx + halfTextPx
+          - (this.width - margin);
+        const overLeft = margin - (centrePx - halfTextPx);
+        const pxPerWorld = halfTextPx > 0
+          ? (Math.abs((edge.x - centre.x) * 0.5 * this.width))
+            / (floater.sprite.scale.x / 2)
+          : 0;
+        if (pxPerWorld > 0 && overRight > 0) {
+          floater.sprite.position.x -= overRight / pxPerWorld;
+        } else if (pxPerWorld > 0 && overLeft > 0) {
+          floater.sprite.position.x += overLeft / pxPerWorld;
+        }
+      }
       (floater.sprite.material as THREE.SpriteMaterial).opacity =
         Math.min(1, Math.max(0, 1.7 - floater.life / 0.95));
       if (floater.life > 0.95) {
@@ -2079,8 +2224,11 @@ export class ThreeRenderer {
 
     this.skidMarks = this.skidMarks.filter((mark) => {
       mark.life += stepDt;
-      (mark.mesh.material as THREE.MeshBasicMaterial).opacity =
-        0.72 * Math.max(0, 1 - mark.life / 2.6);
+      const mat = mark.mesh.material as THREE.ShaderMaterial;
+      if (mat.uniforms?.uFade) {
+        mat.uniforms.uFade.value =
+          Math.max(0, 1 - mark.life / 2.6);
+      }
       if (mark.life > 2.6) {
         this.scene.remove(mark.mesh);
         mark.mesh.geometry.dispose();
