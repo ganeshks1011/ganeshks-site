@@ -699,7 +699,7 @@ export class ThreeRenderer {
       map: oceanTex, color: 0xffffff, fog: false,
       toneMapped: false,
     });
-    oceanMat.customProgramCacheKey = () => "verge-r15-ocean";
+    oceanMat.customProgramCacheKey = () => "verge-r16-ocean";
     oceanMat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>",
@@ -713,15 +713,30 @@ export class ThreeRenderer {
           varying vec3 vOceanPos;
           uniform float uOceanTime;
           float oceanHash(vec2 p) {
-            return fract(sin(dot(p, vec2(127.1, 311.7)))
-              * 43758.5453);
+            // Sin-free hash (r16 perf): fullscreen water on
+            // SwiftShader/iPhone pays per hash; same noise
+            // read, far cheaper than sin(dot()).
+            p = fract(p * vec2(123.34, 456.21));
+            p += dot(p, p + 45.32);
+            return fract(p.x * p.y);
           }
           float oceanNoise(vec2 p) {
             vec2 i = floor(p); vec2 f = fract(p);
-            vec2 u = f * f * (3.0 - 2.0 * f);
+            // Quintic interpolation (r16): cubic value noise
+            // left derivative seams that projected as diamond
+            // facets across large water areas.
+            vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
             return mix(mix(oceanHash(i), oceanHash(i + vec2(1, 0)), u.x),
               mix(oceanHash(i + vec2(0, 1)),
                 oceanHash(i + vec2(1, 1)), u.x), u.y);
+          }
+          // r16 fbm: single-octave value noise projected as
+          // diamond cells; rotated octaves break the grid.
+          float oceanFbm(vec2 p) {
+            float v = oceanNoise(p) * 0.65;
+            v += oceanNoise(mat2(0.8, -0.6, 0.6, 0.8)
+              * p * 2.13 + 19.0) * 0.35;
+            return v;
           }`)
         .replace("#include <map_fragment>", `#include <map_fragment>
           {
@@ -729,11 +744,12 @@ export class ThreeRenderer {
             // Large soft swell: two low-frequency noise fields
             // drifting against each other. Wavelengths are
             // metres, not centimetres: no speckle, no tile.
-            float swell = oceanNoise(wp * 0.07
-                + vec2(uOceanTime * 0.014, uOceanTime * 0.006))
-              * 0.62
-              + oceanNoise(wp * 0.16
-                - vec2(uOceanTime * 0.01, 0.0) + 7.0) * 0.38;
+            // Swell octaves rotated off the world axes so
+            // noise cells never align into a diamond grid.
+            vec2 sw1 = mat2(0.866, -0.5, 0.5, 0.866) * wp;
+            float swell = oceanFbm(sw1 * 0.085
+              + vec2(uOceanTime * 0.014,
+                uOceanTime * 0.006));
             // Directional wave trains, r15 de-banded (P1
             // horizontal streak bands repeat): domain warp
             // by two slow fields + wavelength varies with
@@ -742,48 +758,78 @@ export class ThreeRenderer {
             vec2 warp = vec2(
               oceanNoise(wp * 0.045 + 3.0),
               oceanNoise(wp * 0.045 + 17.0)) - 0.5;
-            float waveFreq = 0.78 + swell * 0.55;
-            float wave = oceanNoise(vec2(
-                (wp.x + warp.x * 7.0) * 0.18,
-                (wp.y + warp.y * 5.0) * waveFreq
-                  + uOceanTime * 0.05) + swell * 1.6);
-            float chop = oceanNoise(vec2(wp.x * 0.7,
-                wp.y * 2.6 - uOceanTime * 0.08) + 13.0);
-            // Cross-chop at an angle to the wave trains so
-            // crests break into facets, not painted stripes.
-            float cross = oceanNoise(vec2(
-                (wp.x + wp.y) * 0.55 - uOceanTime * 0.05,
-                (wp.y - wp.x) * 1.7) + 29.0);
-            vec3 deep = vec3(0.004, 0.095, 0.145);
-            vec3 mid = vec3(0.008, 0.215, 0.285);
-            vec3 crest = vec3(0.045, 0.35, 0.4);
+            // r16 distance de-banding (P1 horizontal bands +
+            // diamond facets in large-water frames): detail
+            // fields fade with camera distance before
+            // perspective compresses them into rows, wave
+            // direction rotates slowly across the field, and
+            // the train is far less anisotropic (0.18 x-scale
+            // was painting long horizontal streaks).
+            float camDistW = distance(cameraPosition,
+              vOceanPos);
+            float detailFade = smoothstep(52.0, 16.0,
+              camDistW);
+            float turn = (warp.x + warp.y) * 1.15;
+            float ct = cos(turn), st = sin(turn);
+            vec2 rp = mat2(ct, -st, st, ct)
+              * (wp + warp * 6.0);
+            float waveFreq = 0.62 + swell * 0.42;
+            float waveRaw = oceanFbm(vec2(
+                rp.x * 0.42,
+                rp.y * waveFreq + uOceanTime * 0.05)
+              + swell * 1.6);
+            float wave = mix(0.5, waveRaw,
+              0.35 + detailFade * 0.65);
+            float chop = 0.5;
+            if (detailFade > 0.02) {
+              chop = mix(0.5, oceanNoise(vec2(wp.x * 0.7,
+                wp.y * 2.6 - uOceanTime * 0.08) + 13.0),
+                detailFade);
+            }
+            // Cross-chop rotated ~25deg (not the 45deg grid
+            // that tiled as diamonds), distance-faded.
+            float cross = 0.5;
+            if (detailFade > 0.02) {
+              vec2 cp = mat2(0.906, -0.423, 0.423, 0.906) * wp;
+              cross = mix(0.5, oceanNoise(vec2(
+                cp.x * 0.5 - uOceanTime * 0.05,
+                cp.y * 1.35) + 29.0), detailFade);
+            }
+            vec3 deep = vec3(0.008, 0.155, 0.205);
+            vec3 mid = vec3(0.01, 0.215, 0.275);
+            vec3 crest = vec3(0.035, 0.3, 0.35);
             vec3 water = mix(deep, mid,
-              smoothstep(0.25, 0.75, swell) * 0.88
-              + smoothstep(0.4, 0.85, wave) * 0.12);
+              0.34 + smoothstep(0.28, 0.72, swell) * 0.3
+              + smoothstep(0.4, 0.85, wave) * 0.1);
             // r14 soften (P1 faceted diamonds): crest/trough
             // contrast cut so swell reads as water surface,
             // not low-poly facets filling the fall frame.
             water = mix(water, crest,
-              smoothstep(0.62, 0.92, wave) * 0.13
-              + smoothstep(0.74, 0.98, chop) * 0.05
-              + smoothstep(0.68, 0.95, cross) * 0.06);
-            water *= 0.97 + smoothstep(0.2, 0.65, wave) * 0.06;
+              smoothstep(0.62, 0.92, wave) * 0.1
+              + smoothstep(0.74, 0.98, chop) * 0.04
+              + smoothstep(0.68, 0.95, cross) * 0.035);
+            water *= 0.985
+              + smoothstep(0.2, 0.65, wave) * 0.03;
             // Near-field ripple facets (r11 P1 flat backdrop):
             // two fine crossing fields modulate value like a
             // normal detail pass, strongest near the camera.
-            float ripple = oceanNoise(vec2(wp.x * 2.6,
-                wp.y * 5.2 - uOceanTime * 0.22) + cross * 2.0);
-            float ripple2 = oceanNoise(vec2(
-                (wp.x - wp.y) * 3.4 + uOceanTime * 0.16,
-                (wp.x + wp.y) * 1.9) + 41.0);
             float nearFade = smoothstep(38.0, 10.0,
               distance(cameraPosition, vOceanPos));
-            water *= 1.0 + ((ripple - 0.5) * 0.07
-              + (ripple2 - 0.5) * 0.045) * (0.3 + nearFade);
+            if (nearFade > 0.02) {
+              float ripple = oceanNoise(vec2(wp.x * 2.6,
+                  wp.y * 5.2 - uOceanTime * 0.22)
+                + cross * 2.0);
+              float ripple2 = oceanNoise(vec2(
+                  (wp.x - wp.y) * 3.4 + uOceanTime * 0.16,
+                  (wp.x + wp.y) * 1.9) + 41.0);
+              water *= 1.0 + ((ripple - 0.5) * 0.07
+                + (ripple2 - 0.5) * 0.045)
+                * (0.08 + nearFade * 0.92);
+            }
             // Sparse foam flecks only on the highest chop
             // crests near-field: lapping texture, no confetti.
             float foamFleck = smoothstep(0.92, 0.99,
-              chop * 0.55 + ripple * 0.45) * nearFade;
+              chop * 0.55 + wave * 0.45) * nearFade;
             water = mix(water, vec3(0.75, 0.88, 0.88),
               foamFleck * 0.07);
             // Broad soft sun path toward the sun azimuth
@@ -794,11 +840,14 @@ export class ThreeRenderer {
             water += vec3(0.11, 0.09, 0.05) * sheen;
             // Sun glint: small warm facets inside the sheen
             // path only, drifting with the chop field.
-            float glint = smoothstep(0.93, 0.995,
-              oceanNoise(vec2(wp.x * 3.1,
-                wp.y * 7.5 - uOceanTime * 0.35) + cross * 2.2));
-            water += vec3(0.16, 0.13, 0.07) * glint
-              * (0.25 + sunBand * 0.75);
+            if (sunBand > 0.02) {
+              float glint = smoothstep(0.93, 0.995,
+                oceanNoise(vec2(wp.x * 3.1,
+                  wp.y * 7.5 - uOceanTime * 0.35)
+                  + cross * 2.2));
+              water += vec3(0.16, 0.13, 0.07) * glint
+                * (0.25 + sunBand * 0.75);
+            }
             // Photo map survives only as 12% large-scale tone
             // so the surface is not airbrushed flat.
             water = mix(water, diffuseColor.rgb
@@ -1780,11 +1829,15 @@ export class ThreeRenderer {
         }
         void main(){
           vec2 wp = vPos.xz;
-          float breakup = 0.58 + 0.42
-            * noise(wp * vec2(2.3, 4.6)
+          // r16 reflection smear (P1 no bridge reflection):
+          // breakup stretched along x so the darkening
+          // streaks away from the deck like a reflection,
+          // profile broader and softer at both edges.
+          float breakup = 0.32 + 0.68
+            * noise(wp * vec2(7.0, 2.2)
               + vec2(0.0, uTime * 0.06));
-          float profile = smoothstep(0.0, 0.3, vEdge)
-            * pow(1.0 - vEdge, 1.85);
+          float profile = smoothstep(0.0, 0.22, vEdge)
+            * pow(1.0 - vEdge, 1.3);
           float dark = profile * uDark * breakup;
           // Foam flecks hugging the waterline, lapping.
           float lap = noise(wp * vec2(3.4, 6.5)
@@ -1864,9 +1917,9 @@ export class ThreeRenderer {
     // bridge casts a soft shadow/reflection on the water
     // matching the hero's asphalt shadow direction.
     this.trackGroup.add(this.buildWaterlineSkirt(outline,
-      chainA, chainB, { x: 0, z: 0 }, 0.7, 0.22, 0.18));
+      chainA, chainB, { x: 0, z: 0 }, 0.8, 0.26, 0.18));
     const shadowSkirt = this.buildWaterlineSkirt(outline,
-      chainA, chainB, WATER_SHADOW_OFFSET, 0.95, 0.18, 0);
+      chainA, chainB, WATER_SHADOW_OFFSET, 1.0, 0.17, 0);
     shadowSkirt.renderOrder = 1;
     this.trackGroup.add(shadowSkirt);
 

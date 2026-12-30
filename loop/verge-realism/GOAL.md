@@ -93,3 +93,20 @@ fainter piling streaks. Graphics checklist updated in
 round-15/evidence/PROOF.md. v20261230-45.
 Evidence loop/verge-realism/round-15/evidence/.
 Awaiting fresh reviewer.
+
+## Round 15 review + Round 16 (2026-12-30, builder)
+Round 15 scored 8.4 ITERATE, no P0 (round-15/REVIEW.md):
+seat silver-bronze disc, front scarf bow lumps/belly
+fragmented, chrome blue lollipops + engine filigree +
+clearcoat streak invisible, distance water bands/diamond
+facets/no reflection smear, plush velvet not pile at
+390px. Builder r16: seat env lift killed (near-black
+gloss, dark stitch), knot low on one belly edge + single
+tail over continuous oval, neutral grey chrome/mirrors,
+engine flattened solid dark, centreline clearcoat streak
++ spine ridges, distance-faded fbm water + skirt
+reflection smear, coarser longer pile crests + stronger
+silhouette fuzz. Graphics checklist updated in
+round-16/evidence/PROOF.md. v20261230-46.
+Evidence loop/verge-realism/round-16/evidence/.
+Awaiting fresh reviewer.
