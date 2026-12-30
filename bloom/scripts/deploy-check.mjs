@@ -93,6 +93,27 @@ export function checkDeploy(root) {
   if (sheets.preload !== 2 || sheets.gameplay !== 4) {
     failures.push(`assets/manifest.json: sheets ${JSON.stringify(sheets)}`);
   }
+  // Every sheet JSON in the manifest must exist at the deploy root
+  // and the atlas image its meta.image names must sit beside it.
+  // b20261228-18 deleted all six animals atlas images while keeping
+  // their sheet JSONs: the gallery hard-failed and the game silently
+  // degraded, and no gate noticed because none followed meta.image.
+  for (const bundle of manifest.bundles) {
+    for (const asset of bundle.assets) {
+      for (const src of asset.src) {
+        const sheetPath = join(root, "assets", src);
+        if (!existsSync(sheetPath)) {
+          failures.push(`assets/${src}: sheet missing at deploy root`);
+          continue;
+        }
+        const image = JSON.parse(readFileSync(sheetPath, "utf8"))
+          .meta?.image;
+        if (!image || !existsSync(join(dirname(sheetPath), image))) {
+          failures.push(`assets/${src}: atlas image ${image} missing`);
+        }
+      }
+    }
+  }
   return failures;
 }
 

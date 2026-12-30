@@ -559,7 +559,10 @@ function check(module, name, pass, detail = "") {
     open: document.getElementById("menuSheet").classList.contains("open"),
     inert: document.getElementById("bottom").inert,
     focusInside: document.getElementById("menuSheet")
-      .contains(document.activeElement) }));
+      .contains(document.activeElement),
+    focus: document.activeElement &&
+      (document.activeElement.id ||
+        String(document.activeElement.className)) }));
   check("ui", "sheet traps Tab with inert background",
     sheetTrap.open && sheetTrap.inert && sheetTrap.focusInside,
     JSON.stringify(sheetTrap));
@@ -807,6 +810,10 @@ function check(module, name, pass, detail = "") {
     const hintEl = document.getElementById("hint");
     hintEl.textContent = "Tap thirsty crop \u00b7 1"; hintEl.style.opacity = 1;
     B.state.cells.forEach(c => { if (c.crop) c.watered = true; });
+    // Hint is mode-aware: "All watered" only shows in water mode.
+    // Earlier checks leave the boy in harvest mode, so set it here
+    // instead of depending on check order.
+    B.setBoyMode("water", true);
     B.drawNow();
     out.thirstyHint = hintEl.textContent;
     out.waterBadge = document.querySelector(".modeBtn[data-mode='water'] .badge").textContent;
