@@ -1,7 +1,7 @@
 // All balance numbers live here. Tuning changes happen in this
 // file only; systems read these constants and stay pure.
 
-export const BUILD_TAG = "vs20261229-4";
+export const BUILD_TAG = "vs20261229-5";
 export const GAME_NAME = "VERGE Sprite";
 export const CANONICAL_URL = "https://ganeshks.com/games/verge-sprite/";
 

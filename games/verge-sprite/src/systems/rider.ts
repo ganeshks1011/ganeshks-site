@@ -107,3 +107,81 @@ export function turnPoseOpacities(turnT: number): {
     : smooth(0.9, 1);
   return { ride, turn: t >= 1 ? 0 : turn };
 }
+
+// Sprite contact anchoring (vs5, Ganesh 2026-12-30: "The
+// position looks incorrect for sprite"). The 3D billboard used
+// to place the plane CENTRE over the physics point and rotate
+// the heading tilt about that centre, so the rear wheel, half
+// a sprite height below the pivot, swung sideways off the road
+// centreline by sin(tilt) * 0.5 * height (0.233 world units on
+// the ride pose, sign flipping with heading/mirror) while the
+// contact shadow stayed on the centreline. The turn poses had
+// a pivot compensation that assumed the contact sat at the
+// bottom centre of the texture, which it does not: the scarf
+// and the 3/4 rear view put the rear-wheel contact well off
+// centre in every pose. Measured on the shipped cutouts
+// (alpha > 128 cluster in the bottom 0.5% rows, i.e. the tyre
+// patch touching the ground line): x/y fractions of texture
+// size, y from the top.
+export type RiderSpritePose =
+  | "ride" | "lean" | "skid" | "sad" | "celebrate";
+
+export const RIDER_SPRITE_CONTACT: Record<
+  RiderSpritePose, { x: number; y: number }
+> = {
+  ride: { x: 0.524, y: 0.998 },
+  lean: { x: 0.711, y: 0.998 },
+  skid: { x: 0.794, y: 0.998 },
+  sad: { x: 0.2, y: 0.998 },
+  celebrate: { x: 0.522, y: 0.998 },
+};
+
+// Contact point in unit-plane local coords (origin at plane
+// centre, y up), before scale/mirror/rotation.
+export function spriteContactLocal(
+  pose: RiderSpritePose,
+): { x: number; y: number } {
+  const contact = RIDER_SPRITE_CONTACT[pose];
+  return { x: contact.x - 0.5, y: 0.5 - contact.y };
+}
+
+// Screen-plane offset of the contact point from the plane
+// centre for a sprite of the given world width/height, mirror
+// sign (-1 | 1, fractional mid-turn) and screen rotation.
+// The renderer places the centre at target minus this offset
+// (applied through the full billboard quaternion), so the
+// tyre patch lands exactly on the physics point, the road
+// centreline and the contact shadow, on both headings.
+export function spriteContactScreenOffset(
+  pose: RiderSpritePose,
+  width: number,
+  height: number,
+  mirror: number,
+  rotationRadians: number,
+): { x: number; y: number } {
+  const local = spriteContactLocal(pose);
+  const scaledX = local.x * width * mirror;
+  const scaledY = local.y * height;
+  const cos = Math.cos(rotationRadians);
+  const sin = Math.sin(rotationRadians);
+  return {
+    x: cos * scaledX - sin * scaledY,
+    y: sin * scaledX + cos * scaledY,
+  };
+}
+
+// Debug/evidence: where the visible tyre patch projects
+// versus the road centreline (physics point) in screen px.
+export interface SpriteContactDebug {
+  pose: string;
+  heading: string;
+  contactXPct: number;
+  contactYPct: number;
+  centrelineXPct: number;
+  centrelineYPct: number;
+  dxPx: number;
+  dyPx: number;
+  turnPose: string;
+  turnDxPx: number;
+  turnDyPx: number;
+}

@@ -3,6 +3,7 @@ import {
   challengeUrl, shareCardDataUrl, shareText,
 } from "../ui/share";
 import type { VergeApp } from "./bootstrap";
+import type { SpriteContactDebug } from "../systems";
 
 // Test and screenshot surface, only installed behind ?dev=1 so
 // the player build carries no cheat hooks. E2E drives the real
@@ -62,6 +63,7 @@ export interface VergeDebug {
     riderXPct: number; riderYPct: number;
     bankDeg: number; rideOpacity: number;
     floaterCount: number; floaterTexts: string[];
+    contact: SpriteContactDebug;
     glyphs: Array<{
       modifier: string; segmentIndex: number; lane: number;
       xPct: number; yPct: number; diameterPx: number;

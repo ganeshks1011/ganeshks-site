@@ -1,4 +1,9 @@
-// VERGE Sprite screenshots for the reviewer loop, round 04:
+// VERGE Sprite screenshots for the reviewer loop, round 05:
+// sprite position fix (Ganesh: "The position looks incorrect
+// for sprite"): tyre-patch contact vs road centreline logged
+// in px on every capture (turn.contact), explicit playing
+// shots on both headings, autoplay both-heading shots with a
+// contact sampler. Round 04:
 // glyph discs capped at the road edge (lantern/wind recapture
 // with glyph screen geometry logged), thinner skid tyre mark,
 // single-silhouette cross-fade sampler, perfect/graze streak
@@ -18,7 +23,7 @@ catch { ({ chromium } = require("/home/hatch/workspace/.screenshot-tool/node_mod
 const http = require("http"), fs = require("fs"), path = require("path");
 const repoRoot = path.join(__dirname, "..", "..", "..");
 const outDir = process.argv[2] || "/tmp/verge-sprite-shots";
-const prefix = process.argv[3] || "vs4";
+const prefix = process.argv[3] || "vs5";
 fs.mkdirSync(outDir, { recursive: true });
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
@@ -73,6 +78,7 @@ const server = http.createServer((req, res) => {
       segmentIndex: state.snap.segmentIndex,
       distance: state.snap.distanceMetres,
       cam: state.cam, turn: state.turn,
+      contact: state.turn && state.turn.contact,
     }));
   };
   // One turn arc, frozen at three points of the real
@@ -137,6 +143,12 @@ const server = http.createServer((req, res) => {
   console.log("motion-samples", JSON.stringify(motionSamples));
   await shot(`${prefix}-motion-after-390.png`);
   await logState("after-motion");
+  // Explicit straight-play shot on heading v (motion turn
+  // landed there); playing-390 above is heading u. Contact
+  // dx must read ~0px in both log lines (vs5).
+  await page.waitForTimeout(700);
+  await logState("playing-v");
+  await shot(`${prefix}-playing-v-390.png`);
 
   // Motion turn landed on heading v, so the first frozen arc
   // turns to u, the second back to v.
@@ -300,6 +312,31 @@ const server = http.createServer((req, res) => {
   await page.waitForTimeout(350);
   await logState("wind-inside");
   await shot(`${prefix}-wind-inside-390.png`);
+
+  // Autoplay both headings (vs5): bot plays unattended; sample
+  // tyre-patch dx in straight play per heading and shoot one
+  // frame per heading with the contact log beside it.
+  await gotoReady("?dev=1&auto=1&s=auto-1");
+  const autoShots = {};
+  for (let i = 0; i < 240
+    && !(autoShots.u && autoShots.v); i += 1) {
+    const state = await page.evaluate(() => ({
+      snap: window.__vergeSprite.snapshot(),
+      turn: window.__vergeSprite.turn(),
+    }));
+    const heading = state.snap.heading;
+    if (state.snap.phase === "playing"
+      && state.turn && state.turn.turnT >= 1
+      && state.turn.contact.pose === "ride"
+      && !autoShots[heading]) {
+      autoShots[heading] = state.turn.contact;
+      console.log(`autoplay-${heading}`,
+        JSON.stringify(state.turn.contact));
+      await shot(`${prefix}-autoplay-${heading}-390.png`);
+    }
+    await page.waitForTimeout(250);
+  }
+  console.log("autoplay-contact", JSON.stringify(autoShots));
 
   const desktop = await browser.newContext({
     viewport: { width: 1280, height: 800 },

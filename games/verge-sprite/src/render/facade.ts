@@ -7,6 +7,7 @@
 import type { Heading, TurnTier, Vec } from "../core";
 import type { GameSnapshot } from "../game";
 import type { MascotState } from "../ui/mascot";
+import type { SpriteContactDebug } from "../systems";
 import { CanvasRenderer } from "./renderer";
 import type { ThreeRenderer } from "./renderer3d";
 import type {
@@ -117,6 +118,7 @@ export class Renderer {
     riderXPct: number; riderYPct: number;
     bankDeg: number; rideOpacity: number;
     floaterCount: number; floaterTexts: string[];
+    contact: SpriteContactDebug;
     glyphs: Array<{
       modifier: string; segmentIndex: number; lane: number;
       xPct: number; yPct: number; diameterPx: number;

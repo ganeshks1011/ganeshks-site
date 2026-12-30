@@ -26,7 +26,13 @@ loop, "Fork code".
 7. Score/share: score, best, distance visible; share text/card
    and challenge URLs point at /games/verge-sprite/.
 8. Anchor: hero contact patch zero drift, 50% x / ~64% y on
-   mobile and desktop, through turns and autoplay.
+   mobile and desktop, through turns and autoplay. Round 05
+   (Ganesh 2026-12-30 on vs20261229-4: "The position looks
+   incorrect for sprite"): the VISIBLE tyre patch, not just
+   the physics point, must sit on the road centreline and
+   contact shadow on both headings, lean/skid and game over;
+   centre dashes must pass through the wheels, measured in
+   px in round evidence.
 9. Autoplay ?auto=1 plays, turns, dies/restarts unattended.
 10. Independence: own src/build/identifiers (vsYYYYMMDD-N tag,
     verge-sprite:save, __vergeSprite), no import from ../verge,
@@ -43,4 +49,5 @@ loop, "Fork code".
 | 01 | 6.5 | 3 | 7 | Fork from VERGE v35, sprite hero live; ITERATE: end poses invisible, skid evidence invalid, difficulty wall (bot sigma70 L50/L100 100% death) | a0a7ede |
 | 02 | 7.9 | 1 | 5 | End poses visible, ramp softened (sigma70 L10 35.7% / L50 86.3% / L100 98.3%); ITERATE: lean pose unreadable + skid plank, floater clip/spam, gems on corners, ramp tail/modifier tells | 06b4615 |
 | 03 | 8.3 | 1 | 4 | Lean fixed, ramp/floater/gems/share closed; ITERATE: modifier glyph discs occlude lane/hero/floaters, skid crescent + smoke, cross-fade ghost twin, iPhone cap | 942bc25 |
-| 04 | pending | - | - | Builder fixes: glyphs capped 34px screen diameter outside outer curb + near fade (lantern/wind recaptured, geometry logged), skid tyre mark halved/faded + smoke cut, single-silhouette cross-fade (ride 0 by 9% arc), perfect/graze streak points visible, gems smaller, celebrate bigger/upright + gate caps, ready arrows unclipped, diagonal wind gusts | pending |
+| 04 | 8.7 | 0 | 1 | Builder fixes: glyphs capped 34px screen diameter outside outer curb + near fade (lantern/wind recaptured, geometry logged), skid tyre mark halved/faded + smoke cut, single-silhouette cross-fade (ride 0 by 9% arc), perfect/graze streak points visible, gems smaller, celebrate bigger/upright + gate caps, ready arrows unclipped, diagonal wind gusts | 3cfc90f + c34863f |
+| 05 | pending | - | - | User position defect (Ganesh 2026-12-30, vs4): sprite sat off road centre, dashes beside scooter, shadow offset from wheels. Builder: contact-anchored placement per measured tyre patch, bank step-out translation removed, contact-vs-centreline px logging; no gameplay/difficulty change | 3cfc90f + c34863f |

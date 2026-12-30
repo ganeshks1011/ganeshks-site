@@ -349,6 +349,47 @@ function check(name, pass, detail = "") {
       && Math.abs(camB.heroYPct - camA.heroYPct) < 0.5
       && camB.camYawDeg === 0 && camB.camLateral === 0,
     JSON.stringify({ camA, camB }));
+  // vs5 contact anchoring: visible tyre patch on the road
+  // centreline (dx ~0px) in straight play on BOTH headings.
+  // Legacy centre-pivot placement read about -26px on heading
+  // u and +26px on heading v at 390px wide.
+  const contactSamples = await autoPage.evaluate(async () => {
+    const rows = { u: [], v: [] };
+    const deadline = performance.now() + 60000;
+    while (performance.now() < deadline
+      && (rows.u.length < 20 || rows.v.length < 20)) {
+      const turn = window.__vergeSprite.turn();
+      const snap = window.__vergeSprite.snapshot();
+      if (turn && turn.contact && turn.turnT >= 1
+        && snap.phase === "playing"
+        && turn.contact.pose === "ride"
+        && rows[turn.contact.heading].length < 60) {
+        rows[turn.contact.heading].push(turn.contact);
+      }
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    const stats = {};
+    for (const heading of ["u", "v"]) {
+      const dx = rows[heading].map((r) => Math.abs(r.dxPx))
+        .sort((a, b) => a - b);
+      stats[heading] = {
+        count: dx.length,
+        p90DxPx: dx.length
+          ? dx[Math.floor(dx.length * 0.9)] : null,
+        maxDxPx: dx.length ? dx[dx.length - 1] : null,
+        contactXPct: rows[heading][0]?.contactXPct ?? null,
+        contactYPct: rows[heading][0]?.contactYPct ?? null,
+      };
+    }
+    return stats;
+  });
+  check("tyre patch on centreline both headings (vs5)",
+    contactSamples.u.count >= 20 && contactSamples.v.count >= 20
+      && contactSamples.u.p90DxPx < 2
+      && contactSamples.v.p90DxPx < 2
+      && Math.abs(contactSamples.u.contactXPct - 50) < 0.5
+      && Math.abs(contactSamples.v.contactXPct - 50) < 0.5,
+    JSON.stringify(contactSamples));
   await autoPage.evaluate(() => window.__vergeSprite.forceFall());
   await autoPage.waitForFunction(
     () => window.__vergeSprite.snapshot().phase === "gameover",

@@ -24,10 +24,10 @@ import { clamp, lerp } from "../core";
 import type { GameSnapshot } from "../game";
 import {
   createSpring, framePosition, kickSpring, leanTargetForHeading,
-  isSkidTurn, segmentPoint, slidingOffset, stepSpring,
-  turnPoseOpacities,
+  isSkidTurn, segmentPoint, slidingOffset, spriteContactLocal,
+  stepSpring, turnPoseOpacities,
   supportZones,
-  type Spring,
+  type RiderSpritePose, type Spring, type SpriteContactDebug,
 } from "../systems";
 import type { MascotState } from "../ui/mascot";
 import riderRideUrl from "../assets/rider-left.webp";
@@ -43,7 +43,7 @@ import cutIslandUrl from "../assets/cut-island.webp";
 import oceanTexUrl from "../assets/tex-ocean.webp";
 import slabRockNormalUrl from "../assets/cc0-rock-normal.webp";
 
-type RiderPose = "ride" | "sad" | "celebrate" | "lean" | "skid";
+type RiderPose = RiderSpritePose;
 
 const GLYPH_COLORS: Record<ModifierId, string> = {
   sparks: "#e8b34b", narrow: "#e06a4a", slick: "#5b9bd5",
@@ -303,6 +303,18 @@ export class ThreeRenderer {
   private endBlend = 0;
   private turnFrozen = false;
   private riderScreen = { xPct: 50, yPct: 64 };
+  // vs5 contact anchoring: world position of the visible tyre
+  // patch for the main and turn sprites, projected against the
+  // road centreline after the camera update for evidence.
+  private riderContactWorld = new THREE.Vector3();
+  private turnContactWorld = new THREE.Vector3();
+  private contactDebug: SpriteContactDebug = {
+    pose: "ride", heading: "u",
+    contactXPct: 50, contactYPct: 64,
+    centrelineXPct: 50, centrelineYPct: 64,
+    dxPx: 0, dyPx: 0, turnPose: "lean",
+    turnDxPx: 0, turnDyPx: 0,
+  };
   private turnBankRadians = 0;
   private dustTimer = 0;
   private tilt: Spring = createSpring(-RIDER_TILT);
@@ -925,6 +937,7 @@ export class ThreeRenderer {
     riderXPct: number; riderYPct: number;
     bankDeg: number; rideOpacity: number;
     floaterCount: number; floaterTexts: string[];
+    contact: SpriteContactDebug;
     glyphs: Array<{
       modifier: string; segmentIndex: number; lane: number;
       xPct: number; yPct: number; diameterPx: number;
@@ -942,6 +955,7 @@ export class ThreeRenderer {
       rideOpacity: this.riderMat.opacity,
       floaterCount: this.floaters.length,
       floaterTexts: this.floaters.map((f) => f.text),
+      contact: this.contactDebug,
       glyphs: this.glyphDebug,
     };
   }
@@ -1840,6 +1854,30 @@ export class ThreeRenderer {
     this.tyreTrail.visible = snapshot.phase !== "ready";
   }
 
+  // Place a pose billboard so its measured tyre-patch contact
+  // point (systems/rider RIDER_SPRITE_CONTACT) lands exactly on
+  // the target world point, whatever the mirror, tilt/bank,
+  // yaw or squash. The plane centre is derived from the
+  // contact, never the other way round: rotating about the
+  // centre swung the wheel 0.233 world units off the road
+  // centreline on the ride pose (vs5 root cause). Returns the
+  // contact world position for evidence projection.
+  private placeOnContact(
+    mesh: THREE.Mesh,
+    pose: RiderPose,
+    target: THREE.Vector3,
+    scaleX: number,
+    scaleY: number,
+  ): THREE.Vector3 {
+    mesh.scale.set(scaleX, scaleY, 1);
+    const local = spriteContactLocal(pose);
+    const offset = new THREE.Vector3(
+      local.x * scaleX, local.y * scaleY, 0)
+      .applyQuaternion(mesh.quaternion);
+    mesh.position.copy(target).sub(offset);
+    return mesh.position.clone().add(offset);
+  }
+
   draw(snapshot: GameSnapshot, dt: number, ambientSeconds = 0): void {
     this.ambientSeconds = ambientSeconds;
     const frozen = snapshot.phase === "paused";
@@ -1979,10 +2017,16 @@ export class ThreeRenderer {
     const yawArc = turning
       ? turnDir * 0.5 * 0.34 * (turnEase - 0.5) : 0;
     const heroScale = celebrating ? 1.32 : 1;
-    this.rider.position.set(
-      riderPos.x,
-      riderPos.y + RIDER_HEIGHT * 0.48 * heroScale + bob,
-      riderPos.z);
+    // Contact target: physics point (road centreline) plus bob
+    // lift. The sprite centre is derived from it below. The
+    // bank step-out no longer translates the sprite: it moved
+    // the tyre patch up to 0.12 world units (6.6px at 390px)
+    // off the centreline mid-skid, against the zero-drift
+    // anchor criterion; the bank rotation alone carries the
+    // step-out read now. Falling keeps the body position.
+    const contactTarget = (falling ? riderPos : ballWorld)
+      .clone();
+    contactTarget.y += bob;
     this.rider.quaternion.copy(this.camera.quaternion);
     this.rider.rotateY(yawArc);
     this.rider.rotateX(clamp(this.suspension.value, -0.4, 0.4)
@@ -1995,9 +2039,10 @@ export class ThreeRenderer {
           ? (snapshot.heading === "u" ? -RIDER_TILT : RIDER_TILT)
           : this.tilt.value));
     const poseWidth = RIDER_HEIGHT / RIDER_POSE_ASPECT[this.pose];
-    this.rider.scale.set(
+    this.riderContactWorld = this.placeOnContact(
+      this.rider, this.pose, contactTarget,
       mirror * poseWidth * squashScale * heroScale,
-      RIDER_HEIGHT * (2 - squashScale) * heroScale, 1);
+      RIDER_HEIGHT * (2 - squashScale) * heroScale);
     // vs4 P1: single-silhouette opacity curve (systems/rider).
     const opacities = turning
       ? turnPoseOpacities(turnT) : { ride: 1, turn: 0 };
@@ -2013,15 +2058,12 @@ export class ThreeRenderer {
         this.riderTurnMat.needsUpdate = true;
       }
       this.riderTurnMat.opacity = opacities.turn;
-      // Pivot on the contact patch: as the sprite banks, its
-      // centre swings toward the inside of the turn and drops
-      // slightly, wheels staying planted at the anchor.
-      const pivotH = RIDER_HEIGHT * 0.48;
-      this.riderTurn.position.copy(this.rider.position);
-      this.riderTurn.position.x +=
-        -Math.sin(bankAngle) * pivotH;
-      this.riderTurn.position.y +=
-        (Math.cos(bankAngle) - 1) * pivotH;
+      // Same contact target as the ride pose, with the lean/
+      // skid texture's own measured contact point: the cross-
+      // fade shares one tyre patch on the centreline while the
+      // centre swings with the bank. The old pivot compensation
+      // assumed a bottom-centre contact and left the lean wheel
+      // 0.174 and the skid wheel 0.229 world units off centre.
       this.riderTurn.quaternion.copy(this.camera.quaternion);
       this.riderTurn.rotateY(yawArc);
       this.riderTurn.rotateZ(bankAngle + leanAngle * 0.25);
@@ -2029,8 +2071,9 @@ export class ThreeRenderer {
         / RIDER_POSE_ASPECT[turnPose];
       // Lean pose faces left; heading v is the left turn.
       const turnMirror = snapshot.heading === "v" ? 1 : -1;
-      this.riderTurn.scale.set(
-        turnMirror * turnWidth * 0.94, RIDER_HEIGHT * 1.04, 1);
+      this.turnContactWorld = this.placeOnContact(
+        this.riderTurn, turnPose, contactTarget,
+        turnMirror * turnWidth * 0.94, RIDER_HEIGHT * 1.04);
     }
 
     // Sprite hero (fork point): pre-rendered multi-pose Cookie
@@ -2039,8 +2082,8 @@ export class ThreeRenderer {
     // fall, celebrate on finish/star. No GLB load.
     this.rider.visible = true;
     this.tailGlow.position.set(
-      riderPos.x, riderPos.y + RIDER_HEIGHT * 0.22,
-      riderPos.z + 0.08);
+      contactTarget.x, contactTarget.y + RIDER_HEIGHT * 0.22,
+      contactTarget.z + 0.08);
     this.tailGlow.scale.set(0.3, 0.22, 1);
     this.tailGlow.visible = this.pose === "ride";
     // Contact shadow + judged point at the true position.
@@ -2186,6 +2229,40 @@ export class ThreeRenderer {
     this.riderScreen = {
       xPct: (riderProjected.x * 0.5 + 0.5) * 100,
       yPct: (-riderProjected.y * 0.5 + 0.5) * 100,
+    };
+    // vs5 evidence: visible tyre patch vs road centreline
+    // (physics point) in screen px, both sprites. Play must
+    // read dx ~0 on both headings through turns too; dy is
+    // the bob lift only.
+    const contactProjected = this.riderContactWorld.clone()
+      .project(this.camera);
+    const turnContactProjected = this.turnContactWorld.clone()
+      .project(this.camera);
+    this.contactDebug = {
+      pose: this.pose,
+      heading: snapshot.heading,
+      contactXPct: (contactProjected.x * 0.5 + 0.5) * 100,
+      contactYPct: (-contactProjected.y * 0.5 + 0.5) * 100,
+      centrelineXPct: this.heroScreen.xPct,
+      centrelineYPct: this.heroScreen.yPct,
+      dxPx: (contactProjected.x - heroProjected.x)
+        * 0.5 * this.width,
+      dyPx: -(contactProjected.y - heroProjected.y)
+        * 0.5 * this.height,
+      turnPose: this.turnSkid ? "skid" : "lean",
+      // Only meaningful while the turn sprite is on screen;
+      // otherwise mirror the main sprite instead of reporting
+      // a stale contact from an earlier turn.
+      turnDxPx: this.riderTurn.visible
+        ? (turnContactProjected.x - heroProjected.x)
+          * 0.5 * this.width
+        : (contactProjected.x - heroProjected.x)
+          * 0.5 * this.width,
+      turnDyPx: this.riderTurn.visible
+        ? -(turnContactProjected.y - heroProjected.y)
+          * 0.5 * this.height
+        : -(contactProjected.y - heroProjected.y)
+          * 0.5 * this.height,
     };
 
     // vs4 P0 glyph cap/fade: constant capped screen diameter
