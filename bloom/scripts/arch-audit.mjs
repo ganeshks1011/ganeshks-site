@@ -17,8 +17,9 @@ export const BASELINES = {
   // PR-096: `as unknown as` only at validated boundaries. Vendor
   // window globals, the SW global and the gallery GL handle are
   // typed via declaration merging / direct casts (2026-12-29);
-  // the one left is context construction in app/context.ts.
-  unknownCasts: 1,
+  // context construction names its picked subset (2026-12-30),
+  // so this is a hard ban now like `any`.
+  unknownCasts: 0,
   // PR-096: modules still carrying *__raw shims (count per file).
   rawShims: {},
   // PR-093: cross-feature internal imports (not via index.ts).

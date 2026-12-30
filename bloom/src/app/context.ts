@@ -892,7 +892,13 @@ interface OwnedBloomContext extends BloomContext {
 export function createBloomContext(): BloomContext {
   const listeners: RegisteredListener[] = [];
   let currentOwner = "app";
-  const ctx = {
+  // Only the listener registry exists at construction; every other
+  // BloomContext member is assigned by a register* function in
+  // main.ts phase 1, before any init reads it. Naming the picked
+  // subset keeps that contract checked instead of cast through
+  // unknown.
+  const ctx: Partial<OwnedBloomContext> & Pick<OwnedBloomContext,
+    "listen" | "destroyListeners" | "__setOwner"> = {
     listen<E extends Event>(target: EventTarget, type: string,
         handler: (event: E) => void,
         options?: boolean | AddEventListenerOptions): void {
@@ -908,7 +914,7 @@ export function createBloomContext(): BloomContext {
     },
     __setOwner(owner: string): void { currentOwner = owner; },
   };
-  return ctx as unknown as BloomContext;
+  return ctx as BloomContext;
 }
 
 export function setContextOwner(ctx: BloomContext, owner: string): void {

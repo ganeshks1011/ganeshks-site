@@ -25,10 +25,10 @@ describe("arch audit", () => {
     const { failures } = auditArchitecture(root);
     expect(failures).toEqual([]);
   });
-  test("any and __raw baselines are zero, boundary is recorded", () => {
+  test("any, __raw and unknown-cast baselines are zero, boundary recorded", () => {
     expect(BASELINES.anyOccurrences).toBe(0);
     expect(BASELINES.rawShims).toEqual({});
-    expect(BASELINES.unknownCasts).toBe(1);
+    expect(BASELINES.unknownCasts).toBe(0);
     expect(BASELINES.boundaryImports).toBe(27);
   });
 });
