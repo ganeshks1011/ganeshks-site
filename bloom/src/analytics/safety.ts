@@ -3,7 +3,7 @@
 // 2026-12-27: separate ganeshks.com property/stream (not codevu).
 // The inline transport in index.html mirrors this allowlist and ID
 // (keep both in sync); opt-out/GPC/dev gate sending there.
-import { track } from "../systems/analytics";
+import { track } from "../systems/index";
 
 export const GA_MEASUREMENT_ID = "G-6DCMK9BP98";
 export const ANALYTICS_OPT_OUT_KEY = "bloom-analytics";

@@ -14,7 +14,7 @@
 // Subclasses own their rendering/logic; bases own teardown so no
 // subclass can leak listeners, timers or Pixi children by forgetting.
 import { destroyPixiView } from "./pixiDestroy";
-import type { PIXI } from "../garden/pixi";
+import type { PIXI } from "../garden/index";
 
 export type PixiContainer = InstanceType<typeof PIXI.Container>;
 

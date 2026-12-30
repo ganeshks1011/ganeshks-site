@@ -2,7 +2,7 @@
 // children (never bare removeChildren, which leaks Graphics geometry,
 // Text textures and listeners), keep shared atlas textures alive, and
 // make component destroy() idempotent.
-import { PIXI } from "../garden/pixi";
+import { PIXI } from "../garden/index";
 
 type PixiContainer = InstanceType<typeof PIXI.Container>;
 type PixiChild = PixiContainer["children"][number];

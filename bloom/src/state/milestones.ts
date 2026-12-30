@@ -1,6 +1,6 @@
 // Milestone content for every plot count. Pure data + lookup.
-import { CROPS } from "../plants/catalog";
-import { growLabel } from "../systems/growth";
+import { CROPS } from "../plants/index";
+import { growLabel } from "../systems/index";
 
 export const MILESTONE_MAJOR: Record<number, string> = {12:'Edamame + irrigation channel',14:'Shiso',16:'Kosumosu',18:'Lotus + fish pond',20:'Mikan',22:'Rice + paddy',25:'Yuzu',28:'Kaki',30:'Tsubaki',35:'Momiji',40:'Tea',45:'Shiro Kosumosu',50:'Bamboo',55:'Sakura',60:'Pine',65:'Fuji',70:'Golden Ichigo',75:'Ume',85:'Rainbow Ajisai',100:'Grand Festival'};
 const MILESTONE_MINOR: Record<number, [string, string, string]> = {10:['Bee visitor','Different crops side by side sell for more.','kosumosu'],
