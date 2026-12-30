@@ -1,7 +1,8 @@
 // Deploy-output freshness beyond build.mjs --check (PR-101):
 // deploy root must equal dist/ for bundle/ + assets/ + both HTML
 // files (file list + hashes), sw.js must carry the current build
-// tag, and every precache entry must exist at the deploy root.
+// tag, every precache entry must exist at the deploy root, and
+// every file the deployed pages/manifest reference must exist.
 // Read-only: never writes. Run after `node build.mjs`.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -49,6 +50,52 @@ export function compareTrees(root, deployDir, distDir, hashContents = true) {
   return failures;
 }
 
+// Root static files (favicons, PWA icons, og-image, qr.js) live
+// only at the deploy root: dist/ never contains them, so the tree
+// comparison above cannot notice one being deleted — the same
+// blind spot that let b20261228-18 ship without its animals atlas
+// images. Follow every reference instead: local src/href in both
+// deployed HTML files, the og-image absolute URL under /bloom/,
+// manifest.webmanifest icons, and qr.js (loaded dynamically by
+// save/sharePostcard, so no HTML names it).
+const SITE_PREFIX = "https://ganeshks.com/bloom/";
+
+function referencedPath(reference) {
+  let path = reference;
+  if (path.startsWith(SITE_PREFIX)) path = path.slice(SITE_PREFIX.length);
+  else if (/^(https?:|data:|mailto:|#)/.test(path)) return null;
+  path = path.split(/[?#]/)[0].replace(/^\.\//, "");
+  if (!path || path.includes("..")) return null;
+  return path;
+}
+
+export function checkReferencedFiles(root) {
+  const referenced = new Set(["qr.js"]);
+  for (const file of ["index.html", "components.html"]) {
+    if (!existsSync(join(root, file))) continue;
+    const html = readFileSync(join(root, file), "utf8");
+    for (const match of html.matchAll(/(?:src|href|content)="([^"]+)"/g)) {
+      const path = referencedPath(match[1]);
+      // content= also carries copy/viewport text; only file-like
+      // references (a dot-extension, no spaces) are paths.
+      if (path && !path.includes(" ") && /\.[a-z0-9]+$/i.test(path)) {
+        referenced.add(path);
+      }
+    }
+  }
+  const webmanifest = join(root, "manifest.webmanifest");
+  if (existsSync(webmanifest)) {
+    const { icons = [] } = JSON.parse(readFileSync(webmanifest, "utf8"));
+    for (const icon of icons) {
+      const path = referencedPath(icon.src ?? "");
+      if (path) referenced.add(path);
+    }
+  }
+  return [...referenced].sort()
+    .filter((path) => !existsSync(join(root, path)))
+    .map((path) => `${path}: referenced but missing at deploy root`);
+}
+
 export function checkDeploy(root) {
   const failures = [];
   if (!existsSync(join(root, "dist/index.html"))) {
@@ -61,6 +108,7 @@ export function checkDeploy(root) {
   }
   failures.push(...compareTrees(root, "bundle", "dist/bundle"));
   failures.push(...compareTrees(root, "assets", "dist/assets", false));
+  failures.push(...checkReferencedFiles(root));
 
   const tag = readFileSync(join(root, "src/index.html"), "utf8")
     .match(/bloom-build" content="(b\d{8}-\d+)"/)?.[1];

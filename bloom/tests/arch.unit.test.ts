@@ -9,7 +9,9 @@ import { join } from "node:path";
 // @ts-expect-error plain .mjs gate scripts, no types
 import { auditArchitecture, BASELINES } from "../scripts/arch-audit.mjs";
 // @ts-expect-error plain .mjs gate scripts, no types
-import { checkDeploy, compareTrees } from "../scripts/deploy-check.mjs";
+import {
+  checkDeploy, checkReferencedFiles, compareTrees,
+} from "../scripts/deploy-check.mjs";
 // @ts-expect-error plain .mjs gate scripts, no types
 import { planBump } from "../scripts/bump-build.mjs";
 // @ts-expect-error plain .mjs gate scripts, no types
@@ -45,6 +47,32 @@ describe("deploy check", () => {
     const failures = compareTrees(dir, "bundle", "dist/bundle");
     expect(failures.join(" ")).toContain("a.js: hash differs");
     expect(failures.join(" ")).toContain("stale.js: stale file");
+  });
+  test("missing referenced root files are named", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bloom-refs-"));
+    writeFileSync(join(dir, "index.html"),
+      '<link rel="icon" href="favicon-64.png">'
+      + '<meta property="og:image" '
+      + 'content="https://ganeshks.com/bloom/og-image.jpg">'
+      + '<meta name="description" content="A small garden">');
+    writeFileSync(join(dir, "manifest.webmanifest"), JSON.stringify({
+      icons: [{ src: "icon-v2-192.png" }],
+    }));
+    const failures = checkReferencedFiles(dir).join(" ");
+    expect(failures).toContain("favicon-64.png: referenced but missing");
+    expect(failures).toContain("og-image.jpg: referenced but missing");
+    expect(failures).toContain("icon-v2-192.png: referenced but missing");
+    expect(failures).toContain("qr.js: referenced but missing");
+    expect(failures).not.toContain("small garden");
+  });
+  test("present referenced root files pass", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bloom-refs-"));
+    writeFileSync(join(dir, "index.html"),
+      '<link rel="icon" href="favicon.svg?v=b1">');
+    for (const file of ["favicon.svg", "qr.js"]) {
+      writeFileSync(join(dir, file), "x");
+    }
+    expect(checkReferencedFiles(dir)).toEqual([]);
   });
 });
 
