@@ -2,7 +2,7 @@
 export {
   MARKET_MS, marketOfferAt, marketLeft, fmtMarketLeft,
   seedCostFor, marketPremiumFor, sellPriceForCrop,
-} from "../systems/market";
-export type { MarketOffer, MarketKind } from "../systems/market";
-export { PEST_DEFS, nibbleLevel, nibbleCut } from "../systems/pests";
-export type { PestKind } from "../systems/pests";
+} from "../systems/index";
+export type { MarketOffer, MarketKind } from "../systems/index";
+export { PEST_DEFS, nibbleLevel, nibbleCut } from "../systems/index";
+export type { PestKind } from "../systems/index";
