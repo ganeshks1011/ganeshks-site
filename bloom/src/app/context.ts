@@ -865,7 +865,7 @@ export interface BloomContext {
   ripeReminder: () => Promise<void>;
   visitNonce: string | null;
   handleHash: () => void;
-  listen: <E extends Event>(target: EventTarget | null, type: string,
+  listen: <E extends Event>(target: EventTarget, type: string,
     handler: (event: E) => void,
     options?: boolean | AddEventListenerOptions) => void;
   destroyListeners: (owner: string) => void;
@@ -877,7 +877,7 @@ export interface BloomContext {
  *  the function identity. */
 interface RegisteredListener {
   owner: string;
-  target: EventTarget | null;
+  target: EventTarget;
   type: string;
   handler: (event: never) => void;
   options?: boolean | AddEventListenerOptions;
@@ -893,17 +893,17 @@ export function createBloomContext(): BloomContext {
   const listeners: RegisteredListener[] = [];
   let currentOwner = "app";
   const ctx = {
-    listen<E extends Event>(target: EventTarget | null, type: string,
+    listen<E extends Event>(target: EventTarget, type: string,
         handler: (event: E) => void,
         options?: boolean | AddEventListenerOptions): void {
       listeners.push({ owner: currentOwner, target, type, handler, options });
-      target!.addEventListener(type, handler as (event: Event) => void, options);
+      target.addEventListener(type, handler as (event: Event) => void, options);
     },
     destroyListeners(owner: string): void {
       for (let i = listeners.length - 1; i >= 0; i--) {
         if (listeners[i].owner !== owner) continue;
         const l = listeners.splice(i, 1)[0];
-        try { l.target!.removeEventListener(l.type, l.handler as (event: Event) => void, l.options); } catch { /* already gone */ }
+        try { l.target.removeEventListener(l.type, l.handler as (event: Event) => void, l.options); } catch { /* already gone */ }
       }
     },
     __setOwner(owner: string): void { currentOwner = owner; },

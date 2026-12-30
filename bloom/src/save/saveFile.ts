@@ -169,13 +169,13 @@ ctx.pendingLoad = null;
 (document.getElementById('loadFileBtn') as HTMLElement).onclick=ctx.openLoadSheet;
 (document.getElementById('undoLoadBtn') as HTMLElement).onclick=ctx.undoLoad;
 (document.getElementById('loadPickBtn') as HTMLElement).onclick=()=>(document.getElementById('loadFileInput') as HTMLInputElement).click();
-ctx.listen(document.getElementById('loadFileInput'), 'change',(e: Event)=>{
+ctx.listen(document.getElementById('loadFileInput') as HTMLInputElement, 'change',(e: Event)=>{
  const input=e.target as HTMLInputElement;
  ctx.previewSaveFile(input.files&&input.files[0]);input.value=''});
 (document.getElementById('loadCancelBtn') as HTMLElement).onclick=()=>{ctx.pendingLoad=null;ctx.openSheet('menuSheet')};
 (document.getElementById('loadReplaceBtn') as HTMLElement).onclick=ctx.replaceWithPendingLoad;
 ctx.loadPasteTimer = null;
-ctx.listen(document.getElementById('loadPaste'), 'input',(e: Event)=>{
+ctx.listen(document.getElementById('loadPaste') as HTMLTextAreaElement, 'input',(e: Event)=>{
  clearTimeout(ctx.loadPasteTimer ?? undefined);const v=(e.target as HTMLTextAreaElement).value;
  if(!v.trim()){ctx.pendingLoad=null;ctx.loadError('');
   (document.getElementById('loadPreview') as HTMLElement).classList.remove('show');

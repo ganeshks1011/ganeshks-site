@@ -29,6 +29,6 @@ ctx.listen(reducedMotion, 'change', (event: MediaQueryListEvent) => {
 ctx.listen(window, 'resize',ctx.resize);
 ctx.listen(window, 'orientationchange',()=>setTimeout(ctx.resize,60));
 ctx.listen(window, 'load',ctx.resize);
-if(window.visualViewport){ctx.listen(visualViewport, 'resize',ctx.resize);ctx.listen(visualViewport, 'scroll',ctx.resize)}
+if(window.visualViewport){ctx.listen(visualViewport as VisualViewport, 'resize',ctx.resize);ctx.listen(visualViewport as VisualViewport, 'scroll',ctx.resize)}
   return { destroy: () => ctx.destroyListeners("app/viewport") };
 }
