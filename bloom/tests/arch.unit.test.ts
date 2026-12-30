@@ -754,3 +754,112 @@ describe("literal CSS variables", () => {
     expect(unused.sort()).toEqual([...KNOWN_UNUSED].sort());
   });
 });
+
+describe("literal data attributes", () => {
+  // A data-* name is a string contract between markup/templates,
+  // dataset reads, and [data-*] selectors in TS and CSS: renaming
+  // one side breaks no type or build, the read just quietly gets
+  // undefined and the selector matches nothing (same silent class
+  // as the b18 animals images). Every reader (dataset.x read,
+  // [data-x] selector, getAttribute) must resolve to a writer
+  // (data-x in markup/a template, dataset.x assignment, or
+  // setAttribute). Known-unread writers are pinned: data-component
+  // and data-gallery-canvas are read by the e2e suites, data-side
+  // is a tooltip diagnostic nothing reads yet.
+  const KNOWN_UNREAD = [
+    "data-component", "data-gallery-canvas", "data-side",
+  ];
+
+  function filesUnder(dir: string, suffix: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return filesUnder(path, suffix);
+      return path.endsWith(suffix)
+        && !path.endsWith(".generated.ts") ? [path] : [];
+    });
+  }
+  function kebab(camel: string): string {
+    return "data-" + camel
+      .replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+  }
+  function markupWritersIn(text: string): string[] {
+    // A selector [data-x=".."] is a reader, not a writer, and a
+    // comment mentioning data-saver is neither: a markup writer
+    // is followed by =, >, or the next attribute name.
+    return [...text.matchAll(
+      /(?<!\[)\b(data-[a-z][a-z0-9-]*)(?==|>|\s+[a-z])/g)]
+      .map((match) => match[1]);
+  }
+  function datasetWritersIn(text: string): string[] {
+    return [...text.matchAll(
+      /dataset\.([A-Za-z_$][\w$]*)\s*=(?![=>])/g)]
+      .map((match) => kebab(match[1]));
+  }
+  function datasetReadersIn(text: string): string[] {
+    return [...text.matchAll(/dataset\.([A-Za-z_$][\w$]*)/g)]
+      .filter((match) => !/^\s*=(?![=>])/
+        .test(text.slice((match.index ?? 0) + match[0].length)))
+      .map((match) => kebab(match[1]));
+  }
+  function selectorReadersIn(text: string): string[] {
+    return [...text.matchAll(/\[(data-[a-z][a-z0-9-]*)/g)]
+      .map((match) => match[1]);
+  }
+  function attributeNamesIn(text: string, verb: string): string[] {
+    const pattern = new RegExp(
+      verb + "\\(\\s*['\"](data-[a-z][a-z0-9-]*)['\"]", "g");
+    return [...text.matchAll(pattern)].map((match) => match[1]);
+  }
+  const pages = [
+    ...filesUnder(join(root, "src"), ".ts"),
+    ...filesUnder(join(root, "src"), ".html"),
+  ].map((file) => readFileSync(file, "utf8"));
+  const styles = filesUnder(join(root, "src"), ".css")
+    .map((file) => readFileSync(file, "utf8"));
+  const writers = new Set(pages.flatMap((text) => [
+    ...markupWritersIn(text), ...datasetWritersIn(text),
+    ...attributeNamesIn(text, "setAttribute"),
+  ]));
+  const readers = new Set([
+    ...pages.flatMap((text) => [
+      ...datasetReadersIn(text), ...selectorReadersIn(text),
+      ...attributeNamesIn(text, "getAttribute"),
+    ]),
+    ...styles.flatMap(selectorReadersIn),
+  ]);
+
+  test("extractor names bogus literals", () => {
+    expect(markupWritersIn(
+      '<button data-close aria-label="x"><span data-coins></span>'
+      + '<a data-menu-id="m"></a>'
+      + ' .x[data-kind="discount"]{color:red}'
+      + ' // yield to data-saver / slow links'))
+      .toEqual(["data-close", "data-coins", "data-menu-id"]);
+    expect(datasetWritersIn(
+      "el.dataset.seedKey = k; el.dataset.html = h;"))
+      .toEqual(["data-seed-key", "data-html"]);
+    expect(datasetReadersIn(
+      "if (el.dataset.seedKey !== k) el.dataset.seedKey = k;"
+      + " const v = el.dataset.iconSize;"
+      + " delete el.dataset.armed;"))
+      .toEqual(["data-seed-key", "data-icon-size", "data-armed"]);
+    expect(selectorReadersIn(
+      "querySelector('[data-no-such]');"
+      + " .modeBtn[data-mode='sow']{}"))
+      .toEqual(["data-no-such", "data-mode"]);
+    expect(attributeNamesIn(
+      "el.setAttribute('data-made-up', '1')", "setAttribute"))
+      .toEqual(["data-made-up"]);
+  });
+  test("every data attribute reader resolves to a writer", () => {
+    expect(readers.has("data-mode")).toBe(true);
+    expect(readers.has("data-icon-size")).toBe(true);
+    expect([...readers].filter((name) => !writers.has(name)))
+      .toEqual([]);
+  });
+  test("known-unread allowlist has not rotted", () => {
+    const unread = [...writers]
+      .filter((name) => !readers.has(name));
+    expect(unread.sort()).toEqual([...KNOWN_UNREAD].sort());
+  });
+});
