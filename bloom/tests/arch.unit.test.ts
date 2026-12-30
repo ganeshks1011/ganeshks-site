@@ -529,3 +529,118 @@ describe("literal DOM ids", () => {
     expect(opened.filter((id) => !sheets.has(id))).toEqual([]);
   });
 });
+
+describe("literal CSS classes", () => {
+  // A class name JS toggles, assigns, or queries that no
+  // stylesheet defines fails silently: the state change simply
+  // has no visual effect and nothing breaks the build (same
+  // silent class as the b18 animals images). Literal classes
+  // resolve against every src/**/*.css selector, inline <style>
+  // in both entry pages, class attributes in those pages, and
+  // class attributes in TS templates. The four known-unstyled
+  // names are deliberate hooks, not styling: bloom-coin-pill
+  // and bloom-menu-grid mark components styled via .pill and
+  // .menuGrid; body.kbd is JS-read keyboard state (focus
+  // styling is global :focus-visible); body.reduced-motion
+  // mirrors ctx.reduced while CSS uses the media query.
+  const KNOWN_UNSTYLED = [
+    "bloom-coin-pill", "bloom-menu-grid", "kbd", "reduced-motion",
+  ];
+
+  function filesUnder(dir: string, suffix: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return filesUnder(path, suffix);
+      return path.endsWith(suffix)
+        && !path.endsWith(".generated.ts") ? [path] : [];
+    });
+  }
+  function usedClassesIn(text: string): string[] {
+    const classes: string[] = [];
+    // First literal arg always; add/remove take further literal
+    // class names. toggle's second arg is a boolean expression
+    // whose quoted strings are not classes (value!=='unlocked').
+    for (const call of text.matchAll(
+      /classList\.(add|remove|toggle|contains)\(([^)]*)\)/g)) {
+      const first = call[2].match(/^\s*['"]([\w-]+)['"]/);
+      if (first) classes.push(first[1]);
+      if (call[1] === "add" || call[1] === "remove") {
+        classes.push(...[...call[2].matchAll(/,\s*['"]([\w-]+)['"]/g)]
+          .map((match) => match[1]));
+      }
+    }
+    for (const match of text.matchAll(
+      /\.className\s*\+?=\s*['"]([^'"]+)['"]/g)) {
+      classes.push(...match[1].split(/\s+/).filter(Boolean));
+    }
+    for (const match of text.matchAll(
+      /(?:querySelector(?:All)?|closest|matches)\(\s*['"]([^'"]+)['"]/g)) {
+      classes.push(...[...match[1].matchAll(/\.([A-Za-z_-][\w-]*)/g)]
+        .map((inner) => inner[1]));
+    }
+    return classes;
+  }
+  function createdClassesIn(text: string): string[] {
+    return [...text.matchAll(/class\s*=\s*\\?["']([^"']+)["']/g)]
+      .flatMap((match) => match[1].split(/\s+/))
+      .filter((name) => /^[A-Za-z_-][\w-]*$/.test(name));
+  }
+  function definedClassesIn(css: string): string[] {
+    const stripped = css
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/url\([^)]*\)/g, "")
+      .replace(/"[^"]*"|'[^']*'/g, "");
+    return [...stripped.matchAll(/\.([A-Za-z_-][\w-]*)/g)]
+      .map((match) => match[1]);
+  }
+  const sources = filesUnder(join(root, "src"), ".ts")
+    .map((file) => readFileSync(file, "utf8"));
+  const pages = ["src/index.html", "src/components.html"]
+    .map((file) => readFileSync(join(root, file), "utf8"));
+  const styled = new Set([
+    ...filesUnder(join(root, "src"), ".css")
+      .flatMap((file) => definedClassesIn(readFileSync(file, "utf8"))),
+    ...pages.flatMap((page) =>
+      [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
+        .flatMap((match) => definedClassesIn(match[1]))),
+  ]);
+  const created = new Set([
+    ...sources.flatMap(createdClassesIn),
+    ...pages.flatMap(createdClassesIn),
+  ]);
+  const used = [...new Set(sources.flatMap(usedClassesIn))];
+
+  test("extractor names bogus literals", () => {
+    expect(usedClassesIn(
+      "el.classList.add('no_such_class', 'also_missing');"
+      + " el.classList.toggle('open', value !== 'unlocked');"
+      + " el.className = 'made_up other';"
+      + " root.querySelector('.not_here .nested_missing');"))
+      .toEqual([
+        "no_such_class", "also_missing", "open", "made_up",
+        "other", "not_here", "nested_missing",
+      ]);
+    expect(definedClassesIn(
+      ".real:hover{color:red}/* .commented{} */"
+      + ".bg{background:url(img.fake.png)}"))
+      .toEqual(["real", "bg"]);
+  });
+  test("every literal class resolves", () => {
+    expect(used).toContain("open");
+    // menuLabel exists only as an HTML hook; searchToggle is
+    // created by a TS template in the same file that queries it.
+    expect(used).toContain("menuLabel");
+    expect(created.has("menuLabel")).toBe(true);
+    expect(used).toContain("searchToggle");
+    expect(created.has("searchToggle")).toBe(true);
+    const missing = used.filter((name) => !styled.has(name)
+      && !created.has(name) && !KNOWN_UNSTYLED.includes(name));
+    expect(missing).toEqual([]);
+  });
+  test("known-unstyled allowlist has not rotted", () => {
+    for (const name of KNOWN_UNSTYLED) {
+      expect(used).toContain(name);
+      expect(styled.has(name)).toBe(false);
+    }
+  });
+});
