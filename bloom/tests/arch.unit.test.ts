@@ -1058,3 +1058,109 @@ describe("literal hash-link prefixes", () => {
     expect(gaps).toEqual(KNOWN_ALIAS_GAPS);
   });
 });
+
+describe("literal query params", () => {
+  // A query param is a string contract between whoever writes
+  // the link (e2e goto URLs, hand-shared dev links) and the
+  // boot/gallery code that reads location.search: renaming one
+  // side breaks no type or build, the flag just quietly stops
+  // working (dev growth off, gallery clock running). Readers:
+  // index.html inline (?dev=fast, ?ga_debug=1, ?loader=),
+  // debugSurface (?test=1), gallery (?motion=reduce, ?t=,
+  // ?crop=). Value-pinned readers only fire on one exact
+  // value, so a writer with the right name and wrong value is
+  // just as dead. Asset cache-busts (qr.js?v=BUILD) are not
+  // page params and stay out: writers must follow ".html?".
+  // Found by this audit: platform e2e wrote ?open=1, which
+  // nothing reads, but it was load-bearing: the changed query
+  // forced a full reload, where ?dev=fast plus a new hash is
+  // a same-document navigation and handleHash never reruns
+  // (verified: preview timed out without it). Replaced with
+  // an explicit about:blank hop in the e2e, guard added here.
+  const VALUE_PINNED: Record<string, string> = {
+    dev: "fast", ga_debug: "1", motion: "reduce", test: "1",
+  };
+
+  function filesUnder(dir: string, suffix: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return filesUnder(path, suffix);
+      return path.endsWith(suffix)
+        && !path.endsWith(".generated.ts") ? [path] : [];
+    });
+  }
+  function readerNamesIn(text: string): string[] {
+    return [
+      ...[...text.matchAll(
+        /\b(?:params|q)\.(?:get|has)\(\s*['"]([A-Za-z][\w-]*)['"]/g)]
+        .map((match) => match[1]),
+      ...Object.keys(readerValuesIn(text)),
+    ];
+  }
+  function readerValuesIn(text: string): Record<string, string> {
+    const pairs = [
+      ...text.matchAll(/\[\?&]([A-Za-z][\w-]*)=([A-Za-z0-9]+)/g),
+      ...text.matchAll(
+        /search\.includes\(\s*['"]([A-Za-z][\w-]*)=([A-Za-z0-9]+)['"]/g),
+      ...text.matchAll(
+        /\b(?:params|q)\.get\(\s*['"]([A-Za-z][\w-]*)['"]\)\s*===\s*['"]([^'"]+)['"]/g),
+    ];
+    return Object.fromEntries(
+      pairs.map((match) => [match[1], match[2]]));
+  }
+  function writtenParamsIn(text: string): Record<string, string[]> {
+    const written: Record<string, string[]> = {};
+    for (const match of text.matchAll(
+      /\.html\?([A-Za-z][\w-]*=[^`'"\s&#${}]+(?:&[A-Za-z][\w-]*=[^`'"\s&#${}]+)*)/g)) {
+      for (const pair of match[1].split("&")) {
+        const [name, value] = pair.split("=");
+        (written[name] ??= []).push(value);
+      }
+    }
+    return written;
+  }
+  const srcFiles = [
+    ...filesUnder(join(root, "src"), ".ts"),
+    ...filesUnder(join(root, "src"), ".html"),
+  ];
+  const srcText = srcFiles
+    .map((file) => readFileSync(file, "utf8")).join("\n");
+  const readers = new Set(readerNamesIn(srcText));
+  const written: Record<string, string[]> = {};
+  for (const file of filesUnder(join(root, "tests"), ".cjs")) {
+    for (const [name, values] of Object.entries(
+      writtenParamsIn(readFileSync(file, "utf8")))) {
+      (written[name] ??= []).push(...values);
+    }
+  }
+
+  test("extractor names bogus literals", () => {
+    expect(readerNamesIn(
+      "params.get('motion'); q.has('loader');"
+      + " /[?&]dev=fast/.test(s); location.search.includes('test=1');"
+      + " map.get('coins')"))
+      .toEqual(["motion", "loader", "dev", "test"]);
+    expect(readerValuesIn(
+      "/[?&]ga_debug=1/; params.get(\"motion\") === \"reduce\""))
+      .toEqual({ ga_debug: "1", motion: "reduce" });
+    expect(writtenParamsIn(
+      "goto(`${base}/index.html?dev=fast&openBogus=1${hash}`);"
+      + " goto('components.html?t=0'); sc.src='qr.js?v=b1'"))
+      .toEqual({ dev: ["fast"], openBogus: ["1"], t: ["0"] });
+  });
+  test("reader set and value pins are exact", () => {
+    expect([...readers].sort()).toEqual(
+      ["crop", "dev", "ga_debug", "loader", "motion", "t", "test"]);
+    expect(readerValuesIn(srcText)).toEqual(VALUE_PINNED);
+  });
+  test("every written param has a reader, values match pins", () => {
+    expect(Object.keys(written).sort())
+      .toEqual(["dev", "motion", "t"]);
+    expect(Object.keys(written)
+      .filter((name) => !readers.has(name))).toEqual([]);
+    for (const [name, values] of Object.entries(written)) {
+      const pinned = VALUE_PINNED[name];
+      if (pinned) expect([...new Set(values)]).toEqual([pinned]);
+    }
+  });
+});

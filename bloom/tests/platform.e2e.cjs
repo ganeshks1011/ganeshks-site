@@ -130,7 +130,10 @@ async function newPageWithStorage(browser, base, entries) {
       });
       const gardensBefore = await page.evaluate(
         () => window.__bloom.gardens.length);
-      await page.goto(`${base}/index.html?dev=fast&open=1${hash}`);
+      // Blank hop first: same query + new hash alone is a
+      // same-document navigation and handleHash never reruns.
+      await page.goto("about:blank");
+      await page.goto(`${base}/index.html?dev=fast${hash}`);
       await page.waitForFunction(() => window.__bloom
         && document.getElementById("loadPreview")?.classList.contains("show"),
         null, { timeout: 20000 });
@@ -169,7 +172,10 @@ async function newPageWithStorage(browser, base, entries) {
       });
       const capCoinsBefore = await page.evaluate(
         () => window.__bloom.state.coins);
-      await page.goto(`${base}/index.html?dev=fast&open=1${hash}`);
+      // Blank hop first: same query + new hash alone is a
+      // same-document navigation and handleHash never reruns.
+      await page.goto("about:blank");
+      await page.goto(`${base}/index.html?dev=fast${hash}`);
       await page.waitForFunction(() => window.__bloom
         && document.getElementById("loadPreview")?.classList.contains("show"),
         null, { timeout: 20000 });
