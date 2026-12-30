@@ -14,9 +14,11 @@ export const BASELINES = {
   // PR-096/100: `any` occurrences in src/**/*.ts (string literals
   // excluded, so player copy like "Plant any time" is not debt).
   anyOccurrences: 0,
-  // PR-096: `as unknown as` only at validated boundaries (context
-  // construction, SW global, vendor window globals, gallery GL).
-  unknownCasts: 7,
+  // PR-096: `as unknown as` only at validated boundaries. Vendor
+  // window globals, the SW global and the gallery GL handle are
+  // typed via declaration merging / direct casts (2026-12-29);
+  // the one left is context construction in app/context.ts.
+  unknownCasts: 1,
   // PR-096: modules still carrying *__raw shims (count per file).
   rawShims: {},
   // PR-093: cross-feature internal imports (not via index.ts).

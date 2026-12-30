@@ -1,5 +1,8 @@
 // Bloom service worker source. Built to sw.js by build.mjs; edit here.
-const sw = self as unknown as ServiceWorkerGlobalScope;
+// The WebWorker lib types `self` as the generic worker scope; this
+// file only ever runs as a service worker.
+declare const self: ServiceWorkerGlobalScope;
+const sw = self;
 // BLOOM service worker. Bump BUILD (and BLOOM_BUILD in index.html)
 // on every deploy: a changed sw.js is what triggers the update flow.
 // PR-081: no skipWaiting, so a new worker waits and applies on the

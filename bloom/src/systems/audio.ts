@@ -5,6 +5,11 @@ const KOTO = [293.66, 329.63, 392, 440, 493.88, 587.33, 659.25, 783.99, 880];
 const KOTO_PHRASE = [4,5,7,5,4,2,4,-1,3,4,5,4,2,1,2,-1,4,5,8,7,5,4,5,-1,2,1,0,1,2,-1,-1,-1];
 export const PLUCK_SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];
 
+// Older Safari only exposes the prefixed constructor.
+declare global {
+  interface Window { webkitAudioContext?: typeof AudioContext }
+}
+
 export class ProceduralMusic {
   on = true;
   started = false;
@@ -19,9 +24,8 @@ export class ProceduralMusic {
   }
   private ctx(): AudioContext {
     if (!this.context) {
-      const Ctor = window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.context = new Ctor();
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      this.context = new Ctor!();
     }
     // iOS reports "interrupted" after calls/Siri, not "suspended";
     // resume from either on the next gesture-driven call.

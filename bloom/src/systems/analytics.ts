@@ -9,10 +9,15 @@ interface AnalyticsBridge {
   track?: (name: string, params?: Record<string, unknown>) => void;
   screen?: (name: string) => void;
 }
+// Installed by the inline loader in index.html.
+declare global {
+  interface Window {
+    __bloomAnalytics?: AnalyticsBridge;
+    trackScreen?: (name: string) => void;
+  }
+}
 function bridge(): AnalyticsBridge | undefined {
-  const w = window as unknown as {
-    __bloomAnalytics?: AnalyticsBridge; trackScreen?: (name: string) => void;
-  };
+  const w = window;
   return { track: w.__bloomAnalytics?.track, screen: w.trackScreen };
 }
 export function track(name: AnalyticsEventName, params?: Record<string, unknown>): void {

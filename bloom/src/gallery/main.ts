@@ -1,6 +1,10 @@
 // Component gallery: every small component isolated at mobile size,
 // animated, with deterministic time for visual tests. Developer page,
 // noindex, not linked from the game. Reduced motion stops animation.
+// The visual test reads readiness/failure from window.__gallery.
+declare global {
+  interface Window { __gallery: unknown }
+}
 import "../styles.css";
 import "../ui/components.css";
 import "./gallery.css";
@@ -844,8 +848,7 @@ async function buildCharacters(): Promise<void> {
 function renderGalleryApps(): void {
   for (const app of galleryApps) {
     try {
-      const gl = (app.renderer as unknown as {
-        gl?: WebGLRenderingContext }).gl;
+      const gl = (app.renderer as { gl?: WebGLRenderingContext }).gl;
       if (gl?.isContextLost()) continue;
       app.renderer.render(app.stage);
     } catch { /* lost context: skip this card */ }
@@ -879,7 +882,7 @@ async function boot(): Promise<void> {
   done.id = "galleryReady";
   done.textContent = "Gallery ready";
   root.appendChild(done);
-  (window as unknown as { __gallery: unknown }).__gallery = {
+  window.__gallery = {
     ready: true, reduced, audit, states: STATES,
     plants: Object.keys(CROPS), groups: PLANT_GROUPS.map(([group]) => group),
     setTime: (t: number) => { manualClock = true; runClock(t);
@@ -893,7 +896,7 @@ boot().catch((error) => {
   log("Gallery failed: " + (error?.message || error));
   console.error(error);
   // Surface failure to the visual test instead of a bare timeout.
-  (window as unknown as { __gallery: unknown }).__gallery = {
+  window.__gallery = {
     ready: false, error: String(error?.message || error),
   };
 });
