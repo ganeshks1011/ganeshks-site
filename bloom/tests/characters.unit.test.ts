@@ -5,7 +5,11 @@ import { describe, expect, test } from "bun:test";
 import {
   animalMeterText, detectTransition, evaluateAttraction,
 } from "../src/characters/attraction";
+import { ATLAS_FRAMES } from "../src/assets/atlas.generated";
 import { ANIMALS } from "../src/characters/catalog";
+import {
+  animalFrameName, type AnimalPose,
+} from "../src/characters/components/Animal";
 import {
   activityAt, animalPosAt, createAnimalRuntime, readAnimalSpot,
   stepAnimalSpot,
@@ -557,5 +561,30 @@ describe("sakura rest (PR-184)", () => {
     }
     const after = Math.hypot(spot.x - tree.x, spot.y - tree.y);
     expect(after).toBeLessThan(before);
+  });
+});
+
+// Animal frame names are constructed at runtime (animalFrameName),
+// so a renamed/removed raw sprite breaks no type and no build: the
+// animal just never appears (animalRender hides missing textures),
+// and unlock-gated species can stay missing unnoticed. Plant sprites
+// already have this guard in plants-state.unit.test.ts; animals did
+// not. Sheet index 5 is the animals sheet: deferred loading only
+// guarantees that sheet for animal textures, so a sprite packed into
+// a plant-tier sheet could also vanish until that tier loads.
+describe("animal atlas frames", () => {
+  const poses: AnimalPose[] = ["idle", "walk1", "walk2", "sleep"];
+  const frameNames = ANIMALS.flatMap((cfg) =>
+    poses.map((pose) => animalFrameName(cfg.kind, pose)));
+
+  test("every animal pose has a frame in the atlas", () => {
+    const missing = frameNames.filter((name) => !ATLAS_FRAMES[name]);
+    expect(missing).toEqual([]);
+  });
+
+  test("every animal frame is packed on the animals sheet", () => {
+    const offSheet = frameNames
+      .filter((name) => ATLAS_FRAMES[name]?.[0] !== 5);
+    expect(offSheet).toEqual([]);
   });
 });
