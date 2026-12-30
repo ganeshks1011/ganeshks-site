@@ -8,8 +8,8 @@ import type {
 import type { Cell, CropDef, SaveState } from "../types";
 import { iconHTML } from "../assets";
 import { CROPS, isPerennial, harvestsLeft, groupOf } from "../plants/index";
-import { sanitizeGardenName, LEVEL_TIERS, SPECIAL_LAND, cellType, gardenTierForPlots } from "../state/land";
-import { nextMilestoneFor } from "../state/milestones";
+import { sanitizeGardenName, LEVEL_TIERS, SPECIAL_LAND, cellType, gardenTierForPlots } from "../state/index";
+import { nextMilestoneFor } from "../state/index";
 import { ANIMALS } from "../characters/catalog";
 import {
   companionFactor, companionNeighbours, growMsFor, devFastActive,

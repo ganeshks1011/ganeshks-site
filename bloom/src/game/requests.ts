@@ -7,7 +7,7 @@ import { iconHTML } from "../assets";
 import { CROPS } from "../plants/index";
 import {
   ANIMALS, type AnimalConfig, type AnimalKind,
-} from "../characters/catalog";
+} from "../characters/index";
 import { devFastActive } from "../systems/index";
 
 /** Look animals up by kind, never by catalogue index (PR-043): the

@@ -6,7 +6,7 @@ export {
   SPECIAL_LAND, cellType, gardenTierForPlots, levelProgressForPlots,
   isBuyableFrontier, nextFrontierCell,
 } from "./land";
-export { milestoneFor, nextMilestoneFor } from "./milestones";
+export { milestoneFor, nextMilestoneFor, MILESTONE_MAJOR } from "./milestones";
 export type { Milestone } from "./milestones";
 export type { FrontierCell } from "./land";
 export type { SaveState, GameAction, GameReducer } from "../game";

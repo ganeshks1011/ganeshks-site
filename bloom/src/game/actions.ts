@@ -10,14 +10,14 @@ import type { CellCoord } from "../geometry";
 import { cellCentre } from "../index";
 import { iconHTML } from "../assets";
 import { CROPS, isPerennial, harvestsLeft } from "../plants/index";
-import { milestoneFor, MILESTONE_MAJOR } from "../state/milestones";
-import { ANIMALS } from "../characters/catalog";
+import { milestoneFor, MILESTONE_MAJOR } from "../state/index";
+import { ANIMALS } from "../characters/index";
 import {
   companionFactor, companionNeighbours, sakuraPlacement, sakuraStep,
   growLabel, growMsFor, devFastActive, MAX_GROW_MS,
   PLUCK_SCALE as SCALE, track,
 } from "../systems/index";
-import { isBuyableFrontier, nextFrontierCell, gardenTierForPlots } from "../state/land";
+import { isBuyableFrontier, nextFrontierCell, gardenTierForPlots } from "../state/index";
 
 export function registerGameActions(ctx: BloomContext): void {
 // Deferred plants reserve coins/gift seeds until contact settles,
