@@ -37,7 +37,8 @@ import riderCelebrateUrl from "../assets/rider-celebrate-rear.webp";
 import asphaltUrl from "../assets/tex-asphalt2.webp";
 import asphaltBumpUrl from "../assets/tex-asphalt-bump.webp";
 import curbTexUrl from "../assets/tex-curb.webp";
-import slabTexUrl from "../assets/tex-slab.webp";
+import slabRockColorUrl from "../assets/cc0-rock-color.webp";
+import cutIsland2Url from "../assets/cut-island2.webp";
 import cutIslandUrl from "../assets/cut-island.webp";
 import oceanTexUrl from "../assets/tex-ocean.webp";
 import slabRockNormalUrl from "../assets/cc0-rock-normal.webp";
@@ -57,6 +58,14 @@ const GLYPH_CHARS: Record<ModifierId, string> = {
   portal: "◎", lantern: "☾",
 };
 const RIBBON_DEPTH = 0.24; // v15 thinner slab, target proportion
+// v36 scene lighting (Ganesh 2026-12-29): one directional sun
+// shared by hero and road. Shadow camera is tight around the
+// hero (half-extent 5.5, was 11) so the 1024 balanced map
+// resolves a bear silhouette (~1cm texels), and the sun target
+// snaps to a 2cm grid so the shadow does not swim per frame.
+const SUN_OFFSET = new THREE.Vector3(-7.5, 11.5, -6);
+const SHADOW_HALF_EXTENT = 5.5;
+const SHADOW_SNAP = 0.02;
 // Rear-view ride sprite (back to camera, facing travel):
 // tall aspect, upright with a small heading lean. Sad and
 // celebrate card poses face camera and keep their own aspect.
@@ -118,7 +127,7 @@ function camVariant(): CamVariant {
 const HEADING_U = new THREE.Vector3(0.5, 0, -0.866);
 const HEADING_V = new THREE.Vector3(-0.5, 0, -0.866);
 const SKY_TOP = new THREE.Color(0x6fb3d9);
-const ROAD_TINT = new THREE.Color(0x565a60);
+const ROAD_TINT = new THREE.Color(0x968d7f);
 function headingVector(heading: Heading): THREE.Vector3 {
   return heading === "u" ? HEADING_U : HEADING_V;
 }
@@ -153,6 +162,152 @@ interface Particle {
   size: number;
 }
 
+
+// r07 material realism: world-space multi-scale variation
+// injected into the road/slab standard materials. The photo
+// textures now map at true scale (extrude UVs are world
+// units, so repeat < 1); the shader adds what a tile cannot:
+// aperiodic macro patches, cracks, tar patches, aggregate
+// relief and sheen variation on asphalt, strata banding,
+// stains and rim chips on the slab side.
+function injectRoadShader(
+  mat: THREE.MeshStandardMaterial, kind: "asphalt" | "slab",
+): void {
+  mat.customProgramCacheKey = () => `verge-r08-${kind}`;
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>",
+        "#include <common>\nvarying vec3 vWorldPos;")
+      .replace("#include <begin_vertex>",
+        "#include <begin_vertex>\n"
+        + "vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;");
+    const common = `#include <common>
+      varying vec3 vWorldPos;
+      float gMacro;
+      float gPatch;
+      float roadHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7)))
+          * 43758.5453);
+      }
+      float roadNoise(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(roadHash(i), roadHash(i + vec2(1, 0)), u.x),
+          mix(roadHash(i + vec2(0, 1)),
+            roadHash(i + vec2(1, 1)), u.x), u.y);
+      }`;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", common);
+    if (kind === "asphalt") {
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <map_fragment>", `#include <map_fragment>
+        {
+          vec2 wp = vWorldPos.xz;
+          float macro = roadNoise(wp * 0.32) * 0.62
+            + roadNoise(wp * 1.35 + 17.0) * 0.38;
+          gMacro = macro;
+          // Aperiodic tonal patches over the photo aggregate:
+          // no blotch repeats identically within a screen,
+          // and the base is neutral-dark, not blue-grey.
+          diffuseColor.rgb = mix(diffuseColor.rgb,
+            vec3(0.12, 0.125, 0.13) * (0.7 + macro * 0.6),
+            0.2);
+          diffuseColor.rgb *= 0.76 + macro * 0.48;
+          // Aggregate relief at stone scale (~2.5cm cells):
+          // r06 hashed at 130/unit and rendered pin-dots.
+          float agg = roadNoise(wp * 46.0)
+            * 0.6 + roadNoise(wp * 13.0 + 4.0) * 0.4;
+          diffuseColor.rgb *= 0.88 + agg * 0.24;
+          float fleck = smoothstep(0.78, 0.95,
+            roadNoise(wp * 30.0 + 9.0));
+          diffuseColor.rgb += vec3(0.04, 0.038, 0.033)
+            * fleck;
+          // Cracks: ridged-noise contour lines, only where a
+          // broad mask allows, so they wander and die out
+          // like real fatigue cracking instead of tiling.
+          float crackField = abs(roadNoise(wp * 0.55 + 31.0)
+            - 0.5);
+          float crackMask = smoothstep(0.42, 0.72,
+            roadNoise(wp * 0.21 + 7.0));
+          float crack = smoothstep(0.045, 0.01, crackField)
+            * crackMask;
+          float crack2 = smoothstep(0.03, 0.008,
+            abs(roadNoise(wp * 1.15 + 53.0) - 0.5))
+            * crackMask * 0.6;
+          diffuseColor.rgb *= 1.0
+            - max(crack, crack2) * 0.42;
+          // Tar patches: occasional darker, smoother repair
+          // rectangles on a coarse world grid, edges soft.
+          vec2 cell = floor(wp / 1.5);
+          vec2 cellUv = fract(wp / 1.5);
+          float patchOn = step(0.84, roadHash(cell + 4.0));
+          vec2 patchEdge = smoothstep(0.08, 0.2, cellUv)
+            * smoothstep(0.92, 0.8, cellUv);
+          gPatch = patchOn * patchEdge.x * patchEdge.y;
+          diffuseColor.rgb *= 1.0 - gPatch * 0.3;
+          // Polished wheel lines read via the macro field.
+          float polish = smoothstep(0.55, 0.85, macro);
+          diffuseColor.rgb *= 1.0 - polish * 0.12;
+        }`)
+        .replace("#include <roughnessmap_fragment>",
+          `#include <roughnessmap_fragment>
+          // Sheen patches follow the macro field and tar
+          // repairs polish smoother than the aggregate.
+          roughnessFactor = clamp(
+            roughnessFactor * (1.45 - gMacro * 0.95)
+              - gPatch * 0.22,
+            0.24, 0.97);`);
+    } else {
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <map_fragment>", `#include <map_fragment>
+        {
+          vec2 wp = vWorldPos.xz;
+          float wobble = (roadNoise(wp * 1.6) - 0.5) * 0.13;
+          float t = clamp((-vWorldPos.y + wobble) / 0.42,
+            0.0, 1.0);
+          // Rock face (r08 P0 wooden plank): no horizontal
+          // strata bands. Grey-brown mottling at two scales,
+          // vertical fracture streaks, pale weathered rim,
+          // dark wet base where spray would reach.
+          float mottle = roadNoise(wp * 2.4) * 0.55
+            + roadNoise(wp * 9.0 + 13.0) * 0.45;
+          vec3 rock = mix(vec3(0.78, 0.76, 0.72),
+            vec3(1.45, 1.36, 1.22), mottle);
+          rock = mix(rock, vec3(0.62, 0.66, 0.66),
+            smoothstep(0.72, 0.98, t));
+          rock = mix(vec3(1.5, 1.42, 1.28), rock,
+            smoothstep(0.0, 0.16, t));
+          // Desaturate the brown photo rock toward grey
+          // stone before grading (r08: olive-brown plank).
+          float rockLum = dot(diffuseColor.rgb,
+            vec3(0.299, 0.587, 0.114));
+          diffuseColor.rgb = mix(diffuseColor.rgb,
+            vec3(rockLum) * vec3(1.04, 1.0, 0.92), 0.66);
+          diffuseColor.rgb *= rock;
+          float fracture = smoothstep(0.46, 0.5,
+            abs(roadNoise(vec2((vWorldPos.x + vWorldPos.z)
+              * 5.5, vWorldPos.y * 0.8)) - 0.5));
+          diffuseColor.rgb *= 0.82 + fracture * 0.18;
+          // Vertical rain stains streaking down the face.
+          float along = vWorldPos.x + vWorldPos.z;
+          float stain = roadNoise(
+            vec2(along * 7.0, vWorldPos.y * 1.5));
+          diffuseColor.rgb *= 1.0
+            - smoothstep(0.62, 0.9, stain) * t * 0.36;
+          // Edge chips: pale/dark notches near the top rim
+          // break the CAD-perfect corner line.
+          float chip = roadHash(floor(wp * 26.0));
+          float rim = smoothstep(-0.055, -0.01, vWorldPos.y);
+          diffuseColor.rgb *= 1.0 + rim
+            * (step(0.78, chip) * 0.26
+              - step(chip, 0.16) * 0.3);
+          gMacro = t;
+          gPatch = 0.0;
+        }`);
+    }
+  };
+}
+
 export class ThreeRenderer {
   readonly canvas: HTMLCanvasElement;
   ready = false;
@@ -167,14 +322,18 @@ export class ThreeRenderer {
   private colors = new Map<keyof Palette, THREE.Color>();
   private targetColors = new Map<keyof Palette, THREE.Color>();
 
-  private hemi = new THREE.HemisphereLight(0xcfe8ff, 0x6a5a42, 0.72);
-  private sun = new THREE.DirectionalLight(0xfff0d6, 2.4);
+  // Sky/ground bounce under the sun: cooler sky, warm slab
+  // bounce, weaker than v35 so the sun models form instead
+  // of hemisphere wash flattening hero and road alike.
+  private hemi = new THREE.HemisphereLight(0xbfe0f5, 0x8a6f4d, 0.48);
+  private sun = new THREE.DirectionalLight(0xfff0d6, 3.8);
   private riderLight = new THREE.PointLight(0xffd98a, 0, 10, 1.6);
   private skyMat: THREE.ShaderMaterial;
   private backdrop = new THREE.Group();
   private clouds: THREE.Sprite[] = [];
   private oceanPhotoTex: THREE.Texture | null = null;
   private islandCutouts: THREE.Sprite[] = [];
+  private islandShadows: THREE.Sprite[] = [];
   private tyreTrail: THREE.Mesh;
   private tyreTrailGeo = new THREE.BufferGeometry();
   private lastSkidAt = -Infinity;
@@ -189,33 +348,55 @@ export class ThreeRenderer {
   // Standard, not Physical clearcoat: clearcoat doubles the
   // road fragment cost for a sheen envMap already gives (v26).
   private topMat = new THREE.MeshStandardMaterial({
-    color: 0x716e68, roughness: 0.54, metalness: 0.0,
-    envMapIntensity: 0.9,
+    // Asphalt sheen, not wet glare: roughnessMap (bump tex,
+    // mid-grey) multiplies this, so 0.74 lands ~0.4 effective
+    // with aggregate variation breaking the reflection up.
+    color: 0x716e68, roughness: 0.74, metalness: 0.0,
+    envMapIntensity: 0.7,
   });
   private sideMat = new THREE.MeshStandardMaterial({
     color: 0xb8a894, roughness: 0.94,
-    emissive: 0xa84e00, emissiveIntensity: 0.05, toneMapped: false,
+    emissive: 0xa84e00, emissiveIntensity: 0.012,
   });
   // Yellow painted curbs: the road edge, worn paint.
+  // r06: worn, desaturated, intermittent edge paint. The
+  // saturated continuous orange pinstripe framed the slab
+  // like a board; alpha wear + gaps + muted theme tint fix it.
   private railMat = new THREE.MeshStandardMaterial({
-    color: 0xf2a11f, roughness: 0.85, metalness: 0.0,
-    emissive: 0xb35c00, emissiveIntensity: 0.03, toneMapped: false,
-    envMapIntensity: 0.8,
+    color: 0xc9a86a, roughness: 0.9, metalness: 0.0,
+    emissive: 0xb35c00, emissiveIntensity: 0.008,
+    envMapIntensity: 0.5, transparent: true, opacity: 0.97,
   });
   private railSideMat = new THREE.MeshStandardMaterial({
-    color: 0xb84a12, roughness: 0.55, metalness: 0.02,
-    emissive: 0x6e2a08, emissiveIntensity: 0.06, toneMapped: false,
-    envMapIntensity: 0.5,
+    color: 0x8a6a4a, roughness: 0.8, metalness: 0.0,
+    emissive: 0x6e2a08, emissiveIntensity: 0.01,
+    envMapIntensity: 0.4, transparent: true, opacity: 0.95,
   });
-  private dashMat = new THREE.MeshBasicMaterial({
-    color: 0xffffff, transparent: true, opacity: 0.62,
-    depthWrite: false,
+  // Standard, not Basic: the hero's cast shadow must darken
+  // the dashes it crosses, same as the asphalt around them.
+  private dashMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, transparent: true, opacity: 0.78,
+    emissive: 0x2a2a2a,
+    depthWrite: false, roughness: 0.85, metalness: 0.0,
+    envMapIntensity: 0.4,
   });
   private trackGroup = new THREE.Group();
   private trackKey = "";
-  private starMeshes: Array<{
+  // Gems are three InstancedMeshes total (gem, outline,
+  // contact shadow) however many are on screen: per-gem
+  // meshes cost 2 draw calls each and pushed balanced to
+  // the 60-call ceiling in r06. along/lane here are the
+  // DISPLAY position, clamped inside the road edge.
+  private starEntries: Array<{
+    segment: Segment; along: number; lane: number;
+    corner: boolean; id: number;
+  }> = [];
+  private gemMesh: THREE.InstancedMesh | null = null;
+  private gemOutline: THREE.InstancedMesh | null = null;
+  private gemShadow: THREE.InstancedMesh | null = null;
+  private ringMeshes: Array<{
     mesh: THREE.Mesh; segment: Segment; along: number;
-    lane: number; corner: boolean; id: number;
+    lane: number; id: number;
   }> = [];
   private glyphMeshes: THREE.Sprite[] = [];
   private flagGroup = new THREE.Group();
@@ -298,7 +479,7 @@ export class ThreeRenderer {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.15;
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 240);
 
     for (const key of (Object.keys(this.palette) as
@@ -319,11 +500,12 @@ export class ThreeRenderer {
       tex.anisotropy = 4;
       return tex;
     };
-    // v34 road realism (Ganesh: more texture): generated
-    // asphalt aggregate/cracks/patches, finer repeat, real
-    // bump map, wet-sheen roughness, anisotropy 8 so grain
-    // holds at grazing angles down the road.
-    this.topMat.map = photo(asphaltUrl, 1.7, 1.7);
+    // r07: extrude top UVs are shape coordinates in world
+    // units, so repeat 2.7 squeezed the 512px aggregate tile
+    // into 0.37 units: pin-dots, invisible cracks. Repeat
+    // 0.34 spans the tile over ~2.9 units (road is ~1.45
+    // wide), so stones and cracks read at true scale.
+    this.topMat.map = photo(asphaltUrl, 0.34, 0.34);
     this.topMat.map.wrapS = THREE.MirroredRepeatWrapping;
     this.topMat.map.wrapT = THREE.MirroredRepeatWrapping;
     this.topMat.map.anisotropy = Math.min(8,
@@ -332,24 +514,31 @@ export class ThreeRenderer {
       .load(asphaltBumpUrl);
     asphaltBump.wrapS = THREE.MirroredRepeatWrapping;
     asphaltBump.wrapT = THREE.MirroredRepeatWrapping;
-    asphaltBump.repeat.set(1.7, 1.7);
+    asphaltBump.repeat.set(0.34, 0.34);
     asphaltBump.anisotropy = Math.min(8,
       this.renderer.capabilities.getMaxAnisotropy());
     this.topMat.bumpMap = asphaltBump;
-    this.topMat.bumpScale = 1.05;
+    this.topMat.bumpScale = 1.5;
+    injectRoadShader(this.topMat, "asphalt");
     this.topMat.roughnessMap = asphaltBump;
     // Slab side: generated strata texture over the ambientCG
     // Rocks025 CC0 normal (plan/ASSETS.md), theme-tinted.
-    this.sideMat.map = photo(slabTexUrl, 0.35, 0.22);
+    // Side-wall UV v = 1 - depth, spanning only 0.24 of the
+    // texture: repeatY 0.22 sampled a uniform brown slice
+    // (the r06 cake slab). RepeatY 4.0 shows the full
+    // strata stack across the 0.24-deep face; repeatX tiles
+    // along the run every ~3.3 units.
+    this.sideMat.map = photo(slabRockColorUrl, 2.2, 2.0);
     this.sideMat.map.anisotropy = 8;
     const slabNormal = new THREE.TextureLoader()
       .load(slabRockNormalUrl);
     slabNormal.wrapS = THREE.RepeatWrapping;
     slabNormal.wrapT = THREE.RepeatWrapping;
-    slabNormal.repeat.set(0.22, 0.14);
+    slabNormal.repeat.set(2.2, 2.0);
     this.sideMat.normalMap = slabNormal;
-    this.sideMat.normalScale.set(0.5, 0.5);
-    this.sideMat.color = new THREE.Color(0x7d7f7a);
+    this.sideMat.normalScale.set(0.55, 0.55);
+    injectRoadShader(this.sideMat, "slab");
+    this.sideMat.color = new THREE.Color(0xa39a8d);
     // Worn yellow curb paint: chips, grime, sun fade.
     const curb = canvasTexture(256, (ctx) => {
       ctx.fillStyle = "#f59e0b";
@@ -382,6 +571,25 @@ export class ThreeRenderer {
     this.railSideMat.map = curbMap;
     this.railMat.bumpMap = curb;
     this.railMat.bumpScale = 0.55;
+    const wornAlpha = canvasTexture(256, (ctx) => {
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = "#000000";
+      let seed = 31;
+      const rand = () => { seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647; };
+      for (let i = 0; i < 260; i += 1) {
+        ctx.beginPath();
+        ctx.ellipse(rand() * 256, rand() * 256,
+          3 + rand() * 16, 2 + rand() * 7,
+          rand() * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    wornAlpha.wrapS = THREE.RepeatWrapping;
+    wornAlpha.wrapT = THREE.RepeatWrapping;
+    wornAlpha.repeat.set(3, 1);
+    this.railMat.alphaMap = wornAlpha;
+    this.railSideMat.alphaMap = wornAlpha;
     this.railSideMat.bumpMap = curb;
     this.railSideMat.bumpScale = 0.55;
     // Worn centre dashes: alpha-eroded paint, not clean bars.
@@ -394,9 +602,28 @@ export class ThreeRenderer {
         ctx.fillRect(Math.random() * 128, Math.random() * 128,
           1 + Math.random() * 4, 1 + Math.random() * 2);
       }
+      // r07: chunky chips and edge erosion so dashes read
+      // worn-through, not crisp bars with speckle.
+      for (let i = 0; i < 90; i += 1) {
+        ctx.fillStyle = `rgba(0,0,0,${0.5 + Math.random() * 0.5})`;
+        ctx.beginPath();
+        ctx.ellipse(Math.random() * 128, Math.random() * 128,
+          2 + Math.random() * 7, 1 + Math.random() * 3,
+          Math.random() * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let i = 0; i < 46; i += 1) {
+        const edge = Math.random() < 0.5 ? 0 : 128;
+        ctx.fillStyle = "rgba(0,0,0,0.85)";
+        ctx.beginPath();
+        ctx.ellipse(edge + (Math.random() - 0.5) * 10,
+          Math.random() * 128, 3 + Math.random() * 6,
+          2 + Math.random() * 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
     this.dashMat.map = dashTex;
-    this.dashMat.opacity = 0.62;
+    this.dashMat.opacity = 0.84;
 
     // Animated sky dome: living gradient, colours ease per biome.
     this.skyMat = new THREE.ShaderMaterial({
@@ -428,14 +655,72 @@ export class ThreeRenderer {
     oceanTex.colorSpace = THREE.SRGBColorSpace;
     oceanTex.wrapS = THREE.MirroredRepeatWrapping;
     oceanTex.wrapT = THREE.MirroredRepeatWrapping;
-    oceanTex.repeat.set(7, 6);
+    oceanTex.repeat.set(11, 9.5);
     oceanTex.anisotropy = 4;
     this.oceanPhotoTex = oceanTex;
+    // Lit water (r08 P0 tiled/flat/no glint): standard
+    // material so the shared sun throws a real specular
+    // path and PMREM sky reflects; shader adds macro
+    // variation to break tiling plus sun-glint sparkle.
+    // Basic, not Standard: a lit full-screen ocean plane
+    // saturated SwiftShader so badly that touch dispatch
+    // timed out in e2e (r08). Sun glint is injected in the
+    // shader below; paint/chrome keep real speculars.
+    const oceanMat = new THREE.MeshBasicMaterial({
+      map: oceanTex, color: 0x8cabae, fog: false,
+      toneMapped: false,
+    });
+    oceanMat.customProgramCacheKey = () => "verge-r08-ocean";
+    oceanMat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>",
+          "#include <common>\nvarying vec3 vOceanPos;")
+        .replace("#include <begin_vertex>",
+          "#include <begin_vertex>\n"
+          + "vOceanPos = (modelMatrix * vec4(position, 1.0)).xyz;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", `#include <common>
+          varying vec3 vOceanPos;
+          float oceanHash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7)))
+              * 43758.5453);
+          }
+          float oceanNoise(vec2 p) {
+            vec2 i = floor(p); vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(mix(oceanHash(i), oceanHash(i + vec2(1, 0)), u.x),
+              mix(oceanHash(i + vec2(0, 1)),
+                oceanHash(i + vec2(1, 1)), u.x), u.y);
+          }`)
+        .replace("#include <map_fragment>", `#include <map_fragment>
+          {
+            vec2 wp = vOceanPos.xz;
+            // Aperiodic macro patches: the tile never reads
+            // as a repeating stamp across the desktop frame.
+            float macro = oceanNoise(wp * 0.09);
+            diffuseColor.rgb *= 0.5 + macro * 0.55;
+            diffuseColor.rgb = mix(diffuseColor.rgb,
+              vec3(0.01, 0.26, 0.32), (1.0 - macro) * 0.5);
+            // Sun glint: elongated sparkle cells, denser in
+            // a broad band toward the sun azimuth (-x,-z).
+            float sparkle = oceanNoise(wp * vec2(3.4, 9.0));
+            sparkle *= sparkle;
+            float band = smoothstep(30.0, -10.0, wp.x + wp.y);
+            float glint = smoothstep(0.52, 0.74, sparkle)
+              * (0.25 + band * 0.75);
+            diffuseColor.rgb += vec3(0.34, 0.32, 0.24) * glint;
+            // Manual distance fade (scene fog washed the
+            // whole plane pale in r08 first capture): near
+            // water keeps texture/glint, horizon melts to
+            // the fog tint only far away.
+            float camDist = distance(cameraPosition, vOceanPos);
+            float fade = smoothstep(30.0, 95.0, camDist);
+            diffuseColor.rgb = mix(diffuseColor.rgb,
+              vec3(0.66, 0.8, 0.86), fade * 0.88);
+          }`);
+    };
     const photoOcean = new THREE.Mesh(
-      new THREE.PlaneGeometry(230, 200),
-      new THREE.MeshBasicMaterial({
-        map: oceanTex, color: 0xa9c8cc, fog: true, toneMapped: false,
-      }));
+      new THREE.PlaneGeometry(230, 200), oceanMat);
     photoOcean.rotation.x = -Math.PI / 2;
     photoOcean.position.set(0, -8.2, -95);
     photoOcean.visible = true;
@@ -449,19 +734,52 @@ export class ThreeRenderer {
       return tex;
     };
     const islandTex = cutout(cutIslandUrl);
-    for (const [x, y, z, w, mirror] of [
-      [-13, -2.2, -34, 9, 1], [13.5, -2.6, -36, 9, -1],
+    const islandTex2 = cutout(cutIsland2Url);
+    // Soft ellipse texture for island water shadows.
+    const islandShadowTex = canvasTexture(128, (ctx) => {
+      const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      grad.addColorStop(0, "rgba(3,26,34,0.85)");
+      grad.addColorStop(0.6, "rgba(3,26,34,0.4)");
+      grad.addColorStop(1, "rgba(3,26,34,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+    });
+    // r08 P1 twin islands: different cutout, scale, height
+    // and mirror per island, each with a shadow/reflection
+    // ellipse on the water offset along the sun direction.
+    for (const [x, y, z, w, mirror, tex, op] of [
+      [-13, -2.0, -34, 9.5, 1, islandTex, 0.82],
+      [13.5, -3.1, -37, 7.1, -1, islandTex2, 0.74],
     ] as const) {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: islandTex, transparent: true, alphaTest: 0.08,
-        opacity: 0.8, depthWrite: false, fog: false,
+        map: tex, transparent: true, alphaTest: 0.08,
+        opacity: op, depthWrite: false, fog: false,
       }));
       sprite.position.set(x, y, z);
       sprite.scale.set(mirror * w, w * (647 / 512), 1);
       sprite.renderOrder = 1;
       sprite.userData.baseX = sprite.position.x;
+      sprite.userData.origX = sprite.position.x;
+      sprite.userData.origY = sprite.position.y;
+      sprite.userData.origScaleX = sprite.scale.x;
+      sprite.userData.origScaleY = sprite.scale.y;
       this.islandCutouts.push(sprite);
       this.backdrop.add(sprite);
+      const shadow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: islandShadowTex, transparent: true,
+          opacity: 0.55, depthWrite: false, fog: false,
+        }));
+      shadow.position.set(x + 2.2, y - w * 0.62, z + 1.5);
+      shadow.scale.set(w * 1.25, w * 0.24, 1);
+      shadow.renderOrder = 1;
+      shadow.userData.baseX = shadow.position.x;
+      shadow.userData.origX = shadow.position.x;
+      shadow.userData.origY = shadow.position.y;
+      shadow.userData.origScaleX = shadow.scale.x;
+      shadow.userData.origScaleY = shadow.scale.y;
+      this.islandShadows.push(shadow);
+      this.backdrop.add(shadow);
     }
 
     // v26: six calm clouds total (was 38 sprites of overdraw).
@@ -481,8 +799,7 @@ export class ThreeRenderer {
     });
     for (const [x, y, z, scale, opacity] of [
       [-18, 8, -34, 13, 0.4], [16, 9.5, -38, 15, 0.38],
-      [-4, 11, -44, 17, 0.34], [24, 6.5, -28, 10, 0.36],
-      [-9, -3.5, -20, 9, 0.3], [10, -4, -22, 10, 0.3],
+      [-4, 11, -44, 17, 0.34], [10, -4, -22, 10, 0.3],
     ] as const) {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
         map: cloudTexture, transparent: true, opacity,
@@ -521,11 +838,23 @@ export class ThreeRenderer {
         new THREE.SphereGeometry(50, 16, 12), this.skyMat));
       const envSun = new THREE.Mesh(
         new THREE.SphereGeometry(6, 12, 8),
-        new THREE.MeshBasicMaterial({ color: 0xfff0c0 }));
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(4.6, 3.9, 2.7) }));
       envSun.position.set(26, 20, -34);
       envScene.add(envSun);
+      // Turquoise ocean bounce from below, so chrome and
+      // clearcoat pick up the water the road floats over.
+      const envOcean = new THREE.Mesh(
+        new THREE.CircleGeometry(48, 24),
+        new THREE.MeshBasicMaterial({ color: 0x1a7d8c }));
+      envOcean.rotation.x = -Math.PI / 2;
+      envOcean.position.y = -9;
+      envScene.add(envOcean);
       this.scene.environment = pmrem.fromScene(envScene, 0.04)
         .texture;
+      // PMREM is fill/reflection, not a second sun: cap it
+      // so directional modelling survives on fur and asphalt.
+      this.scene.environmentIntensity = 0.95;
       pmrem.dispose();
     } catch {
       // Reflections are polish; never block the game.
@@ -533,13 +862,17 @@ export class ThreeRenderer {
 
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(1024, 1024);
-    this.sun.shadow.camera.left = -11;
-    this.sun.shadow.camera.right = 11;
-    this.sun.shadow.camera.top = 11;
-    this.sun.shadow.camera.bottom = -11;
-    this.sun.shadow.camera.far = 60;
-    this.sun.shadow.radius = 5;
-    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.camera.left = -SHADOW_HALF_EXTENT;
+    this.sun.shadow.camera.right = SHADOW_HALF_EXTENT;
+    this.sun.shadow.camera.top = SHADOW_HALF_EXTENT;
+    this.sun.shadow.camera.bottom = -SHADOW_HALF_EXTENT;
+    this.sun.shadow.camera.near = 4;
+    this.sun.shadow.camera.far = 40;
+    this.sun.shadow.radius = 3;
+    this.sun.shadow.bias = -0.0002;
+    // Normal bias stops acne on the curved hero and the
+    // bumped asphalt without peter-panning the contact patch.
+    this.sun.shadow.normalBias = 0.025;
     this.scene.add(this.hemi, this.sun, this.sun.target,
       this.riderLight);
     this.scene.add(this.trackGroup, this.flagGroup,
@@ -601,22 +934,41 @@ export class ThreeRenderer {
       }));
     this.shadowBlob.rotation.set(-Math.PI / 2, 0, -0.52);
     this.shadowBlob.position.y = 0.04;
-    // Long cast: ~1.75x hero height, soft, sun upper-left.
-    this.shadowBlob.scale.set(2.5, 0.66, 1);
+    // AO underlay only now: the real cast shadow carries the
+    // direction and silhouette, this just deepens contact.
+    this.shadowBlob.scale.set(1.7, 0.55, 1);
     this.shadowBlob.renderOrder = 4;
     this.scene.add(this.shadowBlob);
     // Tight contact ellipse at the true contact patch: this is
     // what grounds Cookie (council P0, all four judges).
+    // Two tight dark patches, one under each tyre (r06):
+    // a single soft ellipse read as a detached blob and the
+    // scooter floated. Patches sit at the true contact points.
+    const patchTexture = canvasTexture(256, (ctx) => {
+      for (const cy of [52, 204]) {
+        const grad = ctx.createRadialGradient(
+          128, cy, 4, 128, cy, 62);
+        grad.addColorStop(0, "rgba(4,10,16,0.98)");
+        grad.addColorStop(0.55, "rgba(4,10,16,0.62)");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = grad;
+        ctx.save();
+        ctx.translate(128, cy); ctx.scale(0.55, 1);
+        ctx.translate(-128, -cy);
+        ctx.fillRect(0, cy - 64, 256, 128);
+        ctx.restore();
+      }
+    });
     this.contactShadow = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({
-        map: blobTexture, transparent: true,
-        opacity: 0.68, depthWrite: false,
+        map: patchTexture, transparent: true,
+        opacity: 0.82, depthWrite: false,
         side: THREE.DoubleSide,
       }));
     this.contactShadow.rotation.set(-Math.PI / 2, 0, 0);
     this.contactShadow.position.y = 0.05;
-    this.contactShadow.scale.set(1.4, 0.85, 1);
+    this.contactShadow.scale.set(0.62, 1.55, 1);
     this.contactShadow.renderOrder = 5;
     this.scene.add(this.contactShadow);
     // Tail-light glow only (v26 declutter: gloss/rim/shaft
@@ -630,8 +982,8 @@ export class ThreeRenderer {
       ctx.fillRect(0, 0, 128, 128);
     });
     this.tailGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTex, color: 0xff5a4d, transparent: true,
-      opacity: 0.45, depthWrite: false,
+      map: glowTex, color: 0xff2a1a, transparent: true,
+      opacity: 0.34, depthWrite: false,
       blending: THREE.AdditiveBlending,
     }));
     this.tailGlow.renderOrder = 7;
@@ -685,8 +1037,8 @@ export class ThreeRenderer {
     });
     this.particlePoints = new THREE.Points(this.particleGeo,
       new THREE.PointsMaterial({
-        color: 0xf2c14e, size: 0.2, map: puffTexture,
-        transparent: true, opacity: 0.9, depthWrite: false,
+        color: 0xf2c14e, size: 0.09, map: puffTexture,
+        transparent: true, opacity: 0.45, depthWrite: false,
       }));
     this.particlePoints.frustumCulled = false;
     this.scene.add(this.particlePoints);
@@ -746,14 +1098,17 @@ export class ThreeRenderer {
       });
     }
     const env = settings.envIntensity / TIERS.balanced.envIntensity;
-    this.topMat.envMapIntensity = 1.25 * env;
+    this.topMat.envMapIntensity = 0.78 * env;
     this.railMat.envMapIntensity = 0.8 * env;
     this.railSideMat.envMapIntensity = 0.5 * env;
     this.clouds.forEach((cloud, index) => {
-      cloud.visible = settings.transparency && index < 6;
+      cloud.visible = settings.transparency && index < 4;
     });
     this.islandCutouts.forEach((cutout) => {
       cutout.visible = settings.id !== "fast";
+    });
+    this.islandShadows.forEach((shadow) => {
+      shadow.visible = settings.id !== "fast";
     });
   }
 
@@ -784,6 +1139,24 @@ export class ThreeRenderer {
     this.camera.fov = this.width / this.height > 0.6
       ? this.cam.fov - 7 : this.cam.fov;
     this.camera.updateProjectionMatrix();
+    // Desktop (r07 P0): island cutouts were sliced in half
+    // exactly at the pillarbox seams. At wide aspect pull
+    // them well inside the column (x * 0.5, half scale) so
+    // each island sits whole on the horizon, clear of both
+    // edges; portrait framing is untouched.
+    const wide = this.width / this.height >= 0.72;
+    for (const cutout of [...this.islandCutouts,
+      ...this.islandShadows]) {
+      const origX = cutout.userData.origX as number;
+      const origY = cutout.userData.origY as number;
+      cutout.userData.baseX = wide ? origX * 0.5 : origX;
+      cutout.position.x = cutout.userData.baseX as number;
+      cutout.position.y = wide ? origY - 4.5 : origY;
+      const shrink = wide ? 0.4 : 1;
+      cutout.scale.set(
+        (cutout.userData.origScaleX as number) * shrink,
+        (cutout.userData.origScaleY as number) * shrink, 1);
+    }
   }
 
   // Single pose-swap path: pose state and texture always move
@@ -1139,7 +1512,11 @@ export class ThreeRenderer {
     if (key === this.trackKey) return;
     this.trackKey = key;
     this.disposeGroup(this.trackGroup);
-    this.starMeshes = [];
+    this.starEntries = [];
+    this.ringMeshes = [];
+    this.gemMesh = null;
+    this.gemOutline = null;
+    this.gemShadow = null;
     this.glyphMeshes = [];
 
     const [chainA, chainB] = this.boundaryChains(snapshot, from, to);
@@ -1152,15 +1529,67 @@ export class ThreeRenderer {
     shape.closePath();
     const geo = new THREE.ExtrudeGeometry(shape, {
       depth: RIBBON_DEPTH, bevelEnabled: true,
-      bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 1,
+      bevelThickness: 0.026, bevelSize: 0.026, bevelSegments: 3,
     });
     geo.applyMatrix4(new THREE.Matrix4().makeBasis(
       HEADING_U, HEADING_V, new THREE.Vector3(0, 1, 0)));
     const ribbon = new THREE.Mesh(geo, [this.topMat, this.sideMat]);
     ribbon.position.y = -RIBBON_DEPTH;
-    ribbon.castShadow = true;
+    // Receive only: the slab casting onto itself cost a big
+    // shadow-pass draw and acne; ocean below is unlit basic.
+    ribbon.castShadow = false;
     ribbon.receiveShadow = true;
     this.trackGroup.add(ribbon);
+    // Rock underside (r08 P0 plank): a second, deeper
+    // extrusion of the same outline in the rock side
+    // material, so the slab reads as a floating rock
+    // structure with mass, not cut plywood. Top riding
+    // surface and flush edge are untouched.
+    const underside = new THREE.Mesh(geo, this.sideMat);
+    underside.scale.y = 0.5;
+    underside.position.y = -0.385;
+    underside.castShadow = false;
+    underside.receiveShadow = false;
+    this.trackGroup.add(underside);
+    // Fake planar reflection/shadow ribbon on the water
+    // (r08 P0 track pasted over sea): the track outline as
+    // a dark, noise-broken translucent shape below the
+    // slab, offset along the sun's shadow direction
+    // (+x,+z), alpha streaked so the edge dissolves like
+    // a reflection instead of a hard silhouette.
+    const reflectGeo = new THREE.ShapeGeometry(shape);
+    reflectGeo.applyMatrix4(new THREE.Matrix4().makeBasis(
+      HEADING_U, HEADING_V, new THREE.Vector3(0, 1, 0)));
+    const reflect = new THREE.Mesh(reflectGeo,
+      new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        vertexShader: `varying vec3 vPos;
+          void main(){ vPos = (modelMatrix
+              * vec4(position, 1.0)).xyz;
+            gl_Position = projectionMatrix * modelViewMatrix
+              * vec4(position, 1.0); }`,
+        fragmentShader: `varying vec3 vPos;
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7)))
+              * 43758.5453);
+          }
+          float noise(vec2 p) {
+            vec2 i = floor(p); vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x),
+              mix(hash(i + vec2(0, 1)),
+                hash(i + vec2(1, 1)), u.x), u.y);
+          }
+          void main(){
+            vec2 wp = vPos.xz;
+            float streak = noise(wp * vec2(2.2, 7.0));
+            float alpha = 0.19 * smoothstep(0.22, 0.8, streak);
+            gl_FragColor = vec4(vec3(0.012, 0.09, 0.11), alpha);
+          }`,
+      }));
+    reflect.position.set(0.22, -0.58, 0.18);
+    reflect.renderOrder = 1;
+    this.trackGroup.add(reflect);
 
     // Yellow edge paint: flush painted strip along both road
     // edges, mitred by the union boundary chains. Ganesh:
@@ -1168,25 +1597,82 @@ export class ThreeRenderer {
     // rider path open, fall-off still reads from slab side.
     const curbTopMatrices: THREE.Matrix4[] = [];
     const curbSideMatrices: THREE.Matrix4[] = [];
+    const chipMatrices: THREE.Matrix4[] = [];
+    const chipColors: THREE.Color[] = [];
+    // Deterministic wear hash: same track, same worn paint.
+    const wear = (n: number) => {
+      const x = Math.sin(n * 127.1 + snapshot.track.seed.length * 37.7)
+        * 43758.5453;
+      return x - Math.floor(x);
+    };
+    let curbIndex = 0;
     for (const chain of [chainA, chainB]) {
       for (let i = 0; i + 1 < chain.length; i += 1) {
         const a = world(chain[i]!, 0);
         const b = world(chain[i + 1]!, 0);
         const length = a.distanceTo(b);
         if (length < 0.01) continue;
-        const mid = a.clone().add(b).multiplyScalar(0.5);
         const quat = new THREE.Quaternion().setFromAxisAngle(
           new THREE.Vector3(0, 1, 0),
           -Math.atan2(b.z - a.z, b.x - a.x));
-        curbSideMatrices.push(new THREE.Matrix4().compose(
-          new THREE.Vector3(mid.x, -0.004, mid.z), quat,
-          new THREE.Vector3(length + 0.02, 0.014, 0.07),
-        ));
-        curbTopMatrices.push(new THREE.Matrix4().compose(
-          new THREE.Vector3(mid.x, 0.008, mid.z), quat,
-          new THREE.Vector3(length + 0.02, 0.008, 0.045),
-        ));
+        // Split each edge run into worn sub-strips with
+        // gaps: intermittent paint, never a continuous frame.
+        const parts = Math.max(1, Math.round(length / 0.55));
+        for (let k = 0; k < parts; k += 1) {
+          curbIndex += 1;
+          if (wear(curbIndex) < 0.06) continue;
+          const t0 = k / parts, t1 = (k + 1) / parts;
+          const shrink = 0.06 + wear(curbIndex + 500) * 0.2;
+          const pa = a.clone().lerp(b, t0 + shrink / parts);
+          const pb = a.clone().lerp(b, t1 - shrink / parts);
+          const pmid = pa.clone().add(pb).multiplyScalar(0.5);
+          const plen = pa.distanceTo(pb);
+          if (plen < 0.03) continue;
+          curbSideMatrices.push(new THREE.Matrix4().compose(
+            new THREE.Vector3(pmid.x, -0.006, pmid.z), quat,
+            new THREE.Vector3(plen, 0.012, 0.05),
+          ));
+          curbTopMatrices.push(new THREE.Matrix4().compose(
+            new THREE.Vector3(pmid.x, 0.006, pmid.z), quat,
+            new THREE.Vector3(plen, 0.006, 0.052),
+          ));
+        }
+        // Edge chips: small rock shards on the slab rim,
+        // below the riding surface (flush, never a lip).
+        const chipCount = Math.floor(length / 0.34);
+        for (let k = 0; k < chipCount; k += 1) {
+          const h = wear(curbIndex * 7 + k * 13 + 900);
+          if (h < 0.45) continue;
+          const at = a.clone().lerp(b, (k + h) / chipCount);
+          const size = 0.02 + h * 0.035;
+          chipMatrices.push(new THREE.Matrix4().compose(
+            new THREE.Vector3(at.x, -0.012 - h * 0.03, at.z),
+            new THREE.Quaternion().setFromEuler(
+              new THREE.Euler(h * 3, h * 7, h * 5)),
+            new THREE.Vector3(size, size * 0.7, size),
+          ));
+          chipColors.push(new THREE.Color().setHSL(
+            0.08, 0.25, 0.28 + h * 0.3));
+        }
       }
+    }
+    if (chipMatrices.length) {
+      const chips = new THREE.InstancedMesh(
+        new THREE.TetrahedronGeometry(1),
+        new THREE.MeshStandardMaterial({
+          roughness: 0.95, envMapIntensity: 0.4,
+        }), chipMatrices.length);
+      chipMatrices.forEach((matrix, index) => {
+        chips.setMatrixAt(index, matrix);
+        chips.setColorAt(index, chipColors[index]!);
+      });
+      chips.instanceMatrix.needsUpdate = true;
+      if (chips.instanceColor) {
+        chips.instanceColor.needsUpdate = true;
+      }
+      chips.castShadow = false;
+      chips.receiveShadow = true;
+      this.trackGroup.add(chips);
     }
     for (const [matrices, material] of [
       [curbSideMatrices, this.railSideMat],
@@ -1206,73 +1692,77 @@ export class ThreeRenderer {
     // short of bends so edge judgement stays on the curbs.
     // Also one instanced draw call.
     const dashMatrices: THREE.Matrix4[] = [];
+    const dashColors: THREE.Color[] = [];
     const flatQuat = new THREE.Quaternion().setFromAxisAngle(
       new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+    let dashIndex = 0;
     for (let i = from; i <= to; i += 1) {
       const segment = segments[i]!;
       for (let along = 0.55; along < segment.length - 0.35;
         along += 0.72) {
-        const at = segmentPoint(segment, along, 0);
+        dashIndex += 1;
+        const h = wear(dashIndex * 3 + 2000);
+        const h2 = wear(dashIndex * 5 + 3000);
+        // Per-dash wear: length, width, lateral drift and
+        // fade vary; a few are heavily eroded (r06 P1).
+        const at = segmentPoint(segment,
+          along + (h - 0.5) * 0.08, (h2 - 0.5) * 0.045);
         const dashQuat = new THREE.Quaternion()
           .setFromAxisAngle(new THREE.Vector3(0, 1, 0),
-            headingYaw(segment.heading)).multiply(flatQuat);
+            headingYaw(segment.heading)
+            + (h2 - 0.5) * 0.03).multiply(flatQuat);
         dashMatrices.push(new THREE.Matrix4().compose(
           world(at, 0.045), dashQuat,
-          new THREE.Vector3(0.34, 0.07, 1),
+          new THREE.Vector3(
+            0.33 + h * 0.07, 0.07 + h2 * 0.012, 1),
         ));
+        const fade = h < 0.18 ? 0.68 : 0.88 + h2 * 0.12;
+        dashColors.push(new THREE.Color(fade, fade, fade * 0.98));
       }
     }
     const dashes = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(1, 1), this.dashMat,
       dashMatrices.length);
-    dashMatrices.forEach((matrix, index) =>
-      dashes.setMatrixAt(index, matrix));
+    dashMatrices.forEach((matrix, index) => {
+      dashes.setMatrixAt(index, matrix);
+      dashes.setColorAt(index, dashColors[index]!);
+    });
     dashes.instanceMatrix.needsUpdate = true;
+    if (dashes.instanceColor) {
+      dashes.instanceColor.needsUpdate = true;
+    }
+    dashes.receiveShadow = true;
     this.trackGroup.add(dashes);
 
     for (let i = from; i <= to; i += 1) {
       const segment = segments[i]!;
       this.addSegmentMarks(snapshot, segment);
       for (const star of segment.sparks) {
-        const mesh = new THREE.Mesh(
-          new THREE.OctahedronGeometry(star.corner ? 0.2 : 0.15),
-          new THREE.MeshStandardMaterial({
-            color: 0xffe27a, emissive: 0xcc8800,
-            emissiveIntensity: 0.75, roughness: 0.18, toneMapped: false,
-            metalness: 0.55,
-            envMapIntensity: 1.4 * this.perfSettings.envIntensity
-              / TIERS.balanced.envIntensity,
-            flatShading: true,
-          }));
-        const at = segmentPoint(segment, star.along, star.lane);
-        mesh.position.copy(world(at, 0.52));
-        mesh.scale.set(1, 1.15, 1);
-        this.trackGroup.add(mesh);
-        // Dark outline shell + white core tip: gems must not
-        // camouflage against the curb (council, colour-blind).
-        const outline = new THREE.Mesh(
-          new THREE.OctahedronGeometry(star.corner ? 0.2 : 0.15),
-          new THREE.MeshBasicMaterial({
-            color: 0x2a1a05, side: THREE.BackSide,
-          }));
-        outline.position.copy(world(at, 0.52));
-        outline.scale.set(1.22, 1.4, 1.22);
-        outline.name = "gem-outline";
-        this.trackGroup.add(outline);
-        this.starMeshes.push({
-          mesh: outline, segment, along: star.along,
-          lane: star.lane, corner: star.corner, id: star.id,
+        // r07 P1: gems floated off the edge over water
+        // (fork branch lane half+0.12, corner apex, edge
+        // spark lines). Display position clamps inside the
+        // painted edge and short of the corner notch; the
+        // collect point in the core is unchanged.
+        const half = segment.width / 2;
+        const lane = clamp(star.lane,
+          -(half - 0.26), half - 0.26);
+        const along = star.corner
+          ? Math.min(star.along, segment.length - 0.34)
+          : star.along;
+        this.starEntries.push({
+          segment, along, lane,
+          corner: star.corner, id: star.id,
         });
         if (star.corner) {
+          const at = segmentPoint(segment, along, lane);
           const ring = new THREE.Mesh(
             new THREE.TorusGeometry(0.17, 0.018, 8, 28),
             this.railMat);
-          ring.position.copy(world(at, 0.52));
+          ring.position.copy(world(at, 0.4));
           ring.rotation.x = Math.PI / 2.4;
           this.trackGroup.add(ring);
-          this.starMeshes.push({
-            mesh: ring, segment, along: star.along,
-            lane: star.lane, corner: true, id: star.id,
+          this.ringMeshes.push({
+            mesh: ring, segment, along, lane, id: star.id,
           });
         }
       }
@@ -1304,7 +1794,45 @@ export class ThreeRenderer {
         this.glyphMeshes.push(sprite);
       }
     }
+    this.buildGemInstances();
     this.rebuildFinish(snapshot);
+  }
+
+  // One instanced draw each for gems, their dark outline
+  // shells (council: no camouflage against the curb) and
+  // the contact shadows anchoring them to the road (r07).
+  private buildGemInstances(): void {
+    const count = this.starEntries.length;
+    if (!count) return;
+    const gemGeo = new THREE.OctahedronGeometry(0.15);
+    this.gemMesh = new THREE.InstancedMesh(gemGeo,
+      new THREE.MeshStandardMaterial({
+        color: 0xf5c542, emissive: 0x8a5a00,
+        emissiveIntensity: 0.85, roughness: 0.16,
+        metalness: 0.9,
+        envMapIntensity: 2.2 * this.perfSettings.envIntensity
+          / TIERS.balanced.envIntensity,
+        flatShading: true,
+      }), count);
+    this.gemOutline = new THREE.InstancedMesh(
+      new THREE.OctahedronGeometry(0.15),
+      new THREE.MeshBasicMaterial({
+        color: 0x2a1a05, side: THREE.BackSide,
+      }), count);
+    const shadowGeo = new THREE.CircleGeometry(0.17, 20);
+    shadowGeo.rotateX(-Math.PI / 2);
+    this.gemShadow = new THREE.InstancedMesh(shadowGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0x06121c, transparent: true, opacity: 0.34,
+        depthWrite: false,
+      }), count);
+    for (const mesh of [this.gemMesh, this.gemOutline,
+      this.gemShadow]) {
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.frustumCulled = false;
+      this.trackGroup.add(mesh);
+    }
+    this.gemShadow.renderOrder = 3;
   }
 
   private addSegmentMarks(
@@ -1541,16 +2069,25 @@ export class ThreeRenderer {
     }
     const c = (key: keyof Palette) => this.colors.get(key)!;
     this.topMat.color.copy(ROAD_TINT)
-      .lerp(c("ribbonTopFar"), 0.35);
+      .lerp(c("ribbonTopFar"), 0.16);
     // Slab side + curb follow the distance theme (blue at 50m).
-    this.sideMat.color.copy(themeColor("slabSide"));
+    // r07: theme tint is a hint, not a wash: lerping 0.62
+    // toward pale stone keeps the photo strata bands
+    // (ochre/pale/dark) readable under every theme.
+    this.sideMat.color.copy(themeColor("slabSide"))
+      .lerp(new THREE.Color(0xbdb8ae), 0.74);
     this.sideMat.emissive.copy(themeColor("curbSide"))
-      .multiplyScalar(0.55);
-    this.railMat.color.copy(themeColor("curbTop"));
-    this.railMat.emissive.copy(themeColor("curbSide"));
-    this.railSideMat.color.copy(themeColor("curbSide"));
+      .multiplyScalar(0.03);
+    // Edge paint stays desaturated under every theme: worn
+    // paint, not a saturated frame (r06 P0).
+    this.railMat.color.copy(themeColor("curbTop"))
+      .lerp(new THREE.Color(0x9a938a), 0.58);
+    this.railMat.emissive.copy(themeColor("curbSide"))
+      .multiplyScalar(0.25);
+    this.railSideMat.color.copy(themeColor("curbSide"))
+      .lerp(new THREE.Color(0x7d7468), 0.5);
     this.railSideMat.emissive.copy(themeColor("curbSide"))
-      .multiplyScalar(0.5);
+      .multiplyScalar(0.2);
     (this.skyMat.uniforms.top!.value as THREE.Color)
       .copy(c("paperFar")).lerp(SKY_TOP, 0.55);
     (this.skyMat.uniforms.bottom!.value as THREE.Color)
@@ -1578,8 +2115,11 @@ export class ThreeRenderer {
       // Perpendicular in uv space.
       const perp = { u: -dirV / len, v: dirU / len };
       const age = count - 1 - i;
-      const fade = Math.max(0, 1 - age / 180);
-      const width = (skidRecent && age < 30 ? 0.07 : 0.045)
+      // r07: the trail read as a dark ghost stripe under
+      // the dashes. Thinner, shorter, fainter: a tyre line,
+      // not a second centre line.
+      const fade = Math.max(0, 1 - age / 110);
+      const width = (skidRecent && age < 30 ? 0.05 : 0.03)
         * (0.4 + 0.6 * fade);
       const left = world({
         u: point.u + perp.u * width,
@@ -1591,7 +2131,7 @@ export class ThreeRenderer {
       }, 0.035);
       positions.setXYZ(i * 2, left.x, left.y, left.z);
       positions.setXYZ(i * 2 + 1, right.x, right.y, right.z);
-      const alpha = (skidRecent && age < 30 ? 0.55 : 0.32)
+      const alpha = (skidRecent && age < 30 ? 0.42 : 0.15)
         * fade * fade;
       alphas.setX(i * 2, alpha);
       alphas.setX(i * 2 + 1, alpha);
@@ -1780,10 +2320,11 @@ export class ThreeRenderer {
       this.rider.visible = false;
       this.riderTurn.visible = false;
     }
+    const tailAt = riderPos.clone()
+      .addScaledVector(headingVector(snapshot.heading), -0.62);
     this.tailGlow.position.set(
-      riderPos.x, riderPos.y + RIDER_HEIGHT * 0.22,
-      riderPos.z + 0.08);
-    this.tailGlow.scale.set(0.3, 0.22, 1);
+      tailAt.x, riderPos.y + 0.55, tailAt.z);
+    this.tailGlow.scale.set(0.27, 0.2, 1);
     this.tailGlow.visible = this.pose === "ride";
     // Contact shadow + judged point at the true position.
     const shadowAt = ballWorld;
@@ -1792,11 +2333,16 @@ export class ThreeRenderer {
     this.contactShadow.position.set(
       shadowAt.x, 0.05, shadowAt.z);
     (this.contactShadow.material as THREE.MeshBasicMaterial)
-      .opacity = 0.95 * shadowFade;
+      .opacity = 0.82 * shadowFade;
+    this.contactShadow.rotation.z =
+      snapshot.heading === "u" ? -0.52 : 0.52;
+    // Soft blob offset along the sun's shadow direction
+    // (sun at -x,-z, so shadow falls +x,+z), tight to the
+    // contact patches instead of detached (r06 P1).
     this.shadowBlob.position.set(
-      shadowAt.x + 0.42, 0.04, shadowAt.z + 0.3);
+      shadowAt.x + 0.3, 0.04, shadowAt.z + 0.24);
     (this.shadowBlob.material as THREE.MeshBasicMaterial).opacity =
-      0.55 * shadowFade;
+      0.2 * shadowFade;
     this.shadowBlob.rotation.z =
       snapshot.heading === "u" ? -0.52 : 0.52;
     this.updateTyreTrail(snapshot);
@@ -1817,19 +2363,53 @@ export class ThreeRenderer {
       }
     }
 
-    // Stars bob/spin, hide taken; glyphs bob.
-    for (const star of this.starMeshes) {
-      const taken = star.segment.sparks
-        .find((s) => s.id === star.id)?.taken ?? false;
-      star.mesh.visible = !taken;
+    // Stars bob/spin, hide taken; glyphs bob. Instanced
+    // matrices compose here; taken gems scale to zero.
+    if (this.gemMesh && this.gemOutline && this.gemShadow) {
+      const matrix = new THREE.Matrix4();
+      const quat = new THREE.Quaternion();
+      const pos = new THREE.Vector3();
+      const scale = new THREE.Vector3();
+      const yAxis = new THREE.Vector3(0, 1, 0);
+      this.starEntries.forEach((star, index) => {
+        const taken = star.segment.sparks
+          .find((s) => s.id === star.id)?.taken ?? false;
+        const bob = this.reducedMotion ? 0
+          : Math.sin(ambientSeconds * 3.2 + star.id) * 0.04;
+        const at = segmentPoint(star.segment,
+          star.along, star.lane);
+        const base = world(at, 0);
+        const size = taken ? 0 : star.corner ? 1.3 : 1;
+        quat.setFromAxisAngle(yAxis, this.reducedMotion
+          ? star.id : ambientSeconds * 2.4 + star.id);
+        pos.set(base.x, 0.4 + bob, base.z);
+        scale.set(size, size * 1.15, size);
+        matrix.compose(pos, quat, scale);
+        this.gemMesh!.setMatrixAt(index, matrix);
+        scale.set(size * 1.22, size * 1.4, size * 1.22);
+        matrix.compose(pos, quat, scale);
+        this.gemOutline!.setMatrixAt(index, matrix);
+        // Shadow stays on the asphalt under the gem and
+        // shrinks as the gem bobs up: anchored, not floating.
+        const shadowScale = size * (1 - bob * 1.6);
+        pos.set(base.x + 0.03, 0.028, base.z + 0.025);
+        scale.set(shadowScale, 1, shadowScale);
+        matrix.compose(pos,
+          new THREE.Quaternion(), scale);
+        this.gemShadow!.setMatrixAt(index, matrix);
+      });
+      this.gemMesh.instanceMatrix.needsUpdate = true;
+      this.gemOutline.instanceMatrix.needsUpdate = true;
+      this.gemShadow.instanceMatrix.needsUpdate = true;
+    }
+    for (const ring of this.ringMeshes) {
+      const taken = ring.segment.sparks
+        .find((s) => s.id === ring.id)?.taken ?? false;
+      ring.mesh.visible = !taken;
       if (!taken && !this.reducedMotion) {
-        star.mesh.rotation.y += stepDt * 2.4;
-        const at = segmentPoint(star.segment, star.along, star.lane);
-        star.mesh.position.y = 0.52
-          + Math.sin(ambientSeconds * 3.2 + star.id) * 0.05;
-        const starWorld = world(at, 0);
-        star.mesh.position.x = starWorld.x;
-        star.mesh.position.z = starWorld.z;
+        ring.mesh.rotation.y += stepDt * 2.4;
+        ring.mesh.position.y = 0.4
+          + Math.sin(ambientSeconds * 3.2 + ring.id) * 0.04;
       }
     }
     this.glyphMeshes.forEach((glyph, index) => {
@@ -1850,7 +2430,7 @@ export class ThreeRenderer {
     fog.near = lerp(fog.near, fogNear, 0.06);
     fog.far = lerp(fog.far, fogFar, 0.06);
     this.hemi.intensity = lerp(
-      this.hemi.intensity, lantern ? 0.32 : 0.72, 0.06);
+      this.hemi.intensity, lantern ? 0.3 : 0.62, 0.06);
     this.riderLight.intensity = lerp(
       this.riderLight.intensity, lantern ? 16 : 0, 0.08);
     this.riderLight.position.copy(
@@ -1926,13 +2506,14 @@ export class ThreeRenderer {
     this.backdrop.position.set(
       this.camTarget.x * flow, 0, this.camTarget.z * flow);
     if (!this.reducedMotion) {
-      this.islandCutouts.forEach((cutout, index) => {
-        const base = cutout.userData.baseX as number | undefined;
-        if (base !== undefined) {
-          cutout.position.x = base
-            - this.camTarget.x * (0.04 + index * 0.012);
-        }
-      });
+      [...this.islandCutouts, ...this.islandShadows]
+        .forEach((cutout, index) => {
+          const base = cutout.userData.baseX as number | undefined;
+          if (base !== undefined) {
+            cutout.position.x = base
+              - this.camTarget.x * (0.04 + (index % 2) * 0.012);
+          }
+        });
     }
     if (!this.reducedMotion && stepDt > 0) {
       this.skyMat.uniforms.time!.value = ambientSeconds;
@@ -1947,9 +2528,14 @@ export class ThreeRenderer {
         if (cloud.position.x > 30) cloud.position.x = -30;
       }
     }
-    this.sun.position.copy(this.camTarget)
-      .add(new THREE.Vector3(-11, 17, -9));
-    this.sun.target.position.copy(this.camTarget);
+    // Sun rides the hero (not the camera target), snapped to
+    // a coarse grid: tight shadow frustum stays centred on
+    // the caster and texels do not swim as the road flows.
+    const sunTarget = new THREE.Vector3(
+      Math.round(riderPos.x / SHADOW_SNAP) * SHADOW_SNAP, 0,
+      Math.round(riderPos.z / SHADOW_SNAP) * SHADOW_SNAP);
+    this.sun.target.position.copy(sunTarget);
+    this.sun.position.copy(sunTarget).add(SUN_OFFSET);
 
     // Particles, rings, floaters.
     this.particles = this.particles.filter((particle) => {

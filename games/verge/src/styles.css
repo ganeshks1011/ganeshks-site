@@ -752,18 +752,39 @@ button:focus-visible, a:focus-visible {
    play column at 3:4, centred, only when the viewport is
    wider than 0.75 x height; portrait phones untouched. */
 @media (min-aspect-ratio: 3/4) {
+  /* r07 P0: full-bleed ocean behind the play column at the
+     SAME texture scale as the in-scene water. r06 stretched
+     one tile to 140% (huge dead ripples, bright cyan) and
+     faded the column edges, which drew two hard seam lines
+     with islands sliced on them. Now: 560px tiles matching
+     the scene ripple size, a vertical tint ramp sampled
+     from the column ocean (pale fog top, deep teal base),
+     no edge fade, no vignette step at the seam. */
   body {
+    /* r08: lighter, lower-contrast ramp + finer tile so
+       the side ocean meets the column water without the
+       hard vertical seam the reviewer flagged. */
     background:
-      linear-gradient(180deg, rgba(191,227,242,0.82) 0%,
-        rgba(127,196,216,0.45) 34%, rgba(29,111,142,0.55) 100%),
-      url("./assets/tex-ocean.webp") center / cover;
+      linear-gradient(180deg,
+        rgba(190,220,232,0.82) 0%,
+        rgba(128,186,202,0.6) 16%,
+        rgba(28,112,134,0.62) 42%,
+        rgba(12,86,106,0.68) 74%,
+        rgba(8,68,88,0.68) 100%),
+      url("./assets/tex-ocean.webp") center / 460px auto repeat;
   }
   #app {
     left: 50%;
     right: auto;
     width: min(100vw, 75vh);
     transform: translateX(-50%);
-    box-shadow: 0 0 36px rgba(8, 38, 54, 0.35);
+  }
+  /* The radial vignette darkened the column rim against
+     the side ocean: that step WAS the seam line. Wide
+     screens get a near-invisible vignette instead. */
+  #stage::after {
+    background: radial-gradient(ellipse at 50% 42%,
+      transparent 72%, rgba(10, 24, 32, 0.07) 100%);
   }
   .hud-bar { max-width: none; }
 }
