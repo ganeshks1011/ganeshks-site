@@ -863,3 +863,106 @@ describe("literal data attributes", () => {
     expect(unread.sort()).toEqual([...KNOWN_UNREAD].sort());
   });
 });
+
+describe("literal storage keys", () => {
+  // A storage key is a string contract with no type behind it:
+  // renaming one side breaks no build, the read just quietly
+  // gets null and the state resets every visit. Two shapes bite.
+  // Slot keys (readSlot/writeSlotVerified/removeSlot literals)
+  // persist to IndexedDB only if listed in SLOT_KEYS in
+  // save/indexedDb.ts; an unlisted slot writes to the in-memory
+  // cache alone, readback still passes, and it vanishes on
+  // reload. Literal localStorage keys are split across files
+  // (bloom-pan-seen is read in garden/sceneSync.ts, written in
+  // input/gestures.ts) and mirrored in the inline entry page, so
+  // every literal key must pair a get with a set, match a *_KEY
+  // constant that owns it, or be a known read-only flag:
+  // bloom-dev is set by hand for prototype-fast, never by the app.
+  const KNOWN_READ_ONLY = ["bloom-dev"];
+
+  function filesUnder(dir: string, suffix: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return filesUnder(path, suffix);
+      return path.endsWith(suffix)
+        && !path.endsWith(".generated.ts") ? [path] : [];
+    });
+  }
+  function slotKeysIn(text: string): string[] {
+    return [...text.matchAll(
+      /\b(?:readSlot|writeSlotVerified|removeSlot)\(\s*['"](bloom-[A-Za-z0-9-]+)['"]/g)]
+      .map((match) => match[1]);
+  }
+  function declaredSlotKeysIn(text: string): string[] {
+    const block = text.match(/const SLOT_KEYS = \[([\s\S]*?)\];/);
+    if (!block) return [];
+    return [...block[1].matchAll(/['"](bloom-[A-Za-z0-9-]+)['"]/g)]
+      .map((match) => match[1]);
+  }
+  function localKeysIn(text: string, verb: string): string[] {
+    const pattern = new RegExp(
+      "localStorage\\." + verb
+      + "\\(\\s*['\"](bloom-[A-Za-z0-9-]+)['\"]", "g");
+    return [...text.matchAll(pattern)].map((match) => match[1]);
+  }
+  function constantKeysIn(text: string): string[] {
+    return [...text.matchAll(
+      /\b[A-Z][A-Z0-9_]*_KEY\s*=\s*['"](bloom-[A-Za-z0-9-]+)['"]/g)]
+      .map((match) => match[1]);
+  }
+  const sources = [
+    ...filesUnder(join(root, "src"), ".ts"),
+    ...filesUnder(join(root, "src"), ".html"),
+  ].map((file) => readFileSync(file, "utf8"));
+  const slotLiterals = new Set(sources.flatMap(slotKeysIn));
+  const declaredSlots = new Set(declaredSlotKeysIn(
+    readFileSync(join(root, "src/save/indexedDb.ts"), "utf8")));
+  const localGets = new Set(
+    sources.flatMap((text) => localKeysIn(text, "getItem")));
+  const localSets = new Set(
+    sources.flatMap((text) => localKeysIn(text, "setItem")));
+  const constantKeys = new Set(sources.flatMap(constantKeysIn));
+
+  test("extractor names bogus literals", () => {
+    expect(slotKeysIn(
+      "ctx.saveRepository.readSlot('bloom-no-such-slot');"
+      + " repo.writeSlotVerified(\"bloom-made-up\", v);"
+      + " readSlot(key: string) {}"))
+      .toEqual(["bloom-no-such-slot", "bloom-made-up"]);
+    expect(declaredSlotKeysIn(
+      "const SLOT_KEYS = [\n  \"bloom-alpha\", \"bloom-beta\",\n];"))
+      .toEqual(["bloom-alpha", "bloom-beta"]);
+    expect(localKeysIn(
+      "localStorage.getItem('bloom-not-here');"
+      + " localStorage.setItem('bloom-not-here', '1')", "getItem"))
+      .toEqual(["bloom-not-here"]);
+    expect(constantKeysIn(
+      "export const MADE_UP_KEY = \"bloom-invented\";"
+      + " const QUARANTINE_PREFIX = \"bloom-quarantine-\";"))
+      .toEqual(["bloom-invented"]);
+  });
+  test("slot literals match SLOT_KEYS exactly", () => {
+    expect(slotLiterals.has("bloom-undo")).toBe(true);
+    expect(declaredSlots.size).toBeGreaterThan(0);
+    expect([...slotLiterals].sort())
+      .toEqual([...declaredSlots].sort());
+  });
+  test("every literal localStorage key resolves", () => {
+    // Cross-file pair: read in sceneSync, written in gestures.
+    expect(localGets.has("bloom-pan-seen")).toBe(true);
+    expect(localSets.has("bloom-pan-seen")).toBe(true);
+    const literalKeys = new Set([...localGets, ...localSets]);
+    const unresolved = [...literalKeys].filter((key) =>
+      !(localGets.has(key) && localSets.has(key))
+      && !constantKeys.has(key)
+      && !KNOWN_READ_ONLY.includes(key));
+    expect(unresolved).toEqual([]);
+  });
+  test("known read-only allowlist has not rotted", () => {
+    for (const key of KNOWN_READ_ONLY) {
+      expect(localGets.has(key)).toBe(true);
+      expect(localSets.has(key)).toBe(false);
+      expect(constantKeys.has(key)).toBe(false);
+    }
+  });
+});
