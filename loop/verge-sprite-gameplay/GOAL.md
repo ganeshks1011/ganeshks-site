@@ -1,0 +1,43 @@
+# VERGE Sprite gameplay goal loop
+
+Goal: a forked VERGE clone (games/verge-sprite/, unlisted, noindex)
+whose hero is pre-rendered multi-pose Cookie-on-Vespa sprites (no
+GLB hero), judged on gameplay, evolving independently of the
+true-3D games/verge/ lane. Ganesh 2026-12-29: clone with
+pre-rendered multi-pose hero, focus gameplay, second parallel
+loop, "Fork code".
+
+## Acceptance criteria
+
+1. Sprite hero: ride pose readable on both headings (mirrored),
+   lean/skid cross-fade through turns, sad on fall, celebrate on
+   finish/star; no GLB asset loaded or shipped in bundle.
+2. Tap feel: input latency low, tap buffer + coyote window work,
+   no double-turn from one tap, resume tap never turns.
+3. Turn readability: next corner and heading change legible at
+   390px before the tap is due; hero never hides the judged point.
+4. Pace: calm opening (first turn ~8 tiles / ~2.6s at L1), then
+   steady cadence (~8 turns/10s at L1 rising with level).
+5. Difficulty ramp L1-L100: speed/width/segment bands monotonic,
+   L100 shortest turn interval >= 370ms, fairness invariants hold
+   (no early/adjacent hard modifiers), bot death rates sane.
+6. Restart speed: Ride again restarts fast, guard delay stops the
+   death tap restarting, no stale-pose/direction bug after restart.
+7. Score/share: score, best, distance visible; share text/card
+   and challenge URLs point at /games/verge-sprite/.
+8. Anchor: hero contact patch zero drift, 50% x / ~64% y on
+   mobile and desktop, through turns and autoplay.
+9. Autoplay ?auto=1 plays, turns, dies/restarts unattended.
+10. Independence: own src/build/identifiers (vsYYYYMMDD-N tag,
+    verge-sprite:save, __vergeSprite), no import from ../verge,
+    games/verge/ untouched by this lane.
+11. Gates green: typecheck, unit, build, build --check, e2e;
+    screenshots at 390x844 + desktop in round evidence.
+12. Honest remainders: iPhone tap feel/latency/audio owed to
+    Ganesh's device; headless never proves feel.
+
+## Score history
+
+| Round | Score | P0 | P1 | Summary | Commit |
+|---|---|---|---|---|---|
+| 01 | pending | - | - | Fork from VERGE v35, GLB hero removed, sprite hero live, identifiers renamed | pending |
