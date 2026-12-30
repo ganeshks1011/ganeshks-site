@@ -1,0 +1,45 @@
+YOINK y20261230-5 r3 verify 2026-12-30T18:37:11.021Z
+URL: http://127.0.0.1:40963/games/yoink/index.html?auto=1 (390x844) + static scenes + scripted material tests
+PASS: true
+  PASS versionIs5
+  PASS all12SweetsEaten
+  PASS sweetsInOrder
+  PASS rollingDonutRotates
+  PASS stickyPeelSeen
+  PASS gummyBankSeen
+  PASS launchUsed
+  PASS airYoinkSuccess
+  PASS slowMoCapped
+  PASS wrapUsed
+  PASS perfectBandRelease
+  PASS cleanCatchSeen
+  PASS bestComboBuilt
+  PASS bannerPullBackSwap
+  PASS bannerAirStep1
+  PASS bannerAirStep2
+  PASS bannerWrapStep1
+  PASS bannerWrapStep2
+  PASS bannerPersistentAfterIdle
+  PASS hintKinds
+  PASS bigWordsClamped
+  PASS firstSweetSubPill
+  PASS ghostHandOffset
+  PASS cakeBiggestRaised
+  PASS armPinkVsGold
+  PASS rewardStackMax2
+  PASS endCardCoherent
+  PASS won
+  PASS handWithinSafeRect
+  PASS stickyFlop
+  PASS dirtyCatchNoPenalty
+  PASS stickySplatEaten
+  PASS directPullInsufficient
+  PASS hintHiddenWhileDragging
+  PASS zeroConsoleErrors
+eaten order: donut -> donut -> cupcake -> gummy -> icecream -> lollipop -> cupcake -> gummy -> cupcake -> jar -> icecream -> cake
+yanks: 17, score: 7144, bestCombo: 7, maxSlowMoUsed: 0.8s
+donut2 angle range: -0.67..2.81 rad
+banners seen: Yoink the donut! | Yoink the rolling donut! | Yoink the sticky cupcake! | Yoink the bouncy gummy! | Grab the lamp. Launch over! | Pull back. Let go! | Yoink the ice cream! | Grab the lamp, then let go! | Grab the lollipop mid-air! | Yoink the lollipop! | 1. Wrap the post | 2. Pull the crate | Yoink the cupcake! | Yoink the gummy! | Yoink the candy jar! | Yoink the cake feast! | 
+final state: {"version":"y20261230-5","goal":13,"sweetIndex":12,"sweetCount":12,"currentSweet":null,"sweetsEaten":12,"eatenKinds":["donut","donut","cupcake","gummy","icecream","lollipop","cupcake","gummy","cupcake","jar","icecream","cake"],"yanks":17,"score":7144,"miso":{"x":92,"y":484},"grabbed":null,"tension":0,"wrapped":false,"wrapUsed":false,"wrapUsedEver":true,"launchUsed":true,"crossedGap":false,"crateX":null,"crateMoved":0,"jarMoved":0,"sweetX":null,"sweetY":null,"sweetR":null,"sweetDrawScale":null,"sweetGrabbable":null,"bannerText":"","subPillVisible":false,"subPillText":"","glowTarget":"sweet","dimmedSweetAlpha":1,"ghostHand":null,"armMode":"pink","combo":4,"bestCombo":7,"inPerfectBand":false,"airYoinkSeen":true,"airGrabsUsed":0,"slowMoUsed":0,"maxSlowMoUsed":0.8,"peelSeen":true,"flopSeen":false,"splatSeen":false,"bankSeen":true,"perfectSeen":true,"cleanSeen":true,"dirtySeen":true,"sweetAngle":null,"sweetStuck":null,"sweetBanked":null,"bannerVisible":false,"bannerDimmed":false,"hintVisible":false,"hintKind":"direct","idleSeconds":1.42,"won":true,"fps":31,"misoVy":70,"grounded":false,"hasGrabbed":true,"hand":{"x":143,"y":405},"popupCount":0,"popupTexts":[],"popups":[],"bigPopupMaxWidth":366,"endCard":{"stars":2,"title":"Yoink Pro!","score":7144,"bestCombo":7,"comboLabel":"best combo 7 in a row","yanks":17,"card":{"x":66,"y":172,"w":288,"h":152},"playAgain":{"x":118,"y":340,"w":184,"h":54},"playAgainGap":16},"highlight":null,"autoDone":true,"autoLog":["0.5s donut released","3.2s donut released","5.1s cupcake released","7.0s gummy released","7.8s gummy released","9.9s lamp launch released","12.2s air intro launch released","13.0s air-yoink released","15.8s wrap release (wrapped=true, tension=0.60)","16.4s cupcake released","18.3s gummy released","20.5s gummy released","21.0s gummy released","23.1s cupcake released","25.3s jar pull released","25.7s jar pull released","28.9s icecream released","30.8s cake released","31.2s won: full and happy"]}
+console errors (0): none
+screenshots: 01-r3-donut-start-subpill.png, 02-r3-sticky-cupcake-hint.png, 03-r3-bouncy-gummy-hint.png, 04-r3-air-yoink-step1-lamp.png, 05-r3-wrap-step1-post.png, 06-r3-candy-jar.png, 07-r3-final-cake-feast.png, 08-r3-icecream-launch-no-pink-face.png, 09-r3-desktop-air-intro.png, 15-r3-auto-perfect-gold.png, 19-r3-auto-perfect-celebration.png, 10-r3-auto-normal-stretch-pink.png, 11-r3-auto-sticky-peel.png, 12-r3-auto-gummy-bank.png, 13-r3-auto-airborne-launch.png, 14-r3-auto-air-yoink-slowmo.png, 16-r3-auto-wrap-active.png, 17-r3-auto-jar-pull.png, 18-r3-auto-win-end-card.png, 20b-r3-sticky-flop-dirty.png, 20-r3-sticky-overstretch.png

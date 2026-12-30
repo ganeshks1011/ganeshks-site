@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>YOINK! — Miso the stretchy kraken</title>
-<meta name="description" content="Drag, stretch, release. Miso the baby kraken yoinks donuts, flies off lampposts, and wraps her arm around posts like a pulley.">
+<title>YOINK! Miso gets the sweets</title>
+<meta name="description" content="Drag, stretch, release. Miso the baby kraken yoinks twelve sweets: rolling donuts, sticky cupcakes, bouncy gummies, a mid-air grab and a cake feast.">
 <link rel="canonical" href="https://ganeshks.com/games/yoink/">
 <style>
   html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #123a5e; }
@@ -30,13 +30,15 @@
 </button>
 <script>
 'use strict';
-/* YOINK! greybox prototype y20261230-3
+/* YOINK! y20261230-5. Miso gets the sweets.
    One verb: drag to stick Miso's hand to anything, stretch, release.
-   Mass decides what flies. Wrap the arm around the pulley post to
-   change the pull direction. Plain canvas 2D, no assets. */
+   Twelve sweets, one at a time, one new idea each: rolling donut,
+   sticky cupcake, bouncy gummy, lamp launch, mid-air yoink, pulley
+   wrap, heavy candy jar, and a final cake feast. Perfect-band and
+   clean catches build combo. Plain canvas 2D, no assets. */
 
 // ---------- constants ----------
-const VERSION = 'y20261230-3';
+const VERSION = 'y20261230-5';
 const WORLD_W = 420;
 const WORLD_H = 724;
 const DOCK_Y = 576;            // top surface of the dock (raised: less dead sky)
@@ -61,18 +63,56 @@ const SNAP_RADIUS = 62;        // hand-to-grabbable magnetism
 const HIGHLIGHT_RADIUS = 88;   // nearest in-range target only, while dragging
 const PULLEY_RADIUS = 36;      // wrap magnetism around the pulley wheel
 const EAT_RADIUS = 46;
-const BELL_TOUCH_RADIUS = 56;
-const KEY_UNBLOCK_SHIFT = 68;  // crate must move this far to free the key
+const CRATE_UNBLOCK_SHIFT = 68; // crate must move this far to free the sweet behind it
+const SLOW_MO_SCALE = 0.35;     // air-yoink slow-mo while the finger is down
+const SLOW_MO_CAP = 0.8;        // seconds of slow-mo per airborne phase
 const RESPAWN_DELAY = 1.0;
-const GOAL_BANNER_TIME = 1.6;
+const GOAL_BANNER_TIME = 1.9; // big banner, then it stays small
+const HINT_IDLE_SECONDS = 3;  // ghost hint returns after this idle gap
+// Reward words: centred, capped at 366 world px (~340 screen px at a
+// 390px viewport), so they always keep >=16 screen px side margins.
+const BIG_POPUP_MAX_WIDTH = 366;
+const BIG_POPUP_MAX_FONT = 44;
+const BIG_POPUP_MIN_FONT = 32;
+const REWARD_BIG_Y = 322;
+const REWARD_SMALL_Y = 364;
+const GHOST_HAND_OFFSET_X = 30;  // from the target centre: up-right,
+const GHOST_HAND_OFFSET_Y = -26; // fingertip back toward its edge
+const GHOST_HAND_SIZE = 36;
+const GHOST_HAND_ALPHA = 0.75;
+const FIRST_SWEET_SUB_PILL = "Drag Miso's hand to the donut, then let go!";
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const GOAL_TEXT = {
-  1: 'Yoink the donuts!',
-  2: 'Grab the lamp. Fly!',
-  3: 'Wrap the post. Move the crate!',
-  4: '',
-};
+// Twelve sweets, one at a time, one new idea each. Materials are
+// capped at three: rolling (donut), sticky (cupcake), bouncy (gummy).
+const SWEET_DEFS = [
+  { kind: 'donut',    label: 'donut',            massClass: 'light',  r: 24, score: 100, crumbs: ['#f7c873', '#ff8fab', '#ffffff'] },
+  { kind: 'donut',    label: 'rolling donut',    massClass: 'light',  r: 24, score: 100, crumbs: ['#f7c873', '#ff8fab', '#ffffff'] },
+  { kind: 'cupcake',  label: 'sticky cupcake',   massClass: 'light',  r: 24, score: 150, crumbs: ['#ffb3d9', '#fff3b0', '#c77dff'] },
+  { kind: 'gummy',    label: 'bouncy gummy',     massClass: 'light',  r: 24, score: 150, crumbs: ['#4dd0a6', '#b8f2dd', '#ffffff'] },
+  { kind: 'icecream', label: 'ice cream',        massClass: 'light',  r: 25, score: 200, crumbs: ['#bfeaff', '#ffb3d9', '#f2bc7a'] },
+  { kind: 'lollipop', label: 'lollipop',         massClass: 'light',  r: 24, score: 200, crumbs: ['#ff5d73', '#ffffff', '#4dd0a6'] },
+  { kind: 'cupcake',  label: 'cupcake',          massClass: 'light',  r: 24, score: 200, crumbs: ['#ffb3d9', '#fff3b0', '#c77dff'] },
+  { kind: 'gummy',    label: 'gummy',            massClass: 'light',  r: 24, score: 200, crumbs: ['#ff9f45', '#ffe0b8', '#ffffff'] },
+  { kind: 'cupcake',  label: 'sticky cupcake',   massClass: 'light',  r: 24, score: 250, crumbs: ['#ffb3d9', '#fff3b0', '#c77dff'] },
+  { kind: 'jar',      label: 'candy jar',        massClass: 'heavy',  r: 38, score: 300, crumbs: ['#ffd94d', '#ff5d73', '#4da6ff', '#4dd0a6'] },
+  { kind: 'icecream', label: 'ice cream',        massClass: 'light',  r: 25, score: 250, crumbs: ['#bfeaff', '#ffb3d9', '#f2bc7a'] },
+  { kind: 'cake',     label: 'cake feast',       massClass: 'medium', r: 44, score: 400, crumbs: ['#fff3b0', '#ff8fab', '#8a5a36'] },
+];
+const SWEET_COUNT = SWEET_DEFS.length;
+// Perfect stretch band by mass: max stretch is not always the answer.
+function perfectBand(grabbed) {
+  if (!grabbed) return null;
+  if (grabbed.massClass === 'fixed') return [0.6, 0.85];
+  if (grabbed.kind === 'cupcake') return [0.45, 0.72];
+  if (grabbed.massClass === 'heavy') return [0.45, 0.7];
+  if (grabbed.massClass === 'medium') return [0.5, 0.75];
+  return [0.55, 0.8];
+}
+function inPerfectBand() {
+  const band = perfectBand(game.grabbed);
+  return !!band && game.tension >= band[0] && game.tension <= band[1];
+}
 
 // ---------- small helpers ----------
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -142,7 +182,6 @@ const audio = {
   boing() { this.tone(140, 420, 0.28, 'sine', 0.35); this.tone(210, 630, 0.28, 'triangle', 0.15); },
   thud(strength) { this.tone(110, 45, 0.14, 'sine', clamp(strength, 0.05, 0.45)); this.noise(0.07, 0.1, 500); },
   chime() { [880, 1174, 1568].forEach((f, i) => this.tone(f, f, 0.35, 'sine', 0.22, i * 0.09)); },
-  bell() { this.tone(1568, 1560, 0.7, 'sine', 0.3); this.tone(2093, 2080, 0.5, 'sine', 0.18); this.tone(2637, 2620, 0.35, 'sine', 0.1); },
   splash() { this.noise(0.4, 0.3, 1400); this.tone(400, 120, 0.3, 'sine', 0.12); },
   munch() { this.noise(0.07, 0.25, 700); this.tone(240, 140, 0.08, 'square', 0.08); },
   startSqueak() {
@@ -175,7 +214,8 @@ const canvas = document.getElementById('game');
 let ctx = canvas.getContext('2d');
 const params = new URLSearchParams(location.search);
 const AUTO_MODE = params.get('auto') === '1';
-const START_SCENE = clamp(parseInt(params.get('scene') || '1', 10) || 1, 1, 3);
+// Debug jump: ?sweet=N (1-6). ?scene=N is kept as an alias.
+const START_SWEET = clamp(parseInt(params.get('sweet') || params.get('scene') || '1', 10) || 1, 1, SWEET_COUNT);
 
 let view = { scale: 1, offsetX: 0, offsetY: 0, width: 0, height: 0, dpr: 1 };
 
@@ -188,16 +228,25 @@ function makeBody(kind, massClass, x, y, r) {
 }
 
 const game = {
-  time: 0, goal: 1, yanks: 0, score: 0,
-  donutsEaten: 0, bellRung: false, keyGot: false, won: false,
-  bannerTimer: 0, transitionTimer: 0, respawnTimer: 0, shake: 0, donutSpawnTimer: 0,
-  miso: null, props: [], grounds: [], pulley: null, lamp: null, bell: null,
-  crateStartX: 0, crateMoved: 0, wrapUsed: false,
+  time: 0, goal: 1, yanks: 0, score: 0, // goal = current sweet, 1..12 (13 = won)
+  sweetsEaten: 0, eatenKinds: [], won: false,
+  bannerTimer: 0, transitionTimer: 0, respawnTimer: 0, shake: 0,
+  miso: null, props: [], grounds: [], pulley: null, lamp: null,
+  crateStartX: 0, crateMoved: 0, jarStartX: 0, jarMoved: 0,
+  wrapUsed: false, wrapUsedEver: false, launchUsed: false,
+  idleSeconds: 0, hintClock: 0, hintBoostUntil: 0, goalEnteredAt: 0,
+  grabbedThisSweet: false, handSplay: 0, happyTimer: 0, hitStop: 0,
+  combo: 0, bestCombo: 0, lastReleasePerfect: false, perfectArmed: false,
+  airGrabsUsed: 0, airYoinkSeen: false, slowMoUsed: 0, maxSlowMoUsed: 0,
+  peelSeen: false, flopSeen: false, splatSeen: false, bankSeen: false,
+  perfectSeen: false, cleanSeen: false, dirtySeen: false, splatTimer: 0,
+  disgustTimer: 0, winConfettiTimer: 0,
   particles: [], popups: [], gulls: [],
   pointer: { down: false, x: 0, y: 0, targetX: 0, targetY: 0 },
   hand: { x: 150, y: 520, vx: 0, vy: 0 },
   grabbed: null, tension: 0, wrapped: false, wrapContact: null,
-  highlight: null, fps: 60, hasGrabbed: false,
+  highlight: null, fps: 60, hasGrabbed: false, crossedGap: false,
+  firstYoinkDone: false,
 };
 
 function makeMiso(x) {
@@ -208,75 +257,177 @@ function makeMiso(x) {
   };
 }
 
-function setupGoal(goal) {
-  game.goal = goal;
+function makeSweet(index, x, y) {
+  const def = SWEET_DEFS[index - 1];
+  const sweet = makeBody(def.kind, def.massClass, x, y, def.r);
+  sweet.isSweet = true;
+  sweet.sweetIndex = index;
+  sweet.stuck = def.kind === 'cupcake'; // sticky material
+  sweet.banked = false;
+  sweet.touchedFloor = false;
+  sweet.splat = false;
+  return sweet;
+}
+
+function setupSweet(index) {
+  game.goal = index;
   game.props = [];
-  game.pulley = null; game.lamp = null; game.bell = null;
+  game.pulley = null; game.lamp = null;
   game.grabbed = null; game.wrapped = false; game.wrapContact = null;
   game.tension = 0; game.respawnTimer = 0; game.transitionTimer = 0;
   game.bannerTimer = GOAL_BANNER_TIME;
+  game.goalEnteredAt = game.time;
+  game.idleSeconds = 0; game.hintClock = 0; game.hintBoostUntil = 0;
+  game.grabbedThisSweet = false; game.crossedGap = false;
+  game.wrapUsed = false; game.crateMoved = 0; game.jarMoved = 0;
+  game.airGrabsUsed = 0; game.slowMoUsed = 0; game.lastReleasePerfect = false;
   audio.stopSqueak();
 
-  if (goal === 1) {
-    game.miso = makeMiso(100);
-    game.grounds = [{ x1: -20, x2: WORLD_W + 20, y: DOCK_Y }];
-    // Donuts appear one at a time: crate, awning, far post.
-    game.donutSpots = [
-      { x: 278, y: 486 }, { x: 300, y: 312 }, { x: 326, y: 490 },
-    ];
-    spawnDonut(0);
-    game.props.push(makeBody('barrel', 'medium', 222, DOCK_Y - 26, 26));
-    game.props.push(makeBody('barrel', 'medium', 322, DOCK_Y - 26, 26));
-  } else if (goal === 2) {
-    game.miso = makeMiso(88);
-    game.grounds = [
-      { x1: -20, x2: 192, y: DOCK_Y },
-      { x1: 280, x2: WORLD_W + 20, y: DOCK_Y },
-    ];
+  const fullDock = [{ x1: -20, x2: WORLD_W + 20, y: DOCK_Y }];
+  const gapDock = [
+    { x1: -20, x2: 192, y: DOCK_Y },
+    { x1: 280, x2: WORLD_W + 20, y: DOCK_Y },
+  ];
+  const barrel = (x, y) => makeBody('barrel', 'medium', x, y, 26);
+
+  if (index === 1) {           // donut, near and easy, on the crate stack
+    game.miso = makeMiso(100); game.grounds = fullDock;
+    game.props.push(makeSweet(1, 278, 486), barrel(222, DOCK_Y - 26), barrel(332, DOCK_Y - 26));
+  } else if (index === 2) {    // rolling donut, farther, on the dock
+    game.miso = makeMiso(84); game.grounds = fullDock;
+    game.props.push(makeSweet(2, 326, DOCK_Y - 25), barrel(196, DOCK_Y - 26), barrel(252, DOCK_Y - 26));
+  } else if (index === 3) {    // sticky cupcake, higher, on the awning
+    game.miso = makeMiso(96); game.grounds = fullDock;
+    game.props.push(makeSweet(3, 300, 312), barrel(206, DOCK_Y - 26), barrel(258, DOCK_Y - 26));
+  } else if (index === 4) {    // bouncy gummy past a barrel stack: bank it
+    game.miso = makeMiso(84); game.grounds = fullDock;
+    game.props.push(makeSweet(4, 332, 466), barrel(238, DOCK_Y - 26), barrel(238, DOCK_Y - 78));
+  } else if (index === 5) {    // ice cream across the gap: launch off the lamp
+    game.miso = makeMiso(88); game.grounds = gapDock;
     game.lamp = { x: 306, ringX: 306, ringY: 332 };
-    game.bell = { x: 328, y: 476, swing: 0 };
-    game.props.push(makeBody('barrel', 'medium', 152, DOCK_Y - 26, 26));
-  } else if (goal === 3) {
-    game.miso = makeMiso(70);
-    game.grounds = [{ x1: -20, x2: WORLD_W + 20, y: DOCK_Y }];
+    const iceCream = makeSweet(5, 338, 442);
+    iceCream.grabbable = false; // out of reach until Miso crosses the gap
+    game.props.push(iceCream, barrel(152, DOCK_Y - 26));
+  } else if (index === 6) {    // air-yoink intro: lollipop on the launch line
+    game.miso = makeMiso(88); game.grounds = gapDock;
+    game.lamp = { x: 306, ringX: 306, ringY: 332 };
+    const lollipop = makeSweet(6, 234, 434);
+    lollipop.airIntro = true; // grabbable mid-air, or normally after landing past the gap
+    game.props.push(lollipop, barrel(152, DOCK_Y - 26));
+  } else if (index === 7) {    // cupcake behind the crate: wrap the post
+    game.miso = makeMiso(70); game.grounds = fullDock;
     game.pulley = { x: 212, y: 422 };
     const crate = makeBody('crate', 'heavy', 290, DOCK_Y - 35, 36);
     game.crateStartX = crate.x;
-    game.crateMoved = 0;
-    game.props.push(crate);
-    game.props.push(makeBody('barrel', 'medium', 156, DOCK_Y - 26, 26));
-    game.props.push(makeBody('barrel', 'medium', 252, DOCK_Y - 26, 26));
-    const key = makeBody('key', 'light', 324, 520, 20); // tip ~357: >48px from right edge
-    key.grabbable = false; // blocked behind the crate until it moves
-    game.props.push(key);
+    const cupcake = makeSweet(7, 346, 500); // half + cherry peek past the crate
+    cupcake.grabbable = false;
+    game.props.push(crate, barrel(156, DOCK_Y - 26), barrel(252, DOCK_Y - 26), cupcake);
+  } else if (index === 8) {    // gummy, higher and farther
+    game.miso = makeMiso(84); game.grounds = fullDock;
+    game.props.push(makeSweet(8, 334, 414), barrel(248, DOCK_Y - 26), barrel(248, DOCK_Y - 78), barrel(196, DOCK_Y - 26));
+  } else if (index === 9) {    // sticky cupcake on a rolling donut
+    game.miso = makeMiso(84); game.grounds = fullDock;
+    const rollingDonut = makeBody('donut', 'medium', 302, DOCK_Y - 26, 26);
+    rollingDonut.rollingProp = true;
+    game.props.push(rollingDonut, makeSweet(9, 302, DOCK_Y - 82), barrel(206, DOCK_Y - 26));
+  } else if (index === 10) {   // big candy jar, heavy: meet in the middle
+    game.miso = makeMiso(80); game.grounds = fullDock;
+    const jar = makeSweet(10, 308, DOCK_Y - 38);
+    game.jarStartX = jar.x;
+    game.props.push(jar, barrel(198, DOCK_Y - 26), barrel(244, DOCK_Y - 26));
+  } else if (index === 11) {   // ice cream on a shelf, barrel chain below
+    game.miso = makeMiso(84); game.grounds = fullDock;
+    game.props.push(makeSweet(11, 332, 386),
+      barrel(206, DOCK_Y - 26), barrel(252, DOCK_Y - 26), barrel(298, DOCK_Y - 26),
+      barrel(229, DOCK_Y - 78), barrel(275, DOCK_Y - 78));
+  } else if (index === 12) {   // final cake feast: biggest, raised on a stand
+    game.miso = makeMiso(92); game.grounds = fullDock;
+    game.props.push(makeSweet(12, 320, 486), barrel(188, DOCK_Y - 26), barrel(228, DOCK_Y - 26));
   }
   game.hand.x = game.miso.x + 54;
   game.hand.y = game.miso.y - 74;
   game.hand.vx = 0; game.hand.vy = 0;
 }
 
-function spawnDonut(index) {
-  const spot = game.donutSpots[index];
-  const donut = makeBody('donut', 'light', spot.x, spot.y, 24);
-  donut.donutIndex = index;
-  game.props.push(donut);
-}
-
 function resetGame() {
-  game.yanks = 0; game.score = 0; game.donutsEaten = 0;
-  game.bellRung = false; game.keyGot = false; game.won = false;
-  game.wrapUsed = false; game.particles = []; game.popups = []; game.hasGrabbed = false;
-  setupGoal(START_SCENE);
+  game.yanks = 0; game.score = 0; game.won = false;
+  game.sweetsEaten = START_SWEET - 1;
+  game.eatenKinds = SWEET_DEFS.slice(0, START_SWEET - 1).map(d => d.kind);
+  game.wrapUsedEver = false; game.launchUsed = false;
+  game.combo = 0; game.bestCombo = 0;
+  game.airYoinkSeen = false; game.peelSeen = false; game.flopSeen = false;
+  game.splatSeen = false; game.bankSeen = false; game.perfectSeen = false;
+  game.cleanSeen = false; game.dirtySeen = false; game.maxSlowMoUsed = 0;
+  game.particles = []; game.popups = []; game.hasGrabbed = false;
+  game.firstYoinkDone = START_SWEET > 1;
+  game.hitStop = 0; game.happyTimer = 0; game.splatTimer = 0; game.disgustTimer = 0;
+  setupSweet(START_SWEET);
 }
 
-function currentDonut() {
-  return game.props.find(p => p.kind === 'donut' && p.state !== 'gone') || null;
+function currentSweet() {
+  return game.props.find(p => p.isSweet && p.state !== 'gone') || null;
+}
+function sweetDef() {
+  return SWEET_DEFS[game.goal - 1] || null;
+}
+// Sequencing: exactly one thing glows at a time. The sweet waiting
+// behind a step (lollipop before launch, cupcake behind the crate,
+// ice cream across the gap) is dimmed to 60% until its step starts.
+function sequencingState() {
+  if ((game.goal === 5 || game.goal === 6) && !game.crossedGap) {
+    if (game.goal === 6 && game.miso && !game.miso.grounded && !game.miso.hidden) {
+      return { glow: 'lollipop', sweetAlpha: 1 };
+    }
+    return { glow: 'lamp', sweetAlpha: 0.6 };
+  }
+  if (game.goal === 7 && game.crateMoved < CRATE_UNBLOCK_SHIFT) {
+    return { glow: game.wrapped ? 'crate' : 'post', sweetAlpha: 0.6 };
+  }
+  return { glow: 'sweet', sweetAlpha: 1 };
+}
+// The one line that always says what to do next. It swaps the moment
+// the gesture changes: lamp grabbed, launch, wrap registered.
+function bannerText() {
+  const def = sweetDef();
+  if (!def || game.won) return '';
+  if (game.goal === 6 && !game.crossedGap) {
+    if (game.miso && !game.miso.grounded && !game.miso.hidden) {
+      return 'Grab the lollipop mid-air!';
+    }
+    if (game.grabbed && game.grabbed.massClass === 'fixed') return 'Pull back. Let go!';
+    return 'Grab the lamp, then let go!';
+  }
+  if (game.goal === 7 && game.crateMoved < CRATE_UNBLOCK_SHIFT) {
+    return game.wrapped ? '2. Pull the crate' : '1. Wrap the post';
+  }
+  if (game.grabbed && game.grabbed.massClass === 'fixed') return 'Pull back. Let go!';
+  if (game.goal === 5 && !game.crossedGap) return 'Grab the lamp. Launch over!';
+  return `Yoink the ${def.label}!`;
+}
+// First sweet only: teach the verb itself, gone after the first
+// successful yoink (a real release that sends the donut flying).
+function subPillVisible() {
+  return game.goal === 1 && game.sweetsEaten === 0 &&
+    !game.firstYoinkDone && !game.won;
+}
+// Which gesture the ghost hand should demo right now.
+function hintKind() {
+  if (game.goal === 5 && !game.crossedGap) return 'launch';
+  if (game.goal === 6 && !game.crossedGap) return 'air';
+  if (game.goal === 7 && game.crateMoved < CRATE_UNBLOCK_SHIFT) return 'wrap';
+  return 'direct';
+}
+function hintVisible() {
+  if (game.won || game.pointer.down || game.grabbed) return false;
+  if (game.transitionTimer > 0 || !game.miso || game.miso.hidden) return false;
+  if (!currentSweet()) return false;
+  // First entry (until the first grab), 3s idle, or just after a failed yank.
+  return !game.grabbedThisSweet ||
+    game.idleSeconds >= HINT_IDLE_SECONDS ||
+    game.time < game.hintBoostUntil;
 }
 function crateBody() {
   return game.props.find(p => p.kind === 'crate') || null;
-}
-function keyBody() {
-  return game.props.find(p => p.kind === 'key') || null;
 }
 
 // Grabbable things: props plus the fixed lamp ring.
@@ -339,30 +490,47 @@ function splashParticles(x, y) {
   }
 }
 function popup(x, y, text, color, big) {
-  // Queue upward until clear of every live popup: big text needs
-  // 62px of vertical room, small text 40px. All popups rise at the
-  // same speed, so separation at birth is separation for life.
-  let py = Math.max(150, y);
-  for (let guard = 0; guard < 8; guard++) {
-    const clash = game.popups.find(q => Math.abs(q.y - py) < (big || q.big ? 62 : 40));
-    if (!clash) break;
-    py = clash.y - (big || clash.big ? 62 : 40);
+  // Reward stack is capped at two labels: one big word plus one
+  // small line. A new big word replaces the old one, never stacks.
+  if (big) game.popups = game.popups.filter(q => !q.big);
+  while (game.popups.length >= 2) game.popups.shift();
+  let fontSize = big ? BIG_POPUP_MAX_FONT : 19;
+  ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
+  let textWidth = ctx.measureText(text).width;
+  if (big) {
+    // Centre it and shrink the font to fit the cap (44 down to 32);
+    // the pop-in peak scale is 1.12, accounted for here.
+    const peakScale = 1.12;
+    if (textWidth * peakScale > BIG_POPUP_MAX_WIDTH) {
+      fontSize = Math.max(BIG_POPUP_MIN_FONT,
+        Math.floor(BIG_POPUP_MAX_FONT * BIG_POPUP_MAX_WIDTH /
+          (textWidth * peakScale)));
+      ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
+      textWidth = ctx.measureText(text).width;
+    }
+    game.popups.push({
+      x: WORLD_W / 2, y: REWARD_BIG_Y, text, color, life: 0, big: true,
+      fontSize, textWidth: textWidth * 1.12,
+    });
+    return;
   }
-  if (game.popups.length >= 4) game.popups.shift();
+  const halfWidth = textWidth / 2 + 18;
   game.popups.push({
-    x: big ? clamp(x, 110, WORLD_W - 110) : clamp(x, 64, WORLD_W - 64),
-    y: Math.max(120, py), text, color, life: 0, big: !!big,
+    x: clamp(x, halfWidth, WORLD_W - halfWidth),
+    y: Math.max(150, y), text, color, life: 0, big: false,
+    fontSize, textWidth,
   });
 }
 function addScore(points, x, y, label) {
   game.score += points;
-  popup(x, y, label || `+${points}`, '#ffd94d', false);
+  popup(x, y, label || `+${points}`, '#ffffff', false);
 }
-function confettiRain() {
+function confettiRain(count = 130) {
   const colors = ['#ff5d73', '#ffd94d', '#4dd0a6', '#4da6ff', '#c77dff', '#ff9f45'];
-  for (let i = 0; i < 130; i++) {
+  for (let i = 0; i < count; i++) {
     game.particles.push({
-      x: rand(0, WORLD_W), y: rand(-160, -10), vx: rand(-30, 30), vy: rand(60, 170),
+      // Inside the safe area: never clipped by the top or side edges.
+      x: rand(28, WORLD_W - 28), y: rand(92, 190), vx: rand(-30, 30), vy: rand(60, 170),
       life: 0, maxLife: rand(1.6, 2.8), size: rand(4, 8),
       color: colors[i % colors.length], gravityScale: 0.25,
       shape: 'rect', rotation: rand(0, 6.28), spin: rand(-9, 9),
@@ -373,53 +541,80 @@ function addShake(amount) {
   if (!REDUCED_MOTION) game.shake = Math.max(game.shake, amount);
 }
 
-// ---------- goal flow ----------
-function completeGoal() {
-  audio.chime();
-  confettiRain();
-  if (game.goal >= 3) {
-    game.popups = []; // no ghost YOINK!/+500 behind the win sign
-    game.won = true;
-    game.goal = 4;
-    game.bannerTimer = 999;
-    return;
-  }
-  game.transitionTimer = 1.15;
-}
-
-function eatDonut(donut) {
-  donut.state = 'gone';
-  if (game.grabbed === donut) releaseGrab(false);
-  game.donutsEaten++;
+// ---------- sweet flow ----------
+function eatSweet(sweet) {
+  const def = SWEET_DEFS[sweet.sweetIndex - 1];
+  sweet.state = 'gone';
+  if (game.grabbed === sweet) releaseGrab(false);
+  game.sweetsEaten++;
+  game.eatenKinds.push(sweet.kind);
+  game.happyTimer = 1.4;
   game.miso.squashVel -= 7;
+  if (!REDUCED_MOTION) game.hitStop = Math.max(game.hitStop, 0.035);
   audio.munch(); audio.pop();
-  burst(game.miso.x + 18, game.miso.y - 14, 26, ['#f7c873', '#ff8fab', '#ffffff'], 210, 1, 5, 'crumb');
-  burst(game.miso.x, game.miso.y - 40, 12, ['#ff5d73', '#ff8fab'], 140, -0.3, 7, 'heart');
-  popup(game.miso.x + 36, game.miso.y - 78, 'yum!', '#ff6b9d', false);
-  addScore(100, game.miso.x + 30, game.miso.y - 56, '+100');
-  if (game.donutsEaten >= 3) completeGoal();
-  else game.donutSpawnTimer = 0.45;
-}
+  const base = 660 + sweet.sweetIndex * 55;
+  [base, base * 1.25, base * 1.5].forEach((f, i) => audio.tone(f, f, 0.3, 'sine', 0.18, i * 0.07));
+  burst(game.miso.x + 18, game.miso.y - 14, 28, def.crumbs, 220, 1, 5, 'crumb');
+  burst(game.miso.x, game.miso.y - 44, 12, ['#ff5d73', '#ff8fab'], 140, -0.3, 7, 'heart');
+  burst(game.miso.x, game.miso.y - 20, 14, ['#ffd94d', '#fff3b0'], 190, 0.5, 5, 'star');
 
-function ringBell() {
-  if (game.bellRung) return;
-  game.bellRung = true;
-  game.bell.swing = 1;
-  audio.bell();
-  burst(game.bell.x, game.bell.y, 34, ['#ffd94d', '#fff3b0', '#ffffff'], 260, 0.7, 6, 'star');
-  burst(game.bell.x, game.bell.y - 10, 8, ['#40303a', '#7a4a9e'], 150, -0.35, 15, 'note');
-  popup(game.bell.x - 30, game.bell.y - 84, 'DING!', '#f5b921', true);
-  addScore(300, game.bell.x - 24, game.bell.y - 52, '+300');
-  completeGoal();
-}
-
-function grabKey(key) {
-  key.state = 'gone';
-  game.keyGot = true;
-  audio.chime();
-  burst(game.miso.x, game.miso.y - 30, 30, ['#ffd94d', '#fff3b0', '#ff9f45'], 260, 0.6, 5, 'star');
-  addScore(500, game.miso.x + 34, game.miso.y - 64, '+500');
-  completeGoal();
+  // Style system: perfect release multiplies, clean catch adds +50,
+  // dirty catch keeps full base points and only resets the combo.
+  // Reward stack: at most one big word plus one combined score line.
+  const dirty = sweet.touchedFloor;
+  let points = def.score;
+  let bigWord = null;
+  if (game.lastReleasePerfect) {
+    game.combo++;
+    const multiplier = game.combo >= 3 ? 3 : 2;
+    points = def.score * multiplier;
+    bigWord = { text: `PERFECT x${multiplier}`, color: '#f5b921' };
+  }
+  if (sweet.banked) {
+    points += 100;
+    game.bankSeen = true;
+    if (!bigWord) bigWord = { text: 'BANK! +100', color: '#4dd0a6' };
+  }
+  if (!dirty) {
+    points += 50;
+    game.cleanSeen = true;
+    if (!game.lastReleasePerfect) game.combo++;
+    burst(game.miso.x + 10, game.miso.y - 30, 16, ['#ffffff', '#fff3b0'], 200, 0.4, 5, 'star');
+  } else {
+    game.dirtySeen = true;
+    game.combo = 0; // combo reset only, no points penalty
+    game.disgustTimer = 1.1;
+  }
+  game.bestCombo = Math.max(game.bestCombo, game.combo);
+  game.lastReleasePerfect = false;
+  if (sweet.splat) {
+    game.splatSeen = true;
+    game.splatTimer = 1.6;
+    burst(game.miso.x + 8, game.miso.y - 16, 30, ['#ffb3d9', '#ffc7e3', '#ffffff'], 240, 0.7, 6, 'crumb');
+    if (!bigWord) bigWord = { text: 'SPLAT!', color: '#ff6b9d' };
+  }
+  game.firstYoinkDone = true;
+  const tags = [];
+  if (!dirty) tags.push('Clean');
+  if (sweet.banked && bigWord && bigWord.text !== 'BANK! +100') tags.push('Bank');
+  if (dirty) tags.push('yuck');
+  if (bigWord) popup(WORLD_W / 2, REWARD_BIG_Y, bigWord.text, bigWord.color, true);
+  addScore(points, WORLD_W / 2, REWARD_SMALL_Y,
+    `+${points}${tags.length ? ' \u00B7 ' + tags.join(' \u00B7 ') : ''}`);
+  if (game.sweetsEaten >= SWEET_COUNT) {
+    audio.chime();
+    confettiRain(200);
+    burst(game.miso.x, game.miso.y - 60, 36, ['#ffd94d', '#ff5d73', '#4dd0a6'], 320, 0.6, 6, 'star');
+    game.popups = [];
+    game.won = true;
+    game.goal = SWEET_COUNT + 1;
+    game.bannerTimer = 0;
+  } else {
+    game.transitionTimer = 1.15;
+    if (game.miso.grounded) {
+      game.miso.vy = -360; game.miso.grounded = false; game.miso.squashVel += 6;
+    }
+  }
 }
 
 function respawnMiso() {
@@ -433,19 +628,32 @@ function respawnMiso() {
 // ---------- grab / stretch / release ----------
 function tryGrab() {
   if (game.grabbed || game.won || game.transitionTimer > 0 || game.miso.hidden) return;
+  const airborne = !game.miso.grounded;
+  if (airborne && game.airGrabsUsed >= 1) return; // one air re-grab per flight
+  const snapRadius = airborne ? SNAP_RADIUS * 1.9 : SNAP_RADIUS;
+  const aimRadius = airborne ? 92 : 48;
   let best = null, bestScore = Infinity;
   for (const item of grabbables()) {
+    if (item.airIntro && !airborne && !game.crossedGap) continue;
     const d = dist(game.hand.x, game.hand.y, item.x, item.y);
-    // Intent gate: the pointer must aim at the thing (not just fly past
-    // it), and the best-aimed target wins over a nearer bystander prop.
     const aim = dist(game.pointer.targetX, game.pointer.targetY, item.x, item.y);
     const score = aim * 1.6 + d * 0.4;
-    if (d < SNAP_RADIUS && aim < 48 && score < bestScore) { best = item; bestScore = score; }
+    if (d < snapRadius && aim < aimRadius && score < bestScore) { best = item; bestScore = score; }
   }
   if (!best) return;
   game.grabbed = best;
   game.hasGrabbed = true;
+  game.grabbedThisSweet = true;
+  game.idleSeconds = 0;
+  game.perfectArmed = true;
   if (best.massClass !== 'fixed') best.state = 'held';
+  if (airborne) {
+    game.airGrabsUsed++;
+    game.airYoinkSeen = true;
+    popup(game.miso.x, game.miso.y - 92, 'AIR-YOINK!', '#4da6ff', true);
+    audio.pop();
+    burst(best.x, best.y, 16, ['#bfeaff', '#ffffff'], 190, 0.3, 5, 'star');
+  }
   audio.splat();
   audio.startSqueak();
   burst(best.x, best.y, 8, ['#ffffff', '#ffd6dd'], 120, 0.4, 3.5, 'drop');
@@ -457,6 +665,11 @@ function computeTension() {
   if (g.massClass === 'fixed') {
     const drag = dist(game.pointer.targetX, game.pointer.targetY, g.x, g.y);
     game.tension = clamp(drag / 250, 0, 1.12);
+  } else if (g.kind === 'cupcake') {
+    // Sticky stretch is measured from where it is stuck, not arm length:
+    // a short pull flops, a medium pull peels perfect, a huge pull splats.
+    const drag = dist(game.pointer.targetX, game.pointer.targetY, g.homeX, g.homeY);
+    game.tension = clamp((drag - 30) / 170, 0, 1.12);
   } else if (g.massClass === 'heavy') {
     const drag = dist(game.pointer.targetX, game.pointer.targetY, g.x, g.y);
     game.tension = clamp((drag - 50) / 240, 0, 1.12);
@@ -476,18 +689,20 @@ function updateWrap() {
   const handBeyond = probe.x > p.x - 6;
   if (nearPulley && handBeyond && game.pointer.down) {
     game.wrapped = true;
-    const firstWrap = !game.wrapUsed;
     game.wrapUsed = true;
+    game.wrapUsedEver = true;
     game.wrapContact = { x: p.x, y: p.y };
     audio.pop();
-    burst(p.x, p.y, 10, ['#ffd94d', '#ffffff'], 140, 0.3, 4, 'star');
-    if (firstWrap) popup(p.x, p.y - 34, 'wrapped!', '#ffd94d', false);
+    burst(p.x, p.y, 10, ['#ffffff', '#ffd6dd'], 140, 0.3, 4, 'star');
+    // No 'wrapped!' label: the banner already swaps to step 2.
   }
 }
 
 function releaseGrab(applyImpulse = true) {
   const g = game.grabbed;
   game.grabbed = null;
+  game.handSplay = 1; // fingers spring open on release
+  game.idleSeconds = 0;
   audio.stopSqueak();
   if (!g) { game.wrapped = false; game.wrapContact = null; return; }
   const tension = game.tension;
@@ -496,13 +711,47 @@ function releaseGrab(applyImpulse = true) {
   game.tension = 0;
   if (!applyImpulse) return;
 
+  if (applyImpulse && tension <= 0.22) {
+    game.hintBoostUntil = game.time + 4; // weak yank: show the gesture again
+  }
+  if (applyImpulse && g.isSweet) {
+    g.wasAirborne = false;
+    g.yoinked = tension > 0.14;
+    if (g.yoinked) game.firstYoinkDone = true; // sub-pill teaching done
+  }
+  const band = perfectBand(g);
+  game.lastReleasePerfect = applyImpulse && !!band &&
+    tension >= band[0] && tension <= band[1] && !(g.kind === 'cupcake' && g.stuck);
+  if (game.lastReleasePerfect) {
+    game.perfectSeen = true;
+    audio.tone(1180, 1760, 0.22, 'sine', 0.22);
+    burst(game.hand.x, game.hand.y, 18, ['#ffd94d', '#fff3b0'], 220, 0.3, 5, 'star');
+  }
+  if (applyImpulse && wasWrapped && tension > 0.3) {
+    popup(game.pulley.x, game.pulley.y - 52, 'PULLEY!', '#f5b921', true);
+  }
+  if (applyImpulse && g.kind === 'cupcake' && g.stuck) {
+    // Under-stretch sticky flop: it drops, re-sticks where it lands.
+    game.flopSeen = true;
+    game.combo = 0;
+    game.hintBoostUntil = game.time + 4;
+    g.state = 'flying';
+    g.vx = game.hand.vx * 0.15;
+    g.vy = 90;
+    g.angularVel = rand(-4, 4);
+    popup(g.x, g.y - 48, 'flop!', '#c77dff', false);
+    audio.thud(0.2);
+    return;
+  }
+  if (applyImpulse && g.kind === 'cupcake' && tension > 0.85) g.splat = true;
   if (tension > 0.14) {
     game.yanks++;
     audio.snap(tension);
     if (tension > 0.52) {
-      popup(game.hand.x, game.hand.y - 44, 'YOINK!', '#ff5d73', true);
+      popup(game.hand.x - 34, game.hand.y - 78, 'YOINK!', '#ff5d73', true);
       addShake(3 + tension * 5);
     }
+    if (tension > 0.78 && !REDUCED_MOTION) game.hitStop = Math.max(game.hitStop, 0.045);
     game.score += Math.round(tension * 25);
   }
 
@@ -515,6 +764,7 @@ function releaseGrab(applyImpulse = true) {
     m.vy = dir.y * power - 60;
     m.grounded = false;
     m.squashVel += 9;
+    if (tension > 0.3) game.launchUsed = true;
     audio.boing();
     burst(m.x, m.y + 24, 14, ['#ffffff', '#ffe3c2'], 160, 0.6, 4, 'drop');
   } else if (g.massClass === 'light') {
@@ -624,7 +874,7 @@ function bodyMass(body) {
 function scoreBarrelChaos(body) {
   if (body.kind === 'barrel' && !body.scored && Math.abs(body.vx) + Math.abs(body.vy) > 200) {
     body.scored = true;
-    addScore(50, body.x, body.y - 40, 'chaos +50');
+    addScore(50, body.x, body.y - 40, '+50');
   }
 }
 
@@ -634,8 +884,30 @@ function stepBody(body, dt, bounce, friction) {
   body.y += body.vy * dt;
   body.angle += (body.angularVel || 0) * dt;
   body.x = clamp(body.x, SAFE_MIN_X - 10, SAFE_MAX_X + 10);
-  if (body.x <= SAFE_MIN_X - 9 || body.x >= SAFE_MAX_X + 9) body.vx *= -0.45;
+  if (body.x <= SAFE_MIN_X - 9 || body.x >= SAFE_MAX_X + 9) {
+    if (body.kind === 'gummy' && body.state === 'flying' && Math.abs(body.vx) > 140) {
+      body.banked = true; // ricochet off the wall
+      burst(body.x, body.y, 10, ['#b8f2dd', '#ffffff'], 160, 0.4, 4, 'star');
+    }
+    body.vx *= body.kind === 'gummy' ? -0.85 : -0.45;
+  }
   collideWithGround(body, bounce, friction);
+  if (body.kind === 'donut' && body.grounded) {
+    body.angle += (body.vx / body.r) * dt; // rolls when nudged
+    body.angularVel = body.vx / body.r;
+  }
+  if (body.isSweet && body.state === 'flying') {
+    const gy = groundHeightAt(body.x);
+    if (gy !== null && body.y + body.r < gy - 26) body.wasAirborne = true;
+    if (body.grounded && body.wasAirborne) body.touchedFloor = true;
+  }
+  if (body.kind === 'cupcake' && body.grounded && body.state === 'flying') {
+    body.state = 'idle';
+    body.stuck = true; // re-sticks where it lands; that spot is its new home
+    body.splat = false;
+    body.homeX = body.x;
+    body.homeY = body.y;
+  }
   if (body.grounded) {
     body.vx *= Math.pow(0.12, dt); // strong ground friction, slides die out
     if (Math.abs(body.vx) < 6) body.vx = 0;
@@ -675,7 +947,8 @@ function updateHand(dt) {
     targetX = anchor.x + (adx / ad) * maxReach;
     targetY = anchor.y + (ady / ad) * maxReach;
   }
-  const stiffness = g ? HAND_SPRING * 1.7 : HAND_SPRING;
+  const stiffness = g ? HAND_SPRING * 1.7
+    : (!game.miso.grounded && pointer.down) ? HAND_SPRING * 2.4 : HAND_SPRING;
   hand.vx += ((targetX - hand.x) * stiffness - hand.vx * HAND_DAMPING) * dt;
   hand.vy += ((targetY - hand.y) * stiffness - hand.vy * HAND_DAMPING) * dt;
   hand.x += hand.vx * dt;
@@ -688,11 +961,37 @@ function updateHeldBody(dt) {
   const g = game.grabbed;
   if (!g || g.massClass === 'fixed') return;
   if (g.massClass === 'light' || g.massClass === 'medium') {
+    if (g.kind === 'cupcake' && g.stuck) {
+      // Sticky: it stretches toward the hand but stays stuck until the
+      // peel threshold. Pulling up at an angle peels easier.
+      const peelAt = game.hand.y < g.y - 40 ? 0.3 : 0.48;
+      const stretchX = g.x, stretchY = g.y;
+      g.x += (game.hand.x - g.x) * 2.2 * dt;
+      g.y += (game.hand.y - g.y) * 2.2 * dt;
+      g.vx = 0; g.vy = 0;
+      // The rolling donut under the combo cupcake rolls as you pull.
+      const rolling = game.props.find(pr => pr.rollingProp);
+      if (rolling) {
+        const dx = (game.hand.x - rolling.x) * 0.55 * dt;
+        rolling.x += dx;
+        rolling.angle += dx / rolling.r;
+      }
+      if (game.tension > peelAt) {
+        g.stuck = false;
+        game.peelSeen = true;
+        audio.pop();
+        burst(stretchX, stretchY, 14, ['#ffb3d9', '#ffffff'], 170, 0.5, 4.5, 'crumb');
+        popup(g.x, g.y - 52, 'peel!', '#ff6b9d', false);
+      }
+      return;
+    }
     const follow = g.massClass === 'light' ? 26 : 11;
+    const prevX = g.x;
     g.vx = (game.hand.x - g.x) * follow;
     g.vy = (game.hand.y - g.y) * follow;
     g.x += g.vx * dt;
     g.y += g.vy * dt;
+    if (g.kind === 'donut') g.angle += (g.x - prevX) / g.r; // rolling tell
     g.x = clamp(g.x, SAFE_MIN_X, SAFE_MAX_X); // held donut never touches glass
     g.y = clamp(g.y, 108, WATER_Y - 14);
     g.angle = lerp(g.angle, clamp(g.vx * 0.0006, -0.5, 0.5), dt * 8);
@@ -703,6 +1002,9 @@ function updateHeldBody(dt) {
     const creep = game.wrapped ? 46 : 13;
     if (game.tension > 0.3) {
       g.x += dir.x * creep * game.tension * dt;
+      if (game.tension > 0.55 && Math.random() < 0.35) {
+        burst(g.x - dir.x * g.r, DOCK_Y - 4, 1, ['#e8d9b8', '#ffffff'], 70, 0.8, 3.5, 'crumb');
+      }
       if (!game.wrapped && game.miso.grounded) {
         game.miso.x += -dir.x * 34 * game.tension * dt;
       }
@@ -726,46 +1028,64 @@ function updateHighlight() {
   }
 }
 
-function checkGoalEvents() {
+function checkSweetEvents() {
   const m = game.miso;
-  if (game.goal === 1) {
-    const donut = currentDonut();
-    if (donut && donut.state !== 'gone' &&
-        dist(donut.x, donut.y, m.x + 10, m.y - 8) < EAT_RADIUS) {
-      eatDonut(donut);
+  const sweet = currentSweet();
+  if ((game.goal === 5 || game.goal === 6) && !game.crossedGap && m.grounded && m.x > 288) {
+    game.crossedGap = true;
+    if (sweet) {
+      sweet.grabbable = true;
+      game.bannerTimer = GOAL_BANNER_TIME; // banner flips to the ice cream
+      game.grabbedThisSweet = false;       // and the direct hint demos again
+      game.hintClock = 0;
+      burst(sweet.x, sweet.y, 16, ['#bfeaff', '#ffffff'], 170, 0.5, 5, 'star');
     }
-  } else if (game.goal === 2 && !game.bellRung) {
-    const touchedBell = dist(m.x, m.y, game.bell.x, game.bell.y) < BELL_TOUCH_RADIUS;
-    const landedPastGap = m.grounded && m.x > 288;
-    if (touchedBell || landedPastGap) ringBell();
-  } else if (game.goal === 3) {
+  }
+  if (game.goal === 7) {
     const crate = crateBody();
-    const key = keyBody();
     if (crate) game.crateMoved = Math.max(game.crateMoved, game.crateStartX - crate.x);
-    if (key && !key.grabbable && game.crateMoved >= KEY_UNBLOCK_SHIFT) {
-      key.grabbable = true;
+    if (sweet && !sweet.grabbable && game.crateMoved >= CRATE_UNBLOCK_SHIFT) {
+      sweet.grabbable = true;
+      game.bannerTimer = GOAL_BANNER_TIME;
+      game.grabbedThisSweet = false;
+      game.hintClock = 0;
       audio.chime();
-      burst(key.x, key.y, 18, ['#ffd94d', '#ffffff'], 180, 0.5, 5, 'star');
-      popup(key.x - 10, key.y - 40, 'the key!', '#ffd94d', false);
+      burst(sweet.x, sweet.y, 18, ['#ffd94d', '#ffffff'], 180, 0.5, 5, 'star');
     }
-    if (key && key.state !== 'gone' && dist(key.x, key.y, m.x + 10, m.y - 8) < EAT_RADIUS) {
-      grabKey(key);
-    }
+  }
+  if (game.goal === 10 && sweet) {
+    game.jarMoved = Math.max(game.jarMoved, Math.abs(game.jarStartX - sweet.x));
+  }
+  if (sweet && sweet.state !== 'gone' && !game.won && game.transitionTimer <= 0) {
+    const eatRadius = sweet.kind === 'jar' ? 80 : sweet.kind === 'cake' ? 64 : EAT_RADIUS;
+    if (dist(sweet.x, sweet.y, m.x + 10, m.y - 8) < eatRadius) eatSweet(sweet);
   }
 }
 
 function update(dt) {
   game.time += dt;
-  if (game.bannerTimer > 0 && game.bannerTimer < 900) game.bannerTimer -= dt;
+  if (game.bannerTimer > 0) game.bannerTimer -= dt;
+  if (game.happyTimer > 0) game.happyTimer -= dt;
+  if (game.splatTimer > 0) game.splatTimer -= dt;
+  if (game.disgustTimer > 0) game.disgustTimer -= dt;
+  if (game.won) {
+    game.winConfettiTimer -= dt;
+    if (game.winConfettiTimer <= 0) { confettiRain(46); game.winConfettiTimer = 1.1; }
+  }
+  if (game.miso.grounded) { game.airGrabsUsed = 0; game.slowMoUsed = 0; }
+  if (game.grabbed && inPerfectBand() && game.perfectArmed) {
+    game.perfectArmed = false; // one gold chime per grab
+    audio.tone(990, 1480, 0.16, 'sine', 0.16);
+  }
+  if (game.handSplay > 0) game.handSplay = Math.max(0, game.handSplay - dt * 3.2);
+  if (game.pointer.down) game.idleSeconds = 0;
+  else game.idleSeconds += dt;
+  if (hintVisible()) game.hintClock += dt;
   if (game.transitionTimer > 0) {
     game.transitionTimer -= dt;
-    if (game.transitionTimer <= 0) setupGoal(game.goal + 1);
+    if (game.transitionTimer <= 0) setupSweet(game.goal + 1);
   }
   game.shake = Math.max(0, game.shake - dt * 26);
-  if (game.donutSpawnTimer > 0) {
-    game.donutSpawnTimer -= dt;
-    if (game.donutSpawnTimer <= 0 && game.goal === 1) spawnDonut(game.donutsEaten);
-  }
 
   updateHand(dt);
   if (game.pointer.down) tryGrab();
@@ -790,6 +1110,7 @@ function update(dt) {
       if (game.grabbed) releaseGrab(false);
       m.hidden = true;
       game.respawnTimer = RESPAWN_DELAY;
+      game.hintBoostUntil = game.time + 5;
       popup(m.x, WATER_Y - 46, 'splash!', '#bfeaff', false);
     }
   }
@@ -804,7 +1125,8 @@ function update(dt) {
       gravityScale: 0, shape: 'drop', rotation: 0, spin: 0,
     });
   }
-  if (game.won && m.grounded && !m.hidden) { m.vy = -540; m.grounded = false; m.squashVel += 7; }
+  // Small celebration hops: Miso stays fully below the end card.
+  if (game.won && m.grounded && !m.hidden) { m.vy = -430; m.grounded = false; m.squashVel += 7; }
   const airborne = !m.grounded && !m.hidden;
   const leanTarget = game.grabbed && game.grabbed.massClass === 'fixed'
     ? clamp((game.pointer.targetX - m.x) * 0.0012, -0.4, 0.4)
@@ -840,23 +1162,16 @@ function update(dt) {
   // Dynamic props.
   const dynamic = game.props.filter(p => p.state === 'flying');
   for (const prop of dynamic) {
-    if (prop.kind === 'donut' && game.tension === 0 && !game.grabbed) {
-      // A yoinked donut homes gently so the catch always lands.
-      const dir = unitVector(prop.x, prop.y, m.x + 8, m.y - 10);
-      const speed = Math.hypot(prop.vx, prop.vy);
-      if (speed > 260) {
-        prop.vx += dir.x * 2400 * dt;
-        prop.vy += dir.y * 2400 * dt;
-      }
-    }
-    if (prop.kind === 'key' && !game.grabbed) {
+    if (prop.isSweet && prop.massClass === 'light' && game.tension === 0 && !game.grabbed &&
+        prop.yoinked && (prop.kind !== 'gummy' || prop.banked)) {
+      // A yoinked sweet homes gently so the catch always lands.
       const dir = unitVector(prop.x, prop.y, m.x + 8, m.y - 10);
       if (Math.hypot(prop.vx, prop.vy) > 260) {
         prop.vx += dir.x * 2400 * dt;
         prop.vy += dir.y * 2400 * dt;
       }
     }
-    const bounce = prop.massClass === 'heavy' ? 0.12 : 0.42;
+    const bounce = prop.kind === 'gummy' ? 0.78 : prop.massClass === 'heavy' ? 0.12 : 0.42;
     stepBody(prop, dt, bounce, 0.8);
     if (prop.y - prop.r > WATER_Y) {
       splashParticles(prop.x, WATER_Y + 4);
@@ -866,31 +1181,43 @@ function update(dt) {
       prop.state = prop.kind === 'crate' ? 'flying' : 'idle';
       if (prop.kind === 'crate') { prop.y = DOCK_Y - prop.r; }
     }
-    if (prop.grounded && Math.abs(prop.vx) < 8 && prop.kind !== 'donut') {
+    if (prop.grounded && Math.abs(prop.vx) < 8 && !prop.isSweet) {
       prop.state = 'idle';
       prop.angle = lerp(prop.angle, Math.round(prop.angle / (Math.PI / 2)) * (Math.PI / 2), 0.4);
     }
-    if (prop.kind === 'donut' && prop.grounded) prop.state = 'idle';
+    if (prop.isSweet && prop.grounded) prop.state = 'idle';
   }
   // Prop-prop + Miso-prop collisions (crates smash barrels, etc.).
-  const colliders = game.props.filter(p => p.state !== 'gone' && p.kind !== 'donut' && p.kind !== 'key');
+  const colliders = game.props.filter(p => p.state !== 'gone' &&
+    !(p.isSweet && p.massClass === 'light' && p.kind !== 'gummy'));
   for (let i = 0; i < colliders.length; i++) {
     for (let j = i + 1; j < colliders.length; j++) {
       if (colliders[i] === game.grabbed || colliders[j] === game.grabbed) continue;
+      const gummyHit = [colliders[i], colliders[j]].find(c => c.kind === 'gummy' && c.state === 'flying');
+      const gummySpeed = gummyHit ? Math.hypot(gummyHit.vx, gummyHit.vy) : 0;
       collideBodies(colliders[i], colliders[j]);
+      if (gummyHit && gummySpeed > 200 &&
+          dist(colliders[i].x, colliders[i].y, colliders[j].x, colliders[j].y) < colliders[i].r + colliders[j].r + 2) {
+        gummyHit.banked = true; // ricochet off a barrel/post
+        burst(gummyHit.x, gummyHit.y, 10, ['#b8f2dd', '#ffffff'], 170, 0.4, 4, 'star');
+      }
     }
-    if (!m.hidden && colliders[i] !== game.grabbed && colliders[i].kind === 'barrel') {
+    if (!m.hidden && colliders[i] !== game.grabbed &&
+        (colliders[i].kind === 'barrel' || colliders[i].kind === 'jar')) {
       collideBodies(m, colliders[i]);
     }
   }
-  if (game.bell && game.bell.swing > 0) game.bell.swing = Math.max(0, game.bell.swing - dt * 0.5);
 
-  checkGoalEvents();
+  checkSweetEvents();
 
   for (const p of game.particles) {
     p.life += dt;
     p.vy += GRAVITY * p.gravityScale * dt;
     p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.shape === 'rect') { // confetti stays inside the safe area
+      p.x = clamp(p.x, 18, WORLD_W - 18);
+      p.y = Math.max(p.y, 84);
+    }
     p.rotation += p.spin * dt;
   }
   game.particles = game.particles.filter(p => p.life < p.maxLife);
@@ -983,7 +1310,7 @@ function drawSky() {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, WORLD_W, DOCK_Y + 4);
   // Sun with soft halo.
-  const sunX = 352, sunY = 92;
+  const sunX = 374, sunY = 150;
   const halo = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 92);
   halo.addColorStop(0, 'rgba(255,240,180,0.95)');
   halo.addColorStop(0.35, 'rgba(255,224,140,0.55)');
@@ -995,9 +1322,11 @@ function drawSky() {
 }
 function drawClouds() {
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  drawCloud(84 + Math.sin(game.time * 0.07) * 8, 96, 1);
-  drawCloud(238 + Math.sin(game.time * 0.05 + 2) * 10, 62, 0.72);
-  drawCloud(150 + Math.sin(game.time * 0.06 + 4) * 7, 168, 0.55);
+  const drift = (base, speed) => ((base + game.time * speed) % 560) - 70;
+  drawCloud(drift(150, 5.5), 96, 1);
+  drawCloud(drift(330, 3.8), 62, 0.72);
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  drawCloud(drift(60, 8.5), 168, 0.55); // nearer layer drifts faster: parallax
 }
 function drawCloud(x, y, s) {
   ctx.beginPath();
@@ -1017,31 +1346,62 @@ function drawBuildings() {
     ctx.fillRect(i * 62 - 8, farTops[i], 66, DOCK_Y - farTops[i]);
   }
   const near = [
-    { x: -14, w: 104, top: 288, color: '#ff9e7d', roof: '#d95f4b' },
-    { x: 86, w: 92, top: 314, color: '#ffd166', roof: '#c96f4a' },
-    { x: 252, w: 96, top: 296, color: '#7fd1c0', roof: '#3e8e7e' },
-    { x: 342, w: 92, top: 274, color: '#f7a8b8', roof: '#c95d7b' },
+    { x: -14, w: 104, top: 288, color: '#e6a58e', roof: '#c47a68' },
+    { x: 86, w: 92, top: 314, color: '#e7cb94', roof: '#bd8a68' },
+    { x: 252, w: 96, top: 296, color: '#93c2b4', roof: '#5f9688' },
+    { x: 342, w: 92, top: 274, color: '#e2b3bf', roof: '#b87d8f' },
   ];
-  for (const b of near) {
+  for (let bi = 0; bi < near.length; bi++) {
+    const b = near[bi];
+    const wall = ctx.createLinearGradient(b.x, b.top, b.x + b.w, b.top);
+    wall.addColorStop(0, b.color);
+    wall.addColorStop(1, 'rgba(90,50,60,0.28)');
     ctx.fillStyle = b.color;
     ctx.fillRect(b.x, b.top, b.w, DOCK_Y - b.top);
+    ctx.fillStyle = wall;
+    ctx.fillRect(b.x, b.top, b.w, DOCK_Y - b.top);
+    // Chimney + shaded roof (lit left slope, darker right slope).
+    ctx.fillStyle = '#9c6a5e';
+    ctx.fillRect(b.x + b.w * 0.68, b.top - 34, 13, 24);
     ctx.fillStyle = b.roof;
     ctx.beginPath();
     ctx.moveTo(b.x - 6, b.top + 4);
     ctx.lineTo(b.x + b.w / 2, b.top - 30);
-    ctx.lineTo(b.x + b.w + 6, b.top + 4);
+    ctx.lineTo(b.x + b.w / 2, b.top + 4);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    for (let wy = b.top + 26; wy < DOCK_Y - 34; wy += 44) {
+    ctx.fillStyle = 'rgba(70,30,40,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(b.x + b.w / 2, b.top - 30);
+    ctx.lineTo(b.x + b.w + 6, b.top + 4);
+    ctx.lineTo(b.x + b.w / 2, b.top + 4);
+    ctx.closePath(); ctx.fill();
+    // Blank hanging sign board, no text clutter.
+    ctx.fillStyle = 'rgba(255,248,232,0.9)';
+    roundedRect(b.x + 12, b.top + 12, 30, 17, 4); ctx.fill();
+    ctx.strokeStyle = 'rgba(122,74,34,0.8)'; ctx.lineWidth = 2;
+    roundedRect(b.x + 12, b.top + 12, 30, 17, 4); ctx.stroke();
+    circle(b.x + 27, b.top + 20, 3.6, '#d9b48f'); // muted sign dot, not a collectible
+    let wi = 0;
+    for (let wy = b.top + 40; wy < DOCK_Y - 34; wy += 44) {
       for (let wx = b.x + 14; wx < b.x + b.w - 20; wx += 34) {
+        wi++;
+        const lit = (wi * 7 + bi * 3) % 4 === 0; // a few warm lit windows
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
         roundedRect(wx, wy, 18, 24, 4); ctx.fill();
-        ctx.fillStyle = 'rgba(70,130,180,0.55)';
+        ctx.fillStyle = lit ? '#f2e3bb' : 'rgba(90,130,165,0.45)';
         roundedRect(wx + 2, wy + 2, 14, 20, 3); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.fillRect(wx + 4, wy + 4, 4, 8); // glass glint
+        if (wi % 3 === 0) { // flower box
+          ctx.fillStyle = '#3e8e7e';
+          ctx.fillRect(wx - 1, wy + 23, 20, 5);
+          circle(wx + 4, wy + 23, 3, '#ff8fab');
+          circle(wx + 13, wy + 23, 3, '#ffd94d');
+        }
       }
     }
   }
-  // Awning on the pink house (donut 2 rests here in goal 1).
+  // Awning on the pink house (the cupcake rests here).
   ctx.save();
   ctx.translate(300, 348); // awning under donut 2
   for (let i = 0; i < 6; i++) {
@@ -1081,6 +1441,32 @@ function drawStringLights() {
       circle(x, y + 6, 3.6, bulbColors[i % bulbColors.length]);
       ctx.globalAlpha = 1;
     }
+  }
+}
+
+function drawPennants() {
+  // Festival bunting: the sweets trail leads to the party.
+  const colors = ['#ff5d73', '#ffd94d', '#4dd0a6', '#4da6ff', '#ff8fab'];
+  const x1 = 236, y1 = 196, x2 = 428, y2 = 226, sag = 30;
+  const sway = Math.sin(game.time * 1.6) * 3;
+  ctx.strokeStyle = 'rgba(60,50,70,0.5)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.quadraticCurveTo((x1 + x2) / 2, Math.max(y1, y2) + sag + sway, x2, y2);
+  ctx.stroke();
+  for (let i = 1; i < 9; i++) {
+    const t = i / 9;
+    const cx = (x1 + x2) / 2, cy = Math.max(y1, y2) + sag + sway;
+    const x = lerp(lerp(x1, cx, t), lerp(cx, x2, t), t);
+    const y = lerp(lerp(y1, cy, t), lerp(cy, y2, t), t);
+    const flutter = Math.sin(game.time * 5 + i * 1.9) * 3.5;
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y);
+    ctx.lineTo(x + 8, y);
+    ctx.lineTo(x + flutter, y + 17);
+    ctx.closePath(); ctx.fill();
   }
 }
 
@@ -1152,6 +1538,17 @@ function drawWater() {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  // Slow wave lines.
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 2.4;
+  for (let row = 0; row < 3; row++) {
+    ctx.beginPath();
+    for (let x = 0; x <= WORLD_W; x += 16) {
+      const y = WATER_Y + 16 + row * 22 + Math.sin(game.time * 1.8 + x * 0.05 + row * 2) * 2.6;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
   // Foam edge.
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   for (let x = 0; x < WORLD_W; x += 14) {
@@ -1180,18 +1577,26 @@ function drawDock() {
     }
     ctx.fillStyle = 'rgba(110,66,32,0.7)';
     for (let x = x1 + 16; x < x2; x += 42) circle(x, DOCK_Y + 10, 1.8, 'rgba(110,66,32,0.7)');
+    ctx.strokeStyle = 'rgba(140,90,45,0.4)';
+    ctx.lineWidth = 1.4;
+    for (let x = x1 + 8; x < x2 - 20; x += 42) {
+      ctx.beginPath();
+      ctx.moveTo(x, DOCK_Y + 11);
+      ctx.quadraticCurveTo(x + 14, DOCK_Y + 9, x + 28, DOCK_Y + 11.5);
+      ctx.stroke();
+    }
   }
   // Pilings in the water.
   ctx.fillStyle = '#6e4525';
   for (const x of [36, 150, 268, 382]) {
-    if (game.goal === 2 && x > 192 && x < 280) continue;
+    if ((game.goal === 5 || game.goal === 6) && x > 192 && x < 280) continue;
     roundedRect(x - 7, WATER_Y - 16, 14, 52, 5); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.25)';
     ctx.fillRect(x - 7, WATER_Y + 12, 14, 4);
     ctx.fillStyle = '#6e4525';
   }
-  // Goal 2: water fills the broken gap, warning stripes on the edges.
-  if (game.goal === 2) {
+  // Ice cream sweet: water fills the broken gap, warning stripes on the edges.
+  if (game.goal === 5 || game.goal === 6) {
     const gapWater = ctx.createLinearGradient(0, DOCK_Y, 0, WATER_Y + 10);
     gapWater.addColorStop(0, '#35a9dc');
     gapWater.addColorStop(1, '#1b7fb8');
@@ -1245,6 +1650,7 @@ function shadowEllipse(x, y, rx) {
   const groundY = groundHeightAt(x);
   if (groundY === null) return;
   const height = clamp(1 - (groundY - y) / 340, 0.25, 1);
+  ellipse(x, groundY + 7, rx * 1.25 * height, 8 * height, `rgba(70,40,20,${0.13 * height})`);
   ellipse(x, groundY + 7, rx * height, 6 * height, `rgba(70,40,20,${0.24 * height})`);
 }
 
@@ -1253,7 +1659,7 @@ function drawDonut(prop) {
   shadowEllipse(prop.x, prop.y, 27);
   ctx.save();
   ctx.translate(prop.x, prop.y + bob);
-  ctx.rotate(prop.angle);
+  ctx.rotate(prop.angle + (prop.state === 'idle' ? Math.sin(game.time * 1.7 + prop.bobPhase) * 0.1 : 0));
   ctx.scale(1.14, 1.14);
   circle(0, 2, 25, '#d99a55');
   circle(0, 0, 25, '#f2bc7a');
@@ -1279,8 +1685,8 @@ function drawDonut(prop) {
   }
   circle(0, 0, 9, '#c9853f');
   circle(0, -1, 7.8, '#e8b06e');
+  ellipse(-9, -12, 7, 4, 'rgba(255,255,255,0.5)', -0.6); // gloss
   ctx.restore();
-  drawTargetSparkle(prop.x, prop.y + bob - 36);
 }
 
 function drawTargetSparkle(x, y) {
@@ -1362,31 +1768,330 @@ function drawBarrel(prop) {
   ctx.restore();
 }
 
-function drawKey(prop) {
-  const bob = prop.state === 'idle' ? Math.sin(game.time * 2.8) * 4 : 0;
+function sweetBob(prop) {
+  return prop.state === 'idle' ? Math.sin(game.time * 2.4 + prop.bobPhase) * 3.5 : 0;
+}
+
+function drawCupcake(prop) {
+  shadowEllipse(prop.x, prop.y, 26);
   ctx.save();
-  ctx.translate(prop.x, prop.y + bob);
-  ctx.rotate(prop.angle - 0.5);
-  ctx.scale(1.08, 1.08);
-  if (prop.grabbable) {
-    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 40);
-    glow.addColorStop(0, 'rgba(255,217,77,0.65)');
-    glow.addColorStop(1, 'rgba(255,217,77,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(-42, -42, 84, 84);
-  }
-  ctx.strokeStyle = prop.grabbable ? '#f5b921' : '#b08a3e';
-  ctx.lineWidth = 7.5;
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(-14, 0, 13, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(30, 0); ctx.stroke();
-  ctx.lineWidth = 5;
+  ctx.translate(prop.x, prop.y + sweetBob(prop));
+  ctx.rotate(prop.angle + (prop.state === 'idle' ? Math.sin(game.time * 1.9 + prop.bobPhase) * 0.07 : 0));
+  // Wrapper.
+  ctx.fillStyle = '#c77dff';
   ctx.beginPath();
-  ctx.moveTo(20, 0); ctx.lineTo(20, 13);
-  ctx.moveTo(30, 0); ctx.lineTo(30, 16);
-  ctx.stroke();
+  ctx.moveTo(-21, 2); ctx.lineTo(21, 2); ctx.lineTo(15, 27); ctx.lineTo(-15, 27);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(110,60,160,0.55)';
+  ctx.lineWidth = 2.4;
+  for (const x of [-13, -4.5, 4.5, 13]) {
+    ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x * 0.72, 25); ctx.stroke();
+  }
+  // Frosting swirl.
+  circle(-14, 0, 12, '#ffb3d9');
+  circle(14, 0, 12, '#ffb3d9');
+  circle(0, -7, 16, '#ffc7e3');
+  circle(0, -17, 11, '#ffd9ec');
+  ellipse(-6, -20, 6, 3.6, 'rgba(255,255,255,0.65)', -0.5);
+  const sprinkles = ['#ff5d73', '#ffd94d', '#4dd0a6', '#4da6ff'];
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.5, r = 6 + (i % 3) * 4;
+    ctx.save();
+    ctx.translate(Math.cos(a) * r, -9 + Math.sin(a) * r * 0.7);
+    ctx.rotate(a * 2);
+    ctx.fillStyle = sprinkles[i % 4];
+    roundedRect(-3, -1.2, 6, 2.4, 1.2); ctx.fill();
+    ctx.restore();
+  }
+  circle(0, -28, 7, '#ff3b57'); // cherry
+  ellipse(-2.4, -30.5, 2.4, 1.7, 'rgba(255,255,255,0.8)', -0.5);
+  ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -34); ctx.quadraticCurveTo(4, -40, 9, -40); ctx.stroke();
+  // Sticky tell: glossy frosting drips oozing down the wrapper.
+  ctx.fillStyle = 'rgba(255,179,217,0.95)';
+  const dripPulse = REDUCED_MOTION ? 0 : Math.sin(game.time * 2.2 + prop.bobPhase) * 1.6;
+  for (const [dx, len] of [[-15, 13], [-5, 18], [6, 15], [15, 11]]) {
+    ctx.beginPath();
+    ctx.moveTo(dx - 3.4, 2);
+    ctx.quadraticCurveTo(dx - 3.4, 2 + len + dripPulse, dx, 4 + len + dripPulse);
+    ctx.quadraticCurveTo(dx + 3.4, 2 + len + dripPulse, dx + 3.4, 2);
+    ctx.closePath(); ctx.fill();
+  }
+  ellipse(-7, -14, 8, 4.6, 'rgba(255,255,255,0.75)', -0.5); // wet gloss
   ctx.restore();
-  if (prop.grabbable) drawTargetSparkle(prop.x, prop.y + bob - 32);
+}
+
+function drawLollipop(prop) {
+  shadowEllipse(prop.x, prop.y + 34, 18);
+  ctx.save();
+  ctx.translate(prop.x, prop.y + sweetBob(prop));
+  ctx.rotate(prop.angle + (prop.state === 'idle' ? Math.sin(game.time * 2.1 + prop.bobPhase) * 0.12 : 0));
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(4, 16); ctx.lineTo(10, 48); ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,90,110,0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(7, 18); ctx.lineTo(13, 46); ctx.stroke();
+  // Spiral candy.
+  circle(0, 0, 25, '#ff5d73');
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const t = i / 60;
+    const a = t * Math.PI * 5 + game.time * 0.7;
+    const r = 3 + t * 18;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,40,70,0.5)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, 0, 23.5, 0, Math.PI * 2); ctx.stroke();
+  ellipse(-9, -12, 7, 4, 'rgba(255,255,255,0.55)', -0.6);
+  ctx.restore();
+}
+
+function drawIceCream(prop) {
+  shadowEllipse(prop.x, prop.y + 30, 20);
+  ctx.save();
+  ctx.translate(prop.x, prop.y + sweetBob(prop));
+  ctx.rotate(prop.angle + (prop.state === 'idle' ? Math.sin(game.time * 1.8 + prop.bobPhase) * 0.08 : 0));
+  // Cone with waffle crosshatch.
+  ctx.fillStyle = '#e0a458';
+  ctx.beginPath();
+  ctx.moveTo(-16, 6); ctx.lineTo(16, 6); ctx.lineTo(0, 42);
+  ctx.closePath(); ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(150,95,40,0.65)';
+  ctx.lineWidth = 2.2;
+  for (let i = -3; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(i * 11 - 12, 4); ctx.lineTo(i * 11 + 8, 44); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(i * 11 + 12, 4); ctx.lineTo(i * 11 - 8, 44); ctx.stroke();
+  }
+  ctx.restore();
+  // Two scoops with drips.
+  circle(-11, 2, 12.5, '#8ecbff');
+  circle(11, 2, 12.5, '#8ecbff');
+  circle(0, -8, 17, '#a8dcff');
+  circle(-8, 10, 5, '#a8dcff');
+  circle(7, 12, 4.4, '#a8dcff');
+  circle(0, -24, 12, '#ffb3d9');
+  ellipse(-5, -28, 5.5, 3.4, 'rgba(255,255,255,0.7)', -0.5);
+  circle(0, -36, 6, '#ff3b57');
+  ellipse(-2, -38.5, 2.1, 1.5, 'rgba(255,255,255,0.85)', -0.5);
+  ctx.restore();
+}
+
+function drawCake(prop) {
+  const onStand = prop.sweetIndex === 12 && prop.state === 'idle';
+  if (!onStand) shadowEllipse(prop.x, prop.y + 18, 28);
+  ctx.save();
+  ctx.translate(prop.x, prop.y + sweetBob(prop));
+  ctx.rotate(prop.angle + (prop.state === 'idle' ? Math.sin(game.time * 1.9 + prop.bobPhase) * 0.06 : 0));
+  if (onStand) {
+    // Cake stand: the feast sits raised, clear of the barrels.
+    ellipse(0, 48, 30, 5.5, 'rgba(70,40,20,0.28)');
+    ctx.fillStyle = '#e8f2f8';
+    ctx.beginPath();
+    ctx.moveTo(-6, 26); ctx.lineTo(6, 26); ctx.lineTo(10, 45); ctx.lineTo(-10, 45);
+    ctx.closePath(); ctx.fill();
+    ellipse(0, 46, 24, 5, '#ffffff');
+    ellipse(0, 45, 24, 5, '#d7e6f0');
+  }
+  // Plate.
+  ellipse(0, 24, 31, 7, '#ffffff');
+  ellipse(0, 22.5, 31, 7, '#e8f2f8');
+  // Slice: sponge layers with cream between.
+  const layers = [['#fff3b0', 16], ['#ff8fab', 7], ['#f7c873', 16]];
+  let ly = 21;
+  for (const [color, h] of layers) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(-26, ly); ctx.lineTo(24, ly); ctx.lineTo(24, ly - h); ctx.lineTo(-26, ly - h + 7);
+    ctx.closePath(); ctx.fill();
+    ly -= h;
+  }
+  // Icing top with drips + cherry.
+  ctx.fillStyle = '#ff6b9d';
+  ctx.beginPath();
+  ctx.moveTo(-27, ly + 8);
+  ctx.quadraticCurveTo(-10, ly - 4, 8, ly - 3);
+  ctx.quadraticCurveTo(24, ly - 2, 25, ly + 4);
+  ctx.lineTo(25, ly + 9);
+  ctx.quadraticCurveTo(17, ly + 16, 12, ly + 9);
+  ctx.quadraticCurveTo(4, ly + 17, -2, ly + 9);
+  ctx.quadraticCurveTo(-12, ly + 16, -18, ly + 9);
+  ctx.quadraticCurveTo(-25, ly + 14, -27, ly + 8);
+  ctx.closePath(); ctx.fill();
+  ellipse(-8, ly - 1, 7, 3, 'rgba(255,255,255,0.55)', -0.25);
+  circle(10, ly - 8, 6.5, '#ff3b57');
+  ellipse(7.6, ly - 10.5, 2.2, 1.6, 'rgba(255,255,255,0.85)', -0.5);
+  ctx.restore();
+}
+
+function drawJar(prop) {
+  shadowEllipse(prop.x, prop.y, 40);
+  ctx.save();
+  ctx.translate(prop.x, prop.y);
+  ctx.rotate(prop.angle);
+  // Candies inside.
+  const candyColors = ['#ff5d73', '#ffd94d', '#4dd0a6', '#4da6ff', '#c77dff', '#ff9f45'];
+  ctx.save();
+  roundedRect(-30, -26, 60, 62, 14); ctx.clip();
+  ctx.fillStyle = '#fff6e8';
+  ctx.fillRect(-30, -26, 60, 62);
+  for (let i = 0; i < 22; i++) {
+    const cx = -22 + (i * 37) % 46;
+    const cy = -14 + (i * 23) % 44;
+    circle(cx, cy, 7.5, candyColors[i % candyColors.length]);
+    circle(cx - 2.4, cy - 2.4, 2.2, 'rgba(255,255,255,0.75)');
+  }
+  ctx.restore();
+  // Glass + rim highlight.
+  ctx.strokeStyle = 'rgba(90,140,170,0.85)';
+  ctx.lineWidth = 3.5;
+  roundedRect(-30, -26, 60, 62, 14); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-21, -16); ctx.lineTo(-21, 18); ctx.stroke();
+  // Lid.
+  ctx.fillStyle = '#ff5d73';
+  roundedRect(-26, -40, 52, 16, 6); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.fillRect(-26, -40, 52, 5);
+  ctx.fillStyle = 'rgba(160,30,55,0.5)';
+  for (let x = -20; x <= 20; x += 10) ctx.fillRect(x, -34, 3.4, 9);
+  ctx.restore();
+}
+
+function drawGummy(prop) {
+  shadowEllipse(prop.x, prop.y + 22, 22);
+  // Bouncy tell: a clear idle squash-and-stretch, feet planted.
+  const squash = prop.state === 'idle' && !REDUCED_MOTION
+    ? 1 + Math.sin(game.time * 5.2 + prop.bobPhase) * 0.13 : 1;
+  ctx.save();
+  ctx.translate(prop.x, prop.y + sweetBob(prop));
+  ctx.rotate(prop.angle);
+  ctx.scale(2 - squash, squash);
+  const body = ctx.createLinearGradient(0, -30, 0, 28);
+  const green = prop.sweetIndex === 8;
+  body.addColorStop(0, green ? '#ffb066' : '#6fe3bb');
+  body.addColorStop(1, green ? '#f2852e' : '#2ebf92');
+  ctx.fillStyle = body;
+  circle(-13, -24, 8.5, body); // ears
+  circle(13, -24, 8.5, body);
+  circle(-13, -24, 4, 'rgba(255,255,255,0.5)');
+  circle(13, -24, 4, 'rgba(255,255,255,0.5)');
+  ellipse(0, 12, 19, 17, body); // body
+  circle(0, -13, 16.5, body);  // head
+  ellipse(0, 15, 10.5, 9.5, 'rgba(255,255,255,0.45)'); // belly
+  ellipse(-16, 24, 8, 6, body); // feet
+  ellipse(16, 24, 8, 6, body);
+  circle(-6, -15, 2.8, '#33222e');
+  circle(6, -15, 2.8, '#33222e');
+  ellipse(0, -7, 5.5, 4, 'rgba(255,255,255,0.55)'); // muzzle
+  ellipse(-8, -20, 5, 3, 'rgba(255,255,255,0.65)', -0.5); // gloss
+  ctx.restore();
+}
+
+const SWEET_DRAW = {
+  donut: drawDonut, cupcake: drawCupcake, lollipop: drawLollipop,
+  icecream: drawIceCream, cake: drawCake, jar: drawJar, gummy: drawGummy,
+};
+
+// Small open-hand icon: "grab here". Drawn, never an emoji.
+function drawHandIcon(x, y, scale, alpha) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = 'rgba(64,48,58,0.9)';
+  ctx.lineCap = 'round';
+  for (const a of [-1.95, -1.5, -1.05, -0.6]) {
+    ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(Math.cos(a) * 19, 8 + Math.sin(a) * 19); ctx.stroke();
+  }
+  ctx.strokeStyle = '#fff3e8';
+  for (const a of [-1.95, -1.5, -1.05, -0.6]) {
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(Math.cos(a) * 19, 8 + Math.sin(a) * 19); ctx.stroke();
+  }
+  circle(0, 10, 11.5, '#fff3e8');
+  ctx.strokeStyle = 'rgba(64,48,58,0.9)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(0, 10, 11.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+// Pulsing ring on the one thing to grab right now. White/coral:
+// gold is reserved exclusively for the perfect stretch band.
+function drawTargetRing(x, y, r) {
+  const pulse = REDUCED_MOTION ? 0.5 : 0.5 + 0.5 * Math.sin(game.time * 4.4);
+  const ringR = r + 9 + pulse * 5;
+  const glow = ctx.createRadialGradient(x, y, ringR * 0.5, x, y, ringR * 1.5);
+  glow.addColorStop(0, 'rgba(255,140,160,0)');
+  glow.addColorStop(0.75, `rgba(255,140,160,${0.3 + pulse * 0.2})`);
+  glow.addColorStop(1, 'rgba(255,140,160,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - ringR * 1.55, y - ringR * 1.55, ringR * 3.1, ringR * 3.1);
+  ctx.strokeStyle = 'rgba(255,255,255,0.98)';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(x, y, ringR, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,93,115,0.8)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(x, y, ringR + 7, 0, Math.PI * 2); ctx.stroke();
+}
+
+function sweetDrawScale(prop) {
+  // Sweets are the heroes: drawn ~1.2x so they read at 390px.
+  // The final cake is 1.6x that again: the biggest target of all.
+  return prop.kind === 'cake' ? 1.2 * 1.6 : 1.2;
+}
+function drawSweet(prop) {
+  const seq = sequencingState();
+  const scale = sweetDrawScale(prop);
+  ctx.save();
+  ctx.globalAlpha = seq.sweetAlpha; // dimmed while an earlier step glows
+  ctx.translate(prop.x, prop.y);
+  ctx.scale(scale, scale);
+  ctx.translate(-prop.x, -prop.y);
+  SWEET_DRAW[prop.kind](prop);
+  ctx.restore();
+  const bob = sweetBob(prop);
+  if (prop.airIntro && prop.state === 'idle') {
+    // Hanging from the bunting on the launch line.
+    ctx.strokeStyle = 'rgba(64,48,58,0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(prop.x, prop.y + bob - 30);
+    ctx.lineTo(prop.x - 6, 238);
+    ctx.stroke();
+  }
+  if (prop.kind === 'cupcake' && prop.stuck && game.grabbed === prop) {
+    // Sticky goo strands stretching to the hand.
+    ctx.strokeStyle = 'rgba(255,179,217,0.9)';
+    ctx.lineCap = 'round';
+    for (const off of [-12, 0, 12]) {
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(prop.x + off, prop.y - 16);
+      ctx.quadraticCurveTo((prop.x + game.hand.x) / 2, (prop.y + game.hand.y) / 2 + 14,
+        game.hand.x, game.hand.y);
+      ctx.stroke();
+    }
+  }
+  if (prop.state === 'gone' || game.won) return;
+  // One glow at a time: the sweet rings only on its own step (for
+  // the lollipop, that is mid-air, after the launch).
+  const sweetGlows = seq.glow === 'sweet' || seq.glow === 'lollipop';
+  if (sweetGlows && game.grabbed !== prop && prop.state !== 'flying') {
+    // Ring hugs the drawn sweet (cake r already includes its size).
+    const ringR = prop.kind === 'cake' ? 62 : prop.r * scale;
+    drawTargetRing(prop.x, prop.y + bob, ringR);
+    drawTargetSparkle(prop.x + ringR + 10, prop.y + bob - ringR - 6);
+  }
 }
 
 function drawLampPost() {
@@ -1400,10 +2105,12 @@ function drawLampPost() {
   ctx.moveTo(lamp.x, postTop + 4);
   ctx.quadraticCurveTo(lamp.x, lamp.ringY + 48, lamp.x - 2, lamp.ringY + 36);
   ctx.lineWidth = 8; ctx.strokeStyle = '#4a6b7d'; ctx.stroke();
-  // Lantern.
+  // Lantern. Its halo dims once the step moves on (mid-air grab),
+  // so only the current target glows.
+  const lampGlows = sequencingState().glow === 'lamp';
   const lanternY = lamp.ringY - 44;
   const glow = ctx.createRadialGradient(lamp.x - 2, lanternY + 16, 4, lamp.x - 2, lanternY + 16, 54);
-  glow.addColorStop(0, 'rgba(255,236,170,0.9)');
+  glow.addColorStop(0, `rgba(255,236,170,${lampGlows ? 0.9 : 0.25})`);
   glow.addColorStop(1, 'rgba(255,236,170,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(lamp.x - 58, lanternY - 40, 112, 112);
@@ -1414,78 +2121,35 @@ function drawLampPost() {
   roundedRect(lamp.x - 15, lanternY, 26, 34, 5);
   ctx.fillStyle = '#ffe9a8'; ctx.fill();
   ctx.strokeStyle = '#4a6b7d'; ctx.lineWidth = 3; ctx.stroke();
-  // Grab ring: the fixed anchor, pulsing to teach the verb.
-  const pulse = 1 + Math.sin(game.time * 4.2) * 0.1;
-  ctx.strokeStyle = '#ffd94d';
-  ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(lamp.ringX, lamp.ringY, 15 * pulse, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,217,77,0.45)';
-  ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(lamp.ringX, lamp.ringY, 23 * pulse, 0, Math.PI * 2); ctx.stroke();
-  drawTargetSparkle(lamp.ringX + 24, lamp.ringY - 22);
-}
-
-function drawBellPost() {
-  const bell = game.bell;
-  if (!bell) return;
-  ctx.fillStyle = '#7a4a22';
-  roundedRect(bell.x + 14, bell.y - 62, 11, DOCK_Y - bell.y + 62, 4); ctx.fill();
-  roundedRect(bell.x - 26, bell.y - 62, 58, 11, 5); ctx.fill();
-  if (!game.bellRung) drawBellSignpost(bell);
-  const swingAngle = Math.sin(game.time * 9) * 0.55 * bell.swing;
-  ctx.save();
-  ctx.translate(bell.x, bell.y - 51);
-  ctx.rotate(swingAngle);
-  ctx.strokeStyle = '#5d6d7e';
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 26); ctx.stroke();
-  const bellGrad = ctx.createLinearGradient(-24, 26, 24, 80);
-  bellGrad.addColorStop(0, '#ffe98a');
-  bellGrad.addColorStop(0.55, '#f5b921');
-  bellGrad.addColorStop(1, '#d98e04');
-  ctx.fillStyle = bellGrad;
-  ctx.beginPath();
-  ctx.moveTo(0, 24);
-  ctx.quadraticCurveTo(-20, 30, -21, 58);
-  ctx.lineTo(-27, 74);
-  ctx.quadraticCurveTo(0, 84, 27, 74);
-  ctx.lineTo(21, 58);
-  ctx.quadraticCurveTo(20, 30, 0, 24);
-  ctx.closePath(); ctx.fill();
-  circle(0, 80, 6, '#b87400');
-  ctx.restore();
-  if (!game.bellRung) drawTargetSparkle(bell.x - 34, bell.y - 40);
-}
-
-function drawBellSignpost(bell) {
-  // Pulsing ring waves + bouncing arrow: the bell is the target.
-  for (let i = 0; i < 2; i++) {
-    const phase = (game.time * 0.9 + i * 0.5) % 1;
-    ctx.strokeStyle = `rgba(255,190,40,${0.75 * (1 - phase)})`;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(bell.x, bell.y + 14, 34 + phase * 30, 0, Math.PI * 2);
-    ctx.stroke();
+  // Grab ring: the fixed anchor, ringed only on the lamp step.
+  // No dotted arc to the waiting sweet: one signal at a time.
+  if (lampGlows) {
+    drawTargetRing(lamp.ringX, lamp.ringY, 17);
+    const bobY = REDUCED_MOTION ? 0 : Math.sin(game.time * 3.2) * 3;
+    if (!game.grabbed) drawHandIcon(lamp.ringX, lamp.ringY + bobY, 0.92, 1);
+  } else {
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(lamp.ringX, lamp.ringY, 15, 0, Math.PI * 2); ctx.stroke();
   }
-  const bounce = Math.sin(game.time * 4.4) * 6;
-  ctx.fillStyle = '#f5b921';
-  ctx.beginPath();
-  ctx.moveTo(bell.x - 13, bell.y - 104 + bounce);
-  ctx.lineTo(bell.x + 13, bell.y - 104 + bounce);
-  ctx.lineTo(bell.x, bell.y - 82 + bounce);
-  ctx.closePath(); ctx.fill();
-  // Dotted flight arc lamp -> bell.
-  if (game.lamp) {
+  if (game.grabbed && game.grabbed.massClass === 'fixed') {
+    // Dotted pull arrow down-left: this way, then let go.
+    const from = { x: lamp.ringX - 18, y: lamp.ringY + 22 };
+    const to = { x: 168, y: 500 };
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-    ctx.lineWidth = 3.4;
-    ctx.lineCap = 'round';
-    ctx.setLineDash([1, 11]);
-    ctx.lineDashOffset = -game.time * 26;
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.setLineDash([2, 12]);
+    ctx.lineDashOffset = -game.time * 40;
+    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
+    ctx.setLineDash([]);
+    const dir = unitVector(from.x, from.y, to.x, to.y);
+    ctx.fillStyle = '#ff5d73';
     ctx.beginPath();
-    ctx.moveTo(game.lamp.ringX, game.lamp.ringY);
-    ctx.quadraticCurveTo(336, 296, bell.x, bell.y - 20);
-    ctx.stroke();
+    ctx.moveTo(to.x + dir.x * 16, to.y + dir.y * 16);
+    ctx.lineTo(to.x - dir.y * 11, to.y + dir.x * 11);
+    ctx.lineTo(to.x + dir.y * 11, to.y - dir.x * 11);
+    ctx.closePath(); ctx.fill();
     ctx.restore();
   }
 }
@@ -1509,12 +2173,14 @@ function drawSignPost() {
     ctx.lineTo(x0, pulley.y + dy + 16);
     ctx.closePath(); ctx.fill();
   }
-  // Pulley wheel glows when the wrap is active or being taught.
+  // Pulley wheel glows only on step 1 (wrap the post). Once wrapped,
+  // the crate is the one glowing thing (step 2: pull it).
   const active = game.wrapped;
-  const glowPulse = active ? 0.85 : 0.4 + 0.25 * Math.sin(game.time * 3.4);
+  const postGlows = sequencingState().glow === 'post';
+  const glowPulse = postGlows ? 0.55 + 0.25 * Math.sin(game.time * 3.4) : 0.12;
   const glow = ctx.createRadialGradient(pulley.x, pulley.y, 4, pulley.x, pulley.y, 52);
-  glow.addColorStop(0, `rgba(255,217,77,${glowPulse})`);
-  glow.addColorStop(1, 'rgba(255,217,77,0)');
+  glow.addColorStop(0, `rgba(255,140,160,${glowPulse})`);
+  glow.addColorStop(1, 'rgba(255,140,160,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(pulley.x - 54, pulley.y - 54, 108, 108);
   circle(pulley.x, pulley.y, 19, '#5d6d7e');
@@ -1529,14 +2195,29 @@ function drawSignPost() {
     ctx.lineTo(pulley.x + Math.cos(a) * 13, pulley.y + Math.sin(a) * 13);
     ctx.stroke();
   }
-  circle(pulley.x, pulley.y, 4.5, '#ffd94d');
-  if (!game.wrapUsed) drawWrapHint();
+  circle(pulley.x, pulley.y, 4.5, '#ff8fab');
+  if (postGlows) drawTargetRing(pulley.x, pulley.y, 20);
+  if (game.wrapped) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.setLineDash([2, 12]);
+    ctx.lineDashOffset = -game.time * 40;
+    ctx.beginPath(); ctx.moveTo(252, 540); ctx.lineTo(138, 562); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ff5d73';
+    ctx.beginPath();
+    ctx.moveTo(118, 564); ctx.lineTo(140, 550); ctx.lineTo(142, 574);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  if (hintVisible() && hintKind() === 'wrap') drawWrapHint();
 }
 
 function drawWrapHint() {
   // Dotted teaching arc: over the pulley, down to the crate.
   const crate = crateBody();
-  if (!crate || game.grabbed) return;
+  if (!crate) return;
   const pulley = game.pulley;
   ctx.save();
   ctx.strokeStyle = 'rgba(255,255,255,0.85)';
@@ -1553,18 +2234,28 @@ function drawWrapHint() {
 }
 
 function drawStaticCrateStack() {
-  // Goal 1 set dressing, deliberately dimmed so the donut wins the eye.
-  if (game.goal !== 1) return;
-  ctx.save();
-  ctx.globalAlpha = 0.55;
-  drawCrate({ x: 278, y: DOCK_Y - 35, angle: 0 });
-  ctx.restore();
-  // No markers for future donuts: they read as debug circles.
+  if (game.goal === 1) {
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    drawCrate({ x: 278, y: DOCK_Y - 35, angle: 0 });
+    ctx.restore();
+  }
+  if (game.goal === 5 || game.goal === 11) {
+    // Wooden ledge/shelf under the ice cream.
+    const ledgeY = game.goal === 5 ? 486 : 430;
+    ctx.fillStyle = '#8a5a36';
+    roundedRect(302, ledgeY, 72, 12, 5); ctx.fill();
+    ctx.fillStyle = '#c98d54';
+    roundedRect(302, ledgeY, 72, 5, 3); ctx.fill();
+    ctx.fillStyle = '#7a4a22';
+    roundedRect(362, ledgeY + 12, 10, DOCK_Y - ledgeY - 12, 4); ctx.fill();
+  }
 }
 
 // ---------- Miso + arm ----------
 const ARM_COLOR_RELAXED = [255, 138, 128];
 const ARM_COLOR_STRAINED = [255, 92, 122];
+const ARM_COLOR_PERFECT = [255, 201, 60];
 
 function armCurvePoints() {
   // Sample the arm path with a gentle sag that vanishes under tension.
@@ -1590,19 +2281,40 @@ function armCurvePoints() {
   return points;
 }
 
+function armMode() {
+  return inPerfectBand() ? 'perfect-gold' : 'pink';
+}
 function drawArm() {
   if (game.miso.hidden) return;
   const points = armCurvePoints();
   const tension = clamp(game.tension, 0, 1);
-  const baseWidth = 25 * (1 - tension * 0.3);
-  const color = rgb(mixColor(ARM_COLOR_RELAXED, ARM_COLOR_STRAINED, tension * tension));
+  // Normal stretch: pink/coral, tapered 27 -> 13. Gold appears
+  // exclusively inside the perfect band, with a halo and sparkles,
+  // so a perfect still can never be mistaken for a normal stretch.
+  const baseWidth = 27 * (1 - tension * 0.25);
+  const endWidth = 13;
+  const perfect = inPerfectBand();
+  const color = perfect
+    ? rgb(mixColor(ARM_COLOR_PERFECT, [255, 236, 170], 0.35 + 0.3 * Math.sin(game.time * 10)))
+    : rgb(mixColor(ARM_COLOR_RELAXED, ARM_COLOR_STRAINED, tension * tension));
+  if (perfect) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,201,60,0.4)';
+    ctx.lineWidth = baseWidth + 20;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (const p of points) ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    ctx.restore();
+  }
   const left = [], right = [];
   for (let i = 0; i < points.length; i++) {
     const p = points[i];
     const prev = points[Math.max(0, i - 1)];
     const next = points[Math.min(points.length - 1, i + 1)];
     const dir = unitVector(prev.x, prev.y, next.x, next.y);
-    const width = lerp(baseWidth, 12, Math.pow(p.t, 0.8)) / 2;
+    const width = lerp(baseWidth, endWidth, Math.pow(p.t, 0.8)) / 2;
     left.push({ x: p.x - dir.y * width, y: p.y + dir.x * width });
     right.push({ x: p.x + dir.y * width, y: p.y - dir.x * width });
   }
@@ -1612,60 +2324,95 @@ function drawArm() {
   for (const p of left) ctx.lineTo(p.x, p.y);
   for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
   ctx.closePath(); ctx.fill();
-  // Sucker dots along the underside.
-  ctx.fillStyle = 'rgba(255,220,214,0.85)';
-  for (let i = 3; i < points.length - 2; i += 3) {
-    const p = points[i];
-    circle(p.x, p.y + lerp(baseWidth, 12, p.t) * 0.24, lerp(4.2, 2.6, p.t), 'rgba(255,220,214,0.9)');
+  ctx.strokeStyle = perfect ? 'rgba(160,105,10,0.55)' : 'rgba(150,55,75,0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // Pale belly stripe along the underside.
+  ctx.strokeStyle = perfect ? 'rgba(255,248,210,0.85)' : 'rgba(255,224,205,0.85)';
+  ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 2; i < right.length - 1; i++) {
+    const px = lerp(right[i].x, points[i].x, 0.4);
+    const py = lerp(right[i].y, points[i].y, 0.4);
+    if (i === 2) ctx.moveTo(px, py); else ctx.lineTo(px, py);
   }
-  // Strain sparkles at high tension.
-  if (tension > 0.72 && Math.random() < 0.5) {
-    const p = points[Math.floor(rand(4, points.length - 3))];
-    burst(p.x, p.y, 1, ['#ffffff', '#ffd94d'], 60, 0, 3, 'star');
+  ctx.stroke();
+  // Sucker dots along the underside, big enough to read at 390px.
+  for (let i = 3; i < points.length - 2; i += 2) {
+    const p = points[i];
+    const r = lerp(5, 3.2, p.t);
+    circle(p.x, p.y + lerp(baseWidth, endWidth, p.t) * 0.22, r,
+      perfect ? 'rgba(255,248,210,0.95)' : 'rgba(255,224,214,0.95)');
+    ctx.strokeStyle = perfect ? 'rgba(190,130,20,0.6)' : 'rgba(200,80,90,0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y + lerp(baseWidth, endWidth, p.t) * 0.22, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if (perfect) {
+    // Fixed sparkles along the arm: visible in a single still.
+    for (const i of [3, 6, 9, 12]) {
+      const p = points[Math.min(i, points.length - 2)];
+      drawTargetSparkle(p.x, p.y - 16 - (i % 3) * 5);
+    }
   }
 }
 
 function drawHand() {
+  // Drawn after the sweets, so a gripping hand sits on top of the
+  // sweet instead of being swallowed by it.
   if (game.miso.hidden) return;
   const hand = game.hand;
   const grabbed = !!game.grabbed;
   const tension = clamp(game.tension, 0, 1);
-  const color = rgb(mixColor(ARM_COLOR_RELAXED, ARM_COLOR_STRAINED, tension * tension));
+  const perfect = inPerfectBand();
+  const color = perfect
+    ? rgb(mixColor(ARM_COLOR_PERFECT, [255, 236, 170], 0.3))
+    : rgb(mixColor(ARM_COLOR_RELAXED, ARM_COLOR_STRAINED, tension * tension));
   ctx.save();
-  ctx.translate(hand.x, hand.y);
-  // Fingers: splayed open, curled tight on a grip.
-  ctx.strokeStyle = color;
+  ctx.translate(hand.x, hand.y - (grabbed ? 5 : 0));
   ctx.lineCap = 'round';
   const fingerAngles = [-1.15, -0.55, 0.05, 0.65, 1.2];
-  for (let i = 0; i < fingerAngles.length; i++) {
-    const spread = grabbed ? 0.42 : 1;
-    const a = fingerAngles[i] * spread - Math.PI / 2 + (grabbed ? 0.35 : 0);
-    const len = grabbed ? 11 : 15;
-    const curl = grabbed ? 9 : 2.5;
-    ctx.lineWidth = grabbed ? 6.4 : 5.6;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * 7, Math.sin(a) * 7);
-    ctx.quadraticCurveTo(
-      Math.cos(a) * (7 + len), Math.sin(a) * (7 + len),
-      Math.cos(a + 0.85) * (7 + len - curl * 0.4), Math.sin(a + 0.85) * (7 + len - curl * 0.4),
-    );
-    ctx.stroke();
+  // Dark under-stroke first, so fingers read against any sweet.
+  for (const pass of [[9.5, 'rgba(120,45,60,0.75)'], [6.8, color]]) {
+    ctx.strokeStyle = pass[1];
+    ctx.lineWidth = grabbed ? pass[0] : pass[0] - 1;
+    for (let i = 0; i < fingerAngles.length; i++) {
+      const spread = grabbed ? 0.55 : 1 + game.handSplay * 0.45;
+      const a = fingerAngles[i] * spread - Math.PI / 2 + (grabbed ? 0.35 : 0);
+      const len = grabbed ? 16 : 16 + game.handSplay * 4;
+      const curl = grabbed ? 10 : 2.5;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 8, Math.sin(a) * 8);
+      ctx.quadraticCurveTo(
+        Math.cos(a) * (8 + len), Math.sin(a) * (8 + len),
+        Math.cos(a + 0.85) * (8 + len - curl * 0.4),
+        Math.sin(a + 0.85) * (8 + len - curl * 0.4),
+      );
+      ctx.stroke();
+    }
   }
-  circle(0, 0, 11.5, color);
-  ellipse(-3, -4, 5.5, 4, 'rgba(255,255,255,0.35)', -0.5);
+  const palmR = grabbed ? 14.5 : 12.5;
+  circle(0, 0, palmR, color);
+  ctx.strokeStyle = 'rgba(120,45,60,0.7)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(0, 0, palmR, 0, Math.PI * 2); ctx.stroke();
+  circle(0, 2, 5, 'rgba(255,224,214,0.9)'); // palm sucker
+  ellipse(-4, -5, 6, 4.2, 'rgba(255,255,255,0.4)', -0.5);
   ctx.restore();
-  // Soft glow ring on the single nearest in-range grabbable.
+  // Soft ring on the single nearest in-range grabbable (white/coral;
+  // gold belongs to the perfect band only).
   if (game.highlight && !game.grabbed) {
     const item = game.highlight;
     const pulse = 1 + Math.sin(game.time * 6) * 0.07;
     const ringR = (item.r + 14) * pulse;
     const glow = ctx.createRadialGradient(item.x, item.y, ringR * 0.55, item.x, item.y, ringR * 1.45);
-    glow.addColorStop(0, 'rgba(255,217,77,0)');
-    glow.addColorStop(0.72, 'rgba(255,217,77,0.38)');
-    glow.addColorStop(1, 'rgba(255,217,77,0)');
+    glow.addColorStop(0, 'rgba(255,140,160,0)');
+    glow.addColorStop(0.72, 'rgba(255,140,160,0.38)');
+    glow.addColorStop(1, 'rgba(255,140,160,0)');
     ctx.fillStyle = glow;
     ctx.fillRect(item.x - ringR * 1.5, item.y - ringR * 1.5, ringR * 3, ringR * 3);
-    ctx.strokeStyle = 'rgba(255,236,170,0.95)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
     ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.arc(item.x, item.y, ringR, 0, Math.PI * 2);
@@ -1689,11 +2436,15 @@ function drawMiso() {
   if (m.hidden) return;
   shadowEllipse(m.x, m.y, 40);
   const tension = clamp(game.tension, 0, 1);
-  const breathe = 1 + Math.sin(game.time * 2.6) * 0.018;
-  const scaleY = m.squash * breathe * (1 + tension * 0.05);
-  const scaleX = (2 - m.squash) * (1 - tension * 0.04);
+  const breathe = 1 + Math.sin(game.time * 2.6) * 0.022;
+  // Anticipation: crouch down and widen as tension builds, then launch.
+  const crouch = m.grounded ? tension * 0.13 : 0;
+  const scaleY = m.squash * breathe * (1 - crouch);
+  const scaleX = (2 - m.squash) * (1 + crouch * 0.8);
+  const idleBob = m.grounded && tension < 0.05 && !REDUCED_MOTION
+    ? Math.sin(game.time * 2.6) * 2.2 : 0;
   ctx.save();
-  ctx.translate(m.x, m.y + m.r);
+  ctx.translate(m.x, m.y + m.r + idleBob);
   ctx.rotate(m.lean);
   ctx.scale(scaleX * 1.3, scaleY * 1.3);
   ctx.translate(0, -m.r);
@@ -1704,8 +2455,9 @@ function drawMiso() {
   const trailY = m.grounded ? 0 : clamp(-m.vy * 0.018, -9, 15);
   ctx.fillStyle = '#f96a5e';
   for (let i = -1; i <= 1; i++) {
-    ellipse(i * 17 + trailX, 27 + Math.abs(i) * 2 + trailY,
-      10.5, 7.5 + (i === 0 ? wiggle * 0.4 : -wiggle * 0.3), '#f96a5e');
+    const footPhase = m.grounded ? Math.sin(game.time * 5 + i * 2.1) * 2.4 : wiggle;
+    ellipse(i * 17 + trailX, 27 + Math.abs(i) * 2 + trailY - Math.max(0, footPhase) * 0.5,
+      10.5, 7.5 + footPhase * 0.35, '#f96a5e');
   }
   ellipse(-27 + trailX * 1.25, 20 + trailY, 11, 6.5, '#f96a5e', 0.5 + trailX * 0.02);
   ellipse(27 + trailX * 1.25, 20 + trailY, 11, 6.5, '#f96a5e', -0.5 + trailX * 0.02);
@@ -1737,6 +2489,12 @@ function drawMiso() {
   ctx.quadraticCurveTo(16, 33, 0, 33);
   ctx.quadraticCurveTo(-16, 33, -31, 24);
   ctx.closePath(); ctx.fill();
+  // Warm rim light on the sun side.
+  ctx.strokeStyle = 'rgba(255,240,200,0.75)';
+  ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(0, -2, 33, -1.15, 0.35);
+  ctx.stroke();
   // Belly.
   ellipse(0, 15, 17, 14.5, 'rgba(255,224,205,0.9)');
   // Head curl.
@@ -1760,16 +2518,23 @@ function drawMiso() {
   ellipse(-21, 7, 8.5 * puff, 6.5 * puff, 'rgba(255,120,130,0.55)');
   ellipse(21, 7, 8.5 * puff, 6.5 * puff, 'rgba(255,120,130,0.55)');
 
-  // Eyes track the hand (or the goal when idle).
+  // Eyes track the hand with a little anticipation lead (or the sweet).
   const lookTarget = game.pointer.down || game.grabbed
-    ? game.hand
-    : (currentDonut() || game.bell || keyBody() || game.hand);
+    ? { x: game.hand.x + game.hand.vx * 0.09, y: game.hand.y + game.hand.vy * 0.09 }
+    : (currentSweet() || game.hand);
   const look = unitVector(m.x, m.y, lookTarget.x, lookTarget.y);
   const eyeY = -9;
   for (const side of [-1, 1]) {
     const eyeX = side * 12.5;
     ellipse(eyeX, eyeY, 9.6, 11.4, '#ffffff');
-    if (m.blink > 0) {
+    if (game.happyTimer > 0) {
+      // Happy closed-arc eyes right after a sweet.
+      ctx.strokeStyle = '#40303a';
+      ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(eyeX, eyeY + 2, 6, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.stroke();
+    } else if (m.blink > 0) {
       ctx.strokeStyle = '#40303a';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
@@ -1800,7 +2565,23 @@ function drawMiso() {
   ctx.fillStyle = '#8c3040';
   ctx.lineWidth = 2.8;
   ctx.lineCap = 'round';
-  if (!m.grounded && Math.abs(m.vy) > 260) {
+  if (game.splatTimer > 0) {
+    // Frosting splat across the face.
+    circle(-8, -12, 11, 'rgba(255,179,217,0.95)');
+    circle(7, -4, 9, 'rgba(255,199,227,0.95)');
+    circle(-1, 6, 8, 'rgba(255,179,217,0.9)');
+    circle(13, -16, 5.5, 'rgba(255,179,217,0.9)');
+  }
+  if (game.disgustTimer > 0) {
+    ctx.strokeStyle = '#5b7a3a';
+    ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 13, 6.5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  } else if (game.happyTimer > 0) {
+    // Open munching smile.
+    const munch = 0.75 + Math.abs(Math.sin(game.time * 11)) * 0.45;
+    ellipse(0, 6, 7, 5.6 * munch, '#8c3040');
+    ellipse(0, 8.6, 4.4, 3 * munch, '#ff8fab');
+  } else if (!m.grounded && Math.abs(m.vy) > 260) {
     ellipse(0, 6, 6.4, 8, '#8c3040');
     ellipse(0, 9.5, 4, 3.4, '#ff8fab');
   } else if (tension > 0.3) {
@@ -1813,66 +2594,310 @@ function drawMiso() {
   ctx.restore();
 }
 
-function drawFirstTouchHint() {
-  if (game.hasGrabbed || game.won || game.goal !== 1) return;
-  const donut = currentDonut();
-  if (!donut) return;
-  const startX = game.miso.x + 58, startY = game.miso.y - 66;
-  const endX = donut.x, endY = donut.y;
-  const midX = (startX + endX) / 2, midY = Math.min(startY, endY) - 72;
-  // Dashed drag path.
+// ---------- ghost-hand hint ----------
+// A looping demo of the exact gesture for the current sweet: travel to
+// the grab point, grip, stretch, release. Shows on first entry, after
+// 3s idle, and after a failed yank; hides while the player drags.
+const HINT_CYCLE = 3.6;
+const easeInOut = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const phaseT = (t, from, to) => easeInOut(clamp((t - from) / (to - from), 0, 1));
+
+function quadPoints(a, c, b, steps = 16) {
+  const points = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    points.push({
+      x: lerp(lerp(a.x, c.x, t), lerp(c.x, b.x, t), t),
+      y: lerp(lerp(a.y, c.y, t), lerp(c.y, b.y, t), t),
+    });
+  }
+  return points;
+}
+function pointAlong(points, t) {
+  let total = 0;
+  const lengths = [0];
+  for (let i = 1; i < points.length; i++) {
+    total += dist(points[i - 1].x, points[i - 1].y, points[i].x, points[i].y);
+    lengths.push(total);
+  }
+  const target = clamp(t, 0, 1) * total;
+  let i = 1;
+  while (i < lengths.length - 1 && lengths[i] < target) i++;
+  const segLen = lengths[i] - lengths[i - 1] || 1;
+  const local = (target - lengths[i - 1]) / segLen;
+  return {
+    x: lerp(points[i - 1].x, points[i].x, local),
+    y: lerp(points[i - 1].y, points[i].y, local),
+  };
+}
+function drawDashedPath(points, alpha) {
   ctx.save();
+  ctx.globalAlpha = alpha;
   ctx.lineCap = 'round';
   ctx.setLineDash([2, 13]);
   ctx.lineDashOffset = -game.time * 34;
-  for (const [style, width] of [['rgba(64,48,58,0.55)', 8], ['rgba(255,255,255,0.98)', 4.5]]) {
+  for (const [style, width] of [['rgba(64,48,58,0.5)', 8], ['rgba(255,255,255,0.95)', 4.5]]) {
     ctx.strokeStyle = style;
     ctx.lineWidth = width;
     ctx.beginPath();
-    ctx.moveTo(startX, startY);
-    ctx.quadraticCurveTo(midX, midY, endX, endY);
+    ctx.moveTo(points[0].x, points[0].y);
+    for (const point of points) ctx.lineTo(point.x, point.y);
     ctx.stroke();
   }
-  ctx.setLineDash([]);
-  // Pulsing ring on the hand.
-  const pulse = (game.time * 1.4) % 1;
-  ctx.strokeStyle = `rgba(255,93,115,${0.9 * (1 - pulse)})`;
-  ctx.lineWidth = 4.5;
-  ctx.beginPath(); ctx.arc(game.hand.x, game.hand.y, 20 + pulse * 22, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-  ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(game.hand.x, game.hand.y, 21, 0, Math.PI * 2); ctx.stroke();
-  // Ghost thumb loops hand -> donut, then fades back.
-  const cycle = (game.time % 2.3) / 2.3;
-  const t = cycle < 0.72 ? cycle / 0.72 : 1;
-  const fade = cycle < 0.72 ? 1 : 1 - (cycle - 0.72) / 0.28;
-  const gx = lerp(lerp(startX, midX, t), lerp(midX, endX, t), t);
-  const gy = lerp(lerp(startY, midY, t), lerp(midY, endY, t), t);
-  ctx.globalAlpha = 0.95 * fade;
-  // Ghost hand: palm + splayed fingers, dark outline so it reads on sky.
-  ctx.strokeStyle = 'rgba(64,48,58,0.85)';
+  ctx.restore();
+}
+// Ghost hand placement for a target centre: the fingertip sits
+// +30 right / -26 up from the centre, at the target's edge, with
+// the palm further up-right so the hand reads clearly while the
+// sweet stays 100% visible. ~36px across, ~75% opacity, clamped
+// inside the viewport. Bigger targets (the cake) push the
+// fingertip out to their own edge along the same direction.
+function ghostHandPlacement(targetX, targetY, targetR = 28) {
+  const dir = unitVector(0, 0, GHOST_HAND_OFFSET_X, GHOST_HAND_OFFSET_Y);
+  const tipDist = Math.max(
+    Math.hypot(GHOST_HAND_OFFSET_X, GHOST_HAND_OFFSET_Y), targetR + 7);
+  const tipX = targetX + dir.x * tipDist;
+  const tipY = targetY + dir.y * tipDist;
+  const x = clamp(tipX + dir.x * 15, 22, WORLD_W - 22);
+  const y = clamp(tipY + dir.y * 15, 112, WORLD_H - 40);
+  return {
+    x, y,
+    dx: Math.round(tipX - targetX), dy: Math.round(tipY - targetY),
+    palmDx: Math.round(x - targetX), palmDy: Math.round(y - targetY),
+    size: GHOST_HAND_SIZE, alpha: GHOST_HAND_ALPHA,
+  };
+}
+function sweetVisualRadius(prop) {
+  return prop.kind === 'cake' ? 60 : prop.r * sweetDrawScale(prop) + 4;
+}
+function drawGhostHand(x, y, grip, alpha, targetR = 28) {
+  const place = ghostHandPlacement(x, y, targetR);
+  const gx = place.x, gy = place.y;
+  const toward = Math.atan2(y - gy, x - gx); // fingertip direction
+  ctx.save();
+  ctx.globalAlpha = alpha * (GHOST_HAND_ALPHA / 0.96);
   ctx.lineCap = 'round';
-  for (const a of [-1.9, -1.45, -1.0, -0.55]) {
-    ctx.lineWidth = 11;
-    ctx.beginPath();
-    ctx.moveTo(gx, gy + 14);
-    ctx.lineTo(gx + Math.cos(a) * 24, gy + 14 + Math.sin(a) * 24);
-    ctx.stroke();
+  const curl = grip * 0.5;
+  for (const pass of [[10, 'rgba(64,48,58,0.85)'], [6.5, 'rgba(255,150,135,1)']]) {
+    ctx.lineWidth = pass[0];
+    ctx.strokeStyle = pass[1];
+    for (const fan of [-0.62, -0.21, 0.21, 0.62]) {
+      const a = toward + fan;
+      const len = 10 - grip * 2; // fingertips land at the target edge
+      ctx.beginPath();
+      ctx.moveTo(gx + Math.cos(a) * 6, gy + Math.sin(a) * 6);
+      ctx.quadraticCurveTo(
+        gx + Math.cos(a) * (6 + len), gy + Math.sin(a) * (6 + len),
+        gx + Math.cos(a + curl) * (6 + len - grip * 3),
+        gy + Math.sin(a + curl) * (6 + len - grip * 3),
+      );
+      ctx.stroke();
+    }
   }
-  ctx.strokeStyle = 'rgba(255,150,135,1)';
-  for (const a of [-1.9, -1.45, -1.0, -0.55]) {
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.moveTo(gx, gy + 14);
-    ctx.lineTo(gx + Math.cos(a) * 24, gy + 14 + Math.sin(a) * 24);
-    ctx.stroke();
-  }
-  circle(gx, gy + 16, 16, 'rgba(255,150,135,1)');
+  circle(gx, gy, 13.5, 'rgba(255,150,135,1)');
   ctx.strokeStyle = 'rgba(64,48,58,0.85)';
   ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(gx, gy + 16, 16, 0, Math.PI * 2); ctx.stroke();
-  circle(gx, gy + 16, 5, 'rgba(255,255,255,0.9)');
+  ctx.beginPath(); ctx.arc(gx, gy, 13.5, 0, Math.PI * 2); ctx.stroke();
+  circle(gx, gy + 1, 4.6, 'rgba(255,255,255,0.9)');
   ctx.restore();
+}
+// A readable ghost Miso (body, curl, feet, belly, smile) with a
+// dashed white outline: clearly Miso, clearly not really there.
+// Replaces the old plain pink circle that read as an unexplained
+// face under the ice-cream ledge.
+function drawGhostMiso(x, y, alpha) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#ff8a76';
+  for (let i = -1; i <= 1; i++) ellipse(i * 15, 25, 9.5, 6.5, '#f96a5e');
+  ctx.beginPath();
+  ctx.moveTo(-28, 22);
+  ctx.quadraticCurveTo(-33, -14, -13, -27);
+  ctx.quadraticCurveTo(0, -34, 13, -27);
+  ctx.quadraticCurveTo(33, -14, 28, 22);
+  ctx.quadraticCurveTo(14, 30, 0, 30);
+  ctx.quadraticCurveTo(-14, 30, -28, 22);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineWidth = 2.6;
+  ctx.setLineDash([6, 6]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ellipse(0, 13, 15, 12.5, 'rgba(255,224,205,0.95)');
+  ctx.strokeStyle = '#f96a5e';
+  ctx.lineWidth = 6.5; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(2, -30);
+  ctx.quadraticCurveTo(4, -42, 14, -41);
+  ctx.quadraticCurveTo(21, -40, 18, -34);
+  ctx.stroke();
+  for (const side of [-1, 1]) {
+    ellipse(side * 11, -8, 8.4, 10, '#ffffff');
+    circle(side * 11 + 2, -7, 4, '#33222e');
+    circle(side * 11 + 3.4, -8.6, 1.5, '#ffffff');
+    ellipse(side * 19, 6, 7, 5.4, 'rgba(255,120,130,0.55)');
+  }
+  ctx.strokeStyle = '#8c3040';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(0, 2, 6.8, 0.25, Math.PI - 0.25); ctx.stroke();
+  ctx.restore();
+}
+function drawGhostSweet(kind, x, y, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  SWEET_DRAW[kind]({ kind, x, y, angle: 0, state: 'flying', bobPhase: 0, r: 24 });
+  ctx.restore();
+}
+function drawStretchLine(from, to, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = 'rgba(255,110,110,0.9)';
+  ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.setLineDash([3, 10]);
+  ctx.lineDashOffset = -game.time * 40;
+  ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
+  ctx.restore();
+}
+
+function drawGhostHint() {
+  if (!hintVisible()) return;
+  const sweet = currentSweet();
+  const kind = hintKind();
+  const speed = REDUCED_MOTION ? 0.55 : 1;
+  const t = ((game.hintClock * speed) % HINT_CYCLE) / HINT_CYCLE;
+  const fade = t < 0.05 ? t / 0.05 : t > 0.9 ? 1 - (t - 0.9) / 0.1 : 1;
+  const alpha = 0.96 * fade;
+  const home = { x: game.miso.x + 58, y: game.miso.y - 66 };
+  const mouth = { x: game.miso.x + 14, y: game.miso.y - 10 };
+  // Pulsing ring where the press starts.
+  if (t < 0.36) {
+    const pulse = (game.time * 1.4) % 1;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,93,115,${0.85 * (1 - pulse) * fade})`;
+    ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.arc(game.hand.x, game.hand.y, 20 + pulse * 20, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  if (kind === 'air' && game.lamp) {
+    const ring = { x: game.lamp.ringX, y: game.lamp.ringY };
+    const travel = quadPoints(home, { x: 215, y: 330 }, ring);
+    drawDashedPath(travel, alpha * 0.9);
+    if (t < 0.3) {
+      const pos = pointAlong(travel, phaseT(t, 0, 0.3));
+      drawGhostHand(pos.x, pos.y, 0, alpha);
+    } else if (t < 0.55) {
+      const pos = { x: lerp(ring.x, 150, phaseT(t, 0.36, 0.55)),
+                    y: lerp(ring.y, 514, phaseT(t, 0.36, 0.55)) };
+      if (t > 0.36) drawStretchLine(ring, pos, alpha);
+      drawGhostHand(pos.x, pos.y, phaseT(t, 0.3, 0.36), alpha);
+    } else {
+      // Ghost Miso arcs over; a second ghost hand grabs the sweet mid-air.
+      const fly = phaseT(t, 0.55, 0.92);
+      const arc = quadPoints({ x: game.miso.x, y: game.miso.y },
+        { x: 225, y: 372 }, { x: 324, y: DOCK_Y - 36 });
+      const pos = pointAlong(arc, fly);
+      drawGhostMiso(pos.x, pos.y, alpha * clamp(1.15 - fly * 1.15, 0, 1));
+      if (fly > 0.3 && fly < 0.85) {
+        drawGhostHand(sweet.x, sweet.y, phaseT(fly, 0.45, 0.6), alpha, sweetVisualRadius(sweet));
+        drawStretchLine(pos, { x: sweet.x, y: sweet.y }, alpha * 0.8);
+      }
+    }
+    return;
+  }
+
+  if (kind === 'launch' && game.lamp) {
+    const ring = { x: game.lamp.ringX, y: game.lamp.ringY };
+    const stretchTo = { x: 150, y: 514 };
+    const travel = quadPoints(home, { x: 215, y: 330 }, ring);
+    drawDashedPath(travel, alpha * 0.9);
+    if (t < 0.34) {
+      const pos = pointAlong(travel, phaseT(t, 0, 0.34));
+      drawGhostHand(pos.x, pos.y, 0, alpha);
+    } else if (t < 0.68) {
+      const grip = phaseT(t, 0.34, 0.42);
+      const pos = { x: lerp(ring.x, stretchTo.x, phaseT(t, 0.42, 0.68)),
+                    y: lerp(ring.y, stretchTo.y, phaseT(t, 0.42, 0.68)) };
+      if (t > 0.42) drawStretchLine(ring, pos, alpha);
+      drawGhostHand(pos.x, pos.y, grip, alpha);
+    } else {
+      // Release: hand snaps back, ghost Miso arcs over the gap.
+      const fly = phaseT(t, 0.68, 0.9);
+      const arc = quadPoints({ x: game.miso.x, y: game.miso.y },
+        { x: 250, y: 300 }, { x: 324, y: DOCK_Y - 36 });
+      const pos = pointAlong(arc, fly);
+      // Fades out before landing, so no ghost face lingers under
+      // the ice-cream ledge at the end of the arc.
+      drawGhostMiso(pos.x, pos.y, alpha * clamp(1.15 - fly * 1.15, 0, 1));
+      drawGhostHand(ring.x, ring.y, 0, alpha * (1 - fly * 0.6));
+    }
+    return;
+  }
+
+  if (kind === 'wrap' && game.pulley) {
+    const crate = crateBody();
+    if (!crate) return;
+    const pulley = game.pulley;
+    const route = [
+      ...quadPoints(home, { x: 140, y: 372 }, { x: pulley.x, y: pulley.y - 30 }),
+      ...quadPoints({ x: pulley.x, y: pulley.y - 30 }, { x: 268, y: 420 },
+        { x: crate.x, y: crate.y }).slice(1),
+    ];
+    drawDashedPath(route, alpha * 0.9);
+    if (t < 0.4) {
+      const pos = pointAlong(route, phaseT(t, 0, 0.4));
+      drawGhostHand(pos.x, pos.y, 0, alpha);
+    } else if (t < 0.78) {
+      const pull = phaseT(t, 0.48, 0.78);
+      const pos = { x: lerp(crate.x, 106, pull), y: lerp(crate.y, 554, pull) };
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.6;
+      drawCrate({ x: crate.x - 66 * pull, y: crate.y, angle: 0 });
+      ctx.restore();
+      drawStretchLine({ x: pulley.x, y: pulley.y }, pos, alpha);
+      drawGhostHand(pos.x, pos.y, phaseT(t, 0.4, 0.48), alpha);
+    } else {
+      drawGhostHand(106, 554, 0, alpha);
+      drawTargetSparkle(sweet.x, sweet.y - 44);
+    }
+    return;
+  }
+
+  // Direct yoink (also the heavy jar: pull it toward Miso).
+  const target = { x: sweet.x, y: sweet.y };
+  const sweetR = sweetVisualRadius(sweet);
+  const mid = { x: (home.x + target.x) / 2, y: Math.min(home.y, target.y) - 66 };
+  const travel = quadPoints(home, mid, target);
+  drawDashedPath(travel, alpha * 0.9);
+  const away = unitVector(game.miso.x, game.miso.y, sweet.x, sweet.y);
+  const pullTo = sweet.kind === 'jar'
+    ? { x: sweet.x - 128, y: 552 }
+    : { x: clamp(sweet.x + away.x * 128, 76, 344),
+        y: clamp(sweet.y + away.y * 128, 118, 560) };
+  if (t < 0.34) {
+    const pos = pointAlong(travel, phaseT(t, 0, 0.34));
+    drawGhostHand(pos.x, pos.y, 0, alpha, sweetR);
+  } else if (t < 0.68) {
+    const stretch = phaseT(t, 0.42, 0.68);
+    const pos = { x: lerp(target.x, pullTo.x, stretch), y: lerp(target.y, pullTo.y, stretch) };
+    if (t > 0.42) {
+      drawGhostSweet(sweet.kind, pos.x, pos.y, alpha * 0.85);
+      drawStretchLine(mouth, pos, alpha * 0.8);
+    }
+    drawGhostHand(pos.x, pos.y, phaseT(t, 0.34, 0.42), alpha, sweetR);
+  } else if (sweet.kind === 'jar') {
+    drawGhostSweet('jar', pullTo.x + 30, sweet.y, alpha * 0.85);
+    drawGhostHand(pullTo.x, pullTo.y, 0, alpha, sweetR);
+    drawTargetSparkle(pullTo.x + 30, sweet.y - 56);
+  } else {
+    // Release: the sweet flies to Miso's mouth.
+    const fly = phaseT(t, 0.68, 0.88);
+    const arc = quadPoints(pullTo, { x: (pullTo.x + mouth.x) / 2, y: Math.min(pullTo.y, mouth.y) - 60 }, mouth);
+    const pos = pointAlong(arc, fly);
+    drawGhostSweet(sweet.kind, pos.x, pos.y, alpha * (1 - fly * 0.35));
+    drawGhostHand(pullTo.x, pullTo.y, 0, alpha * (1 - fly * 0.7), sweetR);
+  }
 }
 
 function drawParticles() {
@@ -1914,13 +2939,13 @@ function drawPopups() {
   ctx.textAlign = 'center';
   for (const p of game.popups) {
     const t = p.life / (p.big ? 0.95 : 1.15);
-    const scale = p.big ? (t < 0.18 ? 0.4 + (t / 0.18) * 0.85 : 1.25 - (t - 0.18) * 0.3) : 1;
+    // Peak pop scale 1.12: already accounted for in the width fit.
+    const scale = p.big ? (t < 0.18 ? 0.4 + (t / 0.18) * 0.72 : 1.12 - (t - 0.18) * 0.18) : 1;
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.rotate(p.big ? -0.09 : 0);
     ctx.scale(scale, scale);
     ctx.globalAlpha = t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1;
-    ctx.font = p.big ? '900 44px system-ui, sans-serif' : '800 19px system-ui, sans-serif';
+    ctx.font = `900 ${p.fontSize || (p.big ? 44 : 19)}px system-ui, sans-serif`;
     ctx.lineWidth = p.big ? 9 : 5;
     ctx.strokeStyle = '#40303a';
     ctx.lineJoin = 'round';
@@ -1933,112 +2958,179 @@ function drawPopups() {
 
 // ---------- HUD ----------
 function drawHUD() {
+  // Yanks + score pill, top left.
+  ctx.font = '800 17px system-ui, sans-serif';
+  const stats = `${game.yanks}   \u2605 ${game.score}`;
+  const pillW = ctx.measureText(stats).width + 52;
+  ctx.fillStyle = 'rgba(24,52,84,0.55)';
+  roundedRect(12, 12, pillW, 32, 16); ctx.fill();
+  drawHandIcon(29, 19, 0.58, 0.95);
+  ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'left';
-  // One combined pill: yanks + chaos.
-  drawPill(12, 12, `\u270B ${game.yanks}   \u2605 ${game.score}`, '#ffffff');
+  ctx.fillText(stats, 44, 34);
   drawProgressIcons();
-  // Goal banner: big, one line, fades after a few seconds, returns on change.
-  const showBanner = game.bannerTimer > 0 && !game.won;
-  if (showBanner) {
-    const alpha = clamp(game.bannerTimer / 0.45, 0, 1);
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.textAlign = 'center';
-    const text = GOAL_TEXT[game.goal];
-    let fontSize = 26;
-    ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
-    while (ctx.measureText(text).width > WORLD_W - 76 && fontSize > 17) {
-      fontSize -= 2;
-      ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
-    }
-    const w = ctx.measureText(text).width + 40;
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    roundedRect(WORLD_W / 2 - w / 2, 76, w, 44, 22); ctx.fill();
-    ctx.fillStyle = '#40303a';
-    ctx.fillText(text, WORLD_W / 2, 106);
-    ctx.restore();
-  }
+  drawGoalBanner();
   if (game.won) drawWinCard();
 }
 
+function drawGoalBanner() {
+  // Persistent: pops on entry, then stays (same font size, calmer
+  // pill) until the sweet is eaten, and remains visible, dimmed,
+  // through the celebration instead of vanishing.
+  if (game.won) return;
+  const text = bannerText();
+  if (!text) return;
+  const celebrating = game.transitionTimer > 0;
+  const big = !celebrating && (game.bannerTimer > 0 || game.wrapped ||
+    (game.grabbed && game.grabbed.massClass === 'fixed'));
+  const popAge = GOAL_BANNER_TIME - game.bannerTimer;
+  const pop = big && popAge < 0.32 && !REDUCED_MOTION
+    ? 0.7 + 0.3 * (1 - Math.pow(1 - popAge / 0.32, 3)) : 1;
+  let fontSize = 21; // consistent size, big or small
+  ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
+  while (ctx.measureText(text).width > WORLD_W - 72 && fontSize > 15) {
+    fontSize -= 1;
+    ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
+  }
+  const w = ctx.measureText(text).width + (big ? 44 : 34);
+  const h = big ? 46 : 38;
+  const y = 66;
+  ctx.save();
+  ctx.globalAlpha = celebrating ? 0.7 : big ? 1 : 0.94;
+  ctx.translate(WORLD_W / 2, y + h / 2);
+  ctx.scale(pop, pop);
+  ctx.fillStyle = 'rgba(255,255,255,0.93)';
+  roundedRect(-w / 2, -h / 2, w, h, h / 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,93,115,0.8)';
+  ctx.lineWidth = 2.4;
+  roundedRect(-w / 2, -h / 2, w, h, h / 2); ctx.stroke();
+  ctx.fillStyle = '#40303a';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, 0, fontSize * 0.36);
+  ctx.restore();
+  if (subPillVisible()) drawFirstSweetSubPill(y + h + 8);
+}
+// First-sweet gesture teaching, directly under the banner.
+function drawFirstSweetSubPill(y) {
+  ctx.save();
+  ctx.font = '800 14.5px system-ui, sans-serif';
+  const w = ctx.measureText(FIRST_SWEET_SUB_PILL).width + 28;
+  const h = 28;
+  ctx.fillStyle = 'rgba(24,52,84,0.72)';
+  roundedRect(WORLD_W / 2 - w / 2, y, w, h, h / 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 1.6;
+  roundedRect(WORLD_W / 2 - w / 2, y, w, h, h / 2); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.fillText(FIRST_SWEET_SUB_PILL, WORLD_W / 2, y + h / 2 + 5);
+  ctx.restore();
+}
+
+function drawMiniSweet(kind, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (kind === 'donut') {
+    circle(0, 0, 7.5, '#ff6b9d'); circle(0, 0, 3, '#f2bc7a');
+  } else if (kind === 'cupcake') {
+    ctx.fillStyle = '#c77dff';
+    ctx.beginPath(); ctx.moveTo(-6, 1); ctx.lineTo(6, 1); ctx.lineTo(4, 8); ctx.lineTo(-4, 8); ctx.closePath(); ctx.fill();
+    circle(0, -3, 6, '#ffb3d9'); circle(0, -8.5, 2.6, '#ff3b57');
+  } else if (kind === 'lollipop') {
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(1, 4); ctx.lineTo(3, 10); ctx.stroke();
+    circle(0, -2, 7, '#ff5d73'); circle(0, -2, 3.4, '#ffffff'); circle(0, -2, 1.6, '#ff5d73');
+  } else if (kind === 'icecream') {
+    ctx.fillStyle = '#e0a458';
+    ctx.beginPath(); ctx.moveTo(-5.5, 1); ctx.lineTo(5.5, 1); ctx.lineTo(0, 10); ctx.closePath(); ctx.fill();
+    circle(0, -3.5, 6.4, '#a8dcff'); circle(0, -8.5, 2.4, '#ff3b57');
+  } else if (kind === 'cake') {
+    ctx.fillStyle = '#f7c873'; ctx.fillRect(-7.5, 1, 15, 6);
+    ctx.fillStyle = '#ff6b9d'; ctx.fillRect(-7.5, -4, 15, 5);
+    circle(3.5, -6.5, 2.6, '#ff3b57');
+  } else if (kind === 'gummy') {
+    circle(-4.5, -6, 3.4, '#4dd0a6'); circle(4.5, -6, 3.4, '#4dd0a6');
+    circle(0, -2.5, 6, '#4dd0a6'); ellipse(0, 5, 6.5, 5.5, '#2ebf92');
+  } else { // jar
+    ctx.fillStyle = 'rgba(255,246,232,0.95)';
+    roundedRect(-6.5, -5, 13, 13, 3.5); ctx.fill();
+    circle(-2.6, 2.5, 2.6, '#ff5d73'); circle(2.8, 4.5, 2.6, '#4da6ff'); circle(1, -1, 2.4, '#ffd94d');
+    ctx.fillStyle = '#ff5d73';
+    roundedRect(-6, -9.5, 12, 4.6, 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawProgressIcons() {
-  // Consistent across goals: donut / bell / key, filled as earned.
-  const done = [game.donutsEaten >= 3, game.bellRung, game.keyGot];
-  const partial = game.goal === 1 ? game.donutsEaten / 3 : 0;
-  for (let i = 0; i < 3; i++) {
-    const x = WORLD_W / 2 - 40 + i * 40, y = 30;
-    const active = game.goal === i + 1;
-    ctx.save();
-    ctx.globalAlpha = done[i] || active ? 1 : 0.45;
-    circle(x, y, 16, 'rgba(24,52,84,0.45)');
-    if (active) {
-      ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.stroke();
-    }
-    if (i === 0) {
-      circle(x, y, 10.5, done[i] || partial > 0 ? '#ff6b9d' : 'rgba(255,255,255,0.75)');
-      circle(x, y, 4.2, '#f2bc7a');
-      if (game.goal === 1) {
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 11px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${game.donutsEaten}/3`, x, y + 30);
-      }
-    } else if (i === 1) {
-      ctx.fillStyle = done[i] ? '#ffd94d' : 'rgba(255,255,255,0.85)';
-      ctx.beginPath();
-      ctx.moveTo(x, y - 10);
-      ctx.quadraticCurveTo(x - 9, y - 6, x - 9, y + 5);
-      ctx.lineTo(x - 12, y + 9); ctx.lineTo(x + 12, y + 9); ctx.lineTo(x + 9, y + 5);
-      ctx.quadraticCurveTo(x + 9, y - 6, x, y - 10);
-      ctx.closePath(); ctx.fill();
-      circle(x, y + 12, 3, ctx.fillStyle);
-    } else {
-      ctx.strokeStyle = done[i] ? '#ffd94d' : 'rgba(255,255,255,0.85)';
-      ctx.lineWidth = 3.4; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(x - 5, y, 6, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x + 1, y); ctx.lineTo(x + 12, y);
-      ctx.moveTo(x + 8, y); ctx.lineTo(x + 8, y + 6);
-      ctx.moveTo(x + 12, y); ctx.lineTo(x + 12, y + 7);
-      ctx.stroke();
-    }
-    ctx.restore();
+  // Sweets count pill: current sweet icon + n/12, readable at 390px.
+  const def = sweetDef();
+  const label = `${Math.min(game.sweetsEaten + (game.won ? 0 : 1), SWEET_COUNT)}/${SWEET_COUNT}`;
+  ctx.font = '900 18px system-ui, sans-serif';
+  const pillW = 44 + ctx.measureText(label).width + 16;
+  const pillX = WORLD_W / 2 - pillW / 2 + 14;
+  ctx.fillStyle = 'rgba(24,52,84,0.5)';
+  roundedRect(pillX, 10, pillW, 36, 18); ctx.fill();
+  ctx.save();
+  ctx.translate(pillX + 22, 28);
+  ctx.scale(1.3, 1.3);
+  ctx.translate(-(pillX + 22), -28);
+  drawMiniSweet(game.won ? 'cake' : def.kind, pillX + 22, 28);
+  ctx.restore();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.fillText(label, pillX + 42, 35);
+  // Combo pill under the stats when a combo is live. Hidden during
+  // celebrations so the reward stack stays at two labels.
+  if (game.combo >= 2 && !game.won && game.transitionTimer <= 0 &&
+      !game.popups.some(p => p.big)) {
+    const mult = game.combo >= 3 ? 3 : 2;
+    ctx.font = '900 16px system-ui, sans-serif';
+    const text = `COMBO x${mult}`;
+    const w = ctx.measureText(text).width + 24;
+    ctx.fillStyle = 'rgba(255,93,115,0.95)';
+    roundedRect(12, 126, w, 28, 14); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, 24, 146);
   }
 }
 
-function drawPill(x, y, text, color) {
-  ctx.font = '800 17px system-ui, sans-serif';
-  const w = ctx.measureText(text).width + 26;
-  ctx.fillStyle = 'rgba(24,52,84,0.55)';
-  roundedRect(x, y, w, 32, 16); ctx.fill();
-  ctx.fillStyle = color;
-  ctx.textAlign = 'left';
-  ctx.fillText(text, x + 13, y + 22);
+// End card sits high, Play again 16px clear below it, and Miso
+// celebrates fully visible underneath both.
+const WIN_CARD = { x: WORLD_W / 2 - 144, y: 172, w: 288, h: 152 };
+const PLAY_AGAIN = { x: WORLD_W / 2 - 92, y: WIN_CARD.y + WIN_CARD.h + 16, w: 184, h: 54 };
+function endCardData() {
+  // One truth: stars and title come from the same award, the score
+  // is on the card, and the combo label is the bestCombo count.
+  const stars = game.yanks <= 15 ? 3 : game.yanks <= 21 ? 2 : 1;
+  const title = stars === 3 ? 'Sweet Legend!' :
+    stars === 2 ? 'Yoink Pro!' : 'Sweet Tooth!';
+  return {
+    stars, title, score: game.score, bestCombo: game.bestCombo,
+    comboLabel: `best combo ${game.bestCombo} in a row`,
+    yanks: game.yanks,
+    card: { ...WIN_CARD }, playAgain: { ...PLAY_AGAIN },
+    playAgainGap: PLAY_AGAIN.y - (WIN_CARD.y + WIN_CARD.h),
+  };
 }
-
-const PLAY_AGAIN = { x: WORLD_W / 2 - 92, y: 432, w: 184, h: 54 };
 function drawWinCard() {
+  const card = endCardData();
   ctx.save();
   ctx.textAlign = 'center';
-  // Small harbour sign, not a card: scene and celebrating Miso stay visible.
-  ctx.translate(WORLD_W / 2, 356);
-  ctx.rotate(-0.025);
-  ctx.fillStyle = 'rgba(255,248,232,0.9)';
-  roundedRect(-118, -58, 236, 116, 18); ctx.fill();
+  ctx.translate(WORLD_W / 2, WIN_CARD.y + WIN_CARD.h / 2);
+  ctx.fillStyle = 'rgba(255,248,232,0.94)';
+  roundedRect(-WIN_CARD.w / 2, -WIN_CARD.h / 2, WIN_CARD.w, WIN_CARD.h, 18); ctx.fill();
   ctx.strokeStyle = '#b07a42';
   ctx.lineWidth = 5;
-  roundedRect(-118, -58, 236, 116, 18); ctx.stroke();
+  roundedRect(-WIN_CARD.w / 2, -WIN_CARD.h / 2, WIN_CARD.w, WIN_CARD.h, 18); ctx.stroke();
   ctx.strokeStyle = 'rgba(176,122,66,0.45)';
   ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-108, -20); ctx.lineTo(108, -20); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-116, -40); ctx.lineTo(116, -40); ctx.stroke();
   ctx.fillStyle = '#40303a';
-  ctx.font = '900 33px system-ui, sans-serif';
-  ctx.fillText('YOINKED!', 0, -26);
-  const stars = game.yanks <= 7 ? 3 : game.yanks <= 11 ? 2 : 1;
+  ctx.font = '900 29px system-ui, sans-serif';
+  ctx.fillText('Full and happy!', 0, -48);
   for (let i = 0; i < 3; i++) {
-    const sx = -44 + i * 44, sy = 8;
-    ctx.fillStyle = i < stars ? '#f5b921' : 'rgba(120,100,110,0.3)';
+    const sx = -44 + i * 44, sy = -14;
+    ctx.fillStyle = i < card.stars ? '#f5b921' : 'rgba(120,100,110,0.3)';
     ctx.beginPath();
     for (let k = 0; k < 10; k++) {
       const a = -Math.PI / 2 + k * Math.PI / 5;
@@ -2048,9 +3140,15 @@ function drawWinCard() {
     }
     ctx.closePath(); ctx.fill();
   }
-  ctx.font = '700 17px system-ui, sans-serif';
+  ctx.font = '900 19px system-ui, sans-serif';
+  ctx.fillStyle = '#40303a';
+  ctx.fillText(`Score ${card.score} \u00B7 ${SWEET_COUNT} sweets`, 0, 22);
+  ctx.font = '700 16px system-ui, sans-serif';
   ctx.fillStyle = '#6b5566';
-  ctx.fillText(`${game.yanks} yanks \u00B7 \u2605 ${game.score}`, 0, 44);
+  ctx.fillText(`${card.comboLabel} \u00B7 ${card.yanks} yoinks`, 0, 46);
+  ctx.font = '900 18px system-ui, sans-serif';
+  ctx.fillStyle = '#d97b16';
+  ctx.fillText(card.title, 0, 68);
   ctx.restore();
   ctx.save();
   ctx.textAlign = 'center';
@@ -2063,6 +3161,20 @@ function drawWinCard() {
   ctx.font = '900 24px system-ui, sans-serif';
   ctx.fillText('Play again', 0, 8);
   ctx.restore();
+}
+
+let vignetteGradient = null;
+function drawVignette() {
+  if (!vignetteGradient) {
+    vignetteGradient = ctx.createRadialGradient(
+      WORLD_W / 2, WORLD_H * 0.42, WORLD_H * 0.34,
+      WORLD_W / 2, WORLD_H * 0.52, WORLD_H * 0.78);
+    vignetteGradient.addColorStop(0, 'rgba(255,214,150,0.07)'); // warm centre
+    vignetteGradient.addColorStop(0.62, 'rgba(0,0,0,0)');
+    vignetteGradient.addColorStop(1, 'rgba(26,24,64,0.24)');
+  }
+  ctx.fillStyle = vignetteGradient;
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 }
 
 function render() {
@@ -2079,6 +3191,7 @@ function render() {
   ctx.clip();
   drawCachedBackground();
   drawClouds();
+  drawPennants();
   drawLaundry();
   drawStringLights();
   drawGulls();
@@ -2086,24 +3199,35 @@ function render() {
   drawDock();
   drawStaticCrateStack();
   drawLampPost();
-  drawBellPost();
   drawSignPost();
-  // Key hides behind the crate until freed: draw it first in goal 3.
-  const sorted = [...game.props].sort((a, b) => (a.kind === 'key' ? -1 : 0) - (b.kind === 'key' ? -1 : 0));
+  // Ghost hint under the props: the sweet stays 100% visible where
+  // the ghost fingertip reaches its rim.
+  drawGhostHint();
+  // A sweet waiting behind the crate draws first (peek only); a
+  // grabbable sweet draws last, on top of barrels and crates.
+  const layer = p => (p.isSweet && !p.grabbable) ? -1 : p.isSweet ? 1 : 0;
+  const sorted = [...game.props].sort((a, b) => layer(a) - layer(b));
   for (const prop of sorted) {
     if (prop.state === 'gone') continue;
-    if (prop.kind === 'donut') drawDonut(prop);
-    else if (prop.kind === 'crate') drawCrate(prop);
+    if (prop.isSweet) drawSweet(prop);
+    else if (prop.kind === 'crate') {
+      const seq = sequencingState();
+      ctx.save();
+      ctx.globalAlpha = seq.glow === 'post' ? 0.8 : 1;
+      drawCrate(prop);
+      ctx.restore();
+      if (seq.glow === 'crate') drawTargetRing(prop.x, prop.y, 42);
+    }
+    else if (prop.kind === 'donut') drawDonut(prop);
     else if (prop.kind === 'barrel') drawBarrel(prop);
-    else if (prop.kind === 'key') drawKey(prop);
   }
   drawMisoTrail();
   drawArm();
   drawMiso();
   drawHand();
-  drawFirstTouchHint();
   drawParticles();
   drawForeground();
+  drawVignette();
   drawPopups();
   drawHUD();
   ctx.restore();
@@ -2131,6 +3255,7 @@ function pointerDownAt(worldX, worldY) {
     return;
   }
   game.pointer.down = true;
+  game.idleSeconds = 0;
   setPointerTarget(worldX, worldY);
   // Snap the hand toward the press so the first grab feels instant.
   game.hand.vx += (game.pointer.targetX - game.hand.x) * 6;
@@ -2142,6 +3267,7 @@ function pointerMoveAt(worldX, worldY) {
 function pointerUp() {
   if (!game.pointer.down) return;
   game.pointer.down = false;
+  if (!game.grabbed) game.hintBoostUntil = game.time + 4; // missed grab: demo again
   releaseGrab(true);
 }
 
@@ -2173,7 +3299,7 @@ muteBtn.addEventListener('click', () => {
 });
 
 // ---------- auto pilot (?auto=1 scripted demo / verification) ----------
-const auto = { step: 'donut', timer: 0, attempts: 0, waypoint: 0, done: false, log: [] };
+const auto = { step: 'sweet', timer: 0, attempts: 0, waypoint: 0, done: false, log: [] };
 function autoNote(message) {
   auto.log.push(`${game.time.toFixed(1)}s ${message}`);
 }
@@ -2183,63 +3309,73 @@ function autoPress(handX, handY) {
 function autoDrag(handX, handY) {
   pointerMoveAt(handX, handY + HAND_OFFSET_Y);
 }
-function autoSetStep(step) {
-  auto.step = step; auto.timer = 0; auto.waypoint = 0;
-  autoNote(`step -> ${step}`);
+function autoResetTimer() {
+  auto.timer = 0; auto.waypoint = 0;
 }
+
 function updateAuto(dt) {
   if (!AUTO_MODE || auto.done) return;
   auto.timer += dt;
   const m = game.miso;
+  if (game.won) { auto.done = true; autoNote('won: full and happy'); return; }
+  if (game.transitionTimer > 0) { autoResetTimer(); return; }
+  const sweet = currentSweet();
+  if (!sweet) return;
+  const kind = hintKind();
 
-  if (auto.step === 'donut') {
-    if (game.goal !== 1) { autoSetStep('lamp'); return; }
-    const donut = currentDonut();
-    if (!donut) return;
-    if (!game.grabbed) {
-      if (donut.state === 'flying' && auto.timer < 2.2) return;
-      if (!game.pointer.down) autoPress(donut.x, donut.y);
-      else autoDrag(donut.x, donut.y);
-      if (auto.timer > 2.5) { pointerUp(); auto.timer = 0; auto.attempts++; }
-    } else if (game.grabbed === donut) {
-      const away = unitVector(m.x, m.y, donut.homeX, donut.homeY);
-      autoDrag(m.x + away.x * 302, clamp(m.y + away.y * 302, 110, 564));
-      if ((game.tension > 0.55 && auto.timer > 0.55) || auto.timer > 1.6) {
-        pointerUp();
-        auto.timer = 0;
-        autoNote(`donut ${game.donutsEaten + 1} released`);
+  if (kind === 'air') {
+    if (game.grabbed === sweet) {
+      // Air-yoink: stretch up-right, release in the perfect band.
+      autoDrag(344, 300);
+      if ((inPerfectBand() && auto.timer > 0.25) || auto.timer > 1.4) {
+        pointerUp(); autoResetTimer();
+        autoNote('air-yoink released');
+      }
+    } else if (!m.grounded && !game.grabbed) {
+      // Mid-flight: press the sweet as Miso passes under it (slow-mo helps).
+      if (m.x > 138 && game.airGrabsUsed === 0) {
+        if (!game.pointer.down) { autoPress(sweet.x, sweet.y); auto.timer = 0; }
+        else autoDrag(sweet.x, sweet.y);
+      }
+    } else if (!game.grabbed) {
+      if (m.hidden || game.respawnTimer > 0) return;
+      if (!game.pointer.down) autoPress(game.lamp.ringX, game.lamp.ringY);
+      else autoDrag(game.lamp.ringX, game.lamp.ringY);
+      if (auto.timer > 2.5) { pointerUp(); autoResetTimer(); auto.attempts++; }
+    } else if (game.grabbed.massClass === 'fixed') {
+      autoDrag(158, 520);
+      if ((game.tension > 0.68 && auto.timer > 0.6) || auto.timer > 1.8) {
+        pointerUp(); autoResetTimer();
+        autoNote('air intro launch released');
       }
     } else {
-      pointerUp(); auto.timer = 0;
+      pointerUp(); autoResetTimer();
     }
-    if (game.donutsEaten >= 3) autoSetStep('lamp');
-  } else if (auto.step === 'lamp') {
-    if (game.bellRung || game.goal > 2) { autoSetStep('wrap'); return; }
-    if (game.goal !== 2 || game.transitionTimer > 0) return;
+    return;
+  }
+
+  if (kind === 'launch') {
     if (!game.grabbed) {
       if (m.hidden || game.respawnTimer > 0) return;
       if (!m.grounded && auto.timer < 3) return;
       if (!game.pointer.down) autoPress(game.lamp.ringX, game.lamp.ringY);
       else autoDrag(game.lamp.ringX, game.lamp.ringY);
-      if (auto.timer > 2.5) { pointerUp(); auto.timer = 0; auto.attempts++; }
+      if (auto.timer > 2.5) { pointerUp(); autoResetTimer(); auto.attempts++; }
     } else if (game.grabbed.massClass === 'fixed') {
       autoDrag(158, 520);
       if ((game.tension > 0.68 && auto.timer > 0.6) || auto.timer > 1.8) {
         pointerUp();
-        auto.timer = 0;
+        autoResetTimer();
         autoNote('lamp launch released');
       }
     } else {
-      pointerUp(); auto.timer = 0;
+      pointerUp(); autoResetTimer();
     }
-  } else if (auto.step === 'wrap') {
-    if (game.goal !== 3 || game.transitionTimer > 0) return;
+    return;
+  }
+
+  if (kind === 'wrap') {
     const crate = crateBody();
-    const key = keyBody();
-    if (key && key.grabbable && game.crateMoved >= KEY_UNBLOCK_SHIFT) {
-      autoSetStep('key');
-      return;
-    }
     const waypoints = [
       { x: 138, y: 476 }, { x: 152, y: 356 }, { x: 214, y: 378 },
       { x: 274, y: 446 }, { x: crate.x, y: crate.y },
@@ -2256,38 +3392,67 @@ function updateAuto(dt) {
       } else {
         autoDrag(crate.x, crate.y);
       }
-      if (auto.timer > 4) { pointerUp(); auto.timer = 0; auto.attempts++; }
+      if (auto.timer > 4) { pointerUp(); autoResetTimer(); auto.attempts++; }
     } else if (game.grabbed === crate) {
       if (auto.waypoint < 99) { auto.waypoint = 99; auto.timer = 0; }
       autoDrag(88, 570);
       if ((game.tension > 0.5 && auto.timer > 0.95) || auto.timer > 2.2) {
         autoNote(`wrap release (wrapped=${game.wrapped}, tension=${game.tension.toFixed(2)})`);
         pointerUp();
-        auto.timer = 0;
+        autoResetTimer();
         auto.attempts++;
       }
     } else {
-      pointerUp(); auto.timer = 0;
+      pointerUp(); autoResetTimer();
     }
-  } else if (auto.step === 'key') {
-    const key = keyBody();
-    if (game.won) { auto.done = true; autoNote('won'); return; }
-    if (!key || key.state === 'gone') return;
-    if (!game.grabbed) {
-      if (key.state === 'flying' && auto.timer < 2.2) return;
-      if (!game.pointer.down) autoPress(key.x, key.y);
-      else autoDrag(key.x, key.y);
-      if (auto.timer > 2.5) { pointerUp(); auto.timer = 0; auto.attempts++; }
-    } else if (game.grabbed === key) {
-      autoDrag(96, 348);
-      if ((game.tension > 0.5 && auto.timer > 0.55) || auto.timer > 1.6) {
+    return;
+  }
+
+  // Direct yoink: light sweets stretch away and fly home; the heavy
+  // jar gets pulled toward Miso until they meet in the middle.
+  if (!game.grabbed) {
+    if (sweet.state === 'flying' && auto.timer < 2.2) return;
+    if (!game.pointer.down) autoPress(sweet.x, sweet.y);
+    else autoDrag(sweet.x, sweet.y);
+    if (auto.timer > 2.5) { pointerUp(); autoResetTimer(); auto.attempts++; }
+  } else if (game.grabbed === sweet) {
+    if (sweet.kind === 'jar') {
+      autoDrag(92, 566);
+      if ((game.tension > 0.5 && auto.timer > 0.85) || auto.timer > 2.2) {
         pointerUp();
-        auto.timer = 0;
-        autoNote('key released');
+        autoResetTimer();
+        auto.attempts++;
+        autoNote('jar pull released');
+      }
+    } else if (game.goal === 2 && auto.waypoint < 50) {
+      // Rolling donut: drag it along the dock first so it visibly rolls.
+      autoDrag(238, 548);
+      if (auto.timer > 0.85) { auto.waypoint = 50; auto.timer = 0; }
+    } else if (sweet.kind === 'gummy') {
+      // Drag low-right, release through the barrel stack for the bank.
+      autoDrag(348, 556);
+      if ((inPerfectBand() && auto.timer > 0.5) || auto.timer > 1.8) {
+        pointerUp(); autoResetTimer();
+        autoNote('gummy released');
       }
     } else {
-      pointerUp(); auto.timer = 0;
+      const away = unitVector(m.x, m.y, sweet.homeX, sweet.homeY);
+      if (sweet.kind === 'cupcake') {
+        // Peel up at an angle: works even when the cupcake is at the edge.
+        autoDrag(clamp(sweet.homeX + away.x * 50, 76, 348),
+          clamp(sweet.homeY - 125, 110, 564));
+      } else {
+        autoDrag(m.x + away.x * 302, clamp(m.y + away.y * 302, 110, 564));
+      }
+      const ready = sweet.kind !== 'cupcake' || !sweet.stuck;
+      if ((ready && inPerfectBand() && auto.timer > 0.55) || auto.timer > 2.0) {
+        pointerUp();
+        autoResetTimer();
+        autoNote(`${sweet.kind} released`);
+      }
     }
+  } else {
+    pointerUp(); autoResetTimer();
   }
 }
 
@@ -2299,8 +3464,21 @@ function frame(timestamp) {
   const frameDt = Math.min((timestamp - lastTimestamp) / 1000, MAX_FRAME_DT);
   lastTimestamp = timestamp;
   if (frameDt > 0) game.fps = lerp(game.fps, 1 / frameDt, 0.05);
+  if (game.hitStop > 0) { // micro-pause on big moments, render only
+    game.hitStop -= frameDt;
+    render();
+    return;
+  }
   updateAuto(frameDt);
-  accumulator += frameDt;
+  // Air-yoink slow-mo: finger down while airborne, capped per flight.
+  let timeScale = 1;
+  if (!game.miso.grounded && game.pointer.down && !game.won &&
+      game.slowMoUsed < SLOW_MO_CAP) {
+    timeScale = SLOW_MO_SCALE;
+    game.slowMoUsed = Math.min(SLOW_MO_CAP, game.slowMoUsed + frameDt);
+    game.maxSlowMoUsed = Math.max(game.maxSlowMoUsed, game.slowMoUsed);
+  }
+  accumulator += frameDt * timeScale;
   let steps = 0;
   while (accumulator >= FIXED_DT && steps < 8) {
     update(FIXED_DT);
@@ -2319,8 +3497,15 @@ window.__yoink = {
   version: VERSION,
   state() {
     const crate = crateBody();
+    const sweet = currentSweet();
     return {
+      version: VERSION,
       goal: game.goal,
+      sweetIndex: game.won ? SWEET_COUNT : game.goal,
+      sweetCount: SWEET_COUNT,
+      currentSweet: sweet ? sweet.kind : null,
+      sweetsEaten: game.sweetsEaten,
+      eatenKinds: [...game.eatenKinds],
       yanks: game.yanks,
       score: game.score,
       miso: { x: Math.round(game.miso.x), y: Math.round(game.miso.y) },
@@ -2328,22 +3513,64 @@ window.__yoink = {
       tension: Number(game.tension.toFixed(3)),
       wrapped: game.wrapped,
       wrapUsed: game.wrapUsed,
-      donutsEaten: game.donutsEaten,
-      bellRung: game.bellRung,
+      wrapUsedEver: game.wrapUsedEver,
+      launchUsed: game.launchUsed,
+      crossedGap: game.crossedGap,
       crateX: crate ? Math.round(crate.x) : null,
       crateMoved: Math.round(game.crateMoved),
-      keyGot: game.keyGot,
+      jarMoved: Math.round(game.jarMoved),
+      sweetX: sweet ? Math.round(sweet.x) : null,
+      sweetY: sweet ? Math.round(sweet.y) : null,
+      sweetR: sweet ? sweet.r : null,
+      sweetDrawScale: sweet ? sweetDrawScale(sweet) : null,
+      sweetGrabbable: sweet ? sweet.grabbable : null,
+      bannerText: bannerText(),
+      subPillVisible: subPillVisible(),
+      subPillText: subPillVisible() ? FIRST_SWEET_SUB_PILL : '',
+      glowTarget: sequencingState().glow,
+      dimmedSweetAlpha: sequencingState().sweetAlpha,
+      ghostHand: sweet ? ghostHandPlacement(sweet.x, sweet.y, sweetVisualRadius(sweet)) : null,
+      armMode: armMode(),
+      combo: game.combo,
+      bestCombo: game.bestCombo,
+      inPerfectBand: inPerfectBand(),
+      airYoinkSeen: game.airYoinkSeen,
+      airGrabsUsed: game.airGrabsUsed,
+      slowMoUsed: Number(game.slowMoUsed.toFixed(3)),
+      maxSlowMoUsed: Number(game.maxSlowMoUsed.toFixed(3)),
+      peelSeen: game.peelSeen,
+      flopSeen: game.flopSeen,
+      splatSeen: game.splatSeen,
+      bankSeen: game.bankSeen,
+      perfectSeen: game.perfectSeen,
+      cleanSeen: game.cleanSeen,
+      dirtySeen: game.dirtySeen,
+      sweetAngle: sweet ? Number(sweet.angle.toFixed(3)) : null,
+      sweetStuck: sweet ? !!sweet.stuck : null,
+      sweetBanked: sweet ? !!sweet.banked : null,
+      bannerVisible: !game.won && bannerText() !== '',
+      bannerDimmed: game.transitionTimer > 0,
+      hintVisible: hintVisible(),
+      hintKind: hintKind(),
+      idleSeconds: Number(game.idleSeconds.toFixed(2)),
       won: game.won,
       fps: Math.round(game.fps),
       misoVy: Math.round(game.miso.vy),
       grounded: game.miso.grounded,
       hasGrabbed: game.hasGrabbed,
-      bellSwing: Number((game.bell ? game.bell.swing : 0).toFixed(2)),
       hand: { x: Math.round(game.hand.x), y: Math.round(game.hand.y) },
-      keyX: keyBody() ? Math.round(keyBody().x) : null,
       popupCount: game.popups.length,
+      popupTexts: game.popups.map(p => p.text),
+      popups: game.popups.map(p => ({
+        text: p.text, big: p.big, x: Math.round(p.x), y: Math.round(p.y),
+        fontSize: p.fontSize || null,
+        widthWorld: Math.round(p.textWidth || 0),
+        leftEdgeWorld: Math.round(p.x - (p.textWidth || 0) / 2),
+        rightEdgeWorld: Math.round(p.x + (p.textWidth || 0) / 2),
+      })),
+      bigPopupMaxWidth: BIG_POPUP_MAX_WIDTH,
+      endCard: game.won ? endCardData() : null,
       highlight: game.highlight ? game.highlight.kind : null,
-      autoStep: AUTO_MODE ? auto.step : null,
       autoDone: auto.done,
       autoLog: [...auto.log],
     };
