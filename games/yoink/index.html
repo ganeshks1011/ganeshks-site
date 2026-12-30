@@ -1,0 +1,2354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>YOINK! — Miso the stretchy kraken</title>
+<meta name="description" content="Drag, stretch, release. Miso the baby kraken yoinks donuts, flies off lampposts, and wraps her arm around posts like a pulley.">
+<link rel="canonical" href="https://ganeshks.com/games/yoink/">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #123a5e; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .corner-btn {
+    position: fixed; top: calc(10px + env(safe-area-inset-top)); width: 44px; height: 44px;
+    border-radius: 50%; border: 2px solid rgba(255,255,255,.75); background: rgba(18,58,94,.45);
+    color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; z-index: 5;
+  }
+  .corner-btn:active { transform: scale(.92); }
+  #muteBtn { right: 10px; }
+  #resetBtn { right: 62px; }
+  .corner-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="YOINK game. Drag to stretch Miso's arm, release to yoink."></canvas>
+<button id="resetBtn" class="corner-btn" aria-label="Restart">
+  <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+</button>
+<button id="muteBtn" class="corner-btn" aria-label="Toggle sound">
+  <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="waves" d="M15 9a4 4 0 0 1 0 6M17.5 6.5a8 8 0 0 1 0 11"/></svg>
+</button>
+<script>
+'use strict';
+/* YOINK! greybox prototype y20261230-3
+   One verb: drag to stick Miso's hand to anything, stretch, release.
+   Mass decides what flies. Wrap the arm around the pulley post to
+   change the pull direction. Plain canvas 2D, no assets. */
+
+// ---------- constants ----------
+const VERSION = 'y20261230-3';
+const WORLD_W = 420;
+const WORLD_H = 724;
+const DOCK_Y = 576;            // top surface of the dock (raised: less dead sky)
+const WATER_Y = 632;           // water surface line
+// Safe rect: hand / held bodies / targets never reach the glass edge.
+// 72 world px = ~67 screen px at 390 wide, so even a donut's rim
+// stays >=40 screen px from either edge, mid-drag included.
+const SAFE_MIN_X = 72;
+const SAFE_MAX_X = WORLD_W - 72;
+const HAND_MIN_X = 68;
+const HAND_MAX_X = WORLD_W - 68;
+const GRAVITY = 1500;          // px/s^2
+const FIXED_DT = 1 / 60;      // physics timestep
+const MAX_FRAME_DT = 0.05;
+const HAND_OFFSET_Y = 70;      // hand floats above the thumb
+const HAND_SPRING = 260;       // hand chase stiffness
+const HAND_DAMPING = 16;
+const MAX_ARM_LENGTH = 385;    // hard reach from Miso's shoulder
+const ARM_REST_LENGTH = 135;   // below this, no tension
+const ARM_FULL_STRETCH = 170;  // full tension reachable inside the safe rect  // extra length for tension = 1
+const SNAP_RADIUS = 62;        // hand-to-grabbable magnetism
+const HIGHLIGHT_RADIUS = 88;   // nearest in-range target only, while dragging
+const PULLEY_RADIUS = 36;      // wrap magnetism around the pulley wheel
+const EAT_RADIUS = 46;
+const BELL_TOUCH_RADIUS = 56;
+const KEY_UNBLOCK_SHIFT = 68;  // crate must move this far to free the key
+const RESPAWN_DELAY = 1.0;
+const GOAL_BANNER_TIME = 1.6;
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const GOAL_TEXT = {
+  1: 'Yoink the donuts!',
+  2: 'Grab the lamp. Fly!',
+  3: 'Wrap the post. Move the crate!',
+  4: '',
+};
+
+// ---------- small helpers ----------
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
+function unitVector(ax, ay, bx, by) {
+  const d = dist(ax, ay, bx, by) || 1;
+  return { x: (bx - ax) / d, y: (by - ay) / d };
+}
+function segmentPointDistance(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const lenSq = dx * dx + dy * dy || 1;
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / lenSq, 0, 1);
+  return dist(px, py, ax + dx * t, ay + dy * t);
+}
+function mixColor(c1, c2, t) {
+  return [0, 1, 2].map(i => Math.round(lerp(c1[i], c2[i], t)));
+}
+const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+
+// ---------- audio (synthesized, no files) ----------
+const audio = {
+  ctx: null, master: null, muted: false, squeakOsc: null, squeakGain: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.5;
+    this.master.connect(this.ctx.destination);
+  },
+  tone(freqFrom, freqTo, seconds, type, volume, delay = 0) {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqFrom, t0);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqTo), t0 + seconds);
+    gain.gain.setValueAtTime(volume, t0);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + seconds);
+    osc.connect(gain).connect(this.master);
+    osc.start(t0); osc.stop(t0 + seconds + 0.02);
+  },
+  noise(seconds, volume, filterFreq) {
+    if (!this.ctx || this.muted) return;
+    const n = Math.floor(this.ctx.sampleRate * seconds);
+    const buffer = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = this.ctx.createBufferSource(); src.buffer = buffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = filterFreq;
+    const gain = this.ctx.createGain(); gain.gain.value = volume;
+    src.connect(filter).connect(gain).connect(this.master);
+    src.start();
+  },
+  splat() { this.tone(320, 90, 0.12, 'sine', 0.35); this.noise(0.08, 0.12, 900); },
+  pop() { this.tone(520, 980, 0.09, 'sine', 0.3); },
+  snap(tension) {
+    this.tone(180 + tension * 500, 60, 0.16, 'triangle', 0.4);
+    this.tone(900 + tension * 900, 2400, 0.1, 'sine', 0.12);
+    this.noise(0.06, 0.15, 3000);
+  },
+  boing() { this.tone(140, 420, 0.28, 'sine', 0.35); this.tone(210, 630, 0.28, 'triangle', 0.15); },
+  thud(strength) { this.tone(110, 45, 0.14, 'sine', clamp(strength, 0.05, 0.45)); this.noise(0.07, 0.1, 500); },
+  chime() { [880, 1174, 1568].forEach((f, i) => this.tone(f, f, 0.35, 'sine', 0.22, i * 0.09)); },
+  bell() { this.tone(1568, 1560, 0.7, 'sine', 0.3); this.tone(2093, 2080, 0.5, 'sine', 0.18); this.tone(2637, 2620, 0.35, 'sine', 0.1); },
+  splash() { this.noise(0.4, 0.3, 1400); this.tone(400, 120, 0.3, 'sine', 0.12); },
+  munch() { this.noise(0.07, 0.25, 700); this.tone(240, 140, 0.08, 'square', 0.08); },
+  startSqueak() {
+    if (!this.ctx || this.muted || this.squeakOsc) return;
+    this.squeakOsc = this.ctx.createOscillator();
+    this.squeakGain = this.ctx.createGain();
+    this.squeakOsc.type = 'sine';
+    this.squeakOsc.frequency.value = 500;
+    this.squeakGain.gain.value = 0.0;
+    this.squeakOsc.connect(this.squeakGain).connect(this.master);
+    this.squeakOsc.start();
+  },
+  updateSqueak(tension) {
+    if (!this.squeakOsc) return;
+    const t = this.ctx.currentTime;
+    this.squeakOsc.frequency.setTargetAtTime(480 + tension * 1150, t, 0.03);
+    this.squeakGain.gain.setTargetAtTime(tension > 0.06 ? 0.028 + tension * 0.05 : 0, t, 0.05);
+  },
+  stopSqueak() {
+    if (!this.squeakOsc) return;
+    const osc = this.squeakOsc, gain = this.squeakGain;
+    gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+    setTimeout(() => { try { osc.stop(); } catch (e) { /* already stopped */ } }, 90);
+    this.squeakOsc = null; this.squeakGain = null;
+  },
+};
+
+// ---------- game state ----------
+const canvas = document.getElementById('game');
+let ctx = canvas.getContext('2d');
+const params = new URLSearchParams(location.search);
+const AUTO_MODE = params.get('auto') === '1';
+const START_SCENE = clamp(parseInt(params.get('scene') || '1', 10) || 1, 1, 3);
+
+let view = { scale: 1, offsetX: 0, offsetY: 0, width: 0, height: 0, dpr: 1 };
+
+function makeBody(kind, massClass, x, y, r) {
+  return {
+    kind, massClass, x, y, homeX: x, homeY: y, vx: 0, vy: 0, r,
+    angle: 0, angularVel: 0, state: 'idle', // idle | flying | gone
+    grabbable: true, grounded: false, scored: false, bobPhase: rand(0, 6.28),
+  };
+}
+
+const game = {
+  time: 0, goal: 1, yanks: 0, score: 0,
+  donutsEaten: 0, bellRung: false, keyGot: false, won: false,
+  bannerTimer: 0, transitionTimer: 0, respawnTimer: 0, shake: 0, donutSpawnTimer: 0,
+  miso: null, props: [], grounds: [], pulley: null, lamp: null, bell: null,
+  crateStartX: 0, crateMoved: 0, wrapUsed: false,
+  particles: [], popups: [], gulls: [],
+  pointer: { down: false, x: 0, y: 0, targetX: 0, targetY: 0 },
+  hand: { x: 150, y: 520, vx: 0, vy: 0 },
+  grabbed: null, tension: 0, wrapped: false, wrapContact: null,
+  highlight: null, fps: 60, hasGrabbed: false,
+};
+
+function makeMiso(x) {
+  return {
+    x, y: DOCK_Y - 36, vx: 0, vy: 0, r: 36, grounded: true,
+    squash: 1, squashVel: 0, lean: 0, blinkTimer: rand(2, 4), blink: 0,
+    spawnX: x, hidden: false, facing: 1, trail: [],
+  };
+}
+
+function setupGoal(goal) {
+  game.goal = goal;
+  game.props = [];
+  game.pulley = null; game.lamp = null; game.bell = null;
+  game.grabbed = null; game.wrapped = false; game.wrapContact = null;
+  game.tension = 0; game.respawnTimer = 0; game.transitionTimer = 0;
+  game.bannerTimer = GOAL_BANNER_TIME;
+  audio.stopSqueak();
+
+  if (goal === 1) {
+    game.miso = makeMiso(100);
+    game.grounds = [{ x1: -20, x2: WORLD_W + 20, y: DOCK_Y }];
+    // Donuts appear one at a time: crate, awning, far post.
+    game.donutSpots = [
+      { x: 278, y: 486 }, { x: 300, y: 312 }, { x: 326, y: 490 },
+    ];
+    spawnDonut(0);
+    game.props.push(makeBody('barrel', 'medium', 222, DOCK_Y - 26, 26));
+    game.props.push(makeBody('barrel', 'medium', 322, DOCK_Y - 26, 26));
+  } else if (goal === 2) {
+    game.miso = makeMiso(88);
+    game.grounds = [
+      { x1: -20, x2: 192, y: DOCK_Y },
+      { x1: 280, x2: WORLD_W + 20, y: DOCK_Y },
+    ];
+    game.lamp = { x: 306, ringX: 306, ringY: 332 };
+    game.bell = { x: 328, y: 476, swing: 0 };
+    game.props.push(makeBody('barrel', 'medium', 152, DOCK_Y - 26, 26));
+  } else if (goal === 3) {
+    game.miso = makeMiso(70);
+    game.grounds = [{ x1: -20, x2: WORLD_W + 20, y: DOCK_Y }];
+    game.pulley = { x: 212, y: 422 };
+    const crate = makeBody('crate', 'heavy', 290, DOCK_Y - 35, 36);
+    game.crateStartX = crate.x;
+    game.crateMoved = 0;
+    game.props.push(crate);
+    game.props.push(makeBody('barrel', 'medium', 156, DOCK_Y - 26, 26));
+    game.props.push(makeBody('barrel', 'medium', 252, DOCK_Y - 26, 26));
+    const key = makeBody('key', 'light', 324, 520, 20); // tip ~357: >48px from right edge
+    key.grabbable = false; // blocked behind the crate until it moves
+    game.props.push(key);
+  }
+  game.hand.x = game.miso.x + 54;
+  game.hand.y = game.miso.y - 74;
+  game.hand.vx = 0; game.hand.vy = 0;
+}
+
+function spawnDonut(index) {
+  const spot = game.donutSpots[index];
+  const donut = makeBody('donut', 'light', spot.x, spot.y, 24);
+  donut.donutIndex = index;
+  game.props.push(donut);
+}
+
+function resetGame() {
+  game.yanks = 0; game.score = 0; game.donutsEaten = 0;
+  game.bellRung = false; game.keyGot = false; game.won = false;
+  game.wrapUsed = false; game.particles = []; game.popups = []; game.hasGrabbed = false;
+  setupGoal(START_SCENE);
+}
+
+function currentDonut() {
+  return game.props.find(p => p.kind === 'donut' && p.state !== 'gone') || null;
+}
+function crateBody() {
+  return game.props.find(p => p.kind === 'crate') || null;
+}
+function keyBody() {
+  return game.props.find(p => p.kind === 'key') || null;
+}
+
+// Grabbable things: props plus the fixed lamp ring.
+function grabbables() {
+  const list = game.props.filter(p => p.grabbable && p.state !== 'gone');
+  if (game.lamp) {
+    list.push({
+      kind: 'lamp', massClass: 'fixed', x: game.lamp.ringX, y: game.lamp.ringY, r: 20,
+    });
+  }
+  return list;
+}
+
+function shoulderPoint() {
+  const m = game.miso;
+  return { x: m.x + 16 * m.facing, y: m.y - 8 };
+}
+
+// Arm path: shoulder -> [pulley contact] -> hand.
+function armPath() {
+  const points = [shoulderPoint()];
+  if (game.wrapped && game.wrapContact) points.push(game.wrapContact);
+  points.push({ x: game.hand.x, y: game.hand.y });
+  return points;
+}
+function armLength() {
+  const pts = armPath();
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += dist(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+  return total;
+}
+function pullAnchorPoint() {
+  // The point the grabbed thing gets pulled toward on release.
+  if (game.wrapped && game.wrapContact) return game.wrapContact;
+  return shoulderPoint();
+}
+
+// ---------- juice ----------
+function burst(x, y, count, colors, speed, gravityScale, size, shape) {
+  if (REDUCED_MOTION) count = Math.ceil(count / 3);
+  if (game.particles.length > 240) count = Math.min(count, 6);
+  for (let i = 0; i < count; i++) {
+    const a = rand(0, Math.PI * 2), s = rand(speed * 0.3, speed);
+    game.particles.push({
+      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - speed * 0.35,
+      life: 0, maxLife: rand(0.45, 0.95), size: rand(size * 0.6, size * 1.3),
+      color: colors[Math.floor(Math.random() * colors.length)],
+      gravityScale, shape, rotation: rand(0, 6.28), spin: rand(-8, 8),
+    });
+  }
+}
+function splashParticles(x, y) {
+  for (let i = 0; i < 42; i++) {
+    game.particles.push({
+      x: x + rand(-16, 16), y, vx: rand(-130, 130), vy: rand(-340, -90),
+      life: 0, maxLife: rand(0.4, 0.8), size: rand(2, 5),
+      color: ['#bfeaff', '#ffffff', '#6fd3f2'][i % 3],
+      gravityScale: 1, shape: 'drop', rotation: 0, spin: 0,
+    });
+  }
+}
+function popup(x, y, text, color, big) {
+  // Queue upward until clear of every live popup: big text needs
+  // 62px of vertical room, small text 40px. All popups rise at the
+  // same speed, so separation at birth is separation for life.
+  let py = Math.max(150, y);
+  for (let guard = 0; guard < 8; guard++) {
+    const clash = game.popups.find(q => Math.abs(q.y - py) < (big || q.big ? 62 : 40));
+    if (!clash) break;
+    py = clash.y - (big || clash.big ? 62 : 40);
+  }
+  if (game.popups.length >= 4) game.popups.shift();
+  game.popups.push({
+    x: big ? clamp(x, 110, WORLD_W - 110) : clamp(x, 64, WORLD_W - 64),
+    y: Math.max(120, py), text, color, life: 0, big: !!big,
+  });
+}
+function addScore(points, x, y, label) {
+  game.score += points;
+  popup(x, y, label || `+${points}`, '#ffd94d', false);
+}
+function confettiRain() {
+  const colors = ['#ff5d73', '#ffd94d', '#4dd0a6', '#4da6ff', '#c77dff', '#ff9f45'];
+  for (let i = 0; i < 130; i++) {
+    game.particles.push({
+      x: rand(0, WORLD_W), y: rand(-160, -10), vx: rand(-30, 30), vy: rand(60, 170),
+      life: 0, maxLife: rand(1.6, 2.8), size: rand(4, 8),
+      color: colors[i % colors.length], gravityScale: 0.25,
+      shape: 'rect', rotation: rand(0, 6.28), spin: rand(-9, 9),
+    });
+  }
+}
+function addShake(amount) {
+  if (!REDUCED_MOTION) game.shake = Math.max(game.shake, amount);
+}
+
+// ---------- goal flow ----------
+function completeGoal() {
+  audio.chime();
+  confettiRain();
+  if (game.goal >= 3) {
+    game.popups = []; // no ghost YOINK!/+500 behind the win sign
+    game.won = true;
+    game.goal = 4;
+    game.bannerTimer = 999;
+    return;
+  }
+  game.transitionTimer = 1.15;
+}
+
+function eatDonut(donut) {
+  donut.state = 'gone';
+  if (game.grabbed === donut) releaseGrab(false);
+  game.donutsEaten++;
+  game.miso.squashVel -= 7;
+  audio.munch(); audio.pop();
+  burst(game.miso.x + 18, game.miso.y - 14, 26, ['#f7c873', '#ff8fab', '#ffffff'], 210, 1, 5, 'crumb');
+  burst(game.miso.x, game.miso.y - 40, 12, ['#ff5d73', '#ff8fab'], 140, -0.3, 7, 'heart');
+  popup(game.miso.x + 36, game.miso.y - 78, 'yum!', '#ff6b9d', false);
+  addScore(100, game.miso.x + 30, game.miso.y - 56, '+100');
+  if (game.donutsEaten >= 3) completeGoal();
+  else game.donutSpawnTimer = 0.45;
+}
+
+function ringBell() {
+  if (game.bellRung) return;
+  game.bellRung = true;
+  game.bell.swing = 1;
+  audio.bell();
+  burst(game.bell.x, game.bell.y, 34, ['#ffd94d', '#fff3b0', '#ffffff'], 260, 0.7, 6, 'star');
+  burst(game.bell.x, game.bell.y - 10, 8, ['#40303a', '#7a4a9e'], 150, -0.35, 15, 'note');
+  popup(game.bell.x - 30, game.bell.y - 84, 'DING!', '#f5b921', true);
+  addScore(300, game.bell.x - 24, game.bell.y - 52, '+300');
+  completeGoal();
+}
+
+function grabKey(key) {
+  key.state = 'gone';
+  game.keyGot = true;
+  audio.chime();
+  burst(game.miso.x, game.miso.y - 30, 30, ['#ffd94d', '#fff3b0', '#ff9f45'], 260, 0.6, 5, 'star');
+  addScore(500, game.miso.x + 34, game.miso.y - 64, '+500');
+  completeGoal();
+}
+
+function respawnMiso() {
+  const m = game.miso;
+  m.x = m.spawnX; m.y = DOCK_Y - m.r; m.vx = 0; m.vy = 0;
+  m.hidden = false; m.grounded = true; m.squashVel -= 5;
+  burst(m.x, m.y - 20, 12, ['#bfeaff', '#ffffff'], 150, 1, 4, 'drop');
+  audio.pop();
+}
+
+// ---------- grab / stretch / release ----------
+function tryGrab() {
+  if (game.grabbed || game.won || game.transitionTimer > 0 || game.miso.hidden) return;
+  let best = null, bestScore = Infinity;
+  for (const item of grabbables()) {
+    const d = dist(game.hand.x, game.hand.y, item.x, item.y);
+    // Intent gate: the pointer must aim at the thing (not just fly past
+    // it), and the best-aimed target wins over a nearer bystander prop.
+    const aim = dist(game.pointer.targetX, game.pointer.targetY, item.x, item.y);
+    const score = aim * 1.6 + d * 0.4;
+    if (d < SNAP_RADIUS && aim < 48 && score < bestScore) { best = item; bestScore = score; }
+  }
+  if (!best) return;
+  game.grabbed = best;
+  game.hasGrabbed = true;
+  if (best.massClass !== 'fixed') best.state = 'held';
+  audio.splat();
+  audio.startSqueak();
+  burst(best.x, best.y, 8, ['#ffffff', '#ffd6dd'], 120, 0.4, 3.5, 'drop');
+}
+
+function computeTension() {
+  const g = game.grabbed;
+  if (!g) { game.tension = 0; return; }
+  if (g.massClass === 'fixed') {
+    const drag = dist(game.pointer.targetX, game.pointer.targetY, g.x, g.y);
+    game.tension = clamp(drag / 250, 0, 1.12);
+  } else if (g.massClass === 'heavy') {
+    const drag = dist(game.pointer.targetX, game.pointer.targetY, g.x, g.y);
+    game.tension = clamp((drag - 50) / 240, 0, 1.12);
+  } else {
+    game.tension = clamp((armLength() - ARM_REST_LENGTH) / ARM_FULL_STRETCH, 0, 1.12);
+  }
+}
+
+function updateWrap() {
+  const p = game.pulley;
+  if (!p || game.wrapped) return;
+  const s = shoulderPoint();
+  const probe = game.grabbed && game.grabbed.massClass === 'heavy'
+    ? { x: game.pointer.targetX, y: game.pointer.targetY }
+    : game.hand;
+  const nearPulley = segmentPointDistance(p.x, p.y, s.x, s.y, probe.x, probe.y) < PULLEY_RADIUS;
+  const handBeyond = probe.x > p.x - 6;
+  if (nearPulley && handBeyond && game.pointer.down) {
+    game.wrapped = true;
+    const firstWrap = !game.wrapUsed;
+    game.wrapUsed = true;
+    game.wrapContact = { x: p.x, y: p.y };
+    audio.pop();
+    burst(p.x, p.y, 10, ['#ffd94d', '#ffffff'], 140, 0.3, 4, 'star');
+    if (firstWrap) popup(p.x, p.y - 34, 'wrapped!', '#ffd94d', false);
+  }
+}
+
+function releaseGrab(applyImpulse = true) {
+  const g = game.grabbed;
+  game.grabbed = null;
+  audio.stopSqueak();
+  if (!g) { game.wrapped = false; game.wrapContact = null; return; }
+  const tension = game.tension;
+  const wasWrapped = game.wrapped;
+  game.wrapped = false; game.wrapContact = null;
+  game.tension = 0;
+  if (!applyImpulse) return;
+
+  if (tension > 0.14) {
+    game.yanks++;
+    audio.snap(tension);
+    if (tension > 0.52) {
+      popup(game.hand.x, game.hand.y - 44, 'YOINK!', '#ff5d73', true);
+      addShake(3 + tension * 5);
+    }
+    game.score += Math.round(tension * 25);
+  }
+
+  const m = game.miso;
+  if (g.massClass === 'fixed') {
+    // The anchor wins: Miso launches along the drag direction reversed.
+    const dir = unitVector(game.pointer.targetX, game.pointer.targetY, g.x, g.y);
+    const power = 240 + tension * 470;
+    m.vx = dir.x * power;
+    m.vy = dir.y * power - 60;
+    m.grounded = false;
+    m.squashVel += 9;
+    audio.boing();
+    burst(m.x, m.y + 24, 14, ['#ffffff', '#ffe3c2'], 160, 0.6, 4, 'drop');
+  } else if (g.massClass === 'light') {
+    g.state = 'flying';
+    const anchor = wasWrapped && game.pulley ? game.pulley : shoulderPoint();
+    const dir = unitVector(g.x, g.y, anchor.x, anchor.y);
+    if (tension <= 0.14) {
+      g.vx = game.hand.vx * 0.25; g.vy = Math.min(0, game.hand.vy * 0.2);
+    } else {
+      const power = 300 + tension * 880;
+      g.vx = dir.x * power;
+      g.vy = dir.y * power - 130;
+      g.angularVel = rand(-9, 9);
+    }
+  } else if (g.massClass === 'medium') {
+    g.state = 'flying';
+    const anchor = wasWrapped && game.pulley ? game.pulley : shoulderPoint();
+    const dir = unitVector(g.x, g.y, anchor.x, anchor.y);
+    const power = 240 + tension * 640;
+    g.vx = dir.x * power;
+    g.vy = dir.y * power - 190;
+    g.angularVel = rand(-7, 7);
+  } else if (g.massClass === 'heavy') {
+    g.state = 'flying';
+    if (wasWrapped && game.pulley) {
+      // Pulley advantage: the crate flies toward the post, Miso stays put.
+      const dir = unitVector(g.x, g.y, game.pulley.x, game.pulley.y);
+      const power = 300 + tension * 430;
+      g.vx = dir.x * power;
+      g.vy = dir.y * power * 0.55 - 90;
+      g.angularVel = rand(-3, 3);
+      m.squashVel -= 4;
+      addShake(5);
+    } else {
+      // Direct pull: the crate budges, Miso gets dragged to it.
+      const toMiso = unitVector(g.x, g.y, m.x, m.y);
+      g.vx = toMiso.x * (25 + tension * 65);
+      g.vy = -40;
+      const toCrate = unitVector(m.x, m.y, g.x, g.y);
+      m.vx = toCrate.x * (170 + tension * 430);
+      m.vy = Math.min(m.vy, -70 - tension * 160);
+      m.grounded = false;
+    }
+  }
+}
+
+// ---------- physics ----------
+function groundHeightAt(x) {
+  for (const g of game.grounds) {
+    if (x >= g.x1 && x <= g.x2) return g.y;
+  }
+  return null;
+}
+
+function collideWithGround(body, bounce, friction) {
+  body.grounded = false;
+  const groundY = groundHeightAt(body.x);
+  if (groundY === null) return;
+  if (body.y + body.r >= groundY && body.vy >= 0) {
+    const impact = body.vy;
+    body.y = groundY - body.r;
+    body.vy = impact > 260 ? -impact * bounce : 0;
+    body.vx *= friction;
+    body.angularVel *= 0.6;
+    body.grounded = body.vy === 0;
+    if (impact > 340) {
+      audio.thud(impact / 1600);
+      burst(body.x, groundY - 4, 8, ['#e8d9b8', '#ffffff'], 120, 0.8, 3.5, 'crumb');
+      if (body === game.miso) game.miso.squashVel -= clamp(impact / 90, 3, 10);
+    }
+  }
+}
+
+function collideBodies(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const minDist = a.r + b.r;
+  const d = Math.hypot(dx, dy);
+  if (d === 0 || d >= minDist) return;
+  const nx = dx / d, ny = dy / d;
+  const overlap = minDist - d;
+  const massA = bodyMass(a), massB = bodyMass(b);
+  const total = massA + massB;
+  a.x -= nx * overlap * (massB / total);
+  a.y -= ny * overlap * (massB / total);
+  b.x += nx * overlap * (massA / total);
+  b.y += ny * overlap * (massA / total);
+  const relVel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+  if (relVel < 0) {
+    const impulse = -relVel * 0.72;
+    a.vx -= nx * impulse * (massB / total) * 2 * 0.5;
+    a.vy -= ny * impulse * (massB / total) * 2 * 0.5;
+    b.vx += nx * impulse * (massA / total) * 2 * 0.5;
+    b.vy += ny * impulse * (massA / total) * 2 * 0.5;
+    if (Math.abs(relVel) > 240) {
+      audio.thud(Math.abs(relVel) / 1800);
+      burst((a.x + b.x) / 2, (a.y + b.y) / 2, 7, ['#ffe3c2', '#ffffff'], 130, 0.7, 3.5, 'crumb');
+      scoreBarrelChaos(a); scoreBarrelChaos(b);
+    }
+  }
+}
+function bodyMass(body) {
+  if (body === game.miso) return 3;
+  if (body.massClass === 'heavy') return 9;
+  if (body.massClass === 'medium') return 2.2;
+  return 0.6;
+}
+function scoreBarrelChaos(body) {
+  if (body.kind === 'barrel' && !body.scored && Math.abs(body.vx) + Math.abs(body.vy) > 200) {
+    body.scored = true;
+    addScore(50, body.x, body.y - 40, 'chaos +50');
+  }
+}
+
+function stepBody(body, dt, bounce, friction) {
+  body.vy += GRAVITY * dt;
+  body.x += body.vx * dt;
+  body.y += body.vy * dt;
+  body.angle += (body.angularVel || 0) * dt;
+  body.x = clamp(body.x, SAFE_MIN_X - 10, SAFE_MAX_X + 10);
+  if (body.x <= SAFE_MIN_X - 9 || body.x >= SAFE_MAX_X + 9) body.vx *= -0.45;
+  collideWithGround(body, bounce, friction);
+  if (body.grounded) {
+    body.vx *= Math.pow(0.12, dt); // strong ground friction, slides die out
+    if (Math.abs(body.vx) < 6) body.vx = 0;
+    body.angularVel *= Math.pow(0.05, dt);
+  }
+}
+
+function updateHand(dt) {
+  const pointer = game.pointer;
+  const hand = game.hand;
+  const g = game.grabbed;
+  let targetX, targetY;
+  if (pointer.down) {
+    targetX = pointer.targetX; targetY = pointer.targetY;
+  } else {
+    // Idle: hand hovers beside Miso, waving gently.
+    targetX = game.miso.x + 58 + Math.sin(game.time * 2.1) * 7;
+    targetY = game.miso.y - 66 + Math.sin(game.time * 2.7) * 9;
+  }
+  if (g && g.massClass === 'fixed') {
+    hand.x = g.x; hand.y = g.y; hand.vx = 0; hand.vy = 0;
+    return;
+  }
+  if (g && g.massClass === 'heavy') {
+    // Hand stays glued to the crate face toward the pull direction;
+    // the stretch lives in how far the pointer drags beyond it.
+    const dir = unitVector(g.x, g.y, targetX, targetY);
+    targetX = g.x + dir.x * (g.r + 1);
+    targetY = g.y + dir.y * (g.r + 1);
+  }
+  // Clamp reach from the shoulder (path-aware when wrapped).
+  const anchor = game.wrapped && game.wrapContact ? game.wrapContact : shoulderPoint();
+  const maxReach = game.wrapped ? MAX_ARM_LENGTH - 120 : MAX_ARM_LENGTH;
+  const adx = targetX - anchor.x, ady = targetY - anchor.y;
+  const ad = Math.hypot(adx, ady);
+  if (ad > maxReach) {
+    targetX = anchor.x + (adx / ad) * maxReach;
+    targetY = anchor.y + (ady / ad) * maxReach;
+  }
+  const stiffness = g ? HAND_SPRING * 1.7 : HAND_SPRING;
+  hand.vx += ((targetX - hand.x) * stiffness - hand.vx * HAND_DAMPING) * dt;
+  hand.vy += ((targetY - hand.y) * stiffness - hand.vy * HAND_DAMPING) * dt;
+  hand.x += hand.vx * dt;
+  hand.y += hand.vy * dt;
+  hand.x = clamp(hand.x, HAND_MIN_X, HAND_MAX_X);
+  hand.y = clamp(hand.y, 92, WATER_Y - 8);
+}
+
+function updateHeldBody(dt) {
+  const g = game.grabbed;
+  if (!g || g.massClass === 'fixed') return;
+  if (g.massClass === 'light' || g.massClass === 'medium') {
+    const follow = g.massClass === 'light' ? 26 : 11;
+    g.vx = (game.hand.x - g.x) * follow;
+    g.vy = (game.hand.y - g.y) * follow;
+    g.x += g.vx * dt;
+    g.y += g.vy * dt;
+    g.x = clamp(g.x, SAFE_MIN_X, SAFE_MAX_X); // held donut never touches glass
+    g.y = clamp(g.y, 108, WATER_Y - 14);
+    g.angle = lerp(g.angle, clamp(g.vx * 0.0006, -0.5, 0.5), dt * 8);
+  } else if (g.massClass === 'heavy') {
+    // The crate creeps toward the pull; unwrapped, Miso creeps instead.
+    const anchor = pullAnchorPoint();
+    const dir = unitVector(g.x, g.y, anchor.x, anchor.y);
+    const creep = game.wrapped ? 46 : 13;
+    if (game.tension > 0.3) {
+      g.x += dir.x * creep * game.tension * dt;
+      if (!game.wrapped && game.miso.grounded) {
+        game.miso.x += -dir.x * 34 * game.tension * dt;
+      }
+    }
+    g.y = DOCK_Y - g.r;
+    g.vx = 0; g.vy = 0;
+  }
+}
+
+function updateHighlight() {
+  game.highlight = null;
+  // Only while the player is actively dragging toward a target:
+  // never an idle marker sitting on scenery.
+  if (game.grabbed || game.won || !game.pointer.down) return;
+  const probeX = game.hand.x;
+  const probeY = game.hand.y;
+  let bestDist = HIGHLIGHT_RADIUS;
+  for (const item of grabbables()) {
+    const d = dist(probeX, probeY, item.x, item.y);
+    if (d < bestDist) { bestDist = d; game.highlight = item; }
+  }
+}
+
+function checkGoalEvents() {
+  const m = game.miso;
+  if (game.goal === 1) {
+    const donut = currentDonut();
+    if (donut && donut.state !== 'gone' &&
+        dist(donut.x, donut.y, m.x + 10, m.y - 8) < EAT_RADIUS) {
+      eatDonut(donut);
+    }
+  } else if (game.goal === 2 && !game.bellRung) {
+    const touchedBell = dist(m.x, m.y, game.bell.x, game.bell.y) < BELL_TOUCH_RADIUS;
+    const landedPastGap = m.grounded && m.x > 288;
+    if (touchedBell || landedPastGap) ringBell();
+  } else if (game.goal === 3) {
+    const crate = crateBody();
+    const key = keyBody();
+    if (crate) game.crateMoved = Math.max(game.crateMoved, game.crateStartX - crate.x);
+    if (key && !key.grabbable && game.crateMoved >= KEY_UNBLOCK_SHIFT) {
+      key.grabbable = true;
+      audio.chime();
+      burst(key.x, key.y, 18, ['#ffd94d', '#ffffff'], 180, 0.5, 5, 'star');
+      popup(key.x - 10, key.y - 40, 'the key!', '#ffd94d', false);
+    }
+    if (key && key.state !== 'gone' && dist(key.x, key.y, m.x + 10, m.y - 8) < EAT_RADIUS) {
+      grabKey(key);
+    }
+  }
+}
+
+function update(dt) {
+  game.time += dt;
+  if (game.bannerTimer > 0 && game.bannerTimer < 900) game.bannerTimer -= dt;
+  if (game.transitionTimer > 0) {
+    game.transitionTimer -= dt;
+    if (game.transitionTimer <= 0) setupGoal(game.goal + 1);
+  }
+  game.shake = Math.max(0, game.shake - dt * 26);
+  if (game.donutSpawnTimer > 0) {
+    game.donutSpawnTimer -= dt;
+    if (game.donutSpawnTimer <= 0 && game.goal === 1) spawnDonut(game.donutsEaten);
+  }
+
+  updateHand(dt);
+  if (game.pointer.down) tryGrab();
+  updateWrap();
+  computeTension();
+  if (game.grabbed) audio.updateSqueak(game.tension);
+  updateHeldBody(dt);
+  updateHighlight();
+
+  const m = game.miso;
+  if (game.respawnTimer > 0) {
+    game.respawnTimer -= dt;
+    if (game.respawnTimer <= 0) respawnMiso();
+  } else if (!m.hidden) {
+    const wasGrounded = m.grounded;
+    const fallSpeed = m.vy;
+    stepBody(m, dt, 0.32, 0.72);
+    if (!wasGrounded && m.grounded && fallSpeed > 300) m.squashVel -= 6;
+    if (m.y - m.r > WATER_Y - 6) {
+      splashParticles(m.x, WATER_Y + 4);
+      audio.splash();
+      if (game.grabbed) releaseGrab(false);
+      m.hidden = true;
+      game.respawnTimer = RESPAWN_DELAY;
+      popup(m.x, WATER_Y - 46, 'splash!', '#bfeaff', false);
+    }
+  }
+  // Squash spring + lean + blink.
+  m.squashVel += ((1 - m.squash) * 130 - m.squashVel * 9) * dt;
+  m.squash = clamp(m.squash + m.squashVel * dt, 0.55, 1.5);
+  if (!m.hidden && !m.grounded && Math.hypot(m.vx, m.vy) > 300 && Math.random() < 0.85) {
+    game.particles.push({
+      x: m.x - m.vx * 0.045 + rand(-9, 9), y: m.y - m.vy * 0.03 + rand(-6, 16),
+      vx: -m.vx * 0.14, vy: -m.vy * 0.06 + 24,
+      life: 0, maxLife: 0.5, size: rand(11, 19), color: 'rgba(255,196,180,0.9)',
+      gravityScale: 0, shape: 'drop', rotation: 0, spin: 0,
+    });
+  }
+  if (game.won && m.grounded && !m.hidden) { m.vy = -540; m.grounded = false; m.squashVel += 7; }
+  const airborne = !m.grounded && !m.hidden;
+  const leanTarget = game.grabbed && game.grabbed.massClass === 'fixed'
+    ? clamp((game.pointer.targetX - m.x) * 0.0012, -0.4, 0.4)
+    : airborne
+      // Tilt into the velocity vector: head leads, feet trail.
+      ? clamp(m.vx * 0.00058, -0.46, 0.46) +
+        clamp(m.vy * 0.00032, -0.3, 0.3) * (m.vx >= 0 ? 1 : -1)
+      : clamp(m.vx * 0.00045, -0.35, 0.35);
+  m.lean = lerp(m.lean, leanTarget, dt * (airborne ? 11 : 7));
+  if (airborne && Math.hypot(m.vx, m.vy) > 200) {
+    m.trail.push({ x: m.x, y: m.y, life: 0 });
+    if (m.trail.length > 16) m.trail.shift();
+  }
+  for (const t of m.trail) t.life += dt;
+  m.trail = m.trail.filter(t => t.life < 0.34);
+  if (Math.abs(m.vx) > 24) m.facing = m.vx > 0 ? 1 : -1;
+  else if (game.grabbed) m.facing = game.hand.x >= m.x ? 1 : -1;
+  m.blinkTimer -= dt;
+  if (m.blinkTimer <= 0) { m.blink = 0.13; m.blinkTimer = rand(2.2, 4.5); }
+  if (m.blink > 0) m.blink -= dt;
+
+  // Idle props that lost their support start falling (stacked barrels).
+  for (const prop of game.props) {
+    if (prop.state !== 'idle' || (prop.kind !== 'barrel' && prop.kind !== 'crate')) continue;
+    const groundY = groundHeightAt(prop.x);
+    if (groundY !== null && prop.y + prop.r >= groundY - 3) continue;
+    const supported = game.props.some(other =>
+      other !== prop && other.state !== 'gone' &&
+      Math.abs(other.x - prop.x) < prop.r + other.r * 0.7 &&
+      Math.abs((other.y - other.r) - (prop.y + prop.r)) < 14);
+    if (!supported) prop.state = 'flying';
+  }
+  // Dynamic props.
+  const dynamic = game.props.filter(p => p.state === 'flying');
+  for (const prop of dynamic) {
+    if (prop.kind === 'donut' && game.tension === 0 && !game.grabbed) {
+      // A yoinked donut homes gently so the catch always lands.
+      const dir = unitVector(prop.x, prop.y, m.x + 8, m.y - 10);
+      const speed = Math.hypot(prop.vx, prop.vy);
+      if (speed > 260) {
+        prop.vx += dir.x * 2400 * dt;
+        prop.vy += dir.y * 2400 * dt;
+      }
+    }
+    if (prop.kind === 'key' && !game.grabbed) {
+      const dir = unitVector(prop.x, prop.y, m.x + 8, m.y - 10);
+      if (Math.hypot(prop.vx, prop.vy) > 260) {
+        prop.vx += dir.x * 2400 * dt;
+        prop.vy += dir.y * 2400 * dt;
+      }
+    }
+    const bounce = prop.massClass === 'heavy' ? 0.12 : 0.42;
+    stepBody(prop, dt, bounce, 0.8);
+    if (prop.y - prop.r > WATER_Y) {
+      splashParticles(prop.x, WATER_Y + 4);
+      audio.splash();
+      prop.x = prop.homeX; prop.y = prop.homeY;
+      prop.vx = 0; prop.vy = 0; prop.angle = 0;
+      prop.state = prop.kind === 'crate' ? 'flying' : 'idle';
+      if (prop.kind === 'crate') { prop.y = DOCK_Y - prop.r; }
+    }
+    if (prop.grounded && Math.abs(prop.vx) < 8 && prop.kind !== 'donut') {
+      prop.state = 'idle';
+      prop.angle = lerp(prop.angle, Math.round(prop.angle / (Math.PI / 2)) * (Math.PI / 2), 0.4);
+    }
+    if (prop.kind === 'donut' && prop.grounded) prop.state = 'idle';
+  }
+  // Prop-prop + Miso-prop collisions (crates smash barrels, etc.).
+  const colliders = game.props.filter(p => p.state !== 'gone' && p.kind !== 'donut' && p.kind !== 'key');
+  for (let i = 0; i < colliders.length; i++) {
+    for (let j = i + 1; j < colliders.length; j++) {
+      if (colliders[i] === game.grabbed || colliders[j] === game.grabbed) continue;
+      collideBodies(colliders[i], colliders[j]);
+    }
+    if (!m.hidden && colliders[i] !== game.grabbed && colliders[i].kind === 'barrel') {
+      collideBodies(m, colliders[i]);
+    }
+  }
+  if (game.bell && game.bell.swing > 0) game.bell.swing = Math.max(0, game.bell.swing - dt * 0.5);
+
+  checkGoalEvents();
+
+  for (const p of game.particles) {
+    p.life += dt;
+    p.vy += GRAVITY * p.gravityScale * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.rotation += p.spin * dt;
+  }
+  game.particles = game.particles.filter(p => p.life < p.maxLife);
+  for (const p of game.popups) { p.life += dt; p.y -= 34 * dt; }
+  game.popups = game.popups.filter(p => p.life < (p.big ? 0.95 : 1.15));
+
+  updateGulls(dt);
+}
+
+function updateGulls(dt) {
+  if (game.gulls.length < 4 && Math.random() < dt * 0.25) {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    game.gulls.push({
+      x: dir > 0 ? -30 : WORLD_W + 30, y: rand(70, 210),
+      vx: dir * rand(36, 62), phase: rand(0, 6.28),
+    });
+  }
+  for (const gull of game.gulls) {
+    gull.x += gull.vx * dt;
+    gull.phase += dt * 7;
+  }
+  game.gulls = game.gulls.filter(g => g.x > -50 && g.x < WORLD_W + 50);
+}
+
+// ---------- rendering ----------
+function resize() {
+  view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  view.width = window.innerWidth;
+  view.height = window.innerHeight;
+  canvas.width = Math.round(view.width * view.dpr);
+  canvas.height = Math.round(view.height * view.dpr);
+  view.scale = Math.min(view.width / WORLD_W, view.height / WORLD_H);
+  view.offsetX = (view.width - WORLD_W * view.scale) / 2;
+  view.offsetY = (view.height - WORLD_H * view.scale) / 2;
+  const colRight = view.offsetX + WORLD_W * view.scale;
+  const btnTop = Math.max(10, view.offsetY + 10);
+  const mute = document.getElementById('muteBtn');
+  const reset = document.getElementById('resetBtn');
+  if (mute && reset) {
+    mute.style.left = `${colRight - 54}px`; mute.style.right = 'auto'; mute.style.top = `${btnTop}px`;
+    reset.style.left = `${colRight - 106}px`; reset.style.right = 'auto'; reset.style.top = `${btnTop}px`;
+  }
+}
+window.addEventListener('resize', resize);
+resize();
+
+function roundedRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function circle(x, y, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+function ellipse(x, y, rx, ry, color, rotation = 0) {
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2); ctx.fill();
+}
+
+let backdropGradient = null;
+let backdropGradientHeight = 0;
+function drawBackdrop() {
+  if (backdropGradient && backdropGradientHeight === view.height) {
+    ctx.fillStyle = backdropGradient;
+    ctx.fillRect(0, 0, view.width, view.height);
+    return;
+  }
+  const sky = ctx.createLinearGradient(0, 0, 0, view.height);
+  sky.addColorStop(0, '#7ec8f7');
+  sky.addColorStop(0.55, '#cdeffd');
+  sky.addColorStop(0.78, '#ffe9c4');
+  sky.addColorStop(1, '#1b6ca8');
+  backdropGradient = sky;
+  backdropGradientHeight = view.height;
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, view.width, view.height);
+}
+
+function drawSky() {
+  const sky = ctx.createLinearGradient(0, 0, 0, DOCK_Y);
+  sky.addColorStop(0, '#5db9f5');
+  sky.addColorStop(0.5, '#a8e2fb');
+  sky.addColorStop(0.85, '#ffe3b3');
+  sky.addColorStop(1, '#ffd9a0');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, WORLD_W, DOCK_Y + 4);
+  // Sun with soft halo.
+  const sunX = 352, sunY = 92;
+  const halo = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 92);
+  halo.addColorStop(0, 'rgba(255,240,180,0.95)');
+  halo.addColorStop(0.35, 'rgba(255,224,140,0.55)');
+  halo.addColorStop(1, 'rgba(255,224,140,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(sunX - 96, sunY - 96, 192, 192);
+  circle(sunX, sunY, 34, '#fff3b0');
+  circle(sunX, sunY, 27, '#ffe98a');
+}
+function drawClouds() {
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  drawCloud(84 + Math.sin(game.time * 0.07) * 8, 96, 1);
+  drawCloud(238 + Math.sin(game.time * 0.05 + 2) * 10, 62, 0.72);
+  drawCloud(150 + Math.sin(game.time * 0.06 + 4) * 7, 168, 0.55);
+}
+function drawCloud(x, y, s) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, 42 * s, 17 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(x - 26 * s, y + 5 * s, 28 * s, 13 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + 28 * s, y + 5 * s, 30 * s, 14 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + 2 * s, y - 11 * s, 26 * s, 15 * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawBuildings() {
+  // Distant harbor rooftops, two depth layers.
+  const far = ['#8fb8d8', '#7ba7cc', '#9cc2de'];
+  const farTops = [212, 178, 226, 168, 204, 186, 218];
+  for (let i = 0; i < farTops.length; i++) {
+    ctx.fillStyle = far[i % far.length];
+    ctx.fillRect(i * 62 - 8, farTops[i], 66, DOCK_Y - farTops[i]);
+  }
+  const near = [
+    { x: -14, w: 104, top: 288, color: '#ff9e7d', roof: '#d95f4b' },
+    { x: 86, w: 92, top: 314, color: '#ffd166', roof: '#c96f4a' },
+    { x: 252, w: 96, top: 296, color: '#7fd1c0', roof: '#3e8e7e' },
+    { x: 342, w: 92, top: 274, color: '#f7a8b8', roof: '#c95d7b' },
+  ];
+  for (const b of near) {
+    ctx.fillStyle = b.color;
+    ctx.fillRect(b.x, b.top, b.w, DOCK_Y - b.top);
+    ctx.fillStyle = b.roof;
+    ctx.beginPath();
+    ctx.moveTo(b.x - 6, b.top + 4);
+    ctx.lineTo(b.x + b.w / 2, b.top - 30);
+    ctx.lineTo(b.x + b.w + 6, b.top + 4);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let wy = b.top + 26; wy < DOCK_Y - 34; wy += 44) {
+      for (let wx = b.x + 14; wx < b.x + b.w - 20; wx += 34) {
+        roundedRect(wx, wy, 18, 24, 4); ctx.fill();
+        ctx.fillStyle = 'rgba(70,130,180,0.55)';
+        roundedRect(wx + 2, wy + 2, 14, 20, 3); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      }
+    }
+  }
+  // Awning on the pink house (donut 2 rests here in goal 1).
+  ctx.save();
+  ctx.translate(300, 348); // awning under donut 2
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i % 2 ? '#ffffff' : '#ff5d73';
+    ctx.beginPath();
+    ctx.moveTo(-58 + i * 19, 0);
+    ctx.lineTo(-39 + i * 19, 0);
+    ctx.lineTo(-33 + i * 19, 22);
+    ctx.lineTo(-52 + i * 19, 22);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawStringLights() {
+  const sway = Math.sin(game.time * 0.9) * 3;
+  const wires = [
+    { x1: -6, y1: 150, x2: 214, y2: 178, sag: 32 },
+    { x1: 214, y1: 178, x2: 428, y2: 144, sag: 34 },
+  ];
+  const bulbColors = ['#ffd94d', '#ff8fab', '#7be0c3', '#8ecbff'];
+  for (const wire of wires) {
+    ctx.strokeStyle = 'rgba(60,50,70,0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(wire.x1, wire.y1);
+    ctx.quadraticCurveTo((wire.x1 + wire.x2) / 2, Math.max(wire.y1, wire.y2) + wire.sag + sway, wire.x2, wire.y2);
+    ctx.stroke();
+    for (let i = 1; i < 9; i++) {
+      const t = i / 9;
+      const x = lerp(lerp(wire.x1, (wire.x1 + wire.x2) / 2, t), lerp((wire.x1 + wire.x2) / 2, wire.x2, t), t);
+      const cy = Math.max(wire.y1, wire.y2) + wire.sag + sway;
+      const y = lerp(lerp(wire.y1, cy, t), lerp(cy, wire.y2, t), t);
+      const twinkle = 0.75 + 0.25 * Math.sin(game.time * 3 + i * 1.7);
+      ctx.globalAlpha = twinkle;
+      circle(x, y + 6, 7.5, 'rgba(255,230,160,0.35)');
+      circle(x, y + 6, 3.6, bulbColors[i % bulbColors.length]);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawLaundry() {
+  const sway = Math.sin(game.time * 1.3) * 4;
+  ctx.strokeStyle = 'rgba(60,50,70,0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(18, 222);
+  ctx.quadraticCurveTo(112, 252 + sway, 206, 226);
+  ctx.stroke();
+  const clothes = [
+    { t: 0.16, w: 34, h: 40, color: '#ff8fab' },
+    { t: 0.42, w: 30, h: 34, color: '#ffffff' },
+    { t: 0.66, w: 36, h: 44, color: '#4da6ff' },
+    { t: 0.88, w: 26, h: 30, color: '#ffd166' },
+  ];
+  for (const item of clothes) {
+    const x = lerp(lerp(18, 112, item.t), lerp(112, 206, item.t), item.t);
+    const y = lerp(lerp(222, 252 + sway, item.t), lerp(252 + sway, 226, item.t), item.t);
+    const flap = Math.sin(game.time * 2.4 + item.t * 9) * 3;
+    ctx.fillStyle = item.color;
+    ctx.beginPath();
+    ctx.moveTo(x - item.w / 2, y);
+    ctx.lineTo(x + item.w / 2, y);
+    ctx.lineTo(x + item.w / 2 + flap, y + item.h);
+    ctx.lineTo(x - item.w / 2 + flap, y + item.h);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.08)';
+    ctx.fillRect(x - item.w / 2, y, item.w, 5);
+  }
+}
+
+function drawGulls() {
+  ctx.strokeStyle = 'rgba(70,90,110,0.85)';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  for (const gull of game.gulls) {
+    const flap = Math.sin(gull.phase) * 6;
+    ctx.beginPath();
+    ctx.moveTo(gull.x - 11, gull.y - flap);
+    ctx.quadraticCurveTo(gull.x - 4, gull.y + 2, gull.x, gull.y);
+    ctx.quadraticCurveTo(gull.x + 4, gull.y + 2, gull.x + 11, gull.y - flap);
+    ctx.stroke();
+  }
+}
+
+let waterGradient = null;
+function drawWater() {
+  if (!waterGradient) {
+    waterGradient = ctx.createLinearGradient(0, WATER_Y - 26, 0, WORLD_H);
+    waterGradient.addColorStop(0, '#2ea3d8');
+    waterGradient.addColorStop(0.4, '#1b7fb8');
+    waterGradient.addColorStop(1, '#125a8c');
+  }
+  const water = waterGradient;
+  ctx.fillStyle = water;
+  ctx.fillRect(0, WATER_Y - 8, WORLD_W, WORLD_H - WATER_Y + 8);
+  // Sparkle dashes.
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 18; i++) {
+    const seed = i * 67.3;
+    const x = (seed + game.time * (14 + (i % 5) * 6)) % (WORLD_W + 30) - 15;
+    const y = WATER_Y + 6 + (i * 29) % 46;
+    const len = 7 + (i % 4) * 4;
+    ctx.globalAlpha = 0.35 + 0.4 * Math.abs(Math.sin(game.time * 2 + i));
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // Foam edge.
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  for (let x = 0; x < WORLD_W; x += 14) {
+    const y = WATER_Y - 6 + Math.sin(game.time * 2.2 + x * 0.09) * 2;
+    ctx.beginPath(); ctx.ellipse(x + 7, y, 9, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawDock() {
+  for (const ground of game.grounds) {
+    const x1 = Math.max(ground.x1, -10), x2 = Math.min(ground.x2, WORLD_W + 10);
+    // Front face.
+    ctx.fillStyle = '#8a5a36';
+    ctx.fillRect(x1, DOCK_Y + 14, x2 - x1, WATER_Y - DOCK_Y - 6);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    for (let x = x1 + 26; x < x2; x += 52) ctx.fillRect(x, DOCK_Y + 16, 5, WATER_Y - DOCK_Y - 10);
+    // Plank top with perspective lip.
+    ctx.fillStyle = '#c98d54';
+    ctx.fillRect(x1, DOCK_Y, x2 - x1, 16);
+    ctx.fillStyle = '#e0aa6b';
+    ctx.fillRect(x1, DOCK_Y, x2 - x1, 6);
+    ctx.strokeStyle = 'rgba(110,66,32,0.55)';
+    ctx.lineWidth = 2;
+    for (let x = x1 + 34; x < x2; x += 42) {
+      ctx.beginPath(); ctx.moveTo(x, DOCK_Y + 1); ctx.lineTo(x - 4, DOCK_Y + 15); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(110,66,32,0.7)';
+    for (let x = x1 + 16; x < x2; x += 42) circle(x, DOCK_Y + 10, 1.8, 'rgba(110,66,32,0.7)');
+  }
+  // Pilings in the water.
+  ctx.fillStyle = '#6e4525';
+  for (const x of [36, 150, 268, 382]) {
+    if (game.goal === 2 && x > 192 && x < 280) continue;
+    roundedRect(x - 7, WATER_Y - 16, 14, 52, 5); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fillRect(x - 7, WATER_Y + 12, 14, 4);
+    ctx.fillStyle = '#6e4525';
+  }
+  // Goal 2: water fills the broken gap, warning stripes on the edges.
+  if (game.goal === 2) {
+    const gapWater = ctx.createLinearGradient(0, DOCK_Y, 0, WATER_Y + 10);
+    gapWater.addColorStop(0, '#35a9dc');
+    gapWater.addColorStop(1, '#1b7fb8');
+    ctx.fillStyle = gapWater;
+    ctx.fillRect(192, DOCK_Y + 8, 88, WATER_Y - DOCK_Y + 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let x = 198; x < 276; x += 15) {
+      const y = DOCK_Y + 12 + Math.sin(game.time * 2.6 + x * 0.11) * 2;
+      ctx.beginPath(); ctx.ellipse(x, y, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.save();
+    ctx.fillStyle = '#ffd94d';
+    ctx.fillRect(183, DOCK_Y, 9, 16);
+    ctx.fillRect(280, DOCK_Y, 9, 16);
+    ctx.restore();
+  }
+}
+
+let backgroundCache = null;
+function drawCachedBackground() {
+  if (!backgroundCache) {
+    backgroundCache = document.createElement('canvas');
+    backgroundCache.width = WORLD_W * 2;
+    backgroundCache.height = WORLD_H * 2;
+    const mainCtx = ctx;
+    ctx = backgroundCache.getContext('2d');
+    ctx.scale(2, 2);
+    drawSky();
+    drawBuildings();
+    ctx = mainCtx;
+  }
+  ctx.drawImage(backgroundCache, 0, 0, WORLD_W, WORLD_H);
+}
+
+function drawForeground() {
+  // Soft depth silhouettes at the frame edges.
+  for (const side of [0, 1]) {
+    const bx = side ? WORLD_W - 40 : 40;
+    ellipse(bx, 694, 46, 34, 'rgba(24,84,66,0.92)');
+    circle(bx - 24, 676, 24, 'rgba(35,116,88,0.95)');
+    circle(bx + 4, 664, 28, 'rgba(42,132,98,0.95)');
+    circle(bx + 26, 678, 22, 'rgba(35,116,88,0.95)');
+    for (let i = 0; i < 7; i++) {
+      circle(bx - 28 + (i * 17) % 56, 656 + (i * 13) % 34, 3.4, i % 2 ? '#ff8fab' : '#ffd94d');
+    }
+  }
+}
+
+// ---------- prop + structure drawing ----------
+function shadowEllipse(x, y, rx) {
+  const groundY = groundHeightAt(x);
+  if (groundY === null) return;
+  const height = clamp(1 - (groundY - y) / 340, 0.25, 1);
+  ellipse(x, groundY + 7, rx * height, 6 * height, `rgba(70,40,20,${0.24 * height})`);
+}
+
+function drawDonut(prop) {
+  const bob = prop.state === 'idle' ? Math.sin(game.time * 2.4 + prop.bobPhase) * 3.5 : 0;
+  shadowEllipse(prop.x, prop.y, 27);
+  ctx.save();
+  ctx.translate(prop.x, prop.y + bob);
+  ctx.rotate(prop.angle);
+  ctx.scale(1.14, 1.14);
+  circle(0, 2, 25, '#d99a55');
+  circle(0, 0, 25, '#f2bc7a');
+  // Frosting with drips.
+  ctx.fillStyle = '#ff6b9d';
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const r = 20.5 + Math.sin(a * 5 + 1.2) * 3.2;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath(); ctx.fill();
+  const sprinkleColors = ['#ffffff', '#ffd94d', '#4dd0a6', '#4da6ff'];
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.4, r = 13 + (i % 3) * 3;
+    ctx.save();
+    ctx.translate(Math.cos(a) * r, Math.sin(a) * r);
+    ctx.rotate(a * 2);
+    ctx.fillStyle = sprinkleColors[i % 4];
+    roundedRect(-3, -1.2, 6, 2.4, 1.2); ctx.fill();
+    ctx.restore();
+  }
+  circle(0, 0, 9, '#c9853f');
+  circle(0, -1, 7.8, '#e8b06e');
+  ctx.restore();
+  drawTargetSparkle(prop.x, prop.y + bob - 36);
+}
+
+function drawTargetSparkle(x, y) {
+  const pulse = 0.6 + 0.4 * Math.sin(game.time * 4);
+  ctx.save();
+  ctx.globalAlpha = pulse;
+  ctx.fillStyle = '#fff3b0';
+  const s = 7 + pulse * 3;
+  ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.28, y - s * 0.28);
+  ctx.lineTo(x + s, y); ctx.lineTo(x + s * 0.28, y + s * 0.28);
+  ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.28, y + s * 0.28);
+  ctx.lineTo(x - s, y); ctx.lineTo(x - s * 0.28, y - s * 0.28);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawCrate(prop) {
+  shadowEllipse(prop.x, prop.y, 38);
+  ctx.save();
+  ctx.translate(prop.x, prop.y);
+  ctx.rotate(prop.angle);
+  ctx.scale(1.1, 1.1);
+  const s = 70;
+  ctx.fillStyle = '#b07a42';
+  roundedRect(-s / 2, -s / 2, s, s, 5); ctx.fill();
+  ctx.fillStyle = '#c98d54';
+  roundedRect(-s / 2 + 4, -s / 2 + 4, s - 8, s - 8, 4); ctx.fill();
+  ctx.strokeStyle = '#8a5a2e';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(-s / 2 + 3, -s / 2 + 3, s - 6, s - 6);
+  ctx.beginPath();
+  ctx.moveTo(-s / 2 + 4, -s / 2 + 4); ctx.lineTo(s / 2 - 4, s / 2 - 4);
+  ctx.moveTo(s / 2 - 4, -s / 2 + 4); ctx.lineTo(-s / 2 + 4, s / 2 - 4);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(138,90,46,0.6)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-s / 2 + 4, 0); ctx.lineTo(s / 2 - 4, 0);
+  ctx.stroke();
+  // Rope handle + heavy stamp.
+  ctx.strokeStyle = '#7a4a22';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(0, -s / 2 + 2, 12, Math.PI, 0); ctx.stroke();
+  // Kettlebell weight icon (reads faster than a HEAVY stamp).
+  ctx.strokeStyle = 'rgba(70,45,60,0.85)';
+  ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.arc(0, -6, 8, Math.PI, 0); ctx.stroke();
+  circle(0, 6, 12, 'rgba(70,45,60,0.85)');
+  circle(-4, 2, 3.4, 'rgba(255,255,255,0.35)');
+  ctx.restore();
+}
+
+function drawBarrel(prop) {
+  shadowEllipse(prop.x, prop.y, 27);
+  ctx.save();
+  ctx.translate(prop.x, prop.y);
+  ctx.rotate(prop.angle);
+  ctx.scale(1.12, 1.12);
+  ctx.fillStyle = '#9c6a3d';
+  ctx.beginPath();
+  ctx.moveTo(-19, -24);
+  ctx.quadraticCurveTo(-26, 0, -19, 24);
+  ctx.lineTo(19, 24);
+  ctx.quadraticCurveTo(26, 0, 19, -24);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,55,25,0.55)';
+  ctx.lineWidth = 2;
+  for (const x of [-11, 0, 11]) {
+    ctx.beginPath();
+    ctx.moveTo(x, -24);
+    ctx.quadraticCurveTo(x * 1.35, 0, x, 24);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#5d6d7e';
+  ctx.fillRect(-23, -17, 46, 6);
+  ctx.fillRect(-23, 11, 46, 6);
+  ellipse(0, -24, 19, 5.5, '#c98d54');
+  ctx.restore();
+}
+
+function drawKey(prop) {
+  const bob = prop.state === 'idle' ? Math.sin(game.time * 2.8) * 4 : 0;
+  ctx.save();
+  ctx.translate(prop.x, prop.y + bob);
+  ctx.rotate(prop.angle - 0.5);
+  ctx.scale(1.08, 1.08);
+  if (prop.grabbable) {
+    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 40);
+    glow.addColorStop(0, 'rgba(255,217,77,0.65)');
+    glow.addColorStop(1, 'rgba(255,217,77,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(-42, -42, 84, 84);
+  }
+  ctx.strokeStyle = prop.grabbable ? '#f5b921' : '#b08a3e';
+  ctx.lineWidth = 7.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(-14, 0, 13, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(30, 0); ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(20, 0); ctx.lineTo(20, 13);
+  ctx.moveTo(30, 0); ctx.lineTo(30, 16);
+  ctx.stroke();
+  ctx.restore();
+  if (prop.grabbable) drawTargetSparkle(prop.x, prop.y + bob - 32);
+}
+
+function drawLampPost() {
+  const lamp = game.lamp;
+  if (!lamp) return;
+  const postTop = lamp.ringY + 84;
+  ctx.fillStyle = '#4a6b7d';
+  roundedRect(lamp.x - 5, postTop, 10, DOCK_Y - postTop, 4); ctx.fill();
+  roundedRect(lamp.x - 16, DOCK_Y - 12, 32, 12, 4); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(lamp.x, postTop + 4);
+  ctx.quadraticCurveTo(lamp.x, lamp.ringY + 48, lamp.x - 2, lamp.ringY + 36);
+  ctx.lineWidth = 8; ctx.strokeStyle = '#4a6b7d'; ctx.stroke();
+  // Lantern.
+  const lanternY = lamp.ringY - 44;
+  const glow = ctx.createRadialGradient(lamp.x - 2, lanternY + 16, 4, lamp.x - 2, lanternY + 16, 54);
+  glow.addColorStop(0, 'rgba(255,236,170,0.9)');
+  glow.addColorStop(1, 'rgba(255,236,170,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(lamp.x - 58, lanternY - 40, 112, 112);
+  ctx.fillStyle = '#4a6b7d';
+  ctx.beginPath();
+  ctx.moveTo(lamp.x - 20, lanternY); ctx.lineTo(lamp.x + 16, lanternY); ctx.lineTo(lamp.x - 2, lanternY - 18);
+  ctx.closePath(); ctx.fill();
+  roundedRect(lamp.x - 15, lanternY, 26, 34, 5);
+  ctx.fillStyle = '#ffe9a8'; ctx.fill();
+  ctx.strokeStyle = '#4a6b7d'; ctx.lineWidth = 3; ctx.stroke();
+  // Grab ring: the fixed anchor, pulsing to teach the verb.
+  const pulse = 1 + Math.sin(game.time * 4.2) * 0.1;
+  ctx.strokeStyle = '#ffd94d';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(lamp.ringX, lamp.ringY, 15 * pulse, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,217,77,0.45)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(lamp.ringX, lamp.ringY, 23 * pulse, 0, Math.PI * 2); ctx.stroke();
+  drawTargetSparkle(lamp.ringX + 24, lamp.ringY - 22);
+}
+
+function drawBellPost() {
+  const bell = game.bell;
+  if (!bell) return;
+  ctx.fillStyle = '#7a4a22';
+  roundedRect(bell.x + 14, bell.y - 62, 11, DOCK_Y - bell.y + 62, 4); ctx.fill();
+  roundedRect(bell.x - 26, bell.y - 62, 58, 11, 5); ctx.fill();
+  if (!game.bellRung) drawBellSignpost(bell);
+  const swingAngle = Math.sin(game.time * 9) * 0.55 * bell.swing;
+  ctx.save();
+  ctx.translate(bell.x, bell.y - 51);
+  ctx.rotate(swingAngle);
+  ctx.strokeStyle = '#5d6d7e';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 26); ctx.stroke();
+  const bellGrad = ctx.createLinearGradient(-24, 26, 24, 80);
+  bellGrad.addColorStop(0, '#ffe98a');
+  bellGrad.addColorStop(0.55, '#f5b921');
+  bellGrad.addColorStop(1, '#d98e04');
+  ctx.fillStyle = bellGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, 24);
+  ctx.quadraticCurveTo(-20, 30, -21, 58);
+  ctx.lineTo(-27, 74);
+  ctx.quadraticCurveTo(0, 84, 27, 74);
+  ctx.lineTo(21, 58);
+  ctx.quadraticCurveTo(20, 30, 0, 24);
+  ctx.closePath(); ctx.fill();
+  circle(0, 80, 6, '#b87400');
+  ctx.restore();
+  if (!game.bellRung) drawTargetSparkle(bell.x - 34, bell.y - 40);
+}
+
+function drawBellSignpost(bell) {
+  // Pulsing ring waves + bouncing arrow: the bell is the target.
+  for (let i = 0; i < 2; i++) {
+    const phase = (game.time * 0.9 + i * 0.5) % 1;
+    ctx.strokeStyle = `rgba(255,190,40,${0.75 * (1 - phase)})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(bell.x, bell.y + 14, 34 + phase * 30, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  const bounce = Math.sin(game.time * 4.4) * 6;
+  ctx.fillStyle = '#f5b921';
+  ctx.beginPath();
+  ctx.moveTo(bell.x - 13, bell.y - 104 + bounce);
+  ctx.lineTo(bell.x + 13, bell.y - 104 + bounce);
+  ctx.lineTo(bell.x, bell.y - 82 + bounce);
+  ctx.closePath(); ctx.fill();
+  // Dotted flight arc lamp -> bell.
+  if (game.lamp) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 3.4;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([1, 11]);
+    ctx.lineDashOffset = -game.time * 26;
+    ctx.beginPath();
+    ctx.moveTo(game.lamp.ringX, game.lamp.ringY);
+    ctx.quadraticCurveTo(336, 296, bell.x, bell.y - 20);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawSignPost() {
+  const pulley = game.pulley;
+  if (!pulley) return;
+  // Post with direction signs and a pulley wheel at the wrap point.
+  ctx.fillStyle = '#7a4a22';
+  roundedRect(pulley.x - 6, pulley.y - 8, 12, DOCK_Y - pulley.y + 8, 4); ctx.fill();
+  roundedRect(pulley.x - 18, DOCK_Y - 12, 36, 12, 4); ctx.fill();
+  // Small blank arrow boards (no text) low on the post, out of the arm path.
+  for (const [dy, dir, color] of [[86, 1, '#ff8fab'], [116, -1, '#7be0c3']]) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const x0 = pulley.x - (dir > 0 ? 6 : 40);
+    ctx.moveTo(x0, pulley.y + dy);
+    ctx.lineTo(x0 + 46 * dir, pulley.y + dy);
+    ctx.lineTo(x0 + 56 * dir, pulley.y + dy + 8);
+    ctx.lineTo(x0 + 46 * dir, pulley.y + dy + 16);
+    ctx.lineTo(x0, pulley.y + dy + 16);
+    ctx.closePath(); ctx.fill();
+  }
+  // Pulley wheel glows when the wrap is active or being taught.
+  const active = game.wrapped;
+  const glowPulse = active ? 0.85 : 0.4 + 0.25 * Math.sin(game.time * 3.4);
+  const glow = ctx.createRadialGradient(pulley.x, pulley.y, 4, pulley.x, pulley.y, 52);
+  glow.addColorStop(0, `rgba(255,217,77,${glowPulse})`);
+  glow.addColorStop(1, 'rgba(255,217,77,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(pulley.x - 54, pulley.y - 54, 108, 108);
+  circle(pulley.x, pulley.y, 19, '#5d6d7e');
+  circle(pulley.x, pulley.y, 14.5, '#8fa5b8');
+  ctx.strokeStyle = '#42586c';
+  ctx.lineWidth = 3.4;
+  const spin = active ? game.time * 5 : game.time * 0.6;
+  for (let i = 0; i < 4; i++) {
+    const a = spin + i * Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(pulley.x, pulley.y);
+    ctx.lineTo(pulley.x + Math.cos(a) * 13, pulley.y + Math.sin(a) * 13);
+    ctx.stroke();
+  }
+  circle(pulley.x, pulley.y, 4.5, '#ffd94d');
+  if (!game.wrapUsed) drawWrapHint();
+}
+
+function drawWrapHint() {
+  // Dotted teaching arc: over the pulley, down to the crate.
+  const crate = crateBody();
+  if (!crate || game.grabbed) return;
+  const pulley = game.pulley;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = 'round';
+  ctx.setLineDash([1, 11]);
+  ctx.lineDashOffset = -game.time * 26;
+  ctx.beginPath();
+  ctx.moveTo(game.miso.x + 30, game.miso.y - 44);
+  ctx.quadraticCurveTo(pulley.x - 58, pulley.y - 66, pulley.x, pulley.y - 24);
+  ctx.quadraticCurveTo(pulley.x + 60, pulley.y - 34, crate.x - 10, crate.y - 34);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawStaticCrateStack() {
+  // Goal 1 set dressing, deliberately dimmed so the donut wins the eye.
+  if (game.goal !== 1) return;
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  drawCrate({ x: 278, y: DOCK_Y - 35, angle: 0 });
+  ctx.restore();
+  // No markers for future donuts: they read as debug circles.
+}
+
+// ---------- Miso + arm ----------
+const ARM_COLOR_RELAXED = [255, 138, 128];
+const ARM_COLOR_STRAINED = [255, 92, 122];
+
+function armCurvePoints() {
+  // Sample the arm path with a gentle sag that vanishes under tension.
+  const path = armPath();
+  const sag = (1 - clamp(game.tension, 0, 1)) * 24 + 11; // curve survives tension
+  const points = [];
+  for (let seg = 0; seg < path.length - 1; seg++) {
+    const a = path[seg], b = path[seg + 1];
+    const segLen = dist(a.x, a.y, b.x, b.y);
+    const segSag = Math.min(sag, segLen * 0.22);
+    const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2 + segSag;
+    const steps = 14;
+    for (let i = seg === 0 ? 0 : 1; i <= steps; i++) {
+      const t = i / steps;
+      const wobble = Math.sin(game.time * 16 + t * 9 + seg * 3) * clamp(game.tension, 0, 1) * 5 * Math.sin(t * Math.PI);
+      points.push({
+        x: lerp(lerp(a.x, midX, t), lerp(midX, b.x, t), t),
+        y: lerp(lerp(a.y, midY, t), lerp(midY, b.y, t), t) + wobble,
+        t: (seg + t) / (path.length - 1),
+      });
+    }
+  }
+  return points;
+}
+
+function drawArm() {
+  if (game.miso.hidden) return;
+  const points = armCurvePoints();
+  const tension = clamp(game.tension, 0, 1);
+  const baseWidth = 25 * (1 - tension * 0.3);
+  const color = rgb(mixColor(ARM_COLOR_RELAXED, ARM_COLOR_STRAINED, tension * tension));
+  const left = [], right = [];
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    const prev = points[Math.max(0, i - 1)];
+    const next = points[Math.min(points.length - 1, i + 1)];
+    const dir = unitVector(prev.x, prev.y, next.x, next.y);
+    const width = lerp(baseWidth, 12, Math.pow(p.t, 0.8)) / 2;
+    left.push({ x: p.x - dir.y * width, y: p.y + dir.x * width });
+    right.push({ x: p.x + dir.y * width, y: p.y - dir.x * width });
+  }
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(left[0].x, left[0].y);
+  for (const p of left) ctx.lineTo(p.x, p.y);
+  for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+  ctx.closePath(); ctx.fill();
+  // Sucker dots along the underside.
+  ctx.fillStyle = 'rgba(255,220,214,0.85)';
+  for (let i = 3; i < points.length - 2; i += 3) {
+    const p = points[i];
+    circle(p.x, p.y + lerp(baseWidth, 12, p.t) * 0.24, lerp(4.2, 2.6, p.t), 'rgba(255,220,214,0.9)');
+  }
+  // Strain sparkles at high tension.
+  if (tension > 0.72 && Math.random() < 0.5) {
+    const p = points[Math.floor(rand(4, points.length - 3))];
+    burst(p.x, p.y, 1, ['#ffffff', '#ffd94d'], 60, 0, 3, 'star');
+  }
+}
+
+function drawHand() {
+  if (game.miso.hidden) return;
+  const hand = game.hand;
+  const grabbed = !!game.grabbed;
+  const tension = clamp(game.tension, 0, 1);
+  const color = rgb(mixColor(ARM_COLOR_RELAXED, ARM_COLOR_STRAINED, tension * tension));
+  ctx.save();
+  ctx.translate(hand.x, hand.y);
+  // Fingers: splayed open, curled tight on a grip.
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  const fingerAngles = [-1.15, -0.55, 0.05, 0.65, 1.2];
+  for (let i = 0; i < fingerAngles.length; i++) {
+    const spread = grabbed ? 0.42 : 1;
+    const a = fingerAngles[i] * spread - Math.PI / 2 + (grabbed ? 0.35 : 0);
+    const len = grabbed ? 11 : 15;
+    const curl = grabbed ? 9 : 2.5;
+    ctx.lineWidth = grabbed ? 6.4 : 5.6;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 7, Math.sin(a) * 7);
+    ctx.quadraticCurveTo(
+      Math.cos(a) * (7 + len), Math.sin(a) * (7 + len),
+      Math.cos(a + 0.85) * (7 + len - curl * 0.4), Math.sin(a + 0.85) * (7 + len - curl * 0.4),
+    );
+    ctx.stroke();
+  }
+  circle(0, 0, 11.5, color);
+  ellipse(-3, -4, 5.5, 4, 'rgba(255,255,255,0.35)', -0.5);
+  ctx.restore();
+  // Soft glow ring on the single nearest in-range grabbable.
+  if (game.highlight && !game.grabbed) {
+    const item = game.highlight;
+    const pulse = 1 + Math.sin(game.time * 6) * 0.07;
+    const ringR = (item.r + 14) * pulse;
+    const glow = ctx.createRadialGradient(item.x, item.y, ringR * 0.55, item.x, item.y, ringR * 1.45);
+    glow.addColorStop(0, 'rgba(255,217,77,0)');
+    glow.addColorStop(0.72, 'rgba(255,217,77,0.38)');
+    glow.addColorStop(1, 'rgba(255,217,77,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(item.x - ringR * 1.5, item.y - ringR * 1.5, ringR * 3, ringR * 3);
+    ctx.strokeStyle = 'rgba(255,236,170,0.95)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(item.x, item.y, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+function drawMisoTrail() {
+  const m = game.miso;
+  if (m.hidden || !m.trail.length) return;
+  for (let i = 0; i < m.trail.length; i++) {
+    const t = m.trail[i];
+    const fade = (i / m.trail.length) * (1 - t.life / 0.34);
+    circle(t.x, t.y + 8, 9 + fade * 17, `rgba(255,190,170,${0.48 * fade})`);
+    circle(t.x, t.y + 8, 4 + fade * 8, `rgba(255,255,255,${0.4 * fade})`);
+  }
+}
+
+function drawMiso() {
+  const m = game.miso;
+  if (m.hidden) return;
+  shadowEllipse(m.x, m.y, 40);
+  const tension = clamp(game.tension, 0, 1);
+  const breathe = 1 + Math.sin(game.time * 2.6) * 0.018;
+  const scaleY = m.squash * breathe * (1 + tension * 0.05);
+  const scaleX = (2 - m.squash) * (1 - tension * 0.04);
+  ctx.save();
+  ctx.translate(m.x, m.y + m.r);
+  ctx.rotate(m.lean);
+  ctx.scale(scaleX * 1.3, scaleY * 1.3);
+  ctx.translate(0, -m.r);
+
+  // Tentacle feet; airborne they stream behind the velocity.
+  const wiggle = m.grounded ? Math.sin(game.time * 5) * 2.2 : 4;
+  const trailX = m.grounded ? 0 : clamp(-m.vx * 0.028, -17, 17);
+  const trailY = m.grounded ? 0 : clamp(-m.vy * 0.018, -9, 15);
+  ctx.fillStyle = '#f96a5e';
+  for (let i = -1; i <= 1; i++) {
+    ellipse(i * 17 + trailX, 27 + Math.abs(i) * 2 + trailY,
+      10.5, 7.5 + (i === 0 ? wiggle * 0.4 : -wiggle * 0.3), '#f96a5e');
+  }
+  ellipse(-27 + trailX * 1.25, 20 + trailY, 11, 6.5, '#f96a5e', 0.5 + trailX * 0.02);
+  ellipse(27 + trailX * 1.25, 20 + trailY, 11, 6.5, '#f96a5e', -0.5 + trailX * 0.02);
+  if (!m.grounded) {
+    // Two streaming side tentacles, swept opposite the flight path.
+    ctx.strokeStyle = '#f96a5e';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 26, 12);
+      ctx.quadraticCurveTo(side * 34 + trailX * 1.6, 22 + trailY,
+        side * 30 + trailX * 2.3, 34 + trailY * 1.5);
+      ctx.stroke();
+    }
+  }
+
+  // Body.
+  const bodyGrad = ctx.createRadialGradient(-11, -18, 8, 0, 0, 46);
+  bodyGrad.addColorStop(0, '#ffb3a0');
+  bodyGrad.addColorStop(0.55, '#ff8a76');
+  bodyGrad.addColorStop(1, '#f96a5e');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(-31, 24);
+  ctx.quadraticCurveTo(-36, -16, -14, -30);
+  ctx.quadraticCurveTo(0, -38, 14, -30);
+  ctx.quadraticCurveTo(36, -16, 31, 24);
+  ctx.quadraticCurveTo(16, 33, 0, 33);
+  ctx.quadraticCurveTo(-16, 33, -31, 24);
+  ctx.closePath(); ctx.fill();
+  // Belly.
+  ellipse(0, 15, 17, 14.5, 'rgba(255,224,205,0.9)');
+  // Head curl.
+  ctx.strokeStyle = '#f96a5e';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(2, -34);
+  ctx.quadraticCurveTo(4, -47, 15, -46);
+  ctx.quadraticCurveTo(23, -45, 20, -38);
+  ctx.stroke();
+  circle(20, -38, 4.6, '#ffb3a0');
+  // Spots.
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  circle(-21, -12, 4.4, 'rgba(255,255,255,0.4)');
+  circle(23, -4, 3.4, 'rgba(255,255,255,0.4)');
+  circle(-15, 4, 2.8, 'rgba(255,255,255,0.35)');
+
+  // Cheeks puff with tension.
+  const puff = 1 + tension * 0.85;
+  ellipse(-21, 7, 8.5 * puff, 6.5 * puff, 'rgba(255,120,130,0.55)');
+  ellipse(21, 7, 8.5 * puff, 6.5 * puff, 'rgba(255,120,130,0.55)');
+
+  // Eyes track the hand (or the goal when idle).
+  const lookTarget = game.pointer.down || game.grabbed
+    ? game.hand
+    : (currentDonut() || game.bell || keyBody() || game.hand);
+  const look = unitVector(m.x, m.y, lookTarget.x, lookTarget.y);
+  const eyeY = -9;
+  for (const side of [-1, 1]) {
+    const eyeX = side * 12.5;
+    ellipse(eyeX, eyeY, 9.6, 11.4, '#ffffff');
+    if (m.blink > 0) {
+      ctx.strokeStyle = '#40303a';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(eyeX - 6, eyeY);
+      ctx.quadraticCurveTo(eyeX, eyeY + 3.4, eyeX + 6, eyeY);
+      ctx.stroke();
+    } else {
+      const pupilX = eyeX + look.x * 3.6;
+      const pupilY = eyeY + look.y * 3.8;
+      const pupilR = tension > 0.6 ? 3.4 : 4.6;
+      circle(pupilX, pupilY, pupilR, '#33222e');
+      circle(pupilX + 1.6, pupilY - 1.8, 1.7, '#ffffff');
+    }
+  }
+  // Brows strain upward with tension.
+  if (tension > 0.35) {
+    ctx.strokeStyle = 'rgba(120,45,55,0.8)';
+    ctx.lineWidth = 2.8;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 19, -24 - tension * 3);
+      ctx.lineTo(side * 7, -20 - tension * 5);
+      ctx.stroke();
+    }
+  }
+  // Mouth: smile, strain "o", or launch yell.
+  ctx.strokeStyle = '#8c3040';
+  ctx.fillStyle = '#8c3040';
+  ctx.lineWidth = 2.8;
+  ctx.lineCap = 'round';
+  if (!m.grounded && Math.abs(m.vy) > 260) {
+    ellipse(0, 6, 6.4, 8, '#8c3040');
+    ellipse(0, 9.5, 4, 3.4, '#ff8fab');
+  } else if (tension > 0.3) {
+    ellipse(0, 6, 3.4 + tension * 2.4, 4.4 + tension * 3, '#8c3040');
+  } else {
+    ctx.beginPath();
+    ctx.arc(0, 2.5, 7.5, 0.25, Math.PI - 0.25);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawFirstTouchHint() {
+  if (game.hasGrabbed || game.won || game.goal !== 1) return;
+  const donut = currentDonut();
+  if (!donut) return;
+  const startX = game.miso.x + 58, startY = game.miso.y - 66;
+  const endX = donut.x, endY = donut.y;
+  const midX = (startX + endX) / 2, midY = Math.min(startY, endY) - 72;
+  // Dashed drag path.
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.setLineDash([2, 13]);
+  ctx.lineDashOffset = -game.time * 34;
+  for (const [style, width] of [['rgba(64,48,58,0.55)', 8], ['rgba(255,255,255,0.98)', 4.5]]) {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.quadraticCurveTo(midX, midY, endX, endY);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // Pulsing ring on the hand.
+  const pulse = (game.time * 1.4) % 1;
+  ctx.strokeStyle = `rgba(255,93,115,${0.9 * (1 - pulse)})`;
+  ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.arc(game.hand.x, game.hand.y, 20 + pulse * 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(game.hand.x, game.hand.y, 21, 0, Math.PI * 2); ctx.stroke();
+  // Ghost thumb loops hand -> donut, then fades back.
+  const cycle = (game.time % 2.3) / 2.3;
+  const t = cycle < 0.72 ? cycle / 0.72 : 1;
+  const fade = cycle < 0.72 ? 1 : 1 - (cycle - 0.72) / 0.28;
+  const gx = lerp(lerp(startX, midX, t), lerp(midX, endX, t), t);
+  const gy = lerp(lerp(startY, midY, t), lerp(midY, endY, t), t);
+  ctx.globalAlpha = 0.95 * fade;
+  // Ghost hand: palm + splayed fingers, dark outline so it reads on sky.
+  ctx.strokeStyle = 'rgba(64,48,58,0.85)';
+  ctx.lineCap = 'round';
+  for (const a of [-1.9, -1.45, -1.0, -0.55]) {
+    ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy + 14);
+    ctx.lineTo(gx + Math.cos(a) * 24, gy + 14 + Math.sin(a) * 24);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,150,135,1)';
+  for (const a of [-1.9, -1.45, -1.0, -0.55]) {
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy + 14);
+    ctx.lineTo(gx + Math.cos(a) * 24, gy + 14 + Math.sin(a) * 24);
+    ctx.stroke();
+  }
+  circle(gx, gy + 16, 16, 'rgba(255,150,135,1)');
+  ctx.strokeStyle = 'rgba(64,48,58,0.85)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(gx, gy + 16, 16, 0, Math.PI * 2); ctx.stroke();
+  circle(gx, gy + 16, 5, 'rgba(255,255,255,0.9)');
+  ctx.restore();
+}
+
+function drawParticles() {
+  for (const p of game.particles) {
+    const alpha = 1 - p.life / p.maxLife;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rotation);
+    ctx.fillStyle = p.color;
+    if (p.shape === 'rect') {
+      ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    } else if (p.shape === 'star') {
+      const s = p.size;
+      ctx.beginPath();
+      ctx.moveTo(0, -s); ctx.lineTo(s * 0.3, -s * 0.3); ctx.lineTo(s, 0);
+      ctx.lineTo(s * 0.3, s * 0.3); ctx.lineTo(0, s); ctx.lineTo(-s * 0.3, s * 0.3);
+      ctx.lineTo(-s, 0); ctx.lineTo(-s * 0.3, -s * 0.3);
+      ctx.closePath(); ctx.fill();
+    } else if (p.shape === 'note') {
+      ctx.font = `900 ${p.size}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('\u266A', 0, 0);
+    } else if (p.shape === 'heart') {
+      const s = p.size;
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.75);
+      ctx.bezierCurveTo(-s * 1.25, -s * 0.15, -s * 0.55, -s, 0, -s * 0.38);
+      ctx.bezierCurveTo(s * 0.55, -s, s * 1.25, -s * 0.15, 0, s * 0.75);
+      ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawPopups() {
+  ctx.textAlign = 'center';
+  for (const p of game.popups) {
+    const t = p.life / (p.big ? 0.95 : 1.15);
+    const scale = p.big ? (t < 0.18 ? 0.4 + (t / 0.18) * 0.85 : 1.25 - (t - 0.18) * 0.3) : 1;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.big ? -0.09 : 0);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1;
+    ctx.font = p.big ? '900 44px system-ui, sans-serif' : '800 19px system-ui, sans-serif';
+    ctx.lineWidth = p.big ? 9 : 5;
+    ctx.strokeStyle = '#40303a';
+    ctx.lineJoin = 'round';
+    ctx.strokeText(p.text, 0, 0);
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, 0, 0);
+    ctx.restore();
+  }
+}
+
+// ---------- HUD ----------
+function drawHUD() {
+  ctx.textAlign = 'left';
+  // One combined pill: yanks + chaos.
+  drawPill(12, 12, `\u270B ${game.yanks}   \u2605 ${game.score}`, '#ffffff');
+  drawProgressIcons();
+  // Goal banner: big, one line, fades after a few seconds, returns on change.
+  const showBanner = game.bannerTimer > 0 && !game.won;
+  if (showBanner) {
+    const alpha = clamp(game.bannerTimer / 0.45, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = 'center';
+    const text = GOAL_TEXT[game.goal];
+    let fontSize = 26;
+    ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
+    while (ctx.measureText(text).width > WORLD_W - 76 && fontSize > 17) {
+      fontSize -= 2;
+      ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
+    }
+    const w = ctx.measureText(text).width + 40;
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    roundedRect(WORLD_W / 2 - w / 2, 76, w, 44, 22); ctx.fill();
+    ctx.fillStyle = '#40303a';
+    ctx.fillText(text, WORLD_W / 2, 106);
+    ctx.restore();
+  }
+  if (game.won) drawWinCard();
+}
+
+function drawProgressIcons() {
+  // Consistent across goals: donut / bell / key, filled as earned.
+  const done = [game.donutsEaten >= 3, game.bellRung, game.keyGot];
+  const partial = game.goal === 1 ? game.donutsEaten / 3 : 0;
+  for (let i = 0; i < 3; i++) {
+    const x = WORLD_W / 2 - 40 + i * 40, y = 30;
+    const active = game.goal === i + 1;
+    ctx.save();
+    ctx.globalAlpha = done[i] || active ? 1 : 0.45;
+    circle(x, y, 16, 'rgba(24,52,84,0.45)');
+    if (active) {
+      ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (i === 0) {
+      circle(x, y, 10.5, done[i] || partial > 0 ? '#ff6b9d' : 'rgba(255,255,255,0.75)');
+      circle(x, y, 4.2, '#f2bc7a');
+      if (game.goal === 1) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${game.donutsEaten}/3`, x, y + 30);
+      }
+    } else if (i === 1) {
+      ctx.fillStyle = done[i] ? '#ffd94d' : 'rgba(255,255,255,0.85)';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 10);
+      ctx.quadraticCurveTo(x - 9, y - 6, x - 9, y + 5);
+      ctx.lineTo(x - 12, y + 9); ctx.lineTo(x + 12, y + 9); ctx.lineTo(x + 9, y + 5);
+      ctx.quadraticCurveTo(x + 9, y - 6, x, y - 10);
+      ctx.closePath(); ctx.fill();
+      circle(x, y + 12, 3, ctx.fillStyle);
+    } else {
+      ctx.strokeStyle = done[i] ? '#ffd94d' : 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(x - 5, y, 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + 1, y); ctx.lineTo(x + 12, y);
+      ctx.moveTo(x + 8, y); ctx.lineTo(x + 8, y + 6);
+      ctx.moveTo(x + 12, y); ctx.lineTo(x + 12, y + 7);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawPill(x, y, text, color) {
+  ctx.font = '800 17px system-ui, sans-serif';
+  const w = ctx.measureText(text).width + 26;
+  ctx.fillStyle = 'rgba(24,52,84,0.55)';
+  roundedRect(x, y, w, 32, 16); ctx.fill();
+  ctx.fillStyle = color;
+  ctx.textAlign = 'left';
+  ctx.fillText(text, x + 13, y + 22);
+}
+
+const PLAY_AGAIN = { x: WORLD_W / 2 - 92, y: 432, w: 184, h: 54 };
+function drawWinCard() {
+  ctx.save();
+  ctx.textAlign = 'center';
+  // Small harbour sign, not a card: scene and celebrating Miso stay visible.
+  ctx.translate(WORLD_W / 2, 356);
+  ctx.rotate(-0.025);
+  ctx.fillStyle = 'rgba(255,248,232,0.9)';
+  roundedRect(-118, -58, 236, 116, 18); ctx.fill();
+  ctx.strokeStyle = '#b07a42';
+  ctx.lineWidth = 5;
+  roundedRect(-118, -58, 236, 116, 18); ctx.stroke();
+  ctx.strokeStyle = 'rgba(176,122,66,0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-108, -20); ctx.lineTo(108, -20); ctx.stroke();
+  ctx.fillStyle = '#40303a';
+  ctx.font = '900 33px system-ui, sans-serif';
+  ctx.fillText('YOINKED!', 0, -26);
+  const stars = game.yanks <= 7 ? 3 : game.yanks <= 11 ? 2 : 1;
+  for (let i = 0; i < 3; i++) {
+    const sx = -44 + i * 44, sy = 8;
+    ctx.fillStyle = i < stars ? '#f5b921' : 'rgba(120,100,110,0.3)';
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const a = -Math.PI / 2 + k * Math.PI / 5;
+      const r = k % 2 ? 8 : 17;
+      const px = sx + Math.cos(a) * r, py = sy + Math.sin(a) * r;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.font = '700 17px system-ui, sans-serif';
+  ctx.fillStyle = '#6b5566';
+  ctx.fillText(`${game.yanks} yanks \u00B7 \u2605 ${game.score}`, 0, 44);
+  ctx.restore();
+  ctx.save();
+  ctx.textAlign = 'center';
+  const pulse = 1 + Math.sin(game.time * 3.4) * 0.03;
+  ctx.translate(WORLD_W / 2, PLAY_AGAIN.y + PLAY_AGAIN.h / 2);
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = '#ff5d73';
+  roundedRect(-PLAY_AGAIN.w / 2, -PLAY_AGAIN.h / 2, PLAY_AGAIN.w, PLAY_AGAIN.h, 29); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 24px system-ui, sans-serif';
+  ctx.fillText('Play again', 0, 8);
+  ctx.restore();
+}
+
+function render() {
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  drawBackdrop();
+  ctx.save();
+  ctx.translate(view.offsetX, view.offsetY);
+  ctx.scale(view.scale, view.scale);
+  if (game.shake > 0.1) {
+    ctx.translate(rand(-game.shake, game.shake), rand(-game.shake, game.shake));
+  }
+  ctx.beginPath();
+  ctx.rect(0, 0, WORLD_W, WORLD_H);
+  ctx.clip();
+  drawCachedBackground();
+  drawClouds();
+  drawLaundry();
+  drawStringLights();
+  drawGulls();
+  drawWater();
+  drawDock();
+  drawStaticCrateStack();
+  drawLampPost();
+  drawBellPost();
+  drawSignPost();
+  // Key hides behind the crate until freed: draw it first in goal 3.
+  const sorted = [...game.props].sort((a, b) => (a.kind === 'key' ? -1 : 0) - (b.kind === 'key' ? -1 : 0));
+  for (const prop of sorted) {
+    if (prop.state === 'gone') continue;
+    if (prop.kind === 'donut') drawDonut(prop);
+    else if (prop.kind === 'crate') drawCrate(prop);
+    else if (prop.kind === 'barrel') drawBarrel(prop);
+    else if (prop.kind === 'key') drawKey(prop);
+  }
+  drawMisoTrail();
+  drawArm();
+  drawMiso();
+  drawHand();
+  drawFirstTouchHint();
+  drawParticles();
+  drawForeground();
+  drawPopups();
+  drawHUD();
+  ctx.restore();
+}
+
+// ---------- input ----------
+function toWorld(clientX, clientY) {
+  return {
+    x: (clientX - view.offsetX) / view.scale,
+    y: (clientY - view.offsetY) / view.scale,
+  };
+}
+function setPointerTarget(worldX, worldY) {
+  game.pointer.x = worldX;
+  game.pointer.y = worldY;
+  game.pointer.targetX = clamp(worldX, HAND_MIN_X, HAND_MAX_X);
+  game.pointer.targetY = clamp(worldY - HAND_OFFSET_Y, 92, WATER_Y - 8);
+}
+function pointerDownAt(worldX, worldY) {
+  audio.init();
+  if (game.won) {
+    const inButton = worldX >= PLAY_AGAIN.x && worldX <= PLAY_AGAIN.x + PLAY_AGAIN.w &&
+      worldY >= PLAY_AGAIN.y && worldY <= PLAY_AGAIN.y + PLAY_AGAIN.h;
+    if (inButton) { resetGame(); audio.pop(); }
+    return;
+  }
+  game.pointer.down = true;
+  setPointerTarget(worldX, worldY);
+  // Snap the hand toward the press so the first grab feels instant.
+  game.hand.vx += (game.pointer.targetX - game.hand.x) * 6;
+  game.hand.vy += (game.pointer.targetY - game.hand.y) * 6;
+}
+function pointerMoveAt(worldX, worldY) {
+  setPointerTarget(worldX, worldY);
+}
+function pointerUp() {
+  if (!game.pointer.down) return;
+  game.pointer.down = false;
+  releaseGrab(true);
+}
+
+canvas.addEventListener('pointerdown', event => {
+  canvas.setPointerCapture(event.pointerId);
+  const p = toWorld(event.clientX, event.clientY);
+  pointerDownAt(p.x, p.y);
+});
+canvas.addEventListener('pointermove', event => {
+  const p = toWorld(event.clientX, event.clientY);
+  pointerMoveAt(p.x, p.y);
+});
+canvas.addEventListener('pointerup', pointerUp);
+canvas.addEventListener('pointercancel', pointerUp);
+canvas.addEventListener('contextmenu', event => event.preventDefault());
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  audio.init();
+  resetGame();
+  audio.pop();
+});
+const muteBtn = document.getElementById('muteBtn');
+muteBtn.addEventListener('click', () => {
+  audio.init();
+  audio.muted = !audio.muted;
+  if (audio.muted) audio.stopSqueak();
+  muteBtn.querySelector('.waves').style.opacity = audio.muted ? '0.25' : '1';
+  muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute sound' : 'Mute sound');
+});
+
+// ---------- auto pilot (?auto=1 scripted demo / verification) ----------
+const auto = { step: 'donut', timer: 0, attempts: 0, waypoint: 0, done: false, log: [] };
+function autoNote(message) {
+  auto.log.push(`${game.time.toFixed(1)}s ${message}`);
+}
+function autoPress(handX, handY) {
+  pointerDownAt(handX, handY + HAND_OFFSET_Y);
+}
+function autoDrag(handX, handY) {
+  pointerMoveAt(handX, handY + HAND_OFFSET_Y);
+}
+function autoSetStep(step) {
+  auto.step = step; auto.timer = 0; auto.waypoint = 0;
+  autoNote(`step -> ${step}`);
+}
+function updateAuto(dt) {
+  if (!AUTO_MODE || auto.done) return;
+  auto.timer += dt;
+  const m = game.miso;
+
+  if (auto.step === 'donut') {
+    if (game.goal !== 1) { autoSetStep('lamp'); return; }
+    const donut = currentDonut();
+    if (!donut) return;
+    if (!game.grabbed) {
+      if (donut.state === 'flying' && auto.timer < 2.2) return;
+      if (!game.pointer.down) autoPress(donut.x, donut.y);
+      else autoDrag(donut.x, donut.y);
+      if (auto.timer > 2.5) { pointerUp(); auto.timer = 0; auto.attempts++; }
+    } else if (game.grabbed === donut) {
+      const away = unitVector(m.x, m.y, donut.homeX, donut.homeY);
+      autoDrag(m.x + away.x * 302, clamp(m.y + away.y * 302, 110, 564));
+      if ((game.tension > 0.55 && auto.timer > 0.55) || auto.timer > 1.6) {
+        pointerUp();
+        auto.timer = 0;
+        autoNote(`donut ${game.donutsEaten + 1} released`);
+      }
+    } else {
+      pointerUp(); auto.timer = 0;
+    }
+    if (game.donutsEaten >= 3) autoSetStep('lamp');
+  } else if (auto.step === 'lamp') {
+    if (game.bellRung || game.goal > 2) { autoSetStep('wrap'); return; }
+    if (game.goal !== 2 || game.transitionTimer > 0) return;
+    if (!game.grabbed) {
+      if (m.hidden || game.respawnTimer > 0) return;
+      if (!m.grounded && auto.timer < 3) return;
+      if (!game.pointer.down) autoPress(game.lamp.ringX, game.lamp.ringY);
+      else autoDrag(game.lamp.ringX, game.lamp.ringY);
+      if (auto.timer > 2.5) { pointerUp(); auto.timer = 0; auto.attempts++; }
+    } else if (game.grabbed.massClass === 'fixed') {
+      autoDrag(158, 520);
+      if ((game.tension > 0.68 && auto.timer > 0.6) || auto.timer > 1.8) {
+        pointerUp();
+        auto.timer = 0;
+        autoNote('lamp launch released');
+      }
+    } else {
+      pointerUp(); auto.timer = 0;
+    }
+  } else if (auto.step === 'wrap') {
+    if (game.goal !== 3 || game.transitionTimer > 0) return;
+    const crate = crateBody();
+    const key = keyBody();
+    if (key && key.grabbable && game.crateMoved >= KEY_UNBLOCK_SHIFT) {
+      autoSetStep('key');
+      return;
+    }
+    const waypoints = [
+      { x: 138, y: 476 }, { x: 152, y: 356 }, { x: 214, y: 378 },
+      { x: 274, y: 446 }, { x: crate.x, y: crate.y },
+    ];
+    if (!game.grabbed) {
+      if (crate.state === 'flying' && auto.timer < 2.5) return;
+      if (!game.pointer.down) {
+        autoPress(waypoints[0].x, waypoints[0].y);
+        auto.waypoint = 1;
+      } else if (auto.waypoint < waypoints.length) {
+        const wp = waypoints[auto.waypoint];
+        autoDrag(wp.x, wp.y);
+        if (dist(game.hand.x, game.hand.y, wp.x, wp.y) < 42) auto.waypoint++;
+      } else {
+        autoDrag(crate.x, crate.y);
+      }
+      if (auto.timer > 4) { pointerUp(); auto.timer = 0; auto.attempts++; }
+    } else if (game.grabbed === crate) {
+      if (auto.waypoint < 99) { auto.waypoint = 99; auto.timer = 0; }
+      autoDrag(88, 570);
+      if ((game.tension > 0.5 && auto.timer > 0.95) || auto.timer > 2.2) {
+        autoNote(`wrap release (wrapped=${game.wrapped}, tension=${game.tension.toFixed(2)})`);
+        pointerUp();
+        auto.timer = 0;
+        auto.attempts++;
+      }
+    } else {
+      pointerUp(); auto.timer = 0;
+    }
+  } else if (auto.step === 'key') {
+    const key = keyBody();
+    if (game.won) { auto.done = true; autoNote('won'); return; }
+    if (!key || key.state === 'gone') return;
+    if (!game.grabbed) {
+      if (key.state === 'flying' && auto.timer < 2.2) return;
+      if (!game.pointer.down) autoPress(key.x, key.y);
+      else autoDrag(key.x, key.y);
+      if (auto.timer > 2.5) { pointerUp(); auto.timer = 0; auto.attempts++; }
+    } else if (game.grabbed === key) {
+      autoDrag(96, 348);
+      if ((game.tension > 0.5 && auto.timer > 0.55) || auto.timer > 1.6) {
+        pointerUp();
+        auto.timer = 0;
+        autoNote('key released');
+      }
+    } else {
+      pointerUp(); auto.timer = 0;
+    }
+  }
+}
+
+// ---------- main loop ----------
+let lastTimestamp = performance.now();
+let accumulator = 0;
+function frame(timestamp) {
+  requestAnimationFrame(frame);
+  const frameDt = Math.min((timestamp - lastTimestamp) / 1000, MAX_FRAME_DT);
+  lastTimestamp = timestamp;
+  if (frameDt > 0) game.fps = lerp(game.fps, 1 / frameDt, 0.05);
+  updateAuto(frameDt);
+  accumulator += frameDt;
+  let steps = 0;
+  while (accumulator >= FIXED_DT && steps < 8) {
+    update(FIXED_DT);
+    accumulator -= FIXED_DT;
+    steps++;
+  }
+  if (steps === 8) accumulator = 0;
+  render();
+}
+
+resetGame();
+requestAnimationFrame(frame);
+
+// ---------- test hooks ----------
+window.__yoink = {
+  version: VERSION,
+  state() {
+    const crate = crateBody();
+    return {
+      goal: game.goal,
+      yanks: game.yanks,
+      score: game.score,
+      miso: { x: Math.round(game.miso.x), y: Math.round(game.miso.y) },
+      grabbed: game.grabbed ? game.grabbed.kind : null,
+      tension: Number(game.tension.toFixed(3)),
+      wrapped: game.wrapped,
+      wrapUsed: game.wrapUsed,
+      donutsEaten: game.donutsEaten,
+      bellRung: game.bellRung,
+      crateX: crate ? Math.round(crate.x) : null,
+      crateMoved: Math.round(game.crateMoved),
+      keyGot: game.keyGot,
+      won: game.won,
+      fps: Math.round(game.fps),
+      misoVy: Math.round(game.miso.vy),
+      grounded: game.miso.grounded,
+      hasGrabbed: game.hasGrabbed,
+      bellSwing: Number((game.bell ? game.bell.swing : 0).toFixed(2)),
+      hand: { x: Math.round(game.hand.x), y: Math.round(game.hand.y) },
+      keyX: keyBody() ? Math.round(keyBody().x) : null,
+      popupCount: game.popups.length,
+      highlight: game.highlight ? game.highlight.kind : null,
+      autoStep: AUTO_MODE ? auto.step : null,
+      autoDone: auto.done,
+      autoLog: [...auto.log],
+    };
+  },
+};
+</script>
+</body>
+</html>

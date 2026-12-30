@@ -1,0 +1,116 @@
+{
+  "base": "http://127.0.0.1:46493/games/yoink/index.html",
+  "assertions": {
+    "donutsEatenIs3": true,
+    "bellRung": true,
+    "crateMovedPastThreshold": true,
+    "wrapWasUsed": true,
+    "keyGot": true,
+    "won": true,
+    "zeroConsoleErrors": true,
+    "directPullGrabbedCrate": true,
+    "directPullInsufficient": true,
+    "directPullDragsMiso": true
+  },
+  "states": {
+    "final": {
+      "goal": 4,
+      "yanks": 6,
+      "score": 1250,
+      "miso": {
+        "x": 59,
+        "y": 618
+      },
+      "grabbed": null,
+      "tension": 0,
+      "wrapped": false,
+      "wrapUsed": true,
+      "donutsEaten": 3,
+      "bellRung": true,
+      "crateX": 175,
+      "crateMoved": 147,
+      "keyGot": true,
+      "won": true,
+      "fps": 43,
+      "autoStep": "key",
+      "autoDone": true,
+      "autoLog": [
+        "0.5s donut 1 released",
+        "1.2s donut 2 released",
+        "1.7s donut 3 released",
+        "3.2s step -> lamp",
+        "3.7s lamp launch released",
+        "4.4s step -> wrap",
+        "7.0s wrap release (wrapped=true, tension=0.69)",
+        "7.2s step -> key",
+        "7.7s key released",
+        "8.7s won"
+      ]
+    },
+    "directPullMid": {
+      "goal": 3,
+      "yanks": 0,
+      "score": 0,
+      "miso": {
+        "x": 103,
+        "y": 618
+      },
+      "grabbed": "crate",
+      "tension": 0.818,
+      "wrapped": false,
+      "wrapUsed": false,
+      "donutsEaten": 0,
+      "bellRung": false,
+      "crateX": 310,
+      "crateMoved": 12,
+      "keyGot": false,
+      "won": false,
+      "fps": 42,
+      "autoStep": null,
+      "autoDone": false,
+      "autoLog": []
+    },
+    "directPullAfter": {
+      "goal": 3,
+      "yanks": 1,
+      "score": 70,
+      "miso": {
+        "x": 203,
+        "y": 618
+      },
+      "grabbed": null,
+      "tension": 0,
+      "wrapped": false,
+      "wrapUsed": false,
+      "donutsEaten": 0,
+      "bellRung": false,
+      "crateX": 317,
+      "crateMoved": 20,
+      "keyGot": false,
+      "won": false,
+      "fps": 45,
+      "autoStep": null,
+      "autoDone": false,
+      "autoLog": []
+    }
+  },
+  "consoleErrors": [],
+  "shots": [
+    "01-mobile-initial-goal1.png",
+    "02-mobile-goal2-lamp.png",
+    "03-mobile-goal3-wrap-setup.png",
+    "04-desktop-initial.png",
+    "05-auto-mid-stretch.png",
+    "06-auto-after-donut.png",
+    "07-auto-goal2.png",
+    "08-auto-lamp-stretch.png",
+    "09-auto-goal3.png",
+    "10-auto-wrap-active.png",
+    "11-auto-crate-moved-key-free.png",
+    "12-auto-win.png",
+    "13-direct-pull-no-wrap.png"
+  ],
+  "maxTensionSeen": 0.932,
+  "wrapSeen": true,
+  "pass": true
+}
