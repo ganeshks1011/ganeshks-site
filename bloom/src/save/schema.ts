@@ -4,7 +4,7 @@
 // Old saves are a compatibility contract: fields are never renamed
 // or removed without a migration step below.
 import { CROPS } from "../plants/index";
-import { FRONTIER, freshState, sanitizeGardenName } from "../state/land";
+import { FRONTIER, freshState, sanitizeGardenName } from "../state/index";
 import type { Cell, CellType, SaveState, Stage } from "../types";
 import { digDecorDef } from "../systems/index";
 import type { DigSpot, MysteryPacket } from "../systems/index";

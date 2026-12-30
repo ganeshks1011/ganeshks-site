@@ -15,7 +15,7 @@
 // persists and reads back fully valid. If persisting gardens ever
 // fails, the mirror is written as the fallback copy and the error
 // surfaces.
-import { freshState } from "../state/land";
+import { freshState } from "../state/index";
 import type { SaveState } from "../types";
 import {
   SAVE_SCHEMA_VERSION, SaveError, cloneSaveState, migrateSaveState,

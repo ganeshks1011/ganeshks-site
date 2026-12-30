@@ -5,7 +5,7 @@
 import type { BloomContext, BloomModule } from "../app/index";
 import { CROPS, displayName } from "../plants/index";
 import { escapeHTML } from "../core/format";
-import { MAX_GARDEN_NAME } from "../state/land";
+import { MAX_GARDEN_NAME } from "../state/index";
 import { textToB64Url } from "./codec";
 import { trackSafely } from "../analytics/index";
 import type { GardenEntry } from "./repository";

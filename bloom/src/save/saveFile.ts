@@ -3,7 +3,7 @@
 // GardenRepository (store.ts). Errors are explicit and shown.
 import type { BloomContext, BloomModule, ParsedSave } from "../app/index";
 import { escapeHTML } from "../core/format";
-import { sanitizeGardenName } from "../state/land";
+import { sanitizeGardenName } from "../state/index";
 import { decodeBackupHash } from "./codec";
 import { SAVE_SCHEMA_VERSION, validateSaveState } from "./schema";
 import { trackSafely } from "../analytics/index";

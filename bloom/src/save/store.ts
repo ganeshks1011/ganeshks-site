@@ -4,7 +4,7 @@
 // proto flag and garden identity stay consistent. Save failures are
 // explicit: logged, toasted once, never silently swallowed.
 import type { BloomContext, BloomModule } from "../app/index";
-import { MAX_GARDEN_NAME, sanitizeGardenName, freshState } from "../state/land";
+import { MAX_GARDEN_NAME, sanitizeGardenName, freshState } from "../state/index";
 import { trackSafely } from "../analytics/index";
 import type { SaveState } from "../types";
 import {

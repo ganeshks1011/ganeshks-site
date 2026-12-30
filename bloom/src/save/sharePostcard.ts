@@ -9,7 +9,7 @@ import { gridPoint, cellPoly, cellCentre } from "../index";
 import { frameOf } from "../assets";
 import { CROPS } from "../plants/index";
 import { seeded } from "../core/format";
-import { cellType } from "../state/land";
+import { cellType } from "../state/index";
 import { ANIMALS } from "../characters/catalog";
 import { encodeVisitSnapshot, encodeBackupHash, type VisitCell } from "./codec";
 import { trackSafely } from "../analytics/index";
