@@ -14,13 +14,14 @@ describe("v23 council + Ganesh steers, v26 pace", () => {
     expect(meanGap).toBeLessThan(1.35);
     expect(10 / meanGap).toBeGreaterThan(8);
     const l100 = difficultyAt(100);
-    expect(l100.segmentMinTiles).toBeLessThan(2.2);
+    // vs2 softened ramp: longer L100 segments than v26.
+    expect(l100.segmentMinTiles).toBeCloseTo(2.45);
   });
   test("L1 wider, grace generous then tapers", () => {
-    expect(difficultyAt(1).widthTiles).toBeCloseTo(1.45);
-    expect(edgeGraceForLevel(1)).toBeCloseTo(0.12);
-    expect(edgeGraceForLevel(20)).toBeCloseTo(0.07);
-    expect(edgeGraceForLevel(100)).toBeCloseTo(0.07);
+    expect(difficultyAt(1).widthTiles).toBeCloseTo(1.55);
+    expect(edgeGraceForLevel(1)).toBeCloseTo(0.23);
+    expect(edgeGraceForLevel(20)).toBeCloseTo(0.17);
+    expect(edgeGraceForLevel(100)).toBeCloseTo(0.17);
   });
   test("distance theme blue at 50m, cycles", () => {
     expect(distanceThemeIndex(0)).toBe(0);
@@ -44,10 +45,34 @@ describe("v23 council + Ganesh steers, v26 pace", () => {
     expect(milestones).toEqual([50]);
   });
   test("skid only edge tier at speed", () => {
-    expect(isSkidTurn(4.2, "edge")).toBe(true);
-    expect(isSkidTurn(4.2, "clean")).toBe(false);
-    expect(isSkidTurn(4.2, "perfect")).toBe(false);
+    expect(isSkidTurn(3.8, "edge")).toBe(true);
+    expect(isSkidTurn(3.8, "clean")).toBe(false);
+    expect(isSkidTurn(3.8, "perfect")).toBe(false);
     expect(isSkidTurn(3.2, "edge")).toBe(false);
+  });
+
+  test("vs2 restart guard is the house ~700ms", async () => {
+    const { RESTART_GUARD_MS } = await import(
+      "../src/config/tuning");
+    expect(RESTART_GUARD_MS).toBe(700);
+  });
+
+  test("complete result distance is the ridge, never 0m", () => {
+    const game = new GameController();
+    game.loadRun({
+      mode: "levels", level: 1, seed: "level-1",
+      beatScore: null, fallTurn: null,
+    });
+    game.start();
+    game.devForceFinish();
+    for (let i = 0; i < 120
+      && game.snapshot().phase === "playing"; i += 1) {
+      game.update(1 / 60);
+    }
+    const snapshot = game.snapshot();
+    expect(snapshot.phase).toBe("complete");
+    expect(snapshot.distanceMetres).toBeGreaterThan(50);
+    expect(snapshot.result?.distanceMetres).toBeGreaterThan(50);
   });
   test("score economy: time points quantified", () => {
     // Ganesh rule kept: 1s = 1pt. A tempo-slow segment earns

@@ -57,6 +57,7 @@ interface Floater {
   text: string;
   life: number;
   color: string;
+  scale: number;
 }
 
 interface Ring {
@@ -265,8 +266,11 @@ export class CanvasRenderer {
     }
   }
 
-  floatText(at: Vec, text: string, color: string): void {
-    this.floaters.push({ at: { ...at }, text, life: 0, color });
+  floatText(at: Vec, text: string, color: string,
+    scale = 1): void {
+    this.floaters = this.floaters.filter(
+      (floater) => floater.text !== text);
+    this.floaters.push({ at: { ...at }, text, life: 0, color, scale });
   }
 
   // Turn feedback at the rider: subtle ring, dust, banking lag
@@ -562,7 +566,7 @@ export class CanvasRenderer {
     // Pose selection with a short crossfade, never a pop.
     const wanted: RiderPose = snapshot.phase === "gameover"
       || snapshot.phase === "falling"
-      ? (this.riderState === "sad" ? "sad" : "ride")
+      ? "sad"
       : this.riderState === "celebrate"
         || this.ambientSeconds < this.starPoseUntil
         ? "celebrate"
@@ -700,7 +704,7 @@ export class CanvasRenderer {
         ctx.fill();
       }
       this.drawModifierMarks(ctx, snapshot, segment);
-      this.drawStars(ctx, segment);
+      this.drawStars(ctx, snapshot, segment);
     }
     // One continuous union-boundary stroke after all tops:
     // per-segment rails left gaps at outer corners and seams
@@ -1092,8 +1096,16 @@ export class CanvasRenderer {
 
   private drawStars(
     ctx: CanvasRenderingContext2D,
+    snapshot: GameSnapshot,
     segment: Segment,
   ): void {
+    // vs2: gems only on the next few corners, shrinking with
+    // distance, so distant zigzags do not pile gold diamonds
+    // on the judged corners (reviewer P1).
+    const ahead = segment.index - snapshot.segmentIndex;
+    if (ahead > 4) return;
+    const gemScale = ahead <= 1 ? 1 : ahead === 2 ? 0.8
+      : ahead === 3 ? 0.6 : 0.45;
     for (const star of segment.sparks) {
       if (star.taken) continue;
       const bob = this.reducedMotion
@@ -1108,7 +1120,8 @@ export class CanvasRenderer {
         this.scale * 0.04, 0, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(20,14,8,0.28)";
       ctx.fill();
-      const radius = this.scale * (star.corner ? 0.21 : 0.16);
+      const radius = this.scale * (star.corner ? 0.21 : 0.16)
+        * gemScale;
       ctx.save();
       ctx.translate(p.x, p.y - lift + bob);
       ctx.shadowColor = "rgba(242,193,78,0.85)";
@@ -1494,9 +1507,10 @@ export class CanvasRenderer {
         };
       }
       if (this.fallBody) {
+        // vs2: integrate only during the falling phase.
+        // fallSeconds freezes in gameover, so the old
+        // "< 0.9" test kept the hero flying off screen.
         if (dt > 0 && snapshot.phase === "falling") {
-          this.fallBody.step(dt);
-        } else if (dt > 0 && snapshot.fallSeconds < 0.9) {
           this.fallBody.step(dt);
         }
         centreX = this.fallBody.x;
@@ -1504,7 +1518,7 @@ export class CanvasRenderer {
         fallAngle = clamp(this.fallBody.angle, -0.9, 0.9);
       } else if (this.fallFallback) {
         const body = this.fallFallback;
-        if (dt > 0 && snapshot.fallSeconds < 0.9) {
+        if (dt > 0 && snapshot.phase === "falling") {
           body.vy += 1500 * dt;
           body.x += body.vx * dt;
           body.y += body.vy * dt;
@@ -1516,8 +1530,11 @@ export class CanvasRenderer {
       }
       // Settle: after the drop the sad rider rests in the void
       // below the edge instead of falling forever.
-      const maxDrop = spriteWidth * 1.4;
+      const maxDrop = spriteWidth * 1.1;
       if (centreY > exit.y + maxDrop) centreY = exit.y + maxDrop;
+      const maxDrift = spriteWidth * 0.9;
+      centreX = clamp(
+        centreX, exit.x - maxDrift, exit.x + maxDrift);
       fallAlpha = snapshot.phase === "gameover" ? 0.96 : 1;
     } else {
       this.fallStarted = false;
@@ -1629,12 +1646,13 @@ export class CanvasRenderer {
 
   private drawFloaters(ctx: CanvasRenderingContext2D, dt: number): void {
     ctx.textAlign = "center";
-    ctx.font = "800 16px system-ui, sans-serif";
     this.floaters = this.floaters.filter((floater) => {
       floater.life += dt;
-      if (floater.life > 0.85) return false;
+      if (floater.life > 0.95) return false;
       const p = this.project(floater.at);
-      ctx.globalAlpha = 1 - floater.life / 0.85;
+      ctx.font = `800 ${Math.round(17 * floater.scale)}px `
+        + "system-ui, sans-serif";
+      ctx.globalAlpha = Math.min(1, 1.6 - floater.life / 0.95);
       ctx.fillStyle = floater.color;
       ctx.fillText(
         floater.text, p.x, p.y - this.scale * 0.55 - floater.life * 38);

@@ -162,18 +162,21 @@ describe("coyote window", () => {
     game.start();
     game.update(1 / 60);
     game.devPlaceAtCorner(offset);
-    game.update(1 / 60);
+    // One 240Hz step: a 60Hz step at vs2 grace would carry
+    // the rescue case past grace + 0.04 before the tap.
+    game.update(1 / 240);
     return game;
   }
 
   test("support lost starts the coyote tip, not instant death", () => {
-    const game = gamePastCorner(0.85);
+    const game = gamePastCorner(1.05);
+    game.update(1 / 240);
     expect(game.snapshot().phase).toBe("playing");
     expect(game.snapshot().coyoteProgress).toBeGreaterThan(0);
   });
 
   test("rescue tap inside grace plus 0.04 survives as Edge", () => {
-    const game = gamePastCorner(0.82);
+    const game = gamePastCorner(1.02);
     game.tap();
     const snapshot = game.snapshot();
     expect(snapshot.phase).toBe("playing");
@@ -182,13 +185,13 @@ describe("coyote window", () => {
   });
 
   test("rescue tap too far past the edge still falls", () => {
-    const game = gamePastCorner(0.98);
+    const game = gamePastCorner(1.2);
     game.tap();
     expect(game.snapshot().phase).toBe("falling");
   });
 
   test("no tap within the window falls", () => {
-    const game = gamePastCorner(0.85);
+    const game = gamePastCorner(1.05);
     for (let i = 0; i < 12; i += 1) game.update(1 / 60);
     expect(game.snapshot().phase).toBe("falling");
   });

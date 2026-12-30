@@ -58,9 +58,12 @@ export class Renderer {
     this.three?.burst(at, color, count);
   }
 
-  floatText(at: Vec, text: string, color: string): void {
-    if (!this.threeActive) this.canvasRenderer.floatText(at, text, color);
-    this.three?.floatText(at, text, color);
+  floatText(at: Vec, text: string, color: string,
+    scale = 1): void {
+    if (!this.threeActive) {
+      this.canvasRenderer.floatText(at, text, color, scale);
+    }
+    this.three?.floatText(at, text, color, scale);
   }
 
   onTurn(tier: TurnTier, at: Vec, headingAfter: Heading,
@@ -99,6 +102,22 @@ export class Renderer {
 
   setPerfTier(tier: QualityTierId): void {
     this.three?.setPerfTier(tier);
+  }
+
+  freezeTurnArc(t01: number): void {
+    this.three?.freezeTurnArc(t01);
+  }
+
+  resumeTurnArc(): void {
+    this.three?.resumeTurnArc();
+  }
+
+  debugTurn(): {
+    turnT: number; turnPose: string; turnOpacity: number;
+    riderXPct: number; riderYPct: number;
+  } | null {
+    return this.threeActive && this.three
+      ? this.three.debugTurn() : null;
   }
 
   debugPose(): { pose: string; texturePose: string | null } {

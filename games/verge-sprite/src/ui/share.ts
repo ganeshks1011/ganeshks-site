@@ -46,9 +46,9 @@ export function shareText(request: RunRequest, result: RunResult): string {
 // Council virality P0: a score with no image does not travel.
 // Render a 1200x630 card from the run and share it as a file
 // where the platform supports it; text stays the fallback.
-async function shareCard(
+export function shareCardDataUrl(
   request: RunRequest, result: RunResult,
-): Promise<File | null> {
+): string | null {
   try {
     const canvas = document.createElement("canvas");
     canvas.width = 1200;
@@ -96,9 +96,19 @@ async function shareCard(
     ctx.fillText(
       `pts · ${label} · ${metres}m · ${result.stars} stars`,
       58, 578);
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/png"));
-    if (!blob) return null;
+    return canvas.toDataURL("image/png");
+  } catch {
+    return null;
+  }
+}
+
+async function shareCard(
+  request: RunRequest, result: RunResult,
+): Promise<File | null> {
+  const dataUrl = shareCardDataUrl(request, result);
+  if (!dataUrl) return null;
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
     return new File([blob], "verge-sprite-run.png",
       { type: "image/png" });
   } catch {

@@ -40,7 +40,7 @@ function check(name, pass, detail = "") {
   });
 
   await page.goto(`${base}/games/verge-sprite/?dev=1`);
-  await page.waitForFunction(() => window.__vergeSprite, { timeout: 30000 });
+  await page.waitForFunction(() => window.__vergeSprite, null, { timeout: 90000 });
   let snap = await page.evaluate(() => window.__vergeSprite.snapshot());
   check("build tag present",
     /^vs\d{8}-\d+$/.test(await page.evaluate(() => window.__vergeSpriteBuild)));
@@ -133,13 +133,31 @@ function check(name, pass, detail = "") {
 
   // Death, game over card, restart after the guard.
   await page.evaluate(() => window.__vergeSprite.forceFall());
-  await page.waitForFunction(
-    () => window.__vergeSprite.snapshot().phase === "gameover",
-    { timeout: 5000 });
+  // Guard click inside the same poll that first sees
+  // gameover: any Playwright roundtrip can outlast 700ms
+  // of wall clock on a slow headless frame.
+  await page.waitForFunction(() => {
+    if (window.__vergeSprite.snapshot().phase !== "gameover") {
+      return false;
+    }
+    document.getElementById("restartButton").click();
+    return true;
+  }, null, { timeout: 5000 });
   check("fall shows game over card",
     await page.locator("#gameOverPanel").isVisible());
   check("short run hides run trace",
     !(await page.locator("#runTrace").isVisible()));
+  check("pause button hidden on game over (one icon state)",
+    !(await page.locator("#pauseButton").isVisible()));
+  check("sad pose shown on game over",
+    (await page.evaluate(() => window.__vergeSprite.snapshot()))
+      .riderPose === "sad");
+  // vs2 house guard: death tap on Ride again inside ~700ms
+  // of the card rising must not restart; after it, fast.
+  await page.waitForTimeout(150);
+  check("restart guard blocks death tap on Ride again",
+    (await page.evaluate(() => window.__vergeSprite.snapshot()))
+      .phase === "gameover");
   await page.waitForTimeout(800);
   await page.tap("#restartButton", { force: true });
   await page.waitForFunction(
@@ -175,11 +193,25 @@ function check(name, pass, detail = "") {
     snap.unlockedLevel === 2, JSON.stringify(snap));
   check("complete card visible",
     await page.locator("#completePanel").isVisible());
+  check("complete distance is not 0m",
+    snap.distanceMetres > 50, JSON.stringify(snap.distanceMetres));
+  check("celebrate pose shown on complete",
+    snap.riderPose === "celebrate", JSON.stringify(snap));
+  check("score pill hidden on complete (no duplicate Best)",
+    !(await page.locator("#scoreWrap").isVisible()));
+  const share = await page.evaluate(
+    () => window.__vergeSprite.sharePreview());
+  check("share text and challenge url point at verge-sprite",
+    !!share && share.url.startsWith(
+      "https://ganeshks.com/games/verge-sprite/?")
+      && share.text.includes(share.url)
+      && !!share.cardDataUrl,
+    JSON.stringify(share && { text: share.text, url: share.url }));
   check("complete dots filled to current level",
     await page.evaluate(() =>
       document.querySelectorAll("#levelDots .dot.is-filled").length === 1));
   await page.reload();
-  await page.waitForFunction(() => window.__vergeSprite, { timeout: 30000 });
+  await page.waitForFunction(() => window.__vergeSprite, null, { timeout: 90000 });
   snap = await page.evaluate(() => window.__vergeSprite.snapshot());
   check("unlock and best persist after reload",
     snap.unlockedLevel === 2 && snap.best > 0, JSON.stringify(snap));
@@ -188,7 +220,7 @@ function check(name, pass, detail = "") {
   // Challenge link loads the identical seed, beat target and flag.
   await page.goto(
     `${base}/games/verge-sprite/?dev=1&l=37&s=TESTSEED&beat=412&d=23`);
-  await page.waitForFunction(() => window.__vergeSprite, { timeout: 30000 });
+  await page.waitForFunction(() => window.__vergeSprite, null, { timeout: 90000 });
   snap = await page.evaluate(() => window.__vergeSprite.snapshot());
   check("challenge link loads seed, level, beat and fall flag",
     snap.seed === "TESTSEED" && snap.level === 37
@@ -201,7 +233,7 @@ function check(name, pass, detail = "") {
 
   // Daily mode from the ready screen.
   await page.goto(`${base}/games/verge-sprite/?dev=1`);
-  await page.waitForFunction(() => window.__vergeSprite, { timeout: 30000 });
+  await page.waitForFunction(() => window.__vergeSprite, null, { timeout: 90000 });
   await page.tap('[data-mode="daily"]', { force: true });
   snap = await page.evaluate(() => window.__vergeSprite.snapshot());
   check("daily mode loads a date seed",
@@ -210,7 +242,7 @@ function check(name, pass, detail = "") {
 
   // Mascot thresholds via score injection (endless 100/200).
   await page.goto(`${base}/games/verge-sprite/?dev=1`);
-  await page.waitForFunction(() => window.__vergeSprite, { timeout: 30000 });
+  await page.waitForFunction(() => window.__vergeSprite, null, { timeout: 90000 });
   await page.tap('[data-mode="endless"]', { force: true });
   await page.tap("#stage", { position: { x: 195, y: 300 } });
   await page.evaluate(() => window.__vergeSprite.addScore(100));
@@ -236,10 +268,10 @@ function check(name, pass, detail = "") {
   perfPage.on("pageerror", (e) => errs.push(e.message));
   await perfPage.goto(`${base}/games/verge-sprite/?dev=1&perf=1`);
   await perfPage.waitForFunction(() => window.__vergeSprite,
-    { timeout: 30000 });
+    null, { timeout: 90000 });
   await perfPage.waitForFunction(
     () => document.body.dataset.renderer3d === "ready",
-    null, { timeout: 30000 });
+    null, { timeout: 90000 });
   // In-page dispatch: dsf3 SwiftShader frame time makes
   // Playwright's tap stability wait time out (known flake,
   // round-01 run 1); tap semantics are covered above.
@@ -250,7 +282,7 @@ function check(name, pass, detail = "") {
   });
   await perfPage.waitForFunction(
     () => window.__vergeSprite.snapshot().phase === "playing",
-    null, { timeout: 30000 });
+    null, { timeout: 90000 });
   await perfPage.waitForTimeout(1200);
   const initialPerf = await perfPage.evaluate(
     () => window.__vergeSprite.perf());
@@ -294,7 +326,7 @@ function check(name, pass, detail = "") {
   await autoPage.bringToFront();
   await autoPage.goto(`${base}/games/verge-sprite/?dev=1&auto=1&s=auto-1`);
   await autoPage.waitForFunction(() => window.__vergeSprite,
-    { timeout: 30000 });
+    null, { timeout: 90000 });
   await autoPage.waitForFunction(
     () => window.__vergeSprite.snapshot().turns >= 2,
     null, { timeout: 90000 });
@@ -320,11 +352,11 @@ function check(name, pass, detail = "") {
   await autoPage.evaluate(() => window.__vergeSprite.forceFall());
   await autoPage.waitForFunction(
     () => window.__vergeSprite.snapshot().phase === "gameover",
-    null, { timeout: 30000 });
+    null, { timeout: 90000 });
   await autoPage.waitForFunction(
     () => window.__vergeSprite.snapshot().phase === "playing"
       && window.__vergeSprite.snapshot().turns === 0,
-    null, { timeout: 30000 });
+    null, { timeout: 90000 });
   await autoPage.waitForTimeout(600);
   snap = await autoPage.evaluate(() => window.__vergeSprite.snapshot());
   check("autoplay ride again restarts heading u, ride pose",
@@ -342,7 +374,7 @@ function check(name, pass, detail = "") {
   deskPage.on("pageerror", (e) => errs.push(e.message));
   await deskPage.goto(`${base}/games/verge-sprite/?dev=1&auto=1&s=auto-1`);
   await deskPage.waitForFunction(() => window.__vergeSprite,
-    { timeout: 30000 });
+    null, { timeout: 90000 });
   await deskPage.waitForFunction(
     () => window.__vergeSprite.snapshot().turns >= 1,
     null, { timeout: 90000 });
@@ -358,9 +390,9 @@ function check(name, pass, detail = "") {
     Math.abs(desk.appWidth - 675) < 2
       && Math.abs(desk.appLeft - (1440 - 675) / 2) < 2,
     JSON.stringify(desk));
-  check("desktop hero anchor visible",
+  check("desktop hero anchor y ~64 like mobile",
     desk.cam && Math.abs(desk.cam.heroXPct - 50) < 1
-      && desk.cam.heroYPct > 50 && desk.cam.heroYPct < 80,
+      && Math.abs(desk.cam.heroYPct - 64) < 1.5,
     JSON.stringify(desk.cam));
   await deskCtx.close();
 

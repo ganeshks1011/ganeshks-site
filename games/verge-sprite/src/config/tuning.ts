@@ -1,7 +1,7 @@
 // All balance numbers live here. Tuning changes happen in this
 // file only; systems read these constants and stay pure.
 
-export const BUILD_TAG = "vs20261229-1";
+export const BUILD_TAG = "vs20261229-2";
 export const GAME_NAME = "VERGE Sprite";
 export const CANONICAL_URL = "https://ganeshks.com/games/verge-sprite/";
 
@@ -17,10 +17,12 @@ export const OPENING_RAMP: readonly number[] = [
 ];
 export const START_PAD_TILES = 2;
 export const BALL_RADIUS_TILES = 0.17;
-export const EDGE_GRACE_TILES = 0.07;
-// Council fairness: generous grace while learning (levels 1-10),
-// tapering to the standard grace by level 20.
-export const EDGE_GRACE_EARLY_TILES = 0.12;
+export const EDGE_GRACE_TILES = 0.17;
+// vs2: grace is the late-tap margin at a corner notch (an
+// early lane makes the next late tap fall), so round-02
+// raised it 0.07 -> 0.17 (early 0.12 -> 0.23) as part of
+// the difficulty-wall fix; see DIFFICULTY_BANDS below.
+export const EDGE_GRACE_EARLY_TILES = 0.23;
 export const EDGE_GRACE_TAPER_END_LEVEL = 20;
 // Input feel (v2 physics council): shorter lockout, a tap buffer
 // for taps that land just inside the lockout, and a coyote window
@@ -29,7 +31,7 @@ export const TAP_LOCKOUT_MS = 45;
 export const TAP_BUFFER_MIN_MS = 20;
 export const COYOTE_SECONDS = 0.052;
 export const COYOTE_SUPPORT_GRACE_TILES = EDGE_GRACE_TILES + 0.04;
-export const RESTART_GUARD_MS = 250;
+export const RESTART_GUARD_MS = 700;
 export const TURN_LEAN_MS = 70;
 
 // Turn quality windows. Tiers are internal only in v2 (ring size,
@@ -58,7 +60,7 @@ export const SPEED_FEEL = {
 } as const;
 
 export const MODIFIER = {
-  narrowWidthTiles: 0.65,
+  narrowWidthTiles: 0.8,
   slickDriftTiles: 0.22,
   slickDriftTauSeconds: 0.09,
   tempoFastFactor: 1.25,
@@ -90,22 +92,25 @@ export interface DifficultyBand {
   segmentMaxTiles: number;
 }
 
-// v26 (Ganesh 2026-12-29: cluttered, palette clash, low
-// framerate, "in zig zag it is fast and user changes the ball
-// direction multiple times. It is not engaging"): pace reverses
-// the v23 long roads. Mean segment / speed is the turn cadence:
-// L1 3.8/3.1 = 1.23s (8.1 turns/10s, was 3.8s / 2.6), L100
-// 2.4/4.4 = 0.55s (18.3/10s). Shortest L100 gap
-// 2.0/4.4 = 455ms, above the 370ms fairness floor. Width and
-// early grace widened after bot regression showed frequent
-// bends alone pushed L1 casual death to 76%.
+// vs2 (goal loop round 02, reviewer P0 difficulty wall):
+// round-01 bot death at sigma70 was L10 87%, L50/L100 100%
+// (median L100 survival 5.4s). Config-only softening:
+// speed down (L1 3.1 -> 3.0, L100 4.4 -> 3.9), width up
+// (1.45 -> 1.55, 0.98 -> 1.16), segments longer (mean turn
+// gap L1 1.23s, L100 0.55s -> 0.72s; shortest L100 gap
+// 455ms -> 628ms, above the 370ms floor), edge grace up
+// (above) and narrow-spine width 0.65 -> 0.8. Challenge
+// stays monotonic: speed/cadence rise, width narrows.
+// Bot sigma70 after: L10 35.7%, L50 86.3%, L100 98.3%,
+// median L100 survival 16.0s; sigma40 L100 still 40%.
+// Full table in loop round-02 PROOF.md.
 export const DIFFICULTY_BANDS: readonly DifficultyBand[] = [
-  { level: 1, speedTilesPerSecond: 3.1, widthTiles: 1.45, segmentMinTiles: 3.0, segmentMaxTiles: 4.6 },
-  { level: 10, speedTilesPerSecond: 3.35, widthTiles: 1.32, segmentMinTiles: 2.7, segmentMaxTiles: 4.0 },
-  { level: 25, speedTilesPerSecond: 3.6, widthTiles: 1.20, segmentMinTiles: 2.45, segmentMaxTiles: 3.6 },
-  { level: 50, speedTilesPerSecond: 3.9, widthTiles: 1.10, segmentMinTiles: 2.25, segmentMaxTiles: 3.25 },
-  { level: 75, speedTilesPerSecond: 4.15, widthTiles: 1.02, segmentMinTiles: 2.1, segmentMaxTiles: 3.0 },
-  { level: 100, speedTilesPerSecond: 4.4, widthTiles: 0.98, segmentMinTiles: 2.0, segmentMaxTiles: 2.8 },
+  { level: 1, speedTilesPerSecond: 3.0, widthTiles: 1.55, segmentMinTiles: 3.0, segmentMaxTiles: 4.4 },
+  { level: 10, speedTilesPerSecond: 3.2, widthTiles: 1.45, segmentMinTiles: 2.85, segmentMaxTiles: 4.05 },
+  { level: 25, speedTilesPerSecond: 3.4, widthTiles: 1.35, segmentMinTiles: 2.7, segmentMaxTiles: 3.8 },
+  { level: 50, speedTilesPerSecond: 3.55, widthTiles: 1.28, segmentMinTiles: 2.6, segmentMaxTiles: 3.55 },
+  { level: 75, speedTilesPerSecond: 3.72, widthTiles: 1.24, segmentMinTiles: 2.5, segmentMaxTiles: 3.4 },
+  { level: 100, speedTilesPerSecond: 3.9, widthTiles: 1.16, segmentMinTiles: 2.45, segmentMaxTiles: 3.15 },
 ];
 
 export const TURNS_AT_LEVEL_1 = 24;

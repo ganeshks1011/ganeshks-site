@@ -4,6 +4,7 @@ import {
   GRAZE_EDGE_TILES,
   METRES_PER_TILE,
   MODIFIER,
+  START_PAD_TILES,
 } from "../config";
 import type {
   Heading,
@@ -104,7 +105,9 @@ export interface GameSnapshot {
 }
 
 const SUBSTEP_TILES = 0.02;
-const FALL_SECONDS = 0.45;
+// vs2: 0.65s so the sad pose is seen settling beside the
+// edge before the game-over card rises (reviewer P0).
+const FALL_SECONDS = 0.65;
 const GRAZE_EVENT_INTERVAL_SECONDS = 0.18;
 const TRACE_SPACING_TILES = 0.45;
 const TRACE_MAX_POINTS = 900;
@@ -342,11 +345,13 @@ export class GameController {
   update(dtSeconds: number): void {
     if (this.phase === "falling") {
       this.fallSeconds += dtSeconds;
-      // Horizontal velocity is retained while tipping and falling;
-      // the renderer adds gravity on screen.
+      // Horizontal velocity decays fast while tipping: the
+      // hero settles beside the exit edge instead of sailing
+      // off screen (vs2 reviewer P0); renderer adds gravity.
       const dir = headingVector(this.heading);
       this.ball.u += dir.u * this.fallSpeed * dtSeconds;
       this.ball.v += dir.v * this.fallSpeed * dtSeconds;
+      this.fallSpeed *= Math.exp(-dtSeconds / 0.16);
       this.fallProgress = Math.min(1, this.fallSeconds / FALL_SECONDS);
       if (this.fallSeconds >= FALL_SECONDS) this.phase = "gameover";
       return;
@@ -640,6 +645,17 @@ export class GameController {
   devForceFinish(): void {
     if (this.request.mode !== "levels") return;
     const last = this.track.segments[this.track.finishSegmentIndex]!;
+    // Teleporting must not report a 0m complete card (vs2
+    // reviewer P1): credit the full ridge distance, turns
+    // and a plausible elapsed time for the skipped ride.
+    const ridgeTiles = this.track.segments
+      .slice(0, this.track.finishSegmentIndex)
+      .reduce((sum, segment) => sum + segment.length, 0)
+      + this.track.finishAlong - START_PAD_TILES;
+    this.distanceTiles = Math.max(this.distanceTiles, ridgeTiles);
+    this.turns = Math.max(this.turns, this.track.totalTurns);
+    this.timeSeconds = Math.max(
+      this.timeSeconds, ridgeTiles / 3);
     this.ball = segmentPoint(last, this.track.finishAlong - 0.05, 0);
     this.heading = last.heading;
     this.segmentIndex = last.index;
@@ -671,7 +687,9 @@ export class GameController {
   // flaky headless, where one slow frame (dt capped at 50ms)
   // can eat the whole 52ms window before a poll observes it.
   devCoyoteRescue(): { tipped: boolean; phase: Phase } {
-    this.devPlaceAtCorner(0.72);
+    // Past half-width + early grace (0.775 + 0.23) so the tip
+    // starts, inside rescue grace + 0.04 so the tap saves.
+    this.devPlaceAtCorner(1.02);
     const stepSeconds = 1 / 240;
     for (let step = 0; step < 480; step += 1) {
       this.update(stepSeconds);

@@ -102,6 +102,7 @@ export function bootstrap(): VergeApp {
   let mascotState: MascotState = "encourage";
   let mascotLineIndex = Math.floor(Math.random() * 6);
   let mascotHalfwayShown = false;
+  let lastGrazeLabelMs = -Infinity;
 
   const setMascot = (state: MascotState, speak: boolean): void => {
     mascotState = state;
@@ -217,6 +218,15 @@ export function bootstrap(): VergeApp {
     document.getElementById("completePanel")?.classList.add("is-hidden");
   };
 
+  // vs2: the ~700ms restart guard also covers the card
+  // buttons, not only stage taps, so the death tap landing
+  // where Ride again rises cannot restart (house pattern).
+  // Pause-menu restart is not an ended phase and stays fast.
+  const endedGuardActive = (): boolean =>
+    (game.currentPhase === "gameover"
+      || game.currentPhase === "complete")
+    && performance.now() - endedAtMs <= RESTART_GUARD_MS;
+
   const hud = new Hud({
     onModeChange: (nextMode) => {
       load(requestFor(nextMode, selectedLevel, true));
@@ -246,8 +256,11 @@ export function bootstrap(): VergeApp {
       synth.setMuted(muted);
       hud.setMuted(muted);
     },
-    onRestart: restart,
+    onRestart: () => {
+      if (!endedGuardActive()) restart();
+    },
     onShare: () => {
+      if (endedGuardActive()) return;
       const result = game.snapshot().result;
       if (!result) return;
       void shareRun(game.currentRequest, result).then((outcome) => {
@@ -260,6 +273,7 @@ export function bootstrap(): VergeApp {
       });
     },
     onNextLevel: () => {
+      if (endedGuardActive()) return;
       const next = Math.min(100, selectedLevel + 1);
       load(requestFor("levels", next, false));
       startRun();
@@ -280,6 +294,9 @@ export function bootstrap(): VergeApp {
         event.tier, event.at, event.heading, snapshot.speed);
       if (event.tier === "perfect") {
         hud.popScore();
+        // vs2: named feedback at the rider, readable ~0.9s
+        // (reviewer P1: perfect was invisible in its shot).
+        renderer.floatText(event.at, "Perfect", "#b44a24", 1.15);
         vibrate(10);
       }
     } else if (event.type === "star") {
@@ -292,6 +309,12 @@ export function bootstrap(): VergeApp {
     } else if (event.type === "graze") {
       synth.graze();
       renderer.grazeSparks(event.at, event.side);
+      // Throttled label: graze events repeat along the edge.
+      const nowMs = performance.now();
+      if (nowMs - lastGrazeLabelMs > 1400) {
+        lastGrazeLabelMs = nowMs;
+        renderer.floatText(event.at, "Graze", "#8a6d1f", 1.0);
+      }
     } else if (event.type === "portal") {
       synth.portal();
       renderer.burst(event.at, "#2a9d8f", 22);
@@ -307,11 +330,14 @@ export function bootstrap(): VergeApp {
       synth.fall();
       renderer.burst(event.at, "#a8503a", 16);
       vibrate(35);
-      endedAtMs = performance.now();
+      // Guard clock starts when the card rises
+      // (recordResult), not at the fall: the death tap
+      // lands on the card, ~650ms after the fall begins.
     } else if (event.type === "finished") {
-      const finishState = mascotStateForScore(
-        snapshot.score, snapshot.mode);
-      setMascot(finishState, finishState !== "encourage");
+      // vs2: finishing always celebrates (pose + line), even
+      // under the score threshold (reviewer P0: celebrate
+      // pose was never seen on the complete card).
+      setMascot("celebrate", true);
       synth.finish();
       renderer.onFinish(snapshot.ball);
       vibrate(20);
@@ -322,6 +348,7 @@ export function bootstrap(): VergeApp {
 
   const recordResult = (): void => {
     if (resultRecorded) return;
+    endedAtMs = performance.now();
     const snapshot = game.snapshot();
     const result = snapshot.result;
     if (!result) return;

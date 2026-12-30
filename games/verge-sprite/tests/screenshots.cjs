@@ -1,6 +1,8 @@
-// VERGE Sprite screenshots for the reviewer loop: ready, playing,
-// perfect ring, graze, paused, game over, complete at 390x844,
-// level 37/85/100 scenes, plus desktop.
+// VERGE Sprite screenshots for the reviewer loop, round 02:
+// ready/playing both headings, lean + skid 3-frame turn arcs
+// on both headings (dev freezeTurnArc, real cross-fade state),
+// perfect/graze labels, paused, falling, game over, complete,
+// share card + challenge landing, level 37/85/100, desktop.
 // Usage: node tests/screenshots.cjs <outDir> <prefix>
 let chromium;
 try { ({ chromium } = require("playwright")); }
@@ -8,7 +10,7 @@ catch { ({ chromium } = require("/home/hatch/workspace/.screenshot-tool/node_mod
 const http = require("http"), fs = require("fs"), path = require("path");
 const repoRoot = path.join(__dirname, "..", "..", "..");
 const outDir = process.argv[2] || "/tmp/verge-sprite-shots";
-const prefix = process.argv[3] || "vs1";
+const prefix = process.argv[3] || "vs2";
 fs.mkdirSync(outDir, { recursive: true });
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
@@ -30,80 +32,97 @@ const server = http.createServer((req, res) => {
     deviceScaleFactor: 2,
   });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(90000);
   const shot = async (name) => {
     await page.screenshot({ path: path.join(outDir, name) });
     console.log(name);
   };
   const gotoReady = async (query = "?dev=1") => {
     await page.goto(`${base}/games/verge-sprite/${query}`);
-    await page.waitForFunction(() => window.__vergeSprite);
+    await page.waitForFunction(() => window.__vergeSprite, null, { timeout: 90000 });
     await page.waitForFunction(
       () => document.body.dataset.renderer3d === "ready",
-      null, { timeout: 15000 }).catch(() => undefined);
+      null, { timeout: 90000 }).catch(() => undefined);
     await page.waitForTimeout(450);
-    // Pin balanced: headless SwiftShader runs ~1fps and the
-    // governor correctly steps to fast, which would hide the
-    // balanced look the reviewer must judge.
+    // Pin balanced: headless SwiftShader governor would step
+    // to fast and hide the look the reviewer must judge.
     await page.evaluate(
       () => window.__vergeSprite.setPerfTier("balanced"));
     await page.waitForTimeout(250);
   };
+  const logState = async (label) => {
+    const state = await page.evaluate(() => ({
+      snap: window.__vergeSprite.snapshot(),
+      cam: window.__vergeSprite.camera(),
+      turn: window.__vergeSprite.turn(),
+    }));
+    console.log(label, JSON.stringify({
+      phase: state.snap.phase, heading: state.snap.heading,
+      pose: state.snap.riderPose, speed: state.snap.speed,
+      distance: state.snap.distanceMetres,
+      cam: state.cam, turn: state.turn,
+    }));
+  };
+  // One turn arc, frozen at three points of the real
+  // cross-fade. Ball stays on the road at the corner.
+  const turnArc = async (name, offset) => {
+    await page.evaluate((off) => {
+      window.__vergeSprite.placeAtCorner(off);
+      window.__vergeSprite.tap();
+      window.__vergeSprite.freezeTurnArc(0);
+    }, offset);
+    await page.waitForTimeout(300);
+    await shot(`${prefix}-${name}-1-390.png`);
+    await page.evaluate(() => window.__vergeSprite.freezeTurnArc(0.5));
+    await page.waitForTimeout(300);
+    await logState(name + "-mid");
+    await shot(`${prefix}-${name}-2-390.png`);
+    await page.evaluate(() => window.__vergeSprite.freezeTurnArc(1));
+    await page.waitForTimeout(300);
+    await shot(`${prefix}-${name}-3-390.png`);
+    await page.evaluate(() => window.__vergeSprite.resumeTurnArc());
+    await page.waitForTimeout(200);
+  };
 
   await gotoReady();
   await shot(`${prefix}-ready-390.png`);
-  await page.waitForTimeout(2600);
-  await shot(`${prefix}-bg-t2-390.png`);
-
-  await page.tap("#stage", { position: { x: 195, y: 300 } });
+  await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
   await page.waitForTimeout(1500);
+  await logState("playing-u");
   await shot(`${prefix}-playing-390.png`);
-  // Turn at the corner so the capture is on the outgoing
-  // up-left segment, not a falling frame.
-  await page.evaluate(() => {
-    window.__vergeSprite.placeAtCorner(-0.02);
-    window.__vergeSprite.tap();
-  });
-  await page.waitForTimeout(550);
+
+  // Lean arc to heading v, then lean arc back to heading u.
+  await turnArc("lean-v", -0.02);
+  await page.waitForTimeout(500);
   await shot(`${prefix}-playing-turned-390.png`);
+  await turnArc("lean-u", -0.02);
 
-  // Fast skid turn at L85 speed (above the 3.15 threshold):
-  // smoke, skid marks, yaw overshoot.
+  // Skid arcs at L85: edge-tier turn at speed >= 3.6.
   await gotoReady("?dev=1&l=85&s=level-85");
-  await page.tap("#stage", { position: { x: 195, y: 300 } });
-  // Keep the rider alive while start-ease speed builds past
-  // the skid threshold, then turn at the corner.
-  for (let i = 0; i < 6; i += 1) {
-    await page.waitForTimeout(550);
-    await page.evaluate(() => window.__vergeSprite.placeAtCorner(-2.2));
-  }
-  await page.evaluate(() => {
-    window.__vergeSprite.placeAtCorner(-0.02);
-    window.__vergeSprite.tap();
-  });
-  await page.waitForTimeout(180);
-  await shot(`${prefix}-skid-1-390.png`);
-  await page.waitForTimeout(260);
-  await shot(`${prefix}-skid-2-390.png`);
-  await page.waitForTimeout(420);
-  await shot(`${prefix}-skid-3-390.png`);
+  await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
+  await page.waitForFunction(
+    () => window.__vergeSprite.snapshot().speed >= 3.65,
+    null, { timeout: 30000 }).catch(() => undefined);
+  await turnArc("skid-v", 0.45);
+  await turnArc("skid-u", 0.45);
 
-  // Perfect ring at the ball, captured inside its 240ms life.
+  // Perfect label at the rider.
   await gotoReady();
-  await page.tap("#stage", { position: { x: 195, y: 300 } });
+  await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
   await page.waitForTimeout(250);
   await page.evaluate(() => {
     window.__vergeSprite.placeAtCorner(-0.02);
     window.__vergeSprite.tap();
   });
-  await page.waitForTimeout(90);
+  await page.waitForTimeout(160);
   await shot(`${prefix}-perfect-390.png`);
 
-  // Graze: ride the edge band, rail heats.
+  // Graze label riding the edge band.
   await gotoReady();
-  await page.tap("#stage", { position: { x: 195, y: 300 } });
+  await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
   await page.waitForTimeout(200);
-  await page.evaluate(() => window.__vergeSprite.setLane(0.48));
-  await page.waitForTimeout(420);
+  await page.evaluate(() => window.__vergeSprite.setLane(0.7));
+  await page.waitForTimeout(350);
   await shot(`${prefix}-graze-390.png`);
 
   await page.keyboard.press("KeyP");
@@ -114,78 +133,93 @@ const server = http.createServer((req, res) => {
   await page.tap("#resumeButton", { force: true });
   await page.waitForTimeout(250);
 
-  await page.evaluate(() => window.__vergeSprite.forceFall());
-  await page.waitForTimeout(220);
+  // Natural corner fall: road stays in frame.
+  await page.evaluate(() => window.__vergeSprite.placeAtCorner(1.15));
+  await page.waitForFunction(
+    () => window.__vergeSprite.snapshot().phase === "falling",
+    null, { timeout: 25000 }).catch(() => undefined);
+  await page.waitForTimeout(250);
+  await logState("falling");
   await shot(`${prefix}-falling-390.png`);
   await page.waitForFunction(
     () => window.__vergeSprite.snapshot().phase === "gameover");
-  await page.waitForTimeout(1150);
+  await page.waitForTimeout(1800);
+  await logState("gameover");
   await shot(`${prefix}-gameover-390.png`);
 
-  // Ganesh screenshot scenario: tap late at a corner, fall off.
+  // Late tap at a corner, fall off (past half + grace).
   await gotoReady();
-  await page.tap("#stage", { position: { x: 195, y: 300 } });
+  await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
   await page.waitForTimeout(250);
   await page.evaluate(() => {
-    window.__vergeSprite.placeAtCorner(0.72);
+    window.__vergeSprite.placeAtCorner(1.15);
+    window.__vergeSprite.tap();
   });
   await page.waitForFunction(
     () => window.__vergeSprite.snapshot().phase === "gameover",
     null, { timeout: 25000 }).catch(() => undefined);
-  await page.waitForTimeout(1400);
+  await page.waitForTimeout(1800);
   await shot(`${prefix}-late-turn-gameover-390.png`);
 
+  // Complete: celebrate pose + gate grounded + distance.
   await gotoReady();
-  await page.tap("#stage", { position: { x: 195, y: 300 } });
+  await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
   await page.waitForTimeout(300);
   await page.evaluate(() => {
-    for (let i = 0; i < 3; i += 1) {
-      window.__vergeSprite.placeAtCorner(-0.02);
-      window.__vergeSprite.tap();
-    }
-    window.__vergeSprite.addScore(41);
+    window.__vergeSprite.addScore(5);
     window.__vergeSprite.forceFinish();
   });
   await page.waitForFunction(
     () => window.__vergeSprite.snapshot().phase === "complete");
-  await page.waitForTimeout(1150);
+  await page.waitForTimeout(1800);
+  await logState("complete");
   await shot(`${prefix}-complete-390.png`);
+
+  // Share card + text, and the challenge landing it sends.
+  const share = await page.evaluate(
+    () => window.__vergeSprite.sharePreview());
+  console.log("share", JSON.stringify(
+    share && { text: share.text, url: share.url }));
+  if (share && share.cardDataUrl) {
+    const cardPage = await ctx.newPage();
+    await cardPage.setViewportSize({ width: 1200, height: 630 });
+    await cardPage.goto(share.cardDataUrl);
+    await cardPage.waitForTimeout(300);
+    await cardPage.screenshot(
+      { path: path.join(outDir, `${prefix}-share-card.png`) });
+    console.log(`${prefix}-share-card.png`);
+    await cardPage.close();
+    const params = new URL(share.url).search;
+    await gotoReady(`?dev=1&${params.slice(1)}`);
+    await shot(`${prefix}-challenge-landing-390.png`);
+  }
 
   for (const level of [37, 85, 100]) {
     await gotoReady(`?dev=1&l=${level}&s=level-${level}`);
     await shot(`${prefix}-level${level}-ready-390.png`);
-    await page.tap("#stage", { position: { x: 195, y: 300 } });
-    // Capture before the first corner: at L100 speed the ball
-    // reaches it in about 1.4s and an unturned capture is a
-    // death frame, not playing.
+    await page.tap("#stage", { position: { x: 195, y: 300 }, force: true });
     await page.waitForTimeout(900);
     await shot(`${prefix}-level${level}-playing-390.png`);
   }
-
-  // Perf HUD (?perf=1) playing, and fast tier look.
-  await gotoReady("?dev=1&perf=1");
-  await page.tap("#stage", { position: { x: 195, y: 300 } });
-  await page.waitForTimeout(1500);
-  await shot(`${prefix}-perf-390.png`);
-  await page.evaluate(() => window.__vergeSprite.setPerfTier("fast"));
-  await page.waitForTimeout(700);
-  await shot(`${prefix}-fast-390.png`);
-  await page.evaluate(() => window.__vergeSprite.setPerfTier("cinematic"));
-  await page.waitForTimeout(700);
-  await shot(`${prefix}-cinematic-390.png`);
 
   const desktop = await browser.newContext({
     viewport: { width: 1280, height: 800 },
   });
   const deskPage = await desktop.newPage();
+  deskPage.setDefaultTimeout(90000);
   await deskPage.goto(`${base}/games/verge-sprite/?dev=1`);
-  await deskPage.waitForFunction(() => window.__vergeSprite);
-  await deskPage.waitForTimeout(500);
+  await deskPage.waitForFunction(() => window.__vergeSprite, null, { timeout: 90000 });
+  await deskPage.waitForFunction(
+    () => document.body.dataset.renderer3d === "ready",
+    null, { timeout: 90000 }).catch(() => undefined);
+  await deskPage.waitForTimeout(600);
   await deskPage.screenshot({
     path: path.join(outDir, `${prefix}-ready-desktop.png`) });
   console.log(`${prefix}-ready-desktop.png`);
   await deskPage.mouse.click(640, 300);
   await deskPage.waitForTimeout(1700);
+  console.log("desktop-cam", JSON.stringify(await deskPage.evaluate(
+    () => window.__vergeSprite.camera())));
   await deskPage.screenshot({
     path: path.join(outDir, `${prefix}-playing-desktop.png`) });
   console.log(`${prefix}-playing-desktop.png`);

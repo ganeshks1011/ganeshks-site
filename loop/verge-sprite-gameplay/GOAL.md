@@ -40,4 +40,5 @@ loop, "Fork code".
 
 | Round | Score | P0 | P1 | Summary | Commit |
 |---|---|---|---|---|---|
-| 01 | pending | - | - | Fork from VERGE v35, GLB hero removed, sprite hero live, identifiers renamed | pending |
+| 01 | 6.5 | 3 | 7 | Fork from VERGE v35, sprite hero live; ITERATE: end poses invisible, skid evidence invalid, difficulty wall (bot sigma70 L50/L100 100% death) | a0a7ede |
+| 02 | pending | - | - | Builder fixes: fall settle + end framing, celebrate/sad always shown, lean/skid turn-arc evidence both headings, ramp softened in config (bot sigma70 L10 35.7% / L50 86.3% / L100 98.3%), perfect/graze labels, 700ms restart guard, gems fade with distance, share/challenge evidence, desktop anchor + letterbox | pending |

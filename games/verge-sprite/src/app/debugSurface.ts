@@ -1,4 +1,7 @@
 import { BUILD_TAG } from "../config";
+import {
+  challengeUrl, shareCardDataUrl, shareText,
+} from "../ui/share";
 import type { VergeApp } from "./bootstrap";
 
 // Test and screenshot surface, only installed behind ?dev=1 so
@@ -48,6 +51,15 @@ export interface VergeDebug {
   camera(): {
     heroXPct: number; heroYPct: number;
     camYawDeg: number; camLateral: number;
+  } | null;
+  freezeTurnArc(t01: number): void;
+  resumeTurnArc(): void;
+  turn(): {
+    turnT: number; turnPose: string; turnOpacity: number;
+    riderXPct: number; riderYPct: number;
+  } | null;
+  sharePreview(): {
+    text: string; url: string; cardDataUrl: string | null;
   } | null;
 }
 
@@ -103,5 +115,24 @@ export function installDebugSurface(app: VergeApp): void {
     perf: () => renderer.perfInfo(),
     setPerfTier: (tier) => renderer.setPerfTier(tier),
     camera: () => renderer.debugCamera(),
+    freezeTurnArc: (t01) => {
+      game.pause();
+      renderer.freezeTurnArc(t01);
+    },
+    resumeTurnArc: () => {
+      renderer.resumeTurnArc();
+      game.resume();
+    },
+    turn: () => renderer.debugTurn(),
+    sharePreview: () => {
+      const result = game.snapshot().result;
+      if (!result) return null;
+      return {
+        text: shareText(game.currentRequest, result),
+        url: challengeUrl(game.currentRequest, result),
+        cardDataUrl: shareCardDataUrl(
+          game.currentRequest, result),
+      };
+    },
   };
 }

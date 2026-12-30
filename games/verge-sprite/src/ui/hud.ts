@@ -297,7 +297,7 @@ export class Hud {
     this.levelUp.disabled = selectedLevel >= save.unlockedLevel;
     this.bestLine.innerHTML = `${ICONS.trophy}<span>${best.value}</span>`;
     this.bestLine.classList.toggle(
-      "is-hidden", best.value <= 0 && !isChallenge);
+      "is-hidden", best.value <= 0 || isChallenge);
     this.bestLine.setAttribute(
       "aria-label", `${best.label} ${best.value}`);
 
@@ -313,7 +313,7 @@ export class Hud {
           const definition = modifierDefinition(segment.modifier);
           rows.push({
             swatch: segment.modifier,
-            text: `${definition.label}: ${definition.rule}`,
+            text: definition.label,
           });
         }
         if (rows.length >= 5) break;
@@ -353,8 +353,8 @@ export class Hud {
         chips.push({
           swatch: segment.modifier,
           text: definition.unlockLevel === selectedLevel
-            ? `New: ${definition.label}, ${definition.rule}`
-            : `${definition.label}, ${definition.rule}`,
+            ? `New: ${definition.label}`
+            : definition.label,
         });
         if (chips.length >= 3) break;
       }
@@ -383,17 +383,20 @@ export class Hud {
 
   updateHud(snapshot: GameSnapshot, best: BestContext): void {
     // v26: called every frame; write DOM only on change.
-    // Uncached text/class/style writes + element lookup each
-    // frame forced style recalc over the WebGL canvas.
-    const set = (key: string, apply: () => void): void => {
-      if (this.hudCache.get(key) === key) return;
-      this.hudCache.set(key, key);
+    // vs2 cache fix: keyed by slot with the last value, so
+    // toggling back to a previous value re-applies. The old
+    // set-of-seen-keys skipped re-hiding pause/score/mute,
+    // leaving a play triangle on game-over screens (P1).
+    const set = (slot: string, value: string,
+      apply: () => void): void => {
+      if (this.hudCache.get(slot) === value) return;
+      this.hudCache.set(slot, value);
       apply();
     };
     const score = String(snapshot.score);
-    set(`s${score}`, () => { this.score.textContent = score; });
+    set("s", `${score}`, () => { this.score.textContent = score; });
     const bestText = `${best.label} ${best.value}`;
-    set(`b${bestText}`, () => {
+    set("b", `${bestText}`, () => {
       this.bestPlay.textContent = bestText;
       // Council P0: a mid-run screenshot must never say Best 0.
       this.bestPlay.classList.toggle(
@@ -401,28 +404,33 @@ export class Hud {
     });
     const showScore = snapshot.phase === "playing"
       || snapshot.phase === "falling";
-    set(`w${showScore}`, () =>
+    set("w", `${showScore}`, () =>
       this.scoreWrap.classList.toggle("is-hidden", !showScore));
     const distance = `${Math.floor(snapshot.distanceMetres)}m`;
-    set(`d${distance}`, () => {
+    set("d", `${distance}`, () => {
       this.distancePlay.textContent = distance;
     });
-    set(`l${snapshot.phase === "ready"}`, () =>
+    set("l", `${snapshot.phase === "ready"}`, () =>
       this.hudLeft.classList.toggle(
         "is-invisible", snapshot.phase === "ready"));
     const progress = Math.round(snapshot.progress * 100);
-    set(`p${progress}`, () => {
+    set("p", `${progress}`, () => {
       this.progressBar.style.width = `${progress}%`;
     });
-    const playing = snapshot.phase === "playing";
-    set(`pause${playing}`, () =>
-      this.pauseButton.classList.toggle("is-hidden", !playing));
+    const pauseShown = snapshot.phase === "playing"
+      || snapshot.phase === "paused";
+    set("pause", `${pauseShown}`, () =>
+      this.pauseButton.classList.toggle("is-hidden", !pauseShown));
+    set("pauseLabel", snapshot.phase, () =>
+      this.pauseButton.setAttribute(
+        "aria-label",
+        snapshot.phase === "paused" ? "Resume game" : "Pause game"));
     // Mute lives on ready and pause only; play stays quiet.
     const muteShown = snapshot.phase === "ready"
       || snapshot.phase === "paused";
-    set(`mute${muteShown}`, () =>
+    set("mute", `${muteShown}`, () =>
       this.muteButton.classList.toggle("is-hidden", !muteShown));
-    set(`paused${snapshot.phase === "paused"}`, () =>
+    set("paused", `${snapshot.phase === "paused"}`, () =>
       this.pauseButton.classList.toggle(
         "is-paused", snapshot.phase === "paused"));
     if (snapshot.phase === "playing"
