@@ -313,8 +313,8 @@ function check(name, pass, detail = "") {
     JSON.stringify(snap));
   await autoCtx.close();
 
-  // Desktop letterbox (v34, Ganesh wide screenshot): play
-  // column capped at 3:4 centred, hero anchor on screen.
+  // Desktop column (r11 widened from 3:4): play column
+  // capped at 0.92 x height centred, hero anchor on screen.
   const deskCtx = await browser.newContext({
     viewport: { width: 1440, height: 900 },
   });
@@ -334,9 +334,9 @@ function check(name, pass, detail = "") {
       cam: window.__verge.camera(),
     };
   });
-  check("desktop letterbox column 3:4 centred",
-    Math.abs(desk.appWidth - 675) < 2
-      && Math.abs(desk.appLeft - (1440 - 675) / 2) < 2,
+  check("desktop column 0.92 centred",
+    Math.abs(desk.appWidth - 828) < 2
+      && Math.abs(desk.appLeft - (1440 - 828) / 2) < 2,
     JSON.stringify(desk));
   check("desktop hero anchor visible",
     desk.cam && Math.abs(desk.cam.heroXPct - 50) < 1

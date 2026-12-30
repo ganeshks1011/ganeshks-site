@@ -23,3 +23,26 @@ Baseline: v34 hero realism 6.1 (council), raised curb wall.
 | 06 | 6.4 | 4 | 8 | Plush bear + glossy scooter credible both headings; flat road/slab cake, desktop seams, mushy contact | — |
 | 07 | 6.8 | 5 | 7 | Asphalt/shadow strongest; plush-toy bear not seated, flat turquoise scooter, lighting stops at hero, plank road | — |
 | 08 | 7.0 | 4 | 6 | ITERATE: unblocked/readable, true 3D; clay bear, glitter paint, no contact grounding, confetti water | v38 |
+| 09 | 7.4 | 2 | 6 | Road 8.0 unblocked, true 3D headings; shadow-plane edge on water, floating slab, toy scooter, painted water | — |
+| 10 | 7.3 | 4 | 8 | Pillars/grounding added but pillars end above water, no bridge shadow/reflection, plush bear, merged scooter front | — |
+| 11 | 7.3 | 3 | 6 | Flat vs 09/10: pillar bases float, rider contact fails close-up, faceted flat water; readability 8.8, road 7.8 | v41 |
+
+## Ceiling (closed 2026-12-30, v20261229-41)
+
+Rounds 09-11 flat: 7.4 / 7.3 / 7.3. Three flat rounds = named ceiling per
+goal-loop stop rule. With current assets (textured low-poly hero, extruded
+slab, flat water plane), fixing every remaining P0/P1 plausibly reaches
+~7.8-8.0 — a good stylised 3D game, not 9+ realism. Loop closed at ceiling;
+9+ not reached, not claimed. Ship bar decision is Ganesh's.
+
+Break options (expected-value order, from round-11 review):
+- A. Water shader / environment upgrade (biggest lever): normal-mapped or
+  shader water, moving normals, sun specular path, pillar reflections, soft
+  foam blending, horizon/haze.
+- B. Higher-fidelity bear + scooter: sculpted bear with fur-shell/groom-look
+  texture and paws on real grips; modelled scooter with visible front
+  assembly, floorboard, exhaust, PBR paint/metal/tyre.
+- C. Lighting / post pass: HDRI-style environment light, AO at contact seams,
+  soft shadows matched to one sun, subtle bloom, colour grade (+~0.3-0.5 alone).
+- D. Desktop composition: widen camera FOV / playfield instead of blurred
+  letterbox bars so extra width shows water and road.

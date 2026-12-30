@@ -745,12 +745,12 @@ button:focus-visible, a:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* v34 desktop letterbox (Ganesh screenshot 2026-12-29): the
-   camera, gems and curbs are tuned for portrait. At wide
-   aspect the full-bleed stage blew the road up, pushed the
-   hero off the top and turned curbs into walls. Cap the
-   play column at 3:4, centred, only when the viewport is
-   wider than 0.75 x height; portrait phones untouched. */
+/* Desktop column: camera/gems/curbs tuned for portrait;
+   full-bleed wide blew the road up (v34). r11 P1: 3:4
+   wasted half the frame in blurred bars, so the column
+   widens to 0.92 x height (hero anchor/FOV unchanged,
+   more water + zigzag visible) with the side treatment
+   reading as the same water. Portrait phones untouched. */
 @media (min-aspect-ratio: 3/4) {
   /* r07 P0: full-bleed ocean behind the play column at the
      SAME texture scale as the in-scene water. r06 stretched
@@ -761,22 +761,46 @@ button:focus-visible, a:focus-visible {
      from the column ocean (pale fog top, deep teal base),
      no edge fade, no vignette step at the seam. */
   body {
-    /* r08: lighter, lower-contrast ramp + finer tile so
-       the side ocean meets the column water without the
-       hard vertical seam the reviewer flagged. */
+    /* r09 P0: side panels are the SAME soft large-scale
+       water as the in-scene shader (deep teal base, broad
+       pale horizon, metre-scale soft swells), built from
+       huge radial gradients with no repeating tile and no
+       confetti photo. One water scale across the seam. */
+    /* r10 P1: stops sampled from the in-scene water at the
+       seam (bright cyan mid-frame, deep base) plus two
+       horizontal streak scales at the column's wave pitch,
+       so the bars read as the same water, not flat panels. */
     background:
+      repeating-linear-gradient(180deg,
+        rgba(255, 255, 255, 0) 0,
+        rgba(255, 255, 255, 0) 30px,
+        rgba(224, 248, 250, 0.05) 52px,
+        rgba(224, 248, 250, 0.01) 68px,
+        rgba(255, 255, 255, 0) 97px),
+      repeating-linear-gradient(180deg,
+        rgba(6, 44, 58, 0) 0,
+        rgba(6, 44, 58, 0) 17px,
+        rgba(6, 44, 58, 0.045) 31px,
+        rgba(6, 44, 58, 0) 53px),
+      radial-gradient(ellipse 90vw 34vh at 18% 78%,
+        rgba(46, 150, 160, 0.5), rgba(46, 150, 160, 0) 70%),
+      radial-gradient(ellipse 80vw 30vh at 84% 62%,
+        rgba(34, 130, 145, 0.5), rgba(34, 130, 145, 0) 70%),
+      radial-gradient(ellipse 70vw 26vh at 50% 30%,
+        rgba(110, 180, 192, 0.4), rgba(110, 180, 192, 0) 72%),
       linear-gradient(180deg,
-        rgba(190,220,232,0.82) 0%,
-        rgba(128,186,202,0.6) 16%,
-        rgba(28,112,134,0.62) 42%,
-        rgba(12,86,106,0.68) 74%,
-        rgba(8,68,88,0.68) 100%),
-      url("./assets/tex-ocean.webp") center / 460px auto repeat;
+        #9dbec9 0%,
+        #47879a 16%,
+        #2b8f9c 34%,
+        #14768a 52%,
+        #147c8e 66%,
+        #127086 82%,
+        #0d5a70 100%);
   }
   #app {
     left: 50%;
     right: auto;
-    width: min(100vw, 75vh);
+    width: min(100vw, 92vh);
     transform: translateX(-50%);
   }
   /* The radial vignette darkened the column rim against
