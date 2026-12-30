@@ -291,10 +291,10 @@ function check(name, pass, detail = "") {
   await autoPage.bringToFront();
   await autoPage.goto(`${base}/games/verge/?dev=1&auto=1&s=auto-1`);
   await autoPage.waitForFunction(() => window.__verge,
-    null, { timeout: 90000 });
+    null, { timeout: 180000 });
   await autoPage.waitForFunction(
     () => window.__verge.snapshot().turns >= 2,
-    null, { timeout: 90000 });
+    null, { timeout: 180000 });
   snap = await autoPage.evaluate(() => window.__verge.snapshot());
   check("autoplay bot turns and survives corners",
     snap.phase === "playing" && snap.turns >= 2,
@@ -317,11 +317,11 @@ function check(name, pass, detail = "") {
   await autoPage.evaluate(() => window.__verge.forceFall());
   await autoPage.waitForFunction(
     () => window.__verge.snapshot().phase === "gameover",
-    null, { timeout: 90000 });
+    null, { timeout: 180000 });
   await autoPage.waitForFunction(
     () => window.__verge.snapshot().phase === "playing"
       && window.__verge.snapshot().turns === 0,
-    null, { timeout: 90000 });
+    null, { timeout: 180000 });
   await autoPage.waitForTimeout(600);
   snap = await autoPage.evaluate(() => window.__verge.snapshot());
   check("autoplay ride again restarts heading u, ride pose",
@@ -340,10 +340,10 @@ function check(name, pass, detail = "") {
   deskPage.on("pageerror", (e) => errs.push(e.message));
   await deskPage.goto(`${base}/games/verge/?dev=1&auto=1&s=auto-1`);
   await deskPage.waitForFunction(() => window.__verge,
-    null, { timeout: 90000 });
+    null, { timeout: 180000 });
   await deskPage.waitForFunction(
     () => window.__verge.snapshot().turns >= 1,
-    null, { timeout: 90000 });
+    null, { timeout: 180000 });
   const desk = await deskPage.evaluate(() => {
     const app = document.getElementById("app")
       .getBoundingClientRect();

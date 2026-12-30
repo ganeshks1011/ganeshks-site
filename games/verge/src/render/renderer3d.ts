@@ -381,7 +381,7 @@ export class ThreeRenderer {
   private railSideMat = new THREE.MeshStandardMaterial({
     color: 0x8a6a4a, roughness: 0.8, metalness: 0.0,
     emissive: 0x6e2a08, emissiveIntensity: 0.01,
-    envMapIntensity: 0.4, transparent: true, opacity: 0.95,
+    envMapIntensity: 0.4, transparent: true, opacity: 0.85,
   });
   // Standard, not Basic: the hero's cast shadow must darken
   // the dashes it crosses, same as the asphalt around them.
@@ -460,6 +460,7 @@ export class ThreeRenderer {
   }> = [];
   private fallState: {
     pos: THREE.Vector3; vel: THREE.Vector3;
+    origin: THREE.Vector3;
     angle: number; spin: number;
   } | null = null;
   private dustTimer = 0;
@@ -698,7 +699,7 @@ export class ThreeRenderer {
       map: oceanTex, color: 0xffffff, fog: false,
       toneMapped: false,
     });
-    oceanMat.customProgramCacheKey = () => "verge-r11-ocean";
+    oceanMat.customProgramCacheKey = () => "verge-r14-ocean";
     oceanMat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>",
@@ -750,12 +751,14 @@ export class ThreeRenderer {
             vec3 water = mix(deep, mid,
               smoothstep(0.25, 0.75, swell) * 0.8
               + smoothstep(0.4, 0.85, wave) * 0.2);
+            // r14 soften (P1 faceted diamonds): crest/trough
+            // contrast cut so swell reads as water surface,
+            // not low-poly facets filling the fall frame.
             water = mix(water, crest,
-              smoothstep(0.62, 0.92, wave) * 0.3
-              + smoothstep(0.74, 0.98, chop) * 0.1
-              + smoothstep(0.68, 0.95, cross) * 0.14);
-            // Trough shading between wave trains.
-            water *= 0.88 + smoothstep(0.2, 0.65, wave) * 0.24;
+              smoothstep(0.62, 0.92, wave) * 0.2
+              + smoothstep(0.74, 0.98, chop) * 0.05
+              + smoothstep(0.68, 0.95, cross) * 0.06);
+            water *= 0.94 + smoothstep(0.2, 0.65, wave) * 0.12;
             // Near-field ripple facets (r11 P1 flat backdrop):
             // two fine crossing fields modulate value like a
             // normal detail pass, strongest near the camera.
@@ -766,26 +769,26 @@ export class ThreeRenderer {
                 (wp.x + wp.y) * 1.9) + 41.0);
             float nearFade = smoothstep(38.0, 10.0,
               distance(cameraPosition, vOceanPos));
-            water *= 1.0 + ((ripple - 0.5) * 0.16
-              + (ripple2 - 0.5) * 0.1) * (0.35 + nearFade);
+            water *= 1.0 + ((ripple - 0.5) * 0.07
+              + (ripple2 - 0.5) * 0.045) * (0.3 + nearFade);
             // Sparse foam flecks only on the highest chop
             // crests near-field: lapping texture, no confetti.
-            float foamFleck = smoothstep(0.88, 0.985,
+            float foamFleck = smoothstep(0.92, 0.99,
               chop * 0.55 + ripple * 0.45) * nearFade;
             water = mix(water, vec3(0.75, 0.88, 0.88),
-              foamFleck * 0.28);
+              foamFleck * 0.13);
             // Broad soft sun path toward the sun azimuth
             // (-x,-z): a wide warm sheen, not sparkle cells.
             float sunBand = smoothstep(46.0, -18.0, wp.x + wp.y);
             float sheen = sunBand
               * smoothstep(0.5, 0.92, wave * 0.6 + chop * 0.4);
-            water += vec3(0.16, 0.13, 0.07) * sheen;
+            water += vec3(0.11, 0.09, 0.05) * sheen;
             // Sun glint: small warm facets inside the sheen
             // path only, drifting with the chop field.
             float glint = smoothstep(0.93, 0.995,
               oceanNoise(vec2(wp.x * 3.1,
                 wp.y * 7.5 - uOceanTime * 0.35) + cross * 2.2));
-            water += vec3(0.26, 0.21, 0.12) * glint
+            water += vec3(0.16, 0.13, 0.07) * glint
               * (0.25 + sunBand * 0.75);
             // Photo map survives only as 12% large-scale tone
             // so the surface is not airbrushed flat.
@@ -1625,11 +1628,11 @@ export class ThreeRenderer {
       // broken by noise gaps so it reads as water shadow.
       for (let i = 0; i < 90; i += 1) {
         const t = i / 90;
-        const x = cx + t * 150, y = cy + t * 138;
-        const r = 30 * (1 - t * 0.45);
+        const x = cx + t * 108, y = cy + t * 100;
+        const r = 38 * (1 - t * 0.35);
         const grad = ctx.createRadialGradient(x, y, 2, x, y, r);
         grad.addColorStop(0,
-          `rgba(3,26,34,${0.34 * (1 - t * 0.75)})`);
+          `rgba(3,26,34,${0.15 * (1 - t * 0.8)})`);
         grad.addColorStop(1, "rgba(3,26,34,0)");
         ctx.fillStyle = grad;
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -1638,7 +1641,7 @@ export class ThreeRenderer {
       // Dark contact disc under the pillar foot.
       const contact = ctx.createRadialGradient(
         cx, cy, 4, cx, cy, 40);
-      contact.addColorStop(0, "rgba(3,24,32,0.72)");
+      contact.addColorStop(0, "rgba(3,24,32,0.42)");
       contact.addColorStop(1, "rgba(3,24,32,0)");
       ctx.fillStyle = contact;
       ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2);
@@ -1650,13 +1653,13 @@ export class ThreeRenderer {
         const x = cx + Math.cos(a) * r;
         const y = cy + Math.sin(a) * r * 0.92;
         const fade = 1 - (r - 18) / 52;
-        ctx.fillStyle = `rgba(240,252,252,${0.62 * fade})`;
+        ctx.fillStyle = `rgba(240,252,252,${0.3 * fade})`;
         ctx.beginPath();
         ctx.arc(x, y, 1 + rand() * 3.4, 0, Math.PI * 2);
         ctx.fill();
       }
       for (const [radius, alpha, width] of
-        [[30, 0.85, 7], [44, 0.45, 5]] as const) {
+        [[30, 0.4, 5], [44, 0.2, 4]] as const) {
         for (let seg = 0; seg < 26; seg += 1) {
           if (rand() < 0.24) continue;
           const a0 = (seg / 26) * Math.PI * 2;
@@ -1765,11 +1768,11 @@ export class ThreeRenderer {
         }
         void main(){
           vec2 wp = vPos.xz;
-          float breakup = 0.34 + 0.66
+          float breakup = 0.58 + 0.42
             * noise(wp * vec2(2.3, 4.6)
               + vec2(0.0, uTime * 0.06));
           float profile = smoothstep(0.0, 0.3, vEdge)
-            * pow(1.0 - vEdge, 1.35);
+            * pow(1.0 - vEdge, 1.85);
           float dark = profile * uDark * breakup;
           // Foam flecks hugging the waterline, lapping.
           float lap = noise(wp * vec2(3.4, 6.5)
@@ -1849,9 +1852,9 @@ export class ThreeRenderer {
     // bridge casts a soft shadow/reflection on the water
     // matching the hero's asphalt shadow direction.
     this.trackGroup.add(this.buildWaterlineSkirt(outline,
-      chainA, chainB, { x: 0, z: 0 }, 0.7, 0.4, 0.5));
+      chainA, chainB, { x: 0, z: 0 }, 0.7, 0.27, 0.28));
     const shadowSkirt = this.buildWaterlineSkirt(outline,
-      chainA, chainB, WATER_SHADOW_OFFSET, 0.95, 0.42, 0);
+      chainA, chainB, WATER_SHADOW_OFFSET, 0.95, 0.25, 0);
     shadowSkirt.renderOrder = 1;
     this.trackGroup.add(shadowSkirt);
 
@@ -2536,7 +2539,8 @@ export class ThreeRenderer {
         const outward = perp.multiplyScalar(
           snapshot.fallSide * 1.1);
         this.fallState = {
-          pos: exit,
+          pos: exit.clone(),
+          origin: exit,
           vel: headingVel.add(outward).add(
             new THREE.Vector3(0, 0.7, 0)),
           angle: 0,
@@ -2546,14 +2550,31 @@ export class ThreeRenderer {
       const body = this.fallState;
       if (stepDt > 0 && snapshot.fallSeconds < 1.1) {
         body.vel.y -= 13 * stepDt;
+        // r14 game-over clip (P1): horizontal travel damps
+        // and is capped from the exit point, and the rest
+        // depth below puts the settled hero fully behind
+        // the game-over card (reviewer's either/or), never
+        // peeking/clipped at an edge.
+        const damp = Math.exp(-1.9 * stepDt);
+        body.vel.x *= damp; body.vel.z *= damp;
         body.pos.addScaledVector(body.vel, stepDt);
         body.angle += body.spin * stepDt;
+        body.spin *= Math.exp(-1.4 * stepDt);
+        const dx = body.pos.x - body.origin.x;
+        const dz = body.pos.z - body.origin.z;
+        const travel = Math.hypot(dx, dz);
+        const MAX_TRAVEL = 0.72;
+        if (travel > MAX_TRAVEL) {
+          body.pos.x = body.origin.x + dx / travel * MAX_TRAVEL;
+          body.pos.z = body.origin.z + dz / travel * MAX_TRAVEL;
+          body.vel.x = 0; body.vel.z = 0;
+        }
       }
-      // r13: rest higher so the fallen hero stays in frame
-      // beside the slab on the game-over card (r12 P1).
-      if (body.pos.y < -1.02) {
-        body.pos.y = -1.02;
-        if (body.vel.y < -2) body.vel.y *= -0.28;
+      // Rest near the waterline (WATER_Y -1.72): hero has
+      // fallen to the water, card covers the settled frame.
+      if (body.pos.y < -1.38) {
+        body.pos.y = -1.38;
+        if (body.vel.y < -2) body.vel.y *= -0.15;
       }
       riderPos = body.pos.clone();
       fallAngle = clamp(body.angle, -0.95, 0.95);
@@ -2678,8 +2699,10 @@ export class ThreeRenderer {
     this.tailGlow.visible = this.pose === "ride";
     // Contact shadow + judged point at the true position.
     const shadowAt = ballWorld;
-    const shadowFade = falling
-      ? Math.max(0, 1 - snapshot.fallSeconds / 0.55) : 1;
+    // Airborne hero: fake contact/blob shadows vanish at
+    // once (they read as black streaks floating on water);
+    // the dynamic sun shadow still grounds the fall.
+    const shadowFade = falling ? 0 : 1;
     this.contactShadow.position.set(
       shadowAt.x, 0.06, shadowAt.z);
     (this.contactShadow.material as THREE.MeshBasicMaterial)

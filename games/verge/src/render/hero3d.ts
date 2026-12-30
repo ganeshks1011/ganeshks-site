@@ -22,6 +22,11 @@
 // (inner ears, paw caps/pads -- marks, not limbs), true-black
 // directional pile with narrow rim separation, readable scooter
 // cues (stitch/tread/bar-ends/floorboard/rack grid).
+// r14 (review 7.9 P1 material read, no new post): continuous
+// matte-tan belly + larger muzzle/nose/eyes + scarf front tails,
+// additive clump/strand pile with stronger rim/crease separation,
+// clean teal with visible clearcoat sky band, darker chrome,
+// smaller darker mirrors (not binocular eyes).
 import * as THREE from "three";
 import { GLTFLoader } from
   "three/examples/jsm/loaders/GLTFLoader.js";
@@ -303,19 +308,19 @@ function grade(source: THREE.Material): THREE.MeshPhysicalMaterial {
     emissiveMap: std.map ?? null,
     emissiveIntensity: 0.005,
     metalness: 0.02,
-    envMapIntensity: 0.72,
-    bumpMap: furBump(), bumpScale: 0.16,
+    envMapIntensity: 0.88,
+    bumpMap: furBump(), bumpScale: 0.22,
     normalMap: furNormal(),
-    normalScale: new THREE.Vector2(0.34, 0.34),
+    normalScale: new THREE.Vector2(0.62, 0.62),
     // Masked per fragment below: clearcoat only on paint,
     // sheen only on plush. One mesh, two real materials.
     clearcoat: 1.0,
     clearcoatRoughness: 0.06,
-    sheen: 0.38,
+    sheen: 0.3,
     sheenColor: new THREE.Color(0x2c313c),
     sheenRoughness: 0.85,
   });
-  mat.customProgramCacheKey = () => "hero-trellis-grade-v43";
+  mat.customProgramCacheKey = () => "hero-trellis-grade-v44";
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>",
@@ -337,6 +342,21 @@ function grade(source: THREE.Material): THREE.MeshPhysicalMaterial {
         float heroHash(vec3 p) {
           return fract(sin(dot(p, vec3(127.1, 311.7, 74.7)))
             * 43758.5453);
+        }
+        // Smooth value noise (r14): hash cells read as
+        // blocky patches on tan/paint; interpolated noise
+        // reads as pile clumps / clean panel tone instead.
+        float heroNoise(vec3 p) {
+          vec3 i = floor(p); vec3 f = fract(p);
+          vec3 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(heroHash(i), heroHash(i + vec3(1,0,0)), u.x),
+                mix(heroHash(i + vec3(0,1,0)),
+                    heroHash(i + vec3(1,1,0)), u.x), u.y),
+            mix(mix(heroHash(i + vec3(0,0,1)),
+                    heroHash(i + vec3(1,0,1)), u.x),
+                mix(heroHash(i + vec3(0,1,1)),
+                    heroHash(i + vec3(1,1,1)), u.x), u.y), u.z);
         }`)
       .replace(
         "#include <map_fragment>",
@@ -350,15 +370,23 @@ function grade(source: THREE.Material): THREE.MeshPhysicalMaterial {
           float tyre = (1.0 - smoothstep(0.015, 0.05, lum))
             * (1.0 - smoothstep(-0.42, -0.3, vHeroPos.y));
           float paint = max(tealness, lower * (1.0 - tyre));
-          vec3 teal = vec3(0.002, 0.12, 0.135)
-            * (0.42 + lum * 1.25);
-          c = mix(c, teal, paint * 0.8);
+          // r14 clean panel (P1 camo noise): paint tone is a
+          // smooth vertical gradient, baked-texture luminance
+          // only whispers. Gloss comes from clearcoat + the
+          // sky band below, not albedo speckle.
+          vec3 teal = mix(vec3(0.001, 0.07, 0.08),
+              vec3(0.003, 0.155, 0.16),
+              smoothstep(-0.42, 0.02, vHeroPos.y))
+            * (0.94 + lum * 0.14);
+          c = mix(c, teal, paint * 0.9);
           float bodywork = (1.0 - smoothstep(-0.05, 0.01, vHeroPos.y)) * (1.0 - tyre);
-          c = mix(c, teal * (0.8 + lum * 0.7), bodywork * 0.92);
+          c = mix(c, teal * (0.96 + lum * 0.08), bodywork * 0.94);
           float warm = smoothstep(0.03, 0.14, c.r - c.b)
             * smoothstep(0.12, 0.32, lum);
-          c = mix(c, vec3(0.95, 0.58, 0.24)
-            * (0.5 + lum * 0.95), warm * 0.85);
+          // r14 matte tan plush, not metallic gold patches:
+          // desaturated golden-tan, compressed luminance.
+          c = mix(c, vec3(0.56, 0.39, 0.21)
+            * (0.66 + lum * 0.42), warm * 0.92);
           // r12 Cookie identity FIRST: fur is BLACK. Every
           // non-tan, non-paint fragment above the seat maps
           // to neutral near-black (texture luminance kept as
@@ -403,13 +431,29 @@ function grade(source: THREE.Material): THREE.MeshPhysicalMaterial {
           // across, stretched along y) over darker roots, so
           // sunlit fur reads black plush with direction, not
           // uniform grey felt (r12 P1).
-          c *= 1.0 + (strand - 0.62) * 0.55 * max(fur, warm)
-            + (strandFine - 0.5) * 0.22 * fur
-            + (clump - 0.5) * 0.8 * fur
-            + (clump2 - 0.5) * 0.42 * fur;
+          // r14 visible pile: multiplicative variation on
+          // near-black is invisible, so clump/strand value is
+          // ADDITIVE and directional (stretched along y).
+          // Interior stays black; clump crests catch cool
+          // light, roots sink. Tan gets only gentle pile
+          // variation so it stays one plush surface.
+          float clumpN = heroNoise(vec3(
+            vHeroPos.x * 22.0, vHeroPos.y * 7.0,
+            vHeroPos.z * 22.0));
+          float strandN = heroNoise(vec3(
+            vHeroPos.x * 145.0, vHeroPos.y * 12.0,
+            vHeroPos.z * 145.0));
+          c += vec3(0.85, 0.92, 1.12) * fur
+            * ((clumpN - 0.5) * 0.03
+              + (strandN - 0.5) * 0.02
+              + (clump - 0.5) * 0.008);
+          c *= 1.0 + (strandFine - 0.5) * 0.18 * fur
+            + (clump2 - 0.5) * 0.3 * fur;
+          c += vec3(0.5, 0.38, 0.24) * warm
+            * (strandN - 0.5) * 0.09;
           // Lighter guard-hair tips high on the body, darker
           // roots low: pile direction, not uniform noise.
-          c += vec3(0.011, 0.011, 0.014) * fur
+          c += vec3(0.012, 0.012, 0.015) * fur
             * (0.3 + strand * 0.7)
             * smoothstep(-0.02, 0.38, vHeroPos.y);
           c *= 1.0 - fur * 0.34
@@ -433,7 +477,7 @@ function grade(source: THREE.Material): THREE.MeshPhysicalMaterial {
             * (1.0 - smoothstep(0.52, 0.64, abs(vHeroPos.x)))
             * smoothstep(-0.05, 0.12, vHeroPos.y)
             * (1.0 - smoothstep(0.3, 0.45, vHeroPos.y));
-          c *= 1.0 - scarfAo * 0.3 - creaseAo * 0.34;
+          c *= 1.0 - scarfAo * 0.38 - creaseAo * 0.52;
           // Panel gaps on the bodywork: dark seams where the
           // leg shield meets the side cowls and along the
           // floorboard edge, so teal separates into panels.
@@ -467,9 +511,9 @@ function grade(source: THREE.Material): THREE.MeshPhysicalMaterial {
         // Roughness variation (graphics #4): paint polish
         // varies, fur pile tips rougher than roots.
         roughnessFactor = mix(roughnessFactor,
-          0.19 + gStrand * 0.14, gTeal);
+          0.1 + gStrand * 0.05, gTeal);
         roughnessFactor = mix(roughnessFactor,
-          0.9 + gStrand * 0.1, max(gFur, gTan));
+          0.94 + gStrand * 0.06, max(gFur, gTan));
         roughnessFactor = mix(roughnessFactor, 0.58, gSeat);
         roughnessFactor = mix(roughnessFactor, 0.96, gTyre);`)
       .replace(
@@ -485,7 +529,7 @@ function grade(source: THREE.Material): THREE.MeshPhysicalMaterial {
         // plush sheen (warm retroreflection) on fur/tan only.
         material.clearcoat *= gTeal;
         material.clearcoatRoughness
-          = mix(0.5, 0.24, gTeal);
+          = mix(0.5, 0.07, gTeal);
         material.sheenColor *= max(gFur, gTan * 0.7);`)
       .replace(
         "#include <normal_fragment_maps>",
@@ -500,17 +544,24 @@ function grade(source: THREE.Material): THREE.MeshPhysicalMaterial {
           // Fur fuzz halo (r06): broader, warmer grazing
           // sheen so the outline reads pile, not razor clay;
           // the shell pass below breaks the silhouette edge.
-          float fuzz = pow(1.0 - ndv, 2.6) * max(gFur, gTan);
-          diffuseColor.rgb += fuzz * vec3(0.03, 0.03, 0.038);
+          float fuzz = pow(1.0 - ndv, 2.2) * max(gFur, gTan);
+          diffuseColor.rgb += fuzz * vec3(0.034, 0.034, 0.043);
           // Narrow cool rim: separates arm from torso and
           // head from shoulders at 390px while the pile
           // interior stays true black (r12 P1).
-          float rimEdge = pow(1.0 - ndv, 4.0) * gFur;
+          float rimEdge = pow(1.0 - ndv, 3.0) * gFur;
           diffuseColor.rgb += rimEdge
-            * vec3(0.085, 0.095, 0.12);
-          // Paint clearcoat glint: tight cool specular rim.
-          float glint = pow(1.0 - ndv, 3.0) * gTeal;
-          diffuseColor.rgb += glint * vec3(0.05, 0.09, 0.1);
+            * vec3(0.1, 0.112, 0.14);
+          // Paint clearcoat read (r14 P1 gloss invisible):
+          // broad sky-reflection band on up-facing paint
+          // plus a tighter sun glint at grazing angles.
+          float skyBand = pow(clamp(normal.y * 0.5 + 0.5,
+              0.0, 1.0), 2.0)
+            * pow(1.0 - ndv, 1.4) * gTeal;
+          diffuseColor.rgb += skyBand
+            * vec3(0.055, 0.13, 0.14);
+          float glint = pow(1.0 - ndv, 2.5) * gTeal;
+          diffuseColor.rgb += glint * vec3(0.09, 0.16, 0.17);
           float fres = pow(1.0 - ndv, 5.0);
           diffuseColor.rgb += fres
             * vec3(0.045, 0.045, 0.058) * (1.0 - gTeal);
@@ -621,12 +672,14 @@ export class Hero3D {
   private buildIdentityAndScarf(): void {
     const bump = furBump();
     const knit = knitTexture();
+    // r14 matte tan plush: low env, weak sheen, desaturated
+    // pile colours so paws/belly/muzzle never read metallic.
     const paw = new THREE.MeshPhysicalMaterial({
-      map: furTexture("#a87c4c", "#7d5830", "#cfa06c", 41),
-      roughness: 0.97, envMapIntensity: 0.55,
-      bumpMap: bump, bumpScale: 0.5,
-      sheen: 0.5, sheenColor: new THREE.Color(0xc79a62),
-      sheenRoughness: 0.85,
+      map: furTexture("#a87f52", "#7d5a34", "#c49a68", 41),
+      roughness: 1.0, envMapIntensity: 0.2,
+      bumpMap: bump, bumpScale: 0.32,
+      sheen: 0.26, sheenColor: new THREE.Color(0x9a7648),
+      sheenRoughness: 0.92,
     });
     // r12: no procedural bear parts at all (duplicate-Cookie
     // P0). Scooter hardware lives in a shrunk subgroup so the
@@ -640,8 +693,8 @@ export class Hero3D {
     for (const side of [-1, 1]) {
       darkParts.push({
         // Mirror backing shell: defined edge behind glass.
-        geo: new THREE.SphereGeometry(0.052, 14, 10),
-        pos: [side * 0.365, 1.0, -0.362], scale: [1, 1.22, 0.22],
+        geo: new THREE.SphereGeometry(0.046, 14, 10),
+        pos: [side * 0.378, 1.015, -0.362], scale: [1, 1.18, 0.22],
       });
     }
     // Seat stitch dashes ride the tan material: cream seam
@@ -689,16 +742,59 @@ export class Hero3D {
         scale: [0.11, 0.13, 0.06],
       });
     }
+    // r14 front identity (P1 fragments): ONE continuous tan
+    // belly oval on the torso front and a larger tan muzzle,
+    // both insets on the same silhouette, matte paw material.
+    tanParts.push({
+      geo: new THREE.SphereGeometry(0.5, 20, 16),
+      pos: [0, 0.72, -0.175], euler: [0.18, 0, 0],
+      scale: [0.26, 0.37, 0.12],
+    }, {
+      geo: new THREE.SphereGeometry(0.5, 20, 16),
+      pos: [0, 0.99, -0.335], euler: [0.1, 0, 0],
+      scale: [0.24, 0.16, 0.13],
+    });
     this.body.add(mergedMesh(tanParts, paw));
+    // Defined nose + bead eyes with catchlights (r14 P1:
+    // nose merged into muzzle, eyes black-on-black). Glossy
+    // dark-brown beads are how plush eyes read; the tiny
+    // catchlight separates them from the black fur.
+    const faceParts: HeroPart[] = [{
+      geo: new THREE.SphereGeometry(0.5, 16, 12),
+      pos: [0, 1.015, -0.42], euler: [0.15, 0, 0],
+      scale: [0.12, 0.082, 0.06],
+    }];
+    const catchParts: HeroPart[] = [];
+    for (const side of [-1, 1]) {
+      faceParts.push({
+        geo: new THREE.SphereGeometry(0.5, 14, 12),
+        pos: [side * 0.105, 1.125, -0.362],
+        scale: [0.066, 0.076, 0.05],
+      });
+      catchParts.push({
+        geo: new THREE.SphereGeometry(0.5, 8, 8),
+        pos: [side * 0.096, 1.145, -0.398],
+        scale: [0.02, 0.02, 0.012],
+      });
+    }
+    this.body.add(mergedMesh(faceParts,
+      new THREE.MeshPhysicalMaterial({
+        color: 0x1c1210, roughness: 0.28, clearcoat: 0.8,
+        clearcoatRoughness: 0.25, envMapIntensity: 1.1,
+      })));
+    this.body.add(mergedMesh(catchParts,
+      new THREE.MeshBasicMaterial({ color: 0xf4f8ff })));
 
     // Chrome that reflects (r06 P1): bright silver, low
     // roughness, strong env so sky/ocean gradient shows.
     // Brushed metal, not mirror cyan (r09 P0 exhaust read as
     // a flat turquoise tube): darker base, rougher, weaker env
     // so chrome shows a grey gradient instead of ocean colour.
+    // r14 chrome mid-tones darkened: bright silver + strong
+    // env read as white plastic in every frame (P1).
     const chrome = new THREE.MeshStandardMaterial({
-      color: 0xc9d6dd, metalness: 1.0, roughness: 0.2,
-      envMapIntensity: 1.6,
+      color: 0x7e939e, metalness: 1.0, roughness: 0.34,
+      envMapIntensity: 1.2,
     });
     const chromeParts: HeroPart[] = [{
       // Handlebar: thick enough to read through the paws.
@@ -722,17 +818,17 @@ export class Hero3D {
     const mirrorParts: HeroPart[] = [];
     for (const side of [-1, 1]) {
       chromeParts.push({
-        geo: new THREE.CylinderGeometry(0.02, 0.016, 0.22, 8),
-        pos: [side * 0.325, 0.92, -0.34],
+        geo: new THREE.CylinderGeometry(0.016, 0.013, 0.2, 8),
+        pos: [side * 0.338, 0.93, -0.34],
         euler: [0, 0, side * 0.5],
       }, {
         // Mirror chrome rim.
-        geo: new THREE.TorusGeometry(0.052, 0.0095, 8, 20),
-        pos: [side * 0.365, 1.0, -0.345], scale: [1, 1.25, 1],
+        geo: new THREE.TorusGeometry(0.046, 0.008, 8, 20),
+        pos: [side * 0.378, 1.015, -0.345], scale: [1, 1.18, 1],
       });
       mirrorParts.push({
-        geo: new THREE.SphereGeometry(0.048, 16, 12),
-        pos: [side * 0.365, 1.0, -0.35], scale: [1, 1.25, 0.35],
+        geo: new THREE.SphereGeometry(0.042, 16, 12),
+        pos: [side * 0.378, 1.015, -0.35], scale: [1, 1.18, 0.32],
       });
     }
     for (const side of [-1, 1]) {
@@ -774,7 +870,7 @@ export class Hero3D {
     // chrome headlamp bucket. All merged chrome, no new draw.
     for (const side of [-1, 1]) {
       chromeParts.push({
-        geo: new THREE.CylinderGeometry(0.024, 0.02, 0.66, 10),
+        geo: new THREE.CylinderGeometry(0.019, 0.016, 0.66, 10),
         pos: [side * 0.078, 0.52, -0.62], euler: [0.4, 0, 0],
       }, {
         // Cowl fasteners catching the sun.
@@ -792,17 +888,24 @@ export class Hero3D {
       geo: new THREE.SphereGeometry(0.072, 16, 12),
       pos: [0, 0.87, -0.515], scale: [1, 1, 0.72],
     });
-    mirrorParts.push({
+    // Headlamp lens: pale warm glass, own material so the
+    // mirrors can go dark without dimming the lamp.
+    scooter.add(mergedMesh([{
       geo: new THREE.SphereGeometry(0.056, 16, 12),
       pos: [0, 0.87, -0.56], scale: [1, 1, 0.38],
-    });
-    // Mirror face toward the rider/camera: bright sky
-    // reflection, not a black disc (r06 P1).
+    }], new THREE.MeshPhysicalMaterial({
+      color: 0xd9c9a2, roughness: 0.16, clearcoat: 1,
+      clearcoatRoughness: 0.1, emissive: 0x7a5c28,
+      emissiveIntensity: 0.32, envMapIntensity: 1.2,
+    })));
+    // Mirror faces (r14 P1 binocular eyes): dark blue-grey
+    // reflective glass, smaller and further out, so they
+    // read as mirrors beside the head, not eyes on it.
     scooter.add(mergedMesh(mirrorParts,
-      new THREE.MeshStandardMaterial({ color: 0xe2ecef,
-        metalness: 0.85, roughness: 0.12,
-        emissive: 0x33424a, emissiveIntensity: 0.55,
-        envMapIntensity: 2.3 })));
+      new THREE.MeshStandardMaterial({ color: 0x4d6572,
+        metalness: 0.92, roughness: 0.09,
+        emissive: 0x0c141a, emissiveIntensity: 0.35,
+        envMapIntensity: 1.65 })));
 
     // r12: leg/arm/torso sculpt deleted with the rest of
     // the duplicate-bear overlay; GLB limbs only.
@@ -830,9 +933,9 @@ export class Hero3D {
     }
     scooter.add(mergedMesh(paintParts,
       new THREE.MeshPhysicalMaterial({
-        color: 0x07524b, roughness: 0.2, metalness: 0.06,
-        clearcoat: 1, clearcoatRoughness: 0.14,
-        envMapIntensity: 1.3,
+        color: 0x0a6e62, roughness: 0.11, metalness: 0.04,
+        clearcoat: 1, clearcoatRoughness: 0.05,
+        envMapIntensity: 1.9,
       })));
 
     // Real wheels (r06 P0): torus tyre with chevron tread
@@ -1020,6 +1123,25 @@ export class Hero3D {
       geo: new THREE.SphereGeometry(0.062, 14, 12),
       pos: [0.125, 0.98, 0.25],
       euler: [0, 0, -0.4], scale: [1.15, 0.8, 0.9],
+    }, {
+      // r14 scarf front (P1 vanished front-on): front band
+      // under the muzzle, offset knot, two short tails on
+      // the chest. Same small scarf, visible from front 3/4.
+      geo: new THREE.SphereGeometry(0.5, 18, 12),
+      pos: [0, 0.955, -0.21], euler: [0.2, 0, 0.06],
+      scale: [0.36, 0.1, 0.1],
+    }, {
+      geo: new THREE.SphereGeometry(0.5, 14, 12),
+      pos: [0.135, 0.93, -0.235], euler: [0, 0, -0.35],
+      scale: [0.13, 0.1, 0.08],
+    }, {
+      geo: new THREE.SphereGeometry(0.5, 14, 12),
+      pos: [0.155, 0.79, -0.225], euler: [0.12, 0, -0.14],
+      scale: [0.105, 0.26, 0.045],
+    }, {
+      geo: new THREE.SphereGeometry(0.5, 14, 12),
+      pos: [-0.145, 0.815, -0.215], euler: [0.12, 0, 0.16],
+      scale: [0.095, 0.21, 0.045],
     }], knitMat));
     // Scarf ribbon (r06 P1): three vertices across with a
     // centre fold ridge, knit map, vertex-colour fold

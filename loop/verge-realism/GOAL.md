@@ -27,6 +27,7 @@ Baseline: v34 hero realism 6.1 (council), raised curb wall.
 | 10 | 7.3 | 4 | 8 | Pillars/grounding added but pillars end above water, no bridge shadow/reflection, plush bear, merged scooter front | — |
 | 11 | 7.3 | 3 | 6 | Flat vs 09/10: pillar bases float, rider contact fails close-up, faceted flat water; readability 8.8, road 7.8 | v41 |
 | 12 | 7.6 | 0 | 5 | One Cookie + smaller scooter fixed; tan marks unproven, grey felt fur, scooter detail unreadable, skid smear, fall unverified | v42 |
+| 13 | 7.9 | 0 | 5 | Black identity/tan marks/rack/contact up; material read gap: front fragments, fur grain, gloss invisible, game-over clip, water facets | v43 |
 
 ## Ceiling (closed 2026-12-30, v20261229-41)
 
@@ -62,4 +63,18 @@ identity insets + front frame, true-black directional pile +
 fur normal map + rim, readable scooter cues, tighter contact
 /no skid streak, fall hero in frame, e2e green 45/45.
 v20261230-43. Evidence loop/verge-realism/round-13/evidence/.
+Awaiting fresh reviewer.
+
+## Round 13 review + Round 14 (2026-12-30, builder)
+Round 13 scored 7.9 ITERATE, no P0 (round-13/REVIEW.md): material
+read gap — front tan fragments/metallic, fur grain not pile,
+scooter gloss invisible/chrome white/mirrors binocular, game-over
+hero clipped, water facets/streaks/foam. Builder r14 (no new
+post): continuous matte-tan belly + muzzle/nose/eyes + scarf front
+tails, additive directional pile + stronger normal/rim/crease,
+clean teal + clearcoat sky band, darker chrome, smaller dark
+mirrors, fall travel cap + rest fully behind card, water/foam/
+streak softening. Graphics checklist updated in
+round-14/evidence/PROOF.md. v20261230-44.
+Evidence loop/verge-realism/round-14/evidence/.
 Awaiting fresh reviewer.
