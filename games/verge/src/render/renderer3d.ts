@@ -699,7 +699,7 @@ export class ThreeRenderer {
       map: oceanTex, color: 0xffffff, fog: false,
       toneMapped: false,
     });
-    oceanMat.customProgramCacheKey = () => "verge-r14-ocean";
+    oceanMat.customProgramCacheKey = () => "verge-r15-ocean";
     oceanMat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>",
@@ -734,10 +734,19 @@ export class ThreeRenderer {
               * 0.62
               + oceanNoise(wp * 0.16
                 - vec2(uOceanTime * 0.01, 0.0) + 7.0) * 0.38;
-            // Directional wave trains: noise stretched along
-            // x so crests run in long soft lines, not blobs.
-            float wave = oceanNoise(vec2(wp.x * 0.22,
-                wp.y * 1.15 + uOceanTime * 0.05) + swell * 1.6);
+            // Directional wave trains, r15 de-banded (P1
+            // horizontal streak bands repeat): domain warp
+            // by two slow fields + wavelength varies with
+            // swell/depth, so crest spacing never repeats
+            // at a fixed pitch across the frame.
+            vec2 warp = vec2(
+              oceanNoise(wp * 0.045 + 3.0),
+              oceanNoise(wp * 0.045 + 17.0)) - 0.5;
+            float waveFreq = 0.78 + swell * 0.55;
+            float wave = oceanNoise(vec2(
+                (wp.x + warp.x * 7.0) * 0.18,
+                (wp.y + warp.y * 5.0) * waveFreq
+                  + uOceanTime * 0.05) + swell * 1.6);
             float chop = oceanNoise(vec2(wp.x * 0.7,
                 wp.y * 2.6 - uOceanTime * 0.08) + 13.0);
             // Cross-chop at an angle to the wave trains so
@@ -749,16 +758,16 @@ export class ThreeRenderer {
             vec3 mid = vec3(0.008, 0.215, 0.285);
             vec3 crest = vec3(0.045, 0.35, 0.4);
             vec3 water = mix(deep, mid,
-              smoothstep(0.25, 0.75, swell) * 0.8
-              + smoothstep(0.4, 0.85, wave) * 0.2);
+              smoothstep(0.25, 0.75, swell) * 0.88
+              + smoothstep(0.4, 0.85, wave) * 0.12);
             // r14 soften (P1 faceted diamonds): crest/trough
             // contrast cut so swell reads as water surface,
             // not low-poly facets filling the fall frame.
             water = mix(water, crest,
-              smoothstep(0.62, 0.92, wave) * 0.2
+              smoothstep(0.62, 0.92, wave) * 0.13
               + smoothstep(0.74, 0.98, chop) * 0.05
               + smoothstep(0.68, 0.95, cross) * 0.06);
-            water *= 0.94 + smoothstep(0.2, 0.65, wave) * 0.12;
+            water *= 0.97 + smoothstep(0.2, 0.65, wave) * 0.06;
             // Near-field ripple facets (r11 P1 flat backdrop):
             // two fine crossing fields modulate value like a
             // normal detail pass, strongest near the camera.
@@ -776,7 +785,7 @@ export class ThreeRenderer {
             float foamFleck = smoothstep(0.92, 0.99,
               chop * 0.55 + ripple * 0.45) * nearFade;
             water = mix(water, vec3(0.75, 0.88, 0.88),
-              foamFleck * 0.13);
+              foamFleck * 0.07);
             // Broad soft sun path toward the sun azimuth
             // (-x,-z): a wide warm sheen, not sparkle cells.
             float sunBand = smoothstep(46.0, -18.0, wp.x + wp.y);
@@ -1628,11 +1637,11 @@ export class ThreeRenderer {
       // broken by noise gaps so it reads as water shadow.
       for (let i = 0; i < 90; i += 1) {
         const t = i / 90;
-        const x = cx + t * 108, y = cy + t * 100;
-        const r = 38 * (1 - t * 0.35);
+        const x = cx + t * 84, y = cy + t * 78;
+        const r = 30 * (1 - t * 0.35);
         const grad = ctx.createRadialGradient(x, y, 2, x, y, r);
         grad.addColorStop(0,
-          `rgba(3,26,34,${0.15 * (1 - t * 0.8)})`);
+          `rgba(3,26,34,${0.07 * (1 - t * 0.85)})`);
         grad.addColorStop(1, "rgba(3,26,34,0)");
         ctx.fillStyle = grad;
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -1640,28 +1649,31 @@ export class ThreeRenderer {
       }
       // Dark contact disc under the pillar foot.
       const contact = ctx.createRadialGradient(
-        cx, cy, 4, cx, cy, 40);
-      contact.addColorStop(0, "rgba(3,24,32,0.42)");
+        cx, cy, 4, cx, cy, 34);
+      contact.addColorStop(0, "rgba(3,24,32,0.26)");
       contact.addColorStop(1, "rgba(3,24,32,0)");
       ctx.fillStyle = contact;
-      ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2);
       ctx.fill();
       // Foam speckles + broken double ring at the waterline.
-      for (let i = 0; i < 1700; i += 1) {
+      // r15 thin broken ring at the waterline only (P1
+      // white blotches): fewer, smaller, fainter speckles
+      // hugging the foot, no wide foam field.
+      for (let i = 0; i < 700; i += 1) {
         const a = rand() * Math.PI * 2;
-        const r = 18 + Math.pow(rand(), 1.4) * 52;
+        const r = 20 + Math.pow(rand(), 1.6) * 18;
         const x = cx + Math.cos(a) * r;
         const y = cy + Math.sin(a) * r * 0.92;
-        const fade = 1 - (r - 18) / 52;
-        ctx.fillStyle = `rgba(240,252,252,${0.3 * fade})`;
+        const fade = 1 - (r - 20) / 18;
+        ctx.fillStyle = `rgba(240,252,252,${0.16 * fade})`;
         ctx.beginPath();
-        ctx.arc(x, y, 1 + rand() * 3.4, 0, Math.PI * 2);
+        ctx.arc(x, y, 0.8 + rand() * 1.4, 0, Math.PI * 2);
         ctx.fill();
       }
       for (const [radius, alpha, width] of
-        [[30, 0.4, 5], [44, 0.2, 4]] as const) {
+        [[29, 0.28, 3], [40, 0.1, 2.5]] as const) {
         for (let seg = 0; seg < 26; seg += 1) {
-          if (rand() < 0.24) continue;
+          if (rand() < 0.38) continue;
           const a0 = (seg / 26) * Math.PI * 2;
           ctx.strokeStyle = `rgba(242,253,253,${alpha})`;
           ctx.lineWidth = width;
@@ -1674,7 +1686,7 @@ export class ThreeRenderer {
     });
     this.foamMatCache = new THREE.MeshBasicMaterial({
       map: tex, transparent: true, depthWrite: false,
-      opacity: 0.95,
+      opacity: 0.9,
     });
     return this.foamMatCache;
   }
@@ -1778,7 +1790,7 @@ export class ThreeRenderer {
           float lap = noise(wp * vec2(3.4, 6.5)
             + vec2(uTime * 0.12, -uTime * 0.2));
           float foam = smoothstep(0.34, 0.05, vEdge)
-            * smoothstep(0.55, 0.9, lap) * uFoam;
+            * smoothstep(0.68, 0.95, lap) * uFoam;
           float alpha = clamp(dark + foam, 0.0, 0.9);
           vec3 col = mix(vec3(0.008, 0.06, 0.08),
             vec3(0.88, 0.96, 0.96),
@@ -1852,9 +1864,9 @@ export class ThreeRenderer {
     // bridge casts a soft shadow/reflection on the water
     // matching the hero's asphalt shadow direction.
     this.trackGroup.add(this.buildWaterlineSkirt(outline,
-      chainA, chainB, { x: 0, z: 0 }, 0.7, 0.27, 0.28));
+      chainA, chainB, { x: 0, z: 0 }, 0.7, 0.22, 0.18));
     const shadowSkirt = this.buildWaterlineSkirt(outline,
-      chainA, chainB, WATER_SHADOW_OFFSET, 0.95, 0.25, 0);
+      chainA, chainB, WATER_SHADOW_OFFSET, 0.95, 0.18, 0);
     shadowSkirt.renderOrder = 1;
     this.trackGroup.add(shadowSkirt);
 

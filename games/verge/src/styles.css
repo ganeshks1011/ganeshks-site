@@ -841,7 +841,7 @@ button:focus-visible, a:focus-visible {
   box-shadow: 0 6px 18px rgba(16, 32, 40, 0.2);
 }
 .card-panel {
-  background: rgba(248, 251, 252, 0.96);
+  background: rgba(248, 251, 252, 0.985);
 }
 
 .distance-play {

@@ -78,3 +78,18 @@ streak softening. Graphics checklist updated in
 round-14/evidence/PROOF.md. v20261230-44.
 Evidence loop/verge-realism/round-14/evidence/.
 Awaiting fresh reviewer.
+
+## Round 14 review + Round 15 (2026-12-30, builder)
+Round 14 scored 8.2 ITERATE, no P0 (round-14/REVIEW.md):
+fur grey speckle not directional pile, seat/tank/engine
+muddy, front belly fragmented/knot illegible, water banded
+with blotchy foam and shadow smears. Builder r15: crest-only
+black directional pile (head/torso darker, rim/sheen carry),
+gloss seat separated from matte torso + dark engine recess +
+tail cowl/continuous clearcoat, wider smooth continuous
+belly + outward short tails + legible near-side knot,
+domain-warped de-banded water + thin waterline foam ring +
+fainter piling streaks. Graphics checklist updated in
+round-15/evidence/PROOF.md. v20261230-45.
+Evidence loop/verge-realism/round-15/evidence/.
+Awaiting fresh reviewer.
