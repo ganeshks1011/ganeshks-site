@@ -4,7 +4,7 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "./context";
 import { iconHTML } from "../assets";
-import { PIXI } from "../garden/pixi";
+import { PIXI } from "../garden/index";
 
 export function registerViewport(ctx: BloomContext): void {
 ctx.resize = function resize(){ctx.DPR=Math.min(devicePixelRatio||1,2);const vv=window.visualViewport;if(ctx.wrap&&vv){const keyboardOpen=vv.height<window.innerHeight-80;ctx.wrap.style.height=keyboardOpen?Math.round(vv.height)+'px':'';ctx.wrap.style.transform=keyboardOpen&&vv.offsetTop>0?'translateY('+Math.round(vv.offsetTop)+'px)':''}ctx.VW=ctx.wrap?ctx.wrap.clientWidth:innerWidth;ctx.VH=vv?Math.round(vv.height):(ctx.wrap?ctx.wrap.clientHeight:innerHeight);ctx.safeBandCache=null;if(window.__pixiResize)window.__pixiResize();ctx.draw()};

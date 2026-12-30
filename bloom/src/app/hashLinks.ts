@@ -4,12 +4,12 @@
 // chooses Replace / Load as new / Keep mine. At the garden cap,
 // Load-as-new stays disabled; nothing is ever overwritten silently.
 import type { BloomContext, BloomModule } from "./context";
-import { CROPS } from "../plants/catalog";
-import { sanitizeGardenName, freshState } from "../state/land";
+import { CROPS } from "../plants/index";
+import { sanitizeGardenName, freshState } from "../state/index";
 import {
   decodeVisitSnapshot, decodeBackupHash, b64UrlToText, pushSeenFifo,
-} from "../save/codec";
-import { trackSafely } from "../analytics/safety";
+} from "../save/index";
+import { trackSafely } from "../analytics/index";
 import type { Cell } from "../types";
 
 function clearHash(): void {

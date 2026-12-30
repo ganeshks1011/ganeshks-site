@@ -3,7 +3,7 @@
 // components/systems/state/plants/garden/characters are extracted.
 export const APP_NAME = "Bloom";
 export type AppPhase = "loading" | "playing" | "visiting";
-export { GardenScene } from "../scenes/GardenScene";
+export { GardenScene } from "../scenes/index";
 
 // Orchestration modules extracted from legacy main.ts (b20261226-31):
 // register functions on BloomContext, init in order, destroy listeners.

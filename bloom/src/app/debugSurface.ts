@@ -4,15 +4,12 @@
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "./context";
 import { gridPoint, cellPoly, cellCentre } from "../index";
-import { SPRITE_FACING, facingForVector, applyFacing, facingScaleX } from "../characters";
-import { CROPS, COND_TEXT, COND_BONUS, harvestsFor, isPerennial, harvestsLeft, glossOf, displayName, PLANT_GROUPS, groupOf, groupCounts } from "../plants/catalog";
+import { SPRITE_FACING, facingForVector, applyFacing, facingScaleX, ANIMALS } from "../characters/index";
+import { CROPS, COND_TEXT, COND_BONUS, harvestsFor, isPerennial, harvestsLeft, glossOf, displayName, PLANT_GROUPS, groupOf, groupCounts } from "../plants/index";
 import { fmtWait } from "../core/format";
-import { priceFor, cleanGardenNameInput, sanitizeGardenName, freshState } from "../state/land";
-import { milestoneFor } from "../state/milestones";
-import { fmtMarketLeft } from "../systems/market";
-import { realGrowMs, growLabel } from "../systems/growth";
-import { ANIMALS } from "../characters/catalog";
-import { encodeVisitSnapshot, encodeVisitSnapshotV3, decodeVisitSnapshot, decodeBackupHash } from "../save/codec";
+import { priceFor, cleanGardenNameInput, sanitizeGardenName, freshState, milestoneFor } from "../state/index";
+import { fmtMarketLeft, realGrowMs, growLabel } from "../systems/index";
+import { encodeVisitSnapshot, encodeVisitSnapshotV3, decodeVisitSnapshot, decodeBackupHash } from "../save/index";
 
 export function registerDebugSurface(ctx: BloomContext): void {
 

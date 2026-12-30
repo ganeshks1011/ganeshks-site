@@ -10,10 +10,10 @@ import {
   ATLAS_FILES, PLANT_TIER, bundleRetryDelayMs, isCriticalSheet,
   shouldSpeculativeLoad,
 } from "../assets";
-import { PIXI, Assets } from "../garden/pixi";
-import { CROPS, displayName } from "../plants/catalog";
-import { makePixelSprites as makePixelSpritesInto } from "../characters/pixelSprites";
-import { GardenScene } from "../scenes/GardenScene";
+import { PIXI, Assets } from "../garden/index";
+import { CROPS, displayName } from "../plants/index";
+import { makePixelSprites as makePixelSpritesInto } from "../characters/index";
+import { GardenScene } from "../scenes/index";
 
 const DEFERRED_RETRY_MS = 15000;
 

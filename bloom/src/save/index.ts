@@ -4,7 +4,7 @@ export {
   VISIT_STAGES, VISIT_TYPES, bytesToB64Url, b64UrlToBytes,
   textToB64Url, b64UrlToText, encodeVisitSnapshot, encodeVisitSnapshotV3,
   decodeVisitSnapshot, encodeBackupHash, decodeBackupHash,
-  MAX_BACKUP_BYTES,
+  MAX_BACKUP_BYTES, pushSeenFifo,
 } from "./codec";
 export type { VisitSnapshot, VisitCell } from "./codec";
 import type { SaveState } from "../types";

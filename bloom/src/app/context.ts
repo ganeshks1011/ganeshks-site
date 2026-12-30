@@ -17,7 +17,9 @@ import type {
   AnimalConfig, AnimalKind, AnimalPresenceMap, AnimalRuntime,
   AnimalSpot, AttractionResult, CollisionBody, DecorItem,
   GardenBounds, Obstacle, SignRect,
-} from "../characters/types";
+  AnimalView, BoyActionKind, BoyActionTimeline, BoyDirection, BoyPose,
+  BoyToolKind, BoyView, BoyVisitOptions, BoyVisitTask,
+} from "../characters/index";
 import type {
   Camera, Cell, CellType, CropDef, PlantCondition, PlantFamily,
   SaveState,
@@ -29,19 +31,14 @@ import type {
 } from "pixi.js";
 import type {
   GardenEntry, GardenRepository, GardenStore, SaveRecovery,
-} from "../save/repository";
-import type { SaveError } from "../save/schema";
-import type { PreparedGardenStorage } from "../save/indexedDb";
+  SaveError, PreparedGardenStorage,
+} from "../save/index";
 import type {
   BeeFlight, DigSpot, MarketOffer, MysteryPacket, PestDef, PestKind,
   ProceduralMusic,
 } from "../systems/index";
 import type { BoyMode, ModeCounts, SheetController } from "../ui/index";
 export type { BoyMode, ModeCounts };
-import type {
-  AnimalView, BoyActionKind, BoyActionTimeline, BoyDirection, BoyPose,
-  BoyToolKind, BoyView, BoyVisitOptions, BoyVisitTask,
-} from "../characters/index";
 import type { SaveEnvelope, VisitSnapshot } from "../save/index";
 import type {
   CropAnimEntry, SpriteMaker, TextureRegistry,

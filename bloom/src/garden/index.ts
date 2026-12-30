@@ -2,7 +2,7 @@
 // each props-in / view-out with destroy(). Geometry is pure.
 export { ISO, CROP_BASE_Y, gridPoint, cellPoly, cellCentre } from "../geometry";
 export type { CellCoord, Point } from "../geometry";
-export { PIXI } from "./pixi";
+export { PIXI, Assets } from "./pixi";
 export { createSpriteMaker } from "./components/SpriteFactory";
 export type { TextureRegistry, SpriteMaker } from "./components/SpriteFactory";
 export { SoilPlotView, createSoilPlot, BIOME_SOIL } from "./components/SoilPlot";
