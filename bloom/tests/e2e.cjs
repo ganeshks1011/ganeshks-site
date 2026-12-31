@@ -580,8 +580,17 @@ function check(module, name, pass, detail = "") {
   await page.waitForTimeout(350);
   // sheet: inert + Tab trap + Escape + focus return
   await page.tap("#menuBtn");
-  await page.waitForTimeout(500);
+  // Poll for focus to land inside, don't fixed-wait: under load the
+  // swiftshader main thread starves focus timers/keydown handlers
+  // (2026-12-31 0358b: focus still on body after 20 Tabs at load
+  // 7.65; same check passed at load ~1.5). Final assert unchanged.
+  await page.waitForFunction(() => document.getElementById("menuSheet")
+    .contains(document.activeElement), null, { timeout: 10000 })
+    .catch(() => {});
   for (let i = 0; i < 20; i++) await page.keyboard.press("Tab");
+  await page.waitForFunction(() => document.getElementById("menuSheet")
+    .contains(document.activeElement), null, { timeout: 5000 })
+    .catch(() => {});
   const sheetTrap = await page.evaluate(() => ({
     open: document.getElementById("menuSheet").classList.contains("open"),
     inert: document.getElementById("bottom").inert,
@@ -846,7 +855,11 @@ function check(module, name, pass, detail = "") {
     out.shareWhileMaking = document.getElementById("postcardShareBtn")
       .disabled;
     HTMLCanvasElement.prototype.toBlob = origToBlob;
-    for (let i = 0; i < 80 && !(B.postcardState && B.postcardState.blob); i++)
+    // Headless swiftshader PNG encode of the 1080x1350 card is slow
+    // and variable (probe 2026-12-31: blob at 15.3s first run, ~5.5s
+    // after, incl. the 2.5s stub). Preview + share link are already
+    // live by design; wait out the background encode, same assert.
+    for (let i = 0; i < 240 && !(B.postcardState && B.postcardState.blob); i++)
       await new Promise(r => setTimeout(r, 100));
     const sheet = document.getElementById("postcardSheet");
     const prev = document.getElementById("postcardPreview");

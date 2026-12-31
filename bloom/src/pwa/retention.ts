@@ -20,14 +20,14 @@ ctx.nonce = function nonce(){return Date.now().toString(36)+Math.random().toStri
 }
 
 export function initRetention(ctx: BloomContext): BloomModule {
-ctx.BLOOM_BUILD = 'b20261230-1';
+ctx.BLOOM_BUILD = 'b20261231-1';
 (()=>{const h=location.hash;const set=(t: string,d: string)=>{document.title=t;
  (document.querySelector('meta[property="og:title"]') as HTMLMetaElement | null)?.setAttribute('content',t);
  (document.querySelector('meta[property="og:description"]') as HTMLMetaElement | null)?.setAttribute('content',d)};
  if(h.startsWith('#gift='))set('A seed for your garden: Bloom','A free seed for your garden. Plant it when you like.');
  else if(h.startsWith('#visit=')||h.startsWith('#v='))set('Visit my garden: Bloom','Come and see the garden. Leave pollen for a flower.');})();
 ctx.listen(document, 'visibilitychange',()=>{const f=(document.getElementById('faviconSvg') as HTMLLinkElement | null);if(!f)return;
- f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261230-1'});
+ f.href=document.hidden?'favicon-64.png':'favicon.svg?v=b20261231-1'});
 window.__bloomBuild=ctx.BLOOM_BUILD;
 let swCheckTimer: ReturnType<typeof setInterval>|undefined;
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
