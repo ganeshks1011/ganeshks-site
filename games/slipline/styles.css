@@ -482,4 +482,4 @@
 
   /* Seattle zoom intro: clean satellite view, HUD fades in on landing */
   #hud,#controlCluster{transition:opacity .45s ease}
-  body.intro-zoom #hud,body.intro-zoom #controlCluster,body.intro-zoom #introCard{opacity:0;pointer-events:none}
+  body.intro-zoom #hud,body.intro-zoom #controlCluster,body.intro-zoom #introCard,body.intro-zoom #swipeIntro,body.intro-zoom #toast,body.intro-zoom #attrib{opacity:0;pointer-events:none}

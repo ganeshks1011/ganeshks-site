@@ -18,6 +18,7 @@ canvas.addEventListener("touchend",function(e){
   var t=e.changedTouches[0];
   var dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;
   touchStart=null;
+  if(typeof introZoom!=="undefined"&&introZoom)return; /* no skip */
   if(Math.hypot(dx,dy)<24){dismissSwipeIntro();return;}
   queueSwipe(Math.atan2(-dy,dx));
 },{passive:false});
@@ -26,6 +27,7 @@ canvas.addEventListener("mousedown",function(e){mouseStart={x:e.clientX,y:e.clie
 canvas.addEventListener("mouseup",function(e){
   if(!mouseStart)return;
   var dx=e.clientX-mouseStart.x,dy=e.clientY-mouseStart.y;mouseStart=null;
+  if(typeof introZoom!=="undefined"&&introZoom)return; /* no skip */
   if(Math.hypot(dx,dy)<24){dismissSwipeIntro();return;}
   queueSwipe(Math.atan2(-dy,dx));
 });
@@ -37,6 +39,7 @@ canvas.addEventListener("mouseup",function(e){
    spam U-turns; a fresh press replaces the queue, which persists
    until the junction. */
 function handleKey(e){
+  if(typeof introZoom!=="undefined"&&introZoom)return false; /* no skip */
   var k=e.key;
   var dirs={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down",
             a:"left",d:"right",w:"up",s:"down",
@@ -289,6 +292,7 @@ document.getElementById("resultMenuBtn").addEventListener("click",toMenu);
 document.getElementById("pauseMenuBtn").addEventListener("click",toMenu);
 document.getElementById("pauseRestartBtn").addEventListener("click",function(){startLevel(G.level);});
 function togglePause(){
+  if(typeof introZoom!=="undefined"&&introZoom)return; /* no skip */
   if(!G||(G.phase!=="playing"&&G.phase!=="paused"))return;
   if(G.phase==="playing"){G.phase="paused";document.getElementById("pauseMenu").classList.add("on");}
   else{G.phase="playing";document.getElementById("pauseMenu").classList.remove("on");}

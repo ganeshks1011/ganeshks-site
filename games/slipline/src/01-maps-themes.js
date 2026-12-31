@@ -229,7 +229,7 @@ var MAP_REGISTRY=[SEATTLE_MAP,TORONTO_MAP,CHENNAI_MAP];
    selection in the UI. Adding a region = one theme object here
    + map.themeId. No engine/render code changes. */
 var THEME_REGISTRY=[
- {id:"seattle",sat:{ground:"#3a4148",asphalt:"#2b2f36",sidewalk:"#6b7178",veg:"#2e5d3a",water:"#0e2e42",roofs:["#6e6a63","#8a857c","#5d646c","#7a6a58","#9a958c","#4e5862","#b9bcb8","#86776a"]},region:"Seattle",driveSide:"right",paint:"rgba(250,204,21,.55)",ground:"#0d1526",roofTint:[0,0,8],landmarkKind:"needle",landmarkLabel:"SPACE NEEDLE",signText:"PIKE PLACE",
+ {id:"seattle",sat:{ground:"#333a42",asphalt:"#262b33",sidewalk:"#977f57",veg:"#2e5d3a",water:"#0a2a44",roofs:["#6e6a63","#8a857c","#5d646c","#7a6a58","#46586a","#7a4a3a","#9a958c","#4e5862","#86776a","#5a4638"]},region:"Seattle",driveSide:"right",paint:"rgba(250,204,21,.55)",ground:"#0d1526",roofTint:[0,0,8],landmarkKind:"needle",landmarkLabel:"SPACE NEEDLE",signText:"PIKE PLACE",
   player:{model:"cabSedan",name:"Yellow cab sedan",shape:"sedan",body:"#f7c948",cabin:"#1c2431",roof:"#f7c948",stripe:"#111827",accentStripe:"#f8fafc",label:"",sign:"#f8fafc",plate:"#f8fafc"},
   police:{shape:"sedan",body:"#eef2f8",cabin:"#16202f",roof:"#eef2f8",
     stripe:"#1e3a5f",accentStripe:"#3b82f6",roofLabel:"POLICE",
