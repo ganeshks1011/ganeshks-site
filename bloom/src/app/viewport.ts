@@ -24,6 +24,7 @@ ctx.reduced = reducedMotion.matches;
 // PR-087: honour the preference live, not only at boot.
 ctx.listen(reducedMotion, 'change', (event: MediaQueryListEvent) => {
   ctx.reduced = event.matches;
+  if (ctx.reduced) ctx.particles.length = 0; // PR-087: no in-flight particles survive the toggle
   ctx.draw();
 });
 ctx.listen(window, 'resize',ctx.resize);

@@ -277,9 +277,9 @@ describe("text contrast (PR-087)", () => {
     expect(contrastRatio(blended, dock)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test("coin pop outline colour meets 4.5:1 against the pop text", () => {
-    const outline = parseHex(declared(".pop", "text-shadow"));
+  test("coin pop backing meets 4.5:1 against the pop text", () => {
+    const backing = parseHex(declared(".pop", "background"));
     const text = parseHex(declared(".pop", "color"));
-    expect(contrastRatio(text, outline)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(text, backing)).toBeGreaterThanOrEqual(4.5);
   });
 });

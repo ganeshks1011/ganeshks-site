@@ -32,12 +32,15 @@ ctx.isHarvestPending=function isHarvestPending(cell?: Cell | null){
 ctx.harvestPendingSig=function harvestPendingSig(){
  return [...pendingHarvestCells].sort().join(';')};
 const PARTICLE_CAP=64; // hard cap, oldest dropped first (PR-098)
-ctx.burst = function burst(wx: number,wy: number,col: number,n: number,fly?: boolean){if(ctx.reduced)n=Math.min(n,3);
+ctx.burst = function burst(wx: number,wy: number,col: number,n: number,fly?: boolean){if(ctx.reduced)return; // PR-087: reduced motion means 0 particles, state shows by icon/copy
  const room=Math.max(0,PARTICLE_CAP-n);
  if(ctx.particles.length>room)ctx.particles.splice(0,ctx.particles.length-room);
  for(let i=0;i<n;i++)ctx.particles.push({x:wx,y:wy,vx:(Math.random()-.5)*1.6,vy:-Math.random(),t:Date.now()+i*24,life:fly?430:650,col,r:fly?7:5,fly:!!fly})};
 ctx.coinPop = function coinPop(sx: number,sy: number,txt: string){const e=document.createElement('div');e.className='pop';e.textContent=txt;
  e.style.left=sx+'px';e.style.top=sy+'px';ctx.wrap.appendChild(e);
+ // PR-087: reduced motion keeps the +coins feedback but static —
+ // no flight to the coin pill, it just sits and clears.
+ if(ctx.reduced){setTimeout(()=>e.remove(),1400);return}
  requestAnimationFrame(()=>{e.style.left='52px';e.style.top='22px';e.style.opacity='0';e.style.transform='scale(.7)'});setTimeout(()=>e.remove(),480)};
 ctx.goalTargets = function goalTargets(){const n=ctx.S.cells.length;return{sell:Math.min(8,3+Math.floor(n/18)),buy:n>=35?2:1,plant:Math.min(6,2+Math.floor(n/18))}};
 ctx.checkGoal = function checkGoal(){const g=ctx.S.goal;const t=g.tier||0,gt=ctx.goalTargets();if(!g.done&&g.sold-(g.baseSold||0)>=gt.sell&&g.bought-(g.baseBought||0)>=gt.buy&&g.planted-(g.basePlanted||0)>=gt.plant){g.tier=t+1;g.baseSold=g.sold;g.baseBought=g.bought;g.basePlanted=g.planted;ctx.S.packets=(ctx.S.packets||0)+1;

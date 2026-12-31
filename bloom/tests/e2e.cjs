@@ -1797,6 +1797,40 @@ function check(module, name, pass, detail = "") {
   const audio = await page.evaluate(() => typeof window.__bloom.setMusic === "function");
   check("audio", "music toggle API", audio);
 
+  // PR-087 reduced motion: live toggle clears in-flight particles,
+  // burst spawns 0, coin pop stays static; restoring brings burst back
+  await page.evaluate(() => window.__bloom.burst(100, 100, 0xe9b842, 10, false));
+  const particlesBefore = await page.evaluate(() => window.__bloom.particleCount);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForFunction(() => window.__bloom.reducedMotion === true,
+    null, { timeout: 5000 });
+  const reducedState = await page.evaluate(async () => {
+    const cleared = window.__bloom.particleCount;
+    window.__bloom.burst(100, 100, 0xe9b842, 10, false);
+    const afterBurst = window.__bloom.particleCount;
+    window.__bloom.coinPop(200, 300, "+17");
+    await new Promise(r => requestAnimationFrame(() =>
+      requestAnimationFrame(r)));
+    const pop = document.querySelector(".pop");
+    return { cleared, afterBurst,
+      popLeft: pop ? pop.style.left : null,
+      popTop: pop ? pop.style.top : null,
+      popText: pop ? pop.textContent : null };
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.waitForFunction(() => window.__bloom.reducedMotion === false,
+    null, { timeout: 5000 });
+  const particlesRestored = await page.evaluate(() => {
+    window.__bloom.burst(100, 100, 0xe9b842, 10, false);
+    return window.__bloom.particleCount;
+  });
+  check("ui", "reduced motion: 0 particles, static coin pop (PR-087)",
+    particlesBefore > 0 && reducedState.cleared === 0 &&
+    reducedState.afterBurst === 0 &&
+    reducedState.popLeft === "200px" && reducedState.popTop === "300px" &&
+    reducedState.popText === "+17" && particlesRestored > 0,
+    JSON.stringify({ particlesBefore, reducedState, particlesRestored }));
+
   // analytics: GA4 wired, allowlist + opt-out/GPC respected, GA stubbed local
   const analyticsCtx = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
