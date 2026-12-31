@@ -294,7 +294,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   }
   if(!isPolice){ctx.save();ctx.strokeStyle="rgba(255,201,60,.95)";
     ctx.lineWidth=2.4;ctx.beginPath();
-    ctx.arc(px,py,17*sc,0,7);ctx.stroke();ctx.restore();}
+    ctx.arc(px,py,12.5*sc,0,7);ctx.stroke();ctx.restore();}
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
   /* body roll + pitch squash (feel only) */
   ctx.scale(1+((opts&&opts.pitch)||0),1-Math.min(0.09,Math.abs(slip)*0.14));
@@ -1432,7 +1432,10 @@ function drawLandmark(sc){
   var lm=null;
   if(typeof LEVELS!=="undefined"&&LEVELS[0]&&NODES[LEVELS[0].start]){
     var sn=NODES[LEVELS[0].start];
-    lm={x:sn.x+58,y:sn.y+34}; /* signature in the spawn viewport */
+    var hn=NODES[LEVELS[0].startTo]||sn;
+    var hx=hn.x-sn.x,hy=hn.y-sn.y,hl=Math.hypot(hx,hy)||1;hx/=hl;hy/=hl;
+    /* ahead + to the side of spawn heading: fully in frame, off road */
+    lm={x:sn.x+hx*52-hy*52,y:sn.y+hy*52+hx*52};
   }else if(currentMap&&currentMap.landmark)lm=currentMap.landmark;
   var s=toScreen(lm.x,lm.y);
   if(s[0]<-90||s[0]>W+90||s[1]<-110||s[1]>H+60)return;
@@ -1440,7 +1443,10 @@ function drawLandmark(sc){
   ctx.save();ctx.translate(s[0],s[1]);
   ctx.fillStyle="rgba(6,10,18,.55)";
   ctx.beginPath();ctx.ellipse(3*u,4*u,26*u,7*u,0,0,7);ctx.fill();
-  var lit=(th.neon&&th.neon.culture)||"#ff6ec7";
+  var lit={needle:"#7dd3fc",cntower:"#f87171",gateway:"#fbbf24",
+    indiagate:"#fb923c",vidhana:"#a3e635",lighthouse:"#fde68a",
+    bigben:"#facc15",skyline:"#93c5fd",tokyotower:"#fb7185",
+    eiffel:"#fbbf24",opera:"#e0f2fe",sphere:"#e879f9"}[kind]||"#e8eef8";
   ctx.strokeStyle=lit;ctx.fillStyle="rgba(16,24,40,.92)";ctx.lineWidth=2;
   function tower(h,w){ctx.beginPath();ctx.moveTo(-w,0);ctx.lineTo(-w*0.35,-h);
     ctx.lineTo(w*0.35,-h);ctx.lineTo(w,0);ctx.closePath();ctx.fill();ctx.stroke();}
@@ -1468,7 +1474,7 @@ function drawLandmark(sc){
     var grd=ctx.createRadialGradient(-8*u,-34*u,2,0,-24*u,30*u);
     grd.addColorStop(0,"#ff80ab");grd.addColorStop(0.55,"#7c4dff");
     grd.addColorStop(1,"#12082b");ctx.fillStyle=grd;
-    ctx.beginPath();ctx.arc(0,-24*u,27*u,0,7);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.globalAlpha=0.82;ctx.arc(0,-20*u,20*u,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1;
   }else if(kind==="gateway"||kind==="indiagate"){
     ctx.fillRect(-22*u,-46*u,10*u,46*u);ctx.fillRect(12*u,-46*u,10*u,46*u);
     ctx.fillRect(-24*u,-56*u,48*u,12*u);
