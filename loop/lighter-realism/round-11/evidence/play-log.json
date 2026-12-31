@@ -1,0 +1,209 @@
+{
+  "build": "l20261231-3",
+  "personas": [
+    {
+      "kind": "active",
+      "complete": 48.75,
+      "countdownAt": 42.5,
+      "phase": "ended",
+      "released": 8,
+      "stillCarrying": [],
+      "kept": [
+        "hope",
+        "rest",
+        "courage",
+        "curiosity",
+        "small wins"
+      ],
+      "gateStall": 0,
+      "longestGap": 6.25,
+      "taps": 8,
+      "tapsLanded": 8,
+      "dragsOnWeight": 0,
+      "accidental": 0,
+      "altitude": "2,027 m",
+      "personalLine": "I put regret down first. I’m carrying hope, rest, courage, curiosity, and one small win. The heavy things are down.",
+      "dock": {
+        "x": 306,
+        "dockX": 306,
+        "y": 205,
+        "dockY": 208
+      },
+      "stats": {
+        "peakSparks": 335,
+        "peakGlitter": 234,
+        "peakSmoke": 16,
+        "peakTotal": 358,
+        "shells": 20,
+        "sparks": 335,
+        "glitter": 6,
+        "smoke": 12,
+        "rockets": 5,
+        "burstSprites": 3,
+        "quality": 1,
+        "frameEmaMs": 16,
+        "trailRes": 1,
+        "trailCanvas": "390x844",
+        "dust": 300,
+        "caps": {
+          "sparks": 460,
+          "glitter": 330,
+          "smoke": 22,
+          "rockets": 8
+        }
+      }
+    },
+    {
+      "kind": "clumsy",
+      "complete": 70.5,
+      "countdownAt": 64.25,
+      "phase": "ended",
+      "released": 2,
+      "stillCarrying": [
+        "comparing",
+        "doubt",
+        "worry",
+        "hurry",
+        "grudges",
+        "perfect"
+      ],
+      "kept": [
+        "hope",
+        "family",
+        "courage",
+        "friendship"
+      ],
+      "gateStall": 11.25,
+      "longestGap": 10.25,
+      "taps": 3,
+      "tapsLanded": 2,
+      "dragsOnWeight": 1,
+      "accidental": 0,
+      "altitude": "2,027 m",
+      "personalLine": "I put regret down first. I’m carrying hope, family, courage, and friendship. Still carrying comparing, doubt, worry, and a few more, for now.",
+      "dock": {
+        "x": 306,
+        "dockX": 306,
+        "y": 210,
+        "dockY": 206
+      },
+      "stats": {
+        "peakSparks": 364,
+        "peakGlitter": 211,
+        "peakSmoke": 16,
+        "peakTotal": 388,
+        "shells": 24,
+        "sparks": 364,
+        "glitter": 7,
+        "smoke": 13,
+        "rockets": 4,
+        "burstSprites": 3,
+        "quality": 1,
+        "frameEmaMs": 16,
+        "trailRes": 1,
+        "trailCanvas": "390x844",
+        "dust": 300,
+        "caps": {
+          "sparks": 460,
+          "glitter": 330,
+          "smoke": 22,
+          "rockets": 8
+        }
+      }
+    },
+    {
+      "kind": "passive",
+      "complete": 85.5,
+      "countdownAt": 79,
+      "phase": "ended",
+      "released": 0,
+      "stillCarrying": [
+        "regret",
+        "fear",
+        "comparing",
+        "doubt",
+        "worry",
+        "hurry",
+        "grudges",
+        "perfect"
+      ],
+      "kept": [
+        "hope",
+        "friendship"
+      ],
+      "gateStall": 9.75,
+      "longestGap": 16.5,
+      "taps": 0,
+      "tapsLanded": 0,
+      "dragsOnWeight": 0,
+      "accidental": 0,
+      "altitude": "2,027 m",
+      "personalLine": "I brought it all with me. They made room anyway.",
+      "dock": {
+        "x": 306,
+        "dockX": 306,
+        "y": 204,
+        "dockY": 205
+      },
+      "stats": {
+        "peakSparks": 358,
+        "peakGlitter": 289,
+        "peakSmoke": 16,
+        "peakTotal": 388,
+        "shells": 26,
+        "sparks": 358,
+        "glitter": 11,
+        "smoke": 15,
+        "rockets": 4,
+        "burstSprites": 3,
+        "quality": 1,
+        "frameEmaMs": 16,
+        "trailRes": 1,
+        "trailCanvas": "390x844",
+        "dust": 300,
+        "caps": {
+          "sparks": 460,
+          "glitter": 330,
+          "smoke": 22,
+          "rockets": 8
+        }
+      }
+    }
+  ],
+  "bench": {
+    "frames": 33,
+    "frame": {
+      "avgMs": 458.06,
+      "p50Ms": 399.9,
+      "p95Ms": 916.6,
+      "maxMs": 933.2
+    },
+    "dpr": 2,
+    "peakSparks": 322,
+    "peakGlitter": 67,
+    "peakSmoke": 16,
+    "peakTotal": 390,
+    "shells": 8,
+    "sparks": 290,
+    "glitter": 67,
+    "smoke": 16,
+    "rockets": 1,
+    "burstSprites": 3,
+    "quality": 1,
+    "frameEmaMs": 16,
+    "trailRes": 1.25,
+    "trailCanvas": "488x1055",
+    "dust": 300,
+    "caps": {
+      "sparks": 460,
+      "glitter": 330,
+      "smoke": 22,
+      "rockets": 8
+    }
+  },
+  "tests": {
+    "full": "phase=ended | released=8 | kept=family,courage,rest,friendship,small wins | altitude=2,027 m | line=I put regret down first. I’m carrying family, courage, rest, friendship, and one small win. The heavy things are down. | shareNote=Copy the link from your address bar to send it. | endHidden=false",
+    "passive": "phase=ended | released=0 | kept=curiosity,laughter | altitude=2,027 m | line=I brought it all with me. They made room anyway. | shareNote=Copy the link from your address bar to send it. | endHidden=false"
+  },
+  "console": []
+}
