@@ -1,0 +1,47 @@
+YOINK y20261230-7 verify 2026-12-31T00:53:12.159Z
+URL: http://127.0.0.1:42821/games/yoink/index.html?auto=1 (390x844) + static + scripted integrity
+PASS: true
+  PASS versionIs7
+  PASS all12SweetsEaten
+  PASS won
+  PASS yoinksCountedEveryPath
+  PASS cleanPlusDirty12
+  PASS perfectCounted
+  PASS cleanAchievable
+  PASS comboAchievable
+  PASS comboNotFree12
+  PASS snapReduced
+  PASS bandNarrows
+  PASS harderBandTighter
+  PASS jitterOnReplay
+  PASS jellyScene
+  PASS goldenScene
+  PASS skilledPlayedLegend
+  PASS normalAutoAtLeastTwoStars
+  PASS nextTargetFullGates
+  PASS harderBadgeAndBanner
+  PASS replayNewSpotsNote
+  PASS endCardScoreOnceOneTitle
+  PASS dragToMouthLetGoHint
+  PASS goldenOptionalInAuto
+  PASS endCardBestAndNext
+  PASS endCardStarsCalibrated
+  PASS awardTable
+  PASS mediocreRarelyLegend
+  PASS harderAct2
+  PASS weakTapNoCountNoEat
+  PASS dragToMouthBlockedThenCounted
+  PASS jellyBounceCounted
+  PASS goldenBonusFreeYoink
+  PASS flopCountedComboReset
+  PASS directPullInsufficient
+  PASS zeroConsoleErrors
+auto: yanks=18 score=6058 perfect=9 clean=10 dirty=2 bestCombo=4 stars=3 title=Sweet Legend!
+skilled played run: yanks=16 score=5842 perfect=7 clean=10 dirty=2 bestCombo=7 stars=3 title=Sweet Legend! goldenEaten=false
+endCard: best={"score":6058,"yanks":18,"stars":3} bestLabel="New best!" next="Next: Harder — tighter perfect band!"
+nextTarget examples: 2-star="Next: 3★ — ≤18 yoinks, 6 perfect, 8 clean" 1-star="Next: 2★ — ≤20 yoinks, 3 perfect or 6 clean"
+mediocre sim: {"runs":4000,"starDist":{"1":1646,"2":2321,"3":33},"legendRate":0.0083,"avgYanks":20,"avgPerfect":3.7,"avgClean":6.5,"avgBestCombo":1.2}
+award cases: 15y/7p/10c/2d=3* 18y/6p/8c/4d=3* 19y/8p/10c/2d=2* 18y/5p/10c/2d=2* 18y/6p/7c/5d=2* 20y/1p/6c/6d=2* 24y/1p/5c/7d=1* 7y/0p/12c/0d=2*
+banners: Yoink the donut! | Yoink the rolling donut! | Yoink the sticky cupcake! | Yoink the bouncy gummy! | Grab the lamp. Launch over! | Pull back. Let go! | Yoink the ice cream! | Grab the lamp, then let go! | Grab the lollipop mid-air! | Let go! | Yoink the lollipop! | 1. Wrap the post | 2. Pull the crate | Yoink the cupcake! | Try bouncing the gummy! +50 | Yoink the candy jar! | Yoink the cake feast! | 
+console errors (0): none
+screenshots: 01-donut-start.png, 02-cupcake.png, 03-jelly-gummy.png, 04-golden-icecream.png, 05-cake.png, 06-air-intro.png, 07-wrap.png, 08-harder-jitter-start.png, 19-replay-new-spots.png, 09-desktop-jelly.png, 10-auto-stretch.png, 13-auto-perfect-band.png, 11-auto-jelly-scene.png, 12-auto-golden-scene.png, 14-auto-win-end-card.png, 20-skilled-legend-end-card.png, 15-harder-act2-start.png, 16-drag-to-mouth-held.png, 17-jelly-bounce.png, 18-golden-eaten.png

@@ -30,15 +30,17 @@
 </button>
 <script>
 'use strict';
-/* YOINK! y20261230-5. Miso gets the sweets.
+/* YOINK! y20261230-7. Miso gets the sweets.
    One verb: drag to stick Miso's hand to anything, stretch, release.
    Twelve sweets, one at a time, one new idea each: rolling donut,
    sticky cupcake, bouncy gummy, lamp launch, mid-air yoink, pulley
-   wrap, heavy candy jar, and a final cake feast. Perfect-band and
-   clean catches build combo. Plain canvas 2D, no assets. */
+   wrap, heavy candy jar, jelly bounce pad, an optional golden
+   donut, and a final cake feast. A sweet is only edible after a
+   counted yoink release; combo needs a perfect release caught
+   clean. Plain canvas 2D, no assets. */
 
 // ---------- constants ----------
-const VERSION = 'y20261230-5';
+const VERSION = 'y20261230-7';
 const WORLD_W = 420;
 const WORLD_H = 724;
 const DOCK_Y = 576;            // top surface of the dock (raised: less dead sky)
@@ -59,10 +61,15 @@ const HAND_DAMPING = 16;
 const MAX_ARM_LENGTH = 385;    // hard reach from Miso's shoulder
 const ARM_REST_LENGTH = 135;   // below this, no tension
 const ARM_FULL_STRETCH = 170;  // full tension reachable inside the safe rect  // extra length for tension = 1
-const SNAP_RADIUS = 62;        // hand-to-grabbable magnetism
+const SNAP_RADIUS = 50;        // hand-to-grabbable magnetism (was 62: played itself)
 const HIGHLIGHT_RADIUS = 88;   // nearest in-range target only, while dragging
 const PULLEY_RADIUS = 36;      // wrap magnetism around the pulley wheel
-const EAT_RADIUS = 46;
+const EAT_RADIUS = 44;
+const YOINK_MIN_TENSION = 0.05; // below this, only real displacement counts
+const YOINK_MIN_DISPLACEMENT = 18; // px the grabbed body was dragged
+const YOINK_MIN_DRAG = 38;      // px the pointer travelled while holding
+const GOLDEN_BONUS = 300;
+const BEST_KEY = 'yoink-best-v1';
 const CRATE_UNBLOCK_SHIFT = 68; // crate must move this far to free the sweet behind it
 const SLOW_MO_SCALE = 0.35;     // air-yoink slow-mo while the finger is down
 const SLOW_MO_CAP = 0.8;        // seconds of slow-mo per airborne phase
@@ -101,13 +108,57 @@ const SWEET_DEFS = [
 ];
 const SWEET_COUNT = SWEET_DEFS.length;
 // Perfect stretch band by mass: max stretch is not always the answer.
+// The band narrows as sweets progress (wide while teaching, tight
+// late) and narrows again in Harder mode. Widths: sweets 1-3: 0.24,
+// 4-6: 0.20, 7-9: 0.16, 10-12: 0.12 (Harder x0.7).
+function perfectBandWidth() {
+  const goal = Math.min(game.goal || 1, SWEET_COUNT);
+  const base = goal <= 3 ? 0.24 : goal <= 6 ? 0.20 : goal <= 9 ? 0.16 : 0.12;
+  return game.harder ? base * 0.7 : base;
+}
 function perfectBand(grabbed) {
   if (!grabbed) return null;
-  if (grabbed.massClass === 'fixed') return [0.6, 0.85];
-  if (grabbed.kind === 'cupcake') return [0.45, 0.72];
-  if (grabbed.massClass === 'heavy') return [0.45, 0.7];
-  if (grabbed.massClass === 'medium') return [0.5, 0.75];
-  return [0.55, 0.8];
+  const centre = grabbed.massClass === 'fixed' ? 0.72
+    : grabbed.kind === 'cupcake' ? 0.58
+    : grabbed.massClass === 'heavy' ? 0.57
+    : grabbed.massClass === 'medium' ? 0.62 : 0.67;
+  const half = perfectBandWidth() / 2;
+  return [centre - half, centre + half];
+}
+// Star award, one truth for card + calibration tests. Minimum
+// possible yoinks is 15 (12 sweets + lamp x2 + crate; the golden
+// donut's yoink is free, see releaseGrab), so 3 stars allows 3
+// spare yoinks AND style: 6 perfect, 8 clean. No separate dirty
+// gate: clean + dirty = 12, so dirty <= 2 secretly meant clean
+// >= 10 and made Legend near-unreachable (round-05 P1). A skilled
+// scripted run (?auto=1&skilled=1) earns 3 stars in verify; the
+// mediocre sim still lands ~0% Legend. Typical first finish
+// (19-22 yoinks, a few perfects) lands on 1-2 stars.
+const LEGEND_MAX_YOINKS = 18;
+const LEGEND_MIN_PERFECT = 6;
+const LEGEND_MIN_CLEAN = 8;
+function awardFor(stats) {
+  const { yanks, perfect, clean } = stats;
+  if (yanks <= LEGEND_MAX_YOINKS && perfect >= LEGEND_MIN_PERFECT &&
+      clean >= LEGEND_MIN_CLEAN) return 3;
+  if (yanks <= 20 && (perfect >= 3 || clean >= 6)) return 2;
+  return 1;
+}
+function awardTitle(stars) {
+  return stars === 3 ? 'Sweet Legend!' : stars === 2 ? 'Yoink Pro!' : 'Sweet Tooth!';
+}
+function nextTargetText(stats, stars) {
+  // Always state every gate, never just the one missed: a partial
+  // target reads as a promise the award then breaks.
+  if (stars >= 3) {
+    return game.harder ? 'Harder Legend. Again?'
+      : 'Next: Harder \u2014 tighter perfect band!';
+  }
+  if (stars === 2) {
+    return `Next: 3\u2605 \u2014 \u2264${LEGEND_MAX_YOINKS} yoinks, ` +
+      `${LEGEND_MIN_PERFECT} perfect, ${LEGEND_MIN_CLEAN} clean`;
+  }
+  return 'Next: 2\u2605 \u2014 \u226420 yoinks, 3 perfect or 6 clean';
 }
 function inPerfectBand() {
   const band = perfectBand(game.grabbed);
@@ -216,6 +267,9 @@ const params = new URLSearchParams(location.search);
 const AUTO_MODE = params.get('auto') === '1';
 // Debug jump: ?sweet=N (1-6). ?scene=N is kept as an alias.
 const START_SWEET = clamp(parseInt(params.get('sweet') || params.get('scene') || '1', 10) || 1, 1, SWEET_COUNT);
+const START_HARDER = params.get('harder') === '1';
+const SKILLED_AUTO = params.get('skilled') === '1'; // optimal-play auto: proves Legend is reachable
+const START_RUN = clamp(parseInt(params.get('run') || '0', 10) || 0, 0, 99);
 
 let view = { scale: 1, offsetX: 0, offsetY: 0, width: 0, height: 0, dpr: 1 };
 
@@ -237,6 +291,9 @@ const game = {
   idleSeconds: 0, hintClock: 0, hintBoostUntil: 0, goalEnteredAt: 0,
   grabbedThisSweet: false, handSplay: 0, happyTimer: 0, hitStop: 0,
   combo: 0, bestCombo: 0, lastReleasePerfect: false, perfectArmed: false,
+  perfectCount: 0, cleanCount: 0, dirtyCount: 0, goldenEaten: false,
+  harder: false, runCount: 0, runSeed: 1, jelly: null, jellySeen: false,
+  grabStart: null, bestSaved: false, newBest: false, missSeen: false, lastEat: null, eatLog: [],
   airGrabsUsed: 0, airYoinkSeen: false, slowMoUsed: 0, maxSlowMoUsed: 0,
   peelSeen: false, flopSeen: false, splatSeen: false, bankSeen: false,
   perfectSeen: false, cleanSeen: false, dirtySeen: false, splatTimer: 0,
@@ -265,10 +322,50 @@ function makeSweet(index, x, y) {
   sweet.stuck = def.kind === 'cupcake'; // sticky material
   sweet.banked = false;
   sweet.touchedFloor = false;
+  sweet.touchedWall = false;
+  sweet.touchedProp = false;
+  sweet.jellyBounced = false;
   sweet.splat = false;
+  sweet.edible = false;       // only a counted yoink release arms eating
+  sweet.yoinksOnSweet = 0;
+  sweet.releasePerfect = false;
+  sweet.releaseTension = 0;
+  sweet.armedAt = -99;
+  sweet.restTimer = 0;
+  sweet.wasAirborne = false;
   return sweet;
 }
 
+// Replay jitter: first run is the teaching layout; later runs (and
+// Harder) shift direct sweets a little, seeded per run so a run is
+// consistent. Step-gated sweets (gap, wrap) never move.
+function jitterFor(index) {
+  if (game.runCount === 0 && !game.harder) return { x: 0, y: 0 };
+  if ([5, 6, 7].includes(index)) return { x: 0, y: 0 };
+  let seed = (game.runSeed * 2654435761 + index * 40503) >>> 0;
+  const next = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const range = game.harder ? 18 : 13;
+  return { x: Math.round((next() * 2 - 1) * range),
+           y: Math.round((next() * 2 - 1) * range * 0.7) };
+}
+function makeGolden(x, y) {
+  const golden = makeBody('donut', 'light', x, y, 24);
+  golden.isGolden = true;
+  golden.edible = false;
+  golden.yoinksOnSweet = 0;
+  golden.releasePerfect = false;
+  golden.releaseTension = 0;
+  golden.armedAt = -99;
+  golden.restTimer = 0;
+  golden.touchedFloor = false;
+  golden.touchedWall = false;
+  golden.touchedProp = false;
+  golden.banked = false;
+  golden.jellyBounced = false;
+  golden.splat = false;
+  golden.wasAirborne = false;
+  return golden;
+}
 function setupSweet(index) {
   game.goal = index;
   game.props = [];
@@ -281,7 +378,10 @@ function setupSweet(index) {
   game.grabbedThisSweet = false; game.crossedGap = false;
   game.wrapUsed = false; game.crateMoved = 0; game.jarMoved = 0;
   game.airGrabsUsed = 0; game.slowMoUsed = 0; game.lastReleasePerfect = false;
+  game.jelly = null;
   audio.stopSqueak();
+  const jit = jitterFor(index);
+  const harderShift = game.harder && ![5, 6, 7].includes(index) ? 10 : 0;
 
   const fullDock = [{ x1: -20, x2: WORLD_W + 20, y: DOCK_Y }];
   const gapDock = [
@@ -292,16 +392,16 @@ function setupSweet(index) {
 
   if (index === 1) {           // donut, near and easy, on the crate stack
     game.miso = makeMiso(100); game.grounds = fullDock;
-    game.props.push(makeSweet(1, 278, 486), barrel(222, DOCK_Y - 26), barrel(332, DOCK_Y - 26));
+    game.props.push(makeSweet(1, 278 + harderShift + jit.x, 486 + jit.y), barrel(222, DOCK_Y - 26), barrel(332, DOCK_Y - 26));
   } else if (index === 2) {    // rolling donut, farther, on the dock
     game.miso = makeMiso(84); game.grounds = fullDock;
-    game.props.push(makeSweet(2, 326, DOCK_Y - 25), barrel(196, DOCK_Y - 26), barrel(252, DOCK_Y - 26));
+    game.props.push(makeSweet(2, 326 + jit.x, DOCK_Y - 25), barrel(196, DOCK_Y - 26), barrel(252, DOCK_Y - 26));
   } else if (index === 3) {    // sticky cupcake, higher, on the awning
     game.miso = makeMiso(96); game.grounds = fullDock;
-    game.props.push(makeSweet(3, 300, 312), barrel(206, DOCK_Y - 26), barrel(258, DOCK_Y - 26));
+    game.props.push(makeSweet(3, 300 + harderShift + jit.x, 312 + jit.y), barrel(206, DOCK_Y - 26), barrel(258, DOCK_Y - 26));
   } else if (index === 4) {    // bouncy gummy past a barrel stack: bank it
     game.miso = makeMiso(84); game.grounds = fullDock;
-    game.props.push(makeSweet(4, 332, 466), barrel(238, DOCK_Y - 26), barrel(238, DOCK_Y - 78));
+    game.props.push(makeSweet(4, 332 + jit.x, 466 + jit.y), barrel(238, DOCK_Y - 26), barrel(238, DOCK_Y - 78));
   } else if (index === 5) {    // ice cream across the gap: launch off the lamp
     game.miso = makeMiso(88); game.grounds = gapDock;
     game.lamp = { x: 306, ringX: 306, ringY: 332 };
@@ -322,27 +422,29 @@ function setupSweet(index) {
     const cupcake = makeSweet(7, 346, 500); // half + cherry peek past the crate
     cupcake.grabbable = false;
     game.props.push(crate, barrel(156, DOCK_Y - 26), barrel(252, DOCK_Y - 26), cupcake);
-  } else if (index === 8) {    // gummy, higher and farther
+  } else if (index === 8) {    // gummy + jelly bounce pad: weak yoinks bounce home
     game.miso = makeMiso(84); game.grounds = fullDock;
-    game.props.push(makeSweet(8, 334, 414), barrel(248, DOCK_Y - 26), barrel(248, DOCK_Y - 78), barrel(196, DOCK_Y - 26));
+    game.jelly = { x: 188, y: DOCK_Y, w: game.harder ? 72 : 90, squash: 0 };
+    game.props.push(makeSweet(8, 334 + jit.x, 414 + jit.y), barrel(248, DOCK_Y - 26), barrel(248, DOCK_Y - 78));
   } else if (index === 9) {    // sticky cupcake on a rolling donut
     game.miso = makeMiso(84); game.grounds = fullDock;
     const rollingDonut = makeBody('donut', 'medium', 302, DOCK_Y - 26, 26);
     rollingDonut.rollingProp = true;
-    game.props.push(rollingDonut, makeSweet(9, 302, DOCK_Y - 82), barrel(206, DOCK_Y - 26));
+    game.props.push(rollingDonut, makeSweet(9, 302 + jit.x, DOCK_Y - 82 + jit.y), barrel(206, DOCK_Y - 26));
   } else if (index === 10) {   // big candy jar, heavy: meet in the middle
     game.miso = makeMiso(80); game.grounds = fullDock;
-    const jar = makeSweet(10, 308, DOCK_Y - 38);
+    const jar = makeSweet(10, 308 + harderShift + jit.x, DOCK_Y - 38);
     game.jarStartX = jar.x;
     game.props.push(jar, barrel(198, DOCK_Y - 26), barrel(244, DOCK_Y - 26));
   } else if (index === 11) {   // ice cream on a shelf, barrel chain below
     game.miso = makeMiso(84); game.grounds = fullDock;
-    game.props.push(makeSweet(11, 332, 386),
+    game.props.push(makeSweet(11, 332 + jit.x, 386 + jit.y),
       barrel(206, DOCK_Y - 26), barrel(252, DOCK_Y - 26), barrel(298, DOCK_Y - 26),
-      barrel(229, DOCK_Y - 78), barrel(275, DOCK_Y - 78));
+      barrel(229, DOCK_Y - 78), barrel(275, DOCK_Y - 78),
+      makeGolden(205, 282)); // optional risk route: +300, ignore freely
   } else if (index === 12) {   // final cake feast: biggest, raised on a stand
     game.miso = makeMiso(92); game.grounds = fullDock;
-    game.props.push(makeSweet(12, 320, 486), barrel(188, DOCK_Y - 26), barrel(228, DOCK_Y - 26));
+    game.props.push(makeSweet(12, 320 + harderShift + jit.x, 486 + jit.y), barrel(188, DOCK_Y - 26), barrel(228, DOCK_Y - 26));
   }
   game.hand.x = game.miso.x + 54;
   game.hand.y = game.miso.y - 74;
@@ -355,6 +457,9 @@ function resetGame() {
   game.eatenKinds = SWEET_DEFS.slice(0, START_SWEET - 1).map(d => d.kind);
   game.wrapUsedEver = false; game.launchUsed = false;
   game.combo = 0; game.bestCombo = 0;
+  game.perfectCount = 0; game.cleanCount = 0; game.dirtyCount = 0;
+  game.goldenEaten = false; game.jellySeen = false; game.missSeen = false; game.eatLog = [];
+  game.bestSaved = false; game.newBest = false;
   game.airYoinkSeen = false; game.peelSeen = false; game.flopSeen = false;
   game.splatSeen = false; game.bankSeen = false; game.perfectSeen = false;
   game.cleanSeen = false; game.dirtySeen = false; game.maxSlowMoUsed = 0;
@@ -387,9 +492,15 @@ function sequencingState() {
 }
 // The one line that always says what to do next. It swaps the moment
 // the gesture changes: lamp grabbed, launch, wrap registered.
+function heldAtMouth() {
+  const g = game.grabbed;
+  return !!g && (g.isSweet || g.isGolden) && !!game.miso &&
+    dist(g.x, g.y, game.miso.x + 10, game.miso.y - 8) < EAT_RADIUS + 14;
+}
 function bannerText() {
   const def = sweetDef();
   if (!def || game.won) return '';
+  if (heldAtMouth()) return 'Let go!';
   if (game.goal === 6 && !game.crossedGap) {
     if (game.miso && !game.miso.grounded && !game.miso.hidden) {
       return 'Grab the lollipop mid-air!';
@@ -402,14 +513,31 @@ function bannerText() {
   }
   if (game.grabbed && game.grabbed.massClass === 'fixed') return 'Pull back. Let go!';
   if (game.goal === 5 && !game.crossedGap) return 'Grab the lamp. Launch over!';
+  if (game.goal === 8) return 'Try bouncing the gummy! +50';
   return `Yoink the ${def.label}!`;
 }
 // First sweet only: teach the verb itself, gone after the first
 // successful yoink (a real release that sends the donut flying).
-function subPillVisible() {
-  return game.goal === 1 && game.sweetsEaten === 0 &&
-    !game.firstYoinkDone && !game.won;
+function subPillText() {
+  if (game.won || heldAtMouth()) return '';
+  // Mode notes outrank the first-sweet teaching line: a returning
+  // player must see what changed before the first yoink.
+  if (game.harder && game.goal === 1 && game.sweetsEaten === 0) {
+    return 'Tighter perfect band! Sweets move!';
+  }
+  if (game.runCount > 0 && game.goal === 1 && game.sweetsEaten === 0 &&
+      !game.firstYoinkDone) {
+    return 'New spots!';
+  }
+  if (game.goal === 1 && game.sweetsEaten === 0 && !game.firstYoinkDone) {
+    return FIRST_SWEET_SUB_PILL;
+  }
+  if (game.goal === 11 && !game.goldenEaten) {
+    return 'Golden donut! Optional +300';
+  }
+  return '';
 }
+function subPillVisible() { return subPillText() !== ''; }
 // Which gesture the ghost hand should demo right now.
 function hintKind() {
   if (game.goal === 5 && !game.crossedGap) return 'launch';
@@ -542,8 +670,55 @@ function addShake(amount) {
 }
 
 // ---------- sweet flow ----------
+function isCleanCatch(sweet) {
+  // Genuinely clean: armed by a counted yoink, caught while still
+  // airborne from that yoink, no floor/wall/prop scrape (bank and
+  // jelly bounces are exempt), not splatted. Late sweets are
+  // stricter: first yoink on the sweet and a real stretch.
+  if (!sweet.edible || sweet.splat) return false;
+  if (sweet.touchedFloor) return false;
+  if (sweet.touchedWall && !sweet.banked) return false;
+  if (sweet.touchedProp && !sweet.banked && !sweet.jellyBounced) return false;
+  const airborneCatch = !sweet.grounded && sweet.state === 'flying';
+  if (!airborneCatch) return false;
+  if (game.goal >= 9 && (sweet.yoinksOnSweet > 1 || sweet.releaseTension < 0.3)) return false;
+  return true;
+}
+function eatGolden(golden) {
+  golden.state = 'gone';
+  if (game.grabbed === golden) releaseGrab(false);
+  game.goldenEaten = true;
+  game.happyTimer = 1.4;
+  audio.munch(); audio.chime();
+  burst(game.miso.x + 10, game.miso.y - 30, 30, ['#ffd94d', '#fff3b0', '#f5b921'], 240, 0.5, 6, 'star');
+  popup(WORLD_W / 2, REWARD_BIG_Y, 'GOLDEN! +300', '#f5b921', true);
+  popup(game.miso.x + 10, game.miso.y - 92, '+300', '#f5b921', false);
+  game.score += GOLDEN_BONUS;
+}
+function saveBestIfWon() {
+  if (game.bestSaved || START_SWEET > 1) return;
+  game.bestSaved = true;
+  const stats = { yanks: game.yanks, perfect: game.perfectCount,
+    clean: game.cleanCount, dirty: game.dirtyCount };
+  const entry = { score: game.score, yanks: game.yanks, stars: awardFor(stats),
+    perfect: game.perfectCount, bestCombo: game.bestCombo };
+  try {
+    const all = JSON.parse(localStorage.getItem(BEST_KEY) || '{}');
+    const key = game.harder ? 'harder' : 'normal';
+    const prev = all[key];
+    game.newBest = !prev || entry.score > prev.score;
+    if (game.newBest) { all[key] = entry; localStorage.setItem(BEST_KEY, JSON.stringify(all)); }
+  } catch (e) { /* storage unavailable: card just shows this run */ }
+}
+function loadBest() {
+  try {
+    const all = JSON.parse(localStorage.getItem(BEST_KEY) || '{}');
+    return all[game.harder ? 'harder' : 'normal'] || null;
+  } catch (e) { return null; }
+}
 function eatSweet(sweet) {
   const def = SWEET_DEFS[sweet.sweetIndex - 1];
+  const cleanAtEat = isCleanCatch(sweet); // before state flips to gone
   sweet.state = 'gone';
   if (game.grabbed === sweet) releaseGrab(false);
   game.sweetsEaten++;
@@ -558,31 +733,48 @@ function eatSweet(sweet) {
   burst(game.miso.x, game.miso.y - 44, 12, ['#ff5d73', '#ff8fab'], 140, -0.3, 7, 'heart');
   burst(game.miso.x, game.miso.y - 20, 14, ['#ffd94d', '#fff3b0'], 190, 0.5, 5, 'star');
 
-  // Style system: perfect release multiplies, clean catch adds +50,
-  // dirty catch keeps full base points and only resets the combo.
-  // Reward stack: at most one big word plus one combined score line.
-  const dirty = sweet.touchedFloor;
+  // Style: combo grows ONLY on a perfect release caught clean.
+  // A clean catch alone pays +50; dirty keeps base points, resets
+  // combo, and counts against stars. No free combo for proximity.
+  const clean = cleanAtEat;
+  game.lastEat = { kind: sweet.kind, clean, perfect: sweet.releasePerfect,
+    touchedFloor: !!sweet.touchedFloor, touchedWall: !!sweet.touchedWall,
+    touchedProp: !!sweet.touchedProp, grounded: !!sweet.grounded,
+    state: sweet.state, yoinks: sweet.yoinksOnSweet,
+    tension: Number((sweet.releaseTension || 0).toFixed(2)) };
+  game.eatLog.push(game.lastEat);
+  const dirty = !clean;
+  const perfect = sweet.releasePerfect && clean;
   let points = def.score;
   let bigWord = null;
-  if (game.lastReleasePerfect) {
+  if (sweet.releasePerfect) game.perfectCount++;
+  if (perfect) {
     game.combo++;
     const multiplier = game.combo >= 3 ? 3 : 2;
     points = def.score * multiplier;
     bigWord = { text: `PERFECT x${multiplier}`, color: '#f5b921' };
+  } else if (sweet.releasePerfect) {
+    bigWord = { text: 'PERFECT!', color: '#f5b921' };
+    points = Math.round(def.score * 1.5);
   }
   if (sweet.banked) {
     points += 100;
     game.bankSeen = true;
     if (!bigWord) bigWord = { text: 'BANK! +100', color: '#4dd0a6' };
   }
-  if (!dirty) {
+  if (sweet.jellyBounced) {
     points += 50;
+    if (!bigWord) bigWord = { text: 'JELLY! +50', color: '#ff6b9d' };
+  }
+  if (clean) {
+    points += 50;
+    game.cleanCount++;
     game.cleanSeen = true;
-    if (!game.lastReleasePerfect) game.combo++;
     burst(game.miso.x + 10, game.miso.y - 30, 16, ['#ffffff', '#fff3b0'], 200, 0.4, 5, 'star');
   } else {
+    game.dirtyCount++;
     game.dirtySeen = true;
-    game.combo = 0; // combo reset only, no points penalty
+    game.combo = 0;
     game.disgustTimer = 1.1;
   }
   game.bestCombo = Math.max(game.bestCombo, game.combo);
@@ -595,8 +787,9 @@ function eatSweet(sweet) {
   }
   game.firstYoinkDone = true;
   const tags = [];
-  if (!dirty) tags.push('Clean');
+  if (clean) tags.push('Clean');
   if (sweet.banked && bigWord && bigWord.text !== 'BANK! +100') tags.push('Bank');
+  if (sweet.jellyBounced && bigWord && bigWord.text !== 'JELLY! +50') tags.push('Jelly');
   if (dirty) tags.push('yuck');
   if (bigWord) popup(WORLD_W / 2, REWARD_BIG_Y, bigWord.text, bigWord.color, true);
   addScore(points, WORLD_W / 2, REWARD_SMALL_Y,
@@ -607,8 +800,10 @@ function eatSweet(sweet) {
     burst(game.miso.x, game.miso.y - 60, 36, ['#ffd94d', '#ff5d73', '#4dd0a6'], 320, 0.6, 6, 'star');
     game.popups = [];
     game.won = true;
+    game.disgustTimer = 0; game.splatTimer = 0; game.happyTimer = 1.4;
     game.goal = SWEET_COUNT + 1;
     game.bannerTimer = 0;
+    saveBestIfWon();
   } else {
     game.transitionTimer = 1.15;
     if (game.miso.grounded) {
@@ -616,7 +811,6 @@ function eatSweet(sweet) {
     }
   }
 }
-
 function respawnMiso() {
   const m = game.miso;
   m.x = m.spawnX; m.y = DOCK_Y - m.r; m.vx = 0; m.vy = 0;
@@ -630,8 +824,8 @@ function tryGrab() {
   if (game.grabbed || game.won || game.transitionTimer > 0 || game.miso.hidden) return;
   const airborne = !game.miso.grounded;
   if (airborne && game.airGrabsUsed >= 1) return; // one air re-grab per flight
-  const snapRadius = airborne ? SNAP_RADIUS * 1.9 : SNAP_RADIUS;
-  const aimRadius = airborne ? 92 : 48;
+  const snapRadius = airborne ? SNAP_RADIUS * 1.7 : SNAP_RADIUS;
+  const aimRadius = airborne ? 80 : 48;
   let best = null, bestScore = Infinity;
   for (const item of grabbables()) {
     if (item.airIntro && !airborne && !game.crossedGap) continue;
@@ -642,6 +836,8 @@ function tryGrab() {
   }
   if (!best) return;
   game.grabbed = best;
+  game.grabStart = { x: best.x, y: best.y,
+    pointerX: game.pointer.targetX, pointerY: game.pointer.targetY };
   game.hasGrabbed = true;
   game.grabbedThisSweet = true;
   game.idleSeconds = 0;
@@ -714,14 +910,49 @@ function releaseGrab(applyImpulse = true) {
   if (applyImpulse && tension <= 0.22) {
     game.hintBoostUntil = game.time + 4; // weak yank: show the gesture again
   }
-  if (applyImpulse && g.isSweet) {
-    g.wasAirborne = false;
-    g.yoinked = tension > 0.14;
-    if (g.yoinked) game.firstYoinkDone = true; // sub-pill teaching done
+  // A counted yoink: real tension, or the body/pointer actually
+  // travelled (drag-to-mouth counts, a weak accidental tap does
+  // not). Every eaten sweet must trace to one of these.
+  const start = game.grabStart || { x: g.x, y: g.y, pointerX: game.pointer.targetX, pointerY: game.pointer.targetY };
+  const displaced = dist(start.x, start.y, g.x, g.y);
+  const dragged = dist(start.pointerX, start.pointerY, game.pointer.targetX, game.pointer.targetY);
+  // Tension alone does not count: arm length makes any far tap
+  // tense. The pointer or the body must actually travel.
+  const countedYoink = applyImpulse &&
+    (dragged > YOINK_MIN_DRAG || displaced > YOINK_MIN_DISPLACEMENT ||
+     (tension > 0.14 && dragged > 20));
+  game.grabStart = null;
+  if (countedYoink) {
+    // Golden donut is a free bonus: its yoink never counts against
+    // the star yoink gate and never breaks combo, so chasing +300
+    // cannot sabotage a Legend run. It still must be yoinked to eat.
+    if (!g.isGolden) game.yanks++;
+    if (g.isSweet || g.isGolden) {
+      g.yoinksOnSweet++;
+      if (g.yoinksOnSweet > 1 && !g.isGolden) game.combo = 0; // extra yoink breaks combo
+      g.edible = true;
+      g.armedAt = game.time;
+      g.restTimer = 0;
+      g.wasAirborne = false;
+      g.touchedFloor = false;
+      g.touchedWall = false;
+      g.touchedProp = false;
+      g.banked = false;
+      g.jellyBounced = false;
+      g.yoinked = true;
+      if (g.isSweet) game.firstYoinkDone = true;
+    }
+  } else if (applyImpulse && (g.isSweet || g.isGolden)) {
+    g.edible = false; // weak tap / hand-carry release: not edible
+    g.yoinked = false;
   }
   const band = perfectBand(g);
-  game.lastReleasePerfect = applyImpulse && !!band &&
+  game.lastReleasePerfect = countedYoink && !!band &&
     tension >= band[0] && tension <= band[1] && !(g.kind === 'cupcake' && g.stuck);
+  if (g.isSweet || g.isGolden) {
+    g.releasePerfect = game.lastReleasePerfect;
+    g.releaseTension = tension;
+  }
   if (game.lastReleasePerfect) {
     game.perfectSeen = true;
     audio.tone(1180, 1760, 0.22, 'sine', 0.22);
@@ -734,6 +965,7 @@ function releaseGrab(applyImpulse = true) {
     // Under-stretch sticky flop: it drops, re-sticks where it lands.
     game.flopSeen = true;
     game.combo = 0;
+    g.edible = false; // a flop is a counted yoink but never edible
     game.hintBoostUntil = game.time + 4;
     g.state = 'flying';
     g.vx = game.hand.vx * 0.15;
@@ -744,8 +976,7 @@ function releaseGrab(applyImpulse = true) {
     return;
   }
   if (applyImpulse && g.kind === 'cupcake' && tension > 0.85) g.splat = true;
-  if (tension > 0.14) {
-    game.yanks++;
+  if (countedYoink && tension > 0.14) {
     audio.snap(tension);
     if (tension > 0.52) {
       popup(game.hand.x - 34, game.hand.y - 78, 'YOINK!', '#ff5d73', true);
@@ -753,6 +984,8 @@ function releaseGrab(applyImpulse = true) {
     }
     if (tension > 0.78 && !REDUCED_MOTION) game.hitStop = Math.max(game.hitStop, 0.045);
     game.score += Math.round(tension * 25);
+    burst(game.hand.x, game.hand.y, Math.round(6 + tension * 14),
+      ['#ffffff', '#ffd6dd'], 150 + tension * 180, 0.25, 3.5, 'drop');
   }
 
   const m = game.miso;
@@ -771,7 +1004,7 @@ function releaseGrab(applyImpulse = true) {
     g.state = 'flying';
     const anchor = wasWrapped && game.pulley ? game.pulley : shoulderPoint();
     const dir = unitVector(g.x, g.y, anchor.x, anchor.y);
-    if (tension <= 0.14) {
+    if (!countedYoink) {
       g.vx = game.hand.vx * 0.25; g.vy = Math.min(0, game.hand.vy * 0.2);
     } else {
       const power = 300 + tension * 880;
@@ -859,6 +1092,9 @@ function collideBodies(a, b) {
     b.vx += nx * impulse * (massA / total) * 2 * 0.5;
     b.vy += ny * impulse * (massA / total) * 2 * 0.5;
     if (Math.abs(relVel) > 240) {
+      for (const body of [a, b]) {
+        if ((body.isSweet || body.isGolden) && body.state === 'flying') body.touchedProp = true;
+      }
       audio.thud(Math.abs(relVel) / 1800);
       burst((a.x + b.x) / 2, (a.y + b.y) / 2, 7, ['#ffe3c2', '#ffffff'], 130, 0.7, 3.5, 'crumb');
       scoreBarrelChaos(a); scoreBarrelChaos(b);
@@ -885,6 +1121,7 @@ function stepBody(body, dt, bounce, friction) {
   body.angle += (body.angularVel || 0) * dt;
   body.x = clamp(body.x, SAFE_MIN_X - 10, SAFE_MAX_X + 10);
   if (body.x <= SAFE_MIN_X - 9 || body.x >= SAFE_MAX_X + 9) {
+    if ((body.isSweet || body.isGolden) && body.state === 'flying') body.touchedWall = true;
     if (body.kind === 'gummy' && body.state === 'flying' && Math.abs(body.vx) > 140) {
       body.banked = true; // ricochet off the wall
       burst(body.x, body.y, 10, ['#b8f2dd', '#ffffff'], 160, 0.4, 4, 'star');
@@ -896,10 +1133,10 @@ function stepBody(body, dt, bounce, friction) {
     body.angle += (body.vx / body.r) * dt; // rolls when nudged
     body.angularVel = body.vx / body.r;
   }
-  if (body.isSweet && body.state === 'flying') {
+  if ((body.isSweet || body.isGolden) && body.state === 'flying') {
     const gy = groundHeightAt(body.x);
-    if (gy !== null && body.y + body.r < gy - 26) body.wasAirborne = true;
-    if (body.grounded && body.wasAirborne) body.touchedFloor = true;
+    if (gy !== null && body.y + body.r < gy - 18) body.wasAirborne = true;
+    if (body.grounded && body.wasAirborne && !body.jellyBounced) body.touchedFloor = true;
   }
   if (body.kind === 'cupcake' && body.grounded && body.state === 'flying') {
     body.state = 'idle';
@@ -1056,9 +1293,17 @@ function checkSweetEvents() {
   if (game.goal === 10 && sweet) {
     game.jarMoved = Math.max(game.jarMoved, Math.abs(game.jarStartX - sweet.x));
   }
-  if (sweet && sweet.state !== 'gone' && !game.won && game.transitionTimer <= 0) {
-    const eatRadius = sweet.kind === 'jar' ? 80 : sweet.kind === 'cake' ? 64 : EAT_RADIUS;
+  // Eating requires a counted yoink release: never while held
+  // (drag-to-mouth), never unarmed proximity, never after settling.
+  if (sweet && sweet.state !== 'gone' && !game.won && game.transitionTimer <= 0 &&
+      sweet.edible && game.grabbed !== sweet) {
+    const eatRadius = sweet.kind === 'jar' ? 74 : sweet.kind === 'cake' ? 60 : EAT_RADIUS;
     if (dist(sweet.x, sweet.y, m.x + 10, m.y - 8) < eatRadius) eatSweet(sweet);
+  }
+  const golden = game.props.find(pr => pr.isGolden && pr.state !== 'gone');
+  if (golden && !game.won && golden.edible && game.grabbed !== golden &&
+      dist(golden.x, golden.y, m.x + 10, m.y - 8) < EAT_RADIUS) {
+    eatGolden(golden);
   }
 }
 
@@ -1078,6 +1323,7 @@ function update(dt) {
     audio.tone(990, 1480, 0.16, 'sine', 0.16);
   }
   if (game.handSplay > 0) game.handSplay = Math.max(0, game.handSplay - dt * 3.2);
+  if (game.jelly && game.jelly.squash > 0) game.jelly.squash = Math.max(0, game.jelly.squash - dt * 3);
   if (game.pointer.down) game.idleSeconds = 0;
   else game.idleSeconds += dt;
   if (hintVisible()) game.hintClock += dt;
@@ -1125,8 +1371,16 @@ function update(dt) {
       gravityScale: 0, shape: 'drop', rotation: 0, spin: 0,
     });
   }
-  // Small celebration hops: Miso stays fully below the end card.
-  if (game.won && m.grounded && !m.hidden) { m.vy = -430; m.grounded = false; m.squashVel += 7; }
+  // Grounded celebration pose on the dock: squash bounce + hearts,
+  // feet planted (no floating hop under the end card).
+  if (game.won && m.grounded && !m.hidden) {
+    m.vy = 0;
+    m.squash = 1 + Math.sin(game.time * 6) * 0.07;
+    game.happyTimer = Math.max(game.happyTimer, 0.4);
+    if (Math.random() < dt * 2.2) {
+      burst(m.x + rand(-26, 26), m.y - 52, 2, ['#ff5d73', '#ff8fab'], 60, -0.4, 6, 'heart');
+    }
+  }
   const airborne = !m.grounded && !m.hidden;
   const leanTarget = game.grabbed && game.grabbed.massClass === 'fixed'
     ? clamp((game.pointer.targetX - m.x) * 0.0012, -0.4, 0.4)
@@ -1160,16 +1414,36 @@ function update(dt) {
     if (!supported) prop.state = 'flying';
   }
   // Dynamic props.
-  const dynamic = game.props.filter(p => p.state === 'flying');
+  const dynamic = game.props.filter(p => p.state === 'flying' ||
+    ((p.isSweet || p.isGolden) && p.edible && p.grounded)); // armed+settling: miss timer
   for (const prop of dynamic) {
-    if (prop.isSweet && prop.massClass === 'light' && game.tension === 0 && !game.grabbed &&
-        prop.yoinked && (prop.kind !== 'gummy' || prop.banked)) {
-      // A yoinked sweet homes gently so the catch always lands.
+    if ((prop.isSweet || prop.isGolden) && prop.massClass === 'light' && game.tension === 0 && !game.grabbed &&
+        prop.edible && (prop.kind !== 'gummy' || prop.banked || prop.jellyBounced)) {
+      // A yoinked sweet homes gently, but weakly enough that a bad
+      // release can still miss and settle (near-miss recovery).
       const dir = unitVector(prop.x, prop.y, m.x + 8, m.y - 10);
-      if (Math.hypot(prop.vx, prop.vy) > 260) {
-        prop.vx += dir.x * 2400 * dt;
-        prop.vy += dir.y * 2400 * dt;
+      if (Math.hypot(prop.vx, prop.vy) > 300) {
+        // Perfect releases home hardest: perfect+clean is earnable,
+        // a sloppy release can still miss and settle.
+        const homing = prop.releasePerfect ? 2700 : 1900;
+        prop.vx += dir.x * homing * dt;
+        prop.vy += dir.y * homing * dt;
       }
+    }
+    // Jelly bounce pad: a falling armed sweet bounces back into play.
+    if (game.jelly && (prop.isSweet || prop.isGolden) && prop.state === 'flying' &&
+        prop.vy > 40 && Math.abs(prop.x - game.jelly.x) < game.jelly.w / 2 + 10 &&
+        prop.y + prop.r >= DOCK_Y - 64 && prop.y + prop.r <= DOCK_Y + 10) {
+      prop.y = DOCK_Y - 16 - prop.r;
+      prop.vy = -Math.max(640, Math.abs(prop.vy) * 0.95);
+      prop.vx = prop.vx * 0.85 - 60;
+      prop.jellyBounced = true;
+      prop.touchedFloor = false;
+      game.jelly.squash = 1;
+      game.jellySeen = true;
+      audio.boing();
+      burst(prop.x, DOCK_Y - 18, 16, ['#ff8fab', '#ffffff'], 180, 0.5, 5, 'drop');
+      popup(prop.x, DOCK_Y - 74, 'boing!', '#ff6b9d', false);
     }
     const bounce = prop.kind === 'gummy' ? 0.78 : prop.massClass === 'heavy' ? 0.12 : 0.42;
     stepBody(prop, dt, bounce, 0.8);
@@ -1185,7 +1459,29 @@ function update(dt) {
       prop.state = 'idle';
       prop.angle = lerp(prop.angle, Math.round(prop.angle / (Math.PI / 2)) * (Math.PI / 2), 0.4);
     }
-    if (prop.isSweet && prop.grounded) prop.state = 'idle';
+    if ((prop.isSweet || prop.isGolden) && prop.grounded) {
+      prop.state = 'idle';
+      // Settled uneaten = a miss: disarm (must yoink again, counted),
+      // combo breaks, Miso reacts, hint comes back.
+      if (prop.edible && game.time - prop.armedAt > 0.45 &&
+          Math.hypot(prop.vx, prop.vy) < 30) {
+        prop.restTimer += dt;
+        if (prop.restTimer > 0.35) {
+          prop.edible = false;
+          prop.restTimer = 0;
+          if (prop.isSweet) {
+            game.combo = 0;
+            game.missSeen = true;
+            game.disgustTimer = Math.max(game.disgustTimer, 0.7);
+            game.hintBoostUntil = game.time + 4;
+            const near = dist(prop.x, prop.y, m.x, m.y) < 150;
+            popup(prop.x - 18, prop.y - 58, near ? 'so close!' : 'miss!', '#ffffff', false);
+          }
+        }
+      } else {
+        prop.restTimer = 0;
+      }
+    }
   }
   // Prop-prop + Miso-prop collisions (crates smash barrels, etc.).
   const colliders = game.props.filter(p => p.state !== 'gone' &&
@@ -1251,7 +1547,9 @@ function resize() {
   canvas.height = Math.round(view.height * view.dpr);
   view.scale = Math.min(view.width / WORLD_W, view.height / WORLD_H);
   view.offsetX = (view.width - WORLD_W * view.scale) / 2;
-  view.offsetY = (view.height - WORLD_H * view.scale) / 2;
+  // Bias the letterbox upward: extra sky reads fine, a dead strip
+  // under the bushes does not. Bottom gap shrinks to ~15% of slack.
+  view.offsetY = (view.height - WORLD_H * view.scale) * 0.85;
   const colRight = view.offsetX + WORLD_W * view.scale;
   const btnTop = Math.max(10, view.offsetY + 10);
   const mute = document.getElementById('muteBtn');
@@ -1382,26 +1680,30 @@ function drawBuildings() {
     roundedRect(b.x + 12, b.top + 12, 30, 17, 4); ctx.stroke();
     circle(b.x + 27, b.top + 20, 3.6, '#d9b48f'); // muted sign dot, not a collectible
     let wi = 0;
-    for (let wy = b.top + 40; wy < DOCK_Y - 34; wy += 44) {
-      for (let wx = b.x + 14; wx < b.x + b.w - 20; wx += 34) {
+    for (let wy = b.top + 40; wy < DOCK_Y - 34; wy += 46) {
+      for (let wx = b.x + 14; wx < b.x + b.w - 20; wx += 36) {
         wi++;
-        const lit = (wi * 7 + bi * 3) % 4 === 0; // a few warm lit windows
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
-        roundedRect(wx, wy, 18, 24, 4); ctx.fill();
-        ctx.fillStyle = lit ? '#f2e3bb' : 'rgba(90,130,165,0.45)';
-        roundedRect(wx + 2, wy + 2, 14, 20, 3); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        ctx.fillRect(wx + 4, wy + 4, 4, 8); // glass glint
-        if (wi % 3 === 0) { // flower box
-          ctx.fillStyle = '#3e8e7e';
-          ctx.fillRect(wx - 1, wy + 23, 20, 5);
-          circle(wx + 4, wy + 23, 3, '#ff8fab');
-          circle(wx + 13, wy + 23, 3, '#ffd94d');
+        if ((wi * 5 + bi * 2) % 7 === 0) continue; // gaps break the grid
+        const lit = (wi * 7 + bi * 3) % 5 === 0; // a few warm lit windows
+        const ww = 15 + (wi % 3) * 2, wh = 20 + (wi % 2) * 5;
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        roundedRect(wx, wy, ww, wh, 4); ctx.fill();
+        ctx.fillStyle = lit ? 'rgba(242,227,187,0.85)' : 'rgba(110,140,165,0.38)';
+        roundedRect(wx + 2, wy + 2, ww - 4, wh - 4, 3); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.fillRect(wx + 4, wy + 4, 3, 7); // glass glint
+        if (wi % 4 === 0) { // flower box, muted
+          ctx.fillStyle = 'rgba(62,142,126,0.8)';
+          ctx.fillRect(wx - 1, wy + wh - 1, ww + 2, 5);
+          circle(wx + 4, wy + wh - 1, 2.6, 'rgba(255,143,171,0.85)');
+          circle(wx + 12, wy + wh - 1, 2.6, 'rgba(255,217,77,0.85)');
         }
       }
     }
   }
-  // Awning on the pink house (the cupcake rests here).
+  // Awning on the pink house (the cupcake rests here). Hidden on
+  // the win screen: its stripe used to poke out behind Play again.
+  if (game.won) return;
   ctx.save();
   ctx.translate(300, 348); // awning under donut 2
   for (let i = 0; i < 6; i++) {
@@ -1616,8 +1918,11 @@ function drawDock() {
 }
 
 let backgroundCache = null;
+let backgroundCacheWon = null;
 function drawCachedBackground() {
+  if (backgroundCache && backgroundCacheWon !== game.won) backgroundCache = null;
   if (!backgroundCache) {
+    backgroundCacheWon = game.won;
     backgroundCache = document.createElement('canvas');
     backgroundCache.width = WORLD_W * 2;
     backgroundCache.height = WORLD_H * 2;
@@ -1632,17 +1937,94 @@ function drawCachedBackground() {
 }
 
 function drawForeground() {
-  // Soft depth silhouettes at the frame edges.
+  // Foreground pier edge + bushes fill the bottom quarter so the
+  // frame ends on the dock, not dead water.
+  ctx.fillStyle = 'rgba(74,44,24,0.95)';
+  ctx.fillRect(0, WORLD_H - 26, WORLD_W, 26);
+  ctx.fillStyle = 'rgba(140,90,45,0.9)';
+  ctx.fillRect(0, WORLD_H - 26, WORLD_W, 5);
+  ctx.strokeStyle = 'rgba(40,22,10,0.55)';
+  ctx.lineWidth = 2;
+  for (let x = 24; x < WORLD_W; x += 48) {
+    ctx.beginPath(); ctx.moveTo(x, WORLD_H - 21); ctx.lineTo(x - 5, WORLD_H); ctx.stroke();
+  }
   for (const side of [0, 1]) {
-    const bx = side ? WORLD_W - 40 : 40;
-    ellipse(bx, 694, 46, 34, 'rgba(24,84,66,0.92)');
-    circle(bx - 24, 676, 24, 'rgba(35,116,88,0.95)');
-    circle(bx + 4, 664, 28, 'rgba(42,132,98,0.95)');
-    circle(bx + 26, 678, 22, 'rgba(35,116,88,0.95)');
-    for (let i = 0; i < 7; i++) {
-      circle(bx - 28 + (i * 17) % 56, 656 + (i * 13) % 34, 3.4, i % 2 ? '#ff8fab' : '#ffd94d');
+    const bx = side ? WORLD_W - 34 : 34;
+    ellipse(bx, 688, 54, 40, 'rgba(24,84,66,0.95)');
+    circle(bx - 28, 666, 27, 'rgba(35,116,88,0.97)');
+    circle(bx + 4, 652, 32, 'rgba(42,132,98,0.97)');
+    circle(bx + 30, 668, 25, 'rgba(35,116,88,0.97)');
+    for (let i = 0; i < 9; i++) {
+      circle(bx - 32 + (i * 17) % 64, 642 + (i * 13) % 40, 3.6, i % 2 ? '#ff8fab' : '#ffd94d');
     }
   }
+}
+function drawJelly() {
+  const jelly = game.jelly;
+  if (!jelly) return;
+  const squash = jelly.squash || 0;
+  // Idle wobble: width and height breathe against each other so the
+  // pad reads as jelly before anything touches it.
+  const wobble = REDUCED_MOTION ? 0 : Math.sin(game.time * 5.2) * 0.045;
+  const w = jelly.w * (1 + squash * 0.38 + wobble);
+  const h = 52 * (1 - squash * 0.55 - wobble * 1.4);
+  shadowEllipse(jelly.x, DOCK_Y - 10, w / 2);
+  ctx.save();
+  ctx.translate(jelly.x, DOCK_Y);
+  const grad = ctx.createLinearGradient(0, -h - 16, 0, 0);
+  grad.addColorStop(0, 'rgba(255,183,213,0.82)');
+  grad.addColorStop(0.55, 'rgba(255,107,157,0.78)');
+  grad.addColorStop(1, 'rgba(230,57,120,0.85)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(-w / 2, 0);
+  ctx.quadraticCurveTo(-w / 2, -h - 14, 0, -h - 16);
+  ctx.quadraticCurveTo(w / 2, -h - 14, w / 2, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  // Glossy highlight + bubbles inside the gel.
+  ellipse(-w * 0.24, -h - 2, w * 0.17, 7, 'rgba(255,255,255,0.75)', -0.35);
+  circle(w * 0.2, -h * 0.5, 5, 'rgba(255,255,255,0.55)');
+  circle(-w * 0.06, -h * 0.32, 3.6, 'rgba(255,255,255,0.5)');
+  circle(w * 0.08, -h * 0.72, 3, 'rgba(255,255,255,0.45)');
+  // Up chevrons: this thing bounces you up.
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const dy of [-h - 30, -h - 44]) {
+    const bob = REDUCED_MOTION ? 0 : Math.sin(game.time * 4) * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-11, dy + 7 + bob); ctx.lineTo(0, dy + bob);
+    ctx.lineTo(11, dy + 7 + bob); ctx.stroke();
+  }
+  ctx.restore();
+  if (!game.jellySeen && !game.grabbed) drawTargetSparkle(jelly.x, DOCK_Y - 86);
+}
+function drawGolden(prop) {
+  const bob = prop.state === 'idle' ? Math.sin(game.time * 2.8 + prop.bobPhase) * 4 : 0;
+  const glow = ctx.createRadialGradient(prop.x, prop.y + bob, 6, prop.x, prop.y + bob, 52);
+  glow.addColorStop(0, 'rgba(255,217,77,0.9)');
+  glow.addColorStop(1, 'rgba(255,217,77,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(prop.x - 54, prop.y + bob - 54, 108, 108);
+  drawDonut(prop);
+  // Gold ring + bonus tag: optional, reads at a glance.
+  ctx.strokeStyle = 'rgba(245,185,33,0.95)';
+  ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.arc(prop.x, prop.y + bob, 34, 0, Math.PI * 2); ctx.stroke();
+  ctx.font = '900 15px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  const label = '+300';
+  const w = ctx.measureText(label).width + 16;
+  ctx.fillStyle = 'rgba(245,185,33,0.95)';
+  roundedRect(prop.x - w / 2, prop.y + bob - 62, w, 22, 11); ctx.fill();
+  ctx.fillStyle = '#5a3a00';
+  ctx.fillText(label, prop.x, prop.y + bob - 46);
+  drawTargetSparkle(prop.x + 38, prop.y + bob - 34);
+  drawTargetSparkle(prop.x - 40, prop.y + bob - 18);
+  drawTargetSparkle(prop.x + 30, prop.y + bob + 30);
 }
 
 // ---------- prop + structure drawing ----------
@@ -1661,10 +2043,20 @@ function drawDonut(prop) {
   ctx.translate(prop.x, prop.y + bob);
   ctx.rotate(prop.angle + (prop.state === 'idle' ? Math.sin(game.time * 1.7 + prop.bobPhase) * 0.1 : 0));
   ctx.scale(1.14, 1.14);
-  circle(0, 2, 25, '#d99a55');
-  circle(0, 0, 25, '#f2bc7a');
-  // Frosting with drips.
-  ctx.fillStyle = '#ff6b9d';
+  const golden = !!prop.isGolden;
+  circle(0, 2, 25, golden ? '#b97e10' : '#d99a55');
+  circle(0, 0, 25, golden ? '#e3a916' : '#f2bc7a');
+  // Frosting with drips. The golden donut is gold all over, not a
+  // pink donut in a gold ring.
+  if (golden) {
+    const goldGrad = ctx.createRadialGradient(-7, -9, 3, 0, 0, 24);
+    goldGrad.addColorStop(0, '#fff3b0');
+    goldGrad.addColorStop(0.55, '#ffd94d');
+    goldGrad.addColorStop(1, '#f5a623');
+    ctx.fillStyle = goldGrad;
+  } else {
+    ctx.fillStyle = '#ff6b9d';
+  }
   ctx.beginPath();
   for (let i = 0; i <= 24; i++) {
     const a = (i / 24) * Math.PI * 2;
@@ -1673,7 +2065,9 @@ function drawDonut(prop) {
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
   ctx.closePath(); ctx.fill();
-  const sprinkleColors = ['#ffffff', '#ffd94d', '#4dd0a6', '#4da6ff'];
+  const sprinkleColors = golden
+    ? ['#ffffff', '#fff3b0', '#b97e10', '#ffffff']
+    : ['#ffffff', '#ffd94d', '#4dd0a6', '#4da6ff'];
   for (let i = 0; i < 14; i++) {
     const a = i * 2.4, r = 13 + (i % 3) * 3;
     ctx.save();
@@ -1683,9 +2077,9 @@ function drawDonut(prop) {
     roundedRect(-3, -1.2, 6, 2.4, 1.2); ctx.fill();
     ctx.restore();
   }
-  circle(0, 0, 9, '#c9853f');
-  circle(0, -1, 7.8, '#e8b06e');
-  ellipse(-9, -12, 7, 4, 'rgba(255,255,255,0.5)', -0.6); // gloss
+  circle(0, 0, 9, golden ? '#8a5f08' : '#c9853f');
+  circle(0, -1, 7.8, golden ? '#c98f12' : '#e8b06e');
+  ellipse(-9, -12, 7, 4, golden ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.5)', -0.6); // gloss
   ctx.restore();
 }
 
@@ -2047,7 +2441,7 @@ function drawTargetRing(x, y, r) {
 function sweetDrawScale(prop) {
   // Sweets are the heroes: drawn ~1.2x so they read at 390px.
   // The final cake is 1.6x that again: the biggest target of all.
-  return prop.kind === 'cake' ? 1.2 * 1.6 : 1.2;
+  return prop.kind === 'cake' ? 1.32 * 1.55 : 1.32;
 }
 function drawSweet(prop) {
   const seq = sequencingState();
@@ -2088,7 +2482,7 @@ function drawSweet(prop) {
   const sweetGlows = seq.glow === 'sweet' || seq.glow === 'lollipop';
   if (sweetGlows && game.grabbed !== prop && prop.state !== 'flying') {
     // Ring hugs the drawn sweet (cake r already includes its size).
-    const ringR = prop.kind === 'cake' ? 62 : prop.r * scale;
+    const ringR = prop.kind === 'cake' ? 66 : prop.r * scale;
     drawTargetRing(prop.x, prop.y + bob, ringR);
     drawTargetSparkle(prop.x + ringR + 10, prop.y + bob - ringR - 6);
   }
@@ -2438,7 +2832,7 @@ function drawMiso() {
   const tension = clamp(game.tension, 0, 1);
   const breathe = 1 + Math.sin(game.time * 2.6) * 0.022;
   // Anticipation: crouch down and widen as tension builds, then launch.
-  const crouch = m.grounded ? tension * 0.13 : 0;
+  const crouch = m.grounded ? tension * 0.19 : 0;
   const scaleY = m.squash * breathe * (1 - crouch);
   const scaleX = (2 - m.squash) * (1 + crouch * 0.8);
   const idleBob = m.grounded && tension < 0.05 && !REDUCED_MOTION
@@ -2668,7 +3062,7 @@ function ghostHandPlacement(targetX, targetY, targetR = 28) {
   };
 }
 function sweetVisualRadius(prop) {
-  return prop.kind === 'cake' ? 60 : prop.r * sweetDrawScale(prop) + 4;
+  return prop.kind === 'cake' ? 64 : prop.r * sweetDrawScale(prop) + 4;
 }
 function drawGhostHand(x, y, grip, alpha, targetR = 28) {
   const place = ghostHandPlacement(x, y, targetR);
@@ -2958,19 +3352,43 @@ function drawPopups() {
 
 // ---------- HUD ----------
 function drawHUD() {
-  // Yanks + score pill, top left.
+  if (game.harder && !game.won) {
+    // Persistent mode badge: the player always knows which run this is.
+    ctx.font = '900 13px system-ui, sans-serif';
+    const bw = ctx.measureText('HARDER').width + 24;
+    ctx.fillStyle = 'rgba(217,84,22,0.95)';
+    roundedRect(12, 52, bw, 26, 13); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.8;
+    roundedRect(12, 52, bw, 26, 13); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText('HARDER', 12 + bw / 2, 70);
+  }
+  if (game.won) { drawProgressIcons(); drawWinCard(); return; }
+  // Yanks + score pill, top left. Score icon is a coin: stars on
+  // the end card mean the rating, not points.
   ctx.font = '800 17px system-ui, sans-serif';
-  const stats = `${game.yanks}   \u2605 ${game.score}`;
-  const pillW = ctx.measureText(stats).width + 52;
+  const yankText = `${game.yanks}`;
+  const scoreText = `${game.score}`;
+  const pillW = 34 + ctx.measureText(yankText).width + 30 +
+    ctx.measureText(scoreText).width + 16;
   ctx.fillStyle = 'rgba(24,52,84,0.55)';
-  roundedRect(12, 12, pillW, 32, 16); ctx.fill();
-  drawHandIcon(29, 19, 0.58, 0.95);
+  roundedRect(12, 12, pillW, 34, 17); ctx.fill();
+  drawHandIcon(28, 20, 0.6, 0.95); // yoinks
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'left';
-  ctx.fillText(stats, 44, 34);
+  ctx.fillText(yankText, 42, 35);
+  const coinX = 42 + ctx.measureText(yankText).width + 16;
+  circle(coinX, 29, 9, '#ffd94d'); // score coin
+  ctx.strokeStyle = '#d97b16';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(coinX, 29, 9, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(coinX, 29, 5, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(scoreText, coinX + 13, 35);
   drawProgressIcons();
   drawGoalBanner();
-  if (game.won) drawWinCard();
 }
 
 function drawGoalBanner() {
@@ -3014,7 +3432,7 @@ function drawGoalBanner() {
 function drawFirstSweetSubPill(y) {
   ctx.save();
   ctx.font = '800 14.5px system-ui, sans-serif';
-  const w = ctx.measureText(FIRST_SWEET_SUB_PILL).width + 28;
+  const w = ctx.measureText(subPillText()).width + 28;
   const h = 28;
   ctx.fillStyle = 'rgba(24,52,84,0.72)';
   roundedRect(WORLD_W / 2 - w / 2, y, w, h, h / 2); ctx.fill();
@@ -3023,7 +3441,7 @@ function drawFirstSweetSubPill(y) {
   roundedRect(WORLD_W / 2 - w / 2, y, w, h, h / 2); ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
-  ctx.fillText(FIRST_SWEET_SUB_PILL, WORLD_W / 2, y + h / 2 + 5);
+  ctx.fillText(subPillText(), WORLD_W / 2, y + h / 2 + 5);
   ctx.restore();
 }
 
@@ -3085,7 +3503,7 @@ function drawProgressIcons() {
       !game.popups.some(p => p.big)) {
     const mult = game.combo >= 3 ? 3 : 2;
     ctx.font = '900 16px system-ui, sans-serif';
-    const text = `COMBO x${mult}`;
+    const text = `PERFECT COMBO x${mult}`;
     const w = ctx.measureText(text).width + 24;
     ctx.fillStyle = 'rgba(255,93,115,0.95)';
     roundedRect(12, 126, w, 28, 14); ctx.fill();
@@ -3094,42 +3512,51 @@ function drawProgressIcons() {
   }
 }
 
-// End card sits high, Play again 16px clear below it, and Miso
-// celebrates fully visible underneath both.
-const WIN_CARD = { x: WORLD_W / 2 - 144, y: 172, w: 288, h: 152 };
-const PLAY_AGAIN = { x: WORLD_W / 2 - 92, y: WIN_CARD.y + WIN_CARD.h + 16, w: 184, h: 54 };
+// End card sits high, two buttons clear below it, Miso grounded
+// on the dock underneath. Awning is hidden while won.
+const WIN_CARD = { x: WORLD_W / 2 - 150, y: 128, w: 300, h: 196 };
+const PLAY_AGAIN = { x: WORLD_W / 2 - 150, y: WIN_CARD.y + WIN_CARD.h + 16, w: 146, h: 54 };
+const HARDER_BTN = { x: WORLD_W / 2 + 4, y: WIN_CARD.y + WIN_CARD.h + 16, w: 146, h: 54 };
 function endCardData() {
-  // One truth: stars and title come from the same award, the score
-  // is on the card, and the combo label is the bestCombo count.
-  const stars = game.yanks <= 15 ? 3 : game.yanks <= 21 ? 2 : 1;
-  const title = stars === 3 ? 'Sweet Legend!' :
-    stars === 2 ? 'Yoink Pro!' : 'Sweet Tooth!';
+  const stats = { yanks: game.yanks, perfect: game.perfectCount,
+    clean: game.cleanCount, dirty: game.dirtyCount };
+  const stars = awardFor(stats);
+  const best = loadBest();
   return {
-    stars, title, score: game.score, bestCombo: game.bestCombo,
+    stars, title: awardTitle(stars), score: game.score, bestCombo: game.bestCombo,
     comboLabel: `best combo ${game.bestCombo} in a row`,
-    yanks: game.yanks,
-    card: { ...WIN_CARD }, playAgain: { ...PLAY_AGAIN },
+    yanks: game.yanks, perfect: game.perfectCount,
+    clean: game.cleanCount, dirty: game.dirtyCount,
+    harder: game.harder, newBest: game.newBest,
+    best: best ? { score: best.score, yanks: best.yanks, stars: best.stars } : null,
+    // Score is printed once on the card; a new best needs no number.
+    bestLabel: best
+      ? (game.newBest ? 'New best!' : `Best ${best.score}`)
+      : 'First finish!',
+    nextTarget: nextTargetText(stats, stars),
+    card: { ...WIN_CARD }, playAgain: { ...PLAY_AGAIN }, harderBtn: { ...HARDER_BTN },
     playAgainGap: PLAY_AGAIN.y - (WIN_CARD.y + WIN_CARD.h),
   };
 }
 function drawWinCard() {
   const card = endCardData();
+  // Soft dim so the card/buttons own the top half.
+  ctx.fillStyle = 'rgba(24,40,70,0.22)';
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
   ctx.save();
   ctx.textAlign = 'center';
   ctx.translate(WORLD_W / 2, WIN_CARD.y + WIN_CARD.h / 2);
-  ctx.fillStyle = 'rgba(255,248,232,0.94)';
+  ctx.fillStyle = 'rgba(255,248,232,0.96)';
   roundedRect(-WIN_CARD.w / 2, -WIN_CARD.h / 2, WIN_CARD.w, WIN_CARD.h, 18); ctx.fill();
   ctx.strokeStyle = '#b07a42';
   ctx.lineWidth = 5;
   roundedRect(-WIN_CARD.w / 2, -WIN_CARD.h / 2, WIN_CARD.w, WIN_CARD.h, 18); ctx.stroke();
-  ctx.strokeStyle = 'rgba(176,122,66,0.45)';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-116, -40); ctx.lineTo(116, -40); ctx.stroke();
   ctx.fillStyle = '#40303a';
   ctx.font = '900 29px system-ui, sans-serif';
-  ctx.fillText('Full and happy!', 0, -48);
+  // One title only: the rank is the headline.
+  ctx.fillText(card.harder ? `Harder ${card.title}` : card.title, 0, -66);
   for (let i = 0; i < 3; i++) {
-    const sx = -44 + i * 44, sy = -14;
+    const sx = -44 + i * 44, sy = -34;
     ctx.fillStyle = i < card.stars ? '#f5b921' : 'rgba(120,100,110,0.3)';
     ctx.beginPath();
     for (let k = 0; k < 10; k++) {
@@ -3142,27 +3569,41 @@ function drawWinCard() {
   }
   ctx.font = '900 19px system-ui, sans-serif';
   ctx.fillStyle = '#40303a';
-  ctx.fillText(`Score ${card.score} \u00B7 ${SWEET_COUNT} sweets`, 0, 22);
-  ctx.font = '700 16px system-ui, sans-serif';
+  ctx.fillText(`Score ${card.score} \u00B7 ${SWEET_COUNT} sweets`, 0, 2);
+  ctx.font = '700 15.5px system-ui, sans-serif';
   ctx.fillStyle = '#6b5566';
-  ctx.fillText(`${card.comboLabel} \u00B7 ${card.yanks} yoinks`, 0, 46);
-  ctx.font = '900 18px system-ui, sans-serif';
+  ctx.fillText(`${card.yanks} yoinks \u00B7 ${card.perfect} perfect \u00B7 ${card.clean} clean`, 0, 28);
+  ctx.fillText(`best combo ${card.bestCombo} \u00B7 ${card.bestLabel}`, 0, 52);
+  let nextSize = 14.5;
+  ctx.font = `800 ${nextSize}px system-ui, sans-serif`;
+  while (ctx.measureText(card.nextTarget).width > WIN_CARD.w - 24 &&
+      nextSize > 11) {
+    nextSize -= 0.5;
+    ctx.font = `800 ${nextSize}px system-ui, sans-serif`;
+  }
   ctx.fillStyle = '#d97b16';
-  ctx.fillText(card.title, 0, 68);
+  ctx.fillText(card.nextTarget, 0, 82);
   ctx.restore();
-  ctx.save();
-  ctx.textAlign = 'center';
-  const pulse = 1 + Math.sin(game.time * 3.4) * 0.03;
-  ctx.translate(WORLD_W / 2, PLAY_AGAIN.y + PLAY_AGAIN.h / 2);
-  ctx.scale(pulse, pulse);
-  ctx.fillStyle = '#ff5d73';
-  roundedRect(-PLAY_AGAIN.w / 2, -PLAY_AGAIN.h / 2, PLAY_AGAIN.w, PLAY_AGAIN.h, 29); ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 24px system-ui, sans-serif';
-  ctx.fillText('Play again', 0, 8);
-  ctx.restore();
+  const pulse = 1 + Math.sin(game.time * 3.4) * 0.02;
+  for (const [btn, label, fill] of [
+    [PLAY_AGAIN, 'Play again', '#ff5d73'],
+    [HARDER_BTN, card.harder ? 'Normal' : 'Harder?', card.harder ? '#4da6ff' : '#7a4a22'],
+  ]) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.translate(btn.x + btn.w / 2, btn.y + btn.h / 2);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = fill;
+    roundedRect(-btn.w / 2, -btn.h / 2, btn.w, btn.h, 27); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2.4;
+    roundedRect(-btn.w / 2, -btn.h / 2, btn.w, btn.h, 27); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 21px system-ui, sans-serif';
+    ctx.fillText(label, 0, 7);
+    ctx.restore();
+  }
 }
-
 let vignetteGradient = null;
 function drawVignette() {
   if (!vignetteGradient) {
@@ -3209,7 +3650,8 @@ function render() {
   const sorted = [...game.props].sort((a, b) => layer(a) - layer(b));
   for (const prop of sorted) {
     if (prop.state === 'gone') continue;
-    if (prop.isSweet) drawSweet(prop);
+    if (prop.isGolden) drawGolden(prop);
+    else if (prop.isSweet) drawSweet(prop);
     else if (prop.kind === 'crate') {
       const seq = sequencingState();
       ctx.save();
@@ -3221,6 +3663,7 @@ function render() {
     else if (prop.kind === 'donut') drawDonut(prop);
     else if (prop.kind === 'barrel') drawBarrel(prop);
   }
+  drawJelly(); // after props: the pad is never hidden behind a barrel
   drawMisoTrail();
   drawArm();
   drawMiso();
@@ -3249,9 +3692,15 @@ function setPointerTarget(worldX, worldY) {
 function pointerDownAt(worldX, worldY) {
   audio.init();
   if (game.won) {
-    const inButton = worldX >= PLAY_AGAIN.x && worldX <= PLAY_AGAIN.x + PLAY_AGAIN.w &&
-      worldY >= PLAY_AGAIN.y && worldY <= PLAY_AGAIN.y + PLAY_AGAIN.h;
-    if (inButton) { resetGame(); audio.pop(); }
+    const inBtn = btn => worldX >= btn.x && worldX <= btn.x + btn.w &&
+      worldY >= btn.y && worldY <= btn.y + btn.h;
+    if (inBtn(PLAY_AGAIN) || inBtn(HARDER_BTN)) {
+      if (inBtn(HARDER_BTN)) game.harder = !game.harder;
+      game.runCount++;
+      game.runSeed = (game.runSeed * 1103515245 + 12345) >>> 0 || 7;
+      resetGame();
+      audio.pop();
+    }
     return;
   }
   game.pointer.down = true;
@@ -3424,11 +3873,11 @@ function updateAuto(dt) {
         auto.attempts++;
         autoNote('jar pull released');
       }
-    } else if (game.goal === 2 && auto.waypoint < 50) {
+    } else if (game.goal === 2 && auto.waypoint < 50 && !SKILLED_AUTO) {
       // Rolling donut: drag it along the dock first so it visibly rolls.
       autoDrag(238, 548);
       if (auto.timer > 0.85) { auto.waypoint = 50; auto.timer = 0; }
-    } else if (sweet.kind === 'gummy') {
+    } else if (sweet.kind === 'gummy' && !SKILLED_AUTO) {
       // Drag low-right, release through the barrel stack for the bank.
       autoDrag(348, 556);
       if ((inPerfectBand() && auto.timer > 0.5) || auto.timer > 1.8) {
@@ -3445,7 +3894,8 @@ function updateAuto(dt) {
         autoDrag(m.x + away.x * 302, clamp(m.y + away.y * 302, 110, 564));
       }
       const ready = sweet.kind !== 'cupcake' || !sweet.stuck;
-      if ((ready && inPerfectBand() && auto.timer > 0.55) || auto.timer > 2.0) {
+      const bandDelay = SKILLED_AUTO ? 0.22 : 0.55;
+      if ((ready && inPerfectBand() && auto.timer > bandDelay) || auto.timer > 2.0) {
         pointerUp();
         autoResetTimer();
         autoNote(`${sweet.kind} released`);
@@ -3489,6 +3939,9 @@ function frame(timestamp) {
   render();
 }
 
+game.harder = START_HARDER;
+game.runCount = START_RUN;
+game.runSeed = 7 + START_RUN * 131;
 resetGame();
 requestAnimationFrame(frame);
 
@@ -3526,13 +3979,44 @@ window.__yoink = {
       sweetGrabbable: sweet ? sweet.grabbable : null,
       bannerText: bannerText(),
       subPillVisible: subPillVisible(),
-      subPillText: subPillVisible() ? FIRST_SWEET_SUB_PILL : '',
+      subPillText: subPillText(),
       glowTarget: sequencingState().glow,
       dimmedSweetAlpha: sequencingState().sweetAlpha,
       ghostHand: sweet ? ghostHandPlacement(sweet.x, sweet.y, sweetVisualRadius(sweet)) : null,
       armMode: armMode(),
       combo: game.combo,
       bestCombo: game.bestCombo,
+      perfectCount: game.perfectCount,
+      cleanCount: game.cleanCount,
+      dirtyCount: game.dirtyCount,
+      goldenEaten: game.goldenEaten,
+      goldenPresent: game.props.some(pr => pr.isGolden && pr.state !== 'gone'),
+      jellyPresent: !!game.jelly,
+      jellySeen: game.jellySeen,
+      missSeen: game.missSeen,
+      harder: game.harder,
+      harderBadgeVisible: game.harder && !game.won,
+      heldAtMouth: heldAtMouth(),
+      jelly: game.jelly ? { x: game.jelly.x, w: game.jelly.w } : null,
+      view: { scale: view.scale, offsetX: view.offsetX, offsetY: view.offsetY },
+      runCount: game.runCount,
+      jitter: jitterFor(game.goal),
+      perfectBandWidth: Number(perfectBandWidth().toFixed(3)),
+      sweetEdible: sweet ? !!sweet.edible : null,
+      sweetYoinks: sweet ? sweet.yoinksOnSweet : null,
+      snapRadius: SNAP_RADIUS,
+      lastEat: game.lastEat,
+      eatLog: game.eatLog,
+      awardCases: [
+        { yanks: 15, perfect: 7, clean: 10, dirty: 2 },
+        { yanks: 18, perfect: 6, clean: 8, dirty: 4 },
+        { yanks: 19, perfect: 8, clean: 10, dirty: 2 },
+        { yanks: 18, perfect: 5, clean: 10, dirty: 2 },
+        { yanks: 18, perfect: 6, clean: 7, dirty: 5 },
+        { yanks: 20, perfect: 1, clean: 6, dirty: 6 },
+        { yanks: 24, perfect: 1, clean: 5, dirty: 7 },
+        { yanks: 7, perfect: 0, clean: 12, dirty: 0 },
+      ].map(c => ({ ...c, stars: awardFor(c), title: awardTitle(awardFor(c)) })),
       inPerfectBand: inPerfectBand(),
       airYoinkSeen: game.airYoinkSeen,
       airGrabsUsed: game.airGrabsUsed,
@@ -3570,6 +4054,10 @@ window.__yoink = {
       })),
       bigPopupMaxWidth: BIG_POPUP_MAX_WIDTH,
       endCard: game.won ? endCardData() : null,
+      nextTargetExamples: {
+        twoStars: nextTargetText({ yanks: 19, perfect: 7, clean: 10 }, 2),
+        oneStar: nextTargetText({ yanks: 22, perfect: 1, clean: 4 }, 1),
+      },
       highlight: game.highlight ? game.highlight.kind : null,
       autoDone: auto.done,
       autoLog: [...auto.log],
