@@ -1164,3 +1164,83 @@ describe("literal query params", () => {
     }
   });
 });
+
+describe("literal CSS animation names", () => {
+  // An animation name is a string contract between the
+  // `animation:` shorthand (or `animation-name:`) and its
+  // `@keyframes` block: renaming or typo-ing one side breaks
+  // no type or build, the element just silently stops moving
+  // (loader sway/bob/fall, tap ack, pet pop, market pulse).
+  // A defined-but-unused @keyframes is the same drift from
+  // the other side, so both directions are pinned exact.
+  // `animation-delay:`/`-duration:` longhands carry no name
+  // and must not be read as one.
+  const KEYWORDS = new Set([
+    "none", "infinite", "ease", "ease-in", "ease-out",
+    "ease-in-out", "linear", "step-start", "step-end",
+    "normal", "reverse", "alternate", "alternate-reverse",
+    "forwards", "backwards", "both", "running", "paused",
+    "initial", "inherit", "unset", "revert",
+  ]);
+
+  function filesUnder(dir: string, suffix: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return filesUnder(path, suffix);
+      return path.endsWith(suffix)
+        && !path.endsWith(".generated.ts") ? [path] : [];
+    });
+  }
+  function definedIn(text: string): string[] {
+    return [...text.matchAll(/@keyframes\s+([A-Za-z_-][\w-]*)/g)]
+      .map((match) => match[1]);
+  }
+  function usedIn(text: string): string[] {
+    const names: string[] = [];
+    for (const match of text.matchAll(
+      /(?<![-\w])animation(?:-name)?\s*:\s*([^;}]+)/g)) {
+      const value = match[1]
+        .replace(/[\w-]+\([^)]*\)/g, " ")
+        .replace(/!important/g, " ");
+      for (const part of value.split(",")) {
+        for (const token of part.trim().split(/\s+/)) {
+          if (/^[A-Za-z_-][\w-]*$/.test(token)
+            && !KEYWORDS.has(token)) names.push(token);
+        }
+      }
+    }
+    return names;
+  }
+  const srcText = [".css", ".html", ".ts"]
+    .flatMap((suffix) => filesUnder(join(root, "src"), suffix))
+    .map((file) => readFileSync(file, "utf8")).join("\n");
+  const defined = [...new Set(definedIn(srcText))].sort();
+  const used = [...new Set(usedIn(srcText))].sort();
+
+  test("extractor names bogus literals", () => {
+    expect(usedIn(
+      ".a{animation:pulse .35s ease-in-out infinite}"
+      + ".b{animation:none!important}"
+      + ".c{animation:lFall 7s linear infinite,"
+      + " bogusSpin 1s cubic-bezier(.1,.2,.3,.4) both}"
+      + ".d{animation-name:tipIn, none}"
+      + ".e{animation-delay:.38s;animation-duration:6s}"))
+      .toEqual(["pulse", "lFall", "bogusSpin", "tipIn"]);
+    expect(definedIn(
+      "@keyframes pulse{40%{transform:scale(1.12)}}"
+      + "@keyframes unusedSpin{to{transform:rotate(1turn)}}"))
+      .toEqual(["pulse", "unusedSpin"]);
+  });
+  test("every used animation name has a @keyframes block", () => {
+    expect(used.filter((name) => !defined.includes(name)))
+      .toEqual([]);
+  });
+  test("used and defined sets are exact, no dead keyframes", () => {
+    expect(used).toEqual(defined);
+    expect(used).toEqual([
+      "firstRingPulse", "helpBob", "lBob", "lDrop", "lFall",
+      "lKoi", "lSway", "landPulse", "marketPulse", "petHappy",
+      "petPop", "petPulse", "pulse", "tapAck", "tipIn",
+    ]);
+  });
+});
