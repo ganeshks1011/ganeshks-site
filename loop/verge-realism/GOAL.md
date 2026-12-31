@@ -28,7 +28,7 @@ Baseline: v34 hero realism 6.1 (council), raised curb wall.
 | 11 | 7.3 | 3 | 6 | Flat vs 09/10: pillar bases float, rider contact fails close-up, faceted flat water; readability 8.8, road 7.8 | v41 |
 | 12 | 7.6 | 0 | 5 | One Cookie + smaller scooter fixed; tan marks unproven, grey felt fur, scooter detail unreadable, skid smear, fall unverified | v42 |
 | 13 | 7.9 | 0 | 5 | Black identity/tan marks/rack/contact up; material read gap: front fragments, fur grain, gloss invisible, game-over clip, water facets | v43 |
-| 18 | pending review | - | - | Autoplay turns at right time (centreline bot, 600s cap all seeds), AUTO toggle + takeover, HUD overlap + gem scale fix, v20261230-48 | pending |
+| 18 | 8.5 | 0 | 3 | ITERATE: centreline bot proven (600s cap 8 seeds, L100), AUTO/takeover in; sound missing in play + long-pill case unproven, no foreground-gem capture, full e2e not green, v20261230-48 | pending |
 
 ## Ceiling (closed 2026-12-30, v20261229-41)
 
