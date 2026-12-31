@@ -199,9 +199,13 @@ body.picker-open #bottom{opacity:0;pointer-events:none}
 .landCell .arr{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:900;color:#35241f;pointer-events:none}
 .landPrice{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 2px 12px}
 .landPrice .price{display:flex;align-items:center;gap:8px;font-size:30px;font-weight:900;color:#35241f}
-.landPrice .price.poor{color:#b2341a}
-.landPrice .delta{font-size:14px;font-weight:800;color:#7a5c38;text-align:right}
-.landPrice .delta b{color:#35241f;font-size:16px}
+.landPrice .price.poor{color:#35241f}
+.landPrice .delta{font-size:15px;font-weight:800;color:#5d4a33;text-align:right}
+.landPrice .delta b{color:#35241f;font-size:17px}
+.landPrice .delta .deltaArrow{color:#35241f;font-size:17px;font-weight:900}
+.landPrice .delta.poor{font-size:16px;font-weight:900}
+.landPrice .delta.poor b{color:#35241f;font-size:19px}
+#buyBtn:disabled{background:#d9c9a6;border-color:#8a7558;color:#4a3826}
 .menuGrid .ghostbtn{display:flex;align-items:center;justify-content:center;gap:8px}
 .menuGrid .ghostbtn .mIcon{line-height:0;flex:0 0 auto}
 .tomRows{display:grid;gap:7px;margin:4px 0 12px}

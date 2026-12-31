@@ -43,8 +43,18 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
  const spanX=(maxC-minC)+(maxR-minR)+2,spanY=((maxC-minC)+(maxR-minR))/2+2;
  const mapW=Math.min(340,window.innerWidth-72),dw=Math.min(78,mapW/spanX*2),dh=dw/2;
  const mapH=Math.max(120,spanY*dh+18);
- const pos=(c: CellCoord): [number, number]=>[mapW/2+((c.col-minC)-(c.row-minR))*dw/2-((maxC-minC)-(maxR-minR))*dw/4,
+ const rawPos=(c: CellCoord): [number, number]=>[mapW/2+((c.col-minC)-(c.row-minR))*dw/2-((maxC-minC)-(maxR-minR))*dw/4,
   Math.max(16,(mapH-spanY*dh)/2)+((c.col-minC)+(c.row-minR))*dh/2];
+ // Centre the actual owned+frontier extent in the card: frontier
+ // tiles cluster on one side, so span-based placement left a dead
+ // green void opposite them (reviewer P1).
+ const extent=all.map(rawPos);
+ const shiftX=mapW/2-(Math.min(...extent.map((e)=>e[0]))+
+  Math.max(...extent.map((e)=>e[0])))/2;
+ const shiftY=mapH/2-(Math.min(...extent.map((e)=>e[1]))+
+  Math.max(...extent.map((e)=>e[1])))/2;
+ const pos=(c: CellCoord): [number, number]=>{
+  const xy=rawPos(c);return [xy[0]+shiftX,xy[1]+shiftY]};
  const map=(document.getElementById('landMap') as HTMLElement);
  map.style.width=mapW+'px';map.style.height=mapH+'px';map.innerHTML='';
  const cv=document.createElement('canvas');
@@ -52,25 +62,42 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
  map.appendChild(cv);
  // Label pill placement is fixed per open: compute once, share it
  // between canvas drawing and the tappable choice buttons.
- const LABEL_H=20;
+ const LABEL_H=32,LABEL_FONT='900 13px system-ui';
+ // Selected pill is deep green (red stays CTA/shortfall only);
+ // cream text on it is 6.33:1, pinned in contrast.unit.test.ts.
+ const SELECTED_PILL='#2e5b34',PILL_TEXT='#f6e5bd';
  type LandLabel={text: string;x: number;y: number;w: number};
  const labels: LandLabel[]=[];
  {const g=cv.getContext('2d') as CanvasRenderingContext2D;
-  g.font='900 11px system-ui';
-  opts.forEach((cell,oi)=>{const xy=pos(cell);
+  g.font=LABEL_FONT;
+  const centres=opts.map((cell)=>pos(cell));
+  opts.forEach((cell,oi)=>{const xy=centres[oi];
    const baseLabel=ctx.landChoiceLabel(cell);
    const dupN=opts.filter((o)=>ctx.landChoiceLabel(o)===baseLabel).length;
    const dupI=opts.slice(0,oi).filter((o)=>ctx.landChoiceLabel(o)===baseLabel).length;
-   const text=ctx.landArrow(cell)+' '+baseLabel+(dupN>1?' '+(dupI+1):'');
-   const w=g.measureText(text).width+14;
+   const text=baseLabel+(dupN>1?' '+(dupI+1):'');
+   // Reserve room for the selected check so pill width never jumps.
+   const w=g.measureText('\u2713 '+text).width+20;
    const x=Math.max(w/2+2,Math.min(mapW-w/2-2,
      xy[0]+(xy[0]<mapW/2?-18:18)));
-   let y=Math.max(12,xy[1]-dh/2-10-(oi%2)*17);
-   // Adjacent choices can share a stagger row; lift a label until
-   // its pill clears every pill already placed (reviewer P1).
-   while(labels.some((l)=>
-     Math.abs(l.x-x)<(l.w+w)/2+4&&Math.abs(l.y-y)<22)&&y>12)y-=22;
-   labels.push({text,x,y,w})})}
+   const y=Math.max(18,xy[1]-dh/2-16-(oi%2)*24);
+   labels.push({text,x,y,w})});
+  const clampX=(l: LandLabel)=>
+   Math.max(l.w/2+2,Math.min(mapW-l.w/2-2,l.x));
+  // Resolve in passes: lift a pill clear of pills placed before it,
+  // and shift it sideways (within the map) so it never covers
+  // another choice's tile centre / leader endpoint (reviewer P1).
+  for(let pass=0;pass<4;pass++)labels.forEach((label,oi)=>{
+   while(labels.slice(0,oi).some((l)=>
+     Math.abs(l.x-label.x)<(l.w+label.w)/2+4&&
+     Math.abs(l.y-label.y)<LABEL_H+2)&&label.y>18)label.y-=LABEL_H+2;
+   centres.forEach((c,ci)=>{if(ci===oi)return;
+    if(Math.abs(c[0]-label.x)<label.w/2+9&&
+     Math.abs(c[1]-label.y)<LABEL_H/2+9){
+     const away=label.x>=c[0]?c[0]+label.w/2+9:c[0]-label.w/2-9;
+     label.x=away;label.x=clampX(label);
+     if(Math.abs(c[0]-label.x)<label.w/2+9){
+      label.x=c[0]-(away-c[0]);label.x=clampX(label)}}})})}
  const drawPreview=()=>{
   const g=cv.getContext('2d') as CanvasRenderingContext2D;g.setTransform(2,0,0,2,0,0);
   const grad=g.createLinearGradient(0,0,0,mapH);
@@ -125,24 +152,42 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
   // labels in a second pass so no tile/sprite paints over a pill
   opts.forEach((cell)=>{const sel=cell===ctx.selectedLandChoice,xy=pos(cell);
    g.save();g.shadowColor='#e9b842';g.shadowBlur=sel?18:8;
-   diamond(cell,sel?'rgba(233,184,66,.85)':'rgba(246,229,189,.45)',
-    sel?'#fff8e6':'#e9b842',sel?3.5:2.5);g.restore();
+   diamond(cell,sel?'rgba(233,184,66,.95)':'rgba(246,229,189,.25)',
+    sel?'#fff8e6':'rgba(233,184,66,.8)',sel?4:2);g.restore();
+   // Dashed inner diamond marks the tile as unowned; no sprout on
+   // soil choices (it read as already planted). Water types keep
+   // their identifying preview sprite.
+   g.save();g.strokeStyle=sel?'#fff8e6':'rgba(255,248,230,.85)';
+   g.lineWidth=2.5;g.setLineDash([5,4]);g.beginPath();
+   g.moveTo(xy[0],xy[1]-dh*.4);g.lineTo(xy[0]+dw*.4,xy[1]);
+   g.lineTo(xy[0],xy[1]+dh*.4);g.lineTo(xy[0]-dw*.4,xy[1]);
+   g.closePath();g.stroke();g.restore();
    if(lt==='pond')drawFrame('lotus',xy[0],xy[1]+dh*.4,dw*.46,sel?1:.75);
    else if(lt==='paddy')drawFrame('rice',xy[0],xy[1]+dh*.42,dw*.46,sel?1:.75);
-   else drawFrame('sakura_sprout',xy[0],xy[1]+dh*.36,dw*.36,sel?1:.75)});
+   else if(lt==='irrigation')
+    drawFrame('droplet',xy[0],xy[1]+dh*.4,dw*.4,sel?1:.8)});
   opts.forEach((cell,oi)=>{const sel=cell===ctx.selectedLandChoice,xy=pos(cell);
    const label=labels[oi],tw=label.w,lx=label.x,ly=label.y;
-   // Leader line + tile-centre dot tie the pill to its tile even
-   // when collision lift moved it away (reviewer P1).
-   g.strokeStyle=sel?'#c73e1d':'rgba(53,36,31,.82)';g.lineWidth=2;
+   // Cream-outlined leader line + ring at the tile centre tie the
+   // pill to its tile even when placement moved it (reviewer P1).
+   const pill=sel?SELECTED_PILL:'rgba(53,36,31,.82)';
+   g.lineCap='round';
+   g.strokeStyle='rgba(255,248,230,.9)';g.lineWidth=5;
    g.beginPath();g.moveTo(lx,ly+LABEL_H/2);g.lineTo(xy[0],xy[1]);g.stroke();
-   g.fillStyle='#fff8e6';g.beginPath();
-   g.arc(xy[0],xy[1],3.5,0,Math.PI*2);g.fill();g.stroke();
-   g.font='900 11px system-ui';
-   g.fillStyle=sel?'#c73e1d':'rgba(53,36,31,.82)';
-   g.beginPath();g.roundRect(lx-tw/2,ly-LABEL_H/2,tw,LABEL_H,10);g.fill();
-   g.fillStyle='#f6e5bd';g.textAlign='center';g.textBaseline='middle';
-   g.fillText(label.text,lx,ly+1)});
+   g.strokeStyle=pill;g.lineWidth=2.5;
+   g.beginPath();g.moveTo(lx,ly+LABEL_H/2);g.lineTo(xy[0],xy[1]);g.stroke();
+   g.fillStyle=sel?SELECTED_PILL:'rgba(255,248,230,.92)';
+   g.beginPath();g.arc(xy[0],xy[1],10,0,Math.PI*2);g.fill();
+   g.strokeStyle=pill;g.lineWidth=2.5;
+   g.beginPath();g.arc(xy[0],xy[1],10,0,Math.PI*2);g.stroke();
+   if(sel){g.strokeStyle=PILL_TEXT;g.lineWidth=2.5;g.beginPath();
+    g.moveTo(xy[0]-4.5,xy[1]);g.lineTo(xy[0]-1.5,xy[1]+3.5);
+    g.lineTo(xy[0]+4.5,xy[1]-3.5);g.stroke()}
+   g.font=LABEL_FONT;g.fillStyle=pill;
+   g.beginPath();g.roundRect(lx-tw/2,ly-LABEL_H/2,tw,LABEL_H,16);g.fill();
+   g.strokeStyle='rgba(255,248,230,.95)';g.lineWidth=2;g.stroke();
+   g.fillStyle=PILL_TEXT;g.textAlign='center';g.textBaseline='middle';
+   g.fillText((sel?'\u2713 ':'')+label.text,lx,ly+1)});
  };
  const renderChoice=()=>{
   drawPreview();
@@ -155,21 +200,27 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
    chips.push('<span class="chip">'+iconHTML(CROPS[x.crop as string].sprite,20,true)+CROPS[x.crop as string].name+'</span>')}});
   if(nb.some((x)=>['pond','paddy','irrigation'].includes(cellType(x))))
    chips.push('<span class="chip good">'+iconHTML('droplet',20,true)+'Moist \u2713</span>');
-  if(!chips.length)chips.push('<span class="chip">'+iconHTML('tuft',20,true)+'Open grass</span>');
   if(nm)chips.push('<span class="chip">'+iconHTML(nm.icon||'kosumosu',20,true)+
-   (nm.land===ctx.S.cells.length+1?('Unlocks '+nm.title)
+   (nm.land===ctx.S.cells.length+1?(nm.title)
     :(nm.title+' · '+(nm.land-ctx.S.cells.length)+' plots'))+'</span>');
   (document.getElementById('landChips') as HTMLElement).innerHTML=chips.join('');
   const priceEl=(document.getElementById('landPrice') as HTMLElement);
   priceEl.className='price'+(ctx.S.coins<p?' poor':'');
-  priceEl.innerHTML=iconHTML('coin',34,true)+' '+p.toLocaleString();
-  (document.getElementById('landDelta') as HTMLElement).innerHTML=ctx.S.coins<p
-   ?iconHTML('coin',16,true)+' '+ctx.S.coins.toLocaleString()+
-    ' \u00b7 need <b>'+(p-ctx.S.coins).toLocaleString()+'</b> more'
-   :iconHTML('coin',16,true)+' '+ctx.S.coins.toLocaleString()+' \u2192 <b>'+(ctx.S.coins-p).toLocaleString()+'</b>';
+  priceEl.innerHTML=iconHTML('coin',28,true)+' '+p.toLocaleString();
+  const poor=ctx.S.coins<p;
+  const deltaEl=(document.getElementById('landDelta') as HTMLElement);
+  deltaEl.className='delta'+(poor?' poor':'');
+  deltaEl.innerHTML=poor
+   ?iconHTML('coin',18,true)+' <b>'+ctx.S.coins.toLocaleString()+'</b>'
+   :iconHTML('coin',18,true)+' '+ctx.S.coins.toLocaleString()+
+    ' <span class="deltaArrow">\u2192</span> <b>'+
+    (ctx.S.coins-p).toLocaleString()+'</b>';
   const buy=(document.getElementById('buyBtn') as HTMLButtonElement);
-  buy.innerHTML=iconHTML(lt==='pond'?'pond':lt==='paddy'?'paddy':lt==='irrigation'?'droplet':'soil_a',26,true)+
-   ' Buy \u00b7 '+iconHTML('coin',20,true)+' '+p;
+  // Disabled Buy states the shortfall instead of repeating the price.
+  buy.innerHTML=poor
+   ?iconHTML('coin',20,true)+' Need '+(p-ctx.S.coins).toLocaleString()+' more'
+   :'Buy '+ctx.landChoiceLabel(ctx.selectedLandChoice as CellCoord)+
+    ' \u00b7 '+iconHTML('coin',20,true)+' '+p;
   buy.disabled=ctx.S.coins<p;
   buy.setAttribute('aria-label','Buy '+ctx.landChoiceLabel(ctx.selectedLandChoice as CellCoord).toLowerCase()+
    ' plot for '+p+' coins, '+(ctx.S.coins<p?('need '+(p-ctx.S.coins)+' more'):((ctx.S.coins-p)+' left')))};

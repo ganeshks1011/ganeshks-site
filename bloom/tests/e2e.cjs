@@ -1107,6 +1107,8 @@ function check(module, name, pass, detail = "") {
     out.delta = document.getElementById("landDelta")
       .textContent.trim().replace(/\s+/g, " ");
     out.buyDisabled = document.getElementById("buyBtn").disabled;
+    out.buyText = document.getElementById("buyBtn")
+      .textContent.trim().replace(/\s+/g, " ");
     const map = document.getElementById("landMap");
     const mr = map.getBoundingClientRect();
     out.pills = [...map.querySelectorAll(".landCell.cand")].map(b => {
@@ -1118,10 +1120,13 @@ function check(module, name, pass, detail = "") {
     return out;
   });
   check("ui", "land poor delta shows balance and shortfall",
-    landPoor.price > 7 && /(^|\s)7\s/.test(landPoor.delta) &&
-    landPoor.delta.includes(
-      "need " + (landPoor.price - 7).toLocaleString() + " more") &&
-    landPoor.buyDisabled, JSON.stringify(landPoor));
+    landPoor.price > 7 && /(^|\s)7\s*$/.test(landPoor.delta) &&
+    !landPoor.delta.includes("need") &&
+    landPoor.buyDisabled &&
+    landPoor.buyText.includes(
+      "Need " + (landPoor.price - 7).toLocaleString() + " more") &&
+    !landPoor.buyText.includes("Buy"),
+    JSON.stringify(landPoor));
   const pillSelects = [];
   for (let i = 0; i < landPoor.pills.length; i++) {
     await page.touchscreen.tap(landPoor.pills[i].x, landPoor.pills[i].y);
@@ -1148,7 +1153,9 @@ function check(module, name, pass, detail = "") {
     const out = { price,
       delta: document.getElementById("landDelta")
         .textContent.trim().replace(/\s+/g, " "),
-      buyDisabled: document.getElementById("buyBtn").disabled };
+      buyDisabled: document.getElementById("buyBtn").disabled,
+      buyText: document.getElementById("buyBtn")
+        .textContent.trim().replace(/\s+/g, " ") };
     B.closeSheets();
     S.coins = coins0;
     await new Promise(r => setTimeout(r, 300));
@@ -1157,7 +1164,8 @@ function check(module, name, pass, detail = "") {
   check("ui", "land affordable delta shows balance to after",
     landRich.delta.includes((landRich.price + 500).toLocaleString()) &&
     landRich.delta.includes("→") && landRich.delta.includes("500") &&
-    !landRich.buyDisabled, JSON.stringify(landRich));
+    !landRich.buyDisabled && landRich.buyText.includes("Buy"),
+    JSON.stringify(landRich));
 
   // P1: goals carry detail/reward/progress; level nouns + deltas
   const goalsLevel = await page.evaluate(async () => {

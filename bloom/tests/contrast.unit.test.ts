@@ -153,6 +153,12 @@ const TEXT_PAIRS: Array<[string, Side, Side]> = [
   ["land price", fg(".landPrice .price"), hex("#f6e5bd")],
   ["land price shortfall", fg(".landPrice .price.poor"), hex("#f6e5bd")],
   ["land price delta", fg(".landPrice .delta"), hex("#f6e5bd")],
+  ["land delta shortfall", fg(".landPrice .delta.poor b"), hex("#f6e5bd")],
+  ["land delta arrow", fg(".landPrice .delta .deltaArrow"), hex("#f6e5bd")],
+  ["land buy disabled text", fg("#buyBtn:disabled"), bg("#buyBtn:disabled")],
+  // Canvas label pill colours live in src/ui/landSheet.ts
+  // (SELECTED_PILL / PILL_TEXT); keep these literals in sync.
+  ["land selected label text", hex("#f6e5bd"), hex("#2e5b34")],
   ["land cell arrow on candidate", fg(".landCell .arr"), hex("#c9cf8a")],
   ["land cell arrow on selected", fg(".landCell .arr"), hex("#e9b842")],
   ["install step number", fg(".installStep i"), bg(".installStep i")],
