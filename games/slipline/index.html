@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Swipe at junctions. Lose the police. Reach the exit unseen. Real streets in Seattle, Toronto and Chennai.">
+<link rel="canonical" href="https://ganeshks.com/games/slipline/">
+<meta property="og:title" content="Slipline — Police Chase">
+<meta property="og:description" content="Swipe at junctions. Lose the police. Reach the exit unseen.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ganeshks.com/games/slipline/">
+<meta property="og:image" content="https://ganeshks.com/assets/thumbs/gen2-slipline.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070d18'/%3E%3Ccircle cx='24' cy='24' r='10' fill='%23e33b3b'/%3E%3Ccircle cx='42' cy='24' r='10' fill='%233b82f6'/%3E%3Crect x='14' y='40' width='36' height='8' rx='4' fill='%23ffc93c'/%3E%3C/svg%3E">
+<!-- slipline s20261231-1 -->
+<title>Slipline — Police Chase</title>
+<link rel="stylesheet" href="styles.css?v=s20261231-1">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div id="hudBar">
+      <div class="seg" id="levelPill"><span id="levelNum">L1</span><span id="timePill">0:00</span><span id="heatDots" aria-label="Heat"><i></i><i></i></span></div>
+      <div class="seg clear" id="statusPill"><div id="statusFill"></div><span id="statusText">CLEAR</span><span id="statusSub">&#9670; EXIT LOCKED</span></div>
+      <div class="seg open" id="exitPill"><span id="exitMain">--m</span><span id="exitState">EXIT</span></div>
+      <button id="autoBtn" aria-label="Autoplay on or off" aria-pressed="false">AUTO</button>
+      <button id="pauseBtn" aria-label="Pause">&#10073;&#10073;</button>
+    </div>
+    <div id="compass" aria-hidden="true"><span id="compassNeedle">&#9650;</span><b>N</b></div>
+    <div id="bustedWrap"><div id="bustedLabel">CATCH &mdash; BREAK LINE OF SIGHT</div><div id="bustedBar"><div id="bustedFill"></div></div></div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="introCard" role="button" aria-label="Dismiss intro">
+    <div class="ic" id="introIcon"></div><b id="introTitle"></b>
+    <span id="introText"></span><div class="tap">swipe to drive &middot; tap to dismiss</div>
+  </div>
+
+  <div id="controlCluster">
+    <div id="queueBar"><span id="autoCue">AUTO &middot; swipe to drive</span><span id="queueChip"></span></div>
+  </div>
+  <div id="swipeIntro" role="button" aria-label="Swipe help. Tap to dismiss">
+    <div class="siStage" aria-hidden="true"><div class="siRoad"></div><div class="siCar"></div><div class="siFinger"></div></div>
+    <div class="siText"><b id="siTitle">Swipe to turn</b><span id="siBody">&#8592; left &nbsp;&middot;&nbsp; right &#8594;<br>&#8595; U-turn &nbsp;&middot;&nbsp; swipe early, it queues</span></div>
+  </div>
+  <div id="attrib">Map data &copy; OpenStreetMap contributors</div>
+
+  <!-- MENU: title, Map (city + its cars together), Start. Nothing else.
+       AUTO and sound live in the in-game HUD; how to play is taught by
+       the first chase's intro banner and queue chip, not tiles here. -->
+  <div class="overlay on" id="menu">
+    <button id="howBtn" aria-label="How to swipe">?</button>
+    <div class="sheet">
+      <h1><span class="slip">SLIP</span>LINE</h1>
+      <div id="cityRow" role="group" aria-label="Map">
+        <span class="ctlLabel">Map</span>
+        <span id="cityBtns"></span>
+      </div>
+      <button class="primary" id="startBtn">Start chase</button>
+      <p class="fine" id="mapFine"></p>
+    </div>
+  </div>
+
+  <!-- PAUSE -->
+  <div class="overlay" id="pauseMenu">
+    <div class="sheet">
+      <div id="pauseTitle" style="font-size:38px;font-weight:900;font-style:italic;margin:6vh 0 2px;line-height:1">Paused</div>
+      <div class="btnRow" style="flex-direction:column">
+        <button class="primary" id="resumeBtn">Keep driving</button>
+        <button id="pauseSoundBtn">Sound: on</button>
+        <button id="pauseHowBtn">How to swipe</button>
+        <button id="pauseCamBtn">Camera: centred</button>
+        <button id="pauseRestartBtn">Restart chase</button>
+        <button id="pauseMenuBtn">Home</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="overlay" id="result">
+    <div class="sheet">
+      <div id="resultHead">
+        <div>
+          <div id="resultTitle"></div>
+          <p class="sub" id="resultSub"></p>
+          <p id="resultCause"></p>
+        </div>
+        <div id="rating">S</div>
+      </div>
+      <div>
+        <div class="stats" style="margin:0">
+          <div class="stat"><div class="v" id="rTime">0:00</div><div class="k">Time</div></div>
+          <div class="stat"><div class="v" id="rScore">0</div><div class="k">Score</div></div>
+          <div class="stat"><div class="v" id="rClose">0</div><div class="k">Close calls</div></div>
+          <div class="stat"><div class="v" id="rSpotted">0</div><div class="k">Times spotted</div></div>
+        </div>
+      </div>
+      <div class="card"><div class="cardHead"><h2>Your route</h2></div><canvas id="trace" width="1000" height="460"></canvas>
+      <p id="bestLine" style="text-align:left;font-size:13.5px;line-height:1.55;color:#c2cfe0;margin:10px 2px 0"></p></div>
+      <div class="btnRow">
+        <button id="retryBtn">Retry</button>
+        <button id="skipBtn" style="display:none">Skip</button>
+        <button id="resultMenuBtn">Home</button>
+        <button class="primary" id="nextBtn">Next chase</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="src/00-prelude.js?v=s20261231-1"></script>
+<script src="src/01-maps-themes.js?v=s20261231-1"></script>
+<script src="src/02-tuning.js?v=s20261231-1"></script>
+<script src="src/03-engine.js?v=s20261231-1"></script>
+<script src="src/04-sim-core.js?v=s20261231-1"></script>
+<script src="src/05-autoplay.js?v=s20261231-1"></script>
+<script src="src/06-sim-levels.js?v=s20261231-1"></script>
+<script src="src/07-render.js?v=s20261231-1"></script>
+<script src="src/08-input-ui-save.js?v=s20261231-1"></script>
+<script src="src/09-test-hooks-boot.js?v=s20261231-1"></script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+"use strict";
+/* =====================================================================
+   MODULE 8 · TEST HOOKS + BOOT — headless sim, validator, URL params
+   ===================================================================== */
+window.__SLIPLINE__={
+  get state(){
+    if(!G)return {phase:"menu",level:continueLevel(),unlocked:save.unlocked,mapId:currentMap?currentMap.id:null,themeId:currentTheme?currentTheme.id:null};
+    return {
+      phase:G.phase,level:G.level,policeCount:G.police.length,
+      playerNode:G.player.to,playerFrom:G.player.from,
+      playerPos:{x:Math.round(G.player.x),y:Math.round(G.player.y)},
+      playerSpeed:Math.round(G.player.speed*10)/10,
+      playerHeading:G.player.heading,
+      street:EDGES[G.player.edge].name,
+      seen:G.seenNow,searching:G.searching,
+      detection:Math.round((G.detection||0)*100)/100,
+      exitRoadDist:Math.round(roadDistToExit()),
+      queueChip:document.getElementById("queueChip").textContent,
+      status:G.statusLabel||"CLEAR",
+      busted:Math.round(G.busted*100)/100,
+      bustCause:G.bustCause,bustCops:G.bustCops,exitLocked:!!G.exitLocked,
+      escaped:G.phase==="escaped",queue:G.queueDir,
+      autoplay:!!G.autoplay,junctions:G.junctions,autoQueuedNode:G.autoQueuedNode,autoHide:!!G.autoHide,
+      spottedTime:Math.round(G.spottedTime*10)/10,
+      exitLockLoops:G.exitLockLoops,uTurns:G.uTurns,
+      exits:G.exits.slice(),time:Math.round(G.time*10)/10,
+      score:G.score,closeCalls:G.closeCalls,spotted:G.spotted,
+      driftScore:G.driftScore||0,nearMisses:G.nearMisses||0,
+      assisted:!!G.assisted,phaseLabel:G.phaseLabel,encounter:G.encounter,
+      encounters:G.encounters||0,encounterEpisodes:G.encounterEpisodes||0,lostGuidance:!!G.lostGuidance,
+      peakBusted:Math.round((G.peakBusted||0)*100)/100,
+      firstEncounterAt:G.firstEncounterAt,firstPressureAt:G.firstPressureAt,feints:G.feints||0,
+      challenge:G.challenge||null,ghost:!!G.ghostTrace,
+      ghostPos:G.ghostPos||null,
+      popups:(G.popups||[]).length,rating:G.result?G.result.rating:null,
+      scoreParts:G.scoreParts||null,garageTaught:!!G.garageTaught,
+      firstEverSeenAt:G.firstEverSeenAt,garages:(G.garages||[]).length,
+      garageUses:G.garageUses||0,lateSwipes:G.lateSwipes||0,
+      roadClass:EDGES[G.player.edge].roadClass,
+      heat:G.heat,refinds:G.refinds,straightStreak:G.straightStreak,
+      policeMode:policePolicyName,policeUturns:G.policeUturns||0,
+      chaseCopSec:Math.round((G.chaseCopSec||0)*10)/10,
+      seenCopSec:Math.round((G.seenCopSec||0)*10)/10,
+      result:G.result?{escaped:G.result.escaped,autoplay:G.result.autoplay}:null,
+      avenueResponses:G.avenueResponses,
+      avenueAlert:G.avenueAlert?{node:G.avenueAlert.node,
+        street:G.avenueAlert.street}:null,
+      lkp:G.lkp?{x:Math.round(G.lkp.x),y:Math.round(G.lkp.y),age:Math.round((G.time-G.lkpAt)*10)/10}:null,
+      police:G.police.map(function(pol){return {
+        x:Math.round(pol.x),y:Math.round(pol.y),mode:pol.mode,role:pol.role,
+        eye:Math.round(pol.eye*100)/100,interceptor:pol.interceptor,
+        avenueTarget:pol.avenueTarget,
+        dist:Math.round(Math.hypot(pol.x-G.player.x,pol.y-G.player.y))};})
+    };
+  },
+  startLevel:startLevel,
+  queueSwipe:queueSwipe,
+  setAutoplay:setAutoplay,
+  validateTheme:validateTheme,
+  importMap:importMapObject,
+  setCity:setCity,
+  forceScenario:forceScenario,
+  directionMatrix:directionMatrix,
+  sirenRadius:SIREN_RADIUS,
+  policeVisibility:function(){return G?G.police.map(function(pol){
+    return {dist:Math.round(Math.hypot(pol.x-G.player.x,pol.y-G.player.y)),
+      alpha:Math.round(policeAlpha(pol)*100)/100,mode:pol.mode,
+      gain:Math.round(sirenGainFor(pol)*10000)/10000};}):[];},
+  get themeId(){return currentTheme?currentTheme.id:null;},
+  get audioState(){return {muted:muted,gestured:userGestured,
+    ctx:AC?AC.state:"none",engine:lastEngineParams,
+    engineParamsFor:function(speed,accel,turnRate,duck){
+      return engineParams(speed,accel||0,turnRate||0,!!duck,
+        currentTheme&&currentTheme.engine);},
+    sirenGains:sirenVoices.map(function(v){return Math.round(v.gain.gain.value*1000)/1000;})};},
+  get policePolicy(){return policePolicyName;},
+  get feel(){return G?{slip:Math.round((G.player.slip||0)*1000)/1000,
+    zoom:Math.round(camZoom*1000)/1000,smoke:feel.smoke.length,
+    skids:feel.skids.length,speedKmh:Math.round(G.player.speed*3.6),
+    pitch:Math.round((G.player.feelPitch||0)*1000)/1000,
+    combo:feel.combo,surge:Math.round(feel.surge*100)/100,
+    arc:Math.round(Math.hypot(feel.arcX,feel.arcY)*100)/100,
+    reduceMotion:reduceMotion}:null;},
+  setModelWeights:function(w){MODEL_WEIGHTS=validModelWeights(w)?w:null;return !!MODEL_WEIGHTS;},
+  get defaultPoliceMode(){return DEFAULT_POLICE_MODE;},
+  perceptionSample:function(){
+    if(!G||!G.police.length)return null;
+    var pol=G.police[0];
+    return buildPerception(pol,pol.to,pol.from,policeTargetNode(pol));
+  },
+  simulate:simulate,
+  get levelsInfo(){return LEVELS.slice(0,5).map(function(L){return {
+    level:L.index+1,police:L.police,par:L.par,corridorDist:L.corridorDist,
+    pressureNorm:Math.round((L.pressureNorm||1)*100)/100,
+    bustRateMult:L.bustRateMult,singleCopFillCap:L.singleCopFillCap,
+    bustDrainMult:L.bustDrainMult,encounterDist:L.encounterDist};});},
+  simulateMap:simulateMap,
+  validateMap:validateMap,validateAllMaps:validateAllMaps,
+  loadMap:loadMap,
+  loadMapById:loadMapById,
+  registry:MAP_REGISTRY.map(function(m){return {id:m.id,name:m.name,shortLabel:m.shortLabel,themeId:m.themeId};}),
+  get mapId(){return currentMap?currentMap.id:null;},
+  get view(){var sc=viewScale();return {w:W,h:H,scale:Math.round(sc*1000)/1000,
+    anchorY:anchorY(),carScreenY:G?Math.round(toScreen(G.player.x,G.player.y)[1]):null,
+    forwardM:Math.round((H/2)/sc),behindM:Math.round((H/2)/sc),
+    padPresent:!!document.getElementById("pad"),isTouch:IS_TOUCH,
+    swipeIntro:document.getElementById("swipeIntro").classList.contains("on"),
+    hudBarRight:Math.round(document.getElementById("hudBar").getBoundingClientRect().right)};},
+  showSwipeIntro:showSwipeIntro,
+  /* Scripted-manual driver for evidence video: planner suggests a
+     bearing, harness queues it as a swipe (AUTO stays off). */
+  suggestTurn:function(){
+    if(!G)return null;
+    var was=G.autoplay,wasAuto=autoMode;
+    G.autoplay=true;G.autoNextPlan=0;autoPlan();
+    var q=G.queueDir;G.autoplay=was;autoMode=wasAuto;
+    return q;
+  },
+  step:function(dt){update(dt||1/30);},
+  drawFrame:function(nowMs){updateFeel(nowMs||performance.now());draw();if(G)updateHUD();}
+};
+(function(){
+  var q=new URLSearchParams(location.search);
+  if(q.get("map")){try{loadMapById(q.get("map"));}catch(e){console.error(e);}}
+  var lv=parseInt(q.get("level")||"",10);
+  if(lv>=1&&lv<=LEVELS.length)selectedLevel=lv;
+  if(q.get("autoplay")==="1")autoMode=true;
+  renderCityButtons();updateAutoUI();
+  if(q.get("autostart")==="1")startLevel(continueLevel());
+  if(q.get("scenario")){
+    if(!G)startLevel(continueLevel());
+    setTimeout(function(){forceScenario(q.get("scenario"));},650);
+  }
+})();

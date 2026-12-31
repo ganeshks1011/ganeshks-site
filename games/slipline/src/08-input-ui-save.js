@@ -1,0 +1,681 @@
+"use strict";
+/* =====================================================================
+   MODULE 7 · INPUT + UI + SAVE — swipe/keys/buttons/menus
+   ===================================================================== */
+var touchStart=null;
+canvas.addEventListener("touchstart",function(e){
+  e.preventDefault();
+  var t=e.changedTouches[0];
+  /* System gesture zones (screen edges / home bar): not game input. */
+  if(t.clientX<18||t.clientX>window.innerWidth-18||
+     t.clientY>window.innerHeight-26){touchStart=null;return;}
+  touchStart={x:t.clientX,y:t.clientY};
+},{passive:false});
+canvas.addEventListener("touchmove",function(e){e.preventDefault();},{passive:false});
+canvas.addEventListener("touchend",function(e){
+  e.preventDefault();
+  if(!touchStart)return;
+  var t=e.changedTouches[0];
+  var dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;
+  touchStart=null;
+  if(Math.hypot(dx,dy)<24){dismissSwipeIntro();return;}
+  queueSwipe(Math.atan2(-dy,dx));
+},{passive:false});
+var mouseStart=null;
+canvas.addEventListener("mousedown",function(e){mouseStart={x:e.clientX,y:e.clientY};});
+canvas.addEventListener("mouseup",function(e){
+  if(!mouseStart)return;
+  var dx=e.clientX-mouseStart.x,dy=e.clientY-mouseStart.y;mouseStart=null;
+  if(Math.hypot(dx,dy)<24){dismissSwipeIntro();return;}
+  queueSwipe(Math.atan2(-dy,dx));
+});
+/* No arrow pad on any screen: swipe (touch/mouse drag) is the touch
+   control, keyboard below is the desktop control. */
+/* Keyboard: relative to the car, like swipe (up straight,
+   left/right turn, down U-turn). Q/E and ,/. queue a relative
+   left/right turn. Key repeat is ignored so holding a key cannot
+   spam U-turns; a fresh press replaces the queue, which persists
+   until the junction. */
+function handleKey(e){
+  var k=e.key;
+  var dirs={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down",
+            a:"left",d:"right",w:"up",s:"down",
+            A:"left",D:"right",W:"up",S:"down"};
+  if(dirs[k]){
+    e.preventDefault();
+    if(!e.repeat)queueSwipe(dirs[k]);
+    return true;
+  }
+  if(k==="q"||k==="Q"||k===","){
+    e.preventDefault();
+    if(!e.repeat)queueSwipe({relative:Math.PI/2});
+    return true;
+  }
+  if(k==="e"||k==="E"||k==="."){
+    e.preventDefault();
+    if(!e.repeat)queueSwipe({relative:-Math.PI/2});
+    return true;
+  }
+  if((k==="r"||k==="R"||k==="Enter")&&G&&(G.phase==="escaped"||G.phase==="busted")){
+    e.preventDefault();startLevel(G.level);return true;
+  }
+  if(k===" "||k==="Escape"){
+    /* Space must never re-trigger a focused Start/toggle button. */
+    if(G&&(G.phase==="playing"||G.phase==="paused")){
+      e.preventDefault();
+      if(!e.repeat)togglePause();
+      return true;
+    }
+    if(k==="Escape"&&G&&G.phase==="paused"){e.preventDefault();togglePause();return true;}
+  }
+  return false;
+}
+window.addEventListener("keydown",handleKey);
+/* After any button activation, drop focus so Space/Enter/arrows drive
+   the game, not the last-clicked menu control. */
+document.addEventListener("click",function(e){
+  var t=e.target;
+  if(t&&t.tagName==="BUTTON"&&t.blur)t.blur();
+});
+
+/* ---- Map selector: the ONLY selection on the homepage. Picking a
+   city picks its map, player car, police cars, siren and neon palette
+   together (map.themeId). Progression is internal: Start continues at
+   the player's current unlocked chase for that map; the homepage
+   never shows levels. selectedLevel is a test/URL override only. ---- */
+var selectedLevel=null;
+function continueLevel(){
+  return selectedLevel||Math.min(save.unlocked,LEVELS.length);
+}
+function renderCityButtons(){
+  var box=document.getElementById("cityBtns");
+  if(!box)return;
+  box.innerHTML="";
+  MAP_REGISTRY.forEach(function(m){
+    var b=document.createElement("button");
+    b.type="button";
+    b.className="segBtn"+(currentMap&&m.id===currentMap.id?" on":"");
+    b.textContent=m.shortLabel||m.name.replace(/^Downtown /,"");
+    b.setAttribute("aria-pressed",
+      currentMap&&m.id===currentMap.id?"true":"false");
+    b.addEventListener("click",function(){setCity(m.id);});
+    box.appendChild(b);
+  });
+}
+function setCity(id){
+  if(currentMap&&currentMap.id===id)return currentMap;
+  var map=loadMapById(id); /* loadMap applies the city's own cars */
+  try{localStorage.setItem("slipline-city",id);}catch(e){}
+  selectedLevel=null;
+  renderCityButtons();
+  beep(660,0.06,"sine",0.03);
+  return map;
+}
+
+/* ---- level intro cards: one new thing per level, first time only ---- */
+var LEVEL_INTROS=[
+  {icon:"\u25ce",title:"Level 1 \u00b7 Rookies",
+   text:"New: sight cones + eye meter. Stay out of the cones, reach the EXIT unseen."},
+  {icon:"?",title:"Level 2 \u00b7 Radio",
+   text:"New: sightings are radioed. The ? pin is exactly what they know \u2014 let it go stale."},
+  {icon:"\u25c6",title:"Level 3 \u00b7 Interceptor",
+   text:"New: the orange-striped interceptor guesses the junction ahead. Feint it: swipe one way, then the other while hunted."},
+  {icon:"\u25a6",title:"Level 4 \u00b7 Breather + roadblocks",
+   text:"Breather: patrols ease off after Level 3. New: a roadblock and a second exit \u2014 pick the exit they are not watching."},
+  {icon:"\u2605",title:"Level 5 \u00b7 Elite unit",
+   text:"New: elite police \u2014 faster reactions, radio and coordination, plus heat. Break sight, shed the meter."}
+];
+var introTimer=null;
+function dismissIntro(){
+  var card=document.getElementById("introCard");
+  if(card)card.classList.remove("on");
+  if(introTimer){clearTimeout(introTimer);introTimer=null;}
+}
+function maybeShowIntro(level){
+  dismissIntro(); /* never carry a stale card into a new level */
+  if(!G||G.sim||G.autoplay)return false;
+  var key="slipline-intro-"+currentMap.id+"-"+level,seen=false;
+  try{seen=localStorage.getItem(key)==="1";}catch(e){}
+  if(seen)return false;
+  try{localStorage.setItem(key,"1");}catch(e){}
+  var intro=LEVEL_INTROS[level-1]||null;
+  if(!intro&&LEVELS[level-1]&&LEVELS[level-1].headline){
+    var hl=LEVELS[level-1].headline;
+    var tips={6:"Arrows show the legal direction. Wrong way is allowed \u2014 but they notice fast.",
+      11:"Cameras sweep fixed cones. Time the sweep, or break the cone. A full ring radios your pin.",
+      16:"Duck into a green P garage to break the search. It cools down after use, and they will check it."};
+    intro={icon:hl.indexOf("camera")>=0?"\u25ce":hl.indexOf("garage")>=0?"P":
+      hl.indexOf("one-way")>=0?"\u2192":"\u2605",
+      title:"Level "+level+" \u00b7 "+hl,text:tips[level]||LEVELS[level-1].desc};
+  }
+  if(!intro)return false;
+  document.getElementById("introIcon").textContent=intro.icon;
+  document.getElementById("introTitle").textContent=intro.title;
+  document.getElementById("introText").textContent=intro.text+
+    ((currentMap&&currentMap.stealthLeaning&&(level===3||level===4))?
+      " Stealth streets here: sightings come later than other cities, but bite harder \u2014 unseen is the win.":"");
+  var card=document.getElementById("introCard");
+  card.classList.add("on");
+  if(introTimer)clearTimeout(introTimer);
+  introTimer=setTimeout(function(){card.classList.remove("on");},6500);
+  return true;
+}
+document.getElementById("introCard").addEventListener("click",dismissIntro);
+
+/* ---- swipe intro: first run only, persisted, replayable ---- */
+var swipeIntroTimer=null;
+function dismissSwipeIntro(){
+  var el=document.getElementById("swipeIntro");
+  if(!el||!el.classList.contains("on"))return;
+  el.classList.remove("on");
+  if(swipeIntroTimer){clearTimeout(swipeIntroTimer);swipeIntroTimer=null;}
+  try{localStorage.setItem("slipline-swipe-intro-v1","1");}catch(e){}
+}
+function showSwipeIntro(){
+  var el=document.getElementById("swipeIntro");
+  if(!el)return false;
+  /* Wording follows the screen in front of the player: phone width
+     always teaches swipe (headless/desktop profiles at 390px must
+     not leak "Arrow keys" onto a phone-shaped screen). */
+  var phoneWidth=window.innerWidth<=700;
+  if(!IS_TOUCH&&!phoneWidth){
+    el.classList.add("keys");
+    el.setAttribute("aria-label","Keyboard help. Click to dismiss");
+    document.getElementById("siTitle").textContent="Arrow keys to turn";
+    document.getElementById("siBody").innerHTML=
+      "\u2190 / A left &nbsp;\u00b7&nbsp; right / D \u2192<br>"+
+      "\u2193 / S U-turn &nbsp;\u00b7&nbsp; hunted? left then right = feint";
+  }else{
+    el.classList.remove("keys");
+    el.setAttribute("aria-label","Swipe help. Tap to dismiss");
+    document.getElementById("siTitle").textContent="Swipe to turn";
+    document.getElementById("siBody").innerHTML=
+      "\u2190 left &nbsp;\u00b7&nbsp; right \u2192 &nbsp;\u00b7&nbsp; \u2193 U-turn<br>"+
+      "Swipe early, it queues. Hunted? Swipe both ways to feint.";
+  }
+  el.classList.add("on");
+  if(swipeIntroTimer)clearTimeout(swipeIntroTimer);
+  swipeIntroTimer=setTimeout(dismissSwipeIntro,5200);
+  return true;
+}
+function maybeShowSwipeIntro(){
+  if(!G||G.sim||G.autoplay)return false;
+  var seen=false;
+  try{seen=localStorage.getItem("slipline-swipe-intro-v1")==="1";}catch(e){}
+  if(seen)return false;
+  return showSwipeIntro();
+}
+(function(){
+  var el=document.getElementById("swipeIntro"),st=null;
+  el.addEventListener("touchstart",function(e){
+    var t=e.changedTouches[0];st={x:t.clientX,y:t.clientY};
+  },{passive:true});
+  el.addEventListener("touchend",function(e){
+    if(!st)return;
+    var t=e.changedTouches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;st=null;
+    dismissSwipeIntro();
+    if(Math.hypot(dx,dy)>=24&&G&&G.phase==="playing")
+      queueSwipe(Math.atan2(-dy,dx));
+  },{passive:true});
+  el.addEventListener("click",dismissSwipeIntro);
+  document.getElementById("howBtn").addEventListener("click",showSwipeIntro);
+  document.getElementById("pauseHowBtn").addEventListener("click",showSwipeIntro);
+function syncCamBtn(){
+  var b=document.getElementById("pauseCamBtn");
+  if(b)b.textContent="Camera: "+(camAnchorFrac>0.55?"lower (A/B)":"centred");
+}
+document.getElementById("pauseCamBtn").addEventListener("click",function(){
+  camAnchorFrac=camAnchorFrac>0.55?0.5:0.62;
+  try{localStorage.setItem("slipline-cam",String(camAnchorFrac));}catch(e){}
+  syncCamBtn();
+  toast(camAnchorFrac>0.55?"Camera lower \u2014 more road ahead":"Camera centred",1300,true);
+});
+syncCamBtn();
+  if(!IS_TOUCH){
+    document.getElementById("howBtn").setAttribute("aria-label","How to turn");
+    document.getElementById("pauseHowBtn").textContent="How to turn";
+  }
+})();
+
+/* ---- menu / buttons ---- */
+(function(){
+  var savedCity=null;
+  try{savedCity=localStorage.getItem("slipline-city");}catch(e){}
+  var bootMap=MAP_REGISTRY[0];
+  MAP_REGISTRY.forEach(function(m){if(m.id===savedCity)bootMap=m;});
+  loadMap(bootMap);
+})();
+renderCityButtons();
+document.getElementById("startBtn").addEventListener("click",function(){beep(520,0.08);startLevel(continueLevel());});
+document.getElementById("retryBtn").addEventListener("click",function(){startLevel(G.level);});
+document.getElementById("nextBtn").addEventListener("click",function(){startLevel(Math.min(LEVELS.length,G.level+1));});
+function toMenu(){
+  G=null;
+  document.getElementById("result").classList.remove("on");
+  document.getElementById("pauseMenu").classList.remove("on");
+  document.getElementById("hud").classList.remove("on");
+  document.getElementById("controlCluster").classList.remove("on");
+  selectedLevel=null; /* Start continues where progression left off */
+  renderCityButtons();
+  document.getElementById("menu").classList.add("on");
+}
+document.getElementById("skipBtn").addEventListener("click",function(){
+  if(save.unlocked<G.level+1)save.unlocked=Math.min(LEVELS.length,G.level+1);
+  persist();selectedLevel=null;toMenu();
+});
+document.getElementById("resultMenuBtn").addEventListener("click",toMenu);
+document.getElementById("pauseMenuBtn").addEventListener("click",toMenu);
+document.getElementById("pauseRestartBtn").addEventListener("click",function(){startLevel(G.level);});
+function togglePause(){
+  if(!G||(G.phase!=="playing"&&G.phase!=="paused"))return;
+  if(G.phase==="playing"){G.phase="paused";document.getElementById("pauseMenu").classList.add("on");}
+  else{G.phase="playing";document.getElementById("pauseMenu").classList.remove("on");}
+}
+document.getElementById("pauseBtn").addEventListener("click",togglePause);
+document.getElementById("resumeBtn").addEventListener("click",togglePause);
+document.getElementById("pauseSoundBtn").addEventListener("click",function(){
+  setMuted(!muted);if(!muted)beep(660,0.07,"sine",0.04);
+});
+setMuted(muted);
+document.getElementById("autoBtn").addEventListener("click",function(){
+  setAutoplay(!autoMode,true);
+});
+updateAutoUI();
+window.addEventListener("resize",function(){refreshQueueBar();});
+
+/* ---- open data (internal): map JSON import for tools/tests.
+   No homepage UI: the Map selector above is the only selection, and
+   a city's cars always match its streets. ---- */
+function importMapObject(obj){
+  var v=validateMap(obj);
+  if(!v.ok){console.error("Map not loaded: "+v.errors.join("; "));return false;}
+  try{
+    loadMap(obj);
+    selectedLevel=null;renderCityButtons();updateAutoUI();
+    beep(760,0.08,"sine",0.04);
+    return true;
+  }catch(e){
+    console.error("Map not loaded: "+e.message);return false;
+  }
+}
+
+/* Headless seeded batch: same update() logic, fixed 1/30s step, no
+   rendering. Drivers: autoplay (the AI), straight (never swipes),
+   random (uniform legal turn at each junction, separate RNG so police
+   seeds stay paired across drivers). Restores prior state. */
+function simulate(opts){
+  opts=opts||{};
+  var level=Math.min(LEVELS.length,Math.max(1,opts.level||1));
+  var runs=Math.min(500,Math.max(1,opts.runs||30));
+  var seed=(opts.seed===undefined?1:opts.seed)>>>0;
+  var timeout=opts.timeout||180;
+  var driver=["autoplay","straight","random","bad","losbreak","provoke"].indexOf(opts.driver)>=0?
+    opts.driver:"autoplay";
+  var prevPolicy=policePolicyName;
+  if(opts.policeMode==="rule"||opts.policeMode==="model")
+    setPolicePolicy(opts.policeMode);
+  var dt=opts.dt||1/30;
+  var prevG=G,prevAuto=autoMode,results=[];
+  for(var i=0;i<runs;i++){
+    var runSeed=(seed+i*7919)>>>0;
+    startLevel(level,{autoplay:driver==="autoplay"||driver==="losbreak",
+      driver:driver,seed:runSeed,sim:true,noFeint:!!opts.noFeint,
+      replanSec:0.9+(opts.inputDelaySec||0)});
+    var driverRng=mulberry32((runSeed^0x9e3779b9)>>>0);
+    var guard=0,lastJunction=-1;
+    while(G.phase==="playing"&&G.time<timeout&&guard++<timeout/dt+60){
+      if(driver==="random"&&G.queueDir===null&&G.junctions!==lastJunction){
+        lastJunction=G.junctions;
+        var opts2=outgoing(G.player.to,G.player.from);
+        if(opts2.length){
+          var pick=opts2[Math.floor(driverRng()*opts2.length)];
+          G.queueDir=pick.bearing;G.queueIntent=null;
+        }
+      }
+      if(driver==="provoke"&&G.everSeen&&!G.autoplay)G.autoplay=true;
+      if((driver==="bad"||(driver==="provoke"&&!G.everSeen))&&
+         G.queueDir===null&&G.junctions!==lastJunction){
+        /* Bad driver: straightest road, slight exit bias, never breaks
+           line of sight on purpose (same definition as training sim). */
+        lastJunction=G.junctions;
+        var opts3=outgoing(G.player.to,G.player.from),bestB=null,bc=1e18;
+        opts3.forEach(function(o){
+          var dExit=1e18;
+          G.exits.forEach(function(e){
+            dExit=Math.min(dExit,distToNode(e)[o.to]);});
+          var cost=Math.abs(angDiff(o.bearing,G.player.heading))*120+
+            dExit*0.25;
+          if(cost<bc){bc=cost;bestB=o;}
+        });
+        if(bestB)G.queueDir=bestB.bearing;G.queueIntent=null;
+      }
+      update(dt);
+    }
+    function roundMap(m){
+      var out={};
+      for(var k in m)out[k]=Math.round(m[k]*100)/100;
+      return out;
+    }
+    results.push({
+      outcome:G.phase==="escaped"?"escaped":G.phase==="busted"?"busted":"timeout",
+      time:Math.round(G.time*10)/10,junctions:G.junctions,
+      spottedTime:Math.round(G.spottedTime*10)/10,
+      closeCalls:G.closeCalls,exitLockLoops:G.exitLockLoops,uTurns:G.uTurns,
+      spotted:G.spotted,refinds:G.refinds,heat:G.heat,
+      policeUturns:G.policeUturns||0,policeUturnBy:G.policeUturnBy||{},
+      losCopSec:Math.round((G.losCopSec||0)*10)/10,
+      seenCopSec:Math.round((G.seenCopSec||0)*10)/10,
+      chaseCopSec:Math.round((G.chaseCopSec||0)*10)/10,
+      followCopSec:Math.round((G.followCopSec||0)*10)/10,
+      losCopSec2:Math.round((G.losCopSec||0)*10)/10,
+      modelDecisions:G.modelDecisions||0,
+      modelMs:Math.round((G.modelMs||0)*100)/100,
+      avenueResponses:G.avenueResponses,lostThem:G.lostThem||0,surges:G.surges||0,
+      driftScore:G.driftScore||0,nearMisses:G.nearMisses||0,
+      garageUses:G.garageUses||0,encounters:G.encounters||0,encounterEpisodes:G.encounterEpisodes||0,sweeps:G.sweeps||0,
+      firstEncounterAt:G.firstEncounterAt,firstPressureAt:G.firstPressureAt,
+      threatSec:Math.round((G.threatSec||0)*10)/10,
+      feints:G.feints||0,
+      firstSeenAt:G.firstEverSeenAt,
+      roadMajorSec:Math.round((G.roadClassTime?G.roadClassTime.major:0)*10)/10,
+      roadMinorSec:Math.round((G.roadClassTime?G.roadClassTime.minor:0)*10)/10,camAnchor:camAnchorFrac,bustByRole:G.bustByRole,bustCause:G.bustCause,peakBusted:Math.round((G.peakBusted||0)*100)/100,
+      losByRole:roundMap(G.losByRole),
+      catchFillByRole:roundMap(G.catchFillByRole),
+      grade:G.result?G.result.rating:null,
+      gradeManual:(function(){ /* grade as if driven manually (no AUTO cap) */
+        if(G.phase!=="escaped")return null;
+        var r=G.time/G.cfg.par;
+        return (G.spotted===0&&r<0.8)?"S":r<1.0?"A":r<1.45?"B":"C";})(),
+      par:G.cfg.par,
+      score:G.score
+    });
+  }
+  G=prevG;autoMode=prevAuto;setPolicePolicy(prevPolicy);
+  if(G){
+    document.getElementById("menu").classList.remove("on");
+    document.getElementById("result").classList.remove("on");
+    document.getElementById("hud").classList.add("on");
+    document.getElementById("controlCluster").classList.add("on");
+    updateAutoUI();updateQueueChip();updateHUD();
+  }else{
+    document.getElementById("hud").classList.remove("on");
+    document.getElementById("controlCluster").classList.remove("on");
+    document.getElementById("result").classList.remove("on");
+    document.getElementById("pauseMenu").classList.remove("on");
+    updateAutoUI();
+    document.getElementById("menu").classList.add("on");
+  }
+  function pct(k){return Math.round(1000*results.filter(function(r){
+    return r.outcome===k;}).length/results.length)/10;}
+  function quantile(arr,q){
+    if(!arr.length)return null;
+    var s=arr.slice().sort(function(a,b){return a-b;});
+    return Math.round(s[Math.min(s.length-1,Math.floor(q*s.length))]*10)/10;
+  }
+  function median(arr){
+    if(!arr.length)return null;
+    var s=arr.slice().sort(function(a,b){return a-b;});
+    return Math.round((s.length%2?s[(s.length-1)/2]:
+      (s[s.length/2-1]+s[s.length/2])/2)*10)/10;
+  }
+  function perRun(key){
+    return Math.round(100*results.reduce(function(a,r){
+      return a+(r[key]||0);},0)/runs)/100;
+  }
+  function sumMap(key){
+    var out={};
+    results.forEach(function(r){
+      for(var k in r[key])out[k]=(out[k]||0)+r[key][k];
+    });
+    for(var k2 in out)out[k2]=Math.round(out[k2]/runs*100)/100;
+    return out;
+  }
+  var esc=results.filter(function(r){return r.outcome==="escaped";});
+  var spottedRuns=results.filter(function(r){return r.spotted>0;});
+  var bustByRole={};
+  results.forEach(function(r){
+    if(r.outcome==="busted"&&r.bustByRole)
+      bustByRole[r.bustByRole]=(bustByRole[r.bustByRole]||0)+1;
+  });
+  var totTime=results.reduce(function(a,r){return a+r.time;},0);
+  var totJ=results.reduce(function(a,r){return a+r.junctions;},0);
+  var totSpot=results.reduce(function(a,r){return a+r.spottedTime;},0);
+  return {level:level,driver:driver,policeMode:policePolicyName===prevPolicy&&
+      (opts.policeMode==="rule"||opts.policeMode==="model")?opts.policeMode:prevPolicy,
+    runs:runs,seed:seed,timeout:timeout,
+    results:results,
+    aggregate:{
+      escapePct:pct("escaped"),bustedPct:pct("busted"),timeoutPct:pct("timeout"),
+      medianEscapeTime:median(esc.map(function(r){return r.time;})),
+      medianCatchTime:median(results.filter(function(r){
+        return r.outcome==="busted";}).map(function(r){return r.time;})),
+      medianTime:median(results.map(function(r){return r.time;})),
+      p90Time:quantile(results.map(function(r){return r.time;}),0.9),
+      junctionsPerMin:totTime?Math.round(600*totJ/totTime)/10:0,
+      spottedSharePct:totTime?Math.round(1000*totSpot/totTime)/10:0,
+      spottedRunsPct:Math.round(1000*spottedRuns.length/runs)/10,
+      spottedBustedPct:spottedRuns.length?Math.round(1000*
+        spottedRuns.filter(function(r){return r.outcome==="busted";}).length/
+        spottedRuns.length)/10:null,
+      spottedEscapedPct:spottedRuns.length?Math.round(1000*
+        spottedRuns.filter(function(r){return r.outcome==="escaped";}).length/
+        spottedRuns.length)/10:null,
+      driftScorePerRun:perRun("driftScore"),
+      nearMissesPerRun:perRun("nearMisses"),
+      garageUsesPerRun:perRun("garageUses"),
+      encountersPerRun:perRun("encounters"),
+      encounterEpisodesPerRun:perRun("encounterEpisodes"),sweepsPerRun:perRun("sweeps"),
+      firstEncounterMedian:median(results.filter(function(r){
+        return r.firstEncounterAt>=0;}).map(function(r){return r.firstEncounterAt;})),
+      firstEncounter8Pct:Math.round(1000*results.filter(function(r){
+        return r.firstEncounterAt>=0&&r.firstEncounterAt<8;}).length/runs)/10,
+      firstPressureMedian:median(results.filter(function(r){
+        return r.firstPressureAt>=0;}).map(function(r){return r.firstPressureAt;})),
+      firstPressure8Pct:Math.round(1000*results.filter(function(r){
+        return r.firstPressureAt>=0&&r.firstPressureAt<8;}).length/runs)/10,
+      pressureRunsPct:Math.round(1000*results.filter(function(r){
+        return r.firstPressureAt>=0;}).length/runs)/10,
+      peakBustedMedianSpotted:(function(){
+        if(!spottedRuns.length)return null;
+        var s=spottedRuns.map(function(r){return r.peakBusted;})
+          .sort(function(a,b){return a-b;});
+        var m=s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2;
+        return Math.round(m*100)/100;})(),
+      peakBustedP75Spotted:quantile(spottedRuns.map(function(r){return r.peakBusted;}),0.75),
+      peak20SpottedPct:spottedRuns.length?Math.round(1000*spottedRuns.filter(function(r){
+        return r.peakBusted>=0.2;}).length/spottedRuns.length)/10:null,
+      peak40SpottedPct:spottedRuns.length?Math.round(1000*spottedRuns.filter(function(r){
+        return r.peakBusted>=0.4;}).length/spottedRuns.length)/10:null,
+      threatSecPerRun:perRun("threatSec"),feintsPerRun:perRun("feints"),
+      firstSeenMedian:median(results.filter(function(r){
+        return r.firstSeenAt>0;}).map(function(r){return r.firstSeenAt;})),
+      firstSeenSharePct:Math.round(1000*results.filter(function(r){
+        return r.firstSeenAt>0&&r.firstSeenAt<16;}).length/runs)/10,
+      refindsPerRun:perRun("refinds"),
+      avenueResponsesPerRun:perRun("avenueResponses"),
+      heat2Pct:Math.round(1000*results.filter(function(r){
+        return r.heat>=2;}).length/runs)/10,
+      losSecPerRunByRole:sumMap("losByRole"),
+      catchFillPerRunByRole:sumMap("catchFillByRole"),
+      bustsByRole:bustByRole,
+      gradeCounts:(function(){var c={S:0,A:0,B:0,C:0};
+        results.forEach(function(r){if(r.gradeManual)c[r.gradeManual]++;});
+        return c;})(),
+      gradeMedian:(function(){
+        var order={S:0,A:1,B:2,C:3};
+        var gs=results.filter(function(r){return r.gradeManual;})
+          .map(function(r){return order[r.gradeManual];}).sort(function(a,b){return a-b;});
+        if(!gs.length)return null;
+        return ["S","A","B","C"][gs[Math.floor(gs.length/2)]];})(),
+      par:results.length?results[0].par:null,
+      closeCallsPerRun:perRun("closeCalls"),
+      exitLockLoopsPerRun:perRun("exitLockLoops"),
+      uTurnsPerRun:perRun("uTurns"),
+      policeUturnsPerRun:perRun("policeUturns"),
+      chaseSecPerRun:perRun("chaseCopSec"),
+      followSecPerRun:perRun("followCopSec"),
+      chasePctOfSeen:(function(){
+        var seen=results.reduce(function(a,r){return a+r.seenCopSec;},0);
+        var chase=results.reduce(function(a,r){return a+r.chaseCopSec;},0);
+        return seen?Math.round(1000*chase/seen)/10:null;})(),
+      chasePctOfLos:(function(){
+        var los=results.reduce(function(a,r){return a+r.losCopSec;},0);
+        var chase=results.reduce(function(a,r){return a+r.chaseCopSec;},0);
+        return los?Math.round(1000*chase/los)/10:null;})(),
+      modelDecisionsPerRun:perRun("modelDecisions"),
+      modelUsPerDecision:(function(){
+        var dec=results.reduce(function(a,r){return a+r.modelDecisions;},0);
+        var ms=results.reduce(function(a,r){return a+r.modelMs;},0);
+        return dec?Math.round(10000*ms/dec)/10:null;})()
+    }};
+}
+
+
+/* Run headless autoplay on ANY map object in the documented format,
+   with zero engine changes. Restores the previously loaded map. */
+function simulateMap(mapData,opts){
+  opts=opts||{};
+  var v=validateMap(mapData);
+  if(!v.ok)return {ok:false,errors:v.errors};
+  var prevMap=currentMap,prevG=G;
+  loadMap(mapData);
+  var result=simulate({level:(opts.levelIndex||0)+1,runs:opts.runs||30,
+    seed:opts.seed,timeout:opts.timeout,driver:opts.driver,
+    policeMode:opts.policeMode});
+  result.ok=true;result.mapId=mapData.id;
+  loadMap(prevMap);G=prevG;
+  if(G){updateAutoUI();updateQueueChip();updateHUD();}
+  else{updateAutoUI();
+    document.getElementById("menu").classList.add("on");}
+  return result;
+}
+
+
+/* Direction matrix (test hook): at a real 4-way junction, for each of
+   the 4 approach headings, feed every input form (swipe angle,
+   keyboard cardinal, Q/E relative) through the real queueSwipe ->
+   resolveQueue path and report the executed turn + chip text. The
+   ghost arrow and junction execution use the same resolveQueue, so
+   chip/ghost/executed agree by construction; this proves the mapping.
+   Restores prior game state. */
+function directionMatrix(){
+  var node=-1,bestReg=1e9;
+  for(var i=0;i<NODES.length;i++){
+    if(ADJ[i].length!==4)continue;
+    var bs=ADJ[i].map(function(a){return a.bearing;}).sort(function(a,b){return a-b;});
+    var reg=0;
+    for(var k=0;k<4;k++){var gap=bs[(k+1)%4]-bs[k];if(gap<0)gap+=Math.PI*2;
+      reg+=Math.abs(gap-Math.PI/2);}
+    if(reg<bestReg){bestReg=reg;node=i;}
+  }
+  if(node<0)for(var i2=0;i2<NODES.length;i2++)if(ADJ[i2].length>=4){node=i2;break;}
+  if(node<0)return {ok:false,error:"no 4-way junction"};
+  var prevG=G,prevAuto=autoMode,rows=[];
+  var approaches=ADJ[node].slice(0,4).map(function(a){return a.to;});
+  var inputs=[
+    ["swipe-up",Math.PI/2],["swipe-left",Math.PI],
+    ["swipe-right",0],["swipe-down",-Math.PI/2],
+    ["key-up","up"],["key-left","left"],
+    ["key-right","right"],["key-down","down"],
+    ["Q-left",{relative:Math.PI/2}],["E-right",{relative:-Math.PI/2}]
+  ];
+  approaches.forEach(function(prevFrom){
+    var heading=bearing(prevFrom,node);
+    inputs.forEach(function(inp){
+      G={phase:"playing",autoplay:false,sim:false,time:0,queueDir:null,
+         xFlash:null,toastUntil:0,
+         player:{from:prevFrom,to:node,edge:edgeBetween(prevFrom,node),
+                 dist:0,speed:20,heading:heading,
+                 x:NODES[prevFrom].x,y:NODES[prevFrom].y}};
+      autoMode=false;
+      queueSwipe(inp[1]);
+      var r=resolveQueue(),turn="rejected",street="";
+      if(r&&r.uturn){turn="uturn";street="U-turn";}
+      else if(r){
+        var diff=angDiff(bearing(node,r.to),heading);
+        turn=diff>0.55?"left":diff<-0.55?"right":"straight";
+        street=EDGES[edgeBetween(node,r.to)].name;
+      }
+      rows.push({headingDeg:Math.round(heading*180/Math.PI),
+        input:inp[0],turn:turn,street:street,
+        chip:document.getElementById("queueChip").textContent});
+    });
+  });
+  G=prevG;autoMode=prevAuto;updateQueueChip();updateAutoUI();
+  return {ok:true,mapId:currentMap.id,junction:NODES[node].label,rows:rows};
+}
+
+/* Hidden seeded scenario for screenshots/tests: forces a readable
+   SEEN / BEING SEEN / SEARCHING state, then freezes the frame.
+   Not reachable from any player-visible control. */
+function forceScenario(name){
+  if(!G)startLevel(continueLevel());
+  var pol=G.police[0],p=G.player;
+  document.getElementById("toast").classList.remove("on");
+  if(name==="seen"||name==="beingseen"){
+    if(p.dist>=44){
+      pol.from=p.from;pol.to=p.to;pol.edge=p.edge;pol.dist=p.dist-42;
+    }else{
+      var backOpts=RADJ[p.from].filter(function(o){return o.to!==p.to;});
+      var back=backOpts.length?backOpts[0]:{to:p.to,edge:p.edge};
+      pol.from=back.to;pol.to=p.from;pol.edge=back.edge;
+      pol.dist=Math.max(0,EDGES[back.edge].len-(44-p.dist));
+    }
+    pol.speed=p.speed;entityPos(pol);
+    pol.eye=name==="seen"?1:0.62;
+    pol.visible=true;pol.seesNow=name==="seen";
+    pol.lastSeenAt=G.time;pol.lastSeenX=p.x;pol.lastSeenY=p.y;
+    pol.lastSeenHeading=p.heading;
+    pol.mode=name==="seen"?"chase":"investigate";pol.role="tail";
+    G.seenNow=name==="seen";G.exitLocked=name==="seen";G.searching=false;
+    if(name==="seen")G.busted=Math.max(G.busted,0.78);
+  }else if(name==="searching"){
+    G.seenNow=false;G.exitLocked=false;G.searching=true;
+    G.lkp={x:p.x-Math.cos(p.heading)*55,y:p.y-Math.sin(p.heading)*55,heading:p.heading};
+    G.lkpActive=true;G.lkpAt=G.time-4;G.searchUntil=G.time+30;
+    pol.eye=0.4;pol.visible=false;pol.seesNow=false;pol.mode="search";
+    pol.searchNode=nearestNode(p.x,p.y);
+  }
+  if(name==="drift"){
+    /* Queued early turn, stepped into the corner: slip, smoke, skids,
+       combo pill and popup all live in this frame. */
+    G.phase="playing";
+    queueSwipe("left");
+    for(var di=0;di<240;di++){update(1/30);
+      if(Math.abs(G.player.slip||0)>0.34&&di>20)break;}
+    updateFeel(performance.now()+16);
+    G.phase="paused";updateHUD();updateQueueChip();refreshQueueBar();draw();
+    return name;
+  }
+  if(name==="garage"){
+    var gr=G.garages&&G.garages[0];
+    if(gr){
+      p.from=gr.node;p.to=ADJ[gr.node][0].to;
+      p.edge=edgeBetween(p.from,p.to);p.dist=18;entityPos(p);
+      cam.x=p.x;cam.y=p.y;camPhi=p.heading-Math.PI/2;
+      G.searching=true;G.exitLocked=true;G.busted=Math.max(G.busted,0.34);
+      pol.mode="search";pol.eye=0.4;
+    }
+    G.phase="paused";updateHUD();updateQueueChip();refreshQueueBar();draw();
+    return name;
+  }
+  if(name==="lost"){
+    G.time=Math.max(G.time,G.cfg.par*1.7);
+    G.bestExitDist=120;G.lostGuidance=true;G.exitLocked=false;
+    G.phase="paused";updateHUD();updateQueueChip();refreshQueueBar();draw();
+    return name;
+  }
+  if(name==="hud-worst"){
+    /* Every HUD element at once at 390px: SEEN + EXIT LOCKED + catch
+       bar + heat + drift combo + queued turn + edge markers. */
+    forceScenario("seen");
+    G.heat=2;G.busted=0.86;feel.combo=4;feel.comboT=3;
+    G.queueDir=p.heading+Math.PI/2;G.queueIntent="left";G.queueAt=G.time;
+    G.phase="paused";updateHUD();updateQueueChip();refreshQueueBar();draw();
+    return name;
+  }
+  G.phase="paused";
+  updateHUD();updateQueueChip();refreshQueueBar();draw();
+  return name;
+}
+
