@@ -17,7 +17,7 @@ test('maps and themes validate',()=>{
 });
 test('direction matrix 40 rows per map',()=>{
   const {hooks}=loadGame();
-  for(const id of ['seattle-downtown','toronto-downtown','chennai-anna-salai']){
+  for(const m of hooks.registry){const id=m.id;
     hooks.loadMapById(id);
     const rows=hooks.directionMatrix();
     assert.equal(rows.rows.length,40,id); assert.equal(rows.ok,true,id);

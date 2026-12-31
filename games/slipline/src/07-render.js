@@ -215,6 +215,9 @@ function convexHull(pts){
   return lower.concat(upper);
 }
 function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
+  /* visual lane offset: left-hand traffic cities drive on the left */
+  var laneSide=(currentTheme&&currentTheme.driveSide==="left")?-1:1;
+  x+=Math.sin(heading)*1.7*laneSide;y-=Math.cos(heading)*1.7*laneSide;
   var s=toScreen(x,y),px=s[0],py=s[1];
   var slip=(opts&&opts.slip)||0;
   if(slip){ /* rear swing: body slides sideways against the drift */
@@ -289,6 +292,9 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     ctx.beginPath();ctx.arc(0,0,L*0.62,0,7);ctx.fill();
     ctx.restore();
   }
+  if(!isPolice){ctx.save();ctx.strokeStyle="rgba(255,201,60,.95)";
+    ctx.lineWidth=2.4;ctx.beginPath();
+    ctx.arc(px,py,17*sc,0,7);ctx.stroke();ctx.restore();}
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
   /* body roll + pitch squash (feel only) */
   ctx.scale(1+((opts&&opts.pitch)||0),1-Math.min(0.09,Math.abs(slip)*0.14));
@@ -344,6 +350,14 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillStyle=accent;
       ctx.fillRect(-L*0.46,-Wd/2+1.2+Math.max(2,Wd*0.17),L*0.92,1.6);
       ctx.fillRect(-L*0.46,Wd/2-2.8-Math.max(2,Wd*0.17),L*0.92,1.6);
+    }
+  }
+  if(style.pattern){ /* Battenburg / check livery band */
+    var sq=Wd*0.16;
+    for(var ci2=0;ci2<14;ci2++)for(var cj=0;cj<2;cj++){
+      ctx.fillStyle=(ci2+cj)%2?stripe:accent;
+      ctx.fillRect(-L*0.46+ci2*sq*1.35,
+        cj?Wd/2-1.2-sq:-Wd/2+1.2,sq*1.35,sq);
     }
   }
   ctx.restore();
@@ -580,7 +594,7 @@ function buildDetailLayers(){
      -> cone/headlight light -> buildings (occlude all light behind
      them) -> top (trees/parked/signals) -> cars/signals/HUD. */
   var ground=makeCanvas(),street=makeCanvas(),bld=makeCanvas(),top=makeCanvas();
-  var isIndia=currentTheme&&currentTheme.id==="india";
+  var isIndia=currentTheme&&currentTheme.driveSide==="left"; /* dense left-traffic cities */
   var g=ground.getContext("2d"),sctx=street.getContext("2d"),
       bctx=bld.getContext("2d"),t=top.getContext("2d");
   function X(x){return (x-minX)*k;} function Y(y){return (maxY-y)*k;}
@@ -600,10 +614,10 @@ function buildDetailLayers(){
   /* Ground material to the frame edge: city-block grain at real-
      building value, so sparse districts and map edges read as
      unlit city, never black void or blueprint. */
-  g.fillStyle=isIndia?"#0a0f1a":"#0d1526";g.fillRect(0,0,ground.width,ground.height);
+  g.fillStyle=(currentTheme&&currentTheme.ground)||"#0d1526";g.fillRect(0,0,ground.width,ground.height);
   for(var gx3=minX;gx3<maxX;gx3+=64)for(var gy3=minY;gy3<maxY;gy3+=64){
     var gh=detailHash(gx3*0.37,gy3*0.53);
-    g.fillStyle=gh>0.5?(isIndia?"rgba(96,118,158,.22)":"rgba(80,104,146,.17)"):(isIndia?"rgba(150,120,82,.17)":"rgba(132,106,72,.12)");
+    var neonVals=Object.values((currentTheme&&currentTheme.neon)||{});g.fillStyle=gh>0.72&&neonVals.length?neonVals[Math.floor(gh*97)%neonVals.length]+"22":(gh>0.5?"rgba(96,118,158,.24)":"rgba(150,120,82,.19)");
     g.fillRect(X(gx3),Y(gy3+64),64*k,64*k);
     /* per-block roof value patch, same range as real rooftops */
     if(gh>0.3){
@@ -974,9 +988,10 @@ function buildDetailLayers(){
     var warm=h>0.78?4:0;
     /* Chennai: lift roof value + warmth against the darker ground so
        roof-to-street separation matches downtown Seattle. */
-    var rC=Math.round(10+h*11+tall*7+warm+(isIndia?13:0)),
-        gC=Math.round(15+h*13+tall*10+(isIndia?10:0)),
-        bC=Math.round(26+h*18+tall*19-warm+(isIndia?5:0));
+    var tint=((currentTheme&&currentTheme.roofTint)||[0,0,0]).map(function(v){return v*2.6;});
+    var rC=Math.round(14+h*13+tall*8+warm+tint[0]),
+        gC=Math.round(19+h*15+tall*11+tint[1]),
+        bC=Math.round(30+h*20+tall*20-warm+tint[2]);
     var roofGrad=bctx.createLinearGradient(X(bx0),Y(by1),X(bx1),Y(by0));
     roofGrad.addColorStop(0,"rgb("+(rC+8)+","+(gC+11)+","+(bC+15)+")");
     roofGrad.addColorStop(0.55,"rgb("+rC+","+gC+","+bC+")");
@@ -1275,21 +1290,21 @@ function buildDetailLayers(){
      dim: a sign, never debris on a roof. */
   var neon=(currentTheme&&currentTheme.neon)||{};
   (d.pois||[]).forEach(function(poi){
-    if(detailHash(poi[0]*1.3,poi[1]*0.9)<0.45)return;
+    if(detailHash(poi[0]*1.3,poi[1]*0.9)<(currentTheme.id==="lasvegas"?0.05:0.25))return;
     var col=neon[poi[2]]||"#9fb0c6";
     var px=X(poi[0]),py=Y(poi[1]);
-    shadowCutPool(poi[0],poi[1],7,function(tc,R){
+    shadowCutPool(poi[0],poi[1],currentTheme.id==="lasvegas"?13:9,function(tc,R){
       var glow=tc.createRadialGradient(R,R,0,R,R,7*k);
-      glow.addColorStop(0,col+"2e");
+      glow.addColorStop(0,col+"55");
       glow.addColorStop(1,col+"00");
       tc.fillStyle=glow;
       tc.beginPath();tc.arc(R,R,7*k,0,7);tc.fill();
     });
     sctx.fillStyle="rgba(7,11,18,.85)";
-    sctx.fillRect(px-2.8*k,py-1.3*k,5.6*k,2.6*k);
+    sctx.fillRect(px-5*k,py-2.2*k,10*k,4.4*k);
     sctx.fillStyle=col;
-    sctx.globalAlpha=0.72;
-    sctx.fillRect(px-2.4*k,py-0.5*k,4.8*k,1*k);
+    sctx.globalAlpha=0.95;
+    sctx.fillRect(px-4.4*k,py-1.4*k,8.8*k,2.8*k);
     sctx.globalAlpha=1;
   });
   /* traffic signals (visual only, no gameplay effect) */
@@ -1302,6 +1317,23 @@ function buildDetailLayers(){
       t.beginPath();t.arc(sx,sy+(-2.4+i*2.4)*k,Math.max(0.9,0.85*k),0,7);t.fill();
     });
     t.globalAlpha=1;
+  });
+  /* Road corridor punch (Ganesh bug: car over buildings): no
+     building or tree may draw over a drivable road. Cut the road
+     corridor out of the buildings/top layers; roads beneath show. */
+  [bctx,t].forEach(function(lctx,li){
+    lctx.save();lctx.globalCompositeOperation="destination-out";
+    lctx.lineCap="round";lctx.lineJoin="round";
+    EDGES.forEach(function(e){
+      var a=NODES[e.a],b2=NODES[e.b];
+      lctx.lineWidth=((e.roadClass==="major"?19:12.5)-(li?3:0))*k;
+      lctx.beginPath();lctx.moveTo(X(a.x),Y(a.y));
+      lctx.lineTo(X(b2.x),Y(b2.y));lctx.stroke();
+    });
+    NODES.forEach(function(n){
+      lctx.beginPath();lctx.arc(X(n.x),Y(n.y),(li?7:9.5)*k,0,7);lctx.fill();
+    });
+    lctx.restore();
   });
   detailCache={key:key,ground:ground,street:street,buildings:bld,top:top,
     helipads:helipadSpots,
@@ -1389,6 +1421,87 @@ function drawPoiLabels(sc,viewR){
     ctx.fillText(poi[3],s[0],s[1]-13);
   });
   ctx.globalAlpha=1;
+}
+
+/* Landmark silhouette: original procedural shapes, one per city,
+   placed off-road (map.landmark from OSM graph analysis; Seattle/
+   Toronto/Chennai use a bounds-corner plaza point). Recognisable
+   in 3 seconds without the label; label is small confirmation. */
+function drawLandmark(sc){
+  var th=currentTheme;if(!th||!th.landmarkKind)return;
+  var lm=null;
+  if(typeof LEVELS!=="undefined"&&LEVELS[0]&&NODES[LEVELS[0].start]){
+    var sn=NODES[LEVELS[0].start];
+    lm={x:sn.x+58,y:sn.y+34}; /* signature in the spawn viewport */
+  }else if(currentMap&&currentMap.landmark)lm=currentMap.landmark;
+  var s=toScreen(lm.x,lm.y);
+  if(s[0]<-90||s[0]>W+90||s[1]<-110||s[1]>H+60)return;
+  var u=Math.max(0.55,sc)*1.15,kind=th.landmarkKind;
+  ctx.save();ctx.translate(s[0],s[1]);
+  ctx.fillStyle="rgba(6,10,18,.55)";
+  ctx.beginPath();ctx.ellipse(3*u,4*u,26*u,7*u,0,0,7);ctx.fill();
+  var lit=(th.neon&&th.neon.culture)||"#ff6ec7";
+  ctx.strokeStyle=lit;ctx.fillStyle="rgba(16,24,40,.92)";ctx.lineWidth=2;
+  function tower(h,w){ctx.beginPath();ctx.moveTo(-w,0);ctx.lineTo(-w*0.35,-h);
+    ctx.lineTo(w*0.35,-h);ctx.lineTo(w,0);ctx.closePath();ctx.fill();ctx.stroke();}
+  if(kind==="needle"||kind==="cntower"||kind==="tokyotower"){
+    tower(64*u,9*u);
+    ctx.beginPath();ctx.ellipse(0,-52*u,15*u,5*u,0,0,7);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-57*u);ctx.lineTo(0,-74*u);ctx.stroke();
+  }else if(kind==="eiffel"){
+    ctx.beginPath();ctx.moveTo(-20*u,0);ctx.quadraticCurveTo(-6*u,-34*u,-2*u,-70*u);
+    ctx.lineTo(2*u,-70*u);ctx.quadraticCurveTo(6*u,-34*u,20*u,0);
+    ctx.lineTo(9*u,0);ctx.quadraticCurveTo(0,-16*u,-9*u,0);ctx.closePath();
+    ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-11*u,-26*u);ctx.lineTo(11*u,-26*u);ctx.stroke();
+  }else if(kind==="bigben"){
+    ctx.fillRect(-8*u,-62*u,16*u,62*u);ctx.strokeRect(-8*u,-62*u,16*u,62*u);
+    ctx.beginPath();ctx.moveTo(-10*u,-62*u);ctx.lineTo(0,-78*u);
+    ctx.lineTo(10*u,-62*u);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#ffe9a8";ctx.beginPath();ctx.arc(0,-50*u,6*u,0,7);ctx.fill();
+  }else if(kind==="opera"){
+    for(var i=0;i<3;i++){ctx.beginPath();
+      ctx.moveTo((-24+i*15)*u,0);
+      ctx.quadraticCurveTo((-16+i*15)*u,(-38+i*7)*u,(-4+i*15)*u,0);
+      ctx.closePath();ctx.fill();ctx.stroke();}
+  }else if(kind==="sphere"){
+    var grd=ctx.createRadialGradient(-8*u,-34*u,2,0,-24*u,30*u);
+    grd.addColorStop(0,"#ff80ab");grd.addColorStop(0.55,"#7c4dff");
+    grd.addColorStop(1,"#12082b");ctx.fillStyle=grd;
+    ctx.beginPath();ctx.arc(0,-24*u,27*u,0,7);ctx.fill();ctx.stroke();
+  }else if(kind==="gateway"||kind==="indiagate"){
+    ctx.fillRect(-22*u,-46*u,10*u,46*u);ctx.fillRect(12*u,-46*u,10*u,46*u);
+    ctx.fillRect(-24*u,-56*u,48*u,12*u);
+    ctx.strokeRect(-22*u,-46*u,10*u,46*u);ctx.strokeRect(12*u,-46*u,10*u,46*u);
+    ctx.strokeRect(-24*u,-56*u,48*u,12*u);
+    ctx.beginPath();ctx.arc(0,-56*u,9*u,Math.PI,0);ctx.fill();ctx.stroke();
+  }else if(kind==="vidhana"){
+    ctx.fillRect(-28*u,-24*u,56*u,24*u);ctx.strokeRect(-28*u,-24*u,56*u,24*u);
+    ctx.beginPath();ctx.arc(0,-24*u,13*u,Math.PI,0);ctx.fill();ctx.stroke();
+    for(var c2=-3;c2<=3;c2++){ctx.beginPath();
+      ctx.moveTo(c2*8*u,-2*u);ctx.lineTo(c2*8*u,-20*u);ctx.stroke();}
+  }else if(kind==="lighthouse"){
+    tower(52*u,8*u);
+    ctx.fillStyle="#ffe9a8";ctx.fillRect(-6*u,-60*u,12*u,8*u);
+    ctx.fillStyle="rgba(255,233,168,.28)";
+    ctx.beginPath();ctx.moveTo(6*u,-56*u);ctx.lineTo(44*u,-66*u);
+    ctx.lineTo(44*u,-44*u);ctx.closePath();ctx.fill();
+  }else{ /* skyline */
+    [[-26,34],[-14,52],[-2,42],[10,62],[20,38]].forEach(function(bd){
+      ctx.fillRect(bd[0]*u,-bd[1]*u,10*u,bd[1]*u);
+      ctx.strokeRect(bd[0]*u,-bd[1]*u,10*u,bd[1]*u);});
+    ctx.fillStyle="#ffe9a8";
+    for(var wy=0;wy<5;wy++)for(var wx=0;wx<4;wx++)
+      if(detailHash(wx*3+wy,wy*7)>0.45)
+        ctx.fillRect((-22+wx*12)*u,(-14-wy*9)*u,3*u,3*u);
+  }
+  if(th.landmarkLabel){
+    ctx.font="900 10px system-ui";ctx.textAlign="center";
+    ctx.strokeStyle="rgba(6,10,16,.9)";ctx.lineWidth=3;ctx.lineJoin="round";
+    ctx.strokeText(th.landmarkLabel,0,16*u);
+    ctx.fillStyle="#e8eef8";ctx.fillText(th.landmarkLabel,0,16*u);
+  }
+  ctx.restore();
 }
 
 function draw(){
@@ -1545,8 +1658,8 @@ function draw(){
   });
   ctx.stroke();ctx.setLineDash([]);
   /* centre dashes: yellow Seattle/Toronto, white Chennai */
-  roadPass(0.75,(currentTheme&&currentTheme.id==="india")?
-    "rgba(240,244,250,.5)":"rgba(250,204,21,.48)",true);
+  roadPass(0.75,(currentTheme&&currentTheme.paint)||
+    "rgba(250,204,21,.48)",true);
   /* continental crosswalks: longitudinal bars set back from the
      junction + a stop line, worn paint alpha */
   NODES.forEach(function(n,ni){
@@ -1632,7 +1745,7 @@ function draw(){
     var vg=ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.46,
       W/2,H*0.5,Math.max(W,H)*0.78);
     vg.addColorStop(0,"rgba(2,5,10,0)");
-    vg.addColorStop(1,"rgba(2,5,10,"+((currentTheme&&currentTheme.id==="india")?0.23:0.34)+")");
+    vg.addColorStop(1,"rgba(2,5,10,"+((currentTheme&&currentTheme.driveSide==="left")?0.23:0.34)+")");
     ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   }
   /* status vignette: proximity cue scales with the catch meter */
@@ -1793,6 +1906,7 @@ function draw(){
     });
   }
   drawDetailLayer("top");
+  drawLandmark(sc);
   drawPoiLabels(sc,viewR);
   /* static grade: top haze (volumetric-fog fake) over the world,
      under every signal */

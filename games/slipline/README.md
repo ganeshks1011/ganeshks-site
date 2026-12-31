@@ -1,7 +1,7 @@
 # Slipline — Police Chase
 
 Swipe at junctions. Lose the police. Reach the exit unseen.
-Real street grids (OpenStreetMap) in Seattle, Toronto and Chennai.
+Real street grids (OpenStreetMap) in Seattle, Toronto, Mumbai, Delhi, Bengaluru, Chennai, London, New York, Tokyo, Paris, Sydney and Las Vegas. Each city: matched player/police cars, driving side, road paint, landmark, citation slip jurisdiction.
 No account, no monetisation. Map data © OpenStreetMap contributors.
 
 Version: s20261231-2
