@@ -1,0 +1,5 @@
+{"name":"slipline-3d","private":true,"version":"1.0.0","type":"module",
+"description":"Slipline 3D realistic prototype. TypeScript + Three.js, built output committed for GitHub Pages.",
+"scripts":{"build":"node build.mjs","check":"node build.mjs --check","typecheck":"tsc --noEmit","test:unit":"bun test tests/*.unit.test.ts","test:e2e":"node tests/e2e.cjs","test":"npm run typecheck && npm run test:unit && npm run build && npm run check && npm run test:e2e"},
+"devDependencies":{"@types/three":"^0.180.0","typescript":"^5.9.3","vite":"^6.4.6"},
+"dependencies":{"three":"^0.180.0"}}

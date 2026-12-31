@@ -1,0 +1,66 @@
+// Slipline 3D e2e: serve repo, mobile viewport, play with AUTO, screenshots.
+let chromium;
+try { ({ chromium } = require("playwright")); }
+catch { ({ chromium } = require("/home/hatch/workspace/.screenshot-tool/node_modules/playwright")); }
+const http = require("http"), fs = require("fs"), path = require("path");
+const repoRoot = path.join(__dirname, "..", "..", "..");
+const shots = process.env.SHOTS_DIR || path.join(__dirname, "..", "shots");
+fs.mkdirSync(shots, { recursive: true });
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml" };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split("?")[0]);
+  if (p.endsWith("/")) p += "index.html";
+  fs.readFile(path.join(repoRoot, p), (e, d) => {
+    if (e) { res.writeHead(404); res.end(); }
+    else { res.writeHead(200, { "Content-Type": types[path.extname(p)] || "application/octet-stream" }); res.end(d); }
+  });
+});
+let failures = 0;
+const check = (name, pass, detail = "") => { console.log(`${pass ? "PASS" : "FAIL"} ${name}${detail ? " — " + detail : ""}`); if (!pass) failures++; };
+(async () => {
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+  const errs = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  await page.goto(`${base}/games/slipline-3d/?fps=1`);
+  await page.waitForFunction(() => window.__SLIP3D__, null, { timeout: 60000 });
+  await page.waitForTimeout(2600);
+  await page.screenshot({ path: path.join(shots, "home-390.png") });
+  check("home title", await page.locator("#home h1").isVisible());
+  await page.evaluate(() => window.__SLIP3D__.setAuto(true));
+  await page.click("#startBtn", { force: true, timeout: 60000 });
+  await page.waitForTimeout(1100);
+  await page.screenshot({ path: path.join(shots, "intro-zoom-390.png") });
+  await page.waitForTimeout(2600);
+  const phase = await page.evaluate(() => window.__SLIP3D__.game.phase);
+  check("intro zoom ends in play", phase === "playing", phase);
+  await page.screenshot({ path: path.join(shots, "play-390.png") });
+  await page.evaluate(() => window.__SLIP3D__.swipe("left"));
+  await page.waitForTimeout(7000);
+  await page.screenshot({ path: path.join(shots, "chase-390.png") });
+  const state = await page.evaluate(() => ({
+    phase: window.__SLIP3D__.game.phase,
+    speed: Math.round(window.__SLIP3D__.game.player.speed * 3.6),
+    fps: window.__SLIP3D__.scene.fps,
+    police: window.__SLIP3D__.game.police.length,
+    traffic: window.__SLIP3D__.game.traffic.length,
+  }));
+  console.log("state", JSON.stringify(state));
+  check("car moving or finished", state.speed > 20 || state.phase !== "playing", `${state.speed}km/h ${state.phase}`);
+  check("police + traffic present", state.police >= 2 && state.traffic >= 20);
+  check("no page errors", errs.length === 0, errs.join("; "));
+  const desk = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  desk.on("pageerror", (e) => errs.push(e.message));
+  await desk.goto(`${base}/games/slipline-3d/`);
+  await desk.waitForFunction(() => window.__SLIP3D__, null, { timeout: 60000 });
+  await desk.waitForTimeout(2000);
+  await desk.evaluate(() => window.__SLIP3D__.setAuto(true));
+  await desk.click("#startBtn", { force: true, timeout: 60000 });
+  await desk.waitForTimeout(5200);
+  await desk.screenshot({ path: path.join(shots, "play-desktop.png") });
+  check("desktop no errors", errs.length === 0, errs.join("; "));
+  await browser.close(); server.close();
+  process.exit(failures ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
