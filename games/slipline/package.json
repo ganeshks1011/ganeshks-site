@@ -1,1 +1,1 @@
-{"name":"slipline","private":true,"version":"s20261231-4","scripts":{"test":"node --test tests/gates.test.mjs"}}
+{"name":"slipline","private":true,"version":"s20261231-5","scripts":{"test":"node --test tests/gates.test.mjs"}}

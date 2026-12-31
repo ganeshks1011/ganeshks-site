@@ -1435,11 +1435,11 @@ function drawLandmark(sc){
     var hn=NODES[LEVELS[0].startTo]||sn;
     var hx=hn.x-sn.x,hy=hn.y-sn.y,hl=Math.hypot(hx,hy)||1;hx/=hl;hy/=hl;
     /* ahead + to the side of spawn heading: fully in frame, off road */
-    lm={x:sn.x+hx*52-hy*52,y:sn.y+hy*52+hx*52};
+    lm={x:sn.x+hx*40-hy*40,y:sn.y+hy*40+hx*40};
   }else if(currentMap&&currentMap.landmark)lm=currentMap.landmark;
   var s=toScreen(lm.x,lm.y);
   if(s[0]<-90||s[0]>W+90||s[1]<-110||s[1]>H+60)return;
-  var u=Math.max(0.55,sc)*1.15,kind=th.landmarkKind;
+  var u=Math.max(0.4,sc)*0.62,kind=th.landmarkKind;
   ctx.save();ctx.translate(s[0],s[1]);
   ctx.fillStyle="rgba(6,10,18,.55)";
   ctx.beginPath();ctx.ellipse(3*u,4*u,26*u,7*u,0,0,7);ctx.fill();
