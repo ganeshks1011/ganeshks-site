@@ -278,8 +278,8 @@ describe("text contrast (PR-087)", () => {
   });
 
   test("coin pop backing meets 4.5:1 against the pop text", () => {
-    const backing = parseHex(declared(".pop", "background"));
-    const text = parseHex(declared(".pop", "color"));
+    const backing = parseHex(declared(".coinPop", "background"));
+    const text = parseHex(declared(".coinPop", "color"));
     expect(contrastRatio(text, backing)).toBeGreaterThanOrEqual(4.5);
   });
 });

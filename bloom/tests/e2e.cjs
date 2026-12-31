@@ -1811,8 +1811,10 @@ function check(module, name, pass, detail = "") {
     window.__bloom.coinPop(200, 300, "+17");
     await new Promise(r => requestAnimationFrame(() =>
       requestAnimationFrame(r)));
-    const pop = document.querySelector(".pop");
+    const pop = document.querySelector(".coinPop");
+    const hearts = document.getElementById("petHearts");
     return { cleared, afterBurst,
+      heartsPosition: hearts ? getComputedStyle(hearts).position : null,
       popLeft: pop ? pop.style.left : null,
       popTop: pop ? pop.style.top : null,
       popText: pop ? pop.textContent : null };
@@ -1828,7 +1830,8 @@ function check(module, name, pass, detail = "") {
     particlesBefore > 0 && reducedState.cleared === 0 &&
     reducedState.afterBurst === 0 &&
     reducedState.popLeft === "200px" && reducedState.popTop === "300px" &&
-    reducedState.popText === "+17" && particlesRestored > 0,
+    reducedState.popText === "+17" && particlesRestored > 0 &&
+    reducedState.heartsPosition !== "absolute",
     JSON.stringify({ particlesBefore, reducedState, particlesRestored }));
 
   // analytics: GA4 wired, allowlist + opt-out/GPC respected, GA stubbed local
@@ -2026,6 +2029,31 @@ function check(module, name, pass, detail = "") {
       JSON.stringify(layout));
     await widthCtx.close();
   }
+
+  // landscape (PR-080): 844x390 loads, no overflow, dock in viewport.
+  const landCtx = await browser.newContext({
+    viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true,
+  });
+  const landPage = await landCtx.newPage();
+  await landPage.addInitScript(() => { localStorage.clear();
+    localStorage.setItem("bloom-a2hs", "1");
+    localStorage.setItem("bloom-music", "off");
+    localStorage.setItem("bloom-dev", "1"); });
+  await landPage.goto(`${base}/index.html?dev=fast`);
+  const landReady = await landPage.waitForFunction(
+    () => window.__pixiReady && window.__bloom, { timeout: 40000 },
+  ).then(() => true).catch(() => false);
+  const landLayout = await landPage.evaluate(() => {
+    const dock = document.getElementById("bottom").getBoundingClientRect();
+    return { overflow: document.documentElement.scrollWidth - innerWidth,
+      dockIn: dock.left >= 0 && dock.right <= innerWidth &&
+        dock.top >= 0 && dock.bottom <= innerHeight,
+      hud: !!document.querySelector(".hud") };
+  });
+  check("ui", "landscape 844x390: loads, no overflow, dock in viewport (PR-080)",
+    landReady && landLayout.overflow <= 0 && landLayout.dockIn && landLayout.hud,
+    JSON.stringify(landLayout));
+  await landCtx.close();
 
   check("pwa", "offline reload playable", offline);
   await ctx.setOffline(false);

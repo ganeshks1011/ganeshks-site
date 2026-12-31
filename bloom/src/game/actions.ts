@@ -36,7 +36,7 @@ ctx.burst = function burst(wx: number,wy: number,col: number,n: number,fly?: boo
  const room=Math.max(0,PARTICLE_CAP-n);
  if(ctx.particles.length>room)ctx.particles.splice(0,ctx.particles.length-room);
  for(let i=0;i<n;i++)ctx.particles.push({x:wx,y:wy,vx:(Math.random()-.5)*1.6,vy:-Math.random(),t:Date.now()+i*24,life:fly?430:650,col,r:fly?7:5,fly:!!fly})};
-ctx.coinPop = function coinPop(sx: number,sy: number,txt: string){const e=document.createElement('div');e.className='pop';e.textContent=txt;
+ctx.coinPop = function coinPop(sx: number,sy: number,txt: string){const e=document.createElement('div');e.className='coinPop';e.textContent=txt;
  e.style.left=sx+'px';e.style.top=sy+'px';ctx.wrap.appendChild(e);
  // PR-087: reduced motion keeps the +coins feedback but static —
  // no flight to the coin pill, it just sits and clears.
