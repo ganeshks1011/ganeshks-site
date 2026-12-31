@@ -17,7 +17,7 @@ Ganesh steers (council voice, cannot be overridden by reviewer scores):
 ## Score history
 | Round | Score | P0 | P1 | Summary | Commit |
 |---|---|---|---|---|---|
-| 1 | 7.4 | 3 | 7 | Uniform dash stars, glitter reads as snow, quote attribution obscured | (this commit) |
+| 1 | 7.4 | 3 | 7 | Uniform dash stars, glitter reads as snow, quote attribution obscured | 0e4482d |
 
 ## Steer added during round 1: quotes (Ganesh approved, sourced via ChatGPT/Gemini at his request)
 - Ending card signature line under HAPPY NEW YEAR 2027: "May you travel light and carry what matters." Elegant, uncluttered, above/near personal kept/let-go line.
@@ -28,3 +28,4 @@ Ganesh steers (council voice, cannot be overridden by reviewer scores):
   - Release regret: "Tomorrow is a new day with no mistakes in it yet." — Anne Shirley
   - Optional, catch Courage: "Life shrinks or expands in proportion to one's courage." — Anaïs Nin
 - Exact wording/attribution as above. Readable at 390px. Evidence must include >=1 in-game quote screenshot + ending card; reviewer scores quote legibility/clutter under readability.
+| 2 | 7.4 | 3 | 9 | Ring dotted ellipse, hollow donut centre, smoke blob, glitter white stickers | (this commit) |
