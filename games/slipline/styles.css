@@ -29,11 +29,11 @@
       calc(env(safe-area-inset-left,0px) + 8px)}
   #hud.on{display:block}
   /* Contrast scrim: HUD text stays readable over any road/building. */
-  #hud::before{content:"";position:absolute;left:0;right:0;top:0;height:124px;
-    background:linear-gradient(180deg,rgba(4,7,12,.78),rgba(4,7,12,.42) 62%,rgba(4,7,12,0));
+  #hud::before{content:"";position:absolute;left:0;right:0;top:0;height:92px;
+    background:linear-gradient(180deg,rgba(4,7,12,.62),rgba(4,7,12,.3) 62%,rgba(4,7,12,0));
     pointer-events:none}
   #hudBar{position:relative;z-index:1;width:fit-content;max-width:100%;
-    margin:0 auto;height:56px;
+    margin:0 auto;height:50px;
     display:flex;align-items:stretch;gap:3px;
     background:linear-gradient(180deg,rgba(13,20,33,.92),rgba(8,13,23,.92));
     border:1px solid var(--hair);
@@ -50,7 +50,7 @@
   #heatDots i.lit1{background:#f59e0b}
   #heatDots i.lit2{background:#ef4444;box-shadow:0 0 6px rgba(239,68,68,.8)}
   #statusPill{position:relative;overflow:hidden;isolation:isolate;
-    flex:0 1 124px;min-width:104px;
+    flex:0 1 112px;min-width:92px;
     background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
     transition:background .2s,color .2s}
   #statusFill{position:absolute;left:0;top:0;bottom:0;width:0%;z-index:0;
@@ -73,7 +73,7 @@
   #statusPill.clear{color:#a7c9b4;background:rgba(28,52,40,.5)}
   #statusPill.clearbeat{background:linear-gradient(180deg,#16a34a,#14532d);color:#ecfdf5;
     box-shadow:0 0 22px rgba(74,222,128,.55)}
-  #exitPill{flex:0 0 78px;padding:2px 3px;transition:background .2s,color .2s}
+  #exitPill{flex:0 0 70px;padding:2px 3px;transition:background .2s,color .2s}
   #exitPill.open{background:rgba(24,66,44,.66);color:#b9dcc6}
   #exitPill.locked{background:linear-gradient(180deg,#dc2626,#991b1b);color:#fff;
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
@@ -81,14 +81,14 @@
   #exitState{font-size:9px;font-weight:900;letter-spacing:.06em;opacity:.95;white-space:nowrap}
   #hudBar button{pointer-events:auto;border-radius:11px;min-height:0;padding:0;
     background:rgba(255,255,255,.05);border-color:transparent;font-size:15px;line-height:1}
-  #autoBtn{flex:0 0 64px;min-height:44px;padding:0 6px;font-size:10.5px;font-weight:900;letter-spacing:.06em;color:var(--faint)}
+  #autoBtn{flex:0 0 54px;min-height:44px;padding:0 4px;font-size:10px;font-weight:900;letter-spacing:.06em;color:var(--faint)}
   #autoBtn.on{background:linear-gradient(180deg,#ffe27a,#ffc93c);color:#241a02;border-color:rgba(255,244,200,.8);
     box-shadow:0 0 14px rgba(255,201,60,.45)}
   #pauseBtn{flex:0 0 44px;min-height:44px}
   /* Compass lives in the HUD cluster, anchored to the bar's left edge,
      never stranded over a rooftop/helipad. N stays upright/readable. */
   #compass{position:absolute;z-index:1;left:calc(env(safe-area-inset-left,0px) + 10px);
-    top:calc(env(safe-area-inset-top,0px) + 72px);width:42px;height:42px;
+    top:calc(env(safe-area-inset-top,0px) + 64px);width:36px;height:36px;
     border-radius:50%;background:rgba(8,13,23,.82);border:1px solid var(--hair);
     box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;
     justify-content:center;line-height:1;pointer-events:none}
