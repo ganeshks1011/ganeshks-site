@@ -723,6 +723,16 @@ when code merges.
   animal for an icon-only sheet: name, pet (+1 heart), feed a
   daily treat (+2), paw toggles following the boy. First open
   shows one intro card, then icons only. No hunger or decay.
+- PR-189. Adjacency harmony preview (2026-12-30): one pure
+  harmony calculation feeds the ghost-placement pill, seed-detail
+  chip, and growth sim, so the % shown is the % the plant gets.
+  Bonus only, capped; a plain tile never grows slower.
+- PR-190. Animal favours (2026-12-30): a visiting animal's
+  request shows as a bubble over it and a Give row in the pet
+  sheet; reward is free seeds or a seed packet. No deadline.
+- PR-191. Guided first minute (2026-12-30): fresh gardens only,
+  harvest then plant then water, one ring and one verb at a time,
+  skippable; existing saves never see it. No welcome wall.
 - PR-155. Phase 5, polish and delight: visual consistency, animal
   and boy life, discovery moments, postcard beauty, and performance
   headroom, all through the PR-140–PR-144 quality gates.
