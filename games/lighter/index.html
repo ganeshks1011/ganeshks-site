@@ -103,6 +103,17 @@
                font: inherit; font-size: 16px; font-weight: 800; color: #fff7e8; background: rgba(255,247,232,.08); }
   .ghost-btn:active { transform: translateY(2px) scale(.98); }
   #shareNote { display: none; margin-top: 8px; min-height: 0; font-size: 14px; font-weight: 700; color: #ffd98a; }
+  #forLine { margin-top: 10px; font-size: 12px; font-weight: 800; letter-spacing: .22em;
+             text-transform: uppercase; color: rgba(255,217,138,.85); }
+  #shareFallback { display: none; margin-top: 10px; gap: 8px; align-items: stretch; }
+  #shareFallback.show { display: flex; }
+  #shareLink { flex: 1; min-width: 0; font: inherit; font-size: 13px; font-weight: 600;
+               color: #ffe9bd; background: rgba(10,16,44,.75);
+               border: 1px solid rgba(255,217,138,.45); border-radius: 12px; padding: 10px 12px; }
+  #copyLinkBtn { flex: none; border: 1px solid rgba(255,217,138,.65); cursor: pointer;
+                 border-radius: 12px; padding: 10px 14px; font: inherit; font-size: 13px;
+                 font-weight: 800; color: #3a2403;
+                 background: linear-gradient(180deg, #ffe3a1, #f5b93f); }
   #signature { margin-top: 9px; font-family: Georgia, "Times New Roman", serif; font-style: italic;
                font-size: 15px; line-height: 1.38; color: #ffe9bd;
                text-shadow: 0 0 18px rgba(255,205,110,.45); }
@@ -141,6 +152,7 @@
     <div id="endSparkles" aria-hidden="true"></div>
     <p class="eyebrow">Lighter</p>
     <h2>Happy New Year <span class="year">2027</span></h2>
+    <p id="forLine">For someone who saved you a spot</p>
     <p id="recipientLine">Some people make the year lighter just by being in it.<br>Thank you for being one of them.</p>
     <p id="signature">May you travel light and carry what matters.</p>
     <p id="personalLine">I brought it all with me. They made room anyway.</p>
@@ -150,19 +162,24 @@
       <button class="ghost-btn" id="againBtn" type="button">Play again</button>
     </div>
     <p id="shareNote" role="status"></p>
+    <div id="shareFallback">
+      <input id="shareLink" type="text" readonly value="https://ganeshks.com/games/lighter/"
+             aria-label="Link to send">
+      <button id="copyLinkBtn" type="button">Copy link</button>
+    </div>
   </div>
 </section>
 
 <div id="storyLine" aria-hidden="true"><p id="storyText"></p></div>
 
-<div id="build">l20261231-4</div>
+<div id="build">l20261231-5</div>
 
 <script>
 "use strict";
 /* Happy New Year 2027 (Lighter). One file, plain canvas.
    Let go of weights, keep golden balloons, rise into 2027. */
 
-const BUILD = "l20261231-4";
+const BUILD = "l20261231-5";
 const params = new URLSearchParams(location.search);
 const AUTO = params.has("auto");
 const SPEED = Math.max(1, Math.min(20, Number(params.get("fast")) || 1));
@@ -173,7 +190,7 @@ const KEEP_LABELS = ["hope", "rest", "courage", "curiosity", "laughter", "friend
 const BALLOON_COLORS = ["#ff6b81", "#ffb84d", "#ffd93d", "#6bcb77", "#4dc3ff", "#9b7bff", "#ff8fd1"];
 /* Firework shells as data. Stars are born white-gold hot and cool to
    their hue, drag and droop under gravity, and streak along velocity. */
-const SHELL_HUES = [38, 348, 204, 322, 282, 20, 174]; // deep gold, rose, blue, magenta, violet, ember, teal
+const SHELL_HUES = [40, 345, 174, 278, 40, 28]; // amber-gold, wine, deep teal, plum, gold, ember
 const SHELLS = {
   peony:    { count: 56, speed: 206, life: [2.0, 3.1], gravity: 212, drag: 1.04, size: 2.3, trail: 0.17, flicker: 0.10 },
   willow:   { count: 42, speed: 204, life: [3.0, 4.3], gravity: 138, drag: 1.02, size: 2.3, trail: 0.17, flicker: 0.45 },
@@ -383,8 +400,8 @@ const moonSprite = makeSprite(256, (g) => {
   let ms = 424242;
   const mr = () => { ms = Math.imul(ms ^ ms >>> 15, 2246822519); ms ^= ms >>> 13; return ((ms >>> 0) / 4294967296); };
   const grad = g.createRadialGradient(92, 84, 14, 128, 128, 132);
-  grad.addColorStop(0, "#e6e2d4"); grad.addColorStop(0.45, "#c3c2b8");
-  grad.addColorStop(0.8, "#8d929e"); grad.addColorStop(1, "#565e74");
+  grad.addColorStop(0, "#f2e3bc"); grad.addColorStop(0.45, "#d9c493");
+  grad.addColorStop(0.8, "#a08b62"); grad.addColorStop(1, "#6b5a40");
   g.fillStyle = grad;
   g.beginPath(); g.arc(128, 128, 124, 0, 6.29); g.fill();
   g.save();
@@ -483,9 +500,9 @@ function destGeom() {
   const prog = S.phase === "title" ? 0
     : (S.phase === "countdown" || S.phase === "ended") ? 1 : S.progress;
   const grow = Math.pow(prog, 1.35);
-  const w = Math.min(lerp(296, 364, grow) * SCALE, W * 0.95);
+  const w = Math.min(lerp(296, 380, grow) * SCALE, W * 0.99);
   const h = w * 0.538;
-  const x = lerp(W * 0.50, W / 2 - 26 * SCALE, clamp(prog * 1.6, 0, 1));
+  const x = lerp(W * 0.50, W / 2 - 30 * SCALE, clamp(prog * 1.6, 0, 1));
   const y = lerp(H * 0.325, 158 * SCALE, grow) + Math.sin(S.t * 0.8) * 2;
   /* Painted tableau coordinates (rooftop.webp / rooftop-joined.webp,
      same scene): table group left, saved chair pulled up to the table
@@ -494,8 +511,8 @@ function destGeom() {
      foreground at 0.88. Fallback draws the same geometry simplified. */
   const chairX = x + w * 0.065, chairY = y + h * 0.02,
         seatY = y + h * 0.18, deckY = y + h * 0.38;
-  const dockScale = 0.38;
-  const dockX = x + w * 0.33;
+  const dockScale = 0.46; // docked house reads as a house, not a toy
+  const dockX = x + w * 0.35;
   const dockY = deckY - 54 * SCALE * dockScale; // foundation rests on the deck boards
   return { prog, w, h, x, y, chairX, chairY, seatY, deckY, dockX, dockY, dockScale };
 }
@@ -563,12 +580,11 @@ function sparkStyle(p) {
     : lerp(35, 29, (cool - 0.8) / 0.2);
   // jewel palette, never neon-acid: per-hue saturation/lightness caps.
   // Gold stays deep amber; magenta/violet/cyan are rich, not fluorescent.
-  const jewel = p.hue < 55 ? { sat: 88, light: 46 }
-    : p.hue >= 340 ? { sat: 34, light: 36 }
-    : p.hue > 300 ? { sat: 28, light: 34 }
-    : p.hue > 250 ? { sat: 30, light: 34 }
-    : p.hue > 155 ? { sat: 32, light: 35 }
-    : { sat: 50, light: 40 };
+  const jewel = p.hue < 55 ? { sat: 94, light: 44 }        // amber-gold, never rose
+    : p.hue >= 330 ? { sat: 60, light: 38 }                 // wine
+    : p.hue > 250 ? { sat: 54, light: 40 }                  // plum, distinct from wine
+    : p.hue > 150 ? { sat: 64, light: 36 }                  // deep teal, never pale blue
+    : { sat: 56, light: 40 };
   const sat = Math.min(lerp(88, 96, clamp(cool / 0.18, 0, 1)), jewel.sat + (cool < 0.08 ? 6 : 0));
   const cappedLight = Math.min(light, jewel.light + (cool < 0.08 ? 9 : 0));
   const emberFade = 1 - 0.45 * clamp((cool - 0.75) / 0.25, 0, 1);
@@ -600,8 +616,8 @@ function moonPos() {
   // it climbs to the top-right as you rise
   const drift = S.phase === "title" ? 0 : clamp(S.progress * 3.2, 0, 1);
   const finale = S.phase === "countdown" || S.phase === "ended";
-  return { x: lerp(W - 30 * SCALE, W - Math.max(52, 60 * SCALE), drift),
-           y: finale ? 92 * SCALE : lerp(H * 0.255, 118 * SCALE, drift), r: 21 * SCALE };
+  return { x: finale ? W - 38 * SCALE : lerp(W - 30 * SCALE, W - Math.max(52, 60 * SCALE), drift),
+           y: finale ? 84 * SCALE : lerp(H * 0.255, 118 * SCALE, drift), r: 21 * SCALE };
 }
 /* Fade the trail layer toward transparent, then stamp every live
    head onto it. Tau 0.22s: a stamp is at ~8% after 0.55s and ~3%
@@ -653,17 +669,17 @@ function explodeShell(x, y, type, hue, scale, alphaScale) {
   scale = scale == null ? 1 : scale;
   alphaScale = alphaScale == null ? 1 : alphaScale;
   const jewelShell = hue >= 55;
-  if (jewelShell) alphaScale *= 0.66; // jewel shells sit under gold, never neon
+  if (jewelShell) alphaScale *= 0.82; // jewel shells sit under gold, never neon
   if (type === "brocade") hue = 36;        // brocade is deep gold, always
   const room = MAX_SPARKS - S.sparks.length;
-  let count = Math.round(shell.count * (jewelShell ? 0.38 : 1) * S.quality
+  let count = Math.round(shell.count * (jewelShell ? 0.52 : 1) * S.quality
     * (REDUCED ? 0.55 : 1) * (0.56 + 0.26 * scale));
   if (!burstsImg.ready) count = Math.round(count * 1.55); // particle-only fallback
   count = Math.max(0, Math.min(count, room));
   const finale = S.phase === "ended";
   const heart = finale || (type === "peony" && rand() < 0.55);
   const heartFrac = finale ? 0.15 : 0.14;
-  const innerHue = finale ? 38 : (hue + 14 + rand() * 12) % 360;
+  const innerHue = finale && hue < 55 ? 40 : hue; // heart stays the shell colour
   const crackle = Math.max(shell.crackle || 0, finale && !heart ? 0.55 : 0);
   const gaps = [rand() * 6.28, rand() * 6.28]; // ragged silhouette sectors
   for (let i = 0; i < count; i++) {
@@ -683,8 +699,7 @@ function explodeShell(x, y, type, hue, scale, alphaScale) {
     if (heart && roll < heartFrac) { f = 0.30 + rand() * 0.5; starHue = innerHue; heartStar = true; }
     else if (roll < 0.38) f = 0.24 + rand() * 0.56;
     else {
-      f = 0.52 + 0.52 * Math.pow(rand(), 0.72);
-      if (rand() < 0.07) f *= 1.14;                // a few long outliers
+      f = 0.50 + 0.46 * Math.pow(rand(), 0.72);    // no long outliers: no comet streaks
     }
     const speed = shell.speed * scale * SCALE * (0.84 + rand() * 0.34);
     const maxLife = lerp(shell.life[0], shell.life[1], rand()) * (0.4 + rand() * 1.1);
@@ -695,12 +710,12 @@ function explodeShell(x, y, type, hue, scale, alphaScale) {
       vy: Math.sin(a) * speed * f + Math.cos(a) * tang,
       life: maxLife, maxLife, hue: starHue,
       size: shell.size * (jewelShell ? 0.85 : 1) * (0.62 + rand() * 0.78) * (0.62 + 0.38 * scale),
-      trail: shell.trail, gravity: shell.gravity * (jewelShell ? 1.7 : 1) * (0.52 + rand() * 1.0) * SCALE,
+      trail: shell.trail, gravity: shell.gravity * (jewelShell ? 1.35 : 1) * (0.52 + rand() * 1.0) * SCALE,
       drag: shell.drag * (0.62 + rand() * 0.86),
       flicker: shell.flicker, phase: rand() * 6.28,
       crackle, alphaScale, micro: false, ox: x, oy: y,
       curl: (rand() - 0.5) * (jewelShell ? 4.0 : type === "brocade" || type === "willow" ? 2.5 : 1.8),
-      trailMul: (0.42 + rand() * 1.3) * (jewelShell ? 0.5 : 1),
+      trailMul: (0.34 + rand() * 0.62) * (jewelShell ? 0.72 : 1),
       trailDelay: rand() * 0.055, trailRamp: 0.16 + rand() * 0.2,
       bright: Math.min(1.05, (0.58 + rand() * 0.52) * (heartStar ? 1.05 : 1)),
     });
@@ -709,10 +724,10 @@ function explodeShell(x, y, type, hue, scale, alphaScale) {
   // pre-rendered burst sprite carries the ribbon body/glow/droop;
   // the sparks below are the living edge (crackle, drift, heads)
   {
-    const quad = hue < 55 ? [0, 0] : hue > 300 ? [1, 0] : hue > 250 ? [0, 1] : [1, 1];
+    const quad = hue < 55 ? [0, 0] : hue >= 330 ? [1, 0] : hue > 250 ? [0, 1] : [1, 1]; // gold/wine/plum/teal
     S.burstSprites.push({
-      x, y, quad, age: 0, maxAge: type === "willow" || type === "brocade" ? 3.4 : 2.7,
-      radius: shell.speed * scale * SCALE * 0.62, alpha: (hue < 55 ? 0.86 : 0.82) * alphaScale,
+      x, y, quad, hue, age: 0, maxAge: type === "willow" || type === "brocade" ? 3.4 : 2.7,
+      radius: shell.speed * scale * SCALE * 0.62, alpha: 0.92 * alphaScale,
       rot: (rand() - 0.5) * 0.5, flip: rand() < 0.5 ? -1 : 1,
       droop: 34,
     });
@@ -874,7 +889,7 @@ function updateFireworksStep(dt) {
         px: r.x, py: r.y,
         vx: -r.vx * 0.05 + (rand() - 0.5) * 30, vy: -r.vy * 0.03 + 10 + rand() * 26,
         life: sparkLife, maxLife: sparkLife, hue: 33 + rand() * 7,
-        size: 1.2 + rand() * 0.9, trail: 0.03, gravity: 42, drag: 1.9,
+        size: 1.5 + rand() * 1.0, trail: 0.03, gravity: 42, drag: 1.9,
         flicker: 0.9, phase: rand() * 6.28, crackle: 0,
         alphaScale: 0.95 * r.alphaScale, micro: true, trailMul: 0.55,
         bright: 0.45 + rand() * 0.65,
@@ -1139,6 +1154,7 @@ function finishGame() {
   makeEndSparkles();
   document.getElementById("personalLine").textContent = personalLine();
   const sn = document.getElementById("shareNote"); sn.textContent = ""; sn.style.display = "none";
+  document.getElementById("shareFallback").classList.remove("show");
   document.getElementById("endScreen").hidden = false;
   syncHud();
   const first = pickShell(), second = pickShell();
@@ -1446,7 +1462,7 @@ function drawSky() {
   ctx.globalAlpha = 0.1;
   ctx.drawImage(glowSprite(222), mx - mr * 1.28, my - mr * 1.28, mr * 2.56, mr * 2.56);
   ctx.globalCompositeOperation = "source-over";
-  const moonAlpha = (S.phase === "countdown" || S.phase === "ended") ? 0.12 : 0.94;
+  const moonAlpha = 0.92; // cratered moon stays readable in every phase
   if (moonImg.ready) {
     ctx.globalAlpha = moonAlpha;
     ctx.drawImage(moonImg, mx - mr, my - mr, mr * 2, mr * 2);
@@ -1896,8 +1912,8 @@ function heroVariant(hue, side) {
     g.fillStyle = low; g.fillRect(0, 340, 436, 178);
   } else if (hue === -1) { // arrival: balloon cluster fades back
     const fade = g.createLinearGradient(0, 0, 0, 260);
-    fade.addColorStop(0, "rgba(0,0,0,.62)");
-    fade.addColorStop(0.75, "rgba(0,0,0,.38)");
+    fade.addColorStop(0, "rgba(0,0,0,.80)");
+    fade.addColorStop(0.75, "rgba(0,0,0,.52)");
     fade.addColorStop(1, "rgba(0,0,0,0)");
     g.globalCompositeOperation = "destination-out";
     g.fillStyle = fade; g.fillRect(0, 0, 436, 260);
@@ -2259,45 +2275,64 @@ function drawFallbackTableau(x, y, w, h, claim) {
     ctx.fillStyle = "#ffcf7a";
     ctx.beginPath(); ctx.arc(tableX + dx * u, tableY - 2.2 * u, 1.0 * u, 0, 6.29); ctx.fill();
   }
-  ctx.strokeStyle = "#2e6b45"; ctx.lineWidth = 2.6 * u; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(x - 14 * u, y - h * 0.11);
-  ctx.quadraticCurveTo(x - 9 * u, y - h * 0.26, x - 6 * u, y - h * 0.32); ctx.stroke();
+  ctx.strokeStyle = "#2e6b45"; ctx.lineWidth = 2.0 * u; ctx.lineCap = "round"; // waving arm, short
+  ctx.beginPath(); ctx.moveTo(x - 15 * u, y - h * 0.10);
+  ctx.quadraticCurveTo(x - 13 * u, y - h * 0.20, x - 11 * u, y - h * 0.26); ctx.stroke();
+  ctx.fillStyle = "#c99b78";
+  ctx.beginPath(); ctx.arc(x - 11 * u, y - h * 0.27, 1.5 * u, 0, 6.29); ctx.fill();
   // the saved chair, pulled up to the table's right edge
+  ctx.fillStyle = "#7a5636";
+  ctx.fillRect(chairX + 5.2 * u, y - h * 0.11, 2.2 * u, seatY - (y - h * 0.11) + 3 * u); // back posts
+  ctx.fillRect(chairX + 1.8 * u, y - h * 0.11, 1.8 * u, seatY - (y - h * 0.11) + 1 * u);
+  ctx.fillRect(chairX + 1.2 * u, y - h * 0.11, 6.4 * u, 2.2 * u); // top rail
+  ctx.fillRect(chairX + 1.2 * u, y - h * 0.045, 6.4 * u, 1.8 * u); // mid rail
   ctx.fillStyle = "#6e4f30";
-  ctx.fillRect(chairX + 4.6 * u, y - h * 0.10, 2 * u, seatY - (y - h * 0.10) + 3 * u); // back post
   ctx.fillRect(chairX - 6 * u, seatY, 13 * u, 2 * u);                                 // seat
   ctx.fillRect(chairX - 5 * u, seatY + 2 * u, 1.8 * u, deckTop - seatY);
   ctx.fillRect(chairX + 4.4 * u, seatY + 2 * u, 1.8 * u, deckTop - seatY);
   ctx.fillStyle = "#9a5a4a";
   ctx.beginPath(); ctx.ellipse(chairX, seatY - 0.6 * u, 6 * u, 1.8 * u, 0, 0, 6.29); ctx.fill();
   if (claim < 0.98) // small hat waiting on the seat
-    drawPartyHat(chairX, seatY - 1.4 * u, w * 0.042, -0.06, 1 - claim);
+    drawPartyHat(chairX, seatY - 1.4 * u, w * 0.068, -0.06, 1 - claim);
   if (claim > 0.02) {
-    // guest seated in the chair, profile facing left toward the table
-    ctx.save(); ctx.globalAlpha = claim;
+    // guest seated in the saved chair at the table, same head scale
+    // as the friends, chair back and legs visible around the coat
     const headY = y - h * 0.13;
-    ctx.fillStyle = "#8a3a26"; // red coat
+    ctx.fillStyle = "#2c3550"; // trouser leg toward the table + shoe
     ctx.beginPath();
-    ctx.moveTo(chairX - 6 * u, seatY + 3 * u);
-    ctx.quadraticCurveTo(chairX - 7 * u, headY + 7 * u, chairX - 1 * u, headY + 4.6 * u);
-    ctx.quadraticCurveTo(chairX + 6 * u, headY + 6 * u, chairX + 6.4 * u, seatY + 3 * u);
+    ctx.moveTo(chairX - 2 * u, seatY + 1 * u); ctx.lineTo(chairX - 9 * u, seatY + 2.4 * u);
+    ctx.lineTo(chairX - 9 * u, seatY + 5 * u); ctx.lineTo(chairX - 2 * u, seatY + 4 * u);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#33415e"; // leg toward the table
-    ctx.fillRect(chairX - 9 * u, seatY + 1 * u, 8 * u, 2.6 * u);
-    ctx.fillRect(chairX - 9.4 * u, seatY + 3 * u, 2.4 * u, deckTop - seatY - 3 * u);
-    ctx.fillStyle = "#c99b78";
-    ctx.beginPath(); ctx.arc(chairX - 1 * u, headY, 4.4 * u, 0, 6.29); ctx.fill();
+    ctx.fillRect(chairX - 10.6 * u, seatY + 4.2 * u, 2.6 * u, deckTop - seatY - 4.2 * u);
+    ctx.fillStyle = "#1d1420";
+    ctx.fillRect(chairX - 11.4 * u, deckTop - 1.6 * u, 4.4 * u, 1.6 * u); // shoe on the boards
+    ctx.fillStyle = "#8a3a26"; // red coat, seated: hem rests on the seat
+    ctx.beginPath();
+    ctx.moveTo(chairX - 5.6 * u, seatY + 2.6 * u);
+    ctx.quadraticCurveTo(chairX - 6.4 * u, headY + 6 * u, chairX - 1 * u, headY + 4.2 * u);
+    ctx.quadraticCurveTo(chairX + 5.4 * u, headY + 5.4 * u, chairX + 5.8 * u, seatY + 2.6 * u);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#8a3a26"; ctx.lineWidth = 2.4 * u; ctx.lineCap = "round"; // arm to the table
+    ctx.beginPath(); ctx.moveTo(chairX - 3.6 * u, headY + 9 * u);
+    ctx.quadraticCurveTo(chairX - 8 * u, headY + 12 * u, chairX - 10.5 * u, tableY - 1.6 * u); ctx.stroke();
+    ctx.fillStyle = "#c99b78"; // hand on the table edge
+    ctx.beginPath(); ctx.arc(chairX - 10.8 * u, tableY - 1.8 * u, 1.5 * u, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(chairX - 1 * u, headY, 3.6 * u, 0, 6.29); ctx.fill(); // head, friend scale
     ctx.fillStyle = "#3a2c22"; // hair + bun
-    ctx.beginPath(); ctx.arc(chairX - 0.4 * u, headY - 0.8 * u, 4.2 * u, 3.1, 6.2); ctx.fill();
-    ctx.beginPath(); ctx.arc(chairX + 3.6 * u, headY - 2.6 * u, 2.2 * u, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(chairX - 0.4 * u, headY - 0.7 * u, 3.5 * u, 3.1, 6.2); ctx.fill();
+    ctx.beginPath(); ctx.arc(chairX + 3.2 * u, headY - 2.2 * u, 1.9 * u, 0, 6.29); ctx.fill();
     ctx.fillStyle = "#d8b98a"; // scarf
-    ctx.beginPath(); ctx.ellipse(chairX - 0.6 * u, headY + 5.2 * u, 5 * u, 2 * u, 0, 0, 6.29); ctx.fill();
-    ctx.strokeStyle = "#8a3a26"; ctx.lineWidth = 2.6 * u; ctx.lineCap = "round"; // arm to mug
-    ctx.beginPath(); ctx.moveTo(chairX - 4 * u, headY + 10 * u);
-    ctx.quadraticCurveTo(chairX - 9 * u, headY + 13 * u, chairX - 11 * u, tableY - 3 * u); ctx.stroke();
-    ctx.fillStyle = "#e8a33d"; // amber mug, round, no white glyph
-    ctx.beginPath(); ctx.arc(chairX - 11.6 * u, tableY - 3.4 * u, 1.9 * u, 0, 6.29); ctx.fill();
-    drawPartyHat(chairX - 1.4 * u, headY - 3.6 * u, w * 0.042, 0.10, claim);
+    ctx.beginPath(); ctx.ellipse(chairX - 0.6 * u, headY + 4.6 * u, 4.2 * u, 1.7 * u, 0, 0, 6.29); ctx.fill();
+    // chair back slats drawn over the coat's right edge: the saved
+    // chair stays visible with the guest sitting in it
+    ctx.fillStyle = "#7a5636";
+    ctx.fillRect(chairX + 5.2 * u, y - h * 0.11, 2.2 * u, seatY - (y - h * 0.11) + 3 * u);
+    ctx.fillRect(chairX + 1.8 * u, y - h * 0.11, 1.8 * u, seatY - (y - h * 0.11) + 1 * u);
+    ctx.fillRect(chairX + 1.2 * u, y - h * 0.11, 6.4 * u, 2.2 * u); // top rail
+    ctx.fillRect(chairX + 1.2 * u, y - h * 0.045, 6.4 * u, 1.8 * u); // mid rail
+    ctx.fillStyle = "#9a5a4a"; // cushion edge under the coat hem
+    ctx.beginPath(); ctx.ellipse(chairX - 2 * u, seatY + 2.2 * u, 5.4 * u, 1.6 * u, 0, 0, 6.29); ctx.fill();
+    drawPartyHat(chairX - 1.2 * u, headY - 3.0 * u, w * 0.068, 0.08, claim); // head-scale hat
     ctx.restore(); ctx.globalAlpha = 1;
   }
   // ONE string-light swag, over the table only: wires end at poles
@@ -2367,55 +2402,25 @@ function drawDestination() {
 function drawArrivalExtras() {
   if (S.phase !== "countdown" && S.phase !== "ended") return;
   const { w, h, x, y, chairX, deckY } = destGeom();
-  const hy = houseY(), hs = S.heroScale;
-  const lit = S.phase === "ended" ? 1 : clamp((S.dockT - 0.35) / 0.65, 0, 1);
-  // string lights connect the docked house to the tableau pole, routed
-  // high above everyone's heads
-  if (lit > 0.01) {
-    const x0 = S.x - 20 * SCALE * hs, y0 = hy - 198 * SCALE * hs;
-    const x1 = x - w * 0.44, y1 = y - h * 0.46, sag = -14 * SCALE;
-    ctx.save();
-    ctx.strokeStyle = "rgba(26,19,38,.8)"; ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.moveTo(x0, y0);
-    for (let wi = 1; wi <= 20; wi++) {
-      const t = wi / 20 * lit;
-      ctx.lineTo((1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * (x0 + x1) / 2 + t * t * x1,
-                 (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (Math.min(y0, y1) + sag) + t * t * y1);
-    }
-    ctx.stroke();
-    for (let i = 0; i <= 8; i++) {
-      const t = i / 8;
-      if (t > lit) break;
-      const bx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * (x0 + x1) / 2 + t * t * x1;
-      const by = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (Math.min(y0, y1) + sag) + t * t * y1 + 2.5;
-      const tw = 0.78 + 0.22 * Math.sin(S.t * 3.4 + i * 1.9);
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.26 * tw;
-      ctx.drawImage(glowSprite(42), bx - 6, by - 6, 12, 12);
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "#ffd98a";
-      ctx.beginPath(); ctx.arc(bx, by, 1.6, 0, 6.29); ctx.fill();
-    }
-    ctx.restore();
-  }
+      // no connecting wire to the house: the painted swags above the
+  // table are the only festoon, and nothing crosses the sky
   // still carrying: bags set down ON the deck boards beside the chair,
   // one summary label pill on the boards in front of them
   const setDown = S.phase === "ended" || S.countdown <= 6;
   if (setDown) {
     const still = S.weights.filter(wt => !wt.gone);
     if (still.length) {
-      const bw = 27 * SCALE, shown = Math.min(still.length, 4);
+      const bw = 22 * SCALE, shown = Math.min(still.length, 4);
       const rowX = chairX + 8 * SCALE;
       for (let i = shown - 1; i >= 0; i--) {
         const bx = rowX + i * bw * 0.86;
         const bs = bw * (1 - i * 0.07);
         if (sandbagImgReady) {
           ctx.globalAlpha = 0.98;
-          ctx.drawImage(sandbagVariant(i), bx - bs / 2, deckY - bs * 1.354 + 3, bs, bs * 1.354);
+          ctx.drawImage(sandbagVariant(i), bx - bs / 2, deckY - 16 * SCALE - bs * 1.354, bs, bs * 1.354);
           ctx.globalAlpha = 1;
         } else {
-          drawWeightShape(bx, deckY - 9 * SCALE, "", 1, 0, 0);
+          drawWeightShape(bx, deckY - 26 * SCALE, "", 1, 0, 0);
         }
       }
       const label = still.length === 1 ? still[0].label
@@ -2424,10 +2429,10 @@ function drawArrivalExtras() {
       const tw = ctx.measureText(label).width + 14;
       const lx = rowX + (shown - 1) * bw * 0.43;
       ctx.fillStyle = "rgba(20,26,56,.92)";
-      roundRect(lx - tw / 2, deckY + 3, tw, 18, 9); ctx.fill();
+      roundRect(lx - tw / 2, deckY - 14 * SCALE, tw, 18, 9); ctx.fill(); // pill on the boards
       ctx.strokeStyle = "rgba(170,185,235,.55)"; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = "#dfe6ff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(label, lx, deckY + 12.5);
+      ctx.fillText(label, lx, deckY - 14 * SCALE + 9.5);
     }
   }
 }
@@ -2676,7 +2681,7 @@ function sandbagVariant(seedW) {
 function drawWeightShape(x, y, label, alpha, rot, labelDrop, labelDx) {
   const s = SCALE;
   ctx.save();
-  ctx.translate(x, y); ctx.rotate((rot || 0) + ((label.charCodeAt(0) % 5) - 2) * 0.014); ctx.globalAlpha = alpha;
+  ctx.translate(x, y); ctx.rotate(rot || 0); ctx.globalAlpha = alpha;
   const seedW = (label.charCodeAt(0) * 7 + label.length * 13) % 11;
   const bagW = (37 + (seedW % 5) * 2.7) * s, bagH = bagW * (1.26 + (seedW % 3) * 0.08);
   if (sandbagImgReady) {
@@ -2719,31 +2724,16 @@ function drawWeights() {
   if (S.phase !== "playing" && S.phase !== "title" && S.phase !== "countdown") return;
   if (S.phase === "countdown" && S.countdown <= 6) return; // set down on the deck
   const s = SCALE, hy = houseY();
-  for (const w of S.weights) {
-    if (w.gone) continue;
-    weightPos(w);
-    const taut = S.tryLiftT > 0 ? 1 : 0;
-    const sag = (1 - taut) * 30 * s + Math.sin(S.t * 1.2 + w.sway) * 3;
-    for (const [off, alpha] of [[0, 0.42 + taut * 0.3], [1.2, 0.13 + taut * 0.1]]) {
-      ctx.strokeStyle = `rgba(158,130,94,${alpha})`; ctx.lineWidth = 0.8 + taut * 0.55;
-      ctx.beginPath(); ctx.moveTo(S.x + w.ox * 0.30 * s + off, hy + 48 * s);
-      ctx.quadraticCurveTo((S.x + w.x) / 2 + off, (hy + w.y) / 2 + sag, w.x + off * 0.4, w.y - 31 * s);
-      ctx.stroke();
-    }
-    if (w.labelDrop) {
-      ctx.strokeStyle = "rgba(170,185,235,.45)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(w.x, w.y + 17 * s);
-      ctx.lineTo(w.x + (w._lx || 0), w.y + (21 + (w._ld == null ? w.labelDrop : w._ld)) * s); ctx.stroke();
-    }
-  }
-  // pill collision solver: pills avoid other pills AND bag/balloon/
-  // obstacle/neighbour bodies, stepping down rows and sideways
+  for (const w of S.weights) if (!w.gone) weightPos(w);
+  // pill solver first, so leader lines use this frame's pill position:
+  // pills avoid other pills AND every bag/balloon/obstacle body
   ctx.font = `800 ${Math.max(11, 11 * SCALE)}px ui-rounded, system-ui, sans-serif`;
   const placed = [];
   for (const f of S.falling) placed.push([f.x - 24, f.y - 24, 48, 62]);
   for (const g of S.golden) placed.push([g.x - 22, g.y - 22, 44, 76]);
   for (const o of S.obstacles) placed.push([o.x - 46, o.y - 40, 92, 96]);
   for (const nb of S.neighbours) placed.push([nb.x - 40, nb.y - 86, 80, 110]);
+  for (const w of S.weights) if (!w.gone) placed.push([w.x - 23, w.y - 26, 46, 52]); // bag bodies
   for (const w of S.weights) {
     if (w.gone || S.phase === "title") { w._ld = w.labelDrop; w._lx = 0; continue; }
     const tw = ctx.measureText(w.label).width + 10;
@@ -2766,6 +2756,22 @@ function drawWeights() {
     w._ld = best.drop; w._lx = best.dx;
     placed.push(best.rect);
   }
+  for (const w of S.weights) {
+    if (w.gone) continue;
+    const taut = S.tryLiftT > 0 ? 1 : 0;
+    const sag = (1 - taut) * 30 * s + Math.sin(S.t * 1.2 + w.sway) * 3;
+    for (const [off, alpha] of [[0, 0.42 + taut * 0.3], [1.2, 0.13 + taut * 0.1]]) {
+      ctx.strokeStyle = `rgba(158,130,94,${alpha})`; ctx.lineWidth = 0.8 + taut * 0.55;
+      ctx.beginPath(); ctx.moveTo(S.x + w.ox * 0.30 * s + off, hy + 48 * s);
+      ctx.quadraticCurveTo((S.x + w.x) / 2 + off, (hy + w.y) / 2 + sag, w.x + off * 0.4, w.y - 31 * s);
+      ctx.stroke();
+    }
+    if (w.labelDrop || w._lx) { // short vertical leader, never diagonal across a bag
+      const lx = w.x + (w._lx || 0), ly = w.y + (21 + (w._ld == null ? w.labelDrop : w._ld)) * s;
+      ctx.strokeStyle = "rgba(170,185,235,.45)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(lx, w.y + 19 * s); ctx.lineTo(lx, ly); ctx.stroke();
+    }
+  }
   const first = S.weights.find(w => !w.gone);
   for (const w of S.weights) {
     if (w.gone) continue;
@@ -2784,7 +2790,7 @@ function drawWeights() {
       ctx.fillStyle = "#ffd98a"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(hint, hx, hy2 + 1);
     }
-    drawWeightShape(w.x, w.y, w.label, 1, Math.sin(S.t * 1.2 + w.sway) * 0.08, w._ld == null ? w.labelDrop : w._ld, w._lx || 0);
+    drawWeightShape(w.x, w.y, w.label, 1, Math.sin(S.t * 1.2 + w.sway) * 0.03, w._ld == null ? w.labelDrop : w._ld, w._lx || 0);
   }
   for (const f of S.falling) drawWeightShape(f.x, f.y, f.label, clamp(f.life, 0, 1), f.rot);
 }
@@ -2838,6 +2844,12 @@ function drawGolden() {
     }
     for (const f of S.falling)
       if (Math.abs(g.x - f.x) < 64 && Math.abs(g.y + 42 - f.y) < 58) labelDy = -74;
+    // pill never sits on the house balloon cluster or another golden
+    const pillY = g.y + 13.5 * SCALE + 12;
+    if (Math.abs(g.x - S.x) < 155 * SCALE && pillY > houseY() - 215 * SCALE && pillY < houseY() + 30 * SCALE)
+      labelDy = -78;
+    for (const o2 of S.golden)
+      if (o2 !== g && Math.abs(g.x - o2.x) < 62 && Math.abs(pillY - o2.y) < 44) labelDy = -78;
     drawBalloon(g.x, g.y, 13.5 * SCALE, "#c47f12", g.label, 3, labelDx, labelDy);
     ctx.globalCompositeOperation = "lighter";
     for (let gi = 0; gi < 2; gi++) {
@@ -2985,11 +2997,11 @@ function drawObstacles(kind) {
     if (o.kind === "cloud") {
       // painted volumetric storm cloud; drifts in front of the house
       // with soft occlusion, lightning flashes inside it (never a bolt icon)
-      const cw = 168 * s, ch = cw * 0.408;
+      const cw = 152 * s, ch = cw * 0.408;
       ctx.save();
       ctx.translate(o.x, o.y);
       if (o.ph > 3.14) ctx.scale(-1, 1);
-      ctx.globalAlpha = 0.88;
+      ctx.globalAlpha = 0.80;
       if (cloudImgReady) {
         ctx.drawImage(featheredCloud || cloudImg, -cw / 2, -ch / 2, cw, ch);
       } else {
@@ -3008,9 +3020,9 @@ function drawObstacles(kind) {
         ctx.save();
         ctx.beginPath(); ctx.ellipse(0, 0, cw * 0.44, ch * 0.46, 0, 0, 6.29); ctx.clip();
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.34 * o.flash;
-        ctx.drawImage(glowSprite(214), -cw * 0.34, -ch * 0.52, cw * 0.68, ch * 1.04);
-        ctx.globalAlpha = 0.22 * o.flash;
+        ctx.globalAlpha = 0.62 * o.flash;
+        ctx.drawImage(glowSprite(262), -cw * 0.34, -ch * 0.52, cw * 0.68, ch * 1.04);
+        ctx.globalAlpha = 0.48 * o.flash;
         ctx.drawImage(glowSprite(222), -cw * 0.05, -ch * 0.34, cw * 0.42, ch * 0.72);
         ctx.globalCompositeOperation = "source-over";
         ctx.restore();
@@ -3155,11 +3167,68 @@ function drawSmoke() {
   }
   ctx.globalAlpha = 1;
 }
+/* Painted willow sprite for the no-asset fallback: curved drooping
+   trails in the shell colour, so fallback bursts are never spikes. */
+const fallbackBurstCache = new Map();
+function fallbackBurstSprite(hue) {
+  const key = Math.round(hue / 10) * 10;
+  if (fallbackBurstCache.has(key)) return fallbackBurstCache.get(key);
+  const c = makeSprite(360, (g) => {
+    let fs = 777001 + key * 131;
+    const fr = () => { fs = Math.imul(fs ^ fs >>> 15, 2246822519); fs ^= fs >>> 13; return ((fs >>> 0) / 4294967296); };
+    g.translate(180, 158); g.lineCap = "round";
+    for (let i = 0; i < 110; i++) {
+      const a = fr() * Math.PI * 2, len = 62 + Math.pow(fr(), 0.7) * 96;
+      const ex = Math.cos(a) * len, ey = Math.sin(a) * len * 0.92 + len * 0.34; // droop
+      const cx = Math.cos(a) * len * 0.62, cy = Math.sin(a) * len * 0.62;
+      const light = hue < 55 ? 46 + fr() * 14 : 38 + fr() * 12;
+      g.strokeStyle = `hsla(${hue + (fr() - 0.5) * 8},${hue < 55 ? 92 : 60}%,${light}%,${0.16 + fr() * 0.4})`;
+      g.lineWidth = 0.8 + fr() * 1.5;
+      g.beginPath(); g.moveTo(Math.cos(a) * 7, Math.sin(a) * 7);
+      g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+      g.fillStyle = `hsla(${hue},90%,${light + 16}%,${0.35 + fr() * 0.5})`;
+      g.beginPath(); g.arc(ex, ey, 0.9 + fr() * 1.3, 0, 6.29); g.fill();
+    }
+    const core = g.createRadialGradient(0, 0, 0, 0, 0, 34);
+    core.addColorStop(0, `hsla(${hue},95%,72%,.85)`);
+    core.addColorStop(1, `hsla(${hue},90%,55%,0)`);
+    g.fillStyle = core; g.beginPath(); g.arc(0, 0, 34, 0, 6.29); g.fill();
+  });
+  fallbackBurstCache.set(key, c);
+  return c;
+}
+/* Burst sprite quadrants with alpha derived from brightness, so the
+   painted colour replaces the sky instead of adding to it: gold reads
+   amber, wine red, plum violet, teal deep, never pastel mauve. */
+const burstVariants = new Map();
+function burstVariant(quad) {
+  const key = quad[0] + "," + quad[1];
+  if (burstVariants.has(key)) return burstVariants.get(key);
+  const qw = burstsImg.naturalWidth / 2, qh = burstsImg.naturalHeight / 2;
+  const c = document.createElement("canvas"); c.width = qw; c.height = qh;
+  const g = c.getContext("2d");
+  g.drawImage(burstsImg, quad[0] * qw, quad[1] * qh, qw, qh, 0, 0, qw, qh);
+  try {
+    const img = g.getImageData(0, 0, qw, qh), d = img.data;
+    const isGold = quad[0] === 0 && quad[1] === 0;
+    const boost = isGold ? 1 : 2.35, alphaMul = isGold ? 1.45 : 2.7;
+    for (let i = 0; i < d.length; i += 4) {
+      const m = Math.max(d[i], d[i + 1], d[i + 2]);
+      d[i] = Math.min(255, d[i] * boost);
+      d[i + 1] = Math.min(255, d[i + 1] * boost);
+      d[i + 2] = Math.min(255, d[i + 2] * boost);
+      d[i + 3] = Math.min(255, m * alphaMul);
+    }
+    g.putImageData(img, 0, 0);
+  } catch (e) { /* tainted canvas (file://): keep the opaque quadrant */ }
+  burstVariants.set(key, c);
+  return c;
+}
 function drawFireworks() {
   ctx.globalCompositeOperation = "lighter";
   ctx.drawImage(trailCanvas, 0, 0, W, H); // persistence trails
   // pre-rendered burst sprites: ribbon body, soft glow, droop
-  if (burstsImg.ready) {
+  if (true) {
     const qw = burstsImg.naturalWidth / 2, qh = burstsImg.naturalHeight / 2;
     for (const b of S.burstSprites) {
       const t = b.age / b.maxAge;
@@ -3174,8 +3243,13 @@ function drawFireworks() {
       ctx.scale(b.flip, 1 + 0.16 * late); // willow stretch as it falls
       ctx.globalAlpha = b.alpha * fadeIn * fadeOut;
       const dw = R * 2.22, dh = R * 2.22;
-      ctx.drawImage(burstsImg, b.quad[0] * qw, b.quad[1] * qh, qw, qh,
-                    -dw / 2, -dh / 2, dw, dh);
+      ctx.globalCompositeOperation = "source-over"; // true colour, not additive mauve
+      if (burstsImg.ready)
+        ctx.drawImage(burstVariant(b.quad), -dw / 2, -dh / 2, dw, dh);
+      else // drooping painted willow, same geometry, shell colour
+        ctx.drawImage(fallbackBurstSprite(b.hue == null ? 40 : b.hue),
+                      -dw / 2, -dh / 2, dw, dh);
+      ctx.globalCompositeOperation = "lighter";
       ctx.restore();
     }
   }
@@ -3186,12 +3260,12 @@ function drawFireworks() {
     const gx = clamp(r.x, d.x - d.w / 2, d.x + d.w / 2);
     const gy = clamp(r.y, d.y - d.h * 0.62, d.y + d.h * 0.56);
     const guard = clamp(Math.hypot(r.x - gx, r.y - gy) / 46, 0.06, 1);
-    const hr = 11 * SCALE * (0.6 + 0.4 * r.scale);
-    ctx.globalAlpha = 0.42 * flick * r.alphaScale * guard;
+    const hr = 14 * SCALE * (0.6 + 0.4 * r.scale);
+    ctx.globalAlpha = 0.55 * flick * r.alphaScale * guard;
     ctx.drawImage(glowSprite(38), r.x - hr, r.y - hr, hr * 2, hr * 2);
     ctx.globalAlpha = 0.95 * r.alphaScale * guard;
     ctx.fillStyle = "#ffe9b0";
-    ctx.beginPath(); ctx.arc(r.x, r.y, 2.2 * SCALE, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(r.x, r.y, 2.8 * SCALE, 0, 6.29); ctx.fill();
     ctx.fillStyle = "#d9820a";
     ctx.beginPath(); ctx.arc(r.x, r.y, 1.2 * SCALE, 0, 6.29); ctx.fill();
   }
@@ -3418,21 +3492,43 @@ muteBtn.addEventListener("click", () => {
   muteBtn.querySelector(".waves").style.opacity = S.muted ? "0.15" : "1"; muteBtn.setAttribute("aria-pressed", String(S.muted));
   muteBtn.setAttribute("aria-label", S.muted ? "Sound off" : "Sound on");
 });
+const SHARE_URL = "https://ganeshks.com/games/lighter/";
+function showShareFallback() {
+  const box = document.getElementById("shareFallback");
+  box.classList.add("show");
+  const input = document.getElementById("shareLink");
+  input.value = SHARE_URL;
+  const note = document.getElementById("shareNote");
+  note.textContent = "Send them this link — they open: \u201cThey saved you a spot.\u201d";
+  note.style.display = "block";
+}
+document.getElementById("copyLinkBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("copyLinkBtn");
+  const input = document.getElementById("shareLink");
+  try {
+    await navigator.clipboard.writeText(SHARE_URL);
+    btn.textContent = "Copied \u2713";
+  } catch (e) {
+    input.focus(); input.select();
+    btn.textContent = "Selected — copy it";
+  }
+  setTimeout(() => { btn.textContent = "Copy link"; }, 2600);
+});
 document.getElementById("shareBtn").addEventListener("click", async () => {
   const note = document.getElementById("shareNote");
   const showNote = text => { note.textContent = text; note.style.display = text ? "block" : "none"; };
-  const url = "https://ganeshks.com/games/lighter/";
   const text = "They saved you a spot. Some people make the year lighter just by being in it. Thank you for being one of them. May you travel light and carry what matters. " + personalLine();
   try {
-    if (navigator.share) { await navigator.share({ title: "Happy New Year 2027", text, url }); showNote("Sent with love."); }
+    if (navigator.share) { await navigator.share({ title: "Happy New Year 2027", text, url: SHARE_URL }); showNote("Sent with love."); }
     else throw new Error("no share sheet");
   } catch (err) {
     if (err && err.name === "AbortError") { showNote(""); return; }
     try {
-      await navigator.clipboard.writeText(text + " " + url);
+      await navigator.clipboard.writeText(text + " " + SHARE_URL);
       showNote("Copied. Paste it to someone who saved you a spot.");
+      showShareFallback();
     } catch (e2) {
-      showNote("Copy the link from your address bar to send it.");
+      showShareFallback();
     }
   }
 });
@@ -3503,7 +3599,7 @@ function shotSetup() {
     S.golden[0].x = W * 0.15; S.golden[0].y = houseY() - 96; S.golden[0].vx = 0; S.golden[0].first = false;
     const g = S.golden[S.golden.length - 1];
     g.label = "family"; g.first = false; g.x = W * 0.82; g.y = houseY() - 148; g.vx = 0;
-    burstClear(0.50, 0.80, "peony", 282, 0.50);
+    burstClear(0.50, 0.80, "peony", 278, 0.50);
     for (let i = 0; i < 14; i++) update(1 / 60);
     S.floaters = [];
   } else if (SHOT === "countdown9") {
@@ -3523,7 +3619,7 @@ function shotSetup() {
     S.x = destGeom().dockX - 20 * SCALE;
   } else if (SHOT === "countdown5") {
     countdownState(5, 0.78, ["worry"], 14, 0.42);
-    burstClear(0.16, 0.68, "peony", 322, 0.50);
+    burstClear(0.16, 0.68, "peony", 345, 0.50);
     for (let i = 0; i < 30; i++) update(1 / 60);
     S.countdown = 5; S.countdownTimer = 0; S.dockT = 0.78;
     houseBaseY = destGeom().dockY + 14 * SCALE; S.heroScale = 0.42;
@@ -3568,11 +3664,13 @@ function shotSetup() {
     S.storyShown.add("gate0"); S.storyShown.add("gate1"); S.storyShown.add("seen");
     spawnObstacle();
     const o = S.obstacles[S.obstacles.length - 1];
-    o.kind = "cloud"; o.x = W * 0.25; o.y = H * 0.43; o.vy = 0; o.vx = 0;
+    o.kind = "cloud"; o.x = W * 0.20; o.y = H * 0.43; o.vy = 0; o.vx = 0;
     o.flash = 0.85;
     burstClear(0.86, 0.40, "willow", 38, 0.40);
     for (let i = 0; i < 16; i++) update(1 / 30);
-    o.flash = 0.85; o.x = W * 0.25; o.y = H * 0.43;
+    o.flash = 0.85; o.x = W * 0.20; o.y = H * 0.43;
+    S.storyShown.delete("lights"); S.storyUntil = 0;
+    showStory("lights", "The lights are on for you."); clearTimeout(S.storyTimer);
   } else if (SHOT === "bottom") {
     // bottom tier: skyline, moon, weights, matte gold balloon
     S.progress = 0.10; S.hintDone = true;
@@ -3602,6 +3700,13 @@ function shotSetup() {
     S.kept = ["courage", "small wins"]; S.released = 0; S.firstDrop = null;
     S.progress = 1; beginCountdown(); S.countdown = 3; S.joined = false; S.dockT = 1;
     S.x = destGeom().dockX; houseBaseY = destGeom().dockY; S.heroScale = destGeom().dockScale;
+  } else if (SHOT === "share") {
+    S.kept.push("family"); S.releasedLabels = ["comparing", "fear"]; S.released = 7;
+    S.firstDrop = "comparing";
+    for (const w of S.weights) w.gone = w.label !== "worry";
+    finishGame();
+    for (let i = 0; i < 150; i++) update(1 / 60);
+    showShareFallback();
   } else if (SHOT === "burst") {
     S.progress = 0.2; S.hintDone = true;
     S.sparks = []; S.smoke = []; S.flashes = []; S.rockets = []; S.glitter = [];
@@ -3620,7 +3725,7 @@ window.__lighter = {
   resume() { S.frozen = false; },
   burst(type, hue, x, y, scale) {
     explodeShell(x == null ? W / 2 : x, y == null ? H * 0.28 : y,
-      type || "peony", hue == null ? 348 : hue, scale == null ? 1 : scale, 1);
+      type || "peony", hue == null ? 345 : hue, scale == null ? 1 : scale, 1);
     draw();
   },
   launch: launchFirework,
