@@ -18,7 +18,6 @@
 <link rel="preload" as="image" href="destination.webp">
 <link rel="preload" as="image" href="bursts.webp">
 <link rel="preload" as="image" href="balloon.webp">
-<link rel="preload" as="image" href="moon.webp">
 <link rel="preload" as="image" href="skyline.webp">
 <meta property="og:description" content="Your house is too heavy to lift. A tiny Happy New Year 2027 game to send to someone who saved you a spot.">
 <meta name="theme-color" content="#101a3a">
@@ -66,13 +65,13 @@
              color: #3a2403; background: linear-gradient(180deg, #ffe3a1, #f5b93f);
              box-shadow: 0 10px 30px rgba(245,185,63,.45), inset 0 1px 0 #fff8e0; }
   .big-btn:active { transform: translateY(2px) scale(.98); }
-  #endScreen { justify-content: flex-end; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+  #endScreen { justify-content: flex-end; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
    #endCard { position: relative; height: fit-content; display: flex; flex-direction: column;
              background:
                radial-gradient(ellipse 230px 96px at 50% 31%, rgba(245,185,63,.17), rgba(245,185,63,0) 72%),
                linear-gradient(180deg, rgba(28,38,88,.66), rgba(16,24,60,.66));
              border: 1px solid rgba(255,220,150,.4); border-radius: 28px;
-             padding: 13px 22px 11px; max-width: 420px; width: 100%; backdrop-filter: blur(8px);
+             padding: 11px 18px 10px; max-width: 356px; width: 100%; backdrop-filter: blur(8px);
              box-shadow: 0 24px 60px rgba(0,0,0,.45); animation: rise .7s cubic-bezier(.2,1.4,.4,1) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(26px) scale(.96); } to { opacity: 1; transform: none; } }
   #endCard::before { content: ""; position: absolute; top: 0; left: 14%; right: 14%; height: 1px;
@@ -89,17 +88,17 @@
                        to { transform: scale(1.22); filter: brightness(1.12); } }
   #endCard > *:not(#endSparkles) { position: relative; }
   @media (prefers-reduced-motion: reduce) { #endCard, #endSparkles i { animation: none; } }
-  #endCard .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .34em; color: #ffd98a; text-transform: uppercase; }
-  #endCard h2 { margin-top: 4px; font-size: clamp(24px, 6.6vw, 33px); white-space: nowrap; line-height: 1.04; font-weight: 900;
+  #endCard .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .34em; color: #ffd98a; text-transform: uppercase; }
+  #endCard h2 { margin-top: 2px; font-size: clamp(21px, 5.8vw, 27px); white-space: nowrap; line-height: 1.04; font-weight: 900;
                 text-shadow: 0 3px 24px rgba(255,180,80,.4); }
   #endCard h2 .year { color: #ffd98a; }
-  #recipientLine { margin-top: 8px; font-size: 14px; line-height: 1.38; font-weight: 700; color: #fff3d6; }
-  #personalLine { margin-top: 8px; font-size: 13.5px; line-height: 1.38; font-weight: 600; color: #ffe9bd; }
+  #recipientLine { margin-top: 5px; font-size: 13px; line-height: 1.32; font-weight: 700; color: #fff3d6; }
+  #personalLine { margin-top: 5px; font-size: 12.5px; line-height: 1.32; font-weight: 600; color: #ffe9bd; }
   #signoff { margin-top: 5px; font-family: Georgia, "Times New Roman", serif; font-style: italic;
              font-size: 13.5px; color: rgba(255,233,189,.85); text-align: right; }
-  #endCard .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 13px; }
-  #endCard .big-btn { margin-top: 0; padding: 12px 19px; font-size: 14.5px; line-height: 1.25; min-height: 44px; max-width: 250px; }
-  .ghost-btn { border: 1px solid rgba(255,220,150,.55); cursor: pointer; border-radius: 999px; padding: 12px 23px; min-height: 44px;
+  #endCard .row { display: flex; gap: 8px; justify-content: center; flex-wrap: nowrap; margin-top: 10px; }
+  #endCard .big-btn { margin-top: 0; padding: 10px 14px; font-size: 13.5px; line-height: 1.22; min-height: 44px; max-width: 205px; }
+  .ghost-btn { border: 1px solid rgba(255,220,150,.55); cursor: pointer; border-radius: 999px; padding: 10px 16px; white-space: nowrap; min-height: 44px;
                font: inherit; font-size: 16px; font-weight: 800; color: #fff7e8; background: rgba(255,247,232,.08); }
   .ghost-btn:active { transform: translateY(2px) scale(.98); }
   #shareNote { display: none; margin-top: 8px; min-height: 0; font-size: 14px; font-weight: 700; color: #ffd98a; }
@@ -157,8 +156,7 @@
     <div id="endSparkles" aria-hidden="true"></div>
     <p class="eyebrow">Lighter</p>
     <h2>Happy New Year <span class="year">2027</span></h2>
-    <p id="recipientLine">Some people make the year lighter just by being in it.<br>Thank you for being one of them.</p>
-    <p id="signature">May you travel light and carry what matters.</p>
+    <p id="recipientLine">Some people make the year lighter just by being in it. Thank you for being one of them.</p>
     <p id="personalLine">I brought it all with me. They made room anyway.</p>
     <div class="row">
       <button class="big-btn" id="shareBtn" type="button">Send to someone who saved you a spot</button>
@@ -174,14 +172,14 @@
 
 <div id="storyLine" aria-hidden="true"><p id="storyText"></p></div>
 
-<div id="build">l20261231-8</div>
+<div id="build">l20261231-9</div>
 
 <script>
 "use strict";
 /* Happy New Year 2027 (Lighter). One file, plain canvas.
    Let go of weights, keep golden balloons, rise into 2027. */
 
-const BUILD = "l20261231-8";
+const BUILD = "l20261231-9";
 const params = new URLSearchParams(location.search);
 const AUTO = params.has("auto");
 const SPEED = Math.max(1, Math.min(20, Number(params.get("fast")) || 1));
@@ -200,7 +198,7 @@ const SHELLS = {
   crackle:  { count: 40, speed: 214, life: [1.5, 2.3], gravity: 168, drag: 1.02, size: 2.1, trail: 0.13, flicker: 0.25, crackle: 1 },
 };
 const SHELL_TYPES = ["peony", "peony", "willow", "brocade", "crackle", "brocade"];
-const MAX_SPARKS = 460, MAX_GLITTER = 300, MAX_SMOKE = 22, MAX_ROCKETS = 8;
+const MAX_SPARKS = 460, MAX_GLITTER = 340, MAX_SMOKE = 22, MAX_ROCKETS = 8;
 const AMBIENT_EVERY_S = [4.5, 7.5];   // distant fireworks while playing
 const TITLE_EVERY_S = [3.0, 5.5];
 
@@ -264,7 +262,7 @@ const S = {
   storyShown: new Set(), storyUntil: 0, storyTimer: null, burstLight: null,
   firstDrop: null, pairsSpawned: 0, gateTime: 0, gateLineAt: -99,
   neighbours: [], litWindow: null, celebrateT: 0, doorGlow: 0,
-  tryLiftT: 0, joined: false, beats: 0, lanternT: 0, slowT: 0, tiltImpulse: 0, heroScale: 0.66, dockT: 0, sceneLift: 0,
+  tryLiftT: 0, joined: false, beats: 0, lanternT: 0, slowT: 0, tiltImpulse: 0, heroScale: 0.58, dockT: 0, sceneLift: 0,
 };
 S.x = W / 2;
 
@@ -499,33 +497,32 @@ let houseBaseY = null;
    of the chair (base on the deck floor, overlapping the deck edge),
    people left, chair centre, house right: inside the gathering. */
 function destGeom() {
-  /* Round 16: the facade EXITS the frame. The painting grows far ->
-     climax and its brick facade is extended in code (mirrored facade
-     band, drawSceneExtension) past the bottom edge at climax; on
-     approach the extension descends into the skyline and a foreground
-     rooftop strip occludes the base. No slab bottom in open sky at
-     any distance. The scene also lifts once play starts so the empty
-     chair + hat sit above the hero balloon cluster on approach. */
+  /* Round 17: NEW full-facade painting (680x1020). Rooftop deck in
+     the top third, brick facade edge-to-edge below it, street level
+     at the painting's bottom. The rect is sized/placed so the base
+     exits the frame bottom on approach and the street itself meets
+     the frame bottom at climax/end/desktop: grounded at every
+     distance, no mirror extension, no foreground shelf. */
   const prog = S.phase === "title" ? 0
     : (S.phase === "countdown" || S.phase === "ended") ? 1 : S.progress;
   const grow = Math.pow(prog, 0.75);
-  const wFar = Math.min(272 * SCALE, W * 0.72);
-  const wNear = Math.min(452 * SCALE, W * 1.16, H * 0.62);
+  const wFar = Math.min(W * 1.09, H * 0.60);
+  const wNear = Math.min(W * 1.28, H * 0.665);
   const w = lerp(wFar, wNear, grow);
-  const h = w * 1.25;
-  const top = lerp(H * 0.21, H * 0.13, grow)
-    - 68 * SCALE * S.sceneLift * (1 - grow * 0.55)
-    + Math.sin(S.t * 0.8) * 1.2;
-  const x = lerp(W * 0.44, W / 2 - 26 * SCALE, grow), y = top + h / 2;
+  const h = w * 1.5;
+  const topFar = H + 14 - hFarH(wFar), topNear = H + 8 - hFarH(wNear);
+  function hFarH(ww) { return ww * 1.5; }
+  const top = lerp(topFar, topNear, grow) + Math.sin(S.t * 0.8) * 1.2;
+  const x = W / 2, y = top + h / 2;
   const left = x - w / 2;
-  const extBottom = Math.min(H + 26, top + h + lerp(95, 245, grow) * SCALE);
-  /* Painting coordinates (both states): table group left (heads ~0.42
-     of height), saved chair at 0.535 of width, seat 0.565, deck
-     boards foreground 0.615, cottage dock centre 0.72 on the deck. */
-  const chairX = left + w * 0.535, chairY = top + h * 0.47,
-        seatY = top + h * 0.565, deckY = top + h * 0.615;
-  const dockScale = 0.72; // fallback hero at true human scale vs figures
-  const dockX = left + w * 0.72;
+  const extBottom = top + h;
+  /* Painting coordinates (both states): heads ~0.245 of height,
+     table ~0.29, saved chair centre 0.55 of width, seat 0.318,
+     deck front edge 0.335, cottage dock centre 0.76 on the deck. */
+  const chairX = left + w * 0.55, chairY = top + h * 0.26,
+        seatY = top + h * 0.318, deckY = top + h * 0.335;
+  const dockScale = 0.55; // fallback hero at painting cottage scale
+  const dockX = left + w * 0.76;
   const dockY = deckY - 54 * SCALE * dockScale;
   return { prog, grow, w, h, x, y, left, top, extBottom, chairX, chairY, seatY, deckY, dockX, dockY, dockScale };
 }
@@ -537,7 +534,7 @@ function houseTargetY() {
     const lane = clamp(S.dockT / 0.58, 0, 1);
     return destGeom().dockY + 132 * SCALE * (1 - lane * lane * (3 - 2 * lane));
   }
-  const frac = S.phase === "title" ? 0.615 : lerp(0.69, 0.57, S.progress);
+  const frac = S.phase === "title" ? 0.645 : lerp(0.685, 0.605, S.progress);
   return Math.max(H * frac, 224 * SCALE); // balloons clear the top
 }
 function houseY() {
@@ -549,9 +546,9 @@ function easeHouseBase(dt) {
   if (houseBaseY == null) houseBaseY = target;
   const rate = S.phase === "ended" ? 3.2 : S.phase === "countdown" ? 2.0 : 1.8;
   houseBaseY += (target - houseBaseY) * Math.min(1, dt * rate);
-  const targetScale = S.phase === "title" ? 0.66
+  const targetScale = S.phase === "title" ? 0.58
     : S.phase === "ended" ? destGeom().dockScale
-    : S.phase === "countdown" ? lerp(0.72, destGeom().dockScale, clamp(S.dockT / 0.7, 0, 1)) : 0.80;
+    : S.phase === "countdown" ? lerp(0.68, destGeom().dockScale, clamp(S.dockT / 0.7, 0, 1)) : 0.76;
   S.heroScale += (targetScale - S.heroScale) * Math.min(1, dt * (S.phase === "countdown" ? 2.3 : 2.4));
 }
 function windAt() {
@@ -801,23 +798,24 @@ function protectedRects() {
   const d = destGeom();
   // gathering + chair + cottage, and the climax balloon cluster:
   // bursts may use the sky left of the balloons and the facade below
-  zones.push([d.left + d.w * 0.04, d.top + d.h * 0.34, d.w * 0.92, d.h * 0.32]);
-  if (d.prog > 0.7) zones.push([d.left + d.w * 0.40, d.top - 4, d.w * 0.60, d.h * 0.24]);
+  zones.push([d.left + d.w * 0.06, d.top + d.h * 0.215, d.w * 0.58, d.h * 0.125]); // heads/table/chair
+  if (d.prog > 0.7) zones.push([d.left + d.w * 0.64, d.top + d.h * 0.05, d.w * 0.36, d.h * 0.15]); // cottage balloons
   if (S.t < S.storyUntil) zones.push([W / 2 - 185, 54, 370, 178]);          // story line
   if (S.phase === "title") zones.push([W / 2 - 205, 34, 410, H * 0.30]);     // title
   if (S.phase === "countdown") {
     const num = countdownGeom();
-    zones.push([num.x - 42, num.y - 44, 84, 96]);                           // numeral + TO 2027
-    zones.push([W / 2 - 150, 14, 300, 44]);                                 // spot line
-    zones.push([W / 2 - 170, H - 88, 340, 44]);                             // tap pill
+    zones.push([num.x - 34, num.y - 40, 68, 92]);                           // numeral + TO 2027
+    zones.push([W / 2 - 132, 22, 264, 38]);                                 // spot line
+    zones.push([W / 2 - 170, H - 98, 340, 52]);                             // tap pill
   }
-  if (S.phase === "ended") zones.push([14, H - 380, W - 28, 380]);          // end card
+  if (S.phase === "ended") zones.push([14, H - 310, W - 28, 310]);          // end card
   if (S.phase === "countdown" || S.phase === "ended") {
     const cg = climaxGeom();
-    zones.push([cg.bagX - 84, cg.deckY - 84, 190, 110]);                    // deck bags + label
+    zones.push([24, cg.deckY - 52, W - 48, 96]);                    // deck bags + label
   }
   const hy = houseY();
-  zones.push([S.x - 128 * SCALE, hy - 232 * SCALE, 256 * SCALE, 292 * SCALE]); // house+balloons
+  if (S.phase === "title" || S.phase === "playing")
+    zones.push([S.x - 128 * SCALE, hy - 232 * SCALE, 256 * SCALE, 292 * SCALE]); // house+balloons
   for (const w of S.weights) if (!w.gone && S.phase !== "ended") { weightPos(w);
     zones.push([w.x - 54, w.y - 36, 108, 118]); }                            // bag + pill
   for (const g of S.golden) zones.push([g.x - 60, g.y - 44, 120, 112]);      // gold balloon + pill
@@ -835,7 +833,7 @@ function clearBurstCentre(x, y, scale) {
   const zones = protectedRects();
   const moon = moonPos();
   for (let attempt = 0; attempt < 12; attempt++, sc *= 0.82) {
-    const R = 195 * SCALE * sc + 12;
+    const R = 128 * SCALE * sc + 8; // true visual radius; sparks also dim inside zones
     const clear = (cx, cy) => {
       if (cx < R * 0.52 || cx > W - R * 0.52 || cy < R * 0.42 || cy > H - R * 0.8) return false; // bursts may kiss the frame edge
       if (Math.hypot(cx - moon.x, cy - moon.y) < moon.r + R * 0.75) return false;
@@ -847,7 +845,7 @@ function clearBurstCentre(x, y, scale) {
     };
     if (clear(x, y)) return [x, y, sc];
     let best = null, bestScore = -1e9;
-    const cyMax = (S.phase === "countdown" || S.phase === "ended") ? H * 0.36 : H - 36;
+    const cyMax = (S.phase === "countdown" || S.phase === "ended") ? H * 0.30 : H - 36;
     for (let cy = 56; cy < cyMax; cy += 13) {
       for (let cx = 34; cx < W - 30; cx += 15) {
         if (!clear(cx, cy)) continue;
@@ -863,20 +861,20 @@ function countdownGeom() {
   const d = destGeom();
   // numeral in the open sky left of the balloon cluster, inside the
   // same composed scene; TO 2027 under it, above the string lights
-  return { x: Math.max(64 * SCALE, d.left - 66 * SCALE), y: d.top + 128 * SCALE };
+  return { x: clamp(W / 2 - 132 * SCALE, 58 * SCALE, W - 58 * SCALE), y: 112 * SCALE };
 }
 function launchFirework(x, y) {
   const { type, hue } = pickShell();
   const finalePhase = S.phase === "ended" || S.phase === "countdown";
   if (x == null) x = (finalePhase
-    ? (W < 560 ? 0.14 + rand() * 0.04
+    ? (W < 560 ? 0.36 + rand() * 0.42
        : rand() < 0.5 ? 0.10 + rand() * 0.08 : 0.82 + rand() * 0.08)
     : W < 560
     ? (rand() < 0.5 ? 0.05 + rand() * 0.15 : 0.80 + rand() * 0.15)
     : 0.08 + rand() * 0.84) * W;
-  if (y == null) y = (finalePhase ? 0.085 + rand() * 0.035
+  if (y == null) y = (finalePhase ? 0.10 + rand() * 0.055
     : 0.30 + rand() * 0.34) * H;
-  const shellScale = finalePhase ? 0.48 : 0.72;
+  const shellScale = finalePhase ? 0.80 : 0.72;
   const spot = clearBurstCentre(x, y, shellScale);
   if (!spot) return;
   launchRocket(spot[0], spot[1], type, hue, spot[2], 1);
@@ -1403,7 +1401,7 @@ function update(dt) {
     if (S.countdownTimer >= COUNTDOWN_STEP_MS) {
       S.countdownTimer = 0; S.countdown--;
       launchFirework();
-      if (S.countdown % 3 === 0) launchAmbient();
+      if (S.countdown % 2 === 0) launchAmbient();
       if (S.countdown <= 0) finishGame();
     }
   }
@@ -1490,14 +1488,9 @@ function drawSky() {
   ctx.globalAlpha = 0.1 * (1 - Math.max(climaxT(), S.phase === "countdown" || S.phase === "ended" ? 1 : 0));
   ctx.drawImage(glowSprite(222), mx - mr * 1.28, my - mr * 1.28, mr * 2.56, mr * 2.56);
   ctx.globalCompositeOperation = "source-over";
-  const moonAlpha = 0.82 * (1 - Math.max(climaxT(), S.phase === "countdown" || S.phase === "ended" ? 1 : clamp((S.progress - 0.55) / 0.3, 0, 1))); // scene carries its own sky; no grey disc at climax/fallback
-  if (moonImg.ready) {
-    ctx.globalAlpha = moonAlpha;
-    ctx.drawImage(paintedMoon(), mx - mr, my - mr, mr * 2, mr * 2);
-  } else {
-    ctx.globalAlpha = moonAlpha;
-    ctx.drawImage(moonSprite, mx - mr, my - mr, mr * 2, mr * 2);
-  }
+  const moonAlpha = 0.72 * (1 - Math.max(climaxT(), S.phase === "countdown" || S.phase === "ended" ? 1 : clamp((S.progress - 0.55) / 0.3, 0, 1))); // scene carries its own sky; no grey disc at climax/fallback
+  ctx.globalAlpha = moonAlpha;
+  ctx.drawImage(paintedMoon(), mx - mr, my - mr, mr * 2, mr * 2);
   ctx.globalAlpha = 1;
 }
 /* Skyline layers are pre-rendered once per resize into painterly
@@ -1891,24 +1884,17 @@ function featherScene(img) {
   c.width = img.naturalWidth; c.height = img.naturalHeight;
   const g = c.getContext("2d");
   g.drawImage(img, 0, 0);
-  g.globalCompositeOperation = "source-atop"; // night grade into the sky palette
-  g.fillStyle = "rgba(18,26,78,.27)"; g.fillRect(0, 0, c.width, c.height);
-  const skyGrade = g.createLinearGradient(0, 0, 0, c.height * 0.42);
-  skyGrade.addColorStop(0, "rgba(13,20,58,.46)"); // painting sky -> game sky
+  g.globalCompositeOperation = "source-atop"; // gentle night grade
+  g.fillStyle = "rgba(18,26,78,.13)"; g.fillRect(0, 0, c.width, c.height);
+  const skyGrade = g.createLinearGradient(0, 0, 0, c.height * 0.30);
+  skyGrade.addColorStop(0, "rgba(13,20,58,.34)"); // painting sky -> game sky
   skyGrade.addColorStop(1, "rgba(13,20,58,0)");
-  g.fillStyle = skyGrade; g.fillRect(0, 0, c.width, c.height * 0.42);
-  const grade = g.createLinearGradient(0, c.height * 0.55, 0, c.height);
-  grade.addColorStop(0, "rgba(16,24,72,0)"); grade.addColorStop(1, "rgba(16,24,72,.38)");
-  g.fillStyle = grade; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = skyGrade; g.fillRect(0, 0, c.width, c.height * 0.30);
   g.globalCompositeOperation = "destination-in";
   const v = g.createLinearGradient(0, 0, 0, c.height);
-  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(0.19, "rgba(0,0,0,1)");
-  v.addColorStop(1, "rgba(0,0,0,1)"); // bottom stays solid: facade continues
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(0.09, "rgba(0,0,0,1)");
+  v.addColorStop(1, "rgba(0,0,0,1)"); // facade/street stay solid to the edges
   g.fillStyle = v; g.fillRect(0, 0, c.width, c.height);
-  const hz = g.createLinearGradient(0, 0, c.width, 0);
-  hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.17, "rgba(0,0,0,1)");
-  hz.addColorStop(0.83, "rgba(0,0,0,1)"); hz.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = hz; g.fillRect(0, 0, c.width, c.height);
   return c;
 }
 const destImg = new Image();
@@ -1926,7 +1912,7 @@ setTimeout(() => { climaxImg.src = "climax.webp"; }, 700);
 function climaxGeom() {
   const d = destGeom();
   return { x: d.left, y: d.top, w: d.w, h: d.h, deckY: d.deckY,
-           bagX: d.left + d.w * 0.735 };
+           bagX: W / 2 };
 }
 /* 0 = approach state, 1 = climax state. Dissolve over dockT
    0.35-0.65 with an opacity floor: the guest is never a ghost, the
@@ -1951,26 +1937,36 @@ function loadAsset(src) {
 }
 const burstsImg = loadAsset("bursts.webp");
 const balloonImg = loadAsset("balloon.webp");
-const moonImg = loadAsset("moon.webp");
 const skylineImg = loadAsset("skyline.webp");
 let paintedMoonCache = null;
-function paintedMoon() { // photographic disc graded into the painted sky
+function paintedMoon() { // fully painted moon: warm brush disc, soft blotches, no photo craters
   if (paintedMoonCache) return paintedMoonCache;
   const c = document.createElement("canvas"); c.width = c.height = 256;
   const g = c.getContext("2d");
-  g.filter = "saturate(.78) brightness(1.0) contrast(.86)";
-  g.drawImage(moonImg, 0, 0, 256, 256);
-  g.filter = "none";
-  g.globalCompositeOperation = "source-atop";
-  g.fillStyle = "rgba(52,66,140,.18)"; g.fillRect(0, 0, 256, 256); // blue night wash
-  const warm = g.createRadialGradient(96, 92, 8, 128, 128, 150);
-  warm.addColorStop(0, "rgba(255,214,140,.20)"); warm.addColorStop(1, "rgba(255,214,140,0)");
-  g.fillStyle = warm; g.fillRect(0, 0, 256, 256);
-  g.globalCompositeOperation = "destination-in"; // soft painted edge
-  const edge = g.createRadialGradient(128, 128, 96, 128, 128, 128);
-  edge.addColorStop(0, "rgba(0,0,0,1)"); edge.addColorStop(0.88, "rgba(0,0,0,.96)");
-  edge.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = edge; g.fillRect(0, 0, 256, 256);
+  let ms = 424242;
+  const mr = () => { ms = Math.imul(ms ^ ms >>> 15, 2246822519); ms ^= ms >>> 13; return ((ms >>> 0) / 4294967296); };
+  const body = g.createRadialGradient(96, 92, 10, 128, 128, 118);
+  body.addColorStop(0, "rgba(247,234,208,.96)"); body.addColorStop(0.58, "rgba(236,217,180,.94)");
+  body.addColorStop(0.80, "rgba(222,200,158,.78)"); body.addColorStop(0.93, "rgba(214,192,150,.34)");
+  body.addColorStop(1, "rgba(214,192,150,0)");
+  g.fillStyle = body;
+  g.beginPath(); g.arc(128, 128, 118, 0, 6.29); g.fill();
+  g.save();
+  g.beginPath(); g.arc(128, 128, 100, 0, 6.29); g.clip();
+  for (let i = 0; i < 90; i++) { // painterly tonal blotches, low contrast
+    const bx = 40 + mr() * 176, by = 40 + mr() * 176, br = 9 + mr() * 34;
+    if (Math.hypot(bx - 128, by - 128) > 96) continue;
+    const grad = g.createRadialGradient(bx, by, 1, bx, by, br);
+    const tone = mr() < 0.55 ? "190,168,128" : "252,242,216";
+    grad.addColorStop(0, `rgba(${tone},${0.05 + mr() * 0.09})`);
+    grad.addColorStop(1, `rgba(${tone},0)`);
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(bx, by, br, 0, 6.29); g.fill();
+  }
+  const shade = g.createLinearGradient(52, 0, 230, 0); // night wrap on the right limb
+  shade.addColorStop(0, "rgba(52,66,140,0)"); shade.addColorStop(1, "rgba(52,66,140,.30)");
+  g.fillStyle = shade; g.fillRect(0, 0, 256, 256);
+  g.restore();
   paintedMoonCache = c;
   return c;
 }
@@ -2339,201 +2335,169 @@ function claimT() {
 function drawFallbackGuest(d, claim) {
   if (claim <= 0.02) return;
   const u = d.w / 100, chairX = d.chairX, seatY = d.seatY;
-  const headY = d.top + d.h * 0.445;
+  const headY = d.top + d.h * 0.252;
   ctx.save(); ctx.globalAlpha = claim;
-  ctx.fillStyle = "#8a3a26"; // red coat, hem on the seat
+  ctx.fillStyle = "#7e3423"; // red coat silhouette, hem on the seat
   ctx.beginPath();
-  ctx.moveTo(chairX - 5.4 * u, seatY + 1.2 * u);
-  ctx.quadraticCurveTo(chairX - 6.2 * u, headY + 5 * u, chairX - 1 * u, headY + 3.6 * u);
-  ctx.quadraticCurveTo(chairX + 5.2 * u, headY + 4.6 * u, chairX + 5.6 * u, seatY + 1.2 * u);
+  ctx.moveTo(chairX - 5.2 * u, seatY + 1.0 * u);
+  ctx.quadraticCurveTo(chairX - 6.0 * u, headY + 4.6 * u, chairX - 1 * u, headY + 3.4 * u);
+  ctx.quadraticCurveTo(chairX + 5.0 * u, headY + 4.2 * u, chairX + 5.4 * u, seatY + 1.0 * u);
   ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "#8a3a26"; ctx.lineWidth = 2.3 * u; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(chairX - 3.6 * u, headY + 8 * u);
-  ctx.quadraticCurveTo(chairX - 8 * u, headY + 10.5 * u, chairX - 10.5 * u, seatY - 3.4 * u); ctx.stroke();
-  ctx.fillStyle = "#c99b78";
-  ctx.beginPath(); ctx.arc(chairX - 10.8 * u, seatY - 3.6 * u, 1.4 * u, 0, 6.29); ctx.fill();
-  ctx.fillStyle = "#3a2c22"; // back of the head, bun, hat on top
-  ctx.beginPath(); ctx.arc(chairX - 1 * u, headY, 3.6 * u, 0, 6.29); ctx.fill();
-  ctx.beginPath(); ctx.arc(chairX + 2.4 * u, headY - 2.8 * u, 1.8 * u, 0, 6.29); ctx.fill();
-  ctx.fillStyle = "#d8b98a";
-  ctx.beginPath(); ctx.ellipse(chairX - 0.6 * u, headY + 4.2 * u, 4.1 * u, 1.6 * u, 0, 0, 6.29); ctx.fill();
-  drawPartyHat(chairX - 1.2 * u, headY - 2.9 * u, d.w * 0.062, 0.08, 1);
+  ctx.strokeStyle = "rgba(255,205,120,.55)"; ctx.lineWidth = Math.max(1, 0.45 * u);
+  ctx.beginPath();
+  ctx.moveTo(chairX + 5.2 * u, seatY);
+  ctx.quadraticCurveTo(chairX + 5.8 * u, headY + 4.6 * u, chairX + 2.4 * u, headY + 3.6 * u);
+  ctx.stroke();
+  ctx.fillStyle = "#2e2119"; // back of head + bun
+  ctx.beginPath(); ctx.arc(chairX - 1 * u, headY, 3.5 * u, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(chairX + 2.2 * u, headY - 2.6 * u, 1.7 * u, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "#c8a878";
+  ctx.beginPath(); ctx.ellipse(chairX - 0.6 * u, headY + 4.0 * u, 4.0 * u, 1.5 * u, 0, 0, 6.29); ctx.fill();
+  drawPartyHat(chairX - 1.1 * u, headY - 2.7 * u, d.w * 0.066, 0.08, 1); // head-size hat, seated on the bun
   ctx.restore(); ctx.globalAlpha = 1;
 }
+/* Intentionally simplified silhouette tier, same grounded geometry:
+   facade edge-to-edge to a street with lamps, deck, table group as
+   rim-lit backs, saved chair. No slab edges, no blob decapitations. */
 function drawFallbackTableau(d, claim) {
   const u = d.w / 100, left = d.left, top = d.top;
-  const deckTop = top + d.h * 0.60, chairX = d.chairX, seatY = d.seatY;
-  // brick facade: three storeys of lit windows below the deck
-  const facBottom = d.extBottom;
-  const fac = ctx.createLinearGradient(0, deckTop, 0, facBottom);
-  fac.addColorStop(0, "#4a2c26"); fac.addColorStop(0.75, "#38222c"); fac.addColorStop(1, "#1c2148");
+  const deckY = d.deckY, seatY = d.seatY, chairX = d.chairX;
+  const baseY = top + d.h;
+  // facade: full width, brick courses, five floors of lit windows
+  const fac = ctx.createLinearGradient(0, deckY, 0, baseY);
+  fac.addColorStop(0, "#4c2e28"); fac.addColorStop(0.7, "#3a2430"); fac.addColorStop(1, "#241f42");
   ctx.fillStyle = fac;
-  ctx.fillRect(left + 3 * u, deckTop, d.w - 6 * u, facBottom - deckTop);
-  ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = Math.max(1, 0.4 * u);
-  for (let by = deckTop + 3 * u; by < facBottom - 4 * u; by += 3.2 * u) {
-    ctx.beginPath(); ctx.moveTo(left + 3 * u, by); ctx.lineTo(left + d.w - 3 * u, by); ctx.stroke();
+  ctx.fillRect(left, deckY, d.w, baseY - deckY);
+  ctx.strokeStyle = "rgba(0,0,0,.16)"; ctx.lineWidth = Math.max(1, 0.35 * u);
+  for (let by = deckY + 3 * u; by < baseY - 6 * u; by += 3.4 * u) {
+    ctx.beginPath(); ctx.moveTo(left, by); ctx.lineTo(left + d.w, by); ctx.stroke();
   }
   const shade = ctx.createLinearGradient(left, 0, left + d.w, 0);
-  shade.addColorStop(0, "rgba(10,14,44,.42)"); shade.addColorStop(0.45, "rgba(10,14,44,0)");
+  shade.addColorStop(0, "rgba(10,14,44,.38)"); shade.addColorStop(0.48, "rgba(10,14,44,0)");
   shade.addColorStop(1, "rgba(10,14,44,.30)");
-  ctx.fillStyle = shade; ctx.fillRect(left + 3 * u, deckTop, d.w - 6 * u, facBottom - deckTop);
-  const facRows = Math.max(3, Math.floor((facBottom - deckTop) / (11.5 * u)));
-  for (let row = 0; row < facRows; row++) for (let col = 0; col < 4; col++) {
-    const wx = left + (10 + col * 23) * u, wy = deckTop + (5 + row * 11.5) * u;
-    ctx.fillStyle = (row * 4 + col) % 3 === 2 ? "rgba(60,44,52,.9)" : "rgba(255,178,84,.92)";
-    ctx.fillRect(wx, wy, 7.5 * u, 8.5 * u);
-    ctx.strokeStyle = "rgba(20,14,20,.8)"; ctx.lineWidth = Math.max(1, 0.5 * u);
-    ctx.strokeRect(wx, wy, 7.5 * u, 8.5 * u);
-    ctx.beginPath(); ctx.moveTo(wx + 3.75 * u, wy); ctx.lineTo(wx + 3.75 * u, wy + 8.5 * u); ctx.stroke();
+  ctx.fillStyle = shade; ctx.fillRect(left, deckY, d.w, baseY - deckY);
+  for (let row = 0; row < 5; row++) for (let col = 0; col < 5; col++) {
+    const wx = left + (8 + col * 19) * u, wy = deckY + (6 + row * 16.5) * u;
+    if (wy + 11 * u > baseY - 14 * u) continue;
+    const lit = (row * 5 + col) % 4 !== 3;
+    ctx.fillStyle = lit ? "rgba(233,166,86,.90)" : "rgba(52,42,58,.92)";
+    ctx.fillRect(wx, wy, 9 * u, 11 * u);
+    ctx.strokeStyle = "rgba(20,14,20,.85)"; ctx.lineWidth = Math.max(1, 0.5 * u);
+    ctx.strokeRect(wx, wy, 9 * u, 11 * u);
+    ctx.beginPath();
+    ctx.moveTo(wx + 4.5 * u, wy); ctx.lineTo(wx + 4.5 * u, wy + 11 * u);
+    ctx.moveTo(wx, wy + 5.5 * u); ctx.lineTo(wx + 9 * u, wy + 5.5 * u);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(230,238,255,.5)"; // snow sill
+    ctx.fillRect(wx - 0.6 * u, wy + 11 * u, 10.2 * u, 0.9 * u);
   }
-  // deck boards + railing + poles
-  ctx.fillStyle = "#5d4630"; ctx.fillRect(left + 2 * u, deckTop - 1.6 * u, d.w - 4 * u, 2.2 * u);
-  ctx.strokeStyle = "rgba(120,92,62,.95)"; ctx.lineWidth = Math.max(1.2, 1.1 * u);
-  ctx.beginPath(); ctx.moveTo(left + 4 * u, top + d.h * 0.47); ctx.lineTo(left + d.w - 4 * u, top + d.h * 0.47); ctx.stroke();
+  // street level: storefronts, awnings, lamps, snowy street
+  const streetY = baseY - 13 * u;
+  ctx.fillStyle = "#2c2138"; ctx.fillRect(left, streetY, d.w, 13 * u);
+  for (let col = 0; col < 3; col++) {
+    const sx = left + (10 + col * 32) * u;
+    ctx.fillStyle = col % 2 ? "#31524a" : "#6e3428";
+    ctx.beginPath();
+    ctx.moveTo(sx - 2 * u, streetY + 3.4 * u); ctx.lineTo(sx + 22 * u, streetY + 3.4 * u);
+    ctx.lineTo(sx + 20 * u, streetY + 6 * u); ctx.lineTo(sx, streetY + 6 * u);
+    ctx.closePath(); ctx.fill(); // awning
+    ctx.fillStyle = "rgba(255,190,96,.95)";
+    ctx.fillRect(sx + 1 * u, streetY + 6.4 * u, 18 * u, 6.6 * u);
+  }
+  ctx.fillStyle = "#8d94b8"; ctx.fillRect(left, baseY - 1.6 * u, d.w, 1.6 * u); // snowy street
+  for (const lx of [left + 14 * u, left + 86 * u]) {
+    ctx.strokeStyle = "#141830"; ctx.lineWidth = Math.max(1.4, 0.8 * u);
+    ctx.beginPath(); ctx.moveTo(lx, baseY - 1.6 * u); ctx.lineTo(lx, streetY - 4 * u); ctx.stroke();
+    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5;
+    ctx.drawImage(glowSprite(42), lx - 7 * u, streetY - 11 * u, 14 * u, 14 * u);
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffd98a";
+    ctx.beginPath(); ctx.arc(lx, streetY - 4.6 * u, 1.7 * u, 0, 6.29); ctx.fill();
+  }
+  // deck boards + railing + poles + string lights
+  ctx.fillStyle = "#5d4630"; ctx.fillRect(left, deckY - 1.8 * u, d.w, 2.4 * u);
+  ctx.strokeStyle = "rgba(140,108,72,.95)"; ctx.lineWidth = Math.max(1.2, 1.0 * u);
+  const railY = top + d.h * 0.278;
+  ctx.beginPath(); ctx.moveTo(left + 3 * u, railY); ctx.lineTo(left + d.w - 3 * u, railY); ctx.stroke();
   for (let i = 0; i < 11; i++) {
-    ctx.beginPath(); ctx.moveTo(left + (5 + i * 9) * u, top + d.h * 0.47);
-    ctx.lineTo(left + (5 + i * 9) * u, deckTop); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(left + (4 + i * 9.2) * u, railY);
+    ctx.lineTo(left + (4 + i * 9.2) * u, deckY - 1.8 * u); ctx.stroke();
   }
   for (const px of [left + 4 * u, left + d.w - 5 * u]) {
-    ctx.fillStyle = "#4a3826"; ctx.fillRect(px - 0.7 * u, top + d.h * 0.26, 1.4 * u, deckTop - top - d.h * 0.26);
+    ctx.fillStyle = "#4a3826";
+    ctx.fillRect(px - 0.7 * u, top + d.h * 0.155, 1.4 * u, deckY - top - d.h * 0.155);
   }
-  // string lights pole to pole over the table, never through text
-  ctx.strokeStyle = "rgba(20,16,30,.85)"; ctx.lineWidth = Math.max(1, 0.6 * u);
-  ctx.beginPath(); ctx.moveTo(left + 4 * u, top + d.h * 0.27);
-  ctx.quadraticCurveTo(d.x, top + d.h * 0.40, left + d.w - 5 * u, top + d.h * 0.27); ctx.stroke();
-  for (let i = 0; i <= 13; i++) {
-    const t = i / 13, bx = left + (4 + 91 * t) * u;
-    const by = top + d.h * (0.27 + 0.13 * 2 * t * (1 - t)) + 1.4 * u;
-    ctx.fillStyle = `rgba(255,196,92,${0.78 + 0.22 * Math.sin(S.t * 3 + i * 1.7)})`;
-    ctx.beginPath(); ctx.arc(bx, by, 0.95 * u, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = "rgba(20,16,30,.85)"; ctx.lineWidth = Math.max(1, 0.55 * u);
+  ctx.beginPath(); ctx.moveTo(left + 4 * u, top + d.h * 0.16);
+  ctx.quadraticCurveTo(d.x, top + d.h * 0.245, left + d.w - 5 * u, top + d.h * 0.16); ctx.stroke();
+  for (let i = 0; i <= 15; i++) {
+    const t = i / 15, bx = left + (4 + 91 * t) * u;
+    const by = top + d.h * (0.16 + 0.085 * 2 * t * (1 - t)) + 1.2 * u;
+    ctx.fillStyle = `rgba(255,196,92,${0.8 + 0.2 * Math.sin(S.t * 3 + i * 1.7)})`;
+    ctx.beginPath(); ctx.arc(bx, by, 0.62 * u, 0, 6.29); ctx.fill();
   }
-  // three friends at the table, backs to us
-  const tableX = left + d.w * 0.34, tableY = seatY - 2.6 * u;
-  const friendStyles = [
-    [0.20, "#7a5a40", "#a03a30", "#3a281c", "short"],
+  // three friends: rim-lit backs, torsos running to the seat (no decapitation)
+  const tableX = left + d.w * 0.34, tableY = seatY - 1.2 * u;
+  const friends = [
+    [0.20, "#8a6a4c", "#a03a30", "#33241a", "short"],
     [0.32, "#2e6b45", "#d8b98a", "#5a2e1a", "long"],
-    [0.44, "#3d4a72", "#7a4a3a", "#22242c", "bun"],
+    [0.44, "#46527c", "#7a4a3a", "#22242c", "bun"],
   ];
-  for (const [fx, col, scarf, hair, style] of friendStyles) {
-    const cx = left + d.w * fx, headY = top + d.h * 0.445;
-    const coat = ctx.createLinearGradient(cx - 6 * u, 0, cx + 6 * u, 0);
-    coat.addColorStop(0, col); coat.addColorStop(1, "#141830");
-    ctx.fillStyle = coat;
+  for (const [fx, col, scarf, hair, style] of friends) {
+    const cx = left + d.w * fx, headY = top + d.h * 0.252;
+    ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.moveTo(cx - 5.6 * u, seatY + 2 * u);
-    ctx.quadraticCurveTo(cx - 6.4 * u, headY + 5 * u, cx, headY + 3.4 * u);
-    ctx.quadraticCurveTo(cx + 6.4 * u, headY + 5 * u, cx + 5.6 * u, seatY + 2 * u);
+    ctx.moveTo(cx - 5.4 * u, seatY + 1.4 * u);
+    ctx.quadraticCurveTo(cx - 6.2 * u, headY + 4.8 * u, cx, headY + 3.3 * u);
+    ctx.quadraticCurveTo(cx + 6.2 * u, headY + 4.8 * u, cx + 5.4 * u, seatY + 1.4 * u);
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = "rgba(255,205,120,.5)"; ctx.lineWidth = Math.max(1, 0.45 * u);
     ctx.beginPath();
-    ctx.moveTo(cx + 5.4 * u, seatY + 1 * u);
-    ctx.quadraticCurveTo(cx + 6.2 * u, headY + 5 * u, cx + 2.5 * u, headY + 3.8 * u);
-    ctx.stroke(); // lantern rim on the shoulder, backs to us by design
+    ctx.moveTo(cx + 5.2 * u, seatY + 1 * u);
+    ctx.quadraticCurveTo(cx + 6.0 * u, headY + 4.8 * u, cx + 2.4 * u, headY + 3.6 * u);
+    ctx.stroke();
     ctx.fillStyle = hair;
-    ctx.beginPath(); ctx.arc(cx, headY, 3.7 * u, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, headY, 3.6 * u, 0, 6.29); ctx.fill();
     if (style === "long") {
       ctx.beginPath();
-      ctx.moveTo(cx - 3.4 * u, headY - 1 * u);
-      ctx.quadraticCurveTo(cx - 4.2 * u, headY + 7 * u, cx - 2 * u, headY + 9 * u);
-      ctx.lineTo(cx + 2 * u, headY + 9 * u);
-      ctx.quadraticCurveTo(cx + 4.2 * u, headY + 7 * u, cx + 3.4 * u, headY - 1 * u);
+      ctx.moveTo(cx - 3.3 * u, headY - 1 * u);
+      ctx.quadraticCurveTo(cx - 4.0 * u, headY + 6.6 * u, cx - 1.8 * u, headY + 8.6 * u);
+      ctx.lineTo(cx + 1.8 * u, headY + 8.6 * u);
+      ctx.quadraticCurveTo(cx + 4.0 * u, headY + 6.6 * u, cx + 3.3 * u, headY - 1 * u);
       ctx.closePath(); ctx.fill();
     } else if (style === "bun") {
-      ctx.beginPath(); ctx.arc(cx + 2.8 * u, headY - 3 * u, 1.9 * u, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 2.7 * u, headY - 2.9 * u, 1.8 * u, 0, 6.29); ctx.fill();
     }
     ctx.fillStyle = scarf;
-    ctx.beginPath(); ctx.ellipse(cx, headY + 4.4 * u, 4.2 * u, 1.7 * u, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, headY + 4.2 * u, 4.1 * u, 1.6 * u, 0, 0, 6.29); ctx.fill();
   }
+  // table in front of torsos, low ellipse, candles
   ctx.fillStyle = "#6e4f30";
-  ctx.beginPath(); ctx.ellipse(tableX, tableY, 15 * u, 3.8 * u, 0, 0, 6.29); ctx.fill();
-  ctx.fillRect(tableX - 1.3 * u, tableY, 2.6 * u, deckTop - tableY);
+  ctx.beginPath(); ctx.ellipse(tableX, tableY, 10.5 * u, 2.1 * u, 0, 0, 6.29); ctx.fill();
+  ctx.fillRect(tableX - 1.2 * u, tableY, 2.4 * u, deckY - tableY - 1.8 * u);
   for (const dx of [-6, 0, 6]) {
     ctx.fillStyle = "#ffcf7a";
-    ctx.beginPath(); ctx.arc(tableX + dx * u, tableY - 2 * u, 1.0 * u, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(tableX + dx * u, tableY - 1.8 * u, 0.95 * u, 0, 6.29); ctx.fill();
   }
-  // the saved chair, clearly empty until claimed
+  // saved chair + hat on seat until claimed
+  const chairBackY = top + d.h * 0.272;
   ctx.fillStyle = "#7a5636";
-  ctx.fillRect(chairX + 4.6 * u, top + d.h * 0.47, 2.1 * u, seatY - top - d.h * 0.47 + 3 * u);
-  ctx.fillRect(chairX + 1.4 * u, top + d.h * 0.47, 1.7 * u, seatY - top - d.h * 0.47 + 1 * u);
-  ctx.fillRect(chairX + 0.8 * u, top + d.h * 0.47, 6.2 * u, 2.1 * u);
-  ctx.fillRect(chairX + 0.8 * u, top + d.h * 0.515, 6.2 * u, 1.7 * u);
+  ctx.fillRect(chairX + 4.4 * u, chairBackY, 2.0 * u, seatY - chairBackY + 2.6 * u);
+  ctx.fillRect(chairX + 0.8 * u, chairBackY, 5.8 * u, 1.9 * u);
+  ctx.fillRect(chairX + 0.8 * u, chairBackY + 4.2 * u, 5.8 * u, 1.6 * u);
   ctx.fillStyle = "#6e4f30";
-  ctx.fillRect(chairX - 6 * u, seatY, 13 * u, 2 * u);
-  ctx.fillRect(chairX - 5 * u, seatY + 2 * u, 1.8 * u, deckTop - seatY - 2 * u);
-  ctx.fillRect(chairX + 4.4 * u, seatY + 2 * u, 1.8 * u, deckTop - seatY - 2 * u);
+  ctx.fillRect(chairX - 5.8 * u, seatY, 12.6 * u, 1.9 * u);
+  ctx.fillRect(chairX - 4.8 * u, seatY + 1.9 * u, 1.7 * u, deckY - seatY - 3.4 * u);
+  ctx.fillRect(chairX + 4.2 * u, seatY + 1.9 * u, 1.7 * u, deckY - seatY - 3.4 * u);
   ctx.fillStyle = "#9a5a4a";
-  ctx.beginPath(); ctx.ellipse(chairX, seatY - 0.6 * u, 6 * u, 1.8 * u, 0, 0, 6.29); ctx.fill();
-  if (claim < 0.98) drawPartyHat(chairX, seatY - 1.2 * u, d.w * 0.062, -0.06, 1 - claim);
+  ctx.beginPath(); ctx.ellipse(chairX, seatY - 0.4 * u, 4.6 * u, 1.2 * u, 0, 0, 6.29); ctx.fill();
+  if (claim < 0.98) drawPartyHat(chairX, seatY - 1.0 * u, d.w * 0.058, -0.06, 1 - claim);
   drawFallbackGuest(d, claim);
-  if (claim > 0.02) { // chair back slats over the coat: chair stays visible
+  if (claim > 0.02) { // chair back over coat
     ctx.fillStyle = "#7a5636";
-    ctx.fillRect(chairX + 4.6 * u, top + d.h * 0.47, 2.1 * u, seatY - top - d.h * 0.47 + 3 * u);
-    ctx.fillRect(chairX + 0.8 * u, top + d.h * 0.47, 6.2 * u, 2.1 * u);
-    ctx.fillRect(chairX + 0.8 * u, top + d.h * 0.515, 6.2 * u, 1.7 * u);
+    ctx.fillRect(chairX + 4.4 * u, chairBackY, 2.0 * u, seatY - chairBackY + 2.6 * u);
+    ctx.fillRect(chairX + 0.8 * u, chairBackY, 5.8 * u, 1.9 * u);
   }
-}
-/* Facade extension: the painting's own lower facade band, mirrored
-   vertically tile by tile below the painting so the building exits
-   the frame bottom (climax) or descends into the skyline (approach).
-   Mirror tiling keeps window rows continuous at every seam; a night
-   haze deepens downward so storeys recede into the city. */
-function drawSceneExtension(img, d, alpha) {
-  if (!img || alpha <= 0.01) return;
-  const srcY = img.height * 0.64, srcH = img.height * 0.355;
-  const tileH = d.h * 0.355;
-  let y = d.top + d.h, flip = true;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  while (y < d.extBottom - 1) {
-    const seg = Math.min(tileH, d.extBottom - y);
-    const frac = seg / tileH;
-    if (flip) { // mirrored band: seam row matches the painting bottom
-      ctx.save();
-      ctx.translate(0, y + seg); ctx.scale(1, -1);
-      ctx.drawImage(img, 0, srcY + srcH * (1 - frac), img.width, srcH * frac,
-                    d.left, 0, d.w, seg);
-      ctx.restore();
-    } else {
-      ctx.drawImage(img, 0, srcY, img.width, srcH * frac, d.left, y, d.w, seg);
-    }
-    y += seg; flip = !flip;
-  }
-  const haze = ctx.createLinearGradient(0, d.top + d.h, 0, d.extBottom);
-  haze.addColorStop(0, "rgba(18,26,72,.08)");
-  haze.addColorStop(1, "rgba(18,26,72,.58)");
-  ctx.fillStyle = haze;
-  ctx.fillRect(d.left, d.top + d.h, d.w, d.extBottom - d.top - d.h);
-  if (d.extBottom < H) { // base dissolves into the city haze, no cut edge
-    const fade = ctx.createLinearGradient(0, d.extBottom - 56 * SCALE, 0, d.extBottom);
-    fade.addColorStop(0, "rgba(30,40,92,0)");
-    fade.addColorStop(1, "rgba(30,40,92,.88)");
-    ctx.fillStyle = fade;
-    ctx.fillRect(d.left, d.extBottom - 56 * SCALE, d.w, 56 * SCALE);
-  }
-  ctx.restore();
-  ctx.globalAlpha = 1;
-}
-/* Foreground rooftops occlude the destination base on approach: the
-   building stands IN the city, behind nearer roofs. Fades out as the
-   facade itself takes over the full frame bottom at climax. */
-function drawCityForeground() {
-  const d = destGeom();
-  const alpha = Math.max(0.84, 0.96 * (1 - clamp((d.prog - 0.72) / 0.28, 0, 1)));
-  if (alpha <= 0.01) return;
-  const dh = H * 0.30, dy = H - dh;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  if (skylineImg.ready) {
-    const img = skylineVariant("dark");
-    const dw = W * 1.06, aspect = dw / dh;
-    const srcW = Math.min(img.width, img.height * aspect);
-    const srcX = clamp(0.22 * img.width, 0, img.width - srcW);
-    ctx.drawImage(img, srcX, 0, srcW, img.height, -W * 0.03, dy, dw, dh);
-  } else if (skylineSprites) {
-    ctx.drawImage(skylineSprites[2], 0, dy - H * 0.16, W, H * 0.46);
-  }
-  ctx.restore();
-  ctx.globalAlpha = 1;
 }
 function drawDestination() {
   const d = destGeom();
@@ -2547,38 +2511,25 @@ function drawDestination() {
   const ct = climaxT();
   if (ct < 0.995) {
     ctx.globalAlpha = 0.99 * (1 - ct);
-    if (destReady) {
-      ctx.drawImage(featheredDest, d.left, d.top, w, h);
-      drawSceneExtension(featheredDest, d, 0.99 * (1 - ct));
-    } else drawFallbackTableau(d, climaxReady ? 0 : claim);
+    if (destReady) ctx.drawImage(featheredDest, d.left, d.top, w, h);
+    else drawFallbackTableau(d, climaxReady ? 0 : claim);
     ctx.globalAlpha = 1;
   }
   if (ct > 0) {
     if (ct < 0.995) {
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = 0.26 * Math.sin(Math.PI * clamp((ct - 0.55) / 0.45, 0, 1));
-      ctx.drawImage(glowSprite(42), d.left + w * 0.15, d.top + h * 0.25, w * 0.7, h * 0.5);
+      ctx.drawImage(glowSprite(42), d.left + w * 0.15, d.top + h * 0.12, w * 0.7, h * 0.34);
       ctx.globalCompositeOperation = "source-over";
     }
     ctx.globalAlpha = ct;
     ctx.drawImage(featheredClimax, d.left, d.top, w, h);
-    drawSceneExtension(featheredClimax, d, ct);
-    ctx.globalAlpha = 1;
-    // the one party hat, seated on the guest's head (painting coords)
-    drawPartyHat(d.left + w * 0.532, d.top + h * 0.445, w * 0.050, 0.10, ct);
+    ctx.globalAlpha = 1; // guest + proper-size party hat are in the painting
   } else if (!climaxReady && destReady) {
     drawFallbackGuest(d, claim); // climax asset failed: guest still claims the chair
   }
-  if (ct < 0.5 && claim < 0.5) { // the saved spot reads frame one: rim-lit chair, hat on seat
-    const rimA = (1 - ct * 2) * (0.34 + 0.10 * Math.sin(S.t * 2.6));
-    ctx.strokeStyle = `rgba(255,205,120,${rimA})`;
-    ctx.lineWidth = Math.max(1.2, w * 0.004); ctx.lineCap = "round";
-    ctx.beginPath(); // chair back top + right post, painting coords
-    ctx.moveTo(d.left + w * 0.505, d.top + h * 0.520);
-    ctx.quadraticCurveTo(d.left + w * 0.540, d.top + h * 0.472, d.left + w * 0.572, d.top + h * 0.492);
-    ctx.quadraticCurveTo(d.left + w * 0.578, d.top + h * 0.540, d.left + w * 0.574, seatY);
-    ctx.stroke();
-    drawPartyHat(chairX, seatY - h * 0.006, w * 0.058, -0.07, 1 - ct * 2);
+  if (ct < 0.5 && claim < 0.5) { // saved spot: painting chair + hat, gently lit
+    drawPartyHat(chairX, seatY - h * 0.004, w * 0.040, -0.07, (1 - ct * 2) * 0.92);
   }
   // a low warm pool of lantern light on the saved seat, never a fire
   ctx.globalCompositeOperation = "lighter";
@@ -2591,7 +2542,7 @@ function drawDestination() {
   // lantern wave once they can see you
   if (ct < 0.5 && ((prog >= 0.45 && S.phase === "playing") || S.lanternT > 0
       || S.phase === "countdown" || S.phase === "ended")) {
-    const lx = d.left + w * 0.40 + Math.sin(S.t * 2.6) * w * 0.012, ly = d.top + h * 0.40;
+    const lx = d.left + w * 0.36 + Math.sin(S.t * 2.6) * w * 0.012, ly = d.top + h * 0.275;
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = 0.34 + 0.26 * Math.max(0, Math.sin(S.t * 2.6));
     const lr = w * 0.07;
@@ -2618,38 +2569,33 @@ function drawArrivalExtras() {
   if (!setDown) return;
   const still = S.weights.filter(wt => !wt.gone);
   if (!still.length) return;
-  const cg = climaxGeom(), d = destGeom();
-  const centreX = cg.bagX;
-  const baseY = d.top + d.h * 0.578; // deck boards right of the chair
-  const cols = Math.min(4, still.length);
-  const bw = (still.length > 4 ? 23 : 28) * SCALE, gap = bw * 1.12;
-  const order = still.map((wt, i) => i).sort((a, b) => Math.floor(b / cols) - Math.floor(a / cols));
-  for (const i of order) {
-    const row = Math.floor(i / cols), col = i % cols;
-    const inRow = Math.min(cols, still.length - row * cols);
-    const bx = centreX - ((inRow - 1) * gap) / 2 + col * gap + (row ? gap * 0.24 : 0);
-    const by = baseY - row * 15 * SCALE;
-    const bs = bw * (row ? 0.86 : 1);
+  const d = destGeom();
+  const baseY = d.deckY + 12 * SCALE; // deck front edge boards
+  const bw = 30 * SCALE, gap = 36 * SCALE; // same size language as hanging bags, never touching
+  const centreX = W / 2;
+  still.forEach((wt, i) => {
+    const bx = centreX - ((still.length - 1) * gap) / 2 + i * gap;
+    const by = baseY;
     ctx.fillStyle = "rgba(8,8,24,.45)"; // contact shadow on the boards
-    ctx.beginPath(); ctx.ellipse(bx, by + 1.5, bs * 0.52, bs * 0.16, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(bx, by + 1.5, bw * 0.52, bw * 0.16, 0, 0, 6.29); ctx.fill();
     if (sandbagImgReady) {
       ctx.globalAlpha = 0.98;
-      ctx.drawImage(sandbagVariant(i), bx - bs / 2, by - bs * 1.354, bs, bs * 1.354);
+      ctx.drawImage(sandbagVariant(i), bx - bw / 2, by - bw * 1.354, bw, bw * 1.354);
       ctx.globalAlpha = 1;
     } else {
-      drawWeightShape(bx, by - 10 * SCALE, "", 1, 0, 0, 0, bs / (36 * SCALE));
+      drawWeightShape(bx, by - 12 * SCALE, "", 1, 0, 0, 0, bw / (36 * SCALE));
     }
-  }
+  });
   const label = still.length === 1 ? still[0].label
     : "still carrying " + still.length;
   ctx.font = `800 ${Math.max(10, 10.5 * SCALE)}px ui-rounded, system-ui, sans-serif`;
   const tw = ctx.measureText(label).width + 14;
   const lx = clamp(centreX, tw / 2 + 6, W - tw / 2 - 6);
   ctx.fillStyle = "rgba(20,26,56,.94)";
-  roundRect(lx - tw / 2, baseY + 6 * SCALE, tw, 19, 9); ctx.fill();
+  roundRect(lx - tw / 2, baseY + 7 * SCALE, tw, 19, 9); ctx.fill();
   ctx.strokeStyle = "rgba(170,185,235,.55)"; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = "#dfe6ff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(label, lx, baseY + 6 * SCALE + 10);
+  ctx.fillText(label, lx, baseY + 7 * SCALE + 10);
 }
 /* Neighbour cottages rising through the clouds, weights still attached. */
 function drawNeighbours() {
@@ -2683,13 +2629,15 @@ function drawNeighbours() {
 function drawCloudBand() {
   if (S.phase !== "playing" || S.progress < 0.4 || S.progress > 0.74 || !cloudImgReady) return;
   const env = Math.sin(clamp((S.progress - 0.4) / 0.34, 0, 1) * Math.PI);
-  const hy = houseY();
+  const deckY = destGeom().deckY;
   ctx.save();
-  for (const [dx, dy, dw, da] of [[-0.36, -52, 1.15, 0.26], [0.38, -24, 1.25, 0.23], [-0.1, 34, 1.45, 0.16], [0.22, 78, 1.3, 0.13]]) {
-    const cw = W * dw, ch = cw * 0.408;
+  // weather passes BELOW the deck, across the facade and around the
+  // house: it never parks on the table or the friends
+  for (const [dx, dy, dw, da] of [[-0.34, 86, 0.95, 0.15], [0.36, 128, 1.05, 0.13], [-0.08, 196, 1.25, 0.10]]) {
+    const cw = W * dw, ch = cw * 0.30;
     ctx.globalAlpha = da * env;
     ctx.drawImage(featheredCloud || cloudImg, W / 2 + dx * W - cw / 2 + Math.sin(S.t * 0.3 + dx * 9) * 8,
-                  hy + dy * SCALE - ch / 2, cw, ch);
+                  deckY + dy * SCALE - ch / 2, cw, ch);
   }
   ctx.restore();
   ctx.globalAlpha = 1;
@@ -2907,6 +2855,7 @@ function drawWeightShape(x, y, label, alpha, rot, labelDrop, labelDx, bagScale) 
     ctx.drawImage(sandbagVariant(seedW), -bagW / 2, -bagH * 0.63, bagW, bagH);
     ctx.restore();
   } else {
+    ctx.scale(0.78, 0.92);
     // procedural fallback sack: gathered neck, canvas shading, seams
     ctx.strokeStyle = "rgba(214,196,160,.9)"; ctx.lineWidth = 2.4 * s;
     ctx.beginPath(); ctx.moveTo(-4 * s, -16 * s); ctx.quadraticCurveTo(0, -26 * s, 4 * s, -16 * s); ctx.stroke();
@@ -3013,7 +2962,7 @@ function drawWeights() {
     for (const [off, alpha] of [[0, 0.42 + taut * 0.3], [1.2, 0.13 + taut * 0.1]]) {
       ctx.strokeStyle = `rgba(158,130,94,${alpha})`; ctx.lineWidth = 0.8 + taut * 0.55;
       ctx.beginPath(); ctx.moveTo(S.x + w.ox * 0.30 * s * S.heroScale + off, hy + 48 * s * S.heroScale);
-      ctx.quadraticCurveTo((S.x + w.x) / 2 + off, (hy + w.y) / 2 + sag, w.x + off * 0.4, w.y - 31 * s);
+      ctx.quadraticCurveTo((S.x + w.x) / 2 + off, (hy + w.y) / 2 + sag, w.x, w.y - 23 * s); // into the knot
       ctx.stroke();
     }
     { // leader always: bag bottom -> pill top, so no pill is orphaned
@@ -3260,7 +3209,9 @@ function drawObstacles(kind) {
       ctx.save();
       ctx.translate(o.x, o.y);
       if (o.ph > 3.14) ctx.scale(-1, 1);
-      ctx.globalAlpha = 0.72;
+      const dg = destGeom();
+      const overPeople = o.y > dg.top + dg.h * 0.18 && o.y < dg.deckY + 26;
+      ctx.globalAlpha = overPeople ? 0.20 : 0.60;
       if (cloudImgReady) {
         ctx.drawImage(featheredCloud || cloudImg, -cw / 2, -ch / 2, cw, ch);
       } else {
@@ -3654,17 +3605,23 @@ function drawCountdown() {
     ctx.fillText("T O   2 0 2 7", countdownGeom().x, countdownGeom().y + 50);
     ctx.restore();
   }
-  if (!S.joined && S.countdown >= 6) {
+  if (!S.joined && S.countdown >= 2) {
     ctx.save();
-    ctx.font = `800 ${Math.max(13, 14 * SCALE)}px ui-rounded, system-ui, sans-serif`;
+    ctx.font = `900 ${Math.max(14, 15 * SCALE)}px ui-rounded, system-ui, sans-serif`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    const label = "Tap to join in · steer to your spot";
-    const tw = ctx.measureText(label).width + 30;
-    ctx.fillStyle = "rgba(16,22,50,.82)";
-    roundRect(W / 2 - tw / 2, H - 72, tw, 32, 16); ctx.fill();
-    ctx.strokeStyle = "rgba(255,217,138,.55)"; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = "#ffe9bd";
-    ctx.fillText(label, W / 2, H - 72 + 17);
+    const label = "Tap to join in \u00b7 steer to your spot";
+    const tw = ctx.measureText(label).width + 36;
+    const pulse = REDUCED ? 1 : 1 + Math.sin(S.t * 3.4) * 0.018;
+    ctx.translate(W / 2, H - 62); ctx.scale(pulse, pulse);
+    ctx.shadowColor = "rgba(245,185,63,.55)"; ctx.shadowBlur = 18;
+    const pill = ctx.createLinearGradient(0, -20, 0, 20);
+    pill.addColorStop(0, "#ffe3a1"); pill.addColorStop(1, "#f5b93f");
+    ctx.fillStyle = pill;
+    roundRect(-tw / 2, -20, tw, 40, 20); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(255,248,224,.9)"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = "#3a2403";
+    ctx.fillText(label, 0, 1);
     ctx.restore();
   }
   if (S.countdown >= 8) { // the chair pat, before the greeting
@@ -3684,7 +3641,6 @@ function draw() {
   drawCity();
   drawLitWindow();
   drawDestination();
-  drawCityForeground();
   drawNeighbours();
   drawCloudBand();
   drawSmoke(); // lit haze behind the trail heads
@@ -3848,7 +3804,7 @@ function shotSetup() {
   const settled = img => img.ready || img.failed;
   const assetsReady = settled(burstsImg) && settled(balloonImg)
     && (destReady || destImg.failed)
-    && settled(skylineImg) && settled(moonImg)
+    && settled(skylineImg)
     && (climaxReady || climaxImg.failed);
   if (!assetsReady && shotWaited < 4000) {
     shotWaited += 120; setTimeout(shotSetup, 120); return;
@@ -3889,8 +3845,8 @@ function shotSetup() {
     for (let i = 0; i < 14; i++) update(1 / 60);
     S.floaters = [];
   } else if (SHOT === "countdown9") {
-    countdownState(9, 0.08, ["worry", "hurry"], 148, 0.68);
-    burstClear(0.15, 0.10, "willow", 38, 0.48);
+    countdownState(9, 0.08, ["worry", "hurry"], 148, 0.68); S.joined = false;
+    burstClear(0.52, 0.12, "willow", 38, 0.80); burstClear(0.24, 0.20, "peony", 350, 0.55);
     for (let i = 0; i < 30; i++) update(1 / 60);
     S.countdown = 9; S.countdownTimer = 0; S.dockT = 0.08;
     houseBaseY = destGeom().dockY + 148 * SCALE; S.heroScale = 0.68;
@@ -3904,15 +3860,15 @@ function shotSetup() {
     houseBaseY = destGeom().dockY + 62 * SCALE; S.heroScale = 0.70;
     S.x = destGeom().dockX - 20 * SCALE;
   } else if (SHOT === "countdown5") {
-    countdownState(5, 0.78, ["worry"], 14, 0.72);
-    burstClear(0.15, 0.10, "peony", 350, 0.48);
+    countdownState(5, 0.78, ["worry"], 14, 0.66); S.joined = false;
+    burstClear(0.52, 0.12, "peony", 350, 0.80); burstClear(0.24, 0.20, "willow", 38, 0.55);
     for (let i = 0; i < 30; i++) update(1 / 60);
     S.countdown = 5; S.countdownTimer = 0; S.dockT = 0.78;
-    houseBaseY = destGeom().dockY + 14 * SCALE; S.heroScale = 0.72;
+    houseBaseY = destGeom().dockY + 14 * SCALE; S.heroScale = 0.66;
     S.x = destGeom().dockX - 7 * SCALE;
   } else if (SHOT === "countdown2" || SHOT === "countdown") {
     countdownState(2, 1, ["worry"], 0, destGeom().dockScale);
-    burstClear(0.15, 0.10, "peony", 174, 0.48);
+    burstClear(0.52, 0.12, "peony", 174, 0.80); burstClear(0.24, 0.20, "brocade", 38, 0.55);
     for (let i = 0; i < 36; i++) update(1 / 60);
     S.countdown = 2; S.countdownTimer = 0; S.dockT = 1;
     houseBaseY = destGeom().dockY; S.heroScale = destGeom().dockScale;
@@ -3949,11 +3905,11 @@ function shotSetup() {
     S.storyShown.add("gate0"); S.storyShown.add("gate1"); S.storyShown.add("seen");
     spawnObstacle();
     const o = S.obstacles[S.obstacles.length - 1];
-    o.kind = "cloud"; o.x = W * 0.20; o.y = H * 0.43; o.vy = 0; o.vx = 0;
+    o.kind = "cloud"; o.x = W * 0.20; o.y = H * 0.54; o.vy = 0; o.vx = 0;
     o.flash = 0.85;
     burstClear(0.86, 0.40, "willow", 38, 0.48);
     for (let i = 0; i < 16; i++) update(1 / 30);
-    o.flash = 0.85; o.x = W * 0.20; o.y = H * 0.43;
+    o.flash = 0.85; o.x = W * 0.20; o.y = H * 0.54;
     S.storyShown.delete("lights"); S.storyUntil = 0;
     showStory("lights", "The lights are on for you."); clearTimeout(S.storyTimer);
   } else if (SHOT === "bottom") {
