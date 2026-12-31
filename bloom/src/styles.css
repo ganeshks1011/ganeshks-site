@@ -197,10 +197,18 @@ body.picker-open #bottom{opacity:0;pointer-events:none}
 .landCell.cand.sel{background:#e9b842;animation:none}
 @keyframes landPulse{50%{filter:brightness(1.18)}}
 .landCell .arr{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:900;color:#35241f;pointer-events:none}
-.landPrice{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 2px 12px}
+.landChoices{display:flex;margin:8px 0 2px;background:#e8d5ae;border:2px solid #b49b78;border-radius:14px;overflow:hidden}
+.landChoice{flex:1 1 0;min-height:44px;padding:6px 4px;border:0;background:transparent;color:#35241f;font-size:14px;font-weight:900;cursor:pointer;touch-action:manipulation}
+.landChoice+.landChoice{border-left:2px solid #b49b78}
+.landChoice.sel{background:#2e5b34;color:#f6e5bd}
+.landChoice:focus-visible{outline:3px solid #e9b842;outline-offset:-3px}
+.landPrice{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:8px 2px 12px}
+.landMoney{display:flex;flex-direction:column;gap:1px}
+.landMoney.end{align-items:flex-end;text-align:right}
+.landMoneyLabel{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#5d4a33}
 .landPrice .price{display:flex;align-items:center;gap:8px;font-size:30px;font-weight:900;color:#35241f}
 .landPrice .price.poor{color:#35241f}
-.landPrice .delta{font-size:15px;font-weight:800;color:#5d4a33;text-align:right}
+.landPrice .delta{font-size:15px;font-weight:800;color:#5d4a33;text-align:right;padding-top:9px}
 .landPrice .delta b{color:#35241f;font-size:17px}
 .landPrice .delta .deltaArrow{color:#35241f;font-size:17px;font-weight:900}
 .landPrice .delta.poor{font-size:16px;font-weight:900}

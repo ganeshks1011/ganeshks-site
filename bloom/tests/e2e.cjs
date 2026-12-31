@@ -1096,10 +1096,13 @@ function check(module, name, pass, detail = "") {
     // Wait for the sheet slide-up to settle inside the viewport
     // before recording pill tap points (450ms is not enough
     // under load; taps below the fold select nothing).
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 300; i++) {
       const mr = document.getElementById("landMap")
         .getBoundingClientRect();
-      if (mr.top >= 0 && mr.bottom <= window.innerHeight) break;
+      const seg = document.querySelector("#landChoices .landChoice")
+        .getBoundingClientRect();
+      if (mr.top >= 0 && mr.bottom <= window.innerHeight &&
+        seg.bottom <= window.innerHeight) break;
       await new Promise(r => setTimeout(r, 100));
     }
     out.price = Number(document.getElementById("landPrice")
@@ -1117,6 +1120,15 @@ function check(module, name, pass, detail = "") {
         y: mr.top + map.clientTop + Number(b.dataset.pillY),
         w: r.width, h: r.height };
     });
+    out.segs = [...document.querySelectorAll("#landChoices .landChoice")]
+      .map(b => { const r = b.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2,
+          w: r.width, h: r.height, text: b.textContent.trim(),
+          pressed: b.getAttribute("aria-pressed") }; });
+    out.moneyLabels = [...document.querySelectorAll(".landMoneyLabel")]
+      .map(el => el.textContent.trim());
+    out.chips = document.getElementById("landChips")
+      .textContent.trim().replace(/\s+/g, " ");
     return out;
   });
   check("ui", "land poor delta shows balance and shortfall",
@@ -1143,6 +1155,27 @@ function check(module, name, pass, detail = "") {
     landPoor.pills.length >= 2 &&
     landPoor.pills.every(p => p.w >= 44 && p.h >= 44),
     JSON.stringify(landPoor.pills));
+  check("ui", "land segmented choices are 44px with one pressed",
+    landPoor.segs.length === landPoor.pills.length &&
+    landPoor.segs.every(s => s.h >= 44 && s.w >= 44) &&
+    landPoor.segs.filter(s => s.pressed === "true").length === 1,
+    JSON.stringify(landPoor.segs));
+  const segTap = landPoor.segs[landPoor.segs.length - 1];
+  await page.touchscreen.tap(segTap.x, segTap.y);
+  await page.waitForTimeout(200);
+  const segSelected = await page.evaluate(() =>
+    [...document.querySelectorAll("#landChoices .landChoice")]
+      .findIndex(b => b.getAttribute("aria-pressed") === "true"));
+  check("ui", "tapping a segmented land choice selects it",
+    segSelected === landPoor.segs.length - 1,
+    JSON.stringify({ segTap, segSelected }));
+  check("ui", "land price and balance carry plain labels",
+    landPoor.moneyLabels.join("|") === "Price|You have",
+    JSON.stringify(landPoor.moneyLabels));
+  check("ui", "land unlock chip leads with its verb",
+    !/Bee visitor/.test(landPoor.chips) ||
+    /Unlocks(:| in \d+ plots:)/.test(landPoor.chips),
+    landPoor.chips);
   const landRich = await page.evaluate(async (coins0) => {
     const B = window.__bloom, S = B.state;
     const price = Number(document.getElementById("landPrice")
@@ -1163,7 +1196,7 @@ function check(module, name, pass, detail = "") {
   }, landPoor.coins0);
   check("ui", "land affordable delta shows balance to after",
     landRich.delta.includes((landRich.price + 500).toLocaleString()) &&
-    landRich.delta.includes("→") && landRich.delta.includes("500") &&
+    landRich.delta.includes("→") && landRich.delta.includes("500 left") &&
     !landRich.buyDisabled && landRich.buyText.includes("Buy"),
     JSON.stringify(landRich));
 

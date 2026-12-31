@@ -189,10 +189,17 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
    g.fillStyle=PILL_TEXT;g.textAlign='center';g.textBaseline='middle';
    g.fillText((sel?'\u2713 ':'')+label.text,lx,ly+1)});
  };
+ // Segmented choice row under the preview: the obvious 44px
+ // selector, mirroring the on-map pills (reviewer P1).
+ const segBtns: HTMLButtonElement[]=[];
  const renderChoice=()=>{
   drawPreview();
   map.querySelectorAll('.landCell.cand').forEach((el,i)=>
    el.classList.toggle('sel',opts[i]===ctx.selectedLandChoice));
+  segBtns.forEach((b,i)=>{const sel=opts[i]===ctx.selectedLandChoice;
+   b.classList.toggle('sel',sel);
+   b.setAttribute('aria-pressed',String(sel));
+   b.textContent=(sel?'\u2713 ':'')+labels[i].text});
   const nb=ctx.S.cells.filter((x)=>Math.abs(x.col-(ctx.selectedLandChoice as CellCoord).col)+Math.abs(x.row-(ctx.selectedLandChoice as CellCoord).row)===1);
   const chips: string[]=[];
   const seen=new Set<string>();
@@ -200,9 +207,11 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
    chips.push('<span class="chip">'+iconHTML(CROPS[x.crop as string].sprite,20,true)+CROPS[x.crop as string].name+'</span>')}});
   if(nb.some((x)=>['pond','paddy','irrigation'].includes(cellType(x))))
    chips.push('<span class="chip good">'+iconHTML('droplet',20,true)+'Moist \u2713</span>');
+  // Verb first: a bare title ("Bee visitor") read as happening
+  // now, not as the unlock this plot leads to (reviewer P2).
   if(nm)chips.push('<span class="chip">'+iconHTML(nm.icon||'kosumosu',20,true)+
-   (nm.land===ctx.S.cells.length+1?(nm.title)
-    :(nm.title+' · '+(nm.land-ctx.S.cells.length)+' plots'))+'</span>');
+   (nm.land===ctx.S.cells.length+1?('Unlocks: '+nm.title)
+    :('Unlocks in '+(nm.land-ctx.S.cells.length)+' plots: '+nm.title))+'</span>');
   (document.getElementById('landChips') as HTMLElement).innerHTML=chips.join('');
   const priceEl=(document.getElementById('landPrice') as HTMLElement);
   priceEl.className='price'+(ctx.S.coins<p?' poor':'');
@@ -214,7 +223,7 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
    ?iconHTML('coin',18,true)+' <b>'+ctx.S.coins.toLocaleString()+'</b>'
    :iconHTML('coin',18,true)+' '+ctx.S.coins.toLocaleString()+
     ' <span class="deltaArrow">\u2192</span> <b>'+
-    (ctx.S.coins-p).toLocaleString()+'</b>';
+    (ctx.S.coins-p).toLocaleString()+' left</b>';
   const buy=(document.getElementById('buyBtn') as HTMLButtonElement);
   // Disabled Buy states the shortfall instead of repeating the price.
   buy.innerHTML=poor
@@ -253,7 +262,16 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
   b.dataset.pillX=String(label.x);b.dataset.pillY=String(label.y);
   b.setAttribute('aria-label',ctx.landChoiceLabel(cell)+' plot, '+ctx.landAdjacency(cell));
   b.onclick=(ev)=>{ctx.selectedLandChoice=choiceAt(ev,cell);
-   renderChoice();ctx.pluck(587)};map.appendChild(b)});
+   renderChoice();ctx.pluck(587)};map.appendChild(b);
+  const seg=document.createElement('button');
+  seg.type='button';seg.className='landChoice';
+  seg.setAttribute('aria-label',
+   ctx.landChoiceLabel(cell)+' plot, '+ctx.landAdjacency(cell));
+  seg.onclick=()=>{ctx.selectedLandChoice=cell;
+   renderChoice();ctx.pluck(587)};
+  segBtns.push(seg)});
+ (document.getElementById('landChoices') as HTMLElement)
+  .replaceChildren(...segBtns);
  // redraw once atlas images arrive (cached after first open)
  [0,1,2,3,4].forEach((i)=>{const im=ctx.landAtlasImg(i);
   if(im&&!im.complete)ctx.listen(im, 'load',drawPreview,{once:true})});
