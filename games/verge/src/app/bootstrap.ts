@@ -35,6 +35,7 @@ export interface VergeApp {
   renderer: Renderer;
   restart(): void;
   home(): void;
+  autoplayOn(): boolean;
 }
 
 function parseChallenge(): RunRequest | null {
@@ -93,12 +94,15 @@ export function bootstrap(): VergeApp {
   let endedAtMs = 0;
   let resultRecorded = false;
   let paletteLevel = -1;
-  // ?auto=1 autoplay for screenshot evidence (Ganesh
-  // 2026-12-29): bot plays, saves/bests never touched.
+  // Autoplay (Ganesh 2026-12-30): ?auto=1 or the AUTO
+  // toggle, bot turns at every corner, auto Ride again on
+  // death, a human tap or key takes over instantly. A run
+  // the bot touched never writes save or best, even if the
+  // human takes over and finishes it.
   const autoParams = new URLSearchParams(window.location.search);
-  const autoplay = autoParams.has("auto")
-    ? new AutoplayBot(autoParams.get("s") ?? "auto-1")
-    : null;
+  let autoplayOn = autoParams.has("auto");
+  let bot = new AutoplayBot();
+  let runUsedAutoplay = autoplayOn;
   let mascotState: MascotState = "encourage";
   let mascotLineIndex = Math.floor(Math.random() * 6);
   let mascotHalfwayShown = false;
@@ -171,6 +175,8 @@ export function bootstrap(): VergeApp {
 
   const load = (request: RunRequest): void => {
     mode = request.mode;
+    bot = new AutoplayBot();
+    runUsedAutoplay = autoplayOn;
     if (request.mode === "levels") selectedLevel = request.level;
     resultRecorded = false;
     game.loadRun(request);
@@ -199,11 +205,12 @@ export function bootstrap(): VergeApp {
 
   const startRun = (): void => {
     synth.unlock();
-    if (!autoplay) {
+    if (autoplayOn) runUsedAutoplay = true;
+    if (!autoplayOn) {
       save.recordGameStarted();
       save.markHintSeen();
     }
-    if (!autoplay && mode === "daily") {
+    if (!autoplayOn && mode === "daily") {
       const today = new Date();
       const yesterday = new Date(today);
       yesterday.setDate(today.getDate() - 1);
@@ -215,6 +222,19 @@ export function bootstrap(): VergeApp {
     document.getElementById("readyPanel")?.classList.add("is-hidden");
     document.getElementById("gameOverPanel")?.classList.add("is-hidden");
     document.getElementById("completePanel")?.classList.add("is-hidden");
+  };
+
+  const setAutoplay = (on: boolean): void => {
+    autoplayOn = on;
+    if (on) {
+      bot = new AutoplayBot();
+      runUsedAutoplay = true;
+      if (game.currentPhase === "paused") {
+        game.resume();
+        hud.hidePaused();
+      }
+    }
+    hud.setAutoplay(on);
   };
 
   const hud = new Hud({
@@ -268,8 +288,10 @@ export function bootstrap(): VergeApp {
     onPlay: () => {
       if (game.currentPhase === "ready") startRun();
     },
+    onAutoplayToggle: () => setAutoplay(!autoplayOn),
   });
   hud.setMuted(save.snapshot.muted);
+  hud.setAutoplay(autoplayOn);
 
   game.on((event) => {
     const snapshot = game.snapshot();
@@ -329,11 +351,11 @@ export function bootstrap(): VergeApp {
     const finishedLevel = result.finished ? snapshot.level : null;
     const previousBest = bestContext().value;
     // Autoplay shows the card but never writes the save.
-    const outcome = autoplay
+    const outcome = runUsedAutoplay
       ? { unlocked: save.snapshot.unlockedLevel }
       : save.recordResult(
         snapshot.mode, result.score, result.level, finishedLevel);
-    const newBest = !autoplay && snapshot.beatScore === null
+    const newBest = !runUsedAutoplay && snapshot.beatScore === null
       && previousBest > 0 && result.score > previousBest;
     if (result.finished) {
       hud.showComplete(result, snapshot.level, outcome.unlocked);
@@ -355,6 +377,9 @@ export function bootstrap(): VergeApp {
   attachInput(stage, {
     onTap: (nowMs) => {
       synth.unlock();
+      // Human tap or key takes over instantly, and the tap
+      // itself still counts as the player's turn.
+      if (autoplayOn) setAutoplay(false);
       const phase = game.currentPhase;
       if (phase === "ready") {
         startRun();
@@ -402,7 +427,7 @@ export function bootstrap(): VergeApp {
   window.addEventListener("resize", () => renderer.resize());
 
   const challenge = parseChallenge();
-  if (autoplay) {
+  if (autoplayOn) {
     load({
       mode: "endless", level: 1,
       seed: autoParams.get("s") ?? "auto-1",
@@ -427,7 +452,7 @@ export function bootstrap(): VergeApp {
       const definition = modifierDefinition(segment.modifier);
       hud.showToast(
         definition.label, TOAST_COLORS[segment.modifier] ?? "#e8b34b");
-      if (!autoplay) save.markModifierSeen(segment.modifier);
+      if (!autoplayOn) save.markModifierSeen(segment.modifier);
       return;
     }
   };
@@ -446,17 +471,26 @@ export function bootstrap(): VergeApp {
     const dt = Math.min(0.1, Math.max(0, (nowMs - lastMs) / 1000));
     lastMs = nowMs;
     const before = game.currentPhase;
-    if (autoplay && before === "ready") startRun();
-    else if (autoplay
+    if (autoplayOn && before === "ready") startRun();
+    else if (autoplayOn
       && (before === "gameover" || before === "complete")
-      && nowMs - endedAtMs > RESTART_GUARD_MS + 100) restart();
+      && nowMs - endedAtMs > RESTART_GUARD_MS + 100) {
+      // Ride again on death; next level on a clear.
+      if (before === "complete" && mode === "levels"
+        && selectedLevel < 100) {
+        load(requestFor("levels", selectedLevel + 1, false));
+        startRun();
+      } else {
+        restart();
+      }
+    }
     accumulator += dt;
     while (accumulator >= STEP_SECONDS) {
       // Bot drives the same paths a player does, checked per
       // simulation step: tap to turn, Ride again after the
       // guard. Restart direction is exercised every death.
-      if (autoplay && game.currentPhase === "playing"
-        && autoplay.shouldTap(game.snapshot())) game.tap();
+      if (autoplayOn && game.currentPhase === "playing"
+        && bot.shouldTap(game.snapshot())) game.tap();
       game.update(STEP_SECONDS);
       accumulator -= STEP_SECONDS;
     }
@@ -493,5 +527,8 @@ export function bootstrap(): VergeApp {
   };
   requestAnimationFrame(frame);
 
-  return { game, save, renderer, restart, home };
+  return {
+    game, save, renderer, restart, home,
+    autoplayOn: () => autoplayOn,
+  };
 }

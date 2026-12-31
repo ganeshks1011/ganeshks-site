@@ -55,6 +55,12 @@ function check(name, pass, detail = "") {
       === "https://ganeshks.com/games/verge/og.jpg"));
   check("no LV pill", await page.evaluate(() =>
     !document.getElementById("levelLabel")));
+  check("AUTO toggle visible on ready, off by default",
+    await page.locator("#autoButton").isVisible()
+    && await page.evaluate(() =>
+      document.getElementById("autoButton")
+        .getAttribute("aria-pressed") === "false"
+      && window.__verge.snapshot().autoplay === false));
 
   const readyWords = await page.evaluate(() =>
     document.getElementById("readyPanel").innerText
@@ -292,13 +298,39 @@ function check(name, pass, detail = "") {
   await autoPage.goto(`${base}/games/verge/?dev=1&auto=1&s=auto-1`);
   await autoPage.waitForFunction(() => window.__verge,
     null, { timeout: 180000 });
+  // r18 survival assertion: seeded bot must still be alive
+  // past 3 turns / 12m. The long-run proof (600m+, 170+
+  // turns, gems) is the unit gate through the controller;
+  // headless SwiftShader runs the game at a fraction of
+  // real time, so this is the browser-wiring proof that
+  // the same bot drives the real frame loop.
   await autoPage.waitForFunction(
-    () => window.__verge.snapshot().turns >= 2,
-    null, { timeout: 180000 });
+    () => window.__verge.snapshot().turns >= 3
+      && window.__verge.snapshot().distanceMetres >= 12,
+    null, { timeout: 300000 });
   snap = await autoPage.evaluate(() => window.__verge.snapshot());
-  check("autoplay bot turns and survives corners",
-    snap.phase === "playing" && snap.turns >= 2,
+  check("autoplay survives 3+ turns and 12m+ in browser",
+    snap.phase === "playing" && snap.turns >= 3
+      && snap.distanceMetres >= 12
+      && snap.autoplay === true,
     JSON.stringify(snap));
+  check("AUTO toggle shows on during autoplay",
+    await autoPage.evaluate(() =>
+      document.getElementById("autoButton")
+        .getAttribute("aria-pressed") === "true"));
+  check("HUD controls do not overlap during play",
+    await autoPage.evaluate(() => {
+      const rect = (id) => document.getElementById(id)
+        .getBoundingClientRect();
+      const overlaps = (a, b) =>
+        a.left < b.right && b.left < a.right
+        && a.top < b.bottom && b.top < a.bottom;
+      const score = rect("scoreWrap");
+      return !overlaps(score, rect("autoButton"))
+        && !overlaps(score, rect("pauseButton"))
+        && !overlaps(rect("autoButton"), rect("pauseButton"))
+        && score.right <= window.innerWidth;
+    }));
   check("autoplay does not touch save or best",
     snap.gamesPlayed === 0 && snap.best === 0,
     JSON.stringify(snap));
@@ -314,6 +346,19 @@ function check(name, pass, detail = "") {
       && Math.abs(camB.heroYPct - camA.heroYPct) < 0.5
       && camB.camYawDeg === 0 && camB.camLateral === 0,
     JSON.stringify({ camA, camB }));
+  // Human tap takes over instantly; AUTO button hands back.
+  await autoPage.evaluate(() => {
+    document.getElementById("stage").dispatchEvent(
+      new PointerEvent("pointerdown",
+        { clientX: 195, clientY: 300, bubbles: true }));
+  });
+  snap = await autoPage.evaluate(() => window.__verge.snapshot());
+  check("human tap takes over from autoplay instantly",
+    snap.autoplay === false, JSON.stringify(snap));
+  await autoPage.tap("#autoButton", { force: true });
+  snap = await autoPage.evaluate(() => window.__verge.snapshot());
+  check("AUTO toggle hands control back to the bot",
+    snap.autoplay === true, JSON.stringify(snap));
   await autoPage.evaluate(() => window.__verge.forceFall());
   await autoPage.waitForFunction(
     () => window.__verge.snapshot().phase === "gameover",
@@ -356,6 +401,19 @@ function check(name, pass, detail = "") {
     Math.abs(desk.appWidth - 828) < 2
       && Math.abs(desk.appLeft - (1440 - 828) / 2) < 2,
     JSON.stringify(desk));
+  check("desktop HUD score pill clear of AUTO and sound",
+    await deskPage.evaluate(() => {
+      const rect = (id) => document.getElementById(id)
+        .getBoundingClientRect();
+      const overlaps = (a, b) =>
+        a.left < b.right && b.left < a.right
+        && a.top < b.bottom && b.top < a.bottom;
+      const score = rect("scoreWrap");
+      const mute = document.getElementById("muteButton");
+      return !overlaps(score, rect("autoButton"))
+        && (mute.classList.contains("is-hidden")
+          || !overlaps(score, rect("muteButton")));
+    }));
   check("desktop hero anchor visible",
     desk.cam && Math.abs(desk.cam.heroXPct - 50) < 1
       && desk.cam.heroYPct > 50 && desk.cam.heroYPct < 80,

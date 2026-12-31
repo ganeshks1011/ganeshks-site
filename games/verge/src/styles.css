@@ -59,7 +59,8 @@ body {
   right: calc(env(safe-area-inset-right, 0px) + 14px);
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  gap: 12px;
   max-width: 560px;
   margin-inline: auto;
   z-index: 5;
@@ -129,16 +130,16 @@ button:focus-visible, a:focus-visible {
 
 /* Score plate: solid cream so numerals read over any ribbon. */
 .score-wrap {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 12px);
-  right: calc(env(safe-area-inset-right, 0px) + 14px);
+  /* r18: in-flow inside the hud bar, same 44px height as
+     the buttons beside it; absolute positioning put it on
+     top of the sound button. */
+  min-height: 44px;
   text-align: center;
-  z-index: 4;
   pointer-events: none;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 7px;
-  padding: 2px 9px 3px;
+  padding: 0 14px;
   border-radius: 999px;
   background: rgba(250, 246, 238, 0.985);
   box-shadow: 0 10px 26px rgba(42, 37, 33, 0.18);
@@ -231,15 +232,17 @@ button:focus-visible, a:focus-visible {
 
 .tagline {
   margin: 4px 0 0;
-  font-size: 14px;
+  /* r18: one line between AUTO and sound at 390px. */
+  font-size: 13px;
   font-weight: 650;
+  white-space: nowrap;
 }
 
 .ready-head {
-  max-width: min(300px, calc(100vw - 118px));
+  max-width: min(300px, calc(100vw - 176px));
   background: rgba(250, 246, 238, 0.985);
   border-radius: 22px;
-  padding: 10px 18px 9px;
+  padding: 10px 12px 9px;
   box-shadow: 0 12px 30px rgba(42, 37, 33, 0.16);
   color: #2a2521;
 }
@@ -690,10 +693,35 @@ button:focus-visible, a:focus-visible {
 
 .hud-right {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   pointer-events: none;
+}
+
+/* AUTO toggle (player-named, r18): short label earns its
+   place; dark fill when Cookie is driving. */
+.auto-button {
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #2a2521;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.auto-button:active { transform: scale(0.96); }
+
+.auto-button.is-on {
+  background: #2a2521;
+  color: #faf6ee;
 }
 
 .hud-right .icon-button { pointer-events: auto; }

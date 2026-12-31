@@ -22,6 +22,7 @@ export interface HudCallbacks {
   onNextLevel(): void;
   onHome(): void;
   onPlay(): void;
+  onAutoplayToggle(): void;
 }
 
 export interface BestContext {
@@ -92,6 +93,7 @@ export class Hud {
   private completePanel = element("completePanel");
   private pauseButton = element<HTMLButtonElement>("pauseButton");
   private muteButton = element<HTMLButtonElement>("muteButton");
+  private autoButton = element<HTMLButtonElement>("autoButton");
   private modeButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>("[data-mode]"));
   private levelDown = element<HTMLButtonElement>("levelDown");
@@ -107,7 +109,6 @@ export class Hud {
   private lastAnnouncedScore = -1;
   private hudCache = new Map<string, string>();
   private bubbleWidth = 0;
-  private hudLeft = element("hudLeft");
   private reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)").matches;
 
@@ -128,6 +129,9 @@ export class Hud {
     });
     this.muteButton.addEventListener("click", () => {
       this.callbacks.onMuteToggle();
+    });
+    this.autoButton.addEventListener("click", () => {
+      this.callbacks.onAutoplayToggle();
     });
     element("restartButton").addEventListener("click", () => {
       this.callbacks.onRestart();
@@ -185,6 +189,16 @@ export class Hud {
         "--dot-color", DECADE_PALETTES[decade]!.ribbonSideNear);
       dots.append(dot);
     }
+  }
+
+  setAutoplay(on: boolean): void {
+    this.autoButton.classList.toggle("is-on", on);
+    this.autoButton.setAttribute("aria-pressed", String(on));
+    this.autoButton.setAttribute(
+      "aria-label", on
+        ? "Autoplay on. Cookie is riding by himself. "
+          + "Tap the road or this button to take over"
+        : "Autoplay off. Turn on and Cookie rides by himself");
   }
 
   setMuted(muted: boolean): void {
@@ -407,9 +421,6 @@ export class Hud {
     set(`d${distance}`, () => {
       this.distancePlay.textContent = distance;
     });
-    set(`l${snapshot.phase === "ready"}`, () =>
-      this.hudLeft.classList.toggle(
-        "is-invisible", snapshot.phase === "ready"));
     const progress = Math.round(snapshot.progress * 100);
     set(`p${progress}`, () => {
       this.progressBar.style.width = `${progress}%`;

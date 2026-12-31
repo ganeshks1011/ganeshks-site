@@ -28,6 +28,7 @@ Baseline: v34 hero realism 6.1 (council), raised curb wall.
 | 11 | 7.3 | 3 | 6 | Flat vs 09/10: pillar bases float, rider contact fails close-up, faceted flat water; readability 8.8, road 7.8 | v41 |
 | 12 | 7.6 | 0 | 5 | One Cookie + smaller scooter fixed; tan marks unproven, grey felt fur, scooter detail unreadable, skid smear, fall unverified | v42 |
 | 13 | 7.9 | 0 | 5 | Black identity/tan marks/rack/contact up; material read gap: front fragments, fur grain, gloss invisible, game-over clip, water facets | v43 |
+| 18 | pending review | - | - | Autoplay turns at right time (centreline bot, 600s cap all seeds), AUTO toggle + takeover, HUD overlap + gem scale fix, v20261230-48 | pending |
 
 ## Ceiling (closed 2026-12-30, v20261229-41)
 
@@ -146,3 +147,15 @@ grey frosting fur, mint-plastic clearcoat, flat water, e2e gate red
 under load (no functional failure). Break: regenerated/sculpted hero
 (HF TRELLIS Space 503 blocked multi-seed), water shader, quiet e2e.
 Live v20261230-47. iPhone verdict Ganesh.
+
+## Round 18 autoplay + HUD/gem fixes (builder, 2026-12-30)
+Ganesh desktop screenshot: hero at edge, score pill overlapped
+by sound button, gems oversized; ask autoplay that turns at
+right time. Old gaussian bot audited (deaths 23-601m seeded);
+new centreline bot still playing at 600s cap on 8 seeds
+(~2350m, level 100, 1000+ stars), completes L1-L100 sampled.
+AUTO toggle + ?auto=1, human tap/key takeover, auto Ride
+again, no save/best pollution. HUD one flex bar (overlap
+structurally impossible), gems 0.13 -> 0.095 tiles.
+Evidence loop/verge-realism/round-18/evidence/. v20261230-48.
+Awaiting fresh reviewer.

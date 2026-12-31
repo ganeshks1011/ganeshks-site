@@ -28,6 +28,7 @@ export interface VergeDebug {
     distanceMetres: number;
     seenHint: boolean;
     seenModifiers: string[];
+    autoplay: boolean;
     riderPose: string;
     riderTexturePose: string | null;
   };
@@ -90,6 +91,7 @@ export function installDebugSurface(app: VergeApp): void {
         distanceMetres: snapshot.distanceMetres,
         seenHint: save.snapshot.seenHint,
         seenModifiers: [...save.snapshot.seenModifiers],
+        autoplay: app.autoplayOn(),
         riderPose: renderer.debugPose().pose,
         riderTexturePose: renderer.debugPose().texturePose,
       };

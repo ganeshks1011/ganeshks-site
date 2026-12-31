@@ -56,6 +56,15 @@ const GLYPH_CHARS: Record<ModifierId, string> = {
   portal: "◎", lantern: "☾",
 };
 const RIBBON_DEPTH = 0.24; // v15 thinner slab, target proportion
+// r18 (Ganesh desktop screenshot): gems read oversized
+// against the road, near ones ballooning in perspective.
+// Radius 0.13 -> 0.095 tiles (corner gems scale up from
+// there); hover height drops with it so the float gap
+// above the asphalt stays the same.
+const GEM_RADIUS_TILES = 0.095;
+const GEM_CORNER_SCALE = 1.25;
+const GEM_HOVER_Y = 0.27;
+const GEM_RING_RADIUS_TILES = 0.135;
 // v36 scene lighting (Ganesh 2026-12-29): one directional sun
 // shared by hero and road. Shadow camera is tight around the
 // hero (half-extent 5.5, was 11) so the 1024 balanced map
@@ -2183,9 +2192,9 @@ export class ThreeRenderer {
         if (star.corner) {
           const at = segmentPoint(segment, along, lane);
           const ring = new THREE.Mesh(
-            new THREE.TorusGeometry(0.17, 0.018, 8, 28),
+            new THREE.TorusGeometry(GEM_RING_RADIUS_TILES, 0.015, 8, 28),
             this.railMat);
-          ring.position.copy(world(at, 0.31));
+          ring.position.copy(world(at, GEM_HOVER_Y));
           ring.rotation.x = Math.PI / 2.4;
           this.trackGroup.add(ring);
           this.ringMeshes.push({
@@ -2231,7 +2240,7 @@ export class ThreeRenderer {
   private buildGemInstances(): void {
     const count = this.starEntries.length;
     if (!count) return;
-    const gemGeo = new THREE.OctahedronGeometry(0.13);
+    const gemGeo = new THREE.OctahedronGeometry(GEM_RADIUS_TILES);
     this.gemMesh = new THREE.InstancedMesh(gemGeo,
       new THREE.MeshStandardMaterial({
         color: 0xc47f0e, emissive: 0x5c3600,
@@ -2242,11 +2251,11 @@ export class ThreeRenderer {
         flatShading: true,
       }), count);
     this.gemOutline = new THREE.InstancedMesh(
-      new THREE.OctahedronGeometry(0.13),
+      new THREE.OctahedronGeometry(GEM_RADIUS_TILES),
       new THREE.MeshBasicMaterial({
         color: 0x2a1a05, side: THREE.BackSide,
       }), count);
-    const shadowGeo = new THREE.CircleGeometry(0.125, 20);
+    const shadowGeo = new THREE.CircleGeometry(0.09, 20);
     shadowGeo.rotateX(-Math.PI / 2);
     this.gemShadow = new THREE.InstancedMesh(shadowGeo,
       new THREE.MeshBasicMaterial({
@@ -2830,10 +2839,10 @@ export class ThreeRenderer {
         const at = segmentPoint(star.segment,
           star.along, star.lane);
         const base = world(at, 0);
-        const size = taken ? 0 : star.corner ? 1.3 : 1;
+        const size = taken ? 0 : star.corner ? GEM_CORNER_SCALE : 1;
         quat.setFromAxisAngle(yAxis, this.reducedMotion
           ? star.id : ambientSeconds * 2.4 + star.id);
-        pos.set(base.x, 0.31 + bob, base.z);
+        pos.set(base.x, GEM_HOVER_Y + bob, base.z);
         scale.set(size, size * 1.15, size);
         matrix.compose(pos, quat, scale);
         this.gemMesh!.setMatrixAt(index, matrix);
@@ -2862,7 +2871,7 @@ export class ThreeRenderer {
       ring.mesh.visible = !taken;
       if (!taken && !this.reducedMotion) {
         ring.mesh.rotation.y += stepDt * 2.4;
-        ring.mesh.position.y = 0.31
+        ring.mesh.position.y = GEM_HOVER_Y
           + Math.sin(ambientSeconds * 3.2 + ring.id) * 0.04;
       }
     }
