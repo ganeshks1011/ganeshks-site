@@ -1,0 +1,455 @@
+[
+  {
+    "persona": "active",
+    "events": [
+      [
+        2.3,
+        "story:hint"
+      ],
+      [
+        5.5,
+        "released worry"
+      ],
+      [
+        6.3,
+        "balloon offered hope"
+      ],
+      [
+        6.3,
+        "balloon offered friendship"
+      ],
+      [
+        8,
+        "released doubt"
+      ],
+      [
+        8.3,
+        "obstacle bump"
+      ],
+      [
+        8.8,
+        "kept hope"
+      ],
+      [
+        9.5,
+        "kept friendship"
+      ],
+      [
+        10.5,
+        "released hurry"
+      ],
+      [
+        13,
+        "released comparing"
+      ],
+      [
+        13,
+        "obstacle bump"
+      ],
+      [
+        15.3,
+        "balloon offered laughter"
+      ],
+      [
+        15.3,
+        "balloon offered family"
+      ],
+      [
+        15.5,
+        "released grudges"
+      ],
+      [
+        16.5,
+        "story:help"
+      ],
+      [
+        16.5,
+        "kept laughter"
+      ],
+      [
+        18,
+        "released fear"
+      ],
+      [
+        19.5,
+        "obstacle bump"
+      ],
+      [
+        20.5,
+        "released perfect"
+      ],
+      [
+        20.8,
+        "story:seen"
+      ],
+      [
+        23,
+        "released regret"
+      ],
+      [
+        23.3,
+        "balloon offered courage"
+      ],
+      [
+        23.3,
+        "balloon offered laughter"
+      ],
+      [
+        24,
+        "kept courage"
+      ],
+      [
+        25,
+        "story:neighbours"
+      ],
+      [
+        26,
+        "kept laughter"
+      ],
+      [
+        32.3,
+        "story:nearly"
+      ],
+      [
+        33.3,
+        "balloon offered rest"
+      ],
+      [
+        33.3,
+        "balloon offered family"
+      ],
+      [
+        34.8,
+        "kept rest"
+      ],
+      [
+        48.8,
+        "countdown begins"
+      ],
+      [
+        50.3,
+        "tapped to join countdown"
+      ]
+    ],
+    "conflicts": 0,
+    "dragsOnWeights": 0,
+    "taps": 9,
+    "missedTaps": 0,
+    "simSeconds": 55,
+    "phase": "ended",
+    "released": 8,
+    "stillCarrying": [],
+    "kept": [
+      "hope",
+      "friendship",
+      "laughter",
+      "courage",
+      "rest"
+    ],
+    "gateStallSeconds": 0,
+    "countdownAt": 48.75,
+    "joinedAt": 50.25,
+    "maxEventGapSeconds": 14,
+    "maxGapAfterSecond": 34.8,
+    "personalLine": "I put worry down first. I’m carrying hope, friendship, and laughter. And I set the rest down.",
+    "wallSeconds": 138.4
+  },
+  {
+    "persona": "clumsy",
+    "events": [
+      [
+        2.3,
+        "story:hint"
+      ],
+      [
+        5,
+        "released hurry"
+      ],
+      [
+        5.3,
+        "balloon offered hope"
+      ],
+      [
+        5.3,
+        "balloon offered small wins"
+      ],
+      [
+        6.3,
+        "obstacle bump"
+      ],
+      [
+        7,
+        "kept small wins"
+      ],
+      [
+        9.3,
+        "clumsy drag from weight (released=false)"
+      ],
+      [
+        14,
+        "released worry"
+      ],
+      [
+        16,
+        "balloon offered laughter"
+      ],
+      [
+        16,
+        "balloon offered courage"
+      ],
+      [
+        16.5,
+        "kept courage"
+      ],
+      [
+        18.5,
+        "story:help"
+      ],
+      [
+        18.5,
+        "released doubt"
+      ],
+      [
+        18.5,
+        "kept laughter"
+      ],
+      [
+        23,
+        "story:seen"
+      ],
+      [
+        24.8,
+        "balloon offered family"
+      ],
+      [
+        24.8,
+        "balloon offered curiosity"
+      ],
+      [
+        27.5,
+        "story:gate0"
+      ],
+      [
+        27.5,
+        "cloud gate stall begins"
+      ],
+      [
+        32.3,
+        "obstacle bump"
+      ],
+      [
+        34.5,
+        "balloon offered small wins"
+      ],
+      [
+        34.5,
+        "balloon offered curiosity"
+      ],
+      [
+        34.8,
+        "kept small wins"
+      ],
+      [
+        40.5,
+        "balloon offered family"
+      ],
+      [
+        42,
+        "story:neighbours"
+      ],
+      [
+        51.5,
+        "story:gate2"
+      ],
+      [
+        58.5,
+        "story:nearly"
+      ],
+      [
+        59.5,
+        "story:gate3"
+      ],
+      [
+        67.5,
+        "story:gate4"
+      ],
+      [
+        75.5,
+        "story:gate5"
+      ],
+      [
+        76.8,
+        "countdown begins"
+      ],
+      [
+        76.8,
+        "tapped to join countdown"
+      ]
+    ],
+    "conflicts": 0,
+    "dragsOnWeights": 1,
+    "taps": 4,
+    "missedTaps": 0,
+    "simSeconds": 83,
+    "phase": "ended",
+    "released": 3,
+    "stillCarrying": [
+      "regret",
+      "fear",
+      "comparing",
+      "grudges",
+      "perfect"
+    ],
+    "kept": [
+      "small wins",
+      "courage",
+      "laughter"
+    ],
+    "gateStallSeconds": 49.3,
+    "countdownAt": 76.75,
+    "joinedAt": 76.75,
+    "maxEventGapSeconds": 9.5,
+    "maxGapAfterSecond": 42,
+    "personalLine": "I put hurry down first. I’m carrying one small win, courage, and laughter. Still carrying regret, fear, comparing, for now.",
+    "wallSeconds": 188.8
+  },
+  {
+    "persona": "passive",
+    "events": [
+      [
+        2.5,
+        "story:hint"
+      ],
+      [
+        6.5,
+        "balloon offered hope"
+      ],
+      [
+        6.5,
+        "balloon offered rest"
+      ],
+      [
+        10,
+        "kept rest"
+      ],
+      [
+        17.5,
+        "balloon offered family"
+      ],
+      [
+        17.5,
+        "balloon offered curiosity"
+      ],
+      [
+        19.5,
+        "obstacle bump"
+      ],
+      [
+        22,
+        "kept family"
+      ],
+      [
+        23,
+        "kept curiosity"
+      ],
+      [
+        26.5,
+        "obstacle bump"
+      ],
+      [
+        27.5,
+        "balloon offered laughter"
+      ],
+      [
+        27.5,
+        "balloon offered friendship"
+      ],
+      [
+        32.5,
+        "story:seen"
+      ],
+      [
+        37.5,
+        "story:gate0"
+      ],
+      [
+        37.5,
+        "cloud gate stall begins"
+      ],
+      [
+        39.5,
+        "balloon offered friendship"
+      ],
+      [
+        39.5,
+        "balloon offered rest"
+      ],
+      [
+        44,
+        "story:help"
+      ],
+      [
+        44,
+        "kept rest"
+      ],
+      [
+        45,
+        "kept friendship"
+      ],
+      [
+        53.5,
+        "story:neighbours"
+      ],
+      [
+        61.5,
+        "story:gate2"
+      ],
+      [
+        68.5,
+        "story:nearly"
+      ],
+      [
+        69.5,
+        "story:gate3"
+      ],
+      [
+        77.5,
+        "story:gate4"
+      ],
+      [
+        85.5,
+        "countdown begins"
+      ]
+    ],
+    "conflicts": 0,
+    "dragsOnWeights": 0,
+    "taps": 0,
+    "missedTaps": 0,
+    "simSeconds": 91.5,
+    "phase": "ended",
+    "released": 0,
+    "stillCarrying": [
+      "regret",
+      "fear",
+      "comparing",
+      "doubt",
+      "worry",
+      "hurry",
+      "grudges",
+      "perfect"
+    ],
+    "kept": [
+      "rest",
+      "family",
+      "curiosity",
+      "friendship"
+    ],
+    "gateStallSeconds": 47.7,
+    "countdownAt": 85.5,
+    "joinedAt": null,
+    "maxEventGapSeconds": 8.5,
+    "maxGapAfterSecond": 45,
+    "personalLine": "I brought it all with me. They made room anyway.",
+    "wallSeconds": 135.2
+  }
+]
