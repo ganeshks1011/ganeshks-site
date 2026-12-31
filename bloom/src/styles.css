@@ -213,6 +213,9 @@ body.picker-open #bottom{opacity:0;pointer-events:none}
 .landPrice .delta .deltaArrow{color:#35241f;font-size:17px;font-weight:900}
 .landPrice .delta.poor{font-size:16px;font-weight:900}
 .landPrice .delta.poor b{color:#35241f;font-size:19px}
+/* Buy CTA is deep green like the selected segment, not danger red;
+   the disabled shortfall state below stays muted/flat. */
+#buyBtn{background:#2e5b34;color:#f6e5bd}
 #buyBtn:disabled{background:#d9c9a6;border-color:#8a7558;color:#4a3826}
 .menuGrid .ghostbtn{display:flex;align-items:center;justify-content:center;gap:8px}
 .menuGrid .ghostbtn .mIcon{line-height:0;flex:0 0 auto}

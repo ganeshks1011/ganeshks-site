@@ -155,6 +155,7 @@ const TEXT_PAIRS: Array<[string, Side, Side]> = [
   ["land price delta", fg(".landPrice .delta"), hex("#f6e5bd")],
   ["land delta shortfall", fg(".landPrice .delta.poor b"), hex("#f6e5bd")],
   ["land delta arrow", fg(".landPrice .delta .deltaArrow"), hex("#f6e5bd")],
+  ["land buy button text", fg("#buyBtn"), bg("#buyBtn")],
   ["land buy disabled text", fg("#buyBtn:disabled"), bg("#buyBtn:disabled")],
   // Canvas label pill colours live in src/ui/landSheet.ts
   // (SELECTED_PILL / PILL_TEXT); keep these literals in sync.

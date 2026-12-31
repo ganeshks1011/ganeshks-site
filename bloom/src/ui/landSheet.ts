@@ -63,7 +63,7 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
  // Label pill placement is fixed per open: compute once, share it
  // between canvas drawing and the tappable choice buttons.
  const LABEL_H=32,LABEL_FONT='900 13px system-ui';
- // Selected pill is deep green (red stays CTA/shortfall only);
+ // Selected pill is deep green (same family as the Buy CTA);
  // cream text on it is 6.33:1, pinned in contrast.unit.test.ts.
  const SELECTED_PILL='#2e5b34',PILL_TEXT='#f6e5bd';
  type LandLabel={text: string;x: number;y: number;w: number};
@@ -260,6 +260,7 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
    'px;width:'+Math.max(44,right-left)+'px;height:'+
    Math.max(44,bottom-top)+'px';
   b.dataset.pillX=String(label.x);b.dataset.pillY=String(label.y);
+  b.dataset.label=label.text;
   b.setAttribute('aria-label',ctx.landChoiceLabel(cell)+' plot, '+ctx.landAdjacency(cell));
   b.onclick=(ev)=>{ctx.selectedLandChoice=choiceAt(ev,cell);
    renderChoice();ctx.pluck(587)};map.appendChild(b);
@@ -270,8 +271,14 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
   seg.onclick=()=>{ctx.selectedLandChoice=cell;
    renderChoice();ctx.pluck(587)};
   segBtns.push(seg)});
+ // Segmented row reads in the same left-to-right order as the
+ // preview pills, not frontier-discovery order (reviewer P1).
+ // segBtns stays option-indexed for renderChoice; only the DOM
+ // order is sorted by pill x.
+ const segOrder=opts.map((_c,i)=>i)
+  .sort((a,b)=>labels[a].x-labels[b].x);
  (document.getElementById('landChoices') as HTMLElement)
-  .replaceChildren(...segBtns);
+  .replaceChildren(...segOrder.map((i)=>segBtns[i]));
  // redraw once atlas images arrive (cached after first open)
  [0,1,2,3,4].forEach((i)=>{const im=ctx.landAtlasImg(i);
   if(im&&!im.complete)ctx.listen(im, 'load',drawPreview,{once:true})});

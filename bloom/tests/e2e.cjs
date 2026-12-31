@@ -1112,13 +1112,15 @@ function check(module, name, pass, detail = "") {
     out.buyDisabled = document.getElementById("buyBtn").disabled;
     out.buyText = document.getElementById("buyBtn")
       .textContent.trim().replace(/\s+/g, " ");
+    out.buyBg = getComputedStyle(document.getElementById("buyBtn"))
+      .backgroundColor;
     const map = document.getElementById("landMap");
     const mr = map.getBoundingClientRect();
     out.pills = [...map.querySelectorAll(".landCell.cand")].map(b => {
       const r = b.getBoundingClientRect();
       return { x: mr.left + map.clientLeft + Number(b.dataset.pillX),
         y: mr.top + map.clientTop + Number(b.dataset.pillY),
-        w: r.width, h: r.height };
+        w: r.width, h: r.height, label: b.dataset.label };
     });
     out.segs = [...document.querySelectorAll("#landChoices .landChoice")]
       .map(b => { const r = b.getBoundingClientRect();
@@ -1160,6 +1162,11 @@ function check(module, name, pass, detail = "") {
     landPoor.segs.every(s => s.h >= 44 && s.w >= 44) &&
     landPoor.segs.filter(s => s.pressed === "true").length === 1,
     JSON.stringify(landPoor.segs));
+  check("ui", "land segmented order matches preview pill order",
+    landPoor.segs.map(s => s.text.replace(/^\u2713\s*/, "")).join("|") ===
+    [...landPoor.pills].sort((a, b) => a.x - b.x)
+      .map(p => p.label).join("|"),
+    JSON.stringify({ segs: landPoor.segs, pills: landPoor.pills }));
   const segTap = landPoor.segs[landPoor.segs.length - 1];
   await page.touchscreen.tap(segTap.x, segTap.y);
   await page.waitForTimeout(200);
@@ -1188,7 +1195,11 @@ function check(module, name, pass, detail = "") {
         .textContent.trim().replace(/\s+/g, " "),
       buyDisabled: document.getElementById("buyBtn").disabled,
       buyText: document.getElementById("buyBtn")
-        .textContent.trim().replace(/\s+/g, " ") };
+        .textContent.trim().replace(/\s+/g, " "),
+      buyBg: getComputedStyle(document.getElementById("buyBtn"))
+        .backgroundColor,
+      buyColor: getComputedStyle(document.getElementById("buyBtn"))
+        .color };
     B.closeSheets();
     S.coins = coins0;
     await new Promise(r => setTimeout(r, 300));
@@ -1199,6 +1210,14 @@ function check(module, name, pass, detail = "") {
     landRich.delta.includes("→") && landRich.delta.includes("500 left") &&
     !landRich.buyDisabled && landRich.buyText.includes("Buy"),
     JSON.stringify(landRich));
+  // Buy CTA deep green (#2e5b34) with cream text; disabled
+  // shortfall state stays muted (#d9c9a6), neither green nor red.
+  check("ui", "land Buy CTA is deep green, disabled stays muted",
+    landRich.buyBg === "rgb(46, 91, 52)" &&
+    landRich.buyColor === "rgb(246, 229, 189)" &&
+    landPoor.buyBg === "rgb(217, 201, 166)",
+    JSON.stringify({ poorBg: landPoor.buyBg, richBg: landRich.buyBg,
+      richColor: landRich.buyColor }));
 
   // P1: goals carry detail/reward/progress; level nouns + deltas
   const goalsLevel = await page.evaluate(async () => {

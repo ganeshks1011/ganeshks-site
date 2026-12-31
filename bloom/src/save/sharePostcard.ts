@@ -36,7 +36,7 @@ ctx.loadQrCode = function loadQrCode(){
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise<QrCodeFactory>((resolve,reject)=>{
   const sc=document.createElement('script');
-  sc.src='qr.js?v=b20261231-8';sc.async=true;
+  sc.src='qr.js?v=b20261231-9';sc.async=true;
   sc.onload=()=>{if(window.qrcode)resolve(window.qrcode);
    else{ctx.qrLoadPromise=null;sc.remove();reject(new Error('QR unavailable'))}};
   sc.onerror=()=>{ctx.qrLoadPromise=null;sc.remove();

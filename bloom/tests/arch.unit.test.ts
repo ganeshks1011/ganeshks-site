@@ -764,12 +764,12 @@ describe("literal data attributes", () => {
   // [data-x] selector, getAttribute) must resolve to a writer
   // (data-x in markup/a template, dataset.x assignment, or
   // setAttribute). Known-unread writers are pinned: data-component,
-  // data-gallery-canvas and data-pill-x/y (land label pill centre)
+  // data-gallery-canvas and data-pill-x/y + data-label (land pill)
   // are read by the e2e suites, data-side is a tooltip diagnostic
   // nothing reads yet.
   const KNOWN_UNREAD = [
     "data-component", "data-gallery-canvas", "data-side",
-    "data-pill-x", "data-pill-y",
+    "data-pill-x", "data-pill-y", "data-label",
   ];
 
   function filesUnder(dir: string, suffix: string): string[] {
