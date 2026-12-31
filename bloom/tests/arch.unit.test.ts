@@ -1244,3 +1244,97 @@ describe("literal CSS animation names", () => {
     ]);
   });
 });
+
+describe("literal IndexedDB object stores", () => {
+  // An object-store name is a string contract between the
+  // upgrade handler that creates it and every transaction /
+  // objectStore() call that uses it: a typo or rename on one
+  // side passes typecheck and build, then throws NotFoundError
+  // at runtime on the save/load path, where the fallback quietly
+  // demotes the garden to localStorage. keyPath is the same
+  // shape: gardens records are keyed by id, meta/slots by key,
+  // and a wrong keyPath only fails when a record is put. A
+  // transaction whose store list omits a store its body opens
+  // throws the same way, so each transaction's scope is checked
+  // against the objectStore() calls that follow it in source
+  // order (one live tx at a time in this file; interleaved
+  // transactions would need a real parser, and this guard
+  // failing then is the prompt to write one).
+  const EXPECTED_KEY_PATHS: Record<string, string> = {
+    gardens: "id", meta: "key", slots: "key",
+  };
+  const EXPECTED_STORES = Object.keys(EXPECTED_KEY_PATHS).sort();
+
+  function createdStoresIn(text: string): Record<string, string> {
+    return Object.fromEntries([...text.matchAll(
+      /\.createObjectStore\(\s*['"]([\w-]+)['"]\s*,\s*\{\s*keyPath:\s*['"]([\w-]+)['"]/g)]
+      .map((match) => [match[1], match[2]]));
+  }
+  function guardNamesIn(text: string): string[] {
+    return [...text.matchAll(
+      /\.objectStoreNames\.contains\(\s*['"]([\w-]+)['"]\)/g)]
+      .map((match) => match[1]);
+  }
+  function usedStoreNamesIn(text: string): string[] {
+    return [...text.matchAll(/\.objectStore\(\s*['"]([\w-]+)['"]\)/g)]
+      .map((match) => match[1]);
+  }
+  interface TransactionScope { stores: string[]; used: string[] }
+  function transactionScopesIn(text: string): TransactionScope[] {
+    const openings = [...text.matchAll(
+      /\.transaction\(\s*(\[[^\]]*\]|['"][\w-]+['"])/g)];
+    return openings.map((opening, index) => {
+      const bodyStart = opening.index + opening[0].length;
+      const bodyEnd = openings[index + 1]?.index ?? text.length;
+      return {
+        stores: [...opening[1].matchAll(/['"]([\w-]+)['"]/g)]
+          .map((match) => match[1]),
+        used: usedStoreNamesIn(text.slice(bodyStart, bodyEnd)),
+      };
+    });
+  }
+  const source = readFileSync(
+    join(root, "src/save/indexedDb.ts"), "utf8");
+  const created = createdStoresIn(source);
+  const scopes = transactionScopesIn(source);
+
+  test("extractor names bogus literals", () => {
+    const fixture =
+      "if (!db.objectStoreNames.contains(\"garden\")) {"
+      + " db.createObjectStore(\"gardens\", { keyPath: \"id\" }); }"
+      + " const tx = db.transaction([\"gardens\", \"meta\"], \"readonly\");"
+      + " tx.objectStore(\"garden\").getAll();"
+      + " const tx2 = db.transaction(\"slots\", \"readwrite\");"
+      + " tx2.objectStore(\"slots\").put(record);";
+    expect(createdStoresIn(fixture)).toEqual({ gardens: "id" });
+    expect(guardNamesIn(fixture)).toEqual(["garden"]);
+    expect(usedStoreNamesIn(fixture)).toEqual(["garden", "slots"]);
+    expect(transactionScopesIn(fixture)).toEqual([
+      { stores: ["gardens", "meta"], used: ["garden"] },
+      { stores: ["slots"], used: ["slots"] },
+    ]);
+  });
+  test("created stores, keyPaths and contains-guards are exact", () => {
+    expect(created).toEqual(EXPECTED_KEY_PATHS);
+    expect([...new Set(guardNamesIn(source))].sort())
+      .toEqual(EXPECTED_STORES);
+  });
+  test("every used store is created, no created store is dead", () => {
+    const used = [...new Set(usedStoreNamesIn(source))].sort();
+    const transacted = [...new Set(
+      scopes.flatMap((scope) => scope.stores))].sort();
+    expect(used).toEqual(EXPECTED_STORES);
+    expect(transacted).toEqual(EXPECTED_STORES);
+  });
+  test("each transaction scope covers its objectStore calls", () => {
+    expect(scopes.map((scope) => scope.stores)).toEqual([
+      ["gardens", "meta", "slots"],
+      ["gardens", "meta"],
+      ["slots"],
+      ["slots"],
+    ]);
+    const uncovered = scopes.flatMap((scope) => scope.used
+      .filter((name) => !scope.stores.includes(name)));
+    expect(uncovered).toEqual([]);
+  });
+});
