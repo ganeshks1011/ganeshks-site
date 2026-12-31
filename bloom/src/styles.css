@@ -60,7 +60,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #discovery .dBtn{min-height:48px;flex:0 0 auto;border:0;border-radius:12px;background:#c73e1d;color:#fff;font-weight:900;padding:10px 12px;cursor:pointer}
 #levelBar{height:8px;background:#e8d5ae;border-radius:99px;margin:6px 0 10px;overflow:hidden}#levelBar i{display:block;height:100%;background:linear-gradient(90deg,#7ba23f,#e9b842);border-radius:99px;transition:width .4s}
 #toast.show{opacity:1}
-.pop{position:absolute;z-index:11;font-weight:900;color:#e9b842;text-shadow:0 2px 0 #35241f;font-size:22px;pointer-events:none;transition:all .42s ease-out}
+.pop{position:absolute;z-index:11;font-weight:900;color:#e9b842;text-shadow:0 2px 0 #35241f,2px 0 0 #35241f,-2px 0 0 #35241f,0 -2px 0 #35241f;font-size:22px;pointer-events:none;transition:all .42s ease-out}
 #picker{visibility:hidden;position:absolute;left:0;right:0;bottom:0;max-width:680px;margin:0 auto;z-index:12;background:#f6e5bd;border-top:4px solid #35241f;border-radius:24px 24px 0 0;padding:8px 14px calc(12px + env(safe-area-inset-bottom));transform:translateY(112%);transition:transform .28s ease;box-shadow:0 -12px 30px rgba(0,0,0,.35);touch-action:pan-y;max-height:60dvh;height:60dvh;display:flex;flex-direction:column;overscroll-behavior:contain}
 #picker.open{transform:none;visibility:visible}
 .pickerTools{flex:0 0 auto;display:flex;gap:8px;margin:4px 0}.groupTabs{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:2px 1px 6px;touch-action:pan-x;-webkit-overflow-scrolling:touch;scrollbar-width:none}.groupTabs::-webkit-scrollbar{display:none}.groupTab{flex:0 0 auto;height:44px;line-height:1;white-space:nowrap;border:2px solid #7a4a21;border-radius:999px;background:#fff8e6;color:#5d4a33;font:inherit;font-size:13px;font-weight:900;padding:7px 11px;cursor:pointer;touch-action:pan-x}.groupTab.sel{background:#405535;color:#f6e5bd;border-color:#263b2c}.pickerNote{flex:0 0 auto;color:var(--ink2);font-size:13px;font-weight:700;line-height:1.35;margin:0 0 6px}.pickerMsg{flex:0 0 auto;display:none;background:#fff8e6;border:2px solid #c73e1d;border-radius:14px;color:#35241f;font-size:13px;font-weight:800;padding:8px 10px;margin:0 0 6px}.pickerMsg button{margin-left:8px;border:2px solid #405535;border-radius:999px;background:#405535;color:#f6e5bd;font:inherit;font-size:13px;font-weight:900;padding:5px 10px;cursor:pointer}.moreSeeds{flex:0 0 auto;width:100%;border:2px solid #7a4a21;border-radius:14px;background:#fff8e6;color:#35241f;font:inherit;font-size:15px;font-weight:900;padding:12px;cursor:pointer;margin-top:6px}#picker.short{height:auto;max-height:62dvh}#picker.short .pickerGrid{grid-template-columns:repeat(2,1fr);overflow-y:auto}#picker.short .seedCard{min-height:132px}.pickerEmpty{grid-column:1/-1;text-align:center;color:#5d4a33;font-weight:800;padding:18px 8px}.pickerEmpty button{min-height:44px;margin-top:8px;border:2px solid #7a4a21;border-radius:999px;background:#fff8e6;padding:8px 14px;font:inherit;font-weight:900;cursor:pointer}.seedSearch{min-height:48px;flex:1 1 42%;min-width:0;padding:9px 12px;border:2px solid #7a4a21;border-radius:12px;font:inherit;background:#fff8e6}.seedFilter{min-height:48px;flex:1 1 52%;min-width:0;padding:9px;border:2px solid #7a4a21;border-radius:12px;font:inherit;background:#fff8e6}
@@ -199,7 +199,7 @@ body.picker-open #bottom{opacity:0;pointer-events:none}
 .landCell .arr{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:900;color:#35241f;pointer-events:none}
 .landPrice{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 2px 12px}
 .landPrice .price{display:flex;align-items:center;gap:8px;font-size:30px;font-weight:900;color:#35241f}
-.landPrice .price.poor{color:#c73e1d}
+.landPrice .price.poor{color:#b2341a}
 .landPrice .delta{font-size:14px;font-weight:800;color:#7a5c38;text-align:right}
 .landPrice .delta b{color:#35241f;font-size:16px}
 .menuGrid .ghostbtn{display:flex;align-items:center;justify-content:center;gap:8px}
@@ -272,8 +272,8 @@ body.picker-open #discovery{visibility:hidden!important;opacity:0!important;poin
 #levelBtn .petals i:nth-child(1){left:2px;top:2px}#levelBtn .petals i:nth-child(2){right:2px;top:2px}
 #levelBtn .petals i:nth-child(3){left:2px;bottom:2px}#levelBtn .petals i:nth-child(4){right:2px;bottom:2px}
 .stonePath{display:flex;justify-content:space-between;gap:4px;margin:8px 2px 14px}
-.stone{flex:1;height:44px;border-radius:50%;background:#e8d5ae;border:3px solid #b49b78;display:flex;align-items:center;justify-content:center;font-weight:900;color:#8a7558}
-.stone.done{background:#7ba23f;border-color:#405535;color:#fff}
+.stone{flex:1;height:44px;border-radius:50%;background:#e8d5ae;border:3px solid #b49b78;display:flex;align-items:center;justify-content:center;font-weight:900;color:#655134}
+.stone.done{background:#527a24;border-color:#405535;color:#fff}
 .stone.cur{background:#f4a9c0;border-color:#964732;color:#35241f;box-shadow:0 0 0 3px #e9b842}
 .sealRow{display:flex;gap:8px;margin:8px 0}
 .seal{flex:1;background:#fff8e6;border:2.5px solid #d8c49a;border-radius:16px;padding:8px 4px;text-align:center;font-weight:900;color:#35241f;font-size:13px}
@@ -436,7 +436,7 @@ body.picker-open #discovery{visibility:hidden!important;opacity:0!important;poin
  #picker .seedCard .metaRow{font-size:10.5px}}
 .marketBadge{top:auto;bottom:24px}
 .seal small{font-size:11.5px}
-.seal .todo{color:#8a7558}
+.seal .todo{color:#655134}
 #gardensSheet{display:flex;flex-direction:column}
 #gardenList{overflow-y:auto;min-height:0;overscroll-behavior:contain}
 #newGardenBtn{flex:0 0 auto;box-shadow:0 -8px 16px #f6e5bd}
@@ -853,7 +853,7 @@ body.first-hint .bulkBtn{display:none!important}
 #bottom button.sel .toolLabel{color:#fff}
 .badge{top:-6px;right:-6px;min-width:24px;height:24px;line-height:20px;background:#c73e1d;color:#fff}
 .modeBtn[data-mode="water"] .badge{background:#276c7b}
-.modeBtn[data-mode="harvest"] .badge{background:#b07d1e}
+.modeBtn[data-mode="harvest"] .badge{background:#8a5f14}
 .costBadge{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#e9b842;color:#35241f;border:2px solid #1f150f;font-size:12px;font-weight:900;line-height:20px;text-align:center;z-index:2}
 .bulkBtn .bulkAll{position:static;background:none;border:0;box-shadow:none;color:#f6e5bd;font-size:11px;padding:0}
 .pickerHead{gap:var(--gap)}
@@ -881,7 +881,7 @@ body.first-hint .bulkBtn{display:none!important}
 .tomBar{display:block;height:5px;border-radius:999px;background:#e8d5ae;overflow:hidden;margin-top:4px}
 .tomBar i{display:block;height:100%;border-radius:999px;background:#7ba23f}
 .tomReward{flex:0 0 auto;display:flex;align-items:center;gap:4px;background:#fff3cf;border:2px solid #e9b842;border-radius:999px;padding:5px 9px;font-size:12.5px;font-weight:900;color:#5d3a1e;white-space:nowrap}
-.tomChev{flex:0 0 auto;color:#8a7558;font-size:20px}
+.tomChev{flex:0 0 auto;color:#655134;font-size:20px}
 .seal{border-radius:var(--r-card);min-height:118px}
 .seal small{font-size:12px;line-height:1.3}
 .stone{border-radius:var(--r-btn)}
@@ -905,7 +905,7 @@ body.first-hint .bulkBtn{display:none!important}
 #picker .groupTab{flex:0 0 54px;width:54px}
 #picker .groupTab .tabLabel{font-size:9.5px}
 #bottom button{min-height:80px}
-.toolSub{display:block;font-size:10px;line-height:1.1;font-weight:800;color:#f6e5bd;opacity:.62}
+.toolSub{display:block;font-size:10px;line-height:1.1;font-weight:800;color:#f6e5bd;opacity:.85}
 .costBadge{display:flex;align-items:center;gap:3px;min-width:38px;justify-content:center}
 .detailChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .detailChip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:4px 9px;border-radius:999px;background:#eef3df;border:1.5px solid #b9c99a;font-size:12px;font-weight:800;color:#405535}
@@ -1207,23 +1207,23 @@ body.sheet-open .hud{visibility:hidden;opacity:0;pointer-events:none!important}
 /* Pet sheet (PR-188): icon-only actions, name is the only text. */
 #petSheet{text-align:center}
 .petHead{justify-content:space-between}
-#petHearts{font-weight:900;color:#c7507a;font-size:18px;padding-left:6px}
+#petHearts{font-weight:900;color:#9e3355;font-size:18px;padding-left:6px}
 .petHero{min-height:92px;display:flex;align-items:flex-end;justify-content:center}
 .petHero img{image-rendering:pixelated}
-.petIntro{display:flex;gap:14px;justify-content:center;align-items:center;color:#c7507a;font-size:22px;font-weight:900;margin:2px 0 8px}
+.petIntro{display:flex;gap:14px;justify-content:center;align-items:center;color:#9e3355;font-size:22px;font-weight:900;margin:2px 0 8px}
 .petTapDot{width:18px;height:18px;border:3px solid #7ba23f;border-radius:50%;display:inline-block}
-.petArrow{color:#8a6a3a}
+.petArrow{color:#6f5a3e}
 #petName{width:min(240px,80%);text-align:center;font-size:20px;font-weight:800;padding:10px;border:2px solid #d8c49a;border-radius:14px;background:#fff8e6;color:#35241f}
 .petActions{display:flex;gap:14px;justify-content:center;margin-top:16px}
 .petFavour{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
 .petFavour[hidden]{display:none}
 .petFavour .favourPlant{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#fff0f3;border:2px solid #f2a9bf;font-weight:900;color:#7a2e45}
-.petFavour button{min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid #b5526f;background:#e85d8a;color:#fff;font-weight:900;font-size:15px}
+.petFavour button{min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid #b5526f;background:#a83a5f;color:#fff;font-weight:900;font-size:15px}
 .petFavour button:disabled{background:#e8e2d4;border-color:#c9bda6;color:#8a7a63}
-.petBtn{width:72px;height:72px;border-radius:22px;border:2px solid #d8c49a;background:#fff8e6;color:#c7507a;display:grid;place-items:center;cursor:pointer}
+.petBtn{width:72px;height:72px;border-radius:22px;border:2px solid #d8c49a;background:#fff8e6;color:#9e3355;display:grid;place-items:center;cursor:pointer}
 .petBtn svg{width:38px;height:38px}
 .petBtn:active{transform:scale(.94)}
-.petBtn.on{background:#c7507a;color:#fff;border-color:#c7507a}
+.petBtn.on{background:#9e3355;color:#fff;border-color:#9e3355}
 .petBtn.done,.petBtn:disabled{opacity:.35}
 
 #petSheet{max-height:64dvh}
@@ -1241,7 +1241,7 @@ body.sheet-open .hud{visibility:hidden;opacity:0;pointer-events:none!important}
 #petName{color:#35241f;padding-right:38px}
 #petName::placeholder{color:#6b543a;opacity:1}
 .petBtn{position:relative}
-.petCheck{display:none;position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;background:#7ba23f;color:#fff;font-weight:900;line-height:24px;font-size:15px}
+.petCheck{display:none;position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;background:#527a24;color:#fff;font-weight:900;line-height:24px;font-size:15px}
 .petBtn.on .petCheck{display:block}
 
 .petNameWrap{width:min(260px,84%)}

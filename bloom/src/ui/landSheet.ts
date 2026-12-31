@@ -101,6 +101,7 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
    else if(ct==='pond')drawFrame('lotus',xy[0],xy[1]+dh*.4,dw*.44,.95);
    else if(ct==='soil')drawFrame('sakura_sprout',xy[0],xy[1]+dh*.34,dw*.3,.9)});
   // frontier choices: glowing diamonds, selected one strongest
+  const placedLabels: Array<[number, number, number, number]> = [];
   opts.forEach((cell,oi)=>{const sel=cell===ctx.selectedLandChoice,xy=pos(cell);
    g.save();g.shadowColor='#e9b842';g.shadowBlur=sel?18:8;
    diamond(cell,sel?'rgba(233,184,66,.85)':'rgba(246,229,189,.45)',
@@ -114,8 +115,13 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
    const label=ctx.landArrow(cell)+' '+baseLabel+(dupN>1?' '+(dupI+1):'');
    g.font='900 11px system-ui';const tw=g.measureText(label).width+14;
    const lx=Math.max(tw/2+2,Math.min(mapW-tw/2-2,
-     xy[0]+(xy[0]<mapW/2?-18:18))),
-    ly=Math.max(12,xy[1]-dh/2-10-(oi%2)*17);
+     xy[0]+(xy[0]<mapW/2?-18:18)));
+   let ly=Math.max(12,xy[1]-dh/2-10-(oi%2)*17);
+   // Adjacent choices can share a stagger row; lift a label until
+   // its pill clears every pill already placed (reviewer P1).
+   while(placedLabels.some(([px,py,pw])=>
+     Math.abs(px-lx)<(pw+tw)/2+4&&Math.abs(py-ly)<22)&&ly>12)ly-=22;
+   placedLabels.push([lx,ly,tw,20]);
    g.fillStyle=sel?'#c73e1d':'rgba(53,36,31,.82)';
    g.beginPath();g.roundRect(lx-tw/2,ly-10,tw,20,10);g.fill();
    g.fillStyle='#f6e5bd';g.textAlign='center';g.textBaseline='middle';

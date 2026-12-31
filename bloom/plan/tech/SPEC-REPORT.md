@@ -119,7 +119,7 @@ grown (e2e, mobile viewport). CI gates 8/8 rerun after harvest fix.
 | [PR-084](PR-084.md) | pass | No backend and no short-link service until a measured | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-085](PR-085.md) | pass | If an asset bundle fails to load on a flaky connection, | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
 | [PR-086](PR-086.md) | partial | Performance budget at 100+ plots on a mid-range phone: | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
-| [PR-087](PR-087.md) | partial | Accessibility specifics: text contrast at least 4.5:1, | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
+| [PR-087](PR-087.md) | partial | Accessibility specifics: text contrast at least 4.5:1, | b20261231-5: contrast token-pair audit 122 pairs pinned in tests/contrast.unit.test.ts, 12 failing pairs fixed (done-stone green 2.97->5.04:1 etc.); VoiceOver device pass, garden-action labels, 200% text still owed; see linked spec |
 | [PR-088](PR-088.md) | blocked | Performance budgets are measured, not vibes: critical load | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-089](PR-089.md) | partial | One-minute session beats: 0–10s see ripe or thirsty state | Blocked by Ganesh decision, real-device/naive-player evidence, traffic, or art; see linked spec |
 | [PR-090](PR-090.md) | pass | Stack: Vite + TypeScript strict + PixiJS v8 + AssetPack. | Build32 gates: typecheck 0, unit 201/201, e2e 58/58, components 27/27, platform 18/18, CI 8/8; code/spec audit |
