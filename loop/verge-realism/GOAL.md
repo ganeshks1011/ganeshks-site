@@ -132,3 +132,17 @@ frames. Graphics checklist updated in
 round-17/evidence/PROOF.md. v20261230-47.
 Evidence loop/verge-realism/round-17/evidence/.
 Awaiting fresh reviewer.
+
+## Rounds 12-17 higher-fidelity bear+scooter (closed 2026-12-30)
+Ganesh chose higher-fidelity bear+scooter; P0s: "2 cookies" duplicate
+limbs removed single silhouette, black fur identity, scooter smaller
+than Cookie. Graphics 12-item checklist dispositioned every round in
+PROOF (applied/already/rejected with perf evidence).
+Scores: 12 7.6, 13 7.9, 14 8.2, 15 8.4, 16 8.5, 17 8.6 ITERATE.
+Rounds 15-17 movement 0.2 total = three flat rounds, ceiling named
+per goal-loop stop rule. 9+ not reached. Ceiling ~8.6-8.8 current
+TRELLIS GLB + procedural detail; remaining P1 front scarf connection,
+grey frosting fur, mint-plastic clearcoat, flat water, e2e gate red
+under load (no functional failure). Break: regenerated/sculpted hero
+(HF TRELLIS Space 503 blocked multi-seed), water shader, quiet e2e.
+Live v20261230-47. iPhone verdict Ganesh.
