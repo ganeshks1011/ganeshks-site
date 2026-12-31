@@ -95,6 +95,10 @@ function check(module, name, pass, detail = "") {
       .getBoundingClientRect();
     const skip = document.getElementById("guideSkip")
       .getBoundingClientRect();
+    const chip = document.querySelector("#guideSkip .guideSkipChip")
+      ?.getBoundingClientRect();
+    const text = document.getElementById("firstHintText")
+      .getBoundingClientRect();
     return {
       skipVisible: !document.getElementById("guideSkip").hidden,
       guideDone: B.state.guideDone,
@@ -103,13 +107,24 @@ function check(module, name, pass, detail = "") {
       skipInsidePill: skip.left >= pill.left && skip.right <= pill.right &&
         skip.top >= pill.top && skip.bottom <= pill.bottom,
       skipW: skip.width, skipH: skip.height,
+      chipW: chip?.width ?? 0, chipH: chip?.height ?? 0,
+      chipInsidePill: !!chip && chip.left >= pill.left &&
+        chip.right <= pill.right && chip.top >= pill.top &&
+        chip.bottom <= pill.bottom,
+      leftInset: text.left - pill.left,
+      rightInset: chip ? pill.right - chip.right : -1,
+      textChipGap: chip ? chip.left - text.right : -1,
     };
   });
   check("ui", "guide skip visible on fresh garden",
     guideUi.skipVisible && guideUi.guideDone === 0,
     JSON.stringify(guideUi));
-  check("ui", "guide skip x inside pill, 44px hit area",
-    guideUi.skipInsidePill && guideUi.skipW >= 44 && guideUi.skipH >= 44,
+  check("ui", "guide skip x on chip inside pill, 44px hit, balanced insets",
+    guideUi.skipInsidePill && guideUi.skipW >= 44 && guideUi.skipH >= 44 &&
+    guideUi.chipInsidePill && guideUi.chipW >= 26 && guideUi.chipW <= 30 &&
+    guideUi.chipH >= 26 && guideUi.chipH <= 30 &&
+    Math.abs(guideUi.leftInset - guideUi.rightInset) <= 2 &&
+    guideUi.textChipGap >= 0 && guideUi.textChipGap <= 14,
     JSON.stringify(guideUi));
   check("game", "harmony preview is bonus-only and exact",
     guideUi.harmonyPct > 0 && guideUi.harmonyFactor < 1 &&
