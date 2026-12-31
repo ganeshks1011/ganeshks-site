@@ -17,7 +17,7 @@ const SVG_PATHS: Record<string, string> = {
  moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/>',
  search:'<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16 16l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
  filter:'<path d="M4 5h16l-6.2 7.2V19l-3.6-2v-4.8L4 5z" fill="currentColor"/>',
- bee:'<ellipse cx="11" cy="14" rx="6" ry="7" fill="currentColor"/><path d="M7 10h8M6.5 14h9M8 18h6" stroke="#35241f" stroke-width="2"/><ellipse cx="17" cy="6" rx="5" ry="3.4" fill="currentColor" opacity=".55"/>',
+ bee:'<path d="M5 10.5C4 8.5 2.8 7.5 1.6 7.2" stroke="#35241f" stroke-width="1.4" fill="none" stroke-linecap="round"/><ellipse cx="11" cy="7.2" rx="5" ry="2.6" fill="#eaf6ff" stroke="#7aa7c4" transform="rotate(-18 11 7.2)"/><ellipse cx="15.5" cy="6.8" rx="4" ry="2.2" fill="#eaf6ff" stroke="#7aa7c4" transform="rotate(8 15.5 6.8)"/><path d="M20.2 11.8 23 14l-2.8 2.2z" fill="#35241f"/><ellipse cx="13.5" cy="14" rx="7" ry="5" fill="#f8c93c" stroke="#3a2a1a" stroke-width="1.2"/><path d="M10.5 9.8Q9.5 14 10.5 18.2M14.8 9.3Q13.8 14 14.8 18.7" stroke="#35241f" stroke-width="2.2" fill="none"/><circle cx="5.2" cy="13" r="3.4" fill="#35241f"/><circle cx="4.2" cy="12" r=".9" fill="#fff8e6"/>',
  leaf:'<path d="M5 19C5 10 11 4 20 4c0 9-5 15-13 15l-2 1z" fill="currentColor"/><path d="M5 19C8 14 12 10 17 7" stroke="#35241f" stroke-width="1.8" fill="none"/>',
  shade:'<path d="M12 3a9 9 0 1 0 0 18z" fill="currentColor"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>',
  drop:'<path d="M12 3c3.5 4.6 6 8.2 6 11.4A6 6 0 0 1 6 14.4C6 11.2 8.5 7.6 12 3z" fill="currentColor"/>',

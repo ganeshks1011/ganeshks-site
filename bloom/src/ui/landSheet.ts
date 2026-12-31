@@ -41,8 +41,10 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
  const minC=Math.min(...all.map((c)=>c.col)),maxC=Math.max(...all.map((c)=>c.col));
  const minR=Math.min(...all.map((c)=>c.row)),maxR=Math.max(...all.map((c)=>c.row));
  const spanX=(maxC-minC)+(maxR-minR)+2,spanY=((maxC-minC)+(maxR-minR))/2+2;
- const mapW=Math.min(340,window.innerWidth-72),dw=Math.min(78,mapW/spanX*2),dh=dw/2;
- const mapH=Math.max(120,spanY*dh+18);
+ // Preview fills the sheet width and tiles run larger: at the old
+ // 318px/78px cap the garden sat small in a dead green frame.
+ const mapW=Math.min(352,window.innerWidth-38),dw=Math.min(92,mapW/spanX*2),dh=dw/2;
+ const mapH=Math.max(108,spanY*dh+4);
  const rawPos=(c: CellCoord): [number, number]=>[mapW/2+((c.col-minC)-(c.row-minR))*dw/2-((maxC-minC)-(maxR-minR))*dw/4,
   Math.max(16,(mapH-spanY*dh)/2)+((c.col-minC)+(c.row-minR))*dh/2];
  // Centre the actual owned+frontier extent in the card: frontier
@@ -152,7 +154,7 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
   // labels in a second pass so no tile/sprite paints over a pill
   opts.forEach((cell)=>{const sel=cell===ctx.selectedLandChoice,xy=pos(cell);
    g.save();g.shadowColor='#e9b842';g.shadowBlur=sel?18:8;
-   diamond(cell,sel?'rgba(233,184,66,.95)':'rgba(246,229,189,.25)',
+   diamond(cell,sel?'rgba(233,184,66,.95)':'rgba(233,184,66,.45)',
     sel?'#fff8e6':'rgba(233,184,66,.8)',sel?4:2);g.restore();
    // Dashed inner diamond marks the tile as unowned; no sprout on
    // soil choices (it read as already planted). Water types keep
@@ -209,30 +211,36 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
    chips.push('<span class="chip good">'+iconHTML('droplet',20,true)+'Moist \u2713</span>');
   // Verb first: a bare title ("Bee visitor") read as happening
   // now, not as the unlock this plot leads to (reviewer P2).
-  if(nm)chips.push('<span class="chip">'+iconHTML(nm.icon||'kosumosu',20,true)+
-   (nm.land===ctx.S.cells.length+1?('Unlocks: '+nm.title)
+  // Bee milestones carry a flower sprite in the data; the chip
+  // shows the bee glyph instead (it read as flowers, reviewer P2).
+  const nmIcon=nm&&/\bbee/i.test(nm.title)
+   ?'<span style="color:#b07d1e;line-height:0;display:inline-flex">'+
+    ctx.svgIcon('bee',32)+'</span>'
+   :iconHTML((nm&&nm.icon)||'kosumosu',20,true);
+  if(nm)chips.push('<span class="chip">'+nmIcon+
+   (nm.land===ctx.S.cells.length+1?('This plot unlocks: '+nm.title)
     :('Unlocks in '+(nm.land-ctx.S.cells.length)+' plots: '+nm.title))+'</span>');
   (document.getElementById('landChips') as HTMLElement).innerHTML=chips.join('');
   const priceEl=(document.getElementById('landPrice') as HTMLElement);
   priceEl.className='price'+(ctx.S.coins<p?' poor':'');
-  priceEl.innerHTML=iconHTML('coin',28,true)+' '+p.toLocaleString();
+  priceEl.innerHTML=iconHTML('coin',24,true)+' '+p.toLocaleString();
   const poor=ctx.S.coins<p;
   const deltaEl=(document.getElementById('landDelta') as HTMLElement);
   deltaEl.className='delta'+(poor?' poor':'');
   deltaEl.innerHTML=poor
-   ?iconHTML('coin',18,true)+' <b>'+ctx.S.coins.toLocaleString()+'</b>'
-   :iconHTML('coin',18,true)+' '+ctx.S.coins.toLocaleString()+
-    ' <span class="deltaArrow">\u2192</span> <b>'+
+   ?iconHTML('coin',20,true)+' <b>'+ctx.S.coins.toLocaleString()+'</b>'
+   :iconHTML('coin',20,true)+' <b>'+ctx.S.coins.toLocaleString()+
+    '</b> <span class="deltaArrow">\u2192</span> <b>'+
     (ctx.S.coins-p).toLocaleString()+' left</b>';
   const buy=(document.getElementById('buyBtn') as HTMLButtonElement);
   // Disabled Buy states the shortfall instead of repeating the price.
   buy.innerHTML=poor
-   ?iconHTML('coin',20,true)+' Need '+(p-ctx.S.coins).toLocaleString()+' more'
+   ?iconHTML('coin',20,true)+' Need '+(p-ctx.S.coins).toLocaleString()+' more coins'
    :'Buy '+ctx.landChoiceLabel(ctx.selectedLandChoice as CellCoord)+
     ' \u00b7 '+iconHTML('coin',20,true)+' '+p;
   buy.disabled=ctx.S.coins<p;
   buy.setAttribute('aria-label','Buy '+ctx.landChoiceLabel(ctx.selectedLandChoice as CellCoord).toLowerCase()+
-   ' plot for '+p+' coins, '+(ctx.S.coins<p?('need '+(p-ctx.S.coins)+' more'):((ctx.S.coins-p)+' left')))};
+   ' plot for '+p+' coins, '+(ctx.S.coins<p?('need '+(p-ctx.S.coins)+' more coins'):((ctx.S.coins-p)+' left')))};
  // Union button rects can overlap a neighbour's pill, so a pointer
  // tap resolves to the pill (then tile) actually under the point.
  const choiceAt=(ev: MouseEvent,fallback: CellCoord): CellCoord=>{

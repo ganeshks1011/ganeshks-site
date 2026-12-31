@@ -187,7 +187,7 @@ body.picker-open #bottom{opacity:0;pointer-events:none}
 .bigbtn:disabled{opacity:.55}
 #toast{display:flex;align-items:center;gap:8px;justify-content:center}
 #toast .tIcon{flex:0 0 auto;line-height:0}
-.landMap{position:relative;margin:2px auto 6px;background:linear-gradient(#93a84e,#7ba23f);border:3px solid #405535;border-radius:18px;overflow:hidden}
+.landMap{position:relative;margin:2px auto 0;background:linear-gradient(#93a84e,#7ba23f);border:3px solid #405535;border-radius:18px;overflow:hidden}
 .landCell{position:absolute;transform:translate(-50%,-50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0;padding:0;cursor:default}
 .landCell.owned,.landCell.soil{background:#765039}
 .landCell.growing{background:#5d7742}
@@ -197,26 +197,36 @@ body.picker-open #bottom{opacity:0;pointer-events:none}
 .landCell.cand.sel{background:#e9b842;animation:none}
 @keyframes landPulse{50%{filter:brightness(1.18)}}
 .landCell .arr{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:900;color:#35241f;pointer-events:none}
-.landChoices{display:flex;margin:8px 0 2px;background:#e8d5ae;border:2px solid #b49b78;border-radius:14px;overflow:hidden}
+.landChoices{display:flex;margin:10px 0 0;background:#e8d5ae;border:2px solid #b49b78;border-radius:14px;overflow:hidden}
 .landChoice{flex:1 1 0;min-height:44px;padding:6px 4px;border:0;background:transparent;color:#35241f;font-size:14px;font-weight:900;cursor:pointer;touch-action:manipulation}
 .landChoice+.landChoice{border-left:2px solid #b49b78}
 .landChoice.sel{background:#2e5b34;color:#f6e5bd}
 .landChoice:focus-visible{outline:3px solid #e9b842;outline-offset:-3px}
-.landPrice{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:8px 2px 12px}
+/* Land chips are information, not buttons: flat tags below the
+   44px touch floor so they stop reading as tappable (P2). */
+#landChips{margin:10px 0 0}
+#landChips .chip{min-height:34px;padding:4px 11px 4px 2px;border:0;border-radius:10px;background:transparent;font-size:14px;font-weight:800}
+#landChips .chip.good{background:transparent;color:#2e5b34}
+.landPrice{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:12px 2px 12px}
 .landMoney{display:flex;flex-direction:column;gap:1px}
 .landMoney.end{align-items:flex-end;text-align:right}
 .landMoneyLabel{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#5d4a33}
-.landPrice .price{display:flex;align-items:center;gap:8px;font-size:30px;font-weight:900;color:#35241f}
+/* Price and balance share one scale: 26px price vs 20px balance
+   value, coin icons 24/20 (was 30 vs 15-17, balance read tiny). */
+.landPrice .price{display:flex;align-items:center;gap:7px;font-size:26px;line-height:1.15;font-weight:900;color:#35241f}
 .landPrice .price.poor{color:#35241f}
-.landPrice .delta{font-size:15px;font-weight:800;color:#5d4a33;text-align:right;padding-top:9px}
-.landPrice .delta b{color:#35241f;font-size:17px}
+.landPrice .delta{display:flex;align-items:center;gap:5px;font-size:16px;line-height:1.15;font-weight:800;color:#5d4a33;text-align:right;padding-top:3px}
+.landPrice .delta b{color:#35241f;font-size:21px}
 .landPrice .delta .deltaArrow{color:#35241f;font-size:17px;font-weight:900}
-.landPrice .delta.poor{font-size:16px;font-weight:900}
-.landPrice .delta.poor b{color:#35241f;font-size:19px}
+.landPrice .delta.poor{font-size:17px;font-weight:900}
+.landPrice .delta.poor b{color:#35241f;font-size:24px}
 /* Buy CTA is deep green like the selected segment, not danger red;
    the disabled shortfall state below stays muted/flat. */
 #buyBtn{background:#2e5b34;color:#f6e5bd}
-#buyBtn:disabled{background:#d9c9a6;border-color:#8a7558;color:#4a3826}
+/* Shortfall state is a plain centred line, not a button: no fill
+   or border to invite a dead tap (reviewer P0). Height is kept
+   by .bigbtn min-height so the sheet does not jump. */
+#buyBtn:disabled{background:transparent;border-color:transparent;box-shadow:none;color:#5d4a33;cursor:default;min-height:44px;padding:10px 15px}
 .menuGrid .ghostbtn{display:flex;align-items:center;justify-content:center;gap:8px}
 .menuGrid .ghostbtn .mIcon{line-height:0;flex:0 0 auto}
 .tomRows{display:grid;gap:7px;margin:4px 0 12px}

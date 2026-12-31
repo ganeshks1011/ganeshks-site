@@ -1131,6 +1131,11 @@ function check(module, name, pass, detail = "") {
       .map(el => el.textContent.trim());
     out.chips = document.getElementById("landChips")
       .textContent.trim().replace(/\s+/g, " ");
+    const chipEl = document.querySelector("#landChips .chip");
+    out.chipH = chipEl ? chipEl.getBoundingClientRect().height : 0;
+    out.chipBorder = chipEl
+      ? getComputedStyle(chipEl).borderTopWidth : "";
+    out.chipBeeSvg = !!document.querySelector("#landChips .chip svg");
     return out;
   });
   check("ui", "land poor delta shows balance and shortfall",
@@ -1138,7 +1143,8 @@ function check(module, name, pass, detail = "") {
     !landPoor.delta.includes("need") &&
     landPoor.buyDisabled &&
     landPoor.buyText.includes(
-      "Need " + (landPoor.price - 7).toLocaleString() + " more") &&
+      "Need " + (landPoor.price - 7).toLocaleString() +
+      " more coins") &&
     !landPoor.buyText.includes("Buy"),
     JSON.stringify(landPoor));
   const pillSelects = [];
@@ -1181,8 +1187,16 @@ function check(module, name, pass, detail = "") {
     JSON.stringify(landPoor.moneyLabels));
   check("ui", "land unlock chip leads with its verb",
     !/Bee visitor/.test(landPoor.chips) ||
-    /Unlocks(:| in \d+ plots:)/.test(landPoor.chips),
+    /(This plot unlocks:|Unlocks in \d+ plots:)/.test(landPoor.chips),
     landPoor.chips);
+  // Info chips stay flat tags under the touch floor (not tappable
+  // looking); a bee unlock shows the bee glyph, not a flower.
+  check("ui", "land chips are flat info tags, bee glyph for bee",
+    landPoor.chipH > 0 && landPoor.chipH < 44 &&
+    landPoor.chipBorder === "0px" &&
+    (!/Bee visitor/.test(landPoor.chips) || landPoor.chipBeeSvg),
+    JSON.stringify({ h: landPoor.chipH, border: landPoor.chipBorder,
+      beeSvg: landPoor.chipBeeSvg, chips: landPoor.chips }));
   const landRich = await page.evaluate(async (coins0) => {
     const B = window.__bloom, S = B.state;
     const price = Number(document.getElementById("landPrice")
@@ -1211,11 +1225,11 @@ function check(module, name, pass, detail = "") {
     !landRich.buyDisabled && landRich.buyText.includes("Buy"),
     JSON.stringify(landRich));
   // Buy CTA deep green (#2e5b34) with cream text; disabled
-  // shortfall state stays muted (#d9c9a6), neither green nor red.
+  // shortfall state is a plain line (transparent, no button fill).
   check("ui", "land Buy CTA is deep green, disabled stays muted",
     landRich.buyBg === "rgb(46, 91, 52)" &&
     landRich.buyColor === "rgb(246, 229, 189)" &&
-    landPoor.buyBg === "rgb(217, 201, 166)",
+    landPoor.buyBg === "rgba(0, 0, 0, 0)",
     JSON.stringify({ poorBg: landPoor.buyBg, richBg: landRich.buyBg,
       richColor: landRich.buyColor }));
 
