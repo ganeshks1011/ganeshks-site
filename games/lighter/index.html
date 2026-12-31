@@ -105,13 +105,15 @@
   #shareNote { display: none; margin-top: 8px; min-height: 0; font-size: 14px; font-weight: 700; color: #ffd98a; }
   #forLine { margin-top: 10px; font-size: 12px; font-weight: 800; letter-spacing: .22em;
              text-transform: uppercase; color: rgba(255,217,138,.85); }
-  #shareFallback { display: none; margin-top: 10px; gap: 8px; align-items: stretch; }
+  #shareFallback { display: none; margin-top: 10px; gap: 8px; flex-direction: column; }
   #shareFallback.show { display: flex; }
-  #shareLink { flex: 1; min-width: 0; font: inherit; font-size: 13px; font-weight: 600;
+  /* full link always visible: wraps over two lines, never truncated */
+  #shareLink { width: 100%; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.45;
+               text-align: center; word-break: break-all; resize: none; overflow: hidden;
                color: #ffe9bd; background: rgba(10,16,44,.75);
-               border: 1px solid rgba(255,217,138,.45); border-radius: 12px; padding: 10px 12px; }
-  #copyLinkBtn { flex: none; border: 1px solid rgba(255,217,138,.65); cursor: pointer;
-                 border-radius: 12px; padding: 10px 14px; font: inherit; font-size: 13px;
+               border: 1px solid rgba(255,217,138,.45); border-radius: 12px; padding: 9px 12px; }
+  #copyLinkBtn { align-self: center; border: 1px solid rgba(255,217,138,.65); cursor: pointer;
+                 border-radius: 999px; padding: 10px 22px; min-height: 44px; font: inherit; font-size: 14px;
                  font-weight: 800; color: #3a2403;
                  background: linear-gradient(180deg, #ffe3a1, #f5b93f); }
   #signature { margin-top: 9px; font-family: Georgia, "Times New Roman", serif; font-style: italic;
@@ -163,8 +165,7 @@
     </div>
     <p id="shareNote" role="status"></p>
     <div id="shareFallback">
-      <input id="shareLink" type="text" readonly value="https://ganeshks.com/games/lighter/"
-             aria-label="Link to send">
+      <textarea id="shareLink" rows="2" readonly aria-label="Link to send">https://ganeshks.com/games/lighter/</textarea>
       <button id="copyLinkBtn" type="button">Copy link</button>
     </div>
   </div>
@@ -172,14 +173,14 @@
 
 <div id="storyLine" aria-hidden="true"><p id="storyText"></p></div>
 
-<div id="build">l20261231-5</div>
+<div id="build">l20261231-6</div>
 
 <script>
 "use strict";
 /* Happy New Year 2027 (Lighter). One file, plain canvas.
    Let go of weights, keep golden balloons, rise into 2027. */
 
-const BUILD = "l20261231-5";
+const BUILD = "l20261231-6";
 const params = new URLSearchParams(location.search);
 const AUTO = params.has("auto");
 const SPEED = Math.max(1, Math.min(20, Number(params.get("fast")) || 1));
@@ -626,7 +627,7 @@ function moonPos() {
    nothing is alive the layer is cleared outright after 1s idle,
    so no ghost can accumulate (8-bit fade would stall at 1/255). */
 function stampTrails(dt) {
-  const tau = REDUCED ? 0.09 : 0.17; // smooth fade steps: no bead banding along ribbons
+  const tau = REDUCED ? 0.07 : 0.105; // capped trail length: no comet streaks at t=0.7/desktop
   tctx.globalCompositeOperation = "destination-out";
   tctx.globalAlpha = 1;
   tctx.fillStyle = `rgba(0,0,0,${(1 - Math.exp(-dt / tau)).toFixed(4)})`;
@@ -649,7 +650,7 @@ function stampTrails(dt) {
     // along the real prev->now segment, stamped every sim step so the
     // persistence layer holds a filled drooping line, never beads
     const px0 = p.px == null ? p.x : p.px, py0 = p.py == null ? p.y : p.py;
-    const bx = px0 + (px0 - p.x) * 0.55, by = py0 + (py0 - p.y) * 0.55; // overlap last stamp
+    const bx = px0 + (px0 - p.x) * 0.22, by = py0 + (py0 - p.y) * 0.22; // overlap last stamp, capped
     tctx.strokeStyle = `hsla(${p.hue},${st.sat}%,${st.light}%,1)`;
     if (glowOk) {
       tctx.globalAlpha = stampA * 0.08;
@@ -786,7 +787,12 @@ function pickShell() {
 function protectedRects() {
   const zones = [[4, 4, 156, 62], [W - 66, 4, 62, 62]]; // altitude + mute
   const d = destGeom();
-  zones.push([d.x - d.w / 2 - 10, d.y - d.h * 0.62, d.w + 20, d.h * 1.18]); // gathering+lights+heads
+  if ((S.phase === "countdown" || S.phase === "ended") && climaxReady) {
+    const cg = climaxGeom();
+    zones.push([cg.x, cg.y, cg.w, cg.h]); // painted climax scene
+  } else {
+    zones.push([d.x - d.w / 2 - 10, d.y - d.h * 0.62, d.w + 20, d.h * 1.18]); // gathering+lights+heads
+  }
   if (S.t < S.storyUntil) zones.push([W / 2 - 185, 54, 370, 178]);          // story line
   if (S.phase === "title") zones.push([W / 2 - 205, 34, 410, H * 0.30]);     // title
   if (S.phase === "countdown") {
@@ -796,8 +802,11 @@ function protectedRects() {
     zones.push([W / 2 - 170, H * 0.9 - 6, 340, 44]);                        // tap pill
   }
   if (S.phase === "ended") zones.push([14, H * 0.435, W - 28, H * 0.565]);   // end card
-  if (S.phase === "countdown" || S.phase === "ended")
-    zones.push([d.chairX - 56, d.deckY - 52, 210, 84]);                     // deck bags + label
+  if (S.phase === "countdown" || S.phase === "ended") {
+    const cg = climaxGeom();
+    zones.push(climaxReady ? [cg.bagX - 70, cg.deckY - 56, 140, 84]
+                           : [d.chairX - 56, d.deckY - 52, 210, 84]);      // deck bags + label
+  }
   const hy = houseY();
   zones.push([S.x - 128 * SCALE, hy - 232 * SCALE, 256 * SCALE, 292 * SCALE]); // house+balloons
   for (const w of S.weights) if (!w.gone && S.phase !== "ended") { weightPos(w);
@@ -1155,6 +1164,8 @@ function finishGame() {
   document.getElementById("personalLine").textContent = personalLine();
   const sn = document.getElementById("shareNote"); sn.textContent = ""; sn.style.display = "none";
   document.getElementById("shareFallback").classList.remove("show");
+  document.getElementById("shareBtn").style.display = "";
+  document.getElementById("copyLinkBtn").textContent = "Copy link";
   document.getElementById("endScreen").hidden = false;
   syncHud();
   const first = pickShell(), second = pickShell();
@@ -1457,12 +1468,12 @@ function drawSky() {
   // moon with a layered halo
   const { x: mx, y: my, r: mr } = moonPos();
   ctx.globalCompositeOperation = "lighter";
-  ctx.globalAlpha = 0.05;
+  ctx.globalAlpha = 0.05 * (1 - climaxT());
   ctx.drawImage(glowSprite(222), mx - mr * 2.55, my - mr * 2.55, mr * 5.1, mr * 5.1);
-  ctx.globalAlpha = 0.1;
+  ctx.globalAlpha = 0.1 * (1 - climaxT());
   ctx.drawImage(glowSprite(222), mx - mr * 1.28, my - mr * 1.28, mr * 2.56, mr * 2.56);
   ctx.globalCompositeOperation = "source-over";
-  const moonAlpha = 0.92; // cratered moon stays readable in every phase
+  const moonAlpha = 0.92 * (1 - climaxT()); // painted scene carries its own sky
   if (moonImg.ready) {
     ctx.globalAlpha = moonAlpha;
     ctx.drawImage(moonImg, mx - mr, my - mr, mr * 2, mr * 2);
@@ -1724,7 +1735,7 @@ function drawBalloon(x, y, r, color, label, seedIdx, labelDx, labelDy) {
       ctx.font = `800 ${Math.max(13, 13 * SCALE)}px ui-rounded, system-ui, sans-serif`;
       const tw = ctx.measureText(label).width + 20;
       ctx.fillStyle = "rgba(42,28,8,.88)";
-      const lx = x + (labelDx || 0), ly = y + r + 12 + (labelDy || 0);
+      const lx = clamp(x + (labelDx || 0), tw / 2 + 6, W - tw / 2 - 6), ly = clamp(y + r + 12 + (labelDy || 0), 8, H - 40);
       roundRect(lx - tw / 2, ly, tw, 24, 12); ctx.fill();
       ctx.strokeStyle = "rgba(255,217,138,.8)"; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = "#ffe9bd"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -1848,7 +1859,7 @@ sandbagImg.src = "sandbag.webp";
 const rooftopImg = new Image();
 let rooftopImgReady = false;
 rooftopImg.onload = () => { rooftopImgReady = true; };
-rooftopImg.onerror = () => { rooftopImgReady = false; };
+rooftopImg.onerror = () => { rooftopImgReady = false; rooftopImg.failed = true; };
 rooftopImg.src = "rooftop.webp";
 /* Matched second state of the same painted tableau: guest seated at
    the table, hat on her head. Crossfaded in on dock. Lazy-loaded so
@@ -1856,8 +1867,55 @@ rooftopImg.src = "rooftop.webp";
 const rooftopJoinedImg = new Image();
 let rooftopJoinedReady = false;
 rooftopJoinedImg.onload = () => { rooftopJoinedReady = true; };
-rooftopJoinedImg.onerror = () => { rooftopJoinedReady = false; };
+rooftopJoinedImg.onerror = () => { rooftopJoinedReady = false; rooftopJoinedImg.failed = true; };
 setTimeout(() => { rooftopJoinedImg.src = "rooftop-joined.webp"; }, 600);
+/* Round 14: ONE painted climax scene (generated from the rooftop +
+   house references, 1170x624). The guest is seated AT the table in
+   her one party hat, the balloon cottage is docked beside the table
+   at human scale, and the building facade below the deck grounds
+   the scene. Lazy-loaded after frame one; if it fails, the matched
+   rooftop states + docked hero remain the fallback tableau. Edges
+   are feathered into the night sky/haze so it never reads as a
+   cutout island. */
+const climaxImg = new Image();
+let climaxReady = false, featheredClimax = null;
+climaxImg.onload = () => {
+  const c = document.createElement("canvas");
+  c.width = climaxImg.naturalWidth; c.height = climaxImg.naturalHeight;
+  const g = c.getContext("2d");
+  g.drawImage(climaxImg, 0, 0);
+  g.globalCompositeOperation = "destination-in";
+  const v = g.createLinearGradient(0, 0, 0, c.height);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(0.07, "rgba(0,0,0,1)");
+  v.addColorStop(0.76, "rgba(0,0,0,1)"); v.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = v; g.fillRect(0, 0, c.width, c.height);
+  const hz = g.createLinearGradient(0, 0, c.width, 0);
+  hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.09, "rgba(0,0,0,1)");
+  hz.addColorStop(0.91, "rgba(0,0,0,1)"); hz.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = hz; g.fillRect(0, 0, c.width, c.height);
+  featheredClimax = c; climaxReady = true;
+};
+climaxImg.onerror = () => { climaxReady = false; climaxImg.failed = true; };
+setTimeout(() => { climaxImg.src = "climax.webp"; }, 900);
+/* Climax scene geometry: full-bleed band across the top. Deck
+   boards foreground at 0.845 of the height, open deck beside the
+   guest's chair at 0.47 of the width (where set-down bags rest). */
+function climaxGeom() {
+  const w = Math.min(W * 1.06, 800 * SCALE), h = w * 624 / 1170;
+  const x = (W - w) / 2, y = 16 * SCALE;
+  return { x, y, w, h, deckY: y + h * 0.845, bagX: x + w * 0.47 };
+}
+/* 0 = approach tableau, 1 = painted climax scene. The dissolve runs
+   over dockT 0.45-0.72 (about 1.2s of the countdown) with an
+   opacity floor, so the guest is never a translucent ghost: the
+   approach stays fully opaque underneath until the scene covers it. */
+function climaxT() {
+  if (!climaxReady) return 0;
+  if (S.phase === "ended") return 1;
+  if (S.phase !== "countdown") return 0;
+  const t = clamp((S.dockT - 0.45) / 0.27, 0, 1);
+  return t <= 0 ? 0 : 0.55 + 0.45 * (t * t * (3 - 2 * t));
+}
 /* Round 10 pre-rendered art pass (generated originals, alpha-extracted
    from black): burst sprite sheet (gold/magenta/violet/teal quadrants,
    drawn additive), glossy gold balloon, cratered moon, painted skyline,
@@ -1865,7 +1923,7 @@ setTimeout(() => { rooftopJoinedImg.src = "rooftop-joined.webp"; }, 600);
 function loadAsset(src) {
   const img = new Image(); img.ready = false;
   img.onload = () => { img.ready = true; };
-  img.onerror = () => { img.ready = false; };
+  img.onerror = () => { img.ready = false; img.failed = true; };
   img.src = src;
   return img;
 }
@@ -2356,32 +2414,50 @@ function drawDestination() {
   ctx.globalAlpha = 0.13 + 0.04 * Math.sin(S.t * 2.2);
   ctx.drawImage(glowSprite(42), x - w * 0.62, y - h * 0.75, w * 1.24, h * 1.5);
   ctx.globalCompositeOperation = "source-over";
-  if (rooftopImgReady) {
-    // integrated painted tableau: empty chair at the table crossfades
-    // to the same scene with the guest seated at the table on dock
-    ctx.globalAlpha = 0.98;
-    ctx.drawImage(rooftopImg, x - w / 2, y - h / 2, w, h);
-    if (claim > 0.01 && rooftopJoinedReady) {
-      ctx.globalAlpha = 0.98 * claim;
-      ctx.drawImage(rooftopJoinedImg, x - w / 2, y - h / 2, w, h);
+  const ct = climaxT();
+  if (ct < 0.995) {
+    if (rooftopImgReady) {
+      // approach tableau: empty chair at the table; the joined state
+      // only crossfades when the climax scene is unavailable (fallback)
+      ctx.globalAlpha = 0.98 * (1 - ct);
+      ctx.drawImage(rooftopImg, x - w / 2, y - h / 2, w, h);
+      if (!climaxReady && claim > 0.01 && rooftopJoinedReady) {
+        ctx.globalAlpha = 0.98 * claim;
+        ctx.drawImage(rooftopJoinedImg, x - w / 2, y - h / 2, w, h);
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.globalAlpha = 0.98 * (1 - ct);
+      drawFallbackTableau(x, y, w, h, climaxReady ? 0 : claim);
+      ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = 1;
-  } else {
-    ctx.globalAlpha = 0.98;
-    drawFallbackTableau(x, y, w, h, claim);
+  }
+  if (ct > 0) {
+    // the single painted climax scene, feathered into sky and haze;
+    // a warm bloom masks the dissolve midpoint
+    const cg = climaxGeom();
+    if (ct < 0.995) {
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.30 * Math.sin(Math.PI * clamp((ct - 0.55) / 0.45, 0, 1));
+      ctx.drawImage(glowSprite(42), cg.x + cg.w * 0.18, cg.y + cg.h * 0.08,
+                    cg.w * 0.64, cg.h * 0.84);
+      ctx.globalCompositeOperation = "source-over";
+    }
+    ctx.globalAlpha = ct;
+    ctx.drawImage(featheredClimax, cg.x, cg.y, cg.w, cg.h);
     ctx.globalAlpha = 1;
   }
   // a low warm pool of lantern light on the saved seat, never a fire
   ctx.globalCompositeOperation = "lighter";
-  ctx.globalAlpha = (0.13 + 0.03 * Math.sin(S.t * 3.2)) * (1 - claim * 0.6);
+  ctx.globalAlpha = (0.13 + 0.03 * Math.sin(S.t * 3.2)) * (1 - claim * 0.6) * (1 - ct);
   const chairGlowR = w * 0.09;
   ctx.drawImage(glowSprite(42), chairX - chairGlowR, seatY - chairGlowR * 0.55,
                 chairGlowR * 2, chairGlowR * 1.1);
   ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = 1;
   // lantern wave once they can see you: a raised lantern by the waving figure
-  if ((prog >= 0.45 && S.phase === "playing") || S.lanternT > 0
-      || S.phase === "countdown" || S.phase === "ended") {
+  if (ct < 0.5 && ((prog >= 0.45 && S.phase === "playing") || S.lanternT > 0
+      || S.phase === "countdown" || S.phase === "ended")) {
     const lx = x - w * 0.095 + Math.sin(S.t * 2.6) * w * 0.014, ly = y - h * 0.20;
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = 0.36 + 0.28 * Math.max(0, Math.sin(S.t * 2.6));
@@ -2401,40 +2477,45 @@ function drawDestination() {
    and the still-carrying bag set down on the deck beside the chair. */
 function drawArrivalExtras() {
   if (S.phase !== "countdown" && S.phase !== "ended") return;
-  const { w, h, x, y, chairX, deckY } = destGeom();
-      // no connecting wire to the house: the painted swags above the
-  // table are the only festoon, and nothing crosses the sky
-  // still carrying: bags set down ON the deck boards beside the chair,
-  // one summary label pill on the boards in front of them
+  // still carrying: EVERY remaining bag set down on the deck boards
+  // beside the guest's chair (two small staggered rows, so the count
+  // on screen always matches the pill), summary pill in front of them
   const setDown = S.phase === "ended" || S.countdown <= 6;
-  if (setDown) {
-    const still = S.weights.filter(wt => !wt.gone);
-    if (still.length) {
-      const bw = 22 * SCALE, shown = Math.min(still.length, 4);
-      const rowX = chairX + 8 * SCALE;
-      for (let i = shown - 1; i >= 0; i--) {
-        const bx = rowX + i * bw * 0.86;
-        const bs = bw * (1 - i * 0.07);
-        if (sandbagImgReady) {
-          ctx.globalAlpha = 0.98;
-          ctx.drawImage(sandbagVariant(i), bx - bs / 2, deckY - 16 * SCALE - bs * 1.354, bs, bs * 1.354);
-          ctx.globalAlpha = 1;
-        } else {
-          drawWeightShape(bx, deckY - 26 * SCALE, "", 1, 0, 0);
-        }
-      }
-      const label = still.length === 1 ? still[0].label
-        : "still carrying " + still.length;
-      ctx.font = `800 ${Math.max(10, 10.5 * SCALE)}px ui-rounded, system-ui, sans-serif`;
-      const tw = ctx.measureText(label).width + 14;
-      const lx = rowX + (shown - 1) * bw * 0.43;
-      ctx.fillStyle = "rgba(20,26,56,.92)";
-      roundRect(lx - tw / 2, deckY - 14 * SCALE, tw, 18, 9); ctx.fill(); // pill on the boards
-      ctx.strokeStyle = "rgba(170,185,235,.55)"; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = "#dfe6ff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(label, lx, deckY - 14 * SCALE + 9.5);
+  if (!setDown) return;
+  const still = S.weights.filter(wt => !wt.gone);
+  if (!still.length) return;
+  const ct = climaxT(), cg = climaxGeom(), d = destGeom();
+  const baseY = ct > 0.5 ? cg.deckY : d.deckY;
+  const centreX = ct > 0.5 ? cg.bagX : d.chairX + 34 * SCALE;
+  const cols = Math.min(4, still.length);
+  const bw = (still.length > 4 ? 16.5 : 20) * SCALE, gap = bw * 0.92;
+  const rowW = (cols - 1) * gap;
+  // back row first (smaller, higher on the boards), then front row
+  const order = still.map((wt, i) => i).sort((a, b) => Math.floor(b / cols) - Math.floor(a / cols));
+  for (const i of order) {
+    const row = Math.floor(i / cols), col = i % cols;
+    const inRow = Math.min(cols, still.length - row * cols);
+    const bx = centreX - ((inRow - 1) * gap) / 2 + col * gap + (row ? gap * 0.22 : 0);
+    const by = baseY - row * 13 * SCALE;
+    const bs = bw * (row ? 0.88 : 1);
+    if (sandbagImgReady) {
+      ctx.globalAlpha = 0.98;
+      ctx.drawImage(sandbagVariant(i), bx - bs / 2, by - bs * 1.354, bs, bs * 1.354);
+      ctx.globalAlpha = 1;
+    } else {
+      drawWeightShape(bx, by - 12 * SCALE, "", 1, 0, 0);
     }
   }
+  const label = still.length === 1 ? still[0].label
+    : "still carrying " + still.length;
+  ctx.font = `800 ${Math.max(10, 10.5 * SCALE)}px ui-rounded, system-ui, sans-serif`;
+  const tw = ctx.measureText(label).width + 14;
+  const lx = clamp(centreX, tw / 2 + 6, W - tw / 2 - 6);
+  ctx.fillStyle = "rgba(20,26,56,.92)";
+  roundRect(lx - tw / 2, baseY + 3 * SCALE, tw, 18, 9); ctx.fill(); // pill on the boards
+  ctx.strokeStyle = "rgba(170,185,235,.55)"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = "#dfe6ff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(label, lx, baseY + 3 * SCALE + 9.5);
 }
 /* Neighbour cottages rising through the clouds, weights still attached. */
 function drawNeighbours() {
@@ -2495,6 +2576,8 @@ function drawLitWindow() {
   ctx.globalAlpha = 1;
 }
 function drawHouse() {
+  const houseFade = clamp(1 - (climaxT() - 0.55) / 0.18, 0, 1); // hero gone before scene lands, no ghost reflection
+  if (houseFade <= 0.005) return;
   const hy = houseY(), s = SCALE;
   ctx.save();
   ctx.translate(S.x, hy);
@@ -2504,12 +2587,12 @@ function drawHouse() {
   const flicker = 0.92 + 0.08 * Math.sin(S.t * 7.3) * Math.sin(S.t * 3.1);
   // warm light spilling out of the little house
   ctx.globalCompositeOperation = "lighter";
-  ctx.globalAlpha = 0.15 * flicker;
+  ctx.globalAlpha = (0.15 * flicker) * houseFade;
   ctx.drawImage(glowSprite(42), -160 * s, -235 * s, 320 * s, 320 * s);
-  ctx.globalAlpha = 0.15 * flicker;
+  ctx.globalAlpha = (0.15 * flicker) * houseFade;
   ctx.drawImage(glowSprite(42), -130 * s, 4 * s, 260 * s, 150 * s); // pool below
   ctx.globalCompositeOperation = "source-over";
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = (1) * houseFade;
   // soft contact shadow under the foundation, fading as it rises
   const shadow = ctx.createRadialGradient(0, 58 * s, 4, 0, 58 * s, 100 * s);
   shadow.addColorStop(0, `rgba(5,8,30,${0.46 * (1 - S.progress * 0.55)})`);
@@ -2533,27 +2616,27 @@ function drawHouse() {
       const p = ((S.t * 0.22 + i / 5) % 1 + 1) % 1;
       const px = (24 + p * 34 + Math.sin(S.t * 1.2 + i * 2.1) * 3) * s;
       const py = (-112 - p * 42) * s, pr = (11 + p * 20) * s;
-      ctx.globalAlpha = 0.17 * (1 - p) * Math.min(1, p * 5);
+      ctx.globalAlpha = (0.17 * (1 - p) * Math.min(1, p * 5)) * houseFade;
       ctx.drawImage(smokeSprites[i % 3], px - pr, py - pr * 0.62, pr * 2, pr * 1.24);
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = (1) * houseFade;
     const arrivalFade = S.phase === "ended" ? 0.9
       : S.phase === "countdown" ? clamp(S.dockT * 1.2, 0, 0.9) : 0;
-    ctx.globalAlpha = 1 - arrivalFade;
+    ctx.globalAlpha = (1 - arrivalFade) * houseFade;
     ctx.drawImage(heroVariant(null, 0), -HERO_W / 2 * s, (HERO_BOTTOM - HERO_H) * s,
                   HERO_W * s, HERO_H * s);
     if (arrivalFade > 0.01) {
-      ctx.globalAlpha = arrivalFade;
+      ctx.globalAlpha = (arrivalFade) * houseFade;
       ctx.drawImage(heroVariant(-1, 0), -HERO_W / 2 * s, (HERO_BOTTOM - HERO_H) * s,
                     HERO_W * s, HERO_H * s);
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = (1) * houseFade;
     const blHero = S.burstLight;
     if (blHero && blHero.strength > 0.03) {
-      ctx.globalAlpha = Math.min(0.78, blHero.strength * 1.0);
+      ctx.globalAlpha = (Math.min(0.78, blHero.strength * 1.0)) * houseFade;
       ctx.drawImage(heroVariant(blHero.hue, blHero.x < S.x ? -1 : 1),
                     -HERO_W / 2 * s, (HERO_BOTTOM - HERO_H) * s, HERO_W * s, HERO_H * s);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = (1) * houseFade;
     }
     // silhouette in the front window, looking up; hands up on first drop
     ctx.fillStyle = "rgba(46,24,12,.52)";
@@ -2588,10 +2671,10 @@ function drawHouse() {
           const bx = lerp(x0, x1, t), by = y0 + sag * 2 * 2 * t * (1 - t) - 5 * s * t + 2.5 * s;
           const tw = 0.72 + 0.28 * Math.sin(S.t * 3.2 + i * 1.9 + swag * 2);
           ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = 0.5 * tw;
+          ctx.globalAlpha = (0.5 * tw) * houseFade;
           ctx.drawImage(glowSprite(44), bx - 6 * s, by - 6 * s, 12 * s, 12 * s);
           ctx.globalCompositeOperation = "source-over";
-          ctx.globalAlpha = 1;
+          ctx.globalAlpha = (1) * houseFade;
           ctx.fillStyle = `rgba(255,205,110,${0.85 * tw})`;
           ctx.beginPath(); ctx.arc(bx, by, 1.9 * s, 0, 6.29); ctx.fill();
         }
@@ -2599,13 +2682,13 @@ function drawHouse() {
     }
     // live warm window glow over the painted glass, flickering
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.30 * flicker;
+    ctx.globalAlpha = (0.30 * flicker) * houseFade;
     ctx.drawImage(glowSprite(44), -88 * s, -24 * s, 62 * s, 62 * s);
     ctx.drawImage(glowSprite(44), -18 * s, -24 * s, 62 * s, 62 * s);
-    ctx.globalAlpha = 0.34 * flicker + 0.4 * S.doorGlow;
+    ctx.globalAlpha = (0.34 * flicker + 0.4 * S.doorGlow) * houseFade;
     ctx.drawImage(glowSprite(44), -46 * s, -22 * s, 34 * s, 34 * s); // lantern / open door
     ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = (1) * houseFade;
   } else {
     // procedural fallback: balloon cluster + painted house sprite,
     // night-graded down so it sits in the scene if the asset is missing
@@ -2632,16 +2715,16 @@ function drawHouse() {
       const p = ((S.t * 0.22 + i / 5) % 1 + 1) % 1;
       const px = (30 + p * 26 + Math.sin(S.t * 1.2 + i * 2.1) * 3) * s;
       const py = (-102 - p * 38) * s, pr = (10 + p * 18) * s;
-      ctx.globalAlpha = 0.16 * (1 - p) * Math.min(1, p * 5);
+      ctx.globalAlpha = (0.16 * (1 - p) * Math.min(1, p * 5)) * houseFade;
       ctx.drawImage(smokeSprites[i % 3], px - pr, py - pr * 0.62, pr * 2, pr * 1.24);
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = (1) * houseFade;
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.36 * flicker;
+    ctx.globalAlpha = (0.36 * flicker) * houseFade;
     ctx.drawImage(glowSprite(44), -76 * s, -38 * s, 76 * s, 76 * s);
     ctx.drawImage(glowSprite(44), -23 * s, -38 * s, 76 * s, 76 * s);
     ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = (1) * houseFade;
   }
   ctx.restore();
 }
@@ -2733,25 +2816,24 @@ function drawWeights() {
   for (const g of S.golden) placed.push([g.x - 22, g.y - 22, 44, 76]);
   for (const o of S.obstacles) placed.push([o.x - 46, o.y - 40, 92, 96]);
   for (const nb of S.neighbours) placed.push([nb.x - 40, nb.y - 86, 80, 110]);
-  for (const w of S.weights) if (!w.gone) placed.push([w.x - 23, w.y - 26, 46, 52]); // bag bodies
+  for (const w of S.weights) if (!w.gone) placed.push([w.x - 23, w.y - 26, 46, 43]); // bag bodies, clear of the pill lane
   for (const w of S.weights) {
-    if (w.gone || S.phase === "title") { w._ld = w.labelDrop; w._lx = 0; continue; }
+    if (w.gone) { w._ld = w.labelDrop; w._lx = 0; continue; }
+    // stack solver: every pill clamped inside the frame (clear of the
+    // build tag), scored by leader length + drop so association with
+    // its own bag stays unambiguous; collisions only as last resort
     const tw = ctx.measureText(w.label).width + 10;
     let best = null;
-    for (const drop of [w.labelDrop, w.labelDrop + 27, w.labelDrop + 54, w.labelDrop + 81]) {
-      for (const dx of [0, -48, 48, -84, 84]) {
-        const cx = clamp(w.x + dx, tw / 2 + 4, W - tw / 2 - 4);
-        const rect = [cx - tw / 2, w.y + (21 + drop) * s, tw, 23];
+    for (const drop of [w.labelDrop, w.labelDrop + 26, w.labelDrop + 52, w.labelDrop + 78]) {
+      for (const dx of [0, -42, 42, -76, 76, -108, 108]) {
+        const cx = clamp(w.x + dx, tw / 2 + 6, W - tw / 2 - 6);
+        const py = clamp(w.y + (21 + drop) * s, 8, S.phase === "title" ? H - 122 : H - 58); // clear of start button/build tag
+        const rect = [cx - tw / 2, py, tw, 23];
         const hit = placed.some(q => rect[0] < q[0] + q[2] + 3 && rect[0] + rect[2] + 3 > q[0]
           && rect[1] < q[1] + q[3] + 3 && rect[1] + rect[3] + 3 > q[1]);
-        if (!hit) { best = { drop, dx: cx - w.x, rect }; break; }
+        const cost = Math.hypot(cx - w.x, py - (w.y + 21 * s)) + (hit ? 10000 : 0);
+        if (!best || cost < best.cost) best = { cost, drop: (py - w.y) / s - 21, dx: cx - w.x, rect };
       }
-      if (best) break;
-    }
-    if (!best) {
-      const drop = w.labelDrop + 108;
-      const cx = clamp(w.x, tw / 2 + 4, W - tw / 2 - 4);
-      best = { drop, dx: cx - w.x, rect: [cx - tw / 2, w.y + (21 + drop) * s, tw, 23] };
     }
     w._ld = best.drop; w._lx = best.dx;
     placed.push(best.rect);
@@ -2766,10 +2848,16 @@ function drawWeights() {
       ctx.quadraticCurveTo((S.x + w.x) / 2 + off, (hy + w.y) / 2 + sag, w.x + off * 0.4, w.y - 31 * s);
       ctx.stroke();
     }
-    if (w.labelDrop || w._lx) { // short vertical leader, never diagonal across a bag
+    { // leader always: bag bottom -> pill top, so no pill is orphaned
       const lx = w.x + (w._lx || 0), ly = w.y + (21 + (w._ld == null ? w.labelDrop : w._ld)) * s;
-      ctx.strokeStyle = "rgba(170,185,235,.45)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(lx, w.y + 19 * s); ctx.lineTo(lx, ly); ctx.stroke();
+      if (Math.hypot(lx - w.x, ly - (w.y + 19 * s)) > 7) {
+        ctx.strokeStyle = "rgba(170,185,235,.55)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(w.x, w.y + 19 * s);
+        ctx.quadraticCurveTo(w.x + (lx - w.x) * 0.25, (w.y + 19 * s + ly) / 2, lx, ly);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(170,185,235,.8)";
+        ctx.beginPath(); ctx.arc(w.x, w.y + 19 * s, 1.6, 0, 6.29); ctx.fill();
+      }
     }
   }
   const first = S.weights.find(w => !w.gone);
@@ -2824,9 +2912,10 @@ function drawGolden() {
     ctx.beginPath(); ctx.moveTo(g.x, g.y + 18 * SCALE);
     ctx.quadraticCurveTo(g.x + swayX * 0.5, g.y + 24 * SCALE, g.x + swayX * 0.7, g.y + 27 * SCALE);
     ctx.stroke();
+    ctx.strokeStyle = "rgba(255,224,170,.32)";
     ctx.beginPath(); ctx.moveTo(g.x + swayX * 0.8, g.y + 54 * SCALE);
-    ctx.quadraticCurveTo(g.x + swayX, g.y + 66 * SCALE,
-                         g.x + Math.sin(S.t * 1.4 + g.ph) * 10, g.y + 78 * SCALE);
+    ctx.quadraticCurveTo(g.x + swayX, g.y + 60 * SCALE,
+                         g.x + Math.sin(S.t * 1.4 + g.ph) * 6, g.y + 66 * SCALE);
     ctx.stroke();
     let labelDx = 0, labelDy = 0;
     for (const nb of S.neighbours) { // pill never sits on a neighbour cottage
@@ -3212,11 +3301,26 @@ function burstVariant(quad) {
     const img = g.getImageData(0, 0, qw, qh), d = img.data;
     const isGold = quad[0] === 0 && quad[1] === 0;
     const boost = isGold ? 1 : 2.35, alphaMul = isGold ? 1.45 : 2.7;
+    // colour truth: remap jewel quadrants onto their shell hue so
+    // cores are true plum/teal/wine, never pink-orange or yellow-green
+    const targetHue = quad[0] === 0 && quad[1] === 1 ? 276   // plum
+      : quad[0] === 1 && quad[1] === 1 ? 176                  // deep teal
+      : quad[0] === 1 && quad[1] === 0 ? 342 : null;          // wine
     for (let i = 0; i < d.length; i += 4) {
       const m = Math.max(d[i], d[i + 1], d[i + 2]);
-      d[i] = Math.min(255, d[i] * boost);
-      d[i + 1] = Math.min(255, d[i + 1] * boost);
-      d[i + 2] = Math.min(255, d[i + 2] * boost);
+      let r = Math.min(255, d[i] * boost), g2 = Math.min(255, d[i + 1] * boost),
+          b = Math.min(255, d[i + 2] * boost);
+      if (targetHue != null && m > 8) {
+        const mx = Math.max(r, g2, b) / 255, mn = Math.min(r, g2, b) / 255;
+        const light = Math.min(0.50, (mx + mn) / 2); // jewel cores stay deep, never pastel
+        const sat = mx === mn ? 0 : clamp((mx - mn) / (1 - Math.abs(2 * light - 1) || 1), 0.42, 0.82);
+        const c = (1 - Math.abs(2 * light - 1)) * sat, h6 = targetHue / 60;
+        const xx = c * (1 - Math.abs(h6 % 2 - 1)), mm = light - c / 2;
+        const rgb = h6 < 1 ? [c, xx, 0] : h6 < 2 ? [xx, c, 0] : h6 < 3 ? [0, c, xx]
+          : h6 < 4 ? [0, xx, c] : h6 < 5 ? [xx, 0, c] : [c, 0, xx];
+        r = (rgb[0] + mm) * 255; g2 = (rgb[1] + mm) * 255; b = (rgb[2] + mm) * 255;
+      }
+      d[i] = r; d[i + 1] = g2; d[i + 2] = b;
       d[i + 3] = Math.min(255, m * alphaMul);
     }
     g.putImageData(img, 0, 0);
@@ -3234,9 +3338,9 @@ function drawFireworks() {
       const t = b.age / b.maxAge;
       const grow = 1 - Math.pow(1 - clamp(b.age / 0.55, 0, 1), 3); // fast open
       const late = clamp((b.age - 0.45) / 1.6, 0, 1);
-      const R = b.radius * (0.30 + 0.70 * grow) * (1 + 0.10 * late);
+      const R = b.radius * (0.30 + 0.70 * grow) * (1 + 0.05 * late);
       const fadeIn = clamp(b.age / 0.07, 0, 1);
-      const fadeOut = Math.exp(-Math.max(0, t - 0.36) * 4.6);
+      const fadeOut = Math.exp(-Math.max(0, t - 0.30) * 5.4); // trails gone by t=0.7, no streaks
       ctx.save();
       ctx.translate(b.x, b.y + b.droop * SCALE * late * late);
       ctx.rotate(b.rot * (0.4 + 0.6 * grow));
@@ -3496,6 +3600,7 @@ const SHARE_URL = "https://ganeshks.com/games/lighter/";
 function showShareFallback() {
   const box = document.getElementById("shareFallback");
   box.classList.add("show");
+  document.getElementById("shareBtn").style.display = "none"; // one send action at a time
   const input = document.getElementById("shareLink");
   input.value = SHARE_URL;
   const note = document.getElementById("shareNote");
@@ -3508,6 +3613,9 @@ document.getElementById("copyLinkBtn").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(SHARE_URL);
     btn.textContent = "Copied \u2713";
+    const note = document.getElementById("shareNote");
+    note.textContent = "Copied. Paste it to someone who saved you a spot.";
+    note.style.display = "block";
   } catch (e) {
     input.focus(); input.select();
     btn.textContent = "Selected — copy it";
@@ -3564,8 +3672,12 @@ if (AUTO) setTimeout(startGame, 350);
 const SHOT = params.get("shot");
 let shotWaited = 0;
 function shotSetup() {
-  const assetsReady = burstsImg.ready && balloonImg.ready && rooftopImgReady
-    && rooftopJoinedReady && skylineImg.ready && moonImg.ready;
+  const settled = img => img.ready || img.failed;
+  const assetsReady = settled(burstsImg) && settled(balloonImg)
+    && (rooftopImgReady || rooftopImg.failed)
+    && (rooftopJoinedReady || rooftopJoinedImg.failed)
+    && settled(skylineImg) && settled(moonImg)
+    && (climaxReady || climaxImg.failed);
   if (!assetsReady && shotWaited < 4000) {
     shotWaited += 120; setTimeout(shotSetup, 120); return;
   }
@@ -3611,10 +3723,10 @@ function shotSetup() {
     S.x = destGeom().dockX - 31 * SCALE;
   } else if (SHOT === "arrival") {
     // mid-crossfade: guest materialising at the table, house settling
-    countdownState(7, 0.42, ["worry"], 62, 0.50);
+    countdownState(7, 0.60, ["worry"], 62, 0.50);
     burstClear(0.16, 0.68, "willow", 38, 0.48);
     for (let i = 0; i < 24; i++) update(1 / 60);
-    S.countdown = 7; S.countdownTimer = 0; S.dockT = 0.42;
+    S.countdown = 7; S.countdownTimer = 0; S.dockT = 0.60;
     houseBaseY = destGeom().dockY + 62 * SCALE; S.heroScale = 0.50;
     S.x = destGeom().dockX - 20 * SCALE;
   } else if (SHOT === "countdown5") {
@@ -3707,6 +3819,17 @@ function shotSetup() {
     finishGame();
     for (let i = 0; i < 150; i++) update(1 / 60);
     showShareFallback();
+  } else if (SHOT === "share-copy") {
+    S.kept.push("family"); S.releasedLabels = ["comparing", "fear"]; S.released = 7;
+    S.firstDrop = "comparing";
+    for (const w of S.weights) w.gone = w.label !== "worry";
+    finishGame();
+    for (let i = 0; i < 150; i++) update(1 / 60);
+    showShareFallback();
+    document.getElementById("copyLinkBtn").textContent = "Copied \u2713";
+    const note = document.getElementById("shareNote");
+    note.textContent = "Copied. Paste it to someone who saved you a spot.";
+    note.style.display = "block";
   } else if (SHOT === "burst") {
     S.progress = 0.2; S.hintDone = true;
     S.sparks = []; S.smoke = []; S.flashes = []; S.rockets = []; S.glitter = [];
