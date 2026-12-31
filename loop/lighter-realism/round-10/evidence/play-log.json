@@ -1,0 +1,571 @@
+{
+ "active": {
+  "kind": "active",
+  "completeS": 50.25,
+  "countdownAt": 44,
+  "joinedAt": 44,
+  "released": [
+   "regret",
+   "fear",
+   "comparing",
+   "doubt",
+   "worry",
+   "hurry",
+   "grudges",
+   "perfect"
+  ],
+  "still": [],
+  "kept": [
+   "hope",
+   "small wins",
+   "friendship",
+   "curiosity",
+   "laughter"
+  ],
+  "offered": [
+   "hope",
+   "small wins",
+   "friendship",
+   "curiosity",
+   "laughter",
+   "courage"
+  ],
+  "stallS": 0,
+  "gateTime": 0,
+  "taps": 8,
+  "missed": 0,
+  "dragFromWeight": 0,
+  "accidental": 0,
+  "longestGapS": 6,
+  "gapAfterS": 38,
+  "gapsOver15": 0,
+  "altitude": "2,027 m",
+  "personalLine": "I put regret down first. I\u2019m carrying hope, one small win, friendship, curiosity, and laughter. The heavy things are down.",
+  "keptCap": 5,
+  "dock": {
+   "houseX": 310,
+   "dockX": 310,
+   "houseY": 194,
+   "dockY": 200,
+   "chairX": 234,
+   "deckY": 228
+  },
+  "stats": {
+   "peakSparks": 419,
+   "peakGlitter": 420,
+   "peakSmoke": 28,
+   "peakTotal": 473,
+   "shells": 21,
+   "sparks": 419,
+   "glitter": 19,
+   "smoke": 28,
+   "rockets": 5,
+   "burstSprites": 5,
+   "quality": 1,
+   "frameEmaMs": 16,
+   "trailRes": 1,
+   "trailCanvas": "390x844",
+   "dust": 300,
+   "caps": {
+    "sparks": 520,
+    "glitter": 420,
+    "smoke": 28,
+    "rockets": 10
+   }
+  },
+  "events": [
+   {
+    "t": 2.25,
+    "label": "story:hint"
+   },
+   {
+    "t": 2.75,
+    "label": "released regret"
+   },
+   {
+    "t": 3.25,
+    "label": "balloon offered hope"
+   },
+   {
+    "t": 3.25,
+    "label": "balloon offered small wins"
+   },
+   {
+    "t": 5.25,
+    "label": "released fear"
+   },
+   {
+    "t": 5.75,
+    "label": "kept hope"
+   },
+   {
+    "t": 7,
+    "label": "kept small wins"
+   },
+   {
+    "t": 7.75,
+    "label": "released comparing"
+   },
+   {
+    "t": 10.25,
+    "label": "released doubt"
+   },
+   {
+    "t": 12.75,
+    "label": "story:seen"
+   },
+   {
+    "t": 12.75,
+    "label": "released worry"
+   },
+   {
+    "t": 13.25,
+    "label": "balloon offered friendship"
+   },
+   {
+    "t": 13.25,
+    "label": "balloon offered curiosity"
+   },
+   {
+    "t": 15.25,
+    "label": "released hurry"
+   },
+   {
+    "t": 15.75,
+    "label": "kept friendship"
+   },
+   {
+    "t": 17.75,
+    "label": "story:neighbours"
+   },
+   {
+    "t": 17.75,
+    "label": "released grudges"
+   },
+   {
+    "t": 20.25,
+    "label": "released perfect"
+   },
+   {
+    "t": 22,
+    "label": "story:closer"
+   },
+   {
+    "t": 22.75,
+    "label": "balloon offered laughter"
+   },
+   {
+    "t": 25.75,
+    "label": "story:nearly"
+   },
+   {
+    "t": 25.75,
+    "label": "kept curiosity"
+   },
+   {
+    "t": 30.25,
+    "label": "balloon offered courage"
+   },
+   {
+    "t": 33.75,
+    "label": "story:help"
+   },
+   {
+    "t": 33.75,
+    "label": "kept laughter"
+   },
+   {
+    "t": 38,
+    "label": "story:almost"
+   },
+   {
+    "t": 44,
+    "label": "countdown begins"
+   },
+   {
+    "t": 44,
+    "label": "tapped to join countdown"
+   }
+  ]
+ },
+ "clumsy": {
+  "kind": "clumsy",
+  "completeS": 65.5,
+  "countdownAt": 59.25,
+  "joinedAt": 59.25,
+  "released": [
+   "regret",
+   "fear",
+   "comparing"
+  ],
+  "still": [
+   "doubt",
+   "worry",
+   "hurry",
+   "grudges",
+   "perfect"
+  ],
+  "kept": [
+   "courage",
+   "family",
+   "friendship",
+   "laughter",
+   "small wins"
+  ],
+  "offered": [
+   "hope",
+   "courage",
+   "family",
+   "curiosity",
+   "friendship",
+   "laughter",
+   "small wins"
+  ],
+  "stallS": 9.25,
+  "gateTime": 9.28,
+  "taps": 3,
+  "missed": 0,
+  "dragFromWeight": 1,
+  "accidental": 0,
+  "longestGapS": 10.5,
+  "gapAfterS": 48.75,
+  "gapsOver15": 0,
+  "altitude": "2,027 m",
+  "personalLine": "I put regret down first. I\u2019m carrying courage, family, friendship, laughter, and one small win. Still carrying doubt, worry, hurry, and a few more, for now.",
+  "keptCap": 5,
+  "dock": {
+   "houseX": 310,
+   "dockX": 310,
+   "houseY": 202,
+   "dockY": 201,
+   "chairX": 234,
+   "deckY": 229
+  },
+  "stats": {
+   "peakSparks": 416,
+   "peakGlitter": 420,
+   "peakSmoke": 28,
+   "peakTotal": 472,
+   "shells": 23,
+   "sparks": 416,
+   "glitter": 5,
+   "smoke": 28,
+   "rockets": 5,
+   "burstSprites": 5,
+   "quality": 1,
+   "frameEmaMs": 16,
+   "trailRes": 1,
+   "trailCanvas": "390x844",
+   "dust": 300,
+   "caps": {
+    "sparks": 520,
+    "glitter": 420,
+    "smoke": 28,
+    "rockets": 10
+   }
+  },
+  "events": [
+   {
+    "t": 2.25,
+    "label": "story:hint"
+   },
+   {
+    "t": 4.75,
+    "label": "released regret"
+   },
+   {
+    "t": 5.25,
+    "label": "balloon offered hope"
+   },
+   {
+    "t": 5.25,
+    "label": "balloon offered courage"
+   },
+   {
+    "t": 6,
+    "label": "kept courage"
+   },
+   {
+    "t": 9.25,
+    "label": "released fear"
+   },
+   {
+    "t": 13.5,
+    "label": "clumsy drag from weight (released=false)"
+   },
+   {
+    "t": 16.25,
+    "label": "balloon offered family"
+   },
+   {
+    "t": 16.25,
+    "label": "balloon offered curiosity"
+   },
+   {
+    "t": 18.25,
+    "label": "released comparing"
+   },
+   {
+    "t": 19.75,
+    "label": "story:help"
+   },
+   {
+    "t": 19.75,
+    "label": "kept family"
+   },
+   {
+    "t": 24.75,
+    "label": "balloon offered friendship"
+   },
+   {
+    "t": 24.75,
+    "label": "balloon offered laughter"
+   },
+   {
+    "t": 26.5,
+    "label": "story:seen"
+   },
+   {
+    "t": 27,
+    "label": "kept friendship"
+   },
+   {
+    "t": 27.75,
+    "label": "kept laughter"
+   },
+   {
+    "t": 32.75,
+    "label": "balloon offered small wins"
+   },
+   {
+    "t": 36,
+    "label": "story:neighbours"
+   },
+   {
+    "t": 36.5,
+    "label": "kept small wins"
+   },
+   {
+    "t": 39.25,
+    "label": "story:nearly"
+   },
+   {
+    "t": 40.25,
+    "label": "story:closer"
+   },
+   {
+    "t": 48.75,
+    "label": "story:almost"
+   },
+   {
+    "t": 59.25,
+    "label": "countdown begins"
+   },
+   {
+    "t": 59.25,
+    "label": "tapped to join countdown"
+   }
+  ]
+ },
+ "passive": {
+  "kind": "passive",
+  "completeS": 82.5,
+  "countdownAt": 76.25,
+  "joinedAt": null,
+  "released": [],
+  "still": [
+   "regret",
+   "fear",
+   "comparing",
+   "doubt",
+   "worry",
+   "hurry",
+   "grudges",
+   "perfect"
+  ],
+  "kept": [
+   "hope",
+   "friendship"
+  ],
+  "offered": [
+   "hope",
+   "friendship",
+   "laughter",
+   "rest",
+   "courage"
+  ],
+  "stallS": 9.75,
+  "gateTime": 9.77,
+  "taps": 0,
+  "missed": 0,
+  "dragFromWeight": 0,
+  "accidental": 0,
+  "longestGapS": 12.25,
+  "gapAfterS": 54.75,
+  "gapsOver15": 0,
+  "altitude": "2,027 m",
+  "personalLine": "I brought it all with me. They made room anyway.",
+  "keptCap": 2,
+  "dock": {
+   "houseX": 310,
+   "dockX": 310,
+   "houseY": 201,
+   "dockY": 199,
+   "chairX": 234,
+   "deckY": 227
+  },
+  "stats": {
+   "peakSparks": 492,
+   "peakGlitter": 420,
+   "peakSmoke": 28,
+   "peakTotal": 549,
+   "shells": 27,
+   "sparks": 492,
+   "glitter": 28,
+   "smoke": 25,
+   "rockets": 4,
+   "burstSprites": 5,
+   "quality": 1,
+   "frameEmaMs": 16,
+   "trailRes": 1,
+   "trailCanvas": "390x844",
+   "dust": 300,
+   "caps": {
+    "sparks": 520,
+    "glitter": 420,
+    "smoke": 28,
+    "rockets": 10
+   }
+  },
+  "events": [
+   {
+    "t": 2.25,
+    "label": "story:hint"
+   },
+   {
+    "t": 8.25,
+    "label": "balloon offered hope"
+   },
+   {
+    "t": 8.25,
+    "label": "balloon offered friendship"
+   },
+   {
+    "t": 12.25,
+    "label": "kept hope"
+   },
+   {
+    "t": 15.25,
+    "label": "balloon offered laughter"
+   },
+   {
+    "t": 21,
+    "label": "kept friendship"
+   },
+   {
+    "t": 25.5,
+    "label": "balloon offered rest"
+   },
+   {
+    "t": 35.5,
+    "label": "balloon offered courage"
+   },
+   {
+    "t": 38.75,
+    "label": "story:seen"
+   },
+   {
+    "t": 45.25,
+    "label": "story:gate0"
+   },
+   {
+    "t": 50.5,
+    "label": "story:neighbours"
+   },
+   {
+    "t": 54.75,
+    "label": "story:nearly"
+   },
+   {
+    "t": 54.75,
+    "label": "story:closer"
+   },
+   {
+    "t": 67,
+    "label": "story:almost"
+   },
+   {
+    "t": 76.25,
+    "label": "countdown begins"
+   }
+  ]
+ },
+ "test_full": "phase=ended | released=8 | kept=courage,hope,friendship,laughter | altitude=2,027 m | line=I put regret down first. I\u2019m carrying courage, hope, friendship, and laughter. The heavy things are down. | shareNote=Copy the link from your address bar to send it. | endHidden=false",
+ "test_passive": "phase=ended | released=0 | kept=courage,small wins | altitude=2,027 m | line=I brought it all with me. They made room anyway. | shareNote=Copy the link from your address bar to send it. | endHidden=false",
+ "variants": {
+  "droppedNothing": "I brought it all with me. They made room anyway.",
+  "collectedNothing": "I put fear down first. I kept: getting here. The heavy things are down.",
+  "keptFiveAllDropped": "I put fear down first. I\u2019m carrying hope, family, laughter, rest, and curiosity. The heavy things are down.",
+  "stillMany": "I put fear down first. I\u2019m carrying hope, and courage. Still carrying doubt, worry, hurry, and a few more, for now."
+ },
+ "bench": {
+  "frames": 34,
+  "frame": {
+   "avgMs": 769.58,
+   "p50Ms": 716.7,
+   "p95Ms": 1283.3,
+   "maxMs": 1766.6
+  },
+  "dpr": 2,
+  "peakSparks": 375,
+  "peakGlitter": 170,
+  "peakSmoke": 28,
+  "peakTotal": 575,
+  "shells": 8,
+  "sparks": 375,
+  "glitter": 170,
+  "smoke": 28,
+  "rockets": 2,
+  "burstSprites": 5,
+  "quality": 1,
+  "frameEmaMs": 16,
+  "trailRes": 1.25,
+  "trailCanvas": "488x1055",
+  "dust": 300,
+  "caps": {
+   "sparks": 520,
+   "glitter": 420,
+   "smoke": 28,
+   "rockets": 10
+  }
+ },
+ "console": [],
+ "finalChecks": {
+  "note": "after wake/smoke trims following the persona run",
+  "passivePeaks": {
+   "peakSparks": 420,
+   "peakGlitter": 322,
+   "peakSmoke": 28,
+   "caps": {
+    "sparks": 520,
+    "glitter": 420,
+    "smoke": 28
+   },
+   "quality": 1
+  },
+  "benchFinal": {
+   "frames": 34,
+   "avgMs": 602.92,
+   "p50Ms": 600,
+   "p95Ms": 899.9,
+   "maxMs": 1016.6,
+   "dpr": 2,
+   "peakSparks": 359,
+   "peakGlitter": 143,
+   "peakSmoke": 24,
+   "quality": 1,
+   "caveat": "headless Chromium DSF2 on VM software raster; not phone GPU evidence"
+  },
+  "console": []
+ }
+}
