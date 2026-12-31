@@ -180,14 +180,14 @@
 
 <div id="storyLine" aria-hidden="true"><p id="storyText"></p></div>
 
-<div id="build">l20261231-12</div>
+<div id="build">l20261231-13</div>
 
 <script>
 "use strict";
 /* Happy New Year 2027 (Lighter). One file, plain canvas.
    Let go of weights, keep golden balloons, rise into 2027. */
 
-const BUILD = "l20261231-12";
+const BUILD = "l20261231-13";
 const params = new URLSearchParams(location.search);
 const AUTO = params.has("auto");
 const SPEED = Math.max(1, Math.min(20, Number(params.get("fast")) || 1));
@@ -520,7 +520,16 @@ function destGeom() {
   const w = wFar * Math.pow(wNear / wFar, grow);
   const h = w * 1.5;
   const deckNear = (H + 8 - wNear * 1.5) + wNear * 1.5 * 0.335;
-  const deckY = lerp(H * 0.40, deckNear, grow) + Math.sin(S.t * 0.8) * 1.2;
+  /* Desktop countdown safe area: on wide screens the climax painting
+     otherwise puts its balloon cluster + cottage roof under the
+     tap-to-join pill. The whole scene (painting, deck, dock, bags)
+     ramps down as the climb completes, opening a sky lane for the
+     pill; the street exits the frame bottom instead. Title/approach
+     and every phone composition are unchanged. */
+  const wideShift = W >= 700
+    ? 34 * SCALE * clamp((grow - 0.55) / 0.45, 0, 1) : 0;
+  const deckY = lerp(H * 0.40, deckNear, grow) + wideShift
+    + Math.sin(S.t * 0.8) * 1.2;
   const top = deckY - h * 0.335;
   // distant rooftop sits right of the house's lane and drifts against
   // steering (parallax); it centres as you arrive
@@ -1718,20 +1727,20 @@ const goldBalloonSprite = (() => {
     g.fillRect(cx + Math.cos(a) * d * rx, cy + Math.sin(a) * d * ry, 1.6, 1.6);
   }
   for (let band = -3; band <= 3; band++) { // latex seam curves
-    g.strokeStyle = band % 2 ? "rgba(90,50,2,.10)" : "rgba(255,240,200,.09)";
-    g.lineWidth = 5;
+    g.strokeStyle = band % 2 ? "rgba(90,50,2,.05)" : "rgba(255,240,200,.05)";
+    g.lineWidth = 3;
     g.beginPath();
     g.ellipse(cx + band * 24, cy, rx * 0.62, ry * 1.01, 0, -1.25, 1.25);
     g.stroke();
   }
   const term = g.createLinearGradient(cx + 18, 0, cx + rx, 0);
-  term.addColorStop(0, "rgba(70,38,0,0)"); term.addColorStop(1, "rgba(70,38,0,.5)");
+  term.addColorStop(0, "rgba(70,38,0,0)"); term.addColorStop(1, "rgba(70,38,0,.62)");
   g.fillStyle = term; g.fillRect(cx, cy - ry, rx, ry * 2);
   const under = g.createLinearGradient(0, cy + ry * 0.25, 0, cy + ry);
   under.addColorStop(0, "rgba(60,32,0,0)"); under.addColorStop(1, "rgba(60,32,0,.42)");
   g.fillStyle = under; g.fillRect(cx - rx, cy, rx * 2, ry);
   // irregular specular: three merged highlights, never one pale oval
-  for (const [dx, dy, ex, ey, rot, a] of [[-30, -46, 9, 19, -0.5, 0.78], [-20, -30, 6, 11, -0.35, 0.48], [-40, -58, 4, 8, -0.6, 0.6]]) {
+  for (const [dx, dy, ex, ey, rot, a] of [[-30, -46, 11, 23, -0.5, 0.92], [-19, -28, 7, 13, -0.35, 0.58], [-41, -59, 5, 10, -0.6, 0.75]]) {
     g.fillStyle = `rgba(255,246,220,${a})`;
     g.beginPath(); g.ellipse(cx + dx, cy + dy, ex, ey, rot, 0, 6.29); g.fill();
   }
@@ -1904,9 +1913,9 @@ function weatherCloud() { // painted cloud re-graded as weather: cool, soft, lit
   g.drawImage(featheredCloud, 0, 0);
   g.globalCompositeOperation = "source-atop";
   const grade = g.createLinearGradient(0, 0, 0, 400);
-  grade.addColorStop(0, "rgba(148,168,226,.16)");   // moonlit rim only
-  grade.addColorStop(0.30, "rgba(52,66,132,.26)");
-  grade.addColorStop(1, "rgba(18,26,72,.46)");      // night belly, below the moon in value
+  grade.addColorStop(0, "rgba(64,80,148,.30)");     // moonlit rim, still night value
+  grade.addColorStop(0.30, "rgba(40,52,114,.42)");  // core pulled below the moon
+  grade.addColorStop(1, "rgba(14,20,62,.56)");      // night belly
   g.fillStyle = grade; g.fillRect(0, 0, 640, 400);
   weatherCloudCache = c;
   return c;
@@ -1943,8 +1952,8 @@ function featherScene(img, approach) {
   g.fillStyle = v; g.fillRect(0, 0, c.width, c.height);
   if (approach) { // sides melt into the sky at distance: no poster rectangle
     const hz = g.createLinearGradient(0, 0, c.width, 0);
-    hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.21, "rgba(0,0,0,1)");
-    hz.addColorStop(0.79, "rgba(0,0,0,1)"); hz.addColorStop(1, "rgba(0,0,0,0)");
+    hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.25, "rgba(0,0,0,1)");
+    hz.addColorStop(0.75, "rgba(0,0,0,1)"); hz.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = hz; g.fillRect(0, 0, c.width, c.height);
   }
   return c;
@@ -1983,8 +1992,8 @@ function featherWide(img) {
   v.addColorStop(1, "rgba(0,0,0,1)");
   g.fillStyle = v; g.fillRect(0, 0, c.width, c.height);
   const hz = g.createLinearGradient(0, 0, c.width, 0);
-  hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.16, "rgba(0,0,0,1)");
-  hz.addColorStop(0.84, "rgba(0,0,0,1)"); hz.addColorStop(1, "rgba(0,0,0,0)");
+  hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.20, "rgba(0,0,0,1)");
+  hz.addColorStop(0.80, "rgba(0,0,0,1)"); hz.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = hz; g.fillRect(0, 0, c.width, c.height);
   return c;
 }
@@ -2483,7 +2492,7 @@ function drawFallbackGuest(d, claim) {
   ctx.quadraticCurveTo(chairX + 5.1 * u, headY + 5.6 * u, chairX + 2.6 * u, headY + 3.7 * u);
   ctx.stroke();
   ctx.fillStyle = "#0e1226"; // hair to shoulders, low bun
-  ctx.beginPath(); ctx.arc(chairX - 0.4 * u, headY, 2.8 * u, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(chairX - 0.4 * u, headY, 2.55 * u, 3.1 * u, 0, 0, 6.29); ctx.fill();
   ctx.beginPath();
   ctx.moveTo(chairX - 3.4 * u, headY - 0.6 * u);
   ctx.quadraticCurveTo(chairX - 3.9 * u, headY + 5.2 * u, chairX - 2.2 * u, headY + 7.4 * u);
@@ -2624,7 +2633,9 @@ function drawFallbackTableau(d, claim) {
     ctx.quadraticCurveTo(cx + 6.0 * u, headY + 4.8 * u, cx + 2.4 * u, headY + 3.6 * u);
     ctx.stroke();
     ctx.fillStyle = hair;
-    ctx.beginPath(); ctx.arc(cx, headY, 2.95 * u, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, headY, 2.65 * u, 3.25 * u, 0, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = "rgba(255,205,120,.45)"; ctx.lineWidth = Math.max(1, 0.4 * u);
+    ctx.beginPath(); ctx.ellipse(cx, headY, 2.65 * u, 3.25 * u, 0, -0.9, 0.7); ctx.stroke();
     if (style === "long") {
       ctx.beginPath();
       ctx.moveTo(cx - 3.3 * u, headY - 1 * u);
@@ -2643,17 +2654,17 @@ function drawFallbackTableau(d, claim) {
   ctx.fillStyle = "#141936"; // table silhouette
   ctx.beginPath();
   ctx.moveTo(tableX - 8.4 * u, tableY);
-  ctx.quadraticCurveTo(tableX, tableY + 5.2 * u, tableX + 8.4 * u, tableY);
+  ctx.quadraticCurveTo(tableX, tableY + 3.4 * u, tableX + 8.4 * u, tableY);
   ctx.lineTo(tableX + 7.2 * u, tableY - 0.8 * u); ctx.lineTo(tableX - 7.2 * u, tableY - 0.8 * u);
   ctx.closePath(); ctx.fill();
   ctx.fillStyle = "#232a4d"; // table top rim
-  ctx.beginPath(); ctx.ellipse(tableX, tableY - 0.7 * u, 8.6 * u, 1.55 * u, 0, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(tableX, tableY - 0.7 * u, 8.6 * u, 1.2 * u, 0, 0, 6.29); ctx.fill();
   ctx.fillStyle = "#10142c"; // legs to the deck
   ctx.fillRect(tableX - 7.6 * u, tableY + 2.4 * u, 1.6 * u, deckY - tableY - 4.2 * u);
   ctx.fillRect(tableX + 6.0 * u, tableY + 2.4 * u, 1.6 * u, deckY - tableY - 4.2 * u);
   for (const dx of [-6, 0, 6]) {
     ctx.fillStyle = "#ffcf7a";
-    ctx.beginPath(); ctx.arc(tableX + dx * u, tableY - 1.8 * u, 0.95 * u, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(tableX + dx * u, tableY - 1.8 * u, 0.68 * u, 0, 6.29); ctx.fill();
   }
   // saved chair + hat on seat until claimed
   const chairBackY = top + d.h * 0.272;
@@ -2763,6 +2774,19 @@ function drawDestAtmosphere(d) {
       bg.addColorStop(1, "rgba(30,40,98,0)");
       ctx.fillStyle = bg;
       ctx.fillRect(left, cropBottom - h * 0.14, w, h * 0.19);
+    }
+    /* Crop-edge dissolve: the painting slice ends at cropBottom in a
+       straight line against the pale city (approach-near seam). A
+       feathered indigo band centred on the edge melts facade into
+       city; it fades out as the street itself arrives. */
+    const seamA = clamp((0.99 - d.prog) / 0.22, 0, 1) * 0.72;
+    if (seamA > 0.02) {
+      const sg = ctx.createLinearGradient(0, cropBottom - h * 0.085, 0, cropBottom + h * 0.085);
+      sg.addColorStop(0, "rgba(86,102,168,0)"); // dissolve toward city haze value
+      sg.addColorStop(0.5, `rgba(86,102,168,${seamA})`);
+      sg.addColorStop(1, "rgba(86,102,168,0)");
+      ctx.fillStyle = sg;
+      ctx.fillRect(0, cropBottom - h * 0.085, W, h * 0.17);
     }
     // distant rooftops occlude the base: grounded into the skyline
     if (skylineImg.ready && d.prog < 0.92) {
@@ -2885,24 +2909,25 @@ function drawDestination() {
   }
   ctx.restore();
 }
-/* Pile bags graded olive-dark like the flight bags (the raw asset
-   reads pale blue-grey at deck size), warm top light from string
-   lights, dark belly in deck shadow. */
-const pileBagCache = new Map();
-function pileBagVariant(seedW) {
-  if (pileBagCache.has(seedW)) return pileBagCache.get(seedW);
+/* Deck bags reuse the flight-bag sprite (same painted canvas, knot,
+   seams and tint variants) with only a half-strength warm grade so
+   their value matches the flight bags against the lit deck instead
+   of reading pale blue-grey. The earlier near-opaque grade flattened
+   them to silhouettes; at this strength texture survives. */
+const deckBagCache = new Map();
+function deckBagVariant(seedW) {
+  if (deckBagCache.has(seedW)) return deckBagCache.get(seedW);
   const c = document.createElement("canvas"); c.width = 240; c.height = 325;
   const g = c.getContext("2d");
   g.drawImage(sandbagVariant(seedW), 0, 0);
   g.globalCompositeOperation = "source-atop";
   const grade = g.createLinearGradient(0, 0, 0, 325);
-  grade.addColorStop(0, "rgba(198,150,76,.46)"); // string-light rim on top
-  grade.addColorStop(0.30, "rgba(104,100,54,.72)"); // olive canvas, flight-bag tint
-  grade.addColorStop(0.62, "rgba(64,70,42,.78)");
-  grade.addColorStop(1, "rgba(24,28,50,.82)"); // deck shadow at the base
+  grade.addColorStop(0, "rgba(190,142,70,.24)"); // string-light warmth on top
+  grade.addColorStop(0.30, "rgba(96,92,48,.50)"); // olive canvas, flight-bag tint
+  grade.addColorStop(0.62, "rgba(58,64,38,.54)");
+  grade.addColorStop(1, "rgba(22,26,46,.58)"); // deck shadow at the base
   g.fillStyle = grade; g.fillRect(0, 0, 240, 325);
-  g.fillStyle = "rgba(36,40,28,.28)"; g.fillRect(0, 0, 240, 325); // night value
-  pileBagCache.set(seedW, c);
+  deckBagCache.set(seedW, c);
   return c;
 }
 /* Arrival extras, drawn over the house so the claim reads in a still:
@@ -2933,29 +2958,33 @@ function drawArrivalExtras() {
        [-68, 0, 1.00, 0.14, 0.95], [-28, 2, 1.12, -0.06, 0.97],
        [14, 1, 0.98, 0.18, 0.93], [54, 0, 0.88, -0.24, 0.90]]
       .slice(0, still.length);
-  const baseY = d.deckY + 1 * SCALE; // front bases on the deck edge line
+  const baseY = d.deckY - 5 * SCALE; // front bases on the boards, inside the deck edge
   if (still.length > 1) { // shared shadow pooling on the boards
-    ctx.fillStyle = "rgba(10,8,26,.26)";
+    ctx.fillStyle = "rgba(8,6,22,.46)";
     ctx.beginPath();
-    ctx.ellipse(clusterX - 14 * SCALE, baseY + 2, 104 * SCALE, 13 * SCALE, 0, 0, 6.29);
+    ctx.ellipse(clusterX - 14 * SCALE, baseY + 6, 110 * SCALE, 16 * SCALE, 0, 0, 6.29);
     ctx.fill();
-    ctx.fillStyle = "rgba(10,8,26,.18)";
+    ctx.fillStyle = "rgba(8,6,22,.28)";
     ctx.beginPath();
-    ctx.ellipse(clusterX - 16 * SCALE, baseY - 16 * SCALE, 88 * SCALE, 10 * SCALE, 0, 0, 6.29);
+    ctx.ellipse(clusterX - 16 * SCALE, baseY - 15 * SCALE, 90 * SCALE, 11 * SCALE, 0, 0, 6.29);
     ctx.fill();
   }
   still.forEach((wt, i) => {
     const [dx, dy, sc, rot, squash] = slots[i];
     const bw = 29 * SCALE * sc;
     const bx = clusterX + dx * SCALE, by = baseY + dy * SCALE;
-    ctx.fillStyle = "rgba(8,8,24,.34)"; // contact shadow on the boards
-    ctx.beginPath(); ctx.ellipse(bx, by + 1.5, bw * 0.52, bw * 0.15, rot * 0.4, 0, 6.29); ctx.fill();
+    // contact shadow on the boards: wide soft pool + tight dark core
+    // under the base, visible at 390px against the lit deck
+    ctx.fillStyle = "rgba(6,5,20,.42)";
+    ctx.beginPath(); ctx.ellipse(bx + 2, by + 2.5, bw * 0.64, bw * 0.20, rot * 0.4, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "rgba(4,3,16,.52)";
+    ctx.beginPath(); ctx.ellipse(bx + 1, by + 3, bw * 0.46, bw * 0.13, rot * 0.4, 0, 6.29); ctx.fill();
     ctx.save();
     ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(i % 2 ? -1 : 1, squash);
     if (sandbagImgReady) {
       const seedW = (wt.label.charCodeAt(0) * 7 + wt.label.length * 13) % 11;
       ctx.globalAlpha = 0.99;
-      ctx.drawImage(pileBagVariant(seedW), -bw / 2, -bw * 1.354, bw, bw * 1.354);
+      ctx.drawImage(deckBagVariant(seedW), -bw / 2, -bw * 1.354, bw, bw * 1.354);
       ctx.globalAlpha = 1;
     } else {
       ctx.translate(0, -12 * SCALE * sc);
@@ -2963,31 +2992,19 @@ function drawArrivalExtras() {
     }
     ctx.restore();
   });
-  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.09;
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.045;
   ctx.drawImage(glowSprite(42), clusterX - 96 * SCALE, baseY - 72 * SCALE, 190 * SCALE, 88 * SCALE);
   ctx.restore();
-  if (still.length > 1) {
-    /* Every name readable: two fanned rows under the deck edge in bag
-       order, clear of the pile and each other (never a corner crowd). */
-    ctx.font = `800 ${Math.max(9, 9.5 * SCALE)}px ui-rounded, system-ui, sans-serif`;
-    still.forEach((wt, i) => {
-      const tw2 = ctx.measureText(wt.label).width + 10;
-      const row = i < 4 ? 0 : 1, col = i % 4;
-      const px = clamp(W * (0.155 + col * 0.23) + row * W * 0.055, tw2 / 2 + 4, W - tw2 / 2 - 4);
-      const py = baseY + (12 + row * 21) * SCALE;
-      ctx.fillStyle = "rgba(16,20,46,.92)";
-      roundRect(px - tw2 / 2, py, tw2, 16, 8); ctx.fill();
-      ctx.strokeStyle = "rgba(255,217,138,.45)"; ctx.lineWidth = 0.8; ctx.stroke();
-      ctx.fillStyle = "#ffe9bd"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(wt.label, px, py + 8.5);
-    });
-  }
+  /* No per-bag name pills on the deck: eight pills detached from
+     eight clustered bags made name-to-bag mapping unreadable and
+     cluttered the climax. The summary pill under the pile tells it;
+     a single bag keeps its own adjacent name. */
   const label = still.length === 1 ? still[0].label
     : "still carrying " + still.length;
   ctx.font = `800 ${Math.max(10, 10.5 * SCALE)}px ui-rounded, system-ui, sans-serif`;
   const tw = ctx.measureText(label).width + 14;
   const lx = clamp(clusterX - 10 * SCALE, tw / 2 + 6, W - tw / 2 - 6);
-  const ly = baseY + (still.length > 1 ? 58 : 9) * SCALE;
+  const ly = baseY + 10 * SCALE; // adjacent under the pile / single bag
   ctx.fillStyle = "rgba(20,26,56,.94)";
   roundRect(lx - tw / 2, ly, tw, 19, 9); ctx.fill();
   ctx.strokeStyle = "rgba(170,185,235,.55)"; ctx.lineWidth = 1; ctx.stroke();
@@ -3405,7 +3422,7 @@ function drawWeights() {
 function drawGolden() {
   for (const g of S.golden) {
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.3 + 0.1 * Math.sin(S.t * 2.6 + g.ph);
+    ctx.globalAlpha = 0.17 + 0.06 * Math.sin(S.t * 2.6 + g.ph);
     ctx.drawImage(glowSprite(40), g.x - 40 * SCALE, g.y - 40 * SCALE, 80 * SCALE, 80 * SCALE);
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
@@ -3456,12 +3473,12 @@ function drawGolden() {
     for (const f of S.falling)
       if (Math.abs(g.x - f.x) < 64 && Math.abs(g.y + 42 - f.y) < 58) labelDy = -74;
     // pill never sits on the house balloon cluster or another golden
-    const pillY = g.y + 13.5 * SCALE + 12;
+    const pillY = g.y + 15.5 * SCALE + 12;
     if (Math.abs(g.x - S.x) < 155 * SCALE && pillY > houseY() - 215 * SCALE && pillY < houseY() + 30 * SCALE)
       labelDy = -78;
     for (const o2 of S.golden)
       if (o2 !== g && Math.abs(g.x - o2.x) < 62 && Math.abs(pillY - o2.y) < 44) labelDy = -78;
-    drawBalloon(g.x, g.y, 13.5 * SCALE, "#c47f12", g.label, 3, labelDx, labelDy);
+    drawBalloon(g.x, g.y, 15.5 * SCALE, "#c47f12", g.label, 3, labelDx, labelDy);
     ctx.globalCompositeOperation = "lighter";
     for (let gi = 0; gi < 2; gi++) {
       const tw = Math.max(0, Math.sin(S.t * 2.8 + g.ph + gi * 2.4));
@@ -4018,8 +4035,11 @@ function drawCountdown() {
       : "Tap to join the countdown";
     const tw = ctx.measureText(label).width + 32;
     const pulse = REDUCED ? 1 : 1 + Math.sin(S.t * 3.4) * 0.018;
-    // open sky under the mute button, clear of numeral and street
-    ctx.translate(clamp(W * 0.62, tw / 2 + 10, W - tw / 2 - 10), 104 * SCALE);
+    // open sky under the mute button, clear of numeral and street;
+    // desktop sits in the safe-area lane above the shifted scene,
+    // never over the balloon cluster or cottage roof
+    ctx.translate(clamp(W * 0.62, tw / 2 + 10, W - tw / 2 - 10),
+                  W >= 700 ? 62 : 104 * SCALE);
     ctx.scale(pulse, pulse);
     ctx.shadowColor = "rgba(245,185,63,.55)"; ctx.shadowBlur = 18;
     const pill = ctx.createLinearGradient(0, -19, 0, 19);

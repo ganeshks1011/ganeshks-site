@@ -150,3 +150,13 @@ Fresh reviewer overall 8.5 (story 8.6, visual 8.6, interactions 8.0, destination
 - P2: desktop side bases grounded (foreground rooftops), mid lane dip 0.034, gold pills smaller/quieter, end card breathes, moon spot softened, early destination growth (wFar 0.49W, exponent 0.94).
 - Play: active 46 released8/8, clumsy 54.5 stall5.2, passive 68.5 (<85) stall6.8, gap<=7, console [], share real clicks copied. Evidence round-20/evidence/ (37 PNG distinct).
 - Score pending fresh reviewer. Known remaining: fallback silhouette still simpler than paintings, mid balloons still cross facade base briefly, iPhone feel/fps/share-sheet unverified.
+
+## Round 20 outcome (build l20261231-12)
+Fresh reviewer overall 8.8 no P0 2P1 ITERATE (story8.9 visual8.9 interactions8.5, deck-bags7.4). P1 deck bags flat olive silhouettes, no visible contact shadow, name pills detached/unreadable mapping (passive + single-bag countdown/end); desktop countdown tap pill covers/clips balloons/roof. P2 cloud core glow, flat gold help orbs, approach-near seam, destination rectangle edge mid, fallback heads/table.
+
+## Round 21 builder (build l20261231-13, deck bags + desktop countdown safe area)
+- Deck bags: flight-bag sprite restored (painted canvas/knot/seams/tint variants), grade cut near-opaque -> half-strength warm olive so texture survives and value matches flight bags on lit deck; visible contact shadows (shared pool + per-bag pool/core, bases on boards inside deck edge); per-bag pills dropped when >1, adjacent `still carrying 8` only, single bag keeps adjacent name. Passive/countdown/end/fallback covered.
+- Desktop countdown: scene ramps down 34*SCALE on wide screens as climb completes, tap pill at y=62 in opened sky lane, clear of balloons/roof; start/phone unchanged, end shifted with street exiting bottom.
+- P2: cloud core night grade (no lightening rim), gold help balloons larger/glossier/softer seams, approach crop-edge dissolve band toward city haze, wider side feathers, fallback oval heads/rim + shallower table.
+- Play: active 46 released8/8, clumsy 50 stall5.2, passive 73 (<85) stall5.4, gap<=6.5, console [], share real clicks copied. Evidence round-21/evidence/ (37 PNG distinct).
+- Score pending fresh reviewer. Known remaining: deck bags still paler sage than flight bags against warm deck (texture/knot/seams/shadow now read), fallback silhouette simpler than paintings, iPhone feel/fps/share-sheet unverified.
