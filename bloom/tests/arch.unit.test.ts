@@ -1481,3 +1481,45 @@ describe("canvas keyboard contract", () => {
       + "1 plant, 2 water, 3 harvest, H back to garden.");
   });
 });
+
+describe("no emoji in source (PR-062)", () => {
+  // Hand-drawn sprites carry the game; emoji anywhere in src
+  // breaks that rule silently (the only prior check was a
+  // browser e2e scan of the help sheet text). Text glyphs that
+  // render as plain type, not emoji presentation, are pinned
+  // exactly: hearts, pencil and check.
+  const ALLOWED_TEXT_GLYPHS = ["\u2665", "\u2661", "\u270e", "\u2713"];
+  const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu;
+
+  function emojiIn(text: string): string[] {
+    return [...text.matchAll(EMOJI)].map((match) => match[0])
+      .filter((glyph) => !ALLOWED_TEXT_GLYPHS.includes(glyph));
+  }
+  function sourceFiles(dir: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) return sourceFiles(path);
+      return /\.(ts|html|css)$/.test(path)
+        && !path.endsWith(".generated.ts") ? [path] : [];
+    });
+  }
+
+  test("extractor names bogus emoji, allows text glyphs", () => {
+    expect(emojiIn("a\u{1F600}b\u2600c\u{FE0F}"))
+      .toEqual(["\u{1F600}", "\u2600", "\u{FE0F}"]);
+    expect(emojiIn(ALLOWED_TEXT_GLYPHS.join(""))).toEqual([]);
+  });
+  test("src carries no emoji outside the pinned text glyphs", () => {
+    const offenders = sourceFiles(join(root, "src"))
+      .flatMap((file) => emojiIn(readFileSync(file, "utf8"))
+        .map((glyph) => `${file} ${glyph}`));
+    expect(offenders).toEqual([]);
+  });
+  test("pinned text glyphs are all still used", () => {
+    const text = sourceFiles(join(root, "src"))
+      .map((file) => readFileSync(file, "utf8")).join("");
+    for (const glyph of ALLOWED_TEXT_GLYPHS) {
+      expect(text).toContain(glyph);
+    }
+  });
+});
