@@ -189,3 +189,6 @@ Fresh reviewer overall 8.9 no P0/P1 ITERATE (story9.0 visual9.0 interactions8.8,
 - Pacing: PASSIVE 80->74, gate tow/cap faster, help earlier, obstacle slow softened, golden/obstacle beats denser. Multi-seed play 5 seeds: passive 62.5-67 (<70 all, welcomed), active 41-43 released 8/8, clumsy 42.5-51, stall <=4.4, gap <=7, console []. Latent drawWeightShape("") NaN crash fixed.
 - Fallback heads (neck/collar, cropped/long/bun hair) + slumped procedural sack (knot/creases/patch/rim); single bag flattened underside + contact core; heap smaller/left, cottage reads.
 - Evidence round-24/evidence/ (44 PNG distinct + crops plate/gold/pile/single/fallback/labels + play-log + label-check + share-real). Score pending fresh reviewer. iPhone feel/fps/share-sheet unverified.
+
+## Round 24 outcome + LOOP SHIP (build l20261231-16)
+Fresh reviewer overall 9.0 SHIP no P0/P1 (story 9.0 visual 9.1 interactions 9.0). Repaint destination scene system rounds 15-24: 8.1/8.3/8.5/8.6/8.7/8.8/8.9/8.9/8.9/9.0. Passive 62.5-67s multi-seed, active 41-43s. P2 residue desktop plate ghost, fallback flatness, gold smoothness, iPhone touch/fps/share unverified. Ganesh iPhone verdict owed.
