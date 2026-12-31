@@ -150,8 +150,12 @@ let announcedStep: GuideStep = "done";
 function tick(ctx: BloomContext): void {
   frame = 0;
   if (dismissed) return;
+  // One intro at a time, both ways: tooltips defer while the guide
+  // pill is up (body.first-hint), and the guide pill yields while a
+  // first-time tooltip is open instead of stacking over it.
   const sheetOpen = document.body.classList.contains("sheet-open") ||
-    document.body.classList.contains("picker-open");
+    document.body.classList.contains("picker-open") ||
+    (typeof ctx.tipNow === "function" && ctx.tipNow() !== null);
   if (!ctx.pixiReady) {
     playableSince = 0;
   } else if (!playableSince) {

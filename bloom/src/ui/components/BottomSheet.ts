@@ -162,10 +162,15 @@ export class SheetController {
     if (openSheet) modalGuard.close(openSheet);
     // iOS Safari can leave the visual viewport scrolled after a
     // full-height sheet (Help) closes, pushing the HUD off-screen.
+    // #wrap is overflow:hidden but still scrollable by focus/scroll
+    // chaining; a scrolled wrap shifts the absolute HUD up with it
+    // (measured hudTop=-35 at wrap.scrollTop=47), so pin it too.
     const repin = () => {
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
+      const wrap = document.getElementById("wrap");
+      if (wrap) { wrap.scrollTop = 0; wrap.scrollLeft = 0; }
       window.dispatchEvent(new Event("resize"));
     };
     repin();

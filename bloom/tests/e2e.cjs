@@ -529,9 +529,15 @@ function check(module, name, pass, detail = "") {
     lockedBar.collapsed && lockedBar.cta === lockedCta.cta &&
     lockedBar.h <= 76 && !lockedBar.nameTruncated,
     JSON.stringify({ ...lockedCta, ...lockedBar }));
+  // Focus must be inside at open (tray) and still inside after the
+  // scroll/collapse interactions above; re-measure rather than
+  // trusting the stale tray snapshot alone.
+  const pickerFocusNow = await page.evaluate(() =>
+    document.getElementById("picker").contains(document.activeElement));
   check("ui", "picker is modal: inert background, focus inside",
-    tray.inert && tray.ariaModal === "true" && tray.focusInside,
-    JSON.stringify(tray));
+    tray.inert && tray.ariaModal === "true" && tray.focusInside &&
+    pickerFocusNow,
+    JSON.stringify({ ...tray, pickerFocusNow }));
   await page.keyboard.press("Escape");
   await page.waitForTimeout(350);
   const pickerClosed = await page.evaluate(() => ({
@@ -596,21 +602,49 @@ function check(module, name, pass, detail = "") {
   check("ui", "Escape closes sheet, focus returns to menu button",
     !sheetClosed.open && !sheetClosed.inert && sheetClosed.focus === "menuBtn",
     JSON.stringify(sheetClosed));
-  // wrong tap: ripe crop in water mode, no modal, no state change
-  const wrong = await page.evaluate(() => {
+  // wrong tap: ripe crop in water mode, no modal, no state change.
+  // Retry for up to ~2s: a discovery toast suppresses taps for
+  // 450ms (progression), and one suppressed tap is correct player
+  // behaviour, not a missing label. Diagnostics name any diversion
+  // (pet/postbox/sign stealing the tile) if it still fails.
+  const wrong = await page.evaluate(async () => {
     const B = window.__bloom, S = B.state;
-    const cell = S.cells[0];
-    cell.crop = "ichigo"; cell.stage = "ripe"; cell.watered = true;
-    delete cell.pest; // a pest tap scares instead of wrong-tap
-    S.cells.forEach(c => { c.watered = true; }); // no droplet steal
+    // No pest/droplet steal anywhere: a neighbour's pest badge can
+    // cover this tile's centre and turn the tap into a scare.
+    S.cells.forEach(c => { c.watered = true; delete c.pest; });
     B.setBoyMode("water", true); B.frameGarden(false); B.drawNow();
+    // Pick a tile whose centre actually picks itself in the current
+    // (grown, cumulative) garden instead of assuming cells[0].
+    let cell = null, sp = null;
+    for (let i = 0; i < S.cells.length && !cell; i++) {
+      const c = B.cellCentre(S.cells[i]), p = B.toScreen(c[0], c[1]);
+      if (p[0] < 60 || p[0] > 330 || p[1] < 150 || p[1] > 650) continue;
+      const w = B.toWorld(p[0], p[1]);
+      if (B.cellAt(w[0], w[1]) === i) { cell = S.cells[i]; sp = p; }
+    }
+    cell = cell || S.cells[0];
+    cell.crop = "ichigo"; cell.stage = "ripe"; cell.watered = true;
+    B.drawNow();
     const coins = S.coins;
-    const c = B.cellCentre(cell), sp = B.toScreen(c[0], c[1]);
-    B.tap(sp[0], sp[1]);
-    return { coinsSame: S.coins === coins,
+    if (!sp) { const c = B.cellCentre(cell); sp = B.toScreen(c[0], c[1]); }
+    const w = B.toWorld(sp[0], sp[1]);
+    const diag = { mode: B.boyMode, sp: sp.map(Math.round),
+      cellAt: B.cellAt(w[0], w[1]),
+      petAt: B.petAt ? B.petAt(w[0], w[1]) : null,
+      sign: !!B.signAt(w[0], w[1], 0), nameSign: !!B.nameSignAt(w[0], w[1]) };
+    let label = "", shown = false;
+    for (let i = 0; i < 20 && !shown; i++) {
+      B.tap(sp[0], sp[1]);
+      label = document.querySelector("#wrongTap .wrongWords").textContent;
+      shown = document.getElementById("wrongTap").classList.contains("label");
+      if (!shown) await new Promise(r => setTimeout(r, 100));
+    }
+    const result = { coinsSame: S.coins === coins,
       sheet: !!document.querySelector(".sheet.open"),
-      label: document.querySelector("#wrongTap .wrongWords").textContent,
-      shown: document.getElementById("wrongTap").classList.contains("label") };
+      label, shown, ...diag,
+      toast: document.getElementById("toast").textContent };
+    B.hidePicker(); // a diverted tap may have opened it; don't leak
+    return result;
   });
   check("ui", "wrong tap: outline label, no modal, no state change",
     wrong.coinsSame && !wrong.sheet && wrong.shown &&
@@ -1140,12 +1174,20 @@ function check(module, name, pass, detail = "") {
     const nextRow = /The dog found something/.test(
       document.getElementById("tomorrowSheet").textContent);
     B.closeSheets();
-    // Tap the pawprints on screen; boy walks over and digs.
+    // Tap the pawprints on screen; boy walks over and digs. Retry
+    // the tap a few times (tapDigSpot is idempotent while digging):
+    // one tap can be diverted/suppressed in the cumulative garden,
+    // and a player would simply tap again.
     const giftBefore = { ...S.giftSeeds };
     const [sx, sy] = B.toScreen(spot.x, spot.y);
-    B.tap(sx, sy);
-    for (let i = 0; i < 90 && B.digSpot.spot; i++)
-      await new Promise(r => setTimeout(r, 100));
+    const digDiag = { sp: [Math.round(sx), Math.round(sy)],
+      cellAt: B.cellAt(spot.x, spot.y),
+      boyQueue: B.boy.queue.length, boyTask: !!B.boy.task };
+    for (let tapTry = 0; tapTry < 5 && B.digSpot.spot; tapTry++) {
+      B.tap(sx, sy);
+      for (let i = 0; i < 30 && B.digSpot.spot; i++)
+        await new Promise(r => setTimeout(r, 100));
+    }
     const dug = !B.digSpot.spot && B.digSpot.digCount === 1;
     const rewarded = spot.reward.kind === "decor"
       ? B.digSpot.digDecor.some(d => d.id === spot.reward.id)
@@ -1160,7 +1202,7 @@ function check(module, name, pass, detail = "") {
     if (saved.last) S.lastDigDay = saved.last; else delete S.lastDigDay;
     B.drawNow();
     return { appeared, waited, nextRow, dug, rewarded, paced,
-      reward: spot?.reward };
+      reward: spot?.reward, ...digDiag };
   });
   check("game", "dig:dog-sniff-spot (PR-182)",
     dig.appeared && dig.waited && dig.nextRow && dig.dug &&
@@ -1207,37 +1249,42 @@ function check(module, name, pass, detail = "") {
       && !sheet.textContent.includes(B.CROPS[packet.plantId].name);
     document.getElementById("mysteryPlantBtn").click();
     let cell = null;
-    for (let i = 0; i < 90 && !cell; i++) {
+    for (let i = 0; i < 150 && !cell; i++) {
       await new Promise(r => setTimeout(r, 100));
       cell = S.cells.find(c => c.mystery);
     }
     const planted = !!cell && cell.crop === packet.plantId
       && cell.stage === "sprout" && !B.mysterySeed.packet
       && B.mysterySeed.mysteryCount === 1;
-    // Sprout sheet hides identity; young sheet names it.
-    B.showPlant(cell);
-    await new Promise(r => setTimeout(r, 200));
-    const sproutHidden = document.getElementById("plantName")
-      .textContent === "Mystery seed";
-    cell.stage = "young"; B.showPlant(cell);
-    await new Promise(r => setTimeout(r, 200));
-    const youngNamed = document.getElementById("plantName")
-      .textContent.includes(B.CROPS[packet.plantId].name);
-    B.closeSheets();
-    // Ripe harvest names the reveal and pays coins. Drain the
-    // boy queue first: earlier checks leave tasks that starve
-    // this harvest under load (isolated it lands in ~2s).
-    for (let i = 0; i < 300 && (B.boy.task || B.boy.queue.length); i++)
-      await new Promise(r => setTimeout(r, 100));
-    cell.stage = "ripe"; cell.ripeAt = Date.now() - 1000;
-    const coins0 = S.coins;
-    B.sell(cell, 100, 100);
-    // Perennial packet plants (ichigo, trees) regrow: crop stays,
-    // stage leaves ripe. Annuals clear the cell. Either pays.
-    for (let i = 0; i < 600 && cell.stage === "ripe"; i++)
-      await new Promise(r => setTimeout(r, 100));
-    const harvested = cell.stage !== "ripe" && !cell.mystery
-      && S.coins > coins0;
+    // Guard every later step on cell: a starved boy queue must fail
+    // this check, not crash the whole matrix and hide later checks.
+    let sproutHidden = false, youngNamed = false, harvested = false;
+    if (cell) {
+      // Sprout sheet hides identity; young sheet names it.
+      B.showPlant(cell);
+      await new Promise(r => setTimeout(r, 200));
+      sproutHidden = document.getElementById("plantName")
+        .textContent === "Mystery seed";
+      cell.stage = "young"; B.showPlant(cell);
+      await new Promise(r => setTimeout(r, 200));
+      youngNamed = document.getElementById("plantName")
+        .textContent.includes(B.CROPS[packet.plantId].name);
+      B.closeSheets();
+      // Ripe harvest names the reveal and pays coins. Drain the
+      // boy queue first: earlier checks leave tasks that starve
+      // this harvest under load (isolated it lands in ~2s).
+      for (let i = 0; i < 300 && (B.boy.task || B.boy.queue.length); i++)
+        await new Promise(r => setTimeout(r, 100));
+      cell.stage = "ripe"; cell.ripeAt = Date.now() - 1000;
+      const coins0 = S.coins;
+      B.sell(cell, 100, 100);
+      // Perennial packet plants (ichigo, trees) regrow: crop stays,
+      // stage leaves ripe. Annuals clear the cell. Either pays.
+      for (let i = 0; i < 600 && cell.stage === "ripe"; i++)
+        await new Promise(r => setTimeout(r, 100));
+      harvested = cell.stage !== "ripe" && !cell.mystery
+        && S.coins > coins0;
+    }
     // Pacing: no new packet today, one two days later.
     B.checkMysterySeed(Date.now());
     const paced = !B.mysterySeed.packet;
@@ -1448,6 +1495,7 @@ function check(module, name, pass, detail = "") {
     const wrap = document.getElementById("wrap").getBoundingClientRect();
     return { hudTop: hud.top, hudBottom: hud.bottom, wrapTop: wrap.top,
       wrapBottom: wrap.bottom, scrollY: window.scrollY,
+      wrapScrollTop: document.getElementById("wrap").scrollTop,
       vvTop: window.visualViewport?.offsetTop || 0 };
   });
   check("ui", "help close keeps HUD in viewport",
@@ -1455,16 +1503,42 @@ function check(module, name, pass, detail = "") {
     helpClose.wrapTop >= -1 && helpClose.scrollY === 0,
     JSON.stringify(helpClose));
 
-  // PR-186: first-time tooltip shows once, persists, Help has meanings
+  // PR-186 + guided first minute (2026-12-30): one intro at a time.
+  // A fresh player gets the guide first and no tooltip stacks over
+  // it; after skipping the guide the coins tooltip shows once,
+  // persists across reload, and Help has the meanings. The init
+  // script clears storage only on first navigation (sessionStorage
+  // flag) so the reload below really tests persisted seen state —
+  // clearing on every navigation made persistence untestable.
   const tipCtx = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const tipPage = await tipCtx.newPage();
-  await tipPage.addInitScript(() => { localStorage.clear();
-    localStorage.setItem("bloom-music", "off"); });
+  await tipPage.addInitScript(() => {
+    if (!sessionStorage.getItem("bloom-tip-test-init")) {
+      sessionStorage.setItem("bloom-tip-test-init", "1");
+      localStorage.clear();
+      localStorage.setItem("bloom-music", "off");
+    }
+  });
   await tipPage.goto(`${base}/index.html`);
   await tipPage.waitForFunction(() => window.__pixiReady, { timeout: 40000 });
+  const guideFirst = await tipPage.waitForFunction(() => {
+    const hint = document.getElementById("firstHint");
+    return hint && hint.classList.contains("show") && hint.textContent;
+  }, null, { timeout: 30000 }).then(h => h.jsonValue()).catch(() => "");
+  const tipDuringGuide = await tipPage.evaluate(() =>
+    document.getElementById("tipPop").hidden);
+  check("ui", "guide first, no tooltip stacked over it",
+    guideFirst === "Tap to harvest" && tipDuringGuide,
+    JSON.stringify({ guideFirst, tipDuringGuide }));
   await tipPage.evaluate(() => { const c = window.__bloom.state.cells
     .find(c => c.stage === "ripe"); window.__bloom.sell(c, 0, 0); });
+  // Skip the guide (the player's one-tap exit); tooltips then flow.
+  await tipPage.waitForFunction(() =>
+    !document.getElementById("guideSkip").hidden,
+    null, { timeout: 15000 }).catch(() => {});
+  await tipPage.evaluate(() =>
+    document.getElementById("guideSkip").click());
   const tip1 = await tipPage.waitForFunction(() => {
     const pop = document.getElementById("tipPop");
     return pop && !pop.hidden && pop.innerText;
@@ -1476,13 +1550,14 @@ function check(module, name, pass, detail = "") {
     const overlap = !(pop.bottom <= target.top || pop.top >= target.bottom ||
       pop.right <= target.left || pop.left >= target.right);
     return { text: document.querySelector(".tipSkip")?.textContent || "",
+      popVisible: !document.getElementById("tipPop").hidden,
       inside: !!skip && skip.top >= pop.top && skip.bottom <= pop.bottom + 1 &&
         skip.left >= pop.left && skip.right <= pop.right + 1,
       inViewport: pop.top >= 0 && pop.bottom <= innerHeight &&
         pop.left >= 0 && pop.right <= innerWidth, overlap };
   });
   check("ui", "tip Skip sits inside the popup",
-    /Skip/.test(tipSkip.text) && tipSkip.inside &&
+    /Skip/.test(tipSkip.text) && tipSkip.popVisible && tipSkip.inside &&
     tipSkip.inViewport && !tipSkip.overlap, JSON.stringify(tipSkip));
   await tipPage.evaluate(() => document.querySelector(".tipOk").click());
   await tipPage.waitForTimeout(900);

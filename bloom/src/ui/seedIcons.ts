@@ -55,7 +55,7 @@ export function seedBadgeHTML(
 }
 
 export function registerSeedIcons(ctx: BloomContext): void {
-ctx.hidePicker = function hidePicker(){try{window.scrollTo(0,0)}catch(e){}const wasOpen=ctx.picker.classList.contains('open');ctx.picker.classList.remove('open');if(wasOpen)modalGuard.close(ctx.picker);document.body.classList.remove('picker-open');ctx.picker.style.transform='';ctx.selected=null;ctx.ghostCell=null;ctx.picker.querySelectorAll('.seedCard.current').forEach((e: Element)=>e.classList.remove('current'));ctx.updateGhost()};
+ctx.hidePicker = function hidePicker(){try{window.scrollTo(0,0);ctx.wrap.scrollTop=0;ctx.wrap.scrollLeft=0}catch(e){}const wasOpen=ctx.picker.classList.contains('open');ctx.picker.classList.remove('open');if(wasOpen)modalGuard.close(ctx.picker);document.body.classList.remove('picker-open');ctx.picker.style.transform='';ctx.selected=null;ctx.ghostCell=null;ctx.picker.querySelectorAll('.seedCard.current').forEach((e: Element)=>e.classList.remove('current'));ctx.updateGhost()};
 ctx.animateCam = function animateCam(){if(!ctx.camTarget)return;ctx.drawNow();if(ctx.camTarget)requestAnimationFrame(ctx.animateCam)};
 ctx.nudgeForSheet = function nudgeForSheet(ci: number){
  // Keep selected soil AND the BUY LAND sign visible above the sheet.

@@ -18,6 +18,7 @@ export class ModalGuard {
   private active: HTMLElement | null = null;
   private notedOpener: HTMLElement | null = null;
   private notedAt = 0;
+  private focusObserver: MutationObserver | null = null;
 
   /**
    * Remember the control the player just tapped. Touch taps do not
@@ -74,6 +75,26 @@ export class ModalGuard {
           .focus({ preventScroll: true });
       }
     }, ms));
+    this.watchFocusDrop(dialog);
+  }
+
+  /**
+   * Content re-renders inside the dialog (seed detail, sheet rows)
+   * replace the focused node and drop focus to <body>, outside the
+   * modal. Pull it back to the close control — but only when focus
+   * was dropped, never when it sits on a real element elsewhere
+   * (a first-time tooltip over the picker keeps its focus).
+   */
+  private watchFocusDrop(dialog: HTMLElement): void {
+    this.focusObserver?.disconnect();
+    this.focusObserver = new MutationObserver(() => {
+      if (this.active !== dialog) return;
+      const current = document.activeElement;
+      if (current && current !== document.body) return;
+      (dialog.querySelector<HTMLElement>("[data-close], .pickerClose") ?? dialog)
+        .focus({ preventScroll: true });
+    });
+    this.focusObserver.observe(dialog, { childList: true, subtree: true });
   }
 
   /**
@@ -85,6 +106,8 @@ export class ModalGuard {
   close(dialog: HTMLElement): boolean {
     if (this.active !== dialog) return false;
     this.active = null;
+    this.focusObserver?.disconnect();
+    this.focusObserver = null;
     this.clearInert();
     const current = document.activeElement as HTMLElement | null;
     const focusLost = !current || current === document.body ||
@@ -135,6 +158,8 @@ export class ModalGuard {
   destroy(): void {
     this.active = null;
     this.opener = null;
+    this.focusObserver?.disconnect();
+    this.focusObserver = null;
     this.clearInert();
   }
 
