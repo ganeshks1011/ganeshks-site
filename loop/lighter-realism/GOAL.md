@@ -160,3 +160,13 @@ Fresh reviewer overall 8.8 no P0 2P1 ITERATE (story8.9 visual8.9 interactions8.5
 - P2: cloud core night grade (no lightening rim), gold help balloons larger/glossier/softer seams, approach crop-edge dissolve band toward city haze, wider side feathers, fallback oval heads/rim + shallower table.
 - Play: active 46 released8/8, clumsy 50 stall5.2, passive 73 (<85) stall5.4, gap<=6.5, console [], share real clicks copied. Evidence round-21/evidence/ (37 PNG distinct).
 - Score pending fresh reviewer. Known remaining: deck bags still paler sage than flight bags against warm deck (texture/knot/seams/shadow now read), fallback silhouette simpler than paintings, iPhone feel/fps/share-sheet unverified.
+
+## Round 21 outcome (build l20261231-13)
+Fresh reviewer overall 8.9 no P0 2P1 ITERATE (story8.9 visual9.0 interactions8.6, deck-bags7.8 labels8.3). P1 passive pile pale blue-grey identical dumplings, no discernible contact shadow at 390, front bases floating, single worry floats; start label regression perfect overlaps hurry (reads hurr). Desktop countdown fixed. Lever: fewer larger bags, looser occluding heap.
+
+## Round 22 builder (build l20261231-14, heap + label hard-reject)
+- Pile lever taken: loose occluding heap (3 back bags peek behind 5 larger front bags, varied tint/scale/rotation/squash/flip, front-first subset for fewer), strong warm-olive grade at flight-bag value + per-seed khaki/moss/brown tints + form shading, front bases fully on boards, shared dark shadow pool + per-bag cores legible at 390; single bag larger with grounded pool. Pill still counts 8.
+- Labels: pill-vs-pill/CTA overlap hard-rejected in solver (was tradable cost), finer grid; label-check.json zero overlaps start/hint/desktop, crop evidence.
+- P2: cloud core one value step down.
+- Play: active 47.5 released8/8, clumsy 45.5 stall5.3, passive 71.5 (<85) stall6.7, gap<=7, console [], share real clicks copied. Evidence round-22/evidence/ (40 PNG distinct + crops + label-check).
+- Score pending fresh reviewer. Known remaining: front bags still smooth at crop size, gold orbs/rectangle edge/fallback heads P2 untouched, iPhone feel/fps/share-sheet unverified.

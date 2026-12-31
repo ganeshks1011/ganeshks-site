@@ -180,14 +180,14 @@
 
 <div id="storyLine" aria-hidden="true"><p id="storyText"></p></div>
 
-<div id="build">l20261231-13</div>
+<div id="build">l20261231-14</div>
 
 <script>
 "use strict";
 /* Happy New Year 2027 (Lighter). One file, plain canvas.
    Let go of weights, keep golden balloons, rise into 2027. */
 
-const BUILD = "l20261231-13";
+const BUILD = "l20261231-14";
 const params = new URLSearchParams(location.search);
 const AUTO = params.has("auto");
 const SPEED = Math.max(1, Math.min(20, Number(params.get("fast")) || 1));
@@ -1913,9 +1913,9 @@ function weatherCloud() { // painted cloud re-graded as weather: cool, soft, lit
   g.drawImage(featheredCloud, 0, 0);
   g.globalCompositeOperation = "source-atop";
   const grade = g.createLinearGradient(0, 0, 0, 400);
-  grade.addColorStop(0, "rgba(64,80,148,.30)");     // moonlit rim, still night value
-  grade.addColorStop(0.30, "rgba(40,52,114,.42)");  // core pulled below the moon
-  grade.addColorStop(1, "rgba(14,20,62,.56)");      // night belly
+  grade.addColorStop(0, "rgba(58,72,138,.40)");     // moonlit rim, still night value
+  grade.addColorStop(0.30, "rgba(34,44,102,.54)");  // core a value step below the moon
+  grade.addColorStop(1, "rgba(12,17,56,.62)");      // night belly
   g.fillStyle = grade; g.fillRect(0, 0, 640, 400);
   weatherCloudCache = c;
   return c;
@@ -2910,10 +2910,16 @@ function drawDestination() {
   ctx.restore();
 }
 /* Deck bags reuse the flight-bag sprite (same painted canvas, knot,
-   seams and tint variants) with only a half-strength warm grade so
-   their value matches the flight bags against the lit deck instead
-   of reading pale blue-grey. The earlier near-opaque grade flattened
-   them to silhouettes; at this strength texture survives. */
+   seams) under a strong warm-olive grade: the raw sprite is pale
+   sage and read as mint dumplings against the warm lit deck, while
+   the flight bags read olive against dark sky. This grade lands the
+   deck bags at the flight bags' olive value; the sprite's luminance
+   variation (knot, seams, folds) survives through it. A per-seed
+   tint (khaki / moss / brown-olive / dark sage) stops eight copies
+   reading as one stamp. */
+const DECK_BAG_TINTS = ["rgba(156,114,46,.30)", "rgba(66,88,38,.32)",
+  "rgba(118,76,36,.30)", "rgba(48,68,48,.34)", "rgba(138,126,58,.26)",
+  "rgba(84,80,34,.32)", "rgba(56,80,58,.30)", "rgba(146,92,42,.28)"];
 const deckBagCache = new Map();
 function deckBagVariant(seedW) {
   if (deckBagCache.has(seedW)) return deckBagCache.get(seedW);
@@ -2922,11 +2928,25 @@ function deckBagVariant(seedW) {
   g.drawImage(sandbagVariant(seedW), 0, 0);
   g.globalCompositeOperation = "source-atop";
   const grade = g.createLinearGradient(0, 0, 0, 325);
-  grade.addColorStop(0, "rgba(190,142,70,.24)"); // string-light warmth on top
-  grade.addColorStop(0.30, "rgba(96,92,48,.50)"); // olive canvas, flight-bag tint
-  grade.addColorStop(0.62, "rgba(58,64,38,.54)");
-  grade.addColorStop(1, "rgba(22,26,46,.58)"); // deck shadow at the base
+  grade.addColorStop(0, "rgba(202,144,62,.30)"); // string-light warmth on top
+  grade.addColorStop(0.28, "rgba(96,92,44,.72)"); // olive canvas, flight-bag value
+  grade.addColorStop(0.62, "rgba(58,62,34,.78)");
+  grade.addColorStop(1, "rgba(24,28,40,.78)"); // deck shadow at the base
   g.fillStyle = grade; g.fillRect(0, 0, 240, 325);
+  g.fillStyle = DECK_BAG_TINTS[seedW % DECK_BAG_TINTS.length];
+  g.fillRect(0, 0, 240, 325);
+  // form shading so each bag reads round, not a flat dumpling:
+  // warm key light upper-left (seed-shifted), cool dark lower-right
+  const hx = 78 + (seedW % 4) * 22;
+  const key = g.createRadialGradient(hx, 120, 8, hx, 120, 150);
+  key.addColorStop(0, "rgba(255,214,150,.20)");
+  key.addColorStop(0.55, "rgba(255,214,150,.06)");
+  key.addColorStop(1, "rgba(10,12,30,.30)");
+  g.fillStyle = key; g.fillRect(0, 0, 240, 325);
+  const foot = g.createLinearGradient(0, 235, 0, 325);
+  foot.addColorStop(0, "rgba(8,10,26,0)");
+  foot.addColorStop(1, "rgba(8,10,26,.42)"); // base settles into its shadow
+  g.fillStyle = foot; g.fillRect(0, 0, 240, 325);
   deckBagCache.set(seedW, c);
   return c;
 }
@@ -2946,39 +2966,55 @@ function drawArrivalExtras() {
   const still = S.weights.filter(wt => !wt.gone);
   if (!still.length) return;
   const d = destGeom();
-  const clusterX = d.chairX + d.w * 0.155; // beside the chair, on the boards
-  /* Grounded pile: back row smaller/higher on the deck boards, front
-     row larger with bases AT the deck front edge (never hanging over
-     the facade), spread along the deck, gentle slump rotations, a
-     shared ground shadow plus per-bag contact shadows. */
-  const slots = still.length === 1
-    ? [[0, 0, 1.0, -0.04, 0.94]]
-    : [[-86, -17, 0.72, -0.20, 0.90], [-48, -21, 0.86, 0.12, 0.94],
-       [-10, -19, 0.76, -0.10, 0.91], [30, -16, 0.68, 0.22, 0.89],
-       [-68, 0, 1.00, 0.14, 0.95], [-28, 2, 1.12, -0.06, 0.97],
-       [14, 1, 0.98, 0.18, 0.93], [54, 0, 0.88, -0.24, 0.90]]
-      .slice(0, still.length);
-  const baseY = d.deckY - 5 * SCALE; // front bases on the boards, inside the deck edge
-  if (still.length > 1) { // shared shadow pooling on the boards
-    ctx.fillStyle = "rgba(8,6,22,.46)";
-    ctx.beginPath();
-    ctx.ellipse(clusterX - 14 * SCALE, baseY + 6, 110 * SCALE, 16 * SCALE, 0, 0, 6.29);
-    ctx.fill();
-    ctx.fillStyle = "rgba(8,6,22,.28)";
-    ctx.beginPath();
-    ctx.ellipse(clusterX - 16 * SCALE, baseY - 15 * SCALE, 90 * SCALE, 11 * SCALE, 0, 0, 6.29);
-    ctx.fill();
-  }
+  const clusterX = d.chairX + d.w * 0.148; // beside the chair, on the boards
+  /* Loose occluding heap, not two even rows: three back bags peek
+     between/behind five larger front bags, every bag a different
+     scale/rotation/squash, bases fully on the boards (front bases
+     inside the deck edge, never over the facade/greenery). Slots
+     are [dx, dy, scale, rot, squash] in draw order back -> front;
+     for fewer bags a front-first priority subset is taken so a
+     small pile still reads as a heap, then drawn back -> front. */
+  const HEAP = [
+    [-54, -30, 1.18, -0.26, 0.90], // back left, mostly occluded
+    [36, -33, 1.24, 0.20, 0.92],   // back right, mostly occluded
+    [-8, -38, 1.30, -0.08, 0.94],  // back centre peak
+    [-36, -14, 1.34, 0.16, 0.93],  // mid left
+    [24, -16, 1.28, -0.22, 0.90],  // mid right
+    [-60, 1, 1.42, 0.10, 0.95],    // front left
+    [52, 2, 1.36, -0.14, 0.92],    // front right
+    [-4, 3, 1.54, -0.04, 0.97],    // front centre, largest
+  ];
+  const HEAP_PRIORITY = [7, 5, 4, 6, 2, 3, 0, 1];
+  const chosen = still.length === 1
+    ? [[0, 0, 1.42, -0.05, 0.95]]
+    : HEAP_PRIORITY.slice(0, still.length).sort((a, b) => a - b)
+        .map(i => HEAP[i]);
+  const slots = chosen;
+  const baseY = d.deckY - 9 * SCALE; // front bases fully on the boards
+  /* Shared shadow pool on the boards, at the fallback tier's
+     legibility: one dark pool under the whole heap plus a tighter
+     core under the front bases, readable at 390px. */
+  ctx.fillStyle = "rgba(6,5,20,.52)";
+  ctx.beginPath();
+  ctx.ellipse(clusterX - 6 * SCALE, baseY + 5 * SCALE,
+              (still.length === 1 ? 34 : 84) * SCALE, 13 * SCALE, 0, 0, 6.29);
+  ctx.fill();
+  ctx.fillStyle = "rgba(4,3,16,.55)";
+  ctx.beginPath();
+  ctx.ellipse(clusterX - 6 * SCALE, baseY + 6 * SCALE,
+              (still.length === 1 ? 24 : 64) * SCALE, 9 * SCALE, 0, 0, 6.29);
+  ctx.fill();
   still.forEach((wt, i) => {
     const [dx, dy, sc, rot, squash] = slots[i];
     const bw = 29 * SCALE * sc;
     const bx = clusterX + dx * SCALE, by = baseY + dy * SCALE;
-    // contact shadow on the boards: wide soft pool + tight dark core
-    // under the base, visible at 390px against the lit deck
-    ctx.fillStyle = "rgba(6,5,20,.42)";
-    ctx.beginPath(); ctx.ellipse(bx + 2, by + 2.5, bw * 0.64, bw * 0.20, rot * 0.4, 0, 6.29); ctx.fill();
-    ctx.fillStyle = "rgba(4,3,16,.52)";
-    ctx.beginPath(); ctx.ellipse(bx + 1, by + 3, bw * 0.46, bw * 0.13, rot * 0.4, 0, 6.29); ctx.fill();
+    // per-bag contact shadow: wide pool + tight dark core under the
+    // base, front bags darkest where they meet the boards
+    const front = dy > -18;
+    ctx.fillStyle = front ? "rgba(5,4,18,.50)" : "rgba(5,4,18,.34)";
+    ctx.beginPath(); ctx.ellipse(bx + 2, by + 3, bw * 0.70, bw * 0.21, rot * 0.4, 0, 6.29); ctx.fill();
+    ctx.fillStyle = front ? "rgba(3,2,14,.62)" : "rgba(3,2,14,.42)";
+    ctx.beginPath(); ctx.ellipse(bx + 1, by + 3.5, bw * 0.50, bw * 0.14, rot * 0.4, 0, 6.29); ctx.fill();
     ctx.save();
     ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(i % 2 ? -1 : 1, squash);
     if (sandbagImgReady) {
@@ -2992,7 +3028,7 @@ function drawArrivalExtras() {
     }
     ctx.restore();
   });
-  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.045;
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.018;
   ctx.drawImage(glowSprite(42), clusterX - 96 * SCALE, baseY - 72 * SCALE, 190 * SCALE, 88 * SCALE);
   ctx.restore();
   /* No per-bag name pills on the deck: eight pills detached from
@@ -3339,10 +3375,10 @@ function drawWeights() {
     // build tag), scored by leader length + drop so association with
     // its own bag stays unambiguous; collisions only as last resort
     const tw = ctx.measureText(w.label).width + 10;
-    let best = null;
-    for (let drop = -7; drop <= 105; drop += 7) {
+    let best = null, bestAny = null;
+    for (let drop = -14; drop <= 112; drop += 5) {
       const dxMax = W >= 700 ? 115 : 69;
-      for (let dx = -dxMax; dx <= dxMax; dx += 11.5) {
+      for (let dx = -dxMax; dx <= dxMax; dx += 9.5) {
         const cx = clamp(w.x + dx, tw / 2 + 6, W - tw / 2 - 6);
         const py = clamp(w.y + (21 + drop) * s, 8, S.phase === "title" ? H - 104 : H - 58); // clear of start button/build tag
         const rect = [cx - tw / 2, py, tw, 23];
@@ -3363,11 +3399,19 @@ function drawWeights() {
             || Math.min(leader[0][0], leader[1][0]) > Math.max(other[0][0], other[1][0])) continue;
           if (segCross(leader[0], leader[1], other[0], other[1])) leaderCross++;
         }
-        const orderCost = cx <= prevCx ? (prevCx - cx + 30) * 90 : 0;
-        const cost = Math.hypot(cx - w.x, py - (w.y + 21 * s)) + Math.max(0, Math.abs(cx - w.x) - 44) * 2.6 + Math.abs(drop - w.labelDrop) * 3.2 + cross * 220 + leaderCross * 6000 + orderCost + (softHit ? 900 : 0) + (hit ? 10000 : 0);
-        if (!best || cost < best.cost) best = { cost, drop: (py - w.y) / s - 21, dx: cx - w.x, rect };
+        const orderCost = cx <= prevCx ? (prevCx - cx + 30) * 40 : 0;
+        const cost = Math.hypot(cx - w.x, py - (w.y + 21 * s)) + Math.max(0, Math.abs(cx - w.x) - 44) * 2.6 + Math.abs(drop - w.labelDrop) * 3.2 + cross * 220 + leaderCross * 2500 + orderCost + (softHit ? 900 : 0);
+        /* Pill-vs-pill (and pill-vs-CTA/tag) overlap is a HARD
+           reject, never a cost to trade against leader crossings:
+           round 21 traded it and `perfect` covered `hurry` on the
+           start screen. Only if every candidate overlaps (never
+           seen at 390/desktop) does the least-bad fallback apply. */
+        const cand = { cost: cost + (hit ? 100000 : 0), drop: (py - w.y) / s - 21, dx: cx - w.x, rect };
+        if (!bestAny || cand.cost < bestAny.cost) bestAny = cand;
+        if (!hit && (!best || cost < best.cost)) best = cand;
       }
     }
+    best = best || bestAny;
     w._ld = best.drop; w._lx = best.dx;
     thisPills.push([...best.rect, 1, w.label]);
     thisLeaders.push([[w.x, w.y + 19 * s], [w.x + best.dx, w.y + (21 + best.drop) * s], w.label]);
