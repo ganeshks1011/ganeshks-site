@@ -167,7 +167,7 @@ function autoPlan(){
   var from=p.to;
   if(targets.indexOf(from)>=0&&!G.seenNow){
     /* already heading into the exit unseen: just keep the road */
-    G.queueDir=null;G.queueIntent=null;G.autoQueuedNode=null;updateQueueChip();return;
+    G.queueDir=null;G.queueIntent=null;G.queueCycle=0;G.queueNode=null;G.autoQueuedNode=null;updateQueueChip();return;
   }
   var costs=autoEdgeCosts();
   var nn=NODES.length,dist=new Float64Array(nn),prev=new Int32Array(nn),
@@ -205,7 +205,7 @@ function autoPlan(){
   var target=targets[0],td=1e18;
   targets.forEach(function(t){if(dist[t]<td){td=dist[t];target=t;}});
   if(target===from||prev[target]<0){
-    G.queueDir=null;G.queueIntent=null;G.autoQueuedNode=null;updateQueueChip();return;
+    G.queueDir=null;G.queueIntent=null;G.queueCycle=0;G.queueNode=null;G.autoQueuedNode=null;updateQueueChip();return;
   }
   var step=target;
   while(prev[step]!==from&&prev[step]>=0)step=prev[step];
@@ -217,7 +217,7 @@ function autoPlan(){
   if(G.feintPending&&G.time>=G.feintPending.flipAt){
     var realStep=G.feintPending.step;G.feintPending=null;
     G.autoQueuedNode=realStep;
-    G.queueDir=bearing(from,realStep);G.queueIntent=null;
+    G.queueDir=bearing(from,realStep);G.queueIntent=null;G.queueCycle=0;G.queueNode=null;
     G.autoNextPlan=G.time+0.35; /* hold the real line through the flip */
     applyFeint();updateQueueChip();return;
   }
@@ -239,13 +239,13 @@ function autoPlan(){
     if(opp){
       G.feintPending={step:step,flipAt:G.time+0.55};
       G.autoQueuedNode=opp.to;
-      G.queueDir=opp.bearing;G.queueIntent=null;
+      G.queueDir=opp.bearing;G.queueIntent=null;G.queueCycle=0;G.queueNode=null;
       G.autoNextPlan=G.time+0.55;
       updateQueueChip();return;
     }
   }
   G.autoQueuedNode=step;
-  G.queueDir=bearing(from,step);G.queueIntent=null; /* exact road bearing */
+  G.queueDir=bearing(from,step);G.queueIntent=null;G.queueCycle=0;G.queueNode=null; /* exact road bearing */
   updateQueueChip();
 }
 

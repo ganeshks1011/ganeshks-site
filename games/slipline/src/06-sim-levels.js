@@ -24,7 +24,7 @@ function startLevel(n,opts){
   G={
     level:n,cfg:L,phase:"playing",time:0,score:0,closeCalls:0,spotted:0,
     player:makeEntity(L.start,L.startTo,TUNING.playerStartSpeed),
-    police:[],queueDir:null,queueIntent:null,xFlash:null,toastUntil:0,
+    police:[],queueDir:null,queueIntent:null,queueCycle:0,queueNode:null,xFlash:null,toastUntil:0,
     busted:0,bustCops:0,bustCause:null,lastRamAt:-99,lastRamGlobalAt:-99,
     lastRamRole:null,lastFillRole:null,shake:0,boostUntil:0,slowUntil:0,slowCap:99,
     bustWindowAt:0,bustWindowValue:0,bustWindowRams:0,
@@ -1105,7 +1105,7 @@ function update(dt){
      is stale and drops instead of firing at a later junction. */
   if(G.queueDir!==null&&G.queueAt&&!G.autoplay&&
      G.time-G.queueAt>Math.max(0.85,(G.queueDist||60)/22)+0.85){
-    G.queueDir=null;G.queueIntent=null;updateQueueChip();
+    G.queueDir=null;G.queueIntent=null;G.queueCycle=0;G.queueNode=null;updateQueueChip();
   }
   /* --- player movement --- */
   G.roadClassTime[EDGES[p.edge].roadClass==="major"?"major":"minor"]+=dt;
@@ -1145,7 +1145,7 @@ function update(dt){
     }else if(r&&Math.abs(angDiff(bearing(node,r.to),ent.heading))<=0.55){
       G.driftTurns=0; /* straight junction breaks the chain */
     }
-    G.queueDir=null;G.queueIntent=null;G.autoQueuedNode=null;G.autoNextPlan=0;G.feintPending=null;updateQueueChip();
+    G.queueDir=null;G.queueIntent=null;G.queueCycle=0;G.queueNode=null;G.autoQueuedNode=null;G.autoNextPlan=0;G.feintPending=null;updateQueueChip();
     var nxt,turnAng;
     if(r&&r.to!==undefined){
       nxt=r.to;

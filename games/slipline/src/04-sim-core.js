@@ -335,7 +335,13 @@ function straightest(node,heading,exclude){
    that way = null (rejected with feedback, no speed/queue loss).
    Autoplay/sim queue an exact road bearing with no intent and use
    nearest-road resolution. Ghost arrow, chip and junction execution
-   all call this, so they always agree. */
+   all call this, so they always agree.
+   Multiple exits on the same side: candidates are ordered nearest
+   the swipe direction first; queueCycle (advanced by a repeated
+   same-side swipe at the same junction, queueNode) picks the next
+   one and wraps, so swipe/swipe/swipe alternates A/B/A. A cycle
+   keyed to another node never applies here (late-swipe override,
+   stale queue), so those paths keep nearest-road behaviour. */
 function resolveQueue(nodeOverride,prevFromOverride){
   if(!G||G.queueDir===null)return null;
   var p=G.player;
@@ -344,10 +350,11 @@ function resolveQueue(nodeOverride,prevFromOverride){
   var opts=outgoing(node,prevFrom);
   if(G.queueIntent){
     if(G.queueIntent==="uturn")return {to:prevFrom,uturn:true};
-    var bestI=null,bestScore=1e9;
-    /* Tie-break (single answer): lowest score, then smallest turn
-       angle, then lowest edge index — same input, same road, always.
-       Two roads on one side: the one nearest the swipe direction. */
+    var cands=[];
+    /* Order (single answer): lowest score, then lowest edge index —
+       same input, same order, always. First swipe takes the road
+       nearest the swipe direction (straight: straightest); repeated
+       same-side swipes walk this list via queueCycle and wrap. */
     for(var ii=0;ii<opts.length;ii++){
       var oo=opts[ii],diff=angDiff(oo.bearing,p.heading);
       if(G.queueIntent==="left"&&diff<0.3)continue;
@@ -355,10 +362,14 @@ function resolveQueue(nodeOverride,prevFromOverride){
       if(G.queueIntent==="straight"&&Math.abs(diff)>1.35)continue;
       var score=(G.queueIntent==="straight")?Math.abs(diff):
         Math.abs(angDiff(oo.bearing,G.queueDir));
-      if(score<bestScore-1e-9||(Math.abs(score-bestScore)<=1e-9&&bestI&&
-         oo.edge<bestI.edge)){bestScore=score;bestI=oo;}
+      cands.push({o:oo,score:score});
     }
-    return bestI?{to:bestI.to,uturn:false}:null;
+    if(!cands.length)return null;
+    cands.sort(function(a,b){
+      return Math.abs(a.score-b.score)>1e-9?a.score-b.score:
+        a.o.edge-b.o.edge;});
+    var idx=(G.queueNode===node)?((G.queueCycle||0)%cands.length):0;
+    return {to:cands[idx].o.to,uturn:false};
   }
   var best=null,bd=1e9,bestRaw=1e9;
   var wantTurn=Math.sin(angDiff(G.queueDir,p.heading));
@@ -427,8 +438,11 @@ function queueSwipe(dir){
      junction — never silently dropped, chip shows which. */
   if(G.lastJunction&&G.time-G.lastJunction.at<=TUNING.lateSwipeSec&&
      G.player.dist<=TUNING.lateSwipeMaxDist&&intent!=="straight"){
-    var lj=G.lastJunction,saveQ=G.queueDir,saveI=G.queueIntent;
-    G.queueDir=ang;G.queueIntent=intent;
+    var lj=G.lastJunction,saveQ=G.queueDir,saveI=G.queueIntent,
+        saveC=G.queueCycle,saveN=G.queueNode;
+    /* Late swipe takes that junction's nearest road that way; the
+       alternate cycle belongs to the next junction's queue only. */
+    G.queueDir=ang;G.queueIntent=intent;G.queueCycle=0;G.queueNode=null;
     var lr=resolveQueue(lj.node,lj.prevFrom);
     if(lr&&lr.to!==G.player.to){
       var travelled=G.player.dist;
@@ -438,14 +452,17 @@ function queueSwipe(dir){
       entityPos(G.player);
       if(lr.uturn){G.uTurns++;G.player.speed=Math.min(G.player.speed,TUNING.uTurnSpeed);}
       else G.player.speed=Math.min(G.player.speed,TUNING.turnSpeed);
-      G.queueDir=null;G.queueIntent=null;G.lastJunction=null;
+      G.queueDir=null;G.queueIntent=null;G.queueCycle=0;G.queueNode=null;
+      G.lastJunction=null;
       G.lateSwipes=(G.lateSwipes||0)+1;
       confirmToast(lr.uturn?"Late U-turn taken":"Late turn taken");
       updateQueueChip();return;
     }
     G.queueDir=saveQ;G.queueIntent=saveI;
+    G.queueCycle=saveC;G.queueNode=saveN;
   }
-  var prevQueue=G.queueDir,prevIntent=G.queueIntent;
+  var prevQueue=G.queueDir,prevIntent=G.queueIntent,
+      prevCycle=G.queueCycle||0,prevNode=G.queueNode;
   /* Feint (decision between junctions): queue one way, then swipe
      the opposite while hunted. Units that committed to your first
      line keep that commitment and lose a step of detection; the
@@ -453,9 +470,18 @@ function queueSwipe(dir){
   if((prevIntent==="left"||prevIntent==="right")&&
      (intent==="left"||intent==="right")&&intent!==prevIntent&&
      (G.seenNow||G.searching)&&!tookOver)applyFeint();
-  G.queueDir=ang;G.queueIntent=intent;
+  /* Same side again before the same junction: alternate between
+     that side's exits. Keep the first swipe's direction so the
+     candidate order stays stable while cycling; any other intent
+     (opposite = feint, straight, U-turn) or a new junction resets. */
+  var repeat=prevQueue!==null&&prevIntent===intent&&intent!=="uturn"&&
+    prevNode===G.player.to;
+  G.queueDir=repeat?prevQueue:ang;G.queueIntent=intent;
+  G.queueCycle=repeat?prevCycle+1:0;G.queueNode=G.player.to;
   var r=resolveQueue();
-  if(!r){G.queueDir=prevQueue;G.queueIntent=prevIntent;G.xFlash={node:G.player.to,t:G.time};toast("No road that way",700);beep(180,0.1,"square",0.04);}
+  if(!r){G.queueDir=prevQueue;G.queueIntent=prevIntent;
+    G.queueCycle=prevCycle;G.queueNode=prevNode;
+    G.xFlash={node:G.player.to,t:G.time};toast("No road that way",700);beep(180,0.1,"square",0.04);}
   else{
     G.queueAt=G.time;G.queueDist=Math.hypot(NODES[G.player.to].x-G.player.x,NODES[G.player.to].y-G.player.y); /* buffer stamp */
     if(tookOver)confirmToast("You drive");

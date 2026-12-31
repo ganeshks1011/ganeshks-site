@@ -351,7 +351,7 @@ function simulate(opts){
         var opts2=outgoing(G.player.to,G.player.from);
         if(opts2.length){
           var pick=opts2[Math.floor(driverRng()*opts2.length)];
-          G.queueDir=pick.bearing;G.queueIntent=null;
+          G.queueDir=pick.bearing;G.queueIntent=null;G.queueCycle=0;G.queueNode=null;
         }
       }
       if(driver==="provoke"&&G.everSeen&&!G.autoplay)G.autoplay=true;
@@ -369,7 +369,7 @@ function simulate(opts){
             dExit*0.25;
           if(cost<bc){bc=cost;bestB=o;}
         });
-        if(bestB)G.queueDir=bestB.bearing;G.queueIntent=null;
+        if(bestB)G.queueDir=bestB.bearing;G.queueIntent=null;G.queueCycle=0;G.queueNode=null;
       }
       update(dt);
     }
@@ -605,6 +605,7 @@ function directionMatrix(){
     var heading=bearing(prevFrom,node);
     inputs.forEach(function(inp){
       G={phase:"playing",autoplay:false,sim:false,time:0,queueDir:null,
+         queueIntent:null,queueCycle:0,queueNode:null,
          xFlash:null,toastUntil:0,
          player:{from:prevFrom,to:node,edge:edgeBetween(prevFrom,node),
                  dist:0,speed:20,heading:heading,
@@ -625,6 +626,81 @@ function directionMatrix(){
   });
   G=prevG;autoMode=prevAuto;updateQueueChip();updateAutoUI();
   return {ok:true,mapId:currentMap.id,junction:NODES[node].label,rows:rows};
+}
+
+/* Multi-exit alternation (test hook): at the real junction approach
+   with the most sides offering 2+ exits, swipe/key the same side
+   count+1 times through queueSwipe -> resolveQueue and report picks
+   + chip text each time (A/B/.../A wrap), plus an opposite-side
+   reset probe. Cities with no such junction return no cases.
+   Restores prior game state. */
+function alternateMatrix(){
+  var best=null;
+  for(var n=0;n<NODES.length;n++){
+    for(var ai=0;ai<RADJ[n].length;ai++){
+      var prev=RADJ[n][ai].to,heading=bearing(prev,n);
+      var counts={left:0,right:0,straight:0};
+      outgoing(n,prev).forEach(function(o){
+        var d=angDiff(o.bearing,heading);
+        if(d>0.3)counts.left++;
+        if(d<-0.3)counts.right++;
+        if(Math.abs(d)<=1.35)counts.straight++;
+      });
+      var score=(counts.left>=2?4:0)+(counts.right>=2?4:0)+
+        (counts.straight>=2?1:0)+
+        Math.min(counts.left,3)+Math.min(counts.right,3);
+      if((counts.left>=2||counts.right>=2||counts.straight>=2)&&
+         (!best||score>best.score))
+        best={node:n,prevFrom:prev,heading:heading,counts:counts,score:score};
+    }
+  }
+  if(!best)return {ok:true,mapId:currentMap.id,junction:null,cases:[]};
+  var prevG=G,prevAuto=autoMode,cases=[];
+  var forms={
+    left:[["swipe",Math.PI],["key","left"],["qe",{relative:Math.PI/2}]],
+    right:[["swipe",0],["key","right"],["qe",{relative:-Math.PI/2}]],
+    straight:[["swipe",Math.PI/2],["key","up"]]};
+  function freshG(){
+    G={phase:"playing",autoplay:false,sim:false,time:0,queueDir:null,
+       queueIntent:null,queueCycle:0,queueNode:null,
+       xFlash:null,toastUntil:0,
+       player:{from:best.prevFrom,to:best.node,
+               edge:edgeBetween(best.prevFrom,best.node),
+               dist:0,speed:20,heading:best.heading,
+               x:NODES[best.prevFrom].x,y:NODES[best.prevFrom].y}};
+    autoMode=false;
+  }
+  ["left","right","straight"].forEach(function(side){
+    var count=best.counts[side];
+    if(count<2)return;
+    forms[side].forEach(function(form){
+      freshG();
+      var picks=[],chips=[],streets=[];
+      for(var k=0;k<=count;k++){
+        queueSwipe(form[1]);
+        var r=resolveQueue();
+        picks.push(r?r.to:-1);
+        streets.push(r?EDGES[edgeBetween(best.node,r.to)].name:"");
+        chips.push(document.getElementById("queueChip").textContent);
+      }
+      cases.push({side:side,form:form[0],count:count,picks:picks,
+                  chips:chips,streets:streets});
+    });
+    var opp=side==="left"?"right":side==="right"?"left":null;
+    if(opp&&best.counts[opp]>=1){
+      freshG();
+      var seq=[side,side,opp,side],rpicks=[];
+      seq.forEach(function(s){
+        queueSwipe(s);
+        var r=resolveQueue();rpicks.push(r?r.to:-1);
+      });
+      cases.push({side:side,form:"opposite-reset",count:count,
+                  picks:rpicks,chips:[],streets:[]});
+    }
+  });
+  G=prevG;autoMode=prevAuto;updateQueueChip();updateAutoUI();
+  return {ok:true,mapId:currentMap.id,junction:NODES[best.node].label,
+          counts:best.counts,cases:cases};
 }
 
 /* Hidden seeded scenario for screenshots/tests: forces a readable
@@ -692,7 +768,7 @@ function forceScenario(name){
        bar + heat + drift combo + queued turn + edge markers. */
     forceScenario("seen");
     G.heat=2;G.busted=0.86;feel.combo=4;feel.comboT=3;
-    G.queueDir=p.heading+Math.PI/2;G.queueIntent="left";G.queueAt=G.time;
+    G.queueDir=p.heading+Math.PI/2;G.queueIntent="left";G.queueCycle=0;G.queueNode=p.to;G.queueAt=G.time;
     G.phase="paused";updateHUD();updateQueueChip();refreshQueueBar();draw();
     return name;
   }

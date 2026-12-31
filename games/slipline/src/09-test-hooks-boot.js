@@ -61,6 +61,7 @@ window.__SLIPLINE__={
   setCity:setCity,
   forceScenario:forceScenario,
   directionMatrix:directionMatrix,
+  alternateMatrix:alternateMatrix,
   sirenRadius:SIREN_RADIUS,
   policeVisibility:function(){return G?G.police.map(function(pol){
     return {dist:Math.round(Math.hypot(pol.x-G.player.x,pol.y-G.player.y)),
