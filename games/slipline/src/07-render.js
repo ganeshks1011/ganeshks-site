@@ -224,11 +224,14 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     var rr=camPhi-heading,swing=-slip*8.5*sc;
     px+=-Math.sin(rr)*swing;py+=Math.cos(rr)*swing;
   }
-  var modelDims={autoRickshaw:[0.72,0.72],keiCar:[0.68,0.78],compactHatch:[0.82,0.9],
-    redHatch:[0.88,0.96],blackCab:[0.94,1.08],taxiSuv:[1.08,1.14],
-    convertible:[1.12,1.02],ute:[1.1,1.05],kaaliMumbai:[0.92,0.96],
-    kaaliChennai:[0.94,0.98],whiteCab:[1,1],cabSedan:[1.02,1]}[style.model]||[1,1];
-  var L=21*sc*(isPolice?1:modelDims[0]),Wd=10.6*sc*(isPolice?1:modelDims[1]);
+  var modelDims={autoRickshaw:[0.86,0.9],autoChennai:[0.86,0.9],
+    torontoCab:[1.02,1],blackCab:[0.94,1.12],taxiSuv:[1.08,1.14],
+    vegasCab:[1.06,1.02],sydneyTaxi:[1.02,1],kaaliMumbai:[0.92,0.96],
+    tokyoTaxi:[0.98,1.08],parisTaxi:[1,0.98],whiteCab:[1,1],
+    cabSedan:[1.02,1],supercar:[1.28,1.24],policeSupercar:[1.28,1.24]}[style.model]||[1,1];
+  var isAuto=!isPolice&&(style.model==="autoRickshaw"||style.model==="autoChennai");
+  var isSuper=style.model==="supercar"||style.model==="policeSupercar";
+  var L=21*sc*((isPolice&&!isSuper)?1:modelDims[0]),Wd=10.6*sc*((isPolice&&!isSuper)?1:modelDims[1]);
   if(mode!=="body"){ /* LIGHT PASS only: under buildings, shadow-cut.
      The body pass (after buildings) must never redraw glow over roofs. */
   ctx.save();buildingShadowClip(x,y,44);
@@ -309,14 +312,21 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* body: tapered nose so direction reads instantly, glossy top light */
   function bodyPath(){
     ctx.beginPath();
-    if(!isPolice&&style.model==="autoRickshaw"){
+    if(isAuto){
       ctx.moveTo(L/2,0);ctx.quadraticCurveTo(L*0.28,-Wd*0.34,-L*0.08,-Wd/2);
       ctx.lineTo(-L/2,-Wd*0.42);ctx.quadraticCurveTo(-L*0.56,0,-L/2,Wd*0.42);
       ctx.lineTo(-L*0.08,Wd/2);ctx.quadraticCurveTo(L*0.28,Wd*0.34,L/2,0);
       ctx.closePath();return;
     }
-    if(!isPolice&&(style.model==="keiCar"||style.model==="ute"||style.model==="taxiSuv")){
+    if(!isPolice&&(style.model==="tokyoTaxi"||style.model==="taxiSuv")){
       roundRect(-L/2,-Wd/2,L,Wd,Wd*0.18);return;
+    }
+    if(isSuper){
+      ctx.moveTo(L/2,0);ctx.quadraticCurveTo(L*0.32,-Wd*0.34,L*0.05,-Wd*0.42);
+      ctx.lineTo(-L*0.34,-Wd/2);ctx.quadraticCurveTo(-L/2,-Wd*0.46,-L/2,-Wd*0.28);
+      ctx.lineTo(-L/2,Wd*0.28);ctx.quadraticCurveTo(-L/2,Wd*0.46,-L*0.34,Wd/2);
+      ctx.lineTo(L*0.05,Wd*0.42);ctx.quadraticCurveTo(L*0.32,Wd*0.34,L/2,0);
+      ctx.closePath();return;
     }
     if(!isPolice&&style.model==="blackCab"){
       roundRect(-L/2,-Wd/2,L,Wd,Wd*0.34);return;
@@ -341,6 +351,10 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.fillStyle=bodyGrad;bodyPath();ctx.fill();
   ctx.strokeStyle=isPolice?"rgba(10,16,26,.65)":"rgba(60,38,0,.55)";
   ctx.lineWidth=1.2;bodyPath();ctx.stroke();
+  if(!isPolice&&["blackCab","parisTaxi","tokyoTaxi"].indexOf(style.model)>=0){
+    ctx.strokeStyle="rgba(220,232,248,.75)";ctx.lineWidth=1.6;
+    bodyPath();ctx.stroke();
+  }
   /* clear coat: diagonal specular band clipped to the body */
   ctx.save();bodyPath();ctx.clip();
   var coat=ctx.createLinearGradient(-L/2,-Wd/2,L/2,Wd/2);
@@ -378,7 +392,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   }
   ctx.restore();
   /* cabin by shape: sedan / hatch / suv (same footprint) */
-  var cab={sedan:[-0.20,0.44,0.74],hatch:[-0.34,0.52,0.78],suv:[-0.38,0.62,0.84],auto:[-0.38,0.58,0.72],kei:[-0.42,0.72,0.86],cab:[-0.36,0.62,0.88],ute:[0.06,0.4,0.84],convertible:[-0.28,0.48,0.76]}[style.shape]||
+  var cab={sedan:[-0.20,0.44,0.74],hatch:[-0.34,0.52,0.78],suv:[-0.38,0.62,0.84],auto:[-0.38,0.58,0.72],wagon:[-0.40,0.66,0.86],cab:[-0.36,0.62,0.88],supercar:[-0.22,0.42,0.58]}[style.shape]||
     [-0.20,0.44,0.74];
   var cabX=L*cab[0],cabL=L*cab[1],cabW=Wd*cab[2];
   var glass=ctx.createLinearGradient(cabX,-cabW/2,cabX+cabL,cabW/2);
@@ -403,7 +417,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.fillRect(cabX+cabL*0.86,-cabW/2-2.2,3.4,2.4);
   ctx.fillRect(cabX+cabL*0.86,cabW/2-0.2,3.4,2.4);
   /* wheels */
-  ((!isPolice&&style.model==="autoRickshaw")?
+  (isAuto?
     [[-L*0.36,-Wd/2],[-L*0.36,Wd/2-3.4],[L*0.34,-1.7]]:
     [[-L*0.34,-Wd/2],[L*0.3,-Wd/2],[-L*0.34,Wd/2-3.4],[L*0.3,Wd/2-3.4]]).forEach(function(w){
     ctx.fillStyle="rgba(6,9,14,.95)";
@@ -456,6 +470,15 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     }
   }
 
+  if(isPolice&&isSuper){
+    ctx.fillStyle="#047857";
+    ctx.beginPath();ctx.moveTo(-L/2,-Wd*0.3);ctx.quadraticCurveTo(0,-Wd*0.52,L*0.34,-Wd*0.2);
+    ctx.lineTo(L*0.34,-Wd*0.02);ctx.quadraticCurveTo(0,-Wd*0.3,-L/2,-Wd*0.05);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(-L/2,Wd*0.3);ctx.quadraticCurveTo(0,Wd*0.52,L*0.34,Wd*0.2);
+    ctx.lineTo(L*0.34,Wd*0.02);ctx.quadraticCurveTo(0,Wd*0.3,-L/2,Wd*0.05);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#111827";
+    for(var v2=0;v2<3;v2++)ctx.fillRect(-L*0.44+v2*L*0.07,-Wd*0.26,2.4,Wd*0.52);
+  }
   /* ---- unique player model details, readable at gameplay size ---- */
   if(!isPolice&&style.model){
     var signCol=style.sign||"#f7c948";
@@ -472,88 +495,90 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       for(var i=0;i<n;i++){ctx.fillStyle=i%2?"#111827":"#f8fafc";
         ctx.fillRect(x0+i*cw,y,cw,h);}
     }
-    if(style.model==="cabSedan"||style.model==="taxiSuv"){
-      if(style.model==="taxiSuv"){
+    function plate(col){ctx.fillStyle=col||"#f8fafc";
+      ctx.fillRect(L/2-3,-Wd*0.2,3,Wd*0.4);
+      ctx.fillRect(-L/2,-Wd*0.2,3,Wd*0.4);}
+    if(style.model==="cabSedan"||style.model==="taxiSuv"||style.model==="vegasCab"){
+      if(style.model!=="cabSedan"){
         checker(-L*0.42,L*0.42,-Wd/2+1.2,Wd*0.13);
         checker(-L*0.42,L*0.42,Wd/2-1.2-Wd*0.13,Wd*0.13);
       }
-      roofSign(cabX+cabL*0.4,cabL*0.22,Wd*0.3,"#111827","");
-      if(style.model==="taxiSuv"){ /* roof ad box + bull bar */
-        ctx.fillStyle="#111827";roundRect(cabX+cabL*0.08,-Wd*0.2,cabL*0.2,Wd*0.4,2);ctx.fill();
-        ctx.fillStyle="#f8fafc";ctx.fillRect(L/2-1.5,-Wd*0.34,2.4,Wd*0.68);
+      roofSign(cabX+cabL*0.38,cabL*0.24,Wd*0.34,"#f8fafc","TAXI");
+      if(style.model!=="cabSedan"){
+        ctx.fillStyle="#111827";roundRect(cabX+cabL*0.05,-Wd*0.22,cabL*0.22,Wd*0.44,2);ctx.fill();
+        ctx.fillStyle="#f8fafc";ctx.fillRect(cabX+cabL*0.09,-Wd*0.16,cabL*0.14,Wd*0.32);
       }
-    }else if(style.model==="redHatch"){
-      ctx.fillStyle="#7f1d1d";roundRect(-L/2-1,-Wd*0.46,4,Wd*0.92,2);ctx.fill(); /* spoiler */
-      ctx.fillStyle="#f8fafc";ctx.fillRect(-L*0.1,-2,L*0.52,4); /* centre stripe */
-    }else if(style.model==="kaaliMumbai"||style.model==="kaaliChennai"){
-      ctx.fillStyle="#141414"; /* black lower body band, yellow hood/trunk */
-      ctx.fillRect(cabX-2,-Wd/2+1,cabL+4,Wd-2);
-      ctx.fillStyle=style.body;
-      ctx.fillRect(L*0.3,-Wd*0.42,L*0.18,Wd*0.84);
-      ctx.fillRect(-L*0.48,-Wd*0.42,L*0.14,Wd*0.84);
-      if(style.model==="kaaliMumbai"){
-        ctx.strokeStyle="#d6d3cd";ctx.lineWidth=1.4; /* roof carrier rails */
-        ctx.strokeRect(cabX+cabL*0.14,-cabW*0.3,cabL*0.66,cabW*0.6);
-        roofSign(cabX+cabL*0.38,cabL*0.26,Wd*0.3,"#f7c948","");
-      }else{
-        ctx.fillStyle="#f97316";ctx.fillRect(-L*0.5,-Wd*0.42,L*0.16,Wd*0.84);
-        roofSign(cabX+cabL*0.36,cabL*0.3,Wd*0.32,"#f97316","");
+      if(style.model==="taxiSuv"){
+        ctx.fillStyle="#111827";ctx.beginPath();ctx.arc(L*0.36,0,Wd*0.16,0,7);ctx.fill();
+        ctx.fillStyle="#f7c948";ctx.beginPath();ctx.arc(L*0.36,0,Wd*0.09,0,7);ctx.fill();
       }
-    }else if(style.model==="autoRickshaw"){
-      ctx.fillStyle="#facc15"; /* yellow canopy over rear bench */
-      roundRect(-L*0.46,-Wd*0.42,L*0.52,Wd*0.84,Wd*0.22);ctx.fill();
-      ctx.fillStyle="#14532d";roundRect(-L*0.4,-Wd*0.3,L*0.34,Wd*0.6,3);ctx.fill();
-      ctx.strokeStyle="#111827";ctx.lineWidth=2; /* handlebar + front cowl */
-      ctx.beginPath();ctx.moveTo(L*0.18,-Wd*0.3);ctx.lineTo(L*0.3,0);
-      ctx.lineTo(L*0.18,Wd*0.3);ctx.stroke();
-      ctx.fillStyle="#facc15";ctx.beginPath();ctx.arc(L*0.36,0,Wd*0.2,0,7);ctx.fill();
-      ctx.fillStyle="#0b1220"; /* open side gaps */
-      ctx.fillRect(-L*0.02,-Wd*0.48,L*0.3,Wd*0.16);
-      ctx.fillRect(-L*0.02,Wd*0.32,L*0.3,Wd*0.16);
-      ctx.fillStyle="#f2c49b";ctx.beginPath(); /* driver */
-      ctx.arc(L*0.08,0,Wd*0.16,0,7);ctx.fill();
-      ctx.fillStyle="#111827";roundRect(L*0.46,-2.2,L*0.14,4.4,2);ctx.fill();
+      plate(style.plate);
+    }else if(style.model==="torontoCab"){
+      ctx.fillStyle="#16a34a"; /* green roof panel, orange body dominates */
+      ctx.fillRect(cabX+cabL*0.14,-cabW*0.38,cabL*0.66,cabW*0.76);
+      ctx.fillStyle="#14532d";
+      ctx.fillRect(L*0.42,-Wd*0.3,L*0.06,Wd*0.6);
+      roofSign(cabX+cabL*0.36,cabL*0.28,Wd*0.36,"#f8fafc","TAXI");
+      plate(style.plate);
+    }else if(style.model==="kaaliMumbai"){
+      ctx.fillStyle="#141414";
+      ctx.fillRect(-L*0.48,-Wd/2+1,L*0.96,Wd*0.2);
+      ctx.fillRect(-L*0.48,Wd/2-1-Wd*0.2,L*0.96,Wd*0.2);
+      ctx.fillStyle="#f7c948";
+      ctx.fillRect(L*0.3,-Wd*0.34,L*0.18,Wd*0.68);
+      ctx.fillRect(-L*0.48,-Wd*0.34,L*0.14,Wd*0.68);
+      roofSign(cabX+cabL*0.38,cabL*0.26,Wd*0.32,"#f7c948","TAXI");
+      plate("#facc15");
+    }else if(isAuto){
+      var chennai=style.model==="autoChennai";
+      ctx.fillStyle=chennai?"#141414":"#facc15";
+      roundRect(-L*0.46,-Wd*0.44,L*0.54,Wd*0.88,Wd*0.24);ctx.fill();
+      ctx.fillStyle=chennai?"#f7c948":"#14532d";
+      roundRect(-L*0.38,-Wd*0.2,L*0.3,Wd*0.4,3);ctx.fill();
+      ctx.strokeStyle="#111827";ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(L*0.16,-Wd*0.3);ctx.lineTo(L*0.3,0);
+      ctx.lineTo(L*0.16,Wd*0.3);ctx.stroke();
+      ctx.fillStyle=chennai?"#f7c948":"#16a34a";
+      ctx.beginPath();ctx.arc(L*0.36,0,Wd*0.22,0,7);ctx.fill();
+      ctx.fillStyle="#0b1220";
+      ctx.fillRect(-L*0.02,-Wd*0.5,L*0.3,Wd*0.16);
+      ctx.fillRect(-L*0.02,Wd*0.34,L*0.3,Wd*0.16);
+      ctx.fillStyle="#f2c49b";ctx.beginPath();
+      ctx.arc(L*0.07,0,Wd*0.16,0,7);ctx.fill();
+      plate("#facc15");
     }else if(style.model==="whiteCab"){
-      roofSign(cabX+cabL*0.32,cabL*0.38,Wd*0.42,"#16a34a","");
-      ctx.fillStyle="#16a34a"; /* green plates front + rear */
-      ctx.fillRect(L/2-3.4,-Wd*0.26,3.4,Wd*0.52);
-      ctx.fillRect(-L/2,-Wd*0.26,3.4,Wd*0.52);
+      roofSign(cabX+cabL*0.34,cabL*0.34,Wd*0.38,"#facc15","TAXI");
+      plate("#facc15");
     }else if(style.model==="blackCab"){
-      roofSign(cabX+cabL*0.68,cabL*0.2,Wd*0.3,"#ffb020","");
-      ctx.fillStyle="rgba(248,250,252,.85)"; /* round headlamps */
+      roofSign(cabX+cabL*0.66,cabL*0.22,Wd*0.34,"#ffb020","TAXI");
+      ctx.fillStyle="rgba(248,250,252,.9)";
       [-1,1].forEach(function(d){ctx.beginPath();
         ctx.arc(L/2-3,d*Wd*0.32,2.6,0,7);ctx.fill();});
-      ctx.strokeStyle="rgba(248,250,252,.35)";ctx.lineWidth=1;
-      ctx.strokeRect(cabX+cabL*0.08,-cabW*0.4,cabL*0.8,cabW*0.8);
-    }else if(style.model==="keiCar"){
-      ctx.fillStyle="#16a34a";roundRect(cabX,-cabW/2,cabL,cabW*0.22,2);ctx.fill();
-      ctx.fillStyle="#facc15"; /* yellow kei plate */
-      ctx.fillRect(L/2-2.6,-Wd*0.16,2.6,Wd*0.32);
-      ctx.fillRect(-L/2,-Wd*0.16,2.6,Wd*0.32);
-      ctx.fillStyle="#16a34a";ctx.fillRect(-L*0.5,-Wd*0.42,L*0.2,Wd*0.84);
-    }else if(style.model==="compactHatch"){
-      roofSign(cabX+cabL*0.36,cabL*0.3,Wd*0.32,"#2563eb","");
-      ctx.fillStyle="#dc2626";ctx.fillRect(-L/2,-Wd*0.3,3,Wd*0.6);
-    }else if(style.model==="ute"){
-      ctx.fillStyle="#334155"; /* open tray bed */
-      roundRect(-L*0.5,-Wd*0.42,L*0.52,Wd*0.84,3);ctx.fill();
-      ctx.strokeStyle="#f97316";ctx.lineWidth=2;
-      ctx.strokeRect(-L*0.5,-Wd*0.42,L*0.52,Wd*0.84);
-      ctx.beginPath();ctx.moveTo(-L*0.26,-Wd*0.4);ctx.lineTo(-L*0.26,Wd*0.4);ctx.stroke();
-      ctx.fillStyle="#f8fafc";ctx.fillRect(-L*0.44,-2,L*0.36,4); /* surfboard-ish load */
-    }else if(style.model==="convertible"){
-      ctx.fillStyle="#2e1065"; /* open cockpit, no roof */
-      roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.18);ctx.fill();
-      ctx.fillStyle="#ec4899"; /* two seats */
-      roundRect(cabX+cabL*0.18,-cabW*0.38,cabL*0.34,cabW*0.3,3);ctx.fill();
-      roundRect(cabX+cabL*0.18,cabW*0.08,cabL*0.34,cabW*0.3,3);ctx.fill();
-      ctx.fillStyle="rgba(200,232,255,.8)";
-      ctx.fillRect(cabX+cabL*0.86,-cabW*0.42,3,cabW*0.84); /* windshield */
-      ctx.fillStyle="#701a75"; /* tail fins */
-      ctx.beginPath();ctx.moveTo(-L/2,-Wd/2);ctx.lineTo(-L*0.34,-Wd*0.3);
-      ctx.lineTo(-L*0.34,-Wd/2);ctx.closePath();ctx.fill();
-      ctx.beginPath();ctx.moveTo(-L/2,Wd/2);ctx.lineTo(-L*0.34,Wd*0.3);
-      ctx.lineTo(-L*0.34,Wd/2);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#f8fafc";ctx.fillRect(-L/2,-Wd*0.2,3,Wd*0.4);
+    }else if(style.model==="tokyoTaxi"){
+      roofSign(cabX+cabL*0.36,cabL*0.3,Wd*0.44,"#fef3c7","");
+      ctx.fillStyle="#dc2626";
+      ctx.fillRect(cabX+cabL*0.8,-Wd*0.12,3,Wd*0.24);
+      plate("#16a34a");
+    }else if(style.model==="parisTaxi"){
+      roofSign(cabX+cabL*0.3,cabL*0.42,Wd*0.44,"#f8fafc","TAXI");
+      ctx.fillStyle="#22c55e";
+      ctx.beginPath();ctx.arc(cabX+cabL*0.51,0,Wd*0.13,0,7);ctx.fill();
+      ["#f8fafc","#f97316","#2563eb"].forEach(function(c,i){
+        ctx.fillStyle=c;ctx.beginPath();
+        ctx.arc(cabX+cabL*0.3-3,(i-1)*Wd*0.22,1.8,0,7);ctx.fill();});
+      ctx.fillStyle="#111827";ctx.fillRect(L*0.34,-Wd/2,5,3);
+    }else if(style.model==="sydneyTaxi"){
+      roofSign(cabX+cabL*0.36,cabL*0.3,Wd*0.36,"#f8fafc","TAXI");
+      plate("#2563eb");
+    }else if(style.model==="supercar"){
+      ctx.fillStyle="#111827";
+      ctx.fillRect(cabX+cabL*0.1,-Wd*0.44,cabL*0.7,2);
+      ctx.fillRect(cabX+cabL*0.1,Wd*0.44-2,cabL*0.7,2);
+      for(var v=0;v<3;v++)ctx.fillRect(-L*0.44+v*L*0.07,-Wd*0.26,2.4,Wd*0.52);
+      ctx.fillStyle="#111827"; /* rear wing */
+      ctx.fillRect(-L*0.52,-Wd*0.52,L*0.09,Wd*1.04);
+      plate(style.plate);
     }
   }
   /* head / tail lights */
@@ -1565,7 +1590,7 @@ function drawLandmark(sc){
   var lit={needle:"#7dd3fc",cntower:"#f87171",gateway:"#fbbf24",
     indiagate:"#fb923c",vidhana:"#a3e635",lighthouse:"#fde68a",
     bigben:"#facc15",skyline:"#93c5fd",tokyotower:"#fb7185",
-    eiffel:"#fbbf24",opera:"#e0f2fe",sphere:"#e879f9"}[kind]||"#e8eef8";
+    eiffel:"#fbbf24",opera:"#e0f2fe",sphere:"#e879f9",burj:"#fde68a"}[kind]||"#e8eef8";
   ctx.strokeStyle=lit;ctx.fillStyle="rgba(16,24,40,.92)";ctx.lineWidth=2;
   function tower(h,w){ctx.beginPath();ctx.moveTo(-w,0);ctx.lineTo(-w*0.35,-h);
     ctx.lineTo(w*0.35,-h);ctx.lineTo(w,0);ctx.closePath();ctx.fill();ctx.stroke();}
@@ -1573,6 +1598,11 @@ function drawLandmark(sc){
     tower(64*u,9*u);
     ctx.beginPath();ctx.ellipse(0,-52*u,15*u,5*u,0,0,7);ctx.fill();ctx.stroke();
     ctx.beginPath();ctx.moveTo(0,-57*u);ctx.lineTo(0,-74*u);ctx.stroke();
+  }else if(kind==="burj"){
+    tower(82*u,13*u);
+    ctx.beginPath();ctx.moveTo(0,-82*u);ctx.lineTo(0,-96*u);ctx.stroke();
+    [-62,-44,-26].forEach(function(yy){ctx.beginPath();
+      ctx.moveTo(-9*u,yy*u);ctx.lineTo(9*u,yy*u);ctx.stroke();});
   }else if(kind==="eiffel"){
     ctx.beginPath();ctx.moveTo(-20*u,0);ctx.quadraticCurveTo(-6*u,-34*u,-2*u,-70*u);
     ctx.lineTo(2*u,-70*u);ctx.quadraticCurveTo(6*u,-34*u,20*u,0);

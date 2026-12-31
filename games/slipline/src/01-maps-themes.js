@@ -230,7 +230,7 @@ var MAP_REGISTRY=[SEATTLE_MAP,TORONTO_MAP,CHENNAI_MAP];
    + map.themeId. No engine/render code changes. */
 var THEME_REGISTRY=[
  {id:"seattle",region:"Seattle",driveSide:"right",paint:"rgba(250,204,21,.55)",ground:"#0d1526",roofTint:[0,0,8],landmarkKind:"needle",landmarkLabel:"SPACE NEEDLE",signText:"PIKE PLACE",
-  player:{model:"cabSedan",name:"Yellow cab sedan",shape:"sedan",body:"#f7c948",cabin:"#1c2431",roof:"#f7c948",stripe:"#111827",accentStripe:"#f8fafc",label:"",sign:"#111827"},
+  player:{model:"cabSedan",name:"Yellow cab sedan",shape:"sedan",body:"#f7c948",cabin:"#1c2431",roof:"#f7c948",stripe:"#111827",accentStripe:"#f8fafc",label:"",sign:"#f8fafc",plate:"#f8fafc"},
   police:{shape:"sedan",body:"#eef2f8",cabin:"#16202f",roof:"#eef2f8",
     stripe:"#1e3a5f",accentStripe:"#3b82f6",roofLabel:"POLICE",
     lightBar:["#ef4444","#3b82f6"],
@@ -241,7 +241,7 @@ var THEME_REGISTRY=[
   neon:{food:"#ffb454",shop:"#5ee7ff",culture:"#ff6ec7",hotel:"#b18cff",
         transit:"#7dff9a",health:"#7dffd4",civic:"#ffd23f",other:"#9fb0c6"}},
  {id:"chennai",region:"Chennai",driveSide:"left",paint:"rgba(240,244,250,.55)",ground:"#0a0f1a",roofTint:[16,10,0],landmarkKind:"lighthouse",landmarkLabel:"MARINA LIGHTHOUSE",signText:"ANNA SALAI",
-  player:{model:"kaaliChennai",name:"Kaali-peeli taxi",shape:"hatch",body:"#f7c948",cabin:"#141414",roof:"#141414",stripe:"#141414",accentStripe:"#f97316",label:"",sign:"#f97316"},
+  player:{model:"autoChennai",name:"Yellow-black auto-rickshaw",shape:"auto",body:"#f7c948",cabin:"#141414",roof:"#141414",stripe:"#141414",accentStripe:"#f7c948",label:"",sign:"#f7c948",plate:"#facc15"},
   police:{shape:"suv",body:"#f8fafc",cabin:"#1f2937",roof:"#f8fafc",
     stripe:"#1d4ed8",accentStripe:"#dc2626",roofLabel:"POLICE",
     lightBar:["#dc2626","#2563eb"],
@@ -252,7 +252,7 @@ var THEME_REGISTRY=[
   neon:{food:"#ff9f1c",shop:"#2ee6a8",culture:"#ff4d8d",hotel:"#c77dff",
         transit:"#ffe45e",health:"#4dffdb",civic:"#ff6b35",other:"#ffd6a5"}},
  {id:"toronto",region:"Toronto",driveSide:"right",paint:"rgba(250,204,21,.55)",ground:"#0c1424",roofTint:[0,2,10],landmarkKind:"cntower",landmarkLabel:"CN TOWER",signText:"YONGE ST",
-  player:{model:"redHatch",name:"Streetcar-red hatchback",shape:"hatch",body:"#d9232e",cabin:"#1c2431",roof:"#d9232e",stripe:"#f8fafc",accentStripe:"#7f1d1d",label:"",sign:"#f8fafc"},
+  player:{model:"torontoCab",name:"Orange-green taxi",shape:"sedan",body:"#f97316",cabin:"#14532d",roof:"#16a34a",stripe:"#f97316",accentStripe:"#16a34a",label:"",sign:"#f8fafc",plate:"#f8fafc"},
   police:{shape:"suv",body:"#f4f6f8",cabin:"#16202f",roof:"#f4f6f8",
     stripe:"#1d4ed8",accentStripe:"#dc2626",roofLabel:"POLICE",
     lightBar:["#dc2626","#2563eb"],
@@ -272,8 +272,8 @@ function validateTheme(theme){
   ["player","police"].forEach(function(k){
     var v=theme[k];
     if(!v||typeof v!=="object"){errors.push("theme."+k+" is missing");return;}
-    if(["sedan","hatch","suv"].indexOf(v.shape)<0)
-      errors.push("theme."+k+".shape must be sedan, hatch or suv");
+    if(["sedan","hatch","suv","auto","cab","wagon","supercar"].indexOf(v.shape)<0)
+      errors.push("theme."+k+".shape must be a known vehicle shape");
     ["body","cabin"].forEach(function(f){
       if(typeof v[f]!=="string")errors.push("theme."+k+"."+f+" must be a colour string");});
   });
