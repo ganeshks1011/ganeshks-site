@@ -229,7 +229,7 @@ var MAP_REGISTRY=[SEATTLE_MAP,TORONTO_MAP,CHENNAI_MAP];
    selection in the UI. Adding a region = one theme object here
    + map.themeId. No engine/render code changes. */
 var THEME_REGISTRY=[
- {id:"seattle",region:"Seattle",driveSide:"right",paint:"rgba(250,204,21,.55)",ground:"#0d1526",roofTint:[0,0,8],landmarkKind:"needle",landmarkLabel:"SPACE NEEDLE",signText:"PIKE PLACE",
+ {id:"seattle",sat:{ground:"#3a4148",asphalt:"#2b2f36",sidewalk:"#6b7178",veg:"#2e5d3a",water:"#0e2e42",roofs:["#6e6a63","#8a857c","#5d646c","#7a6a58","#9a958c","#4e5862","#86776a"]},region:"Seattle",driveSide:"right",paint:"rgba(250,204,21,.55)",ground:"#0d1526",roofTint:[0,0,8],landmarkKind:"needle",landmarkLabel:"SPACE NEEDLE",signText:"PIKE PLACE",
   player:{model:"cabSedan",name:"Yellow cab sedan",shape:"sedan",body:"#f7c948",cabin:"#1c2431",roof:"#f7c948",stripe:"#111827",accentStripe:"#f8fafc",label:"",sign:"#f8fafc",plate:"#f8fafc"},
   police:{shape:"sedan",body:"#eef2f8",cabin:"#16202f",roof:"#eef2f8",
     stripe:"#1e3a5f",accentStripe:"#3b82f6",roofLabel:"POLICE",
@@ -240,7 +240,7 @@ var THEME_REGISTRY=[
   engine:{cylinders:6,idleRpm:820,redlineRpm:6200,exhaustHz:420,roughness:0.5},
   neon:{food:"#ffb454",shop:"#5ee7ff",culture:"#ff6ec7",hotel:"#b18cff",
         transit:"#7dff9a",health:"#7dffd4",civic:"#ffd23f",other:"#9fb0c6"}},
- {id:"chennai",region:"Chennai",driveSide:"left",paint:"rgba(240,244,250,.55)",ground:"#0a0f1a",roofTint:[16,10,0],landmarkKind:"lighthouse",landmarkLabel:"MARINA LIGHTHOUSE",signText:"ANNA SALAI",
+ {id:"chennai",sat:{ground:"#5a5044",asphalt:"#3a3733",sidewalk:"#8a7d68",veg:"#35683c",water:"#14506b",roofs:["#a89a86","#8f8272","#b5a58e","#7d7468","#c0b098","#96876f"]},region:"Chennai",driveSide:"left",paint:"rgba(240,244,250,.55)",ground:"#0a0f1a",roofTint:[16,10,0],landmarkKind:"lighthouse",landmarkLabel:"MARINA LIGHTHOUSE",signText:"ANNA SALAI",
   player:{model:"autoChennai",name:"Yellow-black auto-rickshaw",shape:"auto",body:"#f7c948",cabin:"#141414",roof:"#141414",stripe:"#141414",accentStripe:"#f7c948",label:"",sign:"#f7c948",plate:"#facc15"},
   police:{shape:"suv",body:"#f8fafc",cabin:"#1f2937",roof:"#f8fafc",
     stripe:"#1d4ed8",accentStripe:"#dc2626",roofLabel:"POLICE",
@@ -251,7 +251,7 @@ var THEME_REGISTRY=[
   engine:{cylinders:3,idleRpm:980,redlineRpm:6600,exhaustHz:640,roughness:0.85},
   neon:{food:"#ff9f1c",shop:"#2ee6a8",culture:"#ff4d8d",hotel:"#c77dff",
         transit:"#ffe45e",health:"#4dffdb",civic:"#ff6b35",other:"#ffd6a5"}},
- {id:"toronto",region:"Toronto",driveSide:"right",paint:"rgba(250,204,21,.55)",ground:"#0c1424",roofTint:[0,2,10],landmarkKind:"cntower",landmarkLabel:"CN TOWER",signText:"YONGE ST",
+ {id:"toronto",sat:{ground:"#3d434a",asphalt:"#2c3036",sidewalk:"#70767e",veg:"#2f6038",water:"#10384f",roofs:["#757a80","#8d8a82","#5f686f","#7c6f60","#9b978e","#55626c"]},region:"Toronto",driveSide:"right",paint:"rgba(250,204,21,.55)",ground:"#0c1424",roofTint:[0,2,10],landmarkKind:"cntower",landmarkLabel:"CN TOWER",signText:"YONGE ST",
   player:{model:"torontoCab",name:"Orange-green taxi",shape:"sedan",body:"#f97316",cabin:"#14532d",roof:"#16a34a",stripe:"#f97316",accentStripe:"#16a34a",label:"",sign:"#f8fafc",plate:"#f8fafc"},
   police:{shape:"suv",body:"#f4f6f8",cabin:"#16202f",roof:"#f4f6f8",
     stripe:"#1d4ed8",accentStripe:"#dc2626",roofLabel:"POLICE",

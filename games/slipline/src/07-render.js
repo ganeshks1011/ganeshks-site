@@ -719,6 +719,19 @@ function detailHash(x,y){
   var h=Math.sin(x*127.1+y*311.7)*43758.5453;
   return h-Math.floor(h);
 }
+/* Satellite-seeded material palette (hybrid approach): colours sampled
+   from the look of aerial imagery per city climate; all art original
+   procedural, no imagery tiles shipped. Dusk grade keeps neon/sirens. */
+function satPal(){return (currentTheme&&currentTheme.sat)||
+  {ground:"#3a4148",asphalt:"#2b2f36",sidewalk:"#6b7178",veg:"#2e5d3a",
+   water:"#0e2e42",roofs:["#6e6a63","#8a857c","#5d646c","#7a6a58"]};}
+function shadeHex(hex,f){
+  var n=parseInt(hex.slice(1),16);
+  var r=Math.min(255,Math.max(0,Math.round(((n>>16)&255)*f))),
+      g=Math.min(255,Math.max(0,Math.round(((n>>8)&255)*f))),
+      b=Math.min(255,Math.max(0,Math.round((n&255)*f)));
+  return "rgb("+r+","+g+","+b+")";
+}
 function buildDetailLayers(){
   var d=currentMap&&currentMap.details;
   if(!d)return null;
@@ -758,15 +771,14 @@ function buildDetailLayers(){
   /* Ground material to the frame edge: city-block grain at real-
      building value, so sparse districts and map edges read as
      unlit city, never black void or blueprint. */
-  g.fillStyle=(currentTheme&&currentTheme.ground)||"#0d1526";g.fillRect(0,0,ground.width,ground.height);
+  var SAT=satPal();g.fillStyle=SAT.ground;g.fillRect(0,0,ground.width,ground.height);
   for(var gx3=minX;gx3<maxX;gx3+=64)for(var gy3=minY;gy3<maxY;gy3+=64){
     var gh=detailHash(gx3*0.37,gy3*0.53);
-    var neonVals=Object.values((currentTheme&&currentTheme.neon)||{});g.fillStyle=gh>0.72&&neonVals.length?neonVals[Math.floor(gh*97)%neonVals.length]+"22":(gh>0.5?"rgba(96,118,158,.24)":"rgba(150,120,82,.19)");
+    var neonVals=Object.values((currentTheme&&currentTheme.neon)||{});g.fillStyle=shadeHex(SAT.ground,0.82+gh*0.4);
     g.fillRect(X(gx3),Y(gy3+64),64*k,64*k);
     /* per-block roof value patch, same range as real rooftops */
     if(gh>0.3){
-      var gv=Math.round(13+gh*8);
-      g.fillStyle="rgba("+gv+","+(gv+7)+","+(gv+19)+",.55)";
+      g.fillStyle=shadeHex(SAT.roofs[Math.floor(gh*97)%SAT.roofs.length],0.62+gh*0.3);
       g.fillRect(X(gx3+7+gh*10),Y(gy3+52-gh*8),(38+gh*14)*k,(34+gh*12)*k);
     }
   }
@@ -780,7 +792,7 @@ function buildDetailLayers(){
     for(var dy2=minY;dy2<maxY;dy2+=(isIndia?17:26)){
     var dh=detailHash(dx2*0.71,dy2*1.13);
     if(dh<(isIndia?0.14:0.26))continue;
-    g.fillStyle="rgba(255,196,110,"+(0.07+dh*0.16)+")";
+    g.fillStyle=dh>0.8?"rgba(255,214,150,"+(0.1+dh*0.18)+")":(dh>0.5?"rgba(0,0,0,.18)":"rgba(255,255,255,.07)");
     g.fillRect(X(dx2+dh*12),Y(dy2+dh*12),Math.max(1.3,1.7*k),Math.max(1.3,1.7*k));
   }
   function pointInFlat(x,y,flat){
@@ -794,7 +806,7 @@ function buildDetailLayers(){
   /* Water: deep teal, golden shore line, sparse moonlit speckles
      clipped inside the polygon (reference: dark harbour, lit piers). */
   (d.water||[]).forEach(function(w){
-    poly(g,w[0],"#0a2739");
+    poly(g,w[0],SAT.water);
     g.save();
     g.beginPath();
     for(var i=0;i+1<w[0].length;i+=2){
@@ -827,7 +839,7 @@ function buildDetailLayers(){
   /* Parks: near-black green, tree-canopy clusters, warm path lights.
      Quiet like the reference; never a flat bright slab. */
   (d.parks||[]).forEach(function(pk){
-    poly(g,pk[0],"#07130c");
+    poly(g,pk[0],shadeHex(SAT.veg,0.55));
     g.save();
     g.beginPath();
     for(var i=0;i+1<pk[0].length;i+=2){
@@ -860,11 +872,11 @@ function buildDetailLayers(){
       /* canopy cluster: shadow lobe, body, offset lobe, moonlit top */
       g.fillStyle="rgba(0,0,0,.4)";
       g.beginPath();g.arc(cx2+tr*0.22,cy2+tr*0.3,tr*0.92,0,7);g.fill();
-      g.fillStyle=th>0.66?"rgba(10,28,17,.96)":"rgba(7,19,12,.96)";
+      g.fillStyle=shadeHex(SAT.veg,0.75+th*0.55);
       g.beginPath();g.arc(cx2,cy2,tr,0,7);g.fill();
-      g.fillStyle="rgba(16,40,24,.85)";
+      g.fillStyle=shadeHex(SAT.veg,1.05);
       g.beginPath();g.arc(cx2+tr*0.42,cy2-tr*0.18,tr*0.62,0,7);g.fill();
-      g.fillStyle="rgba(46,88,56,.42)";
+      g.fillStyle=shadeHex(SAT.veg,1.45);
       g.beginPath();g.arc(cx2-tr*0.3,cy2-tr*0.34,tr*0.52,0,7);g.fill();
       g.fillStyle="rgba(120,180,130,.13)";
       g.beginPath();g.arc(cx2-tr*0.42,cy2-tr*0.46,tr*0.26,0,7);g.fill();
@@ -1058,8 +1070,8 @@ function buildDetailLayers(){
       bctx.globalAlpha=fFade;
       bctx.fillStyle="rgba(0,0,0,.42)";
       bctx.fillRect(-fw/2+2.5*k,-fhh/2+3.5*k,fw,fhh);
-      var fs2=Math.round(12+fh*7+(isIndia?11:0));
-      bctx.fillStyle="rgb("+fs2+","+(fs2+6)+","+(fs2+18)+")";
+      var fRoof=SAT.roofs[Math.floor(fh*97)%SAT.roofs.length];
+      bctx.fillStyle=shadeHex(fRoof,0.72+fh*0.35);
       bctx.fillRect(-fw/2,-fhh/2,fw,fhh);
       bctx.fillStyle="rgba(190,215,250,.06)";
       bctx.fillRect(-fw/2,-fhh/2,fw,fhh*0.4);
@@ -1067,7 +1079,7 @@ function buildDetailLayers(){
       if(fh>0.55){
         bctx.fillStyle="rgba(4,7,13,.35)";
         bctx.fillRect(-fw*0.24+1.5*k,-fhh*0.2+2*k,fw*0.42,fhh*0.36);
-        bctx.fillStyle="rgb("+(fs2+8)+","+(fs2+14)+","+(fs2+28)+")";
+        bctx.fillStyle=shadeHex(fRoof,1.02);
         bctx.fillRect(-fw*0.24,-fhh*0.2,fw*0.42,fhh*0.36);
         bctx.fillStyle="rgba(255,255,255,.08)";
         bctx.fillRect(-fw*0.24,-fhh*0.2,fw*0.42,Math.max(1,1.2*k));
@@ -1133,14 +1145,12 @@ function buildDetailLayers(){
     /* Chennai: lift roof value + warmth against the darker ground so
        roof-to-street separation matches downtown Seattle. */
     var tint=((currentTheme&&currentTheme.roofTint)||[0,0,0]).map(function(v){return v*2.6;});
-    var rC=Math.round(14+h*13+tall*8+warm+tint[0]),
-        gC=Math.round(19+h*15+tall*11+tint[1]),
-        bC=Math.round(30+h*20+tall*20-warm+tint[2]);
+    var roofBase=SAT.roofs[Math.floor(h*97)%SAT.roofs.length];
+    var roofF=0.78+h*0.34+tall*0.12;
     var roofGrad=bctx.createLinearGradient(X(bx0),Y(by1),X(bx1),Y(by0));
-    roofGrad.addColorStop(0,"rgb("+(rC+8)+","+(gC+11)+","+(bC+15)+")");
-    roofGrad.addColorStop(0.55,"rgb("+rC+","+gC+","+bC+")");
-    roofGrad.addColorStop(1,"rgb("+Math.max(5,rC-4)+","+Math.max(8,gC-5)+","+
-      Math.max(14,bC-8)+")");
+    roofGrad.addColorStop(0,shadeHex(roofBase,roofF*1.14));
+    roofGrad.addColorStop(0.55,shadeHex(roofBase,roofF));
+    roofGrad.addColorStop(1,shadeHex(roofBase,roofF*0.82));
     poly(bctx,flat,roofGrad);
     bctx.save();
     bctx.beginPath();
@@ -1158,7 +1168,7 @@ function buildDetailLayers(){
       for(var gy4=by0;gy4<by1;gy4+=grainStep){
         var gh2=detailHash(gx4*1.9,gy4*1.4);
         if(gh2<0.4)continue;
-        bctx.fillStyle=gh2>0.75?"rgba(190,215,250,.05)":"rgba(0,0,0,.14)";
+        bctx.fillStyle=gh2>0.75?"rgba(255,255,255,.13)":"rgba(0,0,0,.22)";
         bctx.fillRect(X(gx4+gh2*4),Y(gy4+gh2*4),
           Math.max(1,1.6*k),Math.max(1,1.6*k));
       }
@@ -1186,7 +1196,7 @@ function buildDetailLayers(){
           Math.max(8,bh-30)*k;
         bctx.fillStyle="rgba(4,7,13,.6)";
         bctx.fillRect(ux-uw/2+2*k,uy-uhh/2+2.5*k,uw,uhh);
-        bctx.fillStyle="rgb("+(rC+9)+","+(gC+11)+","+(bC+14)+")";
+        bctx.fillStyle=shadeHex(roofBase,roofF*1.18);
         bctx.fillRect(ux-uw/2,uy-uhh/2,uw,uhh);
         bctx.fillStyle="rgba(255,255,255,.1)";
         bctx.fillRect(ux-uw/2,uy-uhh/2,uw,Math.max(1,1.3*k));
@@ -1287,7 +1297,7 @@ function buildDetailLayers(){
     if(levels>=14&&bw>60&&bh>60&&h>0.98&&helipadSpots.length<1){
       var hr=Math.min(13,Math.min(bw,bh)*0.3)*k;
       helipadSpots.push({x:cx,y:cy,r:Math.min(13,Math.min(bw,bh)*0.3)+2,
-        fill:"rgb("+rC+","+gC+","+bC+")"});
+        fill:shadeHex(roofBase,roofF)});
       bctx.strokeStyle="rgba(200,220,250,.15)";bctx.lineWidth=Math.max(1.2,1.4*k);
       bctx.beginPath();bctx.arc(X(cx),Y(cy),hr,0,7);bctx.stroke();
       bctx.fillStyle="rgba(200,220,250,.2)";
@@ -1382,12 +1392,12 @@ function buildDetailLayers(){
     var tx=X(tr[0]),ty=Y(tr[1]),r=(3.4+th2*2.0)*k;
     t.fillStyle="rgba(0,0,0,.38)";
     t.beginPath();t.arc(tx+r*0.24,ty+r*0.34,r*0.94,0,7);t.fill();
-    t.fillStyle=th2>0.6?"rgba(10,30,18,.97)":"rgba(8,24,15,.97)";
+    t.fillStyle=shadeHex(satPal().veg,0.8+th2*0.6);
     t.beginPath();t.arc(tx,ty,r,0,7);t.fill();
-    t.fillStyle="rgba(17,44,27,.9)";
+    t.fillStyle=shadeHex(satPal().veg,1.12);
     t.beginPath();t.arc(tx+r*0.44,ty-r*0.2,r*0.6,0,7);t.fill();
     t.beginPath();t.arc(tx-r*0.46,ty+r*0.14,r*0.52,0,7);t.fill();
-    t.fillStyle="rgba(40,80,50,.36)";
+    t.fillStyle=shadeHex(satPal().veg,1.5);
     t.beginPath();t.arc(tx-r*0.3,ty-r*0.34,r*0.52,0,7);t.fill();
     t.fillStyle="rgba(255,205,130,.24)";
     t.beginPath();t.arc(tx+r*0.46,ty+r*0.34,r*0.16,0,7);t.fill();
@@ -1663,7 +1673,7 @@ function draw(){
   updateFeel(performance.now());
   ctx.setTransform(DPR,0,0,DPR,0,0);
   var bg=ctx.createLinearGradient(0,0,0,H);
-  bg.addColorStop(0,"#101a2c");bg.addColorStop(0.55,"#0d1626");bg.addColorStop(1,"#0a1220");
+  bg.addColorStop(0,shadeHex(satPal().ground,0.9));bg.addColorStop(1,shadeHex(satPal().ground,0.7));
   ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
   var sc=viewScale();
   var viewR=Math.hypot(W,H)/2/sc+80;
@@ -1756,23 +1766,22 @@ function draw(){
      before you commit to the turn. */
   /* Avenue: wide, warm-lit, bright casing. Narrow: tight, cool, dim.
      You can read fast-vs-hides from the asphalt before the chip. */
-  roadPass(27,"rgba(255,170,80,.13)",false,"major");
-  roadPass(21.5,"#57452c",false,"major");
-  roadPass(19,"#33291d",false,"major");
-  roadPass(17.6,"#161c28",false,"major");
-  roadPass(16,"#232f45",false,"major");
-  roadPass(14,"rgba(45,212,191,.05)",false,"minor");
-  roadPass(12,"#232830",false,"minor");
-  roadPass(10.8,"#171b22",false,"minor");
-  roadPass(9.8,"#0c1017",false,"minor");
-  roadPass(8.6,"#11161f",false,"minor");
-  ctx.fillStyle="#2e2a24";
+  var SATR=satPal();
+  roadPass(21.5,SATR.sidewalk,false,"major");
+  roadPass(19,shadeHex(SATR.sidewalk,0.82),false,"major");
+  roadPass(17.6,SATR.asphalt,false,"major");
+  roadPass(16,shadeHex(SATR.asphalt,1.12),false,"major");
+  roadPass(12,SATR.sidewalk,false,"minor");
+  roadPass(10.8,shadeHex(SATR.sidewalk,0.85),false,"minor");
+  roadPass(9.8,SATR.asphalt,false,"minor");
+  roadPass(8.6,shadeHex(SATR.asphalt,1.1),false,"minor");
+  ctx.fillStyle=satPal().sidewalk;
   NODES.forEach(function(n){
     if(Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
     var s=toScreen(n.x,n.y);
     ctx.beginPath();ctx.arc(s[0],s[1],8.7*sc,0,7);ctx.fill();
   });
-  ctx.fillStyle="#161e2b";
+  ctx.fillStyle=satPal().asphalt;
   NODES.forEach(function(n){
     if(Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
     var s=toScreen(n.x,n.y);
