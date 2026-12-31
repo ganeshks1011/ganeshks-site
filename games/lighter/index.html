@@ -14,6 +14,7 @@
 <link rel="canonical" href="https://ganeshks.com/games/lighter/">
 <link rel="preload" as="image" href="house.webp">
 <link rel="preload" as="image" href="cloud.webp">
+<link rel="preload" as="image" href="guest.webp">
 <link rel="preload" as="image" href="sandbag.webp">
 <link rel="preload" as="image" href="destination.webp">
 <link rel="preload" as="image" href="bursts.webp">
@@ -71,7 +72,7 @@
                radial-gradient(ellipse 230px 96px at 50% 31%, rgba(245,185,63,.17), rgba(245,185,63,0) 72%),
                linear-gradient(180deg, rgba(28,38,88,.66), rgba(16,24,60,.66));
              border: 1px solid rgba(255,220,150,.4); border-radius: 28px;
-             padding: 11px 18px 10px; max-width: 356px; width: 100%; backdrop-filter: blur(8px);
+             padding: 12px 20px 12px; max-width: 342px; width: 100%; backdrop-filter: blur(8px);
              box-shadow: 0 24px 60px rgba(0,0,0,.45); animation: rise .7s cubic-bezier(.2,1.4,.4,1) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(26px) scale(.96); } to { opacity: 1; transform: none; } }
   #endCard::before { content: ""; position: absolute; top: 0; left: 14%; right: 14%; height: 1px;
@@ -92,8 +93,8 @@
   #endCard h2 { margin-top: 2px; font-size: clamp(21px, 5.8vw, 27px); white-space: nowrap; line-height: 1.04; font-weight: 900;
                 text-shadow: 0 3px 24px rgba(255,180,80,.4); }
   #endCard h2 .year { color: #ffd98a; }
-  #recipientLine { margin-top: 5px; font-size: 13px; line-height: 1.32; font-weight: 700; color: #fff3d6; }
-  #personalLine { margin-top: 5px; font-size: 12.5px; line-height: 1.32; font-weight: 600; color: #ffe9bd; }
+  #recipientLine { margin-top: 6px; font-size: 12.5px; line-height: 1.32; font-weight: 700; color: #fff3d6; }
+  #personalLine { margin-top: 4px; font-size: 12px; line-height: 1.32; font-weight: 600; color: #ffe9bd; }
   #signoff { margin-top: 5px; font-family: Georgia, "Times New Roman", serif; font-style: italic;
              font-size: 13.5px; color: rgba(255,233,189,.85); text-align: right; }
   #endCard .row { display: flex; gap: 8px; justify-content: center; flex-wrap: nowrap; margin-top: 10px; }
@@ -140,6 +141,7 @@
 <link rel="preload" as="image" href="climax.webp">
 <link rel="preload" as="image" href="house.webp">
 <link rel="preload" as="image" href="cloud.webp">
+<link rel="preload" as="image" href="guest.webp">
 <link rel="preload" as="image" href="destination-wide.webp" media="(min-width: 700px)">
 <link rel="preload" as="image" href="climax-wide.webp" media="(min-width: 700px)">
 <canvas id="game" aria-label="Lighter game. Drag to steer your balloon house. Tap a weight to let it go."></canvas>
@@ -178,14 +180,14 @@
 
 <div id="storyLine" aria-hidden="true"><p id="storyText"></p></div>
 
-<div id="build">l20261231-11</div>
+<div id="build">l20261231-12</div>
 
 <script>
 "use strict";
 /* Happy New Year 2027 (Lighter). One file, plain canvas.
    Let go of weights, keep golden balloons, rise into 2027. */
 
-const BUILD = "l20261231-11";
+const BUILD = "l20261231-12";
 const params = new URLSearchParams(location.search);
 const AUTO = params.has("auto");
 const SPEED = Math.max(1, Math.min(20, Number(params.get("fast")) || 1));
@@ -512,8 +514,8 @@ function destGeom() {
      Altitude maps visibly to scale: ~0.52W far -> 1.28W at 2,027m. */
   const prog = S.phase === "title" ? 0
     : (S.phase === "countdown" || S.phase === "ended") ? 1 : S.progress;
-  const grow = Math.pow(prog, 1.05);
-  const wFar = Math.min(W * 0.52, H * 0.30);
+  const grow = Math.pow(prog, 0.94); // early altitude visibly grows the rooftop
+  const wFar = Math.min(W * 0.49, H * 0.30);
   const wNear = Math.min(W * 1.28, H * 0.665);
   const w = wFar * Math.pow(wNear / wFar, grow);
   const h = w * 1.5;
@@ -551,8 +553,15 @@ function houseTargetY() {
     const lane = clamp(S.dockT / 0.58, 0, 1);
     return destGeom().dockY + 132 * SCALE * (1 - lane * lane * (3 - 2 * lane));
   }
-  const frac = S.phase === "title" ? 0.64 : lerp(0.69, 0.615, S.progress) + Math.sin(clamp(S.progress,0,1) * Math.PI) * 0.024;
-  return Math.max(H * frac, 224 * SCALE); // balloons clear the top
+  const frac = S.phase === "title" ? 0.64 : lerp(0.69, 0.615, S.progress) + Math.sin(clamp(S.progress,0,1) * Math.PI) * 0.034;
+  /* Safe-area composition: the bag fan + two label rows must fit above
+     the CTA (title) / frame bottom (playing) at any aspect. On short
+     wide screens SCALE inflates the drop, so the lane rises instead of
+     clipping bags or stacking labels behind the button. Mobile 390x844
+     is unchanged (the cap sits above its lane). */
+  const drop = (144 + 63) * SCALE * (W >= 700 ? 0.86 : 1);
+  const cap = S.phase === "title" ? H - 100 - drop : H - 36 - drop;
+  return Math.max(Math.min(H * frac, cap), 224 * SCALE); // balloons clear the top
 }
 function houseY() {
   if (houseBaseY == null) houseBaseY = houseTargetY();
@@ -1756,9 +1765,9 @@ function drawBalloon(x, y, r, color, label, seedIdx, labelDx, labelDy) {
       ctx.drawImage(goldBalloonSprite, x - bw2 / 2, y - r * 1.02, bw2, bh2);
     }
     if (label && x > 14 && x < W - 14) {
-      ctx.font = `800 ${Math.max(13, 13 * SCALE)}px ui-rounded, system-ui, sans-serif`;
-      const tw = ctx.measureText(label).width + 20;
-      const lx = clamp(x + (labelDx || 0), tw / 2 + 6, W - tw / 2 - 6), ly = clamp(y + r + 12 + (labelDy || 0), 8, H - 40);
+      ctx.font = `800 ${Math.max(11.5, 11.5 * SCALE)}px ui-rounded, system-ui, sans-serif`;
+      const tw = ctx.measureText(label).width + 15;
+      const lx = clamp(x + (labelDx || 0), tw / 2 + 6, W - tw / 2 - 6), ly = clamp(y + r + 10 + (labelDy || 0), 8, H - 40);
       if (Math.hypot(lx - x, ly - (y + r)) > 16) { // leader: pill never floats detached
         ctx.strokeStyle = "rgba(255,217,138,.65)"; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(x, y + r * 0.9);
@@ -1766,13 +1775,13 @@ function drawBalloon(x, y, r, color, label, seedIdx, labelDx, labelDy) {
         ctx.fillStyle = "rgba(255,217,138,.85)";
         ctx.beginPath(); ctx.arc(x, y + r * 0.9, 1.7, 0, 6.29); ctx.fill();
       }
-      const pillGrad = ctx.createLinearGradient(0, ly, 0, ly + 24);
-      pillGrad.addColorStop(0, "#ffe3a1"); pillGrad.addColorStop(1, "#f0ae2e");
+      const pillGrad = ctx.createLinearGradient(0, ly, 0, ly + 20);
+      pillGrad.addColorStop(0, "#f7d488"); pillGrad.addColorStop(1, "#e3a83a");
       ctx.fillStyle = pillGrad;
-      roundRect(lx - tw / 2, ly, tw, 24, 12); ctx.fill();
-      ctx.strokeStyle = "rgba(122,74,6,.65)"; ctx.lineWidth = 1; ctx.stroke();
+      roundRect(lx - tw / 2, ly, tw, 20, 10); ctx.fill();
+      ctx.strokeStyle = "rgba(122,74,6,.55)"; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = "#3a2403"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(label, lx, ly + 12.5);
+      ctx.fillText(label, lx, ly + 10.5);
     }
     return;
   }
@@ -1882,7 +1891,7 @@ cloudImg.onload = () => {
   g.restore();
   g.globalCompositeOperation = "source-atop";
   const ng = g.createLinearGradient(0, 0, 0, 400);
-  ng.addColorStop(0, "rgba(70,90,160,.16)"); ng.addColorStop(1, "rgba(24,32,84,.34)");
+  ng.addColorStop(0, "rgba(52,66,128,.10)"); ng.addColorStop(1, "rgba(16,22,64,.30)");
   g.fillStyle = ng; g.fillRect(0, 0, 640, 400);
   featheredCloud = c;
 };
@@ -1895,9 +1904,9 @@ function weatherCloud() { // painted cloud re-graded as weather: cool, soft, lit
   g.drawImage(featheredCloud, 0, 0);
   g.globalCompositeOperation = "source-atop";
   const grade = g.createLinearGradient(0, 0, 0, 400);
-  grade.addColorStop(0, "rgba(196,212,248,.42)");   // moonlit top
-  grade.addColorStop(0.55, "rgba(130,150,215,.30)");
-  grade.addColorStop(1, "rgba(70,84,150,.38)");    // blue-grey belly
+  grade.addColorStop(0, "rgba(148,168,226,.16)");   // moonlit rim only
+  grade.addColorStop(0.30, "rgba(52,66,132,.26)");
+  grade.addColorStop(1, "rgba(18,26,72,.46)");      // night belly, below the moon in value
   g.fillStyle = grade; g.fillRect(0, 0, 640, 400);
   weatherCloudCache = c;
   return c;
@@ -2025,6 +2034,19 @@ function loadAsset(src) {
 const burstsImg = loadAsset("bursts.webp");
 const balloonImg = loadAsset("balloon.webp");
 const skylineImg = loadAsset("skyline.webp");
+/* Painted guest cut out of the climax painting (guest.webp), drawn at
+   the same painting fractions so she sits in the destination chair
+   when climax.webp fails and the approach painting carries the ending.
+   If guest.webp also fails the overlay is hidden entirely: the empty
+   chair + hat tells it, no vector figure in a painted scene. */
+const guestImg = loadAsset("guest.webp");
+function drawPaintedGuest(d, claim) {
+  if (claim <= 0.02 || !guestImg.ready) return;
+  ctx.save(); ctx.globalAlpha = claim;
+  ctx.drawImage(guestImg, d.left + d.w * 338 / 680, d.top + d.h * 222 / 1020,
+                d.w * 64 / 680, d.h * 110 / 1020);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
 let paintedMoonCache = null;
 function paintedMoon() { // fully painted moon: warm brush disc, soft blotches, no photo craters
   if (paintedMoonCache) return paintedMoonCache;
@@ -2045,14 +2067,14 @@ function paintedMoon() { // fully painted moon: warm brush disc, soft blotches, 
     if (Math.hypot(bx - 128, by - 128) > 96) continue;
     const grad = g.createRadialGradient(bx, by, 1, bx, by, br);
     const tone = mr() < 0.78 ? "196,158,102" : "240,214,170";
-    grad.addColorStop(0, `rgba(${tone},${tone.startsWith("255") ? 0.03 + mr() * 0.05 : 0.10 + mr() * 0.14})`);
+    grad.addColorStop(0, `rgba(${tone},${0.05 + mr() * 0.07})`);
     grad.addColorStop(1, `rgba(${tone},0)`);
     g.fillStyle = grad;
     g.beginPath(); g.arc(bx, by, br, 0, 6.29); g.fill();
   }
   const shade = g.createLinearGradient(40, 0, 235, 0); // warm terminator, right limb
   shade.addColorStop(0, "rgba(120,84,60,0)"); shade.addColorStop(0.72, "rgba(120,84,60,.10)");
-  shade.addColorStop(1, "rgba(96,70,72,.42)");
+  shade.addColorStop(1, "rgba(96,70,72,.30)");
   g.fillStyle = shade; g.fillRect(0, 0, 256, 256);
   g.restore();
   paintedMoonCache = c;
@@ -2437,34 +2459,42 @@ function claimT() {
    lit windows descending below). Used only if destination.webp
    fails; guest seated at the table by claim, one hat seat -> head. */
 function drawFallbackGuest(d, claim) {
+  // All-fail tier only: same silhouette language as the three friends
+  // (indigo coat, dark hair, rim light), muted rust scarf + gold hat
+  // mark her as the guest. Never drawn over a painting.
   if (claim <= 0.02) return;
   const u = d.w / 100, chairX = d.chairX, seatY = d.seatY;
   const headY = d.top + d.h * 0.252;
   ctx.save(); ctx.globalAlpha = claim;
-  ctx.fillStyle = "#5e2a24"; // warm coat, reads on painting and silhouette, hem on the seat
+  ctx.fillStyle = "#232a52"; // coat, hem on the seat
   ctx.beginPath();
-  ctx.moveTo(chairX - 5.2 * u, seatY + 1.0 * u);
-  ctx.quadraticCurveTo(chairX - 6.0 * u, headY + 4.6 * u, chairX - 1 * u, headY + 3.4 * u);
-  ctx.quadraticCurveTo(chairX + 5.0 * u, headY + 4.2 * u, chairX + 5.4 * u, seatY + 1.0 * u);
+  ctx.moveTo(chairX - 4.6 * u, seatY + 1.2 * u);
+  ctx.quadraticCurveTo(chairX - 5.2 * u, headY + 6.8 * u, chairX - 3.6 * u, headY + 4.4 * u);
+  ctx.quadraticCurveTo(chairX - 1.6 * u, headY + 3.1 * u, chairX + 0.4 * u, headY + 3.1 * u);
+  ctx.quadraticCurveTo(chairX + 3.2 * u, headY + 3.4 * u, chairX + 4.4 * u, headY + 5.2 * u);
+  ctx.quadraticCurveTo(chairX + 5.0 * u, headY + 8.4 * u, chairX + 4.8 * u, seatY + 1.2 * u);
   ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "rgba(255,205,120,.55)"; ctx.lineWidth = Math.max(1, 0.45 * u);
+  ctx.strokeStyle = "#232a52"; ctx.lineWidth = 2.4 * u; ctx.lineCap = "round"; // arm to table
+  ctx.beginPath(); ctx.moveTo(chairX - 3.8 * u, headY + 6.2 * u);
+  ctx.quadraticCurveTo(chairX - 7.0 * u, headY + 9.2 * u, chairX - 8.4 * u, seatY - 1.4 * u); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,205,120,.55)"; ctx.lineWidth = Math.max(1, 0.45 * u); // rim
   ctx.beginPath();
-  ctx.moveTo(chairX + 5.2 * u, seatY);
-  ctx.quadraticCurveTo(chairX + 5.8 * u, headY + 4.6 * u, chairX + 2.4 * u, headY + 3.6 * u);
+  ctx.moveTo(chairX + 4.7 * u, seatY + 0.8 * u);
+  ctx.quadraticCurveTo(chairX + 5.1 * u, headY + 5.6 * u, chairX + 2.6 * u, headY + 3.7 * u);
   ctx.stroke();
-  ctx.fillStyle = "#2a1e16"; // back of head, hair falling to shoulders, low bun
-  ctx.beginPath(); ctx.arc(chairX - 1 * u, headY, 2.85 * u, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "#0e1226"; // hair to shoulders, low bun
+  ctx.beginPath(); ctx.arc(chairX - 0.4 * u, headY, 2.8 * u, 0, 6.29); ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(chairX - 4.2 * u, headY - 0.5 * u);
-  ctx.quadraticCurveTo(chairX - 4.6 * u, headY + 5.5 * u, chairX - 2.6 * u, headY + 7.2 * u);
-  ctx.lineTo(chairX + 1.4 * u, headY + 7.2 * u);
-  ctx.quadraticCurveTo(chairX + 2.6 * u, headY + 4 * u, chairX + 2.2 * u, headY - 0.5 * u);
+  ctx.moveTo(chairX - 3.4 * u, headY - 0.6 * u);
+  ctx.quadraticCurveTo(chairX - 3.9 * u, headY + 5.2 * u, chairX - 2.2 * u, headY + 7.4 * u);
+  ctx.lineTo(chairX + 1.2 * u, headY + 7.4 * u);
+  ctx.quadraticCurveTo(chairX + 2.3 * u, headY + 4 * u, chairX + 2.0 * u, headY - 0.6 * u);
   ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.arc(chairX + 1.9 * u, headY + 1.8 * u, 1.25 * u, 0, 6.29); ctx.fill();
-  ctx.fillStyle = "#a8835c";
-  ctx.beginPath(); ctx.ellipse(chairX - 0.6 * u, headY + 3.9 * u, 2.9 * u, 1.05 * u, 0, 0, 6.29); ctx.fill();
-  ctx.fillRect(chairX + 1.2 * u, headY + 4.4 * u, 1.6 * u, 4.2 * u);
-  drawPartyHat(chairX - 1.1 * u, headY - 2.7 * u, d.w * 0.066, 0.08, 1); // head-size hat, seated on the bun
+  ctx.beginPath(); ctx.arc(chairX + 2.2 * u, headY + 1.6 * u, 1.25 * u, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "#6e3a30"; // muted rust scarf, narrower than shoulders
+  ctx.beginPath(); ctx.ellipse(chairX - 0.2 * u, headY + 3.9 * u, 2.6 * u, 0.95 * u, 0, 0, 6.29); ctx.fill();
+  ctx.fillRect(chairX + 1.3 * u, headY + 4.3 * u, 1.5 * u, 4.4 * u);
+  drawPartyHat(chairX - 0.5 * u, headY - 2.6 * u, d.w * 0.060, 0.08, 1);
   ctx.restore(); ctx.globalAlpha = 1;
 }
 /* Intentionally simplified silhouette tier, same grounded geometry:
@@ -2487,28 +2517,28 @@ function drawFallbackTableau(d, claim) {
   shade.addColorStop(0, "rgba(10,14,44,.38)"); shade.addColorStop(0.48, "rgba(10,14,44,0)");
   shade.addColorStop(1, "rgba(10,14,44,.30)");
   ctx.fillStyle = shade; ctx.fillRect(left, deckY, d.w, baseY - deckY);
-  for (let row = 0; row < 5; row++) for (let col = 0; col < 5; col++) {
-    const wx = left + (8 + col * 19) * u, wy = deckY + (6 + row * 16.5) * u;
-    if (wy + 11 * u > baseY - 14 * u) continue;
-    const lit = (row * 7 + col * 3) % 5 !== 3;
+  for (let row = 0; row < 6; row++) for (let col = 0; col < 7; col++) {
+    const wx = left + (6.5 + col * 13.2) * u, wy = deckY + (5 + row * 13.4) * u;
+    if (wy + 8.6 * u > baseY - 14 * u) continue;
+    const lit = (row * 7 + col * 3) % 5 !== 3 && (row * 3 + col) % 7 !== 5;
     if (lit) {
-      const wg = ctx.createRadialGradient(wx + 4.5 * u, wy + 5 * u, 1, wx + 4.5 * u, wy + 5.5 * u, 8 * u);
+      const wg = ctx.createRadialGradient(wx + 3.2 * u, wy + 4 * u, 1, wx + 3.2 * u, wy + 4.3 * u, 6 * u);
       wg.addColorStop(0, "rgba(255,214,140,.96)"); wg.addColorStop(0.6, "rgba(238,168,84,.92)");
       wg.addColorStop(1, "rgba(196,116,52,.92)");
       ctx.fillStyle = wg;
     } else ctx.fillStyle = "rgba(52,42,58,.92)";
-    ctx.globalAlpha = lit ? 0.72 + ((row * 5 + col * 7) % 4) * 0.09 : 0.9;
-    ctx.fillRect(wx, wy, 9 * u, 11 * u); ctx.globalAlpha = 1;
-    if (lit) { ctx.fillStyle = "rgba(120,52,44,.55)"; // curtain tops
-      ctx.fillRect(wx, wy, 9 * u, 2.6 * u); }
-    ctx.strokeStyle = "rgba(20,14,20,.85)"; ctx.lineWidth = Math.max(1, 0.5 * u);
-    ctx.strokeRect(wx, wy, 9 * u, 11 * u);
+    ctx.globalAlpha = lit ? 0.58 + ((row * 5 + col * 7) % 4) * 0.11 : 0.85;
+    ctx.fillRect(wx, wy, 6.4 * u, 8.6 * u); ctx.globalAlpha = 1;
+    if (lit) { ctx.fillStyle = "rgba(120,52,44,.5)"; // curtain tops
+      ctx.fillRect(wx, wy, 6.4 * u, 2.0 * u); }
+    ctx.strokeStyle = "rgba(20,14,20,.8)"; ctx.lineWidth = Math.max(1, 0.4 * u);
+    ctx.strokeRect(wx, wy, 6.4 * u, 8.6 * u);
     ctx.beginPath();
-    ctx.moveTo(wx + 4.5 * u, wy); ctx.lineTo(wx + 4.5 * u, wy + 11 * u);
-    ctx.moveTo(wx, wy + 5.5 * u); ctx.lineTo(wx + 9 * u, wy + 5.5 * u);
+    ctx.moveTo(wx + 3.2 * u, wy); ctx.lineTo(wx + 3.2 * u, wy + 8.6 * u);
+    ctx.moveTo(wx, wy + 4.3 * u); ctx.lineTo(wx + 6.4 * u, wy + 4.3 * u);
     ctx.stroke();
-    ctx.fillStyle = "rgba(230,238,255,.5)"; // snow sill
-    ctx.fillRect(wx - 0.6 * u, wy + 11 * u, 10.2 * u, 0.9 * u);
+    ctx.fillStyle = "rgba(230,238,255,.42)"; // snow sill
+    ctx.fillRect(wx - 0.5 * u, wy + 8.6 * u, 7.4 * u, 0.7 * u);
   }
   // street level: storefronts, awnings, lamps, snowy street
   const streetY = baseY - 13 * u;
@@ -2704,6 +2734,18 @@ function drawDestAtmosphere(d) {
       bd.addColorStop(1, "rgba(38,48,108,0)");
       ctx.fillStyle = bd;
       ctx.fillRect(0, wr2.top + wr2.h * d.crop - wr2.h * 0.16, W, wr2.h * 0.22);
+      // foreground rooftops occlude the wide painting's side bases so
+      // the outpainted buildings sit in the city, never float on haze
+      if (skylineImg.ready && d.prog < 0.92) {
+        const fg = skylineVariant("darkFeather");
+        const fw2 = W * 0.52, fh2 = fw2 * 0.30;
+        ctx.globalAlpha = 0.88;
+        ctx.drawImage(fg, -fw2 * 0.16, H - fh2 * 0.82, fw2, fh2);
+        ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1);
+        ctx.drawImage(fg, -fw2 * 0.16, H - fh2 * 0.76, fw2, fh2);
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      }
     } else ctx.drawImage(ac, left, top, w, cropBottom - top);
     if (!destReady && !climaxReady && !useWide()) { // silhouette edges melt
       for (const sideSign of [-1, 1]) {
@@ -2813,7 +2855,7 @@ function drawDestination() {
     else if (featheredWideDest) ctx.drawImage(featheredWideDest, wr.left, wr.top, wr.w, wr.h);
     ctx.globalAlpha = 1; // guest + proper-size party hat are in the painting
   } else if (!climaxReady && !wideClimaxReady && (destReady || wideDestReady)) {
-    drawFallbackGuest(d, claim); // climax asset failed: guest still claims the chair
+    drawPaintedGuest(d, claim); // climax failed: painted guest claims the chair
   }
   drawDestAtmosphere(d);
   if (ct < 0.5 && claim < 0.5) { // saved spot: readable chair + hat at any distance
@@ -2854,10 +2896,12 @@ function pileBagVariant(seedW) {
   g.drawImage(sandbagVariant(seedW), 0, 0);
   g.globalCompositeOperation = "source-atop";
   const grade = g.createLinearGradient(0, 0, 0, 325);
-  grade.addColorStop(0, "rgba(120,105,55,.52)");
-  grade.addColorStop(0.45, "rgba(74,82,44,.62)");
-  grade.addColorStop(1, "rgba(22,28,48,.66)");
+  grade.addColorStop(0, "rgba(198,150,76,.46)"); // string-light rim on top
+  grade.addColorStop(0.30, "rgba(104,100,54,.72)"); // olive canvas, flight-bag tint
+  grade.addColorStop(0.62, "rgba(64,70,42,.78)");
+  grade.addColorStop(1, "rgba(24,28,50,.82)"); // deck shadow at the base
   g.fillStyle = grade; g.fillRect(0, 0, 240, 325);
+  g.fillStyle = "rgba(36,40,28,.28)"; g.fillRect(0, 0, 240, 325); // night value
   pileBagCache.set(seedW, c);
   return c;
 }
@@ -2877,31 +2921,40 @@ function drawArrivalExtras() {
   const still = S.weights.filter(wt => !wt.gone);
   if (!still.length) return;
   const d = destGeom();
-  const clusterX = d.chairX + d.w * 0.145; // beside the chair
-  // pile layout: back row higher/smaller on the boards, front row
-  // lower/larger at the deck edge, jittered x/y/rotation per bag
-  // hand-placed irregular pile: slumped against chair leg and
-  // cottage wall, no two bags same size/angle/squash
+  const clusterX = d.chairX + d.w * 0.155; // beside the chair, on the boards
+  /* Grounded pile: back row smaller/higher on the deck boards, front
+     row larger with bases AT the deck front edge (never hanging over
+     the facade), spread along the deck, gentle slump rotations, a
+     shared ground shadow plus per-bag contact shadows. */
   const slots = still.length === 1
     ? [[0, 0, 1.0, -0.04, 0.94]]
-    : [[-52, -10, 0.62, -0.44, 0.82], [-22, -26, 0.92, 0.20, 0.93],
-       [10, -30, 0.70, -0.18, 0.86], [44, -14, 0.60, 0.48, 0.80],
-       [-40, 3, 1.08, 0.28, 0.89], [-6, 8, 1.22, -0.09, 0.96],
-       [29, 4, 0.94, 0.38, 0.87], [56, 9, 0.80, -0.52, 0.84]]
+    : [[-86, -17, 0.72, -0.20, 0.90], [-48, -21, 0.86, 0.12, 0.94],
+       [-10, -19, 0.76, -0.10, 0.91], [30, -16, 0.68, 0.22, 0.89],
+       [-68, 0, 1.00, 0.14, 0.95], [-28, 2, 1.12, -0.06, 0.97],
+       [14, 1, 0.98, 0.18, 0.93], [54, 0, 0.88, -0.24, 0.90]]
       .slice(0, still.length);
-  const baseY = d.deckY + 13 * SCALE;
+  const baseY = d.deckY + 1 * SCALE; // front bases on the deck edge line
+  if (still.length > 1) { // shared shadow pooling on the boards
+    ctx.fillStyle = "rgba(10,8,26,.26)";
+    ctx.beginPath();
+    ctx.ellipse(clusterX - 14 * SCALE, baseY + 2, 104 * SCALE, 13 * SCALE, 0, 0, 6.29);
+    ctx.fill();
+    ctx.fillStyle = "rgba(10,8,26,.18)";
+    ctx.beginPath();
+    ctx.ellipse(clusterX - 16 * SCALE, baseY - 16 * SCALE, 88 * SCALE, 10 * SCALE, 0, 0, 6.29);
+    ctx.fill();
+  }
   still.forEach((wt, i) => {
     const [dx, dy, sc, rot, squash] = slots[i];
-    const bw = 31 * SCALE * sc;
+    const bw = 29 * SCALE * sc;
     const bx = clusterX + dx * SCALE, by = baseY + dy * SCALE;
-    ctx.fillStyle = "rgba(8,8,24,.52)"; // contact shadow on the boards
-    ctx.beginPath(); ctx.ellipse(bx, by + 1.5, bw * 0.58, bw * 0.18, rot * 0.4, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "rgba(8,8,24,.34)"; // contact shadow on the boards
+    ctx.beginPath(); ctx.ellipse(bx, by + 1.5, bw * 0.52, bw * 0.15, rot * 0.4, 0, 6.29); ctx.fill();
     ctx.save();
     ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(i % 2 ? -1 : 1, squash);
     if (sandbagImgReady) {
-      // same tint seed as the flight bag with this label
       const seedW = (wt.label.charCodeAt(0) * 7 + wt.label.length * 13) % 11;
-      ctx.globalAlpha = 0.98;
+      ctx.globalAlpha = 0.99;
       ctx.drawImage(pileBagVariant(seedW), -bw / 2, -bw * 1.354, bw, bw * 1.354);
       ctx.globalAlpha = 1;
     } else {
@@ -2910,30 +2963,31 @@ function drawArrivalExtras() {
     }
     ctx.restore();
   });
-  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.05;
-  ctx.drawImage(glowSprite(42), clusterX - 70 * SCALE, baseY - 62 * SCALE, 150 * SCALE, 80 * SCALE);
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.09;
+  ctx.drawImage(glowSprite(42), clusterX - 96 * SCALE, baseY - 72 * SCALE, 190 * SCALE, 88 * SCALE);
   ctx.restore();
-  if (still.length > 1) { // each front bag keeps its name, readable
-    ctx.font = `800 ${Math.max(8.5, 9 * SCALE)}px ui-rounded, system-ui, sans-serif`;
+  if (still.length > 1) {
+    /* Every name readable: two fanned rows under the deck edge in bag
+       order, clear of the pile and each other (never a corner crowd). */
+    ctx.font = `800 ${Math.max(9, 9.5 * SCALE)}px ui-rounded, system-ui, sans-serif`;
     still.forEach((wt, i) => {
-      if (i < 4) return;
-      const [dx, dy] = slots[i];
-      const tw2 = ctx.measureText(wt.label).width + 9;
-      const px = clamp(clusterX + dx * SCALE, tw2 / 2 + 4, W - tw2 / 2 - 4);
-      const py = baseY + dy * SCALE + (i % 2 ? 16 : 3) * SCALE;
+      const tw2 = ctx.measureText(wt.label).width + 10;
+      const row = i < 4 ? 0 : 1, col = i % 4;
+      const px = clamp(W * (0.155 + col * 0.23) + row * W * 0.055, tw2 / 2 + 4, W - tw2 / 2 - 4);
+      const py = baseY + (12 + row * 21) * SCALE;
       ctx.fillStyle = "rgba(16,20,46,.92)";
-      roundRect(px - tw2 / 2, py, tw2, 15, 7); ctx.fill();
+      roundRect(px - tw2 / 2, py, tw2, 16, 8); ctx.fill();
       ctx.strokeStyle = "rgba(255,217,138,.45)"; ctx.lineWidth = 0.8; ctx.stroke();
       ctx.fillStyle = "#ffe9bd"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(wt.label, px, py + 8);
+      ctx.fillText(wt.label, px, py + 8.5);
     });
   }
   const label = still.length === 1 ? still[0].label
     : "still carrying " + still.length;
   ctx.font = `800 ${Math.max(10, 10.5 * SCALE)}px ui-rounded, system-ui, sans-serif`;
   const tw = ctx.measureText(label).width + 14;
-  const lx = clamp(clusterX + 4 * SCALE, tw / 2 + 6, W - tw / 2 - 6);
-  const ly = baseY + (still.length > 1 ? 46 : 9) * SCALE;
+  const lx = clamp(clusterX - 10 * SCALE, tw / 2 + 6, W - tw / 2 - 6);
+  const ly = baseY + (still.length > 1 ? 58 : 9) * SCALE;
   ctx.fillStyle = "rgba(20,26,56,.94)";
   roundRect(lx - tw / 2, ly, tw, 19, 9); ctx.fill();
   ctx.strokeStyle = "rgba(170,185,235,.55)"; ctx.lineWidth = 1; ctx.stroke();
@@ -2980,7 +3034,7 @@ function drawCloudBand() {
   // in front of the hazy facade dissolve: never parked on the
   // table, the friends, or the building face
   const hy = houseY();
-  for (const [dx, dy, dw, da] of [[-0.30, 96, 1.02, 0.34], [0.34, 150, 1.12, 0.28], [-0.04, 216, 1.34, 0.20]]) {
+  for (const [dx, dy, dw, da] of [[-0.30, 96, 1.02, 0.24], [0.34, 150, 1.12, 0.19], [-0.04, 216, 1.34, 0.13]]) {
     const cw = W * dw, ch = cw * 0.58;
     ctx.globalAlpha = da * env;
     ctx.drawImage(weatherCloud(), W / 2 + dx * W - cw / 2 + Math.sin(S.t * 0.3 + dx * 9) * 10,
@@ -3129,7 +3183,7 @@ function drawHouse() {
     }
     spots.forEach(([bx, by, br], i) => {
       const bob = Math.sin(S.t * 1.4 + i * 1.7) * 3;
-      drawBalloon(bx * s, (by + bob) * s, br * s, BALLOON_COLORS[i % BALLOON_COLORS.length], null, i + 1);
+      drawBalloon(bx * s, (by + bob) * s, br * s, ["#a8434f","#b07a34","#a8943a","#4d7a52","#3f6d94","#6a5a96","#96617e"][i % 7], null, i + 1); // muted night palette
     });
     ctx.drawImage(houseSprite, -102 * s, -104 * s, 210 * s, 200 * s);
     const grade = ctx.createRadialGradient(0, -20 * s, 10, 0, -20 * s, 105 * s);
@@ -3162,9 +3216,10 @@ function weightPos(w) {
   const fan = S.phase === "countdown" ? 1 - S.dockT * 0.62
     : 1 - clamp(Math.abs(S.x - W / 2) / (W / 2), 0, 1) * 0.38; // gather in at edges/dock
   const swayX = Math.sin(S.t * 1.2 + w.sway) * 3 - S.vx * 0.05;
-  w.x = S.x + w.ox * fan * s + swayX;
-  const oyScale = S.phase === "countdown" ? (0.72 + 0.28 * fan) * (1 - S.dockT * 0.5)
-                                           : 0.72 + 0.28 * fan;
+  const wideFan = W >= 700 ? 1.38 : 1; // desktop: spread the fan, labels breathe
+  w.x = S.x + w.ox * fan * wideFan * s + swayX;
+  const oyScale = (S.phase === "countdown" ? (0.72 + 0.28 * fan) * (1 - S.dockT * 0.5)
+                                           : 0.72 + 0.28 * fan) * (W >= 700 ? 0.86 : 1);
   w.y = hy + w.oy * oyScale * s + Math.sin(S.t * 1.5 + w.sway) * 4;
   return w;
 }
@@ -3204,10 +3259,10 @@ function drawWeightShape(x, y, label, alpha, rot, labelDrop, labelDx, bagScale) 
   } else {
     ctx.scale(0.94, 0.90);
     // procedural fallback sack: gathered neck, canvas shading, seams
-    ctx.strokeStyle = "rgba(214,196,160,.9)"; ctx.lineWidth = 2.4 * s;
+    ctx.strokeStyle = "rgba(196,188,150,.85)"; ctx.lineWidth = 2.4 * s;
     ctx.beginPath(); ctx.moveTo(-4 * s, -16 * s); ctx.quadraticCurveTo(0, -26 * s, 4 * s, -16 * s); ctx.stroke();
     const g = ctx.createRadialGradient(-9 * s, -6 * s, 4, 0, 4 * s, 30 * s);
-    g.addColorStop(0, "#a08b66"); g.addColorStop(0.55, "#77664a"); g.addColorStop(1, "#4c4030");
+    g.addColorStop(0, "#8d8a63"); g.addColorStop(0.55, "#6d6c4e"); g.addColorStop(1, "#42422f"); // olive canvas, matches flight bags
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(-5 * s, -17 * s);
@@ -3247,7 +3302,7 @@ function drawWeights() {
   for (const o of S.obstacles) placed.push([o.x - 46, o.y - 40, 92, 96, 0]);
   for (const nb of S.neighbours) placed.push([nb.x - 40, nb.y - 86, 80, 110, 0]);
   for (const w of S.weights) if (!w.gone) placed.push([w.x - 23, w.y - 26, 46, 34, 0]); // bag bodies
-  if (S.phase === "title") placed.push([W / 2 - 118, H - 88, 236, 58, 1]); // start button
+  if (S.phase === "title") placed.push([W / 2 - 132, H - 90, 264, 60, 1]); // start button
   placed.push([W - 86, H - 30, 86, 30, 1]); // build tag
   const basePlaced = placed.slice();
   const segCross = (a, b, c, d2) => {
@@ -3269,7 +3324,8 @@ function drawWeights() {
     const tw = ctx.measureText(w.label).width + 10;
     let best = null;
     for (let drop = -7; drop <= 105; drop += 7) {
-      for (let dx = -69; dx <= 69; dx += 11.5) {
+      const dxMax = W >= 700 ? 115 : 69;
+      for (let dx = -dxMax; dx <= dxMax; dx += 11.5) {
         const cx = clamp(w.x + dx, tw / 2 + 6, W - tw / 2 - 6);
         const py = clamp(w.y + (21 + drop) * s, 8, S.phase === "title" ? H - 104 : H - 58); // clear of start button/build tag
         const rect = [cx - tw / 2, py, tw, 23];
@@ -3558,9 +3614,9 @@ function drawObstacles(kind) {
       if (o.ph > 3.14) ctx.scale(-1, 1);
       const dg = destGeom();
       const overPeople = o.y > dg.top + dg.h * 0.18 && o.y < dg.deckY + 26;
-      ctx.globalAlpha = overPeople ? 0.18 : 0.70;
+      ctx.globalAlpha = overPeople ? 0.16 : 0.60;
       if (cloudImgReady) {
-        ctx.drawImage(featheredCloud || cloudImg, -cw / 2, -ch / 2, cw, ch);
+        ctx.drawImage(weatherCloud(), -cw / 2, -ch / 2, cw, ch);
       } else {
         for (const [dx, dy, dw, da] of [[0, 0, 1, 0.85], [-0.24, 0.1, 0.72, 0.7], [0.25, 0.12, 0.78, 0.7]]) {
           ctx.globalAlpha = da;

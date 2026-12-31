@@ -141,3 +141,12 @@ Fresh reviewer overall 8.5 (story 8.6, visual 8.6, interactions 8.0, destination
 - Passive pile irregular varied scale/rotation/squash/flip, olive pile grade + flight tint seeds, front labels readable. NEW volumetric painted cloud (sky/gate/obstacle, moonlit rim/dark belly). Story line soft radial feather no DOM rectangle. Mid seam feather 0.21 + haze + house lane lowered mid-approach.
 - Play: active 51.5 released7, clumsy 54 stall4.6, passive 74.5 (<85) stall5.4, gap<=6.5, console [], share real clicks copied. Evidence round-19/evidence/ (32 PNG distinct).
 - Score pending fresh reviewer. Known remaining: fallback silhouette still simpler than paintings, desktop start destination heavily hazed, iPhone feel/fps/share-sheet unverified.
+
+## Round 20 builder (build l20261231-12, worst-element consistency)
+- Guest P1: NEW guest.webp cut out of climax.webp itself (feathered, night-graded, same painting fractions) seats the painted guest over the destination chair when climax fails; if guest also fails, overlay hidden (empty chair + hat), never vector over painting. All-fail tier deliberate silhouette: guest matches friends (indigo/rust/gold hat), 7x6 varied windows, muted balloons, olive sacks. Cross both directions + guest-blocked evidenced distinct.
+- Desktop start P1: safe-area house lane cap (bag fan + label rows fit above CTA at any aspect, mobile unchanged), desktop fan 1.38x/drop 0.86x, solver dx +-115 desktop, true CTA rect. All 8 labels clear.
+- Cloud P1: asset night-graded (mean 61,78,115 -> 41,51,86, p90 lum 142 -> 91 below moon), rim-only weather grade, obstacle 0.60, lower band dimmed.
+- Pile P1: two rows spread on deck boards, front bases at deck edge (no facade overhang), contact + shared shadows, warm rim/olive tint, all 8 names fanned in two rows + summary.
+- P2: desktop side bases grounded (foreground rooftops), mid lane dip 0.034, gold pills smaller/quieter, end card breathes, moon spot softened, early destination growth (wFar 0.49W, exponent 0.94).
+- Play: active 46 released8/8, clumsy 54.5 stall5.2, passive 68.5 (<85) stall6.8, gap<=7, console [], share real clicks copied. Evidence round-20/evidence/ (37 PNG distinct).
+- Score pending fresh reviewer. Known remaining: fallback silhouette still simpler than paintings, mid balloons still cross facade base briefly, iPhone feel/fps/share-sheet unverified.
