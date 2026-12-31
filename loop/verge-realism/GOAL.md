@@ -110,3 +110,25 @@ silhouette fuzz. Graphics checklist updated in
 round-16/evidence/PROOF.md. v20261230-46.
 Evidence loop/verge-realism/round-16/evidence/.
 Awaiting fresh reviewer.
+
+## Round 16 review + Round 17 (2026-12-30, builder)
+Round 16 scored 8.5 ITERATE, no P0 (round-16/REVIEW.md):
+front knot a red spot on the belly + band invisible +
+eyes vanished + black-lollipop mirrors + corrupt
+front-closeup, strand fur illegible at 390px, clearcoat
+streak/chrome/engine not visible, distance water
+rows/facets/speckles, e2e not green. Builder r17: band
+proud across neck + connector + knot on the band at the
+belly edge + tail down the edge, bigger eyes/catchlights
+/muzzle, mirror glass moved in front of its backing shell
+(grey glass face), coarser/stronger crest pile + rim +
+arm-crease separation, wider brighter centreline
+clearcoat streak + deeper paint, brighter thicker chrome,
+tyre mask restricted to wheel band so engine sides stop
+reading diamond-plate, distance-faded de-banded water
+with glint/foam speckle killed at distance, valid
+front-closeup recaptured and decode-verified with all
+frames. Graphics checklist updated in
+round-17/evidence/PROOF.md. v20261230-47.
+Evidence loop/verge-realism/round-17/evidence/.
+Awaiting fresh reviewer.

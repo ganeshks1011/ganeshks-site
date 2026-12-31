@@ -699,7 +699,7 @@ export class ThreeRenderer {
       map: oceanTex, color: 0xffffff, fog: false,
       toneMapped: false,
     });
-    oceanMat.customProgramCacheKey = () => "verge-r16-ocean";
+    oceanMat.customProgramCacheKey = () => "verge-r17-ocean";
     oceanMat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>",
@@ -767,7 +767,9 @@ export class ThreeRenderer {
             // was painting long horizontal streaks).
             float camDistW = distance(cameraPosition,
               vOceanPos);
-            float detailFade = smoothstep(52.0, 16.0,
+            // r17: detail dies earlier with distance (P1
+            // rows/facets/speckles at distance).
+            float detailFade = smoothstep(42.0, 13.0,
               camDistW);
             float turn = (warp.x + warp.y) * 1.15;
             float ct = cos(turn), st = sin(turn);
@@ -779,11 +781,11 @@ export class ThreeRenderer {
                 rp.y * waveFreq + uOceanTime * 0.05)
               + swell * 1.6);
             float wave = mix(0.5, waveRaw,
-              0.35 + detailFade * 0.65);
+              0.14 + detailFade * 0.86);
             float chop = 0.5;
             if (detailFade > 0.02) {
-              chop = mix(0.5, oceanNoise(vec2(wp.x * 0.7,
-                wp.y * 2.6 - uOceanTime * 0.08) + 13.0),
+              chop = mix(0.5, oceanNoise(vec2(wp.x * 0.95,
+                wp.y * 1.65 - uOceanTime * 0.08) + 13.0),
                 detailFade);
             }
             // Cross-chop rotated ~25deg (not the 45deg grid
@@ -792,22 +794,23 @@ export class ThreeRenderer {
             if (detailFade > 0.02) {
               vec2 cp = mat2(0.906, -0.423, 0.423, 0.906) * wp;
               cross = mix(0.5, oceanNoise(vec2(
-                cp.x * 0.5 - uOceanTime * 0.05,
-                cp.y * 1.35) + 29.0), detailFade);
+                cp.x * 0.68 - uOceanTime * 0.05,
+                cp.y * 0.95) + 29.0), detailFade);
             }
             vec3 deep = vec3(0.008, 0.155, 0.205);
             vec3 mid = vec3(0.01, 0.215, 0.275);
             vec3 crest = vec3(0.035, 0.3, 0.35);
             vec3 water = mix(deep, mid,
-              0.34 + smoothstep(0.28, 0.72, swell) * 0.3
-              + smoothstep(0.4, 0.85, wave) * 0.1);
+              0.36 + smoothstep(0.28, 0.72, swell) * 0.22
+              + smoothstep(0.4, 0.85, wave) * 0.06);
             // r14 soften (P1 faceted diamonds): crest/trough
             // contrast cut so swell reads as water surface,
             // not low-poly facets filling the fall frame.
             water = mix(water, crest,
-              smoothstep(0.62, 0.92, wave) * 0.1
-              + smoothstep(0.74, 0.98, chop) * 0.04
-              + smoothstep(0.68, 0.95, cross) * 0.035);
+              (smoothstep(0.62, 0.92, wave) * 0.042
+              + smoothstep(0.74, 0.98, chop) * 0.025
+              + smoothstep(0.68, 0.95, cross) * 0.02)
+              * (0.25 + detailFade * 0.75));
             water *= 0.985
               + smoothstep(0.2, 0.65, wave) * 0.03;
             // Near-field ripple facets (r11 P1 flat backdrop):
@@ -816,46 +819,54 @@ export class ThreeRenderer {
             float nearFade = smoothstep(38.0, 10.0,
               distance(cameraPosition, vOceanPos));
             if (nearFade > 0.02) {
-              float ripple = oceanNoise(vec2(wp.x * 2.6,
-                  wp.y * 5.2 - uOceanTime * 0.22)
+              // r17: lower, less anisotropic ripple freq --
+              // the old 5.2 y-scale painted white dash rows.
+              float ripple = oceanNoise(vec2(wp.x * 1.7,
+                  wp.y * 2.6 - uOceanTime * 0.22)
                 + cross * 2.0);
               float ripple2 = oceanNoise(vec2(
-                  (wp.x - wp.y) * 3.4 + uOceanTime * 0.16,
-                  (wp.x + wp.y) * 1.9) + 41.0);
-              water *= 1.0 + ((ripple - 0.5) * 0.07
-                + (ripple2 - 0.5) * 0.045)
-                * (0.08 + nearFade * 0.92);
+                  (wp.x - wp.y) * 2.2 + uOceanTime * 0.16,
+                  (wp.x + wp.y) * 1.4) + 41.0);
+              water *= 1.0 + ((ripple - 0.5) * 0.024
+                + (ripple2 - 0.5) * 0.02)
+                * nearFade;
             }
             // Sparse foam flecks only on the highest chop
             // crests near-field: lapping texture, no confetti.
-            float foamFleck = smoothstep(0.92, 0.99,
-              chop * 0.55 + wave * 0.45) * nearFade;
+            float foamFleck = smoothstep(0.96, 0.995,
+              chop * 0.55 + wave * 0.45)
+              * nearFade * nearFade;
             water = mix(water, vec3(0.75, 0.88, 0.88),
-              foamFleck * 0.07);
+              foamFleck * 0.02);
             // Broad soft sun path toward the sun azimuth
             // (-x,-z): a wide warm sheen, not sparkle cells.
             float sunBand = smoothstep(46.0, -18.0, wp.x + wp.y);
             float sheen = sunBand
               * smoothstep(0.5, 0.92, wave * 0.6 + chop * 0.4);
-            water += vec3(0.11, 0.09, 0.05) * sheen;
+            water += vec3(0.034, 0.028, 0.016) * sheen
+              * (0.35 + detailFade * 0.65);
             // Sun glint: small warm facets inside the sheen
             // path only, drifting with the chop field.
             if (sunBand > 0.02) {
-              float glint = smoothstep(0.93, 0.995,
-                oceanNoise(vec2(wp.x * 3.1,
-                  wp.y * 7.5 - uOceanTime * 0.35)
+              // r17 glint distance-faded + coarser (P1
+              // confetti speckles across distant water: it
+              // had NO distance fade at all).
+              float glint = smoothstep(0.965, 0.998,
+                oceanNoise(vec2(wp.x * 2.1,
+                  wp.y * 4.0 - uOceanTime * 0.35)
                   + cross * 2.2));
-              water += vec3(0.16, 0.13, 0.07) * glint
-                * (0.25 + sunBand * 0.75);
+              water += vec3(0.07, 0.056, 0.032) * glint
+                * (0.25 + sunBand * 0.75)
+                * (0.1 + nearFade * 0.9);
             }
             // Photo map survives only as 12% large-scale tone
             // so the surface is not airbrushed flat.
             water = mix(water, diffuseColor.rgb
-              * vec3(0.12, 0.34, 0.38), 0.05);
+              * vec3(0.12, 0.34, 0.38), 0.028);
             // Distance melt to horizon tint, far only: near
             // water keeps its waves (r09 fog wash).
             float camDist = distance(cameraPosition, vOceanPos);
-            float fade = smoothstep(58.0, 145.0, camDist);
+            float fade = smoothstep(46.0, 125.0, camDist);
             diffuseColor.rgb = mix(water,
               vec3(0.42, 0.62, 0.7), fade * 0.72);
           }`);
@@ -1690,7 +1701,7 @@ export class ThreeRenderer {
         const r = 30 * (1 - t * 0.35);
         const grad = ctx.createRadialGradient(x, y, 2, x, y, r);
         grad.addColorStop(0,
-          `rgba(3,26,34,${0.07 * (1 - t * 0.85)})`);
+          `rgba(3,26,34,${0.095 * (1 - t * 0.85)})`);
         grad.addColorStop(1, "rgba(3,26,34,0)");
         ctx.fillStyle = grad;
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -1698,29 +1709,29 @@ export class ThreeRenderer {
       }
       // Dark contact disc under the pillar foot.
       const contact = ctx.createRadialGradient(
-        cx, cy, 4, cx, cy, 34);
-      contact.addColorStop(0, "rgba(3,24,32,0.26)");
+        cx, cy, 4, cx, cy, 44);
+      contact.addColorStop(0, "rgba(3,24,32,0.2)");
       contact.addColorStop(1, "rgba(3,24,32,0)");
       ctx.fillStyle = contact;
-      ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(cx, cy, 44, 0, Math.PI * 2);
       ctx.fill();
       // Foam speckles + broken double ring at the waterline.
       // r15 thin broken ring at the waterline only (P1
       // white blotches): fewer, smaller, fainter speckles
       // hugging the foot, no wide foam field.
-      for (let i = 0; i < 700; i += 1) {
+      for (let i = 0; i < 380; i += 1) {
         const a = rand() * Math.PI * 2;
         const r = 20 + Math.pow(rand(), 1.6) * 18;
         const x = cx + Math.cos(a) * r;
         const y = cy + Math.sin(a) * r * 0.92;
         const fade = 1 - (r - 20) / 18;
-        ctx.fillStyle = `rgba(240,252,252,${0.16 * fade})`;
+        ctx.fillStyle = `rgba(240,252,252,${0.1 * fade})`;
         ctx.beginPath();
         ctx.arc(x, y, 0.8 + rand() * 1.4, 0, Math.PI * 2);
         ctx.fill();
       }
       for (const [radius, alpha, width] of
-        [[29, 0.28, 3], [40, 0.1, 2.5]] as const) {
+        [[29, 0.17, 3], [40, 0.06, 2.5]] as const) {
         for (let seg = 0; seg < 26; seg += 1) {
           if (rand() < 0.38) continue;
           const a0 = (seg / 26) * Math.PI * 2;
@@ -1833,17 +1844,19 @@ export class ThreeRenderer {
           // breakup stretched along x so the darkening
           // streaks away from the deck like a reflection,
           // profile broader and softer at both edges.
-          float breakup = 0.32 + 0.68
-            * noise(wp * vec2(7.0, 2.2)
+          // r17: longer, softer reflection streaks, less
+          // blotchy breakup, softer profile both edges.
+          float breakup = 0.45 + 0.55
+            * noise(wp * vec2(4.2, 1.5)
               + vec2(0.0, uTime * 0.06));
-          float profile = smoothstep(0.0, 0.22, vEdge)
-            * pow(1.0 - vEdge, 1.3);
+          float profile = smoothstep(0.0, 0.3, vEdge)
+            * pow(1.0 - vEdge, 1.7);
           float dark = profile * uDark * breakup;
           // Foam flecks hugging the waterline, lapping.
-          float lap = noise(wp * vec2(3.4, 6.5)
+          float lap = noise(wp * vec2(2.6, 4.2)
             + vec2(uTime * 0.12, -uTime * 0.2));
-          float foam = smoothstep(0.34, 0.05, vEdge)
-            * smoothstep(0.68, 0.95, lap) * uFoam;
+          float foam = smoothstep(0.3, 0.04, vEdge)
+            * smoothstep(0.78, 0.97, lap) * uFoam * 0.8;
           float alpha = clamp(dark + foam, 0.0, 0.9);
           vec3 col = mix(vec3(0.008, 0.06, 0.08),
             vec3(0.88, 0.96, 0.96),
