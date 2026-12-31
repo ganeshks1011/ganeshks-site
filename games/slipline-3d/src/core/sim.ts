@@ -143,7 +143,7 @@ export function createGame(levelIdx: number, rng: () => number): GameState {
     a.dist = rng() * a.len; a.speed = 13 + rng() * 7; a.street = e.street;
     traffic.push({ ...a, lane: rng() > 0.5 ? 1 : -1, hue: rng() });
   }
-  return { lane: 0, laneTarget: 0, traffic, crashCooldown: 0,
+  return { lane: 1, laneTarget: 1, traffic, crashCooldown: 0,
     level: levelIdx, time: 0, player, police, queue: null, queueCycle: 0, queuedTo: null,
     eye: 0, bust: 0, spotted: false, searching: false, loseTimer: 0, searchTimer: 0,
     exitId, phase: "intro", score: 0, spottedCount: 0, nearMisses: 0, drift: 0,

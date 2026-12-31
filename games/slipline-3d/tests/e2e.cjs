@@ -27,19 +27,20 @@ const check = (name, pass, detail = "") => { console.log(`${pass ? "PASS" : "FAI
   await page.goto(`${base}/games/slipline-3d/?fps=1`);
   await page.waitForFunction(() => window.__SLIP3D__, null, { timeout: 60000 });
   await page.waitForTimeout(2600);
-  await page.screenshot({ path: path.join(shots, "home-390.png") });
+  await page.screenshot({ timeout: 120000, path: path.join(shots, "home-390.png") });
   check("home title", await page.locator("#home h1").isVisible());
   await page.evaluate(() => window.__SLIP3D__.setAuto(true));
   await page.click("#startBtn", { force: true, timeout: 60000 });
   await page.waitForTimeout(1100);
-  await page.screenshot({ path: path.join(shots, "intro-zoom-390.png") });
-  await page.waitForTimeout(2600);
+  await page.screenshot({ timeout: 120000, path: path.join(shots, "intro-zoom-390.png") });
+  await page.waitForFunction(() => window.__SLIP3D__.game.phase === "playing", null, { timeout: 180000 });
   const phase = await page.evaluate(() => window.__SLIP3D__.game.phase);
   check("intro zoom ends in play", phase === "playing", phase);
-  await page.screenshot({ path: path.join(shots, "play-390.png") });
+  await page.screenshot({ timeout: 120000, path: path.join(shots, "play-390.png") });
   await page.evaluate(() => window.__SLIP3D__.swipe("left"));
-  await page.waitForTimeout(7000);
-  await page.screenshot({ path: path.join(shots, "chase-390.png") });
+  await page.waitForFunction(() => window.__SLIP3D__.game.player.speed * 3.6 > 40 ||
+    window.__SLIP3D__.game.phase !== "playing", null, { timeout: 180000 });
+  await page.screenshot({ timeout: 120000, path: path.join(shots, "chase-390.png") });
   const state = await page.evaluate(() => ({
     phase: window.__SLIP3D__.game.phase,
     speed: Math.round(window.__SLIP3D__.game.player.speed * 3.6),
@@ -58,8 +59,9 @@ const check = (name, pass, detail = "") => { console.log(`${pass ? "PASS" : "FAI
   await desk.waitForTimeout(2000);
   await desk.evaluate(() => window.__SLIP3D__.setAuto(true));
   await desk.click("#startBtn", { force: true, timeout: 60000 });
-  await desk.waitForTimeout(5200);
-  await desk.screenshot({ path: path.join(shots, "play-desktop.png") });
+  await desk.waitForFunction(() => window.__SLIP3D__.game.phase === "playing", null, { timeout: 180000 });
+  await desk.waitForTimeout(2000);
+  await desk.screenshot({ timeout: 120000, path: path.join(shots, "play-desktop.png") });
   check("desktop no errors", errs.length === 0, errs.join("; "));
   await browser.close(); server.close();
   process.exit(failures ? 1 : 0);

@@ -81,16 +81,35 @@ const arrows: Record<Turn, string> = { left: "⬅", right: "➡", straight: "⬆
 function updateHud(now: number) {
   const exit = nodeById.get(game.exitId)!;
   const exitDist = Math.round(Math.hypot(exit.x - game.player.x, exit.y - game.player.y));
-  $("levelPill").textContent = `SEATTLE · L${level + 1}`;
+  $("levelPill").textContent = `SEATTLE L${level + 1}`;
   const pill = $("statePill");
   const state = game.spotted ? "CHASE" : game.eye > 0.05 ? "SEEN" : game.searching ? "SEARCHING" : "CLEAR";
-  pill.textContent = `${state} · EXIT ${exitLocked(game) ? "🔒" : ""}${exitDist}m`;
+  const bearing = Math.atan2(exit.y - game.player.y, exit.x - game.player.x) - game.player.heading;
+  const arrows8 = ["⬆", "⬉", "⬅", "⬋", "⬇", "⬊", "➡", "⬈"];
+  const sector = ((Math.round(bearing / (Math.PI / 4)) % 8) + 8) % 8;
+  pill.textContent = `${state} ${arrows8[sector]}${exitLocked(game) ? "🔒" : ""} ${exitDist}m`;
   pill.className = `pill ${game.spotted ? "chase" : state === "CLEAR" ? "clear" : "seen"}`;
   ($("eyeFill") as HTMLElement).style.width = `${game.eye * 100}%`;
   ($("bustFill") as HTMLElement).style.width = `${game.bust * 100}%`;
+  const intro = game.phase === "intro";
+  (document.querySelector(".meters") as HTMLElement).style.display = intro ? "none" : "";
+  ($("speedo") as HTMLElement).style.display = intro ? "none" : "";
   $("street").textContent = game.player.street || "Seattle";
   $("speed").textContent = String(Math.round(game.player.speed * 3.6));
-  $("queue").textContent = game.queue ? arrows[game.queue] : "";
+  const distJ = Math.max(0, Math.round(game.player.len - game.player.dist));
+  $("queue").textContent = game.queue && game.phase === "playing" ? `${arrows[game.queue]} ${distJ}m` : "";
+  ($("queue") as HTMLElement).style.display = game.queue && game.phase === "playing" ? "" : "none";
+  const nearestCop = game.police.reduce((best, c) =>
+    Math.hypot(game.player.x - c.x, game.player.y - c.y) <
+    Math.hypot(game.player.x - best.x, game.player.y - best.y) ? c : best, game.police[0]!);
+  const copDist = Math.round(Math.hypot(game.player.x - nearestCop.x, game.player.y - nearestCop.y));
+  const copRel = Math.atan2(nearestCop.y - game.player.y, nearestCop.x - game.player.x) - game.player.heading;
+  const copArrows = ["⬆", "⬉", "⬅", "⬋", "⬇", "⬊", "➡", "⬈"];
+  const copSector = ((Math.round(copRel / (Math.PI / 4)) % 8) + 8) % 8;
+  const threat = $("threat") as HTMLElement;
+  const showThreat = game.phase === "playing" && (game.spotted || game.searching || copDist < 120);
+  threat.style.display = showThreat ? "block" : "none";
+  if (showThreat) threat.textContent = `🚔 ${copArrows[copSector]} ${copDist}m`;
   if (game.message && game.message !== lastMsg) { lastMsg = game.message; msgUntil = now + 1400; $("msg").textContent = game.message; }
   ($("msg") as HTMLElement).style.opacity = now < msgUntil ? "1" : "0";
   ($("wash") as HTMLElement).style.opacity = game.spotted ? String(0.45 + Math.sin(now / 90) * 0.3) : "0";
@@ -120,10 +139,13 @@ function frame(now: number) {
     // home: slow orbit over whole city
     scene.render(game, 0);
     const p = game.player, sway = Math.sin(now / 4200) * 4;
-    const hx = p.x - Math.cos(p.heading) * 17 - Math.sin(p.heading) * (9 + sway);
-    const hy = p.y - Math.sin(p.heading) * 17 + Math.cos(p.heading) * (9 + sway);
-    scene.camera.position.set(hx, 6.5, -hy);
-    scene.camera.lookAt(p.x + Math.cos(p.heading) * 26, 4, -(p.y + Math.sin(p.heading) * 26));
+    const laneOff = game.lane * 2.6;
+    const hx = p.x - Math.cos(p.heading) * 15 - Math.sin(p.heading) * (sway * 0.6 + laneOff);
+    const hy = p.y - Math.sin(p.heading) * 15 + Math.cos(p.heading) * (sway * 0.6 + laneOff);
+    scene.camera.position.set(hx, 5.2, -hy);
+    scene.camera.lookAt(p.x + Math.cos(p.heading) * 9 - Math.sin(p.heading) * laneOff, 1.6,
+      -(p.y + Math.sin(p.heading) * 9 + Math.cos(p.heading) * laneOff));
+    scene.updateOcclusion(game);
     scene.renderer.render(scene.scene, scene.camera);
     return;
   }

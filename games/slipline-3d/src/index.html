@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Slipline 3D — Seattle Police Chase</title>
 <meta name="description" content="Realistic 3D police chase through real Seattle streets. Swipe at junctions, weave lanes, reach the exit unseen.">
-<meta name="build-tag" content="d20261231-1">
+<meta name="build-tag" content="d20261231-2">
 <link rel="canonical" href="https://ganeshks.com/games/slipline-3d/">
 <meta property="og:title" content="Slipline 3D — Seattle Police Chase">
 <meta property="og:description" content="Swipe at junctions. Weave traffic. Lose the police.">
@@ -21,15 +21,16 @@ html,body{height:100%;overflow:hidden;background:#141d33;font-family:Inter,syste
 .pill.clear{color:#2eff8a}.pill.seen{color:#ffb020}.pill.chase{color:#ff5252}
 button{pointer-events:auto;font:inherit;cursor:pointer}
 .iconbtn{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,30,.62);color:#fff;font-size:19px;backdrop-filter:blur(8px)}
-.meters{position:absolute;top:calc(env(safe-area-inset-top) + 62px);left:14px;width:150px;display:grid;gap:6px}
-.meter{height:9px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.meters{position:absolute;top:calc(env(safe-area-inset-top) + 62px);left:14px;width:118px;display:grid;gap:5px;background:rgba(10,16,30,.55);border-radius:12px;padding:8px 10px}
+.meter{height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
 .meter i{display:block;height:100%;width:0;border-radius:99px;transition:width .12s}
 #eyeFill{background:#ffb020}#bustFill{background:#ff3838}
 .mlabel{font-size:10px;font-weight:800;letter-spacing:.14em;opacity:.85}
 #msg{position:absolute;top:22%;left:0;right:0;text-align:center;font-size:34px;font-weight:900;letter-spacing:.08em;text-shadow:0 3px 18px rgba(0,0,0,.7);opacity:0;transition:opacity .2s}
 #street{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 16px)}
-#queue{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%);font-size:44px;font-weight:900;color:#2eff8a;text-shadow:0 0 18px rgba(46,255,138,.8)}
-#speedo{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 10px);text-align:right}
+#queue{position:absolute;left:50%;top:17%;transform:translateX(-50%);font-size:34px;font-weight:900;color:#2eff8a;text-shadow:0 0 18px rgba(46,255,138,.8);background:rgba(10,16,30,.55);border-radius:999px;padding:4px 16px}
+#threat{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);font-size:15px;font-weight:900;color:#fff;background:rgba(120,10,20,.72);border:1px solid rgba(255,90,90,.7);border-radius:999px;padding:6px 14px;display:none;white-space:nowrap}
+#speedo{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 10px);text-align:right;background:rgba(10,16,30,.55);border-radius:14px;padding:6px 12px}
 #speed{font-size:52px;font-weight:900;line-height:.95;font-variant-numeric:tabular-nums;text-shadow:0 3px 16px rgba(0,0,0,.75)}
 #speedo small{font-weight:800;letter-spacing:.16em;opacity:.85}
 #vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(4,8,20,.55) 100%);opacity:.7}
@@ -45,7 +46,7 @@ button{pointer-events:auto;font:inherit;cursor:pointer}
 #resultCard{background:rgba(10,16,30,.82);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:24px 28px;min-width:min(340px,88vw)}
 #resultCard h2{font-size:38px;font-weight:900}
 #resultStats{margin:12px 0 18px;line-height:1.65;font-weight:650}
-.attrib{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 4px);font-size:10px;opacity:.55;pointer-events:none}
+.attrib{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 4px);font-size:9px;opacity:.55;pointer-events:none}
 #fps{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 62px);font-size:11px;font-weight:700;opacity:.7}
 </style>
 </head>
@@ -59,10 +60,10 @@ button{pointer-events:auto;font:inherit;cursor:pointer}
     <button class="iconbtn" id="pauseBtn" aria-label="Pause">❚❚</button>
   </div>
   <div class="meters">
-    <div class="mlabel">👁 SEEN</div><div class="meter"><i id="eyeFill"></i></div>
-    <div class="mlabel">🚔 CATCH</div><div class="meter"><i id="bustFill"></i></div>
+    <div class="mlabel">👁 SPOTTED</div><div class="meter"><i id="eyeFill"></i></div>
+    <div class="mlabel">🚔 BUST</div><div class="meter"><i id="bustFill"></i></div>
   </div>
-  <div id="msg"></div><div id="queue"></div>
+  <div id="msg"></div><div id="queue"></div><div id="threat"></div>
   <div class="pill" id="street">Seattle</div>
   <div id="speedo"><div id="speed">0</div><small>KM/H</small></div>
 </div>
@@ -81,7 +82,7 @@ button{pointer-events:auto;font:inherit;cursor:pointer}
     <div class="row" style="justify-content:center"><button class="ghostbtn" id="retryBtn">RETRY</button></div>
   </div>
 </div>
-<div class="attrib">Map data © OpenStreetMap contributors (ODbL) · d20261231-1</div>
+<div class="attrib">Map data © OpenStreetMap contributors (ODbL) · d20261231-2</div>
 <script type="module" src="./main.ts"></script>
 </body>
 </html>

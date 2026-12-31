@@ -12,8 +12,9 @@ describe("slipline-3d sim", () => {
   test("swipe far from junction changes lane", () => {
     const g = createGame(0, seeded(3)); g.phase = "playing";
     g.player.dist = 0; // junction far if edge long enough; force by checking lane or queue set
-    swipe(g, "left");
-    expect(g.laneTarget !== 0 || g.queue === "left").toBe(true);
+    const before = g.laneTarget;
+    swipe(g, "right");
+    expect(g.laneTarget !== before || g.queue === "right").toBe(true);
   });
   test("all levels/seeds spawn and step without crash", () => {
     for (let level = 0; level < 5; level++) for (let seed = 1; seed < 40; seed++) {
