@@ -15,6 +15,8 @@
 <link rel="preload" as="image" href="house.webp">
 <link rel="preload" as="image" href="cloud.webp">
 <link rel="preload" as="image" href="guest.webp">
+<link rel="preload" as="image" href="heap.webp">
+<link rel="preload" as="image" href="deckbag.webp">
 <link rel="preload" as="image" href="sandbag.webp">
 <link rel="preload" as="image" href="destination.webp">
 <link rel="preload" as="image" href="bursts.webp">
@@ -180,14 +182,14 @@
 
 <div id="storyLine" aria-hidden="true"><p id="storyText"></p></div>
 
-<div id="build">l20261231-14</div>
+<div id="build">l20261231-15</div>
 
 <script>
 "use strict";
 /* Happy New Year 2027 (Lighter). One file, plain canvas.
    Let go of weights, keep golden balloons, rise into 2027. */
 
-const BUILD = "l20261231-14";
+const BUILD = "l20261231-15";
 const params = new URLSearchParams(location.search);
 const AUTO = params.has("auto");
 const SPEED = Math.max(1, Math.min(20, Number(params.get("fast")) || 1));
@@ -1926,6 +1928,22 @@ let sandbagImgReady = false;
 sandbagImg.onload = () => { sandbagImgReady = true; };
 sandbagImg.onerror = () => { sandbagImgReady = false; };
 sandbagImg.src = "sandbag.webp";
+/* Round 23 painted deck sprites (generated, magenta-keyed, night-graded):
+   heap.webp = loose occluding pile of eight slumped canvas bags with
+   knots/seams/warm string-light rim; deckbag.webp = one bag slumped on
+   its side. They replace the flight-sprite domes on the deck, which read
+   as pale dumplings on a black saucer at the climax. Procedural heap
+   below remains the fallback if either fails to load. */
+const heapImg = new Image();
+let heapImgReady = false;
+heapImg.onload = () => { heapImgReady = true; };
+heapImg.onerror = () => { heapImgReady = false; };
+heapImg.src = "heap.webp";
+const deckBagImg = new Image();
+let deckBagImgReady = false;
+deckBagImg.onload = () => { deckBagImgReady = true; };
+deckBagImg.onerror = () => { deckBagImgReady = false; };
+deckBagImg.src = "deckbag.webp";
 /* Round 15: matched destination pair. destination.webp (approach:
    empty chair + party hat, open deck) and climax.webp (guest seated
    in the chair, cottage docked beside the table at human scale) are
@@ -1947,13 +1965,15 @@ function featherScene(img, approach) {
   g.globalCompositeOperation = "destination-in";
   const v = g.createLinearGradient(0, 0, 0, c.height);
   v.addColorStop(0, "rgba(0,0,0,0)");
+  v.addColorStop((approach ? 0.17 : 0.09) * 0.55, "rgba(0,0,0,.42)");
   v.addColorStop(approach ? 0.17 : 0.09, "rgba(0,0,0,1)");
   v.addColorStop(1, "rgba(0,0,0,1)"); // facade/street stay solid to the edges
   g.fillStyle = v; g.fillRect(0, 0, c.width, c.height);
   if (approach) { // sides melt into the sky at distance: no poster rectangle
     const hz = g.createLinearGradient(0, 0, c.width, 0);
-    hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.25, "rgba(0,0,0,1)");
-    hz.addColorStop(0.75, "rgba(0,0,0,1)"); hz.addColorStop(1, "rgba(0,0,0,0)");
+    hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.13, "rgba(0,0,0,.45)");
+    hz.addColorStop(0.27, "rgba(0,0,0,1)"); hz.addColorStop(0.73, "rgba(0,0,0,1)");
+    hz.addColorStop(0.87, "rgba(0,0,0,.45)"); hz.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = hz; g.fillRect(0, 0, c.width, c.height);
   }
   return c;
@@ -1988,12 +2008,14 @@ function featherWide(img) {
   g.fillStyle = sky; g.fillRect(0, 0, c.width, c.height * 0.30);
   g.globalCompositeOperation = "destination-in";
   const v = g.createLinearGradient(0, 0, 0, c.height);
-  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(0.26, "rgba(0,0,0,1)");
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(0.13, "rgba(0,0,0,.40)");
+  v.addColorStop(0.26, "rgba(0,0,0,1)");
   v.addColorStop(1, "rgba(0,0,0,1)");
   g.fillStyle = v; g.fillRect(0, 0, c.width, c.height);
   const hz = g.createLinearGradient(0, 0, c.width, 0);
-  hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.20, "rgba(0,0,0,1)");
-  hz.addColorStop(0.80, "rgba(0,0,0,1)"); hz.addColorStop(1, "rgba(0,0,0,0)");
+  hz.addColorStop(0, "rgba(0,0,0,0)"); hz.addColorStop(0.11, "rgba(0,0,0,.45)");
+  hz.addColorStop(0.24, "rgba(0,0,0,1)"); hz.addColorStop(0.76, "rgba(0,0,0,1)");
+  hz.addColorStop(0.89, "rgba(0,0,0,.45)"); hz.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = hz; g.fillRect(0, 0, c.width, c.height);
   return c;
 }
@@ -2967,67 +2989,85 @@ function drawArrivalExtras() {
   if (!still.length) return;
   const d = destGeom();
   const clusterX = d.chairX + d.w * 0.148; // beside the chair, on the boards
-  /* Loose occluding heap, not two even rows: three back bags peek
-     between/behind five larger front bags, every bag a different
-     scale/rotation/squash, bases fully on the boards (front bases
-     inside the deck edge, never over the facade/greenery). Slots
-     are [dx, dy, scale, rot, squash] in draw order back -> front;
-     for fewer bags a front-first priority subset is taken so a
-     small pile still reads as a heap, then drawn back -> front. */
-  const HEAP = [
-    [-54, -30, 1.18, -0.26, 0.90], // back left, mostly occluded
-    [36, -33, 1.24, 0.20, 0.92],   // back right, mostly occluded
-    [-8, -38, 1.30, -0.08, 0.94],  // back centre peak
-    [-36, -14, 1.34, 0.16, 0.93],  // mid left
-    [24, -16, 1.28, -0.22, 0.90],  // mid right
-    [-60, 1, 1.42, 0.10, 0.95],    // front left
-    [52, 2, 1.36, -0.14, 0.92],    // front right
-    [-4, 3, 1.54, -0.04, 0.97],    // front centre, largest
-  ];
-  const HEAP_PRIORITY = [7, 5, 4, 6, 2, 3, 0, 1];
-  const chosen = still.length === 1
-    ? [[0, 0, 1.42, -0.05, 0.95]]
-    : HEAP_PRIORITY.slice(0, still.length).sort((a, b) => a - b)
-        .map(i => HEAP[i]);
-  const slots = chosen;
-  const baseY = d.deckY - 9 * SCALE; // front bases fully on the boards
-  /* Shared shadow pool on the boards, at the fallback tier's
-     legibility: one dark pool under the whole heap plus a tighter
-     core under the front bases, readable at 390px. */
-  ctx.fillStyle = "rgba(6,5,20,.52)";
-  ctx.beginPath();
-  ctx.ellipse(clusterX - 6 * SCALE, baseY + 5 * SCALE,
-              (still.length === 1 ? 34 : 84) * SCALE, 13 * SCALE, 0, 0, 6.29);
-  ctx.fill();
-  ctx.fillStyle = "rgba(4,3,16,.55)";
-  ctx.beginPath();
-  ctx.ellipse(clusterX - 6 * SCALE, baseY + 6 * SCALE,
-              (still.length === 1 ? 24 : 64) * SCALE, 9 * SCALE, 0, 0, 6.29);
-  ctx.fill();
-  still.forEach((wt, i) => {
-    const [dx, dy, sc, rot, squash] = slots[i];
-    const bw = 29 * SCALE * sc;
-    const bx = clusterX + dx * SCALE, by = baseY + dy * SCALE;
-    // per-bag contact shadow: wide pool + tight dark core under the
-    // base, front bags darkest where they meet the boards
-    const front = dy > -18;
-    ctx.fillStyle = front ? "rgba(5,4,18,.50)" : "rgba(5,4,18,.34)";
-    ctx.beginPath(); ctx.ellipse(bx + 2, by + 3, bw * 0.70, bw * 0.21, rot * 0.4, 0, 6.29); ctx.fill();
-    ctx.fillStyle = front ? "rgba(3,2,14,.62)" : "rgba(3,2,14,.42)";
-    ctx.beginPath(); ctx.ellipse(bx + 1, by + 3.5, bw * 0.50, bw * 0.14, rot * 0.4, 0, 6.29); ctx.fill();
+  const baseY = d.deckY - 7 * SCALE; // bag bases fully on the boards
+  const n = still.length;
+  /* Feathered warm contact shadow only: a radial gradient pool in
+     dark warm brown, clipped to the deck boards so it can never
+     spill past the deck edge onto facade/greenery, and no wider
+     than the bags it grounds. Round 22's hard black ellipse read
+     as a saucer/tray under the pile; this edge is unfindable. */
+  function contactShadow(cx, cy, rx, ry, strength) {
     ctx.save();
-    ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(i % 2 ? -1 : 1, squash);
-    if (sandbagImgReady) {
-      const seedW = (wt.label.charCodeAt(0) * 7 + wt.label.length * 13) % 11;
-      ctx.globalAlpha = 0.99;
-      ctx.drawImage(deckBagVariant(seedW), -bw / 2, -bw * 1.354, bw, bw * 1.354);
-      ctx.globalAlpha = 1;
-    } else {
-      ctx.translate(0, -12 * SCALE * sc);
-      drawWeightShape(0, 0, "", 1, 0, 0, 0, bw / (36 * SCALE));
-    }
+    ctx.beginPath(); ctx.rect(0, 0, W, d.deckY + 5 * SCALE); ctx.clip();
+    ctx.translate(cx, cy); ctx.scale(1, ry / rx);
+    const g = ctx.createRadialGradient(0, 0, rx * 0.10, 0, 0, rx);
+    g.addColorStop(0, `rgba(24,13,5,${strength})`);
+    g.addColorStop(0.55, `rgba(24,13,5,${strength * 0.52})`);
+    g.addColorStop(1, "rgba(24,13,5,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.29); ctx.fill();
     ctx.restore();
-  });
+  }
+  if (n === 1 && deckBagImgReady) {
+    // one worry, slumped on its side, grounded beside the chair
+    const bw = 68 * SCALE, bh = bw * 233 / 440;
+    contactShadow(clusterX, baseY + 2 * SCALE, bw * 0.52, 9 * SCALE, 0.58);
+    ctx.drawImage(deckBagImg, clusterX - bw / 2, baseY - bh + 2 * SCALE, bw, bh);
+  } else if (n >= 4 && heapImgReady) {
+    // painted heap, scaled by how much is still carried (8 = passive)
+    const hw = (88 + n * 9) * SCALE, hh = hw * 377 / 680;
+    const cx = clusterX - 6 * SCALE;
+    contactShadow(cx, baseY + 2 * SCALE, hw * 0.54, 11 * SCALE, 0.60);
+    contactShadow(cx, baseY + 2 * SCALE, hw * 0.37, 7 * SCALE, 0.50);
+    ctx.drawImage(heapImg, cx - hw / 2, baseY - hh + 3 * SCALE, hw, hh);
+  } else if (n <= 3 && deckBagImgReady) {
+    // two/three painted bags slumped over each other, back -> front:
+    // [dx, dy, scale, flip, rot]
+    const SLUMP = n === 2
+      ? [[-20, -12, 0.88, -1, -0.06], [14, 0, 1, 1, 0.03]]
+      : [[-30, -16, 0.84, 1, -0.05], [30, -13, 0.88, -1, 0.06],
+         [0, 0, 1.04, 1, -0.02]];
+    for (const [dx, dy, sc, flip, rot] of SLUMP) {
+      const bw = 62 * SCALE * sc, bh = bw * 233 / 440;
+      const bx = clusterX + dx * SCALE, by = baseY + dy * SCALE;
+      contactShadow(bx, by + 2 * SCALE, bw * 0.52, 8 * SCALE, 0.55);
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(flip, 1);
+      ctx.drawImage(deckBagImg, -bw / 2, -bh + 2 * SCALE, bw, bh);
+      ctx.restore();
+    }
+  } else {
+    /* Asset fallback: loose occluding heap of flight-sprite bags
+       (3 back peeking behind 5 larger front, varied scale/rotation/
+       squash/flip), grounded with the same feathered shadow. */
+    const HEAP = [
+      [-54, -30, 1.18, -0.26, 0.90], [36, -33, 1.24, 0.20, 0.92],
+      [-8, -38, 1.30, -0.08, 0.94], [-36, -14, 1.34, 0.16, 0.93],
+      [24, -16, 1.28, -0.22, 0.90], [-60, 1, 1.42, 0.10, 0.95],
+      [52, 2, 1.36, -0.14, 0.92], [-4, 3, 1.54, -0.04, 0.97],
+    ];
+    const HEAP_PRIORITY = [7, 5, 4, 6, 2, 3, 0, 1];
+    const slots = n === 1
+      ? [[0, 0, 1.42, -0.05, 0.95]]
+      : HEAP_PRIORITY.slice(0, n).sort((a, b) => a - b).map(i => HEAP[i]);
+    still.forEach((wt, i) => {
+      const [dx, dy, sc, rot, squash] = slots[i];
+      const bw = 29 * SCALE * sc;
+      const bx = clusterX + dx * SCALE, by = baseY + dy * SCALE;
+      contactShadow(bx, by + 3, bw * 0.54, bw * 0.17, dy > -18 ? 0.55 : 0.40);
+      ctx.save();
+      ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(i % 2 ? -1 : 1, squash);
+      if (sandbagImgReady) {
+        const seedW = (wt.label.charCodeAt(0) * 7 + wt.label.length * 13) % 11;
+        ctx.globalAlpha = 0.99;
+        ctx.drawImage(deckBagVariant(seedW), -bw / 2, -bw * 1.354, bw, bw * 1.354);
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.translate(0, -12 * SCALE * sc);
+        drawWeightShape(0, 0, "", 1, 0, 0, 0, bw / (36 * SCALE));
+      }
+      ctx.restore();
+    });
+  }
   ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.018;
   ctx.drawImage(glowSprite(42), clusterX - 96 * SCALE, baseY - 72 * SCALE, 190 * SCALE, 88 * SCALE);
   ctx.restore();
@@ -3330,7 +3370,7 @@ function drawWeightShape(x, y, label, alpha, rot, labelDrop, labelDx, bagScale) 
     ctx.fillStyle = "rgba(214,224,248,.14)";
     ctx.beginPath(); ctx.ellipse(-9 * s, -4 * s, 6 * s, 9 * s, -0.5, 0, 6.29); ctx.fill();
   }
-  ctx.font = `800 ${Math.max(11, 11 * SCALE)}px ui-rounded, system-ui, sans-serif`;
+  ctx.font = `800 ${Math.max(11, (W >= 700 ? 13 : 11) * SCALE)}px ui-rounded, system-ui, sans-serif`;
   const tw = ctx.measureText(label).width + 10;
   ctx.fillStyle = "rgba(20,26,56,.88)";
   if (label) {
@@ -3348,7 +3388,7 @@ function drawWeights() {
   for (const w of S.weights) if (!w.gone) weightPos(w);
   // pill solver first, so leader lines use this frame's pill position:
   // pills avoid other pills AND every bag/balloon/obstacle body
-  ctx.font = `800 ${Math.max(11, 11 * SCALE)}px ui-rounded, system-ui, sans-serif`;
+  ctx.font = `800 ${Math.max(11, (W >= 700 ? 13 : 11) * SCALE)}px ui-rounded, system-ui, sans-serif`;
   const placed = []; // [x,y,w,h,hard] hard = pill must never touch
   for (const f of S.falling) placed.push([f.x - 24, f.y - 24, 48, 62, 0]);
   for (const g of S.golden) placed.push([g.x - 22, g.y - 22, 44, 76, 0]);
@@ -3445,7 +3485,8 @@ function drawWeights() {
   for (const w of S.weights) {
     if (w.gone) continue;
     if (S.phase === "playing" && !S.hintDone && w === first) {
-      const pulse = 30 * s + Math.sin(S.t * 4) * 5;
+      const pulse = Math.max(16, Math.min(30 * s + Math.sin(S.t * 4) * 5,
+                             w.x - 4, W - w.x - 4)); // ring fits frame, radius never negative
       ctx.strokeStyle = "rgba(255,217,138,.95)"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(w.x, w.y, pulse, 0, 6.29); ctx.stroke();
       ctx.font = `800 ${Math.max(14, 15 * SCALE)}px ui-rounded, system-ui, sans-serif`;

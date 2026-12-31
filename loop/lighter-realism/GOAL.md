@@ -170,3 +170,12 @@ Fresh reviewer overall 8.9 no P0 2P1 ITERATE (story8.9 visual9.0 interactions8.6
 - P2: cloud core one value step down.
 - Play: active 47.5 released8/8, clumsy 45.5 stall5.3, passive 71.5 (<85) stall6.7, gap<=7, console [], share real clicks copied. Evidence round-22/evidence/ (40 PNG distinct + crops + label-check).
 - Score pending fresh reviewer. Known remaining: front bags still smooth at crop size, gold orbs/rectangle edge/fallback heads P2 untouched, iPhone feel/fps/share-sheet unverified.
+
+## Round 22 outcome (build l20261231-14)
+Fresh reviewer overall 8.9 no P0 1P1 ITERATE (story8.9 visual8.9 interactions8.8, deck-bags8.0 labels8.9). Labels fixed verified hard (5 seeds zero overlaps). P1 deck bags: regular rows of flat pale domes on hard black ellipse tray spilling past deck edge; single khaki dome on black saucer 1.8x bag width. Lever: painted heap asset or per-bag feathered warm contact cores + irregular heap + texture/rim; saucer edge must be unfindable in crops.
+
+## Round 23 builder (build l20261231-15, painted heap asset)
+- Asset lever taken: NEW heap.webp (generated painted pile of eight slumped olive/khaki canvas bags, knots/seams/texture/warm string-light rim, magenta-keyed, night-graded, bottom feathered) scaled by still-carrying count >=4, pill still counts 8; NEW deckbag.webp (single bag slumped on side, knot flopped) for single worry + 2-3 slumps. Hard black ellipse deleted: feathered warm-brown radial contact shadow clipped to deck boards, never past edge, no wider than bags; procedural heap fallback same shadow.
+- P2: destination/wide feather curves smoothed; hint ring fits frame (+ radius floor fixing negative-radius crash in passive); desktop labels 13*SCALE, label-check zero overlaps start/hint/desktop.
+- Play: active 45.5 released8/8, clumsy 44.5 stall5.4, passive 71.5 (<85) stall5.4, gap<=7, console [], share real clicks copied. Evidence round-23/evidence/ (40 PNG distinct + pile/single/end/start-label crops).
+- Score pending fresh reviewer. Known remaining: gold orbs/fallback heads P2 untouched, destination rectangle softened not proven gone, iPhone feel/fps/share-sheet unverified.
