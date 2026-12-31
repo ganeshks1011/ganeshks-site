@@ -487,18 +487,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 #firstRing{position:absolute;z-index:6;pointer-events:none;border:3px solid #e9b842;border-radius:50%;box-shadow:0 0 0 2px #35241f88,inset 0 0 0 2px #fff8e666;transform:translate(-50%,-50%);opacity:0;transition:opacity .12s}
 #firstRing.show{opacity:1;animation:firstRingPulse 1.2s ease-in-out infinite}
 @keyframes firstRingPulse{0%,100%{scale:1}50%{scale:1.08}}
-#firstHint{position:absolute;z-index:7;pointer-events:none;display:flex;align-items:center;max-width:280px;padding:0 2px 0 10px;font-size:14px;line-height:20px;font-weight:800;color:#f6e5bd;background:#1f2f29e6;border:2px solid #e9b842;border-radius:14px;box-shadow:0 4px 14px #0006;opacity:0;transition:opacity .12s}
+#firstHint{position:absolute;z-index:7;pointer-events:none;display:flex;align-items:center;max-width:280px;padding:2px 2px 2px 16px;font-size:14px;line-height:20px;font-weight:800;color:#f6e5bd;background:#1f2f29e6;border:2px solid #e9b842;border-radius:14px;box-shadow:0 4px 14px #0006;opacity:0;transition:opacity .12s}
 #firstHint.show{opacity:1}
-/* Skip lives inside the pill's right end: 44px hit area, a 28px
-   chip marks the button boundary, CSS-drawn x so pill text stays
-   the guide copy alone. Left inset (10 pad + 2 border) matches
-   the chip's right inset (2 + 2 + (44-28)/2) at 12px. */
-#guideSkip{position:relative;flex:0 0 44px;width:44px;height:44px;margin-left:2px;padding:0;border:0;border-radius:50%;background:transparent;color:#f6e5bd;pointer-events:auto;cursor:pointer}
-#guideSkip .guideSkipChip{position:absolute;left:50%;top:50%;width:28px;height:28px;border:1px solid #f6e5bd59;border-radius:50%;background:#f6e5bd29;transform:translate(-50%,-50%)}
-#guideSkip::before,#guideSkip::after{content:'';position:absolute;z-index:1;left:50%;top:50%;width:14px;height:3px;border-radius:2px;background:currentColor}
+/* Skip lives inside the pill's right end: 44px hit area, a 36px
+   cream chip marks the button boundary (cream, not gold, so it
+   does not merge with the pill border or the crop ring), CSS-
+   drawn x so pill text stays the guide copy alone. Insets:
+   text 18px from the left (16 pad + 2 border, no enclosing
+   shape), chip 8px from right/top/bottom (2 + 2 + (44-36)/2),
+   12px text-to-chip gap (8 margin + (44-36)/2). Pill is 52px
+   tall: 44 hit + 2x2 pad + 2x2 border. */
+#guideSkip{position:relative;flex:0 0 44px;width:44px;height:44px;margin-left:8px;padding:0;border:0;border-radius:50%;background:transparent;color:#f6e5bd;pointer-events:auto;cursor:pointer}
+#guideSkip .guideSkipChip{position:absolute;left:50%;top:50%;width:36px;height:36px;border:2px solid #f6e5bdd9;border-radius:50%;background:#f6e5bd38;transform:translate(-50%,-50%)}
+#guideSkip::before,#guideSkip::after{content:'';position:absolute;z-index:1;left:50%;top:50%;width:16px;height:3px;border-radius:2px;background:currentColor}
 #guideSkip::before{transform:translate(-50%,-50%) rotate(45deg)}
 #guideSkip::after{transform:translate(-50%,-50%) rotate(-45deg)}
-#guideSkip:active .guideSkipChip{background:#f6e5bd4d}
+#guideSkip:active .guideSkipChip{background:#f6e5bd59}
 body.sheet-open #guideSkip,body.picker-open #guideSkip{pointer-events:none}
 #guideSkip[hidden]{display:none}
 /* One cue at a time: the generic hint line and market deal stay

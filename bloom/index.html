@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="bloom-build" content="b20261231-3"><link rel="manifest" href="manifest.webmanifest?v=b20261231-3"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bloom-build" content="b20261231-4"><link rel="manifest" href="manifest.webmanifest?v=b20261231-4"><meta name="theme-color" content="#7ba23f"><meta name="application-name" content="Bloom"><meta name="apple-mobile-web-app-title" content="Bloom"><link rel="apple-touch-icon" sizes="180x180" href="icon-v2-180.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bloom: a small garden</title>
 <meta name="description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki. No account. Miss a day and nothing is lost.">
 <link rel="canonical" href="https://ganeshks.com/bloom/">
@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="Bloom: a small garden">
 <meta name="twitter:description" content="Plant strawberries and squash, grow and sell them ripe, buy another plot, unlock new plants. A coati may turn up for the kaki.">
 <meta name="twitter:image" content="https://ganeshks.com/bloom/og-image.jpg">
-<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261231-3">
+<link rel="icon" id="faviconSvg" type="image/svg+xml" href="favicon.svg?v=b20261231-4">
 <script>
 // Smart load: read the save before anything else; only the plant sprite
 // tiers this garden actually shows (visible crops + current seed) are critical.
@@ -70,7 +70,7 @@ function sanitizeEvent(name,params){
    clean[k]=Math.max(0,Math.min(1e9,v))}
   else if(BOOLEAN_PARAMS[k]&&typeof v==='boolean')clean[k]=v;
   else if(STRING_PARAMS[k]&&typeof v==='string'&&/^[a-z0-9][a-z0-9 _-]{0,39}$/i.test(v)&&!/[#?]|https?:|#(?:b|backup|visit|v|gift|pollen)=/i.test(v))clean[k]=v});
- clean.build='b20261231-3';clean.app='Bloom';
+ clean.build='b20261231-4';clean.app='Bloom';
  return{name:name,params:clean}}
 function flush(){if(!gtagReady||optedOut||!navigator.onLine)return;
  var pending=queue.splice(0,queue.length);persist();
@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded',function(){
  b.onclick=function(){window.__bloomAnalytics.setOptOut(!optedOut)}});
 })();
 </script>
-  <script type="module" crossorigin src="./bundle/main-DJnrBteH.js"></script>
+  <script type="module" crossorigin src="./bundle/main-BEi_Yvyi.js"></script>
   <link rel="modulepreload" crossorigin href="./bundle/CanvasPool-CCo9I9rH.js">
   <link rel="modulepreload" crossorigin href="./bundle/CanvasSource-CmYDzgfh.js">
   <link rel="modulepreload" crossorigin href="./bundle/DefaultBatcher-CawEvIRW.js">
@@ -144,8 +144,8 @@ document.addEventListener('DOMContentLoaded',function(){
   <link rel="modulepreload" crossorigin href="./bundle/init-CaTqF87t.js">
   <link rel="modulepreload" crossorigin href="./bundle/localUniformBit-BOGrcT1E.js">
   <link rel="modulepreload" crossorigin href="./bundle/init-DUg1y5LW.js">
-  <link rel="modulepreload" crossorigin href="./bundle/codec-Bq1q3c0D.js">
-  <link rel="stylesheet" crossorigin href="./bundle/codec-ok7Y7vjw.css">
+  <link rel="modulepreload" crossorigin href="./bundle/codec-C4vrEWvr.js">
+  <link rel="stylesheet" crossorigin href="./bundle/codec-CBGHGqLs.css">
 </head><body>
 <div id="wrap">
 <canvas id="c" tabindex="0" role="application" aria-label="Garden. Arrow keys look around, plus and minus zoom, 1 plant, 2 water, 3 harvest, H back to garden."></canvas>
@@ -237,7 +237,7 @@ set(.08,'Soil…');})();
 <p style="grid-column:1/-1;font-size:13px;color:#5d4a33;margin:2px 0 0">Google Analytics counts visits and garden actions. No name or garden contents.</p>
 </div>
 <p id="menuNote" style="font-size:13px;margin-top:10px"></p>
-<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261231-3</p></div>
+<button class="ghostbtn" id="resetBtn" style="margin-top:10px;color:#964732">Start over</button><p id="buildTag" style="font-size:11px;opacity:.55;margin:8px 0 0;text-align:center">Bloom · a small garden · build b20261231-4</p></div>
 <div class="sheet" id="howToSheet" aria-labelledby="howToTitle"><div class="sheetHead"><h3 id="howToTitle">Help</h3><button class="xbtn" data-close aria-label="Close">×</button></div>
 <section class="helpHero" aria-label="The goal">
  <div class="helpHeroArt" aria-hidden="true"><span class="helpSprite helpBob" data-icon="gardener-celebrate" data-icon-size="42"></span><span class="helpSprite helpHeroCrop" data-icon="ichigo" data-icon-size="34"></span><span class="helpSprite helpHeroTree" data-icon="sakura_tree" data-icon-size="50"></span></div>

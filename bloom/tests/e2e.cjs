@@ -111,6 +111,7 @@ function check(module, name, pass, detail = "") {
       chipInsidePill: !!chip && chip.left >= pill.left &&
         chip.right <= pill.right && chip.top >= pill.top &&
         chip.bottom <= pill.bottom,
+      pillH: pill.height,
       leftInset: text.left - pill.left,
       rightInset: chip ? pill.right - chip.right : -1,
       textChipGap: chip ? chip.left - text.right : -1,
@@ -119,12 +120,14 @@ function check(module, name, pass, detail = "") {
   check("ui", "guide skip visible on fresh garden",
     guideUi.skipVisible && guideUi.guideDone === 0,
     JSON.stringify(guideUi));
-  check("ui", "guide skip x on chip inside pill, 44px hit, balanced insets",
+  check("ui", "guide skip x on 36px chip in pill, 44px hit, insets",
     guideUi.skipInsidePill && guideUi.skipW >= 44 && guideUi.skipH >= 44 &&
-    guideUi.chipInsidePill && guideUi.chipW >= 26 && guideUi.chipW <= 30 &&
-    guideUi.chipH >= 26 && guideUi.chipH <= 30 &&
-    Math.abs(guideUi.leftInset - guideUi.rightInset) <= 2 &&
-    guideUi.textChipGap >= 0 && guideUi.textChipGap <= 14,
+    guideUi.chipInsidePill && guideUi.chipW >= 34 && guideUi.chipW <= 38 &&
+    guideUi.chipH >= 34 && guideUi.chipH <= 38 &&
+    guideUi.pillH >= 50 && guideUi.pillH <= 54 &&
+    guideUi.leftInset >= 16 && guideUi.leftInset <= 20 &&
+    guideUi.rightInset >= 6 && guideUi.rightInset <= 10 &&
+    guideUi.textChipGap >= 10 && guideUi.textChipGap <= 14,
     JSON.stringify(guideUi));
   check("game", "harmony preview is bonus-only and exact",
     guideUi.harmonyPct > 0 && guideUi.harmonyFactor < 1 &&

@@ -18,13 +18,14 @@ const HINT_MAX_WIDTH_PX = 280;
 const SCREEN_GUTTER_PX = 12;
 const HUD_CLEARANCE_PX = 76;
 const DOCK_CLEARANCE_PX = 96;
+const RING_CLEARANCE_PX = 16;
 
 let dismissed = false;
 let shown = false;
 let playableSince = 0;
 let frame: ReturnType<typeof setTimeout> | 0 = 0;
 let placedAt = "";
-let hintSize = { width: 220, height: 40 };
+let hintSize = { width: 220, height: 52 };
 
 function currentStep(ctx: BloomContext): GuideStep {
   const goal = ctx.S?.goal;
@@ -125,16 +126,17 @@ function place(ctx: BloomContext, cell: Cell, step: GuideStep): void {
   if (text && text.textContent !== copy) {
     text.textContent = copy;
     hintSize = { width: hint.offsetWidth || 220,
-      height: hint.offsetHeight || 48 };
+      height: hint.offsetHeight || 52 };
   }
   const hintWidth = Math.min(HINT_MAX_WIDTH_PX, hintSize.width);
   const left = Math.max(SCREEN_GUTTER_PX,
     Math.min(ctx.VW - hintWidth - SCREEN_GUTTER_PX, sx - hintWidth / 2));
   hint.style.left = `${left}px`;
-  const above = sy - ringSize / 2 - hintSize.height - 10;
+  const above = sy - ringSize / 2 - hintSize.height -
+    RING_CLEARANCE_PX;
   const hintTop = above >= HUD_CLEARANCE_PX
     ? above
-    : sy + ringSize / 2 + 10;
+    : sy + ringSize / 2 + RING_CLEARANCE_PX;
   hint.style.top = `${hintTop}px`;
   if (!shown) {
     shown = true;
