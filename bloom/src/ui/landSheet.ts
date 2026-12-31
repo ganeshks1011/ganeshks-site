@@ -50,6 +50,27 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
  const cv=document.createElement('canvas');
  cv.width=mapW*2;cv.height=mapH*2;cv.setAttribute('aria-hidden','true');
  map.appendChild(cv);
+ // Label pill placement is fixed per open: compute once, share it
+ // between canvas drawing and the tappable choice buttons.
+ const LABEL_H=20;
+ type LandLabel={text: string;x: number;y: number;w: number};
+ const labels: LandLabel[]=[];
+ {const g=cv.getContext('2d') as CanvasRenderingContext2D;
+  g.font='900 11px system-ui';
+  opts.forEach((cell,oi)=>{const xy=pos(cell);
+   const baseLabel=ctx.landChoiceLabel(cell);
+   const dupN=opts.filter((o)=>ctx.landChoiceLabel(o)===baseLabel).length;
+   const dupI=opts.slice(0,oi).filter((o)=>ctx.landChoiceLabel(o)===baseLabel).length;
+   const text=ctx.landArrow(cell)+' '+baseLabel+(dupN>1?' '+(dupI+1):'');
+   const w=g.measureText(text).width+14;
+   const x=Math.max(w/2+2,Math.min(mapW-w/2-2,
+     xy[0]+(xy[0]<mapW/2?-18:18)));
+   let y=Math.max(12,xy[1]-dh/2-10-(oi%2)*17);
+   // Adjacent choices can share a stagger row; lift a label until
+   // its pill clears every pill already placed (reviewer P1).
+   while(labels.some((l)=>
+     Math.abs(l.x-x)<(l.w+w)/2+4&&Math.abs(l.y-y)<22)&&y>12)y-=22;
+   labels.push({text,x,y,w})})}
  const drawPreview=()=>{
   const g=cv.getContext('2d') as CanvasRenderingContext2D;g.setTransform(2,0,0,2,0,0);
   const grad=g.createLinearGradient(0,0,0,mapH);
@@ -100,32 +121,28 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
     else drawFrame('sakura_sprout',xy[0],xy[1]+dh*.36,dw*.34,.95)}
    else if(ct==='pond')drawFrame('lotus',xy[0],xy[1]+dh*.4,dw*.44,.95);
    else if(ct==='soil')drawFrame('sakura_sprout',xy[0],xy[1]+dh*.34,dw*.3,.9)});
-  // frontier choices: glowing diamonds, selected one strongest
-  const placedLabels: Array<[number, number, number, number]> = [];
-  opts.forEach((cell,oi)=>{const sel=cell===ctx.selectedLandChoice,xy=pos(cell);
+  // frontier choices: glowing diamonds, selected one strongest;
+  // labels in a second pass so no tile/sprite paints over a pill
+  opts.forEach((cell)=>{const sel=cell===ctx.selectedLandChoice,xy=pos(cell);
    g.save();g.shadowColor='#e9b842';g.shadowBlur=sel?18:8;
    diamond(cell,sel?'rgba(233,184,66,.85)':'rgba(246,229,189,.45)',
     sel?'#fff8e6':'#e9b842',sel?3.5:2.5);g.restore();
    if(lt==='pond')drawFrame('lotus',xy[0],xy[1]+dh*.4,dw*.46,sel?1:.75);
    else if(lt==='paddy')drawFrame('rice',xy[0],xy[1]+dh*.42,dw*.46,sel?1:.75);
-   else drawFrame('sakura_sprout',xy[0],xy[1]+dh*.36,dw*.36,sel?1:.75);
-   const baseLabel=ctx.landChoiceLabel(cell);
-   const dupN=opts.filter((o)=>ctx.landChoiceLabel(o)===baseLabel).length;
-   const dupI=opts.slice(0,oi).filter((o)=>ctx.landChoiceLabel(o)===baseLabel).length;
-   const label=ctx.landArrow(cell)+' '+baseLabel+(dupN>1?' '+(dupI+1):'');
-   g.font='900 11px system-ui';const tw=g.measureText(label).width+14;
-   const lx=Math.max(tw/2+2,Math.min(mapW-tw/2-2,
-     xy[0]+(xy[0]<mapW/2?-18:18)));
-   let ly=Math.max(12,xy[1]-dh/2-10-(oi%2)*17);
-   // Adjacent choices can share a stagger row; lift a label until
-   // its pill clears every pill already placed (reviewer P1).
-   while(placedLabels.some(([px,py,pw])=>
-     Math.abs(px-lx)<(pw+tw)/2+4&&Math.abs(py-ly)<22)&&ly>12)ly-=22;
-   placedLabels.push([lx,ly,tw,20]);
+   else drawFrame('sakura_sprout',xy[0],xy[1]+dh*.36,dw*.36,sel?1:.75)});
+  opts.forEach((cell,oi)=>{const sel=cell===ctx.selectedLandChoice,xy=pos(cell);
+   const label=labels[oi],tw=label.w,lx=label.x,ly=label.y;
+   // Leader line + tile-centre dot tie the pill to its tile even
+   // when collision lift moved it away (reviewer P1).
+   g.strokeStyle=sel?'#c73e1d':'rgba(53,36,31,.82)';g.lineWidth=2;
+   g.beginPath();g.moveTo(lx,ly+LABEL_H/2);g.lineTo(xy[0],xy[1]);g.stroke();
+   g.fillStyle='#fff8e6';g.beginPath();
+   g.arc(xy[0],xy[1],3.5,0,Math.PI*2);g.fill();g.stroke();
+   g.font='900 11px system-ui';
    g.fillStyle=sel?'#c73e1d':'rgba(53,36,31,.82)';
-   g.beginPath();g.roundRect(lx-tw/2,ly-10,tw,20,10);g.fill();
+   g.beginPath();g.roundRect(lx-tw/2,ly-LABEL_H/2,tw,LABEL_H,10);g.fill();
    g.fillStyle='#f6e5bd';g.textAlign='center';g.textBaseline='middle';
-   g.fillText(label,lx,ly+1)});
+   g.fillText(label.text,lx,ly+1)});
  };
  const renderChoice=()=>{
   drawPreview();
@@ -147,7 +164,8 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
   priceEl.className='price'+(ctx.S.coins<p?' poor':'');
   priceEl.innerHTML=iconHTML('coin',34,true)+' '+p.toLocaleString();
   (document.getElementById('landDelta') as HTMLElement).innerHTML=ctx.S.coins<p
-   ?iconHTML('basket',18,true)+' Sell ripe first'
+   ?iconHTML('coin',16,true)+' '+ctx.S.coins.toLocaleString()+
+    ' \u00b7 need <b>'+(p-ctx.S.coins).toLocaleString()+'</b> more'
    :iconHTML('coin',16,true)+' '+ctx.S.coins.toLocaleString()+' \u2192 <b>'+(ctx.S.coins-p).toLocaleString()+'</b>';
   const buy=(document.getElementById('buyBtn') as HTMLButtonElement);
   buy.innerHTML=iconHTML(lt==='pond'?'pond':lt==='paddy'?'paddy':lt==='irrigation'?'droplet':'soil_a',26,true)+
@@ -155,11 +173,36 @@ ctx.openLand = function openLand(){const lt=ctx.nextLandType(),p=ctx.price(),nm=
   buy.disabled=ctx.S.coins<p;
   buy.setAttribute('aria-label','Buy '+ctx.landChoiceLabel(ctx.selectedLandChoice as CellCoord).toLowerCase()+
    ' plot for '+p+' coins, '+(ctx.S.coins<p?('need '+(p-ctx.S.coins)+' more'):((ctx.S.coins-p)+' left')))};
- opts.forEach((cell)=>{const b=document.createElement('button');
-  b.className='landCell cand';const xy=pos(cell);
-  b.style.cssText='left:'+xy[0]+'px;top:'+xy[1]+'px;width:'+Math.max(44,dw)+'px;height:'+Math.max(44,dh+18)+'px';
+ // Union button rects can overlap a neighbour's pill, so a pointer
+ // tap resolves to the pill (then tile) actually under the point.
+ const choiceAt=(ev: MouseEvent,fallback: CellCoord): CellCoord=>{
+  if(!ev.detail)return fallback; // keyboard activation: own choice
+  const r=map.getBoundingClientRect();
+  const mx=ev.clientX-r.left-map.clientLeft;
+  const my=ev.clientY-r.top-map.clientTop;
+  const pill=opts.findIndex((_c,i)=>
+   Math.abs(mx-labels[i].x)<=labels[i].w/2&&
+   Math.abs(my-labels[i].y)<=LABEL_H/2);
+  if(pill>=0)return opts[pill];
+  const tile=opts.findIndex((c)=>{const xy=pos(c);
+   return Math.abs(mx-xy[0])<=Math.max(44,dw)/2&&
+    Math.abs(my-xy[1])<=Math.max(44,dh+18)/2});
+  return tile>=0?opts[tile]:fallback};
+ opts.forEach((cell,oi)=>{const b=document.createElement('button');
+  b.className='landCell cand';const xy=pos(cell),label=labels[oi];
+  // Tap target covers the tile and its label pill (reviewer P1).
+  const tileW=Math.max(44,dw),tileH=Math.max(44,dh+18);
+  const left=Math.min(xy[0]-tileW/2,label.x-label.w/2);
+  const right=Math.max(xy[0]+tileW/2,label.x+label.w/2);
+  const top=Math.min(xy[1]-tileH/2,label.y-LABEL_H/2);
+  const bottom=Math.max(xy[1]+tileH/2,label.y+LABEL_H/2);
+  b.style.cssText='left:'+((left+right)/2)+'px;top:'+((top+bottom)/2)+
+   'px;width:'+Math.max(44,right-left)+'px;height:'+
+   Math.max(44,bottom-top)+'px';
+  b.dataset.pillX=String(label.x);b.dataset.pillY=String(label.y);
   b.setAttribute('aria-label',ctx.landChoiceLabel(cell)+' plot, '+ctx.landAdjacency(cell));
-  b.onclick=()=>{ctx.selectedLandChoice=cell;renderChoice();ctx.pluck(587)};map.appendChild(b)});
+  b.onclick=(ev)=>{ctx.selectedLandChoice=choiceAt(ev,cell);
+   renderChoice();ctx.pluck(587)};map.appendChild(b)});
  // redraw once atlas images arrive (cached after first open)
  [0,1,2,3,4].forEach((i)=>{const im=ctx.landAtlasImg(i);
   if(im&&!im.complete)ctx.listen(im, 'load',drawPreview,{once:true})});

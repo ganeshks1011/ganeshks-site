@@ -1084,6 +1084,81 @@ function check(module, name, pass, detail = "") {
     sheetDrag.howToCloses && sheetDrag.plantCloses,
     JSON.stringify(sheetDrag));
 
+  // Land sheet P1s: can't-afford delta shows balance + shortfall,
+  // tapping a choice label pill selects that choice, candidate
+  // targets >=44px, affordable delta shows balance -> after.
+  const landPoor = await page.evaluate(async () => {
+    const B = window.__bloom, S = B.state, out = { coins0: S.coins };
+    B.closeSheets();
+    await new Promise(r => setTimeout(r, 300));
+    S.coins = 7;
+    B.openLand();
+    // Wait for the sheet slide-up to settle inside the viewport
+    // before recording pill tap points (450ms is not enough
+    // under load; taps below the fold select nothing).
+    for (let i = 0; i < 80; i++) {
+      const mr = document.getElementById("landMap")
+        .getBoundingClientRect();
+      if (mr.top >= 0 && mr.bottom <= window.innerHeight) break;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    out.price = Number(document.getElementById("landPrice")
+      .textContent.replace(/[^0-9]/g, ""));
+    out.delta = document.getElementById("landDelta")
+      .textContent.trim().replace(/\s+/g, " ");
+    out.buyDisabled = document.getElementById("buyBtn").disabled;
+    const map = document.getElementById("landMap");
+    const mr = map.getBoundingClientRect();
+    out.pills = [...map.querySelectorAll(".landCell.cand")].map(b => {
+      const r = b.getBoundingClientRect();
+      return { x: mr.left + map.clientLeft + Number(b.dataset.pillX),
+        y: mr.top + map.clientTop + Number(b.dataset.pillY),
+        w: r.width, h: r.height };
+    });
+    return out;
+  });
+  check("ui", "land poor delta shows balance and shortfall",
+    landPoor.price > 7 && /(^|\s)7\s/.test(landPoor.delta) &&
+    landPoor.delta.includes(
+      "need " + (landPoor.price - 7).toLocaleString() + " more") &&
+    landPoor.buyDisabled, JSON.stringify(landPoor));
+  const pillSelects = [];
+  for (let i = 0; i < landPoor.pills.length; i++) {
+    await page.touchscreen.tap(landPoor.pills[i].x, landPoor.pills[i].y);
+    await page.waitForTimeout(200);
+    pillSelects.push(await page.evaluate(() =>
+      [...document.querySelectorAll("#landMap .landCell.cand")]
+        .findIndex(b => b.classList.contains("sel"))));
+  }
+  check("ui", "tapping each land label pill selects that choice",
+    landPoor.pills.length >= 2 &&
+    pillSelects.every((sel, i) => sel === i),
+    JSON.stringify({ pills: landPoor.pills, pillSelects }));
+  check("ui", "land candidate targets at least 44px",
+    landPoor.pills.length >= 2 &&
+    landPoor.pills.every(p => p.w >= 44 && p.h >= 44),
+    JSON.stringify(landPoor.pills));
+  const landRich = await page.evaluate(async (coins0) => {
+    const B = window.__bloom, S = B.state;
+    const price = Number(document.getElementById("landPrice")
+      .textContent.replace(/[^0-9]/g, ""));
+    S.coins = price + 500;
+    B.openLand();
+    await new Promise(r => setTimeout(r, 450));
+    const out = { price,
+      delta: document.getElementById("landDelta")
+        .textContent.trim().replace(/\s+/g, " "),
+      buyDisabled: document.getElementById("buyBtn").disabled };
+    B.closeSheets();
+    S.coins = coins0;
+    await new Promise(r => setTimeout(r, 300));
+    return out;
+  }, landPoor.coins0);
+  check("ui", "land affordable delta shows balance to after",
+    landRich.delta.includes((landRich.price + 500).toLocaleString()) &&
+    landRich.delta.includes("→") && landRich.delta.includes("500") &&
+    !landRich.buyDisabled, JSON.stringify(landRich));
+
   // P1: goals carry detail/reward/progress; level nouns + deltas
   const goalsLevel = await page.evaluate(async () => {
     window.__bloom.showTomorrow();
