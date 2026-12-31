@@ -1435,3 +1435,49 @@ describe("declared PWA and share image metadata", () => {
     ]).toEqual(["Bloom", "Bloom", "Bloom", "Bloom", "Bloom"]);
   });
 });
+
+describe("canvas keyboard contract", () => {
+  // The canvas aria-label is the only place keyboard players learn
+  // the shortcuts (PR-075). If a key is added, removed or remapped
+  // in gestures.ts without updating that label, screen-reader
+  // players are told a control scheme that no longer exists, and
+  // nothing else fails. Pin both sides exactly.
+  function handledKeysIn(source: string): string[] {
+    return [...source.matchAll(/e\.key===['"]([^'"]+)['"]/g)]
+      .map((match) => match[1]);
+  }
+  function canvasLabelIn(html: string): string {
+    const canvas = [...html.matchAll(/<canvas[^>]+>/g)]
+      .map((match) => match[0])
+      .find((tag) => tag.includes('id="c"'));
+    return /aria-label="([^"]*)"/.exec(canvas ?? "")?.[1] ?? "";
+  }
+  const gestures = readFileSync(
+    join(root, "src/input/gestures.ts"), "utf8");
+  const indexHtml = readFileSync(join(root, "src/index.html"), "utf8");
+
+  test("extractor names bogus keys and labels", () => {
+    expect(handledKeysIn("if(e.key==='q')x();else if(e.key===\"Z\")y();"))
+      .toEqual(["q", "Z"]);
+    expect(canvasLabelIn('<canvas id="c" aria-label="Garden."></canvas>'))
+      .toBe("Garden.");
+    expect(canvasLabelIn('<canvas id="other"></canvas>')).toBe("");
+  });
+  test("handled canvas keys are exact, in order", () => {
+    expect(handledKeysIn(gestures)).toEqual([
+      "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown",
+      "+", "=", "-", "_", "1", "2", "3", "h", "H",
+    ]);
+  });
+  test("number keys map to sow, water, harvest in that order", () => {
+    const modes = [...gestures.matchAll(
+      /e\.key==='([123])'\)ctx\.setBoyMode\('(\w+)'/g)]
+      .map((match) => `${match[1]}:${match[2]}`);
+    expect(modes).toEqual(["1:sow", "2:water", "3:harvest"]);
+  });
+  test("aria-label describes exactly the handled scheme", () => {
+    expect(canvasLabelIn(indexHtml)).toBe(
+      "Garden. Arrow keys look around, plus and minus zoom, "
+      + "1 plant, 2 water, 3 harvest, H back to garden.");
+  });
+});
