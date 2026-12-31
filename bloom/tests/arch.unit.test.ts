@@ -1338,3 +1338,100 @@ describe("literal IndexedDB object stores", () => {
     expect(uncovered).toEqual([]);
   });
 });
+
+describe("declared PWA and share image metadata", () => {
+  // Browsers and share scrapers trust the declared sizes: a
+  // manifest/link icon whose sizes= lies about the PNG, or an
+  // og:image width/height that disagrees with the JPEG, degrades
+  // install prompts and link previews silently. deploy-check
+  // only proves the files exist. theme_color/name are the same
+  // shape: manifest vs meta copies drifting apart shows two
+  // different app identities depending on the surface.
+  interface DeclaredIcon { src: string; sizes: string }
+  function linkIconsIn(html: string): DeclaredIcon[] {
+    return [...html.matchAll(/<link[^>]+>/g)]
+      .map((match) => match[0])
+      .filter((tag) => /rel="(?:apple-touch-)?icon"/.test(tag)
+        && /sizes="/.test(tag))
+      .map((tag) => ({
+        src: /href="([^"]+)"/.exec(tag)?.[1] ?? "",
+        sizes: /sizes="([^"]+)"/.exec(tag)?.[1] ?? "",
+      }));
+  }
+  function metaContentIn(html: string, key: string): string {
+    const tag = [...html.matchAll(/<meta[^>]+>/g)]
+      .map((match) => match[0])
+      .find((candidate) => candidate.includes(`"${key}"`));
+    return /content="([^"]*)"/.exec(tag ?? "")?.[1] ?? "";
+  }
+  function pngSize(bytes: Buffer): string {
+    return `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
+  }
+  function jpegSize(bytes: Buffer): string {
+    let offset = 2;
+    while (offset < bytes.length - 9) {
+      if (bytes[offset] !== 0xff) { offset += 1; continue; }
+      const marker = bytes[offset + 1];
+      const isSof = marker >= 0xc0 && marker <= 0xcf
+        && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+      if (isSof) {
+        return `${bytes.readUInt16BE(offset + 7)}x`
+          + `${bytes.readUInt16BE(offset + 5)}`;
+      }
+      offset += 2 + bytes.readUInt16BE(offset + 2);
+    }
+    return "unknown";
+  }
+  const indexHtml = readFileSync(join(root, "src/index.html"), "utf8");
+  const manifest = JSON.parse(readFileSync(
+    join(root, "manifest.webmanifest"), "utf8")) as {
+    name: string; short_name: string; theme_color: string;
+    icons: DeclaredIcon[];
+  };
+  const declared = [...manifest.icons, ...linkIconsIn(indexHtml)];
+
+  test("extractor names bogus declarations", () => {
+    const fixture = '<meta name="theme-color" content="#000000">'
+      + '<link rel="icon" sizes="999x999" href="nope.png">'
+      + '<link rel="stylesheet" href="x.css">';
+    expect(linkIconsIn(fixture))
+      .toEqual([{ src: "nope.png", sizes: "999x999" }]);
+    expect(metaContentIn(fixture, "theme-color")).toBe("#000000");
+    expect(metaContentIn(fixture, "og:image:width")).toBe("");
+  });
+  test("declared icon set is exact", () => {
+    expect(declared.map((icon) => `${icon.src} ${icon.sizes}`))
+      .toEqual([
+        "icon-v2-192.png 192x192",
+        "icon-v2-512.png 512x512",
+        "icon-v2-maskable-512.png 512x512",
+        "icon-v2-180.png 180x180",
+        "favicon-64.png 64x64",
+        "favicon-32.png 32x32",
+      ]);
+  });
+  test("every declared icon size matches its PNG", () => {
+    const mismatches = declared
+      .filter((icon) => pngSize(readFileSync(join(root, icon.src)))
+        !== icon.sizes)
+      .map((icon) => icon.src);
+    expect(mismatches).toEqual([]);
+  });
+  test("og:image dimensions match the JPEG", () => {
+    const declaredSize = `${metaContentIn(indexHtml, "og:image:width")}x`
+      + metaContentIn(indexHtml, "og:image:height");
+    expect(declaredSize).toBe("1200x630");
+    expect(jpegSize(readFileSync(join(root, "og-image.jpg"))))
+      .toBe(declaredSize);
+  });
+  test("manifest and meta theme/name copies agree", () => {
+    expect(metaContentIn(indexHtml, "theme-color"))
+      .toBe(manifest.theme_color);
+    expect([
+      manifest.name, manifest.short_name,
+      metaContentIn(indexHtml, "application-name"),
+      metaContentIn(indexHtml, "apple-mobile-web-app-title"),
+      metaContentIn(indexHtml, "og:site_name"),
+    ]).toEqual(["Bloom", "Bloom", "Bloom", "Bloom", "Bloom"]);
+  });
+});
