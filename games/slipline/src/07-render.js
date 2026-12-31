@@ -25,6 +25,44 @@ function buildBuildings(){
    Smoke/skids spawn from slip; camera zooms/swings subtly with
    speed/slip. Nothing here writes gameplay state. */
 var camZoom=1,camOffX=0,camOffY=0;
+/* Seattle zoom intro (Ganesh: start from the whole-city satellite
+   view, dive into the car; ~2s, plays fully, no skip). Procedural
+   city from OSM bounds/water/landmarks, no imagery tiles. Seattle
+   prototype only; other cities start instantly until his verdict.
+   Reduced-motion starts instantly. */
+var introZoom=null,wasMenuOn=true;
+function beginIntroZoom(){
+  var bb=currentMap.bounds;
+  var baseScale=Math.max(H/TUNING.cameraViewHeightM,
+    W/TUNING.cameraViewWidthM);
+  var fit=Math.min(W/((bb.maxX-bb.minX)*1.16),
+    H/((bb.maxY-bb.minY)*1.04));
+  introZoom={t0:performance.now(),dur:2000,
+    fromX:(bb.minX+bb.maxX)/2-(bb.maxX-bb.minX)*0.055,
+    fromY:(bb.minY+bb.maxY)/2,
+    fromZoom:Math.max(0.05,fit/baseScale),fromPhi:0};
+  cam.x=introZoom.fromX;cam.y=introZoom.fromY;
+  camZoom=introZoom.fromZoom;camPhi=0;camOffX=0;camOffY=0;
+  document.body.classList.add("intro-zoom");
+}
+function stepIntroZoom(now){
+  if(!introZoom||!G)return;
+  var p=(now-introZoom.t0)/introZoom.dur;
+  if(p>=1){
+    cam.x=G.player.x;cam.y=G.player.y;camZoom=1;
+    camPhi=G.player.heading-Math.PI/2;
+    introZoom=null;
+    document.body.classList.remove("intro-zoom");
+    return;
+  }
+  var q=Math.max(0,Math.min(1,(p-0.12)/0.88)); /* brief city hold */
+  var e=q<0.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2; /* easeInOutCubic */
+  cam.x=introZoom.fromX+(G.player.x-introZoom.fromX)*e;
+  cam.y=introZoom.fromY+(G.player.y-introZoom.fromY)*e;
+  camZoom=Math.exp(Math.log(introZoom.fromZoom)*(1-e)); /* log dive */
+  var targetPhi=G.player.heading-Math.PI/2;
+  camPhi=introZoom.fromPhi+angDiff(targetPhi,introZoom.fromPhi)*e;
+}
 var feel={smoke:[],skids:[],lastT:0,popCd:0,arcX:0,arcY:0,
   combo:0,comboT:0,driftT:0,inDrift:false,surge:0,
   lastJunctions:0,lastQueueAt:0};
@@ -52,6 +90,7 @@ function feelSpring(e,dt,stiff,damp){
 function updateFeel(now){
   var dt=feel.lastT?Math.max(0,Math.min(0.1,(now-feel.lastT)/1000)):0;
   feel.lastT=now;
+  if(introZoom)return; /* intro owns the camera */
   if(!G||G.phase!=="playing"){camOffX*=0.9;camOffY*=0.9;
     feel.arcX*=0.85;feel.arcY*=0.85;return;}
   var p=G.player;
@@ -604,7 +643,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.restore();
 }
 function roundRect(x,y,w,h,r){
-  r=Math.min(r,w/2,h/2);
+  r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));
   ctx.beginPath();
   ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
   ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
@@ -732,17 +771,35 @@ function shadeHex(hex,f){
       b=Math.min(255,Math.max(0,Math.round((n&255)*f)));
   return "rgb("+r+","+g+","+b+")";
 }
+/* Pull a hex colour toward its own grey: kills the sepia cast the
+   warm lamp pools + tan palettes gave every city, keeps identity. */
+function desatHex(hex,amt,f){
+  var n=parseInt(hex.slice(1),16);
+  var r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  var grey=0.299*r+0.587*g+0.114*b;
+  function mix(v){return Math.min(255,Math.max(0,
+    Math.round((v+(grey-v)*amt)*(f||1))));}
+  return "rgb("+mix(r)+","+mix(g)+","+mix(b)+")";
+}
 function buildDetailLayers(){
   var d=currentMap&&currentMap.details;
   if(!d)return null;
   var key=currentMap.id+"|"+(currentTheme?currentTheme.id:"");
   if(detailCache&&detailCache.key===key)return detailCache;
-  var b=currentMap.bounds,margin=320;
+  var b=currentMap.bounds,margin=215;
   var minX=b.minX-margin,maxX=b.maxX+margin,minY=b.minY-margin,maxY=b.maxY+margin;
-  var k=Math.min(1.25,2000/Math.max(maxX-minX,maxY-minY));
-  function makeCanvas(){
+  /* Bake resolution reallocated (realism R1): buildings/top carry the
+     detail the eye reads, so they bake at up to 1.85px/m (was 1.25,
+     upscaled 2.2-3x on screen = the soft-slab look); ground/street
+     stay soft under lamp light at <=1.0px/m. Total decoded memory
+     stays at/below the old four equal layers. All drawing below uses
+     k (=kHi) coordinates; lo contexts are transform-scaled down. */
+  var extent=Math.max(maxX-minX,maxY-minY);
+  var k=Math.min(1.85,2550/extent);
+  var kLo=Math.min(1.0,1500/extent);
+  function makeCanvas(kk){
     var c=document.createElement("canvas");
-    c.width=Math.ceil((maxX-minX)*k);c.height=Math.ceil((maxY-minY)*k);
+    c.width=Math.ceil((maxX-minX)*kk);c.height=Math.ceil((maxY-minY)*kk);
     return c;
   }
   /* Depth layers (Ganesh steer: light never lies over rooftops):
@@ -750,10 +807,13 @@ function buildDetailLayers(){
      neon bleed, asphalt wear: light on the street plane) -> markings
      -> cone/headlight light -> buildings (occlude all light behind
      them) -> top (trees/parked/signals) -> cars/signals/HUD. */
-  var ground=makeCanvas(),street=makeCanvas(),bld=makeCanvas(),top=makeCanvas();
+  var ground=makeCanvas(kLo),street=makeCanvas(kLo),
+      bld=makeCanvas(k),top=makeCanvas(k);
   var isIndia=currentTheme&&currentTheme.driveSide==="left"; /* dense left-traffic cities */
   var g=ground.getContext("2d"),sctx=street.getContext("2d"),
       bctx=bld.getContext("2d"),t=top.getContext("2d");
+  g.setTransform(kLo/k,0,0,kLo/k,0,0);
+  sctx.setTransform(kLo/k,0,0,kLo/k,0,0);
   function X(x){return (x-minX)*k;} function Y(y){return (maxY-y)*k;}
   function poly(ctx,flat,fill,stroke,lw){
     ctx.beginPath();
@@ -771,22 +831,22 @@ function buildDetailLayers(){
   /* Ground material to the frame edge: city-block grain at real-
      building value, so sparse districts and map edges read as
      unlit city, never black void or blueprint. */
-  var SAT=satPal();g.fillStyle=SAT.ground;g.fillRect(0,0,ground.width,ground.height);
+  var SAT=satPal();g.fillStyle=desatHex(SAT.ground,0.32,0.74);g.fillRect(0,0,(maxX-minX)*k,(maxY-minY)*k);
   for(var gx3=minX;gx3<maxX;gx3+=64)for(var gy3=minY;gy3<maxY;gy3+=64){
     var gh=detailHash(gx3*0.37,gy3*0.53);
-    var neonVals=Object.values((currentTheme&&currentTheme.neon)||{});g.fillStyle=shadeHex(SAT.ground,0.82+gh*0.4);
+    g.fillStyle=desatHex(SAT.ground,0.32,0.6+gh*0.3);
     g.fillRect(X(gx3),Y(gy3+64),64*k,64*k);
     /* per-block roof value patch, same range as real rooftops */
     if(gh>0.3){
-      g.fillStyle=shadeHex(SAT.roofs[Math.floor(gh*97)%SAT.roofs.length],0.62+gh*0.3);
+      g.fillStyle=desatHex(SAT.roofs[Math.floor(gh*97)%SAT.roofs.length],0.3,0.5+gh*0.26);
       g.fillRect(X(gx3+7+gh*10),Y(gy3+52-gh*8),(38+gh*14)*k,(34+gh*12)*k);
     }
   }
   /* faint street-grid texture continuing to the frame edge */
   g.strokeStyle="rgba(130,160,205,.045)";g.lineWidth=Math.max(1,0.9*k);
   g.beginPath();
-  for(var glx=minX;glx<maxX;glx+=44){g.moveTo(X(glx),0);g.lineTo(X(glx),ground.height);}
-  for(var gly=minY;gly<maxY;gly+=44){g.moveTo(0,Y(gly));g.lineTo(ground.width,Y(gly));}
+  for(var glx=minX;glx<maxX;glx+=44){g.moveTo(X(glx),0);g.lineTo(X(glx),(maxY-minY)*k);}
+  for(var gly=minY;gly<maxY;gly+=44){g.moveTo(0,Y(gly));g.lineTo((maxX-minX)*k,Y(gly));}
   g.stroke();
   for(var dx2=minX;dx2<maxX;dx2+=(isIndia?14:22))
     for(var dy2=minY;dy2<maxY;dy2+=(isIndia?17:26)){
@@ -839,7 +899,7 @@ function buildDetailLayers(){
   /* Parks: near-black green, tree-canopy clusters, warm path lights.
      Quiet like the reference; never a flat bright slab. */
   (d.parks||[]).forEach(function(pk){
-    poly(g,pk[0],shadeHex(SAT.veg,0.55));
+    poly(g,pk[0],desatHex(SAT.veg,0.38,0.55));
     g.save();
     g.beginPath();
     for(var i=0;i+1<pk[0].length;i+=2){
@@ -872,11 +932,11 @@ function buildDetailLayers(){
       /* canopy cluster: shadow lobe, body, offset lobe, moonlit top */
       g.fillStyle="rgba(0,0,0,.4)";
       g.beginPath();g.arc(cx2+tr*0.22,cy2+tr*0.3,tr*0.92,0,7);g.fill();
-      g.fillStyle=shadeHex(SAT.veg,0.75+th*0.55);
+      g.fillStyle=desatHex(SAT.veg,0.38,0.75+th*0.55);
       g.beginPath();g.arc(cx2,cy2,tr,0,7);g.fill();
-      g.fillStyle=shadeHex(SAT.veg,1.05);
+      g.fillStyle=desatHex(SAT.veg,0.38,1.05);
       g.beginPath();g.arc(cx2+tr*0.42,cy2-tr*0.18,tr*0.62,0,7);g.fill();
-      g.fillStyle=shadeHex(SAT.veg,1.45);
+      g.fillStyle=desatHex(SAT.veg,0.38,1.45);
       g.beginPath();g.arc(cx2-tr*0.3,cy2-tr*0.34,tr*0.52,0,7);g.fill();
       g.fillStyle="rgba(120,180,130,.13)";
       g.beginPath();g.arc(cx2-tr*0.42,cy2-tr*0.46,tr*0.26,0,7);g.fill();
@@ -1042,7 +1102,7 @@ function buildDetailLayers(){
     for(var fu=-diag2/2-340;fu<diag2/2+340;fu+=fStep)for(var fv=-diag2/2-340;fv<diag2/2+340;fv+=fStep){
       var fx=(bb.minX+bb.maxX)/2+fu*ca2-fv*sa2;
       var fy=(bb.minY+bb.maxY)/2+fu*sa2+fv*ca2;
-      if(fx<bb.minX-330||fx>bb.maxX+330||fy<bb.minY-330||fy>bb.maxY+330)continue;
+      if(fx<bb.minX-225||fx>bb.maxX+225||fy<bb.minY-225||fy>bb.maxY+225)continue;
       var fh=detailHash(fx*1.31,fy*0.97);
       if(fh<(isIndia?0.002:0.03))continue;
       var dRoad2=fastDistToRoad(fx,fy);
@@ -1071,7 +1131,7 @@ function buildDetailLayers(){
       bctx.fillStyle="rgba(0,0,0,.42)";
       bctx.fillRect(-fw/2+2.5*k,-fhh/2+3.5*k,fw,fhh);
       var fRoof=SAT.roofs[Math.floor(fh*97)%SAT.roofs.length];
-      bctx.fillStyle=shadeHex(fRoof,0.72+fh*0.35);
+      bctx.fillStyle=desatHex(fRoof,isIndia?0.2:0.44,0.52+fh*0.28);
       bctx.fillRect(-fw/2,-fhh/2,fw,fhh);
       bctx.fillStyle="rgba(190,215,250,.06)";
       bctx.fillRect(-fw/2,-fhh/2,fw,fhh*0.4);
@@ -1079,7 +1139,7 @@ function buildDetailLayers(){
       if(fh>0.55){
         bctx.fillStyle="rgba(4,7,13,.35)";
         bctx.fillRect(-fw*0.24+1.5*k,-fhh*0.2+2*k,fw*0.42,fhh*0.36);
-        bctx.fillStyle=shadeHex(fRoof,1.02);
+        bctx.fillStyle=desatHex(fRoof,isIndia?0.16:0.34,0.9);
         bctx.fillRect(-fw*0.24,-fhh*0.2,fw*0.42,fhh*0.36);
         bctx.fillStyle="rgba(255,255,255,.08)";
         bctx.fillRect(-fw*0.24,-fhh*0.2,fw*0.42,Math.max(1,1.2*k));
@@ -1146,11 +1206,18 @@ function buildDetailLayers(){
        roof-to-street separation matches downtown Seattle. */
     var tint=((currentTheme&&currentTheme.roofTint)||[0,0,0]).map(function(v){return v*2.6;});
     var roofBase=SAT.roofs[Math.floor(h*97)%SAT.roofs.length];
-    var roofF=0.78+h*0.34+tall*0.12;
+    var desat=isIndia?0.2:0.46;
+    /* height shading: tall roofs catch more sky, low roofs sit dark */
+    var roofF=0.6+h*0.32+tall*0.18;
+    /* luminance cap: pale bases (white/tan roofs) must not blow out
+       into blank slabs under the lamp grade */
+    var rbN=parseInt(roofBase.slice(1),16);
+    var rbLum=0.299*((rbN>>16)&255)+0.587*((rbN>>8)&255)+0.114*(rbN&255);
+    if(rbLum>150)roofF*=0.74;else if(rbLum>122)roofF*=0.88;
     var roofGrad=bctx.createLinearGradient(X(bx0),Y(by1),X(bx1),Y(by0));
-    roofGrad.addColorStop(0,shadeHex(roofBase,roofF*1.14));
-    roofGrad.addColorStop(0.55,shadeHex(roofBase,roofF));
-    roofGrad.addColorStop(1,shadeHex(roofBase,roofF*0.82));
+    roofGrad.addColorStop(0,desatHex(roofBase,desat,roofF*1.16));
+    roofGrad.addColorStop(0.55,desatHex(roofBase,desat,roofF));
+    roofGrad.addColorStop(1,desatHex(roofBase,desat,roofF*0.8));
     poly(bctx,flat,roofGrad);
     bctx.save();
     bctx.beginPath();
@@ -1159,51 +1226,78 @@ function buildDetailLayers(){
       else bctx.lineTo(X(flat[pi]),Y(flat[pi+1]));
     }
     bctx.closePath();bctx.clip();
-    /* AO: contact darkening inside the parapet + a faint inner rim */
-    poly(bctx,flat,null,"rgba(0,0,0,.34)",Math.max(2,5.5*k));
-    poly(bctx,flat,null,"rgba(165,195,238,.1)",Math.max(1,1.6*k));
+    /* value-noise patches: large soft light/dark mottling so no roof
+       is one flat slab (the satellite read is mostly this) */
+    var patches2=Math.max(4,Math.min(14,Math.round(bw*bh/480)));
+    for(var pa=0;pa<patches2;pa++){
+      var ph3=detailHash(cx+pa*41,cy-pa*29);
+      var pw2=(9+ph3*17)*k,phh=(7+detailHash(pa,cx)*13)*k;
+      bctx.fillStyle=ph3>0.52?"rgba(255,255,255,.09)":"rgba(0,0,0,.14)";
+      bctx.beginPath();
+      bctx.ellipse(X(bx0+detailHash(pa*7,cy)*bw),Y(by0+detailHash(cx,pa*11)*bh),
+        pw2,phh,ph3*3,0,7);
+      bctx.fill();
+    }
+    /* parapet: deep inner shadow band + pale cap line just inside */
+    poly(bctx,flat,null,"rgba(0,0,0,.4)",Math.max(2.5,7*k));
+    poly(bctx,flat,null,"rgba(230,238,248,.13)",Math.max(1,2*k));
     /* procedural grain: seeded speckle, matte roughness variation */
-    var grainStep=Math.max(7,Math.sqrt(Math.max(60,bw*bh))/9);
+    var grainStep=Math.max(4.5,Math.sqrt(Math.max(60,bw*bh))/13);
     for(var gx4=bx0;gx4<bx1;gx4+=grainStep)
       for(var gy4=by0;gy4<by1;gy4+=grainStep){
         var gh2=detailHash(gx4*1.9,gy4*1.4);
         if(gh2<0.4)continue;
-        bctx.fillStyle=gh2>0.75?"rgba(255,255,255,.13)":"rgba(0,0,0,.22)";
+        bctx.fillStyle=gh2>0.75?"rgba(255,255,255,.1)":"rgba(0,0,0,.18)";
         bctx.fillRect(X(gx4+gh2*4),Y(gy4+gh2*4),
           Math.max(1,1.6*k),Math.max(1,1.6*k));
       }
-    /* roof subdivision: inset panel seams on larger roofs */
-    if(bw*bh>900){
+    /* roof material by hash class: membrane seams / standing-seam
+       metal / gravel (grain only) / panel grid / India tile rows.
+       Feature scale is metres, like the reference aerials. */
+    if(bw*bh>380){
       bctx.save();bctx.translate(X(cx),Y(cy));bctx.rotate(-bAng);
       var diag=Math.hypot(bw,bh);
-      bctx.strokeStyle="rgba(150,180,225,.09)";
-      bctx.lineWidth=Math.max(1,0.8*k);
-      bctx.beginPath();
-      for(var gx=-diag/2;gx<diag/2;gx+=38){
-        bctx.moveTo(gx*k,-diag/2*k);bctx.lineTo(gx*k,diag/2*k);
+      var mat=h<0.34?"membrane":(h<0.58?"seam":(h<0.78?"gravel":"panel"));
+      if(isIndia&&h>=0.58&&h<0.86)mat="tile";
+      var seamStep=mat==="membrane"?12:(mat==="seam"?4.6:
+        (mat==="tile"?2.3:16));
+      if(mat!=="gravel"){
+        bctx.strokeStyle=mat==="tile"?"rgba(40,18,10,.14)":"rgba(8,12,20,.09)";
+        bctx.lineWidth=Math.max(1,0.7*k);
+        bctx.beginPath();
+        for(var gx=-diag/2;gx<diag/2;gx+=seamStep){
+          bctx.moveTo(gx*k,-diag/2*k);bctx.lineTo(gx*k,diag/2*k);
+        }
+        if(mat==="membrane"||mat==="panel"||mat==="tile")
+          for(var gy=-diag/2;gy<diag/2;gy+=seamStep*(mat==="tile"?2.6:1)){
+            bctx.moveTo(-diag/2*k,gy*k);bctx.lineTo(diag/2*k,gy*k);
+          }
+        bctx.stroke();
+        bctx.strokeStyle="rgba(255,255,255,.05)";
+        bctx.beginPath();
+        for(var gx2=-diag/2+seamStep/2;gx2<diag/2;gx2+=seamStep){
+          bctx.moveTo(gx2*k,-diag/2*k);bctx.lineTo(gx2*k,diag/2*k);
+        }
+        bctx.stroke();
       }
-      for(var gy=-diag/2;gy<diag/2;gy+=38){
-        bctx.moveTo(-diag/2*k,gy*k);bctx.lineTo(diag/2*k,gy*k);
-      }
-      bctx.stroke();
       /* penthouse / AC props, rationed, solid with lit top edge */
-      var units=bw*bh>3200?3:(bw*bh>1400?2:(bw*bh>700?1:0));
+      var units=bw*bh>3200?6:(bw*bh>1400?4:(bw*bh>700?2:(bw*bh>380?1:0)));
       for(var ui=0;ui<units;ui++){
         var uh=detailHash(cx+ui*31,cy-ui*17);
         if(uh<0.22)continue;
-        var uw=(7+uh*9)*k,uhh=(5+detailHash(ui,cx)*7)*k;
+        var uw=(4+uh*8)*k,uhh=(3.5+detailHash(ui,cx)*6)*k;
         var ux=(uh-0.5)*Math.max(8,bw-30)*k,uy=(detailHash(cy,ui*13)-0.5)*
           Math.max(8,bh-30)*k;
         bctx.fillStyle="rgba(4,7,13,.6)";
         bctx.fillRect(ux-uw/2+2*k,uy-uhh/2+2.5*k,uw,uhh);
-        bctx.fillStyle=shadeHex(roofBase,roofF*1.18);
+        bctx.fillStyle=desatHex(roofBase,desat*0.6,roofF*1.45);
         bctx.fillRect(ux-uw/2,uy-uhh/2,uw,uhh);
         bctx.fillStyle="rgba(255,255,255,.1)";
         bctx.fillRect(ux-uw/2,uy-uhh/2,uw,Math.max(1,1.3*k));
         bctx.strokeStyle="rgba(180,205,240,.16)";
         bctx.lineWidth=Math.max(1,0.8*k);
         bctx.strokeRect(ux-uw/2,uy-uhh/2,uw,uhh);
-        if(uh>0.62){ /* fan ring */
+        if(uh>0.45){ /* fan ring + vent stack */
           bctx.strokeStyle="rgba(10,16,26,.55)";
           bctx.beginPath();
           bctx.arc(ux,uy,Math.min(uw,uhh)*0.26,0,7);bctx.stroke();
@@ -1230,7 +1324,7 @@ function buildDetailLayers(){
       var edx=se.x2-se.x1,edy=se.y2-se.y1;
       var toCx=cx-(se.x1+se.x2)/2,toCy=cy-(se.y1+se.y2)/2;
       var toCl=Math.hypot(toCx,toCy)||1;
-      var nx=toCx/toCl,ny=toCy/toCl,band=4.6;
+      var nx=toCx/toCl,ny=toCy/toCl,band=3.4+Math.min(3.6,levels*0.28);
       var midX=(se.x1+se.x2)/2,midY=(se.y1+se.y2)/2;
       /* Bounce by lamp direction: the facade side facing a lamp picks
          up a warm rim gradient; a side facing away stays dark. */
@@ -1282,7 +1376,7 @@ function buildDetailLayers(){
           var wh=detailHash(wpx*1.7+wr*13,wpy*1.3-wr*7);
           if(detailHash(Math.floor(wst/3)*7.1,se.x1+se.y1)<0.14)continue;
           if(wh<0.22)continue; /* dark window */
-          var wAlpha=Math.min(0.85,(0.32+tall*0.2)*(0.55+wh*0.65)*(wr?0.8:1)*(1+0.4*(se.bounce||0)));
+          var wAlpha=Math.min(0.7,(0.26+tall*0.16)*(0.55+wh*0.65)*(wr?0.8:1)*(1+0.4*(se.bounce||0)));
           bctx.fillStyle=wh>0.88?
             "rgba(190,224,255,"+wAlpha+")":
             "rgba(255,"+(196+Math.round(wh*26))+",118,"+wAlpha+")";
@@ -1297,7 +1391,7 @@ function buildDetailLayers(){
     if(levels>=14&&bw>60&&bh>60&&h>0.98&&helipadSpots.length<1){
       var hr=Math.min(13,Math.min(bw,bh)*0.3)*k;
       helipadSpots.push({x:cx,y:cy,r:Math.min(13,Math.min(bw,bh)*0.3)+2,
-        fill:shadeHex(roofBase,roofF)});
+        fill:desatHex(roofBase,desat,roofF)});
       bctx.strokeStyle="rgba(200,220,250,.15)";bctx.lineWidth=Math.max(1.2,1.4*k);
       bctx.beginPath();bctx.arc(X(cx),Y(cy),hr,0,7);bctx.stroke();
       bctx.fillStyle="rgba(200,220,250,.2)";
@@ -1359,13 +1453,13 @@ function buildDetailLayers(){
      The facade facing the lamp carries the bounce (above). */
   lamps.forEach(function(l){
     if(insideBuilding(l[0],l[1],1))return; /* never inside a footprint */
-    shadowCutPool(l[0],l[1],15,function(tc,R){
-      var grad=tc.createRadialGradient(R,R,0,R,R,15*k);
-      grad.addColorStop(0,"rgba(255,204,110,.32)");
-      grad.addColorStop(0.45,"rgba(255,176,72,.13)");
-      grad.addColorStop(1,"rgba(255,176,72,0)");
+    shadowCutPool(l[0],l[1],13.5,function(tc,R){
+      var grad=tc.createRadialGradient(R,R,0,R,R,13.5*k);
+      grad.addColorStop(0,"rgba(255,214,150,.24)");
+      grad.addColorStop(0.45,"rgba(255,196,110,.09)");
+      grad.addColorStop(1,"rgba(255,196,110,0)");
       tc.fillStyle=grad;
-      tc.beginPath();tc.arc(R,R,15*k,0,7);tc.fill();
+      tc.beginPath();tc.arc(R,R,13.5*k,0,7);tc.fill();
       tc.fillStyle="rgba(255,196,110,.07)";
       tc.fillRect(R-0.7*k,R,1.4*k,6*k);
     });
@@ -1380,27 +1474,66 @@ function buildDetailLayers(){
       var a=NODES[e.a],bb=NODES[e.b];
       var f=0.3+detailHash(e.i,7)*0.4,side=e.i%4<2?1:-1;
       var dx=bb.x-a.x,dy=bb.y-a.y,L=Math.hypot(dx,dy)||1;
-      trees.push([a.x+dx*f-dy/L*13.4*side,a.y+dy*f+dx/L*13.4*side]);
+      trees.push([a.x+dx*f-dy/L*11.9*side,a.y+dy*f+dx/L*11.9*side]);
     });
   }
   trees.forEach(function(tr){
     if(insideBuilding(tr[0],tr[1],2))return; /* canopy never on a roof */
-    if(distToRoad(tr[0],tr[1])<11.5)return; /* never on the kerb/road */
+    if(distToRoad(tr[0],tr[1])<10.2)return; /* never on the kerb/road */
     for(var ni2=0;ni2<NODES.length;ni2++)
       if(Math.hypot(NODES[ni2].x-tr[0],NODES[ni2].y-tr[1])<19)return;
     var th2=detailHash(tr[0],tr[1]);
-    var tx=X(tr[0]),ty=Y(tr[1]),r=(3.4+th2*2.0)*k;
-    t.fillStyle="rgba(0,0,0,.38)";
-    t.beginPath();t.arc(tx+r*0.24,ty+r*0.34,r*0.94,0,7);t.fill();
-    t.fillStyle=shadeHex(satPal().veg,0.8+th2*0.6);
-    t.beginPath();t.arc(tx,ty,r,0,7);t.fill();
-    t.fillStyle=shadeHex(satPal().veg,1.12);
-    t.beginPath();t.arc(tx+r*0.44,ty-r*0.2,r*0.6,0,7);t.fill();
-    t.beginPath();t.arc(tx-r*0.46,ty+r*0.14,r*0.52,0,7);t.fill();
-    t.fillStyle=shadeHex(satPal().veg,1.5);
-    t.beginPath();t.arc(tx-r*0.3,ty-r*0.34,r*0.52,0,7);t.fill();
-    t.fillStyle="rgba(255,205,130,.24)";
-    t.beginPath();t.arc(tx+r*0.46,ty+r*0.34,r*0.16,0,7);t.fill();
+    var tx=X(tr[0]),ty=Y(tr[1]),r=(4.0+th2*2.4)*k;
+    var tid=currentTheme?currentTheme.id:"";
+    t.fillStyle="rgba(0,0,0,.42)";
+    t.beginPath();t.ellipse(tx+r*0.3,ty+r*0.42,r*1.02,r*0.82,0.5,0,7);t.fill();
+    if(tid==="dubai"||tid==="lasvegas"){ /* palm: radial fronds */
+      t.strokeStyle=desatHex(satPal().veg,0.38,0.78);
+      t.lineWidth=Math.max(1,1.15*k);t.lineCap="round";
+      for(var fr=0;fr<8;fr++){
+        var fa=fr/8*Math.PI*2+th2*2;
+        t.beginPath();t.moveTo(tx,ty);
+        t.quadraticCurveTo(tx+Math.cos(fa)*r*0.62,ty+Math.sin(fa)*r*0.62,
+          tx+Math.cos(fa+0.35)*r*0.95,ty+Math.sin(fa+0.35)*r*0.95);
+        t.stroke();
+      }
+      t.fillStyle=desatHex(satPal().veg,0.38,0.85);
+      t.beginPath();t.arc(tx,ty,r*0.3,0,7);t.fill();
+    }else{
+      /* canopy cluster: 5 irregular lobes, dark base to lit NW top;
+         conifer cities darker/tighter, Paris pollarded round */
+      var conifer=(tid==="seattle"||tid==="toronto");
+      var baseF=conifer?0.5:(tid==="paris"?0.8:0.64);
+      for(var lb=0;lb<5;lb++){
+        var lh=detailHash(tr[0]+lb*17,tr[1]-lb*13);
+        var la=lh*Math.PI*2,ld=(lb===0?0:r*(0.34+lh*0.3));
+        var lr=r*(lb===0?0.86:(0.44+lh*0.3));
+        t.fillStyle=desatHex(satPal().veg,0.38,baseF+lh*0.5+(lb===0?0.12:0));
+        t.beginPath();
+        t.arc(tx+Math.cos(la)*ld,ty+Math.sin(la)*ld,lr,0,7);t.fill();
+      }
+      t.fillStyle=desatHex(satPal().veg,0.38,baseF+0.72);
+      t.beginPath();t.arc(tx-r*0.3,ty-r*0.36,r*0.46,0,7);t.fill();
+      /* leaf speckle */
+      for(var sp=0;sp<7;sp++){
+        var sh3=detailHash(tr[0]*3+sp*7,tr[1]*2-sp*5);
+        t.fillStyle=sh3>0.6?"rgba(190,230,180,.16)":"rgba(0,0,0,.2)";
+        t.beginPath();
+        t.arc(tx+(sh3-0.5)*r*1.5,ty+(detailHash(sp,tr[0])-0.5)*r*1.5,
+          Math.max(1,0.9*k),0,7);t.fill();
+      }
+      if(tid==="tokyo"&&th2>0.82){ /* rare cherry speckle */
+        t.fillStyle="rgba(255,183,213,.5)";
+        for(var ch=0;ch<5;ch++){
+          var chh=detailHash(tr[0]+ch*23,tr[1]+ch*9);
+          t.beginPath();
+          t.arc(tx+(chh-0.5)*r*1.4,ty+(detailHash(ch,tr[1])-0.5)*r*1.4,
+            Math.max(1.1,1.2*k),0,7);t.fill();
+        }
+      }
+      t.fillStyle="rgba(255,205,130,.2)";
+      t.beginPath();t.arc(tx+r*0.46,ty+r*0.36,r*0.15,0,7);t.fill();
+    }
   });
   /* Parked cars at the curb: tiny, dim, real-scale background life
      like the reference aerials. Under cones/cars, never confused
@@ -1419,7 +1552,8 @@ function buildDetailLayers(){
       var side=ph>0.76?1:-1;
       var f=(si+0.5)/(slots+0.5);
       if(f<0.14||f>0.86)continue; /* keep junctions clear */
-      var cxp=a.x+dx*f+pxn*6.1*side,cyp=a.y+dy*f+pyn*6.1*side;
+      var poff=e.roadClass==="major"?6.3:4.7;
+      var cxp=a.x+dx*f+pxn*poff*side,cyp=a.y+dy*f+pyn*poff*side;
       t.save();t.translate(X(cxp),Y(cyp));
       t.rotate(Math.atan2(-uy,ux)+(side<0?Math.PI:0));
       t.fillStyle="rgba(0,0,0,.4)";
@@ -1480,18 +1614,18 @@ function buildDetailLayers(){
     lctx.lineCap="round";lctx.lineJoin="round";
     EDGES.forEach(function(e){
       var a=NODES[e.a],b2=NODES[e.b];
-      lctx.lineWidth=((e.roadClass==="major"?19:12.5)-(li?3:0))*k;
+      lctx.lineWidth=((e.roadClass==="major"?17.6:11.2)-(li?3:0))*k;
       lctx.beginPath();lctx.moveTo(X(a.x),Y(a.y));
       lctx.lineTo(X(b2.x),Y(b2.y));lctx.stroke();
     });
     NODES.forEach(function(n){
-      lctx.beginPath();lctx.arc(X(n.x),Y(n.y),(li?7:9.5)*k,0,7);lctx.fill();
+      lctx.beginPath();lctx.arc(X(n.x),Y(n.y),(li?6.4:8.8)*k,0,7);lctx.fill();
     });
     lctx.restore();
   });
   detailCache={key:key,ground:ground,street:street,buildings:bld,top:top,
     helipads:helipadSpots,
-    minX:minX,maxY:maxY,k:k};
+    minX:minX,maxY:maxY,k:k,kLo:kLo};
   return detailCache;
 }
 function drawDetailLayer(which){
@@ -1503,7 +1637,8 @@ function drawDetailLayer(which){
     return false;
   }
   var layers=detailCache;
-  var sc=viewScale(),k=layers.k;
+  var sc=viewScale();
+  var k=(which==="ground"||which==="street")?layers.kLo:layers.k;
   var c=Math.cos(camPhi),sn=Math.sin(camPhi);
   var ox=layers.minX-cam.x-camOffX,oy=cam.y+camOffY-layers.maxY;
   /* static px -> screen px, honouring rotation + anchor */
@@ -1535,7 +1670,7 @@ function drawDetailLayer(which){
 function drawPoiLabels(sc,viewR){
   var d=currentMap&&currentMap.details;
   if(!d||!d.pois)return;
-  if(!G)return; /* menu backdrop: no POI labels at all */
+  if(!G||introZoom)return; /* menu/intro: no POI labels */
   var neon=(currentTheme&&currentTheme.neon)||{};
   var inGame=!!G;
   if(G&&(G.phase==="escaped"||G.phase==="busted"))return;
@@ -1591,89 +1726,252 @@ function drawLandmark(sc){
     /* ahead + to the side of spawn heading: fully in frame, off road */
     lm={x:sn.x+hx*40-hy*40,y:sn.y+hy*40+hx*40};
   }else if(currentMap&&currentMap.landmark)lm=currentMap.landmark;
-  var s=toScreen(lm.x,lm.y);
-  if(s[0]<-90||s[0]>W+90||s[1]<-110||s[1]>H+60)return;
-  var u=Math.max(0.4,sc)*0.62,kind=th.landmarkKind;
-  ctx.save();ctx.translate(s[0],s[1]);
-  ctx.fillStyle="rgba(6,10,18,.55)";
-  ctx.beginPath();ctx.ellipse(3*u,4*u,26*u,7*u,0,0,7);ctx.fill();
-  var lit={needle:"#7dd3fc",cntower:"#f87171",gateway:"#fbbf24",
-    indiagate:"#fb923c",vidhana:"#a3e635",lighthouse:"#fde68a",
-    bigben:"#facc15",skyline:"#93c5fd",tokyotower:"#fb7185",
-    eiffel:"#fbbf24",opera:"#e0f2fe",sphere:"#e879f9",burj:"#fde68a"}[kind]||"#e8eef8";
-  ctx.strokeStyle=lit;ctx.fillStyle="rgba(16,24,40,.92)";ctx.lineWidth=2;
-  function tower(h,w){ctx.beginPath();ctx.moveTo(-w,0);ctx.lineTo(-w*0.35,-h);
-    ctx.lineTo(w*0.35,-h);ctx.lineTo(w,0);ctx.closePath();ctx.fill();ctx.stroke();}
-  if(kind==="needle"||kind==="cntower"||kind==="tokyotower"){
-    tower(64*u,9*u);
-    ctx.beginPath();ctx.ellipse(0,-52*u,15*u,5*u,0,0,7);ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.moveTo(0,-57*u);ctx.lineTo(0,-74*u);ctx.stroke();
-  }else if(kind==="burj"){
-    tower(82*u,13*u);
-    ctx.beginPath();ctx.moveTo(0,-82*u);ctx.lineTo(0,-96*u);ctx.stroke();
-    [-62,-44,-26].forEach(function(yy){ctx.beginPath();
-      ctx.moveTo(-9*u,yy*u);ctx.lineTo(9*u,yy*u);ctx.stroke();});
-  }else if(kind==="eiffel"){
-    ctx.beginPath();ctx.moveTo(-20*u,0);ctx.quadraticCurveTo(-6*u,-34*u,-2*u,-70*u);
-    ctx.lineTo(2*u,-70*u);ctx.quadraticCurveTo(6*u,-34*u,20*u,0);
-    ctx.lineTo(9*u,0);ctx.quadraticCurveTo(0,-16*u,-9*u,0);ctx.closePath();
-    ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.moveTo(-11*u,-26*u);ctx.lineTo(11*u,-26*u);ctx.stroke();
-  }else if(kind==="bigben"){
-    ctx.fillRect(-8*u,-62*u,16*u,62*u);ctx.strokeRect(-8*u,-62*u,16*u,62*u);
-    ctx.beginPath();ctx.moveTo(-10*u,-62*u);ctx.lineTo(0,-78*u);
-    ctx.lineTo(10*u,-62*u);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.fillStyle="#ffe9a8";ctx.beginPath();ctx.arc(0,-50*u,6*u,0,7);ctx.fill();
-  }else if(kind==="opera"){
-    for(var i=0;i<3;i++){ctx.beginPath();
-      ctx.moveTo((-24+i*15)*u,0);
-      ctx.quadraticCurveTo((-16+i*15)*u,(-38+i*7)*u,(-4+i*15)*u,0);
-      ctx.closePath();ctx.fill();ctx.stroke();}
-  }else if(kind==="sphere"){
-    var grd=ctx.createRadialGradient(-8*u,-34*u,2,0,-24*u,30*u);
-    grd.addColorStop(0,"#ff80ab");grd.addColorStop(0.55,"#7c4dff");
-    grd.addColorStop(1,"#12082b");ctx.fillStyle=grd;
-    ctx.beginPath();ctx.globalAlpha=0.82;ctx.arc(0,-20*u,20*u,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1;
-  }else if(kind==="gateway"||kind==="indiagate"){
-    ctx.fillRect(-22*u,-46*u,10*u,46*u);ctx.fillRect(12*u,-46*u,10*u,46*u);
-    ctx.fillRect(-24*u,-56*u,48*u,12*u);
-    ctx.strokeRect(-22*u,-46*u,10*u,46*u);ctx.strokeRect(12*u,-46*u,10*u,46*u);
-    ctx.strokeRect(-24*u,-56*u,48*u,12*u);
-    ctx.beginPath();ctx.arc(0,-56*u,9*u,Math.PI,0);ctx.fill();ctx.stroke();
-  }else if(kind==="vidhana"){
-    ctx.fillRect(-28*u,-24*u,56*u,24*u);ctx.strokeRect(-28*u,-24*u,56*u,24*u);
-    ctx.beginPath();ctx.arc(0,-24*u,13*u,Math.PI,0);ctx.fill();ctx.stroke();
-    for(var c2=-3;c2<=3;c2++){ctx.beginPath();
-      ctx.moveTo(c2*8*u,-2*u);ctx.lineTo(c2*8*u,-20*u);ctx.stroke();}
-  }else if(kind==="lighthouse"){
-    tower(52*u,8*u);
-    ctx.fillStyle="#ffe9a8";ctx.fillRect(-6*u,-60*u,12*u,8*u);
-    ctx.fillStyle="rgba(255,233,168,.28)";
-    ctx.beginPath();ctx.moveTo(6*u,-56*u);ctx.lineTo(44*u,-66*u);
-    ctx.lineTo(44*u,-44*u);ctx.closePath();ctx.fill();
-  }else{ /* skyline */
-    [[-26,34],[-14,52],[-2,42],[10,62],[20,38]].forEach(function(bd){
-      ctx.fillRect(bd[0]*u,-bd[1]*u,10*u,bd[1]*u);
-      ctx.strokeRect(bd[0]*u,-bd[1]*u,10*u,bd[1]*u);});
-    ctx.fillStyle="#ffe9a8";
-    for(var wy=0;wy<5;wy++)for(var wx=0;wx<4;wx++)
-      if(detailHash(wx*3+wy,wy*7)>0.45)
-        ctx.fillRect((-22+wx*12)*u,(-14-wy*9)*u,3*u,3*u);
+  /* Seattle scene landmarks (reference: depicted in-scene, no
+     markers/labels): ferry on the water, Great Wheel + arena +
+     stadium placed by bounds fraction, drawn under the main mark. */
+  if(th.id==="seattle"&&currentMap&&currentMap.bounds){
+    var bb=currentMap.bounds,bw2=bb.maxX-bb.minX,bh2=bb.maxY-bb.minY;
+    drawSeattleScene(sc,bb,bw2,bh2);
   }
-  if(th.landmarkLabel){
-    ctx.font="900 10px system-ui";ctx.textAlign="center";
-    ctx.strokeStyle="rgba(6,10,16,.9)";ctx.lineWidth=3;ctx.lineJoin="round";
-    ctx.strokeText(th.landmarkLabel,0,16*u);
-    ctx.fillStyle="#e8eef8";ctx.fillText(th.landmarkLabel,0,16*u);
+  var s=toScreen(lm.x,lm.y);
+  if(s[0]<-110||s[0]>W+110||s[1]<-110||s[1]>H+110)return;
+  /* Plan-view footprint, rotating with the world (camPhi), sized in
+     metres like a real roof: u = px per metre at landmark scale. */
+  var u=Math.max(0.35,sc)*0.84,kind=th.landmarkKind;
+  var lit={needle:"#a8d8f0",cntower:"#f0b0a8",gateway:"#f0d090",
+    indiagate:"#f0c090",vidhana:"#c8e0a0",lighthouse:"#f5e3ae",
+    bigben:"#f0d890",skyline:"#b8cdea",tokyotower:"#f0a8b0",
+    eiffel:"#f0d090",opera:"#e8f2f8",sphere:"#e8a8e8",burj:"#f5e3ae"}[kind]||"#e8eef8";
+  ctx.save();ctx.translate(s[0],s[1]);ctx.rotate(camPhi);
+  /* long SE shadow + plaza disc: the mark sits IN the city fabric */
+  ctx.fillStyle="rgba(0,0,0,.4)";
+  ctx.beginPath();ctx.ellipse(8*u,10*u,16*u,10*u,0.6,0,7);ctx.fill();
+  ctx.fillStyle="rgba(24,32,42,.34)";
+  ctx.beginPath();ctx.arc(0,0,16.5*u,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(200,215,235,.1)";ctx.lineWidth=Math.max(1,0.8*u);
+  ctx.beginPath();ctx.arc(0,0,16.5*u,0,7);ctx.stroke();
+  ctx.fillStyle="rgba(38,48,62,.95)";
+  ctx.strokeStyle=lit;ctx.lineWidth=Math.max(1.1,0.9*u);
+  function disc(r,fill){ctx.beginPath();ctx.arc(0,0,r*u,0,7);
+    if(fill)ctx.fill();ctx.stroke();}
+  function leg(x1,y1,x2,y2,w){
+    ctx.strokeStyle="rgba(30,40,54,.95)";ctx.lineWidth=w*u;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(x1*u,y1*u);ctx.lineTo(x2*u,y2*u);ctx.stroke();
+    ctx.strokeStyle=lit;ctx.lineWidth=Math.max(1,0.55*u);
+    ctx.beginPath();ctx.moveTo(x1*u,y1*u);ctx.lineTo(x2*u,y2*u);ctx.stroke();
+  }
+  if(kind==="needle"||kind==="cntower"||kind==="tokyotower"){
+    /* saucer from above: tripod legs, rim, window band, hub, spire dot */
+    for(var i=0;i<3;i++){
+      var a=i/3*Math.PI*2+0.5;
+      leg(Math.cos(a)*17,Math.sin(a)*17,Math.cos(a)*4,Math.sin(a)*4,3.2);
+    }
+    disc(12.5,true);
+    ctx.fillStyle="rgba(255,214,150,.5)";disc(10.6,false);
+    ctx.fillStyle="rgba(52,66,84,.95)";disc(8.6,true);
+    ctx.strokeStyle=lit;
+    for(var sp2=0;sp2<12;sp2++){
+      var sa=sp2/12*Math.PI*2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(sa)*8.6*u,Math.sin(sa)*8.6*u);
+      ctx.lineTo(Math.cos(sa)*12.5*u,Math.sin(sa)*12.5*u);ctx.stroke();
+    }
+    ctx.fillStyle="#f5e9c8";disc(2.6,true);
+    ctx.fillStyle="#fff6da";
+    ctx.beginPath();ctx.arc(0,0,Math.max(1.4,1.1*u),0,7);ctx.fill();
+  }else if(kind==="burj"){
+    /* three-petal Y footprint */
+    for(var i2=0;i2<3;i2++){
+      var a2=i2/3*Math.PI*2-Math.PI/2;
+      ctx.save();ctx.rotate(a2);
+      ctx.fillStyle="rgba(44,56,72,.95)";
+      ctx.beginPath();
+      ctx.moveTo(0,-3.4*u);ctx.lineTo(17*u,-1.4*u);
+      ctx.lineTo(19*u,0);ctx.lineTo(17*u,1.4*u);ctx.lineTo(0,3.4*u);
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle="#f5e9c8";disc(3,true);
+  }else if(kind==="eiffel"){
+    /* square plan: four legs, X braces, inner platform square */
+    ctx.strokeRect(-14*u,-14*u,28*u,28*u);
+    ctx.strokeRect(-8*u,-8*u,16*u,16*u);
+    [[-14,-14],[14,-14],[14,14],[-14,14]].forEach(function(cn){
+      leg(cn[0],cn[1],cn[0]*0.57,cn[1]*0.57,3.4);
+      ctx.fillStyle="rgba(52,66,84,.95)";
+      ctx.fillRect((cn[0]-2.6)*u,(cn[1]-2.6)*u,5.2*u,5.2*u);
+      ctx.strokeRect((cn[0]-2.6)*u,(cn[1]-2.6)*u,5.2*u,5.2*u);
+    });
+    ctx.beginPath();
+    ctx.moveTo(-8*u,-8*u);ctx.lineTo(8*u,8*u);
+    ctx.moveTo(8*u,-8*u);ctx.lineTo(-8*u,8*u);ctx.stroke();
+    ctx.fillStyle="#f5e9c8";disc(2.2,true);
+  }else if(kind==="bigben"){
+    ctx.fillRect(-7*u,-7*u,14*u,14*u);ctx.strokeRect(-7*u,-7*u,14*u,14*u);
+    ctx.strokeRect(-10*u,-10*u,20*u,20*u);
+    ctx.fillStyle="#ffe9a8";disc(4.6,true);
+    ctx.strokeStyle="rgba(40,34,16,.9)";
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-3.6*u);
+    ctx.moveTo(0,0);ctx.lineTo(2.6*u,1.4*u);ctx.stroke();
+  }else if(kind==="opera"){
+    /* shell fan in plan: nested arcs opening to the water side */
+    for(var sh=0;sh<3;sh++){
+      ctx.fillStyle="rgba("+(210-sh*22)+","+(222-sh*18)+","+(232-sh*14)+",.92)";
+      ctx.beginPath();
+      ctx.moveTo((-16+sh*4)*u,10*u);
+      ctx.quadraticCurveTo((-13+sh*4)*u,(-15+sh*3)*u,(2+sh*4)*u,10*u);
+      ctx.quadraticCurveTo((-7+sh*4)*u,(2+sh*2)*u,(-16+sh*4)*u,10*u);
+      ctx.closePath();ctx.fill();ctx.stroke();
+    }
+  }else if(kind==="sphere"){
+    var grd=ctx.createRadialGradient(-6*u,-6*u,2,0,0,17*u);
+    grd.addColorStop(0,"#ff9ec4");grd.addColorStop(0.55,"#8a5cff");
+    grd.addColorStop(1,"#160a33");ctx.fillStyle=grd;
+    ctx.globalAlpha=0.9;disc(16.5,true);ctx.globalAlpha=1;
+    ctx.strokeStyle="rgba(255,255,255,.35)";
+    [12,7].forEach(function(rr){disc(rr,false);});
+    for(var dt2=0;dt2<16;dt2++){
+      var da=dt2/16*Math.PI*2;
+      ctx.fillStyle="rgba(255,255,255,.65)";
+      ctx.beginPath();
+      ctx.arc(Math.cos(da)*13.8*u,Math.sin(da)*13.8*u,
+        Math.max(1,0.8*u),0,7);ctx.fill();
+    }
+  }else if(kind==="gateway"||kind==="indiagate"){
+    /* arch in plan: two piers, span band, courtyard, dome circle */
+    ctx.fillRect(-16*u,-6*u,9*u,12*u);ctx.strokeRect(-16*u,-6*u,9*u,12*u);
+    ctx.fillRect(7*u,-6*u,9*u,12*u);ctx.strokeRect(7*u,-6*u,9*u,12*u);
+    ctx.fillRect(-16*u,-9*u,32*u,5*u);ctx.strokeRect(-16*u,-9*u,32*u,5*u);
+    ctx.fillRect(-16*u,4*u,32*u,5*u);ctx.strokeRect(-16*u,4*u,32*u,5*u);
+    disc(5.2,true);
+    ctx.fillStyle="#f5e9c8";disc(2,true);
+  }else if(kind==="vidhana"){
+    ctx.fillRect(-19*u,-8*u,38*u,16*u);ctx.strokeRect(-19*u,-8*u,38*u,16*u);
+    ctx.strokeRect(-15*u,-5*u,30*u,10*u);
+    for(var c2=-4;c2<=4;c2++){
+      ctx.fillStyle="rgba(220,232,200,.8)";
+      ctx.beginPath();ctx.arc(c2*4.2*u,-8*u,Math.max(1,0.9*u),0,7);ctx.fill();
+      ctx.beginPath();ctx.arc(c2*4.2*u,8*u,Math.max(1,0.9*u),0,7);ctx.fill();
+    }
+    ctx.fillStyle="rgba(58,72,60,.95)";disc(6.4,true);
+    ctx.fillStyle="#eef3d8";disc(2.4,true);
+  }else if(kind==="lighthouse"){
+    /* tower disc + rotating beam wedge in plan */
+    var beamA=performance.now()/4200%(Math.PI*2);
+    ctx.fillStyle="rgba(255,233,168,.16)";
+    ctx.beginPath();ctx.moveTo(0,0);
+    ctx.arc(0,0,34*u,beamA-0.16,beamA+0.16);ctx.closePath();ctx.fill();
+    disc(7.5,true);
+    ctx.strokeStyle="rgba(180,60,50,.85)";disc(5.4,false);
+    ctx.fillStyle="#fff3c4";disc(3,true);
+  }else{ /* skyline: cluster of roof plans with parapets + HVAC */
+    [[-15,-9,13,11],[-3,-14,11,15],[8,-8,12,10],[-11,3,14,10],[4,4,13,12]]
+    .forEach(function(bd,bi){
+      ctx.fillStyle="rgba("+(40+bi*5)+","+(52+bi*4)+","+(68+bi*3)+",.95)";
+      ctx.fillRect(bd[0]*u,bd[1]*u,bd[2]*u,bd[3]*u);
+      ctx.strokeRect(bd[0]*u,bd[1]*u,bd[2]*u,bd[3]*u);
+      ctx.strokeRect((bd[0]+1.8)*u,(bd[1]+1.8)*u,(bd[2]-3.6)*u,(bd[3]-3.6)*u);
+      ctx.fillStyle="rgba(255,214,150,.55)";
+      ctx.fillRect((bd[0]+3)*u,(bd[1]+3)*u,3*u,2.2*u);
+    });
   }
   ctx.restore();
 }
-
+/* Seattle-only scene dressing: original procedural depictions at
+   bounds-fraction positions (ferry west on the water, wheel on the
+   waterfront, arena north, stadium south). No labels, no markers.
+   Sized in metres so the zoom intro reads like the reference and
+   gameplay scale stays honest. */
+function drawSeattleScene(sc,bb,bw2,bh2){
+  var u=Math.max(0.3,sc);
+  function at(fx,fy){return toScreen(bb.minX+bw2*fx,bb.minY+bh2*fy);}
+  /* ferry: hull + white superstructure + wake, on the water */
+  var fs=at(0.045,0.52);
+  if(fs[0]>-140&&fs[0]<W+140&&fs[1]>-140&&fs[1]<H+140){
+    ctx.save();ctx.translate(fs[0],fs[1]);ctx.rotate(camPhi+0.5);
+    ctx.strokeStyle="rgba(170,220,245,.3)";ctx.lineWidth=Math.max(1,1.1*u);
+    ctx.beginPath();
+    ctx.moveTo(-26*u,3*u);ctx.lineTo(-46*u,9*u);
+    ctx.moveTo(-26*u,-3*u);ctx.lineTo(-46*u,-9*u);ctx.stroke();
+    ctx.fillStyle="rgba(20,34,48,.96)";
+    ctx.beginPath();
+    ctx.moveTo(-24*u,-5*u);ctx.lineTo(16*u,-5*u);ctx.lineTo(26*u,0);
+    ctx.lineTo(16*u,5*u);ctx.lineTo(-24*u,5*u);ctx.closePath();
+    ctx.fill();ctx.strokeStyle="rgba(190,220,240,.5)";ctx.stroke();
+    ctx.fillStyle="rgba(232,238,242,.94)";
+    ctx.fillRect(-19*u,-3.6*u,32*u,7.2*u);
+    ctx.fillStyle="rgba(90,140,170,.9)";
+    ctx.fillRect(-19*u,-3.6*u,32*u,1.6*u);
+    ctx.fillStyle="rgba(255,214,150,.85)";
+    for(var wi=0;wi<7;wi++)ctx.fillRect((-16+wi*4.4)*u,1.2*u,2.2*u,1.4*u);
+    ctx.restore();
+  }
+  /* Great Wheel: rim + spokes + hub, waterfront */
+  var ws=at(0.115,0.44);
+  if(ws[0]>-90&&ws[0]<W+90&&ws[1]>-90&&ws[1]<H+90){
+    ctx.save();ctx.translate(ws[0],ws[1]);ctx.rotate(camPhi);
+    ctx.fillStyle="rgba(0,0,0,.35)";
+    ctx.beginPath();ctx.ellipse(4*u,5*u,13*u,8*u,0.5,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(200,226,245,.85)";ctx.lineWidth=Math.max(1.1,1*u);
+    ctx.beginPath();ctx.arc(0,0,11.5*u,0,7);ctx.stroke();
+    ctx.strokeStyle="rgba(160,200,230,.45)";
+    ctx.beginPath();ctx.arc(0,0,8.6*u,0,7);ctx.stroke();
+    for(var sp3=0;sp3<8;sp3++){
+      var wa=sp3/8*Math.PI*2+performance.now()/26000;
+      ctx.beginPath();ctx.moveTo(0,0);
+      ctx.lineTo(Math.cos(wa)*11.5*u,Math.sin(wa)*11.5*u);ctx.stroke();
+      ctx.fillStyle="rgba(255,220,160,.9)";
+      ctx.beginPath();
+      ctx.arc(Math.cos(wa)*11.5*u,Math.sin(wa)*11.5*u,
+        Math.max(1.2,1.15*u),0,7);ctx.fill();
+    }
+    ctx.fillStyle="#eaf4fc";
+    ctx.beginPath();ctx.arc(0,0,Math.max(1.6,1.7*u),0,7);ctx.fill();
+    ctx.restore();
+  }
+  /* arena: pale angular roof, north */
+  var as=at(0.3,0.9);
+  if(as[0]>-120&&as[0]<W+120&&as[1]>-120&&as[1]<H+120){
+    ctx.save();ctx.translate(as[0],as[1]);ctx.rotate(camPhi-0.24);
+    ctx.fillStyle="rgba(0,0,0,.4)";
+    ctx.fillRect(-19*u+3*u,-12*u+4*u,38*u,24*u);
+    ctx.fillStyle="rgba(196,204,210,.94)";
+    ctx.beginPath();
+    ctx.moveTo(-19*u,-7*u);ctx.lineTo(-9*u,-12*u);ctx.lineTo(12*u,-11*u);
+    ctx.lineTo(19*u,-3*u);ctx.lineTo(15*u,9*u);ctx.lineTo(-6*u,12*u);
+    ctx.lineTo(-17*u,6*u);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(90,110,128,.7)";ctx.lineWidth=Math.max(1,0.8*u);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-19*u,-7*u);ctx.lineTo(2*u,0);ctx.lineTo(19*u,-3*u);
+    ctx.moveTo(2*u,0);ctx.lineTo(-6*u,12*u);
+    ctx.moveTo(2*u,0);ctx.lineTo(12*u,-11*u);ctx.stroke();
+    ctx.fillStyle="rgba(70,130,90,.85)";
+    ctx.fillRect(-19*u,9*u,38*u,3*u);
+    ctx.restore();
+  }
+  /* stadium: green field ellipse in a pale ring, south */
+  var ts=at(0.72,0.1);
+  if(ts[0]>-140&&ts[0]<W+140&&ts[1]>-140&&ts[1]<H+140){
+    ctx.save();ctx.translate(ts[0],ts[1]);ctx.rotate(camPhi+0.18);
+    ctx.fillStyle="rgba(0,0,0,.42)";
+    ctx.beginPath();ctx.ellipse(4*u,5*u,27*u,18*u,0,0,7);ctx.fill();
+    ctx.fillStyle="rgba(178,188,196,.95)";
+    ctx.beginPath();ctx.ellipse(0,0,27*u,18*u,0,0,7);ctx.fill();
+    ctx.fillStyle="rgba(52,96,58,.96)";
+    ctx.beginPath();ctx.ellipse(0,0,21*u,12.5*u,0,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(240,246,240,.75)";ctx.lineWidth=Math.max(1,0.8*u);
+    ctx.beginPath();ctx.ellipse(0,0,21*u,12.5*u,0,0,7);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-12.5*u);ctx.lineTo(0,12.5*u);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,4.4*u,0,7);ctx.stroke();
+    ctx.restore();
+  }
+}
 function draw(){
   updateFeel(performance.now());
   ctx.setTransform(DPR,0,0,DPR,0,0);
   var bg=ctx.createLinearGradient(0,0,0,H);
-  bg.addColorStop(0,shadeHex(satPal().ground,0.9));bg.addColorStop(1,shadeHex(satPal().ground,0.7));
+  bg.addColorStop(0,desatHex(satPal().ground,0.32,0.72));bg.addColorStop(1,desatHex(satPal().ground,0.32,0.55));
   ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
   var sc=viewScale();
   var viewR=Math.hypot(W,H)/2/sc+80;
@@ -1767,25 +2065,25 @@ function draw(){
   /* Avenue: wide, warm-lit, bright casing. Narrow: tight, cool, dim.
      You can read fast-vs-hides from the asphalt before the chip. */
   var SATR=satPal();
-  roadPass(21.5,SATR.sidewalk,false,"major");
-  roadPass(19,shadeHex(SATR.sidewalk,0.82),false,"major");
-  roadPass(17.6,SATR.asphalt,false,"major");
-  roadPass(16,shadeHex(SATR.asphalt,1.12),false,"major");
-  roadPass(12,SATR.sidewalk,false,"minor");
-  roadPass(10.8,shadeHex(SATR.sidewalk,0.85),false,"minor");
-  roadPass(9.8,SATR.asphalt,false,"minor");
-  roadPass(8.6,shadeHex(SATR.asphalt,1.1),false,"minor");
-  ctx.fillStyle=satPal().sidewalk;
+  roadPass(18.9,desatHex(SATR.sidewalk,0.34,0.8),false,"major");
+  roadPass(17.4,desatHex(SATR.sidewalk,0.34,0.66),false,"major");
+  roadPass(15.7,SATR.asphalt,false,"major");
+  roadPass(14.3,shadeHex(SATR.asphalt,1.1),false,"major");
+  roadPass(11.2,desatHex(SATR.sidewalk,0.34,0.78),false,"minor");
+  roadPass(10.1,desatHex(SATR.sidewalk,0.34,0.68),false,"minor");
+  roadPass(9.1,SATR.asphalt,false,"minor");
+  roadPass(8.0,shadeHex(SATR.asphalt,1.08),false,"minor");
+  ctx.fillStyle=desatHex(satPal().sidewalk,0.34,0.8);
   NODES.forEach(function(n){
     if(Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
     var s=toScreen(n.x,n.y);
-    ctx.beginPath();ctx.arc(s[0],s[1],8.7*sc,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(s[0],s[1],8.0*sc,0,7);ctx.fill();
   });
   ctx.fillStyle=satPal().asphalt;
   NODES.forEach(function(n){
     if(Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
     var s=toScreen(n.x,n.y);
-    ctx.beginPath();ctx.arc(s[0],s[1],7.7*sc,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(s[0],s[1],7.1*sc,0,7);ctx.fill();
   });
   drawDetailLayer("street"); /* lamp pools/wear/neon, under buildings */
   /* edge lines: plain white paint, worn alpha */
@@ -1796,7 +2094,9 @@ function draw(){
     var a=NODES[e.a],b=NODES[e.b];
     if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>viewR+e.len/2)return;
     var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
-    var ox=-dy/L*7.4,oy=dx/L*7.4;
+    var eo=e.roadClass==="major"?7.1:3.7; /* per-class: minor lines
+       used to float over the kerb at the major offset */
+    var ox=-dy/L*eo,oy=dx/L*eo;
     [1,-1].forEach(function(side){
       var s1=toScreen(a.x+ox*side,a.y+oy*side),s2=toScreen(b.x+ox*side,b.y+oy*side);
       ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);
@@ -1804,7 +2104,7 @@ function draw(){
     });
     ctx.stroke();
   }
-  edgeLines("rgba(235,240,248,.3)",Math.max(1,0.75*sc));
+  edgeLines("rgba(235,240,248,.26)",Math.max(1,0.7*sc));
   /* lane dashes on major avenues, offset either side of centre */
   ctx.strokeStyle="rgba(240,244,250,.2)";ctx.lineWidth=Math.max(1,0.62*sc);
   ctx.lineCap="butt";ctx.setLineDash([5*sc,6*sc]);
@@ -1814,7 +2114,7 @@ function draw(){
     var a=NODES[e.a],b=NODES[e.b];
     if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>viewR+e.len/2)return;
     var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
-    var ox=-dy/L*3.7,oy=dx/L*3.7;
+    var ox=-dy/L*3.55,oy=dx/L*3.55;
     [1,-1].forEach(function(side){
       var s1=toScreen(a.x+ox*side,a.y+oy*side),s2=toScreen(b.x+ox*side,b.y+oy*side);
       ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);
@@ -2071,6 +2371,16 @@ function draw(){
   }
   drawDetailLayer("top");
   drawLandmark(sc);
+  if(introZoom){ /* where the dive lands: quiet ring, no label */
+    var ps=toScreen(p.x,p.y);
+    var ringR=26+10*Math.sin(performance.now()/220);
+    ctx.strokeStyle="rgba(255,201,60,.9)";ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(ps[0],ps[1],ringR,0,7);ctx.stroke();
+    ctx.strokeStyle="rgba(255,201,60,.35)";ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.arc(ps[0],ps[1],ringR+9,0,7);ctx.stroke();
+    ctx.fillStyle="#ffc93c";
+    ctx.beginPath();ctx.arc(ps[0],ps[1],3.4,0,7);ctx.fill();
+  }
   drawPoiLabels(sc,viewR);
   /* static grade: top haze (volumetric-fog fake) over the world,
      under every signal */
@@ -2103,6 +2413,14 @@ function draw(){
     var pulse=reduceMotion?1:1+Math.sin(performance.now()/260)*0.1;
     var locked=G.exitLocked;
     var er=16*sc*0.62*pulse;
+    ctx.strokeStyle=locked?"rgba(30,4,4,.88)":"rgba(4,24,12,.88)";
+    ctx.lineWidth=8;
+    ctx.beginPath();
+    if(locked){
+      ctx.moveTo(s[0],s[1]-er);ctx.lineTo(s[0]+er,s[1]);
+      ctx.lineTo(s[0],s[1]+er);ctx.lineTo(s[0]-er,s[1]);ctx.closePath();
+    }else ctx.arc(s[0],s[1],er,0,7);
+    ctx.stroke();
     ctx.strokeStyle=locked?"#ef4444":"#4ade80";ctx.lineWidth=4;
     ctx.fillStyle=locked?"rgba(239,68,68,.18)":"rgba(74,222,128,.18)";
     ctx.beginPath();
@@ -2301,7 +2619,7 @@ function draw(){
     /* Route trade-off preview: when the next junction offers both
        an avenue and a narrow street, label the choice on the roads
        themselves (FAST = exposed speed, HIDES = slow concealment). */
-    if(dJ<150&&!G.seenNow&&!G.searching){
+    if(dJ<150&&!G.seenNow&&!G.searching&&!introZoom){
       var tOpts=outgoing(p.to,p.from).slice(0,3);
       var hasMajor=tOpts.some(function(o){return EDGES[o.edge].roadClass==="major";});
       var hasMinor=tOpts.some(function(o){return EDGES[o.edge].roadClass!=="major";});
@@ -2400,7 +2718,7 @@ function draw(){
     ctx.restore();
   });
   /* garage hide spots: a real place you can aim for, not a speck */
-  if(G&&G.garages)G.garages.forEach(function(gr){
+  if(G&&G.garages&&!introZoom)G.garages.forEach(function(gr){
     var sp=toScreen(gr.x,gr.y);
     if(sp[0]<-110||sp[1]<-110||sp[0]>W+110||sp[1]>H+110)return;
     var ready=G.time>=gr.cdUntil;
@@ -2581,7 +2899,7 @@ function draw(){
   }
 
   /* off-screen arrows: patrol = grey hollow, search = amber, chase = solid red */
-  if(G.phase==="playing"){
+  if(G.phase==="playing"&&!introZoom){
     var markers=[];
     G.exits.forEach(function(n){
       markers.push({x:NODES[n].x,y:NODES[n].y,pri:0,size:17,
@@ -2644,7 +2962,7 @@ function draw(){
     drawEdgeMarkers(markers);
   }
   /* speedometer: one quiet dial, bottom-right (EXIT distance is HUD-only) */
-  if(G.phase==="playing"){
+  if(G.phase==="playing"&&!introZoom){
     var sx=W-52,sy=H-94;
     if((feel.combo>=1&&feel.comboT>0)||(G.driftTurns>=1&&G.time-(G.lastDriftAt||-99)<4)){
       ctx.save();ctx.globalAlpha=Math.min(1,feel.comboT);
@@ -2700,12 +3018,25 @@ function draw(){
 var lastT=performance.now();
 function frame(now){
   var dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;
-  /* Ease the world rotation through turns: fast enough to keep the
-     junction readable, never a snap. */
-  var targetPhi=(G&&G.player)?G.player.heading-Math.PI/2:0; /* menu north-up */
-  camPhi+=angDiff(targetPhi,camPhi)*Math.min(1,dt*3.6);
-  if(Math.abs(angDiff(targetPhi,camPhi))<0.0005)camPhi=targetPhi;
-  update(dt);
+  /* Homepage Start (menu -> playing) in Seattle triggers the zoom
+     intro. Retry/next/pause-restart never retrigger it. */
+  var menuEl=document.getElementById("menu");
+  var menuOn=!!(menuEl&&menuEl.classList.contains("on"));
+  if(wasMenuOn&&!menuOn&&G&&G.phase==="playing"&&!introZoom&&
+     !reduceMotion&&currentTheme&&currentTheme.id==="seattle"&&
+     location.search.indexOf("nointro")<0)
+    beginIntroZoom();
+  wasMenuOn=menuOn;
+  if(introZoom){
+    stepIntroZoom(now); /* sim frozen: no time, no detection */
+  }else{
+    /* Ease the world rotation through turns: fast enough to keep the
+       junction readable, never a snap. */
+    var targetPhi=(G&&G.player)?G.player.heading-Math.PI/2:0;
+    camPhi+=angDiff(targetPhi,camPhi)*Math.min(1,dt*3.6);
+    if(Math.abs(angDiff(targetPhi,camPhi))<0.0005)camPhi=targetPhi;
+    update(dt);
+  }
   draw();
   updateAudio();
   requestAnimationFrame(frame);

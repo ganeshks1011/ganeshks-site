@@ -479,3 +479,7 @@
   #result[data-outcome="escaped"] .slipStamp{top:74px}
   .slipTotal b{white-space:nowrap}
   .slipTotal span{font-size:10px}
+
+  /* Seattle zoom intro: clean satellite view, HUD fades in on landing */
+  #hud,#controlCluster{transition:opacity .45s ease}
+  body.intro-zoom #hud,body.intro-zoom #controlCluster,body.intro-zoom #introCard{opacity:0;pointer-events:none}
