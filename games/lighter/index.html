@@ -91,6 +91,8 @@
   #endCard h2 .year { display: block; color: #ffd98a; font-size: 1.22em; }
   #recipientLine { margin-top: 9px; font-size: 14.5px; line-height: 1.38; font-weight: 700; color: #fff3d6; }
   #personalLine { margin-top: 9px; font-size: 14px; line-height: 1.38; font-weight: 600; color: #ffe9bd; }
+  #signoff { margin-top: 5px; font-family: Georgia, "Times New Roman", serif; font-style: italic;
+             font-size: 13.5px; color: rgba(255,233,189,.85); text-align: right; }
   #endCard .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 13px; }
   #endCard .big-btn { margin-top: 0; padding: 12px 19px; font-size: 14.5px; line-height: 1.25; min-height: 44px; max-width: 250px; }
   .ghost-btn { border: 1px solid rgba(255,220,150,.55); cursor: pointer; border-radius: 999px; padding: 12px 23px; min-height: 44px;
@@ -106,7 +108,7 @@
            text-align: center; pointer-events: none; z-index: 5; opacity: 0;
            transition: opacity .85s ease, transform .85s ease;
            padding: 14px 20px 12px; border-radius: 20px;
-           background: radial-gradient(ellipse 180px 70px at center, rgba(8,12,36,.55), rgba(8,12,36,0) 72%); }
+           background: radial-gradient(ellipse 150px 56px at center, rgba(6,9,30,.66), rgba(6,9,30,.24) 60%, rgba(6,9,30,0) 88%); }
   #storyLine.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   #storyText { font-family: Georgia, "Times New Roman", serif; font-style: italic;
                font-size: 19px; line-height: 1.38; color: #fff3d6;
@@ -138,6 +140,7 @@
     <p id="recipientLine">Some people make the year lighter just by being in it.<br>Thank you for being one of them.</p>
     <p id="signature">May you travel light and carry what matters.</p>
     <p id="personalLine">I brought it all with me. They made room anyway.</p>
+    <p id="signoff">— with love</p>
     <div class="row">
       <button class="big-btn" id="shareBtn" type="button">Send to someone who saved you a spot</button>
       <button class="ghost-btn" id="againBtn" type="button">Play again</button>
@@ -148,14 +151,14 @@
 
 <div id="storyLine" aria-hidden="true"><p id="storyText"></p></div>
 
-<div id="build">l20261230-9</div>
+<div id="build">l20261231-1</div>
 
 <script>
 "use strict";
 /* Happy New Year 2027 (Lighter). One file, plain canvas.
    Let go of weights, keep golden balloons, rise into 2027. */
 
-const BUILD = "l20261230-9";
+const BUILD = "l20261231-1";
 const params = new URLSearchParams(location.search);
 const AUTO = params.has("auto");
 const SPEED = Math.max(1, Math.min(20, Number(params.get("fast")) || 1));
@@ -168,10 +171,10 @@ const BALLOON_COLORS = ["#ff6b81", "#ffb84d", "#ffd93d", "#6bcb77", "#4dc3ff", "
    their hue, drag and droop under gravity, and streak along velocity. */
 const SHELL_HUES = [38, 348, 204, 322, 282, 20, 174]; // deep gold, rose, blue, magenta, violet, ember, teal
 const SHELLS = {
-  peony:    { count: 118, speed: 214, life: [2.0, 3.1], gravity: 178, drag: 1.04, size: 2.3, trail: 0.17, flicker: 0.10 },
-  willow:   { count: 82, speed: 216, life: [3.0, 4.3], gravity: 74, drag: 1.04, size: 2.3, trail: 0.17, flicker: 0.45 },
-  brocade:  { count: 84, speed: 226, life: [2.6, 3.8], gravity: 82, drag: 0.96, size: 2.4, trail: 0.16, flicker: 0.4, crackle: 0.55 },
-  crackle:  { count: 80, speed: 222, life: [1.5, 2.3], gravity: 148, drag: 1.02, size: 2.1, trail: 0.13, flicker: 0.25, crackle: 1 },
+  peony:    { count: 118, speed: 206, life: [2.0, 3.1], gravity: 212, drag: 1.04, size: 2.3, trail: 0.17, flicker: 0.10 },
+  willow:   { count: 82, speed: 204, life: [3.0, 4.3], gravity: 138, drag: 1.02, size: 2.3, trail: 0.17, flicker: 0.45 },
+  brocade:  { count: 88, speed: 206, life: [2.6, 3.8], gravity: 172, drag: 0.94, size: 2.4, trail: 0.16, flicker: 0.4, crackle: 0.55 },
+  crackle:  { count: 80, speed: 214, life: [1.5, 2.3], gravity: 168, drag: 1.02, size: 2.1, trail: 0.13, flicker: 0.25, crackle: 1 },
 };
 const SHELL_TYPES = ["peony", "peony", "willow", "brocade", "crackle", "brocade"];
 const MAX_SPARKS = 820, MAX_GLITTER = 560, MAX_SMOKE = 36, MAX_ROCKETS = 14;
@@ -238,7 +241,7 @@ const S = {
   storyShown: new Set(), storyUntil: 0, storyTimer: null, burstLight: null,
   firstDrop: null, pairsSpawned: 0, gateTime: 0, gateLineAt: -99,
   neighbours: [], litWindow: null, celebrateT: 0, doorGlow: 0,
-  tryLiftT: 0, joined: false, slowT: 0, tiltImpulse: 0,
+  tryLiftT: 0, joined: false, slowT: 0, tiltImpulse: 0, heroScale: 0.74, dockT: 0,
 };
 S.x = W / 2;
 
@@ -248,7 +251,7 @@ function makeWeights() {
     const ox = -154 + i * 44;
     const oy = 132 + (1 - Math.pow(ox / 154, 2)) * 26;
     return {
-    label, ox, oy, labelDrop: i % 2 ? 30 : 0,
+    label, ox, oy, labelDrop: [0, 28, 6, 32, 0, 28, 6, 32][i],
     sway: rand() * Math.PI * 2, gone: false, x: 0, y: 0,
     };
   });
@@ -283,7 +286,7 @@ function makeSkyline(n, hMin, hMax) {
 /* Ambient gold dust in three depth layers: far motes are small and
    dim, near motes are larger, brighter and drift faster (parallax
    against the house). Warm gold/amber only, never white. */
-const DUST_COUNT = REDUCED ? 70 : 265;
+const DUST_COUNT = REDUCED ? 80 : 330;
 const DUST_CLUSTERS = [[0.2, 0.3], [0.78, 0.22], [0.5, 0.55], [0.14, 0.72], [0.86, 0.66], [0.62, 0.86]];
 const dust = Array.from({ length: DUST_COUNT }, () => {
   const depth = rand() < 0.42 ? 0 : rand() < 0.62 ? 1 : 2; // far / mid / near
@@ -372,30 +375,64 @@ const cloudSprite = makeSprite(256, (g) => {
 });
 /* Moon disc pre-rendered once: brighter upper-left limb, soft maria,
    shaded edge, ~8% dimmer than a flat cream circle so shells outshine it. */
-const moonSprite = makeSprite(160, (g) => {
-  const grad = g.createRadialGradient(56, 52, 8, 80, 80, 84);
-  grad.addColorStop(0, "#d3dbef"); grad.addColorStop(0.5, "#a9b4cf");
-  grad.addColorStop(0.85, "#77839f"); grad.addColorStop(1, "#4a5478");
+const moonSprite = makeSprite(256, (g) => {
+  let ms = 424242;
+  const mr = () => { ms = Math.imul(ms ^ ms >>> 15, 2246822519); ms ^= ms >>> 13; return ((ms >>> 0) / 4294967296); };
+  const grad = g.createRadialGradient(92, 84, 14, 128, 128, 132);
+  grad.addColorStop(0, "#e6e2d4"); grad.addColorStop(0.45, "#c3c2b8");
+  grad.addColorStop(0.8, "#8d929e"); grad.addColorStop(1, "#565e74");
   g.fillStyle = grad;
-  g.beginPath(); g.arc(80, 80, 78, 0, 6.29); g.fill();
-  for (const [x, y, r] of [[52, 62, 18], [98, 48, 12], [106, 94, 15], [64, 110, 11], [86, 76, 9], [42, 94, 8]]) {
+  g.beginPath(); g.arc(128, 128, 124, 0, 6.29); g.fill();
+  g.save();
+  g.beginPath(); g.arc(128, 128, 124, 0, 6.29); g.clip();
+  // maria: many overlapping soft blotches, irregular coasts
+  for (let i = 0; i < 46; i++) {
+    const a = mr() * 6.28, d = Math.pow(mr(), 0.6) * 92;
+    const x = 118 + Math.cos(a) * d * 0.95, y = 120 + Math.sin(a) * d;
+    const r = 12 + mr() * 42;
     const m = g.createRadialGradient(x, y, 0, x, y, r);
-    m.addColorStop(0, "rgba(72,84,126,.58)"); m.addColorStop(1, "rgba(88,100,140,0)");
+    m.addColorStop(0, `rgba(84,92,116,${0.16 + mr() * 0.24})`);
+    m.addColorStop(1, "rgba(84,92,116,0)");
     g.fillStyle = m; g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill();
   }
-  // small craters: dark bowl with a moonlit lower rim
-  for (const [x, y, r] of [[58, 44, 5], [88, 58, 4], [72, 92, 6], [104, 78, 3.4], [48, 82, 3.6], [92, 112, 4.4], [66, 68, 2.8]]) {
-    g.fillStyle = "rgba(70,82,120,.32)";
-    g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill();
-    g.strokeStyle = "rgba(226,234,252,.55)"; g.lineWidth = 1.1;
-    g.beginPath(); g.arc(x, y, r, 0.35, 2.5); g.stroke();
+  // bright highland patches
+  for (let i = 0; i < 26; i++) {
+    const a = mr() * 6.28, d = Math.pow(mr(), 0.7) * 100;
+    const x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, r = 8 + mr() * 26;
+    const m = g.createRadialGradient(x, y, 0, x, y, r);
+    m.addColorStop(0, `rgba(238,234,218,${0.10 + mr() * 0.16})`);
+    m.addColorStop(1, "rgba(238,234,218,0)");
+    g.fillStyle = m; g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill();
   }
-  const limb = g.createRadialGradient(80, 80, 48, 80, 80, 78);
-  limb.addColorStop(0, "rgba(44,54,94,0)"); limb.addColorStop(1, "rgba(44,54,94,.66)");
-  g.fillStyle = limb; g.beginPath(); g.arc(80, 80, 78, 0, 6.29); g.fill();
-  const shadeLR = g.createRadialGradient(112, 114, 6, 112, 114, 86);
-  shadeLR.addColorStop(0, "rgba(28,36,74,.78)"); shadeLR.addColorStop(1, "rgba(34,44,84,0)");
-  g.fillStyle = shadeLR; g.beginPath(); g.arc(80, 80, 78, 0, 6.29); g.fill();
+  // craters: dark bowl, moonlit lower rim, a few with central peaks
+  for (let i = 0; i < 52; i++) {
+    const a = mr() * 6.28, d = Math.pow(mr(), 0.55) * 104;
+    const x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d;
+    const r = 2.5 + Math.pow(mr(), 2) * 13;
+    g.fillStyle = `rgba(70,78,100,${0.20 + mr() * 0.22})`;
+    g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill();
+    g.strokeStyle = `rgba(240,238,226,${0.35 + mr() * 0.3})`;
+    g.lineWidth = Math.max(0.8, r * 0.16);
+    g.beginPath(); g.arc(x, y, r * 0.92, 0.3, 2.6); g.stroke();
+    g.strokeStyle = "rgba(60,66,88,.4)";
+    g.beginPath(); g.arc(x, y, r * 0.92, 3.4, 5.9); g.stroke();
+    if (r > 8) { g.fillStyle = "rgba(232,230,216,.5)";
+      g.beginPath(); g.arc(x, y, r * 0.16, 0, 6.29); g.fill(); }
+  }
+  // regolith speckle
+  for (let i = 0; i < 1500; i++) {
+    const a = mr() * 6.28, d = Math.sqrt(mr()) * 122;
+    g.fillStyle = mr() < 0.5 ? "rgba(70,76,98,.20)" : "rgba(240,238,224,.16)";
+    g.fillRect(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 1.4, 1.4);
+  }
+  // terminator shading lower-right + limb darkening
+  const term = g.createRadialGradient(196, 198, 20, 196, 198, 190);
+  term.addColorStop(0, "rgba(30,38,70,.72)"); term.addColorStop(1, "rgba(30,38,70,0)");
+  g.fillStyle = term; g.fillRect(0, 0, 256, 256);
+  const limb = g.createRadialGradient(128, 128, 82, 128, 128, 124);
+  limb.addColorStop(0, "rgba(40,48,84,0)"); limb.addColorStop(1, "rgba(40,48,84,.55)");
+  g.fillStyle = limb; g.fillRect(0, 0, 256, 256);
+  g.restore();
 });
 function shade(hex, amt) { // amt -1..1 toward black/white
   const n = parseInt(hex.slice(1), 16);
@@ -413,6 +450,7 @@ function hexHue(hex) {
 /* ---------- audio (only after a gesture) ---------- */
 let audio = null;
 function ensureAudio() {
+  if (!navigator.userActivation?.hasBeenActive) return; // no autoplay warnings, ever
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } }
   if (audio && audio.state === "suspended") audio.resume();
 }
@@ -432,12 +470,29 @@ const bumpSound = () => tone(140, 0.18, "sine", 0.07, 90);
 
 /* ---------- helpers ---------- */
 let houseBaseY = null;
+/* Destination geometry, one source of truth. Frame one: the rooftop
+   is large and clear of the balloon cluster, chair + party hat
+   readable. Arrival: the house docks ON the deck immediately right
+   of the chair (base on the deck floor, overlapping the deck edge),
+   people left, chair centre, house right: inside the gathering. */
+function destGeom() {
+  const prog = S.phase === "title" ? 0
+    : (S.phase === "countdown" || S.phase === "ended") ? 1 : S.progress;
+  const grow = Math.pow(prog, 1.35);
+  const w = Math.min(lerp(296, 364, grow) * SCALE, W * 0.95);
+  const h = w * 0.538;
+  const x = lerp(W * 0.50, W / 2 - 12 * SCALE, clamp(prog * 1.6, 0, 1));
+  const y = lerp(H * 0.338, 152 * SCALE, grow) + Math.sin(S.t * 0.8) * 2;
+  const chairX = x + w * 0.16, chairY = y + h * 0.10, deckY = y + h * 0.385;
+  const dockScale = 0.55;
+  const dockX = chairX + 68 * SCALE;
+  const dockY = deckY - 54 * SCALE * dockScale; // foundation rests on the deck
+  return { prog, w, h, x, y, chairX, chairY, deckY, dockX, dockY, dockScale };
+}
 function houseTargetY() {
-  const frac = S.phase === "title" ? 0.565
-    : S.phase === "countdown" ? 0.605
-    : S.phase === "ended" ? 0.38
-    : lerp(0.60, 0.42, S.progress);
-  return Math.max(H * frac, (S.phase === "ended" ? 258 : 224) * SCALE); // balloons clear the top
+  if (S.phase === "countdown" || S.phase === "ended") return destGeom().dockY;
+  const frac = S.phase === "title" ? 0.605 : lerp(0.60, 0.42, S.progress);
+  return Math.max(H * frac, 224 * SCALE); // balloons clear the top
 }
 function houseY() {
   if (houseBaseY == null) houseBaseY = houseTargetY();
@@ -446,7 +501,11 @@ function houseY() {
 function easeHouseBase(dt) {
   const target = houseTargetY();
   if (houseBaseY == null) houseBaseY = target;
-  houseBaseY += (target - houseBaseY) * Math.min(1, dt * (S.phase === "ended" ? 3.2 : 1.8));
+  const rate = S.phase === "ended" ? 3.2 : S.phase === "countdown" ? 1.05 : 1.8;
+  houseBaseY += (target - houseBaseY) * Math.min(1, dt * rate);
+  const targetScale = S.phase === "title" ? 0.74
+    : (S.phase === "countdown" || S.phase === "ended") ? destGeom().dockScale : 1;
+  S.heroScale += (targetScale - S.heroScale) * Math.min(1, dt * (S.phase === "countdown" ? 1.1 : 2.4));
 }
 function windAt() {
   const strength = lerp(14, 46, S.progress);
@@ -461,8 +520,8 @@ function burst(x, y, color, n, speed) {
     const a = rand() * Math.PI * 2, v = (0.2 + rand() * 0.85) * speed;
     S.glitter.push({
       x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 38,
-      life: 0, maxLife: 1.0 + rand() * 1.4, size: 2.8 + rand() * 5.2,
-      glint: rand() < 0.16, hue: 40 + (hue - 40) * 0.3 + (rand() - 0.5) * 8,
+      life: 0, maxLife: 1.0 + rand() * 1.4, size: 2.1 + rand() * 3.8,
+      glint: rand() < 0.24, hue: 40 + (hue - 40) * 0.3 + (rand() - 0.5) * 8,
       phase: rand() * 6.28, spin: (rand() - 0.5) * 2.4, rot: rand() * 3.14,
     });
   }
@@ -485,7 +544,15 @@ function sparkStyle(p) {
     : cool < 0.35 ? lerp(55, 47, (cool - 0.1) / 0.25)
     : cool < 0.8 ? lerp(47, 35, (cool - 0.35) / 0.45)
     : lerp(35, 29, (cool - 0.8) / 0.2);
-  const sat = lerp(92, 98, clamp(cool / 0.18, 0, 1));
+  // jewel palette, never neon-acid: per-hue saturation/lightness caps.
+  // Gold stays deep amber; magenta/violet/cyan are rich, not fluorescent.
+  const jewel = p.hue < 55 ? { sat: 90, light: 47 }
+    : p.hue > 300 ? { sat: 62, light: 46 }
+    : p.hue > 250 ? { sat: 60, light: 48 }
+    : p.hue > 155 ? { sat: 54, light: 47 }
+    : { sat: 76, light: 49 };
+  const sat = Math.min(lerp(88, 96, clamp(cool / 0.18, 0, 1)), jewel.sat + (cool < 0.08 ? 6 : 0));
+  const cappedLight = Math.min(light, jewel.light + (cool < 0.08 ? 9 : 0));
   const emberFade = 1 - 0.45 * clamp((cool - 0.75) / 0.25, 0, 1);
   const base = Math.min(0.92, p.alphaScale * p.bright * clamp(f * 2.6, 0, 1) * emberFade);
   let alpha = base * flick;                    // head: flickers
@@ -506,12 +573,14 @@ function sparkStyle(p) {
   }
   const moon = moonPos(); // stars crossing the moon disc dim: depth
   if (Math.hypot(p.x - moon.x, p.y - moon.y) < moon.r) { alpha *= 0.16; trailAlpha *= 0.16; }
-  return { f, cool, light, sat, alpha, trailAlpha };
+  return { f, cool, light: cappedLight, sat, alpha, trailAlpha };
 }
 function moonPos() {
-  const drift = clamp(S.progress * 2.6, 0, 1); // parallax: enters left, settles right
-  return { x: lerp(Math.max(40, 46 * SCALE), W - Math.max(52, 60 * SCALE), drift),
-           y: lerp(152, 132, drift) * SCALE, r: 23 * SCALE };
+  // frame one: small moon right of the rooftop, clear of the title;
+  // it climbs to the top-right as you rise
+  const drift = S.phase === "title" ? 0 : clamp(S.progress * 3.2, 0, 1);
+  return { x: lerp(W - 30 * SCALE, W - Math.max(52, 60 * SCALE), drift),
+           y: lerp(H * 0.30, 128 * SCALE, drift), r: 21 * SCALE };
 }
 /* Fade the trail layer toward transparent, then stamp every live
    head onto it. Tau 0.22s: a stamp is at ~8% after 0.55s and ~3%
@@ -520,7 +589,7 @@ function moonPos() {
    nothing is alive the layer is cleared outright after 1s idle,
    so no ghost can accumulate (8-bit fade would stall at 1/255). */
 function stampTrails(dt) {
-  const tau = REDUCED ? 0.10 : 0.19; // smooth fade steps: no bead banding along ribbons
+  const tau = REDUCED ? 0.10 : 0.24; // smooth fade steps: no bead banding along ribbons
   tctx.globalCompositeOperation = "destination-out";
   tctx.globalAlpha = 1;
   tctx.fillStyle = `rgba(0,0,0,${(1 - Math.exp(-dt / tau)).toFixed(4)})`;
@@ -596,7 +665,7 @@ function explodeShell(x, y, type, hue, scale, alphaScale) {
     }
     const speed = shell.speed * scale * SCALE * (0.84 + rand() * 0.34);
     const maxLife = lerp(shell.life[0], shell.life[1], rand()) * (0.4 + rand() * 1.1);
-    const tang = (rand() - 0.5) * 0.4 * speed * f; // path bend, kills spokes
+    const tang = (rand() - 0.5) * 0.58 * speed * f; // path bend, kills spokes
     spawnSpark({
       x, y, px: x, py: y,
       vx: Math.cos(a) * speed * f - Math.sin(a) * tang,
@@ -607,7 +676,7 @@ function explodeShell(x, y, type, hue, scale, alphaScale) {
       drag: shell.drag * (0.62 + rand() * 0.86),
       flicker: shell.flicker, phase: rand() * 6.28,
       crackle, alphaScale, micro: false, ox: x, oy: y,
-      curl: (rand() - 0.5) * 1.55,
+      curl: (rand() - 0.5) * (type === "brocade" || type === "willow" ? 2.5 : 1.8),
       trailMul: 0.42 + rand() * 1.3,
       trailDelay: rand() * 0.055, trailRamp: 0.16 + rand() * 0.2,
       bright: Math.min(1.05, (0.58 + rand() * 0.52) * (heartStar ? 1.05 : 1)),
@@ -644,7 +713,7 @@ function explodeShell(x, y, type, hue, scale, alphaScale) {
 function launchRocket(targetX, targetY, type, hue, scale, alphaScale) {
   if (S.rockets.length >= MAX_ROCKETS) return;
   scale = scale == null ? 1 : scale;
-  const x = (targetX < W / 2 ? W * 0.07 + rand() * W * 0.08 : W * 0.85 + rand() * W * 0.08), y = H + 10; // clear of the bag fan
+  const x = (targetX < W / 2 ? W * 0.032 + rand() * W * 0.02 : W * 0.948 + rand() * W * 0.02), y = H + 10; // outside the bag fan
   const flight = (0.92 + rand() * 0.34) * (0.75 + 0.25 * scale);
   const gravity = 190;
   S.rockets.push({
@@ -672,18 +741,28 @@ function clearBurstCentre(x, y) {
   if (S.phase === "playing" && S.t < S.storyUntil
       && y > 60 && y < 240 && Math.abs(x - W / 2) < 190)
     x = x < W / 2 ? Math.max(30, W / 2 - 198) : Math.min(W - 30, W / 2 + 198);
+  if (S.phase === "countdown" || S.phase === "ended") {
+    // the gathering owns the top band: bursts stay in the left sky gap
+    // or low at the sides, never across the people/chair/house
+    if (y < H * 0.36 && x > W * 0.27) { x = W * (0.07 + rand() * 0.15); y = Math.max(y, H * 0.30); }
+    if (x > W * 0.27 && x < W * 0.86 && y < H * 0.46) y = H * 0.46;
+  }
   return [clamp(x, 30, W - 30), y];
 }
 function launchFirework(x, y) {
   const { type, hue } = pickShell();
   // on a phone, keep burst centres in the upper corners so the balloon
   // cluster keeps a clear halo at the emotional peak
-  if (x == null) x = (W < 560
+  const finalePhase = S.phase === "ended" || S.phase === "countdown";
+  if (x == null) x = (finalePhase
+    ? (rand() < 0.72 ? 0.04 + rand() * 0.12 : 0.88 + rand() * 0.08)
+    : W < 560
     ? (rand() < 0.5 ? 0.05 + rand() * 0.15 : 0.80 + rand() * 0.15)
     : 0.08 + rand() * 0.84) * W;
-  if (y == null) y = (S.phase === "ended" ? 0.20 + rand() * 0.16 : 0.08 + rand() * 0.20) * H;
+  if (y == null) y = (finalePhase
+    ? 0.43 + rand() * 0.09 : 0.08 + rand() * 0.20) * H;
   [x, y] = clearBurstCentre(x, y);
-  launchRocket(x, y, type, hue, 1, 1);
+  launchRocket(x, y, type, hue, finalePhase ? 0.78 : 1, 1);
 }
 /* Sparse, far, small: the town is celebrating somewhere beyond the roofs. */
 function launchAmbient() {
@@ -703,7 +782,7 @@ function updateFireworksStep(dt) {
     r.vy += r.gravity * dt;
     r.vx += Math.sin(S.t * 21 + r.wobble) * 26 * dt;
     r.x += r.vx * dt; r.y += r.vy * dt;
-    r.emit += dt * 92 * S.quality;
+    r.emit += dt * 138 * S.quality;
     while (r.emit >= 1) {
       r.emit -= 1;
       const sparkLife = 0.09 + rand() * 0.15;
@@ -711,10 +790,10 @@ function updateFireworksStep(dt) {
         x: r.x + (rand() - 0.5) * 6.5, y: r.y + (rand() - 0.5) * 6.5,
         px: r.x, py: r.y,
         vx: -r.vx * 0.05 + (rand() - 0.5) * 30, vy: -r.vy * 0.03 + 10 + rand() * 26,
-        life: sparkLife, maxLife: sparkLife, hue: 37 + rand() * 8,
-        size: 0.9 + rand() * 0.8, trail: 0.03, gravity: 30, drag: 1.9,
+        life: sparkLife, maxLife: sparkLife, hue: 33 + rand() * 7,
+        size: 1.1 + rand() * 0.95, trail: 0.03, gravity: 30, drag: 1.9,
         flicker: 0.9, phase: rand() * 6.28, crackle: 0,
-        alphaScale: 0.5 * r.alphaScale, micro: true, trailMul: 0.22,
+        alphaScale: 0.78 * r.alphaScale, micro: true, trailMul: 0.3,
         bright: 0.45 + rand() * 0.65,
       });
     }
@@ -798,8 +877,8 @@ function updateGlitter(dt) {
         S.glitter.push({
           x: e.x + (rand() - 0.5) * e.spread * SCALE, y: e.y + (rand() - 0.5) * 12,
           vx: (rand() - 0.5) * 18 - S.vx * 0.12, vy: 14 + rand() * 20,
-          life: 0, maxLife: 1.3 + rand() * 1.2, size: 2.6 + rand() * 4.4,
-          glint: rand() < 0.12, hue: e.hue + (rand() - 0.5) * 8, phase: rand() * 6.28,
+          life: 0, maxLife: 1.3 + rand() * 1.2, size: 2.0 + rand() * 3.4,
+          glint: rand() < 0.18, hue: e.hue + (rand() - 0.5) * 8, phase: rand() * 6.28,
           spin: (rand() - 0.5) * 1.6, rot: rand() * 3.14,
         });
       }
@@ -826,7 +905,7 @@ const keptEl = document.getElementById("kept");
 let lastAltitude = -1, lastKeptHtml = null;
 const riseEl = document.getElementById("rise");
 function syncHud() {
-  riseEl.style.opacity = S.phase === "ended" ? "0.16" : S.progress > 0.9 ? "0.28" : S.progress > 0.75 ? "0.5" : "0.82";
+  riseEl.style.opacity = S.phase === "ended" ? "0.07" : S.phase === "countdown" ? "0.16" : S.progress > 0.9 ? "0.28" : S.progress > 0.75 ? "0.5" : "0.82";
   const metres = Math.round(S.progress * RISE_GOAL_M);
   if (metres !== lastAltitude) {
     lastAltitude = metres;
@@ -879,6 +958,7 @@ function releaseNext() {
   if (w) releaseWeight(w);
 }
 function collectGolden(g) {
+  if (S.kept.length >= keptCap()) { g.drifting = true; return; } // full hands: it goes to a neighbour
   S.kept.push(g.label);
   S.progress = clamp(S.progress + COLLECT_PROGRESS, 0, 1);
   S.lift = Math.min(1.4, S.lift + 0.4);
@@ -904,25 +984,32 @@ function startGame(fromGesture) {
   S.x = W / 2; S.vx = 0; S.targetX = null;
   document.getElementById("titleScreen").hidden = true;
   document.getElementById("endScreen").hidden = true;
+  document.getElementById("mute").style.opacity = "1";
   syncHud();
 }
+/* Help is real but engagement matters: the more you set down, the
+   more you can carry in. Passive still finishes and is welcomed. */
+function keptCap() { return 2 + Math.min(3, S.released); }
 function personalLine() {
   if (!S.released) return "I brought it all with me. They made room anyway.";
-  const kept = [...new Set(S.kept)].slice(0, 3)
+  const kept = [...new Set(S.kept)]
     .map(k => k === "small wins" ? "one small win" : k);
+  const list = items => items.length > 1
+    ? items.slice(0, -1).join(", ") + ", and " + items[items.length - 1]
+    : items[0];
   const keptPart = kept.length
-    ? "I’m carrying " + (kept.length > 1
-        ? kept.slice(0, -1).join(", ") + ", and " + kept[kept.length - 1]
-        : kept[0]) + "."
+    ? "I’m carrying " + list(kept) + "."
     : "I kept: getting here.";
   const still = S.weights.filter(w => !w.gone).map(w => w.label);
   const stillPart = still.length
-    ? " Still carrying " + still.slice(0, 3).join(", ") + ", for now."
-    : (S.kept.includes("rest") ? " And I set the others down." : " And I set the rest down.");
+    ? " Still carrying " + (still.length > 3
+        ? still.slice(0, 3).join(", ") + ", and a few more, for now."
+        : list(still) + ", for now.")
+    : " The heavy things are down.";
   return "I put " + (S.firstDrop || S.releasedLabels[0]) + " down first. " + keptPart + stillPart;
 }
 function beginCountdown() {
-  S.phase = "countdown"; S.countdown = 10; S.countdownTimer = 0; S.progress = 1; hideStory(); syncHud();
+  S.phase = "countdown"; S.countdown = 10; S.countdownTimer = 0; S.progress = 1; S.dockT = 0; hideStory(); syncHud();
   S.golden = []; S.obstacles = [];
 }
 function makeEndSparkles() {
@@ -960,24 +1047,25 @@ function makeEndSparkles() {
   }
 }
 function finishGame() {
-  S.phase = "ended"; S.fireworkTimer = 0; S.progress = 1; S.doorGlow = 1; hideStory();
-  S.x = W * 0.36; S.targetX = null;
+  S.phase = "ended"; S.fireworkTimer = 0; S.progress = 1; S.doorGlow = 1; S.dockT = 1; hideStory();
+  S.x = destGeom().dockX; S.targetX = null;
+  document.getElementById("mute").style.opacity = "0.35";
   makeEndSparkles();
   document.getElementById("personalLine").textContent = personalLine();
   document.getElementById("shareNote").textContent = "";
   document.getElementById("endScreen").hidden = false;
   syncHud();
   const first = pickShell(), second = pickShell();
-  const [fx, fy] = clearBurstCentre(W * 0.11, H * 0.30);
-  const [sx, sy] = clearBurstCentre(W * 0.89, H * 0.25);
-  explodeShell(fx, fy, first.type, first.hue, 0.82, 0.92);
-  explodeShell(sx, sy, second.type, second.hue, 0.82, 0.92);
+  const [fx, fy] = clearBurstCentre(W * 0.11, H * 0.43);
+  const [sx, sy] = clearBurstCentre(W * 0.90, H * 0.45);
+  explodeShell(fx, fy, first.type, first.hue, 0.72, 0.92);
+  explodeShell(sx, sy, second.type, second.hue, 0.72, 0.92);
   for (let i = 0; i < 4; i++) setTimeout(() => launchFirework(), 250 + i * 220);
 }
 
 /* ---------- update ---------- */
 function spawnGolden() {
-  if (S.pairsSpawned >= 4 || S.kept.length >= 5) return; // four choices, not a checklist
+  if (S.pairsSpawned >= 4) return; // four choices; full hands send them to neighbours
   S.pairsSpawned++;
   const first = !S.goldenSeen;
   S.goldenSeen = true;
@@ -998,7 +1086,7 @@ function spawnGolden() {
   }
 }
 function spawnHelpBalloon() { // help sent down from the rooftop at the gate
-  if (S.kept.length >= 5 || (S.helpSpawned || 0) >= 2) return;
+  if ((S.helpSpawned || 0) >= 2) return;
   S.helpSpawned = (S.helpSpawned || 0) + 1;
   const missing = KEEP_LABELS.filter(l => !S.kept.includes(l)
     && !S.golden.some(g => g.label === l));
@@ -1047,7 +1135,7 @@ function update(dt) {
     }
     S.slowT = Math.max(0, S.slowT - dt);
     const gated = S.progress >= 0.52 && S.progress < 0.80 && remainingWeights() > 3;
-    const tow = gated ? 1 + clamp((S.gateTime - 4) / 5, 0, 1) * 4.2 : 1; // they tow you through
+    const tow = gated ? 1 + clamp((S.gateTime - 2.5) / 4, 0, 1) * 4.6 : 1; // they tow you through
     if (gated && S.gateTime > 5) S.lift = Math.max(S.lift, 0.22 + 0.1 * Math.sin(S.t * 2.4));
     S.progress = clamp(S.progress + dt / PASSIVE_SECONDS * tow * (S.slowT > 0 ? 0.45 : 1), 0, 1);
     // steering: drag target or keys, plus wind that grows as you rise
@@ -1118,7 +1206,7 @@ function update(dt) {
     // still gets through carrying everything.
     if (S.progress >= 0.52 && S.progress < 0.80 && remaining > 3) {
       S.gateTime += dt;
-      const cap = 0.52 + clamp((S.gateTime - 3) / 8, 0, 1) * 0.28; // through the clouds, not to the roof
+      const cap = 0.52 + clamp((S.gateTime - 2) / 6, 0, 1) * 0.28; // through the clouds, not to the roof
       if (S.progress > cap) S.progress = cap;
       if (S.t - S.gateLineAt > 8) {
         S.gateLineAt = S.t;
@@ -1138,16 +1226,16 @@ function update(dt) {
       burst(W * 0.2, H * 0.22, "#ffd98a", 30, 110);
       burst(W * 0.82, H * 0.18, "#ffb3c8", 30, 110);
       if (!S.neighbours.length) S.neighbours = [
-        { x: W * 0.12, y: houseY() + 90, vy: 12, scale: 0.38, ph: rand() * 6.28 },
-        { x: W * 0.89, y: houseY() + 150, vy: 10, scale: 0.32, ph: rand() * 6.28 },
+        { x: W * 0.17, y: houseY() + 90, vy: 12, scale: 0.36, ph: rand() * 6.28 },
+        { x: W * 0.84, y: houseY() + 150, vy: 10, scale: 0.31, ph: rand() * 6.28 },
       ];
     }
     if (S.progress >= 0.58) {
       showStory("neighbours", "Oh. Everyone’s carrying something.");
       if (!S.neighbours.length) {
         S.neighbours = [
-          { x: W * 0.14, y: houseY() + 60, vy: 13, scale: 0.42, ph: rand() * 6.28 },
-          { x: W * 0.87, y: houseY() + 130, vy: 10, scale: 0.34, ph: rand() * 6.28 },
+          { x: W * 0.17, y: houseY() + 60, vy: 13, scale: 0.38, ph: rand() * 6.28 },
+          { x: W * 0.84, y: houseY() + 130, vy: 10, scale: 0.32, ph: rand() * 6.28 },
         ];
       }
     }
@@ -1166,10 +1254,15 @@ function update(dt) {
 
   if (S.phase === "countdown") {
     S.countdownTimer += dt * 1000;
-    const landingX = W * 0.42; // beside the empty chair
-    const goalX = S.targetX != null ? clamp(S.targetX, W * 0.24, W * 0.62) : landingX;
-    S.x += (goalX - S.x) * dt * 1.5;
-    S.tilt = clamp((goalX - S.x) * 0.0006, -0.1, 0.1) + Math.sin(S.t * 0.9) * 0.02;
+    S.dockT = clamp(S.dockT + dt / 4.6, 0, 1); // arrival takes ~4.6s of the countdown
+    const dock = destGeom();
+    // the player steers the approach; the settle into the spot is
+    // guaranteed in the quiet last seconds either way
+    const steer = S.targetX != null ? clamp((S.targetX - dock.dockX) * 0.35, -46, 46) * (1 - S.dockT) : 0;
+    const goalX = dock.dockX + steer;
+    S.x += (goalX - S.x) * Math.min(1, dt * (0.55 + S.dockT * 1.5));
+    if (S.countdown <= 2) S.x += (dock.dockX - S.x) * Math.min(1, dt * 3);
+    S.tilt = clamp((goalX - S.x) * 0.0006, -0.1, 0.1) + Math.sin(S.t * 0.9) * 0.02 * (1 - S.dockT);
     if (S.countdownTimer >= COUNTDOWN_STEP_MS) {
       S.countdownTimer = 0; S.countdown--;
       launchFirework();
@@ -1263,99 +1356,228 @@ function drawSky() {
   ctx.globalAlpha = 1;
   ctx.drawImage(moonSprite, mx - mr, my - mr, mr * 2, mr * 2);
 }
-function drawSkyline(layer, baseY, color, winAlpha, fadeRgb, winScaleMul, hScale) {
+/* Skyline layers are pre-rendered once per resize into painterly
+   sprites: gradient walls, parapets, setbacks, water towers,
+   antennas, varied lit windows, speckle and haze. One drawImage
+   per layer per frame; flat rectangles never reach the screen. */
+let skylineSprites = null, skylineKey = "";
+function paintSkylineLayer(layer, palette, seedBase) {
+  const ch = Math.ceil(H * 0.46);
+  const c = document.createElement("canvas");
+  c.width = Math.max(2, W); c.height = ch;
+  const g = c.getContext("2d");
+  let ss = seedBase;
+  const sr = () => { ss = Math.imul(ss ^ ss >>> 15, 2246822519); ss ^= ss >>> 13; return ((ss >>> 0) / 4294967296); };
   for (const b of layer) {
-    const x = b.x * W, w = b.w * W, h = b.h * H * (hScale || 1);
-    ctx.fillStyle = shade(color, (b.tone - 0.5) * 0.32);
-    ctx.fillRect(x, baseY - h, w + 1, H - (baseY - h) + 4);
-    const sideShade = ctx.createLinearGradient(x, 0, x + w, 0);
-    sideShade.addColorStop(0, "rgba(190,205,245,.10)");
-    sideShade.addColorStop(0.55, "rgba(190,205,245,0)");
-    sideShade.addColorStop(1, "rgba(4,6,24,.34)");
-    ctx.fillStyle = sideShade;
-    ctx.fillRect(x, baseY - h, w + 1, H - (baseY - h) + 4);
-    ctx.fillStyle = "rgba(160,180,230,.055)"; // floor slabs catch moonlight
+    const x = b.x * W, w = b.w * W, h = b.h * H * 1.02;
+    const top = ch - h;
+    const wall = g.createLinearGradient(x, top, x + w, ch);
+    wall.addColorStop(0, shade(palette, 0.10 + b.tone * 0.10));
+    wall.addColorStop(0.55, shade(palette, (b.tone - 0.5) * 0.18));
+    wall.addColorStop(1, shade(palette, -0.34));
+    g.fillStyle = wall;
+    g.fillRect(x, top, w + 1, h + 2);
+    const side = g.createLinearGradient(x, 0, x + w, 0);
+    side.addColorStop(0, "rgba(190,205,245,.13)");
+    side.addColorStop(0.5, "rgba(190,205,245,0)");
+    side.addColorStop(1, "rgba(3,5,20,.40)");
+    g.fillStyle = side;
+    g.fillRect(x, top, w + 1, h + 2);
+    g.fillStyle = "rgba(165,185,235,.06)"; // floor slabs
     for (let fr = 1; fr < b.rowsN; fr++)
-      ctx.fillRect(x + 1, baseY - h + fr * h / b.rowsN, w - 1, 1);
-    if (b.setback) { // stepped roofline breaks the striped-curtain grid
-      const sw = w * (1 - b.setback), sh = 10 * SCALE + b.setback * 22 * SCALE;
-      ctx.fillRect(x + (w - sw) * b.tone, baseY - h - sh, sw, sh + 1);
+      g.fillRect(x + 1, top + fr * h / b.rowsN, w - 1, 1);
+    if (b.setback) {
+      const sw = w * (1 - b.setback), sh = 9 + b.setback * 24;
+      const sx = x + (w - sw) * b.tone;
+      g.fillStyle = shade(palette, -0.06);
+      g.fillRect(sx, top - sh, sw, sh + 1);
+      g.fillStyle = "rgba(196,212,244,.30)"; // snow cap
+      g.fillRect(sx - 1, top - sh - 1.6, sw + 2, 2.2);
     }
-    if (b.chimney) ctx.fillRect(x + w * 0.62, baseY - h - 12 * SCALE, 7 * SCALE, 12 * SCALE);
-    ctx.fillStyle = "rgba(165,185,235,.20)"; // moonlit parapet edge
-    ctx.fillRect(x, baseY - h, w + 1, 1.4);
+    if (b.chimney) {
+      g.fillStyle = shade(palette, -0.14);
+      g.fillRect(x + w * 0.62, top - 13, 7, 13);
+      g.fillStyle = "rgba(196,212,244,.34)";
+      g.fillRect(x + w * 0.62 - 1, top - 14.6, 9, 2.2);
+    }
+    if (b.tone > 0.72 && w > 30) { // water tower silhouette
+      const tx = x + w * 0.3, tw2 = Math.min(17, w * 0.42);
+      g.fillStyle = shade(palette, -0.20);
+      g.fillRect(tx, top - 15, tw2, 11);
+      g.beginPath(); g.moveTo(tx - 2, top - 15); g.lineTo(tx + tw2 / 2, top - 23);
+      g.lineTo(tx + tw2 + 2, top - 15); g.closePath(); g.fill();
+      g.strokeStyle = "rgba(10,14,36,.7)"; g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(tx + 2, top - 4); g.lineTo(tx + 3, top);
+      g.moveTo(tx + tw2 - 2, top - 4); g.lineTo(tx + tw2 - 3, top);
+      g.stroke();
+    }
+    g.fillStyle = "rgba(190,208,248,.30)"; // moonlit parapet + snow
+    g.fillRect(x, top, w + 1, 1.7);
     if (b.antenna) {
-      const ax = x + w * (0.3 + b.tone * 0.4), ah = (16 + b.tone * 20) * SCALE;
-      ctx.strokeStyle = "rgba(140,160,215,.5)"; ctx.lineWidth = 1.1;
-      ctx.beginPath(); ctx.moveTo(ax, baseY - h); ctx.lineTo(ax, baseY - h - ah); ctx.stroke();
-      const blink = Math.max(0, Math.sin(S.t * 1.6 + b.beaconPh));
-      ctx.fillStyle = `rgba(255,90,80,${0.25 + 0.65 * blink * blink})`;
-      ctx.beginPath(); ctx.arc(ax, baseY - h - ah, 1.6, 0, 6.29); ctx.fill();
+      const ax = x + w * (0.3 + b.tone * 0.4), ah = 15 + b.tone * 22;
+      g.strokeStyle = "rgba(150,170,222,.55)"; g.lineWidth = 1.1;
+      g.beginPath(); g.moveTo(ax, top); g.lineTo(ax, top - ah);
+      g.moveTo(ax - 4, top - ah * 0.72); g.lineTo(ax + 4, top - ah * 0.72);
+      g.stroke();
+      g.fillStyle = "rgba(255,96,84,.85)";
+      g.beginPath(); g.arc(ax, top - ah, 1.7, 0, 6.29); g.fill();
     }
-    const cw = w / b.cols, ch = h / b.rowsN;
+    const cw = w / b.cols, chh = h / b.rowsN;
     for (const win of b.wins) {
-      const tw = (0.78 + 0.22 * Math.sin(S.t * 1.4 + win.ph)) * win.a;
-      const ww = cw * 0.46 * b.winScale * win.wsx * (winScaleMul || 1), wh = ch * 0.44 * b.winScale * win.wsy * (winScaleMul || 1);
-      const wx = x + win.c * cw + (cw - ww) / 2, wy = baseY - h + win.r * ch + (ch - wh) / 2;
-      ctx.fillStyle = win.warm > 0.3
-        ? `hsla(${38 + win.hueJit},92%,${62 + win.hueJit * 0.4}%,${winAlpha * tw})`
-        : `rgba(190,220,255,${winAlpha * 0.75 * tw})`;
-      ctx.fillRect(wx, wy, ww, wh);
-      if (win.a > 0.82 && win.warm > 0.3) { // a few windows spill real glow
-        ctx.globalCompositeOperation = "lighter";
-        const keepA2 = ctx.globalAlpha;
-        ctx.globalAlpha = 0.16 * tw;
-        ctx.drawImage(glowSprite(42), wx + ww / 2 - 7, wy + wh / 2 - 7, 14, 14);
-        ctx.globalAlpha = keepA2;
-        ctx.globalCompositeOperation = "source-over";
-      }
-      // rare gold twinkle in a warm window
-      if (win.warm > 0.3 && Math.sin(S.t * 2.3 + win.ph * 7) > 0.9993) {
-        ctx.globalCompositeOperation = "lighter";
-        const keepA = ctx.globalAlpha;
-        ctx.globalAlpha = 0.75;
-        ctx.drawImage(glintSprite, wx + ww / 2 - 4.5, wy + wh / 2 - 4.5, 9, 9);
-        ctx.globalAlpha = keepA;
-        ctx.globalCompositeOperation = "source-over";
+      const ww = Math.max(1.6, cw * 0.46 * b.winScale * win.wsx);
+      const wh = Math.min(ww * 1.55, Math.max(2.2, chh * 0.42 * b.winScale * win.wsy));
+      const wx = x + win.c * cw + (cw - ww) / 2, wy = top + win.r * chh + (chh - wh) / 2;
+      if (win.warm > 0.3) {
+        g.fillStyle = `hsla(${38 + win.hueJit},90%,${58 + win.hueJit * 0.35}%,${0.24 + win.a * 0.76})`;
+        g.fillRect(wx, wy, ww, wh);
+        if (win.a > 0.6) { // curtained top / mullion cross on brighter windows
+          g.fillStyle = "rgba(70,44,14,.5)";
+          g.fillRect(wx, wy, ww, wh * 0.3);
+          g.fillRect(wx + ww / 2 - 0.4, wy, 0.8, wh);
+        }
+        if (win.a > 0.85) { // spill
+          const spill = g.createRadialGradient(wx + ww / 2, wy + wh / 2, 0, wx + ww / 2, wy + wh / 2, 9);
+          spill.addColorStop(0, "rgba(255,196,92,.34)"); spill.addColorStop(1, "rgba(255,196,92,0)");
+          g.fillStyle = spill;
+          g.beginPath(); g.arc(wx + ww / 2, wy + wh / 2, 9, 0, 6.29); g.fill();
+        }
+      } else {
+        g.fillStyle = `rgba(190,220,255,${0.16 + win.a * 0.5})`;
+        g.fillRect(wx, wy, ww, wh);
       }
     }
   }
-  // building bases dissolve into horizon haze (bottom quarter)
-  const fadeTop = baseY - H * 0.15;
-  const fade = ctx.createLinearGradient(0, fadeTop, 0, H);
-  fade.addColorStop(0, `rgba(${fadeRgb},0)`);
-  fade.addColorStop(1, `rgba(${fadeRgb},.42)`);
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, fadeTop, W, H - fadeTop);
+  // painterly speckle + atmospheric haze baked in
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = sr() < 0.5 ? "rgba(8,12,36,.16)" : "rgba(190,205,250,.07)";
+    g.fillRect(sr() * W, ch * 0.25 + sr() * ch * 0.75, 1.6, 1.6);
+  }
+  const haze = g.createLinearGradient(0, ch * 0.3, 0, ch);
+  haze.addColorStop(0, "rgba(140,160,230,0)");
+  haze.addColorStop(1, "rgba(140,160,230,.30)");
+  g.fillStyle = haze; g.fillRect(0, ch * 0.3, W, ch * 0.7);
+  return c;
 }
 function drawCity() {
+  const key = W + "x" + H;
+  if (key !== skylineKey) {
+    skylineKey = key;
+    skylineSprites = [
+      paintSkylineLayer(skylineFar, "#44569c", 1101),
+      paintSkylineLayer(skylineMid, "#223064", 2202),
+      paintSkylineLayer(skylineNear, "#0f1738", 3303),
+    ];
+  }
   const recede = S.phase === "title" ? 0 : S.progress;
-  const fade = 1 - recede * 0.32;
-  ctx.save();
-  // three depth layers: far hazy 0.35, mid 0.6, near 0.85
-  ctx.globalAlpha = fade * 0.36;
-  drawSkyline(skylineFar, H + 6 + recede * H * 0.03, "#5d72b8", 0.4, "96,112,180", 1.25, 1 - recede * 0.24);
-  ctx.globalAlpha = fade * 0.58;
-  drawSkyline(skylineMid, H + 8 + recede * H * 0.05, "#2e3c78", 0.72, "64,76,140", 0.95, 1 - recede * 0.30);
-  ctx.globalAlpha = fade * 0.92;
-  drawSkyline(skylineNear, H + 10 + recede * H * 0.07, "#0d1436", 1.0, "52,58,112", 0.68, 1 - recede * 0.36);
-  ctx.restore();
-  if (S.phase === "title") { // quiet the skyline behind the start focal point
+  const fade = 1 - recede * 0.30;
+  const ch = Math.ceil(H * 0.46);
+  const layers = [[0, 0.34, 0.015], [1, 0.55, 0.03], [2, 0.92, 0.05]];
+  for (const [i, alpha, sink] of layers) {
+    ctx.globalAlpha = fade * alpha;
+    const dy = H - ch + recede * H * sink + (i === 2 ? 6 : 2);
+    ctx.drawImage(skylineSprites[i], 0, dy, W, ch);
+  }
+  ctx.globalAlpha = 1;
+  if (S.phase === "title") {
     const dim = ctx.createLinearGradient(0, H - 220, 0, H);
     dim.addColorStop(0, "rgba(11,18,51,0)"); dim.addColorStop(1, "rgba(11,18,51,.2)");
     ctx.fillStyle = dim; ctx.fillRect(0, H - 220, W, 220);
   }
-  // haze band where the town meets the sky
   const haze = ctx.createLinearGradient(0, H * 0.62, 0, H);
   haze.addColorStop(0, "rgba(140,160,230,0)");
-  haze.addColorStop(1, `rgba(140,160,230,${0.20 * (1 - recede * 0.35)})`);
+  haze.addColorStop(1, `rgba(140,160,230,${0.16 * (1 - recede * 0.35)})`);
   ctx.fillStyle = haze; ctx.fillRect(0, H * 0.62, W, H * 0.38);
-  // warm street glow
   const g = ctx.createLinearGradient(0, H - 130, 0, H);
-  g.addColorStop(0, "rgba(255,180,90,0)"); g.addColorStop(1, `rgba(255,180,90,${0.16 * (1 - recede * 0.6)})`);
+  g.addColorStop(0, "rgba(255,180,90,0)"); g.addColorStop(1, `rgba(255,180,90,${0.14 * (1 - recede * 0.6)})`);
   ctx.fillStyle = g; ctx.fillRect(0, H - 130, W, 130);
 }
+/* Painted gold balloon, pre-rendered once at 3x: mottled latex,
+   seam curves, irregular specular, warm rim, knot. The procedural
+   gradient balloon below stays for the fallback cluster colours. */
+const goldBalloonSprite = (() => {
+  const c = document.createElement("canvas");
+  c.width = 192; c.height = 228;
+  const g = c.getContext("2d");
+  let bs = 777001;
+  const br = () => { bs = Math.imul(bs ^ bs >>> 15, 2246822519); bs ^= bs >>> 13; return ((bs >>> 0) / 4294967296); };
+  const cx = 96, cy = 94, rx = 80, ry = 92;
+  const grad = g.createRadialGradient(cx - 34, cy - 44, 8, cx, cy, 128);
+  grad.addColorStop(0, "#ffe9a8"); grad.addColorStop(0.22, "#f7c948");
+  grad.addColorStop(0.52, "#e09a1c"); grad.addColorStop(0.82, "#a86608");
+  grad.addColorStop(1, "#6e3d04");
+  g.fillStyle = grad;
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 6.29); g.fill();
+  g.save();
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 6.29); g.clip();
+  for (let i = 0; i < 60; i++) { // mottled latex blotches
+    const x = cx + (br() - 0.5) * rx * 1.7, y = cy + (br() - 0.5) * ry * 1.8, r = 8 + br() * 30;
+    const m = g.createRadialGradient(x, y, 0, x, y, r);
+    m.addColorStop(0, br() < 0.55 ? `rgba(110,61,4,${0.06 + br() * 0.12})` : `rgba(255,226,150,${0.05 + br() * 0.1})`);
+    m.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = m; g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill();
+  }
+  for (let i = 0; i < 700; i++) { // fine speckle
+    const a = br() * 6.28, d = Math.sqrt(br());
+    g.fillStyle = br() < 0.5 ? "rgba(96,52,2,.16)" : "rgba(255,238,190,.14)";
+    g.fillRect(cx + Math.cos(a) * d * rx, cy + Math.sin(a) * d * ry, 1.6, 1.6);
+  }
+  for (let band = -3; band <= 3; band++) { // latex seam curves
+    g.strokeStyle = band % 2 ? "rgba(90,50,2,.10)" : "rgba(255,240,200,.09)";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.ellipse(cx + band * 24, cy, rx * 0.62, ry * 1.01, 0, -1.25, 1.25);
+    g.stroke();
+  }
+  const term = g.createLinearGradient(cx + 18, 0, cx + rx, 0);
+  term.addColorStop(0, "rgba(70,38,0,0)"); term.addColorStop(1, "rgba(70,38,0,.5)");
+  g.fillStyle = term; g.fillRect(cx, cy - ry, rx, ry * 2);
+  const under = g.createLinearGradient(0, cy + ry * 0.25, 0, cy + ry);
+  under.addColorStop(0, "rgba(60,32,0,0)"); under.addColorStop(1, "rgba(60,32,0,.42)");
+  g.fillStyle = under; g.fillRect(cx - rx, cy, rx * 2, ry);
+  // irregular specular: three merged highlights, never one pale oval
+  for (const [dx, dy, ex, ey, rot, a] of [[-30, -46, 9, 19, -0.5, 0.78], [-20, -30, 6, 11, -0.35, 0.48], [-40, -58, 4, 8, -0.6, 0.6]]) {
+    g.fillStyle = `rgba(255,246,220,${a})`;
+    g.beginPath(); g.ellipse(cx + dx, cy + dy, ex, ey, rot, 0, 6.29); g.fill();
+  }
+  g.fillStyle = "rgba(255,252,240,.95)";
+  g.beginPath(); g.arc(cx - 36, cy - 56, 3.4, 0, 6.29); g.fill();
+  // warm bounce low on the latex
+  g.fillStyle = "rgba(255,205,130,.20)";
+  g.beginPath(); g.ellipse(cx + 16, cy + 56, 30, 17, -0.4, 0, 6.29); g.fill();
+  g.restore();
+  // rim light right edge
+  g.strokeStyle = "rgba(255,214,140,.55)"; g.lineWidth = 3;
+  g.beginPath(); g.ellipse(cx, cy, rx - 1.5, ry - 1.5, 0, -1.1, 0.8); g.stroke();
+  // knot
+  g.fillStyle = "#8a5606";
+  g.beginPath(); g.moveTo(cx - 8, cy + ry - 3); g.lineTo(cx + 8, cy + ry - 3);
+  g.lineTo(cx, cy + ry + 14); g.closePath(); g.fill();
+  g.fillStyle = "rgba(255,226,150,.6)";
+  g.beginPath(); g.moveTo(cx - 8, cy + ry - 3); g.lineTo(cx + 1, cy + ry - 3);
+  g.lineTo(cx - 2, cy + ry + 10); g.closePath(); g.fill();
+  return c;
+})();
 function drawBalloon(x, y, r, color, label, seedIdx) {
+  if (color === "#c47f12") { // painted gold sprite tier
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.07;
+    ctx.drawImage(glowSprite(40), x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    const bw2 = r * 2.09, bh2 = bw2 * 228 / 192;
+    ctx.drawImage(goldBalloonSprite, x - bw2 / 2, y - r * 1.02, bw2, bh2);
+    if (label) {
+      ctx.font = `800 ${Math.max(13, 13 * SCALE)}px ui-rounded, system-ui, sans-serif`;
+      const tw = ctx.measureText(label).width + 20;
+      ctx.fillStyle = "rgba(42,28,8,.88)";
+      roundRect(x - tw / 2, y + r + 14, tw, 24, 12); ctx.fill();
+      ctx.strokeStyle = "rgba(255,217,138,.8)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "#ffe9bd"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(label, x, y + r + 26.5);
+    }
+    return;
+  }
   // translucent edge: light bleeding through the latex
   ctx.globalCompositeOperation = "lighter";
   ctx.globalAlpha = 0.05;
@@ -1757,27 +1979,20 @@ const houseSprite = (() => {
    rise (the rooftop is the progress bar) and fills the top at the
    climax. Painted asset with a layered procedural fallback. */
 function drawDestination() {
-  const prog = S.phase === "title" ? 0
-    : (S.phase === "countdown" || S.phase === "ended") ? 1 : S.progress;
-  const grow = Math.pow(prog, 1.6);
-  const wEnd = S.phase === "ended" ? 302 : 336;
-  const w = Math.min(lerp(214, wEnd, grow) * SCALE, W * 0.94);
-  const h = w * 0.538;
-  const x = lerp(W * 0.62, W * (S.phase === "ended" ? 0.57 : 0.54), clamp(prog * 1.5, 0, 1));
-  const y = lerp(H * 0.318, H * (S.phase === "ended" ? 0.155 : 0.175), grow) + Math.sin(S.t * 0.8) * 2.5;
+  const { prog, w, h, x, y, chairX, chairY, deckY } = destGeom();
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
-  ctx.globalAlpha = 0.16 + 0.05 * Math.sin(S.t * 2.2);
+  ctx.globalAlpha = 0.15 + 0.05 * Math.sin(S.t * 2.2);
   ctx.drawImage(glowSprite(42), x - w * 0.62, y - h * 0.75, w * 1.24, h * 1.5);
   ctx.globalCompositeOperation = "source-over";
-  ctx.globalAlpha = 0.96;
+  ctx.globalAlpha = 0.97;
   if (rooftopImgReady) {
     ctx.drawImage(rooftopImg, x - w / 2, y - h / 2, w, h);
   } else {
     // procedural fallback: deck, railing, string lights, figures, chair
     const u = w / 100;
     ctx.fillStyle = "#2a2340";
-    ctx.fillRect(x - 46 * u, y + 8 * u, 92 * u, 20 * u);
+    ctx.fillRect(x - 46 * u, y + 8 * u, 92 * u, 13 * u);
     ctx.fillStyle = "#3d3157"; ctx.fillRect(x - 48 * u, y + 6 * u, 96 * u, 4 * u);
     ctx.strokeStyle = "rgba(190,170,140,.65)"; ctx.lineWidth = Math.max(1, u);
     ctx.beginPath(); ctx.moveTo(x - 46 * u, y - 2 * u); ctx.lineTo(x + 46 * u, y - 2 * u); ctx.stroke();
@@ -1785,7 +2000,7 @@ function drawDestination() {
       ctx.beginPath(); ctx.moveTo(x + (-44 + i * 11) * u, y - 2 * u);
       ctx.lineTo(x + (-44 + i * 11) * u, y + 8 * u); ctx.stroke();
     }
-    for (const [fx, fh, col] of [[-26, 24, "#7a4a3a"], [-8, 27, "#2e6b45"], [10, 25, "#44507a"]]) {
+    for (const [fx, fh, col] of [[-26, 19, "#7a4a3a"], [-8, 21, "#2e6b45"], [10, 20, "#44507a"]]) {
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.ellipse(x + fx * u, y - fh * 0.32 * u, 6.5 * u, fh * 0.36 * u, 0, 0, 6.29); ctx.fill();
       ctx.fillStyle = "#c99b78";
@@ -1794,15 +2009,15 @@ function drawDestination() {
     ctx.strokeStyle = "#2e6b45"; ctx.lineWidth = 3.4 * u; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(x - 3 * u, y - 14 * u);
     ctx.quadraticCurveTo(x + 3 * u, y - 24 * u, x + 6 * u, y - 30 * u); ctx.stroke(); // waving arm
-    // the empty chair with its party hat
-    ctx.strokeStyle = "#8a6a48"; ctx.lineWidth = 2.2 * u;
-    ctx.strokeRect(x + 24 * u, y - 8 * u, 13 * u, 12 * u);
+    // the empty chair with its party hat, big and bright in fallback too
+    ctx.strokeStyle = "#a87f52"; ctx.lineWidth = 2.8 * u;
+    ctx.strokeRect(x + 22 * u, y - 10 * u, 16 * u, 14 * u);
     ctx.beginPath();
-    ctx.moveTo(x + 25 * u, y + 4 * u); ctx.lineTo(x + 25 * u, y + 14 * u);
-    ctx.moveTo(x + 36 * u, y + 4 * u); ctx.lineTo(x + 36 * u, y + 14 * u); ctx.stroke();
-    ctx.fillStyle = "#e8a81c";
-    ctx.beginPath(); ctx.moveTo(x + 26 * u, y + 3 * u); ctx.lineTo(x + 30.5 * u, y - 9 * u);
-    ctx.lineTo(x + 35 * u, y + 3 * u); ctx.closePath(); ctx.fill();
+    ctx.moveTo(x + 23 * u, y + 4 * u); ctx.lineTo(x + 23 * u, y + 16 * u);
+    ctx.moveTo(x + 37 * u, y + 4 * u); ctx.lineTo(x + 37 * u, y + 16 * u); ctx.stroke();
+    ctx.fillStyle = "#f0b41e";
+    ctx.beginPath(); ctx.moveTo(x + 24 * u, y + 3 * u); ctx.lineTo(x + 30 * u, y - 13 * u);
+    ctx.lineTo(x + 36 * u, y + 3 * u); ctx.closePath(); ctx.fill();
     for (let swag = 0; swag < 2; swag++) { // string lights
       const y0 = y - (34 - swag * 9) * u;
       ctx.strokeStyle = "rgba(20,16,30,.8)"; ctx.lineWidth = Math.max(1, u * 0.7);
@@ -1812,71 +2027,108 @@ function drawDestination() {
         const t = i / 10, bx = x + (-48 + 96 * t) * u;
         const by = y0 + (30 * t * (1 - t) - 3 * t) * u + 2 * u;
         ctx.fillStyle = `rgba(255,196,92,${0.75 + 0.25 * Math.sin(S.t * 3 + i * 1.7 + swag)})`;
-        ctx.beginPath(); ctx.arc(bx, by, 1.7 * u, 0, 6.29); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx, by, 1.15 * u, 0, 6.29); ctx.fill();
       }
     }
   }
-  // the empty chair catches warm light from frame one; landing ring on the deck
-  const chairX = x + w * 0.13, chairY = y + h * 0.10, deckY = y + h * 0.34;
+  // the saved chair catches warm light from frame one
   ctx.globalCompositeOperation = "lighter";
-  ctx.globalAlpha = (S.phase === "countdown" || S.phase === "ended" ? 0.42 : 0.3)
+  ctx.globalAlpha = (S.phase === "countdown" || S.phase === "ended" ? 0.4 : 0.34)
     + 0.1 * Math.sin(S.t * 3.2);
-  const chairGlowR = w * 0.14;
+  const chairGlowR = w * 0.13;
   ctx.drawImage(glowSprite(42), chairX - chairGlowR, chairY - chairGlowR, chairGlowR * 2, chairGlowR * 2);
   ctx.globalCompositeOperation = "source-over";
-  if (S.phase !== "playing" || prog > 0.8) { // landing spot: dashed gold ring beside the chair
-    ctx.globalAlpha = 0.55 + 0.3 * Math.sin(S.t * 3.2);
-    ctx.strokeStyle = "#ffcd6e"; ctx.lineWidth = 2;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    ctx.ellipse(chairX, deckY + h * 0.03, w * 0.085, w * 0.028, 0, 0, 6.29);
-    ctx.stroke(); ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  // lantern wave once they can see you: a raised lantern by the waving figure
+  if ((prog >= 0.45 && S.phase === "playing") || S.phase === "countdown" || S.phase === "ended") {
+    const lx = x - w * 0.10 + Math.sin(S.t * 2.6) * w * 0.016, ly = y - h * 0.24;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.4 + 0.3 * Math.max(0, Math.sin(S.t * 2.6));
+    const lr = w * 0.085;
+    ctx.drawImage(glowSprite(44), lx - lr, ly - lr, lr * 2, lr * 2);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = "#ffcf7a";
+    ctx.beginPath(); ctx.arc(lx, ly, 3.0 * SCALE, 0, 6.29); ctx.fill();
     ctx.globalAlpha = 1;
   }
-  // lantern wave once they can see you; chair-pat glow at the climax
-  ctx.globalCompositeOperation = "lighter";
-  if ((prog >= 0.45 && S.phase === "playing") || S.phase === "countdown" || S.phase === "ended") {
-    const lx = x + w * 0.19 + Math.sin(S.t * 2.6) * w * 0.02, ly = y + h * 0.3;
-    ctx.globalAlpha = 0.35 + 0.3 * Math.max(0, Math.sin(S.t * 2.6));
-    const lr = w * 0.09;
-    ctx.drawImage(glowSprite(44), lx - lr, ly - lr, lr * 2, lr * 2);
-  }
-  if (S.phase === "countdown" || S.phase === "ended") {
-    const cx = chairX, cy = chairY;
-    // they turn and wave you in: warm acknowledgement over the figures
-    ctx.globalAlpha = 0.4 + 0.24 * Math.max(0, Math.sin(S.t * 2.8));
-    const wr = w * 0.2;
-    ctx.drawImage(glowSprite(42), x - w * 0.16 - wr, y - h * 0.08 - wr, wr * 2, wr * 2);
-    // string lights connect house to rooftop, lighting in sequence
-    const hy2 = houseY();
-    const lit = S.phase === "ended" ? 1 : clamp((10 - S.countdown) / 7, 0, 1);
-    ctx.globalCompositeOperation = "source-over";
-    ctx.strokeStyle = "rgba(24,18,36,.7)"; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(S.x + 52 * SCALE, hy2 - 138 * SCALE);
-    ctx.quadraticCurveTo((S.x + x) / 2, Math.min(hy2 - 190 * SCALE, y + h * 0.1), x - w * 0.38, y - h * 0.05);
+  ctx.restore();
+}
+/* Arrival extras, drawn over the house so the claim reads in a still:
+   string lights physically connecting house to rooftop, the party
+   hat transferred onto the house chimney, the chair occupied-warm,
+   and the still-carrying bag set down on the deck beside the chair. */
+function drawArrivalExtras() {
+  if (S.phase !== "countdown" && S.phase !== "ended") return;
+  const { w, h, x, y, chairX, chairY, deckY } = destGeom();
+  const hy = houseY(), hs = S.heroScale;
+  const lit = S.phase === "ended" ? 1 : clamp(S.dockT * 1.25, 0, 1);
+  const swags = [
+    [S.x + 20 * SCALE * hs, hy - 118 * SCALE * hs, x - w * 0.40, y - h * 0.30, 34 * SCALE],
+    [S.x - 52 * SCALE * hs, hy - 96 * SCALE * hs, chairX - 6 * SCALE, chairY - 34 * SCALE, 30 * SCALE],
+  ];
+  ctx.save();
+  for (const [x0, y0, x1, y1, sag] of swags) {
+    ctx.strokeStyle = "rgba(26,19,38,.85)"; ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(x0, y0);
+    for (let wi = 1; wi <= 20; wi++) {
+      const t = wi / 20 * lit;
+      ctx.lineTo((1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * (x0 + x1) / 2 + t * t * x1,
+                 (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (Math.max(y0, y1) + sag) + t * t * y1);
+    }
     ctx.stroke();
-    for (let i = 0; i < 12; i++) {
-      const t = i / 11;
+    const bulbs = 11;
+    for (let i = 0; i <= bulbs; i++) {
+      const t = i / bulbs;
       if (t > lit) break;
-      const bx = lerp(S.x + 52 * SCALE, x - w * 0.38, t);
-      const by = lerp(hy2 - 138 * SCALE, y - h * 0.05, t) + Math.sin(t * Math.PI) * -22 * SCALE + 3;
+      const bx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * (x0 + x1) / 2 + t * t * x1;
+      const by = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (Math.max(y0, y1) + sag) + t * t * y1 + 3;
+      const tw = 0.78 + 0.22 * Math.sin(S.t * 3.4 + i * 1.9);
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.8;
-      ctx.drawImage(glowSprite(42), bx - 10, by - 10, 20, 20);
+      ctx.globalAlpha = 0.34 * tw;
+      ctx.drawImage(glowSprite(42), bx - 7, by - 7, 14, 14);
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
       ctx.fillStyle = "#ffd98a";
-      ctx.beginPath(); ctx.arc(bx, by, 2.9, 0, 6.29); ctx.fill();
-    }
-    // still carrying: the remaining bag lands beside the chair, room made
-    if (S.phase === "ended" && S.weights.some(wt => !wt.gone) && sandbagImgReady) {
-      const bw = w * 0.105; // still carrying: set down on the deck beside the chair
-      ctx.globalAlpha = 0.97;
-      ctx.drawImage(sandbagVariant(0), chairX + w * 0.075, deckY - bw * 1.354 + 5, bw, bw * 1.354);
+      ctx.beginPath(); ctx.arc(bx, by, 2.4, 0, 6.29); ctx.fill();
     }
   }
-  ctx.globalCompositeOperation = "source-over";
-  ctx.globalAlpha = 1;
+  const docked = S.phase === "ended" || S.countdown <= 3;
+  if (docked) {
+    // chair claimed: warm occupied cushion glow + sparkles on the seat
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.5 + 0.14 * Math.sin(S.t * 3.2);
+    const cr = w * 0.10;
+    ctx.drawImage(glowSprite(40), chairX - cr, chairY + 4 - cr * 0.7, cr * 2, cr * 1.4);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    // party hat transferred: it now sits on the house chimney
+    const hatX = S.x + 24 * SCALE * hs, hatY = hy - 122 * SCALE * hs;
+    ctx.save();
+    ctx.translate(hatX, hatY); ctx.rotate(0.16);
+    const hw = 15 * SCALE, hh = 24 * SCALE;
+    const hatGrad = ctx.createLinearGradient(-hw / 2, 0, hw / 2, 0);
+    hatGrad.addColorStop(0, "#c47f12"); hatGrad.addColorStop(0.45, "#f5b93f"); hatGrad.addColorStop(1, "#9a5f08");
+    ctx.fillStyle = hatGrad;
+    ctx.beginPath(); ctx.moveTo(-hw / 2, 0); ctx.lineTo(0, -hh); ctx.lineTo(hw / 2, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,240,200,.75)"; ctx.lineWidth = 1.6;
+    for (const fy of [0.3, 0.55, 0.8]) {
+      ctx.beginPath(); ctx.moveTo(-hw / 2 * fy, -hh * (1 - fy)); ctx.lineTo(hw / 2 * fy, -hh * (1 - fy)); ctx.stroke();
+    }
+    ctx.fillStyle = "#fff3d6";
+    ctx.beginPath(); ctx.arc(0, -hh - 2, 3.4 * SCALE, 0, 6.29); ctx.fill();
+    ctx.restore();
+    // still carrying: set down on the deck beside the chair, room made
+    const still = S.weights.filter(wt => !wt.gone);
+    if (still.length && sandbagImgReady) {
+      const bw = 33 * SCALE;
+      ctx.globalAlpha = 0.98;
+      ctx.drawImage(sandbagVariant(0), chairX - bw - 16 * SCALE, deckY - bw * 1.354 + 6, bw, bw * 1.354);
+      if (still.length > 2)
+        ctx.drawImage(sandbagVariant(3), chairX - bw * 1.72 - 16 * SCALE, deckY - bw * 1.1 + 6, bw * 0.82, bw * 1.11);
+      ctx.globalAlpha = 1;
+    }
+  }
   ctx.restore();
 }
 /* Neighbour cottages rising through the clouds, weights still attached. */
@@ -1939,7 +2191,7 @@ function drawHouse() {
   ctx.save();
   ctx.translate(S.x, hy);
   ctx.rotate(S.tilt);
-  const heroScale = S.phase === "ended" ? 0.68 : S.phase === "title" ? 0.84 : 1;
+  const heroScale = S.heroScale;
   ctx.scale(heroScale, heroScale);
   const flicker = 0.92 + 0.08 * Math.sin(S.t * 7.3) * Math.sin(S.t * 3.1);
   // warm light spilling out of the little house
@@ -2078,9 +2330,11 @@ function drawHouse() {
 }
 function weightPos(w) {
   const s = SCALE, hy = houseY();
+  const fan = S.phase === "countdown" ? 1 - S.dockT * 0.62
+    : 1 - clamp(Math.abs(S.x - W / 2) / (W / 2), 0, 1) * 0.38; // gather in at edges/dock
   const swayX = Math.sin(S.t * 1.2 + w.sway) * 7 - S.vx * 0.05;
-  w.x = S.x + w.ox * s + swayX;
-  w.y = hy + w.oy * s + Math.sin(S.t * 1.5 + w.sway) * 4;
+  w.x = S.x + w.ox * fan * s + swayX;
+  w.y = hy + w.oy * (0.72 + 0.28 * fan) * s + Math.sin(S.t * 1.5 + w.sway) * 4;
   return w;
 }
 /* Sandbag tint variants, cached: plain / cool / warm / dark so the
@@ -2136,8 +2390,8 @@ function drawWeightShape(x, y, label, alpha, rot, labelDrop) {
     ctx.fillStyle = "rgba(214,224,248,.28)";
     ctx.beginPath(); ctx.ellipse(-9 * s, -4 * s, 6 * s, 9 * s, -0.5, 0, 6.29); ctx.fill();
   }
-  ctx.font = `800 ${Math.max(11.5, 11.5 * SCALE)}px ui-rounded, system-ui, sans-serif`;
-  const tw = ctx.measureText(label).width + 12;
+  ctx.font = `800 ${Math.max(11, 11 * SCALE)}px ui-rounded, system-ui, sans-serif`;
+  const tw = ctx.measureText(label).width + 10;
   ctx.fillStyle = "rgba(20,26,56,.88)";
   roundRect(-tw / 2, (21 + (labelDrop || 0)) * s, tw, 23, 11); ctx.fill();
   ctx.strokeStyle = "rgba(170,185,235,.5)"; ctx.lineWidth = 1; ctx.stroke();
@@ -2147,6 +2401,7 @@ function drawWeightShape(x, y, label, alpha, rot, labelDrop) {
 }
 function drawWeights() {
   if (S.phase !== "playing" && S.phase !== "title" && S.phase !== "countdown") return;
+  if (S.phase === "countdown" && S.countdown <= 3) return; // set down on the deck
   const s = SCALE, hy = houseY();
   for (const w of S.weights) {
     if (w.gone) continue;
@@ -2190,7 +2445,7 @@ function drawGolden() {
   for (const g of S.golden) {
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = 0.3 + 0.1 * Math.sin(S.t * 2.6 + g.ph);
-    ctx.drawImage(glowSprite(40), g.x - 47 * SCALE, g.y - 47 * SCALE, 94 * SCALE, 94 * SCALE);
+    ctx.drawImage(glowSprite(40), g.x - 40 * SCALE, g.y - 40 * SCALE, 80 * SCALE, 80 * SCALE);
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
     if (g.first && S.phase === "playing") {
@@ -2215,7 +2470,7 @@ function drawGolden() {
     ctx.quadraticCurveTo(g.x + Math.sin(S.t * 2 + g.ph) * 7, g.y + 56 * SCALE,
                          g.x + Math.sin(S.t * 1.4 + g.ph) * 10, g.y + 76 * SCALE);
     ctx.stroke();
-    drawBalloon(g.x, g.y, 29 * SCALE, "#c47f12", g.label, 3);
+    drawBalloon(g.x, g.y, 25 * SCALE, "#c47f12", g.label, 3);
     ctx.globalCompositeOperation = "lighter";
     for (let gi = 0; gi < 2; gi++) {
       const tw = Math.max(0, Math.sin(S.t * 2.8 + g.ph + gi * 2.4));
@@ -2229,6 +2484,84 @@ function drawGolden() {
     ctx.globalCompositeOperation = "source-over";
   }
 }
+/* Obstacle tower, pre-rendered painted sprite: brick speckle,
+   curtained lit windows, shingled snow roof, brick chimney. */
+const towerSprite = (() => {
+  const c = document.createElement("canvas");
+  c.width = 260; c.height = 600;
+  const g = c.getContext("2d");
+  let ts = 99173;
+  const tr = () => { ts = Math.imul(ts ^ ts >>> 15, 2246822519); ts ^= ts >>> 13; return ((ts >>> 0) / 4294967296); };
+  const wall = g.createLinearGradient(30, 90, 230, 600);
+  wall.addColorStop(0, "#26305a"); wall.addColorStop(0.55, "#1a2347"); wall.addColorStop(1, "#0e1430");
+  g.fillStyle = wall; g.fillRect(30, 96, 200, 504);
+  const side = g.createLinearGradient(30, 0, 230, 0);
+  side.addColorStop(0, "rgba(190,205,245,.14)"); side.addColorStop(0.5, "rgba(190,205,245,0)");
+  side.addColorStop(1, "rgba(2,4,18,.45)");
+  g.fillStyle = side; g.fillRect(30, 96, 200, 504);
+  for (let i = 0; i < 2400; i++) { // brick speckle
+    g.fillStyle = tr() < 0.5 ? "rgba(8,12,36,.22)" : "rgba(170,190,240,.08)";
+    g.fillRect(30 + tr() * 200, 96 + tr() * 504, 2.2, 1.6);
+  }
+  g.fillStyle = "rgba(165,185,235,.07)";
+  for (let fr = 1; fr < 16; fr++) g.fillRect(32, 96 + fr * 31, 196, 1.2);
+  for (let r2 = 0; r2 < 15; r2++) for (let c2 = 0; c2 < 5; c2++) {
+    if (tr() < 0.3) continue;
+    const wx = 48 + c2 * 38 + (tr() - 0.5) * 4, wy = 116 + r2 * 31;
+    const warm = tr() < 0.78, a = 0.24 + tr() * 0.52;
+    g.fillStyle = warm ? `hsla(${36 + tr() * 10},90%,60%,${a})` : `rgba(190,220,255,${a * 0.7})`;
+    g.fillRect(wx, wy, 15, 19);
+    g.fillStyle = "rgba(60,38,12,.55)"; // curtain + mullions
+    g.fillRect(wx, wy, 15, 6);
+    g.fillRect(wx + 7, wy, 1.4, 19);
+    g.fillRect(wx, wy + 9, 15, 1.2);
+    if (a > 0.82 && warm) {
+      const spill = g.createRadialGradient(wx + 7, wy + 9, 0, wx + 7, wy + 9, 22);
+      spill.addColorStop(0, "rgba(255,196,92,.30)"); spill.addColorStop(1, "rgba(255,196,92,0)");
+      g.fillStyle = spill; g.beginPath(); g.arc(wx + 7, wy + 9, 22, 0, 6.29); g.fill();
+    }
+  }
+  // shingled roof with snow
+  const roof = g.createLinearGradient(0, 30, 0, 104);
+  roof.addColorStop(0, "#3a4470"); roof.addColorStop(0.55, "#28335c"); roof.addColorStop(1, "#1a2347");
+  g.fillStyle = roof;
+  g.beginPath(); g.moveTo(12, 104); g.lineTo(130, 34); g.lineTo(248, 104); g.closePath(); g.fill();
+  g.save();
+  g.beginPath(); g.moveTo(12, 104); g.lineTo(130, 34); g.lineTo(248, 104); g.closePath(); g.clip();
+  g.strokeStyle = "rgba(10,14,34,.55)"; g.lineWidth = 2;
+  for (let ry = 0; ry < 6; ry++) {
+    g.beginPath(); g.moveTo(8, 52 + ry * 10); g.lineTo(252, 52 + ry * 10); g.stroke();
+  }
+  for (let i = 0; i < 500; i++) {
+    g.fillStyle = tr() < 0.6 ? "rgba(220,232,255,.20)" : "rgba(10,14,34,.25)";
+    g.fillRect(20 + tr() * 220, 38 + tr() * 62, 2.4, 1.8);
+  }
+  g.fillStyle = "rgba(220,232,255,.28)"; // snow dusting left slope
+  g.beginPath(); g.ellipse(88, 66, 62, 13, -0.5, 0, 6.29); g.fill();
+  g.restore();
+  g.strokeStyle = "rgba(196,212,244,.5)"; g.lineWidth = 2.4;
+  g.beginPath(); g.moveTo(12, 104); g.lineTo(130, 34); g.lineTo(248, 104); g.stroke();
+  g.fillStyle = "rgba(220,232,255,.75)";
+  g.fillRect(24, 100, 212, 4); // snow parapet
+  // brick chimney + snow cap
+  g.fillStyle = "#453f5c"; g.fillRect(176, 8, 34, 74);
+  g.strokeStyle = "rgba(16,18,38,.6)"; g.lineWidth = 1.6;
+  for (let by = 0; by < 7; by++) {
+    g.beginPath(); g.moveTo(176, 18 + by * 10); g.lineTo(210, 18 + by * 10); g.stroke();
+  }
+  for (let i = 0; i < 160; i++) {
+    g.fillStyle = tr() < 0.5 ? "rgba(120,90,80,.25)" : "rgba(20,20,44,.25)";
+    g.fillRect(176 + tr() * 34, 8 + tr() * 74, 2.4, 1.8);
+  }
+  g.fillStyle = "rgba(220,232,255,.85)";
+  g.beginPath(); g.ellipse(193, 9, 22, 6, 0, 0, 6.29); g.fill();
+  const fadeB = g.createLinearGradient(0, 470, 0, 600);
+  fadeB.addColorStop(0, "rgba(0,0,0,0)"); fadeB.addColorStop(1, "rgba(0,0,0,1)");
+  g.globalCompositeOperation = "destination-out";
+  g.fillStyle = fadeB; g.fillRect(0, 470, 260, 130);
+  g.globalCompositeOperation = "source-over";
+  return c;
+})();
 function drawObstacles(kind) {
   for (const o of S.obstacles) {
     if (kind && o.kind !== kind) continue;
@@ -2255,17 +2588,19 @@ function drawObstacles(kind) {
       }
       if (o.flash > 0.02) {
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.68 * o.flash;
-        ctx.drawImage(glowSprite(222), -cw * 0.34, -ch * 0.42, cw * 0.68, ch * 0.95);
+        ctx.globalAlpha = 0.5 * o.flash;
+        ctx.drawImage(glowSprite(210), -cw * 0.34, -ch * 0.42, cw * 0.68, ch * 0.95);
+        ctx.globalAlpha = 0.34 * o.flash;
+        ctx.drawImage(glowSprite(46), -cw * 0.22, -ch * 0.3, cw * 0.44, ch * 0.66);
         if (o.bolt) { // branching flash: soft internal glow nodes, no channel line
           o.bolt.forEach(([bx, by], bi) => {
             const br = (26 - bi * 2.4) * s;
             ctx.globalAlpha = (0.22 - bi * 0.022) * o.flash;
-            ctx.drawImage(glowSprite(222), bx * s - br, (by - 14) * s - br * 0.7, br * 2, br * 1.4);
+            ctx.drawImage(glowSprite(48), bx * s - br, (by - 14) * s - br * 0.7, br * 2, br * 1.4);
             if (bi % 2 === 0) { // side branch glow
               const sr = br * 0.55;
               ctx.globalAlpha = 0.16 * o.flash;
-              ctx.drawImage(glowSprite(222), (bx + (bi % 4 ? 22 : -22)) * s - sr,
+              ctx.drawImage(glowSprite(48), (bx + (bi % 4 ? 22 : -22)) * s - sr,
                             (by - 6) * s - sr * 0.7, sr * 2, sr * 1.4);
             }
           });
@@ -2275,67 +2610,16 @@ function drawObstacles(kind) {
       ctx.restore();
       ctx.globalAlpha = 1;
     } else {
-      ctx.globalAlpha = 0.94; // foreground rooftop in the night palette
+      ctx.globalAlpha = 0.96; // foreground tower, painted sprite tier
       const bw = o.bw * s, top = o.y;
-      const wallGrad = ctx.createLinearGradient(0, top, 0, H);
-      wallGrad.addColorStop(0, "#1e2749"); wallGrad.addColorStop(1, "#10162f");
-      ctx.fillStyle = wallGrad;
-      ctx.fillRect(o.x - bw / 2, top + 26 * s, bw, H - top);
-      const towerShade = ctx.createLinearGradient(o.x - bw / 2, 0, o.x + bw / 2, 0);
-      towerShade.addColorStop(0, "rgba(190,205,245,.12)");
-      towerShade.addColorStop(0.6, "rgba(190,205,245,0)");
-      towerShade.addColorStop(1, "rgba(2,4,18,.42)");
-      ctx.fillStyle = towerShade;
-      ctx.fillRect(o.x - bw / 2, top + 26 * s, bw, H - top);
-      ctx.fillStyle = "rgba(196,212,244,.28)"; // snow parapet line
-      ctx.fillRect(o.x - bw / 2, top + 26 * s, bw, 2.2 * s);
-      for (let r2 = 0; r2 < 11; r2++) for (let c2 = 0; c2 < 5; c2++)
-        if ((r2 * 5 + c2 + Math.floor(o.ph * 10)) % 3 !== 0) {
-          const warmWin = (r2 + c2) % 4 !== 0;
-          ctx.fillStyle = warmWin
-            ? `rgba(255,205,110,${0.16 + 0.24 * ((r2 * 7 + c2 * 3) % 4) / 3})`
-            : `rgba(185,212,255,${0.12 + 0.14 * ((r2 * 3 + c2) % 3) / 2})`;
-          ctx.fillRect(o.x - bw / 2 + 10 * s + c2 * (bw - 20 * s) / 5 + ((r2 * 13 + c2 * 7) % 5 - 2) * s,
-                       top + 44 * s + r2 * 20 * s + ((r2 * 5 + c2 * 11) % 3 - 1) * 2 * s, 3.6 * s, 5 * s);
-        }
-      const roofGrad = ctx.createLinearGradient(0, top - 6 * s, 0, top + 30 * s);
-      roofGrad.addColorStop(0, "#333d63"); roofGrad.addColorStop(0.55, "#242e50");
-      roofGrad.addColorStop(1, "#171f3c");
-      ctx.fillStyle = roofGrad;
-      ctx.beginPath();
-      ctx.moveTo(o.x - bw / 2 - 10 * s, top + 30 * s); ctx.lineTo(o.x, top - 6 * s); ctx.lineTo(o.x + bw / 2 + 10 * s, top + 30 * s);
-      ctx.closePath(); ctx.fill();
-      ctx.save(); // shingle rows clipped to the roof
-      ctx.beginPath();
-      ctx.moveTo(o.x - bw / 2 - 10 * s, top + 30 * s); ctx.lineTo(o.x, top - 6 * s); ctx.lineTo(o.x + bw / 2 + 10 * s, top + 30 * s);
-      ctx.closePath(); ctx.clip();
-      ctx.strokeStyle = "rgba(10,14,34,.5)"; ctx.lineWidth = 1;
-      for (let ry = 0; ry < 5; ry++) {
-        ctx.beginPath(); ctx.moveTo(o.x - bw / 2 - 12 * s, top + (4 + ry * 6) * s);
-        ctx.lineTo(o.x + bw / 2 + 12 * s, top + (4 + ry * 6) * s); ctx.stroke();
-      }
-      ctx.fillStyle = "rgba(196,212,244,.16)"; // snow dusting on the slope
-      ctx.beginPath(); ctx.ellipse(o.x - bw * 0.18, top + 12 * s, bw * 0.3, 7 * s, -0.32, 0, 6.29); ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = "rgba(172,192,238,.4)"; ctx.lineWidth = 1.4; // moonlit ridge
-      ctx.beginPath(); ctx.moveTo(o.x - bw / 2 - 10 * s, top + 30 * s);
-      ctx.lineTo(o.x, top - 6 * s); ctx.lineTo(o.x + bw / 2 + 10 * s, top + 30 * s); ctx.stroke();
-      // brick chimney in night tones with a muted snow cap
-      ctx.fillStyle = "#3d3a52";
-      ctx.fillRect(o.x + bw * 0.22, top - 34 * s, 20 * s, 52 * s);
-      ctx.strokeStyle = "rgba(16,18,38,.55)"; ctx.lineWidth = 1;
-      for (let by = 0; by < 6; by++) {
-        ctx.beginPath(); ctx.moveTo(o.x + bw * 0.22, top + (-28 + by * 8) * s);
-        ctx.lineTo(o.x + bw * 0.22 + 20 * s, top + (-28 + by * 8) * s); ctx.stroke();
-      }
-      ctx.fillStyle = "rgba(120,134,172,.6)";
-      roundRect(o.x + bw * 0.22 - 3 * s, top - 39 * s, 26 * s, 8 * s, 3 * s); ctx.fill();
+      const tw3 = bw + 24 * s;
+      ctx.drawImage(towerSprite, o.x - tw3 / 2, top - 44 * s, tw3, tw3 * 600 / 260);
       for (let i = 0; i < 3; i++) { // soft chimney smoke
         const pp = ((S.t * 0.3 + i / 3 + o.ph) % 1 + 1) % 1;
         const pr = (9 + pp * 17) * s;
         ctx.globalAlpha = 0.22 * (1 - pp) * Math.min(1, pp * 4);
         ctx.drawImage(smokeSprites[i % 3],
-          o.x + bw * 0.22 + 10 * s + pp * 22 * s - pr, top - 46 * s - pp * 34 * s - pr * 0.6,
+          o.x + bw * 0.30 + pp * 22 * s - pr, top - 52 * s - pp * 34 * s - pr * 0.6,
           pr * 2, pr * 1.2);
       }
       ctx.globalAlpha = 1;
@@ -2408,19 +2692,13 @@ function drawGlitter() {
       ctx.drawImage(glintSprite, -gs / 2, -gs / 2, gs, gs);
       ctx.restore();
     } else {
-      ctx.globalAlpha = alpha * 0.85;
-      ctx.strokeStyle = `hsla(${g.hue},100%,${50 + 13 * f}%,1)`;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(g.x - g.vx * 0.05, g.y - g.vy * 0.05);
-      ctx.lineTo(g.x, g.y);
-      ctx.stroke();
-      const r = g.size * 1.05;
-      ctx.globalAlpha = alpha * 0.45;
+      // round soft gold dust: halo + round core, never a streak or square
+      const r = g.size * 1.5;
+      ctx.globalAlpha = alpha * 0.5;
       ctx.drawImage(glowSprite(g.hue), g.x - r, g.y - r, r * 2, r * 2);
       ctx.globalAlpha = Math.min(1, alpha);
-      ctx.fillStyle = `hsl(${g.hue},97%,${52 + 11 * tw}%)`;
-      ctx.beginPath(); ctx.arc(g.x, g.y, Math.max(0.9, g.size * 0.24), 0, 6.29); ctx.fill();
+      ctx.fillStyle = `hsl(${g.hue},96%,${50 + 10 * tw}%)`;
+      ctx.beginPath(); ctx.arc(g.x, g.y, Math.max(0.9, g.size * 0.3), 0, 6.29); ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
@@ -2463,35 +2741,39 @@ function drawFireworks() {
     }
     const tail = pts[8];
     const grad = ctx.createLinearGradient(r.x, r.y, tail[0], tail[1]);
-    grad.addColorStop(0, "hsla(37,98%,48%,.95)");
-    grad.addColorStop(0.5, "hsla(35,97%,42%,.38)");
-    grad.addColorStop(1, "hsla(33,95%,36%,0)");
+    grad.addColorStop(0, "hsla(36,96%,41%,.97)");
+    grad.addColorStop(0.45, "hsla(34,95%,35%,.62)");
+    grad.addColorStop(1, "hsla(32,92%,29%,0)");
     ctx.fillStyle = grad;
-    ctx.globalAlpha = 0.8 * flick * r.alphaScale;
+    ctx.globalCompositeOperation = "source-over"; // opaque deep gold, never pale additive beige
+    ctx.globalAlpha = 0.92 * flick * r.alphaScale;
     ctx.beginPath();
     pts.forEach(([px, py, t], i) => {
-      const wdt = 9.2 * SCALE * flick * Math.pow(1 - t, 0.65);
+      const wdt = 15 * SCALE * flick * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88)), 0.75) * (1 - t * 0.55);
       const nx = -uy * wdt, ny = ux * wdt;
       if (i === 0) ctx.moveTo(px + nx, py + ny); else ctx.lineTo(px + nx, py + ny);
     });
     for (let i = 8; i >= 0; i--) {
       const [px, py, t] = pts[i];
-      const wdt = 9.2 * SCALE * flick * Math.pow(1 - t, 0.65);
+      const wdt = 15 * SCALE * flick * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88)), 0.75) * (1 - t * 0.55);
       ctx.lineTo(px + uy * wdt, py - ux * wdt);
     }
     ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = grad;
-    ctx.globalAlpha = 0.9 * flick * r.alphaScale;
-    ctx.lineWidth = 2.0 * SCALE;
+    ctx.strokeStyle = "hsla(37,97%,44%,.95)";
+    ctx.globalAlpha = 0.95 * flick * r.alphaScale;
+    ctx.lineWidth = 2.6 * SCALE;
     ctx.beginPath();
     pts.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
     ctx.stroke();
-    const hr = 10.5 * SCALE * (0.6 + 0.4 * r.scale);
-    ctx.globalAlpha = 0.5 * flick * r.alphaScale;
-    ctx.drawImage(glowSprite(40), r.x - hr, r.y - hr, hr * 2, hr * 2);
-    ctx.globalAlpha = 0.97 * r.alphaScale;
-    ctx.fillStyle = "#e8890c"; // deep gold head, capped below white
-    ctx.beginPath(); ctx.arc(r.x, r.y, 3.4 * SCALE, 0, 6.29); ctx.fill();
+    const hr = 11 * SCALE * (0.6 + 0.4 * r.scale);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.42 * flick * r.alphaScale;
+    ctx.drawImage(glowSprite(38), r.x - hr, r.y - hr, hr * 2, hr * 2);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 0.98 * r.alphaScale;
+    ctx.fillStyle = "#cf7406"; // deep gold head, capped below white
+    ctx.beginPath(); ctx.arc(r.x, r.y, 3.9 * SCALE, 0, 6.29); ctx.fill();
+    ctx.globalCompositeOperation = "lighter";
   }
   for (const p of S.sparks) {
     const st = sparkStyle(p);
@@ -2505,7 +2787,7 @@ function drawFireworks() {
       ctx.drawImage(glowSprite(p.hue), p.x - r, p.y - r, r * 2, r * 2);
     }
     ctx.globalAlpha = Math.min(0.95, st.alpha * 1.05);
-    ctx.fillStyle = `hsla(${p.hue},${st.sat}%,${Math.min(63, st.light + 7)}%,1)`;
+    ctx.fillStyle = `hsla(${p.hue},${st.sat}%,${Math.min(57, st.light + 6)}%,1)`;
     ctx.beginPath(); ctx.arc(p.x, p.y, headR, 0, 6.29); ctx.fill();
   }
   for (const fl of S.flashes) {
@@ -2581,7 +2863,7 @@ function drawCountdown() {
   const frac = S.countdownTimer / COUNTDOWN_STEP_MS;
   const scale = 1.22 - frac * 0.22;
   ctx.save();
-  ctx.translate(W / 2, H * 0.325); ctx.scale(scale, scale); // sky gap: people + chair stay visible
+  ctx.translate(W * 0.24, H * 0.415); ctx.scale(scale, scale); // left sky gap: gathering stays visible
   ctx.globalAlpha = frac < 0.8 ? 1 : 1 - (frac - 0.8) * 5;
   ctx.font = `900 ${Math.min(66, W * 0.17)}px ui-rounded, system-ui, sans-serif`;
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -2595,7 +2877,7 @@ function drawCountdown() {
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.shadowColor = "rgba(4,6,22,.7)"; ctx.shadowBlur = 10;
     ctx.fillStyle = "#ffd98a";
-    ctx.fillText("T O   2 0 2 7", W / 2, H * 0.052);
+    ctx.fillText("T O   2 0 2 7", W * 0.24, H * 0.488);
     ctx.restore();
   }
   if (!S.joined && S.countdown >= 6) {
@@ -2617,7 +2899,7 @@ function drawCountdown() {
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.shadowColor = "rgba(4,6,22,.7)"; ctx.shadowBlur = 12;
     ctx.fillStyle = "#fff3d6";
-    ctx.fillText("Your spot’s still there.", W * 0.57, H * 0.052);
+    ctx.fillText("Your spot’s still there.", W * 0.5, H * 0.045);
     ctx.restore();
   }
 }
@@ -2636,6 +2918,7 @@ function draw() {
   drawSnow();
   drawObstacles("rooftop");
   drawHouse();
+  drawArrivalExtras();
   drawObstacles("cloud"); // storm cloud passes in front, soft occlusion
   drawGolden();
   drawBurstLight();
@@ -2780,10 +3063,13 @@ if (SHOT) setTimeout(() => {
   } else if (SHOT === "countdown") {
     S.kept.push("family"); S.released = 7; S.firstDrop = "comparing";
     for (const w of S.weights) w.gone = w.label !== "worry";
-    S.progress = 1; beginCountdown(); S.countdown = 3; S.joined = true; S.x = W * 0.42;
-    explodeShell(W * 0.78, H * 0.42, "peony", 322, 0.9, 1);
-    explodeShell(W * 0.14, H * 0.46, "willow", 38, 0.55, 0.85);
+    S.progress = 1; beginCountdown(); S.countdown = 2; S.joined = true; S.dockT = 1;
+    S.x = destGeom().dockX; houseBaseY = destGeom().dockY; S.heroScale = destGeom().dockScale;
+    explodeShell(W * 0.15, H * 0.40, "peony", 322, 0.72, 1);
+    explodeShell(W * 0.88, H * 0.44, "willow", 38, 0.5, 0.85);
     for (let i = 0; i < 42; i++) update(1 / 60);
+    S.countdown = 2; S.countdownTimer = 0; S.x = destGeom().dockX;
+    S.frozen = true; syncHud(); draw();
   } else if (SHOT === "end") {
     S.kept.push("family"); S.releasedLabels = ["comparing", "fear"]; S.released = 7;
     S.firstDrop = "comparing";
@@ -2810,9 +3096,12 @@ if (SHOT) setTimeout(() => {
     S.frozen = true; syncHud(); draw();
   } else if (SHOT === "climax") {
     S.kept = ["hope", "family", "laughter"]; S.releasedLabels = ["comparing", "fear"];
-    S.firstDrop = "comparing"; S.progress = 1; beginCountdown(); S.countdown = 9;
-    explodeShell(W * 0.16, H * 0.14, "willow", 38, 0.55, 0.85);
-    for (let i = 0; i < 36; i++) update(1 / 60);
+    S.firstDrop = "comparing"; S.released = 6;
+    for (const w of S.weights) w.gone = !(w.label === "worry" || w.label === "hurry");
+    S.progress = 1; beginCountdown(); S.countdown = 9;
+    S.x = W * 0.46; houseBaseY = destGeom().dockY + 150 * SCALE; S.heroScale = 0.8; S.dockT = 0.15;
+    explodeShell(W * 0.14, H * 0.38, "willow", 38, 0.55, 0.85);
+    for (let i = 0; i < 30; i++) update(1 / 60);
     S.countdown = 9; S.countdownTimer = 0;
     S.frozen = true; syncHud(); draw();
   } else if (SHOT === "liftoff") {
@@ -2822,20 +3111,22 @@ if (SHOT) setTimeout(() => {
     S.tryLiftT = 1.15; S.lift = 0.3; S.tiltImpulse = 0.045;
     S.frozen = true; syncHud(); draw();
   } else if (SHOT === "arrival") {
+    // mid-settle: house overlapping the deck edge, steering into the spot
     S.kept = ["hope", "family", "laughter"];
     S.releasedLabels = ["comparing", "fear"]; S.released = 7; S.firstDrop = "comparing";
     for (const w of S.weights) w.gone = w.label !== "worry";
-    S.progress = 1; beginCountdown(); S.countdown = 5; S.joined = true;
-    S.x = W * 0.42; S.targetX = W * 0.42;
-    explodeShell(W * 0.85, H * 0.12, "willow", 38, 0.5, 0.8);
-    for (let i = 0; i < 40; i++) update(1 / 60);
-    S.countdown = 5; S.countdownTimer = 0; S.x = W * 0.42;
+    S.progress = 1; beginCountdown(); S.countdown = 5; S.joined = true; S.dockT = 0.72;
+    S.x = destGeom().dockX - 44 * SCALE; S.targetX = destGeom().dockX;
+    houseBaseY = destGeom().dockY + 34 * SCALE; S.heroScale = 0.62;
+    explodeShell(W * 0.13, H * 0.40, "willow", 38, 0.5, 0.8);
+    for (let i = 0; i < 24; i++) update(1 / 60);
+    S.countdown = 5; S.countdownTimer = 0;
     S.frozen = true; syncHud(); draw();
   } else if (SHOT === "cloud") {
     S.progress = 0.55; S.hintDone = true;
     spawnObstacle();
     const o = S.obstacles[S.obstacles.length - 1];
-    o.kind = "cloud"; o.x = W * 0.68; o.y = H * 0.34; o.vy = 0; o.vx = 0;
+    o.kind = "cloud"; o.x = W * 0.30; o.y = H * 0.44; o.vy = 0; o.vx = 0;
     o.flash = 0.85; o.bolt = [[-6, 0], [3, 11], [-4, 22], [5, 33], [-2, 44], [4, 55]];
     explodeShell(W * 0.16, H * 0.16, "willow", 38, 0.5, 0.8);
     for (let i = 0; i < 16; i++) update(1 / 30);
@@ -2850,11 +3141,11 @@ if (SHOT) setTimeout(() => {
     g.label = "family"; g.first = false; g.x = W * 0.84; g.y = houseY() - 130; g.vx = 0;
     for (let i = 0; i < 10; i++) update(1 / 30);
   } else if (SHOT === "rocket") {
-    S.progress = 0.5; S.hintDone = true; S.storyShown.add("seen");
+    S.progress = 0.5; S.hintDone = true; S.storyShown.add("seen"); S.x = W * 0.56;
     S.sparks = []; S.smoke = []; S.flashes = []; S.rockets = []; S.glitter = [];
     S.ambientTimer = 999;
     launchRocket(W * 0.15, H * 0.16, "brocade", 38, 1, 1);
-    for (let i = 0; i < 34; i++) update(1 / 60); // mid-rise, trail streaming
+    for (let i = 0; i < 43; i++) update(1 / 60); // high mid-rise, trail streaming, clear of bags
     S.frozen = true; syncHud();
     draw();
   } else if (SHOT === "burst") {
@@ -2868,7 +3159,7 @@ if (SHOT) setTimeout(() => {
   }
 }, 120);
 window.__lighter = {
-  build: BUILD, state: S, start: startGame, releaseNext, personalLine,
+  build: BUILD, state: S, start: startGame, releaseNext, personalLine, destGeom, keptCap, houseY,
   step(seconds) { const n = Math.round(seconds * 60); for (let i = 0; i < n; i++) update(1 / 60); draw(); },
   jumpToCountdown() { if (S.phase === "title") startGame(); S.progress = 1; beginCountdown(); },
   finish() { if (S.phase === "title") startGame(); finishGame(); },

@@ -1,0 +1,554 @@
+{
+ "active": {
+  "kind": "active",
+  "completeS": 50.25,
+  "countdownAt": 44,
+  "joinedAt": 44,
+  "released": [
+   "regret",
+   "fear",
+   "comparing",
+   "doubt",
+   "worry",
+   "hurry",
+   "grudges",
+   "perfect"
+  ],
+  "still": [],
+  "kept": [
+   "hope",
+   "courage",
+   "rest",
+   "laughter",
+   "friendship"
+  ],
+  "offered": [
+   "hope",
+   "courage",
+   "rest",
+   "laughter",
+   "curiosity",
+   "friendship",
+   "small wins"
+  ],
+  "stallS": 0,
+  "gateTime": 0,
+  "taps": 8,
+  "missed": 0,
+  "dragFromWeight": 0,
+  "accidental": 0,
+  "longestGapS": 6.75,
+  "gapAfterS": 23.75,
+  "gapsOver15": 0,
+  "altitude": "2,027 m",
+  "personalLine": "I put regret down first. I\u2019m carrying hope, courage, rest, laughter, and friendship. The heavy things are down.",
+  "keptCap": 5,
+  "dock": {
+   "houseX": 309,
+   "dockX": 309,
+   "houseY": 193,
+   "dockY": 199,
+   "chairX": 241,
+   "deckY": 228
+  },
+  "stats": {
+   "peakSparks": 820,
+   "peakGlitter": 555,
+   "peakSmoke": 36,
+   "peakTotal": 878,
+   "shells": 20,
+   "sparks": 820,
+   "glitter": 19,
+   "smoke": 35,
+   "rockets": 4,
+   "quality": 1,
+   "frameEmaMs": 16,
+   "trailRes": 1,
+   "trailCanvas": "390x844",
+   "dust": 330,
+   "caps": {
+    "sparks": 820,
+    "glitter": 560,
+    "smoke": 36,
+    "rockets": 14
+   }
+  },
+  "events": [
+   {
+    "t": 2.25,
+    "label": "story:hint"
+   },
+   {
+    "t": 2.75,
+    "label": "released regret"
+   },
+   {
+    "t": 3.25,
+    "label": "balloon offered hope"
+   },
+   {
+    "t": 3.25,
+    "label": "balloon offered courage"
+   },
+   {
+    "t": 5.25,
+    "label": "released fear"
+   },
+   {
+    "t": 5.5,
+    "label": "kept hope"
+   },
+   {
+    "t": 7.5,
+    "label": "kept courage"
+   },
+   {
+    "t": 7.75,
+    "label": "released comparing"
+   },
+   {
+    "t": 10.25,
+    "label": "released doubt"
+   },
+   {
+    "t": 12.5,
+    "label": "balloon offered rest"
+   },
+   {
+    "t": 12.5,
+    "label": "balloon offered laughter"
+   },
+   {
+    "t": 12.75,
+    "label": "story:seen"
+   },
+   {
+    "t": 12.75,
+    "label": "released worry"
+   },
+   {
+    "t": 13.5,
+    "label": "kept rest"
+   },
+   {
+    "t": 15.25,
+    "label": "released hurry"
+   },
+   {
+    "t": 17.75,
+    "label": "story:neighbours"
+   },
+   {
+    "t": 17.75,
+    "label": "released grudges"
+   },
+   {
+    "t": 20.25,
+    "label": "released perfect"
+   },
+   {
+    "t": 21.5,
+    "label": "balloon offered curiosity"
+   },
+   {
+    "t": 22,
+    "label": "story:closer"
+   },
+   {
+    "t": 23.25,
+    "label": "kept laughter"
+   },
+   {
+    "t": 23.75,
+    "label": "story:nearly"
+   },
+   {
+    "t": 30.5,
+    "label": "balloon offered friendship"
+   },
+   {
+    "t": 30.5,
+    "label": "balloon offered small wins"
+   },
+   {
+    "t": 33,
+    "label": "story:help"
+   },
+   {
+    "t": 33,
+    "label": "kept friendship"
+   },
+   {
+    "t": 37.5,
+    "label": "story:almost"
+   },
+   {
+    "t": 44,
+    "label": "countdown begins"
+   },
+   {
+    "t": 44,
+    "label": "tapped to join countdown"
+   }
+  ]
+ },
+ "clumsy": {
+  "kind": "clumsy",
+  "completeS": 61.75,
+  "countdownAt": 55.5,
+  "joinedAt": 55.5,
+  "released": [
+   "regret",
+   "fear",
+   "comparing"
+  ],
+  "still": [
+   "doubt",
+   "worry",
+   "hurry",
+   "grudges",
+   "perfect"
+  ],
+  "kept": [
+   "friendship",
+   "courage",
+   "curiosity",
+   "small wins",
+   "laughter"
+  ],
+  "offered": [
+   "hope",
+   "friendship",
+   "curiosity",
+   "courage",
+   "small wins",
+   "laughter",
+   "rest"
+  ],
+  "stallS": 8.5,
+  "gateTime": 8.4,
+  "taps": 3,
+  "missed": 0,
+  "dragFromWeight": 1,
+  "accidental": 0,
+  "longestGapS": 9.25,
+  "gapAfterS": 46.25,
+  "gapsOver15": 0,
+  "altitude": "2,027 m",
+  "personalLine": "I put regret down first. I\u2019m carrying friendship, courage, curiosity, one small win, and laughter. Still carrying doubt, worry, hurry, and a few more, for now.",
+  "keptCap": 5,
+  "dock": {
+   "houseX": 309,
+   "dockX": 309,
+   "houseY": 190,
+   "dockY": 196,
+   "chairX": 241,
+   "deckY": 226
+  },
+  "stats": {
+   "peakSparks": 812,
+   "peakGlitter": 496,
+   "peakSmoke": 36,
+   "peakTotal": 859,
+   "shells": 23,
+   "sparks": 812,
+   "glitter": 6,
+   "smoke": 36,
+   "rockets": 5,
+   "quality": 1,
+   "frameEmaMs": 16,
+   "trailRes": 1,
+   "trailCanvas": "390x844",
+   "dust": 330,
+   "caps": {
+    "sparks": 820,
+    "glitter": 560,
+    "smoke": 36,
+    "rockets": 14
+   }
+  },
+  "events": [
+   {
+    "t": 2.25,
+    "label": "story:hint"
+   },
+   {
+    "t": 4.75,
+    "label": "released regret"
+   },
+   {
+    "t": 5.25,
+    "label": "balloon offered hope"
+   },
+   {
+    "t": 5.25,
+    "label": "balloon offered friendship"
+   },
+   {
+    "t": 7,
+    "label": "kept friendship"
+   },
+   {
+    "t": 9.25,
+    "label": "released fear"
+   },
+   {
+    "t": 13.5,
+    "label": "clumsy drag from weight (released=false)"
+   },
+   {
+    "t": 13.75,
+    "label": "balloon offered curiosity"
+   },
+   {
+    "t": 13.75,
+    "label": "balloon offered courage"
+   },
+   {
+    "t": 15.25,
+    "label": "kept courage"
+   },
+   {
+    "t": 17,
+    "label": "kept curiosity"
+   },
+   {
+    "t": 18.25,
+    "label": "released comparing"
+   },
+   {
+    "t": 23.75,
+    "label": "story:seen"
+   },
+   {
+    "t": 23.75,
+    "label": "balloon offered small wins"
+   },
+   {
+    "t": 23.75,
+    "label": "balloon offered laughter"
+   },
+   {
+    "t": 24.5,
+    "label": "kept small wins"
+   },
+   {
+    "t": 28.75,
+    "label": "story:gate0"
+   },
+   {
+    "t": 30.75,
+    "label": "balloon offered rest"
+   },
+   {
+    "t": 32.25,
+    "label": "kept laughter"
+   },
+   {
+    "t": 33,
+    "label": "story:neighbours"
+   },
+   {
+    "t": 36.75,
+    "label": "story:nearly"
+   },
+   {
+    "t": 37.5,
+    "label": "story:closer"
+   },
+   {
+    "t": 46.25,
+    "label": "story:almost"
+   },
+   {
+    "t": 55.5,
+    "label": "countdown begins"
+   },
+   {
+    "t": 55.5,
+    "label": "tapped to join countdown"
+   }
+  ]
+ },
+ "passive": {
+  "kind": "passive",
+  "completeS": 80,
+  "countdownAt": 73.75,
+  "joinedAt": null,
+  "released": [],
+  "still": [
+   "regret",
+   "fear",
+   "comparing",
+   "doubt",
+   "worry",
+   "hurry",
+   "grudges",
+   "perfect"
+  ],
+  "kept": [
+   "hope",
+   "courage"
+  ],
+  "offered": [
+   "hope",
+   "curiosity",
+   "laughter",
+   "friendship",
+   "small wins",
+   "rest",
+   "courage"
+  ],
+  "stallS": 8.5,
+  "gateTime": 8.65,
+  "taps": 0,
+  "missed": 0,
+  "dragFromWeight": 0,
+  "accidental": 0,
+  "longestGapS": 10.75,
+  "gapAfterS": 63,
+  "gapsOver15": 0,
+  "altitude": "2,027 m",
+  "personalLine": "I brought it all with me. They made room anyway.",
+  "keptCap": 2,
+  "dock": {
+   "houseX": 309,
+   "dockX": 309,
+   "houseY": 200,
+   "dockY": 200,
+   "chairX": 241,
+   "deckY": 229
+  },
+  "stats": {
+   "peakSparks": 820,
+   "peakGlitter": 559,
+   "peakSmoke": 36,
+   "peakTotal": 874,
+   "shells": 26,
+   "sparks": 816,
+   "glitter": 22,
+   "smoke": 32,
+   "rockets": 4,
+   "quality": 1,
+   "frameEmaMs": 16,
+   "trailRes": 1,
+   "trailCanvas": "390x844",
+   "dust": 330,
+   "caps": {
+    "sparks": 820,
+    "glitter": 560,
+    "smoke": 36,
+    "rockets": 14
+   }
+  },
+  "events": [
+   {
+    "t": 2.25,
+    "label": "story:hint"
+   },
+   {
+    "t": 8.25,
+    "label": "balloon offered hope"
+   },
+   {
+    "t": 8.25,
+    "label": "balloon offered curiosity"
+   },
+   {
+    "t": 13.25,
+    "label": "kept hope"
+   },
+   {
+    "t": 19.5,
+    "label": "balloon offered laughter"
+   },
+   {
+    "t": 19.5,
+    "label": "balloon offered friendship"
+   },
+   {
+    "t": 26.5,
+    "label": "balloon offered small wins"
+   },
+   {
+    "t": 26.5,
+    "label": "balloon offered rest"
+   },
+   {
+    "t": 37,
+    "label": "balloon offered courage"
+   },
+   {
+    "t": 40.25,
+    "label": "story:seen"
+   },
+   {
+    "t": 43.25,
+    "label": "kept courage"
+   },
+   {
+    "t": 45.25,
+    "label": "story:gate0"
+   },
+   {
+    "t": 50,
+    "label": "story:neighbours"
+   },
+   {
+    "t": 53.5,
+    "label": "story:nearly"
+   },
+   {
+    "t": 54.25,
+    "label": "story:closer"
+   },
+   {
+    "t": 63,
+    "label": "story:almost"
+   },
+   {
+    "t": 73.75,
+    "label": "countdown begins"
+   }
+  ]
+ },
+ "test_full": "phase=ended | released=8 | kept=hope,laughter,family | altitude=2,027 m | line=I put regret down first. I\u2019m carrying hope, laughter, and family. The heavy things are down. | shareNote=Copy the link from your address bar to send it. | endHidden=false",
+ "test_passive": "phase=ended | released=0 | kept=hope,curiosity | altitude=2,027 m | line=I brought it all with me. They made room anyway. | shareNote=Copy the link from your address bar to send it. | endHidden=false",
+ "variants": {
+  "droppedNothing": "I brought it all with me. They made room anyway.",
+  "collectedNothing": "I put fear down first. I kept: getting here. The heavy things are down.",
+  "keptFiveAllDropped": "I put fear down first. I\u2019m carrying hope, family, laughter, rest, and curiosity. The heavy things are down.",
+  "stillMany": "I put fear down first. I\u2019m carrying hope, and courage. Still carrying doubt, worry, hurry, and a few more, for now."
+ },
+ "bench": {
+  "frames": 34,
+  "frame": {
+   "avgMs": 871.04,
+   "p50Ms": 816.6,
+   "p95Ms": 1633.3,
+   "maxMs": 1966.6
+  },
+  "dpr": 2,
+  "peakSparks": 754,
+  "peakGlitter": 156,
+  "peakSmoke": 36,
+  "peakTotal": 918,
+  "shells": 7,
+  "sparks": 670,
+  "glitter": 156,
+  "smoke": 36,
+  "rockets": 1,
+  "quality": 1,
+  "frameEmaMs": 16,
+  "trailRes": 1.25,
+  "trailCanvas": "488x1055",
+  "dust": 330,
+  "caps": {
+   "sparks": 820,
+   "glitter": 560,
+   "smoke": 36,
+   "rockets": 14
+  }
+ },
+ "consoleNote": "Persona run logged only Chrome AudioContext autoplay warnings from synthetic start(true) with no real gesture; ensureAudio now requires userActivation and a rerun of ?test=full + fallback captures logged zero console messages. Capture runs: zero console messages."
+}
