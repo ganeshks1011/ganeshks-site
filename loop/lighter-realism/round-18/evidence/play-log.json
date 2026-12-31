@@ -1,0 +1,149 @@
+{
+  "build": "l20261231-10",
+  "console": [],
+  "personas": [
+    {
+      "persona": "active",
+      "complete": 45,
+      "countdownAt": 38.5,
+      "released": 8,
+      "still": [],
+      "kept": [
+        "hope",
+        "friendship",
+        "laughter",
+        "courage",
+        "family"
+      ],
+      "gateStall": 0,
+      "longestBeatGap": 4,
+      "taps": 8,
+      "landed": 8,
+      "accidental": 0,
+      "phase": "ended",
+      "line": "I put regret down first. I’m carrying hope, friendship, laughter, courage, and family. The heavy things are down.",
+      "stats": {
+        "peakSparks": 369,
+        "peakGlitter": 230,
+        "peakSmoke": 16,
+        "peakTotal": 402,
+        "shells": 22,
+        "sparks": 369,
+        "glitter": 14,
+        "smoke": 16,
+        "rockets": 3,
+        "burstSprites": 3,
+        "quality": 1,
+        "frameEmaMs": 16,
+        "trailRes": 1.25,
+        "trailCanvas": "488x1055",
+        "dust": 300,
+        "caps": {
+          "sparks": 460,
+          "glitter": 340,
+          "smoke": 22,
+          "rockets": 8
+        }
+      }
+    },
+    {
+      "persona": "clumsy",
+      "complete": 53.5,
+      "countdownAt": 47,
+      "released": 4,
+      "still": [
+        "worry",
+        "hurry",
+        "grudges",
+        "perfect"
+      ],
+      "kept": [
+        "rest",
+        "laughter",
+        "friendship",
+        "family",
+        "courage"
+      ],
+      "gateStall": 6,
+      "longestBeatGap": 4.5,
+      "taps": 4,
+      "landed": 4,
+      "accidental": 0,
+      "phase": "ended",
+      "line": "I put regret down first. I’m carrying rest, laughter, friendship, family, and courage. Still carrying worry, hurry, grudges, and a few more, for now.",
+      "stats": {
+        "peakSparks": 404,
+        "peakGlitter": 252,
+        "peakSmoke": 16,
+        "peakTotal": 448,
+        "shells": 23,
+        "sparks": 404,
+        "glitter": 25,
+        "smoke": 16,
+        "rockets": 3,
+        "burstSprites": 3,
+        "quality": 1,
+        "frameEmaMs": 16,
+        "trailRes": 1.25,
+        "trailCanvas": "488x1055",
+        "dust": 300,
+        "caps": {
+          "sparks": 460,
+          "glitter": 340,
+          "smoke": 22,
+          "rockets": 8
+        }
+      }
+    },
+    {
+      "persona": "passive",
+      "complete": 69.5,
+      "countdownAt": 63.5,
+      "released": 0,
+      "still": [
+        "regret",
+        "fear",
+        "comparing",
+        "doubt",
+        "worry",
+        "hurry",
+        "grudges",
+        "perfect"
+      ],
+      "kept": [
+        "courage",
+        "hope"
+      ],
+      "gateStall": 7.9,
+      "longestBeatGap": 6.5,
+      "taps": 0,
+      "landed": 0,
+      "accidental": 0,
+      "phase": "ended",
+      "line": "I brought it all with me. They made room anyway.",
+      "stats": {
+        "peakSparks": 292,
+        "peakGlitter": 238,
+        "peakSmoke": 16,
+        "peakTotal": 320,
+        "shells": 25,
+        "sparks": 292,
+        "glitter": 8,
+        "smoke": 16,
+        "rockets": 4,
+        "burstSprites": 3,
+        "quality": 1,
+        "frameEmaMs": 16,
+        "trailRes": 1.25,
+        "trailCanvas": "488x1055",
+        "dust": 300,
+        "caps": {
+          "sparks": 460,
+          "glitter": 340,
+          "smoke": 22,
+          "rockets": 8
+        }
+      }
+    }
+  ]
+}
