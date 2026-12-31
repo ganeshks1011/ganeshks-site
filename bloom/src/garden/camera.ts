@@ -73,8 +73,11 @@ ctx.clampZoom = function clampZoom(z: number){return Math.max(ctx.minZoom(),Math
 ctx.safeInset = function safeInset(name: string){try{return parseFloat(
  getComputedStyle(document.documentElement).getPropertyValue(name))||0}catch(e){return 0}};
 ctx.safeBand = function safeBand(){if(ctx.safeBandCache)return ctx.safeBandCache;
- const top=164+ctx.safeInset('--safe-top');
- const bottom=ctx.VH-80-ctx.safeInset('--safe-bottom');
+ // Short landscape: compact 44px HUD + 56px dock (styles.css
+ // max-height:500px), so signs clamp above the dock, not into it.
+ const short=ctx.VH<=500;
+ const top=(short?96:164)+ctx.safeInset('--safe-top');
+ const bottom=ctx.VH-(short?68:80)-ctx.safeInset('--safe-bottom');
  return ctx.safeBandCache={top,bottom,height:Math.max(220,bottom-top),center:(top+bottom)/2}};
 ctx.frameGarden = function frameGarden(animate?: boolean){const m=ctx.frameMetrics();
  const cy=m.contentCy-(m.band.center-ctx.VH*.52)/m.z;

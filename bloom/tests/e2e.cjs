@@ -2053,6 +2053,20 @@ function check(module, name, pass, detail = "") {
   check("ui", "landscape 844x390: loads, no overflow, dock in viewport (PR-080)",
     landReady && landLayout.overflow <= 0 && landLayout.dockIn && landLayout.hud,
     JSON.stringify(landLayout));
+  const landDock = await landPage.evaluate(() => {
+    const dock = document.getElementById("bottom").getBoundingClientRect();
+    const btns = [...document.querySelectorAll(
+      "#seedsBtn, #modeBelt .modeBtn")].map((b) => {
+        const r = b.getBoundingClientRect();
+        return { h: Math.round(r.height), inView: r.top >= 0 &&
+          r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth };
+      });
+    return { dockH: Math.round(dock.height), btns };
+  });
+  check("ui", "landscape 844x390: compact dock <=80px, 4 buttons >=44px in viewport",
+    landDock.dockH <= 80 && landDock.btns.length === 4 &&
+      landDock.btns.every((b) => b.h >= 44 && b.inView),
+    JSON.stringify(landDock));
   await landCtx.close();
 
   check("pwa", "offline reload playable", offline);
