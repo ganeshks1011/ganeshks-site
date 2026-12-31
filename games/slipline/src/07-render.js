@@ -224,7 +224,11 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     var rr=camPhi-heading,swing=-slip*8.5*sc;
     px+=-Math.sin(rr)*swing;py+=Math.cos(rr)*swing;
   }
-  var L=21*sc,Wd=10.6*sc;
+  var modelDims={autoRickshaw:[0.72,0.72],keiCar:[0.68,0.78],compactHatch:[0.82,0.9],
+    redHatch:[0.88,0.96],blackCab:[0.94,1.08],taxiSuv:[1.08,1.14],
+    convertible:[1.12,1.02],ute:[1.1,1.05],kaaliMumbai:[0.92,0.96],
+    kaaliChennai:[0.94,0.98],whiteCab:[1,1],cabSedan:[1.02,1]}[style.model]||[1,1];
+  var L=21*sc*(isPolice?1:modelDims[0]),Wd=10.6*sc*(isPolice?1:modelDims[1]);
   if(mode!=="body"){ /* LIGHT PASS only: under buildings, shadow-cut.
      The body pass (after buildings) must never redraw glow over roofs. */
   ctx.save();buildingShadowClip(x,y,44);
@@ -305,6 +309,18 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* body: tapered nose so direction reads instantly, glossy top light */
   function bodyPath(){
     ctx.beginPath();
+    if(!isPolice&&style.model==="autoRickshaw"){
+      ctx.moveTo(L/2,0);ctx.quadraticCurveTo(L*0.28,-Wd*0.34,-L*0.08,-Wd/2);
+      ctx.lineTo(-L/2,-Wd*0.42);ctx.quadraticCurveTo(-L*0.56,0,-L/2,Wd*0.42);
+      ctx.lineTo(-L*0.08,Wd/2);ctx.quadraticCurveTo(L*0.28,Wd*0.34,L/2,0);
+      ctx.closePath();return;
+    }
+    if(!isPolice&&(style.model==="keiCar"||style.model==="ute"||style.model==="taxiSuv")){
+      roundRect(-L/2,-Wd/2,L,Wd,Wd*0.18);return;
+    }
+    if(!isPolice&&style.model==="blackCab"){
+      roundRect(-L/2,-Wd/2,L,Wd,Wd*0.34);return;
+    }
     ctx.moveTo(-L/2+Wd*0.3,-Wd/2);
     ctx.lineTo(L*0.18,-Wd/2);
     ctx.quadraticCurveTo(L/2,-Wd*0.46,L/2,-Wd*0.16);
@@ -344,8 +360,8 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.save();bodyPath();ctx.clip();
   if(stripe){
     ctx.fillStyle=stripe;
-    ctx.fillRect(-L*0.46,-Wd/2+1.2,L*0.92,Math.max(2,Wd*0.17));
-    ctx.fillRect(-L*0.46,Wd/2-1.2-Math.max(2,Wd*0.17),L*0.92,Math.max(2,Wd*0.17));
+    ctx.fillRect(-L*0.46,-Wd/2+1.2,L*0.92,Math.max(2,Wd*(isPolice?0.17:0.08)));
+    ctx.fillRect(-L*0.46,Wd/2-1.2-Math.max(2,Wd*(isPolice?0.17:0.08)),L*0.92,Math.max(2,Wd*(isPolice?0.17:0.08)));
     if(accent&&accent!==stripe){
       ctx.fillStyle=accent;
       ctx.fillRect(-L*0.46,-Wd/2+1.2+Math.max(2,Wd*0.17),L*0.92,1.6);
@@ -362,7 +378,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   }
   ctx.restore();
   /* cabin by shape: sedan / hatch / suv (same footprint) */
-  var cab={sedan:[-0.20,0.44,0.74],hatch:[-0.34,0.52,0.78],suv:[-0.38,0.62,0.84]}[style.shape]||
+  var cab={sedan:[-0.20,0.44,0.74],hatch:[-0.34,0.52,0.78],suv:[-0.38,0.62,0.84],auto:[-0.38,0.58,0.72],kei:[-0.42,0.72,0.86],cab:[-0.36,0.62,0.88],ute:[0.06,0.4,0.84],convertible:[-0.28,0.48,0.76]}[style.shape]||
     [-0.20,0.44,0.74];
   var cabX=L*cab[0],cabL=L*cab[1],cabW=Wd*cab[2];
   var glass=ctx.createLinearGradient(cabX,-cabW/2,cabX+cabL,cabW/2);
@@ -387,7 +403,9 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.fillRect(cabX+cabL*0.86,-cabW/2-2.2,3.4,2.4);
   ctx.fillRect(cabX+cabL*0.86,cabW/2-0.2,3.4,2.4);
   /* wheels */
-  [[-L*0.34,-Wd/2],[L*0.3,-Wd/2],[-L*0.34,Wd/2-3.4],[L*0.3,Wd/2-3.4]].forEach(function(w){
+  ((!isPolice&&style.model==="autoRickshaw")?
+    [[-L*0.36,-Wd/2],[-L*0.36,Wd/2-3.4],[L*0.34,-1.7]]:
+    [[-L*0.34,-Wd/2],[L*0.3,-Wd/2],[-L*0.34,Wd/2-3.4],[L*0.3,Wd/2-3.4]]).forEach(function(w){
     ctx.fillStyle="rgba(6,9,14,.95)";
     roundRect(w[0],w[1],L*0.18,3.4,1.5);ctx.fill();
     ctx.fillStyle="rgba(200,214,232,.5)";
@@ -435,6 +453,107 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     if(interceptor){ /* second bar: interceptor reads instantly */
       ctx.fillStyle=accent;
       roundRect(cabX+2,-cabW*0.42,3.6,cabW*0.84,1.8);ctx.fill();
+    }
+  }
+
+  /* ---- unique player model details, readable at gameplay size ---- */
+  if(!isPolice&&style.model){
+    var signCol=style.sign||"#f7c948";
+    function roofSign(x,w,h,col,txt){
+      if(txt){var cx=x+w/2;h=w*2.6;w=Math.max(7,h*0.34);x=cx-w/2;}
+      ctx.fillStyle="rgba(0,0,0,.35)";roundRect(x+1,-h/2+1,w,h,2);ctx.fill();
+      ctx.fillStyle=col;roundRect(x,-h/2,w,h,2);ctx.fill();
+      if(txt){ctx.save();ctx.translate(x+w/2,0);ctx.rotate(-(camPhi-heading));
+        ctx.fillStyle="#111827";ctx.font="900 "+Math.max(5,h*0.55)+"px system-ui";
+        ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(txt,0,0.5);ctx.restore();}
+    }
+    function checker(x0,x1,y,h){
+      var n=8,cw=(x1-x0)/n;
+      for(var i=0;i<n;i++){ctx.fillStyle=i%2?"#111827":"#f8fafc";
+        ctx.fillRect(x0+i*cw,y,cw,h);}
+    }
+    if(style.model==="cabSedan"||style.model==="taxiSuv"){
+      if(style.model==="taxiSuv"){
+        checker(-L*0.42,L*0.42,-Wd/2+1.2,Wd*0.13);
+        checker(-L*0.42,L*0.42,Wd/2-1.2-Wd*0.13,Wd*0.13);
+      }
+      roofSign(cabX+cabL*0.4,cabL*0.22,Wd*0.3,"#111827","");
+      if(style.model==="taxiSuv"){ /* roof ad box + bull bar */
+        ctx.fillStyle="#111827";roundRect(cabX+cabL*0.08,-Wd*0.2,cabL*0.2,Wd*0.4,2);ctx.fill();
+        ctx.fillStyle="#f8fafc";ctx.fillRect(L/2-1.5,-Wd*0.34,2.4,Wd*0.68);
+      }
+    }else if(style.model==="redHatch"){
+      ctx.fillStyle="#7f1d1d";roundRect(-L/2-1,-Wd*0.46,4,Wd*0.92,2);ctx.fill(); /* spoiler */
+      ctx.fillStyle="#f8fafc";ctx.fillRect(-L*0.1,-2,L*0.52,4); /* centre stripe */
+    }else if(style.model==="kaaliMumbai"||style.model==="kaaliChennai"){
+      ctx.fillStyle="#141414"; /* black lower body band, yellow hood/trunk */
+      ctx.fillRect(cabX-2,-Wd/2+1,cabL+4,Wd-2);
+      ctx.fillStyle=style.body;
+      ctx.fillRect(L*0.3,-Wd*0.42,L*0.18,Wd*0.84);
+      ctx.fillRect(-L*0.48,-Wd*0.42,L*0.14,Wd*0.84);
+      if(style.model==="kaaliMumbai"){
+        ctx.strokeStyle="#d6d3cd";ctx.lineWidth=1.4; /* roof carrier rails */
+        ctx.strokeRect(cabX+cabL*0.14,-cabW*0.3,cabL*0.66,cabW*0.6);
+        roofSign(cabX+cabL*0.38,cabL*0.26,Wd*0.3,"#f7c948","");
+      }else{
+        ctx.fillStyle="#f97316";ctx.fillRect(-L*0.5,-Wd*0.42,L*0.16,Wd*0.84);
+        roofSign(cabX+cabL*0.36,cabL*0.3,Wd*0.32,"#f97316","");
+      }
+    }else if(style.model==="autoRickshaw"){
+      ctx.fillStyle="#facc15"; /* yellow canopy over rear bench */
+      roundRect(-L*0.46,-Wd*0.42,L*0.52,Wd*0.84,Wd*0.22);ctx.fill();
+      ctx.fillStyle="#14532d";roundRect(-L*0.4,-Wd*0.3,L*0.34,Wd*0.6,3);ctx.fill();
+      ctx.strokeStyle="#111827";ctx.lineWidth=2; /* handlebar + front cowl */
+      ctx.beginPath();ctx.moveTo(L*0.18,-Wd*0.3);ctx.lineTo(L*0.3,0);
+      ctx.lineTo(L*0.18,Wd*0.3);ctx.stroke();
+      ctx.fillStyle="#facc15";ctx.beginPath();ctx.arc(L*0.36,0,Wd*0.2,0,7);ctx.fill();
+      ctx.fillStyle="#0b1220"; /* open side gaps */
+      ctx.fillRect(-L*0.02,-Wd*0.48,L*0.3,Wd*0.16);
+      ctx.fillRect(-L*0.02,Wd*0.32,L*0.3,Wd*0.16);
+      ctx.fillStyle="#f2c49b";ctx.beginPath(); /* driver */
+      ctx.arc(L*0.08,0,Wd*0.16,0,7);ctx.fill();
+      ctx.fillStyle="#111827";roundRect(L*0.46,-2.2,L*0.14,4.4,2);ctx.fill();
+    }else if(style.model==="whiteCab"){
+      roofSign(cabX+cabL*0.32,cabL*0.38,Wd*0.42,"#16a34a","");
+      ctx.fillStyle="#16a34a"; /* green plates front + rear */
+      ctx.fillRect(L/2-3.4,-Wd*0.26,3.4,Wd*0.52);
+      ctx.fillRect(-L/2,-Wd*0.26,3.4,Wd*0.52);
+    }else if(style.model==="blackCab"){
+      roofSign(cabX+cabL*0.68,cabL*0.2,Wd*0.3,"#ffb020","");
+      ctx.fillStyle="rgba(248,250,252,.85)"; /* round headlamps */
+      [-1,1].forEach(function(d){ctx.beginPath();
+        ctx.arc(L/2-3,d*Wd*0.32,2.6,0,7);ctx.fill();});
+      ctx.strokeStyle="rgba(248,250,252,.35)";ctx.lineWidth=1;
+      ctx.strokeRect(cabX+cabL*0.08,-cabW*0.4,cabL*0.8,cabW*0.8);
+    }else if(style.model==="keiCar"){
+      ctx.fillStyle="#16a34a";roundRect(cabX,-cabW/2,cabL,cabW*0.22,2);ctx.fill();
+      ctx.fillStyle="#facc15"; /* yellow kei plate */
+      ctx.fillRect(L/2-2.6,-Wd*0.16,2.6,Wd*0.32);
+      ctx.fillRect(-L/2,-Wd*0.16,2.6,Wd*0.32);
+      ctx.fillStyle="#16a34a";ctx.fillRect(-L*0.5,-Wd*0.42,L*0.2,Wd*0.84);
+    }else if(style.model==="compactHatch"){
+      roofSign(cabX+cabL*0.36,cabL*0.3,Wd*0.32,"#2563eb","");
+      ctx.fillStyle="#dc2626";ctx.fillRect(-L/2,-Wd*0.3,3,Wd*0.6);
+    }else if(style.model==="ute"){
+      ctx.fillStyle="#334155"; /* open tray bed */
+      roundRect(-L*0.5,-Wd*0.42,L*0.52,Wd*0.84,3);ctx.fill();
+      ctx.strokeStyle="#f97316";ctx.lineWidth=2;
+      ctx.strokeRect(-L*0.5,-Wd*0.42,L*0.52,Wd*0.84);
+      ctx.beginPath();ctx.moveTo(-L*0.26,-Wd*0.4);ctx.lineTo(-L*0.26,Wd*0.4);ctx.stroke();
+      ctx.fillStyle="#f8fafc";ctx.fillRect(-L*0.44,-2,L*0.36,4); /* surfboard-ish load */
+    }else if(style.model==="convertible"){
+      ctx.fillStyle="#2e1065"; /* open cockpit, no roof */
+      roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.18);ctx.fill();
+      ctx.fillStyle="#ec4899"; /* two seats */
+      roundRect(cabX+cabL*0.18,-cabW*0.38,cabL*0.34,cabW*0.3,3);ctx.fill();
+      roundRect(cabX+cabL*0.18,cabW*0.08,cabL*0.34,cabW*0.3,3);ctx.fill();
+      ctx.fillStyle="rgba(200,232,255,.8)";
+      ctx.fillRect(cabX+cabL*0.86,-cabW*0.42,3,cabW*0.84); /* windshield */
+      ctx.fillStyle="#701a75"; /* tail fins */
+      ctx.beginPath();ctx.moveTo(-L/2,-Wd/2);ctx.lineTo(-L*0.34,-Wd*0.3);
+      ctx.lineTo(-L*0.34,-Wd/2);ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(-L/2,Wd/2);ctx.lineTo(-L*0.34,Wd*0.3);
+      ctx.lineTo(-L*0.34,Wd/2);ctx.closePath();ctx.fill();
     }
   }
   /* head / tail lights */

@@ -87,6 +87,25 @@ var selectedLevel=null;
 function continueLevel(){
   return selectedLevel||Math.min(save.unlocked,LEVELS.length);
 }
+
+/* Homepage preview: the exact player car for the selected city,
+   drawn by the same drawCar used in game (body pass only). */
+function renderCarPreview(){
+  var c=document.getElementById("carPreviewCanvas"),
+      name=document.getElementById("carPreviewName");
+  if(!c||!currentTheme||!currentTheme.player)return;
+  name.textContent=currentTheme.player.name||"";
+  var saved={ctx:ctx,W:W,H:H,camX:cam.x,camY:cam.y,camPhi:camPhi};
+  try{
+    ctx=c.getContext("2d");W=c.width;H=c.height;cam.x=0;cam.y=0;
+    camPhi=-Math.PI/2;
+    ctx.clearRect(0,0,W,H);
+    drawCar(0,0,0,6.2,currentTheme.player,false,false,null,"body",{});
+  }finally{
+    ctx=saved.ctx;W=saved.W;H=saved.H;cam.x=saved.camX;cam.y=saved.camY;
+    camPhi=saved.camPhi;
+  }
+}
 function renderCityButtons(){
   var box=document.getElementById("cityBtns");
   if(!box)return;
@@ -101,6 +120,9 @@ function renderCityButtons(){
     b.addEventListener("click",function(){setCity(m.id);});
     box.appendChild(b);
   });
+  renderCarPreview();
+  var on=box.querySelector(".segBtn.on");
+  if(on&&on.scrollIntoView)on.scrollIntoView({block:"nearest",inline:"center"});
 }
 function setCity(id){
   if(currentMap&&currentMap.id===id)return currentMap;

@@ -262,7 +262,7 @@
   h1{font-size:56px;line-height:.95;margin:4px 0 6px;letter-spacing:-.015em;
     font-weight:900;font-style:italic;
     text-shadow:0 4px 28px rgba(0,0,0,.65),0 0 42px rgba(255,176,32,.14)}
-  h1 .slip{background:linear-gradient(180deg,#ffe98f,#ffc93c 58%,#ff9d2e);
+  h1 .slipWord{background:linear-gradient(180deg,#ffe98f,#ffc93c 58%,#ff9d2e);
     -webkit-background-clip:text;background-clip:text;color:transparent;
     filter:drop-shadow(0 2px 10px rgba(255,176,32,.35))}
   .sub{font-size:14.5px;color:#c9d6e8;margin:0 0 15px;line-height:1.42;text-shadow:0 1px 8px rgba(0,0,0,.8)}
@@ -270,6 +270,11 @@
     padding:13px 14px;margin:10px 0;box-shadow:var(--shadow);}
   .cardHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:9px}
   .card h2{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  #carPreview{display:flex;align-items:center;justify-content:center;gap:2px;
+    margin-top:10px;min-height:58px}
+  #carPreviewCanvas{width:84px;height:62px}
+  #carPreviewName{font-size:13px;font-weight:850;color:#e8eef8;
+    text-shadow:0 1px 8px rgba(0,0,0,.85)}
   #startBtn{position:relative;overflow:hidden;width:100%;font-size:20px;padding:17px;
     border-radius:17px;margin-top:12px;letter-spacing:.01em}
   #startBtn::before{content:"";position:absolute;inset:0;
