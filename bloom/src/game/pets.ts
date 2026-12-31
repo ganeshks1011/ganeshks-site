@@ -5,6 +5,7 @@ import type { BloomContext, BloomModule } from "../app/index";
 import { ANIMALS } from "../characters/index";
 import type { AnimalKind } from "../characters/index";
 import { iconHTML } from "../assets/index";
+import { CROPS } from "../plants/index";
 import {
   addHearts, canFeed, canPet, petDayKey, petHit, sanitizePetName,
 } from "../systems/index";
@@ -58,6 +59,28 @@ feed.setAttribute("aria-label", `Feed ${displayName(current)}`);
       : `Follow ${displayName(current)}`);
     const pet = document.getElementById("petPetBtn");
     pet?.setAttribute("aria-label", `Pet ${displayName(current)}`);
+    // Animal favour row: wanted plant + heart; Give lights up
+    // when the plant is growing/ripe. No deadline, ever.
+    const favourEl = document.getElementById("petFavour");
+    const favour = ctx.favourFor ? ctx.favourFor(current) : null;
+    if (favourEl) {
+      favourEl.hidden = !favour;
+      if (favour) {
+        const plant = CROPS[favour.plant];
+        favourEl.innerHTML =
+          `<span class="favourPlant">${iconHTML(plant.sprite, 30, true)}` +
+          `<span aria-hidden="true">♥</span></span>` +
+          `<button type="button" id="petFavourBtn" ${favour.ready ? "" : "disabled"}` +
+          ` aria-label="Give ${plant.name.split(" ")[0]} to ${displayName(current)}">Give</button>`;
+        favourEl.setAttribute("aria-label",
+          `${displayName(current)} wants ${plant.name}. ` +
+          (favour.ready ? "Ready to give." : "Grow it when you like. No deadline."));
+        document.getElementById("petFavourBtn")
+          ?.addEventListener("click", () => {
+            if (ctx.collectRequest()) celebrate(2);
+          });
+      }
+    }
     let seen = false;
     try { seen = localStorage.getItem(INTRO_KEY) === "1"; } catch { /* private mode */ }
     document.getElementById("petSheet")?.classList.toggle("petIntroPulse", !seen);

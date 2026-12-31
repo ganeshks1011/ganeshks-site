@@ -56,6 +56,17 @@ ctx.buildPicker = function buildPicker(){
  let unlocked=keys.filter((k)=>ctx.isUnlocked(k));
  let nextLocked=keys.filter((k)=>!ctx.isUnlocked(k));
  const expanded=true;ctx.pickerExpanded=true;
+ // Adjacency harmony for this tile + seed: glyph + % only, aria
+ // carries the words. Same factor the sim will apply.
+ const harmonyChip=(cell: Cell | null | undefined,k: string)=>{
+  if(!cell||(cell.stage!=='empty'&&cell.stage!=='resting'))return '';
+  const h=ctx.harmonyForCell(cell,k);
+  if(h.speedPct<=0)return '';
+  const glyph=h.sources.includes('companion')?'pair'
+   :h.sources.includes('water')?'drop':'leaf';
+  return '<span class="detailChip harmonyChip" role="img" aria-label="Grows '
+   +h.speedPct+' percent faster here">'+ctx.svgIcon(glyph,14)
+   +ctx.svgIcon('clock',14)+' +'+h.speedPct+'% faster</span>'};
  const tabs: [string, string][]=[['foryou','For you'],...PLANT_GROUPS.map(([g,label])=>[g,label==='Vegetables'?'Veg':label] as [string, string])];
  const nm=ctx.nextMilestone();
  const nmTitle=nm?nm.title:'Grand Festival';
@@ -160,6 +171,7 @@ ctx.buildPicker = function buildPicker(){
      '<span class="detailChip">'+ctx.condIcon(c)+ctx.svgIcon('clock',14)+'\u2193 +15%</span>'+
      marketChip+
      ((c.companions||[])[0]?'<span class="detailChip">'+iconHTML(CROPS[(c.companions as string[])[0]].sprite,20,true)+ctx.svgIcon('clock',14)+'\u2193 +10%</span>':'')+
+     harmonyChip(cell,k)+
      (animal?'<span class="detailChip">'+iconHTML('animal_'+animal.kind+'_idle',20,true)+'</span>':'')+'</span>',
     extraHTML:(needs?'<br>'+needs:'')+
      (isLocked?'<br>'+iconHTML('lock',18,true)+' Unlocks: '+ctx.unlockReason(k).replace(displayName(k)+' \u00b7 ','').replace(CROPS[k].name+' \u00b7 ',''):'')+

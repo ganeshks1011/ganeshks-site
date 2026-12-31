@@ -276,6 +276,118 @@ describe("companion hearts (PR-180)", () => {
   });
 });
 
+
+import { harmonyFor } from "../src/systems/harmony";
+import { cellCentre } from "../src/geometry";
+
+describe("adjacency harmony preview (2026-12-30)", () => {
+  const empty = cell(0, 0, null, "empty");
+  const base = { cell: empty, cropKey: "ichigo", catalogue: CROPS, decor: [] };
+  test("plain tile is baseline: factor 1, no bonus shown", () => {
+    const h = harmonyFor({ ...base, cells: [empty] });
+    expect(h.factor).toBe(1); expect(h.speedPct).toBe(0);
+  });
+  test("companion neighbour previews +10% and sim factor matches", () => {
+    const cells = [empty, cell(1, 0, "ajisai")];
+    const h = harmonyFor({ ...base, cells });
+    expect(h.speedPct).toBe(10);
+    expect(h.factor).toBeCloseTo(1 / 1.1, 10);
+    expect(h.sources).toContain("companion");
+  });
+  test("two companions cap at +20%", () => {
+    const cells = [empty, cell(1, 0, "ajisai"), cell(0, 1, "ajisai")];
+    expect(harmonyFor({ ...base, cells }).speedPct).toBe(20);
+  });
+  test("nearby lantern and pond decor add capped harmony", () => {
+    const [cx, cy] = cellCentre(empty);
+    const decor = [
+      { name: "lantern", x: cx + 60, y: cy },
+      { name: "pond", x: cx - 60, y: cy },
+      { name: "torii", x: cx, y: cy - 60 },
+    ];
+    const h = harmonyFor({ ...base, cells: [empty], decor });
+    expect(h.decorKinds.length).toBe(3);
+    expect(h.speedPct).toBe(10); // decor cap, not 15
+  });
+  test("far decor gives nothing", () => {
+    const h = harmonyFor({ ...base, cells: [empty],
+      decor: [{ name: "lantern", x: 5000, y: 5000 }] });
+    expect(h.speedPct).toBe(0);
+  });
+  test("habitat met is a bonus, unmet is baseline never slower", () => {
+    expect(harmonyFor({ ...base, cells: [empty], habitatMet: true })
+      .speedPct).toBe(10);
+    const unmet = harmonyFor({ ...base, cells: [empty], habitatMet: false });
+    expect(unmet.factor).toBe(1);
+  });
+  test("water neighbour speeds growth and is named as a source", () => {
+    const cells = [empty, cell(1, 0, null, "empty", { type: "pond" })];
+    const h = harmonyFor({ ...base, cells });
+    expect(h.sources).toContain("water");
+    expect(h.speedPct).toBe(28);
+  });
+  test("preview % always equals the sim factor", () => {
+    const [cx, cy] = cellCentre(empty);
+    const cells = [empty, cell(1, 0, "ajisai"),
+      cell(0, 1, null, "empty", { type: "irrigation" })];
+    const h = harmonyFor({ ...base, cells, habitatMet: true,
+      decor: [{ name: "lantern", x: cx + 40, y: cy }] });
+    expect(h.speedPct).toBe(Math.round((1 / h.factor - 1) * 100));
+    expect(h.factor).toBeGreaterThanOrEqual(0.7);
+  });
+});
+
+
+import { favourReward } from "../src/systems/favours";
+
+describe("animal favours (2026-12-30)", () => {
+  test("free-seed favour pays two seeds of the wanted plant", () => {
+    expect(favourReward("Free lotus seeds", "lotus"))
+      .toEqual({ kind: "seeds", plant: "lotus", count: 2 });
+  });
+  test("packet favour pays a seed packet", () => {
+    expect(favourReward("seed packet", "shiso")).toEqual({ kind: "packet" });
+  });
+  test("no favour reward is coins-first for animal requests", () => {
+    for (const [reward, plant] of [
+      ["seed packet", "shiso"], ["Free lotus seeds", "lotus"],
+      ["Free kaki seeds", "kaki"], ["Sakura Ajisai packet", "ajisai"],
+    ] as const) {
+      expect(favourReward(reward, plant).kind).not.toBe("coins");
+    }
+  });
+});
+
+
+import { guideStepFor } from "../src/systems/guide";
+
+describe("guided first minute (2026-12-30)", () => {
+  const fresh = { guideDone: 0, sold: 0, planted: 0, bought: 0,
+    plots: 9, anyWatered: false };
+  test("fresh garden starts at harvest", () => {
+    expect(guideStepFor(fresh)).toBe("harvest");
+  });
+  test("after selling, plant", () => {
+    expect(guideStepFor({ ...fresh, sold: 1 })).toBe("plant");
+  });
+  test("after planting, water", () => {
+    expect(guideStepFor({ ...fresh, sold: 1, planted: 1 })).toBe("water");
+  });
+  test("after watering, done", () => {
+    expect(guideStepFor({ ...fresh, sold: 1, planted: 1,
+      anyWatered: true })).toBe("done");
+  });
+  test("existing save without the field never sees the guide", () => {
+    expect(guideStepFor({ ...fresh, guideDone: undefined })).toBe("done");
+  });
+  test("skipped or finished guide never returns", () => {
+    expect(guideStepFor({ ...fresh, guideDone: 1 })).toBe("done");
+  });
+  test("buying a plot ends the guide", () => {
+    expect(guideStepFor({ ...fresh, bought: 1, plots: 10 })).toBe("done");
+  });
+});
+
 import {
   beeFlightPoint, keepsakeTotal, liveBlooms, planPollination,
   pollinationDayKey, variantTint,

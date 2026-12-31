@@ -10,6 +10,8 @@
 import { cellCentre } from "../index";
 import type { BloomContext } from "../app/index";
 import type { Cell } from "../types";
+import { guideStepFor, GUIDE_COPY, GUIDE_MODE } from "../systems/index";
+import type { GuideStep } from "../systems/index";
 
 const SHOW_DELAY_MS = 250;
 const HINT_MAX_WIDTH_PX = 280;
@@ -20,22 +22,42 @@ const DOCK_CLEARANCE_PX = 96;
 let dismissed = false;
 let shown = false;
 let playableSince = 0;
-let frame = 0;
+let frame: ReturnType<typeof setTimeout> | 0 = 0;
 let placedAt = "";
 let hintSize = { width: 220, height: 40 };
 
-function isFreshGarden(ctx: BloomContext): boolean {
+function currentStep(ctx: BloomContext): GuideStep {
   const goal = ctx.S?.goal;
-  if (!goal || !ctx.S?.cells) return false;
-  return goal.sold === 0 && goal.bought === 0 && goal.planted === 0 &&
-    ctx.S.cells.length <= 9 && !ctx.visitMode;
+  if (!goal || !ctx.S?.cells || ctx.visitMode) return "done";
+  return guideStepFor({
+    guideDone: ctx.S.guideDone,
+    sold: goal.sold, planted: goal.planted, bought: goal.bought,
+    plots: ctx.S.cells.length,
+    anyWatered: ctx.S.cells.some((c) => c.watered),
+  });
 }
 
-function ripeTarget(ctx: BloomContext): Cell | null {
+function finishGuide(ctx: BloomContext): void {
+  if (ctx.S.guideDone === 0) {
+    ctx.S.guideDone = 1;
+    ctx.save();
+  }
+  dismissed = true;
+  hide();
+}
+
+function stepTarget(ctx: BloomContext, step: GuideStep): Cell | null {
   let best: Cell | null = null;
   let bestDistance = Infinity;
   for (const cell of ctx.S.cells as Cell[]) {
-    if (cell.stage !== "ripe" || !cell.crop) continue;
+    const wanted = step === "harvest"
+      ? cell.stage === "ripe" && !!cell.crop
+      : step === "plant"
+        ? cell.stage === "empty" && !cell.crop &&
+          (cell.type || "soil") === "soil"
+        : !!cell.crop && !cell.watered &&
+          (cell.stage === "sprout" || cell.stage === "young");
+    if (!wanted) continue;
     const centre = cellCentre(cell);
     const [sx, sy] = ctx.toScreen(centre[0], centre[1]) as number[];
     if (sx < 40 || sx > ctx.VW - 40) continue;
@@ -61,24 +83,27 @@ function hide(): void {
   // role=status keeps announcing stale copy if text stays in DOM.
   const hint = document.getElementById("firstHint");
   if (hint) hint.textContent = "";
+  const skip = document.getElementById("guideSkip") as
+    HTMLButtonElement | null;
+  if (skip) skip.hidden = true;
 }
 
-/** Correct tap: the hint leaves at once, not on the next frame. */
+/** Correct tap: the pill leaves at once; the guide advances to
+ *  its next step on the following frames. */
 export function dismissFirstHint(): void {
-  dismissed = true;
   hide();
 }
 
-function place(ctx: BloomContext, cell: Cell): void {
+function place(ctx: BloomContext, cell: Cell, step: GuideStep): void {
   const hint = document.getElementById("firstHint");
   const ring = document.getElementById("firstRing");
-  if (!hint || !ring || !cell.crop) return;
+  if (!hint || !ring) return;
   const centre = cellCentre(cell);
   const zoom = ctx.S.cam.z as number;
   const [sx, sy] = ctx.toScreen(centre[0], centre[1] - 16) as number[];
   // The rAF loop runs while the first action is pending; only touch
   // layout when the target actually moved on screen.
-  const key = `${Math.round(sx)},${Math.round(sy)},${zoom.toFixed(3)},${cell.crop},${ctx.boyMode}`;
+  const key = `${Math.round(sx)},${Math.round(sy)},${zoom.toFixed(3)},${cell.crop},${ctx.boyMode},${step}`;
   if (shown && key === placedAt) return;
   placedAt = key;
   const ringSize = Math.max(54, Math.min(88, 68 * zoom));
@@ -86,12 +111,8 @@ function place(ctx: BloomContext, cell: Cell): void {
   ring.style.height = `${ringSize}px`;
   ring.style.left = `${sx}px`;
   ring.style.top = `${sy}px`;
-  // P0: the prompt must never contradict the selected tool. In
-  // Plant/Water mode tapping the ripe crop opens its sheet, so
-  // name the Harvest tool first instead of saying "tap to harvest".
-  const copy = ctx.boyMode === "harvest"
-    ? "Tap to harvest"
-    : "Tap Harvest first";
+  // P0: the prompt must never contradict the selected tool.
+  const copy = step === "done" ? "" : GUIDE_COPY[step];
   if (hint.textContent !== copy) {
     hint.textContent = copy;
     hintSize = { width: hint.offsetWidth || 220,
@@ -102,9 +123,18 @@ function place(ctx: BloomContext, cell: Cell): void {
     Math.min(ctx.VW - hintWidth - SCREEN_GUTTER_PX, sx - hintWidth / 2));
   hint.style.left = `${left}px`;
   const above = sy - ringSize / 2 - hintSize.height - 10;
-  hint.style.top = above >= HUD_CLEARANCE_PX
-    ? `${above}px`
-    : `${sy + ringSize / 2 + 10}px`;
+  const hintTop = above >= HUD_CLEARANCE_PX
+    ? above
+    : sy + ringSize / 2 + 10;
+  hint.style.top = `${hintTop}px`;
+  const skip = document.getElementById("guideSkip") as
+    HTMLButtonElement | null;
+  if (skip) {
+    skip.hidden = false;
+    skip.style.left = `${left + hintWidth + 26}px`;
+    skip.style.top = `${hintTop + hintSize.height / 2}px`;
+    skip.onclick = () => finishGuide(ctx);
+  }
   if (!shown) {
     shown = true;
     document.body.classList.add("first-hint");
@@ -114,6 +144,8 @@ function place(ctx: BloomContext, cell: Cell): void {
     ring.classList.add("show");
   }
 }
+
+let announcedStep: GuideStep = "done";
 
 function tick(ctx: BloomContext): void {
   frame = 0;
@@ -125,35 +157,42 @@ function tick(ctx: BloomContext): void {
   } else if (!playableSince) {
     playableSince = performance.now();
   }
-  // A deliberate Plant/Water selection outranks the teaching hint:
-  // never instruct Harvest while another tool is highlighted
-  // (reviewer P0). Switching back to Harvest brings it back.
-  const manualOtherTool = ctx.boyModeManual && ctx.boyMode !== "harvest";
-  const target = !sheetOpen && !manualOtherTool && playableSince &&
-    performance.now() - playableSince >= SHOW_DELAY_MS &&
-    isFreshGarden(ctx)
-    ? ripeTarget(ctx)
-    : null;
-  if (target) place(ctx, target);
-  else if (shown) hide();
-  // Keep tracking while the first action is still pending so the
-  // ring follows camera moves; stop for good once the garden is no
-  // longer fresh.
-  if (isFreshGarden(ctx)) {
-    frame = requestAnimationFrame(() => tick(ctx));
-  } else {
-    hide();
+  const step = currentStep(ctx);
+  if (step === "done") {
+    // Guide completed by playing (or never applicable): stamp it
+    // done so it never returns, then stop watching.
+    if (ctx.S?.guideDone === 0 && ctx.S.goal.sold > 0) finishGuide(ctx);
+    else hide();
+    if (!dismissed && ctx.S?.guideDone === 0) {
+      frame = setTimeout(() => tick(ctx), 200);
+    }
+    return;
   }
+  // On each new step, select its tool once. A deliberate manual
+  // switch away after that hides the pill (never instruct against
+  // the selected tool) until the player switches back.
+  if (step !== announcedStep) {
+    announcedStep = step;
+    ctx.setBoyMode(GUIDE_MODE[step], true);
+  }
+  const wrongTool = ctx.boyMode !== GUIDE_MODE[step];
+  const target = !sheetOpen && !wrongTool && playableSince &&
+    performance.now() - playableSince >= SHOW_DELAY_MS
+    ? stepTarget(ctx, step)
+    : null;
+  if (target) place(ctx, target, step);
+  else if (shown) hide();
+  frame = setTimeout(() => tick(ctx), 200);
 }
 
 /** Start watching for the fresh-garden first action. Idempotent. */
 export function startFirstHint(ctx: BloomContext): void {
   if (frame || dismissed) return;
-  frame = requestAnimationFrame(() => tick(ctx));
+  frame = setTimeout(() => tick(ctx), 200);
 }
 
 export function stopFirstHint(): void {
-  if (frame) cancelAnimationFrame(frame);
+  if (frame) clearTimeout(frame);
   frame = 0;
   hide();
 }

@@ -49,7 +49,7 @@ ctx.fillMenuIcons = function fillMenuIcons(){if(ctx.menuIconsDone)return;ctx.men
   if(size){const art=document.createElement('span');art.innerHTML=iconHTML(b.dataset.icon as string,size);b.prepend(art)}
   else b.innerHTML=ctx.menuIcon(b.dataset.icon)+b.textContent});
  (document.getElementById('beeRow') as HTMLElement).innerHTML=iconHTML('ajisai',36,true)+' \u00d7 '+iconHTML('ichigo',36,true)+
-  ' \u2192 '+iconHTML('flowers_purple',36,true)+' Sakura Ajisai '+
+  ' \u2192 '+iconHTML('flowers',36,true)+' Sakura Ajisai '+
   '<span class="chip">'+iconHTML('coin',18,true)+'40</span>'};
 ctx.syncGardenNameUI = function syncGardenNameUI(){
  const name=ctx.gardenName(),btn=document.getElementById('gardenNameBtn');
@@ -152,8 +152,6 @@ document.querySelectorAll<HTMLElement>('.modeBtn').forEach((b)=>b.onclick=()=>{
    return sp[0]>40&&sp[0]<ctx.VW-40&&sp[1]>110&&sp[1]<ctx.VH-170});
   if(targets.length&&!anyVisible)ctx.jumpToNextThirsty()}
  ctx.draw()});
-ctx._bb = (document.getElementById('basketBtn') as HTMLElement);
-if(ctx._bb)ctx._bb.onclick=()=>{ctx.updateOrder();ctx.openSheet('basketSheet')};
 ctx.menuIconsDone = false;
 ctx.gardenNameSource = 'menu';
 ctx.nameTargetId = null;

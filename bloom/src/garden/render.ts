@@ -84,7 +84,7 @@ ctx.buildGrass = function buildGrass(){
  const gb=ctx.gardenBounds();
  for(let i=0;i<110;i++){const x=-760+seeded(i*3)*1900,y=-260+seeded(i*3+1)*2100;
   if(x>gb.minX-46&&x<gb.maxX+46&&y>gb.minY-96&&y<gb.maxY+46)continue;
-  const sp=ctx.sprite(i%13===0?'flowers_purple':(i%9===0?'flowers':(i%3===0?'tuft':'tuft')),i%9===0?30:34+seeded(i*7)*12);
+  const sp=ctx.sprite(i%13===0?'flowers':(i%9===0?'flowers':(i%3===0?'tuft':'tuft')),i%9===0?30:34+seeded(i*7)*12);
   sp.alpha=.88;sp.position.set(x,y);g.addChild(sp)}};
 ctx.buildBackdrop = function buildBackdrop(){ctx.baseHorizon=0;ctx.horizonY=0};
 ctx.soilGraphics = function soilGraphics(){

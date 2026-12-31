@@ -148,7 +148,7 @@ describe("literal icon and sprite names", () => {
   // ui/sheets.ts beeRow icon renders blank, garden/render.ts ambient
   // flowers fall back to "flowers", plants/catalog.ts values are dead
   // (overwritten with plant_<key> for every non-special crop).
-  const KNOWN_MISSING = ["flowers_purple"];
+  const KNOWN_MISSING: string[] = [];
 
   function namesIn(text: string): string[] {
     // Trailing-underscore captures are constructed-name fragments
@@ -322,8 +322,8 @@ describe("literal analytics events", () => {
   // call, with flowers_purple): game/actions.ts emits sakura_grew
   // {plots, stage} when the giant sakura grows a stage; neither
   // the event nor the stage param is allowlisted, so both drop.
-  const KNOWN_MISSING_EVENTS = ["sakura_grew"];
-  const KNOWN_MISSING_PARAMS = ["stage"];
+  const KNOWN_MISSING_EVENTS: string[] = [];
+  const KNOWN_MISSING_PARAMS: string[] = [];
   // Dropped on purpose, permanently: discovery title can carry
   // player-facing copy, so it must never enter the allowlist.
   const PRIVACY_DROPPED_PARAMS = ["title"];
@@ -446,7 +446,7 @@ describe("literal DOM ids", () => {
   // basketBtn, removed with Basket/Today; the lookup is guarded
   // by if(ctx._bb) and _bb is typed HTMLElement | null, so it is
   // dead but harmless.
-  const KNOWN_MISSING = ["basketBtn"];
+  const KNOWN_MISSING: string[] = [];
 
   function sourceFiles(dir: string): string[] {
     return readdirSync(dir).flatMap((entry) => {
@@ -983,7 +983,7 @@ describe("literal hash-link prefixes", () => {
   // title/OG text for #gift= and legacy #visit= only, so a
   // current #v= visit link never gets the visit title. The
   // one-line fix rides the next deploy/tag bump.
-  const KNOWN_ALIAS_GAPS = ["src/pwa/retention.ts"];
+  const KNOWN_ALIAS_GAPS: string[] = [];
   const LEGACY_READERS = ["save", "visit"];
 
   function filesUnder(dir: string, suffix: string): string[] {

@@ -489,6 +489,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 @keyframes firstRingPulse{0%,100%{scale:1}50%{scale:1.08}}
 #firstHint{position:absolute;z-index:7;pointer-events:none;max-width:280px;padding:8px 12px;font-size:14px;line-height:20px;font-weight:800;color:#f6e5bd;background:#1f2f29e6;border:2px solid #e9b842;border-radius:14px;box-shadow:0 4px 14px #0006;opacity:0;transition:opacity .12s}
 #firstHint.show{opacity:1}
+#guideSkip{position:absolute;z-index:8;width:44px;height:44px;border-radius:50%;border:2px solid #e9b842;background:#1f2f29e6;color:#f6e5bd;font-size:20px;font-weight:900;line-height:1;transform:translate(-50%,-50%)}
+#guideSkip[hidden]{display:none}
 /* One cue at a time: the generic hint line and market deal stay
    quiet until the first harvest (PR-077). */
 body.first-hint #hint{opacity:0!important}
@@ -881,6 +883,7 @@ body.first-hint .bulkBtn{display:none!important}
 .costBadge{display:flex;align-items:center;gap:3px;min-width:38px;justify-content:center}
 .detailChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .detailChip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:4px 9px;border-radius:999px;background:#eef3df;border:1.5px solid #b9c99a;font-size:12px;font-weight:800;color:#405535}
+.detailChip.harmonyChip{background:#fff0f3;border-color:#f2a9bf;color:#7a2e45}
 .tomBarRow{display:flex;align-items:center;gap:8px;margin-top:4px}
 .tomBarRow .tomBar{flex:1;margin-top:0}
 .tomCount{font-size:12px;font-weight:900;color:#5d4a33;white-space:nowrap}
@@ -1186,6 +1189,11 @@ body.sheet-open .hud{visibility:hidden;opacity:0;pointer-events:none!important}
 .petArrow{color:#8a6a3a}
 #petName{width:min(240px,80%);text-align:center;font-size:20px;font-weight:800;padding:10px;border:2px solid #d8c49a;border-radius:14px;background:#fff8e6;color:#35241f}
 .petActions{display:flex;gap:14px;justify-content:center;margin-top:16px}
+.petFavour{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+.petFavour[hidden]{display:none}
+.petFavour .favourPlant{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#fff0f3;border:2px solid #f2a9bf;font-weight:900;color:#7a2e45}
+.petFavour button{min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid #b5526f;background:#e85d8a;color:#fff;font-weight:900;font-size:15px}
+.petFavour button:disabled{background:#e8e2d4;border-color:#c9bda6;color:#8a7a63}
 .petBtn{width:72px;height:72px;border-radius:22px;border:2px solid #d8c49a;background:#fff8e6;color:#c7507a;display:grid;place-items:center;cursor:pointer}
 .petBtn svg{width:38px;height:38px}
 .petBtn:active{transform:scale(.94)}

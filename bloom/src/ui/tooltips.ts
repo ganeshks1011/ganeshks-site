@@ -91,6 +91,12 @@ export const TIPS: Tip[] = [
   { id: "mystery-plant", selector: "#mysteryPlantBtn",
     icon: "sakura_sprout", title: "Mystery seed",
     body: "Plant the packet. See what grows. It waits for you." },
+  { id: "favour", selector: "#petFavour", icon: "animal_cat_idle",
+    title: "A favour",
+    body: "Grow the bubble plant. No deadline. Free seeds." },
+  { id: "harmony", selector: ".harmonyChip", icon: "flowers",
+    title: "Faster here",
+    body: "Friends, water and pretty things nearby help it grow faster." },
   { id: "level-seals", selector: ".sealRow", icon: "sakura_pink",
     title: "Level goals", body: "Plots, plant kinds, water kinds, animals." },
 ];

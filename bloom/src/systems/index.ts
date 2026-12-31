@@ -17,6 +17,12 @@ export type { AnalyticsEventName } from "./analytics";
 export { registerAmbient, initAmbient } from "./ambient";
 export { registerPestController, initPestController } from "./pestController";
 export { companionFactor, companionNeighbours, evaluateCompanions, pairHeartsVisible, MAX_HEART_PAIRS_DRAWN, COMPANION_BONUS_PER_NEIGHBOUR, COMPANION_BONUS_CAP } from "./companions";
+export { harmonyFor, HARMONY_DECOR_RADIUS, HARMONY_DECOR_PER_KIND_PCT, HARMONY_DECOR_CAP_PCT, HARMONY_HABITAT_PCT } from "./harmony";
+export type { Harmony, HarmonyInput, HarmonySource, DecorSpot } from "./harmony";
+export { favourReward, FAVOUR_FREE_SEED_COUNT } from "./favours";
+export type { FavourReward } from "./favours";
+export { guideStepFor, GUIDE_COPY, GUIDE_MODE } from "./guide";
+export type { GuideStep, GuideState } from "./guide";
 export { planPollination, liveBlooms, beeFlightPoint, variantTint, keepsakeTotal, pollinationDayKey } from "./pollination";
 export type { PollinationEvent, BeeFlight } from "./pollination";
 export {

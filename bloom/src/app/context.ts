@@ -34,7 +34,7 @@ import type {
   SaveError, PreparedGardenStorage,
 } from "../save/index";
 import type {
-  BeeFlight, DigSpot, MarketOffer, MysteryPacket, PestDef, PestKind,
+  BeeFlight, DigSpot, Harmony, MarketOffer, MysteryPacket, PestDef, PestKind,
   ProceduralMusic,
 } from "../systems/index";
 import type { BoyMode, ModeCounts, SheetController } from "../ui/index";
@@ -156,6 +156,7 @@ export interface GardenLayers {
   pestSprites: Record<string, Sprite>;
   grassMask: Graphics;
   pestWarnings: Record<string, Container>;
+  favourBubble?: Container;
 }
 
 export interface FrameMetrics {
@@ -247,6 +248,8 @@ export interface InstallPromptEvent extends Event {
 export interface GardenRequest {
   who: string; text: string; hint?: string; icon: string;
   reward: string; check: () => boolean; prog?: () => number[];
+  /** Animal favour (2026-12-30): asking animal + wanted plant. */
+  kind?: string; plant?: string;
 }
 
 /** Discovery card (game/progression owns the queue; milestones and
@@ -354,6 +357,8 @@ export interface BloomContext {
   conditionMet: (cell: Cell) => boolean;
   SOFT_COND: (PlantCondition | undefined)[];
   habitatFactor: (cell: Cell, key?: string | null) => number;
+  /** Adjacency harmony preview == sim factor (systems/harmony). */
+  harmonyForCell: (cell: Cell, key: string) => Harmony;
   PRED_CACHE: Record<string, string[]>;
   predecessors: (k: string) => string[];
   _grownRef: string[] | null;
@@ -733,7 +738,6 @@ export interface BloomContext {
   openSheet: (id: string) => void;
   closeSheets: () => void;
   renderSeedGrid: () => void;
-  _bb: HTMLElement | null;
   menuIconsDone: boolean;
   menuIcon: (name?: string) => string;
   menuSvgIcon: (name: string) => string;
@@ -832,6 +836,10 @@ export interface BloomContext {
   syncRequestBadge: () => void;
   checkRequest: () => void;
   showRequest: () => void;
+  /** Active favour for this animal kind, or null. */
+  favourFor: (kind: string) =>
+    { plant: string; ready: boolean; reward: string } | null;
+  collectRequest: () => boolean;
   maybeFirstCross: (cell: Cell) => void;
   doInstall: () => Promise<void>;
   copyBackup: () => Promise<void>;

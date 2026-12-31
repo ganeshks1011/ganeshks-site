@@ -100,6 +100,9 @@ export interface SaveState {
   requestIndex?: number; requestNote?: string;
   requestReadyNoted?: number; requestsDone?: number;
   ripeNoteAt?: number; seasonPreview?: string | null;
+  /** Guided first minute: 0 = not yet, 1 = done/skipped. Absent
+   *  on pre-guide saves, which therefore never see it. */
+  guideDone?: number;
   timePreview?: unknown; tomorrowShown?: string;
   [key: string]: unknown;
 }

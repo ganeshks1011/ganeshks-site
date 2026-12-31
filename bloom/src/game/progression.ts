@@ -12,14 +12,14 @@ import { sanitizeGardenName, LEVEL_TIERS, SPECIAL_LAND, cellType, gardenTierForP
 import { nextMilestoneFor } from "../state/index";
 import { ANIMALS } from "../characters/catalog";
 import {
-  companionFactor, companionNeighbours, growMsFor, devFastActive,
+  growMsFor, devFastActive, harmonyFor,
   track,
 } from "../systems/index";
 
 export function registerProgression(ctx: BloomContext): void {
 ctx.regrowMs = function regrowMs(cell: Cell){const c=CROPS[cell.crop as string];
  if(!c)return 0;
- return growMsFor(c,(c.regrowFrac||1)*ctx.habitatFactor(cell)*companionFactor(companionNeighbours(cell,ctx.S.cells,CROPS).length),devFastActive())};
+ return growMsFor(c,(c.regrowFrac||1)*ctx.harmonyForCell(cell,cell.crop as string).factor,devFastActive())};
 ctx.migrateHarvests = function migrateHarvests(){ctx.S.cells.forEach((c)=>{if(!c.crop)return;
  // Counters are an invariant (PR-024): left clamped to 0..total and
  // used always total-left, whatever a legacy/corrupt save carried.
@@ -58,7 +58,15 @@ ctx.conditionMetFor = function conditionMetFor(cell: Cell,key: string | null | u
 ctx.conditionMet = function conditionMet(cell: Cell){return ctx.conditionMetFor(cell,cell.crop)};
 ctx.habitatFactor = function habitatFactor(cell: Cell,key?: string | null){const c=CROPS[(key||cell.crop) as string];
  if(!c||!ctx.SOFT_COND.includes(c.cond))return 1;
- return ctx.conditionMetFor(cell,key||cell.crop)?.9:1.15};
+ // Bonus only (2026-12-30): a plain tile grows at baseline, never
+ // slower. Harmony preview and sim share systems/harmony.
+ return ctx.conditionMetFor(cell,key||cell.crop)?1/1.1:1};
+ctx.harmonyForCell = function harmonyForCell(cell: Cell,key: string){
+ const c=CROPS[key];
+ return harmonyFor({cell,cropKey:key,cells:ctx.S.cells,catalogue:CROPS,
+  decor:ctx.decorList().map(([name,x,y])=>({name,x,y})),
+  habitatMet:!!c&&ctx.SOFT_COND.includes(c.cond)
+   ?ctx.conditionMetFor(cell,key):undefined})};
 ctx.predecessors = function predecessors(k: string){if(ctx.PRED_CACHE[k])return ctx.PRED_CACHE[k];
  const c=CROPS[k];if(!c||c.unlock<12)return ctx.PRED_CACHE[k]=[];
  const pool=Object.keys(CROPS).filter((x)=>x!==k&&!CROPS[x].special&&CROPS[x].unlock<c.unlock

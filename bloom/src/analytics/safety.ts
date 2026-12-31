@@ -24,7 +24,7 @@ export const ALLOWED_EVENT_NAMES = [
   "garden_delete_undo", "gardens_open", "backup_link", "save_file",
   "load_preview", "load_error", "load_replace", "load_undo",
   "load_new_garden", "postcard_preview", "postcard_download",
-  "clear_plot", "clear_plot_undo",
+  "clear_plot", "clear_plot_undo", "sakura_grew",
 ] as const;
 export type AnalyticsEventName = typeof ALLOWED_EVENT_NAMES[number];
 export const ALLOWED_EVENTS: ReadonlySet<string> =
@@ -44,7 +44,7 @@ const BOOLEAN_PARAMS: ReadonlySet<string> = new Set([
 // garden_name, source_file, ...), so they are dropped.
 const STRING_PARAMS: ReadonlySet<string> = new Set([
   "crop", "kind", "mode", "type", "screen", "outcome", "method",
-  "how", "pest", "animal", "source", "market",
+  "how", "pest", "animal", "source", "market", "stage",
 ]);
 const SLUG = /^[a-z0-9][a-z0-9 _-]{0,39}$/i;
 const FORBIDDEN_VALUE = /[#?]|https?:|#(?:b|backup|visit|v|gift|pollen)=/i;

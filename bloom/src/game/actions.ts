@@ -245,18 +245,17 @@ ctx.plantInner = function plantInner(cell: Cell,cropKey: string,silent?: boolean
  if(!mysteryFree){ctx.S.grownEver=ctx.S.grownEver||[];if(!keepsakeFree&&!ctx.S.grownEver.includes(cropKey))ctx.S.grownEver.push(cropKey);ctx.S.recent=[cropKey,...(ctx.S.recent||[]).filter((x)=>x!==cropKey)].slice(0,12);if(!silent)ctx.setCurrentSeed(cropKey)}
  cell.crop=cropKey;cell.stage='sprout';if(keepsakeFree)cell.variant=true;else delete cell.variant;
  if(mysteryFree)cell.mystery=true;else delete cell.mystery;cell.plantedAt=Date.now();cell.harvestsLeft=c.harvests;cell.harvestsUsed=0;delete cell.watered;delete cell.wateredAt;delete cell.morningFine;delete cell.dawnBonus;delete cell.ripeSince;
- const nb=ctx.neighbours(cell);let gf=(ctx.S.cells.length>=50?.85:1)*(ctx.isIrrigated(cell)?.78:1);
- if(nb.some((x)=>x.crop&&CROPS[x.crop].nitrogen))gf*=.85;
  cell.habitatMet=ctx.SOFT_COND.includes(c.cond)?ctx.conditionMetFor(cell,cropKey):undefined;
- gf*=ctx.habitatFactor(cell,cropKey); // soft habitat: bonus/faster or slower, never fail
- // Companion Hearts (PR-180): +10% speed per friendly neighbour, cap +20%.
+ // Adjacency harmony: the ghost preview % is this exact factor.
+ const harmony=ctx.harmonyForCell(cell,cropKey);
+ let gf=harmony.factor;
  const mates=companionNeighbours(cell,ctx.S.cells,CROPS,cropKey);
- gf*=companionFactor(mates.length);cell.compBonus=Math.min(2,mates.length);
+ cell.compBonus=Math.min(2,mates.length);
  // The already-growing neighbour speeds up too, once per new pair.
  mates.forEach((m)=>{const applied=m.compBonus||0;
   if(applied<2&&m.ripeAt&&m.stage!=='ripe'){m.compBonus=applied+1;
    m.ripeAt=Date.now()+Math.max(1000,(m.ripeAt-Date.now())*companionFactor(applied+1)/companionFactor(applied))}});
- gf=Math.min(1.25,Math.max(.7,gf)); // growth bonus capped +30%
+ gf=Math.min(1,Math.max(.7,gf)); // bonus only, capped +43% speed
  cell.ripeAt=Date.now()+growMsFor(c,gf,devFastActive());ctx.S.goal.planted++;
  const p=cellCentre(cell);ctx.burst(p[0],p[1]-8,0x7ec8e3,5,false);ctx.burst(p[0],p[1]-14,0xa9b75e,5,false);
  if(!silent)ctx.actionToast('planted',1,0,c.name+' planted \u00b7 ripe '+growLabel(c));if(!ctx.bulkBoy&&!ctx.S.cells.some((x)=>x.stage==='empty'||x.stage==='resting'))ctx.maybeTomorrowCard();

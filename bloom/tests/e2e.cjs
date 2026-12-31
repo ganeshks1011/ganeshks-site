@@ -85,6 +85,27 @@ function check(module, name, pass, detail = "") {
     firstMode.water === "" && firstMode.sow === "" &&
     firstMode.harvest === "Tap to harvest",
     JSON.stringify(firstMode));
+  // Guided first minute (2026-12-30): skip is one tap, harmony
+  // preview factor is exposed and bonus-only on the fresh garden.
+  const guideUi = await page.evaluate(() => {
+    const B = window.__bloom;
+    const empty = B.state.cells.find((c) => c.stage === "empty");
+    const harmony = B.harmonyForCell(empty, "ichigo");
+    return {
+      skipVisible: !document.getElementById("guideSkip").hidden,
+      guideDone: B.state.guideDone,
+      harmonyPct: harmony.speedPct,
+      harmonyFactor: harmony.factor,
+    };
+  });
+  check("ui", "guide skip visible on fresh garden",
+    guideUi.skipVisible && guideUi.guideDone === 0,
+    JSON.stringify(guideUi));
+  check("game", "harmony preview is bonus-only and exact",
+    guideUi.harmonyPct > 0 && guideUi.harmonyFactor < 1 &&
+    guideUi.harmonyPct ===
+      Math.round((1 / guideUi.harmonyFactor - 1) * 100),
+    JSON.stringify(guideUi));
 
   // clarity budgets (PR-143): garden is the hero at rest.
   const budgets = await page.evaluate(() => {
@@ -708,6 +729,7 @@ function check(module, name, pass, detail = "") {
     Object.assign(S.cells[0], { crop: "shiso", stage: "young" });
     Object.assign(S.cells[1], { crop: "aojiso", stage: "young" });
     out.catRequestReady = B.requestReady();
+    out.catFavour = B.favourFor("cat");
     S.requestIndex = 5; // Rabbit: two leafy greens
     Object.assign(S.cells[0], { crop: "mizuna", stage: "young" });
     Object.assign(S.cells[1], { crop: "komatsuna", stage: "young" });
@@ -727,6 +749,10 @@ function check(module, name, pass, detail = "") {
   check("market", "dog deters some boar, boar reachable",
     systems.dogPartialBoar);
   check("game", "cat request can become ready", systems.catRequestReady);
+  check("game", "cat favour names the wanted plant",
+    systems.catFavour && systems.catFavour.plant === "shiso" &&
+    systems.catFavour.ready === true,
+    JSON.stringify(systems.catFavour));
   check("game", "rabbit request can become ready", systems.rabbitRequestReady);
   check("game", "daily patch grid grants no packet", systems.dailyNoPacket);
 
