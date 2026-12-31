@@ -43,32 +43,32 @@
   #mute { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,220,150,.35);
           background: rgba(16,24,58,.55); color: #fff7e8; font-size: 18px; cursor: pointer; backdrop-filter: blur(4px); }
   #build { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); z-index: 5;
-           font-size: 9px; letter-spacing: .08em; color: rgba(255,247,232,.35); pointer-events: none; }
+           font-size: 8px; letter-spacing: .08em; color: rgba(255,247,232,.16); pointer-events: none; }
   .overlay { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center;
-             text-align: center; padding: calc(env(safe-area-inset-top, 0px) + 56px) 22px calc(env(safe-area-inset-bottom, 0px) + 34px); }
+             text-align: center; padding: calc(env(safe-area-inset-top, 0px) + 42px) 22px calc(env(safe-area-inset-bottom, 0px) + 30px); }
   .overlay[hidden] { display: none; }
-  #titleScreen { justify-content: flex-start; pointer-events: none; }
+  #titleScreen { justify-content: flex-start; pointer-events: none; padding-top: calc(env(safe-area-inset-top, 0px) + 66px); }
   #titleScreen .eyebrow { font-size: 13px; font-weight: 800; letter-spacing: .42em; color: #ffd98a; text-transform: uppercase;
                           text-shadow: 0 2px 14px rgba(255,180,80,.4); }
-  #titleScreen h1 { margin-top: 14px; font-size: clamp(36px, 9.6vw, 60px); line-height: 1.04; font-weight: 900; letter-spacing: .01em;
+  #titleScreen h1 { margin-top: 10px; font-size: clamp(34px, 9.2vw, 56px); line-height: 1.04; font-weight: 900; letter-spacing: .01em;
                     color: #fff7e8; text-shadow: 0 3px 24px rgba(255,180,80,.35), 0 2px 6px rgba(0,0,0,.4); }
-  #titleScreen .sub { margin-top: 10px; font-size: clamp(16px, 4.4vw, 20px); font-weight: 700; color: #ffe9bd;
+  #titleScreen .sub { margin-top: 7px; font-size: clamp(16px, 4.4vw, 20px); font-weight: 700; color: #ffe9bd;
                       text-shadow: 0 1px 10px rgba(0,0,0,.5); }
   #titleScreen .how { margin-top: auto; font-size: 14px; font-weight: 600; color: rgba(255,247,232,.92);
                       background: rgba(16,24,58,.5); border: 1px solid rgba(255,220,150,.28); border-radius: 999px;
                       padding: 9px 16px; backdrop-filter: blur(4px); }
-  .big-btn { pointer-events: auto; margin-top: 16px; border: 0; cursor: pointer; border-radius: 999px;
+  .big-btn { pointer-events: auto; margin-top: auto; border: 0; cursor: pointer; border-radius: 999px;
              padding: 17px 40px; font: inherit; font-size: 19px; font-weight: 900; letter-spacing: .02em;
              color: #3a2403; background: linear-gradient(180deg, #ffe3a1, #f5b93f);
              box-shadow: 0 10px 30px rgba(245,185,63,.45), inset 0 1px 0 #fff8e0; }
   .big-btn:active { transform: translateY(2px) scale(.98); }
-  #endScreen { justify-content: flex-end; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); }
+  #endScreen { justify-content: flex-end; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
    #endCard { position: relative; height: fit-content;
              background:
                radial-gradient(ellipse 230px 96px at 50% 31%, rgba(245,185,63,.17), rgba(245,185,63,0) 72%),
                linear-gradient(180deg, rgba(28,38,88,.66), rgba(16,24,60,.66));
              border: 1px solid rgba(255,220,150,.4); border-radius: 28px;
-             padding: 24px 26px 18px; max-width: 440px; width: 100%; backdrop-filter: blur(8px);
+             padding: 15px 23px 12px; max-width: 440px; width: 100%; backdrop-filter: blur(8px);
              box-shadow: 0 24px 60px rgba(0,0,0,.45); animation: rise .7s cubic-bezier(.2,1.4,.4,1) both; }
   @keyframes rise { from { opacity: 0; transform: translateY(26px) scale(.96); } to { opacity: 1; transform: none; } }
   #endCard::before { content: ""; position: absolute; top: 0; left: 14%; right: 14%; height: 1px;
@@ -86,19 +86,19 @@
   #endCard > *:not(#endSparkles) { position: relative; }
   @media (prefers-reduced-motion: reduce) { #endCard, #endSparkles i { animation: none; } }
   #endCard .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .34em; color: #ffd98a; text-transform: uppercase; }
-  #endCard h2 { margin-top: 8px; font-size: clamp(29px, 8.2vw, 42px); white-space: nowrap; line-height: 1.04; font-weight: 900;
+  #endCard h2 { margin-top: 5px; font-size: clamp(25px, 7vw, 35px); white-space: nowrap; line-height: 1.04; font-weight: 900;
                 text-shadow: 0 3px 24px rgba(255,180,80,.4); }
-  #endCard h2 .year { display: block; color: #ffd98a; font-size: 1.35em; }
-  #recipientLine { margin-top: 14px; font-size: 16.5px; line-height: 1.5; font-weight: 700; color: #fff3d6; }
-  #personalLine { margin-top: 14px; font-size: 16px; line-height: 1.5; font-weight: 600; color: #ffe9bd; }
-  #endCard .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
-  #endCard .big-btn { margin-top: 0; padding: 15px 22px; font-size: 15.5px; line-height: 1.25; min-height: 44px; max-width: 250px; }
-  .ghost-btn { border: 1px solid rgba(255,220,150,.55); cursor: pointer; border-radius: 999px; padding: 15px 26px; min-height: 44px;
-               font: inherit; font-size: 17px; font-weight: 800; color: #fff7e8; background: rgba(255,247,232,.08); }
+  #endCard h2 .year { display: block; color: #ffd98a; font-size: 1.22em; }
+  #recipientLine { margin-top: 9px; font-size: 14.5px; line-height: 1.38; font-weight: 700; color: #fff3d6; }
+  #personalLine { margin-top: 9px; font-size: 14px; line-height: 1.38; font-weight: 600; color: #ffe9bd; }
+  #endCard .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 13px; }
+  #endCard .big-btn { margin-top: 0; padding: 12px 19px; font-size: 14.5px; line-height: 1.25; min-height: 44px; max-width: 250px; }
+  .ghost-btn { border: 1px solid rgba(255,220,150,.55); cursor: pointer; border-radius: 999px; padding: 12px 23px; min-height: 44px;
+               font: inherit; font-size: 16px; font-weight: 800; color: #fff7e8; background: rgba(255,247,232,.08); }
   .ghost-btn:active { transform: translateY(2px) scale(.98); }
   #shareNote { margin-top: 8px; min-height: 0; font-size: 14px; font-weight: 700; color: #ffd98a; }
-  #signature { margin-top: 14px; font-family: Georgia, "Times New Roman", serif; font-style: italic;
-               font-size: 16.5px; line-height: 1.45; color: #ffe9bd;
+  #signature { margin-top: 9px; font-family: Georgia, "Times New Roman", serif; font-style: italic;
+               font-size: 15px; line-height: 1.38; color: #ffe9bd;
                text-shadow: 0 0 18px rgba(255,205,110,.45); }
   /* Story lines: soft gold serif, upper third, never blocking play. */
   #storyLine { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 116px); left: 50%;
@@ -127,7 +127,6 @@
   <p class="eyebrow">Lighter &nbsp;·&nbsp; Let go. Rise.</p>
   <h1>They saved you a spot.</h1>
   <p class="sub">Your house is too heavy to lift.</p>
-  <p class="how">Drag to steer &nbsp;·&nbsp; Tap a weight to let it go</p>
   <button class="big-btn" id="startBtn" type="button">Try to lift off ↑</button>
 </section>
 
@@ -149,14 +148,14 @@
 
 <div id="storyLine" aria-hidden="true"><p id="storyText"></p></div>
 
-<div id="build">l20261230-8</div>
+<div id="build">l20261230-9</div>
 
 <script>
 "use strict";
 /* Happy New Year 2027 (Lighter). One file, plain canvas.
    Let go of weights, keep golden balloons, rise into 2027. */
 
-const BUILD = "l20261230-8";
+const BUILD = "l20261230-9";
 const params = new URLSearchParams(location.search);
 const AUTO = params.has("auto");
 const SPEED = Math.max(1, Math.min(20, Number(params.get("fast")) || 1));
@@ -167,23 +166,23 @@ const KEEP_LABELS = ["hope", "rest", "courage", "curiosity", "laughter", "friend
 const BALLOON_COLORS = ["#ff6b81", "#ffb84d", "#ffd93d", "#6bcb77", "#4dc3ff", "#9b7bff", "#ff8fd1"];
 /* Firework shells as data. Stars are born white-gold hot and cool to
    their hue, drag and droop under gravity, and streak along velocity. */
-const SHELL_HUES = [46, 348, 204, 322, 282, 20, 174]; // gold, rose, blue, magenta, violet, ember, teal
+const SHELL_HUES = [38, 348, 204, 322, 282, 20, 174]; // deep gold, rose, blue, magenta, violet, ember, teal
 const SHELLS = {
-  peony:    { count: 152, speed: 214, life: [2.0, 3.1], gravity: 178, drag: 1.04, size: 2.9, trail: 0.17, flicker: 0.16 },
-  willow:   { count: 94, speed: 216, life: [3.0, 4.3], gravity: 74, drag: 1.04, size: 2.9, trail: 0.17, flicker: 0.7 },
-  brocade:  { count: 98, speed: 226, life: [2.6, 3.8], gravity: 82, drag: 0.96, size: 3.0, trail: 0.16, flicker: 0.65, crackle: 0.55 },
-  crackle:  { count: 96, speed: 222, life: [1.5, 2.3], gravity: 148, drag: 1.02, size: 2.6, trail: 0.13, flicker: 0.35, crackle: 1 },
+  peony:    { count: 118, speed: 214, life: [2.0, 3.1], gravity: 178, drag: 1.04, size: 2.3, trail: 0.17, flicker: 0.10 },
+  willow:   { count: 82, speed: 216, life: [3.0, 4.3], gravity: 74, drag: 1.04, size: 2.3, trail: 0.17, flicker: 0.45 },
+  brocade:  { count: 84, speed: 226, life: [2.6, 3.8], gravity: 82, drag: 0.96, size: 2.4, trail: 0.16, flicker: 0.4, crackle: 0.55 },
+  crackle:  { count: 80, speed: 222, life: [1.5, 2.3], gravity: 148, drag: 1.02, size: 2.1, trail: 0.13, flicker: 0.25, crackle: 1 },
 };
 const SHELL_TYPES = ["peony", "peony", "willow", "brocade", "crackle", "brocade"];
-const MAX_SPARKS = 820, MAX_GLITTER = 440, MAX_SMOKE = 36, MAX_ROCKETS = 14;
+const MAX_SPARKS = 820, MAX_GLITTER = 560, MAX_SMOKE = 36, MAX_ROCKETS = 14;
 const AMBIENT_EVERY_S = [4.5, 7.5];   // distant fireworks while playing
 const TITLE_EVERY_S = [3.0, 5.5];
 
-const PASSIVE_SECONDS = 76;          // a passive player still reaches the celebration
-const RELEASE_PROGRESS = 0.038;
-const COLLECT_PROGRESS = 0.022;
+const PASSIVE_SECONDS = 92;          // a passive player still reaches the celebration
+const RELEASE_PROGRESS = 0.06;
+const COLLECT_PROGRESS = 0.015;
 const COUNTDOWN_STEP_MS = 620;
-const GOLDEN_EVERY_S = 9.5;
+const GOLDEN_EVERY_S = 8.5;
 const OBSTACLE_EVERY_S = 6;
 
 let seed = Number(params.get("seed")) || 20261231;
@@ -249,7 +248,7 @@ function makeWeights() {
     const ox = -154 + i * 44;
     const oy = 132 + (1 - Math.pow(ox / 154, 2)) * 26;
     return {
-    label, ox, oy, labelDrop: i % 2 ? 42 : 0,
+    label, ox, oy, labelDrop: i % 2 ? 30 : 0,
     sway: rand() * Math.PI * 2, gone: false, x: 0, y: 0,
     };
   });
@@ -284,7 +283,7 @@ function makeSkyline(n, hMin, hMax) {
 /* Ambient gold dust in three depth layers: far motes are small and
    dim, near motes are larger, brighter and drift faster (parallax
    against the house). Warm gold/amber only, never white. */
-const DUST_COUNT = REDUCED ? 60 : 175;
+const DUST_COUNT = REDUCED ? 70 : 265;
 const DUST_CLUSTERS = [[0.2, 0.3], [0.78, 0.22], [0.5, 0.55], [0.14, 0.72], [0.86, 0.66], [0.62, 0.86]];
 const dust = Array.from({ length: DUST_COUNT }, () => {
   const depth = rand() < 0.42 ? 0 : rand() < 0.62 ? 1 : 2; // far / mid / near
@@ -296,7 +295,7 @@ const dust = Array.from({ length: DUST_COUNT }, () => {
   }
   return {
     x: dx, y: dy, depth, alphaMul: 0.10 + Math.pow(rand(), 2.7) * 1.1,
-    r: [0.55, 0.9, 1.25][depth] + rand() * [0.4, 0.55, 0.7][depth],
+    r: [0.65, 1.05, 1.45][depth] + rand() * [0.45, 0.6, 0.8][depth],
     ph: rand() * 6.28, hue: 36 + rand() * 11,
     twSpeed: 1.1 + rand() * 2.2,
     rise: (0.004 + rand() * 0.010) * (0.6 + depth * 0.55),
@@ -375,27 +374,27 @@ const cloudSprite = makeSprite(256, (g) => {
    shaded edge, ~8% dimmer than a flat cream circle so shells outshine it. */
 const moonSprite = makeSprite(160, (g) => {
   const grad = g.createRadialGradient(56, 52, 8, 80, 80, 84);
-  grad.addColorStop(0, "#bcc5da"); grad.addColorStop(0.55, "#96a1bd");
-  grad.addColorStop(0.85, "#6e7899"); grad.addColorStop(1, "#454f73");
+  grad.addColorStop(0, "#d3dbef"); grad.addColorStop(0.5, "#a9b4cf");
+  grad.addColorStop(0.85, "#77839f"); grad.addColorStop(1, "#4a5478");
   g.fillStyle = grad;
   g.beginPath(); g.arc(80, 80, 78, 0, 6.29); g.fill();
   for (const [x, y, r] of [[52, 62, 18], [98, 48, 12], [106, 94, 15], [64, 110, 11], [86, 76, 9], [42, 94, 8]]) {
     const m = g.createRadialGradient(x, y, 0, x, y, r);
-    m.addColorStop(0, "rgba(88,100,140,.4)"); m.addColorStop(1, "rgba(88,100,140,0)");
+    m.addColorStop(0, "rgba(72,84,126,.58)"); m.addColorStop(1, "rgba(88,100,140,0)");
     g.fillStyle = m; g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill();
   }
   // small craters: dark bowl with a moonlit lower rim
   for (const [x, y, r] of [[58, 44, 5], [88, 58, 4], [72, 92, 6], [104, 78, 3.4], [48, 82, 3.6], [92, 112, 4.4], [66, 68, 2.8]]) {
     g.fillStyle = "rgba(70,82,120,.32)";
     g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill();
-    g.strokeStyle = "rgba(214,224,246,.38)"; g.lineWidth = 1.1;
+    g.strokeStyle = "rgba(226,234,252,.55)"; g.lineWidth = 1.1;
     g.beginPath(); g.arc(x, y, r, 0.35, 2.5); g.stroke();
   }
   const limb = g.createRadialGradient(80, 80, 48, 80, 80, 78);
   limb.addColorStop(0, "rgba(44,54,94,0)"); limb.addColorStop(1, "rgba(44,54,94,.66)");
   g.fillStyle = limb; g.beginPath(); g.arc(80, 80, 78, 0, 6.29); g.fill();
   const shadeLR = g.createRadialGradient(112, 114, 6, 112, 114, 86);
-  shadeLR.addColorStop(0, "rgba(34,44,84,.64)"); shadeLR.addColorStop(1, "rgba(34,44,84,0)");
+  shadeLR.addColorStop(0, "rgba(28,36,74,.78)"); shadeLR.addColorStop(1, "rgba(34,44,84,0)");
   g.fillStyle = shadeLR; g.beginPath(); g.arc(80, 80, 78, 0, 6.29); g.fill();
 });
 function shade(hex, amt) { // amt -1..1 toward black/white
@@ -434,12 +433,11 @@ const bumpSound = () => tone(140, 0.18, "sine", 0.07, 90);
 /* ---------- helpers ---------- */
 let houseBaseY = null;
 function houseTargetY() {
-  const frac = S.phase === "title" ? 0.52
-    : S.phase === "countdown" ? 0.56
-    : S.phase === "ended" ? 0.315
+  const frac = S.phase === "title" ? 0.565
+    : S.phase === "countdown" ? 0.605
+    : S.phase === "ended" ? 0.38
     : lerp(0.60, 0.42, S.progress);
-  const raise = S.phase === "ended" ? 28 : 0; // full house clears the end card
-  return Math.max(H * frac - raise, (S.phase === "ended" ? 220 : 224) * SCALE); // balloons clear the top
+  return Math.max(H * frac, (S.phase === "ended" ? 258 : 224) * SCALE); // balloons clear the top
 }
 function houseY() {
   if (houseBaseY == null) houseBaseY = houseTargetY();
@@ -448,7 +446,7 @@ function houseY() {
 function easeHouseBase(dt) {
   const target = houseTargetY();
   if (houseBaseY == null) houseBaseY = target;
-  houseBaseY += (target - houseBaseY) * Math.min(1, dt * 1.8);
+  houseBaseY += (target - houseBaseY) * Math.min(1, dt * (S.phase === "ended" ? 3.2 : 1.8));
 }
 function windAt() {
   const strength = lerp(14, 46, S.progress);
@@ -464,7 +462,7 @@ function burst(x, y, color, n, speed) {
     S.glitter.push({
       x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 38,
       life: 0, maxLife: 1.0 + rand() * 1.4, size: 2.8 + rand() * 5.2,
-      glint: rand() < 0.18, hue: 42 + (hue - 42) * 0.35 + (rand() - 0.5) * 10,
+      glint: rand() < 0.16, hue: 40 + (hue - 40) * 0.3 + (rand() - 0.5) * 8,
       phase: rand() * 6.28, spin: (rand() - 0.5) * 2.4, rot: rand() * 3.14,
     });
   }
@@ -483,17 +481,17 @@ function sparkStyle(p) {
   const flick = 1 - flickerAmt * 0.55 + flickerAmt * 0.55 * Math.sin(S.t * 31 + p.phase);
   const age = p.maxLife - p.life;
   const cool = clamp(Math.max(1 - f, age / 0.85), 0, 1);
-  const light = cool < 0.1 ? lerp(67, 60, cool / 0.1)
-    : cool < 0.35 ? lerp(60, 52, (cool - 0.1) / 0.25)
-    : cool < 0.8 ? lerp(52, 38, (cool - 0.35) / 0.45)
-    : lerp(38, 32, (cool - 0.8) / 0.2);
-  const sat = lerp(84, 98, clamp(cool / 0.18, 0, 1));
+  const light = cool < 0.1 ? lerp(62, 55, cool / 0.1)
+    : cool < 0.35 ? lerp(55, 47, (cool - 0.1) / 0.25)
+    : cool < 0.8 ? lerp(47, 35, (cool - 0.35) / 0.45)
+    : lerp(35, 29, (cool - 0.8) / 0.2);
+  const sat = lerp(92, 98, clamp(cool / 0.18, 0, 1));
   const emberFade = 1 - 0.45 * clamp((cool - 0.75) / 0.25, 0, 1);
   const base = Math.min(0.92, p.alphaScale * p.bright * clamp(f * 2.6, 0, 1) * emberFade);
   let alpha = base * flick;                    // head: flickers
   let trailAlpha = base;                       // trail: never flickers (no beads)
   if (!p.micro) {
-    alpha *= clamp(age / 0.09, 0.3, 1);        // heads appear at once
+    alpha *= clamp(age / 0.045, 0.78, 1);      // coloured flash + heads visible from t=0
     // age-gated trail: near-zero for the first ~0.15s, full by ~0.6s,
     // per-star delay/ramp so no spoke can reach the hub early
     const gate = clamp((age - (p.trailDelay || 0.14)) / (p.trailRamp || 0.42), 0, 1);
@@ -504,14 +502,16 @@ function sparkStyle(p) {
   }
   if (p.ox != null) { // trails converge at the origin: cap stacking there
     const od = Math.hypot(p.x - p.ox, p.y - p.oy);
-    if (od < 88) trailAlpha *= 0.01 + 0.99 * Math.pow(od / 88, 2.3);
+    if (od < 64) trailAlpha *= 0.02 + 0.98 * Math.pow(od / 64, 2.0);
   }
   const moon = moonPos(); // stars crossing the moon disc dim: depth
   if (Math.hypot(p.x - moon.x, p.y - moon.y) < moon.r) { alpha *= 0.16; trailAlpha *= 0.16; }
   return { f, cool, light, sat, alpha, trailAlpha };
 }
 function moonPos() {
-  return { x: W - Math.max(56, 64 * SCALE), y: 138 * SCALE, r: 24 * SCALE };
+  const drift = clamp(S.progress * 2.6, 0, 1); // parallax: enters left, settles right
+  return { x: lerp(Math.max(40, 46 * SCALE), W - Math.max(52, 60 * SCALE), drift),
+           y: lerp(152, 132, drift) * SCALE, r: 23 * SCALE };
 }
 /* Fade the trail layer toward transparent, then stamp every live
    head onto it. Tau 0.22s: a stamp is at ~8% after 0.55s and ~3%
@@ -520,7 +520,7 @@ function moonPos() {
    nothing is alive the layer is cleared outright after 1s idle,
    so no ghost can accumulate (8-bit fade would stall at 1/255). */
 function stampTrails(dt) {
-  const tau = REDUCED ? 0.09 : 0.135; // age gate keeps the hub clear; tau sets droop length
+  const tau = REDUCED ? 0.10 : 0.19; // smooth fade steps: no bead banding along ribbons
   tctx.globalCompositeOperation = "destination-out";
   tctx.globalAlpha = 1;
   tctx.fillStyle = `rgba(0,0,0,${(1 - Math.exp(-dt / tau)).toFixed(4)})`;
@@ -543,15 +543,16 @@ function stampTrails(dt) {
     // along the real prev->now segment, stamped every sim step so the
     // persistence layer holds a filled drooping line, never beads
     const px0 = p.px == null ? p.x : p.px, py0 = p.py == null ? p.y : p.py;
+    const bx = px0 + (px0 - p.x) * 0.55, by = py0 + (py0 - p.y) * 0.55; // overlap last stamp
     tctx.strokeStyle = `hsla(${p.hue},${st.sat}%,${st.light}%,1)`;
     if (glowOk) {
-      tctx.globalAlpha = stampA * 0.17;
-      tctx.lineWidth = Math.max(1.7, headD * 2.3);
-      tctx.beginPath(); tctx.moveTo(px0, py0); tctx.lineTo(p.x, p.y); tctx.stroke();
+      tctx.globalAlpha = stampA * 0.13;
+      tctx.lineWidth = Math.max(1.5, headD * 1.9);
+      tctx.beginPath(); tctx.moveTo(bx, by); tctx.lineTo(p.x, p.y); tctx.stroke();
     }
-    tctx.globalAlpha = stampA * 0.95;
-    tctx.lineWidth = Math.max(1.2, headD * 1.3);
-    tctx.beginPath(); tctx.moveTo(px0, py0); tctx.lineTo(p.x, p.y); tctx.stroke();
+    tctx.globalAlpha = stampA * 0.88;
+    tctx.lineWidth = Math.max(0.95, headD * 1.02);
+    tctx.beginPath(); tctx.moveTo(bx, by); tctx.lineTo(p.x, p.y); tctx.stroke();
   }
   tctx.globalAlpha = 1;
   tctx.globalCompositeOperation = "source-over";
@@ -561,7 +562,7 @@ function explodeShell(x, y, type, hue, scale, alphaScale) {
   const shell = SHELLS[type] || SHELLS.peony;
   scale = scale == null ? 1 : scale;
   alphaScale = alphaScale == null ? 1 : alphaScale;
-  if (type === "brocade") hue = 42;        // brocade is gold, always
+  if (type === "brocade") hue = 36;        // brocade is deep gold, always
   const room = MAX_SPARKS - S.sparks.length;
   const saturated = hue > 130 && hue < 218;
   let count = Math.round(shell.count * (saturated ? 1.2 : 1) * S.quality
@@ -570,7 +571,7 @@ function explodeShell(x, y, type, hue, scale, alphaScale) {
   const finale = S.phase === "ended";
   const heart = finale || (type === "peony" && rand() < 0.55);
   const heartFrac = finale ? 0.15 : 0.14;
-  const innerHue = finale ? 46 : (hue + 16 + rand() * 14) % 360;
+  const innerHue = finale ? 38 : (hue + 14 + rand() * 12) % 360;
   const crackle = Math.max(shell.crackle || 0, finale && !heart ? 0.55 : 0);
   const gaps = [rand() * 6.28, rand() * 6.28]; // ragged silhouette sectors
   for (let i = 0; i < count; i++) {
@@ -608,16 +609,16 @@ function explodeShell(x, y, type, hue, scale, alphaScale) {
       crackle, alphaScale, micro: false, ox: x, oy: y,
       curl: (rand() - 0.5) * 1.55,
       trailMul: 0.42 + rand() * 1.3,
-      trailDelay: 0.04 + rand() * 0.12, trailRamp: 0.24 + rand() * 0.3,
-      bright: Math.min(1.0, (0.44 + rand() * 0.62) * (heartStar ? 1.05 : 1)),
+      trailDelay: rand() * 0.055, trailRamp: 0.16 + rand() * 0.2,
+      bright: Math.min(1.05, (0.58 + rand() * 0.52) * (heartStar ? 1.05 : 1)),
     });
   }
   S.stats.shells++;
   // ignition flash: a soft hot core and bloom only, no spikes; the
   // glow radius stays well inside the shell so it never reaches the
   // kept-pills row as a hard shape
-  S.flashes.push({ x, y, hue, r: shell.speed * scale * SCALE * 0.17, life: 1, age: 0,
-                   alpha: 0.17 * alphaScale });
+  S.flashes.push({ x, y, hue, r: shell.speed * scale * SCALE * 0.24, life: 1, age: 0,
+                   alpha: 0.36 * alphaScale });
   const dist = Math.hypot(x - S.x, y - (houseY() - 120 * SCALE));
   const strength = clamp(1.25 - dist / (0.85 * Math.max(W, H)), 0.15, 1) * scale * alphaScale;
   if (!S.burstLight || strength > S.burstLight.strength)
@@ -643,7 +644,7 @@ function explodeShell(x, y, type, hue, scale, alphaScale) {
 function launchRocket(targetX, targetY, type, hue, scale, alphaScale) {
   if (S.rockets.length >= MAX_ROCKETS) return;
   scale = scale == null ? 1 : scale;
-  const x = targetX + (rand() - 0.5) * 90, y = H + 10;
+  const x = (targetX < W / 2 ? W * 0.07 + rand() * W * 0.08 : W * 0.85 + rand() * W * 0.08), y = H + 10; // clear of the bag fan
   const flight = (0.92 + rand() * 0.34) * (0.75 + 0.25 * scale);
   const gravity = 190;
   S.rockets.push({
@@ -678,9 +679,9 @@ function launchFirework(x, y) {
   // on a phone, keep burst centres in the upper corners so the balloon
   // cluster keeps a clear halo at the emotional peak
   if (x == null) x = (W < 560
-    ? (rand() < 0.5 ? 0.08 + rand() * 0.20 : 0.72 + rand() * 0.20)
-    : 0.10 + rand() * 0.80) * W;
-  if (y == null) y = (0.08 + rand() * 0.20) * H;
+    ? (rand() < 0.5 ? 0.05 + rand() * 0.15 : 0.80 + rand() * 0.15)
+    : 0.08 + rand() * 0.84) * W;
+  if (y == null) y = (S.phase === "ended" ? 0.20 + rand() * 0.16 : 0.08 + rand() * 0.20) * H;
   [x, y] = clearBurstCentre(x, y);
   launchRocket(x, y, type, hue, 1, 1);
 }
@@ -692,6 +693,10 @@ function launchAmbient() {
   launchRocket(x, y, type, hue, 0.46 + rand() * 0.14, 0.78);
 }
 function updateFireworks(dt) {
+  const steps = Math.max(1, Math.ceil(dt / (1 / 60)));
+  for (let sub = 0; sub < steps; sub++) updateFireworksStep(dt / steps);
+}
+function updateFireworksStep(dt) {
   for (const r of S.rockets) {
     r.fuse -= dt;
     r.px = r.x; r.py = r.y;
@@ -703,7 +708,7 @@ function updateFireworks(dt) {
       r.emit -= 1;
       const sparkLife = 0.09 + rand() * 0.15;
       spawnSpark({
-        x: r.x + (rand() - 0.5) * 3.4, y: r.y + (rand() - 0.5) * 3.4,
+        x: r.x + (rand() - 0.5) * 6.5, y: r.y + (rand() - 0.5) * 6.5,
         px: r.x, py: r.y,
         vx: -r.vx * 0.05 + (rand() - 0.5) * 30, vy: -r.vy * 0.03 + 10 + rand() * 26,
         life: sparkLife, maxLife: sparkLife, hue: 37 + rand() * 8,
@@ -759,7 +764,7 @@ function updateFireworks(dt) {
     m.life += dt; m.x += (m.vx + windAt() * 0.22) * dt; m.y += m.vy * dt; m.r += m.grow * dt;
   }
   S.smoke = S.smoke.filter(m => m.life < m.maxLife);
-  for (const f of S.flashes) { f.life -= dt * 3.4; f.age = (f.age || 0) + dt; }
+  for (const f of S.flashes) { f.life -= dt * 2.1; f.age = (f.age || 0) + dt; }
   S.flashes = S.flashes.filter(f => f.life > 0);
   stampTrails(dt);
 }
@@ -777,7 +782,7 @@ function updateGlitter(dt) {
   // a slow glitter wake behind the house and any golden balloons
   S.trailTimer -= dt;
   if (S.trailTimer <= 0 && S.phase !== "countdown") {
-    S.trailTimer = REDUCED ? 0.09 : 0.042;
+    S.trailTimer = REDUCED ? 0.09 : 0.028;
     const hy = houseY();
     // wake under the house and balloon cluster, plus each golden balloon
     const emitters = [
@@ -821,7 +826,7 @@ const keptEl = document.getElementById("kept");
 let lastAltitude = -1, lastKeptHtml = null;
 const riseEl = document.getElementById("rise");
 function syncHud() {
-  riseEl.style.opacity = S.progress > 0.75 ? "0.5" : "0.82";
+  riseEl.style.opacity = S.phase === "ended" ? "0.16" : S.progress > 0.9 ? "0.28" : S.progress > 0.75 ? "0.5" : "0.82";
   const metres = Math.round(S.progress * RISE_GOAL_M);
   if (metres !== lastAltitude) {
     lastAltitude = metres;
@@ -857,8 +862,8 @@ function releaseWeight(w) {
   S.progress = clamp(S.progress + RELEASE_PROGRESS, 0, 1);
   S.lift = Math.min(1.4, S.lift + 0.85);
   S.falling.push({ label: w.label, x: w.x, y: w.y, vy: 30, rot: 0, vr: (rand() - 0.5) * 0.7, life: 1 });
-  burst(w.x, w.y, "#ffd98a", 38, 125);
-  floater(w.x, w.y - 52, "let go: " + w.label, "#ffe9bd");
+  burst(w.x, w.y, "#ffd98a", 56, 125);
+  floater(w.x + (w.x < W / 2 ? -52 : 52), w.y - 56, "let go: " + w.label, "#ffe9bd");
   if (!S.firstDrop) { // first drop dissolves into stars, lights a window below
     S.firstDrop = w.label;
     S.celebrateT = 1.4; S.tiltImpulse = 0.09; S.lift = 1.25;
@@ -867,7 +872,7 @@ function releaseWeight(w) {
     burst(w.x, w.y + 30, "#ffd98a", 30, 90);
   }
   chimeRelease();
-  if (S.gesture && navigator.vibrate) navigator.vibrate(18);
+  if (S.gesture && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(18);
 }
 function releaseNext() {
   const w = S.weights.find(v => !v.gone);
@@ -877,7 +882,7 @@ function collectGolden(g) {
   S.kept.push(g.label);
   S.progress = clamp(S.progress + COLLECT_PROGRESS, 0, 1);
   S.lift = Math.min(1.4, S.lift + 0.4);
-  burst(g.x, g.y, "#f5b93f", 48, 145);
+  burst(g.x, g.y, "#f5b93f", 68, 145);
   floater(g.x, g.y - 44, "keep: " + g.label, "#ffd98a");
   if (S.progress >= 0.35) showStory("help", "Let them help.");
   // the unchosen of the pair drifts off to a neighbour cottage
@@ -885,7 +890,7 @@ function collectGolden(g) {
     if (other !== g && other.pairId != null && other.pairId === g.pairId && !other.caught)
       other.drifting = true;
   chimeKeep(); syncHud();
-  if (S.gesture && navigator.vibrate) navigator.vibrate(12);
+  if (S.gesture && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(12);
 }
 function startGame(fromGesture) {
   if (fromGesture) { S.gesture = true; ensureAudio(); }
@@ -893,7 +898,7 @@ function startGame(fromGesture) {
   S.weights = makeWeights(); S.golden = []; S.obstacles = []; S.falling = []; S.floaters = [];
   S.goldenTimer = 2.2; S.obstacleTimer = 6; S.hintDone = false; S.lift = 0; S.goldenSeen = false; S.releasedLabels = [];
   S.storyShown = new Set(); S.storyUntil = 0; hideStory();
-  S.firstDrop = null; S.pairsSpawned = 0; S.gateTime = 0; S.gateLineAt = -99;
+  S.firstDrop = null; S.pairsSpawned = 0; S.gateTime = 0; S.gateLineAt = -99; S.helpSpawned = 0;
   S.neighbours = []; S.litWindow = null; S.celebrateT = 0; S.doorGlow = 0;
   S.tryLiftT = 2.2; S.joined = false; S.slowT = 0; S.tiltImpulse = 0;
   S.x = W / 2; S.vx = 0; S.targetX = null;
@@ -913,7 +918,7 @@ function personalLine() {
   const still = S.weights.filter(w => !w.gone).map(w => w.label);
   const stillPart = still.length
     ? " Still carrying " + still.slice(0, 3).join(", ") + ", for now."
-    : " And I set the rest down.";
+    : (S.kept.includes("rest") ? " And I set the others down." : " And I set the rest down.");
   return "I put " + (S.firstDrop || S.releasedLabels[0]) + " down first. " + keptPart + stillPart;
 }
 function beginCountdown() {
@@ -923,7 +928,7 @@ function beginCountdown() {
 function makeEndSparkles() {
   const box = document.getElementById("endSparkles");
   box.innerHTML = "";
-  const total = REDUCED ? 30 : 68;
+  const total = REDUCED ? 36 : 118;
   // Hard exclusion zones: sparkles live only in the top corners, the
   // side columns flanking the numerals, and the bottom edge strip.
   // The whole text block (eyebrow, title, signature, personal line)
@@ -956,26 +961,29 @@ function makeEndSparkles() {
 }
 function finishGame() {
   S.phase = "ended"; S.fireworkTimer = 0; S.progress = 1; S.doorGlow = 1; hideStory();
+  S.x = W * 0.36; S.targetX = null;
   makeEndSparkles();
   document.getElementById("personalLine").textContent = personalLine();
   document.getElementById("shareNote").textContent = "";
   document.getElementById("endScreen").hidden = false;
   syncHud();
   const first = pickShell(), second = pickShell();
-  const [fx, fy] = clearBurstCentre(W * 0.24, H * 0.17);
-  const [sx, sy] = clearBurstCentre(W * 0.72, H * 0.12);
-  explodeShell(fx, fy, first.type, first.hue, 1, 1);
-  explodeShell(sx, sy, second.type, second.hue, 1, 1);
+  const [fx, fy] = clearBurstCentre(W * 0.11, H * 0.30);
+  const [sx, sy] = clearBurstCentre(W * 0.89, H * 0.25);
+  explodeShell(fx, fy, first.type, first.hue, 0.82, 0.92);
+  explodeShell(sx, sy, second.type, second.hue, 0.82, 0.92);
   for (let i = 0; i < 4; i++) setTimeout(() => launchFirework(), 250 + i * 220);
 }
 
 /* ---------- update ---------- */
 function spawnGolden() {
-  if (S.pairsSpawned >= 4) return; // four choices, not a checklist
+  if (S.pairsSpawned >= 4 || S.kept.length >= 5) return; // four choices, not a checklist
   S.pairsSpawned++;
   const first = !S.goldenSeen;
   S.goldenSeen = true;
-  const pool = KEEP_LABELS.filter(l => l !== "hope");
+  const offered = new Set(S.golden.map(g => g.label));
+  const pool = KEEP_LABELS.filter(l => l !== "hope" && !S.kept.includes(l) && !offered.has(l));
+  if (!first && pool.length < 2) { S.pairsSpawned--; return; } // every word already kept
   const pick = () => pool.splice(Math.floor(rand() * pool.length), 1)[0];
   const labels = first ? ["hope", pick()] : [pick(), pick()];
   for (let side = 0; side < 2; side++) {
@@ -990,11 +998,14 @@ function spawnGolden() {
   }
 }
 function spawnHelpBalloon() { // help sent down from the rooftop at the gate
-  const missing = KEEP_LABELS.filter(l => !S.kept.includes(l));
+  if (S.kept.length >= 5 || (S.helpSpawned || 0) >= 2) return;
+  S.helpSpawned = (S.helpSpawned || 0) + 1;
+  const missing = KEEP_LABELS.filter(l => !S.kept.includes(l)
+    && !S.golden.some(g => g.label === l));
   S.golden.push({
-    label: missing.length ? missing[Math.floor(rand() * missing.length)] : "rest",
+    label: missing.length ? missing[Math.floor(rand() * missing.length)] : "getting here",
     first: false, pairId: null, drifting: false,
-    x: W / 2 + (rand() < 0.5 ? -1 : 1) * (80 + rand() * 50), y: H * 0.16,
+    x: W / 2 + (rand() < 0.5 ? -1 : 1) * (108 + rand() * 48), y: H * 0.16,
     vx: (rand() - 0.5) * 24, ph: rand() * 6.28, help: true,
   });
 }
@@ -1011,6 +1022,7 @@ function spawnObstacle() {
     bw: 88 + rand() * 30, flash: 0, flashT: 1.2 + rand() * 2.6, bolt: null,
   });
 }
+function remainingWeights() { return S.weights.filter(w => !w.gone).length; }
 function update(dt) {
   S.t += dt;
   easeHouseBase(dt);
@@ -1034,7 +1046,10 @@ function update(dt) {
       if (S.tryLiftT <= 0) { S.lift = 0; showStory("hint", "Tap what you don’t need to bring."); }
     }
     S.slowT = Math.max(0, S.slowT - dt);
-    S.progress = clamp(S.progress + dt / PASSIVE_SECONDS * (S.slowT > 0 ? 0.45 : 1), 0, 1);
+    const gated = S.progress >= 0.52 && S.progress < 0.80 && remainingWeights() > 3;
+    const tow = gated ? 1 + clamp((S.gateTime - 4) / 5, 0, 1) * 4.2 : 1; // they tow you through
+    if (gated && S.gateTime > 5) S.lift = Math.max(S.lift, 0.22 + 0.1 * Math.sin(S.t * 2.4));
+    S.progress = clamp(S.progress + dt / PASSIVE_SECONDS * tow * (S.slowT > 0 ? 0.45 : 1), 0, 1);
     // steering: drag target or keys, plus wind that grows as you rise
     const remaining = S.weights.filter(w => !w.gone).length;
     const ballast = remaining === 0 ? 1.55 : remaining === 1 ? 1.3 : 1; // lighter = wilder
@@ -1070,10 +1085,10 @@ function update(dt) {
       g.x += (g.vx + wind * 0.4) * dt;
       g.y += Math.sin(S.t * 1.6 + g.ph) * 16 * dt;
       const catchD = Math.hypot(g.x - S.x, g.y - (hy - 60 * SCALE));
-      if (!g.drifting && catchD < 118 * SCALE && S.targetX != null) {
+      if (!g.drifting && catchD < 118 * SCALE && (S.targetX != null || g.help)) { // help is sent to you
         g.x += (S.x - g.x) * dt * 1.6; g.y += ((hy - 60 * SCALE) - g.y) * dt * 1.6;
       }
-      if (catchD < 58 * SCALE) { g.caught = true; collectGolden(g); }
+      if (catchD < 48 * SCALE) { g.caught = true; collectGolden(g); }
     }
     S.golden = S.golden.filter(g => !g.caught && g.x > -90 && g.x < W + 90);
 
@@ -1101,20 +1116,23 @@ function update(dt) {
     // cloud gate: pass with three or fewer weights. Never a hard fail:
     // help arrives, and the gate eases over time so a passive player
     // still gets through carrying everything.
-    if (S.progress >= 0.52 && remaining > 3) {
+    if (S.progress >= 0.52 && S.progress < 0.80 && remaining > 3) {
       S.gateTime += dt;
-      const cap = 0.52 + clamp((S.gateTime - 10) / 18, 0, 1) * 0.48;
+      const cap = 0.52 + clamp((S.gateTime - 3) / 8, 0, 1) * 0.28; // through the clouds, not to the roof
       if (S.progress > cap) S.progress = cap;
       if (S.t - S.gateLineAt > 8) {
         S.gateLineAt = S.t;
         showStory("gate" + Math.floor(S.gateTime / 9),
-                  "Too heavy for the clouds. Put one more down.");
+                  S.gateTime < 6 ? "Too heavy for the clouds. Put one more down."
+                                 : "They are pulling you through.");
       }
-      if (!S.golden.length && S.gateTime > 3 && S.released > 0) {
-        if (S.pairsSpawned < 4) spawnGolden(); else spawnHelpBalloon();
+      if (!S.golden.length && S.gateTime > 2.5) {
+        if (S.pairsSpawned < 4 && S.released > 0) spawnGolden(); else spawnHelpBalloon();
       }
     }
     if (S.progress >= 0.45) showStory("seen", "They can see you.");
+    if (S.progress >= 0.68) showStory("closer", "The lights are getting closer.");
+    if (S.progress >= 0.9) showStory("almost", "Almost there.");
     if (S.progress >= 0.78 && !S.storyShown.has("nearly")) {
       S.storyShown.add("nearly");
       burst(W * 0.2, H * 0.22, "#ffd98a", 30, 110);
@@ -1181,7 +1199,7 @@ function update(dt) {
   st.peakGlitter = Math.max(st.peakGlitter, S.glitter.length);
   st.peakSmoke = Math.max(st.peakSmoke, S.smoke.length);
   st.peakTotal = Math.max(st.peakTotal, S.sparks.length + S.glitter.length + S.smoke.length + S.rockets.length);
-  for (const f of S.floaters) { f.y -= 30 * dt; f.life -= dt * 0.55; }
+  for (const f of S.floaters) { f.y -= 30 * dt; f.life -= dt * 0.38; }
   S.floaters = S.floaters.filter(f => f.life > 0);
 }
 
@@ -1227,7 +1245,7 @@ function drawSky() {
       ctx.save();
       ctx.translate(c.x * W, c.y * H);
       if (ci % 2) ctx.scale(-1, 1);
-      ctx.drawImage(cloudImg, -cw / 2, -ch / 2, cw, ch);
+      ctx.drawImage(featheredCloud || cloudImg, -cw / 2, -ch / 2, cw, ch);
       ctx.restore();
     } else {
       ctx.drawImage(cloudSprite, c.x * W - cw / 2, c.y * H - ch / 2, cw, ch * 1.5);
@@ -1250,6 +1268,15 @@ function drawSkyline(layer, baseY, color, winAlpha, fadeRgb, winScaleMul, hScale
     const x = b.x * W, w = b.w * W, h = b.h * H * (hScale || 1);
     ctx.fillStyle = shade(color, (b.tone - 0.5) * 0.32);
     ctx.fillRect(x, baseY - h, w + 1, H - (baseY - h) + 4);
+    const sideShade = ctx.createLinearGradient(x, 0, x + w, 0);
+    sideShade.addColorStop(0, "rgba(190,205,245,.10)");
+    sideShade.addColorStop(0.55, "rgba(190,205,245,0)");
+    sideShade.addColorStop(1, "rgba(4,6,24,.34)");
+    ctx.fillStyle = sideShade;
+    ctx.fillRect(x, baseY - h, w + 1, H - (baseY - h) + 4);
+    ctx.fillStyle = "rgba(160,180,230,.055)"; // floor slabs catch moonlight
+    for (let fr = 1; fr < b.rowsN; fr++)
+      ctx.fillRect(x + 1, baseY - h + fr * h / b.rowsN, w - 1, 1);
     if (b.setback) { // stepped roofline breaks the striped-curtain grid
       const sw = w * (1 - b.setback), sh = 10 * SCALE + b.setback * 22 * SCALE;
       ctx.fillRect(x + (w - sw) * b.tone, baseY - h - sh, sw, sh + 1);
@@ -1331,8 +1358,8 @@ function drawCity() {
 function drawBalloon(x, y, r, color, label, seedIdx) {
   // translucent edge: light bleeding through the latex
   ctx.globalCompositeOperation = "lighter";
-  ctx.globalAlpha = 0.12;
-  ctx.drawImage(glowSprite(hexHue(color)), x - r * 1.25, y - r * 1.25, r * 2.5, r * 2.5);
+  ctx.globalAlpha = 0.05;
+  ctx.drawImage(glowSprite(hexHue(color)), x - r * 1.15, y - r * 1.15, r * 2.3, r * 2.3);
   ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = 1;
   const grad = ctx.createRadialGradient(x - r * 0.38, y - r * 0.44, r * 0.1, x, y, r * 1.3);
@@ -1357,14 +1384,27 @@ function drawBalloon(x, y, r, color, label, seedIdx) {
   bottomShade.addColorStop(1, "rgba(24,18,64,.42)");
   ctx.fillStyle = bottomShade;
   ctx.fillRect(x - r, y, r * 2, r * 1.1);
+  // painted latex: soft vertical sheen bands + dark terminator right
+  for (let band = -2; band <= 2; band++) {
+    ctx.strokeStyle = band % 2 ? "rgba(60,34,4,.045)" : "rgba(255,240,200,.035)";
+    ctx.lineWidth = r * 0.06;
+    ctx.beginPath();
+    ctx.ellipse(x + band * r * 0.3, y, r * 0.5, r * 1.02, 0, -1.2, 1.2);
+    ctx.stroke();
+  }
+  const terminator = ctx.createLinearGradient(x + r * 0.25, 0, x + r * 0.9, 0);
+  terminator.addColorStop(0, "rgba(46,26,2,0)");
+  terminator.addColorStop(1, "rgba(46,26,2,.42)");
+  ctx.fillStyle = terminator;
+  ctx.fillRect(x, y - r, r, r * 2);
   ctx.restore();
   // specular varies per balloon (+-30% size/angle/alpha), tinted by burst light
   const specVar = 0.42 + ((seedIdx || 0) * 53 % 11) / 10 * 1.05;
   const specHue = bl ? bl.hue : hexHue(color);
-  ctx.fillStyle = `hsla(${specHue},${bl ? 85 : 72}%,76%,${Math.min(0.78, (bl ? 0.48 + 0.24 * bl.strength : 0.58) * specVar)})`;
+  ctx.fillStyle = `hsla(${specHue},${bl ? 85 : 72}%,80%,${Math.min(0.9, (bl ? 0.55 + 0.24 * bl.strength : 0.72) * specVar)})`;
   ctx.beginPath();
-  ctx.ellipse(x - r * (0.3 + ((seedIdx || 0) % 3) * 0.05), y - r * 0.46,
-    r * 0.2 * specVar, r * 0.34 * specVar,
+  ctx.ellipse(x - r * (0.32 + ((seedIdx || 0) % 3) * 0.04), y - r * 0.48,
+    r * 0.12 * specVar, r * 0.23 * specVar,
     -0.5 + ((seedIdx || 0) % 5 - 2) * 0.14, 0, 6.29);
   ctx.fill();
   ctx.fillStyle = `hsla(${specHue},80%,78%,.7)`;
@@ -1406,8 +1446,22 @@ houseImg.src = "house.webp";
    from black, night-graded). Procedural fallbacks below if either
    fails to load, so the game never depends on them. */
 const cloudImg = new Image();
-let cloudImgReady = false;
-cloudImg.onload = () => { cloudImgReady = true; };
+let cloudImgReady = false, featheredCloud = null;
+cloudImg.onload = () => {
+  cloudImgReady = true;
+  // feather the painted cloud's alpha edge so it never reads as a sticker
+  const c = document.createElement("canvas"); c.width = 512; c.height = 209;
+  const g = c.getContext("2d");
+  g.drawImage(cloudImg, 0, 0, 512, 209);
+  g.globalCompositeOperation = "destination-in";
+  g.save(); g.translate(256, 104); g.scale(1, 209 / 512);
+  const mask = g.createRadialGradient(0, 0, 120, 0, 0, 256);
+  mask.addColorStop(0, "rgba(0,0,0,1)"); mask.addColorStop(0.72, "rgba(0,0,0,.96)");
+  mask.addColorStop(0.92, "rgba(0,0,0,.55)"); mask.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = mask; g.beginPath(); g.arc(0, 0, 256, 0, 6.29); g.fill();
+  g.restore();
+  featheredCloud = c;
+};
 cloudImg.onerror = () => { cloudImgReady = false; };
 cloudImg.src = "cloud.webp";
 const sandbagImg = new Image();
@@ -1706,10 +1760,11 @@ function drawDestination() {
   const prog = S.phase === "title" ? 0
     : (S.phase === "countdown" || S.phase === "ended") ? 1 : S.progress;
   const grow = Math.pow(prog, 1.6);
-  const w = Math.min(lerp(138, 336, grow) * SCALE, W * 0.92);
+  const wEnd = S.phase === "ended" ? 302 : 336;
+  const w = Math.min(lerp(214, wEnd, grow) * SCALE, W * 0.94);
   const h = w * 0.538;
-  const x = lerp(W * 0.74, W * 0.54, clamp(prog * 1.5, 0, 1));
-  const y = lerp(H * 0.268, H * 0.175, grow) + Math.sin(S.t * 0.8) * 2.5;
+  const x = lerp(W * 0.62, W * (S.phase === "ended" ? 0.57 : 0.54), clamp(prog * 1.5, 0, 1));
+  const y = lerp(H * 0.318, H * (S.phase === "ended" ? 0.155 : 0.175), grow) + Math.sin(S.t * 0.8) * 2.5;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   ctx.globalAlpha = 0.16 + 0.05 * Math.sin(S.t * 2.2);
@@ -1761,49 +1816,63 @@ function drawDestination() {
       }
     }
   }
+  // the empty chair catches warm light from frame one; landing ring on the deck
+  const chairX = x + w * 0.13, chairY = y + h * 0.10, deckY = y + h * 0.34;
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = (S.phase === "countdown" || S.phase === "ended" ? 0.42 : 0.3)
+    + 0.1 * Math.sin(S.t * 3.2);
+  const chairGlowR = w * 0.14;
+  ctx.drawImage(glowSprite(42), chairX - chairGlowR, chairY - chairGlowR, chairGlowR * 2, chairGlowR * 2);
+  ctx.globalCompositeOperation = "source-over";
+  if (S.phase !== "playing" || prog > 0.8) { // landing spot: dashed gold ring beside the chair
+    ctx.globalAlpha = 0.55 + 0.3 * Math.sin(S.t * 3.2);
+    ctx.strokeStyle = "#ffcd6e"; ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.ellipse(chairX, deckY + h * 0.03, w * 0.085, w * 0.028, 0, 0, 6.29);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
   // lantern wave once they can see you; chair-pat glow at the climax
   ctx.globalCompositeOperation = "lighter";
-  if (prog >= 0.45 && S.phase === "playing") {
+  if ((prog >= 0.45 && S.phase === "playing") || S.phase === "countdown" || S.phase === "ended") {
     const lx = x + w * 0.19 + Math.sin(S.t * 2.6) * w * 0.02, ly = y + h * 0.3;
     ctx.globalAlpha = 0.35 + 0.3 * Math.max(0, Math.sin(S.t * 2.6));
     const lr = w * 0.09;
     ctx.drawImage(glowSprite(44), lx - lr, ly - lr, lr * 2, lr * 2);
   }
   if (S.phase === "countdown" || S.phase === "ended") {
-    const cx = x + w * 0.13, cy = y + h * 0.12;
-    ctx.globalAlpha = 0.3 + 0.22 * Math.sin(S.t * 3.4);
-    const cr = w * 0.11;
-    ctx.drawImage(glowSprite(44), cx - cr, cy - cr, cr * 2, cr * 2);
+    const cx = chairX, cy = chairY;
     // they turn and wave you in: warm acknowledgement over the figures
-    ctx.globalAlpha = 0.26 + 0.2 * Math.max(0, Math.sin(S.t * 2.8));
-    const wr = w * 0.16;
-    ctx.drawImage(glowSprite(44), x - w * 0.12 - wr, y - h * 0.12 - wr, wr * 2, wr * 2);
+    ctx.globalAlpha = 0.4 + 0.24 * Math.max(0, Math.sin(S.t * 2.8));
+    const wr = w * 0.2;
+    ctx.drawImage(glowSprite(42), x - w * 0.16 - wr, y - h * 0.08 - wr, wr * 2, wr * 2);
     // string lights connect house to rooftop, lighting in sequence
     const hy2 = houseY();
     const lit = S.phase === "ended" ? 1 : clamp((10 - S.countdown) / 7, 0, 1);
     ctx.globalCompositeOperation = "source-over";
-    ctx.strokeStyle = "rgba(24,18,36,.55)"; ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.moveTo(S.x + 60 * SCALE, hy2 - 120 * SCALE);
-    ctx.quadraticCurveTo((S.x + x) / 2, Math.min(hy2 - 170 * SCALE, y + h * 0.2), x - w * 0.3, y - h * 0.28);
+    ctx.strokeStyle = "rgba(24,18,36,.7)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(S.x + 52 * SCALE, hy2 - 138 * SCALE);
+    ctx.quadraticCurveTo((S.x + x) / 2, Math.min(hy2 - 190 * SCALE, y + h * 0.1), x - w * 0.38, y - h * 0.05);
     ctx.stroke();
     for (let i = 0; i < 12; i++) {
       const t = i / 11;
       if (t > lit) break;
-      const bx = lerp(S.x + 60 * SCALE, x - w * 0.3, t);
-      const by = lerp(hy2 - 120 * SCALE, y - h * 0.28, t) + Math.sin(t * Math.PI) * -18 * SCALE + 3;
+      const bx = lerp(S.x + 52 * SCALE, x - w * 0.38, t);
+      const by = lerp(hy2 - 138 * SCALE, y - h * 0.05, t) + Math.sin(t * Math.PI) * -22 * SCALE + 3;
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.55;
-      ctx.drawImage(glowSprite(44), bx - 7, by - 7, 14, 14);
+      ctx.globalAlpha = 0.8;
+      ctx.drawImage(glowSprite(42), bx - 10, by - 10, 20, 20);
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
-      ctx.fillStyle = "#ffcd6e";
-      ctx.beginPath(); ctx.arc(bx, by, 2, 0, 6.29); ctx.fill();
+      ctx.fillStyle = "#ffd98a";
+      ctx.beginPath(); ctx.arc(bx, by, 2.9, 0, 6.29); ctx.fill();
     }
     // still carrying: the remaining bag lands beside the chair, room made
     if (S.phase === "ended" && S.weights.some(wt => !wt.gone) && sandbagImgReady) {
-      const bw = w * 0.13;
+      const bw = w * 0.105; // still carrying: set down on the deck beside the chair
       ctx.globalAlpha = 0.97;
-      ctx.drawImage(sandbagVariant(0), cx + w * 0.07, cy + h * 0.16, bw, bw * 1.354);
+      ctx.drawImage(sandbagVariant(0), chairX + w * 0.075, deckY - bw * 1.354 + 5, bw, bw * 1.354);
     }
   }
   ctx.globalCompositeOperation = "source-over";
@@ -1817,7 +1886,14 @@ function drawNeighbours() {
     const bob = Math.sin(S.t * 1.1 + nb.ph) * 4;
     ctx.save();
     ctx.globalAlpha = 0.88;
-    if (houseImgReady) ctx.drawImage(heroVariant(null, 0), nb.x - w / 2, nb.y + bob - h, w, h);
+    ctx.translate(nb.x, 0); if (nb.scale < 0.38) ctx.scale(-1, 1); ctx.translate(-nb.x, 0);
+    if (houseImgReady) {
+      ctx.drawImage(heroVariant(null, 0), nb.x - w / 2, nb.y + bob - h, w, h);
+      ctx.globalAlpha = 0.34; // each neighbour cottage its own light
+      ctx.drawImage(heroVariant(nb.scale < 0.38 ? 204 : 20, nb.scale < 0.38 ? 1 : -1),
+                    nb.x - w / 2, nb.y + bob - h, w, h);
+      ctx.globalAlpha = 0.88;
+    }
     else ctx.drawImage(houseSprite, nb.x - w / 2, nb.y + bob - h * 0.8, w, h * 0.8);
     if (sandbagImgReady) {
       const bw = 26 * nb.scale * SCALE * 2.2;
@@ -1837,7 +1913,7 @@ function drawCloudBand() {
   for (const [dx, dy, dw, da] of [[-0.32, -46, 0.95, 0.34], [0.34, -18, 1.05, 0.3], [0, 58, 1.2, 0.2]]) {
     const cw = W * dw, ch = cw * 0.408;
     ctx.globalAlpha = da * env;
-    ctx.drawImage(cloudImg, W / 2 + dx * W - cw / 2 + Math.sin(S.t * 0.3 + dx * 9) * 8,
+    ctx.drawImage(featheredCloud || cloudImg, W / 2 + dx * W - cw / 2 + Math.sin(S.t * 0.3 + dx * 9) * 8,
                   hy + dy * SCALE - ch / 2, cw, ch);
   }
   ctx.restore();
@@ -1863,6 +1939,8 @@ function drawHouse() {
   ctx.save();
   ctx.translate(S.x, hy);
   ctx.rotate(S.tilt);
+  const heroScale = S.phase === "ended" ? 0.68 : S.phase === "title" ? 0.84 : 1;
+  ctx.scale(heroScale, heroScale);
   const flicker = 0.92 + 0.08 * Math.sin(S.t * 7.3) * Math.sin(S.t * 3.1);
   // warm light spilling out of the little house
   ctx.globalCompositeOperation = "lighter";
@@ -1925,7 +2003,7 @@ function drawHouse() {
       ctx.strokeStyle = "rgba(255,224,170,.4)"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(bx, by + 15 * s);
       ctx.quadraticCurveTo(bx * 0.7, -70 * s, side * 40 * s, -44 * s); ctx.stroke();
-      drawBalloon(bx, by, 11.5 * s, "#dd9416", null, i + 2);
+      drawBalloon(bx, by, 11.5 * s, "#c47f12", null, i + 2);
     });
     // kept balloons add string lights to the cottage
     if (S.kept.length) {
@@ -2009,24 +2087,30 @@ function weightPos(w) {
    eight weights vary in value while staying one material. */
 const sandbagVariants = new Map();
 function sandbagVariant(seedW) {
-  const key = seedW % 4;
+  const key = seedW % 8;
   if (sandbagVariants.has(key)) return sandbagVariants.get(key);
   const c = document.createElement("canvas");
   c.width = 240; c.height = 325;
   const g = c.getContext("2d");
   g.drawImage(sandbagImg, 0, 0, 240, 325);
   g.globalCompositeOperation = "source-atop";
-  g.fillStyle = ["rgba(0,0,0,0)", "rgba(42,64,150,.20)", "rgba(156,92,32,.17)", "rgba(8,12,38,.26)"][key];
+  g.fillStyle = ["rgba(0,0,0,0)", "rgba(42,64,150,.20)", "rgba(156,92,32,.17)", "rgba(8,12,38,.26)",
+                 "rgba(70,90,60,.16)", "rgba(120,60,40,.15)", "rgba(30,40,90,.22)", "rgba(170,130,60,.14)"][key];
   g.fillRect(0, 0, 240, 325);
+  // per-variant wear patch so silhouettes read differently at 390px
+  const patch = g.createRadialGradient(60 + key * 18, 150 + (key % 3) * 45, 6, 60 + key * 18, 150 + (key % 3) * 45, 95);
+  patch.addColorStop(0, key % 2 ? "rgba(10,14,40,.30)" : "rgba(255,230,180,.16)");
+  patch.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = patch; g.fillRect(0, 0, 240, 325);
   sandbagVariants.set(key, c);
   return c;
 }
 function drawWeightShape(x, y, label, alpha, rot, labelDrop) {
   const s = SCALE;
   ctx.save();
-  ctx.translate(x, y); ctx.rotate(rot || 0); ctx.globalAlpha = alpha;
+  ctx.translate(x, y); ctx.rotate((rot || 0) + ((label.charCodeAt(0) % 5) - 2) * 0.014); ctx.globalAlpha = alpha;
   const seedW = (label.charCodeAt(0) * 7 + label.length * 13) % 11;
-  const bagW = (41 + (seedW % 5) * 1.7) * s, bagH = bagW * 1.354;
+  const bagW = (37 + (seedW % 5) * 2.7) * s, bagH = bagW * (1.26 + (seedW % 3) * 0.08);
   if (sandbagImgReady) {
     ctx.save();
     if (seedW % 2) ctx.scale(-1, 1); // flip: seams/knot vary per weight
@@ -2055,10 +2139,10 @@ function drawWeightShape(x, y, label, alpha, rot, labelDrop) {
   ctx.font = `800 ${Math.max(11.5, 11.5 * SCALE)}px ui-rounded, system-ui, sans-serif`;
   const tw = ctx.measureText(label).width + 12;
   ctx.fillStyle = "rgba(20,26,56,.88)";
-  roundRect(-tw / 2, (24 + (labelDrop || 0)) * s, tw, 23, 11); ctx.fill();
+  roundRect(-tw / 2, (21 + (labelDrop || 0)) * s, tw, 23, 11); ctx.fill();
   ctx.strokeStyle = "rgba(170,185,235,.5)"; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = "#dfe6ff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(label, 0, (24 + (labelDrop || 0)) * s + 12);
+  ctx.fillText(label, 0, (21 + (labelDrop || 0)) * s + 12);
   ctx.restore();
 }
 function drawWeights() {
@@ -2068,12 +2152,16 @@ function drawWeights() {
     if (w.gone) continue;
     weightPos(w);
     const taut = S.tryLiftT > 0 ? 1 : 0;
-    ctx.strokeStyle = `rgba(232,214,178,${0.38 + taut * 0.4})`; ctx.lineWidth = 1.3 + taut * 0.9;
-    ctx.beginPath(); ctx.moveTo(S.x + w.ox * 0.30 * s, hy + 48 * s);
-    ctx.quadraticCurveTo((S.x + w.x) / 2, (hy + w.y) / 2, w.x, w.y - 31 * s); ctx.stroke();
+    const sag = (1 - taut) * 13 * s + Math.sin(S.t * 1.2 + w.sway) * 3;
+    for (const [off, alpha] of [[0, 0.52 + taut * 0.34], [1.6, 0.22 + taut * 0.14]]) {
+      ctx.strokeStyle = `rgba(198,166,122,${alpha})`; ctx.lineWidth = 0.95 + taut * 0.7;
+      ctx.beginPath(); ctx.moveTo(S.x + w.ox * 0.30 * s + off, hy + 48 * s);
+      ctx.quadraticCurveTo((S.x + w.x) / 2 + off, (hy + w.y) / 2 + sag, w.x + off * 0.4, w.y - 31 * s);
+      ctx.stroke();
+    }
     if (w.labelDrop) {
       ctx.strokeStyle = "rgba(170,185,235,.45)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(w.x, w.y + 17 * s); ctx.lineTo(w.x, w.y + (24 + w.labelDrop) * s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(w.x, w.y + 17 * s); ctx.lineTo(w.x, w.y + (21 + w.labelDrop) * s); ctx.stroke();
     }
   }
   const first = S.weights.find(w => !w.gone);
@@ -2101,8 +2189,8 @@ function drawWeights() {
 function drawGolden() {
   for (const g of S.golden) {
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.5 + 0.14 * Math.sin(S.t * 2.6 + g.ph);
-    ctx.drawImage(glowSprite(44), g.x - 66 * SCALE, g.y - 66 * SCALE, 132 * SCALE, 132 * SCALE);
+    ctx.globalAlpha = 0.3 + 0.1 * Math.sin(S.t * 2.6 + g.ph);
+    ctx.drawImage(glowSprite(40), g.x - 47 * SCALE, g.y - 47 * SCALE, 94 * SCALE, 94 * SCALE);
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
     if (g.first && S.phase === "playing") {
@@ -2127,7 +2215,7 @@ function drawGolden() {
     ctx.quadraticCurveTo(g.x + Math.sin(S.t * 2 + g.ph) * 7, g.y + 56 * SCALE,
                          g.x + Math.sin(S.t * 1.4 + g.ph) * 10, g.y + 76 * SCALE);
     ctx.stroke();
-    drawBalloon(g.x, g.y, 27 * SCALE, "#dd9416", g.label, 3);
+    drawBalloon(g.x, g.y, 29 * SCALE, "#c47f12", g.label, 3);
     ctx.globalCompositeOperation = "lighter";
     for (let gi = 0; gi < 2; gi++) {
       const tw = Math.max(0, Math.sin(S.t * 2.8 + g.ph + gi * 2.4));
@@ -2152,9 +2240,9 @@ function drawObstacles(kind) {
       ctx.save();
       ctx.translate(o.x, o.y);
       if (o.ph > 3.14) ctx.scale(-1, 1);
-      ctx.globalAlpha = 0.96;
+      ctx.globalAlpha = 0.92;
       if (cloudImgReady) {
-        ctx.drawImage(cloudImg, -cw / 2, -ch / 2, cw, ch);
+        ctx.drawImage(featheredCloud || cloudImg, -cw / 2, -ch / 2, cw, ch);
       } else {
         for (const [dx, dy, dw, da] of [[0, 0, 1, 0.85], [-0.24, 0.1, 0.72, 0.7], [0.25, 0.12, 0.78, 0.7]]) {
           ctx.globalAlpha = da;
@@ -2169,15 +2257,18 @@ function drawObstacles(kind) {
         ctx.globalCompositeOperation = "lighter";
         ctx.globalAlpha = 0.68 * o.flash;
         ctx.drawImage(glowSprite(222), -cw * 0.34, -ch * 0.42, cw * 0.68, ch * 0.95);
-        if (o.bolt) { // branching discharge inside the cloud body
-          ctx.lineCap = "round"; ctx.lineJoin = "round";
-          for (const [lw, la] of [[4.2, 0.1], [1.1, 0.27]]) {
-            ctx.strokeStyle = `rgba(214,228,255,${la * o.flash})`;
-            ctx.lineWidth = lw * s;
-            ctx.beginPath();
-            o.bolt.forEach(([bx, by], bi) => bi ? ctx.lineTo(bx * s, (by - 14) * s) : ctx.moveTo(bx * s, (by - 14) * s));
-            ctx.stroke();
-          }
+        if (o.bolt) { // branching flash: soft internal glow nodes, no channel line
+          o.bolt.forEach(([bx, by], bi) => {
+            const br = (26 - bi * 2.4) * s;
+            ctx.globalAlpha = (0.22 - bi * 0.022) * o.flash;
+            ctx.drawImage(glowSprite(222), bx * s - br, (by - 14) * s - br * 0.7, br * 2, br * 1.4);
+            if (bi % 2 === 0) { // side branch glow
+              const sr = br * 0.55;
+              ctx.globalAlpha = 0.16 * o.flash;
+              ctx.drawImage(glowSprite(222), (bx + (bi % 4 ? 22 : -22)) * s - sr,
+                            (by - 6) * s - sr * 0.7, sr * 2, sr * 1.4);
+            }
+          });
         }
         ctx.globalCompositeOperation = "source-over";
       }
@@ -2190,6 +2281,14 @@ function drawObstacles(kind) {
       wallGrad.addColorStop(0, "#1e2749"); wallGrad.addColorStop(1, "#10162f");
       ctx.fillStyle = wallGrad;
       ctx.fillRect(o.x - bw / 2, top + 26 * s, bw, H - top);
+      const towerShade = ctx.createLinearGradient(o.x - bw / 2, 0, o.x + bw / 2, 0);
+      towerShade.addColorStop(0, "rgba(190,205,245,.12)");
+      towerShade.addColorStop(0.6, "rgba(190,205,245,0)");
+      towerShade.addColorStop(1, "rgba(2,4,18,.42)");
+      ctx.fillStyle = towerShade;
+      ctx.fillRect(o.x - bw / 2, top + 26 * s, bw, H - top);
+      ctx.fillStyle = "rgba(196,212,244,.28)"; // snow parapet line
+      ctx.fillRect(o.x - bw / 2, top + 26 * s, bw, 2.2 * s);
       for (let r2 = 0; r2 < 11; r2++) for (let c2 = 0; c2 < 5; c2++)
         if ((r2 * 5 + c2 + Math.floor(o.ph * 10)) % 3 !== 0) {
           const warmWin = (r2 + c2) % 4 !== 0;
@@ -2229,7 +2328,7 @@ function drawObstacles(kind) {
         ctx.beginPath(); ctx.moveTo(o.x + bw * 0.22, top + (-28 + by * 8) * s);
         ctx.lineTo(o.x + bw * 0.22 + 20 * s, top + (-28 + by * 8) * s); ctx.stroke();
       }
-      ctx.fillStyle = "rgba(150,166,205,.85)";
+      ctx.fillStyle = "rgba(120,134,172,.6)";
       roundRect(o.x + bw * 0.22 - 3 * s, top - 39 * s, 26 * s, 8 * s, 3 * s); ctx.fill();
       for (let i = 0; i < 3; i++) { // soft chimney smoke
         const pp = ((S.t * 0.3 + i / 3 + o.ph) % 1 + 1) % 1;
@@ -2267,7 +2366,7 @@ function drawGlitter() {
     const tw = 0.5 + 0.5 * Math.sin(S.t * d.twSpeed + d.ph);
     const par = (S.x - W / 2) * (d.depth - 1) * 0.045; // parallax vs the house
     const x = d.x * W + par, y = d.y * H;
-    let alpha = ([0.09, 0.22, 0.36][d.depth] + [0.13, 0.26, 0.34][d.depth] * tw) * d.alphaMul;
+    let alpha = ([0.13, 0.30, 0.46][d.depth] + [0.16, 0.30, 0.38][d.depth] * tw) * d.alphaMul;
     // keep text zones clear: dim behind the story line, kept pills and title
     if (storyUp && y > 66 && y < 220 && Math.abs(x - W / 2) < 175) alpha *= 0.3;
     else if (y < 118 && Math.abs(x - W / 2) < 150) alpha *= 0.45;
@@ -2302,7 +2401,7 @@ function drawGlitter() {
     if (onHouse) alpha *= 0.18;
     if (S.phase === "ended" && g.y > H * 0.44) alpha *= 0.15;
     if (g.glint && !onHouse) {
-      const gs = Math.min(9, g.size * (0.6 + 0.8 * tw) * (0.5 + 0.5 * f) * 1.35);
+      const gs = Math.min(7.5, g.size * (0.6 + 0.8 * tw) * (0.5 + 0.5 * f) * 1.2);
       ctx.globalAlpha = Math.min(0.65, alpha * 0.85);
       ctx.save();
       ctx.translate(g.x, g.y); ctx.rotate(g.rot);
@@ -2355,29 +2454,29 @@ function drawFireworks() {
     // thin core, deep gold throughout with a slight flicker: no
     // segment breaks, no white sabre
     const rv = Math.hypot(r.vx, r.vy) || 1;
-    const ux = -r.vx / rv, uy = -r.vy / rv, trailLen = 80 * SCALE;
+    const ux = -r.vx / rv, uy = -r.vy / rv, trailLen = 132 * SCALE;
     const flick = 0.82 + 0.18 * Math.sin(S.t * 47 + r.wobble * 3);
     const pts = [];
     for (let i = 0; i <= 8; i++) {
-      const t = i / 8, wob = Math.sin(S.t * 21 + r.wobble - t * 2.6) * 5.2 * SCALE * t;
+      const t = i / 8, wob = Math.sin(S.t * 21 + r.wobble - t * 2.6) * 9 * SCALE * t;
       pts.push([r.x + ux * trailLen * t - uy * wob, r.y + uy * trailLen * t + ux * wob, t]);
     }
     const tail = pts[8];
     const grad = ctx.createLinearGradient(r.x, r.y, tail[0], tail[1]);
-    grad.addColorStop(0, "hsla(40,98%,52%,.95)");
-    grad.addColorStop(0.5, "hsla(38,97%,45%,.5)");
-    grad.addColorStop(1, "hsla(36,95%,40%,0)");
+    grad.addColorStop(0, "hsla(37,98%,48%,.95)");
+    grad.addColorStop(0.5, "hsla(35,97%,42%,.38)");
+    grad.addColorStop(1, "hsla(33,95%,36%,0)");
     ctx.fillStyle = grad;
     ctx.globalAlpha = 0.8 * flick * r.alphaScale;
     ctx.beginPath();
     pts.forEach(([px, py, t], i) => {
-      const wdt = 5.2 * SCALE * flick * Math.pow(1 - t, 0.65);
+      const wdt = 9.2 * SCALE * flick * Math.pow(1 - t, 0.65);
       const nx = -uy * wdt, ny = ux * wdt;
       if (i === 0) ctx.moveTo(px + nx, py + ny); else ctx.lineTo(px + nx, py + ny);
     });
     for (let i = 8; i >= 0; i--) {
       const [px, py, t] = pts[i];
-      const wdt = 5.2 * SCALE * flick * Math.pow(1 - t, 0.65);
+      const wdt = 9.2 * SCALE * flick * Math.pow(1 - t, 0.65);
       ctx.lineTo(px + uy * wdt, py - ux * wdt);
     }
     ctx.closePath(); ctx.fill();
@@ -2391,8 +2490,8 @@ function drawFireworks() {
     ctx.globalAlpha = 0.5 * flick * r.alphaScale;
     ctx.drawImage(glowSprite(40), r.x - hr, r.y - hr, hr * 2, hr * 2);
     ctx.globalAlpha = 0.97 * r.alphaScale;
-    ctx.fillStyle = "#f59a2e"; // deep gold head, capped below white
-    ctx.beginPath(); ctx.arc(r.x, r.y, 2.7 * SCALE, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "#e8890c"; // deep gold head, capped below white
+    ctx.beginPath(); ctx.arc(r.x, r.y, 3.4 * SCALE, 0, 6.29); ctx.fill();
   }
   for (const p of S.sparks) {
     const st = sparkStyle(p);
@@ -2406,7 +2505,7 @@ function drawFireworks() {
       ctx.drawImage(glowSprite(p.hue), p.x - r, p.y - r, r * 2, r * 2);
     }
     ctx.globalAlpha = Math.min(0.95, st.alpha * 1.05);
-    ctx.fillStyle = `hsla(${p.hue},${st.sat}%,${Math.min(69, st.light + 9)}%,1)`;
+    ctx.fillStyle = `hsla(${p.hue},${st.sat}%,${Math.min(63, st.light + 7)}%,1)`;
     ctx.beginPath(); ctx.arc(p.x, p.y, headR, 0, 6.29); ctx.fill();
   }
   for (const fl of S.flashes) {
@@ -2414,7 +2513,7 @@ function drawFireworks() {
     ctx.globalAlpha = fl.alpha * fl.life * fl.life;
     ctx.drawImage(glowSprite(fl.hue), fl.x - r, fl.y - r, r * 2, r * 2);
     const core = r * 0.42; // soft shell-coloured core, exposure capped
-    ctx.globalAlpha = 0.3 * fl.life * fl.life;
+    ctx.globalAlpha = 0.52 * fl.life * fl.life;
     ctx.drawImage(glowSprite(fl.hue), fl.x - core, fl.y - core, core * 2, core * 2);
   }
   ctx.globalAlpha = 1;
@@ -2480,20 +2579,25 @@ function drawFloaters() {
 function drawCountdown() {
   if (S.phase !== "countdown" || S.countdown < 1) return;
   const frac = S.countdownTimer / COUNTDOWN_STEP_MS;
-  const scale = 1.35 - frac * 0.35;
+  const scale = 1.22 - frac * 0.22;
   ctx.save();
-  ctx.translate(W / 2, H * 0.185); ctx.scale(scale, scale);
-  ctx.globalAlpha = frac < 0.75 ? 1 : 1 - (frac - 0.75) * 4;
-  ctx.font = `900 ${Math.min(128, W * 0.33)}px ui-rounded, system-ui, sans-serif`;
+  ctx.translate(W / 2, H * 0.325); ctx.scale(scale, scale); // sky gap: people + chair stay visible
+  ctx.globalAlpha = frac < 0.8 ? 1 : 1 - (frac - 0.8) * 5;
+  ctx.font = `900 ${Math.min(66, W * 0.17)}px ui-rounded, system-ui, sans-serif`;
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.shadowColor = "rgba(255,185,63,.85)"; ctx.shadowBlur = 42;
+  ctx.shadowColor = "rgba(255,185,63,.9)"; ctx.shadowBlur = 30;
   ctx.fillStyle = "#fff3c4";
   ctx.fillText(String(S.countdown), 0, 0);
-  ctx.shadowBlur = 0;
-  ctx.font = "800 13px ui-rounded, system-ui, sans-serif";
-  ctx.fillStyle = "#ffd98a";
-  ctx.fillText("T O   2 0 2 7", 0, -Math.min(84, W * 0.22));
   ctx.restore();
+  if (S.countdown < 8) {
+    ctx.save();
+    ctx.font = "800 13px ui-rounded, system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(4,6,22,.7)"; ctx.shadowBlur = 10;
+    ctx.fillStyle = "#ffd98a";
+    ctx.fillText("T O   2 0 2 7", W / 2, H * 0.052);
+    ctx.restore();
+  }
   if (!S.joined && S.countdown >= 6) {
     ctx.save();
     ctx.font = `800 ${Math.max(13, 14 * SCALE)}px ui-rounded, system-ui, sans-serif`;
@@ -2501,10 +2605,10 @@ function drawCountdown() {
     const label = "Tap to join in · steer to your spot";
     const tw = ctx.measureText(label).width + 30;
     ctx.fillStyle = "rgba(16,22,50,.82)";
-    roundRect(W / 2 - tw / 2, H * 0.405, tw, 32, 16); ctx.fill();
+    roundRect(W / 2 - tw / 2, H * 0.9, tw, 32, 16); ctx.fill();
     ctx.strokeStyle = "rgba(255,217,138,.55)"; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = "#ffe9bd";
-    ctx.fillText(label, W / 2, H * 0.405 + 17);
+    ctx.fillText(label, W / 2, H * 0.9 + 17);
     ctx.restore();
   }
   if (S.countdown >= 8) { // the chair pat, before the greeting
@@ -2513,7 +2617,7 @@ function drawCountdown() {
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.shadowColor = "rgba(4,6,22,.7)"; ctx.shadowBlur = 12;
     ctx.fillStyle = "#fff3d6";
-    ctx.fillText("Your spot’s still there.", W / 2, H * 0.345);
+    ctx.fillText("Your spot’s still there.", W * 0.57, H * 0.052);
     ctx.restore();
   }
 }
@@ -2617,9 +2721,9 @@ document.getElementById("shareBtn").addEventListener("click", async () => {
     if (err && err.name === "AbortError") { note.textContent = ""; return; }
     try {
       await navigator.clipboard.writeText(text + " " + url);
-      note.textContent = "Copied. Paste it to someone.";
+      note.textContent = "Copied. Paste it to someone who saved you a spot.";
     } catch (e2) {
-      note.textContent = "Copy this: " + url;
+      note.textContent = "Copy the link from your address bar to send it.";
     }
   }
 });
@@ -2670,20 +2774,22 @@ if (SHOT) setTimeout(() => {
     const g = S.golden[S.golden.length - 1];
     g.label = "family"; g.first = false; g.x = W * 0.82; g.y = houseY() - 148; g.vx = 0;
     spawnObstacle(); S.obstacles[0].kind = "rooftop"; S.obstacles[0].bw = 110; S.obstacles[0].x = W * 0.20; S.obstacles[0].y = H * 0.63; S.obstacles[0].vy = 0; S.obstacles[0].vx = 0;
-    explodeShell(W * 0.15, H * 0.17, "willow", 46, 0.52, 0.8);   // distant town firework
+    explodeShell(W * 0.15, H * 0.17, "willow", 38, 0.52, 0.8);   // distant town firework
     burst(S.x, houseY() + 20, "#ffd98a", 40, 130);                 // glitter around the house
     for (let i = 0; i < 14; i++) update(1 / 30);
   } else if (SHOT === "countdown") {
-    S.kept.push("family"); S.progress = 1; beginCountdown(); S.countdown = 4;
-    explodeShell(W * 0.70, H * 0.24, "peony", 348, 1, 1);
-    explodeShell(W * 0.18, H * 0.30, "willow", 46, 0.55, 0.8);
-    for (let i = 0; i < 21; i++) update(1 / 30);
+    S.kept.push("family"); S.released = 7; S.firstDrop = "comparing";
+    for (const w of S.weights) w.gone = w.label !== "worry";
+    S.progress = 1; beginCountdown(); S.countdown = 3; S.joined = true; S.x = W * 0.42;
+    explodeShell(W * 0.78, H * 0.42, "peony", 322, 0.9, 1);
+    explodeShell(W * 0.14, H * 0.46, "willow", 38, 0.55, 0.85);
+    for (let i = 0; i < 42; i++) update(1 / 60);
   } else if (SHOT === "end") {
     S.kept.push("family"); S.releasedLabels = ["comparing", "fear"]; S.released = 7;
     S.firstDrop = "comparing";
     for (const w of S.weights) w.gone = w.label !== "worry";
     finishGame();
-    for (let i = 0; i < 23; i++) update(1 / 30);
+    for (let i = 0; i < 150; i++) update(1 / 60);
   } else if (SHOT === "story") {
     // middle turn: cloud layer, lantern, neighbours, help arriving
     S.progress = 0.58; S.hintDone = true;
@@ -2705,8 +2811,8 @@ if (SHOT) setTimeout(() => {
   } else if (SHOT === "climax") {
     S.kept = ["hope", "family", "laughter"]; S.releasedLabels = ["comparing", "fear"];
     S.firstDrop = "comparing"; S.progress = 1; beginCountdown(); S.countdown = 9;
-    explodeShell(W * 0.16, H * 0.14, "willow", 46, 0.55, 0.85);
-    for (let i = 0; i < 18; i++) update(1 / 30);
+    explodeShell(W * 0.16, H * 0.14, "willow", 38, 0.55, 0.85);
+    for (let i = 0; i < 36; i++) update(1 / 60);
     S.countdown = 9; S.countdownTimer = 0;
     S.frozen = true; syncHud(); draw();
   } else if (SHOT === "liftoff") {
@@ -2721,8 +2827,8 @@ if (SHOT) setTimeout(() => {
     for (const w of S.weights) w.gone = w.label !== "worry";
     S.progress = 1; beginCountdown(); S.countdown = 5; S.joined = true;
     S.x = W * 0.42; S.targetX = W * 0.42;
-    explodeShell(W * 0.85, H * 0.12, "willow", 46, 0.5, 0.8);
-    for (let i = 0; i < 20; i++) update(1 / 30);
+    explodeShell(W * 0.85, H * 0.12, "willow", 38, 0.5, 0.8);
+    for (let i = 0; i < 40; i++) update(1 / 60);
     S.countdown = 5; S.countdownTimer = 0; S.x = W * 0.42;
     S.frozen = true; syncHud(); draw();
   } else if (SHOT === "cloud") {
@@ -2731,7 +2837,7 @@ if (SHOT) setTimeout(() => {
     const o = S.obstacles[S.obstacles.length - 1];
     o.kind = "cloud"; o.x = W * 0.68; o.y = H * 0.34; o.vy = 0; o.vx = 0;
     o.flash = 0.85; o.bolt = [[-6, 0], [3, 11], [-4, 22], [5, 33], [-2, 44], [4, 55]];
-    explodeShell(W * 0.16, H * 0.16, "willow", 46, 0.5, 0.8);
+    explodeShell(W * 0.16, H * 0.16, "willow", 38, 0.5, 0.8);
     for (let i = 0; i < 16; i++) update(1 / 30);
     o.flash = 0.85; // freeze the internal flash for the still
     S.frozen = true; syncHud(); draw();
@@ -2747,8 +2853,8 @@ if (SHOT) setTimeout(() => {
     S.progress = 0.5; S.hintDone = true; S.storyShown.add("seen");
     S.sparks = []; S.smoke = []; S.flashes = []; S.rockets = []; S.glitter = [];
     S.ambientTimer = 999;
-    launchRocket(W * 0.15, H * 0.16, "brocade", 46, 1, 1);
-    for (let i = 0; i < 15; i++) update(1 / 30); // mid-rise, trail streaming
+    launchRocket(W * 0.15, H * 0.16, "brocade", 38, 1, 1);
+    for (let i = 0; i < 34; i++) update(1 / 60); // mid-rise, trail streaming
     S.frozen = true; syncHud();
     draw();
   } else if (SHOT === "burst") {
@@ -2756,7 +2862,7 @@ if (SHOT) setTimeout(() => {
     S.progress = 0.2; S.hintDone = true;
     S.sparks = []; S.smoke = []; S.flashes = []; S.rockets = []; S.glitter = [];
     S.ambientTimer = 999;
-    explodeShell(W * 0.34, H * 0.17, "brocade", 46, 1.05, 1);
+    explodeShell(W * 0.34, H * 0.17, "brocade", 36, 1.05, 1);
     S.frozen = true; syncHud();
     draw();
   }
