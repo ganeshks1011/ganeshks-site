@@ -18,6 +18,8 @@ Ganesh steers (council voice, cannot be overridden by reviewer scores):
 | Round | Score | P0 | P1 | Summary | Commit |
 |---|---|---|---|---|---|
 | 1 | 7.4 | 3 | 7 | Uniform dash stars, glitter reads as snow, quote attribution obscured | 0e4482d |
+| 2 | 7.4 | 3 | 9 | Ring dotted ellipse, hollow donut centre, smoke blob, glitter white stickers | a513c4f |
+| 3 | 7.4 | 4 | 11 | Persistence trails land (continuous/drooping/gold) but flash spikes, ring/crossette geometry, sparse white glitter cap it. Note: reviewer P1 "no signature on end card" is wrong, signature is visible in end-390.png | (this commit) |
 
 ## Steer added during round 1: quotes (Ganesh approved, sourced via ChatGPT/Gemini at his request)
 - Ending card signature line under HAPPY NEW YEAR 2027: "May you travel light and carry what matters." Elegant, uncluttered, above/near personal kept/let-go line.
@@ -28,4 +30,6 @@ Ganesh steers (council voice, cannot be overridden by reviewer scores):
   - Release regret: "Tomorrow is a new day with no mistakes in it yet." — Anne Shirley
   - Optional, catch Courage: "Life shrinks or expands in proportion to one's courage." — Anaïs Nin
 - Exact wording/attribution as above. Readable at 390px. Evidence must include >=1 in-game quote screenshot + ending card; reviewer scores quote legibility/clutter under readability.
-| 2 | 7.4 | 3 | 9 | Ring dotted ellipse, hollow donut centre, smoke blob, glitter white stickers | (this commit) |
+
+## Loop outcome
+Three flat rounds (7.4 / 7.4 / 7.4, different fresh reviewers each round) triggers the goal-loop stop rule. Ceiling named: flat storybook hero + geometric shell types (ring/crossette) + sparse glitter cap photographic realism in the current 2D canvas approach; reviewers judge premium stylised 8.5-9 reachable by dropping/fixing ring+crossette, killing flash spikes, and denser gold glitter, while literal photoreal would need painted/3D assets + volumetric smoke/bloom. Ganesh call: accept 7.4, run one simplification round (drop ring/crossette), or invest in assets.
