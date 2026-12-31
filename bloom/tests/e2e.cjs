@@ -91,15 +91,25 @@ function check(module, name, pass, detail = "") {
     const B = window.__bloom;
     const empty = B.state.cells.find((c) => c.stage === "empty");
     const harmony = B.harmonyForCell(empty, "ichigo");
+    const pill = document.getElementById("firstHint")
+      .getBoundingClientRect();
+    const skip = document.getElementById("guideSkip")
+      .getBoundingClientRect();
     return {
       skipVisible: !document.getElementById("guideSkip").hidden,
       guideDone: B.state.guideDone,
       harmonyPct: harmony.speedPct,
       harmonyFactor: harmony.factor,
+      skipInsidePill: skip.left >= pill.left && skip.right <= pill.right &&
+        skip.top >= pill.top && skip.bottom <= pill.bottom,
+      skipW: skip.width, skipH: skip.height,
     };
   });
   check("ui", "guide skip visible on fresh garden",
     guideUi.skipVisible && guideUi.guideDone === 0,
+    JSON.stringify(guideUi));
+  check("ui", "guide skip x inside pill, 44px hit area",
+    guideUi.skipInsidePill && guideUi.skipW >= 44 && guideUi.skipH >= 44,
     JSON.stringify(guideUi));
   check("game", "harmony preview is bonus-only and exact",
     guideUi.harmonyPct > 0 && guideUi.harmonyFactor < 1 &&
@@ -641,6 +651,13 @@ function check(module, name, pass, detail = "") {
       cellAt: B.cellAt(w[0], w[1]),
       petAt: B.petAt ? B.petAt(w[0], w[1]) : null,
       sign: !!B.signAt(w[0], w[1], 0), nameSign: !!B.nameSignAt(w[0], w[1]) };
+    // One transient message: put a toast and the hint pill up
+    // first (the reviewer shot had "All watered" over the label).
+    B.clearToast();
+    B.toast("All watered", "droplet");
+    const hintEl = document.getElementById("hint");
+    hintEl.textContent = "All watered";
+    hintEl.style.opacity = "1";
     let label = "", shown = false;
     for (let i = 0; i < 20 && !shown; i++) {
       B.tap(sp[0], sp[1]);
@@ -648,16 +665,36 @@ function check(module, name, pass, detail = "") {
       shown = document.getElementById("wrongTap").classList.contains("label");
       if (!shown) await new Promise(r => setTimeout(r, 100));
     }
+    // Let the .3s opacity transitions settle; label holds 1.4s.
+    await new Promise(r => setTimeout(r, 400));
+    const labelStillShown =
+      document.getElementById("wrongTap").classList.contains("label");
+    const hintOpacity = getComputedStyle(hintEl).opacity;
+    const toastOpacity =
+      getComputedStyle(document.getElementById("toast")).opacity;
+    // Symmetrically, a fresh toast dismisses the tile label.
+    B.toast("Fresh note", "signpost");
+    const labelAfterToast =
+      document.getElementById("wrongTap").classList.contains("label");
+    const toastShownAfter =
+      document.getElementById("toast").classList.contains("show");
     const result = { coinsSame: S.coins === coins,
       sheet: !!document.querySelector(".sheet.open"),
-      label, shown, ...diag,
+      label, shown, ...diag, labelStillShown, hintOpacity,
+      toastOpacity, labelAfterToast, toastShownAfter,
       toast: document.getElementById("toast").textContent };
+    B.clearToast();
     B.hidePicker(); // a diverted tap may have opened it; don't leak
     return result;
   });
   check("ui", "wrong tap: outline label, no modal, no state change",
     wrong.coinsSame && !wrong.sheet && wrong.shown &&
     wrong.label.split(" ").length <= 5, JSON.stringify(wrong));
+  check("ui", "wrong tap label alone: hint+toast suppressed, Harvest copy",
+    wrong.labelStillShown && wrong.label === "Ripe · tap Harvest" &&
+    wrong.hintOpacity === "0" && wrong.toastOpacity === "0" &&
+    !wrong.labelAfterToast && wrong.toastShownAfter,
+    JSON.stringify(wrong));
   // dense tap targeting (PR-071): ripe neighbours must not steal a
   // Plant tap on the empty tile beside them; Harvest body still wins
   // over the empty tile behind it.

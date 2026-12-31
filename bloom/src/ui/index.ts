@@ -16,7 +16,7 @@ export { createMenuGrid } from "./components/MenuGrid";
 export { createZoomControls, updateZoomControls } from "./components/ZoomControls";
 export { ModalGuard, modalGuard } from "./modal";
 export { startFirstHint, dismissFirstHint, stopFirstHint } from "./firstHint";
-export { showTapAck, showWrongTap } from "./tapFeedback";
+export { showTapAck, showWrongTap, hideWrongTapLabel } from "./tapFeedback";
 export type SheetId =
   | "picker" | "plant" | "menu" | "gardens" | "market" | "level"
   | "next" | "land" | "postcard" | "load" | "request";

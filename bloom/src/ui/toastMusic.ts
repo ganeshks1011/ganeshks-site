@@ -8,6 +8,7 @@ import type {
 import { ProceduralMusic } from "../systems/index";
 import { updateToast, toastIconFor, toastPriority } from "./components/Toast";
 import { startFirstHint, stopFirstHint } from "./firstHint";
+import { hideWrongTapLabel } from "./tapFeedback";
 
 /** Hint element carries its hide timer as an expando. */
 type HintElement = HTMLElement & {
@@ -17,6 +18,7 @@ type HintElement = HTMLElement & {
 export function registerToastMusic(ctx: BloomContext): void {
 ctx.toastIcon = function toastIcon(t: string){return toastIconFor(t)};
 ctx.showToastNow = function showToastNow(t: string,icon?: string | null,aria?: string | null,holdMs?: number){
+ hideWrongTapLabel(); // one transient message: the newer toast wins
  if(ctx.toastSlot&&ctx.toastSlot.textContent===ctx.toastLastText)
   ctx.toastSlot.textContent='';
  ctx.toastSlot=null;

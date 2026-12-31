@@ -487,9 +487,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 #firstRing{position:absolute;z-index:6;pointer-events:none;border:3px solid #e9b842;border-radius:50%;box-shadow:0 0 0 2px #35241f88,inset 0 0 0 2px #fff8e666;transform:translate(-50%,-50%);opacity:0;transition:opacity .12s}
 #firstRing.show{opacity:1;animation:firstRingPulse 1.2s ease-in-out infinite}
 @keyframes firstRingPulse{0%,100%{scale:1}50%{scale:1.08}}
-#firstHint{position:absolute;z-index:7;pointer-events:none;max-width:280px;padding:8px 12px;font-size:14px;line-height:20px;font-weight:800;color:#f6e5bd;background:#1f2f29e6;border:2px solid #e9b842;border-radius:14px;box-shadow:0 4px 14px #0006;opacity:0;transition:opacity .12s}
+#firstHint{position:absolute;z-index:7;pointer-events:none;display:flex;align-items:center;max-width:280px;padding:0 2px 0 14px;font-size:14px;line-height:20px;font-weight:800;color:#f6e5bd;background:#1f2f29e6;border:2px solid #e9b842;border-radius:14px;box-shadow:0 4px 14px #0006;opacity:0;transition:opacity .12s}
 #firstHint.show{opacity:1}
-#guideSkip{position:absolute;z-index:8;width:44px;height:44px;border-radius:50%;border:2px solid #e9b842;background:#1f2f29e6;color:#f6e5bd;font-size:20px;font-weight:900;line-height:1;transform:translate(-50%,-50%)}
+/* Skip lives inside the pill's right end: 44px hit area, no own
+   chrome, CSS-drawn x so pill text stays the guide copy alone. */
+#guideSkip{position:relative;flex:0 0 44px;width:44px;height:44px;margin-left:2px;border:0;border-radius:50%;background:transparent;color:#f6e5bd;pointer-events:auto;cursor:pointer}
+#guideSkip::before,#guideSkip::after{content:'';position:absolute;left:50%;top:50%;width:16px;height:3px;border-radius:2px;background:currentColor}
+#guideSkip::before{transform:translate(-50%,-50%) rotate(45deg)}
+#guideSkip::after{transform:translate(-50%,-50%) rotate(-45deg)}
+#guideSkip:active{background:#ffffff26}
+body.sheet-open #guideSkip,body.picker-open #guideSkip{pointer-events:none}
 #guideSkip[hidden]{display:none}
 /* One cue at a time: the generic hint line and market deal stay
    quiet until the first harvest (PR-077). */
@@ -504,6 +511,13 @@ body.picker-open #firstHint,body.picker-open #firstRing{opacity:0!important}
 #wrongTap{position:absolute;z-index:9;pointer-events:none;transform:translate(-50%,-50%)}
 #wrongTap .wrongWords{display:block;transform:translateY(-34px);padding:5px 10px;font-size:13px;font-weight:900;white-space:nowrap;color:#fff8e6;background:#964732;border:2px solid #35241f;border-radius:999px;opacity:0;transition:opacity .12s}
 #wrongTap.label .wrongWords{opacity:1}
+/* One transient message at a time: while the tile label is up the
+   hint, toast, discovery, pan and guide pills stay quiet. Their
+   own timers keep running, so nothing stale resurfaces after. */
+body.wrong-tap-label #hint,body.wrong-tap-label #toast,
+body.wrong-tap-label #discovery,body.wrong-tap-label #panHint,
+body.wrong-tap-label #firstHint{opacity:0!important}
+body.wrong-tap-label #guideSkip{pointer-events:none}
 #wrongTap::before{content:'';position:absolute;left:50%;top:50%;width:52px;height:52px;border:3px solid #c73e1d;border-radius:12px;transform:translate(-50%,-50%) rotate(45deg) scale(.8);opacity:0}
 #wrongTap.show::before{opacity:1}
 /* Pressed-state acknowledgement for DOM controls (PR-071). */

@@ -28,6 +28,20 @@ export function showTapAck(x: number, y: number): void {
 }
 
 /**
+ * One transient message at a time: while the wrong-tap label is
+ * up, body.wrong-tap-label suppresses the hint/toast/guide pills
+ * (styles.css). Their own hide timers keep running underneath, so
+ * an expired hint or toast never resurrects when the label fades;
+ * a fresh one simply appears after it. A new toast dismisses the
+ * label instead (hideWrongTapLabel, called from toastMusic).
+ */
+export function hideWrongTapLabel(): void {
+  window.clearTimeout(wrongLabelTimer);
+  document.getElementById("wrongTap")?.classList.remove("label");
+  document.body.classList.remove("wrong-tap-label");
+}
+
+/**
  * Wrong tap: a 120ms outline at the tap point plus a short label
  * naming what to do instead (for example "Needs a pond").
  */
@@ -41,12 +55,12 @@ export function showWrongTap(x: number, y: number, words: string): void {
   box.classList.remove("show", "label");
   void box.offsetWidth;
   box.classList.add("show", "label");
+  document.body.classList.add("wrong-tap-label");
   window.clearTimeout(wrongTimer);
   window.clearTimeout(wrongLabelTimer);
   // Outline is exactly the PR-071 120ms; the words linger a little
   // longer so they can actually be read.
   wrongTimer = window.setTimeout(
     () => box.classList.remove("show"), WRONG_OUTLINE_MS);
-  wrongLabelTimer = window.setTimeout(
-    () => box.classList.remove("label"), WRONG_LABEL_MS);
+  wrongLabelTimer = window.setTimeout(hideWrongTapLabel, WRONG_LABEL_MS);
 }

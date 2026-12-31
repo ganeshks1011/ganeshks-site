@@ -81,8 +81,8 @@ function hide(): void {
     el?.setAttribute("aria-hidden", "true");
   }
   // role=status keeps announcing stale copy if text stays in DOM.
-  const hint = document.getElementById("firstHint");
-  if (hint) hint.textContent = "";
+  const text = document.getElementById("firstHintText");
+  if (text) text.textContent = "";
   const skip = document.getElementById("guideSkip") as
     HTMLButtonElement | null;
   if (skip) skip.hidden = true;
@@ -111,12 +111,21 @@ function place(ctx: BloomContext, cell: Cell, step: GuideStep): void {
   ring.style.height = `${ringSize}px`;
   ring.style.left = `${sx}px`;
   ring.style.top = `${sy}px`;
+  // The skip button sits inside the pill's right end; unhide it
+  // before measuring so the pill width includes its 44px target.
+  const skip = document.getElementById("guideSkip") as
+    HTMLButtonElement | null;
+  if (skip) {
+    skip.hidden = false;
+    skip.onclick = () => finishGuide(ctx);
+  }
   // P0: the prompt must never contradict the selected tool.
   const copy = step === "done" ? "" : GUIDE_COPY[step];
-  if (hint.textContent !== copy) {
-    hint.textContent = copy;
+  const text = document.getElementById("firstHintText");
+  if (text && text.textContent !== copy) {
+    text.textContent = copy;
     hintSize = { width: hint.offsetWidth || 220,
-      height: hint.offsetHeight || 40 };
+      height: hint.offsetHeight || 48 };
   }
   const hintWidth = Math.min(HINT_MAX_WIDTH_PX, hintSize.width);
   const left = Math.max(SCREEN_GUTTER_PX,
@@ -127,14 +136,6 @@ function place(ctx: BloomContext, cell: Cell, step: GuideStep): void {
     ? above
     : sy + ringSize / 2 + 10;
   hint.style.top = `${hintTop}px`;
-  const skip = document.getElementById("guideSkip") as
-    HTMLButtonElement | null;
-  if (skip) {
-    skip.hidden = false;
-    skip.style.left = `${left + hintWidth + 26}px`;
-    skip.style.top = `${hintTop + hintSize.height / 2}px`;
-    skip.onclick = () => finishGuide(ctx);
-  }
   if (!shown) {
     shown = true;
     document.body.classList.add("first-hint");

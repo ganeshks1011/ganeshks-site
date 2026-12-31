@@ -147,10 +147,10 @@ ctx.tap = function tap(sx: number,sy: number){if(Date.now()<ctx.suppressTapUntil
  if(cell.pest&&ctx.scarePest(cell))return;
  if(cell.stage==='ripe'&&ctx.boyMode==='harvest'){dismissFirstHint();ctx.sell(cell,sx,sy);return}
  if(cell.crop&&cell.stage==='ripe'&&ctx.boyMode==='sow'){
-  showWrongTap(sx,sy,'Ripe \u00b7 tap the basket');ctx.buzz(8);return}
+  showWrongTap(sx,sy,'Ripe \u00b7 tap Harvest');ctx.buzz(8);return}
  if(cell.crop&&cell.stage==='ripe'&&ctx.boyMode==='water'){
   // Wrong tap (PR-071): no state change, no modal, five words max.
-  showWrongTap(sx,sy,'Ripe \u00b7 tap the basket');ctx.buzz(8);return}
+  showWrongTap(sx,sy,'Ripe \u00b7 tap Harvest');ctx.buzz(8);return}
  if(cell.crop&&cell.stage!=='ripe'&&cell.stage!=='resting'&&ctx.boyMode==='water'){
   if(cell.watered){showWrongTap(sx,sy,'Already watered');ctx.buzz(8)}
   else ctx.waterCell(cell);return}
