@@ -134,3 +134,10 @@ Fresh reviewer overall 8.5 (story 8.6, visual 8.6, interactions 8.0, destination
 - P1s: arrival bags natural pile cluster beside chair on deck (passive + single worry grounded); fallback raised silhouette tier in same journey geometry + story-line contrast; desktop feathered edges/foreground rooftops/one city; warm painted moon; saved-spot hat min ~21px + chair inset glow at any distance; weather-graded cloud in sky layer; tap pill copy per moment in open sky off the street.
 - Play: active 45s released8 kept5, clumsy 53.5s released4 stall6.0, passive 69.5s (<85s) released0 "They made room anyway", beat gap <=6.5, console [], glitter peak 252/340. Evidence round-18/evidence/ (27 PNG distinct, share-real clicks copied).
 - Score pending fresh reviewer. Known remaining: desktop still centred column (softened), fallback flat silhouette, passive gate stall 7.9s this seed, iPhone feel/fps/share-sheet unverified.
+
+## Round 19 builder (build l20261231-11, tier parity)
+- Desktop: NEW wide landscape destination/climax paintings (media-tool outpaint, same building/gathering/cottage, city both sides), desktop-only load >=700px, central building on same destGeom rect; no poster column at start/approach/countdown/end. Mobile unchanged.
+- Fallback painted-or-hidden: destination<->climax cross-substitute (portrait+wide), critical preloads, climax delay removed; all-fail tier redesigned intentional indigo silhouette scene (varied warm windows, rim-lit backs, gold hat, night-graded house).
+- Passive pile irregular varied scale/rotation/squash/flip, olive pile grade + flight tint seeds, front labels readable. NEW volumetric painted cloud (sky/gate/obstacle, moonlit rim/dark belly). Story line soft radial feather no DOM rectangle. Mid seam feather 0.21 + haze + house lane lowered mid-approach.
+- Play: active 51.5 released7, clumsy 54 stall4.6, passive 74.5 (<85) stall5.4, gap<=6.5, console [], share real clicks copied. Evidence round-19/evidence/ (32 PNG distinct).
+- Score pending fresh reviewer. Known remaining: fallback silhouette still simpler than paintings, desktop start destination heavily hazed, iPhone feel/fps/share-sheet unverified.
