@@ -1,0 +1,142 @@
+{
+  "build": "l20261231-16",
+  "console": [],
+  "note": "15 runs, 5 seeds x 3 personas; passive line 'I brought it all with me. They made room anyway.' every seed",
+  "personas": [
+    {
+      "seed": 20261230,
+      "persona": "active",
+      "complete": 41,
+      "released": 8,
+      "gateStall": 0,
+      "longestBeatGap": 4,
+      "phase": "ended"
+    },
+    {
+      "seed": 20261230,
+      "persona": "clumsy",
+      "complete": 51,
+      "released": 3,
+      "gateStall": 4.2,
+      "longestBeatGap": 4,
+      "phase": "ended"
+    },
+    {
+      "seed": 20261230,
+      "persona": "passive",
+      "complete": 64,
+      "released": 0,
+      "gateStall": 4.4,
+      "longestBeatGap": 6,
+      "phase": "ended"
+    },
+    {
+      "seed": 42,
+      "persona": "active",
+      "complete": 43,
+      "released": 8,
+      "gateStall": 0.6,
+      "longestBeatGap": 4,
+      "phase": "ended"
+    },
+    {
+      "seed": 42,
+      "persona": "clumsy",
+      "complete": 42.5,
+      "released": 4,
+      "gateStall": 4.3,
+      "longestBeatGap": 5.5,
+      "phase": "ended"
+    },
+    {
+      "seed": 42,
+      "persona": "passive",
+      "complete": 63.5,
+      "released": 0,
+      "gateStall": 4.4,
+      "longestBeatGap": 6.5,
+      "phase": "ended"
+    },
+    {
+      "seed": 7,
+      "persona": "active",
+      "complete": 42.5,
+      "released": 8,
+      "gateStall": 0,
+      "longestBeatGap": 4.5,
+      "phase": "ended"
+    },
+    {
+      "seed": 7,
+      "persona": "clumsy",
+      "complete": 44.5,
+      "released": 4,
+      "gateStall": 4.4,
+      "longestBeatGap": 4.5,
+      "phase": "ended"
+    },
+    {
+      "seed": 7,
+      "persona": "passive",
+      "complete": 62.5,
+      "released": 0,
+      "gateStall": 4.4,
+      "longestBeatGap": 5.5,
+      "phase": "ended"
+    },
+    {
+      "seed": 12345,
+      "persona": "active",
+      "complete": 43,
+      "released": 8,
+      "gateStall": 0,
+      "longestBeatGap": 4.5,
+      "phase": "ended"
+    },
+    {
+      "seed": 12345,
+      "persona": "clumsy",
+      "complete": 44,
+      "released": 4,
+      "gateStall": 4.4,
+      "longestBeatGap": 5.5,
+      "phase": "ended"
+    },
+    {
+      "seed": 12345,
+      "persona": "passive",
+      "complete": 67,
+      "released": 0,
+      "gateStall": 4.4,
+      "longestBeatGap": 7,
+      "phase": "ended"
+    },
+    {
+      "seed": 999,
+      "persona": "active",
+      "complete": 41,
+      "released": 8,
+      "gateStall": 1.5,
+      "longestBeatGap": 4.5,
+      "phase": "ended"
+    },
+    {
+      "seed": 999,
+      "persona": "clumsy",
+      "complete": 43.5,
+      "released": 4,
+      "gateStall": 4.4,
+      "longestBeatGap": 4.5,
+      "phase": "ended"
+    },
+    {
+      "seed": 999,
+      "persona": "passive",
+      "complete": 64.5,
+      "released": 0,
+      "gateStall": 4.4,
+      "longestBeatGap": 6,
+      "phase": "ended"
+    }
+  ]
+}

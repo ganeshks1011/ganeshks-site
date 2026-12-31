@@ -179,3 +179,13 @@ Fresh reviewer overall 8.9 no P0 1P1 ITERATE (story8.9 visual8.9 interactions8.8
 - P2: destination/wide feather curves smoothed; hint ring fits frame (+ radius floor fixing negative-radius crash in passive); desktop labels 13*SCALE, label-check zero overlaps start/hint/desktop.
 - Play: active 45.5 released8/8, clumsy 44.5 stall5.4, passive 71.5 (<85) stall5.4, gap<=7, console [], share real clicks copied. Evidence round-23/evidence/ (40 PNG distinct + pile/single/end/start-label crops).
 - Score pending fresh reviewer. Known remaining: gold orbs/fallback heads P2 untouched, destination rectangle softened not proven gone, iPhone feel/fps/share-sheet unverified.
+
+## Round 23 outcome (build l20261231-15)
+Fresh reviewer overall 8.9 no P0/P1 ITERATE (story9.0 visual9.0 interactions8.8, deck-bags8.9 labels9.0 fallback7.9). Deck-bag P1 closed in crops. P2 levers to 9: destination plate edge findable frame one/start/liftoff/bottom/cloud/mid, worst desktop start; gold help orbs smooth vector; single bag underside/contact + heap occludes docked house; fallback heads/melons; passive 71.5-76s seed-dependent stall 5.4-6.8, clumsy gap 7.5.
+
+## Round 24 builder (build l20261231-16, P2 levers)
+- Plate melted: per-pixel irregular wobbled smoothstep feather (portrait+wide, wider) + sky-match grade on dark-blue painting sky + indigo halo wider than plate + softer wash. Edge unfindable in start/desktop crops.
+- Gold help: NEW painted goldballoon.webp (cluster's hand, magenta-keyed, night-graded), flip/tilt per seed, leader clear of balloon.
+- Pacing: PASSIVE 80->74, gate tow/cap faster, help earlier, obstacle slow softened, golden/obstacle beats denser. Multi-seed play 5 seeds: passive 62.5-67 (<70 all, welcomed), active 41-43 released 8/8, clumsy 42.5-51, stall <=4.4, gap <=7, console []. Latent drawWeightShape("") NaN crash fixed.
+- Fallback heads (neck/collar, cropped/long/bun hair) + slumped procedural sack (knot/creases/patch/rim); single bag flattened underside + contact core; heap smaller/left, cottage reads.
+- Evidence round-24/evidence/ (44 PNG distinct + crops plate/gold/pile/single/fallback/labels + play-log + label-check + share-real). Score pending fresh reviewer. iPhone feel/fps/share-sheet unverified.
