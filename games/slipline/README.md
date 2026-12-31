@@ -4,7 +4,7 @@ Swipe at junctions. Lose the police. Reach the exit unseen.
 Real street grids (OpenStreetMap) in Seattle, Toronto and Chennai.
 No account, no monetisation. Map data © OpenStreetMap contributors.
 
-Version: s20261231-1
+Version: s20261231-2
 
 ## Structure
 

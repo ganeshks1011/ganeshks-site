@@ -12,9 +12,9 @@
 <meta property="og:url" content="https://ganeshks.com/games/slipline/">
 <meta property="og:image" content="https://ganeshks.com/assets/thumbs/gen2-slipline.webp">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070d18'/%3E%3Ccircle cx='24' cy='24' r='10' fill='%23e33b3b'/%3E%3Ccircle cx='42' cy='24' r='10' fill='%233b82f6'/%3E%3Crect x='14' y='40' width='36' height='8' rx='4' fill='%23ffc93c'/%3E%3C/svg%3E">
-<!-- slipline s20261231-1 -->
+<!-- slipline s20261231-2 -->
 <title>Slipline — Police Chase</title>
-<link rel="stylesheet" href="styles.css?v=s20261231-1">
+<link rel="stylesheet" href="styles.css?v=s20261231-2">
 </head>
 <body>
 <div id="wrap">
@@ -78,27 +78,55 @@
     </div>
   </div>
 
-  <!-- RESULT -->
+  <!-- RESULT: a police citation slip. Original game design; no
+       badges, crests or seals. City sets the issuing authority. -->
   <div class="overlay" id="result">
     <div class="sheet">
-      <div id="resultHead">
-        <div>
-          <div id="resultTitle"></div>
-          <p class="sub" id="resultSub"></p>
-          <p id="resultCause"></p>
+      <div class="slip" id="slip">
+        <div class="slipPerf" aria-hidden="true"></div>
+        <div class="slipHead">
+          <div>
+            <div class="slipDept" id="slipDept"></div>
+            <div class="slipJuris" id="slipJuris"></div>
+          </div>
+          <div class="slipDoc">
+            <div id="slipDocType"></div>
+            <div class="slipNo" id="slipNo"></div>
+          </div>
         </div>
-        <div id="rating">S</div>
-      </div>
-      <div>
-        <div class="stats" style="margin:0">
-          <div class="stat"><div class="v" id="rTime">0:00</div><div class="k">Time</div></div>
-          <div class="stat"><div class="v" id="rScore">0</div><div class="k">Score</div></div>
-          <div class="stat"><div class="v" id="rClose">0</div><div class="k">Close calls</div></div>
-          <div class="stat"><div class="v" id="rSpotted">0</div><div class="k">Times spotted</div></div>
+        <div class="slipTitleRow">
+          <div>
+            <div id="resultTitle"></div>
+            <p class="slipSub" id="resultSub"></p>
+            <p class="slipCause" id="resultCause"></p>
+          </div>
+          <div id="rating" aria-label="Grade">S</div>
         </div>
+        <div class="slipMeta">
+          <div><span>Date / time</span><b id="slipWhen"></b></div>
+          <div><span>Location</span><b id="slipWhere"></b></div>
+          <div><span>Vehicle</span><b id="slipVehicle"></b></div>
+          <div><span>Unit / officer</span><b id="slipUnit"></b></div>
+        </div>
+        <div class="slipTableHead"><span id="slipTableTitle">Violations</span><span>Amount</span></div>
+        <div id="violRows"></div>
+        <div class="slipTotal"><span id="slipTotalLabel">Total due</span><b id="slipTotal"></b></div>
+        <div class="slipEvidence">
+          <canvas id="trace" width="1000" height="460"></canvas>
+          <span class="evidenceStamp">Route evidence</span>
+        </div>
+        <p id="bestLine"></p>
+        <div class="slipFoot">
+          <div class="slipCourt" id="slipCourt"></div>
+          <div class="slipSign">
+            <div><i class="scribble" aria-hidden="true"></i><span>Officer signature</span></div>
+            <div><b id="slipDriverSign"></b><span>Driver signature</span></div>
+          </div>
+          <div class="slipBarcode" aria-hidden="true"><i></i><span id="slipBarcodeNo"></span></div>
+        </div>
+        <div class="slipStamp" id="slipStamp" aria-hidden="true"></div>
+        <div class="slipGameNote">Slipline game slip &middot; not a real citation &middot; pay by retrying</div>
       </div>
-      <div class="card"><div class="cardHead"><h2>Your route</h2></div><canvas id="trace" width="1000" height="460"></canvas>
-      <p id="bestLine" style="text-align:left;font-size:13.5px;line-height:1.55;color:#c2cfe0;margin:10px 2px 0"></p></div>
       <div class="btnRow">
         <button id="retryBtn">Retry</button>
         <button id="skipBtn" style="display:none">Skip</button>
@@ -106,18 +134,17 @@
         <button class="primary" id="nextBtn">Next chase</button>
       </div>
     </div>
-  </div>
 </div>
 
-<script src="src/00-prelude.js?v=s20261231-1"></script>
-<script src="src/01-maps-themes.js?v=s20261231-1"></script>
-<script src="src/02-tuning.js?v=s20261231-1"></script>
-<script src="src/03-engine.js?v=s20261231-1"></script>
-<script src="src/04-sim-core.js?v=s20261231-1"></script>
-<script src="src/05-autoplay.js?v=s20261231-1"></script>
-<script src="src/06-sim-levels.js?v=s20261231-1"></script>
-<script src="src/07-render.js?v=s20261231-1"></script>
-<script src="src/08-input-ui-save.js?v=s20261231-1"></script>
-<script src="src/09-test-hooks-boot.js?v=s20261231-1"></script>
+<script src="src/00-prelude.js?v=s20261231-2"></script>
+<script src="src/01-maps-themes.js?v=s20261231-2"></script>
+<script src="src/02-tuning.js?v=s20261231-2"></script>
+<script src="src/03-engine.js?v=s20261231-2"></script>
+<script src="src/04-sim-core.js?v=s20261231-2"></script>
+<script src="src/05-autoplay.js?v=s20261231-2"></script>
+<script src="src/06-sim-levels.js?v=s20261231-2"></script>
+<script src="src/07-render.js?v=s20261231-2"></script>
+<script src="src/08-input-ui-save.js?v=s20261231-2"></script>
+<script src="src/09-test-hooks-boot.js?v=s20261231-2"></script>
 </body>
 </html>

@@ -374,6 +374,122 @@ function endGame(escaped){
   if(!G.sim)showResult();
 }
 function fmtTime(t){var m=Math.floor(t/60),s=Math.floor(t%60);return m+":"+(s<10?"0":"")+s;}
+/* ---- citation slip: the result screen is the ticket itself ----
+   Original game design. Issuing authority follows the city the
+   player picked; no badges, crests or seals anywhere. Fines are
+   playful and reconciled to the run score: total due is the score
+   in local currency (Chennai x10 so rupee amounts read right),
+   escaped runs owe nothing and show merit points instead. */
+var CITATION_BY_THEME={
+  seattle:{dept:"Seattle Police Department",
+    juris:"King County \u00b7 Washington",
+    doc:"Notice of Infraction",noLabel:"Citation No.",
+    vehicle:"Ivory sedan \u00b7 SLP1337",
+    unit:"Unit 7 \u00b7 Officer M. Hart",
+    court:"Respond to Seattle Municipal Court (in game: tap Retry).",
+    cur:"$",mult:1,speed:"83 mph in a 25 zone",
+    fines:{speed:247,elude:500,spotted:75,drift:120,close:100,near:60}},
+  toronto:{dept:"Toronto Police Service",
+    juris:"City of Toronto \u00b7 Ontario",
+    doc:"Provincial Offence Notice",noLabel:"Offence No.",
+    vehicle:"Red sedan \u00b7 SLIP 133",
+    unit:"Unit 52 \u00b7 Constable J. Roy",
+    court:"Set fine payable to the City of Toronto (in game: tap Retry).",
+    cur:"CAD $",mult:1,speed:"133 km/h in a 40 zone",
+    fines:{speed:301,elude:500,spotted:75,drift:120,close:100,near:60}},
+  india:{dept:"Greater Chennai Police",
+    juris:"Chennai \u00b7 Tamil Nadu",
+    doc:"Traffic e-Challan",noLabel:"Challan No.",
+    vehicle:"Taxi \u00b7 TN-01-SL-1337",
+    unit:"Traffic \u00b7 Insp. K. Selvam",
+    court:"Payable via e-challan portal (in game: tap Retry).",
+    cur:"\u20B9",mult:10,speed:"133 km/h in a 40 zone",
+    fines:{speed:2000,elude:5000,spotted:500,drift:1000,close:750,near:400}}
+};
+function slipMoney(cit,amt){
+  var sign=amt<0?"\u2212":"";
+  return sign+cit.cur+Math.abs(Math.round(amt)).toLocaleString(cit.mult>1?"en-IN":"en-US");
+}
+function slipRow(code,label,amt,cit,cls){
+  return '<div class="violRow'+(cls?" "+cls:"")+'"><span class="violCode">'+
+    code+'</span><span class="violLabel">'+label+
+    '</span><b>'+slipMoney(cit,amt)+'</b></div>';
+}
+function buildSlip(escaped,wasAuto,r){
+  var cit=CITATION_BY_THEME[currentTheme.id]||CITATION_BY_THEME.seattle;
+  var sp=G.scoreParts||{},street=EDGES[G.player.edge].name;
+  var no=G.challenge||"SLP-"+G.level;
+  document.getElementById("result").setAttribute("data-city",currentTheme.id);
+  document.getElementById("slipDept").textContent=cit.dept;
+  document.getElementById("slipJuris").textContent=cit.juris;
+  document.getElementById("slipDocType").textContent=
+    escaped?"Patrol occurrence report":cit.doc;
+  document.getElementById("slipNo").textContent=cit.noLabel+" "+no;
+  var now=new Date();
+  document.getElementById("slipWhen").textContent=
+    now.toLocaleDateString("en-GB",{day:"2-digit",month:"short"})+
+    " \u00b7 "+now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+
+    " \u00b7 "+fmtTime(G.time);
+  document.getElementById("slipWhere").textContent=street;
+  document.getElementById("slipVehicle").textContent=cit.vehicle;
+  document.getElementById("slipUnit").textContent=cit.unit;
+  document.getElementById("slipCourt").textContent=escaped?
+    "No court date. The driver was never identified.":cit.court;
+  document.getElementById("slipDriverSign").textContent=
+    escaped?"VANISHED":"REFUSED";
+  document.getElementById("slipBarcodeNo").textContent=no;
+  document.getElementById("slipStamp").textContent=
+    escaped?"NO CITATION":"BUSTED";
+  var rows="",total;
+  if(escaped){
+    document.getElementById("slipTableTitle").textContent="Merit points";
+    document.querySelector(".slipTableHead span:last-child").textContent="Points";
+    rows+=slipRow("OK","Clean getaway \u00b7 "+currentMap.shortLabel,0,cit);
+    if(sp.base)rows+='<div class="violRow"><span class="violCode">ESC</span>'+
+      '<span class="violLabel">Escape</span><b>'+sp.base+' pts</b></div>';
+    if(sp.time)rows+='<div class="violRow"><span class="violCode">TIME</span>'+
+      '<span class="violLabel">Beat the clock</span><b>'+sp.time+' pts</b></div>';
+    if(sp.drift)rows+='<div class="violRow"><span class="violCode">DRFT</span>'+
+      '<span class="violLabel">Drift style</span><b>'+sp.drift+' pts</b></div>';
+    if(sp.lost)rows+='<div class="violRow"><span class="violCode">LOST</span>'+
+      '<span class="violLabel">Lost them \u00d7'+Math.round(sp.lost/150)+
+      '</span><b>'+sp.lost+' pts</b></div>';
+    if(sp.near)rows+='<div class="violRow"><span class="violCode">NEAR</span>'+
+      '<span class="violLabel">Near misses \u00d7'+G.nearMisses+'</span><b>'+sp.near+' pts</b></div>';
+    if(sp.close)rows+='<div class="violRow"><span class="violCode">CLOSE</span>'+
+      '<span class="violLabel">Close calls \u00d7'+G.closeCalls+'</span><b>'+sp.close+' pts</b></div>';
+    if(sp.feint)rows+='<div class="violRow"><span class="violCode">FEINT</span>'+
+      '<span class="violLabel">Feints</span><b>'+sp.feint+' pts</b></div>';
+    if(G.spotted)rows+='<div class="violRow credit"><span class="violCode">SEEN</span>'+
+      '<span class="violLabel">Spotted \u00d7'+G.spotted+'</span><b>\u2212'+
+      Math.abs(sp.spotted||0)+' pts</b></div>';
+    total=0;
+    document.getElementById("slipTotalLabel").textContent=
+      "Total due \u00b7 score "+G.score+" pts \u00b7 grade "+(r.rating||"");
+  }else{
+    document.getElementById("slipTableTitle").textContent="Violations";
+    document.querySelector(".slipTableHead span:last-child").textContent="Amount";
+    var f=cit.fines,gross=0;
+    function add(code,label,amt){rows+=slipRow(code,label,amt,cit);gross+=amt;}
+    add("SPD","Speeding \u00b7 "+cit.speed,f.speed);
+    if(G.spotted>0)add("ELUDE","Attempting to elude patrol",f.elude);
+    if(G.spotted>1)add("SEEN","Spotted by patrol \u00d7"+G.spotted,
+      f.spotted*G.spotted);
+    if(sp.drift)add("DRFT","Exhibition drift",f.drift);
+    if(G.closeCalls)add("CLOSE","Close calls \u00d7"+G.closeCalls,
+      f.close*G.closeCalls);
+    if(G.nearMisses)add("NEAR","Near misses \u00d7"+G.nearMisses,
+      f.near*G.nearMisses);
+    total=G.score*cit.mult;
+    var adjust=total-gross;
+    if(adjust!==0)rows+=slipRow(adjust<0?"CRDT":"FEES",
+      adjust<0?"Good-driving credit (score "+G.score+")":"Court costs",
+      adjust,cit,adjust<0?"credit":"");
+    document.getElementById("slipTotalLabel").textContent="Total due \u00b7 score "+G.score;
+  }
+  document.getElementById("violRows").innerHTML=rows;
+  document.getElementById("slipTotal").textContent=slipMoney(cit,total);
+}
 function showResult(){
   G.popups=[];
   var r=G.result||{};
@@ -383,44 +499,28 @@ function showResult(){
   var wasAuto=r.autoplay!==undefined?r.autoplay:!!G.autoplay;
   var titleEl=document.getElementById("resultTitle");
   titleEl.textContent=(escaped?"Escaped":"Busted")+(wasAuto?" \u00b7 AUTO":"");
-  titleEl.style.color=escaped?"#4ade80":"#f87171";
   document.getElementById("result").setAttribute("data-outcome",
     escaped?"escaped":"busted");
-  document.getElementById("resultSub").textContent=(wasAuto?"AUTO run \u2014 your best times are untouched. ":(r.assisted?"Assisted run (AUTO drove part) \u2014 records untouched. ":""))+(escaped?
+  document.getElementById("resultSub").textContent=(wasAuto?"AUTO run \u2014 records untouched. ":(r.assisted?"Assisted run \u2014 records untouched. ":""))+(escaped?
     "Slipped out of "+currentMap.name+" on "+EDGES[G.player.edge].name+".":
     "Caught on "+EDGES[G.player.edge].name+".");
-  document.getElementById("resultCause").textContent=escaped?"":
-    (G.bustCause||"They held line of sight until the catch meter filled.");
+  document.getElementById("resultCause").textContent=escaped?"":(
+    G.bustCause||"They held line of sight until the catch meter filled.");
   document.getElementById("rating").textContent=escaped?r.rating:"\u2014";
-  document.getElementById("retryBtn").textContent=escaped?"Retry":"Try again";
-  document.getElementById("rTime").textContent=fmtTime(G.time);
-  document.getElementById("rScore").textContent=G.score;
-  document.getElementById("rClose").textContent=G.closeCalls;
-  var sp=G.scoreParts||{};
-  document.getElementById("bestLine").innerHTML=
-    "Score: "+(escaped?"escape":"survival")+" "+(sp.base||0)+
-    (sp.time?" + time "+sp.time:"")+
-    (sp.drift?" + drift "+sp.drift:"")+
-    (sp.near?" + near misses "+sp.near:"")+
-    (sp.close?" + close calls "+sp.close:"")+
-    (sp.lost?" + lost them "+sp.lost:"")+
-    (sp.feint?" + feints "+sp.feint:"")+
-    (sp.spotted?" \u2212 spotted "+Math.abs(sp.spotted):"")+
-    " = <b>"+G.score+"</b>"+
-    (wasAuto?"<br>AUTO runs grade at most B. Drive it yourself for S.":
-     r.assisted?"<br>Assisted run grades at most A.":
-     escaped&&G.spotted>0?"<br>S needs a clean run: never spotted.":
-     escaped&&r.rating==="S"?"<br>Clean and fast. That is the S.":
-     escaped?"<br>S needs manual, never spotted, under par.":"");
-  document.getElementById("rSpotted").textContent=G.spotted;
+  document.getElementById("retryBtn").textContent="Retry";
+  document.getElementById("retryBtn").className=escaped?"":"primary";
+  buildSlip(escaped,wasAuto,r);
   var best=save.best[G.level];
-  if(best)document.getElementById("bestLine").innerHTML+=
-    "<br>Best L"+G.level+": "+best.score+" pts \u00b7 "+fmtTime(best.time)+" \u00b7 "+best.rating;
-  document.getElementById("bestLine").innerHTML+=
-    "<br>Daily chase "+(G.challenge||"")+" \u00b7 same streets, same patrols all day."+
-    (G.ghostTrace?" Cyan dashed line is your ghost \u2014 beat it.":
-     escaped&&!wasAuto&&!r.assisted?" Ghost saved \u2014 race the cyan line next run.":
-     " Escape manually to set your ghost.");
+  document.getElementById("bestLine").innerHTML=
+    (wasAuto?"AUTO grades at most B. Drive it yourself for S.":
+     r.assisted?"Assisted run grades at most A.":
+     escaped&&G.spotted>0?"S needs a clean run: never spotted.":
+     escaped&&r.rating==="S"?"Clean and fast. That is the S.":
+     escaped?"For S: manual mode, never spotted, under par.":"")+
+    (best?" Best L"+G.level+": "+best.score+" pts \u00b7 "+
+      fmtTime(best.time)+" \u00b7 "+best.rating+".":"")+
+    (G.ghostTrace?" Cyan dashed line is your ghost.":
+     escaped&&!wasAuto&&!r.assisted?" Ghost saved for next run.":"");
   document.getElementById("nextBtn").style.display=(escaped&&G.level<LEVELS.length)?"":"none";
   document.getElementById("skipBtn").style.display=
     (!escaped&&G.level<LEVELS.length&&((save.fails||{})[G.level]||0)>=3)?"":"none";
@@ -462,7 +562,7 @@ function drawTrace(){
     g.strokeStyle="#4ade80";g.lineWidth=4;
     g.beginPath();g.arc(px(NODES[n].x),py(NODES[n].y),13,0,7);g.stroke();
     g.fillStyle="#bbf7d0";g.beginPath();g.arc(px(NODES[n].x),py(NODES[n].y),5,0,7);g.fill();
-    g.fillStyle="#bbf7d0";g.font="800 21px system-ui";g.textAlign="center";
+    g.fillStyle="#bbf7d0";g.font="800 34px system-ui";g.textAlign="center";
     g.fillText("EXIT",Math.max(42,Math.min(c.width-42,px(NODES[n].x))),
       Math.max(26,Math.min(c.height-12,py(NODES[n].y)-24)));
   });
@@ -483,10 +583,13 @@ function drawTrace(){
     g.stroke();
     g.fillStyle="#fff";g.beginPath();
     g.arc(px(G.trace[0][0]),py(G.trace[0][1]),7,0,7);g.fill();
-    g.font="800 21px system-ui";g.textAlign="center";g.fillStyle="#fff";
+    g.font="800 34px system-ui";g.textAlign="center";g.fillStyle="#fff";
     g.fillText("START",Math.max(48,Math.min(c.width-48,px(G.trace[0][0]))),
       Math.max(26,Math.min(c.height-12,py(G.trace[0][1])-18)));
   }
+  (G.police||[]).forEach(function(pol){
+    g.fillStyle="#3b82f6";g.beginPath();g.arc(px(pol.x),py(pol.y),11,0,7);g.fill();
+    g.strokeStyle="#ef4444";g.lineWidth=5;g.stroke();});
   g.fillStyle="#ffc93c";g.beginPath();g.arc(px(G.player.x),py(G.player.y),10,0,7);g.fill();
   g.strokeStyle="#fff";g.lineWidth=3;
   g.beginPath();g.arc(px(G.player.x),py(G.player.y),10,0,7);g.stroke();
