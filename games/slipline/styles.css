@@ -483,3 +483,11 @@
   /* Seattle zoom intro: clean satellite view, HUD fades in on landing */
   #hud,#controlCluster{transition:opacity .45s ease}
   body.intro-zoom #hud,body.intro-zoom #controlCluster,body.intro-zoom #introCard,body.intro-zoom #swipeIntro,body.intro-zoom #toast,body.intro-zoom #attrib{opacity:0;pointer-events:none}
+
+  /* Seattle intro caption + HUD fade-in over the last 0.5s of the dive */
+  #introCaption{position:absolute;left:0;right:0;z-index:6;text-align:center;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 54px);
+    font-size:30px;font-weight:800;letter-spacing:.42em;text-indent:.42em;
+    color:rgba(240,246,252,.92);text-shadow:0 2px 18px rgba(0,0,0,.75);
+    opacity:0;pointer-events:none}
+  body.intro-zoom.intro-landing #hud,body.intro-zoom.intro-landing #controlCluster{opacity:1}
