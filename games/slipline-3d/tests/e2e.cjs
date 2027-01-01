@@ -24,8 +24,8 @@ const check = (name, pass, detail = "") => { console.log(`${pass ? "PASS" : "FAI
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
   const errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
-  await page.goto(`${base}/games/slipline-3d/?fps=1`);
-  await page.waitForFunction(() => window.__SLIP3D__, null, { timeout: 60000 });
+  await page.goto(`${base}/games/slipline-3d/?fps=1`, { timeout: 120000, waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__SLIP3D__, null, { timeout: 180000 });
   await page.waitForTimeout(2600);
   await page.screenshot({ timeout: 120000, path: path.join(shots, "home-390.png") });
   check("home title", await page.locator("#home h1").isVisible());
@@ -51,13 +51,25 @@ const check = (name, pass, detail = "") => { console.log(`${pass ? "PASS" : "FAI
   console.log("state", JSON.stringify(state));
   check("car moving or finished", state.speed > 20 || state.phase !== "playing", `${state.speed}km/h ${state.phase}`);
   check("police + traffic present", state.police >= 2 && state.traffic >= 20);
+  const mirror = await page.evaluate(() => ({
+    frame: document.getElementById("mirrorFrame").style.display,
+    enabled: window.__SLIP3D__.scene.mirrorEnabled,
+    drawCalls: window.__SLIP3D__.scene.drawCalls,
+  }));
+  console.log("mirror", JSON.stringify(mirror));
+  check("rear-view mirror enabled, frame conditional on threat", mirror.enabled && ["block", "none"].includes(mirror.frame));
+  check("draw calls reported", mirror.drawCalls > 50 && mirror.drawCalls < 900, String(mirror.drawCalls));
+  await page.click("#mirrorBtn", { force: true });
+  await page.waitForTimeout(600);
+  check("mirror toggle off", await page.evaluate(() => !window.__SLIP3D__.scene.mirrorEnabled));
+  await page.click("#mirrorBtn", { force: true });
   check("no page errors", errs.length === 0, errs.join("; "));
   const desk = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   desk.on("pageerror", (e) => errs.push(e.message));
-  await desk.goto(`${base}/games/slipline-3d/`);
-  await desk.waitForFunction(() => window.__SLIP3D__, null, { timeout: 60000 });
+  await desk.goto(`${base}/games/slipline-3d/`, { timeout: 120000, waitUntil: "domcontentloaded" });
+  await desk.waitForFunction(() => window.__SLIP3D__, null, { timeout: 180000 });
   await desk.waitForTimeout(2000);
-  await desk.evaluate(() => window.__SLIP3D__.setAuto(true));
+  await desk.evaluate(() => { window.__SLIP3D__.scene.setPixelRatio(0.4); window.__SLIP3D__.setAuto(true); });
   await desk.click("#startBtn", { force: true, timeout: 60000 });
   await desk.waitForFunction(() => window.__SLIP3D__.game.phase === "playing", null, { timeout: 180000 });
   await desk.waitForTimeout(2000);

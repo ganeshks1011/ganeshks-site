@@ -31,3 +31,19 @@ No gameplay-blocking P0 in frames; occlusion + invisible-police downgraded to P1
 ~6.0-6.3 with box cars/buildings; breaking it needs visible pursuer/mirror,
 hero-car pass, localized police lighting, street furniture. iPhone verdict still owed; headless stills do not
 prove NFS feel, swipe boundary, or fps.
+
+Hero-car + visible-pursuer pass (d20261231-3, 2026-12-31): rounded layered
+hero taxi/police/traffic variants (glass, wheels/spokes, taxi sign+checker,
+POLICE livery, push bar, lightbar strobes), rear-view mirror inset (x-flipped,
+telephoto, pursuer 2.6x in mirror only, toggle + fps perf guard, hidden when
+clear), camera pull-back when pursuer close behind, dual red/blue point
+lights + wash (cut repeatedly per reviewer), instanced street furniture
+(crosswalks, edge lamps, OSM signals cycling, signs, planters, bollards).
+Reviewer rounds (390x844 staged chase, swiftshader soft): 5.7 (mirror 2.8)
+-> 5.8 (mirror 4.2, home pin bug) -> 5.9 (mirror 4.6, hero 5.2) vs 5.5
+baseline. P0s fixed: mirror size/exposure/identity, red wash, home pin,
+one-line HUD. Remaining P0/P1 accepted with ceiling ~6.5-6.8 on this asset
+base: intro pin/exit still hard to find, mirror police identity marginal,
+buildings window-wallpaper, clear-state turn guidance weak. Not NFS parity.
+Draw calls main pass ~180-480 by frustum (620 before instancing/merging).
+iPhone verdict owed: fps with mirror, mirror readability, swipe feel.

@@ -51,6 +51,14 @@ $("autoBtn").addEventListener("click", () => {
   auto = !auto;
   $("autoBtn").textContent = `AUTO: ${auto ? "ON" : "OFF"}`;
 });
+function syncMirrorRect() {
+  const r = $("mirrorFrame").getBoundingClientRect();
+  scene.mirrorRect = { x: r.x, y: r.y, w: r.width, h: r.height };
+}
+$("mirrorBtn").addEventListener("click", () => {
+  scene.mirrorEnabled = !scene.mirrorEnabled;
+  ($("mirrorBtn") as HTMLElement).style.opacity = scene.mirrorEnabled ? "1" : "0.45";
+});
 $("pauseBtn").addEventListener("click", () => { paused = !paused; $("pauseBtn").textContent = paused ? "▶" : "❚❚"; });
 
 // swipe input: junction turn / lane weave; keyboard parity
@@ -74,7 +82,7 @@ addEventListener("keydown", (e) => {
   if (turn && game.phase === "playing") { swipe(game, turn); e.preventDefault(); }
   if (e.key === "p" || e.key === "Escape") $("pauseBtn").click();
 });
-addEventListener("resize", () => scene.resize());
+addEventListener("resize", () => { scene.resize(); syncMirrorRect(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && started) paused = true; });
 
 const arrows: Record<Turn, string> = { left: "⬅", right: "➡", straight: "⬆", uturn: "⬇" };
@@ -106,13 +114,18 @@ function updateHud(now: number) {
   const copRel = Math.atan2(nearestCop.y - game.player.y, nearestCop.x - game.player.x) - game.player.heading;
   const copArrows = ["⬆", "⬉", "⬅", "⬋", "⬇", "⬊", "➡", "⬈"];
   const copSector = ((Math.round(copRel / (Math.PI / 4)) % 8) + 8) % 8;
+  const mirror = $("mirrorFrame") as HTMLElement;
+  const showMirror = game.phase === "playing" && scene.mirrorEnabled && (game.spotted || game.searching || copDist < 120);
+  mirror.style.display = showMirror ? "block" : "none";
+  if (showMirror) { mirror.classList.toggle("threat", game.spotted);
+    syncMirrorRect(); }
   const threat = $("threat") as HTMLElement;
   const showThreat = game.phase === "playing" && (game.spotted || game.searching || copDist < 120);
   threat.style.display = showThreat ? "block" : "none";
   if (showThreat) threat.textContent = `🚔 ${copArrows[copSector]} ${copDist}m`;
   if (game.message && game.message !== lastMsg) { lastMsg = game.message; msgUntil = now + 1400; $("msg").textContent = game.message; }
   ($("msg") as HTMLElement).style.opacity = now < msgUntil ? "1" : "0";
-  ($("wash") as HTMLElement).style.opacity = game.spotted ? String(0.45 + Math.sin(now / 90) * 0.3) : "0";
+  ($("wash") as HTMLElement).style.opacity = game.spotted ? String(0.08 + Math.sin(now / 70) * 0.05) : "0";
 }
 function showResult() {
   $("resultTitle").textContent = game.phase === "escaped" ? "ESCAPED 🏁" : "BUSTED 🚔";
@@ -134,12 +147,16 @@ function frame(now: number) {
     if (location.search.includes("fps")) $("fps").textContent = `${scene.fps} fps`;
     if (started && scene.fps > 0 && scene.fps < 24 && scene.renderer.getPixelRatio() > 1)
       scene.setPixelRatio(Math.max(1, scene.renderer.getPixelRatio() - 0.25));
+    else if (started && scene.fps >= 6 && scene.fps < 22 && scene.mirrorEnabled) {
+      scene.mirrorEnabled = false; // perf guard: mirror is first to go
+      ($("mirrorBtn") as HTMLElement).style.opacity = "0.45";
+    }
   }
   if (!started) {
     // home: slow orbit over whole city
     scene.render(game, 0);
     const p = game.player, sway = Math.sin(now / 4200) * 4;
-    const laneOff = game.lane * 2.6;
+    const laneOff = game.lane * 3.6;
     const hx = p.x - Math.cos(p.heading) * 15 - Math.sin(p.heading) * (sway * 0.6 + laneOff);
     const hy = p.y - Math.sin(p.heading) * 15 + Math.cos(p.heading) * (sway * 0.6 + laneOff);
     scene.camera.position.set(hx, 5.2, -hy);

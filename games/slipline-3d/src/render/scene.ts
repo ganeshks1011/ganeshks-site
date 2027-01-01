@@ -2,6 +2,7 @@
 // wet asphalt, neon, landmarks, procedural cars. Renderer only; sim is pure.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { MAP, nodeById, type GameState } from "../core/sim";
 import { TUNING } from "../config/tuning";
 
@@ -71,69 +72,218 @@ function ribbon(a: THREE.Vector3, b: THREE.Vector3, width: number, h: number) {
   g.computeVertexNormals();
   return g;
 }
-function makeCar(body: number, opts: { taxi?: boolean; police?: boolean; hue?: number } = {}) {
+
+// ---- procedural car factory: shared geometry/materials, hero detail for
+// player+police, lighter variants for traffic (phone draw-call budget) ----
+const geoCache = new Map<string, THREE.BufferGeometry>();
+function rbox(w: number, h: number, d: number, r = 0.12) {
+  const k = `r${w},${h},${d},${r}`;
+  if (!geoCache.has(k)) geoCache.set(k, new RoundedBoxGeometry(w, h, d, 3, Math.min(r, h / 2.01, d / 2.01)));
+  return geoCache.get(k)!;
+}
+function box(w: number, h: number, d: number) {
+  const k = `b${w},${h},${d}`;
+  if (!geoCache.has(k)) geoCache.set(k, new THREE.BoxGeometry(w, h, d));
+  return geoCache.get(k)!;
+}
+function cyl(rt: number, rb: number, h: number, seg = 14) {
+  const k = `c${rt},${rb},${h},${seg}`;
+  if (!geoCache.has(k)) geoCache.set(k, new THREE.CylinderGeometry(rt, rb, h, seg));
+  return geoCache.get(k)!;
+}
+const paintCache = new Map<number, THREE.Material>();
+const paintMat = (color: number) => {
+  if (!paintCache.has(color)) paintCache.set(color, new THREE.MeshPhysicalMaterial({
+    color, metalness: 0.35, roughness: 0.3, clearcoat: 0.85, clearcoatRoughness: 0.22 }));
+  return paintCache.get(color)!;
+};
+const MAT = {
+  glass: new THREE.MeshPhysicalMaterial({ color: 0x16222f, metalness: 0.9, roughness: 0.08, clearcoat: 1 }),
+  trim: new THREE.MeshStandardMaterial({ color: 0x14171c, roughness: 0.65, metalness: 0.3 }),
+  chrome: new THREE.MeshStandardMaterial({ color: 0xc7ced8, metalness: 0.95, roughness: 0.18 }),
+  tyre: new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.95 }),
+  head: new THREE.MeshStandardMaterial({ color: 0xfff2c4, emissive: 0xffdf8a, emissiveIntensity: 3.4 }),
+  drl: new THREE.MeshStandardMaterial({ color: 0xeaf6ff, emissive: 0xbfe2ff, emissiveIntensity: 2.6 }),
+  tail: new THREE.MeshStandardMaterial({ color: 0x7a0d0d, emissive: 0xe01111, emissiveIntensity: 1.9 }),
+  white: new THREE.MeshPhysicalMaterial({ color: 0xf2f4f6, metalness: 0.25, roughness: 0.35, clearcoat: 0.6 }),
+};
+function labelTex(text: string, bg: string, fg: string, sub = "") {
+  return canvasTex(256, 96, (c) => {
+    c.fillStyle = bg; c.fillRect(0, 0, 256, 96);
+    c.fillStyle = fg; c.font = "900 52px Arial"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(text, 128, sub ? 38 : 50);
+    if (sub) { c.font = "700 24px Arial"; c.fillText(sub, 128, 74); }
+  });
+}
+const checkerTex = () => canvasTex(128, 32, (c) => {
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 16; x++) {
+    c.fillStyle = (x + y) % 2 ? "#111" : "#f5f5f5"; c.fillRect(x * 8, y * 16, 8, 16);
+  }
+});
+const glowTex = () => canvasTex(128, 128, (c) => {
+  const g = c.createRadialGradient(64, 64, 2, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,255,255,0.9)"); g.addColorStop(0.35, "rgba(255,255,255,0.35)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+});
+let sharedGlow: THREE.Texture | null = null;
+function add(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material,
+  x: number, y: number, z: number, rz = 0) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true;
+  parent.add(m); return m;
+}
+export type CarVariant = 0 | 1 | 2 | 3 | 4; // sedan hatch suv van pickup
+function makeCar(body: number, opts: { taxi?: boolean; police?: boolean; variant?: CarVariant } = {}) {
   const car = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ color: body, metalness: 0.65, roughness: 0.32 });
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.72, 2.0), paint);
-  lower.position.y = 0.62; lower.castShadow = true; car.add(lower);
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 1.86), paint);
-  nose.position.set(2.55, 0.52, 0); nose.rotation.z = -0.1; nose.castShadow = true; car.add(nose);
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.68, 1.58),
-    new THREE.MeshStandardMaterial({ color: 0x101722, metalness: 0.9, roughness: 0.12 }));
-  cabin.position.set(-0.25, 1.28, 0); cabin.castShadow = true; car.add(cabin);
-  const wheelG = new THREE.CylinderGeometry(0.37, 0.37, 0.3, 18);
-  const wheelM = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.9 });
-  const hubM = new THREE.MeshStandardMaterial({ color: 0xb9c0c9, metalness: 0.9, roughness: 0.25 });
-  for (const [x, z] of [[1.65, 1.02], [1.65, -1.02], [-1.65, 1.02], [-1.65, -1.02]] as const) {
-    const w = new THREE.Mesh(wheelG, wheelM);
-    w.rotation.x = Math.PI / 2; w.position.set(x, 0.37, z); car.add(w);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.32, 12), hubM);
-    hub.rotation.x = Math.PI / 2; hub.position.copy(w.position); car.add(hub);
+  const shell = new THREE.Group(); car.add(shell); // roll/pitch without heading
+  const paint = paintMat(body);
+  const variant = opts.variant ?? 0;
+  const tall = variant === 2 || variant === 3;
+  // layered rounded body: rocker, shoulder, hood, deck — no single slab
+  add(shell, rbox(4.9, 0.6, 2.02, 0.18), paint, 0, 0.58, 0);
+  add(shell, rbox(4.55, 0.36, 1.92, 0.16), paint, -0.05, 0.94, 0);
+  add(shell, rbox(1.55, 0.2, 1.76, 0.09), paint, 1.6, 1.06, 0, -0.07); // hood
+  if (variant !== 3) add(shell, rbox(1.05, 0.18, 1.8, 0.08), paint, -1.92, 1.08, 0, 0.05); // deck
+  add(shell, rbox(0.34, 0.42, 1.98, 0.14), MAT.trim, 2.42, 0.5, 0); // front bumper
+  add(shell, rbox(0.3, 0.42, 1.98, 0.14), MAT.trim, -2.42, 0.52, 0); // rear bumper
+  add(shell, box(0.1, 0.26, 1.15), MAT.trim, 2.56, 0.78, 0); // grille
+  add(shell, box(4.3, 0.16, 2.06), MAT.trim, 0, 0.3, 0); // side skirts / rocker shadow line
+  // cabin by variant
+  const cab = variant === 3 ? { len: 1.7, x: 1.25, h: 0.95 }
+    : variant === 4 ? { len: 1.8, x: 0.85, h: 0.72 }
+    : variant === 2 ? { len: 2.9, x: -0.35, h: 0.8 }
+    : variant === 1 ? { len: 2.7, x: -0.45, h: 0.66 }
+    : { len: 2.35, x: -0.28, h: 0.64 };
+  const cabY = 1.1 + cab.h / 2;
+  add(shell, rbox(cab.len, cab.h, 1.68, 0.2), MAT.glass, cab.x, cabY, 0);
+  add(shell, rbox(cab.len * 0.78, 0.15, 1.52, 0.07), paint, cab.x - 0.08, cabY + cab.h / 2 + 0.03, 0); // roof
+  for (const sz of [0.8, -0.8]) { // A/C pillars + mirrors
+    add(shell, box(0.14, cab.h, 0.1), paint, cab.x + cab.len / 2 - 0.18, cabY, sz, -0.32);
+    add(shell, box(0.16, cab.h, 0.1), paint, cab.x - cab.len / 2 + 0.2, cabY, sz, 0.3);
+    add(shell, box(0.3, 0.07, 0.07), MAT.trim, cab.x + cab.len / 2 - 0.05, cabY + 0.08, sz * 1.14);
+    add(shell, rbox(0.34, 0.2, 0.1, 0.04), paint, cab.x + cab.len / 2 - 0.05, cabY + 0.1, sz * 1.24);
   }
-  const lightM = new THREE.MeshStandardMaterial({ color: 0xfff2c4, emissive: 0xffdf8a, emissiveIntensity: 3.2 });
-  const tailM = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff2222, emissiveIntensity: 2.4 });
-  for (const z of [0.62, -0.62]) {
-    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.44), lightM);
-    hl.position.set(3.08, 0.62, z); car.add(hl);
-    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.5), tailM);
-    tl.position.set(-2.37, 0.72, z); car.add(tl);
+  if (variant === 2) for (const sz of [0.62, -0.62]) // roof rails
+    add(shell, cyl(0.045, 0.045, 2.2, 8), MAT.chrome, cab.x - 0.1, cabY + cab.h / 2 + 0.16, sz).rotation.z = Math.PI / 2;
+  if (variant === 4) { // pickup bed walls
+    for (const sz of [0.92, -0.92]) add(shell, box(1.9, 0.5, 0.12), paint, -1.45, 1.05, sz);
+    add(shell, box(0.12, 0.5, 1.9), paint, -2.38, 1.05, 0);
   }
-  const tailBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 1.72), tailM);
-  tailBar.position.set(-2.4, 0.74, 0); car.add(tailBar);
+  if (variant === 3) add(shell, rbox(2.9, 1.15, 1.94, 0.14), paint, -0.95, 1.42, 0); // van cargo box
+  // lights: housings, lenses, DRL strip, full-width tail bar
+  for (const sz of [0.64, -0.64]) {
+    add(shell, rbox(0.16, 0.24, 0.52, 0.07), MAT.trim, 2.5, 0.86, sz);
+    add(shell, rbox(0.1, 0.17, 0.44, 0.06), MAT.head, 2.58, 0.86, sz);
+    add(shell, box(0.06, 0.05, 0.46), MAT.drl, 2.62, 0.99, sz);
+    add(shell, rbox(0.12, 0.2, 0.5, 0.06), MAT.tail, -2.52, 0.88, sz);
+  }
+  add(shell, box(0.1, 0.16, 1.82), MAT.tail, -2.54, 0.94, 0);
+  add(shell, box(0.12, 0.18, 0.7), MAT.trim, -2.55, 0.94, 0); // dark centre panel
+  const rearGlass = add(shell, box(0.08, cab.h * 0.72, 1.42), MAT.glass,
+    cab.x - cab.len / 2 + 0.02, cabY + 0.04, 0, 0.34);
+  rearGlass.castShadow = false;
+  const frontGlass = add(shell, box(0.08, cab.h * 0.72, 1.42), MAT.glass,
+    cab.x + cab.len / 2 - 0.02, cabY + 0.04, 0, -0.36);
+  frontGlass.castShadow = false;
+  add(shell, box(0.05, 0.2, 0.62), MAT.white, -2.58, 0.58, 0); // plate
+  // wheels: steer group > spin group, tyre + rim + spokes + hub, arches
+  const spins: THREE.Group[] = [], steers: THREE.Group[] = [];
+  const archGeo = new THREE.TorusGeometry(0.47, 0.075, 8, 18, Math.PI);
+  for (const [wx, wz, front] of [[1.62, 0.98, 1], [1.62, -0.98, 1], [-1.62, 0.98, 0], [-1.62, -0.98, 0]] as const) {
+    const arch = new THREE.Mesh(archGeo, MAT.trim);
+    arch.position.set(wx, 0.42, wz * 1.02); shell.add(arch);
+    const steer = new THREE.Group(); steer.position.set(wx, 0.38, wz); car.add(steer);
+    const spin = new THREE.Group(); steer.add(spin);
+    const tyre = new THREE.Mesh(cyl(0.38, 0.38, 0.3, 20), MAT.tyre);
+    tyre.rotation.x = Math.PI / 2; spin.add(tyre);
+    const rim = new THREE.Mesh(cyl(0.23, 0.23, 0.32, 16), MAT.chrome);
+    rim.rotation.x = Math.PI / 2; spin.add(rim);
+    if (opts.taxi || opts.police) for (let i = 0; i < 5; i++) {
+      const spoke = new THREE.Mesh(box(0.09, 0.4, 0.34), MAT.trim);
+      spoke.rotation.z = (i / 5) * Math.PI * 2; spin.add(spoke);
+    }
+    const hub = new THREE.Mesh(cyl(0.09, 0.09, 0.36, 10), MAT.chrome);
+    hub.rotation.x = Math.PI / 2; spin.add(hub);
+    spins.push(spin); if (front) steers.push(steer);
+  }
+  car.userData.spins = spins; car.userData.steers = steers; car.userData.shell = shell;
+  const detailed = opts.taxi || opts.police;
+  if (detailed) { // door seams + handles
+    for (const sz of [1.02, -1.02]) {
+      for (const dx of [0.62, -0.55]) add(shell, box(0.035, 0.62, 0.02), MAT.trim, dx, 0.78, sz);
+      for (const dx of [0.35, -0.82]) add(shell, box(0.3, 0.05, 0.03), MAT.chrome, dx, 0.98, sz);
+    }
+  }
   if (opts.taxi) {
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.28, 0.42),
-      new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xffd76a, emissiveIntensity: 1.6 }));
-    sign.position.set(-0.25, 1.82, 0); car.add(sign);
-    const checker = new THREE.Mesh(new THREE.BoxGeometry(4.72, 0.22, 2.02),
-      new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.5 }));
-    checker.position.y = 0.42; car.add(checker);
+    const signMat = new THREE.MeshStandardMaterial({ map: labelTex("TAXI", "#fff6d8", "#161006"),
+      emissive: 0xffd76a, emissiveIntensity: 0.9, emissiveMap: labelTex("TAXI", "#000", "#ffd76a") });
+    add(shell, rbox(1.1, 0.44, 0.52, 0.08), signMat, cab.x - 0.08, cabY + cab.h / 2 + 0.3, 0);
+    const chk = new THREE.MeshStandardMaterial({ map: checkerTex(), roughness: 0.5 });
+    chk.map!.repeat.set(3, 1);
+    for (const sz of [1.03, -1.03]) {
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.3), chk);
+      stripe.position.set(0, 0.52, sz); if (sz < 0) stripe.rotation.y = Math.PI;
+      shell.add(stripe);
+    }
   }
   if (opts.police) {
-    const doors = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.74, 2.04),
-      new THREE.MeshStandardMaterial({ color: 0xf2f4f6, metalness: 0.4, roughness: 0.4 }));
-    doors.position.set(-0.1, 0.62, 0); car.add(doors);
-    const bar = new THREE.Group();
-    const red = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.72),
-      new THREE.MeshStandardMaterial({ color: 0x330000, emissive: 0xff2020, emissiveIntensity: 0 }));
-    const blue = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.72),
-      new THREE.MeshStandardMaterial({ color: 0x000033, emissive: 0x2255ff, emissiveIntensity: 0 }));
-    red.position.z = 0.42; blue.position.z = -0.42; bar.add(red, blue);
-    bar.position.set(-0.25, 1.74, 0); car.add(bar);
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(6.5, 24),
+    const doorMat = new THREE.MeshStandardMaterial({
+      map: labelTex("POLICE", "#f2f4f6", "#14213d", "SEATTLE"), roughness: 0.4 });
+    for (const sz of [1.03, -1.03]) {
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.78), doorMat);
+      door.position.set(-0.15, 0.72, sz); if (sz < 0) door.rotation.y = Math.PI;
+      shell.add(door);
+      add(shell, box(4.6, 0.14, 0.03), paintMat(0x1d4ed8), 0, 0.36, sz); // blue stripe
+    }
+    const copWhite = new THREE.MeshBasicMaterial({ color: 0xeef2f6 });
+    add(shell, rbox(1.5, 0.12, 1.72, 0.05), copWhite, 1.62, 1.2, 0, -0.07);
+    add(shell, box(0.1, 0.5, 1.66), copWhite, 2.54, 0.7, 0);
+    add(shell, box(0.1, 0.22, 1.7), new THREE.MeshBasicMaterial({ color: 0x1d4ed8 }), 2.56, 0.42, 0);
+    // push bar
+    for (const sz of [0.55, -0.55]) add(shell, cyl(0.06, 0.06, 0.85, 8), MAT.trim, 2.78, 0.62, sz);
+    for (const hy of [0.42, 0.82]) {
+      const bar = add(shell, cyl(0.06, 0.06, 1.3, 8), MAT.trim, 2.78, hy, 0);
+      bar.rotation.x = Math.PI / 2;
+    }
+    // lightbar: housing, red/blue lenses, additive strobe glows
+    add(shell, rbox(0.5, 0.14, 1.7, 0.05), MAT.trim, cab.x - 0.08, cabY + cab.h / 2 + 0.18, 0);
+    const red = add(shell, rbox(0.5, 0.3, 0.8, 0.07),
+      new THREE.MeshStandardMaterial({ color: 0x330000, emissive: 0xff2020, emissiveIntensity: 0.3 }),
+      cab.x - 0.08, cabY + cab.h / 2 + 0.3, 0.42);
+    const blue = add(shell, rbox(0.5, 0.3, 0.8, 0.07),
+      new THREE.MeshStandardMaterial({ color: 0x000033, emissive: 0x2255ff, emissiveIntensity: 0.3 }),
+      cab.x - 0.08, cabY + cab.h / 2 + 0.3, -0.42);
+    sharedGlow ??= glowTex();
+    const mkGlow = (color: number, z: number) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sharedGlow!, color,
+        transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      sp.position.set(cab.x - 0.08, cabY + cab.h / 2 + 0.34, z); sp.scale.setScalar(4.2);
+      shell.add(sp); return sp;
+    };
+    car.userData.red = red; car.userData.blue = blue;
+    car.userData.redGlow = mkGlow(0xff2a2a, 0.42); car.userData.blueGlow = mkGlow(0x2a5cff, -0.42);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(7.5, 24),
       new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0, depthWrite: false }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = 0.09; car.add(glow);
-    car.userData.red = red; car.userData.blue = blue; car.userData.glow = glow;
+    car.userData.glow = glow;
   }
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(3.1, 24),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.04; shadow.scale.set(1.25, 0.62, 1);
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.44, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.04; shadow.scale.set(1.05, 0.42, 1);
   car.add(shadow);
-  // headlight beam pool
   const beam = new THREE.Mesh(new THREE.CircleGeometry(7, 24),
-    new THREE.MeshBasicMaterial({ color: 0xffdf9a, transparent: true, opacity: 0.13, depthWrite: false }));
-  beam.rotation.x = -Math.PI / 2; beam.position.set(9, 0.06, 0); beam.scale.set(1.7, 0.55, 1);
+    new THREE.MeshBasicMaterial({ color: 0xffdf9a, transparent: true, opacity: detailed ? 0.15 : 0.09, depthWrite: false }));
+  beam.rotation.x = -Math.PI / 2; beam.position.set(9.5, 0.06, 0); beam.scale.set(1.7, 0.55, 1);
   car.add(beam);
+  void tall;
   return car;
+}
+function spinWheels(car: THREE.Group, speed: number, dt: number, steer = 0) {
+  const spins = car.userData.spins as THREE.Group[] | undefined;
+  if (spins) for (const s of spins) s.rotation.z -= (speed * dt) / 0.38;
+  const steers = car.userData.steers as THREE.Group[] | undefined;
+  if (steers) for (const s of steers) s.rotation.y = steer;
 }
 export class Scene3D {
   renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); camera: THREE.PerspectiveCamera;
@@ -142,8 +292,16 @@ export class Scene3D {
   sun: THREE.DirectionalLight; camHeading = 0; introT = 0; streaks: THREE.LineSegments;
   smoke: THREE.Points; smokeData: Float32Array; frame = 0; fps = 0;
   buildingMeshes: { mesh: THREE.Mesh; minX: number; maxX: number; minY: number; maxY: number; height: number }[] = [];
-  policeLight = new THREE.PointLight(0xff2020, 0, 90, 1.6);
+  policeLight = new THREE.PointLight(0xff2020, 0, 130, 1.5);
+  policeLight2 = new THREE.PointLight(0x2255ff, 0, 130, 1.5);
   policeWash: THREE.Mesh;
+  mirrorCam = new THREE.PerspectiveCamera(18, 168 / 76, 0.5, 900);
+  hemi!: THREE.HemisphereLight;
+  mirrorEnabled = true; mirrorRect = { x: 0, y: 0, w: 168, h: 76 };
+  mirrorHide: THREE.Object3D[] = [];
+  signalLights: THREE.InstancedMesh | null = null; signalAt = -1;
+  drawCalls = 0; prevSpeed = 0; camBackSmooth = TUNING.cameraBack;
+  playerPin = new THREE.Group();
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
@@ -165,6 +323,7 @@ export class Scene3D {
       new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
     this.scene.add(sky);
     const hemi = new THREE.HemisphereLight(0xa8c4f0, 0x3a2c1c, 1.75);
+    this.hemi = hemi;
     this.scene.add(hemi);
     this.sun = new THREE.DirectionalLight(0xffb36b, 2.6);
     this.sun.castShadow = true;
@@ -174,13 +333,23 @@ export class Scene3D {
     this.sun.shadow.bias = -0.0004;
     this.scene.add(this.sun, this.sun.target);
     this.buildCity();
-    this.scene.add(this.policeLight);
+    this.scene.add(this.policeLight, this.policeLight2);
     this.policeWash = new THREE.Mesh(new THREE.CircleGeometry(30, 32),
       new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0, depthWrite: false }));
     this.policeWash.rotation.x = -Math.PI / 2; this.policeWash.position.y = 0.14;
     this.scene.add(this.policeWash);
     this.playerCar = makeCar(0xf7b500, { taxi: true });
     this.scene.add(this.playerCar);
+    const pinRing = new THREE.Mesh(new THREE.TorusGeometry(11, 1.7, 10, 40),
+      new THREE.MeshBasicMaterial({ color: 0xffd76a, fog: false, depthTest: false }));
+    pinRing.rotation.x = Math.PI / 2; pinRing.position.y = 1.2;
+    const pinDot = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 1.2, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf7b500, fog: false, depthTest: false }));
+    pinDot.position.y = 1.2;
+    pinRing.renderOrder = 999; pinDot.renderOrder = 999;
+    this.playerPin.add(pinRing, pinDot);
+    this.playerPin.visible = false;
+    this.scene.add(this.playerPin);
     // speed streaks around camera
     const n = 140, pos = new Float32Array(n * 6);
     for (let i = 0; i < n; i++) {
@@ -251,11 +420,12 @@ export class Scene3D {
     }
     // junction discs + crosswalks
     const discM = new THREE.MeshStandardMaterial({ map: asphaltTex(), metalness: 0.5, roughness: 0.36 });
-    for (const n of MAP.nodes) {
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(11.5, 28), discM);
-      disc.rotation.x = -Math.PI / 2; disc.position.copy(V(n.x, n.y, 0.075));
-      disc.receiveShadow = true; this.scene.add(disc);
-    }
+    const discGeos = MAP.nodes.map((n) => {
+      const g = new THREE.CircleGeometry(11.5, 28);
+      g.rotateX(-Math.PI / 2); g.translate(n.x, 0.075, -n.y); return g;
+    });
+    const discs = new THREE.Mesh(mergeGeometries(discGeos), discM);
+    discs.receiveShadow = true; this.scene.add(discs);
     // buildings extruded from OSM footprints
     const facades = [
       facadeMats("#96836a", "#ffd98c"), facadeMats("#72849a", "#cfe6ff"),
@@ -291,7 +461,7 @@ export class Scene3D {
       roofGeos.push(roof);
     });
     const roofs = new THREE.Mesh(mergeGeometries(roofGeos), roofM);
-    roofs.receiveShadow = true; this.scene.add(roofs);
+    roofs.receiveShadow = true; this.scene.add(roofs); this.mirrorHide.push(roofs);
     const roofBoxes = new THREE.InstancedMesh(new THREE.BoxGeometry(6, 3, 5),
       new THREE.MeshStandardMaterial({ color: 0x4a5260, roughness: 0.9 }), MAP.details.buildings.length);
     MAP.details.buildings.forEach(([poly, lvl], i) => {
@@ -301,7 +471,7 @@ export class Scene3D {
       m4.makeRotationY(i * 0.7).setPosition(cx, h + 1.6, -cy);
       roofBoxes.setMatrixAt(i, m4);
     });
-    this.scene.add(roofBoxes);
+    this.scene.add(roofBoxes); this.mirrorHide.push(roofBoxes);
     // trees (instanced canopy + trunk)
     const trees = MAP.details.trees;
     const canopy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.6, 1),
@@ -327,23 +497,34 @@ export class Scene3D {
       m4.makeRotationX(-Math.PI / 2).setPosition(x!, 0.12, -y!); pool.setMatrixAt(i, m4);
     });
     this.scene.add(pole, globe, pool);
-    // neon signs at POIs
+    // neon signs at POIs (instanced, instance-colour glow)
     const neonCols = [0xff2e88, 0x22d3ee, 0xffb020, 0x7c5cff, 0x2effa8];
-    MAP.details.pois.slice(0, 46).forEach(([x, y], i) => {
-      const sign = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.5, 0.3),
-        new THREE.MeshStandardMaterial({ color: 0x111111, emissive: neonCols[i % neonCols.length]!, emissiveIntensity: 2.2 }));
-      sign.position.set(x, 6.5 + (i % 4), -y);
-      sign.rotation.y = (i * 0.7) % Math.PI;
-      this.scene.add(sign);
-      const glow = new THREE.Mesh(new THREE.CircleGeometry(9, 20),
-        new THREE.MeshBasicMaterial({ color: neonCols[i % neonCols.length]!, transparent: true, opacity: 0.1, depthWrite: false }));
-      glow.rotation.x = -Math.PI / 2; glow.position.set(x, 0.13, -y); this.scene.add(glow);
-    });
+    const pois = MAP.details.pois.slice(0, 46);
+    const neonSigns = new THREE.InstancedMesh(box(5.5, 1.5, 0.3),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }), pois.length);
+    const neonPools = new THREE.InstancedMesh(new THREE.CircleGeometry(9, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, depthWrite: false }), pois.length);
+    {
+      const m4n = new THREE.Matrix4(), qn = new THREE.Quaternion(), en = new THREE.Euler();
+      pois.forEach(([x, y], i) => {
+        qn.setFromEuler(en.set(0, (i * 0.7) % Math.PI, 0));
+        m4n.compose(new THREE.Vector3(x, 6.5 + (i % 4), -y), qn, new THREE.Vector3(1, 1, 1));
+        neonSigns.setMatrixAt(i, m4n);
+        neonSigns.setColorAt(i, new THREE.Color(neonCols[i % neonCols.length]!));
+        qn.setFromEuler(en.set(-Math.PI / 2, 0, 0));
+        m4n.compose(new THREE.Vector3(x, 0.13, -y), qn, new THREE.Vector3(1, 1, 1));
+        neonPools.setMatrixAt(i, m4n);
+        neonPools.setColorAt(i, new THREE.Color(neonCols[i % neonCols.length]!));
+      });
+    }
+    this.scene.add(neonSigns, neonPools);
+    this.mirrorHide.push(neonSigns, neonPools);
+    this.buildFurniture(widthFor);
     this.buildLandmarks();
     // EXIT beacon
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(6, 9, 90, 24, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0x2eff8a, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }));
-    beam.position.y = 45; this.exitGroup.add(beam);
+      new THREE.MeshBasicMaterial({ color: 0x2eff8a, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, fog: false, depthTest: false }));
+    beam.position.y = 45; beam.renderOrder = 998; this.exitGroup.add(beam);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(8.5, 0.55, 10, 40),
       new THREE.MeshStandardMaterial({ color: 0x0a3319, emissive: 0x2eff8a, emissiveIntensity: 2.4 }));
     ring.rotation.x = Math.PI / 2; ring.position.y = 0.5; this.exitGroup.add(ring);
@@ -351,6 +532,129 @@ export class Scene3D {
       new THREE.MeshStandardMaterial({ color: 0x0a3319, emissive: 0x2eff8a, emissiveIntensity: 2.8 }));
     gem.position.y = 17; gem.name = "gem"; this.exitGroup.add(gem);
     this.scene.add(this.exitGroup);
+  }
+
+  buildFurniture(widthFor: (c: string) => number) {
+    // Instanced street furniture: crosswalks, edge lamps, signals, signs,
+    // planters, bollards. Deterministic placement, kept off the drive line.
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(),
+      eul = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
+    const setM = (mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, ry = 0) => {
+      q.setFromEuler(eul.set(0, ry, 0));
+      m4.compose(new THREE.Vector3(x, y, z), q, one); mesh.setMatrixAt(i, m4);
+    };
+    // crosswalk zebra stripes at every junction approach
+    const zebra: THREE.BufferGeometry[] = [];
+    const lampPts: { x: number; y: number; ang: number }[] = [];
+    const planterPts: { x: number; y: number; ang: number }[] = [];
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (const e of MAP.edges) {
+      const A = nodeById.get(e.from)!, B = nodeById.get(e.to)!;
+      const w = widthFor(e.roadClass);
+      const len = Math.hypot(B.x - A.x, B.y - A.y);
+      const dx = (B.x - A.x) / len, dy = (B.y - A.y) / len;
+      for (const [nx, ny, sx, sy] of [[A.x, A.y, dx, dy], [B.x, B.y, -dx, -dy]] as const) {
+        const cx = nx + sx * 14.5, cy = ny + sy * 14.5;
+        for (let k = -2; k <= 2; k++) {
+          const px = -sy, py = sx; // across-road direction
+          zebra.push(ribbon(
+            V(cx + px * (k * (w / 5.4) - w / 11), cy + py * (k * (w / 5.4) - w / 11)),
+            V(cx + px * (k * (w / 5.4) + w / 11), cy + py * (k * (w / 5.4) + w / 11)), 2.6, 0.11));
+        }
+      }
+      for (let d = 30; d < len - 24; d += 56) {
+        const side = (Math.floor(d / 56) % 2 === 0) ? 1 : -1;
+        lampPts.push({ x: A.x + dx * d - dy * side * (w / 2 + 2.6),
+          y: A.y + dy * d + dx * side * (w / 2 + 2.6), ang: Math.atan2(dy, dx) });
+      }
+      for (let d = 24; d < len - 20; d += 47) {
+        if (rnd() < 0.45) continue;
+        const side = rnd() > 0.5 ? 1 : -1;
+        planterPts.push({ x: A.x + dx * d - dy * side * (w / 2 + 3.4),
+          y: A.y + dy * d + dx * side * (w / 2 + 3.4), ang: Math.atan2(dy, dx) });
+      }
+    }
+    const zebraMesh = new THREE.Mesh(mergeGeometries(zebra),
+      new THREE.MeshBasicMaterial({ color: 0xe8edf2, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
+    this.scene.add(zebraMesh);
+    // edge streetlights with arms over the road + glow pools
+    const poleM = new THREE.MeshStandardMaterial({ color: 0x2c3138, metalness: 0.7, roughness: 0.4 });
+    const poles = new THREE.InstancedMesh(cyl(0.13, 0.18, 8.6, 6), poleM, lampPts.length);
+    const arms = new THREE.InstancedMesh(box(3.4, 0.14, 0.14), poleM, lampPts.length);
+    const globes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.62, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffc36b, emissiveIntensity: 3.2 }), lampPts.length);
+    const pools = new THREE.InstancedMesh(new THREE.CircleGeometry(10, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffbe6e, transparent: true, opacity: 0.12, depthWrite: false }), lampPts.length);
+    lampPts.forEach((pt, i) => {
+      setM(poles, i, pt.x, 4.3, -pt.y);
+      // arm reaches toward road centre: perpendicular to street direction
+      const ax = Math.cos(pt.ang + Math.PI / 2), ay = Math.sin(pt.ang + Math.PI / 2);
+      const toward = (ax * -pt.x + ay * -pt.y) > 0 ? 1 : -1;
+      setM(arms, i, pt.x + ax * toward * 1.6, 8.55, -(pt.y + ay * toward * 1.6), -pt.ang - Math.PI / 2);
+      setM(globes, i, pt.x + ax * toward * 3.2, 8.45, -(pt.y + ay * toward * 3.2));
+      q.setFromEuler(eul.set(-Math.PI / 2, 0, 0));
+      m4.compose(new THREE.Vector3(pt.x + ax * toward * 3.2, 0.12, -(pt.y + ay * toward * 3.2)), q, one);
+      pools.setMatrixAt(i, m4);
+    });
+    this.scene.add(poles, arms, globes, pools);
+    // traffic signals from OSM: pole + head + 3 cycling lights (instance colour)
+    const sigs = MAP.details.signals;
+    const sigPole = new THREE.InstancedMesh(cyl(0.12, 0.16, 6.4, 6), poleM, sigs.length);
+    const sigHead = new THREE.InstancedMesh(rbox(0.55, 1.5, 0.55, 0.08), MAT.trim, sigs.length);
+    this.signalLights = new THREE.InstancedMesh(new THREE.SphereGeometry(0.19, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }), sigs.length * 3);
+    sigs.forEach(([x0, y0], i) => { const x = x0!, y = y0!;
+      setM(sigPole, i, x, 3.2, -y);
+      setM(sigHead, i, x, 6.6, -y, i * 0.9);
+      for (let k = 0; k < 3; k++)
+        setM(this.signalLights!, i * 3 + k, x + Math.sin(i * 0.9) * 0.3, 7.05 - k * 0.45, -y - Math.cos(i * 0.9) * 0.3);
+    });
+    this.scene.add(sigPole, sigHead, this.signalLights);
+    // street-name signs + bollards at junctions
+    const signs = new THREE.InstancedMesh(rbox(2.6, 0.55, 0.08, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), MAP.nodes.length);
+    const signPosts = new THREE.InstancedMesh(cyl(0.07, 0.09, 3.4, 6), poleM, MAP.nodes.length);
+    const bollards = new THREE.InstancedMesh(cyl(0.16, 0.18, 0.95, 8),
+      new THREE.MeshStandardMaterial({ color: 0x39414c, metalness: 0.6, roughness: 0.4,
+        emissive: 0xffd76a, emissiveIntensity: 0.25 }), MAP.nodes.length * 4);
+    const signCols = [new THREE.Color(0x14532d), new THREE.Color(0x1e3a5f), new THREE.Color(0xe8edf2)];
+    MAP.nodes.forEach((n, i) => {
+      const ox = 11 + (i % 3), oy = 11 - (i % 4);
+      setM(signPosts, i, n.x + ox, 1.7, -(n.y + oy));
+      setM(signs, i, n.x + ox, 3.3, -(n.y + oy), i * 0.65);
+      signs.setColorAt(i, signCols[i % 3]!);
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2 + 0.4;
+        setM(bollards, i * 4 + k, n.x + Math.cos(a) * 12.5, 0.48, -(n.y + Math.sin(a) * 12.5));
+      }
+    });
+    this.scene.add(signs, signPosts, bollards);
+    // planters with shrubs on sidewalks
+    const planters = new THREE.InstancedMesh(rbox(2.6, 0.75, 1.1, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x4a4238, roughness: 0.9 }), planterPts.length);
+    const shrubs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.85, 1),
+      new THREE.MeshStandardMaterial({ color: 0x2a6b3a, roughness: 1 }), planterPts.length);
+    planterPts.forEach((pt, i) => {
+      setM(planters, i, pt.x, 0.38, -pt.y, -pt.ang);
+      setM(shrubs, i, pt.x, 1.05, -pt.y, i * 1.3);
+    });
+    shrubs.castShadow = true;
+    this.scene.add(planters, shrubs);
+  }
+  updateSignals(time: number) {
+    if (!this.signalLights) return;
+    const tick = Math.floor(time * 2);
+    if (tick === this.signalAt) return;
+    this.signalAt = tick;
+    const cols = [new THREE.Color(0xff2a2a), new THREE.Color(0xffb020), new THREE.Color(0x2eff8a)];
+    const dim = [new THREE.Color(0x3a0d0d), new THREE.Color(0x3a2a08), new THREE.Color(0x0d3a1c)];
+    const n = this.signalLights.count / 3;
+    for (let i = 0; i < n; i++) {
+      const phase = (time + i * 3.7) % 14;
+      const on = phase < 6 ? 2 : phase < 7.2 ? 1 : 0; // green, amber, red
+      for (let k = 0; k < 3; k++) this.signalLights.setColorAt(i * 3 + k, k === on ? cols[k]! : dim[k]!);
+    }
+    if (this.signalLights.instanceColor) this.signalLights.instanceColor.needsUpdate = true;
   }
   buildLandmarks() {
     // Space Needle NW horizon (original procedural silhouette)
@@ -383,15 +687,19 @@ export class Scene3D {
     }
     wheel.position.set(-560, 36, 140); wheel.rotation.y = 0.5;
     this.scene.add(wheel);
-    // distant skyline silhouettes + Mt Rainier hint
+    // distant skyline silhouettes (instanced) + Mt Rainier hint
     const silM = new THREE.MeshStandardMaterial({ color: 0x232f47, roughness: 1 });
-    for (let i = 0; i < 42; i++) {
-      const a = (i / 42) * Math.PI * 2, r = 1250 + (i % 5) * 130;
-      const h = 70 + ((i * 37) % 150);
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(56, h, 56), silM);
-      tower.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r);
-      this.scene.add(tower);
+    const skyline = new THREE.InstancedMesh(box(56, 1, 56), silM, 42);
+    {
+      const m4s = new THREE.Matrix4();
+      for (let i = 0; i < 42; i++) {
+        const a = (i / 42) * Math.PI * 2, r = 1250 + (i % 5) * 130;
+        const h = 70 + ((i * 37) % 150);
+        m4s.makeScale(1, h, 1).setPosition(Math.cos(a) * r, h / 2, Math.sin(a) * r);
+        skyline.setMatrixAt(i, m4s);
+      }
     }
+    this.scene.add(skyline); this.mirrorHide.push(skyline);
     const rainier = new THREE.Mesh(new THREE.ConeGeometry(620, 300, 40),
       new THREE.MeshStandardMaterial({ color: 0x9db4d4, roughness: 1 }));
     rainier.position.set(1500, 60, 1900); this.scene.add(rainier);
@@ -408,7 +716,8 @@ export class Scene3D {
     }
     const hues = [0xc0c6ce, 0x33506e, 0x7a2e2e, 0x2e5e4e, 0x555f6b, 0x8a6d3b, 0x3b3f8a];
     while (this.trafficCars.length < g.traffic.length) {
-      const car = makeCar(hues[this.trafficCars.length % hues.length]!);
+      const i = this.trafficCars.length;
+      const car = makeCar(hues[i % hues.length]!, { variant: (i % 5) as CarVariant });
       car.scale.setScalar(0.96);
       this.scene.add(car); this.trafficCars.push(car);
     }
@@ -422,12 +731,16 @@ export class Scene3D {
     this.ensureActors(g);
     const p = g.player;
     this.place(this.playerCar, p.x, p.y, p.heading, g.lane * 4.4);
-    this.playerCar.rotation.z = -g.drift * 0.06;
-    this.playerCar.rotation.x = -(g.laneTarget - g.lane) * 0.16;
+    const shell = this.playerCar.userData.shell as THREE.Group;
+    const accel = dt > 0 ? (p.speed - this.prevSpeed) / dt : 0;
+    this.prevSpeed = p.speed;
+    shell.rotation.x += ((-(g.laneTarget - g.lane) * 0.14 - g.drift * 0.05) - shell.rotation.x) * Math.min(1, dt * 8);
+    shell.rotation.z += ((Math.max(-0.045, Math.min(0.045, -accel * 0.0022))) - shell.rotation.z) * Math.min(1, dt * 6);
+    spinWheels(this.playerCar, p.speed, dt, -(g.laneTarget - g.lane) * 0.35 - g.drift * 0.3);
     g.police.forEach((cop, i) => {
       const car = this.policeCars[i]!, cone = this.cones[i]!;
       const d = Math.hypot(p.x - cop.x, p.y - cop.y);
-      const visible = d < TUNING.sirenRadius || cop.mode === "chase";
+      const visible = d < TUNING.sirenRadius; // Ganesh rule: police visible only within siren range
       car.visible = visible; cone.visible = visible && g.phase === "playing";
       this.place(car, cop.x, cop.y, cop.heading, 2.2);
       cone.position.set(cop.x, 0.16, -cop.y);
@@ -441,9 +754,19 @@ export class Scene3D {
       (blue.material as THREE.MeshStandardMaterial).emissiveIntensity = active && !flash ? 6 : 0.25;
       const glow = car.userData.glow as THREE.Mesh;
       (glow.material as THREE.MeshBasicMaterial).color.set(flash ? 0xff2020 : 0x2255ff);
-      (glow.material as THREE.MeshBasicMaterial).opacity = active ? 0.34 : 0.1;
+      (glow.material as THREE.MeshBasicMaterial).opacity = active ? 0.38 : 0.1;
+      const rg = car.userData.redGlow as THREE.Sprite, bg = car.userData.blueGlow as THREE.Sprite;
+      (rg.material as THREE.SpriteMaterial).opacity = active && flash ? 0.85 : 0.06;
+      (bg.material as THREE.SpriteMaterial).opacity = active && !flash ? 0.85 : 0.06;
+      rg.scale.setScalar(active && flash ? 5.4 : 3.4);
+      bg.scale.setScalar(active && !flash ? 5.4 : 3.4);
+      spinWheels(car, cop.speed, dt);
     });
-    g.traffic.forEach((t, i) => this.place(this.trafficCars[i]!, t.x, t.y, t.heading, t.lane * 4.4));
+    g.traffic.forEach((t, i) => {
+      const car = this.trafficCars[i]!;
+      car.visible = Math.hypot(p.x - t.x, p.y - t.y) < 300; // far cull, phone budget
+      if (car.visible) { this.place(car, t.x, t.y, t.heading, t.lane * 4.4); spinWheels(car, t.speed, dt); }
+    });
     const exit = nodeById.get(g.exitId)!;
     this.exitGroup.position.set(exit.x, 0, -exit.y);
     const locked = g.spotted || g.searching;
@@ -466,13 +789,20 @@ export class Scene3D {
       (this.smoke.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
     }
     (this.smoke.material as THREE.PointsMaterial).opacity = g.drift * 0.45;
+    this.playerPin.visible = g.phase === "intro" && this.introT > 0.01;
+    if (this.playerPin.visible) {
+      this.playerPin.position.set(p.x - Math.sin(p.heading) * g.lane * 4.4, 0,
+        -(p.y + Math.cos(p.heading) * g.lane * 4.4));
+      const pulse = 1 + Math.sin(g.time * 7) * 0.18;
+      this.playerPin.scale.set(pulse, 1, pulse);
+    }
     // camera: 2s whole-city zoom intro, then low NFS chase cam
     if (g.phase === "intro") {
       this.introT = Math.min(1, this.introT + dt / TUNING.introZoomSec);
       const t = this.introT, ease = 1 - Math.pow(1 - t, 3);
       const b = MAP.bounds;
       const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
-      const startPos = V(cx - 200, cy - 860, 1280);
+      const startPos = V(cx - 140, cy - 620, 920);
       const endPos = V(p.x - Math.cos(p.heading) * TUNING.cameraBack, p.y - Math.sin(p.heading) * TUNING.cameraBack, TUNING.cameraHeight);
       this.camera.position.lerpVectors(startPos, endPos, ease);
       const look = V(cx + (p.x - cx) * ease, cy + (p.y - cy) * ease, 0);
@@ -482,10 +812,17 @@ export class Scene3D {
       let dh = p.heading - this.camHeading;
       dh = Math.atan2(Math.sin(dh), Math.cos(dh));
       this.camHeading += dh * Math.min(1, dt * 5.5);
-      const back = TUNING.cameraBack + p.speed * 0.07;
-      const height = TUNING.cameraHeight - Math.min(1.1, p.speed * 0.028);
+      const nearCop = g.police.reduce((best, c) =>
+        Math.hypot(p.x - c.x, p.y - c.y) < Math.hypot(p.x - best.x, p.y - best.y) ? c : best, g.police[0]!);
+      const copD = Math.hypot(p.x - nearCop.x, p.y - nearCop.y);
+      const behind = (nearCop.x - p.x) * Math.cos(p.heading) + (nearCop.y - p.y) * Math.sin(p.heading) < 0;
+      const pull = behind && copD < 55 && (nearCop.mode === "chase" || nearCop.mode === "follow")
+        ? Math.min(7, (55 - copD) * 0.16) : 0;
+      this.camBackSmooth += ((TUNING.cameraBack + p.speed * 0.07 + pull) - this.camBackSmooth) * Math.min(1, dt * 3);
+      const back = this.camBackSmooth;
+      const height = TUNING.cameraHeight - Math.min(1.1, p.speed * 0.028) + pull * 0.35;
       const shake = p.speed > 28 ? Math.sin(g.time * 31) * 0.05 : 0;
-      const laneOff = g.lane * 2.6;
+      const laneOff = g.lane * 3.6;
       const cxp = p.x - Math.cos(this.camHeading) * back - Math.sin(this.camHeading) * laneOff;
       const cyp = p.y - Math.sin(this.camHeading) * back + Math.cos(this.camHeading) * laneOff;
       this.camera.position.set(cxp, height + shake, -cyp);
@@ -507,17 +844,65 @@ export class Scene3D {
       Math.hypot(p.x - c.x, p.y - c.y) < Math.hypot(p.x - best.x, p.y - best.y) ? c : best, g.police[0]!);
     const copDist = Math.hypot(p.x - nearest.x, p.y - nearest.y);
     const threat = g.spotted || nearest.mode === "chase" || nearest.mode === "follow";
-    const flash = Math.sin(g.time * 14) > 0;
+    const flash = Math.sin(g.time * 22) > 0;
     const washMat = this.policeWash.material as THREE.MeshBasicMaterial;
     washMat.color.set(flash ? 0xff2020 : 0x2255ff);
-    washMat.opacity = threat ? Math.max(0.08, 0.34 * (1 - copDist / 160)) : 0;
+    washMat.opacity = threat ? Math.max(0.01, 0.05 * (1 - copDist / 160)) : 0;
     this.policeWash.position.set(p.x, 0.14, -p.y);
-    this.policeLight.color.set(flash ? 0xff2020 : 0x2255ff);
-    this.policeLight.intensity = threat ? Math.max(0, 900 * (1 - copDist / 160)) : 0;
-    this.policeLight.position.set(nearest.x, 6, -nearest.y);
+    const lightK = threat && copDist < TUNING.sirenRadius ? Math.max(0, 1 - copDist / 170) : 0;
+    this.policeLight.intensity = flash ? 42 * lightK : 8 * lightK;
+    this.policeLight2.intensity = flash ? 8 * lightK : 42 * lightK;
+    this.policeLight.position.set(nearest.x, 5, -nearest.y);
+    this.policeLight2.position.set(nearest.x, 5, -nearest.y);
     this.frame++;
     if (g.phase === "playing" && this.frame % 4 === 0) this.renderer.shadowMap.needsUpdate = true;
+    this.updateSignals(g.time);
     this.renderer.render(this.scene, this.camera);
+    this.drawCalls = this.renderer.info.render.calls;
+    if (this.mirrorEnabled && g.phase === "playing") this.renderMirror(g); // every frame: main pass clears canvas
+  }
+  renderMirror(g: GameState) {
+    // Rear-view inset: cheap second camera looking back, x-flipped like a
+    // real mirror. Buildings/neon hidden in inset (draw-call budget);
+    // roads, cars, lamps, furniture and police strobes stay.
+    const p = g.player, r = this.mirrorRect;
+    const fx = Math.cos(p.heading), fy = Math.sin(p.heading);
+    const laneOff = g.lane * 4.4;
+    this.mirrorCam.aspect = r.w / r.h;
+    this.mirrorCam.updateProjectionMatrix();
+    this.mirrorCam.position.set(p.x - fy * laneOff + fx * 0.5, 3.1, -(p.y + fx * laneOff + fy * 0.5));
+    let lookX = p.x - fy * laneOff - fx * 42, lookY = p.y + fx * laneOff - fy * 42;
+    const cop = g.police.reduce((best, c) =>
+      Math.hypot(p.x - c.x, p.y - c.y) < Math.hypot(p.x - best.x, p.y - best.y) ? c : best, g.police[0]!);
+    const copD = Math.hypot(p.x - cop.x, p.y - cop.y);
+    const behind = (cop.x - p.x) * fx + (cop.y - p.y) * fy < 0;
+    if (behind && copD < 90) { lookX = lookX * 0.3 + cop.x * 0.7; lookY = lookY * 0.3 + cop.y * 0.7; }
+    this.mirrorCam.lookAt(lookX, 0.9, -lookY);
+    this.mirrorCam.scale.x = -1; // mirror flip: left-rear stays left
+    // readability cheat: pursuers render 2x in mirror only (reviewer P0)
+    for (const c of this.policeCars) if (c.visible) c.scale.setScalar(2.6);
+    this.hemi.intensity = 2.6;
+    const savedLights = [this.policeLight.intensity, this.policeLight2.intensity];
+    this.policeLight.intensity = 0; this.policeLight2.intensity = 0;
+    this.policeWash.visible = false;
+    const hidden: THREE.Object3D[] = [];
+    for (const o of [...this.mirrorHide, this.playerCar, this.streaks, this.smoke, this.exitGroup, ...this.cones])
+      if (o.visible) { o.visible = false; hidden.push(o); }
+    const y = innerHeight - (r.y + r.h);
+    this.renderer.toneMappingExposure = 1.95; // mirror readability at dusk
+    this.renderer.setScissorTest(true);
+    this.renderer.setScissor(r.x, y, r.w, r.h);
+    this.renderer.setViewport(r.x, y, r.w, r.h);
+    this.renderer.render(this.scene, this.mirrorCam);
+    this.renderer.setScissorTest(false);
+    this.renderer.toneMappingExposure = 1.38;
+    this.renderer.setViewport(0, 0, innerWidth, innerHeight);
+    for (const o of hidden) o.visible = true;
+    for (const c of this.policeCars) c.scale.setScalar(1);
+    this.hemi.intensity = 1.75;
+    this.policeLight.intensity = savedLights[0]!; this.policeLight2.intensity = savedLights[1]!;
+    this.policeWash.visible = true;
+    this.mirrorCam.scale.x = 1;
   }
   updateOcclusion(g: GameState) {
     // fade any building intersecting camera->player corridor (or containing camera)
