@@ -27,10 +27,11 @@ ctx.buildEntities = function buildEntities(){
  destroyPixiChildren(ctx.L.entities, new Set(ctx.boyCont ? [ctx.boyCont] : []));ctx.animCrops=[];ctx.progressRings=[];ctx.ambientDecor=[];ctx.dropletBadges=[];
  const _fp=ctx.frontierPos();
  const _np=ctx.nameSignPos();
- // Portrait-early sign row sits lower (fix2); keep the decor
- // exclusion reaching the same world line as b19 (maxY+122) so
- // the right lantern at maxY+110 stays hidden behind postbox.
- const signKeepOutBelow=ctx.VH>ctx.VW&&ctx.S.cells.length<=18?52:64;
+ // Portrait-early sign row sits higher (b20270101-1); keep the
+ // decor exclusion reaching the same world line as b19
+ // (maxY+122) so the right lantern at maxY+110 stays hidden
+ // behind the postbox.
+ const signKeepOutBelow=ctx.VH>ctx.VW&&ctx.S.cells.length<=18?68:64;
  ctx.decorList().forEach(([name,x,y,w,tint])=>{
   if(name==='pond'&&ctx.S.cells.some((c)=>cellType(c)==='pond'))return;
   if(Math.abs(x-_fp[0])<ctx.signWidth()/2+54&&y>_fp[1]-6&&y<_fp[1]+150)return;
@@ -132,7 +133,7 @@ ctx.pixiTick = function pixiTick(ticker){
    const sc=Math.max(64,Math.min(124,bw*z*.95))/(bw*z);bs.scale.set(sc);ctx.buySignScale=sc;
    const fp=ctx.frontierPos();
    const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
-   let x=fp[0],y=fp[1]+(portraitEarly?36:24);
+   let x=fp[0],y=fp[1]+(portraitEarly?28:24);
    let sp=ctx.toScreen(x,y+18*sc);
    if(sp[1]<band.top)y+=(band.top-sp[1])/z;
    sp=ctx.toScreen(x,y+68*sc);

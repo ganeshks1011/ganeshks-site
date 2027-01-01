@@ -45,7 +45,8 @@ export type {
 } from "./mysterySeed";
 export {
   SAKURA_GROWTH_PLOTS, SAKURA_WIDTHS, SAKURA_PALETTE, SAKURA_SPRITES,
-  SAKURA_PORTRAIT_EARLY_ANCHOR_DY, SAKURA_NARROW_PORTRAIT_DX,
+  SAKURA_PORTRAIT_EARLY_ANCHOR_DY, SAKURA_PORTRAIT_EARLY_DX,
+  SAKURA_NARROW_PORTRAIT_DX,
   sakuraStep, sakuraStage, sakuraWidth, sakuraHeight, sakuraPlacement,
   sakuraPlacementValid, sakuraRestSpot, sakuraPetalCount,
 } from "./sakura";

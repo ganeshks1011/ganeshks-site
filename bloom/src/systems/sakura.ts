@@ -229,8 +229,10 @@ export const SAKURA_ANCHOR_DY = -60;
  *  from the plots (reviewer P1, fix2): the cherry roots 12 world px
  *  higher, still clear of the plot band (trunk above bounds.minY). */
 export const SAKURA_PORTRAIT_EARLY_ANCHOR_DY = -72;
-/** Narrow portrait (<=370px): cherry + lantern shift right so the
- *  canopy clears the left edge at hero zoom (reviewer P2, fix2). */
+/** Portrait early: cherry shifts right so the canopy clears the
+ *  left edge at the 90% hero zoom (b20270101-1); narrow portrait
+ *  (<=370px) needs one more world px for the same screen margin. */
+export const SAKURA_PORTRAIT_EARLY_DX = 8;
 export const SAKURA_NARROW_PORTRAIT_DX = 9;
 
 export function sakuraPlacement(

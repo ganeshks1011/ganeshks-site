@@ -9,7 +9,7 @@ import { cellPoly, cellCentre } from "../index";
 import { EXPANSION } from "../state/land";
 import {
   sakuraPlacement, SAKURA_PORTRAIT_EARLY_ANCHOR_DY,
-  SAKURA_NARROW_PORTRAIT_DX,
+  SAKURA_PORTRAIT_EARLY_DX, SAKURA_NARROW_PORTRAIT_DX,
 } from "../systems";
 
 export function registerCamera(ctx: BloomContext): void {
@@ -42,18 +42,20 @@ ctx.layoutCache = function layoutCache(){
  // Front edge on the grass, opposite the BUY sign: never inside the plots,
  // never behind crops. Board top sits below the front plot tips.
  const side=fp[0]<=cx?1:-1;
+ const portraitEarly=portrait&&ctx.S.cells.length<=18;
  // Early gardens: sign sits closer to centre so the sign+postbox
- // row still fits beside the BUY sign at the hero home zoom.
- const earlySignOffset=64;
+ // row still fits beside the BUY sign at the hero home zoom;
+ // portrait early pulls it 6 world px further in so the postbox
+ // keeps its gap at the 90% width cap (b20270101-1).
+ const earlySignOffset=portraitEarly?58:64;
  const signOffset=ctx.S.cells.length<=18?earlySignOffset
   :Math.max(118,(bounds.maxX-bounds.minX)*.30);
- // Portrait early gardens spread the sign+postbox row below the
- // plots (fix2: b20 compression left ~135px dead grass to the
- // dock); the postbox follows the sign in sceneSync. Other
- // layouts keep maxY+58.
- const portraitEarly=portrait&&ctx.S.cells.length<=18;
+ // Portrait early: sign row sits directly under the locked plot
+ // (reviewer slice 1, b20270101-1), not spread toward the dock;
+ // the postbox follows the sign in sceneSync. Other layouts
+ // keep maxY+58.
  const nameSign: Point=[cx+side*signOffset,
-  bounds.maxY+(portraitEarly?70:58)];
+  bounds.maxY+(portraitEarly?54:58)];
  ctx._layoutCache={cells:ctx.S.cells,n:ctx.S.cells.length,gid:ctx.activeGardenId,digN,portrait,narrow,bounds,
   frontier,frontierPos:fp,nameSign,decor:ctx.computeDecor(bounds)};
  return ctx._layoutCache};
@@ -71,7 +73,8 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // Postbox sits beside the name sign (PR-183); frame it too.
  const sakura=sakuraPlacement(b,ctx.S.cells.length,
   earlyPortrait?SAKURA_PORTRAIT_EARLY_ANCHOR_DY:undefined,
-  earlyPortrait&&ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX:0);
+  earlyPortrait?(ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX
+   :SAKURA_PORTRAIT_EARLY_DX):0);
  // Early gardens frame on the real decor extents (boy/lantern left,
  // pond right): signs and postbox clamp into the safe band in
  // screen space (sceneSync), so reserving phantom room for them
@@ -84,8 +87,11 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // reserves shrink and the content centre moves toward the bed
  // centre; that recentring is what buys the 83% width cap below
  // while keeping boy/pond margins >=12px.
- const earlyLeftReserve=earlyPortrait?20:44;
- const earlyRightReserve=earlyPortrait?30:74;
+ // b20270101-1: reserves trim symmetrically (20/30 -> 12/22) so
+ // the content centre is unchanged but the width fit no longer
+ // binds below the 90% garden-width cap.
+ const earlyLeftReserve=earlyPortrait?12:44;
+ const earlyRightReserve=earlyPortrait?22:74;
  const contentLeft=early?Math.min(b.minX-earlyLeftReserve,
    sakura.x-sakura.width/2-6)
   :Math.min(b.minX-66,np[0]-ctx.nameSignWidth()/2-104,
@@ -100,16 +106,18 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // drifting; dead bands above decor / below signs shrink.
  const contentTop=Math.min(b.minY-(earlyPortrait?76:64),
   sakura.y-sakura.height-6);
- const contentBottom=Math.max(b.maxY+(earlyPortrait?108:96),
+ const contentBottom=Math.max(b.maxY+(earlyPortrait?92:96),
   np[1]+34,fp[1]+96);
  // Portrait early gardens shift up a little so foreground decor
  // clears the dock instead of dead grass pooling below the signs.
  const earlyPortraitLift=earlyPortrait?12:0;
- const contentCy=(contentTop+contentBottom)/2+earlyPortraitLift;
+ const centredCy=(contentTop+contentBottom)/2+earlyPortraitLift;
  const w=(contentRight-contentLeft)+(early?36:64),h=contentBottom-contentTop;
  const band=ctx.safeBand();
  // Tablet/desktop: fill the width (bed larger, less empty grass).
- const zCap=ctx.VW>=700?1.7:1.28;
+ // Portrait early phones may zoom past 1.28 so a 430px screen
+ // reaches the same 90% garden width as 360/390 (b20270101-1).
+ const zCap=ctx.VW>=700?1.7:earlyPortrait?1.36:1.28;
  // Early gardens are the hero (reviewer P1): hero pass 2 zooms
  // portrait ~1.17x past b18 (fill 1.118 on the trimmed reserves,
  // home zoom 0.93 -> 1.09 at 390px) so the 9-plot garden fills
@@ -122,8 +130,11 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // by shrinking margins: boy/pond stay >=12px from the edges.
  const earlyFill=earlyPortrait?1.118:1.054;
  const fill=early?earlyFill:1.18;
+ // Reviewer slice 1 (b20270101-1): portrait garden fills 90% of
+ // the width (was 83%); boy/pond/bamboo/sakura/lantern tuck
+ // inward so every margin stays >=8px at 360/390/430.
  const heroGardenWidthCap=earlyPortrait
-  ?ctx.VW*.83/(b.maxX-b.minX):Infinity;
+  ?ctx.VW*.90/(b.maxX-b.minX):Infinity;
  // Short landscape (844x390): height fit alone shrinks the garden to
  // z~0.57 vs portrait 0.76, leaving empty grass either side. Boost the
  // height fit 1.3x, still capped by the width fit; signs clamp into
@@ -133,6 +144,17 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
   band.height/h*1.06*(shortLandscape?1.3:1)));
  const zFloor=ctx.S.cells.length>=64?.55:ctx.S.cells.length>=36?.48:0;
  const z=Math.min(zCap,Math.max(fitZ,zFloor));
+ // Crop the top dead grass (reviewer slice 1): portrait early
+ // framing anchors the back-decor tops (bamboo/torii sprite tops
+ // sit ~228 world px above the plot diamond's top vertex) near
+ // 80px from the screen top instead of centring the cluster,
+ // shifting up at most 48px so narrow/tall screens keep some
+ // foreground grass above the dock. Landscape is untouched.
+ const decorTopWorld=b.minY-228;
+ const centredDecorTop=band.center+(decorTopWorld-centredCy)*z;
+ const topCropShiftPx=earlyPortrait
+  ?Math.min(48,Math.max(0,centredDecorTop-80)):0;
+ const contentCy=centredCy+topCropShiftPx/z;
  return{cx,contentCy,band,fitZ,z}};
 ctx.minZoom = function minZoom(){return ctx.frameMetrics().fitZ*.55};
 ctx.clampZoom = function clampZoom(z: number){return Math.max(ctx.minZoom(),Math.min(ctx.MAX_ZOOM,z))};

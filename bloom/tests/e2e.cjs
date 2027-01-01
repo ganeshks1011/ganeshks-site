@@ -2070,15 +2070,15 @@ function check(module, name, pass, detail = "") {
       JSON.stringify(layout));
     check("ui", `width ${width}: signs clamp >=6px above dock`,
       layout.signDockGap >= 6, JSON.stringify(layout));
-    // Early portrait hero framing (fix2): garden fills >=82% of
-    // width at 360/430 with plots, boy (hat included) and pond
-    // >=12px from the edges, sign/postbox row not overlapping.
+    // Early portrait hero framing (b20270101-1): garden fills
+    // >=88% of width at 360/430 with plots, boy (hat included)
+    // and pond >=8px from the edges, sign/postbox row clear.
     const ent = layout.entities;
     check("ui", `width ${width}: early garden is hero, nothing clipped`,
-      layout.homeZ >= width * 0.0027 && layout.gardenWidthPct >= 82 &&
-        layout.gardenLeft >= 18 && layout.gardenRight <= width - 32 &&
+      layout.homeZ >= width * 0.0027 && layout.gardenWidthPct >= 88 &&
+        layout.gardenLeft >= 8 && layout.gardenRight <= width - 8 &&
         layout.boyScreenX >= 22 &&
-        ent.boy.left >= 12 && ent["decor-pond"].right <= width - 12 &&
+        ent.boy.left >= 8 && ent["decor-pond"].right <= width - 8 &&
         ent.postbox.right <= width - 8 &&
         ent.postbox.left - ent.nameSign.right >= 2,
       JSON.stringify(layout));
