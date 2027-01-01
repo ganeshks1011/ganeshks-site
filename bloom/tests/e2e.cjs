@@ -2122,17 +2122,48 @@ function check(module, name, pass, detail = "") {
     landDock.dockH <= 80 && landDock.btns.length === 4 &&
       landDock.btns.every((b) => b.h >= 44 && b.inView),
     JSON.stringify(landDock));
+  await landPage.waitForTimeout(900);
   const landZoom = await landPage.evaluate(() => {
     const dock = document.getElementById("bottom").getBoundingClientRect();
+    const b = window.__bloom, gb = b.gardenBounds();
+    const left = b.toScreen(gb.minX, gb.minY)[0];
+    const right = b.toScreen(gb.maxX, gb.maxY)[0];
+    const ent = {};
+    for (const c of b.layers.entities.children) {
+      if (["boy", "decor-pond", "sakura", "decor-bamboo",
+        "nameSign", "buySign", "postbox"].includes(c.label)) {
+        const bb = c.getBounds();
+        ent[c.label] = { left: Math.round(bb.x),
+          right: Math.round(bb.x + bb.width),
+          top: Math.round(bb.y),
+          bottom: Math.round(bb.y + bb.height) };
+      }
+    }
     return {
-      z: window.__bloom.homeCam && window.__bloom.homeCam.z,
+      z: b.homeCam && b.homeCam.z,
       harvestFilter: getComputedStyle(document.querySelector(
         ".modeBtn[data-mode='harvest'] .modeIcon")).filter,
-      signDockGap: Math.round(dock.top - window.__bloom.safeBand().bottom),
+      signDockGap: Math.round(dock.top - b.safeBand().bottom),
+      gardenWidthPct: Math.round((right - left) / innerWidth * 100),
+      dockTop: Math.round(dock.top), ent,
     };
   });
   check("ui", "landscape 844x390: home zoom >=0.68, harvest icon lifted",
     landZoom.z >= 0.68 && landZoom.harvestFilter !== "none",
+    JSON.stringify(landZoom));
+  // Landscape hero (b20270101-2): garden fills >=54% of width,
+  // flank signs/postbox clear the dock, boy/pond/sakura/bamboo
+  // keep >=8px from the side edges.
+  const le = landZoom.ent;
+  check("ui", "landscape 844x390: garden hero >=54%, signs clear dock",
+    landZoom.gardenWidthPct >= 54 &&
+      le.buySign.bottom <= landZoom.dockTop - 6 &&
+      le.nameSign.bottom <= landZoom.dockTop - 6 &&
+      le.postbox.bottom <= landZoom.dockTop - 6 &&
+      le.boy.left >= 8 && le.sakura.left >= 8 &&
+      le["decor-pond"].right <= 844 - 8 &&
+      le["decor-bamboo"].right <= 844 - 8 &&
+      le.postbox.right <= 844 - 8,
     JSON.stringify(landZoom));
   check("ui", "landscape 844x390: signs clamp >=6px above dock",
     landZoom.signDockGap >= 6, JSON.stringify(landZoom));

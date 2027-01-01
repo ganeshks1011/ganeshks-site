@@ -15,7 +15,8 @@ import { ANIMALS } from "../characters/index";
 import {
   companionFactor, companionNeighbours, sakuraPlacement, sakuraStep,
   SAKURA_PORTRAIT_EARLY_ANCHOR_DY, SAKURA_PORTRAIT_EARLY_DX,
-  SAKURA_NARROW_PORTRAIT_DX,
+  SAKURA_NARROW_PORTRAIT_DX, SAKURA_LANDSCAPE_EARLY_ANCHOR_DY,
+  SAKURA_LANDSCAPE_EARLY_DX,
   growLabel, growMsFor, devFastActive, MAX_GROW_MS,
   PLUCK_SCALE as SCALE, track,
 } from "../systems/index";
@@ -289,8 +290,13 @@ ctx.buyLandInner = function buyLandInner(choice?: CellCoord | null){const p=ctx.
  if(sakuraStep(ctx.S.cells.length)>sakuraStep(plotsBefore)){
   const tree=sakuraPlacement(ctx.gardenBounds(),ctx.S.cells.length,
    ctx.VH>ctx.VW&&ctx.S.cells.length<=18
-    ?SAKURA_PORTRAIT_EARLY_ANCHOR_DY:undefined, ctx.VH>ctx.VW&&ctx.S.cells.length<=18
-    ?(ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX:SAKURA_PORTRAIT_EARLY_DX):0);
+    ?SAKURA_PORTRAIT_EARLY_ANCHOR_DY
+    :ctx.VH<=500&&ctx.VW>ctx.VH&&ctx.S.cells.length<=18
+      ?SAKURA_LANDSCAPE_EARLY_ANCHOR_DY:undefined,
+   ctx.VH>ctx.VW&&ctx.S.cells.length<=18
+    ?(ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX:SAKURA_PORTRAIT_EARLY_DX)
+    :ctx.VH<=500&&ctx.VW>ctx.VH&&ctx.S.cells.length<=18
+      ?SAKURA_LANDSCAPE_EARLY_DX:0);
   ctx.burst(tree.x,tree.y-tree.height*.55,0xf4a9c9,18,false);
   ctx.burst(tree.x,tree.y-tree.height*.4,0xfff0f3,10,false);
   const words=ctx.S.cells.length>=100?'The sakura is giant':'The sakura grew';

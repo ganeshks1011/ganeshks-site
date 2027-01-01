@@ -1312,8 +1312,9 @@ body.sheet-open .hud{visibility:hidden;opacity:0;pointer-events:none!important}
 .petIntroPulse #petFollowBtn{animation-delay:1.14s}
 @media (prefers-reduced-motion:reduce){.petIntroPulse .petBtn{animation:none}}
 
-/* Compact landscape dock (b20261231-13): short viewports get a
-   56px dock + 44px HUD so the garden/signs keep the height.
+/* Compact landscape dock (b20261231-13, 48px b20270101-2):
+   short viewports get a 48px dock + 44px HUD so the hero
+   garden keeps the height.
    Portrait (844 tall) never matches max-height:500px. */
 @media (max-height:500px) and (orientation:landscape){
  .hud{top:calc(6px + env(safe-area-inset-top))}
@@ -1321,14 +1322,14 @@ body.sheet-open .hud{visibility:hidden;opacity:0;pointer-events:none!important}
  .iconbtn,#levelBtn{width:44px;height:44px;flex-basis:44px}
  #marketBtn{height:44px}
  #goal,#orderChip{top:calc(56px + env(safe-area-inset-top));height:36px}
- #hint{top:calc(56px + env(safe-area-inset-top))}
+ #hint{top:calc(56px + env(safe-area-inset-top));left:12px;transform:none;max-width:calc(50% - 24px)}
  #zoomBtns{top:calc(56px + env(safe-area-inset-top))}
  #zoomBtns button{width:44px;height:44px}
  #homeBtn{top:calc(56px + env(safe-area-inset-top));width:56px;height:44px}
  #bottom{bottom:calc(6px + env(safe-area-inset-bottom));
   width:min(440px,calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));gap:6px}
- #bottom button{flex:1 1 0;height:56px;min-height:56px;padding:2px 2px 3px;gap:0;border-radius:14px}
- #bottom .toolArt,.modeBtn .modeIcon{height:24px}
+ #bottom button{flex:1 1 0;height:48px;min-height:48px;padding:2px 2px 3px;gap:0;border-radius:14px}
+ #bottom .toolArt,.modeBtn .modeIcon{height:20px}
  #bottom .toolArt>span,#bottom .modeIcon>span{transform:scale(.75);transform-origin:center}
  #bottom .toolLabel{font-size:10px;line-height:1.05}
  #bottom .toolSub{display:none}

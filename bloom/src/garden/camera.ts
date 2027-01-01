@@ -10,6 +10,7 @@ import { EXPANSION } from "../state/land";
 import {
   sakuraPlacement, SAKURA_PORTRAIT_EARLY_ANCHOR_DY,
   SAKURA_PORTRAIT_EARLY_DX, SAKURA_NARROW_PORTRAIT_DX,
+  SAKURA_LANDSCAPE_EARLY_ANCHOR_DY, SAKURA_LANDSCAPE_EARLY_DX,
 } from "../systems";
 
 export function registerCamera(ctx: BloomContext): void {
@@ -71,10 +72,13 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  const np=ctx.nameSignPos(),fp=ctx.frontierPos();
  const earlyPortrait=early&&ctx.VH>ctx.VW;
  // Postbox sits beside the name sign (PR-183); frame it too.
+ const landscapeEarly=early&&ctx.VH<=500&&ctx.VW>ctx.VH;
  const sakura=sakuraPlacement(b,ctx.S.cells.length,
-  earlyPortrait?SAKURA_PORTRAIT_EARLY_ANCHOR_DY:undefined,
+  earlyPortrait?SAKURA_PORTRAIT_EARLY_ANCHOR_DY
+   :landscapeEarly?SAKURA_LANDSCAPE_EARLY_ANCHOR_DY:undefined,
   earlyPortrait?(ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX
-   :SAKURA_PORTRAIT_EARLY_DX):0);
+   :SAKURA_PORTRAIT_EARLY_DX)
+   :landscapeEarly?SAKURA_LANDSCAPE_EARLY_DX:0);
  // Early gardens frame on the real decor extents (boy/lantern left,
  // pond right): signs and postbox clamp into the safe band in
  // screen space (sceneSync), so reserving phantom room for them
@@ -99,7 +103,10 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  const contentRight=early?b.maxX+earlyRightReserve
   :Math.max(b.maxX+58,np[0]+ctx.nameSignWidth()/2+104,
    fp[0]+ctx.signWidth()/2+8);
- const cx=(contentLeft+contentRight)/2;
+ // Landscape early centres the diamond itself; boy/pond/decor
+ // flank it in the side grass (b20270101-2).
+ const cx=landscapeEarly?(b.minX+b.maxX)/2
+  :(contentLeft+contentRight)/2;
  // Vertical spread (fix2): portrait-early content extents follow
  // the raised back decor and lowered sign row, so the taller
  // cluster stays centred between HUD and dock instead of
@@ -117,7 +124,7 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // Tablet/desktop: fill the width (bed larger, less empty grass).
  // Portrait early phones may zoom past 1.28 so a 430px screen
  // reaches the same 90% garden width as 360/390 (b20270101-1).
- const zCap=ctx.VW>=700?1.7:earlyPortrait?1.36:1.28;
+ const zCap=landscapeEarly?2.1:ctx.VW>=700?1.7:earlyPortrait?1.36:1.28;
  // Early gardens are the hero (reviewer P1): hero pass 2 zooms
  // portrait ~1.17x past b18 (fill 1.118 on the trimmed reserves,
  // home zoom 0.93 -> 1.09 at 390px) so the 9-plot garden fills
@@ -140,7 +147,16 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // height fit 1.3x, still capped by the width fit; signs clamp into
  // the safe band at any zoom (sceneSync), plots stay in frame.
  const shortLandscape=ctx.VH<=500&&ctx.VW>ctx.VH;
- const fitZ=Math.min(zCap,heroGardenWidthCap,Math.min(ctx.VW/w*fill,
+ // Landscape hero (b20270101-2): garden fills 55% of the width
+ // (was 25% at 844x390), capped by the vertical span from crop
+ // tops (26 world px above the diamond) to just above the dock.
+ // Signs pin to the side grass and back decor flanks the garden
+ // (sceneSync/render), so neither needs vertical reserve here.
+ const landscapeFitZ=landscapeEarly?Math.min(zCap,
+  ctx.VW*.55/(b.maxX-b.minX),
+  (ctx.VH-70)/((b.maxY-b.minY)+26)):Infinity;
+ const fitZ=landscapeEarly?landscapeFitZ
+  :Math.min(zCap,heroGardenWidthCap,Math.min(ctx.VW/w*fill,
   band.height/h*1.06*(shortLandscape?1.3:1)));
  const zFloor=ctx.S.cells.length>=64?.55:ctx.S.cells.length>=36?.48:0;
  const z=Math.min(zCap,Math.max(fitZ,zFloor));
@@ -154,7 +170,14 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  const centredDecorTop=band.center+(decorTopWorld-centredCy)*z;
  const topCropShiftPx=earlyPortrait
   ?Math.min(48,Math.max(0,centredDecorTop-80)):0;
- const contentCy=centredCy+topCropShiftPx/z;
+ // Landscape early: centre the crop-top-to-garden-bottom span
+ // between the screen top and the dock (garden centre sits
+ // 13*z below the span centre). contentCy maps to band.center
+ // in frameGarden, so offset by that difference.
+ const landscapeCy=landscapeEarly
+  ?(b.minY+b.maxY)/2+(band.center-((ctx.VH-54)/2+13*z))/z:0;
+ const contentCy=landscapeEarly?landscapeCy
+  :centredCy+topCropShiftPx/z;
  return{cx,contentCy,band,fitZ,z}};
 ctx.minZoom = function minZoom(){return ctx.frameMetrics().fitZ*.55};
 ctx.clampZoom = function clampZoom(z: number){return Math.max(ctx.minZoom(),Math.min(ctx.MAX_ZOOM,z))};
@@ -163,11 +186,11 @@ ctx.safeInset = function safeInset(name: string){try{return parseFloat(
 ctx.safeBand = function safeBand(){if(ctx.safeBandCache)return ctx.safeBandCache;
  // Signs clamp at least 6px above the dock top, never into it.
  // Dock geometry (styles.css): portrait 80px tall + 12px bottom
- // margin; short landscape compact 56px + 6px (max-height:500px),
+ // margin; short landscape compact 48px + 6px (max-height:500px),
  // with a 44px HUD, so the top inset shrinks there too.
  const short=ctx.VH<=500;
  const top=(short?96:164)+ctx.safeInset('--safe-top');
- const bottom=ctx.VH-(short?68:98)-ctx.safeInset('--safe-bottom');
+ const bottom=ctx.VH-(short?60:98)-ctx.safeInset('--safe-bottom');
  return ctx.safeBandCache={top,bottom,height:Math.max(220,bottom-top),center:(top+bottom)/2}};
 ctx.frameGarden = function frameGarden(animate?: boolean){const m=ctx.frameMetrics();
  const cy=m.contentCy-(m.band.center-ctx.VH*.52)/m.z;

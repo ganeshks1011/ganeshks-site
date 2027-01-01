@@ -146,9 +146,18 @@ function place(ctx: BloomContext, cell: Cell, step: GuideStep): void {
   hint.style.left = `${left}px`;
   const above = sy - ringSize / 2 - hintSize.height -
     RING_CLEARANCE_PX;
-  const hintTop = above >= HUD_CLEARANCE_PX
-    ? above
-    : sy + ringSize / 2 + RING_CLEARANCE_PX;
+  // Short landscape (b20270101-2): the hero garden fills the
+  // height, so the pill sits in the left flank grass beside
+  // the ring instead of covering the plots above/below it.
+  const landscape = ctx.VH <= 500 && ctx.VW > ctx.VH;
+  if (landscape) {
+    hint.style.left = `${SCREEN_GUTTER_PX}px`;
+  }
+  const hintTop = landscape
+    ? 54
+    : above >= HUD_CLEARANCE_PX
+      ? above
+      : sy + ringSize / 2 + RING_CLEARANCE_PX;
   hint.style.top = `${hintTop}px`;
   const tailX = Math.max(TAIL_MIN_INSET_PX,
     Math.min(hintWidth - TAIL_MIN_INSET_PX, sx - left));

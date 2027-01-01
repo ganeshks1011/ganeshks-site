@@ -119,6 +119,14 @@ ctx.pixiTick = function pixiTick(ticker){
    const signCap=ctx.S.cells.length<=18?(ctx.VW<380?112:120):176;
    const sc=Math.max(84,Math.min(signCap,bw*z*.92))/(bw*z);ns.scale.set(sc);ctx.nameSignScale=sc;
    const home=ctx.nameSignPos();let x=home[0],y=home[1];
+   // Landscape hero (b20270101-2): no vertical room under the
+   // garden, so the name sign pins to the right flank grass
+   // (postbox follows it) and the BUY sign to the left flank,
+   // clear of the diamond and the dock at home framing.
+   const landscapeEarly=ctx.VH<=500&&ctx.VW>ctx.VH
+    &&ctx.S.cells.length<=18;
+   if(landscapeEarly){const p=ctx.toWorld(ctx.VW-144,ctx.VH-95);
+    x=p[0];y=p[1]}
    let sp=ctx.toScreen(x,y-46*sc);
    if(sp[1]<band.top)y+=(band.top-sp[1])/z;
    sp=ctx.toScreen(x,y+30*sc);
@@ -134,6 +142,8 @@ ctx.pixiTick = function pixiTick(ticker){
    const fp=ctx.frontierPos();
    const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
    let x=fp[0],y=fp[1]+(portraitEarly?28:24);
+   if(ctx.VH<=500&&ctx.VW>ctx.VH&&ctx.S.cells.length<=18){
+    const p=ctx.toWorld(92,ctx.VH-154);x=p[0];y=p[1]}
    let sp=ctx.toScreen(x,y+18*sc);
    if(sp[1]<band.top)y+=(band.top-sp[1])/z;
    sp=ctx.toScreen(x,y+68*sc);

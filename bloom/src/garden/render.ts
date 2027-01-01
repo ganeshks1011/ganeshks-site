@@ -20,6 +20,7 @@ import { createBuySign, measureBuySignWidth } from "./components/BuySign";
 import {
   sakuraPlacement, SAKURA_PORTRAIT_EARLY_ANCHOR_DY,
   SAKURA_PORTRAIT_EARLY_DX, SAKURA_NARROW_PORTRAIT_DX,
+  SAKURA_LANDSCAPE_EARLY_ANCHOR_DY, SAKURA_LANDSCAPE_EARLY_DX,
 } from "../systems";
 
 export function registerGardenRender(ctx: BloomContext): void {
@@ -33,15 +34,41 @@ ctx.computeDecor = function computeDecor(b){const cx=(b.minX+b.maxX)/2;
   return def?([def[0],item.x,item.y,def[1],def[2]] as const):null})
   .filter((d): d is NonNullable<typeof d> => d!==null);
  const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
+ const landscapeEarly=ctx.VH<=500&&ctx.VW>ctx.VH
+  &&ctx.S.cells.length<=18;
  const sakura=sakuraPlacement(b,ctx.S.cells.length,
-  portraitEarly?SAKURA_PORTRAIT_EARLY_ANCHOR_DY:undefined,
+  portraitEarly?SAKURA_PORTRAIT_EARLY_ANCHOR_DY
+   :landscapeEarly?SAKURA_LANDSCAPE_EARLY_ANCHOR_DY:undefined,
   portraitEarly?(ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX
-   :SAKURA_PORTRAIT_EARLY_DX):0);
+   :SAKURA_PORTRAIT_EARLY_DX)
+   :landscapeEarly?SAKURA_LANDSCAPE_EARLY_DX:0);
  // Vertical spread (reviewer P1, fix2): portrait early gardens
  // raise the back-decor cluster 12 world px past b19 (b20 dropped
  // it 32 and left ~130px dead grass under the HUD). Landscape /
  // larger gardens keep b19 positions.
  const backDy=portraitEarly?-12:0;
+ // Landscape hero (b20270101-2): at the 55%-width zoom the back
+ // cluster cannot stack above the plots without clipping the
+ // top edge, so it flanks the garden in the side grass at
+ // reduced width: sakura left, bamboo right, lanterns/rocks
+ // in the flank gaps.
+ // Portrait and larger gardens keep the stacked cluster.
+ if(landscapeEarly)return [...dug,
+  ['stones',b.minX-88,b.minY+128,36],
+  ['lantern',b.maxX+68,b.minY+62,26],
+  ['sakura_tree',sakura.x,sakura.y,sakura.width],
+  // No torii in landscape: every flank slot is taken and a
+  // centre gate would hide behind the top crop / clip the top.
+  ['bamboo',b.maxX+47,b.minY+82,62],
+  ['pond',b.maxX+4,b.minY+92,68],
+  ['lantern',b.minX-38,b.minY+78,26],
+  ['bush',b.minX-37,Math.max(566,b.maxY+30),64],
+  ['flowers_bush',b.maxX-13,Math.max(700,b.maxY+140),60],
+  ['flowers',b.minX-5,592,42],['rocks',b.maxX+88,b.minY+105,36],
+  ['stones',b.maxX-39,Math.max(600,b.maxY+60),58],
+  ['lantern',b.maxX+7,Math.max(656,b.maxY+110),42],
+  ['stones',b.minX+3,Math.max(752,b.maxY+170),120],
+  ['bush',b.minX+77,Math.max(742,b.maxY+160),84]];
  return [...dug,['stones',cx+13,b.minY-42+backDy,62],['lantern',cx+47,b.minY-68+backDy,34],['sakura_tree',sakura.x,sakura.y,sakura.width],['torii',cx,b.minY-70+backDy,82],
  ['bamboo',b.maxX-(portraitEarly?37:11),b.minY-56+backDy,96],
  // Early hero framing: pond/lantern tuck inward so neither clips
@@ -61,10 +88,14 @@ ctx.decorList = function decorList(){return ctx.layoutCache().decor};
 // Giant Sakura (PR-184): stage derived from plot count, no save field.
 ctx.sakuraState = function sakuraState(){
  const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
+ const landscapeEarly=ctx.VH<=500&&ctx.VW>ctx.VH
+  &&ctx.S.cells.length<=18;
  const p=sakuraPlacement(ctx.gardenBounds(),ctx.S.cells.length,
-  portraitEarly?SAKURA_PORTRAIT_EARLY_ANCHOR_DY:undefined,
+  portraitEarly?SAKURA_PORTRAIT_EARLY_ANCHOR_DY
+   :landscapeEarly?SAKURA_LANDSCAPE_EARLY_ANCHOR_DY:undefined,
   portraitEarly?(ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX
-   :SAKURA_PORTRAIT_EARLY_DX):0);
+   :SAKURA_PORTRAIT_EARLY_DX)
+   :landscapeEarly?SAKURA_LANDSCAPE_EARLY_DX:0);
  return{stage:p.stage,step:p.step,plots:ctx.S.cells.length,
   x:p.x,y:p.y,width:p.width,height:p.height,
   canopyBottom:p.canopyBottom,trunkRx:p.trunkRx,trunkRy:p.trunkRy}};
