@@ -85,52 +85,119 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
         .fill({ color: i % 3 ? 0x6e482e : 0xba926b, alpha: .35 });
     }
   }
-  // Edge-break (b20270101-5): internal grid stays faint (.11 per
-  // side, ~.20 where two plots share an edge); open edges get a
-  // grass wash band, a 1px #7A5C3E perimeter at .28, tufts leaning
-  // 6-10px over the rim every ~48px and pale stones every ~24px,
-  // so the bed silhouette dissolves into the field.
+  // Perimeter round 2 (b20270101-6, reviewer specs): the clean
+  // diamond silhouette is broken by seeded edge jitter (soil spill
+  // out 4-7px, grass bites in), big tufts straddling the rim,
+  // legible stone clusters, a 14px grass feather fading .35 -> 0,
+  // perimeter line down to .12 following the jitter, internal grid
+  // .06 per side (~.12 shared). Visual only: hit geometry, cell
+  // geometry and camera are untouched, jitter is seeded so every
+  // screenshot of the same garden is identical.
   const open = props.openEdges ?? { ne: true, se: true, sw: true, nw: true };
   const edges: [boolean, number, number][] = [
     [open.ne, 0, 1], [open.se, 1, 2], [open.sw, 2, 3], [open.nw, 3, 0]];
+  const soilColour = props.fresh ? 0xc09a72
+    : (BIOME_SOIL[Math.min(cell.row, BIOME_SOIL.length - 1)] || 0xa07754);
   if (ct === "soil" || ct === "irrigation") {
     for (const [isOpen, ai, bi] of edges) {
       const a = pts[ai], b = pts[bi];
       if (!isOpen) {
         ov.moveTo(a[0], a[1]).lineTo(b[0], b[1])
-          .stroke({ width: 1.6, color: 0x573a26, alpha: .11 });
+          .stroke({ width: 1.6, color: 0x573a26, alpha: .06 });
         continue;
       }
-      ov.moveTo(a[0], a[1]).lineTo(b[0], b[1])
-        .stroke({ width: 11, color: 0x749a52, alpha: .28 });
-      ov.moveTo(a[0], a[1]).lineTo(b[0], b[1])
-        .stroke({ width: 1, color: 0x7a5c3e, alpha: .28 });
       const dx = b[0] - a[0], dy = b[1] - a[1];
       const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
       // Outward normal points away from the diamond centre.
-      let nx = -dy / len, ny = dx / len;
+      let nx = -uy, ny = ux;
       const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
       if ((mx + nx - c[0]) ** 2 + (my + ny - c[1]) ** 2
         < (mx - c[0]) ** 2 + (my - c[1]) ** 2) { nx = -nx; ny = -ny; }
       const seedBase = cell.col * 131 + cell.row * 57 + ai * 17;
-      // Pale stones along the rim, ~every 24px of edge.
-      for (const t of [.28, .72]) {
-        const jitter = (seeded(seedBase + t * 10) - .5) * .12;
-        const sx = a[0] + dx * (t + jitter) + nx * 2;
-        const sy = a[1] + dy * (t + jitter) + ny * 2;
-        ov.ellipse(sx, sy, 2.4, 1.5).fill({ color: 0xcfc4a8, alpha: .70 });
+      // Grass feather: 14px band centred on the edge, layered
+      // strokes approximating a .35 -> 0 falloff.
+      for (const [w, alpha] of [[14, .13], [9, .12], [5, .10]] as const)
+        ov.moveTo(a[0], a[1]).lineTo(b[0], b[1])
+          .stroke({ width: w, color: 0x7f9040, alpha });
+      // Jittered edge line: 5 seeded vertices, corners kept near
+      // the diamond so neighbouring plots still meet, interior
+      // vertices spill soil out 4-7px or bite grass in up to 4px.
+      const rim: [number, number][] = [];
+      const offsets: number[] = [];
+      for (let i = 0; i <= 4; i++) {
+        const t = i / 4;
+        const r = seeded(seedBase + 40 + i * 3);
+        const off = (i === 0 || i === 4) ? r * 2 - .5
+          : r < .38 ? -(4 + r / .38 * 3) : 4 + (r - .38) * 4.8;
+        offsets.push(off);
+        rim.push([a[0] + dx * t + nx * off, a[1] + dy * t + ny * off]);
       }
-      // One grass tuft per ~48px edge, blades leaning over the soil.
-      const tuftT = .32 + seeded(seedBase + 3) * .36;
-      const tx = a[0] + dx * tuftT + nx * 3, ty = a[1] + dy * tuftT + ny * 3;
-      for (let blade = 0; blade < 5; blade++) {
-        const spread = (blade - 2) * 2.6;
-        const reach = 6 + seeded(seedBase + blade) * 4;
-        ov.moveTo(tx + (dx / len) * spread, ty + (dy / len) * spread)
-          .lineTo(tx - nx * reach + (dx / len) * spread * 1.7,
-            ty - ny * reach + (dy / len) * spread * 1.7 - 2.5)
-          .stroke({ width: 1.9, color: blade % 2 ? 0x5d7742 : 0x7ba23f,
-            alpha: .85 });
+      // Soil spill between the straight edge and the jittered rim.
+      const spill = [...rim, b, a].flat();
+      ov.poly(spill).fill(soilColour);
+      ov.poly(spill).fill({ color: 0xf6e5bd, alpha: .12 });
+      ov.poly(spill).fill({ color: 0x749a52, alpha: .10 });
+      // Grass bites where the rim cuts inside the diamond.
+      for (let i = 1; i < 4; i++) {
+        if (offsets[i] >= 0) continue;
+        const [bx, by] = rim[i];
+        ov.ellipse(bx + nx * 2, by + ny * 2, 9, 5)
+          .fill({ color: 0x8b9a44, alpha: .92 });
+        ov.ellipse(bx + nx * 4, by + ny * 4, 5, 3)
+          .fill({ color: 0x96a44a, alpha: .8 });
+      }
+      // Perimeter line follows the jitter, alpha .12.
+      ov.moveTo(rim[0][0], rim[0][1]);
+      for (let i = 1; i <= 4; i++) ov.lineTo(rim[i][0], rim[i][1]);
+      ov.stroke({ width: 1, color: 0x7a5c3e, alpha: .12 });
+      // One pale stone cluster per edge: 3 stones 6-10px across,
+      // alpha .95, straddling the rim so they read at game size.
+      const stoneT = .22 + seeded(seedBase + 61) * .56;
+      const stoneOut = seeded(seedBase + 62) * 4 - 1;
+      const scx = a[0] + dx * stoneT + nx * stoneOut;
+      const scy = a[1] + dy * stoneT + ny * stoneOut;
+      const stoneCols = [0xcfc4a8, 0xbfb294, 0xdcd2b8];
+      for (let i = 0; i < 3; i++) {
+        const along = (i - 1) * (4.5 + seeded(seedBase + 63 + i) * 2);
+        const sx = scx + ux * along + nx * (seeded(seedBase + 66 + i) * 3 - 1.5);
+        const sy = scy + uy * along + ny * (seeded(seedBase + 66 + i) * 3 - 1.5);
+        const rx = 3.2 + seeded(seedBase + 69 + i) * 1.6;
+        ov.ellipse(sx, sy + 1.2, rx, rx * .6)
+          .fill({ color: 0x4a3423, alpha: .18 });
+        ov.ellipse(sx, sy, rx, rx * .62)
+          .fill({ color: stoneCols[i % 3], alpha: .95 });
+      }
+      // Grass tufts straddling the rim, 18-24px wide, 12-16px
+      // tall, spaced ~36-48px along the perimeter (1-2 per edge,
+      // seeded, jittered): blades lean in over the soil and out
+      // over the field so the boundary reads grown-over.
+      const tuftCount = seeded(seedBase + 80) < .5 ? 1 : 2;
+      for (let k = 0; k < tuftCount; k++) {
+        const tuftT = tuftCount === 1
+          ? .3 + seeded(seedBase + 81) * .4
+          : (k === 0 ? .18 + seeded(seedBase + 81) * .14
+            : .68 + seeded(seedBase + 82) * .14);
+        const tx = a[0] + dx * tuftT + nx * 1.5;
+        const ty = a[1] + dy * tuftT + ny * 1.5;
+        const tuftW = 16 + seeded(seedBase + 83 + k) * 5;
+        const tuftH = 11 + seeded(seedBase + 85 + k) * 3.5;
+        ov.ellipse(tx, ty + 1, tuftW / 2, 3.2)
+          .fill({ color: 0x7f9040, alpha: .55 });
+        const blades = 8;
+        for (let blade = 0; blade < blades; blade++) {
+          const f = blade / (blades - 1) - .5;
+          const spread = f * tuftW;
+          const lean = (seeded(seedBase + 90 + k * 11 + blade) - .62) * 7;
+          const reach = tuftH * (1 - Math.abs(f) * .45)
+            * (.8 + seeded(seedBase + 120 + k * 11 + blade) * .4);
+          ov.moveTo(tx + ux * spread, ty + uy * spread)
+            .lineTo(tx + ux * spread * 1.25 + nx * lean,
+              ty + uy * spread * 1.25 + ny * lean - reach)
+            .stroke({ width: 2.1,
+              color: [0x5d7742, 0x7ba23f, 0x6e863a][blade % 3],
+              alpha: .95 });
+        }
       }
     }
   } else {
@@ -148,15 +215,40 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
       marker.alpha = .8;
       view.addChild(marker);
     } else {
-      // Empty soil: a small seed mound, 20% down and paler
-      // (#D8BE96 at .50) so it reads as loose earth with seeds,
-      // not a pale plate; three seed dots mark the planting spot.
-      ov.ellipse(c[0], c[1] + 4, 15, 6.8).fill({ color: 0x573a26, alpha: .14 });
-      ov.ellipse(c[0], c[1] + 2.4, 14.4, 6.8).fill({ color: 0xb28b62, alpha: .65 });
-      ov.ellipse(c[0], c[1] + .8, 10.8, 4.8).fill({ color: 0xd8be96, alpha: .50 });
-      for (const [sx, sy] of [[-4.5, 1.5], [0, -.5], [4.5, 1.5]] as const)
-        ov.circle(c[0] + sx, c[1] + sy, 1.35)
-          .fill({ color: 0x6e4a2c, alpha: .8 });
+      // Empty soil: a small seed mound, varied +-15% in size and
+      // +-8 degrees in tilt per plot (seeded) so empty plots do
+      // not stamp identically; 2.5-3px #5A3D28 seed dots on top.
+      const moundSeed = cell.col * 211 + cell.row * 97;
+      const moundScale = .85 + seeded(moundSeed) * .3;
+      const moundTilt = (seeded(moundSeed + 1) * 16 - 8) * Math.PI / 180;
+      const cosT = Math.cos(moundTilt), sinT = Math.sin(moundTilt);
+      const moundPoly = (cy: number, rx: number, ry: number): number[] => {
+        const out: number[] = [];
+        for (let i = 0; i < 14; i++) {
+          const ang = i / 14 * Math.PI * 2;
+          const ex = Math.cos(ang) * rx * moundScale;
+          const ey = Math.sin(ang) * ry * moundScale;
+          out.push(c[0] + ex * cosT - ey * sinT,
+            cy + ex * sinT + ey * cosT);
+        }
+        return out;
+      };
+      ov.poly(moundPoly(c[1] + 4, 15, 6.8))
+        .fill({ color: 0x573a26, alpha: .14 });
+      ov.poly(moundPoly(c[1] + 2.4, 14.4, 6.8))
+        .fill({ color: 0xb28b62, alpha: .65 });
+      ov.poly(moundPoly(c[1] + .8, 10.8, 4.8))
+        .fill({ color: 0xd8be96, alpha: .50 });
+      for (let i = 0; i < 3; i++) {
+        const sx = (i - 1) * 4.5 * moundScale
+          + (seeded(moundSeed + 2 + i) - .5) * 2;
+        const sy = (i === 1 ? -.5 : 1.5) * moundScale
+          + (seeded(moundSeed + 5 + i) - .5) * 1.6;
+        ov.circle(c[0] + sx * cosT - sy * sinT,
+          c[1] + sx * sinT + sy * cosT,
+          1.25 + seeded(moundSeed + 8 + i) * .25)
+          .fill({ color: 0x5a3d28, alpha: .9 });
+      }
     }
   }
   view.addChild(ov);

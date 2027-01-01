@@ -48,7 +48,7 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
     : cell.stage === "young" ? 22 : cell.stage === "resting" ? 20 : 16;
   const shadow = new PIXI.Graphics();
   shadow.ellipse(0, CROP_BASE_Y + 2, shadowRx, shadowRx * .32)
-    .fill({ color: 0x573a26, alpha: .20 });
+    .fill({ color: 0x4a3423, alpha: .18 });
   view.addChild(shadow);
   if (cell.stage === "sprout") {
     const sd = seeded(cell.col * 31 + cell.row * 17);
