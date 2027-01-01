@@ -115,8 +115,13 @@ ctx.pixiTick = function pixiTick(ticker){
   const ns=ctx.L.entities.getChildByName&&ctx.L.entities.getChildByName('nameSign');
   if(ns){const bw=ctx.nameSignWidth()||150;
    // Early gardens cap the sign narrower so sign+postbox fit in
-   // one row at hero zoom without covering each other.
-   const signCap=ctx.S.cells.length<=18?(ctx.VW<380?112:120):176;
+   // one row at hero zoom without covering each other. Portrait
+   // caps 8px narrower again (b20270101-3) so the postbox can
+   // keep the >=16px margin floor beside it; landscape keeps
+   // the b20270101-2 cap exactly.
+   const portraitEarlySign=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
+   const signCap=portraitEarlySign?(ctx.VW<380?104:112)
+    :ctx.S.cells.length<=18?(ctx.VW<380?112:120):176;
    const sc=Math.max(84,Math.min(signCap,bw*z*.92))/(bw*z);ns.scale.set(sc);ctx.nameSignScale=sc;
    const home=ctx.nameSignPos();let x=home[0],y=home[1];
    // Landscape hero (b20270101-2): no vertical room under the
@@ -247,8 +252,10 @@ ctx.pixiTick = function pixiTick(ticker){
   let px=ns[0]+dir*(ctx.nameSignWidth()*sc/2+(ctx.S.cells.length<=18?50:62)*sc);const py=ns[1]+28*sc;
   // Keep the whole postbox (flag included) on screen at any pan.
   const spx=ctx.toScreen(px,py)[0];
+  // Portrait margin floor (b20270101-3): centre pin leaves
+  // >=16px between postbox edge and screen edge at 360/390.
   const edgeMargin=ctx.VH>ctx.VW&&ctx.S.cells.length<=18
-   ?(ctx.VW>=380?42:38)
+   ?(ctx.VW>=380?45:42)
    :ctx.S.cells.length<=18?34:54;
   if(spx>ctx.VW-edgeMargin)px-=(spx-(ctx.VW-edgeMargin))/ctx.S.cam.z;
   if(spx<edgeMargin)px+=(edgeMargin-spx)/ctx.S.cam.z;

@@ -137,11 +137,12 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // by shrinking margins: boy/pond stay >=12px from the edges.
  const earlyFill=earlyPortrait?1.118:1.054;
  const fill=early?earlyFill:1.18;
- // Reviewer slice 1 (b20270101-1): portrait garden fills 90% of
- // the width (was 83%); boy/pond/bamboo/sakura/lantern tuck
- // inward so every margin stays >=8px at 360/390/430.
+ // Portrait composition (b20270101-3): garden fills 86% of
+ // the width (was 90% in b20270101-1) so boy hat, pond,
+ // sakura, lantern and postbox keep a >=16px margin floor
+ // at 360/390/430 instead of reading near-clipping at 5-10px.
  const heroGardenWidthCap=earlyPortrait
-  ?ctx.VW*.90/(b.maxX-b.minX):Infinity;
+  ?ctx.VW*.86/(b.maxX-b.minX):Infinity;
  // Short landscape (844x390): height fit alone shrinks the garden to
  // z~0.57 vs portrait 0.76, leaving empty grass either side. Boost the
  // height fit 1.3x, still capped by the width fit; signs clamp into
@@ -160,16 +161,21 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
   band.height/h*1.06*(shortLandscape?1.3:1)));
  const zFloor=ctx.S.cells.length>=64?.55:ctx.S.cells.length>=36?.48:0;
  const z=Math.min(zCap,Math.max(fitZ,zFloor));
- // Crop the top dead grass (reviewer slice 1): portrait early
- // framing anchors the back-decor tops (bamboo/torii sprite tops
- // sit ~228 world px above the plot diamond's top vertex) near
- // 80px from the screen top instead of centring the cluster,
- // shifting up at most 48px so narrow/tall screens keep some
- // foreground grass above the dock. Landscape is untouched.
+ // Portrait composition (b20270101-3): the b20270101-1 top
+ // crop shifted the cluster up 48px to anchor back-decor tops
+ // near 80px, leaving a ~96-133px dead band between the sign
+ // row and the dock at 360/390. Cap the up-shift at 4px and
+ // drop a further 18px at <=390, tapering to none at 430
+ // (which already fills the height), so garden+signs sit
+ // ~46px lower on screen at 390 with a ~64px sign-to-dock
+ // gap; 360 keeps a wider gap rather than pushing decor
+ // tops into a taller top band. Landscape is untouched.
  const decorTopWorld=b.minY-228;
  const centredDecorTop=band.center+(decorTopWorld-centredCy)*z;
+ const portraitDropPx=earlyPortrait
+  ?Math.max(0,Math.min(18,(430-ctx.VW)*.45)):0;
  const topCropShiftPx=earlyPortrait
-  ?Math.min(48,Math.max(0,centredDecorTop-80)):0;
+  ?Math.min(4,Math.max(0,centredDecorTop-80))-portraitDropPx:0;
  // Landscape early: centre the crop-top-to-garden-bottom span
  // between the screen top and the dock (garden centre sits
  // 13*z below the span centre). contentCy maps to band.center

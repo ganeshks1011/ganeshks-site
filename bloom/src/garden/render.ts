@@ -69,8 +69,15 @@ ctx.computeDecor = function computeDecor(b){const cx=(b.minX+b.maxX)/2;
   ['lantern',b.maxX+7,Math.max(656,b.maxY+110),42],
   ['stones',b.minX+3,Math.max(752,b.maxY+170),120],
   ['bush',b.minX+77,Math.max(742,b.maxY+160),84]];
- return [...dug,['stones',cx+13,b.minY-42+backDy,62],['lantern',cx+47,b.minY-68+backDy,34],['sakura_tree',sakura.x,sakura.y,sakura.width],['torii',cx,b.minY-70+backDy,82],
- ['bamboo',b.maxX-(portraitEarly?37:11),b.minY-56+backDy,96],
+ // Portrait composition (b20270101-3): back-decor cluster
+ // (stones/lantern/torii/bamboo/rocks) shrinks to 89% world
+ // width; with the 86% garden cap that is ~15% smaller on
+ // screen than b20270101-2, so the top band stops outweighing
+ // the garden. Sakura (growth stage sprite), pond and side
+ // lantern keep their size; landscape/larger gardens unchanged.
+ const topDecorScale=portraitEarly?.89:1;
+ return [...dug,['stones',cx+13,b.minY-42+backDy,62*topDecorScale],['lantern',cx+47,b.minY-68+backDy,34*topDecorScale],['sakura_tree',sakura.x,sakura.y,sakura.width],['torii',cx,b.minY-70+backDy,82*topDecorScale],
+ ['bamboo',b.maxX-(portraitEarly?37:11),b.minY-56+backDy,96*topDecorScale],
  // Early hero framing: pond/lantern tuck inward so neither clips
  // at the higher home zoom (pond right edge = maxX+38, inside the
  // maxX+50 portrait reserve; lantern left edge = minX-11).
@@ -81,7 +88,7 @@ ctx.computeDecor = function computeDecor(b){const cx=(b.minX+b.maxX)/2;
    ctx.S.cells.length<=18?4:-21),b.minY-4,
   ctx.S.cells.length<=18?30:38],
  ['bush',b.minX-37,Math.max(566,b.maxY+30),64],['flowers_bush',b.maxX-13,Math.max(700,b.maxY+140),60],
- ['flowers',b.minX-5,592,42],['rocks',cx+87,b.minY-26+backDy,46],['stones',b.maxX-39,Math.max(600,b.maxY+60),58],
+ ['flowers',b.minX-5,592,42],['rocks',cx+87,b.minY-26+backDy,46*topDecorScale],['stones',b.maxX-39,Math.max(600,b.maxY+60),58],
  ['lantern',b.maxX+7,Math.max(656,b.maxY+110),42],
  ['stones',b.minX+3,Math.max(752,b.maxY+170),120],['bush',b.minX+77,Math.max(742,b.maxY+160),84]]};
 ctx.decorList = function decorList(){return ctx.layoutCache().decor};

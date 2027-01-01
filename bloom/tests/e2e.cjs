@@ -2057,12 +2057,15 @@ function check(module, name, pass, detail = "") {
         boyScreenX: b.boy ? Math.round(b.toScreen(b.boy.x, b.boy.y)[0]) : null,
         gardenLeft: Math.round(left), gardenRight: Math.round(right),
         gardenWidthPct: Math.round((right - left) / innerWidth * 100),
+        dockTop: Math.round(dock.top),
         entities: Object.fromEntries(b.layers.entities.children
-          .filter(c => ["boy", "decor-pond", "postbox", "nameSign"]
-            .includes(c.label))
+          .filter(c => ["boy", "decor-pond", "postbox", "nameSign",
+            "buySign", "sakura"].includes(c.label))
           .map(c => { const bb = c.getBounds();
             return [c.label, { left: Math.round(bb.x),
-              right: Math.round(bb.x + bb.width) }]; })),
+              right: Math.round(bb.x + bb.width),
+              top: Math.round(bb.y),
+              bottom: Math.round(bb.y + bb.height) }]; })),
       };
     });
     check("ui", `width ${width}: loads, no overflow, chrome present`,
@@ -2070,17 +2073,24 @@ function check(module, name, pass, detail = "") {
       JSON.stringify(layout));
     check("ui", `width ${width}: signs clamp >=6px above dock`,
       layout.signDockGap >= 6, JSON.stringify(layout));
-    // Early portrait hero framing (b20270101-1): garden fills
-    // >=88% of width at 360/430 with plots, boy (hat included)
-    // and pond >=8px from the edges, sign/postbox row clear.
+    // Portrait composition (b20270101-3): garden fills ~86% of
+    // width at 360/430 (was 90%) so boy (hat included), pond,
+    // sakura and postbox keep a >=16px margin floor, and the
+    // sign row sits 32-88px above the dock (cluster shifted
+    // 44px down from b20270101-2; 360 keeps the wider end).
     const ent = layout.entities;
+    const signRowBottom = Math.max(ent.nameSign.bottom,
+      ent.buySign.bottom, ent.postbox.bottom);
     check("ui", `width ${width}: early garden is hero, nothing clipped`,
-      layout.homeZ >= width * 0.0027 && layout.gardenWidthPct >= 88 &&
-        layout.gardenLeft >= 8 && layout.gardenRight <= width - 8 &&
+      layout.homeZ >= width * 0.0027 &&
+        layout.gardenWidthPct >= 85 && layout.gardenWidthPct <= 87 &&
+        layout.gardenLeft >= 16 && layout.gardenRight <= width - 16 &&
         layout.boyScreenX >= 22 &&
-        ent.boy.left >= 8 && ent["decor-pond"].right <= width - 8 &&
-        ent.postbox.right <= width - 8 &&
-        ent.postbox.left - ent.nameSign.right >= 2,
+        ent.boy.left >= 16 && ent["decor-pond"].right <= width - 16 &&
+        ent.sakura.left >= 16 && ent.postbox.right <= width - 16 &&
+        ent.postbox.left - ent.nameSign.right >= 2 &&
+        layout.dockTop - signRowBottom >= 32 &&
+        layout.dockTop - signRowBottom <= 88,
       JSON.stringify(layout));
     await widthCtx.close();
   }
