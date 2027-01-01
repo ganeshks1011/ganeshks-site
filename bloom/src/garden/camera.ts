@@ -63,7 +63,11 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  const band=ctx.safeBand();
  // Tablet/desktop: fill the width (bed larger, less empty grass).
  const zCap=ctx.VW>=700?1.7:1.28;
- const fill=ctx.S.cells.length<=18?1.08:1.18;
+ // Early portrait gardens sat small in frame (garden ~56% of width
+ // at 390px, reviewer P1): fill 1.08 -> 1.15 lifts home zoom ~6.5%
+ // (0.763 -> 0.812 at 390px) while plots, signs and postbox keep
+ // >=14px screen margins; short landscape is height-bound, unchanged.
+ const fill=ctx.S.cells.length<=18?1.15:1.18;
  // Short landscape (844x390): height fit alone shrinks the garden to
  // z~0.57 vs portrait 0.76, leaving empty grass either side. Boost the
  // height fit 1.3x, still capped by the width fit; signs clamp into

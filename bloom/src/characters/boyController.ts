@@ -17,7 +17,10 @@ import type {
 export const BOY_SLEEP_AFTER_MS = 25000;
 
 export function registerBoyController(ctx: BloomContext): void {
-ctx.boyHome = function boyHome(){const b=ctx.gardenBounds();return{x:b.minX-34,y:b.minY+96}};
+// Home spot just left of the plots: minX-14 (was -34) keeps the
+// whole boy on screen at the early portrait home zoom (b17 fill
+// 1.15 put his centre at x~11px on 390px, hat clipped).
+ctx.boyHome = function boyHome(){const b=ctx.gardenBounds();return{x:b.minX-14,y:b.minY+96}};
 ctx.ensureBoy = function ensureBoy(){if(!ctx.pixiReady)return;
  if(!ctx.boy){const h=ctx.boyHome();ctx.boy={x:h.x,y:h.y,face:1,dirX:1,dirY:0,direction:'east',queue:[],task:null,path:[],action:0,actionKind:null,actionElapsed:0,timeline:null,phase:0,visited:[],idleMs:0,celebrateMs:-1,pendingCelebrate:false,pose:'idle'}}
  if(!ctx.boyView){ctx.boyView=createBoyView(ctx.spriteMaker);ctx.boyCont=ctx.boyView.view;

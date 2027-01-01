@@ -2030,11 +2030,18 @@ function check(module, name, pass, detail = "") {
     ).then(() => true).catch(() => false);
     const layout = await widthPage.evaluate(() => {
       const dock = document.getElementById("bottom").getBoundingClientRect();
+      const b = window.__bloom, gb = b.gardenBounds();
+      const left = b.toScreen(gb.minX, gb.minY)[0];
+      const right = b.toScreen(gb.maxX, gb.maxY)[0];
       return {
         overflow: document.documentElement.scrollWidth - innerWidth,
         bottom: !!document.getElementById("bottom"),
         hud: !!document.querySelector(".hud"),
-        signDockGap: Math.round(dock.top - window.__bloom.safeBand().bottom),
+        signDockGap: Math.round(dock.top - b.safeBand().bottom),
+        homeZ: b.homeCam && b.homeCam.z,
+        boyScreenX: b.boy ? Math.round(b.toScreen(b.boy.x, b.boy.y)[0]) : null,
+        gardenLeft: Math.round(left), gardenRight: Math.round(right),
+        gardenWidthPct: Math.round((right - left) / innerWidth * 100),
       };
     });
     check("ui", `width ${width}: loads, no overflow, chrome present`,
@@ -2042,6 +2049,13 @@ function check(module, name, pass, detail = "") {
       JSON.stringify(layout));
     check("ui", `width ${width}: signs clamp >=6px above dock`,
       layout.signDockGap >= 6, JSON.stringify(layout));
+    // Early portrait home framing: garden fills >=59% of width
+    // (was ~56% at fill 1.08) with plots unclipped on both sides.
+    check("ui", `width ${width}: early garden fills frame, plots unclipped`,
+      layout.homeZ >= width * 0.00205 && layout.gardenWidthPct >= 59 &&
+        layout.gardenLeft >= 24 && layout.gardenRight <= width - 24 &&
+        layout.boyScreenX >= 22,
+      JSON.stringify(layout));
     await widthCtx.close();
   }
 
