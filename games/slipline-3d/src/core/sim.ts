@@ -119,6 +119,37 @@ export function pickTurn(node: number, heading: number, cameFrom: number, turn: 
   }
   return scored.sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel))[0]!.a;
 }
+export function routeGuidance(g: GameState): { turn: Turn; angle: number; to: number } | null {
+  const p = g.player;
+  const goal = exitLocked(g)
+    ? nearestNode(p.x - Math.cos(p.heading) * 300, p.y - Math.sin(p.heading) * 300)
+    : g.exitId;
+  const nxt = bfsNext(p.to, goal);
+  if (nxt === null) return null;
+  const opt = (adj.get(p.to) ?? []).find((a) => a.to === nxt);
+  if (!opt) return null;
+  const rel = relAngle(p.heading, opt.angle);
+  return { turn: Math.abs(rel) < 0.35 ? "straight" : rel > 0 ? "left" : "right",
+    angle: opt.angle, to: nxt };
+}
+export function routePath(g: GameState): { x: number; y: number }[] {
+  const start = g.player.to, goal = g.exitId;
+  const prev = new Map<number, number>([[start, -1]]);
+  const q = [start];
+  while (q.length) {
+    const cur = q.shift()!;
+    if (cur === goal) break;
+    for (const a of adj.get(cur) ?? []) {
+      if (prev.has(a.to)) continue;
+      prev.set(a.to, cur); q.push(a.to);
+    }
+  }
+  if (!prev.has(goal)) return [];
+  const ids: number[] = [];
+  for (let n = goal; n !== -1; n = prev.get(n)!) ids.unshift(n);
+  return [{ x: g.player.x, y: g.player.y },
+    ...ids.map((id) => { const n = nodeById.get(id)!; return { x: n.x, y: n.y }; })];
+}
 export function createGame(levelIdx: number, rng: () => number): GameState {
   const lv = MAP.levels[Math.min(levelIdx, MAP.levels.length - 1)]!;
   const start = lv.startNodeId;

@@ -47,3 +47,23 @@ base: intro pin/exit still hard to find, mirror police identity marginal,
 buildings window-wallpaper, clear-state turn guidance weak. Not NFS parity.
 Draw calls main pass ~180-480 by frustum (620 before instancing/merging).
 iPhone verdict owed: fps with mirror, mirror readability, swipe feel.
+
+Intro/mirror/buildings pass (d20261231-4, 2026-12-31): exit beacon 320m
+pillar + pulsing rings + bordered EXIT/YOU pin labels, both pins framed in
+portrait intro with fat dashed route path, hold wide ~1s then dive (2s, no
+skip kept), intro EXIT pill from start, route chevrons + junction arrow +
+suggested-turn pill (amber <45m), mirror 198x94 with front POLICE plate,
+headlight glows, bigger lightbar, distance tag, duplicate threat pill
+removed, 10 seeded irregular facades (varied columns/floors/lit floors/
+blinds/fins), per-building tint, lit storefront podiums merged, setback
+crowns, roof cap material separate from facade, varied roof plant/water
+towers. Reviewer rounds 390x844 staged: 6.1 (intro 3.8 mirror 5.7
+buildings 4.2) -> 6.3 (5.2/6.0/4.5) -> 6.5 (intro 5.6 mirror 6.3 buildings
+5.0 next-action 6.2 NFS 5.7 realism 4.9 readability 7.1) vs 5.9 baseline.
+P0s fixed: home pin puck (pin/route overlay leaked onto home), waffle
+roofs (cap material), HUD duplication, intro arrow contradiction.
+Remaining P0/P1 accepted, ceiling named ~6.8-7.0 on procedural box
+buildings/toy taxi: window scale/checkerboard on some towers, chevron bend
+weak in stills, mirror cop small at 23m, speed sensation in stills, intro
+city diamond with dead margins. Longer intro hold rejected: Ganesh 2s rule.
+Draw calls ~450-510 main pass. Not NFS parity. iPhone verdict owed.

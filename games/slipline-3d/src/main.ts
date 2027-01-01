@@ -1,4 +1,4 @@
-import { createGame, stepGame, swipe, autoDrive, exitLocked, nodeById, type GameState, type Turn } from "./core/sim";
+import { createGame, stepGame, swipe, autoDrive, exitLocked, routeGuidance, nodeById, type GameState, type Turn } from "./core/sim";
 import { Scene3D } from "./render/scene";
 import { TUNING } from "./config/tuning";
 
@@ -100,13 +100,25 @@ function updateHud(now: number) {
   ($("eyeFill") as HTMLElement).style.width = `${game.eye * 100}%`;
   ($("bustFill") as HTMLElement).style.width = `${game.bust * 100}%`;
   const intro = game.phase === "intro";
-  (document.querySelector(".meters") as HTMLElement).style.display = intro ? "none" : "";
+  pill.style.display = intro ? "none" : "";
+  ($("street") as HTMLElement).style.display = intro ? "none" : "";
+  (document.querySelector(".meters") as HTMLElement).style.display =
+    intro || (state === "CLEAR" && game.eye < 0.02) ? "none" : "";
+  ($("pauseBtn") as HTMLElement).style.display = intro ? "none" : "";
+  ($("mirrorBtn") as HTMLElement).style.display = intro ? "none" : "";
   ($("speedo") as HTMLElement).style.display = intro ? "none" : "";
   $("street").textContent = game.player.street || "Seattle";
   $("speed").textContent = String(Math.round(game.player.speed * 3.6));
   const distJ = Math.max(0, Math.round(game.player.len - game.player.dist));
-  $("queue").textContent = game.queue && game.phase === "playing" ? `${arrows[game.queue]} ${distJ}m` : "";
-  ($("queue") as HTMLElement).style.display = game.queue && game.phase === "playing" ? "" : "none";
+  const guide = !game.queue && game.phase === "playing" && distJ < 140 ? routeGuidance(game) : null;
+  const queueEl = $("queue") as HTMLElement;
+  queueEl.textContent = game.queue && game.phase === "playing" ? `${arrows[game.queue]} ${distJ}m`
+    : guide ? `${arrows[guide.turn]} ${distJ}m` : "";
+  queueEl.className = guide ? (distJ < 45 ? "suggest warn" : "suggest") : "";
+  queueEl.style.display = queueEl.textContent ? "" : "none";
+  const introExit = $("introExit") as HTMLElement;
+  introExit.style.display = intro ? "block" : "none";
+  if (intro) introExit.textContent = `EXIT ${exitDist}m`;
   const nearestCop = game.police.reduce((best, c) =>
     Math.hypot(game.player.x - c.x, game.player.y - c.y) <
     Math.hypot(game.player.x - best.x, game.player.y - best.y) ? c : best, game.police[0]!);
@@ -118,9 +130,10 @@ function updateHud(now: number) {
   const showMirror = game.phase === "playing" && scene.mirrorEnabled && (game.spotted || game.searching || copDist < 120);
   mirror.style.display = showMirror ? "block" : "none";
   if (showMirror) { mirror.classList.toggle("threat", game.spotted);
+    $("mirrorTag").textContent = `🚔 ${copDist}m`;
     syncMirrorRect(); }
   const threat = $("threat") as HTMLElement;
-  const showThreat = game.phase === "playing" && (game.spotted || game.searching || copDist < 120);
+  const showThreat = !showMirror && game.phase === "playing" && (game.spotted || game.searching || copDist < 120);
   threat.style.display = showThreat ? "block" : "none";
   if (showThreat) threat.textContent = `🚔 ${copArrows[copSector]} ${copDist}m`;
   if (game.message && game.message !== lastMsg) { lastMsg = game.message; msgUntil = now + 1400; $("msg").textContent = game.message; }
@@ -157,11 +170,13 @@ function frame(now: number) {
     scene.render(game, 0);
     const p = game.player, sway = Math.sin(now / 4200) * 4;
     const laneOff = game.lane * 3.6;
-    const hx = p.x - Math.cos(p.heading) * 15 - Math.sin(p.heading) * (sway * 0.6 + laneOff);
-    const hy = p.y - Math.sin(p.heading) * 15 + Math.cos(p.heading) * (sway * 0.6 + laneOff);
-    scene.camera.position.set(hx, 5.2, -hy);
+    const hx = p.x - Math.cos(p.heading) * 24 - Math.sin(p.heading) * (sway * 0.6 + laneOff);
+    const hy = p.y - Math.sin(p.heading) * 24 + Math.cos(p.heading) * (sway * 0.6 + laneOff);
+    scene.camera.position.set(hx, 8.4, -hy);
     scene.camera.lookAt(p.x + Math.cos(p.heading) * 9 - Math.sin(p.heading) * laneOff, 1.6,
       -(p.y + Math.sin(p.heading) * 9 + Math.cos(p.heading) * laneOff));
+    scene.playerPin.visible = false; // home is not the intro: no pin/route overlay
+    scene.routeLine.visible = false;
     scene.updateOcclusion(game);
     scene.renderer.render(scene.scene, scene.camera);
     return;
