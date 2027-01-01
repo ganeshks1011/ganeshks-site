@@ -101,3 +101,25 @@ test('default city by location: timezone, nearest, geolocation mock',()=>{
   assert.equal(hooks.cityWhy,'');
   assert.equal(store.get('slipline-city'),'seattle-downtown');
 });
+
+test('menu teaching, progress/daily, share slip',()=>{
+  const {hooks,elements}=loadGame();
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  for(const id of ['menuGoal','menuHow','startSub','dailyLine','shareBtn'])
+    assert.ok(html.includes('id="'+id+'"'),id);
+  assert.match(html,/Lose the police\. Reach the/);
+  assert.match(html,/Swipe .* at junctions to turn/);
+  hooks.renderMenuMeta();
+  assert.match(elements.get('startSub').textContent,/Chase L1\/20/);
+  assert.match(elements.get('dailyLine').textContent,/Daily SLP-\d{8}-/);
+  const txt=hooks.shareSlipText({escaped:true,level:3,rating:'A',score:1234,
+    time:83,challenge:'SLP-20270101-SEATTLE-L3',
+    mapId:'seattle-downtown',mapName:'Seattle'});
+  assert.match(txt,/Escaped Seattle L3 · grade A · 1234 pts · 1:23/);
+  assert.match(txt,/Challenge SLP-20270101-SEATTLE-L3/);
+  assert.match(txt,/ganeshks\.com\/games\/slipline\/\?map=seattle-downtown&level=3/);
+  assert.equal(hooks.nextDailyStreak(null,'2027-01-01','2026-12-31'),1);
+  assert.equal(hooks.nextDailyStreak({last:'2026-12-31',streak:2},'2027-01-01','2026-12-31'),3);
+  assert.equal(hooks.nextDailyStreak({last:'2027-01-01',streak:3},'2027-01-01','2026-12-31'),3);
+  assert.equal(hooks.nextDailyStreak({last:'2026-12-20',streak:9},'2027-01-01','2026-12-31'),1);
+});

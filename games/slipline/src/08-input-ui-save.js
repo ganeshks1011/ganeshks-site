@@ -90,6 +90,98 @@ var selectedLevel=null;
 function continueLevel(){
   return selectedLevel||Math.min(save.unlocked,LEVELS.length);
 }
+/* ---- menu meta: progress + daily challenge/streak (visible retention) ----
+   The daily seed already drives every chase (dailySeedFor in 06);
+   this only surfaces it. Streak counts manual escapes on consecutive
+   local days; AUTO/sim runs never touch it (same rule as records). */
+function dailyDateKey(d){
+  return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+
+    ("0"+d.getDate()).slice(-2);
+}
+function readDaily(){
+  try{var s=JSON.parse(localStorage.getItem("slipline-daily")||"null");
+    if(s&&typeof s.streak==="number")return s;}catch(e){}
+  return {last:"",streak:0};
+}
+function nextDailyStreak(prev,today,yesterday){
+  if(!prev||!prev.last)return 1;
+  if(prev.last===today)return Math.max(1,prev.streak||1);
+  if(prev.last===yesterday)return (prev.streak||0)+1;
+  return 1;
+}
+function recordDailyEscape(){
+  var now=new Date(),today=dailyDateKey(now);
+  var y=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  var prev=readDaily();
+  var next={last:today,streak:nextDailyStreak(prev,today,dailyDateKey(y))};
+  try{localStorage.setItem("slipline-daily",JSON.stringify(next));}catch(e){}
+  return next;
+}
+function renderMenuMeta(){
+  var sub=document.getElementById("startSub"),
+      daily=document.getElementById("dailyLine"),
+      how=document.getElementById("menuHow");
+  if(how&&!IS_TOUCH&&window.innerWidth>700)
+    how.innerHTML="Arrow keys / WASD at junctions to turn &middot; "+
+      "&darr; U-turn &middot; stay out of sight cones";
+  if(!currentMap||!LEVELS.length)return;
+  var level=continueLevel(),cleared=Math.max(0,Math.min(LEVELS.length,
+    (save.unlocked||1)-1));
+  if(sub)sub.textContent=currentMap.name+" \u00b7 Chase L"+level+"/"+
+    LEVELS.length+(cleared?" \u00b7 "+cleared+" cleared":" \u00b7 first chase");
+  if(daily){
+    var code=dailySeedFor(level).code,d=readDaily(),
+        done=d.last===dailyDateKey(new Date());
+    daily.textContent="Daily "+code+(done?" \u00b7 escaped today":"")+
+      (d.streak>0?" \u00b7 streak "+d.streak+(d.streak===1?" day":" days"):"");
+  }
+}
+/* ---- share slip: Web Share, clipboard fallback, challenge code ---- */
+function shareSlipText(r){
+  r=r||(G?{escaped:G.phase==="escaped",level:G.level,
+    rating:G.result?G.result.rating:null,score:G.score,time:G.time,
+    challenge:G.challenge,mapId:currentMap?currentMap.id:"",
+    mapName:currentMap?currentMap.name:""}:null);
+  if(!r)return "";
+  var url="https://ganeshks.com/games/slipline/?map="+
+    encodeURIComponent(r.mapId)+"&level="+r.level;
+  var head=r.escaped?"Escaped":"Busted";
+  return "Slipline \u2014 "+head+" "+r.mapName+" L"+r.level+
+    (r.escaped&&r.rating?" \u00b7 grade "+r.rating:"")+
+    " \u00b7 "+r.score+" pts \u00b7 "+fmtTime(r.time)+
+    "\nChallenge "+(r.challenge||"")+"\nBeat my slip: "+url;
+}
+function shareSlip(){
+  var text=shareSlipText();if(!text)return false;
+  var btn=document.getElementById("shareBtn");
+  function done(msg){
+    if(btn){btn.textContent=msg;
+      setTimeout(function(){btn.textContent="Share";},1800);}
+    toast(msg==="Copied"?"Slip copied \u2014 paste it anywhere":msg,1800,true);
+  }
+  if(typeof navigator!=="undefined"&&navigator.share){
+    navigator.share({title:"Slipline slip",text:text}).then(
+      function(){done("Shared");},
+      function(e){if(!e||e.name!=="AbortError")copySlip(text,done);});
+    return true;
+  }
+  return copySlip(text,done);
+}
+function copySlip(text,done){
+  if(typeof navigator!=="undefined"&&navigator.clipboard&&
+     navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(
+      function(){done("Copied");},function(){done(text);});
+    return true;
+  }
+  try{
+    var ta=document.createElement("textarea");ta.value=text;
+    document.body.appendChild(ta);ta.select();
+    document.execCommand("copy");document.body.removeChild(ta);
+    done("Copied");return true;
+  }catch(e){done(text);return false;}
+}
+
 
 /* Homepage preview: the exact player car for the selected city,
    drawn by the same drawCar used in game (body pass only). */
@@ -192,6 +284,7 @@ function renderCityButtons(){
     box.appendChild(b);
   });
   renderCarPreview();
+  if(typeof renderMenuMeta==="function")renderMenuMeta();
   var on=box.querySelector(".segBtn.on");
   if(on&&on.scrollIntoView)on.scrollIntoView({block:"nearest",inline:"center"});
 }
@@ -358,6 +451,7 @@ renderCityButtons();renderCityWhy();
 })();
 document.getElementById("startBtn").addEventListener("click",function(){beep(520,0.08);startLevel(continueLevel());});
 document.getElementById("retryBtn").addEventListener("click",function(){startLevel(G.level);});
+document.getElementById("shareBtn").addEventListener("click",function(){shareSlip();});
 document.getElementById("nextBtn").addEventListener("click",function(){startLevel(Math.min(LEVELS.length,G.level+1));});
 function toMenu(){
   G=null;

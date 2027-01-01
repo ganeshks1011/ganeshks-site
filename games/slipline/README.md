@@ -3,8 +3,12 @@
 Swipe at junctions. Lose the police. Reach the exit unseen.
 Real street grids (OpenStreetMap) in Seattle, Toronto, Mumbai, Delhi, Bengaluru, Chennai, London, New York, Tokyo, Paris, Sydney, Las Vegas, Dubai and Pondicherry. Each city: matched player/police cars, driving side, road paint, landmark, citation slip jurisdiction.
 No account, no monetisation. Map data © OpenStreetMap contributors.
+Menu teaches the goal + swipe in one line and shows progress
+(chase Lx/20) plus today's daily challenge code and escape streak;
+the result slip has a Share button (Web Share, clipboard fallback)
+carrying the challenge code and a `?map=&level=` link.
 
-Version: s20261231-16
+Version: s20270101-4
 
 ## Structure
 

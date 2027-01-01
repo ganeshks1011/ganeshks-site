@@ -639,6 +639,17 @@ function loadMap(map){
   });
   OFFGRID=buildOffGrid();
   BUILDINGS=buildBuildings();
+  /* Free the old city's baked detail canvases before dropping the
+     cache: zeroing width/height releases the backing store now
+     instead of waiting on GC (city switches held ~175MB). Generic
+     over the render-owned cache shape; non-canvas values skipped. */
+  if(typeof detailCache!=="undefined"&&detailCache){
+    for(var dk in detailCache){
+      var dv=detailCache[dk];
+      if(dv&&typeof dv==="object"&&"width" in dv&&"height" in dv&&
+         typeof dv.getContext==="function"){dv.width=0;dv.height=0;}
+    }
+  }
   detailCache=null;
   applyTheme(map.themeId||THEME_REGISTRY[0].id); /* city + cars together */
   loadSave();

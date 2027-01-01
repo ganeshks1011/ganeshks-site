@@ -361,6 +361,7 @@ function endGame(escaped){
             .map(function(pt){return [Math.round(pt[0]),Math.round(pt[1])];})};
       }
       persist();
+      if(typeof recordDailyEscape==="function")recordDailyEscape();
     }
   }
   if(!escaped&&!G.autoplay&&!G.assisted&&!G.sim){

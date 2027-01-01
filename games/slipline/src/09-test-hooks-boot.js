@@ -111,6 +111,8 @@ window.__SLIPLINE__={
     swipeIntro:document.getElementById("swipeIntro").classList.contains("on"),
     hudBarRight:Math.round(document.getElementById("hudBar").getBoundingClientRect().right)};},
   showSwipeIntro:showSwipeIntro,
+  shareSlipText:shareSlipText,shareSlip:shareSlip,
+  nextDailyStreak:nextDailyStreak,renderMenuMeta:renderMenuMeta,
   /* Scripted-manual driver for evidence video: planner suggests a
      bearing, harness queues it as a swipe (AUTO stays off). */
   suggestTurn:function(){
