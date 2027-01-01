@@ -45,7 +45,7 @@ function facadePxForLevels(levels){
      by wall alone: 3lv 16px, 5lv 22px, 8lv 32px, 12lv 48px,
      16lv 60px, 25lv 68px at gameplay scale. */
   var lv=Math.max(1,levels||1);
-  return 12+105/(1+Math.exp(-(lv-9.5)/3.8)); /* 3lv 27px, 8lv 54px, 12lv 82px walls */
+  return 10+72/(1+Math.exp(-(lv-9.5)/3.8)); /* 3lv 20px, 8lv 37px, 12lv 56px: obvious, roads readable */
 }
 function extrudeShiftPx(facadePx,sc){
   /* sub-gameplay scales exaggerate (pow<1): at intro-3s sc 0.86 the
@@ -3296,8 +3296,8 @@ function buildDetailLayers(){
           if(gg<gap)gap=gg;
         });
       }
-      var capFrac=1.25; /* was gap-capped to a stripe downtown: walls must read */
-      if(en.isFiller)capFrac=1.0;
+      var capFrac=0.9; /* was gap-capped to a stripe downtown: walls must read */
+      if(en.isFiller)capFrac=0.75;
       en.leanMul=1;
       var minDim=Math.min(en.bx1-en.bx0,en.by1-en.by0);
       if(!en.flatOnly)
@@ -4285,7 +4285,7 @@ function drawExtrudedBuildings(sc){
   vis.sort(function(u,v){return u.sortY-v.sortY;});
   var cacheable=leanF>0.5; /* R5 P0-1: composites resident from mid-dive (sc~0.82), scale-blitted to landing, no detail pop */
   ctx.save();
-  buildRoadClipPath(sc,viewR,true,0.42); /* facades to kerb: full-width clip ate the walls */
+  buildRoadClipPath(sc,viewR,true,0.68); /* facades to kerb: full-width clip ate the walls */
   ctx.clip("evenodd");
   ctx.globalAlpha=alpha;
   vis.forEach(function(v){
