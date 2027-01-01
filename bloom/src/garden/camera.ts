@@ -64,7 +64,13 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // Tablet/desktop: fill the width (bed larger, less empty grass).
  const zCap=ctx.VW>=700?1.7:1.28;
  const fill=ctx.S.cells.length<=18?1.08:1.18;
- const fitZ=Math.min(zCap,Math.min(ctx.VW/w*fill,band.height/h*1.06));
+ // Short landscape (844x390): height fit alone shrinks the garden to
+ // z~0.57 vs portrait 0.76, leaving empty grass either side. Boost the
+ // height fit 1.3x, still capped by the width fit; signs clamp into
+ // the safe band at any zoom (sceneSync), plots stay in frame.
+ const shortLandscape=ctx.VH<=500&&ctx.VW>ctx.VH;
+ const fitZ=Math.min(zCap,Math.min(ctx.VW/w*fill,
+  band.height/h*1.06*(shortLandscape?1.3:1)));
  const zFloor=ctx.S.cells.length>=64?.55:ctx.S.cells.length>=36?.48:0;
  const z=Math.min(zCap,Math.max(fitZ,zFloor));
  return{cx,contentCy,band,fitZ,z}};

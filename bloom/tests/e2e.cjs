@@ -2067,6 +2067,14 @@ function check(module, name, pass, detail = "") {
     landDock.dockH <= 80 && landDock.btns.length === 4 &&
       landDock.btns.every((b) => b.h >= 44 && b.inView),
     JSON.stringify(landDock));
+  const landZoom = await landPage.evaluate(() => ({
+    z: window.__bloom.homeCam && window.__bloom.homeCam.z,
+    harvestFilter: getComputedStyle(document.querySelector(
+      ".modeBtn[data-mode='harvest'] .modeIcon")).filter,
+  }));
+  check("ui", "landscape 844x390: home zoom >=0.68, harvest icon lifted",
+    landZoom.z >= 0.68 && landZoom.harvestFilter !== "none",
+    JSON.stringify(landZoom));
   await landCtx.close();
 
   check("pwa", "offline reload playable", offline);

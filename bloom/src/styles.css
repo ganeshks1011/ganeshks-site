@@ -879,6 +879,9 @@ body.first-hint .bulkBtn{display:none!important}
 .badge{top:-6px;right:-6px;min-width:24px;height:24px;line-height:20px;background:#c73e1d;color:#fff}
 .modeBtn[data-mode="water"] .badge{background:#276c7b}
 .modeBtn[data-mode="harvest"] .badge{background:#8a5f14}
+/* Basket sprite is brown-on-brown on the dock (reviewer P1): lift it
+   with brightness + a cream halo so Harvest reads like Seed/Plant/Water. */
+.modeBtn[data-mode="harvest"] .modeIcon{filter:brightness(1.4) saturate(1.25) drop-shadow(0 0 3px #f6e5bde6)}
 .costBadge{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#e9b842;color:#35241f;border:2px solid #1f150f;font-size:12px;font-weight:900;line-height:20px;text-align:center;z-index:2}
 .bulkBtn .bulkAll{position:static;background:none;border:0;box-shadow:none;color:#f6e5bd;font-size:11px;padding:0}
 .pickerHead{gap:var(--gap)}
