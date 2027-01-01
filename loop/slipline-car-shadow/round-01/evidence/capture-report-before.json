@@ -1,0 +1,31 @@
+{
+ "phase": "before",
+ "base": "http://127.0.0.1:46321",
+ "shots": [
+  "before-seattle-gameplay-390.png",
+  "before-seattle-cars-crop.png",
+  "before-heading-000-390.png",
+  "before-heading-000-crop.png",
+  "before-heading-045-390.png",
+  "before-heading-045-crop.png",
+  "before-heading-090-390.png",
+  "before-heading-090-crop.png",
+  "before-chennai-auto.png (Yellow-black auto-rickshaw)",
+  "before-dubai-supercar.png (Gold supercar)",
+  "before-seattle-menu.png (Yellow cab sedan)",
+  "before-police-lineup.png"
+ ],
+ "errors": [],
+ "carPx": {
+  "player": [
+   194.99999999999991,
+   410.8819558284654,
+   2.8133333333333335
+  ],
+  "police": [
+   195.00000000000003,
+   529.0419558284653,
+   2.8133333333333335
+  ]
+ }
+}

@@ -1,0 +1,20 @@
+
+> slipline@s20270101-5 test
+> node --test tests/gates.test.mjs
+
+✔ syntax + script order + version tag (1016.318691ms)
+✔ maps and themes validate (329.869461ms)
+✔ direction matrix 40 rows + multi-exit alternation per map (1624.746755ms)
+✔ sim deterministic + save isolation (964.749697ms)
+✔ default city by location: timezone, nearest, geolocation mock (226.751131ms)
+✔ menu teaching, progress/daily, share slip (124.155155ms)
+✔ one threat meter + marker teaching + perf instrument (182.285443ms)
+✔ city parity overrides reference real cities and levers (131.782727ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4768.209242

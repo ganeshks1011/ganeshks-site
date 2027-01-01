@@ -366,6 +366,169 @@ function convexHull(pts){
   lower.pop();upper.pop();
   return lower.concat(upper);
 }
+/* ---- Car shadow: silhouette sprite, baked once per model/size ----
+   The old single radial ellipse read fake (Ganesh 2027-01-01): a
+   generic blob mostly hidden under the body, no contact grounding,
+   no cast shape. Now the shadow is the car's own silhouette
+   (body outline + protruding wheels) baked into a soft-alpha
+   sprite: near-opaque fill + concentric round-join strokes of
+   falling alpha give a penumbra gradient with no hard edge and
+   no shadowBlur. Round-02: the sprite alpha IS the layer alpha
+   (round-01 multiplied a .34 fill by layer alphas, so the cast
+   landed at ~.04 on asphalt and the car floated). Per frame two
+   drawImage layers: a short soft cast stepping south-east in
+   WORLD space (same 0.78,-0.62 as the building cast shadow,
+   offset ~12% of car width, alpha .26, scaled up so its edge
+   dissolves), then tight contact AO at the footprint (alpha
+   .42) darkening under body and wheels on every side, so the
+   direction stays world-locked through turns while the shape
+   follows the car. Cache is keyed by silhouette kind + size
+   bucket, so menu preview and gameplay scales each bake once. */
+function roundRectOn(g,x,y,w,h,r){
+  r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));
+  g.beginPath();
+  g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
+}
+function carSilhouetteKind(style,isPolice,isAuto,isSuper){
+  if(isAuto)return "auto";
+  if(isSuper)return "supercar";
+  if(!isPolice&&(style.model==="tokyoTaxi"||style.model==="taxiSuv"))
+    return "boxy";
+  if(!isPolice&&style.model==="blackCab")return "round";
+  return "sedan";
+}
+/* Body outline only (no wheels), car frame: +x nose, centred. */
+function carBodyPath(g,kind,L,Wd){
+  g.beginPath();
+  if(kind==="auto"){
+    g.moveTo(L/2,0);g.quadraticCurveTo(L*0.28,-Wd*0.34,-L*0.08,-Wd/2);
+    g.lineTo(-L/2,-Wd*0.42);g.quadraticCurveTo(-L*0.56,0,-L/2,Wd*0.42);
+    g.lineTo(-L*0.08,Wd/2);g.quadraticCurveTo(L*0.28,Wd*0.34,L/2,0);
+    g.closePath();return;
+  }
+  if(kind==="boxy"){roundRectOn(g,-L/2,-Wd/2,L,Wd,Wd*0.18);return;}
+  if(kind==="round"){roundRectOn(g,-L/2,-Wd/2,L,Wd,Wd*0.34);return;}
+  if(kind==="supercar"){
+    g.moveTo(L/2,0);g.quadraticCurveTo(L*0.32,-Wd*0.34,L*0.05,-Wd*0.42);
+    g.lineTo(-L*0.34,-Wd/2);g.quadraticCurveTo(-L/2,-Wd*0.46,-L/2,-Wd*0.28);
+    g.lineTo(-L/2,Wd*0.28);g.quadraticCurveTo(-L/2,Wd*0.46,-L*0.34,Wd/2);
+    g.lineTo(L*0.05,Wd*0.42);g.quadraticCurveTo(L*0.32,Wd*0.34,L/2,0);
+    g.closePath();return;
+  }
+  g.moveTo(-L/2+Wd*0.3,-Wd/2);
+  g.lineTo(L*0.18,-Wd/2);
+  g.quadraticCurveTo(L/2,-Wd*0.46,L/2,-Wd*0.16);
+  g.lineTo(L/2,Wd*0.16);
+  g.quadraticCurveTo(L/2,Wd*0.46,L*0.18,Wd/2);
+  g.lineTo(-L/2+Wd*0.3,Wd/2);
+  g.quadraticCurveTo(-L/2,Wd/2,-L/2,Wd*0.22);
+  g.lineTo(-L/2,-Wd*0.22);
+  g.quadraticCurveTo(-L/2,-Wd/2,-L/2+Wd*0.3,-Wd/2);
+  g.closePath();
+}
+/* Ground-frame wheel rects [cx,cy,len,thick]: the contact patches
+   the AO must darken under, matching the drawn axles. */
+function carWheelRects(kind,L,Wd){
+  var narrow=kind==="auto"||kind==="supercar";
+  var t=Wd*(narrow?0.24:0.21),len=L*0.19;
+  var axles=kind==="auto"?[[-0.34,0.5]]:
+    kind==="supercar"?[[-0.34,0.49],[0.24,0.4]]:
+    [[-0.34,0.5],[0.30,0.5]];
+  var out=[];
+  axles.forEach(function(a){
+    out.push([L*a[0],-Wd*a[1],len,t],[L*a[0],Wd*a[1],len,t]);
+  });
+  if(kind==="auto")out.push([L*0.40,0,L*0.18,t*0.9]); /* front wheel */
+  return out;
+}
+var carShadowCache={};
+function carShadowSprite(kind,L,Wd){
+  var Lb=Math.max(28,Math.round(L/10)*10);
+  var Wb=Math.max(14,Math.round(Wd/L*Lb));
+  var key=kind+":"+Lb+"x"+Wb;
+  if(carShadowCache[key])return carShadowCache[key];
+  if(Object.keys(carShadowCache).length>=28)carShadowCache={};
+  var blur=Math.max(4,Math.min(20,Lb*0.17));
+  var pad=Math.ceil(blur)+3;
+  var c=document.createElement("canvas");
+  c.width=Lb+pad*2;c.height=Wb+pad*2;
+  var g=c.getContext("2d");
+  g.translate(c.width/2,c.height/2);
+  g.lineJoin="round";g.lineCap="round";
+  function silhouettePath(){
+    carBodyPath(g,kind,Lb,Wb);
+    carWheelRects(kind,Lb,Wb).forEach(function(w){
+      var r=w[3]*0.42,x=w[0]-w[2]/2,y=w[1]-w[3]/2;
+      g.moveTo(x+r,y);
+      g.arcTo(x+w[2],y,x+w[2],y+w[3],r);
+      g.arcTo(x+w[2],y+w[3],x,y+w[3],r);
+      g.arcTo(x,y+w[3],x,y,r);
+      g.arcTo(x,y,x+w[2],y,r);
+      g.closePath();
+    });
+  }
+  /* Penumbra: widest/faintest stroke first, alpha rising toward
+     the silhouette, then the fill. Alpha is darkest at the
+     footprint and falls to zero one blur width outside it. */
+  var steps=10;
+  for(var i=steps;i>=1;i--){
+    var a=0.34*Math.pow(1-i/(steps+1),1.7);
+    g.strokeStyle="rgba(5,8,14,"+a.toFixed(4)+")";
+    g.lineWidth=blur*2*i/steps;
+    silhouettePath();g.stroke();
+  }
+  g.fillStyle="rgba(5,8,14,.92)";
+  silhouettePath();g.fill();
+  var sprite={canvas:c,Lb:Lb,Wb:Wb};
+  carShadowCache[key]=sprite;
+  return sprite;
+}
+/* Cast length scales with silhouette height: tall auto/SUV throw
+   further, low supercar hugs the ground. */
+function carShadowHeightF(kind,style){
+  if(kind==="auto")return 1.2;
+  if(kind==="supercar")return 0.62;
+  if(style.shape==="suv"||style.shape==="cab"||
+     style.shape==="wagon")return 1.12;
+  return 1;
+}
+/* Body extrusion height in screen px (capped; narrow bodies
+   thinner). Shared by the shadow contact offset and drawCar's
+   side face so the two can never drift apart. */
+function carBodyHeightPx(isAuto,isSuper,sc){
+  var leanF=Math.max(0.35,extrudeLeanF(sc));
+  return Math.min(isAuto?6:isSuper?5.5:10.5,
+    (isAuto?3.1:isSuper?2.7:3.6)*sc*leanF);
+}
+function drawCarShadow(px,py,heading,kind,L,Wd,heightF,leanPx){
+  var sprite=carShadowSprite(kind,L,Wd);
+  var dir=worldDirToScreenPx(0.78,-0.62,1);
+  var dirLen=Math.hypot(dir[0],dir[1])||1;
+  var maxOff=Math.min(12,Wd*0.12*heightF);
+  /* [cast fraction, alpha, scale, lean fraction]: one soft
+     cast (offset ~12% of car width, alpha .26, scaled 1.08 so
+     the penumbra spreads and the far edge dissolves), then
+     contact AO (alpha .42, near-true scale). The contact pool
+     sits most of the way toward the leaned body top: centred on the
+     footprint alone it hid under the top/side band and the
+     drawn west/north wheels still sat on lit asphalt. That
+     puts a dark fringe under every wheel while the cast and
+     side band cover the south-east. Overlap is darkest at
+     contact, fading south-east. */
+  var layers=[[1,0.26,1.08,0],[0,0.42,1.015,0.7]];
+  var cw=sprite.canvas.width,ch=sprite.canvas.height;
+  layers.forEach(function(layer){
+    ctx.save();
+    ctx.translate(px+dir[0]/dirLen*maxOff*layer[0]+leanPx[0]*layer[3],
+                  py+dir[1]/dirLen*maxOff*layer[0]+leanPx[1]*layer[3]);
+    ctx.rotate(camPhi-heading);
+    ctx.scale(L/sprite.Lb*layer[2],Wd/sprite.Wb*layer[2]);
+    ctx.globalAlpha=layer[1];
+    ctx.drawImage(sprite.canvas,-cw/2,-ch/2);
+    ctx.restore();
+  });
+}
 function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* R3 P1: a teleported/spawned unit can carry NaN visHeading until
      the feel spring runs; rotate(NaN) made the pursuer invisible
@@ -448,26 +611,13 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.restore(); /* shadow clip */
   }
   if(mode==="lights")return;
-  /* One shadow rule for every car (round-02 P1): a single soft
-     ellipse offset south-east in WORLD space, the same direction
-     as the building cast shadow (worldDir 0.78,-0.62 in
-     drawBuildingVector), magnitude in capped screen px so the
-     menu preview and gameplay agree. No hard footprint rect:
-     that read as a second body, and was invisible on Seattle
-     where it hid under the body layers. */
-  {
-    var shOff=worldDirToScreenPx(0.78,-0.62,
-      Math.min(15,Math.max(3.5,2.7*sc)));
-    ctx.save();ctx.translate(px+shOff[0],py+shOff[1]);
-    ctx.rotate(camPhi-heading);
-    var shG=ctx.createRadialGradient(0,0,2,0,0,L*0.62);
-    shG.addColorStop(0,"rgba(2,5,10,.40)");
-    shG.addColorStop(0.65,"rgba(2,5,10,.22)");
-    shG.addColorStop(1,"rgba(2,5,10,0)");
-    ctx.fillStyle=shG;ctx.scale(1,(Wd*0.72)/(L*0.62));
-    ctx.beginPath();ctx.arc(0,0,L*0.62,0,7);ctx.fill();
-    ctx.restore();
-  }
+  /* Silhouette shadow (see carShadowSprite): contact AO under
+     the footprint/wheels + world-SE cast, same rule every car. */
+  var shadowKind=carSilhouetteKind(style,isPolice,isAuto,isSuper);
+  drawCarShadow(px,py,heading,shadowKind,L,Wd,
+    carShadowHeightF(shadowKind,style),
+    worldDirToScreenPx(EXTRUDE.leanXR,1,
+      carBodyHeightPx(isAuto,isSuper,sc)));
   /* No player ring: gold body + shadow identify the taxi; a ring
      re-encoded threat next to the one catch meter. */
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
@@ -480,38 +630,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   var accent=(interceptor&&style.interceptor&&style.interceptor.accentStripe)||
     style.accentStripe||stripe;
   /* body: tapered nose so direction reads instantly, glossy top light */
-  function bodyPath(){
-    ctx.beginPath();
-    if(isAuto){
-      ctx.moveTo(L/2,0);ctx.quadraticCurveTo(L*0.28,-Wd*0.34,-L*0.08,-Wd/2);
-      ctx.lineTo(-L/2,-Wd*0.42);ctx.quadraticCurveTo(-L*0.56,0,-L/2,Wd*0.42);
-      ctx.lineTo(-L*0.08,Wd/2);ctx.quadraticCurveTo(L*0.28,Wd*0.34,L/2,0);
-      ctx.closePath();return;
-    }
-    if(!isPolice&&(style.model==="tokyoTaxi"||style.model==="taxiSuv")){
-      roundRect(-L/2,-Wd/2,L,Wd,Wd*0.18);return;
-    }
-    if(isSuper){
-      ctx.moveTo(L/2,0);ctx.quadraticCurveTo(L*0.32,-Wd*0.34,L*0.05,-Wd*0.42);
-      ctx.lineTo(-L*0.34,-Wd/2);ctx.quadraticCurveTo(-L/2,-Wd*0.46,-L/2,-Wd*0.28);
-      ctx.lineTo(-L/2,Wd*0.28);ctx.quadraticCurveTo(-L/2,Wd*0.46,-L*0.34,Wd/2);
-      ctx.lineTo(L*0.05,Wd*0.42);ctx.quadraticCurveTo(L*0.32,Wd*0.34,L/2,0);
-      ctx.closePath();return;
-    }
-    if(!isPolice&&style.model==="blackCab"){
-      roundRect(-L/2,-Wd/2,L,Wd,Wd*0.34);return;
-    }
-    ctx.moveTo(-L/2+Wd*0.3,-Wd/2);
-    ctx.lineTo(L*0.18,-Wd/2);
-    ctx.quadraticCurveTo(L/2,-Wd*0.46,L/2,-Wd*0.16);
-    ctx.lineTo(L/2,Wd*0.16);
-    ctx.quadraticCurveTo(L/2,Wd*0.46,L*0.18,Wd/2);
-    ctx.lineTo(-L/2+Wd*0.3,Wd/2);
-    ctx.quadraticCurveTo(-L/2,Wd/2,-L/2,Wd*0.22);
-    ctx.lineTo(-L/2,-Wd*0.22);
-    ctx.quadraticCurveTo(-L/2,-Wd/2,-L/2+Wd*0.3,-Wd/2);
-    ctx.closePath();
-  }
+  function bodyPath(){carBodyPath(ctx,shadowKind,L,Wd);}
   /* 2.5D car (Ganesh steer): body + cabin extruded along the SAME
      world-locked lean as buildings, so car and city rotate rigidly
      together through turns (no swimming). Ground wheels + dark
@@ -529,8 +648,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* Round-03 P0: narrow bodies (auto/supercar) get a thinner
      side band: at the sedan cap the band was nearly as wide as
      the body and read as a second hull (Chennai/Dubai). */
-  var bodyH=Math.min(isAuto?6:isSuper?5.5:10.5,
-    (isAuto?3.1:isSuper?2.7:3.6)*sc*leanF2);
+  var bodyH=carBodyHeightPx(isAuto,isSuper,sc);
   var cabH=Math.min(isAuto?4.5:6.5,(isAuto?4.6:isSuper?2.0:
     (style.shape==="suv"||style.shape==="cab"||style.shape==="wagon")?3.6:3.0)*sc*leanF2);
   function leanLocal(h){
@@ -548,10 +666,23 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
        it at the lean offset leaves exactly one side band between
        them. The old 8-step alpha sweep read as stacked layers. */
     ctx.fillStyle=body;bodyPath();ctx.fill();
-    /* narrow bodies: lighter shade so the band reads as the
-       body's side, not a dark-olive hull beside it */
-    ctx.fillStyle=(isAuto||isSuper)?"rgba(4,8,15,.36)":
-      "rgba(4,8,15,.58)";bodyPath();ctx.fill();
+    /* Shadowed side, graded toward the ground edge (round-02
+       P0-2): the flat .58 shade left a uniform tan/grey slab
+       east of the taxi/police that read as a pallet, not a
+       side face. Darkening along -lean (toward the footprint
+       edge, where contact AO pools) merges the band into the
+       shadow. Narrow bodies stay lighter so the band reads as
+       the body's side, not a dark-olive hull beside it. */
+    var sideShade=ctx.createLinearGradient(0,0,
+      -carLean[0]*1.6,-carLean[1]*1.6);
+    if(isAuto||isSuper){
+      sideShade.addColorStop(0,"rgba(4,8,15,.42)");
+      sideShade.addColorStop(1,"rgba(4,8,15,.66)");
+    }else{
+      sideShade.addColorStop(0,"rgba(4,8,15,.60)");
+      sideShade.addColorStop(1,"rgba(4,8,15,.86)");
+    }
+    ctx.fillStyle=sideShade;bodyPath();ctx.fill();
     /* Wheels overlap the body-top edge with no gap: centred on
        the top edge (carLean frame), half tucked under the body
        top drawn next, half protruding. Ground-frame wheels were
@@ -938,12 +1069,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   }
   ctx.restore();
 }
-function roundRect(x,y,w,h,r){
-  r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));
-  ctx.beginPath();
-  ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
-}
+function roundRect(x,y,w,h,r){roundRectOn(ctx,x,y,w,h,r);}
 /* Off-screen markers: clamped inside the HUD/queue safe area, de-overlapped by
    priority (EXIT > CHASE > SEARCH > BLOCK > patrol), labels kept on screen. */
 function drawEdgeMarkers(markers){
