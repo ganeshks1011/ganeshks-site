@@ -59,18 +59,22 @@ function check(module, name, pass, detail = "") {
     const h = document.getElementById("firstHint").getBoundingClientRect();
     const r = document.getElementById("firstRing").getBoundingClientRect();
     return { w: h.width, ringW: r.width, top: h.top, bottom: h.bottom,
-      ringTop: r.top,
+      ringTop: r.top, left: h.left,
+      tailX: parseFloat(document.getElementById("firstHint")
+        .style.getPropertyValue("--tail-x")),
+      ringCx: r.left + r.width / 2,
       marketHidden: getComputedStyle(document.getElementById("marketBtn")).visibility };
   });
   check("ui", "anchored first hint short", firstHint === "Tap to harvest", firstHint);
   check("ui", "first hint <=280px with ring, market quiet",
     hintBox.w <= 280 && hintBox.ringW >= 54 && hintBox.marketHidden === "hidden",
     JSON.stringify(hintBox));
-  // Hero pass 2: portrait guide pill sits in the top grass below
-  // the HUD, clear of the garden ring it points at.
-  check("ui", "guide pill in top grass, clear of HUD and garden",
-    hintBox.top >= 70 && hintBox.top <= 90 &&
-      hintBox.bottom < hintBox.ringTop,
+  // b20: guide pill anchors just above the garden ring (the b19
+  // top-grass pill read disconnected), tail aimed at ring centre.
+  check("ui", "guide pill anchored above ring with tail at target",
+    hintBox.top >= 230 && hintBox.top <= 330 &&
+      hintBox.bottom < hintBox.ringTop &&
+      Math.abs(hintBox.left + hintBox.tailX - hintBox.ringCx) <= 2,
     JSON.stringify(hintBox));
   // P0 (reviewer b28-2): first prompt never contradicts the tool.
   const firstMode = await page.evaluate(async () => {
@@ -135,8 +139,9 @@ function check(module, name, pass, detail = "") {
     guideUi.skipInsidePill && guideUi.skipW >= 44 && guideUi.skipH >= 44 &&
     guideUi.chipInsidePill && guideUi.chipW >= 34 && guideUi.chipW <= 38 &&
     guideUi.chipH >= 34 && guideUi.chipH <= 38 &&
-    guideUi.pillH >= 50 && guideUi.pillH <= 54 &&
-    guideUi.leftInset >= 16 && guideUi.leftInset <= 20 &&
+    // Fix2 compact portrait pill: 48px tall, 14px left inset.
+    guideUi.pillH >= 46 && guideUi.pillH <= 54 &&
+    guideUi.leftInset >= 12 && guideUi.leftInset <= 20 &&
     guideUi.rightInset >= 6 && guideUi.rightInset <= 10 &&
     guideUi.textChipGap >= 10 && guideUi.textChipGap <= 14,
     JSON.stringify(guideUi));
@@ -2065,18 +2070,17 @@ function check(module, name, pass, detail = "") {
       JSON.stringify(layout));
     check("ui", `width ${width}: signs clamp >=6px above dock`,
       layout.signDockGap >= 6, JSON.stringify(layout));
-    // Early portrait hero framing (b19, hero pass 2): garden
-    // fills >=80% of width at 360/390/430 with plots, boy (hat
-    // included), pond, sign and postbox all on screen with
-    // margins and the sign/postbox row not overlapping.
+    // Early portrait hero framing (fix2): garden fills >=82% of
+    // width at 360/430 with plots, boy (hat included) and pond
+    // >=12px from the edges, sign/postbox row not overlapping.
     const ent = layout.entities;
     check("ui", `width ${width}: early garden is hero, nothing clipped`,
-      layout.homeZ >= width * 0.0027 && layout.gardenWidthPct >= 80 &&
-        layout.gardenLeft >= 18 && layout.gardenRight <= width - 40 &&
+      layout.homeZ >= width * 0.0027 && layout.gardenWidthPct >= 82 &&
+        layout.gardenLeft >= 18 && layout.gardenRight <= width - 32 &&
         layout.boyScreenX >= 22 &&
-        ent.boy.left >= 8 && ent["decor-pond"].right <= width - 8 &&
-        ent.postbox.right <= width - 4 &&
-        ent.postbox.left - ent.nameSign.right >= 4,
+        ent.boy.left >= 12 && ent["decor-pond"].right <= width - 12 &&
+        ent.postbox.right <= width - 8 &&
+        ent.postbox.left - ent.nameSign.right >= 2,
       JSON.stringify(layout));
     await widthCtx.close();
   }

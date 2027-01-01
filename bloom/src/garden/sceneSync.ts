@@ -27,10 +27,14 @@ ctx.buildEntities = function buildEntities(){
  destroyPixiChildren(ctx.L.entities, new Set(ctx.boyCont ? [ctx.boyCont] : []));ctx.animCrops=[];ctx.progressRings=[];ctx.ambientDecor=[];ctx.dropletBadges=[];
  const _fp=ctx.frontierPos();
  const _np=ctx.nameSignPos();
+ // Portrait-early sign row sits lower (fix2); keep the decor
+ // exclusion reaching the same world line as b19 (maxY+122) so
+ // the right lantern at maxY+110 stays hidden behind postbox.
+ const signKeepOutBelow=ctx.VH>ctx.VW&&ctx.S.cells.length<=18?52:64;
  ctx.decorList().forEach(([name,x,y,w,tint])=>{
   if(name==='pond'&&ctx.S.cells.some((c)=>cellType(c)==='pond'))return;
   if(Math.abs(x-_fp[0])<ctx.signWidth()/2+54&&y>_fp[1]-6&&y<_fp[1]+150)return;
-  if(Math.abs(x-_np[0])<ctx.nameSignWidth()/2+w*.4&&y>_np[1]-70&&y<_np[1]+64)return;
+  if(Math.abs(x-_np[0])<ctx.nameSignWidth()/2+w*.4&&y>_np[1]-70&&y<_np[1]+signKeepOutBelow)return;
   // Giant Sakura (PR-184): stage sprite, not the atlas decor;
   // sway shrinks as the tree grows (a giant barely moves).
   if(name==='sakura_tree'){
@@ -126,7 +130,9 @@ ctx.pixiTick = function pixiTick(ticker){
   const bs=ctx.L.entities.getChildByName&&ctx.L.entities.getChildByName('buySign');
   if(bs){const bw=ctx.signWidth()||110;
    const sc=Math.max(64,Math.min(124,bw*z*.95))/(bw*z);bs.scale.set(sc);ctx.buySignScale=sc;
-   const fp=ctx.frontierPos();let x=fp[0],y=fp[1]+24;
+   const fp=ctx.frontierPos();
+   const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
+   let x=fp[0],y=fp[1]+(portraitEarly?36:24);
    let sp=ctx.toScreen(x,y+18*sc);
    if(sp[1]<band.top)y+=(band.top-sp[1])/z;
    sp=ctx.toScreen(x,y+68*sc);
@@ -230,7 +236,9 @@ ctx.pixiTick = function pixiTick(ticker){
   let px=ns[0]+dir*(ctx.nameSignWidth()*sc/2+(ctx.S.cells.length<=18?50:62)*sc);const py=ns[1]+28*sc;
   // Keep the whole postbox (flag included) on screen at any pan.
   const spx=ctx.toScreen(px,py)[0];
-  const edgeMargin=ctx.S.cells.length<=18?34:54;
+  const edgeMargin=ctx.VH>ctx.VW&&ctx.S.cells.length<=18
+   ?(ctx.VW>=380?42:38)
+   :ctx.S.cells.length<=18?34:54;
   if(spx>ctx.VW-edgeMargin)px-=(spx-(ctx.VW-edgeMargin))/ctx.S.cam.z;
   if(spx<edgeMargin)px+=(edgeMargin-spx)/ctx.S.cam.z;
   postboxView.view.position.set(px,py);postboxView.view.scale.set(sc*.92);

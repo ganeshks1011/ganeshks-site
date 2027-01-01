@@ -21,7 +21,11 @@ export function registerBoyController(ctx: BloomContext): void {
 // to minX+10 so the whole boy (hat included) stays on screen at
 // the hero-pass-2 portrait zoom; larger gardens keep minX-14.
 ctx.boyHome = function boyHome(){const b=ctx.gardenBounds();
- return{x:b.minX+(ctx.S.cells.length<=18?10:-14),y:b.minY+96}};
+ // Portrait early (fix2): +4 world px inward; the camera
+ // recentring does most of the margin work at the 83% cap.
+ const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
+ return{x:b.minX+(portraitEarly?14:ctx.S.cells.length<=18?10:-14),
+  y:b.minY+96}};
 ctx.ensureBoy = function ensureBoy(){if(!ctx.pixiReady)return;
  if(!ctx.boy){const h=ctx.boyHome();ctx.boy={x:h.x,y:h.y,face:1,dirX:1,dirY:0,direction:'east',queue:[],task:null,path:[],action:0,actionKind:null,actionElapsed:0,timeline:null,phase:0,visited:[],idleMs:0,celebrateMs:-1,pendingCelebrate:false,pose:'idle'}}
  if(!ctx.boyView){ctx.boyView=createBoyView(ctx.spriteMaker);ctx.boyCont=ctx.boyView.view;

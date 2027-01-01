@@ -7,7 +7,10 @@ import type { Point } from "../geometry";
 type GardenBounds = ReturnType<BloomContext["gardenBounds"]>;
 import { cellPoly, cellCentre } from "../index";
 import { EXPANSION } from "../state/land";
-import { sakuraPlacement } from "../systems";
+import {
+  sakuraPlacement, SAKURA_PORTRAIT_EARLY_ANCHOR_DY,
+  SAKURA_NARROW_PORTRAIT_DX,
+} from "../systems";
 
 export function registerCamera(ctx: BloomContext): void {
 ctx.computeFrontierCell = function computeFrontierCell(){const owned=new Set(ctx.S.cells.map((c)=>c.col+','+c.row));
@@ -22,9 +25,12 @@ ctx.computeFrontierCell = function computeFrontierCell(){const owned=new Set(ctx
  return{col:14,row:40}};
 ctx.layoutCache = function layoutCache(){
  const digN=ctx.S.digDecor?ctx.S.digDecor.length:0;
+ const portrait=ctx.VH>ctx.VW;
+ const narrow=portrait&&ctx.VW<=370;
  if(ctx._layoutCache&&ctx._layoutCache.cells===ctx.S.cells&&
     ctx._layoutCache.n===ctx.S.cells.length&&ctx._layoutCache.gid===ctx.activeGardenId&&
-    ctx._layoutCache.digN===digN)
+    ctx._layoutCache.digN===digN&&ctx._layoutCache.portrait===portrait&&
+    ctx._layoutCache.narrow===narrow)
   return ctx._layoutCache;
  const frontier=ctx.computeFrontierCell();
  let pts: Point[]=[];ctx.S.cells.forEach((c)=>pts.push(...cellPoly(c.col,c.row)));
@@ -41,8 +47,14 @@ ctx.layoutCache = function layoutCache(){
  const earlySignOffset=64;
  const signOffset=ctx.S.cells.length<=18?earlySignOffset
   :Math.max(118,(bounds.maxX-bounds.minX)*.30);
- const nameSign: Point=[cx+side*signOffset,bounds.maxY+58];
- ctx._layoutCache={cells:ctx.S.cells,n:ctx.S.cells.length,gid:ctx.activeGardenId,digN,bounds,
+ // Portrait early gardens spread the sign+postbox row below the
+ // plots (fix2: b20 compression left ~135px dead grass to the
+ // dock); the postbox follows the sign in sceneSync. Other
+ // layouts keep maxY+58.
+ const portraitEarly=portrait&&ctx.S.cells.length<=18;
+ const nameSign: Point=[cx+side*signOffset,
+  bounds.maxY+(portraitEarly?70:58)];
+ ctx._layoutCache={cells:ctx.S.cells,n:ctx.S.cells.length,gid:ctx.activeGardenId,digN,portrait,narrow,bounds,
   frontier,frontierPos:fp,nameSign,decor:ctx.computeDecor(bounds)};
  return ctx._layoutCache};
 ctx.gardenBounds = function gardenBounds(){return ctx.layoutCache().bounds};
@@ -55,19 +67,25 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // content: crop/decor tops to the front-edge name + BUY signs, so home
  // framing centres the whole garden in the band with no dead grass below.
  const np=ctx.nameSignPos(),fp=ctx.frontierPos();
+ const earlyPortrait=early&&ctx.VH>ctx.VW;
  // Postbox sits beside the name sign (PR-183); frame it too.
- const sakura=sakuraPlacement(b,ctx.S.cells.length);
+ const sakura=sakuraPlacement(b,ctx.S.cells.length,
+  earlyPortrait?SAKURA_PORTRAIT_EARLY_ANCHOR_DY:undefined,
+  earlyPortrait&&ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX:0);
  // Early gardens frame on the real decor extents (boy/lantern left,
  // pond right): signs and postbox clamp into the safe band in
  // screen space (sceneSync), so reserving phantom room for them
  // only shrank the garden and pushed it off-centre. Larger gardens
  // keep the original reserves.
- const earlyPortrait=early&&ctx.VH>ctx.VW;
  // Hero pass 2 (portrait): reserves shrink to the tucked-in boy
  // (home minX+10) and pond (right edge maxX+38) so the garden
  // itself can fill ~80% of the width; landscape keeps b18 framing.
- const earlyLeftReserve=earlyPortrait?26:44;
- const earlyRightReserve=earlyPortrait?50:74;
+ // Fix2: boy/pond/bamboo tuck inward (render/boyHome), so the
+ // reserves shrink and the content centre moves toward the bed
+ // centre; that recentring is what buys the 83% width cap below
+ // while keeping boy/pond margins >=12px.
+ const earlyLeftReserve=earlyPortrait?20:44;
+ const earlyRightReserve=earlyPortrait?30:74;
  const contentLeft=early?Math.min(b.minX-earlyLeftReserve,
    sakura.x-sakura.width/2-6)
   :Math.min(b.minX-66,np[0]-ctx.nameSignWidth()/2-104,
@@ -76,11 +94,17 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
   :Math.max(b.maxX+58,np[0]+ctx.nameSignWidth()/2+104,
    fp[0]+ctx.signWidth()/2+8);
  const cx=(contentLeft+contentRight)/2;
- const contentTop=Math.min(b.minY-64,sakura.y-sakura.height-6);
- const contentBottom=Math.max(b.maxY+96,np[1]+34,fp[1]+96);
+ // Vertical spread (fix2): portrait-early content extents follow
+ // the raised back decor and lowered sign row, so the taller
+ // cluster stays centred between HUD and dock instead of
+ // drifting; dead bands above decor / below signs shrink.
+ const contentTop=Math.min(b.minY-(earlyPortrait?76:64),
+  sakura.y-sakura.height-6);
+ const contentBottom=Math.max(b.maxY+(earlyPortrait?108:96),
+  np[1]+34,fp[1]+96);
  // Portrait early gardens shift up a little so foreground decor
  // clears the dock instead of dead grass pooling below the signs.
- const earlyPortraitLift=early&&ctx.VH>ctx.VW?18:0;
+ const earlyPortraitLift=earlyPortrait?12:0;
  const contentCy=(contentTop+contentBottom)/2+earlyPortraitLift;
  const w=(contentRight-contentLeft)+(early?36:64),h=contentBottom-contentTop;
  const band=ctx.safeBand();
@@ -93,10 +117,13 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // screen; short landscape stays height-bound, larger gardens
  // unchanged. The garden-width cap below tapers the zoom as the
  // bed widens (13-18 plots) so boy/pond margins never clip.
+ // Fix2 restores width past b19 (cap 78.5% -> 83%) by tucking
+ // boy/pond/bamboo inward and recentring (reserves above), not
+ // by shrinking margins: boy/pond stay >=12px from the edges.
  const earlyFill=earlyPortrait?1.118:1.054;
  const fill=early?earlyFill:1.18;
  const heroGardenWidthCap=earlyPortrait
-  ?ctx.VW*.805/(b.maxX-b.minX):Infinity;
+  ?ctx.VW*.83/(b.maxX-b.minX):Infinity;
  // Short landscape (844x390): height fit alone shrinks the garden to
  // z~0.57 vs portrait 0.76, leaving empty grass either side. Boost the
  // height fit 1.3x, still capped by the width fit; signs clamp into

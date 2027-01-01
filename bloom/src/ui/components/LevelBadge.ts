@@ -4,7 +4,9 @@ export interface LevelBadgeProps {
 }
 export function updateLevelBadge(root: HTMLElement, props: LevelBadgeProps): void {
   const num = root.querySelector<HTMLElement>(".lvNum");
-  if (num) num.textContent = `Lv ${props.level}`;
+  // Petals + number at every width; "Lv 1" wrapped at 390px but
+  // not 360px, so the badge changed shape between phones.
+  if (num) num.textContent = `${props.level}`;
   root.querySelectorAll<HTMLElement>(".petals i").forEach((el, i) =>
     el.classList.toggle("on", !!props.seals[i]));
   const bar = root.querySelector<HTMLElement>("#levelProg i, .levelProg i");

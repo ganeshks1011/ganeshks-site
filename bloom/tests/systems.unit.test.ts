@@ -665,6 +665,7 @@ describe("pet animals (PR-188)", () => {
 
 import {
   SAKURA_GROWTH_PLOTS, SAKURA_PALETTE, SAKURA_SPRITES, SAKURA_WIDTHS,
+  SAKURA_PORTRAIT_EARLY_ANCHOR_DY,
   sakuraPetalCount, sakuraPlacement, sakuraPlacementValid,
   sakuraRestSpot, sakuraStage, sakuraStep, sakuraWidth,
 } from "../src/systems/sakura";
@@ -739,6 +740,13 @@ describe("giant sakura (PR-184)", () => {
     expect(cells.length).toBeGreaterThan(144);
     expect(valid).toBe(true);
     void EXPANSION;
+  });
+  test("portrait-early anchor roots 12px higher, still valid", () => {
+    const bounds = { minX: 61, maxX: 349, minY: 390, maxY: 558 };
+    const tree = sakuraPlacement(bounds, 9,
+      SAKURA_PORTRAIT_EARLY_ANCHOR_DY);
+    expect(tree.y).toBe(sakuraPlacement(bounds, 9).y - 12);
+    expect(sakuraPlacementValid(tree, bounds)).toBe(true);
   });
   test("rest spot sits under canopy, clear of the trunk", () => {
     const bounds = { minX: 0, maxX: 900, minY: 390, maxY: 870 };

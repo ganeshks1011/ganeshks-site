@@ -109,6 +109,11 @@ export interface SafeBand {
 
 export interface LayoutCache {
   cells: Cell[]; n: number; gid: string; digN: number;
+  /** Portrait layout differs (decor/sign compression, b20), so a
+   *  rotate must rebuild the cache even with the same cells. */
+  portrait: boolean;
+  /** Narrow portrait (<=370px) shifts cherry/lantern right. */
+  narrow: boolean;
   bounds: GardenBounds; frontier: CellCoord; frontierPos: Point;
   nameSign: Point; decor: DecorItem[];
 }

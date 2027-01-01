@@ -11,7 +11,9 @@ import {
   animalMeterText, attractionForCrop, detectTransition, evaluateAttraction,
 } from "./attraction";
 import { ANIMALS } from "./catalog";
-import { sakuraPlacement, track } from "../systems/index";
+import {
+  sakuraPlacement, SAKURA_PORTRAIT_EARLY_ANCHOR_DY, SAKURA_NARROW_PORTRAIT_DX, track,
+} from "../systems/index";
 import {
   animalPosAt as sampleAnimalPos, createAnimalRuntime, stepAnimalSpot,
 } from "./movement";
@@ -133,7 +135,9 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
         ? { x: ctx.S.digSpot.x, y: ctx.S.digSpot.y } : null,
       pestActive: ctx.S.cells.some((cell) => !!cell.pest),
       followBoy: !!ctx.S.animalFriends?.[cfg.kind]?.following,
-      sakura: sakuraPlacement(bounds, ctx.S.cells.length),
+      sakura: sakuraPlacement(bounds, ctx.S.cells.length,
+        ctx.VH > ctx.VW && ctx.S.cells.length <= 18
+          ? SAKURA_PORTRAIT_EARLY_ANCHOR_DY : undefined, ctx.VH>ctx.VW&&ctx.S.cells.length<=18&&ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX:0),
       attraction: controller.animalAttraction(cfg, now),
       runtime: runtimeByKind.get(cfg.kind),
       now,

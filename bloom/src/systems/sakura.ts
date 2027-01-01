@@ -225,16 +225,25 @@ export const SAKURA_CANOPY_FRACTION = 0.55;
  *  bounds.minX, and the canopy's right edge stops at the torii. */
 export const SAKURA_CENTRE_OFFSETS = [124, 128, 128, 160, 172] as const;
 export const SAKURA_ANCHOR_DY = -60;
+/** Portrait early gardens spread the back-decor cluster away
+ *  from the plots (reviewer P1, fix2): the cherry roots 12 world px
+ *  higher, still clear of the plot band (trunk above bounds.minY). */
+export const SAKURA_PORTRAIT_EARLY_ANCHOR_DY = -72;
+/** Narrow portrait (<=370px): cherry + lantern shift right so the
+ *  canopy clears the left edge at hero zoom (reviewer P2, fix2). */
+export const SAKURA_NARROW_PORTRAIT_DX = 9;
 
 export function sakuraPlacement(
   bounds: SakuraBounds,
   plots: number,
+  anchorDy: number = SAKURA_ANCHOR_DY,
+  anchorDx: number = 0,
 ): SakuraPlacement {
   const width = sakuraWidth(plots);
   const height = sakuraHeight(plots);
   const centreX = (bounds.minX + bounds.maxX) / 2;
-  const x = centreX - SAKURA_CENTRE_OFFSETS[sakuraStep(plots)];
-  const y = bounds.minY + SAKURA_ANCHOR_DY;
+  const x = centreX - SAKURA_CENTRE_OFFSETS[sakuraStep(plots)] + anchorDx;
+  const y = bounds.minY + anchorDy;
   return {
     stage: sakuraStage(plots),
     step: sakuraStep(plots),

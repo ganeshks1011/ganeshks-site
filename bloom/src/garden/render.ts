@@ -17,7 +17,10 @@ import { createCropSprite } from "./components/CropSprite";
 import { createFrontierPlot } from "./components/FrontierPlot";
 import { createGardenSign, measureGardenSignWidth } from "./components/GardenSign";
 import { createBuySign, measureBuySignWidth } from "./components/BuySign";
-import { sakuraPlacement } from "../systems";
+import {
+  sakuraPlacement, SAKURA_PORTRAIT_EARLY_ANCHOR_DY,
+  SAKURA_NARROW_PORTRAIT_DX,
+} from "../systems";
 
 export function registerGardenRender(ctx: BloomContext): void {
 ctx.backdropParallax = function backdropParallax(){const dx=-(ctx.S.cam.x-ctx.homeCam.x)*ctx.S.cam.z,dy=-(ctx.S.cam.y-ctx.homeCam.y)*ctx.S.cam.z;
@@ -29,25 +32,37 @@ ctx.computeDecor = function computeDecor(b){const cx=(b.minX+b.maxX)/2;
    'pebble-pile':['stones',50,0xffe2b8],'round-bush':['bush',50,0xffc9dc] } as Record<string, readonly [string, number, number?]>)[item.id];
   return def?([def[0],item.x,item.y,def[1],def[2]] as const):null})
   .filter((d): d is NonNullable<typeof d> => d!==null);
- const sakura=sakuraPlacement(b,ctx.S.cells.length);
- return [...dug,['stones',cx+13,b.minY-42,62],['lantern',cx+47,b.minY-68,34],['sakura_tree',sakura.x,sakura.y,sakura.width],['torii',cx,b.minY-70,82],
- ['bamboo',b.maxX-11,b.minY-56,96],
+ const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
+ const sakura=sakuraPlacement(b,ctx.S.cells.length,
+  portraitEarly?SAKURA_PORTRAIT_EARLY_ANCHOR_DY:undefined,
+  portraitEarly&&ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX:0);
+ // Vertical spread (reviewer P1, fix2): portrait early gardens
+ // raise the back-decor cluster 12 world px past b19 (b20 dropped
+ // it 32 and left ~130px dead grass under the HUD). Landscape /
+ // larger gardens keep b19 positions.
+ const backDy=portraitEarly?-12:0;
+ return [...dug,['stones',cx+13,b.minY-42+backDy,62],['lantern',cx+47,b.minY-68+backDy,34],['sakura_tree',sakura.x,sakura.y,sakura.width],['torii',cx,b.minY-70+backDy,82],
+ ['bamboo',b.maxX-(portraitEarly?27:11),b.minY-56+backDy,96],
  // Early hero framing: pond/lantern tuck inward so neither clips
  // at the higher home zoom (pond right edge = maxX+38, inside the
  // maxX+50 portrait reserve; lantern left edge = minX-11).
- ['pond',b.maxX+(ctx.S.cells.length<=18?4:30),
+ ['pond',b.maxX+(portraitEarly?-12:ctx.S.cells.length<=18?4:30),
   b.minY+(ctx.S.cells.length<=18?92:80),
   ctx.S.cells.length<=18?68:104],
- ['lantern',b.minX+(ctx.S.cells.length<=18?4:-21),b.minY-4,
+ ['lantern',b.minX+(portraitEarly&&ctx.VW<=370?13:
+   ctx.S.cells.length<=18?4:-21),b.minY-4,
   ctx.S.cells.length<=18?30:38],
  ['bush',b.minX-37,Math.max(566,b.maxY+30),64],['flowers_bush',b.maxX-13,Math.max(700,b.maxY+140),60],
- ['flowers',b.minX-5,592,42],['rocks',cx+87,b.minY-26,46],['stones',b.maxX-39,Math.max(600,b.maxY+60),58],
+ ['flowers',b.minX-5,592,42],['rocks',cx+87,b.minY-26+backDy,46],['stones',b.maxX-39,Math.max(600,b.maxY+60),58],
  ['lantern',b.maxX+7,Math.max(656,b.maxY+110),42],
  ['stones',b.minX+3,Math.max(752,b.maxY+170),120],['bush',b.minX+77,Math.max(742,b.maxY+160),84]]};
 ctx.decorList = function decorList(){return ctx.layoutCache().decor};
 // Giant Sakura (PR-184): stage derived from plot count, no save field.
 ctx.sakuraState = function sakuraState(){
- const p=sakuraPlacement(ctx.gardenBounds(),ctx.S.cells.length);
+ const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
+ const p=sakuraPlacement(ctx.gardenBounds(),ctx.S.cells.length,
+  portraitEarly?SAKURA_PORTRAIT_EARLY_ANCHOR_DY:undefined,
+  portraitEarly&&ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX:0);
  return{stage:p.stage,step:p.step,plots:ctx.S.cells.length,
   x:p.x,y:p.y,width:p.width,height:p.height,
   canopyBottom:p.canopyBottom,trunkRx:p.trunkRx,trunkRy:p.trunkRy}};
@@ -130,8 +145,10 @@ ctx.signWidth = function signWidth(){const label=ctx.signLabel();
  ctx._signWidthCache={label,w};return w};
 ctx.signContainer = function signContainer(){
  const c=ctx.frontierPos();
+ // Portrait early: BUY sign drops with the sign row (fix2).
+ const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
  return createBuySign({label:ctx.signLabel(),price:ctx.price(),affordable:ctx.S.coins>=ctx.price(),
-  x:c[0],y:c[1]+24,width:ctx.signWidth()}).view};
+  x:c[0],y:c[1]+(portraitEarly?36:24),width:ctx.signWidth()}).view};
 }
 
 export function initGardenRender(ctx: BloomContext): BloomModule {

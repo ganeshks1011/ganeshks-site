@@ -19,6 +19,10 @@ const SCREEN_GUTTER_PX = 12;
 const HUD_CLEARANCE_PX = 76;
 const DOCK_CLEARANCE_PX = 96;
 const RING_CLEARANCE_PX = 16;
+const TAIL_MIN_INSET_PX = 24;
+/** Portrait: pill shifts left of the ring so it covers less of
+ *  the torii/lantern; the tail still lands on the ring centre. */
+const PORTRAIT_PILL_SHIFT_PX = 26;
 
 let dismissed = false;
 let shown = false;
@@ -129,25 +133,27 @@ function place(ctx: BloomContext, cell: Cell, step: GuideStep): void {
       height: hint.offsetHeight || 52 };
   }
   const hintWidth = Math.min(HINT_MAX_WIDTH_PX, hintSize.width);
-  // Portrait early gardens: the pill lives in the dead top grass
-  // below the HUD, centred, instead of sitting over the garden;
-  // the ring alone marks the target crop. Other layouts keep the
-  // pill anchored next to the ring.
-  const topGrass = ctx.VH > ctx.VW && ctx.S.cells.length <= 18;
-  const left = topGrass
-    ? Math.max(SCREEN_GUTTER_PX, (ctx.VW - hintWidth) / 2)
-    : Math.max(SCREEN_GUTTER_PX,
-      Math.min(ctx.VW - hintWidth - SCREEN_GUTTER_PX,
-        sx - hintWidth / 2));
+  // Anchored just above the ring in every layout (b20): the b19
+  // top-grass pill read disconnected from its target (~230px gap,
+  // reviewer P1), so the pill returns to the garden's top edge
+  // with a tail pointing at the ring centre.
+  const portrait = ctx.VH > ctx.VW;
+  hint.classList.toggle("compact", portrait);
+  const left = Math.max(SCREEN_GUTTER_PX,
+    Math.min(ctx.VW - hintWidth - SCREEN_GUTTER_PX,
+      sx - hintWidth / 2 -
+        (portrait ? PORTRAIT_PILL_SHIFT_PX : 0)));
   hint.style.left = `${left}px`;
   const above = sy - ringSize / 2 - hintSize.height -
     RING_CLEARANCE_PX;
-  const hintTop = topGrass
-    ? HUD_CLEARANCE_PX
-    : above >= HUD_CLEARANCE_PX
-      ? above
-      : sy + ringSize / 2 + RING_CLEARANCE_PX;
+  const hintTop = above >= HUD_CLEARANCE_PX
+    ? above
+    : sy + ringSize / 2 + RING_CLEARANCE_PX;
   hint.style.top = `${hintTop}px`;
+  const tailX = Math.max(TAIL_MIN_INSET_PX,
+    Math.min(hintWidth - TAIL_MIN_INSET_PX, sx - left));
+  hint.style.setProperty("--tail-x", `${tailX}px`);
+  hint.classList.toggle("tail-up", hintTop > sy);
   if (!shown) {
     shown = true;
     document.body.classList.add("first-hint");

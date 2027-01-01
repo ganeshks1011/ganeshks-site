@@ -514,6 +514,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 @keyframes firstRingPulse{0%,100%{scale:1}50%{scale:1.08}}
 #firstHint{position:absolute;z-index:7;pointer-events:none;display:flex;align-items:center;max-width:280px;padding:2px 2px 2px 16px;font-size:14px;line-height:20px;font-weight:800;color:#f6e5bd;background:#1f2f29e6;border:2px solid #e9b842;border-radius:14px;box-shadow:0 4px 14px #0006;opacity:0;transition:opacity .12s}
 #firstHint.show{opacity:1}
+/* Portrait guide pill: tighter padding/type (skip stays 44px),
+   longer tail reaching toward the ring. */
+#firstHint.compact{padding:0 0 0 12px;font-size:13px;line-height:18px}
+#firstHint.compact::before{bottom:-16px;border-top-width:11px}
+#firstHint.compact::after{bottom:-11px;border-top-width:9px}
+/* Tail points at the ring centre (--tail-x set by firstHint.ts);
+   gold underlay triangle behind the pill-coloured one. */
+#firstHint::before,#firstHint::after{content:'';position:absolute;left:var(--tail-x,50%);transform:translateX(-50%);border:6px solid transparent}
+#firstHint::before{bottom:-13px;border-top:8px solid #e9b842}
+#firstHint::after{bottom:-9px;border-top:7px solid #1f2f29}
+#firstHint.tail-up::before{bottom:auto;top:-13px;border-top-color:transparent;border-bottom:8px solid #e9b842}
+#firstHint.tail-up::after{bottom:auto;top:-9px;border-top-color:transparent;border-bottom:7px solid #1f2f29}
 /* Skip lives inside the pill's right end: 44px hit area, a 36px
    cream chip marks the button boundary (cream, not gold, so it
    does not merge with the pill border or the crop ring), CSS-
