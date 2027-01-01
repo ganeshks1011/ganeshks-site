@@ -67,3 +67,38 @@ buildings/toy taxi: window scale/checkerboard on some towers, chevron bend
 weak in stills, mirror cop small at 23m, speed sensation in stills, intro
 city diamond with dead margins. Longer intro hold rejected: Ganesh 2s rule.
 Draw calls ~450-510 main pass. Not NFS parity. iPhone verdict owed.
+
+Material/asset pass (d20261231-5, 2026-12-31): Ganesh 12-item checklist,
+disposition per item (applied / adapted / rejected with evidence):
+| # | Item | Disposition | Implementation / evidence |
+|---|---|---|---|
+| 1 | Soft shadows | Applied | PCFSoft kept, frustum 520m->370m, radius 5, normalBias 0.9, low dusk sun long shadows; governor setEffects(false) drops castShadow first |
+| 2 | Procedural noise | Applied | Canvas noise: asphalt aggregate/patches/cracks/manholes, concrete stains, brick/stone/glass facades, roof, worn lane paint, sky stars/clouds |
+| 3 | Normal maps | Applied | Height->normal generator; asphalt, concrete, facades (window recess aligned to cells), tyre tread bump |
+| 4 | Roughness | Applied | Roughness maps: wet wheel tracks/puddles near-mirror, facade glass vs stone, concrete wet stains; paint roughness 0.24 |
+| 5 | High-poly mesh | Adapted | Hero only: 28-seg tyres, rounded panels, detail canopy icosahedron detail 2, needle 48-seg; traffic/props stay low-poly instanced (draw-call evidence below) |
+| 6 | Ambient occlusion | Adapted (baked) | Window recess AO, slab shadow lines, cornice bands, contact shadows 0.58, podium/storefront base; no SSAO post pass (phone cost, mirror scissor) |
+| 7 | Clear coat | Applied | Car paint clearcoat 1, glass 1, wet asphalt clearcoat 0.65 over roughness base |
+| 8 | Planar reflection | Adapted (fake); true Reflector rejected | Equirect env map (dusk+neon) + elongated wet streaks under lamps/taillights/headlights; true planar pass would re-render ~330-420 calls and break mirror budget |
+| 9 | Volumetric fog | Adapted (fake) | FogExp2 0.00052 + 14 drifting fog sprites + instanced lamp light cones; governor drops first |
+| 10 | Motion blur | Adapted (fake) | Streaming speed streaks, FOV 62->81, camera roll/vibration, wheel blur discs, wet spray, speed vignette; no post pass |
+| 11 | Emissive bloom | Adapted (fake) | Additive glow sprites (lightbar/headlights/beacon), neon blades + pools, emissive windows/signals; no UnrealBloom (cost + mirror scissor complexity) |
+| 12 | ACES tone mapping | Applied | Already present; exposure retuned 1.38->1.36 with env/hemi rebalance |
+Also: parked cars (instanced 3 calls), hydrants/news boxes, neon blade signs
+(original words), cornices merged, two-layer trees, needle saucer glass+beacon,
+lower/longer hero taxi, engine sub-osc + wind noise + siren yelp/wail.
+Governor order: effects (fog/cones/streaks/shadows) -> pixel ratio -> mirror.
+Reviewer rounds 390x844 staged: 6.5 baseline -> 6.7 (intro 5.4 mirror 6.4
+buildings 5.9 hero 5.8 NFS 6.1 realism 5.3 readability 7.3 next 7.6;
+P0 intro illegible, mirror cop small, 654 draw calls) -> fixes (intro crop,
+route white core, mirror FOV/scale, buildings single-material, traffic
+light-detail) -> 6.8 (7+ not reached, mirror overshot into clipping;
+corrected after to FOV 18.5/scale 2.2, not re-scored). Draw calls staged
+chase 654->419, e2e play state 332; still above reviewer 320 budget in
+chase framing. Ceiling ~6.8-6.9 procedural; blockers hero geometry, facade
+geometry, intro presentation, speed in stills. Bundle 640KB/172KB gzip.
+Gates: typecheck clean, unit 6/6, build+check up to date, mobile e2e all
+PASS (79km/h, mirror toggle, no errors); desktop leg timed out under
+parallel swiftshader load; separate desktop retry also timed out in intro
+at 1280px (frame time, no page error observed) — desktop not green. iPhone verdict owed: fps
+with mirror+effects, mirror scale, swipe feel, speed sensation in motion.

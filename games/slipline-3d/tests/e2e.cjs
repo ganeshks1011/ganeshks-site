@@ -26,21 +26,22 @@ const check = (name, pass, detail = "") => { console.log(`${pass ? "PASS" : "FAI
   page.on("pageerror", (e) => errs.push(e.message));
   await page.goto(`${base}/games/slipline-3d/?fps=1`, { timeout: 120000, waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__SLIP3D__, null, { timeout: 180000 });
+  await page.evaluate(() => window.__SLIP3D__.scene.setPixelRatio(0.38)); // swiftshader budget
   await page.waitForTimeout(2600);
-  await page.screenshot({ timeout: 120000, path: path.join(shots, "home-390.png") });
+  await page.screenshot({ timeout: 240000, path: path.join(shots, "home-390.png") });
   check("home title", await page.locator("#home h1").isVisible());
   await page.evaluate(() => window.__SLIP3D__.setAuto(true));
   await page.click("#startBtn", { force: true, timeout: 60000 });
   await page.waitForTimeout(1100);
-  await page.screenshot({ timeout: 120000, path: path.join(shots, "intro-zoom-390.png") });
+  await page.screenshot({ timeout: 240000, path: path.join(shots, "intro-zoom-390.png") });
   await page.waitForFunction(() => window.__SLIP3D__.game.phase === "playing", null, { timeout: 180000 });
   const phase = await page.evaluate(() => window.__SLIP3D__.game.phase);
   check("intro zoom ends in play", phase === "playing", phase);
-  await page.screenshot({ timeout: 120000, path: path.join(shots, "play-390.png") });
+  await page.screenshot({ timeout: 240000, path: path.join(shots, "play-390.png") });
   await page.evaluate(() => window.__SLIP3D__.swipe("left"));
   await page.waitForFunction(() => window.__SLIP3D__.game.player.speed * 3.6 > 40 ||
     window.__SLIP3D__.game.phase !== "playing", null, { timeout: 180000 });
-  await page.screenshot({ timeout: 120000, path: path.join(shots, "chase-390.png") });
+  await page.screenshot({ timeout: 240000, path: path.join(shots, "chase-390.png") });
   const state = await page.evaluate(() => ({
     phase: window.__SLIP3D__.game.phase,
     speed: Math.round(window.__SLIP3D__.game.player.speed * 3.6),
@@ -58,7 +59,7 @@ const check = (name, pass, detail = "") => { console.log(`${pass ? "PASS" : "FAI
   }));
   console.log("mirror", JSON.stringify(mirror));
   check("rear-view mirror enabled, frame conditional on threat", mirror.enabled && ["block", "none"].includes(mirror.frame));
-  check("draw calls reported", mirror.drawCalls > 50 && mirror.drawCalls < 900, String(mirror.drawCalls));
+  check("draw calls reported", mirror.drawCalls > 50 && mirror.drawCalls < 560, String(mirror.drawCalls));
   await page.click("#mirrorBtn", { force: true });
   await page.waitForTimeout(600);
   check("mirror toggle off", await page.evaluate(() => !window.__SLIP3D__.scene.mirrorEnabled));
@@ -73,7 +74,7 @@ const check = (name, pass, detail = "") => { console.log(`${pass ? "PASS" : "FAI
   await desk.click("#startBtn", { force: true, timeout: 60000 });
   await desk.waitForFunction(() => window.__SLIP3D__.game.phase === "playing", null, { timeout: 180000 });
   await desk.waitForTimeout(2000);
-  await desk.screenshot({ timeout: 120000, path: path.join(shots, "play-desktop.png") });
+  await desk.screenshot({ timeout: 240000, path: path.join(shots, "play-desktop.png") });
   check("desktop no errors", errs.length === 0, errs.join("; "));
   await browser.close(); server.close();
   process.exit(failures ? 1 : 0);
