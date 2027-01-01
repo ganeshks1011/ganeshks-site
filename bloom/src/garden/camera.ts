@@ -161,21 +161,31 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
   band.height/h*1.06*(shortLandscape?1.3:1)));
  const zFloor=ctx.S.cells.length>=64?.55:ctx.S.cells.length>=36?.48:0;
  const z=Math.min(zCap,Math.max(fitZ,zFloor));
- // Portrait composition (b20270101-3): the b20270101-1 top
- // crop shifted the cluster up 48px to anchor back-decor tops
- // near 80px, leaving a ~96-133px dead band between the sign
- // row and the dock at 360/390. Cap the up-shift at 4px and
- // drop a further 18px at <=390, tapering to none at 430
- // (which already fills the height), so garden+signs sit
- // ~46px lower on screen at 390 with a ~64px sign-to-dock
- // gap; 360 keeps a wider gap rather than pushing decor
- // tops into a taller top band. Landscape is untouched.
- const decorTopWorld=b.minY-228;
+ // Portrait top dead band (b20270101-7, reviewer P1): the
+ // b20270101-3 framing left ~106px of dead grass between the
+ // HUD (bottom ~58px) and the back-decor tops at 390x844.
+ // Shift the whole cluster up 72px at <=390 (58px past the
+ // centred position, replacing the old 14px drop), clamped
+ // so decor tops never rise above 92px: at 430 the cluster
+ // already fills the height, so it only moves up ~22px and
+ // bamboo/sakura stay clear of the HUD. No zoom change:
+ // scaling 1.08x would break the >=16px side-margin floor
+ // (decor margins are ~17px at the 86% width cap).
+ // Landscape and larger gardens are untouched.
+ // Back-decor tops (bamboo/torii) sit ~206 world px above
+ // the diamond top (measured at 360/390/430, all agreeing);
+ // the old 228 estimate put them ~22 world px higher than
+ // they render, so the earlier anchor never engaged and
+ // the dead band stayed. With the true extent the floor
+ // clamp lands decor tops at 92px at 390/430 and 115px at
+ // 360 (shift cap), i.e. up 72/22/72px from b20270101-6.
+ const decorTopWorld=b.minY-206;
  const centredDecorTop=band.center+(decorTopWorld-centredCy)*z;
- const portraitDropPx=earlyPortrait
-  ?Math.max(0,Math.min(18,(430-ctx.VW)*.45)):0;
+ const PORTRAIT_DECOR_TOP_FLOOR_PX=92;
+ const PORTRAIT_TOP_SHIFT_MAX_PX=58;
  const topCropShiftPx=earlyPortrait
-  ?Math.min(4,Math.max(0,centredDecorTop-80))-portraitDropPx:0;
+  ?Math.min(PORTRAIT_TOP_SHIFT_MAX_PX,
+    Math.max(0,centredDecorTop-PORTRAIT_DECOR_TOP_FLOOR_PX)):0;
  // Landscape early: centre the crop-top-to-garden-bottom span
  // between the screen top and the dock (garden centre sits
  // 13*z below the span centre). contentCy maps to band.center
