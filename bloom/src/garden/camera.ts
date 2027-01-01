@@ -108,10 +108,6 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  const contentRight=early?b.maxX+earlyRightReserve
   :Math.max(b.maxX+58,np[0]+ctx.nameSignWidth()/2+104,
    fp[0]+ctx.signWidth()/2+8);
- // Landscape early centres the diamond itself; boy/pond/decor
- // flank it in the side grass (b20270101-2).
- const cx=landscapeEarly?(b.minX+b.maxX)/2
-  :(contentLeft+contentRight)/2;
  // Vertical spread (fix2): portrait-early content extents follow
  // the raised back decor and lowered sign row, so the taller
  // cluster stays centred between HUD and dock instead of
@@ -153,19 +149,27 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // height fit 1.3x, still capped by the width fit; signs clamp into
  // the safe band at any zoom (sceneSync), plots stay in frame.
  const shortLandscape=ctx.VH<=500&&ctx.VW>ctx.VH;
- // Landscape hero (b20270101-2): garden fills 55% of the width
- // (was 25% at 844x390), capped by the vertical span from crop
- // tops (26 world px above the diamond) to just above the dock.
- // Signs pin to the side grass and back decor flanks the garden
- // (sceneSync/render), so neither needs vertical reserve here.
+ // Landscape composition (b20270101-11): the dock moves to the
+ // right edge (styles.css), so the garden can use the full
+ // height. Crops render 0.8x in landscape early (render.ts),
+ // putting crop tops ~20 world px above the diamond (measured
+ // 17.6px at z=1.95); the span crop-top to garden-bottom then
+ // caps zoom at z~2.01 at 844x390, i.e. ~68.6% of the width
+ // with 6px top/bottom margins. Signs hug the slanted edges and
+ // back decor flanks the garden (sceneSync/render), so neither
+ // needs vertical reserve here.
  const landscapeFitZ=landscapeEarly?Math.min(zCap,
-  ctx.VW*.55/(b.maxX-b.minX),
-  (ctx.VH-70)/((b.maxY-b.minY)+26)):Infinity;
+  ctx.VW*.69/(b.maxX-b.minX),
+  (ctx.VH-12)/((b.maxY-b.minY)+20)):Infinity;
  const fitZ=landscapeEarly?landscapeFitZ
   :Math.min(zCap,heroGardenWidthCap,Math.min(ctx.VW/w*fill,
   band.height/h*1.06*(shortLandscape?1.3:1)));
  const zFloor=ctx.S.cells.length>=64?.55:ctx.S.cells.length>=36?.48:0;
  const z=Math.min(zCap,Math.max(fitZ,zFloor));
+ // Landscape early: centre the garden in the width left of the
+ // 72px right-edge dock column, not the full viewport.
+ const cx=landscapeEarly?(b.minX+b.maxX)/2+36/z
+  :(contentLeft+contentRight)/2;
  // Portrait top dead band (b20270101-7, reviewer P1): the
  // b20270101-3 framing left ~106px of dead grass between the
  // HUD (bottom ~58px) and the back-decor tops at 390x844.
@@ -192,11 +196,12 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
   ?Math.min(PORTRAIT_TOP_SHIFT_MAX_PX,
     Math.max(0,centredDecorTop-PORTRAIT_DECOR_TOP_FLOOR_PX)):0;
  // Landscape early: centre the crop-top-to-garden-bottom span
- // between the screen top and the dock (garden centre sits
- // 13*z below the span centre). contentCy maps to band.center
- // in frameGarden, so offset by that difference.
+ // (20 world px above the diamond to its bottom tip) in the
+ // full viewport height; the side dock needs no bottom reserve.
+ // contentCy maps to band.center in frameGarden, so offset by
+ // that difference.
  const landscapeCy=landscapeEarly
-  ?(b.minY+b.maxY)/2+(band.center-((ctx.VH-54)/2+13*z))/z:0;
+  ?(b.minY-20+b.maxY)/2+(band.center-ctx.VH/2)/z:0;
  // Bottom rebalance (b20270101-8): garden + diamond + sign row
  // move down toward the dock (52px at 390, 68px at 360, 0 at
  // 430 which already sat at an 84px sign-to-dock gap), while
@@ -219,7 +224,13 @@ ctx.safeBand = function safeBand(){if(ctx.safeBandCache)return ctx.safeBandCache
  // with a 44px HUD, so the top inset shrinks there too.
  const short=ctx.VH<=500;
  const top=(short?96:164)+ctx.safeInset('--safe-top');
- const bottom=ctx.VH-(short?60:98)-ctx.safeInset('--safe-bottom');
+ // Landscape early: dock is a right-edge column (b20270101-11),
+ // so signs may clamp to 6px above the screen bottom instead
+ // of reserving a bottom-dock band. Larger gardens keep the
+ // old reserve (their framing still assumes it).
+ const sideDock=short&&ctx.VW>ctx.VH&&ctx.S.cells.length<=18;
+ const bottom=ctx.VH-(sideDock?6:short?60:98)
+  -ctx.safeInset('--safe-bottom');
  return ctx.safeBandCache={top,bottom,height:Math.max(220,bottom-top),center:(top+bottom)/2}};
 ctx.frameGarden = function frameGarden(animate?: boolean){const m=ctx.frameMetrics();
  const cy=m.contentCy-(m.band.center-ctx.VH*.52)/m.z;

@@ -128,6 +128,16 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
     decor: readonly DecorItem[] | undefined,
     now: number,
   ): MovementEnvironment {
+    const landscapeEarly=ctx.VH<=500&&ctx.VW>ctx.VH
+      &&ctx.S.cells.length<=18;
+    const sakura=sakuraPlacement(bounds, ctx.S.cells.length,
+        ctx.VH > ctx.VW && ctx.S.cells.length <= 18
+          ? SAKURA_PORTRAIT_EARLY_ANCHOR_DY
+          : landscapeEarly
+            ? SAKURA_LANDSCAPE_EARLY_ANCHOR_DY : undefined,
+        ctx.VH>ctx.VW&&ctx.S.cells.length<=18
+    ?(ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX:SAKURA_PORTRAIT_EARLY_DX)
+    :landscapeEarly?SAKURA_LANDSCAPE_EARLY_DX:0);
     return {
       bounds,
       decor: decor ?? ctx.decorList(),
@@ -137,15 +147,10 @@ function buildAnimalController(ctx: BloomContext): AnimalController {
         ? { x: ctx.S.digSpot.x, y: ctx.S.digSpot.y } : null,
       pestActive: ctx.S.cells.some((cell) => !!cell.pest),
       followBoy: !!ctx.S.animalFriends?.[cfg.kind]?.following,
-      sakura: sakuraPlacement(bounds, ctx.S.cells.length,
-        ctx.VH > ctx.VW && ctx.S.cells.length <= 18
-          ? SAKURA_PORTRAIT_EARLY_ANCHOR_DY
-          : ctx.VH<=500&&ctx.VW>ctx.VH&&ctx.S.cells.length<=18
-            ? SAKURA_LANDSCAPE_EARLY_ANCHOR_DY : undefined,
-        ctx.VH>ctx.VW&&ctx.S.cells.length<=18
-    ?(ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX:SAKURA_PORTRAIT_EARLY_DX)
-    :ctx.VH<=500&&ctx.VW>ctx.VH&&ctx.S.cells.length<=18
-      ?SAKURA_LANDSCAPE_EARLY_DX:0),
+      // Landscape early (b20270101-11): rest spots shift right
+      // of the trunk so the dog does not clip the left edge at
+      // the ~68.6%-width zoom (rest spot was screen x~0).
+      sakura: landscapeEarly?{...sakura,x:sakura.x+26}:sakura,
       attraction: controller.animalAttraction(cfg, now),
       runtime: runtimeByKind.get(cfg.kind),
       now,

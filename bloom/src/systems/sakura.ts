@@ -234,12 +234,12 @@ export const SAKURA_PORTRAIT_EARLY_ANCHOR_DY = -72;
  *  (<=370px) needs one more world px for the same screen margin. */
 export const SAKURA_PORTRAIT_EARLY_DX = 8;
 export const SAKURA_NARROW_PORTRAIT_DX = 9;
-/** Short-landscape early gardens (b20270101-2): the garden fills
- *  55% of the width, so the cherry roots in the left flank grass
+/** Short-landscape early gardens (b20270101-11): the garden fills
+ *  ~68.6% of the width, so the cherry roots in the left flank grass
  *  at garden mid-height instead of above the plots, where its
  *  canopy would clip the top edge at the hero zoom. */
-export const SAKURA_LANDSCAPE_EARLY_ANCHOR_DY = 89;
-export const SAKURA_LANDSCAPE_EARLY_DX = -91;
+export const SAKURA_LANDSCAPE_EARLY_ANCHOR_DY = 86;
+export const SAKURA_LANDSCAPE_EARLY_DX = -35;
 
 export function sakuraPlacement(
   bounds: SakuraBounds,

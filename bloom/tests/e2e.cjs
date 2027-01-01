@@ -2138,10 +2138,15 @@ function check(module, name, pass, detail = "") {
         return { h: Math.round(r.height), inView: r.top >= 0 &&
           r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth };
       });
-    return { dockH: Math.round(dock.height), btns };
+    return { dockH: Math.round(dock.height),
+      dockW: Math.round(dock.width),
+      dockRight: Math.round(dock.right), btns };
   });
-  check("ui", "landscape 844x390: compact dock <=80px, 4 buttons >=44px in viewport",
-    landDock.dockH <= 80 && landDock.btns.length === 4 &&
+  // Side dock (b20270101-11): right-edge column, 64px wide,
+  // buttons >=44px, clear of the zoom buttons above it.
+  check("ui", "landscape 844x390: side dock column, 4 buttons >=44px in viewport",
+    landDock.dockW <= 72 && landDock.dockRight >= 844 - 16 &&
+      landDock.btns.length === 4 &&
       landDock.btns.every((b) => b.h >= 44 && b.inView),
     JSON.stringify(landDock));
   await landPage.waitForTimeout(900);
@@ -2165,29 +2170,31 @@ function check(module, name, pass, detail = "") {
       z: b.homeCam && b.homeCam.z,
       harvestFilter: getComputedStyle(document.querySelector(
         ".modeBtn[data-mode='harvest'] .modeIcon")).filter,
-      signDockGap: Math.round(dock.top - b.safeBand().bottom),
+      signDockGap: Math.round(innerHeight - b.safeBand().bottom),
       gardenWidthPct: Math.round((right - left) / innerWidth * 100),
-      dockTop: Math.round(dock.top), ent,
+      dockTop: Math.round(dock.top),
+      dockLeft: Math.round(dock.left), ent,
     };
   });
   check("ui", "landscape 844x390: home zoom >=0.68, harvest icon lifted",
     landZoom.z >= 0.68 && landZoom.harvestFilter !== "none",
     JSON.stringify(landZoom));
-  // Landscape hero (b20270101-2): garden fills >=54% of width,
-  // flank signs/postbox clear the dock, boy/pond/sakura/bamboo
-  // keep >=8px from the side edges.
+  // Landscape composition (b20270101-11): garden fills >=68%
+  // of width, signs/postbox hug the garden and clear the
+  // right-edge dock horizontally, boy/sakura keep >=8px from
+  // the left edge, pond/bamboo clear the dock.
   const le = landZoom.ent;
-  check("ui", "landscape 844x390: garden hero >=54%, signs clear dock",
-    landZoom.gardenWidthPct >= 54 &&
-      le.buySign.bottom <= landZoom.dockTop - 6 &&
-      le.nameSign.bottom <= landZoom.dockTop - 6 &&
-      le.postbox.bottom <= landZoom.dockTop - 6 &&
+  check("ui", "landscape 844x390: garden hero >=68%, signs clear side dock",
+    landZoom.gardenWidthPct >= 68 &&
+      le.buySign.right <= landZoom.dockLeft - 6 &&
+      le.nameSign.right <= landZoom.dockLeft - 6 &&
+      le.postbox.right <= landZoom.dockLeft - 6 &&
       le.boy.left >= 8 && le.sakura.left >= 8 &&
-      le["decor-pond"].right <= 844 - 8 &&
-      le["decor-bamboo"].right <= 844 - 8 &&
+      le["decor-pond"].right <= landZoom.dockLeft &&
+      le["decor-bamboo"].right <= landZoom.dockLeft &&
       le.postbox.right <= 844 - 8,
     JSON.stringify(landZoom));
-  check("ui", "landscape 844x390: signs clamp >=6px above dock",
+  check("ui", "landscape 844x390: signs clamp >=6px above screen bottom",
     landZoom.signDockGap >= 6, JSON.stringify(landZoom));
   await landCtx.close();
 

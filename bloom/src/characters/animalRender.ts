@@ -33,6 +33,11 @@ ctx.drawAnimals = function drawAnimals(g: InstanceType<typeof PIXI.Graphics>,now
   if(!ctx.TEX[name]){hide();continue}
   const fr=ATLAS_FRAMES[name];
   const targetW=(cfg.kind==='deer'?54:cfg.kind==='frog'?36:cfg.kind==='dog'?62:48)*cfg.scale;
+  // Landscape early (b20270101-11): cap the screen-space zoom
+  // for animal width so the dog keeps his old screen size at
+  // the ~68.6%-width garden zoom and stays clear of the edges.
+  const az=ctx.VH<=500&&ctx.VW>ctx.VH&&ctx.S.cells.length<=18
+   ?Math.min(z,1.35):z;
   // Reduced motion: no bob, squash or lean theatre (PR-035/036);
   // the animal still reaches its anchor via movement.ts.
   const bob=ctx.reduced?0:a.speed>14?Math.abs(Math.sin(a.gait))*(GAIT[cfg.kind]||GAIT.cat).bob*z:(sleep?Math.sin(now/900)*.7*z:0);
@@ -42,7 +47,7 @@ ctx.drawAnimals = function drawAnimals(g: InstanceType<typeof PIXI.Graphics>,now
   av.view.visible=true;
   const face=atDigSpot&&digSpot?(digSpot.x<a.x?-1:1):a.face;
   av.update({kind:cfg.kind,pose,face,scale:cfg.scale,x:spx,y:spy+4*z,
-   bob,width:targetW*z,squash,
+   bob,width:targetW*az,squash,
    lean:ctx.reduced?0:sniff?0.06:(a.speed>14?Math.sin(a.gait)*(GAIT[cfg.kind]||GAIT.cat).lean+a.vx*.0004*a.face:0)});
   const u=z*cfg.scale;
   g.ellipse(spx,spy+4*z,targetW*z*.42,5.5*z).fill({color:0x1f2f29,alpha:.22});

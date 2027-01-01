@@ -115,7 +115,10 @@ function place(ctx: BloomContext, cell: Cell, step: GuideStep): void {
   const key = `${Math.round(sx)},${Math.round(sy)},${zoom.toFixed(3)},${cell.crop},${ctx.boyMode},${step}`;
   if (shown && key === placedAt) return;
   placedAt = key;
-  const ringSize = Math.max(54, Math.min(88, 68 * zoom));
+  // Landscape ring caps smaller so the pill above it keeps
+  // 10px clearance without clipping the top edge.
+  const ringCap = ctx.VH <= 500 && ctx.VW > ctx.VH ? 72 : 88;
+  const ringSize = Math.max(54, Math.min(ringCap, 68 * zoom));
   ring.style.width = `${ringSize}px`;
   ring.style.height = `${ringSize}px`;
   ring.style.left = `${sx}px`;
@@ -148,22 +151,20 @@ function place(ctx: BloomContext, cell: Cell, step: GuideStep): void {
       sx - hintWidth / 2 -
         (portrait ? PORTRAIT_PILL_SHIFT_PX : 0)));
   hint.style.left = `${left}px`;
+  // Short landscape (b20270101-11): the pill anchors above
+  // its ring like portrait (10px clearance, tail on the ring
+  // centre) instead of floating in the left flank ~400px
+  // from the target. The ring sits centre-frame, so the pill
+  // clears the corner HUD pills.
+  const landscape = ctx.VH <= 500 && ctx.VW > ctx.VH;
   const ringClearance = portrait
-    ? PORTRAIT_RING_CLEARANCE_PX : RING_CLEARANCE_PX;
+    ? PORTRAIT_RING_CLEARANCE_PX
+    : landscape ? 10 : RING_CLEARANCE_PX;
   const above = sy - ringSize / 2 - hintSize.height -
     ringClearance;
-  // Short landscape (b20270101-2): the hero garden fills the
-  // height, so the pill sits in the left flank grass beside
-  // the ring instead of covering the plots above/below it.
-  const landscape = ctx.VH <= 500 && ctx.VW > ctx.VH;
-  if (landscape) {
-    hint.style.left = `${SCREEN_GUTTER_PX}px`;
-  }
-  const hintTop = landscape
-    ? 54
-    : above >= HUD_CLEARANCE_PX
-      ? above
-      : sy + ringSize / 2 + ringClearance;
+  const hintTop = above >= (landscape ? 4 : HUD_CLEARANCE_PX)
+    ? above
+    : sy + ringSize / 2 + ringClearance;
   hint.style.top = `${hintTop}px`;
   const tailX = Math.max(TAIL_MIN_INSET_PX,
     Math.min(hintWidth - TAIL_MIN_INSET_PX, sx - left));

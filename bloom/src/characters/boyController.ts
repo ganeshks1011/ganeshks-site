@@ -25,7 +25,13 @@ ctx.boyHome = function boyHome(){const b=ctx.gardenBounds();
  // from the left edge at the 90% garden-width cap
  // (b20270101-1); landscape early keeps minX+10.
  const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
- return{x:b.minX+(portraitEarly?21:ctx.S.cells.length<=18?10:-14),
+ // Landscape early (b20270101-11): home shifts right so the
+ // dog following at boy-54 stays on screen at the ~66% zoom
+ // instead of clipping the left edge.
+ const landscapeEarly=ctx.VH<=500&&ctx.VW>ctx.VH
+  &&ctx.S.cells.length<=18;
+ return{x:b.minX+(portraitEarly?21:landscapeEarly?32
+   :ctx.S.cells.length<=18?10:-14),
   y:b.minY+96}};
 ctx.ensureBoy = function ensureBoy(){if(!ctx.pixiReady)return;
  if(!ctx.boy){const h=ctx.boyHome();ctx.boy={x:h.x,y:h.y,face:1,dirX:1,dirY:0,direction:'east',queue:[],task:null,path:[],action:0,actionKind:null,actionElapsed:0,timeline:null,phase:0,visited:[],idleMs:0,celebrateMs:-1,pendingCelebrate:false,pose:'idle'}}
@@ -252,6 +258,11 @@ ctx.updateBoy = function updateBoy(dtMs?: number){if(!ctx.pixiReady)return;ctx.e
  tilt+=frame.tiltRad;
  const leanX=lean*(ctx.boy.dirX||ctx.boy.face),leanY=lean*(ctx.boy.dirY||0)*.6;
  ctx.boyCont.position.set(ctx.boy.x+leanX,ctx.boy.y-bob+leanY);
+ // Landscape early boy 0.82x (b20270101-11) so he keeps his
+ // pre-zoom screen height at the ~68.6%-width framing.
+ const boyScale=ctx.VH<=500&&ctx.VW>ctx.VH
+  &&ctx.S.cells.length<=18?.82:1;
+ ctx.boyCont.scale.set(boyScale);
  ctx.boyCont.zIndex=ctx.boy.y+34;
  ctx.boyView!.setFace(ctx.boy.face);
  ctx.boySprite!.scale.y=Math.abs(ctx.boySprite!.scale.x)*squash;

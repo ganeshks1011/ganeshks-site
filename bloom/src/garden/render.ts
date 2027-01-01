@@ -63,21 +63,23 @@ ctx.computeDecor = function computeDecor(b){const cx=(b.minX+b.maxX)/2;
  // in the flank gaps.
  // Portrait and larger gardens keep the stacked cluster.
  if(landscapeEarly)return [...dug,
-  ['stones',b.minX-88,b.minY+128,36],
-  ['lantern',b.maxX+68,b.minY+62,26],
-  ['sakura_tree',sakura.x,sakura.y,sakura.width],
+  // Landscape composition (b20270101-11): at the ~66%-width
+  // zoom the flanks are ~102px each side of the diamond (plus
+  // the 72px dock column), so decor shrinks ~18% and pulls in
+  // to the perimeter: sakura left, bamboo+pond right, one
+  // lantern by the sakura trunk, rocks/flowers in the bottom
+  // corners. The old foreground row below the garden (bush/
+  // stones at maxY+110..170) rendered off-screen or clipped
+  // by the bottom dock, so it is gone in landscape; nothing
+  // here crosses the screen edge, the top pills, or the dock.
+  ['sakura_tree',sakura.x,sakura.y,sakura.width*.76],
   // No torii in landscape: every flank slot is taken and a
   // centre gate would hide behind the top crop / clip the top.
-  ['bamboo',b.maxX+47,b.minY+82,62],
-  ['pond',b.maxX+4,b.minY+92,68],
-  ['lantern',b.minX-38,b.minY+78,26],
-  ['bush',b.minX-37,Math.max(566,b.maxY+30),64],
-  ['flowers_bush',b.maxX-13,Math.max(700,b.maxY+140),60],
-  ['flowers',b.minX-5,592,42],['rocks',b.maxX+88,b.minY+105,36],
-  ['stones',b.maxX-39,Math.max(600,b.maxY+60),58],
-  ['lantern',b.maxX+7,Math.max(656,b.maxY+110),42],
-  ['stones',b.minX+3,Math.max(752,b.maxY+170),120],
-  ['bush',b.minX+77,Math.max(742,b.maxY+160),84]];
+  ['bamboo',b.maxX+24,b.minY+74,42],
+  ['pond',b.maxX+22,b.minY+96,48],
+  ['lantern',b.minX-2,b.minY+94,18],
+  ['flowers',b.minX-28,b.maxY-6,24],
+  ['rocks',b.maxX+20,b.maxY-4,30]];
  // Portrait composition (b20270101-3): back-decor cluster
  // (stones/lantern/torii/bamboo/rocks) shrinks to 89% world
  // width; with the 86% garden cap that is ~15% smaller on
@@ -190,7 +192,12 @@ ctx.cropContainer = function cropContainer(cell){
   // Bottom rebalance (b20270101-8): portrait-early crops 1.15x
   // so the garden reads as hero in the taller frame; landscape
   // and larger gardens keep their size.
-  scale:ctx.VH>ctx.VW&&ctx.S.cells.length<=18?1.15:1,
+  // Landscape early crops 0.8x (b20270101-11): crop tops sit
+  // ~20 world px above the diamond instead of ~33, which is
+  // what lets the garden zoom to ~68.6% of the width without
+  // clipping the top crop or the frontier tip.
+  scale:ctx.VH>ctx.VW&&ctx.S.cells.length<=18?1.15
+   :ctx.VH<=500&&ctx.VW>ctx.VH&&ctx.S.cells.length<=18?.8:1,
   selected:ctx.S.cells[ctx.selected as number]===cell,
   pendingHarvest:!!ctx.isHarvestPending?.(cell)},{makeSprite:ctx.spriteMaker,
   onAnim:(entry)=>ctx.animCrops.push(entry),

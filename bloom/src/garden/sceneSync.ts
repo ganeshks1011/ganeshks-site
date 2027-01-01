@@ -120,17 +120,24 @@ ctx.pixiTick = function pixiTick(ticker){
    // keep the >=16px margin floor beside it; landscape keeps
    // the b20270101-2 cap exactly.
    const portraitEarlySign=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
+   const landscapeEarlySign=ctx.VH<=500&&ctx.VW>ctx.VH
+    &&ctx.S.cells.length<=18;
+   // Landscape early caps narrower (b20270101-11) so the sign
+   // hugs the slanted garden edge inside the flank instead of
+   // stranding in the corner at the old 120px cap.
    const signCap=portraitEarlySign?(ctx.VW<380?104:112)
+    :landscapeEarlySign?104
     :ctx.S.cells.length<=18?(ctx.VW<380?112:120):176;
    const sc=Math.max(84,Math.min(signCap,bw*z*.92))/(bw*z);ns.scale.set(sc);ctx.nameSignScale=sc;
    const home=ctx.nameSignPos();let x=home[0],y=home[1];
-   // Landscape hero (b20270101-2): no vertical room under the
-   // garden, so the name sign pins to the right flank grass
-   // (postbox follows it) and the BUY sign to the left flank,
-   // clear of the diamond and the dock at home framing.
+   // Landscape composition (b20270101-11): signs hug the
+   // slanted lower edges at home framing (name sign below the
+   // right edge, BUY below the left edge, both within ~20px
+   // of the perimeter) instead of stranding in the corners;
+   // the postbox pins to the right flank (below).
    const landscapeEarly=ctx.VH<=500&&ctx.VW>ctx.VH
     &&ctx.S.cells.length<=18;
-   if(landscapeEarly){const p=ctx.toWorld(ctx.VW-144,ctx.VH-95);
+   if(landscapeEarly){const p=ctx.toWorld(ctx.VW*.711,ctx.VH*.872);
     x=p[0];y=p[1]}
    let sp=ctx.toScreen(x,y-46*sc);
    if(sp[1]<band.top)y+=(band.top-sp[1])/z;
@@ -143,12 +150,15 @@ ctx.pixiTick = function pixiTick(ticker){
    ns.position.set(x,y);ctx.nameSignWorld=[x,y]}
   const bs=ctx.L.entities.getChildByName&&ctx.L.entities.getChildByName('buySign');
   if(bs){const bw=ctx.signWidth()||110;
-   const sc=Math.max(64,Math.min(124,bw*z*.95))/(bw*z);bs.scale.set(sc);ctx.buySignScale=sc;
+   const landscapeBuy=ctx.VH<=500&&ctx.VW>ctx.VH
+    &&ctx.S.cells.length<=18;
+   const buyCap=landscapeBuy?104:124;
+   const sc=Math.max(64,Math.min(buyCap,bw*z*.95))/(bw*z);bs.scale.set(sc);ctx.buySignScale=sc;
    const fp=ctx.frontierPos();
    const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
    let x=fp[0],y=fp[1]+(portraitEarly?28:24);
    if(ctx.VH<=500&&ctx.VW>ctx.VH&&ctx.S.cells.length<=18){
-    const p=ctx.toWorld(92,ctx.VH-154);x=p[0];y=p[1]}
+    const p=ctx.toWorld(ctx.VW*.178,ctx.VH*.733);x=p[0];y=p[1]}
    let sp=ctx.toScreen(x,y+18*sc);
    if(sp[1]<band.top)y+=(band.top-sp[1])/z;
    sp=ctx.toScreen(x,y+68*sc);
@@ -249,7 +259,13 @@ ctx.pixiTick = function pixiTick(ticker){
  if(postboxView&&ctx.nameSignWorld){const ns=ctx.nameSignWorld;
   const sc=ctx.nameSignScale||1,b=ctx.gardenBounds();
   const dir=ns[0]>=(b.minX+b.maxX)/2?1:-1;
-  let px=ns[0]+dir*(ctx.nameSignWidth()*sc/2+(ctx.S.cells.length<=18?50:62)*sc);const py=ns[1]+28*sc;
+  let px=ns[0]+dir*(ctx.nameSignWidth()*sc/2+(ctx.S.cells.length<=18?50:62)*sc);let py=ns[1]+28*sc;
+  // Landscape early (b20270101-11): postbox pins to the right
+  // flank beside the pond, within ~15px of the upper-right
+  // garden edge, instead of following the name sign into the
+  // bottom-right corner (was ~139px from the perimeter).
+  if(ctx.VH<=500&&ctx.VW>ctx.VH&&ctx.S.cells.length<=18){
+   const p=ctx.toWorld(ctx.VW*.756,ctx.VH*.6);px=p[0];py=p[1]}
   // Keep the whole postbox (flag included) on screen at any pan.
   const spx=ctx.toScreen(px,py)[0];
   // Portrait margin floor (b20270101-3): centre pin leaves
