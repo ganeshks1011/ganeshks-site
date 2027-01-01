@@ -38,7 +38,7 @@ ctx.layoutCache = function layoutCache(){
  const side=fp[0]<=cx?1:-1;
  // Early gardens: sign sits closer to centre so the sign+postbox
  // row still fits beside the BUY sign at the hero home zoom.
- const earlySignOffset=80;
+ const earlySignOffset=64;
  const signOffset=ctx.S.cells.length<=18?earlySignOffset
   :Math.max(118,(bounds.maxX-bounds.minX)*.30);
  const nameSign: Point=[cx+side*signOffset,bounds.maxY+58];
@@ -62,7 +62,12 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // screen space (sceneSync), so reserving phantom room for them
  // only shrank the garden and pushed it off-centre. Larger gardens
  // keep the original reserves.
- const earlyLeftReserve=44,earlyRightReserve=74;
+ const earlyPortrait=early&&ctx.VH>ctx.VW;
+ // Hero pass 2 (portrait): reserves shrink to the tucked-in boy
+ // (home minX+10) and pond (right edge maxX+38) so the garden
+ // itself can fill ~80% of the width; landscape keeps b18 framing.
+ const earlyLeftReserve=earlyPortrait?26:44;
+ const earlyRightReserve=earlyPortrait?50:74;
  const contentLeft=early?Math.min(b.minX-earlyLeftReserve,
    sakura.x-sakura.width/2-6)
   :Math.min(b.minX-66,np[0]-ctx.nameSignWidth()/2-104,
@@ -81,19 +86,23 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  const band=ctx.safeBand();
  // Tablet/desktop: fill the width (bed larger, less empty grass).
  const zCap=ctx.VW>=700?1.7:1.28;
- // Early gardens are the hero (reviewer P1): with reserves trimmed
- // to real decor extents above, fill 1.054 puts the 9-plot garden
- // at ~69% of portrait width (home zoom 0.812 -> 0.93 at 390px)
- // with boy, lantern, pond and signs on screen; short landscape
- // stays height-bound at the same zoom, larger gardens unchanged.
- const earlyFill=1.054;
+ // Early gardens are the hero (reviewer P1): hero pass 2 zooms
+ // portrait ~1.17x past b18 (fill 1.118 on the trimmed reserves,
+ // home zoom 0.93 -> 1.09 at 390px) so the 9-plot garden fills
+ // ~80% of portrait width with boy, lantern, pond and signs on
+ // screen; short landscape stays height-bound, larger gardens
+ // unchanged. The garden-width cap below tapers the zoom as the
+ // bed widens (13-18 plots) so boy/pond margins never clip.
+ const earlyFill=earlyPortrait?1.118:1.054;
  const fill=early?earlyFill:1.18;
+ const heroGardenWidthCap=earlyPortrait
+  ?ctx.VW*.805/(b.maxX-b.minX):Infinity;
  // Short landscape (844x390): height fit alone shrinks the garden to
  // z~0.57 vs portrait 0.76, leaving empty grass either side. Boost the
  // height fit 1.3x, still capped by the width fit; signs clamp into
  // the safe band at any zoom (sceneSync), plots stay in frame.
  const shortLandscape=ctx.VH<=500&&ctx.VW>ctx.VH;
- const fitZ=Math.min(zCap,Math.min(ctx.VW/w*fill,
+ const fitZ=Math.min(zCap,heroGardenWidthCap,Math.min(ctx.VW/w*fill,
   band.height/h*1.06*(shortLandscape?1.3:1)));
  const zFloor=ctx.S.cells.length>=64?.55:ctx.S.cells.length>=36?.48:0;
  const z=Math.min(zCap,Math.max(fitZ,zFloor));

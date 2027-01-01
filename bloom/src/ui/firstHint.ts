@@ -129,14 +129,24 @@ function place(ctx: BloomContext, cell: Cell, step: GuideStep): void {
       height: hint.offsetHeight || 52 };
   }
   const hintWidth = Math.min(HINT_MAX_WIDTH_PX, hintSize.width);
-  const left = Math.max(SCREEN_GUTTER_PX,
-    Math.min(ctx.VW - hintWidth - SCREEN_GUTTER_PX, sx - hintWidth / 2));
+  // Portrait early gardens: the pill lives in the dead top grass
+  // below the HUD, centred, instead of sitting over the garden;
+  // the ring alone marks the target crop. Other layouts keep the
+  // pill anchored next to the ring.
+  const topGrass = ctx.VH > ctx.VW && ctx.S.cells.length <= 18;
+  const left = topGrass
+    ? Math.max(SCREEN_GUTTER_PX, (ctx.VW - hintWidth) / 2)
+    : Math.max(SCREEN_GUTTER_PX,
+      Math.min(ctx.VW - hintWidth - SCREEN_GUTTER_PX,
+        sx - hintWidth / 2));
   hint.style.left = `${left}px`;
   const above = sy - ringSize / 2 - hintSize.height -
     RING_CLEARANCE_PX;
-  const hintTop = above >= HUD_CLEARANCE_PX
-    ? above
-    : sy + ringSize / 2 + RING_CLEARANCE_PX;
+  const hintTop = topGrass
+    ? HUD_CLEARANCE_PX
+    : above >= HUD_CLEARANCE_PX
+      ? above
+      : sy + ringSize / 2 + RING_CLEARANCE_PX;
   hint.style.top = `${hintTop}px`;
   if (!shown) {
     shown = true;

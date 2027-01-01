@@ -58,12 +58,19 @@ function check(module, name, pass, detail = "") {
   const hintBox = await page.evaluate(() => {
     const h = document.getElementById("firstHint").getBoundingClientRect();
     const r = document.getElementById("firstRing").getBoundingClientRect();
-    return { w: h.width, ringW: r.width,
+    return { w: h.width, ringW: r.width, top: h.top, bottom: h.bottom,
+      ringTop: r.top,
       marketHidden: getComputedStyle(document.getElementById("marketBtn")).visibility };
   });
   check("ui", "anchored first hint short", firstHint === "Tap to harvest", firstHint);
   check("ui", "first hint <=280px with ring, market quiet",
     hintBox.w <= 280 && hintBox.ringW >= 54 && hintBox.marketHidden === "hidden",
+    JSON.stringify(hintBox));
+  // Hero pass 2: portrait guide pill sits in the top grass below
+  // the HUD, clear of the garden ring it points at.
+  check("ui", "guide pill in top grass, clear of HUD and garden",
+    hintBox.top >= 70 && hintBox.top <= 90 &&
+      hintBox.bottom < hintBox.ringTop,
     JSON.stringify(hintBox));
   // P0 (reviewer b28-2): first prompt never contradicts the tool.
   const firstMode = await page.evaluate(async () => {
@@ -2058,16 +2065,16 @@ function check(module, name, pass, detail = "") {
       JSON.stringify(layout));
     check("ui", `width ${width}: signs clamp >=6px above dock`,
       layout.signDockGap >= 6, JSON.stringify(layout));
-    // Early portrait hero framing (b18): garden fills >=65% of
-    // width (measured 68.7% at 360/390/430) with plots, boy
-    // (hat included), pond, sign and postbox all on screen and
-    // the sign/postbox row not overlapping.
+    // Early portrait hero framing (b19, hero pass 2): garden
+    // fills >=80% of width at 360/390/430 with plots, boy (hat
+    // included), pond, sign and postbox all on screen with
+    // margins and the sign/postbox row not overlapping.
     const ent = layout.entities;
     check("ui", `width ${width}: early garden is hero, nothing clipped`,
-      layout.homeZ >= width * 0.0023 && layout.gardenWidthPct >= 65 &&
-        layout.gardenLeft >= 24 && layout.gardenRight <= width - 24 &&
+      layout.homeZ >= width * 0.0027 && layout.gardenWidthPct >= 80 &&
+        layout.gardenLeft >= 18 && layout.gardenRight <= width - 40 &&
         layout.boyScreenX >= 22 &&
-        ent.boy.left >= 4 && ent["decor-pond"].right <= width - 4 &&
+        ent.boy.left >= 8 && ent["decor-pond"].right <= width - 8 &&
         ent.postbox.right <= width - 4 &&
         ent.postbox.left - ent.nameSign.right >= 4,
       JSON.stringify(layout));
