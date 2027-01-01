@@ -1,4 +1,4 @@
-import { createGame, stepGame, swipe, autoDrive, exitLocked, routeGuidance, nodeById, type GameState, type Turn } from "./core/sim";
+import { createGame, stepGame, autoDrive, exitLocked, routeGuidance, routeWaypoint, nodeById, type GameState } from "./core/sim";
 import { Scene3D } from "./render/scene";
 import { TUNING } from "./config/tuning";
 
@@ -44,7 +44,7 @@ function startRun() {
   game = createGame(level, Math.random);
   game.auto = auto;
   scene.introT = 0;
-  started = true; paused = false;
+  started = true; paused = false; scene.homeOcclude = false;
   $("home").classList.add("hidden");
   $("result").classList.add("hidden");
   $("hud").classList.remove("hidden");
@@ -72,31 +72,63 @@ $("mirrorBtn").addEventListener("click", () => {
 });
 $("pauseBtn").addEventListener("click", () => { paused = !paused; $("pauseBtn").textContent = paused ? "▶" : "❚❚"; });
 
-// swipe input: junction turn / lane weave; keyboard parity
-let touchStart: { x: number; y: number } | null = null;
-addEventListener("pointerdown", (e) => { touchStart = { x: e.clientX, y: e.clientY }; });
-addEventListener("pointerup", (e) => {
-  if (!touchStart || !started || game.phase !== "playing") return;
-  const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y;
-  touchStart = null;
-  if (Math.hypot(dx, dy) < 24) return;
-  const turn: Turn = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "uturn" : "straight");
-  swipe(game, turn);
+// Hold-halves steering: hold left half = steer left, right half = steer
+// right, release = straighten. Auto-accelerate. Brake/nitro are hold
+// buttons above the halves (both halves held also brakes). No swipe.
+const heldPointers = new Map<number, "left" | "right">();
+const keys = new Set<string>();
+let brakeHeld = false, nitroHeld = false;
+function applyInput() {
+  if (auto) return;
+  const sides = new Set(heldPointers.values());
+  const left = sides.has("left") || keys.has("left");
+  const right = sides.has("right") || keys.has("right");
+  game.input.steer = left && right ? 0 : left ? 1 : right ? -1 : 0;
+  game.input.brake = brakeHeld || keys.has("brake") || (left && right && heldPointers.size >= 2);
+  game.input.nitro = nitroHeld || keys.has("nitro");
+  $("steerL").classList.toggle("on", left);
+  $("steerR").classList.toggle("on", right);
+  $("brakeBtn").classList.toggle("on", game.input.brake);
+  $("nitroBtn").classList.toggle("on", game.input.nitro);
+}
+addEventListener("pointerdown", (e) => {
+  if (!started || game.phase !== "playing") return;
+  if ((e.target as HTMLElement).closest("button")) return;
+  heldPointers.set(e.pointerId, e.clientX < innerWidth / 2 ? "left" : "right");
+  applyInput();
 });
+for (const ev of ["pointerup", "pointercancel"] as const)
+  addEventListener(ev, (e) => { heldPointers.delete(e.pointerId); applyInput(); });
+for (const [id, set] of [["brakeBtn", (v: boolean) => brakeHeld = v],
+  ["nitroBtn", (v: boolean) => nitroHeld = v]] as const) {
+  const el = $(id);
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); set(true); applyInput(); });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"] as const)
+    el.addEventListener(ev, () => { set(false); applyInput(); });
+}
 addEventListener("keydown", (e) => {
   if (!started) { if (e.key === "Enter" || e.key === " ") startRun(); return; }
-  const map: Record<string, Turn> = {
-    ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right",
-    ArrowUp: "straight", w: "straight", ArrowDown: "uturn", s: "uturn",
-  };
-  const turn = map[e.key];
-  if (turn && game.phase === "playing") { swipe(game, turn); e.preventDefault(); }
-  if (e.key === "p" || e.key === "Escape") $("pauseBtn").click();
+  const k = e.key.toLowerCase();
+  if (k === "arrowleft" || k === "a") keys.add("left");
+  else if (k === "arrowright" || k === "d") keys.add("right");
+  else if (k === " ") keys.add("brake");
+  else if (k === "shift") keys.add("nitro");
+  else if (k === "p" || k === "escape") $("pauseBtn").click();
+  else return;
+  e.preventDefault(); applyInput();
+});
+addEventListener("keyup", (e) => {
+  const k = e.key.toLowerCase();
+  if (k === "arrowleft" || k === "a") keys.delete("left");
+  else if (k === "arrowright" || k === "d") keys.delete("right");
+  else if (k === " ") keys.delete("brake");
+  else if (k === "shift") keys.delete("nitro");
+  applyInput();
 });
 addEventListener("resize", () => { scene.resize(); syncMirrorRect(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && started) paused = true; });
 
-const arrows: Record<Turn, string> = { left: "⬅", right: "➡", straight: "⬆", uturn: "⬇" };
+const arrows = { left: "⬅", right: "➡", straight: "⬆", uturn: "⬇" } as const;
 function updateHud(now: number) {
   const exit = nodeById.get(game.exitId)!;
   const exitDist = Math.round(Math.hypot(exit.x - game.player.x, exit.y - game.player.y));
@@ -106,7 +138,7 @@ function updateHud(now: number) {
   const bearing = Math.atan2(exit.y - game.player.y, exit.x - game.player.x) - game.player.heading;
   const arrows8 = ["⬆", "⬉", "⬅", "⬋", "⬇", "⬊", "➡", "⬈"];
   const sector = ((Math.round(bearing / (Math.PI / 4)) % 8) + 8) % 8;
-  pill.textContent = `${state} ${arrows8[sector]}${exitLocked(game) ? "🔒" : ""} ${exitDist}m`;
+  pill.textContent = `${state} EXIT ${arrows8[sector]}${exitLocked(game) ? "🔒" : ""} ${exitDist}m`;
   pill.className = `pill ${game.spotted ? "chase" : state === "CLEAR" ? "clear" : "seen"}`;
   ($("eyeFill") as HTMLElement).style.width = `${game.eye * 100}%`;
   ($("bustFill") as HTMLElement).style.width = `${game.bust * 100}%`;
@@ -114,18 +146,21 @@ function updateHud(now: number) {
   pill.style.display = intro ? "none" : "";
   ($("street") as HTMLElement).style.display = intro ? "none" : "";
   (document.querySelector(".meters") as HTMLElement).style.display =
-    intro || (state === "CLEAR" && game.eye < 0.02) ? "none" : "";
+    intro || (game.eye < 0.02 && game.bust < 0.02) ? "none" : "";
+  for (const id of ["steerL", "steerR", "brakeBtn", "nitroBtn"])
+    ($(id) as HTMLElement).style.display = game.phase === "playing" ? "block" : "none";
+  ($("nitroFill") as HTMLElement).style.width = `${game.nitro * 100}%`;
   ($("pauseBtn") as HTMLElement).style.display = intro ? "none" : "";
   ($("mirrorBtn") as HTMLElement).style.display = intro ? "none" : "";
   ($("speedo") as HTMLElement).style.display = intro ? "none" : "";
   $("street").textContent = game.player.street || "Seattle";
   $("speed").textContent = String(Math.round(game.player.speed * 3.6));
-  const distJ = Math.max(0, Math.round(game.player.len - game.player.dist));
-  const guide = !game.queue && game.phase === "playing" && distJ < 140 ? routeGuidance(game) : null;
+  const guide = game.phase === "playing" ? routeGuidance(game) : null;
+  const wp = game.phase === "playing" ? routeWaypoint(game) : null;
+  const wpDist = wp ? Math.round(Math.hypot(wp.x - game.player.x, wp.y - game.player.y)) : 0;
   const queueEl = $("queue") as HTMLElement;
-  queueEl.textContent = game.queue && game.phase === "playing" ? `${arrows[game.queue]} ${distJ}m`
-    : guide ? `${arrows[guide.turn]} ${distJ}m` : "";
-  queueEl.className = guide ? (distJ < 45 ? "suggest warn" : "suggest") : "";
+  queueEl.textContent = guide && wpDist > 24 ? `${guide.turn === "straight" ? "⬆" : arrows[guide.turn]} TURN ${wpDist}m` : "";
+  queueEl.className = guide && guide.turn !== "straight" && wpDist < 70 ? "suggest warn" : "suggest";
   queueEl.style.display = queueEl.textContent ? "" : "none";
   const introExit = $("introExit") as HTMLElement;
   introExit.style.display = intro ? "block" : "none";
@@ -140,11 +175,22 @@ function updateHud(now: number) {
   const mirror = $("mirrorFrame") as HTMLElement;
   const showMirror = game.phase === "playing" && scene.mirrorEnabled && (game.spotted || game.searching || copDist < 120);
   mirror.style.display = showMirror ? "block" : "none";
+  scene.mirrorVisible = showMirror;
+  syncMirrorRect();
+  const showHold = game.phase === "playing" && game.time < 3.5 && !auto;
+  for (const id of ["holdL", "holdR"])
+    ($(id) as HTMLElement).style.display = showHold ? "flex" : "none";
+  const pins = intro ? scene.pinScreen(game) : null;
+  for (const [id, pt] of [["youPin", pins?.you], ["exitPin", pins?.exit]] as const) {
+    const el = $(id) as HTMLElement;
+    el.style.display = pt ? "block" : "none";
+    if (pt) { el.style.left = `${pt.x}px`; el.style.top = `${pt.y}px`; }
+  }
   if (showMirror) { mirror.classList.toggle("threat", game.spotted);
     $("mirrorTag").textContent = `🚔 ${copDist}m`;
     syncMirrorRect(); }
   const threat = $("threat") as HTMLElement;
-  const showThreat = !showMirror && game.phase === "playing" && (game.spotted || game.searching || copDist < 120);
+  const showThreat = game.phase === "playing" && (game.spotted || game.searching || copDist < 120);
   threat.style.display = showThreat ? "block" : "none";
   if (showThreat) threat.textContent = `🚔 ${copArrows[copSector]} ${copDist}m`;
   if (game.message && game.message !== lastMsg) { lastMsg = game.message; msgUntil = now + 1400; $("msg").textContent = game.message; }
@@ -184,15 +230,18 @@ function frame(now: number) {
   if (!started) {
     // home: slow orbit over whole city
     scene.render(game, 0);
-    const p = game.player, sway = Math.sin(now / 4200) * 4;
-    const laneOff = game.lane * 3.6;
-    const hx = p.x - Math.cos(p.heading) * 19 - Math.sin(p.heading) * (sway * 0.6 + laneOff);
-    const hy = p.y - Math.sin(p.heading) * 19 + Math.cos(p.heading) * (sway * 0.6 + laneOff);
-    scene.camera.position.set(hx, 7.4, -hy);
-    scene.camera.lookAt(p.x + Math.cos(p.heading) * 9 - Math.sin(p.heading) * laneOff, 1.6,
-      -(p.y + Math.sin(p.heading) * 9 + Math.cos(p.heading) * laneOff));
-    scene.playerPin.visible = false; // home is not the intro: no pin/route overlay
+    const p = game.player;
+    scene.homeOcclude = true;
+    if (scene.camMode === "iso") scene.frameIso(p.x + 34, p.y - 34, 178);
+    else {
+      const sway = Math.sin(now / 4200) * 4;
+      scene.chaseCam.position.set(p.x - Math.cos(p.heading) * 19 - Math.sin(p.heading) * sway * 0.6,
+        7.4, -(p.y - Math.sin(p.heading) * 19 + Math.cos(p.heading) * sway * 0.6));
+      scene.chaseCam.lookAt(p.x + Math.cos(p.heading) * 9, 1.6, -(p.y + Math.sin(p.heading) * 9));
+    }
+    scene.playerPin.visible = false;
     scene.routeLine.visible = false;
+    scene.introDim.visible = false;
     scene.updateOcclusion(game);
     scene.renderer.render(scene.scene, scene.camera);
     return;
@@ -231,6 +280,8 @@ requestAnimationFrame(frame);
 // test hooks
 (window as unknown as { __SLIP3D__: unknown }).__SLIP3D__ = {
   start: startRun, get game() { return game; }, scene,
-  swipe: (t: Turn) => swipe(game, t),
+  setSteer: (v: -1 | 0 | 1) => { game.input.steer = v; },
+  setBrake: (v: boolean) => { game.input.brake = v; },
+  setNitro: (v: boolean) => { game.input.nitro = v; },
   setAuto: (v: boolean) => { auto = v; game.auto = v; },
 };

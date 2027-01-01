@@ -102,3 +102,29 @@ PASS (79km/h, mirror toggle, no errors); desktop leg timed out under
 parallel swiftshader load; separate desktop retry also timed out in intro
 at 1280px (frame time, no page error observed) — desktop not green. iPhone verdict owed: fps
 with mirror+effects, mirror scale, swipe feel, speed sensation in motion.
+
+## d20261231-6 — isometric + hold-halves pivot (Ganesh steers)
+- Mechanics: NO swipe/drag. Hold left half steer left, hold right half steer
+  right, release straightens, auto-accelerate (cruise 34, brake 7, nitro 47
+  with meter). Both halves held = brake; BRAKE/NITRO hold buttons; keyboard
+  arrows/A,D hold, Space brake, Shift nitro. Free driving, gentle road
+  assist only, building collision slowdown, off-road cap. AUTO pure-pursuit.
+- Camera: true isometric ortho (yaw 45, pitch 35.264), fixed orientation,
+  pan follow, viewH 188 widening with speed; ?cam=chase fallback. Intro 2s
+  whole-city iso dive, HTML YOU/EXIT pins, gold route over dimmed city.
+- AUTO sweep 24 seeds/level: L1 23/24, L2 21/24, L3 13/24, L4 7/24,
+  L5 18/24 escape (L4/L5 inversion noted, prototype).
+- Draw calls: 419 baseline -> 319-333 staged chase (target <350 met,
+  <320 borderline by frame), 203 clear play.
+- Reviewer loop (390x844 SwiftShader): r27 iso 5.4 (car under roofs, mirror
+  empty) -> fixes (car 1.95x + ring, per-building roof caps fade, mirror
+  aim/scale, pins, HOLD tutorial, labels) -> r30 5.9 -> r31 5.6 BLOCK
+  (threat pill overlapped TURN, mirror cop small at 94m). Post-r31 fixes:
+  threat pill moved clear (r32 verified), mirror aims most-behind pursuer,
+  distance-clamped cop scale. Still below 6.8 chase-cam baseline in stills;
+  shipped unlisted per owner direction, iPhone verdict is the gate
+  (hold feel, iso readability, fps+mirror). External Gemini/ChatGPT review
+  not run this pass.
+- Gates: typecheck clean, unit 7/7, build+check up to date (647KB/175KB
+  gzip), e2e mobile all PASS (hold-left heading, iso ortho, draw calls);
+  desktop e2e goto timeout under SwiftShader load, no page errors.

@@ -38,7 +38,16 @@ const check = (name, pass, detail = "") => { console.log(`${pass ? "PASS" : "FAI
   const phase = await page.evaluate(() => window.__SLIP3D__.game.phase);
   check("intro zoom ends in play", phase === "playing", phase);
   await page.screenshot({ timeout: 240000, path: path.join(shots, "play-390.png") });
-  await page.evaluate(() => window.__SLIP3D__.swipe("left"));
+  const heading0 = await page.evaluate(() => window.__SLIP3D__.game.player.heading);
+  await page.evaluate(() => { window.__SLIP3D__.setAuto(false); window.__SLIP3D__.setSteer(-1); });
+  await page.waitForFunction((h0) =>
+    Math.abs(window.__SLIP3D__.game.player.heading - h0) > 0.05 ||
+    window.__SLIP3D__.game.phase !== "playing", heading0, { timeout: 120000 });
+  const heading1 = await page.evaluate(() => window.__SLIP3D__.game.player.heading);
+  check("hold-left steers continuously (no swipe)", Math.abs(heading1 - heading0) > 0.05, `${heading0.toFixed(2)}->${heading1.toFixed(2)}`);
+  await page.evaluate(() => window.__SLIP3D__.setSteer(0));
+  check("isometric camera default", await page.evaluate(() =>
+    window.__SLIP3D__.scene.camMode === "iso" && window.__SLIP3D__.scene.camera.isOrthographicCamera));
   await page.waitForFunction(() => window.__SLIP3D__.game.player.speed * 3.6 > 40 ||
     window.__SLIP3D__.game.phase !== "playing", null, { timeout: 180000 });
   await page.screenshot({ timeout: 240000, path: path.join(shots, "chase-390.png") });
@@ -59,7 +68,7 @@ const check = (name, pass, detail = "") => { console.log(`${pass ? "PASS" : "FAI
   }));
   console.log("mirror", JSON.stringify(mirror));
   check("rear-view mirror enabled, frame conditional on threat", mirror.enabled && ["block", "none"].includes(mirror.frame));
-  check("draw calls reported", mirror.drawCalls > 50 && mirror.drawCalls < 560, String(mirror.drawCalls));
+  check("draw calls reported", mirror.drawCalls > 50 && mirror.drawCalls < 420, String(mirror.drawCalls));
   await page.click("#mirrorBtn", { force: true });
   await page.waitForTimeout(600);
   check("mirror toggle off", await page.evaluate(() => !window.__SLIP3D__.scene.mirrorEnabled));

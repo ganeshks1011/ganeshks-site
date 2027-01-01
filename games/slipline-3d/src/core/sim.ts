@@ -1,5 +1,6 @@
-// Pure Slipline clone sim: graph driving, swipe-at-junction queue,
-// police sight cones blocked by buildings, eye/bust meters, EXIT unseen.
+// Pure Slipline clone sim: free-steer player (hold left/right halves,
+// auto-accelerate), graph police/traffic, sight cones blocked by
+// buildings, eye/bust meters, EXIT unseen. No swipe, no queued turns.
 // No DOM, no renderer, no clock: dt and rng injected.
 import { TUNING } from "../config/tuning";
 import seattle from "../data/seattle.json";
@@ -34,10 +35,11 @@ export interface Police extends Agent {
   targetNode: number; sees: boolean; lastKnown: { x: number; y: number } | null;
 }
 export interface Traffic extends Agent { lane: number; hue: number }
+export interface DriveInput { steer: -1 | 0 | 1; brake: boolean; nitro: boolean }
 export interface GameState {
   lane: number; laneTarget: number; traffic: Traffic[]; crashCooldown: number;
   level: number; time: number; player: Agent; police: Police[];
-  queue: Turn | null; queueCycle: number; queuedTo: number | null;
+  input: DriveInput; steerAngle: number; autoAt: number; nitro: number; offRoad: boolean;
   eye: number; bust: number; spotted: boolean; searching: boolean;
   loseTimer: number; searchTimer: number; exitId: number;
   phase: "intro" | "playing" | "escaped" | "busted";
@@ -89,7 +91,10 @@ const buildingBoxes = MAP.details.buildings.map(([poly]) => {
     minX = Math.min(minX, poly[i]!); maxX = Math.max(maxX, poly[i]!);
     minY = Math.min(minY, poly[i + 1]!); maxY = Math.max(maxY, poly[i + 1]!);
   }
-  return { poly, minX, maxX, minY, maxY };
+  let cx = 0, cy = 0; const n = poly.length / 2;
+  for (let i = 0; i < poly.length; i += 2) { cx += poly[i]! / n; cy += poly[i + 1]! / n; }
+  const shrunk = poly.map((v, i) => i % 2 === 0 ? cx + (v - cx) * 0.78 : cy + (v - cy) * 0.78);
+  return { poly, shrunk, cx, cy, minX, maxX, minY, maxY };
 });
 export function losClear(ax: number, ay: number, bx: number, by: number): boolean {
   for (const { poly, minX, maxX, minY, maxY } of buildingBoxes) {
@@ -119,21 +124,27 @@ export function pickTurn(node: number, heading: number, cameFrom: number, turn: 
   }
   return scored.sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel))[0]!.a;
 }
-export function routeGuidance(g: GameState): { turn: Turn; angle: number; to: number } | null {
+export function routeWaypoint(g: GameState): { x: number; y: number; node: number } | null {
   const p = g.player;
   const goal = exitLocked(g)
     ? nearestNode(p.x - Math.cos(p.heading) * 300, p.y - Math.sin(p.heading) * 300)
     : g.exitId;
-  const nxt = bfsNext(p.to, goal);
-  if (nxt === null) return null;
-  const opt = (adj.get(p.to) ?? []).find((a) => a.to === nxt);
-  if (!opt) return null;
-  const rel = relAngle(p.heading, opt.angle);
+  const from = nearestNode(p.x, p.y);
+  const nxt = bfsNext(from, goal);
+  const node = nxt ?? goal;
+  const n = nodeById.get(node)!;
+  return { x: n.x, y: n.y, node };
+}
+export function routeGuidance(g: GameState): { turn: Turn; angle: number; to: number } | null {
+  const wp = routeWaypoint(g);
+  if (!wp) return null;
+  const angle = Math.atan2(wp.y - g.player.y, wp.x - g.player.x);
+  const rel = relAngle(g.player.heading, angle);
   return { turn: Math.abs(rel) < 0.35 ? "straight" : rel > 0 ? "left" : "right",
-    angle: opt.angle, to: nxt };
+    angle, to: wp.node };
 }
 export function routePath(g: GameState): { x: number; y: number }[] {
-  const start = g.player.to, goal = g.exitId;
+  const start = nearestNode(g.player.x, g.player.y), goal = g.exitId;
   const prev = new Map<number, number>([[start, -1]]);
   const q = [start];
   while (q.length) {
@@ -147,8 +158,14 @@ export function routePath(g: GameState): { x: number; y: number }[] {
   if (!prev.has(goal)) return [];
   const ids: number[] = [];
   for (let n = goal; n !== -1; n = prev.get(n)!) ids.unshift(n);
-  return [{ x: g.player.x, y: g.player.y },
-    ...ids.map((id) => { const n = nodeById.get(id)!; return { x: n.x, y: n.y }; })];
+  const nodes = ids.map((id) => { const n = nodeById.get(id)!; return { x: n.x, y: n.y }; });
+  if (nodes.length < 2) return nodes;
+  // start at projection on first segment: never route back to nearest node
+  const a = nodes[0]!, b = nodes[1]!;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const t = Math.max(0, Math.min(1,
+    ((g.player.x - a.x) * dx + (g.player.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  return [{ x: a.x + dx * t, y: a.y + dy * t }, ...nodes.slice(1)];
 }
 export function createGame(levelIdx: number, rng: () => number): GameState {
   const lv = MAP.levels[Math.min(levelIdx, MAP.levels.length - 1)]!;
@@ -174,29 +191,16 @@ export function createGame(levelIdx: number, rng: () => number): GameState {
     a.dist = rng() * a.len; a.speed = 13 + rng() * 7; a.street = e.street;
     traffic.push({ ...a, lane: rng() > 0.5 ? 1 : -1, hue: rng() });
   }
-  return { lane: 1, laneTarget: 1, traffic, crashCooldown: 0,
-    level: levelIdx, time: 0, player, police, queue: null, queueCycle: 0, queuedTo: null,
+  return { lane: 0, laneTarget: 0, traffic, crashCooldown: 0,
+    level: levelIdx, time: 0, player, police, input: { steer: 0, brake: false, nitro: false },
+    steerAngle: 0, autoAt: -1, nitro: 1, offRoad: false,
     eye: 0, bust: 0, spotted: false, searching: false, loseTimer: 0, searchTimer: 0,
     exitId, phase: "intro", score: 0, spottedCount: 0, nearMisses: 0, drift: 0,
     message: "", auto: false, nearMissCooldown: 0 };
 }
-export function swipe(g: GameState, turn: Turn) {
-  // Far from junction: lane weave. Near junction: queue the turn.
-  const distJ = g.player.len - g.player.dist;
-  if ((turn === "left" || turn === "right") && distJ > 95) {
-    g.laneTarget = Math.max(-1, Math.min(1, g.laneTarget + (turn === "left" ? 1 : -1)));
-    g.message = turn === "left" ? "◀ LANE" : "LANE ▶";
-    return;
-  }
-  queueTurn(g, turn);
-}
-export function queueTurn(g: GameState, turn: Turn) {
-  if (g.queue === turn && (turn === "left" || turn === "right")) g.queueCycle++;
-  else { g.queue = turn; g.queueCycle = 0; }
-  const p = g.player;
-  const pick = pickTurn(p.to, p.heading, p.from, g.queue, g.queueCycle);
-  g.queuedTo = pick ? pick.to : null;
-}
+export function setSteer(g: GameState, steer: -1 | 0 | 1) { g.input.steer = steer; }
+export function setBrake(g: GameState, on: boolean) { g.input.brake = on; }
+export function setNitro(g: GameState, on: boolean) { g.input.nitro = on; }
 function advanceAgent(a: Agent, dt: number, choose: (node: number, heading: number, cameFrom: number) => Adj | null) {
   let remain = a.speed * dt;
   let guard = 0;
@@ -215,26 +219,89 @@ function advanceAgent(a: Agent, dt: number, choose: (node: number, heading: numb
   a.x = A.x + (B.x - A.x) * t; a.y = A.y + (B.y - A.y) * t;
 }
 export function exitLocked(g: GameState) { return g.spotted || g.searching || g.eye > 0.02; }
+
+// Nearest road centreline point: gentle assist + off-road drag, no snapping.
+const roadSegs = MAP.edges.map((e) => {
+  const a = nodeById.get(e.from)!, b = nodeById.get(e.to)!;
+  return { e, ax: a.x, ay: a.y, bx: b.x, by: b.y,
+    len: Math.hypot(b.x - a.x, b.y - a.y),
+    half: e.roadClass === "primary" ? 12 : e.roadClass === "secondary" ? 10 : 8 };
+});
+export function nearestRoad(x: number, y: number) {
+  let best = roadSegs[0]!, bd = 1e18, bt = 0, bx = x, by = y;
+  for (const seg of roadSegs) {
+    const dx = seg.bx - seg.ax, dy = seg.by - seg.ay;
+    const t = Math.max(0, Math.min(1, ((x - seg.ax) * dx + (y - seg.ay) * dy) / (seg.len * seg.len)));
+    const px = seg.ax + dx * t, py = seg.ay + dy * t;
+    const d = (x - px) ** 2 + (y - py) ** 2;
+    if (d < bd) { bd = d; best = seg; bt = t; bx = px; by = py; }
+  }
+  return { seg: best, dist: Math.sqrt(bd), t: bt, x: bx, y: by };
+}
+function pointInPoly(x: number, y: number, poly: number[]) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+    const xi = poly[i]!, yi = poly[i + 1]!, xj = poly[j]!, yj = poly[j + 1]!;
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function collideBuildings(g: GameState) {
+  const p = g.player;
+  for (const b of buildingBoxes) {
+    if (p.x < b.minX || p.x > b.maxX || p.y < b.minY || p.y > b.maxY) continue;
+    if (!pointInPoly(p.x, p.y, b.shrunk)) continue;
+    // push radially out from centroid until clear of the footprint
+    let dx = p.x - b.cx, dy = p.y - b.cy;
+    const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    for (let k = 0; k < 40 && pointInPoly(p.x, p.y, b.shrunk); k++) {
+      p.x += dx * 1.2; p.y += dy * 1.2;
+    }
+    if (p.speed > 11) { p.speed = 11; g.message = "CRASH"; }
+    return;
+  }
+}
+function drivePlayer(g: GameState, dt: number) {
+  const p = g.player, input = g.input;
+  // steering wheel angle eases toward held side, release straightens
+  g.steerAngle += (input.steer - g.steerAngle) * Math.min(1, dt * TUNING.steerResponse);
+  const road = nearestRoad(p.x, p.y);
+  g.offRoad = road.dist > road.seg.half + 2.5;
+  const usingNitro = input.nitro && g.nitro > 0.02 && !input.brake;
+  g.nitro = Math.max(0, Math.min(1,
+    g.nitro + (usingNitro ? -TUNING.nitroDrain : TUNING.nitroRegen) * dt));
+  let target: number = input.brake ? TUNING.brakeSpeed
+    : usingNitro ? TUNING.nitroSpeed : TUNING.playerCruise;
+  if (g.offRoad) target = Math.min(target, TUNING.offRoadSpeed);
+  target -= Math.abs(g.steerAngle) * Math.min(9, p.speed * 0.22); // scrub in hard turns
+  const rate = input.brake ? 34 : TUNING.accel;
+  p.speed += Math.sign(target - p.speed) * Math.min(Math.abs(target - p.speed), rate * dt);
+  // yaw: less at crawl, full at cruise, calmer at nitro speed
+  const yawK = Math.min(1, p.speed / 16) * (1 - Math.max(0, p.speed - 34) * 0.008);
+  p.heading += g.steerAngle * TUNING.steerRate * yawK * dt;
+  p.x += Math.cos(p.heading) * p.speed * dt;
+  p.y += Math.sin(p.heading) * p.speed * dt;
+  if (g.offRoad && road.dist > road.seg.half + 7) { // soft wall back to street
+    const pull = Math.min(1, dt * 1.6);
+    p.x += (road.x - p.x) * pull * 0.24;
+    p.y += (road.y - p.y) * pull * 0.24;
+  }
+  collideBuildings(g);
+  p.from = road.seg.e.from; p.to = road.seg.e.to;
+  p.len = road.seg.len; p.dist = road.t * road.seg.len; p.street = road.seg.e.street;
+  g.drift = Math.abs(g.steerAngle) > 0.82 && p.speed > 24
+    ? Math.min(1, g.drift + dt * 2.4) : Math.max(0, g.drift - dt * 1.8);
+  const exit = nodeById.get(g.exitId)!;
+  if (!exitLocked(g) && Math.hypot(p.x - exit.x, p.y - exit.y) < 19) {
+    g.phase = "escaped"; g.score += 500;
+  }
+}
 export function stepGame(g: GameState, dt: number, rng: () => number) {
   if (g.phase !== "playing") return;
   g.time += dt;
   const p = g.player;
-  // player speed: cruise, slow near junction if turning queued
-  const distToJunction = p.len - p.dist;
-  const turning = g.queue === "left" || g.queue === "right" || g.queue === "uturn";
-  const targetSpeed = turning && distToJunction < 55 ? TUNING.playerCorner + 8 : TUNING.playerCruise;
-  p.speed += Math.sign(targetSpeed - p.speed) * Math.min(Math.abs(targetSpeed - p.speed), TUNING.accel * dt);
-  const prevTo = p.to;
-  advanceAgent(p, dt, (node, heading, cameFrom) => {
-    if (node === g.exitId && !exitLocked(g)) { g.phase = "escaped"; g.score += 500; }
-    const pick = pickTurn(node, heading, cameFrom, g.queue, g.queueCycle);
-    if (g.queue && pick && Math.abs(relAngle(heading, pick.angle)) > 0.5) g.drift = 1;
-    g.queue = null; g.queueCycle = 0; g.queuedTo = null;
-    return pick;
-  });
+  drivePlayer(g, dt);
   if (g.phase !== "playing") return;
-  void prevTo;
-  g.drift = Math.max(0, g.drift - dt * 1.4);
   // police perception
   let anySees = false, closestSeen = 1e9;
   for (const cop of g.police) {
@@ -277,7 +344,7 @@ export function stepGame(g: GameState, dt: number, rng: () => number) {
     cop.mode = cop.sees && g.eye > 0.15 ? (g.spotted ? "chase" : "follow")
       : g.searching && cop.lastKnown ? "search" : "patrol";
     const want = cop.mode === "chase" ? TUNING.playerCruise + edge
-      : cop.mode === "follow" ? TUNING.policeCruise + 2
+      : cop.mode === "follow" ? TUNING.policeCruise + 1
       : cop.mode === "search" ? TUNING.policeCruise : TUNING.policeCruise - 7;
     cop.speed += Math.sign(want - cop.speed) * Math.min(Math.abs(want - cop.speed), 18 * dt);
     advanceAgent(cop, dt, (node, heading, cameFrom) => {
@@ -297,8 +364,7 @@ export function stepGame(g: GameState, dt: number, rng: () => number) {
       return opts[Math.floor(rng() * opts.length)] ?? pickTurn(node, heading, cameFrom, null, 0);
     });
   }
-  // lanes + traffic
-  g.lane += (g.laneTarget - g.lane) * Math.min(1, dt * 5);
+  // traffic
   g.crashCooldown -= dt;
   for (const t of g.traffic) {
     advanceAgent(t, dt, (node, heading, cameFrom) => {
@@ -320,14 +386,26 @@ export function stepGame(g: GameState, dt: number, rng: () => number) {
   g.score += dt * 2;
 }
 export function autoDrive(g: GameState) {
-  if (!g.auto || g.queue) return;
+  if (!g.auto) { return; }
+  if (g.time - g.autoAt < 0.12) return; // steering decisions at ~8Hz
+  g.autoAt = g.time;
   const p = g.player;
-  if (p.len - p.dist > 90) return;
-  const goal = exitLocked(g) ? nearestNode(p.x - Math.cos(p.heading) * 300, p.y - Math.sin(p.heading) * 300) : g.exitId;
-  const nxt = bfsNext(p.to, goal);
-  if (nxt === null) return;
-  const opt = (adj.get(p.to) ?? []).find((a) => a.to === nxt);
-  if (!opt) return;
-  const rel = relAngle(p.heading, opt.angle);
-  queueTurn(g, Math.abs(rel) < 0.35 ? "straight" : rel > 0 ? "left" : "right");
+  const pts = routePath(g);
+  if (pts.length < 2) return;
+  // pure pursuit: target point 30m ahead along route polyline
+  let remain = 30, tx = pts[pts.length - 1]!.x, ty = pts[pts.length - 1]!.y;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i]!, b = pts[i + 1]!;
+    const seg = Math.hypot(b.x - a.x, b.y - a.y);
+    if (remain <= seg) {
+      tx = a.x + (b.x - a.x) * (remain / seg);
+      ty = a.y + (b.y - a.y) * (remain / seg);
+      break;
+    }
+    remain -= seg;
+  }
+  const rel = relAngle(p.heading, Math.atan2(ty - p.y, tx - p.x));
+  g.input.steer = rel > 0.07 ? 1 : rel < -0.07 ? -1 : 0;
+  g.input.brake = Math.abs(rel) > 0.85 && p.speed > 18;
+  g.input.nitro = Math.abs(rel) < 0.12 && g.spotted;
 }

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Slipline 3D — Seattle Police Chase</title>
-<meta name="description" content="Realistic 3D police chase through real Seattle streets. Swipe at junctions, weave lanes, reach the exit unseen.">
-<meta name="build-tag" content="d20261231-5">
+<meta name="description" content="Realistic 3D police chase through real Seattle streets. Hold left or right side to steer, reach the exit unseen.">
+<meta name="build-tag" content="d20261231-6">
 <link rel="canonical" href="https://ganeshks.com/games/slipline-3d/">
 <meta property="og:title" content="Slipline 3D — Seattle Police Chase">
-<meta property="og:description" content="Swipe at junctions. Weave traffic. Lose the police.">
+<meta property="og:description" content="Hold a side to steer. Lose the police.">
 <meta property="og:url" content="https://ganeshks.com/games/slipline-3d/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23141d33'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='%23f7b500' font-family='Arial' font-weight='bold'%3ES%3C/text%3E%3C/svg%3E">
 <style>
@@ -29,7 +29,7 @@ button{pointer-events:auto;font:inherit;cursor:pointer}
 #msg{position:absolute;top:22%;left:0;right:0;text-align:center;font-size:34px;font-weight:900;letter-spacing:.08em;text-shadow:0 3px 18px rgba(0,0,0,.7);opacity:0;transition:opacity .2s}
 #street{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 16px)}
 #queue{position:absolute;left:50%;top:21.5%;transform:translateX(-50%);font-size:28px;font-weight:900;color:#2eff8a;text-shadow:0 0 18px rgba(46,255,138,.8);background:rgba(10,16,30,.55);border-radius:999px;padding:4px 16px}
-#threat{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);font-size:15px;font-weight:900;color:#fff;background:rgba(120,10,20,.72);border:1px solid rgba(255,90,90,.7);border-radius:999px;padding:6px 14px;display:none;white-space:nowrap}
+#threat{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 178px);z-index:5;transform:translateX(-50%);font-size:15px;font-weight:900;color:#fff;background:rgba(120,10,20,.72);border:1px solid rgba(255,90,90,.7);border-radius:999px;padding:6px 14px;display:none;white-space:nowrap}
 #speedo{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 10px);text-align:right;background:rgba(10,16,30,.55);border-radius:14px;padding:6px 12px}
 #speed{font-size:52px;font-weight:900;line-height:.95;font-variant-numeric:tabular-nums;text-shadow:0 3px 16px rgba(0,0,0,.75)}
 #speedo small{font-weight:800;letter-spacing:.16em;opacity:.85}
@@ -51,10 +51,26 @@ button{pointer-events:auto;font:inherit;cursor:pointer}
 #mirrorFrame.clear{height:30px;opacity:.8}
 #mirrorFrame.threat{border-color:#ff5252;box-shadow:0 0 18px rgba(255,40,40,.75)}
 #mirrorTag{position:absolute;left:5px;bottom:4px;background:rgba(120,10,20,.85);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900;letter-spacing:.04em}
-#introExit{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);background:rgba(4,46,24,.78);border:2px solid #2eff8a;color:#d8ffe9;border-radius:999px;padding:9px 20px;font-size:21px;font-weight:900;letter-spacing:.06em;white-space:nowrap;box-shadow:0 0 24px rgba(46,255,138,.55);display:none}
+#introExit{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 118px);transform:translateX(-50%);background:rgba(4,46,24,.78);border:2px solid #2eff8a;color:#d8ffe9;border-radius:999px;padding:9px 20px;font-size:21px;font-weight:900;letter-spacing:.06em;white-space:nowrap;box-shadow:0 0 24px rgba(46,255,138,.55);display:none}
 #queue.suggest.warn{color:#ffe1a8;background:rgba(74,44,4,.62);border-color:#ffb020}
 #queue.suggest{font-size:21px;color:#b9ffd6;background:rgba(4,46,24,.5);border:1px solid rgba(46,255,138,.65)}
 #fps{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 62px);font-size:11px;font-weight:700;opacity:.7}
+.steerHint{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 190px);font-size:58px;font-weight:900;color:rgba(255,255,255,.34);text-shadow:0 2px 14px rgba(0,0,0,.7);pointer-events:none;z-index:4;display:none}
+#steerL{left:10px}#steerR{right:10px}
+.steerHint.on{color:#ffd76a}
+.pedal{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 92px);width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(10,16,30,.62);color:#fff;font-size:24px;z-index:6;display:none;backdrop-filter:blur(8px)}
+.pedal.on{background:rgba(247,181,0,.85);color:#161006}
+#brakeBtn{left:calc(50% - 72px)}#nitroBtn{right:calc(50% - 72px)}
+#nitroBar{height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:4px}
+#nitroFill{display:block;height:100%;width:100%;background:#22d3ee;border-radius:99px}
+.controls{font-weight:800;opacity:.95}
+.holdHalf{position:fixed;top:0;bottom:0;width:50%;z-index:3;pointer-events:none;display:none;align-items:center;justify-content:center;font-size:25px;font-weight:900;letter-spacing:.08em;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+#holdL{left:0;background:linear-gradient(90deg,rgba(247,181,0,.30),transparent)}
+#holdR{right:0;background:linear-gradient(-90deg,rgba(247,181,0,.30),transparent)}
+.pinPill{position:fixed;transform:translate(-50%,-100%);z-index:6;pointer-events:none;display:none;border-radius:999px;padding:5px 14px;font-weight:900;font-size:16px;letter-spacing:.06em;white-space:nowrap}
+#youPin{background:#0a0d14;border:2px solid #ffd76a;color:#fff}
+#exitPin{background:#04331a;border:2px solid #2eff8a;color:#d8ffe9}
+.pedal small{display:block;font-size:9px;font-weight:900;letter-spacing:.1em;margin-top:-4px}
 </style>
 </head>
 <body>
@@ -73,13 +89,19 @@ button{pointer-events:auto;font:inherit;cursor:pointer}
   </div>
   <div id="msg"></div><div id="queue"></div><div id="threat"></div><div id="introExit"></div>
   <div class="pill" id="street">Seattle</div>
-  <div id="speedo"><div id="speed">0</div><small>KM/H</small></div>
+  <div id="speedo"><div id="speed">0</div><small>KM/H</small><div id="nitroBar"><i id="nitroFill"></i></div></div>
 </div>
+<div class="steerHint" id="steerL" aria-hidden="true">◀</div>
+<div class="steerHint" id="steerR" aria-hidden="true">▶</div>
+<button class="pedal" id="brakeBtn" aria-label="Hold to brake">⬤<small>BRAKE</small></button>
+<button class="pedal" id="nitroBtn" aria-label="Hold for nitro">🔥<small>NITRO</small></button>
+<div class="holdHalf" id="holdL">HOLD ◀</div><div class="holdHalf" id="holdR">HOLD ▶</div>
+<div class="pinPill" id="youPin">YOU</div><div class="pinPill" id="exitPin">EXIT</div>
 <div id="mirrorFrame" aria-hidden="true"><span id="mirrorTag"></span></div>
 <div id="fps"></div>
 <div class="screen" id="home">
   <h1>SLIPLINE <span>3D</span></h1>
-  <p>Outrun the police. Reach the green exit.</p>
+  <p>Outrun the police. Reach the green exit unseen.</p><p class="controls">◀ hold left &nbsp;·&nbsp; hold right ▶<br>⬤ brake &nbsp;·&nbsp; 🔥 nitro</p>
   <button class="bigbtn" id="startBtn">START</button>
   <div class="row"><button class="ghostbtn" id="autoBtn">AUTO: OFF</button></div>
 </div>
@@ -91,7 +113,7 @@ button{pointer-events:auto;font:inherit;cursor:pointer}
     <div class="row" style="justify-content:center"><button class="ghostbtn" id="retryBtn">RETRY</button></div>
   </div>
 </div>
-<div class="attrib">Map data © OpenStreetMap contributors (ODbL) · d20261231-5</div>
+<div class="attrib">Map data © OpenStreetMap contributors (ODbL) · d20261231-6</div>
 <script type="module" src="./main.ts"></script>
 </body>
 </html>
