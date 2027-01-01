@@ -2019,14 +2019,20 @@ function check(module, name, pass, detail = "") {
     const ready = await widthPage.waitForFunction(
       () => window.__pixiReady && window.__bloom, { timeout: 40000 },
     ).then(() => true).catch(() => false);
-    const layout = await widthPage.evaluate(() => ({
-      overflow: document.documentElement.scrollWidth - innerWidth,
-      bottom: !!document.getElementById("bottom"),
-      hud: !!document.querySelector(".hud"),
-    }));
+    const layout = await widthPage.evaluate(() => {
+      const dock = document.getElementById("bottom").getBoundingClientRect();
+      return {
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        bottom: !!document.getElementById("bottom"),
+        hud: !!document.querySelector(".hud"),
+        signDockGap: Math.round(dock.top - window.__bloom.safeBand().bottom),
+      };
+    });
     check("ui", `width ${width}: loads, no overflow, chrome present`,
       ready && layout.overflow <= 0 && layout.bottom && layout.hud,
       JSON.stringify(layout));
+    check("ui", `width ${width}: signs clamp >=6px above dock`,
+      layout.signDockGap >= 6, JSON.stringify(layout));
     await widthCtx.close();
   }
 
@@ -2067,14 +2073,20 @@ function check(module, name, pass, detail = "") {
     landDock.dockH <= 80 && landDock.btns.length === 4 &&
       landDock.btns.every((b) => b.h >= 44 && b.inView),
     JSON.stringify(landDock));
-  const landZoom = await landPage.evaluate(() => ({
-    z: window.__bloom.homeCam && window.__bloom.homeCam.z,
-    harvestFilter: getComputedStyle(document.querySelector(
-      ".modeBtn[data-mode='harvest'] .modeIcon")).filter,
-  }));
+  const landZoom = await landPage.evaluate(() => {
+    const dock = document.getElementById("bottom").getBoundingClientRect();
+    return {
+      z: window.__bloom.homeCam && window.__bloom.homeCam.z,
+      harvestFilter: getComputedStyle(document.querySelector(
+        ".modeBtn[data-mode='harvest'] .modeIcon")).filter,
+      signDockGap: Math.round(dock.top - window.__bloom.safeBand().bottom),
+    };
+  });
   check("ui", "landscape 844x390: home zoom >=0.68, harvest icon lifted",
     landZoom.z >= 0.68 && landZoom.harvestFilter !== "none",
     JSON.stringify(landZoom));
+  check("ui", "landscape 844x390: signs clamp >=6px above dock",
+    landZoom.signDockGap >= 6, JSON.stringify(landZoom));
   await landCtx.close();
 
   check("pwa", "offline reload playable", offline);
