@@ -31,7 +31,13 @@ ctx.computeDecor = function computeDecor(b){const cx=(b.minX+b.maxX)/2;
   .filter((d): d is NonNullable<typeof d> => d!==null);
  const sakura=sakuraPlacement(b,ctx.S.cells.length);
  return [...dug,['stones',cx+13,b.minY-42,62],['lantern',cx+47,b.minY-68,34],['sakura_tree',sakura.x,sakura.y,sakura.width],['torii',cx,b.minY-70,82],
- ['bamboo',b.maxX-11,b.minY-56,96],['pond',b.maxX+30,b.minY+80,104],['lantern',b.minX-21,b.minY-4,38],
+ ['bamboo',b.maxX-11,b.minY-56,96],
+ // Early hero framing: pond/lantern tuck inward so neither clips
+ // at the higher home zoom (pond right edge = maxX+74 reserve).
+ ['pond',b.maxX+(ctx.S.cells.length<=18?22:30),
+  b.minY+(ctx.S.cells.length<=18?92:80),
+  ctx.S.cells.length<=18?88:104],
+ ['lantern',b.minX-(ctx.S.cells.length<=18?14:21),b.minY-4,38],
  ['bush',b.minX-37,Math.max(566,b.maxY+30),64],['flowers_bush',b.maxX-13,Math.max(700,b.maxY+140),60],
  ['flowers',b.minX-5,592,42],['rocks',cx+87,b.minY-26,46],['stones',b.maxX-39,Math.max(600,b.maxY+60),58],
  ['lantern',b.maxX+7,Math.max(656,b.maxY+110),42],

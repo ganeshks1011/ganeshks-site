@@ -2028,6 +2028,9 @@ function check(module, name, pass, detail = "") {
     const ready = await widthPage.waitForFunction(
       () => window.__pixiReady && window.__bloom, { timeout: 40000 },
     ).then(() => true).catch(() => false);
+    // Let the first frames apply the camera transform so entity
+    // getBounds() reports screen space, not world space.
+    await widthPage.waitForTimeout(900);
     const layout = await widthPage.evaluate(() => {
       const dock = document.getElementById("bottom").getBoundingClientRect();
       const b = window.__bloom, gb = b.gardenBounds();
@@ -2042,6 +2045,12 @@ function check(module, name, pass, detail = "") {
         boyScreenX: b.boy ? Math.round(b.toScreen(b.boy.x, b.boy.y)[0]) : null,
         gardenLeft: Math.round(left), gardenRight: Math.round(right),
         gardenWidthPct: Math.round((right - left) / innerWidth * 100),
+        entities: Object.fromEntries(b.layers.entities.children
+          .filter(c => ["boy", "decor-pond", "postbox", "nameSign"]
+            .includes(c.label))
+          .map(c => { const bb = c.getBounds();
+            return [c.label, { left: Math.round(bb.x),
+              right: Math.round(bb.x + bb.width) }]; })),
       };
     });
     check("ui", `width ${width}: loads, no overflow, chrome present`,
@@ -2049,12 +2058,18 @@ function check(module, name, pass, detail = "") {
       JSON.stringify(layout));
     check("ui", `width ${width}: signs clamp >=6px above dock`,
       layout.signDockGap >= 6, JSON.stringify(layout));
-    // Early portrait home framing: garden fills >=59% of width
-    // (was ~56% at fill 1.08) with plots unclipped on both sides.
-    check("ui", `width ${width}: early garden fills frame, plots unclipped`,
-      layout.homeZ >= width * 0.00205 && layout.gardenWidthPct >= 59 &&
+    // Early portrait hero framing (b18): garden fills >=65% of
+    // width (measured 68.7% at 360/390/430) with plots, boy
+    // (hat included), pond, sign and postbox all on screen and
+    // the sign/postbox row not overlapping.
+    const ent = layout.entities;
+    check("ui", `width ${width}: early garden is hero, nothing clipped`,
+      layout.homeZ >= width * 0.0023 && layout.gardenWidthPct >= 65 &&
         layout.gardenLeft >= 24 && layout.gardenRight <= width - 24 &&
-        layout.boyScreenX >= 22,
+        layout.boyScreenX >= 22 &&
+        ent.boy.left >= 4 && ent["decor-pond"].right <= width - 4 &&
+        ent.postbox.right <= width - 4 &&
+        ent.postbox.left - ent.nameSign.right >= 4,
       JSON.stringify(layout));
     await widthCtx.close();
   }

@@ -63,7 +63,7 @@ ctx.buildEntities = function buildEntities(){
  // packet contents never enter a visit snapshot).
  {const np=ctx.nameSignPos(),b=ctx.gardenBounds();
   const dir=np[0]>=(b.minX+b.maxX)/2?1:-1;
-  const px=np[0]+dir*(ctx.nameSignWidth()/2+62),py=np[1]+28;
+  const px=np[0]+dir*(ctx.nameSignWidth()/2+(ctx.S.cells.length<=18?50:62)),py=np[1]+28;
   postboxView=createPostboxView({x:px,y:py,
    waiting:!ctx.visitMode&&!!ctx.S.mysteryPacket,
    reducedMotion:!!ctx.reduced});
@@ -109,7 +109,10 @@ ctx.pixiTick = function pixiTick(ticker){
  {const band=ctx.safeBand(),z=ctx.S.cam.z;
   const ns=ctx.L.entities.getChildByName&&ctx.L.entities.getChildByName('nameSign');
   if(ns){const bw=ctx.nameSignWidth()||150;
-   const sc=Math.max(84,Math.min(176,bw*z*.92))/(bw*z);ns.scale.set(sc);ctx.nameSignScale=sc;
+   // Early gardens cap the sign narrower so sign+postbox fit in
+   // one row at hero zoom without covering each other.
+   const signCap=ctx.S.cells.length<=18?(ctx.VW<380?112:120):176;
+   const sc=Math.max(84,Math.min(signCap,bw*z*.92))/(bw*z);ns.scale.set(sc);ctx.nameSignScale=sc;
    const home=ctx.nameSignPos();let x=home[0],y=home[1];
    let sp=ctx.toScreen(x,y-46*sc);
    if(sp[1]<band.top)y+=(band.top-sp[1])/z;
@@ -224,11 +227,12 @@ ctx.pixiTick = function pixiTick(ticker){
  if(postboxView&&ctx.nameSignWorld){const ns=ctx.nameSignWorld;
   const sc=ctx.nameSignScale||1,b=ctx.gardenBounds();
   const dir=ns[0]>=(b.minX+b.maxX)/2?1:-1;
-  let px=ns[0]+dir*(ctx.nameSignWidth()*sc/2+62*sc);const py=ns[1]+28*sc;
+  let px=ns[0]+dir*(ctx.nameSignWidth()*sc/2+(ctx.S.cells.length<=18?50:62)*sc);const py=ns[1]+28*sc;
   // Keep the whole postbox (flag included) on screen at any pan.
   const spx=ctx.toScreen(px,py)[0];
-  if(spx>ctx.VW-54)px-=(spx-(ctx.VW-54))/ctx.S.cam.z;
-  if(spx<54)px+=(54-spx)/ctx.S.cam.z;
+  const edgeMargin=ctx.S.cells.length<=18?34:54;
+  if(spx>ctx.VW-edgeMargin)px-=(spx-(ctx.VW-edgeMargin))/ctx.S.cam.z;
+  if(spx<edgeMargin)px+=(edgeMargin-spx)/ctx.S.cam.z;
   postboxView.view.position.set(px,py);postboxView.view.scale.set(sc*.92);
   ctx.postboxWorld={x:px,y:py};postboxView.tick(now)}
  {const reveal=ctx.digSpotState?.().reveal;

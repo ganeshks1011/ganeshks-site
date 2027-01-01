@@ -36,8 +36,12 @@ ctx.layoutCache = function layoutCache(){
  // Front edge on the grass, opposite the BUY sign: never inside the plots,
  // never behind crops. Board top sits below the front plot tips.
  const side=fp[0]<=cx?1:-1;
- const nameSign: Point=[cx+side*Math.max(118,(bounds.maxX-bounds.minX)*.30),
-  bounds.maxY+58];
+ // Early gardens: sign sits closer to centre so the sign+postbox
+ // row still fits beside the BUY sign at the hero home zoom.
+ const earlySignOffset=80;
+ const signOffset=ctx.S.cells.length<=18?earlySignOffset
+  :Math.max(118,(bounds.maxX-bounds.minX)*.30);
+ const nameSign: Point=[cx+side*signOffset,bounds.maxY+58];
  ctx._layoutCache={cells:ctx.S.cells,n:ctx.S.cells.length,gid:ctx.activeGardenId,digN,bounds,
   frontier,frontierPos:fp,nameSign,decor:ctx.computeDecor(bounds)};
  return ctx._layoutCache};
@@ -53,21 +57,37 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  const np=ctx.nameSignPos(),fp=ctx.frontierPos();
  // Postbox sits beside the name sign (PR-183); frame it too.
  const sakura=sakuraPlacement(b,ctx.S.cells.length);
- const contentLeft=Math.min(b.minX-66,np[0]-ctx.nameSignWidth()/2-104,fp[0]-ctx.signWidth()/2-8,sakura.x-sakura.width/2-6);
- const contentRight=Math.max(b.maxX+58,np[0]+ctx.nameSignWidth()/2+104,fp[0]+ctx.signWidth()/2+8);
+ // Early gardens frame on the real decor extents (boy/lantern left,
+ // pond right): signs and postbox clamp into the safe band in
+ // screen space (sceneSync), so reserving phantom room for them
+ // only shrank the garden and pushed it off-centre. Larger gardens
+ // keep the original reserves.
+ const earlyLeftReserve=44,earlyRightReserve=74;
+ const contentLeft=early?Math.min(b.minX-earlyLeftReserve,
+   sakura.x-sakura.width/2-6)
+  :Math.min(b.minX-66,np[0]-ctx.nameSignWidth()/2-104,
+   fp[0]-ctx.signWidth()/2-8,sakura.x-sakura.width/2-6);
+ const contentRight=early?b.maxX+earlyRightReserve
+  :Math.max(b.maxX+58,np[0]+ctx.nameSignWidth()/2+104,
+   fp[0]+ctx.signWidth()/2+8);
  const cx=(contentLeft+contentRight)/2;
  const contentTop=Math.min(b.minY-64,sakura.y-sakura.height-6);
  const contentBottom=Math.max(b.maxY+96,np[1]+34,fp[1]+96);
- const contentCy=(contentTop+contentBottom)/2;
+ // Portrait early gardens shift up a little so foreground decor
+ // clears the dock instead of dead grass pooling below the signs.
+ const earlyPortraitLift=early&&ctx.VH>ctx.VW?18:0;
+ const contentCy=(contentTop+contentBottom)/2+earlyPortraitLift;
  const w=(contentRight-contentLeft)+(early?36:64),h=contentBottom-contentTop;
  const band=ctx.safeBand();
  // Tablet/desktop: fill the width (bed larger, less empty grass).
  const zCap=ctx.VW>=700?1.7:1.28;
- // Early portrait gardens sat small in frame (garden ~56% of width
- // at 390px, reviewer P1): fill 1.08 -> 1.15 lifts home zoom ~6.5%
- // (0.763 -> 0.812 at 390px) while plots, signs and postbox keep
- // >=14px screen margins; short landscape is height-bound, unchanged.
- const fill=ctx.S.cells.length<=18?1.15:1.18;
+ // Early gardens are the hero (reviewer P1): with reserves trimmed
+ // to real decor extents above, fill 1.054 puts the 9-plot garden
+ // at ~69% of portrait width (home zoom 0.812 -> 0.93 at 390px)
+ // with boy, lantern, pond and signs on screen; short landscape
+ // stays height-bound at the same zoom, larger gardens unchanged.
+ const earlyFill=1.054;
+ const fill=early?earlyFill:1.18;
  // Short landscape (844x390): height fit alone shrinks the garden to
  // z~0.57 vs portrait 0.76, leaving empty grass either side. Boost the
  // height fit 1.3x, still capped by the width fit; signs clamp into

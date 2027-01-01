@@ -17,10 +17,11 @@ import type {
 export const BOY_SLEEP_AFTER_MS = 25000;
 
 export function registerBoyController(ctx: BloomContext): void {
-// Home spot just left of the plots: minX-14 (was -34) keeps the
-// whole boy on screen at the early portrait home zoom (b17 fill
-// 1.15 put his centre at x~11px on 390px, hat clipped).
-ctx.boyHome = function boyHome(){const b=ctx.gardenBounds();return{x:b.minX-14,y:b.minY+96}};
+// Home spot just left of the plots. Early gardens tuck him to
+// minX-8 so the whole boy (hat included) stays on screen at the
+// hero home zoom; larger gardens keep minX-14.
+ctx.boyHome = function boyHome(){const b=ctx.gardenBounds();
+ return{x:b.minX-(ctx.S.cells.length<=18?8:14),y:b.minY+96}};
 ctx.ensureBoy = function ensureBoy(){if(!ctx.pixiReady)return;
  if(!ctx.boy){const h=ctx.boyHome();ctx.boy={x:h.x,y:h.y,face:1,dirX:1,dirY:0,direction:'east',queue:[],task:null,path:[],action:0,actionKind:null,actionElapsed:0,timeline:null,phase:0,visited:[],idleMs:0,celebrateMs:-1,pendingCelebrate:false,pose:'idle'}}
  if(!ctx.boyView){ctx.boyView=createBoyView(ctx.spriteMaker);ctx.boyCont=ctx.boyView.view;
@@ -72,7 +73,11 @@ ctx.boyRoute = function boyRoute(from: WorldPoint,to: WorldPoint){const b=ctx.ga
  ctx.decorList().forEach(([name,x,y,w])=>{
   if(['sakura_tree','torii','bamboo','pond','paddy'].includes(name))
    obstacles.push({x,y:y-8,r:Math.max(34,w*.42)})});
- {const np=ctx.nameSignPos();obstacles.push({x:np[0],y:np[1]-10,r:Math.max(54,ctx.nameSignWidth()/2)})}
+ {const np=ctx.nameSignPos();
+  // Early sign sits closer to the bed; a half-width obstacle
+  // circle would swallow front-row stand points and loop the boy.
+  const signR=ctx.S.cells.length<=18?54:Math.max(54,ctx.nameSignWidth()/2);
+  obstacles.push({x:np[0],y:np[1]-10,r:signR})}
  for(let guard=0;guard<4;guard++){let changed=false;const out: WorldPoint[]=[];let prev=from;
   for(const pt of pts){let detour: WorldPoint | null=null;
    for(const o of obstacles){
