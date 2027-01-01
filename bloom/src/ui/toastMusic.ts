@@ -30,6 +30,7 @@ ctx.showToastNow = function showToastNow(t: string,icon?: string | null,aria?: s
   clearTimeout(ctx.toastHideTimer as ReturnType<typeof setTimeout>);ctx.toastHideTimer=setTimeout(ctx.hideToast,holdMs||2200);return}
  const e=(document.getElementById('toast') as HTMLElement);
  updateToast(e,{text:t,icon:icon||ctx.toastIcon(t),ariaLabel:aria||t,shown:true});
+ document.body.classList.add('toast-open'); // hint hides instantly, no ghost
  ctx.toastBusy=true;
  ctx.toastLastText=t;ctx.toastLastAt=Date.now();
  (document.getElementById('hint') as HTMLElement).style.opacity='0';
@@ -37,7 +38,8 @@ ctx.showToastNow = function showToastNow(t: string,icon?: string | null,aria?: s
  ctx.toastHideTimer=setTimeout(ctx.hideToast,holdMs||2200)};
 ctx.hideToast = function hideToast(){
  const e=(document.getElementById('toast') as HTMLElement);
- e.classList.remove('show');ctx.toastBusy=false;ctx.toastAgg=null;ctx.toastLockUntil=0;
+ e.classList.remove('show');document.body.classList.remove('toast-open');
+ ctx.toastBusy=false;ctx.toastAgg=null;ctx.toastLockUntil=0;
  // Sheet feedback is a toast home, not a permanent note: clear
  // the exact text this toast wrote so it cannot leak into the
  // next sheet open. Other writers' notes stay untouched.

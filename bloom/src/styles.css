@@ -80,7 +80,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #picker .seedCard .nm{display:block;max-width:100%;font-size:13px;line-height:1.2}#picker .seedCard small{max-width:100%;display:block;white-space:normal;line-height:1.25}
 #picker .seedCard small{line-height:1.25;color:#7a3a20;font-size:13px;margin-top:1px;font-weight:800}
 #picker .seedCard.poor{opacity:.5}
-body.picker-open #hint,body.picker-open #scaleBar{opacity:0!important;pointer-events:none!important}
+body.picker-open #hint,body.picker-open #scaleBar{opacity:0!important;visibility:hidden;transition:none;pointer-events:none!important}
 #newLand{display:none;position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:10;background:#39251f;color:#f6e5bd;border:2px solid #e9b842;border-radius:999px;padding:8px 18px;font-weight:900;letter-spacing:.08em;pointer-events:none}
 .daily{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
 .daily button{height:64px;border-radius:16px;border:3px solid #405535;background:#8b9bb4;font-size:26px;cursor:pointer;transition:all .25s}
@@ -532,7 +532,9 @@ body.sheet-open #guideSkip,body.picker-open #guideSkip{pointer-events:none}
 #guideSkip[hidden]{display:none}
 /* One cue at a time: the generic hint line and market deal stay
    quiet until the first harvest (PR-077). */
-body.first-hint #hint{opacity:0!important}
+/* visibility+no transition: opacity alone left a fading ghost
+   duplicate ("Tap ripe crop") over the guide/toast cue. */
+body.first-hint #hint,body.toast-open #hint{opacity:0!important;visibility:hidden;transition:none}
 body.first-hint #marketBtn{visibility:hidden}
 body.first-hint #discovery{visibility:hidden!important;opacity:0!important}
 body.sheet-open #firstHint,body.sheet-open #firstRing,
@@ -548,7 +550,7 @@ body.picker-open #firstHint,body.picker-open #firstRing{opacity:0!important}
    own timers keep running, so nothing stale resurfaces after. */
 body.wrong-tap-label #hint,body.wrong-tap-label #toast,
 body.wrong-tap-label #discovery,body.wrong-tap-label #panHint,
-body.wrong-tap-label #firstHint{opacity:0!important}
+body.wrong-tap-label #firstHint{opacity:0!important;visibility:hidden;transition:none}
 body.wrong-tap-label #guideSkip{pointer-events:none}
 #wrongTap::before{content:'';position:absolute;left:50%;top:50%;width:52px;height:52px;border:3px solid #c73e1d;border-radius:12px;transform:translate(-50%,-50%) rotate(45deg) scale(.8);opacity:0}
 #wrongTap.show::before{opacity:1}
@@ -978,7 +980,7 @@ body.sheet-open #toast{top:calc(14px + env(safe-area-inset-top))}
 .detailChips{max-width:100%}
 .detailChip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* Reviewer P0/P1: one feedback home inside open sheet. */
-body.tip-open #hint{opacity:0!important}
+body.tip-open #hint{opacity:0!important;visibility:hidden;transition:none}
 #tipPop .tipSkip{min-width:88px;min-height:48px;border:2px solid #b49b78;background:#fff8e6}
 body.sheet-open .hud{opacity:.35;pointer-events:none!important}
 body.sheet-open #toast{visibility:hidden;opacity:0!important}

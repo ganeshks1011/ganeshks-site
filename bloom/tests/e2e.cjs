@@ -115,6 +115,10 @@ function check(module, name, pass, detail = "") {
       leftInset: text.left - pill.left,
       rightInset: chip ? pill.right - chip.right : -1,
       textChipGap: chip ? chip.left - text.right : -1,
+      hintVisibility: getComputedStyle(document.getElementById("hint"))
+        .visibility,
+      hintOpacity: getComputedStyle(document.getElementById("hint"))
+        .opacity,
     };
   });
   check("ui", "guide skip visible on fresh garden",
@@ -128,6 +132,11 @@ function check(module, name, pass, detail = "") {
     guideUi.leftInset >= 16 && guideUi.leftInset <= 20 &&
     guideUi.rightInset >= 6 && guideUi.rightInset <= 10 &&
     guideUi.textChipGap >= 10 && guideUi.textChipGap <= 14,
+    JSON.stringify(guideUi));
+  // One cue at a time: no fading ghost of the generic hint pill
+  // over the guide card (reviewer P1, b15 shot).
+  check("ui", "generic hint fully hidden while guide up (one cue)",
+    guideUi.hintVisibility === "hidden" && guideUi.hintOpacity === "0",
     JSON.stringify(guideUi));
   check("game", "harmony preview is bonus-only and exact",
     guideUi.harmonyPct > 0 && guideUi.harmonyFactor < 1 &&
