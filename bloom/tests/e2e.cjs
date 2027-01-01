@@ -2081,13 +2081,14 @@ function check(module, name, pass, detail = "") {
       JSON.stringify(layout));
     check("ui", `width ${width}: signs clamp >=6px above dock`,
       layout.signDockGap >= 6, JSON.stringify(layout));
-    // Portrait composition (b20270101-3, top band b20270101-7):
-    // garden fills ~86% of width at 360/430 so boy (hat
-    // included), pond, sakura and postbox keep a >=16px margin
-    // floor; the cluster shifts up 72px at 360 (22px at 430,
-    // decor tops floored at 92px) to close the top dead band,
-    // so the sign row sits 80-160px above the dock and the
-    // sakura top lands 120-175px down instead of ~230px.
+    // Portrait composition (b20270101-3, top band b20270101-7,
+    // bottom rebalance b20270101-8): garden fills ~86% of width
+    // at 360/430 so boy (hat included), pond, sakura and
+    // postbox keep a >=16px margin floor; decor tops anchor
+    // near 92px while the garden + sign row move down toward
+    // the dock, so the sign row sits 72-96px above the dock at
+    // both widths (was 153px at 360, 84px at 430) and the
+    // sakura top lands 120-175px down.
     const ent = layout.entities;
     const signRowBottom = Math.max(ent.nameSign.bottom,
       ent.buySign.bottom, ent.postbox.bottom);
@@ -2099,8 +2100,8 @@ function check(module, name, pass, detail = "") {
         ent.boy.left >= 16 && ent["decor-pond"].right <= width - 16 &&
         ent.sakura.left >= 16 && ent.postbox.right <= width - 16 &&
         ent.postbox.left - ent.nameSign.right >= 2 &&
-        layout.dockTop - signRowBottom >= 80 &&
-        layout.dockTop - signRowBottom <= 160 &&
+        layout.dockTop - signRowBottom >= 72 &&
+        layout.dockTop - signRowBottom <= 96 &&
         ent.sakura.top >= 120 && ent.sakura.top <= 175,
       JSON.stringify(layout));
     await widthCtx.close();

@@ -19,6 +19,10 @@ const SCREEN_GUTTER_PX = 12;
 const HUD_CLEARANCE_PX = 76;
 const DOCK_CLEARANCE_PX = 96;
 const RING_CLEARANCE_PX = 16;
+/** Portrait crops render 1.15x (b20270101-8), so the pill
+ *  needs more clearance or it glues to the crop top
+ *  (reviewer P1: 0-2px read as contact). */
+const PORTRAIT_RING_CLEARANCE_PX = 26;
 const TAIL_MIN_INSET_PX = 24;
 /** Portrait: pill shifts left of the ring so it covers less of
  *  the torii/lantern; the tail still lands on the ring centre. */
@@ -144,8 +148,10 @@ function place(ctx: BloomContext, cell: Cell, step: GuideStep): void {
       sx - hintWidth / 2 -
         (portrait ? PORTRAIT_PILL_SHIFT_PX : 0)));
   hint.style.left = `${left}px`;
+  const ringClearance = portrait
+    ? PORTRAIT_RING_CLEARANCE_PX : RING_CLEARANCE_PX;
   const above = sy - ringSize / 2 - hintSize.height -
-    RING_CLEARANCE_PX;
+    ringClearance;
   // Short landscape (b20270101-2): the hero garden fills the
   // height, so the pill sits in the left flank grass beside
   // the ring instead of covering the plots above/below it.
@@ -157,7 +163,7 @@ function place(ctx: BloomContext, cell: Cell, step: GuideStep): void {
     ? 54
     : above >= HUD_CLEARANCE_PX
       ? above
-      : sy + ringSize / 2 + RING_CLEARANCE_PX;
+      : sy + ringSize / 2 + ringClearance;
   hint.style.top = `${hintTop}px`;
   const tailX = Math.max(TAIL_MIN_INSET_PX,
     Math.min(hintWidth - TAIL_MIN_INSET_PX, sx - left));

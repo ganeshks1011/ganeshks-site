@@ -13,7 +13,7 @@ export interface CropAnimEntry {
   spark: InstanceType<typeof PIXI.Graphics> | null;
   glow: InstanceType<typeof PIXI.Graphics> | null;
 }
-export interface CropSpriteProps { cell: Cell; crop: CropDef; selected: boolean; pendingHarvest?: boolean }
+export interface CropSpriteProps { cell: Cell; crop: CropDef; selected: boolean; pendingHarvest?: boolean; scale?: number }
 export interface CropSpriteDeps {
   makeSprite: SpriteMaker;
   onAnim: (entry: CropAnimEntry) => void;
@@ -35,6 +35,7 @@ function applyCropTint(sprite: InstanceType<typeof PIXI.Sprite>, cell: Cell, cro
 /** Crop view anchored to cellCentre + CROP_BASE_Y at every stage. */
 function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
   const { cell, crop } = props;
+  const scale = props.scale ?? 1;
   const [cx, cy] = cellCentre(cell);
   const view = new PIXI.Container();
   view.label = `crop-${cell.crop}-${cell.stage}`;
@@ -57,13 +58,13 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
     // green-tinted mini hints identity without fruit/flower colour.
     // Mystery sprout (PR-183): fully generic, no identity hint.
     if (cell.watered && reveal !== "hidden") {
-      const mini = makeSprite(crop.sprite, 17 + sd * 5);
+      const mini = makeSprite(crop.sprite, (17 + sd * 5) * scale);
       mini.alpha = .5; mini.tint = 0x9fc47a; mini.x = 0; mini.y = CROP_BASE_Y;
       if (sd > .5) mini.scale.x *= -1;
       view.addChild(mini);
     }
     const sprout = makeSprite("sakura_sprout",
-      reveal === "hidden" ? 33 : 21 + sd * 12);
+      (reveal === "hidden" ? 33 : 21 + sd * 12) * scale);
     sprout.x = 0; sprout.y = CROP_BASE_Y;
     sprout.tint = reveal === "hidden" ? 0xbfe3a0
       : ({ fruit: 0xcde8a8, flower: 0xf6d3e0, veg: 0xa8d47a, herb: 0x8fd8b0,
@@ -95,7 +96,7 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
     }
   } else if (cell.stage === "young") {
     const sd = seeded(cell.col * 13 + cell.row * 29);
-    const sp = makeSprite(crop.sprite, 42 + sd * 11);
+    const sp = makeSprite(crop.sprite, (42 + sd * 11) * scale);
     sp.x = 0; sp.y = CROP_BASE_Y; sp.alpha = .92; sp.tint = 0xdcebc8;
     if (sd > .5) sp.scale.x *= -1;
     applyCropTint(sp, cell, crop);
@@ -103,10 +104,10 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
       // Mystery young (PR-183): generic leaves + closed buds in
       // the crop's colour. No open petals, no ripe silhouette:
       // a hint, never the answer. Name waits in the plant sheet.
-      const leaves = makeSprite("sakura_sprout", 44);
+      const leaves = makeSprite("sakura_sprout", 44 * scale);
       leaves.x = 0; leaves.y = CROP_BASE_Y; leaves.tint = 0x9fc47a;
       view.addChild(leaves);
-      const leafBase = makeSprite("sakura_sprout", 33);
+      const leafBase = makeSprite("sakura_sprout", 33 * scale);
       leafBase.x = -12; leafBase.y = CROP_BASE_Y + 2;
       leafBase.tint = 0x8fbc6a; leafBase.scale.x *= -1;
       view.addChild(leafBase);
@@ -149,7 +150,7 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
     deps.onProgressRing(ring, cell);
     if (reveal !== "hint") deps.onAnim({ sp, baseY: CROP_BASE_Y, phase: cell.col * 1.7 + cell.row, spark: null, glow: null });
   } else if (cell.stage === "resting") {
-    const sp = makeSprite(crop.sprite, 48);
+    const sp = makeSprite(crop.sprite, 48 * scale);
     sp.y = CROP_BASE_Y; sp.alpha = .55; sp.tint = 0xb8c4a8;
     applyCropTint(sp, cell, crop);
     view.addChild(sp);
@@ -167,7 +168,7 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
       halo.circle(0, -28, 30).fill({ color: 0xf4a9c0, alpha: .45 });
       view.addChild(halo);
     }
-    const sp = makeSprite(crop.sprite, 64);
+    const sp = makeSprite(crop.sprite, 64 * scale);
     sp.y = CROP_BASE_Y;
     applyCropTint(sp, cell, crop);
     view.addChild(sp);

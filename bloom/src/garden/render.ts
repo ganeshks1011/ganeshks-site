@@ -7,6 +7,7 @@ import type {
 } from "../app/index";
 import { destroyPixiChildren } from "../core/pixiDestroy";
 import { cellCentre } from "../index";
+import { portraitRebalance } from "../geometry";
 import { PIXI } from "./pixi";
 import { CROPS } from "../plants/index";
 import { seeded } from "../core/format";
@@ -36,8 +37,11 @@ ctx.computeDecor = function computeDecor(b){const cx=(b.minX+b.maxX)/2;
  const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
  const landscapeEarly=ctx.VH<=500&&ctx.VW>ctx.VH
   &&ctx.S.cells.length<=18;
+ const rebalance=portraitRebalance(ctx.VW,ctx.VH,
+  ctx.S.cells.length,b.maxX-b.minX);
  const sakura=sakuraPlacement(b,ctx.S.cells.length,
   portraitEarly?SAKURA_PORTRAIT_EARLY_ANCHOR_DY
+   -rebalance.decorAnchorWorld
    :landscapeEarly?SAKURA_LANDSCAPE_EARLY_ANCHOR_DY:undefined,
   portraitEarly?(ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX
    :SAKURA_PORTRAIT_EARLY_DX)
@@ -46,7 +50,12 @@ ctx.computeDecor = function computeDecor(b){const cx=(b.minX+b.maxX)/2;
  // raise the back-decor cluster 12 world px past b19 (b20 dropped
  // it 32 and left ~130px dead grass under the HUD). Landscape /
  // larger gardens keep b19 positions.
- const backDy=portraitEarly?-12:0;
+ // Bottom rebalance (b20270101-8): back decor anchors in screen
+ // space while the garden moves down toward the dock, and grows
+ // 1.05x; the +6 world px ground drop keeps decor tops anchored
+ // near 92px despite the taller sprites.
+ const backDy=portraitEarly?-12-rebalance.decorAnchorWorld+6:0;
+ const foreDy=portraitEarly?-rebalance.downWorld:0;
  // Landscape hero (b20270101-2): at the 55%-width zoom the back
  // cluster cannot stack above the plots without clipping the
  // top edge, so it flanks the garden in the side grass at
@@ -73,32 +82,43 @@ ctx.computeDecor = function computeDecor(b){const cx=(b.minX+b.maxX)/2;
  // (stones/lantern/torii/bamboo/rocks) shrinks to 89% world
  // width; with the 86% garden cap that is ~15% smaller on
  // screen than b20270101-2, so the top band stops outweighing
- // the garden. Sakura (growth stage sprite), pond and side
- // lantern keep their size; landscape/larger gardens unchanged.
- const topDecorScale=portraitEarly?.89:1;
- return [...dug,['stones',cx+13,b.minY-42+backDy,62*topDecorScale],['lantern',cx+47,b.minY-68+backDy,34*topDecorScale],['sakura_tree',sakura.x,sakura.y,sakura.width],['torii',cx,b.minY-70+backDy,82*topDecorScale],
+ // the garden. Bottom rebalance (b20270101-8) grows decor
+ // 1.05x from there (.89 -> .9345; sakura/pond/side lantern
+ // 1.05x too, sakura nudged right so its canopy keeps the
+ // >=16px margin) to fill the taller decor-to-garden span.
+ // Foreground decor anchors in screen space (foreDy) so the
+ // bottom corners stay put while the garden moves down; the
+ // right flower cluster drops further at <=390 so the right
+ // sign-to-dock quadrant is bridged like the left (reviewer
+ // P1), landing just below the postbox, above the dock.
+ const topDecorScale=portraitEarly?.9345:1;
+ const sideDecorScale=portraitEarly?1.05:1;
+ return [...dug,['stones',cx+13,b.minY-42+backDy,62*topDecorScale],['lantern',cx+47,b.minY-68+backDy,34*topDecorScale],['sakura_tree',sakura.x+(portraitEarly?2:0),sakura.y+(portraitEarly?5:0),sakura.width*sideDecorScale],['torii',cx,b.minY-70+backDy,82*topDecorScale],
  ['bamboo',b.maxX-(portraitEarly?37:11),b.minY-56+backDy,96*topDecorScale],
  // Early hero framing: pond/lantern tuck inward so neither clips
  // at the higher home zoom (pond right edge = maxX+38, inside the
  // maxX+50 portrait reserve; lantern left edge = minX-11).
- ['pond',b.maxX+(portraitEarly?-21:ctx.S.cells.length<=18?4:30),
+ ['pond',b.maxX+(portraitEarly?-23.5:ctx.S.cells.length<=18?4:30),
   b.minY+(ctx.S.cells.length<=18?92:80),
-  ctx.S.cells.length<=18?68:104],
+  (ctx.S.cells.length<=18?68:104)*sideDecorScale],
  ['lantern',b.minX+(portraitEarly?(ctx.VW<=370?13:12):
    ctx.S.cells.length<=18?4:-21),b.minY-4,
-  ctx.S.cells.length<=18?30:38],
- ['bush',b.minX-37,Math.max(566,b.maxY+30),64],['flowers_bush',b.maxX-13,Math.max(700,b.maxY+140),60],
- ['flowers',b.minX-5,592,42],['rocks',cx+87,b.minY-26+backDy,46*topDecorScale],['stones',b.maxX-39,Math.max(600,b.maxY+60),58],
- ['lantern',b.maxX+7,Math.max(656,b.maxY+110),42],
- ['stones',b.minX+3,Math.max(752,b.maxY+170),120],['bush',b.minX+77,Math.max(742,b.maxY+160),84]]};
+  (ctx.S.cells.length<=18?30:38)*sideDecorScale],
+ ['bush',b.minX-37,Math.max(566,b.maxY+30)+foreDy,64],['flowers_bush',b.maxX-13,Math.max(700,b.maxY+140)+foreDy+(portraitEarly?Math.max(0,(430-ctx.VW)*.75)/Math.min(1.36,ctx.VW*.86/Math.max(1,b.maxX-b.minX)):0),60],
+ ['flowers',b.minX-5,592+foreDy,42],['rocks',cx+87,b.minY-26+backDy,46*topDecorScale],['stones',b.maxX-39,Math.max(600,b.maxY+60)+foreDy,58],
+ ['lantern',b.maxX+7,Math.max(656,b.maxY+110)+foreDy,42],
+ ['stones',b.minX+3,Math.max(752,b.maxY+170)+foreDy,120],['bush',b.minX+77,Math.max(742,b.maxY+160)+foreDy,84]]};
 ctx.decorList = function decorList(){return ctx.layoutCache().decor};
 // Giant Sakura (PR-184): stage derived from plot count, no save field.
 ctx.sakuraState = function sakuraState(){
  const portraitEarly=ctx.VH>ctx.VW&&ctx.S.cells.length<=18;
  const landscapeEarly=ctx.VH<=500&&ctx.VW>ctx.VH
   &&ctx.S.cells.length<=18;
- const p=sakuraPlacement(ctx.gardenBounds(),ctx.S.cells.length,
+ const gb=ctx.gardenBounds();
+ const p=sakuraPlacement(gb,ctx.S.cells.length,
   portraitEarly?SAKURA_PORTRAIT_EARLY_ANCHOR_DY
+   -portraitRebalance(ctx.VW,ctx.VH,ctx.S.cells.length,
+     gb.maxX-gb.minX).decorAnchorWorld
    :landscapeEarly?SAKURA_LANDSCAPE_EARLY_ANCHOR_DY:undefined,
   portraitEarly?(ctx.VW<=370?SAKURA_NARROW_PORTRAIT_DX
    :SAKURA_PORTRAIT_EARLY_DX)
@@ -167,6 +187,10 @@ ctx.soilGraphics = function soilGraphics(){
  return cont};
 ctx.cropContainer = function cropContainer(cell){
  return createCropSprite({cell,crop:CROPS[cell.crop as string],
+  // Bottom rebalance (b20270101-8): portrait-early crops 1.15x
+  // so the garden reads as hero in the taller frame; landscape
+  // and larger gardens keep their size.
+  scale:ctx.VH>ctx.VW&&ctx.S.cells.length<=18?1.15:1,
   selected:ctx.S.cells[ctx.selected as number]===cell,
   pendingHarvest:!!ctx.isHarvestPending?.(cell)},{makeSprite:ctx.spriteMaker,
   onAnim:(entry)=>ctx.animCrops.push(entry),

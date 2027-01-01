@@ -3,7 +3,7 @@
 // the shared BloomContext, events flow through ctx functions, destroy()
 // removes listeners registered via ctx.listen. Behaviour preserved.
 import type { BloomContext, BloomModule } from "../app/index";
-import type { Point } from "../geometry";
+import { portraitRebalance, type Point } from "../geometry";
 type GardenBounds = ReturnType<BloomContext["gardenBounds"]>;
 import { cellPoly, cellCentre } from "../index";
 import { EXPANSION } from "../state/land";
@@ -73,6 +73,11 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  const earlyPortrait=early&&ctx.VH>ctx.VW;
  // Postbox sits beside the name sign (PR-183); frame it too.
  const landscapeEarly=early&&ctx.VH<=500&&ctx.VW>ctx.VH;
+ const rebalance=portraitRebalance(ctx.VW,ctx.VH,
+  ctx.S.cells.length,b.maxX-b.minX);
+ // Framing uses the unanchored sakura: the decor anchor in
+ // computeDecor must not feed back into centredCy, or the
+ // garden would move down twice (measured +26px overshoot).
  const sakura=sakuraPlacement(b,ctx.S.cells.length,
   earlyPortrait?SAKURA_PORTRAIT_EARLY_ANCHOR_DY
    :landscapeEarly?SAKURA_LANDSCAPE_EARLY_ANCHOR_DY:undefined,
@@ -192,8 +197,16 @@ ctx.frameMetrics = function frameMetrics(){const b=ctx.gardenBounds();
  // in frameGarden, so offset by that difference.
  const landscapeCy=landscapeEarly
   ?(b.minY+b.maxY)/2+(band.center-((ctx.VH-54)/2+13*z))/z:0;
+ // Bottom rebalance (b20270101-8): garden + diamond + sign row
+ // move down toward the dock (52px at 390, 68px at 360, 0 at
+ // 430 which already sat at an 84px sign-to-dock gap), while
+ // back/foreground decor anchors in screen space in
+ // computeDecor, so decor tops stay ~92px and the top band
+ // stays closed. Crops render 1.15x and decor 1.05x in
+ // portrait early (render/CropSprite) to fill the taller
+ // decor-to-garden span. Landscape/larger gardens untouched.
  const contentCy=landscapeEarly?landscapeCy
-  :centredCy+topCropShiftPx/z;
+  :centredCy+(topCropShiftPx-rebalance.downPx)/z;
  return{cx,contentCy,band,fitZ,z}};
 ctx.minZoom = function minZoom(){return ctx.frameMetrics().fitZ*.55};
 ctx.clampZoom = function clampZoom(z: number){return Math.max(ctx.minZoom(),Math.min(ctx.MAX_ZOOM,z))};
