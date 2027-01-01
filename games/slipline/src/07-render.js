@@ -30,7 +30,7 @@ function buildBuildings(){
    (full by sc 1.17) so the intro sells the tilt arriving; at city
    scale roofs sit on footprints. The road-corridor clip still wins
    over every facade, however tall. */
-var EXTRUDE={leanXR:0.27,levelM:3.05,gameSc:2.813,off:false};
+var EXTRUDE={leanXR:0.42,levelM:3.05,gameSc:2.813,off:false}; /* Ganesh 2027-01-01: 2.5D must be OBVIOUS at gameplay zoom, not a shadow strip */
 function extrudeLeanF(sc){
   if(EXTRUDE.off)return 0;
   /* R4 P1: lean starts only once the detail layers are opaque
@@ -45,7 +45,7 @@ function facadePxForLevels(levels){
      by wall alone: 3lv 16px, 5lv 22px, 8lv 32px, 12lv 48px,
      16lv 60px, 25lv 68px at gameplay scale. */
   var lv=Math.max(1,levels||1);
-  return 7+62/(1+Math.exp(-(lv-9.5)/3.8));
+  return 12+105/(1+Math.exp(-(lv-9.5)/3.8)); /* 3lv 27px, 8lv 54px, 12lv 82px walls */
 }
 function extrudeShiftPx(facadePx,sc){
   /* sub-gameplay scales exaggerate (pow<1): at intro-3s sc 0.86 the
@@ -58,7 +58,7 @@ function extrudeShiftPx(facadePx,sc){
 }
 function extrudeShiftForHeight(heightM,sc){
   return extrudeShiftPx(
-    Math.min(64,facadePxForLevels(heightM/EXTRUDE.levelM)),sc);
+    Math.min(98,facadePxForLevels(heightM/EXTRUDE.levelM)),sc);
 }
 /* FREE-DRIVE FEEL LAYER (render/audio only; graph movement, AI and
    tuning untouched). Visual heading is a spring chasing the true
@@ -2413,14 +2413,14 @@ function buildDetailLayers(){
     var fpFill=fpArea/Math.max(1,bw*bh);
     var flatOnly=fpArea<150||fpWidth<7.5||(fpFill<0.14&&fpArea<1200);
     var facadePx=flatOnly?0:Math.min(facadePxForLevels(levelsEff),
-      Math.max(12,Math.min(bw,bh)*EXTRUDE.gameSc*0.68));
+      Math.max(18,Math.min(bw,bh)*EXTRUDE.gameSc*1.05));
     var hVis=facadePx; /* shadow/exO scaling below reads facade px */
     var tall=Math.min(1,levelsEff/14);
     /* height drop shadow: baked offsets, consistent SE direction,
        offset grows with visual height (no shadowBlur anywhere);
        the buildings layer occludes cone/lamp light, so the shadow
        is cut by the same mass that casts it */
-    var shX=1.5+Math.min(15,hVis*0.22),shY=2+Math.min(19,hVis*0.28);
+    var shX=2+Math.min(26,hVis*0.34),shY=3+Math.min(32,hVis*0.42);
     [[0.34,0.36],[0.67,0.23],[1,0.14]].forEach(function(st){
       basectx.save();basectx.translate(shX*st[0]*k,shY*st[0]*k);
       poly(basectx,flat,"rgba(4,8,16,"+st[1]+")");basectx.restore();
@@ -3296,9 +3296,9 @@ function buildDetailLayers(){
           if(gg<gap)gap=gg;
         });
       }
-      var capFrac=gap<6?0.42:(gap<14?0.5:(gap<26?0.58:0.68));
-      if(en.isFiller)capFrac=Math.min(capFrac,0.5);
-      en.leanMul=gap<6?0.55:(gap<14?0.72:(gap<26?0.86:1));
+      var capFrac=1.25; /* was gap-capped to a stripe downtown: walls must read */
+      if(en.isFiller)capFrac=1.0;
+      en.leanMul=1;
       var minDim=Math.min(en.bx1-en.bx0,en.by1-en.by0);
       if(!en.flatOnly)
         en.facadePx=Math.min(en.facadePx,
@@ -3319,9 +3319,7 @@ function buildDetailLayers(){
             roadCut=true;break;}
         }
       }
-      if(roadCut){en.leanMul*=0.45;
-        if(!en.flatOnly)en.facadePx=Math.min(en.facadePx,
-          Math.max(8,minDim*EXTRUDE.gameSc*0.4));}
+      /* roadCut no longer flattens: kerb clip trims, wall stays */
       en.densityGap=Math.round(gap);
     });
   })();
@@ -3454,7 +3452,7 @@ function facadeColour(en,nx,ny){
   /* R3 P0-2: compressed shade range. Shadow walls lift to a readable
      blue-grey (never a black void), lit walls stop short of cream
      (the checkerboard terrace read). */
-  var shade=(fam==="glass"?0.68+0.34*lit:0.78+0.4*lit)*
+  var shade=(fam==="glass"?0.55+0.62*lit:0.62+0.68*lit)*
     (0.9+((en.hash===undefined?0.5:en.hash))*0.2); /* R6 P2-4: per-building facade tone; R5 shadow lift kept */
   var r=base[0]*shade+lit*lit*34,
       g=base[1]*shade+lit*lit*18,
@@ -3497,7 +3495,7 @@ function makeFillerEntry(x,y,w,h,ang,hash,levels,roofFill,roofDark,roofLite){
     roofDark:tintHex(rgbOf(roofDark),fam),
     roofLite:tintHex(rgbOf(roofLite),fam),
     facadePx:Math.min(facadePxForLevels(levels)*0.82,
-      Math.max(10,Math.min(w,h)*EXTRUDE.gameSc*0.66))};
+      Math.max(16,Math.min(w,h)*EXTRUDE.gameSc*1.0))};
 }
 function polyPath(g,pts,dx,dy){
   g.beginPath();
@@ -4148,14 +4146,14 @@ function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
   if(fadeIn>=1)en.cache.prev=null;
   drawBeacon(en,shift,basePts);
 }
-function buildRoadClipPath(sc,viewR,invert){
+function buildRoadClipPath(sc,viewR,invert,hwMul){
   ctx.beginPath();
   if(invert)ctx.rect(-60,-60,W+120,H+120);
   EDGES.forEach(function(e){
     var a=NODES[e.a],b=NODES[e.b];
     if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>viewR+e.len/2)return;
     var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
-    var hw=(e.roadClass==="major"?17.6:11.2)/2;
+    var hw=(e.roadClass==="major"?17.6:11.2)/2*(hwMul||1);
     var ox=-dy/L*hw,oy=dx/L*hw;
     var p1=toScreen(a.x+ox,a.y+oy),p2=toScreen(b.x+ox,b.y+oy),
         p3=toScreen(b.x-ox,b.y-oy),p4=toScreen(a.x-ox,a.y-oy);
@@ -4287,7 +4285,7 @@ function drawExtrudedBuildings(sc){
   vis.sort(function(u,v){return u.sortY-v.sortY;});
   var cacheable=leanF>0.5; /* R5 P0-1: composites resident from mid-dive (sc~0.82), scale-blitted to landing, no detail pop */
   ctx.save();
-  buildRoadClipPath(sc,viewR,true);
+  buildRoadClipPath(sc,viewR,true,0.42); /* facades to kerb: full-width clip ate the walls */
   ctx.clip("evenodd");
   ctx.globalAlpha=alpha;
   vis.forEach(function(v){
