@@ -273,6 +273,7 @@ function updateFeel(now){
   var p=G.player;
   feelSpring(p,dt,44,9.2); /* lag, swing out, counter-steer settle */
   G.police.forEach(function(pol){feelSpring(pol,dt,86,14);});
+  updateAmbient(dt); /* render-only traffic dressing */
   /* Power-drift arc (Bezier-flavoured, render only): a queued turn
      eases the body up to 2m toward the inside of the corner on
      approach, then the slip spring swings the rear out and settles.
@@ -322,25 +323,41 @@ function updateFeel(now){
   var swing=reduceMotion?0:-p.slip*7;
   camOffX+=((-Math.sin(p.heading)*swing)-camOffX)*Math.min(1,dt*5);
   camOffY+=((Math.cos(p.heading)*swing)-camOffY)*Math.min(1,dt*5);
-  /* tyre smoke + skid marks from the rear axle while drifting */
-  var drifting=Math.abs(p.slip)>0.11&&p.speed>13;
-  if(drifting&&dt>0){
-    var laneVec=laneOffsetVec(p,p.heading);
-    var rx=p.x+laneVec[0]-Math.cos(p.heading)*5.2,
-        ry=p.y+laneVec[1]-Math.sin(p.heading)*5.2;
-    var nx=-Math.sin(p.heading),ny=Math.cos(p.heading);
-    [-2.0,2.0].forEach(function(off){
+  /* Tyre marks from both rear contact patches (registry axle
+     track + tyre width): player drift and hard braking, police
+     drift. Render only; capped and fading. */
+  function layTyreMarks(ent,style,isPolice,alpha,smoke){
+    var m=resolveModel(style,isPolice);
+    var lenM=ROAD_CAR.carLen*m.len,widM=ROAD_CAR.carWid*m.wid;
+    var rear=m.axles[0];
+    var laneVec=laneOffsetVec(ent,ent.heading);
+    var rx=ent.x+laneVec[0]+Math.cos(ent.heading)*rear[0]*lenM,
+        ry=ent.y+laneVec[1]+Math.sin(ent.heading)*rear[0]*lenM;
+    var nx=-Math.sin(ent.heading),ny=Math.cos(ent.heading);
+    var halfTrack=rear[1]*widM,markW=Math.max(0.35,m.wheelT*widM*0.8);
+    [-halfTrack,halfTrack].forEach(function(off){
       feel.skids.push({x1:rx+nx*off,y1:ry+ny*off,
-        x2:rx+nx*off-Math.cos(p.heading)*p.speed*dt*1.4,
-        y2:ry+ny*off-Math.sin(p.heading)*p.speed*dt*1.4,a:0.8});
-      if(!reduceMotion&&feel.smoke.length<150)
+        x2:rx+nx*off-Math.cos(ent.heading)*ent.speed*dt*1.4,
+        y2:ry+ny*off-Math.sin(ent.heading)*ent.speed*dt*1.4,
+        a:alpha,w:markW});
+      if(smoke&&!reduceMotion&&feel.smoke.length<150)
         feel.smoke.push({x:rx+nx*off,y:ry+ny*off,
-          vx:-Math.cos(p.heading)*2.4+(Math.random()-0.5)*2.4,
-          vy:-Math.sin(p.heading)*2.4+(Math.random()-0.5)*2.4,
+          vx:-Math.cos(ent.heading)*2.4+(Math.random()-0.5)*2.4,
+          vy:-Math.sin(ent.heading)*2.4+(Math.random()-0.5)*2.4,
           r:2.6+Math.random()*2.2,a:0.52});
     });
-    if(feel.skids.length>340)feel.skids.splice(0,feel.skids.length-340);
+    if(feel.skids.length>420)feel.skids.splice(0,feel.skids.length-420);
   }
+  var pAccel=dt>0?(p.speed-
+    (p.feelPrevSpeed===undefined?p.speed:p.feelPrevSpeed))/dt:0;
+  if(dt>0&&p.speed>13&&Math.abs(p.slip)>0.11)
+    layTyreMarks(p,currentTheme.player,false,0.8,true);
+  else if(dt>0&&p.speed>16&&pAccel<-20)
+    layTyreMarks(p,currentTheme.player,false,0.55,false);
+  if(dt>0)G.police.forEach(function(pol){
+    if(pol.speed>14&&Math.abs(pol.slip||0)>0.13)
+      layTyreMarks(pol,currentTheme.police,true,0.55,false);
+  });
   feel.skids.forEach(function(k){k.a-=dt*0.045;});
   feel.skids=feel.skids.filter(function(k){return k.a>0.02;});
   feel.smoke.forEach(function(m){
@@ -456,63 +473,248 @@ function roundRectOn(g,x,y,w,h,r){
   g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);
   g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
 }
-function carSilhouetteKind(style,isPolice,isAuto,isSuper){
-  if(isAuto)return "auto";
-  if(isSuper)return "supercar";
-  if(!isPolice&&(style.model==="tokyoTaxi"||style.model==="taxiSuv"))
-    return "boxy";
-  if(!isPolice&&style.model==="blackCab")return "round";
-  return "sedan";
+/* ---- Vehicle MODEL_REGISTRY: original procedural top-view models ----
+   Every car the game (or a preview/contact sheet) draws resolves to
+   one registry entry: parameterised proportions + detail painter,
+   never traced or copied artwork. City taxis/police map onto base
+   types with per-city dimension/detail overrides; extra types
+   (pickup, van, bus, truck, ambulance, fire truck, convertible,
+   limousine, police van) are registry/preview models until traffic
+   uses them. Fractions are of car length L unless noted:
+   len/wid  footprint multipliers on ROAD_CAR (overlap geometry)
+   nose/rear half-width of the front/rear face, fraction of Wd
+     (tapered nose narrower than the cabin: direction reads)
+   taper/rearTaper  x where the flank starts curving to the face
+   cab      [rear x, length, width fraction of Wd] glasshouse;
+     hood = 0.5-(cab[0]+cab[1]), roof = cab[1]-ws-rg (~0.38 sedan)
+   ws/rg    windshield / rear-glass run (raked trapezoid, wider
+     at its base than at the roof edge)
+   axles    [x, half-track fraction of Wd]; wheels tucked at the
+     corners, partially visible, tread + hub hint
+   bodyH/cabH 2.5D extrusion coefficients; shadowH cast length
+   heightM  real height in metres: lean caps and shadow cast scale
+     from it (sedan 1.45, SUV 1.85, bus/fire 3.1 extrude differently)
+   head     wedge | round | bar | single headlight treatment
+   detail   detail painter key in drawCar (livery/sign/bed/box...);
+     every field above is consumed by drawCar, unknown detail is a
+     validation error (validateModelRegistry)
+   palette  preview colours when no city style supplies them */
+var MODEL_REGISTRY={
+ sedan:{len:1,wid:1,nose:.33,rear:.37,taper:.30,rearTaper:-.34,
+  cab:[-.26,.56,.74],ws:.11,rg:.07,axles:[[-.34,.5],[.30,.5]],
+  wheelL:.19,wheelT:.21,bodyH:3.6,cabH:3.0,shadowH:1,heightM:1.45,head:"wedge",
+  shut:true,palette:{body:"#8d99a8",cabin:"#1c2431",roof:"#8d99a8"}},
+ coupe:{base:"sedan",heightM:1.35,nose:.30,taper:.26,cab:[-.22,.48,.70],ws:.13,rg:.10,
+  palette:{body:"#b03a3a",cabin:"#141a24",roof:"#b03a3a"}},
+ convertible:{base:"coupe",detail:"convertible",cabH:2.2,heightM:1.30,
+  palette:{body:"#2e7d6b",cabin:"#20242c",roof:"#20242c"}},
+ hatch:{base:"sedan",heightM:1.50,rear:.42,rearTaper:-.40,cab:[-.38,.68,.78],rg:.09,
+  palette:{body:"#3a6ea5",cabin:"#16202f",roof:"#3a6ea5"}},
+ wagon:{base:"sedan",heightM:1.52,rear:.44,rearTaper:-.42,cab:[-.42,.72,.84],ws:.10,rg:.06,
+  shadowH:1.12,palette:{body:"#5b7a52",cabin:"#16202f",roof:"#5b7a52"}},
+ suv:{base:"sedan",len:1.08,wid:1.14,nose:.38,rear:.44,taper:.34,
+  rearTaper:-.42,cab:[-.41,.72,.86],ws:.11,rg:.07,bodyH:3.8,cabH:3.6,
+  shadowH:1.28,heightM:1.85,palette:{body:"#4a5568",cabin:"#141c28",roof:"#4a5568"}},
+ crossover:{base:"suv",len:1.02,wid:1.08,heightM:1.68,cab:[-.38,.66,.82],
+  palette:{body:"#6b7f6e",cabin:"#16202f",roof:"#6b7f6e"}},
+ pickup:{base:"suv",heightM:1.92,len:1.18,wid:1.08,cab:[-.02,.34,.80],detail:"pickup",
+  palette:{body:"#a85b2a",cabin:"#1c2431",roof:"#a85b2a"}},
+ van:{base:"suv",heightM:2.10,len:1.28,wid:1.10,nose:.40,rear:.46,taper:.38,
+  cab:[-.44,.82,.86],ws:.07,rg:.03,detail:"van",head:"bar",shut:false,
+  palette:{body:"#c8ccd2",cabin:"#1c2431",roof:"#c8ccd2"}},
+ bus:{base:"van",len:1.95,wid:1.18,nose:.42,rear:.47,taper:.42,
+  cab:[-.47,.90,.88],ws:.05,rg:.02,axles:[[-.36,.5],[.36,.5]],
+  detail:"bus",bodyH:4.6,cabH:3.6,shadowH:1.9,heightM:3.10,
+  palette:{body:"#2a7f9e",cabin:"#16202f",roof:"#e8eef2"}},
+ truck:{base:"van",len:1.72,wid:1.14,detail:"truck",bodyH:4.6,cabH:3.6,
+  shadowH:1.85,heightM:3.00,palette:{body:"#d8dde2",cabin:"#1c2431",roof:"#d8dde2"}},
+ ambulance:{base:"van",heightM:2.65,len:1.32,detail:"ambulance",
+  palette:{body:"#f4f6f8",cabin:"#1c2431",roof:"#f4f6f8",
+   stripe:"#dc2626",accentStripe:"#dc2626"}},
+ fireTruck:{base:"truck",heightM:3.10,len:1.80,detail:"fire",
+  palette:{body:"#c1272d",cabin:"#1c2431",roof:"#c1272d",
+   stripe:"#f8fafc",accentStripe:"#f8fafc"}},
+ limousine:{base:"sedan",heightM:1.50,len:1.45,wid:1.02,cab:[-.34,.62,.74],
+  detail:"limo",palette:{body:"#15181e",cabin:"#0d1420",roof:"#15181e"}},
+ taxiSedan:{base:"sedan",detail:"taxiSign",
+  palette:{body:"#f7c948",cabin:"#1c2431",roof:"#f7c948",sign:"#f8fafc"}},
+ taxiSuv:{base:"suv",detail:"taxiSuv",
+  palette:{body:"#f7c948",cabin:"#1c2431",roof:"#f7c948",sign:"#f8fafc"}},
+ taxiVan:{base:"van",detail:"taxiSign",
+  palette:{body:"#f7c948",cabin:"#1c2431",roof:"#f7c948",sign:"#f8fafc"}},
+ taxiWagon:{base:"wagon",detail:"taxiSign",
+  palette:{body:"#f7c948",cabin:"#1c2431",roof:"#f7c948",sign:"#f8fafc"}},
+ blackCab:{base:"sedan",len:.94,wid:1.12,nose:.30,rear:.40,taper:.20,
+  rearTaper:-.30,cab:[-.34,.68,.86],ws:.07,rg:.05,bodyH:3.9,cabH:3.8,
+  shadowH:1.24,heightM:1.82,head:"round",detail:"blackCab",
+  palette:{body:"#111111",cabin:"#263445",roof:"#111111",sign:"#ffb020"}},
+ supercar:{base:"sedan",len:1.16,wid:1.02,nose:.13,rear:.30,taper:.02,
+  rearTaper:-.34,cab:[-.24,.50,.58],ws:.16,rg:.12,
+  axles:[[-.34,.49],[.24,.40]],wheelT:.24,bodyH:2.7,cabH:2.0,
+  shadowH:.62,heightM:1.15,detail:"supercar",shut:false,
+  palette:{body:"#e8b10e",cabin:"#111827",roof:"#e8b10e"}},
+ autoRickshaw:{base:"sedan",len:.86,wid:.90,auto:true,
+  cab:[-.38,.58,.72],axles:[[-.34,.5]],wheelT:.24,bodyH:3.1,cabH:4.6,
+  shadowH:1.2,heightM:1.75,head:"single",detail:"auto",shut:false,
+  palette:{body:"#16a34a",cabin:"#14532d",roof:"#facc15"}},
+ policeSedan:{base:"sedan",len:1.04,wid:1.05,detail:"police",
+  palette:{body:"#f8fafc",cabin:"#16202f",roof:"#f8fafc",
+   stripe:"#1d4ed8",accentStripe:"#dc2626",roofLabel:"POLICE",
+   lightBar:["#dc2626","#2563eb"]}},
+ policeHatch:{base:"hatch",len:1.04,wid:1.05,detail:"police",
+  palette:{body:"#f8fafc",cabin:"#16202f",roof:"#d7e1ee",
+   stripe:"#1d4ed8",accentStripe:"#facc15",pattern:"battenburg",
+   roofLabel:"POLICE",lightBar:["#2563eb","#2563eb"]}},
+ /* Patrol SUV (round-02 P1-1): longer/wider glasshouse than the
+    generic SUV, deeper windshield + stepped rear glass, taller
+    body/cabin extrusion, roof a slate tone under the white body
+    so the glasshouse, not a pale slab, carries the SUV read. */
+ policeSuv:{base:"suv",len:1.12,wid:1.20,heightM:1.92,detail:"police",
+  cab:[-.43,.76,.88],ws:.13,rg:.09,bodyH:4.2,cabH:4.2,shadowH:1.35,
+  palette:{body:"#f8fafc",cabin:"#16202f",roof:"#cbd8ea",
+   stripe:"#1d4ed8",accentStripe:"#dc2626",roofLabel:"POLICE",
+   lightBar:["#dc2626","#2563eb"]}},
+ policeVan:{base:"van",detail:"police",
+  palette:{body:"#f8fafc",cabin:"#16202f",roof:"#d7e1ee",
+   stripe:"#1d4ed8",accentStripe:"#facc15",pattern:"battenburg",
+   roofLabel:"POLICE",lightBar:["#2563eb","#2563eb"]}},
+ policeSupercar:{base:"supercar",detail:"policeSuper",
+  palette:{body:"#f8fafc",cabin:"#111827",roof:"#d7e1ee",
+   stripe:"#047857",accentStripe:"#065f46",roofLabel:"POLICE",
+   lightBar:["#dc2626","#2563eb"]}},
+ /* City variants: same base model, city dims + detail painter. */
+ cabSedan:{base:"taxiSedan",len:1.02,detail:"cabSedan"},
+ torontoCab:{base:"taxiSedan",len:1.02,detail:"torontoCab"},
+ kaaliMumbai:{base:"hatch",len:.92,wid:.96,detail:"kaaliMumbai"},
+ whiteCab:{base:"taxiSedan",detail:"whiteCab"},
+ parisTaxi:{base:"taxiSedan",wid:.98,detail:"parisTaxi"},
+ sydneyTaxi:{base:"taxiSedan",len:1.02,detail:"sydneyTaxi"},
+ vegasCab:{base:"taxiSedan",len:1.06,wid:1.02,detail:"vegasCab"},
+ tokyoTaxi:{base:"taxiWagon",len:.98,wid:1.08,detail:"tokyoTaxi"},
+ autoChennai:{base:"autoRickshaw",detail:"auto"},
+ autoPondicherry:{base:"autoRickshaw",detail:"auto"}
+};
+var MODEL_DETAIL_KEYS=["convertible","pickup","van","bus","truck",
+ "ambulance","fire","limo","taxiSign","taxiSuv","blackCab","supercar",
+ "auto","police","policeSuper","cabSedan","torontoCab","kaaliMumbai",
+ "whiteCab","parisTaxi","sydneyTaxi","vegasCab","tokyoTaxi"];
+function validateModelRegistry(){
+  var errors=[];
+  Object.keys(MODEL_REGISTRY).forEach(function(key){
+    var m=resolveModel({model:key},false);
+    ["len","wid","nose","rear","taper","rearTaper","ws","rg","wheelL",
+     "wheelT","bodyH","cabH","shadowH","heightM"].forEach(function(f){
+      if(!(typeof m[f]==="number"&&isFinite(m[f])&&m[f]>0)&&
+         !(f==="rearTaper"&&m[f]<0))
+        errors.push(key+"."+f+" must be a positive number");});
+    if(!Array.isArray(m.cab)||m.cab.length!==3)
+      errors.push(key+".cab must be [rearX,length,widthFrac]");
+    else if(m.cab[1]-m.ws-m.rg<0.12)
+      errors.push(key+" roof run cab-ws-rg too short");
+    if(!Array.isArray(m.axles)||!m.axles.length)
+      errors.push(key+".axles missing");
+    if(["wedge","round","bar","single"].indexOf(m.head)<0)
+      errors.push(key+".head unknown: "+m.head);
+    if(m.detail&&MODEL_DETAIL_KEYS.indexOf(m.detail)<0)
+      errors.push(key+".detail unknown painter: "+m.detail);
+    if(key.indexOf("police")===0&&
+       !(m.palette&&Array.isArray(m.palette.lightBar)))
+      errors.push(key+" police model needs a light bar palette");
+    if(key.indexOf("police")!==0&&m.palette&&m.palette.roofLabel==="POLICE")
+      errors.push(key+" traffic model must not carry POLICE roof word");
+  });
+  return {ok:errors.length===0,errors:errors,
+    models:Object.keys(MODEL_REGISTRY)};
 }
-/* Body outline only (no wheels), car frame: +x nose, centred. */
-function carBodyPath(g,kind,L,Wd){
+var modelCache={},modelWarned={};
+function resolveModel(style,isPolice){
+  var key;
+  if(style&&style.model&&!MODEL_REGISTRY[style.model]&&
+     !modelWarned[style.model]){
+    modelWarned[style.model]=true;
+    console.error("Unknown vehicle model: "+style.model+
+      " (registry: "+Object.keys(MODEL_REGISTRY).join(", ")+")");
+  }
+  if(style&&style.model&&MODEL_REGISTRY[style.model])key=style.model;
+  else if(isPolice)key={sedan:"policeSedan",hatch:"policeHatch",
+    suv:"policeSuv",cab:"policeSuv",wagon:"policeSuv",
+    supercar:"policeSupercar"}[style&&style.shape]||"policeSedan";
+  else key={sedan:"sedan",hatch:"hatch",suv:"suv",wagon:"wagon",
+    cab:"blackCab",supercar:"supercar",auto:"autoRickshaw"}
+    [style&&style.shape]||"sedan";
+  if(modelCache[key])return modelCache[key];
+  var chain=[],k=key;
+  while(k&&MODEL_REGISTRY[k]){chain.unshift(MODEL_REGISTRY[k]);
+    k=MODEL_REGISTRY[k].base;}
+  var m={key:key};
+  chain.forEach(function(e){for(var f in e)if(f!=="base")m[f]=e[f];});
+  modelCache[key]=m;return m;
+}
+/* Preview style for a registry model (contact sheet / menu):
+   palette colours + model key; city styles override per field. */
+function modelStyle(key){
+  var m=resolveModel({model:key},false),s={model:key};
+  for(var f in (m.palette||{}))s[f]=m.palette[f];
+  return s;
+}
+/* Body outline only (no wheels), car frame: +x nose, centred.
+   Flanks stay full width over the axles, then curve to a narrower
+   front face (nose) and slightly narrower rear face, so the front
+   direction reads from the silhouette alone. */
+function carBodyPath(g,m,L,Wd){
   g.beginPath();
-  if(kind==="auto"){
+  if(m.auto){
     g.moveTo(L/2,0);g.quadraticCurveTo(L*0.28,-Wd*0.34,-L*0.08,-Wd/2);
     g.lineTo(-L/2,-Wd*0.42);g.quadraticCurveTo(-L*0.56,0,-L/2,Wd*0.42);
     g.lineTo(-L*0.08,Wd/2);g.quadraticCurveTo(L*0.28,Wd*0.34,L/2,0);
     g.closePath();return;
   }
-  if(kind==="boxy"){roundRectOn(g,-L/2,-Wd/2,L,Wd,Wd*0.18);return;}
-  if(kind==="round"){roundRectOn(g,-L/2,-Wd/2,L,Wd,Wd*0.34);return;}
-  if(kind==="supercar"){
-    g.moveTo(L/2,0);g.quadraticCurveTo(L*0.32,-Wd*0.34,L*0.05,-Wd*0.42);
-    g.lineTo(-L*0.34,-Wd/2);g.quadraticCurveTo(-L/2,-Wd*0.46,-L/2,-Wd*0.28);
-    g.lineTo(-L/2,Wd*0.28);g.quadraticCurveTo(-L/2,Wd*0.46,-L*0.34,Wd/2);
-    g.lineTo(L*0.05,Wd*0.42);g.quadraticCurveTo(L*0.32,Wd*0.34,L/2,0);
-    g.closePath();return;
-  }
-  g.moveTo(-L/2+Wd*0.3,-Wd/2);
-  g.lineTo(L*0.18,-Wd/2);
-  g.quadraticCurveTo(L/2,-Wd*0.46,L/2,-Wd*0.16);
-  g.lineTo(L/2,Wd*0.16);
-  g.quadraticCurveTo(L/2,Wd*0.46,L*0.18,Wd/2);
-  g.lineTo(-L/2+Wd*0.3,Wd/2);
-  g.quadraticCurveTo(-L/2,Wd/2,-L/2,Wd*0.22);
-  g.lineTo(-L/2,-Wd*0.22);
-  g.quadraticCurveTo(-L/2,-Wd/2,-L/2+Wd*0.3,-Wd/2);
+  var nose=Wd*m.nose,rear=Wd*m.rear;
+  g.moveTo(L/2,-nose);
+  g.quadraticCurveTo(L/2,-Wd/2,L*m.taper,-Wd/2);
+  g.lineTo(L*m.rearTaper,-Wd/2);
+  g.quadraticCurveTo(-L/2,-Wd/2,-L/2,-rear);
+  g.lineTo(-L/2,rear);
+  g.quadraticCurveTo(-L/2,Wd/2,L*m.rearTaper,Wd/2);
+  g.lineTo(L*m.taper,Wd/2);
+  g.quadraticCurveTo(L/2,Wd/2,L/2,nose);
   g.closePath();
+}
+/* Tyre size in one place (round-03 P1-A): every pass (ground,
+   satellite, auto/supercar top, shadow rects) uses these dims so
+   they cannot stack into double tyres. Normal cars keep a proud
+   corner (~3.4px sedan at gameplay sc) and separate from asphalt
+   by sidewall/hub VALUE (drawTyre), not more push. Narrow
+   supercar/auto pull thickness, length and push back toward
+   round-01 proportions: proud ~1.8px, no tractor tread blocks. */
+function tyreDims(m,L,Wd){
+  var narrow=!!m.auto||m.key==="supercar"||m.key==="policeSupercar";
+  var thick=Wd*m.wheelT*(narrow?0.72:1.08);
+  var len=L*m.wheelL*(narrow?0.82:1.04);
+  var out=thick*(narrow?0.02:0.18);
+  /* proud = outer tyre edge past the full-width flank (Wd/2) at
+     the widest axle; gate-asserted at gameplay scale */
+  var widest=Math.max.apply(null,m.axles.map(function(a){return a[1];}));
+  return {thick:thick,len:len,out:out,narrow:narrow,
+    proud:Wd*widest+out+thick/2-Wd/2,
+    frontLen:L*0.16,frontThick:thick*0.92};
 }
 /* Ground-frame wheel rects [cx,cy,len,thick]: the contact patches
    the AO must darken under, matching the drawn axles. */
-function carWheelRects(kind,L,Wd){
-  var narrow=kind==="auto"||kind==="supercar";
-  var t=Wd*(narrow?0.24:0.21),len=L*0.19;
-  var axles=kind==="auto"?[[-0.34,0.5]]:
-    kind==="supercar"?[[-0.34,0.49],[0.24,0.4]]:
-    [[-0.34,0.5],[0.30,0.5]];
-  var out=[];
-  axles.forEach(function(a){
-    out.push([L*a[0],-Wd*a[1],len,t],[L*a[0],Wd*a[1],len,t]);
+function carWheelRects(m,L,Wd){
+  var d=tyreDims(m,L,Wd),out=[];
+  m.axles.forEach(function(a){
+    var cy=Wd*a[1]+d.out;
+    out.push([L*a[0],-cy,d.len,d.thick],[L*a[0],cy,d.len,d.thick]);
   });
-  if(kind==="auto")out.push([L*0.40,0,L*0.18,t*0.9]); /* front wheel */
+  if(m.auto)out.push([L*0.38,0,d.frontLen,d.frontThick]);
   return out;
 }
 var carShadowCache={};
-function carShadowSprite(kind,L,Wd){
+function carShadowSprite(m,L,Wd){
   var Lb=Math.max(28,Math.round(L/10)*10);
   var Wb=Math.max(14,Math.round(Wd/L*Lb));
-  var key=kind+":"+Lb+"x"+Wb;
+  var key=m.key+":"+Lb+"x"+Wb;
   if(carShadowCache[key])return carShadowCache[key];
   if(Object.keys(carShadowCache).length>=28)carShadowCache={};
   var blur=Math.max(4,Math.min(20,Lb*0.17));
@@ -523,8 +725,8 @@ function carShadowSprite(kind,L,Wd){
   g.translate(c.width/2,c.height/2);
   g.lineJoin="round";g.lineCap="round";
   function silhouettePath(){
-    carBodyPath(g,kind,Lb,Wb);
-    carWheelRects(kind,Lb,Wb).forEach(function(w){
+    carBodyPath(g,m,Lb,Wb);
+    carWheelRects(m,Lb,Wb).forEach(function(w){
       var r=w[3]*0.42,x=w[0]-w[2]/2,y=w[1]-w[3]/2;
       g.moveTo(x+r,y);
       g.arcTo(x+w[2],y,x+w[2],y+w[3],r);
@@ -539,7 +741,7 @@ function carShadowSprite(kind,L,Wd){
      footprint and falls to zero one blur width outside it. */
   var steps=10;
   for(var i=steps;i>=1;i--){
-    var a=0.34*Math.pow(1-i/(steps+1),1.7);
+    var a=0.24*Math.pow(1-i/(steps+1),1.7);
     g.strokeStyle="rgba(5,8,14,"+a.toFixed(4)+")";
     g.lineWidth=blur*2*i/steps;
     silhouettePath();g.stroke();
@@ -550,28 +752,26 @@ function carShadowSprite(kind,L,Wd){
   carShadowCache[key]=sprite;
   return sprite;
 }
-/* Cast length scales with silhouette height: tall auto/SUV throw
-   further, low supercar hugs the ground. */
-function carShadowHeightF(kind,style){
-  if(kind==="auto")return 1.2;
-  if(kind==="supercar")return 0.62;
-  if(style.shape==="suv"||style.shape==="cab"||
-     style.shape==="wagon")return 1.12;
-  return 1;
-}
-/* Body extrusion height in screen px (capped; narrow bodies
+/* Body extrusion height in screen px (capped; narrow/low bodies
    thinner). Shared by the shadow contact offset and drawCar's
    side face so the two can never drift apart. */
-function carBodyHeightPx(isAuto,isSuper,sc){
+function carBodyHeightPx(m,sc){
   var leanF=Math.max(0.35,extrudeLeanF(sc));
-  return Math.min(isAuto?6:isSuper?5.5:10.5,
-    (isAuto?3.1:isSuper?2.7:3.6)*sc*leanF);
+  /* Round-02 P1-1/P1-4: height must READ (sedan ~10px, patrol SUV
+     ~13px at gameplay sc) but tall lean is capped at 12.5px so
+     bus/truck/van side bands cannot become a second hull. The
+     heightM factor does the ordering; bodyH keeps supercar low
+     and box bodies tall within the cap. */
+  var hScale=Math.pow((m.heightM||1.45)/1.45,0.85);
+  var cap=Math.max(5.5,Math.min(12.5,(m.heightM||1.45)*7.2));
+  if(m.auto)cap=Math.min(cap,7);
+  return Math.min(cap,m.bodyH*sc*leanF*hScale);
 }
-function drawCarShadow(px,py,heading,kind,L,Wd,heightF,leanPx){
-  var sprite=carShadowSprite(kind,L,Wd);
+function drawCarShadow(px,py,heading,m,L,Wd,leanPx){
+  var sprite=carShadowSprite(m,L,Wd);
   var dir=worldDirToScreenPx(0.78,-0.62,1);
   var dirLen=Math.hypot(dir[0],dir[1])||1;
-  var maxOff=Math.min(12,Wd*0.12*heightF);
+  var maxOff=Math.min(10,Wd*0.075*m.shadowH*((m.heightM||1.45)/1.45));
   /* [cast fraction, alpha, scale, lean fraction]: one soft
      cast (offset ~12% of car width, alpha .26, scaled 1.08 so
      the penumbra spreads and the far edge dissolves), then
@@ -582,7 +782,7 @@ function drawCarShadow(px,py,heading,kind,L,Wd,heightF,leanPx){
      puts a dark fringe under every wheel while the cast and
      side band cover the south-east. Overlap is darkest at
      contact, fading south-east. */
-  var layers=[[1,0.26,1.08,0],[0,0.42,1.015,0.7]];
+  var layers=[[1,0.11,1.05,0],[0,0.22,1.015,0.7]]; /* round-02 P1-4: soft fringe, not a slab */
   var cw=sprite.canvas.width,ch=sprite.canvas.height;
   layers.forEach(function(layer){
     ctx.save();
@@ -594,6 +794,81 @@ function drawCarShadow(px,py,heading,kind,L,Wd,heightF,leanPx){
     ctx.drawImage(sprite.canvas,-cw/2,-ch/2);
     ctx.restore();
   });
+}
+/* One tyre in car frame: dark carcass, transverse tread grooves with
+   a slight chevron, sidewall line and a hub hint on the outer half.
+   side = -1/+1 (which flank), steer = front-axle visual angle.
+   This was called with no definition in the stopped registry lane. */
+function drawTyre(x,y,w,h,side,steer){
+  ctx.save();
+  ctx.translate(x+w/2,y+h/2);
+  if(steer)ctx.rotate(steer);
+  var r=Math.min(h*0.42,w*0.30);
+  /* Round-03 P1-A: value, not push. Carcass lifted off near-black
+     and the sidewall ring / hub / outer edge lightened so the
+     four corners separate from dark asphalt on the cab and the
+     patrol SUV at 390px; tread grooves stay finer than the
+     sidewall so a small tyre never reads as a tractor block. */
+  ctx.fillStyle="#20262f";
+  roundRect(-w/2,-h/2,w,h,r);ctx.fill();
+  ctx.strokeStyle="rgba(232,242,255,.84)";
+  ctx.lineWidth=Math.max(1,h*0.17); /* pale sidewall ring */
+  roundRect(-w/2+0.55,-h/2+0.55,w-1.1,h-1.1,Math.max(0.5,r-0.55));
+  ctx.stroke();
+  if(w>=7.5){ /* tread grooves, clipped to the carcass */
+    ctx.save();roundRect(-w/2,-h/2,w,h,r);ctx.clip();
+    ctx.strokeStyle="rgba(190,208,230,.42)";
+    ctx.lineWidth=Math.max(0.7,h*0.07);
+    var grooves=Math.max(3,Math.round(w/4.4));
+    ctx.beginPath();
+    for(var gi=1;gi<grooves;gi++){
+      var gx=-w/2+w*gi/grooves;
+      ctx.moveTo(gx,-h/2);
+      ctx.lineTo(gx+(side<0?1:-1)*h*0.10,0);
+      ctx.lineTo(gx,h/2);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  /* hub on the outer half so the wheel reads attached, not a pill */
+  ctx.fillStyle="rgba(230,239,250,.97)";
+  var hubW=w*0.42,hubH=h*0.46;
+  roundRect(-hubW/2,(side<0?-h/2+h*0.08:h/2-h*0.08-hubH),
+    hubW,hubH,hubH*0.4);ctx.fill();
+  ctx.fillStyle="rgba(20,28,40,.88)";
+  ctx.beginPath();
+  ctx.arc(0,side<0?-h/2+h*0.08+hubH/2:h/2-h*0.08-hubH/2,
+    Math.max(0.7,hubH*0.22),0,7);ctx.fill();
+  /* bright outer edge: the corner line against the road */
+  ctx.strokeStyle="rgba(242,249,255,.92)";
+  ctx.lineWidth=Math.max(1,h*0.18);ctx.lineCap="round";
+  ctx.beginPath();
+  ctx.moveTo(-w/2+r*0.7,(side<0?-1:1)*(h/2-0.55));
+  ctx.lineTo(w/2-r*0.7,(side<0?-1:1)*(h/2-0.55));
+  ctx.stroke();
+  ctx.restore();
+}
+/* Headlight beam strength by darkness (round-02 P1-6): the city is
+   dusk-dark even at night=0, so the base beam must read on asphalt;
+   dusk/night levels (cfg.night>0 from L11) throw it harder. Pure
+   function of night so gates can assert dusk > day. */
+function beamAlpha(night,ambient,isPolice){
+  var base=ambient?0.15:isPolice?0.25:0.30;
+  return Math.min(0.52,base*(1+Math.max(0,night||0)*1.9));
+}
+/* Roof plaque sizing (round-02 P1-2/P1-3): the word runs ALONG the
+   roof length like a real roof marking, capped to 86% of the roof
+   panel width across and to the roof run along, so no plaque can
+   overhang the roof or clip at the body edge (policeSupercar read
+   "OLIC"). Supercar roof run is too short for six letters, so its
+   plaque extends over the rear deck, still inside the body width.
+   Pure dims so gates can assert the caps for every model. */
+function roofPlaqueDims(model,L,Wd,cabW,roofL){
+  var roofPanelW=cabW*((model.heightM||1.45)>=1.8?0.54:0.64);
+  var wid=Math.min(roofPanelW*0.86,Wd*0.44);
+  var len=(model.key==="policeSupercar"||model.key==="supercar")?
+    L*0.46:Math.min(roofL*0.94,L*0.60);
+  return {len:len,wid:wid,roofPanelW:roofPanelW};
 }
 function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* R3 P1: a teleported/spawned unit can carry NaN visHeading until
@@ -627,15 +902,11 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     var swing=Math.max(-1.1*sc,Math.min(1.1*sc,-slip*4.4*sc));
     px+=-Math.sin(rr)*swing;py+=Math.cos(rr)*swing;
   }
-  var modelDims={autoRickshaw:[0.86,0.9],autoChennai:[0.86,0.9],
-    torontoCab:[1.02,1],blackCab:[0.94,1.12],taxiSuv:[1.08,1.14],
-    vegasCab:[1.06,1.02],sydneyTaxi:[1.02,1],kaaliMumbai:[0.92,0.96],
-    tokyoTaxi:[0.98,1.08],parisTaxi:[1,0.98],whiteCab:[1,1],
-    cabSedan:[1.02,1],supercar:[1.16,1.02],policeSupercar:[1.16,1.02]}[style.model]||[1,1];
-  var isAuto=!isPolice&&(style.model==="autoRickshaw"||style.model==="autoChennai");
-  var isSuper=style.model==="supercar"||style.model==="policeSupercar";
-  var L=ROAD_CAR.carLen*sc*((isPolice&&!isSuper)?ROAD_CAR.policeLenMul:modelDims[0]),
-      Wd=ROAD_CAR.carWid*sc*((isPolice&&!isSuper)?ROAD_CAR.policeWidMul:modelDims[1]);
+  var model=resolveModel(style,isPolice);
+  var ambient=!!(opts&&opts.ambient); /* traffic dressing: no halo/glow identity */
+  var isAuto=!!model.auto;
+  var isSuper=model.key==="supercar"||model.key==="policeSupercar";
+  var L=ROAD_CAR.carLen*sc*model.len,Wd=ROAD_CAR.carWid*sc*model.wid;
   if(mode!=="body"&&sc>0.55&&!(introZoom&&sc<1.6)){ /* R6 perf: no glow gradients in the dive. LIGHT PASS only: under buildings,
      shadow-cut. Skipped at satellite scale (glow blobs, not cars).
      The body pass (after buildings) must never redraw glow over roofs. */
@@ -652,23 +923,43 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   }
   /* headlight pool on the asphalt ahead of the car */
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
+  var nightF=(G&&G.cfg&&G.cfg.night)||0;
   var pool=ctx.createRadialGradient(L*0.95,0,2,L*0.95,0,L*1.05);
-  pool.addColorStop(0,isPolice?"rgba(215,232,255,.16)":"rgba(255,232,170,.19)");
+  pool.addColorStop(0,isPolice?"rgba(215,232,255,"+(0.20+nightF*0.35)+")":
+    "rgba(255,232,170,"+(0.24+nightF*0.35)+")");
   pool.addColorStop(1,"rgba(255,232,170,0)");
   ctx.fillStyle=pool;
   ctx.save();ctx.scale(1,0.52);
   ctx.beginPath();ctx.arc(L*0.95,0,L*1.05,0,7);ctx.fill();ctx.restore();
   ctx.restore();
-  /* headlight beam */
+  /* headlight beam: one shadow-cut trapezoid plus a bright core
+     from each lamp, so the pair reads at gameplay size. Tall/long
+     models throw a longer beam; ambient traffic is dimmer. */
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
-  var beam=ctx.createLinearGradient(L/2,0,L/2+42*sc*0.62,0);
-  beam.addColorStop(0,isPolice?"rgba(220,235,255,.17)":"rgba(255,238,180,.21)");
+  var beamLen=(42+Math.max(0,(model.heightM||1.45)-1.45)*10)*sc*0.74;
+  var beamA=beamAlpha(nightF,ambient,isPolice);
+  var beam=ctx.createLinearGradient(L/2,0,L/2+beamLen,0);
+  beam.addColorStop(0,isPolice?"rgba(220,235,255,"+beamA+")":
+    "rgba(255,238,180,"+beamA+")");
   beam.addColorStop(1,"rgba(255,240,190,0)");
   ctx.fillStyle=beam;
   ctx.beginPath();
-  ctx.moveTo(L/2,-Wd*0.34);ctx.lineTo(L/2+42*sc*0.62,-Wd*1.0);
-  ctx.lineTo(L/2+42*sc*0.62,Wd*1.0);ctx.lineTo(L/2,Wd*0.34);
+  ctx.moveTo(L/2,-Wd*0.34);ctx.lineTo(L/2+beamLen,-Wd*1.08);
+  ctx.lineTo(L/2+beamLen,Wd*1.08);ctx.lineTo(L/2,Wd*0.34);
   ctx.closePath();ctx.fill();
+  var lampYs=model.head==="single"?[0]:[-Wd*0.30,Wd*0.30];
+  lampYs.forEach(function(ly){
+    var core=ctx.createLinearGradient(L/2,ly,L/2+beamLen*0.72,ly*1.7);
+    core.addColorStop(0,"rgba(255,246,205,"+(beamA*0.95)+")");
+    core.addColorStop(1,"rgba(255,246,205,0)");
+    ctx.fillStyle=core;
+    ctx.beginPath();
+    ctx.moveTo(L/2,ly-Wd*0.07);
+    ctx.lineTo(L/2+beamLen*0.72,ly*1.7-Wd*0.20);
+    ctx.lineTo(L/2+beamLen*0.72,ly*1.7+Wd*0.20);
+    ctx.lineTo(L/2,ly+Wd*0.07);
+    ctx.closePath();ctx.fill();
+  });
   ctx.restore();
   /* taillight glow */
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
@@ -677,6 +968,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.fillStyle=tail;
   ctx.beginPath();ctx.arc(-L/2,0,11*sc*0.62,0,7);ctx.fill();
   ctx.restore();
+  if(!ambient){ /* ambient traffic gets no identity underglow */
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
   /* underglow: gold for you, red/blue wash for police — reads at a glance */
   var ug=ctx.createRadialGradient(0,0,2,0,0,L*0.78);
@@ -691,16 +983,14 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.save();ctx.scale(1,0.62);
   ctx.beginPath();ctx.arc(0,0,L*0.78,0,7);ctx.fill();ctx.restore();
   ctx.restore();
+  }
   ctx.restore(); /* shadow clip */
   }
   if(mode==="lights")return;
   /* Silhouette shadow (see carShadowSprite): contact AO under
      the footprint/wheels + world-SE cast, same rule every car. */
-  var shadowKind=carSilhouetteKind(style,isPolice,isAuto,isSuper);
-  drawCarShadow(px,py,heading,shadowKind,L,Wd,
-    carShadowHeightF(shadowKind,style),
-    worldDirToScreenPx(EXTRUDE.leanXR,1,
-      carBodyHeightPx(isAuto,isSuper,sc)));
+  drawCarShadow(px,py,heading,model,L,Wd,
+    worldDirToScreenPx(EXTRUDE.leanXR,1,carBodyHeightPx(model,sc)));
   /* Player identity ring (round 2): a steady gold ellipse at the
      footprint, no pulse and no fill, so it reads as "you" and not
      as a threat meter. With the player drawn last it keeps the
@@ -709,7 +999,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     /* centre on the leaned body top, not the footprint, or the
        ring hangs off the rear-left of the drawn body */
     var ringLean=worldDirToScreenPx(EXTRUDE.leanXR,1,
-      carBodyHeightPx(isAuto,isSuper,sc));
+      carBodyHeightPx(model,sc));
     ctx.save();ctx.translate(px+ringLean[0],py+ringLean[1]);
     ctx.rotate(camPhi-heading);
     ctx.beginPath();ctx.ellipse(0,0,L*0.56,Wd*0.74,0,0,7);
@@ -727,7 +1017,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   var accent=(interceptor&&style.interceptor&&style.interceptor.accentStripe)||
     style.accentStripe||stripe;
   /* body: tapered nose so direction reads instantly, glossy top light */
-  function bodyPath(){carBodyPath(ctx,shadowKind,L,Wd);}
+  function bodyPath(){carBodyPath(ctx,model,L,Wd);}
   /* 2.5D car (Ganesh steer): body + cabin extruded along the SAME
      world-locked lean as buildings, so car and city rotate rigidly
      together through turns (no swimming). Ground wheels + dark
@@ -745,9 +1035,12 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* Round-03 P0: narrow bodies (auto/supercar) get a thinner
      side band: at the sedan cap the band was nearly as wide as
      the body and read as a second hull (Chennai/Dubai). */
-  var bodyH=carBodyHeightPx(isAuto,isSuper,sc);
-  var cabH=Math.min(isAuto?4.5:6.5,(isAuto?4.6:isSuper?2.0:
-    (style.shape==="suv"||style.shape==="cab"||style.shape==="wagon")?3.6:3.0)*sc*leanF2);
+  var bodyH=carBodyHeightPx(model,sc);
+  /* Cabin lean cap scales with heightM (round-02 P1-1): sedan
+     ~7px, patrol SUV ~8.2px, so the taller glasshouse extrudes
+     visibly higher instead of every cabin capping at 6.5px. */
+  var cabH=Math.min(isAuto?4.5:Math.min(8.6,3.2+(model.heightM||1.45)*2.6),
+    model.cabH*sc*leanF2);
   function leanLocal(h){
     var sh=worldDirToScreenPx(EXTRUDE.leanXR,1,h);
     var a=heading-camPhi,ca=Math.cos(a),sa=Math.sin(a);
@@ -772,61 +1065,79 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
        the body's side, not a dark-olive hull beside it. */
     var sideShade=ctx.createLinearGradient(0,0,
       -carLean[0]*1.6,-carLean[1]*1.6);
+    /* Round-02 P1-4: side face stays a shaded body colour (mid
+       value), clearly lighter than the soft cast shadow beyond
+       it; the footprint edge stroke separates the two so the
+       band reads as the car's side, never a trailer/slab. */
     if(isAuto||isSuper){
-      sideShade.addColorStop(0,"rgba(4,8,15,.42)");
-      sideShade.addColorStop(1,"rgba(4,8,15,.66)");
+      sideShade.addColorStop(0,"rgba(4,8,15,.14)");
+      sideShade.addColorStop(1,"rgba(4,8,15,.30)");
     }else{
-      sideShade.addColorStop(0,"rgba(4,8,15,.60)");
-      sideShade.addColorStop(1,"rgba(4,8,15,.86)");
+      sideShade.addColorStop(0,"rgba(4,8,15,.18)");
+      sideShade.addColorStop(1,"rgba(4,8,15,.38)");
     }
     ctx.fillStyle=sideShade;bodyPath();ctx.fill();
+    ctx.strokeStyle="rgba(8,13,22,.38)";ctx.lineWidth=1;
+    bodyPath();ctx.stroke();
+    if(!isAuto&&!isSuper){
+      /* Side-face detail (round-02 P1-4): window band + pillars +
+         sill on both footprint flanks; the body top covers the
+         inner part, leaving the exposed flank reading as the
+         car's side (glass over paint), not a flat slab/trailer. */
+      ctx.save();bodyPath();ctx.clip();
+      [-1,1].forEach(function(sd){
+        var bandH=Wd*0.17;
+        var bandY=sd<0?-Wd/2+1.2:Wd/2-1.2-bandH;
+        ctx.fillStyle="rgba(12,20,32,.88)";
+        ctx.fillRect(-L*0.36,bandY,L*0.68,bandH);
+        ctx.fillStyle=body;
+        [-0.14,0.06,0.24].forEach(function(f){
+          ctx.fillRect(L*f,bandY,Math.max(1.4,L*0.022),bandH);});
+        ctx.fillStyle="rgba(255,255,255,.16)";
+        ctx.fillRect(-L*0.36,bandY+(sd<0?0:bandH-1.4),L*0.68,1.4);
+        ctx.fillStyle="rgba(6,10,16,.42)";
+        ctx.fillRect(-L*0.44,sd<0?-Wd/2+0.6:Wd/2-2.0,L*0.88,1.4);
+      });
+      ctx.restore();
+    }
     /* Wheels overlap the body-top edge with no gap: centred on
        the top edge (carLean frame), half tucked under the body
        top drawn next, half protruding. Ground-frame wheels were
        detached pills once the body leaned away from them. */
-    var wheelT=Wd*((isAuto||isSuper)?0.24:0.21),wheelL=L*0.19;
-    /* offset follows the body taper at that axle: a supercar
-       front wheel centred on Wd/2 floats off the narrowed nose.
-       Round-03: centres sit ON the tapered edge (inner half over
-       the body, outer half proud) so no white gap can open. */
-    (isAuto?
-      [[-L*0.34,-1,0.5],[-L*0.34,1,0.5]]:
-     isSuper?
-      [[-L*0.34,-1,0.49],[L*0.24,-1,0.4],
-       [-L*0.34,1,0.49],[L*0.24,1,0.4]]:
-      [[-L*0.34,-1,0.5],[L*0.30,-1,0.5],
-       [-L*0.34,1,0.5],[L*0.30,1,0.5]])
-      .forEach(function(w){
-      var wx=carLean[0]+w[0]-wheelL/2,
-          wy=carLean[1]+w[1]*Wd*w[2]-wheelT/2;
-      ctx.fillStyle="rgba(3,5,9,.98)";
-      roundRect(wx,wy,wheelL,wheelT,wheelT*0.42);ctx.fill();
-      ctx.fillStyle="rgba(225,238,252,.8)"; /* hub on the exposed half */
-      ctx.fillRect(wx+wheelL*0.34,
-        wy+(w[1]<0?wheelT*0.1:wheelT*0.62),wheelL*0.32,wheelT*0.28);
+    /* Round-03 P1-A: ONE tyre pass per model. Normal cars draw
+       here (inner half tucked under the body top, outer corner
+       proud, no gap); auto/supercar skip this pass and draw only
+       the thinner top pass below — drawing both stacked two
+       offset pills per corner and read as tractor wheels. */
+    var td=tyreDims(model,L,Wd);
+    var steerAng=Math.max(-0.34,Math.min(0.34,
+      (opts&&typeof opts.steer==="number")?opts.steer:slip*0.55));
+    if(!td.narrow)model.axles.forEach(function(a){
+      [-1,1].forEach(function(side){
+        drawTyre(carLean[0]+L*a[0]-td.len/2,
+          carLean[1]+side*(Wd*a[1]+td.out)-td.thick/2,td.len,td.thick,
+          side,a[0]>0?steerAng:0);
+      });
     });
-    if(isAuto){ /* single front wheel tucked under the nose tip */
-      ctx.fillStyle="rgba(3,5,9,.98)";
-      roundRect(carLean[0]+L*0.31,carLean[1]-wheelT*0.45,
-        L*0.18,wheelT*0.9,wheelT*0.42);ctx.fill();
-    }
     ctx.translate(carLean[0],carLean[1]);
   }
+  /* centre highlight down hood/roof line, lit edge, shaded flank */
   var bodyGrad=ctx.createLinearGradient(0,-Wd/2,0,Wd/2);
-  bodyGrad.addColorStop(0,"rgba(255,255,255,.34)");
-  bodyGrad.addColorStop(0.32,"rgba(255,255,255,.05)");
-  bodyGrad.addColorStop(0.72,"rgba(0,0,0,.08)");
+  bodyGrad.addColorStop(0,"rgba(255,255,255,.30)");
+  bodyGrad.addColorStop(0.30,"rgba(255,255,255,.02)");
+  bodyGrad.addColorStop(0.5,"rgba(255,255,255,.16)");
+  bodyGrad.addColorStop(0.72,"rgba(0,0,0,.04)");
   bodyGrad.addColorStop(1,"rgba(0,0,0,.34)");
   ctx.fillStyle=body;bodyPath();ctx.fill();
   ctx.fillStyle=bodyGrad;bodyPath();ctx.fill();
   /* Player outline is the strongest on the street: with the player
      drawn last, the body stays identifiable even in contact. */
-  if(!isPolice){ /* pale halo outside the dark outline: contact ID */
+  if(!isPolice&&!ambient){ /* pale halo: player contact ID only */
     ctx.strokeStyle="rgba(255,224,140,.95)";ctx.lineWidth=4.2;
     bodyPath();ctx.stroke();
   }
-  ctx.strokeStyle=isPolice?"rgba(8,13,22,.9)":"rgba(46,28,0,.92)";
-  ctx.lineWidth=isPolice?2:2.4;bodyPath();ctx.stroke();
+  ctx.strokeStyle=isPolice||ambient?"rgba(8,13,22,.9)":"rgba(46,28,0,.92)";
+  ctx.lineWidth=ambient?1.6:isPolice?2:2.4;bodyPath();ctx.stroke();
   if(!isPolice&&["blackCab","parisTaxi","tokyoTaxi"].indexOf(style.model)>=0){
     ctx.strokeStyle="rgba(220,232,248,.75)";ctx.lineWidth=1.6;
     bodyPath();ctx.stroke();
@@ -870,10 +1181,37 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     }
   }
   ctx.restore();
-  /* cabin by shape: sedan / hatch / suv (same footprint) */
-  var cab={sedan:[-0.20,0.44,0.74],hatch:[-0.34,0.52,0.78],suv:[-0.38,0.62,0.84],auto:[-0.38,0.58,0.72],wagon:[-0.40,0.66,0.86],cab:[-0.36,0.62,0.88],supercar:[-0.22,0.42,0.58]}[style.shape]||
-    [-0.20,0.44,0.74];
+  /* door/hood/trunk shutlines + handles (registry shut flag):
+     panel gaps read as a real car, not a painted slab. Clipped to
+     the body, under the glasshouse. */
+  if(model.shut&&L>26){
+    ctx.save();bodyPath();ctx.clip();
+    ctx.strokeStyle="rgba(8,12,20,.34)";
+    ctx.lineWidth=Math.max(0.8,Wd*0.022);
+    var shutXs=[L*0.30,L*0.02,-L*0.26];
+    ctx.beginPath();
+    shutXs.forEach(function(sx){
+      ctx.moveTo(sx,-Wd/2+1.5);ctx.lineTo(sx,Wd/2-1.5);});
+    ctx.stroke();
+    ctx.fillStyle="rgba(8,12,20,.45)";
+    [L*0.06,-L*0.22].forEach(function(hx){
+      ctx.fillRect(hx,-Wd/2+Wd*0.10,L*0.055,Math.max(1.2,Wd*0.035));
+      ctx.fillRect(hx,Wd/2-Wd*0.10-Math.max(1.2,Wd*0.035),
+        L*0.055,Math.max(1.2,Wd*0.035));
+    });
+    ctx.restore();
+  }
+  /* Glasshouse from the registry: cab = [rearX,length,widthFrac],
+     windshield run ws at the front, rear glass rg at the back, roof
+     panel between them. Box bodies (van/bus/truck/ambulance/fire)
+     keep glass only at the cab front; their detail painter roofs
+     the box. Convertible is open: cockpit, no roof panel. */
+  var cab=model.cab;
   var cabX=L*cab[0],cabL=L*cab[1],cabW=Wd*cab[2];
+  var roofX=cabX+L*model.rg,roofL=Math.max(L*0.10,cabL-L*(model.ws+model.rg));
+  var detail=model.detail||"";
+  var boxBody=["van","bus","truck","ambulance","fire"].indexOf(detail)>=0;
+  var openTop=detail==="convertible";
   if(cabH>0.4){
     /* Cabin wall: one shaded base silhouette, roof over it at the
        capped lean offset (same one-face rule as the body). The
@@ -891,31 +1229,125 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.fill();
   ctx.strokeStyle="rgba(190,220,255,.28)";ctx.lineWidth=0.9;
   roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.stroke();
-  /* roof panel */
-  ctx.fillStyle=style.roof||style.body;
-  roundRect(cabX+cabL*0.16,-cabW*0.36,cabL*0.62,cabW*0.72,Wd*0.14);ctx.fill();
-  ctx.fillStyle="rgba(255,255,255,.16)";
-  roundRect(cabX+cabL*0.16,-cabW*0.36,cabL*0.62,cabW*0.3,Wd*0.12);ctx.fill();
-  /* windshield + rear glass sheen */
-  ctx.fillStyle="rgba(200,232,255,.62)";
-  ctx.fillRect(cabX+cabL*0.82,-cabW*0.4,2.4,cabW*0.8);
-  ctx.fillStyle="rgba(170,205,240,.34)";
-  ctx.fillRect(cabX+cabL*0.03,-cabW*0.38,2,cabW*0.76);
-  /* mirrors (not on the auto: tabs beside the driver) */
-  if(!isAuto){
+  if(openTop){
+    /* open cockpit: dark tub, two seats with headrests, folded
+       boot behind, windshield frame at the front edge only */
+    ctx.fillStyle="#20242c";
+    roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.fill();
     ctx.fillStyle=body;
-    ctx.fillRect(cabX+cabL*0.86,-cabW/2-2.2,3.4,2.4);
-    ctx.fillRect(cabX+cabL*0.86,cabW/2-0.2,3.4,2.4);
+    roundRect(cabX,-cabW*0.46,cabL*0.20,cabW*0.92,Wd*0.12);ctx.fill();
+    [-1,1].forEach(function(sd){
+      ctx.fillStyle="#3a3f4a";
+      roundRect(cabX+cabL*0.30,sd*cabW*0.24-cabW*0.17,
+        cabL*0.34,cabW*0.34,Wd*0.10);ctx.fill();
+      ctx.fillStyle="#565d6b";
+      roundRect(cabX+cabL*0.30,sd*cabW*0.24-cabW*0.11,
+        cabL*0.13,cabW*0.22,Wd*0.07);ctx.fill();
+    });
+    ctx.fillStyle="rgba(200,232,255,.55)";
+    ctx.fillRect(cabX+cabL-L*model.ws,-cabW*0.42,L*model.ws*0.55,cabW*0.84);
+  }else{
+    /* Roof panel between rear glass and windshield. Tall models
+       (SUV/van height) get a narrower panel so the side glass
+       bands widen: the glasshouse, not the roof slab, is what
+       reads as height at 390px (round-02 P1-1). */
+    var roofHalfF=(model.heightM||1.45)>=1.8?0.27:0.32;
+    ctx.fillStyle=style.roof||style.body;
+    roundRect(roofX,-cabW*roofHalfF,roofL,cabW*roofHalfF*2,Wd*0.14);ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.10)";
+    roundRect(roofX,-cabW*roofHalfF,roofL,cabW*roofHalfF*0.8,Wd*0.12);ctx.fill();
+    ctx.strokeStyle="rgba(8,13,22,.45)";ctx.lineWidth=0.9;
+    roundRect(roofX,-cabW*roofHalfF,roofL,cabW*roofHalfF*2,Wd*0.14);ctx.stroke();
+    if((model.heightM||0)>=1.8&&!boxBody){
+      /* roof rails + crossbars: upright SUV/van cue that survives
+         gameplay scale, drawn inside the roof panel edges */
+      ctx.strokeStyle="rgba(10,16,26,.72)";
+      ctx.lineWidth=Math.max(1.3,Wd*0.045);ctx.lineCap="round";
+      [-1,1].forEach(function(sd){
+        ctx.beginPath();
+        ctx.moveTo(roofX+roofL*0.06,sd*cabW*(roofHalfF-0.045));
+        ctx.lineTo(roofX+roofL*0.94,sd*cabW*(roofHalfF-0.045));
+        ctx.stroke();});
+      ctx.lineWidth=Math.max(1,Wd*0.032);
+      [0.30,0.70].forEach(function(f){
+        ctx.beginPath();
+        ctx.moveTo(roofX+roofL*f,-cabW*(roofHalfF-0.045));
+        ctx.lineTo(roofX+roofL*f,cabW*(roofHalfF-0.045));
+        ctx.stroke();});
+    }
+    if(boxBody){
+      /* box roof covers the glasshouse behind the cab front */
+      ctx.fillStyle=style.roof||style.body;
+      roundRect(cabX,-cabW/2,cabL-L*model.ws-L*0.04,cabW,Wd*0.10);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.13)";
+      roundRect(cabX,-cabW/2,cabL-L*model.ws-L*0.04,cabW*0.36,Wd*0.10);ctx.fill();
+    }
+    /* windshield trapezoid: wider at its base than at the roof */
+    ctx.fillStyle="rgba(190,226,255,.58)";
+    ctx.beginPath();
+    ctx.moveTo(roofX+roofL,-cabW*roofHalfF);
+    ctx.lineTo(cabX+cabL,-cabW*0.47);
+    ctx.lineTo(cabX+cabL,cabW*0.47);
+    ctx.lineTo(roofX+roofL,cabW*roofHalfF);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.35)";
+    ctx.fillRect(cabX+cabL-Math.max(1.4,L*0.018),-cabW*0.44,
+      Math.max(1.4,L*0.018),cabW*0.88);
+    if(!boxBody){
+      /* rear glass trapezoid + side glass pillars */
+      ctx.fillStyle="rgba(150,195,238,.40)";
+      ctx.beginPath();
+      ctx.moveTo(cabX,-cabW*0.46);ctx.lineTo(roofX,-cabW*roofHalfF);
+      ctx.lineTo(roofX,cabW*roofHalfF);ctx.lineTo(cabX,cabW*0.46);
+      ctx.closePath();ctx.fill();
+      if((model.heightM||0)>=1.8){
+        /* stepped rear glass: dark vertical tailgate glass band
+           at the cabin rear, the SUV silhouette cue from above */
+        ctx.fillStyle="rgba(10,18,30,.78)";
+        ctx.fillRect(cabX,-cabW*0.46,Math.max(1.6,L*0.028),cabW*0.92);
+        ctx.fillStyle="rgba(190,226,255,.35)";
+        ctx.fillRect(cabX+Math.max(1.6,L*0.028),-cabW*0.44,
+          Math.max(1,L*0.014),cabW*0.88);
+      }
+      ctx.fillStyle=body;
+      [0.34,0.62].forEach(function(f){
+        var px2=roofX+roofL*f;
+        ctx.fillRect(px2,-cabW/2,Math.max(1.2,L*0.02),cabW*0.10);
+        ctx.fillRect(px2,cabW/2-cabW*0.10,Math.max(1.2,L*0.02),cabW*0.10);
+      });
+    }
   }
-  /* wheels already drawn at the ground footprint (2.5D pass) */
-  if(bodyH<=0.4)(isAuto?
-    [[-L*0.36,-Wd/2],[-L*0.36,Wd/2-3.4],[L*0.34,-1.7]]:
-    [[-L*0.34,-Wd/2],[L*0.3,-Wd/2],[-L*0.34,Wd/2-3.4],[L*0.3,Wd/2-3.4]]).forEach(function(w){
-    ctx.fillStyle="rgba(6,9,14,.95)";
-    roundRect(w[0],w[1],L*0.18,3.4,1.5);ctx.fill();
-    ctx.fillStyle="rgba(200,214,232,.5)";
-    ctx.fillRect(w[0]+L*0.06,w[1]+1.1,L*0.06,1.2);
-  });
+  /* mirrors scaled to body width (was fixed px): stalk + housing
+     in body colour with a pale glass face. Not on the auto. */
+  if(!isAuto){
+    var mirW=Math.max(2.6,L*0.055),mirH=Math.max(1.8,Wd*0.085);
+    var mirX=cabX+cabL-L*model.ws-mirW*0.4;
+    [-1,1].forEach(function(sd){
+      var my=sd<0?-cabW/2-mirH*0.82:cabW/2-mirH*0.18;
+      ctx.fillStyle="rgba(8,12,20,.75)";
+      ctx.fillRect(mirX+mirW*0.3,sd<0?-cabW/2-mirH*0.3:cabW/2-mirH*0.7,
+        mirW*0.34,mirH*0.7);
+      ctx.fillStyle=body;
+      roundRect(mirX,my,mirW,mirH,mirH*0.38);ctx.fill();
+      ctx.strokeStyle="rgba(8,13,22,.7)";ctx.lineWidth=0.8;
+      roundRect(mirX,my,mirW,mirH,mirH*0.38);ctx.stroke();
+      ctx.fillStyle="rgba(205,232,255,.85)";
+      ctx.fillRect(mirX+mirW*0.14,my+mirH*0.20,mirW*0.42,mirH*0.60);
+    });
+  }
+  /* wheels already drawn at the ground footprint (2.5D pass);
+     at satellite scale draw them flat with the same tyre painter */
+  if(bodyH<=0.4){
+    var fd=tyreDims(model,L,Wd);
+    model.axles.forEach(function(a){
+      [-1,1].forEach(function(sd){
+        drawTyre(L*a[0]-fd.len/2,sd*(Wd*a[1]+fd.out)-fd.thick/2,
+          fd.len,fd.thick,sd,0);
+      });
+    });
+    if(isAuto)drawTyre(L*0.38-fd.frontLen/2,-fd.frontThick/2,
+      fd.frontLen,fd.frontThick,1,0);
+  }
   /* roof label, readable at phone size */
   var label=isPolice?style.roofLabel:style.label;
   if(label==="TAXI"){
@@ -932,17 +1364,28 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.restore();
     }
   }else if(label){
-    /* counter-rotated to screen-up like TAXI: a sideways or
-       reversed roof word forces the player to infer heading */
-    /* R6 P2-2: police word sits left of the light bar at a size
-       that fits whole (was clipped to OLI by bar/body) */
-    ctx.save();ctx.translate(cabX+cabL*(isPolice?0.32:0.47),0);
-    ctx.rotate(-(camPhi-heading));
+    /* Word along the roof length, plaque capped by roofPlaqueDims
+       (round-02 P1-2/P1-3). Condensed horizontally so the whole
+       word fits the plaque at gameplay size; contrast, not
+       overhang, carries legibility. Plaque sits behind the light
+       bar (bar at the windshield header) so neither clips the
+       other; supercar plaque rides the rear deck. */
+    var pd=roofPlaqueDims(model,L,Wd,cabW,roofL);
+    var barFrontX=cabX+cabL-L*model.ws-3.1;
+    var plaqueCx=isSuper?-L*0.17:
+      Math.min(roofX+roofL/2,barFrontX-pd.len/2-2);
+    plaqueCx=Math.max(cabX+pd.len/2-L*0.06,plaqueCx);
+    ctx.save();ctx.translate(plaqueCx,0);
+    ctx.fillStyle=isPolice?"rgba(248,250,252,.94)":"rgba(17,24,39,.88)";
+    roundRect(-pd.len/2,-pd.wid/2,pd.len,pd.wid,2.5);ctx.fill();
+    ctx.strokeStyle="rgba(8,13,22,.55)";ctx.lineWidth=0.8;
+    roundRect(-pd.len/2,-pd.wid/2,pd.len,pd.wid,2.5);ctx.stroke();
+    ctx.scale(0.82,1); /* condensed roof lettering */
     ctx.fillStyle=isPolice?"#16202f":"#f7c948";
-    var lfs=Math.max(5.5,Wd*(isPolice?0.27:0.34));
+    var lfs=Math.max(4.5,pd.wid*0.62);
     ctx.font="900 "+lfs+"px system-ui";
-    var ltw=ctx.measureText(label).width;
-    var lMax=isPolice?cabL*0.56:L*0.62;
+    var ltw=ctx.measureText(label).width*0.82;
+    var lMax=pd.len-3;
     if(ltw>lMax){lfs*=lMax/ltw;ctx.font="900 "+lfs+"px system-ui";}
     ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText(label,0,0.5);
@@ -952,7 +1395,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   if(isPolice&&style.lightBar){
     var ph=Math.floor(performance.now()/
       (chasing==="chase"||chasing===true?95:chasing==="follow"?130:170))%2===0;
-    var barX=cabX+cabL*0.72;
+    var barX=cabX+cabL-L*model.ws-3.1; /* windshield header, clear of plaque */
     [[style.lightBar[0],-1,ph],[style.lightBar[1],1,!ph]].forEach(function(seg){
       ctx.globalAlpha=seg[2]?1:0.35;
       ctx.fillStyle=seg[0];
@@ -960,11 +1403,13 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.strokeStyle="rgba(8,13,22,.85)";ctx.lineWidth=1.2;
       roundRect(barX,seg[1]<0?-cabW*0.46:1.5,6.2,cabW*0.46-1.5,2.4);ctx.stroke();
       if(seg[2]){
+        /* tight glow: the old Wd*1.15 wash painted the whole
+           roof pink/blue and swallowed the glasshouse (P1-1) */
         var glow=ctx.createRadialGradient(barX+2,seg[1]*cabW*0.2,0,
-          barX+2,seg[1]*cabW*0.2,Wd*1.15);
-        glow.addColorStop(0,seg[0]+"55");glow.addColorStop(1,seg[0]+"00");
+          barX+2,seg[1]*cabW*0.2,Wd*0.72);
+        glow.addColorStop(0,seg[0]+"38");glow.addColorStop(1,seg[0]+"00");
         ctx.fillStyle=glow;
-        ctx.beginPath();ctx.arc(barX+2,seg[1]*cabW*0.2,Wd*1.15,0,7);ctx.fill();
+        ctx.beginPath();ctx.arc(barX+2,seg[1]*cabW*0.2,Wd*0.72,0,7);ctx.fill();
       }
       ctx.globalAlpha=1;
     });
@@ -974,6 +1419,15 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     }
   }
 
+  if(isPolice&&(model.key==="policeSuv"||model.key==="policeVan")){
+    /* push bumper + skid plate: patrol SUV/van read at the nose */
+    ctx.fillStyle="rgba(10,14,22,.92)";
+    roundRect(L/2-Math.max(2.4,L*0.035),-Wd*0.34,
+      Math.max(2.4,L*0.035),Wd*0.68,1.6);ctx.fill();
+    ctx.fillStyle="rgba(200,214,232,.55)";
+    ctx.fillRect(L/2-Math.max(2.4,L*0.035),-Wd*0.10,
+      Math.max(1.2,L*0.016),Wd*0.20);
+  }
   if(isPolice&&isSuper){
     ctx.fillStyle="#047857";
     ctx.beginPath();ctx.moveTo(-L/2,-Wd*0.3);ctx.quadraticCurveTo(0,-Wd*0.52,L*0.34,-Wd*0.2);
@@ -987,14 +1441,24 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   if(!isPolice&&style.model){
     var signCol=style.sign||"#f7c948";
     function roofSign(x,w,h,col,txt){
-      if(txt){var cx=x+w/2;h=w*2.6;w=Math.max(7,h*0.34);x=cx-w/2;}
-      ctx.fillStyle="rgba(0,0,0,.35)";roundRect(x+1,-h/2+1,w,h,2);ctx.fill();
-      ctx.fillStyle=col;roundRect(x,-h/2,w,h,2);ctx.fill();
-      if(txt){ctx.save();ctx.translate(x+w/2,0);ctx.rotate(-(camPhi-heading));
+      /* Round-02 P1-2: plaque along the roof length, capped to
+         the roof panel (roofPlaqueDims); the old sign spanned
+         past the body sides. Caller x/w only centres it. */
+      var pd2=roofPlaqueDims(model,L,Wd,cabW,roofL);
+      var pw=txt?pd2.len:Math.min(w,roofL*0.8);
+      var ph=Math.min(h,pd2.wid);
+      var cx=Math.max(roofX+pw/2,Math.min(roofX+roofL-pw/2,x+w/2));
+      if(pw>=roofL*0.9)cx=roofX+roofL/2;
+      ctx.fillStyle="rgba(0,0,0,.35)";
+      roundRect(cx-pw/2+1,-ph/2+1,pw,ph,2);ctx.fill();
+      ctx.fillStyle=col;roundRect(cx-pw/2,-ph/2,pw,ph,2);ctx.fill();
+      ctx.strokeStyle="rgba(8,13,22,.5)";ctx.lineWidth=0.8;
+      roundRect(cx-pw/2,-ph/2,pw,ph,2);ctx.stroke();
+      if(txt){ctx.save();ctx.translate(cx,0);ctx.scale(0.86,1);
         ctx.fillStyle="#111827";
-        var fs=Math.max(5,h*0.55);ctx.font="900 "+fs+"px system-ui";
-        var tw=ctx.measureText(txt).width;
-        if(tw>h*0.92){fs*=h*0.92/tw;ctx.font="900 "+fs+"px system-ui";}
+        var fs=Math.max(4.5,ph*0.66);ctx.font="900 "+fs+"px system-ui";
+        var tw=ctx.measureText(txt).width*0.86;
+        if(tw>pw-3){fs*=(pw-3)/tw;ctx.font="900 "+fs+"px system-ui";}
         ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(txt,0,0.5);ctx.restore();}
     }
     function checker(x0,x1,y,h){
@@ -1005,7 +1469,143 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     function plate(col){ctx.fillStyle=col||"#f8fafc";
       ctx.fillRect(L/2-3,-Wd*0.2,3,Wd*0.4);
       ctx.fillRect(-L/2,-Wd*0.2,3,Wd*0.4);}
-    if(style.model==="cabSedan"||style.model==="taxiSuv"||style.model==="vegasCab"){
+    if(detail==="pickup"){
+      /* open bed behind the cab: dark floor, ribs, arch humps */
+      var bedX0=-L*0.485,bedX1=cabX-L*0.015;
+      ctx.fillStyle="rgba(10,13,19,.88)";
+      roundRect(bedX0,-Wd*0.40,bedX1-bedX0,Wd*0.80,Wd*0.06);ctx.fill();
+      ctx.strokeStyle="rgba(190,205,225,.28)";ctx.lineWidth=1;
+      ctx.beginPath();
+      for(var rib=1;rib<6;rib++){
+        var rx2=bedX0+(bedX1-bedX0)*rib/6;
+        ctx.moveTo(rx2,-Wd*0.38);ctx.lineTo(rx2,Wd*0.38);}
+      ctx.stroke();
+      ctx.fillStyle=body;
+      [-1,1].forEach(function(sd){
+        ctx.beginPath();
+        ctx.ellipse(L*model.axles[0][0],sd*Wd*0.36,L*0.075,Wd*0.085,0,0,7);
+        ctx.fill();});
+      ctx.fillStyle="rgba(8,12,20,.5)";
+      ctx.fillRect(bedX0,-Wd*0.40,Math.max(1.6,L*0.02),Wd*0.80);
+      plate(style.plate);
+    }else if(detail==="van"||detail==="truck"||detail==="ambulance"||
+             detail==="fire"||detail==="bus"){
+      var boxX0=-L*0.485;
+      var boxX1=detail==="truck"?L*0.10:
+        detail==="bus"?cabX+cabL-L*model.ws-L*0.04:cabX+cabL*0.72;
+      /* roof ribs / panel seams on the box */
+      ctx.strokeStyle="rgba(8,12,20,.26)";ctx.lineWidth=1;
+      ctx.beginPath();
+      var ribs=detail==="bus"?9:6;
+      for(var rb=1;rb<ribs;rb++){
+        var bx2=boxX0+(boxX1-boxX0)*rb/ribs;
+        ctx.moveTo(bx2,-cabW*0.46);ctx.lineTo(bx2,cabW*0.46);}
+      ctx.stroke();
+      ctx.strokeStyle="rgba(8,13,22,.45)";ctx.lineWidth=1.2;
+      roundRect(boxX0,-cabW/2,boxX1-boxX0,cabW,Wd*0.08);ctx.stroke();
+      if(detail==="truck"){
+        /* cab distinct from the box: darker roof + side glass */
+        ctx.fillStyle="rgba(22,32,47,.92)";
+        ctx.fillRect(boxX1+Math.max(2,L*0.028),-cabW*0.46,
+          L*0.16,cabW*0.16);
+        ctx.fillRect(boxX1+Math.max(2,L*0.028),cabW*0.30,
+          L*0.16,cabW*0.16);
+      }
+      /* rear door split */
+      ctx.fillStyle="rgba(8,12,20,.55)";
+      ctx.fillRect(boxX0,-Math.max(0.8,Wd*0.016),
+        Math.max(1.8,L*0.022),Math.max(1.6,Wd*0.032));
+      if(detail==="van"){
+        /* sliding-door rail + side panel seam */
+        ctx.fillStyle="rgba(8,12,20,.45)";
+        ctx.fillRect(-L*0.30,-Wd/2+Wd*0.07,L*0.52,Math.max(1.2,Wd*0.03));
+        ctx.fillRect(-L*0.30,Wd/2-Wd*0.10,L*0.52,Math.max(1.2,Wd*0.03));
+      }else if(detail==="bus"){
+        /* window band with pillars, roof AC pods, destination box */
+        [-1,1].forEach(function(sd){
+          var wy=sd<0?-Wd/2+Wd*0.035:Wd/2-Wd*0.035-Wd*0.16;
+          ctx.fillStyle="rgba(16,26,40,.95)";
+          ctx.fillRect(boxX0+L*0.02,wy,boxX1-boxX0-L*0.04,Wd*0.16);
+          ctx.fillStyle=body;
+          for(var pil=1;pil<8;pil++)
+            ctx.fillRect(boxX0+(boxX1-boxX0)*pil/8,wy,
+              Math.max(1.4,L*0.014),Wd*0.16);
+        });
+        ctx.fillStyle="rgba(232,238,242,.92)";
+        [0.22,0.52].forEach(function(f){
+          roundRect(boxX0+(boxX1-boxX0)*f,-cabW*0.20,
+            (boxX1-boxX0)*0.20,cabW*0.40,Wd*0.06);ctx.fill();});
+        ctx.fillStyle="#111827";
+        ctx.fillRect(L/2-Math.max(2.6,L*0.03),-Wd*0.30,
+          Math.max(2.6,L*0.03),Wd*0.60);
+        ctx.fillStyle="#fbbf24";
+        ctx.fillRect(L/2-Math.max(2.6,L*0.03),-Wd*0.22,
+          Math.max(1.4,L*0.016),Wd*0.44);
+      }else if(detail==="truck"){
+        /* cab/box gap shadow + box corner posts */
+        ctx.fillStyle="rgba(5,8,13,.75)";
+        ctx.fillRect(boxX1,-Wd*0.46,Math.max(2,L*0.028),Wd*0.92);
+        ctx.fillStyle="rgba(120,135,155,.8)";
+        ctx.fillRect(boxX0,-Wd*0.46,Math.max(1.6,L*0.018),Wd*0.10);
+        ctx.fillRect(boxX0,Wd*0.36,Math.max(1.6,L*0.018),Wd*0.10);
+      }else if(detail==="ambulance"||detail==="fire"){
+        var beaconPh=Math.floor(performance.now()/240)%2===0;
+        [[-Wd*0.30,beaconPh,"#ef4444"],[Wd*0.30,!beaconPh,"#3b82f6"]]
+        .forEach(function(bc){
+          ctx.globalAlpha=bc[1]?1:0.35;ctx.fillStyle=bc[2];
+          ctx.beginPath();
+          ctx.arc(cabX+cabL*0.80,bc[0],Math.max(2.2,Wd*0.055),0,7);
+          ctx.fill();ctx.globalAlpha=1;});
+        if(detail==="ambulance"){
+          /* generic medical cross on the box roof (no agency logo) */
+          ctx.fillStyle="#dc2626";
+          var ccx=boxX0+(boxX1-boxX0)*0.42,ccr=Wd*0.17;
+          ctx.fillRect(ccx-ccr*0.32,-ccr,ccr*0.64,ccr*2);
+          ctx.fillRect(ccx-ccr,-ccr*0.32,ccr*2,ccr*0.64);
+        }else{
+          /* roof ladder: rails + rungs, hose bed at the rear */
+          ctx.strokeStyle="rgba(226,232,240,.92)";
+          ctx.lineWidth=Math.max(1.6,Wd*0.035);
+          ctx.beginPath();
+          ctx.moveTo(boxX0+L*0.06,-Wd*0.13);
+          ctx.lineTo(boxX1-L*0.02,-Wd*0.13);
+          ctx.moveTo(boxX0+L*0.06,Wd*0.13);
+          ctx.lineTo(boxX1-L*0.02,Wd*0.13);
+          ctx.stroke();
+          ctx.lineWidth=Math.max(1.2,Wd*0.026);
+          ctx.beginPath();
+          for(var rung=0;rung<10;rung++){
+            var lx2=boxX0+L*0.08+(boxX1-boxX0-L*0.12)*rung/9;
+            ctx.moveTo(lx2,-Wd*0.13);ctx.lineTo(lx2,Wd*0.13);}
+          ctx.stroke();
+          ctx.fillStyle="rgba(90,20,20,.85)";
+          ctx.fillRect(boxX0,-Wd*0.34,L*0.055,Wd*0.68);
+        }
+      }
+      plate(style.plate);
+    }else if(detail==="limo"){
+      /* long window band, chrome strip, partition + extra doors */
+      ctx.fillStyle="rgba(190,205,225,.75)";
+      ctx.fillRect(-L*0.46,-Wd/2+Wd*0.06,L*0.92,Math.max(1.2,Wd*0.028));
+      ctx.fillRect(-L*0.46,Wd/2-Wd*0.088,L*0.92,Math.max(1.2,Wd*0.028));
+      ctx.strokeStyle="rgba(220,232,248,.5)";ctx.lineWidth=1.2;
+      ctx.beginPath();
+      [-0.18,0.02,0.22].forEach(function(f){
+        ctx.moveTo(L*f,-cabW/2);ctx.lineTo(L*f,cabW/2);});
+      ctx.stroke();
+      plate(style.plate);
+    }else if(detail==="taxiSign"){
+      checker(-L*0.42,L*0.42,-Wd/2+1.2,Wd*0.13);
+      checker(-L*0.42,L*0.42,Wd/2-1.2-Wd*0.13,Wd*0.13);
+      roofSign(roofX+roofL*0.30,Math.min(roofL*0.40,Wd*0.34),Wd*0.34,
+        style.sign||"#f8fafc","TAXI");
+      plate(style.plate);
+    }else if(detail==="convertible"){
+      /* rear deck stripe over the folded boot */
+      ctx.fillStyle="rgba(248,250,252,.85)";
+      ctx.fillRect(-L*0.47,-Wd*0.07,L*0.20,Wd*0.14);
+      plate(style.plate);
+    }else if(style.model==="cabSedan"||style.model==="taxiSuv"||style.model==="vegasCab"){
       if(style.model!=="cabSedan"){
         checker(-L*0.42,L*0.42,-Wd/2+1.2,Wd*0.13);
         checker(-L*0.42,L*0.42,Wd/2-1.2-Wd*0.13,Wd*0.13);
@@ -1086,7 +1686,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
         ctx.arc(L/2-3,d*Wd*0.32,2.6,0,7);ctx.fill();});
       ctx.fillStyle="#f8fafc";ctx.fillRect(-L/2,-Wd*0.2,3,Wd*0.4);
     }else if(style.model==="tokyoTaxi"){
-      roofSign(cabX+cabL*0.36,cabL*0.3,Wd*0.44,"#fef3c7","");
+      roofSign(cabX+cabL*0.36,cabL*0.3,Wd*0.44,"#fef3c7","TAXI");
       ctx.fillStyle="#dc2626";
       ctx.fillRect(cabX+cabL*0.8,-Wd*0.12,3,Wd*0.24);
       plate("#16a34a");
@@ -1115,62 +1715,374 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   }
   /* lights sit on the body top, not the cabin roof */
   if(cabH>0.4)ctx.translate(-cabLean[0],-cabLean[1]);
-  /* Round-03 P0 top wheel pass (auto + supercar only; sedan and
-     police keep the ground-pass wheels): full pills straddling
-     the body edge over canopy/flank, so every wheel overlaps the
-     body with no white gap and the auto's three-wheel stance is
-     countable at 390px. */
+  /* Top wheel pass (auto + supercar only, and their ONLY pass —
+     round-03 P1-A): thinner/shorter pills straddling the body
+     edge over canopy/flank at the registry axles, proud ~1.8px
+     at gameplay scale, so every wheel overlaps the body with no
+     white gap and the auto's three-wheel stance is countable at
+     390px without tractor tread blocks. */
   if(isAuto||isSuper){
-    var twT=Wd*0.24,twL=L*0.19;
-    (isAuto?
-      [[-L*0.34,-1,0.5],[-L*0.34,1,0.5]]:
-      [[-L*0.34,-1,0.49],[L*0.24,-1,0.4],
-       [-L*0.34,1,0.49],[L*0.24,1,0.4]]).forEach(function(w){
-      var wx=w[0]-twL/2,wy=w[1]*Wd*w[2]-twT/2;
-      ctx.fillStyle="rgba(3,5,9,.98)";
-      roundRect(wx,wy,twL,twT,twT*0.42);ctx.fill();
-      ctx.fillStyle="rgba(225,238,252,.85)"; /* hub, outer half */
-      ctx.fillRect(wx+twL*0.34,
-        wy+(w[1]<0?twT*0.12:twT*0.6),twL*0.32,twT*0.28);
+    var tw=tyreDims(model,L,Wd);
+    var twSteer=Math.max(-0.34,Math.min(0.34,
+      (opts&&typeof opts.steer==="number")?opts.steer:slip*0.55));
+    model.axles.forEach(function(a){
+      [-1,1].forEach(function(sd){
+        drawTyre(L*a[0]-tw.len/2,sd*(Wd*a[1]+tw.out)-tw.thick/2,
+          tw.len,tw.thick,sd,a[0]>0?twSteer:0);
+      });
     });
     if(isAuto){ /* single front wheel + mudguard band over it */
-      ctx.fillStyle="rgba(3,5,9,.98)";
-      roundRect(L*0.3,-twT*0.52,L*0.2,twT*1.04,twT*0.46);ctx.fill();
+      drawTyre(L*0.38-tw.frontLen/2,-tw.frontThick/2,
+        tw.frontLen,tw.frontThick,1,twSteer);
       ctx.fillStyle=body;
       ctx.beginPath();
       ctx.ellipse(L*0.34,0,L*0.035,Wd*0.11,0,0,7);ctx.fill();
     }
   }
-  /* head / tail lights: inset on tapered noses (supercar/auto
-     tips are narrower than the light pair, which floated) */
+  /* Headlights by registry head type, inset on tapered noses
+     (supercar/auto tips are narrower than the pair, which floated):
+     wedge = swept quad, round = twin lamps, bar = full-width light
+     bar with lamp segments, single = auto centre lamp. A pale DRL
+     strip ties the pair together. */
+  var hlInset=isSuper?L*0.33:L/2-Math.max(3.4,L*0.045);
+  var hlY=isSuper?Wd*0.24:Wd*0.40;
   ctx.fillStyle="#fff6d8";
-  if(isAuto){
-    ctx.beginPath();ctx.arc(L*0.35,0,Math.max(1.6,Wd*0.06),0,7);ctx.fill();
-  }else{
-    var hlX=isSuper?L*0.33:L/2-4,hlY=isSuper?Wd*0.24:Wd*0.42;
-    roundRect(hlX,-hlY,4,Wd*0.26,1.4);ctx.fill();
-    roundRect(hlX,hlY-Wd*0.26,4,Wd*0.26,1.4);ctx.fill();
+  if(model.head==="single"||isAuto){
+    ctx.beginPath();
+    ctx.arc(L*0.37,0,Math.max(1.8,Wd*0.07),0,7);ctx.fill();
+    ctx.strokeStyle="rgba(255,246,216,.75)";ctx.lineWidth=1.2;
+    ctx.beginPath();
+    ctx.arc(L*0.37,0,Math.max(2.6,Wd*0.105),0,7);ctx.stroke();
+  }else if(model.head==="round"){
+    [-1,1].forEach(function(sd){
+      ctx.beginPath();
+      ctx.arc(L/2-Math.max(3,L*0.04),sd*Wd*0.32,
+        Math.max(2.2,Wd*0.085),0,7);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.95)";
+      ctx.beginPath();
+      ctx.arc(L/2-Math.max(3,L*0.04),sd*Wd*0.32,
+        Math.max(1.1,Wd*0.04),0,7);ctx.fill();
+      ctx.fillStyle="#fff6d8";
+    });
+  }else if(model.head==="bar"){
+    roundRect(hlInset,-Wd*0.42,Math.max(3.4,L*0.045),Wd*0.84,1.6);ctx.fill();
+    ctx.fillStyle="rgba(20,28,40,.55)";
+    [-0.21,0,0.21].forEach(function(f){
+      ctx.fillRect(hlInset,Wd*f-0.8,Math.max(3.4,L*0.045),1.6);});
+  }else{ /* wedge */
+    [-1,1].forEach(function(sd){
+      ctx.beginPath();
+      ctx.moveTo(hlInset,sd*hlY);
+      ctx.lineTo(hlInset+Math.max(3.4,L*0.045),sd*hlY*0.82);
+      ctx.lineTo(hlInset+Math.max(3.4,L*0.045),sd*(hlY-Wd*0.24));
+      ctx.lineTo(hlInset,sd*(hlY-Wd*0.30));
+      ctx.closePath();ctx.fill();
+    });
+    ctx.fillStyle="rgba(220,240,255,.65)";
+    ctx.fillRect(hlInset+Math.max(2.6,L*0.034),-hlY+Wd*0.05,
+      Math.max(1.2,L*0.014),hlY*2-Wd*0.10);
   }
+  /* Tail lights: pair, or vertical stacks on box bodies; brake
+     brightens the pair and throws a red glow on the asphalt. */
   var braking=opts&&opts.brake;
-  ctx.fillStyle=braking?"#ff2222":"#ff4d4d";
-  /* tapered rears: lights inset so they never hang past the corner */
+  ctx.fillStyle=braking?"#ff1f1f":"#ff4d4d";
   var tlY=isSuper?Wd*0.3:isAuto?Wd*0.38:Wd*0.42,
       tlH=(isSuper||isAuto)?Wd*0.24:Wd*0.28;
-  roundRect(-L/2+(isSuper?1.5:0),-tlY,3.6,tlH,1.4);ctx.fill();
-  roundRect(-L/2+(isSuper?1.5:0),tlY-tlH,3.6,tlH,1.4);ctx.fill();
+  var tlX=-L/2+(isSuper?1.5:0),tlW=Math.max(3.2,L*0.04);
+  roundRect(tlX,-tlY,tlW,tlH,1.4);ctx.fill();
+  roundRect(tlX,tlY-tlH,tlW,tlH,1.4);ctx.fill();
+  if(boxBody){ /* stack segments: amber over red over white */
+    ctx.fillStyle="#ffb020";
+    ctx.fillRect(tlX,-tlY,tlW,tlH*0.30);
+    ctx.fillRect(tlX,tlY-tlH,tlW,tlH*0.30);
+    ctx.fillStyle="rgba(248,250,252,.9)";
+    ctx.fillRect(tlX,-tlY+tlH*0.72,tlW,tlH*0.28);
+    ctx.fillRect(tlX,tlY-tlH*0.28,tlW,tlH*0.28);
+  }else if(!isAuto){
+    /* centre brake strip on the rear glass edge */
+    ctx.fillStyle=braking?"#ff1f1f":"rgba(255,77,77,.75)";
+    ctx.fillRect(cabX-Math.max(1.4,L*0.016),-cabW*0.20,
+      Math.max(1.4,L*0.016),cabW*0.40);
+  }
   if(braking){
-    var bf=ctx.createRadialGradient(-L/2,0,0,-L/2,0,Wd*0.9);
-    bf.addColorStop(0,"rgba(255,40,40,.45)");bf.addColorStop(1,"rgba(255,40,40,0)");
+    var bf=ctx.createRadialGradient(-L/2,0,0,-L/2,0,Wd*0.95);
+    bf.addColorStop(0,"rgba(255,40,40,.50)");bf.addColorStop(1,"rgba(255,40,40,0)");
     ctx.fillStyle=bf;
-    ctx.beginPath();ctx.arc(-L/2,0,Wd*0.9,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(-L/2,0,Wd*0.95,0,7);ctx.fill();
   }
   if(opts&&opts.indicator&&Math.floor(performance.now()/380)%2===0){
+    /* indicators front AND rear on the turning side */
     ctx.fillStyle="#ffb020";
-    ctx.beginPath();
-    ctx.arc(L/2-2.5,(opts.indicator==="left"?-1:1)*Wd*0.42,2.6,0,7);
-    ctx.fill();
+    var indY=(opts.indicator==="left"?-1:1)*Wd*0.42;
+    ctx.beginPath();ctx.arc(L/2-2.5,indY,2.6,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(-L/2+2.5,indY,2.6,0,7);ctx.fill();
   }
   ctx.restore();
+}
+/* Parked car baked from the same registry model as moving traffic
+   (proportions, glasshouse, axles), at half hero scale so it stays
+   background life clear of the driving lane. Muted paint, no beam,
+   no sign, no light bar: never confused with player or police.
+   Local frame: +x nose, units are bake px (k px per metre). */
+var PARKED_MODELS=["sedan","sedan","hatch","wagon","crossover","suv",
+  "pickup","van","coupe","sedan","hatch","suv"];
+function drawParkedVehicle(t,modelKey,paint,k){
+  var m=resolveModel({model:modelKey},false);
+  var L=ROAD_CAR.carLen*m.len*0.5*k,Wd=ROAD_CAR.carWid*m.wid*0.5*k;
+  t.fillStyle="rgba(0,0,0,.42)"; /* SE cast, bake space */
+  t.save();t.translate(1.6,2.0);carBodyPath(t,m,L,Wd);t.fill();t.restore();
+  /* wheels at registry axles, tucked at the flanks */
+  t.fillStyle="rgba(4,6,10,.95)";
+  var wheelL=L*m.wheelL,wheelT=Wd*m.wheelT;
+  m.axles.forEach(function(a){
+    [-1,1].forEach(function(sd){
+      roundRectOn(t,L*a[0]-wheelL/2,sd*Wd*a[1]-wheelT/2,
+        wheelL,wheelT,wheelT*0.42);t.fill();});
+  });
+  t.globalAlpha=0.94;t.fillStyle=paint;
+  carBodyPath(t,m,L,Wd);t.fill();t.globalAlpha=1;
+  t.strokeStyle="rgba(6,10,16,.6)";t.lineWidth=Math.max(0.8,0.45*k);
+  carBodyPath(t,m,L,Wd);t.stroke();
+  var cabX=L*m.cab[0],cabL=L*m.cab[1],cabW=Wd*m.cab[2];
+  if(m.detail==="pickup"){
+    t.fillStyle="rgba(10,13,19,.85)";
+    t.fillRect(-L*0.485,-Wd*0.38,cabX+L*0.47,Wd*0.76);
+  }
+  t.fillStyle="rgba(14,20,32,.92)"; /* glasshouse */
+  roundRectOn(t,cabX,-cabW/2,cabL,cabW,Wd*0.18);t.fill();
+  t.fillStyle=paint; /* roof between rear glass and windshield */
+  var roofX=cabX+L*m.rg,roofL=Math.max(L*0.1,cabL-L*(m.ws+m.rg));
+  if(m.detail==="van")roundRectOn(t,cabX,-cabW/2,cabL-L*m.ws,cabW,Wd*0.08);
+  else roundRectOn(t,roofX,-cabW*0.38,roofL,cabW*0.76,Wd*0.12);
+  t.fill();
+  t.fillStyle="rgba(190,220,248,.38)"; /* windshield */
+  t.fillRect(cabX+cabL-L*m.ws,-cabW*0.42,L*m.ws*0.7,cabW*0.84);
+  t.fillStyle="rgba(255,240,200,.55)"; /* head/tail dots, lights off */
+  t.fillRect(L/2-Math.max(1.4,L*0.04),-Wd*0.40,Math.max(1.4,L*0.04),Wd*0.22);
+  t.fillRect(L/2-Math.max(1.4,L*0.04),Wd*0.18,Math.max(1.4,L*0.04),Wd*0.22);
+  t.fillStyle="rgba(255,90,90,.5)";
+  t.fillRect(-L/2,-Wd*0.40,Math.max(1.4,L*0.04),Wd*0.22);
+  t.fillRect(-L/2,Wd*0.18,Math.max(1.4,L*0.04),Wd*0.22);
+  return {lenM:ROAD_CAR.carLen*m.len*0.5,widM:ROAD_CAR.carWid*m.wid*0.5};
+}
+/* Ambient moving traffic: render-only dressing from the same
+   registry. No sim entity, no collision, no cone/fairness effect.
+   Cars cruise major edges via ADJ (one-way respected), fade out and
+   respawn far away before they can reach the player or a pursuer,
+   and never wear taxi yellow/sign or police livery. Seeded per
+   map+level so evidence frames are reproducible. */
+var AMBIENT_MODELS=["sedan","hatch","crossover","suv","wagon",
+  "pickup","van","coupe","convertible","hatch"];
+/* Muted CIVIL paints (round-03 P1-B): brick, sage, teal, sand,
+   cream, maroon, burnt orange, forest, pale grey-green, brown,
+   steel-teal, clay. No mauve, no police slate/navy, no taxi
+   yellow, and a wide value spread (dark forest to cream) with a
+   per-paint roof/cabin tint, so traffic never reads as identical
+   pale-roof clones or as the patrol SUV at a glance. Assignment
+   strides the deck (below) so the 10-car fleet is all-distinct. */
+var AMBIENT_PAINT=[
+  {body:"#a34a3c",roof:"#b85c4a",cabin:"#241a1c"},
+  {body:"#5d7d4f",roof:"#6f915e",cabin:"#16211a"},
+  {body:"#2f7d74",roof:"#3d9488",cabin:"#122622"},
+  {body:"#ac9464",roof:"#bda678",cabin:"#2a2114"},
+  {body:"#dcc7a0",roof:"#e8d6b4",cabin:"#2c2a24"},
+  {body:"#7d3542",roof:"#8f4553",cabin:"#221418"},
+  {body:"#b06a35",roof:"#c07c44",cabin:"#2a1c12"},
+  {body:"#3d6248",roof:"#4d7357",cabin:"#101c14"},
+  {body:"#9aa48f",roof:"#aeb8a2",cabin:"#22281f"},
+  {body:"#6b4a33",roof:"#7d5a40",cabin:"#211710"},
+  {body:"#4a8a84",roof:"#5a9c96",cabin:"#162426"},
+  {body:"#c47a6a",roof:"#d18d7c",cabin:"#2c1d1a"}];
+var ambientCars=[],ambientKey="",ambientSeed=1;
+/* Ambient ring (round-02 P1-7): spawn in the visible band ahead of
+   the player (forward 70-145m, |lateral| < 62m at 390px gameplay
+   scale) so traffic is actually seen unstaged, but never inside
+   62m of the player / 52m of police at spawn. Fade radii sit well
+   inside the spawn ring: opposing/crossing traffic may pass at
+   lane offset, same-lane traffic ahead fades earlier so the player
+   never ghost-passes through a car. Render-only throughout. */
+var AMBIENT_COUNT=10,AMBIENT_SPAWN_MIN=62,AMBIENT_SPAWN_POLICE_MIN=52,
+  AMBIENT_FADE_PLAYER=38,AMBIENT_FADE_POLICE=32,AMBIENT_FADE_SAME_LANE=82,
+  AMBIENT_CORRIDOR_HALF=14,AMBIENT_CORRIDOR_FWD=88,
+  AMBIENT_CROSS_FADE_FWD=74,AMBIENT_HOLD_FWD=98;
+/* Forward-lane / junction blocker test (round-03 P1-B), pure so
+   gates can assert it. Ambient is render-only with no collision,
+   so a solid-looking car must never sit in the player's line:
+   - already in the forward corridor (|lat|<=14m, ahead): fade
+     (same-direction from 82m, crossing from 74m — at 37m/s cruise
+     the fade finishes well before the player arrives);
+   - crossing traffic still OUTSIDE the corridor but timed to
+     enter it as the player reaches the junction: HOLD (yield,
+     brake lights) beside the route instead of driving in;
+   - opposing traffic is exempt: lane offset passes it side by
+     side, it is never in the player's lane. */
+function ambientBlocker(car,who){
+  var dx=car.x-who.x,dy=car.y-who.y;
+  var fwd=dx*Math.cos(who.heading)+dy*Math.sin(who.heading);
+  var lat=-dx*Math.sin(who.heading)+dy*Math.cos(who.heading);
+  var diff=Math.abs(angDiff(car.heading,who.heading));
+  var out={fwd:fwd,lat:lat,dist:Math.hypot(dx,dy),diff:diff,
+    fade:false,hold:false,inCorridor:false};
+  if(diff>2.45)return out; /* opposing lane: passes clear */
+  out.inCorridor=fwd>-8&&fwd<AMBIENT_CORRIDOR_FWD&&
+    Math.abs(lat)<=AMBIENT_CORRIDOR_HALF;
+  if(out.inCorridor){
+    out.fade=diff<0.6?fwd<AMBIENT_FADE_SAME_LANE:
+      fwd<AMBIENT_CROSS_FADE_FWD;
+    return out;
+  }
+  /* junction approach: crossing, outside the corridor, moving
+     toward it, and due inside when the player gets there */
+  if(diff>0.6&&fwd>8&&fwd<AMBIENT_HOLD_FWD&&
+     Math.abs(lat)>AMBIENT_CORRIDOR_HALF){
+    var latVel=-Math.cos(car.heading)*Math.sin(who.heading)+
+      Math.sin(car.heading)*Math.cos(who.heading);
+    var speed=Math.max(4,car.speed||8);
+    if(lat*latVel<0&&Math.abs(latVel)>0.25){
+      var tEnter=(Math.abs(lat)-AMBIENT_CORRIDOR_HALF)/
+        (Math.abs(latVel)*speed);
+      var tWho=fwd/Math.max(12,who.speed||37);
+      out.hold=tEnter<4&&tEnter<tWho+1.2;
+    }
+  }
+  return out;
+}
+function ambientRand(){
+  ambientSeed=(ambientSeed*1103515245+12345)&0x7fffffff;
+  return ambientSeed/0x7fffffff;
+}
+function ambientSpawn(car){
+  var fallback=null;
+  for(var tries=0;tries<90;tries++){
+    var e=EDGES[Math.floor(ambientRand()*EDGES.length)];
+    if(!e||e.roadClass!=="major"||e.len<55)continue;
+    var dir=ambientRand()<0.5?1:-1;
+    if(e.oneway&&dir<0)continue;
+    var from=dir>0?e.a:e.b,to=dir>0?e.b:e.a;
+    var t=0.15+ambientRand()*0.7;
+    var x=NODES[from].x+(NODES[to].x-NODES[from].x)*t;
+    var y=NODES[from].y+(NODES[to].y-NODES[from].y)*t;
+    if(G&&Math.hypot(x-G.player.x,y-G.player.y)<AMBIENT_SPAWN_MIN)continue;
+    if(G&&G.police.some(function(pol){
+      return Math.hypot(x-pol.x,y-pol.y)<AMBIENT_SPAWN_POLICE_MIN;}))continue;
+    var cand={edge:e.i,from:from,to:to,t:t*e.len,x:x,y:y,
+      heading:Math.atan2(NODES[to].y-NODES[from].y,
+        NODES[to].x-NODES[from].x),
+      speed:6.5+ambientRand()*4};
+    if(!G){fallback=cand;break;}
+    /* never spawn solid in the player's forward corridor (P1-B) */
+    if(ambientBlocker(cand,G.player).inCorridor)continue;
+    /* visible band ahead of the player, in player-heading frame */
+    var dx=x-G.player.x,dy=y-G.player.y;
+    var fwd=dx*Math.cos(G.player.heading)+dy*Math.sin(G.player.heading);
+    var lat=-dx*Math.sin(G.player.heading)+dy*Math.cos(G.player.heading);
+    if(fwd>=70&&fwd<=145&&Math.abs(lat)<=62){fallback=cand;break;}
+    if(!fallback&&fwd>=-40&&Math.hypot(dx,dy)<=190)fallback=cand;
+  }
+  if(!fallback){car.alpha=0;return false;}
+  car.edge=fallback.edge;car.from=fallback.from;car.to=fallback.to;
+  car.t=fallback.t;car.x=fallback.x;car.y=fallback.y;
+  car.heading=fallback.heading;car.speed=fallback.speed;
+  car.alpha=0;car._laneOff=undefined;car.holding=false;car._holdF=1;
+  return true;
+}
+function updateAmbient(dt){
+  if(!G||!currentMap||!EDGES.length)return;
+  var key=currentMap.id+"|"+G.level;
+  if(key!==ambientKey){
+    ambientKey=key;
+    ambientSeed=987654321;
+    for(var ci=0;ci<key.length;ci++)
+      ambientSeed=(ambientSeed*31+key.charCodeAt(ci))&0x7fffffff;
+    ambientCars=[];
+    /* Stride the paint/model decks from a seeded offset (P1-B):
+       10 cars, 10 distinct civil paints and a model mix, never a
+       random run of identical mauve boxes. */
+    var paintOff=Math.floor(ambientRand()*AMBIENT_PAINT.length);
+    var modelOff=Math.floor(ambientRand()*AMBIENT_MODELS.length);
+    for(var i=0;i<AMBIENT_COUNT;i++){
+      var paint=AMBIENT_PAINT[(paintOff+i*5)%AMBIENT_PAINT.length];
+      var car={model:AMBIENT_MODELS[(modelOff+i*3)%AMBIENT_MODELS.length],
+        style:null,alpha:0,x:0,y:0,heading:0,edge:0,from:0,to:0,t:0,
+        speed:8,holding:false,_holdF:1};
+      car.style={model:car.model,body:paint.body,cabin:paint.cabin,
+        roof:paint.roof};
+      ambientSpawn(car);
+      ambientCars.push(car);
+    }
+  }
+  if(dt<=0)return;
+  ambientCars.forEach(function(car){
+    var e=EDGES[car.edge];
+    if(!e){ambientSpawn(car);return;}
+    var pDist=Math.hypot(car.x-G.player.x,car.y-G.player.y);
+    /* P1-B: fade inside the player's forward corridor / junction
+       box, hold (yield) outside it; opposing traffic passes in
+       its own lane. Police get the same corridor fade so a
+       pursuer never drives through a solid car either. */
+    var block=ambientBlocker(car,G.player);
+    var nearPlayer=pDist<AMBIENT_FADE_PLAYER||block.fade;
+    var nearPolice=G.police.some(function(pol){
+      return Math.hypot(car.x-pol.x,car.y-pol.y)<AMBIENT_FADE_POLICE||
+        ambientBlocker(car,pol).fade;});
+    var target=(nearPlayer||nearPolice)?0:0.92;
+    car.alpha+=(target-car.alpha)*Math.min(1,dt*(target===0?5:2.4));
+    if(car.alpha<0.08&&target===0){ambientSpawn(car);return;}
+    car.holding=!!block.hold&&target>0;
+    car._holdF+=(((car.holding)?0:1)-(car._holdF===undefined?1:car._holdF))*
+      Math.min(1,dt*3.2);
+    var remain=e.len-car.t;
+    var spd=car.speed*(remain<22?0.62:1)*car._holdF;
+    car.t+=spd*dt;
+    if(car.t>=e.len){
+      var opts=(ADJ[car.to]||[]).filter(function(o){
+        return o.edge!==car.edge;});
+      if(!opts.length)opts=ADJ[car.to]||[];
+      if(!opts.length){ambientSpawn(car);return;}
+      var straight=opts.filter(function(o){
+        return Math.abs(angDiff(o.bearing,car.heading))<1.25;});
+      var pick=(straight.length?straight:opts)[
+        Math.floor(ambientRand()*(straight.length?straight.length:opts.length))];
+      car.from=car.to;car.to=pick.to;car.edge=pick.edge;car.t=0;
+      e=EDGES[car.edge];
+    }
+    var a=NODES[car.from],b=NODES[car.to];
+    var f=e.len?car.t/e.len:0;
+    car.x=a.x+(b.x-a.x)*f;car.y=a.y+(b.y-a.y)*f;
+    var want=Math.atan2(b.y-a.y,b.x-a.x);
+    car.heading+=angDiff(want,car.heading)*Math.min(1,dt*3.2);
+  });
+}
+function drawAmbient(sc,mode){
+  ambientCars.forEach(function(car){
+    if(car.alpha<0.03)return;
+    ctx.save();ctx.globalAlpha=car.alpha;
+    drawCar(car.x,car.y,car.heading,sc,car.style,false,false,null,mode,
+      {ambient:true,ent:car,brake:!!car.holding});
+    ctx.restore();
+  });
+}
+function ambientTrafficState(){
+  var cars=ambientCars.map(function(c){
+    var sp=(typeof W==="number"&&W>0)?toScreen(c.x,c.y):[0,0];
+    var blk=G?ambientBlocker(c,G.player):null;
+    return {model:c.model,paint:c.style?c.style.body:null,
+      roof:c.style?c.style.roof:null,holding:!!c.holding,
+      inCorridor:blk?blk.inCorridor:false,
+      fwd:blk?Math.round(blk.fwd):null,lat:blk?Math.round(blk.lat):null,
+      dist:G?Math.round(Math.hypot(c.x-G.player.x,c.y-G.player.y)):null,
+      alpha:Math.round(c.alpha*100)/100,
+      screen:[Math.round(sp[0]),Math.round(sp[1])],
+      visible:c.alpha>0.5&&sp[0]>-30&&sp[0]<W+30&&sp[1]>-30&&sp[1]<H+30};
+  });
+  return {count:ambientCars.length,
+    models:ambientCars.map(function(c){return c.model;}),
+    minPlayerDist:G&&ambientCars.length?Math.round(Math.min.apply(null,
+      ambientCars.map(function(c){
+        return Math.hypot(c.x-G.player.x,c.y-G.player.y);}))):null,
+    visible:cars.filter(function(c){return c.visible;}).length,
+    cars:cars,
+    alphas:ambientCars.map(function(c){return Math.round(c.alpha*100)/100;})};
 }
 function roundRect(x,y,w,h,r){roundRectOn(ctx,x,y,w,h,r);}
 /* Off-screen markers: clamped inside the HUD/queue safe area, de-overlapped by
@@ -3692,28 +4604,16 @@ function* buildDetailLayersGen(){
       var side=ph>0.76?1:-1;
       var f=(si+0.5)/(slots+0.5);
       if(f<0.14||f>0.86)continue; /* keep junctions clear */
-      var poff=11.9; /* parked at the kerb, clear of the driving lane */
+      var pModel=PARKED_MODELS[
+        Math.floor(ph*997)%PARKED_MODELS.length];
+      var pDims=resolveModel({model:pModel},false);
+      /* inner edge clear of the driving lane, outer on the kerb */
+      var poff=10.4+ROAD_CAR.carWid*pDims.wid*0.25;
       var cxp=a.x+dx*f+pxn*poff*side,cyp=a.y+dy*f+pyn*poff*side;
       t.save();t.translate(X(cxp),Y(cyp));
       t.rotate(Math.atan2(-uy,ux)+(side<0?Math.PI:0));
-      t.fillStyle="rgba(0,0,0,.42)";
-      t.fillRect(-2.65*k+1.3,-1.18*k+1.7,5.3*k,2.36*k);
-      t.fillStyle=parkedPaint[Math.floor(ph*97)%parkedPaint.length];
-      t.globalAlpha=0.92;
-      t.fillRect(-2.65*k,-1.18*k,5.3*k,2.36*k);
-      t.globalAlpha=1;
-      t.strokeStyle="rgba(6,10,16,.55)";t.lineWidth=Math.max(1,0.5*k);
-      t.strokeRect(-2.65*k,-1.18*k,5.3*k,2.36*k);
-      t.fillStyle="rgba(14,20,32,.92)";
-      t.fillRect(-1.05*k,-0.92*k,2.1*k,1.84*k);
-      t.fillStyle="rgba(190,220,248,.3)";
-      t.fillRect(0.72*k,-0.92*k,0.42*k,1.84*k);
-      t.fillStyle="rgba(255,240,200,.5)";
-      t.fillRect(2.32*k,-0.88*k,0.5*k,0.5*k);
-      t.fillRect(2.32*k,0.38*k,0.5*k,0.5*k);
-      t.fillStyle="rgba(255,90,90,.45)";
-      t.fillRect(-2.82*k,-0.88*k,0.42*k,0.5*k);
-      t.fillRect(-2.82*k,0.38*k,0.42*k,0.5*k);
+      drawParkedVehicle(t,pModel,
+        parkedPaint[Math.floor(ph*97)%parkedPaint.length],k);
       t.restore();
     }
   }
@@ -6989,7 +7889,8 @@ function draw(){
       ctx.lineWidth=1.15*sc;
       ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b2[0],b2[1]);ctx.stroke();
     }
-    ctx.strokeStyle="rgba(5,6,9,"+k.a+")";ctx.lineWidth=0.55*sc;
+    ctx.strokeStyle="rgba(5,6,9,"+k.a+")";
+    ctx.lineWidth=Math.max(1,(k.w||0.55)*sc);
     ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b2[0],b2[1]);ctx.stroke();
   });
   feel.smoke.forEach(function(m){
@@ -7001,6 +7902,7 @@ function draw(){
     ctx.fillStyle=mg;
     ctx.beginPath();ctx.arc(ms[0],ms[1],mr,0,7);ctx.fill();
   });
+  drawAmbient(sc,"lights");
   G.police.forEach(function(pol){
     var pAlpha=policeAlpha(pol);
     if(pAlpha<=0)return;
@@ -7501,7 +8403,8 @@ function draw(){
     ctx.restore();
   });
 
-  /* cars */
+  /* cars: ambient traffic under police and player */
+  drawAmbient(sc,"body");
   G.police.forEach(function(pol){
     var pAlpha=policeAlpha(pol);
     if(pAlpha<=0)return;

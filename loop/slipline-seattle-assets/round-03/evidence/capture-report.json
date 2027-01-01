@@ -1,0 +1,880 @@
+{
+  "base": "http://127.0.0.1:42389",
+  "shots": [
+    "01-contact-sheet-large.png",
+    "02-contact-sheet-390.png",
+    "09-crop-tyres-ambient-paints.png",
+    "04-gameplay-seattle-390.png",
+    "05-gameplay-patrol-suv-chase-390.png",
+    "06-gameplay-ambient-unstaged-390.png"
+  ],
+  "errors": [],
+  "sheetLarge": {
+    "w": 1800,
+    "h": 1626,
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "models": [
+        "sedan",
+        "coupe",
+        "convertible",
+        "hatch",
+        "wagon",
+        "suv",
+        "crossover",
+        "pickup",
+        "van",
+        "bus",
+        "truck",
+        "ambulance",
+        "fireTruck",
+        "limousine",
+        "taxiSedan",
+        "taxiSuv",
+        "taxiVan",
+        "taxiWagon",
+        "blackCab",
+        "supercar",
+        "autoRickshaw",
+        "policeSedan",
+        "policeHatch",
+        "policeSuv",
+        "policeVan",
+        "policeSupercar",
+        "cabSedan",
+        "torontoCab",
+        "kaaliMumbai",
+        "whiteCab",
+        "parisTaxi",
+        "sydneyTaxi",
+        "vegasCab",
+        "tokyoTaxi",
+        "autoChennai",
+        "autoPondicherry"
+      ]
+    }
+  },
+  "sheet390": {
+    "w": 390,
+    "h": 1470
+  },
+  "crop": {
+    "tyres": [
+      {
+        "key": "sedan",
+        "thick": 5,
+        "len": 8.7,
+        "out": 0.9,
+        "proud": 3.4,
+        "narrow": false,
+        "bodyW": 22.2
+      },
+      {
+        "key": "cabSedan",
+        "thick": 5,
+        "len": 8.8,
+        "out": 0.9,
+        "proud": 3.4,
+        "narrow": false,
+        "bodyW": 22.2
+      },
+      {
+        "key": "policeSuv",
+        "thick": 6,
+        "len": 9.7,
+        "out": 1.1,
+        "proud": 4.1,
+        "narrow": false,
+        "bodyW": 26.7
+      },
+      {
+        "key": "supercar",
+        "thick": 3.9,
+        "len": 7.9,
+        "out": 0.1,
+        "proud": 1.8,
+        "narrow": true,
+        "bodyW": 22.7
+      },
+      {
+        "key": "policeSupercar",
+        "thick": 3.9,
+        "len": 7.9,
+        "out": 0.1,
+        "proud": 1.8,
+        "narrow": true,
+        "bodyW": 22.7
+      },
+      {
+        "key": "autoRickshaw",
+        "thick": 3.5,
+        "len": 5.9,
+        "out": 0.1,
+        "proud": 1.8,
+        "narrow": true,
+        "bodyW": 20
+      },
+      {
+        "key": "autoChennai",
+        "thick": 3.5,
+        "len": 5.9,
+        "out": 0.1,
+        "proud": 1.8,
+        "narrow": true,
+        "bodyW": 20
+      }
+    ],
+    "ambientPaint": [
+      "#a34a3c",
+      "#5d7d4f",
+      "#2f7d74",
+      "#ac9464",
+      "#dcc7a0",
+      "#7d3542",
+      "#b06a35",
+      "#3d6248",
+      "#9aa48f",
+      "#6b4a33",
+      "#4a8a84",
+      "#c47a6a"
+    ]
+  },
+  "ambient1": {
+    "count": 10,
+    "models": [
+      "sedan",
+      "suv",
+      "van",
+      "hatch",
+      "crossover",
+      "pickup",
+      "convertible",
+      "hatch",
+      "wagon",
+      "coupe"
+    ],
+    "minPlayerDist": 48,
+    "visible": 5,
+    "cars": [
+      {
+        "model": "sedan",
+        "paint": "#7d3542",
+        "roof": "#8f4553",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": -87,
+        "lat": 154,
+        "dist": 177,
+        "alpha": 0.92,
+        "screen": [
+          -239,
+          657
+        ],
+        "visible": false
+      },
+      {
+        "model": "suv",
+        "paint": "#4a8a84",
+        "roof": "#5a9c96",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 46,
+        "lat": -42,
+        "dist": 62,
+        "alpha": 0.92,
+        "screen": [
+          313,
+          281
+        ],
+        "visible": true
+      },
+      {
+        "model": "van",
+        "paint": "#ac9464",
+        "roof": "#bda678",
+        "holding": true,
+        "inCorridor": false,
+        "fwd": 43,
+        "lat": -21,
+        "dist": 48,
+        "alpha": 0.92,
+        "screen": [
+          254,
+          291
+        ],
+        "visible": true
+      },
+      {
+        "model": "hatch",
+        "paint": "#9aa48f",
+        "roof": "#aeb8a2",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 46,
+        "lat": -38,
+        "dist": 59,
+        "alpha": 0.91,
+        "screen": [
+          302,
+          283
+        ],
+        "visible": true
+      },
+      {
+        "model": "crossover",
+        "paint": "#5d7d4f",
+        "roof": "#6f915e",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": -40,
+        "lat": -127,
+        "dist": 133,
+        "alpha": 0.92,
+        "screen": [
+          551,
+          523
+        ],
+        "visible": false
+      },
+      {
+        "model": "pickup",
+        "paint": "#b06a35",
+        "roof": "#c07c44",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 134,
+        "lat": -18,
+        "dist": 135,
+        "alpha": 0.39,
+        "screen": [
+          246,
+          35
+        ],
+        "visible": false
+      },
+      {
+        "model": "convertible",
+        "paint": "#c47a6a",
+        "roof": "#d18d7c",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 51,
+        "lat": -68,
+        "dist": 85,
+        "alpha": 0.91,
+        "screen": [
+          387,
+          269
+        ],
+        "visible": true
+      },
+      {
+        "model": "hatch",
+        "paint": "#dcc7a0",
+        "roof": "#e8d6b4",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 119,
+        "lat": 86,
+        "dist": 147,
+        "alpha": 0.9,
+        "screen": [
+          -47,
+          75
+        ],
+        "visible": false
+      },
+      {
+        "model": "wagon",
+        "paint": "#6b4a33",
+        "roof": "#7d5a40",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": -88,
+        "lat": 129,
+        "dist": 156,
+        "alpha": 0.92,
+        "screen": [
+          -167,
+          658
+        ],
+        "visible": false
+      },
+      {
+        "model": "coupe",
+        "paint": "#2f7d74",
+        "roof": "#3d9488",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 50,
+        "lat": -64,
+        "dist": 81,
+        "alpha": 0.92,
+        "screen": [
+          375,
+          271
+        ],
+        "visible": true
+      }
+    ],
+    "alphas": [
+      0.92,
+      0.92,
+      0.92,
+      0.91,
+      0.92,
+      0.39,
+      0.91,
+      0.9,
+      0.92,
+      0.92
+    ]
+  },
+  "state": {
+    "phase": "paused",
+    "level": 1,
+    "policeCount": 2,
+    "playerNode": 14,
+    "playerFrom": 13,
+    "playerPos": {
+      "x": 24,
+      "y": 6
+    },
+    "playerSpeed": 32.6,
+    "playerHeading": 0.4048917862850834,
+    "street": "Spring Street",
+    "seen": true,
+    "searching": false,
+    "threatState": "chase",
+    "coneStates": [
+      "chase",
+      "patrol"
+    ],
+    "meterLabel": "CATCH 78% · BREAK SIGHT",
+    "introOn": false,
+    "detection": 1,
+    "exitRoadDist": 494,
+    "queueChip": "↑ Spring St · hides",
+    "status": "SEEN / EXIT LOCKED",
+    "busted": 0.78,
+    "bustCause": null,
+    "bustCops": 0,
+    "exitLocked": true,
+    "escaped": false,
+    "queue": 0.8731720557246687,
+    "autoplay": true,
+    "junctions": 0,
+    "autoQueuedNode": 15,
+    "autoHide": false,
+    "spottedTime": 0,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      57
+    ],
+    "time": 2,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 0,
+    "driftScore": 0,
+    "nearMisses": 0,
+    "assisted": true,
+    "phaseLabel": "driving",
+    "encounter": "police alongside",
+    "encounters": 1,
+    "encounterEpisodes": 1,
+    "lostGuidance": false,
+    "peakBusted": 0,
+    "firstEncounterAt": 1.5497999999999996,
+    "firstPressureAt": 1.5497999999999996,
+    "feints": 0,
+    "challenge": "SLP-20270101-SEATTLE-L1",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": true,
+    "firstEverSeenAt": -99,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "minor",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 0,
+    "policeMode": "model",
+    "policeUturns": 0,
+    "chaseCopSec": 0,
+    "seenCopSec": 0,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": -15,
+        "y": -10,
+        "mode": "chase",
+        "role": "tail",
+        "eye": 1,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 42
+      },
+      {
+        "x": -66,
+        "y": 330,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 336
+      }
+    ]
+  },
+  "ambient2": {
+    "count": 10,
+    "models": [
+      "sedan",
+      "suv",
+      "van",
+      "hatch",
+      "crossover",
+      "pickup",
+      "convertible",
+      "hatch",
+      "wagon",
+      "coupe"
+    ],
+    "minPlayerDist": 46,
+    "visible": 5,
+    "cars": [
+      {
+        "model": "sedan",
+        "paint": "#7d3542",
+        "roof": "#8f4553",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": -89,
+        "lat": 155,
+        "dist": 178,
+        "alpha": 0.92,
+        "screen": [
+          -240,
+          661
+        ],
+        "visible": false
+      },
+      {
+        "model": "suv",
+        "paint": "#4a8a84",
+        "roof": "#5a9c96",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 44,
+        "lat": -42,
+        "dist": 61,
+        "alpha": 0.92,
+        "screen": [
+          312,
+          286
+        ],
+        "visible": true
+      },
+      {
+        "model": "van",
+        "paint": "#ac9464",
+        "roof": "#bda678",
+        "holding": true,
+        "inCorridor": false,
+        "fwd": 41,
+        "lat": -21,
+        "dist": 46,
+        "alpha": 0.92,
+        "screen": [
+          254,
+          296
+        ],
+        "visible": true
+      },
+      {
+        "model": "hatch",
+        "paint": "#9aa48f",
+        "roof": "#aeb8a2",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 44,
+        "lat": -38,
+        "dist": 58,
+        "alpha": 0.92,
+        "screen": [
+          301,
+          288
+        ],
+        "visible": true
+      },
+      {
+        "model": "crossover",
+        "paint": "#5d7d4f",
+        "roof": "#6f915e",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": -42,
+        "lat": -126,
+        "dist": 133,
+        "alpha": 0.92,
+        "screen": [
+          550,
+          528
+        ],
+        "visible": false
+      },
+      {
+        "model": "pickup",
+        "paint": "#b06a35",
+        "roof": "#c07c44",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 132,
+        "lat": -18,
+        "dist": 133,
+        "alpha": 0.45,
+        "screen": [
+          245,
+          40
+        ],
+        "visible": false
+      },
+      {
+        "model": "convertible",
+        "paint": "#c47a6a",
+        "roof": "#d18d7c",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 49,
+        "lat": -68,
+        "dist": 84,
+        "alpha": 0.92,
+        "screen": [
+          387,
+          273
+        ],
+        "visible": true
+      },
+      {
+        "model": "hatch",
+        "paint": "#dcc7a0",
+        "roof": "#e8d6b4",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 118,
+        "lat": 86,
+        "dist": 146,
+        "alpha": 0.91,
+        "screen": [
+          -48,
+          80
+        ],
+        "visible": false
+      },
+      {
+        "model": "wagon",
+        "paint": "#6b4a33",
+        "roof": "#7d5a40",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": -89,
+        "lat": 129,
+        "dist": 157,
+        "alpha": 0.92,
+        "screen": [
+          -168,
+          662
+        ],
+        "visible": false
+      },
+      {
+        "model": "coupe",
+        "paint": "#2f7d74",
+        "roof": "#3d9488",
+        "holding": false,
+        "inCorridor": false,
+        "fwd": 48,
+        "lat": -64,
+        "dist": 80,
+        "alpha": 0.92,
+        "screen": [
+          376,
+          275
+        ],
+        "visible": true
+      }
+    ],
+    "alphas": [
+      0.92,
+      0.92,
+      0.92,
+      0.92,
+      0.92,
+      0.45,
+      0.92,
+      0.91,
+      0.92,
+      0.92
+    ]
+  },
+  "ambientSamples": [
+    {
+      "time": 6.4,
+      "phase": "playing",
+      "visible": 2,
+      "minDist": 92,
+      "paints": [
+        "#7d3542",
+        "#4a8a84",
+        "#ac9464",
+        "#9aa48f",
+        "#5d7d4f",
+        "#b06a35",
+        "#c47a6a",
+        "#dcc7a0",
+        "#6b4a33",
+        "#2f7d74"
+      ],
+      "cars": [
+        {
+          "model": "suv",
+          "paint": "#4a8a84",
+          "roof": "#5a9c96",
+          "holding": true,
+          "inCorridor": false,
+          "fwd": 92,
+          "lat": 19,
+          "dist": 94,
+          "alpha": 0.92,
+          "screen": [
+            305,
+            171
+          ],
+          "visible": true
+        },
+        {
+          "model": "hatch",
+          "paint": "#dcc7a0",
+          "roof": "#e8d6b4",
+          "holding": false,
+          "inCorridor": false,
+          "fwd": 92,
+          "lat": 0,
+          "dist": 92,
+          "alpha": 0.92,
+          "screen": [
+            348,
+            201
+          ],
+          "visible": true
+        }
+      ]
+    }
+  ],
+  "solidCorridorViolations": 0,
+  "holdingSeen": 1,
+  "ambientUnstaged": {
+    "ambient": {
+      "count": 10,
+      "models": [
+        "sedan",
+        "suv",
+        "van",
+        "hatch",
+        "crossover",
+        "pickup",
+        "convertible",
+        "hatch",
+        "wagon",
+        "coupe"
+      ],
+      "minPlayerDist": 92,
+      "visible": 2,
+      "cars": [
+        {
+          "model": "sedan",
+          "paint": "#7d3542",
+          "roof": "#8f4553",
+          "holding": false,
+          "inCorridor": false,
+          "fwd": -102,
+          "lat": 113,
+          "dist": 152,
+          "alpha": 0.92,
+          "screen": [
+            -225,
+            469
+          ],
+          "visible": false
+        },
+        {
+          "model": "suv",
+          "paint": "#4a8a84",
+          "roof": "#5a9c96",
+          "holding": true,
+          "inCorridor": false,
+          "fwd": 92,
+          "lat": 19,
+          "dist": 94,
+          "alpha": 0.92,
+          "screen": [
+            305,
+            171
+          ],
+          "visible": true
+        },
+        {
+          "model": "van",
+          "paint": "#ac9464",
+          "roof": "#bda678",
+          "holding": false,
+          "inCorridor": false,
+          "fwd": 77,
+          "lat": -251,
+          "dist": 262,
+          "alpha": 0.92,
+          "screen": [
+            902,
+            641
+          ],
+          "visible": false
+        },
+        {
+          "model": "hatch",
+          "paint": "#9aa48f",
+          "roof": "#aeb8a2",
+          "holding": false,
+          "inCorridor": false,
+          "fwd": 73,
+          "lat": -263,
+          "dist": 273,
+          "alpha": 0.92,
+          "screen": [
+            924,
+            669
+          ],
+          "visible": false
+        },
+        {
+          "model": "crossover",
+          "paint": "#5d7d4f",
+          "roof": "#6f915e",
+          "holding": false,
+          "inCorridor": false,
+          "fwd": -104,
+          "lat": -183,
+          "dist": 210,
+          "alpha": 0.92,
+          "screen": [
+            454,
+            949
+          ],
+          "visible": false
+        },
+        {
+          "model": "pickup",
+          "paint": "#b06a35",
+          "roof": "#c07c44",
+          "holding": false,
+          "inCorridor": false,
+          "fwd": 78,
+          "lat": -89,
+          "dist": 119,
+          "alpha": 0.92,
+          "screen": [
+            531,
+            377
+          ],
+          "visible": false
+        },
+        {
+          "model": "convertible",
+          "paint": "#c47a6a",
+          "roof": "#d18d7c",
+          "holding": false,
+          "inCorridor": false,
+          "fwd": -7,
+          "lat": -223,
+          "dist": 223,
+          "alpha": 0.92,
+          "screen": [
+            703,
+            790
+          ],
+          "visible": false
+        },
+        {
+          "model": "hatch",
+          "paint": "#dcc7a0",
+          "roof": "#e8d6b4",
+          "holding": false,
+          "inCorridor": false,
+          "fwd": 92,
+          "lat": 0,
+          "dist": 92,
+          "alpha": 0.92,
+          "screen": [
+            348,
+            201
+          ],
+          "visible": true
+        },
+        {
+          "model": "wagon",
+          "paint": "#6b4a33",
+          "roof": "#7d5a40",
+          "holding": false,
+          "inCorridor": false,
+          "fwd": -105,
+          "lat": 82,
+          "dist": 133,
+          "alpha": 0.92,
+          "screen": [
+            -158,
+            524
+          ],
+          "visible": false
+        },
+        {
+          "model": "coupe",
+          "paint": "#2f7d74",
+          "roof": "#3d9488",
+          "holding": false,
+          "inCorridor": false,
+          "fwd": -7,
+          "lat": -221,
+          "dist": 221,
+          "alpha": 0.92,
+          "screen": [
+            698,
+            787
+          ],
+          "visible": false
+        }
+      ],
+      "alphas": [
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    "phase": "playing",
+    "time": 6.4
+  }
+}

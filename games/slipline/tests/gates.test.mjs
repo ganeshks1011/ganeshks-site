@@ -165,3 +165,124 @@ test('city parity overrides reference real cities and levers',()=>{
       assert.ok(levers.has(k),id+' '+k);
   }
 });
+
+test('vehicle registry fleet complete, Seattle patrol SUV',()=>{
+  const {hooks,sandbox}=loadGame();
+  const v=hooks.vehicles.validate();
+  assert.equal(v.ok,true,JSON.stringify(v.errors));
+  for(const key of ['sedan','coupe','convertible','hatch','wagon','suv',
+    'crossover','pickup','van','bus','truck','ambulance','fireTruck',
+    'limousine','taxiSedan','taxiSuv','taxiVan','taxiWagon','blackCab',
+    'supercar','autoRickshaw','policeSedan','policeHatch','policeSuv',
+    'policeVan','policeSupercar','cabSedan','torontoCab','kaaliMumbai',
+    'whiteCab','parisTaxi','sydneyTaxi','vegasCab','tokyoTaxi',
+    'autoChennai','autoPondicherry'])
+    assert.ok(v.models.includes(key),key);
+  assert.equal(typeof sandbox.drawTyre,'function');
+  const sedan=hooks.vehicles.model('sedan');
+  const patrol=hooks.vehicles.model('policeSuv');
+  assert.ok(patrol.len>sedan.len&&patrol.wid>sedan.wid,
+    'patrol SUV footprint larger than sedan');
+  assert.ok(hooks.vehicles.model('bus').heightM>
+    hooks.vehicles.model('suv').heightM,'height in metres orders fleet');
+  const seattle=sandbox.THEME_REGISTRY.find(t=>t.id==='seattle');
+  assert.equal(seattle.police.model,'policeSuv');
+  assert.equal(seattle.police.shape,'suv');
+  assert.equal(seattle.player.model,'cabSedan');
+  for(const key of sandbox.AMBIENT_MODELS)
+    assert.ok(!key.startsWith('police')&&!key.startsWith('taxi'),key);
+  for(const key of sandbox.PARKED_MODELS)
+    assert.ok(v.models.includes(key),key);
+  // Round-02 P1-1: patrol SUV glasshouse longer/wider/deeper than sedan
+  assert.ok(patrol.cab[1]>sedan.cab[1]&&patrol.cab[2]>sedan.cab[2],
+    'patrol SUV glasshouse larger than sedan');
+  assert.ok(patrol.ws>sedan.ws&&patrol.rg>sedan.rg,
+    'patrol SUV windshield/rear glass deeper than sedan');
+  assert.ok(patrol.heightM>sedan.heightM&&patrol.cabH>sedan.cabH,
+    'patrol SUV taller than sedan');
+  // Round-02 P1-2/P1-3: every plaque capped inside its roof panel/body
+  for(const key of ['policeSedan','policeHatch','policeSuv','policeVan',
+    'policeSupercar','taxiSedan','taxiSuv','taxiVan','taxiWagon',
+    'blackCab','cabSedan','torontoCab','kaaliMumbai','whiteCab',
+    'parisTaxi','sydneyTaxi','vegasCab','tokyoTaxi']){
+    const pd=hooks.vehicles.plaque(key,2.813);
+    assert.ok(pd.wid<=pd.roofPanelW*0.87,
+      key+' plaque width '+pd.wid+' within roof panel '+pd.roofPanelW);
+    assert.ok(pd.wid<pd.bodyW,key+' plaque narrower than body');
+    if(key!=='policeSupercar')
+      assert.ok(pd.len<=pd.roofL*0.95,
+        key+' plaque length '+pd.len+' within roof run '+pd.roofL);
+  }
+  // Round-02 P1-6: dusk beam stronger than day, player strongest
+  assert.ok(hooks.vehicles.beamAlpha(0.24,false,false)>
+    hooks.vehicles.beamAlpha(0,false,false),'dusk beam > day beam');
+  assert.ok(hooks.vehicles.beamAlpha(0,false,false)>
+    hooks.vehicles.beamAlpha(0,true,false),'player beam > ambient');
+  // Round-02 P1-7 + round-03 P1-B: spawn rejects the forward
+  // corridor outright (ambientSpawn), whose reach covers both
+  // corridor fade radii, so no car pops in solid in the lane
+  assert.ok(sandbox.AMBIENT_CORRIDOR_FWD>sandbox.AMBIENT_FADE_SAME_LANE,
+    'corridor spawn rejection covers same-lane fade');
+  assert.ok(sandbox.AMBIENT_CORRIDOR_FWD>sandbox.AMBIENT_CROSS_FADE_FWD,
+    'corridor spawn rejection covers crossing fade');
+  assert.ok(sandbox.AMBIENT_SPAWN_POLICE_MIN>sandbox.AMBIENT_FADE_POLICE,
+    'ambient spawn outside police fade');
+  assert.ok(sandbox.AMBIENT_COUNT>=8,'ambient density raised');
+  // Round-03 P1-A: hero corners proud but not pushed further;
+  // supercar/auto pulled back (no tractor tread blocks)
+  for(const key of ['sedan','cabSedan','policeSuv']){
+    const t=hooks.vehicles.tyre(key,2.813);
+    assert.ok(t.proud>=2.4&&t.proud<=4.4,
+      key+' tyre proud '+t.proud+'px at gameplay scale');
+    assert.equal(t.narrow,false,key+' normal tyre pass');
+  }
+  for(const key of ['supercar','policeSupercar','autoRickshaw',
+    'autoChennai','autoPondicherry']){
+    const t=hooks.vehicles.tyre(key,2.813);
+    assert.equal(t.narrow,true,key+' narrow tyre pass');
+    assert.ok(t.proud<=2.2,key+' tyre proud pulled back: '+t.proud);
+    assert.ok(t.thick<=4.4,key+' tyre thickness pulled back: '+t.thick);
+    assert.ok(t.len<=8.6,key+' tyre length pulled back: '+t.len);
+  }
+  // Round-03 P1-B: civil paint deck — distinct, value spread,
+  // no mauve / police slate / taxi yellow
+  const paints=sandbox.AMBIENT_PAINT;
+  assert.ok(paints.length>=10,'ambient paint deck size');
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const dist=(a,b)=>Math.hypot(...rgb(a).map((v,i)=>v-rgb(b)[i]));
+  assert.equal(new Set(paints.map(p=>p.body)).size,paints.length,
+    'ambient paints distinct');
+  const lums=paints.map(p=>{const [r,g,b]=rgb(p.body);
+    return 0.2126*r+0.7152*g+0.0722*b;});
+  assert.ok(Math.max(...lums)-Math.min(...lums)>70,
+    'ambient paint value spread '+(Math.max(...lums)-Math.min(...lums)));
+  for(const p of paints){
+    assert.ok(dist(p.body,'#72628a')>55,p.body+' not mauve');
+    assert.ok(dist(p.body,'#cbd8ea')>70,p.body+' not police slate');
+    assert.ok(dist(p.body,'#16202f')>70,p.body+' not police navy');
+    assert.ok(dist(p.body,'#f7c948')>70,p.body+' not taxi yellow');
+    assert.notEqual(p.roof,p.body,p.body+' roof tint differs');
+  }
+  // Round-03 P1-B: forward corridor fades, junction holds,
+  // opposing passes clear (player at origin heading +x, 37m/s)
+  const who={x:0,y:0,heading:0,speed:37};
+  const crossIn=sandbox.ambientBlocker(
+    {x:45,y:2,heading:Math.PI/2,speed:8},who);
+  assert.equal(crossIn.inCorridor,true,'crossing car in corridor');
+  assert.equal(crossIn.fade,true,'crossing blocker fades at 45m');
+  const sameLane=sandbox.ambientBlocker(
+    {x:70,y:1,heading:0,speed:8},who);
+  assert.equal(sameLane.fade,true,'same-lane car fades at 70m');
+  const junctionHold=sandbox.ambientBlocker(
+    {x:60,y:-30,heading:Math.PI/2,speed:8},who);
+  assert.equal(junctionHold.inCorridor,false,'holder outside corridor');
+  assert.equal(junctionHold.hold,true,'junction approach yields');
+  assert.equal(junctionHold.fade,false,'holder stays visible solid');
+  const opposing=sandbox.ambientBlocker(
+    {x:40,y:0,heading:Math.PI,speed:8},who);
+  assert.equal(opposing.fade,false,'opposing traffic passes clear');
+  assert.equal(opposing.hold,false,'opposing traffic never holds');
+  const farCross=sandbox.ambientBlocker(
+    {x:120,y:0,heading:Math.PI/2,speed:8},who);
+  assert.equal(farCross.fade,false,'far crossing traffic stays visible');
+});

@@ -1,0 +1,1121 @@
+{
+  "base": "http://127.0.0.1:41057",
+  "shots": [
+    "01-contact-sheet-large.png",
+    "02-contact-sheet-390.png",
+    "03-menu-seattle-390.png",
+    "04-gameplay-seattle-390.png",
+    "05-gameplay-patrol-suv-chase-390.png",
+    "06-gameplay-ambient-unstaged-390.png",
+    "07-gameplay-dusk-beam-390.png",
+    "08-gameplay-dusk-patrol-suv-390.png"
+  ],
+  "errors": [],
+  "sheetLarge": {
+    "w": 1800,
+    "h": 1626,
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "models": [
+        "sedan",
+        "coupe",
+        "convertible",
+        "hatch",
+        "wagon",
+        "suv",
+        "crossover",
+        "pickup",
+        "van",
+        "bus",
+        "truck",
+        "ambulance",
+        "fireTruck",
+        "limousine",
+        "taxiSedan",
+        "taxiSuv",
+        "taxiVan",
+        "taxiWagon",
+        "blackCab",
+        "supercar",
+        "autoRickshaw",
+        "policeSedan",
+        "policeHatch",
+        "policeSuv",
+        "policeVan",
+        "policeSupercar",
+        "cabSedan",
+        "torontoCab",
+        "kaaliMumbai",
+        "whiteCab",
+        "parisTaxi",
+        "sydneyTaxi",
+        "vegasCab",
+        "tokyoTaxi",
+        "autoChennai",
+        "autoPondicherry"
+      ]
+    }
+  },
+  "sheet390": {
+    "w": 390,
+    "h": 1470
+  },
+  "menu": {
+    "theme": "seattle",
+    "map": "seattle-downtown"
+  },
+  "ambient1": {
+    "count": 10,
+    "models": [
+      "sedan",
+      "sedan",
+      "suv",
+      "suv",
+      "coupe",
+      "coupe",
+      "suv",
+      "crossover",
+      "coupe",
+      "crossover"
+    ],
+    "minPlayerDist": 42,
+    "visible": 4,
+    "cars": [
+      {
+        "model": "sedan",
+        "dist": 175,
+        "alpha": 0.91,
+        "screen": [
+          -236,
+          646
+        ],
+        "visible": false
+      },
+      {
+        "model": "sedan",
+        "dist": 57,
+        "alpha": 0.91,
+        "screen": [
+          283,
+          276
+        ],
+        "visible": true
+      },
+      {
+        "model": "suv",
+        "dist": 46,
+        "alpha": 0.91,
+        "screen": [
+          229,
+          285
+        ],
+        "visible": true
+      },
+      {
+        "model": "suv",
+        "dist": 47,
+        "alpha": 0.08,
+        "screen": [
+          117,
+          306
+        ],
+        "visible": false
+      },
+      {
+        "model": "coupe",
+        "dist": 132,
+        "alpha": 0.91,
+        "screen": [
+          553,
+          512
+        ],
+        "visible": false
+      },
+      {
+        "model": "coupe",
+        "dist": 51,
+        "alpha": 0.1,
+        "screen": [
+          94,
+          310
+        ],
+        "visible": false
+      },
+      {
+        "model": "suv",
+        "dist": 136,
+        "alpha": 0,
+        "screen": [
+          229,
+          29
+        ],
+        "visible": false
+      },
+      {
+        "model": "crossover",
+        "dist": 42,
+        "alpha": 0.91,
+        "screen": [
+          157,
+          298
+        ],
+        "visible": true
+      },
+      {
+        "model": "coupe",
+        "dist": 153,
+        "alpha": 0.91,
+        "screen": [
+          -165,
+          647
+        ],
+        "visible": false
+      },
+      {
+        "model": "crossover",
+        "dist": 83,
+        "alpha": 0.91,
+        "screen": [
+          373,
+          260
+        ],
+        "visible": true
+      }
+    ],
+    "alphas": [
+      0.91,
+      0.91,
+      0.91,
+      0.08,
+      0.91,
+      0.1,
+      0,
+      0.91,
+      0.91,
+      0.91
+    ]
+  },
+  "state": {
+    "phase": "paused",
+    "level": 1,
+    "policeCount": 2,
+    "playerNode": 14,
+    "playerFrom": 13,
+    "playerPos": {
+      "x": 20,
+      "y": 5
+    },
+    "playerSpeed": 32.6,
+    "playerHeading": 0.4048917862850834,
+    "street": "Spring Street",
+    "seen": true,
+    "searching": false,
+    "threatState": "chase",
+    "coneStates": [
+      "chase",
+      "patrol"
+    ],
+    "meterLabel": "CATCH 78% · BREAK SIGHT",
+    "introOn": false,
+    "detection": 1,
+    "exitRoadDist": 498,
+    "queueChip": "↑ Spring St · hides",
+    "status": "SEEN / EXIT LOCKED",
+    "busted": 0.78,
+    "bustCause": null,
+    "bustCops": 0,
+    "exitLocked": true,
+    "escaped": false,
+    "queue": 0.8731720557246687,
+    "autoplay": true,
+    "junctions": 0,
+    "autoQueuedNode": 15,
+    "autoHide": false,
+    "spottedTime": 0,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      57
+    ],
+    "time": 1.9,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 0,
+    "driftScore": 0,
+    "nearMisses": 0,
+    "assisted": true,
+    "phaseLabel": "driving",
+    "encounter": "police alongside",
+    "encounters": 1,
+    "encounterEpisodes": 1,
+    "lostGuidance": false,
+    "peakBusted": 0,
+    "firstEncounterAt": 1.515999999999997,
+    "firstPressureAt": 1.515999999999997,
+    "feints": 0,
+    "challenge": "SLP-20270101-SEATTLE-L1",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": true,
+    "firstEverSeenAt": -99,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "minor",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 0,
+    "policeMode": "model",
+    "policeUturns": 0,
+    "chaseCopSec": 0,
+    "seenCopSec": 0,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": -19,
+        "y": -12,
+        "mode": "chase",
+        "role": "tail",
+        "eye": 1,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 42
+      },
+      {
+        "x": -63,
+        "y": 332,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 338
+      }
+    ]
+  },
+  "ambient2": {
+    "count": 10,
+    "models": [
+      "sedan",
+      "sedan",
+      "suv",
+      "suv",
+      "coupe",
+      "coupe",
+      "suv",
+      "crossover",
+      "coupe",
+      "crossover"
+    ],
+    "minPlayerDist": 41,
+    "visible": 4,
+    "cars": [
+      {
+        "model": "sedan",
+        "dist": 176,
+        "alpha": 0.91,
+        "screen": [
+          -238,
+          651
+        ],
+        "visible": false
+      },
+      {
+        "model": "sedan",
+        "dist": 56,
+        "alpha": 0.91,
+        "screen": [
+          281,
+          280
+        ],
+        "visible": true
+      },
+      {
+        "model": "suv",
+        "dist": 45,
+        "alpha": 0.91,
+        "screen": [
+          228,
+          289
+        ],
+        "visible": true
+      },
+      {
+        "model": "suv",
+        "dist": 136,
+        "alpha": 0,
+        "screen": [
+          -185,
+          362
+        ],
+        "visible": false
+      },
+      {
+        "model": "coupe",
+        "dist": 132,
+        "alpha": 0.91,
+        "screen": [
+          552,
+          517
+        ],
+        "visible": false
+      },
+      {
+        "model": "coupe",
+        "dist": 50,
+        "alpha": 0.08,
+        "screen": [
+          92,
+          315
+        ],
+        "visible": false
+      },
+      {
+        "model": "suv",
+        "dist": 134,
+        "alpha": 0.11,
+        "screen": [
+          228,
+          34
+        ],
+        "visible": false
+      },
+      {
+        "model": "crossover",
+        "dist": 41,
+        "alpha": 0.91,
+        "screen": [
+          157,
+          302
+        ],
+        "visible": true
+      },
+      {
+        "model": "coupe",
+        "dist": 154,
+        "alpha": 0.91,
+        "screen": [
+          -166,
+          652
+        ],
+        "visible": false
+      },
+      {
+        "model": "crossover",
+        "dist": 82,
+        "alpha": 0.91,
+        "screen": [
+          374,
+          265
+        ],
+        "visible": true
+      }
+    ],
+    "alphas": [
+      0.91,
+      0.91,
+      0.91,
+      0,
+      0.91,
+      0.08,
+      0.11,
+      0.91,
+      0.91,
+      0.91
+    ]
+  },
+  "ambientSamples": [
+    {
+      "ambient": {
+        "count": 10,
+        "models": [
+          "sedan",
+          "sedan",
+          "suv",
+          "suv",
+          "coupe",
+          "coupe",
+          "suv",
+          "crossover",
+          "coupe",
+          "crossover"
+        ],
+        "minPlayerDist": 76,
+        "visible": 1,
+        "cars": [
+          {
+            "model": "sedan",
+            "dist": 151,
+            "alpha": 0.92,
+            "screen": [
+              -224,
+              432
+            ],
+            "visible": false
+          },
+          {
+            "model": "sedan",
+            "dist": 218,
+            "alpha": 0.92,
+            "screen": [
+              793,
+              580
+            ],
+            "visible": false
+          },
+          {
+            "model": "suv",
+            "dist": 263,
+            "alpha": 0.92,
+            "screen": [
+              883,
+              702
+            ],
+            "visible": false
+          },
+          {
+            "model": "suv",
+            "dist": 76,
+            "alpha": 0.92,
+            "screen": [
+              26,
+              293
+            ],
+            "visible": true
+          },
+          {
+            "model": "coupe",
+            "dist": 210,
+            "alpha": 0.92,
+            "screen": [
+              411,
+              969
+            ],
+            "visible": false
+          },
+          {
+            "model": "coupe",
+            "dist": 106,
+            "alpha": 0.92,
+            "screen": [
+              -37,
+              237
+            ],
+            "visible": false
+          },
+          {
+            "model": "suv",
+            "dist": 114,
+            "alpha": 0.92,
+            "screen": [
+              521,
+              394
+            ],
+            "visible": false
+          },
+          {
+            "model": "crossover",
+            "dist": 130,
+            "alpha": 0.92,
+            "screen": [
+              470,
+              662
+            ],
+            "visible": false
+          },
+          {
+            "model": "coupe",
+            "dist": 132,
+            "alpha": 0.92,
+            "screen": [
+              -163,
+              492
+            ],
+            "visible": false
+          },
+          {
+            "model": "crossover",
+            "dist": 220,
+            "alpha": 0.92,
+            "screen": [
+              664,
+              825
+            ],
+            "visible": false
+          }
+        ],
+        "alphas": [
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92
+        ]
+      },
+      "phase": "playing",
+      "time": 6.3
+    },
+    {
+      "ambient": {
+        "count": 10,
+        "models": [
+          "sedan",
+          "sedan",
+          "suv",
+          "suv",
+          "coupe",
+          "coupe",
+          "suv",
+          "crossover",
+          "coupe",
+          "crossover"
+        ],
+        "minPlayerDist": 77,
+        "visible": 1,
+        "cars": [
+          {
+            "model": "sedan",
+            "dist": 196,
+            "alpha": 0.92,
+            "screen": [
+              -161,
+              831
+            ],
+            "visible": false
+          },
+          {
+            "model": "sedan",
+            "dist": 213,
+            "alpha": 0.92,
+            "screen": [
+              784,
+              297
+            ],
+            "visible": false
+          },
+          {
+            "model": "suv",
+            "dist": 262,
+            "alpha": 0.92,
+            "screen": [
+              930,
+              339
+            ],
+            "visible": false
+          },
+          {
+            "model": "suv",
+            "dist": 99,
+            "alpha": 0.92,
+            "screen": [
+              -37,
+              563
+            ],
+            "visible": false
+          },
+          {
+            "model": "coupe",
+            "dist": 229,
+            "alpha": 0.92,
+            "screen": [
+              678,
+              839
+            ],
+            "visible": false
+          },
+          {
+            "model": "coupe",
+            "dist": 133,
+            "alpha": 0.92,
+            "screen": [
+              -147,
+              562
+            ],
+            "visible": false
+          },
+          {
+            "model": "suv",
+            "dist": 77,
+            "alpha": 0.92,
+            "screen": [
+              393,
+              322
+            ],
+            "visible": true
+          },
+          {
+            "model": "crossover",
+            "dist": 132,
+            "alpha": 0.92,
+            "screen": [
+              534,
+              565
+            ],
+            "visible": false
+          },
+          {
+            "model": "coupe",
+            "dist": 175,
+            "alpha": 0.92,
+            "screen": [
+              -55,
+              835
+            ],
+            "visible": false
+          },
+          {
+            "model": "crossover",
+            "dist": 241,
+            "alpha": 0.92,
+            "screen": [
+              854,
+              567
+            ],
+            "visible": false
+          }
+        ],
+        "alphas": [
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92
+        ]
+      },
+      "phase": "playing",
+      "time": 7.8
+    },
+    {
+      "ambient": {
+        "count": 10,
+        "models": [
+          "sedan",
+          "sedan",
+          "suv",
+          "suv",
+          "coupe",
+          "coupe",
+          "suv",
+          "crossover",
+          "coupe",
+          "crossover"
+        ],
+        "minPlayerDist": 60,
+        "visible": 1,
+        "cars": [
+          {
+            "model": "sedan",
+            "dist": 238,
+            "alpha": 0.92,
+            "screen": [
+              -323,
+              848
+            ],
+            "visible": false
+          },
+          {
+            "model": "sedan",
+            "dist": 225,
+            "alpha": 0.92,
+            "screen": [
+              797,
+              603
+            ],
+            "visible": false
+          },
+          {
+            "model": "suv",
+            "dist": 272,
+            "alpha": 0.92,
+            "screen": [
+              913,
+              671
+            ],
+            "visible": false
+          },
+          {
+            "model": "suv",
+            "dist": 131,
+            "alpha": 0.92,
+            "screen": [
+              -116,
+              626
+            ],
+            "visible": false
+          },
+          {
+            "model": "coupe",
+            "dist": 256,
+            "alpha": 0.92,
+            "screen": [
+              493,
+              1072
+            ],
+            "visible": false
+          },
+          {
+            "model": "coupe",
+            "dist": 166,
+            "alpha": 0.92,
+            "screen": [
+              -245,
+              591
+            ],
+            "visible": false
+          },
+          {
+            "model": "suv",
+            "dist": 60,
+            "alpha": 0.92,
+            "screen": [
+              344,
+              491
+            ],
+            "visible": true
+          },
+          {
+            "model": "crossover",
+            "dist": 152,
+            "alpha": 0.92,
+            "screen": [
+              432,
+              773
+            ],
+            "visible": false
+          },
+          {
+            "model": "coupe",
+            "dist": 216,
+            "alpha": 0.92,
+            "screen": [
+              -202,
+              882
+            ],
+            "visible": false
+          },
+          {
+            "model": "crossover",
+            "dist": 270,
+            "alpha": 0.92,
+            "screen": [
+              802,
+              873
+            ],
+            "visible": false
+          }
+        ],
+        "alphas": [
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92,
+          0.92
+        ]
+      },
+      "phase": "playing",
+      "time": 9.3
+    }
+  ],
+  "ambientUnstaged": {
+    "ambient": {
+      "count": 10,
+      "models": [
+        "sedan",
+        "sedan",
+        "suv",
+        "suv",
+        "coupe",
+        "coupe",
+        "suv",
+        "crossover",
+        "coupe",
+        "crossover"
+      ],
+      "minPlayerDist": 60,
+      "visible": 1,
+      "cars": [
+        {
+          "model": "sedan",
+          "dist": 238,
+          "alpha": 0.92,
+          "screen": [
+            -323,
+            848
+          ],
+          "visible": false
+        },
+        {
+          "model": "sedan",
+          "dist": 225,
+          "alpha": 0.92,
+          "screen": [
+            797,
+            603
+          ],
+          "visible": false
+        },
+        {
+          "model": "suv",
+          "dist": 272,
+          "alpha": 0.92,
+          "screen": [
+            913,
+            671
+          ],
+          "visible": false
+        },
+        {
+          "model": "suv",
+          "dist": 131,
+          "alpha": 0.92,
+          "screen": [
+            -116,
+            626
+          ],
+          "visible": false
+        },
+        {
+          "model": "coupe",
+          "dist": 256,
+          "alpha": 0.92,
+          "screen": [
+            493,
+            1072
+          ],
+          "visible": false
+        },
+        {
+          "model": "coupe",
+          "dist": 166,
+          "alpha": 0.92,
+          "screen": [
+            -245,
+            591
+          ],
+          "visible": false
+        },
+        {
+          "model": "suv",
+          "dist": 60,
+          "alpha": 0.92,
+          "screen": [
+            344,
+            491
+          ],
+          "visible": true
+        },
+        {
+          "model": "crossover",
+          "dist": 152,
+          "alpha": 0.92,
+          "screen": [
+            432,
+            773
+          ],
+          "visible": false
+        },
+        {
+          "model": "coupe",
+          "dist": 216,
+          "alpha": 0.92,
+          "screen": [
+            -202,
+            882
+          ],
+          "visible": false
+        },
+        {
+          "model": "crossover",
+          "dist": 270,
+          "alpha": 0.92,
+          "screen": [
+            802,
+            873
+          ],
+          "visible": false
+        }
+      ],
+      "alphas": [
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    "phase": "playing",
+    "time": 9.3
+  },
+  "dusk": {
+    "night": 0.18,
+    "level": 17,
+    "phase": "playing",
+    "beamPlayer": 0.4026,
+    "beamDay": 0.3
+  },
+  "duskState": {
+    "phase": "paused",
+    "level": 17,
+    "policeCount": 4,
+    "playerNode": 1,
+    "playerFrom": 11,
+    "playerPos": {
+      "x": -230,
+      "y": -68
+    },
+    "playerSpeed": 40,
+    "playerHeading": 2.1316971340472683,
+    "street": "1st Avenue",
+    "seen": true,
+    "searching": false,
+    "threatState": "chase",
+    "coneStates": [
+      "chase",
+      "patrol",
+      "patrol",
+      "patrol"
+    ],
+    "meterLabel": "CATCH 78% · BREAK SIGHT",
+    "introOn": false,
+    "detection": 1,
+    "exitRoadDist": 567,
+    "queueChip": "↱ Seneca St · hides",
+    "status": "SEEN / EXIT LOCKED",
+    "busted": 0.78,
+    "bustCause": null,
+    "bustCops": 0,
+    "exitLocked": true,
+    "escaped": false,
+    "queue": 0.7064260556560561,
+    "autoplay": true,
+    "junctions": 1,
+    "autoQueuedNode": 54,
+    "autoHide": false,
+    "spottedTime": 0.5,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      58
+    ],
+    "time": 5.9,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 1,
+    "driftScore": 25,
+    "nearMisses": 0,
+    "assisted": true,
+    "phaseLabel": "evasion",
+    "encounter": "police behind",
+    "encounters": 2,
+    "encounterEpisodes": 1,
+    "lostGuidance": false,
+    "peakBusted": 0.17,
+    "firstEncounterAt": 1.5330999999999957,
+    "firstPressureAt": 1.5330999999999957,
+    "feints": 0,
+    "challenge": "SLP-20270101-SEATTLE-L17",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": true,
+    "firstEverSeenAt": 4.432199999999985,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "major",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 0,
+    "policeMode": "model",
+    "policeUturns": 1,
+    "chaseCopSec": 1.5,
+    "seenCopSec": 0.5,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": -208,
+        "y": -104,
+        "mode": "chase",
+        "role": "tail",
+        "eye": 1,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 42
+      },
+      {
+        "x": -128,
+        "y": 289,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 372
+      },
+      {
+        "x": -279,
+        "y": 199,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": true,
+        "avenueTarget": null,
+        "dist": 272
+      },
+      {
+        "x": -114,
+        "y": -71,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": true,
+        "avenueTarget": null,
+        "dist": 117
+      }
+    ]
+  },
+  "feel": {
+    "slip": 0,
+    "zoom": 1,
+    "smoke": 0,
+    "skids": 36,
+    "speedKmh": 144,
+    "pitch": 0,
+    "combo": 1,
+    "surge": 0,
+    "arc": 0,
+    "reduceMotion": false
+  }
+}

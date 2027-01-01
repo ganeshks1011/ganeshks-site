@@ -231,7 +231,9 @@ var MAP_REGISTRY=[SEATTLE_MAP,TORONTO_MAP,CHENNAI_MAP];
 var THEME_REGISTRY=[
  {id:"seattle",sat:{ground:"#3d454e",asphalt:"#2e343d",sidewalk:"#767d86",veg:"#356b42",water:"#0d3352",roofs:["#7d7a72","#97928a","#6b727c","#8a7a66","#4e6478","#8a5f4c","#aaa49a","#5a646e","#94826e","#66584a","#3d5a72","#b5b0a6"]},region:"Seattle",driveSide:"right",paint:"rgba(250,204,21,.42)",ground:"#0d1526",roofTint:[0,0,8],landmarkKind:"needle",landmarkLabel:"SPACE NEEDLE",signText:"PIKE PLACE",
   player:{model:"cabSedan",name:"Yellow cab sedan",shape:"sedan",body:"#f7c948",cabin:"#1c2431",roof:"#f7c948",stripe:"#111827",accentStripe:"#f8fafc",label:"",sign:"#f8fafc",plate:"#f8fafc"},
-  police:{shape:"sedan",body:"#eef2f8",cabin:"#16202f",roof:"#eef2f8",
+  /* Seattle patrol SUV (ASSETS-SEATTLE P0: SPD fleet is primarily
+     patrol SUVs, generic shape, no badge/logo); player stays cab. */
+  police:{model:"policeSuv",shape:"suv",body:"#eef2f8",cabin:"#16202f",roof:"#c3d2e6",
     stripe:"#1e3a5f",accentStripe:"#3b82f6",roofLabel:"POLICE",
     lightBar:["#ef4444","#3b82f6"],
     interceptor:{body:"#fff4e5",stripe:"#f97316",accentStripe:"#f97316"}},

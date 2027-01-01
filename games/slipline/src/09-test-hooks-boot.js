@@ -140,7 +140,46 @@ window.__SLIPLINE__={
     return {phi:camPhi,x:Math.round(cam.x),y:Math.round(cam.y),zoom:camZoom};
   },
   playerHeading:function(){return G?G.player.heading:null;},
-  drawFrame:function(nowMs){updateFeel(nowMs||performance.now());draw();if(G)updateHUD();}
+  drawFrame:function(nowMs){updateFeel(nowMs||performance.now());draw();if(G)updateHUD();},
+  /* Vehicle fleet evidence: registry keys/validation + the exact
+     drawCar/modelStyle the game uses, for contact-sheet capture. */
+  vehicles:{keys:Object.keys(MODEL_REGISTRY),
+    validate:function(){return validateModelRegistry();},
+    style:function(k){return modelStyle(k);},
+    model:function(k){var m=resolveModel({model:k},false);
+      return {key:m.key,len:m.len,wid:m.wid,heightM:m.heightM,
+        head:m.head,detail:m.detail||null,cab:m.cab,ws:m.ws,rg:m.rg,
+        bodyH:m.bodyH,cabH:m.cabH};},
+    plaque:function(k,sc){var m=resolveModel({model:k},false);
+      var L=ROAD_CAR.carLen*(sc||2.813)*m.len,
+        Wd=ROAD_CAR.carWid*(sc||2.813)*m.wid;
+      var cabW=Wd*m.cab[2],
+        roofL=Math.max(L*0.10,L*m.cab[1]-L*(m.ws+m.rg));
+      var pd=roofPlaqueDims(m,L,Wd,cabW,roofL);
+      return {len:Math.round(pd.len*10)/10,wid:Math.round(pd.wid*10)/10,
+        roofPanelW:Math.round(pd.roofPanelW*10)/10,
+        roofL:Math.round(roofL*10)/10,bodyW:Math.round(Wd*10)/10};},
+    beamAlpha:beamAlpha,
+    tyre:function(k,sc){var m=resolveModel({model:k},false);
+      var L=ROAD_CAR.carLen*(sc||2.813)*m.len,
+        Wd=ROAD_CAR.carWid*(sc||2.813)*m.wid;
+      var d=tyreDims(m,L,Wd);
+      return {thick:Math.round(d.thick*10)/10,
+        len:Math.round(d.len*10)/10,out:Math.round(d.out*10)/10,
+        proud:Math.round(d.proud*10)/10,narrow:d.narrow,
+        bodyW:Math.round(Wd*10)/10};},
+    ambientPaint:function(){return AMBIENT_PAINT.map(function(p){
+      return p.body;});},
+    draw:function(key,x,y,heading,sc,opts){
+      var isPol=key.indexOf("police")===0;
+      var style=modelStyle(key);
+      if(isPol&&currentTheme&&key==="policeSuv"&&
+         currentTheme.id==="seattle")style=currentTheme.police;
+      drawCar(x,y,heading,sc,style,isPol,false,
+        isPol?"chase":null,(opts&&opts.mode)||"body",
+        Object.assign({laneOff:0,ambient:!isPol},opts||{}));
+    },
+    ambient:function(){return ambientTrafficState();}}
 };
 (function(){
   var q=new URLSearchParams(location.search);

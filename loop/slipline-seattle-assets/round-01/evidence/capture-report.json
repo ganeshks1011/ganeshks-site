@@ -1,0 +1,242 @@
+{
+  "base": "http://127.0.0.1:45293",
+  "shots": [
+    "01-contact-sheet-large.png",
+    "02-contact-sheet-390.png",
+    "03-menu-seattle-390.png",
+    "04-gameplay-seattle-390.png",
+    "05-gameplay-patrol-suv-chase-390.png",
+    "06-gameplay-ambient-staged-390.png"
+  ],
+  "errors": [],
+  "sheetLarge": {
+    "w": 1800,
+    "h": 1626,
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "models": [
+        "sedan",
+        "coupe",
+        "convertible",
+        "hatch",
+        "wagon",
+        "suv",
+        "crossover",
+        "pickup",
+        "van",
+        "bus",
+        "truck",
+        "ambulance",
+        "fireTruck",
+        "limousine",
+        "taxiSedan",
+        "taxiSuv",
+        "taxiVan",
+        "taxiWagon",
+        "blackCab",
+        "supercar",
+        "autoRickshaw",
+        "policeSedan",
+        "policeHatch",
+        "policeSuv",
+        "policeVan",
+        "policeSupercar",
+        "cabSedan",
+        "torontoCab",
+        "kaaliMumbai",
+        "whiteCab",
+        "parisTaxi",
+        "sydneyTaxi",
+        "vegasCab",
+        "tokyoTaxi",
+        "autoChennai",
+        "autoPondicherry"
+      ]
+    }
+  },
+  "sheet390": {
+    "w": 390,
+    "h": 1470
+  },
+  "menu": {
+    "theme": "seattle",
+    "map": "seattle-downtown"
+  },
+  "ambient1": {
+    "count": 6,
+    "models": [
+      "sedan",
+      "pickup",
+      "wagon",
+      "wagon",
+      "wagon",
+      "hatch"
+    ],
+    "minPlayerDist": 141,
+    "alphas": [
+      0.91,
+      0.91,
+      0.91,
+      0.91,
+      0.91,
+      0.91
+    ]
+  },
+  "state": {
+    "phase": "paused",
+    "level": 1,
+    "policeCount": 2,
+    "playerNode": 14,
+    "playerFrom": 13,
+    "playerPos": {
+      "x": 21,
+      "y": 5
+    },
+    "playerSpeed": 32.6,
+    "playerHeading": 0.4048917862850834,
+    "street": "Spring Street",
+    "seen": true,
+    "searching": false,
+    "threatState": "chase",
+    "coneStates": [
+      "chase",
+      "patrol"
+    ],
+    "meterLabel": "CATCH 78% · BREAK SIGHT",
+    "introOn": false,
+    "detection": 1,
+    "exitRoadDist": 497,
+    "queueChip": "↑ Spring St · hides",
+    "status": "SEEN / EXIT LOCKED",
+    "busted": 0.78,
+    "bustCause": null,
+    "bustCops": 0,
+    "exitLocked": true,
+    "escaped": false,
+    "queue": 0.8731720557246687,
+    "autoplay": true,
+    "junctions": 0,
+    "autoQueuedNode": 15,
+    "autoHide": false,
+    "spottedTime": 0,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      57
+    ],
+    "time": 1.9,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 0,
+    "driftScore": 0,
+    "nearMisses": 0,
+    "assisted": true,
+    "phaseLabel": "driving",
+    "encounter": "police alongside",
+    "encounters": 1,
+    "encounterEpisodes": 1,
+    "lostGuidance": false,
+    "peakBusted": 0,
+    "firstEncounterAt": 1.5162999999999993,
+    "firstPressureAt": 1.5162999999999993,
+    "feints": 0,
+    "challenge": "SLP-20270101-SEATTLE-L1",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": true,
+    "firstEverSeenAt": -99,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "minor",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 0,
+    "policeMode": "model",
+    "policeUturns": 0,
+    "chaseCopSec": 0,
+    "seenCopSec": 0,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": -18,
+        "y": -11,
+        "mode": "chase",
+        "role": "tail",
+        "eye": 1,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 42
+      },
+      {
+        "x": -64,
+        "y": 332,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 337
+      }
+    ]
+  },
+  "ambient2": {
+    "count": 6,
+    "models": [
+      "sedan",
+      "pickup",
+      "wagon",
+      "wagon",
+      "wagon",
+      "hatch"
+    ],
+    "minPlayerDist": 142,
+    "alphas": [
+      0.91,
+      0.91,
+      0.91,
+      0.91,
+      0.91,
+      0.91
+    ]
+  },
+  "ambient3": {
+    "count": 6,
+    "models": [
+      "sedan",
+      "pickup",
+      "wagon",
+      "wagon",
+      "wagon",
+      "hatch"
+    ],
+    "minPlayerDist": 68,
+    "alphas": [
+      0.92,
+      0.91,
+      0.91,
+      0.91,
+      0.91,
+      0.91
+    ]
+  },
+  "feel": {
+    "slip": 0,
+    "zoom": 1,
+    "smoke": 0,
+    "skids": 0,
+    "speedKmh": 117,
+    "pitch": 0,
+    "combo": 0,
+    "surge": 0,
+    "arc": 0,
+    "reduceMotion": false
+  }
+}
