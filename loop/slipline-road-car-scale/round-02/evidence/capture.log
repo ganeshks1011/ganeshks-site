@@ -1,0 +1,242 @@
+shot seattle-opposing-390.png
+crop seattle-opposing-crop.png
+shot seattle-abreast-390.png
+crop seattle-abreast-crop.png
+shot seattle-tail-390.png
+crop seattle-tail-crop.png
+shot seattle-crossing-390.png
+crop seattle-crossing-crop.png
+shot seattle-contact-390.png
+crop seattle-contact-crop.png
+shot seattle-gameplay-390.png
+shot seattle-nearmiss-390.png
+shot chennai-opposing-390.png
+crop chennai-opposing-crop.png
+shot dubai-opposing-390.png
+crop dubai-opposing-crop.png
+shot dubai-abreast-390.png
+crop dubai-abreast-crop.png
+shot menu-390.png
+{
+ "shots": [
+  "seattle-opposing-390.png",
+  "seattle-opposing-crop.png",
+  "seattle-abreast-390.png",
+  "seattle-abreast-crop.png",
+  "seattle-tail-390.png",
+  "seattle-tail-crop.png",
+  "seattle-crossing-390.png",
+  "seattle-crossing-crop.png",
+  "seattle-contact-390.png",
+  "seattle-contact-crop.png",
+  "seattle-gameplay-390.png",
+  "seattle-nearmiss-390.png",
+  "chennai-opposing-390.png",
+  "chennai-opposing-crop.png",
+  "dubai-opposing-390.png",
+  "dubai-opposing-crop.png",
+  "dubai-abreast-390.png",
+  "dubai-abreast-crop.png",
+  "menu-390.png"
+ ],
+ "errors": [],
+ "measurements": {
+  "viewport": [
+   390,
+   844
+  ],
+  "scalePxPerM": 2.813,
+  "source": "live ROAD_CAR constants",
+  "major": {
+   "asphaltPx": 74.3,
+   "casingPx": 83.3,
+   "lanePx": 37.1,
+   "laneOffM": 6
+  },
+  "minor": {
+   "asphaltPx": 63,
+   "casingPx": 71.5,
+   "lanePx": 31.5,
+   "laneOffM": 5.85
+  },
+  "widthsPx": {
+   "player": 22.2,
+   "police": 23.3,
+   "auto": 20,
+   "supercar": 22.7
+  },
+  "playerWidPct": {
+   "majorLane": 59.8,
+   "minorLane": 70.5
+  },
+  "supercarWidPct": {
+   "majorLane": 61,
+   "minorLane": 71.9
+  },
+  "autoWidPctMajorLane": 53.9,
+  "opposingGapPx": {
+   "majorPlayerPolice": 11,
+   "minorPlayerPolice": 10.1,
+   "minorDubaiSupercars": 10.2,
+   "majorChennaiAutoPolice": 12.1
+  },
+  "abreastGapPx": {
+   "passSepM": 11.6,
+   "minorPlayerPolice": 9.9,
+   "minorDubaiSupercars": 10,
+   "majorPlayerPolice": 9.9
+  }
+ },
+ "seattle-opposing": {
+  "mode": "opposing",
+  "edge": "3rd Avenue",
+  "roadClass": "major",
+  "note": "",
+  "simCentreSepM": 9,
+  "drawnCentreSepPx": 42.2,
+  "playerDrawnPx": [
+   212,
+   422
+  ],
+  "policeDrawnPx": [
+   178,
+   397
+  ],
+  "headingDiffDeg": 180,
+  "passShiftM": 0,
+  "scale": 2.813
+ },
+ "seattle-abreast": {
+  "mode": "abreast",
+  "edge": "3rd Avenue",
+  "roadClass": "major",
+  "note": "",
+  "simCentreSepM": 0,
+  "drawnCentreSepPx": 32.6,
+  "playerDrawnPx": [
+   212,
+   422
+  ],
+  "policeDrawnPx": [
+   179,
+   422
+  ],
+  "headingDiffDeg": 0,
+  "passShiftM": -11.6,
+  "scale": 2.813
+ },
+ "seattle-tail": {
+  "mode": "tail",
+  "edge": "3rd Avenue",
+  "roadClass": "major",
+  "note": "",
+  "simCentreSepM": 10,
+  "drawnCentreSepPx": 43.1,
+  "playerDrawnPx": [
+   212,
+   422
+  ],
+  "policeDrawnPx": [
+   179,
+   450
+  ],
+  "headingDiffDeg": 0,
+  "passShiftM": -11.6,
+  "scale": 2.813
+ },
+ "seattle-crossing": {
+  "mode": "crossing",
+  "edge": "3rd Avenue",
+  "roadClass": "major",
+  "note": "junction node 18, edges Madison Street x 1st Avenue",
+  "simCentreSepM": 0,
+  "drawnCentreSepPx": 23.6,
+  "playerDrawnPx": [
+   211,
+   422
+  ],
+  "policeDrawnPx": [
+   195,
+   405
+  ],
+  "headingDiffDeg": 90,
+  "passShiftM": 0,
+  "scale": 2.813
+ },
+ "seattle-contact": {
+  "mode": "contact",
+  "edge": "3rd Avenue",
+  "roadClass": "major",
+  "note": "",
+  "simCentreSepM": 0,
+  "drawnCentreSepPx": 0,
+  "playerDrawnPx": [
+   212,
+   422
+  ],
+  "policeDrawnPx": [
+   212,
+   422
+  ],
+  "headingDiffDeg": 0,
+  "passShiftM": 0,
+  "scale": 2.813
+ },
+ "chennai-opposing": {
+  "mode": "opposing",
+  "edge": "Peters Road",
+  "roadClass": "major",
+  "note": "",
+  "simCentreSepM": 9,
+  "drawnCentreSepPx": 42.2,
+  "playerDrawnPx": [
+   178,
+   422
+  ],
+  "policeDrawnPx": [
+   212,
+   397
+  ],
+  "headingDiffDeg": 180,
+  "passShiftM": 0,
+  "scale": 2.813
+ },
+ "dubai-opposing": {
+  "mode": "opposing",
+  "edge": "شارع المستقبل",
+  "roadClass": "secondary",
+  "note": "",
+  "simCentreSepM": 9,
+  "drawnCentreSepPx": 41.5,
+  "playerDrawnPx": [
+   211,
+   422
+  ],
+  "policeDrawnPx": [
+   179,
+   397
+  ],
+  "headingDiffDeg": 180,
+  "passShiftM": 0,
+  "scale": 2.813
+ },
+ "dubai-abreast": {
+  "mode": "abreast",
+  "edge": "شارع المستقبل",
+  "roadClass": "secondary",
+  "note": "",
+  "simCentreSepM": 0,
+  "drawnCentreSepPx": 32.6,
+  "playerDrawnPx": [
+   211,
+   422
+  ],
+  "policeDrawnPx": [
+   179,
+   422
+  ],
+  "headingDiffDeg": 0,
+  "passShiftM": -11.6,
+  "scale": 2.813
+ }
+}

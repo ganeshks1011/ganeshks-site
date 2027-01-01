@@ -201,8 +201,8 @@ function renderCarPreview(){
     ctx=c.getContext("2d");W=c.width;H=c.height;cam.x=0;cam.y=0;
     camPhi=-Math.PI/2;
     ctx.clearRect(0,0,W,H);
-    drawCar(0,0,0,currentTheme.player.model==="supercar"?4.9:6.2,
-      currentTheme.player,false,false,null,"body",{});
+    drawCar(0,0,0,currentTheme.player.model==="supercar"?5.9:7.4,
+      currentTheme.player,false,false,null,"body",{laneOff:0});
   }finally{
     ctx=saved.ctx;W=saved.W;H=saved.H;cam.x=saved.camX;cam.y=saved.camY;
     camPhi=saved.camPhi;

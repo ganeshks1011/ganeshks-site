@@ -1,0 +1,35 @@
+{
+ "viewport": [
+  390,
+  844
+ ],
+ "scalePxPerM": 2.813,
+ "source": "live ROAD_CAR constants",
+ "major": {
+  "asphaltPx": 74.3,
+  "casingPx": 83.3,
+  "lanePx": 37.1
+ },
+ "minor": {
+  "asphaltPx": 58,
+  "casingPx": 66.4,
+  "lanePx": 29
+ },
+ "player": {
+  "widPx": 22.2,
+  "lenPx": 43.9,
+  "widPctMajorLane": 59.8,
+  "widPctMinorLane": 76.7
+ },
+ "police": {
+  "widPx": 23.3,
+  "lenPx": 45.6,
+  "widPctMajorLane": 62.8
+ },
+ "laneOffM": {
+  "major": 6,
+  "minor": 5
+ },
+ "opposingCentreSepPx": 33.8,
+ "opposingGapPx": 11
+}

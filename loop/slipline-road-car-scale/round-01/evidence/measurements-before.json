@@ -1,0 +1,32 @@
+{
+ "viewport": [
+  390,
+  844
+ ],
+ "scalePxPerM": 2.813,
+ "source": "legacy constants in code",
+ "major": {
+  "asphaltPx": 44.2,
+  "casingPx": 52.3,
+  "lanePx": 10
+ },
+ "minor": {
+  "asphaltPx": 25.6,
+  "casingPx": 30.9,
+  "lanePx": 10.4
+ },
+ "player": {
+  "widPx": 29.8,
+  "lenPx": 59.1,
+  "widPctMajorLane": 298.6,
+  "widPctMinorLane": 286.5
+ },
+ "police": {
+  "widPx": 33.4,
+  "lenPx": 65,
+  "widPctMajorLane": 334.4
+ },
+ "laneOffM": 1.4,
+ "opposingCentreSepPx": 7.9,
+ "opposingGapPx": -23.7
+}

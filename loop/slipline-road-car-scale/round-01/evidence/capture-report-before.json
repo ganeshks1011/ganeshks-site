@@ -1,0 +1,120 @@
+{
+ "phase": "before",
+ "shots": [
+  "before-seattle-opposing-390.png",
+  "before-seattle-opposing-crop.png",
+  "before-seattle-abreast-390.png",
+  "before-seattle-abreast-crop.png",
+  "before-seattle-tail-390.png",
+  "before-seattle-tail-crop.png",
+  "before-seattle-gameplay-390.png",
+  "before-chennai-opposing-390.png",
+  "before-chennai-opposing-crop.png",
+  "before-dubai-opposing-390.png",
+  "before-dubai-opposing-crop.png",
+  "before-menu-390.png"
+ ],
+ "errors": [],
+ "measurements": {
+  "viewport": [
+   390,
+   844
+  ],
+  "scalePxPerM": 2.813,
+  "source": "legacy constants in code",
+  "major": {
+   "asphaltPx": 44.2,
+   "casingPx": 52.3,
+   "lanePx": 10
+  },
+  "minor": {
+   "asphaltPx": 25.6,
+   "casingPx": 30.9,
+   "lanePx": 10.4
+  },
+  "player": {
+   "widPx": 29.8,
+   "lenPx": 59.1,
+   "widPctMajorLane": 298.6,
+   "widPctMinorLane": 286.5
+  },
+  "police": {
+   "widPx": 33.4,
+   "lenPx": 65,
+   "widPctMajorLane": 334.4
+  },
+  "laneOffM": 1.4,
+  "opposingCentreSepPx": 7.9,
+  "opposingGapPx": -23.7
+ },
+ "opposing": {
+  "edge": "3rd Avenue",
+  "roadClass": "major",
+  "len": 149,
+  "playerPx": [
+   195,
+   422
+  ],
+  "policePx": [
+   195,
+   422
+  ],
+  "scale": 2.8133333333333335
+ },
+ "abreast": {
+  "edge": "3rd Avenue",
+  "roadClass": "major",
+  "len": 149,
+  "playerPx": [
+   195,
+   422
+  ],
+  "policePx": [
+   195,
+   422
+  ],
+  "scale": 2.8133333333333335
+ },
+ "tail": {
+  "edge": "3rd Avenue",
+  "roadClass": "major",
+  "len": 149,
+  "playerPx": [
+   195,
+   422
+  ],
+  "policePx": [
+   195,
+   450.1333333333333
+  ],
+  "scale": 2.8133333333333335
+ },
+ "chennai": {
+  "edge": "Peters Road",
+  "roadClass": "major",
+  "len": 509,
+  "playerPx": [
+   195.0000002313023,
+   422.0000000713104
+  ],
+  "policePx": [
+   195.0000002313023,
+   422.0000000713104
+  ],
+  "scale": 2.8133333333333335
+ },
+ "dubai": {
+  "edge": "شارع المستقبل",
+  "roadClass": "secondary",
+  "len": 1129,
+  "playerPx": [
+   195,
+   422
+  ],
+  "policePx": [
+   195,
+   422
+  ],
+  "scale": 2.8133333333333335
+ }
+}

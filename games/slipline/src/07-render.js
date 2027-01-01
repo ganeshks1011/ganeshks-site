@@ -2,6 +2,70 @@
 /* =====================================================================
    MODULE 6 · RENDERING — camera, map, cones, cars, HUD markers
    ===================================================================== */
+/* Road/car scale (Ganesh 2027-01-01: police drawn directly over the
+   player, player invisible except a sliver). One shared table for
+   every city, all sizes in world metres: roads are two lanes wide,
+   lane = half the asphalt, and the car body is ~60% of a major lane
+   (was: car 10.6m wide on a 15.7m major road with 3.55m painted
+   lanes and a 1.4m lane offset, so opposing centres sat 2.8m apart
+   under 10.6-11.9m-wide bodies). Lane centres are offset per road
+   class so opposing cars pass side-by-side with a gap; see
+   policePassShift for the same-direction pass. Render only: sim
+   positions, speeds and contact distances are untouched.
+   Round 2: minor asphalt 20.6->22.4m and laneOff 5.0->5.85m (player
+   77%->71% of the minor lane), supercar width mul 1.1->1.02 and
+   passSep 10.6->11.6m, so the Dubai opposing body gap goes
+   ~3.7px -> ~10.2px at 390px (~5px wheel-to-wheel; wheels protrude
+   ~2.5px past the supercar body) and the minor abreast gap is
+   ~9.9px; major dims unchanged (player 60% of the major lane).
+   Player ring + light outline (drawCar) keep the taxi identifiable
+   in true contact, drawn last over any police body. */
+var ROAD_CAR={
+ carLen:15.6,carWid:7.9,policeLenMul:1.04,policeWidMul:1.05,
+ passSep:11.6, /* lateral centre separation while passing abreast */
+ major:{casing:29.6,casing2:28.0,asphalt:26.4,inner:24.6,edge:12.3,
+   lane:13.2,laneOff:6.0,corridor:27.6},
+ minor:{casing:25.4,casing2:24.0,asphalt:22.4,inner:20.8,edge:10.4,
+   lane:11.2,laneOff:5.85,corridor:23.6}
+};
+function roadDims(roadClass){
+ return roadClass==="major"?ROAD_CAR.major:ROAD_CAR.minor;
+}
+function laneOffTarget(ent){
+ if(!ent||ent.edge===undefined||!EDGES[ent.edge])
+   return ROAD_CAR.major.laneOff;
+ return roadDims(EDGES[ent.edge].roadClass).laneOff;
+}
+/* Same-direction pass: a police car pulling alongside (or ramming)
+   in the player's lane shifts visually toward the adjacent lane so
+   both bodies stay fully visible instead of centre-overlapping.
+   Fades in as the longitudinal gap closes inside one car length;
+   capped inside the road. Render only. */
+function policePassShift(pol){
+ if(!G)return 0;
+ var p=G.player,h=pol.heading;
+ if(Math.abs(angDiff(h,p.heading))>0.6)return 0; /* crossing: lanes+order */
+ var dx=p.x-pol.x,dy=p.y-pol.y;
+ var longitudinal=dx*Math.cos(h)+dy*Math.sin(h);
+ var overlap=Math.max(0,Math.min(1,(20-Math.abs(longitudinal))/10));
+ if(overlap<=0)return 0;
+ overlap=overlap*overlap*(3-2*overlap);
+ var laneSide=(currentTheme&&currentTheme.driveSide==="left")?-1:1;
+ var lateral=(dx*Math.sin(h)-dy*Math.cos(h))*laneSide;
+ if(Math.abs(lateral)>=ROAD_CAR.passSep)return 0;
+ var sign=lateral<0?-1:1; /* player dead ahead: police pulls out */
+ var shift=(lateral-sign*ROAD_CAR.passSep)*overlap;
+ var cap=laneOffTarget(pol)*2.0;
+ return Math.max(-cap,Math.min(cap,shift));
+}
+/* World offset from sim position to the drawn lane centre, for
+   effects anchored to the body (skids, trail, landing ring). */
+function laneOffsetVec(ent,heading,extra){
+ var laneSide=(currentTheme&&currentTheme.driveSide==="left")?-1:1;
+ var off=((ent&&ent._laneOff!==undefined)?ent._laneOff:
+   laneOffTarget(ent))+(extra||0);
+ return [Math.sin(heading)*off*laneSide,-Math.cos(heading)*off*laneSide];
+}
 /* City-block buildings: decorative blocks rotated to the map's street
    grid angle (map.buildingAngle), kept off-road by the same rule LOS uses. */
 function buildBuildings(){
@@ -13,7 +77,7 @@ function buildBuildings(){
     var x=(b.minX+b.maxX)/2+u*ca-v*sa,y=(b.minY+b.maxY)/2+u*sa+v*ca;
     if(x<b.minX-60||x>b.maxX+60||y<b.minY-60||y>b.maxY+60)continue;
     var dRoad=distToRoad(x,y);
-    if(dRoad<27||dRoad>98)continue; /* blocks hug streets, none float in water/void */
+    if(dRoad<33||dRoad>104)continue; /* blocks hug streets, clear of the wider casing, none float in water/void */
     out.push({x:x,y:y,w:20+rndB()*12,h:20+rndB()*12,s:rndB(),win:rndB()});
   }
   return out;
@@ -261,9 +325,11 @@ function updateFeel(now){
   /* tyre smoke + skid marks from the rear axle while drifting */
   var drifting=Math.abs(p.slip)>0.11&&p.speed>13;
   if(drifting&&dt>0){
-    var rx=p.x-Math.cos(p.heading)*6.5,ry=p.y-Math.sin(p.heading)*6.5;
+    var laneVec=laneOffsetVec(p,p.heading);
+    var rx=p.x+laneVec[0]-Math.cos(p.heading)*5.2,
+        ry=p.y+laneVec[1]-Math.sin(p.heading)*5.2;
     var nx=-Math.sin(p.heading),ny=Math.cos(p.heading);
-    [-2.6,2.6].forEach(function(off){
+    [-2.0,2.0].forEach(function(off){
       feel.skids.push({x1:rx+nx*off,y1:ry+ny*off,
         x2:rx+nx*off-Math.cos(p.heading)*p.speed*dt*1.4,
         y2:ry+ny*off-Math.sin(p.heading)*p.speed*dt*1.4,a:0.8});
@@ -534,25 +600,42 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
      the feel spring runs; rotate(NaN) made the pursuer invisible
      (red ring + cone V only). Never render a NaN heading. */
   if(!isFinite(heading))heading=0;
-  /* visual lane offset: left-hand traffic cities drive on the left */
+  /* Visual lane offset: each car sits in its own lane (centre offset
+     per road class, ROAD_CAR), so opposing cars pass side-by-side.
+     Left-hand traffic cities drive on the left. The offset eases
+     across a major/minor change instead of snapping at the junction;
+     opts.laneOff pins it (menu preview), opts.passShift is the
+     same-direction passing shift from policePassShift. */
   var laneSide=(currentTheme&&currentTheme.driveSide==="left")?-1:1;
-  x+=Math.sin(heading)*1.4*laneSide;y-=Math.cos(heading)*1.4*laneSide; /* R6 P1-4 */
+  var laneOff;
+  if(opts&&opts.laneOff!==undefined)laneOff=opts.laneOff;
+  else if(opts&&opts.ent){
+    var target=laneOffTarget(opts.ent);
+    if(opts.ent._laneOff===undefined)opts.ent._laneOff=target;
+    else if(mode==="body")
+      opts.ent._laneOff+=(target-opts.ent._laneOff)*0.22;
+    laneOff=opts.ent._laneOff;
+  }else laneOff=ROAD_CAR.major.laneOff;
+  laneOff+=(opts&&opts.passShift)||0;
+  x+=Math.sin(heading)*laneOff*laneSide;
+  y-=Math.cos(heading)*laneOff*laneSide;
   var s=toScreen(x,y),px=s[0],py=s[1];
   var slip=(opts&&opts.slip)||0;
   if(slip){ /* rear swing, capped inside the lane (R6 P1-4: the
      uncapped swing put the body over the kerb/tree line mid-turn) */
     var rr=camPhi-heading;
-    var swing=Math.max(-2.1*sc,Math.min(2.1*sc,-slip*4.4*sc));
+    var swing=Math.max(-1.1*sc,Math.min(1.1*sc,-slip*4.4*sc));
     px+=-Math.sin(rr)*swing;py+=Math.cos(rr)*swing;
   }
   var modelDims={autoRickshaw:[0.86,0.9],autoChennai:[0.86,0.9],
     torontoCab:[1.02,1],blackCab:[0.94,1.12],taxiSuv:[1.08,1.14],
     vegasCab:[1.06,1.02],sydneyTaxi:[1.02,1],kaaliMumbai:[0.92,0.96],
     tokyoTaxi:[0.98,1.08],parisTaxi:[1,0.98],whiteCab:[1,1],
-    cabSedan:[1.02,1],supercar:[1.28,1.24],policeSupercar:[1.28,1.24]}[style.model]||[1,1];
+    cabSedan:[1.02,1],supercar:[1.16,1.02],policeSupercar:[1.16,1.02]}[style.model]||[1,1];
   var isAuto=!isPolice&&(style.model==="autoRickshaw"||style.model==="autoChennai");
   var isSuper=style.model==="supercar"||style.model==="policeSupercar";
-  var L=21*sc*((isPolice&&!isSuper)?1.1:modelDims[0]),Wd=10.6*sc*((isPolice&&!isSuper)?1.12:modelDims[1]); /* R3 P1: pursuer reads at 390px */
+  var L=ROAD_CAR.carLen*sc*((isPolice&&!isSuper)?ROAD_CAR.policeLenMul:modelDims[0]),
+      Wd=ROAD_CAR.carWid*sc*((isPolice&&!isSuper)?ROAD_CAR.policeWidMul:modelDims[1]);
   if(mode!=="body"&&sc>0.55&&!(introZoom&&sc<1.6)){ /* R6 perf: no glow gradients in the dive. LIGHT PASS only: under buildings,
      shadow-cut. Skipped at satellite scale (glow blobs, not cars).
      The body pass (after buildings) must never redraw glow over roofs. */
@@ -618,8 +701,22 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     carShadowHeightF(shadowKind,style),
     worldDirToScreenPx(EXTRUDE.leanXR,1,
       carBodyHeightPx(isAuto,isSuper,sc)));
-  /* No player ring: gold body + shadow identify the taxi; a ring
-     re-encoded threat next to the one catch meter. */
+  /* Player identity ring (round 2): a steady gold ellipse at the
+     footprint, no pulse and no fill, so it reads as "you" and not
+     as a threat meter. With the player drawn last it keeps the
+     taxi identifiable even centre-on a police car in contact. */
+  if(opts&&opts.playerRing){
+    /* centre on the leaned body top, not the footprint, or the
+       ring hangs off the rear-left of the drawn body */
+    var ringLean=worldDirToScreenPx(EXTRUDE.leanXR,1,
+      carBodyHeightPx(isAuto,isSuper,sc));
+    ctx.save();ctx.translate(px+ringLean[0],py+ringLean[1]);
+    ctx.rotate(camPhi-heading);
+    ctx.beginPath();ctx.ellipse(0,0,L*0.56,Wd*0.74,0,0,7);
+    ctx.strokeStyle="rgba(24,16,0,.45)";ctx.lineWidth=2.8;ctx.stroke();
+    ctx.strokeStyle="rgba(255,205,80,.8)";ctx.lineWidth=1.5;ctx.stroke();
+    ctx.restore();
+  }
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
   /* body roll + pitch squash (feel only) */
   var squashX=1+((opts&&opts.pitch)||0),
@@ -722,8 +819,14 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   bodyGrad.addColorStop(1,"rgba(0,0,0,.34)");
   ctx.fillStyle=body;bodyPath();ctx.fill();
   ctx.fillStyle=bodyGrad;bodyPath();ctx.fill();
-  ctx.strokeStyle=isPolice?"rgba(8,13,22,.9)":"rgba(60,38,0,.55)";
-  ctx.lineWidth=isPolice?2:1.2;bodyPath();ctx.stroke();
+  /* Player outline is the strongest on the street: with the player
+     drawn last, the body stays identifiable even in contact. */
+  if(!isPolice){ /* pale halo outside the dark outline: contact ID */
+    ctx.strokeStyle="rgba(255,224,140,.95)";ctx.lineWidth=4.2;
+    bodyPath();ctx.stroke();
+  }
+  ctx.strokeStyle=isPolice?"rgba(8,13,22,.9)":"rgba(46,28,0,.92)";
+  ctx.lineWidth=isPolice?2:2.4;bodyPath();ctx.stroke();
   if(!isPolice&&["blackCab","parisTaxi","tokyoTaxi"].indexOf(style.model)>=0){
     ctx.strokeStyle="rgba(220,232,248,.75)";ctx.lineWidth=1.6;
     bodyPath();ctx.stroke();
@@ -1044,17 +1147,17 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   if(isAuto){
     ctx.beginPath();ctx.arc(L*0.35,0,Math.max(1.6,Wd*0.06),0,7);ctx.fill();
   }else{
-    var hlX=isSuper?L*0.33:L/2-3,hlY=isSuper?Wd*0.24:Wd*0.4;
-    roundRect(hlX,-hlY,3,Wd*0.2,1.2);ctx.fill();
-    roundRect(hlX,hlY-Wd*0.2,3,Wd*0.2,1.2);ctx.fill();
+    var hlX=isSuper?L*0.33:L/2-4,hlY=isSuper?Wd*0.24:Wd*0.42;
+    roundRect(hlX,-hlY,4,Wd*0.26,1.4);ctx.fill();
+    roundRect(hlX,hlY-Wd*0.26,4,Wd*0.26,1.4);ctx.fill();
   }
   var braking=opts&&opts.brake;
   ctx.fillStyle=braking?"#ff2222":"#ff4d4d";
   /* tapered rears: lights inset so they never hang past the corner */
-  var tlY=isSuper?Wd*0.28:isAuto?Wd*0.36:Wd*0.4,
-      tlH=(isSuper||isAuto)?Wd*0.2:Wd*0.22;
-  roundRect(-L/2+(isSuper?1.5:0),-tlY,2.6,tlH,1.2);ctx.fill();
-  roundRect(-L/2+(isSuper?1.5:0),tlY-tlH,2.6,tlH,1.2);ctx.fill();
+  var tlY=isSuper?Wd*0.3:isAuto?Wd*0.38:Wd*0.42,
+      tlH=(isSuper||isAuto)?Wd*0.24:Wd*0.28;
+  roundRect(-L/2+(isSuper?1.5:0),-tlY,3.6,tlH,1.4);ctx.fill();
+  roundRect(-L/2+(isSuper?1.5:0),tlY-tlH,3.6,tlH,1.4);ctx.fill();
   if(braking){
     var bf=ctx.createRadialGradient(-L/2,0,0,-L/2,0,Wd*0.9);
     bf.addColorStop(0,"rgba(255,40,40,.45)");bf.addColorStop(1,"rgba(255,40,40,0)");
@@ -2548,7 +2651,8 @@ function* buildDetailLayersGen(){
       for(var si=1;si<=steps;si++){
         var f=si/(steps+1),side=(e.i+si)%2?1:-1;
         var dx=bb.x-a.x,dy=bb.y-a.y,L=Math.hypot(dx,dy)||1;
-        lamps.push([a.x+dx*f-dy/L*9.1*side,a.y+dy*f+dx/L*9.1*side]);
+        var lampOff=roadDims(e.roadClass).casing/2+1.6;
+        lamps.push([a.x+dx*f-dy/L*lampOff*side,a.y+dy*f+dx/L*lampOff*side]);
       }
     });
   }
@@ -3465,7 +3569,8 @@ function* buildDetailLayersGen(){
         if(detailHash(e.i*7+ti3*13,ti3)<0.3)continue;
         var f=(ti3+0.5)/nTree+(detailHash(e.i,ti3*7)-0.5)*0.14;
         var side=(e.i+ti3)%2?1:-1;
-        trees.push([a.x+dx*f-dy/L*11.9*side,a.y+dy*f+dx/L*11.9*side]);
+        var treeOff=roadDims(e.roadClass).casing/2+2.2;
+        trees.push([a.x+dx*f-dy/L*treeOff*side,a.y+dy*f+dx/L*treeOff*side]);
       }
     });
   }
@@ -3474,7 +3579,7 @@ function* buildDetailLayersGen(){
     var tr=trees[_ti];
     if(isSeattle&&tr[0]<seaShoreX(tr[1])+16)continue;
     if(insideBuilding(tr[0],tr[1],6))continue;
-    if(distToRoad(tr[0],tr[1])<9.6)continue;
+    if(distToRoad(tr[0],tr[1])<13.2)continue; /* clear of wider casing */
     var _nearNode=false;
     for(var ni2=0;ni2<NODES.length;ni2++)
       if(Math.hypot(NODES[ni2].x-tr[0],NODES[ni2].y-tr[1])<16)
@@ -3587,7 +3692,7 @@ function* buildDetailLayersGen(){
       var side=ph>0.76?1:-1;
       var f=(si+0.5)/(slots+0.5);
       if(f<0.14||f>0.86)continue; /* keep junctions clear */
-      var poff=5.4;
+      var poff=11.9; /* parked at the kerb, clear of the driving lane */
       var cxp=a.x+dx*f+pxn*poff*side,cyp=a.y+dy*f+pyn*poff*side;
       t.save();t.translate(X(cxp),Y(cyp));
       t.rotate(Math.atan2(-uy,ux)+(side<0?Math.PI:0));
@@ -3675,12 +3780,12 @@ function* buildDetailLayersGen(){
     lctx.lineCap="round";lctx.lineJoin="round";
     EDGES.forEach(function(e){
       var a=NODES[e.a],b2=NODES[e.b];
-      lctx.lineWidth=((e.roadClass==="major"?17.6:11.2)-(li===2?3:0))*k;
+      lctx.lineWidth=(roadDims(e.roadClass).corridor-(li===2?3:0))*k;
       lctx.beginPath();lctx.moveTo(X(a.x),Y(a.y));
       lctx.lineTo(X(b2.x),Y(b2.y));lctx.stroke();
     });
     NODES.forEach(function(n){
-      lctx.beginPath();lctx.arc(X(n.x),Y(n.y),(li===2?6.4:8.8)*k,0,7);lctx.fill();
+      lctx.beginPath();lctx.arc(X(n.x),Y(n.y),(li===2?10.5:13.4)*k,0,7);lctx.fill();
     });
     lctx.restore();
   });
@@ -4660,7 +4765,7 @@ function buildRoadClipPath(sc,viewR,invert,hwMul){
     var a=NODES[e.a],b=NODES[e.b];
     if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>viewR+e.len/2)return;
     var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
-    var hw=(e.roadClass==="major"?17.6:11.2)/2*(hwMul||1);
+    var hw=roadDims(e.roadClass).corridor/2*(hwMul||1);
     var ox=-dy/L*hw,oy=dx/L*hw;
     var p1=toScreen(a.x+ox,a.y+oy),p2=toScreen(b.x+ox,b.y+oy),
         p3=toScreen(b.x-ox,b.y-oy),p4=toScreen(a.x-ox,a.y-oy);
@@ -4674,7 +4779,7 @@ function buildRoadClipPath(sc,viewR,invert,hwMul){
   });
   NODES.forEach(function(n){
     if(Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
-    var s=toScreen(n.x,n.y),r=8.8*sc;
+    var s=toScreen(n.x,n.y),r=13.4*sc;
     if(s[0]<-r-10||s[0]>W+r+10||s[1]<-r-10||s[1]>H+r+10)return;
     for(var oi=0;oi<8;oi++){
       var oa=oi/8*Math.PI*2;
@@ -6579,22 +6684,22 @@ function draw(){
      playable rectangle never stamps itself onto the city fabric */
   if(introZoom){var ra=Math.max(0,Math.min(1,(sc-0.38)/0.44));ctx.globalAlpha=0.1+0.9*ra*ra*(3-2*ra);}
   if(sc<1.05) /* satellite scale: lit streets, not a gold grid */
-    roadPass(23,"rgba(255,196,120,"+(0.16*(1.05-sc)).toFixed(3)+")",false);
-  roadPass(18.6,desatHex(SATR.sidewalk,0.22,0.72),false,"major");
-  roadPass(17.2,desatHex(SATR.sidewalk,0.22,0.58),false,"major");
-  roadPass(15.7,SATR.asphalt,false,"major");
-  roadPass(14.3,shadeHex(SATR.asphalt,1.12),false,"major");
-  roadPass(11.0,desatHex(SATR.sidewalk,0.22,0.7),false,"minor");
-  roadPass(10.0,desatHex(SATR.sidewalk,0.22,0.6),false,"minor");
-  roadPass(9.1,SATR.asphalt,false,"minor");
-  roadPass(8.0,shadeHex(SATR.asphalt,1.1),false,"minor");
+    roadPass(40,"rgba(255,196,120,"+(0.16*(1.05-sc)).toFixed(3)+")",false);
+  roadPass(ROAD_CAR.major.casing,desatHex(SATR.sidewalk,0.22,0.72),false,"major");
+  roadPass(ROAD_CAR.major.casing2,desatHex(SATR.sidewalk,0.22,0.58),false,"major");
+  roadPass(ROAD_CAR.major.asphalt,SATR.asphalt,false,"major");
+  roadPass(ROAD_CAR.major.inner,shadeHex(SATR.asphalt,1.12),false,"major");
+  roadPass(ROAD_CAR.minor.casing,desatHex(SATR.sidewalk,0.22,0.7),false,"minor");
+  roadPass(ROAD_CAR.minor.casing2,desatHex(SATR.sidewalk,0.22,0.6),false,"minor");
+  roadPass(ROAD_CAR.minor.asphalt,SATR.asphalt,false,"minor");
+  roadPass(ROAD_CAR.minor.inner,shadeHex(SATR.asphalt,1.1),false,"minor");
   /* junction fill only: same asphalt as the arms, no casing ring
      (rings at every node read as a game board from altitude) */
   ctx.fillStyle=shadeHex(satPal().asphalt,1.06);
   NODES.forEach(function(n){
     if(Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
     var s=toScreen(n.x,n.y);
-    ctx.beginPath();ctx.arc(s[0],s[1],7.4*sc,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(s[0],s[1],11.6*sc,0,7);ctx.fill();
   });
   if(!introZoom||sc>0.95)drawDetailLayer("street"); /* R6 perf: lamp pools subpixel early in the dive */
   /* edge lines: plain white paint, worn alpha */
@@ -6605,8 +6710,7 @@ function draw(){
     var a=NODES[e.a],b=NODES[e.b];
     if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>viewR+e.len/2)return;
     var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
-    var eo=e.roadClass==="major"?7.1:3.7; /* per-class: minor lines
-       used to float over the kerb at the major offset */
+    var eo=roadDims(e.roadClass).edge;
     var ox=-dy/L*eo,oy=dx/L*eo;
     [1,-1].forEach(function(side){
       var s1=toScreen(a.x+ox*side,a.y+oy*side),s2=toScreen(b.x+ox*side,b.y+oy*side);
@@ -6629,35 +6733,19 @@ function draw(){
       var ux=dx/L,uy=dy/L,pxn=-uy,pyn=ux;
       for(var d=10;d<L-8;d+=11){
         [1,-1].forEach(function(side){
-          var cx3=a.x+ux*d+pxn*8.6*side,cy3=a.y+uy*d+pyn*8.6*side;
-          var s1=toScreen(cx3-pxn*1.5*side,cy3-pyn*1.5*side);
-          var s2=toScreen(cx3+pxn*1.5*side,cy3+pyn*1.5*side);
+          var cx3=a.x+ux*d+pxn*14.0*side,cy3=a.y+uy*d+pyn*14.0*side;
+          var s1=toScreen(cx3-pxn*0.8*side,cy3-pyn*0.8*side);
+          var s2=toScreen(cx3+pxn*0.8*side,cy3+pyn*0.8*side);
           ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);
         });
       }
     });
     ctx.stroke();
   }
-  /* lane dashes on major avenues, offset either side of centre */
-  if(!(introZoom&&sc<1.7)){
-  ctx.strokeStyle="rgba(240,244,250,.14)";ctx.lineWidth=Math.max(1,0.62*sc);
-  ctx.lineCap="butt";ctx.setLineDash([5*sc,6*sc]);
-  ctx.beginPath();
-  EDGES.forEach(function(e){
-    if(e.roadClass!=="major")return;
-    var a=NODES[e.a],b=NODES[e.b];
-    if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>viewR+e.len/2)return;
-    var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
-    var ox=-dy/L*3.55,oy=dx/L*3.55;
-    [1,-1].forEach(function(side){
-      var s1=toScreen(a.x+ox*side,a.y+oy*side),s2=toScreen(b.x+ox*side,b.y+oy*side);
-      ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);
-    });
-  });
-  ctx.stroke();ctx.setLineDash([]);
-  }
+  /* No offset lane dashes: roads are two lanes (ROAD_CAR), so centre
+     + edge paint are the lane markings and cars sit between them. */
   /* centre dashes: yellow Seattle/Toronto, white Chennai; trimmed
-     15m short of each junction so corners have no yellow L traces */
+     19m short of each junction so corners have no yellow L traces */
   ctx.strokeStyle=(currentTheme&&currentTheme.paint)||"rgba(250,204,21,.42)";
   ctx.lineWidth=Math.max(1,0.55*sc);ctx.lineCap="butt";
   ctx.setLineDash([6*sc,7*sc]);
@@ -6666,9 +6754,9 @@ function draw(){
     var a=NODES[e.a],b=NODES[e.b];
     if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>viewR+e.len/2)return;
     var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
-    if(L<36)return;
+    if(L<44)return;
     var ux=dx/L,uy=dy/L;
-    var s1=toScreen(a.x+ux*15,a.y+uy*15),s2=toScreen(b.x-ux*15,b.y-uy*15);
+    var s1=toScreen(a.x+ux*19,a.y+uy*19),s2=toScreen(b.x-ux*19,b.y-uy*19);
     ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);
   });
   ctx.stroke();ctx.setLineDash([]);
@@ -6678,17 +6766,22 @@ function draw(){
     if(sc<0.85||(introZoom&&sc<1.7)||ADJ[ni].length<3||Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
     ADJ[ni].forEach(function(a){
       var o=NODES[a.to],dx=o.x-n.x,dy=o.y-n.y,L=Math.hypot(dx,dy)||1;
+      if(L<48)return;
       var ux=dx/L,uy=dy/L,px=-uy,py=ux;
+      var dims=roadDims(EDGES[a.edge].roadClass);
+      var crossAt=dims.casing/2+3.4;
       ctx.strokeStyle="rgba(240,244,250,.24)";
       ctx.lineWidth=0.62*sc;ctx.lineCap="butt";
       for(var st=-2;st<=2;st++){
-        var cx2=n.x+ux*12.4+px*st*2.9,cy2=n.y+uy*12.4+py*st*2.9;
+        var cx2=n.x+ux*crossAt+px*st*dims.edge*0.36,
+            cy2=n.y+uy*crossAt+py*st*dims.edge*0.36;
         var s1=toScreen(cx2-ux*1.9,cy2-uy*1.9),s2=toScreen(cx2+ux*1.9,cy2+uy*1.9);
         ctx.beginPath();ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);ctx.stroke();
       }
       /* stop line across the approach lane */
-      var lx=n.x+ux*15.6,ly=n.y+uy*15.6;
-      var q1=toScreen(lx+px*0.4,ly+py*0.4),q2=toScreen(lx+px*6.8,ly+py*6.8);
+      var lx=n.x+ux*(crossAt+3.2),ly=n.y+uy*(crossAt+3.2);
+      var q1=toScreen(lx+px*0.4,ly+py*0.4),
+          q2=toScreen(lx+px*dims.edge*0.92,ly+py*dims.edge*0.92);
       ctx.strokeStyle="rgba(240,244,250,.2)";ctx.lineWidth=0.55*sc;
       ctx.beginPath();ctx.moveTo(q1[0],q1[1]);ctx.lineTo(q2[0],q2[1]);ctx.stroke();
     });
@@ -6798,7 +6891,9 @@ function draw(){
       (pol.visible||pol.inSight)?"follow":"patrol";
     var coneCol=coneState==="chase"?"239,68,68":
       coneState==="follow"?"251,191,36":"165,205,255";
-    var apex=toScreen(pol.x,pol.y);
+    var apexLane=laneOffsetVec(pol,visHeadingFor(pol),
+      policePassShift(pol));
+    var apex=toScreen(pol.x+apexLane[0],pol.y+apexLane[1]);
     var coneGrad=ctx.createRadialGradient(apex[0],apex[1],6,
       apex[0],apex[1],effectiveConeRange()*sc);
     /* R3 P0: unseen is the state the player steers by, so its fill
@@ -6875,9 +6970,10 @@ function draw(){
       var tp0=G.trail[ti-1],tp1=G.trail[ti];
       var tdx=tp1[0]-tp0[0],tdy=tp1[1]-tp0[1],tl=Math.hypot(tdx,tdy)||1;
       var tnx=-tdy/tl*1.7,tny=tdx/tl*1.7;
+      var tLane=laneOffsetVec(p,Math.atan2(tdy,tdx));
       [-1,1].forEach(function(side){
-        var ts1=toScreen(tp0[0]+tnx*side,tp0[1]+tny*side);
-        var ts2=toScreen(tp1[0]+tnx*side,tp1[1]+tny*side);
+        var ts1=toScreen(tp0[0]+tLane[0]+tnx*side,tp0[1]+tLane[1]+tny*side);
+        var ts2=toScreen(tp1[0]+tLane[0]+tnx*side,tp1[1]+tLane[1]+tny*side);
         ctx.strokeStyle="rgba(255,70,60,"+(0.04+0.22*ti/G.trail.length)+")";
         ctx.lineWidth=(1+2.2*ti/G.trail.length)*sc*0.62;
         ctx.beginPath();ctx.moveTo(ts1[0],ts1[1]);ctx.lineTo(ts2[0],ts2[1]);ctx.stroke();
@@ -6912,12 +7008,13 @@ function draw(){
     drawCar(pol.x,pol.y,visHeadingFor(pol),
       sc,currentTheme.police,true,pol.interceptor,
       pol.mode==="chase"?"chase":pol.visible?"follow":null,"lights",
-      {slip:pol.slip||0});
+      {slip:pol.slip||0,ent:pol,passShift:policePassShift(pol)});
     ctx.restore();
   });
   drawCar(p.x+feel.arcX,p.y+feel.arcY,
     visHeadingFor(p),sc,
-    currentTheme.player,false,false,null,"lights",{slip:p.slip||0});
+    currentTheme.player,false,false,null,"lights",
+    {slip:p.slip||0,ent:p});
   /* BUILDINGS occlude every light above; then trees/parked/signals.
      2.5D extrusion rides on the baked layer, under cone edge/EXIT/cars. */
   drawBuildingsStack(sc);
@@ -6987,7 +7084,8 @@ function draw(){
   });
   G._coneEdges=[];
   if(introZoom){ /* landing marker: one soft ring, fading as we arrive */
-    var ps=toScreen(p.x,p.y);
+    var pLane=laneOffsetVec(p,p.heading);
+    var ps=toScreen(p.x+pLane[0],p.y+pLane[1]);
     var ip=Math.max(0,Math.min(1,(performance.now()-introZoom.t0)/introZoom.dur));
     var ringA=0.5*(1-Math.max(0,(ip-0.72)/0.28));
     if(ringA>0.02){
@@ -7414,7 +7512,8 @@ function draw(){
     pol.prevRenderSpeed=pol.speed;
     drawCar(pol.x,pol.y,visHeadingFor(pol),sc,currentTheme.police,true,pol.interceptor,
       pol.mode==="chase"?"chase":pol.visible?"follow":null,"body",
-      {brake:polBrake,slip:pol.slip||0});
+      {brake:polBrake,slip:pol.slip||0,ent:pol,
+       passShift:policePassShift(pol)});
     /* No eye meter: cone colour + FOLLOW/CHASE badge + status pill
        word carry being-seen; the catch bar is the one meter. */
     if(pol.seesNow||pol.visible||pol.inSight){
@@ -7425,22 +7524,13 @@ function draw(){
   var pBrake=p.prevRenderSpeed!==undefined&&p.speed<p.prevRenderSpeed-0.4;
   p.prevRenderSpeed=p.speed;
   drawCar(p.x+feel.arcX,p.y+feel.arcY,visHeadingFor(p),sc,currentTheme.player,false,false,null,"body",
-    {brake:pBrake,slip:p.slip||0,pitch:p.feelPitch||0,
+    {brake:pBrake,slip:p.slip||0,pitch:p.feelPitch||0,ent:p,playerRing:true,
      indicator:(G.queueIntent==="left"||G.queueIntent==="right")?
       G.queueIntent:null});
-  /* Pursuer locatable even nose-to-tail with the taxi: a close
-     chase/visible unit redraws over the overlap, ringed. */
-  G.police.forEach(function(pol){
-    if(policeAlpha(pol)<=0)return;
-    var cs3=toScreen(pol.x,pol.y);
-    if(cs3[0]<-50||cs3[0]>W+50||cs3[1]<-50||cs3[1]>H+50)return;
-    if(Math.hypot(pol.x-p.x,pol.y-p.y)<24)
-      drawCar(pol.x,pol.y,visHeadingFor(pol),sc,currentTheme.police,true,
-        pol.interceptor,pol.mode==="chase"?"chase":"follow","body",
-        {slip:pol.slip||0});
-    /* No police ring arcs: badge + cone edge carry who/where;
-       the catch bar is the one threat meter (round-01 P1). */
-  });
+  /* Player drawn last, always on top: no police redraw over the
+     taxi (that hid the player entirely in Ganesh's screenshot).
+     Lane offset + policePassShift keep both bodies visible; the
+     badge/cone still locate the pursuer nose-to-tail. */
   /* ONE threat meter: the HUD catch bar only. No player arc, no
      eye percentages, no status fill stacking the same fact. */
   /* FOLLOW/CHASE badges above every car */
@@ -7493,18 +7583,27 @@ function draw(){
   /* floating reward popups: the payoff is on screen, not in a log */
   if(G.popups&&G.popups.length){
     G.popups=G.popups.filter(function(pp){return G.time-pp.at<1.5;});
-    G.popups.forEach(function(pp){
+    G.popups.forEach(function(pp,ppi){
       var age=G.time-pp.at;
       if(age<0)return;
-      var ps3=toScreen(pp.x,pp.y);
+      var popLane=laneOffsetVec(p,p.heading);
+      var ps3=toScreen(pp.x+popLane[0],pp.y+popLane[1]);
       var rise=reduceMotion?0:age*34;
       ctx.save();
       ctx.globalAlpha=age<0.15?age/0.15:Math.max(0,1-(age-0.9)/0.6);
       ctx.font="900 15px system-ui";ctx.textAlign="center";
       ctx.strokeStyle="rgba(6,10,16,.92)";ctx.lineWidth=4;ctx.lineJoin="round";
-      var popX=ps3[0]+(ps3[0]<W/2?52:-52);
-      ctx.strokeText(pp.text,popX,ps3[1]-30-rise);
-      ctx.fillStyle=pp.color;ctx.fillText(pp.text,popX,ps3[1]-30-rise);
+      /* Label sits fully beside the player: offset by half the text
+         width plus body/ring clearance, clamped on screen, stacked
+         upward when several popups share a moment. The old fixed
+         64px offset let NEAR MISS +100 overlap the taxi. */
+      var popHalf=ctx.measureText(pp.text).width/2;
+      var popSide=ps3[0]<W/2?1:-1;
+      var popX=ps3[0]+popSide*(popHalf+40);
+      popX=Math.max(popHalf+6,Math.min(W-popHalf-6,popX));
+      var popY=ps3[1]-42-rise-ppi*20;
+      ctx.strokeText(pp.text,popX,popY);
+      ctx.fillStyle=pp.color;ctx.fillText(pp.text,popX,popY);
       ctx.restore();
     });
   }

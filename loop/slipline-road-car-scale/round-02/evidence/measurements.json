@@ -1,0 +1,47 @@
+{
+ "viewport": [
+  390,
+  844
+ ],
+ "scalePxPerM": 2.813,
+ "source": "live ROAD_CAR constants",
+ "major": {
+  "asphaltPx": 74.3,
+  "casingPx": 83.3,
+  "lanePx": 37.1,
+  "laneOffM": 6
+ },
+ "minor": {
+  "asphaltPx": 63,
+  "casingPx": 71.5,
+  "lanePx": 31.5,
+  "laneOffM": 5.85
+ },
+ "widthsPx": {
+  "player": 22.2,
+  "police": 23.3,
+  "auto": 20,
+  "supercar": 22.7
+ },
+ "playerWidPct": {
+  "majorLane": 59.8,
+  "minorLane": 70.5
+ },
+ "supercarWidPct": {
+  "majorLane": 61,
+  "minorLane": 71.9
+ },
+ "autoWidPctMajorLane": 53.9,
+ "opposingGapPx": {
+  "majorPlayerPolice": 11,
+  "minorPlayerPolice": 10.1,
+  "minorDubaiSupercars": 10.2,
+  "majorChennaiAutoPolice": 12.1
+ },
+ "abreastGapPx": {
+  "passSepM": 11.6,
+  "minorPlayerPolice": 9.9,
+  "minorDubaiSupercars": 10,
+  "majorPlayerPolice": 9.9
+ }
+}
