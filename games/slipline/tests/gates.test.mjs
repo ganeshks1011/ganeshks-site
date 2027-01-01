@@ -286,3 +286,22 @@ test('vehicle registry fleet complete, Seattle patrol SUV',()=>{
     {x:120,y:0,heading:Math.PI/2,speed:8},who);
   assert.equal(farCross.fade,false,'far crossing traffic stays visible');
 });
+
+test('seattle street furniture registry + placement + signal cycle',()=>{
+  const {hooks}=loadGame();
+  hooks.loadMapById('seattle-downtown');
+  const v=hooks.streetFurniture.validate();
+  assert.equal(v.ok,true,JSON.stringify(v.errors));
+  for(const kind of hooks.streetFurniture.keys)
+    assert.ok(v.counts[kind]>0,kind+' placed');
+  // visual cycle: both axes reach green, never both green together
+  for(let t=0;t<26;t+=0.5){
+    const a=hooks.streetFurniture.signalState(13,0,t);
+    const b=hooks.streetFurniture.signalState(13,1,t);
+    assert.ok(!(a==='green'&&b==='green'),'axes conflict at '+t);
+    assert.ok(!(a==='amber'&&b!=='red'),'amber overlap at '+t);
+  }
+  // other cities: no Seattle furniture, validation says so plainly
+  hooks.loadMapById('toronto-downtown');
+  assert.equal(hooks.streetFurniture.validate().ok,false);
+});

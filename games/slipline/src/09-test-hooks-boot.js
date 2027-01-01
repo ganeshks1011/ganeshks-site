@@ -143,6 +143,14 @@ window.__SLIPLINE__={
   drawFrame:function(nowMs){updateFeel(nowMs||performance.now());draw();if(G)updateHUD();},
   /* Vehicle fleet evidence: registry keys/validation + the exact
      drawCar/modelStyle the game uses, for contact-sheet capture. */
+  /* Seattle street furniture evidence: registry + placement counts +
+     the exact sign painters the game uses, for contact-sheet capture. */
+  streetFurniture:{keys:Object.keys(SIGN_REGISTRY),
+    validate:function(){return validateStreetFurniture();},
+    signalState:signalStateAt,
+    drawSign:function(kind,opt){
+      var reg=SIGN_REGISTRY[kind];if(!reg)return false;
+      reg.paint((opt&&opt.u)||2.2,opt||{});return true;}},
   vehicles:{keys:Object.keys(MODEL_REGISTRY),
     validate:function(){return validateModelRegistry();},
     style:function(k){return modelStyle(k);},

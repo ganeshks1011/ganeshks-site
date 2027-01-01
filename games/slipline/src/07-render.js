@@ -4651,7 +4651,7 @@ function* buildDetailLayersGen(){
   yield "traffic signals visual only no gameplay"; /* bake slice boundary */
   /* traffic signals (visual only, no gameplay effect) */
   (d.signals||[]).forEach(function(sg){
-    if(isSeattle&&sg[0]<seaShoreX(sg[1])+14)return; /* no lights in the bay */
+    if(isSeattle)return; /* dynamic signal heads replace baked symbols */
     var sx=X(sg[0]),sy=Y(sg[1]);
     t.fillStyle="rgba(8,11,16,.85)";
     t.fillRect(sx-1.2*k,sy-3.6*k,2.4*k,7.2*k);
@@ -7439,6 +7439,787 @@ function drawSeattleSightlines(){
   });
 }
 
+/* =====================================================================
+   Seattle street furniture: signs / signals / junctions (loop 2).
+   Original procedural painters in a registry; placement is derived
+   deterministically from the graph (NODES/EDGES/ADJ/ONEWAY) and the
+   OSM signal points in map.details. Visual only: no sim, fairness,
+   cone or HUD behaviour reads any of this. Seattle-gated so other
+   cities keep their existing markings exactly.
+   ===================================================================== */
+function isSeattleFurniture(){
+  return !!(currentMap&&currentMap.id==="seattle-downtown");
+}
+function signHash(a,b){
+  var h=Math.imul(a+1,374761393)^Math.imul(b+1,668265263)^0x5bf03635;
+  h=Math.imul(h^(h>>>13),1274126177);
+  return ((h^(h>>>16))>>>0)/4294967295;
+}
+function abbrevStreet(name){
+  return String(name||"").toUpperCase()
+    .replace(/\bAVENUE\b/,"AVE").replace(/\bSTREET\b/,"ST")
+    .replace(/\bBOULEVARD\b/,"BLVD").replace(/\bWAY\b/,"WAY");
+}
+/* Sign face painters. Caller translates to the sign centre in screen
+   px and rotates; local +x is the sign's reading/arrow direction,
+   local -y is up. Sizes are px at gameplay scale, scaled by `u`. */
+function signPost(u,drop){
+  ctx.strokeStyle="rgba(20,26,34,.92)";ctx.lineWidth=2.4*u;
+  ctx.lineCap="round";ctx.beginPath();
+  ctx.moveTo(0,drop*0.32);ctx.lineTo(0,drop);ctx.stroke();
+  ctx.fillStyle="rgba(10,14,20,.55)";
+  ctx.beginPath();ctx.ellipse(3*u,drop+1.5*u,6*u,2.2*u,0,0,7);ctx.fill();
+}
+function paintBlade(u,opt){
+  var text=opt.text||"",w=Math.max(30*u,(text.length*5.7+12)*u),h=12.5*u;
+  signPost(u,17*u);
+  ctx.fillStyle="rgba(0,0,0,.4)";
+  roundRect(-w/2+1.6*u,-h/2+2*u,w,h,2.5*u);ctx.fill();
+  ctx.fillStyle="#0d5c3f";roundRect(-w/2,-h/2,w,h,2.5*u);ctx.fill();
+  ctx.strokeStyle="rgba(240,248,244,.92)";ctx.lineWidth=1.3*u;
+  roundRect(-w/2+1.1*u,-h/2+1.1*u,w-2.2*u,h-2.2*u,1.8*u);ctx.stroke();
+  if(text){
+    ctx.fillStyle="#f4faf6";ctx.font="800 "+(8.6*u)+"px system-ui";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(text,0,0.5*u);
+  }
+}
+function paintOneWay(u){
+  var w=27*u,h=11.5*u;signPost(u,15*u);
+  ctx.fillStyle="#f2f4f6";roundRect(-w/2,-h/2,w,h,2*u);ctx.fill();
+  ctx.strokeStyle="#151a21";ctx.lineWidth=1.6*u;
+  roundRect(-w/2,-h/2,w,h,2*u);ctx.stroke();
+  ctx.fillStyle="#151a21";ctx.beginPath();
+  ctx.moveTo(-11*u,-2.6*u);ctx.lineTo(3*u,-2.6*u);ctx.lineTo(3*u,-5.4*u);
+  ctx.lineTo(12*u,0);ctx.lineTo(3*u,5.4*u);ctx.lineTo(3*u,2.6*u);
+  ctx.lineTo(-11*u,2.6*u);ctx.closePath();ctx.fill();
+}
+function paintDoNotEnter(u){
+  var r=10.5*u;signPost(u,16*u);
+  ctx.fillStyle="#c62f2f";ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+  ctx.strokeStyle="#f6f7f8";ctx.lineWidth=1.8*u;
+  ctx.beginPath();ctx.arc(0,0,r-1*u,0,7);ctx.stroke();
+  ctx.fillStyle="#f6f7f8";ctx.fillRect(-7.5*u,-2.4*u,15*u,4.8*u);
+}
+function paintStop(u){
+  var r=11*u;signPost(u,17*u);
+  ctx.fillStyle="#c62f2f";ctx.beginPath();
+  for(var i=0;i<8;i++){
+    var a=Math.PI/8+i*Math.PI/4,x=Math.cos(a)*r,y=Math.sin(a)*r;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#f6f7f8";ctx.lineWidth=1.5*u;ctx.stroke();
+  ctx.fillStyle="#fff";ctx.font="900 "+(8.5*u)+"px system-ui";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("STOP",0,0.5*u);
+}
+function paintYield(u){
+  var w=22*u,h=19.5*u;signPost(u,17*u);
+  ctx.fillStyle="#f6f7f8";ctx.beginPath();
+  ctx.moveTo(-w/2,-h/2);ctx.lineTo(w/2,-h/2);ctx.lineTo(0,h/2);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#c62f2f";ctx.lineWidth=3.4*u;ctx.lineJoin="round";
+  ctx.stroke();
+}
+function paintTurnOnly(u,opt){
+  var s=20*u;signPost(u,17*u);
+  ctx.fillStyle="#f2f4f6";roundRect(-s/2,-s/2,s,s,2.5*u);ctx.fill();
+  ctx.strokeStyle="#151a21";ctx.lineWidth=1.6*u;
+  roundRect(-s/2,-s/2,s,s,2.5*u);ctx.stroke();
+  var dir=opt.turn==="left"?-1:1;
+  ctx.strokeStyle="#151a21";ctx.lineWidth=3*u;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(-dir*1.5*u,6.5*u);
+  ctx.quadraticCurveTo(-dir*1.5*u,-2*u,dir*4.5*u,-2.5*u);ctx.stroke();
+  ctx.fillStyle="#151a21";ctx.beginPath();
+  ctx.moveTo(dir*8*u,-2.5*u);ctx.lineTo(dir*2.5*u,-6*u);
+  ctx.lineTo(dir*2.5*u,1*u);ctx.closePath();ctx.fill();
+}
+function paintParking(u){
+  var s=18*u;signPost(u,17*u);
+  ctx.fillStyle="#14509e";roundRect(-s/2,-s/2,s,s,2.5*u);ctx.fill();
+  ctx.strokeStyle="#eef4fb";ctx.lineWidth=1.5*u;
+  roundRect(-s/2+1*u,-s/2+1*u,s-2*u,s-2*u,2*u);ctx.stroke();
+  ctx.fillStyle="#fff";ctx.font="900 "+(13*u)+"px system-ui";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("P",0,0.5*u);
+}
+function paintBusStop(u){
+  var w=19*u,h=24*u;signPost(u,19*u);
+  ctx.fillStyle="#0e4d7a";roundRect(-w/2,-h/2,w,h,3*u);ctx.fill();
+  ctx.strokeStyle="#e8f2fa";ctx.lineWidth=1.4*u;
+  roundRect(-w/2+1*u,-h/2+1*u,w-2*u,h-2*u,2.4*u);ctx.stroke();
+  /* original bus-front glyph */
+  ctx.fillStyle="#f4f8fc";roundRect(-5.5*u,-8.5*u,11*u,10*u,2*u);ctx.fill();
+  ctx.fillStyle="#0e4d7a";ctx.fillRect(-4.2*u,-7.2*u,8.4*u,3.6*u);
+  ctx.beginPath();ctx.arc(-3.4*u,-0.6*u,1.5*u,0,7);
+  ctx.arc(3.4*u,-0.6*u,1.5*u,0,7);ctx.fill();
+  ctx.fillStyle="#fff";ctx.font="900 "+(7*u)+"px system-ui";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("BUS",0,6.8*u);
+}
+function paintSignalHead(u,opt){
+  var w=12.5*u,h=29*u;
+  ctx.fillStyle="rgba(0,0,0,.42)";
+  roundRect(-w/2+1.6*u,-h/2+2.2*u,w,h,3.4*u);ctx.fill();
+  ctx.fillStyle="#141a21";roundRect(-w/2,-h/2,w,h,3.4*u);ctx.fill();
+  ctx.strokeStyle="rgba(226,234,242,.5)";ctx.lineWidth=1.1*u;
+  roundRect(-w/2,-h/2,w,h,3.4*u);ctx.stroke();
+  var lamps=[["red","#ef4444"],["amber","#fbbf24"],["green","#4ade80"]];
+  lamps.forEach(function(lamp,i){
+    var y=(-9.2+i*9.2)*u,lit=opt.state===lamp[0];
+    if(lit){
+      ctx.fillStyle=lamp[1];ctx.globalAlpha*=0.28;
+      ctx.beginPath();ctx.arc(0,y,7.6*u,0,7);ctx.fill();
+      ctx.globalAlpha/=0.28;
+    }
+    ctx.fillStyle=lit?lamp[1]:"rgba(120,132,146,.34)";
+    ctx.beginPath();ctx.arc(0,y,3.7*u,0,7);ctx.fill();
+    if(lit){
+      ctx.fillStyle="rgba(255,255,255,.75)";
+      ctx.beginPath();ctx.arc(-1.1*u,y-1.1*u,1.15*u,0,7);ctx.fill();
+    }
+  });
+}
+var SIGN_REGISTRY={
+  blade:{paint:paintBlade,upright:false},
+  oneWay:{paint:paintOneWay,upright:false},
+  doNotEnter:{paint:paintDoNotEnter,upright:true},
+  stop:{paint:paintStop,upright:true},
+  yield:{paint:paintYield,upright:true},
+  turnOnly:{paint:paintTurnOnly,upright:false},
+  parking:{paint:paintParking,upright:true},
+  busStop:{paint:paintBusStop,upright:true},
+  signal:{paint:paintSignalHead,upright:false}
+};
+/* Visual signal cycle: 26s, two street axes, 1s all-red between.
+   Pure function of (node, axis, t) so evidence can pin R/A/G. */
+function signalStateAt(nodeIdx,axis,tSec){
+  var off=(nodeIdx*7.3)%26,t=((tSec+off)%26+26)%26;
+  if(axis===0)return t<10?"green":t<12?"amber":"red";
+  return t>=13&&t<23?"green":t>=23&&t<25?"amber":"red";
+}
+var furnitureCache=null;
+function streetFurniture(){
+  if(!isSeattleFurniture())return null;
+  var key=currentMap.id+"|"+NODES.length+"|"+EDGES.length;
+  if(furnitureCache&&furnitureCache.key===key)return furnitureCache;
+  var incident=NODES.map(function(){return [];});
+  EDGES.forEach(function(e){
+    incident[e.a].push({edge:e.i,to:e.b});
+    incident[e.b].push({edge:e.i,to:e.a});
+  });
+  var nodeDeg=incident.map(function(a){return a.length;});
+  var osmSignals=(currentMap.details&&currentMap.details.signals)||[];
+  var junctions=[],turnArrows={},counts={};
+  function bump(kind){counts[kind]=(counts[kind]||0)+1;}
+  NODES.forEach(function(n,ni){
+    var arms=incident[ni].map(function(a){
+      var e=EDGES[a.edge],o=NODES[a.to];
+      var dx=o.x-n.x,dy=o.y-n.y,L=Math.hypot(dx,dy)||1;
+      return {edge:a.edge,to:a.to,ux:dx/L,uy:dy/L,len:L,
+        name:e.name,cls:e.roadClass,
+        onewayDir:ONEWAY[a.edge]||0};
+    });
+    var deg=arms.length;
+    var sigDist=1e9;
+    osmSignals.forEach(function(sg){
+      sigDist=Math.min(sigDist,Math.hypot(sg[0]-n.x,sg[1]-n.y));
+    });
+    /* Downtown degree>=3 junctions are signalised; the OSM point
+       confirms most, the rest are graph-truncated corners. */
+    var signalised=deg>=3;
+    var sorted=arms.slice().sort(function(p,q){
+      return Math.atan2(p.uy,p.ux)-Math.atan2(q.uy,q.ux);});
+    /* principal axes for phase + junction box */
+    var axis0=sorted.length?Math.atan2(sorted[0].uy,sorted[0].ux):0;
+    arms.forEach(function(arm){
+      var d=Math.abs(((Math.atan2(arm.uy,arm.ux)-axis0)%Math.PI+Math.PI)%Math.PI);
+      arm.axis=(d<0.62||d>Math.PI-0.62)?0:1;
+    });
+    /* sidewalk corners: bisector point clearing both kerb lines */
+    var corners=[];
+    if(deg>=3)sorted.forEach(function(arm,i){
+      var next=sorted[(i+1)%deg];
+      var a1=Math.atan2(arm.uy,arm.ux),a2=Math.atan2(next.uy,next.ux);
+      var sector=((a2-a1)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+      if(sector>Math.PI*1.05)return;
+      var mid=a1+sector/2,bx=Math.cos(mid),by=Math.sin(mid);
+      var dist=17;
+      [arm,next].forEach(function(am){
+        var need=(roadDims(am.cls).casing/2-0.6)/
+          Math.max(0.34,Math.abs(bx*am.uy-by*am.ux));
+        dist=Math.max(dist,need);
+      });
+      dist=Math.min(dist,37);
+      corners.push({x:n.x+bx*dist,y:n.y+by*dist,bx:bx,by:by,
+        dist:dist,sector:sector,armA:arm,armB:next});
+    });
+    var j={node:ni,x:n.x,y:n.y,deg:deg,arms:arms,corners:corners,
+      signalised:signalised,osmSignalDist:Math.round(sigDist),
+      blades:[],signals:[],signs:[]};
+    if(deg>=3){
+      /* paired street blades: avenue + street names from edge data */
+      var names=[];
+      arms.slice().sort(function(p,q){
+        return (q.cls==="major")-(p.cls==="major");}).forEach(function(arm){
+        if(arm.name&&names.indexOf(arm.name)<0)names.push(arm.name);
+      });
+      var corner=corners.slice().sort(function(p,q){
+        var ps=Math.abs(p.sector-Math.PI/2)-(p.bx+p.by)*0.22;
+        var qs=Math.abs(q.sector-Math.PI/2)-(q.bx+q.by)*0.22;
+        return ps-qs;})[0];
+      if(corner)names.slice(0,2).forEach(function(name,bi){
+        var arm=arms.filter(function(a){return a.name===name;})[0];
+        j.blades.push({x:corner.x+arm.ux*7.5,
+          y:corner.y+arm.uy*7.5,
+          ang:Math.atan2(arm.uy,arm.ux),text:abbrevStreet(name),
+          street:name});
+        bump("blade");
+      });
+      /* signal per approach: far-corner pole, mast arm, head over
+         the far side facing the approach */
+      arms.forEach(function(arm){
+        var tx=-arm.ux,ty=-arm.uy,rx=-arm.uy,ry=arm.ux;
+        var half=roadDims(arm.cls).casing/2;
+        j.signals.push({
+          poleX:n.x+tx*18.5+rx*(half-0.4),
+          poleY:n.y+ty*18.5+ry*(half-0.4),
+          headX:n.x+tx*9.5+rx*roadDims(arm.cls).laneOff,
+          headY:n.y+ty*9.5+ry*roadDims(arm.cls).laneOff,
+          travelAng:Math.atan2(ty,tx),axis:arm.axis,edge:arm.edge});
+        bump("signal");
+      });
+      arms.forEach(function(arm){
+        var tx=-arm.ux,ty=-arm.uy,rx=-arm.uy,ry=arm.ux;
+        var half=roadDims(arm.cls).casing/2;
+        var e=EDGES[arm.edge];
+        /* one-way: sign on the exit arm, do-not-enter at the
+           prohibited entry end; rationed by hash against clutter */
+        if(arm.onewayDir){
+          var avx=(NODES[e.b].x-NODES[e.a].x)/e.len*arm.onewayDir;
+          var avy=(NODES[e.b].y-NODES[e.a].y)/e.len*arm.onewayDir;
+          var exitsHere=avx*arm.ux+avy*arm.uy>0;
+          if(exitsHere&&signHash(ni,arm.edge)<0.62){
+            j.signs.push({kind:"oneWay",
+              x:n.x+arm.ux*23+avy*(half-1.1),
+              y:n.y+arm.uy*23-avx*(half-1.1),
+              ang:Math.atan2(avy,avx)});
+            bump("oneWay");
+          }
+          if(!exitsHere&&signHash(arm.edge,ni)<(arm.cls==="major"?0.55:0.3)){
+            j.signs.push({kind:"doNotEnter",
+              x:n.x+arm.ux*23+ry*(half-1.1),
+              y:n.y+arm.uy*23-rx*(half-1.1),ang:0});
+            bump("doNotEnter");
+          }
+        }
+        /* turn-only only where one-way data removes the straight
+           exit and leaves exactly one turn */
+        var exits=(ADJ[ni]||[]).filter(function(o){
+          return o.to!==arm.to&&!wrongWay(o.edge,ni,o.to);});
+        var cats={straight:0,left:0,right:0};
+        exits.forEach(function(o){
+          var oArm=arms.filter(function(a){return a.to===o.to;})[0];
+          if(!oArm)return;
+          var diff=((Math.atan2(oArm.uy,oArm.ux)-Math.atan2(ty,tx)
+            +Math.PI*3)%(Math.PI*2))-Math.PI;
+          if(Math.abs(diff)<0.62)cats.straight++;
+          else if(diff>0)cats.left++;else cats.right++;
+        });
+        if(!wrongWay(arm.edge,arm.to,ni)&&
+           !cats.straight&&(cats.left===1)!==(cats.right===1)&&
+           signHash(ni*3,arm.edge)<1){
+          var turn=cats.left?"left":"right";
+          j.signs.push({kind:"turnOnly",
+            x:n.x+arm.ux*26+rx*(half-1.1),
+            y:n.y+arm.uy*26+ry*(half-1.1),
+            ang:Math.atan2(ty,tx),turn:turn});
+          turnArrows[ni+":"+arm.edge]=turn;
+          bump("turnOnly");
+        }
+        /* yield: minor pier-crossing arms meeting Alaskan Way */
+        var meetsAlaskan=arms.some(function(a){
+          return a.name==="Alaskan Way";});
+        if(meetsAlaskan&&arm.name!=="Alaskan Way"){
+          j.signs.push({kind:"yield",
+            x:n.x+arm.ux*25+rx*(half-1.1),
+            y:n.y+arm.uy*25+ry*(half-1.1),ang:0});
+          bump("yield");
+        }
+      });
+    }else if(deg===2){
+      /* minor street ending at an avenue in the graph: stop sign
+         on the minor approach */
+      var minor=arms.filter(function(a){return a.cls!=="major";})[0];
+      var major=arms.filter(function(a){return a.cls==="major";})[0];
+      if(minor&&major&&minor.name!==major.name){
+        var rx2=-minor.uy,ry2=minor.ux;
+        var half2=roadDims(minor.cls).casing/2;
+        j.signs.push({kind:"stop",
+          x:n.x+minor.ux*24+rx2*(half2-1.1),
+          y:n.y+minor.uy*24+ry2*(half2-1.1),ang:0});
+        j.stopEdge=minor.edge;
+        bump("stop");
+      }
+    }
+    junctions.push(j);
+  });
+  /* edge furniture: parking bays/P signs, bus stops, cross-sections */
+  var edgeInfo=EDGES.map(function(e){
+    var info={edge:e.i,parkingSide:0,busStop:null,
+      busLane:e.name==="3rd Avenue",median:e.name==="Alaskan Way"};
+    var a=NODES[e.a],b=NODES[e.b];
+    var ux=(b.x-a.x)/e.len,uy=(b.y-a.y)/e.len;
+    if(e.name==="3rd Avenue"&&signHash(e.i,11)<0.55){
+      var side=signHash(e.i,12)<0.5?1:-1;
+      info.busStop={x:a.x+ux*e.len*0.6-uy*side*13.8,
+        y:a.y+uy*e.len*0.6+ux*side*13.8};
+      bump("busStop");
+    }else if(e.name==="Alaskan Way"&&signHash(e.i,13)<0.4){
+      info.busStop={x:a.x+ux*e.len*0.55-uy*13.8,
+        y:a.y+uy*e.len*0.55+ux*13.8};
+      bump("busStop");
+    }else if(e.name!=="3rd Avenue"&&e.name!=="Alaskan Way"&&
+             e.len>62&&signHash(e.i,14)<0.42){
+      info.parkingSide=signHash(e.i,15)<0.5?1:-1;
+      var half=roadDims(e.roadClass).casing/2;
+      info.parkingSign={x:a.x+ux*e.len*0.5-uy*info.parkingSide*(half-1.1),
+        y:a.y+uy*e.len*0.5+ux*info.parkingSide*(half-1.1)};
+      bump("parking");
+    }
+    return info;
+  });
+  furnitureCache={key:key,junctions:junctions,edgeInfo:edgeInfo,
+    nodeDeg:nodeDeg,turnArrows:turnArrows,counts:counts};
+  return furnitureCache;
+}
+function validateStreetFurniture(){
+  var f=streetFurniture(),errors=[];
+  if(!f)return {ok:false,errors:["not Seattle"]};
+  Object.keys(SIGN_REGISTRY).forEach(function(kind){
+    if(!f.counts[kind])errors.push("no placement: "+kind);
+  });
+  var streetNames={};
+  EDGES.forEach(function(e){streetNames[abbrevStreet(e.name)]=1;});
+  f.junctions.forEach(function(j){
+    j.blades.forEach(function(bl){
+      if(!streetNames[bl.text])errors.push("blade not from map: "+bl.text);
+    });
+    if(j.signals.length&&j.deg<3)errors.push("signal at deg<3 node "+j.node);
+  });
+  var states={};
+  for(var t=0;t<26;t+=0.5){
+    states[signalStateAt(13,0,t)]=1;states[signalStateAt(13,1,t)]=1;
+  }
+  ["red","amber","green"].forEach(function(s){
+    if(!states[s])errors.push("signal cycle missing "+s);
+  });
+  return {ok:!errors.length,errors:errors,counts:f.counts,
+    junctions:f.junctions.length};
+}
+/* ---- ground markings (Seattle) ---- */
+function groundLine(x1,y1,x2,y2,color,lw){
+  var s1=toScreen(x1,y1),s2=toScreen(x2,y2);
+  ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.lineCap="butt";
+  ctx.beginPath();ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);ctx.stroke();
+}
+function groundBand(a,b,ux,uy,offset,width,color,inset){
+  var px=-uy,py=ux;
+  var s1=toScreen(a.x+ux*inset+px*offset,a.y+uy*inset+py*offset);
+  var s2=toScreen(b.x-ux*inset+px*offset,b.y-uy*inset+py*offset);
+  ctx.strokeStyle=color;ctx.lineWidth=width*viewScale();
+  ctx.lineCap="butt";ctx.beginPath();
+  ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);ctx.stroke();
+}
+function groundArrow(cx,cy,ang,len,turn){
+  var ux=Math.cos(ang),uy=Math.sin(ang),px=-uy,py=ux;
+  ctx.fillStyle="rgba(238,244,250,.5)";
+  if(!turn){
+    var pts=[[cx+ux*len*0.5,cy+uy*len*0.5],
+      [cx-ux*len*0.05+px*1.9,cy-uy*len*0.05+py*1.9],
+      [cx-ux*len*0.05+px*0.75,cy-uy*len*0.05+py*0.75],
+      [cx-ux*len*0.5+px*0.75,cy-uy*len*0.5+py*0.75],
+      [cx-ux*len*0.5-px*0.75,cy-uy*len*0.5-py*0.75],
+      [cx-ux*len*0.05-px*0.75,cy-uy*len*0.05-py*0.75],
+      [cx-ux*len*0.05-px*1.9,cy-uy*len*0.05-py*1.9]];
+    ctx.beginPath();
+    pts.forEach(function(pt,i){
+      var s=toScreen(pt[0],pt[1]);
+      if(i===0)ctx.moveTo(s[0],s[1]);else ctx.lineTo(s[0],s[1]);
+    });
+    ctx.closePath();ctx.fill();
+    return;
+  }
+  var dir=turn==="left"?1:-1; /* world y north: left is +perp */
+  var sc=viewScale();
+  ctx.strokeStyle="rgba(238,244,250,.5)";ctx.lineWidth=1.5*sc;
+  ctx.lineCap="round";ctx.beginPath();
+  var p0=toScreen(cx-ux*len*0.5,cy-uy*len*0.5);
+  var p1=toScreen(cx-ux*len*0.05,cy-uy*len*0.05);
+  var p2=toScreen(cx+px*dir*len*0.42,cy+py*dir*len*0.42);
+  ctx.moveTo(p0[0],p0[1]);
+  ctx.quadraticCurveTo(p1[0],p1[1],p2[0],p2[1]);ctx.stroke();
+  var hx=px*dir,hy=py*dir;
+  var tip=[cx+hx*len*0.62,cy+hy*len*0.62];
+  var base=[cx+hx*len*0.3,cy+hy*len*0.3];
+  ctx.beginPath();
+  [[tip[0],tip[1]],[base[0]+ux*1.8,base[1]+uy*1.8],
+   [base[0]-ux*1.8,base[1]-uy*1.8]].forEach(function(pt,i){
+    var s=toScreen(pt[0],pt[1]);
+    if(i===0)ctx.moveTo(s[0],s[1]);else ctx.lineTo(s[0],s[1]);
+  });
+  ctx.closePath();ctx.fill();
+}
+function drawSeattleMarkings(sc,viewR){
+  var f=streetFurniture();if(!f)return;
+  var visible=function(x,y,r){
+    return Math.hypot(x-cam.x,y-cam.y)<viewR+(r||0);};
+  /* cross-section bands first: bus lanes, median, cycle, promenade */
+  EDGES.forEach(function(e){
+    var a=NODES[e.a],b=NODES[e.b];
+    if(!visible(e.mx,e.my,e.len/2))return;
+    var ux=(b.x-a.x)/e.len,uy=(b.y-a.y)/e.len;
+    var info=f.edgeInfo[e.i];
+    if(info.busLane){
+      [9.7,-9.7].forEach(function(off){
+        groundBand(a,b,ux,uy,off,5.4,"rgba(154,62,44,.30)",17);
+        groundBand(a,b,ux,uy,off>0?6.9:-6.9,0.5,
+          "rgba(240,244,250,.34)",17);
+      });
+    }
+    if(info.median){
+      groundBand(a,b,ux,uy,0,3.4,"rgba(46,74,56,.92)",16);
+      groundBand(a,b,ux,uy,0,0.7,"rgba(190,205,180,.5)",16);
+      var west=(-uy)>0?1:-1; /* perp x component picks the bay side */
+      groundBand(a,b,ux,uy,west*10.1,3.1,"rgba(34,96,64,.55)",16);
+      groundBand(a,b,ux,uy,west*13.4,3.2,"rgba(196,200,196,.30)",16);
+      groundBand(a,b,ux,uy,-west*11.8,2.6,"rgba(196,200,196,.20)",16);
+    }
+  });
+  /* centre paint: double yellow two-way, white dashes one-way */
+  EDGES.forEach(function(e){
+    var a=NODES[e.a],b=NODES[e.b];
+    if(!visible(e.mx,e.my,e.len/2)||e.len<44)return;
+    var ux=(b.x-a.x)/e.len,uy=(b.y-a.y)/e.len,px=-uy,py=ux;
+    var info=f.edgeInfo[e.i];
+    if(info.median)return;
+    if(ONEWAY[e.i]||info.busLane){
+      ctx.strokeStyle="rgba(238,244,250,.36)";
+      ctx.lineWidth=Math.max(1,0.55*sc);ctx.lineCap="butt";
+      ctx.setLineDash([6*sc,7*sc]);ctx.beginPath();
+      var s1=toScreen(a.x+ux*19,a.y+uy*19);
+      var s2=toScreen(b.x-ux*19,b.y-uy*19);
+      ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);ctx.stroke();
+      ctx.setLineDash([]);
+    }else{
+      [0.85,-0.85].forEach(function(off){
+        groundLine(a.x+ux*19+px*off,a.y+uy*19+py*off,
+          b.x-ux*19+px*off,b.y-uy*19+py*off,
+          "rgba(250,204,21,.44)",Math.max(1,0.5*sc));
+      });
+    }
+  });
+  /* sidewalk corner wedges + kerb returns */
+  f.junctions.forEach(function(j){
+    if(j.deg<3||!visible(j.x,j.y,50))return;
+    j.corners.forEach(function(c){
+      function kerbPoint(arm){
+        var side=(c.bx*(-arm.uy)+c.by*arm.ux)>0?1:-1;
+        var half=roadDims(arm.cls).casing/2;
+        var along=Math.max(15,c.dist*0.72);
+        return [j.x+arm.ux*along-arm.uy*side*half,
+                j.y+arm.uy*along+arm.ux*side*half];
+      }
+      var pA=kerbPoint(c.armA),pB=kerbPoint(c.armB);
+      var sA=toScreen(pA[0],pA[1]),sB=toScreen(pB[0],pB[1]);
+      var sC=toScreen(c.x-c.bx*1.6,c.y-c.by*1.6);
+      ctx.fillStyle="rgba(168,176,184,.30)";
+      ctx.beginPath();ctx.moveTo(sA[0],sA[1]);
+      ctx.quadraticCurveTo(sC[0],sC[1],sB[0],sB[1]);
+      var sJ=toScreen(j.x+c.bx*13.5,j.y+c.by*13.5);
+      ctx.quadraticCurveTo(sJ[0],sJ[1],sA[0],sA[1]);
+      ctx.closePath();ctx.fill();
+      ctx.strokeStyle="rgba(226,232,238,.42)";
+      ctx.lineWidth=Math.max(1,0.65*sc);ctx.beginPath();
+      ctx.moveTo(sA[0],sA[1]);
+      ctx.quadraticCurveTo(sC[0],sC[1],sB[0],sB[1]);ctx.stroke();
+      /* tactile dots at the ramp */
+      ctx.fillStyle="rgba(250,204,21,.4)";
+      for(var di=-1;di<=1;di++){
+        var ds=toScreen(c.x-c.bx*4.4-c.by*di*1.3,
+                        c.y-c.by*4.4+c.bx*di*1.3);
+        ctx.beginPath();ctx.arc(ds[0],ds[1],Math.max(1,0.42*sc),0,7);
+        ctx.fill();
+      }
+    });
+    /* junction box hatch at signalised major junctions */
+    var hasMajor=j.arms.some(function(a){return a.cls==="major";});
+    if(j.signalised&&hasMajor&&j.deg>=4){
+      var a0=j.arms.filter(function(a){return a.axis===0;})[0];
+      var a1=j.arms.filter(function(a){return a.axis===1;})[0];
+      if(a0&&a1){
+        var cornersBox=[[11,9],[11,-9],[-11,-9],[-11,9]].map(function(o){
+          return [j.x+a0.ux*o[0]+a1.ux*o[1],j.y+a0.uy*o[0]+a1.uy*o[1]];
+        });
+        ctx.save();ctx.beginPath();
+        cornersBox.forEach(function(pt,i){
+          var s=toScreen(pt[0],pt[1]);
+          if(i===0)ctx.moveTo(s[0],s[1]);else ctx.lineTo(s[0],s[1]);
+        });
+        ctx.closePath();ctx.clip();
+        ctx.strokeStyle="rgba(250,204,21,.17)";
+        ctx.lineWidth=Math.max(1,0.7*sc);
+        for(var hd=-20;hd<=20;hd+=4.6){
+          var h1=toScreen(j.x+a0.ux*hd-a1.ux*16,j.y+a0.uy*hd-a1.uy*16);
+          var h2=toScreen(j.x+a0.ux*(hd+16)+a1.ux*16,
+                          j.y+a0.uy*(hd+16)+a1.uy*16);
+          ctx.beginPath();ctx.moveTo(h1[0],h1[1]);
+          ctx.lineTo(h2[0],h2[1]);ctx.stroke();
+        }
+        ctx.restore();
+        ctx.strokeStyle="rgba(250,204,21,.30)";
+        ctx.lineWidth=Math.max(1,0.6*sc);ctx.beginPath();
+        cornersBox.forEach(function(pt,i){
+          var s=toScreen(pt[0],pt[1]);
+          if(i===0)ctx.moveTo(s[0],s[1]);else ctx.lineTo(s[0],s[1]);
+        });
+        ctx.closePath();ctx.stroke();
+      }
+    }
+  });
+  /* crosswalks, stop lines, yield teeth: by control and class */
+  f.junctions.forEach(function(j){
+    if(!visible(j.x,j.y,60))return;
+    j.arms.forEach(function(arm){
+      if(arm.len<48)return;
+      var dims=roadDims(arm.cls);
+      var crossAt=dims.casing/2+3.6;
+      var px=-arm.uy,py=arm.ux;
+      var yieldArm=j.signs.some(function(s){return s.kind==="yield";})&&
+        arm.name!=="Alaskan Way"&&
+        j.arms.some(function(a){return a.name==="Alaskan Way";});
+      var stopArm=j.stopEdge===arm.edge;
+      if(j.deg>=3||stopArm){
+        if(j.signalised&&arm.cls==="major"){
+          ctx.strokeStyle="rgba(240,244,250,.34)";
+          ctx.lineWidth=0.85*sc;ctx.lineCap="butt";
+          for(var st=-2;st<=2;st++){
+            var cx=j.x+arm.ux*crossAt+px*st*dims.edge*0.36;
+            var cy=j.y+arm.uy*crossAt+py*st*dims.edge*0.36;
+            var q1=toScreen(cx-arm.ux*2.1,cy-arm.uy*2.1);
+            var q2=toScreen(cx+arm.ux*2.1,cy+arm.uy*2.1);
+            ctx.beginPath();ctx.moveTo(q1[0],q1[1]);
+            ctx.lineTo(q2[0],q2[1]);ctx.stroke();
+          }
+        }else{
+          [-2.2,2.2].forEach(function(off){
+            groundLine(
+              j.x+arm.ux*(crossAt+off)-px*dims.edge*0.92,
+              j.y+arm.uy*(crossAt+off)-py*dims.edge*0.92,
+              j.x+arm.ux*(crossAt+off)+px*dims.edge*0.92,
+              j.y+arm.uy*(crossAt+off)+py*dims.edge*0.92,
+              "rgba(240,244,250,.30)",Math.max(1,0.6*sc));
+          });
+        }
+      }
+      if(yieldArm){
+        /* shark teeth across the approach lane */
+        ctx.fillStyle="rgba(240,244,250,.55)";
+        for(var ti=0;ti<4;ti++){
+          var off2=1.6+ti*2.7;
+          var bx=j.x+arm.ux*(crossAt+4.6)+px*off2;
+          var by=j.y+arm.uy*(crossAt+4.6)+py*off2;
+          ctx.beginPath();
+          [[bx,by],[bx+arm.ux*2.4+px*1.05,by+arm.uy*2.4+py*1.05],
+           [bx+px*2.1,by+py*2.1]].forEach(function(pt,i){
+            var s=toScreen(pt[0],pt[1]);
+            if(i===0)ctx.moveTo(s[0],s[1]);else ctx.lineTo(s[0],s[1]);
+          });
+          ctx.closePath();ctx.fill();
+        }
+      }else if(j.signalised||stopArm){
+        /* stop line across the approach (right-hand) lane only */
+        var lx=j.x+arm.ux*(crossAt+3.4),ly=j.y+arm.uy*(crossAt+3.4);
+        groundLine(lx+px*0.5,ly+py*0.5,
+          lx+px*dims.edge*0.92,ly+py*dims.edge*0.92,
+          "rgba(240,244,250,.42)",Math.max(1,0.75*sc));
+      }
+    });
+  });
+  /* direction arrows: repeated on one-way streets, approach arrows
+     on two-way majors, curved where turn-only applies */
+  EDGES.forEach(function(e){
+    var a=NODES[e.a],b=NODES[e.b];
+    if(!visible(e.mx,e.my,e.len/2))return;
+    var ux=(b.x-a.x)/e.len,uy=(b.y-a.y)/e.len;
+    var lane=roadDims(e.roadClass).laneOff*0.9;
+    if(ONEWAY[e.i]){
+      var dir=ONEWAY[e.i],avx=ux*dir,avy=uy*dir;
+      var rx=avy,ry=-avx;
+      for(var d=36;d<e.len-26;d+=58){
+        groundArrow(a.x+ux*d+rx*lane,a.y+uy*d+ry*lane,
+          Math.atan2(avy,avx),8.5,null);
+      }
+    }else if(e.roadClass==="major"){
+      [[a,ux,uy,e.a],[b,-ux,-uy,e.b]].forEach(function(end){
+        var node=end[3];
+        if(f.nodeDeg[node]<3)return;
+        var tx=-end[1],ty=-end[2],rx2=-end[2],ry2=end[1];
+        var turn=f.turnArrows[node+":"+e.i];
+        groundArrow(end[0].x+end[1]*31+rx2*lane,
+          end[0].y+end[2]*31+ry2*lane,Math.atan2(ty,tx),8.5,turn);
+      });
+    }
+    /* turn arrows on one-way approaches too */
+    [e.a,e.b].forEach(function(node){
+      var turn=f.turnArrows[node+":"+e.i];
+      if(!turn||!ONEWAY[e.i])return;
+      var n=NODES[node],o=NODES[node===e.a?e.b:e.a];
+      var dx=o.x-n.x,dy=o.y-n.y,L=Math.hypot(dx,dy)||1;
+      var ax=dx/L,ay=dy/L,rx3=-ay,ry3=ax;
+      groundArrow(n.x+ax*31+rx3*lane,n.y+ay*31+ry3*lane,
+        Math.atan2(-ay,-ax),8.5,turn);
+    });
+  });
+  /* BUS ONLY legends + diamonds on 3rd Ave */
+  EDGES.forEach(function(e){
+    if(!f.edgeInfo[e.i].busLane)return;
+    var a=NODES[e.a],b=NODES[e.b];
+    if(!visible(e.mx,e.my,e.len/2))return;
+    var ux=(b.x-a.x)/e.len,uy=(b.y-a.y)/e.len;
+    [1,-1].forEach(function(side){
+      var tx=ux*side,ty=uy*side;
+      var rx=ty,ry=-tx; /* right of travel */
+      for(var d=44;d<e.len-30;d+=76){
+        var cx=a.x+ux*d+rx*9.7,cy=a.y+uy*d+ry*9.7;
+        var sp=toScreen(cx,cy);
+        var rot=camPhi-Math.atan2(ty,tx);
+        while(rot>Math.PI/2)rot-=Math.PI;
+        while(rot<=-Math.PI/2)rot+=Math.PI;
+        ctx.save();ctx.translate(sp[0],sp[1]);ctx.rotate(rot);
+        ctx.fillStyle="rgba(244,248,252,.55)";
+        ctx.font="900 "+Math.min(10.5,Math.max(8,3.7*sc))+"px system-ui";
+        ctx.textAlign="center";ctx.textBaseline="middle";
+        ctx.fillText("BUS ONLY",0,0);
+        ctx.strokeStyle="rgba(244,248,252,.55)";
+        ctx.lineWidth=Math.max(1,0.5*sc);
+        var dw=3.1*sc,dh=1.7*sc,dx0=17*sc;
+        ctx.beginPath();ctx.moveTo(dx0-dw,0);ctx.lineTo(dx0,-dh);
+        ctx.lineTo(dx0+dw,0);ctx.lineTo(dx0,dh);ctx.closePath();
+        ctx.stroke();ctx.restore();
+      }
+    });
+  });
+  /* parking bays + kerb paint */
+  EDGES.forEach(function(e){
+    var info=f.edgeInfo[e.i];
+    if(!info.parkingSide)return;
+    var a=NODES[e.a],b=NODES[e.b];
+    if(!visible(e.mx,e.my,e.len/2))return;
+    var ux=(b.x-a.x)/e.len,uy=(b.y-a.y)/e.len,px=-uy,py=ux;
+    var side=info.parkingSide,dims=roadDims(e.roadClass);
+    var outer=dims.edge-0.3,inner=dims.edge-3.6;
+    groundLine(a.x+ux*21+px*side*inner,a.y+uy*21+py*side*inner,
+      b.x-ux*21+px*side*inner,b.y-uy*21+py*side*inner,
+      "rgba(238,244,250,.30)",Math.max(1,0.5*sc));
+    for(var d=21;d<e.len-20;d+=7.6){
+      groundLine(a.x+ux*d+px*side*inner,a.y+uy*d+py*side*inner,
+        a.x+ux*d+px*side*outer,a.y+uy*d+py*side*outer,
+        "rgba(238,244,250,.30)",Math.max(1,0.5*sc));
+    }
+    var kerbCol=signHash(e.i,21)<0.5?
+      "rgba(240,244,250,.4)":"rgba(250,204,21,.42)";
+    groundLine(a.x+ux*13+px*side*(dims.casing/2-0.4),
+      a.y+uy*13+py*side*(dims.casing/2-0.4),
+      b.x-ux*13+px*side*(dims.casing/2-0.4),
+      b.y-uy*13+py*side*(dims.casing/2-0.4),
+      kerbCol,Math.max(1,0.8*sc));
+    [13,e.len-13].forEach(function(d0){
+      groundLine(a.x+ux*(d0-6)+px*side*(dims.casing/2-0.4),
+        a.y+uy*(d0-6)+py*side*(dims.casing/2-0.4),
+        a.x+ux*(d0+6)+px*side*(dims.casing/2-0.4),
+        a.y+uy*(d0+6)+py*side*(dims.casing/2-0.4),
+        "rgba(220,60,50,.5)",Math.max(1,0.8*sc));
+    });
+  });
+}
+/* ---- physical signs + signals (after buildings, before cones) ---- */
+function drawSeattleSigns(sc,viewR){
+  var f=streetFurniture();if(!f||sc<1.05)return;
+  var u=Math.max(0.55,Math.min(1.22,sc/2.813));
+  var fadeIn=Math.max(0,Math.min(1,(sc-1.15)/0.65));
+  var focusX=G?G.player.x:cam.x,focusY=G?G.player.y:cam.y;
+  var byDist=f.junctions.filter(function(j){return j.deg>=3;})
+    .map(function(j){return {node:j.node,
+      d:Math.hypot(j.x-focusX,j.y-focusY)};})
+    .sort(function(p,q){return p.d-q.d;});
+  var textNodes={};
+  byDist.slice(0,2).forEach(function(o){
+    if(o.d<185)textNodes[o.node]=1;});
+  var tSec=performance.now()/1000;
+  function alphaFor(x,y,far){
+    var d=Math.hypot(x-cam.x,y-cam.y);
+    var a=fadeIn*Math.max(0,Math.min(1,(far-d)/70));
+    var sp=toScreen(x,y);
+    if(G&&sp[1]<112)a*=Math.max(0,Math.min(1,(sp[1]-76)/36));
+    return a;
+  }
+  function drawSign(kind,x,y,ang,opt,far){
+    var a=alphaFor(x,y,far||225);
+    if(a<=0.02)return;
+    var sp=toScreen(x,y);
+    if(sp[0]<-70||sp[0]>W+70||sp[1]<-70||sp[1]>H+70)return;
+    var reg=SIGN_REGISTRY[kind];
+    var rot=0;
+    if(!reg.upright){
+      rot=camPhi-ang;
+      if(kind==="blade"||kind==="signal"||kind==="turnOnly"){
+        if(kind!=="blade")rot+=Math.PI/2;
+        while(rot>Math.PI/2)rot-=Math.PI;
+        while(rot<=-Math.PI/2)rot+=Math.PI;
+      }
+    }
+    ctx.save();ctx.globalAlpha*=a;
+    ctx.translate(sp[0],sp[1]);ctx.rotate(rot);
+    reg.paint(u,opt||{});
+    ctx.restore();
+  }
+  f.junctions.forEach(function(j){
+    if(Math.hypot(j.x-cam.x,j.y-cam.y)>viewR+60)return;
+    /* mast arms + poles under the heads */
+    j.signals.forEach(function(sg){
+      var a=alphaFor(sg.headX,sg.headY,275);
+      if(a<=0.02)return;
+      var p=toScreen(sg.poleX,sg.poleY),h=toScreen(sg.headX,sg.headY);
+      ctx.save();ctx.globalAlpha*=a;
+      ctx.strokeStyle="rgba(16,22,30,.88)";
+      ctx.lineWidth=3.1*u;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(p[0]+2.5*u,p[1]+3.5*u);
+      ctx.lineTo(h[0]+2.5*u,h[1]+3.5*u);ctx.stroke();
+      ctx.strokeStyle="rgba(86,102,120,.95)";ctx.lineWidth=2.5*u;
+      ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(h[0],h[1]);
+      ctx.stroke();
+      ctx.fillStyle="#232d38";
+      ctx.beginPath();ctx.arc(p[0],p[1],4*u,0,7);ctx.fill();
+      ctx.strokeStyle="rgba(220,232,244,.55)";ctx.lineWidth=1*u;
+      ctx.beginPath();ctx.arc(p[0],p[1],4*u,0,7);ctx.stroke();
+      ctx.restore();
+      drawSign("signal",sg.headX,sg.headY,sg.travelAng,
+        {state:signalStateAt(j.node,sg.axis,tSec)},275);
+    });
+    j.blades.forEach(function(bl){
+      drawSign("blade",bl.x,bl.y,bl.ang,
+        {text:textNodes[j.node]?bl.text:""},265);
+    });
+    j.signs.forEach(function(s){
+      drawSign(s.kind,s.x,s.y,s.ang,{turn:s.turn},225);
+    });
+  });
+  f.edgeInfo.forEach(function(info){
+    if(info.busStop)drawSign("busStop",info.busStop.x,info.busStop.y,0,{},235);
+    if(info.parkingSign)drawSign("parking",
+      info.parkingSign.x,info.parkingSign.y,0,{},225);
+  });
+}
+
 function draw(){
   updateFeel(performance.now());
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -7612,8 +8393,15 @@ function draw(){
     var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
     var eo=roadDims(e.roadClass).edge;
     var ox=-dy/L*eo,oy=dx/L*eo;
+    var trimA=0,trimB=0;
+    if(isSeattleFurniture()){
+      var ff=streetFurniture(),half=roadDims(e.roadClass).casing/2+3.6;
+      trimA=ff.nodeDeg[e.a]>=3?half:3;
+      trimB=ff.nodeDeg[e.b]>=3?half:3;
+    }
     [1,-1].forEach(function(side){
-      var s1=toScreen(a.x+ox*side,a.y+oy*side),s2=toScreen(b.x+ox*side,b.y+oy*side);
+      var s1=toScreen(a.x+dx/L*trimA+ox*side,a.y+dy/L*trimA+oy*side),
+          s2=toScreen(b.x-dx/L*trimB+ox*side,b.y-dy/L*trimB+oy*side);
       ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);
     });
     });
@@ -7646,6 +8434,7 @@ function draw(){
      + edge paint are the lane markings and cars sit between them. */
   /* centre dashes: yellow Seattle/Toronto, white Chennai; trimmed
      19m short of each junction so corners have no yellow L traces */
+  if(!isSeattleFurniture()){
   ctx.strokeStyle=(currentTheme&&currentTheme.paint)||"rgba(250,204,21,.42)";
   ctx.lineWidth=Math.max(1,0.55*sc);ctx.lineCap="butt";
   ctx.setLineDash([6*sc,7*sc]);
@@ -7660,10 +8449,11 @@ function draw(){
     ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);
   });
   ctx.stroke();ctx.setLineDash([]);
+  }
   /* continental crosswalks: longitudinal bars set back from the
      junction + a stop line, worn paint alpha */
   NODES.forEach(function(n,ni){
-    if(sc<0.85||(introZoom&&sc<1.7)||ADJ[ni].length<3||Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
+    if(isSeattleFurniture()||sc<0.85||(introZoom&&sc<1.7)||ADJ[ni].length<3||Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
     ADJ[ni].forEach(function(a){
       var o=NODES[a.to],dx=o.x-n.x,dy=o.y-n.y,L=Math.hypot(dx,dy)||1;
       if(L<48)return;
@@ -7686,6 +8476,8 @@ function draw(){
       ctx.beginPath();ctx.moveTo(q1[0],q1[1]);ctx.lineTo(q2[0],q2[1]);ctx.stroke();
     });
   });
+  if(isSeattleFurniture()&&sc>0.8&&!(introZoom&&sc<1.7))
+    drawSeattleMarkings(sc,viewR);
 
   ctx.globalAlpha=1;
   /* In-world street labels dropped: rotated text at speed is clutter;
@@ -7932,6 +8724,7 @@ function draw(){
   }
   drawLandmark(sc);
   drawMonorail(sc);
+  if(isSeattleFurniture()&&!introZoom)drawSeattleSigns(sc,viewR);
   /* Cone boundary over rooftops (fill stays occluded): the edge the
      player must break is readable at 390px in every state. */
   (G._coneEdges||[]).forEach(function(ce){
@@ -8317,7 +9110,7 @@ function draw(){
   }
 
   /* one-way arrows on the road (L6+) */
-  if(G&&G.cfg.oneways){
+  if(G&&G.cfg.oneways&&!isSeattleFurniture()){
     ctx.save();ctx.fillStyle="rgba(255,255,255,0.55)";
     EDGES.forEach(function(e){
       var dir=ONEWAY[e.i];if(!dir)return;

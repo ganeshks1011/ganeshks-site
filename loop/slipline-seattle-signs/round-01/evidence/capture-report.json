@@ -1,0 +1,168 @@
+{
+  "base": "http://127.0.0.1:44897",
+  "shots": [
+    "01-contact-sheet-large.png",
+    "02-contact-sheet-390.png",
+    "03-junction-3rd-spring-390.png",
+    "04-buslane-3rd-ave-390.png",
+    "05-alaskan-way-390.png",
+    "06-oneway-spring-2nd-390.png",
+    "07-stop-pike-2nd-390.png"
+  ],
+  "errors": [],
+  "sheetLarge": {
+    "w": 1500,
+    "h": 840,
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "blade": 94,
+        "signal": 176,
+        "doNotEnter": 29,
+        "oneWay": 45,
+        "stop": 12,
+        "turnOnly": 5,
+        "yield": 2,
+        "parking": 45,
+        "busStop": 5
+      },
+      "junctions": 67
+    }
+  },
+  "sheet390": {
+    "w": 390,
+    "h": 714
+  },
+  "03-junction-3rd-spring-390.png": {
+    "nodeLabel": "3rd Avenue & Spring Street",
+    "fromLabel": "Madison Street & 3rd Avenue",
+    "street": "Spring Street",
+    "validate": {
+      "blade": 94,
+      "signal": 176,
+      "doNotEnter": 29,
+      "oneWay": 45,
+      "stop": 12,
+      "turnOnly": 5,
+      "yield": 2,
+      "parking": 45,
+      "busStop": 5
+    }
+  },
+  "04-buslane-3rd-ave-390.png": {
+    "nodeLabel": "3rd Avenue & Seneca Street",
+    "fromLabel": "3rd Avenue & Spring Street",
+    "street": "Spring Street",
+    "validate": {
+      "blade": 94,
+      "signal": 176,
+      "doNotEnter": 29,
+      "oneWay": 45,
+      "stop": 12,
+      "turnOnly": 5,
+      "yield": 2,
+      "parking": 45,
+      "busStop": 5
+    }
+  },
+  "05-alaskan-way-390.png": {
+    "nodeLabel": "Alaskan Way & Madison Street",
+    "fromLabel": "Alaskan Way & Marion Street",
+    "street": "Spring Street",
+    "validate": {
+      "blade": 94,
+      "signal": 176,
+      "doNotEnter": 29,
+      "oneWay": 45,
+      "stop": 12,
+      "turnOnly": 5,
+      "yield": 2,
+      "parking": 45,
+      "busStop": 5
+    }
+  },
+  "06-oneway-spring-2nd-390.png": {
+    "nodeLabel": "2nd Avenue & Spring Street",
+    "fromLabel": "Spring Street & 1st Avenue",
+    "street": "Spring Street",
+    "validate": {
+      "blade": 94,
+      "signal": 176,
+      "doNotEnter": 29,
+      "oneWay": 45,
+      "stop": 12,
+      "turnOnly": 5,
+      "yield": 2,
+      "parking": 45,
+      "busStop": 5
+    }
+  },
+  "07-stop-pike-2nd-390.png": {
+    "nodeLabel": "2nd Avenue & Pike Street",
+    "fromLabel": "Pike Street & 3rd Avenue",
+    "street": "Spring Street",
+    "validate": {
+      "blade": 94,
+      "signal": 176,
+      "doNotEnter": 29,
+      "oneWay": 45,
+      "stop": 12,
+      "turnOnly": 5,
+      "yield": 2,
+      "parking": 45,
+      "busStop": 5
+    }
+  },
+  "perf": {
+    "frames": 155,
+    "fps": 25.7,
+    "frameMsAvg": 38.9,
+    "frameMsP50": 33.3,
+    "frameMsP95": 103.6,
+    "frameMsMax": 266.6,
+    "drawMsAvg": 12.15,
+    "updateMsAvg": 0.01,
+    "bake": {
+      "city": "seattle-downtown",
+      "slices": 28,
+      "maxSliceMs": 88.5,
+      "maxSliceLabel": "buildings",
+      "totalMs": 459,
+      "wallMs": 1365,
+      "done": true,
+      "canvasMB": 28.5,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": "seattle-downtown|seattle"
+    },
+    "load": {
+      "city": "seattle-downtown",
+      "totalMs": 90,
+      "cached": false,
+      "parts": {
+        "graph": 27,
+        "levels": 57,
+        "offgrid": 60,
+        "buildings": 63
+      }
+    },
+    "extrude": {
+      "buildings": 175,
+      "filler": 689,
+      "fallbackHeights": 32,
+      "medianLevels": 5,
+      "flatOnly": 7,
+      "facadePx": {
+        "low": 21,
+        "mid": 39,
+        "tower": 56,
+        "max": 56
+      },
+      "spriteMB": 0,
+      "lastVis": 35,
+      "compMB": 5,
+      "compCount": 35
+    }
+  }
+}
