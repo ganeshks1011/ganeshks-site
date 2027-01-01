@@ -54,7 +54,7 @@
     background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
     transition:background .2s,color .2s}
   #statusFill{position:absolute;left:0;top:0;bottom:0;width:0%;z-index:0;
-    background:linear-gradient(90deg,#f59e0b,#f97316 62%,#ef4444);
+    background:linear-gradient(90deg,#b45309,#c2410c 62%,#b91c1c);
     transition:width .12s linear}
   #statusText{position:relative;z-index:1;font-size:14px;font-weight:900;letter-spacing:.045em}
   /* Merged danger fact: SEEN + EXIT LOCKED live in this one pill
@@ -63,8 +63,10 @@
     font-weight:900;letter-spacing:.09em;line-height:1.15;opacity:.92}
   #statusPill.locked #statusSub{display:block}
   #statusPill.seen #statusText{font-size:13px;line-height:1.1}
-  #statusPill.beingseen{background:rgba(69,26,3,.85);color:#fde68a}
-  #statusPill.beingseen #statusText{font-size:10.5px;letter-spacing:.02em}
+  #statusPill.beingseen{background:rgba(69,26,3,.9);color:#fff7e0}
+  #statusPill.beingseen #statusText{font-size:10.5px;letter-spacing:.02em;
+    background:rgba(20,8,2,.62);border-radius:7px;padding:2px 7px;
+    text-shadow:0 1px 2px rgba(0,0,0,.8)}
   #statusPill.seen{background:linear-gradient(180deg,#dc2626,#991b1b);color:#fff;
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
   #statusPill.seen #statusFill{background:linear-gradient(180deg,#ef4444,#991b1b)}
@@ -81,7 +83,7 @@
   #exitState{font-size:9px;font-weight:900;letter-spacing:.06em;opacity:.95;white-space:nowrap}
   #hudBar button{pointer-events:auto;border-radius:11px;min-height:0;padding:0;
     background:rgba(255,255,255,.05);border-color:transparent;font-size:15px;line-height:1}
-  #autoBtn{flex:0 0 50px;min-height:44px;padding:0 4px;font-size:9px;font-weight:800;letter-spacing:.05em;color:var(--faint);opacity:.62}
+  #autoBtn{flex:0 0 50px;min-height:44px;padding:0 4px;font-size:9px;font-weight:800;letter-spacing:.05em;color:#c7d3e4;opacity:.92}
   #autoBtn.on{opacity:1}
   #autoBtn.on{background:linear-gradient(180deg,#ffe27a,#ffc93c);color:#241a02;border-color:rgba(255,244,200,.8);
     box-shadow:0 0 14px rgba(255,201,60,.45)}
@@ -173,7 +175,10 @@
   #queueBar{display:none;align-items:center;gap:10px;max-width:calc(100vw - 16px);
     background:var(--glass-strong);border:1px solid var(--hair);border-radius:999px;
     padding:7px 15px;font-size:13.5px;font-weight:800;box-shadow:var(--shadow);white-space:nowrap}
-  #queueBar.on{display:flex}
+  #queueBar.on{display:flex;transition:opacity .12s,transform .12s} /* R7 P2-5: yield fade too fast to catch washed */
+  /* R6 P1-3: pill yields fully (opacity 0, not a ghost over the
+     police car) while a police/exit sprite intersects its band */
+  #queueBar.yield{opacity:0;transform:translateY(16px) scale(.94)}
   #autoCue{display:none;color:var(--accent);letter-spacing:.02em}
   #autoCue.on{display:block}
   #autoCue.small{font-size:11px;font-weight:900;letter-spacing:.1em;opacity:.85}
@@ -307,7 +312,8 @@
     width:20px;height:36px;display:flex;align-items:center;justify-content:center;
     font-size:18px;font-weight:900;color:var(--muted);pointer-events:none;
     background:linear-gradient(90deg,transparent,rgba(10,16,27,.92) 55%);border-radius:0 14px 14px 0}
-  #cityBtns{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 92%,transparent)}
+  #cityBtns{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 26px 2px 2px;mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  #cityBtns .segBtn{flex:0 0 auto;padding:8px 10px;font-size:11.5px}
 
   /* ---------- pause / result: citation slip ---------- */
   #result{padding-top:calc(env(safe-area-inset-top,0px) + 10px);
@@ -495,7 +501,7 @@
   /* Seattle zoom intro: HUD hidden instantly (no fade-out flash on
      the first real frame), fades back in only on landing */
   body.intro-zoom #hud,body.intro-zoom #controlCluster,body.intro-zoom #introCard,body.intro-zoom #swipeIntro,body.intro-zoom #toast,body.intro-zoom #attrib{opacity:0;visibility:hidden;pointer-events:none;transition:none}
-  body.intro-zoom.intro-landing #hud,body.intro-zoom.intro-landing #controlCluster{visibility:visible;transition:opacity .4s ease}
+  body.intro-zoom.intro-landing #hud,body.intro-zoom.intro-landing #controlCluster{visibility:visible;transition:opacity .25s ease}
 
   /* Seattle intro caption + HUD fade-in over the last 0.5s of the dive */
   #introCaption{position:absolute;left:0;right:0;z-index:6;text-align:center;

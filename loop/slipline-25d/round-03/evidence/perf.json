@@ -1,0 +1,126 @@
+{
+  "ab": {
+    "on": [
+      172.6,
+      180,
+      148.6,
+      158.4
+    ],
+    "off": [
+      145.3,
+      153.9,
+      147.1,
+      159
+    ]
+  },
+  "perf": {
+    "downtown": {
+      "median": 169.2,
+      "p90": 209.6,
+      "min": 98.7
+    },
+    "chase": {
+      "median": 188.8,
+      "p90": 268.7,
+      "min": 108.9
+    },
+    "introMid": {
+      "median": 183.8,
+      "p90": 369.5,
+      "min": 37.9
+    },
+    "desktop": {
+      "median": 206.9,
+      "p90": 304.7,
+      "min": 134
+    },
+    "cities": {
+      "nyc": {
+        "median": 94.9,
+        "p90": 104.9,
+        "min": 35.3
+      },
+      "chennai": {
+        "median": 125.4,
+        "p90": 205.3,
+        "min": 102.6
+      },
+      "tokyo": {
+        "median": 102.1,
+        "p90": 169.2,
+        "min": 39.7
+      }
+    },
+    "turning": {
+      "median": 187.6,
+      "p90": 213,
+      "max": 386.8
+    },
+    "proxy4x": {
+      "settled": {
+        "median": 497.9,
+        "p90": 781,
+        "min": 335.5
+      },
+      "turning": {
+        "median": 695,
+        "p90": 872
+      }
+    }
+  },
+  "stats": {
+    "extrude": {
+      "buildings": 175,
+      "filler": 697,
+      "fallbackHeights": 32,
+      "medianLevels": 5,
+      "flatOnly": 7,
+      "facadePx": {
+        "low": 16,
+        "mid": 29,
+        "tower": 54,
+        "max": 65
+      },
+      "spriteMB": 0,
+      "lastVis": 22,
+      "compMB": 14.2,
+      "compCount": 54
+    },
+    "bakeMs": 2099,
+    "extrudeAfterBake": {
+      "buildings": 175,
+      "filler": 697,
+      "fallbackHeights": 32,
+      "medianLevels": 5,
+      "flatOnly": 7,
+      "facadePx": {
+        "low": 16,
+        "mid": 29,
+        "tower": 54,
+        "max": 65
+      },
+      "spriteMB": 0,
+      "lastVis": 22,
+      "compMB": 0,
+      "compCount": 0
+    },
+    "afterDraw": {
+      "buildings": 175,
+      "filler": 697,
+      "fallbackHeights": 32,
+      "medianLevels": 5,
+      "flatOnly": 7,
+      "facadePx": {
+        "low": 16,
+        "mid": 29,
+        "tower": 54,
+        "max": 65
+      },
+      "spriteMB": 0,
+      "lastVis": 22,
+      "compMB": 0,
+      "compCount": 0
+    }
+  },
+  "errs": []
+}

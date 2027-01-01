@@ -1,0 +1,61 @@
+{
+  "perf": {
+    "downtown": {
+      "median": 212.6,
+      "p90": 300.3,
+      "min": 185.7
+    },
+    "chase": {
+      "median": 224.8,
+      "p90": 383.1,
+      "min": 141.4
+    },
+    "introMid": {
+      "median": 331.3,
+      "p90": 478.7,
+      "min": 286.8
+    },
+    "desktop": {
+      "median": 337.3,
+      "p90": 420.1,
+      "min": 279.9
+    },
+    "cities": {
+      "nyc": {
+        "median": 173.6,
+        "p90": 210.8,
+        "min": 106.3
+      },
+      "chennai": {
+        "median": 196.6,
+        "p90": 294.8,
+        "min": 118.4
+      },
+      "tokyo": {
+        "median": 192.8,
+        "p90": 275.1,
+        "min": 114.6
+      }
+    }
+  },
+  "stats": {
+    "extrude": {
+      "buildings": 175,
+      "filler": 709,
+      "fallbackHeights": 32,
+      "medianLevels": 5,
+      "spriteMB": 8.1,
+      "maxHVis": 114
+    },
+    "bakeMs": 2895,
+    "extrudeAfterBake": {
+      "buildings": 175,
+      "filler": 709,
+      "fallbackHeights": 32,
+      "medianLevels": 5,
+      "spriteMB": 8.1,
+      "maxHVis": 114
+    }
+  },
+  "errs": []
+}

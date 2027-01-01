@@ -1,0 +1,110 @@
+{
+  "ab": {
+    "on": [
+      178.5,
+      201.5,
+      200.1,
+      191.9
+    ],
+    "off": [
+      159.5,
+      158.6,
+      271.8,
+      180.3
+    ]
+  },
+  "perf": {
+    "downtown": {
+      "median": 207.9,
+      "p90": 294.9,
+      "min": 103.9
+    },
+    "chase": {
+      "median": 188.8,
+      "p90": 302.1,
+      "min": 112.5
+    },
+    "introMid": {
+      "median": 328.8,
+      "p90": 482.3,
+      "min": 231.3
+    },
+    "desktop": {
+      "median": 269.1,
+      "p90": 388.6,
+      "min": 132.6
+    },
+    "cities": {
+      "nyc": {
+        "median": 102.5,
+        "p90": 202.9,
+        "min": 36.2
+      },
+      "chennai": {
+        "median": 168.8,
+        "p90": 223.2,
+        "min": 105.1
+      },
+      "tokyo": {
+        "median": 106.2,
+        "p90": 225.6,
+        "min": 98.2
+      }
+    }
+  },
+  "stats": {
+    "extrude": {
+      "buildings": 175,
+      "filler": 750,
+      "fallbackHeights": 32,
+      "medianLevels": 5,
+      "flatOnly": 6,
+      "facadePx": {
+        "low": 13,
+        "mid": 24,
+        "tower": 48,
+        "max": 62
+      },
+      "spriteMB": 0,
+      "lastVis": 22,
+      "compMB": 5.9,
+      "compCount": 22
+    },
+    "bakeMs": 2302,
+    "extrudeAfterBake": {
+      "buildings": 175,
+      "filler": 750,
+      "fallbackHeights": 32,
+      "medianLevels": 5,
+      "flatOnly": 6,
+      "facadePx": {
+        "low": 13,
+        "mid": 24,
+        "tower": 48,
+        "max": 62
+      },
+      "spriteMB": 0,
+      "lastVis": 22,
+      "compMB": 0,
+      "compCount": 0
+    },
+    "afterDraw": {
+      "buildings": 175,
+      "filler": 750,
+      "fallbackHeights": 32,
+      "medianLevels": 5,
+      "flatOnly": 6,
+      "facadePx": {
+        "low": 13,
+        "mid": 24,
+        "tower": 48,
+        "max": 62
+      },
+      "spriteMB": 0,
+      "lastVis": 22,
+      "compMB": 0,
+      "compCount": 0
+    }
+  },
+  "errs": []
+}

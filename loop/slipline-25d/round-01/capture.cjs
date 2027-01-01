@@ -1,0 +1,162 @@
+// Slipline 2.5D round-01 evidence capture: headless Chromium, local
+// static server, staged real-street frames (sim paused, camera snapped
+// heading-forward), intro pins, draw-ms perf. OUT_DIR env selects dir.
+let chromium;
+try { ({ chromium } = require("playwright")); }
+catch { ({ chromium } = require("/home/hatch/workspace/.screenshot-tool/node_modules/playwright")); }
+const http = require("http"), fs = require("fs"), path = require("path");
+const repoRoot = path.join(__dirname, "..", "..", "..");
+const out = process.env.OUT_DIR || path.join(__dirname, "evidence");
+fs.mkdirSync(out, { recursive: true });
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp" };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split("?")[0]);
+  if (p.endsWith("/")) p += "index.html";
+  fs.readFile(path.join(repoRoot, p), (e, d) => {
+    if (e) { res.writeHead(404); res.end(); }
+    else { res.writeHead(200, { "Content-Type": types[path.extname(p)] || "application/octet-stream" }); res.end(d); }
+  });
+});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function stage(page, opts) {
+  return page.evaluate((o) => {
+    // teleport player onto an edge whose name matches, near target xy
+    let best = null;
+    EDGES.forEach(e => {
+      if (o.street && !(e.name || "").includes(o.street)) return;
+      const a = NODES[e.a], b = NODES[e.b];
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const d = Math.hypot(mx - o.x, my - o.y);
+      if (!best || d < best.d) best = { e, d };
+    });
+    const e = best.e, p = G.player;
+    p.from = o.flip ? e.b : e.a; p.to = o.flip ? e.a : e.b; p.edge = e.i !== undefined ? e.i : EDGES.indexOf(e);
+    p.dist = Math.min(e.len * 0.55, e.len - 5); p.speed = 18;
+    entityPos(p);
+    p.visHeading = p.heading; p.slip = 0;
+    cam.x = p.x; cam.y = p.y; camPhi = p.heading - Math.PI / 2;
+    camZoom = 1; camOffX = 0; camOffY = 0;
+    if (typeof introZoom !== "undefined") introZoom = null;
+    document.body.classList.remove("intro-zoom", "intro-landing");
+    const si = document.getElementById("swipeIntro"); if (si) si.classList.remove("on");
+    const toast = document.getElementById("toast"); if (toast) toast.classList.remove("on");
+    const ic = document.getElementById("introCard"); if (ic) ic.classList.remove("on");
+    G.phase = "paused";
+    updateHUD(); draw();
+    return { street: e.name, x: Math.round(p.x), y: Math.round(p.y), heading: +p.heading.toFixed(2) };
+  }, opts);
+}
+async function perf(page, label) {
+  const r = await page.evaluate(() => {
+    const times = [];
+    for (let i = 0; i < 50; i++) {
+      const t0 = performance.now(); draw(); times.push(performance.now() - t0);
+    }
+    times.sort((a, b) => a - b);
+    return { median: +times[25].toFixed(2), p90: +times[45].toFixed(2), min: +times[0].toFixed(2) };
+  });
+  console.log("perf", label, JSON.stringify(r));
+  return r;
+}
+
+(async () => {
+  await new Promise(r => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-gpu",
+    "--disable-dev-shm-usage", "--js-flags=--max-old-space-size=1024"],
+    env: { ...process.env, TMPDIR: process.env.TMPDIR || "/tmp" } });
+  const errs = [];
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  // rAF stubbed + stepped manually (round-04 method): swiftshader
+  // full-rate draw starves screenshot presentation otherwise.
+  await ctx.addInitScript(() => { window.__rafCb = null; window.requestAnimationFrame = cb => { window.__rafCb = cb; return 1; }; });
+  const page = await ctx.newPage();
+  page.on("pageerror", e => errs.push(e.message));
+  await page.goto(`${base}/games/slipline/`);
+  await page.waitForFunction(() => window.__SLIPLINE__, null, { timeout: 60000 });
+  await sleep(3500); // menu pre-warm bakes
+  await page.evaluate(() => { draw(); });
+  await page.screenshot({ timeout: 120000, path: path.join(out, "menu-390.png") });
+
+  // Intro pins: start Seattle L1, pin introZoom clock at fractions.
+  await page.evaluate(() => { startLevel(1); if (window.__rafCb) window.__rafCb(performance.now()); });
+  await sleep(300);
+  const introPerf = {};
+  for (const [name, frac] of [["intro-0s", 0.0], ["intro-1.5s", 0.3], ["intro-3s", 0.6], ["intro-4.5s", 0.9], ["intro-5s", 0.999]]) {
+    const ok = await page.evaluate((f) => {
+      if (!introZoom) return false;
+      introZoom.t0 = performance.now() - f * introZoom.dur;
+      stepIntroZoom(performance.now()); draw();
+      return { sc: +viewScale().toFixed(3), camPhi: +camPhi.toFixed(2) };
+    }, frac);
+    console.log(name, JSON.stringify(ok));
+    if (frac === 0.6) introPerf.mid = await perf(page, "intro-mid");
+    await page.screenshot({ timeout: 120000, path: path.join(out, name + "-390.png") });
+  }
+  // land the intro, then stage downtown clear frame
+  await page.evaluate(() => {
+    if (introZoom) { introZoom.t0 = performance.now() - introZoom.dur - 10; stepIntroZoom(performance.now()); }
+    G.phase = "paused"; draw();
+  });
+  console.log("downtown", JSON.stringify(await stage(page, { street: "5th Avenue", x: 85, y: 164 })));
+  await page.screenshot({ timeout: 120000, path: path.join(out, "gameplay-downtown-390.png") });
+  const perfDowntown = await perf(page, "downtown-clear");
+
+  // waterfront: Alaskan Way near wheel/market
+  console.log("waterfront", JSON.stringify(await stage(page, { street: "1st Avenue", x: -334, y: 91 })));
+  await page.screenshot({ timeout: 120000, path: path.join(out, "gameplay-waterfront-390.png") });
+
+  // chase: L3, downtown, forced seen tail
+  await page.evaluate(() => { startLevel(3); if (introZoom) { introZoom.t0 = performance.now() - 6000; stepIntroZoom(performance.now()); } });
+  await sleep(200);
+  console.log("chase-stage", JSON.stringify(await stage(page, { street: "4th Avenue", x: 40, y: -40 })));
+  await page.evaluate(() => { G.phase = "playing"; forceScenario("seen"); G.busted = 0.32; document.getElementById("introCard").classList.remove("on"); updateHUD(); draw(); });
+  await page.screenshot({ timeout: 120000, path: path.join(out, "gameplay-chase-390.png") });
+  const perfChase = await perf(page, "chase-seen");
+
+  // unseen cone frame
+  await page.evaluate(() => { G.phase = "playing"; forceScenario("beingseen"); updateHUD(); draw(); });
+  await page.screenshot({ timeout: 120000, path: path.join(out, "gameplay-unseen-cone-390.png") });
+
+  // other cities: generic extrusion (NYC tall, Chennai low/fallback)
+  const cityPerf = {};
+  for (const [id, name] of [["nyc-midtown", "nyc"], ["chennai-anna-salai", "chennai"], ["tokyo-ginza", "tokyo"]]) {
+    await page.evaluate((mid) => { loadMapById(mid); startLevel(1); if (typeof introZoom !== "undefined" && introZoom) { introZoom.t0 = performance.now() - 6000; stepIntroZoom(performance.now()); } }, id);
+    await sleep(2500); // detail bake for the city
+    console.log(name, JSON.stringify(await stage(page, { x: 0, y: 0 })));
+    await page.screenshot({ timeout: 120000, path: path.join(out, `gameplay-${name}-390.png`) });
+    cityPerf[name] = await perf(page, name);
+  }
+
+  // back to Seattle, desktop chase
+  await page.evaluate(() => { loadMapById("seattle-downtown"); startLevel(3); if (introZoom) { introZoom.t0 = performance.now() - 6000; stepIntroZoom(performance.now()); } });
+  await sleep(2500);
+  const dctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  await dctx.addInitScript(() => { window.__rafCb = null; window.requestAnimationFrame = cb => { window.__rafCb = cb; return 1; }; });
+  const dpage = await dctx.newPage();
+  dpage.on("pageerror", e => errs.push("desktop:" + e.message));
+  await dpage.goto(`${base}/games/slipline/`);
+  await dpage.waitForFunction(() => window.__SLIPLINE__, null, { timeout: 60000 });
+  await sleep(3500);
+  await dpage.evaluate(() => { startLevel(3); if (window.__rafCb) window.__rafCb(performance.now()); if (introZoom) { introZoom.t0 = performance.now() - 6000; stepIntroZoom(performance.now()); } });
+  await sleep(200);
+  console.log("desktop", JSON.stringify(await stage(dpage, { street: "4th Avenue", x: 40, y: -40 })));
+  await dpage.evaluate(() => { G.phase = "playing"; forceScenario("seen"); G.busted = 0.32; document.getElementById("introCard").classList.remove("on"); updateHUD(); draw(); });
+  await dpage.screenshot({ timeout: 120000, path: path.join(out, "gameplay-chase-desktop.png") });
+  const perfDesktop = await perf(dpage, "desktop-chase");
+
+  // bake + extrude stats (Seattle)
+  const stats = await page.evaluate(() => {
+    const s = { extrude: (detailCache && detailCache.extrudeStats) || null };
+    detailCache = null;
+    const t0 = performance.now(); buildDetailLayers(); s.bakeMs = Math.round(performance.now() - t0);
+    s.extrudeAfterBake = (detailCache && detailCache.extrudeStats) || null;
+    return s;
+  });
+  console.log("stats", JSON.stringify(stats));
+  const report = { perf: { downtown: perfDowntown, chase: perfChase, introMid: introPerf.mid, desktop: perfDesktop, cities: cityPerf }, stats, errs };
+  fs.writeFileSync(path.join(out, "perf.json"), JSON.stringify(report, null, 2));
+  console.log("errs", JSON.stringify(errs));
+  await browser.close(); server.close();
+})().catch(e => { console.error(e); process.exit(1); });
