@@ -5,13 +5,18 @@ import { EntityViewBase } from "../../core/base";
 import { PIXI } from "../pixi";
 import type { SpriteMaker } from "./SpriteFactory";
 
-// Soil palette lightened ~+18% HSL lightness (b20270101-4):
-// empty plots read as soft tilled earth, not a harsh brown board.
-export const BIOME_SOIL = [0x8b5e43,0x8b5e43,0x906a44,0x826542,0x7e5d40,0x936d3f,0x8a613d,0x7b5e37,0x705a36];
+// Soil palette moved toward #B28B62, saturation down ~13%
+// (b20270101-5 edge-break): tilled earth that meets the grass
+// softly instead of a saturated brown board with a hard rim.
+export const BIOME_SOIL = [0xa07754,0xa07754,0xa37c54,0x9c7a54,0x9b7653,0xa47e52,0xa07851,0x99774f,0x94754e];
+/** Which diamond edges face open grass (no neighbouring plot). */
+export interface OpenEdges { ne: boolean; se: boolean; sw: boolean; nw: boolean }
 export interface SoilPlotProps {
   cell: Cell; type: CellType; selected: boolean;
   fresh: boolean;
   emptyMarkerSprite?: string;
+  /** Defaults to all-open (gallery single plots). */
+  openEdges?: OpenEdges;
 }
 export interface SoilPlotView {
   view: InstanceType<typeof PIXI.Container>;
@@ -27,7 +32,7 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
   const pts = cellPoly(cell.col, cell.row), flat = pts.flat();
   const c = cellCentre(cell);
   g.poly(flat).fill(ct === "pond" ? 0x276c7b : ct === "paddy" ? 0x3d8ab5 :
-    props.fresh ? 0xb27552 : (BIOME_SOIL[Math.min(cell.row, BIOME_SOIL.length - 1)] || 0x8b5e43));
+    props.fresh ? 0xc09a72 : (BIOME_SOIL[Math.min(cell.row, BIOME_SOIL.length - 1)] || 0xa07754));
   if (ct === "irrigation") {
     ov.poly([c[0]-36,c[1]-6,c[0]+36,c[1]-6,c[0]+48,c[1],c[0]+36,c[1]+6,c[0]-36,c[1]+6,c[0]-48,c[1]])
       .fill({ color: 0x3d8ab5, alpha: .92 });
@@ -44,7 +49,7 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
     ov.poly(flat).stroke({ width: 5, color: 0xb27552, alpha: .9 });
   }
   // checker tint so neighbouring plots read as separate diamonds, not one deck
-  g.poly(flat).fill({ color: (cell.col + cell.row) % 2 ? 0xf6e5bd : 0x39251f, alpha: .12 });
+  g.poly(flat).fill({ color: (cell.col + cell.row) % 2 ? 0xf6e5bd : 0x39251f, alpha: .07 });
   view.addChild(g);
   if (ct === "soil" || ct === "irrigation") {
     const variant = ["soil_a", "soil_b", "soil_c", "soil_d"]
@@ -54,10 +59,12 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
     sp.position.set(c[0], c[1]);
     if (props.fresh) sp.tint = 0xffd9a8;
     view.addChild(sp);
-    // Cream wash over the soil sprite: sprite tint can only darken,
-    // so this lifts the baked-in browns ~+18% lightness and softens
-    // the sprite's own dark outline (grid contrast down ~30%).
-    ov.poly(flat).fill({ color: 0xf6e5bd, alpha: ct === "soil" ? .15 : .07 });
+    // Cream + grass wash over the soil sprite: sprite tint can only
+    // darken, so these lift the baked-in browns toward #B28B62 and
+    // pull a little field green into the bed, softening the
+    // sprite's own dark outline so plots stop reading as a board.
+    ov.poly(flat).fill({ color: 0xf6e5bd, alpha: ct === "soil" ? .12 : .07 });
+    if (ct === "soil") ov.poly(flat).fill({ color: 0x749a52, alpha: .10 });
     // tilled furrows + clods over the sprite: soil texture at any zoom
     for (let i = 1; i < 5; i++) {
       const t = i / 5;
@@ -65,9 +72,9 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
       const bx = pts[1][0] + (pts[2][0] - pts[1][0]) * t, by = pts[1][1] + (pts[2][1] - pts[1][1]) * t;
       const ix = (bx - ax) * .07, iy = (by - ay) * .07;
       ov.moveTo(ax + ix, ay + iy).lineTo(bx - ix, by - iy)
-        .stroke({ width: 2.4, color: 0x573a26, alpha: .15 });
+        .stroke({ width: 2.4, color: 0x573a26, alpha: .08 });
       ov.moveTo(ax + ix, ay + iy + 2.4).lineTo(bx - ix, by - iy + 2.4)
-        .stroke({ width: 1.8, color: 0xc79a63, alpha: .22 });
+        .stroke({ width: 1.8, color: 0xc79a63, alpha: .10 });
     }
     for (let i = 0; i < 14; i++) {
       const a = seeded(cell.col * 41 + cell.row * 7 + i * 3);
@@ -78,7 +85,57 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
         .fill({ color: i % 3 ? 0x6e482e : 0xba926b, alpha: .35 });
     }
   }
-  g.poly(flat).stroke({ width: 2, color: 0x573a26, alpha: .55 });
+  // Edge-break (b20270101-5): internal grid stays faint (.11 per
+  // side, ~.20 where two plots share an edge); open edges get a
+  // grass wash band, a 1px #7A5C3E perimeter at .28, tufts leaning
+  // 6-10px over the rim every ~48px and pale stones every ~24px,
+  // so the bed silhouette dissolves into the field.
+  const open = props.openEdges ?? { ne: true, se: true, sw: true, nw: true };
+  const edges: [boolean, number, number][] = [
+    [open.ne, 0, 1], [open.se, 1, 2], [open.sw, 2, 3], [open.nw, 3, 0]];
+  if (ct === "soil" || ct === "irrigation") {
+    for (const [isOpen, ai, bi] of edges) {
+      const a = pts[ai], b = pts[bi];
+      if (!isOpen) {
+        ov.moveTo(a[0], a[1]).lineTo(b[0], b[1])
+          .stroke({ width: 1.6, color: 0x573a26, alpha: .11 });
+        continue;
+      }
+      ov.moveTo(a[0], a[1]).lineTo(b[0], b[1])
+        .stroke({ width: 11, color: 0x749a52, alpha: .28 });
+      ov.moveTo(a[0], a[1]).lineTo(b[0], b[1])
+        .stroke({ width: 1, color: 0x7a5c3e, alpha: .28 });
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy) || 1;
+      // Outward normal points away from the diamond centre.
+      let nx = -dy / len, ny = dx / len;
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      if ((mx + nx - c[0]) ** 2 + (my + ny - c[1]) ** 2
+        < (mx - c[0]) ** 2 + (my - c[1]) ** 2) { nx = -nx; ny = -ny; }
+      const seedBase = cell.col * 131 + cell.row * 57 + ai * 17;
+      // Pale stones along the rim, ~every 24px of edge.
+      for (const t of [.28, .72]) {
+        const jitter = (seeded(seedBase + t * 10) - .5) * .12;
+        const sx = a[0] + dx * (t + jitter) + nx * 2;
+        const sy = a[1] + dy * (t + jitter) + ny * 2;
+        ov.ellipse(sx, sy, 2.4, 1.5).fill({ color: 0xcfc4a8, alpha: .70 });
+      }
+      // One grass tuft per ~48px edge, blades leaning over the soil.
+      const tuftT = .32 + seeded(seedBase + 3) * .36;
+      const tx = a[0] + dx * tuftT + nx * 3, ty = a[1] + dy * tuftT + ny * 3;
+      for (let blade = 0; blade < 5; blade++) {
+        const spread = (blade - 2) * 2.6;
+        const reach = 6 + seeded(seedBase + blade) * 4;
+        ov.moveTo(tx + (dx / len) * spread, ty + (dy / len) * spread)
+          .lineTo(tx - nx * reach + (dx / len) * spread * 1.7,
+            ty - ny * reach + (dy / len) * spread * 1.7 - 2.5)
+          .stroke({ width: 1.9, color: blade % 2 ? 0x5d7742 : 0x7ba23f,
+            alpha: .85 });
+      }
+    }
+  } else {
+    g.poly(flat).stroke({ width: 2, color: 0x573a26, alpha: .35 });
+  }
   ov.poly([c[0], c[1] - 19, c[0] + 38, c[1], c[0], c[1] + 19, c[0] - 38, c[1]])
     .stroke({ width: 1.2, color: 0xf6e5bd, alpha: .11 });
   // No mode grid/highlight (2026-12-28): targeting is exact, so the
@@ -91,12 +148,15 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
       marker.alpha = .8;
       view.addChild(marker);
     } else {
-      // empty soil: a clear seed mound at the diamond centre,
-      // larger and lighter so the planting spot reads first
-      ov.ellipse(c[0], c[1] + 5, 19, 8.5).fill({ color: 0x573a26, alpha: .18 });
-      ov.ellipse(c[0], c[1] + 3, 18, 8.5).fill({ color: 0xa37044, alpha: .9 });
-      ov.ellipse(c[0], c[1] + 1, 13.5, 6).fill({ color: 0xba926b, alpha: .95 });
-      ov.circle(c[0], c[1], 3).fill({ color: 0xf6e5bd, alpha: .95 });
+      // Empty soil: a small seed mound, 20% down and paler
+      // (#D8BE96 at .50) so it reads as loose earth with seeds,
+      // not a pale plate; three seed dots mark the planting spot.
+      ov.ellipse(c[0], c[1] + 4, 15, 6.8).fill({ color: 0x573a26, alpha: .14 });
+      ov.ellipse(c[0], c[1] + 2.4, 14.4, 6.8).fill({ color: 0xb28b62, alpha: .65 });
+      ov.ellipse(c[0], c[1] + .8, 10.8, 4.8).fill({ color: 0xd8be96, alpha: .50 });
+      for (const [sx, sy] of [[-4.5, 1.5], [0, -.5], [4.5, 1.5]] as const)
+        ov.circle(c[0] + sx, c[1] + sy, 1.35)
+          .fill({ color: 0x6e4a2c, alpha: .8 });
     }
   }
   view.addChild(ov);

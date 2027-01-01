@@ -152,10 +152,15 @@ ctx.buildGrass = function buildGrass(){
 ctx.buildBackdrop = function buildBackdrop(){ctx.baseHorizon=0;ctx.horizonY=0};
 ctx.soilGraphics = function soilGraphics(){
  const cont=new PIXI.Container();
+ const owned=new Set(ctx.S.cells.map((c)=>c.col+','+c.row));
  ctx.S.cells.forEach((cell)=>{
   const ct=cellType(cell);
   cont.addChild(createSoilPlot({cell,type:ct,selected:ctx.selected!==null&&ctx.S.cells[ctx.selected]===cell,
-   fresh:!!(cell.freshUntil&&Date.now()<cell.freshUntil)},ctx.spriteMaker).view)});
+   fresh:!!(cell.freshUntil&&Date.now()<cell.freshUntil),
+   openEdges:{ne:!owned.has(cell.col+','+(cell.row-1)),
+    se:!owned.has((cell.col+1)+','+cell.row),
+    sw:!owned.has(cell.col+','+(cell.row+1)),
+    nw:!owned.has((cell.col-1)+','+cell.row)}},ctx.spriteMaker).view)});
  // BUY ghost last, exact frontier diamond, aligned with the sign post.
  cont.addChild(createFrontierPlot({cell:ctx.frontierCell(),
   owned:new Set(ctx.S.cells.map((c)=>c.col+','+c.row))},ctx.spriteMaker).view);
@@ -198,7 +203,7 @@ ctx.baseHorizon = 198;
 ctx.homeCam = {x:205,y:470};
 ctx.parX = 0;
 ctx.parY = 0;
-ctx.BIOME_SOIL = [0x8b5e43,0x8b5e43,0x906a44,0x826542,0x7e5d40,0x936d3f,0x8a613d,0x7b5e37,0x705a36];
+ctx.BIOME_SOIL = [0xa07754,0xa07754,0xa37c54,0x9c7a54,0x9b7653,0xa47e52,0xa07851,0x99774f,0x94754e];
 ctx.app = null;
 ctx.TEX = {};
 ctx.sceneSig = '';

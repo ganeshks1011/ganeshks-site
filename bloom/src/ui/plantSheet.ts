@@ -184,7 +184,13 @@ ctx.waterCellInner = function waterCellInner(cell: Cell,silent?: boolean,atConta
      if(!silent)ctx.toast('Ripe already \u00b7 harvest it','basket');
      ctx.syncModeUI();ctx.draw()}}});
   return true}
- if(cell.pest){ctx.clearPest(cell,'water');if(!ctx.bulkBoy){ctx.toast('Recovered','droplet');ctx.save();ctx.draw()}return true}
+ // One watering does both jobs: washing a pest off a thirsty crop
+ // also waters it, so the tap is never spent on the pest alone
+ // (a pest can arrive the moment a seed lands, PR-041 windows).
+ if(cell.pest){ctx.clearPest(cell,'water');
+  const thirsty=!!cell.crop&&cell.stage!=='ripe'
+   &&cell.stage!=='resting'&&!cell.watered;
+  if(!thirsty){if(!ctx.bulkBoy){ctx.toast('Recovered','droplet');ctx.save();ctx.draw()}return true}}
  cell.watered=true;cell.wateredAt=Date.now();
  cell.ripeAt=Date.now()+Math.max(3000,((cell.ripeAt as number)-Date.now())*.55);
  if(!ctx.bulkBoy){const p=cellCentre(cell);ctx.burst(p[0],p[1]-20,0x7ec8e3,9,false);

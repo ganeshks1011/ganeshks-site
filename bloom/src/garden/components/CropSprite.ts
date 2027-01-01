@@ -42,6 +42,14 @@ function buildCropSpriteView(props: CropSpriteProps, deps: CropSpriteDeps) {
   view.zIndex = cy + 24;
   const makeSprite = deps.makeSprite;
   const reveal = cell.mystery ? mysteryReveal(cell.stage) : "known";
+  // Contact shadow grounds the crop in the soil (edge-break pass):
+  // soft ellipse at the base, sized by stage, no sprite growth.
+  const shadowRx = cell.stage === "ripe" ? 26
+    : cell.stage === "young" ? 22 : cell.stage === "resting" ? 20 : 16;
+  const shadow = new PIXI.Graphics();
+  shadow.ellipse(0, CROP_BASE_Y + 2, shadowRx, shadowRx * .32)
+    .fill({ color: 0x573a26, alpha: .20 });
+  view.addChild(shadow);
   if (cell.stage === "sprout") {
     const sd = seeded(cell.col * 31 + cell.row * 17);
     // Before watering a sown plot must not read ripe: no crop sprite

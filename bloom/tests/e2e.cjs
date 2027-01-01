@@ -217,6 +217,12 @@ function check(module, name, pass, detail = "") {
     out.waterDeferred = !!empty && !empty.watered;
     await waitIdle();
     out.watered = !!empty && !!empty.watered;
+    // Pest + thirsty: one watering washes the pest AND waters, so a
+    // pest arriving on a fresh sprout never eats the water tap.
+    if (empty) { delete empty.watered; empty.pest = "rodent"; }
+    out.pestWaterScheduled = empty ? B.waterCell(empty, true) : false;
+    await waitIdle();
+    out.pestWashedAndWatered = !!empty && !empty.pest && !!empty.watered;
     if (empty) { empty.stage = "ripe"; }
     const coinsBefore = S.coins;
     out.harvestScheduled = empty ? B.sell(empty) : false;
@@ -234,6 +240,8 @@ function check(module, name, pass, detail = "") {
     game.plantScheduled && game.plantDeferred && game.planted, JSON.stringify(game));
   check("game", "water mutation at boy contact, not on tap",
     game.waterScheduled && game.waterDeferred && game.watered, JSON.stringify(game));
+  check("game", "watering a pest crop washes pest and waters",
+    game.pestWaterScheduled && game.pestWashedAndWatered, JSON.stringify(game));
   check("game", "harvest mutation at boy contact, earns coins",
     game.harvestScheduled && game.harvestDeferred && game.harvested
     && game.coinsUp, JSON.stringify(game));
