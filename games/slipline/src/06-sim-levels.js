@@ -1662,7 +1662,7 @@ function updateHUD(){
   var exitEl=document.getElementById("exitMain");
   if(exitEl.textContent!==exitTxt)exitEl.textContent=exitTxt;
   /* Shape + colour; the LOCKED word itself lives in the status pill. */
-  document.getElementById("exitState").textContent="EXIT";
+  document.getElementById("exitState").textContent=locked?"\u25c6":"EXIT";
   var needle=document.getElementById("compassNeedle");
   if(needle)needle.style.transform="rotate("+camPhi+"rad)";
   var timeTxt=fmtTime(G.time);
@@ -1691,8 +1691,8 @@ function updateHUD(){
     var bw2=Math.round(G.busted*100)+"%";
     if(bf.style.width!==bw2)bf.style.width=bw2;
     var bl=document.getElementById("bustedLabel");
-    var blTxt="CATCH "+Math.round(G.busted*100)+"% \u2014 "+
-      (G.busted>0.65?"BREAK SIGHT NOW":G.busted>0.3?"BREAK LINE OF SIGHT":"THEY ARE ON YOU");
+    /* R3 P1-5: number only; the bar + chevron say what to do */
+    var blTxt="CATCH "+Math.round(G.busted*100)+"%";
     if(bl.textContent!==blTxt)bl.textContent=blTxt;
   }else{bw.classList.remove("on");bw.classList.remove("danger");}
 }

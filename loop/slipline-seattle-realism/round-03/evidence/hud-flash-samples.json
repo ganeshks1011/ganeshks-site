@@ -1,0 +1,195 @@
+{
+ "profile": "headless Chromium 390x844 dsf1 (timing run; stills are dsf2), CPU throttling 4x via CDP, menu bakes pre-warmed 4s, sampler = every rAF, click dispatched in-page at t=0",
+ "totalSamples": 15,
+ "samplesDuringIntro": 11,
+ "introWallMs": 5103,
+ "medianFrameMsDuringIntro": 591,
+ "flashFramesBeforeLandingFade": 0,
+ "mutations": [
+  {
+   "t": 1229,
+   "body": "intro-zoom",
+   "vis": "hidden",
+   "op": "0",
+   "hudOn": true,
+   "menuOn": false
+  },
+  {
+   "t": 1622,
+   "body": "intro-zoom",
+   "vis": "hidden",
+   "op": "0",
+   "hudOn": true,
+   "menuOn": false
+  },
+  {
+   "t": 6802,
+   "body": "intro-zoom intro-landing",
+   "vis": "visible",
+   "op": "0",
+   "hudOn": true,
+   "menuOn": false
+  },
+  {
+   "t": 7714,
+   "body": "",
+   "vis": "visible",
+   "op": "0",
+   "hudOn": true,
+   "menuOn": false
+  }
+ ],
+ "samples": [
+  {
+   "t": 0,
+   "vis": "visible",
+   "op": 1,
+   "body": "",
+   "hudOn": false,
+   "menuOn": true,
+   "intro": false,
+   "introP": null
+  },
+  {
+   "t": 1699,
+   "vis": "hidden",
+   "op": 0,
+   "body": "intro-zoom",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": true,
+   "introP": 0.04
+  },
+  {
+   "t": 2029,
+   "vis": "hidden",
+   "op": 0,
+   "body": "intro-zoom",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": true,
+   "introP": 0.106
+  },
+  {
+   "t": 2305,
+   "vis": "hidden",
+   "op": 0,
+   "body": "intro-zoom",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": true,
+   "introP": 0.161
+  },
+  {
+   "t": 2499,
+   "vis": "hidden",
+   "op": 0,
+   "body": "intro-zoom",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": true,
+   "introP": 0.2
+  },
+  {
+   "t": 3096,
+   "vis": "hidden",
+   "op": 0,
+   "body": "intro-zoom",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": true,
+   "introP": 0.32
+  },
+  {
+   "t": 3626,
+   "vis": "hidden",
+   "op": 0,
+   "body": "intro-zoom",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": true,
+   "introP": 0.425
+  },
+  {
+   "t": 4217,
+   "vis": "hidden",
+   "op": 0,
+   "body": "intro-zoom",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": true,
+   "introP": 0.544
+  },
+  {
+   "t": 4920,
+   "vis": "hidden",
+   "op": 0,
+   "body": "intro-zoom",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": true,
+   "introP": 0.684
+  },
+  {
+   "t": 5794,
+   "vis": "hidden",
+   "op": 0,
+   "body": "intro-zoom",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": true,
+   "introP": 0.859
+  },
+  {
+   "t": 6127,
+   "vis": "hidden",
+   "op": 0,
+   "body": "intro-zoom",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": true,
+   "introP": 0.926
+  },
+  {
+   "t": 6802,
+   "vis": "visible",
+   "op": 0,
+   "body": "intro-zoom intro-landing",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": true,
+   "introP": 1.061
+  },
+  {
+   "t": 7714,
+   "vis": "visible",
+   "op": 0,
+   "body": "",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": false,
+   "introP": null
+  },
+  {
+   "t": 8403,
+   "vis": "visible",
+   "op": 1,
+   "body": "",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": false,
+   "introP": null
+  },
+  {
+   "t": 8711,
+   "vis": "visible",
+   "op": 1,
+   "body": "",
+   "hudOn": true,
+   "menuOn": false,
+   "intro": false,
+   "introP": null
+  }
+ ],
+ "note": "Headless frame rate is far below a real iPhone; this proves the class/visibility sequence on every frame the sampler got, not device fps or feel. iPhone check still owed."
+}

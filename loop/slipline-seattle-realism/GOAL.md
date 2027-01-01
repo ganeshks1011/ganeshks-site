@@ -4,4 +4,5 @@ Baseline: reviewer 6.2 (realism5 identity7.5 readability7 intro6) s20261231-12.
 | Round | Score | P0/P1 | Summary | Commit |
 |---|---|---|---|---|
 | 01 | 7.4 | P0x2 P1x7 | seam wedge, pursuer/cone, HUD flash, roofs, landmarks | c3d6001 |
-| 02 | pending review | - | s20261231-14: feather/margin seam fix, cone edge + pursuer ring, HUD instant-hide, roof variation, landmark structures + market in frame, chase HUD staging, unseen cone, landing motion | - |
+| 02 | 7.9 | P0x1 P1x6 | s20261231-14: feather/margin seam fix, cone edge + pursuer ring, HUD instant-hide, roof variation, landmark structures + market in frame, chase HUD staging, unseen cone, landing motion | a4941c2 |
+| 03 | pending review | - | s20261231-15: unseen cone readable fully on-screen, Pike sign scale, intro seam fade, waterfront promenade/boats, roof depth/alleys, chase HUD restraint, HUD-flash rAF proof | - |
