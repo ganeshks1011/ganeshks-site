@@ -15,7 +15,7 @@ function buildFrontierPlotView(props: FrontierPlotProps, makeSprite: SpriteMaker
   const f = props.cell;
   const pts = cellPoly(f.col, f.row), fp = pts.flat();
   ov.poly(fp).fill({ color: 0x8a9a5a, alpha: .22 });
-  ov.poly(fp).fill({ color: 0x765039, alpha: .28 });
+  ov.poly(fp).fill({ color: 0x8b5e43, alpha: .24 });
   const fc = cellCentre(f);
   ov.poly([fc[0], fc[1]-17, fc[0]+34, fc[1], fc[0], fc[1]+17, fc[0]-34, fc[1]])
     .stroke({ width: 1.4, color: 0xf6e5bd, alpha: .3 });

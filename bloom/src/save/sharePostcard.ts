@@ -36,7 +36,7 @@ ctx.loadQrCode = function loadQrCode(){
  if(ctx.qrLoadPromise)return ctx.qrLoadPromise;
  ctx.qrLoadPromise=new Promise<QrCodeFactory>((resolve,reject)=>{
   const sc=document.createElement('script');
-  sc.src='qr.js?v=b20270101-3';sc.async=true;
+  sc.src='qr.js?v=b20270101-4';sc.async=true;
   sc.onload=()=>{if(window.qrcode)resolve(window.qrcode);
    else{ctx.qrLoadPromise=null;sc.remove();reject(new Error('QR unavailable'))}};
   sc.onerror=()=>{ctx.qrLoadPromise=null;sc.remove();
@@ -167,7 +167,7 @@ ctx.postcard = function postcard(){
     c=cellCentre(cell);
    poly(pts);
    g.fillStyle=ct==='pond'?'#276c7b':ct==='paddy'?'#4a7a5c':
-    '#'+(ctx.BIOME_SOIL[Math.min(cell.row,ctx.BIOME_SOIL.length-1)]||0x765039).toString(16).padStart(6,'0');
+    '#'+(ctx.BIOME_SOIL[Math.min(cell.row,ctx.BIOME_SOIL.length-1)]||0x8b5e43).toString(16).padStart(6,'0');
    g.fill();
    if(ct==='soil'||ct==='irrigation'){
     const variant=['soil_a','soil_b','soil_c','soil_d'][Math.floor(seeded(cell.col*7+cell.row*13)*4)%4];

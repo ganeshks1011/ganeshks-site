@@ -148,7 +148,7 @@ function makeStateView(key: string, state: GalleryState, simpleSoil = false): St
     const diamond = new PIXI.Graphics();
     diamond.poly([0, -23, 46, 0, 0, 23, -46, 0])
       .fill(habitat === "pond" ? 0x276c7b : habitat === "paddy" ? 0x3d8ab5 :
-        habitat === "irrigation" ? 0x5d8a6a : 0x765039)
+        habitat === "irrigation" ? 0x5d8a6a : 0x8b5e43)
       .stroke({ width: 2, color: 0x3d2817, alpha: .8 });
     if (habitat === "irrigation") {
       diamond.poly([-36, -5, 36, -5, 46, 0, 36, 5, -36, 5, -46, 0])
