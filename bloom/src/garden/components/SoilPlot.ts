@@ -26,30 +26,37 @@ export interface SoilPlotView {
 type SoilGraphics = InstanceType<typeof PIXI.Graphics>;
 type Vec = readonly [number, number];
 
-// Perimeter round 3 (b20270101-9): round 2's jitter/spill sat
-// OUTSIDE the soil sprite, whose own baked outline still ran as
-// one straight dark line along every open edge, so the bed read
-// as a rhombus pasted on grass. The fix is at the edge itself:
-// a continuous scalloped rim of alternating grass bites (covering
-// the sprite outline, grass encroaching) and soil lobes (bed
-// spilling out), seeded, so no straight segment survives. Lobes
-// reach at most ~9 world px out (same envelope as round 2's
-// spill + feather), so side margins and sign clearance hold.
-const RIM_LOBES_PER_EDGE = 8;
-const GRASS_BITE_COLOURS = [0x8b9a44, 0x849843, 0x96a44a, 0x7f9040];
+// Perimeter round 4 (b20270101-10): round 3's scallops were too
+// small and too frequent (8 per cell edge, ~8 screen px apart at
+// 390 wide), so they averaged out to a 3-4px wobble and the pale
+// rim still ran continuous underneath. Now each cell edge gets
+// exactly two big features, one grass bite and one soil lobe,
+// ~27 world px apart (~31 screen px at 390, the reviewer's
+// 30-38px wavelength): three bites per long garden edge, two of
+// them deep intrusions (10-14 screen px in, 22-26 wide; the
+// middle cell's bite is shallower so intrusions land near the
+// third-points, not in a row of three). Lobes spill 7-9 screen
+// px out but never past ~8 world px, inside round 3's envelope,
+// so side margins and sign clearance hold. No straight feather
+// strokes and no continuous rim line: both reinforced the board
+// silhouette the scallops exist to break.
+const RIM_FEATURES_PER_EDGE = 2;
+// Near the field grass (#96a75d sampled at 390) so a bite reads
+// as the field eating in, not a moss patch on the soil.
+const GRASS_BITE_COLOURS = [0x93a452, 0x8b9c4a, 0x9cab58, 0x87984a];
 const GRASS_BLADE_COLOURS = [0x5d7742, 0x7ba23f, 0x6e863a];
-const CREAM_WASH = 0xf6e5bd;
 const GRASS_WASH = 0x749a52;
 
 /** Irregular ellipse outline: radii jittered per vertex (seeded)
  *  so lobes read grown, not stamped. Axes are unit vectors. */
 function lobedPoints(centre: Vec, along: Vec, normal: Vec,
-  radiusAlong: number, radiusNormal: number, seed: number): number[] {
+  radiusAlong: number, radiusNormal: number, seed: number,
+  jitterAmount = .15, vertices = 12): number[] {
   const points: number[] = [];
-  const vertices = 12;
   for (let i = 0; i < vertices; i++) {
     const angle = i / vertices * Math.PI * 2;
-    const jitter = .84 + seeded(seed + i * 7) * .3;
+    const jitter = 1 - jitterAmount
+      + seeded(seed + i * 7) * jitterAmount * 2;
     const a = Math.cos(angle) * radiusAlong * jitter;
     const n = Math.sin(angle) * radiusNormal * jitter;
     points.push(centre[0] + along[0] * a + normal[0] * n,
@@ -71,8 +78,8 @@ function drawGrassBite(ov: SoilGraphics, centre: Vec, edge: RimEdge,
   ov.poly(lobedPoints(centre, edge.along, edge.outward,
     radiusAlong, radiusNormal, seed))
     .fill({ color: colour, alpha: .96 });
-  // Two short blades leaning in over the soil from the bite.
-  for (let blade = 0; blade < 2; blade++) {
+  // Short blades leaning in over the soil from the bite.
+  for (let blade = 0; blade < 3; blade++) {
     const spread = (seeded(seed + 20 + blade) - .5) * radiusAlong;
     const reach = 5 + seeded(seed + 24 + blade) * 3;
     const baseX = centre[0] + edge.along[0] * spread;
@@ -90,57 +97,92 @@ function drawSoilLobe(ov: SoilGraphics, centre: Vec, edge: RimEdge,
   radiusAlong: number, radiusNormal: number, seed: number): void {
   const lobe = lobedPoints(centre, edge.along, edge.outward,
     radiusAlong, radiusNormal, seed);
+  // No cream wash on the lobe: it kept the pale rim strip
+  // running continuous through the scallops (round 4).
   ov.poly(lobe).fill(edge.soilColour);
-  ov.poly(lobe).fill({ color: CREAM_WASH, alpha: .12 });
-  ov.poly(lobe).fill({ color: GRASS_WASH, alpha: .10 });
+  ov.poly(lobe).fill({ color: GRASS_WASH, alpha: .08 });
 }
 
-/** Scalloped rim along one open edge: alternating seeded grass
- *  bites and soil lobes covering the sprite's straight outline. */
-function drawScallopedRim(ov: SoilGraphics, edge: RimEdge): void {
+interface RimFeature {
+  kind: "bite" | "lobe";
+  /** Position along the edge, 0..1. */
+  t: number;
+  seed: number;
+}
+
+/** The two rim features for one open edge (one bite, one lobe,
+ *  seeded order), shared by the spill wedge and the rim itself
+ *  so both break the silhouette at the same places. */
+function planRimFeatures(seedBase: number): RimFeature[] {
+  const biteFirst = seeded(seedBase + 201) < .5;
+  return [0, 1].map((i) => ({
+    kind: (i === 0) === biteFirst ? "bite" as const : "lobe" as const,
+    t: (i + .5) / RIM_FEATURES_PER_EDGE
+      + (seeded(seedBase + 200 + i * 31) - .5) * .07,
+    seed: seedBase + 200 + i * 31,
+  }));
+}
+
+/** Scalloped rim along one open edge: one big grass bite and one
+ *  soil lobe covering the sprite's straight outline. A deep bite
+ *  is a grass intrusion 10-14 screen px deep at 390 wide; a
+ *  shallow bite still breaks the line by 7-9px. */
+function drawScallopedRim(ov: SoilGraphics, edge: RimEdge,
+  features: RimFeature[], deepIntrusion: boolean): void {
   const dx = edge.to[0] - edge.from[0], dy = edge.to[1] - edge.from[1];
-  for (let i = 0; i < RIM_LOBES_PER_EDGE; i++) {
-    const seed = edge.seedBase + 200 + i * 31;
-    const t = (i + .5) / RIM_LOBES_PER_EDGE
-      + (seeded(seed) - .5) * .05;
+  for (const feature of features) {
+    const { seed, t } = feature;
     const edgeX = edge.from[0] + dx * t, edgeY = edge.from[1] + dy * t;
-    if (seeded(seed + 2) < .55) {
-      const offset = -1.5 + seeded(seed + 3) * 2.5;
+    if (feature.kind === "bite") {
+      const offset = deepIntrusion ? -1.5 : -1;
+      const radiusNormal = deepIntrusion
+        ? 7.5 + seeded(seed + 5) * 1.5
+        : 5.5 + seeded(seed + 5) * 1;
       drawGrassBite(ov,
         [edgeX + edge.outward[0] * offset,
           edgeY + edge.outward[1] * offset],
-        edge, 6.5 + seeded(seed + 4) * 3, 4 + seeded(seed + 5) * 1.8,
-        seed);
+        edge, 9.5 + seeded(seed + 4) * 1.5, radiusNormal, seed);
     } else {
-      const offset = 2 + seeded(seed + 3) * 2;
+      const offset = 2;
       drawSoilLobe(ov,
         [edgeX + edge.outward[0] * offset,
           edgeY + edge.outward[1] * offset],
-        edge, 5.5 + seeded(seed + 4) * 3, 3.2 + seeded(seed + 5) * 1.6,
-        seed);
+        edge, 8.5 + seeded(seed + 4) * 2,
+        4.8 + seeded(seed + 5) * 1, seed);
     }
   }
 }
 
-/** Round a convex corner (two open edges meet) with a grass bite
- *  pulled toward the plot centre, chopping the rhombus point. */
+/** Bite a convex corner (two open edges meet) with grass pulled
+ *  toward the plot centre, chopping the rhombus point. Left and
+ *  bottom corners get the big bite (another ~8-12 screen px at
+ *  390 than round 3's token rounding; the left corner by the
+ *  farmer read muddiest), top and right a medium one. */
 function drawRoundedCorner(ov: SoilGraphics, corner: Vec,
   centre: Vec, seed: number): void {
-  const pull = .16;
+  const relX = corner[0] - centre[0], relY = corner[1] - centre[1];
+  const bigBite = relX < -40 || relY > 20;
+  const pullWorld = bigBite ? 8.5 : 6;
+  const dist = Math.hypot(relX, relY) || 1;
   const biteCentre: Vec = [
-    corner[0] + (centre[0] - corner[0]) * pull,
-    corner[1] + (centre[1] - corner[1]) * pull];
+    corner[0] - relX / dist * pullWorld,
+    corner[1] - relY / dist * pullWorld];
   const colour = GRASS_BITE_COLOURS[
     Math.floor(seeded(seed) * GRASS_BITE_COLOURS.length)
     % GRASS_BITE_COLOURS.length];
-  ov.poly(lobedPoints(biteCentre, [1, 0], [0, 1], 7, 4.2, seed))
+  ov.poly(lobedPoints(biteCentre, [1, 0], [0, 1],
+    bigBite ? 11 : 9, bigBite ? 8 : 6.5, seed))
     .fill({ color: colour, alpha: .96 });
 }
 
-/** Empty soil reads "plant here", not dead brown: a pale raked
- *  seed bed (lobed, seeded tilt/size) with three furrow rows and
- *  a row of seed dots, clearly lighter than planted soil under a
- *  crop shadow. No sprout: nothing is planted yet. */
+/** Empty soil reads "plant here", not dead brown: a raked seed
+ *  bed (seeded tilt/size) with three furrow rows and a row of
+ *  seed dots. Round 4: the outline is lumpier (9 vertices,
+ *  +-22% radius jitter, ~4 screen px irregularities at 390) and
+ *  the nested pale inner oval is gone, so it stops reading as a
+ *  perfect plate; the bed itself is a step darker and the
+ *  furrows darker and ~2 screen px wide. No sprout: nothing is
+ *  planted yet. */
 function drawEmptySeedBed(ov: SoilGraphics, centre: Vec,
   cell: Cell): void {
   const seed = cell.col * 211 + cell.row * 97;
@@ -150,33 +192,31 @@ function drawEmptySeedBed(ov: SoilGraphics, centre: Vec,
   const normal: Vec = [-Math.sin(tilt), Math.cos(tilt)];
   const bed = (dy: number, rx: number, ry: number, atSeed: number) =>
     lobedPoints([centre[0], centre[1] + dy], along, normal,
-      rx * scale, ry * scale, atSeed);
+      rx * scale, ry * scale, atSeed, .22, 9);
   ov.poly(bed(5, 23, 9, seed + 10))
     .fill({ color: 0x573a26, alpha: .16 });
   ov.poly(bed(2, 22, 9, seed + 30))
-    .fill({ color: 0xc7a678, alpha: .62 });
-  ov.poly(bed(.4, 16.5, 6.8, seed + 50))
-    .fill({ color: 0xdec39c, alpha: .55 });
-  // Furrow rows run down-right, the iso planting direction.
+    .fill({ color: 0xbb9868, alpha: .60 });
+  // Furrow rows run down-right, the iso planting direction, with
+  // seeded lengths so the rows do not end in a stamped line.
   const rowDir: Vec = [.894, .447];
   const rowNormal: Vec = [-.447, .894];
   for (let row = -1; row <= 1; row++) {
     const cx = centre[0] + rowNormal[0] * row * 4.6 * scale;
     const cy = centre[1] + 1 + rowNormal[1] * row * 4.6 * scale;
-    const half = 12.5 * scale;
+    const half = (11 + seeded(seed + 40 + row) * 3) * scale;
     ov.moveTo(cx - rowDir[0] * half, cy - rowDir[1] * half)
       .lineTo(cx + rowDir[0] * half, cy + rowDir[1] * half)
-      .stroke({ width: 1.6, color: 0x8a6540, alpha: .38 });
+      .stroke({ width: 1.7, color: 0x6f4c2c, alpha: .55 });
   }
-  // Seed dots along the middle row.
+  // Seed dots along the middle row: ~3 screen px across at 390,
+  // centres at least 7 screen px apart, no pale highlight speck.
   for (let i = 0; i < 4; i++) {
-    const alongRow = (i - 1.5) * 6.4 * scale
-      + (seeded(seed + 70 + i) - .5) * 1.6;
+    const alongRow = (i - 1.5) * 6.8 * scale
+      + (seeded(seed + 70 + i) - .5) * 1.2;
     const sx = centre[0] + rowDir[0] * alongRow;
     const sy = centre[1] + 1 + rowDir[1] * alongRow;
-    ov.circle(sx, sy, 2).fill({ color: 0x5a3d28, alpha: .95 });
-    ov.circle(sx - .6, sy - .6, .7)
-      .fill({ color: 0xf6e5bd, alpha: .8 });
+    ov.circle(sx, sy, 1.3).fill({ color: 0x4a3018, alpha: .95 });
   }
 }
 /** One plot diamond: base, soil sprite, furrows/clods, empty mound. */
@@ -247,14 +287,13 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
         .fill({ color: i % 3 ? 0x6e482e : 0xba926b, alpha: .35 });
     }
   }
-  // Perimeter round 2 (b20270101-6, reviewer specs): the clean
-  // diamond silhouette is broken by seeded edge jitter (soil spill
-  // out 4-7px, grass bites in), big tufts straddling the rim,
-  // legible stone clusters, a 14px grass feather fading .35 -> 0,
-  // perimeter line down to .12 following the jitter, internal grid
-  // .06 per side (~.12 shared). Visual only: hit geometry, cell
-  // geometry and camera are untouched, jitter is seeded so every
-  // screenshot of the same garden is identical.
+  // Perimeter treatment (rounds 2-4, reviewer specs): the clean
+  // diamond silhouette is broken by the scalloped rim above
+  // (big grass bites in, soil lobes out), bitten corners, tufts
+  // straddling the rim and occasional stone clusters; internal
+  // grid .06 per side (~.12 shared). Visual only: hit geometry,
+  // cell geometry and camera are untouched, everything is seeded
+  // so every screenshot of the same garden is identical.
   const open = props.openEdges ?? { ne: true, se: true, sw: true, nw: true };
   const edges: [boolean, number, number][] = [
     [open.ne, 0, 1], [open.se, 1, 2], [open.sw, 2, 3], [open.nw, 3, 0]];
@@ -278,58 +317,70 @@ function buildSoilPlotView(props: SoilPlotProps, makeSprite: SpriteMaker) {
       if ((mx + nx - c[0]) ** 2 + (my + ny - c[1]) ** 2
         < (mx - c[0]) ** 2 + (my - c[1]) ** 2) { nx = -nx; ny = -ny; }
       const seedBase = cell.col * 131 + cell.row * 57 + ai * 17;
-      // Grass feather halo, much fainter than round 2: straight
-      // strokes reinforce the straight edge, so the scalloped rim
-      // below does the softening and this is only a soft glow.
-      for (const [w, alpha] of [[12, .07], [7, .06]] as const)
-        ov.moveTo(a[0], a[1]).lineTo(b[0], b[1])
-          .stroke({ width: w, color: 0x7f9040, alpha });
-      // Jittered edge line: 5 seeded vertices, corners kept near
-      // the diamond so neighbouring plots still meet, interior
-      // vertices spill soil out 4-7px or bite grass in up to 4px.
-      const rim: [number, number][] = [];
-      for (let i = 0; i <= 4; i++) {
-        const t = i / 4;
-        const r = seeded(seedBase + 40 + i * 3);
-        const off = (i === 0 || i === 4) ? r * 2 - .5
-          : r < .38 ? -(4 + r / .38 * 3) : 4 + (r - .38) * 4.8;
-        rim.push([a[0] + dx * t + nx * off, a[1] + dy * t + ny * off]);
+      // Round 4: no straight feather halo and no continuous rim
+      // line (both reinforced the straight board edge and read
+      // as a sand path). The spill wedge between the straight
+      // edge and the scalloped rim follows the two rim features
+      // (in at the bite, out at the lobe, corners on the diamond
+      // so neighbouring plots still meet), with no cream wash,
+      // so the pale sprite rim only shows in the gaps between
+      // features instead of running the whole edge.
+      const features = planRimFeatures(seedBase);
+      const rim: [number, number][] = [[a[0], a[1]]];
+      for (const feature of features) {
+        const off = feature.kind === "bite" ? -3 : 3.5;
+        rim.push([a[0] + dx * feature.t + nx * off,
+          a[1] + dy * feature.t + ny * off]);
+        rim.push([a[0] + dx * (feature.t + .25),
+          a[1] + dy * (feature.t + .25)]);
       }
-      // Soil spill between the straight edge and the jittered rim.
+      rim.pop();
+      rim.push([b[0], b[1]]);
       const spill = [...rim, b, a].flat();
       ov.poly(spill).fill(soilColour);
-      ov.poly(spill).fill({ color: 0xf6e5bd, alpha: .12 });
-      ov.poly(spill).fill({ color: 0x749a52, alpha: .10 });
-      // Scalloped rim over the sprite outline (round 3), plus a
-      // rounded bite where this edge meets the previous open
-      // edge at a convex corner.
+      ov.poly(spill).fill({ color: 0x749a52, alpha: .12 });
+      // Scalloped rim over the sprite outline, plus a bitten
+      // corner where this edge meets the previous open edge.
+      // Deep intrusions on two of every three cells along an
+      // edge (position varies with col on NE/SW edges, row on
+      // SE/NW), so a long edge gets two intrusions, not three.
       const rimEdge: RimEdge = { from: a, to: b, along: [ux, uy],
         outward: [nx, ny], seedBase, soilColour };
-      drawScallopedRim(ov, rimEdge);
+      const posAlongEdge = edgeIndex % 2 === 0 ? cell.col : cell.row;
+      drawScallopedRim(ov, rimEdge, features, posAlongEdge % 3 !== 1);
       const previousOpen = edges[(edgeIndex + edges.length - 1)
         % edges.length][0];
       if (previousOpen)
         drawRoundedCorner(ov, a, c, seedBase + 500);
-      // Perimeter line follows the jitter, faint (round 3: .08).
-      ov.moveTo(rim[0][0], rim[0][1]);
-      for (let i = 1; i <= 4; i++) ov.lineTo(rim[i][0], rim[i][1]);
-      ov.stroke({ width: .8, color: 0x7a5c3e, alpha: .08 });
-      // One pale stone cluster per edge: 3 stones 6-10px across,
-      // alpha .95, straddling the rim so they read at game size.
-      const stoneT = .22 + seeded(seedBase + 61) * .56;
-      const stoneOut = seeded(seedBase + 62) * 4 - 1;
-      const scx = a[0] + dx * stoneT + nx * stoneOut;
-      const scy = a[1] + dy * stoneT + ny * stoneOut;
-      const stoneCols = [0xcfc4a8, 0xbfb294, 0xdcd2b8];
-      for (let i = 0; i < 3; i++) {
-        const along = (i - 1) * (4.5 + seeded(seedBase + 63 + i) * 2);
-        const sx = scx + ux * along + nx * (seeded(seedBase + 66 + i) * 3 - 1.5);
-        const sy = scy + uy * along + ny * (seeded(seedBase + 66 + i) * 3 - 1.5);
-        const rx = 3.2 + seeded(seedBase + 69 + i) * 1.6;
-        ov.ellipse(sx, sy + 1.2, rx, rx * .6)
-          .fill({ color: 0x4a3423, alpha: .18 });
-        ov.ellipse(sx, sy, rx, rx * .62)
-          .fill({ color: stoneCols[i % 3], alpha: .95 });
+      // Faint rim line only in the gaps between features (near
+      // the corners and the middle), ~1 screen px at 390 and
+      // broken over most of its length.
+      for (const [t0, t1] of [[0, .09], [.455, .545], [.91, 1]] as const)
+        ov.moveTo(a[0] + dx * t0, a[1] + dy * t0)
+          .lineTo(a[0] + dx * t1, a[1] + dy * t1)
+          .stroke({ width: 1, color: 0x7a5c3e, alpha: .10 });
+      // Pale stones only on ~40% of edges, as one cluster of
+      // 2-3 stones 11-14 screen px across at 390: round 3's
+      // cluster on every edge read as isolated pale specks and
+      // a dotted outline reinforcing the board shape.
+      if (seeded(seedBase + 60) < .4) {
+        const stoneT = .22 + seeded(seedBase + 61) * .56;
+        const stoneOut = 1 + seeded(seedBase + 62) * 3;
+        const scx = a[0] + dx * stoneT + nx * stoneOut;
+        const scy = a[1] + dy * stoneT + ny * stoneOut;
+        const stoneCols = [0xcfc4a8, 0xbfb294, 0xdcd2b8];
+        const stoneCount = seeded(seedBase + 75) < .5 ? 2 : 3;
+        for (let i = 0; i < stoneCount; i++) {
+          const along = (i - (stoneCount - 1) / 2)
+            * (6 + seeded(seedBase + 63 + i) * 2);
+          const sx = scx + ux * along + nx * (seeded(seedBase + 66 + i) * 3 - 1.5);
+          const sy = scy + uy * along + ny * (seeded(seedBase + 66 + i) * 3 - 1.5);
+          const rx = 4.6 + seeded(seedBase + 69 + i) * 1.6;
+          ov.ellipse(sx, sy + 1.2, rx, rx * .6)
+            .fill({ color: 0x4a3423, alpha: .18 });
+          ov.ellipse(sx, sy, rx, rx * .62)
+            .fill({ color: stoneCols[i % 3], alpha: .95 });
+        }
       }
       // Grass tufts straddling the rim, 18-24px wide, 12-16px
       // tall, spaced ~36-48px along the perimeter (1-2 per edge,
