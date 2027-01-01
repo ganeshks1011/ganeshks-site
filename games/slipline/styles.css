@@ -81,7 +81,8 @@
   #exitState{font-size:9px;font-weight:900;letter-spacing:.06em;opacity:.95;white-space:nowrap}
   #hudBar button{pointer-events:auto;border-radius:11px;min-height:0;padding:0;
     background:rgba(255,255,255,.05);border-color:transparent;font-size:15px;line-height:1}
-  #autoBtn{flex:0 0 54px;min-height:44px;padding:0 4px;font-size:10px;font-weight:900;letter-spacing:.06em;color:var(--faint)}
+  #autoBtn{flex:0 0 50px;min-height:44px;padding:0 4px;font-size:9px;font-weight:800;letter-spacing:.05em;color:var(--faint);opacity:.62}
+  #autoBtn.on{opacity:1}
   #autoBtn.on{background:linear-gradient(180deg,#ffe27a,#ffc93c);color:#241a02;border-color:rgba(255,244,200,.8);
     box-shadow:0 0 14px rgba(255,201,60,.45)}
   #pauseBtn{flex:0 0 44px;min-height:44px}
@@ -306,7 +307,7 @@
     width:20px;height:36px;display:flex;align-items:center;justify-content:center;
     font-size:18px;font-weight:900;color:var(--muted);pointer-events:none;
     background:linear-gradient(90deg,transparent,rgba(10,16,27,.92) 55%);border-radius:0 14px 14px 0}
-  #cityBtns{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px;mask-image:linear-gradient(90deg,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent)}
+  #cityBtns{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 92%,transparent)}
 
   /* ---------- pause / result: citation slip ---------- */
   #result{padding-top:calc(env(safe-area-inset-top,0px) + 10px);

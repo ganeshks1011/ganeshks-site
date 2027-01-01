@@ -1,0 +1,471 @@
+{
+  "introInfo": [
+    {
+      "p": 0,
+      "taxi": [
+        263,
+        513
+      ],
+      "scale": 0.223,
+      "cam": [
+        -340,
+        390
+      ],
+      "zoom": 0.079
+    },
+    {
+      "p": 0.3,
+      "taxi": [
+        261,
+        488
+      ],
+      "scale": 0.405,
+      "cam": [
+        -171,
+        166
+      ],
+      "zoom": 0.144
+    },
+    {
+      "p": 0.45,
+      "taxi": [
+        259,
+        458
+      ],
+      "scale": 0.63,
+      "cam": [
+        -103,
+        74
+      ],
+      "zoom": 0.224
+    },
+    {
+      "p": 0.6,
+      "taxi": [
+        236,
+        430
+      ],
+      "scale": 1.01,
+      "cam": [
+        -58,
+        15
+      ],
+      "zoom": 0.359
+    },
+    {
+      "p": 0.75,
+      "taxi": [
+        206,
+        421
+      ],
+      "scale": 1.571,
+      "cam": [
+        -37,
+        -13
+      ],
+      "zoom": 0.558
+    },
+    {
+      "p": 0.9,
+      "taxi": [
+        200,
+        421
+      ],
+      "scale": 2.275,
+      "cam": [
+        -34,
+        -16
+      ],
+      "zoom": 0.809
+    },
+    {
+      "p": 0.999,
+      "taxi": [
+        195,
+        422
+      ],
+      "scale": 2.808,
+      "cam": [
+        -33,
+        -18
+      ],
+      "zoom": 0.998
+    }
+  ],
+  "flash": {
+    "flashFrames": 0,
+    "samples": [
+      {
+        "t": 0,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 100,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 200,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 300,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 400,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 500,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 600,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 700,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 800,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 900,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 1000,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 1100,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 1200,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 1300,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 1400,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 1500,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 1600,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 1700,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 1800,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 1900,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 2000,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 2100,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 2200,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 2300,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 2400,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 2500,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 2600,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 2700,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 2800,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 2900,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 3000,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 3100,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 3200,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 3300,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 3400,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 3500,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 3600,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 3700,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 3800,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 3900,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 4000,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 4100,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 4200,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 4300,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 4400,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 4500,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 4600,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 4700,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 4800,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 4900,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 5000,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 5100,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      },
+      {
+        "t": 5200,
+        "body": "",
+        "hudVis": "visible",
+        "hudOp": "1",
+        "intro": false
+      }
+    ]
+  }
+}
