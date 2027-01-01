@@ -74,13 +74,24 @@ var camZoom=1,camOffX=0,camOffY=0,camBiasX=0,camBiasY=0;
    car centred facing forward. Sim frozen throughout, HUD hidden,
    reduced-motion starts instantly. Seattle only for now. */
 var introZoom=null,wasMenuOn=true;
+function introFrameForMap(){
+  if(currentTheme&&currentTheme.id==="seattle")return SEA.frame;
+  var b=(currentMap&&currentMap.bounds)||{minX:-400,minY:-500,maxX:400,maxY:500};
+  /* whole city + waterfront strip, north-up top view */
+  var padX=180,padY=120;
+  return {x:(b.minX+b.maxX)/2+60,y:(b.minY+b.maxY)/2,
+    w:(b.maxX-b.minX)+padX*2,h:(b.maxY-b.minY)+padY*2};
+}
 function beginIntroZoom(){
   var baseScale=Math.max(H/TUNING.cameraViewHeightM,
     W/TUNING.cameraViewWidthM);
-  var fit=Math.min(W/SEA.frame.w,H/SEA.frame.h);
+  var fr=introFrameForMap();
+  var fit=Math.min(W/fr.w,H/fr.h);
   introZoom={t0:performance.now(),dur:5000,
-    fromX:SEA.frame.x,fromY:SEA.frame.y,
+    fromX:fr.x,fromY:fr.y,
     fromZoom:Math.max(0.04,fit/baseScale),fromPhi:0};
+  var cap0=document.getElementById("introCaption");
+  if(cap0)cap0.textContent=((currentMap&&currentMap.shortLabel)||"").toUpperCase();
   cam.x=introZoom.fromX;cam.y=introZoom.fromY;
   camZoom=introZoom.fromZoom;camPhi=0;camOffX=0;camOffY=0;
   document.body.classList.add("intro-zoom");
@@ -90,8 +101,10 @@ function beginIntroZoom(){
     G.police.forEach(function(pol){pol.visHeading=pol.heading;});}
   var si=document.getElementById("swipeIntro");
   introZoom.swipeQueued=!!(si&&si.classList.contains("on"));
-  buildSeattleBackdrop(); /* bake now, not mid-dive */
+  if(currentTheme&&currentTheme.id==="seattle")
+    buildSeattleBackdrop(); /* bake now, not mid-dive */
   try{buildDetailLayers();}catch(e){} /* no mid-dive bake jank */
+  introZoom.t0=performance.now(); /* hold starts after the bake */
 }
 function stepIntroZoom(now){
   if(!introZoom||!G)return;
@@ -2285,6 +2298,10 @@ function buildDetailLayers(){
       (placedFiller[pfKey]=placedFiller[pfKey]||[]).push([fx,fy]);
       (d.parks||[]).forEach(function(pk){if(pointInFlat(fx,fy,pk[0]))blocked=true;});
       (d.water||[]).forEach(function(w){if(pointInFlat(fx,fy,w[0]))blocked=true;});
+      if(currentMap&&currentMap.water&&currentMap.water.points){
+        var wflat=[];currentMap.water.points.forEach(function(pt){wflat.push(pt[0],pt[1]);});
+        if(pointInFlat(fx,fy,wflat))blocked=true; /* no filler in the bay */
+      }
       if(blocked)continue;
       if(isSeattle&&fx<seaShoreX(fy)+46)continue; /* promenade, not filler */
       /* R3: footprint smaller than the placement step (was wider
@@ -3055,7 +3072,7 @@ function buildDetailLayers(){
     t.beginPath();t.moveTo(gx,gy);t.lineTo(tx+r*0.1,ty+r*0.42);t.stroke();
     t.fillStyle="rgba(74,56,40,.95)";
     t.beginPath();t.arc(gx,gy,Math.max(1.2,1.1*k),0,7);t.fill();
-    if(tid==="dubai"||tid==="lasvegas"){ /* palm: radial fronds */
+    if(tid==="dubai"||tid==="lasvegas"||tid==="pondicherry"){ /* palm: radial fronds */
       t.strokeStyle=desatHex(satPal().veg,0.38,0.78);
       t.lineWidth=Math.max(1,1.15*k);t.lineCap="round";
       for(var fr=0;fr<8;fr++){
@@ -3067,6 +3084,15 @@ function buildDetailLayers(){
       }
       t.fillStyle=desatHex(satPal().veg,0.38,0.85);
       t.beginPath();t.arc(tx,ty,r*0.3,0,7);t.fill();
+      if(tid==="pondicherry"&&th2>0.45){ /* bougainvillea spill */
+        t.fillStyle="rgba(214,51,108,.85)";
+        for(var bg=0;bg<7;bg++){
+          var ba=bg/7*Math.PI*2+th2*3;
+          t.beginPath();
+          t.arc(tx+Math.cos(ba)*r*0.78,ty+Math.sin(ba)*r*0.78,
+            Math.max(1,r*0.16),0,7);t.fill();
+        }
+      }
     }else{
       /* canopy cluster: 5 irregular lobes, dark base to lit NW top;
          conifer cities darker/tighter, Paris pollarded round */
@@ -3449,6 +3475,9 @@ function facadeColour(en,nx,ny){
     (en.hash>0.66?"brick":(en.hash>0.33?"concrete":"metal")));
   var base={glass:[60,82,106],brick:[124,87,70],
     concrete:[112,116,124],metal:[94,108,120]}[fam];
+  var fp=currentTheme&&currentTheme.facadePalette;
+  if(fp&&fp.length&&fam!=="glass")
+    base=fp[Math.floor((en.hash===undefined?0.5:en.hash)*fp.length)%fp.length];
   /* R3 P0-2: compressed shade range. Shadow walls lift to a readable
      blue-grey (never a black void), lit walls stop short of cream
      (the checkerboard terrace read). */
@@ -5964,6 +5993,7 @@ function draw(){
 
   /* Seattle map-match backdrop: whole city under the playable graph */
   var hasBackdrop=drawSeattleBackdrop();
+  var hasDetails=drawDetailLayer("ground");
   /* water edge, if the map declares one (Seattle: in the backdrop) */
   if(currentMap&&currentMap.water&&!hasBackdrop){
     var wp=currentMap.water.points;
@@ -5981,10 +6011,14 @@ function draw(){
     var sh1=toScreen(wp[0][0],wp[0][1]),sh2=toScreen(wp[1][0],wp[1][1]);
     ctx.moveTo(sh1[0],sh1[1]);ctx.lineTo(sh2[0],sh2[1]);ctx.stroke();
     if(currentMap.water.label){
-      var mid=toScreen((wp[0][0]+wp[1][0])/2-95,(wp[0][1]+wp[1][1])/2);
+      var wDir=(wp[2]&&wp[2][0]>wp[0][0])?1:-1; /* bay east or west */
+      var mid=toScreen((wp[0][0]+wp[1][0])/2+95*wDir,(wp[0][1]+wp[1][1])/2);
       if(mid[0]>-80&&mid[0]<W+80&&mid[1]>0&&mid[1]<H){
         ctx.save();ctx.translate(mid[0],mid[1]);
-        ctx.rotate(Math.atan2(sh2[1]-sh1[1],sh2[0]-sh1[0])+Math.PI/2);
+        var wRot=Math.atan2(sh2[1]-sh1[1],sh2[0]-sh1[0])+Math.PI/2;
+        if(wRot>Math.PI/2)wRot-=Math.PI; /* label reads, never mirrored */
+        if(wRot<-Math.PI/2)wRot+=Math.PI;
+        ctx.rotate(wRot);
         ctx.fillStyle="rgba(165,215,245,.38)";
         ctx.font="800 12px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
         ctx.fillText(currentMap.water.label.split("").join("\u2009"),0,0);
@@ -5993,7 +6027,6 @@ function draw(){
     }
   }
 
-  var hasDetails=drawDetailLayer("ground");
   drawSeattleWaterfront(sc); /* crisp piers/shore under roads+cars */
   /* buildings / blocks: real OSM footprints via the ground layer;
      procedural blocks only for maps without a detail layer */
@@ -7187,7 +7220,7 @@ function frame(now){
   var menuEl=document.getElementById("menu");
   var menuOn=!!(menuEl&&menuEl.classList.contains("on"));
   if(wasMenuOn&&!menuOn&&G&&G.phase==="playing"&&!introZoom&&
-     !reduceMotion&&currentTheme&&currentTheme.id==="seattle"&&
+     !reduceMotion&&currentMap&&currentMap.introZoom&&
      location.search.indexOf("nointro")<0)
     beginIntroZoom();
   wasMenuOn=menuOn;

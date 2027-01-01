@@ -109,6 +109,74 @@ function renderCarPreview(){
     camPhi=saved.camPhi;
   }
 }
+/* ---- default city by location (lightweight, local only) ----
+   Saved explicit choice always wins and is never overridden.
+   First visit: timezone + locale region pick the nearest game
+   city, no permission prompt. "Near me" asks geolocation only
+   on tap; the result is stored locally, never sent anywhere,
+   and denial falls back silently to the current selection. */
+var CITY_CENTRES={
+ "seattle-downtown":[47.6062,-122.3321],"toronto-downtown":[43.6532,-79.3832],
+ "mumbai-fort":[19.076,72.8777],"delhi-cp":[28.6139,77.209],
+ "bengaluru-mg":[12.9716,77.5946],"chennai-anna-salai":[13.0827,80.2707],
+ "pondicherry-white-town":[11.934,79.83],"london-mayfair":[51.5074,-0.1278],
+ "nyc-midtown":[40.7128,-74.006],"tokyo-ginza":[35.6762,139.6503],
+ "paris-marais":[48.8566,2.3522],"sydney-cbd":[-33.8688,151.2093],
+ "las-vegas-strip":[36.1699,-115.1398],"dubai-business-bay":[25.2048,55.2708]};
+var TZ_CITY={
+ "America/Los_Angeles":"seattle-downtown","America/Vancouver":"seattle-downtown",
+ "America/Tijuana":"seattle-downtown","America/Anchorage":"seattle-downtown",
+ "America/Toronto":"toronto-downtown","America/Montreal":"toronto-downtown",
+ "America/Chicago":"toronto-downtown","America/Winnipeg":"toronto-downtown",
+ "America/New_York":"nyc-midtown","America/Detroit":"nyc-midtown",
+ "America/Las_Vegas":"las-vegas-strip","America/Phoenix":"las-vegas-strip",
+ "America/Denver":"las-vegas-strip","America/Boise":"las-vegas-strip",
+ "America/Mexico_City":"las-vegas-strip",
+ "Asia/Kolkata":"mumbai-fort","Asia/Calcutta":"mumbai-fort",
+ "Europe/London":"london-mayfair","Europe/Dublin":"london-mayfair",
+ "Europe/Paris":"paris-marais","Europe/Berlin":"paris-marais",
+ "Europe/Madrid":"paris-marais","Europe/Rome":"paris-marais",
+ "Europe/Amsterdam":"paris-marais","Europe/Brussels":"paris-marais",
+ "Asia/Tokyo":"tokyo-ginza","Asia/Osaka":"tokyo-ginza",
+ "Australia/Sydney":"sydney-cbd","Australia/Melbourne":"sydney-cbd",
+ "Australia/Brisbane":"sydney-cbd","Asia/Dubai":"dubai-business-bay"};
+var REGION_CITY={GB:"london-mayfair",IE:"london-mayfair",FR:"paris-marais",
+ JP:"tokyo-ginza",AU:"sydney-cbd",AE:"dubai-business-bay",
+ CA:"toronto-downtown",IN:"mumbai-fort"};
+function defaultCityForTimezone(tz,locale){
+  if(tz&&TZ_CITY[tz])return TZ_CITY[tz];
+  var region=locale?String(locale).split(/[-_]/)[1]:null;
+  if(region&&REGION_CITY[region.toUpperCase()])
+    return REGION_CITY[region.toUpperCase()];
+  return MAP_REGISTRY[0].id;
+}
+function nearestCityId(lat,lon){
+  var best=null,bestD=1e18;
+  MAP_REGISTRY.forEach(function(m){
+    var c=CITY_CENTRES[m.id];if(!c)return;
+    var p=Math.PI/180,dLat=(lat-c[0])*p,dLon=(lon-c[1])*p;
+    var a=Math.sin(dLat/2)*Math.sin(dLat/2)+
+      Math.cos(lat*p)*Math.cos(c[0]*p)*Math.sin(dLon/2)*Math.sin(dLon/2);
+    var d=2*6371*Math.asin(Math.sqrt(a));
+    if(d<bestD){bestD=d;best=m.id;}
+  });
+  return best;
+}
+var cityWhy="";
+function renderCityWhy(){
+  var el=document.getElementById("cityWhy");
+  if(el)el.textContent=cityWhy;
+}
+function requestNearMe(geo){
+  geo=geo||(typeof navigator!=="undefined"&&navigator.geolocation);
+  if(!geo||!geo.getCurrentPosition)return false;
+  geo.getCurrentPosition(function(pos){
+    var id=nearestCityId(pos.coords.latitude,pos.coords.longitude);
+    if(id){cityWhy="Near you";setCity(id,true);renderCityWhy();}
+  },function(){/* denial: fall back silently, keep current city */},
+  {timeout:8000,maximumAge:600000});
+  return true;
+}
 function renderCityButtons(){
   var box=document.getElementById("cityBtns");
   if(!box)return;
@@ -127,12 +195,15 @@ function renderCityButtons(){
   var on=box.querySelector(".segBtn.on");
   if(on&&on.scrollIntoView)on.scrollIntoView({block:"nearest",inline:"center"});
 }
-function setCity(id){
-  if(currentMap&&currentMap.id===id)return currentMap;
-  var map=loadMapById(id); /* loadMap applies the city's own cars */
+function setCity(id,keepWhy){
+  /* Explicit pick (pill tap or Near me): saved, and from now on
+     it always overrides any location default. */
+  if(!keepWhy)cityWhy="";
   try{localStorage.setItem("slipline-city",id);}catch(e){}
+  if(currentMap&&currentMap.id===id){renderCityButtons();renderCityWhy();return currentMap;}
+  var map=loadMapById(id); /* loadMap applies the city's own cars */
   selectedLevel=null;
-  renderCityButtons();
+  renderCityButtons();renderCityWhy();
   beep(660,0.06,"sine",0.03);
   return map;
 }
@@ -266,11 +337,25 @@ syncCamBtn();
 (function(){
   var savedCity=null;
   try{savedCity=localStorage.getItem("slipline-city");}catch(e){}
-  var bootMap=MAP_REGISTRY[0];
+  var bootMap=null;
   MAP_REGISTRY.forEach(function(m){if(m.id===savedCity)bootMap=m;});
+  if(!bootMap){
+    /* first visit: timezone/locale default, not saved as a choice */
+    var tz=null,locale=null;
+    try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){}
+    try{locale=navigator.language;}catch(e){}
+    var defId=defaultCityForTimezone(tz,locale);
+    MAP_REGISTRY.forEach(function(m){if(m.id===defId)bootMap=m;});
+    bootMap=bootMap||MAP_REGISTRY[0];
+    cityWhy="Your timezone default";
+  }
   loadMap(bootMap);
 })();
-renderCityButtons();
+renderCityButtons();renderCityWhy();
+(function(){
+  var b=document.getElementById("nearMeBtn");
+  if(b)b.addEventListener("click",function(){requestNearMe();});
+})();
 document.getElementById("startBtn").addEventListener("click",function(){beep(520,0.08);startLevel(continueLevel());});
 document.getElementById("retryBtn").addEventListener("click",function(){startLevel(G.level);});
 document.getElementById("nextBtn").addEventListener("click",function(){startLevel(Math.min(LEVELS.length,G.level+1));});

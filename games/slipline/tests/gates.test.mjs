@@ -69,3 +69,35 @@ test('sim deterministic + save isolation',()=>{
   hooks.simulate({level:1,runs:2,seed:7,driver:'straight'});
   assert.equal(JSON.stringify([...store]),before,'sim must not write save');
 });
+test('default city by location: timezone, nearest, geolocation mock',()=>{
+  const {hooks,store}=loadGame();
+  assert.equal(hooks.defaultCityForTimezone('America/Los_Angeles','en-US'),'seattle-downtown');
+  assert.equal(hooks.defaultCityForTimezone('America/Toronto','en-CA'),'toronto-downtown');
+  assert.equal(hooks.defaultCityForTimezone('Asia/Kolkata','en-IN'),'mumbai-fort');
+  assert.equal(hooks.defaultCityForTimezone('Europe/London','en-GB'),'london-mayfair');
+  assert.equal(hooks.defaultCityForTimezone('America/New_York','en-US'),'nyc-midtown');
+  assert.equal(hooks.defaultCityForTimezone('Asia/Tokyo','ja-JP'),'tokyo-ginza');
+  assert.equal(hooks.defaultCityForTimezone('Europe/Paris','fr-FR'),'paris-marais');
+  assert.equal(hooks.defaultCityForTimezone('Australia/Sydney','en-AU'),'sydney-cbd');
+  assert.equal(hooks.defaultCityForTimezone('Asia/Dubai','ar-AE'),'dubai-business-bay');
+  assert.equal(hooks.defaultCityForTimezone('America/Phoenix','en-US'),'las-vegas-strip');
+  assert.equal(hooks.defaultCityForTimezone('Pacific/Auckland','en-GB'),'london-mayfair');
+  // nearest by haversine, incl. Pondicherry vs Chennai (~150km apart)
+  assert.equal(hooks.nearestCityId(11.934,79.83),'pondicherry-white-town');
+  assert.equal(hooks.nearestCityId(13.08,80.27),'chennai-anna-salai');
+  assert.equal(hooks.nearestCityId(47.61,-122.33),'seattle-downtown');
+  // geolocation only via injected mock; success stores explicit choice
+  const geo={getCurrentPosition:(ok)=>ok({coords:{latitude:11.94,longitude:79.81}})};
+  assert.equal(hooks.requestNearMe(geo),true);
+  assert.equal(hooks.mapId,'pondicherry-white-town');
+  assert.equal(store.get('slipline-city'),'pondicherry-white-town');
+  assert.equal(hooks.cityWhy,'Near you');
+  // denial falls back silently, city unchanged
+  const deny={getCurrentPosition:(ok,err)=>err({code:1})};
+  hooks.requestNearMe(deny);
+  assert.equal(hooks.mapId,'pondicherry-white-town');
+  // explicit pill pick clears the why label and saves
+  hooks.setCity('seattle-downtown');
+  assert.equal(hooks.cityWhy,'');
+  assert.equal(store.get('slipline-city'),'seattle-downtown');
+});

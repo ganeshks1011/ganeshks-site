@@ -284,7 +284,7 @@ function startLevel(n,opts){
      can paint menu-off + HUD-on for one frame (the R1 video flash).
      frame() picks the class up and runs the zoom. */
   var menuWasOn=document.getElementById("menu").classList.contains("on");
-  if(menuWasOn&&currentTheme&&currentTheme.id==="seattle"&&
+  if(menuWasOn&&currentMap&&currentMap.introZoom&&
      !(typeof reduceMotion!=="undefined"&&reduceMotion)&&
      location.search.indexOf("nointro")<0)
     document.body.classList.add("intro-zoom");
@@ -410,6 +410,14 @@ var CITATION_BY_THEME={
     doc:"Traffic e-Challan",noLabel:"Challan No.",
     vehicle:"Yellow-black auto-rickshaw \u00b7 TN-01-SL-1337",
     unit:"Traffic \u00b7 Insp. K. Selvam",
+    court:"Payable via e-challan portal (in game: tap Retry).",
+    cur:"\u20B9",mult:10,speed:"133 km/h in a 40 zone",
+    fines:{speed:2000,elude:5000,spotted:500,drift:1000,close:750,near:400}},
+  pondicherry:{dept:"Puducherry Police",
+    juris:"Pondicherry \u00b7 UT of Puducherry",
+    doc:"Traffic e-Challan",noLabel:"Challan No.",
+    vehicle:"Cream-mustard auto-rickshaw \u00b7 PY-01-SL-1337",
+    unit:"Traffic \u00b7 SI R. Anbu",
     court:"Payable via e-challan portal (in game: tap Retry).",
     cur:"\u20B9",mult:10,speed:"133 km/h in a 40 zone",
     fines:{speed:2000,elude:5000,spotted:500,drift:1000,close:750,near:400}},

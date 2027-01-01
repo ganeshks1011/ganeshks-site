@@ -289,3 +289,22 @@ returns `{ok, errors, report}` (node/edge counts, class split, block
 stats); it rejects disconnected graphs, one-way traps, unreachable
 exits, and roadblocks that seal the last route. `validateAllMaps()`
 in the test hooks runs the suite over the registry.
+
+## Pondicherry update (2027-01-01)
+14th city: White Town / French Quarter, bbox
+11.9275,79.8235,11.9405,79.8375, road classes
+primary,secondary,tertiary,residential,unclassified,living_street,
+`--merge-m 35 --scale 0.72`. Raw graph was 198 nodes (small colonial
+blocks), so the shipped graph whitelists the French Quarter grid
+streets offline from that one Overpass response (Goubert Avenue,
+Romain Rolland, Mission, Bussy, Bharathi, Rue Saint-Louis, Suffren,
+Surcouf, Marine, Mahatma Gandhi Road, Jawaharlal Nehru, etc.),
+prunes dead ends and collapses degree-2 same-street chains:
+72 nodes / 114 edges, 804x1007m, validation passed. Bay of Bengal
+water polygon east of Goubert Avenue, Bharathi Park from OSM parks,
+mustard/white colonial facade palette, palm + bougainvillea trees,
+cream-mustard auto-rickshaw, Puducherry Police e-challan (PY-01).
+`introZoom:true` generalises the Seattle 5s whole-city zoom intro
+(frame from map bounds + waterfront, caption from shortLabel).
+Homepage default city: saved explicit choice wins; first visit uses
+timezone/locale; "Near me" geolocation only on tap, local only.

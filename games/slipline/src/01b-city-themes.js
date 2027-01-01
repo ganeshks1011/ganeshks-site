@@ -132,5 +132,19 @@ THEME_REGISTRY.push(
   siren:{wailLowHz:640,wailHighHz:1480,wailRateHz:0.18,yelpRateHz:2.8},
   engine:{cylinders:12,idleRpm:900,redlineRpm:8500,exhaustHz:260,roughness:0.35},
   neon:{food:"#ffb020",shop:"#00e5ff",culture:"#ff4081",hotel:"#ffd700",
-        transit:"#69f0ae",health:"#64ffda",civic:"#ffe082",other:"#d7ccc8"}}
+        transit:"#69f0ae",health:"#64ffda",civic:"#ffe082",other:"#d7ccc8"}},
+ {id:"pondicherry",sat:{ground:"#5c5546",asphalt:"#3a3833",sidewalk:"#a99a7c",veg:"#2e6e3e",water:"#0f4a6e",roofs:["#e3b23c","#f2ead8","#d9a441","#c96f4a","#efe3c2","#b98a4e"]},region:"Pondicherry",driveSide:"left",
+  paint:"rgba(255,255,255,.55)",ground:"#141210",roofTint:[26,16,-6],
+  facadePalette:[[227,178,60],[242,234,216],[217,164,65],[238,227,194],[201,111,74]],
+  landmarkKind:"lighthouse",landmarkLabel:"LIGHTHOUSE",signText:"WHITE TOWN · PROMENADE",
+  player:{model:"autoPondicherry",name:"Cream-mustard auto-rickshaw",shape:"auto",body:"#f2ead8",cabin:"#7c4a12",roof:"#e3b23c",stripe:"#0f766e",accentStripe:"#d6336c",label:"",sign:"#e3b23c",plate:"#facc15"},
+  police:{shape:"suv",body:"#f8fafc",cabin:"#1f2937",roof:"#f8fafc",
+    stripe:"#b45309",accentStripe:"#0f766e",roofLabel:"POLICE",
+    lightBar:["#dc2626","#2563eb"],
+    interceptor:{body:"#fef3c7",stripe:"#b45309",accentStripe:"#dc2626"}},
+  roadblock:["#e3b23c","#f8fafc"],
+  siren:{wailLowHz:730,wailHighHz:1190,wailRateHz:0.42,yelpRateHz:3.4},
+  engine:{cylinders:3,idleRpm:980,redlineRpm:6600,exhaustHz:640,roughness:0.85},
+  neon:{food:"#ffb020",shop:"#2ee6a8",culture:"#ff4d8d",hotel:"#c77dff",
+        transit:"#ffe45e",health:"#4dffdb",civic:"#ff6b35",other:"#ffd6a5"}}
 );

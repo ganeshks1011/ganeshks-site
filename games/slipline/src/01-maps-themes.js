@@ -13,7 +13,7 @@
    engine understands: buildingAngle, saveKey, level parSec/desc.
    ===================================================================== */
 var SEATTLE_MAP = {
- id:"seattle-downtown",name:"Downtown Seattle",shortLabel:"Seattle",themeId:"seattle",
+ id:"seattle-downtown",name:"Downtown Seattle",shortLabel:"Seattle",themeId:"seattle",introZoom:true,
  tuningByLevel:[{"encounterDist":168,"bustRateMult":0.9,"parMult":1.35},{"encounterDist":150,"bustRateMult":1.7,"singleCopFillCap":0.17,"losBreakBonus":0.04,"bustDrainMult":0.6,"detectMult":1.0,"coneRange":138,"chaseBonus":0.05,"parMult":0.9},{"encounterDist":150,"bustRateMult":2.6,"detectMult":1.4,"coneRange":150,"singleCopFillCap":0.24,"bustDrainMult":0.55,"losBreakBonus":0.05,"chaseBonus":0.35,"turnSpeed":22,"parMult":0.62,"avenueSpeedMult":1.03,"heat1At":22,"heat2At":40},{"encounterDist":150,"bustRateMult":0.34,"bustDrainMult":1.25,"singleCopFillCap":0.13,"losBreakBonus":0.12,"parMult":0.9},{"encounterDist":150,"bustRateMult":0.24,"bustDrainMult":1.9,"losBreakBonus":0.06,"multiCopFillMult":1.05,"chaseBonus":0.3,"chaseGraceSec":1.7,"singleCopFillCap":0.13,"parMult":0.9,"avenueSpeedMult":1.05}],
  onewayStreets:{"2nd Avenue":[0.55,-0.83],"4th Avenue":[-0.55,0.83],
   "5th Avenue":[0.55,-0.83],"6th Avenue":[-0.49,0.87],

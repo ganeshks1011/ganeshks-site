@@ -314,6 +314,11 @@
     background:linear-gradient(90deg,transparent,rgba(10,16,27,.92) 55%);border-radius:0 14px 14px 0}
   #cityBtns{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 26px 2px 2px;mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
   #cityBtns .segBtn{flex:0 0 auto;padding:8px 10px;font-size:11.5px}
+  #nearMeBtn{flex:0 0 auto;min-height:44px;padding:8px 10px;margin-right:18px;
+    border-radius:999px;font-size:11.5px;font-weight:850;white-space:nowrap;
+    color:#ffe98f;background:rgba(255,201,60,.12);border:1px solid rgba(255,201,60,.35)}
+  #cityWhy{min-height:14px;margin-top:5px;text-align:center;font-size:10.5px;
+    font-weight:700;letter-spacing:.04em;color:rgba(190,205,228,.65)}
 
   /* ---------- pause / result: citation slip ---------- */
   #result{padding-top:calc(env(safe-area-inset-top,0px) + 10px);
