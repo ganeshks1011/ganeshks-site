@@ -132,8 +132,14 @@ function renderMenuMeta(){
   if(daily){
     var code=dailySeedFor(level).code,d=readDaily(),
         done=d.last===dailyDateKey(new Date());
+    var ghost=(save.ghost&&save.ghost[level])||null;
     daily.textContent="Daily "+code+(done?" \u00b7 escaped today":"")+
-      (d.streak>0?" \u00b7 streak "+d.streak+(d.streak===1?" day":" days"):"");
+      " \u00b7 streak "+(d.streak||0)+
+      ((d.streak||0)===1?" day":" days")+
+      (d.streak>0?"":" \u2014 escape to start it")+
+      " \u00b7 Ghost: "+(ghost?
+        "your best L"+level+" escape ("+fmtTime(ghost.time)+") races you":
+        "none yet \u2014 escape once to set yours");
   }
 }
 /* ---- share slip: Web Share, clipboard fallback, challenge code ---- */
@@ -195,7 +201,8 @@ function renderCarPreview(){
     ctx=c.getContext("2d");W=c.width;H=c.height;cam.x=0;cam.y=0;
     camPhi=-Math.PI/2;
     ctx.clearRect(0,0,W,H);
-    drawCar(0,0,0,6.2,currentTheme.player,false,false,null,"body",{});
+    drawCar(0,0,0,currentTheme.player.model==="supercar"?4.9:6.2,
+      currentTheme.player,false,false,null,"body",{});
   }finally{
     ctx=saved.ctx;W=saved.W;H=saved.H;cam.x=saved.camX;cam.y=saved.camY;
     camPhi=saved.camPhi;
@@ -304,13 +311,13 @@ function setCity(id,keepWhy){
 /* ---- level intro cards: one new thing per level, first time only ---- */
 var LEVEL_INTROS=[
   {icon:"\u25ce",title:"Level 1 \u00b7 Rookies",
-   text:"New: sight cones + eye meter. Stay out of the cones, reach the EXIT unseen."},
+   text:"Sight cone = they can see you. FOLLOW means spotted, CHASE means run. One catch meter: break sight to drain it. Reach \u25c6 EXIT unseen; green P garage hides you."},
   {icon:"?",title:"Level 2 \u00b7 Radio",
-   text:"New: sightings are radioed. The ? pin is exactly what they know \u2014 let it go stale."},
+   text:"Sightings are radioed. The ? pin is your last known spot \u2014 SEARCHING means they hunt there. Let it go stale, then slip to EXIT."},
   {icon:"\u25c6",title:"Level 3 \u00b7 Interceptor",
    text:"New: the orange-striped interceptor guesses the junction ahead. Feint it: swipe one way, then the other while hunted."},
   {icon:"\u25a6",title:"Level 4 \u00b7 Breather + roadblocks",
-   text:"Breather: patrols ease off after Level 3. New: a roadblock and a second exit \u2014 pick the exit they are not watching."},
+   text:"Breather: patrols ease off after Level 3. New: \u25a6 ROADBLOCK bars slow you hard, and a second exit \u2014 pick the exit they are not watching."},
   {icon:"\u2605",title:"Level 5 \u00b7 Elite unit",
    text:"New: elite police \u2014 faster reactions, radio and coordination, plus heat. Break sight, shed the meter."}
 ];
@@ -904,7 +911,8 @@ function forceScenario(name){
     }
     pol.speed=p.speed;entityPos(pol);
     pol.eye=name==="seen"?1:0.62;
-    pol.visible=true;pol.seesNow=name==="seen";
+    pol.visible=true;pol.inSight=true;pol.seesNow=name==="seen";
+    G.threatState=name==="seen"?"chase":"follow";
     pol.lastSeenAt=G.time;pol.lastSeenX=p.x;pol.lastSeenY=p.y;
     pol.lastSeenHeading=p.heading;
     pol.mode=name==="seen"?"chase":"investigate";pol.role="tail";
@@ -914,7 +922,9 @@ function forceScenario(name){
     G.seenNow=false;G.exitLocked=false;G.searching=true;
     G.lkp={x:p.x-Math.cos(p.heading)*55,y:p.y-Math.sin(p.heading)*55,heading:p.heading};
     G.lkpActive=true;G.lkpAt=G.time-4;G.searchUntil=G.time+30;
-    pol.eye=0.4;pol.visible=false;pol.seesNow=false;pol.mode="search";
+    pol.eye=0.4;pol.visible=false;pol.inSight=false;
+    pol.seesNow=false;pol.mode="search";
+    G.busted=Math.max(G.busted,0.44);G.threatState="searching";
     pol.searchNode=nearestNode(p.x,p.y);
   }
   if(name==="drift"){
@@ -943,6 +953,23 @@ function forceScenario(name){
   if(name==="lost"){
     G.time=Math.max(G.time,G.cfg.par*1.7);
     G.bestExitDist=120;G.lostGuidance=true;G.exitLocked=false;
+    G.phase="paused";updateHUD();updateQueueChip();refreshQueueBar();draw();
+    return name;
+  }
+  if(name==="exitlocked"){G.exitLocked=true;name="exit";}
+  if(name==="roadblock"||name==="exit"){
+    /* stage the marker itself: player parked a street away, paused */
+    var target=name==="roadblock"&&G.roadblocks.length?
+      {x:(NODES[G.roadblocks[0].a].x+NODES[G.roadblocks[0].b].x)/2,
+       y:(NODES[G.roadblocks[0].a].y+NODES[G.roadblocks[0].b].y)/2}:
+      NODES[G.exits[0]];
+    if(name==="roadblock"&&G.roadblocks.length)
+      G.roadblocks[0].activeAt=0;
+    var near=nearestNode(target.x,target.y);
+    p.from=near;p.to=ADJ[near][0].to;
+    p.edge=edgeBetween(p.from,p.to);p.dist=30;entityPos(p);
+    cam.x=(p.x+target.x)/2;cam.y=(p.y+target.y)/2;
+    camPhi=p.heading-Math.PI/2;
     G.phase="paused";updateHUD();updateQueueChip();refreshQueueBar();draw();
     return name;
   }

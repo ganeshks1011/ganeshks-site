@@ -73,12 +73,27 @@ function offRoad(x,y){
    per sample instead of scanning every road. losClear already samples
    every ~9m, so grid resolution does not change the rule. */
 function buildOffGrid(){
+  /* Inverted build (perf P0: this was 90% of a 2-6s city switch):
+     start all off-road, then each road clears the cells in its
+     bbox+blockSightDist whose centre is within blockSightDist of
+     the segment. Identical grid to scanning every cell x road. */
   var b=currentMap.bounds;
   var minX=b.minX-70,minY=b.minY-70,maxX=b.maxX+70,maxY=b.maxY+70;
   var cell=7,cols=Math.ceil((maxX-minX)/cell),rows=Math.ceil((maxY-minY)/cell);
-  var data=new Uint8Array(cols*rows);
-  for(var r=0;r<rows;r++)for(var c=0;c<cols;c++)
-    data[r*cols+c]=offRoad(minX+(c+0.5)*cell,minY+(r+0.5)*cell)?1:0;
+  var data=new Uint8Array(cols*rows).fill(1);
+  var bd=TUNING.blockSightDist;
+  EDGES.forEach(function(e){
+    var a=NODES[e.a],bb=NODES[e.b];
+    var c0=Math.max(0,Math.floor((e.minX-bd-minX)/cell)),
+        c1=Math.min(cols-1,Math.floor((e.maxX+bd-minX)/cell)),
+        r0=Math.max(0,Math.floor((e.minY-bd-minY)/cell)),
+        r1=Math.min(rows-1,Math.floor((e.maxY+bd-minY)/cell));
+    for(var r=r0;r<=r1;r++)for(var c=c0;c<=c1;c++){
+      if(!data[r*cols+c])continue;
+      if(distPtSeg(minX+(c+0.5)*cell,minY+(r+0.5)*cell,
+         a.x,a.y,bb.x,bb.y)<=bd)data[r*cols+c]=0;
+    }
+  });
   return {minX:minX,minY:minY,cell:cell,cols:cols,rows:rows,data:data};
 }
 function offRoadFast(x,y){
@@ -106,17 +121,9 @@ function conePoints(pol){
     }
     pts.push([pol.x+ca*d,pol.y+sa*d]);
   }
-  /* Smooth the raycast rim (R6 P2 jagged cone): two moving-average
-     passes over rim points only; apex and occlusion rule unchanged,
-     so the cone still stops where sight stops, without stair steps. */
-  for(var pass=0;pass<2;pass++){
-    var sm=[pts[0]];
-    for(var j=1;j<pts.length;j++){
-      var a=pts[Math.max(1,j-1)],b=pts[j],c=pts[Math.min(pts.length-1,j+1)];
-      sm.push([(a[0]+2*b[0]+c[0])/4,(a[1]+2*b[1]+c[1])/4]);
-    }
-    pts=sm;
-  }
+  /* No rim smoothing: averaging pushed the drawn edge across block
+     corners, so the cone could cover the player while LOS (and the
+     HUD) said CLEAR. The polygon is the sight rule, verbatim. */
   return pts;
 }
 /* Dijkstra over the street graph. blockedEdges: set of edge idx police avoid. */
@@ -478,7 +485,25 @@ function effectiveRoadClasses(map){
       "major":"minor";
   });
 }
+var loadStats={city:null,totalMs:0,cached:false,parts:{}};
 function loadMap(map){
+  var loadT0=Date.now(),loadParts={};
+  if(map&&map._loadedCache){
+    var lc=map._loadedCache;
+    currentMap=map;NODES=lc.NODES;EDGES=lc.EDGES;ADJ=lc.ADJ;
+    RADJ=lc.RADJ;LEVELS=lc.LEVELS;OFFGRID=lc.OFFGRID;
+    BUILDINGS=lc.BUILDINGS;ONEWAY=lc.ONEWAY;
+    EXIT_DIST_CACHE=lc.EXIT_DIST_CACHE;DIST_TO_CACHE=lc.DIST_TO_CACHE;
+    if(typeof freeDetailCache==="function")freeDetailCache();
+    else detailCache=null;
+    applyTheme(map.themeId||THEME_REGISTRY[0].id);
+    loadSave();updateMapText();scheduleDetailBuild();
+    if(typeof renderCityButtons==="function"&&
+       document.getElementById("cityBtns"))renderCityButtons();
+    loadStats={city:map.id,totalMs:Math.round(Date.now()-loadT0),
+      cached:true,parts:{}};
+    return map;
+  }
   var v=validateMap(map);
   if(!v.ok)throw new Error("Invalid map "+(map&&map.id)+": "+v.errors.join("; "));
   currentMap=map;
@@ -513,13 +538,16 @@ function loadMap(map){
     var dot=(b.x-a.x)*dir[0]+(b.y-a.y)*dir[1];
     if(Math.abs(dot)>1)ONEWAY[e.i]=dot>0?1:-1;
   });
+  loadParts.graph=Math.round(Date.now()-loadT0);
   var allLevels=map.levels.slice();
   if(map.campaign!==false&&allLevels.length===5){
     if(!map._campaign)map._campaign=generateCampaignLevels(map);
     allLevels=allLevels.concat(map._campaign);
   }
   LEVELS=allLevels.map(function(lv,i){
-    var ct=(map.tuningByLevel||[])[i]||{}; /* city balance as data */
+    var ct=Object.assign({},(map.tuningByLevel||[])[i]||{},
+      (typeof CITY_TUNING!=="undefined"&&CITY_TUNING[map.id]&&
+       CITY_TUNING[map.id][i])||{}); /* city balance as data + parity overrides */
     var start=index[lv.startNodeId];
     var exits=lv.exitNodeIds.map(function(id){return index[id];});
     /* initial heading: first step of the shortest route to an exit */
@@ -637,26 +665,28 @@ function loadMap(map){
       desc:lv.desc||(lv.policeCount+" police. Reach the exit unseen.")
     };
   });
+  loadParts.levels=Math.round(Date.now()-loadT0);
   OFFGRID=buildOffGrid();
+  loadParts.offgrid=Math.round(Date.now()-loadT0);
   BUILDINGS=buildBuildings();
+  loadParts.buildings=Math.round(Date.now()-loadT0);
   /* Free the old city's baked detail canvases before dropping the
      cache: zeroing width/height releases the backing store now
      instead of waiting on GC (city switches held ~175MB). Generic
      over the render-owned cache shape; non-canvas values skipped. */
-  if(typeof detailCache!=="undefined"&&detailCache){
-    for(var dk in detailCache){
-      var dv=detailCache[dk];
-      if(dv&&typeof dv==="object"&&"width" in dv&&"height" in dv&&
-         typeof dv.getContext==="function"){dv.width=0;dv.height=0;}
-    }
-  }
-  detailCache=null;
+  if(typeof freeDetailCache==="function")freeDetailCache();
+  else detailCache=null;
   applyTheme(map.themeId||THEME_REGISTRY[0].id); /* city + cars together */
   loadSave();
   updateMapText();
   scheduleDetailBuild();
   if(typeof renderCityButtons==="function"&&
      document.getElementById("cityBtns"))renderCityButtons();
+  map._loadedCache={NODES:NODES,EDGES:EDGES,ADJ:ADJ,RADJ:RADJ,
+    LEVELS:LEVELS,OFFGRID:OFFGRID,BUILDINGS:BUILDINGS,ONEWAY:ONEWAY,
+    EXIT_DIST_CACHE:EXIT_DIST_CACHE,DIST_TO_CACHE:DIST_TO_CACHE};
+  loadStats={city:map.id,totalMs:Math.round(Date.now()-loadT0),
+    cached:false,parts:loadParts};
   return map;
 }
 function loadMapById(id){
@@ -666,6 +696,10 @@ function loadMapById(id){
     MAP_REGISTRY.map(function(m){return m.id;}).join(", ")+")");
 }
 function updateMapText(){
+  if(currentMap&&typeof cam!=="undefined"&&!G){
+    cam.x=(currentMap.bounds.minX+currentMap.bounds.maxX)/2;
+    cam.y=(currentMap.bounds.minY+currentMap.bounds.maxY)/2;
+  }
   if(!currentMap||typeof document==="undefined")return;
   var fine=document.getElementById("mapFine");
   if(fine)fine.textContent=currentMap.attribution||

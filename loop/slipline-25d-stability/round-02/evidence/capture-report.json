@@ -1,0 +1,75 @@
+{
+ "base": "http://127.0.0.1:33255",
+ "shots": [
+  "turn-heading-000-390.png",
+  "turn-heading-045-390.png",
+  "turn-heading-090-390.png",
+  "turn-heading-135-390.png",
+  "turn-heading-135-rebaked-390.png",
+  "gameplay-chase-390.png",
+  "gameplay-cones-390.png",
+  "gameplay-cones-crop.png (2x crop of cones frame)",
+  "gameplay-exit-open-390.png",
+  "car-seattle-downtown.png (Yellow cab sedan)",
+  "car-chennai-anna-salai.png (Yellow-black auto-rickshaw)",
+  "car-dubai-business-bay.png (Gold supercar)",
+  "car-police-lineup.png"
+ ],
+ "errors": [],
+ "centre": {
+  "x": 75,
+  "y": 42
+ },
+ "perfAfterSweep": {
+  "frames": 94,
+  "fps": 13.9,
+  "frameMsAvg": 72,
+  "frameMsP50": 66.7,
+  "frameMsP95": 187.9,
+  "frameMsMax": 399.9,
+  "drawMsAvg": 29.56,
+  "updateMsAvg": 0.9,
+  "bake": {
+   "city": "seattle-downtown",
+   "slices": 33,
+   "maxSliceMs": 89,
+   "maxSliceLabel": "buildings",
+   "totalMs": 774,
+   "wallMs": 2795,
+   "done": true,
+   "canvasMB": 34.3,
+   "freedMB": 0,
+   "switches": 0,
+   "detailCity": "seattle-downtown|seattle"
+  },
+  "load": {
+   "city": "seattle-downtown",
+   "totalMs": 2,
+   "cached": true,
+   "parts": {}
+  },
+  "extrude": {
+   "buildings": 175,
+   "filler": 689,
+   "fallbackHeights": 32,
+   "medianLevels": 5,
+   "flatOnly": 7,
+   "facadePx": {
+    "low": 21,
+    "mid": 39,
+    "tower": 56,
+    "max": 56
+   },
+   "spriteMB": 0,
+   "lastVis": 21,
+   "compMB": 10.8,
+   "compCount": 40
+  }
+ },
+ "rebakePixelDiff": {
+  "pixels": 329160,
+  "anyDiffPct": 0.011,
+  "over10Pct": 0
+ },
+ "roadblocks": 1
+}

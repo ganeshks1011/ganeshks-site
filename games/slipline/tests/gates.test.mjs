@@ -112,6 +112,8 @@ test('menu teaching, progress/daily, share slip',()=>{
   hooks.renderMenuMeta();
   assert.match(elements.get('startSub').textContent,/Chase L1\/20/);
   assert.match(elements.get('dailyLine').textContent,/Daily SLP-\d{8}-/);
+  assert.match(elements.get('dailyLine').textContent,/streak 0 days/);
+  assert.match(elements.get('dailyLine').textContent,/Ghost:/);
   const txt=hooks.shareSlipText({escaped:true,level:3,rating:'A',score:1234,
     time:83,challenge:'SLP-20270101-SEATTLE-L3',
     mapId:'seattle-downtown',mapName:'Seattle'});
@@ -122,4 +124,44 @@ test('menu teaching, progress/daily, share slip',()=>{
   assert.equal(hooks.nextDailyStreak({last:'2026-12-31',streak:2},'2027-01-01','2026-12-31'),3);
   assert.equal(hooks.nextDailyStreak({last:'2027-01-01',streak:3},'2027-01-01','2026-12-31'),3);
   assert.equal(hooks.nextDailyStreak({last:'2026-12-20',streak:9},'2027-01-01','2026-12-31'),1);
+});
+
+test('one threat meter + marker teaching + perf instrument',()=>{
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  assert.ok(!html.includes('statusFill'),'no status fill meter');
+  assert.ok(!html.includes('heatDots'),'no heat dot meter');
+  assert.ok(html.includes('bustedFill'),'catch bar is the one meter');
+  assert.match(html,/amber = being seen/);
+  assert.match(html,/P garage hides you/);
+  const render=fs.readFileSync(path.join(root,'src/07-render.js'),'utf8');
+  assert.ok(!render.includes('catch arc around the player'));
+  assert.ok(!render.includes('_eyeMeters'));
+  for(const label of ['EXIT LOCKED','ROADBLOCK','last known','GARAGE'])
+    assert.ok(render.includes(label),label);
+  assert.ok(!render.includes('setLineDash([3,8])'),'cone edge never dashed');
+  assert.ok(render.includes('ce.chase?4:3.6'),'cone outline >=3px solid');
+  assert.ok(!render.includes('swept silhouette: grounds'),'no facade wedges');
+  assert.ok(render.includes('1500/extent'),'canvas budget cap');
+  const sim=fs.readFileSync(path.join(root,'src/06-sim-levels.js'),'utf8');
+  assert.ok(sim.includes('G.threatState'),'one threat state surface');
+  assert.ok(sim.includes('DRAINING'),'searching meter copy');
+  const {hooks}=loadGame();
+  assert.ok(hooks.perf&&hooks.perf.bake,'perf instrument exposed');
+  assert.ok('freedMB' in hooks.perf.bake,'freeing instrument');
+  assert.equal(typeof hooks.perf.fps,'object'); // null until frames run
+});
+
+test('city parity overrides reference real cities and levers',()=>{
+  const {hooks,sandbox}=loadGame();
+  const ids=new Set(hooks.registry.map(r=>r.id));
+  const levers=new Set(['bustRateMult','bustDrainMult','singleCopFillCap',
+    'chaseBonus','detectMult','losBreakBonus','exitUnlockSec',
+    'encounterDist','coneRange','turnSpeed','pressureNorm',
+    'pursuerCap','avenueSpeedMult']);
+  for(const [id,levels] of Object.entries(sandbox.CITY_TUNING)){
+    assert.ok(ids.has(id),id);
+    assert.equal(levels.length,5,id);
+    for(const t of levels)if(t)for(const k of Object.keys(t))
+      assert.ok(levers.has(k),id+' '+k);
+  }
 });

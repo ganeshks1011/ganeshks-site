@@ -19,9 +19,16 @@ function buildBuildings(){
   return out;
 }
 /* ---- 2.5D EXTRUSION (render only; sim/graph untouched) ----
-   Oblique chase camera: the roof plane shifts one consistent screen
-   direction (up, slightly right = toward the horizon) by building
-   height, facade quads fill base->roof, windows ride the facades.
+   World-locked oblique: the roof plane shifts one fixed WORLD
+   direction (north-east: +x east, +y north) by building height,
+   facade quads fill base->roof, windows ride the facades. The
+   screen shift is that world vector rotated by camPhi, so through
+   a turn the whole scene rotates rigidly and facades never swim
+   against their footprints (Ganesh playtest 2027-01-01: screen-
+   locked lean + heading rebakes made buildings move weirdly when
+   the car turned). North-up it is identical to the old up-right
+   lean. Composites baked at any heading blit-rotate exactly, so
+   heading change never rebakes.
    R2 (review P0-1): facade height is EXAGGERATED, specified in CSS px
    at gameplay scale (sc 2.81 on 390x844): low blocks (<=3 levels)
    10-12px, mid (6-8) 21-25px, towers (12+) 37-60px, so the height
@@ -45,7 +52,14 @@ function facadePxForLevels(levels){
      by wall alone: 3lv 16px, 5lv 22px, 8lv 32px, 12lv 48px,
      16lv 60px, 25lv 68px at gameplay scale. */
   var lv=Math.max(1,levels||1);
-  return 10+72/(1+Math.exp(-(lv-9.5)/3.8)); /* 3lv 20px, 8lv 37px, 12lv 56px: obvious, roads readable */
+  return Math.min(56,10+72/(1+Math.exp(-(lv-9.5)/3.8))); /* 3lv 21px, 8lv 39px, 12lv+ 56px cap: obvious, roads readable */
+}
+/* World vector (wx east, wy north) -> screen px at magnitude h.
+   Matches toScreen's rotation exactly, so a world-locked offset
+   rotates rigidly with the map through any heading change. */
+function worldDirToScreenPx(wx,wy,h){
+  var c=Math.cos(camPhi),sn=Math.sin(camPhi);
+  return [h*(wx*c+wy*sn),h*(wx*sn-wy*c)];
 }
 function extrudeShiftPx(facadePx,sc){
   /* sub-gameplay scales exaggerate (pow<1): at intro-3s sc 0.86 the
@@ -54,11 +68,11 @@ function extrudeShiftPx(facadePx,sc){
   var f=extrudeLeanF(sc);
   var ratio=Math.min(1.15,Math.pow(sc/EXTRUDE.gameSc,0.72));
   var h=facadePx*ratio*f;
-  return [h*EXTRUDE.leanXR,-h];
+  return worldDirToScreenPx(EXTRUDE.leanXR,1,h);
 }
 function extrudeShiftForHeight(heightM,sc){
   return extrudeShiftPx(
-    Math.min(98,facadePxForLevels(heightM/EXTRUDE.levelM)),sc);
+    facadePxForLevels(heightM/EXTRUDE.levelM),sc);
 }
 /* FREE-DRIVE FEEL LAYER (render/audio only; graph movement, AI and
    tuning untouched). Visual heading is a spring chasing the true
@@ -434,22 +448,33 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.restore(); /* shadow clip */
   }
   if(mode==="lights")return;
-  /* contact shadow: soft ellipse, world-consistent SE offset */
+  /* One shadow rule for every car (round-02 P1): a single soft
+     ellipse offset south-east in WORLD space, the same direction
+     as the building cast shadow (worldDir 0.78,-0.62 in
+     drawBuildingVector), magnitude in capped screen px so the
+     menu preview and gameplay agree. No hard footprint rect:
+     that read as a second body, and was invisible on Seattle
+     where it hid under the body layers. */
   {
-    var shS=toScreen(x+1.6,y-2.4);
-    ctx.save();ctx.translate(shS[0],shS[1]);ctx.rotate(camPhi-heading);
+    var shOff=worldDirToScreenPx(0.78,-0.62,
+      Math.min(15,Math.max(3.5,2.7*sc)));
+    ctx.save();ctx.translate(px+shOff[0],py+shOff[1]);
+    ctx.rotate(camPhi-heading);
     var shG=ctx.createRadialGradient(0,0,2,0,0,L*0.62);
-    shG.addColorStop(0,"rgba(0,0,0,.5)");shG.addColorStop(1,"rgba(0,0,0,0)");
-    ctx.fillStyle=shG;ctx.scale(1,0.55);
+    shG.addColorStop(0,"rgba(2,5,10,.40)");
+    shG.addColorStop(0.65,"rgba(2,5,10,.22)");
+    shG.addColorStop(1,"rgba(2,5,10,0)");
+    ctx.fillStyle=shG;ctx.scale(1,(Wd*0.72)/(L*0.62));
     ctx.beginPath();ctx.arc(0,0,L*0.62,0,7);ctx.fill();
     ctx.restore();
   }
-  if(!isPolice){ctx.save();ctx.strokeStyle="rgba(255,201,60,.95)";
-    ctx.lineWidth=2.4;ctx.beginPath();
-    ctx.arc(px,py,12.5*sc,0,7);ctx.stroke();ctx.restore();}
+  /* No player ring: gold body + shadow identify the taxi; a ring
+     re-encoded threat next to the one catch meter. */
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
   /* body roll + pitch squash (feel only) */
-  ctx.scale(1+((opts&&opts.pitch)||0),1-Math.min(0.09,Math.abs(slip)*0.14));
+  var squashX=1+((opts&&opts.pitch)||0),
+      squashY=1-Math.min(0.09,Math.abs(slip)*0.14);
+  ctx.scale(squashX,squashY);
   var body=(interceptor&&style.interceptor&&style.interceptor.body)||style.body;
   var stripe=(interceptor&&style.interceptor&&style.interceptor.stripe)||style.stripe;
   var accent=(interceptor&&style.interceptor&&style.interceptor.accentStripe)||
@@ -487,6 +512,78 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     ctx.quadraticCurveTo(-L/2,-Wd/2,-L/2+Wd*0.3,-Wd/2);
     ctx.closePath();
   }
+  /* 2.5D car (Ganesh steer): body + cabin extruded along the SAME
+     world-locked lean as buildings, so car and city rotate rigidly
+     together through turns (no swimming). Ground wheels + dark
+     side-panel sweep stay at the footprint; the painted top
+     (body, livery, cabin, roof sign) rides at the lean offset,
+     cabin one step higher again. Heights by silhouette: auto
+     tall cabin, supercar low, SUV/black cab upright. */
+  var leanF2=Math.max(0.35,extrudeLeanF(sc));
+  /* Round-02: body ~10px + cabin ~8px at gameplay sc 2.81 (was
+     4.5+3.7px: flat sticker). Same world lean as buildings. */
+  /* Lean magnitude is capped in screen px (round-02 P0): at the
+     menu-preview scale (sc 6.2) the uncapped offset doubled and
+     tore the cabin/body off the wheels. Gameplay (sc 2.81) is
+     unchanged for the body, cabin slightly tighter/centred. */
+  /* Round-03 P0: narrow bodies (auto/supercar) get a thinner
+     side band: at the sedan cap the band was nearly as wide as
+     the body and read as a second hull (Chennai/Dubai). */
+  var bodyH=Math.min(isAuto?6:isSuper?5.5:10.5,
+    (isAuto?3.1:isSuper?2.7:3.6)*sc*leanF2);
+  var cabH=Math.min(isAuto?4.5:6.5,(isAuto?4.6:isSuper?2.0:
+    (style.shape==="suv"||style.shape==="cab"||style.shape==="wagon")?3.6:3.0)*sc*leanF2);
+  function leanLocal(h){
+    var sh=worldDirToScreenPx(EXTRUDE.leanXR,1,h);
+    var a=heading-camPhi,ca=Math.cos(a),sa=Math.sin(a);
+    /* undo the feel squash: lean is a world vector, slip/pitch
+       must not shrink it along car axes mid-turn (swim) */
+    return [(sh[0]*ca-sh[1]*sa)/squashX,
+            (sh[0]*sa+sh[1]*ca)/squashY];
+  }
+  var carLean=leanLocal(bodyH),cabLean=leanLocal(cabH);
+  if(bodyH>0.4){
+    /* ONE coherent side face (round-02 P0): the ground footprint
+       filled once in shaded body colour; the body top drawn over
+       it at the lean offset leaves exactly one side band between
+       them. The old 8-step alpha sweep read as stacked layers. */
+    ctx.fillStyle=body;bodyPath();ctx.fill();
+    /* narrow bodies: lighter shade so the band reads as the
+       body's side, not a dark-olive hull beside it */
+    ctx.fillStyle=(isAuto||isSuper)?"rgba(4,8,15,.36)":
+      "rgba(4,8,15,.58)";bodyPath();ctx.fill();
+    /* Wheels overlap the body-top edge with no gap: centred on
+       the top edge (carLean frame), half tucked under the body
+       top drawn next, half protruding. Ground-frame wheels were
+       detached pills once the body leaned away from them. */
+    var wheelT=Wd*((isAuto||isSuper)?0.24:0.21),wheelL=L*0.19;
+    /* offset follows the body taper at that axle: a supercar
+       front wheel centred on Wd/2 floats off the narrowed nose.
+       Round-03: centres sit ON the tapered edge (inner half over
+       the body, outer half proud) so no white gap can open. */
+    (isAuto?
+      [[-L*0.34,-1,0.5],[-L*0.34,1,0.5]]:
+     isSuper?
+      [[-L*0.34,-1,0.49],[L*0.24,-1,0.4],
+       [-L*0.34,1,0.49],[L*0.24,1,0.4]]:
+      [[-L*0.34,-1,0.5],[L*0.30,-1,0.5],
+       [-L*0.34,1,0.5],[L*0.30,1,0.5]])
+      .forEach(function(w){
+      var wx=carLean[0]+w[0]-wheelL/2,
+          wy=carLean[1]+w[1]*Wd*w[2]-wheelT/2;
+      ctx.fillStyle="rgba(3,5,9,.98)";
+      roundRect(wx,wy,wheelL,wheelT,wheelT*0.42);ctx.fill();
+      ctx.fillStyle="rgba(225,238,252,.8)"; /* hub on the exposed half */
+      ctx.fillRect(wx+wheelL*0.34,
+        wy+(w[1]<0?wheelT*0.1:wheelT*0.62),wheelL*0.32,wheelT*0.28);
+    });
+    if(isAuto){ /* single front wheel tucked under the nose tip */
+      ctx.fillStyle="rgba(3,5,9,.98)";
+      roundRect(carLean[0]+L*0.31,carLean[1]-wheelT*0.45,
+        L*0.18,wheelT*0.9,wheelT*0.42);ctx.fill();
+    }
+    ctx.translate(carLean[0],carLean[1]);
+  }
   var bodyGrad=ctx.createLinearGradient(0,-Wd/2,0,Wd/2);
   bodyGrad.addColorStop(0,"rgba(255,255,255,.34)");
   bodyGrad.addColorStop(0.32,"rgba(255,255,255,.05)");
@@ -517,7 +614,10 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.stroke();
   /* side stripes (livery), clipped to the tapered body */
   ctx.save();bodyPath();ctx.clip();
-  if(stripe){
+  /* Round-03 P0: no full-length side stripes on the auto or the
+     player supercar: at narrow-body width they read as detached
+     black bars down the flank (Dubai left-rear bar). */
+  if(stripe&&!isAuto&&!(isSuper&&!isPolice)){
     ctx.fillStyle=stripe;
     ctx.fillRect(-L*0.46,-Wd/2+1.2,L*0.92,Math.max(2,Wd*(isPolice?0.17:0.08)));
     ctx.fillRect(-L*0.46,Wd/2-1.2-Math.max(2,Wd*(isPolice?0.17:0.08)),L*0.92,Math.max(2,Wd*(isPolice?0.17:0.08)));
@@ -540,6 +640,16 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   var cab={sedan:[-0.20,0.44,0.74],hatch:[-0.34,0.52,0.78],suv:[-0.38,0.62,0.84],auto:[-0.38,0.58,0.72],wagon:[-0.40,0.66,0.86],cab:[-0.36,0.62,0.88],supercar:[-0.22,0.42,0.58]}[style.shape]||
     [-0.20,0.44,0.74];
   var cabX=L*cab[0],cabL=L*cab[1],cabW=Wd*cab[2];
+  if(cabH>0.4){
+    /* Cabin wall: one shaded base silhouette, roof over it at the
+       capped lean offset (same one-face rule as the body). The
+       base stays centred on the body shell. */
+    ctx.fillStyle=style.cabin;
+    roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.fill();
+    ctx.fillStyle="rgba(4,8,15,.5)";
+    roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.fill();
+    ctx.translate(cabLean[0],cabLean[1]);
+  }
   var glass=ctx.createLinearGradient(cabX,-cabW/2,cabX+cabL,cabW/2);
   glass.addColorStop(0,"#33465f");glass.addColorStop(0.45,style.cabin);
   glass.addColorStop(1,"#0d1624");
@@ -557,12 +667,14 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.fillRect(cabX+cabL*0.82,-cabW*0.4,2.4,cabW*0.8);
   ctx.fillStyle="rgba(170,205,240,.34)";
   ctx.fillRect(cabX+cabL*0.03,-cabW*0.38,2,cabW*0.76);
-  /* mirrors */
-  ctx.fillStyle=body;
-  ctx.fillRect(cabX+cabL*0.86,-cabW/2-2.2,3.4,2.4);
-  ctx.fillRect(cabX+cabL*0.86,cabW/2-0.2,3.4,2.4);
-  /* wheels */
-  (isAuto?
+  /* mirrors (not on the auto: tabs beside the driver) */
+  if(!isAuto){
+    ctx.fillStyle=body;
+    ctx.fillRect(cabX+cabL*0.86,-cabW/2-2.2,3.4,2.4);
+    ctx.fillRect(cabX+cabL*0.86,cabW/2-0.2,3.4,2.4);
+  }
+  /* wheels already drawn at the ground footprint (2.5D pass) */
+  if(bodyH<=0.4)(isAuto?
     [[-L*0.36,-Wd/2],[-L*0.36,Wd/2-3.4],[L*0.34,-1.7]]:
     [[-L*0.34,-Wd/2],[L*0.3,-Wd/2],[-L*0.34,Wd/2-3.4],[L*0.3,Wd/2-3.4]]).forEach(function(w){
     ctx.fillStyle="rgba(6,9,14,.95)";
@@ -691,22 +803,45 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       roofSign(cabX+cabL*0.38,cabL*0.26,Wd*0.32,"#f7c948","TAXI");
       plate("#facc15");
     }else if(isAuto){
+      /* Auto-rickshaw read (round-02 P0): boxy rear canopy over
+         the bench, open driver saddle, handlebar, front cowl and
+         mudguard over the single front wheel. No side bars. */
       var chennai=style.model==="autoChennai";
-      ctx.fillStyle=chennai?"#141414":"#facc15";
-      roundRect(-L*0.46,-Wd*0.44,L*0.54,Wd*0.88,Wd*0.24);ctx.fill();
-      ctx.fillStyle=chennai?"#f7c948":"#14532d";
-      roundRect(-L*0.38,-Wd*0.2,L*0.3,Wd*0.4,3);ctx.fill();
-      ctx.strokeStyle="#111827";ctx.lineWidth=2;
-      ctx.beginPath();ctx.moveTo(L*0.16,-Wd*0.3);ctx.lineTo(L*0.3,0);
-      ctx.lineTo(L*0.16,Wd*0.3);ctx.stroke();
-      ctx.fillStyle=chennai?"#f7c948":"#16a34a";
-      ctx.beginPath();ctx.arc(L*0.36,0,Wd*0.22,0,7);ctx.fill();
-      ctx.fillStyle="#0b1220";
-      ctx.fillRect(-L*0.02,-Wd*0.5,L*0.3,Wd*0.16);
-      ctx.fillRect(-L*0.02,Wd*0.34,L*0.3,Wd*0.16);
+      /* Round-03 P0: canopy narrower than the body and ending
+         well behind the driver, so both rear wheels stand proud
+         of it and the open saddle reads: canopy, driver, three
+         wheels, no label needed. */
+      ctx.fillStyle=chennai?"#141414":"#facc15"; /* canopy */
+      roundRect(-L*0.49,-Wd*0.42,L*0.52,Wd*0.84,Wd*0.22);ctx.fill();
+      ctx.strokeStyle=chennai?"#f7c948":"#14532d";ctx.lineWidth=Math.max(1.6,Wd*0.045);
+      roundRect(-L*0.49,-Wd*0.42,L*0.52,Wd*0.84,Wd*0.22);ctx.stroke();
+      ctx.fillStyle="rgba(255,255,255,.10)"; /* canopy top panel */
+      roundRect(-L*0.43,-Wd*0.31,L*0.4,Wd*0.62,Wd*0.18);ctx.fill();
+      ctx.strokeStyle="rgba(247,201,72,.55)"; /* canopy ribs */
+      ctx.lineWidth=Math.max(1.4,Wd*0.035);ctx.beginPath();
+      [-0.36,-0.22,-0.08].forEach(function(rx){
+        ctx.moveTo(L*rx,-Wd*0.36);ctx.lineTo(L*rx,Wd*0.36);});
+      ctx.stroke();
+      ctx.fillStyle=chennai?"#f7c948":"#14532d"; /* canopy trims */
+      ctx.fillRect(-L*0.49,-Wd*0.36,L*0.05,Wd*0.72);
+      ctx.fillRect(L*0.005,-Wd*0.38,L*0.028,Wd*0.76);
+      /* driver: shoulders + head in the open saddle, clear of
+         the canopy front edge */
+      ctx.fillStyle="#1f2937";ctx.beginPath();
+      ctx.ellipse(L*0.155,0,Wd*0.16,Wd*0.31,0,0,7);ctx.fill();
       ctx.fillStyle="#f2c49b";ctx.beginPath();
-      ctx.arc(L*0.07,0,Wd*0.16,0,7);ctx.fill();
-      plate("#facc15");
+      ctx.arc(L*0.185,0,Wd*0.145,0,7);ctx.fill();
+      ctx.strokeStyle="#111827";ctx.lineWidth=Math.max(1.6,Wd*0.05);
+      ctx.beginPath(); /* hairline arc, not a filled cap */
+      ctx.arc(L*0.185,0,Wd*0.145,Math.PI*0.6,Math.PI*1.4);ctx.stroke();
+      /* handlebar ahead of the driver */
+      ctx.strokeStyle="#111827";ctx.lineWidth=Math.max(1.6,Wd*0.05);
+      ctx.beginPath();ctx.moveTo(L*0.29,-Wd*0.24);
+      ctx.quadraticCurveTo(L*0.35,0,L*0.29,Wd*0.24);ctx.stroke();
+      /* front cowl; the single wheel is redrawn over it below,
+         tucked inside the nose tip, no plate bar across it */
+      ctx.fillStyle=chennai?"#f7c948":"#16a34a";
+      ctx.beginPath();ctx.ellipse(L*0.4,0,L*0.09,Wd*0.18,0,0,7);ctx.fill();
     }else if(style.model==="whiteCab"){
       roofSign(cabX+cabL*0.34,cabL*0.34,Wd*0.38,"#facc15","TAXI");
       plate("#facc15");
@@ -733,23 +868,62 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       roofSign(cabX+cabL*0.36,cabL*0.3,Wd*0.36,"#f8fafc","TAXI");
       plate("#2563eb");
     }else if(style.model==="supercar"){
-      ctx.fillStyle="#111827";
-      ctx.fillRect(cabX+cabL*0.1,-Wd*0.44,cabL*0.7,2);
-      ctx.fillRect(cabX+cabL*0.1,Wd*0.44-2,cabL*0.7,2);
-      for(var v=0;v<3;v++)ctx.fillRect(-L*0.44+v*L*0.07,-Wd*0.26,2.4,Wd*0.52);
-      ctx.fillStyle="#111827"; /* rear wing */
-      ctx.fillRect(-L*0.52,-Wd*0.52,L*0.09,Wd*1.04);
-      plate(style.plate);
+      /* Round-03 P0: side intakes gone (they read as black bars
+         down the flank); rear deck slats + a narrow inset wing
+         carry the supercar read. No front plate bar on the nose. */
+      ctx.fillStyle="rgba(17,24,39,.85)";
+      for(var v=0;v<3;v++)ctx.fillRect(-L*0.4+v*L*0.065,-Wd*0.18,2.2,Wd*0.36);
+      ctx.fillStyle="#111827"; /* rear wing, narrow and inset */
+      roundRect(-L*0.485,-Wd*0.3,L*0.045,Wd*0.6,Wd*0.04);ctx.fill();
+      ctx.fillStyle=style.plate||"#f8fafc"; /* rear plate only */
+      ctx.fillRect(-L/2,-Wd*0.13,3,Wd*0.26);
     }
   }
-  /* head / tail lights */
+  /* lights sit on the body top, not the cabin roof */
+  if(cabH>0.4)ctx.translate(-cabLean[0],-cabLean[1]);
+  /* Round-03 P0 top wheel pass (auto + supercar only; sedan and
+     police keep the ground-pass wheels): full pills straddling
+     the body edge over canopy/flank, so every wheel overlaps the
+     body with no white gap and the auto's three-wheel stance is
+     countable at 390px. */
+  if(isAuto||isSuper){
+    var twT=Wd*0.24,twL=L*0.19;
+    (isAuto?
+      [[-L*0.34,-1,0.5],[-L*0.34,1,0.5]]:
+      [[-L*0.34,-1,0.49],[L*0.24,-1,0.4],
+       [-L*0.34,1,0.49],[L*0.24,1,0.4]]).forEach(function(w){
+      var wx=w[0]-twL/2,wy=w[1]*Wd*w[2]-twT/2;
+      ctx.fillStyle="rgba(3,5,9,.98)";
+      roundRect(wx,wy,twL,twT,twT*0.42);ctx.fill();
+      ctx.fillStyle="rgba(225,238,252,.85)"; /* hub, outer half */
+      ctx.fillRect(wx+twL*0.34,
+        wy+(w[1]<0?twT*0.12:twT*0.6),twL*0.32,twT*0.28);
+    });
+    if(isAuto){ /* single front wheel + mudguard band over it */
+      ctx.fillStyle="rgba(3,5,9,.98)";
+      roundRect(L*0.3,-twT*0.52,L*0.2,twT*1.04,twT*0.46);ctx.fill();
+      ctx.fillStyle=body;
+      ctx.beginPath();
+      ctx.ellipse(L*0.34,0,L*0.035,Wd*0.11,0,0,7);ctx.fill();
+    }
+  }
+  /* head / tail lights: inset on tapered noses (supercar/auto
+     tips are narrower than the light pair, which floated) */
   ctx.fillStyle="#fff6d8";
-  roundRect(L/2-3,-Wd*0.4,3,Wd*0.22,1.2);ctx.fill();
-  roundRect(L/2-3,Wd*0.18,3,Wd*0.22,1.2);ctx.fill();
+  if(isAuto){
+    ctx.beginPath();ctx.arc(L*0.35,0,Math.max(1.6,Wd*0.06),0,7);ctx.fill();
+  }else{
+    var hlX=isSuper?L*0.33:L/2-3,hlY=isSuper?Wd*0.24:Wd*0.4;
+    roundRect(hlX,-hlY,3,Wd*0.2,1.2);ctx.fill();
+    roundRect(hlX,hlY-Wd*0.2,3,Wd*0.2,1.2);ctx.fill();
+  }
   var braking=opts&&opts.brake;
   ctx.fillStyle=braking?"#ff2222":"#ff4d4d";
-  roundRect(-L/2,-Wd*0.4,2.6,Wd*0.22,1.2);ctx.fill();
-  roundRect(-L/2,Wd*0.18,2.6,Wd*0.22,1.2);ctx.fill();
+  /* tapered rears: lights inset so they never hang past the corner */
+  var tlY=isSuper?Wd*0.28:isAuto?Wd*0.36:Wd*0.4,
+      tlH=(isSuper||isAuto)?Wd*0.2:Wd*0.22;
+  roundRect(-L/2+(isSuper?1.5:0),-tlY,2.6,tlH,1.2);ctx.fill();
+  roundRect(-L/2+(isSuper?1.5:0),tlY-tlH,2.6,tlH,1.2);ctx.fill();
   if(braking){
     var bf=ctx.createRadialGradient(-L/2,0,0,-L/2,0,Wd*0.9);
     bf.addColorStop(0,"rgba(255,40,40,.45)");bf.addColorStop(1,"rgba(255,40,40,0)");
@@ -876,6 +1050,87 @@ function drawEdgeMarkers(markers){
    layers (ground under roads, lamps/trees/signs above roads, both
    under cones/cars) so the chase stays at 60fps and readable. */
 var detailCache=null,detailBuildScheduled=false;
+/* Chunked bake (council P0: menu freeze): buildDetailLayersGen is a
+   generator with slice boundaries between bake sections; the driver
+   runs <=8ms slices between frames so menu/start never block on one
+   long task. detailCache swaps in whole when done; until then the
+   fallback roads/blocks render. Switching city cancels the job and
+   frees its partial canvases. bakeStats is the fps/bake instrument
+   evidence reads via __SLIPLINE__.perf. */
+var bakeJob=null,bakeStats={city:null,slices:0,maxSliceMs:0,
+  totalMs:0,wallMs:0,done:false,canvasMB:0,freedMB:0,switches:0};
+function detailCanvasMB(){
+  if(!detailCache)return 0;
+  var bytes=["ground","street","buildings","top","base"].reduce(
+    function(a,k2){var c=detailCache[k2];
+      return a+(c?c.width*c.height*4:0);},0);
+  ["extrude","filler"].forEach(function(k2){
+    (detailCache[k2]||[]).forEach(function(en){
+      if(en.cache)bytes+=en.cache.px*4;});});
+  return Math.round(bytes/104857.6)/10;
+}
+function freeCanvas(c){
+  if(c&&typeof c==="object"&&"width" in c&&"height" in c&&
+     typeof c.getContext==="function"){c.width=0;c.height=0;}
+}
+function freeDetailCache(){
+  var freed=detailCanvasMB();
+  if(bakeJob){bakeJob.cancelled=true;
+    (bakeJob.canvases||[]).forEach(function(c){
+      freed+=c.width*c.height*4/1048576;freeCanvas(c);});
+    bakeJob=null;}
+  if(freed>0){bakeStats.freedMB=Math.round(
+    ((bakeStats.freedMB||0)+freed)*10)/10;bakeStats.switches++;}
+  if(!detailCache)return;
+  ["ground","street","buildings","top","base"].forEach(function(k){
+    freeCanvas(detailCache[k]);});
+  ["extrude","filler"].forEach(function(k){
+    (detailCache[k]||[]).forEach(function(en){
+      if(en.cache){freeCanvas(en.cache.cv);
+        if(en.cache.prev)freeCanvas(en.cache.prev.cv);
+        en.cache=null;}});});
+  detailCache=null;
+}
+function buildDetailLayers(){
+  var d=currentMap&&currentMap.details;
+  if(!d)return null;
+  var key=currentMap.id+"|"+(currentTheme?currentTheme.id:"");
+  if(detailCache&&detailCache.key===key)return detailCache;
+  if(bakeJob&&bakeJob.key===key)return null; /* already baking */
+  if(bakeJob)freeDetailCache(); /* stale city job: cancel + free */
+  var job={key:key,gen:buildDetailLayersGen(),canvases:[],
+    cancelled:false,t0:performance.now()};
+  bakeJob=job;
+  bakeStats={city:currentMap.id,slices:0,maxSliceMs:0,totalMs:0,
+    wallMs:0,done:false,canvasMB:0,
+    freedMB:bakeStats.freedMB||0,switches:bakeStats.switches||0};
+  function slice(){
+    if(job.cancelled||bakeJob!==job)return;
+    var t0=performance.now();
+    try{
+      var r;
+      do{r=job.gen.next();if(r.value)job.lastLabel=r.value;}
+      while(!r.done&&performance.now()-t0<8);
+      var ms=performance.now()-t0;
+      bakeStats.slices++;bakeStats.totalMs+=ms;
+      if(ms>bakeStats.maxSliceMs){bakeStats.maxSliceMs=ms;
+        bakeStats.maxSliceLabel=job.lastLabel||null;}
+      if(r.done){
+        bakeJob=null;bakeStats.done=true;
+        bakeStats.wallMs=performance.now()-job.t0;
+        if(detailCache){detailCache.born=performance.now();
+          bakeStats.canvasMB=detailCanvasMB();}
+        return;
+      }
+    }catch(e){bakeJob=null;return;}
+    /* setTimeout slices: rAF starved the bake at low fps (menu
+       wall 6.9s headless); a 0ms timer still yields to paint
+       between <=8ms slices and finishes before control matters. */
+    if(typeof setTimeout!=="undefined")setTimeout(slice,0);
+  }
+  if(typeof setTimeout!=="undefined")setTimeout(slice,0);
+  return null;
+}
 function scheduleDetailBuild(){
   if(detailBuildScheduled||typeof setTimeout==="undefined")return;
   detailBuildScheduled=true;
@@ -1284,7 +1539,7 @@ function desatHex(hex,amt,f){
     Math.round((v+(grey-v)*amt)*(f||1))));}
   return "rgb("+mix(r)+","+mix(g)+","+mix(b)+")";
 }
-function buildDetailLayers(){
+function* buildDetailLayersGen(){
   var d=currentMap&&currentMap.details;
   if(!d)return null;
   var key=currentMap.id+"|"+(currentTheme?currentTheme.id:"");
@@ -1293,7 +1548,7 @@ function buildDetailLayers(){
      entirely beyond the gameplay half-diagonal (~165m); the old
      175/205 combo faded detail layers inside the playable area,
      double-exposing backdrop fabric as a diagonal wedge. */
-  var b=currentMap.bounds,margin=245;
+  var b=currentMap.bounds,margin=170;
   var minX=b.minX-margin,maxX=b.maxX+margin,minY=b.minY-margin,maxY=b.maxY+margin;
   /* Bake resolution reallocated (realism R1): buildings/top carry the
      detail the eye reads, so they bake at up to 1.85px/m (was 1.25,
@@ -1301,12 +1556,17 @@ function buildDetailLayers(){
      stay soft under lamp light at <=1.0px/m. Total decoded memory
      stays at/below the old four equal layers. All drawing below uses
      k (=kHi) coordinates; lo contexts are transform-scaled down. */
+  /* Round-02 canvas budget: <=32MB total detail canvases (was
+     ~105MB). Hi layers cap 1500px, lo 850px; dynamic vector
+     buildings/cars/cones stay crisp, baked ground/roofs are the
+     soft underlay they always were at gameplay zoom. */
   var extent=Math.max(maxX-minX,maxY-minY);
-  var k=Math.min(2.55,3350/extent);
-  var kLo=Math.min(1.15,1700/extent);
+  var k=Math.min(1.6,1500/extent);
+  var kLo=Math.min(0.9,850/extent);
   function makeCanvas(kk){
     var c=document.createElement("canvas");
     c.width=Math.ceil((maxX-minX)*kk);c.height=Math.ceil((maxY-minY)*kk);
+    if(bakeJob)bakeJob.canvases.push(c); /* freed if city switches mid-bake */
     return c;
   }
   /* Depth layers (Ganesh steer: light never lies over rooftops):
@@ -1337,14 +1597,17 @@ function buildDetailLayers(){
     if(fill){ctx.fillStyle=fill;ctx.fill();}
     if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}
   }
+  yield "Distantcity speckle faint warm windows"; /* bake slice boundary */
   /* Distant-city speckle: faint warm windows across the whole layer,
      covered wherever real buildings/roads/water sit on top, so map
      edges and sparse districts never read as empty void. */
+  yield "Ground material to the frame edge cityb"; /* bake slice boundary */
   /* Ground material to the frame edge: city-block grain at real-
      building value, so sparse districts and map edges read as
      unlit city, never black void or blueprint. */
   var SAT=satPal();
   var isSeattle=currentTheme&&currentTheme.id==="seattle";
+  yield "R4 P01P03 baked fabric roofs get the sa"; /* bake slice boundary */
   /* R4 P0-1/P0-3: baked fabric roofs get the same material paint as
      extruded roofs (seam grid by material, mottling, parapet shadow
      + coping, clutter with shadows, SE wall strip with lit windows).
@@ -1471,6 +1734,7 @@ function buildDetailLayers(){
     g.strokeStyle="rgba(4,7,13,.72)";g.lineWidth=Math.max(1.2,1.3*k);
     g.strokeRect(x0,y0,rw,rh);
   }
+  yield "R6 P11 groundplane lot treatment shared"; /* bake slice boundary */
   /* R6 P1-1: ground-plane lot treatment, shared by every fabric
      branch. Root cause of the NYC/Tokyo voids: cells intersecting a
      real footprint were painted plain alley fill (42x36m = ~118x101px
@@ -1616,6 +1880,7 @@ function buildDetailLayers(){
     }
     g.restore(); /* R7 P1-1: no per-parcel border; parcels merge into fabric */
   }
+  yield "R7 P11 detiling a cell near real footpr"; /* bake slice boundary */
   /* R7 P1-1 de-tiling: a cell near real footprints is split into
      1-3 irregular parcels (rarely 4 jittered quadrants), never a
      regular 2x2 sub-lot grid. Split lines jitter per cell, parcel
@@ -1661,6 +1926,7 @@ function buildDetailLayers(){
   g.fillStyle=isSeattle?"#353c45":
     desatHex(SAT.ground,0.32,isTokyo?0.5:0.68); /* R7 P1-1: Tokyo ground toward asphalt */ /* alley tone ~ street, not void */
   g.fillRect(0,0,(maxX-minX)*k,(maxY-minY)*k);
+  yield "R4 P15 ground material valuenoise mottl"; /* bake slice boundary */
   /* R4 P1-5 ground material: value-noise mottling at two scales,
      large tonal patches, pavement joint grid on the plat angle.
      Drawn under the fabric; visible in every alley, lot and gap so
@@ -1692,6 +1958,7 @@ function buildDetailLayers(){
     g.stroke();
     g.restore();
   })();
+  yield "Realfootprint grid shared by both fabri"; /* bake slice boundary */
   /* Real-footprint grid shared by both fabric branches: cells that
      intersect a footprint get ground-plane lots, never fake roofs. */
   var realFabricGrid={};
@@ -1820,6 +2087,7 @@ function buildDetailLayers(){
       g.restore();
     }
   }else{
+  yield "Generic city fabric on the streetgrid a"; /* bake slice boundary */
   /* Generic city fabric on the street-grid angle: block cells with a
      roof, an SE wall strip and a contact shadow, so sparse districts
      (NYC west, Tokyo voids) read as city, never empty asphalt.
@@ -1830,7 +2098,8 @@ function buildDetailLayers(){
   var fca=Math.cos(fabAng),fsa=Math.sin(fabAng);
   var fcx=(minX+maxX)/2,fcy=(minY+maxY)/2;
   var fext=Math.hypot(maxX-minX,maxY-minY)/2+60;
-  for(var fu2=-fext;fu2<fext;fu2+=42)for(var fv2=-fext;fv2<fext;fv2+=36){
+  for(var fu2=-fext;fu2<fext;fu2+=42){yield "fabric row";
+   for(var fv2=-fext;fv2<fext;fv2+=36){
     var fbx=fcx+fu2*fca-fv2*fsa,fby=fcy+fu2*fsa+fv2*fca;
     if(fbx<minX-50||fbx>maxX+50||fby<minY-50||fby>maxY+50)continue;
     var gh=detailHash(fbx*0.37,fby*0.53);
@@ -1869,20 +2138,23 @@ function buildDetailLayers(){
           0.3,0.42+gh*0.22),fwall);
     }
     g.restore();
+   }
   }
   }
+  yield "faint streetgrid texture continuing to"; /* bake slice boundary */
   /* faint street-grid texture continuing to the frame edge */
   g.strokeStyle="rgba(130,160,205,.045)";g.lineWidth=Math.max(1,0.9*k);
   g.beginPath();
   for(var glx=minX;glx<maxX;glx+=44){g.moveTo(X(glx),0);g.lineTo(X(glx),(maxY-minY)*k);}
   for(var gly=minY;gly<maxY;gly+=44){g.moveTo(0,Y(gly));g.lineTo((maxX-minX)*k,Y(gly));}
   g.stroke();
-  for(var dx2=minX;dx2<maxX;dx2+=(isIndia?14:22))
+  for(var dx2=minX;dx2<maxX;dx2+=(isIndia?14:22)){yield "fabric dots";
     for(var dy2=minY;dy2<maxY;dy2+=(isIndia?17:26)){
     var dh=detailHash(dx2*0.71,dy2*1.13);
     if(dh<(isIndia?0.14:0.26))continue;
     g.fillStyle=dh>0.8?"rgba(255,214,150,"+(0.1+dh*0.18)+")":(dh>0.5?"rgba(0,0,0,.18)":"rgba(255,255,255,.07)");
     g.fillRect(X(dx2+dh*12),Y(dy2+dh*12),Math.max(1.3,1.7*k),Math.max(1.3,1.7*k));
+    }
   }
   function pointInFlat(x,y,flat){
     var inside=false;
@@ -1892,9 +2164,11 @@ function buildDetailLayers(){
     }
     return inside;
   }
+  yield "R4 grain over the fabric itself fabric"; /* bake slice boundary */
   /* R4: grain over the fabric itself (fabric roofs + lots + alleys
      share one material world with the real roofs above them) */
   noiseOverlay(g,0,0,(maxX-minX)*k,(maxY-minY)*k,96,k,5,48,0.36,47,23);
+  yield "Water deep teal golden shore line spars"; /* bake slice boundary */
   /* Water: deep teal, golden shore line, sparse moonlit speckles
      clipped inside the polygon (reference: dark harbour, lit piers). */
   (d.water||[]).forEach(function(w){
@@ -1939,6 +2213,7 @@ function buildDetailLayers(){
     poly(g,w[0],null,"rgba(150,210,240,.34)",Math.max(1.1,1.3*k));
     poly(g,w[0],null,"rgba(255,214,150,.14)",Math.max(1,2.4*k));
   });
+  yield "Parks nearblack green treecanopy cluste"; /* bake slice boundary */
   /* Parks: near-black green, tree-canopy clusters, warm path lights.
      Quiet like the reference; never a flat bright slab. */
   (d.parks||[]).forEach(function(pk){
@@ -2091,6 +2366,7 @@ function buildDetailLayers(){
     }
     g.stroke();
   }
+  yield "Buildings deepblue nearblack rooftops a"; /* bake slice boundary */
   /* Buildings: deep-blue near-black rooftops (aerial-night reference).
      Parapet rim, inset roof panels, AC units, a rare helipad/skylight,
      and a dotted band of warm lit windows just inside the footprint
@@ -2098,6 +2374,7 @@ function buildDetailLayers(){
      All pre-rendered once; the chase never pays for this detail. */
   var bAng=(currentMap&&currentMap.buildingAngle)||0;
   var helipadSpots=[];
+  yield "25D extrude list real footprints roof s"; /* bake slice boundary */
   /* 2.5D extrude list: real footprints (roof sprites cropped after
      the corridor punch) + near-road filler boxes. Heights resolved
      once here; the per-frame pass only culls/sorts/draws. */
@@ -2134,6 +2411,7 @@ function buildDetailLayers(){
     }
     return false;
   }
+  yield "Lamps first facade bounce below needs l"; /* bake slice boundary */
   /* Lamps first: facade bounce (below) needs lamp direction, and the
      pools are shadow-cut by the same buildings they bounce off. */
   var lamps=(d.lamps||[]).slice();
@@ -2148,6 +2426,7 @@ function buildDetailLayers(){
       }
     });
   }
+  yield "Draw a baked light pool with building s"; /* bake slice boundary */
   /* Draw a baked light pool with building shadows CUT out: render to
      a temp tile, punch each nearby footprint's shadow hull (corners
      projected away from the source) with destination-out, then blit.
@@ -2215,6 +2494,7 @@ function buildDetailLayers(){
       var kk=gx+","+gy;(boxGrid[kk]=boxGrid[kk]||[]).push(o);
     }
   });
+  yield "Filler rooftops quiet procedural blocks"; /* bake slice boundary */
   /* Filler rooftops: quiet procedural blocks only where OSM has no
      footprint, off-road, outside parks/water — sparse districts
      (Chennai) get the same dense night-city read as downtown. */
@@ -2262,7 +2542,9 @@ function buildDetailLayers(){
     var bb=currentMap.bounds,diag2=Math.hypot(bb.maxX-bb.minX,bb.maxY-bb.minY);
     var placedFiller={}; /* R3 P0-5: filler-vs-filler spacing hash */
     var fStep=isIndia?16.5:26;
-    for(var fu=-diag2/2-340;fu<diag2/2+340;fu+=fStep)for(var fv=-diag2/2-340;fv<diag2/2+340;fv+=fStep){
+    for(var fu=-diag2/2-340;fu<diag2/2+340;fu+=fStep){
+      yield "filler row"; /* chunked bake: no 1s slice */
+      for(var fv=-diag2/2-340;fv<diag2/2+340;fv+=fStep){
       var fx=(bb.minX+bb.maxX)/2+fu*ca2-fv*sa2;
       var fy=(bb.minY+bb.maxY)/2+fu*sa2+fv*ca2;
       if(fx<bb.minX-225||fx>bb.maxX+225||fy<bb.minY-225||fy>bb.maxY+225)continue;
@@ -2397,14 +2679,17 @@ function buildDetailLayers(){
       }
       basectx.restore();
     }
+    } /* fu rows */
   }
-  (d.buildings||[]).forEach(function(bd){
+  for(var bdi=0;bdi<(d.buildings||[]).length;bdi++){
+    yield "buildings"; /* chunked bake */
+    var bd=d.buildings[bdi];
     var flat=bd[0],levels=bd[1]||0;
     var cx=0,cy=0,n=flat.length/2;
     if(isSeattle){
       var tcx=0,tcy=0;
       for(var wi=0;wi+1<flat.length;wi+=2){tcx+=flat[wi];tcy+=flat[wi+1];}
-      if(tcx/n<seaShoreX(tcy/n)+4)return; /* pier shed: dynamic pier owns it */
+      if(tcx/n<seaShoreX(tcy/n)+4)continue; /* pier shed: dynamic pier owns it */
     }
     var bx0=1e9,bx1=-1e9,by0=1e9,by1=-1e9;
     for(var i=0;i+1<flat.length;i+=2){
@@ -2964,13 +3249,16 @@ function buildDetailLayers(){
     poly(bctx,flat,null,"rgba(4,7,13,.7)",Math.max(1.3,1.6*k));
     poly(bctx,flat,null,"rgba(190,212,240,"+(0.13+tall*0.1)+")",
       Math.max(1,1.1*k));
-  });
+  }
+  yield "R3 P05 overlap suppression OSM stacks p"; /* bake slice boundary */
   /* R3 P0-5: overlap suppression. OSM stacks podium/tower/duplicate
      footprints; extruding all of them is the Tokyo domino stack.
      A smaller footprint whose centre sits inside a larger one (or
      whose bbox mostly coincides) draws flat, under the winner. */
-  extrudeList.forEach(function(en){
-    if(en.suppress||en.flatOnly)return;
+  for(var _ei=0;_ei<extrudeList.length;_ei++){
+    if(_ei%4===0)yield "overlap suppression";
+    var en=extrudeList[_ei];
+    if(en.suppress||en.flatOnly)continue;
     for(var oi=0;oi<extrudeList.length;oi++){
       var other=extrudeList[oi];
       if(other===en||other.suppress||other.area<=en.area*1.25)continue;
@@ -2980,14 +3268,18 @@ function buildDetailLayers(){
         en.flatOnly=true;en.facadePx=0;break;
       }
     }
-  });
+  }
+  yield "R2 no roof sprites Roofs are opaque vec"; /* bake slice boundary */
   /* R2: no roof sprites. Roofs are opaque vector paint in the
      dynamic pass (crisp at any scale, no ghost underlay, no decoded
      sprite memory); facade+roof composites are cached per heading
      bucket at draw time instead. */
+  yield "Asphalt wear street layer wheel tracks"; /* bake slice boundary */
   /* Asphalt wear (street layer): wheel tracks, patches, grain.
      World-anchored, baked once; paint drawn later stays readable. */
-  EDGES.forEach(function(e){
+  for(var _ai=0;_ai<EDGES.length;_ai++){
+    if(_ai%6===0)yield "asphalt wear";
+    var e=EDGES[_ai];
     var a=NODES[e.a],bb=NODES[e.b];
     var dx=bb.x-a.x,dy=bb.y-a.y,L=Math.hypot(dx,dy)||1;
     var ux=dx/L,uy=dy/L,pxn=-uy,pyn=ux;
@@ -3012,13 +3304,16 @@ function buildDetailLayers(){
         (8+ph2*10)*k,(3.2+ph2*3.2)*k);
       sctx.restore();
     }
-  });
+  }
+  yield "Lamp pools STREET layer under buildings"; /* bake slice boundary */
   /* Lamp pools: STREET layer under buildings AND shadow-cut, so light
      stops hard at a facade and never reappears behind the building.
      The facade facing the lamp carries the bounce (above). */
-  lamps.forEach(function(l){
-    if(isSeattle&&l[0]<seaShoreX(l[1])+10)return; /* no lamps in the bay */
-    if(insideBuilding(l[0],l[1],1))return; /* never inside a footprint */
+  for(var _li=0;_li<lamps.length;_li++){
+    if(_li%5===0)yield "lamp pools";
+    var l=lamps[_li];
+    if(isSeattle&&l[0]<seaShoreX(l[1])+10)continue;
+    if(insideBuilding(l[0],l[1],1))continue;
     shadowCutPool(l[0],l[1],13.5,function(tc,R){
       var grad=tc.createRadialGradient(R,R,0,R,R,13.5*k);
       grad.addColorStop(0,"rgba(255,214,150,.15)");
@@ -3031,7 +3326,8 @@ function buildDetailLayers(){
     });
     sctx.fillStyle="#fff0c4";
     sctx.beginPath();sctx.arc(X(l[0]),Y(l[1]),Math.max(1.3,1.05*k),0,7);sctx.fill();
-  });
+  }
+  yield "trees real OSM first procedural fill if"; /* bake slice boundary */
   /* trees: real OSM first, procedural fill if sparse */
   var trees=(d.trees||[]).slice();
   if(trees.length<(isIndia?195:300)){
@@ -3047,12 +3343,17 @@ function buildDetailLayers(){
       }
     });
   }
-  trees.forEach(function(tr){
-    if(isSeattle&&tr[0]<seaShoreX(tr[1])+16)return; /* no trees in the bay */
-    if(insideBuilding(tr[0],tr[1],6))return; /* canopy never on a roof */
-    if(distToRoad(tr[0],tr[1])<9.6)return; /* never on the kerb/road */
+  for(var _ti=0;_ti<trees.length;_ti++){
+    if(_ti%4===0)yield "trees";
+    var tr=trees[_ti];
+    if(isSeattle&&tr[0]<seaShoreX(tr[1])+16)continue;
+    if(insideBuilding(tr[0],tr[1],6))continue;
+    if(distToRoad(tr[0],tr[1])<9.6)continue;
+    var _nearNode=false;
     for(var ni2=0;ni2<NODES.length;ni2++)
-      if(Math.hypot(NODES[ni2].x-tr[0],NODES[ni2].y-tr[1])<16)return;
+      if(Math.hypot(NODES[ni2].x-tr[0],NODES[ni2].y-tr[1])<16)
+        {_nearNode=true;break;}
+    if(_nearNode)continue;
     var th2=detailHash(tr[0],tr[1]);
     var tx=X(tr[0]),ty=Y(tr[1]),r=(3.4+th2*2.8)*k;
     /* R3 P1: canopy rides up-left of its trunk (same lean as the
@@ -3139,15 +3440,18 @@ function buildDetailLayers(){
       t.fillStyle="rgba(255,205,130,.2)";
       t.beginPath();t.arc(tx+r*0.46,ty+r*0.36,r*0.15,0,7);t.fill();
     }
-  });
+  }
+  yield "Parked cars at the curb tiny dim realsc"; /* bake slice boundary */
   /* Parked cars at the curb: tiny, dim, real-scale background life
      like the reference aerials. Under cones/cars, never confused
      with police (no light bar, no cone, muted paint). */
   var parkedPaint=["#7c8794","#8a4a3c","#4c6a58","#9aa0a6","#44546e",
     "#77684e","#5c4a6e","#b8bcc0","#6e3a3a","#3a5a72"];
-  EDGES.forEach(function(e){
+  for(var _pi=0;_pi<EDGES.length;_pi++){
+    if(_pi%4===0)yield "parked cars";
+    var e=EDGES[_pi];
     var a=NODES[e.a],bb=NODES[e.b],len=e.len;
-    if(len<46||e.roadClass!=="major")return;
+    if(len<46||e.roadClass!=="major")continue;
     var dx=bb.x-a.x,dy=bb.y-a.y,L=Math.hypot(dx,dy)||1;
     var ux=dx/L,uy=dy/L,pxn=-uy,pyn=ux;
     var slots=Math.floor(len/13);
@@ -3181,7 +3485,8 @@ function buildDetailLayers(){
       t.fillRect(-2.82*k,0.38*k,0.42*k,0.5*k);
       t.restore();
     }
-  });
+  }
+  yield "POI storefronts neon bleed on the stree"; /* bake slice boundary */
   /* POI storefronts: neon bleed on the street layer, occluded by
      buildings like every other light. Rationed (hash gate), small,
      dim: a sign, never debris on a roof. */
@@ -3212,6 +3517,7 @@ function buildDetailLayers(){
     sctx.fillRect(-2.9*k,-0.9*k,5.8*k,0.45*k);
     sctx.restore();
   });
+  yield "traffic signals visual only no gameplay"; /* bake slice boundary */
   /* traffic signals (visual only, no gameplay effect) */
   (d.signals||[]).forEach(function(sg){
     if(isSeattle&&sg[0]<seaShoreX(sg[1])+14)return; /* no lights in the bay */
@@ -3234,6 +3540,7 @@ function buildDetailLayers(){
     drawPikeMarket(bctx,k);
     bctx.restore();
   }
+  yield "Road corridor punch Ganesh bug car over"; /* bake slice boundary */
   /* Road corridor punch (Ganesh bug: car over buildings): no
      building or tree may draw over a drivable road. Cut the road
      corridor out of the buildings/top layers; roads beneath show. */
@@ -3256,7 +3563,7 @@ function buildDetailLayers(){
     [[g,kLo,ground],[sctx,kLo,street],[basectx,kLo,base],[bctx,k,bld],[t,k,top]]
     .forEach(function(layer){
       var lc=layer[0],lk=layer[1],cv=layer[2];
-      var fade=92*lk,gw=cv.width,gh2=cv.height; /* R3: wider feather */
+      var fade=64*lk,gw=cv.width,gh2=cv.height; /* R3: wider feather */
       lc.save();lc.setTransform(1,0,0,1,0,0);
       lc.globalCompositeOperation="destination-out";
       [[0,0,fade,0],[gw,0,gw-fade,0],[0,0,0,fade],[0,gh2,0,gh2-fade]]
@@ -3288,6 +3595,7 @@ function buildDetailLayers(){
       });
     }
   })();
+  yield "R5 P02 densityaware lean caps neighbour"; /* bake slice boundary */
   /* R5 P0-2 density-aware lean caps: neighbour gap decides how far
      a roof may travel. Tokyo towers leaned over neighbours/roads at
      the sparse-city cap (min-dim x0.68); dense blocks cap at x0.42
@@ -3322,13 +3630,22 @@ function buildDetailLayers(){
           if(gg<gap)gap=gg;
         });
       }
-      var capFrac=0.9; /* was gap-capped to a stripe downtown: walls must read */
-      if(en.isFiller)capFrac=0.75;
       en.leanMul=1;
       var minDim=Math.min(en.bx1-en.bx0,en.by1-en.by0);
+      /* Round-03 P1: cap the wall against the footprint's narrow
+         dimension (0.62x, was 0.9x): a 50px wall on a 20m-wide
+         roof is what threw triangular shards past its corners.
+         Floor 20px keeps every wall inside the 20-56px goal. */
+      var wallCap=Math.max(20,minDim*EXTRUDE.gameSc*0.62);
       if(!en.flatOnly)
-        en.facadePx=Math.min(en.facadePx,
-          Math.max(9,minDim*EXTRUDE.gameSc*capFrac));
+        en.facadePx=Math.min(en.facadePx,wallCap);
+      /* Round-02/03 P1: plain large roofs read flat beside tall
+         small blocks when their levels are low. Floor the wall
+         by footprint area (24-30px), never past the cap above,
+         so height reads on plain roofs, not only tiled ones. */
+      if(!en.flatOnly&&en.area>600&&minDim>11)
+        en.facadePx=Math.max(en.facadePx,
+          Math.min(wallCap,22+en.area/220,30));
       /* footprint cut by a road corridor: flatten, never slice.
          Edge buckets keep this O(nearby), not O(city) per vertex. */
       var roadCut=false;
@@ -3413,6 +3730,12 @@ function drawDetailLayer(which,alphaMul){
   if(alphaMul!==undefined)
     layerAlpha=alphaMul>1?Math.max(layerAlpha,alphaMul-1)
       :layerAlpha*alphaMul;
+  /* Bake crossfade: detail fades in over the readable fallback
+     over 700ms instead of popping flat-black -> detailed. */
+  if(layers.born){
+    var fadeIn=Math.min(1,(performance.now()-layers.born)/700);
+    layerAlpha*=fadeIn*fadeIn*(3-2*fadeIn);
+  }
   if(sx1>sx0&&sy1>sy0&&layerAlpha>0.01){
     if(layerAlpha<1)ctx.globalAlpha=layerAlpha;
     ctx.drawImage(img,sx0,sy0,sx1-sx0,sy1-sy0,sx0,sy0,sx1-sx0,sy1-sy0);
@@ -3424,10 +3747,10 @@ function drawDetailLayer(which,alphaMul){
 /* ---- 2.5D dynamic pass ----
    Drawn after cones/lamp light (light stays occluded), inside the
    road-corridor clip: no roof or facade covers a drivable road or
-   the car. Depth-sorted by screen Y. Roofs are opaque vector paint
-   (R2: no translucent sprite, no ghost underlay); at gameplay scale
-   each building's facade+roof composite is pre-baked once per
-   settled heading and blitted axis-aligned, so the per-frame cost is
+   the car. Depth-sorted along the world lean axis. Roofs are opaque
+   vector paint (R2: no translucent sprite, no ghost underlay); at
+   gameplay scale each building's facade+roof composite is pre-baked
+   once and blit-rotated rigidly through turns, so the per-frame cost is
    one blit per visible building instead of rotated alpha sprites +
    clipped facade fills + window rects. */
 /* R3 P0-1/P0-2: per-building material families. Facade family and
@@ -3523,8 +3846,10 @@ function makeFillerEntry(x,y,w,h,ang,hash,levels,roofFill,roofDark,roofLite){
     roofFill:tintHex(rgbOf(roofFill),fam),
     roofDark:tintHex(rgbOf(roofDark),fam),
     roofLite:tintHex(rgbOf(roofLite),fam),
-    facadePx:Math.min(facadePxForLevels(levels)*0.82,
-      Math.max(16,Math.min(w,h)*EXTRUDE.gameSc*1.0))};
+    /* Round-03 P1: filler walls floored at 20px like real
+       buildings (was ~17px: plain filler roofs read flat) */
+    facadePx:Math.max(20,Math.min(facadePxForLevels(levels)*0.95,
+      Math.max(20,Math.min(w,h)*EXTRUDE.gameSc*0.62)))};
 }
 function polyPath(g,pts,dx,dy){
   g.beginPath();
@@ -3550,38 +3875,38 @@ function drawBuildingVector(g,en,sc,shift,basePts,detail){
     /* R3 P0-3: cast shadow length + softness scale with facade
        height (two-step penumbra), so tall reads tall even where
        the facade itself is a thin strip. */
-    if(detail){
-      polyPath(g,basePts,shiftMag*0.62+7,shiftMag*0.5+8);
-      g.fillStyle="rgba(3,6,12,.15)";g.fill("evenodd");
-    }
-    polyPath(g,basePts,shiftMag*0.34+3,shiftMag*0.28+4);
-    g.fillStyle="rgba(3,6,12,.36)";g.fill("evenodd");
-    /* swept silhouette: grounds the building, fills side gaps */
-    g.beginPath();
-    en.edges.forEach(function(ed){
-      var a=toScreen(ed.x1,ed.y1),b=toScreen(ed.x2,ed.y2);
-      g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);
-      g.lineTo(b[0]+shift[0],b[1]+shift[1]);
-      g.lineTo(a[0]+shift[0],a[1]+shift[1]);g.closePath();
-    });
-    basePts.forEach(function(pt,i){
-      if(i===0)g.moveTo(pt[0],pt[1]);else g.lineTo(pt[0],pt[1]);
-    });
-    g.closePath();
-    g.fillStyle="rgb(40,50,66)";g.fill(); /* R5: swept shadow facade lifted */
+    /* cast shadow falls south-east in WORLD space (sun north-west
+       of the lean), rotated with the map like the roof shift */
+    var shNear=worldDirToScreenPx(0.78,-0.62,shiftMag*0.34+4);
+    polyPath(g,basePts,shNear[0],shNear[1]);
+    g.fillStyle="rgba(3,6,12,.19)";g.fill("evenodd");
+    /* No swept silhouette: sweeping every edge of a concave
+       footprint painted dark triangular wedges across streets
+       (round-01 P0). Visible facades + roof below are the whole
+       extrusion; the footprint itself is the baked base layer. */
   }
-  /* visible facades: outward screen normal toward the viewer */
-  var leanLen=Math.hypot(EXTRUDE.leanXR,1);
-  var leanDirX=EXTRUDE.leanXR/leanLen,leanDirY=-1/leanLen;
+  /* visible facades: the walls the world-locked roof shift exposes
+     (outward normal against the actual shift direction) */
+  var leanDirX=shiftMag>0?shift[0]/shiftMag:0,
+      leanDirY=shiftMag>0?shift[1]/shiftMag:-1;
   var c=Math.cos(camPhi),sn=Math.sin(camPhi);
   var facades=[];
   if(!en.flatOnly)en.edges.forEach(function(ed,ei){
+    /* Round-03 P1 shard clamp: an edge shorter than ~half the
+       wall height, or nearly parallel to the lean, sweeps a
+       long thin triangle past the roof footprint instead of a
+       wall. Both are dropped; the baked footprint + adjacent
+       facades close the silhouette. */
+    if(ed.len<4||ed.len*sc<shiftMag*0.55)return;
     var snx=(ed.nx*c+ed.ny*sn),sny=(ed.nx*sn-ed.ny*c);
-    if(-(snx*leanDirX+sny*leanDirY)<0.04)return;
+    if(-(snx*leanDirX+sny*leanDirY)<0.16)return;
     var a=toScreen(ed.x1,ed.y1),b=toScreen(ed.x2,ed.y2);
-    facades.push({ed:ed,ei:ei,a:a,b:b,midY:(a[1]+b[1])/2});
+    facades.push({ed:ed,ei:ei,a:a,b:b,
+      depth:(ed.x1+ed.x2)/2*EXTRUDE.leanXR+(ed.y1+ed.y2)/2});
   });
-  facades.sort(function(u,v){return u.midY-v.midY;});
+  /* world-locked painter order (far NE first): screen-Y sort
+     flipped facade order mid-turn on concave footprints */
+  facades.sort(function(u,v){return v.depth-u.depth;});
   var winDark=[],winGrid=[],winWarm=[],winWarmSh=[],winCool=[];
   facades.forEach(function(fc){
     var a=fc.a,b=fc.b,lit=(fc.ed.lit===undefined?0.5:fc.ed.lit);
@@ -3725,10 +4050,18 @@ function drawBuildingVector(g,en,sc,shift,basePts,detail){
   var roofCx=rcx+shift[0],roofCy=rcy+shift[1];
   var bwPx=(en.bx1-en.bx0)*sc,bhPx=(en.by1-en.by0)*sc;
   var roofPxArea=en.area*sc*sc;
+  /* Roof detail is painted in the WORLD frame (map px: x east,
+     y south, rotated by camPhi), never screen axes: a composite
+     rebaked at a new heading (detail/scale change mid-turn) must
+     paint the identical picture, or clutter/mottling jump. */
+  var wc=Math.cos(camPhi),ws=Math.sin(camPhi);
+  function wOff(ox,oy){
+    return [roofCx+ox*wc-oy*ws,roofCy+ox*ws+oy*wc];
+  }
   polyPath(g,roofPts,0,0);
   if(detail){
-    var rg=g.createLinearGradient(roofCx-bwPx*0.4,roofCy-bhPx*0.4,
-      roofCx+bwPx*0.4,roofCy+bhPx*0.4);
+    var rgA=wOff(-bwPx*0.4,-bhPx*0.4),rgB=wOff(bwPx*0.4,bhPx*0.4);
+    var rg=g.createLinearGradient(rgA[0],rgA[1],rgB[0],rgB[1]);
     rg.addColorStop(0,en.roofLite);rg.addColorStop(0.55,en.roofFill);
     rg.addColorStop(1,en.roofDark);
     g.fillStyle=rg;
@@ -3742,11 +4075,12 @@ function drawBuildingVector(g,en,sc,shift,basePts,detail){
     g.save();polyPath(g,roofPts,0,0);g.clip("evenodd");
     for(var pa0=0;pa0<5;pa0++){ /* R7 P1-2: mottling floor */
       var ph0=detailHash(en.cx+pa0*43,en.cy-pa0*31);
+      var pc0=wOff((ph0-0.5)*bwPx*0.8,
+        (detailHash(pa0,en.cx)-0.5)*bhPx*0.8);
       g.fillStyle=ph0>0.5?"rgba(255,246,230,.1)":"rgba(4,8,16,.16)";
       g.beginPath();
-      g.ellipse(roofCx+(ph0-0.5)*bwPx*0.8,
-        roofCy+(detailHash(pa0,en.cx)-0.5)*bhPx*0.8,
-        bwPx*(0.16+ph0*0.2),bhPx*(0.14+ph0*0.16),ph0*3,0,7);
+      g.ellipse(pc0[0],pc0[1],
+        bwPx*(0.16+ph0*0.2),bhPx*(0.14+ph0*0.16),ph0*3+camPhi,0,7);
       g.fill();
     }
     var seamA0=camPhi-((currentMap&&currentMap.buildingAngle)||0);
@@ -3762,13 +4096,16 @@ function drawBuildingVector(g,en,sc,shift,basePts,detail){
     g.stroke();g.restore();
     for(var u0=0;u0<5;u0++){ /* detail-0 clutter, capped vs roof (R7 P1-2 slab cap) */
       var uh0=detailHash(en.cx+u0*31,en.cy-u0*17);
-      var ux0=roofCx+(uh0-0.5)*bwPx*0.62,uy0=roofCy+(detailHash(u0,en.cy)-0.5)*bhPx*0.62;
+      var uc0=wOff((uh0-0.5)*bwPx*0.62,
+        (detailHash(u0,en.cy)-0.5)*bhPx*0.62);
       var uw0=Math.min(7+uh0*9,bwPx*0.18+3),uhh0=Math.min(5+detailHash(u0,en.cx)*7,bhPx*0.18+3);
-      g.fillStyle="rgba(4,7,13,.4)";g.fillRect(ux0-uw0/2+2,uy0-uhh0/2+2.6,uw0,uhh0);
+      g.save();g.translate(uc0[0],uc0[1]);g.rotate(camPhi);
+      g.fillStyle="rgba(4,7,13,.4)";g.fillRect(-uw0/2+2,-uhh0/2+2.6,uw0,uhh0);
       g.fillStyle=uh0>0.6?"rgba(70,82,96,.92)":"rgba(50,60,72,.92)";
-      g.fillRect(ux0-uw0/2,uy0-uhh0/2,uw0,uhh0);
+      g.fillRect(-uw0/2,-uhh0/2,uw0,uhh0);
       g.fillStyle="rgba(238,246,252,.2)";
-      g.fillRect(ux0-uw0/2,uy0-uhh0/2,uw0,1.6);
+      g.fillRect(-uw0/2,-uhh0/2,uw0,1.6);
+      g.restore();
     }
     polyPath(g,insetPts(roofPts,roofCx,roofCy,0.07),0,0);
     g.strokeStyle="rgba(3,6,12,.55)";g.lineWidth=3.2;g.stroke();
@@ -3783,11 +4120,12 @@ function drawBuildingVector(g,en,sc,shift,basePts,detail){
       Math.min(detail>=2?9:5,Math.round(roofPxArea/8000))); /* R6 P1-5 */
     for(var pa2=0;pa2<patches;pa2++){
       var ph6=detailHash(en.cx+pa2*43,en.cy-pa2*31);
+      var pc2=wOff((ph6-0.5)*bwPx*0.8,
+        (detailHash(pa2,en.cx)-0.5)*bhPx*0.8);
       g.fillStyle=ph6>0.5?"rgba(255,246,230,.1)":"rgba(4,8,16,.16)";
       g.beginPath();
-      g.ellipse(roofCx+(ph6-0.5)*bwPx*0.8,
-        roofCy+(detailHash(pa2,en.cx)-0.5)*bhPx*0.8,
-        bwPx*(0.16+ph6*0.2),bhPx*(0.14+ph6*0.16),ph6*3,0,7);
+      g.ellipse(pc2[0],pc2[1],
+        bwPx*(0.16+ph6*0.2),bhPx*(0.14+ph6*0.16),ph6*3+camPhi,0,7);
       g.fill();
     }
     /* material texture in the building's own grid direction */
@@ -3886,7 +4224,7 @@ function drawBuildingVector(g,en,sc,shift,basePts,detail){
       tiers.forEach(function(tf,ti){
         var tPts=insetPts(roofPts,roofCx,roofCy,tf,
           shift[0]*(0.16+ti*0.14),shift[1]*(0.16+ti*0.14));
-        polyPath(g,tPts,4.5,5.5);
+        polyPath(g,tPts,4.5*wc-5.5*ws,4.5*ws+5.5*wc); /* world SE */
         g.fillStyle="rgba(3,6,12,.3)";g.fill("evenodd");
         polyPath(g,tPts,0,0);
         g.fillStyle=en.roofFill;g.fill("evenodd");
@@ -3922,10 +4260,14 @@ function drawBuildingVector(g,en,sc,shift,basePts,detail){
     for(var ui=0;ui<units;ui++){
       var uh2=detailHash(en.cx+ui*31,en.cy-ui*17);
       var cl=ui%clusters;
-      var ccx=roofCx+(detailHash(en.cx+cl*53,ui)-0.5)*bwPx*0.62*tierSpread;
-      var ccy=roofCy+(detailHash(en.cy-cl*47,ui)-0.5)*bhPx*0.62*tierSpread;
-      var ux=ccx+(uh2-0.5)*bwPx*0.34*tierSpread;
-      var uy=ccy+(detailHash(en.cy,ui*11)-0.5)*bhPx*0.34*tierSpread;
+      var ccx=(detailHash(en.cx+cl*53,ui)-0.5)*bwPx*0.62*tierSpread;
+      var ccy=(detailHash(en.cy-cl*47,ui)-0.5)*bhPx*0.62*tierSpread;
+      var uc=wOff(ccx+(uh2-0.5)*bwPx*0.34*tierSpread,
+        ccy+(detailHash(en.cy,ui*11)-0.5)*bhPx*0.34*tierSpread);
+      /* draw the unit in the world frame at local origin, so its
+         box/shadow/slats rotate with the roof, not the screen */
+      g.save();g.translate(uc[0],uc[1]);g.rotate(camPhi);
+      var ux=0,uy=0;
       var us=Math.max(6,Math.min(32,
         Math.sqrt(en.area)*sc*(0.07+uh2*0.17)));
       /* R5 P2: wider clutter vocabulary, neighbours stop rhyming */
@@ -4056,6 +4398,7 @@ function drawBuildingVector(g,en,sc,shift,basePts,detail){
         g.beginPath();
         g.arc(ux-us*0.14,uy-us*0.16,us*0.16,0,7);g.fill();
       }
+      g.restore();
     }
     if(en.area>5200&&en.hash>0.93&&detail>=2){
       g.strokeStyle="rgba(240,248,255,.5)";g.lineWidth=2.4;
@@ -4064,7 +4407,8 @@ function drawBuildingVector(g,en,sc,shift,basePts,detail){
       g.fillStyle="rgba(240,248,255,.55)";
       g.font="900 "+Math.round(Math.min(bwPx,bhPx)*0.3)+"px system-ui";
       g.textAlign="center";g.textBaseline="middle";
-      g.fillText("H",roofCx,roofCy+1);
+      g.save();g.translate(roofCx,roofCy);g.rotate(camPhi);
+      g.fillText("H",0,1);g.restore();
     }
     g.restore();
   }
@@ -4080,14 +4424,18 @@ function drawBeacon(en,shift,basePts){
   basePts.forEach(function(pt){rcx+=pt[0];rcy+=pt[1];});
   rcx=rcx/basePts.length+shift[0];rcy=rcy/basePts.length+shift[1];
   var pulse=0.55+0.45*Math.sin(performance.now()/700+en.hash*9);
+  /* mast rises along the lean axis (the projection's vertical),
+     not screen-up, so it stays glued to the roof through turns */
+  var mast=worldDirToScreenPx(EXTRUDE.leanXR,1,11);
   ctx.strokeStyle="rgba(220,235,250,.6)";ctx.lineWidth=1.3;
-  ctx.beginPath();ctx.moveTo(rcx,rcy);ctx.lineTo(rcx+2,rcy-12);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(rcx,rcy);
+  ctx.lineTo(rcx+mast[0],rcy+mast[1]);ctx.stroke();
   ctx.fillStyle="rgba(255,90,80,"+(0.55+0.4*pulse)+")";
-  ctx.beginPath();ctx.arc(rcx+2,rcy-13,1.9,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(rcx+mast[0]*1.08,rcy+mast[1]*1.08,1.9,0,7);ctx.fill();
 }
-/* Composite cache: one canvas per visible building per settled
-   heading, baked at device px, blitted axis-aligned. Budget-capped;
-   heading change clears all (memory stays bounded). */
+/* Composite cache: one canvas per visible building, baked at
+   device px, blit-rotated rigidly through heading change (never
+   rebaked for heading). Budget-capped, far composites evicted. */
 function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
   if(!cacheable){
     drawBuildingVector(ctx,en,sc,shift,basePts,detail);
@@ -4095,18 +4443,21 @@ function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
     return;
   }
   var cs=toScreen(en.cx,en.cy);
-  /* R3 P0-6: composites survive turning. A composite baked at
-     heading phi0 is a rigid picture of the building; at heading
-     phi it blits rotated by phi-phi0 around the building centre
-     (exact for the footprint, lean direction off by the same small
-     angle). Rebake only past 0.12 rad, budgeted per frame, so a
-     junction turn is blits + a few rebakes, never a full vector
-     redraw of every visible building. */
+  /* Composites survive turning EXACTLY: extrusion is world-locked,
+     so a composite baked at heading phi0 is a rigid picture of the
+     building and blits rotated by phi-phi0 around its centre with
+     no lean error at any angle. Heading change never rebakes (the
+     old 0.12 rad rebake reset lean to screen-up in budgeted steps:
+     buildings popped/swam through every turn). Rebake only for
+     detail/scale changes, budgeted per frame. */
   var staleDetail=!!en.cache&&en.cache.detail!==detail;
+  /* Round-02 P1 rebake pop: gameplay zoom only moves ~3% (surge),
+     so a scale rebake mid-turn is pure shading pop. The band is
+     wide (composites bake at up to 1.6x, a 1.55x blit is still
+     ~1 device px per CSS px); rebakes that do happen crossfade. */
   var stale=!en.cache||staleDetail||
-    Math.abs(angDiff(camPhi,en.cache.phi))>0.12||
-    sc/en.cache.sc<(introZoom?0.5:0.72)||
-    sc/en.cache.sc>(introZoom?1.9:1.4); /* dive: bake once, scale-blit */
+    sc/en.cache.sc<(introZoom?0.5:0.55)||
+    sc/en.cache.sc>(introZoom?1.9:1.8); /* dive: bake once, scale-blit */
   /* R4 P0-1 root cause: dive-era detail-0 composites survived the
      landing at 5 rebakes/frame, so typical frames mixed detailed
      and flat roofs. Detail upgrades bypass the turn budget. */
@@ -4120,8 +4471,9 @@ function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
       maxY=Math.max(maxY,pt[1],pt[1]+shift[1]);
     });
     var shiftMag=Math.hypot(shift[0],shift[1]);
-    var pad=8;minX-=pad;minY-=pad+16;
-    maxX+=pad+shiftMag*0.62+10;maxY+=pad+shiftMag*0.5+12;
+    /* pad covers the world-locked cast shadow in any heading */
+    var pad=10+shiftMag*0.85;
+    minX-=pad;minY-=pad;maxX+=pad;maxY+=pad;
     var bw=maxX-minX,bh=maxY-minY;
     /* R6 perf: composites bake at <=1.6x (was full DPR 2-3x):
        ~36% fewer bake/blit pixels and memory at DPR2, roofs carry
@@ -4140,7 +4492,7 @@ function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
       var g2=cv.getContext("2d");
       g2.setTransform(compRes,0,0,compRes,-minX*compRes,-minY*compRes);
       drawBuildingVector(g2,en,sc,shift,basePts,detail?(sc<1.6?1:2):0);
-      var prevCache=staleDetail?en.cache:null;
+      var prevCache=en.cache; /* crossfade ANY rebake, not just detail */
       en.cache={cv:cv,ox:minX-cs[0],oy:minY-cs[1],w:bw,h:bh,
         sc:sc,px:px,phi:camPhi,detail:detail,
         prev:prevCache,born:performance.now()};
@@ -4276,7 +4628,7 @@ function drawExtrudedBuildings(sc){
          leaning towers. */
       if(distC>viewR+Math.hypot(en.bx1-en.bx0,en.by1-en.by0)/2)continue;
       var shift=en.flatOnly?[0,0]:extrudeShiftPx(en.facadePx*(en.leanMul||1),sc);
-      if(!en.flatOnly&&Math.abs(shift[1])<2)continue;
+      if(!en.flatOnly&&Math.hypot(shift[0],shift[1])<2)continue;
       /* screen-bbox cull on the swept footprint */
       var corners=[[en.bx0,en.by0],[en.bx1,en.by0],
                    [en.bx1,en.by1],[en.bx0,en.by1]];
@@ -4299,7 +4651,8 @@ function drawExtrudedBuildings(sc){
          layer (identical silhouette at that size), detail resident
          from 66px roofs; both restore seamlessly by landing */
       if(introZoom&&roofPx<20&&en.levels<8)continue;
-      vis.push({en:en,shift:shift,sortY:toScreen(en.cx,en.cy)[1],
+      vis.push({en:en,shift:shift,
+        depth:en.cx*EXTRUDE.leanXR+en.cy,
         detail:((sc>=1.3&&distC<Math.max(300,viewR*0.98))||
           (sc>=(introZoom?0.66:0.78)&&roofPx>(introZoom?40:58)))?1:0}); /* R7 P1-2 */
     }
@@ -4311,10 +4664,13 @@ function drawExtrudedBuildings(sc){
     detailCache.extrudeStats.compCount=detailCache.compCount||0;
   }
   if(!vis.length)return;
-  vis.sort(function(u,v){return u.sortY-v.sortY;});
+  /* Painter order along the world lean axis (far NE first, near
+     SW last): invariant through heading change. Screen-Y sort
+     flipped overlapping roofs/facades mid-turn (pop). */
+  vis.sort(function(u,v){return v.depth-u.depth;});
   var cacheable=leanF>0.5; /* R5 P0-1: composites resident from mid-dive (sc~0.82), scale-blitted to landing, no detail pop */
   ctx.save();
-  buildRoadClipPath(sc,viewR,true,0.68); /* facades to kerb: full-width clip ate the walls */
+  buildRoadClipPath(sc,viewR,true,1.02); /* roofs/facades stop at the kerb: no spill over road edges (round-02 P1) */
   ctx.clip("evenodd");
   ctx.globalAlpha=alpha;
   vis.forEach(function(v){
@@ -5934,8 +6290,8 @@ function drawSeattleSightlines(){
       ctx.stroke();
     }
     /* R5 P0-3: label the sightline icon so the form is named */
-    var lmLabel={wheel:"WHEEL",needle:"NEEDLE",market:"MARKET",
-      stadium:"STADIUM"}[m.kind];
+    var lmLabel={wheel:"GREAT WHEEL",needle:"SPACE NEEDLE",
+      market:"PIKE MARKET",stadium:"STADIUM"}[m.kind];
     if(lmLabel){
       ctx.font="900 9px system-ui"; /* R7 P1-3 */ctx.textAlign="center";
       ctx.textBaseline="middle";
@@ -6030,30 +6386,41 @@ function draw(){
   drawSeattleWaterfront(sc); /* crisp piers/shore under roads+cars */
   /* buildings / blocks: real OSM footprints via the ground layer;
      procedural blocks only for maps without a detail layer */
-  if(!hasDetails)BUILDINGS.forEach(function(b){
+  var bakeFade=detailCache&&detailCache.born?
+    Math.min(1,(performance.now()-detailCache.born)/700):0;
+  if(!hasDetails||bakeFade<1)BUILDINGS.forEach(function(b){
     if(Math.hypot(b.x-cam.x,b.y-cam.y)>viewR)return;
     var s=toScreen(b.x,b.y);
-    ctx.save();ctx.translate(s[0],s[1]);ctx.rotate(camPhi-((currentMap&&currentMap.buildingAngle)||0));
+    ctx.save();ctx.globalAlpha=hasDetails?1-bakeFade:1;
+    ctx.translate(s[0],s[1]);ctx.rotate(camPhi-((currentMap&&currentMap.buildingAngle)||0));
     var bw=b.w*sc,bh=b.h*sc;
-    ctx.fillStyle="rgba(0,0,0,.5)";
-    ctx.fillRect(-bw/2+4,-bh/2+6,bw,bh);
-    var shade=14+Math.floor(b.s*8);
-    ctx.fillStyle="rgb("+shade+","+(shade+7)+","+(shade+19)+")";
-    ctx.fillRect(-bw/2,-bh/2,bw,bh);
-    ctx.strokeStyle="rgba(150,180,225,.05)";ctx.lineWidth=1;
+    /* Readable fallback from frame 1: extruded wall + lit roof in
+       the city palette, never flat-black rectangles. */
+    var leanPx=Math.min(34,10+b.win*24)*Math.min(1,sc/2.2);
+    ctx.fillStyle="rgba(0,0,0,.45)";
+    ctx.fillRect(-bw/2+leanPx*0.7,-bh/2+leanPx*0.8,bw,bh);
+    var ox2=leanPx*0.42,oy2=-leanPx;
+    ctx.fillStyle="rgb(46,58,76)"; /* wall sweep footprint->roof */
+    for(var lt2=0;lt2<=1;lt2+=0.25)
+      ctx.fillRect(-bw/2+ox2*lt2,-bh/2+oy2*lt2,bw,bh);
+    ctx.fillStyle="rgba(255,205,130,.5)"; /* lit windows on wall */
+    for(var wi2=0;wi2<5;wi2++)
+      if((b.win*7+wi2)%3<1.4)
+        ctx.fillRect(-bw/2+4+wi2*bw/5,bh/2-4,3,2.4);
+    var roofs=satPal().roofs||["#6e6a63"];
+    ctx.fillStyle=desatHex(roofs[Math.floor(b.s*roofs.length)%roofs.length],0.25,0.95);
+    ctx.fillRect(-bw/2+ox2,-bh/2+oy2,bw,bh);
+    ctx.strokeStyle="rgba(220,235,252,.4)";ctx.lineWidth=1.4;
+    ctx.strokeRect(-bw/2+ox2,-bh/2+oy2,bw,bh);
+    ctx.strokeStyle="rgba(10,16,26,.35)";ctx.lineWidth=1;
     ctx.beginPath();
-    ctx.moveTo(0,-bh/2);ctx.lineTo(0,bh/2);
-    ctx.moveTo(-bw/2,0);ctx.lineTo(bw/2,0);ctx.stroke();
-    ctx.strokeStyle="rgba(175,205,245,.18)";ctx.lineWidth=1.4;
-    ctx.strokeRect(-bw/2,-bh/2,bw,bh);
-    ctx.strokeStyle="rgba(255,190,96,"+(0.3+b.win*0.35)+")";
-    ctx.lineWidth=2;ctx.setLineDash([3,5]);ctx.lineDashOffset=b.s*30;
-    ctx.strokeRect(-bw/2+3.5,-bh/2+3.5,bw-7,bh-7);ctx.setLineDash([]);
+    ctx.moveTo(ox2,-bh/2+oy2);ctx.lineTo(ox2,bh/2+oy2);
+    ctx.moveTo(-bw/2+ox2,oy2);ctx.lineTo(bw/2+ox2,oy2);ctx.stroke();
     if(b.win>0.6){
-      ctx.fillStyle="rgba(120,160,210,.35)";
-      ctx.fillRect(-bw*0.18,-bh*0.14,bw*0.3,bh*0.24);
-      ctx.strokeStyle="rgba(180,205,240,.3)";ctx.lineWidth=1;
-      ctx.strokeRect(-bw*0.18,-bh*0.14,bw*0.3,bh*0.24);
+      ctx.fillStyle="rgba(90,110,135,.9)";
+      ctx.fillRect(-bw*0.18+ox2,-bh*0.14+oy2,bw*0.3,bh*0.24);
+      ctx.strokeStyle="rgba(230,242,252,.4)";ctx.lineWidth=1;
+      ctx.strokeRect(-bw*0.18+ox2,-bh*0.14+oy2,bw*0.3,bh*0.24);
     }
     ctx.restore();
   });
@@ -6267,16 +6634,8 @@ function draw(){
     vg.addColorStop(1,"rgba(2,5,10,"+((currentTheme&&currentTheme.driveSide==="left")?0.16:0.2)+")");
     ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   }
-  /* status vignette: proximity cue scales with the catch meter */
-  if(G.seenNow||G.searching||G.busted>0.02){
-    var pulse=G.busted>0.62?0.05*Math.sin(performance.now()/130):0;
-    var alpha=G.seenNow?0.11+G.busted*0.2+pulse:G.searching?0.13:G.busted*0.2;
-    var grd=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.42,W/2,H/2,Math.max(W,H)*0.72);
-    grd.addColorStop(0,"rgba(0,0,0,0)");
-    grd.addColorStop(1,(G.seenNow||G.busted>0.02?
-      "rgba(220,38,38,":"rgba(245,158,11,")+Math.min(0.58,alpha)+")");
-    ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
-  }
+  /* No status vignette: cone + badge + one catch bar carry danger;
+     a red frame re-encoded the same fact (round-01 P1). */
 
   /* LIGHT PASS — everything that glows on the street plane, drawn
       BEFORE buildings so rooftops occlude it: sight cones,
@@ -6309,8 +6668,10 @@ function draw(){
     ctx.lineTo(coneScreen[coneScreen.length-1][0],
       coneScreen[coneScreen.length-1][1]);
     ctx.closePath();
-    var coneCol=pol.mode==="chase"?"239,68,68":
-      (pol.visible||pol.eye>0.05)?"251,191,36":"165,205,255";
+    var coneState=pol.seesNow?"chase":
+      (pol.visible||pol.inSight)?"follow":"patrol";
+    var coneCol=coneState==="chase"?"239,68,68":
+      coneState==="follow"?"251,191,36":"165,205,255";
     var apex=toScreen(pol.x,pol.y);
     var coneGrad=ctx.createRadialGradient(apex[0],apex[1],6,
       apex[0],apex[1],effectiveConeRange()*sc);
@@ -6322,8 +6683,8 @@ function draw(){
     /* R4 P1: capped so road markings + taxi stay readable through
        the cone in every city (Chennai was an opaque white wash) */
     var brightCity=currentTheme&&currentTheme.driveSide==="left";
-    var fillStops=pol.mode==="chase"?[0.19,0.105,0.045]:
-      (pol.visible||pol.eye>0.05)?[0.22,0.14,0.06]:[0.24,0.15,0.07]; /* R7 P2-6: unseen wash -30%, edge unchanged */
+    var fillStops=coneState==="chase"?[0.26,0.17,0.08]:
+      coneState==="follow"?[0.3,0.21,0.1]:[0.22,0.15,0.08];
     if(brightCity)fillStops=fillStops.map(function(v){return v*0.64;});
     /* R5 P1: unseen apex capped ~0.22 on bright palettes (Chennai wash) */
     coneGrad.addColorStop(0,"rgba("+coneCol+","+fillStops[0]+")");
@@ -6338,11 +6699,11 @@ function draw(){
     ctx.strokeStyle="rgba("+coneCol+",0.055)";ctx.lineWidth=6;ctx.stroke();
     ctx.fillStyle=coneGrad;
     ctx.fill();
-    var coneEdge=pol.mode==="chase"?"rgba(248,113,113,.94)":
-      (pol.visible||pol.eye>0.05)?"rgba(251,191,36,.95)":"rgba(196,226,255,.8)";
+    var coneEdge=coneState==="chase"?"rgba(248,113,113,1)":
+      coneState==="follow"?"rgba(251,191,36,1)":"rgba(196,226,255,1)";
     /* edge survives rooftops: redrawn after the buildings layer */
     G._coneEdges.push({pts:coneScreen,edge:coneEdge,col:coneCol,
-      chase:pol.mode==="chase",apex:apex});
+      chase:coneState==="chase",state:coneState,apex:apex});
     /* No hard cone outline (it fragmented over rooftops); the feather
        strokes above are under the buildings layer, so they occlude. */
     /* apex glow ties the cone to its car */
@@ -6465,26 +6826,19 @@ function draw(){
     }
     ctx.lineTo(ce.pts[ce.pts.length-1][0],ce.pts[ce.pts.length-1][1]);
     ctx.closePath();
-    /* R3 P1: no rooftop outline at all. The faded amoeba matched
-       no building or road geometry and read as a rendering
-       artifact; the boundary exists only inside the road corridor,
-       where the player steers by it. Fill occlusion already shows
-       where sight is blocked. */
+    /* Round-02 P0: solid >=3px outline in EVERY state, everywhere
+       (roads and rooftops alike) with a dark halo and white core.
+       The old dashed-over-roofs / solid-only-on-roads split made
+       the lateral edges invisible exactly where the player steers.
+       A light fill over roofs keeps in/out readable at a glance;
+       the polygon itself stops at blocks, so it never lies. */
+    ctx.fillStyle="rgba("+ce.col+","+
+      (ce.state==="chase"?0.16:ce.state==="follow"?0.14:0.1)+")";
+    ctx.fill();
+    ctx.strokeStyle="rgba(5,8,14,.78)";ctx.lineWidth=7.5;ctx.stroke();
+    ctx.strokeStyle=ce.edge;ctx.lineWidth=ce.chase?4:3.6;ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=1.2;ctx.stroke();
     ctx.save();
-    buildRoadClipPath(sc,viewR,false);
-    ctx.clip();
-    ctx.beginPath();
-    ctx.moveTo(edgePts[0][0],edgePts[0][1]);
-    for(var ci3=1;ci3<edgePts.length-1;ci3++){
-      var mx3=(edgePts[ci3][0]+edgePts[ci3+1][0])/2,
-          my3=(edgePts[ci3][1]+edgePts[ci3+1][1])/2;
-      ctx.quadraticCurveTo(edgePts[ci3][0],edgePts[ci3][1],mx3,my3);
-    }
-    ctx.lineTo(ce.pts[ce.pts.length-1][0],
-      ce.pts[ce.pts.length-1][1]);
-    ctx.closePath();
-    ctx.strokeStyle="rgba(5,8,14,.5)";ctx.lineWidth=4.8;ctx.stroke();
-    ctx.strokeStyle=ce.edge;ctx.lineWidth=ce.chase?2.4:2.15;ctx.stroke();
     var ag=ctx.createRadialGradient(ce.apex[0],ce.apex[1],0,
       ce.apex[0],ce.apex[1],32);
     ag.addColorStop(0,"rgba("+ce.col+",.26)");
@@ -6492,6 +6846,17 @@ function draw(){
     ctx.fillStyle=ag;
     ctx.beginPath();ctx.arc(ce.apex[0],ce.apex[1],32,0,7);ctx.fill();
     ctx.restore();
+    if(ce.state!=="patrol"){
+      /* eye at the cone apex: being-seen has a marker, not just HUD */
+      var ex2=ce.apex[0],ey2=ce.apex[1]-30;
+      ctx.fillStyle="rgba(7,11,18,.92)";
+      ctx.beginPath();ctx.arc(ex2,ey2,11,0,7);ctx.fill();
+      ctx.strokeStyle=ce.edge;ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle="#fff";
+      ctx.beginPath();ctx.ellipse(ex2,ey2,6.5,4.2,0,0,7);ctx.fill();
+      ctx.fillStyle="#111827";
+      ctx.beginPath();ctx.arc(ex2,ey2,2.6,0,7);ctx.fill();
+    }
     ctx.restore();
   });
   G._coneEdges=[];
@@ -6519,13 +6884,13 @@ function draw(){
   if(G.lkp&&G.lkpActive&&!introZoom){
     var age=G.time-G.lkpAt,rad=Math.min(220,18+age*17);
     var ls=toScreen(G.lkp.x,G.lkp.y);
-    ctx.strokeStyle="rgba(251,191,36,.75)";ctx.lineWidth=2;ctx.setLineDash([6,6]);
-    ctx.beginPath();ctx.arc(ls[0],ls[1],rad*sc,0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle="rgba(251,191,36,.55)";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(ls[0],ls[1],rad*sc,0,7);ctx.stroke();
     ctx.fillStyle="#f59e0b";ctx.beginPath();ctx.arc(ls[0],ls[1],13,0,7);ctx.fill();
     ctx.fillStyle="#191204";ctx.font="900 15px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText("?",ls[0],ls[1]+1);
     ctx.fillStyle="#fcd34d";ctx.font="800 11px system-ui";
-    ctx.fillText("last known "+Math.floor(age)+"s ago",ls[0],ls[1]+26);
+    ctx.fillText("? last known "+Math.floor(age)+"s \u00b7 searching",ls[0],ls[1]+26);
   }
 
   /* EXIT: ONE signal. On screen this ring (diamond+X when locked);
@@ -6563,6 +6928,17 @@ function draw(){
       ctx.fillStyle="#bbf7d0";
       ctx.beginPath();ctx.arc(s[0],s[1],3.2,0,7);ctx.fill();
     }
+    /* icon + word at the marker itself, first run decodable */
+    var exTxt=locked?"\u25c6 EXIT LOCKED":"\u25c6 EXIT";
+    ctx.font="900 10.5px system-ui";ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    var exW=ctx.measureText(exTxt).width+14,exY=s[1]+er+13;
+    ctx.fillStyle="rgba(4,10,8,.88)";
+    roundRect(s[0]-exW/2,exY-8,exW,16,8);ctx.fill();
+    ctx.strokeStyle=locked?"rgba(248,113,113,.85)":"rgba(74,222,128,.85)";
+    ctx.lineWidth=1.2;roundRect(s[0]-exW/2,exY-8,exW,16,8);ctx.stroke();
+    ctx.fillStyle=locked?"#fca5a5":"#86efac";
+    ctx.fillText(exTxt,s[0],exY+0.5);
   });
 
   /* roadblocks */
@@ -6583,10 +6959,16 @@ function draw(){
       ctx.beginPath();ctx.arc(0,9*sc,4,0,7);ctx.fill();
     }
     ctx.restore();ctx.globalAlpha=1;
-    if(!active){
-      ctx.fillStyle="#fdba74";ctx.font="800 11px system-ui";ctx.textAlign="center";
-      ctx.fillText("roadblock in "+Math.ceil(rb.activeAt-G.time)+"s",s[0],s[1]-18);
-    }
+    var rbTxt=active?"\u25a6 ROADBLOCK":
+      "\u25a6 ROADBLOCK "+Math.ceil(rb.activeAt-G.time)+"s";
+    ctx.font="900 10.5px system-ui";ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    var rbW=ctx.measureText(rbTxt).width+14;
+    ctx.fillStyle="rgba(12,7,3,.88)";
+    roundRect(s[0]-rbW/2,s[1]-26,rbW,16,8);ctx.fill();
+    ctx.strokeStyle="rgba(249,115,22,.85)";ctx.lineWidth=1.2;
+    roundRect(s[0]-rbW/2,s[1]-26,rbW,16,8);ctx.stroke();
+    ctx.fillStyle="#fdba74";ctx.fillText(rbTxt,s[0],s[1]-17.5);
   });
 
   /* interceptor cut-off telegraph: nearest unit only, so Toronto
@@ -6759,7 +7141,7 @@ function draw(){
         });
         if(tp[0]<34||tp[0]>W-34||tp[1]<96||tp[1]>H-96)return;
         var major=EDGES[o.edge].roadClass==="major";
-        var txt=major?"FAST":"HIDES";
+        var txt=major?"FAST \u00b7 SEEN":"HIDES \u00b7 SLOW";
         ctx.font="900 9px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
         var tw2=ctx.measureText(txt).width+12;
         ctx.fillStyle=major?"rgba(60,38,2,.88)":"rgba(2,38,34,.88)";
@@ -6875,7 +7257,7 @@ function draw(){
     ctx.font="900 10px system-ui,sans-serif";
     ctx.fillStyle=ready?"#6ee7b7":"#8b98a8";
     ctx.strokeStyle="rgba(6,10,16,.85)";ctx.lineWidth=3;ctx.lineJoin="round";
-    if(!hunted){ /* R7 P2-4: label below the dashed ring, on a pill */
+    { /* label below the dashed ring, hunted or not: that is when it matters */
       var gl=ready?"GARAGE":"GARAGE \u00b7 COOLING";
       var glw=ctx.measureText(gl).width+14,glY=sp[1]+garageRingR+13;
       ctx.fillStyle="rgba(4,7,12,.82)";
@@ -6907,13 +7289,9 @@ function draw(){
     drawCar(pol.x,pol.y,visHeadingFor(pol),sc,currentTheme.police,true,pol.interceptor,
       pol.mode==="chase"?"chase":pol.visible?"follow":null,"body",
       {brake:polBrake,slip:pol.slip||0});
-    /* Eye meter drawn after the player car (below), so it can
-       never be clipped behind the car/catch arc. */
-    if(pol.eye>0.02&&pol.eye<1)
-      (G._eyeMeters=G._eyeMeters||[]).push(pol);
-    if(pol.mode==="chase"||(pol.visible&&pol.eye>0.05)||
-       (pol.interceptor&&pol.role==="interceptor"&&
-        (pol.eye>0.05||G.lkpActive))){
+    /* No eye meter: cone colour + FOLLOW/CHASE badge + status pill
+       word carry being-seen; the catch bar is the one meter. */
+    if(pol.seesNow||pol.visible||pol.inSight){
       (G._badges=G._badges||[]).push(pol);
     }
     ctx.restore();
@@ -6934,43 +7312,20 @@ function draw(){
       drawCar(pol.x,pol.y,visHeadingFor(pol),sc,currentTheme.police,true,
         pol.interceptor,pol.mode==="chase"?"chase":"follow","body",
         {slip:pol.slip||0});
-    /* R4 P1: four diagonal arcs outside the body, never a dashed
-       ring through the POLICE roof text */
-    if(introZoom||sc<0.9)return;
-    ctx.save();
-    var ringR=Math.max(44,13.2*sc);
-    var ringCol=pol.mode==="chase"?"rgba(248,113,113,.95)":
-      (pol.visible||pol.eye>0.05)?"rgba(251,191,36,.92)":
-      "rgba(196,226,255,.75)";
-    var rot0=reduceMotion?0:performance.now()/900;
-    for(var arc=0;arc<4;arc++){
-      var a0=rot0+arc*Math.PI/2+0.55,a1=rot0+(arc+1)*Math.PI/2-0.55;
-      ctx.strokeStyle="rgba(5,8,14,.55)";ctx.lineWidth=4.4;
-      ctx.beginPath();ctx.arc(cs3[0],cs3[1],ringR,a0,a1);ctx.stroke();
-      ctx.strokeStyle=ringCol;
-      ctx.lineWidth=pol.mode==="chase"?2.4:2;
-      ctx.beginPath();ctx.arc(cs3[0],cs3[1],ringR,a0,a1);ctx.stroke();
-    }
-    ctx.restore();
+    /* No police ring arcs: badge + cone edge carry who/where;
+       the catch bar is the one threat meter (round-01 P1). */
   });
-  /* catch arc around the player car */
-  if(G.busted>0.02){
-    var ps=toScreen(p.x,p.y),arcR=32;
-    ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=6;ctx.lineCap="round";
-    ctx.beginPath();ctx.arc(ps[0],ps[1],arcR,0,7);ctx.stroke();
-    var hue2=Math.round(42-42*Math.min(1,G.busted));
-    ctx.strokeStyle="hsl("+hue2+",94%,54%)";
-    ctx.beginPath();
-    ctx.arc(ps[0],ps[1],arcR,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,G.busted));
-    ctx.stroke();
-  }
+  /* ONE threat meter: the HUD catch bar only. No player arc, no
+     eye percentages, no status fill stacking the same fact. */
   /* FOLLOW/CHASE badges above every car */
   (G._badges||[]).sort(function(a,b){
     return Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y);
-  }).slice(0,G.seenNow?0:(G.searching?1:2)).forEach(function(pol){
-    /* R3 P1-5: no badge pill while seen; ring/cone/catch bar carry it */
-    var badge=pol.mode==="chase"?"CHASE":
-      (pol.interceptor&&pol.role==="interceptor")?"INTERCEPTOR":"FOLLOW";
+  }).slice(0,G.searching?1:2).forEach(function(pol){
+    /* nearest badge always shows, incl. CHASE while seen: the word
+       is the teaching, the catch bar is the only meter */
+    var badge=pol.seesNow?"CHASE":
+      (pol.interceptor&&pol.role==="interceptor"&&pol.visible)?
+      "INTERCEPTOR":"FOLLOW";
     var cs=toScreen(pol.x,pol.y);
     ctx.font="900 10.5px system-ui";ctx.textAlign="center";
     var cw=ctx.measureText(badge).width+14;
@@ -7009,40 +7364,6 @@ function draw(){
     ctx.fillText(badge,cx2,cy2);
   });
   G._badges=[];
-  /* Eye meters (BEING SEEN %): nearest two, placed clear of the
-     player catch arc like the badges. */
-  (G._eyeMeters||[]).sort(function(a,b){
-    return Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y);
-  }).slice(0,2).forEach(function(pol){
-    var s=toScreen(pol.x,pol.y),psE=toScreen(p.x,p.y);
-    var mw=64,mh=12,hudBottom=(G.hudBottom||74)+6;
-    var cands=[[0,-52],[0,44],[-(mw/2+40),0],[mw/2+40,0],
-      [-(mw/2+30),-40],[mw/2+30,-40],[-(mw/2+30),40],[mw/2+30,40]];
-    var mx=s[0]-mw/2,my=s[1]-52;
-    for(var ei=0;ei<cands.length;ei++){
-      var tx=s[0]+cands[ei][0]-mw/2,ty=s[1]+cands[ei][1]-mh/2;
-      if(tx<3||tx+mw>W-3||ty<hudBottom||ty+mh>H-70)continue;
-      var ndx=Math.max(Math.abs(psE[0]-(tx+mw/2))-mw/2,0);
-      var ndy=Math.max(Math.abs(psE[1]-(ty+mh/2))-mh/2,0);
-      if(Math.hypot(ndx,ndy)<42)continue; /* catch arc r32 + margin */
-      var pdx2=Math.max(Math.abs(s[0]-(tx+mw/2))-mw/2,0);
-      var pdy2=Math.max(Math.abs(s[1]-(ty+mh/2))-mh/2,0);
-      if(Math.hypot(pdx2,pdy2)<48)continue; /* never on the police car */
-      mx=tx;my=ty;break;
-    }
-    mx=Math.max(3,Math.min(W-mw-3,mx));
-    my=Math.max(hudBottom,Math.min(H-82,my));
-    ctx.fillStyle="rgba(6,10,16,.85)";roundRect(mx-1.5,my-1.5,mw+3,mh+3,7);ctx.fill();
-    ctx.strokeStyle="rgba(255,255,255,.45)";ctx.lineWidth=1;
-    roundRect(mx-1.5,my-1.5,mw+3,mh+3,7);ctx.stroke();
-    var hue=Math.round(42-42*Math.min(1,pol.eye));
-    ctx.fillStyle="hsl("+hue+",92%,52%)";
-    if(pol.eye>0.03){roundRect(mx,my,Math.max(9,mw*pol.eye),mh,6);ctx.fill();}
-    ctx.fillStyle=pol.eye>0.45?"#fff":"#fde68a";
-    ctx.font="900 9.5px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText(Math.round(pol.eye*100)+"%",mx+mw/2,my+mh/2+0.5);
-  });
-  G._eyeMeters=[];
   /* floating reward popups: the payoff is on screen, not in a log */
   if(G.popups&&G.popups.length){
     G.popups=G.popups.filter(function(pp){return G.time-pp.at<1.5;});
@@ -7083,7 +7404,7 @@ function draw(){
         shape:G.exitLocked?"diamond":null,
         color:G.exitLocked?"#ef4444":"#4ade80",
         /* no distance here: HUD exit pill already carries it */
-        label:"EXIT",dist:roadDistToExitNode(n),
+        label:G.exitLocked?"EXIT LOCKED":"EXIT OPEN",dist:roadDistToExitNode(n),
         /* R4 P2: distance lives only in the HUD pill, every state;
            while seen the marker is icon-only */
         noDist:true,noLabel:!!G.seenNow});
@@ -7099,7 +7420,7 @@ function draw(){
       var pAlpha=policeAlpha(pol);
       if(pAlpha<=0)return;
       var engaged=pol.eye>0.25||G.lkpActive||pol.seesNow;
-      if(pol.mode==="chase"&&pol.role!=="interceptor")
+      if(pol.seesNow&&pol.role!=="interceptor")
         markers.push({x:pol.x,y:pol.y,pri:1,size:16,color:"#ef4444",
           label:"CHASE",badge:"!",dist:d,alpha:pAlpha,iconOnly:true});
       else if(engaged&&(pol.role==="interceptor"||pol.interceptor))
@@ -7108,10 +7429,10 @@ function draw(){
       else if(engaged&&pol.role==="flank")
         markers.push({x:pol.x,y:pol.y,pri:2,size:14,shape:"tick",
           color:"#c084fc",label:"FLANK",dist:d,alpha:pAlpha});
-      else if(pol.seesNow||pol.mode==="chase")
+      else if(pol.seesNow)
         markers.push({x:pol.x,y:pol.y,pri:1,size:16,color:"#ef4444",
           label:"CHASE",badge:"!",dist:d,alpha:pAlpha,iconOnly:true});
-      else if(pol.visible)
+      else if(pol.visible||pol.inSight)
         markers.push({x:pol.x,y:pol.y,pri:2,size:14,color:"#f59e0b",
           label:"FOLLOW",badge:"!",dist:d,alpha:pAlpha});
       else if(pol.mode==="search"||pol.mode==="investigate")
@@ -7164,18 +7485,6 @@ function draw(){
   /* speedometer: one quiet dial, bottom-right (EXIT distance is HUD-only) */
   if(G.phase==="playing"&&!introZoom){
     var sx=W-52,sy=H-94;
-    if((feel.combo>=1&&feel.comboT>0)||(G.driftTurns>=1&&G.time-(G.lastDriftAt||-99)<4)){
-      ctx.save();ctx.globalAlpha=Math.min(1,feel.comboT);
-      ctx.fillStyle="rgba(36,26,2,.88)";
-      roundRect(8,sy-92,112,24,12);ctx.fill();
-      ctx.strokeStyle="rgba(255,201,60,.85)";ctx.lineWidth=1.3;
-      roundRect(8,sy-92,112,24,12);ctx.stroke();
-      ctx.fillStyle="#ffc93c";ctx.font="900 12px system-ui";
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.fillText("DRIFT \u00d7"+Math.max(feel.combo,Math.min(5,G.driftTurns||1))+
-        "  "+(G.driftScore||0)+"pts",64,sy-79);
-      ctx.restore();
-    }
     ctx.save();
     ctx.fillStyle="rgba(8,13,23,.78)";
     ctx.beginPath();ctx.arc(sx,sy,34,0,7);ctx.fill();
@@ -7185,7 +7494,7 @@ function draw(){
     var frac=Math.min(1,feel.displaySpeed/46); /* arc spans 0-165 km/h, never saturates at cruise */
     ctx.strokeStyle="rgba(255,255,255,.14)";ctx.lineWidth=4;ctx.lineCap="round";
     ctx.beginPath();ctx.arc(sx,sy,27,Math.PI*0.75,Math.PI*2.25);ctx.stroke();
-    ctx.strokeStyle=G.seenNow?"#f87171":"#ffc93c";
+    ctx.strokeStyle="#ffc93c"; /* speed only, never threat */
     ctx.beginPath();
     ctx.arc(sx,sy,27,Math.PI*0.75,Math.PI*0.75+Math.PI*1.5*frac);ctx.stroke();
     ctx.strokeStyle="rgba(190,212,245,.4)";ctx.lineWidth=1.4;
@@ -7213,8 +7522,35 @@ function draw(){
 
 /* ---- render loop ---- */
 var lastT=performance.now();
+/* fps/frame-time instrument: ring of last 240 frame intervals +
+   update/draw cost, read via __SLIPLINE__.perf for evidence. */
+var perfRing=[],perfDrawMs=0,perfUpdateMs=0,perfFrames=0;
+function perfStats(){
+  var a=perfRing.slice().sort(function(u,v){return u-v;});
+  function q(f){return a.length?Math.round(a[Math.min(a.length-1,
+    Math.floor(f*a.length))]*10)/10:null;}
+  var avg=a.length?a.reduce(function(x,y){return x+y;},0)/a.length:0;
+  return {frames:perfFrames,fps:avg?Math.round(10000/avg)/10:null,
+    frameMsAvg:Math.round(avg*10)/10,frameMsP50:q(0.5),
+    frameMsP95:q(0.95),frameMsMax:q(1),
+    drawMsAvg:perfFrames?Math.round(perfDrawMs/perfFrames*100)/100:null,
+    updateMsAvg:perfFrames?Math.round(perfUpdateMs/perfFrames*100)/100:null,
+    bake:{city:bakeStats.city,slices:bakeStats.slices,
+      maxSliceMs:Math.round(bakeStats.maxSliceMs*10)/10,
+      maxSliceLabel:bakeStats.maxSliceLabel||null,
+      totalMs:Math.round(bakeStats.totalMs),
+      wallMs:Math.round(bakeStats.wallMs),done:bakeStats.done,
+      canvasMB:detailCanvasMB(),freedMB:bakeStats.freedMB||0,
+      switches:bakeStats.switches||0,
+      detailCity:detailCache?detailCache.key:null},
+    load:typeof loadStats!=="undefined"?loadStats:null,
+    extrude:detailCache?detailCache.extrudeStats:null};
+}
 function frame(now){
-  var dt=Math.max(0,Math.min(0.05,(now-lastT)/1000));lastT=now;
+  var rawDt=now-lastT;
+  if(rawDt>0&&rawDt<1000){perfRing.push(rawDt);
+    if(perfRing.length>240)perfRing.shift();}
+  var dt=Math.max(0,Math.min(0.05,rawDt/1000));lastT=now;
   /* Homepage Start (menu -> playing) in Seattle triggers the zoom
      intro. Retry/next/pause-restart never retrigger it. */
   var menuEl=document.getElementById("menu");
@@ -7230,11 +7566,17 @@ function frame(now){
     /* Ease the world rotation through turns: fast enough to keep the
        junction readable, never a snap. */
     var targetPhi=(G&&G.player)?G.player.heading-Math.PI/2:0;
-    camPhi+=angDiff(targetPhi,camPhi)*Math.min(1,dt*3.6);
+    /* exponential ease + angular rate cap: a U-turn heading flip
+       swings the world at a steady readable rate, never a snap */
+    var phiStep=angDiff(targetPhi,camPhi)*Math.min(1,dt*3.6);
+    var phiCap=2.6*dt;
+    camPhi+=Math.max(-phiCap,Math.min(phiCap,phiStep));
     if(Math.abs(angDiff(targetPhi,camPhi))<0.0005)camPhi=targetPhi;
-    update(dt);
+    var pu0=performance.now();update(dt);
+    perfUpdateMs+=performance.now()-pu0;
   }
-  draw();
+  var pd0=performance.now();draw();
+  perfDrawMs+=performance.now()-pd0;perfFrames++;
   updateAudio();
   requestAnimationFrame(frame);
 }

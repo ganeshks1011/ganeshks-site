@@ -299,12 +299,9 @@ function startLevel(n,opts){
   document.getElementById("statusText").textContent="CLEAR";st.className="seg clear";
   var ex=document.getElementById("exitPill");ex.className="seg open";
   document.getElementById("exitState").textContent="EXIT";
-  document.getElementById("statusFill").style.width="0%";
   G.statusLabel="CLEAR";G.detection=0;
   document.getElementById("bustedWrap").classList.remove("on");
   document.body.classList.remove("catch-on");
-  var hd=document.getElementById("heatDots");
-  if(hd)hd.classList.remove("on");
   updateAutoUI();
   if(G.autoplay)autoPlan();
   updateQueueChip();if(!G.sim)updateHUD();
@@ -596,8 +593,15 @@ function showResult(){
      escaped?"For S: manual mode, never spotted, under par.":"")+
     (best?" Best L"+G.level+": "+best.score+" pts \u00b7 "+
       fmtTime(best.time)+" \u00b7 "+best.rating+".":"")+
-    (G.ghostTrace?" Cyan dashed line is your ghost.":
-     escaped&&!wasAuto&&!r.assisted?" Ghost saved for next run.":"");
+    (G.ghostTrace?" Ghost: cyan dashed line raced you.":
+     escaped&&!wasAuto&&!r.assisted?" Ghost saved \u2014 it races you next run.":
+     " Ghost: none yet \u2014 escape once to set yours.")+
+    (G.challenge?" Daily "+G.challenge+".":"")+
+    (typeof readDaily==="function"?
+     " Streak "+(readDaily().streak||0)+
+     ((readDaily().streak||0)===1?" day.":" days."):"")+
+    " Chase L"+G.level+"/"+LEVELS.length+
+    (escaped&&G.level<LEVELS.length?" \u00b7 next: L"+(G.level+1)+".":".");
   document.getElementById("nextBtn").style.display=(escaped&&G.level<LEVELS.length)?"":"none";
   document.getElementById("skipBtn").style.display=
     (!escaped&&G.level<LEVELS.length&&((save.fails||{})[G.level]||0)>=3)?"":"none";
@@ -859,6 +863,7 @@ function update(dt){
     var inCone=d<effectiveConeRange()&&Math.abs(angDiff(Math.atan2(dy,dx),pol.heading))<(cfg.coneHalfAngle||TUNING.coneHalfAngle);
     var hearing=d<(cfg.hearingRange||TUNING.hearingRange);
     var visible=(inCone||hearing)&&losClear(pol.x,pol.y,p.x,p.y);
+    pol.inSight=visible; /* cone truth for HUD/cone colour, grace incl. */
     /* Spawn grace: no cop can register you in the first 3s. */
     if(G.time<G.spawnGraceUntil)visible=false;
     pol.visible=visible;pol.distToPlayer=d;
@@ -981,7 +986,9 @@ function update(dt){
   }
   G.searching=!anySees&&(anyChase||G.lkpActive||
     G.police.some(function(pol){return pol.mode==="investigate";}));
-  if((G.searching||G.autoplay)&&!G.sim){dismissIntro();dismissSwipeIntro();}
+  if((G.searching||G.seenNow||G.autoplay||
+     G.police.some(function(pol){return pol.inSight;}))&&!G.sim){
+    dismissIntro();dismissSwipeIntro();}
   if(G.searching&&!G.feintTaught&&!G.sim){
     G.feintTaught=true;
     toast("Hunted: swipe one way, then the other to feint",2100,true);
@@ -1636,11 +1643,19 @@ function updateHUD(){
      matching the canvas exit marker and edge arrow. */
   var maxEye=0,anyVisible=false;
   G.police.forEach(function(pol){
-    if(pol.visible){anyVisible=true;if(pol.eye>maxEye)maxEye=pol.eye;}
+    if(pol.visible||pol.inSight){anyVisible=true;
+      if(pol.eye>maxEye)maxEye=pol.eye;}
   });
   G.detection=G.seenNow?1:maxEye;
-  var beingSeen=anyVisible&&!G.seenNow&&maxEye>0.02;
-  var label=G.seenNow?"\u25b2 SEEN":beingSeen?"\u25b2 BEING SEEN "+Math.round(maxEye*100)+"%":
+  /* ONE threat state surface: CHASE only while sight is held now,
+     FOLLOW/BEING SEEN while the eye fills, SEARCHING only after
+     sight breaks. Badge, cone colour, edge marker and meter copy
+     all read G.threatState, so they cannot contradict each other
+     (round-01 P0: SEARCHING + CHASE badge + BREAK SIGHT). */
+  var beingSeen=anyVisible&&!G.seenNow;
+  G.threatState=G.seenNow?"chase":beingSeen?"follow":
+    G.searching?"searching":"clear";
+  var label=G.seenNow?"\u25c9 SEEN":beingSeen?"\u25c9 BEING SEEN":
     G.searching?"? SEARCHING":"\u2713 CLEAR";
   var cls=G.seenNow?"seen":beingSeen?"beingseen":G.searching?"searching":"clear";
   var locked=!!G.exitLocked;
@@ -1653,9 +1668,6 @@ function updateHUD(){
   var wantCls="seg "+cls+(locked?" locked":"")+((G.clearBeatUntil&&G.time<G.clearBeatUntil)?" clearbeat":"");
   if(st.className!==wantCls)st.className=wantCls;
   G.statusLabel=(G.seenNow?"SEEN":beingSeen?"BEING SEEN":G.searching?"SEARCHING":"CLEAR")+(locked?" / EXIT LOCKED":"");
-  var fillW=(G.seenNow?100:beingSeen?Math.round(maxEye*100):0)+"%";
-  var fillEl=document.getElementById("statusFill");
-  if(fillEl.style.width!==fillW)fillEl.style.width=fillW;
   if(!G.hudBottom||G.time-(G.hudMeasureAt||-9)>2){
     var hudBar=document.getElementById("hudBar");
     G.hudBottom=hudBar&&hudBar.getBoundingClientRect?
@@ -1671,24 +1683,14 @@ function updateHUD(){
   var exitEl=document.getElementById("exitMain");
   if(exitEl.textContent!==exitTxt)exitEl.textContent=exitTxt;
   /* Shape + colour; the LOCKED word itself lives in the status pill. */
-  document.getElementById("exitState").textContent=locked?"\u25c6":"EXIT";
+  document.getElementById("exitState").textContent=locked?"EXIT LOCKED":"EXIT OPEN";
   var needle=document.getElementById("compassNeedle");
   if(needle)needle.style.transform="rotate("+camPhi+"rad)";
   var timeTxt=fmtTime(G.time);
   var timeEl=document.getElementById("timePill");
   if(timeEl.textContent!==timeTxt)timeEl.textContent=timeTxt;
-  var heatDots=document.getElementById("heatDots");
-  if(heatDots){
-    heatDots.classList.toggle("on",G.heat>0);
-    var dots=heatDots.children;
-    if(dots.length>=2){
-      dots[0].className=G.heat>=1?"lit1":"";
-      dots[1].className=G.heat>=2?"lit2":"";
-    }
-    heatDots.setAttribute("aria-label","Heat level "+G.heat);
-  }
-  /* Catch danger: arc around the car + vignette are primary; the long
-     bar appears only above 70% so the cues do not duplicate. */
+  /* ONE threat meter: this catch bar. Status pill is a word,
+     cone/badge carry who; heat shows as faster pressure here. */
   document.body.classList.toggle("seen-on",!!(G.seenNow||G.searching));
   var bw=document.getElementById("bustedWrap");
   var showCatch=G.busted>0.04; /* threat band visible from the first climb */
@@ -1700,8 +1702,13 @@ function updateHUD(){
     var bw2=Math.round(G.busted*100)+"%";
     if(bf.style.width!==bw2)bf.style.width=bw2;
     var bl=document.getElementById("bustedLabel");
-    /* R3 P1-5: number only; the bar + chevron say what to do */
-    var blTxt="CATCH "+Math.round(G.busted*100)+"%";
+    var blTxt=G.threatState==="searching"?
+      "CATCH "+Math.round(G.busted*100)+"% \u00b7 DRAINING \u2014 STAY HIDDEN":
+      G.threatState==="follow"?
+      "CATCH "+Math.round(G.busted*100)+"% \u00b7 BEING SEEN \u2014 BREAK SIGHT":
+      G.threatState==="chase"?
+      "CATCH "+Math.round(G.busted*100)+"% \u00b7 BREAK SIGHT":
+      "CATCH "+Math.round(G.busted*100)+"% \u00b7 DRAINING";
     if(bl.textContent!==blTxt)bl.textContent=blTxt;
   }else{bw.classList.remove("on");bw.classList.remove("danger");}
 }

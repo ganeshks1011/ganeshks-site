@@ -44,18 +44,10 @@
   #levelPill{flex:0 0 44px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
   #levelNum{font-size:15px;font-weight:900;letter-spacing:.02em}
   #timePill{font-size:11px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
-  #heatDots{display:none;gap:3px;margin-top:2px}
-  #heatDots.on{display:flex}
-  #heatDots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18)}
-  #heatDots i.lit1{background:#f59e0b}
-  #heatDots i.lit2{background:#ef4444;box-shadow:0 0 6px rgba(239,68,68,.8)}
   #statusPill{position:relative;overflow:hidden;isolation:isolate;
     flex:0 1 112px;min-width:92px;
     background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
     transition:background .2s,color .2s}
-  #statusFill{position:absolute;left:0;top:0;bottom:0;width:0%;z-index:0;
-    background:linear-gradient(90deg,#b45309,#c2410c 62%,#b91c1c);
-    transition:width .12s linear}
   #statusText{position:relative;z-index:1;font-size:14px;font-weight:900;letter-spacing:.045em}
   /* Merged danger fact: SEEN + EXIT LOCKED live in this one pill
      (subline), so the exit pill only carries distance. */
@@ -63,24 +55,23 @@
     font-weight:900;letter-spacing:.09em;line-height:1.15;opacity:.92}
   #statusPill.locked #statusSub{display:block}
   #statusPill.seen #statusText{font-size:13px;line-height:1.1}
-  #statusPill.beingseen{background:rgba(69,26,3,.9);color:#fff7e0}
+  #statusPill.beingseen{background:rgba(16,24,40,.92);color:#fcd34d;box-shadow:inset 0 0 0 1.5px rgba(251,191,36,.75)}
   #statusPill.beingseen #statusText{font-size:10.5px;letter-spacing:.02em;
     background:rgba(20,8,2,.62);border-radius:7px;padding:2px 7px;
     text-shadow:0 1px 2px rgba(0,0,0,.8)}
-  #statusPill.seen{background:linear-gradient(180deg,#dc2626,#991b1b);color:#fff;
-    box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
-  #statusPill.seen #statusFill{background:linear-gradient(180deg,#ef4444,#991b1b)}
+  #statusPill.seen{background:rgba(16,24,40,.94);color:#fca5a5;
+    box-shadow:inset 0 0 0 1.5px rgba(248,113,113,.85)}
 
-  #statusPill.searching{background:rgba(146,64,14,.88);color:#fde68a}
+  #statusPill.searching{background:rgba(16,24,40,.92);color:#fde68a;box-shadow:inset 0 0 0 1.5px rgba(245,158,11,.6)}
   #statusPill.clear{color:#a7c9b4;background:rgba(28,52,40,.5)}
   #statusPill.clearbeat{background:linear-gradient(180deg,#16a34a,#14532d);color:#ecfdf5;
     box-shadow:0 0 22px rgba(74,222,128,.55)}
-  #exitPill{flex:0 0 70px;padding:2px 3px;transition:background .2s,color .2s}
+  #exitPill{flex:0 0 86px;padding:2px 3px;transition:background .2s,color .2s}
   #exitPill.open{background:rgba(24,66,44,.66);color:#b9dcc6}
-  #exitPill.locked{background:linear-gradient(180deg,#dc2626,#991b1b);color:#fff;
-    box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+  #exitPill.locked{background:rgba(16,24,40,.94);color:#fca5a5;
+    box-shadow:inset 0 0 0 1.5px rgba(248,113,113,.7)}
   #exitMain{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
-  #exitState{font-size:9px;font-weight:900;letter-spacing:.06em;opacity:.95;white-space:nowrap}
+  #exitState{font-size:8.5px;font-weight:900;letter-spacing:.06em;opacity:.95;white-space:nowrap}
   #hudBar button{pointer-events:auto;border-radius:11px;min-height:0;padding:0;
     background:rgba(255,255,255,.05);border-color:transparent;font-size:15px;line-height:1}
   #autoBtn{flex:0 0 50px;min-height:44px;padding:0 4px;font-size:9px;font-weight:800;letter-spacing:.05em;color:#c7d3e4;opacity:.92}
@@ -108,9 +99,9 @@
   #bustedWrap.danger{animation:dangerPulse .55s ease-in-out infinite alternate}
   @keyframes dangerPulse{from{box-shadow:0 0 0 0 rgba(239,68,68,.0),var(--shadow)}
     to{box-shadow:0 0 0 5px rgba(239,68,68,.4),var(--shadow)}}
-  #bustedLabel{font-size:10px;font-weight:900;letter-spacing:.11em;color:#fca5a5;
+  #bustedLabel{font-size:11px;font-weight:900;letter-spacing:.11em;color:#fca5a5;
     text-align:center;margin-bottom:4px}
-  #bustedBar{height:10px;border-radius:99px;background:rgba(255,255,255,.13);
+  #bustedBar{height:13px;border-radius:99px;background:rgba(255,255,255,.13);
     overflow:hidden;border:1px solid rgba(255,255,255,.28)}
   #bustedFill{height:100%;width:0%;border-radius:99px;
     background:linear-gradient(90deg,#f59e0b,#f97316 55%,#ef4444);
@@ -144,19 +135,21 @@
   #toast.small{font-size:13px;font-weight:750;padding:7px 14px}
   /* Intro banner sits BEHIND the car (above the queue chip), never over the
      forward junction the player is driving toward. One compact row. */
-  #introCard{position:absolute;left:14px;z-index:7;
-    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 62px);
-    width:min(292px,calc(100vw - 132px));
+  #introCard{position:absolute;left:10px;z-index:7;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 58px);
+    width:min(248px,calc(100vw - 142px));
     background:linear-gradient(180deg,rgba(16,23,38,.93),rgba(9,14,24,.93));
     border:1px solid var(--hair);
-    border-radius:15px;padding:10px 14px 11px;text-align:left;
+    border-radius:13px;padding:7px 11px 8px;text-align:left;
     box-shadow:var(--shadow);display:none;cursor:pointer;}
   #introCard.on{display:block;animation:introInSide .35s cubic-bezier(.2,.8,.25,1) both}
   @keyframes introIn{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%)}}
   #introCard .ic{display:inline-block;font-size:14px;color:var(--accent);
     line-height:1;margin-right:7px;vertical-align:-1px}
-  #introCard b{display:inline;font-size:14.5px}
-  #introCard span{display:block;font-size:12.5px;color:#c2cfe0;line-height:1.42;margin-top:3px}
+  #introCard b{display:inline;font-size:13px}
+  #introCard span{display:block;font-size:11.5px;color:#c2cfe0;line-height:1.35;margin-top:2px}
+  body.seen-on #introCard,body.catch-on #introCard,
+  body.seen-on #swipeIntro,body.catch-on #swipeIntro{display:none!important}
   #introCard .tap{display:none}
   /* Wide screens: park the intro bottom-left, clear of the centred car. */
   @media (min-width:700px){
@@ -194,9 +187,9 @@
      the forward junction. Dismisses on first swipe or tap. */
   /* Compact strip, right 128px always reserved for the speedometer:
      the card can never sit on it at phone width. */
-  #swipeIntro{position:absolute;left:12px;z-index:30;
+  #swipeIntro{position:absolute;left:10px;z-index:30;
     bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 54px);
-    width:min(300px,calc(100vw - 128px));display:none;align-items:center;gap:10px;
+    width:min(252px,calc(100vw - 142px));display:none;align-items:center;gap:10px;
     background:linear-gradient(180deg,rgba(16,23,38,.94),rgba(9,14,24,.94));
     border:1px solid var(--hair-warm);border-radius:16px;padding:9px 12px 9px 9px;
     box-shadow:var(--shadow);cursor:pointer;}
@@ -291,11 +284,11 @@
   #menuGoal{text-align:center;margin:2px 8px 0;font-size:15.5px;font-weight:800;
     color:#e8eef8;line-height:1.35;text-shadow:0 1px 10px rgba(0,0,0,.85)}
   #menuGoal b{color:#7dd3fc}
-  #menuHow{display:block;margin-top:4px;font-size:12px;font-weight:700;
+  #menuHow{display:block;margin-top:5px;font-size:13px;line-height:1.5;font-weight:700;
     color:rgba(201,214,232,.92)}
   #startSub{margin-top:9px;text-align:center;font-size:12.5px;font-weight:850;
     letter-spacing:.03em;color:#ffe98f;text-shadow:0 1px 8px rgba(0,0,0,.85)}
-  #dailyLine{margin-top:3px;text-align:center;font-size:11.5px;font-weight:700;
+  #dailyLine{margin-top:5px;text-align:center;font-size:12.5px;font-weight:850;
     color:rgba(190,205,228,.85);text-shadow:0 1px 8px rgba(0,0,0,.85)}
   #startBtn{position:relative;overflow:hidden;width:100%;font-size:20px;padding:17px;
     border-radius:17px;margin-top:12px;letter-spacing:.01em}
@@ -321,8 +314,8 @@
     width:20px;height:36px;display:flex;align-items:center;justify-content:center;
     font-size:18px;font-weight:900;color:var(--muted);pointer-events:none;
     background:linear-gradient(90deg,transparent,rgba(10,16,27,.92) 55%);border-radius:0 14px 14px 0}
-  #cityBtns{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 26px 2px 2px;mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
-  #cityBtns .segBtn{flex:0 0 auto;padding:8px 10px;font-size:11.5px}
+  #cityBtns{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px;scroll-snap-type:x proximity}
+  #cityBtns .segBtn{flex:0 0 auto;padding:8px 10px;font-size:11.5px;scroll-snap-align:center}
   #nearMeBtn{flex:0 0 auto;min-height:44px;padding:8px 10px;margin-right:18px;
     border-radius:999px;font-size:11.5px;font-weight:850;white-space:nowrap;
     color:#ffe98f;background:rgba(255,201,60,.12);border:1px solid rgba(255,201,60,.35)}
@@ -462,7 +455,7 @@
   @media (prefers-reduced-motion:reduce){
     .overlay.on,.sheet>*,#rating,#bustedWrap.danger,#startBtn::before,
     .siFinger,.siCar{animation:none}
-    button,#toast,#statusFill,#bustedFill{transition:none}
+    button,#toast,#bustedFill{transition:none}
   }
   /* slip compact pass: whole ticket + buttons inside 390x844 */
   .slip{padding:16px 14px 8px}

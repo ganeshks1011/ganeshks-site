@@ -75,3 +75,62 @@ var TUNING={
  cameraLookAheadBase:0,cameraLookAheadPerSpeed:0,cameraLookAheadMax:0
 };
 
+
+/* Per-city parity overrides (round-01 council: Vegas L5 near-0,
+   Tokyo L1 spotted-never-escapes, Pondicherry too calm, Sydney
+   L3/L5 0% in baseline sim). Merged over map.tuningByLevel in
+   loadMap; only outlier city/levels listed, defaults elsewhere.
+   Indexed L1..L5, null = no override. Tuned against seeded
+   autoplay sim (seed 101, 16 runs) in loop/slipline-overall-9. */
+var CITY_TUNING={
+ /* Round-02 parity: L1 escape 50-92 / L3 35-78 / L5 18-52 pooled
+    over 3 seeds, monotonic, spotted<100 in half of L1 cells.
+    L1 detect/cone eased so a clean line can stay unseen; bust
+    pressure carries difficulty instead of guaranteed sightings. */
+ "seattle-downtown":[{bustRateMult:3.2,bustDrainMult:0.8,singleCopFillCap:0.4,detectMult:0.32,coneRange:102,encounterDist:135,exitUnlockSec:6},
+   null,{detectMult:1.05},null,null],
+ "toronto-downtown":[{bustRateMult:3.4,bustDrainMult:0.8,singleCopFillCap:0.42,detectMult:0.34,coneRange:104,encounterDist:110,exitUnlockSec:8},
+   null,{bustRateMult:1.15},null,
+   {bustRateMult:0.38,bustDrainMult:1.55}],
+ "mumbai-fort":[{bustRateMult:2.6,bustDrainMult:0.9,singleCopFillCap:0.32,detectMult:0.2,coneRange:98},
+   null,null,null,null],
+ "delhi-cp":[{bustRateMult:2.2,bustDrainMult:0.85,singleCopFillCap:0.34,losBreakBonus:0.1,detectMult:0.3,coneRange:102,encounterDist:130,exitUnlockSec:7},
+   null,{bustRateMult:0.85,bustDrainMult:1.15},null,
+   {bustRateMult:0.3,bustDrainMult:1.9,chaseBonus:-0.2,losBreakBonus:0.2,singleCopFillCap:0.07,pursuerCap:2,avenueSpeedMult:1.12}],
+ "bengaluru-mg":[{bustRateMult:1.7,bustDrainMult:0.95,singleCopFillCap:0.3,losBreakBonus:0.1,detectMult:0.2,coneRange:98},
+   null,{bustRateMult:0.85,bustDrainMult:1.15},null,null],
+ "chennai-anna-salai":[
+   {bustRateMult:1.5,bustDrainMult:1.3,singleCopFillCap:0.27,detectMult:0.3,coneRange:100},
+   null,null,null,null],
+ "pondicherry-white-town":[
+   {bustRateMult:1.6,bustDrainMult:1.0,singleCopFillCap:0.24,losBreakBonus:0.1,detectMult:0.32,coneRange:102},
+   null,
+   {bustRateMult:0.42,bustDrainMult:1.3},
+   null,
+   {bustRateMult:1.7,bustDrainMult:0.6,detectMult:1.35,encounterDist:140,exitUnlockSec:6}],
+ "london-mayfair":[{bustRateMult:4.5,bustDrainMult:0.7,singleCopFillCap:0.45,detectMult:0.3,coneRange:100,avenueSpeedMult:1.12,encounterDist:120,exitUnlockSec:8},
+   null,null,null,
+   {bustRateMult:0.58,bustDrainMult:1.2,losBreakBonus:0.14}],
+ "nyc-midtown":[{bustRateMult:3.0,bustDrainMult:0.8,singleCopFillCap:0.36,detectMult:0.26,coneRange:100,encounterDist:140,exitUnlockSec:5},
+   null,null,null,
+   {bustRateMult:1.55,bustDrainMult:0.8,detectMult:1.15,losBreakBonus:0.05}],
+ "tokyo-ginza":[{bustRateMult:0.7,bustDrainMult:1.4,singleCopFillCap:0.16,chaseBonus:-0.5,detectMult:0.34,coneRange:102,losBreakBonus:0.18,exitUnlockSec:1.4,avenueSpeedMult:1.25},
+   null,null,null,
+   {bustRateMult:1.7,bustDrainMult:0.75,detectMult:1.15,encounterDist:140,exitUnlockSec:6}],
+ "paris-marais":[{bustRateMult:3.8,bustDrainMult:0.75,singleCopFillCap:0.4,detectMult:0.24,coneRange:98,encounterDist:140,exitUnlockSec:5},
+   null,{bustRateMult:0.85,bustDrainMult:1.15},null,
+   {bustRateMult:1.45,bustDrainMult:0.85,detectMult:1.1}],
+ "sydney-cbd":[{bustRateMult:0.34,bustDrainMult:1.9,losBreakBonus:0.2,chaseBonus:-0.6,detectMult:0.36,coneRange:104},
+   null,
+   {bustRateMult:0.16,bustDrainMult:2.8,singleCopFillCap:0.06,chaseBonus:-0.9,detectMult:0.55,losBreakBonus:0.3,avenueSpeedMult:1.15},
+   null,
+   {bustRateMult:0.2,bustDrainMult:2.4,singleCopFillCap:0.06,chaseBonus:-0.7,detectMult:0.65,losBreakBonus:0.26,avenueSpeedMult:1.15}],
+ "las-vegas-strip":[{bustRateMult:0.3,bustDrainMult:2.0,losBreakBonus:0.18,detectMult:0.6,coneRange:110,avenueSpeedMult:1.12},
+   null,
+   {bustRateMult:0.33,bustDrainMult:2.0,losBreakBonus:0.18,avenueSpeedMult:1.14},
+   null,
+   {bustRateMult:0.35,bustDrainMult:1.8,chaseBonus:-0.1,pursuerCap:2,avenueSpeedMult:1.15,losBreakBonus:0.14}],
+ "dubai-business-bay":[{bustRateMult:2.4,bustDrainMult:0.9,singleCopFillCap:0.26,detectMult:0.3,coneRange:100,encounterDist:150,exitUnlockSec:4},
+   null,{bustRateMult:0.85,bustDrainMult:1.15},null,
+   {bustRateMult:0.55,bustDrainMult:1.4,losBreakBonus:0.14}]
+};

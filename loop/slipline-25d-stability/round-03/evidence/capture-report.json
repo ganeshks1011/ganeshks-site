@@ -1,0 +1,81 @@
+{
+ "base": "http://127.0.0.1:45357",
+ "shots": [
+  "turn-heading-000-390.png",
+  "turn-heading-045-390.png",
+  "turn-heading-090-390.png",
+  "turn-heading-135-390.png",
+  "turn-heading-135-rebaked-390.png",
+  "gameplay-chase-390.png",
+  "gameplay-cones-390.png",
+  "gameplay-cones-crop.png (2x crop of cones frame)",
+  "gameplay-exit-open-390.png",
+  "car-seattle-downtown.png (Yellow cab sedan)",
+  "car-chennai-anna-salai.png (Yellow-black auto-rickshaw)",
+  "car-dubai-business-bay.png (Gold supercar)",
+  "car-police-lineup.png"
+ ],
+ "errors": [],
+ "npmTest": {
+  "file": "npm-test.txt",
+  "pass": 8,
+  "fail": 0
+ },
+ "coneClarification": "GOAL criterion 2 \"cones\" = police sight cones (gameplay-chase-390) plus the roadblock obstacle (gameplay-cones-390 + crop). The game has no individual traffic-cone objects; the roadblock is a striped barricade with warning lights and a ROADBLOCK label.",
+ "centre": {
+  "x": 81,
+  "y": 48
+ },
+ "perfAfterSweep": {
+  "frames": 95,
+  "fps": 13.6,
+  "frameMsAvg": 73.3,
+  "frameMsP50": 66.7,
+  "frameMsP95": 133.3,
+  "frameMsMax": 416.6,
+  "drawMsAvg": 30.46,
+  "updateMsAvg": 1.79,
+  "bake": {
+   "city": "seattle-downtown",
+   "slices": 35,
+   "maxSliceMs": 97,
+   "maxSliceLabel": "buildings",
+   "totalMs": 649,
+   "wallMs": 3123,
+   "done": true,
+   "canvasMB": 34,
+   "freedMB": 0,
+   "switches": 0,
+   "detailCity": "seattle-downtown|seattle"
+  },
+  "load": {
+   "city": "seattle-downtown",
+   "totalMs": 1,
+   "cached": true,
+   "parts": {}
+  },
+  "extrude": {
+   "buildings": 175,
+   "filler": 689,
+   "fallbackHeights": 32,
+   "medianLevels": 5,
+   "flatOnly": 7,
+   "facadePx": {
+    "low": 21,
+    "mid": 39,
+    "tower": 56,
+    "max": 56
+   },
+   "spriteMB": 0,
+   "lastVis": 24,
+   "compMB": 10.5,
+   "compCount": 38
+  }
+ },
+ "rebakePixelDiff": {
+  "pixels": 329160,
+  "anyDiffPct": 0.01,
+  "over10Pct": 0
+ },
+ "roadblocks": 1
+}

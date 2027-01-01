@@ -12,9 +12,9 @@
 <meta property="og:url" content="https://ganeshks.com/games/slipline/">
 <meta property="og:image" content="https://ganeshks.com/assets/thumbs/gen2-slipline.webp">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070d18'/%3E%3Ccircle cx='24' cy='24' r='10' fill='%23e33b3b'/%3E%3Ccircle cx='42' cy='24' r='10' fill='%233b82f6'/%3E%3Crect x='14' y='40' width='36' height='8' rx='4' fill='%23ffc93c'/%3E%3C/svg%3E">
-<!-- slipline s20270101-4 -->
+<!-- slipline s20270101-5 -->
 <title>Slipline — Police Chase</title>
-<link rel="stylesheet" href="styles.css?v=s20270101-4">
+<link rel="stylesheet" href="styles.css?v=s20270101-5">
 </head>
 <body>
 <div id="wrap">
@@ -22,8 +22,8 @@
 
   <div id="hud">
     <div id="hudBar">
-      <div class="seg" id="levelPill"><span id="levelNum">L1</span><span id="timePill">0:00</span><span id="heatDots" aria-label="Heat"><i></i><i></i></span></div>
-      <div class="seg clear" id="statusPill"><div id="statusFill"></div><span id="statusText">CLEAR</span><span id="statusSub">&#9670; EXIT LOCKED</span></div>
+      <div class="seg" id="levelPill"><span id="levelNum">L1</span><span id="timePill">0:00</span></div>
+      <div class="seg clear" id="statusPill"><span id="statusText">CLEAR</span><span id="statusSub">&#9670; EXIT LOCKED</span></div>
       <div class="seg open" id="exitPill"><span id="exitMain">--m</span><span id="exitState">EXIT</span></div>
       <button id="autoBtn" aria-label="Autoplay on or off" aria-pressed="false">AUTO</button>
       <button id="pauseBtn" aria-label="Pause">&#10073;&#10073;</button>
@@ -56,7 +56,7 @@
     <div class="sheet">
       <h1><span class="slipWord">SLIP</span>LINE</h1>
       <p id="menuGoal">Lose the police. Reach the <b>&#9670; EXIT</b> unseen.
-        <span id="menuHow">Swipe &#8592; &#8594; at junctions to turn &middot; &#8595; U-turn &middot; stay out of sight cones</span></p>
+        <span id="menuHow">Swipe left / right at junctions to turn &middot; swipe down = U-turn<br>Blue cone = patrol &middot; amber = being seen &middot; red = chase<br>P garage hides you &middot; ? = last known spot &middot; FAST road = seen, HIDES road = slow</span></p>
       <div id="cityRow" role="group" aria-label="Map">
         <span class="ctlLabel">Map</span>
         <span id="cityBtns"></span>
@@ -148,17 +148,17 @@
     </div>
 </div>
 
-<script src="src/00-prelude.js?v=s20270101-4"></script>
-<script src="src/01-maps-themes.js?v=s20270101-4"></script>
-<script src="src/01a-city-maps.js?v=s20270101-4"></script>
-<script src="src/01b-city-themes.js?v=s20270101-4"></script>
-<script src="src/02-tuning.js?v=s20270101-4"></script>
-<script src="src/03-engine.js?v=s20270101-4"></script>
-<script src="src/04-sim-core.js?v=s20270101-4"></script>
-<script src="src/05-autoplay.js?v=s20270101-4"></script>
-<script src="src/06-sim-levels.js?v=s20270101-4"></script>
-<script src="src/07-render.js?v=s20270101-4"></script>
-<script src="src/08-input-ui-save.js?v=s20270101-4"></script>
-<script src="src/09-test-hooks-boot.js?v=s20270101-4"></script>
+<script src="src/00-prelude.js?v=s20270101-5"></script>
+<script src="src/01-maps-themes.js?v=s20270101-5"></script>
+<script src="src/01a-city-maps.js?v=s20270101-5"></script>
+<script src="src/01b-city-themes.js?v=s20270101-5"></script>
+<script src="src/02-tuning.js?v=s20270101-5"></script>
+<script src="src/03-engine.js?v=s20270101-5"></script>
+<script src="src/04-sim-core.js?v=s20270101-5"></script>
+<script src="src/05-autoplay.js?v=s20270101-5"></script>
+<script src="src/06-sim-levels.js?v=s20270101-5"></script>
+<script src="src/07-render.js?v=s20270101-5"></script>
+<script src="src/08-input-ui-save.js?v=s20270101-5"></script>
+<script src="src/09-test-hooks-boot.js?v=s20270101-5"></script>
 </body>
 </html>

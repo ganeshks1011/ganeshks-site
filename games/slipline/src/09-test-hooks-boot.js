@@ -12,7 +12,12 @@ window.__SLIPLINE__={
       playerSpeed:Math.round(G.player.speed*10)/10,
       playerHeading:G.player.heading,
       street:EDGES[G.player.edge].name,
-      seen:G.seenNow,searching:G.searching,
+      seen:G.seenNow,searching:G.searching,threatState:G.threatState||null,
+      coneStates:G.police.map(function(pol){return pol.seesNow?"chase":
+        (pol.visible||pol.inSight)?"follow":"patrol";}),
+      meterLabel:document.getElementById("bustedLabel").textContent,
+      introOn:document.getElementById("introCard").classList.contains("on")||
+        document.getElementById("swipeIntro").classList.contains("on"),
       detection:Math.round((G.detection||0)*100)/100,
       exitRoadDist:Math.round(roadDistToExit()),
       queueChip:document.getElementById("queueChip").textContent,
@@ -93,6 +98,7 @@ window.__SLIPLINE__={
     return buildPerception(pol,pol.to,pol.from,policeTargetNode(pol));
   },
   simulate:simulate,
+  get perf(){return perfStats();},
   get levelsInfo(){return LEVELS.slice(0,5).map(function(L){return {
     level:L.index+1,police:L.police,par:L.par,corridorDist:L.corridorDist,
     pressureNorm:Math.round((L.pressureNorm||1)*100)/100,
@@ -123,6 +129,17 @@ window.__SLIPLINE__={
     return q;
   },
   step:function(dt){update(dt||1/30);},
+  /* Evidence view control: freeze sim, set camera heading/centre,
+     redraw. Heading-sweep frames prove world-locked extrusion. */
+  setView:function(v){
+    if(G)G.phase="paused";
+    if(v&&typeof v.phi==="number")camPhi=v.phi;
+    if(v&&typeof v.x==="number"){cam.x=v.x;cam.y=v.y;}
+    if(v&&typeof v.zoom==="number")camZoom=v.zoom;
+    draw();if(G)updateHUD();
+    return {phi:camPhi,x:Math.round(cam.x),y:Math.round(cam.y),zoom:camZoom};
+  },
+  playerHeading:function(){return G?G.player.heading:null;},
   drawFrame:function(nowMs){updateFeel(nowMs||performance.now());draw();if(G)updateHUD();}
 };
 (function(){
