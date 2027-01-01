@@ -97,17 +97,17 @@
   #compass b{font-size:10.5px;font-weight:900;color:#eef2f8;margin-top:1px}
   /* catch meter: large, centred under the bar, only while it matters */
   #bustedWrap{display:none;position:absolute;left:50%;transform:translateX(-50%);
-    top:calc(env(safe-area-inset-top,0px) + 72px);width:min(330px,86vw);
+    top:calc(env(safe-area-inset-top,0px) + 66px);width:min(302px,82vw);
     background:linear-gradient(180deg,rgba(28,14,18,.92),rgba(14,10,16,.92));
     border:1px solid rgba(248,113,113,.6);
-    border-radius:14px;padding:7px 12px 10px;box-shadow:var(--shadow);}
+    border-radius:12px;padding:5px 10px 7px;box-shadow:var(--shadow);}
   #bustedWrap.on{display:block}
   #bustedWrap.danger{animation:dangerPulse .55s ease-in-out infinite alternate}
   @keyframes dangerPulse{from{box-shadow:0 0 0 0 rgba(239,68,68,.0),var(--shadow)}
     to{box-shadow:0 0 0 5px rgba(239,68,68,.4),var(--shadow)}}
-  #bustedLabel{font-size:11px;font-weight:900;letter-spacing:.13em;color:#fca5a5;
-    text-align:center;margin-bottom:5px}
-  #bustedBar{height:14px;border-radius:99px;background:rgba(255,255,255,.13);
+  #bustedLabel{font-size:10px;font-weight:900;letter-spacing:.11em;color:#fca5a5;
+    text-align:center;margin-bottom:4px}
+  #bustedBar{height:10px;border-radius:99px;background:rgba(255,255,255,.13);
     overflow:hidden;border:1px solid rgba(255,255,255,.28)}
   #bustedFill{height:100%;width:0%;border-radius:99px;
     background:linear-gradient(90deg,#f59e0b,#f97316 55%,#ef4444);
@@ -126,7 +126,10 @@
   #toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
   /* Toast drops below the catch bar AND below the compass row (which
      also moves down) instead of overlapping either. */
-  body.catch-on #toast{top:calc(env(safe-area-inset-top,0px) + 166px)}
+  body.catch-on #toast{top:calc(env(safe-area-inset-top,0px) + 128px);
+    font-size:12.5px;padding:6px 13px;border-radius:13px}
+  /* chase staging: bottom pill carries the queue chip only */
+  body.seen-on #autoCue{display:none!important}
   /* Compass yields while the catch bar is on: moved down it clipped
      the EXIT LOCKED edge label, and north is the least-needed
      readout mid-chase. */
@@ -283,7 +286,7 @@
   @keyframes startSheen{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
   #startBtn::after{content:" \203A";font-weight:900}
   .fine{font-size:11.5px;color:var(--faint);text-align:center;margin-top:13px;line-height:1.55}
-  .segBtn{flex:0 0 auto;min-height:44px;padding:8px 10px;border-radius:999px;font-size:14px;font-weight:850;white-space:nowrap;
+  .segBtn{flex:0 0 auto;min-height:44px;padding:8px 7px;border-radius:999px;font-size:13px;font-weight:850;white-space:nowrap;
     color:var(--muted);background:rgba(255,255,255,.04);border-color:transparent;letter-spacing:.02em;flex:1}
   .segBtn.on{color:#101826;background:linear-gradient(180deg,#ffffff,#dfe8f4);
     border-color:rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(0,0,0,.4),inset 0 1px 0 #fff}
@@ -480,9 +483,10 @@
   .slipTotal b{white-space:nowrap}
   .slipTotal span{font-size:10px}
 
-  /* Seattle zoom intro: clean satellite view, HUD fades in on landing */
-  #hud,#controlCluster{transition:opacity .45s ease}
-  body.intro-zoom #hud,body.intro-zoom #controlCluster,body.intro-zoom #introCard,body.intro-zoom #swipeIntro,body.intro-zoom #toast,body.intro-zoom #attrib{opacity:0;pointer-events:none}
+  /* Seattle zoom intro: HUD hidden instantly (no fade-out flash on
+     the first real frame), fades back in only on landing */
+  body.intro-zoom #hud,body.intro-zoom #controlCluster,body.intro-zoom #introCard,body.intro-zoom #swipeIntro,body.intro-zoom #toast,body.intro-zoom #attrib{opacity:0;visibility:hidden;pointer-events:none;transition:none}
+  body.intro-zoom.intro-landing #hud,body.intro-zoom.intro-landing #controlCluster{visibility:visible;transition:opacity .4s ease}
 
   /* Seattle intro caption + HUD fade-in over the last 0.5s of the dive */
   #introCaption{position:absolute;left:0;right:0;z-index:6;text-align:center;

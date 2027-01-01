@@ -280,6 +280,14 @@ function startLevel(n,opts){
   feel.driftT=0;feel.surge=0;feel.lastJunctions=0;feel.lastQueueAt=0;
   cam.x=G.player.x;cam.y=G.player.y; /* centred from frame one */
   camPhi=G.player.heading-Math.PI/2;
+  /* Seattle dive: hide HUD in this same task, before the browser
+     can paint menu-off + HUD-on for one frame (the R1 video flash).
+     frame() picks the class up and runs the zoom. */
+  var menuWasOn=document.getElementById("menu").classList.contains("on");
+  if(menuWasOn&&currentTheme&&currentTheme.id==="seattle"&&
+     !(typeof reduceMotion!=="undefined"&&reduceMotion)&&
+     location.search.indexOf("nointro")<0)
+    document.body.classList.add("intro-zoom");
   document.getElementById("menu").classList.remove("on");
   document.getElementById("result").classList.remove("on");
   document.getElementById("resultTitle").textContent="";
@@ -1672,6 +1680,7 @@ function updateHUD(){
   }
   /* Catch danger: arc around the car + vignette are primary; the long
      bar appears only above 70% so the cues do not duplicate. */
+  document.body.classList.toggle("seen-on",!!(G.seenNow||G.searching));
   var bw=document.getElementById("bustedWrap");
   var showCatch=G.busted>0.04; /* threat band visible from the first climb */
   document.body.classList.toggle("catch-on",showCatch);

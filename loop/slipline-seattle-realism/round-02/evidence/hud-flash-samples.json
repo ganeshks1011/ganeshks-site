@@ -1,0 +1,79 @@
+{
+ "flashFrames": 0,
+ "first": [
+  {
+   "t": 0,
+   "hudOn": false,
+   "opacity": "1",
+   "visibility": "visible",
+   "intro": false,
+   "landing": false
+  },
+  {
+   "t": 210,
+   "hudOn": false,
+   "opacity": "1",
+   "visibility": "visible",
+   "intro": false,
+   "landing": false
+  },
+  {
+   "t": 414,
+   "hudOn": false,
+   "opacity": "1",
+   "visibility": "visible",
+   "intro": false,
+   "landing": false
+  },
+  {
+   "t": 731,
+   "hudOn": false,
+   "opacity": "1",
+   "visibility": "visible",
+   "intro": false,
+   "landing": false
+  },
+  {
+   "t": 1015,
+   "hudOn": false,
+   "opacity": "1",
+   "visibility": "visible",
+   "intro": false,
+   "landing": false
+  },
+  {
+   "t": 1301,
+   "hudOn": false,
+   "opacity": "1",
+   "visibility": "visible",
+   "intro": false,
+   "landing": false
+  },
+  {
+   "t": 1601,
+   "hudOn": false,
+   "opacity": "1",
+   "visibility": "visible",
+   "intro": false,
+   "landing": false
+  },
+  {
+   "t": 1833,
+   "hudOn": false,
+   "opacity": "1",
+   "visibility": "visible",
+   "intro": false,
+   "landing": false
+  }
+ ],
+ "aroundLanding": [
+  {
+   "t": 4404,
+   "hudOn": true,
+   "opacity": "0",
+   "visibility": "hidden",
+   "intro": true,
+   "landing": false
+  }
+ ]
+}
