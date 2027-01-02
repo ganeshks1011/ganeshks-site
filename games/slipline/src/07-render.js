@@ -11886,7 +11886,7 @@ function draw(){
       ctx.stroke();ctx.setLineDash([]);
       var stS=toScreen(NODES[menuLv.start].x,NODES[menuLv.start].y);
       ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(stS[0],stS[1],5,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(255,201,60,.95)";ctx.lineWidth=2.4;
+      ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=2.4; /* no yellow circle, menu too */
       ctx.beginPath();ctx.arc(stS[0],stS[1],9,0,7);ctx.stroke();
       menuLv.exits.forEach(function(n){
         var s=toScreen(NODES[n].x,NODES[n].y);
