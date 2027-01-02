@@ -128,3 +128,64 @@ with mirror+effects, mirror scale, swipe feel, speed sensation in motion.
 - Gates: typecheck clean, unit 7/7, build+check up to date (647KB/175KB
   gzip), e2e mobile all PASS (hold-left heading, iso ortho, draw calls);
   desktop e2e goto timeout under SwiftShader load, no page errors.
+
+## d20270101-1 — iso P0 fixes (builder, reviewer loop pending, NOT pushed)
+- Mirror: constant-angular-size framing (core/guidance mirrorFraming):
+  distance-clamped cop scale 1.85/2.30/2.96 + telephoto FOV
+  30.2/15.1/12.9deg at 20/50/94m, most-behind aim at rendered (lane-
+  offset) cop, tag = aim cop, hidden when clear, toggle + fps governor
+  kept. Staged proof shots/r33-mirror-{20,50,94}m-390.png: est cop
+  59x56px in 198x108 inset at all three distances; measured white/red
+  core bbox ~45px wide, 54/48/44px tall (SwiftShader 0.38 soft).
+  Hood navy band + POLICE decal, push bar, red/blue lightbar.
+- Screen-space TURN: world turn vector projected through iso camera
+  (core/guidance isoScreenVector/turnGuidance, unit-tested); pill shows
+  rotated screen arrow + TURN/STRAIGHT + HOLD ◀/▶; EXIT/cop pills same
+  projection; chevrons bend clamped, junction arrow on route vertex;
+  routeGuidance aims at route-polyline lookahead (no behind/U-turn
+  arrows). Chase cam keeps relative arrows.
+- Hero: iso scale 1.95->2.55 (cop 2.25, traffic 1.85), viewH 188->154
+  (+speed widen), ahead offset capped to portrait frame (isoAhead),
+  headlight cone wedge + head/tail glows, direction ring + front
+  chevron depth-test-off, tighter contact shadow, occlusion fade
+  0.13 + under-roof fade. Exit beacon shrinks in iso play.
+- Intro/home: skyline/rainier/needle/sky-dome hidden in iso (no
+  hexagons/floating landmark), lighter dusk bg/land/water, tighter
+  city framing, pins clamped in frame, home hero tableau zoomed with
+  ring. Whole-city intro still ~600 draw calls (2s, known).
+- Draw calls main pass staged: play 200, chase 260, mirror 246-248
+  (target <320 met); home 271. Mirror pass extra, not in count.
+- Gates: typecheck clean, unit 14/14, build+--check up to date
+  (653KB/177KB gzip), e2e mobile all PASS incl staged mirror
+  94/20m, turn pill, mirror-hidden-clear, toggle; desktop leg goto
+  timeout under SwiftShader load (same as d20261231-5/6), no page
+  errors. Captures shots/r33-{home,intro,play,chase,mirror-*}-390.png
+  staged via test hooks (stageMirror/stageChase/stagePlay/stageIntro).
+  Reviewer score + iPhone verdict owed; do not push before review.
+
+### d20270101-4 — reviewer r33 P0/P1 fixes (6.1/10), r34 captures
+- P0 TURN pill: single instruction words only (`107m · HOLD RIGHT
+  SIDE` / STRAIGHT), no arrow glyphs in TURN/EXIT/cop pills; edge
+  steer bars pulse amber on correct side, dim wrong side; destination
+  carried by road chevrons (thinner, outlined, teal vs amber ring).
+- P0 mirror: target height 64% of inset = est 69x73px at 20/50/94m;
+  full-width lightbar pure-colour basic materials, red AND blue lit
+  simultaneously in stills (flash = bright/dim, never off); black
+  hood/front, white doors, bigger POLICE fascia white-on-black
+  (readable in staged still), red/blue road spill, darker night
+  mirror palette (exposure 1.5).
+- P0 intro: city ~1.6x (route endpoints off-frame, pins clamped
+  >=12px inset), `GET READY 2 · EXIT 901m` countdown matching 2s auto.
+- P1: hero scale 3.05 + viewH 146, brighter twin headlight beams,
+  red taillight glow, solid amber ring chevron; ghost arrows -> edge
+  bars; duplicate cop pill deleted while mirror visible; speedo
+  shrunk; MIRROR labelled button; BRAKE/NITRO text-only; SPOTTED/
+  BUST %; home zoom 112 + cop behind taxi, roof boxes/towers/neon
+  hidden in iso (stray cylinder/streak gone, draw calls down);
+  AUTO demoted; chase wash = edge vignette only. P2: single EXIT
+  distance per phase, street pill faded.
+- Draw calls staged: home 132, play 203, chase 263, mirror 233-251,
+  intro 414 (2s). Gates: typecheck clean, unit 14/14, build+--check
+  d20270101-4, e2e mobile all PASS (mirror 69px, no-arrow queue
+  asserted). Captures shots/r34-*-390.png. Not pushed; reviewer
+  re-score + iPhone verdict owed.

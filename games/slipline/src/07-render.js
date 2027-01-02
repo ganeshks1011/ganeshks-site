@@ -186,6 +186,8 @@ function introFrameForMap(){
   if(currentTheme&&currentTheme.id==="seattle")return SEA.frame;
   if(typeof isTorontoTheme==="function"&&isTorontoTheme())
     return TOR.frame;
+  if(typeof isMumbaiTheme==="function"&&isMumbaiTheme())
+    return MUM.frame;
   var b=(currentMap&&currentMap.bounds)||{minX:-400,minY:-500,maxX:400,maxY:500};
   /* whole city + waterfront strip, north-up top view */
   var padX=180,padY=120;
@@ -215,6 +217,8 @@ function beginIntroZoom(){
     scheduleSeattleBackdrop(); /* chunked bake, started at menu */
   if(typeof isTorontoTheme==="function"&&isTorontoTheme())
     scheduleTorontoBackdrop();
+  if(typeof isMumbaiTheme==="function"&&isMumbaiTheme())
+    scheduleMumbaiBackdrop();
   try{buildDetailLayers();}catch(e){} /* no mid-dive bake jank */
   introZoom.t0=performance.now(); /* hold starts after the bake */
 }
@@ -619,7 +623,7 @@ var MODEL_REGISTRY={
  /* City variants: same base model, city dims + detail painter. */
  cabSedan:{base:"taxiSedan",len:1.02,detail:"cabSedan"},
  torontoCab:{base:"taxiSedan",len:1.02,detail:"torontoCab"},
- kaaliMumbai:{base:"hatch",len:.92,wid:.96,detail:"kaaliMumbai"},
+ kaaliMumbai:{base:"taxiSedan",len:1.0,wid:.98,heightM:1.52,detail:"kaaliMumbai"},
  whiteCab:{base:"taxiSedan",detail:"whiteCab"},
  parisTaxi:{base:"taxiSedan",wid:.98,detail:"parisTaxi"},
  sydneyTaxi:{base:"taxiSedan",len:1.02,detail:"sydneyTaxi"},
@@ -887,7 +891,7 @@ function drawTyre(x,y,w,h,side,steer){
    dusk/night levels (cfg.night>0 from L11) throw it harder. Pure
    function of night so gates can assert dusk > day. */
 function beamAlpha(night,ambient,isPolice){
-  var base=ambient?0.15:isPolice?0.25:0.30;
+  var base=ambient?0.23:isPolice?0.25:0.30;
   return Math.min(0.52,base*(1+Math.max(0,night||0)*1.9));
 }
 /* Roof plaque sizing (round-02 P1-2/P1-3): the word runs ALONG the
@@ -1663,12 +1667,16 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       roofSign(cabX+cabL*0.36,cabL*0.28,Wd*0.36,"#f8fafc","TAXI");
       plate(style.plate);
     }else if(style.model==="kaaliMumbai"){
+      /* kaali-peeli: black bonnet/boot/doors, yellow roof and
+         pillars only. Top view reads black nose+tail around a
+         yellow cabin roof, never a yellow body. */
       ctx.fillStyle="#141414";
-      ctx.fillRect(-L*0.48,-Wd/2+1,L*0.96,Wd*0.2);
-      ctx.fillRect(-L*0.48,Wd/2-1-Wd*0.2,L*0.96,Wd*0.2);
+      ctx.fillRect(L*0.3,-Wd*0.4,L*0.19,Wd*0.8);
+      ctx.fillRect(-L*0.49,-Wd*0.4,L*0.16,Wd*0.8);
+      ctx.fillRect(-L*0.48,-Wd/2+1,L*0.96,Wd*0.16);
+      ctx.fillRect(-L*0.48,Wd/2-1-Wd*0.16,L*0.96,Wd*0.16);
       ctx.fillStyle="#f7c948";
-      ctx.fillRect(L*0.3,-Wd*0.34,L*0.18,Wd*0.68);
-      ctx.fillRect(-L*0.48,-Wd*0.34,L*0.14,Wd*0.68);
+      ctx.fillRect(cabX+cabL*0.1,-cabW*0.42,cabL*0.8,cabW*0.84);
       roofSign(cabX+cabL*0.38,cabL*0.26,Wd*0.32,"#f7c948","TAXI");
       plate("#facc15");
     }else if(isAuto){
@@ -1934,41 +1942,36 @@ var AMBIENT_PAINT=[
   {body:"#4a8a84",roof:"#5a9c96",cabin:"#162426"},
   {body:"#c47a6a",roof:"#d18d7c",cabin:"#2c1d1a"}];
 var ambientCars=[],ambientKey="",ambientSeed=1;
-/* Ambient ring (round-02 P1-7): spawn in the visible band ahead of
-   the player (forward 70-145m, |lateral| < 62m at 390px gameplay
-   scale) so traffic is actually seen unstaged, but never inside
-   62m of the player / 52m of police at spawn. Fade radii sit well
-   inside the spawn ring: opposing/crossing traffic may pass at
-   lane offset, same-lane traffic ahead fades earlier so the player
-   never ghost-passes through a car. Render-only throughout. */
-var AMBIENT_COUNT=10,AMBIENT_SPAWN_MIN=62,AMBIENT_SPAWN_POLICE_MIN=52,
-  AMBIENT_FADE_PLAYER=38,AMBIENT_FADE_POLICE=32,AMBIENT_FADE_SAME_LANE=82,
-  AMBIENT_CORRIDOR_HALF=14,AMBIENT_CORRIDOR_FWD=88,
-  AMBIENT_CROSS_FADE_FWD=74,AMBIENT_HOLD_FWD=98;
-/* Forward-lane / junction blocker test (round-03 P1-B), pure so
-   gates can assert it. Ambient is render-only with no collision,
-   so a solid-looking car must never sit in the player's line:
-   - already in the forward corridor (|lat|<=14m, ahead): fade
-     (same-direction from 82m, crossing from 74m — at 37m/s cruise
-     the fade finishes well before the player arrives);
-   - crossing traffic still OUTSIDE the corridor but timed to
-     enter it as the player reaches the junction: HOLD (yield,
-     brake lights) beside the route instead of driving in;
-   - opposing traffic is exempt: lane offset passes it side by
-     side, it is never in the player's lane. */
+/* Traffic visibility (Ganesh 2027-01-01: "cars hide when I drive
+   near them" — they did: fade radii 38m player / 82m same-lane).
+   New rule: traffic NEVER fades or despawns in view. Spawn and
+   recycle happen offscreen only (camera shows ~150m ahead, ~215m
+   across at 390px); fade-in completes before entering frame.
+   Same-lane traffic ahead pulls to the kerb and slows (brake
+   lights) while the player render-shifts toward the centre line
+   to overtake (playerPassShift); crossing traffic holds outside
+   the corridor or accelerates clear if already in it; opposing
+   traffic passes at lane offset. Render-only throughout. */
+var AMBIENT_COUNT=14,AMBIENT_SPAWN_MIN=158,AMBIENT_SPAWN_POLICE_MIN=90,
+  AMBIENT_RECYCLE_DIST=300,AMBIENT_RECYCLE_BEHIND=-175,
+  AMBIENT_CORRIDOR_HALF=14,AMBIENT_CORRIDOR_FWD=110,
+  AMBIENT_HOLD_FWD=110,AMBIENT_PULL_OVER_SHIFT=3.8,
+  AMBIENT_PLAYER_PASS_SHIFT=-4.0;
 function ambientBlocker(car,who){
   var dx=car.x-who.x,dy=car.y-who.y;
   var fwd=dx*Math.cos(who.heading)+dy*Math.sin(who.heading);
   var lat=-dx*Math.sin(who.heading)+dy*Math.cos(who.heading);
   var diff=Math.abs(angDiff(car.heading,who.heading));
   var out={fwd:fwd,lat:lat,dist:Math.hypot(dx,dy),diff:diff,
-    fade:false,hold:false,inCorridor:false};
+    fade:false,hold:false,pullOver:false,clearJunction:false,
+    inCorridor:false};
   if(diff>2.45)return out; /* opposing lane: passes clear */
   out.inCorridor=fwd>-8&&fwd<AMBIENT_CORRIDOR_FWD&&
     Math.abs(lat)<=AMBIENT_CORRIDOR_HALF;
   if(out.inCorridor){
-    out.fade=diff<0.6?fwd<AMBIENT_FADE_SAME_LANE:
-      fwd<AMBIENT_CROSS_FADE_FWD;
+    /* stay solid: same-direction pulls to kerb, crossing clears */
+    if(diff<0.6)out.pullOver=fwd>-14;
+    else out.clearJunction=true;
     return out;
   }
   /* junction approach: crossing, outside the corridor, moving
@@ -1991,7 +1994,7 @@ function ambientRand(){
   ambientSeed=(ambientSeed*1103515245+12345)&0x7fffffff;
   return ambientSeed/0x7fffffff;
 }
-function ambientSpawn(car){
+function ambientSpawn(car,initial){
   var fallback=null;
   for(var tries=0;tries<90;tries++){
     var e=EDGES[Math.floor(ambientRand()*EDGES.length)];
@@ -2002,7 +2005,9 @@ function ambientSpawn(car){
     var t=0.15+ambientRand()*0.7;
     var x=NODES[from].x+(NODES[to].x-NODES[from].x)*t;
     var y=NODES[from].y+(NODES[to].y-NODES[from].y)*t;
-    if(G&&Math.hypot(x-G.player.x,y-G.player.y)<AMBIENT_SPAWN_MIN)continue;
+    if(G&&Math.hypot(x-G.player.x,y-G.player.y)<(initial?55:AMBIENT_SPAWN_MIN))continue;
+    if(ambientCars.some(function(o){return o!==car&&o.alpha>0.1&&
+      Math.hypot(x-o.x,y-o.y)<38;}))continue; /* no stacked clusters */
     if(G&&G.police.some(function(pol){
       return Math.hypot(x-pol.x,y-pol.y)<AMBIENT_SPAWN_POLICE_MIN;}))continue;
     var cand={edge:e.i,from:from,to:to,t:t*e.len,x:x,y:y,
@@ -2012,18 +2017,22 @@ function ambientSpawn(car){
     if(!G){fallback=cand;break;}
     /* never spawn solid in the player's forward corridor (P1-B) */
     if(ambientBlocker(cand,G.player).inCorridor)continue;
-    /* visible band ahead of the player, in player-heading frame */
+    /* offscreen band only: ahead beyond the 150m frame edge, or
+       far to the side/behind, so fade-in is never seen */
     var dx=x-G.player.x,dy=y-G.player.y;
     var fwd=dx*Math.cos(G.player.heading)+dy*Math.sin(G.player.heading);
     var lat=-dx*Math.sin(G.player.heading)+dy*Math.cos(G.player.heading);
-    if(fwd>=70&&fwd<=145&&Math.abs(lat)<=62){fallback=cand;break;}
-    if(!fallback&&fwd>=-40&&Math.hypot(dx,dy)<=190)fallback=cand;
+    if(initial&&fwd>=75&&fwd<=145&&Math.abs(lat)<=70){fallback=cand;break;}
+    if(fwd>=158&&fwd<=240&&Math.abs(lat)<=90){fallback=cand;break;}
+    if(!fallback&&Math.hypot(dx,dy)>=AMBIENT_SPAWN_MIN&&
+       Math.hypot(dx,dy)<=290&&(fwd>150||Math.abs(lat)>120||fwd<-155))
+      fallback=cand;
   }
   if(!fallback){car.alpha=0;return false;}
   car.edge=fallback.edge;car.from=fallback.from;car.to=fallback.to;
   car.t=fallback.t;car.x=fallback.x;car.y=fallback.y;
   car.heading=fallback.heading;car.speed=fallback.speed;
-  car.alpha=0;car._laneOff=undefined;car.holding=false;car._holdF=1;
+  car.alpha=initial?1:0;car._laneOff=undefined;car.holding=false;car._holdF=1;car._yieldShift=0;car.yielding=false;
   return true;
 }
 function updateAmbient(dt){
@@ -2047,8 +2056,8 @@ function updateAmbient(dt){
         speed:8,holding:false,_holdF:1};
       car.style={model:car.model,body:paint.body,cabin:paint.cabin,
         roof:paint.roof};
-      ambientSpawn(car);
       ambientCars.push(car);
+      ambientSpawn(car,true);
     }
   }
   if(dt<=0)return;
@@ -2061,18 +2070,38 @@ function updateAmbient(dt){
        its own lane. Police get the same corridor fade so a
        pursuer never drives through a solid car either. */
     var block=ambientBlocker(car,G.player);
-    var nearPlayer=pDist<AMBIENT_FADE_PLAYER||block.fade;
-    var nearPolice=G.police.some(function(pol){
-      return Math.hypot(car.x-pol.x,car.y-pol.y)<AMBIENT_FADE_POLICE||
-        ambientBlocker(car,pol).fade;});
-    var target=(nearPlayer||nearPolice)?0:0.92;
-    car.alpha+=(target-car.alpha)*Math.min(1,dt*(target===0?5:2.4));
-    if(car.alpha<0.08&&target===0){ambientSpawn(car);return;}
-    car.holding=!!block.hold&&target>0;
+    /* recycle only far offscreen; alpha only ever fades IN */
+    if(pDist>AMBIENT_RECYCLE_DIST||block.fwd<AMBIENT_RECYCLE_BEHIND){
+      ambientSpawn(car);return;}
+    car.alpha+=(1-car.alpha)*Math.min(1,dt*1.6);
+    var policeBlock=G.police.map(function(pol){
+      return ambientBlocker(car,pol);});
+    car.yielding=!!block.pullOver||policeBlock.some(function(b){
+      return b.pullOver;});
+    car.clearing=!!block.clearJunction||policeBlock.some(function(b){
+      return b.clearJunction;});
+    var shiftTarget=car.yielding?AMBIENT_PULL_OVER_SHIFT:0;
+    [G.player].concat(G.police).forEach(function(who){
+      var d=Math.hypot(car.x-who.x,car.y-who.y);
+      if(d<20&&Math.abs(angDiff(car.heading,who.heading))<2.45){
+        car.clearing=true;
+        if(d<14)shiftTarget=Math.max(shiftTarget,5.2);
+      }
+    });
+    car._yieldShift=((car._yieldShift||0)+
+      (shiftTarget-(car._yieldShift||0))*Math.min(1,dt*2.2));
+    car.holding=!!block.hold;
     car._holdF+=(((car.holding)?0:1)-(car._holdF===undefined?1:car._holdF))*
       Math.min(1,dt*3.2);
     var remain=e.len-car.t;
-    var spd=car.speed*(remain<22?0.62:1)*car._holdF;
+    var spd=car.speed*(car.clearing?1:(remain<22?0.62:1))*car._holdF*
+      (car.yielding?0.45:1)*(car.clearing?3:1);
+    /* follow gap: never render interpenetrating another car */
+    ambientCars.forEach(function(o){
+      if(o===car||o.edge!==car.edge||o.from!==car.from)return;
+      var gap=o.t-car.t;
+      if(gap>0&&gap<24)spd=Math.min(spd,Math.max(0,(gap-18)*1.2));
+    });
     car.t+=spd*dt;
     if(car.t>=e.len){
       var opts=(ADJ[car.to]||[]).filter(function(o){
@@ -2093,12 +2122,25 @@ function updateAmbient(dt){
     car.heading+=angDiff(want,car.heading)*Math.min(1,dt*3.2);
   });
 }
+/* Player render-shift toward centre line when overtaking
+   same-direction traffic that has pulled to the kerb. */
+function playerPassShift(){
+  if(!G)return 0;
+  var best=0;
+  ambientCars.forEach(function(car){
+    var b=ambientBlocker(car,G.player);
+    if(b.pullOver&&b.fwd>-16&&b.fwd<42)
+      best=Math.min(best,AMBIENT_PLAYER_PASS_SHIFT*
+        Math.max(0,Math.min(1,(42-Math.abs(b.fwd-8))/34)));
+  });
+  return best;
+}
 function drawAmbient(sc,mode){
   ambientCars.forEach(function(car){
     if(car.alpha<0.03)return;
     ctx.save();ctx.globalAlpha=car.alpha;
     drawCar(car.x,car.y,car.heading,sc,car.style,false,false,null,mode,
-      {ambient:true,ent:car,brake:!!car.holding});
+      {ambient:true,ent:car,brake:!!car.holding||!!car.yielding,passShift:car._yieldShift||0});
     ctx.restore();
   });
 }
@@ -2836,7 +2878,9 @@ function* buildDetailLayersGen(){
   var SAT=satPal();
   var isSeattle=currentTheme&&currentTheme.id==="seattle";
   var isToronto=currentTheme&&currentTheme.id==="toronto";
-  var archCity=isSeattle?"seattle":(isToronto?"toronto":null);
+  var isMumbai=currentTheme&&currentTheme.id==="mumbai";
+  var archCity=isSeattle?"seattle":(isToronto?"toronto":
+    (isMumbai?"mumbai":null));
   yield "R4 P01P03 baked fabric roofs get the sa"; /* bake slice boundary */
   /* R4 P0-1/P0-3: baked fabric roofs get the same material paint as
      extruded roofs (seam grid by material, mottling, parapet shadow
@@ -3857,7 +3901,8 @@ function* buildDetailLayersGen(){
         stampArchetype(flEn,assignBuildingArchetype({
           city:archCity,levels:fLevels,area:flEn.area,
           district:isToronto?torArchetypeDistrict(fx,fy):
-            seaDistrict(fx,fy),poiKind:null,poiDist:1e9,
+            (isMumbai?mumArchetypeDistrict(fx,fy):
+            seaDistrict(fx,fy)),poiKind:null,poiDist:1e9,
           seed:fSeed}),fSeed);
         fillerList.push(flEn);
       }
@@ -4060,12 +4105,14 @@ function* buildDetailLayersGen(){
       cache:null};
     /* archetype from form + district + nearest POI kind (Seattle) */
     var archSeed=detailHash(cx*3.1+17,cy*2.7-5);
-    var poiNear=(isSeattle||isToronto)?nearestPoiKind(cx,cy):
+    var poiNear=(isSeattle||isToronto||isMumbai)?
+      nearestPoiKind(cx,cy):
       {kind:null,dist:1e9};
     stampArchetype(enNew,assignBuildingArchetype({
       city:archCity,levels:levelsEff,area:fpArea,
       district:isToronto?torArchetypeDistrict(cx,cy):
-        seaDistrict(cx,cy),poiKind:poiNear.kind,
+        (isMumbai?mumArchetypeDistrict(cx,cy):
+        seaDistrict(cx,cy)),poiKind:poiNear.kind,
       poiDist:poiNear.dist,seed:archSeed}),archSeed);
     extrudeList.push(enNew);
     var roofGrad=bctx.createLinearGradient(X(bx0),Y(by1),X(bx1),Y(by0));
@@ -4778,8 +4825,10 @@ function* buildDetailLayersGen(){
   /* Parked cars at the curb: tiny, dim, real-scale background life
      like the reference aerials. Under cones/cars, never confused
      with police (no light bar, no cone, muted paint). */
-  var parkedPaint=["#7c8794","#8a4a3c","#4c6a58","#9aa0a6","#44546e",
-    "#77684e","#5c4a6e","#b8bcc0","#6e3a3a","#3a5a72"];
+  /* parked: dark desaturated, lights off — moving traffic is
+     full-colour with head/tail lights, classifiable at a glance */
+  var parkedPaint=["#4a5058","#54423c","#3c4a40","#585c60","#323c4a",
+    "#4c4438","#423c4c","#666a6e","#4a3232","#2e404c"];
   for(var _pi=0;_pi<EDGES.length;_pi++){
     if(_pi%2===0)yield "parked cars";
     var e=EDGES[_pi];
@@ -5175,6 +5224,31 @@ var BUILDING_ARCHETYPES=[
   features:{storefront:1,awning:0.4,cornice:1,bandPx:9,
     warmP:0.13,alley:0.5},
   sample:{w:36,h:28,levels:4}},
+ {id:"artDeco",label:"Art Deco apartment",city:"mumbai",
+  family:"concrete",levels:[3,9],area:[250,7000],weight:2.4,
+  protrudePx:10,district:{waterfront:2.6,belltown:1.1},poi:{},
+  accents:["#b8ab90","#c9bda2","#a89a7e"],
+  features:{balcony:1,cornice:1,bandPx:9,warmP:0.16},
+  sample:{w:40,h:30,levels:6}},
+ {id:"colonialGothic",label:"Colonial Gothic stone",city:"mumbai",
+  family:"concrete",levels:[2,8],area:[400,12000],weight:2.2,
+  protrudePx:12,district:{downtown:2.4,pioneer:1.2},poi:{},
+  accents:["#8d8070","#7a6f60","#9a8a72"],
+  features:{cornice:1,podium:1,bandPx:10,warmP:0.1},
+  sample:{w:48,h:34,levels:5}},
+ {id:"chawl",label:"Chawl gallery block",city:"mumbai",
+  family:"brick",levels:[2,6],area:[250,6000],weight:2.2,
+  protrudePx:10,district:{pioneer:2.8,downtown:0.7},poi:{},
+  accents:["#8a6552","#7d6a58","#96765a"],
+  features:{balcony:1,awning:0.5,bandPx:8,warmP:0.2},
+  sample:{w:44,h:26,levels:4}},
+ {id:"mumbaiHighrise",label:"Mumbai highrise",city:"mumbai",
+  family:"glass",levels:[10,45],area:[300,6000],weight:2.0,
+  protrudePx:8,district:{belltown:2.0,waterfront:1.5,
+  downtown:1.2},poi:{},
+  accents:["#7e8a94","#94a0aa","#6a7a86"],
+  features:{balcony:1,podium:1,bandPx:6.5,warmP:0.18},
+  sample:{w:36,h:32,levels:24}},
  {id:"generic",label:"Office / generic",family:null,levels:[1,99],
   area:[0,99999],weight:1.55,protrudePx:0,
   district:{},poi:{},
@@ -5251,7 +5325,9 @@ function validateBuildingArchetypes(){
   });
   var seattle=isSeattleTheme();
   var toronto=typeof isTorontoTheme==="function"&&isTorontoTheme();
-  var archCityV=seattle?"seattle":(toronto?"toronto":null);
+  var mumbai=typeof isMumbaiTheme==="function"&&isMumbaiTheme();
+  var archCityV=seattle?"seattle":(toronto?"toronto":
+    (mumbai?"mumbai":null));
   var d=currentMap&&currentMap.details;
   var baked=detailCache&&detailCache.key===
     (currentMap&&currentMap.id)+"|"+(currentTheme?currentTheme.id:"");
@@ -5280,7 +5356,8 @@ function validateBuildingArchetypes(){
       var arch=assignBuildingArchetype({city:archCityV,
         levels:bd[1]>0?bd[1]:med,area:area,
         district:toronto?torArchetypeDistrict(cx,cy):
-          seaDistrict(cx,cy),poiKind:poi.kind,
+          (mumbai?mumArchetypeDistrict(cx,cy):
+          seaDistrict(cx,cy)),poiKind:poi.kind,
         poiDist:poi.dist,seed:detailHash(cx*3.1+17,cy*2.7-5)});
       counts[arch.id]++;
     });
@@ -5295,7 +5372,14 @@ function validateBuildingArchetypes(){
     });
     if(counts.pioneer>0)errors.push("Pioneer archetype leaked to Toronto");
   }
-  if(!seattle&&!toronto&&counts.generic===0&&d&&d.buildings&&
+  if(mumbai){
+    ["artDeco","colonialGothic","chawl","mumbaiHighrise"]
+    .forEach(function(id){
+      if(counts[id]===0)errors.push(id+" never assigned in Mumbai");
+    });
+    if(counts.bankTower>0)errors.push("Toronto archetype leaked");
+  }
+  if(!seattle&&!toronto&&!mumbai&&counts.generic===0&&d&&d.buildings&&
      d.buildings.length)
     errors.push("non-archetype city must stay generic");
   /* determinism + gates on synthetic probes */
@@ -6928,6 +7012,9 @@ function drawLandmark(sc){
   var th=currentTheme;if(!th||!th.landmarkKind)return;
   if(typeof isTorontoTheme==="function"&&isTorontoTheme()){
     drawTorontoScene(sc);return; /* true form + true site */
+  }
+  if(typeof isMumbaiTheme==="function"&&isMumbaiTheme()){
+    drawMumbaiScene(sc);return; /* Gateway/CSMT true sites */
   }
   var lm=null;
   if(th.id==="seattle"){
@@ -8727,7 +8814,8 @@ function drawSeattleSightlines(){
    template proof. City-specific signs layer on top (07c). */
 function isSeattleFurniture(){
   return !!(currentMap&&(currentMap.id==="seattle-downtown"||
-    currentMap.id==="toronto-downtown"));
+    currentMap.id==="toronto-downtown"||
+    currentMap.id==="mumbai-fort"));
 }
 function signHash(a,b){
   var h=Math.imul(a+1,374761393)^Math.imul(b+1,668265263)^0x5bf03635;
@@ -9078,7 +9166,8 @@ function validateStreetFurniture(){
   if(!f)return {ok:false,errors:["no street furniture city"]};
   /* required kinds per city standard: Toronto transit flags and
      Ontario signs layer in 07c, yield/busStop are Seattle forms */
-  var torF=currentMap&&currentMap.id==="toronto-downtown";
+  var torF=currentMap&&(currentMap.id==="toronto-downtown"||
+    currentMap.id==="mumbai-fort");
   Object.keys(SIGN_REGISTRY).forEach(function(kind){
     if(torF&&(kind==="yield"||kind==="busStop"))return;
     if(!f.counts[kind])errors.push("no placement: "+kind);
@@ -9552,7 +9641,9 @@ function draw(){
   /* Seattle map-match backdrop: whole city under the playable graph */
   var hasBackdrop=drawSeattleBackdrop()||
     (typeof drawTorontoBackdrop==="function"&&
-     drawTorontoBackdrop());
+     drawTorontoBackdrop())||
+    (typeof drawMumbaiBackdrop==="function"&&
+     drawMumbaiBackdrop());
   var hasDetails=drawDetailLayer("ground");
   /* water edge, if the map declares one (Seattle: in the backdrop) */
   if(currentMap&&currentMap.water&&!hasBackdrop&&!isSeattleTheme()){
@@ -9590,6 +9681,8 @@ function draw(){
   drawSeattleWaterfront(sc); /* crisp piers/shore under roads+cars */
   if(typeof drawTorontoWaterfront==="function")
     drawTorontoWaterfront(sc);
+  if(typeof drawMumbaiWaterfront==="function")
+    drawMumbaiWaterfront(sc);
   /* buildings / blocks: real OSM footprints via the ground layer;
      procedural blocks only for maps without a detail layer */
   var bakeFade=detailCache&&detailCache.born?
@@ -9633,7 +9726,8 @@ function draw(){
 
   /* roads: casing, asphalt, dashes */
   var lodSea=(isSeattleTheme()||
-    (typeof isTorontoTheme==="function"&&isTorontoTheme()))?
+    (typeof isTorontoTheme==="function"&&isTorontoTheme())||
+    (typeof isMumbaiTheme==="function"&&isMumbaiTheme()))?
     topviewLod(sc):null;
   function roadPass(width,color,dash,cls){
     ctx.strokeStyle=color;
@@ -10054,10 +10148,14 @@ function draw(){
   drawMonorail(sc);
   if(typeof drawTorontoStreetcars==="function"&&!introZoom)
     drawTorontoStreetcars(sc,performance.now());
+  if(typeof drawMumbaiTransit==="function"&&!introZoom)
+    drawMumbaiTransit(sc,performance.now());
   if(isSeattleFurniture()&&!introZoom){
     drawSeattleSigns(sc,viewR);
     if(typeof drawTorontoSigns==="function")
       drawTorontoSigns(sc,viewR);
+    if(typeof drawMumbaiSigns==="function")
+      drawMumbaiSigns(sc,viewR);
   }
   /* graphics world pass (07b): fog, emissive bloom, ACES grade of
      the world only — cone edge/EXIT/cars drawn after stay crisp */
@@ -10562,6 +10660,7 @@ function draw(){
   p.prevRenderSpeed=p.speed;
   drawCar(p.x+feel.arcX,p.y+feel.arcY,visHeadingFor(p),sc,currentTheme.player,false,false,null,"body",
     {brake:pBrake,slip:p.slip||0,pitch:p.feelPitch||0,ent:p,playerRing:true,
+     passShift:playerPassShift(),
      indicator:(G.queueIntent==="left"||G.queueIntent==="right")?
       G.queueIntent:null});
   /* tyre spray over the bodies, under badges/popups */

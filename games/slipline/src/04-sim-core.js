@@ -39,10 +39,6 @@ var muted=false;
 try{muted=localStorage.getItem("slipline-muted")==="1";}catch(e){}
 var userGestured=false,AC=null,masterGain=null,engineOsc=null,engineGain=null;
 var engineNodes=null,lastEngineParams=null,prevPlayerSpeed=0,prevPlayerHeading=0;
-var sfxGain=null,sharedNoiseBuf=null;
-var sfxVolume=0.85;
-try{var _sv=parseFloat(localStorage.getItem("slipline-sfx-volume"));
-  if(isFinite(_sv))sfxVolume=Math.max(0,Math.min(1,_sv));}catch(e){}
 var sirenVoices=[];
 function ensureAudio(){
   if(!userGestured||AC)return AC;
@@ -54,8 +50,6 @@ function ensureAudio(){
     masterGain=AC.createGain();
     masterGain.gain.value=muted?0:0.9;
     masterGain.connect(comp);
-    sfxGain=AC.createGain();sfxGain.gain.value=sfxVolume;
-    sfxGain.connect(masterGain);
     /* Procedural engine (no samples: licence-clean, 0KB): fundamental
        + sub + harmonic oscillators through an exhaust lowpass, plus
        filtered-noise wind and tyre scrub. Nodes are created once and
@@ -63,14 +57,14 @@ function ensureAudio(){
     var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=430;
     lp.Q.value=0.7;
     engineGain=AC.createGain();engineGain.gain.value=0;
-    lp.connect(engineGain);engineGain.connect(sfxGain);
+    lp.connect(engineGain);engineGain.connect(masterGain);
     function engOsc(type,freq,gainVal){
       var o=AC.createOscillator();o.type=type;o.frequency.value=freq;
       var g=AC.createGain();g.gain.value=gainVal;
       o.connect(g);g.connect(lp);o.start();
       return {osc:o,gain:g};
     }
-    var noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);sharedNoiseBuf=noiseBuf;
+    var noiseBuf=AC.createBuffer(1,AC.sampleRate*1.5,AC.sampleRate);
     var nd=noiseBuf.getChannelData(0),seedN=22222;
     for(var ni=0;ni<nd.length;ni++){
       seedN=(seedN*16807)%2147483647;
@@ -81,7 +75,7 @@ function ensureAudio(){
       var f=AC.createBiquadFilter();f.type=filterType;f.frequency.value=freq;
       f.Q.value=q;
       var g=AC.createGain();g.gain.value=0;
-      src.connect(f);f.connect(g);g.connect(sfxGain);src.start();
+      src.connect(f);f.connect(g);g.connect(masterGain);src.start();
       return {src:src,filter:f,gain:g};
     }
     engineNodes={
@@ -93,33 +87,20 @@ function ensureAudio(){
       scrub:noiseVoice("highpass",2400,0.8),
       /* rain: low body + high patter, gains from rainAudioGain */
       rainBody:noiseVoice("lowpass",820,0.4),
-      rainPatter:noiseVoice("highpass",3400,0.5),
-      intake:noiseVoice("bandpass",1150,1.1),
-      exhaust:noiseVoice("lowpass",260,0.6),
-      drift:noiseVoice("bandpass",1750,0.9),
-      brake:noiseVoice("bandpass",2900,7),
-      city:noiseVoice("lowpass",520,0.35),
-      cityAir:noiseVoice("bandpass",2100,0.45)
+      rainPatter:noiseVoice("highpass",3400,0.5)
     };
-    /* brake squeal is a narrow resonant tone over filtered noise */
-    var bq=AC.createOscillator();bq.type="sine";bq.frequency.value=2850;
-    var bqg=AC.createGain();bqg.gain.value=0;
-    bq.connect(bqg);bqg.connect(sfxGain);bq.start();
-    engineNodes.brakeTone={osc:bq,gain:bqg};
     engineOsc=engineNodes.fund.osc;
     /* two siren voices max: nearest cops only, never noise soup */
     for(var i=0;i<2;i++){
       var osc=AC.createOscillator();osc.type="sine";osc.frequency.value=800;
       var g=AC.createGain();g.gain.value=0;
       var pan=AC.createStereoPanner?AC.createStereoPanner():null;
-      var harm=AC.createOscillator();harm.type="triangle";harm.frequency.value=1600;
-      var hg=AC.createGain();hg.gain.value=0;
-      osc.connect(g);harm.connect(hg);hg.connect(g);
-      if(pan){g.connect(pan);pan.connect(sfxGain);}else g.connect(sfxGain);
-      osc.start();harm.start();
-      sirenVoices.push({osc:osc,harm:harm,harmGain:hg,gain:g,pan:pan,prevDist:null});
+      osc.connect(g);
+      if(pan){g.connect(pan);pan.connect(masterGain);}else g.connect(masterGain);
+      osc.start();
+      sirenVoices.push({osc:osc,gain:g,pan:pan,prevDist:null});
     }
-    /* original synthesis only: no sample files are fetched */
+    loadSamples(); /* lazy, after gesture; failure = procedural only */
   }catch(e){AC=null;}
   return AC;
 }
@@ -131,221 +112,106 @@ function beep(f,dur,type,vol){
     o.type=type||"sine";o.frequency.value=f;
     g.gain.setValueAtTime(vol||0.06,AC.currentTime);
     g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+(dur||0.12));
-    o.connect(g);g.connect(sfxGain);o.start();o.stop(AC.currentTime+(dur||0.12));
-    var h=AC.createOscillator(),hg=AC.createGain();h.type="sine";
-    h.frequency.value=f*2;hg.gain.setValueAtTime((vol||0.06)*0.28,AC.currentTime);
-    hg.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+(dur||0.12)*0.7);
-    h.connect(hg);hg.connect(sfxGain);h.start();h.stop(AC.currentTime+(dur||0.12));
+    o.connect(g);g.connect(masterGain);o.start();o.stop(AC.currentTime+(dur||0.12));
   }catch(e){}
 }
-/* ---- original synthesized SFX (Mixkit-style, no samples) ----
-   Every sound below is generated in WebAudio from oscillators and
-   a seeded noise buffer created in code. No audio files, no copied
-   recordings, nothing to licence or exclude from an OSS pack.
-   Recipes are layered like stock SFX: body + transient + tail. */
-var SFX_RECIPES=["ignition","horn","brake","drift","crash","glass",
-  "door","driveby","rain","city","radio","ui"];
-var sfxPrev={phase:null,time:0,seen:false,hornAt:-99,crashAt:-99,
-  radioAt:-99,cityAt:0};
-function synthTone(freq,endFreq,at,dur,type,peak,pan){
-  var o=AC.createOscillator(),g=AC.createGain();
-  o.type=type||"sine";o.frequency.setValueAtTime(Math.max(20,freq),at);
-  if(endFreq)o.frequency.exponentialRampToValueAtTime(
-    Math.max(20,endFreq),at+dur);
-  g.gain.setValueAtTime(0.0001,at);
-  g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),at+0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
-  o.connect(g);
-  if(pan&&AC.createStereoPanner){var pn=AC.createStereoPanner();
-    pn.pan.value=Math.max(-0.85,Math.min(0.85,pan));
-    g.connect(pn);pn.connect(sfxGain);}else g.connect(sfxGain);
-  o.start(at);o.stop(at+dur+0.03);
+/* ---- sampled one-shots + beds (Mixkit SFX Free License) ----
+   Hybrid: procedural engine/siren stay the reactive core (per-city,
+   distance/pan/duck, siren audibility = visibility unchanged);
+   samples only where recordings win: ignition, horn, crash, glass,
+   door, drive-by, rain-on-car and city beds. Lazy-loaded after the
+   first gesture, ~202KB total, decoded once. Any load/decode
+   failure leaves the procedural mix exactly as before. Mute and
+   headless sim are respected via masterGain / the sim guard.
+   Provenance + licence: audio/CREDITS.md (attribution recorded,
+   not required; samples must be excluded from any OSS pack). */
+var SAMPLE_MANIFEST={
+  ignition:{file:"audio/ignition.mp3",gain:0.5},
+  horn:{file:"audio/horn.mp3",gain:0.32},
+  crash:{file:"audio/crash.mp3",gain:0.55},
+  glass:{file:"audio/glass.mp3",gain:0.3},
+  door:{file:"audio/door.mp3",gain:0.45},
+  driveby:{file:"audio/driveby.mp3",gain:0.4},
+  rain:{file:"audio/rain.mp3",gain:0.16,loop:true},
+  city:{file:"audio/city.mp3",gain:0.1,loop:true}
+};
+var sampleBuffers={},sampleLoadStarted=false,sampleLoops={};
+var samplePrev={phase:null,time:0,seen:false,hornAt:-99,crashAt:-99};
+function loadSamples(){
+  if(sampleLoadStarted||!AC||typeof fetch!=="function")return;
+  sampleLoadStarted=true;
+  Object.keys(SAMPLE_MANIFEST).forEach(function(name){
+    fetch(SAMPLE_MANIFEST[name].file).then(function(r){
+      if(!r.ok)throw new Error(r.status);return r.arrayBuffer();
+    }).then(function(buf){
+      return AC.decodeAudioData(buf);
+    }).then(function(decoded){
+      sampleBuffers[name]=decoded;
+      if(SAMPLE_MANIFEST[name].loop)startSampleLoop(name);
+    }).catch(function(){/* procedural fallback: stay silent */});
+  });
 }
-function synthNoise(at,dur,filterType,freq,endFreq,q,peak,pan){
-  if(!sharedNoiseBuf)return;
-  var src=AC.createBufferSource();src.buffer=sharedNoiseBuf;src.loop=true;
-  src.playbackRate.value=0.85+Math.random()*0.3;
-  var f=AC.createBiquadFilter();f.type=filterType;f.Q.value=q||0.7;
-  f.frequency.setValueAtTime(freq,at);
-  if(endFreq)f.frequency.exponentialRampToValueAtTime(endFreq,at+dur);
-  var g=AC.createGain();
-  g.gain.setValueAtTime(0.0001,at);
-  g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),at+0.015);
-  g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
-  src.connect(f);f.connect(g);
-  if(pan&&AC.createStereoPanner){var pn=AC.createStereoPanner();
-    pn.pan.value=Math.max(-0.85,Math.min(0.85,pan));
-    g.connect(pn);pn.connect(sfxGain);}else g.connect(sfxGain);
-  src.start(at,Math.random()*1.2);src.stop(at+dur+0.03);
-}
-function playSfx(name,scale,rate){
-  if(muted||sfxVolume===0||document.hidden||(G&&G.sim)||!AC||!sfxGain)return false;
-  scale=Math.max(0,Math.min(1.2,scale===undefined?1:scale));
-  /* stock-SFX presence: one-shots sit above the engine bed */
-  scale*=({horn:2.2,radio:2.4,city:2,ui:1.7,glass:1.8,door:1.35,
-    ignition:1.6,driveby:1.9,crash:1.35,brake:1.6,drift:1.6,rain:1.4}[name]||1);
-  rate=rate||1;
+function startSampleLoop(name){
+  if(sampleLoops[name]||!AC||!sampleBuffers[name])return;
   try{
-    if(AC.state==="suspended"&&AC.resume)AC.resume().catch(function(){});
-    var t=AC.currentTime+0.01,i;
-    if(name==="ignition"){
-      for(i=0;i<5;i++)synthNoise(t+i*0.11,0.07,"bandpass",900,500,2,0.05*scale);
-      synthTone(72*rate,150*rate,t+0.08,0.62,"sawtooth",0.055*scale);
-      synthTone(36*rate,76*rate,t+0.08,0.62,"square",0.045*scale);
-      synthNoise(t+0.5,0.45,"lowpass",420,900,0.6,0.07*scale);
-      synthTone(165*rate,120*rate,t+0.55,0.4,"sawtooth",0.035*scale);
-    }else if(name==="horn"){
-      [370,466].forEach(function(f){
-        synthTone(f*rate,f*rate*0.99,t,0.42,"square",0.045*scale);
-        synthTone(f*2*rate,f*2*rate,t,0.36,"triangle",0.018*scale);});
-      synthNoise(t,0.1,"bandpass",1500,900,1,0.015*scale);
-    }else if(name==="brake"){
-      synthTone(2750*rate,2350*rate,t,0.55,"sine",0.02*scale);
-      synthNoise(t,0.55,"bandpass",2900,2400,6,0.025*scale);
-    }else if(name==="drift"){
-      synthNoise(t,0.7,"bandpass",900,2100,1.1,0.05*scale);
-      synthNoise(t+0.08,0.55,"highpass",2600,3400,0.7,0.02*scale);
-    }else if(name==="crash"){
-      synthNoise(t,0.55,"lowpass",900,120,0.5,0.22*scale);
-      synthTone(95,38,t,0.5,"sine",0.2*scale);
-      synthNoise(t+0.02,0.28,"bandpass",1800,700,1.4,0.1*scale);
-      for(i=0;i<4;i++)synthNoise(t+0.08+i*0.07,0.12,"bandpass",
-        700+i*260,300,3,0.035*scale,(i%2?0.4:-0.4));
-    }else if(name==="glass"){
-      for(i=0;i<9;i++)synthTone((2600+Math.random()*3600)*rate,0,
-        t+Math.random()*0.22,0.16+Math.random()*0.2,"sine",
-        0.022*scale,Math.random()*1.2-0.6);
-      synthNoise(t,0.25,"highpass",5200,7000,0.6,0.035*scale);
-    }else if(name==="door"){
-      synthTone(105,52,t,0.28,"sine",0.14*scale);
-      synthNoise(t,0.16,"lowpass",650,180,0.7,0.11*scale);
-      synthNoise(t+0.07,0.06,"bandpass",2100,1200,4,0.045*scale);
-    }else if(name==="driveby"){
-      synthNoise(t,1.5,"bandpass",420,1500,0.8,0.075*scale,-0.7);
-      synthNoise(t+0.55,0.95,"bandpass",1500,380,0.8,0.06*scale,0.7);
-      synthTone(110,62,t,1.4,"sawtooth",0.025*scale);
-    }else if(name==="rain"){
-      synthNoise(t,1.6,"lowpass",900,700,0.4,0.045*scale);
-      synthNoise(t,1.6,"highpass",3600,3000,0.5,0.025*scale);
-    }else if(name==="city"){
-      synthNoise(t,2.2,"lowpass",480,380,0.35,0.04*scale);
-      synthTone(392,392,t+0.5,0.28,"square",0.008*scale,-0.5);
-      synthTone(330,330,t+1.25,0.24,"square",0.006*scale,0.55);
-    }else if(name==="radio"){
-      synthNoise(t,0.09,"bandpass",1500,1500,1.5,0.05*scale);
-      synthTone(1320,1320,t+0.1,0.07,"sine",0.035*scale);
-      synthNoise(t+0.2,0.42,"bandpass",1150,900,2.2,0.032*scale);
-      for(i=0;i<3;i++)synthTone(620+i*90,560+i*70,t+0.24+i*0.13,
-        0.08,"square",0.012*scale);
-      synthTone(880,880,t+0.68,0.06,"sine",0.028*scale);
-      synthNoise(t+0.76,0.08,"bandpass",1500,1500,1.5,0.04*scale);
-    }else if(name==="ui"){
-      synthTone(740*rate,980*rate,t,0.11,"sine",0.035*scale);
-      synthTone(1480*rate,1960*rate,t,0.08,"sine",0.012*scale);
-    }else return false;
+    var src=AC.createBufferSource();src.buffer=sampleBuffers[name];
+    src.loop=true;
+    var g=AC.createGain();g.gain.value=0;
+    src.connect(g);g.connect(masterGain);src.start();
+    sampleLoops[name]={src:src,gain:g};
+  }catch(e){}
+}
+function playSample(name,volScale,rate){
+  if(muted||(G&&G.sim)||!AC||!sampleBuffers[name])return false;
+  try{
+    if(AC.state==="suspended")AC.resume();
+    var src=AC.createBufferSource();src.buffer=sampleBuffers[name];
+    src.playbackRate.value=rate||1;
+    var g=AC.createGain();
+    g.gain.value=SAMPLE_MANIFEST[name].gain*(volScale||1);
+    src.connect(g);g.connect(masterGain);src.start();
     return true;
   }catch(e){return false;}
 }
 /* Pure bed levels for gates: beds sit under engine/siren and duck
    further while seen, so siren direction is never masked. */
-function sfxBedGains(rainIntensity,duck,playing){
-  if(!playing)return {rain:0,city:0,cityAir:0};
+function sampleBedGains(rainIntensity,duck,playing){
+  if(!playing)return {rain:0,city:0};
   var ri=Math.max(0,Math.min(1,rainIntensity||0));
   return {
-    rain:Math.round(0.05*ri*(duck?0.45:1)*1000)/1000,
-    city:Math.round(0.016*(duck?0.35:1)*1000)/1000,
-    cityAir:Math.round(0.006*(duck?0.35:1)*1000)/1000
+    rain:Math.round(SAMPLE_MANIFEST.rain.gain*ri*(duck?0.45:1)*1000)/1000,
+    city:Math.round(SAMPLE_MANIFEST.city.gain*(duck?0.35:1)*1000)/1000
   };
 }
-function updateSfxBeds(playing,duck){
-  if(!engineNodes)return;
+function updateSampleBeds(playing,duck){
   var ri=(typeof RAIN!=="undefined"&&RAIN)?RAIN.intensity:0;
-  var gains=sfxBedGains(ri,duck,playing&&!muted);
-  engineNodes.city.gain.gain.setTargetAtTime(gains.city,AC.currentTime,0.4);
-  engineNodes.cityAir.gain.gain.setTargetAtTime(
-    gains.cityAir,AC.currentTime,0.4);
-  /* occasional distant city life, never during a chase duck */
-  if(playing&&!duck&&G&&G.time>sfxPrev.cityAt){
-    sfxPrev.cityAt=G.time+9+Math.random()*10;
-    if(Math.random()<0.55)playSfx("city",0.55);
-  }
+  var gains=sampleBedGains(ri,duck,playing&&!muted);
+  ["rain","city"].forEach(function(name){
+    var loop=sampleLoops[name];
+    if(loop)loop.gain.gain.setTargetAtTime(gains[name],AC.currentTime,0.4);
+  });
 }
 /* Event one-shots from state transitions, observed in updateAudio
    so sim/AI/render code stays untouched. */
-function sfxEvents(){
+function sampleEvents(){
   if(!G||G.sim)return;
-  var prev=sfxPrev;
+  var prev=samplePrev;
   var restarted=G.phase==="playing"&&
     (prev.phase!=="playing"||G.time<prev.time-0.5);
-  if(restarted){prev.radioAt=prev.hornAt=prev.crashAt=-99;prev.cityAt=0;
-    playSfx("ignition",0.9);}
+  if(restarted)playSample("ignition",0.9);
   if(G.phase==="escaped"&&prev.phase==="playing"){
-    playSfx("driveby",1);
-    setTimeout(function(){playSfx("door",0.8);},900);
+    playSample("driveby",1);
+    setTimeout(function(){playSample("door",0.8);},900);
   }
   if(G.phase==="busted"&&prev.phase==="playing"){
-    playSfx("crash",0.8);playSfx("radio",0.7);
-    setTimeout(function(){playSfx("door",1);},550);
+    playSample("crash",0.8);
+    setTimeout(function(){playSample("door",1);},550);
   }
-  if(G.phase==="playing"&&G.seenNow&&!prev.seen){
-    if(G.time-prev.radioAt>4){
-      prev.radioAt=G.time;playSfx("radio",0.75);
-    }
-    if(G.player.speed>8&&G.time-prev.hornAt>7){
-      prev.hornAt=G.time;playSfx("horn",0.8,0.96+Math.random()*0.08);
-    }
-  }
-  if(G.phase==="playing"&&G.seenNow&&G.time-prev.radioAt>11){
-    prev.radioAt=G.time;playSfx("radio",0.45);
+  if(G.phase==="playing"&&G.seenNow&&!prev.seen&&
+     G.player.speed>8&&G.time-prev.hornAt>7){
+    prev.hornAt=G.time;playSample("horn",0.8,0.96+Math.random()*0.08);
   }
   prev.phase=G.phase;prev.time=G.time;prev.seen=!!G.seenNow;
-}
-function setSfxVolume(v){
-  sfxVolume=Math.max(0,Math.min(1,v));
-  try{localStorage.setItem("slipline-sfx-volume",String(sfxVolume));}catch(e){}
-  if(sfxGain&&AC)sfxGain.gain.setTargetAtTime(sfxVolume,AC.currentTime,0.03);
-  var label="Effects: "+(sfxVolume===0?"off":
-    sfxVolume<0.45?"low":sfxVolume<0.92?"med":"high");
-  ["pauseSfxBtn"].forEach(function(id){
-    var b=document.getElementById(id);
-    if(b){b.textContent=label;
-      b.setAttribute("aria-pressed",sfxVolume>0?"true":"false");}});
-}
-function cycleSfxVolume(){
-  setSfxVolume(sfxVolume>0.92?0.85:sfxVolume>0.45?0.35:
-    sfxVolume>0?0:1);
-  if(sfxVolume>0)playSfx("ui",0.8);
-}
-try{
-  var _psb=document.getElementById("pauseSoundBtn");
-  if(_psb&&_psb.parentNode&&document.createElement){
-    var _sfxb=document.createElement("button");
-    _sfxb.id="pauseSfxBtn";_sfxb.type="button";
-    _sfxb.setAttribute("aria-label","Sound effects volume");
-    _sfxb.addEventListener("click",function(){cycleSfxVolume();});
-    if(_psb.nextSibling)_psb.parentNode.insertBefore(_sfxb,_psb.nextSibling);
-    else _psb.parentNode.appendChild(_sfxb);
-  }
-}catch(e){}
-setSfxVolume(sfxVolume);
-/* Siren character by city family: European two-tone, North American
-   wail/yelp, Indian/Pacific fast wail. Frequencies still come from
-   each city theme; this only shapes sweep + harmonic content. */
-function sirenStyleFor(cityId){
-  var id=String(cityId||"");
-  if(/london|paris/.test(id))return {kind:"two-tone",harmonic:0.32};
-  if(/mumbai|delhi|bengaluru|chennai|pondicherry|tokyo|sydney/.test(id))
-    return {kind:"fast-wail",harmonic:0.2};
-  if(/dubai/.test(id))return {kind:"yelp",harmonic:0.24};
-  return {kind:"wail",harmonic:0.14};
-}
-function sirenFreqFor(style,siren,phase,yelp){
-  var lo=siren.wailLowHz,hi=siren.wailHighHz;
-  if(style.kind==="two-tone"&&!yelp)
-    return (phase%1)<0.5?lo+(hi-lo)*0.18:lo+(hi-lo)*0.82;
-  var sweep=0.5-0.5*Math.cos(phase*Math.PI*2);
-  if(style.kind==="fast-wail")sweep=Math.pow(sweep,0.75);
-  return lo+(hi-lo)*sweep;
 }
 /* Police visibility = siren audibility (Ganesh, 2026-12-30): a cop,
    its cone and its edge arrow render only within SIREN_RADIUS metres,
@@ -421,18 +287,12 @@ function engineParams(speed,accel,turnRate,duck,eng){
     windGain:Math.round(Math.pow(Math.min(1,speed/34),2)*0.02*1000)/1000,
     scrubGain:Math.round(Math.max(0,Math.min(1,
       (Math.abs(turnRate)-0.55)*1.4))*Math.min(1,speed/22)*0.018*1000)/1000,
-    driftGain:Math.round(Math.max(0,Math.min(1,
-      (Math.abs(turnRate)-0.35)*1.1))*Math.min(1,speed/20)*0.03*1000)/1000,
-    brakeGain:Math.round(Math.max(0,Math.min(1,(-accel-7)/18))*
-      Math.min(1,speed/16)*0.022*1000)/1000,
-    intakeGain:Math.round(load*Math.min(1,speed/24)*0.014*1000)/1000,
-    exhaustGain:Math.round((0.008+load*0.02)*1000)/1000,
     load:Math.round(load*100)/100
   };
 }
 function updateAudio(){
   if(!AC)return;
-  sfxEvents();
+  sampleEvents();
   var t=AC.currentTime;
   var active=!muted&&!document.hidden&&G&&G.phase==="playing"&&!G.sim;
   if(!active){
@@ -440,16 +300,13 @@ function updateAudio(){
     if(engineNodes){
       engineNodes.wind.gain.gain.setTargetAtTime(0,t,0.08);
       engineNodes.scrub.gain.gain.setTargetAtTime(0,t,0.05);
-      ["intake","exhaust","drift","brake","city","cityAir"].forEach(
-        function(k){engineNodes[k].gain.gain.setTargetAtTime(0,t,0.08);});
-      engineNodes.brakeTone.gain.gain.setTargetAtTime(0,t,0.05);
       if(engineNodes.rainBody){
         engineNodes.rainBody.gain.gain.setTargetAtTime(0,t,0.1);
         engineNodes.rainPatter.gain.gain.setTargetAtTime(0,t,0.1);
       }
     }
     sirenVoices.forEach(function(v){v.gain.gain.setTargetAtTime(0,t,0.08);v.prevDist=null;});
-    updateSfxBeds(false,false);
+    updateSampleBeds(false,false);
     return;
   }
   var p=G.player;
@@ -469,19 +326,6 @@ function updateAudio(){
     engineNodes.wind.gain.gain.setTargetAtTime(ep.windGain,t,0.15);
     engineNodes.wind.filter.frequency.setTargetAtTime(500+p.speed*26,t,0.15);
     engineNodes.scrub.gain.gain.setTargetAtTime(ep.scrubGain,t,0.05);
-    engineNodes.intake.gain.gain.setTargetAtTime(ep.intakeGain,t,0.09);
-    engineNodes.intake.filter.frequency.setTargetAtTime(
-      650+ep.rpm*0.22,t,0.09);
-    engineNodes.exhaust.gain.gain.setTargetAtTime(ep.exhaustGain,t,0.09);
-    engineNodes.exhaust.filter.frequency.setTargetAtTime(
-      180+ep.rpm*0.045,t,0.09);
-    engineNodes.drift.gain.gain.setTargetAtTime(ep.driftGain,t,0.06);
-    engineNodes.drift.filter.frequency.setTargetAtTime(
-      1300+p.speed*45,t,0.08);
-    engineNodes.brake.gain.gain.setTargetAtTime(ep.brakeGain,t,0.05);
-    engineNodes.brakeTone.gain.gain.setTargetAtTime(ep.brakeGain*0.55,t,0.05);
-    engineNodes.brakeTone.osc.frequency.setTargetAtTime(
-      2550+Math.min(700,p.speed*14),t,0.08);
     if(engineNodes.rainBody&&typeof rainAudioGain==="function"){
       var rg=rainAudioGain(p.speed,duck);
       engineNodes.rainBody.gain.gain.setTargetAtTime(rg.body,t,0.25);
@@ -491,12 +335,12 @@ function updateAudio(){
     }
   }
   engineGain.gain.setTargetAtTime(ep.gain,t,0.09);
-  updateSfxBeds(true,duck);
+  updateSampleBeds(true,duck);
   /* ram/crash thud: violent speed loss at pace, throttled */
-  if(accel<-58&&speedBefore>11&&G.time-sfxPrev.crashAt>1.4){
-    sfxPrev.crashAt=G.time;
-    playSfx("crash",Math.min(1,speedBefore/26));
-    playSfx("glass",0.55);
+  if(accel<-58&&speedBefore>11&&G.time-samplePrev.crashAt>1.4){
+    samplePrev.crashAt=G.time;
+    playSample("crash",Math.min(1,speedBefore/26));
+    playSample("glass",0.55);
   }
   /* exhaust pops on lift-off / hard braking */
   feel.popCd-=1/30;
@@ -508,7 +352,7 @@ function updateAudio(){
       po.frequency.exponentialRampToValueAtTime(55,t+0.07);
       pg.gain.setValueAtTime(0.028,t);
       pg.gain.exponentialRampToValueAtTime(0.0001,t+0.08);
-      po.connect(pg);pg.connect(sfxGain);po.start(t);po.stop(t+0.09);
+      po.connect(pg);pg.connect(masterGain);po.start(t);po.stop(t+0.09);
     }catch(e){}
   }
   var siren=(currentTheme&&currentTheme.siren)||
@@ -526,16 +370,11 @@ function updateAudio(){
     v.prevDist=d;
     var doppler=Math.max(0.92,Math.min(1.09,1+closing/320));
     var yelp=G.busted>0.55||d<42;
-    var style=sirenStyleFor(currentMap&&currentMap.id);
-    var rate=yelp||style.kind==="yelp"?siren.yelpRateHz:
-      style.kind==="two-tone"?0.72:
-      style.kind==="fast-wail"?siren.wailRateHz*1.7:siren.wailRateHz;
+    var rate=yelp?siren.yelpRateHz:siren.wailRateHz;
     var phase=(performance.now()/1000)*rate+i*0.37;
-    var freq=sirenFreqFor(style,siren,phase,yelp)*doppler;
-    v.osc.type=style.kind==="two-tone"?"triangle":"sine";
-    v.osc.frequency.setTargetAtTime(freq,t,style.kind==="two-tone"?0.012:0.045);
-    v.harm.frequency.setTargetAtTime(freq*2.01,t,0.045);
-    v.harmGain.gain.setTargetAtTime(style.harmonic,t,0.1);
+    var sweep=0.5-0.5*Math.cos(phase*Math.PI*2);
+    var freq=(siren.wailLowHz+(siren.wailHighHz-siren.wailLowHz)*sweep)*doppler;
+    v.osc.frequency.setTargetAtTime(freq,t,0.045);
     var vol=sirenGainFor(pol)*(i===0?1:0.55);
     v.gain.gain.setTargetAtTime(vol,t,0.12);
     if(v.pan){

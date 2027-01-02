@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Slipline 3D — Seattle Police Chase</title>
 <meta name="description" content="Realistic 3D police chase through real Seattle streets. Hold left or right side to steer, reach the exit unseen.">
-<meta name="build-tag" content="d20261231-6">
+<meta name="build-tag" content="d20270101-4">
 <link rel="canonical" href="https://ganeshks.com/games/slipline-3d/">
 <meta property="og:title" content="Slipline 3D — Seattle Police Chase">
 <meta property="og:description" content="Hold a side to steer. Lose the police.">
@@ -17,7 +17,7 @@ html,body{height:100%;overflow:hidden;background:#141d33;font-family:Inter,syste
 #game{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 12px)}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.pill{background:rgba(10,16,30,.62);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 12px;font-weight:800;letter-spacing:.04em;font-size:12px;white-space:nowrap;backdrop-filter:blur(8px)}
+.pill{background:rgba(10,16,30,.62);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 9px;font-weight:800;letter-spacing:.02em;font-size:11px;white-space:nowrap;backdrop-filter:blur(8px)}
 .pill.clear{color:#2eff8a}.pill.seen{color:#ffb020}.pill.chase{color:#ff5252}
 button{pointer-events:auto;font:inherit;cursor:pointer}
 .iconbtn{width:42px;height:42px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,30,.62);color:#fff;font-size:19px;backdrop-filter:blur(8px)}
@@ -27,21 +27,21 @@ button{pointer-events:auto;font:inherit;cursor:pointer}
 #eyeFill{background:#ffb020}#bustFill{background:#ff3838}
 .mlabel{font-size:11px;font-weight:800;letter-spacing:.14em;opacity:.85}
 #msg{position:absolute;top:22%;left:0;right:0;text-align:center;font-size:34px;font-weight:900;letter-spacing:.08em;text-shadow:0 3px 18px rgba(0,0,0,.7);opacity:0;transition:opacity .2s}
-#street{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 16px)}
-#queue{position:absolute;left:50%;top:21.5%;transform:translateX(-50%);font-size:28px;font-weight:900;color:#2eff8a;text-shadow:0 0 18px rgba(46,255,138,.8);background:rgba(10,16,30,.55);border-radius:999px;padding:4px 16px}
+#street{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 16px);opacity:.78}
+#queue{position:absolute;left:50%;top:21.5%;transform:translateX(-50%);font-size:28px;font-weight:900;color:#2eff8a;text-shadow:0 0 18px rgba(46,255,138,.8);background:rgba(10,16,30,.55);border-radius:999px;padding:4px 16px;white-space:nowrap}
 #threat{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 178px);z-index:5;transform:translateX(-50%);font-size:15px;font-weight:900;color:#fff;background:rgba(120,10,20,.72);border:1px solid rgba(255,90,90,.7);border-radius:999px;padding:6px 14px;display:none;white-space:nowrap}
-#speedo{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 10px);text-align:right;background:rgba(10,16,30,.55);border-radius:14px;padding:6px 12px}
-#speed{font-size:52px;font-weight:900;line-height:.95;font-variant-numeric:tabular-nums;text-shadow:0 3px 16px rgba(0,0,0,.75)}
+#speedo{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 10px);text-align:right;background:rgba(10,16,30,.55);border-radius:12px;padding:4px 10px}
+#speed{font-size:38px;font-weight:900;line-height:.95;font-variant-numeric:tabular-nums;text-shadow:0 3px 16px rgba(0,0,0,.75)}
 #speedo small{font-weight:800;letter-spacing:.16em;opacity:.85}
 #vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(4,8,20,.55) 100%);opacity:.7}
-#wash{position:fixed;inset:0;pointer-events:none;opacity:0;background:linear-gradient(90deg,rgba(255,30,30,.34),transparent 42%,transparent 58%,rgba(40,90,255,.34))}
+#wash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 58%,rgba(255,30,30,.5) 88%,rgba(40,90,255,.55) 100%)}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 22px calc(env(safe-area-inset-bottom) + 42px);background:linear-gradient(transparent 46%,rgba(5,9,20,.82));text-align:center}
 .screen h1{font-size:46px;white-space:nowrap;font-weight:900;letter-spacing:.04em;line-height:.95}
 .screen h1 span{color:#f7b500}
 .screen p{margin:10px 0 20px;font-weight:650;opacity:.92;max-width:340px}
 .bigbtn{pointer-events:auto;background:#f7b500;color:#161006;border:0;border-radius:999px;padding:17px 54px;font-size:21px;font-weight:900;box-shadow:0 10px 34px rgba(247,181,0,.4)}
 .row{display:flex;gap:10px;margin-top:14px}
-.ghostbtn{pointer-events:auto;background:rgba(10,16,30,.7);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:12px 22px;font-weight:800}
+.ghostbtn{pointer-events:auto;background:rgba(10,16,30,.55);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 16px;font-weight:700;font-size:13px}
 .hidden{display:none!important}
 #resultCard{background:rgba(10,16,30,.82);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:24px 28px;min-width:min(340px,88vw)}
 #resultCard h2{font-size:38px;font-weight:900}
@@ -55,10 +55,13 @@ button{pointer-events:auto;font:inherit;cursor:pointer}
 #queue.suggest.warn{color:#ffe1a8;background:rgba(74,44,4,.62);border-color:#ffb020}
 #queue.suggest{font-size:21px;color:#b9ffd6;background:rgba(4,46,24,.5);border:1px solid rgba(46,255,138,.65)}
 #fps{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 62px);font-size:11px;font-weight:700;opacity:.7}
-.steerHint{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 190px);font-size:58px;font-weight:900;color:rgba(255,255,255,.34);text-shadow:0 2px 14px rgba(0,0,0,.7);pointer-events:none;z-index:4;display:none}
-#steerL{left:10px}#steerR{right:10px}
-.steerHint.on{color:#ffd76a}
-.pedal{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 92px);width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(10,16,30,.62);color:#fff;font-size:24px;z-index:6;display:none;backdrop-filter:blur(8px)}
+.steerHint{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 170px);width:16px;height:176px;border-radius:99px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);pointer-events:none;z-index:4;display:none}
+#steerL{left:8px}#steerR{right:8px}
+.steerHint.on{background:rgba(247,181,0,.9)}
+.steerHint.guide{background:rgba(247,181,0,.75);box-shadow:0 0 18px rgba(247,181,0,.8);animation:guidePulse .7s ease-in-out infinite alternate}
+.steerHint.dim{opacity:.22}
+@keyframes guidePulse{from{opacity:.45}to{opacity:1}}
+.pedal{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 92px);width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(10,16,30,.62);color:#fff;font-size:11px;font-weight:900;letter-spacing:.06em;z-index:6;display:none;backdrop-filter:blur(8px)}
 .pedal.on{background:rgba(247,181,0,.85);color:#161006}
 #brakeBtn{left:calc(50% - 72px)}#nitroBtn{right:calc(50% - 72px)}
 #nitroBar{height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:4px}
@@ -80,28 +83,28 @@ button{pointer-events:auto;font:inherit;cursor:pointer}
   <div class="top">
     <div class="pill" id="levelPill">SEATTLE</div>
     <div class="pill clear" id="statePill">CLEAR</div>
-    <button class="iconbtn" id="mirrorBtn" aria-label="Toggle rear-view mirror">▭</button>
+    <button class="pill" id="mirrorBtn" aria-label="Toggle rear-view mirror">MIRROR</button>
     <button class="iconbtn" id="pauseBtn" aria-label="Pause">❚❚</button>
   </div>
   <div class="meters">
-    <div class="mlabel">👁 SPOTTED</div><div class="meter"><i id="eyeFill"></i></div>
-    <div class="mlabel">🚔 BUST</div><div class="meter"><i id="bustFill"></i></div>
+    <div class="mlabel" id="eyeLabel">SPOTTED 0%</div><div class="meter"><i id="eyeFill"></i></div>
+    <div class="mlabel" id="bustLabel">BUST 0%</div><div class="meter"><i id="bustFill"></i></div>
   </div>
   <div id="msg"></div><div id="queue"></div><div id="threat"></div><div id="introExit"></div>
   <div class="pill" id="street">Seattle</div>
   <div id="speedo"><div id="speed">0</div><small>KM/H</small><div id="nitroBar"><i id="nitroFill"></i></div></div>
 </div>
-<div class="steerHint" id="steerL" aria-hidden="true">◀</div>
-<div class="steerHint" id="steerR" aria-hidden="true">▶</div>
-<button class="pedal" id="brakeBtn" aria-label="Hold to brake">⬤<small>BRAKE</small></button>
-<button class="pedal" id="nitroBtn" aria-label="Hold for nitro">🔥<small>NITRO</small></button>
+<div class="steerHint" id="steerL" aria-hidden="true"></div>
+<div class="steerHint" id="steerR" aria-hidden="true"></div>
+<button class="pedal" id="brakeBtn" aria-label="Hold to brake">BRAKE</button>
+<button class="pedal" id="nitroBtn" aria-label="Hold for nitro">NITRO</button>
 <div class="holdHalf" id="holdL">HOLD ◀</div><div class="holdHalf" id="holdR">HOLD ▶</div>
 <div class="pinPill" id="youPin">YOU</div><div class="pinPill" id="exitPin">EXIT</div>
 <div id="mirrorFrame" aria-hidden="true"><span id="mirrorTag"></span></div>
 <div id="fps"></div>
 <div class="screen" id="home">
   <h1>SLIPLINE <span>3D</span></h1>
-  <p>Outrun the police. Reach the green exit unseen.</p><p class="controls">◀ hold left &nbsp;·&nbsp; hold right ▶<br>⬤ brake &nbsp;·&nbsp; 🔥 nitro</p>
+  <p>Outrun the police. Reach the green exit unseen.</p><p class="controls">hold left side &nbsp;·&nbsp; hold right side<br>BRAKE &nbsp;·&nbsp; NITRO</p>
   <button class="bigbtn" id="startBtn">START</button>
   <div class="row"><button class="ghostbtn" id="autoBtn">AUTO: OFF</button></div>
 </div>
@@ -113,7 +116,7 @@ button{pointer-events:auto;font:inherit;cursor:pointer}
     <div class="row" style="justify-content:center"><button class="ghostbtn" id="retryBtn">RETRY</button></div>
   </div>
 </div>
-<div class="attrib">Map data © OpenStreetMap contributors (ODbL) · d20261231-6</div>
+<div class="attrib">Map data © OpenStreetMap contributors (ODbL) · d20270101-4</div>
 <script type="module" src="./main.ts"></script>
 </body>
 </html>

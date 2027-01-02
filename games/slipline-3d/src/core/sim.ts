@@ -135,16 +135,38 @@ export function routeWaypoint(g: GameState): { x: number; y: number; node: numbe
   const n = nodeById.get(node)!;
   return { x: n.x, y: n.y, node };
 }
-export function routeGuidance(g: GameState): { turn: Turn; angle: number; to: number } | null {
-  const wp = routeWaypoint(g);
-  if (!wp) return null;
-  const angle = Math.atan2(wp.y - g.player.y, wp.x - g.player.x);
+export function routeGuidance(g: GameState):
+  { turn: Turn; angle: number; to: number; dist: number } | null {
+  // Aim at a lookahead point on the route polyline, not the far waypoint
+  // node: a waypoint behind the car produced U-turn arrows contradicting
+  // the road ahead. dist = metres along route to the next junction.
+  const pts = routePath(g);
+  if (pts.length < 2) return null;
+  const LOOKAHEAD = 55;
+  let remain = LOOKAHEAD, tx = pts[pts.length - 1]!.x, ty = pts[pts.length - 1]!.y;
+  let junctionDist = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i]!, b = pts[i + 1]!;
+    const seg = Math.hypot(b.x - a.x, b.y - a.y);
+    if (i === 0) junctionDist = Math.hypot(b.x - g.player.x, b.y - g.player.y);
+    if (remain <= seg) {
+      tx = a.x + (b.x - a.x) * (remain / seg);
+      ty = a.y + (b.y - a.y) * (remain / seg);
+      break;
+    }
+    remain -= seg;
+  }
+  const angle = Math.atan2(ty - g.player.y, tx - g.player.x);
   const rel = relAngle(g.player.heading, angle);
   return { turn: Math.abs(rel) < 0.35 ? "straight" : rel > 0 ? "left" : "right",
-    angle, to: wp.node };
+    angle, to: g.exitId, dist: junctionDist };
 }
 export function routePath(g: GameState): { x: number; y: number }[] {
   const start = nearestNode(g.player.x, g.player.y), goal = g.exitId;
+  if (start === goal) { // final approach: nearest node is the exit itself
+    const exit = nodeById.get(goal)!;
+    return [{ x: g.player.x, y: g.player.y }, { x: exit.x, y: exit.y }];
+  }
   const prev = new Map<number, number>([[start, -1]]);
   const q = [start];
   while (q.length) {
@@ -384,6 +406,63 @@ export function stepGame(g: GameState, dt: number, rng: () => number) {
   const rammer = g.police.some((c) => c.mode === "chase" && Math.hypot(p.x - c.x, p.y - c.y) < 16);
   if (rammer && g.spotted) g.bust = Math.min(1, g.bust + dt * 0.05);
   g.score += dt * 2;
+}
+// Deterministic staging for captures/e2e (natural chase is unreachable
+// at SwiftShader frame rates): player mid longest edge at cruise, cop[0]
+// exactly `copDist` behind on the same edge (null = all police far away,
+// clear play), other police/traffic parked far off, optional traffic
+// ahead. Caller freezes stepping; positions are exact, not approximate.
+export function stageChase(g: GameState, copDist: number | null, trafficAhead = false) {
+  // Densest long edge (representative downtown street, buildings around
+  // the hero), so staged captures prove occlusion/guidance, not waterfront.
+  let best = MAP.edges[0]!, bestLen = 0, bestScore = -1;
+  for (const e of MAP.edges) {
+    const a = nodeById.get(e.from)!, b = nodeById.get(e.to)!;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 120) continue;
+    const px = a.x + (b.x - a.x) * 0.7, py = a.y + (b.y - a.y) * 0.7;
+    const density = buildingBoxes.filter((box) =>
+      Math.hypot(box.cx - px, box.cy - py) < 100).length;
+    const score = density + len / 1000;
+    if (score > bestScore) { bestScore = score; bestLen = len; best = e; }
+  }
+  const A = nodeById.get(best.from)!, B = nodeById.get(best.to)!;
+  const heading = Math.atan2(B.y - A.y, B.x - A.x);
+  const placeOnEdge = (agent: Agent, dist: number) => {
+    agent.from = best.from; agent.to = best.to; agent.len = bestLen;
+    agent.dist = dist; agent.heading = heading; agent.street = best.street;
+    const t = dist / bestLen;
+    agent.x = A.x + (B.x - A.x) * t; agent.y = A.y + (B.y - A.y) * t;
+  };
+  const playerDist = Math.max(bestLen * 0.62,
+    Math.min(bestLen - 24, (copDist ?? 0) + 24));
+  placeOnEdge(g.player, playerDist);
+  g.player.speed = TUNING.playerCruise;
+  const farNode = MAP.nodes.reduce((far, n) =>
+    Math.hypot(n.x - g.player.x, n.y - g.player.y) >
+    Math.hypot(far.x - g.player.x, far.y - g.player.y) ? n : far, MAP.nodes[0]!);
+  g.police.forEach((cop, i) => {
+    if (i === 0 && copDist !== null) {
+      placeOnEdge(cop, playerDist - copDist);
+      cop.speed = TUNING.playerCruise; cop.mode = "chase"; cop.sees = true;
+    } else {
+      cop.x = farNode.x + i * 9; cop.y = farNode.y; cop.speed = 0;
+      cop.mode = "patrol"; cop.sees = false;
+    }
+    cop.lastKnown = null;
+  });
+  g.traffic.forEach((t, i) => {
+    if (trafficAhead && i < 2) {
+      placeOnEdge(t, Math.min(bestLen - 8, playerDist + 36 + i * 26));
+      t.lane = i === 0 ? -1 : 1; t.speed = 15;
+    } else { t.x = farNode.x; t.y = farNode.y - 30 - i * 9; t.speed = 0; }
+  });
+  g.phase = "playing"; g.auto = false; g.time = Math.max(g.time, 4);
+  g.spotted = copDist !== null; g.searching = false;
+  g.eye = copDist !== null ? 1 : 0; g.bust = copDist !== null ? 0.3 : 0;
+  g.input = { steer: 0, brake: false, nitro: false }; g.steerAngle = 0;
+  g.message = "";
+  return { edge: best.street, playerDist, edgeLen: bestLen };
 }
 export function autoDrive(g: GameState) {
   if (!g.auto) { return; }

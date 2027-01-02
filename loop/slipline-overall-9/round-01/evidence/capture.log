@@ -1,0 +1,127 @@
+7.4s goto menu
+19.4s shot 01-menu-390.png
+car cached seattle-downtown
+car cached toronto-downtown
+car cached mumbai-fort
+car cached delhi-cp
+car cached bengaluru-mg
+car cached chennai-anna-salai
+car cached pondicherry-white-town
+car cached london-mayfair
+car cached nyc-midtown
+car cached tokyo-ginza
+car cached paris-marais
+car cached sydney-cbd
+car cached las-vegas-strip
+car cached dubai-business-bay
+65.3s shot 02-teaching-swipe-390.png
+67.3s shot 03-beingseen-cone-follow-390.png
+70.1s shot 04-chase-cone-meter-390.png
+71.8s shot 05-searching-question-390.png
+74.1s shot 06-garage-390.png
+76.1s shot 06b-roadblock-390.png
+78.8s shot 06c-exit-390.png
+89.5s shot 07-roadblock-exit-autoplay-390.png
+101.3s shot 08-result-slip-share-390.png
+135.1s shot 09-turn-end-390.png
+{
+ "errors": [],
+ "menuBake": {
+  "city": "seattle-downtown",
+  "slices": 31,
+  "maxSliceMs": 501.7,
+  "maxSliceLabel": "buildings",
+  "totalMs": 2041,
+  "wallMs": 6901,
+  "done": true,
+  "canvasMB": 105.2
+ },
+ "menuLongTasks": [
+  715,
+  59,
+  579,
+  3896,
+  291,
+  55,
+  111,
+  123,
+  189,
+  94,
+  84,
+  85,
+  86,
+  81,
+  518,
+  305,
+  83,
+  79,
+  86,
+  205,
+  179,
+  89,
+  85,
+  100,
+  80,
+  222,
+  323,
+  104,
+  117,
+  433,
+  325,
+  375,
+  526,
+  229,
+  200,
+  113,
+  103,
+  91,
+  108,
+  110,
+  109,
+  99,
+  98
+ ],
+ "turnFps": {
+  "frames": 115,
+  "fps": 4.6,
+  "frameMsAvg": 218.2,
+  "frameMsP50": 199.9,
+  "frameMsP95": 416.7,
+  "frameMsMax": 816.7,
+  "drawMsAvg": 121.64,
+  "updateMsAvg": 2.51,
+  "bake": {
+   "city": "seattle-downtown",
+   "slices": 36,
+   "maxSliceMs": 417.1,
+   "maxSliceLabel": "buildings",
+   "totalMs": 2433,
+   "wallMs": 10094,
+   "done": true,
+   "canvasMB": 105.2
+  },
+  "load": {
+   "city": "seattle-downtown",
+   "totalMs": 3,
+   "cached": true,
+   "parts": {}
+  },
+  "extrude": {
+   "buildings": 175,
+   "filler": 689,
+   "fallbackHeights": 32,
+   "medianLevels": 5,
+   "flatOnly": 7,
+   "facadePx": {
+    "low": 21,
+    "mid": 39,
+    "tower": 56,
+    "max": 56
+   },
+   "spriteMB": 0,
+   "lastVis": 32,
+   "compMB": 6,
+   "compCount": 48
+  }
+ }
+}

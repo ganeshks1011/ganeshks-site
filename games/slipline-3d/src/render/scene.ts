@@ -3,7 +3,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { MAP, nodeById, routeGuidance, routeWaypoint, routePath, type GameState } from "../core/sim";
+import { MAP, nodeById, routeGuidance, routePath, type GameState } from "../core/sim";
+import { mirrorFraming, pickMirrorCop, isoAhead } from "../core/guidance";
 import { TUNING } from "../config/tuning";
 
 // map coords: x east, y north -> three: x east, z south (-y)
@@ -346,7 +347,7 @@ const MAT = {
     bumpScale: 0.6 }),
   head: new THREE.MeshStandardMaterial({ color: 0xfff2c4, emissive: 0xffdf8a, emissiveIntensity: 3.4 }),
   drl: new THREE.MeshStandardMaterial({ color: 0xeaf6ff, emissive: 0xbfe2ff, emissiveIntensity: 2.6 }),
-  tail: new THREE.MeshStandardMaterial({ color: 0x6a0a0a, emissive: 0xd80f0f, emissiveIntensity: 1.35 }),
+  tail: new THREE.MeshStandardMaterial({ color: 0x6a0a0a, emissive: 0xd80f0f, emissiveIntensity: 2.6 }),
   white: new THREE.MeshPhysicalMaterial({ color: 0xf2f4f6, metalness: 0.25, roughness: 0.35, clearcoat: 0.6 }),
 };
 function pinLabelTex(text: string, bg: string, fg: string, border: string) {
@@ -512,19 +513,29 @@ function makeCar(body: number, opts: { taxi?: boolean; police?: boolean; variant
       shell.add(door);
       add(shell, box(4.6, 0.14, 0.03), paintMat(0x1d4ed8), 0, 0.36, sz); // blue stripe
     }
-    const copWhite = new THREE.MeshBasicMaterial({ color: 0xeef2f6 });
-    add(shell, rbox(1.5, 0.12, 1.72, 0.05), copWhite, 1.62, 1.2, 0, -0.07);
-    add(shell, box(0.1, 0.5, 1.66), copWhite, 2.54, 0.7, 0);
+    const copBlack = new THREE.MeshBasicMaterial({ color: 0x0b0e14 });
+    add(shell, rbox(1.5, 0.12, 1.72, 0.05), copBlack, 1.62, 1.2, 0, -0.07);
+    add(shell, box(0.1, 0.5, 1.66), copBlack, 2.54, 0.7, 0);
     add(shell, box(0.1, 0.22, 1.7), new THREE.MeshBasicMaterial({ color: 0x1d4ed8 }), 2.56, 0.42, 0);
     // front identity reads in the mirror at a glance: POLICE plate + headlight glows
-    const noseMat = new THREE.MeshBasicMaterial({ map: labelTex("POLICE", "#f2f4f6", "#14213d") });
-    const nose = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 0.46), noseMat);
-    nose.position.set(2.63, 1.02, 0); nose.rotation.y = Math.PI / 2; shell.add(nose);
+    const noseMat = new THREE.MeshBasicMaterial({ map: labelTex("POLICE", "#0b0e14", "#ffffff") });
+    const nose = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 0.64), noseMat);
+    nose.position.set(2.64, 1.04, 0); nose.rotation.y = Math.PI / 2; shell.add(nose);
+    // Hood POLICE decal readable from the mirror camera above the nose
+    // (vertical nose plate foreshortens to a white slab in the inset).
+    const hoodGeo = new THREE.PlaneGeometry(1.55, 0.58);
+    hoodGeo.rotateX(-Math.PI / 2); hoodGeo.rotateY(Math.PI / 2);
+    add(shell, box(0.62, 0.07, 1.62),
+      new THREE.MeshBasicMaterial({ color: 0xeef2f6 }), 1.72, 1.33, 0);
+    const hood = new THREE.Mesh(hoodGeo, new THREE.MeshBasicMaterial({
+      map: labelTex("POLICE", "#eef2f6", "#0b0e14") }));
+    hood.position.set(1.72, 1.41, 0); hood.rotation.z = -0.07;
+    hood.renderOrder = 3; shell.add(hood);
     sharedGlow ??= glowTex();
     for (const sz of [0.64, -0.64]) {
       const hg = new THREE.Sprite(new THREE.SpriteMaterial({ map: sharedGlow!, color: 0xfff2c4,
-        transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
-      hg.position.set(2.72, 0.86, sz); hg.scale.setScalar(1.7); shell.add(hg);
+        transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false }));
+      hg.position.set(2.72, 0.86, sz); hg.scale.setScalar(1.15); shell.add(hg);
     }
     // push bar
     for (const sz of [0.55, -0.55]) add(shell, cyl(0.06, 0.06, 0.85, 8), MAT.trim, 2.78, 0.62, sz);
@@ -533,13 +544,13 @@ function makeCar(body: number, opts: { taxi?: boolean; police?: boolean; variant
       bar.rotation.x = Math.PI / 2;
     }
     // lightbar: housing, red/blue lenses, additive strobe glows
-    add(shell, rbox(0.5, 0.14, 1.7, 0.05), MAT.trim, cab.x - 0.08, cabY + cab.h / 2 + 0.18, 0);
-    const red = add(shell, rbox(0.56, 0.4, 0.82, 0.07),
-      new THREE.MeshStandardMaterial({ color: 0x330000, emissive: 0xff2020, emissiveIntensity: 0.3 }),
-      cab.x - 0.08, cabY + cab.h / 2 + 0.34, 0.42);
-    const blue = add(shell, rbox(0.56, 0.4, 0.82, 0.07),
-      new THREE.MeshStandardMaterial({ color: 0x000033, emissive: 0x2255ff, emissiveIntensity: 0.3 }),
-      cab.x - 0.08, cabY + cab.h / 2 + 0.3, -0.42);
+    add(shell, rbox(0.54, 0.14, 1.86, 0.05), MAT.trim, cab.x - 0.08, cabY + cab.h / 2 + 0.18, 0);
+    const red = add(shell, rbox(0.62, 0.48, 0.9, 0.07),
+      new THREE.MeshBasicMaterial({ color: 0xff2a2a }),
+      cab.x - 0.08, cabY + cab.h / 2 + 0.36, 0.46);
+    const blue = add(shell, rbox(0.62, 0.48, 0.9, 0.07),
+      new THREE.MeshBasicMaterial({ color: 0x2a5cff }),
+      cab.x - 0.08, cabY + cab.h / 2 + 0.36, -0.46);
     sharedGlow ??= glowTex();
     const mkGlow = (color: number, z: number) => {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sharedGlow!, color,
@@ -548,15 +559,15 @@ function makeCar(body: number, opts: { taxi?: boolean; police?: boolean; variant
       shell.add(sp); return sp;
     };
     car.userData.red = red; car.userData.blue = blue;
-    car.userData.redGlow = mkGlow(0xff2a2a, 0.42); car.userData.blueGlow = mkGlow(0x2a5cff, -0.42);
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(7.5, 24),
+    car.userData.redGlow = mkGlow(0xff2a2a, 0.46); car.userData.blueGlow = mkGlow(0x2a5cff, -0.46);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(5.2, 24),
       new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0, depthWrite: false }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = 0.09; car.add(glow);
     car.userData.glow = glow;
   }
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(3.3, 24),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.74, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.04; shadow.scale.set(1.18, 0.5, 1);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(2.9, 24),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.8, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.04; shadow.scale.set(1.05, 0.44, 1);
   car.add(shadow);
   const streakTex = canvasTex(64, 256, (c) => {
     const g = c.createLinearGradient(0, 0, 0, 256);
@@ -579,6 +590,36 @@ function makeCar(body: number, opts: { taxi?: boolean; police?: boolean; variant
     new THREE.MeshBasicMaterial({ color: 0xffdf9a, transparent: true, opacity: detailed ? 0.17 : 0.14, depthWrite: false }));
   beam.rotation.x = -Math.PI / 2; beam.position.set(9.5, 0.06, 0); beam.scale.set(1.7, 0.55, 1);
   car.add(beam);
+  if (opts.taxi) {
+    // Hero facing at iso scale: headlight cone wedge ahead + head/tail
+    // glows, so direction reads even when the body is under a roof edge.
+    const coneShape = new THREE.Shape();
+    coneShape.moveTo(2.4, -0.85); coneShape.lineTo(10.5, -2.9);
+    coneShape.lineTo(10.5, 2.9); coneShape.lineTo(2.4, 0.85); coneShape.closePath();
+    const coneGeo = new THREE.ShapeGeometry(coneShape);
+    coneGeo.rotateX(-Math.PI / 2);
+    const cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({
+      color: 0xffd98c, transparent: true, opacity: 0.27,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+    cone.position.y = 0.17; cone.renderOrder = 5; car.add(cone);
+    const innerShape = new THREE.Shape();
+    innerShape.moveTo(2.4, -0.42); innerShape.lineTo(11.5, -1.25);
+    innerShape.lineTo(11.5, 1.25); innerShape.lineTo(2.4, 0.42); innerShape.closePath();
+    const innerGeo = new THREE.ShapeGeometry(innerShape);
+    innerGeo.rotateX(-Math.PI / 2);
+    const inner = new THREE.Mesh(innerGeo, new THREE.MeshBasicMaterial({
+      color: 0xfff0c0, transparent: true, opacity: 0.34,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+    inner.position.y = 0.19; inner.renderOrder = 5; car.add(inner);
+    sharedGlow ??= glowTex();
+    const mkHeroGlow = (color: number, x: number, y: number, size: number, opacity: number) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sharedGlow!, color,
+        transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+      sp.position.set(x, y, 0); sp.scale.setScalar(size); shell.add(sp);
+    };
+    mkHeroGlow(0xffe2a0, 2.85, 0.88, 3.0, 0.75); // headlights
+    mkHeroGlow(0xff2a2a, -2.95, 0.92, 3.8, 1); // taillights
+  }
   void tall;
   return car;
 }
@@ -655,8 +696,10 @@ export class Scene3D {
   isoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 5200);
   chaseCam = new THREE.PerspectiveCamera(58, 1, 0.5, 4200);
   camMode: "iso" | "chase" = new URLSearchParams(location.search).get("cam") === "chase" ? "chase" : "iso";
-  viewH = 188; homeOcclude = false; mirrorVisible = false;
-  isoHide: THREE.Object3D[] = []; playerRing!: THREE.Mesh; skyMesh!: THREE.Mesh; introDim!: THREE.Mesh;
+  viewH = 146; homeOcclude = false; mirrorVisible = false;
+  isoHide: THREE.Object3D[] = []; playerRing = new THREE.Group();
+  skyMesh!: THREE.Mesh; introDim!: THREE.Mesh;
+  mirrorInfo = { dist: 0, scale: 0, fovDeg: 0, estHeightPx: 0, estWidthPx: 0, index: -1 };
   playerCar: THREE.Group; policeCars: THREE.Group[] = []; trafficCars: THREE.Group[] = [];
   cones: THREE.Mesh[] = []; exitGroup = new THREE.Group();
   sun: THREE.DirectionalLight; camHeading = 0; introT = 0; streaks: THREE.LineSegments;
@@ -691,7 +734,7 @@ export class Scene3D {
     this.renderer.toneMappingExposure = 1.36;
     this.camera = this.camMode === "iso" ? this.isoCam : this.chaseCam;
     this.scene.fog = new THREE.Fog(0x3d4260, 780, 2600); // linear: ortho cam sits ~900m out
-    this.scene.background = new THREE.Color(0x27324e);
+    this.scene.background = new THREE.Color(0x35466e); // dusk, not void (iso)
     // dusk sky: horizon band sits at sphere equator (canvas middle)
     const skyTex = canvasTex(1024, 512, (c) => {
       const g = c.createLinearGradient(0, 0, 0, 512);
@@ -744,7 +787,7 @@ export class Scene3D {
     const ib = MAP.bounds;
     this.introDim = new THREE.Mesh(
       new THREE.PlaneGeometry(4600, 4600),
-      new THREE.MeshBasicMaterial({ color: 0x060a16, transparent: true, opacity: 0.42,
+      new THREE.MeshBasicMaterial({ color: 0x060a16, transparent: true, opacity: 0.32,
         depthWrite: false, fog: false }));
     this.introDim.rotation.x = -Math.PI / 2;
     this.introDim.position.set((ib.minX + ib.maxX) / 2, 30, -(ib.minY + ib.maxY) / 2);
@@ -770,10 +813,22 @@ export class Scene3D {
     this.scene.add(this.policeWash);
     this.playerCar = makeCar(0xf7b500, { taxi: true });
     this.scene.add(this.playerCar);
-    this.playerRing = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.22, 8, 40),
-      new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.95,
-        depthTest: false, fog: false }));
-    this.playerRing.rotation.x = Math.PI / 2; this.playerRing.renderOrder = 990;
+    // Direction ring + front chevron, depth-test off: the hero stays
+    // findable (and its heading readable) under faded foreground roofs.
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true,
+      opacity: 1, depthTest: false, fog: false });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(7.8, 0.34, 8, 44), ringMat);
+    ring.rotation.x = Math.PI / 2; ring.renderOrder = 990;
+    const ringChevShape = new THREE.Shape();
+    ringChevShape.moveTo(2.6, 0); ringChevShape.lineTo(-1.4, 2.1);
+    ringChevShape.lineTo(-0.2, 0); ringChevShape.lineTo(-1.4, -2.1);
+    ringChevShape.closePath();
+    const ringChevGeo = new THREE.ShapeGeometry(ringChevShape);
+    ringChevGeo.rotateX(-Math.PI / 2);
+    const ringChev = new THREE.Mesh(ringChevGeo, ringMat);
+    ringChev.position.set(11.2, 0, 0); ringChev.scale.setScalar(2.0);
+    ringChev.renderOrder = 991;
+    this.playerRing.add(ring, ringChev);
     this.scene.add(this.playerRing);
     const pinRing = new THREE.Mesh(new THREE.TorusGeometry(21, 3.6, 10, 44),
       new THREE.MeshBasicMaterial({ color: 0xffd76a, fog: false, depthTest: false }));
@@ -810,19 +865,23 @@ export class Scene3D {
     this.scene.add(this.smoke);
     // route guidance: road chevrons ahead + big arrow at next junction
     const chevShape = new THREE.Shape();
-    chevShape.moveTo(3.1, 0); chevShape.lineTo(-1.5, 2.2); chevShape.lineTo(-0.3, 0);
-    chevShape.lineTo(-1.5, -2.2); chevShape.closePath();
+    chevShape.moveTo(3.1, 0); chevShape.lineTo(-1.5, 1.35); chevShape.lineTo(-0.3, 0);
+    chevShape.lineTo(-1.5, -1.35); chevShape.closePath();
     const chevGeo = new THREE.ShapeGeometry(chevShape);
     chevGeo.rotateX(-Math.PI / 2);
+    const chevEdge = new THREE.EdgesGeometry(chevGeo);
     for (let i = 0; i < 6; i++) {
       const chev = new THREE.Mesh(chevGeo, new THREE.MeshBasicMaterial({
-        color: 0x2eff8a, transparent: true, opacity: 0.7, depthWrite: false }));
+        color: 0x14e0c8, transparent: true, opacity: 0.5, depthWrite: false }));
+      const outline = new THREE.LineSegments(chevEdge,
+        new THREE.LineBasicMaterial({ color: 0xbffff2, transparent: true, opacity: 0.95 }));
+      outline.position.y = 0.03; chev.add(outline);
       chev.position.y = 0.22; chev.renderOrder = 6; chev.visible = false;
       this.scene.add(chev); this.guideChevrons.push(chev);
     }
     this.junctionArrow = new THREE.Mesh(chevGeo, new THREE.MeshBasicMaterial({
       color: 0x2eff8a, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false }));
-    this.junctionArrow.scale.setScalar(3.4); this.junctionArrow.position.y = 1.4;
+    this.junctionArrow.scale.setScalar(4.2); this.junctionArrow.position.y = 1.4;
     this.junctionArrow.renderOrder = 996; this.junctionArrow.visible = false;
     this.scene.add(this.junctionArrow);
     this.routeLine.visible = false;
@@ -833,10 +892,10 @@ export class Scene3D {
     const b = MAP.bounds;
     // water (Puget Sound west + Lake Union north-east) and land
     const water = new THREE.Mesh(new THREE.PlaneGeometry(5200, 5200),
-      new THREE.MeshStandardMaterial({ color: 0x0d2c4a, metalness: 0.85, roughness: 0.18 }));
+      new THREE.MeshStandardMaterial({ color: 0x17406e, metalness: 0.85, roughness: 0.18 }));
     water.rotation.x = -Math.PI / 2; water.position.set(-900, -0.6, 0); this.scene.add(water);
     const land = new THREE.Mesh(new THREE.PlaneGeometry(3400, 3400),
-      new THREE.MeshStandardMaterial({ color: 0x2c3138, roughness: 0.95 }));
+      new THREE.MeshStandardMaterial({ color: 0x3d4450, roughness: 0.95 }));
     land.rotation.x = -Math.PI / 2;
     land.position.set((b.minX + b.maxX) / 2, -0.08, -(b.minY + b.maxY) / 2);
     land.receiveShadow = true; this.scene.add(land);
@@ -1034,7 +1093,7 @@ export class Scene3D {
       }
     });
     towers.count = towerAt;
-    this.scene.add(roofBoxes, towers); this.mirrorHide.push(roofBoxes, towers);
+    this.scene.add(roofBoxes, towers); this.mirrorHide.push(roofBoxes, towers); this.isoHide.push(roofBoxes, towers);
     // trees (instanced canopy + trunk)
     const trees = MAP.details.trees;
     const canopy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.7, 2),
@@ -1092,7 +1151,7 @@ export class Scene3D {
       });
     }
     this.scene.add(neonSigns, neonPools);
-    this.mirrorHide.push(neonSigns, neonPools);
+    this.mirrorHide.push(neonSigns, neonPools); this.isoHide.push(neonSigns, neonPools);
     this.buildFurniture(widthFor);
     this.buildProps(widthFor);
     this.buildLandmarks();
@@ -1403,6 +1462,7 @@ export class Scene3D {
     spire.position.y = 181; needle.add(spire);
     needle.position.set(-540, 0, -640); needle.scale.setScalar(1.25);
     this.scene.add(needle);
+    this.isoHide.push(needle); // iso: no floating landmark in the void
     // Great Wheel on waterfront
     const wheel = new THREE.Group();
     const rim = new THREE.Mesh(new THREE.TorusGeometry(30, 1.1, 8, 48),
@@ -1432,6 +1492,7 @@ export class Scene3D {
     const rainier = new THREE.Mesh(new THREE.ConeGeometry(620, 300, 40),
       new THREE.MeshStandardMaterial({ color: 0x9db4d4, roughness: 1 }));
     rainier.position.set(1500, 60, 1900); this.scene.add(rainier);
+    this.isoHide.push(rainier); // iso intro: no floating skyline hexagons
   }
   ensureActors(g: GameState) {
     while (this.policeCars.length < g.police.length) {
@@ -1459,13 +1520,16 @@ export class Scene3D {
   render(g: GameState, dt: number) {
     this.ensureActors(g);
     const p = g.player;
-    this.playerCar.scale.setScalar(this.camMode === "iso" ? 1.95 : 1);
+    this.playerCar.scale.setScalar(this.camMode === "iso" ? 3.05 : 1);
     this.place(this.playerCar, p.x, p.y, p.heading, 0);
     this.playerRing.visible = g.phase === "playing";
     this.playerRing.position.set(p.x, 0.35, -p.y);
-    this.playerRing.scale.setScalar(1 + Math.sin(g.time * 6) * 0.1);
+    this.playerRing.rotation.y = p.heading;
+    this.playerRing.scale.setScalar((this.camMode === "iso" ? 1 : 0.55)
+      * (1 + Math.sin(g.time * 6) * 0.06));
     for (const o of this.isoHide)
-      o.visible = !(this.camMode === "iso" && (g.phase === "playing" || this.homeOcclude));
+      o.visible = this.camMode !== "iso"; // skyline/rainier/cornices: chase only
+    this.skyMesh.visible = this.camMode !== "iso"; // iso: dusk background, no void dome
     const shell = this.playerCar.userData.shell as THREE.Group;
     const accel = dt > 0 ? (p.speed - this.prevSpeed) / dt : 0;
     this.prevSpeed = p.speed;
@@ -1476,7 +1540,7 @@ export class Scene3D {
       const car = this.policeCars[i]!, cone = this.cones[i]!;
       const d = Math.hypot(p.x - cop.x, p.y - cop.y);
       const visible = d < TUNING.sirenRadius; // Ganesh rule: police visible only within siren range
-      car.visible = visible; car.scale.setScalar(this.camMode === "iso" ? 1.8 : 1);
+      car.visible = visible; car.scale.setScalar(this.camMode === "iso" ? 2.6 : 1);
       cone.visible = visible && d < 165 && g.phase === "playing";
       this.place(car, cop.x, cop.y, cop.heading, 2.2);
       cone.position.set(cop.x, 0.16, -cop.y);
@@ -1486,26 +1550,31 @@ export class Scene3D {
       const flash = Math.sin(g.time * 14 + i * 2) > 0;
       const active = cop.mode === "chase" || cop.mode === "follow";
       const red = car.userData.red as THREE.Mesh, blue = car.userData.blue as THREE.Mesh;
-      (red.material as THREE.MeshStandardMaterial).emissiveIntensity = active && flash ? 6 : 0.25;
-      (blue.material as THREE.MeshStandardMaterial).emissiveIntensity = active && !flash ? 6 : 0.25;
+      (red.material as THREE.MeshBasicMaterial).color.set(active ? (flash ? 0xff2a2a : 0xc21414) : 0x7a1010);
+      (blue.material as THREE.MeshBasicMaterial).color.set(active ? (!flash ? 0x2a5cff : 0x1438c2) : 0x101a7a);
       const glow = car.userData.glow as THREE.Mesh;
       (glow.material as THREE.MeshBasicMaterial).color.set(flash ? 0xff2020 : 0x2255ff);
-      (glow.material as THREE.MeshBasicMaterial).opacity = active ? 0.38 : 0.1;
+      (glow.material as THREE.MeshBasicMaterial).opacity = active ? 0.42 : 0.1;
+      glow.scale.setScalar(this.camMode === "iso" ? 0.5 : 1);
       const rg = car.userData.redGlow as THREE.Sprite, bg = car.userData.blueGlow as THREE.Sprite;
-      (rg.material as THREE.SpriteMaterial).opacity = active && flash ? 0.85 : 0.06;
-      (bg.material as THREE.SpriteMaterial).opacity = active && !flash ? 0.85 : 0.06;
+      (rg.material as THREE.SpriteMaterial).opacity = active ? (flash ? 0.55 : 0.3) : 0.05;
+      (bg.material as THREE.SpriteMaterial).opacity = active ? (!flash ? 0.55 : 0.3) : 0.05;
       rg.scale.setScalar(active && flash ? 5.4 : 3.4);
       bg.scale.setScalar(active && !flash ? 5.4 : 3.4);
       spinWheels(car, cop.speed, dt);
     });
     g.traffic.forEach((t, i) => {
       const car = this.trafficCars[i]!;
-      car.visible = Math.hypot(p.x - t.x, p.y - t.y) < 118;
-      car.scale.setScalar(this.camMode === "iso" ? 1.55 : 0.96); // far cull, phone budget
+      car.visible = Math.hypot(p.x - t.x, p.y - t.y) < 105;
+      car.scale.setScalar(this.camMode === "iso" ? 2.05 : 0.96); // far cull, phone budget
       if (car.visible) { this.place(car, t.x, t.y, t.heading, t.lane * 4.4); spinWheels(car, t.speed, dt); }
     });
     const exit = nodeById.get(g.exitId)!;
     this.exitGroup.position.set(exit.x, 0, -exit.y);
+    // Beacon is sized for whole-city intro; shrink it in iso gameplay
+    // so it does not swallow the street when the exit is in frame.
+    this.exitGroup.scale.setScalar(
+      this.camMode === "iso" && g.phase === "playing" ? 0.42 : 1);
     const locked = g.spotted || g.searching;
     this.exitGroup.visible = true;
     this.exitGroup.traverse((o) => {
@@ -1528,13 +1597,15 @@ export class Scene3D {
     beamMat.color.set(locked ? 0xff3838 : 0x2eff8a);
     beamMat.opacity = 0.3 + Math.sin(g.time * 5) * 0.08;
     const exitLabel = this.exitGroup.getObjectByName("exitLabel") as THREE.Sprite;
+    exitLabel.visible = !(this.camMode === "iso" && g.phase === "playing");
     exitLabel.position.y = 132 + Math.sin(g.time * 2) * 5;
     (exitLabel.material as THREE.SpriteMaterial).color.set(locked ? 0xff9a9a : 0xffffff);
     // route guidance chevrons ahead of the car, bending toward waypoint
     const guide = g.phase === "playing" ? routeGuidance(g) : null;
-    const wp = g.phase === "playing" ? routeWaypoint(g) : null;
-    const wpDist = wp ? Math.hypot(wp.x - p.x, wp.y - p.y) : 999;
-    const guideCol = g.spotted ? 0xffb020 : 0x2eff8a;
+    const routePts = g.phase === "playing" ? routePath(g) : [];
+    const wp = routePts.length > 1 ? routePts[1]! : null;
+    const wpDist = guide ? guide.dist : 999;
+    const guideCol = g.spotted ? 0x14e0c8 : 0x14e0c8; // teal, distinct from amber ring/beams
     this.guideChevrons.forEach((chev, i) => {
       const ahead = 15 + i * 14;
       chev.visible = g.phase === "playing" && ahead < wpDist + 30;
@@ -1542,9 +1613,10 @@ export class Scene3D {
       const target = guide ? guide.angle : p.heading;
       let dh = target - p.heading;
       dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      dh = Math.max(-1.2, Math.min(1.2, dh)); // chevrons bend, never point back
       const bend = (i + 1) / 6;
       const lateral = Math.sin(dh) * bend * bend * 16;
-      chev.scale.setScalar(1.65);
+      chev.scale.setScalar(1.85);
       chev.position.set(p.x + Math.cos(p.heading) * ahead - Math.sin(p.heading) * lateral,
         0.22, -(p.y + Math.sin(p.heading) * ahead + Math.cos(p.heading) * lateral));
       chev.rotation.y = p.heading + dh * bend;
@@ -1573,6 +1645,7 @@ export class Scene3D {
     (this.smoke.material as THREE.PointsMaterial).opacity =
       Math.max(g.drift * 0.45, g.phase === "playing" ? Math.min(0.3, Math.max(0, (p.speed - 21) / 70)) : 0);
     (this.smoke.material as THREE.PointsMaterial).color.set(g.drift > 0.3 ? 0xd8dde6 : 0xaFC4de);
+    this.smoke.visible = (this.smoke.material as THREE.PointsMaterial).opacity > 0.02;
     this.playerPin.visible = g.phase === "intro" && this.introT < 0.78;
     if (this.playerPin.visible) {
       this.playerPin.position.set(p.x, 0, -p.y);
@@ -1617,10 +1690,10 @@ export class Scene3D {
     // camera: true isometric (ortho, yaw 45, pitch 35.264 via (1,1,1)
     // offset) fixed orientation, pan following player. ?cam=chase = old
     // perspective chase cam for A/B. Intro: whole city -> iso gameplay, 2s.
-    const ISO_H = 188; // gameplay view height in metres at 390x844
+    const ISO_H = 146; // gameplay view height in metres at 390x844
     const setIso = (tx: number, ty: number, viewH: number) => this.frameIso(tx, ty, viewH);
     if (g.phase === "intro") {
-      this.hemi.intensity = 1.7;
+      this.hemi.intensity = 1.9;
       this.introT = Math.min(1, this.introT + dt / TUNING.introZoomSec);
       const t = this.introT;
       const dive = Math.max(0, Math.min(1, (t - 0.5) / 0.5));
@@ -1631,7 +1704,7 @@ export class Scene3D {
       const span = Math.hypot(dx, dy);
       const projW = Math.abs(dx + dy) / Math.SQRT2; // iso screen-right extent
       const projH = Math.abs(-dx + dy) / Math.SQRT2 * 0.58 + 190;
-      const cityH = Math.max(820, projW / (innerWidth / innerHeight) * 1.3, projH * 1.25);
+      const cityH = Math.max(430, projW / (innerWidth / innerHeight) * 0.74, projH * 0.7); // ~1.6x city fill
       const tx = mx + (p.x - mx) * ease, ty = my + (p.y - my) * ease;
       const viewH = cityH + (ISO_H - cityH) * ease;
       if (this.camMode === "iso") setIso(tx, ty, viewH);
@@ -1647,10 +1720,10 @@ export class Scene3D {
     } else if (this.camMode === "iso") {
       this.hemi.intensity = 1.5;
       // look ahead along heading so junctions arrive with warning
-      const ahead = 30 + p.speed * 0.5;
+      const ahead = isoAhead(p.heading, p.speed, this.viewH, innerWidth / innerHeight);
       const tx = p.x + Math.cos(p.heading) * ahead;
       const ty = p.y + Math.sin(p.heading) * ahead;
-      const wantH = ISO_H + Math.min(38, p.speed * 0.7);
+      const wantH = ISO_H + Math.min(26, p.speed * 0.55);
       this.viewH += (wantH - this.viewH) * Math.min(1, dt * 2.2);
       setIso(tx, ty, this.viewH);
       this.camHeading = p.heading;
@@ -1690,6 +1763,7 @@ export class Scene3D {
     (this.streaks.material as THREE.LineBasicMaterial).opacity =
       g.phase === "playing" && this.effectsOn && this.camMode === "chase"
         ? Math.min(0.27, Math.max(0, (p.speed - 15) / 52)) : 0;
+    this.streaks.visible = (this.streaks.material as THREE.LineBasicMaterial).opacity > 0.01;
     if (g.phase === "playing" && p.speed > 15) { // streaks stream past (fake motion blur)
       const pos = this.streaks.geometry.getAttribute("position") as THREE.BufferAttribute;
       const arr = pos.array as Float32Array;
@@ -1700,7 +1774,8 @@ export class Scene3D {
       }
       pos.needsUpdate = true;
     }
-    for (const sp of this.fogSprites) sp.visible = this.effectsOn && g.phase === "playing";
+    for (const sp of this.fogSprites)
+      sp.visible = this.effectsOn && g.phase === "playing" && this.camMode === "chase";
     if (this.effectsOn) for (const sp of this.fogSprites) {
       sp.position.x += dt * 2.2;
       if (sp.position.x > MAP.bounds.maxX + 220) sp.position.x = MAP.bounds.minX - 220;
@@ -1715,6 +1790,7 @@ export class Scene3D {
     const washMat = this.policeWash.material as THREE.MeshBasicMaterial;
     washMat.color.set(flash ? 0xff2020 : 0x2255ff);
     washMat.opacity = threat ? Math.max(0.01, 0.05 * (1 - copDist / 160)) : 0;
+    this.policeWash.visible = washMat.opacity > 0.005;
     this.policeWash.position.set(p.x, 0.14, -p.y);
     const lightK = threat && copDist < TUNING.sirenRadius ? Math.max(0, 1 - copDist / 170) : 0;
     this.policeLight.intensity = flash ? 42 * lightK : 8 * lightK;
@@ -1729,45 +1805,54 @@ export class Scene3D {
     if (this.mirrorEnabled && this.mirrorVisible && g.phase === "playing") this.renderMirror(g); // every frame: main pass clears canvas
   }
   renderMirror(g: GameState) {
-    // Rear-view inset: cheap second camera looking back, x-flipped like a
-    // real mirror. Buildings/neon hidden in inset (draw-call budget);
-    // roads, cars, lamps, furniture and police strobes stay.
+    // Rear-view inset: cheap second camera looking back. Not x-flipped:
+    // POLICE must read forwards at a glance. Buildings/neon hidden in
+    // inset (draw-call budget); roads, cars, lamps, strobes stay.
+    // Framing (core/guidance mirrorFraming): distance-clamped cop scale
+    // + telephoto FOV keep the pursuer ~56px tall in the 198x108 inset
+    // at 20m, 50m and 94m alike, unclipped and never a speck.
     const p = g.player, r = this.mirrorRect;
     const fx = Math.cos(p.heading), fy = Math.sin(p.heading);
-    const laneOff = 0;
+    const pick = pickMirrorCop(p, g.police);
+    const cop = g.police[pick.index]!;
+    const framing = mirrorFraming(pick.dist);
+    this.mirrorInfo = { dist: pick.dist, scale: framing.scale,
+      fovDeg: framing.fovDeg, estHeightPx: framing.estHeightPx,
+      estWidthPx: framing.estWidthPx, index: pick.index };
     this.mirrorCam.aspect = r.w / r.h;
+    this.mirrorCam.fov = framing.fovDeg;
     this.mirrorCam.updateProjectionMatrix();
-    this.mirrorCam.position.set(p.x - fy * laneOff + fx * 0.5, 6.5, -(p.y + fx * laneOff + fy * 0.5));
-    let lookX = p.x - fy * laneOff - fx * 42, lookY = p.y + fx * laneOff - fy * 42;
-    // aim at the most-behind pursuer, not merely the nearest (a cop ahead
-    // must not steal the mirror from the one on your tail)
-    const cop = g.police.reduce((best, c) => {
-      const score = (q: typeof c) => ((q.x - p.x) * fx + (q.y - p.y) * fy)
-        + Math.hypot(p.x - q.x, p.y - q.y) * 0.35;
-      return score(c) < score(best) ? c : best;
-    }, g.police[0]!);
-    const copD = Math.hypot(p.x - cop.x, p.y - cop.y);
-    const behind = (cop.x - p.x) * fx + (cop.y - p.y) * fy < 0;
-    if (behind && copD < 200) {
-      lookX = cop.x; lookY = cop.y;
-      // cheat the inset camera toward the pursuer so it reads at a glance
-      this.mirrorCam.position.set(p.x + (cop.x - p.x) * 0.42, 7,
-        -(p.y + (cop.y - p.y) * 0.42));
+    let lookX = p.x - fx * 42, lookY = p.y - fy * 42;
+    this.mirrorCam.position.set(p.x + fx * 0.5, 6.5, -(p.y + fy * 0.5));
+    if (pick.behind > -30 && pick.dist < 220) {
+      // aim at the rendered cop (lane offset applied in place()), not
+      // the sim point, or the pursuer sits off-centre in the inset
+      const rx = cop.x - Math.sin(cop.heading) * 2.2;
+      const ry = cop.y + Math.cos(cop.heading) * 2.2;
+      lookX = rx; lookY = ry;
+      // cheat the inset camera partway toward the pursuer (framing math
+      // accounts for the remaining gap and the cop's front plane)
+      this.mirrorCam.position.set(p.x + (rx - p.x) * framing.camFrac, 7,
+        -(p.y + (ry - p.y) * framing.camFrac));
     }
-    this.mirrorCam.lookAt(lookX, 1.2, -lookY);
-    
-    // readability cheat: pursuers render 2x in mirror only (reviewer P0)
-    for (const c of this.policeCars) if (c.visible)
-      c.scale.setScalar(Math.max(2.2, Math.min(6, 260 / Math.max(20, copD))));
-    this.hemi.intensity = 3.1;
+    this.mirrorCam.lookAt(lookX, 1.6, -lookY);
+    // per-cop mirror scale by its own distance, so a second pursuer
+    // further back does not balloon or vanish next to the aim cop
+    g.police.forEach((c, i) => {
+      const car = this.policeCars[i];
+      if (car?.visible)
+        car.scale.setScalar(mirrorFraming(Math.hypot(p.x - c.x, p.y - c.y)).scale);
+    });
+    this.hemi.intensity = 2.1;
     const savedLights = [this.policeLight.intensity, this.policeLight2.intensity];
     this.policeLight.intensity = 0; this.policeLight2.intensity = 0;
+    const washWasVisible = this.policeWash.visible;
     this.policeWash.visible = false;
     const hidden: THREE.Object3D[] = [];
     for (const o of [...this.mirrorHide, this.playerCar, this.playerRing, this.streaks, this.smoke, this.exitGroup, ...this.cones])
       if (o.visible) { o.visible = false; hidden.push(o); }
     const y = innerHeight - (r.y + r.h);
-    this.renderer.toneMappingExposure = 2.2; // mirror readability at dusk
+    this.renderer.toneMappingExposure = 1.5; // mirror: night palette, cop pops
     this.renderer.setScissorTest(true);
     this.renderer.setScissor(r.x, y, r.w, r.h);
     this.renderer.setViewport(r.x, y, r.w, r.h);
@@ -1776,11 +1861,10 @@ export class Scene3D {
     this.renderer.toneMappingExposure = 1.36;
     this.renderer.setViewport(0, 0, innerWidth, innerHeight);
     for (const o of hidden) o.visible = true;
-    for (const c of this.policeCars) c.scale.setScalar(this.camMode === "iso" ? 1.8 : 1);
+    for (const c of this.policeCars) c.scale.setScalar(this.camMode === "iso" ? 2.6 : 1);
     this.hemi.intensity = 1.3;
     this.policeLight.intensity = savedLights[0]!; this.policeLight2.intensity = savedLights[1]!;
-    this.policeWash.visible = true;
-    
+    this.policeWash.visible = washWasVisible;
   }
   updateOcclusion(g: GameState) {
     // Iso: fade foreground (southeast) buildings between camera and car.
@@ -1791,7 +1875,7 @@ export class Scene3D {
       const nearX = Math.max(b.minX - p.x, 0, p.x - b.maxX);
       const nearY = Math.max(b.minY - p.y, 0, p.y - b.maxY);
       const distP = Math.hypot(nearX, nearY);
-      b.mesh.visible = (g.phase === "intro" && !this.homeOcclude) || distP < 175;
+      b.mesh.visible = (g.phase === "intro" && !this.homeOcclude) || distP < 158;
       if (!b.mesh.visible) continue;
       let hit = false;
       if (b.height > 9 && (g.phase === "playing" || this.homeOcclude)) {
@@ -1805,12 +1889,15 @@ export class Scene3D {
           return t0 <= t1;
         };
         hit = slab(ax, dx, b.minX - 72, b.maxX + 72) && slab(ay, dy, b.minY - 72, b.maxY + 72)
-          && distP < 165;
+          && distP < 155;
         // southeast foreground quadrant fades so the car is never buried
         const bcx = (b.minX + b.maxX) / 2, bcy = (b.minY + b.maxY) / 2;
-        if (distP < 135 && bcx > p.x - 34 && bcy < p.y + 34) hit = true;
+        if (distP < 150 && bcx > p.x - 46 && bcy < p.y + 46) hit = true;
+        // hero under/against a roof footprint: that building always fades
+        if (p.x > b.minX - 20 && p.x < b.maxX + 20
+          && p.y > b.minY - 20 && p.y < b.maxY + 20) hit = true;
       }
-      const want = hit ? 0.16 : 1;
+      const want = hit ? 0.13 : 1;
       for (const mat of b.mats) {
         if (Math.abs(mat.opacity - want) > 0.01) {
           mat.opacity = want;

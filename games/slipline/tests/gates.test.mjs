@@ -221,12 +221,10 @@ test('vehicle registry fleet complete, Seattle patrol SUV',()=>{
   // Round-02 P1-7 + round-03 P1-B: spawn rejects the forward
   // corridor outright (ambientSpawn), whose reach covers both
   // corridor fade radii, so no car pops in solid in the lane
-  assert.ok(sandbox.AMBIENT_CORRIDOR_FWD>sandbox.AMBIENT_FADE_SAME_LANE,
-    'corridor spawn rejection covers same-lane fade');
-  assert.ok(sandbox.AMBIENT_CORRIDOR_FWD>sandbox.AMBIENT_CROSS_FADE_FWD,
-    'corridor spawn rejection covers crossing fade');
-  assert.ok(sandbox.AMBIENT_SPAWN_POLICE_MIN>sandbox.AMBIENT_FADE_POLICE,
-    'ambient spawn outside police fade');
+  assert.ok(sandbox.AMBIENT_SPAWN_MIN>=150,
+    'ambient spawn offscreen beyond frame edge');
+  assert.equal(sandbox.AMBIENT_FADE_PLAYER,undefined,'no near-player fade');
+  assert.ok(sandbox.AMBIENT_RECYCLE_DIST>250,'recycle far offscreen only');
   assert.ok(sandbox.AMBIENT_COUNT>=8,'ambient density raised');
   // Round-03 P1-A: hero corners proud but not pushed further;
   // supercar/auto pulled back (no tractor tread blocks)
@@ -269,10 +267,12 @@ test('vehicle registry fleet complete, Seattle patrol SUV',()=>{
   const crossIn=sandbox.ambientBlocker(
     {x:45,y:2,heading:Math.PI/2,speed:8},who);
   assert.equal(crossIn.inCorridor,true,'crossing car in corridor');
-  assert.equal(crossIn.fade,true,'crossing blocker fades at 45m');
+  assert.equal(crossIn.fade,false,'crossing blocker never fades');
+  assert.equal(crossIn.clearJunction,true,'crossing blocker clears junction');
   const sameLane=sandbox.ambientBlocker(
     {x:70,y:1,heading:0,speed:8},who);
-  assert.equal(sameLane.fade,true,'same-lane car fades at 70m');
+  assert.equal(sameLane.fade,false,'same-lane car never fades');
+  assert.equal(sameLane.pullOver,true,'same-lane car pulls to kerb');
   const junctionHold=sandbox.ambientBlocker(
     {x:60,y:-30,heading:Math.PI/2,speed:8},who);
   assert.equal(junctionHold.inCorridor,false,'holder outside corridor');
@@ -512,10 +512,10 @@ test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{
   assert.ok(rainSrc.includes('reduceMotion?20')||
     rainSrc.includes('streaks:20'),'reduced-motion streak cap');
 });
-test('original synthesized SFX: recipes, no samples, beds, sirens, volume',()=>{
-  const src=fs.readFileSync(path.join(root,'src/04-sim-core.js'),'utf8');
-  assert.ok(!/\.mp3|fetch\(SAMPLE|sampleBuffers/.test(src),'no copied samples fetched or used');
-  assert.deepEqual(fs.readdirSync(path.join(root,'audio')).sort(),['CREDITS.md']);
+test('recorded samples + synth SFX: licences, mix, beds, sirens, volume',()=>{
+  assert.deepEqual(fs.readdirSync(path.join(root,'audio')).sort(),
+    ['CREDITS.md','crash.mp3','engine-drive.mp3','engine-idle.mp3',
+     'engine-rev.mp3','siren.mp3','skid.mp3']);
   const {sandbox,store}=loadGame();
   for(const name of ['ignition','horn','brake','drift','crash','glass',
     'door','driveby','rain','city','radio','ui'])
@@ -544,7 +544,15 @@ test('original synthesized SFX: recipes, no samples, beds, sirens, volume',()=>{
   sandbox.cycleSfxVolume();
   assert.equal(store.get('slipline-sfx-volume'),'0');
   const credits=fs.readFileSync(path.join(root,'audio/CREDITS.md'),'utf8');
-  assert.match(credits,/No audio samples/);
+  assert.match(credits,/CC0 1\.0/);assert.match(credits,/CC BY 3\.0/);
+  assert.match(credits,/qubodup/);assert.match(credits,/535038/);
+  const idle=sandbox.sampleMix(sandbox.engineParams(0,0,0,false),0,false);
+  const fast=sandbox.sampleMix(sandbox.engineParams(30,10,0,false),30,false);
+  assert.ok(idle.idleGain>idle.driveGain,'idle loop dominates at rest');
+  assert.ok(fast.driveGain>fast.idleGain,'drive loop dominates at speed');
+  assert.ok(fast.driveRate>idle.driveRate,'pitch rises with rpm');
+  assert.ok(sandbox.sampleMix(sandbox.engineParams(30,10,0,true),30,true)
+    .driveGain<fast.driveGain,'ducked while seen');
 });
 
 test('background music intensity, ducking, volume, licence note',()=>{

@@ -1,4 +1,5 @@
-import { createGame, stepGame, autoDrive, exitLocked, routeGuidance, routeWaypoint, nodeById, type GameState } from "./core/sim";
+import { createGame, stepGame, autoDrive, exitLocked, routeGuidance, stageChase, nodeById, type GameState } from "./core/sim";
+import { turnGuidance, pickMirrorCop } from "./core/guidance";
 import { Scene3D } from "./render/scene";
 import { TUNING } from "./config/tuning";
 
@@ -7,8 +8,16 @@ const canvas = $("game") as HTMLCanvasElement;
 const scene = new Scene3D(canvas);
 let level = Math.min(4, Math.max(0, Number(localStorage.getItem("slipline3d-level") ?? 0) || 0));
 let game: GameState = createGame(level, Math.random);
-let started = false, paused = false, auto = false;
+let started = false, paused = false, auto = false, stagedFreeze = false;
 scene.ensureActors(game);
+// home tableau: a cop on the taxi's tail (startRun creates a fresh game)
+{
+  const p = game.player, cop = game.police[0]!;
+  cop.x = p.x - Math.cos(p.heading) * 27;
+  cop.y = p.y - Math.sin(p.heading) * 27;
+  cop.heading = p.heading; cop.mode = "chase"; cop.sees = true;
+  game.time = 4;
+}
 let msgUntil = 0, lastMsg = "";
 
 // procedural audio: engine + siren, starts on first tap
@@ -44,7 +53,7 @@ function startRun() {
   game = createGame(level, Math.random);
   game.auto = auto;
   scene.introT = 0;
-  started = true; paused = false; scene.homeOcclude = false;
+  started = true; paused = false; stagedFreeze = false; scene.homeOcclude = false;
   $("home").classList.add("hidden");
   $("result").classList.add("hidden");
   $("hud").classList.remove("hidden");
@@ -128,20 +137,21 @@ addEventListener("keyup", (e) => {
 addEventListener("resize", () => { scene.resize(); syncMirrorRect(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && started) paused = true; });
 
-const arrows = { left: "⬅", right: "➡", straight: "⬆", uturn: "⬇" } as const;
+// One instruction only in the guidance pill (reviewer r33 P0): words for
+// the hold side, destination carried by road chevrons. No arrow glyphs
+// anywhere in pills - opposing arrows read as contradictory orders.
 function updateHud(now: number) {
   const exit = nodeById.get(game.exitId)!;
   const exitDist = Math.round(Math.hypot(exit.x - game.player.x, exit.y - game.player.y));
   $("levelPill").textContent = `SEATTLE L${level + 1}`;
   const pill = $("statePill");
   const state = game.spotted ? "CHASE" : game.eye > 0.05 ? "SEEN" : game.searching ? "SEARCHING" : "CLEAR";
-  const bearing = Math.atan2(exit.y - game.player.y, exit.x - game.player.x) - game.player.heading;
-  const arrows8 = ["⬆", "⬉", "⬅", "⬋", "⬇", "⬊", "➡", "⬈"];
-  const sector = ((Math.round(bearing / (Math.PI / 4)) % 8) + 8) % 8;
-  pill.textContent = `${state} EXIT ${arrows8[sector]}${exitLocked(game) ? "🔒" : ""} ${exitDist}m`;
+  pill.textContent = `${state} · EXIT${exitLocked(game) ? " 🔒" : ""} ${exitDist}m`;
   pill.className = `pill ${game.spotted ? "chase" : state === "CLEAR" ? "clear" : "seen"}`;
   ($("eyeFill") as HTMLElement).style.width = `${game.eye * 100}%`;
   ($("bustFill") as HTMLElement).style.width = `${game.bust * 100}%`;
+  $("eyeLabel").textContent = `SPOTTED ${Math.round(game.eye * 100)}%`;
+  $("bustLabel").textContent = `BUST ${Math.round(game.bust * 100)}%`;
   const intro = game.phase === "intro";
   pill.style.display = intro ? "none" : "";
   ($("street") as HTMLElement).style.display = intro ? "none" : "";
@@ -156,24 +166,42 @@ function updateHud(now: number) {
   $("street").textContent = game.player.street || "Seattle";
   $("speed").textContent = String(Math.round(game.player.speed * 3.6));
   const guide = game.phase === "playing" ? routeGuidance(game) : null;
-  const wp = game.phase === "playing" ? routeWaypoint(game) : null;
-  const wpDist = wp ? Math.round(Math.hypot(wp.x - game.player.x, wp.y - game.player.y)) : 0;
+  const wpDist = guide ? Math.round(guide.dist) : 0;
   const queueEl = $("queue") as HTMLElement;
-  queueEl.textContent = guide && wpDist > 24 ? `${guide.turn === "straight" ? "⬆" : arrows[guide.turn]} TURN ${wpDist}m` : "";
-  queueEl.className = guide && guide.turn !== "straight" && wpDist < 70 ? "suggest warn" : "suggest";
+  const turn = guide ? turnGuidance(game.player.heading, guide.angle, scene.camMode) : null;
+  if (guide && turn && wpDist > 24) {
+    queueEl.textContent = turn.hold
+      ? `${wpDist}m · HOLD ${turn.hold.toUpperCase()} SIDE`
+      : `${wpDist}m · STRAIGHT`;
+    queueEl.dataset.deg = turn.deg.toFixed(0);
+    queueEl.dataset.hold = turn.hold ?? "none";
+  } else queueEl.textContent = "";
+  queueEl.className = turn?.hold && wpDist < 70 ? "suggest warn" : "suggest";
   queueEl.style.display = queueEl.textContent ? "" : "none";
+  // Edge steer zones double as the TURN highlight: correct side pulses
+  // amber, wrong side dims. (applyInput toggles .on for actual holds.)
+  for (const [id, side] of [["steerL", "left"], ["steerR", "right"]] as const) {
+    const el = $(id) as HTMLElement;
+    el.classList.toggle("guide", turn?.hold === side && wpDist > 24);
+    el.classList.toggle("dim", !!turn?.hold && turn.hold !== side && wpDist > 24);
+  }
   const introExit = $("introExit") as HTMLElement;
   introExit.style.display = intro ? "block" : "none";
-  if (intro) introExit.textContent = `EXIT ${exitDist}m`;
+  if (intro) {
+    const remain = Math.max(1, Math.ceil((1 - scene.introT) * TUNING.introZoomSec));
+    introExit.textContent = `GET READY ${remain} · EXIT ${exitDist}m`;
+  }
   const nearestCop = game.police.reduce((best, c) =>
     Math.hypot(game.player.x - c.x, game.player.y - c.y) <
     Math.hypot(game.player.x - best.x, game.player.y - best.y) ? c : best, game.police[0]!);
   const copDist = Math.round(Math.hypot(game.player.x - nearestCop.x, game.player.y - nearestCop.y));
-  const copRel = Math.atan2(nearestCop.y - game.player.y, nearestCop.x - game.player.x) - game.player.heading;
-  const copArrows = ["⬆", "⬉", "⬅", "⬋", "⬇", "⬊", "➡", "⬈"];
-  const copSector = ((Math.round(copRel / (Math.PI / 4)) % 8) + 8) % 8;
+  // Mirror shows the most-behind pursuer; tag its distance, and hide the
+  // inset when clear (no pursuer behind within range = no empty mirror).
+  const mirrorPick = pickMirrorCop(game.player, game.police);
   const mirror = $("mirrorFrame") as HTMLElement;
-  const showMirror = game.phase === "playing" && scene.mirrorEnabled && (game.spotted || game.searching || copDist < 120);
+  const showMirror = game.phase === "playing" && scene.mirrorEnabled
+    && mirrorPick.behind > -30 && mirrorPick.dist < 150
+    && (game.spotted || game.searching || mirrorPick.dist < 120);
   mirror.style.display = showMirror ? "block" : "none";
   scene.mirrorVisible = showMirror;
   syncMirrorRect();
@@ -184,15 +212,20 @@ function updateHud(now: number) {
   for (const [id, pt] of [["youPin", pins?.you], ["exitPin", pins?.exit]] as const) {
     const el = $(id) as HTMLElement;
     el.style.display = pt ? "block" : "none";
-    if (pt) { el.style.left = `${pt.x}px`; el.style.top = `${pt.y}px`; }
+    if (pt) {
+      el.style.left = `${Math.max(60, Math.min(innerWidth - 60, pt.x))}px`;
+      el.style.top = `${Math.max(68, Math.min(innerHeight - 104, pt.y))}px`;
+    }
   }
   if (showMirror) { mirror.classList.toggle("threat", game.spotted);
-    $("mirrorTag").textContent = `🚔 ${copDist}m`;
+    $("mirrorTag").textContent = `🚔 ${Math.round(mirrorPick.dist)}m`;
     syncMirrorRect(); }
   const threat = $("threat") as HTMLElement;
-  const showThreat = game.phase === "playing" && (game.spotted || game.searching || copDist < 120);
+  // No duplicate cop-distance pill while the mirror (with its tag) shows.
+  const showThreat = game.phase === "playing" && !showMirror
+    && (game.spotted || game.searching || copDist < 120);
   threat.style.display = showThreat ? "block" : "none";
-  if (showThreat) threat.textContent = `🚔 ${copArrows[copSector]} ${copDist}m`;
+  if (showThreat) threat.textContent = `🚔 ${copDist}m`;
   if (game.message && game.message !== lastMsg) { lastMsg = game.message; msgUntil = now + 1400; $("msg").textContent = game.message; }
   ($("msg") as HTMLElement).style.opacity = now < msgUntil ? "1" : "0";
   ($("wash") as HTMLElement).style.opacity = game.spotted ? String(0.08 + Math.sin(now / 70) * 0.05) : "0";
@@ -218,21 +251,23 @@ function frame(now: number) {
     scene.fps = fpsCount; fpsCount = 0; fpsAt = now;
     if (location.search.includes("fps")) $("fps").textContent = `${scene.fps} fps`;
     // fps governor: heavy fakes first, then resolution, mirror last
-    if (started && scene.fps >= 8 && scene.fps < 27 && scene.effectsOn)
+    // (skipped while staged-frozen for captures: fps there is meaningless)
+    if (started && !stagedFreeze && scene.fps >= 8 && scene.fps < 27 && scene.effectsOn)
       scene.setEffects(false);
-    else if (started && scene.fps > 0 && scene.fps < 24 && scene.renderer.getPixelRatio() > 1)
+    else if (started && !stagedFreeze && scene.fps > 0 && scene.fps < 24 && scene.renderer.getPixelRatio() > 1)
       scene.setPixelRatio(Math.max(1, scene.renderer.getPixelRatio() - 0.25));
-    else if (started && scene.fps >= 6 && scene.fps < 22 && scene.mirrorEnabled) {
+    else if (started && !stagedFreeze && scene.fps >= 6 && scene.fps < 22 && scene.mirrorEnabled) {
       scene.mirrorEnabled = false; // perf guard: mirror is first to go
       ($("mirrorBtn") as HTMLElement).style.opacity = "0.45";
     }
   }
   if (!started) {
-    // home: slow orbit over whole city
+    // home tableau: hero taxi large in upper frame, title below
     scene.render(game, 0);
     const p = game.player;
     scene.homeOcclude = true;
-    if (scene.camMode === "iso") scene.frameIso(p.x + 34, p.y - 34, 178);
+    scene.playerRing.visible = true;
+    if (scene.camMode === "iso") scene.frameIso(p.x + 16, p.y - 16, 112);
     else {
       const sway = Math.sin(now / 4200) * 4;
       scene.chaseCam.position.set(p.x - Math.cos(p.heading) * 19 - Math.sin(p.heading) * sway * 0.6,
@@ -247,7 +282,9 @@ function frame(now: number) {
     return;
   }
   if (!paused) {
-    if (game.phase === "intro") {
+    if (stagedFreeze) {
+      scene.render(game, 0); // staged capture: exact positions, still renders
+    } else if (game.phase === "intro") {
       scene.render(game, dt);
       if (scene.introT >= 1) { game.phase = "playing"; game.message = "GO"; }
     } else {
@@ -278,10 +315,45 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 // test hooks
+function stage(copDist: number | null, trafficAhead = false) {
+  initAudio();
+  auto = false;
+  const info = stageChase(game, copDist, trafficAhead);
+  started = true; paused = false; stagedFreeze = true; scene.homeOcclude = false;
+  scene.introT = 1; scene.viewH = 146;
+  $("home").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("hud").classList.remove("hidden");
+  return info;
+}
 (window as unknown as { __SLIP3D__: unknown }).__SLIP3D__ = {
   start: startRun, get game() { return game; }, scene,
   setSteer: (v: -1 | 0 | 1) => { game.input.steer = v; },
   setBrake: (v: boolean) => { game.input.brake = v; },
   setNitro: (v: boolean) => { game.input.nitro = v; },
   setAuto: (v: boolean) => { auto = v; game.auto = v; },
+  // deterministic staged states for captures/e2e (labelled staged)
+  stageMirror: (dist: number) => stage(dist),
+  stageChase: (dist = 28) => stage(dist, true),
+  stagePlay: () => stage(null, true),
+  stageIntro: () => {
+    startRun(); stagedFreeze = true; scene.introT = 0.1;
+    return { exitId: game.exitId };
+  },
+  unfreeze: () => { stagedFreeze = false; },
+  mirrorInfo: () => ({
+    ...scene.mirrorInfo,
+    frame: ($("mirrorFrame") as HTMLElement).style.display,
+    tag: $("mirrorTag").textContent,
+    drawCalls: scene.drawCalls,
+    queue: $("queue").textContent,
+    queueDeg: ($("queue") as HTMLElement).dataset.deg ?? null,
+    queueHold: ($("queue") as HTMLElement).dataset.hold ?? null,
+    threat: $("threat").textContent,
+    threatArrow: (() => {
+      const el = document.querySelector("#threat .scrArrow") as HTMLElement | null;
+      return el ? getComputedStyle(el).transform : null;
+    })(),
+    headingDeg: Math.round(game.player.heading * 180 / Math.PI),
+  }),
 };

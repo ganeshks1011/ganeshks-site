@@ -69,6 +69,31 @@ const check = (name, pass, detail = "") => { console.log(`${pass ? "PASS" : "FAI
   console.log("mirror", JSON.stringify(mirror));
   check("rear-view mirror enabled, frame conditional on threat", mirror.enabled && ["block", "none"].includes(mirror.frame));
   check("draw calls reported", mirror.drawCalls > 50 && mirror.drawCalls < 420, String(mirror.drawCalls));
+  // staged mirror proof: exact cop distances, readable unclipped framing
+  for (const dist of [94, 20]) {
+    await page.evaluate((d) => window.__SLIP3D__.stageMirror(d), dist);
+    await page.waitForFunction((d) => {
+      const info = window.__SLIP3D__.mirrorInfo();
+      return info.frame === "block" && Math.round(info.dist) === d;
+    }, dist, { timeout: 180000 });
+    const info = await page.evaluate(() => window.__SLIP3D__.mirrorInfo());
+    console.log(`mirror-${dist}m`, JSON.stringify(info));
+    check(`mirror cop at ${dist}m framed readable`,
+      info.frame === "block" && Math.round(info.dist) === dist
+      && info.estHeightPx >= 64 && info.estHeightPx < 84
+      && info.estWidthPx > 58 && info.estWidthPx < 110
+      && !/[\u25c0\u25b6]/.test(info.queue),
+      `${Math.round(info.estWidthPx)}x${Math.round(info.estHeightPx)}px fov ${info.fovDeg.toFixed(1)}`);
+    check(`turn pill screen arrow present (${dist}m)`,
+      info.queueDeg !== null && ["left", "right", "none"].includes(info.queueHold),
+      `${info.queue} deg=${info.queueDeg} hold=${info.queueHold}`);
+  }
+  await page.evaluate(() => window.__SLIP3D__.stagePlay());
+  await page.waitForFunction(() =>
+    window.__SLIP3D__.mirrorInfo().frame === "none", null, { timeout: 180000 });
+  check("mirror hidden when clear",
+    await page.evaluate(() => window.__SLIP3D__.mirrorInfo().frame === "none"));
+  await page.evaluate(() => window.__SLIP3D__.unfreeze());
   await page.click("#mirrorBtn", { force: true });
   await page.waitForTimeout(600);
   check("mirror toggle off", await page.evaluate(() => !window.__SLIP3D__.scene.mirrorEnabled));
