@@ -139,6 +139,22 @@ function* buildTorontoBackdropGen(){
     }
     g.fillStyle="rgba(255,214,150,"+(0.03+hh*0.06)+")";
     g.fillRect((cx-w*0.22)*k,(cy-h*0.22)*k,w*0.2*k,h*0.18*k);
+    /* parapet + seam + courtyard tree: roofs read as buildings,
+       not grey checker slabs, at district/intro-mid zoom */
+    g.strokeStyle="rgba(16,20,26,.4)";
+    g.lineWidth=Math.max(1,1.7*k);
+    g.strokeRect((cx-w/2+1.7)*k,(cy-h/2+1.7)*k,
+      (w-3.4)*k,(h-3.4)*k);
+    g.strokeStyle="rgba(235,242,250,.16)";
+    g.lineWidth=Math.max(1,1.1*k);
+    g.beginPath();g.moveTo((cx-w/2)*k,cy*k);
+    g.lineTo((cx+w/2)*k,cy*k);g.stroke();
+    if(hh>0.68){
+      g.fillStyle="rgba(46,102,58,.62)";
+      g.beginPath();
+      g.arc((cx+w*0.26)*k,(cy+h*0.16)*k,
+        Math.min(w,h)*0.2*k,0,7);g.fill();
+    }
   }
   g.save();
   g.translate(X(0),Y(-380));g.rotate(-TOR_GRID_ANG);
@@ -232,6 +248,29 @@ function* buildTorontoBackdropGen(){
       g.lineWidth=2.2*k;g.stroke();
     });
   }
+    /* avenue tree rows along graph majors (bake once): coherent
+     green rhythm at district/intro-mid zoom, staggered sides */
+  if(typeof EDGES!=="undefined"&&typeof NODES!=="undefined"){
+    EDGES.forEach(function(e){
+      if(e.roadClass!=="major")return;
+      var a=NODES[e.a],b=NODES[e.b];
+      var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
+      var ux=dx/L,uy=dy/L;
+      for(var d=26;d<L-18;d+=44){
+        var side=((e.i+Math.floor(d/44))%2)?1:-1;
+        var tx=a.x+ux*d-uy*side*16.5,ty=a.y+uy*d+ux*side*16.5;
+        if(ty<torShoreY(tx)+20)continue;
+        var th=hash(tx,ty);
+        g.fillStyle=th>0.5?"rgba(52,110,62,.92)":"rgba(38,88,50,.92)";
+        g.beginPath();g.arc(X(tx),Y(ty),(5.5+th*3.2)*k,0,7);
+        g.fill();
+        g.fillStyle="rgba(255,240,200,.2)";
+        g.beginPath();g.arc(X(tx-2),Y(ty+2),(2.4+th*1.6)*k,0,7);
+        g.fill();
+      }
+    });
+  }
+  yield "avenue trees";
   yield "roads";
   /* islands: elongated green chain + airport west, ferry dashes */
   [[-620,-330],[-330,-355],[0,-370],[330,-360],[620,-330]]
@@ -1184,8 +1223,153 @@ function paintTotem(u,label,color){
   ctx.font="800 "+(4.6*u)+"px system-ui";
   ctx.fillText("▼",0,6.5*u);
 }
+/* ---- kerbside street detail (Seattle-parity furniture layer):
+   honey-locust/linden canopy, twin-arm lamps, red post boxes, bike racks, planters, TTC-form shelters.
+   Deterministic hash placement along graph edges, culled to the
+   view, capped per frame; no shadowBlur, no gradients. Drawn in
+   the signs pass (over buildings, under cone/cars) so it reads
+   at gameplay and district zoom alike. ---- */
+function torCanopy(s,u,h){
+  var pal=["#2e6b3e", "#3a7d4a", "#478a52"];
+  ctx.fillStyle="rgba(0,0,0,.32)";ctx.beginPath();
+  ctx.ellipse(s[0]+3.4*u,s[1]+2.6*u,6.4*u,2.6*u,0.6,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(52,42,32,.95)";
+  ctx.lineWidth=Math.max(1.2,1.6*u);ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(s[0],s[1]);
+  ctx.lineTo(s[0]+0.8*u,s[1]-3.6*u);ctx.stroke();
+  for(var ci=0;ci<5;ci++){
+    var ca=ci/5*Math.PI*2+h*2.4;
+    ctx.fillStyle=pal[(ci+(h>0.86?2:0))%pal.length];
+    ctx.globalAlpha=0.94;
+    ctx.beginPath();
+    ctx.ellipse(s[0]+0.8*u+Math.cos(ca)*3.6*u,
+      s[1]-5*u+Math.sin(ca)*2.4*u,(4.2+h*1.8)*u,3.1*u,ca,0,7);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle="rgba(255,244,205,.22)";ctx.beginPath();
+  ctx.ellipse(s[0]-1.6*u,s[1]-6.4*u,3*u,1.8*u,-0.5,0,7);ctx.fill();
+}
+function drawTorontoStreetDetail(sc,viewR){
+  if(sc<1.02||typeof EDGES==="undefined")return;
+  var u=Math.max(0.6,Math.min(1.5,sc/1.9));
+  var budget=120;
+  EDGES.forEach(function(e){
+    if(budget<=0)return;
+    var a=NODES[e.a],b=NODES[e.b];
+    if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>
+      viewR+e.len/2)return;
+    var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
+    if(L<44)return;
+    var ux=dx/L,uy=dy/L,px=-uy,py=ux;
+    var major=e.roadClass==="major";
+    var spacing=major?30:42;
+    var half=roadDims(e.roadClass).casing/2;
+    var start=spacing*(0.35+detailHash(e.i,17)*0.5);
+    for(var d=start;d<L-13&&budget>0;d+=spacing){
+      var slot=Math.floor(d/spacing);
+      var h=detailHash(e.i*31+slot,43);
+      if(h<(major?0.08:0.24))continue;
+      var side=((e.i+slot)%2)?1:-1;
+      var off=half+3.6;
+      var x=a.x+ux*d+px*side*off,y=a.y+uy*d+py*side*off;
+      if(y<torShoreY(x)+16)continue;
+      var s=toScreen(x,y);
+      if(s[0]<-46||s[0]>W+46||s[1]<-46||s[1]>H+46)continue;
+      budget--;
+      if(h<0.46){ /* street tree */
+      torCanopy(s,u,h);
+      }else if(h<0.62){ /* lamp: pole, arm to road, warm pool */
+        ctx.fillStyle="rgba(255,214,150,.13)";ctx.beginPath();
+        ctx.arc(s[0],s[1],10*u,0,7);ctx.fill();
+        ctx.strokeStyle="rgba(38,42,50,.95)";
+        ctx.lineWidth=Math.max(1.2,1.5*u);ctx.lineCap="round";
+        ctx.beginPath();ctx.moveTo(s[0],s[1]);
+        ctx.lineTo(s[0],s[1]-8*u);ctx.stroke();
+        var arm=toScreen(x-px*side*5.2,y-py*side*5.2);
+        ctx.beginPath();ctx.moveTo(s[0],s[1]-8*u);
+        ctx.quadraticCurveTo(s[0],s[1]-10.5*u,
+          arm[0],arm[1]-8.6*u);ctx.stroke();
+        ctx.fillStyle="#ffd9a0";ctx.beginPath();
+        ctx.arc(arm[0],arm[1]-8.6*u,1.7*u,0,7);ctx.fill();
+      }else if(h<0.74){ /* planter with shrubs */
+        ctx.fillStyle="#4c4238";
+        ctx.fillRect(s[0]-5.4*u,s[1]-2.2*u,10.8*u,4.4*u);
+        for(var pi2=0;pi2<4;pi2++){
+          ctx.fillStyle=pi2%2?"#3a7d4a":"#2e6b3e";
+          ctx.beginPath();
+          ctx.arc(s[0]-4*u+pi2*2.7*u,s[1]-2.6*u,2.1*u,0,7);
+          ctx.fill();}
+      }else{
+      if(h<0.62){ /* red post box (generic) */
+        ctx.fillStyle="#c8102e";
+        ctx.fillRect(s[0]-2.2*u,s[1]-3*u,4.4*u,6*u);
+        ctx.fillStyle="rgba(255,255,255,.85)";
+        ctx.fillRect(s[0]-1.6*u,s[1]-2*u,3.2*u,1.1*u);
+      }else if(h<0.82){ /* bike rack hoops */
+        ctx.strokeStyle="rgba(200,212,224,.9)";ctx.lineWidth=Math.max(1,0.7*u);
+        for(var bi=-1;bi<=1;bi++){ctx.beginPath();
+          ctx.arc(s[0]+bi*3.4*u,s[1],2.2*u,Math.PI,0);ctx.stroke();}
+      }else{ /* hydrant */
+        ctx.fillStyle="#e8c832";ctx.beginPath();
+        ctx.arc(s[0],s[1],2*u,0,7);ctx.fill();
+        ctx.fillStyle="#c8102e";ctx.beginPath();
+        ctx.arc(s[0],s[1],1*u,0,7);ctx.fill();
+      }
+      }
+    }
+  });
+}
+/* Nathan Phillips Square + downtown parks at gameplay zoom:
+   rink/pool edge, benches, tree rows, coloured sign blocks
+   (generic blocks, no lettering) so the plaza is not a slab. */
+function drawTorontoLandmarkDetail(sc,viewR){
+  var u=Math.max(0.6,Math.min(1.5,sc/1.9));
+  if(torVisible(TOR.cityHall.x,TOR.cityHall.y,420)){
+    var ch=TOR.cityHall;
+    torRectWorld(ch.x,ch.y-58,112,16,"rgba(150,205,238,.5)",
+      "rgba(235,245,252,.75)",Math.max(1,1.2*sc));
+    for(var li=-2;li<=2;li++)
+      torLineWorld([[ch.x+TOR_EAST.x*li*20-TOR_NORTH.x*66,
+        ch.y-58+TOR_EAST.y*li*20-TOR_NORTH.y*66],
+        [ch.x+TOR_EAST.x*li*20+TOR_NORTH.x*50,
+        ch.y-58+TOR_EAST.y*li*20+TOR_NORTH.y*50]],
+        "rgba(220,228,238,.18)",Math.max(1,sc*0.7));
+    var cols=["#e4572e","#f2a03d","#3a9ad9","#43aa6b",
+      "#8e5bb5","#d94f70","#2e8b8b"];
+    cols.forEach(function(col,ci){
+      var bx=ch.x+TOR_EAST.x*(ci-3)*13-TOR_NORTH.x*84;
+      var by=ch.y-6+TOR_EAST.y*(ci-3)*13-TOR_NORTH.y*84;
+      torRectWorld(bx,by,9,5,col,
+        "rgba(20,24,30,.55)",Math.max(1,sc*0.7));
+    });
+    for(var ti=-3;ti<=3;ti++){
+      if(!ti)continue;
+      var tx=ch.x+TOR_EAST.x*ti*19+TOR_NORTH.x*58;
+      var ty=ch.y-6+TOR_EAST.y*ti*19+TOR_NORTH.y*58;
+      torCanopy(toScreen(tx,ty),u,detailHash(ti,7));
+      var bxp=ch.x+TOR_EAST.x*ti*19-TOR_NORTH.x*38;
+      var byp=ch.y-6+TOR_EAST.y*ti*19-TOR_NORTH.y*38;
+      torRectWorld(bxp,byp,10,3,"#6a5138",null);
+    }
+  }
+  [[-40,120],[-330,-40],[620,60]].forEach(function(p,pi){
+    if(!torVisible(p[0],p[1],360))return;
+    torLineWorld([[p[0]-44,p[1]],[p[0]+44,p[1]]],
+      "rgba(235,230,210,.4)",Math.max(1,2*sc));
+    torLineWorld([[p[0],p[1]-44],[p[0],p[1]+44]],
+      "rgba(235,230,210,.32)",Math.max(1,2*sc));
+    for(var t2=0;t2<8;t2++){
+      var th=detailHash(pi*19+t2,31);
+      torCanopy(toScreen(p[0]+(th-0.5)*84,
+        p[1]+(detailHash(t2,pi)-0.5)*84),u,th);
+    }
+  });
+}
 function drawTorontoSigns(sc,viewR){
   if(!isTorontoTheme()||typeof EDGES==="undefined")return;
+  drawTorontoStreetDetail(sc,viewR);
+  drawTorontoLandmarkDetail(sc,viewR);
   var u=Math.max(0.72,Math.min(1.25,sc/2.813));
   EDGES.forEach(function(e){
     var a=NODES[e.a],b=NODES[e.b];

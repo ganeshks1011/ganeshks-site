@@ -201,7 +201,7 @@ function* buildMumbaiBackdropGen(){
       g.save();
       g.translate(X(wx),Y(wy));
       g.rotate((distAng[dist]||0)+(hh-0.5)*0.55);
-      g.globalAlpha=0.72+h2*0.28;
+      g.globalAlpha=0.86+h2*0.14;
       g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
@@ -209,6 +209,26 @@ function* buildMumbaiBackdropGen(){
         g.fillStyle="rgba(255,214,150,"+(0.05+hh*0.08)+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
+      /* parapet + roof plant + courtyard tree + seam: fabric
+         roofs read as buildings, not confetti slabs */
+      g.strokeStyle="rgba(16,18,22,.36)";
+      g.lineWidth=Math.max(1,1.7*k);
+      g.strokeRect(-bw/2+1.7*k,-bh/2+1.7*k,bw-3.4*k,bh-3.4*k);
+      if(h2>0.4){
+        g.fillStyle="rgba(22,24,28,.32)";
+        g.fillRect(-bw*0.36,-bh*0.34,bw*0.27,bh*0.25);
+      }
+      if(hh>0.7){
+        g.fillStyle="rgba(44,98,54,.6)";
+        g.beginPath();
+        g.arc(bw*0.25,bh*0.18,Math.min(bw,bh)*0.2,0,7);g.fill();
+        g.fillStyle="rgba(150,210,150,.35)";
+        g.beginPath();
+        g.arc(bw*0.21,bh*0.12,Math.min(bw,bh)*0.1,0,7);g.fill();
+      }
+      g.strokeStyle="rgba(255,244,220,.15)";
+      g.lineWidth=Math.max(1,1.1*k);
+      g.beginPath();g.moveTo(-bw/2,0);g.lineTo(bw/2,0);g.stroke();
       g.restore();
     }
   }
@@ -248,6 +268,29 @@ function* buildMumbaiBackdropGen(){
     g.lineWidth=1.6*k;g.setLineDash([8*k,8*k]);g.stroke();
     g.setLineDash([]);
   });
+    /* avenue tree rows along graph majors (bake once): coherent
+     green rhythm at district/intro-mid zoom, staggered sides */
+  if(typeof EDGES!=="undefined"&&typeof NODES!=="undefined"){
+    EDGES.forEach(function(e){
+      if(e.roadClass!=="major")return;
+      var a=NODES[e.a],b=NODES[e.b];
+      var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
+      var ux=dx/L,uy=dy/L;
+      for(var d=26;d<L-18;d+=44){
+        var side=((e.i+Math.floor(d/44))%2)?1:-1;
+        var tx=a.x+ux*d-uy*side*16.5,ty=a.y+uy*d+ux*side*16.5;
+        if(mumOnGreen(tx,ty)||tx<mumWestX(ty)+24||tx>mumEastX(ty)-24)continue;
+        var th=hash(tx,ty);
+        g.fillStyle=th>0.5?"rgba(40,102,54,.92)":"rgba(30,84,44,.92)";
+        g.beginPath();g.arc(X(tx),Y(ty),(5.5+th*3.2)*k,0,7);
+        g.fill();
+        g.fillStyle="rgba(255,240,200,.2)";
+        g.beginPath();g.arc(X(tx-2),Y(ty+2),(2.4+th*1.6)*k,0,7);
+        g.fill();
+      }
+    });
+  }
+  yield "avenue trees";
   yield "roads";
   yield "arterials";
   /* Marine Drive arc + Queen's Necklace: lit string is the
@@ -1014,8 +1057,160 @@ function paintBusFlag(u){
   ctx.textAlign="center";ctx.textBaseline="middle";
   ctx.fillText("BUS",0,7.4*u);
 }
+/* ---- kerbside street detail (Seattle-parity furniture layer):
+   rain-tree canopy, hawker/chai stalls, bollards, lamps, BEST-form shelters.
+   Deterministic hash placement along graph edges, culled to the
+   view, capped per frame; no shadowBlur, no gradients. Drawn in
+   the signs pass (over buildings, under cone/cars) so it reads
+   at gameplay and district zoom alike. ---- */
+function mumCanopy(s,u,h){
+  var pal=["#256b38", "#2f7d42", "#3d8a4c"];
+  ctx.fillStyle="rgba(0,0,0,.32)";ctx.beginPath();
+  ctx.ellipse(s[0]+3.4*u,s[1]+2.6*u,6.4*u,2.6*u,0.6,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(52,42,32,.95)";
+  ctx.lineWidth=Math.max(1.2,1.6*u);ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(s[0],s[1]);
+  ctx.lineTo(s[0]+0.8*u,s[1]-3.6*u);ctx.stroke();
+  for(var ci=0;ci<5;ci++){
+    var ca=ci/5*Math.PI*2+h*2.4;
+    ctx.fillStyle=pal[(ci+(h>0.86?2:0))%pal.length];
+    ctx.globalAlpha=0.94;
+    ctx.beginPath();
+    ctx.ellipse(s[0]+0.8*u+Math.cos(ca)*3.6*u,
+      s[1]-5*u+Math.sin(ca)*2.4*u,(4.2+h*1.8)*u,3.1*u,ca,0,7);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle="rgba(255,244,205,.22)";ctx.beginPath();
+  ctx.ellipse(s[0]-1.6*u,s[1]-6.4*u,3*u,1.8*u,-0.5,0,7);ctx.fill();
+}
+function drawMumbaiStreetDetail(sc,viewR){
+  if(sc<1.02||typeof EDGES==="undefined")return;
+  var u=Math.max(0.6,Math.min(1.5,sc/1.9));
+  var budget=120;
+  EDGES.forEach(function(e){
+    if(budget<=0)return;
+    var a=NODES[e.a],b=NODES[e.b];
+    if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>
+      viewR+e.len/2)return;
+    var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
+    if(L<44)return;
+    var ux=dx/L,uy=dy/L,px=-uy,py=ux;
+    var major=e.roadClass==="major";
+    var spacing=major?30:42;
+    var half=roadDims(e.roadClass).casing/2;
+    var start=spacing*(0.35+detailHash(e.i,17)*0.5);
+    for(var d=start;d<L-13&&budget>0;d+=spacing){
+      var slot=Math.floor(d/spacing);
+      var h=detailHash(e.i*31+slot,43);
+      if(h<(major?0.08:0.24))continue;
+      var side=((e.i+slot)%2)?1:-1;
+      var off=half+3.6;
+      var x=a.x+ux*d+px*side*off,y=a.y+uy*d+py*side*off;
+      if(mumOnGreen(x,y)||x<mumWestX(y)+18||x>mumEastX(y)-18)continue;
+      var s=toScreen(x,y);
+      if(s[0]<-46||s[0]>W+46||s[1]<-46||s[1]>H+46)continue;
+      budget--;
+      if(h<0.46){ /* street tree */
+      mumCanopy(s,u,h);
+      }else if(h<0.62){ /* lamp: pole, arm to road, warm pool */
+        ctx.fillStyle="rgba(255,214,150,.13)";ctx.beginPath();
+        ctx.arc(s[0],s[1],10*u,0,7);ctx.fill();
+        ctx.strokeStyle="rgba(38,42,50,.95)";
+        ctx.lineWidth=Math.max(1.2,1.5*u);ctx.lineCap="round";
+        ctx.beginPath();ctx.moveTo(s[0],s[1]);
+        ctx.lineTo(s[0],s[1]-8*u);ctx.stroke();
+        var arm=toScreen(x-px*side*5.2,y-py*side*5.2);
+        ctx.beginPath();ctx.moveTo(s[0],s[1]-8*u);
+        ctx.quadraticCurveTo(s[0],s[1]-10.5*u,
+          arm[0],arm[1]-8.6*u);ctx.stroke();
+        ctx.fillStyle="#ffcf8a";ctx.beginPath();
+        ctx.arc(arm[0],arm[1]-8.6*u,1.7*u,0,7);ctx.fill();
+      }else if(h<0.74){ /* planter with shrubs */
+        ctx.fillStyle="#4c4238";
+        ctx.fillRect(s[0]-5.4*u,s[1]-2.2*u,10.8*u,4.4*u);
+        for(var pi2=0;pi2<4;pi2++){
+          ctx.fillStyle=pi2%2?"#2f7d42":"#256b38";
+          ctx.beginPath();
+          ctx.arc(s[0]-4*u+pi2*2.7*u,s[1]-2.6*u,2.1*u,0,7);
+          ctx.fill();}
+      }else{
+      if(h<0.52){ /* hawker/tea stall: striped awning + crates */
+        ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();
+        ctx.ellipse(s[0]+2*u,s[1]+2.4*u,6.4*u,3*u,0.4,0,7);ctx.fill();
+        for(var si2=0;si2<4;si2++){
+          ctx.fillStyle=si2%2?"#f2ead8":"#f59e0b";
+          ctx.fillRect(s[0]-6*u+si2*3*u,s[1]-4*u,3*u,8*u);}
+        ctx.strokeStyle="rgba(60,44,30,.7)";
+        ctx.lineWidth=Math.max(1,0.7*u);
+        ctx.strokeRect(s[0]-6*u,s[1]-4*u,12*u,8*u);
+        ctx.fillStyle="#7a5a38";
+        ctx.fillRect(s[0]+6.6*u,s[1]-2*u,3*u,3*u);
+        ctx.fillRect(s[0]+6.6*u,s[1]+1.4*u,3*u,3*u);
+      }else if(h<0.78){ /* bollard row */
+        ctx.fillStyle="rgba(228,232,238,.95)";
+        for(var bo3=-1;bo3<=1;bo3++){ctx.beginPath();
+          ctx.arc(s[0]+bo3*4*u,s[1],1.3*u,0,7);ctx.fill();
+          ctx.fillStyle="rgba(40,40,44,.9)";
+          ctx.beginPath();ctx.arc(s[0]+bo3*4*u,s[1],0.6*u,0,7);
+          ctx.fill();ctx.fillStyle="rgba(228,232,238,.95)";}
+      }else{ /* red post box (generic) */
+        ctx.fillStyle="#b03030";
+        ctx.fillRect(s[0]-2.2*u,s[1]-3*u,4.4*u,6*u);
+        ctx.fillStyle="rgba(255,255,255,.85)";
+        ctx.fillRect(s[0]-1.6*u,s[1]-2*u,3.2*u,1.1*u);
+      }
+      }
+    }
+  });
+}
+/* Oval Maidan cricket pitch + boundary, Horniman garden ring:
+   the greens read as used ground, not flat ellipses. */
+function drawMumbaiLandmarkDetail(sc,viewR){
+  var u=Math.max(0.6,Math.min(1.5,sc/1.9));
+  if(mumVisible(MUM.oval.x,MUM.oval.y,460)){
+    var o=MUM.oval,os=toScreen(o.x,o.y);
+    ctx.strokeStyle="rgba(240,235,210,.5)";
+    ctx.lineWidth=Math.max(1,1.4*sc);
+    ctx.beginPath();
+    ctx.ellipse(os[0],os[1],52*sc,118*sc,camPhi,0,7);ctx.stroke();
+    mumRectWorld(o.x,o.y,9,64,0.1,"#c9b183",
+      "rgba(90,70,44,.6)",Math.max(1,sc*0.8));
+    [-26,26].forEach(function(off){
+      mumLineWorld([[o.x-5,o.y+off],[o.x+5,o.y+off]],
+        "rgba(255,250,235,.8)",Math.max(1,sc));
+    });
+    for(var ti=0;ti<10;ti++){
+      var ta=ti/10*Math.PI*2;
+      mumCanopy(toScreen(o.x+Math.cos(ta)*62,
+        o.y+Math.sin(ta)*138),u,detailHash(ti,11));
+    }
+  }
+  if(mumVisible(MUM.horniman.x,MUM.horniman.y,380)){
+    var hg=MUM.horniman,hs=toScreen(hg.x,hg.y);
+    ctx.strokeStyle="rgba(240,235,210,.55)";
+    ctx.lineWidth=Math.max(1,2*sc);
+    ctx.beginPath();ctx.arc(hs[0],hs[1],44*sc,0,7);ctx.stroke();
+    ctx.beginPath();ctx.arc(hs[0],hs[1],20*sc,0,7);ctx.stroke();
+    for(var ri=0;ri<4;ri++){
+      var ra=ri*Math.PI/4+0.4;
+      mumLineWorld([[hg.x-Math.cos(ra)*52,hg.y-Math.sin(ra)*52],
+        [hg.x+Math.cos(ra)*52,hg.y+Math.sin(ra)*52]],
+        "rgba(235,230,210,.35)",Math.max(1,1.6*sc));
+    }
+    ctx.fillStyle="rgba(159,216,232,.85)";ctx.beginPath();
+    ctx.arc(hs[0],hs[1],7*sc,0,7);ctx.fill();
+    for(var t2=0;t2<8;t2++){
+      var th=detailHash(t2,23);
+      mumCanopy(toScreen(hg.x+(th-0.5)*96,
+        hg.y+(detailHash(23,t2)-0.5)*96),u,th);
+    }
+  }
+}
 function drawMumbaiSigns(sc,viewR){
   if(!isMumbaiTheme()||typeof EDGES==="undefined")return;
+  drawMumbaiStreetDetail(sc,viewR);
+  drawMumbaiLandmarkDetail(sc,viewR);
   /* R2 P0 sign cull: smaller cap, sparser, outside the kerb,
      never on a green or in the road, no green direction boards
      (they read as POI labels / blank slabs at 390px). */
@@ -1033,10 +1228,10 @@ function drawMumbaiSigns(sc,viewR){
       if(mumOnGreen(x,y))return;
       mumSignAt(x,y,paint,u);
     }
-    if(major&&e.i%5===0&&L>80)place(0.3,1,paintSpeed40);
-    if(major&&e.i%7===1&&L>90)place(0.62,-1,paintKeepLeft);
-    if(!major&&e.i%9===2&&L>70)place(0.82,1,paintGiveWay);
-    if(MUM.busStreets.indexOf(e.name)>=0&&e.i%4===0&&L>70)
+    if(major&&e.i%4===0&&L>80)place(0.3,1,paintSpeed40);
+    if(major&&e.i%5===1&&L>90)place(0.62,-1,paintKeepLeft);
+    if(!major&&e.i%7===2&&L>70)place(0.82,1,paintGiveWay);
+    if(MUM.busStreets.indexOf(e.name)>=0&&e.i%3===0&&L>70)
       place(0.55,-1,paintBusFlag);
   });
 }

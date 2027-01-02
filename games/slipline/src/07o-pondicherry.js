@@ -278,7 +278,7 @@ function* buildPondicherryBackdropGen(){
       g.save();
       g.translate(X(wx),Y(wy));
       g.rotate((dist==="tamil"?0.32:0.02)+(hh-0.5)*0.34);
-      g.globalAlpha=0.17+h2*0.2;
+      g.globalAlpha=0.52+h2*0.3;
       g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
@@ -290,6 +290,26 @@ function* buildPondicherryBackdropGen(){
       }
       g.fillStyle="rgba(40,34,22,.45)";
       g.fillRect(-bw/2,-1.4*k,bw,2.8*k);
+      /* parapet + roof plant + courtyard tree + seam: fabric
+         roofs read as buildings, not confetti slabs */
+      g.strokeStyle="rgba(16,18,22,.36)";
+      g.lineWidth=Math.max(1,1.7*k);
+      g.strokeRect(-bw/2+1.7*k,-bh/2+1.7*k,bw-3.4*k,bh-3.4*k);
+      if(h2>0.4){
+        g.fillStyle="rgba(22,24,28,.32)";
+        g.fillRect(-bw*0.36,-bh*0.34,bw*0.27,bh*0.25);
+      }
+      if(hh>0.7){
+        g.fillStyle="rgba(44,98,54,.6)";
+        g.beginPath();
+        g.arc(bw*0.25,bh*0.18,Math.min(bw,bh)*0.2,0,7);g.fill();
+        g.fillStyle="rgba(150,210,150,.35)";
+        g.beginPath();
+        g.arc(bw*0.21,bh*0.12,Math.min(bw,bh)*0.1,0,7);g.fill();
+      }
+      g.strokeStyle="rgba(255,244,220,.15)";
+      g.lineWidth=Math.max(1,1.1*k);
+      g.beginPath();g.moveTo(-bw/2,0);g.lineTo(bw/2,0);g.stroke();
       g.restore();
     }
     yield "fabric";
@@ -377,6 +397,29 @@ function* buildPondicherryBackdropGen(){
       g.stroke();g.setLineDash([]);
     });
   }
+    /* avenue tree rows along graph majors (bake once): coherent
+     green rhythm at district/intro-mid zoom, staggered sides */
+  if(typeof EDGES!=="undefined"&&typeof NODES!=="undefined"){
+    EDGES.forEach(function(e){
+      if(e.roadClass!=="major")return;
+      var a=NODES[e.a],b=NODES[e.b];
+      var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
+      var ux=dx/L,uy=dy/L;
+      for(var d=26;d<L-18;d+=44){
+        var side=((e.i+Math.floor(d/44))%2)?1:-1;
+        var tx=a.x+ux*d-uy*side*16.5,ty=a.y+uy*d+ux*side*16.5;
+        if(ponOnGreen(tx,ty))continue;
+        var th=hash(tx,ty);
+        g.fillStyle=th>0.5?"rgba(30,100,50,.94)":"rgba(24,84,42,.94)";
+        g.beginPath();g.arc(X(tx),Y(ty),(5.5+th*3.2)*k,0,7);
+        g.fill();
+        g.fillStyle="rgba(255,240,200,.2)";
+        g.beginPath();g.arc(X(tx-2),Y(ty+2),(2.4+th*1.6)*k,0,7);
+        g.fill();
+      }
+    });
+  }
+  yield "avenue trees";
   yield "roads";
   /* ---- landmark plans (in scene, never markers) ---- */
   /* old lighthouse footprint on Goubert Avenue */
@@ -1236,8 +1279,157 @@ function paintPonNoEntry(u){
   ctx.fillStyle="#f7f7f2";
   ctx.fillRect(-9*u,-3*u,18*u,6*u);
 }
+/* ---- kerbside street detail (Seattle-parity furniture layer):
+   rain-tree/palm canopy, cafe umbrellas, bougainvillea planters, colonial lamps, benches, cycle racks.
+   Deterministic hash placement along graph edges, culled to the
+   view, capped per frame; no shadowBlur, no gradients. Drawn in
+   the signs pass (over buildings, under cone/cars) so it reads
+   at gameplay and district zoom alike. ---- */
+function ponCanopy(s,u,h){
+  var pal=["#1e6432", "#2a7a42", "#d6336c"];
+  ctx.fillStyle="rgba(0,0,0,.32)";ctx.beginPath();
+  ctx.ellipse(s[0]+3.4*u,s[1]+2.6*u,6.4*u,2.6*u,0.6,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(52,42,32,.95)";
+  ctx.lineWidth=Math.max(1.2,1.6*u);ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(s[0],s[1]);
+  ctx.lineTo(s[0]+0.8*u,s[1]-3.6*u);ctx.stroke();
+  for(var ci=0;ci<5;ci++){
+    var ca=ci/5*Math.PI*2+h*2.4;
+    ctx.fillStyle=pal[(ci+(h>0.86?2:0))%pal.length];
+    ctx.globalAlpha=0.94;
+    ctx.beginPath();
+    ctx.ellipse(s[0]+0.8*u+Math.cos(ca)*3.6*u,
+      s[1]-5*u+Math.sin(ca)*2.4*u,(4.2+h*1.8)*u,3.1*u,ca,0,7);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle="rgba(255,244,205,.22)";ctx.beginPath();
+  ctx.ellipse(s[0]-1.6*u,s[1]-6.4*u,3*u,1.8*u,-0.5,0,7);ctx.fill();
+}
+function drawPondicherryStreetDetail(sc,viewR){
+  if(sc<1.02||typeof EDGES==="undefined")return;
+  var u=Math.max(0.6,Math.min(1.5,sc/1.9));
+  var budget=120;
+  EDGES.forEach(function(e){
+    if(budget<=0)return;
+    var a=NODES[e.a],b=NODES[e.b];
+    if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>
+      viewR+e.len/2)return;
+    var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
+    if(L<44)return;
+    var ux=dx/L,uy=dy/L,px=-uy,py=ux;
+    var major=e.roadClass==="major";
+    var spacing=major?30:42;
+    var half=roadDims(e.roadClass).casing/2;
+    var start=spacing*(0.35+detailHash(e.i,17)*0.5);
+    for(var d=start;d<L-13&&budget>0;d+=spacing){
+      var slot=Math.floor(d/spacing);
+      var h=detailHash(e.i*31+slot,43);
+      if(h<(major?0.08:0.24))continue;
+      var side=((e.i+slot)%2)?1:-1;
+      var off=half+3.6;
+      var x=a.x+ux*d+px*side*off,y=a.y+uy*d+py*side*off;
+      if(ponOnGreen(x,y))continue;
+      var s=toScreen(x,y);
+      if(s[0]<-46||s[0]>W+46||s[1]<-46||s[1]>H+46)continue;
+      budget--;
+      if(h<0.46){ /* street tree */
+      if(h<0.16)ponPalm(x,y,sc*0.8,e.i*7+Math.floor(d));
+      else ponCanopy(s,u,h);
+      }else if(h<0.62){ /* lamp: pole, arm to road, warm pool */
+        ctx.fillStyle="rgba(255,214,150,.13)";ctx.beginPath();
+        ctx.arc(s[0],s[1],10*u,0,7);ctx.fill();
+        ctx.strokeStyle="rgba(38,42,50,.95)";
+        ctx.lineWidth=Math.max(1.2,1.5*u);ctx.lineCap="round";
+        ctx.beginPath();ctx.moveTo(s[0],s[1]);
+        ctx.lineTo(s[0],s[1]-8*u);ctx.stroke();
+        var arm=toScreen(x-px*side*5.2,y-py*side*5.2);
+        ctx.beginPath();ctx.moveTo(s[0],s[1]-8*u);
+        ctx.quadraticCurveTo(s[0],s[1]-10.5*u,
+          arm[0],arm[1]-8.6*u);ctx.stroke();
+        ctx.fillStyle="#ffe6b8";ctx.beginPath();
+        ctx.arc(arm[0],arm[1]-8.6*u,1.7*u,0,7);ctx.fill();
+      }else if(h<0.74){ /* planter with shrubs */
+        ctx.fillStyle="#4c4238";
+        ctx.fillRect(s[0]-5.4*u,s[1]-2.2*u,10.8*u,4.4*u);
+        for(var pi2=0;pi2<4;pi2++){
+          ctx.fillStyle=pi2%2?"#2a7a42":"#1e6432";
+          ctx.beginPath();
+          ctx.arc(s[0]-4*u+pi2*2.7*u,s[1]-2.6*u,2.1*u,0,7);
+          ctx.fill();}
+      }else{
+      if(h<0.5){ /* cafe umbrella + table */
+        ctx.fillStyle=h<0.25?"#f2ead8":"#c96f4a";ctx.beginPath();
+        ctx.arc(s[0],s[1],5.4*u,0,7);ctx.fill();
+        ctx.strokeStyle="rgba(90,70,50,.6)";
+        ctx.lineWidth=Math.max(1,0.6*u);
+        for(var ui2=0;ui2<6;ui2++){var ua=ui2/6*Math.PI*2;
+          ctx.beginPath();ctx.moveTo(s[0],s[1]);
+          ctx.lineTo(s[0]+Math.cos(ua)*5.4*u,
+            s[1]+Math.sin(ua)*5.4*u);ctx.stroke();}
+        ctx.fillStyle="#5a4632";ctx.beginPath();
+        ctx.arc(s[0],s[1],1.1*u,0,7);ctx.fill();
+      }else if(h<0.78){ /* bench */
+        ctx.fillStyle="#6a5138";
+        ctx.fillRect(s[0]-5*u,s[1]-1.4*u,10*u,2.8*u);
+        ctx.fillStyle="rgba(40,32,22,.8)";
+        ctx.fillRect(s[0]-5*u,s[1]-2.6*u,10*u,1*u);
+      }else{ /* cycle rack */
+        ctx.strokeStyle="rgba(210,220,230,.9)";
+        ctx.lineWidth=Math.max(1,0.7*u);
+        for(var bi3=-1;bi3<=1;bi3++){ctx.beginPath();
+          ctx.arc(s[0]+bi3*3.4*u,s[1],2.2*u,Math.PI,0);ctx.stroke();}
+      }
+      }
+    }
+  });
+}
+/* Bharathi Park paths/benches/lamps + promenade row:
+   furnished colonial ground, not flat green/sand slabs. */
+function drawPondicherryLandmarkDetail(sc,viewR){
+  var u=Math.max(0.6,Math.min(1.5,sc/1.9));
+  var park=PON.bharathiPark;
+  if(ponVisible(park.x,park.y,460)){
+    ponLineWorld([[park.x-78,park.y-70],[park.x,park.y],
+      [park.x+78,park.y+70]],
+      "rgba(240,234,214,.45)",Math.max(1,2.4*sc));
+    ponLineWorld([[park.x-78,park.y+70],[park.x,park.y],
+      [park.x+78,park.y-70]],
+      "rgba(240,234,214,.38)",Math.max(1,2.4*sc));
+    var ps=toScreen(park.x,park.y);
+    ctx.strokeStyle="rgba(240,234,214,.55)";
+    ctx.lineWidth=Math.max(1,1.8*sc);
+    ctx.beginPath();ctx.arc(ps[0],ps[1],30*sc,0,7);ctx.stroke();
+    for(var ti=0;ti<12;ti++){
+      var th=detailHash(ti*13,71);
+      ponCanopy(toScreen(park.x+(th-0.5)*150,
+        park.y+(detailHash(71,ti)-0.5)*165),u*1.1,th);
+    }
+    for(var bi=0;bi<4;bi++){
+      var ba=bi/4*Math.PI*2+0.4;
+      ponRectWorld(park.x+Math.cos(ba)*52,
+        park.y+Math.sin(ba)*52,11,3.2,ba,"#6a5138",null);
+    }
+  }
+  for(var py=-560;py<=560;py+=72){
+    if(!ponVisible(PON.promenadeX,py,120))continue;
+    var s=toScreen(PON.promenadeX-14,py);
+    ctx.fillStyle="rgba(255,224,170,.15)";ctx.beginPath();
+    ctx.arc(s[0],s[1],11*u,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(44,48,44,.95)";
+    ctx.lineWidth=Math.max(1.2,1.5*u);ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(s[0],s[1]);
+    ctx.lineTo(s[0],s[1]-9*u);ctx.stroke();
+    ctx.fillStyle="#ffe6b8";ctx.beginPath();
+    ctx.arc(s[0],s[1]-9.8*u,2*u,0,7);ctx.fill();
+    ponRectWorld(PON.promenadeX+8,py+34,12,3.4,1.57,
+      "#6a5138",null);
+  }
+}
 function drawPondicherrySigns(sc,viewR){
   if(!isPondicherryTheme()||typeof EDGES==="undefined")return;
+  drawPondicherryStreetDetail(sc,viewR);
+  drawPondicherryLandmarkDetail(sc,viewR);
   if(sc<1.25)return;
   var u=Math.max(0.68,Math.min(0.95,sc/2.9));
   var boards=["PROMENADE","BHARATHI PARK","BUS STAND",
@@ -1255,10 +1447,10 @@ function drawPondicherrySigns(sc,viewR){
       if(ponOnGreen(x,y))return;
       ponSignAt(x,y,paint,u);
     }
-    if(PON.blades[e.name]&&e.i%4===1&&L>70)
+    if(PON.blades[e.name]&&e.i%3===1&&L>70)
       place(0.3,1,function(uu){
         paintPonBlade(uu,PON.blades[e.name]);});
-    if(major&&e.i%7===0&&L>90)
+    if(major&&e.i%5===0&&L>90)
       place(0.55,-1,function(uu){
         paintPonSpeed30(uu);});
     if(ONEWAY[e.i]&&e.i%3===0&&L>70)
@@ -1266,11 +1458,11 @@ function drawPondicherrySigns(sc,viewR){
         if(e.i%6===0)paintPonNoEntry(uu);
         else if(typeof paintOneWay==="function")
           paintOneWay(uu);});
-    if(major&&e.i%9===3&&L>100)
+    if(major&&e.i%7===3&&L>100)
       place(0.7,-1,function(uu){
         if(typeof paintNoParking==="function")
           paintNoParking(uu);});
-    if(major&&e.i%11===5&&L>110)
+    if(major&&e.i%8===5&&L>110)
       place(0.4,-1,function(uu){
         paintPonDirection(uu,boards[e.i%boards.length]);});
     if(e.name==="Goubert Avenue"&&e.i%3===0&&L>70)

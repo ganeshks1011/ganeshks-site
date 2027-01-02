@@ -265,7 +265,7 @@ function* buildChennaiBackdropGen(){
       g.save();
       g.translate(X(wx),Y(wy));
       g.rotate((distAng[dist]||0)+(hh-0.5)*0.6);
-      g.globalAlpha=0.36+h2*0.4;
+      g.globalAlpha=0.70+h2*0.26;
       g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
@@ -273,6 +273,26 @@ function* buildChennaiBackdropGen(){
         g.fillStyle="rgba(255,226,165,"+(0.05+hh*0.08)+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
+      /* parapet + roof plant + courtyard tree + seam: fabric
+         roofs read as buildings, not confetti slabs */
+      g.strokeStyle="rgba(16,18,22,.36)";
+      g.lineWidth=Math.max(1,1.7*k);
+      g.strokeRect(-bw/2+1.7*k,-bh/2+1.7*k,bw-3.4*k,bh-3.4*k);
+      if(h2>0.4){
+        g.fillStyle="rgba(22,24,28,.32)";
+        g.fillRect(-bw*0.36,-bh*0.34,bw*0.27,bh*0.25);
+      }
+      if(hh>0.7){
+        g.fillStyle="rgba(44,98,54,.6)";
+        g.beginPath();
+        g.arc(bw*0.25,bh*0.18,Math.min(bw,bh)*0.2,0,7);g.fill();
+        g.fillStyle="rgba(150,210,150,.35)";
+        g.beginPath();
+        g.arc(bw*0.21,bh*0.12,Math.min(bw,bh)*0.1,0,7);g.fill();
+      }
+      g.strokeStyle="rgba(255,244,220,.15)";
+      g.lineWidth=Math.max(1,1.1*k);
+      g.beginPath();g.moveTo(-bw/2,0);g.lineTo(bw/2,0);g.stroke();
       g.restore();
     }
     yield "fabric";
@@ -343,6 +363,29 @@ function* buildChennaiBackdropGen(){
       g.lineWidth=(major?25:18)*k;g.lineCap="round";g.stroke();
     });
   }
+    /* avenue tree rows along graph majors (bake once): coherent
+     green rhythm at district/intro-mid zoom, staggered sides */
+  if(typeof EDGES!=="undefined"&&typeof NODES!=="undefined"){
+    EDGES.forEach(function(e){
+      if(e.roadClass!=="major")return;
+      var a=NODES[e.a],b=NODES[e.b];
+      var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
+      var ux=dx/L,uy=dy/L;
+      for(var d=26;d<L-18;d+=44){
+        var side=((e.i+Math.floor(d/44))%2)?1:-1;
+        var tx=a.x+ux*d-uy*side*16.5,ty=a.y+uy*d+ux*side*16.5;
+        if(cheOnGreen(tx,ty))continue;
+        var th=hash(tx,ty);
+        g.fillStyle=th>0.5?"rgba(44,114,56,.92)":"rgba(32,92,44,.92)";
+        g.beginPath();g.arc(X(tx),Y(ty),(5.5+th*3.2)*k,0,7);
+        g.fill();
+        g.fillStyle="rgba(255,240,200,.2)";
+        g.beginPath();g.arc(X(tx-2),Y(ty+2),(2.4+th*1.6)*k,0,7);
+        g.fill();
+      }
+    });
+  }
+  yield "avenue trees";
   yield "roads";
   /* MRTS + metro graph edges (render-only) + station dots */
   [[CHE.mrts,"#2e8b57"],[CHE.metroBlue,"#1d6fb8"],
@@ -1286,8 +1329,152 @@ function paintCheMetroFlag(u){
   ctx.fillStyle="#1d6fb8";ctx.fillRect(-6*u,3.4*u,12*u,2.6*u);
   ctx.fillStyle="#1f9d55";ctx.fillRect(-6*u,6.6*u,12*u,2.6*u);
 }
+/* ---- kerbside street detail (Seattle-parity furniture layer):
+   rain-tree/gulmohar canopy, bougainvillea planters, vendor/tea carts, hoarding frames, lamps.
+   Deterministic hash placement along graph edges, culled to the
+   view, capped per frame; no shadowBlur, no gradients. Drawn in
+   the signs pass (over buildings, under cone/cars) so it reads
+   at gameplay and district zoom alike. ---- */
+function cheCanopy(s,u,h){
+  var pal=["#2a7440", "#36844a", "#c23a6e"];
+  ctx.fillStyle="rgba(0,0,0,.32)";ctx.beginPath();
+  ctx.ellipse(s[0]+3.4*u,s[1]+2.6*u,6.4*u,2.6*u,0.6,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(52,42,32,.95)";
+  ctx.lineWidth=Math.max(1.2,1.6*u);ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(s[0],s[1]);
+  ctx.lineTo(s[0]+0.8*u,s[1]-3.6*u);ctx.stroke();
+  for(var ci=0;ci<5;ci++){
+    var ca=ci/5*Math.PI*2+h*2.4;
+    ctx.fillStyle=pal[(ci+(h>0.86?2:0))%pal.length];
+    ctx.globalAlpha=0.94;
+    ctx.beginPath();
+    ctx.ellipse(s[0]+0.8*u+Math.cos(ca)*3.6*u,
+      s[1]-5*u+Math.sin(ca)*2.4*u,(4.2+h*1.8)*u,3.1*u,ca,0,7);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle="rgba(255,244,205,.22)";ctx.beginPath();
+  ctx.ellipse(s[0]-1.6*u,s[1]-6.4*u,3*u,1.8*u,-0.5,0,7);ctx.fill();
+}
+function drawChennaiStreetDetail(sc,viewR){
+  if(sc<1.02||typeof EDGES==="undefined")return;
+  var u=Math.max(0.6,Math.min(1.5,sc/1.9));
+  var budget=120;
+  EDGES.forEach(function(e){
+    if(budget<=0)return;
+    var a=NODES[e.a],b=NODES[e.b];
+    if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>
+      viewR+e.len/2)return;
+    var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
+    if(L<44)return;
+    var ux=dx/L,uy=dy/L,px=-uy,py=ux;
+    var major=e.roadClass==="major";
+    var spacing=major?30:42;
+    var half=roadDims(e.roadClass).casing/2;
+    var start=spacing*(0.35+detailHash(e.i,17)*0.5);
+    for(var d=start;d<L-13&&budget>0;d+=spacing){
+      var slot=Math.floor(d/spacing);
+      var h=detailHash(e.i*31+slot,43);
+      if(h<(major?0.08:0.24))continue;
+      var side=((e.i+slot)%2)?1:-1;
+      var off=half+3.6;
+      var x=a.x+ux*d+px*side*off,y=a.y+uy*d+py*side*off;
+      if(cheOnGreen(x,y))continue;
+      var s=toScreen(x,y);
+      if(s[0]<-46||s[0]>W+46||s[1]<-46||s[1]>H+46)continue;
+      budget--;
+      if(h<0.46){ /* street tree */
+      cheCanopy(s,u,h);
+      }else if(h<0.62){ /* lamp: pole, arm to road, warm pool */
+        ctx.fillStyle="rgba(255,214,150,.13)";ctx.beginPath();
+        ctx.arc(s[0],s[1],10*u,0,7);ctx.fill();
+        ctx.strokeStyle="rgba(38,42,50,.95)";
+        ctx.lineWidth=Math.max(1.2,1.5*u);ctx.lineCap="round";
+        ctx.beginPath();ctx.moveTo(s[0],s[1]);
+        ctx.lineTo(s[0],s[1]-8*u);ctx.stroke();
+        var arm=toScreen(x-px*side*5.2,y-py*side*5.2);
+        ctx.beginPath();ctx.moveTo(s[0],s[1]-8*u);
+        ctx.quadraticCurveTo(s[0],s[1]-10.5*u,
+          arm[0],arm[1]-8.6*u);ctx.stroke();
+        ctx.fillStyle="#ffd9a0";ctx.beginPath();
+        ctx.arc(arm[0],arm[1]-8.6*u,1.7*u,0,7);ctx.fill();
+      }else if(h<0.74){ /* planter with shrubs */
+        ctx.fillStyle="#4c4238";
+        ctx.fillRect(s[0]-5.4*u,s[1]-2.2*u,10.8*u,4.4*u);
+        for(var pi2=0;pi2<4;pi2++){
+          ctx.fillStyle=pi2%2?"#36844a":"#2a7440";
+          ctx.beginPath();
+          ctx.arc(s[0]-4*u+pi2*2.7*u,s[1]-2.6*u,2.1*u,0,7);
+          ctx.fill();}
+      }else{
+      if(h<0.52){ /* hawker/tea stall: striped awning + crates */
+        ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();
+        ctx.ellipse(s[0]+2*u,s[1]+2.4*u,6.4*u,3*u,0.4,0,7);ctx.fill();
+        for(var si2=0;si2<4;si2++){
+          ctx.fillStyle=si2%2?"#f2ead8":"#d64541";
+          ctx.fillRect(s[0]-6*u+si2*3*u,s[1]-4*u,3*u,8*u);}
+        ctx.strokeStyle="rgba(60,44,30,.7)";
+        ctx.lineWidth=Math.max(1,0.7*u);
+        ctx.strokeRect(s[0]-6*u,s[1]-4*u,12*u,8*u);
+        ctx.fillStyle="#7a5a38";
+        ctx.fillRect(s[0]+6.6*u,s[1]-2*u,3*u,3*u);
+        ctx.fillRect(s[0]+6.6*u,s[1]+1.4*u,3*u,3*u);
+      }else if(h<0.78){ /* bollard row */
+        ctx.fillStyle="rgba(228,232,238,.95)";
+        for(var bo3=-1;bo3<=1;bo3++){ctx.beginPath();
+          ctx.arc(s[0]+bo3*4*u,s[1],1.3*u,0,7);ctx.fill();
+          ctx.fillStyle="rgba(40,40,44,.9)";
+          ctx.beginPath();ctx.arc(s[0]+bo3*4*u,s[1],0.6*u,0,7);
+          ctx.fill();ctx.fillStyle="rgba(228,232,238,.95)";}
+      }else{ /* red post box (generic) */
+        ctx.fillStyle="#b03030";
+        ctx.fillRect(s[0]-2.2*u,s[1]-3*u,4.4*u,6*u);
+        ctx.fillStyle="rgba(255,255,255,.85)";
+        ctx.fillRect(s[0]-1.6*u,s[1]-2*u,3.2*u,1.1*u);
+      }
+      }
+    }
+  });
+}
+/* Marina promenade lamp/bench row + Semmozhi park paths:
+   coast and park read as furnished ground at gameplay zoom. */
+function drawChennaiLandmarkDetail(sc,viewR){
+  var u=Math.max(0.6,Math.min(1.5,sc/1.9));
+  for(var py=-620;py<=620;py+=78){
+    var px=cheShoreX(py)-190;
+    if(!cheVisible(px,py,120))continue;
+    var s=toScreen(px,py);
+    ctx.fillStyle="rgba(255,214,150,.14)";ctx.beginPath();
+    ctx.arc(s[0],s[1],11*u,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(38,42,50,.95)";
+    ctx.lineWidth=Math.max(1.2,1.5*u);ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(s[0],s[1]);
+    ctx.lineTo(s[0],s[1]-9*u);ctx.stroke();
+    ctx.fillStyle="#ffd9a0";ctx.beginPath();
+    ctx.arc(s[0],s[1]-9.6*u,1.8*u,0,7);ctx.fill();
+    cheRectWorld(px+16,py+30,12,3.4,1.35,"#6a5138",null);
+    if(py%156===0)cheCanopy(toScreen(px-18,py+38),u,
+      detailHash(py,61));
+  }
+  var park=CHE.parks[2];
+  if(cheVisible(park.x,park.y,560)){
+    cheLineWorld([[park.x-170,park.y-90],[park.x,park.y],
+      [park.x+170,park.y+90]],
+      "rgba(238,230,205,.4)",Math.max(1,2.4*sc));
+    cheLineWorld([[park.x-150,park.y+110],[park.x+20,park.y-10],
+      [park.x+160,park.y-110]],
+      "rgba(238,230,205,.32)",Math.max(1,2.2*sc));
+    for(var ti=0;ti<14;ti++){
+      var th=detailHash(ti*11,67);
+      cheCanopy(toScreen(park.x+(th-0.5)*330,
+        park.y+(detailHash(67,ti)-0.5)*240),u*1.15,th);
+    }
+  }
+}
 function drawChennaiSigns(sc,viewR){
   if(!isChennaiTheme()||typeof EDGES==="undefined")return;
+  drawChennaiStreetDetail(sc,viewR);
+  drawChennaiLandmarkDetail(sc,viewR);
   /* readable cull (Delhi R2 lesson): nothing below street
      scale, fewer signs, larger faces, never on sand/sea/green */
   if(sc<1.25)return;
@@ -1306,17 +1493,17 @@ function drawChennaiSigns(sc,viewR){
       if(cheOnGreen(x,y))return;
       cheSignAt(x,y,paint,u);
     }
-    if(major&&e.i%7===0&&L>90)place(0.3,1,paintSpeed40);
-    if(major&&e.i%9===1&&L>100)place(0.62,-1,paintKeepLeft);
-    if(!major&&e.i%13===2&&L>80)place(0.82,1,paintGiveWay);
-    if(major&&e.i%13===3&&L>100)place(0.45,1,paintNoParking);
-    if(CHE.busStreets.indexOf(e.name)>=0&&e.i%6===0&&L>80)
+    if(major&&e.i%5===0&&L>90)place(0.3,1,paintSpeed40);
+    if(major&&e.i%7===1&&L>100)place(0.62,-1,paintKeepLeft);
+    if(!major&&e.i%9===2&&L>80)place(0.82,1,paintGiveWay);
+    if(major&&e.i%9===3&&L>100)place(0.45,1,paintNoParking);
+    if(CHE.busStreets.indexOf(e.name)>=0&&e.i%4===0&&L>80)
       place(0.55,-1,paintBusFlag);
     if(e.name==="Anna Salai (Mount Road)"&&e.i%3===0&&L>70)
       place(0.5,1,paintCheMetroFlag);
     if(e.name==="Whites Road"&&e.i%3===0&&L>70)
       place(0.7,1,paintAutoFlag);
-    if(major&&e.i%11===5&&L>110)
+    if(major&&e.i%8===5&&L>110)
       place(0.4,-1,function(uu){
         paintCheDirection(uu,boards[e.i%boards.length]);});
   });
