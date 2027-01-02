@@ -4,10 +4,14 @@
    adapted to plain JS and Slipline telemetry, blended with the real
    recorded samples from module 4. Loaded after 04, before 08: this
    module wraps updateAudio (call original, then apply synth + mode
-   gains); the music lane in 08 wraps this wrapper in turn. Siren,
-   crash, rev and music are untouched in every mode.
+   gains). Siren, crash, rev, city beds, rain and music are untouched
+   in every mode. Round 2 (reviewer 6.5, four P1s + Ganesh steer):
+   real-dt telemetry, session-only ?audio=, old synth layers gated by
+   mode, drift scrape, V6 flyby traffic, rickshaw putt-putt in auto
+   cities. All steer sounds are original synth recipes recreating the
+   character of the references; no copied audio anywhere.
 
-   Five persistent chains, created once when the AudioContext exists,
+   Five pasted chains, created once when the AudioContext exists,
    modulated per frame from telemetry
    {speedNorm 0..1, rpm 800..7500, steer -1..1, slip 0..1,
     brake 0..1, absActive, duck}:
@@ -20,41 +24,86 @@
       1-turnLoad*0.04, filter droop x(1-turnLoad*0.18),
       stereo pan steer*0.35 capped +-0.5 (engine+road route
       through the panner; tyre chains stay centred).
-   4. Drift: noise -> bandpass Q9,
-      freq 1350+speedNorm*900+slip*450, pasted gain
-      smoothstep(0.22,0.85,slip)*min(1,speedNorm*1.4)*0.28;
-      whistle sine+triangle at screech*0.88 / screech*0.905
-      (screech = drift bandpass centre) through bandpass Q4,
-      pasted gain driftAmt*0.06.
+   4. Drift: noise -> bandpass Q9 screech + whistle sine/triangle,
+      now REDUCED (screech x0.45, whistle x0.5 of round 1) so the
+      scrape layer below dominates: a lunch-tray drift is plastic
+      scraping/chattering + muted scrub, not a sustained squeal.
    5. Brake: noise -> highpass 1100 -> highshelf 2600 +6dB,
       pasted gain brake*clamp(speedNorm*2.2,0.15,1)*0.14;
-      ABS LFO sine 15Hz, pasted depth brake*0.09 when absActive
-      (capped at 80% of the brake gain so the AM never inverts).
+      ABS LFO sine 15Hz, depth capped at 80% of the brake gain.
+   6. Drift scrape (steer A): noise -> bandpass Q1.1 at
+      520+speedNorm*380+slip*220 Hz (lower and far rougher than the
+      Q9 screech), gain smoothstep(0.18,0.8,slip)*speedFactor*0.075,
+      chatter AM sine LFO 11+slip*6 Hz at 55% depth. At full slip
+      scrape 0.075 > screech 0.023 > whistle 0.011: scrape leads.
+   7. Flyby traffic (steer B): nearest ambient car (07-render's
+      ambientCars, read-only here) gets a throaty V6: saw + square
+      sub through lowpass 700, fundamental 90..160 Hz by relative
+      speed, doppler pitch ratio 1+closing*0.0045 (clamped
+      0.86..1.14, >1 approaching, <1 receding), gain
+      0.09/(1+(dist/16)^2) peaking at the pass, stylised pan sweep
+      that flips sign through the pass. Nearest car only, engages
+      inside 70m, 2.5s cooldown after it leaves 95m, ducked silent
+      while seen/chase, silent in menu/sim/muted like everything.
+      Ambient traffic is not the player's car, so flyby plays in
+      all A/B modes.
+   8. Rickshaw putt-putt (steer C): auto cities (theme player
+      shape "auto": Chennai, Delhi, Pondicherry; Bengaluru's white
+      cab is a sedan and stays a car) replace the muscle-car
+      character with a single-cylinder pulse train: saw at
+      2*pulseHz + square at pulseHz (pulseHz = rpm/60 clamped
+      15..60, the firing rate) through a bandpass buzz
+      300..900 Hz, amplitude-modulated at pulseHz (base 55% +
+      depth 45% of gain, so it chugs instead of droning), gain
+      0.05..0.10 by rpm, ducked while seen.
 
    Scale factors (CAR_SYNTH_SCALE) bring the pasted standalone
    levels under the existing mix: recorded sample base is
    ~0.05-0.15 and the existing synth engine gain ~0.016-0.044
    (pre-sfxGain), so the synth must not drown siren/samples.
    Engine x0.22 -> 0.040-0.095, road x0.18 -> max 0.032,
-   drift x0.18 -> max 0.050, whistle x0.35 -> max 0.021,
-   brake/ABS x0.20 -> max 0.028 / depth max 0.018.
+   screech x0.18x0.45 -> max 0.023, whistle x0.35x0.5 -> max
+   0.011, brake/ABS x0.20 -> max 0.028 / depth max 0.018.
+   Drift, whistle, scrape and brake are ducked x0.6 while seen,
+   same as engine/road (reviewer P2).
 
-   A/B modes (carAudioModeScales): blend (default) synth x0.55 +
-   samples x0.7; synth x1.25 + samples x0; samples x0 + samples
-   x1 (existing behaviour). Total engine level stays roughly
-   constant: at full load samples-only ~0.15, blend
-   ~0.7*0.15+0.55*0.095=0.16, synth-only ~1.25*0.095=0.12 plus
-   road noise. ?audio=synth|samples|blend overrides the persisted
-   choice at load; the pause-menu button cycles and persists.
+   A/B modes (carAudioMixFor): the OLD module-4 synth layers
+   (engineGain, wind, scrub, intake, exhaust, drift, brake,
+   brakeTone) are gated by mode after the original updateAudio
+   runs, by re-issuing their targets from lastEngineParams scaled
+   by mix.old (reading .value and scaling would compound decay
+   frame over frame; recomputing the target does not). City beds,
+   rain and siren are not gated.
+   Car cities:  blend  synth x0.55 samples x0.7 old x0.35
+                synth  synth x1.25 samples x0   old x0 (pasted
+                       synth alone, clean A/B)
+                samples synth x0   samples x1   old x1 (existing
+                       behaviour: old synth faint under samples)
+   Auto cities: the muscle samples and car synth engine are the
+   wrong vehicle, so the rickshaw is primary in every mode:
+                blend  rickshaw x1    samples x0.12 carEngine x0.15
+                       old x0.35, road/scrape/brake synth x0.55
+                synth  rickshaw x1.15 samples x0    carEngine x0
+                       old x0, road/scrape/brake synth x1.25
+                samples rickshaw x0.85 samples x0.15 carEngine x0
+                       old x0.35, road/scrape/brake synth x0
+   ?audio=synth|samples|blend overrides for the SESSION only and
+   never writes localStorage; only the pause-menu button persists.
+
+   Telemetry rates use real dt: performance.now delta clamped to
+   [1/240, 0.1]s, accel and turnRate per second. Round 1 used a
+   fixed *30 (module 4's assumption), which halved brake/steer at
+   60Hz and quartered them at 120Hz. Module 4's own layers keep
+   their *30 behaviour; only this module's telemetry is fixed.
 
    All parameter writes use setTargetAtTime (tc 0.04) — no zipper
    noise or clicks. Nodes are created once; the per-frame update
-   writes into preallocated telemetry/params/scales objects and
+   writes into preallocated telemetry/params/mix objects and
    allocates nothing. Gear shifts need no code here: rpm comes
    from lastEngineParams, which already drops on each upshift.
    ===================================================================== */
 var CAR_SYNTH_SCALE={engine:0.22,road:0.18,drift:0.18,
-  whistle:0.35,brake:0.2,abs:0.2};
+  whistle:0.35,brake:0.2,abs:0.2,screechCut:0.45,whistleCut:0.5};
 var CAR_AUDIO_MODES=["blend","synth","samples"];
 function carClamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
 function carClamp01(v){return carClamp(v,0,1);}
@@ -77,11 +126,13 @@ function carSynthParams(tel,out){
   var turnLoad=Math.abs(steer)*speedNorm;
   var pitchDroop=1-turnLoad*0.04;
   var filterDroop=1-turnLoad*0.18;
-  var driftAmt=carSmoothstep(0.22,0.85,slip)*
-    Math.min(1,speedNorm*1.4);
+  var speedFactor=Math.min(1,speedNorm*1.4);
+  var driftAmt=carSmoothstep(0.22,0.85,slip)*speedFactor;
+  var scrapeAmt=carSmoothstep(0.18,0.8,slip)*speedFactor;
   var screechHz=1350+speedNorm*900+slip*450;
   var brakeGain=brake*carClamp(speedNorm*2.2,0.15,1)*0.14*
-    CAR_SYNTH_SCALE.brake;
+    CAR_SYNTH_SCALE.brake*duckGain;
+  var scrapeGain=scrapeAmt*0.075*duckGain;
   p.speedNorm=carRound(speedNorm,4);
   p.rpmNorm=carRound(rpmNorm,4);
   p.turnLoad=carRound(turnLoad,4);
@@ -101,17 +152,39 @@ function carSynthParams(tel,out){
   p.driftAmt=carRound(driftAmt,4);
   p.driftFreqHz=carRound(screechHz,1);
   p.driftQ=9;
-  p.driftGain=carRound(driftAmt*0.28*CAR_SYNTH_SCALE.drift,4);
+  p.driftGain=carRound(driftAmt*0.28*CAR_SYNTH_SCALE.drift*
+    CAR_SYNTH_SCALE.screechCut*duckGain,4);
   p.whistleSineHz=carRound(screechHz*0.88,1);
   p.whistleTriHz=carRound(screechHz*0.905,1);
   p.whistleFreqHz=carRound(screechHz,1);
   p.whistleQ=4;
-  p.whistleGain=carRound(driftAmt*0.06*CAR_SYNTH_SCALE.whistle,4);
+  p.whistleGain=carRound(driftAmt*0.06*CAR_SYNTH_SCALE.whistle*
+    CAR_SYNTH_SCALE.whistleCut*duckGain,4);
+  /* scrape: lower, broader, chattering; dominates the screech */
+  p.scrapeAmt=carRound(scrapeAmt,4);
+  p.scrapeFreqHz=carRound(520+speedNorm*380+slip*220,1);
+  p.scrapeQ=1.1;
+  p.scrapeGain=carRound(scrapeGain,4);
+  p.chatterHz=carRound(11+slip*6,2);
+  p.chatterDepth=carRound(scrapeGain*0.55,4);
   p.brakeGain=carRound(brakeGain,4);
   p.absRateHz=15;
   p.absDepth=carRound(tel.absActive?
-    Math.min(brake*0.09*CAR_SYNTH_SCALE.abs,brakeGain*0.8):0,4);
+    Math.min(brake*0.09*CAR_SYNTH_SCALE.abs*duckGain,
+      brakeGain*0.8):0,4);
   return p;
+}
+
+/* Pure: per-second rates from frame deltas. dt is clamped so a
+   hitch or a 240Hz panel cannot spike accel/turnRate; the same
+   physical decel gives the same accel at any frame rate. */
+function carRatesFrom(prevSpeed,prevHeading,speed,heading,dt,out){
+  var r=out||{};
+  var d=isFinite(dt)&&dt>0?carClamp(dt,1/240,0.1):0;
+  r.dt=d;
+  r.accel=d?carRound((speed-prevSpeed)/d,3):0;
+  r.turnRate=d?carRound(angDiff(heading,prevHeading)/d,4):0;
+  return r;
 }
 
 /* Pure: raw game state -> telemetry. Choices, honestly:
@@ -122,10 +195,15 @@ function carSynthParams(tel,out){
      2.2 rad/s = full lock) with slip-angle sign (confirms drift
      direction): 0.65/0.35, clamped -1..1.
    - slip = |slipAngle|/0.45 (render slip angle rad; drift is
-     |slip|>0.2 in the render feel code, so the smoothstep gate
-     at 0.22 starts just past real drift onset).
-   - brake from deceleration: clamp((-accel-6)/22). accel uses
-     the same *30 frame assumption as updateAudio in module 4.
+     |slip|>0.2 rad in the render feel code, i.e. slipNorm 0.44;
+     the screech smoothstep starts at 0.22 = 0.099 rad, so a faint
+     screech begins in hard cornering and reaches ~30% at true
+     drift onset — the scrape gate at 0.18 starts earlier still,
+     like tray plastic touching down before the slide).
+   - brake from deceleration: clamp((-accel-6)/22), accel in
+     m/s^2 from real dt (carRatesFrom). Full playerBrake is
+     44 m/s^2, so brake saturates well before max braking and
+     ABS (accel<-20) fires at any refresh rate.
    - absActive is a proxy, not a gameplay system: hard braking
      (brake>0.65) while still fast (speed>14 m/s) and shedding
      speed fast (accel<-20). Slipline has no ABS model; this only
@@ -148,6 +226,58 @@ function carTelemetryFrom(input,out){
   return t;
 }
 
+/* Pure: auto-rickshaw cities are exactly the themes whose player
+   vehicle shape is "auto" (Chennai, Delhi, Pondicherry today).
+   Bengaluru's white cab is shape "sedan" and stays a car. */
+function isAutoCity(theme){
+  return !!(theme&&theme.player&&theme.player.shape==="auto");
+}
+/* Pure: rickshaw putt-putt from telemetry. Single cylinder firing
+   once per rev: pulseHz=rpm/60 clamped to the 15..60Hz chug band
+   (rpm itself is clamped 900..3600 for the pulse; the buzz keeps
+   rising with rpm to 900Hz). AM base/depth split is applied in
+   the graph: gain param = gain*0.55, LFO depth = gain*0.45. */
+function rickshawParams(tel,out){
+  var p=out||{};
+  var rpm=carClamp(tel.rpm||980,700,6600);
+  var rpmNorm=carClamp01((rpm-900)/(5200-900));
+  var pulseHz=carClamp(rpm,900,3600)/60;
+  p.pulseHz=carRound(pulseHz,2);
+  p.fundHz=carRound(pulseHz*2,1);
+  p.buzzHz=carRound(300+rpmNorm*600,1);
+  p.buzzQ=2.5;
+  p.gain=carRound((0.05+rpmNorm*0.05)*(tel.duck?0.6:1),4);
+  p.amBaseFrac=0.55;
+  p.amDepthFrac=0.45;
+  return p;
+}
+/* Pure: V6 flyby from relative geometry. relDist is signed
+   longitudinal distance (ahead +, behind -), closingSpeed is
+   radial approach speed (+ approaching, - receding), lateral is
+   signed side offset. Gain peaks at the pass (relDist 0), pitch
+   ratio is >1 approaching and <1 receding, pan flips sign
+   through the pass (stylised front-to-back sweep). */
+function flybyParams(relDist,closingSpeed,lateral,out,relSpeedIn){
+  var p=out||{};
+  var dist=Math.sqrt(relDist*relDist+lateral*lateral);
+  /* fundamental follows total relative speed when the wrapper
+     supplies it, so pitch does not dip at the pass where radial
+     closing crosses zero; doppler ratio still uses closing */
+  var relSpeed=carClamp(Math.abs(
+    relSpeedIn===undefined?closingSpeed||0:relSpeedIn),0,40);
+  var pitchRatio=carClamp(1+(closingSpeed||0)*0.0045,0.86,1.14);
+  var side=lateral<0?-1:1;
+  p.dist=carRound(dist,2);
+  p.gain=carRound(0.09/(1+Math.pow(dist/16,2)),4);
+  p.pitchRatio=carRound(pitchRatio,4);
+  p.fundHz=carRound((90+relSpeed/40*70)*pitchRatio,1);
+  p.filterHz=700;
+  p.pan=carRound(carClamp(
+    side*0.85*relDist/Math.sqrt(relDist*relDist+
+      lateral*lateral+900),-0.85,0.85),4);
+  return p;
+}
+
 /* Pure mode resolution: ?audio= wins at load, then the persisted
    pause-menu choice, then blend. Unknown values fall through. */
 function carAudioModeFrom(search,stored){
@@ -157,12 +287,31 @@ function carAudioModeFrom(search,stored){
   if(CAR_AUDIO_MODES.indexOf(stored)>=0)return stored;
   return "blend";
 }
-function carAudioModeScales(mode,out){
+/* Pure mix per mode and vehicle kind. synth scales the pasted
+   chains, samples the recorded loops, old the module-4 synth
+   layers, carEngine the pasted engine chain alone (auto cities
+   mute it under the rickshaw), rickshaw the putt-putt chain. */
+function carAudioMixFor(mode,isAuto,out){
   var s=out||{};
-  if(mode==="synth"){s.synth=1.25;s.samples=0;}
-  else if(mode==="samples"){s.synth=0;s.samples=1;}
-  else{s.synth=0.55;s.samples=0.7;}
+  if(isAuto){
+    if(mode==="synth"){s.synth=1.25;s.samples=0;s.old=0;
+      s.carEngine=0;s.rickshaw=1.15;}
+    else if(mode==="samples"){s.synth=0;s.samples=0.15;s.old=0.35;
+      s.carEngine=0;s.rickshaw=0.85;}
+    else{s.synth=0.55;s.samples=0.12;s.old=0.35;
+      s.carEngine=0.15;s.rickshaw=1;}
+  }else{
+    if(mode==="synth"){s.synth=1.25;s.samples=0;s.old=0;
+      s.carEngine=1;s.rickshaw=0;}
+    else if(mode==="samples"){s.synth=0;s.samples=1;s.old=1;
+      s.carEngine=1;s.rickshaw=0;}
+    else{s.synth=0.55;s.samples=0.7;s.old=0.35;
+      s.carEngine=1;s.rickshaw=0;}
+  }
   return s;
+}
+function carAudioModeScales(mode,out){
+  return carAudioMixFor(mode,false,out);
 }
 function carAudioModeLabel(mode){
   return "Car sound: "+(mode==="synth"?"Synth":
@@ -174,18 +323,26 @@ try{
     typeof location!=="undefined"?location.search:"",
     localStorage.getItem("slipline-car-audio-mode"));
 }catch(e){}
-function setCarAudioMode(mode){
+/* Label refresh and persistence are split: the ?audio= override
+   at load refreshes the label only, so a shared link can never
+   overwrite the player's saved choice. Only the button persists. */
+function refreshCarAudioLabel(){
+  var b=document.getElementById("pauseCarAudioBtn");
+  if(b){b.textContent=carAudioModeLabel(carAudioMode);
+    b.setAttribute("aria-label",
+      "Car sound source, currently "+carAudioMode);}
+}
+function setCarAudioMode(mode,persist){
   if(CAR_AUDIO_MODES.indexOf(mode)<0)mode="blend";
   carAudioMode=mode;
-  try{localStorage.setItem("slipline-car-audio-mode",mode);}catch(e){}
-  var b=document.getElementById("pauseCarAudioBtn");
-  if(b){b.textContent=carAudioModeLabel(mode);
-    b.setAttribute("aria-label",
-      "Car sound source, currently "+mode);}
+  if(persist){
+    try{localStorage.setItem("slipline-car-audio-mode",mode);}catch(e){}
+  }
+  refreshCarAudioLabel();
 }
 function cycleCarAudioMode(){
   var i=CAR_AUDIO_MODES.indexOf(carAudioMode);
-  setCarAudioMode(CAR_AUDIO_MODES[(i+1)%CAR_AUDIO_MODES.length]);
+  setCarAudioMode(CAR_AUDIO_MODES[(i+1)%CAR_AUDIO_MODES.length],true);
   if(typeof playSfx==="function")playSfx("ui",0.8);
 }
 /* Pause-menu button, injected like pauseSfxBtn in module 4
@@ -202,14 +359,15 @@ try{
     else _anchor.parentNode.appendChild(_cab);
   }
 }catch(e){}
-setCarAudioMode(carAudioMode);
+refreshCarAudioLabel();
 
 /* ---- persistent node graph (created once, lazily) ---- */
-var carSynth=null,carSampleModeGain=null;
+var carSynth=null,carSampleModeGain=null,carSynthFailed=false;
 var carWired={idle:false,drive:false,skid:false};
 var CAR_SAMPLE_LOOPS=["idle","drive","skid"];
 function ensureCarSynth(){
-  if(carSynth||!AC||!sfxGain||!sharedNoiseBuf)return carSynth;
+  if(carSynth||carSynthFailed||!AC||!sfxGain||!sharedNoiseBuf)
+    return carSynth;
   try{
     var master=AC.createGain();master.gain.value=0;
     master.connect(sfxGain);
@@ -237,6 +395,13 @@ function ensureCarSynth(){
       head.connect(g);g.connect(dest||master);src.start();
       return {src:src,gain:g};
     }
+    function lfo(rate,destParam){
+      var o=AC.createOscillator();o.type="sine";
+      o.frequency.value=rate;
+      var g=AC.createGain();g.gain.value=0;
+      o.connect(g);g.connect(destParam);o.start();
+      return {osc:o,depth:g};
+    }
     /* 1. engine: saw+triangle -> resonant lowpass -> gain -> pan */
     var engFilter=filter("lowpass",220,2.2);
     var engGain=AC.createGain();engGain.gain.value=0;
@@ -246,7 +411,7 @@ function ensureCarSynth(){
     /* 2. road noise -> bandpass -> gain -> pan */
     var roadFilter=filter("bandpass",280,0.7);
     var road=noiseChain([roadFilter],carBody);
-    /* 4. drift noise + whistle */
+    /* 4. drift screech noise + whistle (reduced under scrape) */
     var driftFilter=filter("bandpass",1350,9);
     var drift=noiseChain([driftFilter]);
     var whistleFilter=filter("bandpass",1350,4);
@@ -254,22 +419,39 @@ function ensureCarSynth(){
     whistleFilter.connect(whistleGain);whistleGain.connect(master);
     var whistleSine=osc("sine",1188,0.6,whistleFilter);
     var whistleTri=osc("triangle",1222,0.4,whistleFilter);
+    /* 6. scrape: broad low bandpass + chatter AM */
+    var scrapeFilter=filter("bandpass",700,1.1);
+    var scrape=noiseChain([scrapeFilter]);
+    var chatter=lfo(13,scrape.gain.gain);
     /* 5. brake noise + ABS LFO on its gain */
     var brakeHp=filter("highpass",1100,0.7);
     var brakeShelf=filter("highshelf",2600,0.7);
     brakeShelf.gain.value=6;
     var brake=noiseChain([brakeHp,brakeShelf]);
-    var absLfo=AC.createOscillator();absLfo.type="sine";
-    absLfo.frequency.value=15;
-    var absDepth=AC.createGain();absDepth.gain.value=0;
-    absLfo.connect(absDepth);absDepth.connect(brake.gain.gain);
-    absLfo.start();
+    var abs=lfo(15,brake.gain.gain);
+    /* 7. flyby V6: saw + square sub -> lowpass -> gain -> pan */
+    var flyPan=AC.createStereoPanner?AC.createStereoPanner():null;
+    if(flyPan)flyPan.connect(master);
+    var flyFilter=filter("lowpass",700,0.9);
+    var flyGain=AC.createGain();flyGain.gain.value=0;
+    flyFilter.connect(flyGain);flyGain.connect(flyPan||master);
+    var flySaw=osc("sawtooth",110,0.7,flyFilter);
+    var flySub=osc("square",55,0.5,flyFilter);
+    /* 8. rickshaw: saw + square pulse -> buzz bandpass -> AM gain */
+    var rickFilter=filter("bandpass",450,2.5);
+    var rickGain=AC.createGain();rickGain.gain.value=0;
+    rickFilter.connect(rickGain);rickGain.connect(master);
+    var rickSaw=osc("sawtooth",36,0.65,rickFilter);
+    var rickSquare=osc("square",18,0.55,rickFilter);
+    var rickAm=lfo(18,rickGain.gain);
     /* recorded idle/drive/skid loops get re-routed through this
        mode gain once they load, so A/B scaling needs no per-frame
        gain recompute. Siren sample voices are not routed here. */
     carSampleModeGain=AC.createGain();
     carSampleModeGain.gain.value=
-      carAudioModeScales(carAudioMode).samples;
+      carAudioMixFor(carAudioMode,
+        isAutoCity(typeof currentTheme!=="undefined"?
+          currentTheme:null)).samples;
     carSampleModeGain.connect(sfxGain);
     carSynth={master:master,pan:pan,
       engSaw:engSaw,engTri:engTri,engFilter:engFilter,
@@ -277,8 +459,15 @@ function ensureCarSynth(){
       driftFilter:driftFilter,driftGain:drift.gain,
       whistleSine:whistleSine,whistleTri:whistleTri,
       whistleFilter:whistleFilter,whistleGain:whistleGain,
-      brakeGain:brake.gain,absLfo:absLfo,absDepth:absDepth};
-  }catch(e){carSynth=null;}
+      scrapeFilter:scrapeFilter,scrapeGain:scrape.gain,
+      chatterOsc:chatter.osc,chatterDepth:chatter.depth,
+      brakeGain:brake.gain,absLfo:abs.osc,absDepth:abs.depth,
+      flySaw:flySaw,flySub:flySub,flyFilter:flyFilter,
+      flyGain:flyGain,flyPan:flyPan,
+      rickSaw:rickSaw,rickSquare:rickSquare,
+      rickFilter:rickFilter,rickGain:rickGain,
+      rickAmOsc:rickAm.osc,rickAmDepth:rickAm.depth};
+  }catch(e){carSynth=null;carSynthFailed=true;}
   return carSynth;
 }
 function wireSampleModeGains(){
@@ -286,6 +475,11 @@ function wireSampleModeGains(){
     var name=CAR_SAMPLE_LOOPS[i];
     if(sampleLoops[name]&&!carWired[name]){
       try{
+        /* loops ran straight into sfxGain at 1x; start the mode
+           gain at 1 so the rewire ramps to the mode scale via
+           setTargetAtTime instead of stepping (one click, once) */
+        if(!carWired.idle&&!carWired.drive&&!carWired.skid)
+          carSampleModeGain.gain.value=1;
         sampleLoops[name].gain.disconnect();
         sampleLoops[name].gain.connect(carSampleModeGain);
         carWired[name]=true;
@@ -293,79 +487,177 @@ function wireSampleModeGains(){
     }
   }
 }
+/* Gate module 4's old synth car layers by mode. The original
+   updateAudio already issued unscaled targets from
+   lastEngineParams; re-issue the same targets scaled by mix.old.
+   City beds, rain and siren keep their original targets. */
+function gateOldSynthLayers(mix,t){
+  if(!engineNodes||!lastEngineParams)return;
+  var ep=lastEngineParams,old=mix.old,tc=CAR_SYNTH_TC;
+  var recorded=sampleReady("idle")||sampleReady("drive");
+  if(engineGain)engineGain.gain.setTargetAtTime(
+    ep.gain*(recorded?0.3:1)*old,t,tc);
+  engineNodes.wind.gain.gain.setTargetAtTime(ep.windGain*old,t,tc);
+  engineNodes.scrub.gain.gain.setTargetAtTime(ep.scrubGain*old,t,tc);
+  engineNodes.intake.gain.gain.setTargetAtTime(
+    ep.intakeGain*old,t,tc);
+  engineNodes.exhaust.gain.gain.setTargetAtTime(
+    ep.exhaustGain*old,t,tc);
+  engineNodes.drift.gain.gain.setTargetAtTime(ep.driftGain*old,t,tc);
+  engineNodes.brake.gain.gain.setTargetAtTime(ep.brakeGain*old,t,tc);
+  engineNodes.brakeTone.gain.gain.setTargetAtTime(
+    ep.brakeGain*0.55*old,t,tc);
+}
 var CAR_SYNTH_TC=0.04;
-function applyCarSynth(p,active,scales,t){
+function applyCarSynth(p,active,mix,t,rick,fly){
   var n=carSynth,tc=CAR_SYNTH_TC;
-  n.master.gain.setTargetAtTime(active?scales.synth:0,t,tc);
-  carSampleModeGain.gain.setTargetAtTime(scales.samples,t,tc);
+  n.master.gain.setTargetAtTime(active?1:0,t,tc);
+  carSampleModeGain.gain.setTargetAtTime(mix.samples,t,tc);
   if(!active){
     n.engGain.gain.setTargetAtTime(0,t,tc);
     n.roadGain.gain.setTargetAtTime(0,t,tc);
     n.driftGain.gain.setTargetAtTime(0,t,tc);
     n.whistleGain.gain.setTargetAtTime(0,t,tc);
+    n.scrapeGain.gain.setTargetAtTime(0,t,tc);
+    n.chatterDepth.gain.setTargetAtTime(0,t,tc);
     n.brakeGain.gain.setTargetAtTime(0,t,tc);
     n.absDepth.gain.setTargetAtTime(0,t,tc);
+    n.flyGain.gain.setTargetAtTime(0,t,tc);
+    n.rickGain.gain.setTargetAtTime(0,t,tc);
+    n.rickAmDepth.gain.setTargetAtTime(0,t,tc);
     if(n.pan)n.pan.pan.setTargetAtTime(0,t,tc);
+    if(n.flyPan)n.flyPan.pan.setTargetAtTime(0,t,tc);
     return;
   }
+  var s=mix.synth;
   n.engSaw.frequency.setTargetAtTime(p.engineFundHz,t,tc);
   n.engTri.frequency.setTargetAtTime(p.engineHarmHz,t,tc);
   n.engFilter.frequency.setTargetAtTime(p.engineFilterHz,t,tc);
   n.engFilter.Q.setTargetAtTime(p.engineQ,t,tc);
-  n.engGain.gain.setTargetAtTime(p.engineGain,t,tc);
+  n.engGain.gain.setTargetAtTime(p.engineGain*s*mix.carEngine,t,tc);
   n.roadFilter.frequency.setTargetAtTime(p.roadFreqHz,t,tc);
   n.roadFilter.Q.setTargetAtTime(p.roadQ,t,tc);
-  n.roadGain.gain.setTargetAtTime(p.roadGain,t,tc);
+  n.roadGain.gain.setTargetAtTime(p.roadGain*s,t,tc);
   if(n.pan)n.pan.pan.setTargetAtTime(p.pan,t,tc);
   n.driftFilter.frequency.setTargetAtTime(p.driftFreqHz,t,tc);
   n.driftFilter.Q.setTargetAtTime(p.driftQ,t,tc);
-  n.driftGain.gain.setTargetAtTime(p.driftGain,t,tc);
+  n.driftGain.gain.setTargetAtTime(p.driftGain*s,t,tc);
   n.whistleSine.frequency.setTargetAtTime(p.whistleSineHz,t,tc);
   n.whistleTri.frequency.setTargetAtTime(p.whistleTriHz,t,tc);
   n.whistleFilter.frequency.setTargetAtTime(p.whistleFreqHz,t,tc);
   n.whistleFilter.Q.setTargetAtTime(p.whistleQ,t,tc);
-  n.whistleGain.gain.setTargetAtTime(p.whistleGain,t,tc);
-  n.brakeGain.gain.setTargetAtTime(p.brakeGain,t,tc);
+  n.whistleGain.gain.setTargetAtTime(p.whistleGain*s,t,tc);
+  n.scrapeFilter.frequency.setTargetAtTime(p.scrapeFreqHz,t,tc);
+  n.scrapeFilter.Q.setTargetAtTime(p.scrapeQ,t,tc);
+  n.scrapeGain.gain.setTargetAtTime(p.scrapeGain*s,t,tc);
+  n.chatterOsc.frequency.setTargetAtTime(p.chatterHz,t,tc);
+  n.chatterDepth.gain.setTargetAtTime(p.chatterDepth*s,t,tc);
+  n.brakeGain.gain.setTargetAtTime(p.brakeGain*s,t,tc);
   n.absLfo.frequency.setTargetAtTime(p.absRateHz,t,tc);
-  n.absDepth.gain.setTargetAtTime(p.absDepth,t,tc);
+  n.absDepth.gain.setTargetAtTime(p.absDepth*s,t,tc);
+  /* rickshaw: AM base + depth so the gain chugs at pulseHz */
+  n.rickSaw.frequency.setTargetAtTime(rick.fundHz,t,tc);
+  n.rickSquare.frequency.setTargetAtTime(rick.pulseHz,t,tc);
+  n.rickFilter.frequency.setTargetAtTime(rick.buzzHz,t,tc);
+  n.rickFilter.Q.setTargetAtTime(rick.buzzQ,t,tc);
+  n.rickGain.gain.setTargetAtTime(
+    rick.gain*mix.rickshaw*rick.amBaseFrac,t,tc);
+  n.rickAmOsc.frequency.setTargetAtTime(rick.pulseHz,t,tc);
+  n.rickAmDepth.gain.setTargetAtTime(
+    rick.gain*mix.rickshaw*rick.amDepthFrac,t,tc);
+  /* flyby: ambient traffic, all modes, already duck-gated */
+  n.flySaw.frequency.setTargetAtTime(fly.fundHz,t,tc);
+  n.flySub.frequency.setTargetAtTime(fly.fundHz/2,t,tc);
+  n.flyFilter.frequency.setTargetAtTime(fly.filterHz,t,tc);
+  n.flyGain.gain.setTargetAtTime(fly.gain,t,tc);
+  if(n.flyPan)n.flyPan.pan.setTargetAtTime(fly.pan,t,tc);
 }
 /* Preallocated frame state: update allocates nothing. Own prev
-   speed/heading because module 4 already consumed its pair. */
-var carPrev={speed:0,heading:0,init:false};
+   speed/heading/time because module 4 already consumed its pair. */
+var carPrev={speed:0,heading:0,timeMs:0,init:false};
+var carRates={dt:0,accel:0,turnRate:0};
 var carTelInput={speed:0,rpm:820,slipAngle:0,turnRate:0,
   accel:0,duck:false};
 var carTel={speedNorm:0,rpm:820,steer:0,slip:0,brake:0,
   absActive:false,duck:false};
-var carParams={};
-var carScales={synth:0.55,samples:0.7};
+var carParams={},rickParams={},flyParams={gain:0,fundHz:110,
+  filterHz:700,pan:0};
+var carMix={synth:0.55,samples:0.7,old:0.35,carEngine:1,rickshaw:0};
+var flyState={car:null,coolUntilMs:0};
 var _updateAudioNoCarSynth=updateAudio;
 updateAudio=function(){
   _updateAudioNoCarSynth();
   if(!AC||!sfxGain)return;
   if(!ensureCarSynth())return;
   wireSampleModeGains();
-  carAudioModeScales(carAudioMode,carScales);
+  var auto=isAutoCity(typeof currentTheme!=="undefined"?
+    currentTheme:null);
+  carAudioMixFor(carAudioMode,auto,carMix);
   var active=!muted&&!document.hidden&&G&&
     G.phase==="playing"&&!G.sim;
   var t=AC.currentTime;
   if(!active){
-    carPrev.init=false;
-    applyCarSynth(null,false,carScales,t);
+    carPrev.init=false;flyState.car=null;
+    applyCarSynth(null,false,carMix,t,null,null);
     return;
   }
+  gateOldSynthLayers(carMix,t);
   var p=G.player;
-  var accel=carPrev.init?(p.speed-carPrev.speed)*30:0;
-  var turnRate=carPrev.init?
-    angDiff(p.heading,carPrev.heading)*30:0;
+  var nowMs=performance.now();
+  if(carPrev.init){
+    carRatesFrom(carPrev.speed,carPrev.heading,p.speed,p.heading,
+      (nowMs-carPrev.timeMs)/1000,carRates);
+  }else{carRates.accel=0;carRates.turnRate=0;}
   carPrev.speed=p.speed;carPrev.heading=p.heading;
-  carPrev.init=true;
+  carPrev.timeMs=nowMs;carPrev.init=true;
+  var duck=!!(G.seenNow||G.busted>0.35);
   carTelInput.speed=p.speed;
   carTelInput.rpm=lastEngineParams?lastEngineParams.rpm:820;
   carTelInput.slipAngle=p.slip||0;
-  carTelInput.turnRate=turnRate;
-  carTelInput.accel=accel;
-  carTelInput.duck=!!(G.seenNow||G.busted>0.35);
+  carTelInput.turnRate=carRates.turnRate;
+  carTelInput.accel=carRates.accel;
+  carTelInput.duck=duck;
   carTelemetryFrom(carTelInput,carTel);
   carSynthParams(carTel,carParams);
-  applyCarSynth(carParams,true,carScales,t);
+  rickshawParams(carTel,rickParams);
+  /* flyby: nearest ambient car only (07-render owns the list;
+     read x/y/heading/speed/alpha, never write). Engage inside
+     70m with real closing speed, release past 95m into a 2.5s
+     cooldown, silent while seen so the siren owns the chase. */
+  flyParams.gain=0;
+  if(!duck&&typeof ambientCars!=="undefined"&&ambientCars.length){
+    var best=null,bestDist=1e9,bestDx=0,bestDy=0;
+    for(var i=0;i<ambientCars.length;i++){
+      var c=ambientCars[i];
+      if(!c||c.alpha<0.3||(c.speed||0)<3)continue;
+      var dx=c.x-p.x,dy=c.y-p.y;
+      var d=Math.sqrt(dx*dx+dy*dy);
+      if(d<bestDist){bestDist=d;best=c;bestDx=dx;bestDy=dy;}
+    }
+    if(flyState.car&&best!==flyState.car&&bestDist>70)
+      flyState.car=null;
+    if(best&&bestDist<95){
+      var vx=Math.cos(best.heading)*(best.speed||0)-
+        Math.cos(p.heading)*p.speed;
+      var vy=Math.sin(best.heading)*(best.speed||0)-
+        Math.sin(p.heading)*p.speed;
+      var closing=bestDist>0.01?
+        -(bestDx*vx+bestDy*vy)/bestDist:0;
+      if(flyState.car===best||
+          (bestDist<70&&Math.abs(closing)>4&&
+           nowMs>=flyState.coolUntilMs)){
+        flyState.car=best;
+        var fwd=bestDx*Math.cos(p.heading)+
+          bestDy*Math.sin(p.heading);
+        var lat=-bestDx*Math.sin(p.heading)+
+          bestDy*Math.cos(p.heading);
+        flybyParams(fwd,closing,lat,flyParams,
+          Math.sqrt(vx*vx+vy*vy));
+      }
+    }else if(flyState.car){
+      flyState.car=null;
+      flyState.coolUntilMs=nowMs+2500;
+    }
+  }else flyState.car=null;
+  applyCarSynth(carParams,true,carMix,t,rickParams,flyParams);
 };

@@ -848,7 +848,7 @@ test('car synth params: idle vs redline, drift gate, brake/ABS, bounds',()=>{
     {speedNorm:0.8,rpm:4000,steer:0,slip:1,brake:0,absActive:false});
   assert.equal(grip.driftGain,0,'drift silent below gate');
   assert.equal(grip.whistleGain,0,'whistle silent below gate');
-  assert.ok(drift.driftGain>0.03&&drift.driftGain<=0.06,'drift capped');
+  assert.ok(drift.driftGain>0.01&&drift.driftGain<=0.03,'screech reduced under scrape');
   assert.ok(drift.whistleGain>0&&drift.whistleGain<=0.025);
   assert.equal(drift.driftQ,9);assert.equal(drift.whistleQ,4);
   assert.ok(Math.abs(drift.whistleSineHz-drift.driftFreqHz*0.88)<0.2);
@@ -924,11 +924,11 @@ test('car telemetry mapping + audio A/B mode parsing',()=>{
   assert.equal(sandbox.carAudioModeFrom('?audio=loud','bogus'),'blend');
   assert.equal(sandbox.carAudioModeFrom(null,null),'blend');
   assert.deepEqual(sandbox.carAudioModeScales('blend'),
-    {synth:0.55,samples:0.7});
+    {synth:0.55,samples:0.7,old:0.35,carEngine:1,rickshaw:0});
   assert.deepEqual(sandbox.carAudioModeScales('synth'),
-    {synth:1.25,samples:0});
+    {synth:1.25,samples:0,old:0,carEngine:1,rickshaw:0});
   assert.deepEqual(sandbox.carAudioModeScales('samples'),
-    {synth:0,samples:1});
+    {synth:0,samples:1,old:1,carEngine:1,rickshaw:0});
   assert.equal(sandbox.carAudioModeLabel('blend'),'Car sound: Blend');
   /* default blend, button cycle persists */
   assert.equal(sandbox.carAudioMode,'blend');
@@ -939,7 +939,115 @@ test('car telemetry mapping + audio A/B mode parsing',()=>{
   assert.equal(sandbox.carAudioMode,'samples');
   sandbox.cycleCarAudioMode();
   assert.equal(sandbox.carAudioMode,'blend');
-  /* query override at load */
+  /* query override at load is session-only: never persisted */
   const q=loadGame('?audio=samples');
   assert.equal(q.sandbox.carAudioMode,'samples');
+  assert.equal(q.store.get('slipline-car-audio-mode'),undefined,
+    '?audio= must not write localStorage');
+  q.sandbox.setCarAudioMode('synth',false);
+  assert.equal(q.store.get('slipline-car-audio-mode'),undefined,
+    'non-persist set leaves saved choice untouched');
+  q.sandbox.setCarAudioMode('synth',true);
+  assert.equal(q.store.get('slipline-car-audio-mode'),'synth',
+    'button path persists');
+});
+
+test('car synth round2: dt invariance, scrape, flyby, rickshaw, old-layer mix',()=>{
+  const {sandbox}=loadGame();
+  /* P1.1 same physical decel/turn at 30/60/120Hz -> same telemetry */
+  const decel=-30,turn=1.8; /* m/s^2, rad/s */
+  const tels=[1/30,1/60,1/120].map(dt=>{
+    const r=sandbox.carRatesFrom(24,0,24+decel*dt,turn*dt,dt);
+    assert.ok(Math.abs(r.accel-decel)<0.01,'accel per second at dt '+dt);
+    assert.ok(Math.abs(r.turnRate-turn)<0.001,'turnRate per second');
+    return sandbox.carTelemetryFrom({speed:24,rpm:3000,slipAngle:0.2,
+      turnRate:r.turnRate,accel:r.accel,duck:false});
+  });
+  for(const t of tels){
+    assert.equal(t.brake,1,'panic brake saturates at any frame rate');
+    assert.equal(t.absActive,true,'ABS proxy fires at any frame rate');
+    assert.equal(t.steer,tels[0].steer,'steer frame-rate invariant');
+  }
+  /* hitch clamp: a 1s stall cannot spike accel past the 0.1s clamp */
+  const hitch=sandbox.carRatesFrom(24,0,20,0,1);
+  assert.equal(hitch.dt,0.1);assert.equal(hitch.accel,-40);
+  assert.equal(sandbox.carRatesFrom(24,0,20,0,0).accel,0);
+  /* steer A: scrape dominates screech/whistle, silent straight */
+  const straight=sandbox.carSynthParams(
+    {speedNorm:0.8,rpm:4000,steer:0,slip:0,brake:0,absActive:false});
+  assert.equal(straight.scrapeGain,0,'scrape silent straight');
+  assert.equal(straight.chatterDepth,0);
+  const slide=sandbox.carSynthParams(
+    {speedNorm:0.8,rpm:4500,steer:0.5,slip:1,brake:0,absActive:false});
+  assert.ok(slide.scrapeGain>slide.driftGain*2,
+    'scrape dominates screech at full slip');
+  assert.ok(slide.scrapeGain>slide.whistleGain*3,
+    'scrape dominates whistle');
+  assert.ok(slide.scrapeGain<=0.08,'scrape capped');
+  assert.ok(slide.scrapeFreqHz<slide.driftFreqHz,
+    'scrape band lower than screech');
+  assert.ok(slide.scrapeQ<slide.driftQ,'scrape rougher (lower Q)');
+  assert.ok(slide.chatterHz>=11&&slide.chatterHz<=17,
+    'chatter LFO in 11-17Hz');
+  assert.ok(slide.chatterDepth>0&&
+    slide.chatterDepth<slide.scrapeGain,'chatter AM never inverts');
+  const midSlide=sandbox.carSynthParams(
+    {speedNorm:0.8,rpm:4500,steer:0.5,slip:0.5,brake:0,absActive:false});
+  assert.ok(midSlide.chatterHz<slide.chatterHz,
+    'chatter rate rises with slip');
+  /* duck while seen covers drift/scrape/whistle/brake (P2) */
+  const seen=sandbox.carSynthParams(
+    {speedNorm:0.8,rpm:4500,steer:0.5,slip:1,brake:1,
+     absActive:true,duck:true});
+  const unseen=sandbox.carSynthParams(
+    {speedNorm:0.8,rpm:4500,steer:0.5,slip:1,brake:1,
+     absActive:true,duck:false});
+  for(const k of ['driftGain','whistleGain','scrapeGain','brakeGain'])
+    assert.ok(Math.abs(seen[k]-unseen[k]*0.6)<0.001,k+' ducked x0.6');
+  /* steer B: flyby doppler/gain/pan curve */
+  const approach=sandbox.flybyParams(40,18,6);
+  const pass=sandbox.flybyParams(0,0,6);
+  const recede=sandbox.flybyParams(-40,-18,6);
+  assert.ok(approach.pitchRatio>1,'pitch up approaching');
+  assert.ok(recede.pitchRatio<1,'pitch drops receding');
+  assert.ok(pass.gain>approach.gain&&pass.gain>recede.gain,
+    'gain peaks at the pass');
+  assert.ok(pass.gain<=0.09,'flyby gain capped');
+  assert.ok(approach.pan>0&&recede.pan<0,'pan sign flips through pass');
+  assert.equal(pass.pan,0,'pan centred at the pass');
+  const slow=sandbox.flybyParams(30,4,6);
+  const fast=sandbox.flybyParams(30,36,6);
+  assert.ok(fast.fundHz>slow.fundHz,'V6 fundamental rises with rel speed');
+  assert.ok(slow.fundHz>=85&&fast.fundHz<=180,'fundamental in V6 band');
+  const far=sandbox.flybyParams(90,10,6);
+  assert.ok(far.gain<0.01,'far traffic is faint');
+  /* steer C: rickshaw pulse scales with rpm, auto-city detection */
+  const rIdle=sandbox.rickshawParams({rpm:1100,duck:false});
+  const rRev=sandbox.rickshawParams({rpm:3600,duck:false});
+  assert.ok(Math.abs(rIdle.pulseHz-1100/60)<0.1,'pulse = rpm/60');
+  assert.equal(rRev.pulseHz,60,'pulse clamped to 60Hz chug ceiling');
+  assert.ok(rRev.pulseHz>rIdle.pulseHz,'pulse rate scales with rpm');
+  assert.ok(rRev.buzzHz>rIdle.buzzHz&&rRev.buzzHz<=900);
+  assert.ok(rIdle.buzzHz>=300,'buzz band 300-900Hz');
+  assert.ok(rRev.gain>rIdle.gain&&rRev.gain<=0.1,'rickshaw gain capped');
+  assert.ok(rIdle.amBaseFrac+rIdle.amDepthFrac<=1,'AM never inverts');
+  const autos=sandbox.THEME_REGISTRY
+    .filter(t=>sandbox.isAutoCity(t)).map(t=>t.id).sort();
+  assert.deepEqual(autos,['chennai','delhi','pondicherry'],
+    'auto cities are Chennai/Delhi/Pondicherry');
+  const bengaluru=sandbox.THEME_REGISTRY.find(t=>t.id==='bengaluru');
+  assert.equal(sandbox.isAutoCity(bengaluru),false,
+    'Bengaluru white cab stays a car');
+  assert.equal(sandbox.isAutoCity(null),false);
+  /* auto mix: rickshaw primary, muscle samples faint, car engine off */
+  assert.deepEqual(sandbox.carAudioMixFor('blend',true),
+    {synth:0.55,samples:0.12,old:0.35,carEngine:0.15,rickshaw:1});
+  assert.deepEqual(sandbox.carAudioMixFor('synth',true),
+    {synth:1.25,samples:0,old:0,carEngine:0,rickshaw:1.15});
+  assert.deepEqual(sandbox.carAudioMixFor('samples',true),
+    {synth:0,samples:0.15,old:0.35,carEngine:0,rickshaw:0.85});
+  /* P1.4 old layers: synth off, blend reduced, samples existing */
+  assert.equal(sandbox.carAudioMixFor('synth',false).old,0);
+  assert.equal(sandbox.carAudioMixFor('blend',false).old,0.35);
+  assert.equal(sandbox.carAudioMixFor('samples',false).old,1);
 });

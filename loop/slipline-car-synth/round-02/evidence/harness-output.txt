@@ -1,0 +1,55 @@
+== P1.2 ?audio= session-only ==
+mode from ?audio=synth: synth | stored choice after load: undefined
+after button-path persist: blend
+
+== P1.1 dt invariance (decel -30 m/s^2, turn 1.8 rad/s) ==
+dt 1/30 accel -30 turnRate 1.8 brake 1 absActive true steer 0.6874
+dt 1/60 accel -30 turnRate 1.8 brake 1 absActive true steer 0.6874
+dt 1/120 accel -30 turnRate 1.8 brake 1 absActive true steer 0.6874
+round-1 *30 math would read accel -30/-15/-7.5 at those rates
+
+== steer A scrape vs screech (speedNorm 0.8) ==
+slip 0 scrape 0 @ 824 Hz Q1.1 chatter 11 Hz depth 0 | screech 0 @ 2070 Hz Q9 | whistle 0
+slip 0.25 scrape 0.0027 @ 879 Hz Q1.1 chatter 12.5 Hz depth 0.0015 | screech 0.0001 @ 2182.5 Hz Q9 | whistle 0.0001
+slip 0.5 scrape 0.0393 @ 934 Hz Q1.1 chatter 14 Hz depth 0.0216 | screech 0.0095 @ 2295 Hz Q9 | whistle 0.0044
+slip 0.75 scrape 0.0736 @ 989 Hz Q1.1 chatter 15.5 Hz depth 0.0405 | screech 0.0211 @ 2407.5 Hz Q9 | whistle 0.0098
+slip 1 scrape 0.075 @ 1044 Hz Q1.1 chatter 17 Hz depth 0.0413 | screech 0.0227 @ 2520 Hz Q9 | whistle 0.0105
+
+== steer B flyby curve (closing 18 -> -18, lateral 6m) ==
+relDist 60 closing 18 gain 0.0059 pitchRatio 1.081 fundHz 131.3 pan 0.7572
+relDist 40 closing 18 gain 0.0122 pitchRatio 1.081 fundHz 131.3 pan 0.6752
+relDist 20 closing 18 gain 0.0333 pitchRatio 1.081 fundHz 131.3 pan 0.4651
+relDist 0 closing 0 gain 0.0789 pitchRatio 1 fundHz 121.5 pan 0
+relDist -20 closing -18 gain 0.0333 pitchRatio 0.919 fundHz 111.7 pan -0.4651
+relDist -40 closing -18 gain 0.0122 pitchRatio 0.919 fundHz 111.7 pan -0.6752
+relDist -60 closing -18 gain 0.0059 pitchRatio 0.919 fundHz 111.7 pan -0.7572
+
+== steer C rickshaw vs car ==
+rpm 980 pulseHz 16.33 fundHz 32.7 buzzHz 311.2 gain 0.0509 am base/depth 0.55/0.45
+rpm 1500 pulseHz 25 fundHz 50 buzzHz 383.7 gain 0.057 am base/depth 0.55/0.45
+rpm 2400 pulseHz 40 fundHz 80 buzzHz 509.3 gain 0.0674 am base/depth 0.55/0.45
+rpm 3600 pulseHz 60 fundHz 120 buzzHz 676.7 gain 0.0814 am base/depth 0.55/0.45
+rpm 5200 pulseHz 60 fundHz 120 buzzHz 900 gain 0.1 am base/depth 0.55/0.45
+auto cities: chennai,delhi,pondicherry
+blend car  {"synth":0.55,"samples":0.7,"old":0.35,"carEngine":1,"rickshaw":0}
+blend auto {"synth":0.55,"samples":0.12,"old":0.35,"carEngine":0.15,"rickshaw":1}
+synth car  {"synth":1.25,"samples":0,"old":0,"carEngine":1,"rickshaw":0}
+synth auto {"synth":1.25,"samples":0,"old":0,"carEngine":0,"rickshaw":1.15}
+samples car  {"synth":0,"samples":1,"old":1,"carEngine":1,"rickshaw":0}
+samples auto {"synth":0,"samples":0.15,"old":0.35,"carEngine":0,"rickshaw":0.85}
+
+== fake AudioContext graph (blend, drift+panic, 60Hz) ==
+carSynth created: true master 1 sample mode gain 0.7
+engine gain 0.03663000000000001 road 0.011330000000000002 pan 0.3086
+scrape gain 0.036685 @ 981.3 Hz Q 1.1 chatter 17 Hz depth 0.020185000000000005
+screech gain 0.01111 whistle 0.005115 brake 0.015400000000000002 absDepth 0.0099 @ 15 Hz
+flyby gain 0.0193 fund 125.2 sub 62.6 pan 0.5984
+rickshaw gain (car city, must be 0) 0
+old layers blend x0.35: engineGain 0.00805 vs ep.gain 0.023 | old drift 0.010499999999999999 vs ep.driftGain 0.03 | old brakeTone 0.001925
+old layers synth x0: engineGain 0 wind 0 scrub 0 intake 0 exhaust 0 drift 0 brake 0 brakeTone 0 | sample scale 0
+old layers samples x1: old drift 0.03 vs ep.driftGain 0.03 | synth scrape 0 sample scale 1
+chennai blend: rickshaw base gain 0.05280000000000001 am depth 0.0432 am rate 60 Hz saw 120 square 60 buzz 852.1 Hz | car engine gain 0.0060142500000000005 sample scale 0.12
+seen: flyby gain 0 scrape (ducked) 0.022000000000000002
+paused: master 0 eng 0 scrape 0 flyby 0 rickshaw 0
+muted: master 0
+nodes created total: 155 growth over 30 frames: 0 (module-4 one-shots may add; synth graph same objects: true )

@@ -43,3 +43,32 @@ the new module).
 Nobody can hear it headless. Levels, blend balance and whether
 the synth sounds like a car need Ganesh's ears on a real device.
 ABS is a decel proxy for the noise pulse, not a gameplay system.
+
+## Ganesh steer 2027-01-01 19:11 PST (round 2 criteria)
+References (recreate originally, synth/sample licence-safe, NO copied audio):
+- Camry lunch-tray drift: FWD engine revving under load, plastic-tray scraping/chattering + muted tyre scrub, NOT sustained RWD squeal -> drift scrape layer.
+- Camry TRD V6 flyby: throaty V6 exhaust builds pitch/volume approaching, peaks passing, doppler drop receding -> flyby traffic with pan/doppler.
+- Chennai auto (youtube shorts EttfKQc_B5Q): rhythmic putt-putt/chugging small rickshaw engine, pitch/intensity fluctuating in traffic -> auto cities (Chennai/Delhi/Pondicherry etc per theme) get rickshaw engine character instead of car synth/sample blend.
+
+## Score history
+- Round 1: 6.5/10 ITERATE (independent reviewer, no P0, four P1s:
+  frame-rate telemetry, ?audio= persisting itself, 22/22 claim false
+  at commit, old synth never off). REVIEW.md in round-01/.
+- Round 2 builder: all four P1s fixed + steer A/B/C implemented
+  (scrape, flyby, rickshaw). Evidence round-02/evidence/
+  (harness param tables + fake-AC graph, clean-tree npm test).
+  Reviewer round 2 next; deploy once at loop end, not before.
+
+## Round 2 test honesty (P1.3)
+Clean tree (HEAD archive + round-2 04a/gates only): 22/23. Sole
+failure is the pre-existing music test
+(`sandbox.musicIntensityFor is not a function`). Ancestry: music
+commit 9ba0fcd (s20270101-14) IS an ancestor of HEAD, but commit
+2ac39d1 (s20270101-18, traffic lane) deleted the whole 172-line
+music block from src/08-input-ui-save.js, and every later commit
+inherits that. The dirty working-tree 08 is byte-identical to
+9ba0fcd's 08 (the music lane restoring it, uncommitted). So music
+is missing from HEAD and, unless a dirty tree was deployed, from
+live since s18. BLOCKER for any deploy claim of "tests pass":
+land the 08 music lane first or state 22/23 with this failure
+named. Round 2 does not stage or fix another lane's 08.
