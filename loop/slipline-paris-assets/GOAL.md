@@ -47,3 +47,26 @@ water/green/landmarks, landmark screen-px cap.
   on idle machine).
   Independent reviewer + Ganesh iPhone verdict owed;
   builder self-check only, depth-2 cannot spawn reviewer.
+- Round 2 (reviewer round 1: 5.7/10 FIX-FIRST): P0-1 Eiffel
+  tiny gold spider -> screen-space tapered lattice silhouette
+  (own scale floor 0.62, splayed legs, two platforms, cross-
+  hatch, arched skirt, SE shadow wedge, Champ de Mars lawn),
+  backdrop Eiffel 2.2x with lattice/platforms/shadow, intro
+  frame y -100 so tower clears PARIS caption. P0-2 target-ring
+  slabs -> rings killed everywhere; Pompidou pale roof with
+  muted edge tubes only (132x82 cap), Hotel de Ville/Louvre
+  slate pavilion roofs + courtyard + window rhythm, domes
+  single ribbed disc (shrunk round 2b) + finial on inset roof,
+  Notre-Dame louvre slits. P0-3 brown/green container fabric
+  -> zinc slate majority, cream limestone parapet stroke on
+  every backdrop block, ground #5f5c55 seam-matched, fabric
+  alpha up. Landmark scale floor 0.34. Garage P markers
+  shrink at district zoom (shared). Builder self-check
+  7.2/10: Eiffel/Pompidou/Hotel read without filename at
+  hold, fabric zinc-and-cream; domes still icon-adjacent at
+  district zoom (P1). Gates 31/31 with Dubai (rain/graphics
+  lane WIP flaked 1 unrelated test on rerun). Backdrop
+  2.2MB, 9 slices, max 57ms, done. Intro hold p=0.030,
+  mid p=0.540, exact-p capture. Headless draw 16.5ms avg
+  under load; iPhone fps owed. Independent reviewer rescore
+  + Ganesh iPhone verdict owed; builder self-check only.

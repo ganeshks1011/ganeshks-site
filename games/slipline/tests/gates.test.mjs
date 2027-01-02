@@ -226,22 +226,53 @@ test('vehicle registry fleet complete, Seattle patrol SUV',()=>{
   assert.equal(sandbox.AMBIENT_FADE_PLAYER,undefined,'no near-player fade');
   assert.ok(sandbox.AMBIENT_RECYCLE_DIST>250,'recycle far offscreen only');
   assert.ok(sandbox.AMBIENT_COUNT>=8,'ambient density raised');
-  // Round-03 P1-A: hero corners proud but not pushed further;
-  // supercar/auto pulled back (no tractor tread blocks)
-  for(const key of ['sedan','cabSedan','policeSuv']){
+  // Realism round-01 (Ganesh: tyres protruding too much): every
+  // registry model sits flush to ~1px proud of the flank at
+  // gameplay scale, thinner section, wheel read via arch cutout.
+  for(const key of hooks.vehicles.keys){
     const t=hooks.vehicles.tyre(key,2.813);
-    assert.ok(t.proud>=2.4&&t.proud<=4.4,
+    const isAuto=key.startsWith('auto');
+    assert.ok(t.proud>0.3&&t.proud<=(isAuto?1.6:1.1),
       key+' tyre proud '+t.proud+'px at gameplay scale');
-    assert.equal(t.narrow,false,key+' normal tyre pass');
+    assert.ok(t.thick<=t.bodyW*0.20,
+      key+' tyre section '+t.thick+'px vs body '+t.bodyW+'px');
+    assert.ok(t.out<0,key+' tyre centre inset under body: '+t.out);
   }
   for(const key of ['supercar','policeSupercar','autoRickshaw',
     'autoChennai','autoPondicherry']){
     const t=hooks.vehicles.tyre(key,2.813);
     assert.equal(t.narrow,true,key+' narrow tyre pass');
-    assert.ok(t.proud<=2.2,key+' tyre proud pulled back: '+t.proud);
-    assert.ok(t.thick<=4.4,key+' tyre thickness pulled back: '+t.thick);
     assert.ok(t.len<=8.6,key+' tyre length pulled back: '+t.len);
   }
+  // Realism round-02 P1s: long vehicles wider with readable
+  // arches, beam pool strength, no floating plate/bumper ticks
+  // (detail painters undo cabin lean), soft contact shadow.
+  for(const key of ['bus','truck','fireTruck','limousine']){
+    const m=hooks.vehicles.model(key);
+    assert.ok(m.wid>=1.08,key+' long body widened: '+m.wid);
+    const t=hooks.vehicles.tyre(key,2.813);
+    assert.ok(t.proud<=1.1,key+' still flush: '+t.proud);
+  }
+  assert.ok(hooks.vehicles.beamAlpha(0,false,false)>=0.36,
+    'headlight pool/beam reads at dusk');
+  const renderSrc=fs.readFileSync(path.join(root,
+    'src/07-render.js'),'utf8');
+  assert.ok(renderSrc.includes('longBody?1.22:0.95'),
+    'long-vehicle arch depth raised');
+  assert.ok(renderSrc.includes('Math.min(2.2,Wd*0.075'),
+    'cast shadow offset capped ~2px, no slab');
+  assert.ok(renderSrc.includes('carWheelRects(m,L,Wd).forEach'),
+    'contact shadow darkest at tyre patches');
+  assert.ok((renderSrc.match(/translate\(-cabLean\[0\],-cabLean\[1\]\)/g)||[]).length>=3,
+    'plates/bumper in body-top frame, no floating nose ticks');
+  assert.ok(!renderSrc.includes('rgba(235,246,255,.20)'),
+    'no hard white glass slash');
+  const gfxSrc=fs.readFileSync(path.join(root,
+    'src/07b-graphics.js'),'utf8');
+  assert.ok(gfxSrc.includes('rgba(168,186,206,.30)'),
+    'chrome beltline toned, not white outline');
+  assert.ok(gfxSrc.includes('alpha:0.34'),
+    'wet body reflection visible');
   // Round-03 P1-B: civil paint deck — distinct, value spread,
   // no mauve / police slate / taxi yellow
   const paints=sandbox.AMBIENT_PAINT;
@@ -679,7 +710,7 @@ test('chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
     '128m bake feather includes Chennai');
   assert.ok(render.includes('isChennai?"#4a463c"'),
     'detail ground tone matched to Chennai backdrop land');
@@ -777,7 +808,7 @@ test('las vegas city: intro, Strip desert, pylons, cab, LVMPD, mph, monorail',()
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
     '128m bake feather includes Las Vegas');
   assert.ok(render.includes('isLasVegas?"#574c3c"'),
     'detail ground tone matched to Las Vegas backdrop desert');
@@ -875,7 +906,7 @@ test('london city: intro, Thames, clock tower, wheel, twin towers, cab, Battenbu
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
     '128m bake feather includes London');
   assert.ok(render.includes('isLondon?"#45484c"'),
     'detail ground tone matched to London backdrop');
@@ -987,9 +1018,9 @@ test('new york city: intro, Manhattan rivers Central Park, Empire Chrysler, Time
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
     '128m bake feather includes New York');
-  assert.ok(render.includes('isNewYork?"#3e4248"'),
+  assert.ok(render.includes('isNewYork?"#464a50"'),
     'detail ground tone matched to NYC backdrop');
   assert.ok(render.includes('policeNypdSuv'),
     'NYPD SUV model registered');
@@ -1000,13 +1031,14 @@ test('new york city: intro, Manhattan rivers Central Park, Empire Chrysler, Time
   assert.ok(nyc.transit.some(v=>v.kind==='cityBus'),'city bus');
   assert.ok(nyc.transit.some(v=>v.kind==='articBus'),
     'articulated crosstown bus');
-  // Round-2 P0 fixes (reviewer 5.8): landmark screen-px cap,
-  // filler majority deco/glass, signs street-scale only
-  assert.ok(sandbox.nycLandmarkScale(0.15)<=0.22,
-    'landmarks not blank slabs at intro hold');
-  assert.ok(sandbox.nycLandmarkScale(0.55)<=0.75,
-    'landmark cap at district zoom');
-  assert.ok(sandbox.nycLandmarkScale(3)<=0.92,
+  // Round-3 P0 fixes (reviewer round-2 6.0): landmark
+  // screen-px FLOOR raised (cap made towers vanish), filler
+  // majority deco/glass, signs street-scale only
+  assert.ok(sandbox.nycLandmarkScale(0.15)>=0.4,
+    'Empire/Chrysler hold a footprint at intro hold');
+  assert.ok(sandbox.nycLandmarkScale(0.55)>=0.75,
+    'landmark floor at district zoom');
+  assert.ok(sandbox.nycLandmarkScale(3)<=1.0,
     'landmark cap at street zoom');
   assert.ok(sandbox.NYC.frame.h>sandbox.NYC.frame.w,
     'portrait frame, statue clears caption');
@@ -1018,8 +1050,8 @@ test('new york city: intro, Manhattan rivers Central Park, Empire Chrysler, Time
     assert.ok((fc.brownstoneRow||0)<fcTot*0.15,
       'brownstone filler under 15%');
   }
-  assert.ok(src.includes('sc<1.25'),
-    'NYC signs culled below street scale');
+  assert.ok(src.includes('sc>=1.25'),
+    'NYC junction sign stacks culled below street scale');
 });
 
 test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern, black-white police, Japanese signs kmh',()=>{
@@ -1113,7 +1145,7 @@ test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern,
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
     '128m bake feather includes Tokyo');
   assert.ok(render.includes('isTokyo?"#42464e"'),
     'detail ground tone matched to Tokyo backdrop');
@@ -1165,8 +1197,8 @@ test('paris city: intro, Seine Eiffel Arc, dark sedan white sign, white blue red
     'sign cull does not block the graph');
   assert.ok(Math.abs(sandbox.PAR.frame.w/sandbox.PAR.frame.h-
     390/844)<0.09,'portrait frame, no dead bands');
-  assert.ok(sandbox.parLandmarkScale(0.15)<=0.22,
-    'landmarks not blank slabs at intro hold');
+  assert.ok(sandbox.parLandmarkScale(0.15)>=0.32,
+    'landmarks hold a footprint at intro hold (R2 floor)');
   const map=sandbox.MAP_REGISTRY.find(m=>m.id==='paris-marais');
   assert.equal(map.introZoom,true,'5s whole-Paris intro on');
   assert.ok(map.attribution.includes('OpenStreetMap'));
@@ -1179,7 +1211,7 @@ test('paris city: intro, Seine Eiffel Arc, dark sedan white sign, white blue red
   assert.equal(theme.player.sign,'#f8fafc','white roof sign');
   assert.equal(theme.driveSide,'right');
   assert.equal(theme.units,'kmh','France units');
-  assert.equal(theme.ground,'#504a44',
+  assert.equal(theme.ground,'#5f5c55',
     'detail ground matched to backdrop, no seam');
   // Paris police white / thick blue / thin red, blue bar only
   assert.equal(theme.police.model,'policeParisHatch');
@@ -1223,9 +1255,9 @@ test('paris city: intro, Seine Eiffel Arc, dark sedan white sign, white blue red
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
     '128m bake feather includes Paris');
-  assert.ok(render.includes('isParis?"#504a44"'),
+  assert.ok(render.includes('isParis?"#5f5c55"'),
     'detail ground tone matched to Paris backdrop');
   assert.ok(render.includes('policeParisHatch'),
     'Paris police hatch registered');
@@ -1321,7 +1353,7 @@ test('sydney city: intro, harbour Opera shells Bridge, white sedan orange stripe
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
     '128m bake feather includes Sydney');
   assert.ok(render.includes('isSydney?"#46524c"'),
     'detail ground tone matched to Sydney backdrop');
@@ -1332,6 +1364,105 @@ test('sydney city: intro, harbour Opera shells Bridge, white sedan orange stripe
   for(const kind of ['ferry','tram','cityBus','whiteTaxi','ute',
     'station'])
     assert.ok(syd.transit.some(v=>v.kind===kind),kind);
+});
+
+test('dubai city: intro, canal Business Bay Burj needle, gold supercar, white green police supercar, Arabic English signs kmh',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('dubai-business-bay');
+  const dub=hooks.dubai;
+  assert.equal(dub.validate.ok,true,
+    JSON.stringify(dub.validate.errors));
+  assert.ok(dub.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.DUB.burj.h,828,'burj true height');
+  assert.ok(sandbox.DUB.burj.x>150&&sandbox.DUB.burj.y>150,
+    'burj NE in-graph true site');
+  assert.ok(sandbox.dubInWater(sandbox.DUB.lake.x,
+    sandbox.DUB.lake.y,0),'Burj Lake is water');
+  assert.ok(sandbox.dubInWater(-110,-610,0),
+    'canal centreline is water');
+  assert.equal(sandbox.dubInWater(0,0,0),false,
+    'graph not in canal');
+  assert.ok(sandbox.dubOnGreen(sandbox.DUB.lake.x,
+    sandbox.DUB.lake.y),'signs culled on lake');
+  assert.ok(sandbox.dubOnGreen(sandbox.DUB.metroX,0),
+    'signs culled on metro corridor');
+  assert.equal(sandbox.dubOnGreen(0,0),false,
+    'sign cull does not block the graph');
+  assert.ok(Math.abs(sandbox.DUB.frame.w/sandbox.DUB.frame.h-
+    390/844)<0.09,'portrait frame, no dead bands');
+  assert.ok(sandbox.dubLandmarkScale(0.19)>=0.38,
+    'landmark floor at hold, Burj does not vanish');
+  const map=sandbox.MAP_REGISTRY.find(
+    m=>m.id==='dubai-business-bay');
+  assert.equal(map.introZoom,true,'5s whole-city intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // road class normalisation: primary/secondary -> major
+  const majors=sandbox.EDGES.filter(
+    e=>e.roadClass==='major').length;
+  assert.ok(majors>=20,'arterials normalised to major: '+majors);
+  assert.ok(sandbox.EDGES.every(e=>
+    e.roadClass==='major'||e.roadClass==='minor'),
+    'no OSM class leaks into engine');
+  // gold supercar player, right-hand, km/h
+  const theme=sandbox.THEME_REGISTRY.find(t=>t.id==='dubai');
+  assert.equal(theme.player.model,'supercar');
+  assert.equal(theme.player.body,'#e8b10e','gold supercar');
+  assert.equal(theme.driveSide,'right');
+  assert.equal(theme.units,'kmh','UAE units');
+  assert.equal(theme.ground,'#62543f','seam tone');
+  assert.equal(theme.signText,'BUSINESS BAY · CANAL',
+    'sign text in-crop, not Sheikh Zayed Rd');
+  // Dubai police white/green supercar, blue lights only
+  assert.equal(theme.police.model,'policeSupercar');
+  assert.equal(theme.police.body,'#f8fafc','white body');
+  assert.equal(theme.police.roof,'#f8fafc','white roof');
+  assert.equal(theme.police.stripe,'#047857','green swoosh');
+  assert.deepEqual(theme.police.lightBar,
+    ['#2563eb','#2563eb'],'blue lights only');
+  assert.equal(theme.police.interceptor.body,'#f8fafc',
+    'interceptor stays white/green');
+  // bilingual names, never OSM class words
+  assert.equal(sandbox.chipStreet('unclassified'),
+    'Business Bay alley');
+  assert.equal(sandbox.chipStreet('شارع المستقبل'),
+    'Al Mustaqbal St');
+  assert.equal(sandbox.bladeTextFor('شارع المستقبل'),
+    'AL MUSTAQBAL ST');
+  assert.equal(sandbox.bladeTextFor('unclassified'),'');
+  // Dubai archetypes assigned, no leaks
+  const bv=hooks.buildings.validate();
+  assert.equal(bv.ok,true,JSON.stringify(bv.errors));
+  for(const id of ['glassSupertall','sandPodiumTower',
+    'whiteShellTower','mallPodium'])
+    assert.ok(bv.counts[id]>0,id+' assigned in Dubai');
+  for(const id of ['haussmannImmeuble','decoSetback',
+    'sandstoneHeritage','ginzaFlagship','stuccoTerrace'])
+    assert.equal(bv.counts[id],0,id+' no leak into Dubai');
+  const fv=hooks.streetFurniture.validate();
+  assert.equal(fv.ok,true,JSON.stringify(fv.errors));
+  assert.ok(fv.counts.stop>0,'UAE STOP octagons placed');
+  const src=fs.readFileSync(path.join(root,'src/07n-dubai.js'),
+    'utf8');
+  for(const needle of ['paintDubBlade','paintDubGuide',
+    'paintDubSpeed60','paintDubStop','paintDubGiveWay',
+    'paintDubNoEntry','paintDubMandatory','paintDubParking',
+    'paintDubMetro','paintDubTaxiRank','paintDubCamera',
+    'dubOnGreen','drawDubaiTransit','drawDubaiBackdrop',
+    'drawDubaiMarkings','drawDubaiGround','burj','canal',
+    'metroX','tolerance','BUS','TAXI','المترو'])
+    assert.ok(src.includes(needle),needle);
+  const render=fs.readFileSync(path.join(root,
+    'src/07-render.js'),'utf8');
+  assert.ok(render.includes(
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
+    '128m bake feather includes Dubai');
+  assert.ok(render.includes('isDubai?"#62543f"'),
+    'detail ground tone matched to Dubai backdrop');
+  assert.ok(dub.transit.length>=5,
+    'metro + abra + bus + taxi + suv + station');
+  for(const kind of ['metro','abra','cityBus','creamTaxi',
+    'suv','station'])
+    assert.ok(dub.transit.some(v=>v.kind===kind),kind);
 });
 
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{
@@ -1404,6 +1535,13 @@ test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{
   assert.ok(rainSrc.includes('band=d.y<104'),'HUD band streak fade');
   assert.ok(rainSrc.includes('reduceMotion?20')||
     rainSrc.includes('streaks:20'),'reduced-motion streak cap');
+  // Realism round-02 P1-2: spray/reflection visible at speed
+  assert.ok(rainSrc.includes('0.58*RAIN.wet'),
+    'spray alpha reads on wet asphalt');
+  assert.ok(rainSrc.includes('src.speed>=10'),
+    'spray fans counted for fast wet sources');
+  assert.ok(rainSrc.includes('"255,220,160",0.38*a'),
+    'headlight wet reflection streak visible');
 });
 test('recorded samples + synth SFX: licences, mix, beds, sirens, volume',()=>{
   assert.deepEqual(fs.readdirSync(path.join(root,'audio')).sort(),

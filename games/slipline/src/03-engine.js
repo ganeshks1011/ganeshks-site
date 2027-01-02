@@ -480,7 +480,16 @@ function effectiveRoadClasses(map){
   var minor=map.edges.filter(function(e){return e.roadClass!=="major";}).length;
   var derive=minor<map.edges.length*0.25;
   return map.edges.map(function(e){
-    if(!derive)return e.roadClass||"minor";
+    if(!derive){
+      /* OSM class normalisation (Dubai ASSETS P0): primary/
+         secondary are arterials, the rest minor service */
+      var rc=e.roadClass||"minor";
+      if(rc==="primary"||rc==="secondary")return "major";
+      if(rc==="tertiary"||rc==="residential"||
+         rc==="unclassified"||rc==="living_street")
+        return "minor";
+      return rc;
+    }
     return /Avenue|Boulevard|Way|Highway|Expressway|Parkway/i.test(e.street||"")?
       "major":"minor";
   });

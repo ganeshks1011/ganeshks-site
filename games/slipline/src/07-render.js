@@ -206,6 +206,8 @@ function introFrameForMap(){
     return PAR.frame;
   if(typeof isSydneyTheme==="function"&&isSydneyTheme())
     return SYD.frame;
+  if(typeof isDubaiTheme==="function"&&isDubaiTheme())
+    return DUB.frame;
   var b=(currentMap&&currentMap.bounds)||{minX:-400,minY:-500,maxX:400,maxY:500};
   /* whole city + waterfront strip, north-up top view */
   var padX=180,padY=120;
@@ -255,6 +257,8 @@ function beginIntroZoom(){
     scheduleParisBackdrop();
   if(typeof isSydneyTheme==="function"&&isSydneyTheme())
     scheduleSydneyBackdrop();
+  if(typeof isDubaiTheme==="function"&&isDubaiTheme())
+    scheduleDubaiBackdrop();
   try{buildDetailLayers();}catch(e){} /* no mid-dive bake jank */
   introZoom.t0=performance.now(); /* hold starts after the bake */
 }
@@ -408,7 +412,9 @@ function updateFeel(now){
     var rx=ent.x+laneVec[0]+Math.cos(ent.heading)*rear[0]*lenM,
         ry=ent.y+laneVec[1]+Math.sin(ent.heading)*rear[0]*lenM;
     var nx=-Math.sin(ent.heading),ny=Math.cos(ent.heading);
-    var halfTrack=rear[1]*widM,markW=Math.max(0.35,m.wheelT*widM*0.8);
+    var tdM=tyreDims(m,lenM,widM);
+    var halfTrack=rear[1]*widM+tdM.out,
+      markW=Math.max(0.3,tdM.thick*0.82);
     [-halfTrack,halfTrack].forEach(function(off){
       feel.skids.push({x1:rx+nx*off,y1:ry+ny*off,
         x2:rx+nx*off-Math.cos(ent.heading)*ent.speed*dt*1.4,
@@ -596,11 +602,11 @@ var MODEL_REGISTRY={
  van:{base:"suv",heightM:2.10,len:1.28,wid:1.10,nose:.40,rear:.46,taper:.38,
   cab:[-.44,.82,.86],ws:.07,rg:.03,detail:"van",head:"bar",shut:false,
   palette:{body:"#c8ccd2",cabin:"#1c2431",roof:"#c8ccd2"}},
- bus:{base:"van",len:1.95,wid:1.18,nose:.42,rear:.47,taper:.42,
+ bus:{base:"van",len:1.95,wid:1.30,nose:.42,rear:.47,taper:.42,
   cab:[-.47,.90,.88],ws:.05,rg:.02,axles:[[-.36,.5],[.36,.5]],
   detail:"bus",bodyH:4.6,cabH:3.6,shadowH:1.9,heightM:3.10,
   palette:{body:"#2a7f9e",cabin:"#16202f",roof:"#e8eef2"}},
- truck:{base:"van",len:1.72,wid:1.14,detail:"truck",bodyH:4.6,cabH:3.6,
+ truck:{base:"van",len:1.72,wid:1.26,detail:"truck",bodyH:4.6,cabH:3.6,
   shadowH:1.85,heightM:3.00,palette:{body:"#d8dde2",cabin:"#1c2431",roof:"#d8dde2"}},
  ambulance:{base:"van",heightM:2.65,len:1.32,detail:"ambulance",
   palette:{body:"#f4f6f8",cabin:"#1c2431",roof:"#f4f6f8",
@@ -608,7 +614,7 @@ var MODEL_REGISTRY={
  fireTruck:{base:"truck",heightM:3.10,len:1.80,detail:"fire",
   palette:{body:"#c1272d",cabin:"#1c2431",roof:"#c1272d",
    stripe:"#f8fafc",accentStripe:"#f8fafc"}},
- limousine:{base:"sedan",heightM:1.50,len:1.45,wid:1.02,cab:[-.34,.62,.74],
+ limousine:{base:"sedan",heightM:1.50,len:1.45,wid:1.08,cab:[-.34,.62,.74],
   detail:"limo",palette:{body:"#15181e",cabin:"#0d1420",roof:"#15181e"}},
  taxiSedan:{base:"sedan",detail:"taxiSign",
   palette:{body:"#f7c948",cabin:"#1c2431",roof:"#f7c948",sign:"#f8fafc"}},
@@ -657,10 +663,12 @@ var MODEL_REGISTRY={
   palette:{body:"#f8fafc",cabin:"#16202f",roof:"#d7e1ee",
    stripe:"#1d4ed8",accentStripe:"#facc15",pattern:"battenburg",
    roofLabel:"POLICE",lightBar:["#2563eb","#2563eb"]}},
+ /* Dubai police supercar: white + dark green, blue lights
+    only, no crest (ASSETS-DUBAI sec.10) */
  policeSupercar:{base:"supercar",detail:"policeSuper",
-  palette:{body:"#f8fafc",cabin:"#111827",roof:"#d7e1ee",
+  palette:{body:"#f8fafc",cabin:"#111827",roof:"#f8fafc",
    stripe:"#047857",accentStripe:"#065f46",roofLabel:"POLICE",
-   lightBar:["#dc2626","#2563eb"]}},
+   lightBar:["#2563eb","#2563eb"]}},
  /* City variants: same base model, city dims + detail painter. */
  cabSedan:{base:"taxiSedan",len:1.02,detail:"cabSedan"},
  torontoCab:{base:"taxiSedan",len:1.02,detail:"torontoCab"},
@@ -852,24 +860,53 @@ function carBodyPath(g,m,L,Wd){
   g.quadraticCurveTo(L/2,Wd/2,L/2,nose);
   g.closePath();
 }
-/* Tyre size in one place (round-03 P1-A): every pass (ground,
-   satellite, auto/supercar top, shadow rects) uses these dims so
-   they cannot stack into double tyres. Normal cars keep a proud
-   corner (~3.4px sedan at gameplay sc) and separate from asphalt
-   by sidewall/hub VALUE (drawTyre), not more push. Narrow
-   supercar/auto pull thickness, length and push back toward
-   round-01 proportions: proud ~1.8px, no tractor tread blocks. */
+/* Tyre size in one place (realism round-01, Ganesh: tyres
+   protruded too much): every pass (ground, arch, shadow rects,
+   parked, skid/spray anchors) uses these dims so they cannot
+   stack into double tyres. The outer tyre face sits flush to
+   ~0.8px proud of the flank at gameplay scale (was ~3.4px sedan,
+   ~4.1px patrol SUV: white-ringed pills like outriggers). The
+   wheel reads through the dark arch cutout drawn over the paint
+   (drawWheelArches), not through protrusion. Auto rear wheels
+   are genuinely exposed, so they keep a little more proud;
+   supercar rears are wide but flush. */
 function tyreDims(m,L,Wd){
-  var narrow=!!m.auto||m.key==="supercar"||m.key==="policeSupercar";
-  var thick=Wd*m.wheelT*(narrow?0.72:1.08);
-  var len=L*m.wheelL*(narrow?0.82:1.04);
-  var out=thick*(narrow?0.02:0.18);
-  /* proud = outer tyre edge past the full-width flank (Wd/2) at
-     the widest axle; gate-asserted at gameplay scale */
+  var isAuto=!!m.auto;
+  var isSuper=m.key==="supercar"||m.key==="policeSupercar";
+  var narrow=isAuto||isSuper;
+  var thick=Wd*m.wheelT*(isAuto?0.66:isSuper?0.72:0.74);
+  var len=L*m.wheelL*(narrow?0.84:0.94);
+  var proud=Wd*(isAuto?0.062:0.034);
+  /* out = tyre-centre offset from the widest axle's track point,
+     solved so the outer face is exactly `proud` past the flank */
   var widest=Math.max.apply(null,m.axles.map(function(a){return a[1];}));
-  return {thick:thick,len:len,out:out,narrow:narrow,
-    proud:Wd*widest+out+thick/2-Wd/2,
-    frontLen:L*0.16,frontThick:thick*0.92};
+  var out=Wd/2+proud-Wd*widest-thick/2;
+  var longBody=m.len>=1.4; /* bus/truck/fire/limo arches must
+     read at gameplay scale, not merge into the flank (r2 P1-5) */
+  return {thick:thick,len:len,out:out,narrow:narrow,proud:proud,
+    archLen:len*(longBody?1.36:1.24),
+    archDepth:thick*(isAuto?0.58:longBody?1.22:0.95),
+    frontLen:L*0.15,frontThick:thick*0.9};
+}
+/* Local body half-width at car-frame x: flanks are full width
+   over the axles, then curve to the narrower nose/rear faces.
+   Arches hug this local flank (supercar front axle sits on the
+   taper, auto rear on the rear curve), not the max width. */
+function flankHalfAt(m,L,Wd,x){
+  if(m.auto){
+    if(x>L*0.10)return Wd*(0.5-0.34*Math.pow((x/L-0.10)/0.40,1.6));
+    if(x<-L*0.30)return Wd*(0.5-0.08*Math.pow((-x/L-0.30)/0.20,1.5));
+    return Wd/2;
+  }
+  if(x>L*m.taper){
+    var tf=(x/L-m.taper)/(0.5-m.taper);
+    return Wd/2-(Wd/2-Wd*m.nose)*tf*tf;
+  }
+  if(x<L*m.rearTaper){
+    var tr=(m.rearTaper-x/L)/(m.rearTaper+0.5);
+    return Wd/2-(Wd/2-Wd*m.rear)*tr*tr;
+  }
+  return Wd/2;
 }
 /* Ground-frame wheel rects [cx,cy,len,thick]: the contact patches
    the AO must darken under, matching the drawn axles. */
@@ -913,7 +950,7 @@ function carShadowSprite(m,L,Wd){
      footprint and falls to zero one blur width outside it. */
   var steps=10;
   for(var i=steps;i>=1;i--){
-    var a=0.24*Math.pow(1-i/(steps+1),1.7);
+    var a=0.32*Math.pow(1-i/(steps+1),1.7);
     g.strokeStyle="rgba(5,8,14,"+a.toFixed(4)+")";
     g.lineWidth=blur*2*i/steps;
     silhouettePath();g.stroke();
@@ -935,15 +972,18 @@ function carBodyHeightPx(m,sc){
      heightM factor does the ordering; bodyH keeps supercar low
      and box bodies tall within the cap. */
   var hScale=Math.pow((m.heightM||1.45)/1.45,0.85);
-  var cap=Math.max(5.5,Math.min(12.5,(m.heightM||1.45)*7.2));
-  if(m.auto)cap=Math.min(cap,7);
+  var cap=Math.max(5,Math.min(9.5,(m.heightM||1.45)*6.2));
+  if(m.auto)cap=Math.min(cap,6);
   return Math.min(cap,m.bodyH*sc*leanF*hScale);
 }
 function drawCarShadow(px,py,heading,m,L,Wd,leanPx){
   var sprite=carShadowSprite(m,L,Wd);
   var dir=worldDirToScreenPx(0.78,-0.62,1);
   var dirLen=Math.hypot(dir[0],dir[1])||1;
-  var maxOff=Math.min(10,Wd*0.075*m.shadowH*((m.heightM||1.45)/1.45));
+  /* realism r2 P1-1: cast offset capped ~2px; the old 10px
+     offset + flat side face read as a rectangular slab behind
+     the rear bumper. Soft fringe + contact patches instead. */
+  var maxOff=Math.min(2.2,Wd*0.075*m.shadowH*((m.heightM||1.45)/1.45));
   /* [cast fraction, alpha, scale, lean fraction]: one soft
      cast (offset ~12% of car width, alpha .26, scaled 1.08 so
      the penumbra spreads and the far edge dissolves), then
@@ -954,7 +994,7 @@ function drawCarShadow(px,py,heading,m,L,Wd,leanPx){
      puts a dark fringe under every wheel while the cast and
      side band cover the south-east. Overlap is darkest at
      contact, fading south-east. */
-  var layers=[[1,0.11,1.05,0],[0,0.22,1.015,0.7]]; /* round-02 P1-4: soft fringe, not a slab */
+  var layers=[[1,0.16,1.07,0],[0,0.30,1.02,0.55]];
   var cw=sprite.canvas.width,ch=sprite.canvas.height;
   layers.forEach(function(layer){
     ctx.save();
@@ -966,67 +1006,129 @@ function drawCarShadow(px,py,heading,m,L,Wd,leanPx){
     ctx.drawImage(sprite.canvas,-cw/2,-ch/2);
     ctx.restore();
   });
+  /* darkest at the four tyre contact patches (r2 P1-1):
+     concentric soft ellipses, no hard edge, anchored to the
+     same carWheelRects/tyreDims as the drawn wheels */
+  ctx.save();
+  ctx.translate(px+leanPx[0]*0.55,py+leanPx[1]*0.55);
+  ctx.rotate(camPhi-heading);
+  carWheelRects(m,L,Wd).forEach(function(w){
+    [[1.9,0.10],[1.45,0.16],[1.05,0.24]].forEach(function(s){
+      ctx.fillStyle="rgba(3,6,11,"+s[1]+")";
+      ctx.beginPath();
+      ctx.ellipse(w[0],w[1],w[2]*0.62*s[0],Math.max(2.2,w[3]*0.85*s[0]),
+        0,0,7);ctx.fill();
+    });
+  });
+  ctx.restore();
 }
-/* One tyre in car frame: dark carcass, transverse tread grooves with
-   a slight chevron, sidewall line and a hub hint on the outer half.
-   side = -1/+1 (which flank), steer = front-axle visual angle.
-   This was called with no definition in the stopped registry lane. */
+/* One tyre in car frame: near-black carcass, longitudinal tread
+   ribs + transverse grooves, and an alloy rim band on the outer
+   edge (the side face of the wheel, seen from above as a sliver
+   inside the arch). No pale sidewall ring and no bright outer
+   edge: that white outline was what made the old tyres read as
+   protruding pills. side = -1/+1 flank, steer = front angle. */
 function drawTyre(x,y,w,h,side,steer){
   ctx.save();
   ctx.translate(x+w/2,y+h/2);
   if(steer)ctx.rotate(steer);
-  var r=Math.min(h*0.42,w*0.30);
-  /* Round-03 P1-A: value, not push. Carcass lifted off near-black
-     and the sidewall ring / hub / outer edge lightened so the
-     four corners separate from dark asphalt on the cab and the
-     patrol SUV at 390px; tread grooves stay finer than the
-     sidewall so a small tyre never reads as a tractor block. */
-  ctx.fillStyle="#20262f";
+  var r=Math.min(h*0.44,w*0.26);
+  ctx.fillStyle="#14181f";
   roundRect(-w/2,-h/2,w,h,r);ctx.fill();
-  ctx.strokeStyle="rgba(232,242,255,.84)";
-  ctx.lineWidth=Math.max(1,h*0.17); /* pale sidewall ring */
-  roundRect(-w/2+0.55,-h/2+0.55,w-1.1,h-1.1,Math.max(0.5,r-0.55));
+  /* tread: two longitudinal ribs + fine transverse grooves */
+  ctx.save();roundRect(-w/2,-h/2,w,h,r);ctx.clip();
+  ctx.strokeStyle="rgba(0,0,0,.55)";
+  ctx.lineWidth=Math.max(0.6,h*0.10);
+  ctx.beginPath();
+  [-0.22,0.22].forEach(function(f){
+    ctx.moveTo(-w/2,h*f);ctx.lineTo(w/2,h*f);});
   ctx.stroke();
-  if(w>=7.5){ /* tread grooves, clipped to the carcass */
-    ctx.save();roundRect(-w/2,-h/2,w,h,r);ctx.clip();
-    ctx.strokeStyle="rgba(190,208,230,.42)";
-    ctx.lineWidth=Math.max(0.7,h*0.07);
-    var grooves=Math.max(3,Math.round(w/4.4));
+  if(w>=7){
+    ctx.strokeStyle="rgba(205,220,240,.10)";
+    ctx.lineWidth=Math.max(0.6,h*0.07);
+    var grooves=Math.max(3,Math.round(w/3.6));
     ctx.beginPath();
     for(var gi=1;gi<grooves;gi++){
       var gx=-w/2+w*gi/grooves;
       ctx.moveTo(gx,-h/2);
-      ctx.lineTo(gx+(side<0?1:-1)*h*0.10,0);
+      ctx.lineTo(gx+(side<0?1:-1)*h*0.12,0);
       ctx.lineTo(gx,h/2);
     }
     ctx.stroke();
-    ctx.restore();
   }
-  /* hub on the outer half so the wheel reads attached, not a pill */
-  ctx.fillStyle="rgba(230,239,250,.97)";
-  var hubW=w*0.42,hubH=h*0.46;
-  roundRect(-hubW/2,(side<0?-h/2+h*0.08:h/2-h*0.08-hubH),
-    hubW,hubH,hubH*0.4);ctx.fill();
-  ctx.fillStyle="rgba(20,28,40,.88)";
-  ctx.beginPath();
-  ctx.arc(0,side<0?-h/2+h*0.08+hubH/2:h/2-h*0.08-hubH/2,
-    Math.max(0.7,hubH*0.22),0,7);ctx.fill();
-  /* bright outer edge: the corner line against the road */
-  ctx.strokeStyle="rgba(242,249,255,.92)";
-  ctx.lineWidth=Math.max(1,h*0.18);ctx.lineCap="round";
-  ctx.beginPath();
-  ctx.moveTo(-w/2+r*0.7,(side<0?-1:1)*(h/2-0.55));
-  ctx.lineTo(w/2-r*0.7,(side<0?-1:1)*(h/2-0.55));
-  ctx.stroke();
+  /* sidewall shoulder shading on the inner half */
+  ctx.fillStyle="rgba(255,255,255,.05)";
+  ctx.fillRect(-w/2,side<0?0:-h/2,w,h/2);
   ctx.restore();
+  /* alloy rim band on the outer edge + spoke ticks + centre cap */
+  var rimH=Math.max(1.2,h*0.46),rimW=w*0.62;
+  var rimY=side<0?-h/2+0.35:h/2-0.35-rimH;
+  ctx.fillStyle="#c2cedd";
+  roundRect(-rimW/2,rimY,rimW,rimH,rimH*0.42);ctx.fill();
+  ctx.fillStyle="rgba(230,238,248,.55)";
+  ctx.fillRect(-rimW/2+0.6,side<0?rimY+0.35:rimY+rimH-0.95,
+    rimW-1.2,0.6);
+  ctx.strokeStyle="rgba(18,24,34,.75)";
+  ctx.lineWidth=Math.max(0.7,rimH*0.20);
+  ctx.beginPath();
+  [-0.30,-0.10,0.10,0.30].forEach(function(f){
+    ctx.moveTo(w*f,rimY+0.4);ctx.lineTo(w*f,rimY+rimH-0.4);});
+  ctx.stroke();
+  ctx.fillStyle="#2a333f";
+  ctx.beginPath();
+  ctx.arc(0,rimY+rimH/2,Math.max(0.6,rimH*0.20),0,7);ctx.fill();
+  ctx.restore();
+}
+/* Wheel arches over the painted body top (realism round-01):
+   a dark cutout hugging the local flank at every axle, cutting
+   through livery stripes, with the inset tyre + rim visible
+   inside it and only a flush sliver outside the flank. Front
+   tyres steer inside the fixed arch. This is the ONLY top tyre
+   pass for every model (normal, auto, supercar, satellite):
+   one arch + one tyre per corner, never stacked pills. */
+function drawWheelArches(model,L,Wd,steerAng){
+  var td=tyreDims(model,L,Wd);
+  model.axles.forEach(function(a){
+    [-1,1].forEach(function(side){
+      var ax=L*a[0],flank=flankHalfAt(model,L,Wd,ax);
+      var cy=side*(Wd*a[1]+td.out);
+      var archY0=side<0?-flank-td.proud*0.55:flank-td.archDepth;
+      var archH=td.archDepth+td.proud*0.55;
+      ctx.fillStyle="rgba(4,6,9,.95)";
+      roundRect(ax-td.archLen/2,archY0,td.archLen,archH,
+        Math.min(archH*0.48,td.archLen*0.30));ctx.fill();
+      /* arch lip: faint paint edge on the inner boundary */
+      ctx.strokeStyle="rgba(235,244,255,.30)";
+      ctx.lineWidth=0.8;
+      ctx.beginPath();
+      var lipY=side<0?archY0+archH-0.5:archY0+0.5;
+      ctx.moveTo(ax-td.archLen*0.36,lipY);
+      ctx.lineTo(ax+td.archLen*0.36,lipY);ctx.stroke();
+      /* tyre inside the arch, clipped so steering corners
+         never paint over the flank paint */
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(ax-td.archLen/2-0.5,
+        side<0?-flank-td.proud-1.2:flank-td.archDepth-0.5,
+        td.archLen+1,td.archDepth+td.proud+1.7);
+      ctx.clip();
+      drawTyre(ax-td.len/2,cy-td.thick/2,td.len,td.thick,
+        side,a[0]>0?steerAng:0);
+      ctx.restore();
+    });
+  });
+  if(model.auto){ /* single front wheel under its mudguard */
+    drawTyre(L*0.38-td.frontLen/2,-td.frontThick/2,
+      td.frontLen,td.frontThick,1,steerAng);
+  }
 }
 /* Headlight beam strength by darkness (round-02 P1-6): the city is
    dusk-dark even at night=0, so the base beam must read on asphalt;
    dusk/night levels (cfg.night>0 from L11) throw it harder. Pure
    function of night so gates can assert dusk > day. */
 function beamAlpha(night,ambient,isPolice){
-  var base=ambient?0.23:isPolice?0.25:0.30;
-  return Math.min(0.52,base*(1+Math.max(0,night||0)*1.9));
+  var base=ambient?0.26:isPolice?0.30:0.36;
+  return Math.min(0.58,base*(1+Math.max(0,night||0)*1.9));
 }
 /* Roof plaque sizing (round-02 P1-2/P1-3): the word runs ALONG the
    roof length like a real roof marking, capped to 86% of the roof
@@ -1083,26 +1185,34 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
      shadow-cut. Skipped at satellite scale (glow blobs, not cars).
      The body pass (after buildings) must never redraw glow over roofs. */
   ctx.save();buildingShadowClip(x,y,44);
-  /* wet reflection: faint elongated body-colour smear on the street */
-  if(mode!=="body"){
+  /* wet reflection: faint elongated smear, ONLY on a wet road
+     (it used to glow on dry asphalt too: arcade, not realism) */
+  var wetF=(typeof RAIN!=="undefined")?RAIN.wet:0;
+  if(mode!=="body"&&wetF>0.05){
     ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
-    var refl=ctx.createRadialGradient(0,0,2,0,0,19.5*sc*0.95);
-    refl.addColorStop(0,"rgba(190,215,250,.13)");
+    var refl=ctx.createRadialGradient(-L*0.18,0,2,-L*0.18,0,19.5*sc*0.95);
+    refl.addColorStop(0,"rgba(190,215,250,"+(0.26*wetF).toFixed(3)+")");
+    refl.addColorStop(0.55,"rgba(190,215,250,"+(0.12*wetF).toFixed(3)+")");
     refl.addColorStop(1,"rgba(190,215,250,0)");
-    ctx.fillStyle=refl;ctx.scale(1.35,0.5);
+    ctx.fillStyle=refl;ctx.scale(1.5,0.55);
     ctx.beginPath();ctx.arc(0,0,19.5*sc*0.95,0,7);ctx.fill();
     ctx.restore();
   }
   /* headlight pool on the asphalt ahead of the car */
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
   var nightF=(G&&G.cfg&&G.cfg.night)||0;
-  var pool=ctx.createRadialGradient(L*0.95,0,2,L*0.95,0,L*1.05);
-  pool.addColorStop(0,isPolice?"rgba(215,232,255,"+(0.20+nightF*0.35)+")":
-    "rgba(255,232,170,"+(0.24+nightF*0.35)+")");
+  /* pool attached to the housings (r2 P1-3): centre just ahead
+     of the nose, bright core fading forward, never a detached
+     tick floating off the bumper */
+  var pool=ctx.createRadialGradient(L*0.80,0,2,L*0.80,0,L*0.95);
+  pool.addColorStop(0,isPolice?"rgba(215,232,255,"+(0.30+nightF*0.32)+")":
+    "rgba(255,232,170,"+(0.34+nightF*0.32)+")");
+  pool.addColorStop(0.5,isPolice?"rgba(215,232,255,"+(0.14+nightF*0.16)+")":
+    "rgba(255,232,170,"+(0.16+nightF*0.16)+")");
   pool.addColorStop(1,"rgba(255,232,170,0)");
   ctx.fillStyle=pool;
-  ctx.save();ctx.scale(1,0.52);
-  ctx.beginPath();ctx.arc(L*0.95,0,L*1.05,0,7);ctx.fill();ctx.restore();
+  ctx.save();ctx.scale(1,0.55);
+  ctx.beginPath();ctx.arc(L*0.80,0,L*0.95,0,7);ctx.fill();ctx.restore();
   ctx.restore();
   /* headlight beam: one shadow-cut trapezoid plus a bright core
      from each lamp, so the pair reads at gameplay size. Tall/long
@@ -1116,8 +1226,8 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   beam.addColorStop(1,"rgba(255,240,190,0)");
   ctx.fillStyle=beam;
   ctx.beginPath();
-  ctx.moveTo(L/2,-Wd*0.34);ctx.lineTo(L/2+beamLen,-Wd*1.08);
-  ctx.lineTo(L/2+beamLen,Wd*1.08);ctx.lineTo(L/2,Wd*0.34);
+  ctx.moveTo(L*0.44,-Wd*0.30);ctx.lineTo(L/2+beamLen,-Wd*0.92);
+  ctx.lineTo(L/2+beamLen,Wd*0.92);ctx.lineTo(L*0.44,Wd*0.30);
   ctx.closePath();ctx.fill();
   var lampYs=model.head==="single"?[0]:[-Wd*0.30,Wd*0.30];
   lampYs.forEach(function(ly){
@@ -1153,9 +1263,9 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     ug.addColorStop(0,blueOnly?
       (ugPh?"rgba(59,130,246,.3)":"rgba(37,99,235,.18)"):
       redOnly?(ugPh?"rgba(239,68,68,.3)":"rgba(185,28,28,.18)"):
-      (ugPh?"rgba(239,68,68,.27)":"rgba(59,130,246,.27)"));
+      (ugPh?"rgba(239,68,68,.19)":"rgba(59,130,246,.19)"));
   }else{
-    ug.addColorStop(0,"rgba(255,185,40,.24)");
+    ug.addColorStop(0,"rgba(255,185,40,.14)");
   }
   ug.addColorStop(1,"rgba(0,0,0,0)");
   ctx.fillStyle=ug;
@@ -1249,14 +1359,19 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
        it; the footprint edge stroke separates the two so the
        band reads as the car's side, never a trailer/slab. */
     if(isAuto||isSuper){
-      sideShade.addColorStop(0,"rgba(4,8,15,.14)");
-      sideShade.addColorStop(1,"rgba(4,8,15,.30)");
+      sideShade.addColorStop(0,"rgba(4,8,15,.30)");
+      sideShade.addColorStop(1,"rgba(4,8,15,.55)");
     }else{
-      sideShade.addColorStop(0,"rgba(4,8,15,.18)");
-      sideShade.addColorStop(1,"rgba(4,8,15,.38)");
+      /* realism round-01: deeper shade so a white police body's
+         side band reads as shaded flank, not a grey slab/trailer */
+      /* r2 P1-1: side/rear face graded down to contact-shadow
+         value at the ground edge so it merges with the soft
+         shadow instead of sitting as a pale slab/trailer */
+      sideShade.addColorStop(0,"rgba(4,8,15,.44)");
+      sideShade.addColorStop(1,"rgba(4,8,15,.72)");
     }
     ctx.fillStyle=sideShade;bodyPath();ctx.fill();
-    ctx.strokeStyle="rgba(8,13,22,.38)";ctx.lineWidth=1;
+    ctx.strokeStyle="rgba(8,13,22,.20)";ctx.lineWidth=1;
     bodyPath();ctx.stroke();
     if(!isAuto&&!isSuper){
       /* Side-face detail (round-02 P1-4): window band + pillars +
@@ -1283,15 +1398,14 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
        the top edge (carLean frame), half tucked under the body
        top drawn next, half protruding. Ground-frame wheels were
        detached pills once the body leaned away from them. */
-    /* Round-03 P1-A: ONE tyre pass per model. Normal cars draw
-       here (inner half tucked under the body top, outer corner
-       proud, no gap); auto/supercar skip this pass and draw only
-       the thinner top pass below — drawing both stacked two
-       offset pills per corner and read as tractor wheels. */
+    /* Ground contact pass (realism round-01): inset tyres at
+       the footprint, mostly covered by the body top drawn next;
+       only the flush outer sliver + contact shadow show here.
+       The arch pass on the body top carries the wheel read. */
     var td=tyreDims(model,L,Wd);
     var steerAng=Math.max(-0.34,Math.min(0.34,
       (opts&&typeof opts.steer==="number")?opts.steer:slip*0.55));
-    if(!td.narrow)model.axles.forEach(function(a){
+    model.axles.forEach(function(a){
       [-1,1].forEach(function(side){
         drawTyre(carLean[0]+L*a[0]-td.len/2,
           carLean[1]+side*(Wd*a[1]+td.out)-td.thick/2,td.len,td.thick,
@@ -1302,11 +1416,11 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   }
   /* centre highlight down hood/roof line, lit edge, shaded flank */
   var bodyGrad=ctx.createLinearGradient(0,-Wd/2,0,Wd/2);
-  bodyGrad.addColorStop(0,"rgba(255,255,255,.30)");
-  bodyGrad.addColorStop(0.30,"rgba(255,255,255,.02)");
-  bodyGrad.addColorStop(0.5,"rgba(255,255,255,.16)");
-  bodyGrad.addColorStop(0.72,"rgba(0,0,0,.04)");
-  bodyGrad.addColorStop(1,"rgba(0,0,0,.34)");
+  bodyGrad.addColorStop(0,"rgba(255,255,255,.09)");
+  bodyGrad.addColorStop(0.30,"rgba(255,255,255,.01)");
+  bodyGrad.addColorStop(0.5,"rgba(255,255,255,.07)");
+  bodyGrad.addColorStop(0.72,"rgba(0,0,0,.05)");
+  bodyGrad.addColorStop(1,"rgba(0,0,0,.30)");
   ctx.fillStyle=body;bodyPath();ctx.fill();
   ctx.fillStyle=bodyGrad;bodyPath();ctx.fill();
   /* Player outline is the strongest on the street: with the player
@@ -1325,13 +1439,13 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.save();bodyPath();ctx.clip();
   var coat=ctx.createLinearGradient(-L/2,-Wd/2,L/2,Wd/2);
   coat.addColorStop(0,"rgba(255,255,255,0)");
-  coat.addColorStop(0.42,"rgba(255,255,255,.16)");
+  coat.addColorStop(0.42,"rgba(255,255,255,.09)");
   coat.addColorStop(0.58,"rgba(255,255,255,.03)");
   coat.addColorStop(1,"rgba(255,255,255,0)");
   ctx.fillStyle=coat;ctx.fillRect(-L/2,-Wd/2,L,Wd);
   ctx.restore();
   /* bright rim on the lit side */
-  ctx.strokeStyle="rgba(255,255,255,.4)";ctx.lineWidth=1;
+  ctx.strokeStyle="rgba(255,255,255,.16)";ctx.lineWidth=1;
   ctx.beginPath();
   ctx.moveTo(-L/2+Wd*0.3,-Wd/2+0.8);ctx.lineTo(L*0.18,-Wd/2+0.8);
   ctx.quadraticCurveTo(L/2-1,-Wd*0.44,L/2-0.8,-Wd*0.16);
@@ -1407,11 +1521,11 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     ctx.translate(cabLean[0],cabLean[1]);
   }
   var glass=ctx.createLinearGradient(cabX,-cabW/2,cabX+cabL,cabW/2);
-  glass.addColorStop(0,"#33465f");glass.addColorStop(0.45,style.cabin);
-  glass.addColorStop(1,"#0d1624");
+  glass.addColorStop(0,"#26374c");glass.addColorStop(0.45,style.cabin);
+  glass.addColorStop(1,"#090f18");
   ctx.fillStyle=glass;
   roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.fill();
-  ctx.strokeStyle="rgba(190,220,255,.28)";ctx.lineWidth=0.9;
+  ctx.strokeStyle="rgba(190,220,255,.13)";ctx.lineWidth=0.9;
   roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.stroke();
   if(openTop){
     /* open cockpit: dark tub, two seats with headrests, folded
@@ -1468,19 +1582,37 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       roundRect(cabX,-cabW/2,cabL-L*model.ws-L*0.04,cabW*0.36,Wd*0.10);ctx.fill();
     }
     /* windshield trapezoid: wider at its base than at the roof */
-    ctx.fillStyle="rgba(190,226,255,.58)";
+    ctx.fillStyle="rgba(168,205,240,.20)";
     ctx.beginPath();
     ctx.moveTo(roofX+roofL,-cabW*roofHalfF);
     ctx.lineTo(cabX+cabL,-cabW*0.47);
     ctx.lineTo(cabX+cabL,cabW*0.47);
     ctx.lineTo(roofX+roofL,cabW*roofHalfF);
     ctx.closePath();ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.35)";
-    ctx.fillRect(cabX+cabL-Math.max(1.4,L*0.018),-cabW*0.44,
-      Math.max(1.4,L*0.018),cabW*0.88);
+    ctx.fillStyle="rgba(255,255,255,.10)";
+    ctx.fillRect(cabX+cabL-Math.max(1,L*0.012),-cabW*0.44,
+      Math.max(1,L*0.012),cabW*0.88);
+    /* sky reflection streak across the windshield glass */
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(roofX+roofL,-cabW*roofHalfF);
+    ctx.lineTo(cabX+cabL,-cabW*0.47);
+    ctx.lineTo(cabX+cabL,cabW*0.47);
+    ctx.lineTo(roofX+roofL,cabW*roofHalfF);
+    ctx.closePath();ctx.clip();
+    /* r2 P1-4: broken, low-alpha sky reflection, not a hard
+       full-width white slash across the glass */
+    ctx.strokeStyle="rgba(220,238,255,.08)";
+    ctx.lineWidth=Math.max(1.2,L*0.022);ctx.lineCap="round";
+    ctx.beginPath();
+    ctx.moveTo(roofX+roofL+L*0.015,cabW*0.30);
+    ctx.lineTo(roofX+roofL+L*0.055,cabW*0.02);
+    ctx.moveTo(cabX+cabL-L*0.045,-cabW*0.10);
+    ctx.lineTo(cabX+cabL-L*0.015,-cabW*0.30);ctx.stroke();
+    ctx.restore();
     if(!boxBody){
       /* rear glass trapezoid + side glass pillars */
-      ctx.fillStyle="rgba(150,195,238,.40)";
+      ctx.fillStyle="rgba(140,185,230,.16)";
       ctx.beginPath();
       ctx.moveTo(cabX,-cabW*0.46);ctx.lineTo(roofX,-cabW*roofHalfF);
       ctx.lineTo(roofX,cabW*roofHalfF);ctx.lineTo(cabX,cabW*0.46);
@@ -1505,33 +1637,22 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* mirrors scaled to body width (was fixed px): stalk + housing
      in body colour with a pale glass face. Not on the auto. */
   if(!isAuto){
-    var mirW=Math.max(2.6,L*0.055),mirH=Math.max(1.8,Wd*0.085);
+    var mirW=Math.max(2.4,L*0.05),mirH=Math.max(1.6,Wd*0.068);
     var mirX=cabX+cabL-L*model.ws-mirW*0.4;
     [-1,1].forEach(function(sd){
       var my=sd<0?-cabW/2-mirH*0.82:cabW/2-mirH*0.18;
       ctx.fillStyle="rgba(8,12,20,.75)";
       ctx.fillRect(mirX+mirW*0.3,sd<0?-cabW/2-mirH*0.3:cabW/2-mirH*0.7,
         mirW*0.34,mirH*0.7);
-      ctx.fillStyle=body;
+      ctx.fillStyle="#141a22"; /* black plastic housing */
       roundRect(mirX,my,mirW,mirH,mirH*0.38);ctx.fill();
+      ctx.fillStyle=body; /* painted cap on the outer face */
+      ctx.fillRect(mirX+mirW*0.62,my+mirH*0.14,mirW*0.30,mirH*0.72);
       ctx.strokeStyle="rgba(8,13,22,.7)";ctx.lineWidth=0.8;
       roundRect(mirX,my,mirW,mirH,mirH*0.38);ctx.stroke();
       ctx.fillStyle="rgba(205,232,255,.85)";
       ctx.fillRect(mirX+mirW*0.14,my+mirH*0.20,mirW*0.42,mirH*0.60);
     });
-  }
-  /* wheels already drawn at the ground footprint (2.5D pass);
-     at satellite scale draw them flat with the same tyre painter */
-  if(bodyH<=0.4){
-    var fd=tyreDims(model,L,Wd);
-    model.axles.forEach(function(a){
-      [-1,1].forEach(function(sd){
-        drawTyre(L*a[0]-fd.len/2,sd*(Wd*a[1]+fd.out)-fd.thick/2,
-          fd.len,fd.thick,sd,0);
-      });
-    });
-    if(isAuto)drawTyre(L*0.38-fd.frontLen/2,-fd.frontThick/2,
-      fd.frontLen,fd.frontThick,1,0);
   }
   /* roof label, readable at phone size */
   var label=isPolice?style.roofLabel:style.label;
@@ -1605,13 +1726,17 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   }
 
   if(isPolice&&(model.key==="policeSuv"||model.key==="policeVan")){
-    /* push bumper + skid plate: patrol SUV/van read at the nose */
+    /* push bumper + skid plate: patrol SUV/van read at the nose.
+       Body-top frame (undo cabin lean) or it floats as the
+       black tick ahead of police noses (r2 P1-3). */
+    ctx.save();ctx.translate(-cabLean[0],-cabLean[1]);
     ctx.fillStyle="rgba(10,14,22,.92)";
     roundRect(L/2-Math.max(2.4,L*0.035),-Wd*0.34,
       Math.max(2.4,L*0.035),Wd*0.68,1.6);ctx.fill();
     ctx.fillStyle="rgba(200,214,232,.55)";
     ctx.fillRect(L/2-Math.max(2.4,L*0.035),-Wd*0.10,
       Math.max(1.2,L*0.016),Wd*0.20);
+    ctx.restore();
   }
   if(isPolice&&isSuper){
     ctx.fillStyle="#047857";
@@ -1651,9 +1776,16 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       for(var i=0;i<n;i++){ctx.fillStyle=i%2?"#111827":"#f8fafc";
         ctx.fillRect(x0+i*cw,y,cw,h);}
     }
-    function plate(col){ctx.fillStyle=col||"#f8fafc";
+    function plate(col){
+      /* r2 P1-3 root cause: detail painters run in the cabin-
+         lean frame, so a plate at L/2 floated ahead of the
+         body-top nose as a detached tick. Plates belong to
+         the body top: undo the cabin lean. */
+      ctx.save();ctx.translate(-cabLean[0],-cabLean[1]);
+      ctx.fillStyle=col||"#f8fafc";
       ctx.fillRect(L/2-3,-Wd*0.2,3,Wd*0.4);
-      ctx.fillRect(-L/2,-Wd*0.2,3,Wd*0.4);}
+      ctx.fillRect(-L/2,-Wd*0.2,3,Wd*0.4);
+      ctx.restore();}
     if(detail==="pickup"){
       /* open bed behind the cab: dark floor, ribs, arch humps */
       var bedX0=-L*0.485,bedX1=cabX-L*0.015;
@@ -1679,13 +1811,28 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       var boxX1=detail==="truck"?L*0.10:
         detail==="bus"?cabX+cabL-L*model.ws-L*0.04:cabX+cabL*0.72;
       /* roof ribs / panel seams on the box */
-      ctx.strokeStyle="rgba(8,12,20,.26)";ctx.lineWidth=1;
+      /* r2 P1-5: roof panel seams + longitudinal seams + vents
+         at readable contrast; blank white slab roofs are gone */
+      ctx.strokeStyle="rgba(8,12,20,.44)";ctx.lineWidth=1.2;
       ctx.beginPath();
       var ribs=detail==="bus"?9:6;
       for(var rb=1;rb<ribs;rb++){
         var bx2=boxX0+(boxX1-boxX0)*rb/ribs;
         ctx.moveTo(bx2,-cabW*0.46);ctx.lineTo(bx2,cabW*0.46);}
+      [-0.24,0.24].forEach(function(f){
+        ctx.moveTo(boxX0+L*0.02,cabW*f);
+        ctx.lineTo(boxX1-L*0.02,cabW*f);});
       ctx.stroke();
+      if(detail!=="bus"){
+        ctx.fillStyle="rgba(30,40,54,.55)";
+        [0.28,0.58].forEach(function(f){
+          roundRect(boxX0+(boxX1-boxX0)*f,-cabW*0.13,
+            (boxX1-boxX0)*0.13,cabW*0.26,Wd*0.05);ctx.fill();});
+        ctx.fillStyle="rgba(255,255,255,.20)";
+        [0.28,0.58].forEach(function(f){
+          ctx.fillRect(boxX0+(boxX1-boxX0)*f+1.5,-cabW*0.13+1.5,
+            (boxX1-boxX0)*0.13-3,1.6);});
+      }
       ctx.strokeStyle="rgba(8,13,22,.45)";ctx.lineWidth=1.2;
       roundRect(boxX0,-cabW/2,boxX1-boxX0,cabW,Wd*0.08);ctx.stroke();
       if(detail==="truck"){
@@ -1769,8 +1916,18 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       }
       plate(style.plate);
     }else if(detail==="limo"){
-      /* long window band, chrome strip, partition + extra doors */
-      ctx.fillStyle="rgba(190,205,225,.75)";
+      /* long window band, toned chrome strip, partition + doors;
+         roof panel seams + sunroof so the long roof is not a
+         blank slab (r2 P1-5) */
+      ctx.fillStyle="rgba(14,22,34,.85)";
+      roundRect(cabX+cabL*0.18,-cabW*0.20,cabL*0.26,cabW*0.40,Wd*0.06);
+      ctx.fill();
+      ctx.strokeStyle="rgba(220,232,248,.30)";ctx.lineWidth=1.1;
+      ctx.beginPath();
+      [-0.30,-0.08,0.14].forEach(function(f){
+        ctx.moveTo(L*f,-cabW*0.30);ctx.lineTo(L*f,cabW*0.30);});
+      ctx.stroke();
+      ctx.fillStyle="rgba(170,188,208,.42)";
       ctx.fillRect(-L*0.46,-Wd/2+Wd*0.06,L*0.92,Math.max(1.2,Wd*0.028));
       ctx.fillRect(-L*0.46,Wd/2-Wd*0.088,L*0.92,Math.max(1.2,Wd*0.028));
       ctx.strokeStyle="rgba(220,232,248,.5)";ctx.lineWidth=1.2;
@@ -2330,29 +2487,18 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   }
   /* lights sit on the body top, not the cabin roof */
   if(cabH>0.4)ctx.translate(-cabLean[0],-cabLean[1]);
-  /* Top wheel pass (auto + supercar only, and their ONLY pass —
-     round-03 P1-A): thinner/shorter pills straddling the body
-     edge over canopy/flank at the registry axles, proud ~1.8px
-     at gameplay scale, so every wheel overlaps the body with no
-     white gap and the auto's three-wheel stance is countable at
-     390px without tractor tread blocks. */
-  if(isAuto||isSuper){
-    var tw=tyreDims(model,L,Wd);
-    var twSteer=Math.max(-0.34,Math.min(0.34,
-      (opts&&typeof opts.steer==="number")?opts.steer:slip*0.55));
-    model.axles.forEach(function(a){
-      [-1,1].forEach(function(sd){
-        drawTyre(L*a[0]-tw.len/2,sd*(Wd*a[1]+tw.out)-tw.thick/2,
-          tw.len,tw.thick,sd,a[0]>0?twSteer:0);
-      });
-    });
-    if(isAuto){ /* single front wheel + mudguard band over it */
-      drawTyre(L*0.38-tw.frontLen/2,-tw.frontThick/2,
-        tw.frontLen,tw.frontThick,1,twSteer);
-      ctx.fillStyle=body;
-      ctx.beginPath();
-      ctx.ellipse(L*0.34,0,L*0.035,Wd*0.11,0,0,7);ctx.fill();
-    }
+  /* Wheel arch pass for EVERY model (realism round-01): dark
+     arch cutouts over paint/livery with the inset tyre inside,
+     front wheels steering. Replaces the old auto/supercar top
+     pills and the satellite flat pass. Auto keeps its mudguard
+     band over the single front wheel. */
+  var archSteer=Math.max(-0.34,Math.min(0.34,
+    (opts&&typeof opts.steer==="number")?opts.steer:slip*0.55));
+  drawWheelArches(model,L,Wd,archSteer);
+  if(isAuto){
+    ctx.fillStyle=body;
+    ctx.beginPath();
+    ctx.ellipse(L*0.34,0,L*0.035,Wd*0.11,0,0,7);ctx.fill();
   }
   /* Headlights by registry head type, inset on tapered noses
      (supercar/auto tips are narrower than the pair, which floated):
@@ -2384,14 +2530,26 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     ctx.fillStyle="rgba(20,28,40,.55)";
     [-0.21,0,0.21].forEach(function(f){
       ctx.fillRect(hlInset,Wd*f-0.8,Math.max(3.4,L*0.045),1.6);});
-  }else{ /* wedge */
+  }else{ /* wedge in a dark housing, bright projector core */
     [-1,1].forEach(function(sd){
+      ctx.fillStyle="rgba(10,15,22,.92)";
+      ctx.beginPath();
+      ctx.moveTo(hlInset-1.2,sd*(hlY+1.2));
+      ctx.lineTo(hlInset+Math.max(3.4,L*0.045)+0.8,sd*hlY*0.82);
+      ctx.lineTo(hlInset+Math.max(3.4,L*0.045)+0.8,sd*(hlY-Wd*0.24-1.2));
+      ctx.lineTo(hlInset-1.2,sd*(hlY-Wd*0.30-1.2));
+      ctx.closePath();ctx.fill();
+      ctx.fillStyle="#fff6d8";
       ctx.beginPath();
       ctx.moveTo(hlInset,sd*hlY);
       ctx.lineTo(hlInset+Math.max(3.4,L*0.045),sd*hlY*0.82);
       ctx.lineTo(hlInset+Math.max(3.4,L*0.045),sd*(hlY-Wd*0.24));
       ctx.lineTo(hlInset,sd*(hlY-Wd*0.30));
       ctx.closePath();ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.95)";
+      ctx.beginPath();
+      ctx.arc(hlInset+Math.max(2,L*0.028),sd*(hlY-Wd*0.13),
+        Math.max(1,Wd*0.038),0,7);ctx.fill();
     });
     ctx.fillStyle="rgba(220,240,255,.65)";
     ctx.fillRect(hlInset+Math.max(2.6,L*0.034),-hlY+Wd*0.05,
@@ -2400,7 +2558,16 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* Tail lights: pair, or vertical stacks on box bodies; brake
      brightens the pair and throws a red glow on the asphalt. */
   var braking=opts&&opts.brake;
-  ctx.fillStyle=braking?"#ff1f1f":"#ff4d4d";
+  /* dark tail-light housings behind the lenses */
+  ctx.fillStyle="rgba(10,14,20,.92)";
+  var tlHY=isSuper?Wd*0.3:isAuto?Wd*0.38:Wd*0.42;
+  roundRect(-L/2+(isSuper?0.7:0)-0.6,-tlHY-0.8,
+    Math.max(3.2,L*0.04)+1.2,(isSuper||isAuto)?Wd*0.24+1.6:Wd*0.28+1.6,1.8);
+  ctx.fill();
+  roundRect(-L/2+(isSuper?0.7:0)-0.6,tlHY-((isSuper||isAuto)?Wd*0.24:Wd*0.28)-0.8,
+    Math.max(3.2,L*0.04)+1.2,(isSuper||isAuto)?Wd*0.24+1.6:Wd*0.28+1.6,1.8);
+  ctx.fill();
+  ctx.fillStyle=braking?"#ff1f1f":"#e83a3a";
   var tlY=isSuper?Wd*0.3:isAuto?Wd*0.38:Wd*0.42,
       tlH=(isSuper||isAuto)?Wd*0.24:Wd*0.28;
   var tlX=-L/2+(isSuper?1.5:0),tlW=Math.max(3.2,L*0.04);
@@ -2435,8 +2602,9 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* graphics finish (07b): normal-fake flank shade, roughness
      specular, clear coat, panel detail — on the leaned body top */
   if(typeof gfxCarFinish==="function")
-    gfxCarFinish(model,L,Wd,leanLocal(bodyH),heading,isPolice,
-      ambient,sc);
+    /* ctx is already translated onto the leaned body top here;
+       passing the lean again double-offset every crease/mirror */
+    gfxCarFinish(model,L,Wd,[0,0],heading,isPolice,ambient,sc);
   ctx.restore();
 }
 /* Parked car baked from the same registry model as moving traffic
@@ -2451,16 +2619,26 @@ function drawParkedVehicle(t,modelKey,paint,k){
   var L=ROAD_CAR.carLen*m.len*0.5*k,Wd=ROAD_CAR.carWid*m.wid*0.5*k;
   t.fillStyle="rgba(0,0,0,.42)"; /* SE cast, bake space */
   t.save();t.translate(1.6,2.0);carBodyPath(t,m,L,Wd);t.fill();t.restore();
-  /* wheels at registry axles, tucked at the flanks */
+  /* wheels at registry axles, inset flush (same tyreDims as
+     moving cars; parked cars were the last protruding pills) */
+  var ptd=tyreDims(m,L,Wd);
   t.fillStyle="rgba(4,6,10,.95)";
-  var wheelL=L*m.wheelL,wheelT=Wd*m.wheelT;
   m.axles.forEach(function(a){
     [-1,1].forEach(function(sd){
-      roundRectOn(t,L*a[0]-wheelL/2,sd*Wd*a[1]-wheelT/2,
-        wheelL,wheelT,wheelT*0.42);t.fill();});
+      roundRectOn(t,L*a[0]-ptd.len/2,sd*(Wd*a[1]+ptd.out)-ptd.thick/2,
+        ptd.len,ptd.thick,ptd.thick*0.42);t.fill();});
   });
   t.globalAlpha=0.94;t.fillStyle=paint;
   carBodyPath(t,m,L,Wd);t.fill();t.globalAlpha=1;
+  /* arch notches over the paint at each axle */
+  t.fillStyle="rgba(4,6,9,.92)";
+  m.axles.forEach(function(a){
+    [-1,1].forEach(function(sd){
+      var flank=flankHalfAt(m,L,Wd,L*a[0]);
+      var ay=sd<0?-flank-ptd.proud*0.4:flank-ptd.archDepth;
+      roundRectOn(t,L*a[0]-ptd.archLen/2,ay,ptd.archLen,
+        ptd.archDepth+ptd.proud*0.4,ptd.archDepth*0.45);t.fill();});
+  });
   t.strokeStyle="rgba(6,10,16,.6)";t.lineWidth=Math.max(0.8,0.45*k);
   carBodyPath(t,m,L,Wd);t.stroke();
   var cabX=L*m.cab[0],cabL=L*m.cab[1],cabW=Wd*m.cab[2];
@@ -3460,12 +3638,13 @@ function* buildDetailLayersGen(){
   var isTokyo=currentTheme&&currentTheme.id==="tokyo";
   var isParis=currentTheme&&currentTheme.id==="paris";
   var isSydney=currentTheme&&currentTheme.id==="sydney";
+  var isDubai=currentTheme&&currentTheme.id==="dubai";
   var archCity=isSeattle?"seattle":(isToronto?"toronto":
     (isMumbai?"mumbai":(isDelhi?"delhi":
     (isBengaluru?"bengaluru":(isChennai?"chennai":
     (isLasVegas?"lasvegas":(isLondon?"london":
     (isNewYork?"newyork":
-    (isTokyo?"tokyo":(isParis?"paris":(isSydney?"sydney":null)))))))))));
+    (isTokyo?"tokyo":(isParis?"paris":(isSydney?"sydney":(isDubai?"dubai":null))))))))))));
   yield "R4 P01P03 baked fabric roofs get the sa"; /* bake slice boundary */
   /* R4 P0-1/P0-3: baked fabric roofs get the same material paint as
      extruded roofs (seam grid by material, mottling, parapet shadow
@@ -3786,8 +3965,8 @@ function* buildDetailLayersGen(){
      (was desat ground x0.68, ~20 levels darker than the plate). */
   g.fillStyle=isSeattle?"#353c45":isDelhi?"#48443a":
     isBengaluru?"#3c463c":isChennai?"#4a463c":
-    isLasVegas?"#574c3c":isLondon?"#45484c":isNewYork?"#3e4248":
-    isTokyo?"#42464e":isParis?"#504a44":isSydney?"#46524c":
+    isLasVegas?"#574c3c":isLondon?"#45484c":isNewYork?"#464a50":
+    isTokyo?"#42464e":isParis?"#5f5c55":isSydney?"#46524c":isDubai?"#62543f":
     desatHex(SAT.ground,0.32,0.68); /* Tokyo plate tone matched (seam) */
   g.fillRect(0,0,(maxX-minX)*k,(maxY-minY)*k);
   yield "R4 P15 ground material valuenoise mottl"; /* bake slice boundary */
@@ -3982,7 +4161,7 @@ function* buildDetailLayersGen(){
     /* Delhi/Bengaluru cell ground lifted to backdrop land value
        (x0.84 vs x0.48): the dark cell field was the rectangle. */
     g.fillStyle=desatHex(SAT.ground,0.3,
-      (isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?0.8+gh*0.1:
+      (isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?0.8+gh*0.1:
       (isTokyo?0.4:0.48)+gh*0.08); /* R7 P1-1: narrow tone range, no checker */
     g.fillRect(-21*k,-18*k,42*k,36*k);
     if(nearReal){
@@ -4001,10 +4180,11 @@ function* buildDetailLayersGen(){
         isChennai?(gh>0.55?"#514c40":"#4a463c"):
         isLasVegas?(gh>0.55?"#605444":"#574c3c"):
         isLondon?(gh>0.55?"#4e5152":"#45484c"):
-        isNewYork?(gh>0.55?"#484c52":"#3e4248"):
+        isNewYork?(gh>0.55?"#50545a":"#464a50"):
         isTokyo?(gh>0.55?"#4c5058":"#42464e"):
-        isParis?(gh>0.55?"#5a544c":"#504a44"):
+        isParis?(gh>0.55?"#68655e":"#5f5c55"):
         isSydney?(gh>0.55?"#505c54":"#46524c"):
+        isDubai?(gh>0.55?"#786a52":"#62543f"):
         isTokyo?(gh>0.55?"#2e3238":"#2a2e34"):
         (gh>0.55?"#383d44":"#343941"); /* R7 P1-1: dark apron */
       g.fillRect(-19.5*k,-16.5*k,39*k,33*k);
@@ -4023,7 +4203,7 @@ function* buildDetailLayersGen(){
          from an independent hash so neighbours do not repeat tone */
       fabricRoof(frx,fry,frw,frh,gh,
         desatHex(SAT.roofs[Math.floor(detailHash(fbx*7,fby*3)*97)%SAT.roofs.length],
-          0.3,(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?0.56+gh*0.24:
+          0.3,(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?0.56+gh*0.24:
           0.42+gh*0.22),fwall); /* backdrop roof value, seam tone match */
     }
     g.restore();
@@ -4485,6 +4665,8 @@ function* buildDetailLayersGen(){
          parOnGreen(fx,fy))continue;
       if(isSydney&&typeof sydOnGreen==="function"&&
          sydOnGreen(fx,fy))continue;
+      if(isDubai&&typeof dubOnGreen==="function"&&
+         dubOnGreen(fx,fy))continue;
       if(isLondon&&typeof lonOnGreen==="function"&&
          lonOnGreen(fx,fy))continue;
       /* R3: footprint smaller than the placement step (was wider
@@ -4591,6 +4773,15 @@ function* buildDetailLayersGen(){
           ["#7a8288","#6a7278","#8a8d88"];
         fRoof=sPal[Math.floor(detailHash(fx*7,fy*3)*97)%sPal.length];
       }
+      if(isDubai&&typeof dubDistrict==="function"){
+        /* Dubai fabric: glass downtown, sand/white Business
+           Bay, pale boulevard podiums */
+        var dDist=dubDistrict(fx,fy);
+        var dPal=dDist==="downtown"?["#8d99a2","#7a8894","#a8b0b6"]:
+          dDist==="boulevard"?["#b0a58e","#9aa6ae","#c8bca0"]:
+          ["#a8b0b6","#c2b498","#d0c2a4"];
+        fRoof=dPal[Math.floor(detailHash(fx*7,fy*3)*97)%dPal.length];
+      }
       if(isNewYork&&typeof nycDistrict==="function"){
         /* NYC fabric at mid-zoom: limestone midtown, warm
            theatre, brownstone murray/upper, glass hudson yards */
@@ -4607,7 +4798,7 @@ function* buildDetailLayersGen(){
       if(dRoad2<270){
         var flDesat=isIndia?0.18:isNewYork?0.42:
           (currentTheme&&currentTheme.id==="seattle"?0.22:0.3);
-        var flF=(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?0.58+fh*0.3:0.44+fh*0.34; /* backdrop roof value */
+        var flF=(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?0.58+fh*0.3:0.44+fh*0.34; /* backdrop roof value */
         var flEn=makeFillerEntry(fx,fy,fw/k,fhh/k,bAng,fh,fLevels,
           desatHex(fRoof,flDesat,flF),desatHex(fRoof,flDesat,flF*0.72),
           desatHex(fRoof,flDesat,Math.min(1.25,flF*1.18)));
@@ -4631,7 +4822,8 @@ function* buildDetailLayersGen(){
             (isTokyo?tokArchetypeDistrict(fx,fy):
             (isParis?parArchetypeDistrict(fx,fy):
             (isSydney?sydArchetypeDistrict(fx,fy):
-            seaDistrict(fx,fy))))))))))),poiKind:null,poiDist:1e9,
+            (isDubai?dubArchetypeDistrict(fx,fy):
+            seaDistrict(fx,fy)))))))))))),poiKind:null,poiDist:1e9,
           seed:fSeed}),fSeed);
         fillerList.push(flEn);
       }
@@ -4646,11 +4838,12 @@ function* buildDetailLayersGen(){
         isLondon?"rgba(74,72,68,.92)":
         isNewYork?"rgba(66,70,76,.92)":
         isTokyo?"rgba(66,70,78,.92)":
-        isParis?"rgba(80,74,68,.92)":
+        isParis?"rgba(95,92,85,.92)":
         isSydney?"rgba(70,82,76,.92)":
+        isDubai?"rgba(110,96,74,.92)":
         "rgba(54,64,82,.92)"; /* SE wall plane (city warm) */
       basectx.fillRect(-fw/2+(1+fLevels*0.42)*k,-fhh/2+(1.4+fLevels*0.55)*k,fw,fhh);
-      basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?0.58+fh*0.3:0.44+fh*0.34);
+      basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?0.58+fh*0.3:0.44+fh*0.34);
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh);
       basectx.fillStyle="rgba(190,215,250,.06)";
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh*0.4);
@@ -4811,6 +5004,8 @@ function* buildDetailLayersGen(){
         "rgba(104,94,80,.92)":"rgba(70,66,62,.92)"):
         isSydney?(southness>eastness?
         "rgba(112,98,78,.92)":"rgba(72,78,72,.92)"):
+        isDubai?(southness>eastness?
+        "rgba(150,134,106,.92)":"rgba(110,96,74,.92)"):
         (southness>eastness?
         "rgba(58,50,48,.92)":"rgba(34,42,56,.92)");
       bctx.fill();
@@ -4862,7 +5057,7 @@ function* buildDetailLayersGen(){
     /* archetype from form + district + nearest POI kind (Seattle) */
     var archSeed=detailHash(cx*3.1+17,cy*2.7-5);
     var poiNear=(isSeattle||isToronto||isMumbai||isDelhi||
-      isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?nearestPoiKind(cx,cy):
+      isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?nearestPoiKind(cx,cy):
       {kind:null,dist:1e9};
     stampArchetype(enNew,assignBuildingArchetype({
       city:archCity,levels:levelsEff,area:fpArea,
@@ -4877,7 +5072,8 @@ function* buildDetailLayersGen(){
         (isTokyo?tokArchetypeDistrict(cx,cy):
         (isParis?parArchetypeDistrict(cx,cy):
         (isSydney?sydArchetypeDistrict(cx,cy):
-        seaDistrict(cx,cy))))))))))),poiKind:poiNear.kind,
+        (isDubai?dubArchetypeDistrict(cx,cy):
+        seaDistrict(cx,cy)))))))))))),poiKind:poiNear.kind,
       poiDist:poiNear.dist,seed:archSeed}),archSeed);
     extrudeList.push(enNew);
     var roofGrad=bctx.createLinearGradient(X(bx0),Y(by1),X(bx1),Y(by0));
@@ -5543,7 +5739,7 @@ function* buildDetailLayersGen(){
       /* canopy cluster: 5 irregular lobes, dark base to lit NW top;
          conifer cities darker/tighter, Paris pollarded round */
       var conifer=(tid==="seattle"); /* Toronto: deciduous locust/linden */
-      var baseF=conifer?0.33:(tid==="paris"?0.8:(tid==="sydney"?0.95:0.64)); /* Sydney figs broad */
+      var baseF=conifer?0.33:(tid==="paris"?0.8:((tid==="sydney"||tid==="dubai")?0.95:0.64)); /* Sydney figs broad */
       for(var lb=0;lb<11;lb++){
         var lh=detailHash(tr[0]+lb*17,tr[1]-lb*13);
         var la=lh*Math.PI*2,ld=(lb===0?0:r*(0.3+lh*0.42));
@@ -5701,7 +5897,7 @@ function* buildDetailLayersGen(){
       /* Delhi/Bengaluru feather wider (128m of the 170m margin):
          their backdrop tone sits further from the detail fabric, so
          the 96m band still read as a rectangle edge mid-dive. */
-      var fade=((isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96)*lk;
+      var fade=((isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96)*lk;
       var gw=cv.width,gh2=cv.height; /* LOD seam feather */
       lc.save();lc.setTransform(1,0,0,1,0,0);
       lc.globalCompositeOperation="destination-out";
@@ -5869,7 +6065,8 @@ function drawDetailLayer(which,alphaMul){
      (typeof isNewYorkTheme==="function"&&isNewYorkTheme())||
      (typeof isTokyoTheme==="function"&&isTokyoTheme())||
      (typeof isParisTheme==="function"&&isParisTheme())||
-     (typeof isSydneyTheme==="function"&&isSydneyTheme()))){
+     (typeof isSydneyTheme==="function"&&isSydneyTheme())||
+     (typeof isDubaiTheme==="function"&&isDubaiTheme()))){
     /* LOD handoff: backdrop fabric is the city until sc 0.38, detail
        reaches opaque by sc 0.9 (topviewLod.detail). One city at a
        time, no seam rectangle at any point in the dive. Delhi/
@@ -6297,6 +6494,42 @@ var BUILDING_ARCHETYPES=[
   features:{arch:0.8,marquee:0.6,awning:0.9,blade:0.6,
     storefront:1,bandPx:8,warmP:0.24},
   sample:{w:42,h:28,levels:5}},
+ {id:"glassSupertall",label:"Glass supertall tower",
+  city:"dubai",family:"glass",levels:[8,163],
+  area:[50,40000],weight:3.0,protrudePx:9,
+  district:{downtown:3.4,businessbay:2.2,boulevard:1.6},
+  poi:{hotel:1.6},
+  accents:["#8d99a2","#a8bcc8","#7a8894"],
+  features:{podium:0.8,canopy:0.7,storefront:0.6,bandPx:7,
+    warmP:0.12},
+  sample:{w:44,h:44,levels:52}},
+ {id:"sandPodiumTower",label:"Sand-stone podium tower",
+  city:"dubai",family:"concrete",levels:[2,72],
+  area:[50,40000],weight:2.8,protrudePx:10,
+  district:{businessbay:3.2,boulevard:2.4,downtown:1.8},
+  poi:{hotel:1.5,food:1.3},
+  accents:["#c2b498","#d0c2a4","#b0a58e"],
+  features:{podium:0.9,canopy:0.8,arch:0.6,storefront:0.7,
+    bandPx:8,warmP:0.14},
+  sample:{w:52,h:38,levels:36}},
+ {id:"whiteShellTower",label:"White shell / screen tower",
+  city:"dubai",family:"concrete",levels:[3,80],
+  area:[50,30000],weight:2.4,protrudePx:10,
+  district:{businessbay:2.8,downtown:2.0,boulevard:1.4},
+  poi:{culture:1.5},
+  accents:["#e8e2d4","#ddd6c6","#f2ead8"],
+  features:{arch:0.7,cornice:0.6,bandPx:8,warmP:0.1,
+    alley:0.3},
+  sample:{w:42,h:52,levels:30}},
+ {id:"mallPodium",label:"Mall / souk podium",
+  city:"dubai",family:"concrete",levels:[1,8],
+  area:[140,60000],weight:1.2,protrudePx:11,
+  district:{downtown:3.0,boulevard:2.2,businessbay:1.6},
+  poi:{shop:2.4,food:2.0},
+  accents:["#c2b498","#a8885e","#d0c2a4"],
+  features:{podium:1,canopy:0.9,storefront:1,awning:0.6,
+    bandPx:9,warmP:0.2},
+  sample:{w:80,h:52,levels:5}},
  {id:"generic",label:"Office / generic",family:null,levels:[1,99],
   area:[0,99999],weight:1.55,protrudePx:0,
   district:{},poi:{},
@@ -6348,6 +6581,8 @@ function assignBuildingArchetype(inp){
        a.id!=="generic")return;
     if(city==="sydney"&&a.city!=="sydney"&&
        a.id!=="generic")return;
+    if(city==="dubai"&&a.city!=="dubai"&&
+       a.id!=="generic")return;
     if(inp.levels<a.levels[0]||inp.levels>a.levels[1])return;
     if(inp.area<a.area[0]||inp.area>a.area[1])return;
     if(a.poiRequire&&(inp.poiKind!==a.poiRequire||
@@ -6389,7 +6624,7 @@ function stampArchetype(en,arch,seed){
      arch.city==="chennai"||arch.city==="lasvegas"||
      arch.city==="london"||arch.city==="newyork"||
      arch.city==="tokyo"||arch.city==="paris"||
-     arch.city==="sydney"||
+     arch.city==="sydney"||arch.city==="dubai"||
      (currentTheme&&(currentTheme.id==="delhi"||
       currentTheme.id==="bengaluru"||
       currentTheme.id==="chennai"||
@@ -6398,7 +6633,8 @@ function stampArchetype(en,arch,seed){
       currentTheme.id==="newyork"||
       currentTheme.id==="tokyo"||
       currentTheme.id==="paris"||
-      currentTheme.id==="sydney"))){
+      currentTheme.id==="sydney"||
+      currentTheme.id==="dubai"))){
     /* Delhi R2 mid-zoom: no blue glass/metal roofs in CP fabric;
        warm sandstone/brick retint + gravel texture, facade
        recoloured even when family already matched */
@@ -6440,12 +6676,14 @@ function validateBuildingArchetypes(){
     isParisTheme();
   var sydney=typeof isSydneyTheme==="function"&&
     isSydneyTheme();
+  var dubai=typeof isDubaiTheme==="function"&&
+    isDubaiTheme();
   var archCityV=seattle?"seattle":(toronto?"toronto":
     (mumbai?"mumbai":(delhi?"delhi":
     (bengaluru?"bengaluru":(chennai?"chennai":
     (lasvegas?"lasvegas":(london?"london":
     (newyork?"newyork":
-    (tokyo?"tokyo":(paris?"paris":(sydney?"sydney":null)))))))))));
+    (tokyo?"tokyo":(paris?"paris":(sydney?"sydney":(dubai?"dubai":null))))))))))));
   var d=currentMap&&currentMap.details;
   var baked=detailCache&&detailCache.key===
     (currentMap&&currentMap.id)+"|"+(currentTheme?currentTheme.id:"");
@@ -6484,7 +6722,8 @@ function validateBuildingArchetypes(){
           (tokyo?tokArchetypeDistrict(cx,cy):
           (paris?parArchetypeDistrict(cx,cy):
           (sydney?sydArchetypeDistrict(cx,cy):
-          seaDistrict(cx,cy))))))))))),poiKind:poi.kind,
+          (dubai?dubArchetypeDistrict(cx,cy):
+          seaDistrict(cx,cy)))))))))))),poiKind:poi.kind,
         poiDist:poi.dist,seed:detailHash(cx*3.1+17,cy*2.7-5)});
       counts[arch.id]++;
     });
@@ -6614,7 +6853,16 @@ function validateBuildingArchetypes(){
     if(counts.ginzaFlagship>0)errors.push("Tokyo archetype leaked");
     if(counts.haussmannImmeuble>0)errors.push("Paris archetype leaked");
   }
-  if(!seattle&&!toronto&&!mumbai&&!delhi&&!bengaluru&&!chennai&&!lasvegas&&!london&&!newyork&&!tokyo&&!paris&&!sydney&&counts.generic===0&&d&&d.buildings&&
+  if(dubai){
+    ["glassSupertall","sandPodiumTower","whiteShellTower",
+     "mallPodium"].forEach(function(id){
+      if(counts[id]===0)errors.push(id+" never assigned in Dubai");
+    });
+    if(counts.haussmannImmeuble>0)errors.push("Paris archetype leaked");
+    if(counts.decoSetback>0)errors.push("New York archetype leaked");
+    if(counts.sandstoneHeritage>0)errors.push("Sydney archetype leaked");
+  }
+  if(!seattle&&!toronto&&!mumbai&&!delhi&&!bengaluru&&!chennai&&!lasvegas&&!london&&!newyork&&!tokyo&&!paris&&!sydney&&!dubai&&counts.generic===0&&d&&d.buildings&&
      d.buildings.length)
     errors.push("non-archetype city must stay generic");
   /* determinism + gates on synthetic probes */
@@ -7213,7 +7461,7 @@ function paintArchetypeFacade(F){
         F.arch.city==="london"||F.arch.city==="newyork"||
         F.arch.city==="tokyo"||
         F.arch.city==="paris"||
-        F.arch.city==="sydney")?
+        F.arch.city==="sydney"||F.arch.city==="dubai")?
         0.12:0.3))
       paintAwning(F); /* filler: awning confetti rationed */
     if(feat.loading)paintServiceFacade(F);
@@ -8123,7 +8371,8 @@ function drawBuildingsStack(sc){
      (typeof isNewYorkTheme==="function"&&isNewYorkTheme())||
      (typeof isTokyoTheme==="function"&&isTokyoTheme())||
      (typeof isParisTheme==="function"&&isParisTheme())||
-     (typeof isSydneyTheme==="function"&&isSydneyTheme())){
+     (typeof isSydneyTheme==="function"&&isSydneyTheme())||
+     (typeof isDubaiTheme==="function"&&isDubaiTheme())){
     /* avenue/canopy trees resident from mid-dive, not only at
        gameplay scale (treeless checker fabric was a P0) */
     var delTopA=lodSmooth(sc,0.45,1.05);
@@ -8287,7 +8536,8 @@ function drawPoiLabels(sc,viewR){
     return;
   if(typeof isParisTheme==="function"&&isParisTheme())
     return;
-  if(typeof isSydneyTheme==="function"&&isSydneyTheme())
+  if((typeof isSydneyTheme==="function"&&isSydneyTheme())||
+     (typeof isDubaiTheme==="function"&&isDubaiTheme()))
     return;
   var d=currentMap&&currentMap.details;
   if(!d||!d.pois)return;
@@ -8385,6 +8635,9 @@ function drawLandmark(sc){
   }
   if(typeof isSydneyTheme==="function"&&isSydneyTheme()){
     drawSydneyScene(sc);return; /* Opera shells/Bridge true sites */
+  }
+  if(typeof isDubaiTheme==="function"&&isDubaiTheme()){
+    drawDubaiScene(sc);return; /* Burj needle true site */
   }
   var lm=null;
   if(th.id==="seattle"){
@@ -10194,7 +10447,8 @@ function isSeattleFurniture(){
     currentMap.id==="nyc-midtown"||
     currentMap.id==="tokyo-ginza"||
     currentMap.id==="paris-marais"||
-    currentMap.id==="sydney-cbd"));
+    currentMap.id==="sydney-cbd"||
+    currentMap.id==="dubai-business-bay"));
 }
 function signHash(a,b){
   var h=Math.imul(a+1,374761393)^Math.imul(b+1,668265263)^0x5bf03635;
@@ -10229,6 +10483,14 @@ function bladeTextFor(name){
     return String(name||"")
       .replace(/\bStreet\b/,"ST").replace(/\bRoad\b/,"RD")
       .replace(/\bPlace\b/,"PL").toUpperCase();
+  }
+  if(currentMap&&currentMap.id==="dubai-business-bay"){
+    /* bilingual blades drawn by Dubai sign layer; shared
+       blade carries English, class names blank */
+    if(/^(residential|tertiary|secondary|primary|unclassified)$/
+       .test(String(name||"")))return "";
+    var en=(typeof DUB!=="undefined"&&DUB.streetEn[name])||name;
+    return String(en||"").toUpperCase();
   }
   if(currentMap&&currentMap.id==="las-vegas-strip"){
     /* backlit-box arterials only; resort service drives are
@@ -10521,14 +10783,16 @@ function streetFurniture(){
       currentMap.id==="nyc-midtown"||
       currentMap.id==="tokyo-ginza"||
       currentMap.id==="paris-marais"||
-    currentMap.id==="sydney-cbd");
+    currentMap.id==="sydney-cbd"||
+    currentMap.id==="dubai-business-bay");
     var majorArms=arms.filter(function(a){return a.cls==="major";})
       .length;
     var lonSig=currentMap&&(currentMap.id==="london-mayfair"||
       currentMap.id==="nyc-midtown"||
       currentMap.id==="tokyo-ginza"||
       currentMap.id==="paris-marais"||
-    currentMap.id==="sydney-cbd");
+    currentMap.id==="sydney-cbd"||
+    currentMap.id==="dubai-business-bay");
     var signalised=lonSig?(deg>=3&&(sigDist<42||
       (deg>=4&&majorArms>=3))):delSig?(deg>=3&&(sigDist<70||
       (deg>=4&&majorArms>=3))):deg>=3;
@@ -10716,7 +10980,8 @@ function validateStreetFurniture(){
     currentMap.id==="nyc-midtown"||
       currentMap.id==="tokyo-ginza"||
     currentMap.id==="paris-marais"||
-    currentMap.id==="sydney-cbd");
+    currentMap.id==="sydney-cbd"||
+    currentMap.id==="dubai-business-bay");
   var giveWayF=currentMap&&
     (currentMap.id==="london-mayfair"||
      currentMap.id==="tokyo-ginza");
@@ -10819,6 +11084,10 @@ function drawSeattleMarkings(sc,viewR){
   if(currentMap&&currentMap.id==="sydney-cbd"&&
      typeof drawSydneyMarkings==="function"){
     drawSydneyMarkings(sc,viewR);return;
+  }
+  if(currentMap&&currentMap.id==="dubai-business-bay"&&
+     typeof drawDubaiMarkings==="function"){
+    drawDubaiMarkings(sc,viewR);return;
   }
   var f=streetFurniture();if(!f)return;
   var visible=function(x,y,r){
@@ -11106,7 +11375,8 @@ function drawSeattleSigns(sc,viewR){
     currentMap.id==="nyc-midtown"||
       currentMap.id==="tokyo-ginza"||
       currentMap.id==="paris-marais"||
-    currentMap.id==="sydney-cbd");
+    currentMap.id==="sydney-cbd"||
+    currentMap.id==="dubai-business-bay");
   var delC=currentMap&&(currentMap.id==="delhi-cp"||
     currentMap.id==="bengaluru-mg"||
     currentMap.id==="chennai-anna-salai"||
@@ -11115,7 +11385,8 @@ function drawSeattleSigns(sc,viewR){
     currentMap.id==="nyc-midtown"||
       currentMap.id==="tokyo-ginza"||
       currentMap.id==="paris-marais"||
-    currentMap.id==="sydney-cbd");
+    currentMap.id==="sydney-cbd"||
+    currentMap.id==="dubai-business-bay");
   if(mumC)u=Math.min(u,delC?0.95:0.84);
   var farScale=mumC?0.72:1;
   var fadeIn=Math.max(0,Math.min(1,(sc-1.15)/0.65));
@@ -11137,6 +11408,7 @@ function drawSeattleSigns(sc,viewR){
   }
   function drawSign(kind,x,y,ang,opt,far){
     if(mumC&&kind==="blade"&&!(opt&&opt.text))return;
+    if(currentMap.id==="dubai-business-bay"&&kind==="blade")return;
     if(mumC&&typeof mumOnGreen==="function"&&mumOnGreen(x,y))return;
     if(currentMap.id==="delhi-cp"&&typeof delOnGreen==="function"&&
        delOnGreen(x,y))return;
@@ -11156,6 +11428,8 @@ function drawSeattleSigns(sc,viewR){
        typeof parOnGreen==="function"&&parOnGreen(x,y))return;
     if(currentMap.id==="sydney-cbd"&&
        typeof sydOnGreen==="function"&&sydOnGreen(x,y))return;
+    if(currentMap.id==="dubai-business-bay"&&
+       typeof dubOnGreen==="function"&&dubOnGreen(x,y))return;
     var a=alphaFor(x,y,(far||225)*farScale);
     if(a<=0.02)return;
     var sp=toScreen(x,y);
@@ -11209,6 +11483,7 @@ function drawSeattleSigns(sc,viewR){
       var tok=currentMap&&currentMap.id==="tokyo-ginza";
       var par=currentMap&&currentMap.id==="paris-marais";
       var syd=currentMap&&currentMap.id==="sydney-cbd";
+      var dub=currentMap&&currentMap.id==="dubai-business-bay";
       /* Delhi R2: blank blades are unreadable confetti; cull
          every blade that is not carrying text */
       if(delC&&!textNodes[j.node])return;
@@ -11217,10 +11492,10 @@ function drawSeattleSigns(sc,viewR){
          glyph:currentMap.id==="bengaluru-mg",
          tamil:currentMap.id==="chennai-anna-salai",
          /* Westminster plate: white, black capitals */
-         fill:syd?"#0f4c5c":(par?"#1d4ed8":(lon||tok)?"#f4f1e8":(tor?TOR_BLADE_FILL:
-           (nyc?"#0d5c3f":(mumC?"#14509e":undefined)))),
-         textCol:(par||syd)?"#ffffff":((lon||tok)?"#14181e":undefined),
-         stroke:syd?"#bfe3ea":(par?"#1e5a46":((lon||tok)?"#22262c":undefined))},265);
+         fill:dub?"#14532d":(syd?"#0f4c5c":(par?"#1d4ed8":(lon||tok)?"#f4f1e8":(tor?TOR_BLADE_FILL:
+           (nyc?"#0d5c3f":(mumC?"#14509e":undefined))))),
+         textCol:(par||syd||dub)?"#ffffff":((lon||tok)?"#14181e":undefined),
+         stroke:dub?"#bfe3c8":(syd?"#bfe3ea":(par?"#1e5a46":((lon||tok)?"#22262c":undefined)))},265);
       /* IRC blue blades Delhi, blank class-name blades culled */
     });
     j.signs.forEach(function(s){
@@ -11297,7 +11572,9 @@ function draw(){
     (typeof drawParisBackdrop==="function"&&
      drawParisBackdrop())||
     (typeof drawSydneyBackdrop==="function"&&
-     drawSydneyBackdrop());
+     drawSydneyBackdrop())||
+    (typeof drawDubaiBackdrop==="function"&&
+     drawDubaiBackdrop());
   var hasDetails=drawDetailLayer("ground");
   /* water edge, if the map declares one (Seattle: in the backdrop) */
   if(currentMap&&currentMap.water&&!hasBackdrop&&!isSeattleTheme()){
@@ -11355,6 +11632,8 @@ function draw(){
     drawParisGround(sc);
   if(typeof drawSydneyGround==="function")
     drawSydneyGround(sc);
+  if(typeof drawDubaiGround==="function")
+    drawDubaiGround(sc);
   /* buildings / blocks: real OSM footprints via the ground layer;
      procedural blocks only for maps without a detail layer */
   var bakeFade=detailCache&&detailCache.born?
@@ -11414,7 +11693,8 @@ function draw(){
     (typeof isNewYorkTheme==="function"&&isNewYorkTheme())||
     (typeof isTokyoTheme==="function"&&isTokyoTheme())||
     (typeof isParisTheme==="function"&&isParisTheme())||
-    (typeof isSydneyTheme==="function"&&isSydneyTheme()))?
+    (typeof isSydneyTheme==="function"&&isSydneyTheme())||
+     (typeof isDubaiTheme==="function"&&isDubaiTheme()))?
     topviewLod(sc):null;
   function roadPass(width,color,dash,cls){
     ctx.strokeStyle=color;
@@ -11855,6 +12135,8 @@ function draw(){
     drawParisTransit(sc,performance.now());
   if(typeof drawSydneyTransit==="function"&&!introZoom)
     drawSydneyTransit(sc,performance.now());
+  if(typeof drawDubaiTransit==="function"&&!introZoom)
+    drawDubaiTransit(sc,performance.now());
   if(isSeattleFurniture()&&!introZoom){
     drawSeattleSigns(sc,viewR);
     if(typeof drawTorontoSigns==="function")
@@ -11879,6 +12161,8 @@ function draw(){
       drawParisSigns(sc,viewR);
     if(typeof drawSydneySigns==="function")
       drawSydneySigns(sc,viewR);
+    if(typeof drawDubaiSigns==="function")
+      drawDubaiSigns(sc,viewR);
   }
   /* graphics world pass (07b): fog, emissive bloom, ACES grade of
      the world only — cone edge/EXIT/cars drawn after stay crisp */
@@ -12328,7 +12612,7 @@ function draw(){
     ctx.lineWidth=2.4;ctx.setLineDash([7,5]);ctx.stroke();ctx.setLineDash([]);
     /* P sign on a post, readable at phone zoom; shrinks at
        district zoom so it never outranks landmarks (NYC R2) */
-    var gScale=Math.max(0.55,Math.min(1,viewScale()/1.7));
+    var gScale=Math.max(0.32,Math.min(1,viewScale()/1.7)); /* district P shrink (Paris/NYC R) */
     var gBox=30*gScale;
     /* R2 (Tokyo reviewer): P sign on a post at the junction
        corner, offset NE of the ring, never covering the

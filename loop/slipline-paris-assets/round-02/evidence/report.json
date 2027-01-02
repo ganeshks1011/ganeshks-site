@@ -1,0 +1,281 @@
+{
+  "errors": [],
+  "paris": {
+    "intro": {
+      "hold": {
+        "p": 0.02862000000029802,
+        "scale": 0.1915976780487635,
+        "cam": {
+          "x": 0,
+          "y": -100
+        }
+      },
+      "mid": {
+        "p": 0.555880000000447,
+        "scale": 0.6719983509800774,
+        "cam": {
+          "x": -407.4906701633401,
+          "y": 311.88030543135983
+        }
+      },
+      "landing": {
+        "p": null,
+        "scale": 2.8133333333333335,
+        "cam": {
+          "x": -489.49681205782997,
+          "y": 396.2837484850165
+        }
+      }
+    },
+    "info": {
+      "backdropReady": true,
+      "transit": [
+        {
+          "kind": "cityBus",
+          "x": -199,
+          "y": -233
+        },
+        {
+          "kind": "darkTaxi",
+          "x": -139,
+          "y": -237
+        },
+        {
+          "kind": "cityBus",
+          "x": -360,
+          "y": 421
+        },
+        {
+          "kind": "scooter",
+          "x": -363,
+          "y": 446
+        },
+        {
+          "kind": "whiteVan",
+          "x": 294,
+          "y": -402
+        },
+        {
+          "kind": "bateau",
+          "x": -448,
+          "y": -610
+        },
+        {
+          "kind": "metro",
+          "x": -352,
+          "y": 318
+        }
+      ],
+      "bake": {
+        "slices": 9,
+        "maxSliceMs": 65.1,
+        "done": true,
+        "mb": 2.2,
+        "maxLabel": "fabric"
+      },
+      "validate": {
+        "ok": true,
+        "errors": [],
+        "busPoints": 5,
+        "backdropMB": 2.2,
+        "frame": {
+          "x": 0,
+          "y": -100,
+          "w": 2050,
+          "h": 3900
+        },
+        "district": "marais",
+        "eiffelFromGraphM": 1499,
+        "eiffelScreenY": 650
+      }
+    },
+    "furniture": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "stop": 5,
+        "blade": 100,
+        "turnOnly": 35,
+        "signal": 85,
+        "oneWay": 36,
+        "doNotEnter": 18,
+        "parking": 55
+      },
+      "junctions": 64
+    },
+    "buildings": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 21,
+        "hotelParticulier": 58,
+        "maraisStoneHouse": 36,
+        "cafeFrontage": 45,
+        "sandstoneHeritage": 0,
+        "rocksWarehouse": 0,
+        "glassPodiumTower": 0,
+        "harbourArcade": 0,
+        "glassSupertall": 0,
+        "sandPodiumTower": 0,
+        "whiteShellTower": 0,
+        "mallPodium": 0,
+        "generic": 10
+      },
+      "fillerCounts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 433,
+        "hotelParticulier": 203,
+        "maraisStoneHouse": 206,
+        "cafeFrontage": 288,
+        "sandstoneHeritage": 0,
+        "rocksWarehouse": 0,
+        "glassPodiumTower": 0,
+        "harbourArcade": 0,
+        "glassSupertall": 0,
+        "sandPodiumTower": 0,
+        "whiteShellTower": 0,
+        "mallPodium": 0,
+        "generic": 84
+      },
+      "baked": true,
+      "maxProtrudePx": 17
+    },
+    "transitAt": {
+      "kind": "cityBus",
+      "x": -360,
+      "y": -182
+    },
+    "perf": {
+      "frames": 55,
+      "fps": 6.8,
+      "frameMsAvg": 147.5,
+      "frameMsP50": 116.6,
+      "frameMsP95": 300.1,
+      "frameMsMax": 666.6,
+      "drawMsAvg": 12.92,
+      "updateMsAvg": 0.14,
+      "bake": {
+        "city": "paris-marais",
+        "slices": 44,
+        "maxSliceMs": 99.8,
+        "maxSliceLabel": "noise tile",
+        "detailMaxSliceMs": 99.8,
+        "backdrop": {
+          "slices": 3,
+          "maxSliceMs": 82.3,
+          "maxSliceLabel": "fabric row",
+          "totalMs": 109,
+          "wallMs": 0,
+          "done": false,
+          "ready": false
+        },
+        "totalMs": 1363,
+        "wallMs": 0,
+        "done": false,
+        "canvas": {
+          "detailMB": 0,
+          "backdropMB": 0,
+          "noiseMB": 2.3,
+          "compositesMB": 0,
+          "totalMB": 2.3,
+          "budgetMB": 64
+        },
+        "canvasMB": 2.3,
+        "freedMB": 0,
+        "switches": 0,
+        "detailCity": null
+      },
+      "load": {
+        "city": "paris-marais",
+        "totalMs": 219,
+        "cached": false,
+        "parts": {
+          "graph": 16,
+          "levels": 187,
+          "offgrid": 198,
+          "buildings": 206
+        }
+      },
+      "extrude": null
+    }
+  }
+}

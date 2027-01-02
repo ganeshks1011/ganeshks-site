@@ -70,7 +70,7 @@ var PAR={
   /* Portrait frame: Arc/Eiffel west to Bastille east,
      Sacre-Coeur north to Eiffel/Luxembourg south. Caption
      pill lands below the Eiffel (validator checks). */
-  frame:{x:0,y:60,w:2050,h:3900},
+  frame:{x:0,y:-100,w:2050,h:3900},
   busStreets:["Rue de Rivoli","Boulevard de Sébastopol",
     "Rue Saint-Antoine","Quai de l'Hôtel de Ville"],
   bikeStreets:["Rue de Rivoli","Rue Rambuteau",
@@ -247,8 +247,8 @@ function* buildParisBackdropGen(){
   /* city ground: warm zinc/limestone tone, matched by the
      detail layer ground in 07-render (seam tone match) */
   var lg=g.createLinearGradient(0,0,c.width,c.height);
-  lg.addColorStop(0,"#554e46");lg.addColorStop(0.55,"#504a44");
-  lg.addColorStop(1,"#48423c");
+  lg.addColorStop(0,"#66635c");lg.addColorStop(0.55,"#5f5c55");
+  lg.addColorStop(1,"#55524c");
   g.fillStyle=lg;g.fillRect(0,0,c.width,c.height);
   yield "ground";
   for(var pi=0;pi<56;pi++){
@@ -341,10 +341,13 @@ function* buildParisBackdropGen(){
       g.save();
       g.translate(X(wx),Y(wy));
       g.rotate((distAng[dist]||0)+(hh-0.5)*0.4);
-      g.globalAlpha=0.32+h2*0.3;
+      g.globalAlpha=0.62+h2*0.3;
       g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
+      /* cream limestone parapet edge on every block (R2 P0-3) */
+      g.strokeStyle="rgba(232,220,192,.55)";
+      g.lineWidth=2.2*k;g.strokeRect(-bw/2,-bh/2,bw,bh);
       /* mansard ridge + dormer ticks + chimney pots */
       g.fillStyle="rgba(40,44,52,.55)";
       g.fillRect(-bw/2,-1.6*k,bw,3.2*k);
@@ -501,18 +504,42 @@ function* buildParisBackdropGen(){
   /* generic Eiffel-form: four splayed lattice legs, two
      platforms, spire. Form only. */
   var ef=PAR.eiffel;
+  /* R2 P0-1: 2.2x footprint, dark iron lattice, long shadow
+     wedge so height reads top-down; never a gold asterisk */
+  path([[ef.x,ef.y],[ef.x+430,ef.y-300],[ef.x+470,ef.y-190],
+    [ef.x+90,ef.y+40]]);g.closePath();
+  g.fillStyle="rgba(20,16,12,.34)";g.fill();
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){
-    path([[ef.x,ef.y],[ef.x+q[0]*88,ef.y+q[1]*88]]);
-    g.strokeStyle="#7a5c3c";g.lineWidth=11*k;g.lineCap="round";
+    path([[ef.x+q[0]*34,ef.y+q[1]*34],
+      [ef.x+q[0]*168,ef.y+q[1]*168]]);
+    g.strokeStyle="#3d2c1e";g.lineWidth=30*k;g.lineCap="round";
     g.stroke();
-    disc(ef.x+q[0]*88,ef.y+q[1]*88,14,"#8a6c48",
+    path([[ef.x+q[0]*34,ef.y+q[1]*34],
+      [ef.x+q[0]*168,ef.y+q[1]*168]]);
+    g.strokeStyle="#5a4230";g.lineWidth=17*k;g.stroke();
+    for(var lb=0;lb<4;lb++){
+      var lt=0.22+lb*0.2;
+      disc(ef.x+q[0]*(34+134*lt),ef.y+q[1]*(34+134*lt),
+        7,"rgba(245,232,205,.85)",null);
+    }
+    rect(ef.x+q[0]*168,ef.y+q[1]*168,44,44,0,"#4a3826",
       "rgba(245,232,205,.9)");
   });
-  rect(ef.x,ef.y,118,118,0.78,"rgba(122,92,60,.3)",
-    "rgba(245,232,205,.85)");
-  rect(ef.x,ef.y,76,76,0.78,"rgba(122,92,60,.42)",null);
-  disc(ef.x,ef.y,30,"#8a6c48","rgba(245,232,205,.95)");
-  disc(ef.x,ef.y,16,"#a8885e",null);
+  /* lattice cross-hatch between legs */
+  [[-168,-168,168,168],[168,-168,-168,168],
+   [-168,168,168,-168],[168,168,-168,-168]].forEach(
+  function(ln){
+    path([[ef.x+ln[0]*0.62,ef.y+ln[1]*0.62],
+      [ef.x+ln[2]*0.62,ef.y+ln[3]*0.62]]);
+    g.strokeStyle="rgba(61,44,30,.8)";g.lineWidth=7*k;
+    g.stroke();
+  });
+  rect(ef.x,ef.y,196,196,0,"rgba(74,56,38,.55)",
+    "rgba(245,232,205,.95)");
+  rect(ef.x,ef.y,128,128,0,"rgba(90,66,48,.75)",
+    "rgba(245,232,205,.9)");
+  rect(ef.x,ef.y,66,66,0,"#6e543c","rgba(255,246,218,.95)");
+  disc(ef.x,ef.y,13,"#8a6c48","rgba(255,246,218,.95)");
   disc(ef.x,ef.y,5,"#fff6da",null);
   /* Champ de Mars lawn south-east of the tower */
   rect(ef.x+230,ef.y-40,300,120,-0.5,"rgba(46,104,56,.85)",
@@ -532,6 +559,12 @@ function* buildParisBackdropGen(){
   rect(lv.x,lv.y-120,64,300,0.06,"#8d8172",
     "rgba(245,236,214,.8)");
   rect(lv.x-90,lv.y,120,64,0.06,"#7d7264",null);
+  /* courtyard gravel + slate pavilion roofs (R2 P0-2) */
+  rect(lv.x+8,lv.y,150,190,0.06,"rgba(216,204,176,.85)",null);
+  [-150,-90,-30,30,90,150].forEach(function(off){
+    rect(lv.x,lv.y+off,72,44,0.06,"#4e5866",
+      "rgba(245,236,214,.8)");
+  });
   path([[lv.x+70,lv.y+52],[lv.x+122,lv.y],[lv.x+70,lv.y-52],
     [lv.x+18,lv.y]]);g.closePath();
   g.fillStyle="rgba(140,190,215,.92)";g.fill();
@@ -547,7 +580,7 @@ function* buildParisBackdropGen(){
   [-26,26].forEach(function(off){
     rect(nd.x-38,nd.y+off,44,44,0.03,"#9c8f7a",
       "rgba(245,236,214,.95)");
-    disc(nd.x-38,nd.y+off,9,"#c2b49c",null);
+    rect(nd.x-38,nd.y+off,16,26,0.03,"#3a352c",null);
   });
   disc(nd.x+52,nd.y,13,"#5e666f","rgba(245,236,214,.9)");
   disc(nd.x+52,nd.y,4,"#fff6da",null); /* spire */
@@ -564,7 +597,14 @@ function* buildParisBackdropGen(){
   .forEach(function(dm){
     disc(sc2.x+dm[0],sc2.y+dm[1],dm[2],"#f4efe2",
       "rgba(190,180,160,.9)");
-    disc(sc2.x+dm[0],sc2.y+dm[1],dm[2]*0.45,"#ffffff",null);
+    for(var rb=0;rb<6;rb++){
+      var ra2=rb/6*Math.PI*2;
+      path([[sc2.x+dm[0],sc2.y+dm[1]],
+        [sc2.x+dm[0]+Math.cos(ra2)*dm[2],
+         sc2.y+dm[1]+Math.sin(ra2)*dm[2]]]);
+      g.strokeStyle="rgba(190,180,160,.85)";
+      g.lineWidth=2.4*k;g.stroke();
+    }
   });
   disc(sc2.x,sc2.y+26,5,"#fff6da",null);
   /* Pantheon + Invalides domes */
@@ -573,8 +613,14 @@ function* buildParisBackdropGen(){
     var dm2=pr[0];
     rect(dm2.x,dm2.y,120,84,0.08,"#8d8172",
       "rgba(245,236,214,.85)");
-    disc(dm2.x,dm2.y,42,pr[1],"rgba(245,236,214,.95)");
-    disc(dm2.x,dm2.y,26,pr[1],null);
+    disc(dm2.x,dm2.y,30,pr[1],"rgba(245,236,214,.95)");
+    for(var rb2=0;rb2<8;rb2++){
+      var ra3=rb2/8*Math.PI*2;
+      path([[dm2.x,dm2.y],
+        [dm2.x+Math.cos(ra3)*30,dm2.y+Math.sin(ra3)*30]]);
+      g.strokeStyle="rgba(40,36,30,.55)";g.lineWidth=2.6*k;
+      g.stroke();
+    }
     disc(dm2.x,dm2.y,6,"#fff6da",null);
   });
   /* Bastille column + Republique statue + Saint-Jacques */
@@ -593,24 +639,32 @@ function* buildParisBackdropGen(){
   /* in-graph heroes: Pompidou pipes, Hotel de Ville
      pavilions, Vosges pavilion ring */
   var pm=PAR.pompidou;
-  rect(pm.x,pm.y,150,92,-0.32,"#6a727c",
-    "rgba(235,240,246,.9)");
-  ["#2b4c8c","#2e6b46","#a8861c","#9c2b2b"].forEach(
+  rect(pm.x,pm.y,132,82,-0.32,"#c8ced4",
+    "rgba(235,240,246,.95)");
+  rect(pm.x,pm.y,112,62,-0.32,"#d8dde2",null);
+  /* R2 P0-2: pipes as parallel tubes along roof EDGES on a
+     pale roof, muted; never a full rainbow fill */
+  ["#33507e","#3a6b4e","#8a6d2a","#7e3232"].forEach(
   function(col,ci){
-    path([[pm.x-66,pm.y-30+ci*20],[pm.x+66,pm.y-52+ci*20]]);
+    var eo=ci<2?-34+ci*9:25+(ci-2)*9;
+    path([[pm.x-62,pm.y+eo+16],[pm.x+62,pm.y+eo-16]]);
     g.strokeStyle=col;g.lineWidth=6*k;g.lineCap="round";
     g.stroke();
   });
+  for(var tr2=0;tr2<7;tr2++)
+    rect(pm.x-54+tr2*18,pm.y+14-tr2*4.6,5,58,-0.32,
+      "rgba(90,100,112,.65)",null);
   path([[pm.x-70,pm.y+52],[pm.x+70,pm.y-58]]);
   g.strokeStyle="rgba(235,245,252,.95)";g.lineWidth=9*k;
   g.stroke(); /* escalator tube */
   var hv=PAR.hotelDeVille;
   rect(hv.x,hv.y,150,76,0.12,"#9c8f7a",
     "rgba(245,236,214,.9)");
-  [-58,0,58].forEach(function(off){
-    disc(hv.x+off,hv.y,26,"#4e5866",
+  [-52,0,52].forEach(function(off){
+    rect(hv.x+off,hv.y,40,52,0.12,"#454f5c",
       "rgba(235,240,246,.9)");
-    disc(hv.x+off,hv.y,10,"#6a7682",null);
+    rect(hv.x+off,hv.y,24,34,0.12,"#5a6672",null);
+    disc(hv.x+off,hv.y,4,"#fff6da",null);
   });
   rect(hv.x,hv.y-78,170,44,0.12,"rgba(216,204,176,.9)",
     null); /* parvis */
@@ -783,65 +837,106 @@ function drawParisGround(sc){
    labels). Screen-px cap from NYC round 2: u tracks view
    scale, floor 0.2 at hold, cap 0.92 at street. ---- */
 function parLandmarkScale(sc){
-  return Math.min(0.92,Math.max(0.2,sc*1.05));
+  /* R2: floor raised (reviewer: landmarks vanished at hold);
+     Eiffel gets its own larger scale below */
+  return Math.min(0.98,Math.max(0.34,sc*1.15));
 }
 function drawParisScene(sc){
   if(!isParisTheme())return;
   var u=parLandmarkScale(sc);
-  /* generic Eiffel-form lattice SW across the Seine */
+  /* generic Eiffel-form lattice SW across the Seine.
+     R2 P0-1: screen-space tapered lattice silhouette (legs
+     splay to feet, two platform squares, spire, cross-hatch,
+     long shadow wedge), 2-3x the round-1 footprint at hold. */
   if(parVisible(PAR.eiffel.x,PAR.eiffel.y,1100)){
     var ef=PAR.eiffel,es=toScreen(ef.x,ef.y);
-    ctx.fillStyle="rgba(0,0,0,.34)";ctx.beginPath();
-    ctx.ellipse(es[0]+30*u,es[1]+26*u,62*u,16*u,0.65,0,7);
-    ctx.fill();
-    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){
-      ctx.strokeStyle="#7a5c3c";
-      ctx.lineWidth=Math.max(2.6,5.4*u);ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(es[0],es[1]-8*u);
-      ctx.lineTo(es[0]+q[0]*52*u,es[1]+q[1]*52*u);ctx.stroke();
-      /* lattice X braces on each leg */
-      ctx.strokeStyle="rgba(245,232,205,.75)";
-      ctx.lineWidth=Math.max(1.1,1.6*u);
+    var eu=Math.min(1.25,Math.max(0.62,sc*1.5));
+    /* shadow wedge SE */
+    ctx.fillStyle="rgba(12,10,8,.36)";ctx.beginPath();
+    ctx.moveTo(es[0],es[1]+34*eu);
+    ctx.lineTo(es[0]+150*eu,es[1]+96*eu);
+    ctx.lineTo(es[0]+168*eu,es[1]+64*eu);
+    ctx.lineTo(es[0]+30*eu,es[1]-6*eu);
+    ctx.closePath();ctx.fill();
+    /* Champ de Mars lawn SE */
+    ctx.fillStyle="rgba(46,104,56,.9)";
+    ctx.save();ctx.translate(es[0]+86*eu,es[1]+52*eu);
+    ctx.rotate(0.5);ctx.fillRect(-58*eu,-17*eu,116*eu,34*eu);
+    ctx.strokeStyle="rgba(216,204,176,.7)";
+    ctx.lineWidth=Math.max(1.2,1.8*eu);
+    ctx.strokeRect(-58*eu,-17*eu,116*eu,34*eu);ctx.restore();
+    ctx.save();ctx.translate(es[0],es[1]);
+    /* four splayed legs: feet +-58, platform1 +-30 at -34,
+       platform2 +-15 at -74, spire to -128 (screen px x eu) */
+    [-1,1].forEach(function(sd){
+      ctx.strokeStyle="#33261a";ctx.lineCap="round";
+      ctx.lineWidth=Math.max(3.4,7*eu);
       ctx.beginPath();
-      ctx.moveTo(es[0]+q[0]*18*u,es[1]-8*u+q[1]*18*u);
-      ctx.lineTo(es[0]+q[0]*38*u,es[1]+q[1]*38*u-10*u);
-      ctx.moveTo(es[0]+q[0]*18*u,es[1]+q[1]*18*u-10*u);
-      ctx.lineTo(es[0]+q[0]*38*u,es[1]-8*u+q[1]*38*u);
+      ctx.moveTo(sd*58*eu,42*eu);
+      ctx.quadraticCurveTo(sd*40*eu,-6*eu,sd*29*eu,-36*eu);
       ctx.stroke();
-      ctx.fillStyle="#8a6c48";ctx.beginPath();
-      ctx.arc(es[0]+q[0]*52*u,es[1]+q[1]*52*u,7.5*u,0,7);
-      ctx.fill();
+      ctx.lineWidth=Math.max(2.6,5*eu);
+      ctx.beginPath();
+      ctx.moveTo(sd*29*eu,-36*eu);
+      ctx.quadraticCurveTo(sd*20*eu,-58*eu,sd*14*eu,-76*eu);
+      ctx.stroke();
+      ctx.lineWidth=Math.max(2,3.6*eu);
+      ctx.beginPath();
+      ctx.moveTo(sd*14*eu,-76*eu);
+      ctx.lineTo(sd*4*eu,-108*eu);ctx.stroke();
+      /* inner legs (depth pair) */
+      ctx.strokeStyle="rgba(74,56,38,.9)";
+      ctx.lineWidth=Math.max(2.2,4.4*eu);
+      ctx.beginPath();
+      ctx.moveTo(sd*34*eu,48*eu);
+      ctx.quadraticCurveTo(sd*24*eu,2*eu,sd*18*eu,-34*eu);
+      ctx.stroke();
+      /* foot pad */
+      ctx.fillStyle="#4a3826";
+      ctx.fillRect(sd*58*eu-9*eu,40*eu,18*eu,10*eu);
       ctx.strokeStyle="rgba(245,232,205,.9)";
-      ctx.lineWidth=Math.max(1.2,1.7*u);ctx.stroke();
+      ctx.lineWidth=Math.max(1.2,1.7*eu);
+      ctx.strokeRect(sd*58*eu-9*eu,40*eu,18*eu,10*eu);
     });
-    /* arched skirt between legs */
-    ctx.strokeStyle="rgba(122,92,60,.9)";
-    ctx.lineWidth=Math.max(2,3.4*u);
+    /* lattice cross-hatch between legs */
+    ctx.strokeStyle="rgba(90,66,48,.95)";
+    ctx.lineWidth=Math.max(1.3,2.2*eu);
+    [[-52,30,44,-24],[52,30,-44,-24],[-44,-2,38,-34],
+     [44,-2,-38,-34],[-26,-44,22,-70],[26,-44,-22,-70],
+     [-16,-80,10,-102],[16,-80,-10,-102]].forEach(
+    function(ln){
+      ctx.beginPath();
+      ctx.moveTo(ln[0]*eu,ln[1]*eu);
+      ctx.lineTo(ln[2]*eu,ln[3]*eu);ctx.stroke();
+    });
+    /* arched skirt */
+    ctx.strokeStyle="#4a3826";
+    ctx.lineWidth=Math.max(2.4,4.4*eu);
     ctx.beginPath();
-    ctx.ellipse(es[0],es[1]+6*u,46*u,20*u,0,Math.PI*0.08,
-      Math.PI*0.92);ctx.stroke();
-    /* two platforms + spire, leaning up-screen */
-    [[34,"#8a6c48",-16],[22,"#a8885e",-34],[11,"#c2a878",-50]]
-    .forEach(function(ring){
-      ctx.fillStyle=ring[1];ctx.beginPath();
-      ctx.ellipse(es[0]+4*u,es[1]+ring[2]*u,ring[0]*u,
-        ring[0]*0.72*u,0,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(245,232,205,.95)";
-      ctx.lineWidth=Math.max(1.3,1.9*u);ctx.stroke();
+    ctx.ellipse(0,44*eu,52*eu,30*eu,0,Math.PI*1.08,
+      Math.PI*1.92);ctx.stroke();
+    /* two platforms */
+    [[-36,66],[ -76,36]].forEach(function(pl){
+      ctx.fillStyle="#5a4230";
+      ctx.fillRect(-pl[1]/2*eu,pl[0]*eu-5*eu,pl[1]*eu,10*eu);
+      ctx.strokeStyle="rgba(255,246,218,.95)";
+      ctx.lineWidth=Math.max(1.3,1.9*eu);
+      ctx.strokeRect(-pl[1]/2*eu,pl[0]*eu-5*eu,pl[1]*eu,10*eu);
     });
-    ctx.strokeStyle="#e8dcc0";ctx.lineWidth=Math.max(1.8,2.6*u);
-    ctx.lineCap="round";ctx.beginPath();
-    ctx.moveTo(es[0]+4*u,es[1]-52*u);
-    ctx.lineTo(es[0]+8*u,es[1]-88*u);ctx.stroke();
+    /* spire + beacon */
+    ctx.strokeStyle="#33261a";ctx.lineCap="round";
+    ctx.lineWidth=Math.max(2.2,3.8*eu);
+    ctx.beginPath();ctx.moveTo(0,-108*eu);
+    ctx.lineTo(0,-132*eu);ctx.stroke();
     ctx.fillStyle="#fff6da";ctx.beginPath();
-    ctx.arc(es[0]+8*u,es[1]-91*u,Math.max(2,3.4*u),0,7);
-    ctx.fill();
-    var glow=ctx.createRadialGradient(es[0],es[1]-30*u,2,
-      es[0],es[1]-30*u,70*u);
-    glow.addColorStop(0,"rgba(255,214,150,.4)");
+    ctx.arc(0,-135*eu,Math.max(2.4,4*eu),0,7);ctx.fill();
+    var glow=ctx.createRadialGradient(0,-60*eu,2,0,-60*eu,
+      84*eu);
+    glow.addColorStop(0,"rgba(255,214,150,.34)");
     glow.addColorStop(1,"rgba(255,214,150,0)");
     ctx.fillStyle=glow;ctx.beginPath();
-    ctx.arc(es[0],es[1]-30*u,70*u,0,7);ctx.fill();
+    ctx.arc(0,-60*eu,84*eu,0,7);ctx.fill();
+    ctx.restore();
   }
   /* Arc-form arch + star west */
   if(parVisible(PAR.arc.x,PAR.arc.y,1000)){
@@ -893,10 +988,11 @@ function drawParisScene(sc){
       parRectWorld(nd.x-38,nd.y+off,46,46,0.03,"#8d8172",
         "rgba(245,236,214,.95)",Math.max(1.2,1.8*sc));
       var ts=toScreen(nd.x-38,nd.y+off);
-      ctx.fillStyle="#c2b49c";ctx.beginPath();
-      ctx.arc(ts[0],ts[1],Math.max(2.4,6*u),0,7);ctx.fill();
-      ctx.strokeStyle="rgba(90,80,64,.9)";
-      ctx.lineWidth=Math.max(1.1,1.5*u);ctx.stroke();
+      ctx.fillStyle="#332e26";
+      ctx.fillRect(ts[0]-3*u,ts[1]-9*u,6*u,18*u);
+      ctx.strokeStyle="rgba(245,236,214,.9)";
+      ctx.lineWidth=Math.max(1.1,1.5*u);
+      ctx.strokeRect(ts[0]-3*u,ts[1]-9*u,6*u,18*u);
     });
     var nds=toScreen(nd.x+52,nd.y);
     ctx.strokeStyle="#e8dcc0";ctx.lineWidth=Math.max(1.6,2.4*u);
@@ -921,6 +1017,12 @@ function drawParisScene(sc){
     parRectWorld(lv.x,lv.y-120,64,300,0.06,"#7d7264",
       "rgba(245,236,214,.85)",Math.max(1.2,1.8*sc));
     parRectWorld(lv.x-90,lv.y,120,64,0.06,"#6e6455",null);
+    parRectWorld(lv.x+8,lv.y,150,190,0.06,
+      "rgba(216,204,176,.9)",null); /* courtyard */
+    [-150,-90,-30,30,90,150].forEach(function(off){
+      parRectWorld(lv.x,lv.y+off,72,44,0.06,"#454f5c",
+        "rgba(245,236,214,.85)",Math.max(1,1.4*sc));
+    });
     parPolyWorld([[lv.x+70,lv.y+54],[lv.x+124,lv.y],
       [lv.x+70,lv.y-54],[lv.x+16,lv.y]],
       "rgba(140,190,215,.94)","rgba(240,250,255,.95)",
@@ -942,9 +1044,14 @@ function drawParisScene(sc){
       ctx.arc(ds[0],ds[1],dm[2]*u,0,7);ctx.fill();
       ctx.strokeStyle="rgba(190,180,160,.92)";
       ctx.lineWidth=Math.max(1.2,1.8*u);ctx.stroke();
-      ctx.fillStyle="#ffffff";ctx.beginPath();
-      ctx.arc(ds[0]-dm[2]*u*0.25,ds[1]-dm[2]*u*0.3,
-        dm[2]*u*0.42,0,7);ctx.fill();
+      ctx.strokeStyle="rgba(190,180,160,.9)";
+      ctx.lineWidth=Math.max(1,1.4*u);
+      for(var rb=0;rb<6;rb++){
+        var ra=rb/6*Math.PI*2;
+        ctx.beginPath();ctx.moveTo(ds[0],ds[1]);
+        ctx.lineTo(ds[0]+Math.cos(ra)*dm[2]*u,
+          ds[1]+Math.sin(ra)*dm[2]*u);ctx.stroke();
+      }
     });
     var sps=toScreen(sac.x,sac.y+26);
     ctx.strokeStyle="#e8dcc0";ctx.lineWidth=Math.max(1.5,2.2*u);
@@ -959,13 +1066,21 @@ function drawParisScene(sc){
     if(!parVisible(dm2.x,dm2.y,850))return;
     parRectWorld(dm2.x,dm2.y,122,86,0.08,"#7d7264",
       "rgba(245,236,214,.88)",Math.max(1.2,1.8*sc));
+    parRectWorld(dm2.x,dm2.y,96,60,0.08,"#6b6257",
+      "rgba(245,236,214,.5)",Math.max(1,1.4*sc));
     var ds2=toScreen(dm2.x,dm2.y);
-    [[40,pr[1]],[25,pr[1]]].forEach(function(ring){
-      ctx.fillStyle=ring[1];ctx.beginPath();
-      ctx.arc(ds2[0],ds2[1],ring[0]*u,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(245,236,214,.95)";
-      ctx.lineWidth=Math.max(1.3,1.9*u);ctx.stroke();
-    });
+    ctx.fillStyle=pr[1];ctx.beginPath();
+    ctx.arc(ds2[0],ds2[1],27*u,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(245,236,214,.95)";
+    ctx.lineWidth=Math.max(1.3,1.9*u);ctx.stroke();
+    ctx.strokeStyle="rgba(40,36,30,.6)";
+    ctx.lineWidth=Math.max(1,1.5*u);
+    for(var rb2=0;rb2<8;rb2++){
+      var ra2=rb2/8*Math.PI*2;
+      ctx.beginPath();ctx.moveTo(ds2[0],ds2[1]);
+      ctx.lineTo(ds2[0]+Math.cos(ra2)*27*u,
+        ds2[1]+Math.sin(ra2)*27*u);ctx.stroke();
+    }
     ctx.strokeStyle="#fff6da";ctx.lineWidth=Math.max(1.5,2.2*u);
     ctx.lineCap="round";ctx.beginPath();
     ctx.moveTo(ds2[0],ds2[1]);
@@ -1001,50 +1116,64 @@ function drawParisScene(sc){
     ctx.moveTo(sjs[0],sjs[1]);
     ctx.lineTo(sjs[0]+3*u,sjs[1]-30*u);ctx.stroke();
   }
-  /* in-graph: Pompidou-form pipes + escalator tube */
+  /* in-graph: Pompidou-form pipes + escalator tube.
+     R2 P0-2: pale roof, muted tubes along edges only. */
   if(parVisible(PAR.pompidou.x,PAR.pompidou.y,800)){
     var pm=PAR.pompidou;
-    parRectWorld(pm.x,pm.y,152,94,-0.32,"#5c646e",
-      "rgba(235,240,246,.92)",Math.max(1.2,1.8*sc));
-    parRectWorld(pm.x,pm.y,128,72,-0.32,"#6a727c",null);
-    ["#2563eb","#22c55e","#eab308","#dc2626"].forEach(
+    parRectWorld(pm.x-96,pm.y+16,52,100,-0.32,
+      "rgba(190,176,150,.85)",null); /* sloping plaza */
+    parRectWorld(pm.x,pm.y,132,82,-0.32,"#b9c0c8",
+      "rgba(235,240,246,.95)",Math.max(1.2,1.8*sc));
+    parRectWorld(pm.x,pm.y,112,62,-0.32,"#ccd2d9",null);
+    ["#33507e","#3a6b4e","#8a6d2a","#7e3232"].forEach(
     function(col,ci){
-      parLineWorld([[pm.x-68,pm.y-32+ci*21],
-        [pm.x+68,pm.y-54+ci*21]],col,Math.max(1.6,3.6*sc));
+      var eo=ci<2?-34+ci*9:25+(ci-2)*9;
+      parLineWorld([[pm.x-62,pm.y+eo+16],
+        [pm.x+62,pm.y+eo-16]],col,Math.max(1.8,3.4*sc));
     });
-    parLineWorld([[pm.x-72,pm.y+54],[pm.x+72,pm.y-60]],
-      "rgba(235,245,252,.96)",Math.max(2.4,8*sc));
-    parLineWorld([[pm.x-72,pm.y+54],[pm.x+72,pm.y-60]],
-      "rgba(90,110,130,.8)",Math.max(1,2*sc),
+    for(var tr2=0;tr2<7;tr2++)
+      parLineWorld([[pm.x-54+tr2*18,pm.y+32-tr2*4.6],
+        [pm.x-54+tr2*18,pm.y-26-tr2*4.6]],
+        "rgba(90,100,112,.65)",Math.max(1,1.6*sc));
+    parLineWorld([[pm.x-64,pm.y+46],[pm.x+64,pm.y-50]],
+      "rgba(235,245,252,.96)",Math.max(2.4,7*sc));
+    parLineWorld([[pm.x-64,pm.y+46],[pm.x+64,pm.y-50]],
+      "rgba(90,110,130,.85)",Math.max(1,2*sc),
       [6*sc,6*sc]);
-    /* sloping plaza west */
-    parRectWorld(pm.x-108,pm.y+18,58,110,-0.32,
-      "rgba(190,176,150,.8)",null);
   }
-  /* Hotel de Ville steep slate pavilions + parvis */
+  /* Hotel de Ville steep slate pavilions + parvis.
+     R2 P0-2: pavilion roofs are rectangles with ridges,
+     never power-button circles; capped footprint. */
   if(parVisible(PAR.hotelDeVille.x,PAR.hotelDeVille.y,800)){
     var hv=PAR.hotelDeVille;
-    parRectWorld(hv.x,hv.y-80,172,46,0.12,
-      "rgba(216,204,176,.9)",null);
-    parRectWorld(hv.x,hv.y,152,78,0.12,"#8d8172",
-      "rgba(245,236,214,.92)",Math.max(1.2,1.8*sc));
-    [-58,0,58].forEach(function(off){
+    parRectWorld(hv.x,hv.y-72,156,42,0.12,
+      "rgba(216,204,176,.92)",null); /* parvis */
+    parRectWorld(hv.x,hv.y,136,70,0.12,"#7d7264",
+      "rgba(245,236,214,.95)",Math.max(1.2,1.8*sc));
+    parRectWorld(hv.x,hv.y,104,44,0.12,
+      "rgba(216,204,176,.75)",null); /* courtyard */
+    [-48,0,48].forEach(function(off){
+      parRectWorld(hv.x+off,hv.y,38,52,0.12,"#454f5c",
+        "rgba(235,240,246,.92)",Math.max(1.1,1.6*sc));
+      parRectWorld(hv.x+off,hv.y,22,34,0.12,"#5a6672",null);
+      parLineWorld([[hv.x+off-14,hv.y+20],
+        [hv.x+off+14,hv.y-20]],"rgba(245,236,214,.85)",
+        Math.max(1,1.6*sc));
       var ps=toScreen(hv.x+off,hv.y);
-      ctx.fillStyle="#454f5c";ctx.beginPath();
-      ctx.arc(ps[0],ps[1],24*u,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(235,240,246,.92)";
-      ctx.lineWidth=Math.max(1.2,1.8*u);ctx.stroke();
-      ctx.fillStyle="#6a7682";ctx.beginPath();
-      ctx.arc(ps[0]-5*u,ps[1]-6*u,10*u,0,7);ctx.fill();
-      ctx.strokeStyle="#e8dcc0";ctx.lineWidth=Math.max(1.3,2*u);
-      ctx.lineCap="round";ctx.beginPath();
-      ctx.moveTo(ps[0],ps[1]);
-      ctx.lineTo(ps[0]+2*u,ps[1]-22*u);ctx.stroke();
+      ctx.strokeStyle="#e8dcc0";
+      ctx.lineWidth=Math.max(1.3,2*u);ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(ps[0],ps[1]);
+      ctx.lineTo(ps[0]+2*u,ps[1]-20*u);ctx.stroke();
+      ctx.fillStyle="#fff6da";ctx.beginPath();
+      ctx.arc(ps[0]+2*u,ps[1]-22*u,Math.max(1.6,2.6*u),0,7);
+      ctx.fill();
     });
-    /* facade window rhythm */
-    parLineWorld([[hv.x-70,hv.y-30],[hv.x+70,hv.y-46]],
-      "rgba(255,226,165,.75)",Math.max(1.2,2.2*sc),
-      [4*sc,7*sc]);
+    /* facade window rhythm, two rows */
+    [-28,-38].forEach(function(off){
+      parLineWorld([[hv.x-62,hv.y+off],[hv.x+62,hv.y+off-14]],
+        "rgba(255,226,165,.8)",Math.max(1.2,2.2*sc),
+        [4*sc,7*sc]);
+    });
   }
   /* Place des Vosges pavilion ring */
   if(parVisible(PAR.vosges.x,PAR.vosges.y,850)){

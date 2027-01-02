@@ -82,3 +82,24 @@ Acceptance:
   still large. Gates 29/29 (with Paris). Backdrop 2.3MB,
   10 slices, done. Intro hold p=0.03, mid p=0.52.
   Independent reviewer rescore + iPhone verdict owed.
+- Round 3 (reviewer round 2: 6.0/10 FIX-FIRST): P0-1 landmark
+  confetti -> scale floor 0.42 (Empire ~39px hold / 62px
+  district), backdrop Empire/Chrysler enlarged tiers, scene
+  Empire mooring-mast cap + lit crown (glow ring killed),
+  Chrysler filled terraced crown tiers + ribs + spire, tower
+  crosshair piers killed. P0-2 Times hint -> twin pale-paver
+  bowtie triangles spanning Broadway diagonal, panels muted
+  on facing edges and street-scale only (sc>1.05), red steps
+  enlarged, subway entrances/globes visible at district zoom
+  (sign layer floor sc 0.55, junction stacks stay sc>=1.25),
+  garage P shrink (shared floor 0.32). P0-3 orange container
+  carpet -> backdrop fabric alpha up with dark parapet stroke,
+  ground #464a50 seam-matched, park greens toned. Builder
+  self-check 6.9/10: Empire stepped tiers + Chrysler crown +
+  Times bowtie identifiable in district frame; Chrysler still
+  partly masked by Grand Central slab, filler still warm at
+  street zoom (P1s). Gates 31/31 with Dubai. Backdrop 2.3MB,
+  6 slices, max 58ms, done. Intro hold p=0.040, mid p=0.523.
+  Headless draw 37.5ms avg under load (worst of three);
+  iPhone fps owed. Independent reviewer rescore + Ganesh
+  iPhone verdict owed; builder self-check only.

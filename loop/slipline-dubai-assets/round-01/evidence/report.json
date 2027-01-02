@@ -1,0 +1,275 @@
+{
+  "errors": [],
+  "dubai": {
+    "intro": {
+      "hold": {
+        "p": 0.027480000000447036,
+        "scale": 0.19077810731710715,
+        "cam": {
+          "x": -20,
+          "y": -80
+        }
+      },
+      "mid": {
+        "p": 0.5358599999994039,
+        "scale": 0.6707370542168155,
+        "cam": {
+          "x": 445.04766600775633,
+          "y": 518.8761187457065
+        }
+      },
+      "landing": {
+        "p": null,
+        "scale": 2.8133333333333335,
+        "cam": {
+          "x": 541.7196733254384,
+          "y": 643.2994555423975
+        }
+      }
+    },
+    "info": {
+      "backdropReady": true,
+      "transit": [
+        {
+          "kind": "metro",
+          "x": -920,
+          "y": 669
+        },
+        {
+          "kind": "abra",
+          "x": -5,
+          "y": -548
+        },
+        {
+          "kind": "cityBus",
+          "x": 58,
+          "y": -45
+        },
+        {
+          "kind": "creamTaxi",
+          "x": 105,
+          "y": -89
+        },
+        {
+          "kind": "suv",
+          "x": -468,
+          "y": -218
+        },
+        {
+          "kind": "station",
+          "x": -920,
+          "y": -420
+        }
+      ],
+      "bake": {
+        "slices": 7,
+        "maxSliceMs": 63.9,
+        "done": true,
+        "mb": 2.2,
+        "maxLabel": "tone patches"
+      },
+      "validate": {
+        "ok": true,
+        "errors": [],
+        "busPoints": 28,
+        "backdropMB": 2.2,
+        "frame": {
+          "x": -20,
+          "y": -80,
+          "w": 2050,
+          "h": 4100
+        },
+        "district": "boulevard",
+        "burjFromGraphM": 373
+      }
+    },
+    "furniture": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "blade": 73,
+        "signal": 64,
+        "oneWay": 20,
+        "doNotEnter": 12,
+        "turnOnly": 30,
+        "stop": 2,
+        "parking": 50
+      },
+      "junctions": 61
+    },
+    "buildings": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 0,
+        "hotelParticulier": 0,
+        "maraisStoneHouse": 0,
+        "cafeFrontage": 0,
+        "sandstoneHeritage": 0,
+        "rocksWarehouse": 0,
+        "glassPodiumTower": 0,
+        "harbourArcade": 0,
+        "glassSupertall": 58,
+        "sandPodiumTower": 112,
+        "whiteShellTower": 53,
+        "mallPodium": 27,
+        "generic": 30
+      },
+      "fillerCounts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 0,
+        "hotelParticulier": 0,
+        "maraisStoneHouse": 0,
+        "cafeFrontage": 0,
+        "sandstoneHeritage": 0,
+        "rocksWarehouse": 0,
+        "glassPodiumTower": 0,
+        "harbourArcade": 0,
+        "glassSupertall": 2,
+        "sandPodiumTower": 667,
+        "whiteShellTower": 467,
+        "mallPodium": 245,
+        "generic": 133
+      },
+      "baked": true,
+      "maxProtrudePx": 17
+    },
+    "transitAt": {
+      "kind": "cityBus",
+      "x": 206,
+      "y": -182
+    },
+    "perf": {
+      "frames": 53,
+      "fps": 7.9,
+      "frameMsAvg": 125.8,
+      "frameMsP50": 100,
+      "frameMsP95": 316.6,
+      "frameMsMax": 383.4,
+      "drawMsAvg": 15.49,
+      "updateMsAvg": 0.46,
+      "bake": {
+        "city": "dubai-business-bay",
+        "slices": 46,
+        "maxSliceMs": 91.7,
+        "maxSliceLabel": "grain band",
+        "detailMaxSliceMs": 91.7,
+        "backdrop": {
+          "slices": 3,
+          "maxSliceMs": 72.3,
+          "maxSliceLabel": "fabric row",
+          "totalMs": 83,
+          "wallMs": 0,
+          "done": false,
+          "ready": false
+        },
+        "totalMs": 1402,
+        "wallMs": 0,
+        "done": false,
+        "canvas": {
+          "detailMB": 0,
+          "backdropMB": 0,
+          "noiseMB": 2.3,
+          "compositesMB": 0,
+          "totalMB": 2.3,
+          "budgetMB": 64
+        },
+        "canvasMB": 2.3,
+        "freedMB": 0,
+        "switches": 0,
+        "detailCity": null
+      },
+      "load": {
+        "city": "dubai-business-bay",
+        "totalMs": 117,
+        "cached": false,
+        "parts": {
+          "graph": 11,
+          "levels": 98,
+          "offgrid": 107,
+          "buildings": 111
+        }
+      },
+      "extrude": null
+    }
+  }
+}
