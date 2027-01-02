@@ -679,7 +679,7 @@ test('chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon)?128:96'),
     '128m bake feather includes Chennai');
   assert.ok(render.includes('isChennai?"#4a463c"'),
     'detail ground tone matched to Chennai backdrop land');
@@ -777,13 +777,111 @@ test('las vegas city: intro, Strip desert, pylons, cab, LVMPD, mph, monorail',()
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon)?128:96'),
     '128m bake feather includes Las Vegas');
   assert.ok(render.includes('isLasVegas?"#574c3c"'),
     'detail ground tone matched to Las Vegas backdrop desert');
   assert.ok(render.includes('currentTheme.units==="mph"'),
     'speedometer mph for US theme');
   assert.ok(lv.transit.length>=3,'monorail + Deuce + limo');
+  // round-2 P0: caption frame + elevated guideway over fabric
+  assert.equal(sandbox.LV.frame.y,460,
+    'caption frame pulled south, landmarks clear pill');
+  assert.ok(src.includes('drawLasVegasGuideway'),
+    'guideway redrawn in transit layer above buildings');
+  assert.ok(src.indexOf('function drawLasVegasTransit')<
+    src.indexOf('drawLasVegasGuideway(sc);'),
+    'guideway called from transit layer');
+});
+
+test('london city: intro, Thames, clock tower, wheel, twin towers, cab, Battenburg, UK signs mph',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('london-mayfair');
+  const lon=hooks.london;
+  assert.equal(lon.validate.ok,true,
+    JSON.stringify(lon.validate.errors));
+  assert.ok(lon.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.LON.clockTower.h,96,'clock tower true height');
+  assert.equal(sandbox.LON.eye.h,135,'wheel true height');
+  assert.equal(sandbox.LON.towerBridge.h,65,'twin towers true height');
+  assert.equal(sandbox.LON.stPauls.h,111,'dome true height');
+  assert.ok(sandbox.LON.clockTower.y>
+    sandbox.lonThamesY(sandbox.LON.clockTower.x),
+    'clock tower north bank');
+  assert.ok(sandbox.LON.eye.y<
+    sandbox.lonThamesY(sandbox.LON.eye.x),'wheel south bank');
+  assert.ok(sandbox.LON.towerBridge.x>sandbox.LON.stPauls.x,
+    'twin-tower bridge east of dome');
+  assert.ok(lon.validate.westminsterFromGraphM>700,
+    'Westminster backdrop, never shrunk onto the graph');
+  assert.ok(sandbox.lonOnGreen(sandbox.LON.squares[0].x,
+    sandbox.LON.squares[0].y),'signs culled on garden squares');
+  assert.equal(sandbox.lonOnGreen(0,0),false,
+    'sign cull does not block the graph');
+  const map=sandbox.MAP_REGISTRY.find(
+    m=>m.id==='london-mayfair');
+  assert.equal(map.introZoom,true,'5s whole-city intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // iconic black cab, left-hand traffic, mph
+  const theme=sandbox.THEME_REGISTRY.find(t=>t.id==='london');
+  assert.equal(theme.player.model,'blackCab');
+  assert.equal(theme.player.body,'#111111','black body');
+  assert.equal(theme.player.roof,'#111111');
+  assert.equal(theme.player.sign,'#ffb020','amber TAXI sign');
+  assert.equal(theme.driveSide,'left');
+  assert.equal(theme.units,'mph','UK units');
+  // Met estate: half/full Battenburg painter, no double livery
+  assert.equal(theme.police.model,'policeLondonEstate');
+  assert.equal(theme.police.body,'#f8fafc','white body');
+  assert.equal(theme.police.stripe,'#1d4ed8','Battenburg blue');
+  assert.equal(theme.police.accentStripe,'#d9f021',
+    'fluorescent yellow');
+  assert.equal(theme.police.pattern,undefined,
+    'no pattern flag double-livery');
+  assert.deepEqual(theme.police.lightBar,['#2563eb','#2563eb'],
+    'blue bar only');
+  assert.equal(theme.police.interceptor.body,'#f8fafc');
+  // terrace archetypes assigned, no leaks
+  const bv=hooks.buildings.validate();
+  assert.equal(bv.ok,true,JSON.stringify(bv.errors));
+  for(const id of ['stuccoTerrace','stockBrickTerrace',
+    'regentStone','sohoShopfront'])
+    assert.ok(bv.counts[id]>0,id+' assigned in London');
+  assert.equal(bv.counts.bankTower,0,'Toronto archetype no leak');
+  assert.equal(bv.counts.artDeco,0,'Mumbai archetype no leak');
+  assert.equal(bv.counts.cpColonnade,0,'Delhi archetype no leak');
+  assert.equal(bv.counts.mgCommercial,0,
+    'Bengaluru archetype no leak');
+  assert.equal(bv.counts.annaSalaiSlab,0,
+    'Chennai archetype no leak');
+  assert.equal(bv.counts.casinoPodium,0,
+    'Las Vegas archetype no leak');
+  // shared furniture + UK sign layer, mews blades culled
+  const fv=hooks.streetFurniture.validate();
+  assert.equal(fv.ok,true,JSON.stringify(fv.errors));
+  assert.equal(sandbox.bladeTextFor('Oxford Street'),'OXFORD ST');
+  assert.equal(sandbox.bladeTextFor('Regent Street'),'REGENT ST');
+  assert.equal(sandbox.bladeTextFor('Clarges Mews'),'');
+  const src=fs.readFileSync(path.join(root,'src/07i-london.js'),
+    'utf8');
+  for(const needle of ['paintSpeed20','paintLonNameplate',
+    'paintLonOneWay','paintLonGiveWay','paintLonBusStop',
+    'paintLonTaxiRank','paintLonDirection','paintBelisha',
+    'paintTubeEntrance','lonOnGreen','drawLondonTransit',
+    'drawLondonBackdrop','drawLondonMarkings','thames',
+    'clockTower','eye','towerBridge','BUS LANE','UNDERGROUND'])
+    assert.ok(src.includes(needle),needle);
+  // seam LOD feather + ground tone wired from the start
+  const render=fs.readFileSync(path.join(root,
+    'src/07-render.js'),'utf8');
+  assert.ok(render.includes(
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon)?128:96'),
+    '128m bake feather includes London');
+  assert.ok(render.includes('isLondon?"#45484c"'),
+    'detail ground tone matched to London backdrop');
+  assert.ok(render.includes('policeLondonEstate'),
+    'Met estate model registered');
+  assert.ok(lon.transit.length>=3,'red bus + black cab + tube');
 });
 
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{

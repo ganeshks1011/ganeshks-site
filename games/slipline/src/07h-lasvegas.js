@@ -45,9 +45,12 @@ var LV={
   castle:{x:-15,y:-1060},
   welcome:{x:-92,y:-1285},
   airport:{x:760,y:-1080},
-  /* frame bottom is desert only so the LAS VEGAS caption pill
-     never covers a landmark (Mumbai/Delhi lesson) */
-  frame:{x:0,y:650,w:2500,h:4700},
+  /* Frame centre pulled south (round-2 P0): at y650 the welcome
+     diamond sat at screen y733 under the caption pill (top 740)
+     and the pyramid base grazed it. y460 lifts every southern
+     landmark clear of the pill while the canopy stays in frame
+     (screen y~72); frame bottom is desert only. */
+  frame:{x:0,y:460,w:2500,h:4700},
   /* monorail guideway behind the east-side resorts, render-only */
   monorail:[[225,620],[208,340],[196,60],[198,-200],[212,-440],
     [235,-700]],
@@ -1046,9 +1049,59 @@ function lvFadeNear(x,y){
   var pd=Math.hypot(x-G.player.x,y-G.player.y);
   return pd<46?0.22+0.74*Math.max(0,(pd-24)/22):0.96;
 }
+function drawLasVegasGuideway(sc){
+  /* Round-2 P0: the ground-layer guideway is buried under the
+     extruded resort fabric, so the train read as flying over
+     rooftops with no beam under it. Redraw the guideway in the
+     transit layer (above buildings, below trains): cast shadow,
+     concrete beam, purple band, piers with caps, station boxes.
+     Elevated infrastructure must occlude roofs, not hide under. */
+  var mono=lvCurve(LV.monorail,10);
+  var shadow=mono.map(function(p){return [p[0]+7,p[1]-9];});
+  lvLineWorld(shadow,"rgba(0,0,0,.42)",Math.max(2,10*sc));
+  /* pier cross-bars first: ticks protruding both sides of the
+     beam, so support reads even where the train covers it */
+  mono.forEach(function(p,i){
+    if(i%4||!lvVisible(p[0],p[1],240))return;
+    var q=mono[Math.min(mono.length-1,i+1)];
+    var dx=q[0]-p[0],dy=q[1]-p[1],dl=Math.hypot(dx,dy)||1;
+    var nx=-dy/dl,ny=dx/dl;
+    lvLineWorld([[p[0]-nx*8,p[1]-ny*8],[p[0]+nx*8,p[1]+ny*8]],
+      "rgba(57,66,78,.95)",Math.max(1.6,2.6*sc));
+  });
+  lvLineWorld(mono,"#565e68",Math.max(2.4,8.6*sc));
+  lvLineWorld(mono,"#9aa4ae",Math.max(1.8,6.2*sc));
+  lvLineWorld(mono,"rgba(124,58,237,.95)",Math.max(1.1,1.7*sc));
+  mono.forEach(function(p,i){
+    if(i%4||!lvVisible(p[0],p[1],240))return;
+    var s=toScreen(p[0],p[1]);
+    ctx.fillStyle="rgba(0,0,0,.35)";
+    ctx.beginPath();
+    ctx.ellipse(s[0]+7*sc,s[1]+9*sc,6*sc,2.6*sc,0.6,0,7);
+    ctx.fill();
+    ctx.fillStyle="#7d868f";
+    ctx.beginPath();ctx.arc(s[0],s[1],Math.max(2,3.4*sc),0,7);
+    ctx.fill();
+    ctx.strokeStyle="#39424e";
+    ctx.lineWidth=Math.max(1,1.2*sc);ctx.stroke();
+    ctx.fillStyle="#c7ced6";
+    ctx.beginPath();ctx.arc(s[0],s[1],Math.max(1.2,1.7*sc),0,7);
+    ctx.fill();
+  });
+  LV.monoStations.forEach(function(st){
+    if(!lvVisible(st[0],st[1],340))return;
+    lvRectWorld(st[0]+7,st[1]-9,32,15,Math.PI/2,
+      "rgba(0,0,0,.35)",null);
+    lvRectWorld(st[0],st[1],30,13.5,Math.PI/2,"#39424e",
+      "rgba(196,181,253,.95)",Math.max(1.2,1.8*sc));
+    lvRectWorld(st[0],st[1],23,8,Math.PI/2,"#7c3aed",null);
+    lvRectWorld(st[0],st[1],16,3.6,Math.PI/2,"#eef2f6",null);
+  });
+}
 function drawLasVegasTransit(sc,nowMs){
   if(!isLasVegasTheme()||sc<0.5||typeof EDGES==="undefined")return;
   var t=(nowMs||performance.now())/1000;
+  drawLasVegasGuideway(sc);
   /* monorail trains both directions on the east guideway:
      silver cars, purple band, no operator logo */
   [[300,1],[980,-1]].forEach(function(cfg){
@@ -1316,11 +1369,18 @@ function validateLasVegasAssets(){
   if(busPts.length<3)errors.push("bus route points "+busPts.length);
   var mb=Math.ceil(2800*0.22)*Math.ceil(5100*0.22)*4/1048576;
   if(mb>64)errors.push("backdrop over budget "+mb);
-  /* caption pill (bottom ~54px) lands on desert only */
-  var capY=LV.frame.y-4700/2+320;
-  [LV.welcome,LV.pyramid,LV.castle,LV.airport].forEach(
-  function(lm){
-    if(lm.y<capY)errors.push("landmark under caption pill");
+  /* Caption pill, honest screen space (round-2 P0: the old
+     capY formula passed while the welcome diamond rendered
+     under the pill). Reference 390x844: fit scale with the
+     1.015 hold push, pill top at screen y740, anchor 422.
+     Every southern landmark's south extent must clear the
+     pill top by >=120m (~19px) of desert. */
+  var fit=Math.min(390/LV.frame.w,844/LV.frame.h)*1.015;
+  var capTopY=LV.frame.y-(740-422)/fit;
+  [[LV.welcome,52],[LV.pyramid,118],[LV.castle,62],
+   [LV.airport,60]].forEach(function(pair){
+    if(pair[0].y-pair[1]<capTopY+120)
+      errors.push("landmark under caption pill");
   });
   /* intro framing: tower north, pyramid south, sphere east */
   var fy1=LV.frame.y+LV.frame.h/2,fy0=LV.frame.y-LV.frame.h/2;

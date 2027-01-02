@@ -1,0 +1,67 @@
+{
+  "shots": [
+    "01-intro-hold-390.png",
+    "02-monorail-guideway-390.png"
+  ],
+  "errors": [],
+  "lasvegas": {
+    "backdropReady": true,
+    "transit": [
+      {
+        "kind": "monorail",
+        "x": 197,
+        "y": 81
+      },
+      {
+        "kind": "deuce",
+        "x": -93,
+        "y": -275
+      },
+      {
+        "kind": "limo",
+        "x": 110,
+        "y": -113
+      }
+    ],
+    "bake": {
+      "slices": 5,
+      "maxSliceMs": 3.7,
+      "done": true,
+      "mb": 2.6,
+      "maxLabel": "fabric"
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "busPoints": 11,
+      "backdropMB": 2.6,
+      "frame": {
+        "x": 0,
+        "y": 460,
+        "w": 2500,
+        "h": 4700
+      },
+      "district": "strip",
+      "stratFromGraphM": 2051
+    }
+  },
+  "hold": {
+    "p": 0.06991999999955296,
+    "scale": 0.16481110265540397,
+    "cam": {
+      "x": 20.323427473770455,
+      "y": 450.6586329449987
+    },
+    "frame": {
+      "x": 0,
+      "y": 460,
+      "w": 2500,
+      "h": 4700
+    }
+  },
+  "monorailAt": {
+    "kind": "monorail",
+    "x": 197,
+    "y": -132
+  }
+}

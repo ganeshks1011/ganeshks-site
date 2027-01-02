@@ -169,6 +169,8 @@ window.__SLIPLINE__={
   /* Las Vegas assets: backdrop bake + validator. */
   get lasvegas(){return typeof lasVegasInfo==="function"?
     lasVegasInfo():null;},
+  get london(){return typeof londonInfo==="function"?
+    londonInfo():null;},
   /* Seattle rain: weather state, seeded auto, caps/counts, the
      exact sample painter the contact sheet uses. */
   rain:{kinds:RAIN_SAMPLES.map(function(r){return r.id;}),

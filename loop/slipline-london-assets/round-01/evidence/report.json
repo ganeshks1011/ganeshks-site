@@ -1,0 +1,335 @@
+{
+  "shots": [
+    "01-menu-390.png",
+    "02-intro-hold-390.png",
+    "03-intro-mid-390.png",
+    "04-intro-landing-390.png",
+    "05-thames-westminster-eye-390.png",
+    "06-tower-bridge-east-390.png",
+    "07-piccadilly-squares-390.png",
+    "08-oxford-circus-signs-390.png",
+    "09-street-markings-390.png",
+    "10-red-bus-390.png",
+    "11-car-police-390.png"
+  ],
+  "errors": [],
+  "intro": {
+    "hold": {
+      "p": 0.0874,
+      "scale": 0.1536161810076386,
+      "cam": {
+        "x": 62.14413703946407,
+        "y": -156.69169691130418
+      }
+    },
+    "mid": {
+      "p": 0.580139999999851,
+      "scale": 0.6691210996510922,
+      "cam": {
+        "x": 424.1795142010733,
+        "y": 224.37667728971275
+      }
+    },
+    "landing": {
+      "p": null,
+      "scale": 2.8133333333333335,
+      "cam": {
+        "x": 481.87574187175284,
+        "y": 285.34482633233375
+      }
+    }
+  },
+  "london": {
+    "backdropReady": true,
+    "transit": [
+      {
+        "kind": "redBus",
+        "x": 243,
+        "y": 318
+      },
+      {
+        "kind": "blackCab",
+        "x": -247,
+        "y": 271
+      },
+      {
+        "kind": "redBusPiccadilly",
+        "x": -44,
+        "y": -318
+      },
+      {
+        "kind": "tube",
+        "x": -218,
+        "y": 298
+      }
+    ],
+    "bake": {
+      "slices": 10,
+      "maxSliceMs": 62.1,
+      "done": true,
+      "mb": 2.1,
+      "maxLabel": "fabric"
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "busPoints": 6,
+      "backdropMB": 2.1,
+      "frame": {
+        "x": 40,
+        "y": -180,
+        "w": 2700,
+        "h": 3200
+      },
+      "district": "regent",
+      "westminsterFromGraphM": 861
+    }
+  },
+  "furniture": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "blade": 116,
+      "signal": 84,
+      "doNotEnter": 18,
+      "turnOnly": 22,
+      "oneWay": 32,
+      "stop": 3,
+      "parking": 65
+    },
+    "junctions": 72
+  },
+  "buildings": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "mgCommercial": 0,
+      "cantonmentStone": 0,
+      "shophousePg": 0,
+      "annaSalaiSlab": 0,
+      "indoSaracenic": 0,
+      "triplicaneHouse": 0,
+      "casinoPodium": 0,
+      "resortTower": 0,
+      "parkingGarage": 0,
+      "stuccoTerrace": 37,
+      "stockBrickTerrace": 36,
+      "regentStone": 31,
+      "sohoShopfront": 52,
+      "generic": 14
+    },
+    "fillerCounts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "mgCommercial": 0,
+      "cantonmentStone": 0,
+      "shophousePg": 0,
+      "annaSalaiSlab": 0,
+      "indoSaracenic": 0,
+      "triplicaneHouse": 0,
+      "casinoPodium": 0,
+      "resortTower": 0,
+      "parkingGarage": 0,
+      "stuccoTerrace": 479,
+      "stockBrickTerrace": 337,
+      "regentStone": 358,
+      "sohoShopfront": 299,
+      "generic": 135
+    },
+    "baked": true,
+    "maxProtrudePx": 17
+  },
+  "stateAfterIntro": {
+    "phase": "playing",
+    "level": 1,
+    "policeCount": 2,
+    "playerNode": 21,
+    "playerFrom": 14,
+    "playerPos": {
+      "x": 458,
+      "y": 265
+    },
+    "playerSpeed": 32.6,
+    "playerHeading": -2.4242839123976063,
+    "street": "Denmark Street",
+    "seen": false,
+    "searching": false,
+    "threatState": "follow",
+    "coneStates": [
+      "follow",
+      "patrol"
+    ],
+    "meterLabel": "CATCH — BREAK LINE OF SIGHT",
+    "introOn": false,
+    "detection": 0,
+    "exitRoadDist": 1368,
+    "queueChip": "↰ Charing Cross Rd · fast",
+    "status": "BEING SEEN",
+    "busted": 0,
+    "bustCause": null,
+    "bustCops": 0,
+    "exitLocked": false,
+    "escaped": false,
+    "queue": null,
+    "autoplay": false,
+    "junctions": 0,
+    "autoQueuedNode": null,
+    "autoHide": false,
+    "spottedTime": 0,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      69
+    ],
+    "time": 1.1,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 0,
+    "driftScore": 0,
+    "nearMisses": 0,
+    "assisted": false,
+    "phaseLabel": "driving",
+    "encounter": "patrol ahead",
+    "encounters": 0,
+    "encounterEpisodes": 0,
+    "lostGuidance": false,
+    "peakBusted": 0,
+    "firstEncounterAt": -99,
+    "firstPressureAt": -99,
+    "feints": 0,
+    "challenge": "SLP-20270102-LONDON-L1",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": false,
+    "firstEverSeenAt": -99,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "minor",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 0,
+    "policeMode": "model",
+    "policeUturns": 0,
+    "chaseCopSec": 0,
+    "seenCopSec": 0,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": 416,
+        "y": 228,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 56
+      },
+      {
+        "x": -263,
+        "y": -408,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 987
+      }
+    ]
+  },
+  "redBusAt": {
+    "kind": "redBus",
+    "x": 42,
+    "y": 288
+  },
+  "perf": {
+    "frames": 33,
+    "fps": 8.2,
+    "frameMsAvg": 121.4,
+    "frameMsP50": 100,
+    "frameMsP95": 223.5,
+    "frameMsMax": 300,
+    "drawMsAvg": 21.05,
+    "updateMsAvg": 0.2,
+    "bake": {
+      "city": "london-mayfair",
+      "slices": 28,
+      "maxSliceMs": 85.1,
+      "maxSliceLabel": "noise tile",
+      "detailMaxSliceMs": 85.1,
+      "backdrop": {
+        "slices": 0,
+        "maxSliceMs": 0,
+        "maxSliceLabel": null,
+        "totalMs": 0,
+        "wallMs": 0,
+        "done": false,
+        "ready": false
+      },
+      "totalMs": 865,
+      "wallMs": 0,
+      "done": false,
+      "canvas": {
+        "detailMB": 0,
+        "backdropMB": 0,
+        "noiseMB": 2,
+        "compositesMB": 0,
+        "totalMB": 2,
+        "budgetMB": 64
+      },
+      "canvasMB": 2,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": null
+    },
+    "load": {
+      "city": "london-mayfair",
+      "totalMs": 1,
+      "cached": true,
+      "parts": {}
+    },
+    "extrude": null
+  }
+}

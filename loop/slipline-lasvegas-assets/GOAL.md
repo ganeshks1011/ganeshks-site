@@ -83,3 +83,17 @@ Acceptance:
   iPhone fps/feel, Seattle/NYC/London mph speedo (units hook
   ready, LV only this pass), boulevard one-way data audit
   (ASSETS-LAS-VEGAS sec.3) untouched - gameplay, not assets.
+- Round 2 (with London city 7/13, s20270101-32): P0 fix first
+  in same capped loop. Caption: frame centre y650->460 so
+  welcome diamond/pyramid/castle clear the LAS VEGAS pill
+  (probe: welcome screen y733 under pill top740 before, ~698
+  after, ~35px clearance); validator now honest screen-space
+  (390x844 fit, pill top740) instead of the formula that passed
+  while the diamond rendered under the pill. Monorail guideway:
+  elevated beam + pier cross-bars + stations redrawn in transit
+  layer above extruded buildings, below trains (was ground
+  layer only, buried by resort fabric, train flew over roofs).
+  Also road LOD lodSea now includes Las Vegas + London (graph
+  web at intro hold). Evidence round-02/evidence/01..02-390.png
+  hold p0.07 sc0.165. Builder self-check no P0; independent
+  reviewer + iPhone owed.
