@@ -50,6 +50,9 @@ Sources: trapplan.com key art guide, games.gg Steam capsule guide,
 
 | Round | Score | P0 | P1 | Summary | Elapsed | Commit |
 |---|---|---|---|---|---|---|
+| 1 | 5.2 | 4 | 5 | A/B variants, cars small, no Seattle place, EXIT hidden in B. Do not ship. | | |
+| 2 | 7.2 | 1 | 4 | Chase fixed at scale, EXIT in frame, Seattle still text-only grey slab. Ship gate fails. | | 8185e90 (review landed with round 3 deploy) |
+| 3 | 7.9 | 0 | 4 | Waterfront bay and pier top-right, EXIT on chase diagonal but ring shrunk to about 88px, night grade, deployed. Ship gate passes, Ganesh picks. Final capped round. | about 54 min cumulative | this review commit |
 
 ## Backlog
 
