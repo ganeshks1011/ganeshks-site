@@ -1,0 +1,351 @@
+{
+  "shots": [
+    "01-menu-390.png",
+    "02-intro-hold-390.png",
+    "03-intro-mid-390.png",
+    "04-intro-landing-390.png",
+    "05-manhattan-rivers-park-390.png",
+    "06-empire-chrysler-390.png",
+    "07-times-square-390.png",
+    "08-bryant-subway-390.png",
+    "09-street-signs-markings-390.png",
+    "10-city-bus-390.png",
+    "11-taxi-nypd-390.png"
+  ],
+  "errors": [],
+  "intro": {
+    "hold": {
+      "p": 0.08446000000014901,
+      "scale": 0.14641871111111754,
+      "cam": {
+        "x": 60,
+        "y": -40
+      }
+    },
+    "mid": {
+      "p": 0.621560000000149,
+      "scale": 0.6868593145430467,
+      "cam": {
+        "x": 447.67335002624213,
+        "y": 34.23346418614683
+      }
+    },
+    "landing": {
+      "p": null,
+      "scale": 2.8133333333333335,
+      "cam": {
+        "x": 503.4338945858964,
+        "y": 44.162850144406036
+      }
+    }
+  },
+  "newyork": {
+    "backdropReady": true,
+    "transit": [
+      {
+        "kind": "cityBus",
+        "x": 181,
+        "y": -140
+      },
+      {
+        "kind": "articBus",
+        "x": -176,
+        "y": -24
+      },
+      {
+        "kind": "yellowTaxi",
+        "x": -116,
+        "y": -50
+      },
+      {
+        "kind": "blackLivery",
+        "x": -95,
+        "y": -286
+      },
+      {
+        "kind": "deliveryVan",
+        "x": -201,
+        "y": 227
+      }
+    ],
+    "bake": {
+      "slices": 10,
+      "maxSliceMs": 64.8,
+      "done": true,
+      "mb": 2.3,
+      "maxLabel": "fabric"
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "busPoints": 18,
+      "broadwayPoints": 6,
+      "backdropMB": 2.3,
+      "frame": {
+        "x": 60,
+        "y": -40,
+        "w": 2700,
+        "h": 3400
+      },
+      "district": "midtown",
+      "empireFromGraphM": 535,
+      "statueScreenY": 642,
+      "parkScreenY": 209
+    }
+  },
+  "furniture": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "blade": 96,
+      "signal": 77,
+      "oneWay": 37,
+      "turnOnly": 11,
+      "doNotEnter": 38,
+      "stop": 1,
+      "parking": 45
+    },
+    "junctions": 55
+  },
+  "buildings": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "mgCommercial": 0,
+      "cantonmentStone": 0,
+      "shophousePg": 0,
+      "annaSalaiSlab": 0,
+      "indoSaracenic": 0,
+      "triplicaneHouse": 0,
+      "casinoPodium": 0,
+      "resortTower": 0,
+      "parkingGarage": 0,
+      "stuccoTerrace": 0,
+      "stockBrickTerrace": 0,
+      "regentStone": 0,
+      "sohoShopfront": 0,
+      "decoSetback": 51,
+      "brownstoneRow": 33,
+      "glassSkyscraper": 24,
+      "broadwayTheatre": 38,
+      "generic": 24
+    },
+    "fillerCounts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "mgCommercial": 0,
+      "cantonmentStone": 0,
+      "shophousePg": 0,
+      "annaSalaiSlab": 0,
+      "indoSaracenic": 0,
+      "triplicaneHouse": 0,
+      "casinoPodium": 0,
+      "resortTower": 0,
+      "parkingGarage": 0,
+      "stuccoTerrace": 0,
+      "stockBrickTerrace": 0,
+      "regentStone": 0,
+      "sohoShopfront": 0,
+      "decoSetback": 28,
+      "brownstoneRow": 375,
+      "glassSkyscraper": 0,
+      "broadwayTheatre": 356,
+      "generic": 151
+    },
+    "baked": true,
+    "maxProtrudePx": 17
+  },
+  "stateAfterIntro": {
+    "phase": "playing",
+    "level": 1,
+    "policeCount": 2,
+    "playerNode": 23,
+    "playerFrom": 17,
+    "playerPos": {
+      "x": 492,
+      "y": 23
+    },
+    "playerSpeed": 34.9,
+    "playerHeading": -2.0788273767670775,
+    "street": "Park Avenue",
+    "seen": false,
+    "searching": false,
+    "threatState": "clear",
+    "coneStates": [
+      "patrol",
+      "patrol"
+    ],
+    "meterLabel": "CATCH — BREAK LINE OF SIGHT",
+    "introOn": false,
+    "detection": 0,
+    "exitRoadDist": 1427,
+    "queueChip": "↑ Park Ave · fast",
+    "status": "CLEAR",
+    "busted": 0,
+    "bustCause": null,
+    "bustCops": 0,
+    "exitLocked": false,
+    "escaped": false,
+    "queue": null,
+    "autoplay": false,
+    "junctions": 0,
+    "autoQueuedNode": null,
+    "autoHide": false,
+    "spottedTime": 0,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      42
+    ],
+    "time": 0.9,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 0,
+    "driftScore": 0,
+    "nearMisses": 0,
+    "assisted": false,
+    "phaseLabel": "driving",
+    "encounter": "patrol ahead",
+    "encounters": 0,
+    "encounterEpisodes": 0,
+    "lostGuidance": false,
+    "peakBusted": 0,
+    "firstEncounterAt": -99,
+    "firstPressureAt": -99,
+    "feints": 0,
+    "challenge": "SLP-20270101-NEW YORK-L1",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": false,
+    "firstEverSeenAt": -99,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "major",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 0,
+    "policeMode": "model",
+    "policeUturns": 0,
+    "chaseCopSec": 0,
+    "seenCopSec": 0,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": 418,
+        "y": -109,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 151
+      },
+      {
+        "x": -397,
+        "y": -141,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 904
+      }
+    ]
+  },
+  "busAt": {
+    "kind": "cityBus",
+    "x": 118,
+    "y": -253
+  },
+  "perf": {
+    "frames": 30,
+    "fps": 3.5,
+    "frameMsAvg": 285.7,
+    "frameMsP50": 283.4,
+    "frameMsP95": 700,
+    "frameMsMax": 799.9,
+    "drawMsAvg": 71.24,
+    "updateMsAvg": 0.15,
+    "bake": {
+      "city": "nyc-midtown",
+      "slices": 24,
+      "maxSliceMs": 168.6,
+      "maxSliceLabel": "noise tile",
+      "detailMaxSliceMs": 168.6,
+      "backdrop": {
+        "slices": 0,
+        "maxSliceMs": 0,
+        "maxSliceLabel": null,
+        "totalMs": 0,
+        "wallMs": 0,
+        "done": false,
+        "ready": false
+      },
+      "totalMs": 926,
+      "wallMs": 0,
+      "done": false,
+      "canvas": {
+        "detailMB": 0,
+        "backdropMB": 0,
+        "noiseMB": 1.8,
+        "compositesMB": 0,
+        "totalMB": 1.8,
+        "budgetMB": 64
+      },
+      "canvasMB": 1.8,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": null
+    },
+    "load": {
+      "city": "nyc-midtown",
+      "totalMs": 174,
+      "cached": true,
+      "parts": {}
+    },
+    "extrude": null
+  }
+}

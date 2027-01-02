@@ -679,7 +679,7 @@ test('chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork)?128:96'),
     '128m bake feather includes Chennai');
   assert.ok(render.includes('isChennai?"#4a463c"'),
     'detail ground tone matched to Chennai backdrop land');
@@ -777,7 +777,7 @@ test('las vegas city: intro, Strip desert, pylons, cab, LVMPD, mph, monorail',()
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork)?128:96'),
     '128m bake feather includes Las Vegas');
   assert.ok(render.includes('isLasVegas?"#574c3c"'),
     'detail ground tone matched to Las Vegas backdrop desert');
@@ -875,13 +875,116 @@ test('london city: intro, Thames, clock tower, wheel, twin towers, cab, Battenbu
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork)?128:96'),
     '128m bake feather includes London');
   assert.ok(render.includes('isLondon?"#45484c"'),
     'detail ground tone matched to London backdrop');
   assert.ok(render.includes('policeLondonEstate'),
     'Met estate model registered');
   assert.ok(lon.transit.length>=3,'red bus + black cab + tube');
+});
+
+
+test('new york city: intro, Manhattan rivers Central Park, Empire Chrysler, Times Square, medallion taxi, NYPD, US signs mph',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('nyc-midtown');
+  const nyc=hooks.newyork;
+  assert.equal(nyc.validate.ok,true,
+    JSON.stringify(nyc.validate.errors));
+  assert.ok(nyc.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.NYC.empire.h,381,'Empire true height');
+  assert.equal(sandbox.NYC.chrysler.h,319,'Chrysler true height');
+  assert.ok(sandbox.NYC.empire.y<-380,'Empire at south edge');
+  assert.ok(sandbox.NYC.chrysler.x>sandbox.NYC.grandCentral.x,
+    'Chrysler east of Grand Central / Park Ave');
+  assert.ok(sandbox.nycHudsonX(0)<-476,'Hudson west of graph');
+  assert.ok(sandbox.nycEastX(0)>504,'East River east of graph');
+  assert.ok(sandbox.NYC.centralPark.y-
+    sandbox.NYC.centralPark.halfLen*0.87>382,
+    'Central Park north of graph');
+  assert.ok(sandbox.nycOnGreen(sandbox.NYC.centralPark.x,
+    sandbox.NYC.centralPark.y),'signs culled on Central Park');
+  assert.ok(sandbox.nycOnGreen(sandbox.nycHudsonX(0),0),
+    'signs culled on Hudson');
+  assert.equal(sandbox.nycOnGreen(0,0),false,
+    'sign cull does not block the graph');
+  assert.ok(nyc.validate.broadwayPoints>=4,
+    'Broadway diagonal route present');
+  const map=sandbox.MAP_REGISTRY.find(m=>m.id==='nyc-midtown');
+  assert.equal(map.introZoom,true,'5s whole-Manhattan intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // iconic yellow medallion taxi SUV, right-hand traffic, mph
+  const theme=sandbox.THEME_REGISTRY.find(t=>t.id==='newyork');
+  assert.equal(theme.player.model,'nycTaxiSuv');
+  assert.equal(theme.player.body,'#f7c117','taxi yellow');
+  assert.equal(theme.player.roof,'#f7c117');
+  assert.equal(theme.driveSide,'right');
+  assert.equal(theme.units,'mph','US units');
+  // NYPD-style white SUV, two blue stripes, no shield/pattern
+  assert.equal(theme.police.model,'policeNypdSuv');
+  assert.equal(theme.police.body,'#f8fafc','white body');
+  assert.equal(theme.police.stripe,'#1d4ed8','blue stripe');
+  assert.equal(theme.police.accentStripe,'#1d4ed8',
+    'second blue stripe, not red/green');
+  assert.equal(theme.police.pattern,undefined,'no pattern flag');
+  assert.deepEqual(theme.police.lightBar,['#dc2626','#2563eb'],
+    'red/blue bar');
+  assert.equal(theme.police.interceptor.body,'#f8fafc',
+    'interceptor stays white/blue');
+  // NYC archetypes assigned, no leaks
+  const bv=hooks.buildings.validate();
+  assert.equal(bv.ok,true,JSON.stringify(bv.errors));
+  for(const id of ['decoSetback','brownstoneRow',
+    'glassSkyscraper','broadwayTheatre'])
+    assert.ok(bv.counts[id]>0,id+' assigned in New York');
+  assert.equal(bv.counts.bankTower,0,'Toronto archetype no leak');
+  assert.equal(bv.counts.artDeco,0,'Mumbai archetype no leak');
+  assert.equal(bv.counts.cpColonnade,0,'Delhi archetype no leak');
+  assert.equal(bv.counts.mgCommercial,0,
+    'Bengaluru archetype no leak');
+  assert.equal(bv.counts.annaSalaiSlab,0,
+    'Chennai archetype no leak');
+  assert.equal(bv.counts.casinoPodium,0,
+    'Las Vegas archetype no leak');
+  assert.equal(bv.counts.stuccoTerrace,0,
+    'London archetype no leak');
+  // shared furniture + US sign layer, NYC green blades
+  const fv=hooks.streetFurniture.validate();
+  assert.equal(fv.ok,true,JSON.stringify(fv.errors));
+  assert.equal(sandbox.bladeTextFor('5th Avenue'),'5 AV');
+  assert.equal(sandbox.bladeTextFor('8th Avenue'),'8 AV');
+  assert.equal(sandbox.bladeTextFor('West 42nd Street'),'W 42 ST');
+  assert.equal(sandbox.bladeTextFor('East 42nd Street'),'E 42 ST');
+  assert.equal(sandbox.bladeTextFor('Broadway'),'BROADWAY');
+  assert.equal(sandbox.bladeTextFor('Madison Avenue'),'MADISON AV');
+  assert.equal(sandbox.bladeTextFor('Park Avenue'),'PARK AV');
+  const src=fs.readFileSync(path.join(root,'src/07j-newyork.js'),
+    'utf8');
+  for(const needle of ['paintNycSpeedLimit','paintNycParkingStack',
+    'paintNycBusLaneSign','paintNycSubwayEntrance',
+    'paintNycTaxiStand','paintNycGuide','nycOnGreen',
+    'drawNewYorkTransit','drawNewYorkBackdrop',
+    'drawNewYorkMarkings','hudson','eastRiver','centralPark',
+    'empire','chrysler','timesSquare','BUS ONLY','SUBWAY',
+    'NO STANDING','SPEED','MPH'])
+    assert.ok(src.includes(needle),needle);
+  // seam LOD feather + ground tone wired from the start
+  const render=fs.readFileSync(path.join(root,
+    'src/07-render.js'),'utf8');
+  assert.ok(render.includes(
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork)?128:96'),
+    '128m bake feather includes New York');
+  assert.ok(render.includes('isNewYork?"#3e4248"'),
+    'detail ground tone matched to NYC backdrop');
+  assert.ok(render.includes('policeNypdSuv'),
+    'NYPD SUV model registered');
+  assert.ok(render.includes('nycTaxiSuv'),
+    'medallion taxi SUV model registered');
+  assert.ok(nyc.transit.length>=4,
+    'city bus + articulated + ambient taxi + livery');
+  assert.ok(nyc.transit.some(v=>v.kind==='cityBus'),'city bus');
+  assert.ok(nyc.transit.some(v=>v.kind==='articBus'),
+    'articulated crosstown bus');
 });
 
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{

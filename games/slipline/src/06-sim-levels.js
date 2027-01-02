@@ -443,7 +443,7 @@ var CITATION_BY_THEME={
     court:"Payable to the court named overleaf (in game: tap Retry).",
     cur:"\u00A3",mult:1,speed:"83 mph in a 20 zone",
     fines:{speed:200,elude:400,spotted:60,drift:100,close:80,near:50}},
-  newyork:{dept:"New York City Police",juris:"New York County \u00b7 New York",
+  newyork:{dept:"New York City Police Department",juris:"New York County \u00b7 New York",
     doc:"Notice of Violation",noLabel:"Summons No.",
     vehicle:"Yellow taxi SUV \u00b7 SLP-1337",unit:"Precinct \u00b7 Officer J. Brooks",
     court:"Answer at Traffic Violations Bureau (in game: tap Retry).",
