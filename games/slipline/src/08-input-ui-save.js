@@ -995,3 +995,175 @@ function forceScenario(name){
   return name;
 }
 
+
+/* =====================================================================
+   BACKGROUND MUSIC — original adaptive loop "Night Grid".
+   Licence research (2027-01-01, see MUSIC.md): Mixkit stock MUSIC
+   forbids video-game use outright, so it is not used here (their SFX
+   licence is separate). Pixabay music is game-legal inside a larger
+   work but carries standalone-distribution and Content ID risk; CC0
+   game tracks exist (OpenGameArt/Kenney) but are chiptune/jingles or
+   multi-MB. An original WebAudio composition is royalty-free by
+   construction: 0 KB download, no attribution owed, and stems can
+   follow chase intensity — menu pad/bass, driving hats/arp, chase
+   kick/snare/lead — which a single licensed track cannot do.
+   Starts only after a user gesture (ensureAudio gate), obeys the
+   existing Sound mute, plus its own persisted Music volume cycle in
+   the pause menu. Sirens/engine stay on top: music is ducked while
+   seen and hard-capped well under the siren mix.
+   ===================================================================== */
+var MUSIC_BPM=112,MUSIC_STEPS=64; /* 4 bars of 16ths, D minor */
+var MUSIC_ROOTS=[38,38,34,36]; /* D2 D2 Bb1 C2, one root per bar */
+var MUSIC_CHORDS=[[62,65,69],[62,65,69],[58,62,65],[60,64,67]];
+var MUSIC_ARP=[74,77,81,77,74,77,81,84,74,77,81,77,74,72,69,72];
+var musicVolume=0.7;
+try{var mv=parseFloat(localStorage.getItem("slipline-music-volume"));
+  if(isFinite(mv))musicVolume=Math.max(0,Math.min(1,mv));}catch(e){}
+var musicNodes=null,musicStep=0,musicNextAt=0,musicIntensity=0;
+var musicLayerIntensity=0.28; /* latched per bar, no layer flicker */
+/* Pure intensity for gates: menu calm, driving mid, seen/chase full,
+   result screens settle, pause nearly silent. */
+function musicIntensityFor(phase,seen,busted,speed,sim,threat){
+  if(sim)return 0;
+  if(!phase||phase==="menu")return 0.28;
+  if(phase==="paused")return 0.14;
+  if(phase==="escaped")return 0.34;
+  if(phase==="busted")return 0.16;
+  var base=0.46+Math.min(1,(speed||0)/37)*0.14;
+  if(threat==="follow")base=Math.max(base,0.68);
+  if(threat==="searching")base=Math.max(base,0.72);
+  if(seen||threat==="chase")base=Math.max(base,0.78);
+  return Math.round(Math.min(1,base+Math.max(0,busted||0)*0.3)*100)/100;
+}
+function musicGainFor(intensity,volume,duck){
+  return Math.round(0.08*Math.max(0,Math.min(1,intensity))*
+    Math.max(0,Math.min(1,volume))*(duck?0.8:1)*10000)/10000;
+}
+function setMusicVolume(v){
+  musicVolume=Math.max(0,Math.min(1,v));
+  try{localStorage.setItem("slipline-music-volume",String(musicVolume));}catch(e){}
+  var label="Music: "+(musicVolume===0?"off":
+    musicVolume<0.45?"low":musicVolume<0.85?"med":"high");
+  ["pauseMusicBtn","menuMusicBtn"].forEach(function(id){
+    var b=document.getElementById(id);
+    if(b){b.textContent=label;
+      b.setAttribute("aria-pressed",musicVolume>0?"true":"false");}});
+}
+function cycleMusicVolume(){
+  /* cycle downward first: too loud -> quieter, never louder */
+  setMusicVolume(musicVolume>0.85?0.7:musicVolume>0.45?0.35:
+    musicVolume>0?0:1);
+}
+function ensureMusic(){
+  if(musicNodes||!AC||!masterGain)return musicNodes;
+  try{
+    var gain=AC.createGain();gain.gain.value=0;
+    var lp=AC.createBiquadFilter();lp.type="lowpass";
+    lp.frequency.value=3200;lp.Q.value=0.4;
+    gain.connect(lp);lp.connect(masterGain);
+    /* dotted-eighth echo for the arp, feedback capped low */
+    var delay=AC.createDelay(1);delay.delayTime.value=60/MUSIC_BPM*0.75;
+    var fb=AC.createGain();fb.gain.value=0.32;
+    var wet=AC.createGain();wet.gain.value=0.35;
+    delay.connect(fb);fb.connect(delay);delay.connect(wet);wet.connect(gain);
+    musicNodes={gain:gain,filter:lp,delay:delay};
+    musicStep=0;musicNextAt=AC.currentTime+0.06;
+  }catch(e){musicNodes=null;}
+  return musicNodes;
+}
+function musicNote(midi,at,dur,type,vol,echo){
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.value=440*Math.pow(2,(midi-69)/12);
+  g.gain.setValueAtTime(0,at);
+  g.gain.linearRampToValueAtTime(vol,at+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+  o.connect(g);g.connect(musicNodes.gain);
+  if(echo)g.connect(musicNodes.delay);
+  o.start(at);o.stop(at+dur+0.05);
+}
+function musicNoise(at,dur,filterType,freq,vol){
+  var len=Math.max(1,Math.floor(AC.sampleRate*dur));
+  var buf=AC.createBuffer(1,len,AC.sampleRate);
+  var d=buf.getChannelData(0),seed=987654321;
+  for(var i=0;i<len;i++){seed=(seed*16807)%2147483647;
+    d[i]=((seed/2147483647)*2-1)*(1-i/len);}
+  var src=AC.createBufferSource();src.buffer=buf;
+  var f=AC.createBiquadFilter();f.type=filterType;f.frequency.value=freq;
+  var g=AC.createGain();g.gain.value=vol;
+  src.connect(f);f.connect(g);g.connect(musicNodes.gain);src.start(at);
+}
+function scheduleMusicStep(step,at,intensity){
+  var bar=Math.floor(step/16)%4,s16=step%16,beat=60/MUSIC_BPM;
+  /* pad chord at bar start — always, this is the menu bed */
+  if(s16===0)MUSIC_CHORDS[bar].forEach(function(m){
+    musicNote(m,at,beat*4.2,"triangle",0.16,false);});
+  /* bass pulse: menu sparse, driving eighth notes */
+  if(s16%4===0||(intensity>0.4&&s16%2===0))
+    musicNote(MUSIC_ROOTS[bar]+(s16===14?12:0),at,beat*0.42,
+      "sawtooth",0.34,false);
+  /* arp enters once driving */
+  if(intensity>0.38&&s16%2===0)
+    musicNote(MUSIC_ARP[s16]+(bar===2?-4:bar===3?-2:0),at,beat*0.5,
+      "square",0.07,true);
+  /* hats + kick/snare are the chase layer */
+  if(intensity>0.55&&s16%2===1)
+    musicNoise(at,0.04,"highpass",7000,0.12);
+  if(intensity>0.68){
+    if(s16%4===0)musicNote(36,at,0.16,"sine",0.9,false);
+    if(s16===4||s16===12)musicNoise(at,0.12,"bandpass",1800,0.4);
+    if(s16===0||s16===7||s16===10)
+      musicNote(MUSIC_ARP[s16]+12,at,beat*0.8,"sawtooth",0.05,true);
+  }
+}
+function updateMusic(){
+  if(!AC||!userGestured)return;
+  var phase=G?G.phase:"menu";
+  var seen=!!(G&&G.seenNow),busted=G?G.busted:0;
+  var speed=G&&G.player?G.player.speed:0;
+  var target=(muted||musicVolume===0||document.hidden||(G&&G.sim))?0:
+    musicIntensityFor(phase,seen,busted,speed,G&&G.sim,
+      G?G.threatState:null);
+  musicIntensity+=(target-musicIntensity)*0.04;
+  if(!ensureMusic())return;
+  var duck=phase==="playing"&&(seen||busted>0.35);
+  musicNodes.gain.gain.setTargetAtTime(
+    musicGainFor(musicIntensity,musicVolume,duck),AC.currentTime,0.25);
+  musicNodes.filter.frequency.setTargetAtTime(
+    1400+musicIntensity*3400,AC.currentTime,0.3);
+  if(musicIntensity<0.02&&target===0){musicNextAt=AC.currentTime+0.06;return;}
+  var stepDur=60/MUSIC_BPM/4;
+  if(musicNextAt<AC.currentTime-0.1)musicNextAt=AC.currentTime+0.03;
+  while(musicNextAt<AC.currentTime+0.18){
+    if(musicStep%16===0)musicLayerIntensity=musicIntensity;
+    scheduleMusicStep(musicStep,musicNextAt,musicLayerIntensity);
+    musicStep=(musicStep+1)%MUSIC_STEPS;
+    musicNextAt+=stepDur;
+  }
+}
+var _updateAudioNoMusic=updateAudio;
+updateAudio=function(){_updateAudioNoMusic();updateMusic();};
+/* Pause-menu Music volume button, injected so the menu markup and
+   its other lanes stay untouched. */
+try{
+  var _psb=document.getElementById("pauseSoundBtn");
+  if(_psb&&_psb.parentNode&&document.createElement){
+    var _pmb=document.createElement("button");
+    _pmb.id="pauseMusicBtn";_pmb.type="button";
+    _pmb.addEventListener("click",function(){cycleMusicVolume();});
+    if(_psb.nextSibling)_psb.parentNode.insertBefore(_pmb,_psb.nextSibling);
+    else _psb.parentNode.appendChild(_pmb);
+  }
+  var _menu=document.getElementById("menu");
+  if(_menu&&document.createElement){
+    var _mmb=document.createElement("button");
+    _mmb.id="menuMusicBtn";_mmb.type="button";
+    _mmb.setAttribute("aria-label","Background music volume");
+    _mmb.style.cssText="position:absolute;z-index:12;min-height:38px;"+
+      "border-radius:999px;padding:0 14px;font-size:13px;font-weight:800;"+
+      "top:calc(env(safe-area-inset-top,0px) + 14px);"+
+      "left:calc(env(safe-area-inset-left,0px) + 14px)";
+    _mmb.addEventListener("click",function(){cycleMusicVolume();});
+    _menu.appendChild(_mmb);
+  }
+}catch(e){}
+setMusicVolume(musicVolume);

@@ -505,3 +505,29 @@ test('mixkit samples: manifest, budget, credits, bed gains',()=>{
   assert.ok(src.includes('if(muted||(G&&G.sim)||!AC||!sampleBuffers[name])'));
 });
 
+test('background music intensity, ducking, volume, licence note',()=>{
+  const {sandbox,store}=loadGame();
+  assert.equal(sandbox.musicIntensityFor('menu',false,0,0,false),0.28);
+  assert.ok(sandbox.musicIntensityFor('playing',false,0,20,false)>
+    sandbox.musicIntensityFor('menu',false,0,0,false),'driving > menu');
+  assert.ok(sandbox.musicIntensityFor('playing',true,0.5,30,false)>
+    sandbox.musicIntensityFor('playing',false,0,30,false),'chase > driving');
+  assert.equal(sandbox.musicIntensityFor('playing',true,1,37,true),0,
+    'sim silent');
+  assert.ok(sandbox.musicGainFor(1,1,true)<
+    sandbox.musicGainFor(1,1,false),'ducked while seen');
+  assert.equal(sandbox.musicGainFor(1,0,false),0,'volume off = silent');
+  assert.ok(sandbox.musicGainFor(1,1,false)<=0.08,'music gain capped');
+  assert.ok(sandbox.musicIntensityFor('playing',false,0,20,false,'searching')>0.7,'searching holds tension');
+  assert.ok(sandbox.musicGainFor(0.95,0.7,true)>sandbox.musicGainFor(0.6,0.7,false),'chase louder than cruise');
+  sandbox.cycleMusicVolume();
+  assert.equal(store.get('slipline-music-volume'),'0.35','cycle goes down first');
+  sandbox.cycleMusicVolume();
+  assert.equal(store.get('slipline-music-volume'),'0');
+  const doc=fs.readFileSync(path.join(root,'MUSIC.md'),'utf8');
+  assert.match(doc,/Mixkit stock music — REJECTED/);
+  assert.match(doc,/not permitted to use Mixkit music in CDs, DVDs, Video/);
+  assert.match(doc,/original composition/);
+  const src=fs.readFileSync(path.join(root,'src/08-input-ui-save.js'),'utf8');
+  assert.ok(!src.includes('mixkit.co/free-stock-music'),'no Mixkit music file');
+});
