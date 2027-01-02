@@ -1,0 +1,37 @@
+== telemetry -> carSynthParams ==
+idle           tel {"speedNorm":0,"rpm":820,"steer":0,"slip":0,"brake":0,"absActive":false,"duck":false}
+               eng 32.5/65.3Hz lp225.7Q2.2 g0.0398 road 280Hz g0 pan 0 droop 1/1 drift 1350Hz g0 whistle 1188/1221.8 g0 brake g0 absDepth 0@15Hz
+cruise 24m/s   tel {"speedNorm":0.6486,"rpm":4200,"steer":0,"slip":0,"brake":0,"absActive":false,"duck":false}
+               eng 115.7/232.6Hz lp1184.2Q2.2 g0.0675 road 896.2Hz g0.021 pan 0 droop 1/1 drift 1933.7Hz g0 whistle 1701.7/1750 g0 brake g0 absDepth 0@15Hz
+redline        tel {"speedNorm":1,"rpm":7500,"steer":0,"slip":0,"brake":0,"absActive":false,"duck":false}
+               eng 197/396Hz lp2120Q2.2 g0.0946 road 1230Hz g0.0324 pan 0 droop 1/1 drift 2250Hz g0 whistle 1980/2036.3 g0 brake g0 absDepth 0@15Hz
+hard turn      tel {"speedNorm":0.7568,"rpm":5000,"steer":0.6718,"slip":0.4,"brake":0,"absActive":false,"duck":false}
+               eng 132.7/266.7Hz lp1281.9Q2.2 g0.0741 road 999Hz g0.0245 pan 0.2351 droop 0.9797/0.9085 drift 2211.1Hz g0.01 whistle 1945.8/2001.1 g0.0042 brake g0 absDepth 0@15Hz
+drift          tel {"speedNorm":0.6486,"rpm":4500,"steer":0.675,"slip":1,"brake":0,"absActive":false,"duck":false}
+               eng 121/243.2Hz lp1169.2Q2.2 g0.07 road 896.2Hz g0.021 pan 0.2363 droop 0.9825/0.9212 drift 2383.7Hz g0.0458 whistle 2097.7/2157.3 g0.0191 brake g0 absDepth 0@15Hz
+panic brake    tel {"speedNorm":0.6486,"rpm":3000,"steer":0,"slip":0,"brake":1,"absActive":true,"duck":false}
+               eng 86.2/173.3Hz lp843.9Q2.2 g0.0577 road 896.2Hz g0.021 pan 0 droop 1/1 drift 1933.7Hz g0 whistle 1701.7/1750 g0 brake g0.028 absDepth 0.018@15Hz
+seen duck      tel {"speedNorm":0.8108,"rpm":5500,"steer":0.1182,"slip":0,"brake":0,"absActive":false,"duck":true}
+               eng 147.2/295.9Hz lp1526Q2.2 g0.0469 road 1050.3Hz g0.0158 pan 0.0414 droop 0.9962/0.9827 drift 2079.7Hz g0 whistle 1830.2/1882.1 g0 brake g0 absDepth 0@15Hz
+
+== A/B mode scales ==
+blend {"synth":0.55,"samples":0.7} Car sound: Blend
+synth {"synth":1.25,"samples":0} Car sound: Synth
+samples {"synth":0,"samples":1} Car sound: Samples
+modeFrom query>stored>blend: synth synth blend
+
+== fake AudioContext graph ==
+carSynth created: true
+engine oscs: sawtooth 108 / triangle 217.1 filter lowpass 1028.2 Q 2.2 gain 0.0656
+road filter bandpass 875.7 Q 0.7 gain 0.0203
+pan 0.2466
+drift filter bandpass 2364.3 Q 9 gain 0.0442
+whistle sine 2080.6 / triangle 2139.7 gain 0.0184
+brake gain 0.0229 abs lfo sine 15 depth 0.0147
+master (blend synth scale) 0.55 sample mode gain 0.7
+nodes created total: 98 oscillators: 18 filters: 18 all started: true
+idle loop rewired through mode gain: true sample scale now 0 master now 1.25
+paused: master 0 eng 0 road 0 drift 0 brake 0 absDepth 0
+muted: master 0
+nodes after 30 more frames: 109 (growth 9) kinds before/after: {"destination":1,"compressor":1,"gain":44,"filter":18,"oscillator":18,"bufferSource":14,"panner":3,"delay":1} {"destination":1,"compressor":1,"gain":47,"filter":19,"oscillator":20,"bufferSource":15,"panner":5,"delay":1}
+carSynth graph nodes are the same objects: true

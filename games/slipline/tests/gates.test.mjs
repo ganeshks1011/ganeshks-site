@@ -757,8 +757,8 @@ test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{
 });
 test('recorded samples + synth SFX: licences, mix, beds, sirens, volume',()=>{
   assert.deepEqual(fs.readdirSync(path.join(root,'audio')).sort(),
-    ['CREDITS.md','crash.mp3','engine-drive.mp3','engine-idle.mp3',
-     'engine-rev.mp3','siren.mp3','skid.mp3']);
+    ['CREDITS.md','crash.mp3','engine-drive.wav','engine-idle.wav',
+     'engine-rev.mp3','siren.wav','skid.wav']);
   const {sandbox,store}=loadGame();
   for(const name of ['ignition','horn','brake','drift','crash','glass',
     'door','driveby','rain','city','radio','ui'])
@@ -823,4 +823,123 @@ test('background music intensity, ducking, volume, licence note',()=>{
   assert.match(doc,/original composition/);
   const src=fs.readFileSync(path.join(root,'src/08-input-ui-save.js'),'utf8');
   assert.ok(!src.includes('mixkit.co/free-stock-music'),'no Mixkit music file');
+});
+
+test('car synth params: idle vs redline, drift gate, brake/ABS, bounds',()=>{
+  const {sandbox}=loadGame();
+  const idle=sandbox.carSynthParams(
+    {speedNorm:0,rpm:820,steer:0,slip:0,brake:0,absActive:false});
+  const red=sandbox.carSynthParams(
+    {speedNorm:1,rpm:7500,steer:0,slip:0,brake:0,absActive:false});
+  assert.ok(idle.engineFundHz>32&&idle.engineFundHz<40,'idle fundamental');
+  assert.equal(red.engineFundHz,197,'redline fundamental 32+165');
+  assert.ok(Math.abs(red.engineHarmHz-red.engineFundHz*2.01)<0.2);
+  assert.equal(red.engineFilterHz,2120,'redline cutoff 220+1900');
+  assert.equal(red.engineQ,2.2);
+  assert.ok(red.engineGain>idle.engineGain,'engine gain rises with rpm');
+  assert.ok(red.engineGain<=0.1,'engine gain scaled under sample base');
+  assert.equal(idle.roadGain,0,'no road noise at rest');
+  assert.ok(red.roadGain>0&&red.roadGain<=0.05,'road gain capped');
+  assert.equal(red.roadFreqHz,1230,'road bandpass 280+950');
+  /* drift gate: below smoothstep start silent, full slip audible */
+  const grip=sandbox.carSynthParams(
+    {speedNorm:0.8,rpm:4000,steer:0,slip:0.1,brake:0,absActive:false});
+  const drift=sandbox.carSynthParams(
+    {speedNorm:0.8,rpm:4000,steer:0,slip:1,brake:0,absActive:false});
+  assert.equal(grip.driftGain,0,'drift silent below gate');
+  assert.equal(grip.whistleGain,0,'whistle silent below gate');
+  assert.ok(drift.driftGain>0.03&&drift.driftGain<=0.06,'drift capped');
+  assert.ok(drift.whistleGain>0&&drift.whistleGain<=0.025);
+  assert.equal(drift.driftQ,9);assert.equal(drift.whistleQ,4);
+  assert.ok(Math.abs(drift.whistleSineHz-drift.driftFreqHz*0.88)<0.2);
+  assert.ok(Math.abs(drift.whistleTriHz-drift.driftFreqHz*0.905)<0.2);
+  /* brake + ABS */
+  const coast=sandbox.carSynthParams(
+    {speedNorm:0.8,rpm:4000,steer:0,slip:0,brake:0,absActive:false});
+  const panic=sandbox.carSynthParams(
+    {speedNorm:0.8,rpm:4000,steer:0,slip:0,brake:1,absActive:true});
+  const noAbs=sandbox.carSynthParams(
+    {speedNorm:0.8,rpm:4000,steer:0,slip:0,brake:1,absActive:false});
+  assert.equal(coast.brakeGain,0);
+  assert.ok(panic.brakeGain>0&&panic.brakeGain<=0.03,'brake capped');
+  assert.equal(panic.absRateHz,15,'ABS LFO 15Hz');
+  assert.ok(panic.absDepth>0&&panic.absDepth<=panic.brakeGain*0.8+0.0001,
+    'ABS depth never inverts brake gain');
+  assert.equal(noAbs.absDepth,0,'no ABS depth without absActive');
+  /* turning: pan + droop bounds */
+  const left=sandbox.carSynthParams(
+    {speedNorm:1,rpm:5000,steer:-1,slip:0,brake:0,absActive:false});
+  const right=sandbox.carSynthParams(
+    {speedNorm:1,rpm:5000,steer:1,slip:0,brake:0,absActive:false});
+  const straight=sandbox.carSynthParams(
+    {speedNorm:1,rpm:5000,steer:0,slip:0,brake:0,absActive:false});
+  assert.equal(left.pan,-0.35);assert.equal(right.pan,0.35);
+  assert.ok(Math.abs(left.pan)<=0.5&&Math.abs(right.pan)<=0.5);
+  assert.equal(left.pitchDroop,0.96,'full turnLoad pitch droop');
+  assert.equal(left.filterDroop,0.82,'full turnLoad filter droop');
+  assert.ok(left.engineFundHz<straight.engineFundHz,'pitch droops in turn');
+  assert.ok(left.engineFilterHz<straight.engineFilterHz,'filter droops');
+  assert.equal(straight.pan,0);
+  /* duck while seen matches sampleMix factor */
+  const ducked=sandbox.carSynthParams(
+    {speedNorm:1,rpm:7500,steer:0,slip:0,brake:0,absActive:false,duck:true});
+  assert.ok(Math.abs(ducked.engineGain-red.engineGain*0.6)<0.001);
+  /* out-of-range telemetry clamps, gains stay capped */
+  const wild=sandbox.carSynthParams(
+    {speedNorm:9,rpm:99999,steer:9,slip:9,brake:9,absActive:true});
+  assert.ok(wild.engineGain<=0.1&&wild.roadGain<=0.05&&
+    wild.driftGain<=0.06&&wild.brakeGain<=0.03&&
+    Math.abs(wild.pan)<=0.5,'all gains capped under wild telemetry');
+});
+test('car telemetry mapping + audio A/B mode parsing',()=>{
+  const {sandbox,store}=loadGame();
+  const rest=sandbox.carTelemetryFrom(
+    {speed:0,rpm:820,slipAngle:0,turnRate:0,accel:0,duck:false});
+  assert.deepEqual(
+    {s:rest.speedNorm,steer:rest.steer,slip:rest.slip,
+     brake:rest.brake,abs:rest.absActive},
+    {s:0,steer:0,slip:0,brake:0,abs:false});
+  const cruise=sandbox.carTelemetryFrom(
+    {speed:37,rpm:5000,slipAngle:0,turnRate:0,accel:0,duck:false});
+  assert.equal(cruise.speedNorm,1,'37 m/s = full speedNorm');
+  const drift=sandbox.carTelemetryFrom(
+    {speed:24,rpm:4500,slipAngle:0.45,turnRate:1.1,accel:0,duck:false});
+  assert.equal(drift.slip,1,'0.45 rad slip = full slip');
+  assert.ok(drift.steer>0.5&&drift.steer<=1,'steer blends yaw+slip');
+  const panic=sandbox.carTelemetryFrom(
+    {speed:24,rpm:3000,slipAngle:0,turnRate:0,accel:-30,duck:true});
+  assert.equal(panic.brake,1);assert.equal(panic.absActive,true);
+  assert.equal(panic.duck,true);
+  const gentle=sandbox.carTelemetryFrom(
+    {speed:24,rpm:3000,slipAngle:0,turnRate:0,accel:-10,duck:false});
+  assert.ok(gentle.brake>0&&gentle.brake<0.65);
+  assert.equal(gentle.absActive,false,'gentle decel is not ABS');
+  const slowStop=sandbox.carTelemetryFrom(
+    {speed:8,rpm:1500,slipAngle:0,turnRate:0,accel:-30,duck:false});
+  assert.equal(slowStop.absActive,false,'hard stop at low speed, no ABS');
+  /* mode parsing: query > stored > blend, junk falls through */
+  assert.equal(sandbox.carAudioModeFrom('?audio=synth','samples'),'synth');
+  assert.equal(sandbox.carAudioModeFrom('?audio=samples',null),'samples');
+  assert.equal(sandbox.carAudioModeFrom('','synth'),'synth');
+  assert.equal(sandbox.carAudioModeFrom('?audio=loud','bogus'),'blend');
+  assert.equal(sandbox.carAudioModeFrom(null,null),'blend');
+  assert.deepEqual(sandbox.carAudioModeScales('blend'),
+    {synth:0.55,samples:0.7});
+  assert.deepEqual(sandbox.carAudioModeScales('synth'),
+    {synth:1.25,samples:0});
+  assert.deepEqual(sandbox.carAudioModeScales('samples'),
+    {synth:0,samples:1});
+  assert.equal(sandbox.carAudioModeLabel('blend'),'Car sound: Blend');
+  /* default blend, button cycle persists */
+  assert.equal(sandbox.carAudioMode,'blend');
+  sandbox.cycleCarAudioMode();
+  assert.equal(sandbox.carAudioMode,'synth');
+  assert.equal(store.get('slipline-car-audio-mode'),'synth');
+  sandbox.cycleCarAudioMode();
+  assert.equal(sandbox.carAudioMode,'samples');
+  sandbox.cycleCarAudioMode();
+  assert.equal(sandbox.carAudioMode,'blend');
+  /* query override at load */
+  const q=loadGame('?audio=samples');
+  assert.equal(q.sandbox.carAudioMode,'samples');
 });
