@@ -34,3 +34,21 @@ furniture; validator requires yield, forbids stop.
   panels + Ginza slabs shrunk, zelkova canopy halved.
   Independent reviewer + real-iPhone verdict owed (depth-2
   builder cannot spawn reviewer). Gates 28/28.
+- Round 01 independent reviewer: 6.2/10 (builder 8.0 rejected).
+  P0s: Skytree compass-rose/clipped/absent in named evidence;
+  Tower target glyph; Shibuya dartboard disc; Ginza blank slabs +
+  garage marker on crossing; muddy/clipped intro; 7fps perf.
+- Round 02 builder self-check: 7.0/10, no P0 found in 390px
+  evidence. Fixes: geography compressed (frame 2050x4450),
+  Skytree east of Sumida + tapered lattice/two decks (backdrop +
+  scene, scene crossfades in at street scale to avoid doubling),
+  Tower orange lattice pyramid in street fabric, Shibuya five
+  road arms + zebras + diagonal scramble + building walls,
+  Ginza clock/dept glass frontage + signage fins, garage P sign
+  offset to junction corner (all cities), palace moat widened,
+  speckle/arterials toned, chip never shows OSM class names
+  (Ginza lane/alley/back street per class). Perf: headless
+  10.8fps/92.8ms avg but draw 14.3ms avg with bake done; Paris
+  same harness 6.4fps/156ms, so capture throttling, not a Tokyo
+  regression. Real-iPhone fps still owed. Independent reviewer
+  re-review + real-iPhone verdict owed. Gates 30/30.

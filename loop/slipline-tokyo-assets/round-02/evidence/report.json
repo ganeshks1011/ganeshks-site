@@ -1,0 +1,359 @@
+{
+  "errors": [],
+  "tokyo": {
+    "intro": {
+      "hold": {
+        "p": 0.026220000000298022,
+        "scale": 0.1906552377528005,
+        "cam": {
+          "x": 20,
+          "y": -60
+        }
+      },
+      "mid": {
+        "p": 0.521139999999851,
+        "scale": 0.6768774755819066,
+        "cam": {
+          "x": 362.63839604051617,
+          "y": 282.63839604051617
+        }
+      },
+      "landing": {
+        "p": 0.985079999999702,
+        "scale": 2.3467459887598205,
+        "cam": {
+          "x": 430.89557599999483,
+          "y": 350.89557599999483
+        }
+      }
+    },
+    "info": {
+      "backdropReady": true,
+      "transit": [
+        {
+          "kind": "trainGreen",
+          "x": -534,
+          "y": 259
+        },
+        {
+          "kind": "trainBlue",
+          "x": -533,
+          "y": -254
+        },
+        {
+          "kind": "toeiBus",
+          "x": -116,
+          "y": -102
+        },
+        {
+          "kind": "indigoTaxi",
+          "x": 6,
+          "y": -272
+        },
+        {
+          "kind": "keiCar",
+          "x": 115,
+          "y": -105
+        },
+        {
+          "kind": "subway",
+          "x": 86,
+          "y": -120
+        }
+      ],
+      "bake": {
+        "slices": 9,
+        "maxSliceMs": 59.6,
+        "done": true,
+        "mb": 3,
+        "maxLabel": "fabric"
+      },
+      "validate": {
+        "ok": true,
+        "errors": [],
+        "busPoints": 5,
+        "backdropMB": 3,
+        "frame": {
+          "x": 20,
+          "y": -60,
+          "w": 2050,
+          "h": 4450
+        },
+        "district": "ginza",
+        "skytreeFromGraphM": 1595
+      }
+    },
+    "furniture": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "yield": 3,
+        "blade": 105,
+        "signal": 103,
+        "oneWay": 20,
+        "turnOnly": 23,
+        "doNotEnter": 9,
+        "parking": 60
+      },
+      "junctions": 63
+    },
+    "buildings": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 29,
+        "deptStore": 23,
+        "narrowSignage": 82,
+        "marunouchiTower": 20,
+        "haussmannImmeuble": 0,
+        "hotelParticulier": 0,
+        "maraisStoneHouse": 0,
+        "cafeFrontage": 0,
+        "sandstoneHeritage": 0,
+        "rocksWarehouse": 0,
+        "glassPodiumTower": 0,
+        "harbourArcade": 0,
+        "generic": 16
+      },
+      "fillerCounts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 360,
+        "deptStore": 0,
+        "narrowSignage": 698,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 0,
+        "hotelParticulier": 0,
+        "maraisStoneHouse": 0,
+        "cafeFrontage": 0,
+        "sandstoneHeritage": 0,
+        "rocksWarehouse": 0,
+        "glassPodiumTower": 0,
+        "harbourArcade": 0,
+        "generic": 183
+      },
+      "baked": true,
+      "maxProtrudePx": 17
+    },
+    "transitAt": {
+      "kind": "trainGreen",
+      "x": -525,
+      "y": -142
+    },
+    "perf": {
+      "frames": 173,
+      "fps": 11.5,
+      "frameMsAvg": 86.8,
+      "frameMsP50": 83.3,
+      "frameMsP95": 183.3,
+      "frameMsMax": 700,
+      "drawMsAvg": 14.81,
+      "updateMsAvg": 0.03,
+      "bake": {
+        "city": "tokyo-ginza",
+        "slices": 107,
+        "maxSliceMs": 110.2,
+        "maxSliceLabel": "building stage",
+        "detailMaxSliceMs": 110.2,
+        "backdrop": {
+          "slices": 0,
+          "maxSliceMs": 0,
+          "maxSliceLabel": null,
+          "totalMs": 0,
+          "wallMs": 0,
+          "done": false,
+          "ready": false
+        },
+        "totalMs": 2240,
+        "wallMs": 11494,
+        "done": true,
+        "canvas": {
+          "detailMB": 23,
+          "backdropMB": 0,
+          "noiseMB": 3.5,
+          "compositesMB": 6.3,
+          "totalMB": 32.8,
+          "budgetMB": 64
+        },
+        "canvasMB": 32.8,
+        "freedMB": 0,
+        "switches": 0,
+        "detailCity": "tokyo-ginza|tokyo"
+      },
+      "load": {
+        "city": "tokyo-ginza",
+        "totalMs": 173,
+        "cached": false,
+        "parts": {
+          "graph": 78,
+          "levels": 99,
+          "offgrid": 105,
+          "buildings": 164
+        }
+      },
+      "extrude": {
+        "buildings": 170,
+        "filler": 1241,
+        "alleys": 0,
+        "fallbackHeights": 112,
+        "medianLevels": 11,
+        "flatOnly": 2,
+        "facadePx": {
+          "low": 21,
+          "mid": 39,
+          "tower": 56,
+          "max": 56
+        },
+        "spriteMB": 0,
+        "lastVis": 57,
+        "compMB": 6.3,
+        "compCount": 57
+      }
+    },
+    "raf": {
+      "frames": 41,
+      "ms": 3023.699999999255,
+      "fps": 14
+    },
+    "perfAfter": {
+      "frames": 215,
+      "fps": 11.8,
+      "frameMsAvg": 84.7,
+      "frameMsP50": 83.3,
+      "frameMsP95": 183.3,
+      "frameMsMax": 700,
+      "drawMsAvg": 14.12,
+      "updateMsAvg": 0.03,
+      "bake": {
+        "city": "tokyo-ginza",
+        "slices": 107,
+        "maxSliceMs": 110.2,
+        "maxSliceLabel": "building stage",
+        "detailMaxSliceMs": 110.2,
+        "backdrop": {
+          "slices": 0,
+          "maxSliceMs": 0,
+          "maxSliceLabel": null,
+          "totalMs": 0,
+          "wallMs": 0,
+          "done": false,
+          "ready": false
+        },
+        "totalMs": 2240,
+        "wallMs": 11494,
+        "done": true,
+        "canvas": {
+          "detailMB": 23,
+          "backdropMB": 0,
+          "noiseMB": 3.5,
+          "compositesMB": 6.3,
+          "totalMB": 32.8,
+          "budgetMB": 64
+        },
+        "canvasMB": 32.8,
+        "freedMB": 0,
+        "switches": 0,
+        "detailCity": "tokyo-ginza|tokyo"
+      },
+      "load": {
+        "city": "tokyo-ginza",
+        "totalMs": 173,
+        "cached": false,
+        "parts": {
+          "graph": 78,
+          "levels": 99,
+          "offgrid": 105,
+          "buildings": 164
+        }
+      },
+      "extrude": {
+        "buildings": 170,
+        "filler": 1241,
+        "alleys": 0,
+        "fallbackHeights": 112,
+        "medianLevels": 11,
+        "flatOnly": 2,
+        "facadePx": {
+          "low": 21,
+          "mid": 39,
+          "tower": 56,
+          "max": 56
+        },
+        "spriteMB": 0,
+        "lastVis": 57,
+        "compMB": 6.3,
+        "compCount": 57
+      }
+    }
+  }
+}

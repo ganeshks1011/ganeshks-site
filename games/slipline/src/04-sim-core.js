@@ -907,6 +907,22 @@ function refreshQueueBar(){
 /* Chip-only street abbreviation so long names fit without ellipsis;
    full names stay on the map/results. */
 function chipStreet(name){
+  /* OSM class names are not streets (Tokyo reviewer P1):
+     name the district lane instead of "residential". */
+  var generic=String(name||"").trim().toLowerCase();
+  if(/^(residential|tertiary|secondary|primary|unclassified|living_street)$/
+     .test(generic)){
+    /* per-class flavour so alternate-exit chips still differ */
+    var kind={primary:"avenue",secondary:"street",
+      tertiary:"back street",residential:"lane",
+      unclassified:"alley",living_street:"walk"}[generic];
+    if(currentMap&&currentMap.id==="tokyo-ginza")
+      return "Ginza "+kind;
+    if(currentMap&&currentMap.id==="sydney-cbd")
+      return "CBD "+kind;
+    return kind==="lane"?"Side street":
+      kind.charAt(0).toUpperCase()+kind.slice(1);
+  }
   return name.replace(/ Street\b/g," St").replace(/ Avenue\b/g," Ave")
     .replace(/ Boulevard\b/g," Blvd").replace(/ Road\b/g," Rd")
     .replace(/ Drive\b/g," Dr");

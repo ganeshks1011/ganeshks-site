@@ -679,7 +679,7 @@ test('chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
     '128m bake feather includes Chennai');
   assert.ok(render.includes('isChennai?"#4a463c"'),
     'detail ground tone matched to Chennai backdrop land');
@@ -777,7 +777,7 @@ test('las vegas city: intro, Strip desert, pylons, cab, LVMPD, mph, monorail',()
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
     '128m bake feather includes Las Vegas');
   assert.ok(render.includes('isLasVegas?"#574c3c"'),
     'detail ground tone matched to Las Vegas backdrop desert');
@@ -875,7 +875,7 @@ test('london city: intro, Thames, clock tower, wheel, twin towers, cab, Battenbu
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
     '128m bake feather includes London');
   assert.ok(render.includes('isLondon?"#45484c"'),
     'detail ground tone matched to London backdrop');
@@ -987,7 +987,7 @@ test('new york city: intro, Manhattan rivers Central Park, Empire Chrysler, Time
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
     '128m bake feather includes New York');
   assert.ok(render.includes('isNewYork?"#3e4248"'),
     'detail ground tone matched to NYC backdrop');
@@ -1036,7 +1036,7 @@ test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern,
     'skytree east of Sumida');
   assert.ok(sandbox.TOK.tokyoTower.x<-300&&
     sandbox.TOK.tokyoTower.y<-700,'tower south-west backdrop');
-  assert.ok(sandbox.TOK.shibuya.x<-600,'shibuya west');
+  assert.ok(sandbox.TOK.shibuya.x<=-600,'shibuya west');
   assert.ok(sandbox.tokInBay(600,-2400,0),'Tokyo Bay SE');
   assert.equal(sandbox.tokInBay(0,0,0),false,'graph not in bay');
   assert.ok(sandbox.tokOnGreen(sandbox.TOK.palace.x,
@@ -1113,7 +1113,7 @@ test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern,
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
     '128m bake feather includes Tokyo');
   assert.ok(render.includes('isTokyo?"#42464e"'),
     'detail ground tone matched to Tokyo backdrop');
@@ -1125,6 +1125,18 @@ test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern,
     'green-band train');
   assert.ok(tok.transit.some(v=>v.kind==='toeiBus'),'city bus');
   assert.ok(tok.transit.some(v=>v.kind==='keiCar'),'kei car');
+  // round-2 reviewer P0s: tapered lattice silhouettes, Shibuya
+  // street fabric, Ginza glass, intro scale cap, chip naming
+  assert.ok(sandbox.tokLandmarkScale(0.19)<=0.4,
+    'intro landmark scale capped in screen px');
+  assert.ok(sandbox.TOK.skytree.x-
+    sandbox.tokSumidaX(sandbox.TOK.skytree.y)>=70,
+    'skytree clear east of Sumida bank');
+  assert.equal(sandbox.chipStreet('residential'),'Ginza lane',
+    'generic OSM class never shown on chip');
+  for(const needle of ['tokLandmarkScale','observation decks',
+    'scramble','signage fins'])
+    assert.ok(src.includes(needle),needle);
 });
 
 test('paris city: intro, Seine Eiffel Arc, dark sedan white sign, white blue red police, French signs kmh',()=>{
@@ -1211,7 +1223,7 @@ test('paris city: intro, Seine Eiffel Arc, dark sedan white sign, white blue red
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
     '128m bake feather includes Paris');
   assert.ok(render.includes('isParis?"#504a44"'),
     'detail ground tone matched to Paris backdrop');
@@ -1222,6 +1234,104 @@ test('paris city: intro, Seine Eiffel Arc, dark sedan white sign, white blue red
   for(const kind of ['cityBus','darkTaxi','scooter','bateau',
     'metro'])
     assert.ok(par.transit.some(v=>v.kind===kind),kind);
+});
+
+test('sydney city: intro, harbour Opera shells Bridge, white sedan orange stripe, NSW police white blue check, AU signs kmh',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('sydney-cbd');
+  const syd=hooks.sydney;
+  assert.equal(syd.validate.ok,true,
+    JSON.stringify(syd.validate.errors));
+  assert.ok(syd.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.SYD.opera.h,67,'opera shells true height');
+  assert.equal(sandbox.SYD.bridgeN.h,134,'bridge arch true height');
+  assert.ok(sandbox.SYD.opera.x>300&&sandbox.SYD.opera.y>700,
+    'opera north-east on Bennelong Point');
+  assert.ok(sandbox.SYD.bridgeS.x<-300&&sandbox.SYD.bridgeS.y>500,
+    'bridge north-west');
+  assert.ok(sandbox.sydInWater(170,770),'Sydney Cove is water');
+  assert.ok(sandbox.sydInWater(-905,-60),'Darling Harbour is water');
+  assert.equal(sandbox.sydInWater(0,0),false,'graph not in harbour');
+  assert.equal(sandbox.sydInWater(sandbox.SYD.opera.x,
+    sandbox.SYD.opera.y),false,'opera point is land');
+  assert.ok(sandbox.sydOnGreen(sandbox.SYD.hydePark.x,
+    sandbox.SYD.hydePark.y),'signs culled on Hyde Park');
+  assert.ok(sandbox.sydOnGreen(sandbox.SYD.georgeX,0),
+    'signs culled on George St tram spine');
+  assert.equal(sandbox.sydOnGreen(-160,-160),false,
+    'sign cull does not block the graph');
+  assert.ok(Math.abs(sandbox.SYD.frame.w/sandbox.SYD.frame.h-
+    390/844)<0.09,'portrait frame, no dead bands');
+  assert.ok(sandbox.sydLandmarkScale(0.19)<=0.36,
+    'intro landmark scale capped in screen px');
+  const map=sandbox.MAP_REGISTRY.find(m=>m.id==='sydney-cbd');
+  assert.equal(map.introZoom,true,'5s whole-city intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // iconic white sedan, orange stripe, left-hand, km/h
+  const theme=sandbox.THEME_REGISTRY.find(t=>t.id==='sydney');
+  assert.equal(theme.player.model,'sydneyTaxi');
+  assert.equal(theme.player.body,'#f8fafc','white sedan');
+  assert.equal(theme.player.accentStripe,'#f97316','orange stripe');
+  assert.equal(theme.player.plate,'#2563eb','blue plate');
+  assert.equal(theme.driveSide,'left');
+  assert.equal(theme.units,'kmh','Australia units');
+  assert.equal(theme.ground,'#46524c','seam tone');
+  // NSW police: white, blue check band, red/blue bar, no crest
+  assert.equal(theme.police.model,'policeSydneySedan');
+  assert.equal(theme.police.body,'#f8fafc','white police');
+  assert.equal(theme.police.roof,'#f8fafc','white roof');
+  assert.equal(theme.police.stripe,'#1d4ed8','blue check band');
+  assert.equal(theme.police.pattern,undefined,'no pattern flag');
+  assert.deepEqual(theme.police.lightBar,['#dc2626','#2563eb'],
+    'red/blue bar');
+  assert.equal(theme.police.interceptor.body,'#f8fafc',
+    'interceptor stays white, not pale blue');
+  assert.equal(sandbox.chipStreet('residential'),'CBD lane',
+    'generic OSM class never shown on chip');
+  // Sydney archetypes assigned, no leaks
+  const bv=hooks.buildings.validate();
+  assert.equal(bv.ok,true,JSON.stringify(bv.errors));
+  for(const id of ['sandstoneHeritage','rocksWarehouse',
+    'glassPodiumTower','harbourArcade'])
+    assert.ok(bv.counts[id]>0,id+' assigned in Sydney');
+  for(const id of ['bankTower','artDeco','cpColonnade',
+    'mgCommercial','annaSalaiSlab','casinoPodium',
+    'stuccoTerrace','decoSetback','ginzaFlagship',
+    'haussmannImmeuble'])
+    assert.equal(bv.counts[id],0,id+' no leak into Sydney');
+  // shared furniture + AU sign layer, STOP octagon kept
+  const fv=hooks.streetFurniture.validate();
+  assert.equal(fv.ok,true,JSON.stringify(fv.errors));
+  assert.ok(fv.counts.stop>0,'AU STOP octagons placed');
+  assert.equal(sandbox.bladeTextFor('Macquarie Street'),
+    'MACQUARIE ST');
+  assert.equal(sandbox.bladeTextFor('unclassified'),'');
+  const src=fs.readFileSync(path.join(root,'src/07m-sydney.js'),
+    'utf8');
+  for(const needle of ['paintSydStop','paintSydGiveWay',
+    'paintSydNoEntry','paintSydOneWay','paintSydKeepLeft',
+    'paintSydSpeed40','paintSydClearway','paintSydBusLane',
+    'paintSydTramway','paintSydTaxiRank','paintSydGuide',
+    'paintSydTourist','paintSydStation','paintSydFerry',
+    'sydOnGreen','drawSydneyTransit','drawSydneyBackdrop',
+    'drawSydneyMarkings','drawSydneyGround','drawSydneyFerry',
+    'drawSydneyTram','opera','bridgeS','georgeX','BUS LANE',
+    'GIVE','TRAMWAY'])
+    assert.ok(src.includes(needle),needle);
+  const render=fs.readFileSync(path.join(root,
+    'src/07-render.js'),'utf8');
+  assert.ok(render.includes(
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney)?128:96'),
+    '128m bake feather includes Sydney');
+  assert.ok(render.includes('isSydney?"#46524c"'),
+    'detail ground tone matched to Sydney backdrop');
+  assert.ok(render.includes('policeSydneySedan'),
+    'Sydney police sedan registered');
+  assert.ok(syd.transit.length>=5,
+    'ferry + tram + bus + taxi + ute + station');
+  for(const kind of ['ferry','tram','cityBus','whiteTaxi','ute',
+    'station'])
+    assert.ok(syd.transit.some(v=>v.kind===kind),kind);
 });
 
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{

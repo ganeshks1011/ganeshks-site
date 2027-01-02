@@ -38,20 +38,20 @@
    ===================================================================== */
 var TOK={
   /* Sumida river centreline, north to bay, compressed east */
-  sumida:[[760,2600],[820,1750],[880,1050],[920,350],
-    [900,-350],[980,-950],[1150,-1500]],
+  sumida:[[620,2600],[660,1750],[700,1050],[730,350],
+    [720,-350],[790,-950],[950,-1500]],
   /* Tokyo Bay shoreline: land is north-west of this line */
-  bayShore:[[-1500,-2350],[-700,-1900],[-60,-1620],[420,-1380],
-    [820,-1120],[1120,-760],[1500,-420]],
-  skytree:{x:900,y:1420,h:634},
-  tokyoTower:{x:-700,y:-1180,h:333},
-  shibuya:{x:-760,y:260,rx:150,ry:120},
-  shinjuku:{x:-760,y:1280},
-  asakusa:{x:520,y:1080},
-  palace:{x:-620,y:700,rx:280,ry:230},
-  hibiya:{x:-460,y:-640,rx:210,ry:170},
-  odaiba:{x:850,y:-1880,rx:300,ry:190},
-  rainbowBridge:{x:430,y:-1420},
+  bayShore:[[-1500,-2150],[-700,-1750],[-60,-1500],[380,-1280],
+    [760,-1040],[1050,-700],[1500,-420]],
+  skytree:{x:800,y:1380,h:634},
+  tokyoTower:{x:-560,y:-1100,h:333},
+  shibuya:{x:-600,y:240,rx:150,ry:120},
+  shinjuku:{x:-600,y:1220},
+  asakusa:{x:420,y:1020},
+  palace:{x:-500,y:680,rx:235,ry:200},
+  hibiya:{x:-390,y:-600,rx:185,ry:150},
+  odaiba:{x:740,y:-1580,rx:255,ry:160},
+  rainbowBridge:{x:340,y:-1240},
   wako:{x:86,y:-52,h:30},
   deptStore:{x:168,y:6,h:56},
   kabukiza:{x:340,y:-270,h:42},
@@ -59,9 +59,9 @@ var TOK={
   station:{x:-330,y:540,h:36},
   ginzaSix:{x:30,y:-350,h:56},
   /* elevated rail (Yamanote-form loop arc west + Sumida spur) */
-  railWest:[[-520,900],[-560,420],[-540,-80],[-600,-620],
-    [-760,-1080],[-900,-1500]],
-  railEast:[[240,760],[520,880],[760,1040],[900,1320]],
+  railWest:[[-500,900],[-540,420],[-520,-80],[-560,-600],
+    [-640,-1020],[-780,-1420]],
+  railEast:[[240,760],[470,860],[660,1000],[800,1300]],
   subwayEntrances:[
     {x:86,y:-120},{x:300,y:-330},{x:-300,y:120},
     {x:-180,y:470},{x:420,y:180}],
@@ -71,7 +71,7 @@ var TOK={
   /* Portrait frame (390/844 ratio): Shibuya west to Skytree/
      Sumida east, Shinjuku/Skytree north to bay/Odaiba south.
      Caption pill lands on bay water south (validator checks). */
-  frame:{x:40,y:-80,w:2400,h:4700},
+  frame:{x:20,y:-60,w:2050,h:4450},
   yellowCentre:["昭和通り","晴海通り","鍛冶橋通り","外堀通り",
     "大名小路"],
   busStreets:["晴海通り","昭和通り","外堀通り"],
@@ -127,8 +127,8 @@ function tokDistrict(x,y){
   if(tokInBay(x,y,0))return "bay";
   if(tokInSumida(x,y,0))return "sumida";
   if(tokInEllipse(x,y,TOK.palace,0))return "palace";
-  if(x<-620)return y>800?"shinjuku":(y>-80?"shibuya":"minato");
-  if(x>620)return y>700?"asakusa":"koto";
+  if(x<-500)return y>800?"shinjuku":(y>-80?"shibuya":"minato");
+  if(x>520)return y>700?"asakusa":"koto";
   if(x<-190)return y>120?"marunouchi":"yurakucho";
   if(x>250)return "kyobashi";
   return "ginza";
@@ -283,7 +283,7 @@ function* buildTokyoBackdropGen(){
       var tx=p.x+(th-0.5)*p.rx*1.5;
       var ty=p.y+(hash(t,qi*31)-0.5)*p.ry*1.5;
       if(!tokInEllipse(tx,ty,p,-14))continue;
-      g.fillStyle=th>0.88?"rgba(232,150,170,.9)":
+      g.fillStyle=th>0.95?"rgba(232,150,170,.75)":
         "rgba(26,64,36,.9)";
       g.beginPath();g.arc(X(tx),Y(ty),(9+th*12)*k,0,7);g.fill();
     }
@@ -292,8 +292,8 @@ function* buildTokyoBackdropGen(){
   path(tokBlobPts({x:TOK.palace.x,y:TOK.palace.y,
     rx:TOK.palace.rx+34,ry:TOK.palace.ry+34},19));
   g.closePath();
-  g.strokeStyle="#17425e";g.lineWidth=30*k;g.stroke();
-  g.strokeStyle="rgba(214,206,188,.6)";g.lineWidth=4*k;g.stroke();
+  g.strokeStyle="#1a5276";g.lineWidth=46*k;g.stroke();
+  g.strokeStyle="rgba(226,218,196,.85)";g.lineWidth=6*k;g.stroke();
   yield "palace hibiya";
   /* district fabric: dense mixed roofs, vertical-signage neon
      speckle in Ginza/Shibuya/Shinjuku, calmer elsewhere.
@@ -330,8 +330,8 @@ function* buildTokyoBackdropGen(){
       }
       if(blocked)continue;
       var dist=tokDistrict(wx,wy);
-      if(hh>0.9){
-        g.fillStyle=h2>0.85?"rgba(232,150,170,.8)":
+      if(hh>0.93){
+        g.fillStyle=h2>0.94?"rgba(232,150,170,.55)":
           "rgba(42,96,54,.8)";
         g.beginPath();g.arc(X(wx),Y(wy),(7+h2*8)*k,0,7);g.fill();
         continue;
@@ -342,7 +342,7 @@ function* buildTokyoBackdropGen(){
       g.save();
       g.translate(X(wx),Y(wy));
       g.rotate((distAng[dist]||0)+(hh-0.5)*0.5);
-      g.globalAlpha=0.3+h2*0.3;
+      g.globalAlpha=0.22+h2*0.24;
       g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
@@ -350,8 +350,8 @@ function* buildTokyoBackdropGen(){
       g.fillRect(-bw/2,-1.6*k,bw,3.2*k);
       /* neon sign speckle: Ginza/Shibuya/Shinjuku identity */
       if((dist==="ginza"||dist==="shibuya"||
-          dist==="shinjuku")&&hh>0.82){
-        g.globalAlpha=0.22+hh*0.28;
+          dist==="shinjuku")&&hh>0.88){
+        g.globalAlpha=0.14+hh*0.18;
         g.fillStyle=neon[Math.floor(h2*neon.length)%neon.length];
         g.fillRect(-bw/5,-bh/5,bw/4.2,bh/4.2);
         g.globalAlpha=1;
@@ -445,16 +445,16 @@ function* buildTokyoBackdropGen(){
     [[-500,-700],[120,-80],[520,420]],      /* Chuo/Harumi diag */
     [[330,-900],[360,0],[420,900]],          /* Showa-dori */
     [[-620,700],[-300,300],[60,-500]],       /* Sotobori */
-    [[-760,260],[-420,140],[60,-80]],        /* to Shibuya */
-    [[-760,1280],[-420,900],[60,420]],       /* to Shinjuku */
-    [[520,1080],[300,700],[120,300]],        /* to Asakusa */
-    [[-700,-1180],[-420,-760],[-120,-420]]]; /* to Tokyo Tower */
+    [[-600,240],[-380,140],[60,-80]],        /* to Shibuya */
+    [[-600,1220],[-400,880],[60,420]],       /* to Shinjuku */
+    [[420,1020],[280,680],[120,300]],        /* to Asakusa */
+    [[-560,-1100],[-380,-720],[-120,-420]]]; /* to Tokyo Tower */
   arterials.forEach(function(r){
     path(tokCurve(r,10));
-    g.strokeStyle="rgba(255,196,110,.12)";g.lineWidth=50*k;
+    g.strokeStyle="rgba(255,196,110,.07)";g.lineWidth=34*k;
     g.lineJoin="round";g.stroke();
     path(tokCurve(r,10));
-    g.strokeStyle="#383b40";g.lineWidth=21*k;g.stroke();
+    g.strokeStyle="#3a3d42";g.lineWidth=15*k;g.stroke();
     path(tokCurve(r,10));
     g.strokeStyle="rgba(240,240,230,.32)";g.lineWidth=1.8*k;
     g.setLineDash([9*k,9*k]);g.stroke();g.setLineDash([]);
@@ -478,61 +478,134 @@ function* buildTokyoBackdropGen(){
     });
   }
   yield "roads rail";
-  /* Shibuya scramble: five-way zebra fan + lit panels */
+  /* Shibuya scramble R2: five road arms meeting, zebra bands
+     across each arm + diagonal zebras, building walls between
+     arms with muted lit panels (not a dartboard disc). */
   var sh=TOK.shibuya;
-  disc(sh.x,sh.y,118,"#33363c","rgba(220,228,238,.5)");
-  for(var zi=0;zi<5;zi++){
-    var za=zi/5*Math.PI*2+0.5;
-    for(var zb=-2;zb<=2;zb++){
-      var zx=sh.x+Math.cos(za)*72-Math.sin(za)*zb*17;
-      var zy=sh.y+Math.sin(za)*72+Math.cos(za)*zb*17;
-      rect(zx,zy,44,9,za,"rgba(244,248,252,.85)",null);
+  var shAng=[0.5,1.75,3.0,4.25,5.5];
+  shAng.forEach(function(za){
+    var ex=sh.x+Math.cos(za)*330,ey=sh.y+Math.sin(za)*330;
+    path([[sh.x,sh.y],[ex,ey]]);
+    g.strokeStyle="#2f3237";g.lineWidth=58*k;g.lineCap="round";
+    g.stroke();
+    path([[sh.x,sh.y],[ex,ey]]);
+    g.strokeStyle="rgba(244,214,120,.5)";g.lineWidth=2.4*k;
+    g.setLineDash([12*k,12*k]);g.stroke();g.setLineDash([]);
+  });
+  /* plaza asphalt polygon over the arm roots */
+  path(shAng.map(function(za){
+    return [sh.x+Math.cos(za+0.62)*118,
+      sh.y+Math.sin(za+0.62)*118];}));
+  g.closePath();g.fillStyle="#33363c";g.fill();
+  g.strokeStyle="rgba(220,228,238,.55)";g.lineWidth=2.4*k;
+  g.stroke();
+  shAng.forEach(function(za){
+    for(var zb=-3;zb<=3;zb++){
+      var zx=sh.x+Math.cos(za)*96-Math.sin(za)*zb*15;
+      var zy=sh.y+Math.sin(za)*96+Math.cos(za)*zb*15;
+      rect(zx,zy,40,8,za,"rgba(244,248,252,.9)",null);
     }
-    /* diagonal scramble stripes */
-    rect(sh.x+Math.cos(za+0.6)*34,sh.y+Math.sin(za+0.6)*34,
-      58,8,za+0.6,"rgba(244,248,252,.55)",null);
-  }
-  ["#ff4081","#00e5ff","#ffea00","#69f0ae","#ff9100",
-   "#e040fb"].forEach(function(col,i2){
-    var pa=i2/6*Math.PI*2+0.25;
-    rect(sh.x+Math.cos(pa)*148,sh.y+Math.sin(pa)*148,40,25,pa,
-      col,"rgba(20,24,32,.8)");
+    rect(sh.x+Math.cos(za+0.62)*46,sh.y+Math.sin(za+0.62)*46,
+      72,8,za+0.62,"rgba(244,248,252,.6)",null);
+    rect(sh.x+Math.cos(za+0.62)*46,sh.y+Math.sin(za+0.62)*46,
+      72,8,za+0.62+1.57,"rgba(244,248,252,.35)",null);
+  });
+  /* building walls between arms: dark blocks, small lit panel */
+  ["#ff4081","#00e5ff","#ffea00","#69f0ae","#ff9100"]
+  .forEach(function(col,i2){
+    var pa=shAng[i2]+0.62;
+    var bx3=sh.x+Math.cos(pa)*185,by3=sh.y+Math.sin(pa)*185;
+    rect(bx3,by3,120,86,pa,i2%2?"#565e68":"#626a74",
+      "rgba(225,238,248,.7)");
+    rect(bx3,by3,88,58,pa,"#454c56",null);
+    rect(sh.x+Math.cos(pa)*138,sh.y+Math.sin(pa)*138,44,26,pa,
+      "#1c2028","rgba(20,24,32,.9)");
+    rect(sh.x+Math.cos(pa)*138,sh.y+Math.sin(pa)*138,34,17,pa,
+      col,null);
   });
   yield "shibuya";
-  /* landmark plans (in scene, never markers) */
-  /* generic Skytree-form: tripod lattice base, tapered shaft,
-     two observation decks, antenna. Form only. */
+  /* Landmark silhouettes R2 (reviewer 6.2 P0): tapered lattice
+     towers leaning north in plan, two decks, antenna. Never
+     concentric discs. Form only, no labels. */
   var st=TOK.skytree;
-  for(var li=0;li<3;li++){
-    var la=li/3*Math.PI*2+0.5;
-    path([[st.x,st.y],[st.x+Math.cos(la)*86,
-      st.y+Math.sin(la)*86]]);
-    g.strokeStyle="rgba(214,228,240,.9)";g.lineWidth=9*k;
-    g.lineCap="round";g.stroke();
-    disc(st.x+Math.cos(la)*86,st.y+Math.sin(la)*86,12,
-      "#aebfca","rgba(230,242,250,.85)");
-  }
-  disc(st.x,st.y,58,"#8a99a6","rgba(235,245,252,.9)");
-  disc(st.x-8,st.y+10,40,"#a7b8c6",null);
-  disc(st.x,st.y,26,"#c3d2de","rgba(240,248,252,.95)");
-  disc(st.x,st.y,11,"#eef4f8",null);
-  disc(st.x,st.y,4,"#fff6da",null);
-  /* Tokyo Tower-form: four splayed lattice legs, orange/white
-     bands, two decks. Form only. */
-  var tt=TOK.tokyoTower;
-  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){
-    path([[tt.x,tt.y],[tt.x+q[0]*72,tt.y+q[1]*72]]);
-    g.strokeStyle="#e85d1f";g.lineWidth=10*k;g.lineCap="round";
+  /* podium + tripod feet east of the Sumida */
+  rect(st.x,st.y-58,150,74,0.15,"#4c545e",
+    "rgba(225,238,248,.75)");
+  rect(st.x,st.y-58,112,48,0.15,"#5c6672",null);
+  [-62,0,62].forEach(function(off){
+    disc(st.x+off,st.y-78,13,"#aebfca",
+      "rgba(230,242,250,.9)");});
+  /* tapered lattice shaft: base wide, apex north */
+  path([[st.x-52,st.y-70],[st.x+52,st.y-70],
+    [st.x+13,st.y+196],[st.x-13,st.y+196]]);
+  g.closePath();g.fillStyle="rgba(138,164,184,.96)";g.fill();
+  g.strokeStyle="rgba(52,74,92,.95)";g.lineWidth=3*k;
+  g.stroke();
+  for(var lv=0;lv<7;lv++){
+    var f0=lv/7,f1=(lv+1)/7;
+    var y0=st.y-70+f0*266,y1=st.y-70+f1*266;
+    var w0=52-f0*39,w1=52-f1*39;
+    path([[st.x-w0,y0],[st.x+w1,y1]]);
+    g.strokeStyle="rgba(90,112,130,.85)";g.lineWidth=2.2*k;
     g.stroke();
-    disc(tt.x+q[0]*72,tt.y+q[1]*72,13,"#f4f6f8",
-      "rgba(232,93,31,.9)");
+    path([[st.x+w0,y0],[st.x-w1,y1]]);g.stroke();
+    path([[st.x-w0,y0],[st.x+w0,y0]]);
+    g.strokeStyle="rgba(240,248,252,.7)";g.stroke();
+  }
+  /* two observation decks as ellipses across the shaft */
+  [[0.52,44],[0.78,32]].forEach(function(dk){
+    var dy=st.y-70+dk[0]*266;
+    g.fillStyle="#e8f0f6";g.beginPath();
+    g.ellipse(X(st.x),Y(dy),dk[1]*k,dk[1]*0.42*k,0,0,7);
+    g.fill();g.strokeStyle="rgba(90,112,130,.9)";
+    g.lineWidth=2.4*k;g.stroke();
+    g.fillStyle="#9fb4c4";g.beginPath();
+    g.ellipse(X(st.x),Y(dy),dk[1]*0.62*k,dk[1]*0.26*k,0,0,7);
+    g.fill();
   });
-  rect(tt.x,tt.y,86,86,0.78,"rgba(232,93,31,.28)",
-    "rgba(255,240,230,.8)");
-  disc(tt.x,tt.y,34,"#e85d1f","rgba(255,244,235,.95)");
-  disc(tt.x,tt.y,20,"#f4f6f8",null);
-  disc(tt.x,tt.y,9,"#e85d1f",null);
-  disc(tt.x,tt.y,3.6,"#fff6da",null);
+  path([[st.x,st.y+196],[st.x,st.y+268]]);
+  g.strokeStyle="#eef4f8";g.lineWidth=4*k;g.lineCap="round";
+  g.stroke();
+  disc(st.x,st.y+272,6,"#fff6da",null);
+  /* Tokyo Tower-form R2: orange/white lattice pyramid, splayed
+     legs in street fabric, two decks, antenna. */
+  var tt=TOK.tokyoTower;
+  rect(tt.x,tt.y-52,170,96,0.1,"#4a4e54",
+    "rgba(240,220,190,.55)");
+  [[-78,-88],[78,-88],[-58,6],[58,6]].forEach(function(q){
+    path([[tt.x+q[0]*0.32,tt.y+118],[tt.x+q[0],tt.y+q[1]]]);
+    g.strokeStyle="#e85d1f";g.lineWidth=11*k;g.lineCap="round";
+    g.stroke();
+    disc(tt.x+q[0],tt.y+q[1],13,"#f4f6f8",
+      "rgba(232,93,31,.95)");
+  });
+  path([[tt.x-58,tt.y-70],[tt.x+58,tt.y-70],
+    [tt.x+15,tt.y+150],[tt.x-15,tt.y+150]]);
+  g.closePath();g.fillStyle="rgba(232,93,31,.9)";g.fill();
+  g.strokeStyle="rgba(255,244,235,.95)";g.lineWidth=3*k;
+  g.stroke();
+  for(var lv2=0;lv2<6;lv2++){
+    var g0=lv2/6,g1=(lv2+1)/6;
+    var yy0=tt.y-70+g0*220,yy1=tt.y-70+g1*220;
+    var ww0=58-g0*43,ww1=58-g1*43;
+    g.strokeStyle=lv2%2?"rgba(244,246,248,.95)":
+      "rgba(140,44,10,.8)";
+    g.lineWidth=3*k;
+    path([[tt.x-ww0,yy0],[tt.x+ww1,yy1]]);g.stroke();
+    path([[tt.x+ww0,yy0],[tt.x-ww1,yy1]]);g.stroke();
+    path([[tt.x-ww0,yy0],[tt.x+ww0,yy0]]);g.stroke();
+  }
+  [[0.45,48],[0.72,34]].forEach(function(dk){
+    var dy=tt.y-70+dk[0]*220;
+    g.fillStyle="#f4f6f8";g.beginPath();
+    g.ellipse(X(tt.x),Y(dy),dk[1]*k,dk[1]*0.42*k,0,0,7);
+    g.fill();g.strokeStyle="#e85d1f";g.lineWidth=2.6*k;
+    g.stroke();
+  });
+  path([[tt.x,tt.y+150],[tt.x,tt.y+216]]);
+  g.strokeStyle="#f4f6f8";g.lineWidth=4*k;g.lineCap="round";
+  g.stroke();
+  disc(tt.x,tt.y+220,6,"#fff6da",null);
   yield "skytree tower";
   /* Shinjuku towers cluster + Asakusa temple roof */
   [[-70,60,64,300],[30,110,54,240],[90,20,48,200],
@@ -555,14 +628,35 @@ function* buildTokyoBackdropGen(){
   disc(ak.x-96,ak.y+64,6,"#f5e9c8",null);
   /* in-graph heroes: clock block, dept store, kabukiza roof,
      forum hull, station domes, ginza-six roof garden */
-  rect(TOK.wako.x,TOK.wako.y,62,52,-0.7,"#a89a82",
-    "rgba(245,232,205,.9)");
-  disc(TOK.wako.x,TOK.wako.y,17,"#f7f1de",
+  /* Ginza hero pair R2: stone clock block with glass flagship
+     frontage + signage fins; dept store with arched rhythm,
+     roof garden/HVAC. Never blank beige slabs. */
+  rect(TOK.wako.x,TOK.wako.y,74,60,-0.7,"#8a7a5c",
+    "rgba(245,232,205,.95)");
+  rect(TOK.wako.x,TOK.wako.y,56,42,-0.7,"#6e6250",null);
+  rect(TOK.wako.x-16,TOK.wako.y+14,34,30,-0.7,"#7fb6c9",
+    "rgba(230,248,252,.9)");
+  for(var wg=0;wg<4;wg++)
+    rect(TOK.wako.x-26+wg*8,TOK.wako.y+14,3,28,-0.7,
+      "rgba(240,252,255,.8)",null);
+  disc(TOK.wako.x+18,TOK.wako.y-14,15,"#f7f1de",
     "rgba(74,63,44,.95)");
-  disc(TOK.wako.x,TOK.wako.y,3.4,"#3a3226",null);
-  rect(TOK.deptStore.x,TOK.deptStore.y,96,70,-0.7,"#9a8c74",
-    "rgba(245,232,205,.8)");
-  rect(TOK.deptStore.x,TOK.deptStore.y,70,44,-0.7,"#b3a284",null);
+  disc(TOK.wako.x+18,TOK.wako.y-14,3,"#3a3226",null);
+  ["#ff4081","#00e5ff","#ffea00"].forEach(function(col,fi){
+    rect(TOK.wako.x-34+fi*7,TOK.wako.y-24,5,26,-0.7,col,null);});
+  rect(TOK.deptStore.x,TOK.deptStore.y,108,80,-0.7,"#7d6c50",
+    "rgba(245,232,205,.9)");
+  rect(TOK.deptStore.x,TOK.deptStore.y,84,56,-0.7,"#96865f",null);
+  for(var ar=0;ar<6;ar++)
+    disc(TOK.deptStore.x-38+ar*15,TOK.deptStore.y+22,5.5,
+      "#f2e4c4","rgba(90,74,50,.8)");
+  rect(TOK.deptStore.x+8,TOK.deptStore.y-12,44,26,-0.7,
+    "rgba(54,110,62,.9)",null);
+  rect(TOK.deptStore.x-30,TOK.deptStore.y-16,20,14,-0.7,
+    "#5c646e",null);
+  ["#69f0ae","#ff9100","#e040fb"].forEach(function(col,fi){
+    rect(TOK.deptStore.x+44,TOK.deptStore.y-24+fi*16,6,12,-0.7,
+      col,null);});
   rect(TOK.kabukiza.x,TOK.kabukiza.y,110,72,-0.55,"#3e4a52",
     "rgba(230,238,244,.85)");
   rect(TOK.kabukiza.x,TOK.kabukiza.y,78,46,-0.55,"#54626c",null);
@@ -717,7 +811,7 @@ function drawTokyoGround(sc){
     tokPolyWorld(tokBlobPts(TOK.odaiba,83),"rgba(74,78,84,.97)",
       "rgba(216,208,188,.65)",Math.max(1,1.6*sc));
   }
-  if(tokVisible(920,300,1900)){
+  if(tokVisible(730,300,1900)){
     tokPolyWorld(tokSumidaPts(90),"rgba(20,56,78,.97)",
       "rgba(214,206,188,.55)",Math.max(1,1.6*sc));
     tokPolyWorld(tokSumidaPts(78),"rgba(23,66,94,.95)",null);
@@ -744,34 +838,49 @@ function drawTokyoGround(sc){
         p.y+Math.sin(ta)*p.ry*0.66,sc,pi2*31+t*7);
     }
   });
-  /* Shibuya scramble crisp: zebra fan + diagonal stripes */
+  /* Shibuya scramble crisp R2: five arms, walls, zebras */
   var sh=TOK.shibuya;
-  if(tokVisible(sh.x,sh.y,620)){
-    var ss=toScreen(sh.x,sh.y);
-    ctx.fillStyle="rgba(51,54,60,.97)";ctx.beginPath();
-    ctx.arc(ss[0],ss[1],118*sc,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(220,228,238,.5)";
-    ctx.lineWidth=Math.max(1,1.6*sc);ctx.stroke();
-    for(var zi=0;zi<5;zi++){
-      var za=zi/5*Math.PI*2+0.5;
-      for(var zb=-2;zb<=2;zb++){
-        tokRectWorld(sh.x+Math.cos(za)*72-Math.sin(za)*zb*17,
-          sh.y+Math.sin(za)*72+Math.cos(za)*zb*17,44,9,za,
-          "rgba(244,248,252,.88)",null);
+  if(tokVisible(sh.x,sh.y,760)){
+    var shAng=[0.5,1.75,3.0,4.25,5.5];
+    shAng.forEach(function(za){
+      tokLineWorld([[sh.x,sh.y],
+        [sh.x+Math.cos(za)*330,sh.y+Math.sin(za)*330]],
+        "#2f3237",Math.max(3,58*sc));
+      tokLineWorld([[sh.x,sh.y],
+        [sh.x+Math.cos(za)*330,sh.y+Math.sin(za)*330]],
+        "rgba(244,214,120,.55)",Math.max(1,2.4*sc),
+        [12*sc,12*sc]);
+    });
+    tokPolyWorld(shAng.map(function(za){
+      return [sh.x+Math.cos(za+0.62)*118,
+        sh.y+Math.sin(za+0.62)*118];}),
+      "rgba(51,54,60,.98)","rgba(220,228,238,.55)",
+      Math.max(1,2*sc));
+    shAng.forEach(function(za){
+      for(var zb=-3;zb<=3;zb++){
+        tokRectWorld(sh.x+Math.cos(za)*96-Math.sin(za)*zb*15,
+          sh.y+Math.sin(za)*96+Math.cos(za)*zb*15,40,8,za,
+          "rgba(244,248,252,.92)",null);
       }
-      tokRectWorld(sh.x+Math.cos(za+0.6)*34,
-        sh.y+Math.sin(za+0.6)*34,58,8,za+0.6,
-        "rgba(244,248,252,.55)",null);
-    }
-    var cols=["#ff4081","#00e5ff","#ffea00","#69f0ae",
-      "#ff9100","#e040fb"];
-    cols.forEach(function(col,i2){
-      var pa=i2/6*Math.PI*2+0.25;
-      tokRectWorld(sh.x+Math.cos(pa)*148,
-        sh.y+Math.sin(pa)*148,42,27,pa,"#22262e",
-        "rgba(20,24,32,.85)",Math.max(1,1.4*sc));
-      tokRectWorld(sh.x+Math.cos(pa)*148,
-        sh.y+Math.sin(pa)*148,34,20,pa,col,null);
+      tokRectWorld(sh.x+Math.cos(za+0.62)*46,
+        sh.y+Math.sin(za+0.62)*46,72,8,za+0.62,
+        "rgba(244,248,252,.62)",null);
+      tokRectWorld(sh.x+Math.cos(za+0.62)*46,
+        sh.y+Math.sin(za+0.62)*46,72,8,za+0.62+1.57,
+        "rgba(244,248,252,.36)",null);
+    });
+    ["#ff4081","#00e5ff","#ffea00","#69f0ae","#ff9100"]
+    .forEach(function(col,i2){
+      var pa=shAng[i2]+0.62;
+      var bx3=sh.x+Math.cos(pa)*185,by3=sh.y+Math.sin(pa)*185;
+      tokRectWorld(bx3,by3,120,86,pa,i2%2?"#565e68":"#626a74",
+        "rgba(225,238,248,.72)",Math.max(1,1.6*sc));
+      tokRectWorld(bx3,by3,88,58,pa,"#454c56",null);
+      tokRectWorld(sh.x+Math.cos(pa)*138,
+        sh.y+Math.sin(pa)*138,44,26,pa,"#1c2028",
+        "rgba(20,24,32,.9)",Math.max(1,1.4*sc));
+      tokRectWorld(sh.x+Math.cos(pa)*138,
+        sh.y+Math.sin(pa)*138,34,17,pa,col,null);
     });
   }
   /* elevated rail deck + piers + arch retail glow (west) */
@@ -794,98 +903,138 @@ function drawTokyoGround(sc){
 }
 
 /* ---- landmark scene (true form, true site, opaque, no labels).
-   Exaggeration taper: u floor 0.52 at intro scale, cap 1.35. */
+   R2 screen-px cap (NYC/Paris lesson): u floor 0.34 at hold,
+   cap 1.05 at street; towers are tapered lattice silhouettes
+   with two decks, never compass-rose discs. */
 function tokLean(h,sc){
   return typeof extrudeShiftForHeight==="function"?
     extrudeShiftForHeight(h,sc):[0,-Math.min(56,h*0.12*sc)];
 }
+function tokLandmarkScale(sc){
+  return Math.min(1.05,Math.max(0.34,sc*1.45));
+}
 function drawTokyoScene(sc){
   if(!isTokyoTheme())return;
-  var u=Math.min(1.35,Math.max(0.52,sc*2.4));
-  /* generic Skytree-form lattice tower NE */
-  if(tokVisible(TOK.skytree.x,TOK.skytree.y,950)){
+  var u=tokLandmarkScale(sc);
+  /* Generic Skytree-form R2: tapered lattice silhouette,
+     tripod feet on a podium east of the Sumida, two decks,
+     antenna. Screen-space height ~170u. */
+  /* Scene towers crossfade in at street scale only: at mid-zoom
+     the backdrop plan silhouette carries them, else the upright
+     scene tower doubles the rotated backdrop tower. */
+  var towerA=typeof lodSmooth==="function"?lodSmooth(sc,0.85,1.6):1;
+  if(towerA>0.02&&tokVisible(TOK.skytree.x,TOK.skytree.y,950)){
+    ctx.save();ctx.globalAlpha*=towerA;
     var st=TOK.skytree,ss=toScreen(st.x,st.y);
-    var lean=tokLean(st.h,sc);
     ctx.fillStyle="rgba(0,0,0,.34)";ctx.beginPath();
-    ctx.ellipse(ss[0]+26*u,ss[1]+24*u,54*u,14*u,0.65,0,7);
+    ctx.ellipse(ss[0]+30*u,ss[1]+26*u,58*u,14*u,0.65,0,7);
     ctx.fill();
-    for(var li=0;li<3;li++){
-      var la=li/3*Math.PI*2+0.5;
-      ctx.strokeStyle="rgba(214,228,240,.95)";
-      ctx.lineWidth=Math.max(2.4,5*u);ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(ss[0],ss[1]);
-      ctx.lineTo(ss[0]+Math.cos(la)*62*u,
-        ss[1]+Math.sin(la)*62*u);ctx.stroke();
+    tokRectWorld(st.x,st.y-58,150,74,0.15,"#4c545e",
+      "rgba(225,238,248,.75)",Math.max(1,1.6*sc));
+    tokRectWorld(st.x,st.y-58,112,48,0.15,"#5c6672",null);
+    [-62,0,62].forEach(function(off){
+      var fs=toScreen(st.x+off,st.y-78);
       ctx.fillStyle="#aebfca";ctx.beginPath();
-      ctx.arc(ss[0]+Math.cos(la)*62*u,
-        ss[1]+Math.sin(la)*62*u,8*u,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(235,245,252,.9)";
+      ctx.arc(fs[0],fs[1],Math.max(2.4,7*u),0,7);ctx.fill();
+      ctx.strokeStyle="rgba(230,242,250,.9)";
       ctx.lineWidth=Math.max(1.2,1.6*u);ctx.stroke();
-    }
-    var tx=ss[0]+lean[0]*0.4,ty=ss[1]+lean[1]*0.4;
-    [[44,"#8a99a6"],[32,"#a7b8c6"],[20,"#c3d2de"],
-     [10,"#eef4f8"]].forEach(function(ring){
-      ctx.fillStyle=ring[1];ctx.beginPath();
-      ctx.arc(tx,ty,ring[0]*u,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(235,245,252,.9)";
-      ctx.lineWidth=Math.max(1.4,2*u);ctx.stroke();
     });
-    /* lattice spokes + antenna */
-    for(var sp=0;sp<8;sp++){
-      var sa=sp/8*Math.PI*2+0.3;
-      ctx.strokeStyle="rgba(120,140,158,.8)";
-      ctx.lineWidth=Math.max(1,1.5*u);ctx.beginPath();
-      ctx.moveTo(tx,ty);
-      ctx.lineTo(tx+Math.cos(sa)*44*u,ty+Math.sin(sa)*44*u);
+    var bx=ss[0],by=ss[1]+34*u,ax=ss[0]+10*u,ay=ss[1]-138*u;
+    ctx.beginPath();
+    ctx.moveTo(bx-30*u,by);ctx.lineTo(bx+30*u,by);
+    ctx.lineTo(ax+7*u,ay);ctx.lineTo(ax-7*u,ay);
+    ctx.closePath();
+    ctx.fillStyle="rgba(174,191,202,.94)";ctx.fill();
+    ctx.strokeStyle="rgba(240,248,252,.95)";
+    ctx.lineWidth=Math.max(1.4,2.2*u);ctx.stroke();
+    for(var lv=0;lv<7;lv++){
+      var f0=lv/7,f1=(lv+1)/7;
+      var y0=by+(ay-by)*f0,y1=by+(ay-by)*f1;
+      var cx0=bx+(ax-bx)*f0,cx1=bx+(ax-bx)*f1;
+      var w0=(30-23*f0)*u,w1=(30-23*f1)*u;
+      ctx.strokeStyle="rgba(90,112,130,.9)";
+      ctx.lineWidth=Math.max(1,1.5*u);ctx.lineCap="round";
+      ctx.beginPath();
+      ctx.moveTo(cx0-w0,y0);ctx.lineTo(cx1+w1,y1);
+      ctx.moveTo(cx0+w0,y0);ctx.lineTo(cx1-w1,y1);
+      ctx.moveTo(cx0-w0,y0);ctx.lineTo(cx0+w0,y0);
       ctx.stroke();
     }
-    ctx.strokeStyle="#eef4f8";ctx.lineWidth=Math.max(1.8,2.6*u);
-    ctx.lineCap="round";ctx.beginPath();
-    ctx.moveTo(tx,ty);ctx.lineTo(tx,ty-34*u);ctx.stroke();
-    ctx.fillStyle="#fff6da";ctx.beginPath();
-    ctx.arc(tx,ty-36*u,3.4*u,0,7);ctx.fill();
-  }
-  /* Tokyo Tower-form orange/white lattice SW */
-  if(tokVisible(TOK.tokyoTower.x,TOK.tokyoTower.y,950)){
-    var tt=TOK.tokyoTower,ts=toScreen(tt.x,tt.y);
-    var tl=tokLean(tt.h,sc);
-    ctx.fillStyle="rgba(0,0,0,.34)";ctx.beginPath();
-    ctx.ellipse(ts[0]+24*u,ts[1]+22*u,50*u,13*u,0.65,0,7);
-    ctx.fill();
-    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){
-      ctx.strokeStyle="#e85d1f";
-      ctx.lineWidth=Math.max(3,6*u);ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(ts[0],ts[1]);
-      ctx.lineTo(ts[0]+q[0]*54*u,ts[1]+q[1]*54*u);ctx.stroke();
-      ctx.strokeStyle="rgba(255,244,235,.85)";
-      ctx.lineWidth=Math.max(1.2,1.8*u);ctx.beginPath();
-      ctx.moveTo(ts[0]+q[0]*18*u,ts[1]+q[1]*18*u);
-      ctx.lineTo(ts[0]+q[0]*36*u,ts[1]+q[1]*36*u);ctx.stroke();
-      ctx.fillStyle="#f4f6f8";ctx.beginPath();
-      ctx.arc(ts[0]+q[0]*54*u,ts[1]+q[1]*54*u,8.5*u,0,7);
+    [[0.52,25],[0.78,18]].forEach(function(dk){
+      var dy=by+(ay-by)*dk[0],dx=bx+(ax-bx)*dk[0];
+      ctx.fillStyle="#e8f0f6";ctx.beginPath();
+      ctx.ellipse(dx,dy,dk[1]*u,dk[1]*0.42*u,0,0,7);ctx.fill();
+      ctx.strokeStyle="rgba(90,112,130,.92)";
+      ctx.lineWidth=Math.max(1.2,1.8*u);ctx.stroke();
+      ctx.fillStyle="#9fb4c4";ctx.beginPath();
+      ctx.ellipse(dx,dy,dk[1]*0.62*u,dk[1]*0.26*u,0,0,7);
       ctx.fill();
-      ctx.strokeStyle="#e85d1f";
-      ctx.lineWidth=Math.max(1.4,2*u);ctx.stroke();
     });
-    var ux=ts[0]+tl[0]*0.4,uy=ts[1]+tl[1]*0.4;
-    ctx.save();ctx.translate(ux,uy);ctx.rotate(camPhi+0.78);
-    ctx.fillStyle="rgba(232,93,31,.3)";
-    ctx.strokeStyle="rgba(255,240,230,.9)";
-    ctx.lineWidth=Math.max(1.6,2.2*u);
-    roundRect(-34*u,-34*u,68*u,68*u,4*u);ctx.fill();ctx.stroke();
-    ctx.restore();
-    [[27,"#e85d1f"],[17,"#f4f6f8"],[9,"#e85d1f"]]
-    .forEach(function(ring){
-      ctx.fillStyle=ring[1];ctx.beginPath();
-      ctx.arc(ux,uy,ring[0]*u,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(255,244,235,.95)";
-      ctx.lineWidth=Math.max(1.4,2*u);ctx.stroke();
-    });
-    ctx.strokeStyle="#f4f6f8";ctx.lineWidth=Math.max(1.8,2.6*u);
-    ctx.lineCap="round";ctx.beginPath();
-    ctx.moveTo(ux,uy);ctx.lineTo(ux,uy-28*u);ctx.stroke();
+    ctx.strokeStyle="#eef4f8";
+    ctx.lineWidth=Math.max(1.8,2.8*u);ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(ax,ay);
+    ctx.lineTo(ax+3*u,ay-34*u);ctx.stroke();
     ctx.fillStyle="#fff6da";ctx.beginPath();
-    ctx.arc(ux,uy-30*u,3.2*u,0,7);ctx.fill();
+    ctx.arc(ax+3*u,ay-37*u,Math.max(2,3.4*u),0,7);ctx.fill();
+    ctx.restore();
+  }
+  /* Tokyo Tower-form R2: orange/white lattice pyramid among
+     blocks, splayed legs, two decks, antenna. */
+  if(towerA>0.02&&tokVisible(TOK.tokyoTower.x,TOK.tokyoTower.y,950)){
+    ctx.save();ctx.globalAlpha*=towerA;
+    var tt=TOK.tokyoTower,ts=toScreen(tt.x,tt.y);
+    ctx.fillStyle="rgba(0,0,0,.34)";ctx.beginPath();
+    ctx.ellipse(ts[0]+28*u,ts[1]+24*u,54*u,13*u,0.65,0,7);
+    ctx.fill();
+    tokRectWorld(tt.x,tt.y-52,170,96,0.1,"#4a4e54",
+      "rgba(240,220,190,.55)",Math.max(1,1.5*sc));
+    [[-78,-88],[78,-88],[-58,6],[58,6]].forEach(function(q){
+      var fs2=toScreen(tt.x+q[0],tt.y+q[1]);
+      ctx.strokeStyle="#e85d1f";
+      ctx.lineWidth=Math.max(2.6,5*u);ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(ts[0],ts[1]-58*u);
+      ctx.lineTo(fs2[0],fs2[1]);ctx.stroke();
+      ctx.fillStyle="#f4f6f8";ctx.beginPath();
+      ctx.arc(fs2[0],fs2[1],Math.max(2.6,7*u),0,7);ctx.fill();
+      ctx.strokeStyle="#e85d1f";
+      ctx.lineWidth=Math.max(1.2,1.8*u);ctx.stroke();
+    });
+    var bx2=ts[0],by2=ts[1]+32*u,ax2=ts[0]+8*u,ay2=ts[1]-112*u;
+    ctx.beginPath();
+    ctx.moveTo(bx2-34*u,by2);ctx.lineTo(bx2+34*u,by2);
+    ctx.lineTo(ax2+8*u,ay2);ctx.lineTo(ax2-8*u,ay2);
+    ctx.closePath();
+    ctx.fillStyle="rgba(232,93,31,.92)";ctx.fill();
+    ctx.strokeStyle="rgba(255,244,235,.95)";
+    ctx.lineWidth=Math.max(1.4,2.2*u);ctx.stroke();
+    for(var lv2=0;lv2<6;lv2++){
+      var g0=lv2/6,g1=(lv2+1)/6;
+      var yy0=by2+(ay2-by2)*g0,yy1=by2+(ay2-by2)*g1;
+      var cx2=bx2+(ax2-bx2)*g0,cx3=bx2+(ax2-bx2)*g1;
+      var ww0=(34-26*g0)*u,ww1=(34-26*g1)*u;
+      ctx.strokeStyle=lv2%2?"rgba(244,246,248,.95)":
+        "rgba(140,44,10,.85)";
+      ctx.lineWidth=Math.max(1.2,2*u);ctx.lineCap="round";
+      ctx.beginPath();
+      ctx.moveTo(cx2-ww0,yy0);ctx.lineTo(cx3+ww1,yy1);
+      ctx.moveTo(cx2+ww0,yy0);ctx.lineTo(cx3-ww1,yy1);
+      ctx.moveTo(cx2-ww0,yy0);ctx.lineTo(cx2+ww0,yy0);
+      ctx.stroke();
+    }
+    [[0.45,27],[0.72,19]].forEach(function(dk){
+      var dy=by2+(ay2-by2)*dk[0],dx=bx2+(ax2-bx2)*dk[0];
+      ctx.fillStyle="#f4f6f8";ctx.beginPath();
+      ctx.ellipse(dx,dy,dk[1]*u,dk[1]*0.42*u,0,0,7);ctx.fill();
+      ctx.strokeStyle="#e85d1f";
+      ctx.lineWidth=Math.max(1.3,2*u);ctx.stroke();
+    });
+    ctx.strokeStyle="#f4f6f8";
+    ctx.lineWidth=Math.max(1.8,2.8*u);ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(ax2,ay2);
+    ctx.lineTo(ax2+3*u,ay2-30*u);ctx.stroke();
+    ctx.fillStyle="#fff6da";ctx.beginPath();
+    ctx.arc(ax2+3*u,ay2-33*u,Math.max(2,3.2*u),0,7);ctx.fill();
+    ctx.restore();
   }
   /* Shinjuku cluster + Asakusa roof */
   if(tokVisible(TOK.shinjuku.x,TOK.shinjuku.y,900)){
@@ -913,24 +1062,58 @@ function drawTokyoScene(sc){
     tokRectWorld(ak.x-98,ak.y+66,32,32,0,"#7a3a34",
       "rgba(245,225,200,.85)",Math.max(1,1.4*sc));
   }
-  /* in-graph heroes */
+  /* in-graph heroes R2: Ginza clock block + dept store with
+     facades, glass frontage, signage fins, roof detail */
   if(tokVisible(TOK.wako.x,TOK.wako.y,700)){
-    tokRectWorld(TOK.wako.x,TOK.wako.y,46,40,-0.7,"#8a7a5c",
-      "rgba(245,232,205,.92)",Math.max(1.2,1.8*sc));
-    var ws2=toScreen(TOK.wako.x,TOK.wako.y);
+    tokRectWorld(TOK.wako.x,TOK.wako.y,74,60,-0.7,"#8a7a5c",
+      "rgba(245,232,205,.95)",Math.max(1.2,1.8*sc));
+    tokRectWorld(TOK.wako.x,TOK.wako.y,56,42,-0.7,"#6e6250",
+      null);
+    tokRectWorld(TOK.wako.x-16,TOK.wako.y+14,34,30,-0.7,
+      "#7fb6c9","rgba(230,248,252,.92)",Math.max(1,1.5*sc));
+    for(var wg=0;wg<4;wg++)
+      tokRectWorld(TOK.wako.x-26+wg*8,TOK.wako.y+14,3,28,-0.7,
+        "rgba(240,252,255,.85)",null);
+    for(var wb=0;wb<3;wb++)
+      tokLineWorld([[TOK.wako.x-30,TOK.wako.y-18+wb*13],
+        [TOK.wako.x+30,TOK.wako.y-42+wb*13]],
+        "rgba(245,232,205,.65)",Math.max(1,1.6*sc),
+        [5*sc,6*sc]);
+    var ws2=toScreen(TOK.wako.x+18,TOK.wako.y-14);
     ctx.fillStyle="#f7f1de";ctx.beginPath();
-    ctx.arc(ws2[0],ws2[1],Math.max(3,11*u),0,7);ctx.fill();
-    ctx.strokeStyle="#4a3f2c";ctx.lineWidth=Math.max(1.6,2.2*u);
-    ctx.stroke();
+    ctx.arc(ws2[0],ws2[1],Math.max(4,13*u),0,7);ctx.fill();
+    ctx.strokeStyle="#4a3f2c";
+    ctx.lineWidth=Math.max(1.6,2.2*u);ctx.stroke();
     ctx.lineCap="round";ctx.beginPath();
     ctx.moveTo(ws2[0],ws2[1]);
-    ctx.lineTo(ws2[0],ws2[1]-8*u);
+    ctx.lineTo(ws2[0],ws2[1]-9*u);
     ctx.moveTo(ws2[0],ws2[1]);
-    ctx.lineTo(ws2[0]+6*u,ws2[1]+3*u);ctx.stroke();
-    tokRectWorld(TOK.deptStore.x,TOK.deptStore.y,70,52,-0.7,
-      "#7d6c50","rgba(245,232,205,.85)",Math.max(1.2,1.8*sc));
-    tokRectWorld(TOK.deptStore.x,TOK.deptStore.y,50,34,-0.7,
+    ctx.lineTo(ws2[0]+7*u,ws2[1]+3*u);ctx.stroke();
+    ["#ff4081","#00e5ff","#ffea00"].forEach(function(col,fi){
+      tokRectWorld(TOK.wako.x-34+fi*7,TOK.wako.y-24,5,26,-0.7,
+        col,null);});
+    tokRectWorld(TOK.deptStore.x,TOK.deptStore.y,108,80,-0.7,
+      "#7d6c50","rgba(245,232,205,.92)",Math.max(1.2,1.8*sc));
+    tokRectWorld(TOK.deptStore.x,TOK.deptStore.y,84,56,-0.7,
       "#96865f",null);
+    for(var ar=0;ar<6;ar++){
+      var as2=toScreen(TOK.deptStore.x-38+ar*15,
+        TOK.deptStore.y+22);
+      ctx.fillStyle="#f2e4c4";ctx.beginPath();
+      ctx.arc(as2[0],as2[1],Math.max(2.2,5*u),0,7);ctx.fill();
+      ctx.strokeStyle="rgba(90,74,50,.85)";
+      ctx.lineWidth=Math.max(1,1.3*u);ctx.stroke();
+    }
+    tokRectWorld(TOK.deptStore.x+8,TOK.deptStore.y-12,44,26,
+      -0.7,"rgba(54,110,62,.92)",null);
+    tokRectWorld(TOK.deptStore.x-30,TOK.deptStore.y-16,20,14,
+      -0.7,"#5c646e",null);
+    ["#69f0ae","#ff9100","#e040fb"].forEach(function(col,fi){
+      tokRectWorld(TOK.deptStore.x+44,
+        TOK.deptStore.y-24+fi*16,6,12,-0.7,col,null);});
+    tokLineWorld([[TOK.deptStore.x-48,TOK.deptStore.y+34],
+      [TOK.deptStore.x+48,TOK.deptStore.y-4]],
+      "rgba(255,226,165,.8)",Math.max(1.2,2*sc),[4*sc,7*sc]);
   }
   if(tokVisible(TOK.kabukiza.x,TOK.kabukiza.y,700)){
     tokRectWorld(TOK.kabukiza.x,TOK.kabukiza.y,112,74,-0.55,
@@ -977,12 +1160,12 @@ function drawTokyoScene(sc){
       "rgba(54,110,62,.92)",null);
   }
   /* vertical signage fins from culture/food POIs (Ginza) */
-  if(sc>0.9&&currentMap&&currentMap.details&&
+  if(sc>0.55&&currentMap&&currentMap.details&&
      currentMap.details.pois){
     var mcols=["#ff9100","#00e5ff","#e040fb","#ff4081",
       "#69f0ae"];
     currentMap.details.pois.forEach(function(poi,pi){
-      if(pi%3)return;
+      if(pi%2)return;
       if(!tokVisible(poi[0],poi[1],300))return;
       var s=toScreen(poi[0],poi[1]);
       ctx.save();ctx.translate(s[0],s[1]);
@@ -1591,8 +1774,8 @@ function validateTokyoAssets(){
       errors.push("landmark under caption pill");
   });
   var fy1=TOK.frame.y+TOK.frame.h/2,fy0=TOK.frame.y-TOK.frame.h/2;
-  [[TOK.skytree,200],[TOK.tokyoTower,190],[TOK.shibuya,210],
-   [TOK.shinjuku,190],[TOK.asakusa,150],[TOK.palace,330]
+  [[TOK.skytree,170],[TOK.tokyoTower,160],[TOK.shibuya,240],
+   [TOK.shinjuku,170],[TOK.asakusa,150],[TOK.palace,280]
   ].forEach(function(pair){
     var sx=195+(pair[0].x-TOK.frame.x)*fit;
     if(sx-pair[1]*fit<12||sx+pair[1]*fit>378)
@@ -1600,6 +1783,10 @@ function validateTokyoAssets(){
     if(pair[0].y-pair[1]<fy0||pair[0].y+pair[1]>fy1)
       errors.push("landmark cropped y="+pair[0].y);
   });
+  if(tokLandmarkScale(0.19)>0.4)
+    errors.push("landmark icon scale at hold");
+  if(TOK.skytree.x<tokSumidaX(TOK.skytree.y)+70)
+    errors.push("skytree not clear east of Sumida bank");
   var visH=844/fit;
   if(Math.abs(TOK.frame.w/TOK.frame.h-390/844)>0.09)
     errors.push("frame ratio deadband");
