@@ -467,7 +467,8 @@ test('mumbai city: intro, landmarks, kaali-peeli, IRC, transit',()=>{
   assert.equal(theme.police.body,'#f8fafc');
   assert.equal(theme.police.pattern,'battenburg');
   assert.equal(theme.police.stripe,'#1d4ed8');
-  assert.equal(theme.police.accentStripe,'#facc15');
+  assert.equal(theme.police.check,'#facc15','yellow/blue checker');
+  assert.equal(theme.police.accentStripe,'#dc2626','red rule');
   assert.equal(theme.police.interceptor.accentStripe,'#dc2626');
   assert.deepEqual(theme.police.lightBar,['#dc2626','#2563eb']);
   // archetypes: deco/gothic/chawl/highrise assigned, no leaks
@@ -483,7 +484,7 @@ test('mumbai city: intro, landmarks, kaali-peeli, IRC, transit',()=>{
   const src=fs.readFileSync(path.join(root,'src/07d-mumbai.js'),
     'utf8');
   for(const needle of ['paintKeepLeft','paintGiveWay',
-    'paintSpeed40','paintDirectionBoard','paintBusFlag',
+    'paintSpeed40','paintBusFlag','mumOnGreen',
     'drawMumbaiTransit','drawMumbaiBackdrop','seaLink',
     'marineDrive'])
     assert.ok(src.includes(needle),needle);

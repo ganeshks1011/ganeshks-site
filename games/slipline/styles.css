@@ -511,9 +511,12 @@
   body.intro-zoom.intro-landing #hud,body.intro-zoom.intro-landing #controlCluster{visibility:visible;transition:opacity .25s ease}
 
   /* Seattle intro caption + HUD fade-in over the last 0.5s of the dive */
-  #introCaption{position:absolute;left:0;right:0;z-index:6;text-align:center;
+  #introCaption{position:absolute;left:50%;transform:translateX(-50%);
+    z-index:6;text-align:center;white-space:nowrap;
     bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 54px);
     font-size:23px;font-weight:800;letter-spacing:.3em;text-indent:.3em;
-    color:rgba(240,246,252,.92);text-shadow:0 2px 18px rgba(0,0,0,.75);
+    color:rgba(240,246,252,.95);text-shadow:0 2px 18px rgba(0,0,0,.75);
+    background:rgba(6,12,20,.55);border:1px solid rgba(220,235,250,.22);
+    border-radius:999px;padding:8px 22px 8px 30px;
     opacity:0;pointer-events:none}
   body.intro-zoom.intro-landing #hud,body.intro-zoom.intro-landing #controlCluster{opacity:1}

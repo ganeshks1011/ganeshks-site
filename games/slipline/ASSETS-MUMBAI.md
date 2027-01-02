@@ -1,6 +1,6 @@
 # Slipline Mumbai — Asset Inventory (LLM Council)
 
-## Implementation status (s20270101-20, city 2/13)
+## Implementation status (s20270101-22, city 2/13)
 
 Built in `src/07d-mumbai.js` + named hooks in `src/07-render.js`
 (Toronto template pattern): whole-peninsula backdrop plate
@@ -18,9 +18,20 @@ red-ring, green direction boards, red bus flags); archetypes
 artDeco/colonialGothic/chawl/mumbaiHighrise; local trains
 (purple/white generic EMU) + red BEST-style bus render-only;
 no auto-rickshaws in Fort. Gates 17/17. Evidence
-`loop/slipline-mumbai-assets/round-01/`. Remaining P1/P2:
-backdrop fabric regularity, sign clutter at Horniman, monsoon
-mode, nakabandi, two-wheelers, iPhone fps/feel verdict.
+`loop/slipline-mumbai-assets/round-01/`.
+Round 2 (s20270101-22, reviewer 5.6 gate fail -> builder
+self-check 7.1, reviewer owed): organic jittered backdrop
+fabric, smooth cosine coasts, lit Marine arc + Sea Link in
+frame, caption pill clear of Colaba, Gateway dome centred on
+arch, Taj stepped wings, CSMT arched facade + stabled rake,
+Marine arc repainted over buildings, sign cull (smaller cap,
+no blank/green blades, blue blades, off-kerb IRC, nothing on
+greens, no direction boards), taxi black flanks, police
+post-glasshouse white checker, backdrop fade to gameplay
+scale (no intro-mid void), POI labels off for Mumbai.
+Evidence `loop/slipline-mumbai-assets/round-02/`. Remaining
+P1/P2: backdrop patchiness north, CSMT shed plainness,
+monsoon mode, nakabandi, two-wheelers, iPhone verdict.
 
 Date: 2027-01-01. Council lenses: buildings/landmarks/props,
 roads/signs/infrastructure (IRC), vehicles (kaali-peeli/police),

@@ -49,6 +49,12 @@ Acceptance (round 1):
   backdrop fabric regularity, Horniman sign clutter, CSMT shed
   plainness at gameplay scale, bake slice wall-time variance
   headless (58ms max, contention), iPhone verdict.
+- Independent reviewer: 5.6/10, gate fail (P0 list in
+  round-02/REVIEW.md).
+- Round 2: builder self-check 7.1/10, no P0 from reviewer
+  list, s20270101-22, gates 17/17, evidence
+  round-02/evidence/01..10-390.png. Fresh independent
+  reviewer + iPhone verdict owed to coordinator.
 
 ## Backlog
 - Monsoon mode; nakabandi barricades; two-wheeler traffic;

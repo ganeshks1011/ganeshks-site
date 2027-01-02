@@ -1200,7 +1200,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* Round-03 P0: no full-length side stripes on the auto or the
      player supercar: at narrow-body width they read as detached
      black bars down the flank (Dubai left-rear bar). */
-  if(stripe&&!isAuto&&!(isSuper&&!isPolice)){
+  if(stripe&&!style.pattern&&!isAuto&&!(isSuper&&!isPolice)){
     ctx.fillStyle=stripe;
     ctx.fillRect(-L*0.46,-Wd/2+1.2,L*0.92,Math.max(2,Wd*(isPolice?0.17:0.08)));
     ctx.fillRect(-L*0.46,Wd/2-1.2-Math.max(2,Wd*(isPolice?0.17:0.08)),L*0.92,Math.max(2,Wd*(isPolice?0.17:0.08)));
@@ -1210,13 +1210,18 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillRect(-L*0.46,Wd/2-2.8-Math.max(2,Wd*0.17),L*0.92,1.6);
     }
   }
-  if(style.pattern){ /* Battenburg / check livery band */
-    var sq=Wd*0.16;
-    for(var ci2=0;ci2<14;ci2++)for(var cj=0;cj<2;cj++){
-      ctx.fillStyle=(ci2+cj)%2?stripe:accent;
-      ctx.fillRect(-L*0.46+ci2*sq*1.35,
-        cj?Wd/2-1.2-sq:-Wd/2+1.2,sq*1.35,sq);
+  if(style.pattern){ /* check livery on white (R2 P0: white
+       body stays visible, checker squares big enough to count
+       at 390px, thin accent rule inside the band) */
+    var sq=Wd*0.21,sqL=L*0.92/9;
+    for(var ci2=0;ci2<9;ci2++)for(var cj=0;cj<2;cj++){
+      ctx.fillStyle=(ci2+cj)%2?stripe:(style.check||accent);
+      ctx.fillRect(-L*0.46+ci2*sqL,
+        cj?Wd/2-Wd*0.06-sq:-Wd/2+Wd*0.06,sqL,sq);
     }
+    ctx.fillStyle=accent;
+    ctx.fillRect(-L*0.46,-Wd/2+Wd*0.06+sq,L*0.92,1.8);
+    ctx.fillRect(-L*0.46,Wd/2-Wd*0.06-sq-1.8,L*0.92,1.8);
   }
   ctx.restore();
   /* door/hood/trunk shutlines + handles (registry shut flag):
@@ -1289,7 +1294,8 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
        (SUV/van height) get a narrower panel so the side glass
        bands widen: the glasshouse, not the roof slab, is what
        reads as height at 390px (round-02 P1-1). */
-    var roofHalfF=(model.heightM||1.45)>=1.8?0.27:0.32;
+    var roofHalfF=(isPolice&&style.pattern)?0.36:
+      (model.heightM||1.45)>=1.8?0.27:0.32;
     ctx.fillStyle=style.roof||style.body;
     roundRect(roofX,-cabW*roofHalfF,roofL,cabW*roofHalfF*2,Wd*0.14);ctx.fill();
     ctx.fillStyle="rgba(255,255,255,.10)";
@@ -1670,14 +1676,24 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       /* kaali-peeli: black bonnet/boot/doors, yellow roof and
          pillars only. Top view reads black nose+tail around a
          yellow cabin roof, never a yellow body. */
-      ctx.fillStyle="#141414";
-      ctx.fillRect(L*0.3,-Wd*0.4,L*0.19,Wd*0.8);
-      ctx.fillRect(-L*0.49,-Wd*0.4,L*0.16,Wd*0.8);
-      ctx.fillRect(-L*0.48,-Wd/2+1,L*0.96,Wd*0.16);
-      ctx.fillRect(-L*0.48,Wd/2-1-Wd*0.16,L*0.96,Wd*0.16);
+      /* R2 P0: black flanks dominate - wide black door bands,
+         black bonnet/boot full width, yellow only as a narrow
+         roof panel + pillar ticks, never a yellow body */
+      ctx.fillStyle="#101010";
+      ctx.fillRect(L*0.28,-Wd*0.46,L*0.21,Wd*0.92);
+      ctx.fillRect(-L*0.49,-Wd*0.46,L*0.17,Wd*0.92);
+      ctx.fillRect(-L*0.48,-Wd/2+0.6,L*0.96,Wd*0.24);
+      ctx.fillRect(-L*0.48,Wd/2-0.6-Wd*0.24,L*0.96,Wd*0.24);
       ctx.fillStyle="#f7c948";
-      ctx.fillRect(cabX+cabL*0.1,-cabW*0.42,cabL*0.8,cabW*0.84);
-      roofSign(cabX+cabL*0.38,cabL*0.26,Wd*0.32,"#f7c948","TAXI");
+      ctx.fillRect(cabX+cabL*0.24,-cabW*0.22,cabL*0.52,cabW*0.44);
+      ctx.fillStyle="rgba(247,201,72,.85)";
+      ctx.fillRect(-L*0.46,-Wd/2+0.6,L*0.92,1.6);
+      ctx.fillRect(-L*0.46,Wd/2-2.2,L*0.92,1.6);
+      [0.12,0.86].forEach(function(f){
+        ctx.fillRect(cabX+cabL*f,-cabW*0.44,cabL*0.045,cabW*0.14);
+        ctx.fillRect(cabX+cabL*f,cabW*0.3,cabL*0.045,cabW*0.14);
+      });
+      roofSign(cabX+cabL*0.38,cabL*0.24,Wd*0.28,"#f7c948","TAXI");
       plate("#facc15");
     }else if(isAuto){
       /* Auto-rickshaw read (round-02 P0): boxy rear canopy over
@@ -1755,6 +1771,24 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillStyle=style.plate||"#f8fafc"; /* rear plate only */
       ctx.fillRect(-L/2,-Wd*0.13,3,Wd*0.26);
     }
+  }
+  if(isPolice&&style.pattern){
+    /* R2 P0: checker over the glasshouse flank edge - painted
+       only on the body top it hid under the cabin (1px strip).
+       White margin, countable blue/yellow squares, red rule. */
+    var csqL=L*0.9/8,csqH=Wd*0.15;
+    [-1,1].forEach(function(sd){
+      var cy0=sd<0?-Wd/2+Wd*0.035:Wd/2-Wd*0.035-csqH;
+      ctx.fillStyle="#f8fafc";
+      ctx.fillRect(-L*0.46,cy0-Math.max(1,Wd*0.02),L*0.92,
+        csqH+Math.max(2,Wd*0.04));
+      for(var ci3=0;ci3<8;ci3++){
+        ctx.fillStyle=ci3%2?stripe:(style.check||accent);
+        ctx.fillRect(-L*0.45+ci3*csqL,cy0,csqL,csqH);
+      }
+      ctx.fillStyle=accent;
+      ctx.fillRect(-L*0.45,sd<0?cy0+csqH:cy0-1.8,L*0.9,1.8);
+    });
   }
   /* lights sit on the body top, not the cabin roof */
   if(cabH>0.4)ctx.translate(-cabLean[0],-cabLean[1]);
@@ -6946,6 +6980,8 @@ function drawExtrudedBuildings(sc){
    dim slate so they never compete with cones/badges, fading further
    during a pursuit, and never drawn near the player or a police car. */
 function drawPoiLabels(sc,viewR){
+  /* Mumbai R2 P0: no POI labels - landmarks read in-scene */
+  if(typeof isMumbaiTheme==="function"&&isMumbaiTheme())return;
   var d=currentMap&&currentMap.details;
   if(!d||!d.pois)return;
   if(!G||introZoom)return; /* menu/intro: no POI labels */
@@ -9534,6 +9570,11 @@ function drawSeattleMarkings(sc,viewR){
 function drawSeattleSigns(sc,viewR){
   var f=streetFurniture();if(!f||sc<1.05)return;
   var u=Math.max(0.55,Math.min(1.22,sc/2.813));
+  /* Mumbai R2 P0 sign cull: smaller cap, shorter range, no
+     blank green blades, nothing on the Horniman/Oval greens */
+  var mumC=currentMap&&currentMap.id==="mumbai-fort";
+  if(mumC)u=Math.min(u,0.84);
+  var farScale=mumC?0.72:1;
   var fadeIn=Math.max(0,Math.min(1,(sc-1.15)/0.65));
   var focusX=G?G.player.x:cam.x,focusY=G?G.player.y:cam.y;
   var byDist=f.junctions.filter(function(j){return j.deg>=3;})
@@ -9552,7 +9593,9 @@ function drawSeattleSigns(sc,viewR){
     return a;
   }
   function drawSign(kind,x,y,ang,opt,far){
-    var a=alphaFor(x,y,far||225);
+    if(mumC&&kind==="blade"&&!(opt&&opt.text))return;
+    if(mumC&&typeof mumOnGreen==="function"&&mumOnGreen(x,y))return;
+    var a=alphaFor(x,y,(far||225)*farScale);
     if(a<=0.02)return;
     var sp=toScreen(x,y);
     if(sp[0]<-70||sp[0]>W+70||sp[1]<-70||sp[1]>H+70)return;
@@ -9598,7 +9641,7 @@ function drawSeattleSigns(sc,viewR){
       var tor=currentMap&&currentMap.id==="toronto-downtown";
       drawSign("blade",bl.x,bl.y,bl.ang,
         {text:textNodes[j.node]?bl.text:"",
-         fill:tor?TOR_BLADE_FILL:undefined},265);
+         fill:tor?TOR_BLADE_FILL:(mumC?"#14509e":undefined)},265);
     });
     j.signs.forEach(function(s){
       drawSign(s.kind,s.x,s.y,s.ang,{turn:s.turn},225);
@@ -9606,7 +9649,7 @@ function drawSeattleSigns(sc,viewR){
   });
   f.edgeInfo.forEach(function(info){
     if(info.busStop)drawSign("busStop",info.busStop.x,info.busStop.y,0,{},235);
-    if(info.parkingSign)drawSign("parking",
+    if(info.parkingSign&&!mumC)drawSign("parking",
       info.parkingSign.x,info.parkingSign.y,0,{},225);
   });
 }
