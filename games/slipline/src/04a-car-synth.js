@@ -728,8 +728,7 @@ var carParams={},rickParams={},flyParams={gain:0,fundHz:110,
 var carMix={synth:0.55,samples:0.7,old:0.35,carEngine:1,rickshaw:0};
 var flyState=flybyStateNew();
 var _updateAudioNoCarSynth=updateAudio;
-updateAudio=function(){
-  _updateAudioNoCarSynth();
+function updateCarSynthAudio(){
   if(!AC||!sfxGain)return;
   if(!ensureCarSynth())return;
   wireSampleModeGains();
@@ -772,4 +771,8 @@ updateAudio=function(){
     typeof ambientCars!=="undefined"?ambientCars:null,
     p.x,p.y,p.heading,nowMs,!duck,flyParams);
   applyCarSynth(carParams,true,carMix,t,rickParams,flyParams);
+}
+updateAudio=function(){
+  _updateAudioNoCarSynth();
+  guardAudioLayer("car-synth",updateCarSynthAudio);
 };

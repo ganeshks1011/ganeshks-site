@@ -2141,3 +2141,49 @@ test('police never start too close (all cities, L1-L20)',()=>{
     }
   }
 });
+
+test('audio survives iOS interruption + every city has live engine/siren/music paths',()=>{
+  const {sandbox,hooks}=loadGame();
+  // Root cause of "Seattle OK, other cities silent": iOS parks the
+  // context in "interrupted", and resume checks only knew
+  // "suspended", so no tap ever revived it after the first city.
+  assert.equal(sandbox.audioNeedsResume('interrupted'),true);
+  assert.equal(sandbox.audioNeedsResume('suspended'),true);
+  assert.equal(sandbox.audioNeedsResume('running'),false);
+  assert.equal(sandbox.audioNeedsResume('closed'),false);
+  sandbox.userGestured=true;
+  let resumes=0;
+  sandbox.AC={state:'interrupted',
+    resume(){resumes++;this.state='running';return Promise.resolve();}};
+  assert.equal(sandbox.resumeAudio(true),true,'gesture revives interrupted ctx');
+  assert.equal(sandbox.AC.state,'running');
+  assert.equal(sandbox.resumeAudio(true),false,'running ctx left alone');
+  assert.equal(resumes,1);
+  sandbox.AC=null;
+  // One broken audio layer must not kill the others or frame().
+  let ran=false;
+  sandbox.guardAudioLayer('gate-throw',()=>{throw new Error('boom');});
+  sandbox.guardAudioLayer('gate-ok',()=>{ran=true;});
+  assert.equal(ran,true,'layer after a throwing layer still runs');
+  // Per city: engine params, siren style/freq and blend mix all
+  // produce nonzero audible paths (rickshaw cities included).
+  assert.equal(hooks.registry.length,14);
+  for(const m of hooks.registry){
+    const theme=sandbox.themeById(m.themeId);
+    assert.ok(theme&&theme.engine&&theme.siren,m.id+' theme audio');
+    const ep=sandbox.engineParams(20,4,0.2,true,theme.engine);
+    assert.ok(ep.gain>0&&ep.freq>0,m.id+' engine gain/freq');
+    const style=sandbox.sirenStyleFor(m.id);
+    assert.ok(['wail','fast-wail','two-tone','yelp'].includes(style.kind),
+      m.id+' siren style '+style.kind);
+    const f=sandbox.sirenFreqFor(style,theme.siren,0.3,false);
+    assert.ok(f>=theme.siren.wailLowHz&&f<=theme.siren.wailHighHz,
+      m.id+' siren freq in range');
+    const mix=sandbox.carAudioMixFor('blend',sandbox.isAutoCity(theme));
+    const enginePath=mix.synth*mix.carEngine+mix.samples+mix.old+mix.rickshaw;
+    assert.ok(enginePath>0,m.id+' blend engine path nonzero');
+    assert.ok(sandbox.musicGainFor(
+      sandbox.musicIntensityFor('playing',true,0.5,25,false),0.7,true)>0,
+      m.id+' music path nonzero');
+  }
+});

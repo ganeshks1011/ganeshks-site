@@ -116,6 +116,30 @@ function playSample(name,scale,rate){
     return true;
   }catch(e){return false;}
 }
+/* iOS Safari parks the context in "interrupted" (call, Siri, route
+   change, backgrounding, memory pressure during a city bake), not
+   "suspended". Every resume check used to test ==="suspended", so
+   once interrupted, no tap/swipe ever revived audio: Seattle (boot
+   city, played first) sounded fine, later cities were silent for
+   the rest of the session. One helper, every path goes through it. */
+function audioNeedsResume(state){
+  return state==="suspended"||state==="interrupted";
+}
+var lastAudioResumeAt=0;
+function resumeAudio(force){
+  if(!AC||!userGestured||document.hidden)return false;
+  if(!audioNeedsResume(AC.state))return false;
+  var now=Date.now();
+  /* Throttle background attempts only: a real gesture is the one
+     resume iOS honours, it must never be starved by the throttle. */
+  if(!force&&now-lastAudioResumeAt<200)return false;
+  lastAudioResumeAt=now;
+  try{
+    var r=AC.resume();
+    if(r&&r.catch)r.catch(function(){});
+  }catch(e){return false;}
+  return true;
+}
 function ensureAudio(){
   if(!userGestured||AC)return AC;
   try{
@@ -194,14 +218,23 @@ function ensureAudio(){
       sirenVoices.push({osc:osc,harm:harm,harmGain:hg,gain:g,pan:pan,
         sampleGain:sampleGain,sampleSrc:null,prevDist:null});
     }
+    /* Recover the moment iOS interrupts us (if visible); the next
+       gesture and the per-frame updateAudio attempt are backstops
+       for when resume needs a user gesture. */
+    AC.onstatechange=function(){resumeAudio();};
     loadSamples();
-  }catch(e){AC=null;}
+  }catch(e){
+    /* half-built graph must not poison the retry on next gesture */
+    AC=null;masterGain=null;sfxGain=null;engineGain=null;
+    engineNodes=null;sirenVoices=[];sampleLoops={};
+    samplesLoading=false;
+  }
   return AC;
 }
 function beep(f,dur,type,vol){
   if(muted||(G&&G.sim)||!ensureAudio())return;
   try{
-    if(AC.state==="suspended")AC.resume();
+    resumeAudio(true);
     var o=AC.createOscillator(),g=AC.createGain();
     o.type=type||"sine";o.frequency.value=f;
     g.gain.setValueAtTime(vol||0.06,AC.currentTime);
@@ -264,7 +297,7 @@ function playSfx(name,scale,rate){
   if(name==="crash"&&playSample("crash",Math.min(1,scale*0.62),rate))return true;
   if(name==="ignition"&&playSample("rev",Math.min(1,scale*0.28),rate))return true;
   try{
-    if(AC.state==="suspended"&&AC.resume)AC.resume().catch(function(){});
+    resumeAudio();
     var t=AC.currentTime+0.01,i;
     if(name==="ignition"){
       for(i=0;i<5;i++)synthNoise(t+i*0.11,0.07,"bandpass",900,500,2,0.05*scale);
@@ -468,7 +501,8 @@ function sirenGainFor(pol){
 function setMuted(m){
   muted=!!m;
   try{localStorage.setItem("slipline-muted",muted?"1":"0");}catch(e){}
-  if(masterGain)masterGain.gain.setTargetAtTime(muted?0:0.9,AC.currentTime,0.03);
+  if(masterGain&&AC)masterGain.gain.setTargetAtTime(muted?0:0.9,AC.currentTime,0.03);
+  if(!muted)resumeAudio(true);
   var mb=document.getElementById("muteBtn");
   if(mb)mb.innerHTML=muted?"&#8709;":"&#9834;";
   var pb=document.getElementById("pauseSoundBtn");
@@ -508,8 +542,8 @@ function engineParams(speed,accel,turnRate,duck,eng){
     load:Math.round(load*100)/100
   };
 }
-function updateAudio(){
-  if(!AC)return;
+function updateAudioCore(){
+  if(!AC||!engineGain)return;
   sfxEvents();
   var t=AC.currentTime;
   var active=!muted&&!document.hidden&&G&&G.phase==="playing"&&!G.sim;
@@ -655,17 +689,39 @@ function updateAudio(){
     }
   });
 }
+/* Guarded entry: frame() calls updateAudio() then queues the next
+   rAF, so an audio exception would freeze the whole game. A layer
+   failure is logged once and contained; engine/siren keep playing
+   even if a later layer (car synth, music) breaks, and vice versa. */
+var audioLayerErrorLogged={};
+function guardAudioLayer(name,fn){
+  try{fn();}catch(e){
+    if(!audioLayerErrorLogged[name]){
+      audioLayerErrorLogged[name]=true;
+      if(typeof console!=="undefined"&&console.error)
+        console.error("slipline audio layer failed: "+name,e);
+    }
+  }
+}
+function updateAudio(){
+  if(!AC)return;
+  /* Mid-chase interruption with no tap coming: try here too
+     (throttled in resumeAudio; iOS may still wait for a gesture,
+     which the handlers below then provide). */
+  if(audioNeedsResume(AC.state))resumeAudio();
+  guardAudioLayer("core",updateAudioCore);
+}
 ["pointerdown","keydown","touchstart"].forEach(function(ev){
   window.addEventListener(ev,function(){
     userGestured=true;
-    if(ensureAudio()&&AC.state==="suspended")AC.resume();
+    if(ensureAudio())resumeAudio(true);
   },{passive:true});
 });
 document.addEventListener("visibilitychange",function(){
   if(document.hidden&&G&&G.phase==="playing"&&!G.sim)togglePause();
   if(!AC)return;
-  if(document.hidden)AC.suspend();
-  else if(userGestured)AC.resume();
+  if(document.hidden){try{AC.suspend();}catch(e){}}
+  else resumeAudio(true);
 });
 window.addEventListener("blur",function(){
   if(G&&G.phase==="playing"&&!G.sim)togglePause();

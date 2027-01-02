@@ -1141,7 +1141,10 @@ function updateMusic(){
   }
 }
 var _updateAudioNoMusic=updateAudio;
-updateAudio=function(){_updateAudioNoMusic();updateMusic();};
+updateAudio=function(){
+  _updateAudioNoMusic();
+  guardAudioLayer("music",updateMusic);
+};
 /* Pause-menu Music volume button, injected so the menu markup and
    its other lanes stay untouched. */
 try{
