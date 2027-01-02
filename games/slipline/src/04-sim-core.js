@@ -922,12 +922,17 @@ function chipStreet(name){
       return "CBD "+kind;
     if(currentMap&&currentMap.id==="dubai-business-bay")
       return "Business Bay "+kind;
+    if(currentMap&&currentMap.id==="pondicherry-white-town")
+      return "White Town "+kind;
     return kind==="lane"?"Side street":
       kind.charAt(0).toUpperCase()+kind.slice(1);
   }
   if(currentMap&&currentMap.id==="dubai-business-bay"&&
      typeof DUB!=="undefined"&&DUB.streetEn[name])
     return DUB.streetEn[name];
+  if(currentMap&&currentMap.id==="pondicherry-white-town"&&
+     typeof PON!=="undefined"&&PON.blades[name])
+    return PON.blades[name];
   return name.replace(/ Street\b/g," St").replace(/ Avenue\b/g," Ave")
     .replace(/ Boulevard\b/g," Blvd").replace(/ Road\b/g," Rd")
     .replace(/ Drive\b/g," Dr");

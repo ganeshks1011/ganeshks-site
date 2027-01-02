@@ -179,6 +179,7 @@ window.__SLIPLINE__={
     parisInfo():null;},
   get sydney(){return typeof sydneyInfo==="function"?sydneyInfo():null;},
   get dubai(){return typeof dubaiInfo==="function"?dubaiInfo():null;},
+  get pondicherry(){return typeof pondicherryInfo==="function"?pondicherryInfo():null;},
   /* Seattle rain: weather state, seeded auto, caps/counts, the
      exact sample painter the contact sheet uses. */
   rain:{kinds:RAIN_SAMPLES.map(function(r){return r.id;}),

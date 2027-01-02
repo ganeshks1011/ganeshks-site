@@ -1,0 +1,370 @@
+{
+  "errors": [],
+  "pondicherry": {
+    "intro": {
+      "hold": {
+        "p": 0.039840000000596044,
+        "scale": 0.36949953043479894,
+        "cam": {
+          "x": 90,
+          "y": -40
+        }
+      },
+      "mid": {
+        "p": 0.538039999999851,
+        "scale": 0.9594381828672878,
+        "cam": {
+          "x": -142.987910036896,
+          "y": 381.3045814423415
+        }
+      },
+      "landing": {
+        "p": null,
+        "scale": 2.8133333333333335,
+        "cam": {
+          "x": -190.25520296825317,
+          "y": 467.337073952511
+        }
+      }
+    },
+    "info": {
+      "backdropReady": true,
+      "transit": [
+        {
+          "kind": "prtcBus",
+          "x": -138,
+          "y": -79
+        },
+        {
+          "kind": "shareAuto",
+          "x": -109,
+          "y": 87
+        },
+        {
+          "kind": "ambientAuto",
+          "x": 3,
+          "y": -158
+        },
+        {
+          "kind": "scooter",
+          "x": 22,
+          "y": -45
+        },
+        {
+          "kind": "lighthouse",
+          "x": 455,
+          "y": 120
+        }
+      ],
+      "bake": {
+        "slices": 2,
+        "maxSliceMs": 2.5,
+        "done": true,
+        "mb": 1.2,
+        "maxLabel": "fabric"
+      },
+      "validate": {
+        "ok": true,
+        "errors": [],
+        "busPoints": 16,
+        "backdropMB": 1.2,
+        "frame": {
+          "x": 90,
+          "y": -40,
+          "w": 1060,
+          "h": 2300
+        },
+        "district": "whitetown",
+        "lighthouseFromGraphM": 471
+      }
+    },
+    "furniture": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "blade": 120,
+        "doNotEnter": 17,
+        "stop": 4,
+        "turnOnly": 21,
+        "oneWay": 23,
+        "signal": 8,
+        "parking": 42
+      },
+      "junctions": 72
+    },
+    "buildings": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 0,
+        "hotelParticulier": 0,
+        "maraisStoneHouse": 0,
+        "cafeFrontage": 0,
+        "sandstoneHeritage": 0,
+        "rocksWarehouse": 0,
+        "glassPodiumTower": 0,
+        "harbourArcade": 0,
+        "glassSupertall": 0,
+        "sandPodiumTower": 0,
+        "whiteShellTower": 0,
+        "mallPodium": 0,
+        "frenchVilla": 61,
+        "francoTamilHouse": 70,
+        "cafeBoutique": 106,
+        "colonialGovt": 31,
+        "generic": 12
+      },
+      "fillerCounts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 0,
+        "hotelParticulier": 0,
+        "maraisStoneHouse": 0,
+        "cafeFrontage": 0,
+        "sandstoneHeritage": 0,
+        "rocksWarehouse": 0,
+        "glassPodiumTower": 0,
+        "harbourArcade": 0,
+        "glassSupertall": 0,
+        "sandPodiumTower": 0,
+        "whiteShellTower": 0,
+        "mallPodium": 0,
+        "frenchVilla": 206,
+        "francoTamilHouse": 229,
+        "cafeBoutique": 166,
+        "colonialGovt": 123,
+        "generic": 230
+      },
+      "baked": true,
+      "maxProtrudePx": 17
+    },
+    "transitAt": {
+      "kind": "prtcBus",
+      "x": -107,
+      "y": 99
+    },
+    "perf": {
+      "frames": 176,
+      "fps": 11,
+      "frameMsAvg": 90.9,
+      "frameMsP50": 83.4,
+      "frameMsP95": 183.4,
+      "frameMsMax": 483.3,
+      "drawMsAvg": 20.79,
+      "updateMsAvg": 0.04,
+      "bake": {
+        "city": "pondicherry-white-town",
+        "slices": 103,
+        "maxSliceMs": 100.8,
+        "maxSliceLabel": "building stage",
+        "detailMaxSliceMs": 100.8,
+        "backdrop": {
+          "slices": 4,
+          "maxSliceMs": 21,
+          "maxSliceLabel": "fabric row",
+          "totalMs": 35,
+          "wallMs": 0,
+          "done": false,
+          "ready": false
+        },
+        "totalMs": 1597,
+        "wallMs": 11921,
+        "done": true,
+        "canvas": {
+          "detailMB": 21.6,
+          "backdropMB": 0,
+          "noiseMB": 3.5,
+          "compositesMB": 4,
+          "totalMB": 29.1,
+          "budgetMB": 64
+        },
+        "canvasMB": 29.1,
+        "freedMB": 0,
+        "switches": 0,
+        "detailCity": "pondicherry-white-town|pondicherry"
+      },
+      "load": {
+        "city": "pondicherry-white-town",
+        "totalMs": 104,
+        "cached": false,
+        "parts": {
+          "graph": 76,
+          "levels": 95,
+          "offgrid": 98,
+          "buildings": 101
+        }
+      },
+      "extrude": {
+        "buildings": 280,
+        "filler": 954,
+        "alleys": 0,
+        "fallbackHeights": 0,
+        "medianLevels": 2,
+        "flatOnly": 0,
+        "facadePx": {
+          "low": 21,
+          "mid": 39,
+          "tower": 56,
+          "max": 30
+        },
+        "spriteMB": 0,
+        "lastVis": 52,
+        "compMB": 4,
+        "compCount": 52
+      }
+    },
+    "raf": {
+      "frames": 39,
+      "ms": 3001.10000000149,
+      "fps": 13
+    },
+    "perfAfter": {
+      "frames": 216,
+      "fps": 11.2,
+      "frameMsAvg": 89,
+      "frameMsP50": 83.4,
+      "frameMsP95": 183.3,
+      "frameMsMax": 483.3,
+      "drawMsAvg": 20.45,
+      "updateMsAvg": 0.04,
+      "bake": {
+        "city": "pondicherry-white-town",
+        "slices": 103,
+        "maxSliceMs": 100.8,
+        "maxSliceLabel": "building stage",
+        "detailMaxSliceMs": 100.8,
+        "backdrop": {
+          "slices": 4,
+          "maxSliceMs": 21,
+          "maxSliceLabel": "fabric row",
+          "totalMs": 35,
+          "wallMs": 0,
+          "done": false,
+          "ready": false
+        },
+        "totalMs": 1597,
+        "wallMs": 11921,
+        "done": true,
+        "canvas": {
+          "detailMB": 21.6,
+          "backdropMB": 0,
+          "noiseMB": 3.5,
+          "compositesMB": 4,
+          "totalMB": 29.1,
+          "budgetMB": 64
+        },
+        "canvasMB": 29.1,
+        "freedMB": 0,
+        "switches": 0,
+        "detailCity": "pondicherry-white-town|pondicherry"
+      },
+      "load": {
+        "city": "pondicherry-white-town",
+        "totalMs": 104,
+        "cached": false,
+        "parts": {
+          "graph": 76,
+          "levels": 95,
+          "offgrid": 98,
+          "buildings": 101
+        }
+      },
+      "extrude": {
+        "buildings": 280,
+        "filler": 954,
+        "alleys": 0,
+        "fallbackHeights": 0,
+        "medianLevels": 2,
+        "flatOnly": 0,
+        "facadePx": {
+          "low": 21,
+          "mid": 39,
+          "tower": 56,
+          "max": 30
+        },
+        "spriteMB": 0,
+        "lastVis": 52,
+        "compMB": 4,
+        "compCount": 52
+      }
+    }
+  }
+}

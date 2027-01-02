@@ -208,6 +208,8 @@ function introFrameForMap(){
     return SYD.frame;
   if(typeof isDubaiTheme==="function"&&isDubaiTheme())
     return DUB.frame;
+  if(typeof isPondicherryTheme==="function"&&
+     isPondicherryTheme())return PON.frame;
   var b=(currentMap&&currentMap.bounds)||{minX:-400,minY:-500,maxX:400,maxY:500};
   /* whole city + waterfront strip, north-up top view */
   var padX=180,padY=120;
@@ -259,6 +261,8 @@ function beginIntroZoom(){
     scheduleSydneyBackdrop();
   if(typeof isDubaiTheme==="function"&&isDubaiTheme())
     scheduleDubaiBackdrop();
+  if(typeof isPondicherryTheme==="function"&&
+     isPondicherryTheme())schedulePondicherryBackdrop();
   try{buildDetailLayers();}catch(e){} /* no mid-dive bake jank */
   introZoom.t0=performance.now(); /* hold starts after the bake */
 }
@@ -693,7 +697,20 @@ var MODEL_REGISTRY={
    stripe:"#111318",accentStripe:"#111318",roofLabel:"POLICE",
    lightBar:["#dc2626","#dc2626"]}},
  autoChennai:{base:"autoRickshaw",detail:"auto"},
- autoPondicherry:{base:"autoRickshaw",detail:"auto"},
+ /* Pondicherry auto: saturated yellow body/cowl, black
+    canopy (ASSETS-PONDICHERRY sec.10 P0) */
+ autoPondicherry:{base:"autoRickshaw",detail:"auto",
+  palette:{body:"#f7c948",cabin:"#141414",roof:"#141414"}},
+ /* Puducherry Police Bolero-class SUV: white, red POLICE
+    lettering/stripes, red/blue bar, no crest, no invented
+    brown/teal (ASSETS-PONDICHERRY sec.10) */
+ policePondicherrySuv:{base:"suv",len:1.1,wid:1.16,
+  heightM:1.78,detail:"policePondicherry",
+  cab:[-.43,.76,.88],ws:.13,rg:.09,
+  bodyH:4.2,cabH:4.2,shadowH:1.35,
+  palette:{body:"#f8fafc",cabin:"#16202f",roof:"#eef2f7",
+   stripe:"#c0392b",accentStripe:"#c0392b",
+   roofLabel:"POLICE",lightBar:["#dc2626","#2563eb"]}},
  /* Delhi green-yellow auto: yellow canopy, green flanks (07e) */
  autoDelhi:{base:"autoRickshaw",detail:"autoDelhi",len:.74,wid:.80,
   palette:{body:"#16a34a",cabin:"#14532d",roof:"#facc15"}},
@@ -777,7 +794,8 @@ var MODEL_DETAIL_KEYS=["convertible","pickup","van","bus","truck",
  "whiteCab","parisTaxi","sydneyTaxi","vegasCab","tokyoTaxi",
  "autoDelhi","policeDelhi","policeBengaluru","policeChennai",
  "policeVegas","policeLondon","nycTaxi","policeNypd",
- "policeTokyo","policeParis","policeSydney"];
+ "policeTokyo","policeParis","policeSydney",
+ "policePondicherry"];
 function validateModelRegistry(){
   var errors=[];
   Object.keys(MODEL_REGISTRY).forEach(function(key){
@@ -2003,7 +2021,8 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       /* Auto-rickshaw read (round-02 P0): boxy rear canopy over
          the bench, open driver saddle, handlebar, front cowl and
          mudguard over the single front wheel. No side bars. */
-      var chennai=style.model==="autoChennai";
+      var chennai=style.model==="autoChennai"||
+        style.model==="autoPondicherry"; /* yellow/black */
       var delhiAuto=style.model==="autoDelhi";
       /* Round-03 P0: canopy narrower than the body and ending
          well behind the driver, so both rear wheels stand proud
@@ -2401,6 +2420,33 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     ctx.fillRect(-L/2,-Wd*0.14,3,Wd*0.28);
     ctx.fillStyle="#14181e";
     ctx.fillRect(-L/2,-Wd*0.04,3,Wd*0.08);
+  }
+  if(isPolice&&style.model==="policePondicherrySuv"){
+    /* White Bolero-class SUV, red POLICE flank lettering +
+       red stripe, roof POLICE, red/blue bar from palette.
+       No crest, no checker (unverified), no brown/teal. */
+    [-1,1].forEach(function(sd){
+      var bandH=Wd*0.13;
+      var by0=sd<0?-Wd/2+Wd*0.04:Wd/2-Wd*0.04-bandH;
+      ctx.fillStyle="#c0392b";
+      ctx.fillRect(-L*0.47,by0,L*0.94,bandH);
+      ctx.fillStyle="#c0392b";
+      ctx.font="900 "+Math.max(5,Wd*0.14)+"px system-ui";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.save();
+      ctx.translate(-L*0.03,sd<0?by0-Wd*0.07:by0+bandH+Wd*0.07);
+      if(sd>0)ctx.rotate(Math.PI);
+      ctx.fillText("POLICE",0,0);
+      ctx.restore();
+    });
+    ctx.fillStyle="#f8fafc";
+    ctx.fillRect(-L*0.3,-Wd*0.28,L*0.5,Wd*0.56);
+    ctx.fillStyle="#c0392b";
+    ctx.font="900 "+Math.max(6,Wd*0.17)+"px system-ui";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("POLICE",-L*0.05,0);
+    ctx.fillStyle="#facc15"; /* PY-01 govt plate hint */
+    ctx.fillRect(-L/2,-Wd*0.14,3,Wd*0.28);
   }
   if(isPolice&&style.model==="policeLondonEstate"){
     /* Met Battenburg, accurate split (ASSETS-LONDON sec.10):
@@ -3627,12 +3673,13 @@ function* buildDetailLayersGen(){
   var isParis=currentTheme&&currentTheme.id==="paris";
   var isSydney=currentTheme&&currentTheme.id==="sydney";
   var isDubai=currentTheme&&currentTheme.id==="dubai";
+  var isPondicherry=currentTheme&&currentTheme.id==="pondicherry";
   var archCity=isSeattle?"seattle":(isToronto?"toronto":
     (isMumbai?"mumbai":(isDelhi?"delhi":
     (isBengaluru?"bengaluru":(isChennai?"chennai":
     (isLasVegas?"lasvegas":(isLondon?"london":
     (isNewYork?"newyork":
-    (isTokyo?"tokyo":(isParis?"paris":(isSydney?"sydney":(isDubai?"dubai":null))))))))))));
+    (isTokyo?"tokyo":(isParis?"paris":(isSydney?"sydney":(isDubai?"dubai":(isPondicherry?"pondicherry":null)))))))))))));
   yield "R4 P01P03 baked fabric roofs get the sa"; /* bake slice boundary */
   /* R4 P0-1/P0-3: baked fabric roofs get the same material paint as
      extruded roofs (seam grid by material, mottling, parapet shadow
@@ -3954,7 +4001,7 @@ function* buildDetailLayersGen(){
   g.fillStyle=isSeattle?"#353c45":isDelhi?"#48443a":
     isBengaluru?"#3c463c":isChennai?"#4a463c":
     isLasVegas?"#574c3c":isLondon?"#45484c":isNewYork?"#464a50":
-    isTokyo?"#42464e":isParis?"#5f5c55":isSydney?"#46524c":isDubai?"#62543f":
+    isTokyo?"#42464e":isParis?"#5f5c55":isSydney?"#46524c":isDubai?"#62543f":isPondicherry?"#57503f":
     desatHex(SAT.ground,0.32,0.68); /* Tokyo plate tone matched (seam) */
   g.fillRect(0,0,(maxX-minX)*k,(maxY-minY)*k);
   yield "R4 P15 ground material valuenoise mottl"; /* bake slice boundary */
@@ -4149,7 +4196,7 @@ function* buildDetailLayersGen(){
     /* Delhi/Bengaluru cell ground lifted to backdrop land value
        (x0.84 vs x0.48): the dark cell field was the rectangle. */
     g.fillStyle=desatHex(SAT.ground,0.3,
-      (isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?0.8+gh*0.1:
+      (isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?0.8+gh*0.1:
       (isTokyo?0.4:0.48)+gh*0.08); /* R7 P1-1: narrow tone range, no checker */
     g.fillRect(-21*k,-18*k,42*k,36*k);
     if(nearReal){
@@ -4173,6 +4220,7 @@ function* buildDetailLayersGen(){
         isParis?(gh>0.55?"#68655e":"#5f5c55"):
         isSydney?(gh>0.55?"#505c54":"#46524c"):
         isDubai?(gh>0.55?"#786a52":"#62543f"):
+        isPondicherry?(gh>0.55?"#655c4a":"#57503f"):
         isTokyo?(gh>0.55?"#2e3238":"#2a2e34"):
         (gh>0.55?"#383d44":"#343941"); /* R7 P1-1: dark apron */
       g.fillRect(-19.5*k,-16.5*k,39*k,33*k);
@@ -4191,7 +4239,7 @@ function* buildDetailLayersGen(){
          from an independent hash so neighbours do not repeat tone */
       fabricRoof(frx,fry,frw,frh,gh,
         desatHex(SAT.roofs[Math.floor(detailHash(fbx*7,fby*3)*97)%SAT.roofs.length],
-          0.3,(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?0.56+gh*0.24:
+          0.3,(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?0.56+gh*0.24:
           0.42+gh*0.22),fwall); /* backdrop roof value, seam tone match */
     }
     g.restore();
@@ -4655,6 +4703,8 @@ function* buildDetailLayersGen(){
          sydOnGreen(fx,fy))continue;
       if(isDubai&&typeof dubOnGreen==="function"&&
          dubOnGreen(fx,fy))continue;
+      if(isPondicherry&&typeof ponOnGreen==="function"&&
+         ponOnGreen(fx,fy))continue;
       if(isLondon&&typeof lonOnGreen==="function"&&
          lonOnGreen(fx,fy))continue;
       /* R3: footprint smaller than the placement step (was wider
@@ -4770,6 +4820,14 @@ function* buildDetailLayersGen(){
           ["#a8b0b6","#c2b498","#d0c2a4"];
         fRoof=dPal[Math.floor(detailHash(fx*7,fy*3)*97)%dPal.length];
       }
+      if(isPondicherry&&typeof ponDistrict==="function"){
+        /* Pondicherry fabric: yellow/white colonial White
+           Town, warm Franco-Tamil west of the canal */
+        var pDist2=ponDistrict(fx,fy);
+        var pPal2=pDist2==="tamil"?["#c96f4a","#b98a4e","#a8763e"]:
+          ["#e3b23c","#f2ead8","#d9a441","#efe3c2"];
+        fRoof=pPal2[Math.floor(detailHash(fx*7,fy*3)*97)%pPal2.length];
+      }
       if(isNewYork&&typeof nycDistrict==="function"){
         /* NYC fabric at mid-zoom: limestone midtown, warm
            theatre, brownstone murray/upper, glass hudson yards */
@@ -4786,7 +4844,7 @@ function* buildDetailLayersGen(){
       if(dRoad2<270){
         var flDesat=isIndia?0.18:isNewYork?0.42:
           (currentTheme&&currentTheme.id==="seattle"?0.22:0.3);
-        var flF=(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?0.58+fh*0.3:0.44+fh*0.34; /* backdrop roof value */
+        var flF=(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?0.58+fh*0.3:0.44+fh*0.34; /* backdrop roof value */
         var flEn=makeFillerEntry(fx,fy,fw/k,fhh/k,bAng,fh,fLevels,
           desatHex(fRoof,flDesat,flF),desatHex(fRoof,flDesat,flF*0.72),
           desatHex(fRoof,flDesat,Math.min(1.25,flF*1.18)));
@@ -4811,7 +4869,8 @@ function* buildDetailLayersGen(){
             (isParis?parArchetypeDistrict(fx,fy):
             (isSydney?sydArchetypeDistrict(fx,fy):
             (isDubai?dubArchetypeDistrict(fx,fy):
-            seaDistrict(fx,fy)))))))))))),poiKind:null,poiDist:1e9,
+            (isPondicherry?ponArchetypeDistrict(fx,fy):
+            seaDistrict(fx,fy))))))))))))),poiKind:null,poiDist:1e9,
           seed:fSeed}),fSeed);
         fillerList.push(flEn);
       }
@@ -4829,9 +4888,10 @@ function* buildDetailLayersGen(){
         isParis?"rgba(95,92,85,.92)":
         isSydney?"rgba(70,82,76,.92)":
         isDubai?"rgba(110,96,74,.92)":
+        isPondicherry?"rgba(110,92,60,.92)":
         "rgba(54,64,82,.92)"; /* SE wall plane (city warm) */
       basectx.fillRect(-fw/2+(1+fLevels*0.42)*k,-fhh/2+(1.4+fLevels*0.55)*k,fw,fhh);
-      basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?0.58+fh*0.3:0.44+fh*0.34);
+      basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?0.58+fh*0.3:0.44+fh*0.34);
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh);
       basectx.fillStyle="rgba(190,215,250,.06)";
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh*0.4);
@@ -4994,6 +5054,8 @@ function* buildDetailLayersGen(){
         "rgba(112,98,78,.92)":"rgba(72,78,72,.92)"):
         isDubai?(southness>eastness?
         "rgba(150,134,106,.92)":"rgba(110,96,74,.92)"):
+        isPondicherry?(southness>eastness?
+        "rgba(190,150,80,.92)":"rgba(120,100,64,.92)"):
         (southness>eastness?
         "rgba(58,50,48,.92)":"rgba(34,42,56,.92)");
       bctx.fill();
@@ -5045,7 +5107,7 @@ function* buildDetailLayersGen(){
     /* archetype from form + district + nearest POI kind (Seattle) */
     var archSeed=detailHash(cx*3.1+17,cy*2.7-5);
     var poiNear=(isSeattle||isToronto||isMumbai||isDelhi||
-      isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?nearestPoiKind(cx,cy):
+      isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?nearestPoiKind(cx,cy):
       {kind:null,dist:1e9};
     stampArchetype(enNew,assignBuildingArchetype({
       city:archCity,levels:levelsEff,area:fpArea,
@@ -5061,7 +5123,8 @@ function* buildDetailLayersGen(){
         (isParis?parArchetypeDistrict(cx,cy):
         (isSydney?sydArchetypeDistrict(cx,cy):
         (isDubai?dubArchetypeDistrict(cx,cy):
-        seaDistrict(cx,cy)))))))))))),poiKind:poiNear.kind,
+        (isPondicherry?ponArchetypeDistrict(cx,cy):
+        seaDistrict(cx,cy))))))))))))),poiKind:poiNear.kind,
       poiDist:poiNear.dist,seed:archSeed}),archSeed);
     extrudeList.push(enNew);
     var roofGrad=bctx.createLinearGradient(X(bx0),Y(by1),X(bx1),Y(by0));
@@ -5885,7 +5948,7 @@ function* buildDetailLayersGen(){
       /* Delhi/Bengaluru feather wider (128m of the 170m margin):
          their backdrop tone sits further from the detail fabric, so
          the 96m band still read as a rectangle edge mid-dive. */
-      var fade=((isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96)*lk;
+      var fade=((isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96)*lk;
       var gw=cv.width,gh2=cv.height; /* LOD seam feather */
       lc.save();lc.setTransform(1,0,0,1,0,0);
       lc.globalCompositeOperation="destination-out";
@@ -6054,7 +6117,9 @@ function drawDetailLayer(which,alphaMul){
      (typeof isTokyoTheme==="function"&&isTokyoTheme())||
      (typeof isParisTheme==="function"&&isParisTheme())||
      (typeof isSydneyTheme==="function"&&isSydneyTheme())||
-     (typeof isDubaiTheme==="function"&&isDubaiTheme()))){
+     (typeof isDubaiTheme==="function"&&isDubaiTheme())||
+     (typeof isPondicherryTheme==="function"&&
+      isPondicherryTheme()))){
     /* LOD handoff: backdrop fabric is the city until sc 0.38, detail
        reaches opaque by sc 0.9 (topviewLod.detail). One city at a
        time, no seam rectangle at any point in the dive. Delhi/
@@ -6518,6 +6583,42 @@ var BUILDING_ARCHETYPES=[
   features:{podium:1,canopy:0.9,storefront:1,awning:0.6,
     bandPx:9,warmP:0.2},
   sample:{w:80,h:52,levels:5}},
+ {id:"frenchVilla",label:"French villa / heritage house",
+  city:"pondicherry",family:"concrete",levels:[1,4],
+  area:[40,16000],weight:3.0,protrudePx:10,
+  district:{whitetown:3.4,promenade:2.6,tamil:0.7},
+  poi:{culture:1.6,hotel:1.5},
+  accents:["#e3b23c","#f2ead8","#d9a441","#efe3c2"],
+  features:{arch:0.9,balcony:0.8,cornice:0.7,awning:0.4,
+    bandPx:8.5,warmP:0.2,alley:0.4},
+  sample:{w:42,h:30,levels:2}},
+ {id:"francoTamilHouse",label:"Franco-Tamil house",
+  city:"pondicherry",family:"brick",levels:[1,4],
+  area:[30,12000],weight:2.8,protrudePx:10,
+  district:{tamil:3.6,whitetown:1.0},
+  poi:{food:1.4},
+  accents:["#c96f4a","#b98a4e","#a8763e"],
+  features:{arch:0.7,awning:0.6,storefront:0.6,bandPx:8,
+    warmP:0.24,alley:0.6},
+  sample:{w:36,h:26,levels:2}},
+ {id:"cafeBoutique",label:"Cafe / boutique conversion",
+  city:"pondicherry",family:"concrete",levels:[1,4],
+  area:[30,12000],weight:2.4,protrudePx:10,
+  district:{whitetown:3.0,promenade:2.4,tamil:1.2},
+  poi:{food:2.6,shop:2.2},
+  accents:["#d6336c","#2e8a7a","#e3b23c"],
+  features:{storefront:1,awning:0.9,blade:0.7,arch:0.5,
+    bandPx:8,warmP:0.26},
+  sample:{w:38,h:26,levels:2}},
+ {id:"colonialGovt",label:"Colonial government block",
+  city:"pondicherry",family:"concrete",levels:[1,5],
+  area:[200,30000],weight:1.4,protrudePx:11,
+  district:{whitetown:2.8,promenade:2.2},
+  poi:{civic:2.2,culture:1.6},
+  accents:["#f2ead8","#e3d3ae","#e3b23c"],
+  features:{arch:0.8,cornice:0.9,balcony:0.5,bandPx:9,
+    warmP:0.14},
+  sample:{w:64,h:40,levels:3}},
  {id:"generic",label:"Office / generic",family:null,levels:[1,99],
   area:[0,99999],weight:1.55,protrudePx:0,
   district:{},poi:{},
@@ -6571,6 +6672,8 @@ function assignBuildingArchetype(inp){
        a.id!=="generic")return;
     if(city==="dubai"&&a.city!=="dubai"&&
        a.id!=="generic")return;
+    if(city==="pondicherry"&&a.city!=="pondicherry"&&
+       a.id!=="generic")return;
     if(inp.levels<a.levels[0]||inp.levels>a.levels[1])return;
     if(inp.area<a.area[0]||inp.area>a.area[1])return;
     if(a.poiRequire&&(inp.poiKind!==a.poiRequire||
@@ -6613,6 +6716,7 @@ function stampArchetype(en,arch,seed){
      arch.city==="london"||arch.city==="newyork"||
      arch.city==="tokyo"||arch.city==="paris"||
      arch.city==="sydney"||arch.city==="dubai"||
+     arch.city==="pondicherry"||
      (currentTheme&&(currentTheme.id==="delhi"||
       currentTheme.id==="bengaluru"||
       currentTheme.id==="chennai"||
@@ -6622,7 +6726,8 @@ function stampArchetype(en,arch,seed){
       currentTheme.id==="tokyo"||
       currentTheme.id==="paris"||
       currentTheme.id==="sydney"||
-      currentTheme.id==="dubai"))){
+      currentTheme.id==="dubai"||
+      currentTheme.id==="pondicherry"))){
     /* Delhi R2 mid-zoom: no blue glass/metal roofs in CP fabric;
        warm sandstone/brick retint + gravel texture, facade
        recoloured even when family already matched */
@@ -6666,12 +6771,14 @@ function validateBuildingArchetypes(){
     isSydneyTheme();
   var dubai=typeof isDubaiTheme==="function"&&
     isDubaiTheme();
+  var pondicherry=typeof isPondicherryTheme==="function"&&
+    isPondicherryTheme();
   var archCityV=seattle?"seattle":(toronto?"toronto":
     (mumbai?"mumbai":(delhi?"delhi":
     (bengaluru?"bengaluru":(chennai?"chennai":
     (lasvegas?"lasvegas":(london?"london":
     (newyork?"newyork":
-    (tokyo?"tokyo":(paris?"paris":(sydney?"sydney":(dubai?"dubai":null))))))))))));
+    (tokyo?"tokyo":(paris?"paris":(sydney?"sydney":(dubai?"dubai":(pondicherry?"pondicherry":null)))))))))))));
   var d=currentMap&&currentMap.details;
   var baked=detailCache&&detailCache.key===
     (currentMap&&currentMap.id)+"|"+(currentTheme?currentTheme.id:"");
@@ -6711,7 +6818,8 @@ function validateBuildingArchetypes(){
           (paris?parArchetypeDistrict(cx,cy):
           (sydney?sydArchetypeDistrict(cx,cy):
           (dubai?dubArchetypeDistrict(cx,cy):
-          seaDistrict(cx,cy)))))))))))),poiKind:poi.kind,
+          (pondicherry?ponArchetypeDistrict(cx,cy):
+          seaDistrict(cx,cy))))))))))))),poiKind:poi.kind,
         poiDist:poi.dist,seed:detailHash(cx*3.1+17,cy*2.7-5)});
       counts[arch.id]++;
     });
@@ -6850,7 +6958,18 @@ function validateBuildingArchetypes(){
     if(counts.decoSetback>0)errors.push("New York archetype leaked");
     if(counts.sandstoneHeritage>0)errors.push("Sydney archetype leaked");
   }
-  if(!seattle&&!toronto&&!mumbai&&!delhi&&!bengaluru&&!chennai&&!lasvegas&&!london&&!newyork&&!tokyo&&!paris&&!sydney&&!dubai&&counts.generic===0&&d&&d.buildings&&
+  if(pondicherry){
+    ["frenchVilla","francoTamilHouse","cafeBoutique",
+     "colonialGovt"].forEach(function(id){
+      if(counts[id]===0)
+        errors.push(id+" never assigned in Pondicherry");
+    });
+    if(counts.haussmannImmeuble>0)errors.push("Paris archetype leaked");
+    if(counts.ginzaFlagship>0)errors.push("Tokyo archetype leaked");
+    if(counts.glassSupertall>0)errors.push("Dubai archetype leaked");
+    if(counts.sandstoneHeritage>0)errors.push("Sydney archetype leaked");
+  }
+  if(!seattle&&!toronto&&!mumbai&&!delhi&&!bengaluru&&!chennai&&!lasvegas&&!london&&!newyork&&!tokyo&&!paris&&!sydney&&!dubai&&!pondicherry&&counts.generic===0&&d&&d.buildings&&
      d.buildings.length)
     errors.push("non-archetype city must stay generic");
   /* determinism + gates on synthetic probes */
@@ -8360,7 +8479,9 @@ function drawBuildingsStack(sc){
      (typeof isTokyoTheme==="function"&&isTokyoTheme())||
      (typeof isParisTheme==="function"&&isParisTheme())||
      (typeof isSydneyTheme==="function"&&isSydneyTheme())||
-     (typeof isDubaiTheme==="function"&&isDubaiTheme())){
+     (typeof isDubaiTheme==="function"&&isDubaiTheme())||
+     (typeof isPondicherryTheme==="function"&&
+      isPondicherryTheme())){
     /* avenue/canopy trees resident from mid-dive, not only at
        gameplay scale (treeless checker fabric was a P0) */
     var delTopA=lodSmooth(sc,0.45,1.05);
@@ -8428,12 +8549,11 @@ function drawExtrudedBuildings(sc){
           isLasVegasTheme())||(typeof isLondonTheme==="function"&&
           isLondonTheme())||(typeof isNewYorkTheme==="function"&&
           isNewYorkTheme())||
-          (typeof isTokyoTheme==="function"&&
-          isTokyoTheme())||
           (typeof isParisTheme==="function"&&
-          isParisTheme())||
-          (typeof isSydneyTheme==="function"&&
-          isSydneyTheme()))?0.85:1.15)||distC>230))continue;
+          isParisTheme()))?0.85:1.15)||distC>230))continue;
+      /* Sydney R2/Tokyo R3 P0: extruded filler resident from
+         0.85 carpeted intro-mid in domino tiles and erased
+         the street grid; both ride baked fabric until 1.15 */
       /* dive: baked filler fabric, real buildings lean;
          Delhi archetype filler resident from mid-dive */
       /* R3: every building leans in the dive (detail 0 paint);
@@ -8525,8 +8645,10 @@ function drawPoiLabels(sc,viewR){
   if(typeof isParisTheme==="function"&&isParisTheme())
     return;
   if((typeof isSydneyTheme==="function"&&isSydneyTheme())||
-     (typeof isDubaiTheme==="function"&&isDubaiTheme()))
-    return;
+     (typeof isDubaiTheme==="function"&&isDubaiTheme())||
+     (typeof isPondicherryTheme==="function"&&
+      isPondicherryTheme()))
+    return; /* landmarks read in-scene, no POI labels */
   var d=currentMap&&currentMap.details;
   if(!d||!d.pois)return;
   if(!G||introZoom)return; /* menu/intro: no POI labels */
@@ -8626,6 +8748,10 @@ function drawLandmark(sc){
   }
   if(typeof isDubaiTheme==="function"&&isDubaiTheme()){
     drawDubaiScene(sc);return; /* Burj needle true site */
+  }
+  if(typeof isPondicherryTheme==="function"&&
+     isPondicherryTheme()){
+    drawPondicherryScene(sc);return; /* lighthouse true site */
   }
   var lm=null;
   if(th.id==="seattle"){
@@ -10436,7 +10562,8 @@ function isSeattleFurniture(){
     currentMap.id==="tokyo-ginza"||
     currentMap.id==="paris-marais"||
     currentMap.id==="sydney-cbd"||
-    currentMap.id==="dubai-business-bay"));
+    currentMap.id==="dubai-business-bay"||
+    currentMap.id==="pondicherry-white-town"));
 }
 function signHash(a,b){
   var h=Math.imul(a+1,374761393)^Math.imul(b+1,668265263)^0x5bf03635;
@@ -10525,6 +10652,12 @@ function bladeTextFor(name){
       "Boulevard Beaumarchais":"BD BEAUMARCHAIS",
       "Quai de l'Hôtel de Ville":"QUAI DE L'HOTEL DE VILLE"};
     return fr[String(name||"").trim()]||"";
+  }
+  if(currentMap&&currentMap.id==="pondicherry-white-town"){
+    /* French enamel blades: Rue Dumas / Goubert Avenue;
+       Tamil glyph bar rides in the city sign layer */
+    var fr2=(typeof PON!=="undefined"&&PON.blades[name])||name;
+    return String(fr2||"").toUpperCase();
   }
   if(currentMap&&currentMap.id==="nyc-midtown"){
     /* NYC green blades: 5 AV / W 42 ST / BROADWAY */
@@ -10772,7 +10905,8 @@ function streetFurniture(){
       currentMap.id==="tokyo-ginza"||
       currentMap.id==="paris-marais"||
     currentMap.id==="sydney-cbd"||
-    currentMap.id==="dubai-business-bay");
+    currentMap.id==="dubai-business-bay"||
+    currentMap.id==="pondicherry-white-town");
     var majorArms=arms.filter(function(a){return a.cls==="major";})
       .length;
     var lonSig=currentMap&&(currentMap.id==="london-mayfair"||
@@ -10969,7 +11103,8 @@ function validateStreetFurniture(){
       currentMap.id==="tokyo-ginza"||
     currentMap.id==="paris-marais"||
     currentMap.id==="sydney-cbd"||
-    currentMap.id==="dubai-business-bay");
+    currentMap.id==="dubai-business-bay"||
+    currentMap.id==="pondicherry-white-town");
   var giveWayF=currentMap&&
     (currentMap.id==="london-mayfair"||
      currentMap.id==="tokyo-ginza");
@@ -11076,6 +11211,10 @@ function drawSeattleMarkings(sc,viewR){
   if(currentMap&&currentMap.id==="dubai-business-bay"&&
      typeof drawDubaiMarkings==="function"){
     drawDubaiMarkings(sc,viewR);return;
+  }
+  if(currentMap&&currentMap.id==="pondicherry-white-town"&&
+     typeof drawPondicherryMarkings==="function"){
+    drawPondicherryMarkings(sc,viewR);return;
   }
   var f=streetFurniture();if(!f)return;
   var visible=function(x,y,r){
@@ -11562,7 +11701,9 @@ function draw(){
     (typeof drawSydneyBackdrop==="function"&&
      drawSydneyBackdrop())||
     (typeof drawDubaiBackdrop==="function"&&
-     drawDubaiBackdrop());
+     drawDubaiBackdrop())||
+    (typeof drawPondicherryBackdrop==="function"&&
+     drawPondicherryBackdrop());
   var hasDetails=drawDetailLayer("ground");
   /* water edge, if the map declares one (Seattle: in the backdrop) */
   if(currentMap&&currentMap.water&&!hasBackdrop&&!isSeattleTheme()){
@@ -11622,6 +11763,8 @@ function draw(){
     drawSydneyGround(sc);
   if(typeof drawDubaiGround==="function")
     drawDubaiGround(sc);
+  if(typeof drawPondicherryGround==="function")
+    drawPondicherryGround(sc);
   /* buildings / blocks: real OSM footprints via the ground layer;
      procedural blocks only for maps without a detail layer */
   var bakeFade=detailCache&&detailCache.born?
@@ -11682,7 +11825,9 @@ function draw(){
     (typeof isTokyoTheme==="function"&&isTokyoTheme())||
     (typeof isParisTheme==="function"&&isParisTheme())||
     (typeof isSydneyTheme==="function"&&isSydneyTheme())||
-     (typeof isDubaiTheme==="function"&&isDubaiTheme()))?
+     (typeof isDubaiTheme==="function"&&isDubaiTheme())||
+     (typeof isPondicherryTheme==="function"&&
+      isPondicherryTheme()))?
     topviewLod(sc):null;
   function roadPass(width,color,dash,cls){
     ctx.strokeStyle=color;
@@ -12125,6 +12270,8 @@ function draw(){
     drawSydneyTransit(sc,performance.now());
   if(typeof drawDubaiTransit==="function"&&!introZoom)
     drawDubaiTransit(sc,performance.now());
+  if(typeof drawPondicherryTransit==="function"&&!introZoom)
+    drawPondicherryTransit(sc,performance.now());
   if(isSeattleFurniture()&&!introZoom){
     drawSeattleSigns(sc,viewR);
     if(typeof drawTorontoSigns==="function")
@@ -12151,6 +12298,8 @@ function draw(){
       drawSydneySigns(sc,viewR);
     if(typeof drawDubaiSigns==="function")
       drawDubaiSigns(sc,viewR);
+    if(typeof drawPondicherrySigns==="function")
+      drawPondicherrySigns(sc,viewR);
   }
   /* graphics world pass (07b): fog, emissive bloom, ACES grade of
      the world only — cone edge/EXIT/cars drawn after stay crisp */

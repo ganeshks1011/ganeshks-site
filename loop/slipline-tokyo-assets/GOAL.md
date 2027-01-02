@@ -52,3 +52,21 @@ furniture; validator requires yield, forbids stop.
   same harness 6.4fps/156ms, so capture throttling, not a Tokyo
   regression. Real-iPhone fps still owed. Independent reviewer
   re-review + real-iPhone verdict owed. Gates 30/30.
+- Round 02 independent reviewer: 6.1/10. P0s carried: Skytree
+  fallen ghost, Tokyo Tower fallen cone, Ginza blank slabs,
+  perf evidence.
+- Round 03 builder self-check: 7.1/10, no P0 found in 390px
+  evidence. Root cause: backdrop plan silhouettes leaning
+  north read fallen at any other heading, scene towers gated
+  behind lodSmooth(sc,0.85,1.6) crossfade. Fix (Paris Eiffel
+  lesson): backdrop carries true top-view footprints only
+  (Skytree tripod triangle + deck disc, Tower four legs +
+  lattice square, SE shadows), scene towers upright opaque
+  screen-space at EVERY scale. Ginza: stone facade window
+  grids, flagship glass frontage band, roof garden paths
+  (not tennis court), string lights on street edge not
+  diagonal. Forum moved out of Shibuya frame. Filler gate
+  0.85->1.15 shared with Sydney (intro-mid domino). Perf:
+  headless fps 10.6-11 (83ms cap), draw 18.3ms avg.
+  Independent reviewer rescore + real-iPhone verdict owed.
+  Gates 32/32.

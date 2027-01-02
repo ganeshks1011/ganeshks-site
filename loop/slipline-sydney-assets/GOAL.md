@@ -33,3 +33,23 @@ operator logos/crests/liveries.
   harness throttling as Paris/Tokyo. Backdrop 2.2MB.
   Independent reviewer + real-iPhone verdict owed (depth-2
   builder cannot spawn reviewer). Gates 30/30.
+- Round 01 independent reviewer: 5.7/10. P0s: intro-mid domino
+  filler + red/blue slab + target glyph; Opera detached island
+  flat shells; Australia Square target disc + GPO glyph +
+  unreadable Martin Place; perf evidence.
+- Round 02 builder self-check: 7.0/10, no P0 found in 390px
+  evidence. Fixes: extruded filler resident from sc 1.15 not
+  0.85 (Sydney+Tokyo, shared gate) so intro-mid rides baked
+  fabric with road hierarchy; MCA slab shrunk/muted sandstone;
+  Tower Eye/Barangaroo/QVB concentric rings killed (segmented
+  turret/petal/dome); Opera causeway joins Bennelong Point to
+  East Circular Quay, white shell fans two halls + smaller
+  western shell; Australia Square footprint disc 30u with
+  radial mullions clear of George St tram; Martin Place pale
+  granite pedestrian axis + Cenotaph + GPO sandstone block/
+  roof/clock tower; wharf sheds differentiated. Target glyph
+  bottom-right of intro-mid is the shared speedometer dial,
+  not a landmark. Perf: headless fps 12-14 (83ms frame cap,
+  harness throttling), draw 13.3ms avg, bake done.
+  Independent reviewer rescore + real-iPhone verdict owed.
+  Gates 32/32.

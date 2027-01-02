@@ -722,7 +722,7 @@ test('chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
     '128m bake feather includes Chennai');
   assert.ok(render.includes('isChennai?"#4a463c"'),
     'detail ground tone matched to Chennai backdrop land');
@@ -820,7 +820,7 @@ test('las vegas city: intro, Strip desert, pylons, cab, LVMPD, mph, monorail',()
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
     '128m bake feather includes Las Vegas');
   assert.ok(render.includes('isLasVegas?"#574c3c"'),
     'detail ground tone matched to Las Vegas backdrop desert');
@@ -918,7 +918,7 @@ test('london city: intro, Thames, clock tower, wheel, twin towers, cab, Battenbu
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
     '128m bake feather includes London');
   assert.ok(render.includes('isLondon?"#45484c"'),
     'detail ground tone matched to London backdrop');
@@ -1030,7 +1030,7 @@ test('new york city: intro, Manhattan rivers Central Park, Empire Chrysler, Time
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
     '128m bake feather includes New York');
   assert.ok(render.includes('isNewYork?"#464a50"'),
     'detail ground tone matched to NYC backdrop');
@@ -1157,7 +1157,7 @@ test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern,
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
     '128m bake feather includes Tokyo');
   assert.ok(render.includes('isTokyo?"#42464e"'),
     'detail ground tone matched to Tokyo backdrop');
@@ -1169,8 +1169,18 @@ test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern,
     'green-band train');
   assert.ok(tok.transit.some(v=>v.kind==='toeiBus'),'city bus');
   assert.ok(tok.transit.some(v=>v.kind==='keiCar'),'kei car');
-  // round-2 reviewer P0s: tapered lattice silhouettes, Shibuya
-  // street fabric, Ginza glass, intro scale cap, chip naming
+  // round-3 reviewer P0s: backdrop footprints only, upright
+  // scene towers at every scale, Ginza facades, chip naming
+  assert.ok(src.includes('TRUE TOP-VIEW footprints only'),
+    'backdrop towers are footprints, never fallen silhouettes');
+  assert.ok(src.includes('upright scene tower at EVERY scale'),
+    'scene towers upright at all scales');
+  assert.ok(!src.includes('lodSmooth(sc,0.85,1.6)'),
+    'tower crossfade gate removed');
+  assert.ok(src.includes('flagship glass frontage band'),
+    'Ginza dept store glass frontage');
+  assert.ok(src.includes('never tennis court'),
+    'roof garden not a green slab');
   assert.ok(sandbox.tokLandmarkScale(0.19)<=0.4,
     'intro landmark scale capped in screen px');
   assert.ok(sandbox.TOK.skytree.x-
@@ -1178,7 +1188,7 @@ test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern,
     'skytree clear east of Sumida bank');
   assert.equal(sandbox.chipStreet('residential'),'Ginza lane',
     'generic OSM class never shown on chip');
-  for(const needle of ['tokLandmarkScale','observation decks',
+  for(const needle of ['tokLandmarkScale','tripod base triangle',
     'scramble','signage fins'])
     assert.ok(src.includes(needle),needle);
 });
@@ -1267,7 +1277,7 @@ test('paris city: intro, Seine Eiffel Arc, dark sedan white sign, white blue red
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
     '128m bake feather includes Paris');
   assert.ok(render.includes('isParis?"#5f5c55"'),
     'detail ground tone matched to Paris backdrop');
@@ -1365,12 +1375,19 @@ test('sydney city: intro, harbour Opera shells Bridge, white sedan orange stripe
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
     '128m bake feather includes Sydney');
   assert.ok(render.includes('isSydney?"#46524c"'),
     'detail ground tone matched to Sydney backdrop');
   assert.ok(render.includes('policeSydneySedan'),
     'Sydney police sedan registered');
+  // round-2 reviewer P0s: Opera joined to quay, Aus Square
+  // footprint, Martin Place axis, no target rings/slabs
+  for(const needle of ['causeway joins Bennelong Point',
+    'tower footprint only','Martin Place pedestrian axis',
+    'turret, not compass target','two halls + smaller western shell'])
+    assert.ok(src.includes(needle),needle);
+  assert.ok(!src.includes('54*u'), 'Aus Square target disc gone');
   assert.ok(syd.transit.length>=5,
     'ferry + tram + bus + taxi + ute + station');
   for(const kind of ['ferry','tram','cityBus','whiteTaxi','ute',
@@ -1466,7 +1483,7 @@ test('dubai city: intro, canal Business Bay Burj needle, gold supercar, white gr
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
     '128m bake feather includes Dubai');
   assert.ok(render.includes('isDubai?"#62543f"'),
     'detail ground tone matched to Dubai backdrop');
@@ -1475,6 +1492,95 @@ test('dubai city: intro, canal Business Bay Burj needle, gold supercar, white gr
   for(const kind of ['metro','abra','cityBus','creamTaxi',
     'suv','station'])
     assert.ok(dub.transit.some(v=>v.kind===kind),kind);
+});
+
+test('pondicherry city 13/13: intro, White Town grid Promenade lighthouse, yellow auto black canopy, Puducherry police white red, French Tamil blades kmh',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('pondicherry-white-town');
+  const pon=hooks.pondicherry;
+  assert.equal(pon.validate.ok,true,
+    JSON.stringify(pon.validate.errors));
+  assert.ok(pon.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.PON.lighthouse.h,29,'old lighthouse h');
+  assert.ok(sandbox.PON.lighthouse.x>430&&
+    sandbox.PON.lighthouse.x<sandbox.PON.seaX,
+    'lighthouse true site on Goubert Avenue');
+  assert.ok(sandbox.ponInSea(sandbox.PON.seaX+80,0,0),
+    'Bay of Bengal east');
+  assert.equal(sandbox.ponInSea(0,0,0),false,'grid not in sea');
+  assert.ok(sandbox.ponOnGreen(sandbox.PON.seaX+80,0),
+    'signs culled on sea');
+  assert.ok(sandbox.ponOnGreen(sandbox.PON.bharathiPark.x,
+    sandbox.PON.bharathiPark.y),'signs culled on park');
+  assert.equal(sandbox.ponOnGreen(80,120),false,
+    'sign cull does not block the grid');
+  assert.equal(sandbox.ponDistrict(200,0),'whitetown');
+  assert.equal(sandbox.ponDistrict(-300,0),'tamil');
+  assert.ok(Math.abs(sandbox.PON.frame.w/sandbox.PON.frame.h-
+    390/844)<0.09,'portrait frame, no dead bands');
+  assert.ok(sandbox.ponLandmarkScale(0.19)>=0.36,
+    'landmark floor at hold');
+  const map=sandbox.MAP_REGISTRY.find(
+    m=>m.id==='pondicherry-white-town');
+  assert.equal(map.introZoom,true,'5s whole-city intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // saturated yellow auto, black canopy, left-hand, km/h
+  const theme=sandbox.THEME_REGISTRY.find(
+    t=>t.id==='pondicherry');
+  assert.equal(theme.player.model,'autoPondicherry');
+  assert.equal(theme.player.body,'#f7c948','saturated yellow');
+  assert.equal(theme.player.roof,'#141414','black canopy');
+  assert.equal(theme.driveSide,'left');
+  assert.equal(theme.units,'kmh','India units');
+  assert.equal(theme.ground,'#57503f','seam tone');
+  assert.equal(theme.signText,'WHITE TOWN · PROMENADE');
+  // Puducherry police white Bolero, red lettering, no brown/teal
+  assert.equal(theme.police.model,'policePondicherrySuv');
+  assert.equal(theme.police.body,'#f8fafc','white body');
+  assert.equal(theme.police.stripe,'#c0392b','red stripe');
+  assert.deepEqual(theme.police.lightBar,
+    ['#dc2626','#2563eb'],'red/blue bar');
+  assert.equal(theme.police.interceptor.body,'#f8fafc');
+  // French blades, never OSM class words
+  assert.equal(sandbox.chipStreet('unclassified'),
+    'White Town alley');
+  assert.equal(sandbox.chipStreet('Dumas Street'),'Rue Dumas');
+  assert.equal(sandbox.bladeTextFor('Dumas Street'),'RUE DUMAS');
+  assert.equal(sandbox.bladeTextFor('unclassified'),'');
+  // archetypes assigned, no leaks
+  const bv=hooks.buildings.validate();
+  assert.equal(bv.ok,true,JSON.stringify(bv.errors));
+  for(const id of ['frenchVilla','francoTamilHouse',
+    'cafeBoutique','colonialGovt'])
+    assert.ok(bv.counts[id]>0,id+' assigned in Pondicherry');
+  for(const id of ['haussmannImmeuble','ginzaFlagship',
+    'glassSupertall','sandstoneHeritage'])
+    assert.equal(bv.counts[id],0,id+' no leak into Pondicherry');
+  const fv=hooks.streetFurniture.validate();
+  assert.equal(fv.ok,true,JSON.stringify(fv.errors));
+  const src=fs.readFileSync(
+    path.join(root,'src/07o-pondicherry.js'),'utf8');
+  for(const needle of ['paintPonBlade','paintPonDirection',
+    'paintPonSpeed30','paintPonNoEntry','paintPonBarricade',
+    'ponOnGreen','drawPondicherryTransit',
+    'drawPondicherryBackdrop','drawPondicherryMarkings',
+    'drawPondicherryGround','lighthouse','gandhi','canalX',
+    'PUDUCHERRY POLICE','Rue Dumas','Rue Romain Rolland',
+    'Goubert Avenue','BUS'])
+    assert.ok(src.includes(needle),needle);
+  const render=fs.readFileSync(path.join(root,
+    'src/07-render.js'),'utf8');
+  assert.ok(render.includes(
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
+    '128m bake feather includes Pondicherry');
+  assert.ok(render.includes('isPondicherry?"#57503f"'),
+    'detail ground tone matched to Pondicherry backdrop');
+  assert.ok(render.includes('style.model==="autoPondicherry"'),
+    'auto painter yellow/black branch, not Delhi green');
+  assert.ok(pon.transit.length>=5,'bus share auto scooter');
+  for(const kind of ['prtcBus','shareAuto','ambientAuto',
+    'scooter','lighthouse'])
+    assert.ok(pon.transit.some(v=>v.kind===kind),kind);
 });
 
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{

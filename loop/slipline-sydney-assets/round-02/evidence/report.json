@@ -1,0 +1,375 @@
+{
+  "errors": [],
+  "sydney": {
+    "intro": {
+      "hold": {
+        "p": 0.030919999999552965,
+        "scale": 0.19106832359548023,
+        "cam": {
+          "x": -20,
+          "y": 120
+        }
+      },
+      "mid": {
+        "p": 0.556939999999851,
+        "scale": 0.6682471704858948,
+        "cam": {
+          "x": -439.2737498058511,
+          "y": 420.85165715851804
+        }
+      },
+      "landing": {
+        "p": 1,
+        "scale": 2.3328589888747504,
+        "cam": {
+          "x": -525.2183486315726,
+          "y": 482.5215685052586
+        }
+      }
+    },
+    "info": {
+      "backdropReady": true,
+      "transit": [
+        {
+          "kind": "ferry",
+          "x": 155,
+          "y": 952
+        },
+        {
+          "kind": "tram",
+          "x": -245,
+          "y": 120
+        },
+        {
+          "kind": "cityBus",
+          "x": -71,
+          "y": -314
+        },
+        {
+          "kind": "whiteTaxi",
+          "x": -76,
+          "y": -356
+        },
+        {
+          "kind": "ute",
+          "x": -458,
+          "y": -234
+        },
+        {
+          "kind": "station",
+          "x": -320,
+          "y": 430
+        }
+      ],
+      "bake": {
+        "slices": 7,
+        "maxSliceMs": 60.6,
+        "done": true,
+        "mb": 2.2,
+        "maxLabel": "fabric"
+      },
+      "validate": {
+        "ok": true,
+        "errors": [],
+        "busPoints": 3,
+        "backdropMB": 2.2,
+        "frame": {
+          "x": -20,
+          "y": 120,
+          "w": 2050,
+          "h": 4450
+        },
+        "district": "cbd",
+        "operaFromGraphM": 1082
+      }
+    },
+    "furniture": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "blade": 106,
+        "signal": 112,
+        "oneWay": 28,
+        "turnOnly": 21,
+        "doNotEnter": 12,
+        "stop": 3,
+        "parking": 36
+      },
+      "junctions": 67
+    },
+    "buildings": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 0,
+        "hotelParticulier": 0,
+        "maraisStoneHouse": 0,
+        "cafeFrontage": 0,
+        "sandstoneHeritage": 26,
+        "rocksWarehouse": 13,
+        "glassPodiumTower": 64,
+        "harbourArcade": 54,
+        "glassSupertall": 0,
+        "sandPodiumTower": 0,
+        "whiteShellTower": 0,
+        "mallPodium": 0,
+        "frenchVilla": 0,
+        "francoTamilHouse": 0,
+        "cafeBoutique": 0,
+        "colonialGovt": 0,
+        "generic": 13
+      },
+      "fillerCounts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 0,
+        "hotelParticulier": 0,
+        "maraisStoneHouse": 0,
+        "cafeFrontage": 0,
+        "sandstoneHeritage": 429,
+        "rocksWarehouse": 359,
+        "glassPodiumTower": 0,
+        "harbourArcade": 455,
+        "glassSupertall": 0,
+        "sandPodiumTower": 0,
+        "whiteShellTower": 0,
+        "mallPodium": 0,
+        "frenchVilla": 0,
+        "francoTamilHouse": 0,
+        "cafeBoutique": 0,
+        "colonialGovt": 0,
+        "generic": 170
+      },
+      "baked": true,
+      "maxProtrudePx": 17
+    },
+    "transitAt": {
+      "kind": "ferry",
+      "x": -183,
+      "y": 762
+    },
+    "perf": {
+      "frames": 186,
+      "fps": 11.6,
+      "frameMsAvg": 86.4,
+      "frameMsP50": 83.3,
+      "frameMsP95": 216.7,
+      "frameMsMax": 633.3,
+      "drawMsAvg": 14.72,
+      "updateMsAvg": 0.06,
+      "bake": {
+        "city": "sydney-cbd",
+        "slices": 118,
+        "maxSliceMs": 179.4,
+        "maxSliceLabel": "building stage",
+        "detailMaxSliceMs": 179.4,
+        "backdrop": {
+          "slices": 2,
+          "maxSliceMs": 17.6,
+          "maxSliceLabel": "fabric row",
+          "totalMs": 22,
+          "wallMs": 0,
+          "done": false,
+          "ready": false
+        },
+        "totalMs": 2205,
+        "wallMs": 12125,
+        "done": true,
+        "canvas": {
+          "detailMB": 24.1,
+          "backdropMB": 0,
+          "noiseMB": 3.5,
+          "compositesMB": 4.9,
+          "totalMB": 32.5,
+          "budgetMB": 64
+        },
+        "canvasMB": 32.5,
+        "freedMB": 0,
+        "switches": 0,
+        "detailCity": "sydney-cbd|sydney"
+      },
+      "load": {
+        "city": "sydney-cbd",
+        "totalMs": 105,
+        "cached": false,
+        "parts": {
+          "graph": 68,
+          "levels": 91,
+          "offgrid": 96,
+          "buildings": 101
+        }
+      },
+      "extrude": {
+        "buildings": 170,
+        "filler": 1413,
+        "alleys": 0,
+        "fallbackHeights": 22,
+        "medianLevels": 12,
+        "flatOnly": 5,
+        "facadePx": {
+          "low": 21,
+          "mid": 39,
+          "tower": 56,
+          "max": 56
+        },
+        "spriteMB": 0,
+        "lastVis": 84,
+        "compMB": 4.6,
+        "compCount": 60
+      }
+    },
+    "raf": {
+      "frames": 38,
+      "ms": 3105.89999999851,
+      "fps": 12
+    },
+    "perfAfter": {
+      "frames": 225,
+      "fps": 11.6,
+      "frameMsAvg": 86.1,
+      "frameMsP50": 83.3,
+      "frameMsP95": 216.6,
+      "frameMsMax": 633.3,
+      "drawMsAvg": 14.95,
+      "updateMsAvg": 0.05,
+      "bake": {
+        "city": "sydney-cbd",
+        "slices": 118,
+        "maxSliceMs": 179.4,
+        "maxSliceLabel": "building stage",
+        "detailMaxSliceMs": 179.4,
+        "backdrop": {
+          "slices": 2,
+          "maxSliceMs": 17.6,
+          "maxSliceLabel": "fabric row",
+          "totalMs": 22,
+          "wallMs": 0,
+          "done": false,
+          "ready": false
+        },
+        "totalMs": 2205,
+        "wallMs": 12125,
+        "done": true,
+        "canvas": {
+          "detailMB": 24.1,
+          "backdropMB": 0,
+          "noiseMB": 3.5,
+          "compositesMB": 6.4,
+          "totalMB": 34,
+          "budgetMB": 64
+        },
+        "canvasMB": 34,
+        "freedMB": 0,
+        "switches": 0,
+        "detailCity": "sydney-cbd|sydney"
+      },
+      "load": {
+        "city": "sydney-cbd",
+        "totalMs": 105,
+        "cached": false,
+        "parts": {
+          "graph": 68,
+          "levels": 91,
+          "offgrid": 96,
+          "buildings": 101
+        }
+      },
+      "extrude": {
+        "buildings": 170,
+        "filler": 1413,
+        "alleys": 0,
+        "fallbackHeights": 22,
+        "medianLevels": 12,
+        "flatOnly": 5,
+        "facadePx": {
+          "low": 21,
+          "mid": 39,
+          "tower": 56,
+          "max": 56
+        },
+        "spriteMB": 0,
+        "lastVis": 84,
+        "compMB": 6.4,
+        "compCount": 84
+      }
+    }
+  }
+}

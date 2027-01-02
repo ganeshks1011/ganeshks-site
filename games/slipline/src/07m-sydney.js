@@ -389,6 +389,14 @@ function* buildSydneyBackdropGen(){
     "#4a554e","rgba(222,210,184,.6)");
   blob({x:SYD.opera.x,y:SYD.opera.y,rx:205,ry:165},71,
     "#55604f","rgba(222,210,184,.7)");
+  /* R2 P0-2: Bennelong Point joins East Circular Quay:
+     land causeway south, never a detached island */
+  path([[536,800],[684,800],[646,500],[498,500]]);
+  g.closePath();g.fillStyle="#55604f";g.fill();
+  g.strokeStyle="rgba(222,210,184,.7)";g.lineWidth=3*k;
+  g.stroke();
+  path([[560,788],[662,788],[632,512],[522,512]]);
+  g.closePath();g.fillStyle="#6a7260";g.fill();
   /* re-lay fabric hint on north shore */
   for(var nb=0;nb<70;nb++){
     var nh=hash(nb*31,17);
@@ -464,14 +472,20 @@ function* buildSydneyBackdropGen(){
     rect(-400+vp*86,452,12,20,0,"#3a4044",null);
   yield "quay";
   /* Martin Place plaza + Cenotaph + GPO clock tower */
-  rect(-50,SYD.martinY,300,62,0,"#8a7c66",
+  /* R2 P0-3: Martin Place pedestrian axis, pale granite
+     band George-to-Macquarie, Cenotaph on axis, GPO block */
+  rect(-50,SYD.martinY,340,72,0,"#8a7c66",
     "rgba(240,228,200,.75)");
-  rect(-50,SYD.martinY,268,40,0,"#9a8a70",null);
-  rect(-90,SYD.martinY,34,20,0,"#c8b898",
-    "rgba(90,74,50,.85)");
-  rect(58,SYD.martinY+52,44,44,0,"#b3a284",
-    "rgba(245,232,205,.9)");
-  disc(58,SYD.martinY+52,13,"#f7f1de","rgba(74,63,44,.95)");
+  rect(-50,SYD.martinY,316,46,0,"#c2b096",null);
+  rect(-50,SYD.martinY,316,14,0,"#d3c2a4",null);
+  rect(-90,SYD.martinY,40,22,0,"#e2d4b4",
+    "rgba(90,74,50,.9)");
+  rect(58,SYD.martinY+58,86,52,0,"#b3a284",
+    "rgba(245,232,205,.92)");
+  rect(58,SYD.martinY+58,64,34,0,"#9a8a70",null);
+  rect(58,SYD.martinY+58,30,30,0,"#c2b294",
+    "rgba(245,232,205,.95)");
+  disc(58,SYD.martinY+58,12,"#f7f1de","rgba(74,63,44,.95)");
   yield "martin";
   /* ---- landmark plans (in scene, never markers) ---- */
   /* Opera House-form: podium + two generic shell fans.
@@ -496,7 +510,7 @@ function* buildSydneyBackdropGen(){
       g.quadraticCurveTo(X(cx3+hw*0.72),Y(cy3+hh3*0.55),
         X(cx3+hw),Y(cy3));
       g.closePath();
-      g.fillStyle=si===0?"#f2ead8":(si===1?"#e8dfca":"#ddd0b4");
+      g.fillStyle=si===0?"#fbf7ec":(si===1?"#f4eedd":"#e9dfc8");
       g.fill();
       g.strokeStyle="rgba(120,104,78,.9)";
       g.lineWidth=2.6*k;g.stroke();
@@ -594,9 +608,8 @@ function* buildSydneyBackdropGen(){
   yield "north shore";
   /* Barangaroo petal tower + International towers west */
   var ba=SYD.barangaroo;
-  disc(ba.x,ba.y,58,"#7e8894","rgba(232,242,248,.9)");
-  disc(ba.x,ba.y,40,"#8a929c",null);
-  disc(ba.x,ba.y,22,"#a7b4be",null);
+  disc(ba.x,ba.y,44,"#7e8894","rgba(232,242,248,.9)");
+  disc(ba.x,ba.y,17,"#a7b4be",null);
   for(var pt2=0;pt2<6;pt2++){
     var pa2=pt2/6*Math.PI*2;
     path([[ba.x,ba.y],
@@ -609,12 +622,20 @@ function* buildSydneyBackdropGen(){
       "rgba(225,238,248,.8)");
   });
   /* Australia Square circular tower + plaza in-graph */
-  disc(SYD.ausSquare.x,SYD.ausSquare.y,54,"#8a7c66",
-    "rgba(240,228,200,.7)");
-  disc(SYD.ausSquare.x,SYD.ausSquare.y,34,"#7e8894",
+  /* R2 P0-3: tower footprint only (was 54m target disc
+     swallowing George St); radial mullions, plaza ring */
+  disc(SYD.ausSquare.x,SYD.ausSquare.y,34,"#8a7c66",
+    "rgba(240,228,200,.55)");
+  disc(SYD.ausSquare.x,SYD.ausSquare.y,24,"#7e8894",
     "rgba(240,248,252,.92)");
-  disc(SYD.ausSquare.x,SYD.ausSquare.y,23,"#93a2ac",null);
-  disc(SYD.ausSquare.x,SYD.ausSquare.y,13,"#c3d2de",null);
+  for(var aqm=0;aqm<12;aqm++){
+    var aqa=aqm/12*Math.PI*2;
+    path([[SYD.ausSquare.x,SYD.ausSquare.y],
+      [SYD.ausSquare.x+Math.cos(aqa)*24,
+       SYD.ausSquare.y+Math.sin(aqa)*24]]);
+    g.strokeStyle="rgba(220,234,244,.75)";
+    g.lineWidth=2*k;g.stroke();}
+  disc(SYD.ausSquare.x,SYD.ausSquare.y,6,"#c3d2de",null);
   /* Cathedral twin spires + nave, Hyde Park east edge */
   var ca=SYD.cathedral;
   rect(ca.x,ca.y,74,150,0.08,"#a8906c",
@@ -632,26 +653,34 @@ function* buildSydneyBackdropGen(){
   rect(SYD.customs.x,SYD.customs.y,82,40,0.05,"#9a8a70",null);
   disc(SYD.customs.x,SYD.customs.y,12,"#5c6a72",
     "rgba(238,243,248,.9)");
-  rect(SYD.mca.x,SYD.mca.y,96,70,0.12,"#c8bfae",
+  /* R2 P0-1: MCA sandstone block, small muted accents
+     (was giant red/blue slab at intro-mid) */
+  rect(SYD.mca.x,SYD.mca.y,82,58,0.12,"#c8bfae",
     "rgba(245,240,228,.9)");
-  rect(SYD.mca.x-24,SYD.mca.y+10,40,44,0.12,"#8a4a3c",null);
-  rect(SYD.mca.x+26,SYD.mca.y-8,36,40,0.12,"#5c7484",null);
+  rect(SYD.mca.x-20,SYD.mca.y+8,30,32,0.12,"#a88a76",null);
+  rect(SYD.mca.x+22,SYD.mca.y-6,26,28,0.12,"#7d8b94",null);
+  rect(SYD.mca.x,SYD.mca.y,58,34,0.12,"#b3a68f",null);
   yield "in-graph heroes";
   /* Sydney Tower-form turret + shaft south, QVB dome,
      Town Hall clock, Central clock tower */
   var te=SYD.towerEye;
-  disc(te.x,te.y,34,"#c9a86a","rgba(255,244,214,.95)");
-  disc(te.x,te.y,21,"#e0bc7a",null);
-  disc(te.x,te.y,9,"#f4e2b8",null);
+  /* R2 P0-1: turret, not compass target: gold drum with
+     window band segments, small cap */
+  disc(te.x,te.y,25,"#c9a86a","rgba(255,244,214,.95)");
+  for(var tws=0;tws<10;tws++){
+    var twa=tws/10*Math.PI*2;
+    disc(te.x+Math.cos(twa)*17,te.y+Math.sin(twa)*17,4.5,
+      "#7a5c34",null);}
+  disc(te.x,te.y,8,"#f4e2b8",null);
   path([[te.x,te.y],[te.x+8,te.y+120]]);
   g.strokeStyle="#e8dcc0";g.lineWidth=5*k;g.lineCap="round";
   g.stroke();
   disc(te.x+8,te.y+126,6,"#fff6da",null);
   rect(SYD.qvb.x,SYD.qvb.y,150,58,0.1,"#b8a888",
     "rgba(245,236,214,.9)");
-  disc(SYD.qvb.x,SYD.qvb.y,30,"#5c6a72",
+  disc(SYD.qvb.x,SYD.qvb.y,24,"#5c6a72",
     "rgba(238,243,248,.92)");
-  disc(SYD.qvb.x,SYD.qvb.y,13,"#8a99a6",null);
+  disc(SYD.qvb.x,SYD.qvb.y,7,"#8a99a6",null);
   [-56,56].forEach(function(off){
     disc(SYD.qvb.x+off,SYD.qvb.y,15,"#6a7a84",
       "rgba(238,243,248,.85)");});
@@ -761,6 +790,12 @@ function drawSydneyGround(sc){
     sydPolyWorld(sydBlobPts({x:SYD.opera.x,y:SYD.opera.y,
       rx:205,ry:165},71),"rgba(85,96,79,.98)",
       "rgba(222,210,184,.7)",Math.max(1,1.6*sc));
+    /* R2 P0-2: causeway joins Bennelong Point to the quay */
+    sydPolyWorld([[536,800],[684,800],[646,500],[498,500]],
+      "rgba(85,96,79,.98)","rgba(222,210,184,.7)",
+      Math.max(1,1.6*sc));
+    sydPolyWorld([[560,788],[662,788],[632,512],[522,512]],
+      "rgba(106,114,96,.98)",null);
     /* harbour sparkle + moored boats */
     var pulse=0.7+0.3*Math.sin(performance.now()/1100);
     for(var bs=0;bs<10;bs++){
@@ -779,9 +814,12 @@ function drawSydneyGround(sc){
     for(var wi=0;wi<5;wi++){
       var wx2=-300+wi*118;
       if(!sydVisible(wx2,585,420))continue;
-      sydRectWorld(wx2,585,64,150,0.06,"#5c6468",
+      sydRectWorld(wx2,585,64,150,0.06,
+        ["#5c6468","#6a6258","#54626c","#66584c","#5c6468"][wi],
         "rgba(232,240,246,.8)",Math.max(1,1.4*sc));
-      sydRectWorld(wx2,600,44,112,0.06,"#78828a",null);
+      sydRectWorld(wx2,600,44,112,0.06,
+        ["#78828a","#8a7c66","#6e7f8c","#7d6c58","#78828a"][wi],
+        null);
       sydRectWorld(wx2,668,30,26,0.06,"#e8eef2",null);
     }
     sydRectWorld(-60,478,760,34,0.02,"#4a5054",
@@ -824,9 +862,10 @@ function drawSydneyGround(sc){
   }
   /* Martin Place plaza */
   if(sydVisible(-50,SYD.martinY,700)){
-    sydRectWorld(-50,SYD.martinY,300,62,0,"#8a7c66",
+    sydRectWorld(-50,SYD.martinY,340,72,0,"#8a7c66",
       "rgba(240,228,200,.75)",Math.max(1,1.4*sc));
-    sydRectWorld(-50,SYD.martinY,268,40,0,"#9a8a70",null);
+    sydRectWorld(-50,SYD.martinY,316,46,0,"#c2b096",null);
+    sydRectWorld(-50,SYD.martinY,316,14,0,"#d3c2a4",null);
     for(var mp=0;mp<7;mp++)
       sydFig(-170+mp*42,SYD.martinY+38,sc,mp*13+5);
   }
@@ -863,8 +902,12 @@ function drawSydneyScene(sc){
     sydPolyWorld([[op.x-120,op.y-84],[op.x+122,op.y-66],
       [op.x+88,op.y+96],[op.x-66,op.y+104]],
       "#b8a888",null);
-    [-62,58].forEach(function(off){
-      [1,0.78,0.55].forEach(function(sf,si){
+    /* R2 P0-2: two halls + smaller western shell, white
+       fans oriented NE (apex offset east), stepped podium */
+    [[-118,0.52],[-62,1],[58,1]].forEach(function(hall){
+      var off=hall[0];
+      [1,0.78,0.55].forEach(function(sf0,si){
+        var sf=sf0*hall[1];
         var cx=op.x+off+(si-1)*16,cy=op.y-30+si*34;
         var hw=52*sf,hh=150*sf;
         var a=toScreen(cx-hw,cy),b=toScreen(cx+hw,cy);
@@ -876,8 +919,8 @@ function drawSydneyScene(sc){
         ctx.quadraticCurveTo(c1[0],c1[1],apex[0],apex[1]);
         ctx.quadraticCurveTo(c2[0],c2[1],b[0],b[1]);
         ctx.closePath();
-        ctx.fillStyle=si===0?"#f2ead8":
-          (si===1?"#e8dfca":"#ddd0b4");
+        ctx.fillStyle=si===0?"#fbf7ec":
+          (si===1?"#f4eedd":"#e9dfc8");
         ctx.fill();
         ctx.strokeStyle="rgba(120,104,78,.92)";
         ctx.lineWidth=Math.max(1.3,2*u);ctx.stroke();
@@ -980,7 +1023,7 @@ function drawSydneyScene(sc){
   /* Barangaroo petal tower */
   if(sydVisible(SYD.barangaroo.x,SYD.barangaroo.y,900)){
     var ba=SYD.barangaroo,bs3=toScreen(ba.x,ba.y);
-    [[42,"#7e8894"],[29,"#8a929c"],[16,"#a7b4be"]]
+    [[34,"#7e8894"],[13,"#a7b4be"]]
     .forEach(function(ring){
       ctx.fillStyle=ring[1];ctx.beginPath();
       ctx.arc(bs3[0],bs3[1],ring[0]*u,0,7);ctx.fill();
@@ -992,22 +1035,28 @@ function drawSydneyScene(sc){
       ctx.strokeStyle="rgba(240,248,252,.7)";
       ctx.lineWidth=Math.max(1,1.5*u);ctx.beginPath();
       ctx.moveTo(bs3[0],bs3[1]);
-      ctx.lineTo(bs3[0]+Math.cos(pa2)*42*u,
-        bs3[1]+Math.sin(pa2)*42*u);ctx.stroke();
+      ctx.lineTo(bs3[0]+Math.cos(pa2)*34*u,
+        bs3[1]+Math.sin(pa2)*34*u);ctx.stroke();
     }
   }
   /* Australia Square round tower + plaza */
   if(sydVisible(SYD.ausSquare.x,SYD.ausSquare.y,750)){
     var aq=toScreen(SYD.ausSquare.x,SYD.ausSquare.y);
-    ctx.fillStyle="rgba(138,124,102,.95)";ctx.beginPath();
-    ctx.arc(aq[0],aq[1],Math.max(8,54*u),0,7);ctx.fill();
-    [[32,"#7e8894"],[22,"#93a2ac"],[10,"#c3d2de"]]
-    .forEach(function(ring){
-      ctx.fillStyle=ring[1];ctx.beginPath();
-      ctx.arc(aq[0],aq[1],ring[0]*u,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(240,248,252,.92)";
-      ctx.lineWidth=Math.max(1.2,1.8*u);ctx.stroke();
-    });
+    ctx.fillStyle="rgba(138,124,102,.9)";ctx.beginPath();
+    ctx.arc(aq[0],aq[1],Math.max(6,30*u),0,7);ctx.fill();
+    ctx.fillStyle="#7e8894";ctx.beginPath();
+    ctx.arc(aq[0],aq[1],Math.max(5,21*u),0,7);ctx.fill();
+    ctx.strokeStyle="rgba(240,248,252,.92)";
+    ctx.lineWidth=Math.max(1.2,1.8*u);ctx.stroke();
+    for(var aqm2=0;aqm2<12;aqm2++){
+      var aqa2=aqm2/12*Math.PI*2;
+      ctx.strokeStyle="rgba(220,234,244,.8)";
+      ctx.lineWidth=Math.max(1,1.4*u);ctx.beginPath();
+      ctx.moveTo(aq[0],aq[1]);
+      ctx.lineTo(aq[0]+Math.cos(aqa2)*21*u,
+        aq[1]+Math.sin(aqa2)*21*u);ctx.stroke();}
+    ctx.fillStyle="#c3d2de";ctx.beginPath();
+    ctx.arc(aq[0],aq[1],Math.max(2,5*u),0,7);ctx.fill();
   }
   /* Cathedral spires */
   if(sydVisible(SYD.cathedral.x,SYD.cathedral.y,850)){
@@ -1040,19 +1089,29 @@ function drawSydneyScene(sc){
         "rgba(245,236,214,.6)",Math.max(1,1.5*sc));
   }
   if(sydVisible(SYD.mca.x,SYD.mca.y,750)){
-    sydRectWorld(SYD.mca.x,SYD.mca.y,96,70,0.12,"#c8bfae",
+    sydRectWorld(SYD.mca.x,SYD.mca.y,82,58,0.12,"#c8bfae",
       "rgba(245,240,228,.92)",Math.max(1.2,1.8*sc));
-    sydRectWorld(SYD.mca.x-24,SYD.mca.y+10,40,44,0.12,
-      "#8a4a3c",null);
-    sydRectWorld(SYD.mca.x+26,SYD.mca.y-8,36,40,0.12,
-      "#5c7484",null);
+    sydRectWorld(SYD.mca.x-20,SYD.mca.y+8,30,32,0.12,
+      "#a88a76",null);
+    sydRectWorld(SYD.mca.x+22,SYD.mca.y-6,26,28,0.12,
+      "#7d8b94",null);
+    sydRectWorld(SYD.mca.x,SYD.mca.y,58,34,0.12,"#b3a68f",null);
   }
   if(sydVisible(-50,SYD.martinY,750)){
-    sydRectWorld(-90,SYD.martinY,34,20,0,"#c8b898",
-      "rgba(90,74,50,.88)",Math.max(1.2,1.6*sc));
-    sydRectWorld(58,SYD.martinY+52,44,44,0,"#b3a284",
+    sydRectWorld(-90,SYD.martinY,40,22,0,"#e2d4b4",
+      "rgba(90,74,50,.9)",Math.max(1.2,1.6*sc));
+    sydRectWorld(-90,SYD.martinY,24,12,0,"#c8b898",null);
+    /* GPO: sandstone block, roof, clock tower on Martin Pl */
+    sydRectWorld(58,SYD.martinY+58,86,52,0,"#b3a284",
       "rgba(245,232,205,.92)",Math.max(1.2,1.8*sc));
-    var gs=toScreen(58,SYD.martinY+52);
+    sydRectWorld(58,SYD.martinY+58,64,34,0,"#9a8a70",null);
+    for(var gw2=0;gw2<6;gw2++)
+      sydLineWorld([[24+gw2*14,SYD.martinY+80],
+        [24+gw2*14,SYD.martinY+36]],
+        "rgba(245,232,205,.55)",Math.max(1,1.4*sc));
+    sydRectWorld(58,SYD.martinY+58,30,30,0,"#c2b294",
+      "rgba(245,232,205,.95)",Math.max(1.2,1.6*sc));
+    var gs=toScreen(58,SYD.martinY+58);
     ctx.fillStyle="#f7f1de";ctx.beginPath();
     ctx.arc(gs[0],gs[1],Math.max(4,11*u),0,7);ctx.fill();
     ctx.strokeStyle="#4a3f2c";
@@ -1071,13 +1130,18 @@ function drawSydneyScene(sc){
       ctx.beginPath();ctx.moveTo(ts2[0]+off*u,ts2[1]+44*u);
       ctx.lineTo(ts2[0],ts2[1]);ctx.stroke();
     });
-    [[25,"#c9a86a"],[16,"#e0bc7a"],[7,"#f4e2b8"]]
-    .forEach(function(ring){
-      ctx.fillStyle=ring[1];ctx.beginPath();
-      ctx.arc(ts2[0],ts2[1],ring[0]*u,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(255,244,214,.95)";
-      ctx.lineWidth=Math.max(1.2,1.8*u);ctx.stroke();
-    });
+    ctx.fillStyle="#c9a86a";ctx.beginPath();
+    ctx.arc(ts2[0],ts2[1],Math.max(5,19*u),0,7);ctx.fill();
+    ctx.strokeStyle="rgba(255,244,214,.95)";
+    ctx.lineWidth=Math.max(1.2,1.8*u);ctx.stroke();
+    for(var tws2=0;tws2<10;tws2++){
+      var twa2=tws2/10*Math.PI*2;
+      ctx.fillStyle="#7a5c34";ctx.beginPath();
+      ctx.arc(ts2[0]+Math.cos(twa2)*13*u,
+        ts2[1]+Math.sin(twa2)*13*u,Math.max(1.4,3.4*u),0,7);
+      ctx.fill();}
+    ctx.fillStyle="#f4e2b8";ctx.beginPath();
+    ctx.arc(ts2[0],ts2[1],Math.max(2,6*u),0,7);ctx.fill();
     ctx.strokeStyle="#e8dcc0";
     ctx.lineWidth=Math.max(1.8,2.8*u);ctx.beginPath();
     ctx.moveTo(ts2[0],ts2[1]);
@@ -1090,7 +1154,7 @@ function drawSydneyScene(sc){
     sydRectWorld(SYD.qvb.x,SYD.qvb.y,150,58,0.1,"#b8a888",
       "rgba(245,236,214,.92)",Math.max(1.2,1.8*sc));
     var qs=toScreen(SYD.qvb.x,SYD.qvb.y);
-    [[22,"#5c6a72"],[10,"#8a99a6"]].forEach(function(ring){
+    [[18,"#5c6a72"],[6,"#8a99a6"]].forEach(function(ring){
       ctx.fillStyle=ring[1];ctx.beginPath();
       ctx.arc(qs[0],qs[1],ring[0]*u,0,7);ctx.fill();
       ctx.strokeStyle="rgba(238,243,248,.92)";
