@@ -1,0 +1,50 @@
+
+> slipline@s20270101-30 test
+> node --test tests/gates.test.mjs
+
+✔ syntax + script order + version tag (5330.689626ms)
+✔ maps and themes validate (1287.792166ms)
+✔ direction matrix 40 rows + multi-exit alternation per map (4779.684599ms)
+✔ sim deterministic + save isolation (2696.566654ms)
+✔ default city by location: timezone, nearest, geolocation mock (707.783102ms)
+✔ menu teaching, progress/daily, share slip (309.281286ms)
+✔ one threat meter + marker teaching + perf instrument (504.59255ms)
+✔ city parity overrides reference real cities and levers (482.203667ms)
+✔ vehicle registry fleet complete, Seattle patrol SUV (420.916489ms)
+✔ seattle street furniture registry + placement + signal cycle (876.658599ms)
+✔ seattle top-view LOD bands, curved shoreline, canvas budget (421.913854ms)
+✔ seattle building archetypes registry + assignment (1010.48539ms)
+✔ toronto template city: intro, landmarks, streetcar, signs (762.885442ms)
+✔ mumbai city: intro, landmarks, kaali-peeli, IRC, transit (1012.552497ms)
+✔ delhi city: intro, landmarks, auto, PCR, IRC, metro (721.449244ms)
+✔ bengaluru city: intro, lakes/gardens, landmarks, cab, Hoysala, IRC, metro (572.294322ms)
+✔ chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro (1107.675113ms)
+✔ las vegas city: intro, Strip desert, pylons, cab, LVMPD, mph, monorail (710.864481ms)
+✔ seattle rain: seeded auto, toggle, caps, audio, samples (303.094875ms)
+✔ recorded samples + synth SFX: licences, mix, beds, sirens, volume (399.692432ms)
+✖ background music intensity, ducking, volume, licence note (381.581299ms)
+✔ car synth params: idle vs redline, drift gate, brake/ABS, bounds (417.138697ms)
+✔ car telemetry mapping + audio A/B mode parsing (912.121866ms)
+✔ car synth round2: dt invariance, scrape, flyby, rickshaw, old-layer mix (245.39377ms)
+✔ car synth round3: flyby hook state machine, scripted traffic (469.536664ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 24
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27557.356576
+
+✖ failing tests:
+
+test at tests/gates.test.mjs:903:1
+✖ background music intensity, ducking, volume, licence note (381.581299ms)
+  TypeError [Error]: sandbox.musicIntensityFor is not a function
+      at TestContext.<anonymous> (file:///tmp/slipline-clean-r3/games/slipline/tests/gates.test.mjs:905:24)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

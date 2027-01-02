@@ -42,11 +42,24 @@
       speed, doppler pitch ratio 1+closing*0.0045 (clamped
       0.86..1.14, >1 approaching, <1 receding), gain
       0.09/(1+(dist/16)^2) peaking at the pass, stylised pan sweep
-      that flips sign through the pass. Nearest car only, engages
-      inside 70m, 2.5s cooldown after it leaves 95m, ducked silent
-      while seen/chase, silent in menu/sim/muted like everything.
-      Ambient traffic is not the player's car, so flyby plays in
-      all A/B modes.
+      that flips sign through the pass. Round 3 (reviewer 7.8 P1):
+      the hook is a pure state machine (flybyStep, gate-tested with
+      scripted traffic). The engaged car is tracked by identity,
+      so a nearer car cannot cut it off; actual velocity comes
+      from position deltas stored in flyState, never heading x
+      nominal cruise speed (holding/yielding cars move slower
+      than nominal, so nominal velocity droned/phantomed).
+      Engage only inside 70m with closing > 4 m/s (a receding or
+      matched car never starts one); release into a 2.5s cooldown
+      on EVERY exit: past 95m, despawn/recycle, duck/inactive,
+      teleport, or quiet (|closing| < 1.5 and relative speed
+      < 2.5 sustained 0.5s: matched alongside / both stopped;
+      relative speed keeps the pass peak, where closing crosses
+      zero at full relative speed, from being cut). Cooldown
+      gates every engage, so switching to another nearest car
+      cannot bypass it. Ducked silent while seen/chase, silent
+      in menu/sim/muted like everything. Ambient traffic is not
+      the player's car, so flyby plays in all A/B modes.
    8. Rickshaw putt-putt (steer C): auto cities (theme player
       shape "auto": Chennai, Delhi, Pondicherry; Bengaluru's white
       cab is a sedan and stays a car) replace the muscle-car
@@ -275,6 +288,136 @@ function flybyParams(relDist,closingSpeed,lateral,out,relSpeedIn){
   p.pan=carRound(carClamp(
     side*0.85*relDist/Math.sqrt(relDist*relDist+
       lateral*lateral+900),-0.85,0.85),4);
+  return p;
+}
+/* Flyby hook state machine (round 3). Pure: cars/player/time are
+   injected, state and out are caller-owned, nothing allocates,
+   ambientCars entries are read (x/y/alpha) never written.
+   One tracked car at a time: while engaged it is followed by
+   identity wherever it goes; while idle the nearest car inside
+   engage range is the candidate and needs one tracked frame
+   before its actual velocity (position delta) is known, so a
+   held/stopped car can never phantom-engage on nominal speed.
+   Known limit: a nearer matched car stays the candidate and
+   blocks a farther closing car until it leaves engage range;
+   silence is the safe failure, and it can never cut an engaged
+   flyby. */
+var FLYBY_ENGAGE_DIST=70,FLYBY_RELEASE_DIST=95;
+var FLYBY_ENGAGE_CLOSING=4,FLYBY_COOLDOWN_MS=2500;
+var FLYBY_QUIET_CLOSING=1.5,FLYBY_QUIET_REL_SPEED=2.5;
+var FLYBY_QUIET_MS=500,FLYBY_MAX_DT=0.5,FLYBY_MAX_SPEED=60;
+function flybyStateNew(){
+  return {car:null,engaged:false,coolUntilMs:0,quietSinceMs:-1,
+    prevX:0,prevY:0,prevPX:0,prevPY:0,prevMs:0,hasPrev:false,
+    vx:0,vy:0,pvx:0,pvy:0,hasVel:false};
+}
+/* Every engaged exit goes through here: cooldown always starts,
+   so no exit path (duck, despawn, switch, quiet, range) can be
+   followed by an instant re-engage on another car. Releasing a
+   mere candidate (never sounded) starts no cooldown. */
+function flybyRelease(state,nowMs){
+  if(state.engaged)state.coolUntilMs=nowMs+FLYBY_COOLDOWN_MS;
+  state.car=null;state.engaged=false;state.quietSinceMs=-1;
+  state.hasPrev=false;state.hasVel=false;
+}
+function flybyTrack(state,car,playerX,playerY,nowMs){
+  state.car=car;state.prevX=car.x;state.prevY=car.y;
+  state.prevPX=playerX;state.prevPY=playerY;
+  state.prevMs=nowMs;state.hasPrev=true;state.hasVel=false;
+  state.quietSinceMs=-1;
+}
+function flybyStep(state,cars,playerX,playerY,playerHeading,
+    nowMs,audible,out){
+  var p=out||{};
+  p.gain=0;p.closing=0;
+  if(!audible||!cars||!cars.length){
+    flybyRelease(state,nowMs);return p;
+  }
+  var car=null,dx=0,dy=0,dist=0,i,c;
+  if(state.engaged){
+    for(i=0;i<cars.length;i++)
+      if(cars[i]===state.car){car=cars[i];break;}
+    if(!car||(car.alpha!==undefined&&car.alpha<0.3)){
+      flybyRelease(state,nowMs);return p; /* despawn/recycle */
+    }
+  }else{
+    var bestDist=FLYBY_ENGAGE_DIST;
+    for(i=0;i<cars.length;i++){
+      c=cars[i];
+      if(!c||(c.alpha!==undefined&&c.alpha<0.3))continue;
+      dx=c.x-playerX;dy=c.y-playerY;
+      dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<bestDist){bestDist=dist;car=c;}
+    }
+    if(!car){ /* no candidate: forget tracking, no cooldown */
+      state.car=null;state.hasPrev=false;state.hasVel=false;
+      return p;
+    }
+    if(car!==state.car||!state.hasPrev){
+      flybyTrack(state,car,playerX,playerY,nowMs);
+      return p; /* velocity unknown until the next frame */
+    }
+  }
+  dx=car.x-playerX;dy=car.y-playerY;
+  dist=Math.sqrt(dx*dx+dy*dy);
+  var dt=(nowMs-state.prevMs)/1000;
+  if(dt>FLYBY_MAX_DT){ /* hitch/pause: deltas are not velocity */
+    if(state.engaged)flybyRelease(state,nowMs);
+    else flybyTrack(state,car,playerX,playerY,nowMs);
+    return p;
+  }
+  if(dt>0){
+    var rawVx=(car.x-state.prevX)/dt;
+    var rawVy=(car.y-state.prevY)/dt;
+    var rawPVx=(playerX-state.prevPX)/dt;
+    var rawPVy=(playerY-state.prevPY)/dt;
+    if(Math.sqrt(rawVx*rawVx+rawVy*rawVy)>FLYBY_MAX_SPEED||
+        Math.sqrt(rawPVx*rawPVx+rawPVy*rawPVy)>FLYBY_MAX_SPEED){
+      /* recycled ambient object / player respawn teleport */
+      if(state.engaged)flybyRelease(state,nowMs);
+      else flybyTrack(state,car,playerX,playerY,nowMs);
+      return p;
+    }
+    var blend=state.hasVel?Math.min(1,dt*8):1;
+    state.vx+=(rawVx-state.vx)*blend;
+    state.vy+=(rawVy-state.vy)*blend;
+    state.pvx+=(rawPVx-state.pvx)*blend;
+    state.pvy+=(rawPVy-state.pvy)*blend;
+    state.hasVel=true;
+    state.prevX=car.x;state.prevY=car.y;
+    state.prevPX=playerX;state.prevPY=playerY;
+    state.prevMs=nowMs;
+  }else if(!state.hasVel)return p;
+  var rvx=state.vx-state.pvx,rvy=state.vy-state.pvy;
+  var relSpeed=Math.sqrt(rvx*rvx+rvy*rvy);
+  var closing=dist>0.01?-(dx*rvx+dy*rvy)/dist:0;
+  p.closing=carRound(closing,2);
+  if(state.engaged){
+    if(dist>=FLYBY_RELEASE_DIST){
+      flybyRelease(state,nowMs);return p;
+    }
+    if(Math.abs(closing)<FLYBY_QUIET_CLOSING&&
+        relSpeed<FLYBY_QUIET_REL_SPEED){
+      if(state.quietSinceMs<0)state.quietSinceMs=nowMs;
+      else if(nowMs-state.quietSinceMs>=FLYBY_QUIET_MS){
+        flybyRelease(state,nowMs);return p; /* matched/stopped */
+      }
+    }else state.quietSinceMs=-1;
+  }else{
+    if(nowMs<state.coolUntilMs)return p; /* cooldown, any car */
+    if(dist>=FLYBY_ENGAGE_DIST||closing<=FLYBY_ENGAGE_CLOSING)
+      return p; /* engage only on a real approach */
+    state.engaged=true;state.quietSinceMs=-1;
+  }
+  var fwd=dx*Math.cos(playerHeading)+dy*Math.sin(playerHeading);
+  var lat=-dx*Math.sin(playerHeading)+dy*Math.cos(playerHeading);
+  flybyParams(fwd,closing,lat,p,relSpeed);
+  p.closing=carRound(closing,2);
+  /* taper through the quiet window so a matched car fades out
+     instead of droning at full gain then cutting at release */
+  if(state.quietSinceMs>=0)
+    p.gain=carRound(p.gain*Math.max(0,
+      1-(nowMs-state.quietSinceMs)/FLYBY_QUIET_MS),4);
   return p;
 }
 
@@ -583,7 +726,7 @@ var carTel={speedNorm:0,rpm:820,steer:0,slip:0,brake:0,
 var carParams={},rickParams={},flyParams={gain:0,fundHz:110,
   filterHz:700,pan:0};
 var carMix={synth:0.55,samples:0.7,old:0.35,carEngine:1,rickshaw:0};
-var flyState={car:null,coolUntilMs:0};
+var flyState=flybyStateNew();
 var _updateAudioNoCarSynth=updateAudio;
 updateAudio=function(){
   _updateAudioNoCarSynth();
@@ -597,7 +740,8 @@ updateAudio=function(){
     G.phase==="playing"&&!G.sim;
   var t=AC.currentTime;
   if(!active){
-    carPrev.init=false;flyState.car=null;
+    carPrev.init=false;
+    flybyRelease(flyState,performance.now());
     applyCarSynth(null,false,carMix,t,null,null);
     return;
   }
@@ -620,44 +764,12 @@ updateAudio=function(){
   carTelemetryFrom(carTelInput,carTel);
   carSynthParams(carTel,carParams);
   rickshawParams(carTel,rickParams);
-  /* flyby: nearest ambient car only (07-render owns the list;
-     read x/y/heading/speed/alpha, never write). Engage inside
-     70m with real closing speed, release past 95m into a 2.5s
-     cooldown, silent while seen so the siren owns the chase. */
-  flyParams.gain=0;
-  if(!duck&&typeof ambientCars!=="undefined"&&ambientCars.length){
-    var best=null,bestDist=1e9,bestDx=0,bestDy=0;
-    for(var i=0;i<ambientCars.length;i++){
-      var c=ambientCars[i];
-      if(!c||c.alpha<0.3||(c.speed||0)<3)continue;
-      var dx=c.x-p.x,dy=c.y-p.y;
-      var d=Math.sqrt(dx*dx+dy*dy);
-      if(d<bestDist){bestDist=d;best=c;bestDx=dx;bestDy=dy;}
-    }
-    if(flyState.car&&best!==flyState.car&&bestDist>70)
-      flyState.car=null;
-    if(best&&bestDist<95){
-      var vx=Math.cos(best.heading)*(best.speed||0)-
-        Math.cos(p.heading)*p.speed;
-      var vy=Math.sin(best.heading)*(best.speed||0)-
-        Math.sin(p.heading)*p.speed;
-      var closing=bestDist>0.01?
-        -(bestDx*vx+bestDy*vy)/bestDist:0;
-      if(flyState.car===best||
-          (bestDist<70&&Math.abs(closing)>4&&
-           nowMs>=flyState.coolUntilMs)){
-        flyState.car=best;
-        var fwd=bestDx*Math.cos(p.heading)+
-          bestDy*Math.sin(p.heading);
-        var lat=-bestDx*Math.sin(p.heading)+
-          bestDy*Math.cos(p.heading);
-        flybyParams(fwd,closing,lat,flyParams,
-          Math.sqrt(vx*vx+vy*vy));
-      }
-    }else if(flyState.car){
-      flyState.car=null;
-      flyState.coolUntilMs=nowMs+2500;
-    }
-  }else flyState.car=null;
+  /* flyby hook: pure state machine above (identity tracking,
+     actual velocity from position deltas, release + cooldown on
+     every exit). Silent while seen so the siren owns the chase;
+     duck goes through flybyStep so it releases with cooldown. */
+  flybyStep(flyState,
+    typeof ambientCars!=="undefined"?ambientCars:null,
+    p.x,p.y,p.heading,nowMs,!duck,flyParams);
   applyCarSynth(carParams,true,carMix,t,rickParams,flyParams);
 };

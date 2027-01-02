@@ -1153,3 +1153,164 @@ test('car synth round2: dt invariance, scrape, flyby, rickshaw, old-layer mix',(
   assert.equal(sandbox.carAudioMixFor('blend',false).old,0.35);
   assert.equal(sandbox.carAudioMixFor('samples',false).old,1);
 });
+
+test('car synth round3: flyby hook state machine, scripted traffic',()=>{
+  const {sandbox}=loadGame();
+  /* Player heading 0 (+x ahead), 100ms frames, positions scripted;
+     nominal speed/heading fields are present but must be ignored:
+     velocity comes from position deltas only. */
+  const step=(st,cars,px,py,now,audible=true)=>
+    sandbox.flybyStep(st,cars,px,py,0,now,audible,{});
+  const car=(x,y)=>({x,y,alpha:1,heading:Math.PI,speed:8});
+
+  /* 1. approach -> pass -> recede -> release past 95m + cooldown */
+  {
+    const st=sandbox.flybyStateNew(); const a=car(60,6);
+    let peak=0,approachPitch=0,recedePitch=0,recedeGain=0;
+    let firstGain=null,engagedAt=null,releasedAt=null;
+    for(let f=0;f<=95;f++){
+      const now=f*100; a.x=60-1.8*f; /* actual vx -18 m/s */
+      const out=step(st,[a],0,0,now);
+      if(f===0)firstGain=out.gain;
+      if(st.engaged&&engagedAt===null)engagedAt=now;
+      if(st.engaged)peak=Math.max(peak,out.gain);
+      if(a.x>30&&st.engaged)approachPitch=out.pitchRatio;
+      if(a.x<-30&&a.x>-50){recedePitch=out.pitchRatio;
+        recedeGain=out.gain;
+        assert.equal(st.engaged,true,'still engaged receding');}
+      if(engagedAt!==null&&!st.engaged&&releasedAt===null)
+        releasedAt=now;
+    }
+    assert.equal(firstGain,0,'no engage before velocity is known');
+    assert.ok(engagedAt!==null&&engagedAt<=200,'engages on approach');
+    assert.ok(peak>0.07,'gain peaks at the pass: '+peak);
+    assert.ok(approachPitch>1,'pitch up approaching');
+    assert.ok(recedePitch<1&&recedeGain>0,
+      'doppler drop + tail while receding');
+    assert.ok(releasedAt!==null,'releases past 95m');
+    assert.equal(st.coolUntilMs,releasedAt+2500,
+      'range release starts cooldown');
+  }
+
+  /* 2. matched speed alongside must release (no indefinite drone),
+     and the cooldown then blocks an immediate re-engage */
+  {
+    const st=sandbox.flybyStateNew(); const a=car(50,6);
+    let px=0,matchedAt=null,releasedAt=null,wasEngaged=false;
+    let matchedGain=null,taperGain=null;
+    for(let f=0;f<=80;f++){
+      const now=f*100;
+      if(f>0){px+=1.2; /* player 12 m/s */
+        a.x+=(matchedAt===null?0.2:1.2);} /* car 2, then matched 12 */
+      if(matchedAt===null&&a.x-px<=6)matchedAt=now;
+      const out=step(st,[a],px,0,now);
+      if(st.engaged)wasEngaged=true;
+      if(matchedAt!==null&&matchedGain===null)matchedGain=out.gain;
+      if(matchedAt!==null&&now>=matchedAt+300&&taperGain===null)
+        taperGain=out.gain;
+      if(matchedAt!==null&&wasEngaged&&!st.engaged&&
+          releasedAt===null){
+        releasedAt=now;
+        assert.equal(out.gain,0,'gain zero on matched release');
+      }
+    }
+    assert.equal(wasEngaged,true,'engaged while closing');
+    assert.ok(matchedAt!==null&&releasedAt!==null,
+      'matched alongside releases');
+    assert.ok(releasedAt-matchedAt<=1000,
+      'release within 1s of matching, took '+
+      (releasedAt-matchedAt)+'ms');
+    assert.equal(st.coolUntilMs,releasedAt+2500,
+      'quiet release starts cooldown');
+    assert.ok(matchedGain>0&&taperGain<matchedGain,
+      'gain tapers through quiet window: '+matchedGain+
+      ' -> '+taperGain);
+  }
+
+  /* 3. both stopped / held car: nominal speed 8, actual ~0,
+     never a phantom flyby */
+  for(const drift of [0,-0.1]){ /* 0 and 1 m/s actual closing */
+    const st=sandbox.flybyStateNew(); const a=car(25,0);
+    for(let f=0;f<=30;f++){
+      a.x=25+drift*f;
+      const out=step(st,[a],0,0,f*100);
+      assert.equal(out.gain,0,'no phantom gain, drift '+drift);
+      assert.equal(st.engaged,false,'never engages, drift '+drift);
+    }
+  }
+  /* receding car never starts a flyby either (closing > 4 only) */
+  {
+    const st=sandbox.flybyStateNew(); const a=car(30,6);
+    for(let f=0;f<=10;f++){
+      a.x=30+1.8*f; /* actual vx +18, closing -18 */
+      assert.equal(step(st,[a],0,0,f*100).gain,0,'receding silent');
+      assert.equal(st.engaged,false);
+    }
+  }
+
+  /* 4. despawn exit + switch during cooldown: another closing car
+     cannot bypass the 2.5s cooldown, engages only after it */
+  {
+    const st=sandbox.flybyStateNew(); const a=car(60,6);
+    for(let f=0;f<=4;f++){a.x=60-1.8*f;step(st,[a],0,0,f*100);}
+    assert.equal(st.engaged,true,'engaged before despawn');
+    const gone=step(st,[],0,0,500); /* despawn */
+    assert.equal(gone.gain,0);assert.equal(st.engaged,false);
+    assert.equal(st.coolUntilMs,3000,'despawn starts cooldown');
+    const b=car(60,6); let engagedAt=null;
+    for(let f=6;f<=40;f++){
+      const now=f*100; b.x=60-1.8*(f-6); /* closing 18 throughout */
+      const out=step(st,[b],0,0,now);
+      if(now<3000){
+        assert.equal(out.gain,0,'cooldown blocks switch at '+now);
+        assert.equal(st.engaged,false);
+      }
+      if(st.engaged&&engagedAt===null)engagedAt=now;
+    }
+    assert.ok(engagedAt!==null&&engagedAt>=3000,
+      'engages after cooldown, at '+engagedAt);
+  }
+  /* duck (seen) exit also releases with cooldown */
+  {
+    const st=sandbox.flybyStateNew(); const a=car(60,6);
+    for(let f=0;f<=4;f++){a.x=60-1.8*f;step(st,[a],0,0,f*100);}
+    assert.equal(st.engaged,true);
+    assert.equal(step(st,[a],0,0,500,false).gain,0,'duck silent');
+    assert.equal(st.engaged,false,'duck releases');
+    assert.equal(st.coolUntilMs,3000,'duck starts cooldown');
+    a.x=60-1.8*6;
+    assert.equal(step(st,[a],0,0,600).gain,0,
+      'no instant re-engage after duck');
+    assert.equal(st.engaged,false);
+  }
+
+  /* 5. nearer matched car must not cut an engaged flyby */
+  {
+    const st=sandbox.flybyStateNew();
+    const a=car(60,6),b=car(0,8); /* b nearer, stopped/matched */
+    let sawB=false;
+    for(let f=0;f<=95;f++){
+      a.x=60-1.8*f;
+      const cars=a.x<45?[b,a]:[a]; /* b appears nearer mid-flyby */
+      if(cars.length>1)sawB=true;
+      const out=step(st,cars,0,0,f*100);
+      if(sawB&&Math.hypot(a.x,a.y)<95){
+        assert.equal(st.car,a,'engaged car tracked by identity');
+        assert.equal(st.engaged,true,'nearer car does not cut');
+        assert.ok(out.gain>0,'gain holds through nearer car');
+      }
+    }
+    assert.equal(st.engaged,false,'releases only past 95m');
+  }
+
+  /* 6. recycle (alpha reset) and teleport exits release+cooldown */
+  for(const mode of ['alpha','teleport']){
+    const st=sandbox.flybyStateNew(); const a=car(60,6);
+    for(let f=0;f<=4;f++){a.x=60-1.8*f;step(st,[a],0,0,f*100);}
+    assert.equal(st.engaged,true,mode+': engaged first');
+    if(mode==='alpha')a.alpha=0; else a.x=-200;
+    assert.equal(step(st,[a],0,0,500).gain,0,mode+' silent');
+    assert.equal(st.engaged,false,mode+' releases');
+    assert.equal(st.coolUntilMs,3000,mode+' starts cooldown');
+  }
+});

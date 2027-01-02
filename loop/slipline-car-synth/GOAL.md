@@ -58,6 +58,25 @@ References (recreate originally, synth/sample licence-safe, NO copied audio):
   (scrape, flyby, rickshaw). Evidence round-02/evidence/
   (harness param tables + fake-AC graph, clean-tree npm test).
   Reviewer round 2 next; deploy once at loop end, not before.
+- Round 2: 7.8/10 ITERATE (independent reviewer, no P0, one P1:
+  flyby hook state machine — indefinite matched-speed drone,
+  nominal-speed phantom, cooldown bypass on nearest-car switch,
+  nearer matched car cuts engaged flyby; pure flyby curve, scrape
+  and rickshaw passed). REVIEW.md in round-02/. Music still
+  missing from HEAD (dirty WT 08 restoring it is another lane).
+- Round 3 builder (final capped round): flyby hook rewritten as
+  pure flybyStep state machine in src/04a-car-synth.js — engaged
+  car tracked by identity, actual velocity from position deltas
+  in flyState (car + player), engage only closing > 4 inside
+  70m, release + 2.5s cooldown on every exit (95m, despawn/
+  recycle, duck/inactive, teleport, quiet matched/stopped
+  sustained 0.5s with gain taper), cooldown gates any car.
+  Gate test with scripted sequences: approach-pass-recede,
+  matched alongside, both stopped/held phantom, receding,
+  despawn/duck switch during cooldown, nearer matched car,
+  alpha-recycle/teleport. Evidence round-03/evidence/.
+  Reviewer round 3 + Ganesh ears + music 08 lane before deploy;
+  coordinator deploys once at loop end.
 
 ## Round 2 test honesty (P1.3)
 Clean tree (HEAD archive + round-2 04a/gates only): 22/23. Sole

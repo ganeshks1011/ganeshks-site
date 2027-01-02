@@ -1,0 +1,66 @@
+== wiring ==
+wrapper calls flybyStep: true
+nominal ambient speed read in 04a: false
+inactive exit releases with cooldown: true
+
+== 1 approach-pass-recede (car vx -18, lateral 6m) ==
+t 0ms carX 60.0 engaged false gain 0 closing 0 pitchRatio - pan -
+t 500ms carX 51.0 engaged true gain 0.008 closing 17.88 pitchRatio 1.0804 pan 0.7289
+t 1000ms carX 42.0 engaged true gain 0.0112 closing 17.82 pitchRatio 1.0802 pan 0.687
+t 1500ms carX 33.0 engaged true gain 0.0167 closing 17.71 pitchRatio 1.0797 pan 0.6233
+t 2000ms carX 24.0 engaged true gain 0.0265 closing 17.46 pitchRatio 1.0786 pan 0.5246
+t 2500ms carX 15.0 engaged true gain 0.0446 closing 16.71 pitchRatio 1.0752 pan 0.3742
+t 3000ms carX 6.0 engaged true gain 0.0702 closing 12.73 pitchRatio 1.0573 pan 0.1636
+t 3500ms carX -3.0 engaged true gain 0.0765 closing -8.05 pitchRatio 0.9638 pan -0.083
+t 4000ms carX -12.0 engaged true gain 0.0528 closing -16.1 pitchRatio 0.9276 pan -0.3104
+t 4500ms carX -21.0 engaged true gain 0.0314 closing -17.31 pitchRatio 0.9221 pan -0.481
+t 5000ms carX -30.0 engaged true gain 0.0193 closing -17.65 pitchRatio 0.9206 pan -0.5951
+t 5500ms carX -39.0 engaged true gain 0.0127 closing -17.79 pitchRatio 0.9199 pan -0.6688
+t 6000ms carX -48.0 engaged true gain 0.0089 closing -17.86 pitchRatio 0.9196 pan -0.7168
+t 6500ms carX -57.0 engaged true gain 0.0065 closing -17.9 pitchRatio 0.9194 pan -0.7489
+t 7000ms carX -66.0 engaged true gain 0.005 closing -17.93 pitchRatio 0.9193 pan -0.7712
+t 7500ms carX -75.0 engaged true gain 0.0039 closing -17.94 pitchRatio 0.9193 pan -0.787
+t 8000ms carX -84.0 engaged true gain 0.0031 closing -17.95 pitchRatio 0.9192 pan -0.7987
+t 8500ms carX -93.0 engaged true gain 0.0026 closing -17.96 pitchRatio 0.9192 pan -0.8074
+t 9000ms carX -102.0 engaged false gain 0 closing 0 pitchRatio - pan -
+t 9500ms carX -111.0 engaged false gain 0 closing 0 pitchRatio - pan -
+coolUntilMs 11200
+
+== 2 matched alongside (player 12, car 2 -> matched 12) ==
+t 0ms relX 50.0 engaged false gain 0 closing 0
+t 1000ms relX 40.0 engaged true gain 0.0122 closing 9.89
+t 2000ms relX 30.0 engaged true gain 0.0193 closing 9.81
+t 3000ms relX 20.0 engaged true gain 0.0333 closing 9.58
+t 4000ms relX 10.0 engaged true gain 0.0588 closing 8.57
+t 4600ms relX 5.0 engaged true gain 0.0727 closing 1.28
+t 4800ms relX 5.0 engaged true gain 0.0436 closing 0.05
+t 5000ms relX 5.0 engaged true gain 0.0145 closing 0
+released at 5100 ms, matched at 4500 ms, coolUntilMs 7600
+
+== 3 both stopped, nominal speed 8, 25m ahead (reviewer phantom was gain 0.0262) ==
+maxGain over 3s 0 engaged false
+
+== 4 despawn then switch during cooldown ==
+engaged true -> despawn gain 0 coolUntilMs 3000
+t 800ms carBX 56.4 engaged false gain 0 closing 17.9
+t 1200ms carBX 49.2 engaged false gain 0 closing 17.87
+t 1600ms carBX 42.0 engaged false gain 0 closing 17.82
+t 2000ms carBX 34.8 engaged false gain 0 closing 17.74
+t 2400ms carBX 27.6 engaged false gain 0 closing 17.59
+t 2800ms carBX 20.4 engaged false gain 0 closing 17.27
+t 3000ms carBX 16.8 engaged true gain 0.0401 closing 16.95
+
+== 5 nearer matched car during engaged flyby (reviewer cut-out was gain 0) ==
+t 0ms carAX 60.0 trackedIsA true engaged false gain 0
+t 1500ms carAX 33.0 trackedIsA true engaged true gain 0.0167
+t 3000ms carAX 6.0 trackedIsA true engaged true gain 0.0702
+t 4500ms carAX -21.0 trackedIsA true engaged true gain 0.0314
+t 6000ms carAX -48.0 trackedIsA true engaged true gain 0.0089
+t 7500ms carAX -75.0 trackedIsA true engaged true gain 0.0039
+t 9000ms carAX -102.0 trackedIsA false engaged false gain 0
+min gain while nearer car present + A in range: 0.0025 final engaged false coolUntilMs 11200
+
+== 6 duck / alpha-recycle / teleport exits ==
+duck gain 0 engaged false coolUntilMs 3000
+alpha gain 0 engaged false coolUntilMs 3000
+teleport gain 0 engaged false coolUntilMs 3000
