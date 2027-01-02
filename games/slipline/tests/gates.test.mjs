@@ -305,3 +305,46 @@ test('seattle street furniture registry + placement + signal cycle',()=>{
   hooks.loadMapById('toronto-downtown');
   assert.equal(hooks.streetFurniture.validate().ok,false);
 });
+
+test('seattle top-view LOD bands, curved shoreline, canvas budget',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('seattle-downtown');
+  const tv=hooks.topview();
+  // LOD bands in order, hierarchy: minor never ahead of major,
+  // markings absent at city scale and full at gameplay
+  assert.equal(tv.lod.city.band,'city');
+  assert.equal(tv.lod.district.band,'district');
+  assert.equal(tv.lod.street.band,'street');
+  assert.equal(tv.lod.gameplay.band,'gameplay');
+  for(const band of Object.values(tv.lod)){
+    assert.ok(band.roadMinor<=band.roadMajor+1e-9,'minor ahead of major');
+    assert.ok(band.detail>=0&&band.detail<=1);
+  }
+  assert.equal(tv.lod.city.markings,0);
+  assert.equal(tv.lod.city.roadMinor,0);
+  assert.equal(tv.lod.gameplay.markings,1);
+  assert.equal(tv.lod.gameplay.detail,1);
+  assert.equal(tv.lod.gameplay.backdrop,0);
+  // alphas continuous in scale: no pop step anywhere in the dive
+  let prev=sandbox.topviewLod(0.15);
+  for(let sc=0.16;sc<=2.82;sc+=0.01){
+    const cur=sandbox.topviewLod(sc);
+    for(const k of ['backdrop','detail','roadMajor','roadMinor',
+        'roadWidth','streetLayer','topLayer','markings','shoreDetail'])
+      assert.ok(Math.abs(cur[k]-prev[k])<0.08,
+        k+' pops at sc '+sc.toFixed(2));
+    prev=cur;
+  }
+  // shoreline curves (not a straight diagonal) and stays west of
+  // every Alaskan Way node so piers/road anchoring holds
+  assert.ok(tv.shoreCurvatureM>8,'shore curvature '+tv.shoreCurvatureM);
+  assert.ok(tv.alaskanClearanceM>10,
+    'Alaskan clearance '+tv.alaskanClearanceM);
+  for(let i=1;i<tv.shore.length;i++)
+    assert.ok(tv.shore[i].x<tv.shore[i-1].x+30,'shore sweeps west');
+  // canvas budget: backdrop plate alone fits its share of 64MB
+  assert.equal(tv.canvas.budgetMB,64);
+  assert.ok(tv.estimatedBackdropMB<21,
+    'backdrop MB '+tv.estimatedBackdropMB);
+  assert.ok(tv.canvas.totalMB<=64,'resident MB '+tv.canvas.totalMB);
+});

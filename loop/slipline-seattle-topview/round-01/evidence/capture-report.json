@@ -1,0 +1,576 @@
+{
+  "base": "http://127.0.0.1:35359",
+  "shots": [
+    "01-intro-0s-390.png",
+    "02-intro-1.5s-390.png",
+    "03-intro-3s-390.png",
+    "04-intro-5s-landing-390.png",
+    "05-gameplay-alaskan-shoreline-390.png",
+    "06-gameplay-downtown-390.png"
+  ],
+  "errors": [],
+  "intro": [
+    {
+      "targetMs": 0,
+      "staged": true,
+      "introMs": 484,
+      "clampedMs": 0,
+      "scale": 0.223,
+      "zoom": 0.079,
+      "cam": {
+        "x": -340,
+        "y": 390
+      },
+      "phase": "playing"
+    },
+    {
+      "targetMs": 1500,
+      "staged": true,
+      "introMs": 1790,
+      "clampedMs": 1500,
+      "scale": 0.405,
+      "zoom": 0.144,
+      "cam": {
+        "x": -171,
+        "y": 166
+      },
+      "phase": "playing"
+    },
+    {
+      "targetMs": 3000,
+      "staged": true,
+      "introMs": 3437,
+      "clampedMs": 3000,
+      "scale": 1.01,
+      "zoom": 0.359,
+      "cam": {
+        "x": -58,
+        "y": 15
+      },
+      "phase": "playing"
+    },
+    {
+      "targetMs": 4990,
+      "staged": true,
+      "introMs": 6351,
+      "clampedMs": 4990,
+      "scale": 2.802,
+      "zoom": 0.996,
+      "cam": {
+        "x": -33,
+        "y": -18
+      },
+      "phase": "playing"
+    }
+  ],
+  "mapId": "seattle-downtown",
+  "menuBakeWaitMs": 4930,
+  "perfAtMenu": {
+    "frames": 89,
+    "fps": 19,
+    "frameMsAvg": 52.5,
+    "frameMsP50": 49.9,
+    "frameMsP95": 100,
+    "frameMsMax": 400,
+    "drawMsAvg": 6.91,
+    "updateMsAvg": 0.01,
+    "bake": {
+      "city": "seattle-downtown",
+      "slices": 66,
+      "maxSliceMs": 48.7,
+      "maxSliceLabel": "backdrop:fabric row",
+      "detailMaxSliceMs": 40.6,
+      "backdrop": {
+        "slices": 46,
+        "maxSliceMs": 48.7,
+        "maxSliceLabel": "fabric row",
+        "totalMs": 453,
+        "wallMs": 3093,
+        "done": true,
+        "ready": true
+      },
+      "totalMs": 622,
+      "wallMs": 3827,
+      "done": true,
+      "canvas": {
+        "detailMB": 23.5,
+        "backdropMB": 20.4,
+        "noiseMB": 3.5,
+        "compositesMB": 5.5,
+        "totalMB": 52.9,
+        "budgetMB": 64
+      },
+      "canvasMB": 52.9,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": "seattle-downtown|seattle"
+    },
+    "load": {
+      "city": "seattle-downtown",
+      "totalMs": 80,
+      "cached": false,
+      "parts": {
+        "graph": 25,
+        "levels": 52,
+        "offgrid": 56,
+        "buildings": 60
+      }
+    },
+    "extrude": {
+      "buildings": 171,
+      "filler": 689,
+      "fallbackHeights": 30,
+      "medianLevels": 5,
+      "flatOnly": 6,
+      "facadePx": {
+        "low": 21,
+        "mid": 39,
+        "tower": 56,
+        "max": 56
+      },
+      "spriteMB": 0,
+      "lastVis": 41,
+      "compMB": 3.7,
+      "compCount": 10
+    }
+  },
+  "canvasAtMenu": {
+    "layers": {
+      "ground": {
+        "w": 786,
+        "h": 851,
+        "mb": 2.6
+      },
+      "street": {
+        "w": 786,
+        "h": 851,
+        "mb": 2.6
+      },
+      "buildings": {
+        "w": 1387,
+        "h": 1500,
+        "mb": 7.9
+      },
+      "top": {
+        "w": 1387,
+        "h": 1500,
+        "mb": 7.9
+      },
+      "base": {
+        "w": 786,
+        "h": 851,
+        "mb": 2.6
+      }
+    },
+    "backdrop": {
+      "w": 1885,
+      "h": 2842,
+      "k": 0.58,
+      "mb": 20.4
+    },
+    "compositesMB": 6.8,
+    "composites": 20,
+    "noiseMB": 4.2,
+    "topview": {
+      "backdropReady": true,
+      "backdropBake": {
+        "slices": 46,
+        "maxSliceMs": 48.7,
+        "done": true
+      },
+      "lod": {
+        "city": {
+          "band": "city",
+          "backdrop": 1,
+          "detail": 0,
+          "roadMajor": 0,
+          "roadMinor": 0,
+          "roadWidth": 0.3,
+          "arterial": 1,
+          "shoreDetail": 0,
+          "streetLayer": 0,
+          "topLayer": 0,
+          "markings": 0
+        },
+        "district": {
+          "band": "district",
+          "backdrop": 1,
+          "detail": 0.5288319299044152,
+          "roadMajor": 0.5122939805534386,
+          "roadMinor": 0.02651856138545957,
+          "roadWidth": 0.44604111540810093,
+          "arterial": 0.9259259259259259,
+          "shoreDetail": 0.07407407407407407,
+          "streetLayer": 0,
+          "topLayer": 0,
+          "markings": 0
+        },
+        "street": {
+          "band": "street",
+          "backdrop": 0.22576240327719643,
+          "detail": 1,
+          "roadMajor": 1,
+          "roadMinor": 1,
+          "roadWidth": 1,
+          "arterial": 0,
+          "shoreDetail": 1,
+          "streetLayer": 0.944606413994169,
+          "topLayer": 0.25925925925925924,
+          "markings": 0.3690209647872989
+        },
+        "gameplay": {
+          "band": "gameplay",
+          "backdrop": 0,
+          "detail": 1,
+          "roadMajor": 1,
+          "roadMinor": 1,
+          "roadWidth": 1,
+          "arterial": 0,
+          "shoreDetail": 1,
+          "streetLayer": 1,
+          "topLayer": 1,
+          "markings": 1
+        }
+      },
+      "shore": [
+        {
+          "y": -700,
+          "x": -192
+        },
+        {
+          "y": -624,
+          "x": -218.4
+        },
+        {
+          "y": -548,
+          "x": -243.9
+        },
+        {
+          "y": -472,
+          "x": -269.3
+        },
+        {
+          "y": -396,
+          "x": -295
+        },
+        {
+          "y": -320,
+          "x": -311.9
+        },
+        {
+          "y": -244,
+          "x": -323.3
+        },
+        {
+          "y": -168,
+          "x": -340.6
+        },
+        {
+          "y": -92,
+          "x": -347.6
+        },
+        {
+          "y": -16,
+          "x": -366.1
+        },
+        {
+          "y": 60,
+          "x": -387.6
+        },
+        {
+          "y": 136,
+          "x": -403.3
+        },
+        {
+          "y": 212,
+          "x": -435.1
+        },
+        {
+          "y": 288,
+          "x": -457.8
+        },
+        {
+          "y": 364,
+          "x": -489
+        },
+        {
+          "y": 440,
+          "x": -532.4
+        },
+        {
+          "y": 516,
+          "x": -567.2
+        },
+        {
+          "y": 592,
+          "x": -604.7
+        },
+        {
+          "y": 668,
+          "x": -644.7
+        },
+        {
+          "y": 744,
+          "x": -685.5
+        },
+        {
+          "y": 820,
+          "x": -727.5
+        }
+      ],
+      "shoreCurvatureM": 20,
+      "alaskanClearanceM": 20.7,
+      "canvas": {
+        "detailMB": 23.5,
+        "backdropMB": 20.4,
+        "noiseMB": 3.5,
+        "compositesMB": 6.8,
+        "totalMB": 54.2,
+        "budgetMB": 64
+      },
+      "backdropK": 0.58,
+      "estimatedBackdropMB": 20.4
+    }
+  },
+  "05-gameplay-alaskan-shoreline-390.png": {
+    "nodeLabel": "Alaskan Way & Madison Street",
+    "fromLabel": "Alaskan Way & Marion Street",
+    "scale": 2.813
+  },
+  "06-gameplay-downtown-390.png": {
+    "nodeLabel": "3rd Avenue & Spring Street",
+    "fromLabel": "Madison Street & 3rd Avenue",
+    "scale": 2.813
+  },
+  "perfFinal": {
+    "frames": 237,
+    "fps": 12.4,
+    "frameMsAvg": 80.6,
+    "frameMsP50": 50,
+    "frameMsP95": 233.4,
+    "frameMsMax": 649.9,
+    "drawMsAvg": 13.08,
+    "updateMsAvg": 0.07,
+    "bake": {
+      "city": "seattle-downtown",
+      "slices": 66,
+      "maxSliceMs": 48.7,
+      "maxSliceLabel": "backdrop:fabric row",
+      "detailMaxSliceMs": 40.6,
+      "backdrop": {
+        "slices": 46,
+        "maxSliceMs": 48.7,
+        "maxSliceLabel": "fabric row",
+        "totalMs": 453,
+        "wallMs": 3093,
+        "done": true,
+        "ready": true
+      },
+      "totalMs": 622,
+      "wallMs": 3827,
+      "done": true,
+      "canvas": {
+        "detailMB": 23.5,
+        "backdropMB": 20.4,
+        "noiseMB": 3.5,
+        "compositesMB": 7.6,
+        "totalMB": 55,
+        "budgetMB": 64
+      },
+      "canvasMB": 55,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": "seattle-downtown|seattle"
+    },
+    "load": {
+      "city": "seattle-downtown",
+      "totalMs": 80,
+      "cached": false,
+      "parts": {
+        "graph": 25,
+        "levels": 52,
+        "offgrid": 56,
+        "buildings": 60
+      }
+    },
+    "extrude": {
+      "buildings": 171,
+      "filler": 689,
+      "fallbackHeights": 30,
+      "medianLevels": 5,
+      "flatOnly": 6,
+      "facadePx": {
+        "low": 21,
+        "mid": 39,
+        "tower": 56,
+        "max": 56
+      },
+      "spriteMB": 0,
+      "lastVis": 23,
+      "compMB": 7.6,
+      "compCount": 15
+    }
+  },
+  "canvasFinal": {
+    "backdropReady": true,
+    "backdropBake": {
+      "slices": 46,
+      "maxSliceMs": 48.7,
+      "done": true
+    },
+    "lod": {
+      "city": {
+        "band": "city",
+        "backdrop": 1,
+        "detail": 0,
+        "roadMajor": 0,
+        "roadMinor": 0,
+        "roadWidth": 0.3,
+        "arterial": 1,
+        "shoreDetail": 0,
+        "streetLayer": 0,
+        "topLayer": 0,
+        "markings": 0
+      },
+      "district": {
+        "band": "district",
+        "backdrop": 1,
+        "detail": 0.5288319299044152,
+        "roadMajor": 0.5122939805534386,
+        "roadMinor": 0.02651856138545957,
+        "roadWidth": 0.44604111540810093,
+        "arterial": 0.9259259259259259,
+        "shoreDetail": 0.07407407407407407,
+        "streetLayer": 0,
+        "topLayer": 0,
+        "markings": 0
+      },
+      "street": {
+        "band": "street",
+        "backdrop": 0.22576240327719643,
+        "detail": 1,
+        "roadMajor": 1,
+        "roadMinor": 1,
+        "roadWidth": 1,
+        "arterial": 0,
+        "shoreDetail": 1,
+        "streetLayer": 0.944606413994169,
+        "topLayer": 0.25925925925925924,
+        "markings": 0.3690209647872989
+      },
+      "gameplay": {
+        "band": "gameplay",
+        "backdrop": 0,
+        "detail": 1,
+        "roadMajor": 1,
+        "roadMinor": 1,
+        "roadWidth": 1,
+        "arterial": 0,
+        "shoreDetail": 1,
+        "streetLayer": 1,
+        "topLayer": 1,
+        "markings": 1
+      }
+    },
+    "shore": [
+      {
+        "y": -700,
+        "x": -192
+      },
+      {
+        "y": -624,
+        "x": -218.4
+      },
+      {
+        "y": -548,
+        "x": -243.9
+      },
+      {
+        "y": -472,
+        "x": -269.3
+      },
+      {
+        "y": -396,
+        "x": -295
+      },
+      {
+        "y": -320,
+        "x": -311.9
+      },
+      {
+        "y": -244,
+        "x": -323.3
+      },
+      {
+        "y": -168,
+        "x": -340.6
+      },
+      {
+        "y": -92,
+        "x": -347.6
+      },
+      {
+        "y": -16,
+        "x": -366.1
+      },
+      {
+        "y": 60,
+        "x": -387.6
+      },
+      {
+        "y": 136,
+        "x": -403.3
+      },
+      {
+        "y": 212,
+        "x": -435.1
+      },
+      {
+        "y": 288,
+        "x": -457.8
+      },
+      {
+        "y": 364,
+        "x": -489
+      },
+      {
+        "y": 440,
+        "x": -532.4
+      },
+      {
+        "y": 516,
+        "x": -567.2
+      },
+      {
+        "y": 592,
+        "x": -604.7
+      },
+      {
+        "y": 668,
+        "x": -644.7
+      },
+      {
+        "y": 744,
+        "x": -685.5
+      },
+      {
+        "y": 820,
+        "x": -727.5
+      }
+    ],
+    "shoreCurvatureM": 20,
+    "alaskanClearanceM": 20.7,
+    "canvas": {
+      "detailMB": 23.5,
+      "backdropMB": 20.4,
+      "noiseMB": 3.5,
+      "compositesMB": 7.6,
+      "totalMB": 55,
+      "budgetMB": 64
+    },
+    "backdropK": 0.58,
+    "estimatedBackdropMB": 20.4
+  },
+  "realDiveMs": 5146,
+  "realDiveClickToLandMs": 7176
+}

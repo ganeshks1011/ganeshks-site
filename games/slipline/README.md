@@ -8,7 +8,7 @@ Menu teaches the goal + swipe in one line and shows progress
 the result slip has a Share button (Web Share, clipboard fallback)
 carrying the challenge code and a `?map=&level=` link.
 
-Version: s20270101-9
+Version: s20270101-10
 
 ## Structure
 

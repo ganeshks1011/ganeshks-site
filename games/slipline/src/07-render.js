@@ -152,6 +152,36 @@ var camZoom=1,camOffX=0,camOffY=0,camBiasX=0,camBiasY=0;
    car centred facing forward. Sim frozen throughout, HUD hidden,
    reduced-motion starts instantly. Seattle only for now. */
 var introZoom=null,wasMenuOn=true;
+/* Top-view zoom LOD bands (ASSETS-SEATTLE section 15): one table
+   drives every cross-fade in the 5s dive so no layer, road class or
+   marking pops at a hard scale gate and the playable rectangle never
+   stamps itself onto the city fabric. Bands by view scale (px/m):
+   city <0.38 (arterials + backdrop only), district <0.95 (major
+   graph + detail fabric arrive), street <1.9 (full graph, layers,
+   markings fade in), gameplay >=1.9 (everything opaque). Alphas are
+   smoothsteps, continuous in sc; tests assert no step >0.08. */
+function lodSmooth(sc,a,b){
+  var t=Math.max(0,Math.min(1,(sc-a)/(b-a)));
+  return t*t*(3-2*t);
+}
+function topviewLod(sc){
+  return {
+    band:sc<0.38?"city":sc<0.95?"district":sc<1.9?"street":"gameplay",
+    backdrop:1-lodSmooth(sc,0.95,1.6),
+    detail:lodSmooth(sc,0.38,0.9),
+    roadMajor:lodSmooth(sc,0.34,0.95),
+    roadMinor:lodSmooth(sc,0.58,1.3),
+    roadWidth:0.3+0.7*lodSmooth(sc,0.4,1.25),
+    arterial:1-lodSmooth(sc,0.55,1.15),
+    shoreDetail:lodSmooth(sc,0.55,1.15),
+    streetLayer:lodSmooth(sc,0.8,1.5),
+    topLayer:lodSmooth(sc,1.15,1.9),
+    markings:lodSmooth(sc,1.05,1.9)
+  };
+}
+function isSeattleTheme(){
+  return !!(currentTheme&&currentTheme.id==="seattle");
+}
 function introFrameForMap(){
   if(currentTheme&&currentTheme.id==="seattle")return SEA.frame;
   var b=(currentMap&&currentMap.bounds)||{minX:-400,minY:-500,maxX:400,maxY:500};
@@ -179,8 +209,8 @@ function beginIntroZoom(){
     G.police.forEach(function(pol){pol.visHeading=pol.heading;});}
   var si=document.getElementById("swipeIntro");
   introZoom.swipeQueued=!!(si&&si.classList.contains("on"));
-  if(currentTheme&&currentTheme.id==="seattle")
-    buildSeattleBackdrop(); /* bake now, not mid-dive */
+  if(isSeattleTheme())
+    scheduleSeattleBackdrop(); /* chunked bake, started at menu */
   try{buildDetailLayers();}catch(e){} /* no mid-dive bake jank */
   introZoom.t0=performance.now(); /* hold starts after the bake */
 }
@@ -2200,15 +2230,46 @@ var detailCache=null,detailBuildScheduled=false;
    evidence reads via __SLIPLINE__.perf. */
 var bakeJob=null,bakeStats={city:null,slices:0,maxSliceMs:0,
   totalMs:0,wallMs:0,done:false,canvasMB:0,freedMB:0,switches:0};
+/* Canvas budget (ASSETS section 15): <=64MB total resident decoded
+   RGBA (w*h*4): detail layers + Seattle backdrop + noise tiles +
+   building composites (incl. crossfade prev). detailCanvasMB is the
+   detail-layer share; canvasBreakdownMB is the measured total perf
+   evidence reads. Council measured ~110MB when only detail counted. */
+var CANVAS_BUDGET_MB=64;
+function canvasMBOf(c){return c?c.width*c.height*4/1048576:0;}
 function detailCanvasMB(){
   if(!detailCache)return 0;
   var bytes=["ground","street","buildings","top","base"].reduce(
-    function(a,k2){var c=detailCache[k2];
-      return a+(c?c.width*c.height*4:0);},0);
+    function(a,k2){return a+canvasMBOf(detailCache[k2])*1048576;},0);
+  return Math.round(bytes/104857.6)/10;
+}
+function compositeCanvasMB(){
+  if(!detailCache)return 0;
+  var bytes=0;
   ["extrude","filler"].forEach(function(k2){
     (detailCache[k2]||[]).forEach(function(en){
-      if(en.cache)bytes+=en.cache.px*4;});});
+      if(en.cache){bytes+=en.cache.px*4;
+        if(en.cache.prev)bytes+=en.cache.prev.px*4;}});});
   return Math.round(bytes/104857.6)/10;
+}
+function noiseCanvasMB(){
+  var mb=0;
+  if(typeof noiseTiles!=="undefined")
+    for(var k2 in noiseTiles)mb+=canvasMBOf(noiseTiles[k2]);
+  return Math.round(mb*10)/10;
+}
+function backdropCanvasMB(){
+  return Math.round(canvasMBOf(
+    typeof seaBackdrop!=="undefined"&&seaBackdrop?
+      seaBackdrop.canvas:null)*10)/10;
+}
+function canvasBreakdownMB(){
+  var detail=detailCanvasMB(),backdrop=backdropCanvasMB(),
+      noise=noiseCanvasMB(),composites=compositeCanvasMB();
+  return {detailMB:detail,backdropMB:backdrop,noiseMB:noise,
+    compositesMB:composites,
+    totalMB:Math.round((detail+backdrop+noise+composites)*10)/10,
+    budgetMB:CANVAS_BUDGET_MB};
 }
 function freeCanvas(c){
   if(c&&typeof c==="object"&&"width" in c&&"height" in c&&
@@ -2251,7 +2312,7 @@ function buildDetailLayers(){
     try{
       var r;
       do{r=job.gen.next();if(r.value)job.lastLabel=r.value;}
-      while(!r.done&&performance.now()-t0<8);
+      while(!r.done&&performance.now()-t0<4); /* slice cap headroom */
       var ms=performance.now()-t0;
       bakeStats.slices++;bakeStats.totalMs+=ms;
       if(ms>bakeStats.maxSliceMs){bakeStats.maxSliceMs=ms;
@@ -2318,7 +2379,12 @@ function noiseTile(seed,amp){
     img.data[idx]=g;img.data[idx+1]=g;img.data[idx+2]=g;img.data[idx+3]=255;
   }
   tc.putImageData(img,0,0);
-  noiseTiles[key]=c;return c;
+  noiseTiles[key]=c;
+  /* budget: cap resident noise tiles (each 256x256 = 0.25MB) */
+  var keys=Object.keys(noiseTiles);
+  while(keys.length>14){var old=keys.shift();
+    freeCanvas(noiseTiles[old]);delete noiseTiles[old];}
+  return c;
 }
 /* Draw noise over rect (user coords, k px per metre) at tileM metre
    tiles, world-aligned plus a per-surface offset so neighbours never
@@ -2343,6 +2409,16 @@ function noiseOverlay(c,x,y,w,h,tileM,k,seed,amp,alpha,offX,offY){
    Identity must survive deleting the words. Local coords: x along
    the market (-84..84m), y across (-25..25m, +y = 1st Ave side);
    caller translates/rotates, k = px per metre. */
+/* Whole-canvas grain in horizontal bands, one bake slice each:
+   a single overlay over a multi-megapixel canvas was a >50ms slice.
+   Bands share offX/offY so the tile phase is seamless. */
+function* noiseOverlayBands(c,x,y,w,h,tileM,k,seed,amp,alpha,offX,offY){
+  var bands=18,bh=h/bands;
+  for(var i=0;i<bands;i++){
+    yield "grain band";
+    noiseOverlay(c,x,y+i*bh,w,bh+1,tileM,k,seed,amp,alpha,offX,offY);
+  }
+}
 function drawPikeMarket(c,k,noClock){ /* R7 P2-4: backdrop copy carries no clock (double-clock peek) */
   function R(x,y,w,h,fill){c.fillStyle=fill;c.fillRect(x*k,y*k,w*k,h*k);}
   var blocks=[[-84,-58],[-54,-20],[-16,20],[24,56],[60,84]];
@@ -3072,8 +3148,15 @@ function* buildDetailLayersGen(){
      large tonal patches, pavement joint grid on the plat angle.
      Drawn under the fabric; visible in every alley, lot and gap so
      blocks sit IN a city instead of on a board. */
-  noiseOverlay(g,0,0,(maxX-minX)*k,(maxY-minY)*k,165,k,3,54,0.74);
-  noiseOverlay(g,0,0,(maxX-minX)*k,(maxY-minY)*k,52,k,4,46,0.42,31,17);
+  yield "noise tile";noiseTile(3,54);
+  yield "noise tile";noiseTile(4,46);
+  yield "noise tile";noiseTile(7,52);
+  yield "noise tile";noiseTile(8,44);
+  yield "noise tile";noiseTile(11,50);
+  yield "noise tile";noiseTile(12,46);
+  yield "noise tile";noiseTile(14,34);
+  yield* noiseOverlayBands(g,0,0,(maxX-minX)*k,(maxY-minY)*k,165,k,3,54,0.74);
+  yield* noiseOverlayBands(g,0,0,(maxX-minX)*k,(maxY-minY)*k,52,k,4,46,0.42,31,17);
   for(var gp2=0;gp2<110;gp2++){
     var gph=detailHash(gp2*37,11);
     var gpx=minX+gph*(maxX-minX),gpy=minY+detailHash(11,gp2*29)*(maxY-minY);
@@ -3136,7 +3219,9 @@ function* buildDetailLayersGen(){
        identical roofs instead of a checkerboard rectangle. */
     var diagA=0.555,ca2=Math.cos(diagA),sa2=Math.sin(diagA);
     var cxm=60,cym=-60,ext=Math.hypot(maxX-minX,maxY-minY)/2+160;
-    for(var u2=-ext;u2<ext;u2+=62)for(var v2=-ext;v2<ext;v2+=53){
+    for(var u2=-ext;u2<ext;u2+=62){
+      yield "downtown fabric row";
+      for(var v2=-ext;v2<ext;v2+=53){
       var bx=cxm+u2*ca2-v2*sa2,by=cym+u2*sa2+v2*ca2;
       if(bx<minX-80||bx>maxX+80||by<minY-80||by>maxY+80)continue;
       if(bx<seaShoreX(by)+26||seaInLake(bx,by))continue;
@@ -3226,6 +3311,7 @@ function* buildDetailLayersGen(){
         }
       });
       g.restore();
+      }
     }
   }else{
   yield "Generic city fabric on the streetgrid a"; /* bake slice boundary */
@@ -3308,7 +3394,8 @@ function* buildDetailLayersGen(){
   yield "R4 grain over the fabric itself fabric"; /* bake slice boundary */
   /* R4: grain over the fabric itself (fabric roofs + lots + alleys
      share one material world with the real roofs above them) */
-  noiseOverlay(g,0,0,(maxX-minX)*k,(maxY-minY)*k,96,k,5,48,0.36,47,23);
+  yield "noise tile";noiseTile(5,48);
+  yield* noiseOverlayBands(g,0,0,(maxX-minX)*k,(maxY-minY)*k,96,k,5,48,0.36,47,23);
   yield "Water deep teal golden shore line spars"; /* bake slice boundary */
   /* Water: deep teal, golden shore line, sparse moonlit speckles
      clipped inside the polygon (reference: dark harbour, lit piers). */
@@ -3831,7 +3918,7 @@ function* buildDetailLayersGen(){
     if(isSeattle){
       var tcx=0,tcy=0;
       for(var wi=0;wi+1<flat.length;wi+=2){tcx+=flat[wi];tcy+=flat[wi+1];}
-      if(tcx/n<seaShoreX(tcy/n)+4)continue; /* pier shed: dynamic pier owns it */
+      if(tcx/n<seaShoreX(tcy/n)+34)continue; /* pier shed: dynamic pier owns it (curved shore margin) */
     }
     var bx0=1e9,bx1=-1e9,by0=1e9,by1=-1e9;
     for(var i=0;i+1<flat.length;i+=2){
@@ -3964,6 +4051,7 @@ function* buildDetailLayersGen(){
       else bctx.lineTo(X(flat[pi]),Y(flat[pi+1]));
     }
     bctx.closePath();bctx.clip();
+    yield "building stage";
     /* value-noise patches: large soft light/dark mottling so no roof
        is one flat slab (the satellite read is mostly this) */
     var patches2=Math.max(4,Math.min(14,Math.round(bw*bh/480)));
@@ -4033,6 +4121,7 @@ function* buildDetailLayersGen(){
         bctx.fillRect(X(gx4+gjx),Y(gy4+gjy),
           Math.max(1,(1+gh2*1.3)*k),Math.max(1,(0.8+gh2)*k));
       }
+    yield "building stage";
     /* roof material by hash class: membrane seams / standing-seam
        metal / gravel (grain only) / panel grid / India tile rows.
        Feature scale is metres, like the reference aerials. */
@@ -4115,7 +4204,8 @@ function* buildDetailLayersGen(){
             (7+rph2*10)*k,(5+rph2*7)*k);
         }
       }
-      /* terrace / setback volume / tower crown (R4 P1-6): big roofs
+      yield "building stage";
+    /* terrace / setback volume / tower crown (R4 P1-6): big roofs
          get a second form, not just furniture on a slab */
       if(bw*bh>1500&&levels>=3){
         var terH=detailHash(cx*11,cy*7);
@@ -4286,6 +4376,7 @@ function* buildDetailLayersGen(){
       }
       bctx.restore();
     }
+    yield "building stage";
     /* Facade band: ONLY street-facing edges (midpoint near a road),
        at most two. A dim wall plane inside the footprint edge with a
        clustered window grid, luminance-capped so it never competes
@@ -4398,7 +4489,7 @@ function* buildDetailLayersGen(){
      A smaller footprint whose centre sits inside a larger one (or
      whose bbox mostly coincides) draws flat, under the winner. */
   for(var _ei=0;_ei<extrudeList.length;_ei++){
-    if(_ei%4===0)yield "overlap suppression";
+    if(_ei%2===0)yield "overlap suppression";
     var en=extrudeList[_ei];
     if(en.suppress||en.flatOnly)continue;
     for(var oi=0;oi<extrudeList.length;oi++){
@@ -4420,7 +4511,7 @@ function* buildDetailLayersGen(){
   /* Asphalt wear (street layer): wheel tracks, patches, grain.
      World-anchored, baked once; paint drawn later stays readable. */
   for(var _ai=0;_ai<EDGES.length;_ai++){
-    if(_ai%6===0)yield "asphalt wear";
+    if(_ai%3===0)yield "asphalt wear";
     var e=EDGES[_ai];
     var a=NODES[e.a],bb=NODES[e.b];
     var dx=bb.x-a.x,dy=bb.y-a.y,L=Math.hypot(dx,dy)||1;
@@ -4452,7 +4543,7 @@ function* buildDetailLayersGen(){
      stops hard at a facade and never reappears behind the building.
      The facade facing the lamp carries the bounce (above). */
   for(var _li=0;_li<lamps.length;_li++){
-    if(_li%5===0)yield "lamp pools";
+    yield "lamp pool";
     var l=lamps[_li];
     if(isSeattle&&l[0]<seaShoreX(l[1])+10)continue;
     if(insideBuilding(l[0],l[1],1))continue;
@@ -4487,7 +4578,7 @@ function* buildDetailLayersGen(){
     });
   }
   for(var _ti=0;_ti<trees.length;_ti++){
-    if(_ti%4===0)yield "trees";
+    if(_ti%2===0)yield "trees";
     var tr=trees[_ti];
     if(isSeattle&&tr[0]<seaShoreX(tr[1])+16)continue;
     if(insideBuilding(tr[0],tr[1],6))continue;
@@ -4591,7 +4682,7 @@ function* buildDetailLayersGen(){
   var parkedPaint=["#7c8794","#8a4a3c","#4c6a58","#9aa0a6","#44546e",
     "#77684e","#5c4a6e","#b8bcc0","#6e3a3a","#3a5a72"];
   for(var _pi=0;_pi<EDGES.length;_pi++){
-    if(_pi%4===0)yield "parked cars";
+    if(_pi%2===0)yield "parked cars";
     var e=EDGES[_pi];
     var a=NODES[e.a],bb=NODES[e.b],len=e.len;
     if(len<46||e.roadClass!=="major")continue;
@@ -4694,7 +4785,7 @@ function* buildDetailLayersGen(){
     [[g,kLo,ground],[sctx,kLo,street],[basectx,kLo,base],[bctx,k,bld],[t,k,top]]
     .forEach(function(layer){
       var lc=layer[0],lk=layer[1],cv=layer[2];
-      var fade=64*lk,gw=cv.width,gh2=cv.height; /* R3: wider feather */
+      var fade=96*lk,gw=cv.width,gh2=cv.height; /* LOD seam feather */
       lc.save();lc.setTransform(1,0,0,1,0,0);
       lc.globalCompositeOperation="destination-out";
       [[0,0,fade,0],[gw,0,gw-fade,0],[0,0,0,fade],[0,gh2,0,gh2-fade]]
@@ -4715,12 +4806,12 @@ function* buildDetailLayersGen(){
         lc.save();lc.setTransform(1,0,0,1,0,0);
         lc.globalCompositeOperation="destination-out";
         lc.beginPath();
-        SEA_SHORE.forEach(function(pt,i){
-          var gx=(pt[0]-8-minX)*lk,gy=(maxY-pt[1])*lk;
-          if(i===0)lc.moveTo(gx,gy);else lc.lineTo(gx,gy);
-        });
-        lc.lineTo(0,(maxY-SEA_SHORE[SEA_SHORE.length-1][1])*lk);
-        lc.lineTo(0,(maxY-SEA_SHORE[0][1])*lk);
+        /* sampled curved shore, same function as backdrop/gameplay */
+        for(var sy2=minY;sy2<=maxY;sy2+=48){
+          var gx=(seaShoreX(sy2)-8-minX)*lk,gy=(maxY-sy2)*lk;
+          if(sy2===minY)lc.moveTo(gx,gy);else lc.lineTo(gx,gy);
+        }
+        lc.lineTo(0,0);lc.lineTo(0,lc.canvas.height);
         lc.closePath();lc.fillStyle="#000";lc.fill();
         lc.restore();
       });
@@ -4848,12 +4939,11 @@ function drawDetailLayer(which,alphaMul){
   /* R3 P1-2: wider cross-fade band (was 0.32->1.17) so mid-dive
      the detail rectangle never sits at near-full opacity inside
      lighter backdrop fabric */
-  if(currentTheme&&currentTheme.id==="seattle"&&sc<1.5){
-    /* R4 P1-2: asymmetric handoff. Backdrop fabric is the city until
-       sc~0.38, detail then reaches opaque by sc~0.82 (was 58% at the
-       p=0.6 still = double exposure). One city at a time. */
-    var da=Math.max(0,Math.min(1,(sc-0.38)/0.44));
-    layerAlpha=da*da*(3-2*da);
+  if(isSeattleTheme()&&sc<1.5){
+    /* LOD handoff: backdrop fabric is the city until sc 0.38, detail
+       reaches opaque by sc 0.9 (topviewLod.detail). One city at a
+       time, no seam rectangle at any point in the dive. */
+    layerAlpha=topviewLod(sc).detail;
   }
   /* alphaMul<=1 multiplies; alphaMul>1 is a floor (1+floor): the
      baked roof layer must stay opaque under the opaque extruded
@@ -5612,7 +5702,7 @@ function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
     var compRes=Math.min(DPR,1.6);
     var px=Math.ceil(bw*compRes)*Math.ceil(bh*compRes);
     if(bw<=820&&bh<=820&&
-       (detailCache.compPx||0)-(en.cache?en.cache.px:0)+px<=4200000){
+       (detailCache.compPx||0)-(en.cache?en.cache.px:0)+px<=2000000){
       if(staleDetail&&(detailCache.detailRebakeLeft||0)>0)
         detailCache.detailRebakeLeft--;
       else detailCache.rebakeLeft--;
@@ -5655,7 +5745,8 @@ function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
     Math.min(1,(performance.now()-en.cache.born)/220):1;
   if(fadeIn<1)blitCache(en.cache.prev,1);
   blitCache(en.cache,fadeIn);
-  if(fadeIn>=1)en.cache.prev=null;
+  if(fadeIn>=1&&en.cache.prev){
+    freeCanvas(en.cache.prev.cv);en.cache.prev=null;}
   drawBeacon(en,shift,basePts);
 }
 function buildRoadClipPath(sc,viewR,invert,hwMul){
@@ -5700,7 +5791,10 @@ function drawBuildingsStack(sc){
   /* trees/parked/signals under extruded roofs: a shifted roof may
      cover a canopy, never the other way round (trees-on-roofs P1).
      Road corridor clip keeps roofs off parked cars/signals. */
-  if(sc>=(introZoom?1.45:1.1))drawDetailLayer("top"); /* R6 perf */
+  if(isSeattleTheme()){
+    var topA=topviewLod(sc).topLayer;
+    if(topA>0.02)drawDetailLayer("top",topA);
+  }else if(sc>=1.1)drawDetailLayer("top");
   drawExtrudedBuildings(sc);
 }
 function drawExtrudedBuildings(sc){
@@ -5733,12 +5827,15 @@ function drawExtrudedBuildings(sc){
   detailCache.detailRebakeLeft=introZoom?(sc>1.55?40:(sc>1.1?18:8)):10; /* R7 P1-2: landing detail lands with the car */
   /* memory bound: drop composites far from the camera before the
      cap refuses a visible bake (turning sweep hit 14.2MB in R3) */
-  if((detailCache.compPx||0)>1800000){ /* R7: earlier detail residency, tighter eviction */
+  if((detailCache.compPx||0)>1400000){ /* canvas budget eviction */
     var evict=function(list){list.forEach(function(en2){
       if(en2.cache&&Math.hypot(en2.cx-cam.x,en2.cy-cam.y)>
          Math.max(330,Math.hypot(W,H)/2/sc+140)){
         detailCache.compPx-=en2.cache.px;
-        detailCache.compCount--;en2.cache=null;
+        detailCache.compCount--;
+        freeCanvas(en2.cache.cv);
+        if(en2.cache.prev)freeCanvas(en2.cache.prev.cv);
+        en2.cache=null;
       }});};
     evict(detailCache.extrude);evict(detailCache.filler);
   }
@@ -6101,39 +6198,84 @@ var SEA={
   wheel:{x:-362,y:-18},market:{x:-392,y:178}, /* west of 1st Ave at Union: in gameplay frame */
   lumen:{x:270,y:-1010},tmobile:{x:355,y:-1340},
   ferry:{x:-790,y:-150},ferry2:{x:-1010,y:640},
+  colman:{x:-392,y:-215},aquarium:{x:-398,y:92},
+  smith:{x:-118,y:-612},columbia:{x:-72,y:-208},
+  library:{x:8,y:-362},kingSt:{x:332,y:-792},
+  spheres:{x:218,y:452},westlake:{x:-98,y:428},
   /* intro frame: bay SW, downtown centre-right, centre NW, lake NE */
   frame:{x:-340,y:390,w:1750,h:3790}
 };
-/* Shoreline polyline, south to north (x at given y, interpolated). */
+/* Shoreline control points, south to north. Elliott Bay curves:
+   the downtown reach bows west around the piers, then the shore
+   sweeps NW past Seattle Center toward Magnolia. seaShoreX is a
+   Hermite spline through the points (tangents from neighbours,
+   clamped near the segment chord so it never crosses Alaskan Way),
+   sampled densely by backdrop, detail cut and gameplay water so
+   all three agree and no straight diagonal shows at gameplay. */
 var SEA_SHORE=[[180,-1900],[60,-1450],[-40,-1080],[-170,-760],
-  [-270,-470],[-320,-260],[-352,-60],[-398,120],[-472,330],
+  [-270,-470],[-305,-360],[-320,-260],[-342,-160],[-352,-60],
+  [-382,30],[-398,120],[-440,225],[-472,330],[-535,445],
   [-588,560],[-762,880],[-1050,1350],[-1500,2050],[-1900,2600]];
 function seaShoreX(y){
   var pts=SEA_SHORE;
   if(y<=pts[0][1])return pts[0][0];
   for(var i=1;i<pts.length;i++){
     if(y<=pts[i][1]){
-      var a=pts[i-1],b=pts[i],f=(y-a[1])/((b[1]-a[1])||1);
-      return a[0]+(b[0]-a[0])*f;
+      var a=pts[i-1],b=pts[i],dy=(b[1]-a[1])||1,f=(y-a[1])/dy;
+      var pa=pts[Math.max(0,i-2)],nb=pts[Math.min(pts.length-1,i+1)];
+      var ma=(b[0]-pa[0])/((b[1]-pa[1])||1)*dy;
+      var mb=(nb[0]-a[0])/((nb[1]-a[1])||1)*dy;
+      var f2=f*f,f3=f2*f;
+      var x=(2*f3-3*f2+1)*a[0]+(f3-2*f2+f)*ma+
+            (-2*f3+3*f2)*b[0]+(f3-f2)*mb;
+      var lo=Math.min(a[0],b[0])-7,hi=Math.max(a[0],b[0])+7;
+      return Math.max(lo,Math.min(hi,x));
     }
   }
   return pts[pts.length-1][0];
 }
-function seaInLake(x,y){ /* Lake Union, south shore ~y1620 */
+/* Sampled shore points [x+off,y] every stepM, south to north. */
+function seaShorePts(off,stepM,y0,y1){
+  var pts=[];
+  for(var y=y0;y<=y1;y+=stepM)pts.push([seaShoreX(y)+off,y]);
+  pts.push([seaShoreX(y1)+off,y1]);
+  return pts;
+}
+function seaInLake(x,y){ /* Lake Union, curved south shore ~y1620 */
   if(y<1560)return false;
-  var south=1620+Math.max(0,(x-420))*0.12-Math.max(0,(120-x))*0.55;
+  var south=1620+Math.max(0,(x-420))*0.12-Math.max(0,(120-x))*0.55
+    +Math.sin((x-80)/260)*26;
   return x>40&&x<1080&&y>south;
 }
-var seaBackdrop=null;
-function buildSeattleBackdrop(){
-  if(seaBackdrop)return seaBackdrop;
-  var minX=-2000,maxX=1250,minY=-2050,maxY=2850,k=0.72;
+var seaBackdrop=null,seaBakeJob=null;
+var seaBakeStats={slices:0,maxSliceMs:0,maxSliceLabel:null,
+  totalMs:0,wallMs:0,done:false};
+/* Chunked backdrop bake (ASSETS section 15): generator with slice
+   boundaries between districts/sections; driver runs <=8ms slices
+   from the menu so neither menu nor intro start freezes on a
+   synchronous whole-city paint. k=0.58px/m: intro fit is ~0.22px/m
+   so the plate is still >2.5x supersampled where it is the city,
+   and resident canvas drops 31.5MB -> ~19.5MB (budget <=64MB). */
+function* buildSeattleBackdropGen(){
+  var minX=-2000,maxX=1250,minY=-2050,maxY=2850,k=0.58;
   var c=document.createElement("canvas");
   c.width=Math.ceil((maxX-minX)*k);c.height=Math.ceil((maxY-minY)*k);
   var g=c.getContext("2d");
   function X(x){return (x-minX)*k;} function Y(y){return (maxY-y)*k;}
   function path(pts){g.beginPath();pts.forEach(function(p,i){
     if(i===0)g.moveTo(X(p[0]),Y(p[1]));else g.lineTo(X(p[0]),Y(p[1]));});}
+  /* quadratic-through-midpoints: arterials and shore strokes curve */
+  function smoothPath(pts){
+    g.beginPath();
+    if(pts.length<3){path(pts);return;}
+    g.moveTo(X(pts[0][0]),Y(pts[0][1]));
+    for(var i=1;i<pts.length-1;i++){
+      var mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;
+      g.quadraticCurveTo(X(pts[i][0]),Y(pts[i][1]),X(mx),Y(my));
+    }
+    var last=pts[pts.length-1];
+    g.lineTo(X(last[0]),Y(last[1]));
+  }
   function hash(x,y){return detailHash(x*1.37,y*0.91);}
   var roofs=["#5a626c","#6e767f","#7d7a72","#8a7a66","#97928a",
     "#4e6478","#8a5f4c","#66584a","#46525e","#aaa49a","#3d5a72"];
@@ -6148,12 +6290,16 @@ function buildSeattleBackdrop(){
 
   /* ---- building fabric by district: rooftops fill the blocks,
      streets are the golden gaps between them (satellite read) ---- */
-  function fabric(cx,cy,w,h,ang,bw,bh,green,small){
+  function* fabric(cx,cy,w,h,ang,bw,bh,green,small,pal){
+    var palRoofs=(pal&&pal.roofs)||roofs;
+    var palTone=(pal&&pal.tone)||1;
     var ca=Math.cos(ang),sa=Math.sin(ang);
     /* downtown lattice stays exact (detail-layer alignment);
        every other district jitters so the fabric is not checkerboard */
     var jitter=!(bw===62&&cx===60&&cy===-60);
-    for(var u=-w/2;u<w/2;u+=bw)for(var v=-h/2;v<h/2;v+=bh){
+    for(var u=-w/2,rowI=0;u<w/2;u+=bw,rowI++){
+      if(rowI%2===0)yield "fabric row";
+      for(var v=-h/2;v<h/2;v+=bh){
       var ju=jitter?(hash(u*0.37+cx,v*0.41)-0.5)*bw*0.34:0;
       var jv=jitter?(hash(v*0.43,u*0.31+cy)-0.5)*bh*0.34:0;
       var x=cx+(u+ju)*ca-(v+jv)*sa,y=cy+(u+ju)*sa+(v+jv)*ca;
@@ -6239,8 +6385,9 @@ function buildSeattleBackdrop(){
         if(towerF>0.35&&ch>0.5){ /* glass tower roof, desaturated */
           g.fillStyle=desatHex("#4e708e",0.34,0.6+ch*0.34);
         }else{
-          g.fillStyle=desatHex(roofs[Math.floor(ch*97)%roofs.length],
-            0.42,0.34+ch*0.4+towerF*0.12);
+          g.fillStyle=desatHex(
+            palRoofs[Math.floor(ch*97)%palRoofs.length],
+            0.42,(0.34+ch*0.4+towerF*0.12)*palTone);
         }
         g.fillRect(rx-rw/2,ry-rh/2,rw,rh);
         g.fillStyle="rgba(190,215,250,.09)";
@@ -6273,28 +6420,43 @@ function buildSeattleBackdrop(){
         }
       });
       g.restore();
+      }
     }
   }
   var diag=0.555; /* downtown plat: avenues NW-SE, streets NE-SW */
-  fabric(-350,420,3300,4900,0,88,78,0.12,true); /* base city fabric */
-  fabric(60,-60,1750,2050,diag,62,53,0.09,false);     /* downtown */
-  fabric(-250,600,1050,520,diag,62,53,0.09,false);    /* Belltown */
-  fabric(-680,1280,1250,1050,0,82,72,0.2,true);        /* Queen Anne */
-  fabric(300,1260,780,760,0,88,76,0.08,false);          /* S Lake Union */
-  fabric(920,760,820,1900,0,84,74,0.14,true);           /* Capitol Hill */
-  fabric(210,-1050,1250,1050,0.06,104,88,0.05,false);   /* Pioneer/SODO */
-  fabric(-1050,1750,950,900,0.3,96,84,0.3,true);        /* Magnolia/Interbay */
-  fabric(430,2250,1150,760,0,84,74,0.16,true);          /* Eastlake/Fremont E */
-  fabric(-420,2280,1050,760,0,84,74,0.2,true);          /* Fremont/Wallingford */
+  /* district fabric: palette/density per district, not uniform
+     noise. Downtown keeps the shared palette exactly (detail-layer
+     cell match); Belltown cooler, Queen Anne warm+green, S Lake
+     Union glass-blue, Capitol Hill brick, SODO pale warehouses. */
+  yield* fabric(-350,420,3300,4900,0,88,78,0.12,true,
+    {roofs:["#5a626c","#6e767f","#7d7a72","#66584a","#46525e"],tone:0.92});
+  yield* fabric(60,-60,1750,2050,diag,62,53,0.09,false); /* downtown */
+  yield* fabric(-250,600,1050,520,diag,62,53,0.09,false,
+    {roofs:["#5d6a76","#6e7a84","#7a7f7c","#8a7a66","#4e6478"],tone:1.0});
+  yield* fabric(-680,1280,1250,1050,0,82,72,0.2,true,
+    {roofs:["#8a7a66","#97928a","#7d6a58","#8a5f4c","#aaa49a"],tone:1.02});
+  yield* fabric(300,1260,780,760,0,88,76,0.08,false,
+    {roofs:["#4e6478","#3d5a72","#5d7286","#6e767f","#46525e"],tone:1.05});
+  yield* fabric(920,760,820,1900,0,84,74,0.14,true,
+    {roofs:["#8a5f4c","#7a5244","#8a7a66","#6e5a4c","#97928a"],tone:0.98});
+  yield* fabric(210,-1050,1250,1050,0.06,104,88,0.05,false,
+    {roofs:["#aaa49a","#97928a","#8a857c","#7d7a72","#b5b0a6"],tone:1.14});
+  yield* fabric(-1050,1750,950,900,0.3,96,84,0.3,true,
+    {roofs:["#6e767f","#7d7a72","#5d6a5e","#8a7a66"],tone:0.95});
+  yield* fabric(430,2250,1150,760,0,84,74,0.16,true,
+    {roofs:["#7d7a72","#8a7a66","#6e767f","#97928a"],tone:1.0});
+  yield* fabric(-420,2280,1050,760,0,84,74,0.2,true,
+    {roofs:["#8a7a66","#7d7a72","#97928a","#8a5f4c"],tone:1.0});
 
   /* ---- golden street grid over the fabric gaps ---- */
-  function gridLines(cx,cy,w,h,ang,bw,bh,alpha){
+  function* gridLines(cx,cy,w,h,ang,bw,bh,alpha){
     var ca=Math.cos(ang),sa=Math.sin(ang);
     g.lineCap="round";
-    function line(x1,y1,x2,y2,seed){
+    function line(x1,y1,x2,y2,seed,collector){
       var lh=hash(seed,cx+cy);
-      if(lh<0.1)return; /* missing minor streets break the moire */
-      var a=alpha*(0.35+lh*0.75);
+      if(!collector&&lh<0.1)return; /* missing minors break moire */
+      /* road hierarchy at city zoom: collectors read, minors whisper */
+      var a=alpha*(collector?1.5:0.55)*(0.35+lh*0.75);
       /* segmented with gaps, like lit blocks between dark ones */
       var segs=5;
       for(var si3=0;si3<segs;si3++){
@@ -6304,38 +6466,48 @@ function buildSeattleBackdrop(){
         var gx1=x1+(x2-x1)*f0,gy1=y1+(y2-y1)*f0;
         var gx2=x1+(x2-x1)*f1,gy2=y1+(y2-y1)*f1;
         g.strokeStyle="rgba(255,196,120,"+(a*0.06)+")";
-        g.lineWidth=Math.max(1,(3.6+lh*2.4)*k);
+        g.lineWidth=Math.max(1,(collector?5.2:3.0)+lh*2.4)*k;
         g.beginPath();g.moveTo(X(gx1),Y(gy1));g.lineTo(X(gx2),Y(gy2));g.stroke();
         g.strokeStyle="rgba(255,220,165,"+(a*0.24)+")";
         g.lineWidth=Math.max(1,(0.9+lh*0.9)*k);
         g.beginPath();g.moveTo(X(gx1),Y(gy1));g.lineTo(X(gx2),Y(gy2));g.stroke();
       }
     }
-    for(var u=-w/2;u<=w/2;u+=bw){
+    var li=0;
+    for(var u=-w/2;u<=w/2;u+=bw,li++){
+      if(li%4===0)yield "grid lines";
       line(cx+u*ca+(h/2)*sa,cy+u*sa-(h/2)*ca,
-           cx+u*ca-(h/2)*sa,cy+u*sa+(h/2)*ca,u*1.7+3);
+           cx+u*ca-(h/2)*sa,cy+u*sa+(h/2)*ca,u*1.7+3,li%3===0);
     }
-    for(var v=-h/2;v<=h/2;v+=bh){
+    for(var v=-h/2;v<=h/2;v+=bh,li++){
+      if(li%4===0)yield "grid lines";
       line(cx-(w/2)*ca-v*sa,cy-(w/2)*sa+v*ca,
-           cx+(w/2)*ca-v*sa,cy+(w/2)*sa+v*ca,v*2.3+11);
+           cx+(w/2)*ca-v*sa,cy+(w/2)*sa+v*ca,v*2.3+11,li%3===0);
     }
   }
-  gridLines(60,-60,1750,2050,diag,88,76,0.21);
-  gridLines(-250,600,1050,520,diag,92,78,0.32);
-  gridLines(-680,1280,1250,1050,0,82,72,0.36);
-  gridLines(300,1260,780,760,0,88,76,0.34);
-  gridLines(920,760,820,1900,0,84,74,0.36);
-  gridLines(210,-1050,1250,1050,0.06,104,88,0.32);
-  gridLines(-1050,1750,950,900,0.3,96,84,0.3);
-  gridLines(430,2250,1150,760,0,84,74,0.34);
-  gridLines(-420,2280,1050,760,0,84,74,0.34);
+  yield* gridLines(60,-60,1750,2050,diag,88,76,0.21);
+  yield* gridLines(-250,600,1050,520,diag,92,78,0.32);
+  yield* gridLines(-680,1280,1250,1050,0,82,72,0.36);
+  yield* gridLines(300,1260,780,760,0,88,76,0.34);
+  yield* gridLines(920,760,820,1900,0,84,74,0.36);
+  yield* gridLines(210,-1050,1250,1050,0.06,104,88,0.32);
+  yield* gridLines(-1050,1750,950,900,0.3,96,84,0.3);
+  yield* gridLines(430,2250,1150,760,0,84,74,0.34);
+  yield* gridLines(-420,2280,1050,760,0,84,74,0.34);
 
+  /* prewarm noise tiles one per slice: first-use tile creation
+     inside a fabric/building step was the >50ms slice overshoot */
+  yield "noise tile";noiseTile(3,54);
+  yield "noise tile";noiseTile(5,46);
+  yield "noise tile";noiseTile(9,62);
+  yield "noise tile";noiseTile(13,40);
+  yield "noise tile";noiseTile(23,36);
   /* R4: material grain over the whole fabric (confetti -> city) */
-  noiseOverlay(g,0,0,c.width,c.height,210,k,3,54,0.52);
-  noiseOverlay(g,0,0,c.width,c.height,57,k,5,46,0.3,47,23);
+  yield* noiseOverlayBands(g,0,0,c.width,c.height,210,k,3,54,0.52);
+  yield* noiseOverlayBands(g,0,0,c.width,c.height,57,k,5,46,0.3,47,23);
   /* R6 P2-5: large value-noise breakup so the fabric stops reading
      as a regular tile quilt in intro stills */
-  noiseOverlay(g,0,0,c.width,c.height,430,k,9,62,0.5,113,61);
+  yield* noiseOverlayBands(g,0,0,c.width,c.height,430,k,9,62,0.5,113,61);
   for(var qv=0;qv<46;qv++){
     var qh=hash(qv*67,13);
     g.fillStyle=qh>0.5?"rgba(255,240,214,.05)":"rgba(4,8,16,.09)";
@@ -6344,14 +6516,16 @@ function buildSeattleBackdrop(){
       (120+qh*260)*k,(80+qh*160)*k,qh*3,0,7);g.fill();
   }
   /* ---- Elliott Bay + Lake Union water over fabric ---- */
-  function waterPoly(pts){
+  function* waterPoly(pts){
     path(pts);g.closePath();
     var wg=g.createLinearGradient(X(-1900),0,X(-250),0);
     wg.addColorStop(0,"#06203a");wg.addColorStop(0.75,"#0a2f4e");
     wg.addColorStop(1,"#10405f");
     g.fillStyle=wg;g.fill();
     g.save();g.clip();
-    for(var sx=minX;sx<maxX;sx+=19)for(var sy=minY;sy<maxY;sy+=25){
+    for(var sx=minX,sxI=0;sx<maxX;sx+=19,sxI++){
+      if(sxI%10===0)yield "water speckle";
+      for(var sy=minY;sy<maxY;sy+=25){
       var sh=hash(sx,sy);
       if(sh<0.5)continue;
       var nearShore=Math.abs(sx-seaShoreX(sy))<190;
@@ -6362,6 +6536,7 @@ function buildSeattleBackdrop(){
       var jy=sy+(sh-0.5)*17;
       g.beginPath();g.moveTo(X(sx+sh*9),Y(jy));
       g.lineTo(X(sx+sh*9+5+sh*8),Y(jy));g.stroke();
+      }
     }
     /* R4 water: large tonal patches, noise, shore reflection columns */
     for(var wp3=0;wp3<70;wp3++){
@@ -6372,7 +6547,7 @@ function buildSeattleBackdrop(){
       g.ellipse(X(wpx),Y(wpy),(60+wph2*150)*k,(30+wph2*70)*k,wph2*2.4,0,7);
       g.fill();
     }
-    noiseOverlay(g,0,0,c.width,c.height,230,k,13,40,0.5);
+    yield* noiseOverlayBands(g,0,0,c.width,c.height,230,k,13,40,0.5);
     g.lineCap="round";
     for(var ry=-1500;ry<1900;ry+=42){
       var rh2=hash(ry*1.7,19);
@@ -6390,11 +6565,16 @@ function buildSeattleBackdrop(){
     }
     g.restore();
   }
-  var bayPts=SEA_SHORE.slice().reverse()
+  /* sampled curved shores (55m), never the raw control polygon */
+  var bayPts=seaShorePts(0,55,minY,maxY).reverse()
     .concat([[minX,minY],[minX,maxY]]);
-  waterPoly(bayPts);
-  waterPoly([[40,2050],[90,1720],[300,1635],[620,1645],[900,1740],
-    [1040,1980],[1080,2850],[120,2850],[40,2350]]);
+  yield* waterPoly(bayPts);
+  var lakePts=[];
+  for(var lx2=60;lx2<=1040;lx2+=70)
+    lakePts.push([lx2,1620+Math.max(0,lx2-420)*0.12
+      -Math.max(0,120-lx2)*0.55+Math.sin((lx2-80)/260)*26]);
+  lakePts.push([1080,2050],[1080,2850],[120,2850],[40,2350],[40,1900]);
+  yield* waterPoly(lakePts);
   /* Ship Canal: Lake Union to the bay, north of Queen Anne. Same
      water as the bay, lit banks, bridges crossing it. */
   function canalPath(){
@@ -6414,39 +6594,25 @@ function buildSeattleBackdrop(){
     g.fillRect(-7*k,-30*k,2.2*k,60*k);g.fillRect(4.8*k,-30*k,2.2*k,60*k);
     g.restore();
   });
-  /* golden shore line + waterfront park strip */
-  path(SEA_SHORE);
+  /* golden shore line + waterfront park strip, on the curve */
+  yield "shore strokes";
+  smoothPath(seaShorePts(0,55,minY,maxY));
   g.strokeStyle="rgba(255,205,130,.5)";g.lineWidth=Math.max(1.2,3*k);
   g.stroke();
   g.strokeStyle="rgba(64,110,72,.5)";g.lineWidth=Math.max(2,13*k);
-  g.beginPath();
-  SEA_SHORE.forEach(function(p,i){
-    var x=p[0]+24,y=p[1];
-    if(i===0)g.moveTo(X(x),Y(y));else g.lineTo(X(x),Y(y));
-  });
+  smoothPath(seaShorePts(24,55,minY,maxY));
   g.stroke();
   /* Alaskan Way / waterfront highway just inland of the piers */
   g.strokeStyle="rgba(70,80,92,.9)";g.lineWidth=Math.max(2,11*k);
-  g.beginPath();
-  SEA_SHORE.forEach(function(p,i){
-    if(p[1]<-900||p[1]>1150)return;
-    var x=p[0]+44,y=p[1];
-    if(i===0||SEA_SHORE[i-1][1]<-900)g.moveTo(X(x),Y(y));
-    else g.lineTo(X(x),Y(y));
-  });
+  smoothPath(seaShorePts(44,55,-900,1150));
   g.stroke();
   g.strokeStyle="rgba(255,210,140,.4)";g.lineWidth=Math.max(1.2,2.4*k);
-  g.beginPath();
-  SEA_SHORE.forEach(function(p,i){
-    if(p[1]<-900||p[1]>1150)return;
-    var x=p[0]+44,y=p[1];
-    if(i===0||SEA_SHORE[i-1][1]<-900)g.moveTo(X(x),Y(y));
-    else g.lineTo(X(x),Y(y));
-  });
+  smoothPath(seaShorePts(44,55,-900,1150));
   g.stroke();
 
   /* ---- finger piers + sheds, Pier 70 down to Colman Dock ---- */
-  for(var py=520;py>=-540;py-=76){
+  for(var py=520,pyI=0;py>=-540;py-=76,pyI++){
+    yield "pier";
     var sx2=seaShoreX(py)-2;
     var ph3=hash(py,7);
     var len=py>-120&&py<40?96:54+ph3*40;
@@ -6457,6 +6623,7 @@ function buildSeattleBackdrop(){
     g.restore();
   }
   /* marinas: dock fingers + boat speckle, Lake Union south/west */
+  yield "marinas";
   for(var mx=140;mx<920;mx+=64){
     var my=1665+Math.max(0,mx-420)*0.12;
     g.fillStyle="rgba(70,80,92,.9)";
@@ -6470,21 +6637,27 @@ function buildSeattleBackdrop(){
 
   /* ---- arterials: Denny seam, Mercer, Aurora, I-5 ---- */
   function arterial(pts,w,alpha){
-    path(pts);g.strokeStyle="rgba(255,190,100,"+(alpha*0.4)+")";
+    smoothPath(pts);g.strokeStyle="rgba(255,190,100,"+(alpha*0.4)+")";
     g.lineWidth=Math.max(1.4,w*k);g.lineCap="round";g.lineJoin="round";
     g.stroke();
-    path(pts);g.strokeStyle="rgba(255,216,150,"+alpha+")";
+    smoothPath(pts);g.strokeStyle="rgba(255,216,150,"+alpha+")";
     g.lineWidth=Math.max(1,w*0.34*k);g.stroke();
   }
-  arterial([[-600,585],[-200,625],[220,665],[560,700]],10,0.2); /* Denny */
-  arterial([[-760,1330],[-200,1385],[330,1420],[700,1460]],10,0.17); /* Mercer */
-  arterial([[-60,640],[-45,1100],[-30,1560],[10,2050]],10,0.16); /* Aurora */
+  yield "arterials";
+  /* hierarchy: arterials widest/brightest, collectors below them,
+     minor grid whispering underneath (gridLines) */
+  arterial([[-600,585],[-200,625],[220,665],[560,700]],12,0.22); /* Denny */
+  arterial([[-760,1330],[-200,1385],[330,1420],[700,1460]],12,0.19); /* Mercer */
+  arterial([[-60,640],[-45,1100],[-30,1560],[10,2050]],11,0.18); /* Aurora */
+  arterial([[-180,620],[-60,200],[60,-300],[180,-800]],7,0.13); /* 5th/6th */
+  arterial([[-260,640],[-120,980],[40,1400]],7,0.13); /* Westlake */
+  arterial([[420,-700],[480,-1050],[520,-1450]],8,0.12); /* Rainier */
   /* I-5: grey band with headlight/taillight trails, east of downtown */
   var i5=[[430,-1500],[500,-800],[545,-250],[520,320],[555,900],
     [640,1500],[700,2200],[730,2850]];
-  path(i5);g.strokeStyle="#31383f";g.lineWidth=40*k;
+  smoothPath(i5);g.strokeStyle="#31383f";g.lineWidth=40*k;
   g.lineCap="round";g.lineJoin="round";g.stroke();
-  path(i5);g.strokeStyle="rgba(200,214,232,.14)";g.lineWidth=40*k*0.72;
+  smoothPath(i5);g.strokeStyle="rgba(200,214,232,.14)";g.lineWidth=40*k*0.72;
   g.stroke();
   [[-9,"rgba(255,240,200,.8)"],[9,"rgba(255,90,80,.75)"]].forEach(function(lane){
     g.strokeStyle=lane[1];g.lineWidth=Math.max(1,2.6*k);
@@ -6514,6 +6687,7 @@ function buildSeattleBackdrop(){
     g.arc(X(SEA.fountain.x+Math.cos(sa5)*sr5),
       Y(SEA.fountain.y+Math.sin(sa5)*sr5*0.82),(6+sh5*8)*k,0,7);g.fill();
   }
+  yield "landmarks";
   /* Climate Pledge Arena: historic peaked roof, panel seams, glass
      band, plaza trees — a building in plan, not a blob */
   g.save();g.translate(X(SEA.arena.x),Y(SEA.arena.y));g.rotate(0.22);
@@ -6525,6 +6699,7 @@ function buildSeattleBackdrop(){
     g.beginPath();
     g.arc((-80+ph4*160)*k,(pt2%2?-56:56)*k,(5+ph4*4)*k,0,7);g.fill();
   }
+  yield "arena roof";
   var roofPts=[[-78,-26],[-40,-54],[44,-50],[78,-14],[62,38],[-20,54],[-70,28]];
   g.beginPath();
   roofPts.forEach(function(rp,i){
@@ -6551,6 +6726,7 @@ function buildSeattleBackdrop(){
   g.closePath();g.stroke();
   g.fillStyle="rgba(90,180,200,.75)";g.fillRect(-62*k,40*k,124*k,7*k);
   g.restore();
+  yield "landmarks";
   /* Memorial Stadium: rectangular grandstand, tier stripes, yard lines */
   g.save();g.translate(X(SEA.memorial.x),Y(SEA.memorial.y));g.rotate(-0.12);
   g.fillStyle="rgba(0,0,0,.45)";g.fillRect(-80*k+4,-54*k+5,160*k,108*k);
@@ -6567,6 +6743,7 @@ function buildSeattleBackdrop(){
   g.fillStyle="rgba(240,246,240,.8)";
   g.fillRect(-52*k,-30*k,9*k,60*k);g.fillRect(43*k,-30*k,9*k,60*k);
   g.restore();
+  yield "landmarks";
   /* Space Needle from above: splayed legs to foot pads, muted saucer
      with a warm window band and offset shadow — architecture, no glyph */
   (function(){
@@ -6611,9 +6788,11 @@ function buildSeattleBackdrop(){
       g.lineTo(X(x+Math.cos(ba2)*66),Y(y+Math.sin(ba2)*66));g.stroke();
     }
   })();
+  yield "landmarks";
   g.save();g.translate(X(SEA.market.x),Y(SEA.market.y));g.rotate(-diag);
   drawPikeMarket(g,k,true);
   g.restore();
+  yield "landmarks";
   /* Great Wheel on its pier: glowing ring (dynamic glow adds life) */
   disc(SEA.wheel.x,SEA.wheel.y,31,"rgba(255,205,130,.08)");
   disc(SEA.wheel.x,SEA.wheel.y,26,null,"rgba(205,230,248,.72)",2);
@@ -6643,6 +6822,7 @@ function buildSeattleBackdrop(){
     g.fillRect(X(SEA.wheel.x+Math.cos(ga2)*26)-2.2*k,
       Y(SEA.wheel.y+Math.sin(ga2)*26)-2.2*k,4.4*k,4.4*k);
   }
+  yield "landmarks";
   /* Lumen Field: seating bowl, twin roof trusses, yard lines */
   g.save();g.translate(X(SEA.lumen.x),Y(SEA.lumen.y));g.rotate(0.14);
   g.fillStyle="rgba(0,0,0,.45)";
@@ -6683,6 +6863,7 @@ function buildSeattleBackdrop(){
     }
   });
   g.restore();
+  yield "landmarks";
   /* T-Mobile Park: bowl, offset retractable roof panels, diamond */
   g.save();g.translate(X(SEA.tmobile.x),Y(SEA.tmobile.y));g.rotate(-0.2);
   g.fillStyle="rgba(0,0,0,.45)";
@@ -6717,9 +6898,12 @@ function buildSeattleBackdrop(){
     g.strokeStyle="rgba(50,64,78,.7)";g.lineWidth=1;g.stroke();
   }
   g.restore();
+  yield "landmarks";
   /* port container yard, SW SODO: aligned stacks in rows, gantry
      cranes on rails along the water */
-  for(var row2=0;row2<8;row2++)for(var col2=0;col2<4;col2++){
+  for(var row2=0;row2<8;row2++){
+    yield "port yard";
+    for(var col2=0;col2<4;col2++){
     var ch2=hash(row2*31+col2*7,3);
     if(ch2<0.2)continue;
     var cy2=-930-row2*58;
@@ -6737,6 +6921,7 @@ function buildSeattleBackdrop(){
       g.lineTo((-27+rib*9)*k,9*k);g.stroke();
     }
     g.restore();
+    }
   }
   g.globalAlpha=1;
   [[-60,-920],[10,-1120],[70,-1320]].forEach(function(cr){
@@ -6750,6 +6935,7 @@ function buildSeattleBackdrop(){
     });
     g.restore();
   });
+  yield "landmarks";
   /* Washington ferry in plan: double-ended white hull, green stripe,
      open car decks at both ends, two window decks, soft wake */
   function ferry(fx,fy,heading,s){
@@ -6797,8 +6983,8 @@ function buildSeattleBackdrop(){
     g.lineTo(44*k,13*k);g.lineTo(-58*k,13*k);g.closePath();g.stroke();
     g.restore();
   }
-  ferry(SEA.ferry.x,SEA.ferry.y,0.5,1);
-  ferry(SEA.ferry2.x,SEA.ferry2.y,0.9,0.72);
+  yield "ferry";ferry(SEA.ferry.x,SEA.ferry.y,0.5,1);
+  yield "ferry";ferry(SEA.ferry2.x,SEA.ferry2.y,0.9,0.72);
   /* sailboat wakes */
   [[-900,240],[-640,-520],[-1150,-260]].forEach(function(bp){
     g.strokeStyle="rgba(200,230,250,.5)";g.lineWidth=1.4;
@@ -6806,6 +6992,106 @@ function buildSeattleBackdrop(){
     g.lineTo(X(bp[0]-46),Y(bp[1]-30));g.stroke();
     disc(bp[0],bp[1],4,"rgba(240,248,255,.95)");
   });
+  yield "landmark plan detail";
+  /* ---- landmark plan detail (ASSETS section 15): depictions in
+     scene at true-relative positions, never markers/labels ---- */
+  function planBlock(x,y,w,h,ang,fill,stroke){
+    g.save();g.translate(X(x),Y(y));g.rotate(ang);
+    g.fillStyle="rgba(0,0,0,.42)";
+    g.fillRect(-w*k/2+3,-h*k/2+4,w*k,h*k);
+    g.fillStyle=fill;g.fillRect(-w*k/2,-h*k/2,w*k,h*k);
+    if(stroke){g.strokeStyle=stroke;g.lineWidth=1.1;
+      g.strokeRect(-w*k/2,-h*k/2,w*k,h*k);}
+    g.restore();
+  }
+  /* Colman Dock: long terminal shed on the pier, ferry slips with
+     dolphins west, vehicle queue lanes striped inland */
+  planBlock(SEA.colman.x,SEA.colman.y,150,44,1.18,"#7e8a93",
+    "rgba(230,240,248,.5)");
+  planBlock(SEA.colman.x+18,SEA.colman.y+6,110,26,1.18,"#5d6a76",null);
+  [-46,0,46].forEach(function(off){
+    disc(SEA.colman.x-88,SEA.colman.y+off*0.42,5,"#3d4c5a",
+      "rgba(255,220,160,.7)",1.2);
+  });
+  g.save();g.translate(X(SEA.colman.x+86),Y(SEA.colman.y-14));
+  g.rotate(1.18);
+  g.fillStyle="#2e343c";g.fillRect(-52*k,-34*k,104*k,68*k);
+  g.strokeStyle="rgba(240,246,252,.4)";g.lineWidth=1;
+  for(var ql=-4;ql<=4;ql++){
+    g.beginPath();g.moveTo(ql*12*k,-34*k);g.lineTo(ql*12*k,34*k);
+    g.stroke();
+    if(ql%2===0){g.fillStyle="rgba(255,214,150,.75)";
+      g.fillRect(ql*12*k-2*k,-20*k+((ql*37)%29)*k,4*k,7*k);}
+  }
+  g.restore();
+  yield "landmark plan";
+  /* Pier 59 aquarium: shed + blue dome on the pier */
+  planBlock(SEA.aquarium.x,SEA.aquarium.y,96,34,1.05,"#6e7a84",
+    "rgba(200,230,248,.45)");
+  disc(SEA.aquarium.x-16,SEA.aquarium.y+4,13,"#2c5a72",
+    "rgba(150,205,235,.55)",1.2);
+  disc(SEA.aquarium.x-16,SEA.aquarium.y+4,7,"#356b84",null);
+  yield "landmark plan";
+  /* Smith Tower: tiered square shaft, pyramidal crown, spire */
+  [46,36,26].forEach(function(sz,ti){
+    planBlock(SEA.smith.x+ti*3,SEA.smith.y-ti*3,sz,sz,0.55,
+      ["#8a7a66","#97928a","#aaa49a"][ti],"rgba(20,26,36,.55)");
+  });
+  disc(SEA.smith.x+9,SEA.smith.y-9,4,"#e8e2d4");
+  yield "landmark plan";
+  /* Columbia Center: three stepped dark-glass tiers */
+  planBlock(SEA.columbia.x,SEA.columbia.y,58,44,0.55,"#33424f",
+    "rgba(170,205,235,.4)");
+  planBlock(SEA.columbia.x+8,SEA.columbia.y+8,44,34,0.55,"#3d5064",
+    "rgba(170,205,235,.45)");
+  planBlock(SEA.columbia.x+15,SEA.columbia.y+15,30,24,0.55,"#4e6478",
+    "rgba(200,228,250,.55)");
+  yield "landmark plan";
+  /* Central Library: offset stacked glass volumes, diagonal seams */
+  g.save();g.translate(X(SEA.library.x),Y(SEA.library.y));g.rotate(0.55);
+  [[-8,-6,64,40,"#3d5a72"],[6,4,52,34,"#4e708e"],[16,12,38,26,"#5d84a4"]]
+  .forEach(function(vol){
+    g.fillStyle="rgba(0,0,0,.4)";
+    g.fillRect((vol[0]-vol[2]/2+3)*k,(vol[1]-vol[3]/2+4)*k,vol[2]*k,vol[3]*k);
+    g.fillStyle=vol[4];
+    g.fillRect((vol[0]-vol[2]/2)*k,(vol[1]-vol[3]/2)*k,vol[2]*k,vol[3]*k);
+    g.strokeStyle="rgba(190,225,250,.4)";g.lineWidth=1;
+    g.beginPath();
+    g.moveTo((vol[0]-vol[2]/2)*k,(vol[1]+vol[3]/2)*k);
+    g.lineTo((vol[0]+vol[2]/2)*k,(vol[1]-vol[3]/2)*k);g.stroke();
+  });
+  g.restore();
+  yield "landmark plan";
+  /* King Street Station: long train shed + clock tower */
+  planBlock(SEA.kingSt.x,SEA.kingSt.y,120,34,0.14,"#6e5a4c",
+    "rgba(240,230,210,.4)");
+  planBlock(SEA.kingSt.x-52,SEA.kingSt.y+16,22,22,0.14,"#8a7a66",
+    "rgba(240,230,210,.6)");
+  disc(SEA.kingSt.x-52,SEA.kingSt.y+16,5,"#f2ead8");
+  yield "landmark plan";
+  /* Amazon Spheres: three glass domes with hex speckle */
+  [[0,0,26],[34,14,19],[-30,18,16]].forEach(function(dome){
+    disc(SEA.spheres.x+dome[0],SEA.spheres.y+dome[1],dome[2],
+      "rgba(58,96,88,.8)","rgba(170,220,200,.4)",1.2);
+    disc(SEA.spheres.x+dome[0],SEA.spheres.y+dome[1],dome[2]*0.55,
+      "rgba(92,140,124,.42)",null);
+  });
+  yield "landmark plan";
+  /* Monorail guideway Seattle Center -> Westlake + station canopies */
+  g.lineCap="round";
+  [[-4,"rgba(200,214,232,.38)"],[4,"rgba(200,214,232,.38)"]]
+  .forEach(function(beam){
+    g.strokeStyle=beam[1];g.lineWidth=Math.max(1.2,2.6*k);
+    g.beginPath();
+    g.moveTo(X(SEA.needle.x+30+beam[0]),Y(SEA.needle.y-40));
+    g.quadraticCurveTo(X(-300+beam[0]),Y(700),
+      X(SEA.westlake.x+beam[0]),Y(SEA.westlake.y));
+    g.stroke();
+  });
+  planBlock(SEA.westlake.x,SEA.westlake.y,64,26,0.9,"#7e8a93",
+    "rgba(255,220,160,.65)");
+  planBlock(SEA.needle.x+36,SEA.needle.y-52,58,24,0.9,"#7e8a93",
+    "rgba(255,220,160,.65)");
   /* Elliott Bay label, quiet, along the shore */
   g.save();g.translate(X(-1010),Y(-430));g.rotate(1.14);
   g.fillStyle="rgba(165,215,245,.3)";
@@ -6821,13 +7107,48 @@ function buildSeattleBackdrop(){
   g.fillText("L A K E   U N I O N",0,0);
   g.restore();
 
-  noiseOverlay(g,0,0,c.width,c.height,83,k,23,36,0.15,15,27);
-  seaBackdrop={canvas:c,minX:minX,maxY:maxY,k:k};
+  yield* noiseOverlayBands(g,0,0,c.width,c.height,83,k,23,36,0.15,15,27);
+  seaBackdrop={canvas:c,minX:minX,maxY:maxY,k:k,born:performance.now()};
   return seaBackdrop;
 }
+function scheduleSeattleBackdrop(){
+  if(seaBackdrop||seaBakeJob)return seaBackdrop;
+  var job={gen:buildSeattleBackdropGen(),cancelled:false,
+    t0:performance.now()};
+  seaBakeJob=job;
+  seaBakeStats={slices:0,maxSliceMs:0,maxSliceLabel:null,
+    totalMs:0,wallMs:0,done:false};
+  function slice(){
+    if(job.cancelled||seaBakeJob!==job)return;
+    var t0=performance.now();
+    try{
+      var r;
+      do{r=job.gen.next();if(r.value)job.lastLabel=r.value;}
+      while(!r.done&&performance.now()-t0<4); /* slice cap headroom */
+      var ms=performance.now()-t0;
+      seaBakeStats.slices++;seaBakeStats.totalMs+=ms;
+      if(ms>seaBakeStats.maxSliceMs){seaBakeStats.maxSliceMs=ms;
+        seaBakeStats.maxSliceLabel=job.lastLabel||null;}
+      if(r.done){seaBakeJob=null;seaBakeStats.done=true;
+        seaBakeStats.wallMs=performance.now()-job.t0;return;}
+    }catch(e){seaBakeJob=null;return;}
+    if(typeof setTimeout!=="undefined")setTimeout(slice,0);
+  }
+  if(typeof setTimeout!=="undefined")setTimeout(slice,0);
+  return null;
+}
+function buildSeattleBackdrop(){
+  return seaBackdrop||scheduleSeattleBackdrop();
+}
+function freeSeattleBackdrop(){
+  if(seaBakeJob){seaBakeJob.cancelled=true;seaBakeJob=null;}
+  if(seaBackdrop){freeCanvas(seaBackdrop.canvas);seaBackdrop=null;
+    seaBakeStats.done=false;}
+}
 function drawSeattleBackdrop(){
-  if(!currentTheme||currentTheme.id!=="seattle")return false;
+  if(!isSeattleTheme()){freeSeattleBackdrop();return false;}
   var bd=buildSeattleBackdrop();
+  if(!bd)return false; /* chunked bake still running: fallback city */
   var sc=viewScale(),k=bd.k;
   var c=Math.cos(camPhi),sn=Math.sin(camPhi);
   var ox=bd.minX-cam.x-camOffX-camBiasX,oy=cam.y+camOffY+camBiasY-bd.maxY;
@@ -6844,10 +7165,14 @@ function drawSeattleBackdrop(){
   sx0=Math.max(0,Math.floor(sx0)-2);sy0=Math.max(0,Math.floor(sy0)-2);
   sx1=Math.min(img.width,Math.ceil(sx1)+2);
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
-  /* R4: once detail is opaque (sc>1.05) the backdrop only ghosts
-     through the feather band; fade it out under gameplay/intro.
-     Menu (G null, wider view) keeps the whole-city backdrop. */
-  var bdAlpha=G?Math.max(0,Math.min(1,1-(sc-0.85)/0.5)):1;
+  /* LOD: backdrop is the city until detail is opaque (sc 0.9),
+     then fades out by sc 1.6 under gameplay. Menu keeps it whole.
+     Born fade: a bake finishing mid-dive never pops in. */
+  var bdAlpha=G?topviewLod(sc).backdrop:1;
+  if(bd.born){
+    var bf=Math.min(1,(performance.now()-bd.born)/700);
+    bdAlpha*=bf*bf*(3-2*bf);
+  }
   if(sx1>sx0&&sy1>sy0&&bdAlpha>0.01){
     if(bdAlpha<1)ctx.globalAlpha=bdAlpha;
     ctx.drawImage(img,sx0,sy0,sx1-sx0,sy1-sy0,sx0,sy0,sx1-sx0,sy1-sy0);
@@ -6868,10 +7193,10 @@ function drawSeattleWaterfront(sc){
     /* cross-fade with the backdrop bake (also hides its piers,
        which sit at bake rotation, under the water cover below) */
     ctx.save();
-    ctx.globalAlpha=Math.max(0,Math.min(1,(sc-0.65)/0.5));
+    ctx.globalAlpha=topviewLod(sc).shoreDetail;
     function shorePath(off){
       ctx.beginPath();var started=false;
-      for(var wy=-700;wy<=820;wy+=36){
+      for(var wy=-700;wy<=820;wy+=16){
         var sp=toScreen(seaShoreX(wy)+off,wy);
         if(!started){ctx.moveTo(sp[0],sp[1]);started=true;}
         else ctx.lineTo(sp[0],sp[1]);
@@ -6882,7 +7207,7 @@ function drawSeattleWaterfront(sc){
        never peek out as disconnected trapezoids at gameplay zoom;
        shore light falloff is painted into the same pass */
     ctx.beginPath();
-    for(var wy3=-760;wy3<=860;wy3+=40){
+    for(var wy3=-760;wy3<=860;wy3+=20){
       var sp3=toScreen(seaShoreX(wy3)-2,wy3);
       if(wy3===-760)ctx.moveTo(sp3[0],sp3[1]);else ctx.lineTo(sp3[0],sp3[1]);
     }
@@ -8263,7 +8588,7 @@ function draw(){
   var hasBackdrop=drawSeattleBackdrop();
   var hasDetails=drawDetailLayer("ground");
   /* water edge, if the map declares one (Seattle: in the backdrop) */
-  if(currentMap&&currentMap.water&&!hasBackdrop){
+  if(currentMap&&currentMap.water&&!hasBackdrop&&!isSeattleTheme()){
     var wp=currentMap.water.points;
     ctx.beginPath();
     wp.forEach(function(pt,i){
@@ -8338,8 +8663,11 @@ function draw(){
   });
 
   /* roads: casing, asphalt, dashes */
+  var lodSea=isSeattleTheme()?topviewLod(sc):null;
   function roadPass(width,color,dash,cls){
-    ctx.strokeStyle=color;ctx.lineWidth=width*sc;ctx.lineCap="round";ctx.lineJoin="round";
+    ctx.strokeStyle=color;
+    ctx.lineWidth=width*sc*(lodSea?lodSea.roadWidth:1);
+    ctx.lineCap="round";ctx.lineJoin="round";
     if(dash)ctx.setLineDash([7*sc,8*sc]);else ctx.setLineDash([]);
     ctx.beginPath();
     EDGES.forEach(function(e){
@@ -8361,28 +8689,38 @@ function draw(){
   /* Avenue: wide, warm-lit, bright casing. Narrow: tight, cool, dim.
      You can read fast-vs-hides from the asphalt before the chip. */
   var SATR=satPal();
-  /* dive: the graph streets fade in with the detail layer, so the
-     playable rectangle never stamps itself onto the city fabric */
-  if(introZoom){var ra=Math.max(0,Math.min(1,(sc-0.38)/0.44));ctx.globalAlpha=0.1+0.9*ra*ra*(3-2*ra);}
+  /* Road hierarchy by zoom band (topviewLod): city band shows
+     backdrop arterials only; major graph fades in through district,
+     minor through street, widths grow from lit-line to full casing.
+     No alpha floor: the playable rectangle never stamps the fabric
+     (baseline 1.5s frame showed the dark graph rectangle). */
   if(sc<1.05) /* satellite scale: lit streets, not a gold grid */
     roadPass(40,"rgba(255,196,120,"+(0.16*(1.05-sc)).toFixed(3)+")",false);
+  ctx.globalAlpha=lodSea?lodSea.roadMajor:1;
   roadPass(ROAD_CAR.major.casing,desatHex(SATR.sidewalk,0.22,0.72),false,"major");
   roadPass(ROAD_CAR.major.casing2,desatHex(SATR.sidewalk,0.22,0.58),false,"major");
   roadPass(ROAD_CAR.major.asphalt,SATR.asphalt,false,"major");
   roadPass(ROAD_CAR.major.inner,shadeHex(SATR.asphalt,1.12),false,"major");
+  ctx.globalAlpha=lodSea?lodSea.roadMinor:1;
   roadPass(ROAD_CAR.minor.casing,desatHex(SATR.sidewalk,0.22,0.7),false,"minor");
   roadPass(ROAD_CAR.minor.casing2,desatHex(SATR.sidewalk,0.22,0.6),false,"minor");
   roadPass(ROAD_CAR.minor.asphalt,SATR.asphalt,false,"minor");
   roadPass(ROAD_CAR.minor.inner,shadeHex(SATR.asphalt,1.1),false,"minor");
   /* junction fill only: same asphalt as the arms, no casing ring
      (rings at every node read as a game board from altitude) */
+  ctx.globalAlpha=lodSea?lodSea.roadMajor:1;
   ctx.fillStyle=shadeHex(satPal().asphalt,1.06);
   NODES.forEach(function(n){
     if(Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
     var s=toScreen(n.x,n.y);
-    ctx.beginPath();ctx.arc(s[0],s[1],11.6*sc,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(s[0],s[1],
+      11.6*sc*(lodSea?lodSea.roadWidth:1),0,7);ctx.fill();
   });
-  if(!introZoom||sc>0.95)drawDetailLayer("street"); /* R6 perf: lamp pools subpixel early in the dive */
+  ctx.globalAlpha=1;
+  /* street light layer cross-fades in (was a hard sc 0.95 gate) */
+  if(lodSea){if(lodSea.streetLayer>0.02)
+    drawDetailLayer("street",lodSea.streetLayer);}
+  else drawDetailLayer("street");
   /* edge lines: plain white paint, worn alpha */
   function edgeLines(color,lw){
     ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.lineCap="round";
@@ -8407,10 +8745,13 @@ function draw(){
     });
     ctx.stroke();
   }
-  if(sc>0.55&&!(introZoom&&sc<1.7))edgeLines("rgba(235,240,248,.2)",Math.max(1,0.7*sc));
+  var markA=lodSea?lodSea.markings:(sc>0.55?1:0);
+  if(markA>0.02){ctx.globalAlpha=markA;
+    edgeLines("rgba(235,240,248,.2)",Math.max(1,0.7*sc));
+    ctx.globalAlpha=1;}
   /* R4 ground fill at street scale: sidewalk joint ticks + curb
      highlight on avenue edges, so the pavement band has material */
-  if(sc>0.8&&!(introZoom&&sc<1.7)){
+  if(markA>0.02){ctx.globalAlpha=markA;
     ctx.strokeStyle="rgba(12,16,22,.35)";ctx.lineWidth=Math.max(1,0.5*sc);
     ctx.lineCap="butt";ctx.beginPath();
     EDGES.forEach(function(e){
@@ -8428,7 +8769,7 @@ function draw(){
         });
       }
     });
-    ctx.stroke();
+    ctx.stroke();ctx.globalAlpha=1;
   }
   /* No offset lane dashes: roads are two lanes (ROAD_CAR), so centre
      + edge paint are the lane markings and cars sit between them. */
@@ -8476,8 +8817,10 @@ function draw(){
       ctx.beginPath();ctx.moveTo(q1[0],q1[1]);ctx.lineTo(q2[0],q2[1]);ctx.stroke();
     });
   });
-  if(isSeattleFurniture()&&sc>0.8&&!(introZoom&&sc<1.7))
-    drawSeattleMarkings(sc,viewR);
+  if(isSeattleFurniture()&&markA>0.02){
+    ctx.save();ctx.globalAlpha=markA;
+    drawSeattleMarkings(sc,viewR);ctx.restore();
+  }
 
   ctx.globalAlpha=1;
   /* In-world street labels dropped: rotated text at speed is clutter;
@@ -9446,6 +9789,44 @@ var lastT=performance.now();
 /* fps/frame-time instrument: ring of last 240 frame intervals +
    update/draw cost, read via __SLIPLINE__.perf for evidence. */
 var perfRing=[],perfDrawMs=0,perfUpdateMs=0,perfFrames=0;
+/* Top-view map info/validation (ASSETS section 15): LOD bands,
+   shoreline curvature + clearance from Alaskan Way nodes, canvas
+   budget. Pure reads; safe before any bake finishes. */
+function topviewInfo(){
+  var shore=[];
+  for(var y=-700;y<=820;y+=76)
+    shore.push({y:y,x:Math.round(seaShoreX(y)*10)/10});
+  /* curvature: max deviation of the spline from its chord over the
+     downtown reach (straight diagonal would read ~0) */
+  var y0=-260,y1=330,x0=seaShoreX(y0),x1=seaShoreX(y1),maxDev=0;
+  for(var yy=y0;yy<=y1;yy+=15){
+    var chord=x0+(x1-x0)*(yy-y0)/(y1-y0);
+    maxDev=Math.max(maxDev,Math.abs(seaShoreX(yy)-chord));
+  }
+  var clearance=null;
+  if(typeof EDGES!=="undefined"&&typeof NODES!=="undefined"){
+    EDGES.forEach(function(e){
+      if(!/Alaskan Way/.test(e.name||""))return;
+      [e.a,e.b].forEach(function(ni){
+        var n=NODES[ni],c=n.x-seaShoreX(n.y);
+        if(clearance===null||c<clearance)clearance=c;
+      });
+    });
+  }
+  return {backdropReady:!!seaBackdrop,
+    backdropBake:{slices:seaBakeStats.slices,
+      maxSliceMs:Math.round(seaBakeStats.maxSliceMs*10)/10,
+      done:seaBakeStats.done},
+    lod:{city:topviewLod(0.22),district:topviewLod(0.65),
+      street:topviewLod(1.4),gameplay:topviewLod(2.813)},
+    shore:shore,shoreCurvatureM:Math.round(maxDev*10)/10,
+    alaskanClearanceM:clearance===null?null:
+      Math.round(clearance*10)/10,
+    canvas:canvasBreakdownMB(),
+    backdropK:seaBackdrop?seaBackdrop.k:0.58,
+    estimatedBackdropMB:Math.round(
+      Math.ceil(3250*0.58)*Math.ceil(4900*0.58)*4/104857.6)/10};
+}
 function perfStats(){
   var a=perfRing.slice().sort(function(u,v){return u-v;});
   function q(f){return a.length?Math.round(a[Math.min(a.length-1,
@@ -9457,11 +9838,23 @@ function perfStats(){
     drawMsAvg:perfFrames?Math.round(perfDrawMs/perfFrames*100)/100:null,
     updateMsAvg:perfFrames?Math.round(perfUpdateMs/perfFrames*100)/100:null,
     bake:{city:bakeStats.city,slices:bakeStats.slices,
-      maxSliceMs:Math.round(bakeStats.maxSliceMs*10)/10,
-      maxSliceLabel:bakeStats.maxSliceLabel||null,
+      maxSliceMs:Math.round(Math.max(bakeStats.maxSliceMs,
+        seaBakeStats.maxSliceMs)*10)/10,
+      maxSliceLabel:(seaBakeStats.maxSliceMs>bakeStats.maxSliceMs?
+        "backdrop:"+seaBakeStats.maxSliceLabel:
+        bakeStats.maxSliceLabel)||null,
+      detailMaxSliceMs:Math.round(bakeStats.maxSliceMs*10)/10,
+      backdrop:{slices:seaBakeStats.slices,
+        maxSliceMs:Math.round(seaBakeStats.maxSliceMs*10)/10,
+        maxSliceLabel:seaBakeStats.maxSliceLabel||null,
+        totalMs:Math.round(seaBakeStats.totalMs),
+        wallMs:Math.round(seaBakeStats.wallMs),
+        done:seaBakeStats.done,ready:!!seaBackdrop},
       totalMs:Math.round(bakeStats.totalMs),
       wallMs:Math.round(bakeStats.wallMs),done:bakeStats.done,
-      canvasMB:detailCanvasMB(),freedMB:bakeStats.freedMB||0,
+      canvas:canvasBreakdownMB(),
+      canvasMB:canvasBreakdownMB().totalMB,
+      freedMB:bakeStats.freedMB||0,
       switches:bakeStats.switches||0,
       detailCity:detailCache?detailCache.key:null},
     load:typeof loadStats!=="undefined"?loadStats:null,

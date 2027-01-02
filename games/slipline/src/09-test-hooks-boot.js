@@ -145,6 +145,7 @@ window.__SLIPLINE__={
      drawCar/modelStyle the game uses, for contact-sheet capture. */
   /* Seattle street furniture evidence: registry + placement counts +
      the exact sign painters the game uses, for contact-sheet capture. */
+  topview:function(){return topviewInfo();},
   streetFurniture:{keys:Object.keys(SIGN_REGISTRY),
     validate:function(){return validateStreetFurniture();},
     signalState:signalStateAt,
