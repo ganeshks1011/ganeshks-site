@@ -1,0 +1,319 @@
+{
+  "shots": [
+    "01-menu-390.png",
+    "02-intro-hold-390.png",
+    "03-intro-mid-390.png",
+    "04-intro-landing-390.png",
+    "05-bay-skytree-tower-390.png",
+    "06-skytree-sumida-390.png",
+    "07-shibuya-scramble-390.png",
+    "08-tokyo-tower-390.png",
+    "09-ginza-clock-signs-390.png",
+    "10-train-390.png",
+    "11-taxi-police-390.png",
+    "01-intro-hold-390.png",
+    "02-whole-london-390.png"
+  ],
+  "errors": [],
+  "intro": {
+    "hold": {
+      "p": 0.08702000000029803,
+      "scale": 0.17196580402834272,
+      "cam": {
+        "x": 58.271001338056514,
+        "y": -59.8660365066484
+      }
+    },
+    "mid": {
+      "p": 0.5848199999995529,
+      "scale": 0.7205525621407173,
+      "cam": {
+        "x": 381.7711793615126,
+        "y": 296.61912015799624
+      }
+    },
+    "landing": {
+      "p": null,
+      "scale": 2.8133333333333335,
+      "cam": {
+        "x": 431.34390250428186,
+        "y": 352.3628626793821
+      }
+    }
+  },
+  "tokyo": {
+    "backdropReady": true,
+    "transit": [
+      {
+        "kind": "trainGreen",
+        "x": -543,
+        "y": -14
+      },
+      {
+        "kind": "trainBlue",
+        "x": -544,
+        "y": 18
+      },
+      {
+        "kind": "toeiBus",
+        "x": -44,
+        "y": -163
+      },
+      {
+        "kind": "indigoTaxi",
+        "x": 60,
+        "y": -173
+      },
+      {
+        "kind": "keiCar",
+        "x": 48,
+        "y": -187
+      },
+      {
+        "kind": "subway",
+        "x": 86,
+        "y": -120
+      }
+    ],
+    "bake": {
+      "slices": 10,
+      "maxSliceMs": 63.9,
+      "done": true,
+      "mb": 3,
+      "maxLabel": "fabric"
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "busPoints": 5,
+      "backdropMB": 3,
+      "frame": {
+        "x": 40,
+        "y": -80,
+        "w": 2400,
+        "h": 4700
+      },
+      "district": "ginza",
+      "skytreeFromGraphM": 1681
+    }
+  },
+  "furniture": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "yield": 3,
+      "blade": 105,
+      "signal": 103,
+      "oneWay": 20,
+      "turnOnly": 23,
+      "doNotEnter": 9,
+      "parking": 60
+    },
+    "junctions": 63
+  },
+  "buildings": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "mgCommercial": 0,
+      "cantonmentStone": 0,
+      "shophousePg": 0,
+      "annaSalaiSlab": 0,
+      "indoSaracenic": 0,
+      "triplicaneHouse": 0,
+      "casinoPodium": 0,
+      "resortTower": 0,
+      "parkingGarage": 0,
+      "stuccoTerrace": 0,
+      "stockBrickTerrace": 0,
+      "regentStone": 0,
+      "sohoShopfront": 0,
+      "decoSetback": 0,
+      "brownstoneRow": 0,
+      "glassSkyscraper": 0,
+      "broadwayTheatre": 0,
+      "ginzaFlagship": 29,
+      "deptStore": 23,
+      "narrowSignage": 82,
+      "marunouchiTower": 20,
+      "generic": 16
+    },
+    "fillerCounts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "mgCommercial": 0,
+      "cantonmentStone": 0,
+      "shophousePg": 0,
+      "annaSalaiSlab": 0,
+      "indoSaracenic": 0,
+      "triplicaneHouse": 0,
+      "casinoPodium": 0,
+      "resortTower": 0,
+      "parkingGarage": 0,
+      "stuccoTerrace": 0,
+      "stockBrickTerrace": 0,
+      "regentStone": 0,
+      "sohoShopfront": 0,
+      "decoSetback": 0,
+      "brownstoneRow": 0,
+      "glassSkyscraper": 0,
+      "broadwayTheatre": 0,
+      "ginzaFlagship": 380,
+      "deptStore": 0,
+      "narrowSignage": 827,
+      "marunouchiTower": 0,
+      "generic": 242
+    },
+    "baked": true,
+    "maxProtrudePx": 17
+  },
+  "trainAt": {
+    "kind": "trainGreen",
+    "x": -598,
+    "y": -604
+  },
+  "perf": {
+    "frames": 33,
+    "fps": 7,
+    "frameMsAvg": 143.1,
+    "frameMsP50": 116.6,
+    "frameMsP95": 316.7,
+    "frameMsMax": 483.2,
+    "drawMsAvg": 19.51,
+    "updateMsAvg": 0.14,
+    "bake": {
+      "city": "tokyo-ginza",
+      "slices": 27,
+      "maxSliceMs": 91.9,
+      "maxSliceLabel": "noise tile",
+      "detailMaxSliceMs": 91.9,
+      "backdrop": {
+        "slices": 0,
+        "maxSliceMs": 0,
+        "maxSliceLabel": null,
+        "totalMs": 0,
+        "wallMs": 0,
+        "done": false,
+        "ready": false
+      },
+      "totalMs": 895,
+      "wallMs": 0,
+      "done": false,
+      "canvas": {
+        "detailMB": 0,
+        "backdropMB": 0,
+        "noiseMB": 1.8,
+        "compositesMB": 0,
+        "totalMB": 1.8,
+        "budgetMB": 64
+      },
+      "canvasMB": 1.8,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": null
+    },
+    "load": {
+      "city": "tokyo-ginza",
+      "totalMs": 4,
+      "cached": true,
+      "parts": {}
+    },
+    "extrude": null
+  },
+  "london": {
+    "backdropReady": true,
+    "transit": [
+      {
+        "kind": "redBus",
+        "x": 145,
+        "y": 283
+      },
+      {
+        "kind": "blackCab",
+        "x": -214,
+        "y": 141
+      },
+      {
+        "kind": "redBusPiccadilly",
+        "x": -122,
+        "y": -377
+      },
+      {
+        "kind": "tube",
+        "x": -218,
+        "y": 298
+      }
+    ],
+    "bake": {
+      "slices": 10,
+      "maxSliceMs": 77.9,
+      "done": true,
+      "mb": 3,
+      "maxLabel": "fabric"
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "busPoints": 6,
+      "backdropMB": 3,
+      "frame": {
+        "x": 0,
+        "y": -120,
+        "w": 2400,
+        "h": 4700
+      },
+      "district": "regent",
+      "westminsterFromGraphM": 861
+    }
+  },
+  "londonFurniture": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "blade": 116,
+      "signal": 84,
+      "doNotEnter": 18,
+      "turnOnly": 22,
+      "oneWay": 32,
+      "yield": 3,
+      "parking": 65
+    },
+    "junctions": 72
+  }
+}

@@ -71,3 +71,6 @@ Acceptance:
   at intro, police POLICE flank small at gameplay scale,
   terrace facades mostly roof-read top-down, rain not in this
   pass, iPhone fps/feel owed.
+- Round 02 (P1 crop/deadband/STOP): portrait frame, heroes pulled
+  in, backdrop extended, STOP octagon -> give-way. Builder
+  self-check evidence round-02/; reviewer + iPhone owed.

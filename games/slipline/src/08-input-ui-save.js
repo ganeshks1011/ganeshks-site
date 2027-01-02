@@ -219,7 +219,7 @@ var CITY_CENTRES={
  "mumbai-fort":[19.076,72.8777],"delhi-cp":[28.6139,77.209],
  "bengaluru-mg":[12.9716,77.5946],"chennai-anna-salai":[13.0827,80.2707],
  "pondicherry-white-town":[11.934,79.83],"london-mayfair":[51.5074,-0.1278],
- "nyc-midtown":[40.7128,-74.006],"tokyo-ginza":[35.6762,139.6503],
+ "nyc-midtown":[40.7128,-74.006],"tokyo-ginza":[35.6717,139.7650],
  "paris-marais":[48.8566,2.3522],"sydney-cbd":[-33.8688,151.2093],
  "las-vegas-strip":[36.1699,-115.1398],"dubai-business-bay":[25.2048,55.2708]};
 var TZ_CITY={

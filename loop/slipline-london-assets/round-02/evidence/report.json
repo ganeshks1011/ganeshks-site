@@ -1,0 +1,63 @@
+{
+  "errors": [],
+  "london": {
+    "backdropReady": true,
+    "transit": [
+      {
+        "kind": "redBus",
+        "x": 145,
+        "y": 283
+      },
+      {
+        "kind": "blackCab",
+        "x": -214,
+        "y": 141
+      },
+      {
+        "kind": "redBusPiccadilly",
+        "x": -122,
+        "y": -377
+      },
+      {
+        "kind": "tube",
+        "x": -218,
+        "y": 298
+      }
+    ],
+    "bake": {
+      "slices": 10,
+      "maxSliceMs": 77.9,
+      "done": true,
+      "mb": 3,
+      "maxLabel": "fabric"
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "busPoints": 6,
+      "backdropMB": 3,
+      "frame": {
+        "x": 0,
+        "y": -120,
+        "w": 2400,
+        "h": 4700
+      },
+      "district": "regent",
+      "westminsterFromGraphM": 861
+    }
+  },
+  "furniture": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "blade": 116,
+      "signal": 84,
+      "doNotEnter": 18,
+      "turnOnly": 22,
+      "oneWay": 32,
+      "yield": 3,
+      "parking": 65
+    },
+    "junctions": 72
+  }
+}

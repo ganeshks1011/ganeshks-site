@@ -200,6 +200,8 @@ function introFrameForMap(){
     return LON.frame;
   if(typeof isNewYorkTheme==="function"&&isNewYorkTheme())
     return NYC.frame;
+  if(typeof isTokyoTheme==="function"&&isTokyoTheme())
+    return TOK.frame;
   var b=(currentMap&&currentMap.bounds)||{minX:-400,minY:-500,maxX:400,maxY:500};
   /* whole city + waterfront strip, north-up top view */
   var padX=180,padY=120;
@@ -243,6 +245,8 @@ function beginIntroZoom(){
     scheduleLondonBackdrop();
   if(typeof isNewYorkTheme==="function"&&isNewYorkTheme())
     scheduleNewYorkBackdrop();
+  if(typeof isTokyoTheme==="function"&&isTokyoTheme())
+    scheduleTokyoBackdrop();
   try{buildDetailLayers();}catch(e){} /* no mid-dive bake jank */
   introZoom.t0=performance.now(); /* hold starts after the bake */
 }
@@ -657,7 +661,21 @@ var MODEL_REGISTRY={
  parisTaxi:{base:"taxiSedan",wid:.98,detail:"parisTaxi"},
  sydneyTaxi:{base:"taxiSedan",len:1.02,detail:"sydneyTaxi"},
  vegasCab:{base:"taxiSedan",len:1.06,wid:1.02,detail:"vegasCab"},
- tokyoTaxi:{base:"taxiWagon",len:.98,wid:1.08,detail:"tokyoTaxi"},
+ tokyoTaxi:{base:"taxiWagon",len:.98,wid:1.08,heightM:1.75,
+  detail:"tokyoTaxi",
+  palette:{body:"#2b3f8f",cabin:"#16222e",roof:"#2b3f8f",
+   sign:"#fef3c7"}},
+ /* Tokyo police Crown-class sedan: accurate black-and-white
+    two-tone (white upper incl. roof, black lower), red bar
+    only, prefecture flank text, roof unit number, no crest
+    (ASSETS-TOKYO sec.10) */
+ policeTokyoSedan:{base:"sedan",len:1.08,wid:1.06,
+  heightM:1.48,detail:"policeTokyo",
+  cab:[-.42,.72,.84],ws:.12,rg:.08,bodyH:3.6,cabH:3.4,
+  shadowH:1.2,
+  palette:{body:"#f8fafc",cabin:"#16202f",roof:"#f8fafc",
+   stripe:"#111318",accentStripe:"#111318",roofLabel:"POLICE",
+   lightBar:["#dc2626","#dc2626"]}},
  autoChennai:{base:"autoRickshaw",detail:"auto"},
  autoPondicherry:{base:"autoRickshaw",detail:"auto"},
  /* Delhi green-yellow auto: yellow canopy, green flanks (07e) */
@@ -722,7 +740,8 @@ var MODEL_DETAIL_KEYS=["convertible","pickup","van","bus","truck",
  "auto","police","policeSuper","cabSedan","torontoCab","kaaliMumbai",
  "whiteCab","parisTaxi","sydneyTaxi","vegasCab","tokyoTaxi",
  "autoDelhi","policeDelhi","policeBengaluru","policeChennai",
- "policeVegas","policeLondon","nycTaxi","policeNypd"];
+ "policeVegas","policeLondon","nycTaxi","policeNypd",
+ "policeTokyo"];
 function validateModelRegistry(){
   var errors=[];
   Object.keys(MODEL_REGISTRY).forEach(function(key){
@@ -1101,8 +1120,10 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     var ugPh=Math.floor(performance.now()/(chasing?130:220))%2===0;
     /* London police is blue only: no red wash (ASSETS sec.12) */
     var blueOnly=style.model==="policeLondonEstate";
+    var redOnly=style.model==="policeTokyoSedan";
     ug.addColorStop(0,blueOnly?
       (ugPh?"rgba(59,130,246,.3)":"rgba(37,99,235,.18)"):
+      redOnly?(ugPh?"rgba(239,68,68,.3)":"rgba(185,28,28,.18)"):
       (ugPh?"rgba(239,68,68,.27)":"rgba(59,130,246,.27)"));
   }else{
     ug.addColorStop(0,"rgba(255,185,40,.24)");
@@ -1880,9 +1901,34 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillStyle="#f8fafc"; /* UK white front plate */
       ctx.fillRect(L/2-3,-Wd*0.18,3,Wd*0.36);
     }else if(style.model==="tokyoTaxi"){
-      roofSign(cabX+cabL*0.36,cabL*0.3,Wd*0.44,"#fef3c7","TAXI");
+      /* JPN-taxi wagon: solid koiai (no stripe), generic roof
+         lantern (no company mark), red vacant sign in the
+         windscreen, left sliding-door shutline, fender
+         mirrors, green commercial plate */
+      ctx.strokeStyle="rgba(220,232,248,.55)";ctx.lineWidth=1.4;
+      ctx.beginPath();
+      ctx.moveTo(cabX+cabL*0.08,Wd*0.42);
+      ctx.lineTo(cabX+cabL*0.52,Wd*0.42);ctx.stroke();
+      ctx.fillStyle="#fef3c7";
+      roundRect(cabX+cabL*0.3,-Wd*0.2,cabL*0.34,Wd*0.4,Wd*0.1);
+      ctx.fill();
+      ctx.strokeStyle="rgba(90,64,0,.75)";ctx.lineWidth=1.2;
+      roundRect(cabX+cabL*0.3,-Wd*0.2,cabL*0.34,Wd*0.4,Wd*0.1);
+      ctx.stroke();
+      ctx.fillStyle="#232a6b";
+      ctx.font="900 "+Math.max(5,Wd*0.2)+"px system-ui";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText("空車",cabX+cabL*0.47,0);
       ctx.fillStyle="#dc2626";
-      ctx.fillRect(cabX+cabL*0.8,-Wd*0.12,3,Wd*0.24);
+      roundRect(cabX+cabL*0.82,-Wd*0.13,4,Wd*0.26,1.4);ctx.fill();
+      ctx.fillStyle="#f8fafc";
+      ctx.font="900 "+Math.max(4,Wd*0.11)+"px system-ui";
+      ctx.save();ctx.translate(cabX+cabL*0.82+2,0);
+      ctx.rotate(Math.PI/2);ctx.fillText("空車",0,0);ctx.restore();
+      ctx.fillStyle="#111827";
+      [-1,1].forEach(function(sd){
+        ctx.beginPath();
+        ctx.arc(L*0.42,sd*Wd*0.52,2.2,0,7);ctx.fill();});
       plate("#16a34a");
     }else if(style.model==="parisTaxi"){
       roofSign(cabX+cabL*0.3,cabL*0.42,Wd*0.44,"#f8fafc","TAXI");
@@ -2059,6 +2105,40 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText("POLICE",0,0);
     ctx.restore();
+  }
+  if(isPolice&&style.model==="policeTokyoSedan"){
+    /* Accurate two-tone: white upper half, black lower half.
+       Top view reads as white body/roof with black flank bands
+       low; prefecture text + POLICE on the white flank strip,
+       roof unit number, red bar from palette. No crest. */
+    [-1,1].forEach(function(sd){
+      var bandH=Wd*0.2;
+      var by0=sd<0?-Wd/2+Wd*0.02:Wd/2-Wd*0.02-bandH;
+      ctx.fillStyle="#111318"; /* black lower half */
+      ctx.fillRect(-L*0.47,by0,L*0.94,bandH);
+      ctx.fillStyle="#f8fafc"; /* white upper strip */
+      ctx.fillRect(-L*0.47,sd<0?by0+bandH:by0-Wd*0.09,
+        L*0.94,Wd*0.09);
+      ctx.fillStyle="#111318";
+      ctx.font="900 "+Math.max(4.5,Wd*0.1)+"px system-ui";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.save();
+      ctx.translate(-L*0.02,sd<0?by0+bandH+Wd*0.045:
+        by0-Wd*0.045);
+      if(sd>0)ctx.rotate(Math.PI);
+      ctx.fillText("警視庁 POLICE",0,0);
+      ctx.restore();
+    });
+    ctx.fillStyle="#f8fafc";
+    ctx.fillRect(-L*0.3,-Wd*0.28,L*0.5,Wd*0.56);
+    ctx.fillStyle="#111318";
+    ctx.font="900 "+Math.max(6,Wd*0.2)+"px system-ui";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("110",-L*0.18,0);
+    /* red front warning lights */
+    ctx.fillStyle="#dc2626";
+    ctx.beginPath();ctx.arc(L*0.46,-Wd*0.3,2.4,0,7);
+    ctx.arc(L*0.46,Wd*0.3,2.4,0,7);ctx.fill();
   }
   if(isPolice&&style.model==="policeLondonEstate"){
     /* Met Battenburg, accurate split (ASSETS-LONDON sec.10):
@@ -3260,11 +3340,13 @@ function* buildDetailLayersGen(){
   var isLasVegas=currentTheme&&currentTheme.id==="lasvegas";
   var isLondon=currentTheme&&currentTheme.id==="london";
   var isNewYork=currentTheme&&currentTheme.id==="newyork";
+  var isTokyo=currentTheme&&currentTheme.id==="tokyo";
   var archCity=isSeattle?"seattle":(isToronto?"toronto":
     (isMumbai?"mumbai":(isDelhi?"delhi":
     (isBengaluru?"bengaluru":(isChennai?"chennai":
     (isLasVegas?"lasvegas":(isLondon?"london":
-    (isNewYork?"newyork":null))))))));
+    (isNewYork?"newyork":
+    (isTokyo?"tokyo":null)))))))));
   yield "R4 P01P03 baked fabric roofs get the sa"; /* bake slice boundary */
   /* R4 P0-1/P0-3: baked fabric roofs get the same material paint as
      extruded roofs (seam grid by material, mottling, parapet shadow
@@ -3580,14 +3662,14 @@ function* buildDetailLayersGen(){
       drawLot(r[0]*k,r[1]*k,(r[2]+1.5)*k,(r[3]+1.5)*k,bx,by,pi*41+Math.round(lh*97));
     });
   }
-  var isTokyo=currentTheme&&currentTheme.id==="tokyo";
-  /* Delhi/Bengaluru ground base = backdrop land tone exactly, so
+    /* Delhi/Bengaluru ground base = backdrop land tone exactly, so
      the detail rectangle edge has no value step to seam against
      (was desat ground x0.68, ~20 levels darker than the plate). */
   g.fillStyle=isSeattle?"#353c45":isDelhi?"#48443a":
     isBengaluru?"#3c463c":isChennai?"#4a463c":
     isLasVegas?"#574c3c":isLondon?"#45484c":isNewYork?"#3e4248":
-    desatHex(SAT.ground,0.32,isTokyo?0.5:0.68); /* R7 P1-1: Tokyo ground toward asphalt */ /* alley tone ~ street, not void */
+    isTokyo?"#42464e":
+    desatHex(SAT.ground,0.32,0.68); /* Tokyo plate tone matched (seam) */
   g.fillRect(0,0,(maxX-minX)*k,(maxY-minY)*k);
   yield "R4 P15 ground material valuenoise mottl"; /* bake slice boundary */
   /* R4 P1-5 ground material: value-noise mottling at two scales,
@@ -3781,7 +3863,7 @@ function* buildDetailLayersGen(){
     /* Delhi/Bengaluru cell ground lifted to backdrop land value
        (x0.84 vs x0.48): the dark cell field was the rectangle. */
     g.fillStyle=desatHex(SAT.ground,0.3,
-      (isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork)?0.8+gh*0.1:
+      (isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo)?0.8+gh*0.1:
       (isTokyo?0.4:0.48)+gh*0.08); /* R7 P1-1: narrow tone range, no checker */
     g.fillRect(-21*k,-18*k,42*k,36*k);
     if(nearReal){
@@ -3801,6 +3883,7 @@ function* buildDetailLayersGen(){
         isLasVegas?(gh>0.55?"#605444":"#574c3c"):
         isLondon?(gh>0.55?"#4e5152":"#45484c"):
         isNewYork?(gh>0.55?"#484c52":"#3e4248"):
+        isTokyo?(gh>0.55?"#4c5058":"#42464e"):
         isTokyo?(gh>0.55?"#2e3238":"#2a2e34"):
         (gh>0.55?"#383d44":"#343941"); /* R7 P1-1: dark apron */
       g.fillRect(-19.5*k,-16.5*k,39*k,33*k);
@@ -3819,7 +3902,7 @@ function* buildDetailLayersGen(){
          from an independent hash so neighbours do not repeat tone */
       fabricRoof(frx,fry,frw,frh,gh,
         desatHex(SAT.roofs[Math.floor(detailHash(fbx*7,fby*3)*97)%SAT.roofs.length],
-          0.3,(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork)?0.56+gh*0.24:
+          0.3,(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo)?0.56+gh*0.24:
           0.42+gh*0.22),fwall); /* backdrop roof value, seam tone match */
     }
     g.restore();
@@ -4273,6 +4356,12 @@ function* buildDetailLayersGen(){
       }
       if(blocked)continue;
       if(isSeattle&&fx<seaShoreX(fy)+46)continue; /* promenade, not filler */
+      /* city green/water cull: filler never builds on palace/
+         Hibiya/bay/Sumida (Tokyo) or squares/parks/Thames */
+      if(isTokyo&&typeof tokOnGreen==="function"&&
+         tokOnGreen(fx,fy))continue;
+      if(isLondon&&typeof lonOnGreen==="function"&&
+         lonOnGreen(fx,fy))continue;
       /* R3: footprint smaller than the placement step (was wider
          than the 26m step, guaranteeing overlap) */
       var fw=((isIndia?12.5:15)+detailHash(fx*3,fy)*(isIndia?5:8))*k,
@@ -4349,6 +4438,13 @@ function* buildDetailLayersGen(){
           ["#c4b89e","#a89a82","#857d74"];
         fRoof=lPal[Math.floor(detailHash(fx*7,fy*3)*97)%lPal.length];
       }
+      if(isTokyo&&typeof tokDistrict==="function"){
+        var tdist=tokDistrict(fx,fy);
+        fRoof=tdist==="ginza"?(fh>0.5?"#7a7e84":"#626a72"):
+          tdist==="marunouchi"?(fh>0.5?"#6a7682":"#5c6a74"):
+          tdist==="shibuya"||tdist==="shinjuku"?(fh>0.5?"#6c727e":"#565e6a"):
+          (fh>0.5?"#767a80":"#5e646c");
+      }
       if(isNewYork&&typeof nycDistrict==="function"){
         /* NYC fabric at mid-zoom: limestone midtown, warm
            theatre, brownstone murray/upper, glass hudson yards */
@@ -4363,7 +4459,7 @@ function* buildDetailLayersGen(){
       if(dRoad2<270){
         var flDesat=isIndia?0.18:
           (currentTheme&&currentTheme.id==="seattle"?0.22:0.3);
-        var flF=(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork)?0.58+fh*0.3:0.44+fh*0.34; /* backdrop roof value */
+        var flF=(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo)?0.58+fh*0.3:0.44+fh*0.34; /* backdrop roof value */
         var flEn=makeFillerEntry(fx,fy,fw/k,fhh/k,bAng,fh,fLevels,
           desatHex(fRoof,flDesat,flF),desatHex(fRoof,flDesat,flF*0.72),
           desatHex(fRoof,flDesat,Math.min(1.25,flF*1.18)));
@@ -4379,7 +4475,8 @@ function* buildDetailLayersGen(){
             (isLasVegas?lvArchetypeDistrict(fx,fy):
             (isLondon?lonArchetypeDistrict(fx,fy):
             (isNewYork?nycArchetypeDistrict(fx,fy):
-            seaDistrict(fx,fy)))))))),poiKind:null,poiDist:1e9,
+            (isTokyo?tokArchetypeDistrict(fx,fy):
+            seaDistrict(fx,fy))))))))),poiKind:null,poiDist:1e9,
           seed:fSeed}),fSeed);
         fillerList.push(flEn);
       }
@@ -4393,9 +4490,10 @@ function* buildDetailLayersGen(){
         isLasVegas?"rgba(92,78,60,.92)":
         isLondon?"rgba(74,72,68,.92)":
         isNewYork?"rgba(66,70,76,.92)":
+        isTokyo?"rgba(66,70,78,.92)":
         "rgba(54,64,82,.92)"; /* SE wall plane (city warm) */
       basectx.fillRect(-fw/2+(1+fLevels*0.42)*k,-fhh/2+(1.4+fLevels*0.55)*k,fw,fhh);
-      basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork)?0.58+fh*0.3:0.44+fh*0.34);
+      basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo)?0.58+fh*0.3:0.44+fh*0.34);
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh);
       basectx.fillStyle="rgba(190,215,250,.06)";
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh*0.4);
@@ -4550,6 +4648,8 @@ function* buildDetailLayersGen(){
         "rgba(92,86,76,.92)":"rgba(64,66,70,.92)"):
         isNewYork?(southness>eastness?
         "rgba(96,86,74,.92)":"rgba(62,68,78,.92)"):
+        isTokyo?(southness>eastness?
+        "rgba(88,90,98,.92)":"rgba(58,64,76,.92)"):
         (southness>eastness?
         "rgba(58,50,48,.92)":"rgba(34,42,56,.92)");
       bctx.fill();
@@ -4601,7 +4701,7 @@ function* buildDetailLayersGen(){
     /* archetype from form + district + nearest POI kind (Seattle) */
     var archSeed=detailHash(cx*3.1+17,cy*2.7-5);
     var poiNear=(isSeattle||isToronto||isMumbai||isDelhi||
-      isBengaluru||isChennai||isLasVegas||isLondon||isNewYork)?nearestPoiKind(cx,cy):
+      isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo)?nearestPoiKind(cx,cy):
       {kind:null,dist:1e9};
     stampArchetype(enNew,assignBuildingArchetype({
       city:archCity,levels:levelsEff,area:fpArea,
@@ -4613,7 +4713,8 @@ function* buildDetailLayersGen(){
         (isLasVegas?lvArchetypeDistrict(cx,cy):
         (isLondon?lonArchetypeDistrict(cx,cy):
         (isNewYork?nycArchetypeDistrict(cx,cy):
-        seaDistrict(cx,cy)))))))),poiKind:poiNear.kind,
+        (isTokyo?tokArchetypeDistrict(cx,cy):
+        seaDistrict(cx,cy))))))))),poiKind:poiNear.kind,
       poiDist:poiNear.dist,seed:archSeed}),archSeed);
     extrudeList.push(enNew);
     var roofGrad=bctx.createLinearGradient(X(bx0),Y(by1),X(bx1),Y(by0));
@@ -5437,7 +5538,7 @@ function* buildDetailLayersGen(){
       /* Delhi/Bengaluru feather wider (128m of the 170m margin):
          their backdrop tone sits further from the detail fabric, so
          the 96m band still read as a rectangle edge mid-dive. */
-      var fade=((isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork)?128:96)*lk;
+      var fade=((isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo)?128:96)*lk;
       var gw=cv.width,gh2=cv.height; /* LOD seam feather */
       lc.save();lc.setTransform(1,0,0,1,0,0);
       lc.globalCompositeOperation="destination-out";
@@ -5602,7 +5703,8 @@ function drawDetailLayer(which,alphaMul){
      (typeof isChennaiTheme==="function"&&isChennaiTheme())||
      (typeof isLasVegasTheme==="function"&&isLasVegasTheme())||
      (typeof isLondonTheme==="function"&&isLondonTheme())||
-     (typeof isNewYorkTheme==="function"&&isNewYorkTheme()))){
+     (typeof isNewYorkTheme==="function"&&isNewYorkTheme())||
+     (typeof isTokyoTheme==="function"&&isTokyoTheme()))){
     /* LOD handoff: backdrop fabric is the city until sc 0.38, detail
        reaches opaque by sc 0.9 (topviewLod.detail). One city at a
        time, no seam rectangle at any point in the dive. Delhi/
@@ -5926,6 +6028,41 @@ var BUILDING_ARCHETYPES=[
   features:{storefront:1,awning:0.6,blade:0.8,marquee:0.8,
     bandPx:8.5,warmP:0.24,alley:0.4},
   sample:{w:44,h:28,levels:8}},
+ {id:"ginzaFlagship",label:"Ginza flagship glass/stone block",
+  city:"tokyo",family:"glass",levels:[4,20],
+  area:[120,24000],weight:2.7,protrudePx:11,
+  district:{ginza:3.2,kyobashi:1.8},
+  poi:{shop:2.0,hotel:1.5},
+  accents:["#8a99a6","#7e8a96","#9aa4ae"],
+  features:{storefront:1,canopy:0.7,blade:0.6,bandPx:9,
+    warmP:0.18},
+  sample:{w:50,h:34,levels:12}},
+ {id:"deptStore",label:"Department store podium block",
+  city:"tokyo",family:"concrete",levels:[3,16],
+  area:[300,30000],weight:2.4,protrudePx:11,
+  district:{ginza:2.8,marunouchi:1.6},
+  poi:{shop:2.4},
+  accents:["#b3a284","#a89a82","#9a8c74"],
+  features:{storefront:1,arch:0.7,canopy:0.8,marquee:0.4,
+    bandPx:10,warmP:0.16},
+  sample:{w:56,h:36,levels:9}},
+ {id:"narrowSignage",label:"Narrow vertical-signage retail",
+  city:"tokyo",family:"brick",levels:[1,14],
+  area:[40,12000],weight:2.6,protrudePx:10,
+  district:{ginza:2.6,yurakucho:2.2,kyobashi:1.6},
+  poi:{food:2.0,culture:1.8,shop:1.6},
+  accents:["#8a6a5a","#7a5c4e","#96765e"],
+  features:{storefront:1,blade:1,awning:0.6,marquee:0.5,
+    bandPx:8,warmP:0.26,alley:0.6},
+  sample:{w:36,h:26,levels:7}},
+ {id:"marunouchiTower",label:"Marunouchi podium + glass tower",
+  city:"tokyo",family:"glass",levels:[8,40],
+  area:[200,40000],weight:2.5,protrudePx:9,
+  district:{marunouchi:3.4,yurakucho:1.8},
+  poi:{hotel:1.6},
+  accents:["#6a7682","#7e8894","#5c6a74"],
+  features:{podium:0.8,arch:0.6,bandPx:8,warmP:0.12},
+  sample:{w:50,h:36,levels:24}},
  {id:"generic",label:"Office / generic",family:null,levels:[1,99],
   area:[0,99999],weight:1.55,protrudePx:0,
   district:{},poi:{},
@@ -5971,6 +6108,8 @@ function assignBuildingArchetype(inp){
        a.id!=="generic")return;
     if(city==="newyork"&&a.city!=="newyork"&&
        a.id!=="generic")return;
+    if(city==="tokyo"&&a.city!=="tokyo"&&
+       a.id!=="generic")return;
     if(inp.levels<a.levels[0]||inp.levels>a.levels[1])return;
     if(inp.area<a.area[0]||inp.area>a.area[1])return;
     if(a.poiRequire&&(inp.poiKind!==a.poiRequire||
@@ -6011,12 +6150,14 @@ function stampArchetype(en,arch,seed){
   if(arch.city==="delhi"||arch.city==="bengaluru"||
      arch.city==="chennai"||arch.city==="lasvegas"||
      arch.city==="london"||arch.city==="newyork"||
+     arch.city==="tokyo"||
      (currentTheme&&(currentTheme.id==="delhi"||
       currentTheme.id==="bengaluru"||
       currentTheme.id==="chennai"||
       currentTheme.id==="lasvegas"||
       currentTheme.id==="london"||
-      currentTheme.id==="newyork"))){
+      currentTheme.id==="newyork"||
+      currentTheme.id==="tokyo"))){
     /* Delhi R2 mid-zoom: no blue glass/metal roofs in CP fabric;
        warm sandstone/brick retint + gravel texture, facade
        recoloured even when family already matched */
@@ -6052,11 +6193,14 @@ function validateBuildingArchetypes(){
     isLondonTheme();
   var newyork=typeof isNewYorkTheme==="function"&&
     isNewYorkTheme();
+  var tokyo=typeof isTokyoTheme==="function"&&
+    isTokyoTheme();
   var archCityV=seattle?"seattle":(toronto?"toronto":
     (mumbai?"mumbai":(delhi?"delhi":
     (bengaluru?"bengaluru":(chennai?"chennai":
     (lasvegas?"lasvegas":(london?"london":
-    (newyork?"newyork":null))))))));
+    (newyork?"newyork":
+    (tokyo?"tokyo":null)))))))));
   var d=currentMap&&currentMap.details;
   var baked=detailCache&&detailCache.key===
     (currentMap&&currentMap.id)+"|"+(currentTheme?currentTheme.id:"");
@@ -6092,7 +6236,8 @@ function validateBuildingArchetypes(){
           (lasvegas?lvArchetypeDistrict(cx,cy):
           (london?lonArchetypeDistrict(cx,cy):
           (newyork?nycArchetypeDistrict(cx,cy):
-          seaDistrict(cx,cy)))))))),poiKind:poi.kind,
+          (tokyo?tokArchetypeDistrict(cx,cy):
+          seaDistrict(cx,cy))))))))),poiKind:poi.kind,
         poiDist:poi.dist,seed:detailHash(cx*3.1+17,cy*2.7-5)});
       counts[arch.id]++;
     });
@@ -6177,7 +6322,21 @@ function validateBuildingArchetypes(){
     if(counts.casinoPodium>0)errors.push("Las Vegas archetype leaked");
     if(counts.stuccoTerrace>0)errors.push("London archetype leaked");
   }
-  if(!seattle&&!toronto&&!mumbai&&!delhi&&!bengaluru&&!chennai&&!lasvegas&&!london&&!newyork&&counts.generic===0&&d&&d.buildings&&
+  if(tokyo){
+    ["ginzaFlagship","deptStore","narrowSignage",
+     "marunouchiTower"].forEach(function(id){
+      if(counts[id]===0)errors.push(id+" never assigned in Tokyo");
+    });
+    if(counts.bankTower>0)errors.push("Toronto archetype leaked");
+    if(counts.artDeco>0)errors.push("Mumbai archetype leaked");
+    if(counts.cpColonnade>0)errors.push("Delhi archetype leaked");
+    if(counts.mgCommercial>0)errors.push("Bengaluru archetype leaked");
+    if(counts.annaSalaiSlab>0)errors.push("Chennai archetype leaked");
+    if(counts.casinoPodium>0)errors.push("Las Vegas archetype leaked");
+    if(counts.stuccoTerrace>0)errors.push("London archetype leaked");
+    if(counts.decoSetback>0)errors.push("New York archetype leaked");
+  }
+  if(!seattle&&!toronto&&!mumbai&&!delhi&&!bengaluru&&!chennai&&!lasvegas&&!london&&!newyork&&!tokyo&&counts.generic===0&&d&&d.buildings&&
      d.buildings.length)
     errors.push("non-archetype city must stay generic");
   /* determinism + gates on synthetic probes */
@@ -6261,7 +6420,8 @@ function facadeColour(en,nx,ny){
     currentTheme.id==="chennai"||
     currentTheme.id==="lasvegas"||
     currentTheme.id==="london"||
-    currentTheme.id==="newyork");
+    currentTheme.id==="newyork"||
+    currentTheme.id==="tokyo");
   var r=base[0]*shade+lit*lit*34,
       g=base[1]*shade+lit*lit*18,
       b=base[2]*shade+lit*4+(1-lit)*(warmCity?6:22);
@@ -6771,7 +6931,8 @@ function paintArchetypeFacade(F){
     if(feat.awning&&detailHash(F.en.cx*1.9,F.en.cy*1.4)<
        ((F.arch.city==="delhi"||F.arch.city==="bengaluru"||
         F.arch.city==="chennai"||F.arch.city==="lasvegas"||
-        F.arch.city==="london"||F.arch.city==="newyork")?
+        F.arch.city==="london"||F.arch.city==="newyork"||
+        F.arch.city==="tokyo")?
         0.12:0.3))
       paintAwning(F); /* filler: awning confetti rationed */
     if(feat.loading)paintServiceFacade(F);
@@ -6783,7 +6944,8 @@ function paintArchetypeFacade(F){
      F.arch.city==="chennai"||
      F.arch.city==="lasvegas"||
      F.arch.city==="london"||
-     F.arch.city==="newyork"))paintArchRhythm(F);
+     F.arch.city==="newyork"||
+     F.arch.city==="tokyo"))paintArchRhythm(F);
   if(feat.decks)paintParkingFacade(F);
   if(feat.podium)paintPodium(F);
   if(feat.cornice||feat.fireEscape)paintPioneerExtras(F);
@@ -7676,7 +7838,8 @@ function drawBuildingsStack(sc){
      (typeof isChennaiTheme==="function"&&isChennaiTheme())||
      (typeof isLasVegasTheme==="function"&&isLasVegasTheme())||
      (typeof isLondonTheme==="function"&&isLondonTheme())||
-     (typeof isNewYorkTheme==="function"&&isNewYorkTheme())){
+     (typeof isNewYorkTheme==="function"&&isNewYorkTheme())||
+     (typeof isTokyoTheme==="function"&&isTokyoTheme())){
     /* avenue/canopy trees resident from mid-dive, not only at
        gameplay scale (treeless checker fabric was a P0) */
     var delTopA=lodSmooth(sc,0.45,1.05);
@@ -7743,7 +7906,9 @@ function drawExtrudedBuildings(sc){
           isChennaiTheme())||(typeof isLasVegasTheme==="function"&&
           isLasVegasTheme())||(typeof isLondonTheme==="function"&&
           isLondonTheme())||(typeof isNewYorkTheme==="function"&&
-          isNewYorkTheme()))?0.85:1.15)||distC>230))continue;
+          isNewYorkTheme())||
+          (typeof isTokyoTheme==="function"&&
+          isTokyoTheme()))?0.85:1.15)||distC>230))continue;
       /* dive: baked filler fabric, real buildings lean;
          Delhi archetype filler resident from mid-dive */
       /* R3: every building leans in the dive (detail 0 paint);
@@ -7829,6 +7994,8 @@ function drawPoiLabels(sc,viewR){
   if(typeof isLondonTheme==="function"&&isLondonTheme())
     return;
   if(typeof isNewYorkTheme==="function"&&isNewYorkTheme())
+    return;
+  if(typeof isTokyoTheme==="function"&&isTokyoTheme())
     return;
   var d=currentMap&&currentMap.details;
   if(!d||!d.pois)return;
@@ -7917,6 +8084,9 @@ function drawLandmark(sc){
   }
   if(typeof isNewYorkTheme==="function"&&isNewYorkTheme()){
     drawNewYorkScene(sc);return; /* Empire/Chrysler/Times Sq */
+  }
+  if(typeof isTokyoTheme==="function"&&isTokyoTheme()){
+    drawTokyoScene(sc);return; /* Skytree/Tower/Shibuya true sites */
   }
   var lm=null;
   if(th.id==="seattle"){
@@ -9723,7 +9893,8 @@ function isSeattleFurniture(){
     currentMap.id==="chennai-anna-salai"||
     currentMap.id==="las-vegas-strip"||
     currentMap.id==="london-mayfair"||
-    currentMap.id==="nyc-midtown"));
+    currentMap.id==="nyc-midtown"||
+    currentMap.id==="tokyo-ginza"));
 }
 function signHash(a,b){
   var h=Math.imul(a+1,374761393)^Math.imul(b+1,668265263)^0x5bf03635;
@@ -9776,6 +9947,15 @@ function bladeTextFor(name){
     return nm.replace(/\bStreet\b/,"St")
       .replace(/\bRoad\b/,"Rd").replace(/\bAvenue\b/,"Ave")
       .replace(/\bSquare\b/,"Sq").toUpperCase();
+  }
+  if(currentMap&&currentMap.id==="tokyo-ginza"){
+    var jp={"昭和通り":"昭和通り SHOWA","晴海通り":"晴海通り HARUMI",
+      "鍛冶橋通り":"鍛冶橋通り KAJIBASHI","外堀通り":"外堀通り SOTOBORI",
+      "大名小路":"大名小路 DAIMYO","丸の内仲通り":"仲通り NAKA-DORI",
+      "みゆき通り":"みゆき通り MIYUKI","松屋通り":"松屋通り MATSUYA",
+      "あづま通り":"あづま通り AZUMA","柳通り":"柳通り YANAGI",
+      "木挽町通り":"木挽町通り KOBIKICHO"};
+    return jp[String(name||"").trim()]||"";
   }
   if(currentMap&&currentMap.id==="nyc-midtown"){
     /* NYC green blades: 5 AV / W 42 ST / BROADWAY */
@@ -9912,6 +10092,33 @@ function paintBusStop(u){
   ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("BUS",0,6.8*u);
 }
 function paintSignalHead(u,opt){
+  if(opt&&opt.horizontal){
+    /* Japanese horizontal head: red/amber/green left-to-right */
+    var hw=29*u,hh=12.5*u;
+    ctx.fillStyle="rgba(0,0,0,.42)";
+    roundRect(-hw/2+1.6*u,-hh/2+2.2*u,hw,hh,3.4*u);ctx.fill();
+    ctx.fillStyle="#141a21";
+    roundRect(-hw/2,-hh/2,hw,hh,3.4*u);ctx.fill();
+    ctx.strokeStyle="rgba(226,234,242,.5)";ctx.lineWidth=1.1*u;
+    roundRect(-hw/2,-hh/2,hw,hh,3.4*u);ctx.stroke();
+    [["red","#ef4444"],["amber","#fbbf24"],
+     ["green","#4ade80"]].forEach(function(lamp,i){
+      var x=(-9.2+i*9.2)*u,lit=opt.state===lamp[0];
+      if(lit){
+        ctx.fillStyle=lamp[1];ctx.globalAlpha*=0.28;
+        ctx.beginPath();ctx.arc(x,0,7.6*u,0,7);ctx.fill();
+        ctx.globalAlpha/=0.28;
+      }
+      ctx.fillStyle=lit?lamp[1]:"rgba(120,132,146,.34)";
+      ctx.beginPath();ctx.arc(x,0,3.7*u,0,7);ctx.fill();
+      if(lit){
+        ctx.fillStyle="rgba(255,255,255,.75)";
+        ctx.beginPath();ctx.arc(x-1.1*u,-1.1*u,1.15*u,0,7);
+        ctx.fill();
+      }
+    });
+    return;
+  }
   var w=12.5*u,h=29*u;
   ctx.fillStyle="rgba(0,0,0,.42)";
   roundRect(-w/2+1.6*u,-h/2+2.2*u,w,h,3.4*u);ctx.fill();
@@ -9992,11 +10199,13 @@ function streetFurniture(){
       currentMap.id==="chennai-anna-salai"||
       currentMap.id==="las-vegas-strip"||
       currentMap.id==="london-mayfair"||
-      currentMap.id==="nyc-midtown");
+      currentMap.id==="nyc-midtown"||
+      currentMap.id==="tokyo-ginza");
     var majorArms=arms.filter(function(a){return a.cls==="major";})
       .length;
     var lonSig=currentMap&&(currentMap.id==="london-mayfair"||
-      currentMap.id==="nyc-midtown");
+      currentMap.id==="nyc-midtown"||
+      currentMap.id==="tokyo-ginza");
     var signalised=lonSig?(deg>=3&&(sigDist<42||
       (deg>=4&&majorArms>=3))):delSig?(deg>=3&&(sigDist<70||
       (deg>=4&&majorArms>=3))):deg>=3;
@@ -10127,11 +10336,16 @@ function streetFurniture(){
       if(minor&&major&&minor.name!==major.name){
         var rx2=-minor.uy,ry2=minor.ux;
         var half2=roadDims(minor.cls).casing/2;
-        j.signs.push({kind:"stop",
+        /* UK/Japan: give-way triangle, never the US STOP
+           octagon (London P1 STOP fix; Tokyo same rule) */
+        var giveWayCity=currentMap&&
+          (currentMap.id==="london-mayfair"||
+           currentMap.id==="tokyo-ginza");
+        j.signs.push({kind:giveWayCity?"yield":"stop",
           x:n.x+minor.ux*24+rx2*(half2-1.1),
           y:n.y+minor.uy*24+ry2*(half2-1.1),ang:0});
         j.stopEdge=minor.edge;
-        bump("stop");
+        bump(giveWayCity?"yield":"stop");
       }
     }
     junctions.push(j);
@@ -10176,9 +10390,15 @@ function validateStreetFurniture(){
     currentMap.id==="chennai-anna-salai"||
     currentMap.id==="las-vegas-strip"||
     currentMap.id==="london-mayfair"||
-    currentMap.id==="nyc-midtown");
+    currentMap.id==="nyc-midtown"||
+      currentMap.id==="tokyo-ginza");
+  var giveWayF=currentMap&&
+    (currentMap.id==="london-mayfair"||
+     currentMap.id==="tokyo-ginza");
   Object.keys(SIGN_REGISTRY).forEach(function(kind){
-    if(torF&&(kind==="yield"||kind==="busStop"))return;
+    if(torF&&kind==="busStop")return;
+    if(torF&&kind==="yield"&&!giveWayF)return;
+    if(giveWayF&&kind==="stop")return;
     if(!f.counts[kind])errors.push("no placement: "+kind);
   });
   var streetNames={};
@@ -10262,6 +10482,10 @@ function drawSeattleMarkings(sc,viewR){
   if(currentMap&&currentMap.id==="nyc-midtown"&&
      typeof drawNewYorkMarkings==="function"){
     drawNewYorkMarkings(sc,viewR);return;
+  }
+  if(currentMap&&currentMap.id==="tokyo-ginza"&&
+     typeof drawTokyoMarkings==="function"){
+    drawTokyoMarkings(sc,viewR);return;
   }
   var f=streetFurniture();if(!f)return;
   var visible=function(x,y,r){
@@ -10546,13 +10770,15 @@ function drawSeattleSigns(sc,viewR){
     currentMap.id==="chennai-anna-salai"||
     currentMap.id==="las-vegas-strip"||
     currentMap.id==="london-mayfair"||
-    currentMap.id==="nyc-midtown");
+    currentMap.id==="nyc-midtown"||
+      currentMap.id==="tokyo-ginza");
   var delC=currentMap&&(currentMap.id==="delhi-cp"||
     currentMap.id==="bengaluru-mg"||
     currentMap.id==="chennai-anna-salai"||
     currentMap.id==="las-vegas-strip"||
     currentMap.id==="london-mayfair"||
-    currentMap.id==="nyc-midtown");
+    currentMap.id==="nyc-midtown"||
+      currentMap.id==="tokyo-ginza");
   if(mumC)u=Math.min(u,delC?0.95:0.84);
   var farScale=mumC?0.72:1;
   var fadeIn=Math.max(0,Math.min(1,(sc-1.15)/0.65));
@@ -10587,6 +10813,8 @@ function drawSeattleSigns(sc,viewR){
        typeof lonOnGreen==="function"&&lonOnGreen(x,y))return;
     if(currentMap.id==="nyc-midtown"&&
        typeof nycOnGreen==="function"&&nycOnGreen(x,y))return;
+    if(currentMap.id==="tokyo-ginza"&&
+       typeof tokOnGreen==="function"&&tokOnGreen(x,y))return;
     var a=alphaFor(x,y,(far||225)*farScale);
     if(a<=0.02)return;
     var sp=toScreen(x,y);
@@ -10630,12 +10858,14 @@ function drawSeattleSigns(sc,viewR){
         {state:(currentMap.id==="london-mayfair"&&
           typeof lonSignalStateAt==="function")?
           lonSignalStateAt(j.node,sg.axis,tSec):
-          signalStateAt(j.node,sg.axis,tSec)},275);
+          signalStateAt(j.node,sg.axis,tSec),
+         horizontal:currentMap.id==="tokyo-ginza"},275);
     });
     j.blades.forEach(function(bl){
       var tor=currentMap&&currentMap.id==="toronto-downtown";
       var lon=currentMap&&currentMap.id==="london-mayfair";
       var nyc=currentMap&&currentMap.id==="nyc-midtown";
+      var tok=currentMap&&currentMap.id==="tokyo-ginza";
       /* Delhi R2: blank blades are unreadable confetti; cull
          every blade that is not carrying text */
       if(delC&&!textNodes[j.node])return;
@@ -10644,10 +10874,10 @@ function drawSeattleSigns(sc,viewR){
          glyph:currentMap.id==="bengaluru-mg",
          tamil:currentMap.id==="chennai-anna-salai",
          /* Westminster plate: white, black capitals */
-         fill:lon?"#f4f1e8":(tor?TOR_BLADE_FILL:
+         fill:(lon||tok)?"#f4f1e8":(tor?TOR_BLADE_FILL:
            (nyc?"#0d5c3f":(mumC?"#14509e":undefined))),
-         textCol:lon?"#14181e":undefined,
-         stroke:lon?"#22262c":undefined},265);
+         textCol:(lon||tok)?"#14181e":undefined,
+         stroke:(lon||tok)?"#22262c":undefined},265);
       /* IRC blue blades Delhi, blank class-name blades culled */
     });
     j.signs.forEach(function(s){
@@ -10718,7 +10948,9 @@ function draw(){
     (typeof drawLondonBackdrop==="function"&&
      drawLondonBackdrop())||
     (typeof drawNewYorkBackdrop==="function"&&
-     drawNewYorkBackdrop());
+     drawNewYorkBackdrop())||
+    (typeof drawTokyoBackdrop==="function"&&
+     drawTokyoBackdrop());
   var hasDetails=drawDetailLayer("ground");
   /* water edge, if the map declares one (Seattle: in the backdrop) */
   if(currentMap&&currentMap.water&&!hasBackdrop&&!isSeattleTheme()){
@@ -10770,6 +11002,8 @@ function draw(){
     drawLondonGround(sc);
   if(typeof drawNewYorkGround==="function")
     drawNewYorkGround(sc);
+  if(typeof drawTokyoGround==="function")
+    drawTokyoGround(sc);
   /* buildings / blocks: real OSM footprints via the ground layer;
      procedural blocks only for maps without a detail layer */
   var bakeFade=detailCache&&detailCache.born?
@@ -10826,7 +11060,8 @@ function draw(){
     (typeof isChennaiTheme==="function"&&isChennaiTheme())||
     (typeof isLasVegasTheme==="function"&&isLasVegasTheme())||
     (typeof isLondonTheme==="function"&&isLondonTheme())||
-    (typeof isNewYorkTheme==="function"&&isNewYorkTheme()))?
+    (typeof isNewYorkTheme==="function"&&isNewYorkTheme())||
+    (typeof isTokyoTheme==="function"&&isTokyoTheme()))?
     topviewLod(sc):null;
   function roadPass(width,color,dash,cls){
     ctx.strokeStyle=color;
@@ -11261,6 +11496,8 @@ function draw(){
     drawLondonTransit(sc,performance.now());
   if(typeof drawNewYorkTransit==="function"&&!introZoom)
     drawNewYorkTransit(sc,performance.now());
+  if(typeof drawTokyoTransit==="function"&&!introZoom)
+    drawTokyoTransit(sc,performance.now());
   if(isSeattleFurniture()&&!introZoom){
     drawSeattleSigns(sc,viewR);
     if(typeof drawTorontoSigns==="function")
@@ -11279,6 +11516,8 @@ function draw(){
       drawLondonSigns(sc,viewR);
     if(typeof drawNewYorkSigns==="function")
       drawNewYorkSigns(sc,viewR);
+    if(typeof drawTokyoSigns==="function")
+      drawTokyoSigns(sc,viewR);
   }
   /* graphics world pass (07b): fog, emissive bloom, ACES grade of
      the world only — cone edge/EXIT/cars drawn after stay crisp */

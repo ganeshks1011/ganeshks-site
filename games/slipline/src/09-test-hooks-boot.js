@@ -173,6 +173,8 @@ window.__SLIPLINE__={
     londonInfo():null;},
   get newyork(){return typeof newYorkInfo==="function"?
     newYorkInfo():null;},
+  get tokyo(){return typeof tokyoInfo==="function"?
+    tokyoInfo():null;},
   /* Seattle rain: weather state, seeded auto, caps/counts, the
      exact sample painter the contact sheet uses. */
   rain:{kinds:RAIN_SAMPLES.map(function(r){return r.id;}),

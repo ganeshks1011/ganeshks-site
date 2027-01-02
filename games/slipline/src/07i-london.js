@@ -44,10 +44,10 @@ var LON={
   palace:{x:-120,y:-822},          /* river frontage east of tower */
   victoriaTower:{x:35,y:-818,h:99},
   eye:{x:95,y:-1175,h:135,r:66},
-  towerBridge:{x:1150,y:-985,h:65},
-  stPauls:{x:760,y:-700,h:111},
-  shard:{x:880,y:-1200,h:310},
-  buckingham:{x:-980,y:-640},
+  towerBridge:{x:950,y:-985,h:65},
+  stPauls:{x:680,y:-700,h:111},
+  shard:{x:800,y:-1200,h:310},
+  buckingham:{x:-880,y:-640},
   trafalgar:{x:-430,y:-575},
   btTower:{x:210,y:790,h:177},
   piccadillyCircus:{x:125,y:-262},
@@ -61,21 +61,24 @@ var LON={
     {x:-438,y:-252,rx:58,ry:50,name:"berkeley"},
     {x:-585,y:-185,rx:66,ry:56,name:"grosvenor"}],
   parks:[
-    {x:-1080,y:90,rx:400,ry:500,name:"hyde"},
+    {x:-950,y:90,rx:330,ry:500,name:"hyde"},
     {x:-640,y:-400,rx:210,ry:170,name:"green"},
     {x:-545,y:-665,rx:230,ry:120,name:"stjamespark"},
     {x:-260,y:1010,rx:430,ry:260,name:"regents"},
-    {x:520,y:-1230,rx:330,ry:150,name:"southbank"}],
-  bridges:[-205,175,425,700,960,1150],
+    {x:520,y:-1230,rx:330,ry:150,name:"southbank"},
+    {x:-420,y:1850,rx:430,ry:300,name:"hampstead"},
+    {x:260,y:2050,rx:300,ry:220,name:"finsbury"},
+    {x:-520,y:-1850,rx:360,ry:260,name:"battersea"},
+    {x:420,y:-2050,rx:380,ry:280,name:"clapham"}],
+  bridges:[-205,175,425,650,820,950],
   tubeEntrances:[
     {x:-218,y:298},{x:125,y:-262},{x:-362,y:288},
     {x:398,y:332},{x:-305,y:-405}],
-  /* Frame: Hyde Park west edge to twin-tower bridge east,
-     Regent's Park north to wheel/shard south. Caption pill
-     lands on south-bank fabric below the Thames landmarks
-     (honest screen-space check in the validator, Vegas
-     round-2 P0 lesson). */
-  frame:{x:40,y:-180,w:2700,h:3200},
+  /* Frame (P1 crop/deadband fix): portrait ratio for 390x844
+     (was 2700x3200 near-square: dead bands top/bottom, twin
+     towers cropped right). Hyde west to twin-tower bridge
+     east with margin, Hampstead north to Clapham south. */
+  frame:{x:0,y:-120,w:2400,h:4700},
   redRoutes:["Oxford Street","Regent Street","Piccadilly",
     "Shaftesbury Avenue","Charing Cross Road",
     "Regent Street St James's","Coventry Street"],
@@ -215,7 +218,7 @@ function lonPlaneTree(x,y,sc,seed){
 var lonBackdrop=null,lonBakeJob=null;
 var lonBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
 function* buildLondonBackdropGen(){
-  var minX=-1750,maxX=1750,minY=-1750,maxY=1450,k=0.22;
+  var minX=-1500,maxX=1500,minY=-2800,maxY=2600,k=0.22;
   var c=document.createElement("canvas");
   c.width=Math.ceil((maxX-minX)*k);
   c.height=Math.ceil((maxY-minY)*k);
@@ -246,8 +249,8 @@ function* buildLondonBackdropGen(){
   g.fillStyle=lg;g.fillRect(0,0,c.width,c.height);
   yield "ground";
   for(var pi=0;pi<56;pi++){
-    var ph=hash(pi*47,23),py2=-1700+ph*3100;
-    var px2=-1700+hash(pi,67)*3400;
+    var ph=hash(pi*47,23),py2=-2700+ph*5200;
+    var px2=-1450+hash(pi,67)*2900;
     g.fillStyle=ph>0.5?"rgba(150,142,124,.10)":
       "rgba(30,34,40,.14)";
     g.beginPath();
@@ -293,9 +296,9 @@ function* buildLondonBackdropGen(){
   var clearings=[LON.clockTower,LON.eye,LON.towerBridge,
     LON.stPauls,LON.shard,LON.buckingham,LON.trafalgar,
     LON.btTower,LON.piccadillyCircus];
-  for(var bx=-1680;bx<1700;bx+=46){
-    for(var by=-1680;by<1400;by+=46){
-      if(((by+1680)/46)%7===0)yield "fabric";
+  for(var bx=-1460;bx<1480;bx+=46){
+    for(var by=-2760;by<2560;by+=46){
+      if(((by+2760)/46)%7===0)yield "fabric";
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
       var wx=bx+(hh-0.5)*56,wy=by+(h2-0.5)*56;
       if(lonInThames(wx,wy,26))continue;
@@ -381,8 +384,11 @@ function* buildLondonBackdropGen(){
     [[-760,-330],[125,-262],[430,-300]],  /* Piccadilly */
     [[430,330],[300,-40],[125,-262]],     /* Charing X/Shaftesbury */
     [[-430,420],[-390,-60],[-300,-400]],  /* Bond/Berkeley */
-    [[-980,-640],[-430,-575],[-260,-700]],/* Mall */
-    [[-1500,-760],[1500,-760]]];          /* north embankment-ish */
+    [[-880,-640],[-430,-575],[-260,-700]],/* Mall */
+    [[-1400,-760],[1400,-760]],          /* north embankment-ish */
+    [[-260,760],[-420,1850],[-300,2500]],
+    [[180,-1180],[420,-2050],[300,-2650]],
+    [[-700,-1180],[-520,-1850],[-650,-2600]]];
   arterials.forEach(function(r){
     path(lonCurve(r,10));
     g.strokeStyle="rgba(255,196,110,.13)";g.lineWidth=52*k;
@@ -1651,7 +1657,7 @@ function validateLondonAssets(){
   if(lonOnGreen(0,0))errors.push("sign cull blocks the graph");
   var busPts=lonRoutePoints("Oxford Street");
   if(busPts.length<3)errors.push("bus route points "+busPts.length);
-  var mb=Math.ceil(3500*0.22)*Math.ceil(3200*0.22)*4/1048576;
+  var mb=Math.ceil(3000*0.22)*Math.ceil(5400*0.22)*4/1048576;
   if(mb>64)errors.push("backdrop over budget "+mb);
   /* Caption pill, honest screen space (Vegas round-2 P0):
      reference 390x844, fit scale with 1.015 hold push, pill
@@ -1663,11 +1669,21 @@ function validateLondonAssets(){
     if(pair[0].y-pair[1]<capTopY+120)
       errors.push("landmark under caption pill");
   });
-  var fx1=LON.frame.x+LON.frame.w/2,fx0=LON.frame.x-LON.frame.w/2;
-  if(LON.towerBridge.x+70>fx1)errors.push("twin towers cropped");
-  if(LON.buckingham.x-140<fx0)errors.push("palace cropped");
-  var fy1=LON.frame.y+LON.frame.h/2;
-  if(LON.parks[3].y+200>fy1)errors.push("Regent's Park cropped");
+  var fy1=LON.frame.y+LON.frame.h/2,fy0=LON.frame.y-LON.frame.h/2;
+  [[LON.towerBridge,120],[LON.buckingham,170],[LON.shard,80],
+   [LON.stPauls,120],[LON.eye,80],[LON.clockTower,60],
+   [LON.btTower,50]].forEach(function(pair){
+    var sx=195+(pair[0].x-LON.frame.x)*fit;
+    if(sx-pair[1]*fit<12||sx+pair[1]*fit>378)
+      errors.push("landmark cropped x="+pair[0].x);
+    if(pair[0].y-pair[1]<fy0||pair[0].y+pair[1]>fy1)
+      errors.push("landmark cropped y="+pair[0].y);
+  });
+  var visH=844/fit;
+  if(Math.abs(LON.frame.w/LON.frame.h-390/844)>0.09)
+    errors.push("frame ratio deadband");
+  if(LON.frame.y-visH/2<-2800||LON.frame.y+visH/2>2600)
+    errors.push("backdrop does not cover portrait height");
   return {ok:errors.length===0,errors:errors,
     busPoints:busPts.length,backdropMB:Math.round(mb*10)/10,
     frame:LON.frame,district:lonDistrict(0,0),

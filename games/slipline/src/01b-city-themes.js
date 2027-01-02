@@ -81,14 +81,20 @@ THEME_REGISTRY.push(
   engine:{cylinders:6,idleRpm:820,redlineRpm:6200,exhaustHz:420,roughness:0.5},
   neon:{food:"#ffb020",shop:"#00e5ff",culture:"#ff4081",hotel:"#b388ff",
         transit:"#69f0ae",health:"#64ffda",civic:"#ffd740",other:"#b0bec5"}},
- {id:"tokyo",sat:{ground:"#484c52",asphalt:"#303338",sidewalk:"#7c8086",veg:"#2f663c",water:"#123c52",roofs:["#7a7e84","#948e86","#626a72","#867a6c","#a29c94","#54626e"]},region:"Tokyo",driveSide:"left",paint:"rgba(255,255,255,.6)",
-  ground:"#0e1020",roofTint:[10,2,16],landmarkKind:"tokyotower",
+ {id:"tokyo",sat:{ground:"#42464e",asphalt:"#2e3138",sidewalk:"#767c84",veg:"#2f663c",water:"#123c52",roofs:["#7a7e84","#948e86","#626a72","#867a6c","#a29c94","#54626e"]},region:"Tokyo",driveSide:"left",units:"kmh",paint:"rgba(250,204,21,.6)",
+  ground:"#42464e",roofTint:[6,4,14],
+  facadePalette:[[138,142,148],[122,126,132],[148,142,134],[110,118,128],[134,122,110]],
+  landmarkKind:"tokyotower",
   landmarkLabel:"TOKYO TOWER",signText:"GINZA",
-  player:{model:"tokyoTaxi",name:"Indigo taxi wagon",shape:"wagon",body:"#2b3f8f",cabin:"#0f172a",roof:"#2b3f8f",stripe:"#f8fafc",accentStripe:"#dc2626",label:"",sign:"#fef3c7",plate:"#16a34a"},
-  police:{shape:"sedan",body:"#f8fafc",cabin:"#16202f",roof:"#111827",
-    stripe:"#111827",accentStripe:"#f8fafc",roofLabel:"POLICE",
+  /* solid indigo koiai JPN taxi, generic lantern, green plate;
+     no white stripe / red accent (not real livery) */
+  player:{model:"tokyoTaxi",name:"Indigo taxi wagon",shape:"wagon",body:"#2b3f8f",cabin:"#16222e",roof:"#2b3f8f",stripe:"#2b3f8f",accentStripe:"#2b3f8f",label:"",sign:"#fef3c7",plate:"#16a34a"},
+  /* accurate black-and-white two-tone, red bar only, no crest;
+     interceptor is the same marked sedan, never all-black */
+  police:{model:"policeTokyoSedan",shape:"sedan",body:"#f8fafc",cabin:"#16202f",roof:"#f8fafc",
+    stripe:"#111318",accentStripe:"#111318",roofLabel:"POLICE",
     lightBar:["#dc2626","#dc2626"],
-    interceptor:{body:"#111827",stripe:"#f8fafc",accentStripe:"#dc2626"}},
+    interceptor:{body:"#f8fafc",stripe:"#111318",accentStripe:"#111318"}},
   roadblock:["#dc2626","#f8fafc"],
   siren:{wailLowHz:760,wailHighHz:1250,wailRateHz:0.3,yelpRateHz:3.0},
   engine:{cylinders:4,idleRpm:880,redlineRpm:6800,exhaustHz:520,roughness:0.4},
