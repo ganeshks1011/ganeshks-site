@@ -400,3 +400,75 @@ test('seattle building archetypes registry + assignment',()=>{
     assert.ok(a.levels[0]<=a.levels[1]&&a.area[0]<=a.area[1],a.id);
   }
 });
+
+test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{
+  const {hooks,store,elements}=loadGame();
+  hooks.loadMapById('seattle-downtown');
+  const rain=hooks.rain;
+  assert.deepEqual(rain.kinds,['streaks','puddle','spray','sheen',
+    'headlight','siren','cone','reduced']);
+  for(const k of rain.kinds)assert.ok(rain.label(k).length>2,k);
+  // auto is pure seeded weather: same map+level+date, same sky;
+  // Seattle-only (other cities dry on auto at every seed)
+  const a=rain.autoFor('seattle-downtown',3,'2027-01-04');
+  assert.deepEqual(a,rain.autoFor('seattle-downtown',3,'2027-01-04'));
+  for(let d=1;d<=28;d++){
+    const date='2027-02-'+String(d).padStart(2,'0');
+    assert.equal(rain.autoFor('toronto-downtown',1,date).intensity,0);
+    assert.equal(rain.autoFor('mumbai-fort',5,date).label,'dry');
+  }
+  // distribution over a seeded year of Seattle L1 days stays sane:
+  // mostly wet, sometimes dry, heavy is the rare tail
+  const counts={dry:0,drizzle:0,rain:0,heavy:0};
+  for(let i=0;i<365;i++){
+    const d=new Date(2027,0,1+i);
+    const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+
+      '-'+String(d.getDate()).padStart(2,'0');
+    counts[rain.autoFor('seattle-downtown',1,key).label]++;
+  }
+  assert.ok(counts.dry>40&&counts.dry<150,'dry days '+counts.dry);
+  assert.ok(counts.drizzle+counts.rain>180,'wet days '+
+    (counts.drizzle+counts.rain));
+  assert.ok(counts.heavy>5&&counts.heavy<80,'heavy days '+counts.heavy);
+  // toggle cycles auto -> on -> off -> auto and persists the choice
+  rain.setMode('auto');
+  assert.equal(rain.state.mode,'auto');
+  assert.equal(rain.cycle().mode,'on');
+  assert.equal(store.get('slipline-rain'),'on');
+  assert.equal(elements.get('pauseRainBtn').textContent,'Rain: on');
+  assert.equal(rain.cycle().mode,'off');
+  assert.equal(rain.cycle().mode,'auto');
+  // snapped on = steady rain + wet roads; snapped off = dry
+  const on=rain.setMode('on',{snap:true,persist:false});
+  assert.equal(on.intensity,0.85);assert.equal(on.wet,0.85);
+  assert.equal(on.label,'rain');
+  const off=rain.setMode('off',{snap:true,persist:false});
+  assert.equal(off.intensity,0);assert.equal(off.wet,0);
+  assert.equal(off.counts.spray,0);
+  // caps: phone budgets bounded, spray pool finite, quality sheds
+  const caps=rain.state.caps;
+  assert.ok(caps.streaks>0&&caps.streaks<=150,'streak cap '+caps.streaks);
+  assert.ok(caps.spray>0&&caps.spray<=176,'spray cap '+caps.spray);
+  assert.ok(caps.puddles>0&&caps.puddles<=72,'puddle cap '+caps.puddles);
+  assert.equal(caps.reducedMotion,false);
+  // audio: silent dry, capped in rain, ducked while seen
+  assert.deepEqual(rain.audioGain(0,36,false),{body:0,patter:0});
+  const g=rain.audioGain(0.85,36,false);
+  assert.ok(g.body>0.015&&g.body<=0.034,'rain body gain '+g.body);
+  assert.ok(g.patter>0&&g.patter<=0.018,'rain patter gain '+g.patter);
+  assert.ok(rain.audioGain(0.85,36,true).body<g.body,'ducked under siren');
+  assert.ok(rain.audioGain(1,46,false).body<=0.034,'heavy still capped');
+  // render layer order in source: reflections under cones, streaks
+  // under cone edge, spray under badges (readability contract)
+  const render=fs.readFileSync(path.join(root,'src/07-render.js'),'utf8');
+  assert.ok(render.indexOf('drawWetReflections')<
+    render.indexOf('G._coneEdges=[]'),'reflections under cones');
+  assert.ok(render.indexOf('drawRainStreaks(sc,performance.now());\n  /* Cone boundary')>0,
+    'streaks under cone edge');
+  assert.ok(render.indexOf('drawTyreSpray')<
+    render.indexOf('ONE threat meter'),'spray under badges');
+  const rainSrc=fs.readFileSync(path.join(root,'src/07a-rain.js'),'utf8');
+  assert.ok(rainSrc.includes('band=d.y<104'),'HUD band streak fade');
+  assert.ok(rainSrc.includes('reduceMotion?20')||
+    rainSrc.includes('streaks:20'),'reduced-motion streak cap');
+});

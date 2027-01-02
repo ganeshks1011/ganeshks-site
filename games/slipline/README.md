@@ -8,7 +8,7 @@ Menu teaches the goal + swipe in one line and shows progress
 the result slip has a Share button (Web Share, clipboard fallback)
 carrying the challenge code and a `?map=&level=` link.
 
-Version: s20270101-11
+Version: s20270101-12
 
 ## Structure
 
@@ -28,6 +28,7 @@ for the site; behaviour is unchanged).
 | `src/05-autoplay.js` | Autoplay driver (same queued-turn input) |
 | `src/06-sim-levels.js` | Level setup, results, update step |
 | `src/07-render.js` | Camera, city, cones, cars, HUD markers |
+| `src/07a-rain.js` | Seattle rain: weather toggle/auto seed, streaks, puddles, spray, reflections |
 | `src/08-input-ui-save.js` | Swipe/keys/buttons, menus, save |
 | `src/09-test-hooks-boot.js` | `window.__SLIPLINE__` sim hooks, URL params, boot |
 

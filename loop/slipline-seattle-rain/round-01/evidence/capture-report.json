@@ -1,0 +1,593 @@
+{
+  "base": "http://127.0.0.1:40685",
+  "shots": [
+    "01-contact-sheet-large.png",
+    "02-contact-sheet-390.png",
+    "03-dry-chase-390.png",
+    "04-rain-chase-390.png",
+    "06-pause-rain-toggle-390.png",
+    "05-rain-reduced-motion-390.png"
+  ],
+  "errors": [],
+  "sheetLarge": {
+    "w": 1500,
+    "h": 714,
+    "kinds": [
+      "streaks",
+      "puddle",
+      "spray",
+      "sheen",
+      "headlight",
+      "siren",
+      "cone",
+      "reduced"
+    ],
+    "state": {
+      "mode": "auto",
+      "intensity": 0.18,
+      "wet": 0.18,
+      "target": 0.8,
+      "targetLabel": "rain",
+      "label": "drizzle",
+      "mapId": "seattle-downtown",
+      "level": 1,
+      "seed": "2027-01-01",
+      "reducedMotion": false,
+      "quality": 1,
+      "caps": {
+        "streaks": 150,
+        "spray": 176,
+        "puddles": 72,
+        "splashes": 36,
+        "reflections": 14,
+        "quality": 1,
+        "reducedMotion": false
+      },
+      "counts": {
+        "streaks": 70,
+        "puddles": 50,
+        "ripples": 100,
+        "splashes": 18,
+        "spray": 0,
+        "sprayFans": 0,
+        "reflections": 0
+      }
+    }
+  },
+  "sheet390": {
+    "w": 390,
+    "h": 838,
+    "kinds": [
+      "streaks",
+      "puddle",
+      "spray",
+      "sheen",
+      "headlight",
+      "siren",
+      "cone",
+      "reduced"
+    ],
+    "state": {
+      "mode": "auto",
+      "intensity": 0.152,
+      "wet": 0.152,
+      "target": 0.8,
+      "targetLabel": "rain",
+      "label": "drizzle",
+      "mapId": "seattle-downtown",
+      "level": 1,
+      "seed": "2027-01-01",
+      "reducedMotion": false,
+      "quality": 1,
+      "caps": {
+        "streaks": 96,
+        "spray": 128,
+        "puddles": 72,
+        "splashes": 36,
+        "reflections": 14,
+        "quality": 1,
+        "reducedMotion": false
+      },
+      "counts": {
+        "streaks": 43,
+        "puddles": 30,
+        "ripples": 60,
+        "splashes": 20,
+        "spray": 0,
+        "sprayFans": 0,
+        "reflections": 0
+      }
+    }
+  },
+  "bakeWaitDone": true,
+  "staged": {
+    "street": "Spring Street",
+    "status": "SEEN / EXIT LOCKED",
+    "coneStates": [
+      "chase",
+      "patrol"
+    ],
+    "busted": 0.78,
+    "playerSpeed": 36,
+    "policeDist": 39
+  },
+  "dry": {
+    "mode": "off",
+    "intensity": 0,
+    "wet": 0,
+    "target": 0,
+    "targetLabel": "dry",
+    "label": "dry",
+    "mapId": "seattle-downtown",
+    "level": 1,
+    "seed": "2027-01-01",
+    "reducedMotion": false,
+    "quality": 1,
+    "caps": {
+      "streaks": 96,
+      "spray": 128,
+      "puddles": 72,
+      "splashes": 36,
+      "reflections": 14,
+      "quality": 1,
+      "reducedMotion": false
+    },
+    "counts": {
+      "streaks": 0,
+      "puddles": 0,
+      "ripples": 0,
+      "splashes": 0,
+      "spray": 0,
+      "sprayFans": 0,
+      "reflections": 0
+    }
+  },
+  "rain": {
+    "mode": "on",
+    "intensity": 0.85,
+    "wet": 0.85,
+    "target": 0.85,
+    "targetLabel": "rain",
+    "label": "rain",
+    "mapId": "seattle-downtown",
+    "level": 1,
+    "seed": "2027-01-01",
+    "reducedMotion": false,
+    "quality": 1,
+    "caps": {
+      "streaks": 96,
+      "spray": 128,
+      "puddles": 72,
+      "splashes": 36,
+      "reflections": 14,
+      "quality": 1,
+      "reducedMotion": false
+    },
+    "counts": {
+      "streaks": 87,
+      "puddles": 23,
+      "ripples": 46,
+      "splashes": 11,
+      "spray": 56,
+      "sprayFans": 0,
+      "reflections": 14
+    }
+  },
+  "autoSamples": [
+    {
+      "date": "2027-01-01",
+      "level": 1,
+      "seattle": {
+        "intensity": 0.8,
+        "label": "rain",
+        "unit": 0.71714
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-01",
+      "level": 3,
+      "seattle": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": 0.02012
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-01",
+      "level": 5,
+      "seattle": {
+        "intensity": 0.8,
+        "label": "rain",
+        "unit": 0.78222
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-02",
+      "level": 1,
+      "seattle": {
+        "intensity": 1,
+        "label": "heavy",
+        "unit": 0.94095
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-02",
+      "level": 3,
+      "seattle": {
+        "intensity": 0.45,
+        "label": "drizzle",
+        "unit": 0.34869
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-02",
+      "level": 5,
+      "seattle": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": 0.00603
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-03",
+      "level": 1,
+      "seattle": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": 0.16476
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-03",
+      "level": 3,
+      "seattle": {
+        "intensity": 0.45,
+        "label": "drizzle",
+        "unit": 0.5725
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-03",
+      "level": 5,
+      "seattle": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": 0.22984
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-04",
+      "level": 1,
+      "seattle": {
+        "intensity": 0.45,
+        "label": "drizzle",
+        "unit": 0.38857
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-04",
+      "level": 3,
+      "seattle": {
+        "intensity": 0.8,
+        "label": "rain",
+        "unit": 0.69155
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-04",
+      "level": 5,
+      "seattle": {
+        "intensity": 0.8,
+        "label": "rain",
+        "unit": 0.66317
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-05",
+      "level": 1,
+      "seattle": {
+        "intensity": 0.8,
+        "label": "rain",
+        "unit": 0.61238
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-05",
+      "level": 3,
+      "seattle": {
+        "intensity": 1,
+        "label": "heavy",
+        "unit": 0.91536
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-05",
+      "level": 5,
+      "seattle": {
+        "intensity": 0.8,
+        "label": "rain",
+        "unit": 0.88698
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-06",
+      "level": 1,
+      "seattle": {
+        "intensity": 0.8,
+        "label": "rain",
+        "unit": 0.83619
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-06",
+      "level": 3,
+      "seattle": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": 0.24393
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-06",
+      "level": 5,
+      "seattle": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": 0.11079
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-07",
+      "level": 1,
+      "seattle": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": 0.06
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-07",
+      "level": 3,
+      "seattle": {
+        "intensity": 0.45,
+        "label": "drizzle",
+        "unit": 0.46774
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    },
+    {
+      "date": "2027-01-07",
+      "level": 5,
+      "seattle": {
+        "intensity": 0.45,
+        "label": "drizzle",
+        "unit": 0.3346
+      },
+      "toronto": {
+        "intensity": 0,
+        "label": "dry",
+        "unit": null
+      }
+    }
+  ],
+  "audio": {
+    "state": null,
+    "gainDry": {
+      "body": 0,
+      "patter": 0
+    },
+    "gainRain": {
+      "body": 0.0316,
+      "patter": 0.0174
+    },
+    "gainDucked": {
+      "body": 0.0196,
+      "patter": 0.0108
+    }
+  },
+  "toggle": {
+    "labels": [
+      "Rain: auto",
+      "Rain: on",
+      "Rain: off",
+      "Rain: auto"
+    ],
+    "mode": "auto",
+    "stored": "auto"
+  },
+  "perf": {
+    "frames": 147,
+    "fps": 12.9,
+    "frameMsAvg": 77.7,
+    "frameMsP50": 66.7,
+    "frameMsP95": 166.7,
+    "frameMsMax": 316.6,
+    "drawMsAvg": 12.39,
+    "updateMsAvg": 0.1,
+    "bake": {
+      "city": "seattle-downtown",
+      "slices": 67,
+      "maxSliceMs": 83.8,
+      "maxSliceLabel": "building stage",
+      "detailMaxSliceMs": 83.8,
+      "backdrop": {
+        "slices": 47,
+        "maxSliceMs": 59,
+        "maxSliceLabel": "pier",
+        "totalMs": 635,
+        "wallMs": 4026,
+        "done": true,
+        "ready": true
+      },
+      "totalMs": 878,
+      "wallMs": 5437,
+      "done": true,
+      "canvas": {
+        "detailMB": 23.5,
+        "backdropMB": 20.4,
+        "noiseMB": 3.5,
+        "compositesMB": 7.6,
+        "totalMB": 55,
+        "budgetMB": 64
+      },
+      "canvasMB": 55,
+      "freedMB": 23.5,
+      "switches": 1,
+      "detailCity": "seattle-downtown|seattle"
+    },
+    "load": {
+      "city": "seattle-downtown",
+      "totalMs": 2,
+      "cached": true,
+      "parts": {}
+    },
+    "extrude": {
+      "buildings": 171,
+      "filler": 689,
+      "alleys": 47,
+      "fallbackHeights": 30,
+      "medianLevels": 5,
+      "flatOnly": 6,
+      "facadePx": {
+        "low": 21,
+        "mid": 39,
+        "tower": 56,
+        "max": 56
+      },
+      "spriteMB": 0,
+      "lastVis": 25,
+      "compMB": 7.6,
+      "compCount": 24
+    }
+  },
+  "reduced": {
+    "mode": "on",
+    "intensity": 0.85,
+    "wet": 0.85,
+    "target": 0.85,
+    "targetLabel": "rain",
+    "label": "rain",
+    "mapId": "seattle-downtown",
+    "level": 1,
+    "seed": "2027-01-01",
+    "reducedMotion": true,
+    "quality": 1,
+    "caps": {
+      "streaks": 20,
+      "spray": 0,
+      "puddles": 56,
+      "splashes": 0,
+      "reflections": 14,
+      "quality": 1,
+      "reducedMotion": true
+    },
+    "counts": {
+      "streaks": 18,
+      "puddles": 23,
+      "ripples": 23,
+      "splashes": 0,
+      "spray": 0,
+      "sprayFans": 2,
+      "reflections": 14
+    }
+  }
+}

@@ -489,6 +489,14 @@ document.getElementById("pauseSoundBtn").addEventListener("click",function(){
   setMuted(!muted);if(!muted)beep(660,0.07,"sine",0.04);
 });
 setMuted(muted);
+document.getElementById("pauseRainBtn").addEventListener("click",function(){
+  var st=cycleRainMode();
+  toast(st.mode==="on"?"Rain on \u2014 wet streets, same grip":
+    st.mode==="off"?"Rain off":
+    "Rain auto \u2014 seeded Seattle weather ("+st.targetLabel+")",
+    1500,true);
+});
+syncRainBtn();
 document.getElementById("autoBtn").addEventListener("click",function(){
   setAutoplay(!autoMode,true);
 });

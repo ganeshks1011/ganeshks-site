@@ -84,7 +84,10 @@ function ensureAudio(){
       harm:engOsc("sawtooth",110,0.16),
       filter:lp,
       wind:noiseVoice("bandpass",700,0.6),
-      scrub:noiseVoice("highpass",2400,0.8)
+      scrub:noiseVoice("highpass",2400,0.8),
+      /* rain: low body + high patter, gains from rainAudioGain */
+      rainBody:noiseVoice("lowpass",820,0.4),
+      rainPatter:noiseVoice("highpass",3400,0.5)
     };
     engineOsc=engineNodes.fund.osc;
     /* two siren voices max: nearest cops only, never noise soup */
@@ -197,6 +200,10 @@ function updateAudio(){
     if(engineNodes){
       engineNodes.wind.gain.gain.setTargetAtTime(0,t,0.08);
       engineNodes.scrub.gain.gain.setTargetAtTime(0,t,0.05);
+      if(engineNodes.rainBody){
+        engineNodes.rainBody.gain.gain.setTargetAtTime(0,t,0.1);
+        engineNodes.rainPatter.gain.gain.setTargetAtTime(0,t,0.1);
+      }
     }
     sirenVoices.forEach(function(v){v.gain.gain.setTargetAtTime(0,t,0.08);v.prevDist=null;});
     return;
@@ -217,6 +224,13 @@ function updateAudio(){
     engineNodes.wind.gain.gain.setTargetAtTime(ep.windGain,t,0.15);
     engineNodes.wind.filter.frequency.setTargetAtTime(500+p.speed*26,t,0.15);
     engineNodes.scrub.gain.gain.setTargetAtTime(ep.scrubGain,t,0.05);
+    if(engineNodes.rainBody&&typeof rainAudioGain==="function"){
+      var rg=rainAudioGain(p.speed,duck);
+      engineNodes.rainBody.gain.gain.setTargetAtTime(rg.body,t,0.25);
+      engineNodes.rainPatter.gain.gain.setTargetAtTime(rg.patter,t,0.25);
+      engineNodes.rainBody.filter.frequency.setTargetAtTime(
+        700+rg.body*9000,t,0.3);
+    }
   }
   engineGain.gain.setTargetAtTime(ep.gain,t,0.09);
   /* exhaust pops on lift-off / hard braking */

@@ -81,7 +81,11 @@ window.__SLIPLINE__={
     engineParamsFor:function(speed,accel,turnRate,duck){
       return engineParams(speed,accel||0,turnRate||0,!!duck,
         currentTheme&&currentTheme.engine);},
-    sirenGains:sirenVoices.map(function(v){return Math.round(v.gain.gain.value*1000)/1000;})};},
+    sirenGains:sirenVoices.map(function(v){return Math.round(v.gain.gain.value*1000)/1000;}),
+    rain:engineNodes&&engineNodes.rainBody?
+      {body:Math.round(engineNodes.rainBody.gain.gain.value*10000)/10000,
+       patter:Math.round(engineNodes.rainPatter.gain.gain.value*10000)/10000}
+      :null};},
   get policePolicy(){return policePolicyName;},
   get feel(){return G?{slip:Math.round((G.player.slip||0)*1000)/1000,
     zoom:Math.round(camZoom*1000)/1000,smoke:feel.smoke.length,
@@ -146,6 +150,16 @@ window.__SLIPLINE__={
   /* Seattle street furniture evidence: registry + placement counts +
      the exact sign painters the game uses, for contact-sheet capture. */
   topview:function(){return topviewInfo();},
+  /* Seattle rain: weather state, seeded auto, caps/counts, the
+     exact sample painter the contact sheet uses. */
+  rain:{kinds:RAIN_SAMPLES.map(function(r){return r.id;}),
+    label:function(id){var r=RAIN_SAMPLES.filter(function(x){
+      return x.id===id;})[0];return r?r.label:id;},
+    get state(){return rainState();},
+    setMode:setRainMode,cycle:cycleRainMode,
+    autoFor:autoRainFor,primeSpray:primeRainSpray,
+    audioGain:rainAudioGainFor,
+    drawSample:function(id,opt){return drawRainSample(id,opt);}},
   /* Seattle building archetypes: registry + assignment counts +
      the exact painter the game uses, for contact-sheet capture. */
   buildings:{keys:BUILDING_ARCHETYPES.map(function(a){return a.id;}),
@@ -204,6 +218,9 @@ window.__SLIPLINE__={
   var lv=parseInt(q.get("level")||"",10);
   if(lv>=1&&lv<=LEVELS.length)selectedLevel=lv;
   if(q.get("autoplay")==="1")autoMode=true;
+  if(q.get("rainSeed"))RAIN.seedOverride=q.get("rainSeed");
+  if(q.get("rain"))setRainMode(q.get("rain"),
+    {snap:true,persist:false});
   renderCityButtons();updateAutoUI();
   if(q.get("autostart")==="1")startLevel(continueLevel());
   if(q.get("scenario")){

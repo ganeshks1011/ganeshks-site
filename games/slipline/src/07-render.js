@@ -9446,6 +9446,7 @@ function drawSeattleSigns(sc,viewR){
 
 function draw(){
   updateFeel(performance.now());
+  if(typeof updateRain==="function")updateRain(performance.now());
   ctx.setTransform(DPR,0,0,DPR,0,0);
   var bg=ctx.createLinearGradient(0,0,0,H);
   bg.addColorStop(0,desatHex(satPal().ground,0.32,0.72));bg.addColorStop(1,desatHex(satPal().ground,0.32,0.55));
@@ -9720,6 +9721,9 @@ function draw(){
     ctx.save();ctx.globalAlpha=markA;
     drawSeattleMarkings(sc,viewR);ctx.restore();
   }
+  /* wet road + puddles over the markings, under buildings/cones */
+  if(typeof drawWetRoads==="function")
+    drawWetRoads(sc,viewR,performance.now());
 
   ctx.globalAlpha=1;
   /* In-world street labels dropped: rotated text at speed is clutter;
@@ -9730,6 +9734,8 @@ function draw(){
        with the current chase's route drawn as the hero line. */
     camZoom+=(0.6-camZoom)*0.04;
     drawBuildingsStack(sc);
+    if(typeof drawRainStreaks==="function")
+      drawRainStreaks(sc,performance.now()); /* route line stays over rain */
     var mb=currentMap?currentMap.bounds:{minX:-300,maxX:300,minY:-300,maxY:300};
     cam.x=(mb.minX+mb.maxX)/2+Math.sin(performance.now()/9000)*80;
     cam.y=(mb.minY+mb.maxY)/2+Math.cos(performance.now()/11000)*95;
@@ -9794,6 +9800,9 @@ function draw(){
       BEFORE buildings so rooftops occlude it: sight cones,
      headlight pools/beams, underglow, police wash, taillight streaks.
      Signals (rings, badges, arrows) are drawn after buildings. */
+  /* wet reflections under the cones: cone fill/edge always win */
+  if(typeof drawWetReflections==="function")
+    drawWetReflections(sc,performance.now());
   /* sight cones: raycast polygon that stops at city blocks (matches LOS) */
   G._coneEdges=[];
   G.police.forEach(function(pol){
@@ -9967,6 +9976,9 @@ function draw(){
   drawLandmark(sc);
   drawMonorail(sc);
   if(isSeattleFurniture()&&!introZoom)drawSeattleSigns(sc,viewR);
+  /* rain streaks over the world, under cone edge/EXIT/cars/badges */
+  if(typeof drawRainStreaks==="function")
+    drawRainStreaks(sc,performance.now());
   /* Cone boundary over rooftops (fill stays occluded): the edge the
      player must break is readable at 390px in every state. */
   (G._coneEdges||[]).forEach(function(ce){
@@ -10465,6 +10477,9 @@ function draw(){
     {brake:pBrake,slip:p.slip||0,pitch:p.feelPitch||0,ent:p,playerRing:true,
      indicator:(G.queueIntent==="left"||G.queueIntent==="right")?
       G.queueIntent:null});
+  /* tyre spray over the bodies, under badges/popups */
+  if(typeof drawTyreSpray==="function")
+    drawTyreSpray(sc,performance.now());
   /* Player drawn last, always on top: no police redraw over the
      taxi (that hid the player entirely in Ganesh's screenshot).
      Lane offset + policePassShift keep both bodies visible; the
