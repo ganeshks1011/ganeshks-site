@@ -151,6 +151,9 @@ window.__SLIPLINE__={
   /* Seattle street furniture evidence: registry + placement counts +
      the exact sign painters the game uses, for contact-sheet capture. */
   topview:function(){return topviewInfo();},
+  /* Toronto template-city assets: backdrop bake + validator. */
+  get toronto(){return typeof torontoInfo==="function"?
+    torontoInfo():null;},
   /* Seattle rain: weather state, seeded auto, caps/counts, the
      exact sample painter the contact sheet uses. */
   rain:{kinds:RAIN_SAMPLES.map(function(r){return r.id;}),

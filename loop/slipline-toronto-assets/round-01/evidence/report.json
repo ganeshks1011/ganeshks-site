@@ -1,0 +1,252 @@
+{
+  "shots": [
+    "01-menu-390.png",
+    "02-intro-hold-390.png",
+    "03-intro-mid-390.png",
+    "04-intro-landing-390.png",
+    "05-king-bay-390.png",
+    "06-cn-rogers-390.png",
+    "07-union-390.png",
+    "08-queen-streetcar-390.png",
+    "09-car-police-390.png"
+  ],
+  "errors": [],
+  "toronto": {
+    "backdropReady": true,
+    "streetcars": [
+      {
+        "street": "King Street West",
+        "x": -423,
+        "y": -373
+      },
+      {
+        "street": "Queen Street West",
+        "x": -329,
+        "y": -78
+      }
+    ],
+    "bake": {
+      "slices": 2,
+      "maxSliceMs": 10.7,
+      "done": true,
+      "mb": 3.6
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "trackEdges": 26,
+      "kingPoints": 8,
+      "cnSouthOfFrontM": 166,
+      "backdropMB": 3.6,
+      "frame": {
+        "x": 0,
+        "y": -400,
+        "w": 1100,
+        "h": 2050
+      },
+      "district": "financial"
+    }
+  },
+  "furniture": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "stop": 5,
+      "blade": 103,
+      "signal": 186,
+      "oneWay": 20,
+      "doNotEnter": 17,
+      "turnOnly": 3,
+      "parking": 53
+    },
+    "junctions": 66
+  },
+  "buildings": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "retail": 16,
+      "podium": 28,
+      "parking": 6,
+      "pioneer": 0,
+      "condo": 44,
+      "hotel": 10,
+      "theatre": 10,
+      "construction": 2,
+      "service": 4,
+      "bankTower": 32,
+      "glassCondo": 67,
+      "brickWarehouse": 16,
+      "generic": 45
+    },
+    "fillerCounts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "generic": 0
+    },
+    "baked": false,
+    "maxProtrudePx": 17
+  },
+  "stateAfterIntro": {
+    "phase": "playing",
+    "level": 1,
+    "policeCount": 2,
+    "playerNode": 23,
+    "playerFrom": 17,
+    "playerPos": {
+      "x": 457,
+      "y": 38
+    },
+    "playerSpeed": 37.7,
+    "playerHeading": -1.2649174553900444,
+    "street": "Yonge Street",
+    "seen": false,
+    "searching": false,
+    "threatState": "clear",
+    "coneStates": [
+      "patrol",
+      "patrol"
+    ],
+    "meterLabel": "CATCH — BREAK LINE OF SIGHT",
+    "introOn": false,
+    "detection": 0,
+    "exitRoadDist": 669,
+    "queueChip": "↑ Yonge St · fast",
+    "status": "CLEAR",
+    "busted": 0,
+    "bustCause": null,
+    "bustCops": 0,
+    "exitLocked": false,
+    "escaped": false,
+    "queue": null,
+    "autoplay": false,
+    "junctions": 0,
+    "autoQueuedNode": null,
+    "autoHide": false,
+    "spottedTime": 0,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      57
+    ],
+    "time": 1.7,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 0,
+    "driftScore": 0,
+    "nearMisses": 0,
+    "assisted": false,
+    "phaseLabel": "driving",
+    "encounter": "patrol ahead",
+    "encounters": 1,
+    "encounterEpisodes": 1,
+    "lostGuidance": false,
+    "peakBusted": 0,
+    "firstEncounterAt": 1.5000000000000007,
+    "firstPressureAt": 1.5000000000000007,
+    "feints": 0,
+    "challenge": "SLP-20270101-TORONTO-L1",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": false,
+    "firstEverSeenAt": -99,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "major",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 0,
+    "policeMode": "model",
+    "policeUturns": 0,
+    "chaseCopSec": 0,
+    "seenCopSec": 0,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": 495,
+        "y": -87,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 131
+      },
+      {
+        "x": 131,
+        "y": -317,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 482
+      }
+    ]
+  },
+  "perf": {
+    "frames": 42,
+    "fps": 17.4,
+    "frameMsAvg": 57.4,
+    "frameMsP50": 50,
+    "frameMsP95": 92.8,
+    "frameMsMax": 133.3,
+    "drawMsAvg": 11.04,
+    "updateMsAvg": 0.12,
+    "bake": {
+      "city": "toronto-downtown",
+      "slices": 33,
+      "maxSliceMs": 31.5,
+      "maxSliceLabel": "noise tile",
+      "detailMaxSliceMs": 31.5,
+      "backdrop": {
+        "slices": 0,
+        "maxSliceMs": 0,
+        "maxSliceLabel": null,
+        "totalMs": 0,
+        "wallMs": 0,
+        "done": false,
+        "ready": false
+      },
+      "totalMs": 314,
+      "wallMs": 0,
+      "done": false,
+      "canvas": {
+        "detailMB": 0,
+        "backdropMB": 0,
+        "noiseMB": 2.3,
+        "compositesMB": 0,
+        "totalMB": 2.3,
+        "budgetMB": 64
+      },
+      "canvasMB": 2.3,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": null
+    },
+    "load": {
+      "city": "toronto-downtown",
+      "totalMs": 3,
+      "cached": true,
+      "parts": {}
+    },
+    "extrude": null
+  }
+}

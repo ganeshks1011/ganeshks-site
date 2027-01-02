@@ -301,9 +301,13 @@ test('seattle street furniture registry + placement + signal cycle',()=>{
     assert.ok(!(a==='green'&&b==='green'),'axes conflict at '+t);
     assert.ok(!(a==='amber'&&b!=='red'),'amber overlap at '+t);
   }
-  // other cities: no Seattle furniture, validation says so plainly
+  // Toronto template city: shared furniture, Ontario layer in 07c
   hooks.loadMapById('toronto-downtown');
-  assert.equal(hooks.streetFurniture.validate().ok,false);
+  const tf=hooks.streetFurniture.validate();
+  assert.equal(tf.ok,true,JSON.stringify(tf.errors));
+  for(const kind of ['blade','oneWay','doNotEnter','stop',
+    'turnOnly','parking','signal'])
+    assert.ok(tf.counts[kind]>0,'Toronto '+kind+' placed');
 });
 
 test('seattle top-view LOD bands, curved shoreline, canvas budget',()=>{
@@ -384,21 +388,57 @@ test('seattle building archetypes registry + assignment',()=>{
     assert.ok(!['retail','parking','theatre','pioneer','service']
       .includes(id),'tower gate '+id);
   }
-  // other cities stay generic (facade unchanged outside Seattle)
+  // Toronto template city: bank/condo/brick archetypes assigned,
+  // Pioneer (Seattle-only) never leaks; other cities stay generic
   hooks.loadMapById('toronto-downtown');
   const tv=hooks.buildings.validate();
   assert.equal(tv.ok,true,JSON.stringify(tv.errors));
-  assert.ok(tv.counts.generic>0);
-  for(const id of hooks.buildings.keys)
-    if(id!=='generic')assert.equal(tv.counts[id],0,id);
+  for(const id of ['bankTower','glassCondo','brickWarehouse'])
+    assert.ok(tv.counts[id]>0,id+' assigned in Toronto');
+  assert.equal(tv.counts.pioneer,0,'pioneer stays in Seattle');
   assert.equal(hooks.buildings.assign({seattle:false,levels:3,
     area:900,district:'pioneer',poiKind:'culture',poiDist:5,
     seed:0.5}),'generic');
+  hooks.loadMapById('chennai-anna-salai');
+  const cv=hooks.buildings.validate();
+  assert.equal(cv.ok,true,JSON.stringify(cv.errors));
+  for(const id of hooks.buildings.keys)
+    if(id!=='generic')assert.equal(cv.counts[id],0,'Chennai '+id);
   // registry data complete: every archetype declares features
   for(const a of sandbox.BUILDING_ARCHETYPES){
     assert.ok(a.features&&a.sample&&a.accents.length,a.id);
     assert.ok(a.levels[0]<=a.levels[1]&&a.area[0]<=a.area[1],a.id);
   }
+});
+
+test('toronto template city: intro, landmarks, streetcar, signs',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('toronto-downtown');
+  const tor=hooks.toronto;
+  assert.equal(tor.validate.ok,true,
+    JSON.stringify(tor.validate.errors));
+  assert.ok(tor.validate.trackEdges>=18,'streetcar track edges');
+  assert.ok(tor.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.TOR.cn.h,553,'CN Tower true height');
+  assert.ok(sandbox.TOR.rogers.x<sandbox.TOR.cn.x,
+    'Rogers Centre west of CN Tower');
+  const map=sandbox.MAP_REGISTRY.find(m=>m.id==='toronto-downtown');
+  assert.equal(map.introZoom,true,'5s whole-city intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // iconic cars: orange/green generic taxi, white red/blue police
+  const theme=sandbox.THEME_REGISTRY.find(t=>t.id==='toronto');
+  assert.equal(theme.player.body,'#f97316');
+  assert.equal(theme.player.roof,'#16a34a');
+  assert.equal(theme.player.label,'','no taxi company logo text');
+  assert.equal(theme.police.body,'#f4f6f8');
+  assert.deepEqual(theme.police.lightBar,['#dc2626','#2563eb']);
+  // Ontario signs + streetcar painters exist in the Toronto module
+  const src=fs.readFileSync(path.join(root,'src/07c-toronto.js'),
+    'utf8');
+  for(const needle of ['MAXIMUM','paintTransitFlag','PATH',
+    'drawTorontoStreetcars','drawTorontoBackdrop','km/h'])
+    assert.ok(src.includes(needle),needle);
+  assert.ok(tor.streetcars.length>=2,'Flexity cars on King/Queen');
 });
 
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{

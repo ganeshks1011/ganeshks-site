@@ -184,6 +184,8 @@ function isSeattleTheme(){
 }
 function introFrameForMap(){
   if(currentTheme&&currentTheme.id==="seattle")return SEA.frame;
+  if(typeof isTorontoTheme==="function"&&isTorontoTheme())
+    return TOR.frame;
   var b=(currentMap&&currentMap.bounds)||{minX:-400,minY:-500,maxX:400,maxY:500};
   /* whole city + waterfront strip, north-up top view */
   var padX=180,padY=120;
@@ -211,6 +213,8 @@ function beginIntroZoom(){
   introZoom.swipeQueued=!!(si&&si.classList.contains("on"));
   if(isSeattleTheme())
     scheduleSeattleBackdrop(); /* chunked bake, started at menu */
+  if(typeof isTorontoTheme==="function"&&isTorontoTheme())
+    scheduleTorontoBackdrop();
   try{buildDetailLayers();}catch(e){} /* no mid-dive bake jank */
   introZoom.t0=performance.now(); /* hold starts after the bake */
 }
@@ -1653,8 +1657,9 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     }else if(style.model==="torontoCab"){
       ctx.fillStyle="#16a34a"; /* green roof panel, orange body dominates */
       ctx.fillRect(cabX+cabL*0.14,-cabW*0.38,cabL*0.66,cabW*0.76);
-      ctx.fillStyle="#14532d";
-      ctx.fillRect(L*0.42,-Wd*0.3,L*0.06,Wd*0.6);
+      ctx.fillStyle="#16a34a"; /* green hood + trunk, orange flanks */
+      ctx.fillRect(L*0.34,-Wd*0.38,L*0.14,Wd*0.76);
+      ctx.fillRect(-L*0.48,-Wd*0.38,L*0.14,Wd*0.76);
       roofSign(cabX+cabL*0.36,cabL*0.28,Wd*0.36,"#f8fafc","TAXI");
       plate(style.plate);
     }else if(style.model==="kaaliMumbai"){
@@ -2830,6 +2835,8 @@ function* buildDetailLayersGen(){
      unlit city, never black void or blueprint. */
   var SAT=satPal();
   var isSeattle=currentTheme&&currentTheme.id==="seattle";
+  var isToronto=currentTheme&&currentTheme.id==="toronto";
+  var archCity=isSeattle?"seattle":(isToronto?"toronto":null);
   yield "R4 P01P03 baked fabric roofs get the sa"; /* bake slice boundary */
   /* R4 P0-1/P0-3: baked fabric roofs get the same material paint as
      extruded roofs (seam grid by material, mottling, parapet shadow
@@ -3848,8 +3855,9 @@ function* buildDetailLayersGen(){
         flEn.fade=fFade;
         var fSeed=detailHash(fx*3.1+17,fy*2.7-5);
         stampArchetype(flEn,assignBuildingArchetype({
-          seattle:isSeattle,levels:fLevels,area:flEn.area,
-          district:seaDistrict(fx,fy),poiKind:null,poiDist:1e9,
+          city:archCity,levels:fLevels,area:flEn.area,
+          district:isToronto?torArchetypeDistrict(fx,fy):
+            seaDistrict(fx,fy),poiKind:null,poiDist:1e9,
           seed:fSeed}),fSeed);
         fillerList.push(flEn);
       }
@@ -4052,10 +4060,12 @@ function* buildDetailLayersGen(){
       cache:null};
     /* archetype from form + district + nearest POI kind (Seattle) */
     var archSeed=detailHash(cx*3.1+17,cy*2.7-5);
-    var poiNear=isSeattle?nearestPoiKind(cx,cy):{kind:null,dist:1e9};
+    var poiNear=(isSeattle||isToronto)?nearestPoiKind(cx,cy):
+      {kind:null,dist:1e9};
     stampArchetype(enNew,assignBuildingArchetype({
-      seattle:isSeattle,levels:levelsEff,area:fpArea,
-      district:seaDistrict(cx,cy),poiKind:poiNear.kind,
+      city:archCity,levels:levelsEff,area:fpArea,
+      district:isToronto?torArchetypeDistrict(cx,cy):
+        seaDistrict(cx,cy),poiKind:poiNear.kind,
       poiDist:poiNear.dist,seed:archSeed}),archSeed);
     extrudeList.push(enNew);
     var roofGrad=bctx.createLinearGradient(X(bx0),Y(by1),X(bx1),Y(by0));
@@ -4720,7 +4730,7 @@ function* buildDetailLayersGen(){
     }else{
       /* canopy cluster: 5 irregular lobes, dark base to lit NW top;
          conifer cities darker/tighter, Paris pollarded round */
-      var conifer=(tid==="seattle"||tid==="toronto");
+      var conifer=(tid==="seattle"); /* Toronto: deciduous locust/linden */
       var baseF=conifer?0.33:(tid==="paris"?0.8:0.64);
       for(var lb=0;lb<11;lb++){
         var lh=detailHash(tr[0]+lb*17,tr[1]-lb*13);
@@ -5100,7 +5110,7 @@ var BUILDING_ARCHETYPES=[
   features:{decks:1,ramp:1,entry:1,pBlade:1,roofDeck:1,bandPx:8,
     warmP:0.02},
   sample:{w:52,h:38,levels:6}},
- {id:"pioneer",label:"Pioneer brick",family:"brick",levels:[2,8],
+ {id:"pioneer",label:"Pioneer brick",city:"seattle",family:"brick",levels:[2,8],
   area:[250,6000],weight:1.0,protrudePx:10,
   district:{pioneer:7,downtown:0.35,belltown:0.2,waterfront:0.5},
   poi:{food:1.4,shop:1.4},
@@ -5144,6 +5154,27 @@ var BUILDING_ARCHETYPES=[
   features:{loading:1,dumpster:1,wallLight:1,bandPx:8,warmP:0.06,
     alley:1},
   sample:{w:38,h:28,levels:3}},
+ {id:"bankTower",label:"Financial bank tower",city:"toronto",
+  family:"glass",levels:[18,80],area:[500,9000],weight:2.6,
+  protrudePx:8,district:{downtown:2.2,waterfront:0.7},poi:{},
+  accents:["#334155","#7c2d12","#475569"],
+  features:{lobby:1,bandPx:6.5,warmP:0.12},
+  sample:{w:40,h:34,levels:42}},
+ {id:"glassCondo",label:"Glass condo point tower",city:"toronto",
+  family:"glass",levels:[14,75],area:[350,6500],weight:2.4,
+  protrudePx:8,district:{downtown:1.5,waterfront:2.0,belltown:1.4},
+  poi:{},accents:["#0e7490","#475569","#155e75"],
+  features:{balcony:1,podium:1,storefront:0.5,bandPx:6,warmP:0.2},
+  sample:{w:36,h:30,levels:34}},
+ {id:"brickWarehouse",label:"Victorian brick warehouse",
+  city:"toronto",family:"brick",levels:[2,7],area:[250,6000],
+  weight:1.6,protrudePx:10,
+  district:{pioneer:3.2,belltown:1.8,downtown:0.5},
+  poi:{food:1.5,shop:1.5},
+  accents:["#7c2d12","#713f12","#14532d"],
+  features:{storefront:1,awning:0.4,cornice:1,bandPx:9,
+    warmP:0.13,alley:0.5},
+  sample:{w:36,h:28,levels:4}},
  {id:"generic",label:"Office / generic",family:null,levels:[1,99],
   area:[0,99999],weight:1.55,protrudePx:0,
   district:{},poi:{},
@@ -5165,9 +5196,11 @@ function seaDistrict(x,y){
    seed is a dedicated hash so the pick never correlates with the
    material-family hash. Non-Seattle always generic. */
 function assignBuildingArchetype(inp){
-  if(!inp.seattle)return ARCHETYPE_BY_ID.generic;
+  var city=inp.city||(inp.seattle?"seattle":null);
+  if(!city)return ARCHETYPE_BY_ID.generic;
   var total=0,scored=[];
   BUILDING_ARCHETYPES.forEach(function(a){
+    if(a.city&&a.city!==city)return;
     if(inp.levels<a.levels[0]||inp.levels>a.levels[1])return;
     if(inp.area<a.area[0]||inp.area>a.area[1])return;
     if(a.poiRequire&&(inp.poiKind!==a.poiRequire||
@@ -5217,6 +5250,8 @@ function validateBuildingArchetypes(){
     if((a.protrudePx||0)>20)errors.push(a.id+" protrusion over pad");
   });
   var seattle=isSeattleTheme();
+  var toronto=typeof isTorontoTheme==="function"&&isTorontoTheme();
+  var archCityV=seattle?"seattle":(toronto?"toronto":null);
   var d=currentMap&&currentMap.details;
   var baked=detailCache&&detailCache.key===
     (currentMap&&currentMap.id)+"|"+(currentTheme?currentTheme.id:"");
@@ -5242,18 +5277,27 @@ function validateBuildingArchetypes(){
       }
       cx/=n;cy/=n;area=Math.abs(area/2);
       var poi=nearestPoiKind(cx,cy);
-      var arch=assignBuildingArchetype({seattle:seattle,
+      var arch=assignBuildingArchetype({city:archCityV,
         levels:bd[1]>0?bd[1]:med,area:area,
-        district:seaDistrict(cx,cy),poiKind:poi.kind,
+        district:toronto?torArchetypeDistrict(cx,cy):
+          seaDistrict(cx,cy),poiKind:poi.kind,
         poiDist:poi.dist,seed:detailHash(cx*3.1+17,cy*2.7-5)});
       counts[arch.id]++;
     });
   }
   if(seattle)BUILDING_ARCHETYPES.forEach(function(a){
+    if(a.city&&a.city!=="seattle")return;
     if(counts[a.id]===0)errors.push(a.id+" never assigned in Seattle");
   });
-  if(!seattle&&counts.generic===0&&d&&d.buildings&&d.buildings.length)
-    errors.push("non-Seattle must stay generic");
+  if(toronto){
+    ["bankTower","glassCondo","brickWarehouse"].forEach(function(id){
+      if(counts[id]===0)errors.push(id+" never assigned in Toronto");
+    });
+    if(counts.pioneer>0)errors.push("Pioneer archetype leaked to Toronto");
+  }
+  if(!seattle&&!toronto&&counts.generic===0&&d&&d.buildings&&
+     d.buildings.length)
+    errors.push("non-archetype city must stay generic");
   /* determinism + gates on synthetic probes */
   var probe={seattle:true,levels:3,area:900,district:"pioneer",
     poiKind:"food",poiDist:30,seed:0.42};
@@ -6882,6 +6926,9 @@ function drawPoiLabels(sc,viewR){
    in 3 seconds without the label; label is small confirmation. */
 function drawLandmark(sc){
   var th=currentTheme;if(!th||!th.landmarkKind)return;
+  if(typeof isTorontoTheme==="function"&&isTorontoTheme()){
+    drawTorontoScene(sc);return; /* true form + true site */
+  }
   var lm=null;
   if(th.id==="seattle"){
     lm={x:SEA.needle.x,y:SEA.needle.y}; /* true position, Seattle Center */
@@ -6906,7 +6953,7 @@ function drawLandmark(sc){
   /* R5 P0-3: Needle is an intro identity asset: 2.5x at intro
      scale tapering to 1.35x in gameplay, readable saucer + legs */
   if(kind==="needle")u*=sc<0.9?2.5:(sc<1.6?1.95:1.35);
-  var lmH={needle:184,cntower:340,tokyotower:240,burj:300,eiffel:180,
+  var lmH={needle:184,cntower:553,tokyotower:240,burj:300,eiffel:180,
     bigben:96,lighthouse:60,sphere:112,gateway:42,indiagate:42,
     vidhana:36,opera:65,skyline:70}[kind]||40;
   var lmShift=extrudeShiftForHeight(lmH,sc);
@@ -8676,8 +8723,11 @@ function drawSeattleSightlines(){
    cone or HUD behaviour reads any of this. Seattle-gated so other
    cities keep their existing markings exactly.
    ===================================================================== */
+/* Shared street-furniture system: Seattle first, Toronto is the
+   template proof. City-specific signs layer on top (07c). */
 function isSeattleFurniture(){
-  return !!(currentMap&&currentMap.id==="seattle-downtown");
+  return !!(currentMap&&(currentMap.id==="seattle-downtown"||
+    currentMap.id==="toronto-downtown"));
 }
 function signHash(a,b){
   var h=Math.imul(a+1,374761393)^Math.imul(b+1,668265263)^0x5bf03635;
@@ -8704,7 +8754,10 @@ function paintBlade(u,opt){
   signPost(u,17*u);
   ctx.fillStyle="rgba(0,0,0,.4)";
   roundRect(-w/2+1.6*u,-h/2+2*u,w,h,2.5*u);ctx.fill();
-  ctx.fillStyle="#0d5c3f";roundRect(-w/2,-h/2,w,h,2.5*u);ctx.fill();
+  ctx.fillStyle=opt.fill||"#0d5c3f";
+  roundRect(-w/2,-h/2,w,h,2.5*u);ctx.fill();
+  if(opt.band){ctx.fillStyle=opt.band;
+    ctx.fillRect(-w/2,-h/2,w,3*u);}
   ctx.strokeStyle="rgba(240,248,244,.92)";ctx.lineWidth=1.3*u;
   roundRect(-w/2+1.1*u,-h/2+1.1*u,w-2.2*u,h-2.2*u,1.8*u);ctx.stroke();
   if(text){
@@ -9022,8 +9075,12 @@ function streetFurniture(){
 }
 function validateStreetFurniture(){
   var f=streetFurniture(),errors=[];
-  if(!f)return {ok:false,errors:["not Seattle"]};
+  if(!f)return {ok:false,errors:["no street furniture city"]};
+  /* required kinds per city standard: Toronto transit flags and
+     Ontario signs layer in 07c, yield/busStop are Seattle forms */
+  var torF=currentMap&&currentMap.id==="toronto-downtown";
   Object.keys(SIGN_REGISTRY).forEach(function(kind){
+    if(torF&&(kind==="yield"||kind==="busStop"))return;
     if(!f.counts[kind])errors.push("no placement: "+kind);
   });
   var streetNames={};
@@ -9435,8 +9492,11 @@ function drawSeattleSigns(sc,viewR){
         {state:signalStateAt(j.node,sg.axis,tSec)},275);
     });
     j.blades.forEach(function(bl){
+      var tor=currentMap&&currentMap.id==="toronto-downtown";
       drawSign("blade",bl.x,bl.y,bl.ang,
-        {text:textNodes[j.node]?bl.text:""},265);
+        {text:textNodes[j.node]?bl.text:"",
+         fill:tor?"#17202b":undefined,
+         band:tor?"#c62828":undefined},265);
     });
     j.signs.forEach(function(s){
       drawSign(s.kind,s.x,s.y,s.ang,{turn:s.turn},225);
@@ -9490,7 +9550,9 @@ function draw(){
   }
 
   /* Seattle map-match backdrop: whole city under the playable graph */
-  var hasBackdrop=drawSeattleBackdrop();
+  var hasBackdrop=drawSeattleBackdrop()||
+    (typeof drawTorontoBackdrop==="function"&&
+     drawTorontoBackdrop());
   var hasDetails=drawDetailLayer("ground");
   /* water edge, if the map declares one (Seattle: in the backdrop) */
   if(currentMap&&currentMap.water&&!hasBackdrop&&!isSeattleTheme()){
@@ -9526,6 +9588,8 @@ function draw(){
   }
 
   drawSeattleWaterfront(sc); /* crisp piers/shore under roads+cars */
+  if(typeof drawTorontoWaterfront==="function")
+    drawTorontoWaterfront(sc);
   /* buildings / blocks: real OSM footprints via the ground layer;
      procedural blocks only for maps without a detail layer */
   var bakeFade=detailCache&&detailCache.born?
@@ -9568,7 +9632,9 @@ function draw(){
   });
 
   /* roads: casing, asphalt, dashes */
-  var lodSea=isSeattleTheme()?topviewLod(sc):null;
+  var lodSea=(isSeattleTheme()||
+    (typeof isTorontoTheme==="function"&&isTorontoTheme()))?
+    topviewLod(sc):null;
   function roadPass(width,color,dash,cls){
     ctx.strokeStyle=color;
     ctx.lineWidth=width*sc*(lodSea?lodSea.roadWidth:1);
@@ -9724,7 +9790,10 @@ function draw(){
   });
   if(isSeattleFurniture()&&markA>0.02){
     ctx.save();ctx.globalAlpha=markA;
-    drawSeattleMarkings(sc,viewR);ctx.restore();
+    drawSeattleMarkings(sc,viewR);
+    if(typeof drawTorontoTracks==="function")
+      drawTorontoTracks(sc,viewR);
+    ctx.restore();
   }
   /* wet road + puddles over the markings, under buildings/cones */
   if(typeof drawWetRoads==="function")
@@ -9983,7 +10052,13 @@ function draw(){
   }
   drawLandmark(sc);
   drawMonorail(sc);
-  if(isSeattleFurniture()&&!introZoom)drawSeattleSigns(sc,viewR);
+  if(typeof drawTorontoStreetcars==="function"&&!introZoom)
+    drawTorontoStreetcars(sc,performance.now());
+  if(isSeattleFurniture()&&!introZoom){
+    drawSeattleSigns(sc,viewR);
+    if(typeof drawTorontoSigns==="function")
+      drawTorontoSigns(sc,viewR);
+  }
   /* graphics world pass (07b): fog, emissive bloom, ACES grade of
      the world only — cone edge/EXIT/cars drawn after stay crisp */
   if(typeof gfxWorldPass==="function")
