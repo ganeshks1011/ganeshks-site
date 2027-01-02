@@ -386,17 +386,22 @@ function* buildDelhiBackdropGen(){
     if(hi===0)g.moveTo(hx,hy);else g.lineTo(hx,hy);
   }
   g.closePath();g.fill();
-  [-27,27].forEach(function(off){
+  /* R3 piers shrunk/pushed out, slot 20m->46m (scene match) */
+  [-34,34].forEach(function(off){
     g.fillStyle="#a87a52";
-    g.fillRect(X(ig.x-21),Y(ig.y+off+16),42*k,32*k);
+    g.fillRect(X(ig.x-16),Y(ig.y+off+10.5),32*k,21*k);
     g.fillStyle="#c49a6c";
-    g.fillRect(X(ig.x-16),Y(ig.y+off+11),32*k,22*k);
+    g.fillRect(X(ig.x-12),Y(ig.y+off+7.5),24*k,15*k);
     g.strokeStyle="#e8c9a0";g.lineWidth=2*k;
-    g.strokeRect(X(ig.x-21),Y(ig.y+off+16),42*k,32*k);
+    g.strokeRect(X(ig.x-16),Y(ig.y+off+10.5),32*k,21*k);
   });
-  g.fillStyle="rgba(60,40,24,.55)"; /* arch vault shadow band */
-  g.fillRect(X(ig.x-8),Y(ig.y+11),16*k,22*k);
-  [[-21,-43],[21,-43],[-21,43],[21,43]].forEach(function(o){
+  g.fillStyle="rgba(60,40,24,.3)"; /* faint vault shade, slot open */
+  g.fillRect(X(ig.x-6.5),Y(ig.y+23),13*k,46*k);
+  [-9,9].forEach(function(off){ /* attic rails */
+    g.fillStyle="#b98a5e";
+    g.fillRect(X(ig.x+off-2.5),Y(ig.y+23),5*k,46*k);
+  });
+  [[-16,-45],[16,-45],[-16,45],[16,45]].forEach(function(o){
     disc(ig.x+o[0],ig.y+o[1],7,"#d8b890","#8a6a48");
   });
   disc(DEL.canopy.x,DEL.canopy.y,19,"#a87f56","#e8c9a0");
@@ -420,6 +425,19 @@ function* buildDelhiBackdropGen(){
   g.fillRect(X(rp.x-34),Y(rp.y+30),68*k,60*k);
   disc(rp.x,rp.y,27,"#a8503f","#e8c9a0");
   disc(rp.x,rp.y,14,"#c97a66",null);
+  /* ribbed dome (R3): radial ribs centre->rim + ring, plan match
+     for the scene dome; plain disc read as a target */
+  g.strokeStyle="rgba(90,40,30,.55)";g.lineWidth=2.2*k;
+  g.lineCap="round";
+  for(var rb=0;rb<12;rb++){
+    var rba=rb/12*Math.PI*2;
+    g.beginPath();
+    g.moveTo(X(rp.x+Math.cos(rba)*4),Y(rp.y+Math.sin(rba)*4));
+    g.lineTo(X(rp.x+Math.cos(rba)*26),Y(rp.y+Math.sin(rba)*26));
+    g.stroke();
+  }
+  disc(rp.x,rp.y,18,null,"rgba(255,220,190,.5)");
+  disc(rp.x,rp.y,4,"#f0d8b8",null);
   [[-88,-58],[88,-58],[-88,58],[88,58]].forEach(function(o){
     disc(rp.x+o[0],rp.y+o[1],8,"#c9a06a","#e8d8b8");
   });
@@ -768,26 +786,34 @@ function drawDelhiScene(sc){
     ctx.fillStyle="rgba(0,0,0,.3)";
     ctx.beginPath();
     ctx.ellipse(gs[0]+16*u,gs[1]+18*u,38*u,13*u,0.7,0,7);ctx.fill();
-    [-27,27].forEach(function(off){
+    /* R3: piers shrunk + pushed out (off 27->34, plinth 46x34->
+       34x22) so the arch slot widens 20m->46m and the Kartavya
+       road/lawn reads through it; the old piers were two slabs
+       with a dark slit. */
+    [-34,34].forEach(function(off){
       /* stepped pier: plinth, shaft, cornice cap */
-      delRectWorld(ig.x,ig.y+off,46,34,0,"#9a6f4a",
+      delRectWorld(ig.x,ig.y+off,34,22,0,"#9a6f4a",
         "rgba(90,58,34,.75)",Math.max(1,1.2*sc));
-      delRectWorld(ig.x,ig.y+off,38,27,0,"#b98a5e",
+      delRectWorld(ig.x,ig.y+off,28,17,0,"#b98a5e",
         "rgba(90,58,34,.6)",Math.max(1,sc));
-      delRectWorld(ig.x,ig.y+off,30,20,0,"#c49a6c",
+      delRectWorld(ig.x,ig.y+off,21,13,0,"#c49a6c",
         "rgba(240,220,180,.5)",Math.max(1,sc));
-      delRectWorld(ig.x,ig.y+off,12,12,0,"#a87a52",
+      delRectWorld(ig.x,ig.y+off,9,8,0,"#a87a52",
         "rgba(90,58,34,.5)",Math.max(1,sc));
     });
-    /* arch vault: shadow band across the slot only, road shows
-       either side of it; attic strip joins the piers */
-    delRectWorld(ig.x,ig.y,20,24,0,"#b98a5e",null);
-    delRectWorld(ig.x,ig.y,13,17,0,"rgba(52,36,22,.78)",null);
-    delLineWorld([[ig.x-8,ig.y-11],[ig.x-8,ig.y+11]],
+    /* arch vault: two attic rails at the barrel edges join the
+       piers, centre of the slot stays open (faint vault shade
+       only) so the road dashes show through the arch */
+    delRectWorld(ig.x,ig.y,13,46,0,"rgba(52,36,22,.34)",null);
+    [-9,9].forEach(function(off){
+      delRectWorld(ig.x+off,ig.y,5,46,0,"#b98a5e",
+        "rgba(90,58,34,.55)",Math.max(1,sc));
+    });
+    delLineWorld([[ig.x-11.5,ig.y-23],[ig.x-11.5,ig.y+23]],
       "rgba(240,220,180,.7)",Math.max(1.2,1.6*sc));
-    delLineWorld([[ig.x+8,ig.y-11],[ig.x+8,ig.y+11]],
+    delLineWorld([[ig.x+11.5,ig.y-23],[ig.x+11.5,ig.y+23]],
       "rgba(240,220,180,.45)",Math.max(1,1.3*sc));
-    [[-23,-44],[23,-44],[-23,44],[23,44]].forEach(function(o){
+    [[-17,-45],[17,-45],[-17,45],[17,45]].forEach(function(o){
       var cs2=toScreen(ig.x+o[0],ig.y+o[1]);
       ctx.fillStyle="#d8b890";
       ctx.beginPath();ctx.arc(cs2[0],cs2[1],Math.max(2.4,5.5*sc),0,7);
@@ -851,13 +877,45 @@ function drawDelhiScene(sc){
     rg.addColorStop(1,"#74322a");
     ctx.fillStyle=rg;ctx.beginPath();
     ctx.arc(rdx,rdy,14*u,0,7);ctx.fill();
+    /* R3 ribbed dome: 16 radial ribs (dark groove + lit arris
+       beside it) clipped to the shell, over the ring courses.
+       The plain gradient disc read as a red target. */
+    ctx.save();
+    ctx.beginPath();ctx.arc(rdx,rdy,14*u,0,7);ctx.clip();
+    ctx.lineCap="round";
+    for(var rb2=0;rb2<16;rb2++){
+      var rba2=rb2/16*Math.PI*2;
+      var rbx=Math.cos(rba2),rby=Math.sin(rba2);
+      ctx.strokeStyle="rgba(90,40,30,.55)";
+      ctx.lineWidth=Math.max(1,1.15*u);
+      ctx.beginPath();
+      ctx.moveTo(rdx+rbx*2.2*u,rdy+rby*2.2*u);
+      ctx.quadraticCurveTo(
+        rdx+rbx*8*u-rby*1.1*u,rdy+rby*8*u+rbx*1.1*u,
+        rdx+rbx*14*u,rdy+rby*14*u);
+      ctx.stroke();
+      ctx.strokeStyle="rgba(255,220,190,.34)";
+      ctx.lineWidth=Math.max(0.8,0.8*u);
+      ctx.beginPath();
+      ctx.moveTo(rdx+Math.cos(rba2+0.07)*2.6*u,
+        rdy+Math.sin(rba2+0.07)*2.6*u);
+      ctx.lineTo(rdx+Math.cos(rba2+0.07)*13.6*u,
+        rdy+Math.sin(rba2+0.07)*13.6*u);
+      ctx.stroke();
+    }
+    ctx.restore();
     ctx.strokeStyle="rgba(255,220,190,.6)";
     ctx.lineWidth=Math.max(1,1.2*u);
     [0.68,0.4].forEach(function(f){
       ctx.beginPath();ctx.arc(rdx,rdy,14*u*f,0,7);ctx.stroke();
     });
-    ctx.fillStyle="#f0d8b8";
-    ctx.beginPath();ctx.arc(rdx,rdy-14*u,2*u,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(90,40,30,.65)"; /* shell rim on drum */
+    ctx.beginPath();ctx.arc(rdx,rdy,14*u,0,7);ctx.stroke();
+    ctx.fillStyle="#f0d8b8"; /* finial */
+    ctx.beginPath();ctx.arc(rdx,rdy,2*u,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(90,40,30,.6)";
+    ctx.lineWidth=Math.max(0.8,0.9*u);
+    ctx.beginPath();ctx.arc(rdx,rdy,2*u,0,7);ctx.stroke();
   }
   /* Parliament R2: circular colonnade ring + courtyard + central
      hall ring, NO central dome, smaller than Rashtrapati. */

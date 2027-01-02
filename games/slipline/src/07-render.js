@@ -3335,7 +3335,11 @@ function* buildDetailLayersGen(){
     });
   }
   var isTokyo=currentTheme&&currentTheme.id==="tokyo";
-  g.fillStyle=isSeattle?"#353c45":
+  /* Delhi/Bengaluru ground base = backdrop land tone exactly, so
+     the detail rectangle edge has no value step to seam against
+     (was desat ground x0.68, ~20 levels darker than the plate). */
+  g.fillStyle=isSeattle?"#353c45":isDelhi?"#48443a":
+    isBengaluru?"#3c463c":
     desatHex(SAT.ground,0.32,isTokyo?0.5:0.68); /* R7 P1-1: Tokyo ground toward asphalt */ /* alley tone ~ street, not void */
   g.fillRect(0,0,(maxX-minX)*k,(maxY-minY)*k);
   yield "R4 P15 ground material valuenoise mottl"; /* bake slice boundary */
@@ -3527,7 +3531,10 @@ function* buildDetailLayersGen(){
     var gh=detailHash(fbx*0.37,fby*0.53);
     var nearReal=cellNearReal(fbx,fby,19,16);
     g.save();g.translate(X(fbx),Y(fby));g.rotate(-fabAng);
+    /* Delhi/Bengaluru cell ground lifted to backdrop land value
+       (x0.84 vs x0.48): the dark cell field was the rectangle. */
     g.fillStyle=desatHex(SAT.ground,0.3,
+      (isDelhi||isBengaluru)?0.8+gh*0.1:
       (isTokyo?0.4:0.48)+gh*0.08); /* R7 P1-1: narrow tone range, no checker */
     g.fillRect(-21*k,-18*k,42*k,36*k);
     if(nearReal){
@@ -3539,7 +3546,11 @@ function* buildDetailLayersGen(){
       drawLot(0,0,39*k,33*k,fbx,fby);
     }else if(gh>0.16){
       /* paved apron around the fabric roof: no bare cell corners */
-      g.fillStyle=isTokyo?(gh>0.55?"#2e3238":"#2a2e34"):
+      /* apron tone-matched per backdrop: Delhi warm dust,
+         Bengaluru garden grey-green, never the blue-grey slab */
+      g.fillStyle=isDelhi?(gh>0.55?"#4e483e":"#474136"):
+        isBengaluru?(gh>0.55?"#434e42":"#3d483d"):
+        isTokyo?(gh>0.55?"#2e3238":"#2a2e34"):
         (gh>0.55?"#383d44":"#343941"); /* R7 P1-1: dark apron */
       g.fillRect(-19.5*k,-16.5*k,39*k,33*k);
       g.strokeStyle="rgba(10,14,20,.35)";g.lineWidth=Math.max(1,0.6*k);
@@ -3557,7 +3568,8 @@ function* buildDetailLayersGen(){
          from an independent hash so neighbours do not repeat tone */
       fabricRoof(frx,fry,frw,frh,gh,
         desatHex(SAT.roofs[Math.floor(detailHash(fbx*7,fby*3)*97)%SAT.roofs.length],
-          0.3,0.42+gh*0.22),fwall);
+          0.3,(isDelhi||isBengaluru)?0.56+gh*0.24:
+          0.42+gh*0.22),fwall); /* backdrop roof value, seam tone match */
     }
     g.restore();
    }
@@ -4053,7 +4065,7 @@ function* buildDetailLayersGen(){
       if(dRoad2<270){
         var flDesat=isIndia?0.18:
           (currentTheme&&currentTheme.id==="seattle"?0.22:0.3);
-        var flF=0.44+fh*0.34;
+        var flF=(isDelhi||isBengaluru)?0.58+fh*0.3:0.44+fh*0.34; /* backdrop roof value */
         var flEn=makeFillerEntry(fx,fy,fw/k,fhh/k,bAng,fh,fLevels,
           desatHex(fRoof,flDesat,flF),desatHex(fRoof,flDesat,flF*0.72),
           desatHex(fRoof,flDesat,Math.min(1.25,flF*1.18)));
@@ -4077,7 +4089,7 @@ function* buildDetailLayersGen(){
         isBengaluru?"rgba(66,74,64,.92)":
         "rgba(54,64,82,.92)"; /* SE wall plane (city warm) */
       basectx.fillRect(-fw/2+(1+fLevels*0.42)*k,-fhh/2+(1.4+fLevels*0.55)*k,fw,fhh);
-      basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),0.44+fh*0.34);
+      basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),(isDelhi||isBengaluru)?0.58+fh*0.3:0.44+fh*0.34);
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh);
       basectx.fillStyle="rgba(190,215,250,.06)";
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh*0.4);
@@ -5104,14 +5116,21 @@ function* buildDetailLayersGen(){
     [[g,kLo,ground],[sctx,kLo,street],[basectx,kLo,base],[bctx,k,bld],[t,k,top]]
     .forEach(function(layer){
       var lc=layer[0],lk=layer[1],cv=layer[2];
-      var fade=96*lk,gw=cv.width,gh2=cv.height; /* LOD seam feather */
+      /* Delhi/Bengaluru feather wider (128m of the 170m margin):
+         their backdrop tone sits further from the detail fabric, so
+         the 96m band still read as a rectangle edge mid-dive. */
+      var fade=((isDelhi||isBengaluru)?128:96)*lk;
+      var gw=cv.width,gh2=cv.height; /* LOD seam feather */
       lc.save();lc.setTransform(1,0,0,1,0,0);
       lc.globalCompositeOperation="destination-out";
       [[0,0,fade,0],[gw,0,gw-fade,0],[0,0,0,fade],[0,gh2,0,gh2-fade]]
       .forEach(function(e){
         var gr=lc.createLinearGradient(e[0],e[1],e[2],e[3]);
+        /* smoothstep mask: remaining alpha eases 0->1, no kink
+           at the old single 0.55 stop for the eye to catch */
         gr.addColorStop(0,"rgba(0,0,0,1)");
-        gr.addColorStop(0.55,"rgba(0,0,0,.45)");
+        gr.addColorStop(0.35,"rgba(0,0,0,.72)");
+        gr.addColorStop(0.65,"rgba(0,0,0,.28)");
         gr.addColorStop(1,"rgba(0,0,0,0)");
         lc.fillStyle=gr;lc.fillRect(0,0,gw,gh2);
       });
@@ -5259,10 +5278,15 @@ function drawDetailLayer(which,alphaMul){
   /* R3 P1-2: wider cross-fade band (was 0.32->1.17) so mid-dive
      the detail rectangle never sits at near-full opacity inside
      lighter backdrop fabric */
-  if(isSeattleTheme()&&sc<1.5){
+  if(sc<1.5&&(isSeattleTheme()||
+     (typeof isDelhiTheme==="function"&&isDelhiTheme())||
+     (typeof isBengaluruTheme==="function"&&isBengaluruTheme()))){
     /* LOD handoff: backdrop fabric is the city until sc 0.38, detail
        reaches opaque by sc 0.9 (topviewLod.detail). One city at a
-       time, no seam rectangle at any point in the dive. */
+       time, no seam rectangle at any point in the dive. Delhi/
+       Bengaluru joined Seattle here: their detail rectangle stamped
+       at full opacity over the warm/green backdrop in the intro
+       hold (dark blue-grey slab, hard seam on all four edges). */
     layerAlpha=topviewLod(sc).detail;
   }
   /* alphaMul<=1 multiplies; alphaMul>1 is a floor (1+floor): the
