@@ -259,7 +259,7 @@ P2: snow/lightning (gated), lamp flicker, window flicker, exhaust
 puff, steam vents/leaves, busted surround headlights, stamp slam.
 Protect: shadow-cut pipeline, world-locked lean, cone readability.
 
-## 13. Audio (all procedural WebAudio, no samples/music/ambience)
+## 13. Audio (procedural core + Mixkit sampled one-shots/beds, s20270101-13)
 
 Have: player engine (5-gear, per-city cylinders/idle/redline),
 wind, tyre scrub, exhaust pops, sirens x2 (distance = visibility
@@ -271,8 +271,15 @@ siren occlusion lowpass + street-canyon reverb, police radio texture,
 collision noise/thud.
 P2: police engine, named SFX palette, intro whoosh, horns ambient,
 helicopter at heat max, volume sliders, haptics, music menu-only
-if ever (never mask siren direction). Stay procedural; samples only
-48 kHz mono OGG <=64 kbps if added.
+if ever (never mask siren direction).
+Samples added 2027-01-01 (hybrid, engine/siren stay procedural):
+8 Mixkit SFX Free License files in audio/ (ignition, double horn,
+crash, glass, door, drive-by, rain-on-car bed, city bed), mono MP3
+48-64 kbps, 201,753 bytes total, lazy-loaded after first gesture,
+procedural fallback on any load failure, beds duck while seen.
+Titles/source URLs/date + no-standalone-redistribution constraint
+(exclude from any OSS pack): audio/CREDITS.md. Mixkit music NOT
+used (its licence bans games).
 
 ## 14. UI, HUD, slips, icons, fonts
 

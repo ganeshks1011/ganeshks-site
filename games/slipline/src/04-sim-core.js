@@ -100,6 +100,7 @@ function ensureAudio(){
       osc.start();
       sirenVoices.push({osc:osc,gain:g,pan:pan,prevDist:null});
     }
+    loadSamples(); /* lazy, after gesture; failure = procedural only */
   }catch(e){AC=null;}
   return AC;
 }
@@ -113,6 +114,104 @@ function beep(f,dur,type,vol){
     g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+(dur||0.12));
     o.connect(g);g.connect(masterGain);o.start();o.stop(AC.currentTime+(dur||0.12));
   }catch(e){}
+}
+/* ---- sampled one-shots + beds (Mixkit SFX Free License) ----
+   Hybrid: procedural engine/siren stay the reactive core (per-city,
+   distance/pan/duck, siren audibility = visibility unchanged);
+   samples only where recordings win: ignition, horn, crash, glass,
+   door, drive-by, rain-on-car and city beds. Lazy-loaded after the
+   first gesture, ~202KB total, decoded once. Any load/decode
+   failure leaves the procedural mix exactly as before. Mute and
+   headless sim are respected via masterGain / the sim guard.
+   Provenance + licence: audio/CREDITS.md (attribution recorded,
+   not required; samples must be excluded from any OSS pack). */
+var SAMPLE_MANIFEST={
+  ignition:{file:"audio/ignition.mp3",gain:0.5},
+  horn:{file:"audio/horn.mp3",gain:0.32},
+  crash:{file:"audio/crash.mp3",gain:0.55},
+  glass:{file:"audio/glass.mp3",gain:0.3},
+  door:{file:"audio/door.mp3",gain:0.45},
+  driveby:{file:"audio/driveby.mp3",gain:0.4},
+  rain:{file:"audio/rain.mp3",gain:0.16,loop:true},
+  city:{file:"audio/city.mp3",gain:0.1,loop:true}
+};
+var sampleBuffers={},sampleLoadStarted=false,sampleLoops={};
+var samplePrev={phase:null,time:0,seen:false,hornAt:-99,crashAt:-99};
+function loadSamples(){
+  if(sampleLoadStarted||!AC||typeof fetch!=="function")return;
+  sampleLoadStarted=true;
+  Object.keys(SAMPLE_MANIFEST).forEach(function(name){
+    fetch(SAMPLE_MANIFEST[name].file).then(function(r){
+      if(!r.ok)throw new Error(r.status);return r.arrayBuffer();
+    }).then(function(buf){
+      return AC.decodeAudioData(buf);
+    }).then(function(decoded){
+      sampleBuffers[name]=decoded;
+      if(SAMPLE_MANIFEST[name].loop)startSampleLoop(name);
+    }).catch(function(){/* procedural fallback: stay silent */});
+  });
+}
+function startSampleLoop(name){
+  if(sampleLoops[name]||!AC||!sampleBuffers[name])return;
+  try{
+    var src=AC.createBufferSource();src.buffer=sampleBuffers[name];
+    src.loop=true;
+    var g=AC.createGain();g.gain.value=0;
+    src.connect(g);g.connect(masterGain);src.start();
+    sampleLoops[name]={src:src,gain:g};
+  }catch(e){}
+}
+function playSample(name,volScale,rate){
+  if(muted||(G&&G.sim)||!AC||!sampleBuffers[name])return false;
+  try{
+    if(AC.state==="suspended")AC.resume();
+    var src=AC.createBufferSource();src.buffer=sampleBuffers[name];
+    src.playbackRate.value=rate||1;
+    var g=AC.createGain();
+    g.gain.value=SAMPLE_MANIFEST[name].gain*(volScale||1);
+    src.connect(g);g.connect(masterGain);src.start();
+    return true;
+  }catch(e){return false;}
+}
+/* Pure bed levels for gates: beds sit under engine/siren and duck
+   further while seen, so siren direction is never masked. */
+function sampleBedGains(rainIntensity,duck,playing){
+  if(!playing)return {rain:0,city:0};
+  var ri=Math.max(0,Math.min(1,rainIntensity||0));
+  return {
+    rain:Math.round(SAMPLE_MANIFEST.rain.gain*ri*(duck?0.45:1)*1000)/1000,
+    city:Math.round(SAMPLE_MANIFEST.city.gain*(duck?0.35:1)*1000)/1000
+  };
+}
+function updateSampleBeds(playing,duck){
+  var ri=(typeof RAIN!=="undefined"&&RAIN)?RAIN.intensity:0;
+  var gains=sampleBedGains(ri,duck,playing&&!muted);
+  ["rain","city"].forEach(function(name){
+    var loop=sampleLoops[name];
+    if(loop)loop.gain.gain.setTargetAtTime(gains[name],AC.currentTime,0.4);
+  });
+}
+/* Event one-shots from state transitions, observed in updateAudio
+   so sim/AI/render code stays untouched. */
+function sampleEvents(){
+  if(!G||G.sim)return;
+  var prev=samplePrev;
+  var restarted=G.phase==="playing"&&
+    (prev.phase!=="playing"||G.time<prev.time-0.5);
+  if(restarted)playSample("ignition",0.9);
+  if(G.phase==="escaped"&&prev.phase==="playing"){
+    playSample("driveby",1);
+    setTimeout(function(){playSample("door",0.8);},900);
+  }
+  if(G.phase==="busted"&&prev.phase==="playing"){
+    playSample("crash",0.8);
+    setTimeout(function(){playSample("door",1);},550);
+  }
+  if(G.phase==="playing"&&G.seenNow&&!prev.seen&&
+     G.player.speed>8&&G.time-prev.hornAt>7){
+    prev.hornAt=G.time;playSample("horn",0.8,0.96+Math.random()*0.08);
+  }
+  prev.phase=G.phase;prev.time=G.time;prev.seen=!!G.seenNow;
 }
 /* Police visibility = siren audibility (Ganesh, 2026-12-30): a cop,
    its cone and its edge arrow render only within SIREN_RADIUS metres,
@@ -193,6 +292,7 @@ function engineParams(speed,accel,turnRate,duck,eng){
 }
 function updateAudio(){
   if(!AC)return;
+  sampleEvents();
   var t=AC.currentTime;
   var active=!muted&&!document.hidden&&G&&G.phase==="playing"&&!G.sim;
   if(!active){
@@ -206,9 +306,11 @@ function updateAudio(){
       }
     }
     sirenVoices.forEach(function(v){v.gain.gain.setTargetAtTime(0,t,0.08);v.prevDist=null;});
+    updateSampleBeds(false,false);
     return;
   }
   var p=G.player;
+  var speedBefore=prevPlayerSpeed;
   var accel=(p.speed-prevPlayerSpeed)*30;
   var turnRate=angDiff(p.heading,prevPlayerHeading)*30;
   prevPlayerSpeed=p.speed;prevPlayerHeading=p.heading;
@@ -233,6 +335,13 @@ function updateAudio(){
     }
   }
   engineGain.gain.setTargetAtTime(ep.gain,t,0.09);
+  updateSampleBeds(true,duck);
+  /* ram/crash thud: violent speed loss at pace, throttled */
+  if(accel<-58&&speedBefore>11&&G.time-samplePrev.crashAt>1.4){
+    samplePrev.crashAt=G.time;
+    playSample("crash",Math.min(1,speedBefore/26));
+    playSample("glass",0.55);
+  }
   /* exhaust pops on lift-off / hard braking */
   feel.popCd-=1/30;
   if(accel<-16&&p.speed>17&&feel.popCd<=0){

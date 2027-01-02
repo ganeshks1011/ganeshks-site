@@ -472,3 +472,36 @@ test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{
   assert.ok(rainSrc.includes('reduceMotion?20')||
     rainSrc.includes('streaks:20'),'reduced-motion streak cap');
 });
+test('mixkit samples: manifest, budget, credits, bed gains',()=>{
+  const src=fs.readFileSync(path.join(root,'src/04-sim-core.js'),'utf8');
+  const files=[...src.matchAll(/file:"audio\/([a-z]+\.mp3)"/g)].map(m=>m[1]);
+  assert.equal(files.length,8,'eight sampled files');
+  let total=0;
+  for(const f of files){
+    const p=path.join(root,'audio',f);
+    assert.ok(fs.existsSync(p),'missing audio/'+f);
+    total+=fs.statSync(p).size;
+  }
+  assert.ok(total<300000,'sample budget '+total+' bytes');
+  const credits=fs.readFileSync(path.join(root,'audio/CREDITS.md'),'utf8');
+  for(const f of files) assert.ok(credits.includes(f),'credits cover '+f);
+  assert.ok(credits.includes('Sound Effects Free License'));
+  assert.ok(credits.includes('exclude'),'OSS exclusion recorded');
+  // pure bed-gain function lifted from source (no audio graph needed)
+  const manifest=src.match(/var SAMPLE_MANIFEST=(\{[\s\S]*?\n\});/)[1];
+  const fn=src.match(/function sampleBedGains[\s\S]*?\n\}/)[0];
+  const sampleBedGains=new Function(
+    'var SAMPLE_MANIFEST='+manifest+';'+fn+';return sampleBedGains;')();
+  assert.deepEqual(sampleBedGains(0.85,false,false),{rain:0,city:0});
+  const dry=sampleBedGains(0,false,true);
+  assert.equal(dry.rain,0); assert.ok(dry.city>0&&dry.city<=0.1);
+  const wet=sampleBedGains(0.85,false,true);
+  assert.ok(wet.rain>0&&wet.rain<=0.16,'rain bed capped '+wet.rain);
+  const ducked=sampleBedGains(0.85,true,true);
+  assert.ok(ducked.rain<wet.rain&&ducked.city<wet.city,'beds duck while seen');
+  // lazy load + fallback + mute/sim guards stay in source
+  assert.ok(src.includes('loadSamples(); /* lazy, after gesture'));
+  assert.ok(src.includes('procedural fallback'));
+  assert.ok(src.includes('if(muted||(G&&G.sim)||!AC||!sampleBuffers[name])'));
+});
+

@@ -1,0 +1,6 @@
+buffers: city,crash,door,driveby,glass,horn,ignition,rain
+loops: city,rain
+one-shots: rain,city,ignition,horn,crash,glass,driveby,door
+muted/sim extra starts: 0
+rain bed gain: 0.136 city bed gain: 0.1
+AUDIO-GRAPH PASS
