@@ -1,36 +1,33 @@
-# Slipline sampled audio — credits and licence
+# Slipline audio — recorded samples + original synthesis
 
-Downloaded 2027-01-01 from Mixkit free sound effects (car category:
-https://mixkit.co/free-sound-effects/car/). Each item was listed
-"Download Free SFX" under the Mixkit Sound Effects Free License
-(https://mixkit.co/license/modal/sfxFree/): commercial and
-non-commercial use allowed, including in video games, as part of a
-larger End Product; modify/distribute within that product allowed;
-attribution appreciated but not required (recorded here anyway).
+Recorded car sounds (crash is a layered foley recording), licence-verified on each source page
+2027-01-01. All edits: mono 22.05 kHz, trimmed, loop crossfades,
+level-matched; loops WAV for exact seams, one-shots MP3 80 kbps. Freesound files are the public
+high-quality previews of the CC0 originals (originals need login).
 
-Constraints that travel with these files:
-- Do NOT redistribute any sample on its own, as stock, in a tool or
-  template, or with source files. If Slipline is open-sourced, these
-  MP3s must be excluded/replaced in the OSS pack (procedural audio
-  is the fallback and needs no samples).
-- Do not claim the samples as our own or register them on any
-  rights-management service.
-- Mixkit MUSIC is under a different licence that bans games; no
-  music is used here, sound effects only.
+| File | Recording | Author | Licence | Source |
+|---|---|---|---|---|
+| engine-idle.wav | Muscle_Idle.ogg, muscle car idling, loop-optimised | FreeCarSoundsGaming | CC0 1.0 | https://freesound.org/people/FreeCarSoundsGaming/sounds/535038/ |
+| engine-rev.mp3 | Revving.ogg | FreeCarSoundsGaming | CC0 1.0 | https://freesound.org/people/FreeCarSoundsGaming/sounds/535041/ |
+| engine-drive.wav | Car Engine Loop 96kHz, 4s (normalized) | qubodup / Iwan Gabovitch | CC BY 3.0 (chosen from offered CC BY/GPL) | https://opengameart.org/content/car-engine-loop-96khz-4s |
+| siren.wav | SS2000_wail_seamless, Federal Signal SS2000 police wail, seamless loop | ThePeasantJoe | CC0 1.0 | https://freesound.org/people/ThePeasantJoe/sounds/800708/ |
+| skid.wav | Chrysler LHS tire squeal 03 (1996 3.5L V6, Rode NTG2/Zoom H4) | audible-edge | CC0 1.0 | https://freesound.org/people/audible-edge/sounds/71738/ |
+| crash.mp3 | Car Crash (layered) | squareal | CC0 1.0 | https://freesound.org/people/squareal/sounds/237375/ |
 
-Files were trimmed, loudness-normalised, mono MP3 (64 kbps
-one-shots, 48 kbps beds), 201,753 bytes total. Engine, siren, wind,
-tyre scrub and rain patter remain procedural WebAudio.
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+Attribution for the CC BY engine loop is given above; the authors
+do not endorse this game. Changes to that recording: mono,
+resampled, loop crossfade, level-matched, MP3.
 
-| File | Mixkit title | Source |
-|---|---|---|
-| ignition.mp3 | Car engine start | https://mixkit.co/free-sound-effects/download/1566/ |
-| horn.mp3 | Car double horn | https://mixkit.co/free-sound-effects/download/719/ |
-| crash.mp3 | Toy car crash | https://mixkit.co/free-sound-effects/download/1555/ |
-| glass.mp3 | Car window breaking | https://mixkit.co/free-sound-effects/download/1551/ |
-| door.mp3 | Car door slam | https://mixkit.co/free-sound-effects/download/1564/ |
-| driveby.mp3 | Fast car drive by | https://mixkit.co/free-sound-effects/download/1538/ |
-| rain.mp3 | Heavy rain on car glass interior | https://mixkit.co/free-sound-effects/download/1248/ |
-| city.mp3 | Urban city sounds and light car traffic | https://mixkit.co/free-sound-effects/download/369/ |
+Also researched, not shipped: Pixabay Content License (game use
+allowed inside a work, no standalone distribution), Mixkit Sound
+Effects Free License (explicitly allows video games; Mixkit music
+does not), Kenney CC0 packs (synth-leaning, less realistic),
+TheLittleCrow Mini Cooper S contact-mic recordings CC0
+(https://freesound.org/people/TheLittleCrow/sounds/669618/).
 
-Sound effects by Mixkit (https://mixkit.co/free-sound-effects/).
+Everything else (horn, brake tone, glass, door, radio, UI, rain,
+city beds, London/Paris two-tone siren, synth engine fallback) is
+original procedural WebAudio synthesis in `src/04-sim-core.js`.
+Background music is the original adaptive loop in `../MUSIC.md`.
