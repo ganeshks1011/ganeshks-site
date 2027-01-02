@@ -319,9 +319,13 @@ function validateAllMaps(){
     return {mapId:m.id,ok:v.ok,errors:v.errors,report:v.report};
   });
 }
-/* ---- campaign levels 6-20: generated table, all 7 lever families ----
-   Districts of 5 (one-ways L6, cameras L11, garages L16), boss at
-   L10/L20, sawtooth: district openers breathe, tests squeeze. Every
+/* ---- campaign levels 6-100: generated table, all 7 lever families ----
+   Districts of 5 (one-ways L6, cameras L11, garages L16, then theme
+   districts cycle), boss every 10, sawtooth: district openers
+   breathe, tests squeeze, next district breathes again. Police
+   skill is the difficulty axis; count is capped (PROGRESSION-100).
+   L6-20 keep the authored lever table exactly; L21-100 scale from
+   it with caps/floors so nothing extrapolates linearly. Every
    level defines skill / sensing / coordination / count / map /
    pressure / environment values; the headline lever is named in its
    intro card. Start/exit pairs are picked deterministically from the
@@ -353,6 +357,49 @@ var CAMPAIGN_HEADLINES=[
   "Two exits, watched streets","Boss: camera district test",
   "New: garage hide spots","Dusk falls","Elite cornering",
   "Heat rises sooner","Boss: garage district test"];
+function campaignLevers(li){
+  /* li 0-based from L6. Returns one level's lever values. */
+  if(li<15){
+    var T=CAMPAIGN_LEVERS,out={headline:CAMPAIGN_HEADLINES[li]};
+    Object.keys(T).forEach(function(k){out[k]=T[k][li];});
+    return out;
+  }
+  var levelNo=li+6,district=Math.floor((levelNo-1)/5),
+      pos=(levelNo-1)%5,boss=levelNo%10===0,theme=district%4;
+  var t=(levelNo-20)/80; /* 0 at L20 -> 1 at L100 */
+  var saw=[0,.35,.6,.85,1][pos];
+  var pressure=Math.max(0,Math.min(1,t*.78+saw*.34-(pos===0?.16:0)));
+  function lerp(a,b){return a+(b-a)*pressure;}
+  var count=[4,4,4,5,5][pos]+(boss&&levelNo>=90?1:0);
+  var themes=[
+    {name:"one-way district",cameras:2,garages:1,night:0,roadblocks:1},
+    {name:"camera district",cameras:5,garages:1,night:.1,roadblocks:1},
+    {name:"garage district",cameras:3,garages:3,night:.18,roadblocks:2},
+    {name:"night district",cameras:4,garages:2,night:.36,roadblocks:2}];
+  var th=themes[theme];
+  var headline=boss?("Boss: "+th.name+" test"):
+    pos===0?("New district: "+th.name+", breathe"):
+    pos===4?("District test: "+th.name):
+    ["Police corner faster","Longer sight cones","Faster radio"][pos-1];
+  return {
+    count:Math.min(6,count),
+    reaction:Math.max(.13,lerp(.30,.14)),
+    detect:Math.min(1.3,lerp(.94,1.28)),
+    cone:Math.round(Math.min(165,lerp(137,162))),
+    coneHalf:Math.min(.8,lerp(.72,.8)),
+    hearing:Math.round(lerp(22,30)),
+    chaseBonus:lerp(.08,.42),
+    corner:lerp(20,24),
+    radioDelay:Math.max(.8,lerp(1.65,.85)),
+    radioUpdate:Math.max(1.6,lerp(2.6,1.6)),
+    search:Math.round(lerp(10,15)),
+    mistake:Math.max(.025,lerp(.1,.03)),
+    heat1At:Math.round(Math.max(50,lerp(76,52))),
+    cameras:th.cameras,garages:th.garages,night:th.night,
+    roadblocks:pos===0?Math.min(1,th.roadblocks):th.roadblocks,
+    headline:headline,boss:boss,district:district+1
+  };
+}
 function generateCampaignLevels(map){
   var seed=0;for(var ci=0;ci<map.id.length;ci++)seed=(seed*31+map.id.charCodeAt(ci))>>>0;
   var rng=mulberry32(seed||1);
@@ -379,7 +426,7 @@ function generateCampaignLevels(map){
     .map(function(n){return n.id;});
   var DIST={};ids.forEach(function(id){DIST[id]=distFrom(id);});
   var usedStart={},levels=[];
-  for(var li=0;li<15;li++){
+  for(var li=0;li<95;li++){
     var levelNo=li+6,best=null,bestScore=-1e18;
     for(var tries=0;tries<260;tries++){
       var start=ids[Math.floor(rng()*ids.length)];
@@ -404,7 +451,7 @@ function generateCampaignLevels(map){
     usedStart[best.start]=1;
     var d2=DIST[best.start];
     var exitIds=[best.exit];
-    if(levelNo===15||levelNo===20){
+    if(levelNo%5===0){ /* district test / boss: second exit */
       var alt=ids.filter(function(id){
         return id!==best.exit&&d2[id]>=600&&d2[id]<=1100&&
           Math.hypot(pos[id].x-pos[best.exit].x,pos[id].y-pos[best.exit].y)>260;
@@ -414,7 +461,8 @@ function generateCampaignLevels(map){
     /* roadblocks: edges 2-4 junctions from an exit, never closing the
        only route (graph stays connected without them: checked in
        validateCampaign) */
-    var rbs=[],rbCount=CAMPAIGN_LEVERS.roadblocks[li];
+    var lv=campaignLevers(li);
+    var rbs=[],rbCount=lv.roadblocks;
     var rbCands=map.edges.filter(function(e){
       var dd=Math.min(d2[e.from],d2[e.to]);
       return dd>180&&dd<best.dist-160;
@@ -423,38 +471,38 @@ function generateCampaignLevels(map){
       var rb=rbCands.splice(Math.floor(rng()*rbCands.length),1)[0];
       rbs.push({from:rb.from,to:rb.to});
     }
-    var L=CAMPAIGN_LEVERS;
     levels.push({
       id:"l"+levelNo,name:"Level "+levelNo,
-      policeCount:L.count[li],
-      radioDelaySec:L.radioDelay[li],radioUpdateSec:L.radioUpdate[li],
+      policeCount:lv.count,
+      radioDelaySec:lv.radioDelay,radioUpdateSec:lv.radioUpdate,
       interceptor:levelNo>=8,interceptorCount:levelNo>=14?2:1,
-      coneRange:L.cone[li],detectMult:L.detect[li],
-      reactionSec:L.reaction[li],chaseBonus:L.chaseBonus[li],
-      turnSpeed:L.corner[li],searchSec:L.search[li],
+      boss:!!lv.boss,district:lv.district||Math.floor((levelNo-1)/5)+1,
+      coneRange:lv.cone,detectMult:lv.detect,
+      reactionSec:lv.reaction,chaseBonus:lv.chaseBonus,
+      turnSpeed:lv.corner,searchSec:lv.search,
       spawnMinDist:levelNo>=16?195:215,spawnMinRoadDist:levelNo>=16?340:375,
       startNodeId:best.start,exitNodeIds:exitIds,roadblocks:rbs,
       parSec:Math.round(best.dist/20+16),
-      oneways:true,cameras:L.cameras[li],garages:L.garages[li],
-      night:L.night[li],heat1At:L.heat1At[li],heat2At:L.heat1At[li]+28,
-      hearingRange:L.hearing[li],coneHalfAngle:L.coneHalf[li],
-      mistakeRate:L.mistake[li],headline:CAMPAIGN_HEADLINES[li],
-      desc:CAMPAIGN_HEADLINES[li]+". "+L.count[li]+" police. "+
+      oneways:true,cameras:lv.cameras,garages:lv.garages,
+      night:lv.night,heat1At:lv.heat1At,heat2At:lv.heat1At+28,
+      hearingRange:lv.hearing,coneHalfAngle:lv.coneHalf,
+      mistakeRate:lv.mistake,headline:lv.headline,
+      desc:lv.headline+". "+lv.count+" police. "+
         (pos[best.start].label||best.start)+" to "+
         (pos[best.exit].label||best.exit)+".",
       levers:{
-        skill:{reaction:L.reaction[li],corner:L.corner[li],
-          mistake:L.mistake[li],chaseEdge:L.chaseBonus[li]},
-        sensing:{cone:L.cone[li],coneHalf:L.coneHalf[li],
-          detect:L.detect[li],hearing:L.hearing[li],search:L.search[li]},
-        coordination:{radioDelay:L.radioDelay[li],
-          radioUpdate:L.radioUpdate[li],roadblocks:rbCount},
-        count:L.count[li],
+        skill:{reaction:lv.reaction,corner:lv.corner,
+          mistake:lv.mistake,chaseEdge:lv.chaseBonus},
+        sensing:{cone:lv.cone,coneHalf:lv.coneHalf,
+          detect:lv.detect,hearing:lv.hearing,search:lv.search},
+        coordination:{radioDelay:lv.radioDelay,
+          radioUpdate:lv.radioUpdate,roadblocks:rbCount},
+        count:lv.count,
         map:{startExitM:Math.round(best.dist),exits:exitIds.length,
           oneways:true},
-        pressure:{heat1At:L.heat1At[li]},
-        environment:{cameras:L.cameras[li],garages:L.garages[li],
-          night:L.night[li]}
+        pressure:{heat1At:lv.heat1At},
+        environment:{cameras:lv.cameras,garages:lv.garages,
+          night:lv.night}
       }
     });
   }
@@ -462,7 +510,7 @@ function generateCampaignLevels(map){
 }
 function validateCampaign(map,levels){
   var errors=[];
-  if(levels.length<20)errors.push("campaign has "+levels.length+" levels, want 20");
+  if(levels.length<100)errors.push("campaign has "+levels.length+" levels, want 100");
   levels.forEach(function(lv,i){
     if(i>=5&&!lv.levers)errors.push("level "+(i+1)+" missing lever table");
     if(i>=5&&!lv.headline)errors.push("level "+(i+1)+" missing headline");
@@ -508,7 +556,7 @@ function loadMap(map){
     applyTheme(map.themeId||THEME_REGISTRY[0].id);
     loadSave();updateMapText();scheduleDetailBuild();
     if(typeof renderCityButtons==="function"&&
-       document.getElementById("cityBtns"))renderCityButtons();
+       document.getElementById("mapRow"))renderCityButtons();
     loadStats={city:map.id,totalMs:Math.round(Date.now()-loadT0),
       cached:true,parts:{}};
     return map;
@@ -676,6 +724,7 @@ function loadMap(map){
       hearingRange:lv.hearingRange||TUNING.hearingRange,
       coneHalfAngle:lv.coneHalfAngle||TUNING.coneHalfAngle,
       mistakeRate:lv.mistakeRate||0,headline:lv.headline||null,
+      boss:!!lv.boss,district:lv.district||null,
       levers:lv.levers||null,
       desc:lv.desc||(lv.policeCount+" police. Reach the exit unseen.")
     };
@@ -696,7 +745,7 @@ function loadMap(map){
   updateMapText();
   scheduleDetailBuild();
   if(typeof renderCityButtons==="function"&&
-     document.getElementById("cityBtns"))renderCityButtons();
+     document.getElementById("mapRow"))renderCityButtons();
   map._loadedCache={NODES:NODES,EDGES:EDGES,ADJ:ADJ,RADJ:RADJ,
     LEVELS:LEVELS,OFFGRID:OFFGRID,BUILDINGS:BUILDINGS,ONEWAY:ONEWAY,
     EXIT_DIST_CACHE:EXIT_DIST_CACHE,DIST_TO_CACHE:DIST_TO_CACHE};

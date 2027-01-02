@@ -44,20 +44,117 @@ function laneOffTarget(ent){
 function policePassShift(pol){
  if(!G)return 0;
  var p=G.player,h=pol.heading;
- if(Math.abs(angDiff(h,p.heading))>0.6)return 0; /* crossing: lanes+order */
+ if(Math.abs(angDiff(h,p.heading))>0.6){pol._passSide=0;return 0;}
  var dx=p.x-pol.x,dy=p.y-pol.y;
  var longitudinal=dx*Math.cos(h)+dy*Math.sin(h);
  var overlap=Math.max(0,Math.min(1,(20-Math.abs(longitudinal))/10));
- if(overlap<=0)return 0;
+ if(overlap<=0){pol._passSide=0;return 0;}
  overlap=overlap*overlap*(3-2*overlap);
  var laneSide=(currentTheme&&currentTheme.driveSide==="left")?-1:1;
  var lateral=(dx*Math.sin(h)-dy*Math.cos(h))*laneSide;
- if(Math.abs(lateral)>=ROAD_CAR.passSep)return 0;
- var sign=lateral<0?-1:1; /* player dead ahead: police pulls out */
- var shift=(lateral-sign*ROAD_CAR.passSep)*overlap;
+ if(Math.abs(lateral)>=ROAD_CAR.passSep){pol._passSide=0;return 0;}
+ /* Overlap flicker fix: side chosen once per pass and held.
+    sign(lateral) each frame teleported the cop across the
+    player whenever lateral crossed 0. */
+ if(!pol._passSide)
+   pol._passSide=lateral<-1?-1:lateral>1?1:(pol.flankSide||1);
+ var shift=(lateral-pol._passSide*ROAD_CAR.passSep)*overlap;
  var cap=laneOffTarget(pol)*2.0;
  return Math.max(-cap,Math.min(cap,shift));
 }
+/* Stable police draw order (player last in both passes, police
+   by stable id, never array churn). Copy; G.police untouched. */
+function policeDrawOrder(){
+ G.police.forEach(function(pol,i){
+   if(pol._stableId===undefined)pol._stableId=i;});
+ return G.police.slice().sort(function(a,b){
+   return a._stableId-b._stableId;});
+}
+/* Render-only body separation (blockers2): oriented, not radial.
+   The old radial push capped centres at 10.5/11.5m under 16.2m-long
+   bodies, so nose-to-tail police interpenetrated by half a car and
+   read as one caterpillar. Now a pair must clear EITHER the
+   longitudinal need (half lengths + gap) OR the lateral need
+   (half widths + gap) in the car's own frame; aligned nose-to-tail
+   pairs separate longitudinally (readable queue on the road),
+   alongside pairs separate laterally. Player never moves; traffic
+   moves fully vs player/police, half vs traffic; police half vs
+   police. Contact mechanics keep un-separated drawn centres. */
+function separationCentre(ent,kind){
+  if(kind==="player")return playerDrawnCentre();
+  if(kind==="police")
+    return drawnCentre(ent,ent.heading||0,policePassShift(ent));
+  return drawnCentre(ent,ent.heading||0,ent._yieldShift||0);
+}
+function separationDims(ent,kind){
+  var d=kind==="player"?bodyDims(currentTheme.player,false)
+    :kind==="police"?bodyDims(currentTheme.police,true)
+    :bodyDims(ent.style,false);
+  return [d.len,d.wid];
+}
+var separationCache={sig:"",map:null};
+/* Joint relaxation: per-car pushes cancel in a nose-to-tail chain
+   (middle car pushed equally both ways), so all offsets are solved
+   together once per position signature and cached for the frame's
+   lights/body/cone passes. Player never moves. */
+function separationOffsets(){
+  if(!G)return null;
+  var ents=[{ent:G.player,kind:"player",
+    c:separationCentre(G.player,"player"),
+    d:separationDims(G.player,"player"),off:[0,0],fixed:true}];
+  (G.police||[]).forEach(function(q){ents.push({ent:q,kind:"police",
+    c:separationCentre(q,"police"),d:separationDims(q,"police"),
+    off:[0,0]});});
+  if(typeof ambientCars!=="undefined")ambientCars.forEach(function(q){
+    if(q.alpha>0.3)ents.push({ent:q,kind:"ambient",
+      c:separationCentre(q,"ambient"),
+      d:separationDims(q,"ambient"),off:[0,0]});});
+  var sig=ents.map(function(e){
+    return e.kind[0]+Math.round(e.c[0]*2)+","+Math.round(e.c[1]*2)+
+      ","+Math.round((e.ent.heading||0)*20);}).join("|");
+  if(separationCache.sig===sig)return separationCache.map;
+  for(var iter=0;iter<48;iter++){
+    var moved=0;
+    for(var i=0;i<ents.length;i++)for(var j=i+1;j<ents.length;j++){
+      var A=ents[i],B=ents[j];
+      var dx=(B.c[0]+B.off[0])-(A.c[0]+A.off[0]);
+      var dy=(B.c[1]+B.off[1])-(A.c[1]+A.off[1]);
+      var h=A.ent.heading||0,ch=Math.cos(h),sh=Math.sin(h);
+      var u=dx*ch+dy*sh,v=-dx*sh+dy*ch;
+      var needU=(A.d[0]+B.d[0])/2+0.8,needV=(A.d[1]+B.d[1])/2+0.8;
+      if(Math.abs(u)>=needU||Math.abs(v)>=needV)continue;
+      var penU=needU-Math.abs(u),penV=needV-Math.abs(v);
+      var aligned=Math.abs(angDiff(A.ent.heading||0,
+        B.ent.heading||0))<0.6;
+      var push;
+      if(aligned&&Math.abs(u)>Math.abs(v)*0.8)
+        push=[ch*(u<0?-penU:penU),sh*(u<0?-penU:penU)];
+      else if(penV<=penU)
+        push=[-sh*(v<0?-penV:penV),ch*(v<0?-penV:penV)];
+      else push=[ch*(u<0?-penU:penU),sh*(u<0?-penU:penU)];
+      var shareA=A.fixed?0:(B.fixed?1:0.5);
+      var shareB=B.fixed?0:(A.fixed?1:0.5);
+      A.off[0]-=push[0]*shareA;A.off[1]-=push[1]*shareA;
+      B.off[0]+=push[0]*shareB;B.off[1]+=push[1]*shareB;
+      moved+=Math.abs(push[0])+Math.abs(push[1]);
+    }
+    if(moved<0.01)break;
+  }
+  var map=new Map();
+  ents.forEach(function(e){
+    var m=Math.hypot(e.off[0],e.off[1]),cap=44;
+    if(m>cap){e.off[0]*=cap/m;e.off[1]*=cap/m;}
+    map.set(e.ent,e.off);
+  });
+  separationCache={sig:sig,map:map};
+  return map;
+}
+function bodySeparation(ent,kind){
+  var map=separationOffsets();
+  return (map&&map.get(ent))||[0,0];
+}
+function policeSeparation(pol){return bodySeparation(pol,"police");}
+function trafficSeparation(car){return bodySeparation(car,"ambient");}
 /* World offset from sim position to the drawn lane centre, for
    effects anchored to the body (skids, trail, landing ring). */
 function laneOffsetVec(ent,heading,extra){
@@ -1095,7 +1192,7 @@ function drawCarShadow(px,py,heading,m,L,Wd,leanPx){
      body, alpha to zero before the ellipse rim. */
   var maxOff=Math.min(2,Wd*0.07*m.shadowH*((m.heightM||1.45)/1.45));
   /* [cast fraction, peak alpha, radius scale, lean fraction] */
-  var layers=[[1,0.20,1.10,0.15],[0,0.38,0.96,0.42]];
+  var layers=[[1,0.22,1.10,0.15],[0,0.45,0.96,0.42]];
   layers.forEach(function(layer){
     ctx.save();
     ctx.translate(px+dir[0]/dirLen*maxOff*layer[0]+leanPx[0]*layer[3],
@@ -1168,8 +1265,11 @@ function drawTyre(x,y,w,h,side,steer){
   /* alloy rim band on the outer edge + spoke ticks + centre cap */
   var rimH=Math.max(1.2,h*0.46),rimW=w*0.62;
   var rimY=side<0?-h/2+0.35:h/2-0.35-rimH;
-  ctx.fillStyle="#c2cedd";
+  /* alloy: mid-grey machined face, not a white pill */
+  ctx.fillStyle="#93a5ba";
   roundRect(-rimW/2,rimY,rimW,rimH,rimH*0.42);ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.12)";ctx.lineWidth=0.8;
+  roundRect(-w/2+0.7,-h/2+0.7,w-1.4,h-1.4,r);ctx.stroke();
   ctx.fillStyle="rgba(230,238,248,.55)";
   ctx.fillRect(-rimW/2+0.6,side<0?rimY+0.35:rimY+rimH-0.95,
     rimW-1.2,0.6);
@@ -1278,7 +1378,24 @@ function carWord(text,cx,cy,maxW,maxH,fill,halo,flip){
   ctx.restore();
   return fs;
 }
+/* Blockers-perf: per-frame gradient cache. Car light gradients are
+   in car-local coords, so at gameplay zoom the same geometry/alpha
+   recurs for every car every frame; creating 5-6 gradients + stops
+   per car per frame was pure allocation. Keys quantize geometry to
+   1px and alpha to 0.01 (<=1% alpha, sub-pixel geometry). */
+var gradCache={},gradCacheCount=0;
+function cachedGrad(key,make){
+  var hit=gradCache[key];
+  if(hit)return hit;
+  if(gradCacheCount>384){gradCache={};gradCacheCount=0;}
+  var g=make();gradCache[key]=g;gradCacheCount++;return g;
+}
 function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
+ if(opts&&opts.ent&&(isPolice||opts.ambient)){
+   var sep=isPolice?policeSeparation(opts.ent)
+     :trafficSeparation(opts.ent);
+   x+=sep[0];y+=sep[1];
+ }
   /* R3 P1: a teleported/spawned unit can carry NaN visHeading until
      the feel spring runs; rotate(NaN) made the pursuer invisible
      (red ring + cone V only). Never render a NaN heading. */
@@ -1324,10 +1441,12 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   var wetF=(typeof RAIN!=="undefined")?RAIN.wet:0;
   if(mode!=="body"&&wetF>0.05){
     ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
-    var refl=ctx.createRadialGradient(-L*0.18,0,2,-L*0.18,0,19.5*sc*0.95);
-    refl.addColorStop(0,"rgba(190,215,250,"+(0.26*wetF).toFixed(3)+")");
-    refl.addColorStop(0.55,"rgba(190,215,250,"+(0.12*wetF).toFixed(3)+")");
-    refl.addColorStop(1,"rgba(190,215,250,0)");
+    var refl=cachedGrad("refl|"+Math.round(L)+"|"+Math.round(wetF*20),
+      function(){
+        var gr=ctx.createRadialGradient(-L*0.18,0,2,-L*0.18,0,19.5*sc*0.95);
+        gr.addColorStop(0,"rgba(190,215,250,"+(0.26*wetF).toFixed(3)+")");
+        gr.addColorStop(0.55,"rgba(190,215,250,"+(0.12*wetF).toFixed(3)+")");
+        gr.addColorStop(1,"rgba(190,215,250,0)");return gr;});
     ctx.fillStyle=refl;ctx.scale(1.5,0.55);
     ctx.beginPath();ctx.arc(0,0,19.5*sc*0.95,0,7);ctx.fill();
     ctx.restore();
@@ -1338,12 +1457,14 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* pool attached to the housings (r2 P1-3): centre just ahead
      of the nose, bright core fading forward, never a detached
      tick floating off the bumper */
-  var pool=ctx.createRadialGradient(L*0.84,0,2,L*0.84,0,L*1.05);
-  pool.addColorStop(0,isPolice?"rgba(215,232,255,"+(0.40+nightF*0.32)+")":
-    "rgba(255,232,170,"+(0.46+nightF*0.32)+")");
-  pool.addColorStop(0.5,isPolice?"rgba(215,232,255,"+(0.20+nightF*0.16)+")":
-    "rgba(255,232,170,"+(0.24+nightF*0.16)+")");
-  pool.addColorStop(1,"rgba(255,232,170,0)");
+  var pool=cachedGrad("pool|"+Math.round(L)+"|"+(isPolice?1:0)+"|"+
+    Math.round(nightF*20),function(){
+    var gr=ctx.createRadialGradient(L*0.84,0,2,L*0.84,0,L*1.05);
+    gr.addColorStop(0,isPolice?"rgba(215,232,255,"+(0.40+nightF*0.32)+")":
+      "rgba(255,232,170,"+(0.46+nightF*0.32)+")");
+    gr.addColorStop(0.5,isPolice?"rgba(215,232,255,"+(0.20+nightF*0.16)+")":
+      "rgba(255,232,170,"+(0.24+nightF*0.16)+")");
+    gr.addColorStop(1,"rgba(255,232,170,0)");return gr;});
   ctx.fillStyle=pool;
   ctx.save();ctx.scale(1,0.55);
   ctx.beginPath();ctx.arc(L*0.84,0,L*1.05,0,7);ctx.fill();ctx.restore();
@@ -1354,10 +1475,12 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
   var beamLen=(42+Math.max(0,(model.heightM||1.45)-1.45)*10)*sc*0.74;
   var beamA=beamAlpha(nightF,ambient,isPolice);
-  var beam=ctx.createLinearGradient(L/2,0,L/2+beamLen,0);
-  beam.addColorStop(0,isPolice?"rgba(220,235,255,"+beamA+")":
-    "rgba(255,238,180,"+beamA+")");
-  beam.addColorStop(1,"rgba(255,240,190,0)");
+  var beam=cachedGrad("beam|"+Math.round(L)+"|"+Math.round(beamLen)+
+    "|"+(isPolice?1:0)+"|"+Math.round(beamA*100),function(){
+    var gr=ctx.createLinearGradient(L/2,0,L/2+beamLen,0);
+    gr.addColorStop(0,isPolice?"rgba(220,235,255,"+beamA+")":
+      "rgba(255,238,180,"+beamA+")");
+    gr.addColorStop(1,"rgba(255,240,190,0)");return gr;});
   ctx.fillStyle=beam;
   ctx.beginPath();
   ctx.moveTo(L*0.44,-Wd*0.30);ctx.lineTo(L/2+beamLen,-Wd*0.92);
@@ -1365,9 +1488,12 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.closePath();ctx.fill();
   var lampYs=model.head==="single"?[0]:[-Wd*0.30,Wd*0.30];
   lampYs.forEach(function(ly){
-    var core=ctx.createLinearGradient(L/2,ly,L/2+beamLen*0.72,ly*1.7);
-    core.addColorStop(0,"rgba(255,246,205,"+(beamA*0.95)+")");
-    core.addColorStop(1,"rgba(255,246,205,0)");
+    var core=cachedGrad("core|"+Math.round(L)+"|"+Math.round(Wd)+"|"+
+      Math.round(beamLen)+"|"+(ly<0?-1:ly>0?1:0)+"|"+
+      Math.round(beamA*100),function(){
+      var gr=ctx.createLinearGradient(L/2,ly,L/2+beamLen*0.72,ly*1.7);
+      gr.addColorStop(0,"rgba(255,246,205,"+(beamA*0.95)+")");
+      gr.addColorStop(1,"rgba(255,246,205,0)");return gr;});
     ctx.fillStyle=core;
     ctx.beginPath();
     ctx.moveTo(L/2,ly-Wd*0.07);
@@ -1379,29 +1505,33 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.restore();
   /* taillight glow */
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
-  var tail=ctx.createRadialGradient(-L/2,0,0,-L/2,0,11*sc*0.62);
-  tail.addColorStop(0,"rgba(255,64,64,.3)");tail.addColorStop(1,"rgba(255,64,64,0)");
+  var tail=cachedGrad("tail|"+Math.round(L)+"|"+Math.round(sc*20),
+    function(){
+      var gr=ctx.createRadialGradient(-L/2,0,0,-L/2,0,11*sc*0.62);
+      gr.addColorStop(0,"rgba(255,64,64,.3)");
+      gr.addColorStop(1,"rgba(255,64,64,0)");return gr;});
   ctx.fillStyle=tail;
   ctx.beginPath();ctx.arc(-L/2,0,11*sc*0.62,0,7);ctx.fill();
   ctx.restore();
-  if(!ambient){ /* ambient traffic gets no identity underglow */
+  if(!ambient&&isPolice){ /* ambient/player: no identity underglow.
+     Blockers-perf: the player branch built a fully transparent
+     gradient and filled an arc with it every frame; skipping it is
+     pixel-identical. */
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
   /* underglow: red/blue wash for police only; player has no gold circle */
-  var ug=ctx.createRadialGradient(0,0,2,0,0,L*0.78);
-  if(isPolice){
-    var ugPh=Math.floor(performance.now()/(chasing?130:220))%2===0;
-    /* London police is blue only: no red wash (ASSETS sec.12) */
-    var blueOnly=style.model==="policeLondonEstate"||
-      style.model==="policeParisHatch";
-    var redOnly=style.model==="policeTokyoSedan";
-    ug.addColorStop(0,blueOnly?
-      (ugPh?"rgba(59,130,246,.3)":"rgba(37,99,235,.18)"):
-      redOnly?(ugPh?"rgba(239,68,68,.3)":"rgba(185,28,28,.18)"):
-      (ugPh?"rgba(239,68,68,.19)":"rgba(59,130,246,.19)"));
-  }else{
-    ug.addColorStop(0,"rgba(0,0,0,0)");
-  }
-  ug.addColorStop(1,"rgba(0,0,0,0)");
+  var ugPh=Math.floor(performance.now()/(chasing?130:220))%2===0;
+  /* London police is blue only: no red wash (ASSETS sec.12) */
+  var blueOnly=style.model==="policeLondonEstate"||
+    style.model==="policeParisHatch";
+  var redOnly=style.model==="policeTokyoSedan";
+  var ugCol=blueOnly?
+    (ugPh?"rgba(59,130,246,.3)":"rgba(37,99,235,.18)"):
+    redOnly?(ugPh?"rgba(239,68,68,.3)":"rgba(185,28,28,.18)"):
+    (ugPh?"rgba(239,68,68,.19)":"rgba(59,130,246,.19)");
+  var ug=cachedGrad("ug|"+Math.round(L)+"|"+ugCol,function(){
+    var gr=ctx.createRadialGradient(0,0,2,0,0,L*0.78);
+    gr.addColorStop(0,ugCol);gr.addColorStop(1,"rgba(0,0,0,0)");
+    return gr;});
   ctx.fillStyle=ug;
   ctx.save();ctx.scale(1,0.62);
   ctx.beginPath();ctx.arc(0,0,L*0.78,0,7);ctx.fill();ctx.restore();
@@ -1537,11 +1667,13 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   }
   /* centre highlight down hood/roof line, lit edge, shaded flank */
   var bodyGrad=ctx.createLinearGradient(0,-Wd/2,0,Wd/2);
-  bodyGrad.addColorStop(0,"rgba(255,255,255,.09)");
-  bodyGrad.addColorStop(0.30,"rgba(255,255,255,.01)");
-  bodyGrad.addColorStop(0.5,"rgba(255,255,255,.07)");
-  bodyGrad.addColorStop(0.72,"rgba(0,0,0,.05)");
-  bodyGrad.addColorStop(1,"rgba(0,0,0,.30)");
+  /* photographic paint: cylindrical flank falloff, lit crown,
+     shaded lower flank (blockers2 materials) */
+  bodyGrad.addColorStop(0,"rgba(255,255,255,.17)");
+  bodyGrad.addColorStop(0.30,"rgba(255,255,255,.02)");
+  bodyGrad.addColorStop(0.5,"rgba(255,255,255,.10)");
+  bodyGrad.addColorStop(0.72,"rgba(0,0,0,.08)");
+  bodyGrad.addColorStop(1,"rgba(0,0,0,.38)");
   ctx.fillStyle=body;bodyPath();ctx.fill();
   ctx.fillStyle=bodyGrad;bodyPath();ctx.fill();
   /* Player outline is the strongest on the street: with the player
@@ -1560,7 +1692,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.save();bodyPath();ctx.clip();
   var coat=ctx.createLinearGradient(-L/2,-Wd/2,L/2,Wd/2);
   coat.addColorStop(0,"rgba(255,255,255,0)");
-  coat.addColorStop(0.42,"rgba(255,255,255,.09)");
+  coat.addColorStop(0.42,"rgba(255,255,255,.15)");
   coat.addColorStop(0.58,"rgba(255,255,255,.03)");
   coat.addColorStop(1,"rgba(255,255,255,0)");
   ctx.fillStyle=coat;ctx.fillRect(-L/2,-Wd/2,L,Wd);
@@ -1641,12 +1773,26 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.fill();
     ctx.translate(cabLean[0],cabLean[1]);
   }
+  /* glass: sky-reflecting gradient + diagonal reflection band +
+     chrome window frame (blockers2 materials) */
   var glass=ctx.createLinearGradient(cabX,-cabW/2,cabX+cabL,cabW/2);
-  glass.addColorStop(0,"#26374c");glass.addColorStop(0.45,style.cabin);
-  glass.addColorStop(1,"#090f18");
+  glass.addColorStop(0,"#42607f");glass.addColorStop(0.38,style.cabin);
+  glass.addColorStop(0.72,"#101c2c");glass.addColorStop(1,"#070d16");
   ctx.fillStyle=glass;
   roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.fill();
-  ctx.strokeStyle="rgba(160,195,235,.08)";ctx.lineWidth=0.9;
+  ctx.save();roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.clip();
+  ctx.fillStyle="rgba(195,225,255,.20)";
+  ctx.beginPath();
+  ctx.moveTo(cabX+cabL*0.18,-cabW/2);ctx.lineTo(cabX+cabL*0.52,-cabW/2);
+  ctx.lineTo(cabX+cabL*0.30,cabW/2);ctx.lineTo(cabX+cabL*0.02,cabW/2);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle="rgba(230,244,255,.30)";
+  ctx.beginPath();
+  ctx.moveTo(cabX+cabL*0.58,-cabW/2);ctx.lineTo(cabX+cabL*0.66,-cabW/2);
+  ctx.lineTo(cabX+cabL*0.44,cabW/2);ctx.lineTo(cabX+cabL*0.38,cabW/2);
+  ctx.closePath();ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle="rgba(205,222,242,.42)";ctx.lineWidth=1.2;
   roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.stroke();
   if(openTop){
     /* open cockpit: dark tub, two seats with headrests, folded
@@ -2885,6 +3031,175 @@ function ambientSpawn(car,initial){
   car.t=fallback.t;car.x=fallback.x;car.y=fallback.y;
   car.heading=fallback.heading;car.speed=fallback.speed;
   car.alpha=initial?1:0;car._laneOff=undefined;car.holding=false;car._holdF=1;car._yieldShift=0;car.yielding=false;
+  car._bumpCd=0;car._threadCd=0;car._threadArmed=false;car._freeUntil=0;
+  return true;
+}
+/* ---- contact mechanics: traffic bump, shunt, threading ----
+   Geometry is drawn centres (lane offset + pass/yield shift)
+   with inset oriented body boxes, so mirrors/shadows and a
+   clean pass with room to spare never count as contact. On a
+   wide road the pass shifts separate bodies (clean pass); on
+   a narrow road / blocked yield they cannot (actual contact). */
+function drawnCentre(ent,heading,passShift){
+  var v=laneOffsetVec(ent,heading,passShift||0);
+  return [ent.x+v[0],ent.y+v[1]];
+}
+function bodyDims(style,isPolice){
+  var m=resolveModel(style,isPolice);
+  return {len:ROAD_CAR.carLen*m.len,wid:ROAD_CAR.carWid*m.wid};
+}
+function bodiesContact(a,ha,da,b,hb,db){
+  var axes=[ha,ha+Math.PI/2,hb,hb+Math.PI/2];
+  var dx=b[0]-a[0],dy=b[1]-a[1];
+  for(var i=0;i<4;i++){
+    var ux=Math.cos(axes[i]),uy=Math.sin(axes[i]);
+    var ra=(da.len*0.46)*Math.abs(Math.cos(ha-axes[i]))+
+           (da.wid*0.43)*Math.abs(Math.sin(ha-axes[i]));
+    var rb=(db.len*0.46)*Math.abs(Math.cos(hb-axes[i]))+
+           (db.wid*0.43)*Math.abs(Math.sin(hb-axes[i]));
+    if(Math.abs(dx*ux+dy*uy)>ra+rb)return false;
+  }
+  return true;
+}
+function playerDrawnCentre(){
+  return drawnCentre(G.player,G.player.heading,playerPassShift());
+}
+function trafficContact(car){
+  var pc=playerDrawnCentre();
+  var cc=drawnCentre(car,car.heading,car._yieldShift||0);
+  var pd=bodyDims(currentTheme.player,false);
+  var cd=bodyDims(car.style,false);
+  var contact=bodiesContact(pc,G.player.heading,pd,cc,car.heading,cd);
+  var dx=cc[0]-pc[0],dy=cc[1]-pc[1],p=G.player;
+  var fwd=dx*Math.cos(p.heading)+dy*Math.sin(p.heading);
+  var lat=-dx*Math.sin(p.heading)+dy*Math.cos(p.heading);
+  return {contact:contact,centre:cc,fwd:fwd,lat:lat,
+    gap:Math.abs(lat)-(pd.wid+cd.wid)*0.43};
+}
+function contactTax(slowCap,slowSec,meter){
+  /* Predictable tax + anti-chain grace: one contact, one tax.
+     Inside grace, further contacts move traffic/police aside
+     but never re-tax the player. */
+  if(G.time<(G.bumpGraceUntil||0))return false;
+  G.bumpGraceUntil=G.time+TUNING.trafficBumpGraceSec;
+  if(G.time>=G.slowUntil||slowCap<G.slowCap)G.slowCap=slowCap;
+  G.slowUntil=Math.max(G.slowUntil,G.time+slowSec);
+  G.player.speed=Math.min(G.player.speed,slowCap);
+  G.busted=Math.min(1,G.busted+meter);
+  G.shake=Math.max(G.shake||0,0.7);
+  return true;
+}
+function applyTrafficContact(car){
+  /* Returns "bump" | "yield" | "thread" | null. */
+  if(!G.player||G.phase!=="playing"||car.alpha<0.5)return null;
+  var hit=trafficContact(car),p=G.player;
+  if(hit.contact){
+    car._threadArmed=false;
+    /* traffic always frees up: yielded aside + clearing */
+    car.clearing=true;car.holding=false;
+    car._freeUntil=G.time+1.4;
+    car._yieldShift=Math.min(5.8,(car._yieldShift||0)+2.2);
+    if(!G.seenNow)return "yield"; /* non-chase: no punishment */
+    if(G.time<(car._bumpCd||0))return "yield";
+    car._bumpCd=G.time+TUNING.trafficBumpCarCooldownSec;
+    if(contactTax(TUNING.trafficBumpSlowCap,
+        TUNING.trafficBumpSlowSec,TUNING.trafficBumpMeter)){
+      if(!G.sim){toast("Traffic bump!",900);
+        G.popups.push({x:p.x,y:p.y,at:G.time,
+          text:"BUMP",color:"#fda4af"});}
+      beep(140,0.18,"sawtooth",0.06);
+      return "bump";
+    }
+    return "yield"; /* anti-chain grace absorbed it */
+  }
+  return trackThreading(car,hit);
+}
+function trackThreading(car,hit){
+  /* Clean tight pass during a chase: armed alongside, paid when
+     the pass completes with no contact. Points + meter relief.
+     No boost, no lane change. */
+  var p=G.player;
+  if(!G.seenNow||p.speed<TUNING.threadMinSpeed){
+    car._threadArmed=false;return null;
+  }
+  var sameDir=Math.cos(angDiff(car.heading,p.heading))>0.5;
+  var tight=hit.gap>=0&&hit.gap<3.6;
+  if(Math.abs(hit.fwd)<13&&tight)car._threadArmed=true;
+  var done=sameDir?hit.fwd<-11:hit.fwd>11;
+  if(car._threadArmed&&done){
+    car._threadArmed=false;
+    if(G.time<(car._threadCd||0))return null;
+    if(G.time<(G.bumpGraceUntil||0))return null;
+    car._threadCd=G.time+TUNING.threadCooldownSec;
+    G.threadChain=G.time<(G.threadChainUntil||0)?
+      Math.min(3,(G.threadChain||0)+1):1;
+    G.threadChainUntil=G.time+TUNING.threadChainWindowSec;
+    var pts=TUNING.threadPts*G.threadChain;
+    G.threading=(G.threading||0)+1;
+    G.threadScore=(G.threadScore||0)+pts;
+    G.busted=Math.max(0,G.busted-TUNING.threadMeterRelief);
+    if(!G.sim){toast("Threaded +"+pts,900,true);
+      G.popups.push({x:p.x,y:p.y,at:G.time,
+        text:"THREADED +"+pts,color:"#2dd4bf"});}
+    beep(1174,0.09,"sine",0.045);
+    return "thread";
+  }
+  if(Math.abs(hit.fwd)>26)car._threadArmed=false;
+  return null;
+}
+function shuntOutcome(pol){
+  var p=G.player;if(!p)return null;
+  var pc=playerDrawnCentre();
+  /* Lane centres, not pass-shifted: policePassShift is visual
+     separation only; contact is lane geometry. A squeeze past
+     in the same lane clips, an adjacent-lane pass is clean. */
+  var cc=drawnCentre(pol,pol.heading,0);
+  var pd=bodyDims(currentTheme.player,false);
+  var cd=bodyDims(currentTheme.police,true);
+  if(!bodiesContact(pc,p.heading,pd,cc,pol.heading,cd))return null;
+  var dx=pc[0]-cc[0],dy=pc[1]-cc[1];
+  var fwd=dx*Math.cos(pol.heading)+dy*Math.sin(pol.heading);
+  var lat=-dx*Math.sin(pol.heading)+dy*Math.cos(pol.heading);
+  var align=Math.cos(angDiff(pol.heading,p.heading));
+  if(align<-0.35)return "head-on";
+  /* Same-direction contact only counts as a shunt when the
+     player is alongside/overtaking, never for a cop tailing
+     dead astern: that stays the ram's job. */
+  if(Math.abs(lat)<2.5||fwd<-11||fwd>11)return null;
+  if(p.speed<pol.speed-2)return null;
+  if(align>0.45&&fwd<-cd.len*0.10)return "rear-quarter";
+  if(fwd>cd.len*0.18)return "head-on";
+  return "side";
+}
+function applyShunt(pol){
+  var outcome=shuntOutcome(pol);
+  if(!outcome)return false;
+  if(G.time<(pol._shuntCd||0))return true;
+  pol._shuntCd=G.time+TUNING.shuntCooldownSec;
+  var p=G.player;
+  if(outcome==="rear-quarter"){
+    pol.speed*=0.45;
+    pol.shuntSlowUntil=G.time+TUNING.shuntPoliceSlowSec;
+    if(!G.sim){toast("Shunted them!",1000,true);
+      G.popups.push({x:pol.x,y:pol.y,at:G.time,
+        text:"SHUNT",color:"#2dd4bf"});}
+    beep(220,0.16,"sawtooth",0.05);
+    return true;
+  }
+  if(outcome==="head-on"&&p.speed>10){
+    if(contactTax(TUNING.shuntPlayerSlowCap,
+        TUNING.shuntPlayerSlowSec,TUNING.shuntMeter)){
+      pol.speed*=0.7;
+      if(!G.sim)toast("Head-on!",1000);
+      beep(110,0.22,"sawtooth",0.08);
+    }
+    return true;
+  }
+  pol.speed*=0.75; /* side: both scrub, no meter tax */
+  if(G.time>=(G.bumpGraceUntil||0)){
+    G.bumpGraceUntil=G.time+TUNING.trafficBumpGraceSec;
+    p.speed=Math.min(p.speed,20);
+  }
   return true;
 }
 function updateAmbient(dt){
@@ -2933,6 +3248,7 @@ function updateAmbient(dt){
     car.clearing=!!block.clearJunction||policeBlock.some(function(b){
       return b.clearJunction;});
     var shiftTarget=car.yielding?AMBIENT_PULL_OVER_SHIFT:0;
+    if(G.time<(car._freeUntil||0))shiftTarget=Math.max(shiftTarget,5.6);
     [G.player].concat(G.police).forEach(function(who){
       var d=Math.hypot(car.x-who.x,car.y-who.y);
       if(d<20&&Math.abs(angDiff(car.heading,who.heading))<2.45){
@@ -2972,6 +3288,7 @@ function updateAmbient(dt){
     car.x=a.x+(b.x-a.x)*f;car.y=a.y+(b.y-a.y)*f;
     var want=Math.atan2(b.y-a.y,b.x-a.x);
     car.heading+=angDiff(want,car.heading)*Math.min(1,dt*3.2);
+    applyTrafficContact(car);
   });
 }
 /* Player render-shift toward centre line when overtaking
@@ -3350,7 +3667,7 @@ function scheduleDetailBuild(){
    with overlay blending over roofs/ground/water/fabric. This is the
    satellite read: large tonal mottling + fine grain, no imagery. */
 var noiseTiles={},noiseTileScratch=null;
-function noiseTile(seed,amp){
+function* noiseTileGen(seed,amp){
   var key=seed+"|"+amp;
   if(noiseTiles[key])return noiseTiles[key];
   var N=256,c=document.createElement("canvas");c.width=N;c.height=N;
@@ -3387,6 +3704,9 @@ function noiseTile(seed,amp){
   }
   var data=img.data;
   for(var y=0;y<N;y++){
+    if(y&&y%32===0)yield "noise tile rows"; /* blockers-perf: the
+      256x256 pixel loop was one coarse bake step; 32-row slices
+      keep step work bounded, pixels bit-identical */
     for(var oi=0;oi<oct.length;oi++){
       var sc2=noiseTileScratch[oi],per2=sc2.per,grid=grids[oi];
       var fy=y/N*per2,iy=Math.floor(fy),ty=fy-iy;
@@ -3422,6 +3742,13 @@ function noiseTile(seed,amp){
     freeCanvas(noiseTiles[old]);delete noiseTiles[old];}
   return c;
 }
+/* Sync drain for non-generator callers (noiseOverlay): tiles are
+   normally pre-baked by the bake generators, so this rarely runs. */
+function noiseTile(seed,amp){
+  var gen=noiseTileGen(seed,amp),r;
+  do{r=gen.next();}while(!r.done);
+  return r.value;
+}
 /* Draw noise over rect (user coords, k px per metre) at tileM metre
    tiles, world-aligned plus a per-surface offset so neighbours never
    share a phase. Caller clips when the surface is not a rectangle. */
@@ -3449,7 +3776,14 @@ function noiseOverlay(c,x,y,w,h,tileM,k,seed,amp,alpha,offX,offY){
    a single overlay over a multi-megapixel canvas was a >50ms slice.
    Bands share offX/offY so the tile phase is seamless. */
 function* noiseOverlayBands(c,x,y,w,h,tileM,k,seed,amp,alpha,offX,offY){
-  var bands=108,bh=h/bands; /* perf r1: 18 bands = >50ms slice */
+  /* Blockers-perf: 108 fixed bands were far thinner than one noise
+     tile (band ~8-26px vs tile 90-180px), so every band redrew the
+     same tile row clipped: ~5x drawImage overdraw in every bake.
+     One tile row per band keeps each step a bounded raster strip
+     with no redundant rows. Same pixels: bands tile the rect and
+     share offX/offY phase. */
+  var tw=Math.max(8,tileM*k);
+  var bands=Math.max(12,Math.min(72,Math.ceil(h/tw))),bh=h/bands;
   for(var i=0;i<bands;i++){
     yield "grain band "+tileM;
     noiseOverlay(c,x,y+i*bh,w,bh+1,tileM,k,seed,amp,alpha,offX,offY);
@@ -4294,13 +4628,13 @@ function* buildDetailLayersGen(){
      large tonal patches, pavement joint grid on the plat angle.
      Drawn under the fabric; visible in every alley, lot and gap so
      blocks sit IN a city instead of on a board. */
-  yield "noise tile";noiseTile(3,54);
-  yield "noise tile";noiseTile(4,46);
-  yield "noise tile";noiseTile(7,52);
-  yield "noise tile";noiseTile(8,44);
-  yield "noise tile";noiseTile(11,50);
-  yield "noise tile";noiseTile(12,46);
-  yield "noise tile";noiseTile(14,34);
+  yield* noiseTileGen(3,54);
+  yield* noiseTileGen(4,46);
+  yield* noiseTileGen(7,52);
+  yield* noiseTileGen(8,44);
+  yield* noiseTileGen(11,50);
+  yield* noiseTileGen(12,46);
+  yield* noiseTileGen(14,34);
   yield* noiseOverlayBands(g,0,0,(maxX-minX)*k,(maxY-minY)*k,165,k,3,54,0.74);
   yield* noiseOverlayBands(g,0,0,(maxX-minX)*k,(maxY-minY)*k,52,k,4,46,0.42,31,17);
   for(var gp2=0;gp2<110;gp2++){
@@ -4575,7 +4909,7 @@ function* buildDetailLayersGen(){
   yield "R4 grain over the fabric itself fabric"; /* bake slice boundary */
   /* R4: grain over the fabric itself (fabric roofs + lots + alleys
      share one material world with the real roofs above them) */
-  yield "noise tile";noiseTile(5,48);
+  yield* noiseTileGen(5,48);
   yield* noiseOverlayBands(g,0,0,(maxX-minX)*k,(maxY-minY)*k,96,k,5,48,0.36,47,23);
   yield "Water deep teal golden shore line spars"; /* bake slice boundary */
   /* Water: deep teal, golden shore line, sparse moonlit speckles
@@ -8747,13 +9081,19 @@ function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
       (en.arch&&en.arch.features.crane?26:0);
     minX-=pad;minY-=pad;maxX+=pad;maxY+=pad;
     var bw=maxX-minX,bh=maxY-minY;
-    /* R6 perf: composites bake at <=1.6x (was full DPR 2-3x):
-       ~36% fewer bake/blit pixels and memory at DPR2, roofs carry
-       no text so the slight softness is invisible at phone size */
-    var compRes=Math.min(DPR,1.6);
+    /* R6 perf: composites bake at <=1.4x (was 1.6x, full DPR 2-3x
+       before that): roofs carry no text so the slight softness is
+       invisible at phone size, and each composite costs 23% fewer
+       pixels so the cap below holds ~2.7x as many buildings.
+       Blockers-perf: cap-full buildings redrew full vector paint
+       every frame (Paris 19.7/frame, ~30k canvas ops/frame); the
+       cap raise is funded by the Seattle plate shrink and every
+       other city had >20MB of canvas headroom. Worst census stays
+       under the 64MB budget (measured, round-01 evidence). */
+    var compRes=Math.min(DPR,1.4);
     var px=Math.ceil(bw*compRes)*Math.ceil(bh*compRes);
     if(bw<=820&&bh<=820&&
-       (detailCache.compPx||0)-(en.cache?en.cache.px:0)+px<=1600000){
+       (detailCache.compPx||0)-(en.cache?en.cache.px:0)+px<=3400000){
       if(staleDetail&&(detailCache.detailRebakeLeft||0)>0)
         detailCache.detailRebakeLeft--;
       else detailCache.rebakeLeft--;
@@ -8900,10 +9240,14 @@ function drawExtrudedBuildings(sc){
   detailCache.detailRebakeLeft=introZoom?(sc>1.55?40:(sc>1.1?18:8)):10; /* R7 P1-2: landing detail lands with the car */
   /* memory bound: drop composites far from the camera before the
      cap refuses a visible bake (turning sweep hit 14.2MB in R3) */
-  if((detailCache.compPx||0)>1150000){ /* canvas budget eviction */
+  if((detailCache.compPx||0)>2550000){ /* canvas budget eviction.
+     Blockers-perf: evict radius was max(330m, view+140) while the
+     gameplay half-diagonal is ~165m, so offscreen composites held
+     the cap and visible buildings fell back to vector paint.
+     view+90 keeps a turn's worth of margin, frees the rest. */
+    var evictR=Math.hypot(W,H)/2/sc+90;
     var evict=function(list){list.forEach(function(en2){
-      if(en2.cache&&Math.hypot(en2.cx-cam.x,en2.cy-cam.y)>
-         Math.max(330,Math.hypot(W,H)/2/sc+140)){
+      if(en2.cache&&Math.hypot(en2.cx-cam.x,en2.cy-cam.y)>evictR){
         detailCache.compPx-=en2.cache.px;
         detailCache.compCount--;
         freeCanvas(en2.cache.cv);
@@ -9428,11 +9772,14 @@ var seaBakeStats=newBakeStats();
 /* Chunked backdrop bake (ASSETS section 15): generator with slice
    boundaries between districts/sections; driver runs <=8ms slices
    from the menu so neither menu nor intro start freezes on a
-   synchronous whole-city paint. k=0.58px/m: intro fit is ~0.22px/m
-   so the plate is still >2.5x supersampled where it is the city,
-   and resident canvas drops 31.5MB -> ~19.5MB (budget <=64MB). */
+   synchronous whole-city paint. k=0.46px/m (blockers-perf: was
+   0.58): intro fit is ~0.22px/m so the plate is still >2x
+   supersampled where it is the city, backdrop alpha is 0 by
+   gameplay scale, and resident canvas drops 20.44MB -> 12.86MB.
+   The freed 7.6MB funds the larger building-composite cache
+   below, which is where frame time actually went. */
 function* buildSeattleBackdropGen(){
-  var minX=-2000,maxX=1250,minY=-2050,maxY=2850,k=0.58;
+  var minX=-2000,maxX=1250,minY=-2050,maxY=2850,k=0.46;
   var c=document.createElement("canvas");
   c.width=Math.ceil((maxX-minX)*k);c.height=Math.ceil((maxY-minY)*k);
   var g=c.getContext("2d");
@@ -9676,11 +10023,11 @@ function* buildSeattleBackdropGen(){
 
   /* prewarm noise tiles one per slice: first-use tile creation
      inside a fabric/building step was the >50ms slice overshoot */
-  yield "noise tile";noiseTile(3,54);
-  yield "noise tile";noiseTile(5,46);
-  yield "noise tile";noiseTile(9,62);
-  yield "noise tile";noiseTile(13,40);
-  yield "noise tile";noiseTile(23,36);
+  yield* noiseTileGen(3,54);
+  yield* noiseTileGen(5,46);
+  yield* noiseTileGen(9,62);
+  yield* noiseTileGen(13,40);
+  yield* noiseTileGen(23,36);
   /* R4: material grain over the whole fabric (confetti -> city) */
   yield* noiseOverlayBands(g,0,0,c.width,c.height,210,k,3,54,0.52);
   yield* noiseOverlayBands(g,0,0,c.width,c.height,57,k,5,46,0.3,47,23);
@@ -12137,8 +12484,11 @@ function draw(){
   updateFeel(performance.now());
   if(typeof updateRain==="function")updateRain(performance.now());
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  var bg=ctx.createLinearGradient(0,0,0,H);
-  bg.addColorStop(0,desatHex(satPal().ground,0.32,0.72));bg.addColorStop(1,desatHex(satPal().ground,0.32,0.55));
+  var bgGround=satPal().ground;
+  var bg=cachedGrad("bg|"+H+"|"+bgGround,function(){
+    var gr=ctx.createLinearGradient(0,0,0,H);
+    gr.addColorStop(0,desatHex(bgGround,0.32,0.72));
+    gr.addColorStop(1,desatHex(bgGround,0.32,0.55));return gr;});
   ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
   var sc=viewScale();
   var viewR=Math.hypot(W,H)/2/sc+80;
@@ -12601,10 +12951,12 @@ function draw(){
   }
   /* cinematic vignette: corners fall to near-black, centre stays clear */
   {
-    var vg=ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.46,
-      W/2,H*0.5,Math.max(W,H)*0.78);
-    vg.addColorStop(0,"rgba(2,5,10,0)");
-    vg.addColorStop(1,"rgba(2,5,10,"+((currentTheme&&currentTheme.driveSide==="left")?0.16:0.2)+")");
+    var vgA=(currentTheme&&currentTheme.driveSide==="left")?0.16:0.2;
+    var vg=cachedGrad("vg|"+W+"x"+H+"|"+vgA,function(){
+      var gr=ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.46,
+        W/2,H*0.5,Math.max(W,H)*0.78);
+      gr.addColorStop(0,"rgba(2,5,10,0)");
+      gr.addColorStop(1,"rgba(2,5,10,"+vgA+")");return gr;});
     ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   }
   /* No status vignette: cone + badge + one catch bar carry danger;
@@ -12622,6 +12974,12 @@ function draw(){
      edge alike; nothing of the cone is redrawn over rooftops. The
      eye markers collected here are the one post-buildings exception. */
   G._coneEyes=[];
+  /* Cone-stack opacity (blockers2): overlapping cones used to sum
+     to an opaque blob. Fill alpha scales 1/sqrt(stack) so 4 cones
+     read like ~1; the crisp edge keeps full weight. */
+  var coneStack=Math.max(1,G.police.filter(function(q){
+    return policeAlpha(q)>0;}).length);
+  var coneFillScale=Math.max(0.45,1/Math.sqrt(coneStack));
   G.police.forEach(function(pol){
     if(introZoom)return; /* clean top view: no cones in the dive */
     var pAlpha=policeAlpha(pol);
@@ -12635,7 +12993,8 @@ function draw(){
       pol.coneRangeUsed=effectiveConeRange();
       pol.coneX=pol.x;pol.coneY=pol.y;
     }
-    var dx=pol.x-pol.coneX,dy=pol.y-pol.coneY;
+    var sepC=policeSeparation(pol);
+    var dx=pol.x-pol.coneX+sepC[0],dy=pol.y-pol.coneY+sepC[1];
     var coneScreen=pol.conePts.map(function(pt){return toScreen(pt[0]+dx,pt[1]+dy);});
     ctx.beginPath();
     /* Straight polygon, verbatim raycast: quadratic smoothing bulged
@@ -12653,7 +13012,8 @@ function draw(){
       coneState==="follow"?"251,191,36":"59,150,255";
     var apexLane=laneOffsetVec(pol,visHeadingFor(pol),
       policePassShift(pol));
-    var apex=toScreen(pol.x+apexLane[0],pol.y+apexLane[1]);
+    var apex=toScreen(pol.x+apexLane[0]+sepC[0],
+      pol.y+apexLane[1]+sepC[1]);
     var coneGrad=ctx.createRadialGradient(apex[0],apex[1],6,
       apex[0],apex[1],effectiveConeRange()*sc);
     /* Fill readable at the far rim, where the junction decision is:
@@ -12664,6 +13024,7 @@ function draw(){
     var fillStops=coneState==="chase"?[0.34,0.27,0.2,0.13]:
       coneState==="follow"?[0.36,0.29,0.21,0.14]:[0.33,0.27,0.21,0.15];
     if(brightCity)fillStops=fillStops.map(function(v){return v*0.62;});
+    fillStops=fillStops.map(function(v){return v*coneFillScale;});
     coneGrad.addColorStop(0,"rgba("+coneCol+","+fillStops[0]+")");
     coneGrad.addColorStop(0.5,"rgba("+coneCol+","+fillStops[1]+")");
     coneGrad.addColorStop(0.82,"rgba("+coneCol+","+fillStops[2]+")");
@@ -12813,7 +13174,7 @@ function draw(){
     ctx.beginPath();ctx.arc(ms[0],ms[1],mr,0,7);ctx.fill();
   });
   drawAmbient(sc,"lights");
-  G.police.forEach(function(pol){
+  policeDrawOrder().forEach(function(pol){
     var pAlpha=policeAlpha(pol);
     if(pAlpha<=0)return;
     ctx.save();ctx.globalAlpha=pAlpha;
@@ -12826,7 +13187,7 @@ function draw(){
   drawCar(p.x+feel.arcX,p.y+feel.arcY,
     visHeadingFor(p),sc,
     currentTheme.player,false,false,null,"lights",
-    {slip:p.slip||0,ent:p});
+    {slip:p.slip||0,ent:p,passShift:playerPassShift()});
   /* BUILDINGS occlude every light above; then trees/parked/signals.
      2.5D extrusion rides on the baked layer, under cone eye/EXIT/cars. */
   drawBuildingsStack(sc);
@@ -13013,11 +13374,16 @@ function draw(){
       var gang2=camPhi+Math.atan2(-(gn[1]-gp[1]),gn[0]-gp[0]);
       ctx.save();ctx.translate(gs2[0],gs2[1]);ctx.rotate(gang2);
       ctx.globalAlpha=0.95;
-      ctx.shadowColor="rgba(45,212,191,.8)";ctx.shadowBlur=12;
+      /* Blockers-perf: shadowBlur was the last one in the frame
+         (forces a blur pass); layered translucent strokes read as
+         the same teal glow at ghost size. */
+      ctx.strokeStyle="rgba(45,212,191,.28)";ctx.lineWidth=7;
+      roundRect(-12,-6.5,24,13,4);ctx.stroke();
+      ctx.strokeStyle="rgba(45,212,191,.45)";ctx.lineWidth=4;
+      roundRect(-12,-6.5,24,13,4);ctx.stroke();
       ctx.fillStyle="rgba(13,84,74,.82)";
       ctx.strokeStyle="#5eead4";ctx.lineWidth=2.2;
       roundRect(-12,-6.5,24,13,4);ctx.fill();ctx.stroke();
-      ctx.shadowBlur=0;
       ctx.fillStyle="rgba(204,251,241,.95)";
       roundRect(1,-4,6,8,2);ctx.fill();
       ctx.restore();
@@ -13244,7 +13610,7 @@ function draw(){
 
   /* cars: ambient traffic under police and player */
   drawAmbient(sc,"body");
-  G.police.forEach(function(pol){
+  policeDrawOrder().forEach(function(pol){
     var pAlpha=policeAlpha(pol);
     if(pAlpha<=0)return;
     ctx.save();ctx.globalAlpha=pAlpha;
@@ -13522,9 +13888,9 @@ function topviewInfo(){
     alaskanClearanceM:clearance===null?null:
       Math.round(clearance*10)/10,
     canvas:canvasBreakdownMB(),
-    backdropK:seaBackdrop?seaBackdrop.k:0.58,
+    backdropK:seaBackdrop?seaBackdrop.k:0.46,
     estimatedBackdropMB:Math.round(
-      Math.ceil(3250*0.58)*Math.ceil(4900*0.58)*4/104857.6)/10};
+      Math.ceil(3250*0.46)*Math.ceil(4900*0.46)*4/104857.6)/10};
 }
 function perfStats(){
   var a=perfRing.slice().sort(function(u,v){return u-v;});

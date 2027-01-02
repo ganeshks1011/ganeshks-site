@@ -707,6 +707,45 @@ function fabricRowShift(rowCoord,step){
   var row=Math.round(rowCoord/step);
   return (detailHash(row*31,913)-0.5)*step*0.85;
 }
+/* Blockers2 structural fabric (review P1-1): far band was uniform
+   squares in rows. Parcels now follow a block plan, deterministic
+   from cell indices (bake-time only):
+   - merge: ~16% of cells start a double-length block (wMul ~1.85,
+     centre shifted half a cell); the next cell is skipped, so
+     block length varies along the row instead of tiling.
+   - split: ~14% are half parcels offset to one side, leaving an
+     alley gap the eye reads as a side street.
+   - secondary street lattice: hashed row/column bands every
+     4-6 cells shrink parcels toward one frontage (hMul/wMul
+     ~0.55 + offset), leaving a continuous ~18m street gap the
+     parcels front, in both axes.
+   - singles vary 0.72-1.18 in length, 0.8-1.12 in depth.
+   Seam: merged/split/street parcels break the size regularity
+   that made the detail/backdrop boundary traceable by texture. */
+function fabricParcelPlan(bx,by,step){
+  var col=Math.round(bx/step),row=Math.round(by/step);
+  var h=detailHash(col*73+11,row*149-7);
+  var h2=detailHash(col*31-5,row*97+23);
+  /* merged-into previous cell? */
+  var prevH=detailHash((col-1)*73+11,row*149-7);
+  var streetRow=detailHash(row*57,421)<0.2;
+  var streetCol=detailHash(col*57,733)<0.16;
+  if(prevH<0.16&&!streetRow)
+    return {skip:true,wMul:0,hMul:0,dx:0,dy:0,kind:"merged-away"};
+  var plan={skip:false,wMul:0.72+h2*0.46,hMul:0.8+h*0.32,
+    dx:0,dy:0,kind:"single"};
+  if(h<0.16&&!streetRow){
+    plan.kind="merge";plan.wMul=1.72+h2*0.3;plan.dx=step*0.44;
+  }else if(h<0.3){
+    plan.kind="split";plan.wMul=0.5+h2*0.14;
+    plan.dx=-step*(0.18+h2*0.1);
+  }
+  if(streetRow){plan.kind+=" street-row";plan.hMul*=0.55;
+    plan.dy=-step*0.2;}
+  if(streetCol){plan.kind+=" street-col";plan.wMul*=0.62;
+    plan.dx-=step*0.16;}
+  return plan;
+}
 /* Evidence metric: neighbour agreement on a 42m parcel grid.
    Random per-cell picks score ~1/palLen; coherent fabric >> that. */
 function fabricStats(){
@@ -746,6 +785,21 @@ function fabricStats(){
   var dark=paintMean(["#5d5347","#685c4e","#544a3f"]);
   var warm=paintMean(["#c96f4a","#b98a4e","#a8763e"]);
   var cool=paintMean(["#7d8590","#6e767f","#8a929c"]);
+  /* block-plan metrics: width spread + kind shares on the same grid */
+  var planKinds={merge:0,split:0,street:0,skip:0,single:0},planN=0;
+  var widths=[];
+  for(var px2=-840;px2<840;px2+=46)for(var py2=-840;py2<840;py2+=46){
+    var fp=fabricParcelPlan(px2,py2,46);planN++;
+    if(fp.skip){planKinds.skip++;continue;}
+    widths.push(fp.wMul);
+    if(fp.kind.indexOf("merge")===0)planKinds.merge++;
+    else if(fp.kind.indexOf("split")===0)planKinds.split++;
+    else planKinds.single++;
+    if(fp.kind.indexOf("street")>=0)planKinds.street++;
+  }
+  var wMean=widths.reduce(function(a,v){return a+v;},0)/widths.length;
+  var wSd=Math.sqrt(widths.reduce(function(a,v){
+    return a+(v-wMean)*(v-wMean);},0)/widths.length);
   function lum(c){return 0.299*c[0]+0.587*c[1]+0.114*c[2];}
   return {seamValueDelta:Math.round(Math.abs(lum(bright)-lum(dark))*10)/10,
     brightMean:Math.round(lum(bright)*10)/10,
@@ -759,5 +813,10 @@ function fabricStats(){
       valDeltas[Math.floor(valDeltas.length*0.95)]*10000)/10000,
     valueDeltaMax:Math.round(
       valDeltas[valDeltas.length-1]*10000)/10000,
+    planWidthCV:Math.round(wSd/wMean*1000)/1000,
+    planMergeFrac:Math.round(planKinds.merge/planN*1000)/1000,
+    planSplitFrac:Math.round(planKinds.split/planN*1000)/1000,
+    planStreetFrac:Math.round(planKinds.street/planN*1000)/1000,
+    planSkipFrac:Math.round(planKinds.skip/planN*1000)/1000,
     randomBaseline:Math.round(1/palLen*1000)/1000};
 }

@@ -340,6 +340,9 @@ function* buildTokyoBackdropGen(){
       var pal=roofs[dist]||roofs.ginza;
       var bw=(32+h2*34+(hh>0.9?22:0))*k;
       var bh=(30+hh*28+(h2>0.9?18:0))*k;
+      var fp=fabricParcelPlan(bx,by,46); /* blockers2 block plan */
+      if(fp.skip)continue;
+      bw*=fp.wMul;bh*=fp.hMul;wx+=fp.dx;wy+=fp.dy;
       g.save();
       if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
@@ -350,12 +353,18 @@ function* buildTokyoBackdropGen(){
       g.globalAlpha=1;
       g.fillStyle="rgba(36,40,50,.55)";
       g.fillRect(-bw/2,-1.6*k,bw,3.2*k);
-      /* neon sign speckle: Ginza/Shibuya/Shinjuku identity */
-      if((dist==="ginza"||dist==="shibuya"||
-          dist==="shinjuku")&&hh>0.88){
-        g.globalAlpha=0.14+hh*0.18;
-        g.fillStyle=neon[Math.floor(h2*neon.length)%neon.length];
-        g.fillRect(-bw/5,-bh/5,bw/4.2,bh/4.2);
+      /* Neon identity (blockers2): vertical sign fins on the
+         parcel edge, not a centre speckle. Ginza/Shibuya/Shinjuku
+         dense + saturated so the far band reads Tokyo at district
+         scale; elsewhere rare. Fin = narrow tall strip + halo. */
+      if(((dist==="ginza"||dist==="shibuya"||
+          dist==="shinjuku")&&hh>0.76)||hh>0.95){
+        var nc=neon[Math.floor(h2*neon.length)%neon.length];
+        g.globalAlpha=0.3;
+        g.fillStyle=nc;
+        g.fillRect(bw*0.3,-bh*0.42,bw*0.16,bh*0.84);
+        g.globalAlpha=0.85;
+        g.fillRect(bw*0.35,-bh*0.38,bw*0.06,bh*0.76);
         g.globalAlpha=1;
       }else if(hh>0.55){
         g.fillStyle="rgba(255,226,165,"+(0.02+0.035*fabricValue(wx,wy))+")";

@@ -88,7 +88,10 @@ document.addEventListener("click",function(e){
    never shows levels. selectedLevel is a test/URL override only. ---- */
 var selectedLevel=null;
 function continueLevel(){
-  return selectedLevel||Math.min(save.unlocked,LEVELS.length);
+  if(selectedLevel)return Math.min(selectedLevel,LEVELS.length);
+  var unlocked=Math.max(1,Math.min(save.unlocked||1,LEVELS.length));
+  /* remembered level for this city, clamped to its unlocks */
+  return Math.max(1,Math.min(unlocked,save.lastLevel||unlocked));
 }
 /* ---- menu meta: progress + daily challenge/streak (visible retention) ----
    The daily seed already drives every chase (dailySeedFor in 06);
@@ -118,39 +121,44 @@ function recordDailyEscape(){
   return next;
 }
 function renderMenuMeta(){
-  var sub=document.getElementById("startSub"),
-      daily=document.getElementById("dailyLine"),
-      how=document.getElementById("menuHow");
-  if(how&&!IS_TOUCH&&window.innerWidth>700)
-    how.innerHTML="Arrow keys / WASD at junctions to turn &middot; "+
-      "&darr; U-turn &middot; stay out of sight cones";
   if(!currentMap||!LEVELS.length)return;
-  var level=continueLevel(),cleared=Math.max(0,Math.min(LEVELS.length,
+  var level=continueLevel(),cleared=Math.max(0,Math.min(100,
     (save.unlocked||1)-1));
-  if(sub)sub.textContent=currentMap.name+" \u00b7 Chase L"+level+"/"+
-    LEVELS.length+(cleared?" \u00b7 "+cleared+" cleared":" \u00b7 first chase");
-  if(daily){
-    var code=dailySeedFor(level).code,d=readDaily(),
-        done=d.last===dailyDateKey(new Date());
+  var startBtn=document.getElementById("startBtn");
+  if(startBtn)startBtn.textContent=(cleared||level>1?"Continue ":"Start ")+
+    (currentMap.shortLabel||currentMap.name)+" L"+level;
+  var rowText=document.getElementById("mapRowText"),
+      rowProg=document.getElementById("mapRowProg");
+  if(rowText)rowText.textContent=currentMap.shortLabel||currentMap.name;
+  if(rowProg)rowProg.textContent="L"+level+
+    (cleared?" \u00b7 "+cleared+"/100":"");
+  var sub=document.getElementById("startSub");
+  if(sub){
     var ghost=(save.ghost&&save.ghost[level])||null;
-    daily.textContent="Daily "+code+(done?" \u00b7 escaped today":"")+
-      " \u00b7 streak "+(d.streak||0)+
-      ((d.streak||0)===1?" day":" days")+
-      (d.streak>0?"":" \u2014 escape to start it")+
-      " \u00b7 Ghost: "+(ghost?
-        "your best L"+level+" escape ("+fmtTime(ghost.time)+") races you":
-        "none yet \u2014 escape once to set yours");
+    sub.textContent=ghost?
+      "Ghost: your best L"+level+" escape ("+fmtTime(ghost.time)+") races you":"";
   }
+  var chip=document.getElementById("dailyChip");
+  if(chip){
+    var d=dailyChallenge(),rec=readDaily(),
+        done=rec.last===dailyDateKey(new Date());
+    chip.textContent="\u2605 Daily \u00b7 "+d.mapName+" L"+d.level+
+      (done?" \u00b7 escaped today":"")+
+      (rec.streak>0?" \u00b7 streak "+rec.streak+
+        (rec.streak===1?" day":" days"):"");
+  }
+  renderInstallBtn();
 }
 /* ---- share slip: Web Share, clipboard fallback, challenge code ---- */
 function shareSlipText(r){
   r=r||(G?{escaped:G.phase==="escaped",level:G.level,
     rating:G.result?G.result.rating:null,score:G.score,time:G.time,
     challenge:G.challenge,mapId:currentMap?currentMap.id:"",
-    mapName:currentMap?currentMap.name:""}:null);
+    seed:G.seedUsed,mapName:currentMap?currentMap.name:""}:null);
   if(!r)return "";
   var url="https://ganeshks.com/games/slipline/?map="+
-    encodeURIComponent(r.mapId)+"&level="+r.level;
+    encodeURIComponent(r.mapId)+"&level="+r.level+
+    (r.seed!==undefined&&r.seed!==null?"&seed="+r.seed:"");
   var head=r.escaped?"Escaped":"Busted";
   return "Slipline \u2014 "+head+" "+r.mapName+" L"+r.level+
     (r.escaped&&r.rating?" \u00b7 grade "+r.rating:"")+
@@ -277,23 +285,11 @@ function requestNearMe(geo){
   return true;
 }
 function renderCityButtons(){
-  var box=document.getElementById("cityBtns");
-  if(!box)return;
-  box.innerHTML="";
-  MAP_REGISTRY.forEach(function(m){
-    var b=document.createElement("button");
-    b.type="button";
-    b.className="segBtn"+(currentMap&&m.id===currentMap.id?" on":"");
-    b.textContent=m.shortLabel||m.name.replace(/^Downtown /,"");
-    b.setAttribute("aria-pressed",
-      currentMap&&m.id===currentMap.id?"true":"false");
-    b.addEventListener("click",function(){setCity(m.id);});
-    box.appendChild(b);
-  });
   renderCarPreview();
-  if(typeof renderMenuMeta==="function")renderMenuMeta();
-  var on=box.querySelector(".segBtn.on");
-  if(on&&on.scrollIntoView)on.scrollIntoView({block:"nearest",inline:"center"});
+  renderMenuMeta();
+  var sheet=document.getElementById("citySheet");
+  if(sheet&&sheet.classList&&sheet.classList.contains("on"))
+    renderCitySheet();
 }
 function setCity(id,keepWhy){
   /* Explicit pick (pill tap or Near me): saved, and from now on
@@ -306,6 +302,191 @@ function setCity(id,keepWhy){
   renderCityButtons();renderCityWhy();
   beep(660,0.06,"sine",0.03);
   return map;
+}
+
+/* ---- city picker + level selector + daily + install ----
+   Homepage stays title + hero + chips + collapsed Map + Start.
+   The sheet is secondary: vertical city list (level/progress per
+   city), then L1-L100 for the picked city. Order: previous
+   played city first, then nearest (timezone) default, then the
+   rest. Unlocks and remembered level live in each city's save. */
+var selectedSeed=null;
+function citySaveFor(map){
+  if(currentMap&&map.id===currentMap.id)return save;
+  try{
+    var s=JSON.parse(localStorage.getItem(
+      map.saveKey||("slipline-"+map.id))||"null");
+    if(s&&s.unlocked)return s;
+  }catch(e){}
+  return {unlocked:1,best:{}};
+}
+function cityLevelFor(map){
+  var s=citySaveFor(map);
+  var unlocked=Math.max(1,Math.min(100,s.unlocked||1));
+  return Math.max(1,Math.min(unlocked,s.lastLevel||unlocked));
+}
+function playedCityId(){
+  try{return localStorage.getItem("slipline-played-city");}catch(e){}
+  return null;
+}
+function timezoneCityId(){
+  var tz=null,locale=null;
+  try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){}
+  try{locale=navigator.language;}catch(e){}
+  return defaultCityForTimezone(tz,locale);
+}
+function cityOrder(){
+  var first=[],seen={};
+  [playedCityId(),timezoneCityId()].forEach(function(id){
+    if(id&&!seen[id]){seen[id]=1;first.push(id);}
+  });
+  var byId={};
+  MAP_REGISTRY.forEach(function(m){byId[m.id]=m;});
+  var out=first.filter(function(id){return byId[id];})
+    .map(function(id){return byId[id];});
+  MAP_REGISTRY.forEach(function(m){if(!seen[m.id])out.push(m);});
+  return out;
+}
+function openCitySheet(){
+  renderCitySheet();
+  document.getElementById("citySheet").classList.add("on");
+}
+function closeCitySheet(){
+  document.getElementById("citySheet").classList.remove("on");
+  renderCityButtons();
+}
+function renderCitySheet(){
+  var list=document.getElementById("cityList");
+  if(!list)return;
+  list.innerHTML="";
+  var played=playedCityId(),near=timezoneCityId();
+  cityOrder().forEach(function(m){
+    var s=citySaveFor(m),lvl=cityLevelFor(m);
+    var cleared=Math.max(0,Math.min(100,(s.unlocked||1)-1));
+    var b=document.createElement("button");
+    b.type="button";
+    b.className="cityRow"+(currentMap&&m.id===currentMap.id?" on":"");
+    b.setAttribute("aria-pressed",
+      currentMap&&m.id===currentMap.id?"true":"false");
+    var tag=m.id===played?"Last played":
+      m.id===near?"Nearest":"";
+    b.innerHTML="<span class='cName'><b></b><span></span></span>"+
+      "<span class='cBar'><i style='width:"+cleared+"%'></i></span>"+
+      "<span class='cLvl'>L"+lvl+"</span>";
+    b.querySelector("b").textContent=m.name;
+    b.querySelector(".cName span").textContent=
+      cleared+"/100 cleared"+(tag?" \u00b7 "+tag:"");
+    b.addEventListener("click",function(){
+      setCity(m.id);renderCitySheet();
+    });
+    list.appendChild(b);
+  });
+  renderLevelGrid();
+}
+function renderLevelGrid(){
+  var grid=document.getElementById("levelGrid"),
+      head=document.getElementById("levelHead");
+  if(!grid||!currentMap)return;
+  if(head)head.textContent=currentMap.name+" levels";
+  grid.innerHTML="";
+  var unlocked=Math.max(1,Math.min(100,save.unlocked||1));
+  var current=continueLevel();
+  for(var n=1;n<=100;n++){
+    (function(n){
+      var b=document.createElement("button");
+      b.type="button";
+      var cleared=n<unlocked||!!(save.best&&save.best[n]);
+      b.className="lvlBtn"+(n===current?" on":cleared?" cleared":"");
+      b.disabled=n>unlocked;
+      b.innerHTML=n+
+        (n>unlocked?"<small>\uD83D\uDD12</small>":
+         n%10===0?"<small>BOSS</small>":
+         cleared?"<small>\u2713</small>":"<small>&nbsp;</small>");
+      b.setAttribute("aria-label","Level "+n+
+        (n>unlocked?" locked":cleared?" cleared":""));
+      b.addEventListener("click",function(){
+        selectedLevel=n;selectedSeed=null;
+        save.lastLevel=n;persist();
+        closeCitySheet();renderMenuMeta();
+      });
+      grid.appendChild(b);
+    })(n);
+  }
+}
+/* Real daily: same fixed city + level + seed for everyone today,
+   derived from the date alone. */
+function dailyChallenge(date){
+  var d=date||new Date();
+  var key=dailyDateKey(d),h=2166136261,str="slipline-daily|"+key;
+  for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
+  h=h>>>0;
+  var map=MAP_REGISTRY[h%MAP_REGISTRY.length];
+  var level=1+((h>>>8)%40);
+  var code="SLP-"+key.replace(/-/g,"")+"-"+
+    map.shortLabel.toUpperCase()+"-L"+level;
+  return {mapId:map.id,mapName:map.shortLabel||map.name,level:level,seed:h,code:code};
+}
+function startDaily(){
+  var d=dailyChallenge();
+  if(!currentMap||currentMap.id!==d.mapId)setCity(d.mapId,true);
+  selectedLevel=d.level;
+  beep(660,0.08);
+  startLevel(d.level,{seed:d.seed,challenge:d.code,daily:true});
+}
+/* Install: Android prompt when offered, iOS instructions sheet.
+   No account, no service worker. Hidden when already installed. */
+var deferredInstallPrompt=null;
+function isStandalone(){
+  try{
+    return (window.matchMedia&&
+      window.matchMedia("(display-mode: standalone)").matches)||
+      navigator.standalone===true;
+  }catch(e){return false;}
+}
+function isIOS(){
+  return /iPhone|iPad|iPod/.test(navigator.userAgent||"")||
+    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+}
+function renderInstallBtn(){
+  var b=document.getElementById("installBtn");
+  if(!b)return;
+  b.style.display=(!isStandalone()&&(deferredInstallPrompt||isIOS()))?
+    "":"none";
+}
+function promptInstall(){
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    if(deferredInstallPrompt.userChoice)
+      deferredInstallPrompt.userChoice.then(function(){
+        deferredInstallPrompt=null;renderInstallBtn();
+      });
+    return true;
+  }
+  document.getElementById("installSheet").classList.add("on");
+  return false;
+}
+if(typeof window!=="undefined"&&window.addEventListener){
+  window.addEventListener("beforeinstallprompt",function(e){
+    e.preventDefault();deferredInstallPrompt=e;renderInstallBtn();
+  });
+  window.addEventListener("appinstalled",function(){
+    deferredInstallPrompt=null;renderInstallBtn();
+  });
+}
+/* After finishing a level: one dismissible save prompt, once
+   ever (localStorage), never nagging. */
+function maybeAfterLevelPrompt(){
+  var el=document.getElementById("afterLevelPrompt");
+  if(!el)return;
+  var seen=false;
+  try{seen=localStorage.getItem("slipline-install-prompt-seen")==="1";}
+  catch(e){}
+  el.style.display=(!seen&&!isStandalone())?"flex":"none";
+}
+function dismissAfterLevelPrompt(){
+  try{localStorage.setItem("slipline-install-prompt-seen","1");}catch(e){}
+  var el=document.getElementById("afterLevelPrompt");
+  if(el)el.style.display="none";
 }
 
 /* ---- level intro cards: one new thing per level, first time only ---- */
@@ -436,7 +617,8 @@ syncCamBtn();
 /* ---- menu / buttons ---- */
 (function(){
   var savedCity=null;
-  try{savedCity=localStorage.getItem("slipline-city");}catch(e){}
+  try{savedCity=localStorage.getItem("slipline-played-city")||
+    localStorage.getItem("slipline-city");}catch(e){}
   var bootMap=null;
   MAP_REGISTRY.forEach(function(m){if(m.id===savedCity)bootMap=m;});
   if(!bootMap){
@@ -456,17 +638,34 @@ renderCityButtons();renderCityWhy();
   var b=document.getElementById("nearMeBtn");
   if(b)b.addEventListener("click",function(){requestNearMe();});
 })();
-document.getElementById("startBtn").addEventListener("click",function(){beep(520,0.08);startLevel(continueLevel());});
+document.getElementById("startBtn").addEventListener("click",function(){
+  beep(520,0.08);
+  startLevel(continueLevel(),
+    selectedSeed!==null?{seed:selectedSeed}:undefined);
+});
+document.getElementById("mapRow").addEventListener("click",openCitySheet);
+document.getElementById("citySheetClose").addEventListener("click",closeCitySheet);
+document.getElementById("dailyChip").addEventListener("click",startDaily);
+document.getElementById("installBtn").addEventListener("click",promptInstall);
+document.getElementById("installSheetClose").addEventListener("click",function(){
+  document.getElementById("installSheet").classList.remove("on");
+});
+document.getElementById("afterLevelAdd").addEventListener("click",function(){
+  dismissAfterLevelPrompt();promptInstall();
+});
+document.getElementById("afterLevelDismiss").addEventListener("click",
+  dismissAfterLevelPrompt);
 document.getElementById("retryBtn").addEventListener("click",function(){startLevel(G.level);});
 document.getElementById("shareBtn").addEventListener("click",function(){shareSlip();});
 document.getElementById("nextBtn").addEventListener("click",function(){startLevel(Math.min(LEVELS.length,G.level+1));});
 function toMenu(){
+  clearToast();
   G=null;
   document.getElementById("result").classList.remove("on");
   document.getElementById("pauseMenu").classList.remove("on");
   document.getElementById("hud").classList.remove("on");
   document.getElementById("controlCluster").classList.remove("on");
-  selectedLevel=null; /* Start continues where progression left off */
+  selectedLevel=null;selectedSeed=null; /* Start continues progression */
   renderCityButtons();
   document.getElementById("menu").classList.add("on");
 }

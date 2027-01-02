@@ -27,9 +27,16 @@
 <meta name="twitter:image:alt" content="Slipline Police Chase: a taxi races along the Seattle waterfront toward EXIT with a police car close behind and siren lights flashing.">
 <link rel="image_src" href="https://ganeshks.com/games/slipline/share/slipline-share-animated.gif">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070d18'/%3E%3Ccircle cx='24' cy='24' r='10' fill='%23e33b3b'/%3E%3Ccircle cx='42' cy='24' r='10' fill='%233b82f6'/%3E%3Crect x='14' y='40' width='36' height='8' rx='4' fill='%23ffc93c'/%3E%3C/svg%3E">
-<!-- slipline s20270101-45 -->
+<!-- slipline s20270102-46 -->
 <title>Slipline: Police Chase</title>
-<link rel="stylesheet" href="styles.css?v=s20270101-45">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#070d18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Slipline">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css?v=s20270102-46">
 </head>
 <body>
 <div id="wrap">
@@ -67,29 +74,67 @@
   </div>
   <div id="attrib">Map data &copy; OpenStreetMap contributors · Engine loop by qubodup (CC BY 3.0) · <a href="audio/CREDITS.md">Sound credits</a></div>
 
-  <!-- MENU: title, Map (city + its cars together), Start. Nothing else.
-       AUTO and sound live in the in-game HUD; how to play is taught by
-       the first chase's intro banner and queue chip, not tiles here. -->
+  <!-- MENU: title, chase hero, icon chips, collapsed Map row,
+       daily chip, Start. City/level picker is a secondary sheet. -->
   <div class="overlay on" id="menu">
     <button id="howBtn" aria-label="How to swipe">?</button>
     <div class="sheet">
       <h1><span class="slipWord">SLIP</span>LINE</h1>
-      <p id="menuGoal">Lose the police. Reach the <b>&#9670; EXIT</b> unseen.
-        <span id="menuHow">Swipe left / right at junctions to turn &middot; swipe down = U-turn<br>Blue cone = patrol &middot; amber = being seen &middot; red = chase<br>P garage hides you &middot; ? = last known spot</span></p>
-      <div id="cityRow" role="group" aria-label="Map">
-        <span class="ctlLabel">Map</span>
-        <span id="cityBtns"></span>
-        <button id="nearMeBtn" type="button" aria-label="Pick the city nearest me">&#x25CE; Near me</button>
+      <p id="menuGoal">Lose the police. Reach <b>&#9670; EXIT</b> unseen.</p>
+      <div id="menuChips" aria-label="How to play">
+        <span class="chip"><i>&#8646;</i>Swipe to turn</span>
+        <span class="chip"><i>&#9673;</i>Break sight</span>
+        <span class="chip"><i>P</i>Garage hides</span>
       </div>
-      <div id="cityWhy" aria-live="polite"></div>
+      <div id="heroCard">
+        <img id="heroThumb" src="share/slipline-thumb-square.jpg" alt="Seattle police chase: yellow taxi ahead of a police car, EXIT in sight">
+      </div>
+      <!-- Selected-city car sits in its own row: overlaying it on
+           the Seattle hero read as a mismatched second taxi. -->
       <div id="carPreview" aria-live="polite">
         <canvas id="carPreviewCanvas" width="180" height="150"></canvas>
         <span id="carPreviewName"></span>
       </div>
+      <button id="mapRow" type="button" aria-haspopup="dialog">
+        <span class="ctlLabel">Map</span>
+        <span id="mapRowText">Seattle</span>
+        <span id="mapRowProg"></span>
+        <span class="chev" aria-hidden="true">&#8250;</span>
+      </button>
+      <div id="cityWhy" aria-live="polite"></div>
+      <button id="dailyChip" type="button"></button>
+      <button id="installBtn" type="button" style="display:none">&#11015; Add to Home Screen</button>
       <button class="primary" id="startBtn">Start chase</button>
       <div id="startSub" aria-live="polite"></div>
-      <div id="dailyLine" aria-live="polite"></div>
       <p class="fine" id="mapFine"></p>
+    </div>
+  </div>
+
+  <!-- MAP SHEET: vertical city list (level + progress per city),
+       then the level selector for the picked city. Secondary. -->
+  <div class="overlay sheetOverlay" id="citySheet" role="dialog" aria-label="Choose map and level">
+    <div class="sheet">
+      <div class="sheetHead">
+        <h2>Map</h2>
+        <button id="nearMeBtn" type="button" aria-label="Pick the city nearest me">&#x25CE; Near me</button>
+        <button id="citySheetClose" type="button" aria-label="Close">&#10005;</button>
+      </div>
+      <div id="cityList"></div>
+      <h2 id="levelHead">Levels</h2>
+      <div id="levelGrid"></div>
+    </div>
+  </div>
+
+  <!-- iOS install instructions (no account, no service worker) -->
+  <div class="overlay sheetOverlay" id="installSheet" role="dialog" aria-label="Add to Home Screen">
+    <div class="sheet">
+      <div class="sheetHead"><h2>Add to Home Screen</h2>
+        <button id="installSheetClose" type="button" aria-label="Close">&#10005;</button></div>
+      <ol id="installSteps">
+        <li>Tap <b>Share</b> <span aria-hidden="true">&#11014;</span> in Safari</li>
+        <li>Tap <b>Add to Home Screen</b></li>
+        <li>Tap <b>Add</b>. Slipline opens full screen, no account.</li>
+      </ol>
     </div>
   </div>
 
@@ -158,6 +203,11 @@
         <div class="slipStamp" id="slipStamp" aria-hidden="true"></div>
         <div class="slipGameNote">Slipline game slip &middot; not a real citation &middot; pay by retrying</div>
       </div>
+      <div id="afterLevelPrompt" style="display:none">
+        <span>Save Slipline to your Home Screen?</span>
+        <button id="afterLevelAdd" type="button">Add</button>
+        <button id="afterLevelDismiss" type="button">Not now</button>
+      </div>
       <div class="btnRow">
         <button id="retryBtn">Retry</button>
         <button id="shareBtn" aria-label="Share slip">Share</button>
@@ -168,33 +218,33 @@
     </div>
 </div>
 
-<script src="src/00-prelude.js?v=s20270101-45"></script>
-<script src="src/01-maps-themes.js?v=s20270101-45"></script>
-<script src="src/01a-city-maps.js?v=s20270101-45"></script>
-<script src="src/01b-city-themes.js?v=s20270101-45"></script>
-<script src="src/02-tuning.js?v=s20270101-45"></script>
-<script src="src/03-engine.js?v=s20270101-45"></script>
-<script src="src/04-sim-core.js?v=s20270101-45"></script>
-<script src="src/04a-car-synth.js?v=s20270101-45"></script>
-<script src="src/05-autoplay.js?v=s20270101-45"></script>
-<script src="src/06-sim-levels.js?v=s20270101-45"></script>
-<script src="src/07-render.js?v=s20270101-45"></script>
-<script src="src/07a-rain.js?v=s20270101-45"></script>
-<script src="src/07b-graphics.js?v=s20270101-45"></script>
-<script src="src/07c-toronto.js?v=s20270101-45"></script>
-<script src="src/07d-mumbai.js?v=s20270101-45"></script>
-<script src="src/07e-delhi.js?v=s20270101-45"></script>
-<script src="src/07f-bengaluru.js?v=s20270101-45"></script>
-<script src="src/07g-chennai.js?v=s20270101-45"></script>
-<script src="src/07h-lasvegas.js?v=s20270101-45"></script>
-<script src="src/07i-london.js?v=s20270101-45"></script>
-<script src="src/07j-newyork.js?v=s20270101-45"></script>
-<script src="src/07k-tokyo.js?v=s20270101-45"></script>
-<script src="src/07l-paris.js?v=s20270101-45"></script>
-<script src="src/07m-sydney.js?v=s20270101-45"></script>
-<script src="src/07n-dubai.js?v=s20270101-45"></script>
-<script src="src/07o-pondicherry.js?v=s20270101-45"></script>
-<script src="src/08-input-ui-save.js?v=s20270101-45"></script>
-<script src="src/09-test-hooks-boot.js?v=s20270101-45"></script>
+<script src="src/00-prelude.js?v=s20270102-46"></script>
+<script src="src/01-maps-themes.js?v=s20270102-46"></script>
+<script src="src/01a-city-maps.js?v=s20270102-46"></script>
+<script src="src/01b-city-themes.js?v=s20270102-46"></script>
+<script src="src/02-tuning.js?v=s20270102-46"></script>
+<script src="src/03-engine.js?v=s20270102-46"></script>
+<script src="src/04-sim-core.js?v=s20270102-46"></script>
+<script src="src/04a-car-synth.js?v=s20270102-46"></script>
+<script src="src/05-autoplay.js?v=s20270102-46"></script>
+<script src="src/06-sim-levels.js?v=s20270102-46"></script>
+<script src="src/07-render.js?v=s20270102-46"></script>
+<script src="src/07a-rain.js?v=s20270102-46"></script>
+<script src="src/07b-graphics.js?v=s20270102-46"></script>
+<script src="src/07c-toronto.js?v=s20270102-46"></script>
+<script src="src/07d-mumbai.js?v=s20270102-46"></script>
+<script src="src/07e-delhi.js?v=s20270102-46"></script>
+<script src="src/07f-bengaluru.js?v=s20270102-46"></script>
+<script src="src/07g-chennai.js?v=s20270102-46"></script>
+<script src="src/07h-lasvegas.js?v=s20270102-46"></script>
+<script src="src/07i-london.js?v=s20270102-46"></script>
+<script src="src/07j-newyork.js?v=s20270102-46"></script>
+<script src="src/07k-tokyo.js?v=s20270102-46"></script>
+<script src="src/07l-paris.js?v=s20270102-46"></script>
+<script src="src/07m-sydney.js?v=s20270102-46"></script>
+<script src="src/07n-dubai.js?v=s20270102-46"></script>
+<script src="src/07o-pondicherry.js?v=s20270102-46"></script>
+<script src="src/08-input-ui-save.js?v=s20270102-46"></script>
+<script src="src/09-test-hooks-boot.js?v=s20270102-46"></script>
 </body>
 </html>

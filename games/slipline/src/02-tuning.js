@@ -58,6 +58,18 @@ var TUNING={
  bustStraightCap2:0.55,bustStraightCap3:0.75, /* predictable = deadly */chaseBonusByLevel:[-0.3,-0.15,0.05,0.2,0.35],bustWindowSec:1.5,bustWindowMax:0.5,
  ramDist:8.5,ramMeterSpike:0.08,ramSlowCap:19,ramSlowSec:0.55,ramCooldownSec:3.2,
  ramGlobalCooldownSec:1.1,ramClosingMin:2.2,
+ /* Contact mechanics (Ganesh + council): traffic bump taxes only
+    on actual body contact during a chase; clean pass is free,
+    non-chase traffic yields. Two-way shunt: clip a cop's rear
+    quarter to slow THEM, head-on costs the player. Threading
+    pays a clean tight pass. One anti-chain grace covers every
+    contact tax so a cluster cannot chain-drain the meter. */
+ trafficBumpSlowCap:16,trafficBumpSlowSec:0.7,trafficBumpMeter:0.05,
+ trafficBumpGraceSec:1.6,trafficBumpCarCooldownSec:2.5,
+ shuntPoliceSlowCap:13,shuntPoliceSlowSec:1.5,shuntPlayerSlowCap:15,
+ shuntPlayerSlowSec:0.8,shuntMeter:0.06,shuntCooldownSec:2.2,
+ threadPts:150,threadMeterRelief:0.03,threadCooldownSec:6,
+ threadChainWindowSec:4,threadMinSpeed:22,
  /* Predictable-driver response + heat: turning always beats both. */
  avenueStreak:2,avenueCooldownSec:5,avenueAssignSec:14,
  avenueRoadblockWarnSec:3.5,avenueRoadblockSec:18,spawnCoverageDist:75,
@@ -144,10 +156,15 @@ var CITY_TUNING={
  "paris-marais":[{bustRateMult:3.8,bustDrainMult:0.75,singleCopFillCap:0.4,detectMult:0.24,coneRange:98,encounterDist:140,exitUnlockSec:5},
    null,{bustRateMult:0.85,bustDrainMult:1.15},null,
    {bustRateMult:1.45,bustDrainMult:0.85,detectMult:1.1}],
+ /* Blockers2 Sydney (degraded human-proxy, 12 runs/cell):
+    baseline 83/25/50/0/33, L3 median 103s. L2/L4 had no override
+    and inherited full-pressure defaults; eased meter+drain+detect
+    like L3/L5, L3 detect 0.55->0.5 ends the hide loop sooner.
+    Result 83/67/58/50/25 monotonic, medians <=90s. */
  "sydney-cbd":[{bustRateMult:0.34,bustDrainMult:1.9,losBreakBonus:0.2,chaseBonus:-0.6,detectMult:0.36,coneRange:104},
-   null,
-   {bustRateMult:0.16,bustDrainMult:2.8,singleCopFillCap:0.06,chaseBonus:-0.9,detectMult:0.55,losBreakBonus:0.3,avenueSpeedMult:1.15},
-   null,
+   {bustRateMult:0.3,bustDrainMult:2.0,singleCopFillCap:0.085,losBreakBonus:0.23,chaseBonus:-0.6,detectMult:0.5,coneRange:109,avenueSpeedMult:1.11},
+   {bustRateMult:0.16,bustDrainMult:2.8,singleCopFillCap:0.06,chaseBonus:-0.9,detectMult:0.5,losBreakBonus:0.3,avenueSpeedMult:1.15},
+   {bustRateMult:0.16,bustDrainMult:2.5,singleCopFillCap:0.07,losBreakBonus:0.29,chaseBonus:-0.92,detectMult:0.5,coneRange:112,avenueSpeedMult:1.15},
    {bustRateMult:0.2,bustDrainMult:2.4,singleCopFillCap:0.06,chaseBonus:-0.7,detectMult:0.65,losBreakBonus:0.26,avenueSpeedMult:1.15}],
  "las-vegas-strip":[{bustRateMult:0.35,bustDrainMult:1.9,singleCopFillCap:0.1,losBreakBonus:0.2,detectMult:0.7,coneRange:116,avenueSpeedMult:1.1,chaseBonus:-0.7,exitUnlockSec:1.6},
    {bustRateMult:1.1},

@@ -31,6 +31,8 @@ window.__SLIPLINE__={
       exits:G.exits.slice(),time:Math.round(G.time*10)/10,
       score:G.score,closeCalls:G.closeCalls,spotted:G.spotted,
       driftScore:G.driftScore||0,nearMisses:G.nearMisses||0,
+      threading:G.threading||0,threadScore:G.threadScore||0,
+      bumpGrace:Math.round(Math.max(0,(G.bumpGraceUntil||0)-G.time)*100)/100,
       assisted:!!G.assisted,phaseLabel:G.phaseLabel,encounter:G.encounter,
       encounters:G.encounters||0,encounterEpisodes:G.encounterEpisodes||0,lostGuidance:!!G.lostGuidance,
       peakBusted:Math.round((G.peakBusted||0)*100)/100,
@@ -104,6 +106,10 @@ window.__SLIPLINE__={
   simulate:simulate,
   get perf(){return perfStats();},
   get graphics(){return typeof gfxStats==="function"?gfxStats():null;},
+  get levels(){return LEVELS.map(function(L){return {
+    level:L.index+1,police:L.police,boss:!!L.boss,
+    reactionSec:L.reactionSec,coneRange:L.coneRange,
+    mistakeRate:L.mistakeRate,headline:L.headline||null};});},
   get levelsInfo(){return LEVELS.slice(0,5).map(function(L){return {
     level:L.index+1,police:L.police,par:L.par,corridorDist:L.corridorDist,
     pressureNorm:Math.round((L.pressureNorm||1)*100)/100,
@@ -113,7 +119,7 @@ window.__SLIPLINE__={
   validateMap:validateMap,validateAllMaps:validateAllMaps,
   loadMap:loadMap,
   loadMapById:loadMapById,
-  registry:MAP_REGISTRY.map(function(m){return {id:m.id,name:m.name,shortLabel:m.shortLabel,themeId:m.themeId};}),
+  registry:MAP_REGISTRY.map(function(m){return {id:m.id,name:m.name,shortLabel:m.shortLabel,themeId:m.themeId,saveKey:m.saveKey||('slipline-'+m.id)};}),
   get mapId(){return currentMap?currentMap.id:null;},
   get view(){var sc=viewScale();return {w:W,h:H,scale:Math.round(sc*1000)/1000,
     anchorY:anchorY(),carScreenY:G?Math.round(toScreen(G.player.x,G.player.y)[1]):null,
@@ -124,6 +130,14 @@ window.__SLIPLINE__={
   showSwipeIntro:showSwipeIntro,
   shareSlipText:shareSlipText,shareSlip:shareSlip,
   nextDailyStreak:nextDailyStreak,renderMenuMeta:renderMenuMeta,
+  dailyChallenge:dailyChallenge,startDaily:startDaily,
+  cityOrder:function(){return cityOrder().map(function(m){return m.id;});},
+  cityLevelFor:function(id){
+    var m=MAP_REGISTRY.filter(function(x){return x.id===id;})[0];
+    return m?cityLevelFor(m):null;},
+  continueLevel:continueLevel,openCitySheet:openCitySheet,
+  installState:function(){return {standalone:isStandalone(),
+    ios:isIOS(),promptReady:!!deferredInstallPrompt};},
   /* Scripted-manual driver for evidence video: planner suggests a
      bearing, harness queues it as a swipe (AUTO stays off). */
   suggestTurn:function(){
@@ -240,13 +254,27 @@ window.__SLIPLINE__={
         isPol?"chase":null,(opts&&opts.mode)||"body",
         Object.assign({laneOff:0,ambient:!isPol},opts||{}));
     },
-    ambient:function(){return ambientTrafficState();}}
+    ambient:function(){return ambientTrafficState();}},
+  contact:{trafficContact:trafficContact,
+    applyTrafficContact:applyTrafficContact,
+    shuntOutcome:shuntOutcome,applyShunt:applyShunt,
+    bodiesContact:bodiesContact,bodyDims:bodyDims,
+    policePassShift:policePassShift,
+    policeSeparation:policeSeparation,
+    drawOrder:function(){return policeDrawOrder().map(function(pol){
+      return pol._stableId;});},
+    ambientCars:function(){return ambientCars;},
+    game:function(){return G;}}
 };
 (function(){
   var q=new URLSearchParams(location.search);
   if(q.get("map")){try{loadMapById(q.get("map"));}catch(e){console.error(e);}}
   var lv=parseInt(q.get("level")||"",10);
   if(lv>=1&&lv<=LEVELS.length)selectedLevel=lv;
+  var seedParam=q.get("seed");
+  if(seedParam!==null&&seedParam!==""&&isFinite(+seedParam))
+    selectedSeed=+seedParam>>>0;
+  renderMenuMeta();
   if(q.get("autoplay")==="1")autoMode=true;
   if(q.get("rainSeed"))RAIN.seedOverride=q.get("rainSeed");
   if(q.get("rain"))setRainMode(q.get("rain"),

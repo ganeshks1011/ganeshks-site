@@ -329,6 +329,9 @@ function* buildLasVegasBackdropGen(){
       var pal=roofs[dist]||roofs.residential;
       var bw=(34+h2*26+(hh>0.9?20:0))*k;
       var bh=(30+hh*24+(h2>0.9?18:0))*k;
+      var fp=fabricParcelPlan(bx,by,48); /* blockers2 block plan */
+      if(fp.skip)continue;
+      bw*=fp.wMul;bh*=fp.hMul;wx+=fp.dx;wy+=fp.dy;
       g.save();
       if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));

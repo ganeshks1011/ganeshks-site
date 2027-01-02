@@ -315,6 +315,9 @@ function* buildDubaiBackdropGen(){
       var tall=hh>0.78;
       var bw=(tall?32+h2*18:38+h2*38)*k;
       var bh=(tall?32+hh*18:30+hh*26)*k;
+      var fp=fabricParcelPlan(bx,by,46); /* blockers2 block plan */
+      if(fp.skip)continue;
+      bw*=fp.wMul;bh*=fp.hMul;wx+=fp.dx;wy+=fp.dy;
       g.save();
       if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));

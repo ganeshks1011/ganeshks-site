@@ -274,6 +274,9 @@ function* buildPondicherryBackdropGen(){
       var pal=roofs[dist]||roofs.whitetown;
       var bw=(dist==="tamil"?32+h2*24:38+h2*32)*k;
       var bh=(dist==="tamil"?29+hh*20:32+hh*26)*k;
+      var fp=fabricParcelPlan(bx,by,52); /* blockers2 block plan */
+      if(fp.skip)continue;
+      bw*=fp.wMul;bh*=fp.hMul;wx+=fp.dx;wy+=fp.dy;
       g.save();
       if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));

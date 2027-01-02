@@ -15,7 +15,8 @@ function updateAutoUI(){
     b.setAttribute("aria-pressed",autoMode?"true":"false");
     b.setAttribute("aria-label",autoMode?"Autoplay on. Tap to drive yourself":"Autoplay off. Tap to let AUTO drive");}
   var start=document.getElementById("startBtn");
-  if(start)start.textContent=autoMode?"Start \u2014 AUTO drives":"Start chase";
+  if(start&&autoMode)start.textContent="Start \u2014 AUTO drives";
+  else if(typeof renderMenuMeta==="function")renderMenuMeta();
   refreshQueueBar();
 }
 function setAutoplay(on,announce){

@@ -262,6 +262,9 @@ function* buildChennaiBackdropGen(){
       var pal=roofs[dist]||roofs.residential;
       var bw=(32+h2*24+(hh>0.88?18:0))*k;
       var bh=(30+hh*22+(h2>0.9?16:0))*k;
+      var fp=fabricParcelPlan(bx,by,46); /* blockers2 block plan */
+      if(fp.skip)continue;
+      bw*=fp.wMul;bh*=fp.hMul;wx+=fp.dx;wy+=fp.dy;
       g.save();
       if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
@@ -273,6 +276,25 @@ function* buildChennaiBackdropGen(){
       if(hh>0.58){
         g.fillStyle="rgba(255,226,165,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
+      }
+      /* Chennai identity (blockers2): stepped terracotta/cream
+         roof tiers (temple-town roofline, generic) on ~1 in 6
+         parcels + blue direction-board band on Anna Salai
+         frontage, so the far band is not generic tan squares. */
+      if(hh>0.84){
+        g.strokeStyle="rgba(146,84,52,.75)";
+        g.lineWidth=Math.max(1,2.2*k);
+        for(var tier=0;tier<3;tier++){
+          var tw=bw*(0.72-tier*0.2),th=bh*(0.72-tier*0.2);
+          g.strokeRect(-tw/2,-th/2,tw,th);
+        }
+        g.fillStyle="rgba(240,226,196,.8)";
+        g.fillRect(-bw*0.07,-bh*0.07,bw*0.14,bh*0.14);
+      }else if(dist==="anna"&&hh>0.72){
+        g.fillStyle="rgba(24,78,160,.85)";
+        g.fillRect(-bw/2,bh*0.32,bw,bh*0.13);
+        g.fillStyle="rgba(255,255,255,.75)";
+        g.fillRect(-bw*0.36,bh*0.36,bw*0.5,Math.max(1,1.6*k));
       }
       /* parapet + roof plant + courtyard tree + seam: fabric
          roofs read as buildings, not confetti slabs */

@@ -198,6 +198,9 @@ function* buildMumbaiBackdropGen(){
       var pal=roofs[dist]||roofs.fort;
       var bw=(32+h2*22+(hh>0.86?18:0))*k;
       var bh=(30+hh*20+(h2>0.88?16:0))*k;
+      var fp=fabricParcelPlan(bx,by,40); /* blockers2 block plan */
+      if(fp.skip)continue;
+      bw*=fp.wMul;bh*=fp.hMul;wx+=fp.dx;wy+=fp.dy;
       g.save();
       if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));

@@ -213,6 +213,9 @@ function* buildDelhiBackdropGen(){
       var pal=roofs[dist]||roofs.residential;
       var bw=(32+h2*24+(hh>0.88?18:0))*k;
       var bh=(30+hh*22+(h2>0.9?16:0))*k;
+      var fp=fabricParcelPlan(bx,by,46); /* blockers2 block plan */
+      if(fp.skip)continue;
+      bw*=fp.wMul;bh*=fp.hMul;wx+=fp.dx;wy+=fp.dy;
       g.save();
       if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));

@@ -390,6 +390,9 @@ function* buildNewYorkBackdropGen(){
       /* long block: length along crosstown axis */
       var bw=(38+h2*40+(hh>0.88?26:0))*k;
       var bh=(30+hh*22+(h2>0.9?16:0))*k;
+      var fp=fabricParcelPlan(bx,by,44); /* blockers2 block plan */
+      if(fp.skip)continue;
+      bw*=fp.wMul;bh*=fp.hMul;wx+=fp.dx;wy+=fp.dy;
       g.save();
       if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));

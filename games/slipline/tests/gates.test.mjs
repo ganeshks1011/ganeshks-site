@@ -105,21 +105,25 @@ test('default city by location: timezone, nearest, geolocation mock',()=>{
 test('menu teaching, progress/daily, share slip',()=>{
   const {hooks,elements}=loadGame();
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  for(const id of ['menuGoal','menuHow','startSub','dailyLine','shareBtn'])
+  for(const id of ['menuGoal','menuChips','heroCard','mapRow','dailyChip',
+      'startBtn','citySheet','cityList','levelGrid','shareBtn'])
     assert.ok(html.includes('id="'+id+'"'),id);
-  assert.match(html,/Lose the police\. Reach the/);
-  assert.match(html,/Swipe .* at junctions to turn/);
+  assert.match(html,/Lose the police\. Reach/);
+  assert.match(html,/Swipe to turn/);
   hooks.renderMenuMeta();
-  assert.match(elements.get('startSub').textContent,/Chase L1\/20/);
-  assert.match(elements.get('dailyLine').textContent,/Daily SLP-\d{8}-/);
-  assert.match(elements.get('dailyLine').textContent,/streak 0 days/);
-  assert.match(elements.get('dailyLine').textContent,/Ghost:/);
+  // dynamic Start, collapsed Map row, zero-state hidden
+  assert.match(elements.get('startBtn').textContent,/^(Start|Continue) .+ L1$/);
+  assert.match(elements.get('mapRowProg').textContent,/^L1$/);
+  assert.equal(elements.get('startSub').textContent,'');
+  assert.match(elements.get('dailyChip').textContent,/Daily/);
+  assert.ok(!/streak 0/.test(elements.get('dailyChip').textContent),
+    'zero streak hidden');
   const txt=hooks.shareSlipText({escaped:true,level:3,rating:'A',score:1234,
-    time:83,challenge:'SLP-20270101-SEATTLE-L3',
+    time:83,challenge:'SLP-20270101-SEATTLE-L3',seed:424242,
     mapId:'seattle-downtown',mapName:'Seattle'});
-  assert.match(txt,/Escaped Seattle L3 · grade A · 1234 pts · 1:23/);
+  assert.match(txt,/Escaped Seattle L3 \u00b7 grade A \u00b7 1234 pts \u00b7 1:23/);
   assert.match(txt,/Challenge SLP-20270101-SEATTLE-L3/);
-  assert.match(txt,/ganeshks\.com\/games\/slipline\/\?map=seattle-downtown&level=3/);
+  assert.match(txt,/ganeshks\.com\/games\/slipline\/\?map=seattle-downtown&level=3&seed=424242/);
   assert.equal(hooks.nextDailyStreak(null,'2027-01-01','2026-12-31'),1);
   assert.equal(hooks.nextDailyStreak({last:'2026-12-31',streak:2},'2027-01-01','2026-12-31'),3);
   assert.equal(hooks.nextDailyStreak({last:'2027-01-01',streak:3},'2027-01-01','2026-12-31'),3);
@@ -131,8 +135,8 @@ test('one threat meter + marker teaching + perf instrument',()=>{
   assert.ok(!html.includes('statusFill'),'no status fill meter');
   assert.ok(!html.includes('heatDots'),'no heat dot meter');
   assert.ok(html.includes('bustedFill'),'catch bar is the one meter');
-  assert.match(html,/amber = being seen/);
-  assert.match(html,/P garage hides you/);
+  assert.match(html,/Break sight/);
+  assert.match(html,/Garage hides/);
   const render=fs.readFileSync(path.join(root,'src/07-render.js'),'utf8');
   assert.ok(!render.includes('catch arc around the player'));
   assert.ok(!render.includes('_eyeMeters'));
@@ -215,7 +219,14 @@ test('one threat meter + marker teaching + perf instrument',()=>{
   assert.ok(hooks.perf.bake.canvas.totalMB<=64,'canvas budget');
   assert.ok(render.includes('rebakeDeadline'),
     'composite rebake frame-time budget');
-  assert.ok(render.includes("bands=108"),"grain band slice cap");
+  /* blockers-perf: grain bands are one tile row each (108 fixed
+     slivers redrew the same tile row ~5x); Seattle plate shrunk,
+     composite cap raised with the freed canvas, no shadowBlur */
+  assert.ok(render.includes("Math.ceil(h/tw)"),"grain band tile-row cap");
+  assert.ok(render.includes("k=0.46"),"seattle plate shrunk");
+  assert.ok(render.includes("<=3400000"),"composite cap raised");
+  assert.ok(!render.includes("ctx.shadowBlur"),"no shadowBlur in frame");
+  assert.ok(render.includes("function cachedGrad"),"gradient cache");
   const gfx=fs.readFileSync(path.join(root,'src/07b-graphics.js'),'utf8');
   assert.ok(gfx.includes('fabricNearMemo'),'nearest-street memo');
   /* perf round-02: one bake driver/metrics for detail + all 14
@@ -2579,4 +2590,224 @@ test('human tuning: degraded driver deterministic, meter multipliers clamped',()
         `${m.id} L${lv.level} bustDrainMult ${lv.bustDrainMult} unclamped`);
     }
   }
+});
+
+test('contact: traffic bump vs clean pass vs chase vs non-chase',()=>{
+  const {hooks}=loadGame();
+  hooks.startLevel(1);
+  const G=hooks.contact.game(),p=G.player;
+  G.phase='playing';G.time=10;G.sim=true;
+  p.x=0;p.y=0;p.heading=0;p.speed=37;p._laneOff=6;
+  const mkCar=(x,y,heading=0)=>({x,y,heading,alpha:1,style:{shape:'sedan'},
+    _laneOff:6,_yieldShift:0,speed:8,clearing:false,holding:true});
+  // clean pass: centres 11.6m apart, no contact, no tax in chase
+  G.seenNow=true;G.busted=0.2;G.slowUntil=0;G.bumpGraceUntil=0;
+  let car=mkCar(0,11.6);
+  assert.equal(hooks.contact.trafficContact(car).contact,false);
+  assert.equal(hooks.contact.applyTrafficContact(car),null);
+  assert.equal(p.speed,37);assert.equal(G.busted,0.2);
+  // actual contact during chase: slow + meter damage, traffic frees
+  car=mkCar(0,0);
+  assert.equal(hooks.contact.trafficContact(car).contact,true);
+  assert.equal(hooks.contact.applyTrafficContact(car),'bump');
+  assert.equal(p.speed,16);assert.ok(Math.abs(G.busted-0.25)<1e-9);
+  assert.ok(car._freeUntil>G.time&&car.clearing);
+  // anti-chain grace: second contact inside window, no re-tax
+  p.speed=37;const car2=mkCar(0,0);
+  assert.equal(hooks.contact.applyTrafficContact(car2),'yield');
+  assert.equal(p.speed,37);assert.ok(Math.abs(G.busted-0.25)<1e-9);
+  // non-chase contact: yield only, never punishment
+  G.seenNow=false;G.bumpGraceUntil=0;G.slowUntil=0;p.speed=37;
+  const car3=mkCar(0,0);
+  assert.equal(hooks.contact.applyTrafficContact(car3),'yield');
+  assert.equal(p.speed,37);assert.ok(Math.abs(G.busted-0.25)<1e-9);
+  assert.ok(car3._freeUntil>G.time);
+});
+
+test('contact: shunt rear-quarter vs head-on, threading reward',()=>{
+  const {hooks}=loadGame();
+  hooks.startLevel(1);
+  const G=hooks.contact.game(),p=G.player;
+  G.phase='playing';G.time=20;G.sim=true;G.seenNow=true;
+  p.x=-8;p.y=4;p.heading=0;p.speed=37;p._laneOff=6;
+  G.busted=0.3;G.slowUntil=0;G.bumpGraceUntil=0;
+  // clip police rear quarter: police slowed, player free
+  const pol={x:0,y:0,heading:0,speed:30,_laneOff:6,flankSide:1};
+  assert.equal(hooks.contact.shuntOutcome(pol),'rear-quarter');
+  assert.equal(hooks.contact.applyShunt(pol),true);
+  assert.ok(pol.speed<14&&pol.shuntSlowUntil>G.time);
+  assert.equal(p.speed,37);assert.equal(G.busted,0.3);
+  // dead-astern tail is not a shunt (ram keeps that job)
+  p.x=-9;p.y=0;
+  const tail={x:0,y:0,heading:0,speed:38,_laneOff:6,flankSide:1};
+  assert.equal(hooks.contact.shuntOutcome(tail),null);
+  // head-on contact costs the player
+  p.x=0;p.y=0;p.speed=37;
+  const head={x:0,y:-12,heading:Math.PI,speed:30,_laneOff:6,flankSide:1};
+  assert.equal(hooks.contact.shuntOutcome(head),'head-on');
+  assert.equal(hooks.contact.applyShunt(head),true);
+  assert.equal(p.speed,15);assert.ok(G.busted>0.3);
+  // threading: clean tight pass in chase pays once, no contact
+  G.bumpGraceUntil=0;G.busted=0.3;p.x=0;p.y=0;p.heading=0;p.speed=37;
+  const car={x:0,y:8.5,heading:0,alpha:1,style:{shape:'sedan'},
+    _laneOff:6,_yieldShift:0,speed:8};
+  assert.equal(hooks.contact.trafficContact(car).contact,false);
+  assert.equal(hooks.contact.applyTrafficContact(car),null); // armed
+  car.x=-12; // pass complete
+  assert.equal(hooks.contact.applyTrafficContact(car),'thread');
+  assert.equal(G.threading,1);assert.equal(G.threadScore,150);
+  assert.ok(G.busted<0.3);
+  // contact pass never also claims threading
+  const carB={x:0,y:0,heading:0,alpha:1,style:{shape:'sedan'},
+    _laneOff:6,_yieldShift:0,speed:8,_threadArmed:true};
+  G.bumpGraceUntil=0;
+  assert.equal(hooks.contact.applyTrafficContact(carB),'bump');
+  assert.equal(G.threading,1);
+});
+
+test('overlap: stable pass side, draw order, separation',()=>{
+  const {hooks}=loadGame();
+  hooks.startLevel(1);
+  const G=hooks.contact.game(),p=G.player;
+  p.x=0;p.y=0;p.heading=0;p._laneOff=6;
+  const pol={x:0,y:0.5,heading:0,speed:30,_laneOff:6,flankSide:1,
+    edge:p.edge};
+  const s1=hooks.contact.policePassShift(pol);
+  pol.y=-0.5; // lateral crosses zero mid-pass: side must hold
+  const s2=hooks.contact.policePassShift(pol);
+  assert.ok(Math.sign(s1)===Math.sign(s2)&&Math.abs(s1-s2)<2,
+    `pass side held ${s1} -> ${s2}`);
+  // stable draw order by id, array order churn does not reorder
+  G.police=[{x:0,y:0},{x:5,y:0},{x:9,y:0}];
+  assert.deepEqual(hooks.contact.drawOrder(),[0,1,2]);
+  G.police.reverse();
+  assert.deepEqual(hooks.contact.drawOrder(),[0,1,2]);
+  // separation pushes stacked police apart, player never moved
+  G.police=[{x:0,y:0,_stableId:0},{x:0,y:0,_stableId:1}];
+  const sep=hooks.contact.policeSeparation(G.police[0]);
+  assert.ok(Math.hypot(sep[0],sep[1])>0.5,'stacked police separate');
+  assert.equal(p.x,0);assert.equal(p.y,0);
+  const render=fs.readFileSync(path.join(root,'src/07-render.js'),'utf8');
+  assert.match(render,/policeDrawOrder\(\)\.forEach/);
+  assert.ok(!/nitro|laneSwap|lane-swap/i.test(render),'no nitro/lane-swap');
+});
+
+test('levels L1-L100 per city, scaling caps, unlock isolation',()=>{
+  const {hooks,store}=loadGame();
+  for(const m of hooks.registry){
+    hooks.loadMapById(m.id);
+    assert.equal(hooks.levels.length,100,m.id);
+  }
+  hooks.loadMapById('seattle-downtown');
+  const lv=hooks.levels;
+  assert.equal(lv[99].boss,true,'L100 boss');
+  assert.equal(lv[29].boss,true,'L30 boss');
+  for(const l of lv){
+    assert.ok(l.police>=1&&l.police<=6,'count capped '+l.police);
+  }
+  const l21=lv[20],l50=lv[49],l100=lv[99];
+  assert.ok(l100.reactionSec>=0.13&&l100.reactionSec<l21.reactionSec);
+  assert.ok(l100.coneRange<=165&&l100.coneRange>l21.coneRange);
+  assert.ok(l100.mistakeRate>=0.025);
+  assert.ok(l50.headline&&l100.headline);
+  // sawtooth: district opener breathes vs previous test level
+  assert.ok(lv[25].reactionSec>lv[24].reactionSec,
+    'L26 opener easier reaction than L25 test');
+  // unlock + remembered level persist per city, no leak
+  const keyOf=id=>hooks.registry.find(m=>m.id===id).saveKey;
+  store.set(keyOf('seattle-downtown'),
+    JSON.stringify({unlocked:42,best:{},lastLevel:17}));
+  store.set(keyOf('tokyo-ginza'),
+    JSON.stringify({unlocked:3,best:{},lastLevel:2}));
+  assert.equal(hooks.cityLevelFor('tokyo-ginza'),2);
+  hooks.loadMapById('seattle-downtown');
+  assert.equal(hooks.cityLevelFor('seattle-downtown'),17);
+  assert.equal(hooks.continueLevel(),17);
+});
+
+test('city picker order, daily fixed, install + slip gates',()=>{
+  const {hooks,store}=loadGame();
+  // previous played wins first in picker order
+  store.set('slipline-played-city','paris-marais');
+  assert.equal(hooks.cityOrder()[0],'paris-marais');
+  assert.equal(new Set(hooks.cityOrder()).size,hooks.registry.length);
+  // daily is date-fixed: same city/level/seed every call that day
+  const d1=hooks.dailyChallenge(new Date(2027,0,2));
+  const d2=hooks.dailyChallenge(new Date(2027,0,2,23,59));
+  assert.deepEqual(d1,d2);
+  assert.ok(d1.level>=1&&d1.level<=40);
+  assert.ok(hooks.registry.some(m=>m.id===d1.mapId));
+  const d3=hooks.dailyChallenge(new Date(2027,0,3));
+  assert.notEqual(d3.code,d1.code);
+  // PWA: manifest + icons, no service worker, no account
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  assert.match(html,/rel="manifest"/);
+  assert.match(html,/apple-touch-icon/);
+  assert.ok(!/serviceWorker/.test(html),'no SW in html');
+  const manifest=JSON.parse(fs.readFileSync(
+    path.join(root,'manifest.webmanifest'),'utf8'));
+  assert.equal(manifest.display,'standalone');
+  assert.ok(manifest.icons.length>=3);
+  for(const icon of manifest.icons)
+    assert.ok(fs.existsSync(path.join(root,icon.src)),icon.src);
+  const ui=fs.readFileSync(path.join(root,'src/08-input-ui-save.js'),'utf8');
+  assert.match(ui,/beforeinstallprompt/);
+  assert.match(ui,/slipline-install-prompt-seen/);
+  assert.ok(!/serviceWorker\\.register/.test(ui),'no SW registration');
+  // busted slip: dvh + safe-area + sticky buttons + auto-scroll
+  const css=fs.readFileSync(path.join(root,'styles.css'),'utf8');
+  assert.match(css,/100dvh/);
+  assert.match(css,/#result \.btnRow\{position:sticky/);
+  const sim=fs.readFileSync(path.join(root,'src/06-sim-levels.js'),'utf8');
+  assert.ok(sim.includes('scrollIntoView({block:"end"})'));
+});
+
+test('blockers2: fabric plan, oriented separation, toast, Sydney',()=>{
+  const {hooks,sandbox,elements}=loadGame('');
+  const stats=sandbox.fabricStats();
+  // structural far band: merged/split/street parcels + width spread
+  assert.ok(stats.planWidthCV>0.3,'plan width CV '+stats.planWidthCV);
+  assert.ok(stats.planMergeFrac>0.07&&stats.planSplitFrac>0.07,
+    'merge/split shares '+stats.planMergeFrac+'/'+stats.planSplitFrac);
+  assert.ok(stats.planStreetFrac>0.1,'street lattice '+stats.planStreetFrac);
+  const plan=sandbox.fabricParcelPlan(460,460,46);
+  assert.ok(plan.wMul>0&&plan.hMul>0,'plan dims');
+  // Sydney L2/L4 overrides exist (were full-pressure defaults)
+  const syd=sandbox.CITY_TUNING['sydney-cbd'];
+  assert.ok(syd[1]&&syd[1].bustRateMult<0.5,'Sydney L2 eased');
+  assert.ok(syd[3]&&syd[3].bustRateMult<0.5,'Sydney L4 eased');
+  // oriented separation: nose-to-tail police clear longitudinally
+  hooks.loadMapById('seattle-downtown');hooks.startLevel(3);
+  const G=sandbox.G,p=G.player;
+  p.x=0;p.y=0;p.heading=0;p._laneOff=6;
+  G.police=[0,1,2,3].map(i=>({x:-6-i*5,y:0,heading:0,speed:28,
+    _laneOff:6,_stableId:i,edge:p.edge,flankSide:1}));
+  sandbox.ambientCars.forEach(c=>c.alpha=0);
+  const pts=G.police.map(q=>{
+    const v=sandbox.laneOffsetVec(q,q.heading,
+      sandbox.policePassShift(q));
+    const s=sandbox.policeSeparation(q);
+    return [q.x+v[0]+s[0],q.y+v[1]+s[1]];
+  });
+  const pc=sandbox.playerDrawnCentre();
+  const all=[pc,...pts];
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
+    const u=Math.abs(all[i][0]-all[j][0]);
+    const v=Math.abs(all[i][1]-all[j][1]);
+    assert.ok(u>=16.5||v>=8.6,
+      `bodies interpenetrate pair ${i}/${j} u=${u.toFixed(1)} v=${v.toFixed(1)}`);
+  }
+  // stale toast: startLevel clears a toast left on by previous run
+  const toastEl=elements.get('toast');
+  sandbox.toast('Traffic bump!',900);
+  hooks.startLevel(3);
+  assert.equal(sandbox.G.toastUntil,0,'toastUntil reset');
+  // cone stack opacity + homepage/level-grid fixes are in source
+  const render=fs.readFileSync(path.join(root,'src/07-render.js'),'utf8');
+  assert.match(render,/coneFillScale/);
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  assert.ok(!/heroCard">[\s\S]{0,300}carPreview/.test(html),
+    'car preview still inside hero');
+  const css=fs.readFileSync(path.join(root,'styles.css'),'utf8');
+  assert.match(css,/\.lvlBtn:disabled\{opacity:\.62/);
 });

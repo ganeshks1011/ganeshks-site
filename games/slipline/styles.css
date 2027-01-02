@@ -519,3 +519,99 @@
     border-radius:999px;padding:8px 22px 8px 30px;
     opacity:0;pointer-events:none}
   body.intro-zoom.intro-landing #hud,body.intro-zoom.intro-landing #controlCluster{opacity:1}
+
+  /* ---------- dvh / Safari toolbar safe ---------- */
+  html,body{height:100%;height:100dvh}
+  #wrap{position:fixed;inset:0;height:100%;height:100dvh}
+  .overlay{max-height:100dvh}
+  #result .btnRow{position:sticky;bottom:0;z-index:3;
+    padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 6px);
+    background:linear-gradient(180deg,transparent,rgba(5,9,17,.94) 38%)}
+  #afterLevelPrompt{display:flex;align-items:center;gap:8px;margin-top:14px;
+    background:var(--glass-strong);border:1px solid var(--hair-warm);
+    border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:800}
+  #afterLevelPrompt span{flex:1}
+  #afterLevelPrompt button{min-height:40px;padding:7px 12px;font-size:13px}
+  @media (max-height:740px){
+    .slip{padding:12px 12px 6px}
+    #trace{height:54px}
+    .slipBarcode i{height:14px}
+    .slipSign{margin-top:10px}
+    #resultTitle{font-size:26px}
+    .violRow{padding:1.6px 0}
+    .btnRow button{min-height:46px}
+  }
+
+  /* ---------- homepage: chips, hero, collapsed Map, daily ---------- */
+  #menu .sheet{padding-top:2.5vh;padding-bottom:34px}
+  #menuChips{display:flex;gap:7px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;
+    font-weight:850;color:#e8eef8;background:rgba(10,16,27,.72);
+    border:1px solid var(--hair);border-radius:999px;padding:7px 12px;
+    text-shadow:0 1px 6px rgba(0,0,0,.8)}
+  .chip i{font-style:normal;color:var(--accent);font-weight:900}
+  #heroCard{position:relative;margin-top:14px;border-radius:20px;overflow:hidden;
+    border:1px solid var(--hair);box-shadow:var(--shadow);aspect-ratio:16/9.4;
+    background:#0a1220}
+  #heroThumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    object-position:center 30%}
+  #heroCard::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,transparent 52%,rgba(5,9,17,.82))}
+  /* car preview row fills the old dead gap under the hero */
+  #menu #carPreview{margin-top:8px;min-height:52px;justify-content:center;
+    background:rgba(10,16,27,.55);border:1px solid var(--hair);
+    border-radius:16px;padding:2px 10px}
+  #menu #carPreviewCanvas{width:72px;height:52px}
+  #menu #mapRow{margin-top:10px}
+  #mapRow{display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+    background:linear-gradient(180deg,rgba(13,20,33,.88),rgba(8,13,23,.88));
+    border:1px solid var(--hair);border-radius:17px;padding:13px 14px;
+    box-shadow:var(--shadow);min-height:54px}
+  #mapRowText{flex:1;font-size:16px;font-weight:900;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  #mapRowProg{font-size:12.5px;font-weight:850;color:var(--accent);white-space:nowrap}
+  #mapRow .chev{font-size:22px;color:var(--muted);line-height:1}
+  #dailyChip{display:block;width:100%;margin-top:9px;text-align:center;
+    font-size:13.5px;font-weight:900;color:#ffe98f;
+    background:rgba(255,201,60,.1);border:1px solid rgba(255,201,60,.38);
+    border-radius:14px;padding:11px;min-height:46px}
+  #installBtn{display:block;width:100%;margin-top:9px;font-size:13.5px;
+    font-weight:850;border-radius:14px;padding:11px;min-height:46px}
+  #startSub:empty{display:none}
+
+  /* ---------- map / install sheets ---------- */
+  .sheetOverlay{background:linear-gradient(180deg,#0a1220,#070d18);
+    z-index:20}
+  .sheetHead{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+  .sheetHead h2{flex:1;margin:0;font-size:22px;font-weight:900;font-style:italic}
+  #citySheetClose,#installSheetClose{width:42px;height:42px;min-height:42px;
+    border-radius:50%;padding:0}
+  #cityList{display:flex;flex-direction:column;gap:7px}
+  .cityRow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    border-radius:15px;padding:11px 13px;min-height:56px;
+    background:rgba(255,255,255,.045);border:1px solid var(--hair)}
+  .cityRow.on{border-color:rgba(255,201,60,.75);
+    background:rgba(255,201,60,.1)}
+  .cityRow .cName{flex:1;min-width:0}
+  .cityRow .cName b{display:block;font-size:15.5px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .cityRow .cName span{font-size:11px;color:var(--muted);font-weight:750}
+  .cityRow .cLvl{font-size:13px;font-weight:900;color:var(--accent);
+    white-space:nowrap}
+  .cBar{width:74px;height:6px;border-radius:99px;background:rgba(255,255,255,.13);
+    overflow:hidden;flex:0 0 auto}
+  .cBar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  #levelHead{font-size:17px;font-weight:900;font-style:italic;margin:20px 0 10px}
+  #levelGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;
+    padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+  .lvlBtn{min-height:48px;border-radius:12px;padding:5px 2px;font-size:14px;
+    font-weight:900;background:rgba(255,255,255,.05);color:#dbe6f5}
+  .lvlBtn small{display:block;font-size:9px;font-weight:800;color:var(--muted)}
+  .lvlBtn.cleared{border-color:rgba(74,222,128,.55);color:#bbf7d0}
+  .lvlBtn.on{background:linear-gradient(180deg,#ffe27a,#ffc93c);color:#241a02;
+    border-color:rgba(255,244,200,.8)}
+  .lvlBtn.on small{color:#6b4e00}
+  /* locked numbers stay readable: dimmed, never invisible */
+  .lvlBtn:disabled{opacity:.62;color:#aebdd2}
+  #installSteps{font-size:16px;line-height:1.5;margin:6px 0 0;padding-left:22px}
+  #installSteps li{margin:12px 0}

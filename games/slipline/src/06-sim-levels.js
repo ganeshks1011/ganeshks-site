@@ -11,8 +11,17 @@ function dailySeedFor(n){
   return {seed:h>>>0,code:"SLP-"+code+"-"+
     (currentMap?currentMap.shortLabel:"MAP").toUpperCase()+"-L"+n};
 }
+function clearToast(){
+  /* Stale-toast fix: a new G resets toastUntil to 0, so an element
+     left .on by the previous run/menu would never expire. Every
+     run/menu transition clears the element itself. */
+  var el=document.getElementById("toast");
+  if(el){el.classList.remove("on");el.textContent="";}
+  if(G)G.toastUntil=0;
+}
 function startLevel(n,opts){
   opts=opts||{};
+  clearToast();
   var L=LEVELS[n-1];
   var daily=dailySeedFor(n);
   var blocked={};
@@ -27,6 +36,8 @@ function startLevel(n,opts){
     police:[],queueDir:null,queueIntent:null,queueCycle:0,queueNode:null,xFlash:null,toastUntil:0,
     busted:0,bustCops:0,bustCause:null,lastRamAt:-99,lastRamGlobalAt:-99,
     lastRamRole:null,lastFillRole:null,shake:0,boostUntil:0,slowUntil:0,slowCap:99,
+    bumpGraceUntil:0,threading:0,threadScore:0,threadChain:0,
+    threadChainUntil:0,
     bustWindowAt:0,bustWindowValue:0,bustWindowRams:0,
     seenNow:false,exitLocked:false,searching:false,wasSeen:false,firstSeenAt:-99,
     firstEverSeenAt:-99,lastSeenEndAt:-99,everSeen:false,refinds:0,
@@ -40,7 +51,9 @@ function startLevel(n,opts){
     noFeint:!!opts.noFeint,
     sim:!!opts.sim,
     rng:mulberry32(opts.seed!==undefined?opts.seed:daily.seed),
-    challenge:opts.seed!==undefined?"SLP-SEED"+opts.seed:daily.code,
+    seedUsed:opts.seed!==undefined?opts.seed:daily.seed,
+    challenge:opts.challenge||(opts.seed!==undefined?
+      "SLP-SEED"+opts.seed:daily.code),
     ghostTrace:(save.ghost&&save.ghost[n])?save.ghost[n].trace:null,
     junctions:0,spottedTime:0,exitLockLoops:0,uTurns:0,
     losByRole:{},catchFillByRole:{},bustByRole:null,
@@ -56,6 +69,13 @@ function startLevel(n,opts){
     roadClassTime:{major:0,minor:0}
   };
   autoMode=G.autoplay;
+  if(!opts.sim&&!opts.autoplay&&currentMap){
+    /* previous played city wins next visit; level remembered
+       per city inside that city's save */
+    try{localStorage.setItem("slipline-played-city",currentMap.id);
+      localStorage.setItem("slipline-city",currentMap.id);}catch(e){}
+    save.lastLevel=n;persist();
+  }
   entityPos(G.player);
   var spawns=pickSpawns(L,L.police);
   /* Coverage unit guards the no-turn avenue itself. */
@@ -370,10 +390,11 @@ function endGame(escaped){
   G.scoreParts={base:escaped?1000:200,time:timeBonus,
     drift:G.driftScore||0,near:(G.nearMisses||0)*TUNING.nearMissPts,
     close:G.closeCalls*250,lost:(G.lostThem||0)*150,feint:G.feintScore||0,
+    thread:G.threadScore||0,
     spotted:-G.spotted*75};
   G.score=Math.max(0,Math.round(G.scoreParts.base+G.scoreParts.time+
     G.scoreParts.drift+G.scoreParts.near+G.scoreParts.close+
-    G.scoreParts.lost+(G.scoreParts.feint||0)+G.scoreParts.spotted));
+    G.scoreParts.lost+(G.scoreParts.feint||0)+G.scoreParts.spotted+(G.scoreParts.thread||0)));
   var rating="C";
   if(escaped){
     var r=G.time/G.cfg.par;
@@ -571,6 +592,9 @@ function buildSlip(escaped,wasAuto,r){
       '<span class="violLabel">Near misses \u00d7'+G.nearMisses+'</span><b>'+sp.near+' pts</b></div>';
     if(sp.close)rows+='<div class="violRow"><span class="violCode">CLOSE</span>'+
       '<span class="violLabel">Close calls \u00d7'+G.closeCalls+'</span><b>'+sp.close+' pts</b></div>';
+    if(sp.thread)rows+='<div class="violRow"><span class="violCode">THRD</span>'+
+      '<span class="violLabel">Threaded traffic \u00d7'+(G.threading||0)+
+      '</span><b>'+sp.thread+' pts</b></div>';
     if(sp.feint)rows+='<div class="violRow"><span class="violCode">FEINT</span>'+
       '<span class="violLabel">Feints</span><b>'+sp.feint+' pts</b></div>';
     if(G.spotted)rows+='<div class="violRow credit"><span class="violCode">SEEN</span>'+
@@ -651,6 +675,19 @@ function showResult(){
   document.getElementById("toast").classList.remove("on");
   document.getElementById("result").classList.add("on");
   drawTrace();
+  if(typeof maybeAfterLevelPrompt==="function")maybeAfterLevelPrompt();
+  /* Busted slip: buttons reachable without manual scroll, even
+     with the Safari toolbar eating the bottom of the viewport
+     (dvh sizing + sticky button row in CSS do the rest). */
+  var resultEl=document.getElementById("result");
+  var scrollToButtons=function(){
+    resultEl.scrollTop=resultEl.scrollHeight;
+    var row=resultEl.querySelector(".btnRow");
+    if(row&&row.scrollIntoView)row.scrollIntoView({block:"end"});
+  };
+  if(typeof requestAnimationFrame==="function")
+    requestAnimationFrame(scrollToButtons);
+  setTimeout(scrollToButtons,60);
 }
 function drawTrace(){
   var c=document.getElementById("trace"),g=c.getContext("2d");
@@ -1412,6 +1449,8 @@ function update(dt){
         ts=Math.min(ts,other.speed+0.5);
     });
     if(G.blockedEdges[pol.edge]&&G.time>=5)ts*=0.6;
+    if(G.time<(pol.shuntSlowUntil||0)) /* rear-quarter shunt */
+      ts=Math.min(ts,TUNING.shuntPoliceSlowCap);
     var holdDist=172;
     if(pol.scriptedHold&&pol.distToPlayer>holdDist&&!pol.visible&&
        G.time<(pol.scriptedRookie?13:15))ts=0;
@@ -1449,6 +1488,11 @@ function update(dt){
     var closing=pol.prevDistToPlayer===null||pol.prevDistToPlayer===undefined?
       0:(pol.prevDistToPlayer-d)/Math.max(dt,0.001);
     pol.prevDistToPlayer=d;pol.closingNow=closing;
+    /* two-way shunt (council #1): angle decides who pays. Clip
+       the rear quarter -> police slowed, player free. Head-on /
+       front contact -> player pays. Checked before ram so a
+       player-initiated clip is never also a ram. */
+    if(typeof applyShunt==="function"&&applyShunt(pol))return;
     /* contact / ram: only a genuinely closing cop shunts you; a matched-
        speed brush or opposite-direction pass never spikes the meter */
     if(d<TUNING.ramDist&&align>0.2&&G.time>pol.ramCd&&pol.eye>=1&&
@@ -1669,9 +1713,7 @@ function update(dt){
   var lookAhead=TUNING.cameraLookAheadBase+Math.min(TUNING.cameraLookAheadMax,p.speed*TUNING.cameraLookAheadPerSpeed);
   cam.x+=((p.x+Math.cos(p.heading)*lookAhead)-cam.x)*k;
   cam.y+=((p.y+Math.sin(p.heading)*lookAhead)-cam.y)*k;
-  if(G.toastUntil&&G.time>G.toastUntil){
-    document.getElementById("toast").classList.remove("on");G.toastUntil=0;
-  }
+  if(G.toastUntil&&G.time>G.toastUntil)clearToast();
   if(!G.sim)updateHUD();
 }
 function updateHUD(){
