@@ -202,7 +202,9 @@ verify before shipping that lane.
 Player: cab sedan have; cab SUV partial P1; accessible cab van P2;
 rideshare alt P3.
 Police Seattle: patrol SUV P0 (default pursuer; real SPD fleet is
-primarily Ford Police Interceptor SUVs — generic shape, no badge/logo),
+primarily Ford Police Interceptor SUVs — generic shape, no badge/logo;
+livery: dark-navy body, large white POLICE lettering, red/blue light
+bar — not white doors/black-and-white; see section 19),
 interceptor SUV P0, patrol sedan have (minority), unmarked SUV P1,
 motorcycle P1, roadblock unit set P1, unmarked sedan/K9/supervisor/
 police van P2, armored/parking 3-wheeler/state patrol P3.
@@ -380,6 +382,42 @@ Do not: copy licensed vehicle/sign artwork or agency badges/logos;
 ship satellite tiles; add cities before Seattle systems; claim
 realism from staged frames — iPhone playtest is the gate.
 
+## 18. Graphics techniques (12, 2D-canvas adaptations, 2027-01-01)
+
+Module `src/07b-graphics.js` (after `07a-rain.js`), four passes:
+ground (kerb AO + wet car reflections, under buildings/cones),
+world (fog + bloom, under cone edge/EXIT/cars), car finish
+(normal-fake/roughness/clear coat/panel detail inside `drawCar`),
+post (ACES grade + grain overlay + peripheral motion streaks).
+`?gfx=0` disables it. No per-frame shadowBlur; sprites/patterns
+baked once; counts capped. Full table + evidence:
+`loop/slipline-graphics-techniques/TECHNIQUES.md`.
+
+| # | Technique | Status | Where | Perf cost |
+|---|---|---|---|---|
+| 1 | Soft shadows | adapted (existing + kerb contact) | `carShadowSprite` penumbra; `gfxGroundPass` kerb fringe | 2 batched strokes, ~55 edges |
+| 2 | Procedural noise | applied (existing + grain) | `noiseTile` value-noise; grain in grade overlay | baked tiles; grain rides overlay |
+| 3 | Normal maps (fake lighting) | adapted | facade bevel gradients; `gfxCarFinish` flank shading vs heading/light | 1 clipped gradient/car |
+| 4 | Roughness (spec variation) | adapted | `gfxGlossFor` per-model gloss .98→.42; wet sheen (07a) | shared with clear coat |
+| 5 | High-poly mesh | adapted | MODEL_REGISTRY/OSM footprints; panel lines, creases, mirrors in `gfxCarFinish` | ~4 strokes/car, L>38px |
+| 6 | Ambient occlusion | adapted | car contact AO; kerb AO penumbra; baked building-base shade | shared with #1 |
+| 7 | Clear coat | adapted | `gfxCarFinish` specular band + hot streak, plaque-safe | 2-3 clipped fills/car |
+| 8 | Planar reflection | adapted (existing + body) | puddles/streaks (07a); tinted silhouette reflection in `gfxGroundPass` | 1 drawImage/hero car, cached tints |
+| 9 | Volumetric fog | adapted | `gfxWorldPass` world-anchored drifting banks + rain/night haze; dry alpha a third of round 01, rain -40%; still under reduced motion | ≤6 drawImages, 1 baked sprite |
+| 10 | Motion blur | adapted (full-screen rejected: smears cones/EXIT/HUD) | peripheral speed streaks in `gfxPostPass`; off under reduced motion | ≤26 lines, speed>15 |
+| 11 | Emissive bloom | adapted | `gfxWorldPass` additive halos: headlights, sirens, EXIT | 2-3 drawImages, cached sprites |
+| 12 | ACES tone mapping | adapted | `gfxGradeOverlay` third-res split-tone alpha tint + grain, one source-over composite (soft-light dropped round 02: lifted blacks, 6.4ms/draw); DOM HUD untouched | 1 scaled drawImage/frame |
+
+Rejected: true normal/roughness maps, reflection render targets,
+raymarched volumetrics, feedback motion blur, HDR shader pipeline
+(all WebGL; game is 2D canvas by design). Headless perf delta and
+before/after frames: `loop/slipline-graphics-techniques/round-01/`;
+round-02 P1 fixes + fixed-scene probe: `round-02/evidence/`
+(module 10.6ms/draw software raster, canvas 54.8MB;
+real-iPhone fps owed).
+Protect: cone edge/EXIT/player contrast (grade alpha capped, fog
+and bloom under signal layers), roof-plaque legibility.
+
 ## Sources (web research, 2027-01-01)
 
 - OSM Simple 3D Buildings: building outline/part, `height`,
@@ -416,3 +454,31 @@ realism from staged frames — iPhone playtest is the gate.
   style reference only; do not copy/download without licence.
 - Satellite imagery: no tiles shipped (Esri/Bing/Mapbox forbid
   harvesting/redistribution); palette/materials derived, original art.
+
+## 19. Review corrections (2027-01-01, landmarks/iconic/police audit)
+
+Verdict: landmarks+top-view PARTIAL, iconic cars PARTIAL, police
+PARTIAL (model right, livery was unspecified; in-game sedan wrong).
+
+Playable-area additions (downtown/waterfront/Seattle Center crop,
+not citywide): Overlook Walk + Waterfront Park terraces linking
+Pike Place to the piers, Seattle Aquarium Ocean Pavilion (Pier 59,
+with Pier 60), Pioneer Square pergola/totem + Occidental Park,
+Olympic Sculpture Park zig-zag at the NW waterfront edge (backdrop
+if outside graph), Seattle Center International Fountain/Armory.
+Top-view plate must also carry: Queen Anne + Capitol/First Hill
+fabric E/NE, Mt Rainier silhouette SE and Olympics W as backdrop
+only (never gameplay), Bainbridge ferry lane across Elliott Bay.
+Iconic vehicles: player yellow cab is plausible (Seattle Yellow Cab
+runs yellow sedan/SUV/accessible van) but is one company, not a
+city colour — ambient taxi variants should include orange, green
+and white liveries; keep generic, no names/numbers. Monorail,
+ferry, Link, trolleybus and streetcar already captured above.
+Police: SPD primary patrol vehicle is the Ford Police Interceptor
+Utility; city source lists patrol SUVs primarily Ford PIU, Escape
+and Tahoe. Marked livery is dark navy with white lettering and
+red/blue lights — paint that, generic POLICE word only, no shield.
+
+Sources: SPD fleet/PIU — https://seattle.gov/mayor/vision-and-values/federal-immigration-enforcement
+and https://www.seattle.gov/documents/departments/cityauditor/auditreports/2022/spdfleetmgmt_final.pdf
+Waterfront/Seattle Center set — https://visitseattle.org/wp-content/uploads/2026/06/Cruise-Itineraries-2026.pdf

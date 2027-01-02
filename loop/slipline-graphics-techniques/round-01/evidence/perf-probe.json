@@ -1,0 +1,146 @@
+[
+ {
+  "label": "all-on",
+  "frames": 29,
+  "p50": 166.7,
+  "p95": 233.3,
+  "gfx": {
+   "enabled": true,
+   "counts": {
+    "aoEdges": 54,
+    "reflections": 2,
+    "fogBanks": 10,
+    "blooms": 2,
+    "carFinishes": 12,
+    "streaks": 26,
+    "gradeFills": 1,
+    "grain": 1
+   },
+   "spriteMB": 0.775,
+   "sprites": 5,
+   "tints": 2,
+   "reduceMotion": false
+  },
+  "speed": 29.6
+ },
+ {
+  "label": "post-off (grain+streaks)",
+  "frames": 30,
+  "p50": 166.7,
+  "p95": 183.4,
+  "gfx": {
+   "enabled": true,
+   "counts": {
+    "aoEdges": 54,
+    "reflections": 2,
+    "fogBanks": 9,
+    "blooms": 2,
+    "carFinishes": 12,
+    "streaks": 26,
+    "gradeFills": 0,
+    "grain": 1
+   },
+   "spriteMB": 0.775,
+   "sprites": 5,
+   "tints": 2,
+   "reduceMotion": false
+  },
+  "speed": 32.6
+ },
+ {
+  "label": "world-off (fog+bloom+grade)",
+  "frames": 31,
+  "p50": 166.7,
+  "p95": 183.4,
+  "gfx": {
+   "enabled": true,
+   "counts": {
+    "aoEdges": 46,
+    "reflections": 2,
+    "fogBanks": 9,
+    "blooms": 2,
+    "carFinishes": 12,
+    "streaks": 26,
+    "gradeFills": 1,
+    "grain": 1
+   },
+   "spriteMB": 0.775,
+   "sprites": 5,
+   "tints": 2,
+   "reduceMotion": false
+  },
+  "speed": 28.2
+ },
+ {
+  "label": "ground-off (AO+reflection)",
+  "frames": 33,
+  "p50": 150.1,
+  "p95": 166.7,
+  "gfx": {
+   "enabled": true,
+   "counts": {
+    "aoEdges": 46,
+    "reflections": 2,
+    "fogBanks": 10,
+    "blooms": 2,
+    "carFinishes": 424,
+    "streaks": 26,
+    "gradeFills": 1,
+    "grain": 1
+   },
+   "spriteMB": 0.775,
+   "sprites": 5,
+   "tints": 2,
+   "reduceMotion": false
+  },
+  "speed": 40
+ },
+ {
+  "label": "carfinish-off",
+  "frames": 33,
+  "p50": 150,
+  "p95": 216.7,
+  "gfx": {
+   "enabled": true,
+   "counts": {
+    "aoEdges": 43,
+    "reflections": 2,
+    "fogBanks": 8,
+    "blooms": 2,
+    "carFinishes": 0,
+    "streaks": 26,
+    "gradeFills": 1,
+    "grain": 1
+   },
+   "spriteMB": 0.775,
+   "sprites": 5,
+   "tints": 2,
+   "reduceMotion": false
+  },
+  "speed": 32.6
+ },
+ {
+  "label": "all-off (gfx=0 equivalent)",
+  "frames": 40,
+  "p50": 133.3,
+  "p95": 166.6,
+  "gfx": {
+   "enabled": false,
+   "counts": {
+    "aoEdges": 0,
+    "reflections": 0,
+    "fogBanks": 0,
+    "blooms": 0,
+    "carFinishes": 0,
+    "streaks": 0,
+    "gradeFills": 0,
+    "grain": 0
+   },
+   "spriteMB": 0.775,
+   "sprites": 5,
+   "tints": 2,
+   "reduceMotion": false
+  },
+  "speed": 25.4
+ }
+]

@@ -103,6 +103,7 @@ window.__SLIPLINE__={
   },
   simulate:simulate,
   get perf(){return perfStats();},
+  get graphics(){return typeof gfxStats==="function"?gfxStats():null;},
   get levelsInfo(){return LEVELS.slice(0,5).map(function(L){return {
     level:L.index+1,police:L.police,par:L.par,corridorDist:L.corridorDist,
     pressureNorm:Math.round((L.pressureNorm||1)*100)/100,

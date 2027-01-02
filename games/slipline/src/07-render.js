@@ -1847,6 +1847,11 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     ctx.beginPath();ctx.arc(L/2-2.5,indY,2.6,0,7);ctx.fill();
     ctx.beginPath();ctx.arc(-L/2+2.5,indY,2.6,0,7);ctx.fill();
   }
+  /* graphics finish (07b): normal-fake flank shade, roughness
+     specular, clear coat, panel detail — on the leaned body top */
+  if(typeof gfxCarFinish==="function")
+    gfxCarFinish(model,L,Wd,leanLocal(bodyH),heading,isPolice,
+      ambient,sc);
   ctx.restore();
 }
 /* Parked car baked from the same registry model as moving traffic
@@ -9724,6 +9729,9 @@ function draw(){
   /* wet road + puddles over the markings, under buildings/cones */
   if(typeof drawWetRoads==="function")
     drawWetRoads(sc,viewR,performance.now());
+  /* graphics ground pass (07b): kerb AO + wet car reflections,
+     under buildings/cones so occlusion stays literal */
+  if(typeof gfxGroundPass==="function")gfxGroundPass(sc,viewR);
 
   ctx.globalAlpha=1;
   /* In-world street labels dropped: rotated text at speed is clutter;
@@ -9976,6 +9984,10 @@ function draw(){
   drawLandmark(sc);
   drawMonorail(sc);
   if(isSeattleFurniture()&&!introZoom)drawSeattleSigns(sc,viewR);
+  /* graphics world pass (07b): fog, emissive bloom, ACES grade of
+     the world only — cone edge/EXIT/cars drawn after stay crisp */
+  if(typeof gfxWorldPass==="function")
+    gfxWorldPass(sc,viewR,performance.now());
   /* rain streaks over the world, under cone edge/EXIT/cars/badges */
   if(typeof drawRainStreaks==="function")
     drawRainStreaks(sc,performance.now());
@@ -10660,6 +10672,9 @@ function draw(){
     if(bar.classList.contains("yield")!==cover)
       bar.classList.toggle("yield",cover);
   })();
+  /* graphics post pass (07b): peripheral motion streaks + film
+     grain; DOM HUD untouched, centre readability untouched */
+  if(typeof gfxPostPass==="function")gfxPostPass(performance.now());
   /* speedometer: one quiet dial, bottom-right (EXIT distance is HUD-only) */
   if(G.phase==="playing"&&!introZoom){
     var sx=W-52,sy=H-94;
