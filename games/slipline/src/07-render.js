@@ -266,7 +266,7 @@ function stepIntroZoom(now){
   if(p>=0.8)document.body.classList.add("intro-landing"); /* R3 P2: HUD fully in before touchdown, not washed at 4.5s */
   /* SEATTLE caption: in during the hold, gone early in the dive */
   var cap=document.getElementById("introCaption");
-  if(cap)cap.style.opacity=p>0.1?Math.max(0,0.95*(1-(p-0.1)/0.12)):0.95;
+  if(cap)cap.style.opacity=p>0.15?Math.max(0,0.95*(1-(p-0.15)/0.15)):0.95; /* R3: caption readable through hold */
   /* north-up city view rotates to car-forward spread over the dive */
   var pq=Math.max(0,Math.min(1,(p-0.12)/0.82));
   var pe=pq*pq*(3-2*pq);

@@ -1,0 +1,267 @@
+{
+  "shots": [
+    "01-menu-390.png",
+    "02-intro-hold-390.png",
+    "03-intro-mid-390.png",
+    "04-intro-landing-390.png",
+    "05-horniman-390.png",
+    "06-gateway-taj-390.png",
+    "07-csmt-train-390.png",
+    "08-marine-drive-390.png",
+    "09-bus-390.png",
+    "10-car-police-390.png"
+  ],
+  "errors": [],
+  "mumbai": {
+    "backdropReady": true,
+    "transit": [
+      {
+        "kind": "train",
+        "x": 312,
+        "y": 680
+      },
+      {
+        "kind": "bus",
+        "x": 152,
+        "y": -314
+      }
+    ],
+    "bake": {
+      "slices": 6,
+      "maxSliceMs": 2.9,
+      "done": true,
+      "mb": 3.3,
+      "maxLabel": "sea"
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "busPoints": 7,
+      "backdropMB": 3.3,
+      "frame": {
+        "x": -140,
+        "y": 850,
+        "w": 2050,
+        "h": 4200
+      },
+      "district": "fort",
+      "gatewayEastOfShoreM": 2
+    }
+  },
+  "furniture": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "blade": 91,
+      "signal": 192,
+      "oneWay": 32,
+      "turnOnly": 26,
+      "doNotEnter": 21,
+      "stop": 2,
+      "parking": 48
+    },
+    "junctions": 57
+  },
+  "buildings": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "retail": 4,
+      "podium": 6,
+      "parking": 5,
+      "pioneer": 0,
+      "condo": 9,
+      "hotel": 0,
+      "theatre": 3,
+      "construction": 0,
+      "service": 8,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 38,
+      "colonialGothic": 25,
+      "chawl": 27,
+      "mumbaiHighrise": 23,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "generic": 22
+    },
+    "fillerCounts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "generic": 0
+    },
+    "baked": false,
+    "maxProtrudePx": 17
+  },
+  "stateAfterIntro": {
+    "phase": "playing",
+    "level": 1,
+    "policeCount": 2,
+    "playerNode": 5,
+    "playerFrom": 0,
+    "playerPos": {
+      "x": 391,
+      "y": 450
+    },
+    "playerSpeed": 33.5,
+    "playerHeading": -1.7874984305857897,
+    "street": "P D' Mello Road",
+    "seen": false,
+    "searching": false,
+    "threatState": "clear",
+    "coneStates": [
+      "patrol",
+      "patrol"
+    ],
+    "meterLabel": "CATCH — BREAK LINE OF SIGHT",
+    "introOn": false,
+    "detection": 0,
+    "exitRoadDist": 1405,
+    "queueChip": "↱ Shahid Bhagat Singh Marg · fast",
+    "status": "CLEAR",
+    "busted": 0,
+    "bustCause": null,
+    "bustCops": 0,
+    "exitLocked": false,
+    "escaped": false,
+    "queue": null,
+    "autoplay": false,
+    "junctions": 0,
+    "autoQueuedNode": null,
+    "autoHide": false,
+    "spottedTime": 0,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      20
+    ],
+    "time": 0.8,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 0,
+    "driftScore": 0,
+    "nearMisses": 0,
+    "assisted": false,
+    "phaseLabel": "driving",
+    "encounter": null,
+    "encounters": 0,
+    "encounterEpisodes": 0,
+    "lostGuidance": false,
+    "peakBusted": 0,
+    "firstEncounterAt": -99,
+    "firstPressureAt": -99,
+    "feints": 0,
+    "challenge": "SLP-20270102-MUMBAI-L1",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": false,
+    "firstEverSeenAt": -99,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "major",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 0,
+    "policeMode": "model",
+    "policeUturns": 0,
+    "chaseCopSec": 0,
+    "seenCopSec": 0,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": 181,
+        "y": 243,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 295
+      },
+      {
+        "x": -244,
+        "y": 138,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 707
+      }
+    ]
+  },
+  "perf": {
+    "frames": 29,
+    "fps": 6.8,
+    "frameMsAvg": 148.1,
+    "frameMsP50": 133.3,
+    "frameMsP95": 283.3,
+    "frameMsMax": 300,
+    "drawMsAvg": 28.23,
+    "updateMsAvg": 0.49,
+    "bake": {
+      "city": "mumbai-fort",
+      "slices": 25,
+      "maxSliceMs": 95.6,
+      "maxSliceLabel": "noise tile",
+      "detailMaxSliceMs": 95.6,
+      "backdrop": {
+        "slices": 0,
+        "maxSliceMs": 0,
+        "maxSliceLabel": null,
+        "totalMs": 0,
+        "wallMs": 0,
+        "done": false,
+        "ready": false
+      },
+      "totalMs": 786,
+      "wallMs": 0,
+      "done": false,
+      "canvas": {
+        "detailMB": 0,
+        "backdropMB": 0,
+        "noiseMB": 1.8,
+        "compositesMB": 0,
+        "totalMB": 1.8,
+        "budgetMB": 64
+      },
+      "canvasMB": 1.8,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": null
+    },
+    "load": {
+      "city": "mumbai-fort",
+      "totalMs": 62,
+      "cached": true,
+      "parts": {}
+    },
+    "extrude": null
+  }
+}

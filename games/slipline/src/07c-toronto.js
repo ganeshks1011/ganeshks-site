@@ -22,7 +22,7 @@ var TOR={
   cityHall:{x:168,y:194},flatiron:{x:640,y:-330},
   bank:{fcp:{x:311,y:-99},scotia:{x:397,y:-74},
     td:{x:297,y:-205},commerce:{x:383,y:-180}},
-  frame:{x:0,y:-400,w:1100,h:2050},
+  frame:{x:0,y:-540,w:1100,h:2300}, /* R3: islands+caption in frame */
   pathEntrances:[[369,-139],[499,-100],[120,-213],[362,-390],
     [430,145],[22,26]],
   subwayEntrances:[[499,-100],[120,-213],[22,26],[430,145],
@@ -240,9 +240,22 @@ function* buildTorontoBackdropGen(){
     g.save();g.translate(X(cx),Y(cy));g.rotate(-TOR_GRID_ANG);
     g.fillStyle=i===0?"#4a5148":"#2e5a38";
     g.beginPath();
-    g.ellipse(0,0,(i===0?125:155)*k,30*k,0,0,7);g.fill();
-    g.strokeStyle="rgba(230,215,170,.55)";g.lineWidth=3*k;
-    g.stroke();g.restore();
+    g.ellipse(0,0,(i===0?140:175)*k,38*k,0,0,7);g.fill();
+    g.strokeStyle="rgba(236,222,178,.85)";g.lineWidth=5*k;
+    g.stroke();
+    if(i===0){ /* island airport runway */
+      g.strokeStyle="rgba(220,228,238,.8)";g.lineWidth=7*k;
+      g.beginPath();g.moveTo(-95*k,0);g.lineTo(95*k,0);g.stroke();
+    }else{ /* tree canopy dots */
+      g.fillStyle="rgba(90,160,105,.8)";
+      for(var td=0;td<16;td++){
+        var th2=hash(cx+td*23,cy+td);
+        g.beginPath();
+        g.arc((th2-0.5)*280*k,(hash(td,cx)-0.5)*46*k,7*k,0,7);
+        g.fill();
+      }
+    }
+    g.restore();
     path([[cx,torShoreY(cx)+20],[cx,cy+40]]);
     g.strokeStyle="rgba(180,215,240,.3)";g.lineWidth=1.6*k;
     g.setLineDash([7*k,7*k]);g.stroke();g.setLineDash([]);
@@ -257,10 +270,18 @@ function* buildTorontoBackdropGen(){
   disc(TOR.rogers.x,TOR.rogers.y,TOR.rogers.r,"#cfd6dc","#8d979f");
   disc(TOR.rogers.x,TOR.rogers.y,TOR.rogers.r*0.62,null,
     "rgba(90,100,110,.6)");
-  /* CN pod plan: pale concrete concentric, no target rings */
-  disc(TOR.cn.x,TOR.cn.y,17,"#ddd6c6","#b7ad97");
-  disc(TOR.cn.x,TOR.cn.y,12.5,null,"rgba(120,112,94,.65)");
-  disc(TOR.cn.x,TOR.cn.y,8,"#e6dfd0","rgba(120,112,94,.5)");
+  /* CN plan (R3 P1): pod disc + three shaft fins to ground
+     feet, so the tower reads as a shaft, not a target */
+  g.strokeStyle="rgba(216,208,190,.9)";g.lineWidth=6*k;
+  g.lineCap="round";
+  for(var cf=0;cf<3;cf++){
+    var ca=cf/3*Math.PI*2+0.5;
+    g.beginPath();g.moveTo(X(TOR.cn.x),Y(TOR.cn.y));
+    g.lineTo(X(TOR.cn.x+Math.cos(ca)*34),
+      Y(TOR.cn.y+Math.sin(ca)*34));g.stroke();
+  }
+  disc(TOR.cn.x,TOR.cn.y,16,"#ddd6c6","#a89d84");
+  disc(TOR.cn.x,TOR.cn.y,10,"#e6dfd0",null);
   disc(TOR.cn.x,TOR.cn.y,3.5,"#cfc6b0",null);
   /* Union plan: vaulted trainshed bands + headhouse + rail fan */
   g.save();g.translate(X(TOR.union.x),Y(TOR.union.y));
@@ -367,6 +388,70 @@ function drawTorontoBackdrop(){
   return true;
 }
 
+/* Harbourfront cells (R3 P1): painted in the waterfront pass
+   AND repainted in the scene pass, so roofs stay opaque over
+   the generic detail fabric - never outline rectangles. */
+function drawTorHarbourCells(sc){
+  var x0=cam.x-900,x1=cam.x+900;
+  function torSouthClear(hx,hy){
+    if(Math.hypot(hx-TOR.cn.x,hy-TOR.cn.y)<100)return false;
+    if(Math.hypot(hx-TOR.rogers.x,hy-TOR.rogers.y)<108)
+      return false;
+    if(Math.abs(hx-TOR.union.x)<165&&hy>torFrontY(hx)-330)
+      return false;
+    return true;
+  }
+var cell0=Math.floor(x0/62)*62;
+for(var hx=cell0;hx<x1;hx+=62){
+  [-198,-318].forEach(function(off,row){
+    var hh2=detailHash(hx*1.7+row*131,29+row*7);
+    var hy=torFrontY(hx)+off-(hh2-0.5)*26;
+    if(!torSouthClear(hx,hy))return;
+    if(hh2<0.16){ /* park cell: lawn, paths, tree dots */
+      torRectWorld(hx,hy,54,64,"#2c5234",
+        "rgba(160,220,175,.3)",Math.max(1,sc*0.8));
+      torLineWorld([[hx-24,hy],[hx+24,hy]],
+        "rgba(235,230,210,.35)",Math.max(1,2.2*sc));
+      for(var ti=0;ti<7;ti++){
+        var th=detailHash(hx+ti*17,row*31+ti);
+        var ts=toScreen(hx-22+th*44,hy-26+detailHash(ti,hx)*52);
+        ctx.fillStyle=th>0.5?"#3d7a4a":"#356b40";
+        ctx.beginPath();
+        ctx.arc(ts[0],ts[1],Math.max(2,3.4*sc),0,7);ctx.fill();
+      }
+      return;
+    }
+    if(hh2<0.26){ /* surface parking: bay lines, a few cars */
+      torRectWorld(hx,hy,54,58,"#31363d",
+        "rgba(220,230,240,.25)",Math.max(1,sc*0.8));
+      for(var pi=-2;pi<=2;pi++)
+        torLineWorld([[hx+pi*10,hy-24],[hx+pi*10,hy+24]],
+          "rgba(235,240,248,.3)",Math.max(1,0.7*sc));
+      return;
+    }
+    var bw=40+hh2*18,bh=30+detailHash(hx,row)*20;
+    /* R3 P1: opaque roofs, never outline rectangles: shadow,
+       solid podium, solid roof slab, parapet, plant, vents */
+    torRectWorld(hx+5,hy-6,bw+14,bh+14,"rgba(0,0,0,.4)",null);
+    torRectWorld(hx,hy,bw+12,bh+12,"#525e68",
+      "rgba(210,228,242,.55)",Math.max(1,sc*0.9));
+    torRectWorld(hx,hy,bw,bh,hh2>0.6?"#7d8b98":"#6d7d8c",
+      "rgba(230,242,252,.8)",Math.max(1.2,1.4*sc));
+    torRectWorld(hx,hy,bw*0.66,bh*0.64,
+      hh2>0.6?"#8d9ba8":"#7c8c9a",null);
+    torRectWorld(hx+(hh2-0.5)*bw*0.4,hy,bw*0.3,bh*0.34,
+      "#4e5a64","rgba(220,235,248,.5)",Math.max(1,sc*0.8));
+    torRectWorld(hx-bw*0.28,hy+bh*0.22,7,6,"#5d6a76",null);
+    torRectWorld(hx+bw*0.3,hy-bh*0.24,6,5,"#5d6a76",null);
+    for(var wi2=0;wi2<5;wi2++){ /* lit windows on the roof edge */
+      var ws2=toScreen(hx-bw/2+6+wi2*(bw-12)/4,hy-bh/2+3);
+      ctx.fillStyle="rgba(255,214,150,.5)";
+      ctx.fillRect(ws2[0]-1.4*sc,ws2[1]-sc,2.8*sc,2*sc);
+    }
+  });
+}
+}
+
 /* ---- gameplay waterfront: rail lands, Gardiner, quay, harbour ---- */
 function drawTorontoWaterfront(sc){
   if(!isTorontoTheme()||sc<0.55)return;
@@ -419,51 +504,8 @@ function drawTorontoWaterfront(sc){
       ctx.arc(ts4[0],ts4[1],Math.max(2,3.4*sc),0,7);ctx.fill();
     }
   }
+  drawTorHarbourCells(sc);
   var cell0=Math.floor(x0/62)*62;
-  for(var hx=cell0;hx<x1;hx+=62){
-    [-198,-318].forEach(function(off,row){
-      var hh2=detailHash(hx*1.7+row*131,29+row*7);
-      var hy=torFrontY(hx)+off-(hh2-0.5)*26;
-      if(!torSouthClear(hx,hy))return;
-      if(hh2<0.16){ /* park cell: lawn, paths, tree dots */
-        torRectWorld(hx,hy,54,64,"#2c5234",
-          "rgba(160,220,175,.3)",Math.max(1,sc*0.8));
-        torLineWorld([[hx-24,hy],[hx+24,hy]],
-          "rgba(235,230,210,.35)",Math.max(1,2.2*sc));
-        for(var ti=0;ti<7;ti++){
-          var th=detailHash(hx+ti*17,row*31+ti);
-          var ts=toScreen(hx-22+th*44,hy-26+detailHash(ti,hx)*52);
-          ctx.fillStyle=th>0.5?"#3d7a4a":"#356b40";
-          ctx.beginPath();
-          ctx.arc(ts[0],ts[1],Math.max(2,3.4*sc),0,7);ctx.fill();
-        }
-        return;
-      }
-      if(hh2<0.26){ /* surface parking: bay lines, a few cars */
-        torRectWorld(hx,hy,54,58,"#31363d",
-          "rgba(220,230,240,.25)",Math.max(1,sc*0.8));
-        for(var pi=-2;pi<=2;pi++)
-          torLineWorld([[hx+pi*10,hy-24],[hx+pi*10,hy+24]],
-            "rgba(235,240,248,.3)",Math.max(1,0.7*sc));
-        return;
-      }
-      var bw=40+hh2*18,bh=30+detailHash(hx,row)*20;
-      torRectWorld(hx,hy,bw+12,bh+12,"#4b555f",
-        "rgba(190,210,228,.3)",Math.max(1,sc*0.8)); /* podium */
-      torRectWorld(hx,hy,bw,bh,hh2>0.6?"#667684":"#5a6875",
-        "rgba(205,225,240,.45)",Math.max(1,sc));
-      torRectWorld(hx,hy,bw*0.62,bh*0.62,
-        hh2>0.6?"#72828f":"#647482",
-        "rgba(205,225,240,.3)",Math.max(1,sc*0.8));
-      torRectWorld(hx+(hh2-0.5)*bw*0.4,hy,bw*0.3,bh*0.34,
-        "#4e5a64",null); /* roof plant */
-      for(var wi2=0;wi2<5;wi2++){ /* lit windows on the roof edge */
-        var ws2=toScreen(hx-bw/2+6+wi2*(bw-12)/4,hy-bh/2+3);
-        ctx.fillStyle="rgba(255,214,150,.5)";
-        ctx.fillRect(ws2[0]-1.4*sc,ws2[1]-sc,2.8*sc,2*sc);
-      }
-    });
-  }
   /* tree rows + promenade along the quay */
   for(var qtx=cell0;qtx<x1;qtx+=34){
     var qy=torShoreY(qtx)+52;
@@ -527,25 +569,39 @@ function drawTorontoWaterfront(sc){
     ctx.beginPath();ctx.moveTo(ws[0],ws[1]);
     ctx.lineTo(ws[0]+(8+wh*14)*sc,ws[1]+2*sc);ctx.stroke();
   }
-  /* marina slips + moored hulls south of the quay */
+  /* marina (R3 P1): finger piers with real hulls moored both
+     sides - pointed bow, cabin, mast - never skewer lines */
   for(var mx=cell0;mx<x1;mx+=124){
     if(detailHash(mx,41)<0.3)continue;
     var my=torShoreY(mx);
-    torLineWorld([[mx,my+6],[mx-14,my-58]],
-      "rgba(200,215,228,.55)",Math.max(1.2,2.4*sc));
-    for(var bi=0;bi<4;bi++){
-      var bxp=mx-4-bi*3.4,byp=my-14-bi*13;
-      var bs2=toScreen(bxp,byp);
-      if(bs2[0]<-40||bs2[0]>W+40||bs2[1]<-40||bs2[1]>H+40)continue;
-      ctx.save();ctx.translate(bs2[0],bs2[1]);
-      ctx.rotate(camPhi+0.28);
-      ctx.fillStyle=bi%2?"#dfe6ec":"#c9d4de";
-      ctx.beginPath();
-      ctx.ellipse(0,0,Math.max(2,4.6*sc),Math.max(1.2,1.7*sc),
-        0,0,7);ctx.fill();
-      ctx.fillStyle="rgba(40,70,100,.8)";
-      ctx.fillRect(-2.4*sc,-0.8*sc,4.8*sc,1.6*sc);
-      ctx.restore();
+    torLineWorld([[mx,my+8],[mx-16,my-72]],
+      "#8a94a0",Math.max(2,3.4*sc));
+    for(var bi=0;bi<5;bi++){
+      [-1,1].forEach(function(side){
+        if(detailHash(mx+bi*7,side*13)<0.25)return;
+        var bxp=mx-3-bi*3.2+side*9,byp=my-16-bi*13;
+        var bs2=toScreen(bxp,byp);
+        if(bs2[0]<-50||bs2[0]>W+50||bs2[1]<-50||bs2[1]>H+50)
+          return;
+        ctx.save();ctx.translate(bs2[0],bs2[1]);
+        ctx.rotate(camPhi+Math.PI/2+0.22);
+        var hl=Math.max(7,8.5*sc),hw=Math.max(2.6,3*sc);
+        ctx.fillStyle="rgba(0,0,0,.35)";
+        ctx.beginPath();ctx.ellipse(2,3,hl,hw,0,0,7);ctx.fill();
+        ctx.fillStyle=bi%2?"#eef2f5":"#d4dee8"; /* hull */
+        ctx.beginPath();
+        ctx.moveTo(hl,0);ctx.quadraticCurveTo(hl*0.3,-hw,-hl,-hw*0.72);
+        ctx.lineTo(-hl,hw*0.72);
+        ctx.quadraticCurveTo(hl*0.3,hw,hl,0);ctx.fill();
+        ctx.strokeStyle="rgba(30,50,70,.65)";
+        ctx.lineWidth=Math.max(1,0.8*sc);ctx.stroke();
+        ctx.fillStyle=bi%3?"#2e5a7a":"#8a4a42"; /* cabin stripe */
+        ctx.fillRect(-hl*0.45,-hw*0.55,hl*0.75,hw*1.1);
+        ctx.fillStyle="#f4f7fa";
+        ctx.beginPath();ctx.arc(hl*0.05,0,Math.max(1.2,1.3*sc),
+          0,7);ctx.fill(); /* mast */
+        ctx.restore();
+      });
     }
   }
   ctx.restore();
@@ -558,7 +614,9 @@ function torLean(h,sc){
 }
 function drawTorontoScene(sc){
   if(!isTorontoTheme())return;
+  ctx.globalAlpha=1; /* R3 P1: landmarks opaque */
   var u=Math.max(0.35,sc)*(sc<0.9?2.4:(sc<1.6?1.6:1.05));
+  if(sc>=0.55)drawTorHarbourCells(sc); /* opaque roofs */
   /* Rogers Centre dome, west of the tower */
   if(torVisible(TOR.rogers.x,TOR.rogers.y,340)){
     var rs=toScreen(TOR.rogers.x,TOR.rogers.y);
@@ -784,10 +842,13 @@ function drawTorontoScene(sc){
   [[-330,-700,52,34],[30,-730,58,36],[120,-690,46,32],
    [-390,-620,44,30]].forEach(function(hb){
     if(!torVisible(hb[0],hb[1],260))return;
-    torRectWorld(hb[0],hb[1],hb[2],hb[3],"#55626e",
-      "rgba(200,220,235,.4)",Math.max(1,sc));
-    torRectWorld(hb[0],hb[1],hb[2]*0.6,hb[3]*0.6,null,
-      "rgba(200,220,235,.3)",Math.max(1,sc*0.8));
+    torRectWorld(hb[0]+5,hb[1]-6,hb[2],hb[3],
+      "rgba(0,0,0,.4)",null);
+    torRectWorld(hb[0],hb[1],hb[2],hb[3],"#75838f",
+      "rgba(230,242,252,.75)",Math.max(1.2,1.4*sc));
+    torRectWorld(hb[0],hb[1],hb[2]*0.64,hb[3]*0.62,"#85939f",
+      null);
+    torRectWorld(hb[0]-hb[2]*0.2,hb[1],10,8,"#525e68",null);
   });
   /* CN Tower: hexagonal concrete shaft, main pod, SkyPod, antenna.
      Not the Space Needle tripod. Height 553m drives the lean. */
@@ -799,16 +860,26 @@ function drawTorontoScene(sc){
   ctx.ellipse(s[0]+26*u,s[1]+30*u,34*u,13*u,0.72,0,7);ctx.fill();
   ctx.fillStyle="rgba(24,32,42,.4)";
   ctx.beginPath();ctx.arc(s[0],s[1],19*u,0,7);ctx.fill();
-  /* shaft fins from ground feet to the pod */
-  ctx.lineCap="round";
+  /* shaft cue (R3 P1): three tapered concrete fins from wide
+     ground feet converging to the pod - the lean itself shows
+     the shaft, feet anchor it to the plaza */
   for(var fi=0;fi<3;fi++){
     var fa=fi/3*Math.PI*2+0.5+camPhi;
-    ctx.strokeStyle="rgba(196,188,172,.95)";
-    ctx.lineWidth=Math.max(1.8,3.4*u);
+    var fx=s[0]+Math.cos(fa)*17*u,fy=s[1]+Math.sin(fa)*17*u;
+    var px2=-Math.sin(fa),py2=Math.cos(fa);
+    ctx.fillStyle="rgba(203,194,174,.95)";
     ctx.beginPath();
-    ctx.moveTo(s[0]+Math.cos(fa)*6*u,s[1]+Math.sin(fa)*6*u);
-    ctx.lineTo(s[0]+podLean[0],s[1]+podLean[1]);
-    ctx.stroke();
+    ctx.moveTo(fx+px2*4.6*u,fy+py2*4.6*u);
+    ctx.lineTo(fx-px2*4.6*u,fy-py2*4.6*u);
+    ctx.lineTo(s[0]+podLean[0]-px2*1.6*u,
+      s[1]+podLean[1]-py2*1.6*u);
+    ctx.lineTo(s[0]+podLean[0]+px2*1.6*u,
+      s[1]+podLean[1]+py2*1.6*u);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(120,112,94,.6)";
+    ctx.lineWidth=Math.max(1,0.8*u);ctx.stroke();
+    ctx.fillStyle="#b7ad97"; /* ground foot */
+    ctx.beginPath();ctx.arc(fx,fy,4.8*u,0,7);ctx.fill();
   }
   /* hexagonal shaft plan at ground */
   ctx.save();ctx.translate(s[0],s[1]);ctx.rotate(camPhi);
@@ -834,23 +905,18 @@ function drawTorontoScene(sc){
   ctx.beginPath();ctx.arc(px,py,10.4*u,0,7);ctx.stroke();
   ctx.fillStyle="#ddd6c6";
   ctx.beginPath();ctx.arc(px,py,9.2*u,0,7);ctx.fill();
-  ctx.strokeStyle="rgba(140,130,108,.8)";
-  ctx.lineWidth=Math.max(1,0.9*u);
-  [7.2].forEach(function(r){
-    ctx.beginPath();ctx.arc(px,py,r*u,0,7);ctx.stroke();
-  });
-  ctx.strokeStyle="rgba(140,130,108,.35)";
-  for(var sp=0;sp<12;sp++){
-    var spa=sp/12*Math.PI*2;
+  /* window band ticks, no concentric rings (R3 P1) */
+  ctx.strokeStyle="rgba(70,78,88,.75)";
+  ctx.lineWidth=Math.max(1,1.1*u);
+  for(var sp=0;sp<16;sp++){
+    var spa=sp/16*Math.PI*2;
     ctx.beginPath();
-    ctx.moveTo(px+Math.cos(spa)*7.2*u,py+Math.sin(spa)*7.2*u);
-    ctx.lineTo(px+Math.cos(spa)*9.2*u,py+Math.sin(spa)*9.2*u);
+    ctx.moveTo(px+Math.cos(spa)*9.6*u,py+Math.sin(spa)*9.6*u);
+    ctx.lineTo(px+Math.cos(spa)*11.2*u,py+Math.sin(spa)*11.2*u);
     ctx.stroke();
   }
   ctx.fillStyle="#e6dfd0";
   ctx.beginPath();ctx.arc(px,py,3.4*u,0,7);ctx.fill();
-  ctx.strokeStyle="rgba(140,130,108,.8)";
-  ctx.beginPath();ctx.arc(px,py,3.4*u,0,7);ctx.stroke();
   /* SkyPod + antenna above the main pod, same pale concrete */
   var kx=s[0]+skyLean[0],ky=s[1]+skyLean[1];
   ctx.strokeStyle="rgba(216,208,190,.95)";
@@ -861,7 +927,6 @@ function drawTorontoScene(sc){
   ctx.strokeStyle="rgba(140,130,108,.85)";
   ctx.lineWidth=Math.max(1,0.9*u);
   ctx.beginPath();ctx.arc(kx,ky,4.6*u,0,7);ctx.stroke();
-  ctx.beginPath();ctx.arc(kx,ky,2.6*u,0,7);ctx.stroke();
   var antLean=torLean(553,sc);
   ctx.strokeStyle="rgba(240,236,226,.95)";
   ctx.lineWidth=Math.max(1.2,1.4*u);

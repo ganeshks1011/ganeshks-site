@@ -178,7 +178,7 @@ function* buildMumbaiBackdropGen(){
   /* district fabric blocks, tone by district */
   var roofs={fort:["#5d5347","#685c4e","#544a3f","#635243"],
     deco:["#756a58","#7f7460","#6a6050"],
-    chawl:["#5a4c40","#645243","#50443a","#6a5947"],
+    chawl:["#5d5347","#66584a","#574c40","#6a5c4c"],
     port:["#565c63","#60666d","#4c5258"],
     worli:["#5d5a52","#686258","#54504a"],
     bandra:["#625e54","#6c665a","#59554c"]};
@@ -187,12 +187,13 @@ function* buildMumbaiBackdropGen(){
      No aligned grid survives at intro scale. */
   var distAng={fort:0.1,deco:-0.42,chawl:0.24,port:0.02,
     worli:-0.18,bandra:0.3};
-  for(var bx=-980;bx<900;bx+=34){
-    for(var by=-1150;by<3300;by+=34){
+  for(var bx=-980;bx<900;bx+=27){
+    for(var by=-1150;by<3300;by+=27){
+      if(((by+1150)/27)%10===0)yield "fabric";
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
       var wx=bx+(hh-0.5)*44,wy=by+(h2-0.5)*44;
       if(wx<mumWestX(wy)+26||wx>mumEastX(wy)-26)continue;
-      if(hh<0.09)continue; /* lanes / courtyards */
+      if(hh<0.035)continue; /* lanes / courtyards (R3: intro-mid void) */
       var dist=mumDistrict(wx,wy);
       var pal=roofs[dist]||roofs.fort;
       var bw=(20+h2*30+(hh>0.86?22:0))*k;
@@ -200,7 +201,7 @@ function* buildMumbaiBackdropGen(){
       g.save();
       g.translate(X(wx),Y(wy));
       g.rotate((distAng[dist]||0)+(hh-0.5)*0.55);
-      g.globalAlpha=0.5+h2*0.42;
+      g.globalAlpha=0.72+h2*0.28;
       g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
@@ -210,7 +211,6 @@ function* buildMumbaiBackdropGen(){
       }
       g.restore();
     }
-    if(((bx+980)/34)%3===0)yield "fabric";
   }
   /* maidans + gardens */
   [[-475,-115,118,258],[118,-264,104,104],[-330,2520,170,112],
@@ -315,27 +315,35 @@ function* buildMumbaiBackdropGen(){
   }
   /* Gateway arch plan + jetty; generic Taj dome west of it */
   g.fillStyle="#c9a86a";
-  g.fillRect(X(MUM.gateway.x-34),Y(MUM.gateway.y+26),68*k,52*k);
-  g.fillStyle="#0a2c44";
-  g.fillRect(X(MUM.gateway.x-13),Y(MUM.gateway.y+20),26*k,40*k);
-  disc(MUM.gateway.x,MUM.gateway.y,17,"#e0bc78","#8a6a34");
+  g.fillRect(X(MUM.gateway.x-36),Y(MUM.gateway.y+28),72*k,56*k);
+  g.fillStyle="#171310"; /* arch opening: dark slot through E-W */
+  g.fillRect(X(MUM.gateway.x-36),Y(MUM.gateway.y+12),72*k,24*k);
+  disc(MUM.gateway.x,MUM.gateway.y,13,"#e8cc90","#8a6a34");
   [[-30,-22],[30,-22],[-30,22],[30,22]].forEach(function(o){
     disc(MUM.gateway.x+o[0],MUM.gateway.y+o[1],8,"#d8b06a",null);
   });
   g.fillStyle="#6a6258";
   g.fillRect(X(MUM.gateway.x+36),Y(MUM.gateway.y+8),90*k,16*k);
   /* Taj wings pale stone either side, dome centred between */
-  g.fillStyle="#9a8a74";
-  g.fillRect(X(MUM.taj.x-86),Y(MUM.taj.y+24),54*k,48*k);
-  g.fillRect(X(MUM.taj.x+32),Y(MUM.taj.y+24),54*k,48*k);
-  g.fillStyle="#7d6e5c";
-  g.fillRect(X(MUM.taj.x-30),Y(MUM.taj.y+28),60*k,56*k);
-  disc(MUM.taj.x,MUM.taj.y,23,"#a8503f","#e8c9a0");
-  disc(MUM.taj.x,MUM.taj.y,11,"#c97a66",null);
+  g.fillStyle="#d6c6a8"; /* pale stone wings + window bands */
+  g.fillRect(X(MUM.taj.x-88),Y(MUM.taj.y+26),56*k,52*k);
+  g.fillRect(X(MUM.taj.x+32),Y(MUM.taj.y+26),56*k,52*k);
+  g.fillStyle="rgba(52,42,32,.75)";
+  [-88,32].forEach(function(ox){
+    for(var wb=0;wb<3;wb++)
+      g.fillRect(X(MUM.taj.x+ox+5),Y(MUM.taj.y+16-wb*15),46*k,5*k);
+  });
+  g.fillStyle="#cbb894";
+  g.fillRect(X(MUM.taj.x-31),Y(MUM.taj.y+29),62*k,58*k);
+  disc(MUM.taj.x,MUM.taj.y,21,"#e8dcc4","#a08c6e"); /* pale dome */
+  disc(MUM.taj.x,MUM.taj.y,4,"#f4ecd8",null);
   /* CSMT shed + dome; Rajabai tower; Horniman ring */
   g.save();g.translate(X(MUM.csmt.x),Y(MUM.csmt.y));
-  g.rotate(0.12);g.fillStyle="#7d6a52";
-  g.fillRect(-42*k,-95*k,84*k,190*k);
+  g.rotate(0.12);
+  ["#6e5c46","#7d6a52","#97835f","#7d6a52","#6e5c46"]
+  .forEach(function(band,bi){
+    g.fillStyle=band;
+    g.fillRect((-42+bi*16.8)*k,-95*k,16.8*k,190*k);});
   g.strokeStyle="rgba(240,230,210,.5)";g.lineWidth=2*k;
   for(var ui=-3;ui<=3;ui++){
     g.beginPath();g.moveTo(ui*12*k,-95*k);
@@ -511,8 +519,50 @@ function mumLean(h,sc){
   return typeof extrudeShiftForHeight==="function"?
     extrudeShiftForHeight(h,sc):[0,-Math.min(56,h*0.12*sc)];
 }
+/* Pale dome with meridian ribs + finial. Never concentric
+   rings: rings read as a target at 390px (R3 P0). */
+function mumDome(x,y,r,light,dark){
+  var g=ctx.createRadialGradient(x-r*0.45,y-r*0.45,r*0.12,x,y,r);
+  g.addColorStop(0,light);g.addColorStop(1,dark);
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(70,54,34,.65)";
+  ctx.lineWidth=Math.max(1,r*0.07);
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();
+  ctx.strokeStyle="rgba(70,54,34,.4)";
+  for(var i=0;i<10;i++){
+    var a=i/10*Math.PI*2;
+    ctx.beginPath();
+    ctx.moveTo(x+Math.cos(a)*r*0.22,y+Math.sin(a)*r*0.22);
+    ctx.quadraticCurveTo(x+Math.cos(a+0.35)*r*0.62,
+      y+Math.sin(a+0.35)*r*0.62,
+      x+Math.cos(a)*r,y+Math.sin(a)*r);
+    ctx.stroke();
+  }
+  ctx.fillStyle="#f4ecd8";
+  ctx.beginPath();ctx.arc(x,y,r*0.16,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(70,54,34,.8)";
+  ctx.beginPath();ctx.moveTo(x,y-r*0.16);
+  ctx.lineTo(x,y-r*0.42);ctx.stroke();
+}
+/* Corner turret: stone drum + conical cap spokes + finial. */
+function mumTurret(x,y,r){
+  ctx.fillStyle="#d8b06a";
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(90,64,32,.7)";
+  ctx.lineWidth=Math.max(1,r*0.14);
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();
+  ctx.strokeStyle="rgba(90,64,32,.45)";
+  for(var i=0;i<6;i++){
+    var a=i/6*Math.PI*2+0.4;
+    ctx.beginPath();ctx.moveTo(x,y);
+    ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);ctx.stroke();
+  }
+  ctx.fillStyle="#8a6a34";
+  ctx.beginPath();ctx.arc(x,y,r*0.24,0,7);ctx.fill();
+}
 function drawMumbaiScene(sc){
   if(!isMumbaiTheme())return;
+  ctx.globalAlpha=1; /* R3 P0: landmarks opaque, never wireframe */
   /* Marine Drive arc repainted over building clutter (R2 P0:
      the lit arc must read as an actual arc in gameplay frame) */
   if(sc>=0.55&&mumVisible(-660,80,900)){
@@ -601,69 +651,73 @@ function drawMumbaiScene(sc){
     ctx.fillStyle="#e8e2d4";
     ctx.beginPath();ctx.arc(fs[0],fs[1],4*sc,0,7);ctx.fill();
   }
-  /* CSMT: Gothic terminus (R2 P0 facade+train frame): arched
-     south facade band, dome centred on it, turrets, ribbed shed
-     behind, stabled local rake alongside so a train is always
-     in frame at the terminus. Generic massing, no signage. */
-  if(mumVisible(MUM.csmt.x,MUM.csmt.y,460)){
-    mumRectWorld(MUM.csmt.x,MUM.csmt.y+38,62,138,0.12,"#5d5042",
-      "rgba(240,230,210,.45)",Math.max(1,sc));
-    for(var ui=-3;ui<=3;ui++)
-      mumLineWorld([[MUM.csmt.x+ui*10,MUM.csmt.y-28],
-        [MUM.csmt.x+ui*10+17,MUM.csmt.y+104]],
-        "rgba(240,230,210,.32)",Math.max(1,0.9*sc));
-    for(var ti=0;ti<7;ti++)
-      mumLineWorld([[MUM.csmt.x-28+ti*3,MUM.csmt.y-18+ti*19],
-        [MUM.csmt.x+30+ti*3,MUM.csmt.y-18+ti*19]],
-        "rgba(30,24,18,.35)",Math.max(1,1.1*sc));
-    /* stabled rake east of the shed: purple/white EMU cars */
+  /* CSMT (R3 P0): opaque site plate suppressing fabric, solid
+     ribbed shed roof (bands + transverse ribs + glazed strips),
+     ribbed arched facade, pale ribbed dome (no target rings),
+     train centred alongside the shed spanning its length. */
+  if(mumVisible(MUM.csmt.x,MUM.csmt.y,480)){
+    mumRectWorld(MUM.csmt.x+8,MUM.csmt.y+16,152,214,0.12,
+      "#50463a",null); /* opaque site, no wireframe void */
+    mumRectWorld(MUM.csmt.x+54,MUM.csmt.y+38,34,176,0.12,
+      "#37312a",null); /* platform cutting east of shed */
+    /* shed roof: five solid longitudinal bands, ridge centre */
+    ["#5d4c38","#7d6a52","#a8906c","#7d6a52","#5d4c38"]
+    .forEach(function(band,bi){
+      mumRectWorld(MUM.csmt.x-24+bi*12,MUM.csmt.y+38,12.5,172,
+        0.12,band,null);
+    });
+    mumRectWorld(MUM.csmt.x,MUM.csmt.y+38,62,172,0.12,null,
+      "rgba(250,240,220,.6)",Math.max(1,1.2*sc));
+    for(var ti=0;ti<12;ti++) /* transverse ribs */
+      mumLineWorld([[MUM.csmt.x-30+ti*1.9,MUM.csmt.y-44+ti*15],
+        [MUM.csmt.x+30+ti*1.9,MUM.csmt.y-44+ti*15]],
+        "rgba(34,26,18,.55)",Math.max(1,1.3*sc));
+    [-16,16].forEach(function(goff){ /* glazed strips */
+      mumLineWorld([[MUM.csmt.x+goff,MUM.csmt.y-42],
+        [MUM.csmt.x+goff+20,MUM.csmt.y+118]],
+        "rgba(165,205,230,.45)",Math.max(1.4,3*sc));
+    });
+    mumLineWorld([[MUM.csmt.x,MUM.csmt.y-44],
+      [MUM.csmt.x+20,MUM.csmt.y+120]],
+      "rgba(255,248,224,.7)",Math.max(1.2,1.8*sc)); /* ridge */
+    /* centred train: 6 EMU cars spanning the shed, cab ends */
     for(var tci=0;tci<6;tci++){
-      var tcy=MUM.csmt.y-6+tci*23;
-      mumRectWorld(MUM.csmt.x+52,tcy,11,21,0.12,"#e8e6f0",
-        "rgba(40,30,60,.6)",Math.max(1,sc*0.8));
-      mumRectWorld(MUM.csmt.x+52,tcy,11,5,0.12,"#6a3fa0",null);
-      mumRectWorld(MUM.csmt.x+52,tcy+7,8,3,0.12,
-        "rgba(24,38,52,.9)",null);
+      var tcy=MUM.csmt.y-32+tci*28;
+      mumRectWorld(MUM.csmt.x+54,tcy,14,26,0.12,"#f0eef6",
+        "rgba(40,30,60,.7)",Math.max(1,sc*0.9));
+      mumRectWorld(MUM.csmt.x+54,tcy,14,6,0.12,"#6a3fa0",null);
+      mumRectWorld(MUM.csmt.x+54,tcy-8,10,4,0.12,
+        "rgba(24,38,52,.95)",null);
+      mumRectWorld(MUM.csmt.x+54,tcy+8,10,3,0.12,
+        "rgba(24,38,52,.8)",null);
     }
-    /* facade: pale stone band, arched window row, gable line */
-    mumRectWorld(MUM.csmt.x,MUM.csmt.y-52,96,40,0.12,"#8a7458",
-      "rgba(250,240,220,.65)",Math.max(1,sc));
-    mumRectWorld(MUM.csmt.x,MUM.csmt.y-52,84,30,0.12,null,
-      "rgba(250,240,220,.45)",Math.max(1,sc*0.8));
+    /* facade: ribbed pale stone, arched windows, gable */
+    mumRectWorld(MUM.csmt.x,MUM.csmt.y-58,104,44,0.12,"#9a8264",
+      "rgba(250,240,220,.7)",Math.max(1,1.2*sc));
+    for(var ri=-6;ri<=6;ri++) /* facade ribs */
+      mumLineWorld([[MUM.csmt.x+ri*8,MUM.csmt.y-78],
+        [MUM.csmt.x+ri*8+5,MUM.csmt.y-38]],
+        "rgba(60,46,30,.55)",Math.max(1,1.2*sc));
+    mumPolyWorld([[MUM.csmt.x-30,MUM.csmt.y-80],
+      [MUM.csmt.x+30,MUM.csmt.y-80],[MUM.csmt.x,MUM.csmt.y-98]],
+      "#a8906c","rgba(250,240,220,.65)",Math.max(1,sc));
     for(var ai=-4;ai<=4;ai++){
-      if(!ai)continue; /* centre bay carries the dome */
-      var as=toScreen(MUM.csmt.x+ai*10.5,MUM.csmt.y-58);
-      ctx.fillStyle="rgba(38,30,22,.9)";
+      if(!ai)continue;
+      var as=toScreen(MUM.csmt.x+ai*11,MUM.csmt.y-62);
+      ctx.fillStyle="rgba(30,22,16,.95)";
       ctx.beginPath();
-      ctx.ellipse(as[0],as[1],3.1*u,5.2*u,0,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(250,240,220,.7)";
-      ctx.lineWidth=Math.max(1,0.8*u);ctx.stroke();
+      ctx.ellipse(as[0],as[1],3.6*u,6*u,0,0,7);ctx.fill();
+      ctx.strokeStyle="rgba(250,240,220,.8)";
+      ctx.lineWidth=Math.max(1,0.9*u);ctx.stroke();
     }
-    var cs=toScreen(MUM.csmt.x,MUM.csmt.y-52);
-    var cl=mumLean(42,sc);
-    var cdx=cs[0]+cl[0]*0.3,cdy=cs[1]+cl[1]*0.3; /* centred dome */
+    var cs=toScreen(MUM.csmt.x,MUM.csmt.y-58);
     ctx.fillStyle="rgba(0,0,0,.3)";
     ctx.beginPath();
     ctx.ellipse(cs[0]+12*u,cs[1]+14*u,26*u,10*u,0.7,0,7);ctx.fill();
-    var dg=ctx.createRadialGradient(cdx-7*u,cdy-7*u,3*u,cdx,cdy,18*u);
-    dg.addColorStop(0,"#d8b890");dg.addColorStop(1,"#8a6a4a");
-    ctx.fillStyle=dg;ctx.beginPath();
-    ctx.arc(cdx,cdy,12*u,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(90,70,50,.6)";
-    ctx.lineWidth=Math.max(1,u);
-    [0.68,0.4].forEach(function(f){
-      ctx.beginPath();ctx.arc(cdx,cdy,12*u*f,0,7);ctx.stroke();
-    });
-    ctx.fillStyle="#f0d8b8";
-    ctx.beginPath();ctx.arc(cdx,cdy-12*u,2*u,0,7);ctx.fill();
-    [[-44,-66],[44,-66],[-44,-38],[44,-38]].forEach(function(o){
+    mumDome(cs[0],cs[1],12.5*u,"#e0c8a0","#8a6a4a");
+    [[-48,-74],[48,-74],[-48,-42],[48,-42]].forEach(function(o){
       var ts=toScreen(MUM.csmt.x+o[0],MUM.csmt.y+o[1]);
-      ctx.fillStyle="#c9b490";
-      ctx.beginPath();ctx.arc(ts[0],ts[1],5.5*u,0,7);ctx.fill();
-      ctx.fillStyle="#7a5a3a";
-      ctx.beginPath();ctx.moveTo(ts[0]-4*u,ts[1]-3*u);
-      ctx.lineTo(ts[0]+4*u,ts[1]-3*u);ctx.lineTo(ts[0],ts[1]-11*u);
-      ctx.closePath();ctx.fill();
+      mumTurret(ts[0],ts[1],5.5*u);
     });
   }
   /* Bandra skyline + Sea Link pylons (backdrop, low zoom) */
@@ -702,42 +756,38 @@ function drawMumbaiScene(sc){
   /* Gateway of India: yellow-basalt arch, central dome, four
      turrets, harbour steps + jetty. 26m. Generic Taj dome
      silhouette opposite, no logo or name. */
-  if(mumVisible(MUM.taj.x,MUM.taj.y,420)){
-    /* Taj wings (R2 P0): stepped pale-stone wings with window
-       bands flanking a central block, dome centred between -
-       never a lone red disc on grey slabs. Generic, no logo. */
-    [-58,58].forEach(function(ox){
-      mumRectWorld(MUM.taj.x+ox,MUM.taj.y,50,62,0,"#8d7c66",
-        "rgba(240,225,200,.5)",Math.max(1,sc));
-      mumRectWorld(MUM.taj.x+ox,MUM.taj.y,38,50,0,"#9a8a74",
-        "rgba(240,225,200,.4)",Math.max(1,sc*0.8));
-      for(var wi=-2;wi<=2;wi++)
-        mumLineWorld([[MUM.taj.x+ox-16,MUM.taj.y+wi*11],
-          [MUM.taj.x+ox+16,MUM.taj.y+wi*11]],
-          "rgba(52,42,32,.55)",Math.max(1,1.1*sc));
+  if(mumVisible(MUM.taj.x,MUM.taj.y,460)){
+    /* Taj (R3 P0): pale stone wings with strong dark window
+       bands, pale ribbed dome, corner turretlets. Generic
+       silhouette only, no logo or name. */
+    mumRectWorld(MUM.taj.x,MUM.taj.y,196,92,0,"#574e40",null);
+    [-62,62].forEach(function(ox){
+      mumRectWorld(MUM.taj.x+ox,MUM.taj.y,56,70,0,"#d6c6a8",
+        "rgba(90,72,48,.65)",Math.max(1,1.2*sc));
+      mumRectWorld(MUM.taj.x+ox,MUM.taj.y,44,58,0,"#e2d4b4",
+        "rgba(90,72,48,.4)",Math.max(1,sc*0.8));
+      for(var wi=-2;wi<=2;wi++){ /* window bands + lit ticks */
+        mumRectWorld(MUM.taj.x+ox,MUM.taj.y+wi*13,40,4,0,
+          "rgba(70,58,42,.8)",null);
+        for(var tk=-3;tk<=3;tk++)
+          mumRectWorld(MUM.taj.x+ox+tk*5.5,MUM.taj.y+wi*13,
+            2,2.8,0,"rgba(255,226,175,.55)",null);
+      }
     });
     var js=toScreen(MUM.taj.x,MUM.taj.y);
-    var jl=mumLean(55,sc);
-    var jdx=js[0]+jl[0]*0.3,jdy=js[1]+jl[1]*0.3; /* centred dome */
     ctx.fillStyle="rgba(0,0,0,.3)";
     ctx.beginPath();
-    ctx.ellipse(js[0]+16*u,js[1]+18*u,34*u,13*u,0.7,0,7);ctx.fill();
-    mumRectWorld(MUM.taj.x,MUM.taj.y,54,62,0,"#7d6e5c",
-      "rgba(240,225,200,.55)",Math.max(1,sc));
-    mumRectWorld(MUM.taj.x,MUM.taj.y,42,50,0,null,
-      "rgba(240,225,200,.4)",Math.max(1,sc*0.8));
-    var jg=ctx.createRadialGradient(jdx-8*u,jdy-8*u,4*u,jdx,jdy,22*u);
-    jg.addColorStop(0,"#d89a84");jg.addColorStop(0.6,"#a8503f");
-    jg.addColorStop(1,"#74322a");
-    ctx.fillStyle=jg;ctx.beginPath();
-    ctx.arc(jdx,jdy,11.5*u,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(255,220,190,.6)";
-    ctx.lineWidth=Math.max(1,1.2*u);
-    [0.7,0.42].forEach(function(f){
-      ctx.beginPath();ctx.arc(jdx,jdy,11.5*u*f,0,7);ctx.stroke();
+    ctx.ellipse(js[0]+16*u,js[1]+18*u,36*u,13*u,0.7,0,7);ctx.fill();
+    mumRectWorld(MUM.taj.x,MUM.taj.y,62,72,0,"#cbb894",
+      "rgba(90,72,48,.65)",Math.max(1,1.2*sc));
+    for(var wi2=-2;wi2<=2;wi2++)
+      mumRectWorld(MUM.taj.x,MUM.taj.y+wi2*14,54,4,0,
+        "rgba(70,58,42,.75)",null);
+    mumDome(js[0],js[1],13*u,"#f0e6ce","#b09a76"); /* pale dome */
+    [[-88,-32],[88,-32],[-88,32],[88,32]].forEach(function(o){
+      var ts=toScreen(MUM.taj.x+o[0],MUM.taj.y+o[1]);
+      mumTurret(ts[0],ts[1],4.6*u);
     });
-    ctx.fillStyle="#f0d8b8";
-    ctx.beginPath();ctx.arc(jdx,jdy-11.5*u,2.2*u,0,7);ctx.fill();
   }
   if(!mumVisible(MUM.gateway.x,MUM.gateway.y,460))return;
   var gs=toScreen(MUM.gateway.x,MUM.gateway.y);
@@ -756,40 +806,45 @@ function drawMumbaiScene(sc){
     ctx.fillStyle="#3f6a8a";ctx.fillRect(-8*u,-2.6*u,15*u,5.2*u);
     ctx.restore();
   });
-  /* arch block: piers, opening, jali bands, dome, turrets */
-  /* arch block (R2 P0): opening wider than the dome, dome
-     centred on the arch - the arch reads first, dome second */
-  mumRectWorld(MUM.gateway.x,MUM.gateway.y,62,50,0,"#c9a86a",
-    "rgba(90,64,32,.65)",Math.max(1,1.2*sc));
-  mumRectWorld(MUM.gateway.x,MUM.gateway.y,50,40,0,null,
-    "rgba(90,64,32,.5)",Math.max(1,sc));
-  mumRectWorld(MUM.gateway.x,MUM.gateway.y,34,44,0,"#241f18",
-    "rgba(240,220,180,.7)",Math.max(1,1.2*sc));
-  mumRectWorld(MUM.gateway.x,MUM.gateway.y,20,34,0,null,
-    "rgba(240,220,180,.45)",Math.max(1,sc*0.8));
-  var gdx=gs[0],gdy=gs[1]; /* dome centred on arch */
-  var gg=ctx.createRadialGradient(gdx-6*u,gdy-6*u,3*u,gdx,gdy,15*u);
-  gg.addColorStop(0,"#f0d098");gg.addColorStop(1,"#a87f42");
-  ctx.fillStyle=gg;ctx.beginPath();
-  ctx.arc(gdx,gdy,8.2*u,0,7);ctx.fill();
-  ctx.strokeStyle="rgba(90,64,32,.6)";ctx.lineWidth=Math.max(1,u);
-  [0.66,0.36].forEach(function(f){
-    ctx.beginPath();ctx.arc(gdx,gdy,8.2*u*f,0,7);ctx.stroke();
+  /* Gateway (R3 P0): dark arch opening slot through the block
+     (harbour axis), jali piers either side, four corner
+     turrets, small pale ribbed dome over the arch. The opening
+     reads first, never a gold box with a target. */
+  mumRectWorld(MUM.gateway.x,MUM.gateway.y,104,84,0,"#6a5f4c",
+    null); /* plaza plate */
+  mumRectWorld(MUM.gateway.x,MUM.gateway.y,72,56,0,"#c9a86a",
+    "rgba(90,64,32,.75)",Math.max(1,1.4*sc));
+  /* piers N/S of the opening with jali lattice dots */
+  [-19,19].forEach(function(oy){
+    mumRectWorld(MUM.gateway.x,MUM.gateway.y+oy,64,16,0,
+      "#d8b878","rgba(90,64,32,.5)",Math.max(1,sc));
+    for(var jx=-4;jx<=4;jx++)for(var jy=-1;jy<=1;jy++){
+      var jp=toScreen(MUM.gateway.x+jx*7,MUM.gateway.y+oy+jy*4.5);
+      ctx.fillStyle="rgba(70,50,26,.75)";
+      ctx.beginPath();
+      ctx.arc(jp[0],jp[1],Math.max(1,1.1*u),0,7);ctx.fill();
+    }
   });
-  [[-26,-20],[26,-20],[-26,20],[26,20]].forEach(function(o){
+  /* the arch opening: dark through-slot, arched face lines */
+  mumRectWorld(MUM.gateway.x,MUM.gateway.y,74,23,0,"#120e0a",
+    "rgba(240,220,180,.85)",Math.max(1,1.4*sc));
+  [-30,30].forEach(function(ox){
+    var ap=toScreen(MUM.gateway.x+ox,MUM.gateway.y);
+    ctx.strokeStyle="rgba(240,220,180,.9)";
+    ctx.lineWidth=Math.max(1.2,1.6*u);
+    ctx.beginPath();
+    ctx.ellipse(ap[0],ap[1],4.2*u,9.5*u,camPhi,0,7);ctx.stroke();
+  });
+  mumDome(gs[0],gs[1],8.6*u,"#f0d8a4","#a87f42");
+  [[-31,-23],[31,-23],[-31,23],[31,23]].forEach(function(o){
     var ts=toScreen(MUM.gateway.x+o[0],MUM.gateway.y+o[1]);
-    ctx.fillStyle="#d8b06a";
-    ctx.beginPath();ctx.arc(ts[0],ts[1],5.2*u,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(90,64,32,.6)";
-    ctx.beginPath();ctx.arc(ts[0],ts[1],5.2*u,0,7);ctx.stroke();
-    ctx.fillStyle="#a87f42";
-    ctx.beginPath();ctx.arc(ts[0],ts[1],3*u,0,7);ctx.fill();
+    mumTurret(ts[0],ts[1],6*u);
   });
   /* harbour steps west of the arch */
   for(var st=0;st<3;st++)
-    mumLineWorld([[MUM.gateway.x-44-st*9,MUM.gateway.y-30],
-      [MUM.gateway.x-44-st*9,MUM.gateway.y+30]],
-      "rgba(230,215,180,.55)",Math.max(1,1.4*sc));
+    mumLineWorld([[MUM.gateway.x-52-st*9,MUM.gateway.y-32],
+      [MUM.gateway.x-52-st*9,MUM.gateway.y+32]],
+      "rgba(230,215,180,.6)",Math.max(1,1.6*sc));
 }
 
 /* ---- transit: local trains + BEST-style bus, render-only ---- */
