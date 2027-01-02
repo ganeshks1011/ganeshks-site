@@ -157,6 +157,9 @@ window.__SLIPLINE__={
   /* Mumbai assets: backdrop bake + validator. */
   get mumbai(){return typeof mumbaiInfo==="function"?
     mumbaiInfo():null;},
+  /* Delhi assets: backdrop bake + validator. */
+  get delhi(){return typeof delhiInfo==="function"?
+    delhiInfo():null;},
   /* Seattle rain: weather state, seeded auto, caps/counts, the
      exact sample painter the contact sheet uses. */
   rain:{kinds:RAIN_SAMPLES.map(function(r){return r.id;}),

@@ -493,6 +493,59 @@ test('mumbai city: intro, landmarks, kaali-peeli, IRC, transit',()=>{
   assert.ok(mum.transit.length>=2,'train + bus render-only');
 });
 
+test('delhi city: intro, landmarks, auto, PCR, IRC, metro',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('delhi-cp');
+  const del=hooks.delhi;
+  assert.equal(del.validate.ok,true,
+    JSON.stringify(del.validate.errors));
+  assert.ok(del.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.DEL.indiaGate.h,42,'India Gate true height');
+  assert.ok(del.validate.indiaGateFromCpM>700,
+    'India Gate backdrop, never inside CP');
+  assert.ok(sandbox.DEL.rashtrapati.x<sandbox.DEL.parliament.x,
+    'Rashtrapati west of Parliament');
+  assert.ok(sandbox.DEL.redFort.x<
+    sandbox.delYamunaX(sandbox.DEL.redFort.y),
+    'Red Fort west bank of Yamuna');
+  const map=sandbox.MAP_REGISTRY.find(m=>m.id==='delhi-cp');
+  assert.equal(map.introZoom,true,'5s whole-city intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // iconic green-yellow auto, 1-cyl, no logo
+  const theme=sandbox.THEME_REGISTRY.find(t=>t.id==='delhi');
+  assert.equal(theme.player.model,'autoDelhi');
+  assert.equal(theme.player.body,'#16a34a','green lower');
+  assert.equal(theme.player.roof,'#facc15','yellow canopy');
+  assert.equal(theme.player.label,'','no operator logo text');
+  assert.equal(theme.engine.cylinders,1,'auto single-cylinder');
+  assert.equal(theme.driveSide,'left');
+  // Delhi Police PCR MPV: white, red/blue stripes, no crest
+  assert.equal(theme.police.model,'policeDelhiPcr');
+  assert.equal(theme.police.body,'#f8fafc');
+  assert.equal(theme.police.stripe,'#dc2626');
+  assert.equal(theme.police.accentStripe,'#1d4ed8');
+  assert.deepEqual(theme.police.lightBar,['#dc2626','#2563eb']);
+  // archetypes: colonnade/lutyens/market assigned, no leaks
+  const bv=hooks.buildings.validate();
+  assert.equal(bv.ok,true,JSON.stringify(bv.errors));
+  for(const id of ['cpColonnade','lutyensStone','delhiMarket'])
+    assert.ok(bv.counts[id]>0,id+' assigned in Delhi');
+  assert.equal(bv.counts.bankTower,0,'Toronto archetype no leak');
+  assert.equal(bv.counts.artDeco,0,'Mumbai archetype no leak');
+  // shared furniture + IRC layer in 07e, class-name blades culled
+  const fv=hooks.streetFurniture.validate();
+  assert.equal(fv.ok,true,JSON.stringify(fv.errors));
+  assert.equal(sandbox.bladeTextFor('residential'),'');
+  assert.equal(sandbox.bladeTextFor('tertiary'),'');
+  const src=fs.readFileSync(path.join(root,'src/07e-delhi.js'),
+    'utf8');
+  for(const needle of ['paintNoParking','paintMetroFlag',
+    'paintAutoFlag','delOnGreen','drawDelhiTransit',
+    'drawDelhiBackdrop','metroBlue','ringRoad','yamuna'])
+    assert.ok(src.includes(needle),needle);
+  assert.ok(del.transit.length>=2,'metro + bus render-only');
+});
+
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{
   const {hooks,store,elements}=loadGame();
   hooks.loadMapById('seattle-downtown');
