@@ -985,8 +985,10 @@ function routeCoverageDist(level,node){
 function pickSpawns(level,count){
   var start=NODES[level.start];
   var roadFromStart=exitDistances(level.start);
-  var minDist=level.spawnMinDist||TUNING.spawnMinDist;
-  var minRoad=level.spawnMinRoadDist||TUNING.spawnMinRoadDist;
+  var minDist=Math.max(level.spawnMinDist||TUNING.spawnMinDist,
+    TUNING.startMinPoliceDist);
+  var minRoad=Math.max(level.spawnMinRoadDist||TUNING.spawnMinRoadDist,
+    TUNING.startMinBeatRoadDist);
   var cands=[];
   for(var ci=0;ci<NODES.length;ci++){
     var dx=NODES[ci].x-start.x,dy=NODES[ci].y-start.y;

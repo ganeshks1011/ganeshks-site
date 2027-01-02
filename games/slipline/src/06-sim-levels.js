@@ -229,20 +229,26 @@ function startLevel(n,opts){
   /* L1 scripted first sighting (~10s): one rookie waits ahead on the
      no-turn route, facing the incoming car. Easy escape by design:
      slow eye, chase bonus -0.3, pursuer cap 1 — one turn breaks it.
-     Spawn grace (3s no-see) still applies before it. */
+     Spawn grace (4s no-see) still applies before it. */
   if(n===1&&G.police.length&&L.corridorRoute.length>3){
-    var route=L.corridorRoute,acc=0,spotIdx=route.length-1;
+    var route=L.corridorRoute,acc=0,spotIdx=-1;
+    var beatRoad=Math.max(L.encounterDist||172,
+      TUNING.startMinBeatRoadDist);
     for(var ri3=1;ri3<route.length;ri3++){
       acc+=EDGES[edgeBetween(route[ri3-1],route[ri3])].len;
-      if(acc>=(L.encounterDist||172)){spotIdx=ri3;break;}
+      if(acc>=beatRoad&&Math.hypot(NODES[route[ri3]].x-NODES[L.start].x,
+          NODES[route[ri3]].y-NODES[L.start].y)>=
+          TUNING.startMinPoliceDist){spotIdx=ri3;break;}
     }
-    var spot=route[spotIdx],cop0=G.police[0];
+    var spot=spotIdx>0?route[spotIdx]:null,cop0=G.police[0];
+    if(spot!==null){
     cop0.from=spot;cop0.to=route[Math.max(0,spotIdx-1)];
     cop0.edge=edgeBetween(cop0.from,cop0.to);cop0.dist=0;
     cop0.patrolNode=spot;cop0.guardNode=spot;cop0.guardRadius=60;
     cop0.guardPatrolNodes=null;cop0.speed=TUNING.policeStartSpeed;
     cop0.scriptedHold=true;cop0.scriptedRookie=true;
     entityPos(cop0);G.scriptedSighting=true;
+    }
   }
   /* Encounter beat (pacing): on L2+ one patrol unit waits ahead on
      the no-turn route, facing incoming traffic, so the first police
@@ -256,13 +262,18 @@ function startLevel(n,opts){
        corridor beat). Turning off early still beats it. */
     var route2=(L.beatRoute==="corridor"||!L.straightRoute||
       L.straightRoute.length<=3)?L.corridorRoute:L.straightRoute,
-      acc2=0,spotIdx2=route2.length-1;
-    var beatDist=L.encounterDist||[0,0,186,182,178,172][Math.min(n,5)];
+      acc2=0,spotIdx2=-1;
+    var beatDist=Math.max(L.encounterDist||
+      [0,0,186,182,178,172][Math.min(n,5)],
+      TUNING.startMinBeatRoadDist);
     for(var ri4=1;ri4<route2.length;ri4++){
       acc2+=EDGES[edgeBetween(route2[ri4-1],route2[ri4])].len;
-      if(acc2>=beatDist){spotIdx2=ri4;break;}
+      if(acc2>=beatDist&&Math.hypot(NODES[route2[ri4]].x-NODES[L.start].x,
+          NODES[route2[ri4]].y-NODES[L.start].y)>=
+          TUNING.startMinPoliceDist){spotIdx2=ri4;break;}
     }
-    var spot2=route2[spotIdx2],copE=G.police[0];
+    var spot2=spotIdx2>0?route2[spotIdx2]:null,copE=G.police[0];
+    if(spot2!==null){
     /* Faces incoming traffic on the corridor (R5: the same-direction
        version never saw the player behind it, so whole levels ran
        quiet). You must choose early: turn off, thread past head-on,
@@ -273,7 +284,35 @@ function startLevel(n,opts){
     copE.patrolNode=spot2;copE.guardNode=spot2;copE.guardRadius=70;
     copE.guardPatrolNodes=null;copE.scriptedHold=true;copE.beatCop=true;
     entityPos(copE);
+    }
   }
+  /* Start-distance invariant, final pass: whatever placement path a
+     unit took (spawn, sector, exit guard, coverage, beat), nobody
+     starts inside startMinPoliceDist of the player. A violator is
+     moved to the nearest legal junction beyond the floor, clear of
+     the other units, and loses any scripted/guard post. */
+  G.police.forEach(function(pol){
+    var d0=Math.hypot(pol.x-G.player.x,pol.y-G.player.y);
+    if(d0>=TUNING.startMinPoliceDist)return;
+    var bestNode=-1,bestScore=1e18;
+    NODES.forEach(function(nd,ni){
+      if(ADJ[ni].length<2||L.exits.indexOf(ni)>=0)return;
+      var sd=Math.hypot(nd.x-NODES[L.start].x,nd.y-NODES[L.start].y);
+      if(sd<TUNING.startMinPoliceDist+20)return;
+      var clear=G.police.every(function(o){
+        return o===pol||Math.hypot(nd.x-o.x,nd.y-o.y)>90;});
+      if(!clear)return;
+      var score=Math.abs(sd-(TUNING.startMinPoliceDist+90));
+      if(score<bestScore){bestScore=score;bestNode=ni;}
+    });
+    if(bestNode<0)return;
+    pol.from=bestNode;pol.to=ADJ[bestNode][0].to;
+    pol.edge=edgeBetween(pol.from,pol.to);pol.dist=0;
+    pol.patrolNode=bestNode;pol.guardNode=null;pol.guardPatrolNodes=null;
+    pol.sectorNode=null;pol.scriptedHold=false;pol.beatCop=false;
+    pol.scriptedRookie=false;pol.speed=TUNING.policeStartSpeed;
+    entityPos(pol);
+  });
   try{buildDetailLayers();}catch(e){}
   feel.smoke=[];feel.skids=[];camZoom=1;camOffX=0;camOffY=0;
   feel.arcX=0;feel.arcY=0;feel.combo=0;feel.comboT=0;feel.inDrift=false;
@@ -1375,9 +1414,9 @@ function update(dt){
     if(G.blockedEdges[pol.edge]&&G.time>=5)ts*=0.6;
     var holdDist=172;
     if(pol.scriptedHold&&pol.distToPlayer>holdDist&&!pol.visible&&
-       G.time<(pol.scriptedRookie?6.5:10))ts=0;
+       G.time<(pol.scriptedRookie?13:15))ts=0;
     else if(pol.scriptedHold&&(pol.distToPlayer<=holdDist||
-       G.time>=(pol.scriptedRookie?6.5:10)))pol.scriptedHold=false;
+       G.time>=(pol.scriptedRookie?13:15)))pol.scriptedHold=false;
     var pAccel=(pol.following||pol.mode==="chase")?
       TUNING.chaseAccel:TUNING.policeAccel;
     maybePoliceUTurn(pol);

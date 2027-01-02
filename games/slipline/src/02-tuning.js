@@ -62,7 +62,14 @@ var TUNING={
  avenueSpeedMult:1.08,narrowSpeedMult:0.88,
  avenueDetectMult:1.3,narrowDetectMult:0.55,narrowEyeDecayMult:1.7,
  nearMissDist:21,nearMissSpeed:22,nearMissCooldownSec:6,nearMissPts:100,
- spawnGraceSec:3,lateSwipeSec:0.15,lateSwipeMaxDist:9,
+ /* Start fairness (Ganesh: police not too close at the start):
+    every unit starts >=270m Euclidean from the player (beyond the
+    230m siren radius and the ~262m screen diagonal, so nobody is
+    visible/audible/in cone at t=0) and the scripted/beat cop waits
+    >=330m of road ahead. Enforced in pickSpawns, the beat-cop
+    placement, and a final startLevel pass over every unit. */
+ startMinPoliceDist:270,startMinBeatRoadDist:330,
+ spawnGraceSec:4,lateSwipeSec:0.15,lateSwipeMaxDist:9,
  garageRadius:42,garageHideSec:1.4,garageCooldownSec:25,
  blockSightDist:24, /* metres from a road that counts as inside a block */
  /* Car centred on screen (Ganesh): no look-ahead offset pushing it

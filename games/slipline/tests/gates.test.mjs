@@ -2120,3 +2120,24 @@ test('car synth round3: flyby hook state machine, scripted traffic',()=>{
     assert.equal(st.coolUntilMs,3000,mode+' starts cooldown');
   }
 });
+
+test('police never start too close (all cities, L1-L20)',()=>{
+  const {hooks}=loadGame();
+  for(const m of hooks.registry){
+    hooks.loadMapById(m.id);
+    for(let lv=1;lv<=20;lv++){
+      for(const seed of [1,42,2027]){
+        hooks.startLevel(lv,{seed,sim:true});
+        const s=hooks.state;
+        assert.ok(s.police.length>0,`${m.id} L${lv} has police`);
+        for(const p of s.police)
+          assert.ok(p.dist>=270,
+            `${m.id} L${lv} seed${seed} police ${p.dist}m from player at start`);
+        // No instant sighting: eye stays zero through spawn grace.
+        for(let t=0;t<105;t++)hooks.step(1/30);
+        for(const p of hooks.state.police)
+          assert.equal(p.eye,0,`${m.id} L${lv} seed${seed} eye in grace`);
+      }
+    }
+  }
+});
