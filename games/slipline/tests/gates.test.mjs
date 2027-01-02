@@ -348,3 +348,55 @@ test('seattle top-view LOD bands, curved shoreline, canvas budget',()=>{
     'backdrop MB '+tv.estimatedBackdropMB);
   assert.ok(tv.canvas.totalMB<=64,'resident MB '+tv.canvas.totalMB);
 });
+
+test('seattle building archetypes registry + assignment',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('seattle-downtown');
+  const v=hooks.buildings.validate();
+  assert.equal(v.ok,true,JSON.stringify(v.errors));
+  for(const id of ['retail','podium','parking','pioneer','condo',
+    'hotel','theatre','construction','service','generic']){
+    assert.ok(hooks.buildings.keys.includes(id),id);
+    assert.ok(v.counts[id]>0,id+' assigned in Seattle: '+v.counts[id]);
+  }
+  assert.ok(v.maxProtrudePx<=20,'protrusion within composite pad');
+  // semantic gates: culture POI -> theatre, never without one;
+  // Pioneer district + low brick form -> pioneer reachable;
+  // assignment deterministic for identical inputs
+  const probe={seattle:true,levels:4,area:1600,district:'downtown',
+    poiKind:'culture',poiDist:20,seed:0.5};
+  assert.equal(hooks.buildings.assign(probe),'theatre');
+  assert.notEqual(hooks.buildings.assign({...probe,poiKind:'food'}),
+    'theatre');
+  assert.equal(hooks.buildings.assign(probe),
+    hooks.buildings.assign(probe));
+  let pioneerSeen=false;
+  for(let seed=0;seed<1;seed+=0.05)
+    if(hooks.buildings.assign({seattle:true,levels:4,area:1200,
+      district:'pioneer',poiKind:null,poiDist:999,seed})==='pioneer')
+      pioneerSeen=true;
+  assert.ok(pioneerSeen,'pioneer reachable in Pioneer district');
+  // form gates: a tower never becomes retail/parking/theatre
+  for(let seed=0;seed<1;seed+=0.1){
+    const id=hooks.buildings.assign({seattle:true,levels:40,
+      area:2000,district:'downtown',poiKind:'culture',poiDist:10,
+      seed});
+    assert.ok(!['retail','parking','theatre','pioneer','service']
+      .includes(id),'tower gate '+id);
+  }
+  // other cities stay generic (facade unchanged outside Seattle)
+  hooks.loadMapById('toronto-downtown');
+  const tv=hooks.buildings.validate();
+  assert.equal(tv.ok,true,JSON.stringify(tv.errors));
+  assert.ok(tv.counts.generic>0);
+  for(const id of hooks.buildings.keys)
+    if(id!=='generic')assert.equal(tv.counts[id],0,id);
+  assert.equal(hooks.buildings.assign({seattle:false,levels:3,
+    area:900,district:'pioneer',poiKind:'culture',poiDist:5,
+    seed:0.5}),'generic');
+  // registry data complete: every archetype declares features
+  for(const a of sandbox.BUILDING_ARCHETYPES){
+    assert.ok(a.features&&a.sample&&a.accents.length,a.id);
+    assert.ok(a.levels[0]<=a.levels[1]&&a.area[0]<=a.area[1],a.id);
+  }
+});

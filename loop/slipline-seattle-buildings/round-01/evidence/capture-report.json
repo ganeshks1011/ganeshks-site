@@ -1,0 +1,208 @@
+{
+  "base": "http://127.0.0.1:34753",
+  "shots": [
+    "01-contact-sheet-large.png",
+    "02-contact-sheet-390.png",
+    "03-downtown-retail-podium-390.png",
+    "04-pioneer-south-390.png",
+    "05-belltown-condo-hotel-390.png",
+    "06-waterfront-west-390.png"
+  ],
+  "errors": [],
+  "sheetLarge": {
+    "w": 1500,
+    "h": 1044,
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "retail": 65,
+        "podium": 20,
+        "parking": 5,
+        "pioneer": 15,
+        "condo": 11,
+        "hotel": 8,
+        "theatre": 6,
+        "construction": 2,
+        "service": 7,
+        "generic": 43
+      },
+      "fillerCounts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "generic": 0
+      },
+      "baked": false,
+      "maxProtrudePx": 17
+    }
+  },
+  "sheet390": {
+    "w": 390,
+    "h": 726,
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "retail": 65,
+        "podium": 20,
+        "parking": 5,
+        "pioneer": 15,
+        "condo": 11,
+        "hotel": 8,
+        "theatre": 6,
+        "construction": 2,
+        "service": 7,
+        "generic": 43
+      },
+      "fillerCounts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "generic": 0
+      },
+      "baked": false,
+      "maxProtrudePx": 17
+    }
+  },
+  "bakeWaitDone": true,
+  "buildings": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "retail": 56,
+      "podium": 17,
+      "parking": 8,
+      "pioneer": 16,
+      "condo": 11,
+      "hotel": 8,
+      "theatre": 6,
+      "construction": 4,
+      "service": 4,
+      "generic": 41
+    },
+    "fillerCounts": {
+      "retail": 302,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 160,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 90,
+      "generic": 137
+    },
+    "baked": true,
+    "maxProtrudePx": 17
+  },
+  "03-downtown-retail-podium-390.png": {
+    "node": 60,
+    "label": "Seneca Street & 4th Avenue",
+    "fromLabel": "3rd Avenue & Seneca Street",
+    "x": -51,
+    "y": 78,
+    "scale": 2.813
+  },
+  "04-pioneer-south-390.png": {
+    "node": 6,
+    "label": "Columbia Street & 1st Avenue",
+    "fromLabel": "Cherry Street & 1st Avenue",
+    "x": -24,
+    "y": -402,
+    "scale": 2.813
+  },
+  "05-belltown-condo-hotel-390.png": {
+    "node": 29,
+    "label": "4th Avenue & Union Street",
+    "fromLabel": "University Street & 4th Avenue",
+    "x": -86,
+    "y": 250,
+    "scale": 2.813
+  },
+  "06-waterfront-west-390.png": {
+    "node": 19,
+    "label": "1st Avenue & University Street",
+    "fromLabel": "1st Avenue & Union Street",
+    "x": -330,
+    "y": 84,
+    "scale": 2.813
+  },
+  "perf": {
+    "frames": 215,
+    "fps": 23.5,
+    "frameMsAvg": 42.6,
+    "frameMsP50": 33.3,
+    "frameMsP95": 99.9,
+    "frameMsMax": 283.3,
+    "drawMsAvg": 7.54,
+    "updateMsAvg": 0.01,
+    "bake": {
+      "city": "seattle-downtown",
+      "slices": 64,
+      "maxSliceMs": 44.1,
+      "maxSliceLabel": "backdrop:landmarks",
+      "detailMaxSliceMs": 41.2,
+      "backdrop": {
+        "slices": 48,
+        "maxSliceMs": 44.1,
+        "maxSliceLabel": "landmarks",
+        "totalMs": 370,
+        "wallMs": 2679,
+        "done": true,
+        "ready": true
+      },
+      "totalMs": 514,
+      "wallMs": 2971,
+      "done": true,
+      "canvas": {
+        "detailMB": 23.5,
+        "backdropMB": 20.4,
+        "noiseMB": 3.5,
+        "compositesMB": 7.6,
+        "totalMB": 55,
+        "budgetMB": 64
+      },
+      "canvasMB": 55,
+      "freedMB": 23.5,
+      "switches": 1,
+      "detailCity": "seattle-downtown|seattle"
+    },
+    "load": {
+      "city": "seattle-downtown",
+      "totalMs": 4,
+      "cached": true,
+      "parts": {}
+    },
+    "extrude": {
+      "buildings": 171,
+      "filler": 689,
+      "alleys": 47,
+      "fallbackHeights": 30,
+      "medianLevels": 5,
+      "flatOnly": 6,
+      "facadePx": {
+        "low": 21,
+        "mid": 39,
+        "tower": 56,
+        "max": 56
+      },
+      "spriteMB": 0,
+      "lastVis": 16,
+      "compMB": 7.6,
+      "compCount": 30
+    }
+  }
+}

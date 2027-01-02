@@ -146,6 +146,14 @@ window.__SLIPLINE__={
   /* Seattle street furniture evidence: registry + placement counts +
      the exact sign painters the game uses, for contact-sheet capture. */
   topview:function(){return topviewInfo();},
+  /* Seattle building archetypes: registry + assignment counts +
+     the exact painter the game uses, for contact-sheet capture. */
+  buildings:{keys:BUILDING_ARCHETYPES.map(function(a){return a.id;}),
+    label:function(id){var a=ARCHETYPE_BY_ID[id];
+      return a?a.label:id;},
+    validate:function(){return validateBuildingArchetypes();},
+    assign:function(inp){return assignBuildingArchetype(inp).id;},
+    drawSample:function(id,opt){return drawArchetypeSample(id,opt);}},
   streetFurniture:{keys:Object.keys(SIGN_REGISTRY),
     validate:function(){return validateStreetFurniture();},
     signalState:signalStateAt,
