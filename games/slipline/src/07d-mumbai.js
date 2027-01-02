@@ -132,7 +132,7 @@ function mumCurve(pts,steps){
 
 /* ---- whole-city backdrop plate (bake once, LOD fade) ---- */
 var mumBackdrop=null,mumBakeJob=null;
-var mumBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var mumBakeStats=newBakeStats();
 function* buildMumbaiBackdropGen(){
   var minX=-1080,maxX=980,minY=-1280,maxY=3350,k=0.30;
   var c=document.createElement("canvas");
@@ -187,44 +187,40 @@ function* buildMumbaiBackdropGen(){
      No aligned grid survives at intro scale. */
   var distAng={fort:0.1,deco:-0.42,chawl:0.24,port:0.02,
     worli:-0.18,bandra:0.3};
-  for(var bx=-980;bx<900;bx+=27){
-    for(var by=-1150;by<3300;by+=27){
-      if(((by+1150)/27)%10===0)yield "fabric";
+  for(var bx=-980;bx<900;bx+=40){ /* r2 merged parcels */
+    for(var by=-1150;by<3300;by+=40){
+      if(((by+1150)/40)%2===0)yield "fabric"; /* perf r1 slice cap */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*44,wy=by+(h2-0.5)*44;
+      var wx=bx+fabricRowShift(by,40)+(hh-0.5)*13,wy=by+(h2-0.5)*13; /* r3 row stagger */
       if(wx<mumWestX(wy)+26||wx>mumEastX(wy)-26)continue;
       if(hh<0.035)continue; /* lanes / courtyards (R3: intro-mid void) */
       var dist=mumDistrict(wx,wy);
       var pal=roofs[dist]||roofs.fort;
-      var bw=(20+h2*30+(hh>0.86?22:0))*k;
-      var bh=(18+hh*28+(h2>0.88?20:0))*k;
+      var bw=(32+h2*22+(hh>0.86?18:0))*k;
+      var bh=(30+hh*20+(h2>0.88?16:0))*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate((distAng[dist]||0)+(hh-0.5)*0.55);
-      g.globalAlpha=0.86+h2*0.14;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.rotate(fabricStreetAngle(wx,wy,(distAng[dist]||0))); /* r3 street-aligned */
+      g.globalAlpha=0.930+(h2-0.5)*0.04;
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       if(hh>0.55){ /* lit roof patch, sparse */
-        g.fillStyle="rgba(255,214,150,"+(0.05+hh*0.08)+")";
+        g.fillStyle="rgba(255,214,150,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
       /* parapet + roof plant + courtyard tree + seam: fabric
          roofs read as buildings, not confetti slabs */
-      g.strokeStyle="rgba(16,18,22,.36)";
+      g.strokeStyle="rgba(16,18,22,.28)";
       g.lineWidth=Math.max(1,1.7*k);
       g.strokeRect(-bw/2+1.7*k,-bh/2+1.7*k,bw-3.4*k,bh-3.4*k);
       if(h2>0.4){
-        g.fillStyle="rgba(22,24,28,.32)";
-        g.fillRect(-bw*0.36,-bh*0.34,bw*0.27,bh*0.25);
+        g.fillStyle="rgba(22,24,28,.20)";
+        g.fillRect(-bw*0.34,-bh*0.32,bw*0.22,bh*0.2);
       }
-      if(hh>0.7){
-        g.fillStyle="rgba(44,98,54,.6)";
-        g.beginPath();
-        g.arc(bw*0.25,bh*0.18,Math.min(bw,bh)*0.2,0,7);g.fill();
-        g.fillStyle="rgba(150,210,150,.35)";
-        g.beginPath();
-        g.arc(bw*0.21,bh*0.12,Math.min(bw,bh)*0.1,0,7);g.fill();
+      if(hh>0.84&&fabricInCanopy(wx,wy)){ /* canopy mass, cluster core only (r2) */
+        fabricCanopyMass(g,bw*0.22,bh*0.16,Math.min(bw,bh)*0.3,hh);
       }
       g.strokeStyle="rgba(255,244,220,.15)";
       g.lineWidth=Math.max(1,1.1*k);
@@ -235,9 +231,21 @@ function* buildMumbaiBackdropGen(){
   /* maidans + gardens */
   [[-475,-115,118,258],[118,-264,104,104],[-330,2520,170,112],
    [-120,1500,205,148],[60,700,158,120]].forEach(function(p){
-    g.fillStyle="#2a4a30";
+    /* r2 P1-4: bounded maidan, not a green wash: desaturated
+       fill, hard edge, inner path ring, canopy masses inside */
+    g.fillStyle="#2c4632";
     g.beginPath();g.ellipse(X(p[0]),Y(p[1]),p[2]/2*k,p[3]/2*k,
       0,0,7);g.fill();
+    g.strokeStyle="rgba(214,198,160,.55)";g.lineWidth=Math.max(1,3*k);
+    g.stroke();
+    g.strokeStyle="rgba(198,180,142,.4)";g.lineWidth=Math.max(1,2.4*k);
+    g.beginPath();g.ellipse(X(p[0]),Y(p[1]),p[2]*0.36*k,p[3]*0.36*k,
+      0,0,7);g.stroke();
+    for(var mt=0;mt<5;mt++){
+      var mh=hash(p[0]+mt*37,p[1]-mt*23);
+      fabricCanopyMass(g,X(p[0]+(mh-0.5)*p[2]*0.55),
+        Y(p[1]+(hash(mt,p[0])-0.5)*p[3]*0.55),(13+mh*10)*k,mh);
+    }
   });
   yield "maidans";
   /* rail bands: Western + Central + Harbour */
@@ -419,31 +427,18 @@ function scheduleMumbaiBackdrop(){
   if(mumBackdrop||mumBakeJob)return mumBackdrop;
   var job={gen:buildMumbaiBackdropGen(),cancelled:false};
   mumBakeJob=job;
-  mumBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||mumBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>mumBakeStats.maxSliceMs){
-          mumBakeStats.maxSliceMs=dt1;
-          mumBakeStats.maxLabel=r.value||"done";}
-      }while(!r.done&&performance.now()-t0<8);
-      mumBakeStats.slices++;
-      if(r.done){mumBakeJob=null;mumBakeStats.done=true;return;}
-    }catch(e){mumBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  mumBakeStats=newBakeStats();
+  runBakeJob(job,mumBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return mumBakeJob===job;},
+    onDone:function(){mumBakeJob=null;},
+    onError:function(){mumBakeJob=null;}});
   return mumBackdrop;
 }
 function freeMumbaiBackdrop(){
   if(mumBakeJob){mumBakeJob.cancelled=true;mumBakeJob=null;}
   if(mumBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(mumBackdrop.canvas);
-    mumBackdrop=null;mumBakeStats.done=false;
+    mumBackdrop=null;mumBakeStats=newBakeStats();
   }
 }
 function drawMumbaiBackdrop(){
@@ -472,7 +467,7 @@ function drawMumbaiBackdrop(){
   /* R2 P0 intro-mid continuity: Mumbai backdrop fades across
      the whole dive (to gameplay scale), so the frame south of
      the graph is city fabric, never a dark void. */
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -490,7 +485,7 @@ function drawMumbaiBackdrop(){
 /* ---- gameplay waterfront: harbour east, Back Bay + Marine
    Drive west, rail bands north. Crisp over the backdrop. ---- */
 function drawMumbaiWaterfront(sc){
-  if(!isMumbaiTheme()||sc<0.55)return;
+  if(!isMumbaiTheme()||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   ctx.save();
   ctx.globalAlpha=topviewLod(sc).shoreDetail;
   var y0=cam.y-1000,y1=cam.y+1000,pts,far,y;
@@ -888,6 +883,9 @@ function drawMumbaiScene(sc){
     mumLineWorld([[MUM.gateway.x-52-st*9,MUM.gateway.y-32],
       [MUM.gateway.x-52-st*9,MUM.gateway.y+32]],
       "rgba(230,215,180,.6)",Math.max(1,1.6*sc));
+  /* round-03 P1 label policy: hero labelled, district only */
+  drawLandmarkLabel(MUM.gateway.x,MUM.gateway.y,
+    "GATEWAY OF INDIA",sc,60);
 }
 
 /* ---- transit: local trains + BEST-style bus, render-only ---- */
@@ -1274,9 +1272,6 @@ function mumbaiTransitPositions(nowMs){
 function mumbaiInfo(){
   return {backdropReady:!!mumBackdrop,
     transit:mumbaiTransitPositions(),
-    bake:{slices:mumBakeStats.slices,
-      maxSliceMs:Math.round(mumBakeStats.maxSliceMs*10)/10,
-      done:mumBakeStats.done,mb:mumBakeStats.mb,
-      maxLabel:mumBakeStats.maxLabel||null},
+    bake:bakeSnapshot(mumBakeStats),
     validate:validateMumbaiAssets()};
 }

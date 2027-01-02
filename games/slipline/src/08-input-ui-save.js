@@ -311,9 +311,9 @@ function setCity(id,keepWhy){
 /* ---- level intro cards: one new thing per level, first time only ---- */
 var LEVEL_INTROS=[
   {icon:"\u25ce",title:"Level 1 \u00b7 Rookies",
-   text:"Sight cone = they can see you. FOLLOW means spotted, CHASE means run. One catch meter: break sight to drain it. Reach \u25c6 EXIT unseen; green P garage hides you."},
+   text:"Sight cone = they can see you. Amber = spotted, red = run. Break sight to drain the bar. Green P hides you."},
   {icon:"?",title:"Level 2 \u00b7 Radio",
-   text:"Sightings are radioed. The ? pin is your last known spot \u2014 SEARCHING means they hunt there. Let it go stale, then slip to EXIT."},
+   text:"Sightings are radioed. The ? pin is your last known spot \u2014 they hunt there. Let it go stale, then slip away."},
   {icon:"\u25c6",title:"Level 3 \u00b7 Interceptor",
    text:"New: the orange-striped interceptor guesses the junction ahead. Feint it: swipe one way, then the other while hunted."},
   {icon:"\u25a6",title:"Level 4 \u00b7 Breather + roadblocks",
@@ -520,16 +520,19 @@ function importMapObject(obj){
 }
 
 /* Headless seeded batch: same update() logic, fixed 1/30s step, no
-   rendering. Drivers: autoplay (the AI), straight (never swipes),
-   random (uniform legal turn at each junction, separate RNG so police
-   seeds stay paired across drivers). Restores prior state. */
+   rendering. Drivers: autoplay (the AI), degraded (the AI planner
+   degraded to a human: +0.75s reaction between replans, a seeded
+   12% missed/late swipe and 7% wrong-way swipe per junction),
+   straight (never swipes), random (uniform legal turn at each
+   junction, separate RNG so police seeds stay paired across
+   drivers). Restores prior state. */
 function simulate(opts){
   opts=opts||{};
   var level=Math.min(LEVELS.length,Math.max(1,opts.level||1));
   var runs=Math.min(500,Math.max(1,opts.runs||30));
   var seed=(opts.seed===undefined?1:opts.seed)>>>0;
   var timeout=opts.timeout||180;
-  var driver=["autoplay","straight","random","bad","losbreak","provoke"].indexOf(opts.driver)>=0?
+  var driver=["autoplay","degraded","straight","random","bad","losbreak","provoke"].indexOf(opts.driver)>=0?
     opts.driver:"autoplay";
   var prevPolicy=policePolicyName;
   if(opts.policeMode==="rule"||opts.policeMode==="model")
@@ -538,12 +541,30 @@ function simulate(opts){
   var prevG=G,prevAuto=autoMode,results=[];
   for(var i=0;i<runs;i++){
     var runSeed=(seed+i*7919)>>>0;
-    startLevel(level,{autoplay:driver==="autoplay"||driver==="losbreak",
+    startLevel(level,{autoplay:driver==="autoplay"||driver==="losbreak"||
+        driver==="degraded",
       driver:driver,seed:runSeed,sim:true,noFeint:!!opts.noFeint,
-      replanSec:0.9+(opts.inputDelaySec||0)});
+      replanSec:0.9+(opts.inputDelaySec||
+        (driver==="degraded"?0.75:0))});
     var driverRng=mulberry32((runSeed^0x9e3779b9)>>>0);
-    var guard=0,lastJunction=-1;
+    var guard=0,lastJunction=-1,degradedJunction=-1;
     while(G.phase==="playing"&&G.time<timeout&&guard++<timeout/dt+60){
+      if(driver==="degraded"&&G.queueDir!==null&&
+         G.junctions!==degradedJunction){
+        /* One human error roll per junction, on the first queued
+           turn for it: miss it (the planner may still re-queue
+           late on a long edge) or swipe the wrong way. */
+        degradedJunction=G.junctions;
+        var err=driverRng();
+        if(err<0.12){
+          G.queueDir=null;G.queueIntent=null;G.queueCycle=0;
+          G.queueNode=null;G.autoQueuedNode=null;
+          G.autoNextPlan=G.time+0.9;
+        }else if(err<0.19){
+          G.queueDir+=(driverRng()<0.5?-1:1)*1.35;
+          G.autoQueuedNode=null;
+        }
+      }
       if(driver==="random"&&G.queueDir===null&&G.junctions!==lastJunction){
         lastJunction=G.junctions;
         var opts2=outgoing(G.player.to,G.player.from);

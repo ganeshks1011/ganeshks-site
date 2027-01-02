@@ -228,7 +228,7 @@ function tokZelkova(x,y,sc,seed){
 
 /* ---- whole-city backdrop plate (bake once, LOD fade) ---- */
 var tokBackdrop=null,tokBakeJob=null;
-var tokBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var tokBakeStats=newBakeStats();
 function* buildTokyoBackdropGen(){
   var minX=-1500,maxX=1500,minY=-2800,maxY=2600,k=0.22;
   var c=document.createElement("canvas");
@@ -317,9 +317,9 @@ function* buildTokyoBackdropGen(){
   var neon=["#ff9100","#00e5ff","#e040fb","#ff4081","#69f0ae"];
   for(var bx=-1460;bx<1480;bx+=46){
     for(var by=-2760;by<2560;by+=46){
-      if(((by+2760)/46)%7===0)yield "fabric";
+      if(((by+2760)/46)%2===0)yield "fabric"; /* perf r1 slice cap */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*56,wy=by+(h2-0.5)*56;
+      var wx=bx+fabricRowShift(by,46)+(hh-0.5)*17,wy=by+(h2-0.5)*17; /* r3 row stagger */
       if(tokInBay(wx,wy,10)||tokInSumida(wx,wy,22))continue;
       if(tokOnGreen(wx,wy))continue;
       if(hh<0.07)continue;
@@ -330,20 +330,22 @@ function* buildTokyoBackdropGen(){
       }
       if(blocked)continue;
       var dist=tokDistrict(wx,wy);
-      if(hh>0.93){
-        g.fillStyle=h2>0.94?"rgba(232,150,170,.55)":
-          "rgba(42,96,54,.8)";
-        g.beginPath();g.arc(X(wx),Y(wy),(7+h2*8)*k,0,7);g.fill();
+      if(hh>0.96&&fabricInCanopy(wx,wy)){
+        if(h2>0.96){ /* rare cherry tint inside canopy cluster */
+          g.fillStyle="rgba(214,150,166,.34)";
+          g.beginPath();g.arc(X(wx),Y(wy),(11+h2*9)*k,0,7);g.fill();
+        }else fabricCanopyMass(g,X(wx),Y(wy),(11+h2*9)*k,hh);
         continue;
       }
       var pal=roofs[dist]||roofs.ginza;
-      var bw=(24+h2*38+(hh>0.9?26:0))*k;
-      var bh=(20+hh*34+(h2>0.9?22:0))*k;
+      var bw=(32+h2*34+(hh>0.9?22:0))*k;
+      var bh=(30+hh*28+(h2>0.9?18:0))*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate((distAng[dist]||0)+(hh-0.5)*0.5);
-      g.globalAlpha=0.58+h2*0.3;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.rotate(fabricStreetAngle(wx,wy,(distAng[dist]||0))); /* r3 street-aligned */
+      g.globalAlpha=0.730+(h2-0.5)*0.04;
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       g.fillStyle="rgba(36,40,50,.55)";
@@ -356,25 +358,20 @@ function* buildTokyoBackdropGen(){
         g.fillRect(-bw/5,-bh/5,bw/4.2,bh/4.2);
         g.globalAlpha=1;
       }else if(hh>0.55){
-        g.fillStyle="rgba(255,226,165,"+(0.05+hh*0.08)+")";
+        g.fillStyle="rgba(255,226,165,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
       /* parapet + roof plant + courtyard tree + seam: fabric
          roofs read as buildings, not confetti slabs */
-      g.strokeStyle="rgba(16,18,22,.36)";
+      g.strokeStyle="rgba(16,18,22,.28)";
       g.lineWidth=Math.max(1,1.7*k);
       g.strokeRect(-bw/2+1.7*k,-bh/2+1.7*k,bw-3.4*k,bh-3.4*k);
       if(h2>0.4){
-        g.fillStyle="rgba(22,24,28,.32)";
-        g.fillRect(-bw*0.36,-bh*0.34,bw*0.27,bh*0.25);
+        g.fillStyle="rgba(22,24,28,.20)";
+        g.fillRect(-bw*0.34,-bh*0.32,bw*0.22,bh*0.2);
       }
-      if(hh>0.7){
-        g.fillStyle="rgba(44,98,54,.6)";
-        g.beginPath();
-        g.arc(bw*0.25,bh*0.18,Math.min(bw,bh)*0.2,0,7);g.fill();
-        g.fillStyle="rgba(150,210,150,.35)";
-        g.beginPath();
-        g.arc(bw*0.21,bh*0.12,Math.min(bw,bh)*0.1,0,7);g.fill();
+      if(hh>0.84&&fabricInCanopy(wx,wy)){ /* canopy mass, cluster core only (r2) */
+        fabricCanopyMass(g,bw*0.22,bh*0.16,Math.min(bw,bh)*0.3,hh);
       }
       g.strokeStyle="rgba(255,244,220,.15)";
       g.lineWidth=Math.max(1,1.1*k);
@@ -636,6 +633,8 @@ function* buildTokyoBackdropGen(){
   /* Ginza hero pair R2: stone clock block with glass flagship
      frontage + signage fins; dept store with arched rhythm,
      roof garden/HVAC. Never blank beige slabs. */
+  rect(TOK.wako.x+41,TOK.wako.y+29,212,142,-0.7,
+    "rgba(216,200,166,.30)","rgba(245,232,205,.5)");
   rect(TOK.wako.x,TOK.wako.y,74,60,-0.7,"#8a7a5c",
     "rgba(245,232,205,.95)");
   rect(TOK.wako.x,TOK.wako.y,62,48,-0.7,"#77684e",null);
@@ -649,7 +648,7 @@ function* buildTokyoBackdropGen(){
   for(var wg=0;wg<4;wg++)
     rect(TOK.wako.x-26+wg*8,TOK.wako.y+14,3,28,-0.7,
       "rgba(240,252,255,.8)",null);
-  disc(TOK.wako.x+18,TOK.wako.y-14,15,"#f7f1de",
+  disc(TOK.wako.x+18,TOK.wako.y-14,20,"#f7f1de",
     "rgba(74,63,44,.95)");
   disc(TOK.wako.x+18,TOK.wako.y-14,3,"#3a3226",null);
   ["#ff4081","#00e5ff","#ffea00"].forEach(function(col,fi){
@@ -702,7 +701,15 @@ function* buildTokyoBackdropGen(){
   rect(TOK.ginzaSix.x,TOK.ginzaSix.y,104,76,-0.7,"#6e747c",
     "rgba(230,238,244,.8)");
   rect(TOK.ginzaSix.x,TOK.ginzaSix.y,76,50,-0.7,
-    "rgba(54,110,62,.9)",null);
+    "rgba(66,104,66,.9)",null);
+  g.strokeStyle="rgba(240,228,200,.8)";g.lineWidth=3*k;
+  path([[TOK.ginzaSix.x-34,TOK.ginzaSix.y],
+    [TOK.ginzaSix.x+34,TOK.ginzaSix.y]]);g.stroke();
+  path([[TOK.ginzaSix.x,TOK.ginzaSix.y-22],
+    [TOK.ginzaSix.x,TOK.ginzaSix.y+22]]);g.stroke();
+  [[-24,-13],[24,-13],[-24,13],[24,13]].forEach(function(o){
+    disc(TOK.ginzaSix.x+o[0],TOK.ginzaSix.y+o[1],7,"#2e6b3e",null);
+  });
   yield "heroes";
   tokBackdrop={canvas:c,minX:minX,maxY:maxY,k:k,
     born:performance.now()};
@@ -713,31 +720,18 @@ function scheduleTokyoBackdrop(){
   if(tokBackdrop||tokBakeJob)return tokBackdrop;
   var job={gen:buildTokyoBackdropGen(),cancelled:false};
   tokBakeJob=job;
-  tokBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||tokBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>tokBakeStats.maxSliceMs){
-          tokBakeStats.maxSliceMs=dt1;
-          tokBakeStats.maxLabel=r.value||"done";}
-      }while(!r.done&&performance.now()-t0<8);
-      tokBakeStats.slices++;
-      if(r.done){tokBakeJob=null;tokBakeStats.done=true;return;}
-    }catch(e){tokBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  tokBakeStats=newBakeStats();
+  runBakeJob(job,tokBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return tokBakeJob===job;},
+    onDone:function(){tokBakeJob=null;},
+    onError:function(){tokBakeJob=null;}});
   return tokBackdrop;
 }
 function freeTokyoBackdrop(){
   if(tokBakeJob){tokBakeJob.cancelled=true;tokBakeJob=null;}
   if(tokBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(tokBackdrop.canvas);
-    tokBackdrop=null;tokBakeStats.done=false;
+    tokBackdrop=null;tokBakeStats=newBakeStats();
   }
 }
 function drawTokyoBackdrop(){
@@ -763,7 +757,7 @@ function drawTokyoBackdrop(){
   sy0=Math.max(0,Math.floor(sy0)-2);
   sx1=Math.min(img.width,Math.ceil(sx1)+2);
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -784,7 +778,7 @@ function drawTokyoBackdrop(){
 function drawTokyoGround(sc){
   if(!isTokyoTheme()||sc<0.4)return;
   ctx.save();
-  ctx.globalAlpha=Math.max(0.55,topviewLod(sc).shoreDetail);
+  ctx.globalAlpha=topviewLod(sc).shoreDetail; /* to9-intro: no 0.55 floor pop */
   if(tokVisible(300,-1700,2100)){
     tokPolyWorld(tokBayPts(),"rgba(18,54,82,.97)",null);
     tokLineWorld(tokCurve(TOK.bayShore,14),
@@ -1085,6 +1079,12 @@ function drawTokyoScene(sc){
   /* in-graph heroes R2: Ginza clock block + dept store with
      facades, glass frontage, signage fins, roof detail */
   if(tokVisible(TOK.wako.x,TOK.wako.y,700)){
+    /* round-03 P1: pale Ginza apron under the hero pair so the
+       clock block + dept store win the district frame (was lost
+       in fabric, largest forms were plain slabs) */
+    tokRectWorld(TOK.wako.x+41,TOK.wako.y+29,212,142,-0.7,
+      "rgba(216,200,166,.30)","rgba(245,232,205,.55)",
+      Math.max(1,1.6*sc));
     /* R3 P0-3: stone facade grid, not blank slab */
     tokRectWorld(TOK.wako.x,TOK.wako.y,74,60,-0.7,"#8a7a5c",
       "rgba(245,232,205,.95)",Math.max(1.2,1.8*sc));
@@ -1107,15 +1107,28 @@ function drawTokyoScene(sc){
         "rgba(245,232,205,.65)",Math.max(1,1.6*sc),
         [5*sc,6*sc]);
     var ws2=toScreen(TOK.wako.x+18,TOK.wako.y-14);
+    /* round-03 P1: clock grown in the district band only */
+    var clockR=Math.max(4,(sc<0.9?20:13)*u);
     ctx.fillStyle="#f7f1de";ctx.beginPath();
-    ctx.arc(ws2[0],ws2[1],Math.max(4,13*u),0,7);ctx.fill();
+    ctx.arc(ws2[0],ws2[1],clockR,0,7);ctx.fill();
     ctx.strokeStyle="#4a3f2c";
-    ctx.lineWidth=Math.max(1.6,2.2*u);ctx.stroke();
-    ctx.lineCap="round";ctx.beginPath();
+    ctx.lineWidth=Math.max(1.6,2.6*u);ctx.stroke();
+    for(var ctk=0;ctk<12;ctk++){
+      var cta=ctk/12*Math.PI*2;
+      ctx.lineWidth=Math.max(1,1.4*u);ctx.beginPath();
+      ctx.moveTo(ws2[0]+Math.cos(cta)*clockR*0.78,
+        ws2[1]+Math.sin(cta)*clockR*0.78);
+      ctx.lineTo(ws2[0]+Math.cos(cta)*clockR*0.92,
+        ws2[1]+Math.sin(cta)*clockR*0.92);ctx.stroke();
+    }
+    ctx.lineCap="round";ctx.lineWidth=Math.max(1.6,2.4*u);
+    ctx.beginPath();
     ctx.moveTo(ws2[0],ws2[1]);
-    ctx.lineTo(ws2[0],ws2[1]-9*u);
+    ctx.lineTo(ws2[0],ws2[1]-clockR*0.68);
     ctx.moveTo(ws2[0],ws2[1]);
-    ctx.lineTo(ws2[0]+7*u,ws2[1]+3*u);ctx.stroke();
+    ctx.lineTo(ws2[0]+clockR*0.52,ws2[1]+clockR*0.24);ctx.stroke();
+    ctx.fillStyle="#4a3f2c";ctx.beginPath();
+    ctx.arc(ws2[0],ws2[1],Math.max(1.6,2.2*u),0,7);ctx.fill();
     ["#ff4081","#00e5ff","#ffea00"].forEach(function(col,fi){
       tokRectWorld(TOK.wako.x-34+fi*7,TOK.wako.y-24,5,26,-0.7,
         col,null);});
@@ -1168,6 +1181,11 @@ function drawTokyoScene(sc){
     tokRectWorld(TOK.kabukiza.x+54,TOK.kabukiza.y+40,32,32,
       -0.55,"#8a7a5c","rgba(245,232,205,.88)",
       Math.max(1,1.4*sc));
+    /* round-03: tile ribs so the roof is not a plain grey slab */
+    for(var kr=-36;kr<=36;kr+=12)
+      tokLineWorld([[TOK.kabukiza.x+kr,TOK.kabukiza.y-26],
+        [TOK.kabukiza.x+kr+14,TOK.kabukiza.y+26]],
+        "rgba(200,216,226,.45)",Math.max(1,1.5*sc));
   }
   if(tokVisible(TOK.forum.x,TOK.forum.y,700)){
     var fs=toScreen(TOK.forum.x,TOK.forum.y);
@@ -1202,7 +1220,23 @@ function drawTokyoScene(sc){
     tokRectWorld(TOK.ginzaSix.x,TOK.ginzaSix.y,106,78,-0.7,
       "#6e747c","rgba(230,238,244,.85)",Math.max(1.2,1.8*sc));
     tokRectWorld(TOK.ginzaSix.x,TOK.ginzaSix.y,78,52,-0.7,
-      "rgba(54,110,62,.92)",null);
+      "rgba(66,104,66,.92)",null);
+    /* round-03: roof-garden paths + tree dots, no green slab */
+    tokLineWorld([[TOK.ginzaSix.x-34,TOK.ginzaSix.y],
+      [TOK.ginzaSix.x+34,TOK.ginzaSix.y]],
+      "rgba(240,228,200,.8)",Math.max(1,1.8*sc));
+    tokLineWorld([[TOK.ginzaSix.x,TOK.ginzaSix.y-22],
+      [TOK.ginzaSix.x,TOK.ginzaSix.y+22]],
+      "rgba(240,228,200,.8)",Math.max(1,1.8*sc));
+    [[-24,-13],[24,-13],[-24,13],[24,13],[0,-13],[0,13]]
+    .forEach(function(o){
+      var ts6=toScreen(TOK.ginzaSix.x+o[0],TOK.ginzaSix.y+o[1]);
+      ctx.fillStyle="#2e6b3e";ctx.beginPath();
+      ctx.arc(ts6[0],ts6[1],Math.max(2,4.5*u),0,7);ctx.fill();
+      ctx.fillStyle="rgba(150,210,150,.4)";ctx.beginPath();
+      ctx.arc(ts6[0]-1.4*u,ts6[1]-1.6*u,Math.max(1,2.2*u),0,7);
+      ctx.fill();
+    });
   }
   /* vertical signage fins from culture/food POIs (Ginza) */
   if(sc>0.55&&currentMap&&currentMap.details&&
@@ -1228,6 +1262,12 @@ function drawTokyoScene(sc){
       ctx.restore();
     });
   }
+  /* round-03 P1 label policy: every city hero labelled in the
+     district band (shared helper, never gameplay) */
+  drawLandmarkLabel(TOK.wako.x+41,TOK.wako.y+29,"GINZA",sc,66);
+  drawLandmarkLabel(TOK.skytree.x,TOK.skytree.y,"SKYTREE",sc,62);
+  drawLandmarkLabel(TOK.tokyoTower.x,TOK.tokyoTower.y,
+    "TOKYO TOWER",sc,62);
 }
 
 /* ---- transit: elevated trains (green / sky-blue bands,
@@ -1410,7 +1450,7 @@ function drawTokyoTransit(sc,nowMs){
   var tr3=tokPointAlong(east,200+t*24);
   if(tokVisible(tr3.x,tr3.y,420))
     drawTokyoTrain(tr3.x,tr3.y,tr3.ang,sc,"#2e9e4f");
-  if(typeof EDGES==="undefined"||sc<0.55)return;
+  if(typeof EDGES==="undefined"||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   var harumi=tokRoutePoints("晴海通り");
   if(harumi.length>1){
     var p1=tokPointAlong(harumi,120+t*9);
@@ -2021,9 +2061,6 @@ function tokyoTransitPositions(nowMs){
 function tokyoInfo(){
   return {backdropReady:!!tokBackdrop,
     transit:tokyoTransitPositions(),
-    bake:{slices:tokBakeStats.slices,
-      maxSliceMs:Math.round(tokBakeStats.maxSliceMs*10)/10,
-      done:tokBakeStats.done,mb:tokBakeStats.mb,
-      maxLabel:tokBakeStats.maxLabel||null},
+    bake:bakeSnapshot(tokBakeStats),
     validate:validateTokyoAssets()};
 }

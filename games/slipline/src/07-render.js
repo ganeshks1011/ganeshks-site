@@ -156,10 +156,21 @@ var introZoom=null,wasMenuOn=true;
    drives every cross-fade in the 5s dive so no layer, road class or
    marking pops at a hard scale gate and the playable rectangle never
    stamps itself onto the city fabric. Bands by view scale (px/m):
-   city <0.38 (arterials + backdrop only), district <0.95 (major
-   graph + detail fabric arrive), street <1.9 (full graph, layers,
-   markings fade in), gameplay >=1.9 (everything opaque). Alphas are
-   smoothsteps, continuous in sc; tests assert no step >0.08. */
+   city <0.38, district <0.95, street <1.9, gameplay >=1.9.
+   Intro-continuity retune (to9-intro): bands overlap wide and start
+   early, matched to dive timing (typical city sc: t0 0.19, t1.25
+   0.31, t2.5 0.68, t3.75 1.51, t5 2.81). The old table left the
+   first ~40% backdrop-only filler (detail/roads alpha 0 at t1.25)
+   and minor streets absent at t2.5 (0.05), so mid-zoom was fabric
+   blocks with no street network. Now at every scale some real
+   structure is opaque and the next layer is already arriving:
+   detail fabric + major roads fade in from city scale, minor roads
+   through district, backdrop (landmarks + outside-graph fabric)
+   only leaves across district->street while detail is opaque, so
+   no empty band and no seam rectangle. Every city uses this table
+   for backdrop/detail/top alphas; no per-city fork. Alphas are
+   smoothsteps, continuous in sc; tests assert no step >0.08 and
+   structure coverage at the five dive sample scales. */
 function lodSmooth(sc,a,b){
   var t=Math.max(0,Math.min(1,(sc-a)/(b-a)));
   return t*t*(3-2*t);
@@ -167,17 +178,87 @@ function lodSmooth(sc,a,b){
 function topviewLod(sc){
   return {
     band:sc<0.38?"city":sc<0.95?"district":sc<1.9?"street":"gameplay",
-    backdrop:1-lodSmooth(sc,0.95,1.6),
-    detail:lodSmooth(sc,0.38,0.9),
-    roadMajor:lodSmooth(sc,0.34,0.95),
-    roadMinor:lodSmooth(sc,0.58,1.3),
-    roadWidth:0.3+0.7*lodSmooth(sc,0.4,1.25),
-    arterial:1-lodSmooth(sc,0.55,1.15),
-    shoreDetail:lodSmooth(sc,0.55,1.15),
-    streetLayer:lodSmooth(sc,0.8,1.5),
-    topLayer:lodSmooth(sc,1.15,1.9),
-    markings:lodSmooth(sc,1.05,1.9)
+    backdrop:1-lodSmooth(sc,0.42,2.2),
+    /* Round-02 P1 ghosting: backdrop stays whole OUTSIDE the
+       detail graph (no void), but inside it the misaligned
+       second fabric is suppressed while detail is resident:
+       effective inside alpha = backdrop*(1-backdropSuppress),
+       ~0.55 at district scale (was 0.92-0.94 double exposure),
+       releasing as the backdrop itself leaves by gameplay. */
+    backdropSuppress:0.42*lodSmooth(sc,0.22,0.65)*
+      (1-lodSmooth(sc,1.25,1.9)),
+    detail:lodSmooth(sc,0.18,0.66),
+    /* Round-02 P1 overshoot: majors arrive early (continuity)
+       but cap at 0.82 through district scale, reaching 1 only
+       at street scale sc 1.2; width caps ~0.55 at sc 0.68-0.74
+       and reaches 1 at sc 1.25. Roads no longer arrive harder
+       (pure-black spaghetti, junction beads) than the fabric
+       around them, then soften into asphalt. */
+    roadMajor:0.82*lodSmooth(sc,0.18,0.6)+
+      0.18*lodSmooth(sc,0.6,1.2),
+    /* minors cap below majors the same way (never ahead) */
+    roadMinor:0.85*lodSmooth(sc,0.34,1.0)+
+      0.15*lodSmooth(sc,1.0,1.35),
+    roadWidth:0.34+0.21*lodSmooth(sc,0.25,0.7)+
+      0.45*lodSmooth(sc,0.7,1.25),
+    arterial:1-lodSmooth(sc,0.4,1.05),
+    shoreDetail:lodSmooth(sc,0.35,1.0),
+    streetLayer:lodSmooth(sc,0.45,1.25),
+    topLayer:lodSmooth(sc,0.45,1.05),
+    markings:lodSmooth(sc,0.75,1.75)
   };
+}
+/* Round-02 P1 seam: road alpha tapers over the last ~60 screen
+   px before the playable-graph edge, so no major/minor stub
+   terminates hard where the detail rectangle ends (Tokyo/
+   Paris t2.5, Seattle t1.25 cut ends). Full strength in the
+   interior and from street scale (sc>=1.35, gameplay exact);
+   the taper itself fades out across sc 1.05-1.35 so releasing
+   it cannot pop. */
+function introEdgeTaper(x,y,sc){
+  if(!currentMap||!currentMap.bounds||sc>=1.35)return 1;
+  var b=currentMap.bounds;
+  var insideM=Math.min(x-b.minX,b.maxX-x,y-b.minY,b.maxY-y);
+  var taperM=Math.min(120,60/Math.max(sc,0.2));
+  var taper=lodSmooth(insideM,-10,taperM);
+  return 1-(1-taper)*(1-lodSmooth(sc,1.05,1.35));
+}
+/* Feathered backdrop suppression inside the detail rectangle:
+   a ground-value wash whose alpha rises 0 -> backdropSuppress
+   across the same 190m band the baked detail layers feather
+   over (bounds+170m margin), so suppression, detail fabric
+   and backdrop all hand off in one aligned gradient instead
+   of three edges. Outside the rectangle nothing is painted:
+   outside-graph fabric keeps full backdrop alpha. Drawn after
+   the backdrop, before detail ground; intro/district scales
+   only (suppress is 0 at hold and gameplay). */
+function drawBackdropInsideSuppression(sc){
+  if(!G||!currentMap||!currentMap.bounds||!currentTheme)return;
+  var suppress=topviewLod(sc).backdropSuppress;
+  if(suppress<0.02)return;
+  var b=currentMap.bounds,margin=170,featherM=190;
+  var x0=b.minX-margin,x1=b.maxX+margin,
+      y0=b.minY-margin,y1=b.maxY+margin;
+  var c=Math.cos(camPhi),sn=Math.sin(camPhi);
+  var cx=cam.x+camOffX+camBiasX,cy=cam.y+camOffY+camBiasY;
+  ctx.save();
+  ctx.setTransform(DPR*sc*c,DPR*sc*sn,DPR*sc*sn,-DPR*sc*c,
+    DPR*(W/2-sc*(cx*c+cy*sn)),
+    DPR*(anchorY()+sc*(-cx*sn+cy*c)));
+  ctx.fillStyle=desatHex(satPal().ground,0.32,0.62);
+  /* concentric insets, smoothstep alpha increments: cumulative
+     alpha is the feather profile, no gradient-corner doubling */
+  var steps=16,prev=0;
+  for(var i=1;i<=steps;i++){
+    var f=i/steps,cum=suppress*f*f*(3-2*f);
+    ctx.globalAlpha=cum-prev;prev=cum;
+    var inset=featherM*(1-f);
+    ctx.fillRect(x0+inset,y0+inset,
+      (x1-x0)-2*inset,(y1-y0)-2*inset);
+  }
+  ctx.restore();
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.globalAlpha=1;
 }
 function isSeattleTheme(){
   return !!(currentTheme&&currentTheme.id==="seattle");
@@ -463,13 +544,22 @@ function anchorY(){return H*camAnchorFrac;}
 /* Car in the middle of the screen, facing forward; the wider zoom
    above keeps two junctions ahead readable and police behind visible
    for almost the whole siren radius. */
+/* Frame-constant memo: viewScale/cos/sin/anchorY were recomputed
+   per toScreen call (thousands per frame). Keyed on every input,
+   so values are bit-identical; only the recompute is gone. */
+var toScreenMemo={};
 function toScreen(x,y){
-  var sc=viewScale(),dx=(x-cam.x-camOffX-camBiasX)*sc,dy=-(y-cam.y-camOffY-camBiasY)*sc;
-  if(camPhi){
-    var c=Math.cos(camPhi),sn=Math.sin(camPhi);
-    return [W/2+dx*c-dy*sn,anchorY()+dx*sn+dy*c,sc];
+  var m=toScreenMemo;
+  if(m.W!==W||m.H!==H||m.zoom!==camZoom||m.phi!==camPhi||
+     m.frac!==camAnchorFrac){
+    m.W=W;m.H=H;m.zoom=camZoom;m.phi=camPhi;m.frac=camAnchorFrac;
+    m.sc=viewScale();m.c=Math.cos(camPhi);m.sn=Math.sin(camPhi);
+    m.ay=anchorY();m.hw=W/2;
   }
-  return [W/2+dx,anchorY()+dy,sc];
+  var sc=m.sc,dx=(x-cam.x-camOffX-camBiasX)*sc,
+      dy=-(y-cam.y-camOffY-camBiasY)*sc;
+  if(camPhi)return [m.hw+dx*m.c-dy*m.sn,m.ay+dx*m.sn+dy*m.c,sc];
+  return [m.hw+dx,m.ay+dy,sc];
 }
 /* Building shadow clip for dynamic light (headlight pool/beam,
    underglow, taillight): light is CUT where a building blocks it.
@@ -2942,10 +3032,9 @@ function drawEdgeMarkers(markers){
   markers.forEach(function(m){
     var s=toScreen(m.x,m.y),px=s[0],py=s[1];
     if(px>36&&px<W-36&&py>top-22&&py<H-64)return; /* on screen already */
-    /* Label budget (R6 P1), total on screen: EXIT + 2 edge threats
-       + 1 cop badge + BREAK SIGHT. FAST/HIDES pills, garage text and
-       POI labels are suppressed while seen/searching (below), so the
-       still cannot stack six labels again. */
+    /* Label budget: EXIT + 2 edge threats, words only where the
+       direction alone is ambiguous (BLOCK/AHEAD/CUT-OFF/FLANK);
+       police/exit markers are icon + distance. */
     if(labelled>=3&&m.pri>0)return;
     if(m.pri===0&&labelled>0&&markers.some(function(q){return q.pri===0&&q!==m&&(q.dist||0)<(m.dist||0);})){
       m.noLabel=true; /* second exit: arrow only, nearest exit labelled */
@@ -2971,14 +3060,16 @@ function drawEdgeMarkers(markers){
       if(!clash)chosen=[tx,ty];
     }
     if(!chosen)chosen=[cx,cy];
-    /* R6 P1-2: reserve the speedometer corner (dial centre
-       W-52,H-94 r34 + label below the marker): slide up the edge */
-    if(chosen[0]>W-128&&chosen[1]>H-248)chosen[1]=H-248;
     placed.push(chosen);
     cx=chosen[0];cy=chosen[1];
     ctx.save();ctx.globalAlpha=(m.alpha===undefined?1:m.alpha);
     var ang=Math.atan2(py-cy,px-cx);
     var size=m.size||14;
+    if(m.pri===0){ /* backing disc: bearing survives signage clutter */
+      ctx.fillStyle="rgba(7,11,18,.9)";
+      ctx.beginPath();ctx.arc(cx,cy,size+6,0,7);ctx.fill();
+      ctx.strokeStyle=m.color;ctx.lineWidth=1.8;ctx.stroke();
+    }
     ctx.save();ctx.translate(cx,cy);
     ctx.save();ctx.rotate(ang);
     ctx.beginPath();
@@ -3012,8 +3103,8 @@ function drawEdgeMarkers(markers){
     /* label pill, clamped so the whole label stays on screen */
     var txt=m.iconOnly?Math.round(m.dist)+"m":
       (m.noDist?m.label:m.label+" "+Math.round(m.dist)+"m");
-    ctx.font="800 11px system-ui";
-    var tw=ctx.measureText(txt).width,pw=tw+16,ph=20;
+    ctx.font="800 12px system-ui";
+    var tw=ctx.measureText(txt).width,pw=tw+18,ph=22;
     var lx=Math.max(pw/2+4,Math.min(W-pw/2-4,cx));
     var ly=Math.max(top+18,Math.min(H-56,cy+26));
     ctx.fillStyle="rgba(7,11,18,.9)";
@@ -3043,8 +3134,88 @@ var detailCache=null,detailBuildScheduled=false,
    fallback roads/blocks render. Switching city cancels the job and
    frees its partial canvases. bakeStats is the fps/bake instrument
    evidence reads via __SLIPLINE__.perf. */
-var bakeJob=null,bakeStats={city:null,slices:0,maxSliceMs:0,
-  totalMs:0,wallMs:0,done:false,canvasMB:0,freedMB:0,switches:0};
+/* Unified bake driver + metrics (perf round-02). One driver for the
+   detail bake, Seattle backdrop and all 13 city backdrops, so slice
+   numbers mean the same thing in every city (round-01 mixed
+   whole-slice ms for detail/Seattle/Toronto with single-step ms for
+   the other 12 under one maxSliceMs name, and a yield label could be
+   the generator's return object). Definitions:
+   - step: one gen.next() call, i.e. the work between two yields.
+     Most yields name the NEXT section (yield "noise tile";
+     noiseTile(...)), so maxStepLabel is "prevYield -> yield".
+   - slice: one driver tick, steps until the budget is spent.
+     maxSliceLabel is the last yield reached in the worst slice.
+   Labels are strings or null, never objects. slice/step p95 are
+   computed once when the bake finishes. */
+function newBakeStats(extra){
+  var s={slices:0,steps:0,maxSliceMs:0,maxSliceLabel:null,
+    maxStepMs:0,maxStepLabel:null,sliceP50Ms:0,sliceP95Ms:0,
+    stepP50Ms:0,stepP95Ms:0,
+    totalMs:0,wallMs:0,done:false,mb:0,
+    _sliceTimes:[],_stepTimes:[]};
+  if(extra)for(var k in extra)s[k]=extra[k];
+  return s;
+}
+function bakeQuantile(times,f){
+  if(!times.length)return 0;
+  var a=times.slice().sort(function(u,v){return u-v;});
+  return a[Math.min(a.length-1,Math.floor(f*a.length))];
+}
+function bakeSnapshot(s){
+  function r1(v){return Math.round((v||0)*10)/10;}
+  return {slices:s.slices,steps:s.steps,
+    maxSliceMs:r1(s.maxSliceMs),
+    maxSliceLabel:typeof s.maxSliceLabel==="string"?
+      s.maxSliceLabel:null,
+    maxLabel:typeof s.maxSliceLabel==="string"?s.maxSliceLabel:null,
+    maxStepMs:r1(s.maxStepMs),
+    maxStepLabel:typeof s.maxStepLabel==="string"?s.maxStepLabel:null,
+    sliceP50Ms:r1(s.sliceP50Ms),sliceP95Ms:r1(s.sliceP95Ms),
+    stepP50Ms:r1(s.stepP50Ms),stepP95Ms:r1(s.stepP95Ms),
+    totalMs:Math.round(s.totalMs||0),wallMs:Math.round(s.wallMs||0),
+    done:!!s.done,mb:s.mb||0};
+}
+function runBakeJob(job,stats,opts){
+  if(!job.t0)job.t0=performance.now();
+  function slice(){
+    if(job.cancelled||!opts.isCurrent())return;
+    var t0=performance.now();
+    try{
+      var r;
+      do{
+        var s0=performance.now();
+        r=job.gen.next();
+        var stepMs=performance.now()-s0;
+        stats.steps++;stats._stepTimes.push(stepMs);
+        var label=typeof r.value==="string"?r.value:null;
+        if(stepMs>stats.maxStepMs){stats.maxStepMs=stepMs;
+          stats.maxStepLabel=(job.lastLabel||"(start)")+" -> "+
+            (label||"(done)");}
+        if(label)job.lastLabel=label;
+      }while(!r.done&&performance.now()-t0<opts.budgetMs);
+      var ms=performance.now()-t0;
+      stats.slices++;stats.totalMs+=ms;stats._sliceTimes.push(ms);
+      if(ms>stats.maxSliceMs){stats.maxSliceMs=ms;
+        stats.maxSliceLabel=job.lastLabel||null;}
+      if(r.done){
+        stats.done=true;stats.wallMs=performance.now()-job.t0;
+        stats.sliceP50Ms=bakeQuantile(stats._sliceTimes,0.5);
+        stats.sliceP95Ms=bakeQuantile(stats._sliceTimes,0.95);
+        stats.stepP50Ms=bakeQuantile(stats._stepTimes,0.5);
+        stats.stepP95Ms=bakeQuantile(stats._stepTimes,0.95);
+        if(opts.onDone)opts.onDone();
+        return;
+      }
+    }catch(e){if(opts.onError)opts.onError(e);return;}
+    /* setTimeout slices: rAF starved the bake at low fps; a 0ms
+       timer still yields to paint between slices. */
+    if(typeof setTimeout!=="undefined")setTimeout(slice,0);
+  }
+  if(opts.startSync)slice();
+  else if(typeof setTimeout!=="undefined")setTimeout(slice,0);
+}
+var bakeJob=null,bakeStats=newBakeStats({city:null,canvasMB:0,
+  freedMB:0,switches:0});
 /* Canvas budget (ASSETS section 15): <=64MB total resident decoded
    RGBA (w*h*4): detail layers + Seattle backdrop + noise tiles +
    building composites (incl. crossfade prev). detailCanvasMB is the
@@ -3073,17 +3244,57 @@ function noiseCanvasMB(){
     for(var k2 in noiseTiles)mb+=canvasMBOf(noiseTiles[k2]);
   return Math.round(mb*10)/10;
 }
+/* Every city's backdrop plate, not just Seattle's: the old
+   accounting reported backdropMB 0 for 13 cities and hid the DOM
+   canvases + sprites, under-reporting resident canvas by ~8MB
+   (perf round-01 census). totalMB is now the true resident sum
+   the <=64MB budget is checked against. */
 function backdropCanvasMB(){
-  return Math.round(canvasMBOf(
-    typeof seaBackdrop!=="undefined"&&seaBackdrop?
-      seaBackdrop.canvas:null)*10)/10;
+  var backs=[typeof seaBackdrop!=="undefined"?seaBackdrop:null,
+    typeof torBackdrop!=="undefined"?torBackdrop:null,
+    typeof mumBackdrop!=="undefined"?mumBackdrop:null,
+    typeof delBackdrop!=="undefined"?delBackdrop:null,
+    typeof benBackdrop!=="undefined"?benBackdrop:null,
+    typeof cheBackdrop!=="undefined"?cheBackdrop:null,
+    typeof lvBackdrop!=="undefined"?lvBackdrop:null,
+    typeof lonBackdrop!=="undefined"?lonBackdrop:null,
+    typeof nycBackdrop!=="undefined"?nycBackdrop:null,
+    typeof tokBackdrop!=="undefined"?tokBackdrop:null,
+    typeof parBackdrop!=="undefined"?parBackdrop:null,
+    typeof sydBackdrop!=="undefined"?sydBackdrop:null,
+    typeof dubBackdrop!=="undefined"?dubBackdrop:null,
+    typeof ponBackdrop!=="undefined"?ponBackdrop:null];
+  var mb=0;
+  backs.forEach(function(bd){if(bd&&bd.canvas)mb+=canvasMBOf(bd.canvas);});
+  return Math.round(mb*10)/10;
+}
+function spriteCanvasMB(){
+  var mb=0;
+  if(typeof GFX!=="undefined"){
+    for(var k2 in GFX.sprites)mb+=canvasMBOf(GFX.sprites[k2]);
+    for(var k3 in GFX.tints)mb+=canvasMBOf(GFX.tints[k3]);
+  }
+  if(typeof carShadowCache!=="undefined")
+    for(var k4 in carShadowCache){
+      var sp=carShadowCache[k4];
+      mb+=canvasMBOf(sp&&(sp.cv||sp));}
+  return Math.round(mb*10)/10;
+}
+function domCanvasMB(){
+  var mb=0;
+  if(typeof document!=="undefined"&&document.querySelectorAll)
+    document.querySelectorAll("canvas").forEach(function(c){
+      mb+=canvasMBOf(c);});
+  return Math.round(mb*10)/10;
 }
 function canvasBreakdownMB(){
   var detail=detailCanvasMB(),backdrop=backdropCanvasMB(),
-      noise=noiseCanvasMB(),composites=compositeCanvasMB();
+      noise=noiseCanvasMB(),composites=compositeCanvasMB(),
+      sprites=spriteCanvasMB(),dom=domCanvasMB();
   return {detailMB:detail,backdropMB:backdrop,noiseMB:noise,
-    compositesMB:composites,
-    totalMB:Math.round((detail+backdrop+noise+composites)*10)/10,
+    compositesMB:composites,spritesMB:sprites,domMB:dom,
+    totalMB:Math.round((detail+backdrop+noise+composites+
+      sprites+dom)*10)/10,
     budgetMB:CANVAS_BUDGET_MB};
 }
 function freeCanvas(c){
@@ -3118,34 +3329,14 @@ function buildDetailLayers(){
   var job={key:key,gen:buildDetailLayersGen(),canvases:[],
     cancelled:false,t0:performance.now()};
   bakeJob=job;
-  bakeStats={city:currentMap.id,slices:0,maxSliceMs:0,totalMs:0,
-    wallMs:0,done:false,canvasMB:0,
-    freedMB:bakeStats.freedMB||0,switches:bakeStats.switches||0};
-  function slice(){
-    if(job.cancelled||bakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{r=job.gen.next();if(r.value)job.lastLabel=r.value;}
-      while(!r.done&&performance.now()-t0<4); /* slice cap headroom */
-      var ms=performance.now()-t0;
-      bakeStats.slices++;bakeStats.totalMs+=ms;
-      if(ms>bakeStats.maxSliceMs){bakeStats.maxSliceMs=ms;
-        bakeStats.maxSliceLabel=job.lastLabel||null;}
-      if(r.done){
-        bakeJob=null;bakeStats.done=true;
-        bakeStats.wallMs=performance.now()-job.t0;
-        if(detailCache){detailCache.born=performance.now();
-          bakeStats.canvasMB=detailCanvasMB();}
-        return;
-      }
-    }catch(e){bakeJob=null;return;}
-    /* setTimeout slices: rAF starved the bake at low fps (menu
-       wall 6.9s headless); a 0ms timer still yields to paint
-       between <=8ms slices and finishes before control matters. */
-    if(typeof setTimeout!=="undefined")setTimeout(slice,0);
-  }
-  if(typeof setTimeout!=="undefined")setTimeout(slice,0);
+  bakeStats=newBakeStats({city:currentMap.id,canvasMB:0,
+    freedMB:bakeStats.freedMB||0,switches:bakeStats.switches||0});
+  runBakeJob(job,bakeStats,{budgetMs:4,
+    isCurrent:function(){return bakeJob===job;},
+    onDone:function(){bakeJob=null;
+      if(detailCache){detailCache.born=performance.now();
+        bakeStats.canvasMB=detailCanvasMB();}},
+    onError:function(){bakeJob=null;}});
   return null;
 }
 function scheduleDetailBuild(){
@@ -3158,7 +3349,7 @@ function scheduleDetailBuild(){
    Tileable multi-octave value noise, baked once per seed and drawn
    with overlay blending over roofs/ground/water/fabric. This is the
    satellite read: large tonal mottling + fine grain, no imagery. */
-var noiseTiles={};
+var noiseTiles={},noiseTileScratch=null;
 function noiseTile(seed,amp){
   var key=seed+"|"+amp;
   if(noiseTiles[key])return noiseTiles[key];
@@ -3177,22 +3368,52 @@ function noiseTile(seed,amp){
       grid.push(lattice(gx,gy,per));
     return grid;
   });
-  for(var y=0;y<N;y++)for(var x=0;x<N;x++){
-    var v=0;
-    for(var o=0;o<oct.length;o++){
-      var per=oct[o][0],fx=x/N*per,fy=y/N*per,grid=grids[o];
-      var ix=Math.floor(fx),iy=Math.floor(fy);
-      var tx=fx-ix,ty=fy-iy;
-      tx=tx*tx*(3-2*tx);ty=ty*ty*(3-2*ty);
-      var a=grid[(iy%per)*per+(ix%per)],b=grid[(iy%per)*per+((ix+1)%per)],
-          cc=grid[((iy+1)%per)*per+(ix%per)],
-          dd=grid[((iy+1)%per)*per+((ix+1)%per)];
-      v+=oct[o][1]*((a+(b-a)*tx)+((cc+(dd-cc)*tx)-(a+(b-a)*tx))*ty);
-    }
-    var g=Math.max(0,Math.min(255,Math.round(128+(v-0.5)*2*amp)));
-    var idx=(y*N+x)*4;
-    img.data[idx]=g;img.data[idx+1]=g;img.data[idx+2]=g;img.data[idx+3]=255;
+  /* Exact-output speed-up (perf round-01: one tile was the worst
+     bake slice): per octave, the x-lerp of each lattice row is
+     identical for every pixel row sharing iy, so cache top/bot
+     rows per octave in reused scratch buffers (no per-tile
+     allocation churn) with the SAME float expressions, combined
+     with the same ty lerp. Pixels are bit-identical. */
+  if(!noiseTileScratch){
+    noiseTileScratch=oct.map(function(o){
+      var per=o[0],ixOf=new Int16Array(N),txOf=new Float64Array(N);
+      for(var x=0;x<N;x++){
+        var fx=x/N*per,ix=Math.floor(fx),tx=fx-ix;
+        ixOf[x]=ix;txOf[x]=tx*tx*(3-2*tx);
+      }
+      return {per:per,ixOf:ixOf,txOf:txOf,iy:-1,
+        top:new Float64Array(N),bot:new Float64Array(N)};
+    });
   }
+  var data=img.data;
+  for(var y=0;y<N;y++){
+    for(var oi=0;oi<oct.length;oi++){
+      var sc2=noiseTileScratch[oi],per2=sc2.per,grid=grids[oi];
+      var fy=y/N*per2,iy=Math.floor(fy),ty=fy-iy;
+      sc2.ty=ty*ty*(3-2*ty);sc2.w=oct[oi][1];
+      if(sc2.iy!==iy){
+        sc2.iy=iy;
+        var r0=(iy%per2)*per2,r1=((iy+1)%per2)*per2;
+        for(var x2=0;x2<N;x2++){
+          var ix2=sc2.ixOf[x2],tx2=sc2.txOf[x2];
+          var a=grid[r0+(ix2%per2)],b=grid[r0+((ix2+1)%per2)];
+          var cc=grid[r1+(ix2%per2)],dd=grid[r1+((ix2+1)%per2)];
+          sc2.top[x2]=a+(b-a)*tx2;sc2.bot[x2]=cc+(dd-cc)*tx2;
+        }
+      }
+    }
+    for(var x3=0;x3<N;x3++){
+      var v=0;
+      for(var o2=0;o2<noiseTileScratch.length;o2++){
+        var oy=noiseTileScratch[o2],top2=oy.top[x3];
+        v+=oy.w*(top2+(oy.bot[x3]-top2)*oy.ty);
+      }
+      var g=Math.max(0,Math.min(255,Math.round(128+(v-0.5)*2*amp)));
+      var idx=(y*N+x3)*4;
+      data[idx]=g;data[idx+1]=g;data[idx+2]=g;data[idx+3]=255;
+    }
+  }
+  noiseTileScratch.forEach(function(sc3){sc3.iy=-1;});
   tc.putImageData(img,0,0);
   noiseTiles[key]=c;
   /* budget: cap resident noise tiles (each 256x256 = 0.25MB) */
@@ -3228,9 +3449,9 @@ function noiseOverlay(c,x,y,w,h,tileM,k,seed,amp,alpha,offX,offY){
    a single overlay over a multi-megapixel canvas was a >50ms slice.
    Bands share offX/offY so the tile phase is seamless. */
 function* noiseOverlayBands(c,x,y,w,h,tileM,k,seed,amp,alpha,offX,offY){
-  var bands=18,bh=h/bands;
+  var bands=108,bh=h/bands; /* perf r1: 18 bands = >50ms slice */
   for(var i=0;i<bands;i++){
-    yield "grain band";
+    yield "grain band "+tileM;
     noiseOverlay(c,x,y+i*bh,w,bh+1,tileM,k,seed,amp,alpha,offX,offY);
   }
 }
@@ -3544,6 +3765,17 @@ function drawPier(c,len,wid,ph,k,detail){
   });
 }
 
+/* perf round-02: per-window/per-parapet rgba string concat in the
+   building/fabric bake; alpha quantized to 1/200 and cached. */
+var PARK_CAR_COLS=["#7c8794","#8a4a3c","#44546e","#b8bcc0"];
+var alphaRgbaCache={};
+function alphaRgba(rgb,a){
+  var q=Math.round(a*200),key=rgb+"|"+q;
+  var hit=alphaRgbaCache[key];
+  if(hit)return hit;
+  var out="rgba("+rgb+","+(q/200)+")";
+  alphaRgbaCache[key]=out;return out;
+}
 function detailHash(x,y){
   var h=Math.sin(x*127.1+y*311.7)*43758.5453;
   return h-Math.floor(h);
@@ -3583,22 +3815,38 @@ function satPal(){
   satPalCache[key]=out;
   return out;
 }
+var hexMemo={},hexMemoCount=0;
+/* perf round-02: bake callers pass continuous factors (fabricValue,
+   hash tones), so the memo key was unique per call and the cache
+   only churned. Quantizing to 1/128 (<=1 channel level) makes
+   shadeHex/desatHex actually hit during fabric/building/tree bake. */
+function quantFactor(f){return Math.round(f*128)/128;}
 function shadeHex(hex,f){
+  f=quantFactor(f);
+  var mk="s"+hex+"|"+f;
+  if(hexMemo[mk])return hexMemo[mk];
   var n=parseInt(hex.slice(1),16);
   var r=Math.min(255,Math.max(0,Math.round(((n>>16)&255)*f))),
       g=Math.min(255,Math.max(0,Math.round(((n>>8)&255)*f))),
       b=Math.min(255,Math.max(0,Math.round((n&255)*f)));
-  return "rgb("+r+","+g+","+b+")";
+  var out="rgb("+r+","+g+","+b+")";
+  if(hexMemoCount>4096){hexMemo={};hexMemoCount=0;}
+  hexMemo[mk]=out;hexMemoCount++;return out;
 }
 /* Pull a hex colour toward its own grey: kills the sepia cast the
    warm lamp pools + tan palettes gave every city, keeps identity. */
 function desatHex(hex,amt,f){
+  amt=quantFactor(amt);f=quantFactor(f||1);
+  var mk="d"+hex+"|"+amt+"|"+f;
+  if(hexMemo[mk])return hexMemo[mk];
   var n=parseInt(hex.slice(1),16);
   var r=(n>>16)&255,g=(n>>8)&255,b=n&255;
   var grey=0.299*r+0.587*g+0.114*b;
   function mix(v){return Math.min(255,Math.max(0,
     Math.round((v+(grey-v)*amt)*(f||1))));}
-  return "rgb("+mix(r)+","+mix(g)+","+mix(b)+")";
+  var out="rgb("+mix(r)+","+mix(g)+","+mix(b)+")";
+  if(hexMemoCount>4096){hexMemo={};hexMemoCount=0;}
+  hexMemo[mk]=out;hexMemoCount++;return out;
 }
 function* buildDetailLayersGen(){
   var d=currentMap&&currentMap.details;
@@ -3695,7 +3943,20 @@ function* buildDetailLayersGen(){
      showing between sparse real footprints. Baked once, zero
      per-frame cost. Local frame: caller translated/rotated, units
      are metres*k, roof centred at (rx,ry) size rw x rh. */
-  function fabricRoof(rx,ry,rw,rh,hash,tone,wallH){
+  var fabricGradCache={},fabricGradCount=0;
+  function fabricRoofGradient(g,tone,rw,rh){
+    var bw2=Math.max(4,Math.round(rw/4)*4),
+        bh2=Math.max(4,Math.round(rh/4)*4);
+    var key=tone+"|"+bw2+"|"+bh2;
+    var hit=fabricGradCache[key];
+    if(hit)return hit;
+    var grad=g.createLinearGradient(0,0,bw2,bh2);
+    grad.addColorStop(0,tone);grad.addColorStop(1,"rgba(0,0,0,.17)");
+    if(fabricGradCount>512){fabricGradCache={};fabricGradCount=0;}
+    fabricGradCache[key]=grad;fabricGradCount++;
+    return grad;
+  }
+  function fabricRoof(rx,ry,rw,rh,hash,tone,wallH,wx,wy){
     var x0=rx-rw/2,y0=ry-rh/2;
     if(wallH>0){
       g.fillStyle="rgba(46,58,76,.95)";
@@ -3704,24 +3965,30 @@ function* buildDetailLayersGen(){
       for(var wc=0;wc<wcols;wc++){
         var wh=detailHash(rx+wc*13,ry-wc*7);
         if(wh<0.42)continue;
-        g.fillStyle="rgba(255,205,130,"+(0.2+wh*0.34)+")";
+        g.fillStyle=alphaRgba("255,205,130",0.2+wh*0.34);
         g.fillRect(x0+(2+wc*4.6)*k,y0+rh+wallH*0.55-2.4*k,1.9*k,1.4*k);
       }
     }
-    var grad=g.createLinearGradient(x0,y0,x0+rw,y0+rh);
-    grad.addColorStop(0,tone);grad.addColorStop(1,"rgba(0,0,0,.28)");
+    /* perf round-02: one gradient object per fabric roof was pure
+       churn; cache by tone + 4px size bucket, drawn in roof-local
+       coords (endpoint moves <=2px, invisible at bake scale). */
     g.fillStyle=tone;g.fillRect(x0,y0,rw,rh);
-    g.fillStyle=grad;g.fillRect(x0,y0,rw,rh);
+    g.save();g.translate(x0,y0);
+    g.fillStyle=fabricRoofGradient(g,tone,rw,rh);
+    g.fillRect(0,0,rw,rh);g.restore();
     g.save();g.beginPath();g.rect(x0,y0,rw,rh);g.clip();
     for(var pa=0;pa<4;pa++){
       var ph=detailHash(rx+pa*41,ry-pa*29);
-      g.fillStyle=ph>0.5?"rgba(255,246,230,.09)":"rgba(4,8,16,.14)";
+      g.fillStyle=ph>0.5?"rgba(255,246,230,.05)":"rgba(4,8,16,.08)";
       g.beginPath();
       g.ellipse(x0+ph*rw,y0+detailHash(pa,rx)*rh,
         rw*(0.18+ph*0.2),rh*(0.16+ph*0.16),ph*3,0,7);g.fill();
     }
+    /* green roof only inside a vegetation cluster, never a lone
+       green slab among grey roofs (fabric coherence) */
     var mat=hash<0.38?"membrane":(hash<0.64?"metal":
-      (hash<0.88?"gravel":"green"));
+      (hash<0.88||!(wx!==undefined&&fabricInCanopy(wx,wy))?
+        "gravel":"green"));
     if(mat==="green"){
       g.fillStyle="rgba(22,52,32,.42)";g.fillRect(x0,y0,rw,rh);
       g.strokeStyle="rgba(14,36,20,.5)";g.lineWidth=Math.max(1,0.9*k);
@@ -3758,7 +4025,7 @@ function* buildDetailLayersGen(){
     }else if(mat==="gravel"){
       for(var sp=0;sp<70;sp++){
         var sh2=detailHash(rx+sp*29,ry-sp*17);
-        g.fillStyle=sh2>0.55?"rgba(240,246,252,.2)":"rgba(5,8,14,.26)";
+        g.fillStyle=sh2>0.55?"rgba(240,246,252,.12)":"rgba(5,8,14,.16)";
         g.fillRect(x0+sh2*rw,y0+detailHash(sp,rx)*rh,
           Math.max(1,0.9*k),Math.max(1,0.8*k));
       }
@@ -3772,7 +4039,7 @@ function* buildDetailLayersGen(){
       for(var cx3=x0;cx3<x0+rw;cx3+=cell)for(var cy3=y0;cy3<y0+rh;cy3+=cell){
         var ch=detailHash(rx+cx3*0.7,ry+cy3*0.7);
         if(ch<0.45)continue;
-        g.fillStyle=ch>0.72?"rgba(255,246,230,.1)":"rgba(4,8,16,.13)";
+        g.fillStyle=ch>0.72?"rgba(255,246,230,.06)":"rgba(4,8,16,.08)";
         g.fillRect(cx3,cy3,cell,cell);
       }
       g.strokeStyle="rgba(8,12,20,.38)";g.lineWidth=Math.max(1,0.8*k);
@@ -3826,7 +4093,11 @@ function* buildDetailLayersGen(){
   function drawLot(cx,cy,w,h,hx,hy,seedOff){
     var fx=hx+(seedOff||0),fy=hy-(seedOff||0)*0.73;
     var x0=cx-w/2,y0=cy-h/2;
-    var kind=detailHash(fx*1.7+3,fy*1.3+7); /* R7 P1-1: kind per parcel, not per cell */
+    /* Fabric coherence: lot kind from district fields (park only in
+       vegetation clusters), mapped onto the branch thresholds below.
+       Was per-parcel hash: parking/park/plaza/yard patchwork. */
+    var kindSeed=detailHash(fx*1.7+3,fy*1.3+7);
+    var kind=[0.17,0.46,0.7,0.91][fabricLotKind(fx,fy,kindSeed)];
     g.save();g.beginPath();g.rect(x0,y0,w,h);g.clip();
     if(kind<0.34){ /* surface parking: stalls + car specks */
       g.fillStyle="#2f343b";g.fillRect(x0,y0,w,h);
@@ -3858,10 +4129,17 @@ function* buildDetailLayersGen(){
         g.fillStyle="rgba(240,246,252,.28)";
         g.fillRect(carX,carY,carW,Math.max(1,0.7*k));
       }
-    }else if(kind<0.58){ /* pocket park: dark base, path, lone crowns */
-      g.fillStyle="#1c2c24";g.fillRect(x0,y0,w,h); /* R7: desaturated park base */
-      g.fillStyle="rgba(56,84,56,.08)";
-      g.fillRect(x0,y0,w*0.55,h*0.5);g.fillRect(cx,y0+h*0.55,w*0.5,h*0.45);
+    }else if(kind<0.58){ /* pocket park: bounded block, path, canopy masses */
+      /* r2 P1-4: inset + perimeter edge, so adjacent park parcels
+         read as bounded blocks, never one amorphous green wash */
+      g.fillStyle="#24382c";
+      g.fillRect(x0+2.2*k,y0+2.2*k,w-4.4*k,h-4.4*k);
+      g.strokeStyle="rgba(198,180,142,.42)";
+      g.lineWidth=Math.max(1,1.6*k);
+      g.strokeRect(x0+2.2*k,y0+2.2*k,w-4.4*k,h-4.4*k);
+      g.fillStyle="rgba(64,92,64,.07)";
+      g.fillRect(x0+2.2*k,y0+2.2*k,w*0.5,h*0.45);
+      g.fillRect(cx,y0+h*0.55,w*0.45,h*0.4);
       g.strokeStyle="rgba(205,188,150,.34)";
       g.lineWidth=Math.max(1.6,2.6*k);g.lineCap="round";g.beginPath();
       g.moveTo(x0,cy+h*0.18);
@@ -3870,18 +4148,18 @@ function* buildDetailLayersGen(){
       g.lineWidth=Math.max(1.2,1.8*k);g.beginPath();
       g.moveTo(cx-w*0.18,y0);
       g.quadraticCurveTo(cx+w*0.14,cy,cx-w*0.06,y0+h);g.stroke();
-      var crowns=Math.max(4,Math.round(w*h/(k*k)/95));
+      var crowns=Math.max(3,Math.round(w*h/(k*k)/160));
       for(var ptr=0;ptr<crowns;ptr++){
         var pth=detailHash(fx+ptr*17,hy-ptr*11);
         var tcx=x0+(0.1+0.8*pth)*w,tcy=y0+(0.1+0.8*detailHash(ptr,fy))*h;
-        var tcr=(2.7+pth*3.3)*k;
+        var tcr=(3.6+pth*3.8)*k;
         g.fillStyle="rgba(0,0,0,.46)";g.beginPath();
         g.arc(tcx+tcr*0.3,tcy+tcr*0.4,tcr*0.92,0,7);g.fill();
-        g.fillStyle=pth>0.55?"rgba(30,58,40,.96)":"rgba(22,44,32,.96)";
+        g.fillStyle=pth>0.55?"rgba(44,72,50,.92)":"rgba(36,60,44,.92)";
         g.beginPath();g.arc(tcx,tcy,tcr,0,7);g.fill();
-        g.fillStyle="rgba(52,84,60,.34)";g.beginPath();
+        g.fillStyle="rgba(72,102,74,.26)";g.beginPath();
         g.arc(tcx+tcr*0.34,tcy-tcr*0.22,tcr*0.58,0,7);g.fill();
-        g.fillStyle="rgba(120,164,130,.1)";g.beginPath();
+        g.fillStyle="rgba(126,164,130,.08)";g.beginPath();
         g.arc(tcx-tcr*0.34,tcy-tcr*0.4,tcr*0.4,0,7);g.fill();
         if(pth>0.82){ /* lamp dot on the path */
           g.fillStyle="rgba(255,220,160,.9)";g.beginPath();
@@ -4089,7 +4367,8 @@ function* buildDetailLayersGen(){
     var cxm=60,cym=-60,ext=Math.hypot(maxX-minX,maxY-minY)/2+160;
     for(var u2=-ext;u2<ext;u2+=62){
       yield "downtown fabric row";
-      for(var v2=-ext;v2<ext;v2+=53){
+      for(var v2=-ext,v2i=0;v2<ext;v2+=53,v2i++){
+      yield "downtown fabric row";
       var bx=cxm+u2*ca2-v2*sa2,by=cym+u2*sa2+v2*ca2;
       if(bx<minX-80||bx>maxX+80||by<minY-80||by>maxY+80)continue;
       if(bx<seaShoreX(by)+26||seaInLake(bx,by))continue;
@@ -4105,7 +4384,7 @@ function* buildDetailLayersGen(){
         drawParcels(62,53,bx,by,ca2,sa2,fabricNearBoxes(bx,by)); /* R7 P1-1 */
         g.restore();continue;
       }
-      if(bh3<0.09){ /* canopy lot: path, shadowed clusters, lamps */
+      if(bh3<0.09&&fabricInCanopy(bx,by)){ /* canopy mass lot, cluster core (r2) */
         g.save();g.beginPath();g.rect(-29*k,-24.5*k,58*k,49*k);g.clip(); /* R7 P2-2: crowns never spill over road */
         g.fillStyle="#1a3022";
         g.fillRect(-29*k,-24.5*k,58*k,49*k);
@@ -4140,17 +4419,15 @@ function* buildDetailLayersGen(){
           g.stroke();
           var ch4=detailHash(bx+st2*19,by-st2*7);
           if(ch4>0.45){
-            g.fillStyle=["#7c8794","#8a4a3c","#44546e","#b8bcc0"][st2%4];
+            g.fillStyle=PARK_CAR_COLS[st2%4];
             g.fillRect((-26.5+st2*9.3)*k,(ch4>0.72?11:-21)*k,5.6*k,10*k);
           }
         }
         g.restore();continue;
       }
-      var split2=bh3>0.62?1:(bh3>0.3?2:4);
+      var split2=bh3>0.34?1:2; /* r2 merged parcels, no 4-way split */
       var cells2=split2===1?[[0,0,1,1]]:
-        split2===2?[[-0.25,0,0.5,1],[0.25,0,0.5,1]]:
-        [[-0.25,-0.25,0.5,0.5],[0.25,-0.25,0.5,0.5],
-         [-0.25,0.25,0.5,0.5],[0.25,0.25,0.5,0.5]];
+        [[-0.25,0,0.5,1],[0.25,0,0.5,1]];
       var towerF2=Math.max(0,1-Math.hypot(bx-40,by-40)/780);
       cells2.forEach(function(cell,ci){
         var ch3=detailHash(bx+ci*31,by-ci*23);
@@ -4158,20 +4435,19 @@ function* buildDetailLayersGen(){
             rh2=(53*cell[3]-8-ch3*7)*(0.8+detailHash(bx-ci*11,by)*0.38)*k;
         var rx2=(cell[0]*62+(detailHash(bx+ci,by)-0.5)*7)*k,
             ry2=(cell[1]*53+(detailHash(by-ci,bx)-0.5)*7)*k;
-        if(split2===4&&ch3<0.1){ /* courtyard: pocket lot, not a hole */
-          drawLot(rx2,ry2,rw2,rh2,bx+ci*53,by-ci*37);return;
-        }
         var shOff2=(2+towerF2*towerF2*13*(0.4+ch3))*k;
         g.fillStyle="rgba(4,8,16,.42)";
         g.fillRect(rx2-rw2/2+shOff2,ry2-rh2/2+shOff2*1.25,rw2,rh2);
         var fabTone=(towerF2>0.35&&ch3>0.5)?
-          desatHex("#4e708e",0.3,0.6+ch3*0.34):
-          desatHex(SAT.roofs[Math.floor(detailHash(bx*7+ci,by*3)*97)%SAT.roofs.length],
-            0.38,0.34+ch3*0.38+towerF2*0.12);
+          desatHex("#4e708e",0.3,
+            0.66+0.2*fabricValue(bx,by)+(ch3-0.5)*0.04):
+          desatHex(fabricRoofHex(SAT.roofs,bx,by,ch3),
+            0.42,0.46+0.14*fabricValue(bx,by)+(ch3-0.5)*0.03+
+            towerF2*0.1); /* family + value by district (r2) */
         var nearPlay=bx>currentMap.bounds.minX-360&&bx<currentMap.bounds.maxX+360&&
           by>currentMap.bounds.minY-360&&by<currentMap.bounds.maxY+360;
         if(nearPlay){
-          fabricRoof(rx2,ry2,rw2,rh2,ch3,fabTone,(2.2+towerF2*5+ch3*2.4)*k);
+          fabricRoof(rx2,ry2,rw2,rh2,ch3,fabTone,(2.2+towerF2*5+ch3*2.4)*k,bx,by);
         }else{
           g.fillStyle=fabTone;g.fillRect(rx2-rw2/2,ry2-rh2/2,rw2,rh2);
           g.strokeStyle="rgba(255,196,110,.16)";g.lineWidth=1;
@@ -4193,81 +4469,101 @@ function* buildDetailLayersGen(){
   var fca=Math.cos(fabAng),fsa=Math.sin(fabAng);
   var fcx=(minX+maxX)/2,fcy=(minY+maxY)/2;
   var fext=Math.hypot(maxX-minX,maxY-minY)/2+60;
-  for(var fu2=-fext;fu2<fext;fu2+=42){yield "fabric row";
-   for(var fv2=-fext;fv2<fext;fv2+=36){
+  for(var fu2=-fext;fu2<fext;fu2+=72){yield "fabric row"; /* r2 merged block cell */
+   for(var fv2=-fext,fv2i=0;fv2<fext;fv2+=56,fv2i++){
+    yield "fabric row"; /* perf r1 slice cap: every cell */
     var fbx=fcx+fu2*fca-fv2*fsa,fby=fcy+fu2*fsa+fv2*fca;
     if(fbx<minX-50||fbx>maxX+50||fby<minY-50||fby>maxY+50)continue;
     var gh=detailHash(fbx*0.37,fby*0.53);
-    var nearReal=cellNearReal(fbx,fby,19,16);
+    var nearReal=cellNearReal(fbx,fby,34,26);
     g.save();g.translate(X(fbx),Y(fby));g.rotate(-fabAng);
     /* Delhi/Bengaluru cell ground lifted to backdrop land value
        (x0.84 vs x0.48): the dark cell field was the rectangle. */
-    g.fillStyle=desatHex(SAT.ground,0.3,
-      (isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?0.8+gh*0.1:
-      (isTokyo?0.4:0.48)+gh*0.08); /* R7 P1-1: narrow tone range, no checker */
-    g.fillRect(-21*k,-18*k,42*k,36*k);
+    /* Fabric coherence: the cell base is the street lattice (city
+       asphalt, narrow tone), the block slab/roofs inset inside it,
+       so streets read as continuous gaps between blocks. Every 6th
+       column is a collector avenue: wider carriageway on its west
+       edge, dashed centreline, tree row inside green clusters. */
+    var collector=((Math.round(fu2/72)%6)+6)%6===0;
+    g.fillStyle=desatHex(SAT.asphalt,0.25,
+      0.84+0.05*fabricValue(fbx,fby));
+    g.fillRect(-36*k,-28*k,72*k,56*k);
+    if(collector&&!nearReal){
+      g.fillStyle=desatHex(SAT.asphalt,0.2,0.68);
+      g.fillRect(-36*k,-28*k,11*k,56*k);
+      g.strokeStyle="rgba(245,242,232,.3)";
+      g.lineWidth=Math.max(1,0.8*k);g.setLineDash([4*k,5*k]);
+      g.beginPath();g.moveTo(-30.5*k,-28*k);
+      g.lineTo(-30.5*k,28*k);g.stroke();g.setLineDash([]);
+      if(fabricInCanopy(fbx,fby)){
+        for(var ct2=-1;ct2<=1;ct2++){
+          var cth=detailHash(fbx+ct2*13,fby-ct2*7);
+          g.fillStyle="rgba(0,0,0,.4)";g.beginPath();
+          g.arc(-22.8*k,ct2*18*k+1.2*k,(3.4+cth*1.8)*k,0,7);g.fill();
+          g.fillStyle=cth>0.5?"rgba(48,84,54,.88)":"rgba(38,68,46,.88)";
+          g.beginPath();
+          g.arc(-23.6*k,ct2*18*k,(3.4+cth*1.8)*k,0,7);g.fill();
+        }
+      }
+    }
     if(nearReal){
       /* R6 P1-1: sub-lot treatments in the gaps around real
          footprints (the void fix). Sublots centred deep inside a
          footprint are skipped: hidden paint is bake cost only. */
-      drawParcels(42,36,fbx,fby,fca,fsa,fabricNearBoxes(fbx,fby)); /* R7 P1-1 */
+      drawParcels(72,56,fbx,fby,fca,fsa,fabricNearBoxes(fbx,fby)); /* r2 merged */
     }else if(gh<=0.16){
-      drawLot(0,0,39*k,33*k,fbx,fby);
+      drawLot(0,0,66*k,50*k,fbx,fby);
     }else if(gh>0.16){
       /* paved apron around the fabric roof: no bare cell corners */
       /* apron tone-matched per backdrop: Delhi warm dust,
          Bengaluru garden grey-green, never the blue-grey slab */
-      g.fillStyle=isDelhi?(gh>0.55?"#4e483e":"#474136"):
-        isBengaluru?(gh>0.55?"#434e42":"#3d483d"):
-        isChennai?(gh>0.55?"#514c40":"#4a463c"):
-        isLasVegas?(gh>0.55?"#605444":"#574c3c"):
-        isLondon?(gh>0.55?"#4e5152":"#45484c"):
-        isNewYork?(gh>0.55?"#50545a":"#464a50"):
-        isTokyo?(gh>0.55?"#4c5058":"#42464e"):
-        isParis?(gh>0.55?"#68655e":"#5f5c55"):
-        isSydney?(gh>0.55?"#505c54":"#46524c"):
-        isDubai?(gh>0.55?"#786a52":"#62543f"):
-        isPondicherry?(gh>0.55?"#655c4a":"#57503f"):
-        isTokyo?(gh>0.55?"#2e3238":"#2a2e34"):
-        (gh>0.55?"#383d44":"#343941"); /* R7 P1-1: dark apron */
-      g.fillRect(-19.5*k,-16.5*k,39*k,33*k);
-      g.strokeStyle="rgba(10,14,20,.35)";g.lineWidth=Math.max(1,0.6*k);
-      g.beginPath();
-      g.moveTo(-19.5*k,0);g.lineTo(19.5*k,0);
-      g.moveTo(0,-16.5*k);g.lineTo(0,16.5*k);g.stroke();
-      var frw=(24+gh*12)*k,frh=(20+detailHash(fby,fbx)*10)*k;
-      var frx=(detailHash(fbx,fby*3)-0.5)*8*k,fry=(detailHash(fby,fbx*3)-0.5)*6*k;
+      g.fillStyle=isDelhi?(fabricField(fbx,fby,210,43)>0.5?"#4e483e":"#474136"):
+        isBengaluru?(fabricField(fbx,fby,210,43)>0.5?"#434e42":"#3d483d"):
+        isChennai?(fabricField(fbx,fby,210,43)>0.5?"#514c40":"#4a463c"):
+        isLasVegas?(fabricField(fbx,fby,210,43)>0.5?"#605444":"#574c3c"):
+        isLondon?(fabricField(fbx,fby,210,43)>0.5?"#4e5152":"#45484c"):
+        isNewYork?(fabricField(fbx,fby,210,43)>0.5?"#50545a":"#464a50"):
+        isTokyo?(fabricField(fbx,fby,210,43)>0.5?"#4c5058":"#42464e"):
+        isParis?(fabricField(fbx,fby,210,43)>0.5?"#68655e":"#5f5c55"):
+        isSydney?(fabricField(fbx,fby,210,43)>0.5?"#505c54":"#46524c"):
+        isDubai?(fabricField(fbx,fby,210,43)>0.5?"#6e604a":"#62543f"):
+        isPondicherry?(fabricField(fbx,fby,210,43)>0.5?"#655c4a":"#57503f"):
+        isTokyo?(fabricField(fbx,fby,210,43)>0.5?"#2e3238":"#2a2e34"):
+        (fabricField(fbx,fby,210,43)>0.5?"#383d44":"#343941"); /* R7 P1-1: dark apron */
+      /* block slab inset from the street lattice (more on the
+         collector side); parcels front the street, party-wall seam */
+      var slabX0=collector?-22:-32,slabX1=32,slabY=23;
+      g.fillRect(slabX0*k,-slabY*k,(slabX1-slabX0)*k,2*slabY*k);
+      var roofHex=fabricRoofHex(SAT.roofs,fbx,fby,gh);
+      var toneBase=(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?
+        0.64+0.12*fabricValue(fbx,fby)+(gh-0.5)*0.03:
+        0.52+0.12*fabricValue(fbx,fby)+(gh-0.5)*0.03;
+        /* r2: value from district field, not per-cell hash */
       var fwall=(2.5+gh*gh*7)*k;
-      g.fillStyle="rgba(4,8,16,.3)"; /* R7 P1-1: apron contact shadow, two-step */
-      g.fillRect(frx-frw/2+fwall*1.15+2.5*k,fry-frh/2+fwall*1.3+3*k,frw,frh);
-      g.fillStyle="rgba(4,8,16,.5)";
-      g.fillRect(frx-frw/2+fwall*0.8,fry-frh/2+fwall,frw,frh);
-      /* R4 P0-3: full material paint, same as extruded roofs; colour
-         from an independent hash so neighbours do not repeat tone */
-      fabricRoof(frx,fry,frw,frh,gh,
-        desatHex(SAT.roofs[Math.floor(detailHash(fbx*7,fby*3)*97)%SAT.roofs.length],
-          0.3,(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?0.56+gh*0.24:
-          0.42+gh*0.22),fwall); /* backdrop roof value, seam tone match */
+      var parcels=gh>0.45?2:1; /* two parcels, one family */
+      for(var fp2=0;fp2<parcels;fp2++){
+        var pw=(slabX1-slabX0-5-(parcels-1)*1.6)/parcels;
+        var frw=pw*k,frh=(2*slabY-5)*k;
+        var frx=(slabX0+2.5+pw/2+fp2*(pw+1.6))*k,fry=0;
+        var ph2=detailHash(fbx+fp2*31,fby-fp2*17);
+        g.fillStyle="rgba(4,8,16,.3)";
+        g.fillRect(frx-frw/2+fwall*1.15+2.5*k,fry-frh/2+fwall*1.3+3*k,frw,frh);
+        g.fillStyle="rgba(4,8,16,.5)";
+        g.fillRect(frx-frw/2+fwall*0.8,fry-frh/2+fwall,frw,frh);
+        fabricRoof(frx,fry,frw,frh,ph2,
+          desatHex(roofHex,0.42,toneBase+(ph2-0.5)*0.03),
+          fwall,fbx,fby);
+      }
     }
     g.restore();
    }
   }
   }
-  yield "faint streetgrid texture continuing to"; /* bake slice boundary */
-  /* faint street-grid texture continuing to the frame edge */
-  g.strokeStyle="rgba(130,160,205,.045)";g.lineWidth=Math.max(1,0.9*k);
-  g.beginPath();
-  for(var glx=minX;glx<maxX;glx+=44){g.moveTo(X(glx),0);g.lineTo(X(glx),(maxY-minY)*k);}
-  for(var gly=minY;gly<maxY;gly+=44){g.moveTo(0,Y(gly));g.lineTo((maxX-minX)*k,Y(gly));}
-  g.stroke();
-  for(var dx2=minX;dx2<maxX;dx2+=(isIndia?14:22)){yield "fabric dots";
-    for(var dy2=minY;dy2<maxY;dy2+=(isIndia?17:26)){
-    var dh=detailHash(dx2*0.71,dy2*1.13);
-    if(dh<(isIndia?0.14:0.26))continue;
-    g.fillStyle=dh>0.8?"rgba(255,214,150,"+(0.1+dh*0.18)+")":(dh>0.5?"rgba(0,0,0,.18)":"rgba(255,255,255,.07)");
-    g.fillRect(X(dx2+dh*12),Y(dy2+dh*12),Math.max(1.3,1.7*k),Math.max(1.3,1.7*k));
-    }
-  }
+  yield "fabric streets carry the grid no spe"; /* bake slice boundary */
+  /* Fabric coherence: no axis-aligned grid overlay and no warm
+     speckle dots over the fabric (double-grid moire + gameplay
+     clutter). The street lattice above carries the grid; the grain
+     pass below carries material. */
   function pointInFlat(x,y,flat){
     var inside=false;
     for(var i=0,j=flat.length-2;i<flat.length;j=i,i+=2){
@@ -4284,7 +4580,9 @@ function* buildDetailLayersGen(){
   yield "Water deep teal golden shore line spars"; /* bake slice boundary */
   /* Water: deep teal, golden shore line, sparse moonlit speckles
      clipped inside the polygon (reference: dark harbour, lit piers). */
-  (d.water||[]).forEach(function(w){
+  for(var wi2=0;wi2<(d.water||[]).length;wi2++){
+    yield "water";
+    var w=d.water[wi2];
     poly(g,w[0],SAT.water);
     g.save();
     g.beginPath();
@@ -4298,7 +4596,9 @@ function* buildDetailLayersGen(){
       wx0=Math.min(wx0,w[0][j]);wx1=Math.max(wx1,w[0][j]);
       wy0=Math.min(wy0,w[0][j+1]);wy1=Math.max(wy1,w[0][j+1]);
     }
-    for(var sx=wx0;sx<wx1;sx+=17)for(var sy=wy0;sy<wy1;sy+=23){
+    for(var sx=wx0,sxi=0;sx<wx1;sx+=17,sxi++){
+     if(sxi%4===3)yield "water speckle";
+     for(var sy=wy0;sy<wy1;sy+=23){
       var sh=detailHash(sx,sy);
       if(sh<0.42)continue;
       /* gold city-light reflections mixed into the moonlit streaks */
@@ -4311,6 +4611,8 @@ function* buildDetailLayersGen(){
       g.lineTo(X(sx+sh*7+4+sh*6),Y(sy));
       g.stroke();
     }
+    }
+    yield "water patches";
     /* R4 water material: large tonal patches + noise, clipped */
     for(var wp2=0;wp2<26;wp2++){
       var wph=detailHash(wx0+wp2*53,wy0-wp2*31);
@@ -4320,16 +4622,20 @@ function* buildDetailLayersGen(){
         (40+wph*90)*k,(22+wph*44)*k,wph*2.4,0,7);
       g.fill();
     }
+    yield "water noise";
     noiseOverlay(g,X(wx0),Y(wy1),(wx1-wx0)*k,(wy1-wy0)*k,140,k,13,40,0.5);
+    yield "water noise";
     noiseOverlay(g,X(wx0),Y(wy1),(wx1-wx0)*k,(wy1-wy0)*k,46,k,14,34,0.34,21,7);
     g.restore();
     poly(g,w[0],null,"rgba(150,210,240,.34)",Math.max(1.1,1.3*k));
     poly(g,w[0],null,"rgba(255,214,150,.14)",Math.max(1,2.4*k));
-  });
+  }
   yield "Parks nearblack green treecanopy cluste"; /* bake slice boundary */
   /* Parks: near-black green, tree-canopy clusters, warm path lights.
      Quiet like the reference; never a flat bright slab. */
-  (d.parks||[]).forEach(function(pk){
+  for(var pki=0;pki<(d.parks||[]).length;pki++){
+    yield "parks";
+    var pk=d.parks[pki];
     poly(g,pk[0],desatHex(SAT.veg,0.46,0.24)); /* R6 P1-5: dark base so crowns separate */
     g.save();
     g.beginPath();
@@ -4386,7 +4692,9 @@ function* buildDetailLayersGen(){
     g.stroke();
     /* R6 P1-5: spaced individual crowns with gaps/path showing,
        never a filled camouflage rectangle */
-    for(var tx=px0;tx<px1;tx+=9.6)for(var ty=py0;ty<py1;ty+=9.6){
+    for(var tx=px0,txi=0;tx<px1;tx+=9.6,txi++){
+     yield "park canopy";
+     for(var ty=py0;ty<py1;ty+=9.6){
       var th=detailHash(tx*1.7,ty*1.3);
       if(th<0.38)continue;
       var tr=(2.6+th*2.9)*k,cx2=X(tx+th*8),cy2=Y(ty+detailHash(ty,tx)*8);
@@ -4406,9 +4714,10 @@ function* buildDetailLayersGen(){
         g.beginPath();g.arc(cx2+tr*0.7,cy2+tr*0.5,Math.max(1.2,1.1*k),0,7);g.fill();
       }
     }
+    }
     g.restore();
     poly(g,pk[0],null,"rgba(110,175,125,.2)",Math.max(1,1.1*k));
-  });
+  }
   if(isSeattle){
     /* Waterfront wedge between shore and Alaskan Way: promenade,
        lawn, path, tree clusters, lamps — never an empty slab. */
@@ -4545,11 +4854,22 @@ function* buildDetailLayersGen(){
      a temp tile, punch each nearby footprint's shadow hull (corners
      projected away from the source) with destination-out, then blit.
      Hard shadow edge at the facade; nothing glows behind a building. */
+  /* perf round-02: a fresh canvas backing store per lamp/POI pool
+     (hundreds per bake) was the lamp-pool allocation spike; reuse
+     one tile, resized only when the radius class changes. */
+  var poolTile=null;
   function shadowCutPool(lx,ly,radiusM,drawFn){
     var R=Math.ceil(radiusM*k)+2;
-    var tile=document.createElement("canvas");
-    tile.width=R*2;tile.height=R*2;
+    if(!poolTile)poolTile=document.createElement("canvas");
+    var tile=poolTile;
+    if(tile.width!==R*2||tile.height!==R*2){
+      tile.width=R*2;tile.height=R*2;
+    }
     var tc=tile.getContext("2d");
+    tc.setTransform(1,0,0,1,0,0);
+    tc.globalCompositeOperation="source-over";
+    tc.globalAlpha=1;
+    tc.clearRect(0,0,tile.width,tile.height);
     drawFn(tc,R);
     tc.globalCompositeOperation="destination-out";
     tc.fillStyle="#000";
@@ -4655,10 +4975,11 @@ function* buildDetailLayersGen(){
     var ca2=Math.cos(bAng),sa2=Math.sin(bAng);
     var bb=currentMap.bounds,diag2=Math.hypot(bb.maxX-bb.minX,bb.maxY-bb.minY);
     var placedFiller={}; /* R3 P0-5: filler-vs-filler spacing hash */
-    var fStep=(isDelhi||isBengaluru||isChennai)?24:(isIndia?16.5:26); /* LV 26: east-service filler checker */
+    var fStep=(isDelhi||isBengaluru||isChennai)?40:(isIndia?36:42); /* r2 merged filler parcels */
     for(var fu=-diag2/2-340;fu<diag2/2+340;fu+=fStep){
       yield "filler row"; /* chunked bake: no 1s slice */
-      for(var fv=-diag2/2-340;fv<diag2/2+340;fv+=fStep){
+      for(var fv=-diag2/2-340,fvi=0;fv<diag2/2+340;fv+=fStep,fvi++){
+      if(fvi%3===2)yield "filler row"; /* perf r1 slice cap */
       var fx=(bb.minX+bb.maxX)/2+fu*ca2-fv*sa2;
       var fy=(bb.minY+bb.maxY)/2+fu*sa2+fv*ca2;
       if(fx<bb.minX-225||fx>bb.maxX+225||fy<bb.minY-225||fy>bb.maxY+225)continue;
@@ -4668,7 +4989,7 @@ function* buildDetailLayersGen(){
       /* Low distant blocks to the frame edge (Chennai west, Toronto
          east of Yonge): never near a road (no LOS lie), fading with
          distance so far filler is ground texture, not fake towers. */
-      if(dRoad2<30||dRoad2>(isIndia?540:470))continue;
+      if(dRoad2<36||dRoad2>(isIndia?540:470))continue;
       var blocked=false;
       var nearBoxes=boxCells[cellKey(Math.floor(fx/140),Math.floor(fy/140))]||[];
       /* R3 P0-5: rect-aware rejection (was centre-only, so filler
@@ -4676,18 +4997,18 @@ function* buildDetailLayersGen(){
          dominoes). Filler half-extent ~11m + 4m breathing gap. */
       for(var bi=0;bi<nearBoxes.length;bi++){
         var rb2=nearBoxes[bi];
-        if(fx>rb2[0]-13&&fx<rb2[2]+13&&fy>rb2[1]-13&&fy<rb2[3]+13){
+        if(fx>rb2[0]-20&&fx<rb2[2]+20&&fy>rb2[1]-20&&fy<rb2[3]+20){
           blocked=true;break;}
       }
       if(blocked)continue;
-      var pfKey=Math.floor(fx/24)+","+Math.floor(fy/24);
+      var pfKey=Math.floor(fx/40)+","+Math.floor(fy/40);
       for(var pfx=-1;pfx<=1&&!blocked;pfx++)
         for(var pfy=-1;pfy<=1;pfy++){
-          var pfList=placedFiller[(Math.floor(fx/24)+pfx)+","+
-            (Math.floor(fy/24)+pfy)]||[];
+          var pfList=placedFiller[(Math.floor(fx/40)+pfx)+","+
+            (Math.floor(fy/40)+pfy)]||[];
           for(var pfi=0;pfi<pfList.length;pfi++)
             if(Math.hypot(pfList[pfi][0]-fx,pfList[pfi][1]-fy)<
-               (isIndia?17:23)){blocked=true;break;}
+               (isIndia?30:34)){blocked=true;break;}
         }
       if(blocked)continue;
       if(nearBoxes.length>14)continue; /* R5: dense real fabric needs no second skyline */
@@ -4716,8 +5037,9 @@ function* buildDetailLayersGen(){
          lonOnGreen(fx,fy))continue;
       /* R3: footprint smaller than the placement step (was wider
          than the 26m step, guaranteeing overlap) */
-      var fw=((isIndia?12.5:15)+detailHash(fx*3,fy)*(isIndia?5:8))*k,
-          fhh=((isIndia?11.5:13.5)+detailHash(fy,fx*3)*(isIndia?5:8))*k;
+      var fw=((isIndia?27:30)+detailHash(fx*3,fy)*(isIndia?9:10))*k,
+          fhh=((isIndia?25:27)+detailHash(fy,fx*3)*(isIndia?8:9))*k;
+      /* r2: min dimension 25m (~16px district), typical ~30m */
       /* Same material as real rooftops: value range, parapet rim,
          soft SE shadow. No cross-lines, no bright outline — filler
          must not read as blueprint next to real buildings. */
@@ -4730,7 +5052,7 @@ function* buildDetailLayersGen(){
       /* dense real fabric (Tokyo/NYC): filler stays low infill,
          never a second skyline stacked over the real one */
       if(nearBoxes.length>7)fLevels=Math.min(fLevels,4);
-      var fRoof=SAT.roofs[Math.floor(detailHash(fx*7,fy*3)*97)%SAT.roofs.length];
+      var fRoof=fabricRoofHex(SAT.roofs,fx,fy,fh); /* district family */
       if(isDelhi&&typeof delDistrict==="function"){
         /* Delhi archetype fabric at mid-zoom: CP pale colonnade,
            Lutyens sandstone, market brick, old-Delhi warm dense */
@@ -4739,7 +5061,7 @@ function* buildDetailLayersGen(){
           fDist==="lutyens"?["#b98a5e","#a87f56","#c9a06a"]:
           fDist==="oldDelhi"?["#9a5a3a","#8a4a34","#a86a42"]:
           ["#a3947c","#9a8c74","#8d8070"];
-        fRoof=fPal[Math.floor(detailHash(fx*7,fy*3)*97)%fPal.length];
+        fRoof=fabricRoofHex(fPal,fx,fy,fh);
       }
       if(isBengaluru&&typeof benDistrict==="function"){
         /* Bengaluru archetype fabric at mid-zoom: MG pale
@@ -4752,7 +5074,7 @@ function* buildDetailLayersGen(){
           bDist==="cantonment"?["#96866e","#a08e72","#8a7a66"]:
           bDist==="tech"?["#7c8a92","#8d9aa2","#6e7c84"]:
           ["#8a8e7e","#94987f","#7e8272"];
-        fRoof=bPal[Math.floor(detailHash(fx*7,fy*3)*97)%bPal.length];
+        fRoof=fabricRoofHex(bPal,fx,fy,fh);
       }
       if(isChennai&&typeof cheDistrict==="function"){
         /* Chennai archetype fabric at mid-zoom: Anna Salai pale
@@ -4765,7 +5087,7 @@ function* buildDetailLayersGen(){
           cDist==="royapettah"?["#a08e72","#96866e","#86765e"]:
           cDist==="south"?["#9aa092","#8d9484","#7e887a"]:
           ["#a89a86","#9a8c74","#8d8070"];
-        fRoof=cPal[Math.floor(detailHash(fx*7,fy*3)*97)%cPal.length];
+        fRoof=fabricRoofHex(cPal,fx,fy,fh);
       }
       if(isLasVegas&&typeof lvDistrict==="function"){
         /* Las Vegas fabric at mid-zoom: Strip resort tan,
@@ -4777,7 +5099,7 @@ function* buildDetailLayersGen(){
           vDist==="westFreeway"?["#a08e72","#96866e","#86765e"]:
           vDist==="north"?["#b0a088","#a3947c","#94866e"]:
           ["#a89a86","#9a8c74","#8d8070"];
-        fRoof=vPal[Math.floor(detailHash(fx*7,fy*3)*97)%vPal.length];
+        fRoof=fabricRoofHex(vPal,fx,fy,fh);
       }
       if(isLondon&&typeof lonDistrict==="function"){
         /* London fabric at mid-zoom: Mayfair stucco cream,
@@ -4788,14 +5110,15 @@ function* buildDetailLayersGen(){
           lDist==="oxford"?["#b8ab90","#9c8f78","#857d74"]:
           lDist==="stjames"?["#c0b096","#a3947c","#857d74"]:
           ["#c4b89e","#a89a82","#857d74"];
-        fRoof=lPal[Math.floor(detailHash(fx*7,fy*3)*97)%lPal.length];
+        fRoof=fabricRoofHex(lPal,fx,fy,fh);
       }
       if(isTokyo&&typeof tokDistrict==="function"){
         var tdist=tokDistrict(fx,fy);
-        fRoof=tdist==="ginza"?(fh>0.5?"#7a7e84":"#626a72"):
-          tdist==="marunouchi"?(fh>0.5?"#6a7682":"#5c6a74"):
-          tdist==="shibuya"||tdist==="shinjuku"?(fh>0.5?"#6c727e":"#565e6a"):
-          (fh>0.5?"#767a80":"#5e646c");
+        var tLight=fabricValue(fx,fy)>0.5; /* r2 value district */
+        fRoof=tdist==="ginza"?(tLight?"#7a7e84":"#626a72"):
+          tdist==="marunouchi"?(tLight?"#6a7682":"#5c6a74"):
+          tdist==="shibuya"||tdist==="shinjuku"?(tLight?"#6c727e":"#565e6a"):
+          (tLight?"#767a80":"#5e646c");
       }
       if(isParis&&typeof parDistrict==="function"){
         /* Paris fabric: zinc mansard grey-blue over limestone,
@@ -4805,7 +5128,7 @@ function* buildDetailLayersGen(){
           pDist==="haussmann"?["#7a828c","#6a727c","#868e98"]:
           pDist==="quai"?["#6c747e","#5e666f","#788089"]:
           ["#727a84","#646c76","#7e868f"];
-        fRoof=pPal[Math.floor(detailHash(fx*7,fy*3)*97)%pPal.length];
+        fRoof=fabricRoofHex(pPal,fx,fy,fh);
       }
       if(isSydney&&typeof sydDistrict==="function"){
         /* Sydney fabric: sandstone warm Rocks/Macquarie,
@@ -4816,7 +5139,7 @@ function* buildDetailLayersGen(){
           sDist==="martin"?["#a08c6c","#8f7c5e","#7d6c50"]:
           sDist==="quay"?["#8a7c66","#7a6e5a","#6e6252"]:
           ["#7a8288","#6a7278","#8a8d88"];
-        fRoof=sPal[Math.floor(detailHash(fx*7,fy*3)*97)%sPal.length];
+        fRoof=fabricRoofHex(sPal,fx,fy,fh);
       }
       if(isDubai&&typeof dubDistrict==="function"){
         /* Dubai fabric: glass downtown, sand/white Business
@@ -4825,7 +5148,7 @@ function* buildDetailLayersGen(){
         var dPal=dDist==="downtown"?["#8d99a2","#7a8894","#a8b0b6"]:
           dDist==="boulevard"?["#b0a58e","#9aa6ae","#c8bca0"]:
           ["#a8b0b6","#c2b498","#d0c2a4"];
-        fRoof=dPal[Math.floor(detailHash(fx*7,fy*3)*97)%dPal.length];
+        fRoof=fabricRoofHex(dPal,fx,fy,fh);
       }
       if(isPondicherry&&typeof ponDistrict==="function"){
         /* Pondicherry fabric: yellow/white colonial White
@@ -4833,7 +5156,7 @@ function* buildDetailLayersGen(){
         var pDist2=ponDistrict(fx,fy);
         var pPal2=pDist2==="tamil"?["#c96f4a","#b98a4e","#a8763e"]:
           ["#e3b23c","#f2ead8","#d9a441","#efe3c2"];
-        fRoof=pPal2[Math.floor(detailHash(fx*7,fy*3)*97)%pPal2.length];
+        fRoof=fabricRoofHex(pPal2,fx,fy,fh);
       }
       if(isNewYork&&typeof nycDistrict==="function"){
         /* NYC fabric at mid-zoom: limestone midtown, warm
@@ -4846,12 +5169,15 @@ function* buildDetailLayersGen(){
           nDist==="hudsonyards"?["#5c6a74","#4e5c66","#687680"]:
           nDist==="downtown"?["#5c7282","#4e6474","#687e8e"]:
           ["#6a655c","#5c574f","#746e63"];
-        fRoof=nPal[Math.floor(detailHash(fx*7,fy*3)*97)%nPal.length];
+        fRoof=fabricRoofHex(nPal,fx,fy,fh);
       }
       if(dRoad2<270){
-        var flDesat=isIndia?0.18:isNewYork?0.42:
-          (currentTheme&&currentTheme.id==="seattle"?0.22:0.3);
-        var flF=(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?0.58+fh*0.3:0.44+fh*0.34; /* backdrop roof value */
+        var flDesat=isIndia?0.3:isNewYork?0.42:
+          (currentTheme&&currentTheme.id==="seattle"?0.3:0.38);
+        var flF=(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?
+          0.68+0.1*fabricValue(fx,fy)+(fh-0.5)*0.03:
+          0.56+0.1*fabricValue(fx,fy)+(fh-0.5)*0.03;
+          /* r2: value from district field */
         var flEn=makeFillerEntry(fx,fy,fw/k,fhh/k,bAng,fh,fLevels,
           desatHex(fRoof,flDesat,flF),desatHex(fRoof,flDesat,flF*0.72),
           desatHex(fRoof,flDesat,Math.min(1.25,flF*1.18)));
@@ -4898,7 +5224,10 @@ function* buildDetailLayersGen(){
         isPondicherry?"rgba(110,92,60,.92)":
         "rgba(54,64,82,.92)"; /* SE wall plane (city warm) */
       basectx.fillRect(-fw/2+(1+fLevels*0.42)*k,-fhh/2+(1.4+fLevels*0.55)*k,fw,fhh);
-      basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?0.58+fh*0.3:0.44+fh*0.34);
+      basectx.fillStyle=desatHex(fRoof,isIndia?0.3:(currentTheme&&currentTheme.id==="seattle"?0.3:0.38),
+        (isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?
+        0.66+0.16*fabricValue(fx,fy)+(fh-0.5)*0.04:
+        0.52+0.16*fabricValue(fx,fy)+(fh-0.5)*0.04);
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh);
       basectx.fillStyle="rgba(190,215,250,.06)";
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh*0.4);
@@ -4909,7 +5238,8 @@ function* buildDetailLayersGen(){
         var fpw=fw*(0.3+fh*0.3),fph=fhh*(0.26+detailHash(fx,fy*3)*0.3);
         basectx.fillStyle="rgba(4,7,13,.35)";
         basectx.fillRect(fpx-fpw/2+1.5*k,fpy-fph/2+2*k,fpw,fph);
-        basectx.fillStyle=desatHex(fRoof,isIndia?0.16:0.34,0.78+fh*0.3);
+        basectx.fillStyle=desatHex(fRoof,isIndia?0.28:0.38,
+          0.86+0.12*fabricValue(fx,fy)+(fh-0.5)*0.04);
         basectx.fillRect(fpx-fpw/2,fpy-fph/2,fpw,fph);
         basectx.fillStyle="rgba(255,255,255,.08)";
         basectx.fillRect(fpx-fpw/2,fpy-fph/2,fpw,Math.max(1,1.2*k));
@@ -5076,7 +5406,7 @@ function* buildDetailLayersGen(){
             var wh2=detailHash(wpx2*1.9+wrow*17,wpy2*1.5-wrow*11);
             if(wh2<0.42)continue;
             bctx.fillStyle=wh2>0.86?"rgba(190,224,255,.5)":
-              "rgba(255,205,130,"+(0.22+wh2*0.3)+")";
+              alphaRgba("255,205,130",0.22+wh2*0.3);
             bctx.fillRect(X(wpx2+exO*wt)-1.1*k,Y(wpy2+eyO*wt)-0.7*k,
               2.2*k,1.4*k);
           }
@@ -5098,7 +5428,7 @@ function* buildDetailLayersGen(){
     var fam=buildingFamily(h,levelsEff,fpArea);
     var enGlass=fam.facade==="glass";
     exEdges.forEach(function(ed){
-      ed.colour=facadeColour({family:fam.facade,hash:h},ed.nx,ed.ny);
+      ed.colour=facadeColourFor(fam.facade,h,ed.nx,ed.ny);
       ed.lit=facadeLit(ed.nx,ed.ny);
     });
     var enNew={flat:flat,cx:cx,cy:cy,bx0:bx0,bx1:bx1,by0:by0,by1:by1,
@@ -5161,10 +5491,13 @@ function* buildDetailLayersGen(){
     }
     /* R4 roof material: per-building noise phase (two scales) so no
        two roofs share a texture, plus ponding/stain weathering */
+    yield "building stage";
     noiseOverlay(bctx,X(bx0),Y(by1),bw*k,bh*k,88,k,
       1+Math.floor(h*3),52,0.52,cx%61,cy%47);
+    yield "building stage";
     noiseOverlay(bctx,X(bx0),Y(by1),bw*k,bh*k,30,k,
       21+Math.floor(h*3),44,0.36,cy%37,cx%29);
+    yield "building stage";
     if(levels<=16&&bw*bh>500){
       var ponds=Math.floor(detailHash(cx*7,cy*3)*3.4);
       for(var pd2=0;pd2<ponds;pd2++){
@@ -5196,7 +5529,7 @@ function* buildDetailLayersGen(){
     /* parapet: deep inner shadow band + pale cap line just inside,
        plus an SE inner shadow so the tray has a lit and a dark side */
     var parW=5.5+h*6.5; /* parapet depth varies per building */
-    poly(bctx,flat,null,"rgba(0,0,0,"+(0.34+h*0.2)+")",Math.max(2.4,parW*k));
+    poly(bctx,flat,null,alphaRgba("0,0,0",0.34+h*0.2),Math.max(2.4,parW*k));
     bctx.save();bctx.translate(1.4*k,1.8*k);
     poly(bctx,flat,null,"rgba(0,0,0,.24)",Math.max(2,(parW*0.62)*k));
     bctx.restore();
@@ -5205,6 +5538,7 @@ function* buildDetailLayersGen(){
         Math.max(1,(h>0.82?2.8:1.9)*k));
     /* procedural grain: seeded speckle, matte roughness variation */
     var grainStep=Math.max(4.5,Math.sqrt(Math.max(60,bw*bh))/13);
+    yield "building stage";
     for(var gx4=bx0;gx4<bx1;gx4+=grainStep)
       for(var gy4=by0;gy4<by1;gy4+=grainStep){
         var gh2=detailHash(gx4*1.9,gy4*1.4);
@@ -5365,6 +5699,7 @@ function* buildDetailLayersGen(){
           }
         }
       }
+      yield "building stage";
       /* huge roofs subdivide into inset panels: form, not clutter */
       if(bw*bh>2200){
         for(var rp3=0;rp3<3;rp3++){
@@ -5382,6 +5717,7 @@ function* buildDetailLayersGen(){
           bctx.stroke();
         }
       }
+      yield "building stage";
       /* penthouse / AC props (R4 P1-6): count scaled to footprint,
          clustered near the core, bimodal sizes (big plant + small
          vents), fan cylinders and duct runs. No identical stamp. */
@@ -5394,6 +5730,7 @@ function* buildDetailLayersGen(){
       var coreY=(detailHash(cy*1.1,cx)-0.5)*Math.max(6,bh*0.36);
       var unitPts=[];
       for(var ui=0;ui<units;ui++){
+        if(ui%3===2)yield "building stage";
         var uh=detailHash(cx+ui*31,cy-ui*17);
         if(uh<0.1)continue;
         var spread=ui<2?0.16:0.42; /* first units hug the core */
@@ -5584,7 +5921,7 @@ function* buildDetailLayersGen(){
      A smaller footprint whose centre sits inside a larger one (or
      whose bbox mostly coincides) draws flat, under the winner. */
   for(var _ei=0;_ei<extrudeList.length;_ei++){
-    if(_ei%2===0)yield "overlap suppression";
+    yield "overlap suppression";
     var en=extrudeList[_ei];
     if(en.suppress||en.flatOnly)continue;
     for(var oi=0;oi<extrudeList.length;oi++){
@@ -5676,7 +6013,7 @@ function* buildDetailLayersGen(){
   /* Asphalt wear (street layer): wheel tracks, patches, grain.
      World-anchored, baked once; paint drawn later stays readable. */
   for(var _ai=0;_ai<EDGES.length;_ai++){
-    if(_ai%3===0)yield "asphalt wear";
+    yield "asphalt wear";
     var e=EDGES[_ai];
     var a=NODES[e.a],bb=NODES[e.b];
     var dx=bb.x-a.x,dy=bb.y-a.y,L=Math.hypot(dx,dy)||1;
@@ -5743,7 +6080,7 @@ function* buildDetailLayersGen(){
     });
   }
   for(var _ti=0;_ti<trees.length;_ti++){
-    if(_ti%2===0)yield "trees";
+    yield "trees";
     var tr=trees[_ti];
     if(isSeattle&&tr[0]<seaShoreX(tr[1])+16)continue;
     if(insideBuilding(tr[0],tr[1],6))continue;
@@ -5849,7 +6186,7 @@ function* buildDetailLayersGen(){
   var parkedPaint=["#4a5058","#54423c","#3c4a40","#585c60","#323c4a",
     "#4c4438","#423c4c","#666a6e","#4a3232","#2e404c"];
   for(var _pi=0;_pi<EDGES.length;_pi++){
-    if(_pi%2===0)yield "parked cars";
+    yield "parked cars";
     var e=EDGES[_pi];
     var a=NODES[e.a],bb=NODES[e.b],len=e.len;
     if(len<46||e.roadClass!=="major")continue;
@@ -5952,10 +6289,14 @@ function* buildDetailLayersGen(){
     [[g,kLo,ground],[sctx,kLo,street],[basectx,kLo,base],[bctx,k,bld],[t,k,top]]
     .forEach(function(layer){
       var lc=layer[0],lk=layer[1],cv=layer[2];
-      /* Delhi/Bengaluru feather wider (128m of the 170m margin):
-         their backdrop tone sits further from the detail fabric, so
-         the 96m band still read as a rectangle edge mid-dive. */
-      var fade=((isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96)*lk;
+      /* R3 seam: feather 190m for every backdrop city (was
+         96/128m of the 170m margin, Toronto/Mumbai/Seattle left
+         at 96m). The band now cross-fades detail into backdrop
+         over ~190m instead of stamping a rectangle edge at
+         district scale; backdrop paint value is compressed to
+         the detail mean in fabricRoofPaint, so the wider band
+         blends texture, not two different values. */
+      var fade=190*lk;
       var gw=cv.width,gh2=cv.height; /* LOD seam feather */
       lc.save();lc.setTransform(1,0,0,1,0,0);
       lc.globalCompositeOperation="destination-out";
@@ -6114,25 +6455,13 @@ function drawDetailLayer(which,alphaMul){
   /* R3 P1-2: wider cross-fade band (was 0.32->1.17) so mid-dive
      the detail rectangle never sits at near-full opacity inside
      lighter backdrop fabric */
-  if(sc<1.5&&(isSeattleTheme()||
-     (typeof isDelhiTheme==="function"&&isDelhiTheme())||
-     (typeof isBengaluruTheme==="function"&&isBengaluruTheme())||
-     (typeof isChennaiTheme==="function"&&isChennaiTheme())||
-     (typeof isLasVegasTheme==="function"&&isLasVegasTheme())||
-     (typeof isLondonTheme==="function"&&isLondonTheme())||
-     (typeof isNewYorkTheme==="function"&&isNewYorkTheme())||
-     (typeof isTokyoTheme==="function"&&isTokyoTheme())||
-     (typeof isParisTheme==="function"&&isParisTheme())||
-     (typeof isSydneyTheme==="function"&&isSydneyTheme())||
-     (typeof isDubaiTheme==="function"&&isDubaiTheme())||
-     (typeof isPondicherryTheme==="function"&&
-      isPondicherryTheme()))){
-    /* LOD handoff: backdrop fabric is the city until sc 0.38, detail
-       reaches opaque by sc 0.9 (topviewLod.detail). One city at a
-       time, no seam rectangle at any point in the dive. Delhi/
-       Bengaluru joined Seattle here: their detail rectangle stamped
-       at full opacity over the warm/green backdrop in the intro
-       hold (dark blue-grey slab, hard seam on all four edges). */
+  if(sc<1.5&&currentTheme){
+    /* LOD handoff, every city (to9-intro: Toronto/Mumbai were
+       missing from this list and stamped the detail rectangle at
+       full opacity over the backdrop from the intro hold):
+       backdrop fabric is the city at hold scale, detail cross-fades
+       in over it and is opaque by district scale (topviewLod.detail),
+       backdrop still underneath outside the rectangle. No seam. */
     layerAlpha=topviewLod(sc).detail;
   }
   /* alphaMul<=1 multiplies; alphaMul>1 is a floor (1+floor): the
@@ -6646,58 +6975,64 @@ function seaDistrict(x,y){
 /* Pure assignment: same inputs, same archetype, any heading/frame.
    seed is a dedicated hash so the pick never correlates with the
    material-family hash. Non-Seattle always generic. */
+/* perf round-02: scored candidates in reused parallel scratch
+   arrays (was an array of {a,w} objects per building). Bake is
+   single-threaded and this never recurses, so scratch is safe. */
+var archScratchA=[],archScratchW=[];
 function assignBuildingArchetype(inp){
   var city=inp.city||(inp.seattle?"seattle":null);
   if(!city)return ARCHETYPE_BY_ID.generic;
-  var total=0,scored=[];
-  BUILDING_ARCHETYPES.forEach(function(a){
-    if(a.city&&a.city!==city)return;
+  var total=0,scoredN=0;
+  for(var ai=0;ai<BUILDING_ARCHETYPES.length;ai++){
+    var a=BUILDING_ARCHETYPES[ai];
+    if(a.city&&a.city!==city)continue;
     /* Delhi R2: Seattle retail/service/condo archetypes leaked
        into CP fabric (blue-grey checker at mid-zoom); Delhi gets
        its three archetypes + generic only */
-    if(city==="delhi"&&a.city!=="delhi"&&a.id!=="generic")return;
+    if(city==="delhi"&&a.city!=="delhi"&&a.id!=="generic")continue;
     /* Bengaluru: own archetypes + generic only, no Seattle
        retail/service leak into MG fabric (Delhi R2 lesson) */
     if(city==="bengaluru"&&a.city!=="bengaluru"&&
-       a.id!=="generic")return;
+       a.id!=="generic")continue;
     /* Chennai: own archetypes + generic only, no Seattle leak */
     if(city==="chennai"&&a.city!=="chennai"&&
-       a.id!=="generic")return;
+       a.id!=="generic")continue;
     /* Las Vegas: casino archetypes + generic only, no Seattle
        retail/condo leak into Strip fabric */
     if(city==="lasvegas"&&a.city!=="lasvegas"&&
-       a.id!=="generic")return;
+       a.id!=="generic")continue;
     if(city==="london"&&a.city!=="london"&&
-       a.id!=="generic")return;
+       a.id!=="generic")continue;
     if(city==="newyork"&&a.city!=="newyork"&&
-       a.id!=="generic")return;
+       a.id!=="generic")continue;
     if(city==="tokyo"&&a.city!=="tokyo"&&
-       a.id!=="generic")return;
+       a.id!=="generic")continue;
     if(city==="paris"&&a.city!=="paris"&&
-       a.id!=="generic")return;
+       a.id!=="generic")continue;
     if(city==="sydney"&&a.city!=="sydney"&&
-       a.id!=="generic")return;
+       a.id!=="generic")continue;
     if(city==="dubai"&&a.city!=="dubai"&&
-       a.id!=="generic")return;
+       a.id!=="generic")continue;
     if(city==="pondicherry"&&a.city!=="pondicherry"&&
-       a.id!=="generic")return;
-    if(inp.levels<a.levels[0]||inp.levels>a.levels[1])return;
-    if(inp.area<a.area[0]||inp.area>a.area[1])return;
+       a.id!=="generic")continue;
+    if(inp.levels<a.levels[0]||inp.levels>a.levels[1])continue;
+    if(inp.area<a.area[0]||inp.area>a.area[1])continue;
     if(a.poiRequire&&(inp.poiKind!==a.poiRequire||
-      inp.poiDist>(a.poiMaxDist||60)))return;
+      inp.poiDist>(a.poiMaxDist||60)))continue;
     var w=a.weight;
     if(a.district[inp.district])w*=a.district[inp.district];
     if(inp.poiKind&&inp.poiDist<78&&a.poi[inp.poiKind])
       w*=a.poi[inp.poiKind];
-    scored.push({a:a,w:w});total+=w;
-  });
-  if(!scored.length)return ARCHETYPE_BY_ID.generic;
-  var pick=(inp.seed||0)*total;
-  for(var i=0;i<scored.length;i++){
-    pick-=scored[i].w;
-    if(pick<=0)return scored[i].a;
+    archScratchA[scoredN]=a;archScratchW[scoredN]=w;scoredN++;
+    total+=w;
   }
-  return scored[scored.length-1].a;
+  if(!scoredN)return ARCHETYPE_BY_ID.generic;
+  var pick=(inp.seed||0)*total;
+  for(var i=0;i<scoredN;i++){
+    pick-=archScratchW[i];
+    if(pick<=0)return archScratchA[i];
+  }
+  return archScratchA[scoredN-1];
 }
 function archetypeAccent(arch,hash){
   var list=arch.accents||["#334155"];
@@ -6714,8 +7049,7 @@ function stampArchetype(en,arch,seed){
   if(arch.family&&en.family!==arch.family){
     en.family=arch.family;en.glass=arch.family==="glass";
     en.edges.forEach(function(ed){
-      ed.colour=facadeColour({family:arch.family,hash:en.hash},
-        ed.nx,ed.ny);
+      ed.colour=facadeColourFor(arch.family,en.hash,ed.nx,ed.ny);
     });
   }
   if(arch.city==="delhi"||arch.city==="bengaluru"||
@@ -6741,8 +7075,8 @@ function stampArchetype(en,arch,seed){
     en.roofMat="gravel"; /* roof bases are already warm SAT/
        district palettes; a brick retint oversaturated them */
     en.edges.forEach(function(ed){
-      ed.colour=facadeColour({family:arch.family||"concrete",
-        hash:en.hash},ed.nx,ed.ny);
+      ed.colour=facadeColourFor(arch.family||"concrete",en.hash,
+        ed.nx,ed.ny);
     });
   }
   return en;
@@ -6996,10 +7330,11 @@ function validateBuildingArchetypes(){
 }
 function nearestPoiKind(x,y){
   var d=currentMap&&currentMap.details,best=null,bd=1e18;
-  if(d&&d.pois)d.pois.forEach(function(p){
+  if(d&&d.pois)for(var i=0;i<d.pois.length;i++){
+    var p=d.pois[i];
     var dist=Math.hypot(p[0]-x,p[1]-y);
     if(dist<bd){bd=dist;best=p[2];}
-  });
+  }
   return {kind:best,dist:bd};
 }
 /* R3 P0-1/P0-2: per-building material families. Facade family and
@@ -7021,32 +7356,44 @@ function buildingFamily(hash,levels,area){
   return {facade:facade,roof:roof};
 }
 function tintHex(hex,fam){
-  var r,g,b,m=[1,1,1];
+  /* perf round-02: scalars + manual rgb() parse; was a regex match
+     array and a multiplier array per call (3x per building). */
+  var r,g,b,mr=1,mg=1,mb=1;
   if(hex[0]==="#"){
     var n=parseInt(hex.slice(1),16);
     r=(n>>16)&255;g=(n>>8)&255;b=n&255;
-  }else{ /* desatHex returns rgb() */
-    var parts=hex.match(/\d+/g);
-    r=+parts[0];g=+parts[1];b=+parts[2];
+  }else{ /* desatHex returns rgb(r,g,b) */
+    var c1=hex.indexOf(","),c2=hex.indexOf(",",c1+1);
+    r=+hex.slice(4,c1);g=+hex.slice(c1+1,c2);
+    b=+hex.slice(c2+1,hex.length-1);
   }
-  if(fam.roof==="green")m=[0.62,0.9,0.66];
-  else if(fam.facade==="glass")m=[0.8,0.94,1.14];
-  else if(fam.facade==="brick")m=[1.16,0.92,0.76];
-  else if(fam.facade==="metal")m=[0.9,1.0,1.06];
+  if(fam.roof==="green"){mr=0.62;mg=0.9;mb=0.66;}
+  else if(fam.facade==="glass"){mr=0.8;mg=0.94;mb=1.14;}
+  else if(fam.facade==="brick"){mr=1.16;mg=0.92;mb=0.76;}
+  else if(fam.facade==="metal"){mr=0.9;mg=1.0;mb=1.06;}
   function cl(v){return Math.max(0,Math.min(255,Math.round(v)));}
-  return "rgb("+cl(r*m[0])+","+cl(g*m[1])+","+cl(b*m[2])+")";
+  return "rgb("+cl(r*mr)+","+cl(g*mg)+","+cl(b*mb)+")";
 }
 function facadeLit(nx,ny){
   /* sun from the south-east (world: +x east, +y north) */
   var dot=nx*0.52-ny*0.86;
   return Math.max(0,Math.min(1,(dot+0.35)/1.2));
 }
+/* perf round-02: base table + scratch entry hoisted; facadeColour
+   runs per building edge and allocated both per call. */
+var FACADE_BASE={glass:[60,82,106],brick:[124,87,70],
+  concrete:[112,116,124],metal:[94,108,120]};
+var facadeScratch={family:null,hash:0,glass:false};
+function facadeColourFor(family,hash,nx,ny){
+  facadeScratch.family=family;facadeScratch.hash=hash;
+  facadeScratch.glass=family==="glass";
+  return facadeColour(facadeScratch,nx,ny);
+}
 function facadeColour(en,nx,ny){
   var lit=facadeLit(nx,ny);
   var fam=en.family||(en.glass?"glass":
     (en.hash>0.66?"brick":(en.hash>0.33?"concrete":"metal")));
-  var base={glass:[60,82,106],brick:[124,87,70],
-    concrete:[112,116,124],metal:[94,108,120]}[fam];
+  var base=FACADE_BASE[fam];
   var fp=currentTheme&&currentTheme.facadePalette;
   if(fp&&fp.length&&fam!=="glass"){
     base=fp[Math.floor((en.hash===undefined?0.5:en.hash)*fp.length)%fp.length];
@@ -7093,7 +7440,7 @@ function makeFillerEntry(x,y,w,h,ang,hash,levels,roofFill,roofDark,roofLite){
     var mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
     if((mx+nx-x)*(mx-x)+(my+ny-y)*(my-y)<0){nx=-nx;ny=-ny;}
     var ed={x1:a[0],y1:a[1],x2:b[0],y2:b[1],nx:nx,ny:ny,len:len};
-    ed.colour=facadeColour({family:fam.facade,hash:hash},nx,ny);
+    ed.colour=facadeColourFor(fam.facade,hash,nx,ny);
     ed.lit=facadeLit(nx,ny);
     edges.push(ed);
   }
@@ -7632,7 +7979,7 @@ function paintParkingRoof(g,en,roofCx,roofCy,bwPx,bhPx){
     var ch=detailHash(en.cx+c*27,en.cy-c*13);
     if(ch<0.42)continue;
     var cw=(w-8)/stalls-4,top=ch>0.7;
-    g.fillStyle=["#7c8794","#8a4a3c","#44546e","#b8bcc0"][c%4];
+    g.fillStyle=PARK_CAR_COLS[c%4];
     g.fillRect(-w/2+4+(c+0.5)*(w-8)/stalls-cw/2,
       top?-h/2+5:h/2-h*0.3+2,cw,h*0.24);
   }
@@ -8346,8 +8693,14 @@ function drawBeacon(en,shift,basePts){
 /* Composite cache: one canvas per visible building, baked at
    device px, blit-rotated rigidly through heading change (never
    rebaked for heading). Budget-capped, far composites evicted. */
+/* perf round-02: count vector-fallback draws (composite cap /
+   rebake budget refused a bake) so the cap's visual cost is
+   measured, not guessed. Cumulative + last-frame, via perfStats. */
+var compVectorFallbacks=0,compStaleBlits=0;
+var compFallbacksLastFrame=0,compStaleLastFrame=0;
 function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
   if(!cacheable){
+    compVectorFallbacks++;
     drawBuildingVector(ctx,en,sc,shift,basePts,detail);
     drawBeacon(en,shift,basePts);
     return;
@@ -8371,7 +8724,14 @@ function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
   /* R4 P0-1 root cause: dive-era detail-0 composites survived the
      landing at 5 rebakes/frame, so typical frames mixed detailed
      and flat roofs. Detail upgrades bypass the turn budget. */
-  if(stale&&((detailCache.rebakeLeft||0)>0||
+  /* perf r1 frame budget: count caps alone allowed 15 composite
+     bakes in one frame (draw p95 ~70-85ms headless). A 6ms bake
+     deadline caps the spike; uncached buildings draw vector this
+     frame (same paint) and bake next frame. At least one bake
+     always runs so progress never stalls. */
+  var bakeBudgetOk=(detailCache.frameBakes||0)===0||
+    performance.now()<(detailCache.rebakeDeadline||0);
+  if(stale&&bakeBudgetOk&&((detailCache.rebakeLeft||0)>0||
      (staleDetail&&(detailCache.detailRebakeLeft||0)>0))){
     var minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
     basePts.forEach(function(pt){
@@ -8393,7 +8753,7 @@ function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
     var compRes=Math.min(DPR,1.6);
     var px=Math.ceil(bw*compRes)*Math.ceil(bh*compRes);
     if(bw<=820&&bh<=820&&
-       (detailCache.compPx||0)-(en.cache?en.cache.px:0)+px<=2000000){
+       (detailCache.compPx||0)-(en.cache?en.cache.px:0)+px<=1600000){
       if(staleDetail&&(detailCache.detailRebakeLeft||0)>0)
         detailCache.detailRebakeLeft--;
       else detailCache.rebakeLeft--;
@@ -8409,14 +8769,17 @@ function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
         sc:sc,px:px,phi:camPhi,detail:detail,
         prev:prevCache,born:performance.now()};
       detailCache.compPx=(detailCache.compPx||0)+px;
+      detailCache.frameBakes=(detailCache.frameBakes||0)+1;
       stale=false;
     }
   }
   if(!en.cache){
+    compVectorFallbacks++;
     drawBuildingVector(ctx,en,sc,shift,basePts,detail);
     drawBeacon(en,shift,basePts);
     return;
   }
+  if(stale)compStaleBlits++; /* budget refused rebake: stale blit */
   function blitCache(cache,alpha){
     var r2=sc/cache.sc,d2=angDiff(camPhi,cache.phi);
     ctx.save();ctx.globalAlpha=alpha;
@@ -8440,12 +8803,24 @@ function drawBuildingCached(en,sc,shift,basePts,detail,cacheable){
     freeCanvas(en.cache.prev.cv);en.cache.prev=null;}
   drawBeacon(en,shift,basePts);
 }
+var roadClipMidCache={key:null,mids:null};
 function buildRoadClipPath(sc,viewR,invert,hwMul){
   ctx.beginPath();
   if(invert)ctx.rect(-60,-60,W+120,H+120);
-  EDGES.forEach(function(e){
+  /* perf r1: edge midpoints cached per map (was recomputed with a
+     hypot per edge per frame); squared-distance cull, same set */
+  var midKey=currentMap?currentMap.id:"";
+  if(roadClipMidCache.key!==midKey){
+    roadClipMidCache={key:midKey,mids:EDGES.map(function(e){
+      var a=NODES[e.a],b=NODES[e.b];
+      return [(a.x+b.x)/2,(a.y+b.y)/2];})};
+  }
+  var mids=roadClipMidCache.mids;
+  EDGES.forEach(function(e,ei){
     var a=NODES[e.a],b=NODES[e.b];
-    if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>viewR+e.len/2)return;
+    var mdx=mids[ei][0]-cam.x,mdy=mids[ei][1]-cam.y;
+    var mr=viewR+e.len/2;
+    if(mdx*mdx+mdy*mdy>mr*mr)return;
     var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;
     var hw=roadDims(e.roadClass).corridor/2*(hwMul||1);
     var ox=-dy/L*hw,oy=dx/L*hw;
@@ -8460,7 +8835,8 @@ function buildRoadClipPath(sc,viewR,invert,hwMul){
     ctx.lineTo(p3[0],p3[1]);ctx.lineTo(p4[0],p4[1]);ctx.closePath();
   });
   NODES.forEach(function(n){
-    if(Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
+    var ndx=n.x-cam.x,ndy=n.y-cam.y;
+    if(ndx*ndx+ndy*ndy>viewR*viewR)return;
     var s=toScreen(n.x,n.y),r=13.4*sc;
     if(s[0]<-r-10||s[0]>W+r+10||s[1]<-r-10||s[1]>H+r+10)return;
     for(var oi=0;oi<8;oi++){
@@ -8482,26 +8858,12 @@ function drawBuildingsStack(sc){
   /* trees/parked/signals under extruded roofs: a shifted roof may
      cover a canopy, never the other way round (trees-on-roofs P1).
      Road corridor clip keeps roofs off parked cars/signals. */
-  if(isSeattleTheme()){
-    var topA=topviewLod(sc).topLayer;
-    if(topA>0.02)drawDetailLayer("top",topA);
-  }else if((typeof isDelhiTheme==="function"&&isDelhiTheme())||
-     (typeof isBengaluruTheme==="function"&&isBengaluruTheme())||
-     (typeof isChennaiTheme==="function"&&isChennaiTheme())||
-     (typeof isLasVegasTheme==="function"&&isLasVegasTheme())||
-     (typeof isLondonTheme==="function"&&isLondonTheme())||
-     (typeof isNewYorkTheme==="function"&&isNewYorkTheme())||
-     (typeof isTokyoTheme==="function"&&isTokyoTheme())||
-     (typeof isParisTheme==="function"&&isParisTheme())||
-     (typeof isSydneyTheme==="function"&&isSydneyTheme())||
-     (typeof isDubaiTheme==="function"&&isDubaiTheme())||
-     (typeof isPondicherryTheme==="function"&&
-      isPondicherryTheme())){
-    /* avenue/canopy trees resident from mid-dive, not only at
-       gameplay scale (treeless checker fabric was a P0) */
-    var delTopA=lodSmooth(sc,0.45,1.05);
-    if(delTopA>0.02)drawDetailLayer("top",delTopA);
-  }else if(sc>=1.1)drawDetailLayer("top");
+  /* canopy/top layer resident from mid-dive in every city
+     (to9-intro: Seattle waited to sc 1.15 and Toronto/Mumbai
+     popped in hard at sc 1.1; treeless checker fabric mid-zoom).
+     One continuous band, topviewLod.topLayer. */
+  var topA=topviewLod(sc).topLayer;
+  if(topA>0.02)drawDetailLayer("top",topA);
   drawExtrudedBuildings(sc);
 }
 function drawExtrudedBuildings(sc){
@@ -8531,10 +8893,14 @@ function drawExtrudedBuildings(sc){
      drawBuildingCached); rebakes are budgeted so no single frame
      pays for the whole skyline. Settled frames rebake nothing. */
   detailCache.rebakeLeft=introZoom?4:5; /* R6 perf: spread dive bakes */
+  compFallbacksLastFrame=compVectorFallbacks;
+  compStaleLastFrame=compStaleBlits;
+  detailCache.frameBakes=0;
+  detailCache.rebakeDeadline=performance.now()+6;
   detailCache.detailRebakeLeft=introZoom?(sc>1.55?40:(sc>1.1?18:8)):10; /* R7 P1-2: landing detail lands with the car */
   /* memory bound: drop composites far from the camera before the
      cap refuses a visible bake (turning sweep hit 14.2MB in R3) */
-  if((detailCache.compPx||0)>1400000){ /* canvas budget eviction */
+  if((detailCache.compPx||0)>1150000){ /* canvas budget eviction */
     var evict=function(list){list.forEach(function(en2){
       if(en2.cache&&Math.hypot(en2.cx-cam.x,en2.cy-cam.y)>
          Math.max(330,Math.hypot(W,H)/2/sc+140)){
@@ -8722,6 +9088,26 @@ function drawPoiLabels(sc,viewR){
   ctx.globalAlpha=1;
 }
 
+/* District-zoom landmark label: quiet in-scene confirmation text
+   under the plan form, district band only (fades out before street
+   zoom, never in gameplay). No pill, pin, leader or legend: the
+   silhouette carries identity, the word only confirms it. */
+function drawLandmarkLabel(x,y,text,sc,dyPx){
+  if(sc<0.3||sc>1.25)return;
+  var s=toScreen(x,y);
+  if(s[0]<30||s[0]>W-30||s[1]<40||s[1]>H-30)return;
+  var fade=Math.min(1,(sc-0.3)/0.14,(1.25-sc)/0.2);
+  ctx.save();
+  ctx.globalAlpha=0.92*Math.max(0,fade);
+  ctx.font="700 9.5px system-ui";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  var lx=Math.max(52,Math.min(W-52,s[0])),ly=s[1]+(dyPx||34);
+  ctx.strokeStyle="rgba(5,8,13,.82)";ctx.lineWidth=3;
+  ctx.lineJoin="round";ctx.strokeText(text,lx,ly);
+  ctx.fillStyle="rgba(243,238,226,.96)";
+  ctx.fillText(text,lx,ly);
+  ctx.restore();
+}
 /* Landmark silhouette: original procedural shapes, one per city,
    placed off-road (map.landmark from OSM graph analysis; Seattle/
    Toronto/Chennai use a bounds-corner plaza point). Recognisable
@@ -9038,8 +9424,7 @@ function seaInLake(x,y){ /* Lake Union, curved south shore ~y1620 */
   return x>40&&x<1080&&y>south;
 }
 var seaBackdrop=null,seaBakeJob=null;
-var seaBakeStats={slices:0,maxSliceMs:0,maxSliceLabel:null,
-  totalMs:0,wallMs:0,done:false};
+var seaBakeStats=newBakeStats();
 /* Chunked backdrop bake (ASSETS section 15): generator with slice
    boundaries between districts/sections; driver runs <=8ms slices
    from the menu so neither menu nor intro start freezes on a
@@ -9067,6 +9452,8 @@ function* buildSeattleBackdropGen(){
     g.lineTo(X(last[0]),Y(last[1]));
   }
   function hash(x,y){return detailHash(x*1.37,y*0.91);}
+  var SEA_CELL_ONE=[0,0,1,1],SEA_CELL_LEFT=[-0.25,0,0.5,1],
+    SEA_CELL_RIGHT=[0.25,0,0.5,1];
   var roofs=["#5a626c","#6e767f","#7d7a72","#8a7a66","#97928a",
     "#4e6478","#8a5f4c","#66584a","#46525e","#aaa49a","#3d5a72"];
   /* land base: dark blue-grey city ground, greener NW (Queen Anne) */
@@ -9088,10 +9475,13 @@ function* buildSeattleBackdropGen(){
        every other district jitters so the fabric is not checkerboard */
     var jitter=!(bw===62&&cx===60&&cy===-60);
     for(var u=-w/2,rowI=0;u<w/2;u+=bw,rowI++){
-      if(rowI%2===0)yield "fabric row";
-      for(var v=-h/2;v<h/2;v+=bh){
-      var ju=jitter?(hash(u*0.37+cx,v*0.41)-0.5)*bw*0.34:0;
-      var jv=jitter?(hash(v*0.43,u*0.31+cy)-0.5)*bh*0.34:0;
+      yield "fabric row"; /* perf r1: 2 columns was a >50ms slice */
+      for(var v=-h/2,vi=0;v<h/2;v+=bh,vi++){
+      if(vi%2===1)yield "fabric row";
+      /* fabric coherence: blocks stay on the street lattice
+         (was +-17% cell scatter, streets dissolved) */
+      var ju=jitter?(hash(u*0.37+cx,v*0.41)-0.5)*bw*0.12:0;
+      var jv=jitter?(hash(v*0.43,u*0.31+cy)-0.5)*bh*0.12:0;
       var x=cx+(u+ju)*ca-(v+jv)*sa,y=cy+(u+ju)*sa+(v+jv)*ca;
       if(x<seaShoreX(y)+26||seaInLake(x,y))continue;
       /* R4 P1-2 ghost source: non-downtown fabric under the downtown
@@ -9121,13 +9511,13 @@ function* buildSeattleBackdropGen(){
           g.stroke();
           var ch4=hash(x+st2*19,y-st2*7);
           if(ch4>0.45){
-            g.fillStyle=["#7c8794","#8a4a3c","#44546e","#b8bcc0"][st2%4];
+            g.fillStyle=PARK_CAR_COLS[st2%4];
             g.fillRect((-26.5+st2*9.3)*k,(ch4>0.72?11:-21)*k,5.6*k,10*k);
           }
         }
         g.restore();continue;
       }
-      if(hh<green){ /* tree canopy lot: path + shadowed clusters */
+      if(hh<green&&fabricInCanopy(x,y)){ /* canopy mass lot, cluster core (r2) */
         g.fillStyle="rgba(24,44,30,.92)";
         g.fillRect(-bw*k/2+2,-bh*k/2+2,bw*k-4,bh*k-4);
         g.strokeStyle="rgba(198,180,142,.34)";
@@ -9148,15 +9538,13 @@ function* buildSeattleBackdropGen(){
         g.restore();continue;
       }
       /* 1 big roof or 2-4 small ones per block */
-      var split=hh>0.62&&!small?1:(hh>0.3?2:4);
-      var cells=split===1?[[0,0,1,1]]:
-        split===2?[[-0.25,0,0.5,1],[0.25,0,0.5,1]]:
-        [[-0.25,-0.25,0.5,0.5],[0.25,-0.25,0.5,0.5],
-         [-0.25,0.25,0.5,0.5],[0.25,0.25,0.5,0.5]];
+      var split=hh>0.34?1:2; /* r2 merged parcels, matches detail */
       var towerF=Math.max(0,1-Math.hypot(x-40,y-40)/780); /* downtown core */
-      cells.forEach(function(cell,ci){
+      /* perf round-02: indexed loop, no cells array/closure per cell */
+      for(var ci=0;ci<split;ci++){
+        var cell=split===1?SEA_CELL_ONE:
+          (ci===0?SEA_CELL_LEFT:SEA_CELL_RIGHT);
         var ch=hash(x+ci*31,y-ci*23);
-        if(split===4&&ch<0.1)return; /* courtyard notch */
         /* R3 P1-2: jitter cell size/offset as well as tone, every
            district: a regular tile grid is the seam's tell */
         var rw=(bw*cell[2]-8-ch*8)*(0.8+hash(y+ci*7,x)*0.38)*k,
@@ -9173,11 +9561,12 @@ function* buildSeattleBackdropGen(){
           "rgba(52,46,44,.95)";
         g.fillRect(rx-rw/2+wallH*0.38,ry-rh/2+wallH,rw,rh);
         if(towerF>0.35&&ch>0.5){ /* glass tower roof, desaturated */
-          g.fillStyle=desatHex("#4e708e",0.34,0.6+ch*0.34);
+          g.fillStyle=desatHex("#4e708e",0.34,
+            0.66+0.2*fabricValue(x,y)+(ch-0.5)*0.04);
         }else{
-          g.fillStyle=desatHex(
-            palRoofs[Math.floor(ch*97)%palRoofs.length],
-            0.42,(0.34+ch*0.4+towerF*0.12)*palTone);
+          g.fillStyle=desatHex(fabricRoofHex(palRoofs,x,y,ch),
+            0.42,(0.46+0.14*fabricValue(x,y)+(ch-0.5)*0.03+
+            towerF*0.1)*palTone); /* family + value by district */
         }
         g.fillRect(rx-rw/2,ry-rh/2,rw,rh);
         g.fillStyle="rgba(190,215,250,.09)";
@@ -9208,7 +9597,7 @@ function* buildSeattleBackdropGen(){
           g.fillStyle="rgba(255,205,130,"+(0.16+wh*0.3)+")";
           g.fillRect(rx-rw/2+2+wh*(rw-4),ry+rh/2+wallH*0.4,1.6,1.4);
         }
-      });
+      }
       g.restore();
       }
     }
@@ -9265,12 +9654,12 @@ function* buildSeattleBackdropGen(){
     }
     var li=0;
     for(var u=-w/2;u<=w/2;u+=bw,li++){
-      if(li%4===0)yield "grid lines";
+      if(li%2===0)yield "grid lines";
       line(cx+u*ca+(h/2)*sa,cy+u*sa-(h/2)*ca,
            cx+u*ca-(h/2)*sa,cy+u*sa+(h/2)*ca,u*1.7+3,li%3===0);
     }
     for(var v=-h/2;v<=h/2;v+=bh,li++){
-      if(li%4===0)yield "grid lines";
+      if(li%2===0)yield "grid lines";
       line(cx-(w/2)*ca-v*sa,cy-(w/2)*sa+v*ca,
            cx+(w/2)*ca-v*sa,cy+(w/2)*sa+v*ca,v*2.3+11,li%3===0);
     }
@@ -9314,7 +9703,7 @@ function* buildSeattleBackdropGen(){
     g.fillStyle=wg;g.fill();
     g.save();g.clip();
     for(var sx=minX,sxI=0;sx<maxX;sx+=19,sxI++){
-      if(sxI%10===0)yield "water speckle";
+      if(sxI%2===0)yield "water speckle";
       for(var sy=minY;sy<maxY;sy+=25){
       var sh=hash(sx,sy);
       if(sh<0.5)continue;
@@ -9482,7 +9871,19 @@ function* buildSeattleBackdropGen(){
      band, plaza trees — a building in plan, not a blob */
   g.save();g.translate(X(SEA.arena.x),Y(SEA.arena.y));g.rotate(0.22);
   g.fillStyle="rgba(0,0,0,.45)";g.fillRect(-82*k+3,-58*k+4,164*k,116*k);
-  g.fillStyle="#39434c";g.fillRect(-88*k,-64*k,176*k,128*k); /* plaza */
+  g.fillStyle="#39434c"; /* plaza follows the roof footprint */
+  g.beginPath();
+  [[-88,-40],[-52,-64],[58,-60],[88,-22],[74,46],[-24,64],[-80,36]]
+  .forEach(function(pp2,i2){
+    if(i2===0)g.moveTo(pp2[0]*k,pp2[1]*k);
+    else g.lineTo(pp2[0]*k,pp2[1]*k);
+  });
+  g.closePath();g.fill();
+  g.strokeStyle="rgba(200,216,232,.28)";g.lineWidth=1;
+  for(var pj=-3;pj<=3;pj++){ /* plaza paving joints */
+    g.beginPath();g.moveTo(pj*24*k,-60*k);
+    g.lineTo((pj*24+18)*k,60*k);g.stroke();
+  }
   for(var pt2=0;pt2<14;pt2++){
     var ph4=hash(pt2*19,5);
     g.fillStyle="rgba(34,66,42,.95)";
@@ -9517,15 +9918,38 @@ function* buildSeattleBackdropGen(){
   g.fillStyle="rgba(90,180,200,.75)";g.fillRect(-62*k,40*k,124*k,7*k);
   g.restore();
   yield "landmarks";
-  /* Memorial Stadium: rectangular grandstand, tier stripes, yard lines */
+  /* Memorial Stadium plan: rounded grandstand bowl, curved tier
+     rings, roof canopy arcs on the long sides, yard lines */
   g.save();g.translate(X(SEA.memorial.x),Y(SEA.memorial.y));g.rotate(-0.12);
-  g.fillStyle="rgba(0,0,0,.45)";g.fillRect(-80*k+4,-54*k+5,160*k,108*k);
-  g.fillStyle="#7e8a93";g.fillRect(-80*k,-54*k,160*k,108*k);
+  g.fillStyle="rgba(0,0,0,.45)";
+  g.beginPath();g.roundRect(-80*k+4,-54*k+5,160*k,108*k,26*k);g.fill();
+  g.fillStyle="#7e8a93";
+  g.beginPath();g.roundRect(-80*k,-54*k,160*k,108*k,26*k);g.fill();
   for(var tier=0;tier<4;tier++){
     g.strokeStyle="rgba(40,52,64,"+(0.35+tier*0.14)+")";g.lineWidth=1.3;
-    g.strokeRect((-80+tier*7)*k,(-54+tier*6)*k,(160-tier*14)*k,(108-tier*12)*k);
+    g.beginPath();
+    g.roundRect((-80+tier*7)*k,(-54+tier*6)*k,
+      (160-tier*14)*k,(108-tier*12)*k,(26-tier*4)*k);
+    g.stroke();
   }
-  g.fillStyle="#264834";g.fillRect(-52*k,-30*k,104*k,60*k);
+  [-1,1].forEach(function(sd){ /* canopy arcs + support ribs */
+    g.strokeStyle="rgba(228,238,246,.85)";
+    g.lineWidth=Math.max(1.6,5*k);g.lineCap="round";
+    g.beginPath();
+    g.ellipse(0,sd*8*k,72*k,44*k,0,
+      sd>0?0.35:Math.PI+0.35,sd>0?Math.PI-0.35:Math.PI*2-0.35);
+    g.stroke();
+    g.strokeStyle="rgba(70,86,100,.8)";g.lineWidth=1;
+    for(var rib=0;rib<9;rib++){
+      var ra=(sd>0?0.4:Math.PI+0.4)+rib*(Math.PI-0.8)/8;
+      g.beginPath();
+      g.moveTo(Math.cos(ra)*64*k,Math.sin(ra)*38*k+sd*8*k);
+      g.lineTo(Math.cos(ra)*76*k,Math.sin(ra)*48*k+sd*8*k);
+      g.stroke();
+    }
+  });
+  g.fillStyle="#264834";
+  g.beginPath();g.roundRect(-52*k,-30*k,104*k,60*k,10*k);g.fill();
   g.strokeStyle="rgba(240,246,240,.65)";g.lineWidth=1;
   for(var yd=-4;yd<=4;yd++){
     g.beginPath();g.moveTo(yd*11*k,-30*k);g.lineTo(yd*11*k,30*k);g.stroke();
@@ -9790,6 +10214,21 @@ function* buildSeattleBackdropGen(){
     g.fillStyle="rgba(0,0,0,.42)";
     g.fillRect(-w*k/2+3,-h*k/2+4,w*k,h*k);
     g.fillStyle=fill;g.fillRect(-w*k/2,-h*k/2,w*k,h*k);
+    /* roof material: parapet inset, panel seams, skylight dots,
+       warm edge light on the south eave: a roof, never a slab */
+    g.strokeStyle="rgba(12,18,26,.45)";g.lineWidth=1;
+    g.strokeRect((-w/2+4)*k,(-h/2+4)*k,(w-8)*k,(h-8)*k);
+    g.strokeStyle="rgba(255,240,214,.16)";
+    for(var ps2=1;ps2<4;ps2++){
+      g.beginPath();
+      g.moveTo((-w/2+w*ps2/4)*k,(-h/2+4)*k);
+      g.lineTo((-w/2+w*ps2/4)*k,(h/2-4)*k);g.stroke();
+    }
+    g.fillStyle="rgba(190,220,240,.5)";
+    for(var sk2=0;sk2<3;sk2++)
+      g.fillRect((-w/4+sk2*w/5)*k,-2.2*k,7*k,4.4*k);
+    g.fillStyle="rgba(255,214,150,.35)";
+    g.fillRect(-w*k/2,(h/2-2.4)*k,w*k,2.4*k);
     if(stroke){g.strokeStyle=stroke;g.lineWidth=1.1;
       g.strokeRect(-w*k/2,-h*k/2,w*k,h*k);}
     g.restore();
@@ -9906,25 +10345,11 @@ function scheduleSeattleBackdrop(){
   var job={gen:buildSeattleBackdropGen(),cancelled:false,
     t0:performance.now()};
   seaBakeJob=job;
-  seaBakeStats={slices:0,maxSliceMs:0,maxSliceLabel:null,
-    totalMs:0,wallMs:0,done:false};
-  function slice(){
-    if(job.cancelled||seaBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{r=job.gen.next();if(r.value)job.lastLabel=r.value;}
-      while(!r.done&&performance.now()-t0<4); /* slice cap headroom */
-      var ms=performance.now()-t0;
-      seaBakeStats.slices++;seaBakeStats.totalMs+=ms;
-      if(ms>seaBakeStats.maxSliceMs){seaBakeStats.maxSliceMs=ms;
-        seaBakeStats.maxSliceLabel=job.lastLabel||null;}
-      if(r.done){seaBakeJob=null;seaBakeStats.done=true;
-        seaBakeStats.wallMs=performance.now()-job.t0;return;}
-    }catch(e){seaBakeJob=null;return;}
-    if(typeof setTimeout!=="undefined")setTimeout(slice,0);
-  }
-  if(typeof setTimeout!=="undefined")setTimeout(slice,0);
+  seaBakeStats=newBakeStats();
+  runBakeJob(job,seaBakeStats,{budgetMs:4,
+    isCurrent:function(){return seaBakeJob===job;},
+    onDone:function(){seaBakeJob=null;},
+    onError:function(){seaBakeJob=null;}});
   return null;
 }
 function buildSeattleBackdrop(){
@@ -9932,8 +10357,10 @@ function buildSeattleBackdrop(){
 }
 function freeSeattleBackdrop(){
   if(seaBakeJob){seaBakeJob.cancelled=true;seaBakeJob=null;}
-  if(seaBackdrop){freeCanvas(seaBackdrop.canvas);seaBackdrop=null;
-    seaBakeStats.done=false;}
+  if(seaBackdrop){freeCanvas(seaBackdrop.canvas);seaBackdrop=null;}
+  /* perf r1: reset stats, else perf.maxSlice kept reporting
+     Seattle's backdrop slice as every other city's max */
+  seaBakeStats=newBakeStats();
 }
 function drawSeattleBackdrop(){
   if(!isSeattleTheme()){freeSeattleBackdrop();return false;}
@@ -9979,7 +10406,8 @@ function drawSeattleWaterfront(sc){
   /* Crisp waterfront at gameplay scale: the backdrop bake is an
      intro-scale image, so piers/shoreline redraw as vectors when
      close (same geometry as the bake, metre-true). */
-  if(sc>0.65){
+  if(sc>0.35){ /* to9-intro: was sc>0.65, shoreDetail alpha
+       already ~0.44 there = shoreline pop mid-dive */
     /* cross-fade with the backdrop bake (also hides its piers,
        which sit at bake rotation, under the water cover below) */
     ctx.save();
@@ -10160,7 +10588,10 @@ function drawSeattleScene(sc){
        A-frame legs landing on the deck, double rim, spokes and
        hanging cabins with lit windows. Was: thin ring + dot cabins
        + legs in the water over a boat = map pictogram. */
-    var wr=Math.min(21*u,54);
+    /* landmarks round-02: centred evidence showed a 26px wheel
+       at district zoom (label-only identity); grow in the
+       district band, gameplay cap unchanged */
+    var wr=Math.min(21*u*(sc<0.9?2.1:1),54);
     var wShift=extrudeShiftForHeight(53,sc);
     var wx=ws[0]+wShift[0],wy=ws[1]+wShift[1];
     var deckAng=camPhi+Math.atan2(0.42,-0.91);
@@ -10336,6 +10767,10 @@ function drawSeattleScene(sc){
       ctx.restore();
     }
   }
+  drawLandmarkLabel(SEA.needle.x,SEA.needle.y,"SPACE NEEDLE",sc,58);
+  drawLandmarkLabel(SEA.memorial.x,SEA.memorial.y,
+    "MEMORIAL STADIUM",sc,44);
+  drawLandmarkLabel(SEA.wheel.x,SEA.wheel.y,"GREAT WHEEL",sc,50);
   var ns=toScreen(SEA.needle.x,SEA.needle.y);
   if(ns[0]>-120&&ns[0]<W+120&&ns[1]>-120&&ns[1]<H+120){
     var pulse=0.5+0.5*Math.sin(performance.now()/900);
@@ -10456,18 +10891,14 @@ function drawSeattleSightlines(){
   }).sort(function(a,b){return a.d-b.d;}).slice(0,3);
   var sightPlaced=[];
   marks.forEach(function(m){
-    /* R6 P1-2: inset >=12px CSS for icon+tick+label (label half
-       width ~26px), reserve compass (top-left) and speedometer
-       (bottom-right) corners, slide along the edge instead. */
+    /* Inset for icon+tick+label, below the HUD/catch bar. The
+       compass/speedometer corner reserves are gone with them. */
     var ex=Math.max(42,Math.min(W-42,m.s[0]));
-    var ey=Math.max(188,Math.min(H-176,m.s[1]));
-    if(ex<112&&ey<246)ey=246; /* compass */
-    if(ex>W-122&&ey>H-262)ey=H-262; /* speedometer + label */
+    var ey=Math.max(188,Math.min(H-110,m.s[1]));
     sightPlaced.forEach(function(q){
       if(Math.abs(q[0]-ex)<76&&Math.abs(q[1]-ey)<66)
-        ey=Math.max(188,Math.min(H-176,ey+(ey<q[1]?-66:66)));
+        ey=Math.max(188,Math.min(H-110,ey+(ey<q[1]?-66:66)));
     });
-    if(ex>W-122&&ey>H-262)ey=H-262;
     sightPlaced.push([ex,ey]);
     var fade=0.96; /* R7 P1-3: distance fade washed NEEDLE/STADIUM to illegible */
     ctx.save();ctx.translate(ex,ey);ctx.globalAlpha=fade;
@@ -11651,6 +12082,57 @@ function drawSeattleSigns(sc,viewR){
   });
 }
 
+/* Cone boundary runs that lie on a carriageway: the only places the
+   bright edge is drawn. The two lateral edges (apex -> first/last ray)
+   are the decision lines, so they use a wider band (22m, to the facade
+   line) than rim runs (14m): a lateral crossing a junction mouth must
+   span kerb to kerb even where it leaves the carriageway band, and its
+   first 18m from the apex is always drawn as a stub so the eye can
+   trace cop -> edge. Rim runs are context and are demoted at draw time.
+   Short gaps (<=9m, ~25px at 390) between runs of the same side are
+   bridged so a junction mouth does not break the line. The rest of
+   the boundary gets only the faint crisp clip edge (see draw). Cached
+   with the cone polygon, so this runs on the 0.12s cone refresh. */
+var CONE_EDGE_ROAD_DIST=14,CONE_EDGE_LATERAL_DIST=22,CONE_EDGE_STEP=2.5,
+    CONE_EDGE_BRIDGE=9,CONE_APEX_STUB=18;
+function coneRoadEdgeRuns(pts){
+  var runs=[],run=null;
+  for(var i=0;i<pts.length;i++){
+    var a=pts[i],b=pts[(i+1)%pts.length];
+    var side=i===0?0:i===pts.length-1?1:-1; /* -1 = rim/occlusion */
+    var band=side>=0?CONE_EDGE_LATERAL_DIST:CONE_EDGE_ROAD_DIST;
+    var len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    var steps=Math.max(1,Math.ceil(len/CONE_EDGE_STEP));
+    for(var s=0;s<steps;s++){
+      var t0=s/steps,t1=(s+1)/steps,tm=(t0+t1)/2;
+      var mx=a[0]+(b[0]-a[0])*tm,my=a[1]+(b[1]-a[1])*tm;
+      /* Apex stub: distance along the lateral from the cop. */
+      var fromApex=side===0?len*tm:side===1?len*(1-tm):1e9;
+      if(fromApex<=CONE_APEX_STUB||distToRoad(mx,my)<=band){
+        if(!run||run.side!==side){
+          run={pts:[[a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0]],
+            side:side,apexStart:side===0&&t0===0,apexEnd:false};
+          runs.push(run);
+        }
+        run.pts.push([a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1]);
+        if(side===1&&t1===1)run.apexEnd=true;
+      }else run=null;
+    }
+  }
+  /* Bridge junction-mouth gaps between runs of the same side. */
+  for(var r=runs.length-2;r>=0;r--){
+    var cur=runs[r],nxt=runs[r+1];
+    if(cur.side!==nxt.side)continue;
+    var ce=cur.pts[cur.pts.length-1],ns=nxt.pts[0];
+    if(Math.hypot(ns[0]-ce[0],ns[1]-ce[1])<=CONE_EDGE_BRIDGE){
+      cur.pts=cur.pts.concat(nxt.pts);
+      cur.apexEnd=nxt.apexEnd;
+      runs.splice(r+1,1);
+    }
+  }
+  return runs;
+}
+
 function draw(){
   updateFeel(performance.now());
   if(typeof updateRain==="function")updateRain(performance.now());
@@ -11719,6 +12201,7 @@ function draw(){
      drawDubaiBackdrop())||
     (typeof drawPondicherryBackdrop==="function"&&
      drawPondicherryBackdrop());
+  if(hasBackdrop)drawBackdropInsideSuppression(sc);
   var hasDetails=drawDetailLayer("ground");
   /* water edge, if the map declares one (Seattle: in the backdrop) */
   if(currentMap&&currentMap.water&&!hasBackdrop&&!isSeattleTheme()){
@@ -11849,6 +12332,41 @@ function draw(){
     ctx.lineWidth=width*sc*(lodSea?lodSea.roadWidth:1);
     ctx.lineCap="round";ctx.lineJoin="round";
     if(dash)ctx.setLineDash([7*sc,8*sc]);else ctx.setLineDash([]);
+    /* Round-02 P1 seam: at intro/district scale, stroke in
+       alpha buckets of introEdgeTaper (edges chunked to <=35m
+       so a boundary stub fades along its length, not whole).
+       Street/gameplay scale keeps the single-path fast path. */
+    if(lodSea&&sc<1.35){
+      var baseAlpha=ctx.globalAlpha,buckets={};
+      EDGES.forEach(function(e){
+        if(cls&&(e.roadClass==="major")!==(cls==="major"))return;
+        var a=NODES[e.a],b=NODES[e.b];
+        if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>viewR+e.len/2)return;
+        var chunks=Math.max(1,Math.ceil(e.len/35));
+        for(var ci=0;ci<chunks;ci++){
+          var t0=ci/chunks,t1=(ci+1)/chunks,tm=(t0+t1)/2;
+          var taper=introEdgeTaper(a.x+(b.x-a.x)*tm,
+            a.y+(b.y-a.y)*tm,sc);
+          var bk=Math.round(taper*8);
+          if(bk<=0)continue;
+          var s1=toScreen(a.x+(b.x-a.x)*t0,a.y+(b.y-a.y)*t0);
+          var s2=toScreen(a.x+(b.x-a.x)*t1,a.y+(b.y-a.y)*t1);
+          (buckets[bk]=buckets[bk]||[]).push(s1,s2);
+        }
+      });
+      Object.keys(buckets).forEach(function(bk){
+        ctx.globalAlpha=baseAlpha*(+bk)/8;
+        ctx.beginPath();
+        var pts=buckets[bk];
+        for(var pi=0;pi<pts.length;pi+=2){
+          ctx.moveTo(pts[pi][0],pts[pi][1]);
+          ctx.lineTo(pts[pi+1][0],pts[pi+1][1]);
+        }
+        ctx.stroke();
+      });
+      ctx.globalAlpha=baseAlpha;ctx.setLineDash([]);
+      return;
+    }
     ctx.beginPath();
     EDGES.forEach(function(e){
       if(cls&&(e.roadClass==="major")!==(cls==="major"))return;
@@ -11888,10 +12406,15 @@ function draw(){
   roadPass(ROAD_CAR.minor.inner,shadeHex(SATR.asphalt,1.1),false,"minor");
   /* junction fill only: same asphalt as the arms, no casing ring
      (rings at every node read as a game board from altitude) */
-  ctx.globalAlpha=lodSea?lodSea.roadMajor:1;
   ctx.fillStyle=shadeHex(satPal().asphalt,1.06);
   NODES.forEach(function(n){
-    if(Math.hypot(n.x-cam.x,n.y-cam.y)>viewR)return;
+    var ndx=n.x-cam.x,ndy=n.y-cam.y;
+    if(ndx*ndx+ndy*ndy>viewR*viewR)return;
+    /* junction discs taper with their roads at the graph edge
+       (round-02 seam) and shrink with capped roadWidth, so
+       they stop reading as beads on string at district scale */
+    ctx.globalAlpha=(lodSea?lodSea.roadMajor:1)*
+      (lodSea?introEdgeTaper(n.x,n.y,sc):1);
     var s=toScreen(n.x,n.y);
     ctx.beginPath();ctx.arc(s[0],s[1],
       11.6*sc*(lodSea?lodSea.roadWidth:1),0,7);ctx.fill();
@@ -11956,6 +12479,11 @@ function draw(){
   /* centre dashes: yellow Seattle/Toronto, white Chennai; trimmed
      19m short of each junction so corners have no yellow L traces */
   if(!isSeattleFurniture()){
+  /* dashes ride the markings hierarchy (round-02 overshoot):
+     full paint alpha at district scale made stub ends read
+     harder than the roads carrying them */
+  ctx.globalAlpha=lodSea?Math.max(lodSea.markings,
+    lodSea.roadMinor*0.7):1;
   ctx.strokeStyle=(currentTheme&&currentTheme.paint)||"rgba(250,204,21,.42)";
   ctx.lineWidth=Math.max(1,0.55*sc);ctx.lineCap="butt";
   ctx.setLineDash([6*sc,7*sc]);
@@ -11969,7 +12497,7 @@ function draw(){
     var s1=toScreen(a.x+ux*19,a.y+uy*19),s2=toScreen(b.x-ux*19,b.y-uy*19);
     ctx.moveTo(s1[0],s1[1]);ctx.lineTo(s2[0],s2[1]);
   });
-  ctx.stroke();ctx.setLineDash([]);
+  ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
   }
   /* continental crosswalks: longitudinal bars set back from the
      junction + a stop line, worn paint alpha */
@@ -12089,73 +12617,126 @@ function draw(){
   /* wet reflections under the cones: cone fill/edge always win */
   if(typeof drawWetReflections==="function")
     drawWetReflections(sc,performance.now());
-  /* sight cones: raycast polygon that stops at city blocks (matches LOS) */
-  G._coneEdges=[];
+  /* sight cones: raycast polygon that stops at city blocks (matches
+     LOS), drawn ONLY on the street plane. Buildings occlude fill and
+     edge alike; nothing of the cone is redrawn over rooftops. The
+     eye markers collected here are the one post-buildings exception. */
+  G._coneEyes=[];
   G.police.forEach(function(pol){
     if(introZoom)return; /* clean top view: no cones in the dive */
     var pAlpha=policeAlpha(pol);
     if(pAlpha<=0)return;
     ctx.save();ctx.globalAlpha=pAlpha;
-    if(!pol.conePts||G.time-(pol.coneT===undefined?-9:pol.coneT)>0.12||
+    if(!pol.conePts||!pol.coneEdgeRuns||
+       G.time-(pol.coneT===undefined?-9:pol.coneT)>0.12||
        pol.coneRangeUsed!==effectiveConeRange()){
       pol.conePts=conePoints(pol);pol.coneT=G.time;
+      pol.coneEdgeRuns=coneRoadEdgeRuns(pol.conePts);
       pol.coneRangeUsed=effectiveConeRange();
       pol.coneX=pol.x;pol.coneY=pol.y;
     }
     var dx=pol.x-pol.coneX,dy=pol.y-pol.coneY;
     var coneScreen=pol.conePts.map(function(pt){return toScreen(pt[0]+dx,pt[1]+dy);});
     ctx.beginPath();
-    /* Quadratic rim through ray midpoints: the occluded edge reads
-       as a smooth shadow boundary, not a stair-stepped polygon. */
+    /* Straight polygon, verbatim raycast: quadratic smoothing bulged
+       the fill past the sight boundary as soft spikes between
+       buildings. Crisp segments cap the fill at the facade line. */
     ctx.moveTo(coneScreen[0][0],coneScreen[0][1]);
-    for(var ci=1;ci<coneScreen.length-1;ci++){
-      var mx=(coneScreen[ci][0]+coneScreen[ci+1][0])/2,
-          my=(coneScreen[ci][1]+coneScreen[ci+1][1])/2;
-      ctx.quadraticCurveTo(coneScreen[ci][0],coneScreen[ci][1],mx,my);
-    }
-    ctx.lineTo(coneScreen[coneScreen.length-1][0],
-      coneScreen[coneScreen.length-1][1]);
+    for(var ci=1;ci<coneScreen.length;ci++)
+      ctx.lineTo(coneScreen[ci][0],coneScreen[ci][1]);
     ctx.closePath();
+    /* Colour is the detection state, nothing else: blue patrol (not
+       seen), amber the frame the player is in sight, red fully seen. */
     var coneState=pol.seesNow?"chase":
       (pol.visible||pol.inSight)?"follow":"patrol";
     var coneCol=coneState==="chase"?"239,68,68":
-      coneState==="follow"?"251,191,36":"165,205,255";
+      coneState==="follow"?"251,191,36":"59,150,255";
     var apexLane=laneOffsetVec(pol,visHeadingFor(pol),
       policePassShift(pol));
     var apex=toScreen(pol.x+apexLane[0],pol.y+apexLane[1]);
     var coneGrad=ctx.createRadialGradient(apex[0],apex[1],6,
       apex[0],apex[1],effectiveConeRange()*sc);
-    /* R3 P0: unseen is the state the player steers by, so its fill
-       is the strongest of the three (roughly doubled over streets);
-       chase fill eases off so rooftops enclosed by the edge do not
-       read pink through buildings. Fill stays under the buildings
-       layer in every state: occlusion is literal, not implied. */
-    /* R4 P1: capped so road markings + taxi stay readable through
-       the cone in every city (Chennai was an opaque white wash) */
+    /* Fill readable at the far rim, where the junction decision is:
+       patrol blue is saturated and the gradient no longer fades to
+       zero. Capped so road markings stay readable through the cone
+       in bright left-drive cities (Chennai was an opaque wash). */
     var brightCity=currentTheme&&currentTheme.driveSide==="left";
-    var fillStops=coneState==="chase"?[0.26,0.17,0.08]:
-      coneState==="follow"?[0.3,0.21,0.1]:[0.22,0.15,0.08];
-    if(brightCity)fillStops=fillStops.map(function(v){return v*0.64;});
-    /* R5 P1: unseen apex capped ~0.22 on bright palettes (Chennai wash) */
+    var fillStops=coneState==="chase"?[0.34,0.27,0.2,0.13]:
+      coneState==="follow"?[0.36,0.29,0.21,0.14]:[0.33,0.27,0.21,0.15];
+    if(brightCity)fillStops=fillStops.map(function(v){return v*0.62;});
     coneGrad.addColorStop(0,"rgba("+coneCol+","+fillStops[0]+")");
     coneGrad.addColorStop(0.5,"rgba("+coneCol+","+fillStops[1]+")");
     coneGrad.addColorStop(0.82,"rgba("+coneCol+","+fillStops[2]+")");
-    coneGrad.addColorStop(1,"rgba("+coneCol+",0)");
-    /* Soft lateral boundary: wide, faint strokes of the same occluded
-       polygon (drawn before buildings, so rooftops still cut it),
-       feathering the edge instead of a hard line or floating outline. */
-    ctx.lineJoin="round";ctx.lineCap="round";
-    ctx.strokeStyle="rgba("+coneCol+",0.035)";ctx.lineWidth=15;ctx.stroke();
-    ctx.strokeStyle="rgba("+coneCol+",0.055)";ctx.lineWidth=6;ctx.stroke();
+    coneGrad.addColorStop(1,"rgba("+coneCol+","+fillStops[3]+")");
     ctx.fillStyle=coneGrad;
     ctx.fill();
-    var coneEdge=coneState==="chase"?"rgba(248,113,113,1)":
-      coneState==="follow"?"rgba(251,191,36,1)":"rgba(196,226,255,1)";
-    /* edge survives rooftops: redrawn after the buildings layer */
-    G._coneEdges.push({pts:coneScreen,edge:coneEdge,col:coneCol,
-      chase:coneState==="chase",state:coneState,apex:apex});
-    /* No hard cone outline (it fragmented over rooftops); the feather
-       strokes above are under the buildings layer, so they occlude. */
+    /* Crisp clip edge on the whole street-plane boundary: in/out is
+       exact even off-carriageway, where the fill alone was a soft
+       wash. Thin and faint, still occluded by buildings — not the
+       old solid outline over rooftops. Bright runs overdraw it. */
+    ctx.lineJoin="round";ctx.lineCap="round";
+    ctx.beginPath();
+    ctx.moveTo(coneScreen[0][0],coneScreen[0][1]);
+    for(var cj=1;cj<coneScreen.length;cj++)
+      ctx.lineTo(coneScreen[cj][0],coneScreen[cj][1]);
+    ctx.closePath();
+    ctx.strokeStyle="rgba("+coneCol+",.45)";ctx.lineWidth=1.25;
+    ctx.stroke();
+    /* Patrol edge deepened toward the fill blue (was pale cyan, the
+       weakest line on wet grey-blue road) and given a wider white
+       core share so halo/colour/core survive at 390px. */
+    var edgeRgb=coneState==="chase"?"248,113,113":
+      coneState==="follow"?"251,191,36":"74,178,255";
+    var coneEdge="rgba("+edgeRgb+",1)";
+    /* Bright edge only where it crosses a carriageway: the line the
+       player is about to cross at the junction ahead. Lateral runs
+       (side>=0) at full weight; rim runs demoted to ~2px at 60% —
+       the lateral line is the decision, the rim is context. Run ends
+       fade over ~10-14px (round caps) so clipped runs look clipped,
+       not painted; apex ends do not fade, they meet the cop. Entry
+       emphasis: for 0.4s after the player enters sight the lateral
+       edge thickens and whitens. */
+    var entry=coneState==="follow"&&pol.seenFor!==undefined?
+      Math.max(0,1-pol.seenFor/0.4):0;
+    var edgeWidth=(coneState==="chase"?4:coneState==="follow"?3.8:3.9)+
+      entry*2.2;
+    pol.coneEdgeRuns.forEach(function(run){
+      var lateral=run.side>=0;
+      var runScreen=run.pts.map(function(pt){
+        return toScreen(pt[0]+dx,pt[1]+dy);});
+      var a0=runScreen[0],a1=runScreen[runScreen.length-1];
+      var runLen=Math.max(1,Math.hypot(a1[0]-a0[0],a1[1]-a0[1]));
+      var fade=Math.min(0.45,(lateral?10:14)/runLen);
+      var faded=function(rgb,alpha){
+        var g=ctx.createLinearGradient(a0[0],a0[1],a1[0],a1[1]);
+        g.addColorStop(0,"rgba("+rgb+","+
+          (run.apexStart?alpha:0)+")");
+        g.addColorStop(fade,"rgba("+rgb+","+alpha+")");
+        g.addColorStop(1-fade,"rgba("+rgb+","+alpha+")");
+        g.addColorStop(1,"rgba("+rgb+","+
+          (run.apexEnd?alpha:0)+")");
+        return g;
+      };
+      var traceRun=function(){
+        ctx.beginPath();
+        ctx.moveTo(runScreen[0][0],runScreen[0][1]);
+        for(var ri=1;ri<runScreen.length;ri++)
+          ctx.lineTo(runScreen[ri][0],runScreen[ri][1]);
+      };
+      var w=lateral?edgeWidth:2+entry;
+      traceRun();
+      ctx.strokeStyle=faded("4,10,20",lateral?0.72:0.35);
+      ctx.lineWidth=w+(lateral?3.5:2);ctx.stroke();
+      traceRun();
+      ctx.strokeStyle=faded(edgeRgb,lateral?1:0.6);
+      ctx.lineWidth=w;ctx.stroke();
+      traceRun();
+      ctx.strokeStyle=faded("255,255,255",
+        lateral?0.85:0.35);
+      ctx.lineWidth=lateral?1.8+entry*0.8:0.8;ctx.stroke();
+    });
+    if(coneState!=="patrol")
+      G._coneEyes.push({edge:coneEdge,apex:apex});
     /* apex glow ties the cone to its car */
     var apexGlow=ctx.createRadialGradient(apex[0],apex[1],0,apex[0],apex[1],26);
     apexGlow.addColorStop(0,"rgba("+coneCol+",.14)");
@@ -12247,7 +12828,7 @@ function draw(){
     currentTheme.player,false,false,null,"lights",
     {slip:p.slip||0,ent:p});
   /* BUILDINGS occlude every light above; then trees/parked/signals.
-     2.5D extrusion rides on the baked layer, under cone edge/EXIT/cars. */
+     2.5D extrusion rides on the baked layer, under cone eye/EXIT/cars. */
   drawBuildingsStack(sc);
   if(G.level===1&&detailCache&&detailCache.helipads){
     /* No helipad on Level 1: paint the one rationed pad back to roof. */
@@ -12317,65 +12898,29 @@ function draw(){
       drawPondicherrySigns(sc,viewR);
   }
   /* graphics world pass (07b): fog, emissive bloom, ACES grade of
-     the world only — cone edge/EXIT/cars drawn after stay crisp */
+     the world only — cone eye/EXIT/cars drawn after stay crisp */
   if(typeof gfxWorldPass==="function")
     gfxWorldPass(sc,viewR,performance.now());
-  /* rain streaks over the world, under cone edge/EXIT/cars/badges */
+  /* rain streaks over the world, under cone eye/EXIT/cars */
   if(typeof drawRainStreaks==="function")
     drawRainStreaks(sc,performance.now());
-  /* Cone boundary over rooftops (fill stays occluded): the edge the
-     player must break is readable at 390px in every state. */
-  (G._coneEdges||[]).forEach(function(ce){
-    if(!ce.pts||ce.pts.length<3)return;
-    ctx.save();ctx.lineJoin="round";ctx.lineCap="round";
-    /* R4 P2: decimate the occluded far edge (every 2nd ray) so it
-       reads as a shadow boundary, not a chalk wiggle over roofs */
-    var edgePts=[ce.pts[0]];
-    for(var ei2=1;ei2<ce.pts.length-1;ei2+=2)edgePts.push(ce.pts[ei2]);
-    edgePts.push(ce.pts[ce.pts.length-1]);
-    ctx.beginPath();
-    ctx.moveTo(edgePts[0][0],edgePts[0][1]);
-    for(var ci2=1;ci2<edgePts.length-1;ci2++){
-      var mx2=(edgePts[ci2][0]+edgePts[ci2+1][0])/2,
-          my2=(edgePts[ci2][1]+edgePts[ci2+1][1])/2;
-      ctx.quadraticCurveTo(edgePts[ci2][0],edgePts[ci2][1],mx2,my2);
-    }
-    ctx.lineTo(ce.pts[ce.pts.length-1][0],ce.pts[ce.pts.length-1][1]);
-    ctx.closePath();
-    /* Round-02 P0: solid >=3px outline in EVERY state, everywhere
-       (roads and rooftops alike) with a dark halo and white core.
-       The old dashed-over-roofs / solid-only-on-roads split made
-       the lateral edges invisible exactly where the player steers.
-       A light fill over roofs keeps in/out readable at a glance;
-       the polygon itself stops at blocks, so it never lies. */
-    ctx.fillStyle="rgba("+ce.col+","+
-      (ce.state==="chase"?0.16:ce.state==="follow"?0.14:0.1)+")";
-    ctx.fill();
-    ctx.strokeStyle="rgba(5,8,14,.78)";ctx.lineWidth=7.5;ctx.stroke();
-    ctx.strokeStyle=ce.edge;ctx.lineWidth=ce.chase?4:3.6;ctx.stroke();
-    ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=1.2;ctx.stroke();
+  /* No cone fill or outline over rooftops: the cone lives on the
+     street plane and buildings occlude it. Only the eye marker at
+     the apex is redrawn here, so being-seen locates the cop even
+     nose-to-tail behind a building corner. */
+  (G._coneEyes||[]).forEach(function(ce){
+    var ex2=ce.apex[0],ey2=ce.apex[1]-36;
     ctx.save();
-    var ag=ctx.createRadialGradient(ce.apex[0],ce.apex[1],0,
-      ce.apex[0],ce.apex[1],32);
-    ag.addColorStop(0,"rgba("+ce.col+",.26)");
-    ag.addColorStop(1,"rgba("+ce.col+",0)");
-    ctx.fillStyle=ag;
-    ctx.beginPath();ctx.arc(ce.apex[0],ce.apex[1],32,0,7);ctx.fill();
-    ctx.restore();
-    if(ce.state!=="patrol"){
-      /* eye at the cone apex: being-seen has a marker, not just HUD */
-      var ex2=ce.apex[0],ey2=ce.apex[1]-30;
-      ctx.fillStyle="rgba(7,11,18,.92)";
-      ctx.beginPath();ctx.arc(ex2,ey2,11,0,7);ctx.fill();
-      ctx.strokeStyle=ce.edge;ctx.lineWidth=2;ctx.stroke();
-      ctx.fillStyle="#fff";
-      ctx.beginPath();ctx.ellipse(ex2,ey2,6.5,4.2,0,0,7);ctx.fill();
-      ctx.fillStyle="#111827";
-      ctx.beginPath();ctx.arc(ex2,ey2,2.6,0,7);ctx.fill();
-    }
+    ctx.fillStyle="rgba(7,11,18,.94)";
+    ctx.beginPath();ctx.arc(ex2,ey2,13,0,7);ctx.fill();
+    ctx.strokeStyle=ce.edge;ctx.lineWidth=2.2;ctx.stroke();
+    ctx.fillStyle="#fff";
+    ctx.beginPath();ctx.ellipse(ex2,ey2,7.6,4.9,0,0,7);ctx.fill();
+    ctx.fillStyle="#111827";
+    ctx.beginPath();ctx.arc(ex2,ey2,3,0,7);ctx.fill();
     ctx.restore();
   });
-  G._coneEdges=[];
+  G._coneEyes=[];
   if(introZoom){ /* landing marker: one soft ring, fading as we arrive */
     var pLane=laneOffsetVec(p,p.heading);
     var ps=toScreen(p.x+pLane[0],p.y+pLane[1]);
@@ -12396,67 +12941,6 @@ function draw(){
     hz.addColorStop(1,"rgba(130,170,225,0)");
     ctx.fillStyle=hz;ctx.fillRect(0,0,W,H*0.34);
   }
-
-  /* LKP pin + uncertainty */
-  if(G.lkp&&G.lkpActive&&!introZoom){
-    var age=G.time-G.lkpAt,rad=Math.min(220,18+age*17);
-    var ls=toScreen(G.lkp.x,G.lkp.y);
-    ctx.strokeStyle="rgba(251,191,36,.55)";ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(ls[0],ls[1],rad*sc,0,7);ctx.stroke();
-    ctx.fillStyle="#f59e0b";ctx.beginPath();ctx.arc(ls[0],ls[1],13,0,7);ctx.fill();
-    ctx.fillStyle="#191204";ctx.font="900 15px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("?",ls[0],ls[1]+1);
-    ctx.fillStyle="#fcd34d";ctx.font="800 11px system-ui";
-    ctx.fillText("? last known "+Math.floor(age)+"s \u00b7 searching",ls[0],ls[1]+26);
-  }
-
-  /* EXIT: ONE signal. On screen this ring (diamond+X when locked);
-     off screen the same marker becomes the edge arrow. Distance lives
-     only in the HUD pill. No halo, flag, badge or progress meter. */
-  G.exits.forEach(function(n){
-    if(introZoom)return;
-    var s=toScreen(NODES[n].x,NODES[n].y);
-    if(s[0]<-50||s[0]>W+50||s[1]<-50||s[1]>H+50)return;
-    var pulse=reduceMotion?1:1+Math.sin(performance.now()/260)*0.1;
-    var locked=G.exitLocked;
-    var er=Math.min(20,16*sc*0.62)*pulse; /* R5: X marker at HUD scale */
-    ctx.strokeStyle=locked?"rgba(30,4,4,.88)":"rgba(4,24,12,.88)";
-    ctx.lineWidth=8;
-    ctx.beginPath();
-    if(locked){
-      ctx.moveTo(s[0],s[1]-er);ctx.lineTo(s[0]+er,s[1]);
-      ctx.lineTo(s[0],s[1]+er);ctx.lineTo(s[0]-er,s[1]);ctx.closePath();
-    }else ctx.arc(s[0],s[1],er,0,7);
-    ctx.stroke();
-    ctx.strokeStyle=locked?"#ef4444":"#4ade80";ctx.lineWidth=4;
-    ctx.fillStyle=locked?"rgba(239,68,68,.18)":"rgba(74,222,128,.18)";
-    ctx.beginPath();
-    if(locked){
-      ctx.moveTo(s[0],s[1]-er);ctx.lineTo(s[0]+er,s[1]);
-      ctx.lineTo(s[0],s[1]+er);ctx.lineTo(s[0]-er,s[1]);ctx.closePath();
-      ctx.fill();ctx.stroke();
-      ctx.strokeStyle="#fecaca";ctx.lineWidth=3;ctx.lineCap="round";
-      ctx.beginPath();
-      ctx.moveTo(s[0]-er*0.36,s[1]-er*0.36);ctx.lineTo(s[0]+er*0.36,s[1]+er*0.36);
-      ctx.moveTo(s[0]+er*0.36,s[1]-er*0.36);ctx.lineTo(s[0]-er*0.36,s[1]+er*0.36);
-      ctx.stroke();
-    }else{
-      ctx.arc(s[0],s[1],er,0,7);ctx.fill();ctx.stroke();
-      ctx.fillStyle="#bbf7d0";
-      ctx.beginPath();ctx.arc(s[0],s[1],3.2,0,7);ctx.fill();
-    }
-    /* icon + word at the marker itself, first run decodable */
-    var exTxt=locked?"\u25c6 EXIT LOCKED":"\u25c6 EXIT";
-    ctx.font="900 10.5px system-ui";ctx.textAlign="center";
-    ctx.textBaseline="middle";
-    var exW=ctx.measureText(exTxt).width+14,exY=s[1]+er+13;
-    ctx.fillStyle="rgba(4,10,8,.88)";
-    roundRect(s[0]-exW/2,exY-8,exW,16,8);ctx.fill();
-    ctx.strokeStyle=locked?"rgba(248,113,113,.85)":"rgba(74,222,128,.85)";
-    ctx.lineWidth=1.2;roundRect(s[0]-exW/2,exY-8,exW,16,8);ctx.stroke();
-    ctx.fillStyle=locked?"#fca5a5":"#86efac";
-    ctx.fillText(exTxt,s[0],exY+0.5);
-  });
 
   /* roadblocks */
   G.roadblocks.forEach(function(rb){
@@ -12580,13 +13064,13 @@ function draw(){
       else if(!reduceMotion){ /* neon confirmation of buffered turn */
         ctx.strokeStyle="rgba(255,170,30,"+
           (0.3+0.14*Math.sin(performance.now()/150))+")";
-        ctx.lineWidth=15;ctx.lineCap="round";
+        ctx.lineWidth=10;ctx.lineCap="round";
         ctx.beginPath();ctx.moveTo(js[0],js[1]);ctx.lineTo(es[0],es[1]);ctx.stroke();
       }
-      ctx.strokeStyle="rgba(20,14,2,.6)";ctx.lineWidth=10;ctx.lineCap="round";
+      ctx.strokeStyle="rgba(20,14,2,.6)";ctx.lineWidth=8;ctx.lineCap="round";
       if(isDefault)ctx.setLineDash([9,7]);
       ctx.beginPath();ctx.moveTo(js[0],js[1]);ctx.lineTo(es[0],es[1]);ctx.stroke();
-      ctx.strokeStyle=isDefault?"#d9e4f2":"#ffc93c";ctx.lineWidth=6;
+      ctx.strokeStyle=isDefault?"#d9e4f2":"#ffc93c";ctx.lineWidth=5;
       ctx.beginPath();ctx.moveTo(js[0],js[1]);ctx.lineTo(es[0],es[1]);ctx.stroke();
       ctx.setLineDash([]);
       if(!isDefault){
@@ -12597,7 +13081,7 @@ function draw(){
       ctx.translate(es[0],es[1]);ctx.rotate(ang);
       ctx.fillStyle=isDefault?"#d9e4f2":"#ffc93c";
       ctx.strokeStyle="rgba(20,14,2,.65)";ctx.lineWidth=2;ctx.lineJoin="round";
-      ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-6,-11);ctx.lineTo(-2.5,0);ctx.lineTo(-6,11);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-5,-9);ctx.lineTo(-2,0);ctx.lineTo(-5,9);ctx.closePath();ctx.fill();ctx.stroke();
       ctx.restore();
     }
     /* Escape-vector cue: while seen/searching, mark the turn at the
@@ -12631,38 +13115,8 @@ function draw(){
         }
       }
     }
-    /* Route trade-off preview: when the next junction offers both
-       an avenue and a narrow street, label the choice on the roads
-       themselves (FAST = exposed speed, HIDES = slow concealment). */
-    if(dJ<150&&!G.seenNow&&!G.searching&&!introZoom){
-      var tOpts=outgoing(p.to,p.from).slice(0,3);
-      var hasMajor=tOpts.some(function(o){return EDGES[o.edge].roadClass==="major";});
-      var hasMinor=tOpts.some(function(o){return EDGES[o.edge].roadClass!=="major";});
-      if(hasMajor&&hasMinor)tOpts.forEach(function(o){
-        var on2=NODES[o.to],odx2=on2.x-jn.x,ody2=on2.y-jn.y;
-        var odl2=Math.hypot(odx2,ody2)||1;
-        var tp=toScreen(jn.x+odx2/odl2*54,jn.y+ody2/odl2*54);
-        /* R4 P2: keep the pill off police locator rings */
-        G.police.forEach(function(pol2){
-          var pp2=toScreen(pol2.x,pol2.y);
-          var pdx=tp[0]-pp2[0],pdy=tp[1]-pp2[1];
-          var pd2=Math.hypot(pdx,pdy);
-          if(pd2<64&&pd2>0.1){
-            tp=[tp[0]+pdx/pd2*(64-pd2),tp[1]+pdy/pd2*(64-pd2)];
-          }
-        });
-        if(tp[0]<34||tp[0]>W-34||tp[1]<96||tp[1]>H-96)return;
-        var major=EDGES[o.edge].roadClass==="major";
-        var txt=major?"FAST \u00b7 SEEN":"HIDES \u00b7 SLOW";
-        ctx.font="900 9px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
-        var tw2=ctx.measureText(txt).width+12;
-        ctx.fillStyle=major?"rgba(60,38,2,.88)":"rgba(2,38,34,.88)";
-        roundRect(tp[0]-tw2/2,tp[1]-8,tw2,16,8);ctx.fill();
-        ctx.strokeStyle=major?"rgba(251,191,36,.8)":"rgba(45,212,191,.8)";
-        ctx.lineWidth=1;roundRect(tp[0]-tw2/2,tp[1]-8,tw2,16,8);ctx.stroke();
-        ctx.fillStyle=major?"#fcd34d":"#5eead4";ctx.fillText(txt,tp[0],tp[1]+0.5);
-      });
-    }
+    /* FAST/HIDES road pills deleted (round-02 P1-9): a speed readout
+       by another name, duplicating the chip's fast/hides vocabulary. */
     if(G.lostGuidance&&!G.exitLocked){
       var bestOpt=null,bestD=1e18;
       outgoing(p.to,p.from).forEach(function(o){
@@ -12685,11 +13139,7 @@ function draw(){
           ctx.lineTo(-1,0);ctx.lineTo(-5,10);ctx.closePath();
           ctx.fill();ctx.stroke();ctx.restore();
         }
-        var ls2=toScreen(jn.x+gdx/gdl*48,jn.y+gdy/gdl*48);
-        ctx.font="900 9.5px system-ui";ctx.textAlign="center";
-        ctx.strokeStyle="rgba(6,10,16,.9)";ctx.lineWidth=3;ctx.lineJoin="round";
-        ctx.strokeText("EXIT",ls2[0],ls2[1]-16);
-        ctx.fillStyle="#86efac";ctx.fillText("EXIT",ls2[0],ls2[1]-16);
+        /* chevrons alone: EXIT is labelled at its marker/pill */
       }
     }
     if(G.xFlash&&G.time-G.xFlash.t<0.7){
@@ -12781,20 +13231,7 @@ function draw(){
     ctx.font="900 "+Math.round(20*gScale)+"px system-ui,sans-serif";
     ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText("P",gx,gy);
-    ctx.font="900 10px system-ui,sans-serif";
-    ctx.fillStyle=ready?"#6ee7b7":"#8b98a8";
-    ctx.strokeStyle="rgba(6,10,16,.85)";ctx.lineWidth=3;ctx.lineJoin="round";
-    if(viewScale()>=0.85){ /* label below the ring; culled at
-       district zoom where it outranked landmarks (NYC R2) */
-      var gl=ready?"GARAGE":"GARAGE \u00b7 COOLING";
-      var glw=ctx.measureText(gl).width+14,glY=gy+gBox/2+11;
-      ctx.fillStyle="rgba(4,7,12,.82)";
-      roundRect(gx-glw/2,glY-8,glw,16,8);ctx.fill();
-      ctx.strokeStyle=ready?"rgba(80,220,170,.5)":"rgba(150,160,170,.4)";
-      ctx.lineWidth=1;roundRect(gx-glw/2,glY-8,glw,16,8);ctx.stroke();
-      ctx.fillStyle=ready?"#6ee7b7":"#8b98a8";
-      ctx.fillText(gl,gx,glY+0.5);
-    }
+    /* P sign alone: word label deleted, dim sign = cooling. */
     if(gr.hideTime>0.1&&ready){
       ctx.strokeStyle="#50dcaa";ctx.lineWidth=4;ctx.lineCap="round";
       ctx.beginPath();
@@ -12819,11 +13256,8 @@ function draw(){
       pol.mode==="chase"?"chase":pol.visible?"follow":null,"body",
       {brake:polBrake,slip:pol.slip||0,ent:pol,
        passShift:policePassShift(pol)});
-    /* No eye meter: cone colour + FOLLOW/CHASE badge + status pill
-       word carry being-seen; the catch bar is the one meter. */
-    if(pol.seesNow||pol.visible||pol.inSight){
-      (G._badges=G._badges||[]).push(pol);
-    }
+    /* No badge word: cone colour/eye locate who sees you, the
+       status pill carries the one state word, catch bar the meter. */
     ctx.restore();
   });
   var pBrake=p.prevRenderSpeed!==undefined&&p.speed<p.prevRenderSpeed-0.4;
@@ -12842,53 +13276,7 @@ function draw(){
      badge/cone still locate the pursuer nose-to-tail. */
   /* ONE threat meter: the HUD catch bar only. No player arc, no
      eye percentages, no status fill stacking the same fact. */
-  /* FOLLOW/CHASE badges above every car */
-  (G._badges||[]).sort(function(a,b){
-    return Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y);
-  }).slice(0,G.searching?1:2).forEach(function(pol){
-    /* nearest badge always shows, incl. CHASE while seen: the word
-       is the teaching, the catch bar is the only meter */
-    var badge=pol.seesNow?"CHASE":
-      (pol.interceptor&&pol.role==="interceptor"&&pol.visible)?
-      "INTERCEPTOR":"FOLLOW";
-    var cs=toScreen(pol.x,pol.y);
-    ctx.font="900 10.5px system-ui";ctx.textAlign="center";
-    var cw=ctx.measureText(badge).width+14;
-    /* Badge placement: try above, sides, below, diagonals around
-       the police car; take the first whose rect stays on screen
-       and clear of the player catch arc (r=32 + stroke), so the
-       badge can never be clipped by the arc at any heading. */
-    var ps2=toScreen(p.x,p.y);
-    var cands=[[0,-62],[-(cw/2+42),0],[cw/2+42,0],[0,62],
-      [-(cw/2+30),-48],[cw/2+30,-48],[-(cw/2+30),48],[cw/2+30,48],
-      [-(cw/2+64),-30],[cw/2+64,-30]];
-    var cx2=cs[0]+cw/2+42,cy2=cs[1];
-    for(var bi2=0;bi2<cands.length;bi2++){
-      var tx2=cs[0]+cands[bi2][0],ty2=cs[1]+cands[bi2][1];
-      if(tx2-cw/2<3||tx2+cw/2>W-3)continue;
-      if(ty2-9<((G.hudBottom||74)+8)||ty2+9>H-64)continue;
-      var ndx=Math.max(Math.abs(ps2[0]-tx2)-cw/2,0);
-      var ndy=Math.max(Math.abs(ps2[1]-ty2)-9,0);
-      if(Math.hypot(ndx,ndy)<40)continue; /* arc r32 + stroke + margin */
-      var pdx=Math.max(Math.abs(cs[0]-tx2)-cw/2,0);
-      var pdy=Math.max(Math.abs(cs[1]-ty2)-9,0);
-      if(Math.hypot(pdx,pdy)<46)continue; /* clear of car + ring arcs */
-      cx2=tx2;cy2=ty2;break;
-    }
-    cx2=Math.max(cw/2+3,Math.min(W-cw/2-3,cx2));
-    cy2=Math.max((G.hudBottom||74)+16,Math.min(H-64,cy2));
-    var badgeGrad=ctx.createLinearGradient(0,cy2-9,0,cy2+8);
-    if(badge==="CHASE"){badgeGrad.addColorStop(0,"#ef4444");badgeGrad.addColorStop(1,"#b91c1c");}
-    else if(badge==="INTERCEPTOR"){badgeGrad.addColorStop(0,"#f97316");badgeGrad.addColorStop(1,"#c2410c");}
-    else{badgeGrad.addColorStop(0,"#d97706");badgeGrad.addColorStop(1,"#92400e");}
-    ctx.fillStyle=badgeGrad;
-    roundRect(cx2-cw/2,cy2-9,cw,17,8);ctx.fill();
-    ctx.strokeStyle="rgba(255,255,255,.65)";ctx.lineWidth=1;
-    roundRect(cx2-cw/2,cy2-9,cw,17,8);ctx.stroke();
-    ctx.fillStyle="#fff";ctx.textBaseline="middle";
-    ctx.fillText(badge,cx2,cy2);
-  });
-  G._badges=[];
+  /* FOLLOW/CHASE badge words deleted (HUD subtraction). */
   /* floating reward popups: the payoff is on screen, not in a log */
   if(G.popups&&G.popups.length){
     G.popups=G.popups.filter(function(pp){return G.time-pp.at<1.5;});
@@ -12930,18 +13318,92 @@ function draw(){
     }
   }
 
+  /* LKP pin + EXIT marker draw AFTER cars/signs (round-02 P1-8):
+     a police car or P sign must never cover the exit or the pin. */
+  /* LKP pin + uncertainty */
+  if(G.lkp&&G.lkpActive&&!introZoom){
+    var age=G.time-G.lkpAt,rad=Math.min(220,18+age*17);
+    var ls=toScreen(G.lkp.x,G.lkp.y);
+    ctx.strokeStyle="rgba(251,191,36,.34)";ctx.lineWidth=2;
+    ctx.setLineDash([10,8]);
+    ctx.beginPath();ctx.arc(ls[0],ls[1],rad*sc,0,7);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle="#f59e0b";ctx.beginPath();ctx.arc(ls[0],ls[1],13,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(7,11,18,.9)";ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle="#191204";ctx.font="900 15px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("?",ls[0],ls[1]+1);
+    /* Age only, in a backing pill so signage can never clip it:
+       SEARCHING is said once, in the status pill. */
+    var ageTxt=Math.floor(age)+"s";
+    ctx.font="800 11px system-ui";
+    var ageW=ctx.measureText(ageTxt).width+12;
+    ctx.fillStyle="rgba(7,11,18,.9)";
+    roundRect(ls[0]-ageW/2,ls[1]+17,ageW,17,8);ctx.fill();
+    ctx.strokeStyle="rgba(251,191,36,.8)";ctx.lineWidth=1.2;
+    roundRect(ls[0]-ageW/2,ls[1]+17,ageW,17,8);ctx.stroke();
+    ctx.fillStyle="#fcd34d";ctx.fillText(ageTxt,ls[0],ls[1]+26);
+  }
+
+  /* EXIT: ONE signal. On screen this ring (diamond+X when locked);
+     off screen the same marker becomes the edge arrow. Distance and
+     OPEN/LOCKED live only in the HUD pill, said once. */
+  G.exits.forEach(function(n){
+    if(introZoom)return;
+    var s=toScreen(NODES[n].x,NODES[n].y);
+    if(s[0]<-50||s[0]>W+50||s[1]<-50||s[1]>H+50)return;
+    var pulse=reduceMotion?1:1+Math.sin(performance.now()/260)*0.1;
+    var locked=G.exitLocked;
+    var er=Math.min(20,16*sc*0.62)*pulse; /* R5: X marker at HUD scale */
+    ctx.strokeStyle=locked?"rgba(30,4,4,.88)":"rgba(4,24,12,.88)";
+    ctx.lineWidth=8;
+    ctx.beginPath();
+    if(locked){
+      ctx.moveTo(s[0],s[1]-er);ctx.lineTo(s[0]+er,s[1]);
+      ctx.lineTo(s[0],s[1]+er);ctx.lineTo(s[0]-er,s[1]);ctx.closePath();
+    }else ctx.arc(s[0],s[1],er,0,7);
+    ctx.stroke();
+    ctx.strokeStyle=locked?"#ef4444":"#4ade80";ctx.lineWidth=4;
+    ctx.fillStyle=locked?"rgba(239,68,68,.18)":"rgba(74,222,128,.18)";
+    ctx.beginPath();
+    if(locked){
+      ctx.moveTo(s[0],s[1]-er);ctx.lineTo(s[0]+er,s[1]);
+      ctx.lineTo(s[0],s[1]+er);ctx.lineTo(s[0]-er,s[1]);ctx.closePath();
+      ctx.fill();ctx.stroke();
+      ctx.strokeStyle="#fecaca";ctx.lineWidth=3;ctx.lineCap="round";
+      ctx.beginPath();
+      ctx.moveTo(s[0]-er*0.36,s[1]-er*0.36);ctx.lineTo(s[0]+er*0.36,s[1]+er*0.36);
+      ctx.moveTo(s[0]+er*0.36,s[1]-er*0.36);ctx.lineTo(s[0]-er*0.36,s[1]+er*0.36);
+      ctx.stroke();
+    }else{
+      ctx.arc(s[0],s[1],er,0,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#bbf7d0";
+      ctx.beginPath();ctx.arc(s[0],s[1],3.2,0,7);ctx.fill();
+    }
+    /* icon + word at the marker itself, first run decodable */
+    var exTxt="\u25c6 EXIT"; /* locked reads from shape/colour */
+    ctx.font="900 11.5px system-ui";ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    var exW=ctx.measureText(exTxt).width+16,exY=s[1]+er+14;
+    ctx.fillStyle="rgba(4,10,8,.88)";
+    roundRect(s[0]-exW/2,exY-9,exW,18,9);ctx.fill();
+    ctx.strokeStyle=locked?"rgba(248,113,113,.85)":"rgba(74,222,128,.85)";
+    ctx.lineWidth=1.4;roundRect(s[0]-exW/2,exY-9,exW,18,9);ctx.stroke();
+    ctx.fillStyle=locked?"#fca5a5":"#86efac";
+    ctx.fillText(exTxt,s[0],exY+0.5);
+  });
+
   /* off-screen arrows: patrol = grey hollow, search = amber, chase = solid red */
-  if(G.phase==="playing"&&!introZoom){
+  if((G.phase==="playing"||G.phase==="paused")&&!introZoom){
     var markers=[];
     G.exits.forEach(function(n){
-      markers.push({x:NODES[n].x,y:NODES[n].y,pri:0,size:17,
+      markers.push({x:NODES[n].x,y:NODES[n].y,pri:0,size:20,
         shape:G.exitLocked?"diamond":null,
         color:G.exitLocked?"#ef4444":"#4ade80",
         /* no distance here: HUD exit pill already carries it */
-        label:G.exitLocked?"EXIT LOCKED":"EXIT OPEN",dist:roadDistToExitNode(n),
-        /* R4 P2: distance lives only in the HUD pill, every state;
-           while seen the marker is icon-only */
-        noDist:true,noLabel:!!G.seenNow});
+        label:"EXIT",dist:roadDistToExitNode(n),
+        /* distance lives only in the HUD pill; the EXIT label stays
+           in every state so the bearing is legible while seen too */
+        noDist:true});
     });
     if(G.avenueAlert&&G.time<G.avenueAlert.until){
       var an=NODES[G.avenueAlert.node];
@@ -12968,13 +13430,13 @@ function draw(){
           label:"CHASE",badge:"!",dist:d,alpha:pAlpha,iconOnly:true});
       else if(pol.visible||pol.inSight)
         markers.push({x:pol.x,y:pol.y,pri:2,size:14,color:"#f59e0b",
-          label:"FOLLOW",badge:"!",dist:d,alpha:pAlpha});
+          label:"FOLLOW",badge:"!",dist:d,alpha:pAlpha,iconOnly:true});
       else if(pol.mode==="search"||pol.mode==="investigate")
         markers.push({x:pol.x,y:pol.y,pri:2,size:14,color:"#f59e0b",
-          label:"SEARCH",badge:"?",dist:d,alpha:pAlpha});
+          label:"SEARCH",badge:"?",dist:d,alpha:pAlpha,iconOnly:true});
       else if(!G.seenNow&&!G.searching)
         markers.push({x:pol.x,y:pol.y,pri:4,size:12,color:"#a8bdd6",
-          label:"POLICE",hollow:true,dist:d,alpha:pAlpha});
+          label:"POLICE",hollow:true,dist:d,alpha:pAlpha,iconOnly:true});
     });
     G.roadblocks.forEach(function(rb){
       if(rb.edge<0)return;var e=EDGES[rb.edge];
@@ -13019,44 +13481,8 @@ function draw(){
   /* graphics post pass (07b): peripheral motion streaks + film
      grain; DOM HUD untouched, centre readability untouched */
   if(typeof gfxPostPass==="function")gfxPostPass(performance.now());
-  /* speedometer: one quiet dial, bottom-right (EXIT distance is HUD-only) */
-  if(G.phase==="playing"&&!introZoom){
-    var sx=W-52,sy=H-94;
-    ctx.save();
-    ctx.fillStyle="rgba(8,13,23,.78)";
-    ctx.beginPath();ctx.arc(sx,sy,34,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(190,212,245,.22)";ctx.lineWidth=1;ctx.stroke();
-    feel.displaySpeed=feel.displaySpeed===undefined?p.speed:
-      feel.displaySpeed+(p.speed-feel.displaySpeed)*0.3;
-    var frac=Math.min(1,feel.displaySpeed/46); /* arc spans 0-165 km/h, never saturates at cruise */
-    ctx.strokeStyle="rgba(255,255,255,.14)";ctx.lineWidth=4;ctx.lineCap="round";
-    ctx.beginPath();ctx.arc(sx,sy,27,Math.PI*0.75,Math.PI*2.25);ctx.stroke();
-    ctx.strokeStyle="#ffc93c"; /* speed only, never threat */
-    ctx.beginPath();
-    ctx.arc(sx,sy,27,Math.PI*0.75,Math.PI*0.75+Math.PI*1.5*frac);ctx.stroke();
-    ctx.strokeStyle="rgba(190,212,245,.4)";ctx.lineWidth=1.4;
-    for(var tk=0;tk<=4;tk++){
-      var ta=Math.PI*0.75+Math.PI*1.5*tk/4;
-      ctx.beginPath();
-      ctx.moveTo(sx+Math.cos(ta)*22,sy+Math.sin(ta)*22);
-      ctx.lineTo(sx+Math.cos(ta)*25.5,sy+Math.sin(ta)*25.5);
-      ctx.stroke();
-    }
-    ctx.fillStyle="#f2f5fb";ctx.font="900 17px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    var mph=currentTheme&&currentTheme.units==="mph";
-    ctx.fillText(Math.round(feel.displaySpeed*(mph?2.237:3.6)),
-      sx,sy-4);
-    ctx.fillStyle="rgba(190,205,228,.75)";ctx.font="700 8px system-ui";
-    ctx.fillText(mph?"mph":"km/h",sx,sy+10);
-    /* road-class trait line removed: jargon at speed, and the
-       asphalt width already says fast-vs-hides */
-    if(G.time<G.boostUntil){
-      ctx.fillStyle="#7dd3fc";ctx.font="900 10px system-ui";
-      ctx.strokeText("SURGE",sx,sy-46);ctx.fillText("SURGE",sx,sy-46);
-    }
-    ctx.restore();
-  }
+  /* Speed dial deleted (HUD subtraction): speed reads from road
+     motion, streaks and engine audio; SURGE popup still fires. */
 }
 
 /* ---- render loop ---- */
@@ -13089,9 +13515,7 @@ function topviewInfo(){
     });
   }
   return {backdropReady:!!seaBackdrop,
-    backdropBake:{slices:seaBakeStats.slices,
-      maxSliceMs:Math.round(seaBakeStats.maxSliceMs*10)/10,
-      done:seaBakeStats.done},
+    backdropBake:bakeSnapshot(seaBakeStats),
     lod:{city:topviewLod(0.22),district:topviewLod(0.65),
       street:topviewLod(1.4),gameplay:topviewLod(2.813)},
     shore:shore,shoreCurvatureM:Math.round(maxDev*10)/10,
@@ -13119,12 +13543,9 @@ function perfStats(){
         "backdrop:"+seaBakeStats.maxSliceLabel:
         bakeStats.maxSliceLabel)||null,
       detailMaxSliceMs:Math.round(bakeStats.maxSliceMs*10)/10,
-      backdrop:{slices:seaBakeStats.slices,
-        maxSliceMs:Math.round(seaBakeStats.maxSliceMs*10)/10,
-        maxSliceLabel:seaBakeStats.maxSliceLabel||null,
-        totalMs:Math.round(seaBakeStats.totalMs),
-        wallMs:Math.round(seaBakeStats.wallMs),
-        done:seaBakeStats.done,ready:!!seaBackdrop},
+      detail:bakeSnapshot(bakeStats),
+      backdrop:Object.assign(bakeSnapshot(seaBakeStats),
+        {ready:!!seaBackdrop}),
       totalMs:Math.round(bakeStats.totalMs),
       wallMs:Math.round(bakeStats.wallMs),done:bakeStats.done,
       canvas:canvasBreakdownMB(),
@@ -13132,6 +13553,12 @@ function perfStats(){
       freedMB:bakeStats.freedMB||0,
       switches:bakeStats.switches||0,
       detailCity:detailCache?detailCache.key:null},
+    composite:{vectorFallbacks:compVectorFallbacks,
+      staleBlits:compStaleBlits,
+      fallbacksLastFrame:compVectorFallbacks-compFallbacksLastFrame,
+      staleLastFrame:compStaleBlits-compStaleLastFrame,
+      compPx:detailCache?detailCache.compPx||0:0,
+      compCount:detailCache?detailCache.compCount||0:0},
     load:typeof loadStats!=="undefined"?loadStats:null,
     extrude:detailCache?detailCache.extrudeStats:null};
 }

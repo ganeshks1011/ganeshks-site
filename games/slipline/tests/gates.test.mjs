@@ -136,10 +136,69 @@ test('one threat meter + marker teaching + perf instrument',()=>{
   const render=fs.readFileSync(path.join(root,'src/07-render.js'),'utf8');
   assert.ok(!render.includes('catch arc around the player'));
   assert.ok(!render.includes('_eyeMeters'));
-  for(const label of ['EXIT LOCKED','ROADBLOCK','last known','GARAGE'])
-    assert.ok(render.includes(label),label);
+  assert.ok(render.includes('ROADBLOCK'),'roadblock marker label');
+  // HUD subtraction: EXIT OPEN/LOCKED said once (HUD exit pill),
+  // state word once (status pill); canvas keeps shape/colour only.
+  for(const label of ['EXIT LOCKED','EXIT OPEN','last known','GARAGE',
+      'displaySpeed','_badges'])
+    assert.ok(!render.includes(label),'deleted readout: '+label);
+  assert.ok(!html.includes('id="compass"'),'no compass');
+  assert.ok(!html.includes('statusSub'),'no status subline echo');
+  const css=fs.readFileSync(path.join(root,'styles.css'),'utf8');
+  assert.ok(css.includes('#timePill{display:none}'),'no HUD clock');
+  assert.ok(css.includes('#bustedLabel{display:none}'),
+    'catch bar is meter-only, state word lives in status pill');
+  // Round-02: chip persistent in threat states, exit bearing legible,
+  // bar direction encoded + present while BEING SEEN, FAST pills gone.
+  assert.ok(!css.includes('body.seen-on #queueChip.default{display:none}'),
+    'next-street chip never suppressed while seen/searching');
+  assert.ok(!css.includes('#queueBar.yield{opacity:0'),
+    'queue pill steps up instead of vanishing');
+  assert.ok(css.includes('#hud:has(#statusPill.beingseen) #bustedWrap'),
+    'catch bar present while BEING SEEN');
+  assert.ok(css.includes('#hud:has(#statusPill.searching) #bustedFill'),
+    'draining bar encoded teal, rising orange/red');
+  assert.ok(css.includes('#bustedBar{height:15px;'),'catch bar >=14px');
+  assert.ok(!render.includes('txt=major?"FAST":"HIDES"'),
+    'FAST/HIDES road pills deleted');
+  assert.ok(render.includes('G.phase==="paused")&&!introZoom'),
+    'off-screen markers draw in held frames too');
+  assert.ok(!render.includes('noLabel:!!G.seenNow'),
+    'EXIT edge label kept while seen');
   assert.ok(!render.includes('setLineDash([3,8])'),'cone edge never dashed');
-  assert.ok(render.includes('ce.chase?4:3.6'),'cone outline >=3px solid');
+  // Cone loop: bright edge only on carriageways, street-plane only,
+  // no fill/outline redrawn over rooftops (eye marker excepted).
+  assert.ok(render.includes('coneRoadEdgeRuns'),
+    'cone edge clipped to carriageway runs');
+  assert.ok(render.includes('CONE_EDGE_ROAD_DIST=14'),
+    'cone edge road-distance gate');
+  assert.ok(!render.includes('_coneEdges'),
+    'no post-buildings cone outline pass');
+  assert.ok(render.includes('G._coneEyes'),
+    'eye marker is the only post-buildings cone element');
+  assert.ok(render.includes('"59,150,255"'),
+    'patrol cone saturated blue, readable at the junction');
+  assert.ok(render.includes('entry*2.2'),
+    'cone entry emphasis on the boundary edge');
+  // Cone round 2 (review P1s): apex stubs + wider lateral band to the
+  // facade, junction-gap bridging, demoted rim, faded run ends, crisp
+  // clip edge, deeper patrol blue with a wider white core.
+  assert.ok(render.includes('CONE_APEX_STUB=18'),
+    'apex stubs trace cop to lateral edge');
+  assert.ok(render.includes('CONE_EDGE_LATERAL_DIST=22'),
+    'lateral edge spans kerb to kerb past the carriageway band');
+  assert.ok(render.includes('CONE_EDGE_BRIDGE=9'),
+    'junction-mouth gaps bridged between same-side runs');
+  assert.ok(render.includes('lateral?edgeWidth:2+entry'),
+    'rim runs demoted below lateral weight');
+  assert.ok(render.includes('faded(edgeRgb,lateral?1:0.6)'),
+    'rim runs at 60% alpha, laterals full');
+  assert.ok(render.includes('rgba("+coneCol+",.45)'),
+    'crisp faint clip edge on the street-plane boundary');
+  assert.ok(render.includes('"74,178,255"'),
+    'patrol edge deepened toward fill blue');
+  assert.ok(render.includes('lateral?1.8+entry*0.8:0.8'),
+    'white core share widened so it survives at 390px');
   assert.ok(!render.includes('swept silhouette: grounds'),'no facade wedges');
   assert.ok(render.includes('1500/extent'),'canvas budget cap');
   const sim=fs.readFileSync(path.join(root,'src/06-sim-levels.js'),'utf8');
@@ -148,6 +207,40 @@ test('one threat meter + marker teaching + perf instrument',()=>{
   const {hooks}=loadGame();
   assert.ok(hooks.perf&&hooks.perf.bake,'perf instrument exposed');
   assert.ok('freedMB' in hooks.perf.bake,'freeing instrument');
+  /* perf round-01: bake slices <50ms, canvas <=64MB honest total */
+  assert.ok(render.includes('torBackdrop')&&
+    render.includes('ponBackdrop'),'canvas counts every backdrop');
+  assert.ok('domMB' in hooks.perf.bake.canvas&&
+    'spritesMB' in hooks.perf.bake.canvas,'canvas counts dom+sprites');
+  assert.ok(hooks.perf.bake.canvas.totalMB<=64,'canvas budget');
+  assert.ok(render.includes('rebakeDeadline'),
+    'composite rebake frame-time budget');
+  assert.ok(render.includes("bands=108"),"grain band slice cap");
+  const gfx=fs.readFileSync(path.join(root,'src/07b-graphics.js'),'utf8');
+  assert.ok(gfx.includes('fabricNearMemo'),'nearest-street memo');
+  /* perf round-02: one bake driver/metrics for detail + all 14
+     backdrops; step and slice recorded separately, string labels */
+  assert.ok(render.includes('function runBakeJob')&&
+    render.includes('function bakeSnapshot'),'unified bake driver');
+  for(const f of ['07c-toronto','07d-mumbai','07e-delhi',
+      '07f-bengaluru','07g-chennai','07h-lasvegas','07i-london',
+      '07j-newyork','07k-tokyo','07l-paris','07m-sydney',
+      '07n-dubai','07o-pondicherry']){
+    const src=fs.readFileSync(path.join(root,'src',f+'.js'),'utf8');
+    assert.ok(src.includes('runBakeJob(job,'),f+' unified driver');
+    assert.ok(src.includes('bake:bakeSnapshot('),f+' unified metrics');
+    assert.ok(!src.includes('dt1>'),f+' no single-step maxSliceMs');
+  }
+  const detailBake=hooks.perf.bake.detail;
+  for(const k of ['slices','steps','maxSliceMs','maxSliceLabel',
+      'maxStepMs','maxStepLabel','sliceP95Ms','stepP95Ms'])
+    assert.ok(k in detailBake,'detail bake metric '+k);
+  assert.ok(detailBake.maxSliceLabel===null||
+    typeof detailBake.maxSliceLabel==='string','slice label string');
+  assert.ok(detailBake.maxStepLabel===null||
+    typeof detailBake.maxStepLabel==='string','step label string');
+  assert.ok('vectorFallbacks' in hooks.perf.composite&&
+    'staleBlits' in hooks.perf.composite,'composite fallback count');
   assert.equal(typeof hooks.perf.fps,'object'); // null until frames run
 });
 
@@ -756,9 +849,8 @@ test('chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro
   // seam LOD feather wired from the start, not a later fix
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
-  assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
-    '128m bake feather includes Chennai');
+  assert.ok(render.includes('var fade=190*lk'),
+    '190m r3 seam feather includes Chennai');
   assert.ok(render.includes('isChennai?"#4a463c"'),
     'detail ground tone matched to Chennai backdrop land');
   assert.ok(che.transit.length>=3,'MRTS + metro + bus');
@@ -854,13 +946,12 @@ test('las vegas city: intro, Strip desert, pylons, cab, LVMPD, mph, monorail',()
   // seam LOD feather wired from the start, not a later fix
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
-  assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
-    '128m bake feather includes Las Vegas');
+  assert.ok(render.includes('var fade=190*lk'),
+    '190m r3 seam feather includes Las Vegas');
   assert.ok(render.includes('isLasVegas?"#574c3c"'),
     'detail ground tone matched to Las Vegas backdrop desert');
-  assert.ok(render.includes('currentTheme.units==="mph"'),
-    'speedometer mph for US theme');
+  assert.ok(!render.includes('displaySpeed'),
+    'speed dial deleted (HUD subtraction), mph theme data remains');
   assert.ok(lv.transit.length>=3,'monorail + Deuce + limo');
   // round-2 P0: caption frame + elevated guideway over fabric
   assert.equal(sandbox.LV.frame.y,460,
@@ -952,9 +1043,8 @@ test('london city: intro, Thames, clock tower, wheel, twin towers, cab, Battenbu
   // seam LOD feather + ground tone wired from the start
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
-  assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
-    '128m bake feather includes London');
+  assert.ok(render.includes('var fade=190*lk'),
+    '190m r3 seam feather includes London');
   assert.ok(render.includes('isLondon?"#45484c"'),
     'detail ground tone matched to London backdrop');
   assert.ok(render.includes('policeLondonEstate'),
@@ -1064,9 +1154,8 @@ test('new york city: intro, Manhattan rivers Central Park, Empire Chrysler, Time
   // seam LOD feather + ground tone wired from the start
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
-  assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
-    '128m bake feather includes New York');
+  assert.ok(render.includes('var fade=190*lk'),
+    '190m r3 seam feather includes New York');
   assert.ok(render.includes('isNewYork?"#464a50"'),
     'detail ground tone matched to NYC backdrop');
   assert.ok(render.includes('policeNypdSuv'),
@@ -1191,9 +1280,8 @@ test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern,
         .includes(needle),needle);
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
-  assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
-    '128m bake feather includes Tokyo');
+  assert.ok(render.includes('var fade=190*lk'),
+    '190m r3 seam feather includes Tokyo');
   assert.ok(render.includes('isTokyo?"#42464e"'),
     'detail ground tone matched to Tokyo backdrop');
   assert.ok(render.includes('policeTokyoSedan'),
@@ -1311,9 +1399,8 @@ test('paris city: intro, Seine Eiffel Arc, dark sedan white sign, white blue red
     assert.ok(src.includes(needle),needle);
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
-  assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
-    '128m bake feather includes Paris');
+  assert.ok(render.includes('var fade=190*lk'),
+    '190m r3 seam feather includes Paris');
   assert.ok(render.includes('isParis?"#5f5c55"'),
     'detail ground tone matched to Paris backdrop');
   assert.ok(render.includes('policeParisHatch'),
@@ -1409,9 +1496,8 @@ test('sydney city: intro, harbour Opera shells Bridge, white sedan orange stripe
     assert.ok(src.includes(needle),needle);
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
-  assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
-    '128m bake feather includes Sydney');
+  assert.ok(render.includes('var fade=190*lk'),
+    '190m r3 seam feather includes Sydney');
   assert.ok(render.includes('isSydney?"#46524c"'),
     'detail ground tone matched to Sydney backdrop');
   assert.ok(render.includes('policeSydneySedan'),
@@ -1517,9 +1603,8 @@ test('dubai city: intro, canal Business Bay Burj needle, gold supercar, white gr
     assert.ok(src.includes(needle),needle);
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
-  assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
-    '128m bake feather includes Dubai');
+  assert.ok(render.includes('var fade=190*lk'),
+    '190m r3 seam feather includes Dubai');
   assert.ok(render.includes('isDubai?"#62543f"'),
     'detail ground tone matched to Dubai backdrop');
   assert.ok(dub.transit.length>=5,
@@ -1605,9 +1690,8 @@ test('pondicherry city 13/13: intro, White Town grid Promenade lighthouse, yello
     assert.ok(src.includes(needle),needle);
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
-  assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis||isSydney||isDubai||isPondicherry)?128:96'),
-    '128m bake feather includes Pondicherry');
+  assert.ok(render.includes('var fade=190*lk'),
+    '190m r3 seam feather includes Pondicherry');
   assert.ok(render.includes('isPondicherry?"#57503f"'),
     'detail ground tone matched to Pondicherry backdrop');
   assert.ok(render.includes('style.model==="autoPondicherry"'),
@@ -1679,9 +1763,9 @@ test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{
   // under cone edge, spray under badges (readability contract)
   const render=fs.readFileSync(path.join(root,'src/07-render.js'),'utf8');
   assert.ok(render.indexOf('drawWetReflections')<
-    render.indexOf('G._coneEdges=[]'),'reflections under cones');
-  assert.ok(render.indexOf('drawRainStreaks(sc,performance.now());\n  /* Cone boundary')>0,
-    'streaks under cone edge');
+    render.indexOf('G._coneEyes=[]'),'reflections under cones');
+  assert.ok(render.indexOf('drawRainStreaks(sc,performance.now());\n  /* No cone fill')>0,
+    'streaks under cone eye, no cone over rooftops');
   assert.ok(render.indexOf('drawTyreSpray')<
     render.indexOf('ONE threat meter'),'spray under badges');
   const rainSrc=fs.readFileSync(path.join(root,'src/07a-rain.js'),'utf8');
@@ -2177,6 +2261,98 @@ test('police never start too close (all cities, L1-L20)',()=>{
   }
 });
 
+test('landmark plan forms at district zoom (to9 loop 3)',()=>{
+  const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+  const render=read('src/07-render.js');
+  // shared quiet label, district band only, no marker/legend
+  assert.ok(render.includes('function drawLandmarkLabel'));
+  assert.ok(render.includes('sc<0.3||sc>1.25'),
+    'labels district band only, never gameplay');
+  for(const label of ['SPACE NEEDLE','MEMORIAL STADIUM','GREAT WHEEL'])
+    assert.ok(render.includes(label),label);
+  assert.ok(render.includes('rounded grandstand bowl'),
+    'Memorial is a bowl plan, not a slab rectangle');
+  assert.ok(render.includes('roof material: parapet inset'),
+    'plan blocks carry roof material, never blank slabs');
+  const paris=read('src/07l-paris.js');
+  assert.ok(paris.includes('TRUE TOP-VIEW plan'),'Eiffel plan form');
+  assert.ok(paris.includes('EIFFEL TOWER'));
+  assert.ok(!paris.includes('splayed legs: feet'),
+    'Eiffel elevation silhouette gone');
+  const sydney=read('src/07m-sydney.js');
+  assert.ok(sydney.includes('stepped harbour-point podium'));
+  assert.ok(sydney.includes('OPERA HOUSE'));
+  const nyc=read('src/07j-newyork.js');
+  assert.ok(nyc.includes('chamfered Art Deco corners'));
+  assert.ok(nyc.includes('EMPIRE STATE'));
+  const london=read('src/07i-london.js');
+  assert.ok(london.includes('Palace in plan'));
+  assert.ok(london.includes('WESTMINSTER'));
+  assert.ok(london.includes('LONDON EYE'));
+  assert.ok(london.includes('capsules ON the rim'),
+    'Eye capsules ride the rim, never detached dots');
+  const dubai=read('src/07n-dubai.js');
+  assert.ok(dubai.includes('three-petal'));
+  assert.ok(dubai.includes('BURJ KHALIFA'));
+  assert.ok(!dubai.includes('tapered needle tiers, spiral setback'),
+    'Burj elevation triangle gone');
+  // round-02 P1s: identity without the label, no dominant slab
+  assert.ok(paris.includes('converging apron paths'),
+    'Eiffel apron paths funnel to the piers');
+  assert.ok(paris.includes('sc*1.72'),
+    'Eiffel plan grown at district zoom');
+  assert.ok(paris.includes('no green slabs'),
+    'Paris gardens desaturated with a path grid');
+  assert.ok(dubai.includes('three offset roof volumes'),
+    'Dubai mall split, not one slab');
+  assert.ok(dubai.includes('skylight clusters'),
+    'mall skylights are clusters, not full-width stripes');
+  assert.ok(nyc.includes('crown glow halved'),
+    'Empire glow no longer washes out the tiers');
+  assert.ok(nyc.includes('nycTower(em.x,em.y,120,87'),
+    'Empire footprint +15%');
+  // other-8 sample: worst same-pattern slabs fixed
+  const pondy=read('src/07o-pondicherry.js');
+  assert.ok(pondy.includes('lighthouse 1836 in plan'),
+    'Pondicherry lighthouse is a plan form');
+  assert.ok(!pondy.includes('striped tower, lamp room, beam'),
+    'lighthouse elevation pictogram gone');
+  const delhi=read('src/07e-delhi.js');
+  assert.ok(delhi.includes('gate grown ~1.55x'),
+    'India Gate readable at district zoom');
+  const toronto=read('src/07c-toronto.js');
+  assert.ok(toronto.includes('pod/feet grow at district'),
+    'CN Tower not dwarfed by the dome at district zoom');
+  // round-03 final cap P1s: Tokyo/Chennai identity, Delhi arch,
+  // Pondicherry beam, Eye/Wheel convention, labels everywhere
+  const tokyo=read('src/07k-tokyo.js');
+  assert.ok(tokyo.includes('pale Ginza apron'),'Ginza hero apron');
+  assert.ok(tokyo.includes('clock grown in the district band'));
+  assert.ok(tokyo.includes('"GINZA"')&&tokyo.includes('"SKYTREE"')
+    &&tokyo.includes('"TOKYO TOWER"'),'Tokyo labels');
+  const chennai=read('src/07g-chennai.js');
+  assert.ok(chennai.includes('LIC grown in the district band'));
+  assert.ok(chennai.includes('domes/minarets grown'));
+  assert.ok(chennai.includes('"LIC BUILDING"')
+    &&chennai.includes('"THOUSAND LIGHTS"'),'Chennai labels');
+  assert.ok(delhi.includes('arch curve in plan'),
+    'India Gate arch reads, not a dumbbell');
+  assert.ok(delhi.includes('"INDIA GATE"'),'Delhi label');
+  assert.ok(pondy.includes('beam fixed seaward'),
+    'lighthouse beam visible in frame');
+  assert.ok(pondy.includes('"LIGHTHOUSE"'),'Pondicherry label');
+  assert.ok(london.includes('one wheel form everywhere'),
+    'Eye/Wheel convention standardised');
+  assert.ok(london.includes('desaturated sage, path grid'),
+    'South Bank park is not a green slab');
+  // label policy: every one of the 14 cities labels its hero
+  for(const [f,label] of [['src/07c-toronto.js','CN TOWER'],
+    ['src/07d-mumbai.js','GATEWAY OF INDIA'],
+    ['src/07f-bengaluru.js','VIDHANA SOUDHA'],
+    ['src/07h-lasvegas.js','SPHERE']])
+    assert.ok(read(f).includes('"'+label+'"'),label+' label');
+});
+
 test('audio survives iOS interruption + every city has live engine/siren/music paths',()=>{
   const {sandbox,hooks}=loadGame();
   // Root cause of "Seattle OK, other cities silent": iOS parks the
@@ -2220,5 +2396,187 @@ test('audio survives iOS interruption + every city has live engine/siren/music p
     assert.ok(sandbox.musicGainFor(
       sandbox.musicIntensityFor('playing',true,0.5,25,false),0.7,true)>0,
       m.id+' music path nonzero');
+  }
+});
+
+test('district fabric coherence: neighbours share roof family + lot kind',()=>{
+  const {sandbox}=loadGame('');
+  const stats=sandbox.fabricStats();
+  // Random per-cell picks score ~1/6=0.167; district fields must
+  // keep most neighbours in the same family/use (confetti gate).
+  assert.ok(stats.roofNeighbourSame>0.62,
+    'roof neighbour agreement '+stats.roofNeighbourSame);
+  assert.ok(stats.lotNeighbourSame>0.68,
+    'lot neighbour agreement '+stats.lotNeighbourSame);
+  // Round 02 P1-2: value smoothing gate. Neighbour value delta is
+  // capped by the 280m value field, not a per-parcel hash (the
+  // waffle). Random tone hashes scored mean ~0.1+.
+  assert.ok(stats.valueDeltaMean<0.02,
+    'value neighbour delta mean '+stats.valueDeltaMean);
+  assert.ok(stats.valueDeltaP95<0.04,
+    'value neighbour delta p95 '+stats.valueDeltaP95);
+  assert.ok(stats.valueDeltaMax<0.075,
+    'value neighbour delta max '+stats.valueDeltaMax);
+  // Parks only inside vegetation cluster cores; canopy masses
+  // only there too (P1-3/P1-4: no isolated dots, no green wash).
+  for(let x=-900;x<900;x+=37)for(let y=-900;y<900;y+=37){
+    if(sandbox.fabricLotKind(x,y,0.1)===1)
+      assert.ok(sandbox.fabricGreen(x,y)>0.64,'park outside green core');
+    if(sandbox.fabricInCanopy(x,y))
+      assert.ok(sandbox.fabricGreen(x,y)>0.62,'canopy outside green core');
+  }
+  // Round 03 P1-1/P1-3 seam + palette: bright and dark backdrop
+  // palettes land near one seam value (detail mean), warm vs cool
+  // keep hue separation (identity by hue, not washed value).
+  assert.ok(stats.seamValueDelta<34,
+    'backdrop seam value delta '+stats.seamValueDelta);
+  assert.ok(stats.brightMean<118&&stats.darkMean>58,
+    'seam means bright '+stats.brightMean+' dark '+stats.darkMean);
+  assert.ok(stats.hueSeparation>26,
+    'warm/cool hue separation '+stats.hueSeparation);
+  // Round 03 P1-2 street alignment: near a street the parcel
+  // orientation follows it; on the carriageway it is suppressed;
+  // far from the graph the district fallback carries.
+  const {hooks,sandbox:sb2}=loadGame('');
+  hooks.loadMapById('seattle-downtown');
+  const e=sb2.EDGES.reduce((m,x)=>x.len>m.len?x:m,sb2.EDGES[0]);
+  const a=sb2.NODES[e.a],b=sb2.NODES[e.b];
+  const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+  const streetAng=Math.atan2(b.y-a.y,b.x-a.x);
+  const px=-(b.y-a.y)/e.len,py=(b.x-a.x)/e.len;
+  const nearAng=sb2.fabricStreetAngle(mx+px*40,my+py*40,0);
+  const orientDiff=Math.abs(Math.sin(nearAng-(-streetAng)));
+  assert.ok(orientDiff<0.22,'parcel not street-aligned '+orientDiff);
+  assert.equal(sb2.fabricOnRoad(mx,my),true,'parcel on road kept');
+  assert.equal(sb2.fabricOnRoad(mx+px*55,my+py*55),false,
+    'parcel beside road suppressed');
+  assert.ok(Math.abs(sb2.fabricStreetAngle(9000,9000,0.3)-0.3)<=0.035,
+    'far parcel lost district fallback');
+  assert.ok(Math.abs(sb2.fabricRowShift(460,46))<=46*0.43,
+    'row stagger unbounded');
+  // Tilt is street-parallel: bounded and locally smooth.
+  for(let x=-900;x<900;x+=53)for(let y=-900;y<900;y+=53){
+    const a=sandbox.fabricAngleJitter(x,y);
+    assert.ok(Math.abs(a)<=0.035,'tilt bound '+a);
+    assert.ok(Math.abs(a-sandbox.fabricAngleJitter(x+42,y))<0.02,
+      'tilt neighbour jump');
+  }
+});
+
+test('intro zoom LOD continuity: no empty mid-zoom, shared table, no skip',()=>{
+  const {hooks,sandbox}=loadGame();
+  const lod=sandbox.topviewLod;
+  // Dive sample scales (typical city t=0,1.25,2.5,3.75,5): real
+  // structure present at every frame, next layer already arriving.
+  assert.ok(lod(0.19).backdrop>0.99,'hold: backdrop city whole');
+  assert.ok(lod(0.31).detail>=0.15&&lod(0.31).roadMajor>=0.15,
+    't1.25 fabric+major roads arriving, not backdrop filler only');
+  // Round-02 P1 overshoot: majors capped through district scale
+  // (alpha 0.75-0.85, width ~0.55 at sc 0.68-0.74), full by
+  // street scale; detail/minors/canopy still resident at t2.5.
+  assert.ok(lod(0.68).detail>=0.99&&
+    lod(0.68).roadMajor>=0.75&&lod(0.68).roadMajor<=0.85&&
+    lod(0.74).roadMajor<=0.86&&
+    lod(0.68).roadWidth>=0.5&&lod(0.68).roadWidth<=0.6&&
+    lod(0.74).roadWidth<=0.62&&
+    lod(0.68).roadMinor>=0.4&&lod(0.68).topLayer>=0.3,
+    't2.5 detail resident, majors capped not black spaghetti');
+  assert.ok(lod(1.2).roadMajor>=0.99&&lod(1.25).roadWidth>=0.99,
+    'majors full alpha/width by street scale');
+  // Round-02 P1 ghosting: backdrop whole outside the graph,
+  // suppressed inside it at district scale (effective ~0.5-0.65
+  // at sc 0.68-0.74, was 0.92-0.94 double exposure).
+  for(const sc of [0.68,0.74]){
+    const inside=lod(sc).backdrop*(1-lod(sc).backdropSuppress);
+    assert.ok(inside>=0.5&&inside<=0.65,
+      'backdrop inside detail sc '+sc+': '+inside);
+    assert.ok(lod(sc).backdrop>=0.9,
+      'backdrop outside graph thinned at sc '+sc);
+  }
+  assert.equal(lod(0.19).backdropSuppress<0.02,true,
+    'suppression at hold scale');
+  assert.equal(lod(2.81).backdropSuppress,0);
+  // Round-02 P1 seam: road taper at the graph edge (Toronto,
+  // the ex-fork city), full in the interior and at gameplay.
+  hooks.loadMapById('toronto-downtown');
+  const tb=sandbox.currentMap.bounds;
+  const taper=sandbox.introEdgeTaper;
+  assert.ok(taper(tb.minX,(tb.minY+tb.maxY)/2,0.94)<0.15,
+    'road stub hard at graph edge');
+  assert.ok(taper(tb.minX+60/0.94,(tb.minY+tb.maxY)/2,0.94)>0.85,
+    'road still tapered 60px inside edge');
+  assert.equal(taper((tb.minX+tb.maxX)/2,(tb.minY+tb.maxY)/2,0.68),1);
+  assert.equal(taper(tb.minX,(tb.minY+tb.maxY)/2,2.81),1,
+    'taper leaks into gameplay');
+  assert.ok(lod(1.51).backdrop>0.15&&lod(1.51).backdrop<0.5&&
+    lod(1.51).markings>=0.75,
+    't3.75 backdrop leaving, outside-graph fabric not void/ghost');
+  assert.equal(lod(2.81).backdrop,0);
+  assert.equal(lod(2.81).detail,1);
+  assert.equal(lod(2.81).roadMajor,1);
+  assert.equal(lod(2.81).roadWidth,1);
+  // No empty band anywhere in the dive: fabric coverage and road
+  // hierarchy coverage never dip (overlap, not hand-off gaps).
+  // Road floor is the round-02 major cap (0.82), not opaque.
+  let prevLod=lod(0.15);
+  for(let sc=0.15;sc<=2.82;sc+=0.01){
+    const l=lod(sc);
+    assert.ok(Math.max(l.backdrop,l.detail)>=0.9,
+      'fabric gap at sc '+sc.toFixed(2));
+    assert.ok(Math.max(l.roadMajor,l.arterial)>=0.8,
+      'road gap at sc '+sc.toFixed(2));
+    assert.ok(l.roadMinor<=l.roadMajor+1e-9,'minor ahead of major');
+    assert.ok(Math.abs(l.backdropSuppress-
+      prevLod.backdropSuppress)<0.08,
+      'backdropSuppress pops at sc '+sc.toFixed(2));
+    prevLod=l;
+  }
+  // One shared LOD table for every city: no per-city backdrop fork,
+  // no shore-alpha floor pop, detail cross-fade not theme-list gated
+  // (Toronto/Mumbai stamped opaque before to9-intro).
+  const src=fs.readdirSync(path.join(root,'src'))
+    .map(f=>fs.readFileSync(path.join(root,'src',f),'utf8')).join('\n');
+  assert.ok(!src.includes('1-lodSmooth(sc,1.35,2.75)'),
+    'per-city backdrop LOD fork remains');
+  assert.ok(!src.includes('Math.max(0.55,topviewLod'),
+    'shore alpha floor pop remains');
+  assert.ok(src.includes('if(sc<1.5&&currentTheme)'),
+    'detail cross-fade must cover every city');
+  // Round-02 seam/ghosting wiring is shared, not per-city:
+  // feathered inside-suppression after every backdrop, road
+  // taper in the shared road pass + junction discs.
+  assert.ok(src.includes('drawBackdropInsideSuppression(sc)'),
+    'backdrop inside-suppression not wired');
+  assert.ok((src.match(/introEdgeTaper\(/g)||[]).length>=3,
+    'road edge taper not wired in road pass + junctions');
+  // 5s, no tap skip: duration fixed, input guards stay in place.
+  assert.ok(src.includes('dur:5000'),'intro duration changed');
+  const input=fs.readFileSync(
+    path.join(root,'src','08-input-ui-save.js'),'utf8');
+  assert.ok((input.match(/introZoom.*no skip/g)||[]).length>=4,
+    'no-skip input guards removed');
+});
+test('human tuning: degraded driver deterministic, meter multipliers clamped',()=>{
+  const {hooks,sandbox}=loadGame();
+  const a=hooks.simulate({level:1,runs:3,seed:42,driver:'degraded'});
+  const b=hooks.simulate({level:1,runs:3,seed:42,driver:'degraded'});
+  assert.equal(a.driver,'degraded');
+  const strip=o=>JSON.stringify(o,(k,v)=>/model/i.test(k)?undefined:v);
+  assert.equal(strip(a),strip(b),'degraded sim must be seeded-deterministic');
+  // Multiplier clamp: no city/level data may push the catch meter
+  // outside TUNING bounds (old L1/L2 bustRateMult 3-4.5, cap 0.45).
+  for(const m of hooks.registry){
+    hooks.loadMapById(m.id);
+    for(const lv of hooks.levelsInfo){
+      assert.ok(lv.bustRateMult>=sandbox.TUNING.bustRateMultMin&&
+        lv.bustRateMult<=sandbox.TUNING.bustRateMultMax,
+        `${m.id} L${lv.level} bustRateMult ${lv.bustRateMult} unclamped`);
+      assert.ok(lv.singleCopFillCap>=sandbox.TUNING.singleCopFillCapMin&&
+        lv.singleCopFillCap<=sandbox.TUNING.singleCopFillCapMax,
+        `${m.id} L${lv.level} singleCopFillCap ${lv.singleCopFillCap} unclamped`);
+      assert.ok(lv.bustDrainMult>=sandbox.TUNING.bustDrainMultMin&&
+        lv.bustDrainMult<=sandbox.TUNING.bustDrainMultMax,
+        `${m.id} L${lv.level} bustDrainMult ${lv.bustDrainMult} unclamped`);
+    }
   }
 });

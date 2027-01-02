@@ -46,6 +46,15 @@ var TUNING={
  bustBandEase:0.75, /* fill *= 1-ease*busted, unless straight/pinned */
  bustRateMultByLevel:[0.8,0.85,0.92,0.92,0.95],
  bustFillCap:0.34,bustStraight2Mult:3,bustStraight3Mult:4.5,
+ /* Multiplier clamp (human tuning): per-city/level data may tilt
+    the catch meter, never multiply it into a different game.
+    Difficulty comes from police count/skill/geometry; a data
+    bustRateMult of 3-4.5 (old L1/L2 cells) made the opening
+    level the hardest for a human while the planner still
+    escaped, and 0.06 made breather levels pressure-free. */
+ bustRateMultMin:0.15,bustRateMultMax:1.6,
+ singleCopFillCapMin:0.07,singleCopFillCapMax:0.17,
+ bustDrainMultMin:0.65,bustDrainMultMax:2.6,
  bustStraightCap2:0.55,bustStraightCap3:0.75, /* predictable = deadly */chaseBonusByLevel:[-0.3,-0.15,0.05,0.2,0.35],bustWindowSec:1.5,bustWindowMax:0.5,
  ramDist:8.5,ramMeterSpike:0.08,ramSlowCap:19,ramSlowSec:0.55,ramCooldownSec:3.2,
  ramGlobalCooldownSec:1.1,ramClosingMin:2.2,
@@ -109,21 +118,29 @@ var CITY_TUNING={
  "chennai-anna-salai":[
    {bustRateMult:1.5,bustDrainMult:1.3,singleCopFillCap:0.27,detectMult:0.3,coneRange:100},
    null,null,null,null],
+ /* Human-tuning pass (degraded driver, loop/slipline-human-tuning):
+    Pondicherry L2 map data (bust 3.8) was the wall and L3/L4 the
+    breather; Tokyo L1 was unseen-only while L4/L5 crushed; Vegas
+    and Dubai L1 were harder than L2-L4. L1 keeps a clean unseen
+    line (detect/cone eased) but a spotted L1 run must still be
+    escapable: low fill cap + real drain, pressure from sightings
+    not from a multiplied meter. */
  "pondicherry-white-town":[
-   {bustRateMult:1.6,bustDrainMult:1.0,singleCopFillCap:0.24,losBreakBonus:0.1,detectMult:0.32,coneRange:102},
-   null,
-   {bustRateMult:0.42,bustDrainMult:1.3},
-   null,
-   {bustRateMult:1.7,bustDrainMult:0.6,detectMult:1.35,encounterDist:140,exitUnlockSec:6}],
+   {bustRateMult:1.1,bustDrainMult:1.0,singleCopFillCap:0.16,losBreakBonus:0.1,detectMult:0.45,coneRange:108},
+   {bustRateMult:0.6,bustDrainMult:1.4,singleCopFillCap:0.12,losBreakBonus:0.1,avenueSpeedMult:1.12},
+   {bustRateMult:1.35,bustDrainMult:0.8},
+   {bustRateMult:0.4,bustDrainMult:1.7,singleCopFillCap:0.09,losBreakBonus:0.22},
+   {bustRateMult:1.0,bustDrainMult:0.85,detectMult:1.35,encounterDist:140,exitUnlockSec:6}],
  "london-mayfair":[{bustRateMult:4.5,bustDrainMult:0.7,singleCopFillCap:0.45,detectMult:0.3,coneRange:100,avenueSpeedMult:1.12,encounterDist:120,exitUnlockSec:8},
    null,null,null,
    {bustRateMult:0.58,bustDrainMult:1.2,losBreakBonus:0.14}],
  "nyc-midtown":[{bustRateMult:3.0,bustDrainMult:0.8,singleCopFillCap:0.36,detectMult:0.26,coneRange:100,encounterDist:140,exitUnlockSec:5},
    null,null,null,
    {bustRateMult:1.55,bustDrainMult:0.8,detectMult:1.15,losBreakBonus:0.05}],
- "tokyo-ginza":[{bustRateMult:0.7,bustDrainMult:1.4,singleCopFillCap:0.16,chaseBonus:-0.5,detectMult:0.34,coneRange:102,losBreakBonus:0.18,exitUnlockSec:1.4,avenueSpeedMult:1.25},
-   null,null,null,
-   {bustRateMult:1.7,bustDrainMult:0.75,detectMult:1.15,encounterDist:140,exitUnlockSec:6}],
+ "tokyo-ginza":[{bustRateMult:0.7,bustDrainMult:1.4,singleCopFillCap:0.13,chaseBonus:-0.5,detectMult:0.95,coneRange:132,losBreakBonus:0.18,exitUnlockSec:2.2,avenueSpeedMult:1.04},
+   null,null,
+   {bustRateMult:0.35,bustDrainMult:1.9,singleCopFillCap:0.08,losBreakBonus:0.22,chaseBonus:-0.5,detectMult:0.8,coneRange:128},
+   {bustRateMult:0.8,bustDrainMult:1.25,detectMult:0.95,encounterDist:140,exitUnlockSec:4}],
  "paris-marais":[{bustRateMult:3.8,bustDrainMult:0.75,singleCopFillCap:0.4,detectMult:0.24,coneRange:98,encounterDist:140,exitUnlockSec:5},
    null,{bustRateMult:0.85,bustDrainMult:1.15},null,
    {bustRateMult:1.45,bustDrainMult:0.85,detectMult:1.1}],
@@ -132,12 +149,14 @@ var CITY_TUNING={
    {bustRateMult:0.16,bustDrainMult:2.8,singleCopFillCap:0.06,chaseBonus:-0.9,detectMult:0.55,losBreakBonus:0.3,avenueSpeedMult:1.15},
    null,
    {bustRateMult:0.2,bustDrainMult:2.4,singleCopFillCap:0.06,chaseBonus:-0.7,detectMult:0.65,losBreakBonus:0.26,avenueSpeedMult:1.15}],
- "las-vegas-strip":[{bustRateMult:0.3,bustDrainMult:2.0,losBreakBonus:0.18,detectMult:0.6,coneRange:110,avenueSpeedMult:1.12},
-   null,
-   {bustRateMult:0.33,bustDrainMult:2.0,losBreakBonus:0.18,avenueSpeedMult:1.14},
-   null,
-   {bustRateMult:0.35,bustDrainMult:1.8,chaseBonus:-0.1,pursuerCap:2,avenueSpeedMult:1.15,losBreakBonus:0.14}],
- "dubai-business-bay":[{bustRateMult:2.4,bustDrainMult:0.9,singleCopFillCap:0.26,detectMult:0.3,coneRange:100,encounterDist:150,exitUnlockSec:4},
-   null,{bustRateMult:0.85,bustDrainMult:1.15},null,
-   {bustRateMult:0.55,bustDrainMult:1.4,losBreakBonus:0.14}]
+ "las-vegas-strip":[{bustRateMult:0.35,bustDrainMult:1.9,singleCopFillCap:0.1,losBreakBonus:0.2,detectMult:0.7,coneRange:116,avenueSpeedMult:1.1,chaseBonus:-0.7,exitUnlockSec:1.6},
+   {bustRateMult:1.1},
+   {bustRateMult:0.22,bustDrainMult:2.4,losBreakBonus:0.26,avenueSpeedMult:1.2,chaseBonus:-0.4},
+   {bustRateMult:1.25,bustDrainMult:0.9,singleCopFillCap:0.14},
+   {bustRateMult:0.18,bustDrainMult:2.6,chaseBonus:-0.5,pursuerCap:2,avenueSpeedMult:1.22,losBreakBonus:0.22}],
+ "dubai-business-bay":[{bustRateMult:0.8,bustDrainMult:1.25,singleCopFillCap:0.12,losBreakBonus:0.18,detectMult:0.4,coneRange:104,encounterDist:150,exitUnlockSec:3,avenueSpeedMult:1.08,chaseBonus:-0.6},
+   {bustRateMult:0.7,bustDrainMult:1.3,singleCopFillCap:0.11,losBreakBonus:0.14,avenueSpeedMult:1.12},
+   {bustRateMult:0.85,bustDrainMult:1.15},
+   {bustRateMult:0.65,bustDrainMult:1.35,singleCopFillCap:0.11,losBreakBonus:0.14,avenueSpeedMult:1.12},
+   {bustRateMult:0.38,bustDrainMult:1.7,losBreakBonus:0.2,avenueSpeedMult:1.15}]
 };

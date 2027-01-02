@@ -41,103 +41,103 @@
     box-shadow:var(--shadow);}
   .seg{display:flex;flex-direction:column;align-items:center;justify-content:center;
     border-radius:11px;padding:2px 6px;min-width:0;line-height:1.08;white-space:nowrap}
-  #levelPill{flex:0 0 44px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
-  #levelNum{font-size:15px;font-weight:900;letter-spacing:.02em}
-  #timePill{font-size:11px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  #levelPill{flex:0 0 40px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+  #levelNum{font-size:16px;font-weight:900;letter-spacing:.02em}
+  /* Elapsed time deleted from the HUD (node kept for 06-sim-levels,
+     which writes it unchecked; remove both when that file is free). */
+  #timePill{display:none}
   #statusPill{position:relative;overflow:hidden;isolation:isolate;
-    flex:0 1 112px;min-width:92px;
+    flex:0 1 118px;min-width:96px;
     background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
     transition:background .2s,color .2s}
   #statusText{position:relative;z-index:1;font-size:14px;font-weight:900;letter-spacing:.045em}
-  /* Merged danger fact: SEEN + EXIT LOCKED live in this one pill
-     (subline), so the exit pill only carries distance. */
-  #statusSub{position:relative;z-index:1;display:none;font-size:8.5px;
-    font-weight:900;letter-spacing:.09em;line-height:1.15;opacity:.92}
-  #statusPill.locked #statusSub{display:block}
-  #statusPill.seen #statusText{font-size:13px;line-height:1.1}
+  /* One state word only. EXIT OPEN/LOCKED is said once, in the exit
+     pill; the old status subline repeating it is deleted. */
+  #statusPill.seen #statusText{font-size:14px;line-height:1.1}
   #statusPill.beingseen{background:rgba(16,24,40,.92);color:#fcd34d;box-shadow:inset 0 0 0 1.5px rgba(251,191,36,.75)}
-  #statusPill.beingseen #statusText{font-size:10.5px;letter-spacing:.02em;
+  #statusPill.beingseen #statusText{font-size:12px;letter-spacing:.02em;
     background:rgba(20,8,2,.62);border-radius:7px;padding:2px 7px;
     text-shadow:0 1px 2px rgba(0,0,0,.8)}
-  #statusPill.seen{background:rgba(16,24,40,.94);color:#fca5a5;
-    box-shadow:inset 0 0 0 1.5px rgba(248,113,113,.85)}
+  #statusPill.seen{background:linear-gradient(180deg,rgba(127,29,29,.95),rgba(69,10,10,.95));color:#fecaca;
+    box-shadow:inset 0 0 0 1.5px rgba(248,113,113,.9)}
 
-  #statusPill.searching{background:rgba(16,24,40,.92);color:#fde68a;box-shadow:inset 0 0 0 1.5px rgba(245,158,11,.6)}
+  #statusPill.searching{background:rgba(23,37,66,.94);color:#bfdbfe;box-shadow:inset 0 0 0 1.5px rgba(147,197,253,.75)}
   #statusPill.clear{color:#a7c9b4;background:rgba(28,52,40,.5)}
   #statusPill.clearbeat{background:linear-gradient(180deg,#16a34a,#14532d);color:#ecfdf5;
     box-shadow:0 0 22px rgba(74,222,128,.55)}
-  #exitPill{flex:0 0 86px;padding:2px 3px;transition:background .2s,color .2s}
+  #exitPill{flex:0 0 90px;padding:2px 3px;transition:background .2s,color .2s}
   #exitPill.open{background:rgba(24,66,44,.66);color:#b9dcc6}
   #exitPill.locked{background:rgba(16,24,40,.94);color:#fca5a5;
     box-shadow:inset 0 0 0 1.5px rgba(248,113,113,.7)}
-  #exitMain{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
-  #exitState{font-size:8.5px;font-weight:900;letter-spacing:.06em;opacity:.95;white-space:nowrap}
+  #exitMain{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums}
+  #exitState{font-size:11px;font-weight:900;letter-spacing:.06em;opacity:.95;white-space:nowrap}
   #hudBar button{pointer-events:auto;border-radius:11px;min-height:0;padding:0;
     background:rgba(255,255,255,.05);border-color:transparent;font-size:15px;line-height:1}
-  #autoBtn{flex:0 0 50px;min-height:44px;padding:0 4px;font-size:9px;font-weight:800;letter-spacing:.05em;color:#c7d3e4;opacity:.92}
+  /* #hudBar button outranks a bare #autoBtn: scope both buttons */
+  #hudBar #autoBtn{flex:0 0 58px;min-height:44px;padding:0 2px;font-size:10.5px;white-space:nowrap;font-weight:800;letter-spacing:.05em;color:#c7d3e4;opacity:.92}
   #autoBtn.on{opacity:1}
   #autoBtn.on{background:linear-gradient(180deg,#ffe27a,#ffc93c);color:#241a02;border-color:rgba(255,244,200,.8);
     box-shadow:0 0 14px rgba(255,201,60,.45)}
-  #pauseBtn{flex:0 0 44px;min-height:44px}
-  /* Compass lives in the HUD cluster, anchored to the bar's left edge,
-     never stranded over a rooftop/helipad. N stays upright/readable. */
-  #compass{position:absolute;z-index:1;left:calc(env(safe-area-inset-left,0px) + 10px);
-    top:calc(env(safe-area-inset-top,0px) + 64px);width:36px;height:36px;
-    border-radius:50%;background:rgba(8,13,23,.82);border:1px solid var(--hair);
-    box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;
-    justify-content:center;line-height:1;pointer-events:none}
-  @media (min-width:700px){#compass{left:calc(50% - 198px)}}
-  #compassNeedle{display:block;font-size:13px;color:#e8eef7;transform-origin:50% 55%}
-  #compass b{font-size:10.5px;font-weight:900;color:#eef2f8;margin-top:1px}
+  #hudBar #pauseBtn{flex:0 0 40px;min-height:44px}
+  /* Compass deleted: north changed no swipe decision. */
   /* catch meter: large, centred under the bar, only while it matters */
   #bustedWrap{display:none;position:absolute;left:50%;transform:translateX(-50%);
     top:calc(env(safe-area-inset-top,0px) + 66px);width:min(302px,82vw);
     background:linear-gradient(180deg,rgba(28,14,18,.92),rgba(14,10,16,.92));
     border:1px solid rgba(248,113,113,.6);
-    border-radius:12px;padding:5px 10px 7px;box-shadow:var(--shadow);}
+    border-radius:12px;padding:6px 10px;box-shadow:var(--shadow);}
   #bustedWrap.on{display:block}
   #bustedWrap.danger{animation:dangerPulse .55s ease-in-out infinite alternate}
   @keyframes dangerPulse{from{box-shadow:0 0 0 0 rgba(239,68,68,.0),var(--shadow)}
     to{box-shadow:0 0 0 5px rgba(239,68,68,.4),var(--shadow)}}
-  #bustedLabel{font-size:11px;font-weight:900;letter-spacing:.11em;color:#fca5a5;
-    text-align:center;margin-bottom:4px}
-  #bustedBar{height:13px;border-radius:99px;background:rgba(255,255,255,.13);
+  /* Catch-bar text deleted: the status pill carries the state word,
+     this bar is the one meter (width/colour only). Node kept for
+     06-sim-levels/test hook, which read/write it unchecked. */
+  #bustedLabel{display:none}
+  #bustedBar{height:15px;border-radius:99px;background:rgba(255,255,255,.13);
     overflow:hidden;border:1px solid rgba(255,255,255,.28)}
+  /* Direction in the bar itself: rising = orange/red stripes leaning
+     right, draining (SEARCHING) = teal stripes leaning left. No label. */
   #bustedFill{height:100%;width:0%;border-radius:99px;
-    background:linear-gradient(90deg,#f59e0b,#f97316 55%,#ef4444);
+    background:repeating-linear-gradient(45deg,#f59e0b 0 10px,#ef4444 10px 20px);
     transition:width .1s linear}
+  #hud:has(#statusPill.searching) #bustedWrap{border-color:rgba(45,212,191,.65)}
+  #hud:has(#statusPill.searching) #bustedFill{
+    background:repeating-linear-gradient(-45deg,#2dd4bf 0 10px,#0f766e 10px 20px)}
+  /* BEING SEEN keeps the one meter on screen (near-zero track) so the
+     escalation to SEEN is timed, not sprung. 06 only toggles .on past
+     busted>0.04; the status class is the presence signal here. */
+  #hud:has(#statusPill.beingseen) #bustedWrap{display:block;
+    border-color:rgba(251,191,36,.7)}
 
-  /* Toast wraps instead of truncating with an ellipsis, and its left
-     edge always clears the compass (centre offset + width cap), in
-     every HUD state. */
-  #toast{position:absolute;left:calc(50% + 27px);top:calc(env(safe-area-inset-top,0px) + 82px);
+  /* Toast wraps instead of truncating with an ellipsis, centred
+     (the compass it used to dodge is deleted). */
+  #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 82px);
     transform:translate(-50%,-6px) scale(.96);z-index:6;
     background:var(--glass-strong);border:1px solid var(--hair);
     border-radius:18px;padding:9px 18px;font-weight:850;font-size:15px;text-align:center;
     line-height:1.3;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
-    width:max-content;max-width:min(90vw,calc(100vw - 118px));white-space:normal;
+    width:max-content;max-width:min(92vw,calc(100vw - 24px));white-space:normal;
     box-shadow:var(--shadow);}
   #toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
-  /* Toast drops below the catch bar AND below the compass row (which
-     also moves down) instead of overlapping either. */
-  body.catch-on #toast{top:calc(env(safe-area-inset-top,0px) + 128px);
+  /* Toast drops below the catch bar instead of overlapping it. */
+  body.catch-on #toast{top:calc(env(safe-area-inset-top,0px) + 134px);
+    font-size:12.5px;padding:6px 13px;border-radius:13px}
+  /* BEING SEEN bar is on screen too: toast drops below it likewise */
+  #wrap:has(#statusPill.beingseen) #toast{
+    top:calc(env(safe-area-inset-top,0px) + 134px);
     font-size:12.5px;padding:6px 13px;border-radius:13px}
   /* chase staging: bottom pill carries the queue chip only */
   body.seen-on #autoCue{display:none!important}
-  /* R3 P1-5: while seen the bottom pill is queue-confirmation only;
-     the default street chip is wallpaper mid-chase */
-  body.seen-on #queueChip.default{display:none}
-  body.seen-on #queueBar{background:transparent;border-color:transparent;box-shadow:none}
-  /* Compass yields while the catch bar is on: moved down it clipped
-     the EXIT LOCKED edge label, and north is the least-needed
-     readout mid-chase. */
-  body.catch-on #compass{display:none}
+  /* Round-02 P0: the next-street chip stays in every threat state,
+     default (slate) included: choosing an escape street is when the
+     name matters most. The bar keeps its glass so the chip reads. */
   #toast.small{font-size:13px;font-weight:750;padding:7px 14px}
   /* Intro banner sits BEHIND the car (above the queue chip), never over the
      forward junction the player is driving toward. One compact row. */
   #introCard{position:absolute;left:10px;z-index:7;
     bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 58px);
-    width:min(248px,calc(100vw - 142px));
+    width:min(248px,calc(100vw - 20px));
     background:linear-gradient(180deg,rgba(16,23,38,.93),rgba(9,14,24,.93));
     border:1px solid var(--hair);
     border-radius:13px;padding:7px 11px 8px;text-align:left;
@@ -169,9 +169,9 @@
     background:var(--glass-strong);border:1px solid var(--hair);border-radius:999px;
     padding:7px 15px;font-size:13.5px;font-weight:800;box-shadow:var(--shadow);white-space:nowrap}
   #queueBar.on{display:flex;transition:opacity .12s,transform .12s} /* R7 P2-5: yield fade too fast to catch washed */
-  /* R6 P1-3: pill yields fully (opacity 0, not a ghost over the
-     police car) while a police/exit sprite intersects its band */
-  #queueBar.yield{opacity:0;transform:translateY(16px) scale(.94)}
+  /* R6 P1-3 + round-02 P0: pill steps up clear of a police/exit
+     sprite in its band instead of vanishing; chip never disappears */
+  #queueBar.yield{transform:translateY(-48px)}
   #autoCue{display:none;color:var(--accent);letter-spacing:.02em}
   #autoCue.on{display:block}
   #autoCue.small{font-size:11px;font-weight:900;letter-spacing:.1em;opacity:.85}
@@ -185,11 +185,10 @@
     box-shadow:inset 0 0 0 1px rgba(190,212,245,.3)}
   /* Swipe intro: animated finger + car, bottom strip only, never over
      the forward junction. Dismisses on first swipe or tap. */
-  /* Compact strip, right 128px always reserved for the speedometer:
-     the card can never sit on it at phone width. */
+  /* Compact strip; the speedometer it used to dodge is deleted. */
   #swipeIntro{position:absolute;left:10px;z-index:30;
     bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 54px);
-    width:min(252px,calc(100vw - 142px));display:none;align-items:center;gap:10px;
+    width:min(252px,calc(100vw - 20px));display:none;align-items:center;gap:10px;
     background:linear-gradient(180deg,rgba(16,23,38,.94),rgba(9,14,24,.94));
     border:1px solid var(--hair-warm);border-radius:16px;padding:9px 12px 9px 9px;
     box-shadow:var(--shadow);cursor:pointer;}
@@ -447,10 +446,10 @@
   #result[data-outcome="busted"]{background:linear-gradient(180deg,rgba(30,8,12,.55),rgba(5,9,17,.88) 52%,rgba(5,9,17,.95))}
   @media (max-width:420px){
     h1{font-size:48px}
-    #exitPill{flex-basis:74px}
-    #statusPill{flex-basis:116px}
+    #exitPill{flex-basis:88px}
+    #statusPill{flex-basis:118px}
     #statusText{font-size:13px}
-    #statusPill.beingseen #statusText{font-size:10.5px}
+    #statusPill.beingseen #statusText{font-size:12px}
   }
   @media (prefers-reduced-motion:reduce){
     .overlay.on,.sheet>*,#rating,#bustedWrap.danger,#startBtn::before,

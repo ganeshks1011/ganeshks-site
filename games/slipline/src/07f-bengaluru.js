@@ -160,7 +160,7 @@ function benBlobPts(e,seed){
 
 /* ---- whole-city backdrop plate (bake once, LOD fade) ---- */
 var benBackdrop=null,benBakeJob=null;
-var benBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var benBakeStats=newBakeStats();
 function* buildBengaluruBackdropGen(){
   var minX=-1250,maxX=1350,minY=-2350,maxY=2750,k=0.26;
   var c=document.createElement("canvas");
@@ -217,56 +217,52 @@ function* buildBengaluruBackdropGen(){
     residential:["#7e8272","#8a8e7e","#71755f","#94987f"]};
   var distAng={mg:-0.23,retail:0.35,cubbon:0.1,cantonment:-0.15,
     tech:0.45,south:0.2,residential:-0.35};
-  for(var bx=-1200;bx<1300;bx+=33){
-    for(var by=-2300;by<2700;by+=33){
-      if(((by+2300)/33)%6===0)yield "fabric"; /* slice budget */
+  for(var bx=-1200;bx<1300;bx+=46){ /* r2 merged parcels */
+    for(var by=-2300;by<2700;by+=46){
+      if(((by+2300)/46)%2===0)yield "fabric"; /* perf r1 slice cap */ /* slice budget */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*56,wy=by+(h2-0.5)*56;
+      var wx=bx+fabricRowShift(by,46)+(hh-0.5)*17,wy=by+(h2-0.5)*17; /* r3 row stagger */
       if(benInLake(wx,wy,26)||benInGarden(wx,wy,6))continue;
       if(hh<0.07)continue;
       if(Math.hypot(wx-BEN.mg.x,wy-BEN.mg.y)<230)continue;
       if(Math.hypot(wx-BEN.vidhana.x,wy-BEN.vidhana.y)<170)continue;
       var dist=benDistrict(wx,wy);
       /* broad rain-tree canopy breaks the roof checker */
-      if(hh>0.66||(dist==="cantonment"&&hh>0.5)){
-        g.fillStyle=hh>0.9?"rgba(70,130,76,.72)":
-          "rgba(42,92,52,.72)";
-        g.beginPath();g.arc(X(wx),Y(wy),(8+h2*9)*k,0,7);g.fill();
+      if((hh>0.78||(dist==="cantonment"&&hh>0.62))&&fabricInCanopy(wx,wy)){ /* canopy clusters */
+        g.fillStyle=hh>0.9?"rgba(66,108,70,.66)":
+          "rgba(50,88,56,.66)";
+        fabricCanopyMass(g,X(wx),Y(wy),(12+h2*10)*k,hh);
         g.fillStyle="rgba(140,200,140,.35)";
         g.beginPath();
         g.arc(X(wx-4),Y(wy+4),(4+h2*5)*k,0,7);g.fill();
         if(hh<0.8)continue;
       }
       var pal=roofs[dist]||roofs.residential;
-      var bw=(15+h2*27+(hh>0.88?20:0))*k;
-      var bh=(13+hh*25+(h2>0.9?18:0))*k;
+      var bw=(32+h2*24+(hh>0.88?18:0))*k;
+      var bh=(30+hh*22+(h2>0.9?16:0))*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate((distAng[dist]||0)+(hh-0.5)*0.6);
-      g.globalAlpha=0.68+h2*0.28;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.rotate(fabricStreetAngle(wx,wy,(distAng[dist]||0))); /* r3 street-aligned */
+      g.globalAlpha=0.820+(h2-0.5)*0.04;
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       if(hh>0.58){
-        g.fillStyle="rgba(255,226,165,"+(0.05+hh*0.08)+")";
+        g.fillStyle="rgba(255,226,165,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
       /* parapet + roof plant + courtyard tree + seam: fabric
          roofs read as buildings, not confetti slabs */
-      g.strokeStyle="rgba(16,18,22,.36)";
+      g.strokeStyle="rgba(16,18,22,.28)";
       g.lineWidth=Math.max(1,1.7*k);
       g.strokeRect(-bw/2+1.7*k,-bh/2+1.7*k,bw-3.4*k,bh-3.4*k);
       if(h2>0.4){
-        g.fillStyle="rgba(22,24,28,.32)";
-        g.fillRect(-bw*0.36,-bh*0.34,bw*0.27,bh*0.25);
+        g.fillStyle="rgba(22,24,28,.20)";
+        g.fillRect(-bw*0.34,-bh*0.32,bw*0.22,bh*0.2);
       }
-      if(hh>0.7){
-        g.fillStyle="rgba(44,98,54,.6)";
-        g.beginPath();
-        g.arc(bw*0.25,bh*0.18,Math.min(bw,bh)*0.2,0,7);g.fill();
-        g.fillStyle="rgba(150,210,150,.35)";
-        g.beginPath();
-        g.arc(bw*0.21,bh*0.12,Math.min(bw,bh)*0.1,0,7);g.fill();
+      if(hh>0.84&&fabricInCanopy(wx,wy)){ /* canopy mass, cluster core only (r2) */
+        fabricCanopyMass(g,bw*0.22,bh*0.16,Math.min(bw,bh)*0.3,hh);
       }
       g.strokeStyle="rgba(255,244,220,.15)";
       g.lineWidth=Math.max(1,1.1*k);
@@ -489,31 +485,18 @@ function scheduleBengaluruBackdrop(){
   if(benBackdrop||benBakeJob)return benBackdrop;
   var job={gen:buildBengaluruBackdropGen(),cancelled:false};
   benBakeJob=job;
-  benBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||benBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>benBakeStats.maxSliceMs){
-          benBakeStats.maxSliceMs=dt1;
-          benBakeStats.maxLabel=r.value||"done";}
-      }while(!r.done&&performance.now()-t0<8);
-      benBakeStats.slices++;
-      if(r.done){benBakeJob=null;benBakeStats.done=true;return;}
-    }catch(e){benBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  benBakeStats=newBakeStats();
+  runBakeJob(job,benBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return benBakeJob===job;},
+    onDone:function(){benBakeJob=null;},
+    onError:function(){benBakeJob=null;}});
   return benBackdrop;
 }
 function freeBengaluruBackdrop(){
   if(benBakeJob){benBakeJob.cancelled=true;benBakeJob=null;}
   if(benBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(benBackdrop.canvas);
-    benBackdrop=null;benBakeStats.done=false;
+    benBackdrop=null;benBakeStats=newBakeStats();
   }
 }
 function drawBengaluruBackdrop(){
@@ -541,7 +524,7 @@ function drawBengaluruBackdrop(){
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
   /* intro-mid continuity: backdrop fades across the whole dive
      to gameplay scale, never a dark void off the graph */
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -560,9 +543,9 @@ function drawBengaluruBackdrop(){
    Opaque subject lines; shore detail fades only at city scale.
    Metro is render-only: no sim, cone or fairness reads it. ---- */
 function drawBengaluruWaterfront(sc){
-  if(!isBengaluruTheme()||sc<0.4)return;
+  if(!isBengaluruTheme()||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   ctx.save();
-  ctx.globalAlpha=Math.max(0.55,topviewLod(sc).shoreDetail);
+  ctx.globalAlpha=topviewLod(sc).shoreDetail; /* to9-intro: no 0.55 floor pop */
   BEN.lakes.forEach(function(lk,li){
     if(!benVisible(lk.x,lk.y,lk.rx+220))return;
     benPolyWorld(benBlobPts({x:lk.x,y:lk.y,rx:lk.rx*1.14,
@@ -861,6 +844,9 @@ function drawBengaluruScene(sc){
         "rgba(60,90,84,.65)",Math.max(1,1.2*sc));
     }
   }
+  /* round-03 P1 label policy: hero labelled, district only */
+  drawLandmarkLabel(BEN.vidhana.x,BEN.vidhana.y,
+    "VIDHANA SOUDHA",sc,62);
 }
 
 /* ---- transit: metro trains + BMTC buses, render-only ---- */
@@ -1276,9 +1262,6 @@ function bengaluruTransitPositions(nowMs){
 function bengaluruInfo(){
   return {backdropReady:!!benBackdrop,
     transit:bengaluruTransitPositions(),
-    bake:{slices:benBakeStats.slices,
-      maxSliceMs:Math.round(benBakeStats.maxSliceMs*10)/10,
-      done:benBakeStats.done,mb:benBakeStats.mb,
-      maxLabel:benBakeStats.maxLabel||null},
+    bake:bakeSnapshot(benBakeStats),
     validate:validateBengaluruAssets()};
 }

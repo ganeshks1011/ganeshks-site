@@ -194,7 +194,7 @@ function ponRainTree(x,y,sc,seed){
 
 /* ---- backdrop bake: whole White Town top view ---- */
 var ponBackdrop=null,ponBakeJob=null;
-var ponBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var ponBakeStats=newBakeStats();
 function* buildPondicherryBackdropGen(){
   var minX=-760,maxX=1240,minY=-1620,maxY=1620,k=0.22;
   var c=document.createElement("canvas");
@@ -251,11 +251,11 @@ function* buildPondicherryBackdropGen(){
   var clearings=[PON.lighthouse,PON.gandhi,PON.warMemorial,
     PON.townHall,PON.aayi,PON.rajNivas,PON.consulate,
     PON.notreDame,PON.immaculate,PON.temple];
-  for(var bx=-740;bx<470;bx+=42){
-    for(var by=-1580;by<1580;by+=42){
-      if(((by+1580)/42)%8===0)yield "fabric";
+  for(var bx=-740;bx<470;bx+=52){ /* r2 merged parcels */
+    for(var by=-1580;by<1580;by+=52){
+      if(((by+1580)/52)%2===0)yield "fabric"; /* perf r1 slice cap */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*48,wy=by+(h2-0.5)*48;
+      var wx=bx+fabricRowShift(by,52)+(hh-0.5)*14,wy=by+(h2-0.5)*14; /* r3 row stagger */
       if(wx>PON.promenadeX-30)continue;
       if(Math.abs(wx-PON.canalX)<24)continue;
       if(ponOnGreen(wx,wy))continue;
@@ -267,19 +267,19 @@ function* buildPondicherryBackdropGen(){
            wy-clearings[ci].y)<105){blocked=true;break;}
       }
       if(blocked)continue;
-      if(hh>0.92){
-        g.fillStyle="rgba(36,96,54,.88)";
-        g.beginPath();g.arc(X(wx),Y(wy),(9+h2*10)*k,0,7);
-        g.fill();continue;
+      if(hh>0.95&&fabricInCanopy(wx,wy)){
+        fabricCanopyMass(g,X(wx),Y(wy),(13+h2*11)*k,hh);
+        continue;
       }
       var pal=roofs[dist]||roofs.whitetown;
-      var bw=(dist==="tamil"?20+h2*26:26+h2*36)*k;
-      var bh=(dist==="tamil"?17+hh*24:22+hh*32)*k;
+      var bw=(dist==="tamil"?32+h2*24:38+h2*32)*k;
+      var bh=(dist==="tamil"?29+hh*20:32+hh*26)*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate((dist==="tamil"?0.32:0.02)+(hh-0.5)*0.34);
-      g.globalAlpha=0.52+h2*0.3;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.rotate(fabricStreetAngle(wx,wy,(dist==="tamil"?0.32:0.02))); /* r3 street-aligned */
+      g.globalAlpha=0.670+(h2-0.5)*0.04;
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       /* compound wall line: White Town street edge */
@@ -292,20 +292,15 @@ function* buildPondicherryBackdropGen(){
       g.fillRect(-bw/2,-1.4*k,bw,2.8*k);
       /* parapet + roof plant + courtyard tree + seam: fabric
          roofs read as buildings, not confetti slabs */
-      g.strokeStyle="rgba(16,18,22,.36)";
+      g.strokeStyle="rgba(16,18,22,.28)";
       g.lineWidth=Math.max(1,1.7*k);
       g.strokeRect(-bw/2+1.7*k,-bh/2+1.7*k,bw-3.4*k,bh-3.4*k);
       if(h2>0.4){
-        g.fillStyle="rgba(22,24,28,.32)";
-        g.fillRect(-bw*0.36,-bh*0.34,bw*0.27,bh*0.25);
+        g.fillStyle="rgba(22,24,28,.20)";
+        g.fillRect(-bw*0.34,-bh*0.32,bw*0.22,bh*0.2);
       }
-      if(hh>0.7){
-        g.fillStyle="rgba(44,98,54,.6)";
-        g.beginPath();
-        g.arc(bw*0.25,bh*0.18,Math.min(bw,bh)*0.2,0,7);g.fill();
-        g.fillStyle="rgba(150,210,150,.35)";
-        g.beginPath();
-        g.arc(bw*0.21,bh*0.12,Math.min(bw,bh)*0.1,0,7);g.fill();
+      if(hh>0.84&&fabricInCanopy(wx,wy)){ /* canopy mass, cluster core only (r2) */
+        fabricCanopyMass(g,bw*0.22,bh*0.16,Math.min(bw,bh)*0.3,hh);
       }
       g.strokeStyle="rgba(255,244,220,.15)";
       g.lineWidth=Math.max(1,1.1*k);
@@ -422,11 +417,21 @@ function* buildPondicherryBackdropGen(){
   yield "avenue trees";
   yield "roads";
   /* ---- landmark plans (in scene, never markers) ---- */
-  /* old lighthouse footprint on Goubert Avenue */
-  disc(PON.lighthouse.x,PON.lighthouse.y,26,"#f2ead8",
+  /* old lighthouse in plan on Goubert Avenue (scene match):
+     plinth square, band rings, lamp room */
+  g.fillStyle="rgba(255,242,195,.16)"; /* seaward beam wedge */
+  g.beginPath();g.moveTo(X(PON.lighthouse.x),Y(PON.lighthouse.y));
+  g.lineTo(X(PON.lighthouse.x+300),Y(PON.lighthouse.y+48));
+  g.lineTo(X(PON.lighthouse.x+300),Y(PON.lighthouse.y-48));
+  g.closePath();g.fill();
+  rect(PON.lighthouse.x,PON.lighthouse.y,76,76,0,"#d9c9a4",
     "rgba(90,74,50,.9)");
-  disc(PON.lighthouse.x,PON.lighthouse.y,16,"#c96f4a",null);
-  disc(PON.lighthouse.x,PON.lighthouse.y,7,"#f7e3ae",null);
+  disc(PON.lighthouse.x,PON.lighthouse.y,32,"#f2ead8",
+    "rgba(90,74,50,.9)");
+  disc(PON.lighthouse.x,PON.lighthouse.y,24,"#c96f4a",null);
+  disc(PON.lighthouse.x,PON.lighthouse.y,17,"#f2ead8",null);
+  disc(PON.lighthouse.x,PON.lighthouse.y,11,"#2c3138",null);
+  disc(PON.lighthouse.x,PON.lighthouse.y,5,"#ffe9a8",null);
   /* Gandhi plinth + 8 granite pillars arc */
   rect(PON.gandhi.x,PON.gandhi.y,30,30,0,"#8a7c66",
     "rgba(242,234,216,.85)");
@@ -494,24 +499,11 @@ function schedulePondicherryBackdrop(){
   if(ponBackdrop||ponBakeJob)return ponBackdrop;
   var job={gen:buildPondicherryBackdropGen(),cancelled:false};
   ponBakeJob=job;
-  ponBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||ponBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>ponBakeStats.maxSliceMs){
-          ponBakeStats.maxSliceMs=dt1;
-          ponBakeStats.maxLabel=r.value||"done";}}
-      while(!r.done&&performance.now()-t0<8);
-      ponBakeStats.slices++;
-      if(r.done){ponBakeJob=null;ponBakeStats.done=true;return;}
-    }catch(e){ponBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  ponBakeStats=newBakeStats();
+  runBakeJob(job,ponBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return ponBakeJob===job;},
+    onDone:function(){ponBakeJob=null;},
+    onError:function(){ponBakeJob=null;}});
   return ponBackdrop;
 }
 function freePondicherryBackdrop(){
@@ -519,7 +511,7 @@ function freePondicherryBackdrop(){
   if(ponBackdrop){
     if(typeof freeCanvas==="function")
       freeCanvas(ponBackdrop.canvas);
-    ponBackdrop=null;ponBakeStats.done=false;
+    ponBackdrop=null;ponBakeStats=newBakeStats();
   }
 }
 function drawPondicherryBackdrop(){
@@ -546,7 +538,7 @@ function drawPondicherryBackdrop(){
   sy0=Math.max(0,Math.floor(sy0)-2);
   sx1=Math.min(img.width,Math.ceil(sx1)+2);
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -564,9 +556,9 @@ function drawPondicherryBackdrop(){
 /* ---- gameplay ground: sea/seawall/promenade, canal,
    Bharathi Park. Crisp over backdrop. ---- */
 function drawPondicherryGround(sc){
-  if(!isPondicherryTheme()||sc<0.4)return;
+  if(!isPondicherryTheme()||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   ctx.save();
-  ctx.globalAlpha=Math.max(0.55,topviewLod(sc).shoreDetail);
+  ctx.globalAlpha=topviewLod(sc).shoreDetail; /* to9-intro: no 0.55 floor pop */
   if(ponVisible(PON.seaX,0,2400)){
     ponPolyWorld([[PON.seaX,-1700],[1300,-1700],[1300,1700],
       [PON.seaX,1700]],"rgba(15,74,110,.97)",null);
@@ -651,49 +643,70 @@ function drawPondicherryGround(sc){
 }
 
 /* ---- landmark scene (true form, true site, opaque, no
-   labels). Tall forms upright screen-space (Tokyo R3). ---- */
+   labels). Plan forms; statue/memorial keep small upright
+   cues, the lighthouse is top-view since landmarks round-02. */
 function ponLandmarkScale(sc){
   return Math.min(1.0,Math.max(0.36,sc*1.4));
 }
 function drawPondicherryScene(sc){
   if(!isPondicherryTheme())return;
   var u=ponLandmarkScale(sc);
-  /* Old lighthouse 1836: striped tower, lamp room, beam */
+  /* Old lighthouse 1836 in plan (landmarks round-02, other-8
+     sample: was the last elevation pictogram, a striped tower
+     pasted on the promenade). Square plinth, concentric tower
+     rings in the cream/terracotta bands, gallery ticks, dark
+     lamp room + warm lamp, beam sweeping in plan. */
   if(ponVisible(PON.lighthouse.x,PON.lighthouse.y,900)){
     var lh=PON.lighthouse,ls2=toScreen(lh.x,lh.y);
-    ctx.fillStyle="rgba(0,0,0,.32)";ctx.beginPath();
-    ctx.ellipse(ls2[0]+26*u,ls2[1]+20*u,44*u,11*u,0.65,0,7);
+    var lu=u*(sc<0.9?1.55:1.1); /* round-03: grown district */
+    ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();
+    ctx.ellipse(ls2[0]+24*lu,ls2[1]+18*lu,40*lu,12*lu,0.65,0,7);
     ctx.fill();
-    var beamA=performance.now()/2600;
-    ctx.save();ctx.translate(ls2[0],ls2[1]-96*u);
-    ctx.rotate(Math.sin(beamA)*0.9);
-    var bg=ctx.createLinearGradient(0,0,150*u,0);
-    bg.addColorStop(0,"rgba(255,240,190,.5)");
-    bg.addColorStop(1,"rgba(255,240,190,0)");
+    /* round-03 P1: beam fixed seaward (east, over the Bay) and
+       strong enough to see in frame; the old sweeping beam was
+       invisible in the round-02 capture. Direction from world
+       east through toScreen so it holds at any heading. */
+    var seaS=toScreen(lh.x+240,lh.y+30);
+    var beamAng=Math.atan2(seaS[1]-ls2[1],seaS[0]-ls2[0])+
+      Math.sin(performance.now()/2600)*0.16;
+    ctx.save();ctx.translate(ls2[0],ls2[1]);ctx.rotate(beamAng);
+    var bg=ctx.createLinearGradient(0,0,175*lu,0);
+    bg.addColorStop(0,"rgba(255,242,195,.62)");
+    bg.addColorStop(0.55,"rgba(255,242,195,.30)");
+    bg.addColorStop(1,"rgba(255,242,195,0)");
     ctx.fillStyle=bg;ctx.beginPath();
-    ctx.moveTo(0,0);ctx.lineTo(150*u,-17*u);
-    ctx.lineTo(150*u,17*u);ctx.closePath();ctx.fill();
+    ctx.moveTo(0,0);ctx.lineTo(175*lu,-23*lu);
+    ctx.lineTo(175*lu,23*lu);ctx.closePath();ctx.fill();
     ctx.restore();
-    for(var band=0;band<5;band++){
-      var bw2=(26-band*2.6)*u,by3=ls2[1]+18*u-band*21*u;
-      ctx.fillStyle=band%2?"#c96f4a":"#f2ead8";
-      ctx.beginPath();
-      ctx.moveTo(ls2[0]-bw2,by3);ctx.lineTo(ls2[0]+bw2,by3);
-      ctx.lineTo(ls2[0]+bw2-2.6*u,by3-21*u);
-      ctx.lineTo(ls2[0]-bw2+2.6*u,by3-21*u);
-      ctx.closePath();ctx.fill();
-      ctx.strokeStyle="rgba(90,74,50,.85)";
-      ctx.lineWidth=Math.max(1,1.5*u);ctx.stroke();
+    ctx.save();ctx.translate(ls2[0],ls2[1]);ctx.rotate(camPhi);
+    ctx.fillStyle="#d9c9a4";
+    ctx.beginPath();
+    ctx.roundRect(-30*lu,-30*lu,60*lu,60*lu,6*lu);ctx.fill();
+    ctx.strokeStyle="rgba(90,74,50,.85)";
+    ctx.lineWidth=Math.max(1.1,1.6*lu);ctx.stroke();
+    [[25,"#f2ead8"],[19,"#c96f4a"],[13.5,"#f2ead8"]]
+    .forEach(function(ring){
+      ctx.fillStyle=ring[1];ctx.beginPath();
+      ctx.arc(0,0,ring[0]*lu,0,7);ctx.fill();
+      ctx.strokeStyle="rgba(90,74,50,.8)";
+      ctx.lineWidth=Math.max(1,1.4*lu);ctx.stroke();
+    });
+    /* gallery railing ticks around the lamp room */
+    ctx.strokeStyle="rgba(44,49,56,.85)";
+    ctx.lineWidth=Math.max(1,1.3*lu);ctx.beginPath();
+    for(var gt=0;gt<12;gt++){
+      var ga2=gt/12*Math.PI*2;
+      ctx.moveTo(Math.cos(ga2)*10.5*lu,Math.sin(ga2)*10.5*lu);
+      ctx.lineTo(Math.cos(ga2)*13*lu,Math.sin(ga2)*13*lu);
     }
-    ctx.fillStyle="#2c3138";
-    ctx.fillRect(ls2[0]-11*u,ls2[1]-102*u,22*u,15*u);
+    ctx.stroke();
+    ctx.fillStyle="#2c3138";ctx.beginPath();
+    ctx.arc(0,0,9*lu,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(242,234,216,.9)";
+    ctx.lineWidth=Math.max(1,1.4*lu);ctx.stroke();
     ctx.fillStyle="#ffe9a8";ctx.beginPath();
-    ctx.arc(ls2[0],ls2[1]-96*u,Math.max(2.4,5*u),0,7);
-    ctx.fill();
-    ctx.fillStyle="#8a4a3c";ctx.beginPath();
-    ctx.moveTo(ls2[0]-14*u,ls2[1]-102*u);
-    ctx.lineTo(ls2[0]+14*u,ls2[1]-102*u);
-    ctx.lineTo(ls2[0],ls2[1]-118*u);ctx.closePath();ctx.fill();
+    ctx.arc(0,0,Math.max(2.2,4.2*lu),0,7);ctx.fill();
+    ctx.restore();
   }
   /* Gandhi statue on plinth + 8 granite pillars */
   if(ponVisible(PON.gandhi.x,PON.gandhi.y,800)){
@@ -901,6 +914,10 @@ function drawPondicherryScene(sc){
       ctx.arc(s[0],s[1],1.8,0,7);ctx.fill();
     });
   }
+  /* round-03 P1 label policy: hero labelled, district only,
+     drawn last so no later block covers it */
+  drawLandmarkLabel(PON.lighthouse.x,PON.lighthouse.y,
+    "LIGHTHOUSE",sc,64);
 }
 
 /* ---- transit: PRTC purple/teal electric bus (boulevard),
@@ -1519,9 +1536,6 @@ function validatePondicherryAssets(){
 function pondicherryInfo(){
   return {backdropReady:!!ponBackdrop,
     transit:pondicherryTransitPositions(),
-    bake:{slices:ponBakeStats.slices,
-      maxSliceMs:Math.round(ponBakeStats.maxSliceMs*10)/10,
-      done:ponBakeStats.done,mb:ponBakeStats.mb,
-      maxLabel:ponBakeStats.maxLabel||null},
+    bake:bakeSnapshot(ponBakeStats),
     validate:validatePondicherryAssets()};
 }

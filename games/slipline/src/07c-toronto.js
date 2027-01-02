@@ -93,7 +93,7 @@ function torRectWorld(cx,cy,w,h,fill,stroke,lw){
 
 /* ---- whole-city backdrop plate (bake once, LOD fade like Seattle) */
 var torBackdrop=null,torBakeJob=null;
-var torBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var torBakeStats=newBakeStats();
 function* buildTorontoBackdropGen(){
   var minX=-950,maxX=950,minY=-1800,maxY=1000,k=0.42;
   var c=document.createElement("canvas");
@@ -129,7 +129,7 @@ function* buildTorontoBackdropGen(){
     downtown:["#5b626a","#686e76","#74716a","#63564a"]};
   function roofCell(cx,cy,w,h,hh,pal){
     g.globalAlpha=0.86;
-    g.fillStyle=pal[Math.floor(hh*pal.length)%pal.length];
+    g.fillStyle=fabricRoofPaint(pal,cx,cy,hh);
     g.fillRect((cx-w/2)*k,(cy-h/2)*k,w*k,h*k);
     g.globalAlpha=1;
     if(hh>0.45){ /* rooftop plant / penthouse, hashed corner */
@@ -137,7 +137,7 @@ function* buildTorontoBackdropGen(){
       g.fillRect((cx-w/2+w*(0.12+hh*0.5))*k,
         (cy-h/2+h*0.16)*k,w*0.24*k,h*0.3*k);
     }
-    g.fillStyle="rgba(255,214,150,"+(0.03+hh*0.06)+")";
+    g.fillStyle="rgba(255,214,150,"+(0.015+0.03*fabricValue(cx,cy))+")";
     g.fillRect((cx-w*0.22)*k,(cy-h*0.22)*k,w*0.2*k,h*0.18*k);
     /* parapet + seam + courtyard tree: roofs read as buildings,
        not grey checker slabs, at district/intro-mid zoom */
@@ -149,17 +149,17 @@ function* buildTorontoBackdropGen(){
     g.lineWidth=Math.max(1,1.1*k);
     g.beginPath();g.moveTo((cx-w/2)*k,cy*k);
     g.lineTo((cx+w/2)*k,cy*k);g.stroke();
-    if(hh>0.68){
-      g.fillStyle="rgba(46,102,58,.62)";
-      g.beginPath();
-      g.arc((cx+w*0.26)*k,(cy+h*0.16)*k,
-        Math.min(w,h)*0.2*k,0,7);g.fill();
+    if(hh>0.8&&fabricInCanopy(cx,cy)){ /* canopy mass, cluster core (r2) */
+      fabricCanopyMass(g,(cx+w*0.26)*k,(cy+h*0.16)*k,
+        Math.min(w,h)*0.3*k,hh);
     }
   }
   g.save();
   g.translate(X(0),Y(-380));g.rotate(-TOR_GRID_ANG);
   for(var bx=-1150;bx<1150;bx+=46){
-    for(var by=-1500;by<1500;by+=46){
+    yield "fabric"; /* perf r1: every column, was every 8 */
+    for(var by=-1500,byi=0;by<1500;by+=46,byi++){
+      if(byi%16===15)yield "fabric";
       /* block centre back to world for district/shore tests */
       /* bake +y is south: world dy flips the rotated by term */
       var wx=bx*Math.cos(TOR_GRID_ANG)+by*Math.sin(TOR_GRID_ANG);
@@ -170,23 +170,23 @@ function* buildTorontoBackdropGen(){
       var jx=(hh-0.5)*9,jy=(h2-0.5)*9;
       var cx=bx+jx,cy=by+jy;
       if(hh<0.06){ /* park / lot: filled, not a checker hole */
-        g.fillStyle=hh<0.03?"#2e4f36":"#454c54";
+        g.fillStyle=hh<0.03?"#33483a":"#454c54";
         g.fillRect((cx-19)*k,(cy-17)*k,38*k,34*k);
         continue;
       }
       var dist=torDistrict(wx,wy);
       var pal=roofs[dist]||roofs.downtown;
-      var inset=2.5+h2*6.5;
-      var cw=46-inset*2,ch=46-(2.5+hh*6.5)*2;
+      var inset=2+h2*4;
+      var cw=46-inset*2,ch=46-(2+hh*4)*2;
       if(dist==="waterfront"&&hh>0.18){
         /* harbourfront slabs run long along the shore, not squares */
-        roofCell(cx,cy,62+h2*22,24+hh*12,hh,pal);
+        roofCell(cx,cy,66+h2*22,30+hh*12,hh,pal);
         continue;
       }
       var split=hh;
-      if(split<0.3){
+      if(split<0.52){ /* r2: merged parcels, 4-way split rare */
         roofCell(cx,cy,cw,ch,hh,pal);
-      }else if(split<0.62){ /* two slabs, hashed seam */
+      }else if(split<0.92){ /* two slabs, hashed seam */
         var seam=0.34+h2*0.32;
         roofCell(cx-cw/2+cw*seam/2,cy,cw*seam-2,ch,
           hash(bx+9,by),pal);
@@ -200,7 +200,6 @@ function* buildTorontoBackdropGen(){
         });
       }
     }
-    if((bx/46)%8===0)yield "fabric";
   }
   g.restore();
   /* parks: Nathan Phillips, Osgoode, Clarence Sq, St James */
@@ -311,17 +310,19 @@ function* buildTorontoBackdropGen(){
     "rgba(90,100,110,.6)");
   /* CN plan (R3 P1): pod disc + three shaft fins to ground
      feet, so the tower reads as a shaft, not a target */
-  g.strokeStyle="rgba(216,208,190,.9)";g.lineWidth=6*k;
+  g.strokeStyle="rgba(216,208,190,.9)";g.lineWidth=8*k;
   g.lineCap="round";
   for(var cf=0;cf<3;cf++){
     var ca=cf/3*Math.PI*2+0.5;
     g.beginPath();g.moveTo(X(TOR.cn.x),Y(TOR.cn.y));
-    g.lineTo(X(TOR.cn.x+Math.cos(ca)*34),
-      Y(TOR.cn.y+Math.sin(ca)*34));g.stroke();
+    g.lineTo(X(TOR.cn.x+Math.cos(ca)*48),
+      Y(TOR.cn.y+Math.sin(ca)*48));g.stroke();
+    disc(TOR.cn.x+Math.cos(ca)*48,TOR.cn.y+Math.sin(ca)*48,7,
+      "#b7ad97",null);
   }
-  disc(TOR.cn.x,TOR.cn.y,16,"#ddd6c6","#a89d84");
-  disc(TOR.cn.x,TOR.cn.y,10,"#e6dfd0",null);
-  disc(TOR.cn.x,TOR.cn.y,3.5,"#cfc6b0",null);
+  disc(TOR.cn.x,TOR.cn.y,23,"#cfc6b0","#a89d84");
+  disc(TOR.cn.x,TOR.cn.y,14,"#e6dfd0",null);
+  disc(TOR.cn.x,TOR.cn.y,5,"#cfc6b0",null);
   /* Union plan: vaulted trainshed bands + headhouse + rail fan */
   g.save();g.translate(X(TOR.union.x),Y(TOR.union.y));
   g.rotate(-TOR_GRID_ANG);
@@ -363,29 +364,18 @@ function scheduleTorontoBackdrop(){
   if(torBackdrop||torBakeJob)return torBackdrop;
   var job={gen:buildTorontoBackdropGen(),cancelled:false};
   torBakeJob=job;
-  torBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||torBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{r=job.gen.next();}while(!r.done&&
-        performance.now()-t0<8);
-      torBakeStats.slices++;
-      torBakeStats.maxSliceMs=Math.max(torBakeStats.maxSliceMs,
-        performance.now()-t0);
-      if(r.done){torBakeJob=null;torBakeStats.done=true;return;}
-    }catch(e){torBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  torBakeStats=newBakeStats();
+  runBakeJob(job,torBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return torBakeJob===job;},
+    onDone:function(){torBakeJob=null;},
+    onError:function(){torBakeJob=null;}});
   return torBackdrop;
 }
 function freeTorontoBackdrop(){
   if(torBakeJob){torBakeJob.cancelled=true;torBakeJob=null;}
   if(torBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(torBackdrop.canvas);
-    torBackdrop=null;torBakeStats.done=false;
+    torBackdrop=null;torBakeStats=newBakeStats();
   }
 }
 function drawTorontoBackdrop(){
@@ -493,7 +483,7 @@ for(var hx=cell0;hx<x1;hx+=62){
 
 /* ---- gameplay waterfront: rail lands, Gardiner, quay, harbour ---- */
 function drawTorontoWaterfront(sc){
-  if(!isTorontoTheme()||sc<0.55)return;
+  if(!isTorontoTheme()||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   ctx.save();
   ctx.globalAlpha=topviewLod(sc).shoreDetail;
   var x0=cam.x-900,x1=cam.x+900;
@@ -893,41 +883,45 @@ function drawTorontoScene(sc){
      Not the Space Needle tripod. Height 553m drives the lean. */
   if(!torVisible(TOR.cn.x,TOR.cn.y,420))return;
   var s=toScreen(TOR.cn.x,TOR.cn.y);
+  /* landmarks round-02 (other-8): pod/feet grow at district
+     zoom only, so the tower is not dwarfed by the dome;
+     gameplay footprint unchanged */
+  var cu=u*(sc<0.9?1.5:(sc<1.6?1.2:1));
   var podLean=torLean(346,sc),skyLean=torLean(447,sc);
   ctx.fillStyle="rgba(0,0,0,.3)";
   ctx.beginPath();
-  ctx.ellipse(s[0]+26*u,s[1]+30*u,34*u,13*u,0.72,0,7);ctx.fill();
+  ctx.ellipse(s[0]+26*cu,s[1]+30*cu,34*cu,13*cu,0.72,0,7);ctx.fill();
   ctx.fillStyle="rgba(24,32,42,.4)";
-  ctx.beginPath();ctx.arc(s[0],s[1],19*u,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(s[0],s[1],19*cu,0,7);ctx.fill();
   /* shaft cue (R3 P1): three tapered concrete fins from wide
      ground feet converging to the pod - the lean itself shows
      the shaft, feet anchor it to the plaza */
   for(var fi=0;fi<3;fi++){
     var fa=fi/3*Math.PI*2+0.5+camPhi;
-    var fx=s[0]+Math.cos(fa)*17*u,fy=s[1]+Math.sin(fa)*17*u;
+    var fx=s[0]+Math.cos(fa)*17*cu,fy=s[1]+Math.sin(fa)*17*cu;
     var px2=-Math.sin(fa),py2=Math.cos(fa);
     ctx.fillStyle="rgba(203,194,174,.95)";
     ctx.beginPath();
-    ctx.moveTo(fx+px2*4.6*u,fy+py2*4.6*u);
-    ctx.lineTo(fx-px2*4.6*u,fy-py2*4.6*u);
-    ctx.lineTo(s[0]+podLean[0]-px2*1.6*u,
-      s[1]+podLean[1]-py2*1.6*u);
-    ctx.lineTo(s[0]+podLean[0]+px2*1.6*u,
-      s[1]+podLean[1]+py2*1.6*u);
+    ctx.moveTo(fx+px2*4.6*cu,fy+py2*4.6*cu);
+    ctx.lineTo(fx-px2*4.6*cu,fy-py2*4.6*cu);
+    ctx.lineTo(s[0]+podLean[0]-px2*1.6*cu,
+      s[1]+podLean[1]-py2*1.6*cu);
+    ctx.lineTo(s[0]+podLean[0]+px2*1.6*cu,
+      s[1]+podLean[1]+py2*1.6*cu);
     ctx.closePath();ctx.fill();
     ctx.strokeStyle="rgba(120,112,94,.6)";
-    ctx.lineWidth=Math.max(1,0.8*u);ctx.stroke();
+    ctx.lineWidth=Math.max(1,0.8*cu);ctx.stroke();
     ctx.fillStyle="#b7ad97"; /* ground foot */
-    ctx.beginPath();ctx.arc(fx,fy,4.8*u,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(fx,fy,4.8*cu,0,7);ctx.fill();
   }
   /* hexagonal shaft plan at ground */
   ctx.save();ctx.translate(s[0],s[1]);ctx.rotate(camPhi);
   ctx.fillStyle="#d8d0be";ctx.strokeStyle="#8d8574";
-  ctx.lineWidth=Math.max(1,u);
+  ctx.lineWidth=Math.max(1,cu);
   ctx.beginPath();
   for(var hi=0;hi<6;hi++){
     var ha=hi/6*Math.PI*2+Math.PI/6;
-    var hx2=Math.cos(ha)*7*u,hy2=Math.sin(ha)*7*u;
+    var hx2=Math.cos(ha)*7*cu,hy2=Math.sin(ha)*7*cu;
     if(hi===0)ctx.moveTo(hx2,hy2);else ctx.lineTo(hx2,hy2);
   }
   ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
@@ -936,45 +930,47 @@ function drawTorontoScene(sc){
      faint radial seams, no coloured wash ring. */
   var px=s[0]+podLean[0],py=s[1]+podLean[1];
   ctx.fillStyle="#cfc6b0";
-  ctx.beginPath();ctx.arc(px,py,12*u,0,7);ctx.fill();
-  ctx.strokeStyle="#a89d84";ctx.lineWidth=Math.max(1,1.1*u);
-  ctx.beginPath();ctx.arc(px,py,12*u,0,7);ctx.stroke();
+  ctx.beginPath();ctx.arc(px,py,12*cu,0,7);ctx.fill();
+  ctx.strokeStyle="#a89d84";ctx.lineWidth=Math.max(1,1.1*cu);
+  ctx.beginPath();ctx.arc(px,py,12*cu,0,7);ctx.stroke();
   ctx.strokeStyle="rgba(70,78,88,.85)";
-  ctx.lineWidth=Math.max(1.4,1.9*u);
-  ctx.beginPath();ctx.arc(px,py,10.4*u,0,7);ctx.stroke();
+  ctx.lineWidth=Math.max(1.4,1.9*cu);
+  ctx.beginPath();ctx.arc(px,py,10.4*cu,0,7);ctx.stroke();
   ctx.fillStyle="#ddd6c6";
-  ctx.beginPath();ctx.arc(px,py,9.2*u,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(px,py,9.2*cu,0,7);ctx.fill();
   /* window band ticks, no concentric rings (R3 P1) */
   ctx.strokeStyle="rgba(70,78,88,.75)";
-  ctx.lineWidth=Math.max(1,1.1*u);
+  ctx.lineWidth=Math.max(1,1.1*cu);
   for(var sp=0;sp<16;sp++){
     var spa=sp/16*Math.PI*2;
     ctx.beginPath();
-    ctx.moveTo(px+Math.cos(spa)*9.6*u,py+Math.sin(spa)*9.6*u);
-    ctx.lineTo(px+Math.cos(spa)*11.2*u,py+Math.sin(spa)*11.2*u);
+    ctx.moveTo(px+Math.cos(spa)*9.6*cu,py+Math.sin(spa)*9.6*cu);
+    ctx.lineTo(px+Math.cos(spa)*11.2*cu,py+Math.sin(spa)*11.2*cu);
     ctx.stroke();
   }
   ctx.fillStyle="#e6dfd0";
-  ctx.beginPath();ctx.arc(px,py,3.4*u,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(px,py,3.4*cu,0,7);ctx.fill();
   /* SkyPod + antenna above the main pod, same pale concrete */
   var kx=s[0]+skyLean[0],ky=s[1]+skyLean[1];
   ctx.strokeStyle="rgba(216,208,190,.95)";
-  ctx.lineWidth=Math.max(1.4,2.2*u);
+  ctx.lineWidth=Math.max(1.4,2.2*cu);
   ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(kx,ky);ctx.stroke();
   ctx.fillStyle="#ddd6c6";
-  ctx.beginPath();ctx.arc(kx,ky,4.6*u,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(kx,ky,4.6*cu,0,7);ctx.fill();
   ctx.strokeStyle="rgba(140,130,108,.85)";
-  ctx.lineWidth=Math.max(1,0.9*u);
-  ctx.beginPath();ctx.arc(kx,ky,4.6*u,0,7);ctx.stroke();
+  ctx.lineWidth=Math.max(1,0.9*cu);
+  ctx.beginPath();ctx.arc(kx,ky,4.6*cu,0,7);ctx.stroke();
   var antLean=torLean(553,sc);
   ctx.strokeStyle="rgba(240,236,226,.95)";
-  ctx.lineWidth=Math.max(1.2,1.4*u);
+  ctx.lineWidth=Math.max(1.2,1.4*cu);
   ctx.beginPath();ctx.moveTo(kx,ky);
   ctx.lineTo(s[0]+antLean[0],s[1]+antLean[1]);ctx.stroke();
   ctx.fillStyle="#fff3d0";
   ctx.beginPath();
   ctx.arc(s[0]+antLean[0],s[1]+antLean[1],
-    Math.max(1.6,1.5*u),0,7);ctx.fill();
+    Math.max(1.6,1.5*cu),0,7);ctx.fill();
+  /* round-03 P1 label policy: hero labelled, district only */
+  drawLandmarkLabel(TOR.cn.x-105,TOR.cn.y,"CN TOWER",sc,44);
 }
 
 /* ---- streetcar tracks, poles, stops, King transit priority ---- */
@@ -1477,8 +1473,6 @@ function torStreetcarPositions(nowMs){
 function torontoInfo(){
   return {backdropReady:!!torBackdrop,
     streetcars:torStreetcarPositions(),
-    bake:{slices:torBakeStats.slices,
-      maxSliceMs:Math.round(torBakeStats.maxSliceMs*10)/10,
-      done:torBakeStats.done,mb:torBakeStats.mb},
+    bake:bakeSnapshot(torBakeStats),
     validate:validateTorontoAssets()};
 }

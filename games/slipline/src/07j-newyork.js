@@ -245,7 +245,7 @@ function nycPlaneTree(x,y,sc,seed){
 
 /* ---- whole-Manhattan backdrop plate (bake once, LOD fade) ---- */
 var nycBackdrop=null,nycBakeJob=null;
-var nycBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var nycBakeStats=newBakeStats();
 function* buildNewYorkBackdropGen(){
   var minX=-1750,maxX=1750,minY=-1800,maxY=1800,k=0.22;
   var c=document.createElement("canvas");
@@ -367,9 +367,9 @@ function* buildNewYorkBackdropGen(){
     NYC.statue];
   for(var bx=-1700;bx<1720;bx+=44){
     for(var by=-1740;by<1760;by+=44){
-      if(((by+1740)/44)%7===0)yield "fabric";
+      if(((by+1740)/44)%2===0)yield "fabric"; /* perf r1 slice cap */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*54,wy=by+(h2-0.5)*54;
+      var wx=bx+fabricRowShift(by,44)+(hh-0.5)*16,wy=by+(h2-0.5)*16; /* r3 row stagger */
       if(nycOnGreen(wx,wy))continue;
       if(hh<0.07)continue;
       var blocked=false;
@@ -382,20 +382,20 @@ function* buildNewYorkBackdropGen(){
       if(dist==="water"||dist==="centralpark")continue;
       var far=(dist==="newjersey"||dist==="queens"||
         dist==="brooklyn");
-      if(hh>0.9){ /* street tree dot in fabric */
-        g.fillStyle="rgba(44,96,54,.75)";
-        g.beginPath();g.arc(X(wx),Y(wy),(7+h2*8)*k,0,7);g.fill();
+      if(hh>0.94&&fabricInCanopy(wx,wy)){ /* street-tree cluster */
+        fabricCanopyMass(g,X(wx),Y(wy),(11+h2*9)*k,hh);
         continue;
       }
       var pal=roofs[dist]||roofs.midtown;
       /* long block: length along crosstown axis */
-      var bw=(36+h2*44+(hh>0.88?30:0))*k;
-      var bh=(20+hh*26+(h2>0.9?18:0))*k;
+      var bw=(38+h2*40+(hh>0.88?26:0))*k;
+      var bh=(30+hh*22+(h2>0.9?16:0))*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate((far?0.12:0.5)+(hh-0.5)*0.34);
-      g.globalAlpha=(far?0.3:0.55)+h2*0.3;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.rotate(fabricStreetAngle(wx,wy,(far?0.12:0.5))); /* r3 street-aligned */
+      g.globalAlpha=(far?0.45:0.7)+(h2-0.5)*0.04; /* same mean, narrow spread */
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       g.strokeStyle="rgba(20,22,28,.5)";g.lineWidth=2*k;
@@ -414,7 +414,7 @@ function* buildNewYorkBackdropGen(){
         g.fill();
       }
       if(hh>0.55){
-        g.fillStyle="rgba(255,226,165,"+(0.05+hh*0.09)+")";
+        g.fillStyle="rgba(255,226,165,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
       g.restore();
@@ -541,13 +541,13 @@ function* buildNewYorkBackdropGen(){
   /* landmark plans (in scene, never markers) */
   /* Empire generic: limestone setback tiers + mooring mast */
   var em=NYC.empire;
-  rect(em.x,em.y,168,118,-0.5,"#5f564a",
+  rect(em.x,em.y,142,100,-0.5,"#524a40",
     "rgba(245,232,200,.9)");
-  rect(em.x,em.y,130,90,-0.5,"#6e6355",null);
-  rect(em.x,em.y,92,64,-0.5,"#7d7264",null);
-  rect(em.x,em.y,56,42,-0.5,"#8d8172",
+  rect(em.x,em.y,111,77,-0.5,"#5d5347",null);
+  rect(em.x,em.y,80,57,-0.5,"#6a6052",null);
+  rect(em.x,em.y,51,38,-0.5,"#7a6e5c",
     "rgba(245,232,200,.9)");
-  rect(em.x,em.y,30,30,-0.5,"#a89a82",null); /* mast base */
+  rect(em.x,em.y,30,30,-0.5,"#8d7f68",null); /* mast base */
   disc(em.x,em.y,6,"#fff6da",null);
   yield "empire";
   /* Chrysler generic: terraced crown arcs + spire */
@@ -671,31 +671,18 @@ function scheduleNewYorkBackdrop(){
   if(nycBackdrop||nycBakeJob)return nycBackdrop;
   var job={gen:buildNewYorkBackdropGen(),cancelled:false};
   nycBakeJob=job;
-  nycBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||nycBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>nycBakeStats.maxSliceMs){
-          nycBakeStats.maxSliceMs=dt1;
-          nycBakeStats.maxLabel=r.value||"done";}
-      }while(!r.done&&performance.now()-t0<8);
-      nycBakeStats.slices++;
-      if(r.done){nycBakeJob=null;nycBakeStats.done=true;return;}
-    }catch(e){nycBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  nycBakeStats=newBakeStats();
+  runBakeJob(job,nycBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return nycBakeJob===job;},
+    onDone:function(){nycBakeJob=null;},
+    onError:function(){nycBakeJob=null;}});
   return nycBackdrop;
 }
 function freeNewYorkBackdrop(){
   if(nycBakeJob){nycBakeJob.cancelled=true;nycBakeJob=null;}
   if(nycBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(nycBackdrop.canvas);
-    nycBackdrop=null;nycBakeStats.done=false;
+    nycBackdrop=null;nycBakeStats=newBakeStats();
   }
 }
 function drawNewYorkBackdrop(){
@@ -723,7 +710,7 @@ function drawNewYorkBackdrop(){
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
   /* intro-mid continuity: backdrop fades across the whole dive
      to gameplay scale, never a dark void off the graph */
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -744,7 +731,7 @@ function drawNewYorkBackdrop(){
 function drawNewYorkGround(sc){
   if(!isNewYorkTheme()||sc<0.4)return;
   ctx.save();
-  ctx.globalAlpha=Math.max(0.55,topviewLod(sc).shoreDetail);
+  ctx.globalAlpha=topviewLod(sc).shoreDetail; /* to9-intro: no 0.55 floor pop */
   /* rivers crisp: water, shoreline, piers, boats */
   [[NYC.hudson,205,-1],[NYC.eastRiver,185,1]].forEach(
   function(rv){
@@ -929,7 +916,9 @@ function nycTower(x,y,w,dep,h,ang,tiers){
   var sc=viewScale(),s=toScreen(x,y);
   var u=nycLandmarkScale(sc);
   if(s[0]<-520||s[0]>W+520||s[1]<-620||s[1]>H+620)return null;
-  var offX=h*0.16*u,offY=-h*0.27*u;
+  /* district loop: lean halved so setback tiers read as a
+     top-view plan on their footprint, not a diagonal slab stack */
+  var offX=h*0.07*u,offY=-h*0.12*u;
   ctx.save();ctx.translate(s[0],s[1]);ctx.rotate(camPhi-(ang||0));
   ctx.fillStyle="rgba(0,0,0,.34)";
   ctx.beginPath();
@@ -951,7 +940,7 @@ function nycTower(x,y,w,dep,h,ang,tiers){
   ctx.lineTo(offX+twT/2,offY-tdT/2);
   ctx.closePath();ctx.fill();
   /* lit windows on the south wall */
-  ctx.fillStyle="rgba(255,226,165,.55)";
+  ctx.fillStyle="rgba(255,226,165,.4)";
   var cols=Math.max(3,Math.round(w/13));
   var rows=Math.max(2,Math.round(h/52));
   for(var wi=0;wi<cols;wi++)for(var wj=0;wj<rows;wj++){
@@ -961,16 +950,41 @@ function nycTower(x,y,w,dep,h,ang,tiers){
     ctx.fillRect(fx+offX*((wj+0.5)/rows)-1.4*u,fy-1.8*u,
       2.8*u,3.6*u);
   }
-  /* stacked setback roof tiers, opaque rects */
+  /* setback roof tiers in plan: chamfered Art Deco corners,
+     limestone pier stripes, terrace paving on each setback */
+  function tierPath(cx,cy,tw,td){
+    var ch=Math.min(tw,td)*0.16;
+    ctx.beginPath();
+    ctx.moveTo(cx-tw/2+ch,cy-td/2);ctx.lineTo(cx+tw/2-ch,cy-td/2);
+    ctx.lineTo(cx+tw/2,cy-td/2+ch);ctx.lineTo(cx+tw/2,cy+td/2-ch);
+    ctx.lineTo(cx+tw/2-ch,cy+td/2);ctx.lineTo(cx-tw/2+ch,cy+td/2);
+    ctx.lineTo(cx-tw/2,cy+td/2-ch);ctx.lineTo(cx-tw/2,cy-td/2+ch);
+    ctx.closePath();
+  }
   tiers.forEach(function(tr,ti){
     var f=tr[0],tf=tiers.length>1?ti/(tiers.length-1):1;
     var tw=w*f*u,td=dep*f*u;
     var cx=offX*tf,cy=offY*tf;
     ctx.fillStyle=tr[1];
-    ctx.fillRect(cx-tw/2,cy-td/2,tw,td);
-    ctx.strokeStyle="rgba(245,238,220,.8)";
+    tierPath(cx,cy,tw,td);ctx.fill();
+    ctx.strokeStyle="rgba(245,238,220,.85)";
     ctx.lineWidth=Math.max(1,1.5*u);
-    ctx.strokeRect(cx-tw/2,cy-td/2,tw,td);
+    tierPath(cx,cy,tw,td);ctx.stroke();
+    /* pier stripes + lit window band on the south edge */
+    ctx.save();tierPath(cx,cy,tw,td);ctx.clip();
+    ctx.strokeStyle="rgba(52,46,38,.4)";
+    ctx.lineWidth=Math.max(1,1.2*u);ctx.beginPath();
+    for(var pier2=-4;pier2<=4;pier2++){
+      ctx.moveTo(cx+pier2*tw/9,cy-td/2);
+      ctx.lineTo(cx+pier2*tw/9,cy+td/2);
+    }
+    ctx.stroke();
+    ctx.fillStyle="rgba(255,214,150,.32)";
+    ctx.fillRect(cx-tw/2,cy+td/2-Math.max(2,3.4*u),tw,
+      Math.max(2,3.4*u));
+    ctx.fillStyle="rgba(255,255,255,.14)";
+    ctx.fillRect(cx-tw/2,cy-td/2,tw,Math.max(1.6,2.6*u));
+    ctx.restore();
     /* parapet inset + pier rhythm on edges only; no
        crosshair/target motif (R3 P0-2) */
     ctx.strokeStyle="rgba(40,36,30,.5)";
@@ -999,28 +1013,32 @@ function drawNewYorkScene(sc){
   if(!isNewYorkTheme())return;
   var em=NYC.empire;
   if(nycVisible(em.x,em.y,1500)){
-    var e=nycTower(em.x,em.y,104,76,em.h,-0.5,[
-      [1,"#6e6355","#544c42","#60584c"],
-      [0.78,"#7d7264","#60584c","#6e6455"],
-      [0.56,"#7d7264","#60584c","#6e6455"],
-      [0.36,"#8d8172","#6e6355","#7d7264"]]);
+    /* round-02 P1: +15% footprint, darker limestone tiers so
+       chamfers/pier stripes survive the (halved) crown glow */
+    var e=nycTower(em.x,em.y,120,87,em.h,-0.5,[
+      [1,"#5d5347","#463f36","#524a40"],
+      [0.78,"#6a6052","#524a40","#5d5548"],
+      [0.56,"#6a6052","#524a40","#5d5548"],
+      [0.36,"#7a6e5c","#5d5347","#6a6052"]]);
     if(e){ /* mooring mast + lit crown */
       var mx=e.s[0]+e.offX,my=e.s[1]+e.offY;
       ctx.strokeStyle="rgba(245,238,220,.95)";
       ctx.lineWidth=Math.max(1.6,2.6*e.u);ctx.lineCap="round";
       ctx.beginPath();ctx.moveTo(mx,my);
-      ctx.lineTo(mx+7*e.u,my-52*e.u);ctx.stroke();
+      ctx.lineTo(mx+4*e.u,my-30*e.u);ctx.stroke();
       ctx.fillStyle="#fff6da";ctx.beginPath();
-      ctx.arc(mx+7*e.u,my-54*e.u,Math.max(2.2,4*e.u),0,7);
+      ctx.arc(mx+4*e.u,my-32*e.u,Math.max(2.2,4*e.u),0,7);
       ctx.fill();
+      /* crown glow halved (round-02 P1: was washing the tiers
+         into a lit wedding cake); terrace edge + mast carry it */
       var glow=ctx.createRadialGradient(mx,my-18*e.u,2,
-        mx,my-18*e.u,64*e.u);
-      glow.addColorStop(0,"rgba(255,214,150,.5)");
+        mx,my-18*e.u,32*e.u);
+      glow.addColorStop(0,"rgba(255,214,150,.25)");
       glow.addColorStop(1,"rgba(255,214,150,0)");
       ctx.fillStyle=glow;ctx.beginPath();
-      ctx.arc(mx,my-18*e.u,64*e.u,0,7);ctx.fill();
+      ctx.arc(mx,my-18*e.u,32*e.u,0,7);ctx.fill();
       /* mooring-mast cap trapezoid + lit crown band */
-      ctx.fillStyle="#a89a82";ctx.beginPath();
+      ctx.fillStyle="#8d7f68";ctx.beginPath();
       ctx.moveTo(mx-13*e.u,my+6*e.u);
       ctx.lineTo(mx+13*e.u,my+6*e.u);
       ctx.lineTo(mx+6*e.u,my-16*e.u);
@@ -1031,6 +1049,7 @@ function drawNewYorkScene(sc){
       ctx.beginPath();
       ctx.moveTo(mx-20*e.u,my+10*e.u);
       ctx.lineTo(mx+20*e.u,my+10*e.u);ctx.stroke();
+      drawLandmarkLabel(em.x,em.y,"EMPIRE STATE",sc,52);
     }
   }
   var ch=NYC.chrysler;
@@ -1433,7 +1452,7 @@ function drawNewYorkTransit(sc){
    bike lane, ladder crosswalks, don't-block-the-box, Park Ave
    median, Broadway plaza pavers, sidewalk sheds ---- */
 function drawNewYorkMarkings(sc){
-  if(!isNewYorkTheme()||sc<0.55)return;
+  if(!isNewYorkTheme()||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   var ms=Math.min(sc,1.45);
   var lod=topviewLod(sc);
   ctx.save();
@@ -1905,9 +1924,6 @@ function newYorkInfo(){
     transit:nycTransitState().map(function(v){
       return {kind:v.kind,x:Math.round(v.x),y:Math.round(v.y)};
     }),
-    bake:{slices:nycBakeStats.slices,
-      maxSliceMs:Math.round(nycBakeStats.maxSliceMs*10)/10,
-      done:nycBakeStats.done,mb:nycBakeStats.mb,
-      maxLabel:nycBakeStats.maxLabel||null},
+    bake:bakeSnapshot(nycBakeStats),
     validate:validateNewYorkAssets()};
 }

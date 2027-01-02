@@ -18,7 +18,7 @@
                     specular width, clear-coat highlight band,
                     detailed vector panel/mirror/crease lines
                     (the 2D stand-in for a high-poly mesh).
-     gfxPostPass    end of draw(), before the speedometer:
+     gfxPostPass    end of draw():
                     ACES split-tone grade + film grain as one
                     cached third-res alpha-tint overlay, and
                     peripheral motion-blur streaks. DOM HUD is
@@ -494,4 +494,270 @@ function gfxStats(){
     spriteMB:Math.round(mb*1000)/1000,
     sprites:Object.keys(GFX.sprites).length,
     tints:Object.keys(GFX.tints).length,reduceMotion:!!reduceMotion};
+}
+
+/* =====================================================================
+   DISTRICT FABRIC COHERENCE (to9 fabric loop, round 01)
+   Root cause of the confetti read: every fabric cell independently
+   hashed its roof hue, lot kind, rotation and tree dot, so neighbours
+   jumped yellow/white/terracotta/green with no street or block logic.
+   Fix is spatial, not a new palette: roof family, lot kind, vegetation
+   and tilt are sampled from low-frequency value-noise fields (one
+   district = one family, parcels vary only in value), while each city
+   keeps its own palette. Pure + deterministic; bake-time only, zero
+   per-frame cost. detailHash is defined in 07-render (loaded first). */
+var FABRIC_ROOF_FIELD_M=240;   /* roof-family district size */
+var FABRIC_GREEN_FIELD_M=300;  /* vegetation cluster size */
+var FABRIC_LOT_FIELD_M=210;    /* lot-kind district size */
+var FABRIC_VALUE_FIELD_M=280;  /* roof value district size (r2) */
+function fabricField(x,y,scaleM,salt){
+  var gx=x/scaleM,gy=y/scaleM;
+  var ix=Math.floor(gx),iy=Math.floor(gy);
+  var fx=gx-ix,fy=gy-iy;
+  var sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);
+  var a=detailHash(ix*57+salt,iy*57-salt);
+  var b=detailHash((ix+1)*57+salt,iy*57-salt);
+  var c=detailHash(ix*57+salt,(iy+1)*57-salt);
+  var d=detailHash((ix+1)*57+salt,(iy+1)*57-salt);
+  return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy;
+}
+/* Roof family from the district field: neighbours share a family,
+   a rare parcel (seed>0.96) takes the next family as an accent.
+   Per-parcel variation stays in the caller's value/tone jitter. */
+function fabricRoofIndex(palLen,x,y,seed){
+  if(palLen<=1)return 0;
+  var f=fabricField(x,y,FABRIC_ROOF_FIELD_M,17);
+  var idx=Math.min(palLen-1,Math.floor(f*palLen));
+  if(seed>0.96)idx=(idx+1)%palLen;
+  return idx;
+}
+function fabricRoofHex(pal,x,y,seed){
+  return pal[fabricRoofIndex(pal.length,x,y,seed)];
+}
+/* Round 02 (review P1-2): value was the new checkerboard. Family
+   agreed, but per-parcel alpha/lit-patch/tone hashes alternated
+   light/dark neighbours (waffle). Value now comes from its own
+   low-frequency field; the per-parcel seed may move it by at most
+   +-1.5%, so neighbour value delta is capped by the field gradient
+   (~0.16 over 280m), not by a hash. */
+function fabricValue(x,y){
+  return fabricField(x,y,FABRIC_VALUE_FIELD_M,97);
+}
+function fabricValueMul(x,y,seed){
+  return 0.92+0.16*fabricValue(x,y)+((seed||0.5)-0.5)*0.03;
+}
+/* Roof paint (r3 seam + palette): round 02 pulled every family
+   38% to its palette mean at full value, so backdrop tiles sat
+   ~30 RGB above the darker detail layer (the visible seam) and
+   Delhi/Bengaluru/Chennai/London converged on one washed
+   brown-grey. Now value is compressed toward the detail mean
+   (bright stucco/zinc palettes come down to detail value, dark
+   palettes barely move) while chroma is pushed AWAY from the
+   palette mean, so city identity is carried by hue at matched
+   value. Neighbour value delta stays field-capped (r2 gate). */
+var FABRIC_SEAM_VALUE=68;   /* detail-layer mean the backdrop meets */
+var FABRIC_VALUE_KEEP=0.36; /* share of palette value kept vs seam */
+var FABRIC_CHROMA=1.3;      /* hue separation restored, not pulled */
+var fabricPalMeanCache=(typeof WeakMap!=="undefined")?
+  new WeakMap():null;
+function fabricRoofPaint(pal,x,y,seed){
+  var hex=fabricRoofHex(pal,x,y,seed);
+  var n=parseInt(hex.slice(1),16);
+  var r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  /* perf r1: palette mean was re-parsed per parcel; cache by
+     palette identity, exact same mean values */
+  var mean=fabricPalMeanCache&&fabricPalMeanCache.get(pal);
+  if(!mean){
+    var mr0=0,mg0=0,mb0=0;
+    for(var i=0;i<pal.length;i++){
+      var m=parseInt(pal[i].slice(1),16);
+      mr0+=(m>>16)&255;mg0+=(m>>8)&255;mb0+=m&255;
+    }
+    mean=[mr0/pal.length,mg0/pal.length,mb0/pal.length];
+    if(fabricPalMeanCache)fabricPalMeanCache.set(pal,mean);
+  }
+  var mr=mean[0],mg=mean[1],mb=mean[2];
+  var mul=fabricValueMul(x,y,seed);
+  function ch(v,mean){
+    var hue=mean+(v-mean)*FABRIC_CHROMA;
+    var seam=FABRIC_SEAM_VALUE+(hue-FABRIC_SEAM_VALUE)*FABRIC_VALUE_KEEP;
+    return Math.min(255,Math.max(0,Math.round(seam*mul)));
+  }
+  return "rgb("+ch(r,mr)+","+ch(g,mg)+","+ch(b,mb)+")";
+}
+/* Round 02 (review P1-3): vegetation as canopy MASSES, not dots.
+   One call = 3 overlapping desaturated lobes + a soft highlight,
+   radius in caller px. Callers gate on fabricInCanopy (cluster
+   core only) and fire rarely, so green reads as a few large
+   masses tied to park districts, never isolated specks. */
+function fabricInCanopy(x,y){return fabricGreen(x,y)>0.62;}
+function fabricCanopyMass(g,cx,cy,r,seed){
+  var lobes=[[0,0,1],[-0.55,0.28,0.72],[0.52,-0.3,0.66]];
+  g.fillStyle="rgba(52,84,58,.62)";
+  g.beginPath();
+  for(var i=0;i<lobes.length;i++){
+    var a=seed*6.28+i*2.1;
+    g.moveTo(cx+Math.cos(a)*r*0.3+r*lobes[i][2],
+      cy+Math.sin(a)*r*0.3);
+    g.arc(cx+Math.cos(a)*r*0.3+lobes[i][0]*r*0.4,
+      cy+Math.sin(a)*r*0.3+lobes[i][1]*r*0.4,
+      r*lobes[i][2],0,7);
+  }
+  g.fill();
+  g.fillStyle="rgba(126,164,126,.20)";
+  g.beginPath();g.arc(cx-r*0.28,cy-r*0.3,r*0.42,0,7);g.fill();
+}
+function fabricGreen(x,y){
+  return fabricField(x,y,FABRIC_GREEN_FIELD_M,71);
+}
+/* Lot kind, clustered: 0 parking, 1 park, 2 plaza, 3 service yard.
+   Parks only inside vegetation clusters; the rest follow their own
+   district field, so a block reads as one use, not patchwork. */
+function fabricLotKind(x,y,seed){
+  if(fabricGreen(x,y)>0.64&&seed<0.62)return 1;
+  var f=fabricField(x,y,FABRIC_LOT_FIELD_M,43);
+  return f<0.42?0:(f<0.72?2:3);
+}
+/* Tilt from a field, not per block: a whole street leans together
+   by at most ~2 degrees, so block edges stay street-parallel. */
+function fabricAngleJitter(x,y){
+  return (fabricField(x,y,260,29)-0.5)*0.07;
+}
+/* Round 03 street alignment (review P1-2): backdrop rows were an
+   axis-aligned lattice under diagonal arterials, parcels sliced by
+   roads they do not front. Near the playable graph a parcel now
+   takes the nearest street's orientation (blended to the district
+   angle with distance, orientation modulo pi) and parcels centred
+   on a carriageway are suppressed. Far from the graph the district
+   angle + field tilt carries, as before. Bake-time only; the edge
+   buckets rebuild once per map. Angles are bake angles (canvas y
+   south), so a world street angle negates. */
+var fabricEdgeCache={key:null,buckets:null};
+function fabricEdgeBuckets(){
+  var key=(typeof currentMap!=="undefined"&&currentMap&&currentMap.id)||"";
+  if(fabricEdgeCache.key===key&&fabricEdgeCache.buckets)
+    return fabricEdgeCache.buckets;
+  var buckets={};
+  if(typeof EDGES!=="undefined"&&typeof NODES!=="undefined"){
+    EDGES.forEach(function(e){
+      var a=NODES[e.a],b=NODES[e.b];if(!a||!b)return;
+      /* perf: geometry precomputed once per map; the per-cell
+         nearest-street scan was re-deriving it for every parcel */
+      var seg={ax:a.x,ay:a.y,dx:b.x-a.x,dy:b.y-a.y,
+        angle:Math.atan2(b.y-a.y,b.x-a.x)};
+      seg.l2=seg.dx*seg.dx+seg.dy*seg.dy||1;
+      var x0=Math.floor((Math.min(a.x,b.x)-1250)/170),
+          x1=Math.floor((Math.max(a.x,b.x)+1250)/170);
+      var y0=Math.floor((Math.min(a.y,b.y)-1250)/170),
+          y1=Math.floor((Math.max(a.y,b.y)+1250)/170);
+      for(var gx=x0;gx<=x1;gx++)for(var gy=y0;gy<=y1;gy++){
+        var kk=gx+","+gy;(buckets[kk]=buckets[kk]||[]).push(seg);
+      }
+    });
+  }
+  fabricEdgeCache={key:key,buckets:buckets};
+  return buckets;
+}
+/* 1-entry memo: fabricOnRoad + fabricStreetAngle ask the same
+   (x,y) back to back for every fabric parcel (bake hot path).
+   Exact same result object values; no visual change. */
+var fabricNearMemo={key:null,x:0,y:0,val:null};
+function fabricNearestStreet(x,y){
+  var mkey=(typeof currentMap!=="undefined"&&currentMap&&
+    currentMap.id)||"";
+  if(fabricNearMemo.key===mkey&&fabricNearMemo.x===x&&
+     fabricNearMemo.y===y)return fabricNearMemo.val;
+  var near=fabricEdgeBuckets()[Math.floor(x/170)+","+Math.floor(y/170)]||[];
+  var best=null,bestD=1e18;
+  for(var i=0;i<near.length;i++){
+    var e=near[i];
+    var t=Math.max(0,Math.min(1,((x-e.ax)*e.dx+(y-e.ay)*e.dy)/e.l2));
+    var d=Math.hypot(x-(e.ax+e.dx*t),y-(e.ay+e.dy*t));
+    if(d<bestD){bestD=d;best=e;}
+  }
+  var val=best?{dist:bestD,angle:best.angle}:null;
+  fabricNearMemo={key:mkey,x:x,y:y,val:val};
+  return val;
+}
+function fabricOrientBlend(a,b,w){ /* orientations modulo pi */
+  var x=Math.cos(2*a)*(1-w)+Math.cos(2*b)*w;
+  var y=Math.sin(2*a)*(1-w)+Math.sin(2*b)*w;
+  return Math.atan2(y,x)/2;
+}
+function fabricStreetAngle(x,y,fallback){
+  var base=(fallback||0)+fabricAngleJitter(x,y);
+  var near=fabricNearestStreet(x,y);
+  if(!near)return base;
+  /* District frame half-height is ~680m, so street orientation
+     must reach the far bands the seam lived in, not stop at the
+     graph edge: full alignment on the street, easing to a
+     district/street compromise ~900m out. */
+  var t=Math.max(0,Math.min(1,1-near.dist/900));
+  var w=0.45+0.5*(t*t*(3-2*t));
+  return fabricOrientBlend(base,-near.angle,w);
+}
+function fabricOnRoad(x,y){
+  var near=fabricNearestStreet(x,y);
+  return !!(near&&near.dist<15);
+}
+/* Row stagger: whole backdrop rows shift by a hashed fraction of
+   the step, so columns never line up into graph paper; block
+   length varies along the row via the existing size hashes. */
+function fabricRowShift(rowCoord,step){
+  var row=Math.round(rowCoord/step);
+  return (detailHash(row*31,913)-0.5)*step*0.85;
+}
+/* Evidence metric: neighbour agreement on a 42m parcel grid.
+   Random per-cell picks score ~1/palLen; coherent fabric >> that. */
+function fabricStats(){
+  var palLen=6,roofSame=0,roofPairs=0,lotSame=0,lotPairs=0;
+  var valDeltas=[];
+  for(var gx=-840;gx<840;gx+=42)for(var gy=-840;gy<840;gy+=42){
+    var seed=detailHash(gx,gy);
+    var r0=fabricRoofIndex(palLen,gx,gy,seed);
+    var r1=fabricRoofIndex(palLen,gx+42,gy,detailHash(gx+42,gy));
+    var r2=fabricRoofIndex(palLen,gx,gy+42,detailHash(gx,gy+42));
+    roofPairs+=2;roofSame+=(r0===r1)+(r0===r2);
+    var l0=fabricLotKind(gx,gy,seed);
+    lotPairs+=2;
+    lotSame+=(l0===fabricLotKind(gx+42,gy,detailHash(gx+42,gy)))+
+      (l0===fabricLotKind(gx,gy+42,detailHash(gx,gy+42)));
+    var v0=fabricValueMul(gx,gy,seed);
+    valDeltas.push(Math.abs(v0-
+      fabricValueMul(gx+42,gy,detailHash(gx+42,gy))));
+    valDeltas.push(Math.abs(v0-
+      fabricValueMul(gx,gy+42,detailHash(gx,gy+42))));
+  }
+  valDeltas.sort(function(a,b){return a-b;});
+  var valMean=valDeltas.reduce(function(s,v){return s+v;},0)/
+    valDeltas.length;
+  /* r3 seam/palette metrics: a bright stucco palette and a dark
+     palette must land near the same seam value (detail mean),
+     while warm vs cool palettes keep hue separation. */
+  function paintMean(pal){
+    var s=[0,0,0],n=0;
+    for(var px=-420;px<420;px+=60)for(var py=-420;py<420;py+=60){
+      var rgb=fabricRoofPaint(pal,px,py,0.5).match(/\d+/g);
+      s[0]+= +rgb[0];s[1]+= +rgb[1];s[2]+= +rgb[2];n++;
+    }
+    return [s[0]/n,s[1]/n,s[2]/n];
+  }
+  var bright=paintMean(["#cbbfa4","#bfae92","#8a7f72"]);
+  var dark=paintMean(["#5d5347","#685c4e","#544a3f"]);
+  var warm=paintMean(["#c96f4a","#b98a4e","#a8763e"]);
+  var cool=paintMean(["#7d8590","#6e767f","#8a929c"]);
+  function lum(c){return 0.299*c[0]+0.587*c[1]+0.114*c[2];}
+  return {seamValueDelta:Math.round(Math.abs(lum(bright)-lum(dark))*10)/10,
+    brightMean:Math.round(lum(bright)*10)/10,
+    darkMean:Math.round(lum(dark)*10)/10,
+    hueSeparation:Math.round(Math.hypot(warm[0]-cool[0],
+      warm[1]-cool[1],warm[2]-cool[2])*10)/10,
+    roofNeighbourSame:Math.round(roofSame/roofPairs*1000)/1000,
+    lotNeighbourSame:Math.round(lotSame/lotPairs*1000)/1000,
+    valueDeltaMean:Math.round(valMean*10000)/10000,
+    valueDeltaP95:Math.round(
+      valDeltas[Math.floor(valDeltas.length*0.95)]*10000)/10000,
+    valueDeltaMax:Math.round(
+      valDeltas[valDeltas.length-1]*10000)/10000,
+    randomBaseline:Math.round(1/palLen*1000)/1000};
 }

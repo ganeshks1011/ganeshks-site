@@ -135,7 +135,7 @@ function delEllipsePts(cx,cy,rx,ry,n){
 
 /* ---- whole-city backdrop plate (bake once, LOD fade) ---- */
 var delBackdrop=null,delBakeJob=null;
-var delBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var delBakeStats=newBakeStats();
 function* buildDelhiBackdropGen(){
   var minX=-950,maxX=1650,minY=-2450,maxY=2650,k=0.26;
   var c=document.createElement("canvas");
@@ -189,11 +189,11 @@ function* buildDelhiBackdropGen(){
     residential:["#605b51","#696359","#57534a","#71695c"]};
   var distAng={cp:0.3,lutyens:0.05,oldDelhi:0.5,west:-0.2,
     south:0.15,residential:-0.35};
-  for(var bx=-900;bx<1100;bx+=33){
-    for(var by=-2350;by<2600;by+=33){
-      if(((by+2350)/33)%6===0)yield "fabric"; /* slice budget */
+  for(var bx=-900;bx<1100;bx+=46){ /* r2 merged parcels */
+    for(var by=-2350;by<2600;by+=46){
+      if(((by+2350)/46)%2===0)yield "fabric"; /* perf r1 slice cap */ /* slice budget */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*42,wy=by+(h2-0.5)*42;
+      var wx=bx+fabricRowShift(by,46)+(hh-0.5)*13,wy=by+(h2-0.5)*13; /* r3 row stagger */
       if(wx>delYamunaX(wy)-30)continue;
       if(hh<0.08)continue;
       if(Math.hypot(wx-DEL.cp.x,wy-DEL.cp.y)<250)continue;
@@ -201,9 +201,9 @@ function* buildDelhiBackdropGen(){
       var dist=delDistrict(wx,wy);
       /* avenue/bungalow trees are Delhi fabric: canopy dots break
          the roof checker, densest in Lutyens green */
-      if(hh>0.8||(dist==="lutyens"&&hh>0.52)){
-        g.fillStyle=hh>0.9?"rgba(64,116,70,.9)":"rgba(42,84,50,.9)";
-        g.beginPath();g.arc(X(wx),Y(wy),(9+h2*10)*k,0,7);g.fill();
+      if((hh>0.86||(dist==="lutyens"&&hh>0.62))&&fabricInCanopy(wx,wy)){ /* canopy clusters, not lone dots */
+        g.fillStyle=hh>0.9?"rgba(62,102,66,.72)":"rgba(48,82,54,.72)";
+        fabricCanopyMass(g,X(wx),Y(wy),(13+h2*11)*k,hh);
         g.fillStyle="rgba(120,180,120,.35)";
         g.beginPath();
         g.arc(X(wx-4),Y(wy+4),(4+h2*5)*k,0,7);g.fill();
@@ -211,35 +211,31 @@ function* buildDelhiBackdropGen(){
       }
       if(dist==="lutyens"&&hh<0.5)continue; /* bungalow green */
       var pal=roofs[dist]||roofs.residential;
-      var bw=(15+h2*27+(hh>0.88?20:0))*k;
-      var bh=(13+hh*25+(h2>0.9?18:0))*k;
+      var bw=(32+h2*24+(hh>0.88?18:0))*k;
+      var bh=(30+hh*22+(h2>0.9?16:0))*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate((distAng[dist]||0)+(hh-0.5)*0.6);
-      g.globalAlpha=0.74+h2*0.24;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.rotate(fabricStreetAngle(wx,wy,(distAng[dist]||0))); /* r3 street-aligned */
+      g.globalAlpha=0.860+(h2-0.5)*0.04;
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       if(hh>0.58){
-        g.fillStyle="rgba(255,214,150,"+(0.05+hh*0.08)+")";
+        g.fillStyle="rgba(255,214,150,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
       /* parapet + roof plant + courtyard tree + seam: fabric
          roofs read as buildings, not confetti slabs */
-      g.strokeStyle="rgba(16,18,22,.36)";
+      g.strokeStyle="rgba(16,18,22,.28)";
       g.lineWidth=Math.max(1,1.7*k);
       g.strokeRect(-bw/2+1.7*k,-bh/2+1.7*k,bw-3.4*k,bh-3.4*k);
       if(h2>0.4){
-        g.fillStyle="rgba(22,24,28,.32)";
-        g.fillRect(-bw*0.36,-bh*0.34,bw*0.27,bh*0.25);
+        g.fillStyle="rgba(22,24,28,.20)";
+        g.fillRect(-bw*0.34,-bh*0.32,bw*0.22,bh*0.2);
       }
-      if(hh>0.7){
-        g.fillStyle="rgba(44,98,54,.6)";
-        g.beginPath();
-        g.arc(bw*0.25,bh*0.18,Math.min(bw,bh)*0.2,0,7);g.fill();
-        g.fillStyle="rgba(150,210,150,.35)";
-        g.beginPath();
-        g.arc(bw*0.21,bh*0.12,Math.min(bw,bh)*0.1,0,7);g.fill();
+      if(hh>0.84&&fabricInCanopy(wx,wy)){ /* canopy mass, cluster core only (r2) */
+        fabricCanopyMass(g,bw*0.22,bh*0.16,Math.min(bw,bh)*0.3,hh);
       }
       g.strokeStyle="rgba(255,244,220,.15)";
       g.lineWidth=Math.max(1,1.1*k);
@@ -425,27 +421,32 @@ function* buildDelhiBackdropGen(){
   g.beginPath();
   for(var hi=0;hi<6;hi++){
     var ha=hi/6*Math.PI*2+0.26;
-    var hx=X(ig.x+Math.cos(ha)*66),hy=Y(ig.y+Math.sin(ha)*66);
+    var hx=X(ig.x+Math.cos(ha)*88),hy=Y(ig.y+Math.sin(ha)*88);
     if(hi===0)g.moveTo(hx,hy);else g.lineTo(hx,hy);
   }
   g.closePath();g.fill();
-  /* R3 piers shrunk/pushed out, slot 20m->46m (scene match) */
-  [-34,34].forEach(function(off){
-    g.fillStyle="#a87a52";
-    g.fillRect(X(ig.x-16),Y(ig.y+off+10.5),32*k,21*k);
+  /* round-02 grown piers, slot open (scene match) */
+  [-57,57].forEach(function(off){
+    g.fillStyle="#7d5636";
+    g.fillRect(X(ig.x-32),Y(ig.y+off+21),64*k,42*k);
+    g.fillStyle="#cda878";
+    g.fillRect(X(ig.x-20),Y(ig.y+off+12),40*k,24*k);
+    g.strokeStyle="#e8c9a0";g.lineWidth=2.4*k;
+    g.strokeRect(X(ig.x-32),Y(ig.y+off+21),64*k,42*k);
+  });
+  g.fillStyle="rgba(30,18,10,.62)"; /* deep slot shadow, arch read */
+  g.fillRect(X(ig.x-13),Y(ig.y+40),26*k,80*k);
+  [-18,18].forEach(function(off){ /* attic rails */
     g.fillStyle="#c49a6c";
-    g.fillRect(X(ig.x-12),Y(ig.y+off+7.5),24*k,15*k);
-    g.strokeStyle="#e8c9a0";g.lineWidth=2*k;
-    g.strokeRect(X(ig.x-16),Y(ig.y+off+10.5),32*k,21*k);
+    g.fillRect(X(ig.x+off-5.5),Y(ig.y+40),11*k,80*k);
   });
-  g.fillStyle="rgba(60,40,24,.3)"; /* faint vault shade, slot open */
-  g.fillRect(X(ig.x-6.5),Y(ig.y+23),13*k,46*k);
-  [-9,9].forEach(function(off){ /* attic rails */
-    g.fillStyle="#b98a5e";
-    g.fillRect(X(ig.x+off-2.5),Y(ig.y+23),5*k,46*k);
+  g.strokeStyle="rgba(255,240,210,.9)";g.lineWidth=3*k;
+  [30,22].forEach(function(ar){
+    g.beginPath();g.ellipse(X(ig.x),Y(ig.y),ar*k,ar*1.35*k,0,0,7);
+    g.stroke();
   });
-  [[-16,-45],[16,-45],[-16,45],[16,45]].forEach(function(o){
-    disc(ig.x+o[0],ig.y+o[1],7,"#d8b890","#8a6a48");
+  [[-30,-76],[30,-76],[-30,76],[30,76]].forEach(function(o){
+    disc(ig.x+o[0],ig.y+o[1],9,"#d8b890","#8a6a48");
   });
   disc(DEL.canopy.x,DEL.canopy.y,19,"#a87f56","#e8c9a0");
   disc(DEL.canopy.x,DEL.canopy.y,9,"#c9a06a",null);
@@ -545,31 +546,18 @@ function scheduleDelhiBackdrop(){
   if(delBackdrop||delBakeJob)return delBackdrop;
   var job={gen:buildDelhiBackdropGen(),cancelled:false};
   delBakeJob=job;
-  delBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||delBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>delBakeStats.maxSliceMs){
-          delBakeStats.maxSliceMs=dt1;
-          delBakeStats.maxLabel=r.value||"done";}
-      }while(!r.done&&performance.now()-t0<8);
-      delBakeStats.slices++;
-      if(r.done){delBakeJob=null;delBakeStats.done=true;return;}
-    }catch(e){delBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  delBakeStats=newBakeStats();
+  runBakeJob(job,delBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return delBakeJob===job;},
+    onDone:function(){delBakeJob=null;},
+    onError:function(){delBakeJob=null;}});
   return delBackdrop;
 }
 function freeDelhiBackdrop(){
   if(delBakeJob){delBakeJob.cancelled=true;delBakeJob=null;}
   if(delBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(delBackdrop.canvas);
-    delBackdrop=null;delBakeStats.done=false;
+    delBackdrop=null;delBakeStats=newBakeStats();
   }
 }
 function drawDelhiBackdrop(){
@@ -597,7 +585,7 @@ function drawDelhiBackdrop(){
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
   /* intro-mid continuity: backdrop fades across the whole dive
      to gameplay scale, never a dark void south of the graph */
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -615,9 +603,9 @@ function drawDelhiBackdrop(){
 /* ---- gameplay river + metro viaduct: crisp over the backdrop.
    Opaque subject lines; shore detail fades only at city scale. ---- */
 function drawDelhiWaterfront(sc){
-  if(!isDelhiTheme()||sc<0.4)return;
+  if(!isDelhiTheme()||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   ctx.save();
-  ctx.globalAlpha=Math.max(0.55,topviewLod(sc).shoreDetail);
+  ctx.globalAlpha=topviewLod(sc).shoreDetail; /* to9-intro: no 0.55 floor pop */
   var y0=cam.y-1100,y1=cam.y+1100,pts=[],far=[],y;
   for(y=y0;y<=y1;y+=36){
     pts.push([delYamunaX(y),y]);
@@ -819,47 +807,63 @@ function drawDelhiScene(sc){
     var hex=[];
     for(var hi=0;hi<6;hi++){
       var ha=hi/6*Math.PI*2+0.26;
-      hex.push([ig.x+Math.cos(ha)*66,ig.y+Math.sin(ha)*66]);
+      hex.push([ig.x+Math.cos(ha)*88,ig.y+Math.sin(ha)*88]);
     }
     delPolyWorld(hex,"#42543e","rgba(240,230,210,.4)",
       Math.max(1,sc));
     /* plaza paths to the arch slot */
-    delLineWorld([[ig.x-62,ig.y],[ig.x+62,ig.y]],
+    delLineWorld([[ig.x-82,ig.y],[ig.x+82,ig.y]],
       "rgba(222,208,175,.5)",Math.max(1.2,4*sc));
     ctx.fillStyle="rgba(0,0,0,.3)";
     ctx.beginPath();
-    ctx.ellipse(gs[0]+16*u,gs[1]+18*u,38*u,13*u,0.7,0,7);ctx.fill();
-    /* R3: piers shrunk + pushed out (off 27->34, plinth 46x34->
-       34x22) so the arch slot widens 20m->46m and the Kartavya
-       road/lawn reads through it; the old piers were two slabs
-       with a dark slit. */
-    [-34,34].forEach(function(off){
+    ctx.ellipse(gs[0]+16*u,gs[1]+18*u,46*u,15*u,0.7,0,7);ctx.fill();
+    /* Landmarks round-02 (other-8 sample): gate grown ~1.55x —
+       at district zoom the piers were 21px bars lost in the
+       Kartavya lawn slab. Slot stays open along the axis. */
+    /* round-03 P1: piers taller in plan, slot shadow deepened,
+       arch curve drawn across the slot so the gate reads as a
+       gate, not a dumbbell (reviewer round-02) */
+    [-57,57].forEach(function(off){
       /* stepped pier: plinth, shaft, cornice cap */
-      delRectWorld(ig.x,ig.y+off,34,22,0,"#9a6f4a",
-        "rgba(90,58,34,.75)",Math.max(1,1.2*sc));
-      delRectWorld(ig.x,ig.y+off,28,17,0,"#b98a5e",
-        "rgba(90,58,34,.6)",Math.max(1,sc));
-      delRectWorld(ig.x,ig.y+off,21,13,0,"#c49a6c",
-        "rgba(240,220,180,.5)",Math.max(1,sc));
-      delRectWorld(ig.x,ig.y+off,9,8,0,"#a87a52",
-        "rgba(90,58,34,.5)",Math.max(1,sc));
+      delRectWorld(ig.x,ig.y+off,64,42,0,"#7d5636",
+        "rgba(240,220,180,.85)",Math.max(1.2,1.6*sc));
+      delRectWorld(ig.x,ig.y+off,53,33,0,"#b98a5e",
+        "rgba(90,58,34,.65)",Math.max(1,sc));
+      delRectWorld(ig.x,ig.y+off,40,24,0,"#cda878",
+        "rgba(240,220,180,.7)",Math.max(1,sc));
+      delRectWorld(ig.x,ig.y+off,18,15,0,"#a87a52",
+        "rgba(90,58,34,.55)",Math.max(1,sc));
     });
     /* arch vault: two attic rails at the barrel edges join the
        piers, centre of the slot stays open (faint vault shade
        only) so the road dashes show through the arch */
-    delRectWorld(ig.x,ig.y,13,46,0,"rgba(52,36,22,.34)",null);
-    [-9,9].forEach(function(off){
-      delRectWorld(ig.x+off,ig.y,5,46,0,"#b98a5e",
-        "rgba(90,58,34,.55)",Math.max(1,sc));
+    delRectWorld(ig.x,ig.y,26,80,0,"rgba(30,18,10,.62)",null);
+    [-18,18].forEach(function(off){
+      delRectWorld(ig.x+off,ig.y,11,80,0,"#c49a6c",
+        "rgba(90,58,34,.7)",Math.max(1,sc));
     });
-    delLineWorld([[ig.x-11.5,ig.y-23],[ig.x-11.5,ig.y+23]],
-      "rgba(240,220,180,.7)",Math.max(1.2,1.6*sc));
-    delLineWorld([[ig.x+11.5,ig.y-23],[ig.x+11.5,ig.y+23]],
-      "rgba(240,220,180,.45)",Math.max(1,1.3*sc));
-    [[-17,-45],[17,-45],[-17,45],[17,45]].forEach(function(o){
+    delLineWorld([[ig.x-24,ig.y-40],[ig.x-24,ig.y+40]],
+      "rgba(255,236,200,.9)",Math.max(1.4,2.2*sc));
+    delLineWorld([[ig.x+24,ig.y-40],[ig.x+24,ig.y+40]],
+      "rgba(240,220,180,.55)",Math.max(1,1.5*sc));
+    /* arch curve in plan: concentric vault arcs across the slot */
+    ctx.save();ctx.translate(gs[0],gs[1]);ctx.rotate(camPhi);
+    [30,23,16].forEach(function(ar,ai){
+      ctx.strokeStyle=ai?"rgba(240,220,180,.55)":
+        "rgba(255,240,210,.95)";
+      ctx.lineWidth=Math.max(1.4,(3-ai*0.7)*sc);
+      ctx.beginPath();
+      ctx.ellipse(0,0,ar*sc,ar*1.35*sc,0,Math.PI*0.08,
+        Math.PI*0.92);ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0,0,ar*sc,ar*1.35*sc,0,Math.PI*1.08,
+        Math.PI*1.92);ctx.stroke();
+    });
+    ctx.restore();
+    [[-30,-76],[30,-76],[-30,76],[30,76]].forEach(function(o){
       var cs2=toScreen(ig.x+o[0],ig.y+o[1]);
       ctx.fillStyle="#d8b890";
-      ctx.beginPath();ctx.arc(cs2[0],cs2[1],Math.max(2.4,5.5*sc),0,7);
+      ctx.beginPath();ctx.arc(cs2[0],cs2[1],Math.max(2.6,7*sc),0,7);
       ctx.fill();
       ctx.strokeStyle="#8a6a48";ctx.lineWidth=Math.max(1,sc);
       ctx.stroke();
@@ -878,6 +882,8 @@ function drawDelhiScene(sc){
     kg.addColorStop(0,"#d8b890");kg.addColorStop(1,"#8a6a4a");
     ctx.fillStyle=kg;ctx.beginPath();
     ctx.arc(ks[0],ks[1],8.5*u,0,7);ctx.fill();
+    /* round-03 P1 label policy: hero labelled, district only */
+    drawLandmarkLabel(ig.x,ig.y,"INDIA GATE",sc,76);
   }
   /* Rashtrapati Bhavan R2: central block, N/S wings, courtyards,
      forecourt east, dome on drum + wing chhatris. No slab. */
@@ -1466,9 +1472,6 @@ function delhiTransitPositions(nowMs){
 function delhiInfo(){
   return {backdropReady:!!delBackdrop,
     transit:delhiTransitPositions(),
-    bake:{slices:delBakeStats.slices,
-      maxSliceMs:Math.round(delBakeStats.maxSliceMs*10)/10,
-      done:delBakeStats.done,mb:delBakeStats.mb,
-      maxLabel:delBakeStats.maxLabel||null},
+    bake:bakeSnapshot(delBakeStats),
     validate:validateDelhiAssets()};
 }

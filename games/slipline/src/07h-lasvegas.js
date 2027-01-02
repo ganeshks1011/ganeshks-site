@@ -205,7 +205,7 @@ function lvPalm(x,y,sc,seed){
 
 /* ---- whole-city backdrop plate (bake once, LOD fade) ---- */
 var lvBackdrop=null,lvBakeJob=null;
-var lvBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var lvBakeStats=newBakeStats();
 function* buildLasVegasBackdropGen(){
   var minX=-1400,maxX=1400,minY=-1900,maxY=3200,k=0.22;
   var c=document.createElement("canvas");
@@ -304,11 +304,11 @@ function* buildLasVegasBackdropGen(){
     north:-0.3,south:0.35,residential:0.55};
   var clearings=[LV.sphere,LV.strat,LV.pyramid,LV.castle,
     LV.welcome,LV.fremont,LV.wheel,LV.parisTower];
-  for(var bx=-1080;bx<1120;bx+=36){
-    for(var by=-1820;by<3120;by+=36){
-      if(((by+1820)/36)%7===0)yield "fabric";
+  for(var bx=-1080;bx<1120;bx+=48){ /* r2 merged parcels */
+    for(var by=-1820;by<3120;by+=48){
+      if(((by+1820)/48)%2===0)yield "fabric"; /* perf r1 slice cap */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*62,wy=by+(h2-0.5)*62;
+      var wx=bx+fabricRowShift(by,48)+(hh-0.5)*19,wy=by+(h2-0.5)*19; /* r3 row stagger */
       if(Math.abs(wx)>990)continue;
       if(Math.abs(wx-lvStripX(wy))<78&&wy>-1500&&wy<2900)continue;
       if(wx>-660&&wx<-470)continue; /* I-15 band */
@@ -322,41 +322,36 @@ function* buildLasVegasBackdropGen(){
       }
       if(blocked)continue;
       var dist=lvDistrict(wx,wy);
-      if(hh>0.86){ /* xeriscape / palm cluster dot */
-        g.fillStyle="rgba(52,110,64,.75)";
-        g.beginPath();g.arc(X(wx),Y(wy),(7+h2*8)*k,0,7);g.fill();
+      if(hh>0.9&&fabricInCanopy(wx,wy)){ /* xeriscape cluster, not lone dots */
+        fabricCanopyMass(g,X(wx),Y(wy),(11+h2*9)*k,hh);
         continue;
       }
       var pal=roofs[dist]||roofs.residential;
-      var bw=(16+h2*30+(hh>0.9?24:0))*k;
-      var bh=(14+hh*27+(h2>0.9?20:0))*k;
+      var bw=(34+h2*26+(hh>0.9?20:0))*k;
+      var bh=(30+hh*24+(h2>0.9?18:0))*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate((distAng[dist]||0)+(hh-0.5)*0.65);
-      g.globalAlpha=0.66+h2*0.28;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.rotate(fabricStreetAngle(wx,wy,(distAng[dist]||0))); /* r3 street-aligned */
+      g.globalAlpha=0.800+(h2-0.5)*0.04;
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       if(hh>0.6){
-        g.fillStyle="rgba(255,226,165,"+(0.05+hh*0.09)+")";
+        g.fillStyle="rgba(255,226,165,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
       /* parapet + roof plant + courtyard tree + seam: fabric
          roofs read as buildings, not confetti slabs */
-      g.strokeStyle="rgba(16,18,22,.36)";
+      g.strokeStyle="rgba(16,18,22,.28)";
       g.lineWidth=Math.max(1,1.7*k);
       g.strokeRect(-bw/2+1.7*k,-bh/2+1.7*k,bw-3.4*k,bh-3.4*k);
       if(h2>0.4){
-        g.fillStyle="rgba(22,24,28,.32)";
-        g.fillRect(-bw*0.36,-bh*0.34,bw*0.27,bh*0.25);
+        g.fillStyle="rgba(22,24,28,.20)";
+        g.fillRect(-bw*0.34,-bh*0.32,bw*0.22,bh*0.2);
       }
-      if(hh>0.7){
-        g.fillStyle="rgba(44,98,54,.6)";
-        g.beginPath();
-        g.arc(bw*0.25,bh*0.18,Math.min(bw,bh)*0.2,0,7);g.fill();
-        g.fillStyle="rgba(150,210,150,.35)";
-        g.beginPath();
-        g.arc(bw*0.21,bh*0.12,Math.min(bw,bh)*0.1,0,7);g.fill();
+      if(hh>0.84&&fabricInCanopy(wx,wy)){ /* canopy mass, cluster core only (r2) */
+        fabricCanopyMass(g,bw*0.22,bh*0.16,Math.min(bw,bh)*0.3,hh);
       }
       g.strokeStyle="rgba(255,244,220,.15)";
       g.lineWidth=Math.max(1,1.1*k);
@@ -410,7 +405,7 @@ function* buildLasVegasBackdropGen(){
       disc(cx-side*(pw*0.48+16),cy,7,"#fff6da",ncol);
       parcelIdx++;
     });
-    if(parcelIdx%6===0)yield "resort parcels";
+    if(parcelIdx%2===0)yield "resort parcels";
   }
   yield "resorts";
   /* arterials: I-15 west band + interchanges, Strip spine lit,
@@ -630,31 +625,18 @@ function scheduleLasVegasBackdrop(){
   if(lvBackdrop||lvBakeJob)return lvBackdrop;
   var job={gen:buildLasVegasBackdropGen(),cancelled:false};
   lvBakeJob=job;
-  lvBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||lvBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>lvBakeStats.maxSliceMs){
-          lvBakeStats.maxSliceMs=dt1;
-          lvBakeStats.maxLabel=r.value||"done";}
-      }while(!r.done&&performance.now()-t0<8);
-      lvBakeStats.slices++;
-      if(r.done){lvBakeJob=null;lvBakeStats.done=true;return;}
-    }catch(e){lvBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  lvBakeStats=newBakeStats();
+  runBakeJob(job,lvBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return lvBakeJob===job;},
+    onDone:function(){lvBakeJob=null;},
+    onError:function(){lvBakeJob=null;}});
   return lvBackdrop;
 }
 function freeLasVegasBackdrop(){
   if(lvBakeJob){lvBakeJob.cancelled=true;lvBakeJob=null;}
   if(lvBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(lvBackdrop.canvas);
-    lvBackdrop=null;lvBakeStats.done=false;
+    lvBackdrop=null;lvBakeStats=newBakeStats();
   }
 }
 function drawLasVegasBackdrop(){
@@ -682,7 +664,7 @@ function drawLasVegasBackdrop(){
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
   /* intro-mid continuity: backdrop fades across the whole dive
      to gameplay scale, never a dark void off the graph */
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -701,9 +683,9 @@ function drawLasVegasBackdrop(){
    monorail guideway, fountain lake. Crisp over the backdrop.
    Render-only: no sim, cone or fairness reads any of it. ---- */
 function drawLasVegasGround(sc){
-  if(!isLasVegasTheme()||sc<0.4)return;
+  if(!isLasVegasTheme()||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   ctx.save();
-  ctx.globalAlpha=Math.max(0.55,topviewLod(sc).shoreDetail);
+  ctx.globalAlpha=topviewLod(sc).shoreDetail; /* to9-intro: no 0.55 floor pop */
   var spine=lvCurve(LV.strip,8);
   /* landscaped median with jaywalk fence line (ASSETS sec.3 P0) */
   lvLineWorld(spine,"rgba(62,84,58,.95)",Math.max(2,10*sc));
@@ -1045,6 +1027,8 @@ function drawLasVegasScene(sc){
     ctx.strokeStyle="#c0392b";ctx.lineWidth=Math.max(1,1.4*u);
     ctx.stroke();
   }
+  /* round-03 P1 label policy: hero labelled, district only */
+  drawLandmarkLabel(LV.sphere.x,LV.sphere.y,"SPHERE",sc,64);
 }
 
 /* ---- transit: monorail trains + Deuce double-decker + limo,
@@ -1584,9 +1568,6 @@ function lasVegasTransitPositions(nowMs){
 function lasVegasInfo(){
   return {backdropReady:!!lvBackdrop,
     transit:lasVegasTransitPositions(),
-    bake:{slices:lvBakeStats.slices,
-      maxSliceMs:Math.round(lvBakeStats.maxSliceMs*10)/10,
-      done:lvBakeStats.done,mb:lvBakeStats.mb,
-      maxLabel:lvBakeStats.maxLabel||null},
+    bake:bakeSnapshot(lvBakeStats),
     validate:validateLasVegasAssets()};
 }

@@ -171,7 +171,7 @@ function cheBlobPts(e,seed){
 
 /* ---- whole-city backdrop plate (bake once, LOD fade) ---- */
 var cheBackdrop=null,cheBakeJob=null;
-var cheBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var cheBakeStats=newBakeStats();
 function* buildChennaiBackdropGen(){
   var minX=-1150,maxX=2150,minY=-2450,maxY=2850,k=0.24;
   var c=document.createElement("canvas");
@@ -231,11 +231,11 @@ function* buildChennaiBackdropGen(){
   /* Central/Ripon sit IN fabric (round2): smaller clearings so
      streets/roofs crowd the headhouse, no bone-on-void halo */
   var tightClear=[CHE.central,CHE.ripon];
-  for(var bx=-1100;bx<1250;bx+=33){
-    for(var by=-2400;by<2800;by+=33){
-      if(((by+2400)/33)%6===0)yield "fabric";
+  for(var bx=-1100;bx<1250;bx+=46){ /* r2 merged parcels */
+    for(var by=-2400;by<2800;by+=46){
+      if(((by+2400)/46)%2===0)yield "fabric"; /* perf r1 slice cap */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*56,wy=by+(h2-0.5)*56;
+      var wx=bx+fabricRowShift(by,46)+(hh-0.5)*17,wy=by+(h2-0.5)*17; /* r3 row stagger */
       if(cheInSea(wx,wy,-170)||cheInPark(wx,wy,6))continue;
       if(hh<0.07)continue;
       if(Math.hypot(wx-CHE.anna.x,wy-CHE.anna.y)<250)continue;
@@ -250,45 +250,41 @@ function* buildChennaiBackdropGen(){
       }
       if(blocked)continue;
       var dist=cheDistrict(wx,wy);
-      if(hh>0.68||(dist==="south"&&hh>0.52)){
-        g.fillStyle=hh>0.9?"rgba(76,138,80,.7)":
-          "rgba(46,98,56,.7)";
-        g.beginPath();g.arc(X(wx),Y(wy),(8+h2*9)*k,0,7);g.fill();
+      if((hh>0.8||(dist==="south"&&hh>0.62))&&fabricInCanopy(wx,wy)){ /* canopy clusters */
+        g.fillStyle=hh>0.9?"rgba(68,110,72,.64)":
+          "rgba(52,90,58,.64)";
+        fabricCanopyMass(g,X(wx),Y(wy),(12+h2*10)*k,hh);
         g.fillStyle="rgba(150,210,150,.32)";
         g.beginPath();
         g.arc(X(wx-4),Y(wy+4),(4+h2*5)*k,0,7);g.fill();
         if(hh<0.82)continue;
       }
       var pal=roofs[dist]||roofs.residential;
-      var bw=(15+h2*27+(hh>0.88?20:0))*k;
-      var bh=(13+hh*25+(h2>0.9?18:0))*k;
+      var bw=(32+h2*24+(hh>0.88?18:0))*k;
+      var bh=(30+hh*22+(h2>0.9?16:0))*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate((distAng[dist]||0)+(hh-0.5)*0.6);
-      g.globalAlpha=0.70+h2*0.26;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.rotate(fabricStreetAngle(wx,wy,(distAng[dist]||0))); /* r3 street-aligned */
+      g.globalAlpha=0.830+(h2-0.5)*0.04;
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       if(hh>0.58){
-        g.fillStyle="rgba(255,226,165,"+(0.05+hh*0.08)+")";
+        g.fillStyle="rgba(255,226,165,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
       /* parapet + roof plant + courtyard tree + seam: fabric
          roofs read as buildings, not confetti slabs */
-      g.strokeStyle="rgba(16,18,22,.36)";
+      g.strokeStyle="rgba(16,18,22,.28)";
       g.lineWidth=Math.max(1,1.7*k);
       g.strokeRect(-bw/2+1.7*k,-bh/2+1.7*k,bw-3.4*k,bh-3.4*k);
       if(h2>0.4){
-        g.fillStyle="rgba(22,24,28,.32)";
-        g.fillRect(-bw*0.36,-bh*0.34,bw*0.27,bh*0.25);
+        g.fillStyle="rgba(22,24,28,.20)";
+        g.fillRect(-bw*0.34,-bh*0.32,bw*0.22,bh*0.2);
       }
-      if(hh>0.7){
-        g.fillStyle="rgba(44,98,54,.6)";
-        g.beginPath();
-        g.arc(bw*0.25,bh*0.18,Math.min(bw,bh)*0.2,0,7);g.fill();
-        g.fillStyle="rgba(150,210,150,.35)";
-        g.beginPath();
-        g.arc(bw*0.21,bh*0.12,Math.min(bw,bh)*0.1,0,7);g.fill();
+      if(hh>0.84&&fabricInCanopy(wx,wy)){ /* canopy mass, cluster core only (r2) */
+        fabricCanopyMass(g,bw*0.22,bh*0.16,Math.min(bw,bh)*0.3,hh);
       }
       g.strokeStyle="rgba(255,244,220,.15)";
       g.lineWidth=Math.max(1,1.1*k);
@@ -518,8 +514,8 @@ function* buildChennaiBackdropGen(){
   /* LIC slab plan on Anna Salai + Thousand Lights domes */
   var lic=CHE.lic;
   g.save();g.translate(X(lic.x),Y(lic.y));g.rotate(-0.99);
-  g.fillStyle="#8d99a2";g.fillRect(-56*k,-15*k,112*k,30*k);
-  g.fillStyle="#a8b4bc";g.fillRect(-50*k,-11*k,100*k,22*k);
+  g.fillStyle="#5f7180";g.fillRect(-72*k,-20*k,144*k,40*k);
+  g.fillStyle="#93a5b1";g.fillRect(-64*k,-15*k,128*k,30*k);
   g.strokeStyle="rgba(40,54,66,.6)";g.lineWidth=2*k;
   for(var lw2=-56;lw2<=56;lw2+=14){
     g.beginPath();g.moveTo(lw2*k,-12*k);
@@ -528,7 +524,7 @@ function* buildChennaiBackdropGen(){
   var th=CHE.thousand;
   g.fillStyle="#ddd5c2";
   g.fillRect(X(th.x-42),Y(th.y+29),84*k,58*k);
-  [[0,0,13],[-25,15,8],[25,15,8],[-25,-15,8],[25,-15,8]]
+  [[0,0,18],[-25,15,11],[25,15,11],[-25,-15,11],[25,-15,11]]
   .forEach(function(o){disc(th.x+o[0],th.y+o[1],o[2],
     "#efe8d8","#b8a888");});
   [[-48,0],[48,0]].forEach(function(o){
@@ -567,31 +563,18 @@ function scheduleChennaiBackdrop(){
   if(cheBackdrop||cheBakeJob)return cheBackdrop;
   var job={gen:buildChennaiBackdropGen(),cancelled:false};
   cheBakeJob=job;
-  cheBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||cheBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>cheBakeStats.maxSliceMs){
-          cheBakeStats.maxSliceMs=dt1;
-          cheBakeStats.maxLabel=r.value||"done";}
-      }while(!r.done&&performance.now()-t0<8);
-      cheBakeStats.slices++;
-      if(r.done){cheBakeJob=null;cheBakeStats.done=true;return;}
-    }catch(e){cheBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  cheBakeStats=newBakeStats();
+  runBakeJob(job,cheBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return cheBakeJob===job;},
+    onDone:function(){cheBakeJob=null;},
+    onError:function(){cheBakeJob=null;}});
   return cheBackdrop;
 }
 function freeChennaiBackdrop(){
   if(cheBakeJob){cheBakeJob.cancelled=true;cheBakeJob=null;}
   if(cheBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(cheBackdrop.canvas);
-    cheBackdrop=null;cheBakeStats.done=false;
+    cheBackdrop=null;cheBakeStats=newBakeStats();
   }
 }
 function drawChennaiBackdrop(){
@@ -619,7 +602,7 @@ function drawChennaiBackdrop(){
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
   /* intro-mid continuity: backdrop fades across the whole dive
      to gameplay scale, never a dark void off the graph */
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -638,9 +621,9 @@ function drawChennaiBackdrop(){
    Opaque subject lines; shore detail fades only at city scale.
    MRTS/metro render-only: no sim, cone or fairness reads them. */
 function drawChennaiWaterfront(sc){
-  if(!isChennaiTheme()||sc<0.4)return;
+  if(!isChennaiTheme()||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   ctx.save();
-  ctx.globalAlpha=Math.max(0.55,topviewLod(sc).shoreDetail);
+  ctx.globalAlpha=topviewLod(sc).shoreDetail; /* to9-intro: no 0.55 floor pop */
   var shore=cheCurve(CHE.shore,16);
   /* Marina sand + Bay of Bengal east of the arc */
   var sandPts=shore.map(function(p){return [p[0]-185,p[1]];})
@@ -783,10 +766,13 @@ function drawChennaiScene(sc){
     ctx.beginPath();
     ctx.ellipse(ls[0]+16*u,ls[1]+18*u,46*u,13*u,0.7,0,7);
     ctx.fill();
-    cheRectWorld(lic.x,lic.y,108,30,0.99,"#6e7c86",
-      "rgba(230,244,252,.5)",Math.max(1,sc));
-    cheRectWorld(lic.x,lic.y,98,22,0.99,"#8d99a2",null);
-    for(var lw3=-42;lw3<=42;lw3+=10){
+    /* round-03 P1: LIC grown in the district band, brighter
+       outline, so the hero wins its frame */
+    var lf=sc<0.9?1.32:1;
+    cheRectWorld(lic.x,lic.y,108*lf,30*lf,0.99,"#5f7180",
+      "rgba(235,248,255,.9)",Math.max(1.2,1.8*sc));
+    cheRectWorld(lic.x,lic.y,98*lf,22*lf,0.99,"#93a5b1",null);
+    for(var lw3=-42*lf;lw3<=42*lf;lw3+=10){
       var wx=lic.x+lw3*Math.cos(0.99),wy=lic.y+lw3*Math.sin(0.99);
       cheLineWorld([[wx-9*Math.sin(0.99),wy+9*Math.cos(0.99)],
         [wx+9*Math.sin(0.99),wy-9*Math.cos(0.99)]],
@@ -799,10 +785,10 @@ function drawChennaiScene(sc){
     ctx.fillStyle="#39424e"; /* sign band, generic ticks only */
     ctx.save();ctx.translate(ls[0]+ll[0]*0.3,ls[1]+ll[1]*0.3);
     ctx.rotate(camPhi-0.99);
-    ctx.fillRect(-26*u,-4.5*u,52*u,9*u);
+    ctx.fillRect(-32*u,-5*u,64*u,10*u);
     ctx.fillStyle="#f4f8fc";
-    for(var lt=0;lt<7;lt++)ctx.fillRect((-22+lt*7)*u,-2.4*u,
-      4*u,4.8*u);
+    for(var lt=0;lt<7;lt++)ctx.fillRect((-27+lt*8.4)*u,-2.6*u,
+      4.8*u,5.2*u);
     ctx.restore();
   }
   /* Thousand Lights: courtyard wall, prayer hall with five
@@ -827,13 +813,19 @@ function drawChennaiScene(sc){
       ctx.fillStyle="rgba(90,76,56,.8)";ctx.beginPath();
       ctx.arc(ts2[0],ts2[1],Math.max(1.4,2.4*sc),0,7);ctx.fill();
     }
+    /* round-03 P1: domes/minarets grown in the district band */
+    var tf=sc<0.9?1.4:1;
     [[14,0,9],[2,13,5.5],[26,13,5.5],[2,-13,5.5],
      [26,-13,5.5]].forEach(function(o){
-      cheDome(th.x+o[0],th.y+o[1],o[2],u,"#b8a888","#f4efe2");
+      cheDome(th.x+o[0],th.y+o[1],o[2],u*tf,"#a8946e","#f8f2e2");
     });
-    cheMinaret(th.x-44,th.y+20,u);
-    cheMinaret(th.x-44,th.y-20,u);
+    cheMinaret(th.x-44,th.y+20,u*tf);
+    cheMinaret(th.x-44,th.y-20,u*tf);
   }
+  /* round-03 P1 label policy: hero pair labelled, district only */
+  drawLandmarkLabel(CHE.lic.x+95,CHE.lic.y-55,"LIC BUILDING",sc,60);
+  drawLandmarkLabel(CHE.thousand.x,CHE.thousand.y,
+    "THOUSAND LIGHTS",sc,56);
   /* Spencer Plaza: podium + atrium + back towers, shrunk
      round2 to block scale. Generic mall massing, no brand. */
   if(cheVisible(CHE.spencer.x,CHE.spencer.y,520)){
@@ -1579,9 +1571,6 @@ function chennaiTransitPositions(nowMs){
 function chennaiInfo(){
   return {backdropReady:!!cheBackdrop,
     transit:chennaiTransitPositions(),
-    bake:{slices:cheBakeStats.slices,
-      maxSliceMs:Math.round(cheBakeStats.maxSliceMs*10)/10,
-      done:cheBakeStats.done,mb:cheBakeStats.mb,
-      maxLabel:cheBakeStats.maxLabel||null},
+    bake:bakeSnapshot(cheBakeStats),
     validate:validateChennaiAssets()};
 }

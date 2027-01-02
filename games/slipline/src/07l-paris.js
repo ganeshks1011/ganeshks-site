@@ -219,7 +219,7 @@ function parPlaneTree(x,y,sc,seed){
 
 /* ---- whole-city backdrop plate (bake once, LOD fade) ---- */
 var parBackdrop=null,parBakeJob=null;
-var parBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var parBakeStats=newBakeStats();
 function* buildParisBackdropGen(){
   var minX=-1300,maxX=1300,minY=-2300,maxY=2300,k=0.22;
   var c=document.createElement("canvas");
@@ -265,20 +265,28 @@ function* buildParisBackdropGen(){
   /* great gardens first: fabric never builds on them */
   [PAR.vosges,PAR.tuileries,PAR.luxembourg].forEach(
   function(p,qi){
+    /* round-02 P1: desaturated sage + gravel path grid + denser
+       tree dots, so the great gardens stop reading as flat
+       green slabs louder than the landmarks */
     path(parBlobPts(p,31+qi*11));g.closePath();
-    g.fillStyle="rgba(40,92,52,.95)";g.fill();
+    g.fillStyle="rgba(58,92,62,.95)";g.fill();
     g.strokeStyle="rgba(216,204,176,.55)";g.lineWidth=3.4*k;
     g.stroke();
     path(parBlobPts({x:p.x,y:p.y,rx:p.rx*0.68,ry:p.ry*0.68},
       47+qi*7));g.closePath();
-    g.fillStyle="rgba(52,110,62,.85)";g.fill();
-    /* gravel paths cross */
-    g.strokeStyle="rgba(216,204,176,.6)";g.lineWidth=6*k;
+    g.fillStyle="rgba(72,106,72,.85)";g.fill();
+    /* gravel path grid: cross + parallels, chord-clipped */
+    g.strokeStyle="rgba(216,204,176,.55)";g.lineWidth=5*k;
     g.beginPath();
-    g.moveTo(X(p.x-p.rx*0.8),Y(p.y));g.lineTo(X(p.x+p.rx*0.8),Y(p.y));
-    g.moveTo(X(p.x),Y(p.y-p.ry*0.8));g.lineTo(X(p.x),Y(p.y+p.ry*0.8));
+    [-0.66,-0.33,0,0.33,0.66].forEach(function(off){
+      var chord=Math.sqrt(1-off*off)*0.92;
+      g.moveTo(X(p.x-p.rx*chord),Y(p.y+off*p.ry));
+      g.lineTo(X(p.x+p.rx*chord),Y(p.y+off*p.ry));
+      g.moveTo(X(p.x+off*p.rx),Y(p.y-p.ry*chord));
+      g.lineTo(X(p.x+off*p.rx),Y(p.y+p.ry*chord));
+    });
     g.stroke();
-    for(var t=0;t<26;t++){
+    for(var t=0;t<44;t++){
       var th=hash(qi*91+t*13,t*7);
       var tx=p.x+(th-0.5)*p.rx*1.5;
       var ty=p.y+(hash(t,qi*31)-0.5)*p.ry*1.5;
@@ -317,9 +325,9 @@ function* buildParisBackdropGen(){
     PAR.saintJacques,PAR.concorde];
   for(var bx=-1260;bx<1280;bx+=44){
     for(var by=-2100;by<2120;by+=44){
-      if(((by+2100)/44)%7===0)yield "fabric";
+      if(((by+2100)/44)%2===0)yield "fabric"; /* perf r1 slice cap */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*54,wy=by+(h2-0.5)*54;
+      var wx=bx+fabricRowShift(by,44)+(hh-0.5)*16,wy=by+(h2-0.5)*16; /* r3 row stagger */
       if(parOnGreen(wx,wy))continue;
       if(hh<0.07)continue;
       var blocked=false;
@@ -330,19 +338,19 @@ function* buildParisBackdropGen(){
       if(blocked)continue;
       var dist=parDistrict(wx,wy);
       if(dist==="seine")continue;
-      if(hh>0.9){ /* street tree dot in fabric */
-        g.fillStyle="rgba(46,104,56,.8)";
-        g.beginPath();g.arc(X(wx),Y(wy),(7+h2*8)*k,0,7);g.fill();
+      if(hh>0.94&&fabricInCanopy(wx,wy)){ /* street-tree cluster */
+        fabricCanopyMass(g,X(wx),Y(wy),(11+h2*9)*k,hh);
         continue;
       }
       var pal=roofs[dist]||roofs.marais;
-      var bw=(30+h2*40+(hh>0.88?28:0))*k;
-      var bh=(20+hh*28+(h2>0.9?18:0))*k;
+      var bw=(34+h2*36+(hh>0.88?24:0))*k;
+      var bh=(30+hh*24+(h2>0.9?16:0))*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate((distAng[dist]||0)+(hh-0.5)*0.4);
-      g.globalAlpha=0.62+h2*0.3;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.rotate(fabricStreetAngle(wx,wy,(distAng[dist]||0))); /* r3 street-aligned */
+      g.globalAlpha=0.770+(h2-0.5)*0.04;
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       /* cream limestone parapet edge on every block (R2 P0-3) */
@@ -361,7 +369,7 @@ function* buildParisBackdropGen(){
         g.fillRect(bw*0.38,-bh*0.32,5*k,5*k);
       }
       if(hh>0.55){
-        g.fillStyle="rgba(255,226,165,"+(0.05+hh*0.08)+")";
+        g.fillStyle="rgba(255,226,165,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
       g.restore();
@@ -501,49 +509,47 @@ function* buildParisBackdropGen(){
   }
   yield "roads radials";
   /* landmark plans (in scene, never markers) */
-  /* generic Eiffel-form: four splayed lattice legs, two
-     platforms, spire. Form only. */
+  /* Eiffel-form bake: same top-view plan as the scene painter
+     (125m square, corner piers, platform squares), so backdrop
+     and scene agree at district zoom: no elevation ghost legs */
   var ef=PAR.eiffel;
-  /* R2 P0-1: 2.2x footprint, dark iron lattice, long shadow
-     wedge so height reads top-down; never a gold asterisk */
-  path([[ef.x,ef.y],[ef.x+430,ef.y-300],[ef.x+470,ef.y-190],
-    [ef.x+90,ef.y+40]]);g.closePath();
-  g.fillStyle="rgba(20,16,12,.34)";g.fill();
+  path([[ef.x,ef.y],[ef.x+300,ef.y-210],[ef.x+330,ef.y-130],
+    [ef.x+62,ef.y+30]]);g.closePath();
+  g.fillStyle="rgba(20,16,12,.3)";g.fill();
+  rect(ef.x,ef.y,152,152,0.12,"rgba(214,200,168,.92)",
+    "rgba(120,104,78,.8)"); /* pale gravel apron */
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){
-    path([[ef.x+q[0]*34,ef.y+q[1]*34],
-      [ef.x+q[0]*168,ef.y+q[1]*168]]);
-    g.strokeStyle="#3d2c1e";g.lineWidth=30*k;g.lineCap="round";
+    path([[ef.x+q[0]*22,ef.y+q[1]*22],
+      [ef.x+q[0]*70,ef.y+q[1]*70]]);
+    g.strokeStyle="#33261a";g.lineWidth=15*k;g.lineCap="round";
     g.stroke();
-    path([[ef.x+q[0]*34,ef.y+q[1]*34],
-      [ef.x+q[0]*168,ef.y+q[1]*168]]);
-    g.strokeStyle="#5a4230";g.lineWidth=17*k;g.stroke();
-    for(var lb=0;lb<4;lb++){
-      var lt=0.22+lb*0.2;
-      disc(ef.x+q[0]*(34+134*lt),ef.y+q[1]*(34+134*lt),
-        7,"rgba(245,232,205,.85)",null);
-    }
-    rect(ef.x+q[0]*168,ef.y+q[1]*168,44,44,0,"#4a3826",
+    rect(ef.x+q[0]*70,ef.y+q[1]*70,23,23,0.12,"#33261a",
       "rgba(245,232,205,.9)");
   });
-  /* lattice cross-hatch between legs */
-  [[-168,-168,168,168],[168,-168,-168,168],
-   [-168,168,168,-168],[168,168,-168,-168]].forEach(
-  function(ln){
-    path([[ef.x+ln[0]*0.62,ef.y+ln[1]*0.62],
-      [ef.x+ln[2]*0.62,ef.y+ln[3]*0.62]]);
-    g.strokeStyle="rgba(61,44,30,.8)";g.lineWidth=7*k;
-    g.stroke();
-  });
-  rect(ef.x,ef.y,196,196,0,"rgba(74,56,38,.55)",
-    "rgba(245,232,205,.95)");
-  rect(ef.x,ef.y,128,128,0,"rgba(90,66,48,.75)",
-    "rgba(245,232,205,.9)");
-  rect(ef.x,ef.y,66,66,0,"#6e543c","rgba(255,246,218,.95)");
-  disc(ef.x,ef.y,13,"#8a6c48","rgba(255,246,218,.95)");
-  disc(ef.x,ef.y,5,"#fff6da",null);
-  /* Champ de Mars lawn south-east of the tower */
-  rect(ef.x+230,ef.y-40,300,120,-0.5,"rgba(46,104,56,.85)",
-    "rgba(216,204,176,.5)");
+  rect(ef.x,ef.y,96,96,0.12,"rgba(96,68,44,.94)",
+    "rgba(255,240,210,.9)");
+  rect(ef.x,ef.y,54,54,0.12,"rgba(116,84,54,.96)",
+    "rgba(255,240,210,.9)");
+  disc(ef.x,ef.y,11,"#241a10","rgba(255,226,170,.95)");
+  disc(ef.x,ef.y,3.6,"#fff6da",null);
+  /* Champ de Mars tapered lawn south-east */
+  path([[ef.x+96,ef.y-96],[ef.x+300,ef.y-150],
+    [ef.x+330,ef.y-40],[ef.x+120,ef.y-6]]);
+  g.closePath();g.fillStyle="rgba(58,96,64,.88)";g.fill();
+  g.strokeStyle="rgba(216,204,176,.55)";g.lineWidth=2.4*k;
+  g.stroke();
+  /* Champ de Mars gravel paths + tree rows (bake match) */
+  g.strokeStyle="rgba(216,204,176,.6)";g.lineWidth=4*k;
+  g.beginPath();
+  g.moveTo(X(ef.x+108),Y(ef.y-52));g.lineTo(X(ef.x+318),Y(ef.y-92));
+  g.moveTo(X(ef.x+150),Y(ef.y-88));g.lineTo(X(ef.x+190),Y(ef.y-22));
+  g.moveTo(X(ef.x+230),Y(ef.y-112));g.lineTo(X(ef.x+262),Y(ef.y-34));
+  g.stroke();
+  for(var ct=0;ct<16;ct++){
+    var cth=hash(ct*29,7);
+    disc(ef.x+130+cth*180,ef.y-40-hash(ct,13)*80,9+cth*6,
+      "rgba(40,78,46,.92)",null);
+  }
   yield "eiffel";
   /* Arc-form: block with arch slot + attic */
   var ar=PAR.arc;
@@ -685,31 +691,18 @@ function scheduleParisBackdrop(){
   if(parBackdrop||parBakeJob)return parBackdrop;
   var job={gen:buildParisBackdropGen(),cancelled:false};
   parBakeJob=job;
-  parBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||parBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>parBakeStats.maxSliceMs){
-          parBakeStats.maxSliceMs=dt1;
-          parBakeStats.maxLabel=r.value||"done";}
-      }while(!r.done&&performance.now()-t0<8);
-      parBakeStats.slices++;
-      if(r.done){parBakeJob=null;parBakeStats.done=true;return;}
-    }catch(e){parBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  parBakeStats=newBakeStats();
+  runBakeJob(job,parBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return parBakeJob===job;},
+    onDone:function(){parBakeJob=null;},
+    onError:function(){parBakeJob=null;}});
   return parBackdrop;
 }
 function freeParisBackdrop(){
   if(parBakeJob){parBakeJob.cancelled=true;parBakeJob=null;}
   if(parBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(parBackdrop.canvas);
-    parBackdrop=null;parBakeStats.done=false;
+    parBackdrop=null;parBakeStats=newBakeStats();
   }
 }
 function drawParisBackdrop(){
@@ -735,7 +728,7 @@ function drawParisBackdrop(){
   sy0=Math.max(0,Math.floor(sy0)-2);
   sx1=Math.min(img.width,Math.ceil(sx1)+2);
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -756,7 +749,7 @@ function drawParisBackdrop(){
 function drawParisGround(sc){
   if(!isParisTheme()||sc<0.4)return;
   ctx.save();
-  ctx.globalAlpha=Math.max(0.55,topviewLod(sc).shoreDetail);
+  ctx.globalAlpha=topviewLod(sc).shoreDetail; /* to9-intro: no 0.55 floor pop */
   if(parVisible(0,-600,1900)){
     parPolyWorld(parSeinePts(70),"rgba(18,56,74,.97)",
       "rgba(218,206,182,.55)",Math.max(1,1.8*sc));
@@ -813,21 +806,44 @@ function drawParisGround(sc){
       if(parVisible(tx,ty,300))parPlaneTree(tx,ty,sc,qt*7+3);
     }
   }
-  /* gardens crisp: lawn, gravel cross, pollarded rows */
+  /* gardens crisp: desaturated sage lawn, gravel path grid,
+     pollarded rows + canopy dots (round-02 P1: no green slabs) */
   [PAR.vosges,PAR.tuileries,PAR.luxembourg].forEach(
   function(p,qi){
     if(!parVisible(p.x,p.y,900))return;
     parPolyWorld(parBlobPts(p,31+qi*11),
-      "rgba(40,92,52,.97)","rgba(218,206,182,.65)",
+      "rgba(58,92,62,.97)","rgba(218,206,182,.65)",
       Math.max(1.2,2.2*sc));
-    parLineWorld([[p.x-p.rx*0.8,p.y],[p.x+p.rx*0.8,p.y]],
-      "rgba(216,204,176,.85)",Math.max(1.4,5*sc));
-    parLineWorld([[p.x,p.y-p.ry*0.8],[p.x,p.y+p.ry*0.8]],
-      "rgba(216,204,176,.75)",Math.max(1.2,4.4*sc));
+    parPolyWorld(parBlobPts({x:p.x,y:p.y,rx:p.rx*0.68,
+      ry:p.ry*0.68},47+qi*7),"rgba(72,106,72,.9)",null);
+    [-0.66,-0.33,0,0.33,0.66].forEach(function(off){
+      var chord=Math.sqrt(1-off*off)*0.92;
+      var main=off===0;
+      parLineWorld([[p.x-p.rx*chord,p.y+off*p.ry],
+        [p.x+p.rx*chord,p.y+off*p.ry]],
+        main?"rgba(222,210,184,.9)":"rgba(216,204,176,.55)",
+        Math.max(1.1,(main?5:3.2)*sc));
+      parLineWorld([[p.x+off*p.rx,p.y-p.ry*chord],
+        [p.x+off*p.rx,p.y+p.ry*chord]],
+        main?"rgba(222,210,184,.85)":"rgba(216,204,176,.5)",
+        Math.max(1.1,(main?4.4:3)*sc));
+    });
     for(var t=0;t<10;t++){
       var ta=t/10*Math.PI*2+qi;
       parPlaneTree(p.x+Math.cos(ta)*p.rx*0.62,
         p.y+Math.sin(ta)*p.ry*0.62,sc,qi*31+t*7);
+    }
+    for(var cd=0;cd<36;cd++){
+      var ch2=detailHash(qi*91+cd*13,cd*7);
+      var cx2=p.x+(ch2-0.5)*p.rx*1.6;
+      var cy2=p.y+(detailHash(cd,qi*31)-0.5)*p.ry*1.6;
+      if(!parInEllipse(cx2,cy2,p,-16))continue;
+      var cs3=toScreen(cx2,cy2);
+      ctx.fillStyle=cd%2?"rgba(42,80,48,.95)":
+        "rgba(84,122,80,.95)";
+      ctx.beginPath();
+      ctx.arc(cs3[0],cs3[1],Math.max(2,(6+ch2*7)*sc),0,7);
+      ctx.fill();
     }
   });
   ctx.restore();
@@ -844,99 +860,113 @@ function parLandmarkScale(sc){
 function drawParisScene(sc){
   if(!isParisTheme())return;
   var u=parLandmarkScale(sc);
-  /* generic Eiffel-form lattice SW across the Seine.
-     R2 P0-1: screen-space tapered lattice silhouette (legs
-     splay to feet, two platform squares, spire, cross-hatch,
-     long shadow wedge), 2-3x the round-1 footprint at hold. */
+  /* Eiffel-form in TRUE TOP-VIEW plan (district loop): square
+     footprint, four lattice corner piers, X-braced legs converging
+     to two platform squares and the spire point, dark bronze on a
+     pale gravel apron, Champ de Mars tapered trapezoid with paths.
+     Round-02 P1: ~112px wide at district sc 0.62 (was ~80px,
+     label-only identity); gameplay cap barely moves. */
   if(parVisible(PAR.eiffel.x,PAR.eiffel.y,1100)){
     var ef=PAR.eiffel,es=toScreen(ef.x,ef.y);
-    var eu=Math.min(1.25,Math.max(0.62,sc*1.5));
-    /* shadow wedge SE */
-    ctx.fillStyle="rgba(12,10,8,.36)";ctx.beginPath();
-    ctx.moveTo(es[0],es[1]+34*eu);
-    ctx.lineTo(es[0]+150*eu,es[1]+96*eu);
-    ctx.lineTo(es[0]+168*eu,es[1]+64*eu);
-    ctx.lineTo(es[0]+30*eu,es[1]-6*eu);
+    var eu=Math.min(1.18,Math.max(0.72,sc*1.72));
+    /* long shadow SE from the plan square */
+    ctx.fillStyle="rgba(12,10,8,.24)";ctx.beginPath();
+    ctx.moveTo(es[0]-44*eu,es[1]+44*eu);
+    ctx.lineTo(es[0]+118*eu,es[1]+92*eu);
+    ctx.lineTo(es[0]+142*eu,es[1]+58*eu);
+    ctx.lineTo(es[0]+44*eu,es[1]-44*eu);
     ctx.closePath();ctx.fill();
-    /* Champ de Mars lawn SE */
-    ctx.fillStyle="rgba(46,104,56,.9)";
-    ctx.save();ctx.translate(es[0]+86*eu,es[1]+52*eu);
-    ctx.rotate(0.5);ctx.fillRect(-58*eu,-17*eu,116*eu,34*eu);
-    ctx.strokeStyle="rgba(216,204,176,.7)";
-    ctx.lineWidth=Math.max(1.2,1.8*eu);
-    ctx.strokeRect(-58*eu,-17*eu,116*eu,34*eu);ctx.restore();
-    ctx.save();ctx.translate(es[0],es[1]);
-    /* four splayed legs: feet +-58, platform1 +-30 at -34,
-       platform2 +-15 at -74, spire to -128 (screen px x eu) */
-    [-1,1].forEach(function(sd){
-      ctx.strokeStyle="#33261a";ctx.lineCap="round";
-      ctx.lineWidth=Math.max(3.4,7*eu);
+    /* Champ de Mars: tapered lawn SE with gravel paths + trees */
+    ctx.save();ctx.translate(es[0]+92*eu,es[1]+64*eu);
+    ctx.rotate(0.5);
+    ctx.fillStyle="rgba(58,96,64,.92)";ctx.beginPath();
+    ctx.moveTo(-64*eu,-13*eu);ctx.lineTo(58*eu,-24*eu);
+    ctx.lineTo(66*eu,20*eu);ctx.lineTo(-52*eu,16*eu);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(216,204,176,.75)";
+    ctx.lineWidth=Math.max(1.1,1.6*eu);ctx.stroke();
+    /* gravel path grid across the lawn panels */
+    ctx.strokeStyle="rgba(226,214,188,.6)";
+    ctx.lineWidth=Math.max(1,2.2*eu);ctx.beginPath();
+    ctx.moveTo(-60*eu,0);ctx.lineTo(62*eu,-2*eu);
+    ctx.moveTo(-34*eu,-17*eu);ctx.lineTo(-26*eu,16*eu);
+    ctx.moveTo(2*eu,-20*eu);ctx.lineTo(8*eu,18*eu);
+    ctx.moveTo(36*eu,-22*eu);ctx.lineTo(40*eu,19*eu);
+    ctx.stroke();
+    for(var tr2=0;tr2<14;tr2++){
+      var th2=detailHash(tr2*17,3);
+      ctx.fillStyle=th2>0.5?"rgba(34,84,44,.95)":"rgba(58,122,66,.95)";
       ctx.beginPath();
-      ctx.moveTo(sd*58*eu,42*eu);
-      ctx.quadraticCurveTo(sd*40*eu,-6*eu,sd*29*eu,-36*eu);
-      ctx.stroke();
-      ctx.lineWidth=Math.max(2.6,5*eu);
-      ctx.beginPath();
-      ctx.moveTo(sd*29*eu,-36*eu);
-      ctx.quadraticCurveTo(sd*20*eu,-58*eu,sd*14*eu,-76*eu);
-      ctx.stroke();
-      ctx.lineWidth=Math.max(2,3.6*eu);
-      ctx.beginPath();
-      ctx.moveTo(sd*14*eu,-76*eu);
-      ctx.lineTo(sd*4*eu,-108*eu);ctx.stroke();
-      /* inner legs (depth pair) */
-      ctx.strokeStyle="rgba(74,56,38,.9)";
-      ctx.lineWidth=Math.max(2.2,4.4*eu);
-      ctx.beginPath();
-      ctx.moveTo(sd*34*eu,48*eu);
-      ctx.quadraticCurveTo(sd*24*eu,2*eu,sd*18*eu,-34*eu);
-      ctx.stroke();
-      /* foot pad */
-      ctx.fillStyle="#4a3826";
-      ctx.fillRect(sd*58*eu-9*eu,40*eu,18*eu,10*eu);
-      ctx.strokeStyle="rgba(245,232,205,.9)";
-      ctx.lineWidth=Math.max(1.2,1.7*eu);
-      ctx.strokeRect(sd*58*eu-9*eu,40*eu,18*eu,10*eu);
-    });
-    /* lattice cross-hatch between legs */
-    ctx.strokeStyle="rgba(90,66,48,.95)";
-    ctx.lineWidth=Math.max(1.3,2.2*eu);
-    [[-52,30,44,-24],[52,30,-44,-24],[-44,-2,38,-34],
-     [44,-2,-38,-34],[-26,-44,22,-70],[26,-44,-22,-70],
-     [-16,-80,10,-102],[16,-80,-10,-102]].forEach(
-    function(ln){
-      ctx.beginPath();
-      ctx.moveTo(ln[0]*eu,ln[1]*eu);
-      ctx.lineTo(ln[2]*eu,ln[3]*eu);ctx.stroke();
-    });
-    /* arched skirt */
-    ctx.strokeStyle="#4a3826";
-    ctx.lineWidth=Math.max(2.4,4.4*eu);
-    ctx.beginPath();
-    ctx.ellipse(0,44*eu,52*eu,30*eu,0,Math.PI*1.08,
-      Math.PI*1.92);ctx.stroke();
-    /* two platforms */
-    [[-36,66],[ -76,36]].forEach(function(pl){
-      ctx.fillStyle="#5a4230";
-      ctx.fillRect(-pl[1]/2*eu,pl[0]*eu-5*eu,pl[1]*eu,10*eu);
-      ctx.strokeStyle="rgba(255,246,218,.95)";
-      ctx.lineWidth=Math.max(1.3,1.9*eu);
-      ctx.strokeRect(-pl[1]/2*eu,pl[0]*eu-5*eu,pl[1]*eu,10*eu);
-    });
-    /* spire + beacon */
-    ctx.strokeStyle="#33261a";ctx.lineCap="round";
-    ctx.lineWidth=Math.max(2.2,3.8*eu);
-    ctx.beginPath();ctx.moveTo(0,-108*eu);
-    ctx.lineTo(0,-132*eu);ctx.stroke();
-    ctx.fillStyle="#fff6da";ctx.beginPath();
-    ctx.arc(0,-135*eu,Math.max(2.4,4*eu),0,7);ctx.fill();
-    var glow=ctx.createRadialGradient(0,-60*eu,2,0,-60*eu,
-      84*eu);
-    glow.addColorStop(0,"rgba(255,214,150,.34)");
-    glow.addColorStop(1,"rgba(255,214,150,0)");
-    ctx.fillStyle=glow;ctx.beginPath();
-    ctx.arc(0,-60*eu,84*eu,0,7);ctx.fill();
+      ctx.arc((-52+th2*108)*eu,((tr2%2)?-11:9)*eu,
+        Math.max(2,4.2*eu),0,7);ctx.fill();
+    }
     ctx.restore();
+    ctx.save();ctx.translate(es[0],es[1]);ctx.rotate(camPhi+0.12);
+    /* pale gravel apron under the square: dark bronze reads on it */
+    ctx.fillStyle="rgba(214,200,168,.95)";
+    ctx.beginPath();ctx.roundRect(-52*eu,-52*eu,104*eu,104*eu,10*eu);
+    ctx.fill();
+    ctx.strokeStyle="rgba(120,104,78,.85)";
+    ctx.lineWidth=Math.max(1.1,1.6*eu);ctx.stroke();
+    /* converging apron paths: edges + corners funnel to the piers */
+    ctx.strokeStyle="rgba(140,118,88,.75)";ctx.lineCap="round";
+    ctx.lineWidth=Math.max(1.2,2.4*eu);ctx.beginPath();
+    [[-52,0],[52,0],[0,-52],[0,52],[-52,-52],[52,-52],
+     [52,52],[-52,52]].forEach(function(ep){
+      ctx.moveTo(ep[0]*eu,ep[1]*eu);
+      ctx.lineTo(ep[0]*0.42*eu,ep[1]*0.42*eu);
+    });
+    ctx.stroke();
+    /* platform squares (first + second floor in plan) */
+    [[38,"rgba(96,68,44,.97)"],[21,"rgba(116,84,54,.98)"]]
+    .forEach(function(pl){
+      ctx.fillStyle=pl[1];
+      ctx.fillRect(-pl[0]*eu,-pl[0]*eu,pl[0]*2*eu,pl[0]*2*eu);
+      ctx.strokeStyle="rgba(255,240,210,.9)";
+      ctx.lineWidth=Math.max(1.1,1.7*eu);
+      ctx.strokeRect(-pl[0]*eu,-pl[0]*eu,pl[0]*2*eu,pl[0]*2*eu);
+    });
+    /* X braces corner-to-platform + lattice cross lines */
+    ctx.strokeStyle="rgba(40,28,18,.97)";ctx.lineCap="round";
+    ctx.lineWidth=Math.max(1.8,3.4*eu);ctx.beginPath();
+    [[-44,-44],[44,-44],[44,44],[-44,44]].forEach(function(cn){
+      ctx.moveTo(cn[0]*eu,cn[1]*eu);
+      ctx.lineTo(cn[0]*0.3*eu,cn[1]*0.3*eu);
+    });
+    ctx.moveTo(-38*eu,-38*eu);ctx.lineTo(38*eu,38*eu);
+    ctx.moveTo(38*eu,-38*eu);ctx.lineTo(-38*eu,38*eu);
+    ctx.stroke();
+    ctx.strokeStyle="rgba(52,38,24,.8)";
+    ctx.lineWidth=Math.max(1,1.6*eu);ctx.beginPath();
+    for(var lat=-3;lat<=3;lat++){
+      ctx.moveTo(lat*12*eu,-44*eu);ctx.lineTo(lat*12*eu,44*eu);
+      ctx.moveTo(-44*eu,lat*12*eu);ctx.lineTo(44*eu,lat*12*eu);
+    }
+    ctx.stroke();
+    /* four corner piers: bronze pads with lattice caps */
+    [[-44,-44],[44,-44],[44,44],[-44,44]].forEach(function(cn){
+      ctx.fillStyle="#2e2114";
+      ctx.beginPath();
+      ctx.roundRect((cn[0]-10)*eu,(cn[1]-10)*eu,20*eu,20*eu,3*eu);
+      ctx.fill();
+      ctx.strokeStyle="rgba(255,240,210,.92)";
+      ctx.lineWidth=Math.max(1.1,1.6*eu);ctx.stroke();
+      ctx.strokeStyle="rgba(220,186,140,.85)";
+      ctx.lineWidth=Math.max(1,1.3*eu);ctx.beginPath();
+      ctx.moveTo((cn[0]-7.5)*eu,(cn[1]-7.5)*eu);
+      ctx.lineTo((cn[0]+7.5)*eu,(cn[1]+7.5)*eu);
+      ctx.moveTo((cn[0]+7.5)*eu,(cn[1]-7.5)*eu);
+      ctx.lineTo((cn[0]-7.5)*eu,(cn[1]+7.5)*eu);ctx.stroke();
+    });
+    /* spire point + beacon at the plan centre */
+    ctx.fillStyle="#33261a";ctx.beginPath();
+    ctx.arc(0,0,7*eu,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(255,226,170,.95)";
+    ctx.lineWidth=Math.max(1.2,1.8*eu);ctx.stroke();
+    ctx.fillStyle="#fff6da";ctx.beginPath();
+    ctx.arc(0,0,Math.max(1.8,2.8*eu),0,7);ctx.fill();
+    ctx.restore();
+    drawLandmarkLabel(ef.x,ef.y,"EIFFEL TOWER",sc,74);
   }
   /* Arc-form arch + star west */
   if(parVisible(PAR.arc.x,PAR.arc.y,1000)){
@@ -1456,7 +1486,7 @@ function drawParisTransit(sc,nowMs){
   var bx2=760-((t*12+500)%1520);
   if(parVisible(bx2,parSeineY(bx2),460))
     drawParisBateau(bx2,parSeineY(bx2)-22,Math.PI,sc);
-  if(typeof EDGES==="undefined"||sc<0.55)return;
+  if(typeof EDGES==="undefined"||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   var rivoli=parRoutePoints("Rue de Rivoli");
   if(rivoli.length>1){
     var p1=parPointAlong(rivoli,140+t*9);
@@ -2006,9 +2036,6 @@ function validateParisAssets(){
 function parisInfo(){
   return {backdropReady:!!parBackdrop,
     transit:parisTransitPositions(),
-    bake:{slices:parBakeStats.slices,
-      maxSliceMs:Math.round(parBakeStats.maxSliceMs*10)/10,
-      done:parBakeStats.done,mb:parBakeStats.mb,
-      maxLabel:parBakeStats.maxLabel||null},
+    bake:bakeSnapshot(parBakeStats),
     validate:validateParisAssets()};
 }

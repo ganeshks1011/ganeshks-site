@@ -227,7 +227,7 @@ function dubPalm(x,y,sc,seed){
 
 /* ---- whole-city backdrop plate (bake once, LOD fade) ---- */
 var dubBackdrop=null,dubBakeJob=null;
-var dubBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var dubBakeStats=newBakeStats();
 function* buildDubaiBackdropGen(){
   var minX=-1300,maxX=1300,minY=-2300,maxY=2300,k=0.22;
   var c=document.createElement("canvas");
@@ -291,9 +291,9 @@ function* buildDubaiBackdropGen(){
     DUB.o14,DUB.execTowers,DUB.station,DUB.tolerance];
   for(var bx=-1260;bx<1280;bx+=46){
     for(var by=-2100;by<2120;by+=46){
-      if(((by+2100)/46)%7===0)yield "fabric";
+      if(((by+2100)/46)%2===0)yield "fabric"; /* perf r1 slice cap */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*56,wy=by+(h2-0.5)*56;
+      var wx=bx+fabricRowShift(by,46)+(hh-0.5)*17,wy=by+(h2-0.5)*17; /* r3 row stagger */
       if(dubOnGreen(wx,wy))continue;
       if(hh<0.1)continue;
       /* desert south + creek north-east stay sparse */
@@ -307,23 +307,23 @@ function* buildDubaiBackdropGen(){
       if(blocked)continue;
       var dist=dubDistrict(wx,wy);
       if(dist==="canal")continue;
-      if(hh>0.92){ /* palm dot */
-        g.fillStyle="rgba(44,116,62,.85)";
-        g.beginPath();g.arc(X(wx),Y(wy),(8+h2*8)*k,0,7);
-        g.fill();continue;
+      if(hh>0.95&&fabricInCanopy(wx,wy)){ /* palm cluster, not lone dots */
+        fabricCanopyMass(g,X(wx),Y(wy),(12+h2*9)*k,hh);
+        continue;
       }
       var pal=roofs[dist]||roofs.businessbay;
       var tall=hh>0.78;
-      var bw=(tall?26+h2*20:34+h2*42)*k;
-      var bh=(tall?26+hh*20:22+hh*30)*k;
+      var bw=(tall?32+h2*18:38+h2*38)*k;
+      var bh=(tall?32+hh*18:30+hh*26)*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate(-0.6+(hh-0.5)*0.5);
+      g.rotate(fabricStreetAngle(wx,wy,-0.6)); /* r3 street-aligned */
       /* podium */
       g.fillStyle="rgba(150,134,106,.9)";
-      g.fillRect(-bw*0.72,-bh*0.72,bw*1.44,bh*1.44);
-      g.globalAlpha=0.78+h2*0.2;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.fillRect(-bw*0.64,-bh*0.64,bw*1.28,bh*1.28);
+      g.globalAlpha=0.880+(h2-0.5)*0.04;
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       g.strokeStyle="rgba(245,238,220,.55)";
@@ -336,7 +336,7 @@ function* buildDubaiBackdropGen(){
         g.beginPath();g.arc(0,0,3.4*k,0,7);g.fill();
       }
       if(hh>0.6){
-        g.fillStyle="rgba(255,226,165,"+(0.06+hh*0.08)+")";
+        g.fillStyle="rgba(255,226,165,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
       g.restore();
@@ -436,24 +436,37 @@ function* buildDubaiBackdropGen(){
   g.fillStyle="rgba(20,16,12,.34)";g.fill();
   [0.5,2.6,4.7].forEach(function(a){
     path([[bj.x,bj.y],
-      [bj.x+Math.cos(a)*150,bj.y+Math.sin(a)*150]]);
-    g.strokeStyle="#7e909c";g.lineWidth=44*k;
+      [bj.x+Math.cos(a)*96,bj.y+Math.sin(a)*96]]);
+    g.strokeStyle="#6f96ac";g.lineWidth=27*k;
     g.lineCap="round";g.stroke();
     path([[bj.x,bj.y],
-      [bj.x+Math.cos(a)*150,bj.y+Math.sin(a)*150]]);
-    g.strokeStyle="#a8bcc8";g.lineWidth=26*k;g.stroke();
+      [bj.x+Math.cos(a)*96,bj.y+Math.sin(a)*96]]);
+    g.strokeStyle="#9fc2d4";g.lineWidth=16*k;g.stroke();
   });
-  [64,48,34,22].forEach(function(r,ri){
-    disc(bj.x,bj.y,r,ri%2?"#7e909c":"#93a5b2",
+  [38,27,18,11].forEach(function(r,ri){
+    disc(bj.x,bj.y,r,ri%2?"#6f96ac":"#9fc2d4",
       "rgba(240,248,252,.95)");
   });
   disc(bj.x,bj.y,9,"#fff6da",null);
-  /* mall podium + skylight grid east of lake */
-  rect(DUB.mall.x,DUB.mall.y,240,150,-0.35,"#b3a284",
-    "rgba(245,238,220,.9)");
-  for(var sk=0;sk<6;sk++)
-    rect(DUB.mall.x-88+sk*36,DUB.mall.y+24-sk*10,22,96,
-      -0.35,"rgba(120,170,200,.75)",null);
+  /* mall: three offset roof volumes + skylight clusters
+     (scene match, round-02 P1: no slab, no stripes) */
+  var bmc=Math.cos(-0.35),bms=Math.sin(-0.35);
+  [[-74,20,116,102,"#ac9c7a"],[26,-18,126,114,"#b8a888"],
+   [98,32,82,86,"#a08e6c"]].forEach(function(vol,vi){
+    var vx=DUB.mall.x+vol[0]*bmc-vol[1]*bms;
+    var vy=DUB.mall.y+vol[0]*bms+vol[1]*bmc;
+    rect(vx,vy,vol[2],vol[3],-0.35,vol[4],
+      "rgba(245,238,220,.85)");
+    rect(vx,vy,vol[2]-28,vol[3]-26,-0.35,"#c0b092",null);
+    for(var sk=0;sk<6;sk++){
+      var sh2=hash(vi*37+sk*11,sk*7);
+      var sx2=vol[0]+(sh2-0.5)*(vol[2]-44);
+      var sy2=vol[1]+(hash(sk,vi*13)-0.5)*(vol[3]-42);
+      rect(DUB.mall.x+sx2*bmc-sy2*bms,
+        DUB.mall.y+sx2*bms+sy2*bmc,17,11,-0.35,
+        "rgba(110,160,192,.75)",null);
+    }
+  });
   rect(DUB.souk.x,DUB.souk.y,170,110,-0.2,"#a8885e",
     "rgba(245,232,205,.9)");
   for(var wd=0;wd<4;wd++)
@@ -501,31 +514,18 @@ function scheduleDubaiBackdrop(){
   if(dubBackdrop||dubBakeJob)return dubBackdrop;
   var job={gen:buildDubaiBackdropGen(),cancelled:false};
   dubBakeJob=job;
-  dubBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||dubBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>dubBakeStats.maxSliceMs){
-          dubBakeStats.maxSliceMs=dt1;
-          dubBakeStats.maxLabel=r.value||"done";}
-      }while(!r.done&&performance.now()-t0<8);
-      dubBakeStats.slices++;
-      if(r.done){dubBakeJob=null;dubBakeStats.done=true;return;}
-    }catch(e){dubBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  dubBakeStats=newBakeStats();
+  runBakeJob(job,dubBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return dubBakeJob===job;},
+    onDone:function(){dubBakeJob=null;},
+    onError:function(){dubBakeJob=null;}});
   return dubBackdrop;
 }
 function freeDubaiBackdrop(){
   if(dubBakeJob){dubBakeJob.cancelled=true;dubBakeJob=null;}
   if(dubBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(dubBackdrop.canvas);
-    dubBackdrop=null;dubBakeStats.done=false;
+    dubBackdrop=null;dubBakeStats=newBakeStats();
   }
 }
 function drawDubaiBackdrop(){
@@ -551,7 +551,7 @@ function drawDubaiBackdrop(){
   sy0=Math.max(0,Math.floor(sy0)-2);
   sx1=Math.min(img.width,Math.ceil(sx1)+2);
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -571,7 +571,7 @@ function drawDubaiBackdrop(){
 function drawDubaiGround(sc){
   if(!isDubaiTheme()||sc<0.4)return;
   ctx.save();
-  ctx.globalAlpha=Math.max(0.55,topviewLod(sc).shoreDetail);
+  ctx.globalAlpha=topviewLod(sc).shoreDetail; /* to9-intro: no 0.55 floor pop */
   if(dubVisible(0,-300,2200)){
     dubPolyWorld(dubCanalPts(72),"rgba(13,90,116,.97)",
       "rgba(240,230,205,.65)",Math.max(1,1.8*sc));
@@ -658,73 +658,107 @@ function dubLandmarkScale(sc){
 function drawDubaiScene(sc){
   if(!isDubaiTheme())return;
   var u=dubLandmarkScale(sc);
-  /* generic Burj-form needle at true site: Y wings, spiral
-     setback tiers, spire, long shadow wedge */
+  /* Burj-form in TRUE TOP-VIEW plan (district loop): three-petal
+     Y footprint with spiral setback tiers shrinking to the needle
+     point, glass material, long shadow. Round-02 P1: longer
+     glassier wings (~125px across at district, was ~90px) on a
+     smaller plaza disc, so the tower outranks the mall. */
   if(dubVisible(DUB.burj.x,DUB.burj.y,1100)){
     var bj=DUB.burj,bs=toScreen(bj.x,bj.y);
-    var bu=Math.min(1.3,Math.max(0.66,sc*1.55));
-    ctx.fillStyle="rgba(12,10,8,.36)";ctx.beginPath();
-    ctx.moveTo(bs[0],bs[1]+26*bu);
-    ctx.lineTo(bs[0]-170*bu,bs[1]+120*bu);
-    ctx.lineTo(bs[0]-140*bu,bs[1]+142*bu);
-    ctx.lineTo(bs[0]+26*bu,bs[1]+8*bu);
+    var bu=Math.min(1.22,Math.max(0.72,sc*1.72));
+    ctx.fillStyle="rgba(12,10,8,.3)";ctx.beginPath();
+    ctx.moveTo(bs[0]-10*bu,bs[1]+18*bu);
+    ctx.lineTo(bs[0]-128*bu,bs[1]+96*bu);
+    ctx.lineTo(bs[0]-104*bu,bs[1]+112*bu);
+    ctx.lineTo(bs[0]+34*bu,bs[1]+6*bu);
     ctx.closePath();ctx.fill();
-    ctx.save();ctx.translate(bs[0],bs[1]);
-    /* three Y wings at base */
-    [0.5,2.6,4.7].forEach(function(a){
-      ctx.strokeStyle="#667680";ctx.lineCap="round";
-      ctx.lineWidth=Math.max(4,11*bu);
-      ctx.beginPath();ctx.moveTo(0,18*bu);
-      ctx.lineTo(Math.cos(a)*52*bu,18*bu+Math.sin(a)*30*bu);
-      ctx.stroke();
-      ctx.strokeStyle="#93a5b2";
-      ctx.lineWidth=Math.max(2.6,6.4*bu);
-      ctx.beginPath();ctx.moveTo(0,18*bu);
-      ctx.lineTo(Math.cos(a)*52*bu,18*bu+Math.sin(a)*30*bu);
+    ctx.save();ctx.translate(bs[0],bs[1]);ctx.rotate(camPhi-0.35);
+    /* plaza apron + fountain-side paving arcs (shrunk: the Y
+       wings now overhang it instead of sitting on a tan disc) */
+    ctx.fillStyle="rgba(196,182,152,.8)";ctx.beginPath();
+    ctx.ellipse(0,6*bu,50*bu,40*bu,0,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(120,104,78,.55)";
+    ctx.lineWidth=Math.max(1,1.4*bu);
+    [41,32].forEach(function(rr){
+      ctx.beginPath();ctx.ellipse(0,6*bu,rr*bu,rr*0.78*bu,0,0,7);
       ctx.stroke();
     });
-    /* tapered needle tiers, spiral setback */
-    var tiers=[[46,26],[36,20],[27,15],[19,11],[12,7]];
+    /* spiral tiers: Y petals shrink + rotate slightly per tier */
+    var tiers=[[60,1],[48,0.94],[37,0.88],[26,0.82],[17,0.76]];
     tiers.forEach(function(tr,ti){
-      var ty=16*bu-ti*26*bu,tx=ti*3.2*bu;
-      ctx.fillStyle=ti%2?"#7e909c":"#93a5b2";
-      ctx.beginPath();
-      ctx.moveTo(tx-tr[0]*bu,ty);
-      ctx.lineTo(tx+tr[0]*bu,ty);
-      ctx.lineTo(tx+tr[1]*bu+3*bu,ty-26*bu);
-      ctx.lineTo(tx-tr[1]*bu+3*bu,ty-26*bu);
-      ctx.closePath();ctx.fill();
-      ctx.strokeStyle="rgba(240,248,252,.9)";
-      ctx.lineWidth=Math.max(1.2,1.8*bu);ctx.stroke();
-      /* glass band */
-      ctx.strokeStyle="rgba(70,120,150,.8)";
-      ctx.lineWidth=Math.max(1,1.6*bu);
-      ctx.beginPath();
-      ctx.moveTo(tx-tr[0]*0.8*bu,ty-9*bu);
-      ctx.lineTo(tx+tr[0]*0.8*bu,ty-9*bu);ctx.stroke();
+      var R=tr[0]*bu;
+      ctx.save();ctx.rotate(ti*0.09);
+      for(var pet=0;pet<3;pet++){
+        ctx.save();ctx.rotate(pet/3*Math.PI*2-Math.PI/2);
+        ctx.fillStyle=ti%2?"#6f96ac":"#9fc2d4";
+        ctx.beginPath();
+        ctx.moveTo(0,-7*bu);
+        ctx.quadraticCurveTo(R*0.72,-6*bu,R,0);
+        ctx.quadraticCurveTo(R*0.72,6*bu,0,7*bu);
+        ctx.closePath();ctx.fill();
+        ctx.strokeStyle="rgba(240,248,252,.92)";
+        ctx.lineWidth=Math.max(1.1,1.7*bu);ctx.stroke();
+        /* glass mullion lines along the petal */
+        ctx.strokeStyle="rgba(46,92,122,.9)";
+        ctx.lineWidth=Math.max(1,1.5*bu);ctx.beginPath();
+        ctx.moveTo(R*0.16,0);ctx.lineTo(R*0.94,0);
+        ctx.moveTo(R*0.34,-5*bu);ctx.lineTo(R*0.34,5*bu);
+        ctx.moveTo(R*0.55,-4.2*bu);ctx.lineTo(R*0.55,4.2*bu);
+        ctx.moveTo(R*0.76,-3*bu);ctx.lineTo(R*0.76,3*bu);
+        ctx.stroke();
+        ctx.strokeStyle="rgba(235,248,255,.8)";
+        ctx.lineWidth=Math.max(1,1.2*bu);ctx.beginPath();
+        ctx.moveTo(R*0.2,-2.6*bu);ctx.lineTo(R*0.88,-1.2*bu);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
     });
-    /* spire */
-    ctx.strokeStyle="#b4c8d4";ctx.lineCap="round";
-    ctx.lineWidth=Math.max(2.2,3.6*bu);
-    ctx.beginPath();ctx.moveTo(16*bu,-112*bu);
-    ctx.lineTo(19*bu,-156*bu);ctx.stroke();
+    /* needle point + beacon */
+    ctx.fillStyle="#b4c8d4";ctx.beginPath();
+    ctx.arc(0,0,8*bu,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(255,246,218,.95)";
+    ctx.lineWidth=Math.max(1.2,1.8*bu);ctx.stroke();
     ctx.fillStyle="#fff6da";ctx.beginPath();
-    ctx.arc(19*bu,-159*bu,Math.max(2.4,4*bu),0,7);ctx.fill();
-    var glow=ctx.createRadialGradient(8*bu,-70*bu,2,8*bu,
-      -70*bu,90*bu);
-    glow.addColorStop(0,"rgba(190,225,250,.36)");
-    glow.addColorStop(1,"rgba(190,225,250,0)");
-    ctx.fillStyle=glow;ctx.beginPath();
-    ctx.arc(8*bu,-70*bu,90*bu,0,7);ctx.fill();
+    ctx.arc(0,0,Math.max(1.8,3*bu),0,7);ctx.fill();
     ctx.restore();
+    drawLandmarkLabel(bj.x,bj.y,"BURJ KHALIFA",sc,72);
   }
   /* mall podium + skylights, souk domes, opera wedge */
   if(dubVisible(DUB.mall.x,DUB.mall.y,900)){
-    dubRectWorld(DUB.mall.x,DUB.mall.y,300,190,-0.35,
-      "#b8a888","rgba(245,238,220,.92)",Math.max(1.2,1.8*sc));
-    for(var sk=0;sk<6;sk++)
-      dubRectWorld(DUB.mall.x-110+sk*44,DUB.mall.y+30-sk*12,
-        30,120,-0.35,"rgba(120,170,200,.8)",null);
+    /* mall roof plan, round-02 P1: three offset roof volumes
+       with setback terraces and skylight clusters, gaps of
+       ground between them; no single slab, no full-width
+       stripes, quieter than the Burj above it */
+    var mc=Math.cos(-0.35),ms2=Math.sin(-0.35);
+    function mallPt(dx,dy){
+      return [DUB.mall.x+dx*mc-dy*ms2,DUB.mall.y+dx*ms2+dy*mc];
+    }
+    [[-74,20,116,102,"#ac9c7a","#b8a888"],
+     [26,-18,126,114,"#b8a888","#c4b496"],
+     [98,32,82,86,"#a08e6c","#ac9c7a"]].forEach(function(vol,vi){
+      var vc=mallPt(vol[0],vol[1]);
+      dubRectWorld(vc[0]+5,vc[1]-6,vol[2],vol[3],-0.35,
+        "rgba(20,16,12,.28)",null);
+      dubRectWorld(vc[0],vc[1],vol[2],vol[3],-0.35,vol[4],
+        "rgba(245,238,220,.85)",Math.max(1.1,1.6*sc));
+      dubRectWorld(vc[0],vc[1],vol[2]-26,vol[3]-24,-0.35,
+        vol[5],null);
+      dubRectWorld(vc[0],vc[1],vol[2]-52,vol[3]-46,-0.35,
+        vol[4],null);
+      /* skylight clusters, never full-width stripes */
+      for(var sk=0;sk<7;sk++){
+        var sh=detailHash(vi*37+sk*11,sk*7);
+        var sp3=mallPt(vol[0]+(sh-0.5)*(vol[2]-44),
+          vol[1]+(detailHash(sk,vi*13)-0.5)*(vol[3]-42));
+        dubRectWorld(sp3[0],sp3[1],17,11,-0.35,
+          "rgba(110,160,192,.75)",null);
+      }
+    });
+    var gc2=mallPt(30,-22);
+    dubRectWorld(gc2[0],gc2[1],46,34,-0.35,
+      "rgba(88,110,84,.92)","rgba(245,238,220,.7)",
+      Math.max(1,1.4*sc)); /* courtyard garden, centre volume */
   }
   if(dubVisible(DUB.souk.x,DUB.souk.y,800)){
     dubRectWorld(DUB.souk.x,DUB.souk.y,170,110,-0.2,
@@ -958,7 +992,7 @@ function drawDubaiTransit(sc,nowMs){
   var abra2=dubPointAlong(DUB.canal,1100-t*13);
   if(dubVisible(abra2.x,abra2.y,420))
     drawDubaiAbra(abra2.x,abra2.y,abra2.ang+Math.PI,sc);
-  if(typeof EDGES==="undefined"||sc<0.55)return;
+  if(typeof EDGES==="undefined"||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   var blvd=dubRoutePoints(DUB.busStreets[0]);
   if(blvd.length>1){
     var p1=dubPointAlong(blvd,200+t*10);
@@ -1388,9 +1422,6 @@ function validateDubaiAssets(){
 function dubaiInfo(){
   return {backdropReady:!!dubBackdrop,
     transit:dubaiTransitPositions(),
-    bake:{slices:dubBakeStats.slices,
-      maxSliceMs:Math.round(dubBakeStats.maxSliceMs*10)/10,
-      done:dubBakeStats.done,mb:dubBakeStats.mb,
-      maxLabel:dubBakeStats.maxLabel||null},
+    bake:bakeSnapshot(dubBakeStats),
     validate:validateDubaiAssets()};
 }

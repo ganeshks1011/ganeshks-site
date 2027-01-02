@@ -216,7 +216,7 @@ function lonPlaneTree(x,y,sc,seed){
 
 /* ---- whole-city backdrop plate (bake once, LOD fade) ---- */
 var lonBackdrop=null,lonBakeJob=null;
-var lonBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var lonBakeStats=newBakeStats();
 function* buildLondonBackdropGen(){
   var minX=-1500,maxX=1500,minY=-2800,maxY=2600,k=0.22;
   var c=document.createElement("canvas");
@@ -261,12 +261,23 @@ function* buildLondonBackdropGen(){
   /* parks + garden squares first: fabric never builds on them */
   LON.parks.forEach(function(p,qi){
     path(lonBlobPts(p,31+qi*11));g.closePath();
-    g.fillStyle="rgba(42,92,52,.92)";g.fill();
+    /* round-03 P1: desaturated sage, path grid + denser trees
+       so no park (South Bank below the Eye) is a green slab */
+    g.fillStyle="rgba(54,90,60,.92)";g.fill();
     path(lonBlobPts({x:p.x,y:p.y,rx:p.rx*0.72,ry:p.ry*0.72},
       47+qi*7));g.closePath();
-    g.fillStyle="rgba(54,112,62,.8)";g.fill();
+    g.fillStyle="rgba(68,106,68,.8)";g.fill();
+    g.save();path(lonBlobPts(p,31+qi*11));g.closePath();g.clip();
+    g.strokeStyle="rgba(196,186,158,.55)";g.lineWidth=6*k;
+    [-0.45,0,0.45].forEach(function(f){
+      g.beginPath();g.moveTo(X(p.x-p.rx),Y(p.y+f*p.ry));
+      g.lineTo(X(p.x+p.rx),Y(p.y+f*p.ry*0.7));g.stroke();
+      g.beginPath();g.moveTo(X(p.x+f*p.rx),Y(p.y-p.ry));
+      g.lineTo(X(p.x+f*p.rx*0.7),Y(p.y+p.ry));g.stroke();
+    });
+    g.restore();
     /* park paths + tree dots */
-    for(var t=0;t<26;t++){
+    for(var t=0;t<48;t++){
       var th=hash(qi*91+t*13,t*7);
       var tx=p.x+(th-0.5)*p.rx*1.5;
       var ty=p.y+(hash(t,qi*31)-0.5)*p.ry*1.5;
@@ -298,9 +309,9 @@ function* buildLondonBackdropGen(){
     LON.btTower,LON.piccadillyCircus];
   for(var bx=-1460;bx<1480;bx+=46){
     for(var by=-2760;by<2560;by+=46){
-      if(((by+2760)/46)%7===0)yield "fabric";
+      if(((by+2760)/46)%2===0)yield "fabric"; /* perf r1 slice cap */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*56,wy=by+(h2-0.5)*56;
+      var wx=bx+fabricRowShift(by,46)+(hh-0.5)*17,wy=by+(h2-0.5)*17; /* r3 row stagger */
       if(lonInThames(wx,wy,26))continue;
       if(lonOnGreen(wx,wy))continue;
       if(hh<0.08)continue;
@@ -311,26 +322,26 @@ function* buildLondonBackdropGen(){
       }
       if(blocked)continue;
       var dist=lonDistrict(wx,wy);
-      if(hh>0.88){ /* square/park tree dot in fabric */
-        g.fillStyle="rgba(44,96,54,.8)";
-        g.beginPath();g.arc(X(wx),Y(wy),(7+h2*8)*k,0,7);g.fill();
+      if(hh>0.92&&fabricInCanopy(wx,wy)){ /* square/park canopy cluster */
+        fabricCanopyMass(g,X(wx),Y(wy),(11+h2*9)*k,hh);
         continue;
       }
       var pal=roofs[dist]||roofs.regent;
-      var bw=(24+h2*38+(hh>0.9?26:0))*k;
-      var bh=(20+hh*34+(h2>0.9?22:0))*k;
+      var bw=(32+h2*34+(hh>0.9?22:0))*k;
+      var bh=(30+hh*28+(h2>0.9?18:0))*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate((distAng[dist]||0)+(hh-0.5)*0.5);
-      g.globalAlpha=0.3+h2*0.3;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.rotate(fabricStreetAngle(wx,wy,(distAng[dist]||0))); /* r3 street-aligned */
+      g.globalAlpha=0.450+(h2-0.5)*0.04;
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       /* mansard ridge + chimney ticks read top-down */
       g.fillStyle="rgba(40,44,52,.55)";
       g.fillRect(-bw/2,-1.6*k,bw,3.2*k);
       if(hh>0.55){
-        g.fillStyle="rgba(255,226,165,"+(0.05+hh*0.08)+")";
+        g.fillStyle="rgba(255,226,165,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
       g.restore();
@@ -440,32 +451,35 @@ function* buildLondonBackdropGen(){
   disc(LON.victoriaTower.x,LON.victoriaTower.y,9,"#e8d9ae",null);
   /* generic clock tower: square shaft, clock disc, spire */
   var ct=LON.clockTower;
-  rect(ct.x,ct.y,52,52,0.03,"#6e5f48","rgba(245,225,175,.9)");
-  rect(ct.x,ct.y,38,38,0.03,"#8a7a5c",null);
-  disc(ct.x,ct.y,15,"#f5efdc","rgba(90,74,50,.9)");
+  rect(ct.x,ct.y,38,38,0.03,"#6e5f48","rgba(245,225,175,.9)");
+  rect(ct.x,ct.y,28,28,0.03,"#8a7a5c",null);
+  disc(ct.x,ct.y,11,"#f5efdc","rgba(90,74,50,.9)");
   g.strokeStyle="#3a3226";g.lineWidth=2.6*k;g.lineCap="round";
   g.beginPath();g.moveTo(X(ct.x),Y(ct.y));
   g.lineTo(X(ct.x),Y(ct.y+11));g.moveTo(X(ct.x),Y(ct.y));
   g.lineTo(X(ct.x+8),Y(ct.y-4));g.stroke();
   disc(ct.x,ct.y,3.4,"#3a3226",null);
   yield "westminster";
-  /* observation wheel south bank: rim, spokes, capsules,
-     A-frame legs, offset hub (never a target ring) */
+  /* observation wheel bake: upright wheel matching the scene
+     painter and the Seattle/Vegas wheel convention (round-03
+     P1 standardise: one wheel form everywhere, capsules on
+     the rim; the plan ellipse sprayed detached capsule dots) */
   var ey=LON.eye;
   g.strokeStyle="rgba(170,225,255,.95)";g.lineWidth=4.4*k;
-  g.beginPath();g.arc(X(ey.x),Y(ey.y),ey.r*k,0,7);g.stroke();
+  g.beginPath();g.arc(X(ey.x),Y(ey.y),58*k,0,7);g.stroke();
+  g.strokeStyle="rgba(170,225,255,.45)";g.lineWidth=2.4*k;
+  g.beginPath();g.arc(X(ey.x),Y(ey.y),48*k,0,7);g.stroke();
   for(var wsp=0;wsp<12;wsp++){
     var wa=wsp/12*Math.PI*2+0.26;
-    path([[ey.x+5,ey.y-4],
-      [ey.x+Math.cos(wa)*ey.r,ey.y+Math.sin(wa)*ey.r]]);
+    var wx2=ey.x+Math.cos(wa)*58,wy2=ey.y+Math.sin(wa)*58;
+    path([[ey.x,ey.y],[wx2,wy2]]);
     g.strokeStyle="rgba(170,225,255,.5)";g.lineWidth=2.6*k;
     g.stroke();
-    disc(ey.x+Math.cos(wa)*ey.r,ey.y+Math.sin(wa)*ey.r,7,
-      "#eaf6fc","#7cc4e8");
+    disc(wx2,wy2,7,"#eaf6fc","#7cc4e8");
   }
-  disc(ey.x+5,ey.y-4,9,"#dfe9f2",null);
-  [[-52,-58],[58,-58]].forEach(function(o){
-    path([[ey.x+5,ey.y-4],[ey.x+o[0],ey.y+o[1]]]);
+  disc(ey.x,ey.y,8,"#dfe9f2",null);
+  [[-46,-52],[52,-52]].forEach(function(o){
+    path([[ey.x,ey.y],[ey.x+o[0],ey.y+o[1]]]);
     g.strokeStyle="rgba(200,220,235,.85)";g.lineWidth=5*k;
     g.lineCap="round";g.stroke();
   });
@@ -544,31 +558,18 @@ function scheduleLondonBackdrop(){
   if(lonBackdrop||lonBakeJob)return lonBackdrop;
   var job={gen:buildLondonBackdropGen(),cancelled:false};
   lonBakeJob=job;
-  lonBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||lonBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>lonBakeStats.maxSliceMs){
-          lonBakeStats.maxSliceMs=dt1;
-          lonBakeStats.maxLabel=r.value||"done";}
-      }while(!r.done&&performance.now()-t0<8);
-      lonBakeStats.slices++;
-      if(r.done){lonBakeJob=null;lonBakeStats.done=true;return;}
-    }catch(e){lonBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  lonBakeStats=newBakeStats();
+  runBakeJob(job,lonBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return lonBakeJob===job;},
+    onDone:function(){lonBakeJob=null;},
+    onError:function(){lonBakeJob=null;}});
   return lonBackdrop;
 }
 function freeLondonBackdrop(){
   if(lonBakeJob){lonBakeJob.cancelled=true;lonBakeJob=null;}
   if(lonBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(lonBackdrop.canvas);
-    lonBackdrop=null;lonBakeStats.done=false;
+    lonBackdrop=null;lonBakeStats=newBakeStats();
   }
 }
 function drawLondonBackdrop(){
@@ -596,7 +597,7 @@ function drawLondonBackdrop(){
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
   /* intro-mid continuity: backdrop fades across the whole dive
      to gameplay scale, never a dark void off the graph */
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -615,9 +616,9 @@ function drawLondonBackdrop(){
    Piccadilly/Oxford Circus dressing, theatre marquees.
    Crisp over the backdrop. Render-only. ---- */
 function drawLondonGround(sc){
-  if(!isLondonTheme()||sc<0.4)return;
+  if(!isLondonTheme()||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   ctx.save();
-  ctx.globalAlpha=Math.max(0.55,topviewLod(sc).shoreDetail);
+  ctx.globalAlpha=topviewLod(sc).shoreDetail; /* to9-intro: no 0.55 floor pop */
   /* Thames crisp: water, embankment walls, lamp string */
   if(lonVisible(0,-980,1900)){
     lonPolyWorld(lonThamesPts(92),"rgba(23,56,74,.97)",
@@ -735,15 +736,30 @@ function drawLondonScene(sc){
   var u=Math.min(1.35,Math.max(0.52,sc*2.4));
   /* palace frontage + Victoria tower */
   if(lonVisible(LON.palace.x,LON.palace.y,900)){
+    /* Palace in plan: pitched roof ridges, courtyard gaps,
+       pinnacle rows on both eaves, buttress teeth to the river */
     lonRectWorld(LON.palace.x,LON.palace.y,306,48,0.03,
       "#8a7a5c","rgba(245,225,175,.85)",Math.max(1.2,2*sc));
     lonRectWorld(LON.palace.x,LON.palace.y+9,288,27,0.03,
       "#a8936c",null);
+    lonLineWorld([[LON.palace.x-146,LON.palace.y+9],
+      [LON.palace.x+146,LON.palace.y+9]],
+      "rgba(70,58,40,.85)",Math.max(1.2,2.2*sc)); /* ridge */
+    [-96,-32,32,96].forEach(function(off){ /* courtyards */
+      lonRectWorld(LON.palace.x+off,LON.palace.y+9,34,17,0.03,
+        "rgba(64,72,60,.92)","rgba(245,225,175,.55)",
+        Math.max(1,1.3*sc));
+    });
     for(var pn=0;pn<12;pn++){
-      var pp=toScreen(LON.palace.x-132+pn*24,LON.palace.y+26);
-      ctx.fillStyle="#e3cf9e";ctx.beginPath();
-      ctx.arc(pp[0],pp[1],Math.max(1.6,3.4*u),0,7);ctx.fill();
+      [26,-8].forEach(function(dy){
+        var pp=toScreen(LON.palace.x-132+pn*24,LON.palace.y+dy);
+        ctx.fillStyle="#e3cf9e";ctx.beginPath();
+        ctx.arc(pp[0],pp[1],Math.max(1.6,3.4*u),0,7);ctx.fill();
+      });
+      lonRectWorld(LON.palace.x-132+pn*24,LON.palace.y-26,7,10,
+        0.03,"#7d6c50",null); /* river buttresses */
     }
+    drawLandmarkLabel(LON.palace.x,LON.palace.y,"WESTMINSTER",sc,40);
     lonRectWorld(LON.victoriaTower.x,LON.victoriaTower.y,48,48,
       0.03,"#7d6c50","rgba(245,225,175,.9)",Math.max(1.2,2*sc));
     var vs=toScreen(LON.victoriaTower.x,LON.victoriaTower.y);
@@ -764,80 +780,105 @@ function drawLondonScene(sc){
     ctx.fillStyle="#6e5f48";
     ctx.strokeStyle="rgba(245,225,175,.95)";
     ctx.lineWidth=Math.max(1.6,2.6*u);
-    roundRect(-27*u,-27*u,54*u,54*u,4*u);ctx.fill();ctx.stroke();
+    /* proportionate shaft plan (~36px at district, was 73px) */
+    roundRect(-18*u,-18*u,36*u,36*u,3*u);ctx.fill();ctx.stroke();
     ctx.fillStyle="#8a7a5c";
-    roundRect(-20*u,-20*u,40*u,40*u,3*u);ctx.fill();
-    [[-27,-27],[27,-27],[-27,27],[27,27]].forEach(function(q){
+    roundRect(-13*u,-13*u,26*u,26*u,2*u);ctx.fill();
+    [[-18,-18],[18,-18],[-18,18],[18,18]].forEach(function(q){
       ctx.fillStyle="#5c4f3a";ctx.beginPath();
-      ctx.arc(q[0]*u,q[1]*u,6.5*u,0,7);ctx.fill();
+      ctx.arc(q[0]*u,q[1]*u,4.4*u,0,7);ctx.fill();
       ctx.strokeStyle="rgba(245,225,175,.8)";
       ctx.lineWidth=Math.max(1,1.4*u);ctx.stroke();
     });
     /* spire: pyramid facets to a finial */
     ctx.fillStyle="rgba(52,58,66,.95)";
     ctx.beginPath();
-    ctx.moveTo(-17*u,-17*u);ctx.lineTo(17*u,-17*u);
+    ctx.moveTo(-11*u,-11*u);ctx.lineTo(11*u,-11*u);
     ctx.lineTo(0,0);ctx.closePath();ctx.fill();
     ctx.fillStyle="rgba(90,102,114,.9)";
     ctx.beginPath();
-    ctx.moveTo(17*u,-17*u);ctx.lineTo(17*u,17*u);
+    ctx.moveTo(11*u,-11*u);ctx.lineTo(11*u,11*u);
     ctx.lineTo(0,0);ctx.closePath();ctx.fill();
     /* clock disc over the spire base: white face, black hands */
     ctx.fillStyle="#f7f1de";ctx.beginPath();
-    ctx.arc(0,0,15.5*u,0,7);ctx.fill();
+    ctx.arc(0,0,10.5*u,0,7);ctx.fill();
     ctx.strokeStyle="#4a3f2c";ctx.lineWidth=Math.max(1.8,2.8*u);
     ctx.stroke();
     for(var tk=0;tk<12;tk++){
       var ta2=tk/12*Math.PI*2;
       ctx.strokeStyle="#4a3f2c";ctx.lineWidth=Math.max(1,1.5*u);
       ctx.beginPath();
-      ctx.moveTo(Math.cos(ta2)*12.4*u,Math.sin(ta2)*12.4*u);
-      ctx.lineTo(Math.cos(ta2)*14.4*u,Math.sin(ta2)*14.4*u);
+      ctx.moveTo(Math.cos(ta2)*8.2*u,Math.sin(ta2)*8.2*u);
+      ctx.lineTo(Math.cos(ta2)*9.6*u,Math.sin(ta2)*9.6*u);
       ctx.stroke();
     }
     ctx.strokeStyle="#241e14";ctx.lineCap="round";
-    ctx.lineWidth=Math.max(2,3.2*u);ctx.beginPath();
-    ctx.moveTo(0,0);ctx.lineTo(0,-10.5*u);ctx.stroke();
-    ctx.lineWidth=Math.max(1.6,2.4*u);ctx.beginPath();
-    ctx.moveTo(0,0);ctx.lineTo(7.5*u,3.5*u);ctx.stroke();
+    ctx.lineWidth=Math.max(1.8,2.8*u);ctx.beginPath();
+    ctx.moveTo(0,0);ctx.lineTo(0,-7*u);ctx.stroke();
+    ctx.lineWidth=Math.max(1.4,2*u);ctx.beginPath();
+    ctx.moveTo(0,0);ctx.lineTo(5*u,2.4*u);ctx.stroke();
     ctx.fillStyle="#241e14";ctx.beginPath();
     ctx.arc(0,0,2.2*u,0,7);ctx.fill();
     ctx.restore();
   }
-  /* observation wheel: rim, spokes, capsules, A-frame */
+  /* observation wheel upright, capsules on the rim: the one
+     wheel convention (Seattle Great Wheel + Vegas wheel are
+     face-on; round-03 P1 standardises the Eye to match, tall-
+     landmark form like the towers). A-frame feet on the bank,
+     boarding platform. Was: plan ellipse with capsule dots
+     computed axis-aligned while the rim rotated with camPhi,
+     so capsules detached into two rows over the bridge. */
   if(lonVisible(LON.eye.x,LON.eye.y,950)){
     var ey=LON.eye,es=toScreen(ey.x,ey.y);
     var el=lonLean(ey.h,sc);
     ctx.fillStyle="rgba(0,0,0,.3)";
     ctx.beginPath();
-    ctx.ellipse(es[0]+20*u,es[1]+24*u,52*u,14*u,0.65,0,7);
+    ctx.ellipse(es[0]+16*u,es[1]+20*u,46*u,12*u,0.65,0,7);
     ctx.fill();
-    var ex=es[0]+el[0]*0.35,eyy=es[1]+el[1]*0.35;
+    var ex=es[0]+el[0]*0.3,eyy=es[1]+el[1]*0.3;
     var rot=performance.now()/34000;
-    ctx.strokeStyle="rgba(175,228,255,.98)";
-    ctx.lineWidth=Math.max(2,3.6*u);ctx.beginPath();
-    ctx.arc(ex,eyy,54*u,0,7);ctx.stroke();
+    /* boarding platform on the bank */
+    ctx.save();ctx.translate(es[0],es[1]+30*u);ctx.rotate(camPhi);
+    ctx.fillStyle="rgba(90,104,116,.95)";
+    ctx.beginPath();ctx.roundRect(-34*u,-8*u,68*u,16*u,6*u);ctx.fill();
+    ctx.strokeStyle="rgba(210,228,240,.8)";
+    ctx.lineWidth=Math.max(1,1.4*u);ctx.stroke();
+    ctx.restore();
+    /* A-frame legs hub -> bank feet */
+    ctx.strokeStyle="rgba(210,228,240,.95)";
+    ctx.lineWidth=Math.max(2,3.2*u);ctx.lineCap="round";
+    ctx.beginPath();
+    ctx.moveTo(ex,eyy);ctx.lineTo(es[0]-36*u,es[1]+34*u);
+    ctx.moveTo(ex,eyy);ctx.lineTo(es[0]+40*u,es[1]+34*u);
+    ctx.stroke();
+    /* rim circle + spokes, capsules ON the rim */
+    var eyeR=40*u;
+    ctx.strokeStyle="rgba(175,228,255,.4)";
+    ctx.lineWidth=Math.max(1,1.5*u);ctx.beginPath();
+    ctx.arc(ex,eyy,eyeR*0.84,0,7);ctx.stroke();
     for(var wsp=0;wsp<12;wsp++){
       var wa=wsp/12*Math.PI*2+rot;
-      ctx.strokeStyle="rgba(175,228,255,.55)";
-      ctx.lineWidth=Math.max(1.2,1.9*u);ctx.beginPath();
-      ctx.moveTo(ex+4*u,eyy-3*u);
-      ctx.lineTo(ex+Math.cos(wa)*54*u,eyy+Math.sin(wa)*54*u);
-      ctx.stroke();
+      var px=ex+Math.cos(wa)*eyeR,py=eyy+Math.sin(wa)*eyeR;
+      ctx.strokeStyle="rgba(175,228,255,.5)";
+      ctx.lineWidth=Math.max(1,1.6*u);ctx.beginPath();
+      ctx.moveTo(ex,eyy);ctx.lineTo(px,py);ctx.stroke();
+    }
+    ctx.strokeStyle="rgba(175,228,255,.98)";
+    ctx.lineWidth=Math.max(2,3.4*u);ctx.beginPath();
+    ctx.arc(ex,eyy,eyeR,0,7);ctx.stroke();
+    for(var wsp2=0;wsp2<12;wsp2++){
+      var wa2=wsp2/12*Math.PI*2+rot;
+      var px2=ex+Math.cos(wa2)*eyeR,py2=eyy+Math.sin(wa2)*eyeR;
       ctx.fillStyle="#eaf6fc";ctx.beginPath();
-      ctx.arc(ex+Math.cos(wa)*54*u,eyy+Math.sin(wa)*54*u,
-        6*u,0,7);ctx.fill();
+      ctx.ellipse(px2,py2,5.4*u,4.2*u,0,0,7);ctx.fill();
       ctx.strokeStyle="#7cc4e8";
-      ctx.lineWidth=Math.max(1,1.4*u);ctx.stroke();
+      ctx.lineWidth=Math.max(1,1.3*u);ctx.stroke();
     }
     ctx.fillStyle="#dfe9f2";ctx.beginPath();
-    ctx.arc(ex+4*u,eyy-3*u,7.5*u,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(210,228,240,.95)";
-    ctx.lineWidth=Math.max(2,3.6*u);ctx.lineCap="round";
-    ctx.beginPath();
-    ctx.moveTo(ex+4*u,eyy-3*u);ctx.lineTo(es[0]-42*u,es[1]+46*u);
-    ctx.moveTo(ex+4*u,eyy-3*u);ctx.lineTo(es[0]+48*u,es[1]+46*u);
-    ctx.stroke();
+    ctx.arc(ex,eyy,6*u,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(140,190,220,.9)";
+    ctx.lineWidth=Math.max(1.2,1.8*u);ctx.stroke();
+    drawLandmarkLabel(ey.x,ey.y,"LONDON EYE",sc,72);
   }
   /* twin-tower bridge: towers, high walkways, chains, decks */
   if(lonVisible(LON.towerBridge.x,LON.towerBridge.y,950)){
@@ -1717,9 +1758,6 @@ function londonTransitPositions(nowMs){
 function londonInfo(){
   return {backdropReady:!!lonBackdrop,
     transit:londonTransitPositions(),
-    bake:{slices:lonBakeStats.slices,
-      maxSliceMs:Math.round(lonBakeStats.maxSliceMs*10)/10,
-      done:lonBakeStats.done,mb:lonBakeStats.mb,
-      maxLabel:lonBakeStats.maxLabel||null},
+    bake:bakeSnapshot(lonBakeStats),
     validate:validateLondonAssets()};
 }

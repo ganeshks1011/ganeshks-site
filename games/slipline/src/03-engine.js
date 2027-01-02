@@ -643,11 +643,17 @@ function loadMap(map){
       exitUnlockSec:ct.exitUnlockSec!==undefined?ct.exitUnlockSec:
         (lv.exitUnlockSec!==undefined&&lv.exitUnlockSec!==null?lv.exitUnlockSec:
         [2.0,2.2,2.4,2.6,2.8][Math.min(i,4)]), /* EXIT hysteresis after sight breaks */
-      bustDrainMult:ct.bustDrainMult||lv.bustDrainMult||1,
-      bustRateMult:ct.bustRateMult||lv.bustRateMult||1,
+      /* Multiplier clamp: city/level data tilts the meter within
+         TUNING bounds, whatever the raw data says (see 02-tuning). */
+      bustDrainMult:Math.max(TUNING.bustDrainMultMin,Math.min(
+        TUNING.bustDrainMultMax,ct.bustDrainMult||lv.bustDrainMult||1)),
+      bustRateMult:Math.max(TUNING.bustRateMultMin,Math.min(
+        TUNING.bustRateMultMax,ct.bustRateMult||lv.bustRateMult||1)),
       multiCopFillMult:ct.multiCopFillMult||lv.multiCopFillMult||TUNING.bustMultiCopMult,
-      singleCopFillCap:ct.singleCopFillCap||lv.singleCopFillCap||
-        [0.11,0.12,0.14,0.13,0.105][Math.min(i,4)], /* threat band: one close tail climbs visibly */
+      singleCopFillCap:Math.max(TUNING.singleCopFillCapMin,Math.min(
+        TUNING.singleCopFillCapMax,ct.singleCopFillCap||
+        lv.singleCopFillCap||
+        [0.11,0.12,0.14,0.13,0.105][Math.min(i,4)])), /* threat band: one close tail climbs visibly */
       eyeDecayMult:ct.eyeDecayMult||lv.eyeDecayMult||1,
       chaseBonus:lv.chaseBonus!==undefined?lv.chaseBonus:
         (ct.chaseBonus!==undefined?ct.chaseBonus:[-0.3,-0.15,0.05,0.16,0.35][Math.min(i,4)]),

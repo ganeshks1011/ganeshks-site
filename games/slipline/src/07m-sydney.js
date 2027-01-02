@@ -238,7 +238,7 @@ function sydPalm(x,y,sc,seed){
 
 /* ---- whole-city backdrop plate (bake once, LOD fade) ---- */
 var sydBackdrop=null,sydBakeJob=null;
-var sydBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
+var sydBakeStats=newBakeStats();
 function* buildSydneyBackdropGen(){
   var minX=-1250,maxX=1250,minY=-2400,maxY=2400,k=0.22;
   var c=document.createElement("canvas");
@@ -331,9 +331,9 @@ function* buildSydneyBackdropGen(){
     SYD.luna,SYD.central];
   for(var bx=-1220;bx<1240;bx+=46){
     for(var by=-2360;by<2360;by+=46){
-      if(((by+2360)/46)%7===0)yield "fabric";
+      if(((by+2360)/46)%2===0)yield "fabric"; /* perf r1 slice cap */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*56,wy=by+(h2-0.5)*56;
+      var wx=bx+fabricRowShift(by,46)+(hh-0.5)*17,wy=by+(h2-0.5)*17; /* r3 row stagger */
       if(sydInWater(wx,wy,14))continue;
       if(sydOnGreen(wx,wy))continue;
       if(hh<0.07)continue;
@@ -344,25 +344,25 @@ function* buildSydneyBackdropGen(){
       }
       if(blocked)continue;
       var dist=sydDistrict(wx,wy);
-      if(hh>0.93){
-        g.fillStyle="rgba(36,96,54,.85)";
-        g.beginPath();g.arc(X(wx),Y(wy),(8+h2*9)*k,0,7);
-        g.fill();continue;
+      if(hh>0.96&&fabricInCanopy(wx,wy)){
+        fabricCanopyMass(g,X(wx),Y(wy),(12+h2*10)*k,hh);
+        continue;
       }
       var pal=roofs[dist]||roofs.cbd;
-      var bw=(24+h2*38+(hh>0.9?26:0))*k;
-      var bh=(20+hh*34+(h2>0.9?22:0))*k;
+      var bw=(32+h2*34+(hh>0.9?22:0))*k;
+      var bh=(30+hh*28+(h2>0.9?18:0))*k;
       g.save();
+      if(fabricOnRoad(wx,wy))continue; /* r3: no parcel on a road */
       g.translate(X(wx),Y(wy));
-      g.rotate((distAng[dist]||0)+(hh-0.5)*0.5);
-      g.globalAlpha=0.24+h2*0.26;
-      g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
+      g.rotate(fabricStreetAngle(wx,wy,(distAng[dist]||0))); /* r3 street-aligned */
+      g.globalAlpha=0.370+(h2-0.5)*0.04;
+      g.fillStyle=fabricRoofPaint(pal,wx,wy,hh);
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
       g.fillStyle="rgba(30,36,34,.5)";
       g.fillRect(-bw/2,-1.6*k,bw,3.2*k);
       if(hh>0.6){
-        g.fillStyle="rgba(255,226,165,"+(0.05+hh*0.08)+")";
+        g.fillStyle="rgba(255,226,165,"+(0.02+0.035*fabricValue(wx,wy))+")";
         g.fillRect(-bw/4,-bh/4,bw/3.4,bh/3.4);
       }
       g.restore();
@@ -491,18 +491,19 @@ function* buildSydneyBackdropGen(){
   /* Opera House-form: podium + two generic shell fans.
      Shells are pointed sails, cream tile, rib lines. */
   var op=SYD.opera;
-  path([[op.x-150,op.y-110],[op.x+150,op.y-90],
-    [op.x+110,op.y+120],[op.x-90,op.y+130]]);
+  /* bake matches scene plan proportions (no slab ghost) */
+  path([[op.x-104,op.y-78],[op.x+104,op.y-62],
+    [op.x+76,op.y+86],[op.x+18,op.y+108],[op.x-62,op.y+92]]);
   g.closePath();g.fillStyle="#a89880";g.fill();
   g.strokeStyle="rgba(245,236,214,.9)";g.lineWidth=3*k;
   g.stroke();
-  path([[op.x-120,op.y-84],[op.x+122,op.y-66],
-    [op.x+88,op.y+96],[op.x-66,op.y+104]]);
+  path([[op.x-84,op.y-58],[op.x+84,op.y-44],
+    [op.x+60,op.y+68],[op.x+12,op.y+86],[op.x-46,op.y+72]]);
   g.closePath();g.fillStyle="#b8a888";g.fill();
-  [-62,58].forEach(function(off,hi){
+  [-44,42].forEach(function(off,hi){
     [1,0.78,0.55].forEach(function(sf,si){
-      var cx3=op.x+off+(si-1)*16,cy3=op.y-30+si*34;
-      var hw=52*sf,hh3=150*sf;
+      var cx3=op.x+off+(si-1)*12,cy3=op.y-22+si*26;
+      var hw=38*sf,hh3=108*sf;
       g.beginPath();
       g.moveTo(X(cx3-hw),Y(cy3));
       g.quadraticCurveTo(X(cx3-hw*0.55),Y(cy3+hh3*0.72),
@@ -702,31 +703,18 @@ function scheduleSydneyBackdrop(){
   if(sydBackdrop||sydBakeJob)return sydBackdrop;
   var job={gen:buildSydneyBackdropGen(),cancelled:false};
   sydBakeJob=job;
-  sydBakeStats={slices:0,maxSliceMs:0,done:false,mb:0};
-  function slice(){
-    if(job.cancelled||sydBakeJob!==job)return;
-    var t0=performance.now();
-    try{
-      var r;
-      do{var t1=performance.now();r=job.gen.next();
-        var dt1=performance.now()-t1;
-        if(dt1>sydBakeStats.maxSliceMs){
-          sydBakeStats.maxSliceMs=dt1;
-          sydBakeStats.maxLabel=r.value||"done";}
-      }while(!r.done&&performance.now()-t0<8);
-      sydBakeStats.slices++;
-      if(r.done){sydBakeJob=null;sydBakeStats.done=true;return;}
-    }catch(e){sydBakeJob=null;return;}
-    setTimeout(slice,0);
-  }
-  slice();
+  sydBakeStats=newBakeStats();
+  runBakeJob(job,sydBakeStats,{budgetMs:6,startSync:true,
+    isCurrent:function(){return sydBakeJob===job;},
+    onDone:function(){sydBakeJob=null;},
+    onError:function(){sydBakeJob=null;}});
   return sydBackdrop;
 }
 function freeSydneyBackdrop(){
   if(sydBakeJob){sydBakeJob.cancelled=true;sydBakeJob=null;}
   if(sydBackdrop){
     if(typeof freeCanvas==="function")freeCanvas(sydBackdrop.canvas);
-    sydBackdrop=null;sydBakeStats.done=false;
+    sydBackdrop=null;sydBakeStats=newBakeStats();
   }
 }
 function drawSydneyBackdrop(){
@@ -752,7 +740,7 @@ function drawSydneyBackdrop(){
   sy0=Math.max(0,Math.floor(sy0)-2);
   sx1=Math.min(img.width,Math.ceil(sx1)+2);
   sy1=Math.min(img.height,Math.ceil(sy1)+2);
-  var alpha=G?1-lodSmooth(sc,1.35,2.75):1;
+  var alpha=G?topviewLod(sc).backdrop:1; /* to9-intro: shared LOD table, all cities */
   if(bd.born){
     var bf=Math.min(1,(performance.now()-bd.born)/700);
     alpha*=bf*bf*(3-2*bf);
@@ -772,7 +760,7 @@ function drawSydneyBackdrop(){
 function drawSydneyGround(sc){
   if(!isSydneyTheme()||sc<0.4)return;
   ctx.save();
-  ctx.globalAlpha=Math.max(0.55,topviewLod(sc).shoreDetail);
+  ctx.globalAlpha=topviewLod(sc).shoreDetail; /* to9-intro: no 0.55 floor pop */
   if(sydVisible(0,900,2200)){
     [SYD.sydneyCove,SYD.farmCove,SYD.darling,SYD.woolloo]
     .forEach(function(e,ei){
@@ -893,23 +881,28 @@ function sydLandmarkScale(sc){
 function drawSydneyScene(sc){
   if(!isSydneyTheme())return;
   var u=sydLandmarkScale(sc);
-  /* Opera House-form: podium + two generic shell fans */
+  /* Opera House-form in plan: stepped harbour-point podium
+     (proportionate ~190x150m, was a 300x240m slab) with paving
+     joints + terrace edges, two generic shell fans on top */
   if(sydVisible(SYD.opera.x,SYD.opera.y,1100)){
     var op=SYD.opera;
-    sydPolyWorld([[op.x-150,op.y-110],[op.x+150,op.y-90],
-      [op.x+110,op.y+120],[op.x-90,op.y+130]],
+    sydPolyWorld([[op.x-104,op.y-78],[op.x+104,op.y-62],
+      [op.x+76,op.y+86],[op.x+18,op.y+108],[op.x-62,op.y+92]],
       "#a89880","rgba(245,236,214,.92)",Math.max(1.2,2*sc));
-    sydPolyWorld([[op.x-120,op.y-84],[op.x+122,op.y-66],
-      [op.x+88,op.y+96],[op.x-66,op.y+104]],
+    sydPolyWorld([[op.x-84,op.y-58],[op.x+84,op.y-44],
+      [op.x+60,op.y+68],[op.x+12,op.y+86],[op.x-46,op.y+72]],
       "#b8a888",null);
+    for(var pj2=-3;pj2<=3;pj2++) /* podium paving joints */
+      sydLineWorld([[op.x+pj2*26,op.y-66],[op.x+pj2*20,op.y+82]],
+        "rgba(90,76,56,.4)",Math.max(1,1.4*sc));
     /* R2 P0-2: two halls + smaller western shell, white
        fans oriented NE (apex offset east), stepped podium */
-    [[-118,0.52],[-62,1],[58,1]].forEach(function(hall){
+    [[-82,0.52],[-44,1],[42,1]].forEach(function(hall){
       var off=hall[0];
       [1,0.78,0.55].forEach(function(sf0,si){
         var sf=sf0*hall[1];
-        var cx=op.x+off+(si-1)*16,cy=op.y-30+si*34;
-        var hw=52*sf,hh=150*sf;
+        var cx=op.x+off+(si-1)*12,cy=op.y-22+si*26;
+        var hw=38*sf,hh=108*sf;
         var a=toScreen(cx-hw,cy),b=toScreen(cx+hw,cy);
         var apex=toScreen(cx+hw*0.18,cy+hh);
         var c1=toScreen(cx-hw*0.55,cy+hh*0.72);
@@ -946,9 +939,10 @@ function drawSydneyScene(sc){
     });
     /* monumental steps south */
     for(var stp=0;stp<4;stp++)
-      sydLineWorld([[op.x-110+stp*8,op.y-118-stp*10],
-        [op.x+110-stp*8,op.y-102-stp*10]],
+      sydLineWorld([[op.x-80+stp*7,op.y-84-stp*9],
+        [op.x+80-stp*7,op.y-72-stp*9]],
         "rgba(245,236,214,.7)",Math.max(1.2,2*sc));
+    drawLandmarkLabel(op.x,op.y,"OPERA HOUSE",sc,64);
   }
   /* Harbour Bridge-form: arch, deck, hangers, pylons */
   if(sydVisible(-460,1160,1300)){
@@ -1461,7 +1455,7 @@ function drawSydneyTransit(sc,nowMs){
   var tramY2=-480+((t*13+450)%900);
   if(sydVisible(SYD.georgeX,tramY2,420))
     drawSydneyTram(SYD.georgeX+7,tramY2,Math.PI/2,sc);
-  if(typeof EDGES==="undefined"||sc<0.55)return;
+  if(typeof EDGES==="undefined"||sc<0.35)return; /* to9-intro: continuous shoreDetail entry */
   var eliz=sydRoutePoints("Elizabeth Street");
   if(eliz.length>1){
     var p1=sydPointAlong(eliz,140+t*9);
@@ -2028,9 +2022,6 @@ function validateSydneyAssets(){
 function sydneyInfo(){
   return {backdropReady:!!sydBackdrop,
     transit:sydneyTransitPositions(),
-    bake:{slices:sydBakeStats.slices,
-      maxSliceMs:Math.round(sydBakeStats.maxSliceMs*10)/10,
-      done:sydBakeStats.done,mb:sydBakeStats.mb,
-      maxLabel:sydBakeStats.maxLabel||null},
+    bake:bakeSnapshot(sydBakeStats),
     validate:validateSydneyAssets()};
 }
