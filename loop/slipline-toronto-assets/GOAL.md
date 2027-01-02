@@ -39,8 +39,11 @@ ASSETS-TORONTO.md status update.
 - Round 1: builder self-check 7.4/10, no P0 (independent
   reviewer owed to coordinator), s20270101-17, gates 16/16,
   evidence round-01/evidence/01..09-390.png.
+- Independent reviewer: 6.6/10, no P0, P1s as round-02 list.
+- Round 2: builder self-check 7.6/10, no P0, s20270101-21,
+  evidence round-02/evidence/01..10-390.png. Fresh independent
+  reviewer + iPhone verdict owed to coordinator.
 
 ## Backlog
-- Backdrop fabric regularity; harbourfront density at gameplay
-  scale; TTC/GO + police variants; winter palette; iPhone
-  fps/feel verdict.
+- TTC/GO + police variants; winter palette; iPhone fps/feel
+  verdict; north fabric tiny-house read at intro scale.

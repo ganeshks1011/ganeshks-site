@@ -8827,6 +8827,20 @@ function abbrevStreet(name){
     .replace(/\bAVENUE\b/,"AVE").replace(/\bSTREET\b/,"ST")
     .replace(/\bBOULEVARD\b/,"BLVD").replace(/\bWAY\b/,"WAY");
 }
+/* Per-city blade standard (template hook): Toronto blades are
+   blue with mixed-case names ("King St W"); Seattle/Mumbai keep
+   the uppercase form. Validator and placement share this. */
+var TOR_BLADE_FILL="#104a8a";
+function bladeTextFor(name){
+  if(currentMap&&currentMap.id==="toronto-downtown"){
+    return String(name||"")
+      .replace(/\bAvenue\b/,"Ave").replace(/\bStreet\b/,"St")
+      .replace(/\bBoulevard\b/,"Blvd")
+      .replace(/\bWest\b/,"W").replace(/\bEast\b/,"E")
+      .replace(/\bNorth\b/,"N").replace(/\bSouth\b/,"S");
+  }
+  return abbrevStreet(name);
+}
 /* Sign face painters. Caller translates to the sign centre in screen
    px and rotates; local +x is the sign's reading/arrow direction,
    local -y is up. Sizes are px at gameplay scale, scaled by `u`. */
@@ -9040,7 +9054,7 @@ function streetFurniture(){
         var arm=arms.filter(function(a){return a.name===name;})[0];
         j.blades.push({x:corner.x+arm.ux*7.5,
           y:corner.y+arm.uy*7.5,
-          ang:Math.atan2(arm.uy,arm.ux),text:abbrevStreet(name),
+          ang:Math.atan2(arm.uy,arm.ux),text:bladeTextFor(name),
           street:name});
         bump("blade");
       });
@@ -9173,7 +9187,7 @@ function validateStreetFurniture(){
     if(!f.counts[kind])errors.push("no placement: "+kind);
   });
   var streetNames={};
-  EDGES.forEach(function(e){streetNames[abbrevStreet(e.name)]=1;});
+  EDGES.forEach(function(e){streetNames[bladeTextFor(e.name)]=1;});
   f.junctions.forEach(function(j){
     j.blades.forEach(function(bl){
       if(!streetNames[bl.text])errors.push("blade not from map: "+bl.text);
@@ -9584,8 +9598,7 @@ function drawSeattleSigns(sc,viewR){
       var tor=currentMap&&currentMap.id==="toronto-downtown";
       drawSign("blade",bl.x,bl.y,bl.ang,
         {text:textNodes[j.node]?bl.text:"",
-         fill:tor?"#17202b":undefined,
-         band:tor?"#c62828":undefined},265);
+         fill:tor?TOR_BLADE_FILL:undefined},265);
     });
     j.signs.forEach(function(s){
       drawSign(s.kind,s.x,s.y,s.ang,{turn:s.turn},225);

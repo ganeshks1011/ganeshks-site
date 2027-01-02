@@ -1,0 +1,144 @@
+{
+  "shots": [
+    "01-intro-hold-390.png",
+    "02-king-streetcar-390.png",
+    "03-queen-streetcar-390.png",
+    "04-city-hall-gameplay-390.png",
+    "05-royal-york-gameplay-390.png",
+    "06-union-390.png",
+    "07-cn-harbourfront-390.png",
+    "08-harbourfront-390.png",
+    "09-king-bay-blades-390.png",
+    "10-blades-player-390.png"
+  ],
+  "errors": [],
+  "toronto": {
+    "backdropReady": true,
+    "streetcars": [
+      {
+        "street": "King Street West",
+        "x": -415,
+        "y": -373,
+        "ang": 0.283
+      },
+      {
+        "street": "King Street West",
+        "x": -51,
+        "y": -261,
+        "ang": 3.428
+      },
+      {
+        "street": "Queen Street West",
+        "x": -321,
+        "y": -78,
+        "ang": 0.278
+      },
+      {
+        "street": "Spadina Avenue",
+        "x": -488,
+        "y": -241,
+        "ang": -1.172
+      }
+    ],
+    "bake": {
+      "slices": 5,
+      "maxSliceMs": 63.5,
+      "done": true,
+      "mb": 3.6
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "trackEdges": 26,
+      "kingPoints": 8,
+      "cnSouthOfFrontM": 166,
+      "backdropMB": 3.6,
+      "frame": {
+        "x": 0,
+        "y": -400,
+        "w": 1100,
+        "h": 2050
+      },
+      "district": "financial"
+    }
+  },
+  "furniture": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "stop": 5,
+      "blade": 103,
+      "signal": 186,
+      "oneWay": 20,
+      "doNotEnter": 17,
+      "turnOnly": 3,
+      "parking": 53
+    },
+    "junctions": 66
+  },
+  "perf": {
+    "frames": 245,
+    "fps": 8.2,
+    "frameMsAvg": 122.5,
+    "frameMsP50": 100,
+    "frameMsP95": 316.6,
+    "frameMsMax": 716.6,
+    "drawMsAvg": 28.63,
+    "updateMsAvg": 0.04,
+    "bake": {
+      "city": "toronto-downtown",
+      "slices": 118,
+      "maxSliceMs": 154.4,
+      "maxSliceLabel": "building stage",
+      "detailMaxSliceMs": 154.4,
+      "backdrop": {
+        "slices": 0,
+        "maxSliceMs": 0,
+        "maxSliceLabel": null,
+        "totalMs": 0,
+        "wallMs": 0,
+        "done": false,
+        "ready": false
+      },
+      "totalMs": 2118,
+      "wallMs": 15181,
+      "done": true,
+      "canvas": {
+        "detailMB": 25.2,
+        "backdropMB": 0,
+        "noiseMB": 3.5,
+        "compositesMB": 7.6,
+        "totalMB": 36.3,
+        "budgetMB": 64
+      },
+      "canvasMB": 36.3,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": "toronto-downtown|toronto"
+    },
+    "load": {
+      "city": "toronto-downtown",
+      "totalMs": 2,
+      "cached": true,
+      "parts": {}
+    },
+    "extrude": {
+      "buildings": 280,
+      "filler": 846,
+      "alleys": 0,
+      "fallbackHeights": 71,
+      "medianLevels": 14,
+      "flatOnly": 12,
+      "facadePx": {
+        "low": 21,
+        "mid": 39,
+        "tower": 56,
+        "max": 56
+      },
+      "spriteMB": 0,
+      "lastVis": 47,
+      "compMB": 7.6,
+      "compCount": 26
+    }
+  }
+}

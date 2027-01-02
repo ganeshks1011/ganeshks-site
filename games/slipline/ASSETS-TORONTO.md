@@ -4,7 +4,7 @@ Date: 2027-01-01. Structure follows ASSETS-SEATTLE.md sections 1-17.
 Status verified against source in this folder (grep + data parse,
 2027-01-01).
 
-## Implementation status (s20270101-17, template city)
+## Implementation status (s20270101-21, template city; round-02 P1 fixes)
 
 Built in `src/07c-toronto.js` + named hooks in `src/07-render.js`:
 whole-city backdrop plate (lake/islands/Gardiner/rail/Union/
@@ -15,14 +15,28 @@ shed/headhouse, Royal York, King/Bay bank crowns, City Hall,
 Flatiron; streetcar tracks/poles/stop flags on King/Queen/
 Dundas/Spadina, red 5-section Flexity render-only (fades near
 player), King transit tint/diamonds/mandatory-turn signs; Ontario
-signs (Toronto dark blades, one-way, do-not-enter, STOP, MAXIMUM
+signs (Toronto blue mixed-case blades, one-way, do-not-enter, STOP, MAXIMUM
 40 km/h, transit flags, PATH/subway totems) + shared mast-arm
 signals; building archetypes on (bankTower/glassCondo/
 brickWarehouse + shared, deciduous trees); orange/green generic
 taxi, white red/blue police SUV, km/h. Gates 16/16. Evidence
-`loop/slipline-toronto-assets/round-01/`. Remaining P1/P2:
-backdrop fabric regularity, harbourfront density, TTC/GO vehicle
-variants, winter palette, iPhone fps/feel verdict (Ganesh).
+`loop/slipline-toronto-assets/round-01/`. Round-02 (independent reviewer 6.6, no P0; P1s fixed before Delhi
+inherits the template): streetcar route is an edge chain (was
+x-sorted nodes = diagonal derailment), rotation camPhi-heading,
+right-hand track centre 2.325m, red/white Flexity roof (was black
+glass); City Hall/Royal York/bank/Flatiron zoom cutoffs removed,
+landmarks paint an opaque site suppressing generic fabric (bank
+crowns inset-only at gameplay so no slab covers the road); CN pod
+pale concrete concentric, no red target rings; Union vaulted
+trainshed bands + glazed strips, limestone headhouse/colonnade/
+pediment, ballast rail fan with two consists; harbourfront two
+world-aligned condo/park/parking rows + quay trees + marina slips
++ CN plaza; blades Toronto blue mixed-case via bladeTextFor;
+backdrop fabric jittered/subdivided/damped, waterfront slabs
+elongated (no checkerboard). Validator gates on-rails segments,
+track centre and blade standard. Evidence
+`loop/slipline-toronto-assets/round-02/`. Remaining P2: TTC/GO
+vehicle variants, winter palette, iPhone fps/feel verdict.
 
 ## Verdict
 
