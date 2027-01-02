@@ -55,3 +55,29 @@ Sources: trapplan.com key art guide, games.gg Steam capsule guide,
 
 - Winner meta swap (og:image, twitter:image) after Ganesh picks.
 - Vertical capsule crop if a store or social surface needs it.
+
+## Round 2 builder note
+
+Inspiration source added at Ganesh's direction: Steam racing
+category capsules (https://store.steampowered.com/category/racing),
+principles only, original composition. Applied: artwork plus game
+name plus one subtitle line, one focal hero subject (the chase) on
+a diagonal, logo legible at 231px, genre readable in one second,
+design smallest first. Round 2 is one recomposed waterfront poster
+(Alaskan Way, zoom 4.55, taxi 202px, police 222px, gap about 49px,
+EXIT ring about 145px clear of the title, title 86% of round 1,
+lifted grade, red/blue siren wash, animated alternate plus
+headlight sweep). Evidence in round-02/evidence with NOTES.md.
+No deploy yet. Builder does not score; fresh reviewer next.
+
+## Round 3 builder note (final capped round)
+
+Northbound Alaskan Way waterfront staging: Elliott Bay, shoreline
+and pier finger in the top-right, EXIT on the police-taxi diagonal,
+cars kept at round-2 scale, night grade, halo and eye badge hidden
+in staging, red/blue phases fully alternate. Great Wheel cannot
+share the frame at this car scale (66m from 1st Ave, rim capped
+54px radius); waterfront alternative used, ceiling recorded in
+round-03/evidence/NOTES.md. Deployed to games/slipline/share/
+(animated GIF 480x252, WebP 640x336, static 1200x630) with meta
+updated. Builder does not score; fresh reviewer next.
