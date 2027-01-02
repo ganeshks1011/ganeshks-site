@@ -1,0 +1,73 @@
+{
+ "cities": {
+  "seattle": {
+   "map": "seattle-downtown",
+   "street": "Alaskan Way",
+   "theme": "seattle",
+   "nearby": 22,
+   "drawMedianMs": 9,
+   "bakeDone": true,
+   "beamPlayer": 0.44,
+   "satUsed": {
+    "ground": "#2e343b",
+    "asphalt": "#1d2026",
+    "sidewalk": "#555a60",
+    "veg": "#2d5b38",
+    "water": "#0c2f4b"
+   }
+  },
+  "paris": {
+   "map": "paris-marais",
+   "street": "Boulevard de S\u00e9bastopol",
+   "theme": "paris",
+   "nearby": 27,
+   "drawMedianMs": 22.2,
+   "bakeDone": true,
+   "beamPlayer": 0.44,
+   "satUsed": {
+    "ground": "#413b32",
+    "asphalt": "#1a1816",
+    "sidewalk": "#797062",
+    "veg": "#275f36",
+    "water": "#15536d"
+   }
+  },
+  "london": {
+   "map": "london-mayfair",
+   "street": "Great Marlborough Street",
+   "theme": "london",
+   "nearby": 21,
+   "drawMedianMs": 6.2,
+   "bakeDone": true,
+   "beamPlayer": 0.44,
+   "satUsed": {
+    "ground": "#262e37",
+    "asphalt": "#14161b",
+    "sidewalk": "#6a7078",
+    "veg": "#275f36",
+    "water": "#1b5365"
+   }
+  }
+ },
+ "errs": [],
+ "sheet": {
+  "keys": [
+   "policeSedan",
+   "policeHatch",
+   "policeSuv",
+   "policeVan",
+   "policeSupercar",
+   "policeTokyoSedan",
+   "policePondicherrySuv",
+   "policeDelhiPcr",
+   "policeBengaluruHoysala",
+   "policeChennaiSuv",
+   "policeVegasSuv",
+   "policeLondonEstate",
+   "policeNypdSuv",
+   "policeParisHatch",
+   "policeSydneySedan"
+  ],
+  "rows": 5
+ }
+}

@@ -218,6 +218,41 @@ test('vehicle registry fleet complete, Seattle patrol SUV',()=>{
     hooks.vehicles.beamAlpha(0,false,false),'dusk beam > day beam');
   assert.ok(hooks.vehicles.beamAlpha(0,false,false)>
     hooks.vehicles.beamAlpha(0,true,false),'player beam > ambient');
+  // Darker world (headlights shine): palette drops a value step in
+  // satPal, facades cap below cream, beam throws harder; police
+  // lettering is measured into in-body boxes (carWord), never
+  // centred outside the body edge where half the word was cut.
+  assert.ok(hooks.vehicles.beamAlpha(0,false,false)>=0.44,
+    'player beam strengthened for darker asphalt');
+  assert.ok(hooks.vehicles.beamAlpha(0,false,true)>=0.38,
+    'police beam strengthened for darker asphalt');
+  const lum=hex=>{const n=parseInt(hex.slice(1),16);
+    return 0.299*((n>>16)&255)+0.587*((n>>8)&255)+0.114*(n&255);};
+  for(const theme of sandbox.THEME_REGISTRY){
+    sandbox.currentTheme=theme;
+    const sat=sandbox.satPal();
+    assert.ok(lum(sat.asphalt)<lum(theme.sat.asphalt)*0.75,
+      theme.id+' asphalt darker: '+sat.asphalt);
+    assert.ok(lum(sat.sidewalk)<lum(theme.sat.sidewalk)*0.85,
+      theme.id+' sidewalk darker: '+sat.sidewalk);
+    assert.ok(sat.roofs.every((r,i)=>lum(r)<lum(theme.sat.roofs[i])),
+      theme.id+' roofs darker');
+    assert.ok(/^#[0-9a-f]{6}$/.test(sat.asphalt),
+      theme.id+' satPal stays hex for desatHex/shadeHex');
+    const fc=sandbox.facadeColour({family:'concrete',hash:0.5},0.52,-0.86);
+    const rgb=fc.match(/\d+/g).map(Number);
+    assert.ok(rgb.every(v=>v<=198),
+      theme.id+' lit facade under cream cap: '+fc);
+  }
+  sandbox.currentTheme=sandbox.THEME_REGISTRY[0];
+  const renderSrc2=fs.readFileSync(path.join(root,
+    'src/07-render.js'),'utf8');
+  assert.ok(renderSrc2.includes('function carWord('),
+    'measured lettering helper exists');
+  assert.ok(!/translate\([^)]*by0-Wd|by0\+bandH\+Wd/.test(renderSrc2),
+    'no flank word centred outside the body edge');
+  assert.ok((renderSrc2.match(/carWord\("POLICE"/g)||[]).length>=8,
+    'flank/hood/roof POLICE words all measured');
   // Round-02 P1-7 + round-03 P1-B: spawn rejects the forward
   // corridor outright (ambientSpawn), whose reach covers both
   // corridor fade radii, so no car pops in solid in the lane

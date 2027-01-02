@@ -1,0 +1,158 @@
+{
+ "cities": {
+  "seattle": {
+   "map": "seattle-downtown",
+   "street": "Alaskan Way",
+   "theme": "seattle",
+   "nearby": 22,
+   "drawMedianMs": 7.3,
+   "bakeDone": true,
+   "beamPlayer": 0.36,
+   "satRaw": {
+    "ground": "#3d454e",
+    "asphalt": "#2e343d",
+    "sidewalk": "#767d86",
+    "veg": "#356b42",
+    "water": "#0d3352",
+    "roofs": [
+     "#7d7a72",
+     "#97928a",
+     "#6b727c",
+     "#8a7a66",
+     "#4e6478",
+     "#8a5f4c",
+     "#aaa49a",
+     "#5a646e",
+     "#94826e",
+     "#66584a",
+     "#3d5a72",
+     "#b5b0a6"
+    ]
+   },
+   "satUsed": {
+    "ground": "#3d454e",
+    "asphalt": "#2e343d",
+    "sidewalk": "#767d86",
+    "veg": "#356b42",
+    "water": "#0d3352",
+    "roofs": [
+     "#7d7a72",
+     "#97928a",
+     "#6b727c",
+     "#8a7a66",
+     "#4e6478",
+     "#8a5f4c",
+     "#aaa49a",
+     "#5a646e",
+     "#94826e",
+     "#66584a",
+     "#3d5a72",
+     "#b5b0a6"
+    ]
+   }
+  },
+  "paris": {
+   "map": "paris-marais",
+   "street": "Boulevard de Sébastopol",
+   "theme": "paris",
+   "nearby": 27,
+   "drawMedianMs": 74.5,
+   "bakeDone": true,
+   "beamPlayer": 0.36,
+   "satRaw": {
+    "ground": "#554e42",
+    "asphalt": "#2a2723",
+    "sidewalk": "#a89c88",
+    "veg": "#2e7040",
+    "water": "#175a76",
+    "roofs": [
+     "#828e9c",
+     "#687482",
+     "#96a2ae",
+     "#525c68",
+     "#7c8894",
+     "#5c6874"
+    ]
+   },
+   "satUsed": {
+    "ground": "#554e42",
+    "asphalt": "#2a2723",
+    "sidewalk": "#a89c88",
+    "veg": "#2e7040",
+    "water": "#175a76",
+    "roofs": [
+     "#828e9c",
+     "#687482",
+     "#96a2ae",
+     "#525c68",
+     "#7c8894",
+     "#5c6874"
+    ]
+   }
+  },
+  "london": {
+   "map": "london-mayfair",
+   "street": "Great Marlborough Street",
+   "theme": "london",
+   "nearby": 21,
+   "drawMedianMs": 11,
+   "bakeDone": true,
+   "beamPlayer": 0.36,
+   "satRaw": {
+    "ground": "#323c48",
+    "asphalt": "#20242c",
+    "sidewalk": "#939ca6",
+    "veg": "#2e7040",
+    "water": "#1d5a6e",
+    "roofs": [
+     "#cbbda0",
+     "#b3a284",
+     "#5d6d7e",
+     "#9c4a38",
+     "#7c3b2e",
+     "#ddd2ba",
+     "#71808f",
+     "#a8895e"
+    ]
+   },
+   "satUsed": {
+    "ground": "#323c48",
+    "asphalt": "#20242c",
+    "sidewalk": "#939ca6",
+    "veg": "#2e7040",
+    "water": "#1d5a6e",
+    "roofs": [
+     "#cbbda0",
+     "#b3a284",
+     "#5d6d7e",
+     "#9c4a38",
+     "#7c3b2e",
+     "#ddd2ba",
+     "#71808f",
+     "#a8895e"
+    ]
+   }
+  }
+ },
+ "errs": [],
+ "sheet": {
+  "keys": [
+   "policeSedan",
+   "policeHatch",
+   "policeSuv",
+   "policeVan",
+   "policeSupercar",
+   "policeTokyoSedan",
+   "policePondicherrySuv",
+   "policeDelhiPcr",
+   "policeBengaluruHoysala",
+   "policeChennaiSuv",
+   "policeVegasSuv",
+   "policeLondonEstate",
+   "policeNypdSuv",
+   "policeParisHatch",
+   "policeSydneySedan"
+  ],
+  "rows": 5
+ }
+}

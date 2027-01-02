@@ -1142,8 +1142,11 @@ function drawWheelArches(model,L,Wd,steerAng){
    dusk/night levels (cfg.night>0 from L11) throw it harder. Pure
    function of night so gates can assert dusk > day. */
 function beamAlpha(night,ambient,isPolice){
-  var base=ambient?0.26:isPolice?0.30:0.36;
-  return Math.min(0.58,base*(1+Math.max(0,night||0)*1.9));
+  /* Darker-world pass: asphalt/buildings dropped a value step
+     (WORLD_DARK in satPal + facadeColour), so the beam throws
+     harder to stay the brightest thing on the street plane. */
+  var base=ambient?0.30:isPolice?0.38:0.44;
+  return Math.min(0.66,base*(1+Math.max(0,night||0)*1.9));
 }
 /* Roof plaque sizing (round-02 P1-2/P1-3): the word runs ALONG the
    roof length like a real roof marking, capped to 86% of the roof
@@ -1158,6 +1161,32 @@ function roofPlaqueDims(model,L,Wd,cabW,roofL){
   var len=(model.key==="policeSupercar"||model.key==="supercar")?
     L*0.46:Math.min(roofL*0.94,L*0.60);
   return {len:len,wid:wid,roofPanelW:roofPanelW};
+}
+/* Police lettering fit (flank/hood/roof words): measure the word
+   and shrink the font until it fits the box it is painted in, so
+   no letter is ever cut by the body edge, the cabin or a stripe
+   band. The old flank words were centred OUTSIDE the body edge
+   (by0-Wd*0.05) at a fixed size: half the word hung off the car.
+   Every police word now goes through here with a box that lies
+   inside the body; halo (optional) keeps it readable over
+   checker/stripe bands. Returns the font px used. */
+function carWord(text,cx,cy,maxW,maxH,fill,halo,flip){
+  var fs=Math.max(3.5,maxH);
+  ctx.font="900 "+fs+"px system-ui";
+  var tw=ctx.measureText(text).width;
+  if(tw>maxW&&tw>0)fs*=maxW/tw;
+  ctx.save();ctx.translate(cx,cy);
+  if(flip)ctx.rotate(Math.PI);
+  ctx.font="900 "+fs+"px system-ui";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  if(halo){
+    ctx.strokeStyle=halo;ctx.lineJoin="round";
+    ctx.lineWidth=Math.max(1,fs*0.24);
+    ctx.strokeText(text,0,0.5);
+  }
+  ctx.fillStyle=fill;ctx.fillText(text,0,0.5);
+  ctx.restore();
+  return fs;
 }
 function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* R3 P1: a teleported/spawned unit can carry NaN visHeading until
@@ -1219,15 +1248,15 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   /* pool attached to the housings (r2 P1-3): centre just ahead
      of the nose, bright core fading forward, never a detached
      tick floating off the bumper */
-  var pool=ctx.createRadialGradient(L*0.80,0,2,L*0.80,0,L*0.95);
-  pool.addColorStop(0,isPolice?"rgba(215,232,255,"+(0.30+nightF*0.32)+")":
-    "rgba(255,232,170,"+(0.34+nightF*0.32)+")");
-  pool.addColorStop(0.5,isPolice?"rgba(215,232,255,"+(0.14+nightF*0.16)+")":
-    "rgba(255,232,170,"+(0.16+nightF*0.16)+")");
+  var pool=ctx.createRadialGradient(L*0.84,0,2,L*0.84,0,L*1.05);
+  pool.addColorStop(0,isPolice?"rgba(215,232,255,"+(0.40+nightF*0.32)+")":
+    "rgba(255,232,170,"+(0.46+nightF*0.32)+")");
+  pool.addColorStop(0.5,isPolice?"rgba(215,232,255,"+(0.20+nightF*0.16)+")":
+    "rgba(255,232,170,"+(0.24+nightF*0.16)+")");
   pool.addColorStop(1,"rgba(255,232,170,0)");
   ctx.fillStyle=pool;
   ctx.save();ctx.scale(1,0.55);
-  ctx.beginPath();ctx.arc(L*0.80,0,L*0.95,0,7);ctx.fill();ctx.restore();
+  ctx.beginPath();ctx.arc(L*0.84,0,L*1.05,0,7);ctx.fill();ctx.restore();
   ctx.restore();
   /* headlight beam: one shadow-cut trapezoid plus a bright core
      from each lamp, so the pair reads at gameplay size. Tall/long
@@ -1687,6 +1716,9 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     var plaqueCx=isSuper?-L*0.17:
       Math.min(roofX+roofL/2,barFrontX-pd.len/2-2);
     plaqueCx=Math.max(cabX+pd.len/2-L*0.06,plaqueCx);
+    /* never past either bumper: plaque stays inside the body */
+    plaqueCx=Math.max(-L/2+pd.len/2+1,
+      Math.min(L/2-pd.len/2-1,plaqueCx));
     ctx.save();ctx.translate(plaqueCx,0);
     ctx.fillStyle=isPolice?"rgba(248,250,252,.94)":"rgba(17,24,39,.88)";
     roundRect(-pd.len/2,-pd.wid/2,pd.len,pd.wid,2.5);ctx.fill();
@@ -2178,10 +2210,13 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillStyle="#1d4ed8";
       ctx.fillRect(-L*0.45,by0+Wd*0.085,L*0.9,Wd*0.085);
     });
-    ctx.fillStyle="#1d4ed8";
-    ctx.font="900 "+Math.max(6,Wd*0.24)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("112",-L*0.34,0);
+    /* white roof panel carries POLICE (flanks are bands only);
+       112 on the rear deck, clear of the panel edge */
+    ctx.fillStyle="#f8fafc";
+    ctx.fillRect(-L*0.3,-Wd*0.28,L*0.5,Wd*0.56);
+    carWord("POLICE",-L*0.05,0,L*0.42,Wd*0.2,"#1d4ed8",null,false);
+    carWord("112",-L*0.4,0,L*0.16,Wd*0.18,"#1d4ed8",
+      "rgba(248,250,252,.9)",false);
   }
   if(isPolice&&style.model==="policeBengaluruHoysala"){
     /* Hoysala flank: blue band over red rule on white, readable
@@ -2196,13 +2231,18 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillStyle="#dc2626";
       ctx.fillRect(-L*0.45,by0+Wd*0.11,L*0.9,Wd*0.06);
     });
-    ctx.fillStyle="#1d4ed8";
-    ctx.font="900 "+Math.max(6,Wd*0.24)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("112",-L*0.34,0);
+    /* white roof panel carries POLICE (flanks are bands only);
+       112 on the rear deck, clear of the panel edge */
+    ctx.fillStyle="#f8fafc";
+    ctx.fillRect(-L*0.3,-Wd*0.28,L*0.5,Wd*0.56);
+    carWord("POLICE",-L*0.05,0,L*0.42,Wd*0.2,"#1d4ed8",null,false);
+    carWord("112",-L*0.4,0,L*0.16,Wd*0.18,"#1d4ed8",
+      "rgba(248,250,252,.9)",false);
     if(typeof paintKannadaGlyphBar==="function"){
-      ctx.save();ctx.translate(L*0.08,0);
-      ctx.scale(0.62,0.62);
+      /* glyph bar on the hood, clear of the roof plaque, scaled
+         to body width (was fixed px: wider than the car) */
+      ctx.save();ctx.translate(L*0.30,0);
+      ctx.scale(Wd*0.013,Wd*0.013);
       /* glyph bar in blue on the white roof */
       ctx.strokeStyle="#1d4ed8";ctx.lineWidth=2.2;
       ctx.lineCap="round";
@@ -2231,11 +2271,15 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillStyle="#14181e"; /* matte-black wrap */
       ctx.fillRect(-L*0.45,by0+Wd*0.115,L*0.9,Wd*0.085);
     });
-    ctx.fillStyle="#1d4ed8";
-    ctx.font="900 "+Math.max(6,Wd*0.24)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("112",-L*0.34,0);
-    ctx.save();ctx.translate(L*0.08,0);ctx.scale(0.62,0.62);
+    /* white roof panel carries POLICE (flanks are bands only);
+       112 on the rear deck, clear of the panel edge */
+    ctx.fillStyle="#f8fafc";
+    ctx.fillRect(-L*0.3,-Wd*0.28,L*0.5,Wd*0.56);
+    carWord("POLICE",-L*0.05,0,L*0.42,Wd*0.2,"#1d4ed8",null,false);
+    carWord("112",-L*0.4,0,L*0.16,Wd*0.18,"#1d4ed8",
+      "rgba(248,250,252,.9)",false);
+    ctx.save();ctx.translate(L*0.30,0);
+    ctx.scale(Wd*0.013,Wd*0.013);
     ctx.strokeStyle="#1d4ed8";ctx.lineWidth=2.2;
     ctx.lineCap="round";
     for(var gi2=0;gi2<5;gi2++){
@@ -2262,22 +2306,13 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillRect(-L*0.24,by0,L*0.46,Wd*0.2);
       ctx.fillStyle="#dc2626"; /* thin red rule under doors */
       ctx.fillRect(-L*0.24,by0+Wd*0.155,L*0.46,Wd*0.045);
-      ctx.fillStyle="#111318";
-      ctx.font="900 "+Math.max(4.5,Wd*0.11)+"px system-ui";
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.save();
-      ctx.translate(-L*0.01,by0+Wd*0.085);
-      if(sd>0)ctx.rotate(Math.PI);
-      ctx.fillText("POLICE",0,0);
-      ctx.restore();
+      carWord("POLICE",-L*0.01,by0+Wd*0.078,L*0.34,Wd*0.13,
+        "#111318",null,sd>0);
     });
     /* white roof panel with black unit number, generic */
     ctx.fillStyle="#f8fafc";
     ctx.fillRect(-L*0.3,-Wd*0.3,L*0.52,Wd*0.6);
-    ctx.fillStyle="#111318";
-    ctx.font="900 "+Math.max(6,Wd*0.22)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("911",-L*0.2,0);
+    carWord("911",-L*0.15,0,L*0.3,Wd*0.24,"#111318",null,false);
   }
   if(isPolice&&style.model==="policeNypdSuv"){
     /* NYPD-style livery, accurate generic (ASSETS-NEW-YORK
@@ -2294,29 +2329,18 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillStyle="#1d4ed8";
       ctx.fillRect(-L*0.47,by0+bandH*0.1,L*0.94,bandH*0.34);
       ctx.fillRect(-L*0.47,by0+bandH*0.58,L*0.94,bandH*0.34);
-      ctx.fillStyle="#1d4ed8";
-      ctx.font="900 "+Math.max(5.5,Wd*0.15)+"px system-ui";
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.save();
-      ctx.translate(-L*0.03,sd<0?by0-Wd*0.045:by0+bandH+Wd*0.045);
-      if(sd>0)ctx.rotate(Math.PI);
-      ctx.fillText("POLICE",0,0);
-      ctx.restore();
+      /* word over the stripes, inside the band (was centred
+         outside the body edge: half the word off the car) */
+      carWord("POLICE",-L*0.03,by0+bandH/2,L*0.40,bandH*0.94,
+        "#ffffff","rgba(29,78,216,.95)",sd>0);
     });
     /* white roof panel + generic unit number */
     ctx.fillStyle="#f8fafc";
     ctx.fillRect(-L*0.3,-Wd*0.3,L*0.52,Wd*0.6);
-    ctx.fillStyle="#1d4ed8";
-    ctx.font="900 "+Math.max(6,Wd*0.2)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("1337",-L*0.2,0);
-    /* blue POLICE on the hood */
-    ctx.save();ctx.translate(L*0.37,0);
-    ctx.fillStyle="#1d4ed8";
-    ctx.font="900 "+Math.max(4.5,Wd*0.11)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("POLICE",0,0);
-    ctx.restore();
+    carWord("1337",-L*0.15,0,L*0.3,Wd*0.22,"#1d4ed8",null,false);
+    /* blue POLICE on the hood, measured to the tapered nose */
+    carWord("POLICE",L*0.34,0,Wd*0.58,Wd*0.13,"#1d4ed8",
+      "rgba(248,250,252,.85)",false);
   }
   if(isPolice&&style.model==="policeTokyoSedan"){
     /* Accurate two-tone: white upper half, black lower half.
@@ -2331,22 +2355,12 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillStyle="#f8fafc"; /* white upper strip */
       ctx.fillRect(-L*0.47,sd<0?by0+bandH:by0-Wd*0.09,
         L*0.94,Wd*0.09);
-      ctx.fillStyle="#111318";
-      ctx.font="900 "+Math.max(4.5,Wd*0.1)+"px system-ui";
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.save();
-      ctx.translate(-L*0.02,sd<0?by0+bandH+Wd*0.045:
-        by0-Wd*0.045);
-      if(sd>0)ctx.rotate(Math.PI);
-      ctx.fillText("警視庁 POLICE",0,0);
-      ctx.restore();
+      carWord("警視庁 POLICE",-L*0.02,by0+bandH/2,L*0.46,
+        bandH*0.94,"#ffffff","rgba(17,19,24,.9)",sd>0);
     });
     ctx.fillStyle="#f8fafc";
     ctx.fillRect(-L*0.3,-Wd*0.28,L*0.5,Wd*0.56);
-    ctx.fillStyle="#111318";
-    ctx.font="900 "+Math.max(6,Wd*0.2)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("110",-L*0.18,0);
+    carWord("110",-L*0.15,0,L*0.3,Wd*0.22,"#111318",null,false);
     /* red front warning lights */
     ctx.fillStyle="#dc2626";
     ctx.beginPath();ctx.arc(L*0.46,-Wd*0.3,2.4,0,7);
@@ -2366,21 +2380,12 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillRect(-L*0.47,by0+bandH*0.08,L*0.94,bandH*0.52);
       ctx.fillStyle="#dc2626"; /* thin red line */
       ctx.fillRect(-L*0.47,by0+bandH*0.68,L*0.94,bandH*0.2);
-      ctx.fillStyle="#ffffff";
-      ctx.font="900 "+Math.max(5,Wd*0.13)+"px system-ui";
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.save();
-      ctx.translate(-L*0.03,by0+bandH*0.34);
-      if(sd>0)ctx.rotate(Math.PI);
-      ctx.fillText("POLICE",0,0);
-      ctx.restore();
+      carWord("POLICE",-L*0.03,by0+bandH*0.34,L*0.40,Wd*0.13,
+        "#ffffff","rgba(29,78,216,.9)",sd>0);
     });
     ctx.fillStyle="#f8fafc";
     ctx.fillRect(-L*0.3,-Wd*0.28,L*0.5,Wd*0.56);
-    ctx.fillStyle="#1d4ed8";
-    ctx.font="900 "+Math.max(6,Wd*0.2)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("17",-L*0.18,0);
+    carWord("17",-L*0.15,0,L*0.3,Wd*0.22,"#1d4ed8",null,false);
     ctx.fillStyle="#f8fafc";
     ctx.fillRect(-L/2,-Wd*0.14,3,Wd*0.28);
     ctx.fillStyle="#2563eb";
@@ -2401,21 +2406,12 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
         ctx.fillStyle=(ci4+r2)%2?"#1d4ed8":"#f8fafc";
         ctx.fillRect(-L*0.47+ci4*sqL,by0+r2*rowH,sqL,rowH);
       }
-      ctx.fillStyle="#1d4ed8";
-      ctx.font="900 "+Math.max(5,Wd*0.13)+"px system-ui";
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.save();
-      ctx.translate(-L*0.03,sd<0?by0-Wd*0.055:by0+bandH+Wd*0.055);
-      if(sd>0)ctx.rotate(Math.PI);
-      ctx.fillText("POLICE",0,0);
-      ctx.restore();
+      carWord("POLICE",-L*0.03,by0+bandH/2,L*0.40,bandH*0.96,
+        "#123a7a","rgba(248,250,252,.95)",sd>0);
     });
     ctx.fillStyle="#f8fafc";
     ctx.fillRect(-L*0.3,-Wd*0.28,L*0.5,Wd*0.56);
-    ctx.fillStyle="#1d4ed8";
-    ctx.font="900 "+Math.max(6,Wd*0.2)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("000",-L*0.18,0);
+    carWord("000",-L*0.15,0,L*0.3,Wd*0.22,"#1d4ed8",null,false);
     ctx.fillStyle="#f8fafc";
     ctx.fillRect(-L/2,-Wd*0.14,3,Wd*0.28);
     ctx.fillStyle="#14181e";
@@ -2426,25 +2422,16 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
        red stripe, roof POLICE, red/blue bar from palette.
        No crest, no checker (unverified), no brown/teal. */
     [-1,1].forEach(function(sd){
-      var bandH=Wd*0.13;
-      var by0=sd<0?-Wd/2+Wd*0.04:Wd/2-Wd*0.04-bandH;
+      var bandH=Wd*0.2;
+      var by0=sd<0?-Wd/2+Wd*0.025:Wd/2-Wd*0.025-bandH;
       ctx.fillStyle="#c0392b";
       ctx.fillRect(-L*0.47,by0,L*0.94,bandH);
-      ctx.fillStyle="#c0392b";
-      ctx.font="900 "+Math.max(5,Wd*0.14)+"px system-ui";
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.save();
-      ctx.translate(-L*0.03,sd<0?by0-Wd*0.07:by0+bandH+Wd*0.07);
-      if(sd>0)ctx.rotate(Math.PI);
-      ctx.fillText("POLICE",0,0);
-      ctx.restore();
+      carWord("POLICE",-L*0.03,by0+bandH/2,L*0.40,bandH*0.92,
+        "#ffffff","rgba(192,57,43,.95)",sd>0);
     });
     ctx.fillStyle="#f8fafc";
     ctx.fillRect(-L*0.3,-Wd*0.28,L*0.5,Wd*0.56);
-    ctx.fillStyle="#c0392b";
-    ctx.font="900 "+Math.max(6,Wd*0.17)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("POLICE",-L*0.05,0);
+    carWord("POLICE",-L*0.05,0,L*0.44,Wd*0.2,"#c0392b",null,false);
     ctx.fillStyle="#facc15"; /* PY-01 govt plate hint */
     ctx.fillRect(-L/2,-Wd*0.14,3,Wd*0.28);
   }
@@ -2468,14 +2455,9 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
         ctx.fillStyle=(ci4+r2)%2?"#1d4ed8":"#d9f021";
         ctx.fillRect(-L*0.45+ci4*sqL,by0+r2*rowH,sqL,rowH);
       }
-      ctx.fillStyle="#16202f";
-      ctx.font="900 "+Math.max(4.5,Wd*0.1)+"px system-ui";
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.save();
-      ctx.translate(-L*0.02,sd<0?by0-Wd*0.055:by0+bandH+Wd*0.055);
-      if(sd>0)ctx.rotate(Math.PI);
-      ctx.fillText("POLICE",0,0);
-      ctx.restore();
+      carWord("POLICE",-L*0.02,by0+bandH/2,L*0.40,
+        bandH*(rows===2?0.96:1.05),"#16202f",
+        "rgba(248,250,252,.95)",sd>0);
     });
     /* rear chevrons: fluorescent yellow / orange diagonal */
     ctx.save();
@@ -2494,12 +2476,8 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     ctx.fillStyle="#facc15";
     ctx.fillRect(-L/2,-Wd*0.13,3,Wd*0.26);
     /* reversed bonnet POLICE (reads in mirrors ahead) */
-    ctx.save();ctx.translate(L*0.36,0);ctx.rotate(Math.PI);
-    ctx.fillStyle="#1d4ed8";
-    ctx.font="900 "+Math.max(4.5,Wd*0.11)+"px system-ui";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("POLICE",0,0);
-    ctx.restore();
+    carWord("POLICE",L*0.34,0,Wd*0.58,Wd*0.13,"#1d4ed8",
+      "rgba(248,250,252,.85)",true);
   }
   if(isPolice&&style.pattern){
     /* R2 P0: checker over the glasshouse flank edge - painted
@@ -3572,10 +3550,39 @@ function detailHash(x,y){
 }
 /* Satellite-seeded material palette (hybrid approach): colours sampled
    from the look of aerial imagery per city climate; all art original
-   procedural, no imagery tiles shipped. Dusk grade keeps neon/sirens. */
-function satPal(){return (currentTheme&&currentTheme.sat)||
-  {ground:"#3a4148",asphalt:"#2b2f36",sidewalk:"#6b7178",veg:"#2e5d3a",
-   water:"#0e2e42",roofs:["#6e6a63","#8a857c","#5d646c","#7a6a58"]};}
+   procedural, no imagery tiles shipped. Dusk grade keeps neon/sirens.
+   Darker-world pass (Ganesh: darker roads/buildings so headlights
+   shine): every city's palette drops one value step here, in one
+   place, instead of editing fourteen theme objects. Asphalt drops
+   most, roofs/ground less (the bake already shades roofs), water
+   barely. Hex in, hex out: desatHex/shadeHex parse hex. Cached per
+   theme; the bake and the road pass read the same darkened values,
+   and cone/EXIT/cars/HUD draw after, untouched. */
+var WORLD_DARK={asphalt:0.62,sidewalk:0.72,ground:0.76,roofs:0.80,
+  veg:0.85,water:0.92};
+function darkHex(hex,f){
+  var n=parseInt(hex.slice(1),16);
+  function ch(v){var s=Math.round(v*f).toString(16);
+    return s.length<2?"0"+s:s;}
+  return "#"+ch((n>>16)&255)+ch((n>>8)&255)+ch(n&255);
+}
+var satPalCache={};
+function satPal(){
+  var raw=(currentTheme&&currentTheme.sat)||
+    {ground:"#3a4148",asphalt:"#2b2f36",sidewalk:"#6b7178",veg:"#2e5d3a",
+     water:"#0e2e42",roofs:["#6e6a63","#8a857c","#5d646c","#7a6a58"]};
+  var key=(currentTheme&&currentTheme.id)||"default";
+  if(satPalCache[key])return satPalCache[key];
+  var out={ground:darkHex(raw.ground,WORLD_DARK.ground),
+    asphalt:darkHex(raw.asphalt,WORLD_DARK.asphalt),
+    sidewalk:darkHex(raw.sidewalk,WORLD_DARK.sidewalk),
+    veg:darkHex(raw.veg,WORLD_DARK.veg),
+    water:darkHex(raw.water,WORLD_DARK.water),
+    roofs:(raw.roofs||[]).map(function(r){
+      return darkHex(r,WORLD_DARK.roofs);})};
+  satPalCache[key]=out;
+  return out;
+}
 function shadeHex(hex,f){
   var n=parseInt(hex.slice(1),16);
   var r=Math.min(255,Math.max(0,Math.round(((n>>16)&255)*f))),
@@ -7041,13 +7048,21 @@ function facadeColour(en,nx,ny){
   var base={glass:[60,82,106],brick:[124,87,70],
     concrete:[112,116,124],metal:[94,108,120]}[fam];
   var fp=currentTheme&&currentTheme.facadePalette;
-  if(fp&&fp.length&&fam!=="glass")
+  if(fp&&fp.length&&fam!=="glass"){
     base=fp[Math.floor((en.hash===undefined?0.5:en.hash)*fp.length)%fp.length];
+    if(typeof base==="string"){ /* London palette is hex strings */
+      var bn=parseInt(base.slice(1),16);
+      base=[(bn>>16)&255,(bn>>8)&255,bn&255];
+    }
+  }
   /* R3 P0-2: compressed shade range. Shadow walls lift to a readable
      blue-grey (never a black void), lit walls stop short of cream
-     (the checkerboard terrace read). */
+     (the checkerboard terrace read). Darker-world pass: the whole
+     facade drops to 0.68 so lit cream (Paris) sits under the
+     headlight pool instead of competing with it; caps keep any
+     wall from blowing back out to cream. */
   var shade=(fam==="glass"?0.55+0.62*lit:0.62+0.68*lit)*
-    (0.9+((en.hash===undefined?0.5:en.hash))*0.2); /* R6 P2-4: per-building facade tone; R5 shadow lift kept */
+    (0.9+((en.hash===undefined?0.5:en.hash))*0.2)*0.68; /* R6 P2-4: per-building facade tone; R5 shadow lift kept */
   var warmCity=currentTheme&&(currentTheme.id==="delhi"||
     currentTheme.id==="bengaluru"||
     currentTheme.id==="chennai"||
@@ -7056,11 +7071,11 @@ function facadeColour(en,nx,ny){
     currentTheme.id==="newyork"||
     currentTheme.id==="tokyo"||
     currentTheme.id==="paris");
-  var r=base[0]*shade+lit*lit*34,
-      g=base[1]*shade+lit*lit*18,
-      b=base[2]*shade+lit*4+(1-lit)*(warmCity?6:22);
-  return "rgb("+Math.round(Math.min(238,r))+","+
-    Math.round(Math.min(238,g))+","+Math.round(Math.min(242,b))+")";
+  var r=base[0]*shade+lit*lit*20,
+      g=base[1]*shade+lit*lit*10,
+      b=base[2]*shade+lit*2+(1-lit)*(warmCity?6:22);
+  return "rgb("+Math.round(Math.min(192,r))+","+
+    Math.round(Math.min(192,g))+","+Math.round(Math.min(198,b))+")";
 }
 function makeFillerEntry(x,y,w,h,ang,hash,levels,roofFill,roofDark,roofLite){
   var ca=Math.cos(ang),sa=Math.sin(ang);

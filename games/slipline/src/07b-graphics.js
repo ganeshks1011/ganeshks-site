@@ -223,6 +223,16 @@ function gfxGroundPass(sc,viewR){
 function gfxWorldPass(sc,viewR,now){
   GFX.counts.fogBanks=0;GFX.counts.blooms=0;GFX.counts.gradeFills=0;
   if(!GFX.enabled||sc<0.55)return;
+  /* Darker-world grade: one deep-blue wash over ground, roads,
+     buildings, backdrop fabric and signs, BEFORE cone edge, EXIT
+     and car bodies (drawn after this pass, untouched). Catches
+     the city backdrop painters the satPal darkening cannot reach.
+     Headlight pools/beams sit under it and were strengthened to
+     compensate; the wash is what makes them shine. One fill, no
+     shadowBlur, no blend mode. */
+  ctx.fillStyle="rgba(4,8,18,.13)";
+  ctx.fillRect(0,0,W,H);
+  GFX.counts.gradeFills=1;
   var wet=gfxWet(),night=gfxNight();
   /* Volumetric fog: world-anchored banks (110m cells, hashed
      presence/offset) drifting slowly, over rooftops but under
