@@ -1,0 +1,265 @@
+{
+  "errors": [],
+  "paris": {
+    "intro": {
+      "hold": {
+        "p": 0.029560000000149012,
+        "scale": 0.19057606829267443,
+        "cam": {
+          "x": 0,
+          "y": 60
+        }
+      },
+      "mid": {
+        "p": 0.540539999999851,
+        "scale": 0.6760240295572917,
+        "cam": {
+          "x": -408.42360837657554,
+          "y": 340.0026079378433
+        }
+      },
+      "landing": {
+        "p": null,
+        "scale": 2.8133333333333335,
+        "cam": {
+          "x": -490.3717732928652,
+          "y": 396.6389677898385
+        }
+      }
+    },
+    "info": {
+      "backdropReady": true,
+      "transit": [
+        {
+          "kind": "cityBus",
+          "x": -191,
+          "y": -234
+        },
+        {
+          "kind": "darkTaxi",
+          "x": -149,
+          "y": -236
+        },
+        {
+          "kind": "cityBus",
+          "x": -361,
+          "y": 429
+        },
+        {
+          "kind": "scooter",
+          "x": -362,
+          "y": 435
+        },
+        {
+          "kind": "whiteVan",
+          "x": 301,
+          "y": -407
+        },
+        {
+          "kind": "bateau",
+          "x": -435,
+          "y": -607
+        },
+        {
+          "kind": "metro",
+          "x": -352,
+          "y": 318
+        }
+      ],
+      "bake": {
+        "slices": 12,
+        "maxSliceMs": 76,
+        "done": true,
+        "mb": 2.2,
+        "maxLabel": "fabric"
+      },
+      "validate": {
+        "ok": true,
+        "errors": [],
+        "busPoints": 5,
+        "backdropMB": 2.2,
+        "frame": {
+          "x": 0,
+          "y": 60,
+          "w": 2050,
+          "h": 3900
+        },
+        "district": "marais",
+        "eiffelFromGraphM": 1499,
+        "eiffelScreenY": 681
+      }
+    },
+    "furniture": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "stop": 5,
+        "blade": 100,
+        "turnOnly": 35,
+        "signal": 85,
+        "oneWay": 36,
+        "doNotEnter": 18,
+        "parking": 55
+      },
+      "junctions": 64
+    },
+    "buildings": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 21,
+        "hotelParticulier": 58,
+        "maraisStoneHouse": 36,
+        "cafeFrontage": 45,
+        "generic": 10
+      },
+      "fillerCounts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 0,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 0,
+        "broadwayTheatre": 0,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 433,
+        "hotelParticulier": 203,
+        "maraisStoneHouse": 206,
+        "cafeFrontage": 288,
+        "generic": 84
+      },
+      "baked": true,
+      "maxProtrudePx": 17
+    },
+    "transitAt": {
+      "kind": "cityBus",
+      "x": -347,
+      "y": -188
+    },
+    "perf": {
+      "frames": 49,
+      "fps": 6.4,
+      "frameMsAvg": 156.2,
+      "frameMsP50": 116.7,
+      "frameMsP95": 299.9,
+      "frameMsMax": 500,
+      "drawMsAvg": 26.65,
+      "updateMsAvg": 0.11,
+      "bake": {
+        "city": "paris-marais",
+        "slices": 38,
+        "maxSliceMs": 101.1,
+        "maxSliceLabel": "grain band",
+        "detailMaxSliceMs": 101.1,
+        "backdrop": {
+          "slices": 1,
+          "maxSliceMs": 84.6,
+          "maxSliceLabel": "fabric row",
+          "totalMs": 85,
+          "wallMs": 0,
+          "done": false,
+          "ready": false
+        },
+        "totalMs": 1154,
+        "wallMs": 0,
+        "done": false,
+        "canvas": {
+          "detailMB": 0,
+          "backdropMB": 0,
+          "noiseMB": 2.3,
+          "compositesMB": 0,
+          "totalMB": 2.3,
+          "budgetMB": 64
+        },
+        "canvasMB": 2.3,
+        "freedMB": 0,
+        "switches": 0,
+        "detailCity": null
+      },
+      "load": {
+        "city": "paris-marais",
+        "totalMs": 181,
+        "cached": false,
+        "parts": {
+          "graph": 14,
+          "levels": 96,
+          "offgrid": 102,
+          "buildings": 110
+        }
+      },
+      "extrude": null
+    }
+  }
+}

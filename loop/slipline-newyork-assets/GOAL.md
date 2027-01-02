@@ -62,3 +62,23 @@ Acceptance:
   P1 remaining: landmark slabs still pale/large at district
   zoom, backdrop fabric plank-like, Bryant/Park trees blobby.
   Independent reviewer + iPhone verdict owed to coordinator.
+- Round 2 (reviewer round 1: 5.8/10 FIX-FIRST): P0-1 landmark
+  blank slabs (scale floor 0.5 at hold) -> screen-px cap
+  min(0.92,max(0.2,sc*1.35)), darker limestone, parapet/pier/
+  roof-plant detail, Chrysler crown widened, portrait frame,
+  statue/reservoir/Bryant subway fixes. P0-2 Times bowtie:
+  diagonal pavers + dashed centre, panels capped/muted on
+  bowtie edges street-scale only, red steps enlarged, Bryant
+  library steps + globe pair, garage P markers shrink at
+  district zoom. P0-3 filler pastel containers: filler
+  assigned as 30-storey tower (brownstone <=26 out), deco/
+  glass area gate 150->60; filler now deco 342 + glass 224
+  = 62% majority, theatre 241, generic 103, brownstone 0
+  (real brownstone 33 stays). Signs street-scale only
+  (sc<1.25, cap 8), road paint calmed, NYPD stripes/POLICE
+  enlarged. Builder self-check 6.8/10: P0s improved, not
+  proven; Empire/Chrysler still slab-adjacent at district
+  zoom, Times panels still coloured rectangles, P markers
+  still large. Gates 29/29 (with Paris). Backdrop 2.3MB,
+  10 slices, done. Intro hold p=0.03, mid p=0.52.
+  Independent reviewer rescore + iPhone verdict owed.

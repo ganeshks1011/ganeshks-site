@@ -679,7 +679,7 @@ test('chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
     '128m bake feather includes Chennai');
   assert.ok(render.includes('isChennai?"#4a463c"'),
     'detail ground tone matched to Chennai backdrop land');
@@ -777,7 +777,7 @@ test('las vegas city: intro, Strip desert, pylons, cab, LVMPD, mph, monorail',()
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
     '128m bake feather includes Las Vegas');
   assert.ok(render.includes('isLasVegas?"#574c3c"'),
     'detail ground tone matched to Las Vegas backdrop desert');
@@ -875,7 +875,7 @@ test('london city: intro, Thames, clock tower, wheel, twin towers, cab, Battenbu
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
     '128m bake feather includes London');
   assert.ok(render.includes('isLondon?"#45484c"'),
     'detail ground tone matched to London backdrop');
@@ -987,7 +987,7 @@ test('new york city: intro, Manhattan rivers Central Park, Empire Chrysler, Time
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
     '128m bake feather includes New York');
   assert.ok(render.includes('isNewYork?"#3e4248"'),
     'detail ground tone matched to NYC backdrop');
@@ -1000,6 +1000,26 @@ test('new york city: intro, Manhattan rivers Central Park, Empire Chrysler, Time
   assert.ok(nyc.transit.some(v=>v.kind==='cityBus'),'city bus');
   assert.ok(nyc.transit.some(v=>v.kind==='articBus'),
     'articulated crosstown bus');
+  // Round-2 P0 fixes (reviewer 5.8): landmark screen-px cap,
+  // filler majority deco/glass, signs street-scale only
+  assert.ok(sandbox.nycLandmarkScale(0.15)<=0.22,
+    'landmarks not blank slabs at intro hold');
+  assert.ok(sandbox.nycLandmarkScale(0.55)<=0.75,
+    'landmark cap at district zoom');
+  assert.ok(sandbox.nycLandmarkScale(3)<=0.92,
+    'landmark cap at street zoom');
+  assert.ok(sandbox.NYC.frame.h>sandbox.NYC.frame.w,
+    'portrait frame, statue clears caption');
+  const fc=bv.fillerCounts||{};
+  const fcTot=Object.values(fc).reduce((a,b)=>a+b,0);
+  if(fcTot>0){
+    assert.ok((fc.decoSetback||0)+(fc.glassSkyscraper||0)>
+      fcTot/2,'filler majority deco/glass, not containers');
+    assert.ok((fc.brownstoneRow||0)<fcTot*0.15,
+      'brownstone filler under 15%');
+  }
+  assert.ok(src.includes('sc<1.25'),
+    'NYC signs culled below street scale');
 });
 
 test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern, black-white police, Japanese signs kmh',()=>{
@@ -1093,7 +1113,7 @@ test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern,
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
     '128m bake feather includes Tokyo');
   assert.ok(render.includes('isTokyo?"#42464e"'),
     'detail ground tone matched to Tokyo backdrop');
@@ -1105,6 +1125,103 @@ test('tokyo city: intro, bay Sumida, Skytree Tower Shibuya, indigo taxi lantern,
     'green-band train');
   assert.ok(tok.transit.some(v=>v.kind==='toeiBus'),'city bus');
   assert.ok(tok.transit.some(v=>v.kind==='keiCar'),'kei car');
+});
+
+test('paris city: intro, Seine Eiffel Arc, dark sedan white sign, white blue red police, French signs kmh',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('paris-marais');
+  const par=hooks.paris;
+  assert.equal(par.validate.ok,true,
+    JSON.stringify(par.validate.errors));
+  assert.ok(par.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.PAR.eiffel.h,330,'Eiffel true height');
+  assert.equal(sandbox.PAR.arc.h,50,'Arc true height');
+  assert.ok(sandbox.PAR.eiffel.x<-500&&sandbox.PAR.eiffel.y<-900,
+    'Eiffel south-west backdrop');
+  assert.ok(sandbox.PAR.arc.x<-600&&sandbox.PAR.arc.y>300,
+    'Arc west backdrop');
+  assert.ok(sandbox.parSeineY(0)<-500,'Seine south of graph');
+  assert.ok(sandbox.parInSeine(0,sandbox.parSeineY(0),0),
+    'Seine centreline in river');
+  assert.equal(sandbox.parInSeine(0,0,0),false,
+    'graph not in Seine');
+  assert.ok(sandbox.parOnGreen(0,sandbox.parSeineY(0)),
+    'signs culled on Seine');
+  assert.ok(sandbox.parOnGreen(sandbox.PAR.vosges.x,
+    sandbox.PAR.vosges.y),'signs culled on Place des Vosges');
+  assert.equal(sandbox.parOnGreen(0,0),false,
+    'sign cull does not block the graph');
+  assert.ok(Math.abs(sandbox.PAR.frame.w/sandbox.PAR.frame.h-
+    390/844)<0.09,'portrait frame, no dead bands');
+  assert.ok(sandbox.parLandmarkScale(0.15)<=0.22,
+    'landmarks not blank slabs at intro hold');
+  const map=sandbox.MAP_REGISTRY.find(m=>m.id==='paris-marais');
+  assert.equal(map.introZoom,true,'5s whole-Paris intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // iconic dark sedan, white roof sign, right-hand, km/h
+  const theme=sandbox.THEME_REGISTRY.find(t=>t.id==='paris');
+  assert.equal(theme.player.model,'parisTaxi');
+  assert.equal(theme.player.body,'#2e3442','dark sedan');
+  assert.equal(theme.player.roof,'#2e3442');
+  assert.equal(theme.player.stripe,'#2e3442','no fake stripe');
+  assert.equal(theme.player.sign,'#f8fafc','white roof sign');
+  assert.equal(theme.driveSide,'right');
+  assert.equal(theme.units,'kmh','France units');
+  assert.equal(theme.ground,'#504a44',
+    'detail ground matched to backdrop, no seam');
+  // Paris police white / thick blue / thin red, blue bar only
+  assert.equal(theme.police.model,'policeParisHatch');
+  assert.equal(theme.police.body,'#f8fafc','white body');
+  assert.equal(theme.police.roof,'#f8fafc','white roof');
+  assert.equal(theme.police.stripe,'#1d4ed8','blue band');
+  assert.equal(theme.police.accentStripe,'#dc2626','red line');
+  assert.equal(theme.police.pattern,undefined,'no pattern flag');
+  assert.deepEqual(theme.police.lightBar,['#2563eb','#2563eb'],
+    'blue bar only');
+  assert.equal(theme.police.interceptor.body,'#f8fafc',
+    'interceptor stays white/blue/red');
+  // Haussmann/Marais archetypes assigned, no leaks
+  const bv=hooks.buildings.validate();
+  assert.equal(bv.ok,true,JSON.stringify(bv.errors));
+  for(const id of ['haussmannImmeuble','hotelParticulier',
+    'maraisStoneHouse','cafeFrontage'])
+    assert.ok(bv.counts[id]>0,id+' assigned in Paris');
+  for(const id of ['bankTower','artDeco','cpColonnade',
+    'mgCommercial','annaSalaiSlab','casinoPodium',
+    'stuccoTerrace','decoSetback','ginzaFlagship'])
+    assert.equal(bv.counts[id],0,id+' no leak into Paris');
+  // shared furniture + French sign layer, STOP octagon kept
+  const fv=hooks.streetFurniture.validate();
+  assert.equal(fv.ok,true,JSON.stringify(fv.errors));
+  assert.ok(fv.counts.stop>0,'French STOP octagons placed');
+  assert.equal(sandbox.bladeTextFor('Rue de Rivoli'),
+    'RUE DE RIVOLI');
+  assert.equal(sandbox.bladeTextFor('unclassified'),'');
+  const src=fs.readFileSync(path.join(root,'src/07l-paris.js'),
+    'utf8');
+  for(const needle of ['paintParPlaque','paintParSensInterdit',
+    'paintParSensUnique','paintParCedez','paintParStop',
+    'paintParPriorite','paintParSpeed30','paintParParking',
+    'paintParMetro','paintParGuide','paintParBusStop',
+    'paintParTaxiStand','paintParMorris','paintParWallace',
+    'parOnGreen','drawParisTransit','drawParisBackdrop',
+    'drawParisMarkings','drawParisGround','seine','eiffel',
+    'arc','pompidou','vosges','MÉTROPOLITAIN','BUS','STOP'])
+    assert.ok(src.includes(needle),needle);
+  const render=fs.readFileSync(path.join(root,
+    'src/07-render.js'),'utf8');
+  assert.ok(render.includes(
+    '(isDelhi||isBengaluru||isChennai||isLasVegas||isLondon||isNewYork||isTokyo||isParis)?128:96'),
+    '128m bake feather includes Paris');
+  assert.ok(render.includes('isParis?"#504a44"'),
+    'detail ground tone matched to Paris backdrop');
+  assert.ok(render.includes('policeParisHatch'),
+    'Paris police hatch registered');
+  assert.ok(par.transit.length>=5,
+    'bus + taxi + scooter + van + bateau + metro');
+  for(const kind of ['cityBus','darkTaxi','scooter','bateau',
+    'metro'])
+    assert.ok(par.transit.some(v=>v.kind===kind),kind);
 });
 
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{

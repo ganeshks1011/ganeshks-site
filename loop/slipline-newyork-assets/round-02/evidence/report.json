@@ -1,0 +1,257 @@
+{
+  "errors": [],
+  "nyc": {
+    "intro": {
+      "hold": {
+        "p": 0.027079999999701978,
+        "scale": 0.15390287058823526,
+        "cam": {
+          "x": 60,
+          "y": -40
+        }
+      },
+      "mid": {
+        "p": 0.522939999999851,
+        "scale": 0.5990919521575978,
+        "cam": {
+          "x": 427.8895973058233,
+          "y": 30.445180831257005
+        }
+      },
+      "landing": {
+        "p": null,
+        "scale": 2.8133333333333335,
+        "cam": {
+          "x": 503.4338945858964,
+          "y": 44.162850144406036
+        }
+      }
+    },
+    "info": {
+      "backdropReady": true,
+      "transit": [
+        {
+          "kind": "cityBus",
+          "x": 230,
+          "y": -51
+        },
+        {
+          "kind": "articBus",
+          "x": -255,
+          "y": 20
+        },
+        {
+          "kind": "yellowTaxi",
+          "x": -146,
+          "y": -119
+        },
+        {
+          "kind": "blackLivery",
+          "x": -127,
+          "y": -313
+        },
+        {
+          "kind": "deliveryVan",
+          "x": -156,
+          "y": 277
+        }
+      ],
+      "bake": {
+        "slices": 10,
+        "maxSliceMs": 68.6,
+        "done": true,
+        "mb": 2.3,
+        "maxLabel": "roads"
+      },
+      "validate": {
+        "ok": true,
+        "errors": [],
+        "busPoints": 18,
+        "broadwayPoints": 6,
+        "backdropMB": 2.3,
+        "frame": {
+          "x": 60,
+          "y": -40,
+          "w": 2550,
+          "h": 4300
+        },
+        "district": "midtown",
+        "empireFromGraphM": 535,
+        "statueScreenY": 642,
+        "parkScreenY": 197
+      }
+    },
+    "furniture": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "blade": 96,
+        "signal": 77,
+        "oneWay": 37,
+        "turnOnly": 11,
+        "doNotEnter": 38,
+        "stop": 1,
+        "parking": 45
+      },
+      "junctions": 55
+    },
+    "buildings": {
+      "ok": true,
+      "errors": [],
+      "counts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 51,
+        "brownstoneRow": 33,
+        "glassSkyscraper": 24,
+        "broadwayTheatre": 38,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 0,
+        "hotelParticulier": 0,
+        "maraisStoneHouse": 0,
+        "cafeFrontage": 0,
+        "generic": 24
+      },
+      "fillerCounts": {
+        "retail": 0,
+        "podium": 0,
+        "parking": 0,
+        "pioneer": 0,
+        "condo": 0,
+        "hotel": 0,
+        "theatre": 0,
+        "construction": 0,
+        "service": 0,
+        "bankTower": 0,
+        "glassCondo": 0,
+        "brickWarehouse": 0,
+        "artDeco": 0,
+        "colonialGothic": 0,
+        "chawl": 0,
+        "mumbaiHighrise": 0,
+        "cpColonnade": 0,
+        "lutyensStone": 0,
+        "delhiMarket": 0,
+        "mgCommercial": 0,
+        "cantonmentStone": 0,
+        "shophousePg": 0,
+        "annaSalaiSlab": 0,
+        "indoSaracenic": 0,
+        "triplicaneHouse": 0,
+        "casinoPodium": 0,
+        "resortTower": 0,
+        "parkingGarage": 0,
+        "stuccoTerrace": 0,
+        "stockBrickTerrace": 0,
+        "regentStone": 0,
+        "sohoShopfront": 0,
+        "decoSetback": 342,
+        "brownstoneRow": 0,
+        "glassSkyscraper": 224,
+        "broadwayTheatre": 241,
+        "ginzaFlagship": 0,
+        "deptStore": 0,
+        "narrowSignage": 0,
+        "marunouchiTower": 0,
+        "haussmannImmeuble": 0,
+        "hotelParticulier": 0,
+        "maraisStoneHouse": 0,
+        "cafeFrontage": 0,
+        "generic": 103
+      },
+      "baked": true,
+      "maxProtrudePx": 17
+    },
+    "transitAt": {
+      "kind": "cityBus",
+      "x": 179,
+      "y": -174
+    },
+    "perf": {
+      "frames": 43,
+      "fps": 5.5,
+      "frameMsAvg": 183,
+      "frameMsP50": 183.2,
+      "frameMsP95": 300.1,
+      "frameMsMax": 500,
+      "drawMsAvg": 41.64,
+      "updateMsAvg": 1.14,
+      "bake": {
+        "city": "nyc-midtown",
+        "slices": 35,
+        "maxSliceMs": 191.1,
+        "maxSliceLabel": "Parks nearblack green treecanopy cluste",
+        "detailMaxSliceMs": 191.1,
+        "backdrop": {
+          "slices": 0,
+          "maxSliceMs": 0,
+          "maxSliceLabel": null,
+          "totalMs": 0,
+          "wallMs": 0,
+          "done": false,
+          "ready": false
+        },
+        "totalMs": 1240,
+        "wallMs": 0,
+        "done": false,
+        "canvas": {
+          "detailMB": 0,
+          "backdropMB": 0,
+          "noiseMB": 2.3,
+          "compositesMB": 0,
+          "totalMB": 2.3,
+          "budgetMB": 64
+        },
+        "canvasMB": 2.3,
+        "freedMB": 0,
+        "switches": 0,
+        "detailCity": null
+      },
+      "load": {
+        "city": "nyc-midtown",
+        "totalMs": 187,
+        "cached": false,
+        "parts": {
+          "graph": 84,
+          "levels": 101,
+          "offgrid": 170,
+          "buildings": 179
+        }
+      },
+      "extrude": null
+    }
+  }
+}

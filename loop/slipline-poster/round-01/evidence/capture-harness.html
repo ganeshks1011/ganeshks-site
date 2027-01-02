@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Slipline poster capture harness</title>
+<style>html,body{margin:0;background:#000}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+<iframe id="f"></iframe>
+<script>
+var q=new URLSearchParams(location.search);
+var mode=q.get("mode")||"chase";
+var zoom=parseFloat(q.get("zoom")||"2.1");
+var scenario=mode==="exit"?"exit":"seen";
+var f=document.getElementById("f");
+f.src="/games/slipline/?map=seattle&level="+(q.get("level")||"5")+"&scenario="+scenario;
+f.onload=function(){
+  setTimeout(function(){try{
+    var w=f.contentWindow,d=w.document;
+    d.querySelectorAll("#hud,#toast,#controlCluster,#attrib,#menu,#pauseMenu,#introCard,#introCaption,#swipeIntro,#compass")
+      .forEach(function(el){el.style.display="none";});
+    var G=w.G,p=G.player;
+    if(mode==="exit"){
+      /* Stage police on the taxi bumper with EXIT ahead in frame. */
+      var pol=G.police[0];
+      pol.from=p.from;pol.to=p.to;pol.edge=p.edge;
+      pol.dist=Math.max(0,p.dist-34);w.entityPos(pol);
+      pol.visible=true;pol.inSight=true;pol.seesNow=true;pol.eye=1;
+      pol.mode="chase";pol.role="tail";
+      G.seenNow=true;G.exitLocked=true;G.threatState="chase";
+      G.busted=Math.max(G.busted,0.7);
+    }
+    /* Keep only the staged police car in frame. */
+    G.police.forEach(function(pol,i){if(i>0){pol.visible=false;pol.x=-99999;pol.y=-99999;}});
+    var pol0=G.police[0];
+    /* Poster frame: no sight cone, no CHASE badge. The cars carry it. */
+    pol0.seesNow=false;pol0.visible=false;pol0.inSight=false;pol0.eye=0;
+    G.seenNow=false;G.searching=false;
+    w.conePoints=function(pol){var pts=[];for(var i=0;i<48;i++){
+      var a=i/48*Math.PI*2;pts.push([pol.x+Math.cos(a)*2,
+      pol.y+Math.sin(a)*2]);}return pts;};
+    G.police.forEach(function(pol){pol.conePts=null;});
+    w.cam.x=(p.x+pol0.x)/2;w.cam.y=(p.y+pol0.y)/2;
+    if(mode==="exit"){
+      var ex=w.NODES[G.exits[0]];
+      w.cam.x=(p.x+ex.x)/2;w.cam.y=(p.y+ex.y)/2;
+    }
+    w.introZoom=null;
+    d.body.classList.remove("intro-zoom","intro-landing");
+    w.camPhi=p.heading-Math.PI/2;
+    w.camZoom=zoom;
+    G.phase="paused";
+    w.draw();
+    document.title="ready";
+  }catch(e){document.body.innerHTML="<pre style='color:#fff;font-size:28px'>"+
+    e.message+"\n"+e.stack+"</pre>";}},7500);
+};
+</script>
