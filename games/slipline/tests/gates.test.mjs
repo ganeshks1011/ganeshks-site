@@ -671,7 +671,9 @@ test('chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro
   for(const needle of ['paintCheDirection','paintTamilGlyphBar',
     'paintCheMetroFlag','cheOnGreen','drawChennaiTransit',
     'drawChennaiBackdrop','mrts','metroBlue','metroGreen',
-    'lighthouse','ripon','central','thousand','lic'])
+    'lighthouse','ripon','central','thousand','lic',
+    // round2 P0: shaft lighthouse/minarets, never disc/eye
+    'cheShaft','cheMinaret','trainshed','courtyard hollow'])
     assert.ok(src.includes(needle),needle);
   // seam LOD feather wired from the start, not a later fix
   const render=fs.readFileSync(path.join(root,
@@ -682,6 +684,9 @@ test('chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro
   assert.ok(render.includes('isChennai?"#4a463c"'),
     'detail ground tone matched to Chennai backdrop land');
   assert.ok(che.transit.length>=3,'MRTS + metro + bus');
+  // round2: intro frame tight enough landmarks read, not icons
+  assert.ok(sandbox.CHE.frame.w<=2200&&sandbox.CHE.frame.h<=3900,
+    'Chennai intro frame tightened round2');
 });
 
 

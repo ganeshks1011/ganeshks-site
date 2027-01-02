@@ -82,3 +82,30 @@ Acceptance:
   P1 backlog: mid-dive filler roof regularity south-west,
   Thousand Lights/Spencer flat-slab read at gameplay scale,
   Central/Ripon clock read at city scale, iPhone fps/feel.
+- Round 2: reviewer 6.0 P0 fix, s20270101-30, builder
+  self-check 7.3/10 no P0 (independent re-review + iPhone
+  owed), gates 24/24 shared worktree, evidence
+  round-02/evidence/01..11-390.png. Fixes: intro frame
+  tightened 2550x4550 -> 2200x3900 + landmark exaggeration
+  taper (u 1.12 at city scale) so Central/Ripon/Fort/
+  lighthouse/Thousand Lights read in the hold, not icons;
+  lighthouse is a banded tapered SHAFT (cheShaft, gallery+
+  lamp+cap, beam from lamp) in backdrop and scene, never a
+  disc/eye; Central form+fabric (trainshed ribs, two stabled
+  trains, platforms, arched facade, roof ridges/skylights/
+  tile texture, EVR street + fabric blocks crowding south,
+  backdrop clearing tightened); Ripon hollow wings round a
+  courtyard, verandah arches, porch, street+fabric south;
+  Thousand Lights shrunk 96x68 -> 80x56 with courtyard/
+  prayer-hall split and twin minaret shafts (cheMinaret:
+  plinth, balcony, onion cap, finial), Spencer shrunk
+  84x58 -> 70x48 with atrium grid both ways, parking rows,
+  twin back towers, porte-cochere. Intro-mid timing: capture
+  freezes exact p (dur stretched, p/scale recorded in
+  report.json: hold p0.025 sc0.179, mid p0.50 sc0.654,
+  landing p0.92 sc2.34) instead of wall-clock drift at
+  headless fps. Local commit only per brief: at start main
+  was ahead 3 (car-synth r1/r2 + Vegas s29 not-deployed);
+  during the round the share-poster lane committed 729f62f
+  (index already s20270101-30) and main reached origin/main,
+  so the push blocker cleared - coordinator to push.

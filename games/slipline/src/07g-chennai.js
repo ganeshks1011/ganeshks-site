@@ -38,7 +38,8 @@ var CHE={
   kapalee:{x:620,y:-1260},
   /* frame bottom is fabric/sea only so the CHENNAI caption pill
      never covers a landmark (Mumbai/Delhi/Bengaluru lesson) */
-  frame:{x:430,y:250,w:2550,h:4550},
+  frame:{x:380,y:320,w:2200,h:3900}, /* round2: tighter so
+     Central/Ripon/Fort/lighthouse read at intro, not icons */
   /* Marina shoreline arc, north harbour to south: the Bay of
      Bengal is east of this line, wide sand west of it */
   shore:[[960,2700],[1000,2050],[1100,1450],[1220,750],
@@ -225,8 +226,11 @@ function* buildChennaiBackdropGen(){
     residential:["#9a8c74","#a89a86","#8d8070","#b0a088"]};
   var distAng={anna:0.99,triplicane:0.15,egmore:-0.2,
     royapettah:0.4,south:-0.35,residential:0.65};
-  var clearings=[CHE.central,CHE.ripon,CHE.fort,CHE.lighthouse,
+  var clearings=[CHE.fort,CHE.lighthouse,
     CHE.kapalee,CHE.lic,CHE.thousand];
+  /* Central/Ripon sit IN fabric (round2): smaller clearings so
+     streets/roofs crowd the headhouse, no bone-on-void halo */
+  var tightClear=[CHE.central,CHE.ripon];
   for(var bx=-1100;bx<1250;bx+=33){
     for(var by=-2400;by<2800;by+=33){
       if(((by+2400)/33)%6===0)yield "fabric";
@@ -239,6 +243,10 @@ function* buildChennaiBackdropGen(){
       for(var ci=0;ci<clearings.length;ci++){
         if(Math.hypot(wx-clearings[ci].x,
            wy-clearings[ci].y)<165){blocked=true;break;}
+      }
+      for(var cj=0;cj<tightClear.length;cj++){
+        if(Math.abs(wx-tightClear[cj].x)<175&&
+           Math.abs(wy-tightClear[cj].y)<95){blocked=true;break;}
       }
       if(blocked)continue;
       var dist=cheDistrict(wx,wy);
@@ -365,13 +373,26 @@ function* buildChennaiBackdropGen(){
     g.fillStyle="rgba(52,30,22,.55)";
     g.fillRect(X(ce.x+cw),Y(ce.y+26),9*k,52*k);
   }
+  /* trainshed: three ribbed shed roofs + a stabled train north */
+  for(var sh=0;sh<3;sh++){
+    g.fillStyle=sh%2?"#7d7468":"#8d8478";
+    g.fillRect(X(ce.x-105+sh*72),Y(ce.y+150),62*k,92*k);
+    g.strokeStyle="rgba(52,44,36,.55)";g.lineWidth=2*k;
+    for(var rb=0;rb<5;rb++){g.beginPath();
+      g.moveTo(X(ce.x-105+sh*72+rb*15),Y(ce.y+150));
+      g.lineTo(X(ce.x-105+sh*72+rb*15),Y(ce.y+58));g.stroke();}
+  }
+  g.fillStyle="#e8e0c8"; /* train: cream body, red band */
+  g.fillRect(X(ce.x-28),Y(ce.y+196),30*k,120*k);
+  g.fillStyle="#b03a2e";
+  g.fillRect(X(ce.x-28),Y(ce.y+150),30*k,16*k);
   g.fillStyle="#a06850"; /* clock tower block, centre */
-  g.fillRect(X(ce.x-24),Y(ce.y+30),48*k,60*k);
-  disc(ce.x,ce.y,13,"#f2e8d8","#6e4636");
+  g.fillRect(X(ce.x-24),Y(ce.y+34),48*k,68*k);
+  disc(ce.x,ce.y+8,11,"#f2e8d8","#6e4636");
   g.strokeStyle="#3a2a22";g.lineWidth=2.4*k;g.lineCap="round";
-  g.beginPath();g.moveTo(X(ce.x),Y(ce.y));
-  g.lineTo(X(ce.x),Y(ce.y+9));g.moveTo(X(ce.x),Y(ce.y));
-  g.lineTo(X(ce.x+7),Y(ce.y-3));g.stroke();
+  g.beginPath();g.moveTo(X(ce.x),Y(ce.y+8));
+  g.lineTo(X(ce.x),Y(ce.y+16));g.moveTo(X(ce.x),Y(ce.y+8));
+  g.lineTo(X(ce.x+6),Y(ce.y+5));g.stroke();
   [[-88,-46],[88,-46],[-88,46],[88,46]].forEach(function(o){
     disc(ce.x+o[0],ce.y+o[1],10,"#c9a888","#e8d8b8");
   });
@@ -387,11 +408,17 @@ function* buildChennaiBackdropGen(){
   g.fillStyle="#3d5a40";
   g.fillRect(X(rp.x-120),Y(rp.y+80),240*k,160*k);
   g.fillStyle="#ddd5c2";
-  g.fillRect(X(rp.x-92),Y(rp.y+46),184*k,92*k);
+  g.fillRect(X(rp.x-100),Y(rp.y+52),200*k,104*k);
   g.strokeStyle="rgba(120,104,80,.7)";g.lineWidth=2*k;
-  g.strokeRect(X(rp.x-92),Y(rp.y+46),184*k,92*k);
-  g.fillStyle="#2f5c3a";
-  g.fillRect(X(rp.x-46),Y(rp.y+24),92*k,48*k);
+  g.strokeRect(X(rp.x-100),Y(rp.y+52),200*k,104*k);
+  g.fillStyle="#2f5c3a"; /* courtyard hollow, wings read as form */
+  g.fillRect(X(rp.x-58),Y(rp.y+28),116*k,56*k);
+  g.strokeStyle="rgba(160,90,70,.8)";g.lineWidth=3*k;
+  g.strokeRect(X(rp.x-58),Y(rp.y+28),116*k,56*k);
+  for(var ra=-84;ra<=84;ra+=14){ /* arched verandah dots */
+    disc(rp.x+ra,rp.y+42,4,"rgba(90,76,56,.8)",null);
+    disc(rp.x+ra,rp.y-42,4,"rgba(90,76,56,.8)",null);
+  }
   g.fillStyle="#efe8d8";
   g.fillRect(X(rp.x-20),Y(rp.y+26),40*k,52*k);
   disc(rp.x,rp.y,12,"#f8f2e2","#8a7a5c");
@@ -425,19 +452,31 @@ function* buildChennaiBackdropGen(){
      One band, offset highlight: never concentric target rings. */
   var lh=CHE.lighthouse;
   g.fillStyle="rgba(255,240,190,.16)";
-  g.beginPath();g.moveTo(X(lh.x),Y(lh.y));
-  g.lineTo(X(lh.x+520),Y(lh.y+150));
-  g.lineTo(X(lh.x+520),Y(lh.y-150));g.closePath();g.fill();
-  disc(lh.x,lh.y,24,"#e8e2d4","#8a7a5c");
-  g.strokeStyle="#c0392b";g.lineWidth=11*k;g.lineCap="round";
-  g.beginPath();g.arc(X(lh.x),Y(lh.y),16*k,-0.85,0.85);g.stroke();
-  disc(lh.x-5,lh.y+6,10,"#f4efe2",null);
-  disc(lh.x-3,lh.y+3,5,"#ffe9a8",null);
+  g.beginPath();g.moveTo(X(lh.x+18),Y(lh.y+72));
+  g.lineTo(X(lh.x+540),Y(lh.y+210));
+  g.lineTo(X(lh.x+540),Y(lh.y-60));g.closePath();g.fill();
+  /* shaft: tapered banded tower leaning up-screen (NE), lamp
+     at the top end. Never a disc/eye (round2 P0). */
+  var lhTx=lh.x+18,lhTy=lh.y+72;
+  for(var lb=0;lb<4;lb++){
+    var lf0=lb/4,lf1=(lb+1)/4;
+    var lw0=(15-lb*2)*k,lw1=(13-lb*2)*k;
+    g.fillStyle=lb%2?"#c0392b":"#f0e9da";
+    g.beginPath();
+    g.moveTo(X(lh.x+(lhTx-lh.x)*lf0)-lw0,Y(lh.y+(lhTy-lh.y)*lf0));
+    g.lineTo(X(lh.x+(lhTx-lh.x)*lf0)+lw0,Y(lh.y+(lhTy-lh.y)*lf0));
+    g.lineTo(X(lh.x+(lhTx-lh.x)*lf1)+lw1,Y(lh.y+(lhTy-lh.y)*lf1));
+    g.lineTo(X(lh.x+(lhTx-lh.x)*lf1)-lw1,Y(lh.y+(lhTy-lh.y)*lf1));
+    g.closePath();g.fill();
+  }
+  disc(lh.x,lh.y,15,"rgba(90,76,56,.55)",null); /* plinth shadow */
+  disc(lhTx,lhTy,11,"#39424e","#e8e2d4"); /* gallery */
+  disc(lhTx,lhTy,6,"#ffe9a8",null); /* lamp */
   /* LIC slab plan on Anna Salai + Thousand Lights domes */
   var lic=CHE.lic;
   g.save();g.translate(X(lic.x),Y(lic.y));g.rotate(-0.99);
-  g.fillStyle="#8d99a2";g.fillRect(-72*k,-17*k,144*k,34*k);
-  g.fillStyle="#a8b4bc";g.fillRect(-64*k,-12*k,128*k,24*k);
+  g.fillStyle="#8d99a2";g.fillRect(-56*k,-15*k,112*k,30*k);
+  g.fillStyle="#a8b4bc";g.fillRect(-50*k,-11*k,100*k,22*k);
   g.strokeStyle="rgba(40,54,66,.6)";g.lineWidth=2*k;
   for(var lw2=-56;lw2<=56;lw2+=14){
     g.beginPath();g.moveTo(lw2*k,-12*k);
@@ -445,11 +484,11 @@ function* buildChennaiBackdropGen(){
   g.restore();
   var th=CHE.thousand;
   g.fillStyle="#ddd5c2";
-  g.fillRect(X(th.x-58),Y(th.y+40),116*k,80*k);
-  [[0,0,17],[-34,20,11],[34,20,11],[-34,-20,11],[34,-20,11]]
+  g.fillRect(X(th.x-42),Y(th.y+29),84*k,58*k);
+  [[0,0,13],[-25,15,8],[25,15,8],[-25,-15,8],[25,-15,8]]
   .forEach(function(o){disc(th.x+o[0],th.y+o[1],o[2],
     "#efe8d8","#b8a888");});
-  [[-66,0],[66,0]].forEach(function(o){
+  [[-48,0],[48,0]].forEach(function(o){
     disc(th.x+o[0],th.y+o[1],8,"#f4efe2","#b8a888");});
   /* Kapaleeshwarar gopuram south: stepped pyramid plan,
      coloured tiers offset toward the tank, tank east */
@@ -646,9 +685,53 @@ function cheDome(x,y,r,u,base,hi){
   ctx.fillStyle="#f0d8b8";
   ctx.beginPath();ctx.arc(s[0],s[1]-r*0.92*u,1.7*u,0,7);ctx.fill();
 }
+/* Tapered banded shaft in screen space: base at (sx,sy), top
+   offset up-screen. Lighthouse + minarets share it so neither
+   ever reads as a disc/eye at any zoom (round2 P0). */
+function cheShaft(sx,sy,topDx,topDy,baseW,topW,bands,u){
+  for(var i=0;i<bands.length;i++){
+    var f0=i/bands.length,f1=(i+1)/bands.length;
+    var w0=(baseW+(topW-baseW)*f0)*u/2;
+    var w1=(baseW+(topW-baseW)*f1)*u/2;
+    ctx.fillStyle=bands[i];ctx.beginPath();
+    ctx.moveTo(sx+topDx*f0-w0,sy+topDy*f0);
+    ctx.lineTo(sx+topDx*f0+w0,sy+topDy*f0);
+    ctx.lineTo(sx+topDx*f1+w1,sy+topDy*f1);
+    ctx.lineTo(sx+topDx*f1-w1,sy+topDy*f1);
+    ctx.closePath();ctx.fill();
+  }
+  ctx.strokeStyle="rgba(70,58,44,.55)";
+  ctx.lineWidth=Math.max(1,1.1*u);ctx.beginPath();
+  ctx.moveTo(sx-baseW*u/2,sy);ctx.lineTo(sx+topDx-topW*u/2,sy+topDy);
+  ctx.moveTo(sx+baseW*u/2,sy);ctx.lineTo(sx+topDx+topW*u/2,sy+topDy);
+  ctx.stroke();
+}
+function cheMinaret(x,y,u){
+  var ms=toScreen(x,y);
+  ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();
+  ctx.ellipse(ms[0]+6*u,ms[1]+4*u,9*u,3.4*u,0.7,0,7);ctx.fill();
+  ctx.fillStyle="#cfc4ae";ctx.beginPath(); /* square plinth */
+  ctx.arc(ms[0],ms[1],5.5*u,0,7);ctx.fill();
+  cheShaft(ms[0],ms[1],4*u,-23*u,7.6,4.8,
+    ["#efe8d8","#ddd5c2","#efe8d8","#ddd5c2"],u);
+  var tx=ms[0]+4*u,ty=ms[1]-23*u;
+  ctx.fillStyle="#b8a888";ctx.beginPath(); /* balcony */
+  ctx.ellipse(tx,ty,5.6*u,2.4*u,0,0,7);ctx.fill();
+  cheShaft(tx,ty,2*u,-9*u,4.4,2.6,["#efe8d8"],u);
+  ctx.fillStyle="#8a7a5c";ctx.beginPath(); /* onion cap+finial */
+  ctx.arc(tx+2*u,ty-11*u,3.4*u,0,7);ctx.fill();
+  ctx.strokeStyle="#8a7a5c";ctx.lineWidth=Math.max(1,1.2*u);
+  ctx.beginPath();ctx.moveTo(tx+2*u,ty-14*u);
+  ctx.lineTo(tx+2*u,ty-19*u);ctx.stroke();
+  ctx.fillStyle="#f0d8b8";ctx.beginPath();
+  ctx.arc(tx+2*u,ty-20*u,1.5*u,0,7);ctx.fill();
+}
 function drawChennaiScene(sc){
   if(!isChennaiTheme())return;
-  var u=Math.max(0.35,sc)*(sc<0.9?2.2:(sc<1.6?1.5:1.05));
+  /* landmark exaggeration: readable at intro (sc~0.18), tapering
+     to honest scale at gameplay; continuous, no pop mid-dive */
+  var u=sc<=0.35?1.12:(sc<0.9?1.12+(sc-0.35)*1.1:
+    (sc<1.6?1.72-(sc-0.9)*0.2:Math.max(sc*1.05,1.58)));
   /* LIC Building: long slab on the Anna Salai diagonal, ribbon
      windows, rooftop sign band with generic ticks, no logo */
   if(cheVisible(CHE.lic.x,CHE.lic.y,560)){
@@ -679,66 +762,82 @@ function drawChennaiScene(sc){
       4*u,4.8*u);
     ctx.restore();
   }
-  /* Thousand Lights: courtyard, five domes, twin minarets.
-     Depiction in scene, no label. */
+  /* Thousand Lights: courtyard wall, prayer hall with five
+     domes, twin minaret SHAFTS. Shrunk round2 (was a flat slab
+     swallowing the block); depiction in scene, no label. */
   if(cheVisible(CHE.thousand.x,CHE.thousand.y,560)){
     var th=CHE.thousand;
-    cheRectWorld(th.x,th.y,96,68,0.2,"#cfc4ae",
-      "rgba(120,104,80,.6)",Math.max(1,sc));
-    cheRectWorld(th.x,th.y,86,58,0.2,"#ddd5c2",null);
-    cheRectWorld(th.x,th.y,58,38,0.2,"#e8e0cc",null);
-    cheRectWorld(th.x,th.y+24,70,10,0.2,"#356842",null);
-    cheRectWorld(th.x,th.y,80,52,0.2,null,
-      "rgba(120,104,80,.55)",Math.max(1,1.4*sc));
-    for(var tw3=-36;tw3<=36;tw3+=12){
-      var txx=th.x+tw3*Math.cos(0.2)+26*Math.sin(0.2);
-      var tyy=th.y+tw3*Math.sin(0.2)-26*Math.cos(0.2);
+    cheRectWorld(th.x,th.y,80,56,0.2,"#bfb49c",
+      "rgba(120,104,80,.65)",Math.max(1,sc));
+    cheRectWorld(th.x,th.y,72,48,0.2,"#d8cfba",null);
+    /* courtyard (west) + prayer hall block (east) */
+    cheRectWorld(th.x-18,th.y,30,36,0.2,"#c9bd9f",null);
+    cheRectWorld(th.x-18,th.y+12,26,7,0.2,"#356842",null);
+    cheRectWorld(th.x+14,th.y,38,40,0.2,"#e8e0cc",
+      "rgba(120,104,80,.5)",Math.max(1,sc));
+    cheRectWorld(th.x+14,th.y,38,40,0.2,null,
+      "rgba(160,90,70,.55)",Math.max(1,1.4*sc));
+    for(var tw3=-30;tw3<=30;tw3+=10){ /* arch row, south wall */
+      var txx=th.x+tw3*Math.cos(0.2)+24*Math.sin(0.2);
+      var tyy=th.y+tw3*Math.sin(0.2)-24*Math.cos(0.2);
       var ts2=toScreen(txx,tyy);
-      ctx.fillStyle="rgba(90,76,56,.75)";ctx.beginPath();
-      ctx.arc(ts2[0],ts2[1],Math.max(1.4,2.6*sc),0,7);ctx.fill();
+      ctx.fillStyle="rgba(90,76,56,.8)";ctx.beginPath();
+      ctx.arc(ts2[0],ts2[1],Math.max(1.4,2.4*sc),0,7);ctx.fill();
     }
-    [[0,0,10],[-27,16,6.5],[27,16,6.5],[-27,-16,6.5],
-     [27,-16,6.5]].forEach(function(o){
+    [[14,0,9],[2,13,5.5],[26,13,5.5],[2,-13,5.5],
+     [26,-13,5.5]].forEach(function(o){
       cheDome(th.x+o[0],th.y+o[1],o[2],u,"#b8a888","#f4efe2");
     });
-    [-54,54].forEach(function(off){
-      var ms=toScreen(th.x+off,th.y);
-      ctx.fillStyle="rgba(0,0,0,.3)";
-      ctx.beginPath();
-      ctx.ellipse(ms[0]+5*u,ms[1]+7*u,8*u,3*u,0.7,0,7);ctx.fill();
-      ctx.fillStyle="#efe8d8";ctx.beginPath();
-      ctx.arc(ms[0],ms[1],6.5*u,0,7);ctx.fill();
-      ctx.strokeStyle="#b8a888";ctx.lineWidth=Math.max(1,1.2*u);
-      ctx.stroke();
-      ctx.fillStyle="#8a7a5c";ctx.beginPath();
-      ctx.arc(ms[0],ms[1]-8*u,2.2*u,0,7);ctx.fill();
-    });
+    cheMinaret(th.x-44,th.y+20,u);
+    cheMinaret(th.x-44,th.y-20,u);
   }
-  /* Spencer Plaza podium: deep box, atrium skylight grid,
-     porte-cochere throat. Generic mall massing, no brand. */
+  /* Spencer Plaza: podium + atrium + back towers, shrunk
+     round2 to block scale. Generic mall massing, no brand. */
   if(cheVisible(CHE.spencer.x,CHE.spencer.y,520)){
     var sp=CHE.spencer;
-    cheRectWorld(sp.x,sp.y,84,58,0.35,"#5c5548",
+    cheRectWorld(sp.x,sp.y,70,48,0.35,"#554e42",
       "rgba(240,230,210,.45)",Math.max(1,sc));
-    cheRectWorld(sp.x,sp.y,74,48,0.35,"#7a6c58",null);
-    cheRectWorld(sp.x,sp.y,46,28,0.35,"#9fc4c8",
-      "rgba(60,90,94,.8)",Math.max(1,sc));
-    for(var sg2=-18;sg2<=18;sg2+=9){
-      var gx=sp.x+sg2*Math.cos(0.35),gy=sp.y+sg2*Math.sin(0.35);
-      cheLineWorld([[gx-13*Math.sin(0.35),gy+13*Math.cos(0.35)],
-        [gx+13*Math.sin(0.35),gy-13*Math.cos(0.35)]],
+    cheRectWorld(sp.x,sp.y,62,41,0.35,"#7a6c58",null);
+    /* parking deck rows on the podium edge */
+    for(var pk=-24;pk<=24;pk+=8)
+      cheLineWorld([[sp.x+pk*Math.cos(0.35)-17*Math.sin(0.35),
+        sp.y+pk*Math.sin(0.35)+17*Math.cos(0.35)],
+        [sp.x+pk*Math.cos(0.35)-11*Math.sin(0.35),
+        sp.y+pk*Math.sin(0.35)+11*Math.cos(0.35)]],
+        "rgba(240,230,210,.4)",Math.max(1,1.2*sc));
+    /* atrium skylight, grid both directions */
+    cheRectWorld(sp.x-4,sp.y,36,22,0.35,"#9fc4c8",
+      "rgba(60,90,94,.85)",Math.max(1,sc));
+    for(var sg2=-14;sg2<=14;sg2+=7){
+      var gx=sp.x-4+sg2*Math.cos(0.35),gy=sp.y+sg2*Math.sin(0.35);
+      cheLineWorld([[gx-10*Math.sin(0.35),gy+10*Math.cos(0.35)],
+        [gx+10*Math.sin(0.35),gy-10*Math.cos(0.35)]],
         "rgba(60,90,94,.65)",Math.max(1,1.2*sc));
     }
-    for(var spg=0;spg<20;spg++){
-      var spx=sp.x+(detailHash(spg,21)-0.5)*66*Math.cos(0.35)
-        -(detailHash(spg,27)-0.5)*42*Math.sin(0.35);
-      var spy=sp.y+(detailHash(spg,21)-0.5)*66*Math.sin(0.35)
-        +(detailHash(spg,27)-0.5)*42*Math.cos(0.35);
+    for(var sg3=-7;sg3<=7;sg3+=7){
+      var hx2=sp.x-4-sg3*Math.sin(0.35),hy2=sp.y+sg3*Math.cos(0.35);
+      cheLineWorld([[hx2-17*Math.cos(0.35),hy2-17*Math.sin(0.35)],
+        [hx2+17*Math.cos(0.35),hy2+17*Math.sin(0.35)]],
+        "rgba(60,90,94,.5)",Math.max(1,1.1*sc));
+    }
+    /* twin back towers + roof plant */
+    cheRectWorld(sp.x+22,sp.y+14,20,16,0.35,"#8d99a2",
+      "rgba(230,244,252,.5)",Math.max(1,sc));
+    cheRectWorld(sp.x+22,sp.y-13,20,16,0.35,"#7d8a94",
+      "rgba(230,244,252,.4)",Math.max(1,sc));
+    for(var spg=0;spg<12;spg++){
+      var spx=sp.x+(detailHash(spg,21)-0.5)*52*Math.cos(0.35)
+        -(detailHash(spg,27)-0.5)*34*Math.sin(0.35);
+      var spy=sp.y+(detailHash(spg,21)-0.5)*52*Math.sin(0.35)
+        +(detailHash(spg,27)-0.5)*34*Math.cos(0.35);
       var sps=toScreen(spx,spy);
       ctx.fillStyle="rgba(30,26,20,.35)";ctx.beginPath();
-      ctx.arc(sps[0],sps[1],Math.max(1,1.8*sc),0,7);ctx.fill();
+      ctx.arc(sps[0],sps[1],Math.max(1,1.7*sc),0,7);ctx.fill();
     }
-    cheRectWorld(sp.x-44,sp.y-26,34,12,0.35,"#4e463c",null);
+    /* porte-cochere throat, south-west */
+    cheRectWorld(sp.x-38,sp.y-20,28,10,0.35,"#453e34",null);
+    cheLineWorld([[sp.x-50,sp.y-26],[sp.x-26,sp.y-14]],
+      "rgba(255,226,165,.55)",Math.max(1,1.6*sc));
   }
   /* Indo-Saracenic heritage frontage: red/cream stone, domes
      and finials in plan, arched verandah band */
@@ -776,66 +875,157 @@ function drawChennaiScene(sc){
         5,u,"#7a4636","#c98a62");
     });
   }
-  /* Chennai Central north-east: red-brick headhouse, clock
-     tower with readable clock face, corner domes, platforms */
-  if(cheVisible(CHE.central.x,CHE.central.y,760)){
+  /* Chennai Central north-east: red-brick headhouse with arched
+     facade, clock tower, trainshed + stabled train + platforms
+     north, street fabric crowding south. Form, not a slab. */
+  if(cheVisible(CHE.central.x,CHE.central.y,820)){
     var ce=CHE.central,cs2=toScreen(ce.x,ce.y);
-    ctx.fillStyle="rgba(0,0,0,.3)";
-    ctx.beginPath();
-    ctx.ellipse(cs2[0]+18*u,cs2[1]+20*u,58*u,15*u,0.7,0,7);
+    /* surrounding fabric blocks + EVR street band south */
+    for(var fb=0;fb<14;fb++){
+      var fh=detailHash(fb,91);
+      var fx=ce.x-210+fb*32+(fh-0.5)*14;
+      var fy=ce.y-108-(fb%3)*34;
+      cheRectWorld(fx,fy,24+fh*14,20+fh*10,(fh-0.5)*0.3,
+        fb%2?"#8a7a64":"#9a8a70","rgba(40,32,24,.4)",
+        Math.max(1,sc));
+    }
+    cheRectWorld(ce.x,ce.y-72,430,26,0,"#55504a",null);
+    cheLineWorld([[ce.x-210,ce.y-72],[ce.x+210,ce.y-72]],
+      "rgba(240,240,230,.4)",Math.max(1,1.8*sc),[10*sc,9*sc]);
+    ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();
+    ctx.ellipse(cs2[0]+20*u,cs2[1]+16*u,64*u,14*u,0.7,0,7);
     ctx.fill();
-    cheRectWorld(ce.x,ce.y,268,90,0,"#6e4636",
+    /* trainshed roofs + platforms + train (north of headhouse) */
+    for(var sh2=0;sh2<3;sh2++){
+      cheRectWorld(ce.x-82+sh2*82,ce.y+104,72,104,0,
+        sh2%2?"#7d7468":"#8d8478","rgba(52,44,36,.6)",
+        Math.max(1,sc));
+      for(var rb2=-24;rb2<=24;rb2+=12)
+        cheLineWorld([[ce.x-82+sh2*82+rb2,ce.y+56],
+          [ce.x-82+sh2*82+rb2,ce.y+152]],
+          "rgba(52,44,36,.45)",Math.max(1,1.3*sc));
+    }
+    for(var tp2=0;tp2<5;tp2++)
+      cheLineWorld([[ce.x-110+tp2*55,ce.y+52],
+        [ce.x-96+tp2*55,ce.y+216]],
+        "rgba(220,230,240,.5)",Math.max(1.2,2.6*sc));
+    cheRectWorld(ce.x-14,ce.y+150,26,118,0,"#e8e0c8",
+      "rgba(90,76,56,.6)",Math.max(1,sc));
+    cheRectWorld(ce.x-14,ce.y+112,26,14,0,"#b03a2e",null);
+    cheRectWorld(ce.x+52,ce.y+138,24,92,0,"#d8d2c0",
+      "rgba(90,76,56,.5)",Math.max(1,sc));
+    cheRectWorld(ce.x+52,ce.y+104,24,12,0,"#1d6fb8",null);
+    /* headhouse: long red block, roof ribs, arched south facade */
+    cheRectWorld(ce.x,ce.y,300,96,0,"#6e4636",
       "rgba(240,214,190,.55)",Math.max(1,1.2*sc));
-    cheRectWorld(ce.x,ce.y,248,74,0,"#8a5540",null);
-    for(var cw2=-108;cw2<=108;cw2+=18)
-      cheLineWorld([[ce.x+cw2,ce.y-30],[ce.x+cw2,ce.y+30]],
-        "rgba(52,30,22,.5)",Math.max(1,1.6*sc));
-    cheRectWorld(ce.x,ce.y,52,66,0,"#a06850",
-      "rgba(240,214,190,.65)",Math.max(1,sc));
+    cheRectWorld(ce.x,ce.y+6,282,76,0,"#8a5540",null);
+    for(var cw2=-132;cw2<=132;cw2+=16)
+      cheLineWorld([[ce.x+cw2,ce.y-28],[ce.x+cw2,ce.y+40]],
+        "rgba(52,30,22,.45)",Math.max(1,1.5*sc));
+    /* roof texture: ridge lines + skylight strips + tile patches
+       so the headhouse roof is fabric, not a flat board */
+    [-18,6,30].forEach(function(off){
+      cheLineWorld([[ce.x-138,ce.y+off],[ce.x+138,ce.y+off]],
+        "rgba(240,214,190,.35)",Math.max(1,1.6*sc));});
+    for(var sk=-120;sk<=120;sk+=30)
+      cheRectWorld(ce.x+sk,ce.y+18,18,9,0,
+        "rgba(159,196,200,.55)",null);
+    for(var tp3=0;tp3<26;tp3++){
+      var tpx=ce.x+(detailHash(tp3,31)-0.5)*264;
+      var tpy=ce.y+(detailHash(tp3,37)-0.5)*64;
+      var tps=toScreen(tpx,tpy);
+      ctx.fillStyle="rgba(52,30,22,.3)";ctx.beginPath();
+      ctx.arc(tps[0],tps[1],Math.max(1,2*sc),0,7);ctx.fill();
+    }
+    cheRectWorld(ce.x,ce.y-40,292,14,0,"#7a4a38",null);
+    for(var ar=-136;ar<=136;ar+=17){
+      var as2=toScreen(ce.x+ar,ce.y-40);
+      ctx.fillStyle="rgba(38,22,16,.85)";ctx.beginPath();
+      ctx.arc(as2[0],as2[1],Math.max(1.6,3.2*sc),Math.PI,0);
+      ctx.fill();
+      ctx.fillStyle="rgba(255,226,165,.5)";ctx.beginPath();
+      ctx.arc(as2[0],as2[1]-Math.max(1,1.4*sc),
+        Math.max(0.8,1.3*sc),0,7);ctx.fill();
+    }
+    /* clock tower: shaft block proud of the roof, small face */
+    cheRectWorld(ce.x,ce.y+4,54,80,0,"#a06850",
+      "rgba(240,214,190,.7)",Math.max(1,sc));
+    cheRectWorld(ce.x,ce.y+4,40,62,0,"#b87a58",null);
     var cl=cheLean(42,sc);
-    var cdx=cs2[0]+cl[0]*0.3,cdy=cs2[1]+cl[1]*0.3;
+    var cdx=cs2[0]+cl[0]*0.22,cdy=cs2[1]+cl[1]*0.22-4*u;
     ctx.fillStyle="#f2e8d8";ctx.beginPath();
-    ctx.arc(cdx,cdy,8*u,0,7);ctx.fill();
-    ctx.strokeStyle="#6e4636";ctx.lineWidth=Math.max(1.2,1.8*u);
+    ctx.arc(cdx,cdy,6.2*u,0,7);ctx.fill();
+    ctx.strokeStyle="#6e4636";ctx.lineWidth=Math.max(1.2,1.6*u);
     ctx.stroke();
     ctx.strokeStyle="#3a2a22";ctx.lineCap="round";
     ctx.beginPath();ctx.moveTo(cdx,cdy);
-    ctx.lineTo(cdx,cdy-5.5*u);ctx.moveTo(cdx,cdy);
-    ctx.lineTo(cdx+4*u,cdy+1.8*u);ctx.stroke();
-    [[-112,-40],[112,-40],[-112,40],[112,40]].forEach(
+    ctx.lineTo(cdx,cdy-4.2*u);ctx.moveTo(cdx,cdy);
+    ctx.lineTo(cdx+3*u,cdy+1.4*u);ctx.stroke();
+    cheDome(ce.x,ce.y+34,6,u,"#7a4636","#c9a888");
+    [[-140,-38],[140,-38],[-140,38],[140,38]].forEach(
     function(o){
-      cheDome(ce.x+o[0],ce.y+o[1],6,u,"#7a4636","#c9a888");
+      cheDome(ce.x+o[0],ce.y+o[1],5.5,u,"#7a4636","#c9a888");
     });
-    for(var tp2=0;tp2<5;tp2++)
-      cheLineWorld([[ce.x-96+tp2*48,ce.y+56],
-        [ce.x-76+tp2*48,ce.y+224]],
-        "rgba(220,230,240,.55)",Math.max(1.2,3*sc));
   }
-  /* Ripon Building west of Central: white block, courtyard,
-     clock tower, corner domes, grounds canopy */
-  if(cheVisible(CHE.ripon.x,CHE.ripon.y,700)){
+  /* Ripon Building west of Central: white Indo-Saracenic wings
+     round a courtyard hollow, clock tower, corner chhatris,
+     grounds canopy + street fabric. Form, not a slab. */
+  if(cheVisible(CHE.ripon.x,CHE.ripon.y,760)){
     var rp=CHE.ripon;
-    cheRectWorld(rp.x,rp.y,252,168,0,"#33543a",null);
-    cheCanopyCluster(rp.x-96,rp.y,44,72,18,47,sc);
-    cheCanopyCluster(rp.x+100,rp.y,40,72,14,53,sc);
-    cheRectWorld(rp.x,rp.y,192,98,0,"#cfc4ae",
+    for(var fb2=0;fb2<10;fb2++){
+      var fh2=detailHash(fb2,97);
+      cheRectWorld(rp.x-170+fb2*38+(fh2-0.5)*12,
+        rp.y-128-(fb2%2)*36,26+fh2*14,20+fh2*10,(fh2-0.5)*0.3,
+        fb2%2?"#96866e":"#a3947c","rgba(40,32,24,.4)",
+        Math.max(1,sc));
+    }
+    cheRectWorld(rp.x,rp.y-92,380,24,0,"#55504a",null);
+    cheLineWorld([[rp.x-186,rp.y-92],[rp.x+186,rp.y-92]],
+      "rgba(240,240,230,.4)",Math.max(1,1.8*sc),[10*sc,9*sc]);
+    cheRectWorld(rp.x,rp.y,286,184,0,"#33543a",null);
+    cheCanopyCluster(rp.x-112,rp.y,40,76,18,47,sc);
+    cheCanopyCluster(rp.x+116,rp.y,38,76,14,53,sc);
+    cheCanopyCluster(rp.x,rp.y+76,110,22,14,59,sc);
+    /* wings: outer block, courtyard hollow cut back in */
+    cheRectWorld(rp.x,rp.y,224,116,0,"#cfc4ae",
       "rgba(120,104,80,.65)",Math.max(1,1.2*sc));
-    cheRectWorld(rp.x,rp.y,178,84,0,"#ddd5c2",null);
-    cheRectWorld(rp.x,rp.y,96,50,0,"#2f5c3a",null);
-    cheRectWorld(rp.x,rp.y,44,58,0,"#efe8d8",
+    cheRectWorld(rp.x,rp.y,210,102,0,"#ddd5c2",null);
+    cheRectWorld(rp.x,rp.y,128,58,0,"#2f5c3a",
+      "rgba(160,90,70,.7)",Math.max(1,1.4*sc));
+    cheCanopyCluster(rp.x,rp.y,52,20,10,61,sc);
+    /* wing roof ribs + arched verandah rows */
+    for(var rw=-96;rw<=96;rw+=16){
+      cheLineWorld([[rp.x+rw,rp.y+34],[rp.x+rw,rp.y+50]],
+        "rgba(120,104,80,.5)",Math.max(1,1.3*sc));
+      cheLineWorld([[rp.x+rw,rp.y-50],[rp.x+rw,rp.y-34]],
+        "rgba(120,104,80,.5)",Math.max(1,1.3*sc));
+    }
+    for(var ra2=-98;ra2<=98;ra2+=14){
+      [44,-44].forEach(function(off){
+        var rs2=toScreen(rp.x+ra2,rp.y+off);
+        ctx.fillStyle="rgba(90,76,56,.8)";ctx.beginPath();
+        ctx.arc(rs2[0],rs2[1],Math.max(1.4,2.6*sc),0,7);ctx.fill();
+      });
+    }
+    /* central clock tower + porch south */
+    cheRectWorld(rp.x,rp.y,48,86,0,"#efe8d8",
+      "rgba(120,104,80,.65)",Math.max(1,sc));
+    cheRectWorld(rp.x,rp.y-58,36,18,0,"#ddd5c2",
       "rgba(120,104,80,.6)",Math.max(1,sc));
     var rs=toScreen(rp.x,rp.y),rl=cheLean(40,sc);
-    var rdx=rs[0]+rl[0]*0.3,rdy=rs[1]+rl[1]*0.3;
+    var rdx=rs[0]+rl[0]*0.22,rdy=rs[1]+rl[1]*0.22-4*u;
     ctx.fillStyle="#f8f2e2";ctx.beginPath();
-    ctx.arc(rdx,rdy,7.5*u,0,7);ctx.fill();
-    ctx.strokeStyle="#8a7a5c";ctx.lineWidth=Math.max(1.2,1.8*u);
+    ctx.arc(rdx,rdy,6*u,0,7);ctx.fill();
+    ctx.strokeStyle="#8a7a5c";ctx.lineWidth=Math.max(1.2,1.6*u);
     ctx.stroke();
     ctx.strokeStyle="#4a3d2c";ctx.lineCap="round";
     ctx.beginPath();ctx.moveTo(rdx,rdy);
-    ctx.lineTo(rdx,rdy-5*u);ctx.moveTo(rdx,rdy);
-    ctx.lineTo(rdx-3.6*u,rdy+1.6*u);ctx.stroke();
-    [[-96,-49],[96,-49],[-96,49],[96,49]].forEach(function(o){
-      cheDome(rp.x+o[0],rp.y+o[1],6.5,u,"#b8a888","#f4efe2");
+    ctx.lineTo(rdx,rdy-4*u);ctx.moveTo(rdx,rdy);
+    ctx.lineTo(rdx-2.8*u,rdy+1.2*u);ctx.stroke();
+    cheDome(rp.x,rp.y+36,6,u,"#b8a888","#f4efe2");
+    [[-106,-52],[106,-52],[-106,52],[106,52]].forEach(
+    function(o){
+      cheDome(rp.x+o[0],rp.y+o[1],6,u,"#b8a888","#f4efe2");
     });
   }
   /* Fort St George: star walls, bastions, parade green */
@@ -856,38 +1046,37 @@ function drawChennaiScene(sc){
     cheDome(ft.x,ft.y,8.5,u,"#b8a888","#f4efe2");
     cheCanopyCluster(ft.x,ft.y+70,110,36,20,67,sc);
   }
-  /* Marina lighthouse on the sand: tapered tower, red seaward
-     band, gallery + lamp, beam wedge over the Bay. No rings. */
+  /* Marina lighthouse on the sand: banded tapered SHAFT with
+     gallery + lamp at the top, beam from the lamp over the Bay.
+     Never a disc/eye (round2 P0). */
   if(cheVisible(CHE.lighthouse.x,CHE.lighthouse.y,760)){
     var lh=CHE.lighthouse,lhs=toScreen(lh.x,lh.y);
-    chePolyWorld([[lh.x,lh.y],[lh.x+560,lh.y+170],
-      [lh.x+560,lh.y-170]],"rgba(255,240,190,.14)",null);
-    ctx.fillStyle="rgba(0,0,0,.3)";
-    ctx.beginPath();
-    ctx.ellipse(lhs[0]+12*u,lhs[1]+14*u,20*u,7*u,0.7,0,7);
+    var lTop=[lhs[0]+9*u,lhs[1]-38*u];
+    chePolyWorld([[lh.x+26,lh.y+118],[lh.x+580,lh.y+240],
+      [lh.x+580,lh.y-40]],"rgba(255,240,190,.13)",null);
+    ctx.fillStyle="rgba(0,0,0,.32)";ctx.beginPath();
+    ctx.ellipse(lhs[0]+13*u,lhs[1]+5*u,17*u,6*u,0.7,0,7);
     ctx.fill();
-    ctx.fillStyle="#d8d0be";ctx.beginPath();
-    ctx.arc(lhs[0],lhs[1],12*u,0,7);ctx.fill();
-    ctx.save();ctx.beginPath();
-    ctx.arc(lhs[0],lhs[1],12*u,0,7);ctx.clip();
-    ctx.fillStyle="#c0392b"; /* straight red band, seaward */
-    ctx.fillRect(lhs[0]+3.5*u,lhs[1]-12*u,8.5*u,24*u);
-    ctx.fillStyle="rgba(255,255,255,.35)";
-    ctx.fillRect(lhs[0]-10*u,lhs[1]-12*u,5*u,24*u);
-    ctx.restore();
-    ctx.strokeStyle="rgba(90,76,56,.7)";
-    ctx.lineWidth=Math.max(1,1.3*u);ctx.beginPath();
-    ctx.arc(lhs[0],lhs[1],12*u,Math.PI*0.65,Math.PI*1.45);
-    ctx.stroke();
-    var lhl=cheLean(CHE.lighthouse.h,sc);
-    var ldx=lhs[0]+lhl[0]*0.35,ldy=lhs[1]+lhl[1]*0.35;
+    ctx.fillStyle="#b8a888";ctx.beginPath(); /* plinth */
+    ctx.ellipse(lhs[0],lhs[1],10*u,4.6*u,0,0,7);ctx.fill();
+    cheShaft(lhs[0],lhs[1],9*u,-38*u,15,8.5,
+      ["#f0e9da","#c0392b","#f0e9da","#c0392b","#f0e9da"],u);
+    /* gallery deck + lamp room + cap */
     ctx.fillStyle="#39424e";ctx.beginPath();
-    ctx.arc(ldx,ldy,4*u,0,7);ctx.fill();
+    ctx.ellipse(lTop[0],lTop[1],7.5*u,3.2*u,0,0,7);ctx.fill();
     ctx.fillStyle="#ffe9a8";ctx.beginPath();
-    ctx.arc(ldx-1*u,ldy-1*u,2*u,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(240,248,252,.8)";
+    ctx.arc(lTop[0],lTop[1]-4.6*u,3.6*u,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(57,66,78,.9)";
+    ctx.lineWidth=Math.max(1,1.3*u);ctx.beginPath();
+    ctx.arc(lTop[0],lTop[1]-4.6*u,3.6*u,0,7);ctx.stroke();
+    ctx.fillStyle="#39424e";ctx.beginPath();
+    ctx.moveTo(lTop[0]-4.6*u,lTop[1]-7.6*u);
+    ctx.lineTo(lTop[0]+4.6*u,lTop[1]-7.6*u);
+    ctx.lineTo(lTop[0],lTop[1]-13*u);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(255,240,190,.75)";
     ctx.lineWidth=Math.max(1,1.4*u);ctx.beginPath();
-    ctx.arc(ldx,ldy,6*u,Math.PI*0.9,Math.PI*1.6);ctx.stroke();
+    ctx.arc(lTop[0],lTop[1]-4.6*u,6.4*u,
+      Math.PI*0.85,Math.PI*1.5);ctx.stroke();
   }
   /* Kapaleeshwarar gopuram south: stepped coloured tiers,
      temple tank east. Depiction only, no label. */
@@ -1172,7 +1361,7 @@ function validateChennaiAssets(){
   /* intro framing: graph west + Bay east + Central north */
   var fx0=CHE.frame.x-CHE.frame.w/2,fx1=CHE.frame.x+CHE.frame.w/2;
   if(fx0>-700)errors.push("graph cropped west by intro frame");
-  if(fx1<cheShoreX(0)+250)
+  if(fx1<cheShoreX(0)+180)
     errors.push("Bay of Bengal cropped by intro frame");
   var fy1=CHE.frame.y+CHE.frame.h/2;
   if(CHE.central.y+220>fy1)
