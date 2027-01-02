@@ -35,12 +35,18 @@ THEME_REGISTRY.push(
  {id:"bengaluru",sat:{ground:"#4c5548",asphalt:"#333833",sidewalk:"#7e887a",veg:"#2c6e3c",water:"#14506b",roofs:["#9aa092","#828a80","#ada696","#767c72","#bab09c"]},region:"Bengaluru",driveSide:"left",
   paint:"rgba(255,255,255,.55)",ground:"#0a1412",roofTint:[4,16,2],
   landmarkKind:"vidhana",landmarkLabel:"VIDHANA SOUDHA",signText:"MG ROAD",
-  player:{model:"whiteCab",name:"White cab, yellow plates",shape:"sedan",body:"#f8fafc",cabin:"#1f2937",roof:"#f8fafc",stripe:"#facc15",accentStripe:"#16a34a",label:"",sign:"#facc15",plate:"#facc15"},
-  police:{shape:"suv",body:"#f8fafc",cabin:"#1f2937",roof:"#f8fafc",
-    stripe:"#16a34a",accentStripe:"#dc2626",roofLabel:"POLICE",
+  /* Identity call noted (ASSETS-BENGALURU sec.10): plain white
+     app cab, yellow plates, NO livery stripe, no roof sign.
+     Delhi keeps the green-yellow auto silhouette. */
+  player:{model:"whiteCab",name:"White cab, yellow plates",shape:"sedan",body:"#f8fafc",cabin:"#1f2937",roof:"#f8fafc",stripe:"#f8fafc",accentStripe:"#f8fafc",label:"",sign:"#f8fafc",plate:"#facc15"},
+  facadePalette:[[154,160,146],[168,170,152],[140,148,132],[176,172,154],[148,142,124]],
+  /* Bengaluru City Police Hoysala: white Ertiga-class MPV,
+     red/blue stripes, generic text, no crest, no green stripe */
+  police:{model:"policeBengaluruHoysala",shape:"wagon",body:"#f8fafc",cabin:"#1f2937",roof:"#f8fafc",
+    stripe:"#dc2626",accentStripe:"#1d4ed8",roofLabel:"POLICE",
     lightBar:["#dc2626","#2563eb"],
-    interceptor:{body:"#dcfce7",stripe:"#16a34a",accentStripe:"#dc2626"}},
-  roadblock:["#16a34a","#f8fafc"],
+    interceptor:{body:"#fee2e2",stripe:"#dc2626",accentStripe:"#1d4ed8"}},
+  roadblock:["#dc2626","#f8fafc"],
   siren:{wailLowHz:710,wailHighHz:1170,wailRateHz:0.4,yelpRateHz:3.3},
   engine:{cylinders:4,idleRpm:900,redlineRpm:6500,exhaustHz:560,roughness:0.7},
   neon:{food:"#ffab40",shop:"#00e676",culture:"#ff4081",hotel:"#7c4dff",

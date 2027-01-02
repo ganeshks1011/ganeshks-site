@@ -546,6 +546,64 @@ test('delhi city: intro, landmarks, auto, PCR, IRC, metro',()=>{
   assert.ok(del.transit.length>=2,'metro + bus render-only');
 });
 
+test('bengaluru city: intro, lakes/gardens, landmarks, cab, Hoysala, IRC, metro',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('bengaluru-mg');
+  const ben=hooks.bengaluru;
+  assert.equal(ben.validate.ok,true,
+    JSON.stringify(ben.validate.errors));
+  assert.ok(ben.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.BEN.vidhana.h,46,'Vidhana true height');
+  assert.ok(ben.validate.vidhanaFromMgM>700,
+    'Vidhana backdrop, never shrunk onto MG Road');
+  assert.ok(sandbox.BEN.vidhana.x<sandbox.BEN.cubbon.x,
+    'Vidhana west of Cubbon Park');
+  assert.ok(sandbox.BEN.ubCity.y<-200,'UB City generic SW');
+  assert.ok(sandbox.BEN.lakes.length>=5,'lakes in top view');
+  assert.ok(sandbox.BEN.gardens.length>=3,'gardens in top view');
+  const map=sandbox.MAP_REGISTRY.find(m=>m.id==='bengaluru-mg');
+  assert.equal(map.introZoom,true,'5s whole-city intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // identity call noted: plain white cab, yellow plates, no stripe
+  const theme=sandbox.THEME_REGISTRY.find(t=>t.id==='bengaluru');
+  assert.equal(theme.player.model,'whiteCab');
+  assert.equal(theme.player.body,'#f8fafc');
+  assert.equal(theme.player.stripe,'#f8fafc','no livery stripe');
+  assert.equal(theme.player.accentStripe,'#f8fafc');
+  assert.equal(theme.player.plate,'#facc15','yellow plate');
+  assert.equal(theme.player.label,'','no operator logo text');
+  assert.equal(theme.engine.cylinders,4);
+  assert.equal(theme.driveSide,'left');
+  // Bengaluru Police Hoysala MPV: white, red/blue, no crest/green
+  assert.equal(theme.police.model,'policeBengaluruHoysala');
+  assert.equal(theme.police.body,'#f8fafc');
+  assert.equal(theme.police.stripe,'#dc2626');
+  assert.equal(theme.police.accentStripe,'#1d4ed8');
+  assert.deepEqual(theme.police.lightBar,['#dc2626','#2563eb']);
+  // archetypes assigned, no leaks
+  const bv=hooks.buildings.validate();
+  assert.equal(bv.ok,true,JSON.stringify(bv.errors));
+  for(const id of ['mgCommercial','cantonmentStone','shophousePg'])
+    assert.ok(bv.counts[id]>0,id+' assigned in Bengaluru');
+  assert.equal(bv.counts.bankTower,0,'Toronto archetype no leak');
+  assert.equal(bv.counts.artDeco,0,'Mumbai archetype no leak');
+  assert.equal(bv.counts.cpColonnade,0,'Delhi archetype no leak');
+  // shared furniture + IRC layer in 07f, class-name blades culled
+  const fv=hooks.streetFurniture.validate();
+  assert.equal(fv.ok,true,JSON.stringify(fv.errors));
+  assert.equal(sandbox.bladeTextFor('residential'),'');
+  assert.equal(sandbox.bladeTextFor('living_street'),'');
+  assert.equal(sandbox.bladeTextFor('Mahatma Gandhi Road'),'MG RD');
+  const src=fs.readFileSync(path.join(root,'src/07f-bengaluru.js'),
+    'utf8');
+  for(const needle of ['paintBenDirection','paintKannadaGlyphBar',
+    'paintBenMetroFlag','benOnGreen','drawBengaluruTransit',
+    'drawBengaluruBackdrop','metroPurple','metroGreen','ulsoor',
+    'lalbagh','vidhana','cubbon','ubCity'])
+    assert.ok(src.includes(needle),needle);
+  assert.ok(ben.transit.length>=3,'purple+green metro + bus');
+});
+
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{
   const {hooks,store,elements}=loadGame();
   hooks.loadMapById('seattle-downtown');
