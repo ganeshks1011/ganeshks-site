@@ -20,8 +20,8 @@ Builder is depth-2 and cannot spawn a reviewer: builder evidence
 is labelled builder self-check; independent reviewer owed to
 coordinator. Concurrent lanes in repo (music in 08, audio gates,
 verge/bloom/slipline-3d): stage own files/hunks explicitly only.
-Version claimed for this lane: s20270101-23 (next after Mumbai
--22; no -23 reference in tree at claim time). Deploy = push main
+Version claimed for this lane: s20270101-23 round 1;
+s20270101-25 round 2 (reviewer 6.2 P0/P1 fix). Deploy = push main
 once after local 390px + npm gates, then live MD5/version check.
 
 Lessons applied (Toronto/Mumbai rounds): landmarks opaque at all
@@ -68,6 +68,27 @@ Acceptance (round 1):
   detail-fabric checker read west of CP at intro (same as
   Mumbai shipped), CP rings pale at gameplay, bake slice
   wall-time variance headless, iPhone verdict.
+
+- Round 2: reviewer 6.2 P0/P1 fix, builder self-check 7.2/10,
+  no P0 remaining by builder read (independent re-review +
+  iPhone owed), s20270101-25, evidence round-02/evidence/
+  01..11-390.png. P0: India Gate two stepped piers + open arch
+  slot on Kartavya axis, no TV rectangle/dome, canopy pillar
+  ring; Rashtrapati central block + N/S wings + courtyards +
+  dome/chhatris, Parliament ring r44 courtyard/central hall,
+  NO central dome, smaller scale; intro frame w2100 axis ends +
+  Yamuna inside frame, backdrop fabric trees/warm district
+  tones, mid-zoom Delhi archetypes only (Seattle retail/service
+  leak culled, cp44/lutyens28/market68), warm fallback fabric,
+  avenue trees from mid-dive. P1: Central Park canopy/paths/
+  fountain (no target rings), Red Fort charbagh/pavilions/
+  mosque domes/Lahori gate, signs readable cull (blank blades
+  culled, text on 3 nearest junctions, Delhi signs street-scale
+  only, signals 168->55 OSM/major-major), auto len .74/wid .80,
+  metro train + bus framed on vehicle in evidence (09/11).
+  Bake max slice ~57ms headless fabric (variance; yields every
+  12 rows), backdrop 3.4MB. Gates 18/18 shared worktree
+  (music lane uncommitted in 08/gates, not staged).
 
 ## Backlog
 - Winter fog/smog tuning; nakabandi barricades; two-wheeler /

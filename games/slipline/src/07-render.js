@@ -636,7 +636,7 @@ var MODEL_REGISTRY={
  autoChennai:{base:"autoRickshaw",detail:"auto"},
  autoPondicherry:{base:"autoRickshaw",detail:"auto"},
  /* Delhi green-yellow auto: yellow canopy, green flanks (07e) */
- autoDelhi:{base:"autoRickshaw",detail:"autoDelhi",
+ autoDelhi:{base:"autoRickshaw",detail:"autoDelhi",len:.74,wid:.80,
   palette:{body:"#16a34a",cabin:"#14532d",roof:"#facc15"}},
  /* Delhi Police PCR: white Ertiga-class MPV, red/blue stripes,
     generic text only, no crest (ASSETS-DELHI sec.10) */
@@ -3912,7 +3912,7 @@ function* buildDetailLayersGen(){
     var ca2=Math.cos(bAng),sa2=Math.sin(bAng);
     var bb=currentMap.bounds,diag2=Math.hypot(bb.maxX-bb.minX,bb.maxY-bb.minY);
     var placedFiller={}; /* R3 P0-5: filler-vs-filler spacing hash */
-    var fStep=isIndia?16.5:26;
+    var fStep=isDelhi?24:(isIndia?16.5:26);
     for(var fu=-diag2/2-340;fu<diag2/2+340;fu+=fStep){
       yield "filler row"; /* chunked bake: no 1s slice */
       for(var fv=-diag2/2-340;fv<diag2/2+340;fv+=fStep){
@@ -3974,6 +3974,16 @@ function* buildDetailLayersGen(){
          never a second skyline stacked over the real one */
       if(nearBoxes.length>7)fLevels=Math.min(fLevels,4);
       var fRoof=SAT.roofs[Math.floor(detailHash(fx*7,fy*3)*97)%SAT.roofs.length];
+      if(isDelhi&&typeof delDistrict==="function"){
+        /* Delhi archetype fabric at mid-zoom: CP pale colonnade,
+           Lutyens sandstone, market brick, old-Delhi warm dense */
+        var fDist=delDistrict(fx,fy);
+        var fPal=fDist==="cp"?["#d8d0bc","#cfc6b2","#e2dac6"]:
+          fDist==="lutyens"?["#b98a5e","#a87f56","#c9a06a"]:
+          fDist==="oldDelhi"?["#9a5a3a","#8a4a34","#a86a42"]:
+          ["#a3947c","#9a8c74","#8d8070"];
+        fRoof=fPal[Math.floor(detailHash(fx*7,fy*3)*97)%fPal.length];
+      }
       if(dRoad2<270){
         var flDesat=isIndia?0.18:
           (currentTheme&&currentTheme.id==="seattle"?0.22:0.3);
@@ -3996,7 +4006,8 @@ function* buildDetailLayersGen(){
       basectx.globalAlpha=fFade;
       basectx.fillStyle="rgba(4,8,16,.46)";
       basectx.fillRect(-fw/2+(2+fLevels*0.9)*k,-fhh/2+(3+fLevels*1.2)*k,fw,fhh);
-      basectx.fillStyle="rgba(54,64,82,.92)"; /* SE wall plane, height-scaled, lifted */
+      basectx.fillStyle=isDelhi?"rgba(84,66,50,.92)":
+        "rgba(54,64,82,.92)"; /* SE wall plane (Delhi warm) */
       basectx.fillRect(-fw/2+(1+fLevels*0.42)*k,-fhh/2+(1.4+fLevels*0.55)*k,fw,fhh);
       basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),0.44+fh*0.34);
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh);
@@ -4141,8 +4152,10 @@ function* buildDetailLayersGen(){
       bctx.moveTo(X(fx1),Y(fy1));bctx.lineTo(X(fx2),Y(fy2));
       bctx.lineTo(X(fx2+exO),Y(fy2+eyO));bctx.lineTo(X(fx1+exO),Y(fy1+eyO));
       bctx.closePath();
-      bctx.fillStyle=southness>eastness?
-        "rgba(58,50,48,.92)":"rgba(34,42,56,.92)";
+      bctx.fillStyle=isDelhi?(southness>eastness?
+        "rgba(96,76,58,.92)":"rgba(70,58,46,.92)"):
+        (southness>eastness?
+        "rgba(58,50,48,.92)":"rgba(34,42,56,.92)");
       bctx.fill();
       if(levelsEff>=4){ /* window ticks on the wall plane */
         var wsteps=Math.floor(flen/4.2);
@@ -5337,19 +5350,19 @@ var BUILDING_ARCHETYPES=[
   features:{balcony:1,podium:1,bandPx:6.5,warmP:0.18},
   sample:{w:36,h:32,levels:24}},
  {id:"cpColonnade",label:"CP white colonnade",city:"delhi",
-  family:"concrete",levels:[1,8],area:[120,9000],weight:2.6,
+  family:"concrete",levels:[1,12],area:[80,16000],weight:2.6,
   protrudePx:11,district:{downtown:3.0,belltown:0.7},poi:{},
   accents:["#d8d0bc","#cfc6b2","#e2dac6"],
   features:{storefront:1,arch:1,cornice:1,bandPx:9,warmP:0.14},
   sample:{w:44,h:28,levels:3}},
  {id:"lutyensStone",label:"Lutyens sandstone block",city:"delhi",
-  family:"concrete",levels:[1,10],area:[200,14000],weight:2.3,
+  family:"concrete",levels:[1,14],area:[120,22000],weight:2.3,
   protrudePx:11,district:{waterfront:3.0,downtown:0.8},poi:{},
   accents:["#b98a5e","#a87f56","#c9a06a"],
   features:{cornice:1,podium:1,arch:0.6,bandPx:10,warmP:0.1},
   sample:{w:50,h:34,levels:4}},
  {id:"delhiMarket",label:"Delhi market block",city:"delhi",
-  family:"brick",levels:[1,8],area:[100,7000],weight:2.2,
+  family:"brick",levels:[1,12],area:[60,14000],weight:2.2,
   protrudePx:11,district:{pioneer:2.8,belltown:1.4,downtown:0.6},
   poi:{food:1.6,shop:1.8},
   accents:["#9a5a3a","#8a4a34","#a86a42"],
@@ -5382,6 +5395,10 @@ function assignBuildingArchetype(inp){
   var total=0,scored=[];
   BUILDING_ARCHETYPES.forEach(function(a){
     if(a.city&&a.city!==city)return;
+    /* Delhi R2: Seattle retail/service/condo archetypes leaked
+       into CP fabric (blue-grey checker at mid-zoom); Delhi gets
+       its three archetypes + generic only */
+    if(city==="delhi"&&a.city!=="delhi"&&a.id!=="generic")return;
     if(inp.levels<a.levels[0]||inp.levels>a.levels[1])return;
     if(inp.area<a.area[0]||inp.area>a.area[1])return;
     if(a.poiRequire&&(inp.poiKind!==a.poiRequire||
@@ -5417,6 +5434,18 @@ function stampArchetype(en,arch,seed){
     en.edges.forEach(function(ed){
       ed.colour=facadeColour({family:arch.family,hash:en.hash},
         ed.nx,ed.ny);
+    });
+  }
+  if(arch.city==="delhi"||
+     (currentTheme&&currentTheme.id==="delhi")){
+    /* Delhi R2 mid-zoom: no blue glass/metal roofs in CP fabric;
+       warm sandstone/brick retint + gravel texture, facade
+       recoloured even when family already matched */
+    en.roofMat="gravel"; /* roof bases are already warm SAT/
+       district palettes; a brick retint oversaturated them */
+    en.edges.forEach(function(ed){
+      ed.colour=facadeColour({family:arch.family||"concrete",
+        hash:en.hash},ed.nx,ed.ny);
     });
   }
   return en;
@@ -5575,9 +5604,10 @@ function facadeColour(en,nx,ny){
      (the checkerboard terrace read). */
   var shade=(fam==="glass"?0.55+0.62*lit:0.62+0.68*lit)*
     (0.9+((en.hash===undefined?0.5:en.hash))*0.2); /* R6 P2-4: per-building facade tone; R5 shadow lift kept */
+  var warmCity=currentTheme&&currentTheme.id==="delhi";
   var r=base[0]*shade+lit*lit*34,
       g=base[1]*shade+lit*lit*18,
-      b=base[2]*shade+lit*4+(1-lit)*22;
+      b=base[2]*shade+lit*4+(1-lit)*(warmCity?6:22);
   return "rgb("+Math.round(Math.min(238,r))+","+
     Math.round(Math.min(238,g))+","+Math.round(Math.min(242,b))+")";
 }
@@ -6051,18 +6081,44 @@ function paintServiceFacade(F){
     g.arc(lamp[0],lamp[1],6*u,0,7);g.fill();
   }
 }
+function paintArchRhythm(F){
+  /* colonnade arches: repeated arch openings along the band,
+     the CP/Lutyens read at mid-zoom where windows are sub-pixel */
+  var g=F.g,u=F.u;
+  var bays=Math.max(3,Math.min(10,Math.floor(F.ed.len/6)));
+  for(var i=0;i<bays;i++){
+    var wf0=(i+0.16)/bays,wf1=(i+0.84)/bays;
+    var t0=F.bandT*0.08,t1=Math.min(0.96,F.bandT*1.55);
+    quadFill(g,[F.pane(wf0,t0),F.pane(wf1,t0),
+      F.pane(wf1,t1),F.pane(wf0,t1)],"rgba(24,18,12,.72)");
+    var top=F.pane((wf0+wf1)/2,t1);
+    g.fillStyle="rgba(24,18,12,.72)";
+    g.beginPath();
+    g.arc(top[0],top[1],Math.max(1.6,(wf1-wf0)*F.ed.len*F.sc*0.32),
+      0,7);g.fill();
+    g.strokeStyle="rgba(255,240,210,.55)";g.lineWidth=1.2*u;
+    g.beginPath();
+    var a0=F.pane(wf0,t0),a1=F.pane(wf0,t1),a2=F.pane(wf1,t1),
+        a3=F.pane(wf1,t0);
+    g.moveTo(a0[0],a0[1]);g.lineTo(a1[0],a1[1]);
+    g.lineTo(a2[0],a2[1]);g.lineTo(a3[0],a3[1]);g.stroke();
+  }
+}
 function paintArchetypeFacade(F){
   var feat=F.arch.features;
   if(!F.bandT)F.bandT=Math.min(0.42,(feat.bandPx||7.5)/F.shiftMag);
   /* filler fabric is background: no blade/marquee/canopy/P signs,
      awnings rationed so distant blocks never stripe-confetti */
   if(F.en.isFiller){
-    if(feat.awning&&detailHash(F.en.cx*1.9,F.en.cy*1.4)<0.3)
-      paintAwning(F);
+    if(feat.arch)paintArchRhythm(F);
+    if(feat.awning&&detailHash(F.en.cx*1.9,F.en.cy*1.4)<
+       (F.arch.city==="delhi"?0.12:0.3))
+      paintAwning(F); /* Delhi filler: awning confetti rationed */
     if(feat.loading)paintServiceFacade(F);
     if(feat.cornice)paintPioneerExtras(F);
     return;
   }
+  if(feat.arch&&F.arch.city==="delhi")paintArchRhythm(F);
   if(feat.decks)paintParkingFacade(F);
   if(feat.podium)paintPodium(F);
   if(feat.cornice||feat.fireEscape)paintPioneerExtras(F);
@@ -6550,10 +6606,12 @@ function drawBuildingVector(g,en,sc,shift,basePts,detail){
         g.fillRect((sh8-0.5)*ext*1.85,
           (detailHash(sp3,en.cx)-0.5)*ext*1.85,2,1.7);
       }
-      g.strokeStyle="rgba(8,12,20,.3)";g.lineWidth=1.1;g.beginPath();
-      for(var gx3=-ext;gx3<ext;gx3+=21){
+      var delRoof=currentTheme&&currentTheme.id==="delhi";
+      g.strokeStyle=delRoof?"rgba(60,44,30,.18)":
+        "rgba(8,12,20,.3)";g.lineWidth=1.1;g.beginPath();
+      for(var gx3=-ext;gx3<ext;gx3+=(delRoof?34:21)){
         g.moveTo(gx3,-ext);g.lineTo(gx3,ext);}
-      for(var gy3=-ext;gy3<ext;gy3+=25){
+      for(var gy3=-ext;gy3<ext;gy3+=(delRoof?38:25)){
         g.moveTo(-ext,gy3);g.lineTo(ext,gy3);}
       g.stroke();
     }else{ /* membrane: seam grid + patch value cells */
@@ -6943,6 +7001,11 @@ function drawBuildingsStack(sc){
   if(isSeattleTheme()){
     var topA=topviewLod(sc).topLayer;
     if(topA>0.02)drawDetailLayer("top",topA);
+  }else if(typeof isDelhiTheme==="function"&&isDelhiTheme()){
+    /* Delhi R2: avenue trees resident from mid-dive, not only at
+       gameplay scale (treeless checker fabric was a P0) */
+    var delTopA=lodSmooth(sc,0.45,1.05);
+    if(delTopA>0.02)drawDetailLayer("top",delTopA);
   }else if(sc>=1.1)drawDetailLayer("top");
   drawExtrudedBuildings(sc);
 }
@@ -6999,7 +7062,10 @@ function drawExtrudedBuildings(sc){
       if(seen.has(en))continue;seen.add(en);
       var distC=Math.hypot(en.cx-cam.x,en.cy-cam.y);
       if(en.suppress)continue;
-      if(en.isFiller&&(sc<1.15||distC>230))continue; /* dive: baked filler fabric, real buildings lean */
+      if(en.isFiller&&(sc<((typeof isDelhiTheme==="function"&&
+          isDelhiTheme())?0.85:1.15)||distC>230))continue;
+      /* dive: baked filler fabric, real buildings lean;
+         Delhi archetype filler resident from mid-dive */
       /* R3: every building leans in the dive (detail 0 paint);
          towers-only lean left low blocks as flat ghosts beside
          leaning towers. */
@@ -7031,7 +7097,10 @@ function drawExtrudedBuildings(sc){
       vis.push({en:en,shift:shift,
         depth:en.cx*EXTRUDE.leanXR+en.cy,
         detail:((sc>=1.3&&distC<Math.max(300,viewR*0.98))||
-          (sc>=(introZoom?0.66:0.78)&&roofPx>(introZoom?40:58)))?1:0}); /* R7 P1-2 */
+          (sc>=(introZoom?0.66:0.78)&&roofPx>(introZoom?
+            ((typeof isDelhiTheme==="function"&&isDelhiTheme())?
+              26:40):58)))?1:0}); /* R7 P1-2; Delhi R2 archetypes
+              resident earlier in the dive */
     }
   }
   if(detailCache.extrudeStats){
@@ -9135,8 +9204,14 @@ function streetFurniture(){
       sigDist=Math.min(sigDist,Math.hypot(sg[0]-n.x,sg[1]-n.y));
     });
     /* Downtown degree>=3 junctions are signalised; the OSM point
-       confirms most, the rest are graph-truncated corners. */
-    var signalised=deg>=3;
+       confirms most, the rest are graph-truncated corners.
+       Delhi R2: CP ring merges are not all signalised (168 heads
+       was confetti); OSM signal points + major-major only. */
+    var delSig=currentMap&&currentMap.id==="delhi-cp";
+    var majorArms=arms.filter(function(a){return a.cls==="major";})
+      .length;
+    var signalised=delSig?(deg>=3&&(sigDist<70||
+      (deg>=4&&majorArms>=3))):deg>=3;
     var sorted=arms.slice().sort(function(p,q){
       return Math.atan2(p.uy,p.ux)-Math.atan2(q.uy,q.ux);});
     /* principal axes for phase + junction box */
@@ -9187,7 +9262,7 @@ function streetFurniture(){
       });
       /* signal per approach: far-corner pole, mast arm, head over
          the far side facing the approach */
-      arms.forEach(function(arm){
+      if(signalised)arms.forEach(function(arm){
         var tx=-arm.ux,ty=-arm.uy,rx=-arm.uy,ry=arm.ux;
         var half=roadDims(arm.cls).casing/2;
         j.signals.push({
@@ -9665,7 +9740,8 @@ function drawSeattleSigns(sc,viewR){
      blank green blades, nothing on the Horniman/Oval greens */
   var mumC=currentMap&&(currentMap.id==="mumbai-fort"||
     currentMap.id==="delhi-cp");
-  if(mumC)u=Math.min(u,0.84);
+  var delC=currentMap&&currentMap.id==="delhi-cp";
+  if(mumC)u=Math.min(u,delC?0.95:0.84);
   var farScale=mumC?0.72:1;
   var fadeIn=Math.max(0,Math.min(1,(sc-1.15)/0.65));
   var focusX=G?G.player.x:cam.x,focusY=G?G.player.y:cam.y;
@@ -9674,8 +9750,8 @@ function drawSeattleSigns(sc,viewR){
       d:Math.hypot(j.x-focusX,j.y-focusY)};})
     .sort(function(p,q){return p.d-q.d;});
   var textNodes={};
-  byDist.slice(0,2).forEach(function(o){
-    if(o.d<185)textNodes[o.node]=1;});
+  byDist.slice(0,delC?3:2).forEach(function(o){
+    if(o.d<(delC?230:185))textNodes[o.node]=1;});
   var tSec=performance.now()/1000;
   function alphaFor(x,y,far){
     var d=Math.hypot(x-cam.x,y-cam.y);
@@ -9733,6 +9809,9 @@ function drawSeattleSigns(sc,viewR){
     });
     j.blades.forEach(function(bl){
       var tor=currentMap&&currentMap.id==="toronto-downtown";
+      /* Delhi R2: blank blades are unreadable confetti; cull
+         every blade that is not carrying text */
+      if(delC&&!textNodes[j.node])return;
       drawSign("blade",bl.x,bl.y,bl.ang,
         {text:textNodes[j.node]?bl.text:"",
          fill:tor?TOR_BLADE_FILL:(mumC?"#14509e":undefined)},265);
@@ -9854,7 +9933,10 @@ function draw(){
     ctx.fillStyle="rgba(0,0,0,.45)";
     ctx.fillRect(-bw/2+leanPx*0.7,-bh/2+leanPx*0.8,bw,bh);
     var ox2=leanPx*0.42,oy2=-leanPx;
-    ctx.fillStyle="rgb(46,58,76)"; /* wall sweep footprint->roof */
+    /* Delhi/Mumbai fallback fabric is warm sandstone, never the
+       blue-grey Seattle wall (mid-dive bake-lag P0) */
+    var warmFb=currentTheme&&currentTheme.facadePalette;
+    ctx.fillStyle=warmFb?"rgb(96,76,58)":"rgb(46,58,76)";
     for(var lt2=0;lt2<=1;lt2+=0.25)
       ctx.fillRect(-bw/2+ox2*lt2,-bh/2+oy2*lt2,bw,bh);
     ctx.fillStyle="rgba(255,205,130,.5)"; /* lit windows on wall */
@@ -9864,14 +9946,17 @@ function draw(){
     var roofs=satPal().roofs||["#6e6a63"];
     ctx.fillStyle=desatHex(roofs[Math.floor(b.s*roofs.length)%roofs.length],0.25,0.95);
     ctx.fillRect(-bw/2+ox2,-bh/2+oy2,bw,bh);
-    ctx.strokeStyle="rgba(220,235,252,.4)";ctx.lineWidth=1.4;
+    ctx.strokeStyle=warmFb?"rgba(240,224,196,.4)":
+      "rgba(220,235,252,.4)";ctx.lineWidth=1.4;
     ctx.strokeRect(-bw/2+ox2,-bh/2+oy2,bw,bh);
-    ctx.strokeStyle="rgba(10,16,26,.35)";ctx.lineWidth=1;
+    ctx.strokeStyle=warmFb?"rgba(60,44,30,.3)":
+      "rgba(10,16,26,.35)";ctx.lineWidth=1;
     ctx.beginPath();
     ctx.moveTo(ox2,-bh/2+oy2);ctx.lineTo(ox2,bh/2+oy2);
     ctx.moveTo(-bw/2+ox2,oy2);ctx.lineTo(bw/2+ox2,oy2);ctx.stroke();
     if(b.win>0.6){
-      ctx.fillStyle="rgba(90,110,135,.9)";
+      ctx.fillStyle=warmFb?"rgba(150,124,96,.9)":
+        "rgba(90,110,135,.9)";
       ctx.fillRect(-bw*0.18+ox2,-bh*0.14+oy2,bw*0.3,bh*0.24);
       ctx.strokeStyle="rgba(230,242,252,.4)";ctx.lineWidth=1;
       ctx.strokeRect(-bw*0.18+ox2,-bh*0.14+oy2,bw*0.3,bh*0.24);

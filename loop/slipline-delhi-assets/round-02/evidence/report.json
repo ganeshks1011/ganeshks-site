@@ -1,0 +1,273 @@
+{
+  "shots": [
+    "01-menu-390.png",
+    "02-intro-hold-390.png",
+    "03-intro-mid-390.png",
+    "04-intro-landing-390.png",
+    "05-cp-circles-390.png",
+    "06-india-gate-390.png",
+    "07-rashtrapati-parliament-390.png",
+    "08-red-fort-yamuna-390.png",
+    "09-metro-390.png",
+    "11-bus-390.png",
+    "10-car-police-390.png"
+  ],
+  "errors": [],
+  "delhi": {
+    "backdropReady": true,
+    "transit": [
+      {
+        "kind": "metro",
+        "x": 1145,
+        "y": 178
+      },
+      {
+        "kind": "bus",
+        "x": 356,
+        "y": -287
+      }
+    ],
+    "bake": {
+      "slices": 8,
+      "maxSliceMs": 56.8,
+      "done": true,
+      "mb": 3.4,
+      "maxLabel": "fabric"
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "busPoints": 4,
+      "backdropMB": 3.4,
+      "frame": {
+        "x": 260,
+        "y": 200,
+        "w": 2100,
+        "h": 4550
+      },
+      "district": "cp",
+      "indiaGateFromCpM": 880
+    }
+  },
+  "furniture": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "blade": 89,
+      "oneWay": 27,
+      "doNotEnter": 10,
+      "signal": 55,
+      "stop": 1,
+      "turnOnly": 26,
+      "parking": 45
+    },
+    "junctions": 56
+  },
+  "buildings": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 44,
+      "lutyensStone": 28,
+      "delhiMarket": 68,
+      "generic": 30
+    },
+    "fillerCounts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 405,
+      "lutyensStone": 514,
+      "delhiMarket": 442,
+      "generic": 205
+    },
+    "baked": true,
+    "maxProtrudePx": 17
+  },
+  "stateAfterIntro": {
+    "phase": "playing",
+    "level": 1,
+    "policeCount": 2,
+    "playerNode": 7,
+    "playerFrom": 0,
+    "playerPos": {
+      "x": -194,
+      "y": 488
+    },
+    "playerSpeed": 31.4,
+    "playerHeading": -0.574928401077042,
+    "street": "Panchkuian Road",
+    "seen": false,
+    "searching": false,
+    "threatState": "clear",
+    "coneStates": [
+      "patrol",
+      "patrol"
+    ],
+    "meterLabel": "CATCH — BREAK LINE OF SIGHT",
+    "introOn": false,
+    "detection": 0,
+    "exitRoadDist": 1417,
+    "queueChip": "↑ Radial Rd 3 · hides",
+    "status": "CLEAR",
+    "busted": 0,
+    "bustCause": null,
+    "bustCops": 0,
+    "exitLocked": false,
+    "escaped": false,
+    "queue": null,
+    "autoplay": false,
+    "junctions": 0,
+    "autoQueuedNode": null,
+    "autoHide": false,
+    "spottedTime": 0,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      39
+    ],
+    "time": 0.6,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 0,
+    "driftScore": 0,
+    "nearMisses": 0,
+    "assisted": false,
+    "phaseLabel": "driving",
+    "encounter": null,
+    "encounters": 0,
+    "encounterEpisodes": 0,
+    "lostGuidance": false,
+    "peakBusted": 0,
+    "firstEncounterAt": -99,
+    "firstPressureAt": -99,
+    "feints": 0,
+    "challenge": "SLP-20270102-DELHI-L1",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": false,
+    "firstEverSeenAt": -99,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "major",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 0,
+    "policeMode": "model",
+    "policeUturns": 0,
+    "chaseCopSec": 0,
+    "seenCopSec": 0,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": 184,
+        "y": 243,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 451
+      },
+      {
+        "x": -414,
+        "y": -270,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 789
+      }
+    ]
+  },
+  "perf": {
+    "frames": 38,
+    "fps": 8.7,
+    "frameMsAvg": 114.4,
+    "frameMsP50": 100,
+    "frameMsP95": 299.9,
+    "frameMsMax": 316.7,
+    "drawMsAvg": 22.13,
+    "updateMsAvg": 0.43,
+    "bake": {
+      "city": "delhi-cp",
+      "slices": 30,
+      "maxSliceMs": 92.3,
+      "maxSliceLabel": "noise tile",
+      "detailMaxSliceMs": 92.3,
+      "backdrop": {
+        "slices": 1,
+        "maxSliceMs": 20.8,
+        "maxSliceLabel": "fabric row",
+        "totalMs": 21,
+        "wallMs": 0,
+        "done": false,
+        "ready": false
+      },
+      "totalMs": 852,
+      "wallMs": 0,
+      "done": false,
+      "canvas": {
+        "detailMB": 0,
+        "backdropMB": 0,
+        "noiseMB": 2.3,
+        "compositesMB": 0,
+        "totalMB": 2.3,
+        "budgetMB": 64
+      },
+      "canvasMB": 2.3,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": null
+    },
+    "load": {
+      "city": "delhi-cp",
+      "totalMs": 103,
+      "cached": false,
+      "parts": {
+        "graph": 74,
+        "levels": 95,
+        "offgrid": 98,
+        "buildings": 100
+      }
+    },
+    "extrude": null
+  }
+}

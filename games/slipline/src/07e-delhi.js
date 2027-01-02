@@ -17,12 +17,16 @@
    ===================================================================== */
 var DEL={
   cp:{x:385,y:108},
-  indiaGate:{x:980,y:-620,h:42},canopy:{x:1085,y:-620},
-  rashtrapati:{x:-520,y:-620},parliament:{x:-185,y:-560},
+  /* R2 (reviewer 6.2): axis compressed so both ends + Yamuna sit
+     inside the intro frame with margin; the old frame cropped the
+     axis at both edges and left CP off-centre in checker fabric. */
+  indiaGate:{x:880,y:-620,h:42},canopy:{x:982,y:-620},
+  rashtrapati:{x:-430,y:-620},parliament:{x:-150,y:-545},
+  parliamentR:44, /* old Parliament House ring, NO central dome */
   redFort:{x:800,y:1280},
   /* frame bottom is fabric/Yamuna only so the DELHI caption pill
      never covers a landmark (Mumbai R2 lesson) */
-  frame:{x:315,y:100,w:2150,h:4550},
+  frame:{x:260,y:200,w:2100,h:4550},
   kartavyaY:-620,
   /* Yamuna west bank curve (y north): river east of this line */
   yamuna:[[1120,-2400],[1060,-1500],[1010,-700],[1030,0],
@@ -185,23 +189,34 @@ function* buildDelhiBackdropGen(){
     residential:["#605b51","#696359","#57534a","#71695c"]};
   var distAng={cp:0.3,lutyens:0.05,oldDelhi:0.5,west:-0.2,
     south:0.15,residential:-0.35};
-  for(var bx=-900;bx<1100;bx+=36){
-    for(var by=-2350;by<2600;by+=36){
+  for(var bx=-900;bx<1100;bx+=33){
+    for(var by=-2350;by<2600;by+=33){
+      if(((by+2350)/33)%6===0)yield "fabric"; /* slice budget */
       var hh=hash(bx,by),h2=hash(by*1.7,bx*0.6);
-      var wx=bx+(hh-0.5)*48,wy=by+(h2-0.5)*48;
+      var wx=bx+(hh-0.5)*42,wy=by+(h2-0.5)*42;
       if(wx>delYamunaX(wy)-30)continue;
-      if(hh<0.1)continue;
+      if(hh<0.08)continue;
       if(Math.hypot(wx-DEL.cp.x,wy-DEL.cp.y)<250)continue;
-      if(Math.abs(wy-DEL.kartavyaY)<95&&wx>-650&&wx<1150)continue;
+      if(Math.abs(wy-DEL.kartavyaY)<82&&wx>-600&&wx<1060)continue;
       var dist=delDistrict(wx,wy);
-      if(dist==="lutyens"&&hh<0.45)continue; /* bungalow green */
+      /* avenue/bungalow trees are Delhi fabric: canopy dots break
+         the roof checker, densest in Lutyens green */
+      if(hh>0.8||(dist==="lutyens"&&hh>0.52)){
+        g.fillStyle=hh>0.9?"rgba(64,116,70,.9)":"rgba(42,84,50,.9)";
+        g.beginPath();g.arc(X(wx),Y(wy),(9+h2*10)*k,0,7);g.fill();
+        g.fillStyle="rgba(120,180,120,.35)";
+        g.beginPath();
+        g.arc(X(wx-4),Y(wy+4),(4+h2*5)*k,0,7);g.fill();
+        if(dist==="lutyens"&&hh<0.72)continue;
+      }
+      if(dist==="lutyens"&&hh<0.5)continue; /* bungalow green */
       var pal=roofs[dist]||roofs.residential;
-      var bw=(20+h2*32+(hh>0.86?24:0))*k;
-      var bh=(18+hh*30+(h2>0.88?22:0))*k;
+      var bw=(15+h2*27+(hh>0.88?20:0))*k;
+      var bh=(13+hh*25+(h2>0.9?18:0))*k;
       g.save();
       g.translate(X(wx),Y(wy));
       g.rotate((distAng[dist]||0)+(hh-0.5)*0.6);
-      g.globalAlpha=0.5+h2*0.42;
+      g.globalAlpha=0.42+h2*0.46;
       g.fillStyle=pal[Math.floor(hh*pal.length*3)%pal.length];
       g.fillRect(-bw/2,-bh/2,bw,bh);
       g.globalAlpha=1;
@@ -249,18 +264,26 @@ function* buildDelhiBackdropGen(){
   /* Kartavya Path lawns + canals: green axis Rashtrapati->India
      Gate, the south identity stripe */
   g.fillStyle="#2e5a38";
-  g.fillRect(X(-640),Y(DEL.kartavyaY+88),1780*k,176*k);
-  g.fillStyle="#356842";
-  g.fillRect(X(-640),Y(DEL.kartavyaY+52),1780*k,104*k);
-  [-34,34].forEach(function(off){
-    path([[-620,DEL.kartavyaY+off],[1120,DEL.kartavyaY+off]]);
-    g.strokeStyle="rgba(120,190,220,.65)";g.lineWidth=9*k;
+  g.fillRect(X(-560),Y(DEL.kartavyaY+59),1600*k,118*k);
+  for(var seg=0;seg<10;seg++){ /* lawn panels, alternating tone */
+    g.fillStyle=seg%2?"#356842":"#3a7048";
+    g.fillRect(X(-560+seg*160),Y(DEL.kartavyaY+40),160*k,80*k);
+  }
+  [-27,27].forEach(function(off){
+    path([[-545,DEL.kartavyaY+off],[1025,DEL.kartavyaY+off]]);
+    g.strokeStyle="rgba(120,190,220,.6)";g.lineWidth=6*k;
     g.stroke();
   });
-  path([[-640,DEL.kartavyaY],[1140,DEL.kartavyaY]]);
-  g.strokeStyle="#565049";g.lineWidth=30*k;g.lineCap="round";
+  for(var tx2=-520;tx2<1020;tx2+=54){ /* avenue tree rows */
+    [-47,47].forEach(function(off){
+      disc(tx2,DEL.kartavyaY+off,11,"rgba(40,82,48,.95)",null);
+      disc(tx2-3,DEL.kartavyaY+off+3,5,"rgba(110,170,110,.5)",null);
+    });
+  }
+  path([[-560,DEL.kartavyaY],[1040,DEL.kartavyaY]]);
+  g.strokeStyle="#565049";g.lineWidth=24*k;g.lineCap="round";
   g.stroke();
-  path([[-640,DEL.kartavyaY],[1140,DEL.kartavyaY]]);
+  path([[-560,DEL.kartavyaY],[1040,DEL.kartavyaY]]);
   g.strokeStyle="rgba(240,240,230,.4)";g.lineWidth=1.8*k;
   g.setLineDash([10*k,10*k]);g.stroke();g.setLineDash([]);
   yield "kartavya";
@@ -328,8 +351,13 @@ function* buildDelhiBackdropGen(){
     g.stroke();
   }
   disc(DEL.cp.x,DEL.cp.y,80,"#2f5c3a","rgba(240,230,200,.5)");
-  disc(DEL.cp.x,DEL.cp.y,52,null,"rgba(240,230,200,.4)");
-  disc(DEL.cp.x,DEL.cp.y,13,"#9fd8e8",null);
+  disc(DEL.cp.x,DEL.cp.y,52,null,"rgba(240,230,200,.35)");
+  for(var pt2=0;pt2<26;pt2++){ /* park canopy ring + clusters */
+    var pta=pt2/26*Math.PI*2,ptr=pt2%3?64:44;
+    disc(DEL.cp.x+Math.cos(pta)*ptr,DEL.cp.y+Math.sin(pta)*ptr,
+      11,"rgba(38,80,46,.95)",null);
+  }
+  disc(DEL.cp.x,DEL.cp.y,10,"#9fd8e8",null);
   yield "cp circles";
   /* metro graph edges (render-only) + station dots */
   [[DEL.metroYellow,"#f2c230"],[DEL.metroBlue,"#3a7bd5"],
@@ -346,38 +374,64 @@ function* buildDelhiBackdropGen(){
   disc(DEL.cp.x,DEL.cp.y,17,"#ffffff","#22262e");
   yield "metro edges";
   /* landmark plans (in scene, never markers) */
-  /* India Gate: sandstone arch block, opening, NO dome, hexagon */
+  /* India Gate R2: two stepped piers N/S of the axis with the
+     arch slot open along Kartavya Path (road/lawn shows through),
+     corner chhatris, NO dome, NO filled TV rectangle. */
   var ig=DEL.indiaGate;
-  g.fillStyle="#6a6357";
+  g.fillStyle="#46543f";
   g.beginPath();
   for(var hi=0;hi<6;hi++){
     var ha=hi/6*Math.PI*2+0.26;
-    var hx=X(ig.x+Math.cos(ha)*105),hy=Y(ig.y+Math.sin(ha)*105);
+    var hx=X(ig.x+Math.cos(ha)*66),hy=Y(ig.y+Math.sin(ha)*66);
     if(hi===0)g.moveTo(hx,hy);else g.lineTo(hx,hy);
   }
   g.closePath();g.fill();
-  g.fillStyle="#b98a5e";
-  g.fillRect(X(ig.x-42),Y(ig.y+30),84*k,60*k);
-  g.fillStyle="#241c14";
-  g.fillRect(X(ig.x-17),Y(ig.y+24),34*k,48*k);
-  g.strokeStyle="#e8c9a0";g.lineWidth=2.4*k;
-  g.strokeRect(X(ig.x-42),Y(ig.y+30),84*k,60*k);
-  disc(DEL.canopy.x,DEL.canopy.y,26,"#a87f56","#e8c9a0");
-  disc(DEL.canopy.x,DEL.canopy.y,12,"#c9a06a",null);
-  /* Rashtrapati: wings + central dome (generic silhouette) */
+  [-27,27].forEach(function(off){
+    g.fillStyle="#a87a52";
+    g.fillRect(X(ig.x-21),Y(ig.y+off+16),42*k,32*k);
+    g.fillStyle="#c49a6c";
+    g.fillRect(X(ig.x-16),Y(ig.y+off+11),32*k,22*k);
+    g.strokeStyle="#e8c9a0";g.lineWidth=2*k;
+    g.strokeRect(X(ig.x-21),Y(ig.y+off+16),42*k,32*k);
+  });
+  g.fillStyle="rgba(60,40,24,.55)"; /* arch vault shadow band */
+  g.fillRect(X(ig.x-8),Y(ig.y+11),16*k,22*k);
+  [[-21,-43],[21,-43],[-21,43],[21,43]].forEach(function(o){
+    disc(ig.x+o[0],ig.y+o[1],7,"#d8b890","#8a6a48");
+  });
+  disc(DEL.canopy.x,DEL.canopy.y,19,"#a87f56","#e8c9a0");
+  disc(DEL.canopy.x,DEL.canopy.y,9,"#c9a06a",null);
+  /* Rashtrapati R2: central block + N/S wings + courtyards,
+     dome on drum; not a grey slab. */
   var rp=DEL.rashtrapati;
-  g.fillStyle="#9a8a74";
-  g.fillRect(X(rp.x-120),Y(rp.y+52),240*k,104*k);
   g.fillStyle="#8a7a64";
-  g.fillRect(X(rp.x-58),Y(rp.y+62),116*k,124*k);
-  disc(rp.x,rp.y,40,"#a8503f","#e8c9a0");
-  disc(rp.x,rp.y,20,"#c97a66",null);
-  /* Parliament: circular colonnade ring + small dome (generic) */
-  var pa=DEL.parliament;
-  disc(pa.x,pa.y,72,"#8d7c66","rgba(240,230,210,.65)");
-  disc(pa.x,pa.y,52,"#6d5f4e",null);
-  disc(pa.x,pa.y,24,"#9a7a5a","#e8d8b8");
-  /* Red Fort: red sandstone walls, bastions, gate (generic) */
+  g.fillRect(X(rp.x-52),Y(rp.y+74),104*k,148*k);
+  [-58,58].forEach(function(off){
+    g.fillStyle="#9a8a74";
+    g.fillRect(X(rp.x-88),Y(rp.y+off+17),176*k,34*k);
+    g.strokeStyle="rgba(240,230,210,.5)";g.lineWidth=1.6*k;
+    g.strokeRect(X(rp.x-88),Y(rp.y+off+17),176*k,34*k);
+  });
+  [-30,30].forEach(function(off){ /* courtyards */
+    g.fillStyle="#2f5c3a";
+    g.fillRect(X(rp.x-38),Y(rp.y+off+12),76*k,24*k);
+  });
+  g.fillStyle="#a89880";
+  g.fillRect(X(rp.x-34),Y(rp.y+30),68*k,60*k);
+  disc(rp.x,rp.y,27,"#a8503f","#e8c9a0");
+  disc(rp.x,rp.y,14,"#c97a66",null);
+  [[-88,-58],[88,-58],[-88,58],[88,58]].forEach(function(o){
+    disc(rp.x+o[0],rp.y+o[1],8,"#c9a06a","#e8d8b8");
+  });
+  /* Parliament R2: circular colonnade, courtyard, central hall
+     ring, NO central dome, smaller than Rashtrapati. */
+  var pa=DEL.parliament,par=DEL.parliamentR;
+  disc(pa.x,pa.y,par,"#96846a","rgba(240,230,210,.65)");
+  disc(pa.x,pa.y,par-11,"#6d5f4e",null);
+  disc(pa.x,pa.y,par-19,"#3d5a40",null);
+  disc(pa.x,pa.y,13,null,"rgba(240,230,210,.8)");
+  disc(pa.x,pa.y,6,"#8d7c66",null);
+  /* Red Fort R2 interior: charbagh, pavilions, mosque domes */
   var rf=DEL.redFort;
   g.fillStyle="#7a3b2e";
   g.fillRect(X(rf.x-130),Y(rf.y+95),260*k,190*k);
@@ -385,13 +439,28 @@ function* buildDelhiBackdropGen(){
   g.fillRect(X(rf.x-112),Y(rf.y+78),224*k,156*k);
   g.strokeStyle="#d89a7a";g.lineWidth=3*k;
   g.strokeRect(X(rf.x-130),Y(rf.y+95),260*k,190*k);
+  g.fillStyle="rgba(46,90,56,.9)";
+  g.fillRect(X(rf.x-100),Y(rf.y+66),118*k,132*k);
+  g.strokeStyle="rgba(240,220,190,.55)";g.lineWidth=2*k;
+  [-66,-33,0,33,66].forEach(function(off){
+    path([[rf.x-100,rf.y+off],[rf.x+18,rf.y+off]]);g.stroke();
+    path([[rf.x-41+off*0.8,rf.y-66],[rf.x-41+off*0.8,rf.y+66]]);
+    g.stroke();
+  });
+  [[52,44],[52,-6],[52,-52]].forEach(function(o){ /* pavilions */
+    g.fillStyle="#e8dcc4";
+    g.fillRect(X(rf.x+o[0]-24),Y(rf.y+o[1]+15),48*k,30*k);
+    g.strokeStyle="#8a5a44";g.lineWidth=1.6*k;
+    g.strokeRect(X(rf.x+o[0]-24),Y(rf.y+o[1]+15),48*k,30*k);
+  });
+  [-16,0,16].forEach(function(off){
+    disc(rf.x+86+off,rf.y+62,8,"#f0e6d2","#b89878");
+  });
   [[-130,-95],[130,-95],[-130,95],[130,95],[0,-95],[0,95]]
-  .forEach(function(o){disc(rf.x+o[0],rf.y+o[1],20,"#9a5240",
+  .forEach(function(o){disc(rf.x+o[0],rf.y+o[1],18,"#9a5240",
     "#e0aa88");});
   g.fillStyle="#5d2c22";
-  g.fillRect(X(rf.x-22),Y(rf.y-78),44*k,34*k);
-  g.fillStyle="rgba(46,90,56,.8)";
-  g.fillRect(X(rf.x-90),Y(rf.y+55),180*k,70*k);
+  g.fillRect(X(rf.x-140),Y(rf.y+18),30*k,36*k); /* Lahori gate W */
   yield "landmark plans";
   /* skyline clusters: CP outer towers, south + north-west */
   [[640,420],[-420,1850],[120,-1650],[-620,-1250]]
@@ -400,7 +469,7 @@ function* buildDelhiBackdropGen(){
       var th=hash(cl[0]+ti*31,cl[1]+ti*19);
       var tx=cl[0]+(th-0.5)*340,ty=cl[1]+(hash(ti,cl[1])-0.5)*300;
       if(tx>delYamunaX(ty)-40)continue;
-      g.fillStyle=th>0.5?"#a8b2ba":"#939ea8";
+      g.fillStyle=th>0.5?"#a89a84":"#968a74";
       var tw=(26+th*24)*k;
       g.fillRect(X(tx)-tw/2,Y(ty)-tw/2,tw,tw*0.85);
     }
@@ -580,188 +649,333 @@ function drawDelhiScene(sc){
           Math.max(1.2,1.7*sc),0,7);ctx.fill();
       }
     });
-    /* Central Park green, paths, fountain, flag pole (pole only) */
-    ctx.fillStyle="#2f5c3a";
+    /* Central Park R2: lawn panels, canopy clusters, curved
+       paths, fountain + flag pole. No target rings/spokes. */
+    ctx.fillStyle="#2c5736";
     ctx.beginPath();ctx.arc(0,0,80*sc,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(240,230,200,.45)";
-    ctx.lineWidth=Math.max(1,1.4*sc);
-    [62,40].forEach(function(r){
-      ctx.beginPath();ctx.arc(0,0,r*sc,0,7);ctx.stroke();
-    });
-    for(var pa2=0;pa2<6;pa2++){
-      var pang=pa2/6*Math.PI*2;
-      ctx.beginPath();ctx.moveTo(0,0);
-      ctx.lineTo(Math.cos(pang)*78*sc,Math.sin(pang)*78*sc);
+    ctx.save();ctx.beginPath();ctx.arc(0,0,80*sc,0,7);ctx.clip();
+    for(var ms2=0;ms2<8;ms2++){ /* mowing panels */
+      if(ms2%2)continue;
+      ctx.fillStyle="rgba(190,230,190,.06)";
+      ctx.fillRect(-80*sc,(-80+ms2*20)*sc,160*sc,20*sc);
+    }
+    ctx.strokeStyle="rgba(222,208,175,.55)";
+    ctx.lineWidth=Math.max(1.4,3.2*sc);ctx.lineCap="round";
+    ctx.beginPath();ctx.arc(0,0,58*sc,0,7);ctx.stroke();
+    for(var pa2=0;pa2<4;pa2++){ /* curved radial paths */
+      var pang=pa2/4*Math.PI*2+0.4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(pang)*14*sc,Math.sin(pang)*14*sc);
+      ctx.quadraticCurveTo(
+        Math.cos(pang+0.35)*48*sc,Math.sin(pang+0.35)*48*sc,
+        Math.cos(pang)*78*sc,Math.sin(pang)*78*sc);
       ctx.stroke();
     }
-    ctx.fillStyle="#9fd8e8";
-    ctx.beginPath();ctx.arc(0,0,11*sc,0,7);ctx.fill();
+    for(var tc2=0;tc2<34;tc2++){ /* broadleaf canopy clusters */
+      var th3=detailHash(tc2*17,41),ta2=tc2/34*Math.PI*2+th3*0.3;
+      var tr2=(tc2%3?64:42)+th3*10;
+      var tx3=Math.cos(ta2)*tr2*sc,ty3=Math.sin(ta2)*tr2*sc;
+      var cr=(6.5+th3*4.5)*sc;
+      ctx.fillStyle="rgba(0,0,0,.35)";
+      ctx.beginPath();ctx.arc(tx3+cr*0.3,ty3+cr*0.36,cr,0,7);
+      ctx.fill();
+      ctx.fillStyle=th3>0.5?"#2e6b3e":"#265c34";
+      ctx.beginPath();ctx.arc(tx3,ty3,cr,0,7);ctx.fill();
+      ctx.fillStyle="rgba(140,200,140,.4)";
+      ctx.beginPath();
+      ctx.arc(tx3-cr*0.32,ty3-cr*0.36,cr*0.52,0,7);ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle="rgba(240,230,200,.5)";
+    ctx.lineWidth=Math.max(1,1.4*sc);
+    ctx.beginPath();ctx.arc(0,0,80*sc,0,7);ctx.stroke();
+    ctx.fillStyle="#cbbfa4"; /* fountain plaza + basin */
+    ctx.beginPath();ctx.arc(0,0,15*sc,0,7);ctx.fill();
+    ctx.fillStyle="#7fc4dc";
+    ctx.beginPath();ctx.arc(0,0,10*sc,0,7);ctx.fill();
     ctx.fillStyle="#eaf6fb";
-    ctx.beginPath();ctx.arc(0,0,4*sc,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(0,0,3.4*sc,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(240,248,252,.8)";
+    ctx.lineWidth=Math.max(1,1.2*sc);
+    ctx.beginPath();ctx.arc(0,0,6.5*sc,0,7);ctx.stroke();
+    /* flag pole (pole only, no flag copy) + long shadow */
+    ctx.strokeStyle="rgba(0,0,0,.4)";
+    ctx.lineWidth=Math.max(1.4,2*sc);ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(26*sc,-20*sc);
+    ctx.lineTo(44*sc,-6*sc);ctx.stroke();
     ctx.fillStyle="#e8e2d4";
-    ctx.beginPath();ctx.arc(26*sc,-20*sc,Math.max(1.6,2.2*sc),0,7);
+    ctx.beginPath();ctx.arc(26*sc,-20*sc,Math.max(1.8,2.4*sc),0,7);
     ctx.fill();
     ctx.restore();
     /* Rajiv Chowk metro entrances: generic stair headhouses */
     for(var mi=0;mi<8;mi++){
       var ma=mi/8*Math.PI*2+0.2;
       var mx=DEL.cp.x+Math.cos(ma)*96,my=DEL.cp.y+Math.sin(ma)*96;
-      delRectWorld(mx,my,17,11,ma,"#7d7668",
+      delRectWorld(mx,my,13,8,ma,"#7d7668",
         "rgba(240,235,220,.7)",Math.max(1,sc));
       var ms=toScreen(mx,my);
       ctx.fillStyle="#f2c230";
-      ctx.beginPath();ctx.arc(ms[0],ms[1],Math.max(2,2.6*sc),0,7);
+      ctx.beginPath();ctx.arc(ms[0],ms[1],Math.max(1.6,2*sc),0,7);
       ctx.fill();
     }
   }
   /* Kartavya Path lawns strip (south axis, opaque) */
-  if(delVisible(250,DEL.kartavyaY,900)){
-    delRectWorld(250,DEL.kartavyaY,1780,150,0,"#2e5a38",null);
-    delRectWorld(250,DEL.kartavyaY,1780,96,0,"#356842",null);
-    [-34,34].forEach(function(off){
-      delLineWorld([[-620,DEL.kartavyaY+off],
-        [1120,DEL.kartavyaY+off]],
-        "rgba(120,190,220,.7)",Math.max(1.5,7*sc));
+  if(delVisible(240,DEL.kartavyaY,1700)){
+    delRectWorld(240,DEL.kartavyaY,1600,118,0,"#2e5a38",null);
+    for(var seg2=0;seg2<10;seg2++)
+      delRectWorld(-480+seg2*160,DEL.kartavyaY,160,80,0,
+        seg2%2?"#356842":"#3a7048",null);
+    [-27,27].forEach(function(off){
+      delLineWorld([[-545,DEL.kartavyaY+off],
+        [1025,DEL.kartavyaY+off]],
+        "rgba(120,190,220,.65)",Math.max(1.2,5*sc));
     });
-    delLineWorld([[-640,DEL.kartavyaY],[1140,DEL.kartavyaY]],
-      "#565049",Math.max(2,26*sc));
-    delLineWorld([[-640,DEL.kartavyaY],[1140,DEL.kartavyaY]],
+    delLineWorld([[-560,DEL.kartavyaY],[1040,DEL.kartavyaY]],
+      "#565049",Math.max(2,22*sc));
+    delLineWorld([[-560,DEL.kartavyaY],[1040,DEL.kartavyaY]],
       "rgba(240,240,230,.45)",Math.max(1,1.4*sc),[8*sc,8*sc]);
+    for(var kx=-520;kx<1020;kx+=54){ /* avenue trees */
+      [-47,47].forEach(function(off){
+        var ks2=toScreen(kx,DEL.kartavyaY+off);
+        if(ks2[0]<-40||ks2[0]>W+40||ks2[1]<-40||ks2[1]>H+40)return;
+        ctx.fillStyle="rgba(0,0,0,.3)";
+        ctx.beginPath();
+        ctx.arc(ks2[0]+3*sc,ks2[1]+4*sc,8*sc,0,7);ctx.fill();
+        ctx.fillStyle="#2a6238";
+        ctx.beginPath();ctx.arc(ks2[0],ks2[1],8*sc,0,7);ctx.fill();
+        ctx.fillStyle="rgba(140,200,140,.4)";
+        ctx.beginPath();
+        ctx.arc(ks2[0]-3*sc,ks2[1]-3*sc,4*sc,0,7);ctx.fill();
+      });
+    }
   }
-  /* India Gate: red/buff sandstone arch, stepped piers, NO dome
-     (canopy separate east), hexagon plaza. 42m, backdrop site. */
+  /* India Gate R2: red/buff sandstone arch on the Kartavya axis.
+     Two stepped piers N/S, arch slot OPEN along the axis so the
+     road/lawn reads through it, cornice caps, corner chhatris.
+     No dome (canopy separate east), no filled TV rectangle. */
   if(delVisible(DEL.indiaGate.x,DEL.indiaGate.y,560)){
     var ig=DEL.indiaGate,gs=toScreen(ig.x,ig.y);
     var hex=[];
     for(var hi=0;hi<6;hi++){
       var ha=hi/6*Math.PI*2+0.26;
-      hex.push([ig.x+Math.cos(ha)*78,ig.y+Math.sin(ha)*78]);
+      hex.push([ig.x+Math.cos(ha)*66,ig.y+Math.sin(ha)*66]);
     }
-    delPolyWorld(hex,"#4a5a44","rgba(240,230,210,.4)",
+    delPolyWorld(hex,"#42543e","rgba(240,230,210,.4)",
       Math.max(1,sc));
-    ctx.fillStyle="rgba(0,0,0,.32)";
+    /* plaza paths to the arch slot */
+    delLineWorld([[ig.x-62,ig.y],[ig.x+62,ig.y]],
+      "rgba(222,208,175,.5)",Math.max(1.2,4*sc));
+    ctx.fillStyle="rgba(0,0,0,.3)";
     ctx.beginPath();
-    ctx.ellipse(gs[0]+20*u,gs[1]+22*u,46*u,16*u,0.7,0,7);ctx.fill();
-    delRectWorld(ig.x,ig.y,92,64,0,"#b98a5e",
-      "rgba(90,58,34,.7)",Math.max(1,1.2*sc));
-    delRectWorld(ig.x,ig.y,62,42,0,null,
-      "rgba(90,58,34,.5)",Math.max(1,sc));
-    delRectWorld(ig.x,ig.y,36,54,0,"#241c14",
-      "rgba(240,220,180,.75)",Math.max(1,1.2*sc));
-    delRectWorld(ig.x,ig.y,17,36,0,null,
-      "rgba(240,220,180,.45)",Math.max(1,sc*0.8));
-    [-30,30].forEach(function(ox){
-      delRectWorld(ig.x+ox,ig.y,13,58,0,"#a87a52",
+    ctx.ellipse(gs[0]+16*u,gs[1]+18*u,38*u,13*u,0.7,0,7);ctx.fill();
+    [-27,27].forEach(function(off){
+      /* stepped pier: plinth, shaft, cornice cap */
+      delRectWorld(ig.x,ig.y+off,46,34,0,"#9a6f4a",
+        "rgba(90,58,34,.75)",Math.max(1,1.2*sc));
+      delRectWorld(ig.x,ig.y+off,38,27,0,"#b98a5e",
         "rgba(90,58,34,.6)",Math.max(1,sc));
+      delRectWorld(ig.x,ig.y+off,30,20,0,"#c49a6c",
+        "rgba(240,220,180,.5)",Math.max(1,sc));
+      delRectWorld(ig.x,ig.y+off,12,12,0,"#a87a52",
+        "rgba(90,58,34,.5)",Math.max(1,sc));
     });
-    /* canopy east: small dome on pillars, separate from arch */
+    /* arch vault: shadow band across the slot only, road shows
+       either side of it; attic strip joins the piers */
+    delRectWorld(ig.x,ig.y,20,24,0,"#b98a5e",null);
+    delRectWorld(ig.x,ig.y,13,17,0,"rgba(52,36,22,.78)",null);
+    delLineWorld([[ig.x-8,ig.y-11],[ig.x-8,ig.y+11]],
+      "rgba(240,220,180,.7)",Math.max(1.2,1.6*sc));
+    delLineWorld([[ig.x+8,ig.y-11],[ig.x+8,ig.y+11]],
+      "rgba(240,220,180,.45)",Math.max(1,1.3*sc));
+    [[-23,-44],[23,-44],[-23,44],[23,44]].forEach(function(o){
+      var cs2=toScreen(ig.x+o[0],ig.y+o[1]);
+      ctx.fillStyle="#d8b890";
+      ctx.beginPath();ctx.arc(cs2[0],cs2[1],Math.max(2.4,5.5*sc),0,7);
+      ctx.fill();
+      ctx.strokeStyle="#8a6a48";ctx.lineWidth=Math.max(1,sc);
+      ctx.stroke();
+    });
+    /* canopy east: dome on a pillar ring, separate from arch */
     var ks=toScreen(DEL.canopy.x,DEL.canopy.y);
-    ctx.fillStyle="#8a6a48";
-    ctx.beginPath();ctx.arc(ks[0],ks[1],13*u,0,7);ctx.fill();
-    var kg=ctx.createRadialGradient(ks[0]-5*u,ks[1]-5*u,3*u,
-      ks[0],ks[1],14*u);
+    for(var cp2=0;cp2<8;cp2++){
+      var cpa=cp2/8*Math.PI*2;
+      ctx.fillStyle="#e8d8b8";
+      ctx.beginPath();
+      ctx.arc(ks[0]+Math.cos(cpa)*11*u,ks[1]+Math.sin(cpa)*11*u,
+        Math.max(1.2,1.8*u),0,7);ctx.fill();
+    }
+    var kg=ctx.createRadialGradient(ks[0]-4*u,ks[1]-4*u,2*u,
+      ks[0],ks[1],11*u);
     kg.addColorStop(0,"#d8b890");kg.addColorStop(1,"#8a6a4a");
     ctx.fillStyle=kg;ctx.beginPath();
-    ctx.arc(ks[0],ks[1],10*u,0,7);ctx.fill();
+    ctx.arc(ks[0],ks[1],8.5*u,0,7);ctx.fill();
   }
-  /* Rashtrapati Bhavan generic: long wings, central dome */
+  /* Rashtrapati Bhavan R2: central block, N/S wings, courtyards,
+     forecourt east, dome on drum + wing chhatris. No slab. */
   if(delVisible(DEL.rashtrapati.x,DEL.rashtrapati.y,620)){
     var rp=DEL.rashtrapati,rs=toScreen(rp.x,rp.y);
     ctx.fillStyle="rgba(0,0,0,.3)";
     ctx.beginPath();
-    ctx.ellipse(rs[0]+18*u,rs[1]+20*u,52*u,15*u,0.7,0,7);ctx.fill();
-    delRectWorld(rp.x,rp.y,238,96,0,"#9a8a74",
-      "rgba(240,230,210,.55)",Math.max(1,sc));
-    delRectWorld(rp.x,rp.y,110,118,0,"#8a7a64",
-      "rgba(240,230,210,.5)",Math.max(1,sc));
-    for(var wi=-5;wi<=5;wi++){
-      if(!wi)continue;
-      delLineWorld([[rp.x+wi*20,rp.y-40],[rp.x+wi*20,rp.y+40]],
-        "rgba(52,42,32,.5)",Math.max(1,1.1*sc));
-    }
+    ctx.ellipse(rs[0]+16*u,rs[1]+18*u,46*u,13*u,0.7,0,7);ctx.fill();
+    delRectWorld(rp.x,rp.y,92,128,0,"#8a7a64",
+      "rgba(240,230,210,.45)",Math.max(1,sc));
+    [-50,50].forEach(function(off){ /* wings */
+      delRectWorld(rp.x,rp.y+off,152,32,0,"#9a8a74",
+        "rgba(240,230,210,.55)",Math.max(1,sc));
+      delRectWorld(rp.x,rp.y+off,138,21,0,"#a89880",null);
+      for(var wi=-6;wi<=6;wi++) /* window rhythm */
+        delLineWorld([[rp.x+wi*13,rp.y+off-9],
+          [rp.x+wi*13,rp.y+off+9]],
+          "rgba(52,42,32,.5)",Math.max(1,1.1*sc));
+    });
+    [-26,26].forEach(function(off){ /* courtyards */
+      delRectWorld(rp.x,rp.y+off,68,21,0,"#2f5c3a",null);
+    });
+    delRectWorld(rp.x,rp.y,68,60,0,"#a89880",
+      "rgba(240,230,210,.6)",Math.max(1,sc));
+    delRectWorld(rp.x,rp.y,50,44,0,"#b8a888",null);
+    [[-76,-50],[76,-50],[-76,50],[76,50]].forEach(function(o){
+      var ws2=toScreen(rp.x+o[0],rp.y+o[1]);
+      ctx.fillStyle="#c9a06a";
+      ctx.beginPath();ctx.arc(ws2[0],ws2[1],Math.max(2.4,6*sc),0,7);
+      ctx.fill();
+      ctx.strokeStyle="#e8d8b8";ctx.lineWidth=Math.max(1,sc);
+      ctx.stroke();
+    });
     var rl=delLean(55,sc);
     var rdx=rs[0]+rl[0]*0.3,rdy=rs[1]+rl[1]*0.3;
-    var rg=ctx.createRadialGradient(rdx-8*u,rdy-8*u,4*u,rdx,rdy,24*u);
+    ctx.fillStyle="#7a4a3a"; /* drum */
+    ctx.beginPath();ctx.arc(rdx,rdy,17*u,0,7);ctx.fill();
+    var rg=ctx.createRadialGradient(rdx-7*u,rdy-7*u,3*u,rdx,rdy,20*u);
     rg.addColorStop(0,"#d89a84");rg.addColorStop(0.6,"#a8503f");
     rg.addColorStop(1,"#74322a");
     ctx.fillStyle=rg;ctx.beginPath();
-    ctx.arc(rdx,rdy,15*u,0,7);ctx.fill();
+    ctx.arc(rdx,rdy,14*u,0,7);ctx.fill();
     ctx.strokeStyle="rgba(255,220,190,.6)";
     ctx.lineWidth=Math.max(1,1.2*u);
-    [0.7,0.42].forEach(function(f){
-      ctx.beginPath();ctx.arc(rdx,rdy,15*u*f,0,7);ctx.stroke();
+    [0.68,0.4].forEach(function(f){
+      ctx.beginPath();ctx.arc(rdx,rdy,14*u*f,0,7);ctx.stroke();
     });
     ctx.fillStyle="#f0d8b8";
-    ctx.beginPath();ctx.arc(rdx,rdy-15*u,2.2*u,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(rdx,rdy-14*u,2*u,0,7);ctx.fill();
   }
-  /* Parliament generic: circular colonnade ring, small dome */
+  /* Parliament R2: circular colonnade ring + courtyard + central
+     hall ring, NO central dome, smaller than Rashtrapati. */
   if(delVisible(DEL.parliament.x,DEL.parliament.y,520)){
-    var pa3=DEL.parliament,ps=toScreen(pa3.x,pa3.y);
+    var pa3=DEL.parliament,ps=toScreen(pa3.x,pa3.y),par=DEL.parliamentR;
     ctx.save();ctx.translate(ps[0],ps[1]);ctx.rotate(camPhi);
-    ctx.strokeStyle="#96846a";ctx.lineWidth=Math.max(3,17*sc);
-    ctx.beginPath();ctx.arc(0,0,62*sc,0,7);ctx.stroke();
-    ctx.strokeStyle="rgba(250,240,220,.6)";
+    ctx.fillStyle="rgba(0,0,0,.3)";
+    ctx.beginPath();ctx.arc(6*sc,8*sc,par*sc,0,7);ctx.fill();
+    ctx.strokeStyle="#96846a";ctx.lineWidth=Math.max(3,13*sc);
+    ctx.beginPath();ctx.arc(0,0,(par-6)*sc,0,7);ctx.stroke();
+    ctx.strokeStyle="rgba(250,240,220,.65)";
     ctx.lineWidth=Math.max(1,1.6*sc);
-    [72,52].forEach(function(r){
+    [par,par-13].forEach(function(r){
       ctx.beginPath();ctx.arc(0,0,r*sc,0,7);ctx.stroke();
     });
-    ctx.fillStyle="#5d5042";
-    ctx.beginPath();ctx.arc(0,0,50*sc,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(240,230,210,.55)";
+    ctx.strokeStyle="rgba(60,48,36,.7)";
     ctx.lineWidth=Math.max(1,1.2*sc);
-    for(var ci=0;ci<40;ci++){
-      var ca=ci/40*Math.PI*2;
+    for(var ci=0;ci<44;ci++){ /* colonnade ticks */
+      var ca=ci/44*Math.PI*2;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(ca)*54*sc,Math.sin(ca)*54*sc);
-      ctx.lineTo(Math.cos(ca)*70*sc,Math.sin(ca)*70*sc);
+      ctx.moveTo(Math.cos(ca)*(par-12)*sc,Math.sin(ca)*(par-12)*sc);
+      ctx.lineTo(Math.cos(ca)*(par-1)*sc,Math.sin(ca)*(par-1)*sc);
       ctx.stroke();
     }
-    ctx.fillStyle="#3d5a40";
-    ctx.beginPath();ctx.arc(0,0,34*sc,0,7);ctx.fill();
+    ctx.fillStyle="#3d5a40"; /* courtyard lawn */
+    ctx.beginPath();ctx.arc(0,0,(par-14)*sc,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(222,208,175,.5)";
+    ctx.lineWidth=Math.max(1,2.4*sc);
+    for(var sp3=0;sp3<6;sp3++){ /* courtyard spokes */
+      var spa=sp3/6*Math.PI*2+0.3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(spa)*12*sc,Math.sin(spa)*12*sc);
+      ctx.lineTo(Math.cos(spa)*(par-15)*sc,Math.sin(spa)*(par-15)*sc);
+      ctx.stroke();
+    }
+    ctx.strokeStyle="#cbbfa4"; /* central hall ring, flat roof */
+    ctx.lineWidth=Math.max(2,6*sc);
+    ctx.beginPath();ctx.arc(0,0,11*sc,0,7);ctx.stroke();
+    ctx.fillStyle="#8d7c66";
+    ctx.beginPath();ctx.arc(0,0,7.5*sc,0,7);ctx.fill();
     ctx.restore();
-    var pl=delLean(32,sc);
-    var pdx=ps[0]+pl[0]*0.3,pdy=ps[1]+pl[1]*0.3;
-    var pg=ctx.createRadialGradient(pdx-6*u,pdy-6*u,3*u,pdx,pdy,16*u);
-    pg.addColorStop(0,"#d8b890");pg.addColorStop(1,"#8a6a4a");
-    ctx.fillStyle=pg;ctx.beginPath();
-    ctx.arc(pdx,pdy,10*u,0,7);ctx.fill();
   }
-  /* Red Fort generic: red sandstone walls, bastions, gate, lawns */
+  /* Red Fort R2 interior: walls + bastions + Lahori gate west,
+     charbagh garden, marble pavilions east, mosque domes NE,
+     water channel. No tennis-court slabs. */
   if(delVisible(DEL.redFort.x,DEL.redFort.y,640)){
     var rf=DEL.redFort;
     delRectWorld(rf.x,rf.y,262,192,0,"#7a3b2e",
       "rgba(240,200,170,.55)",Math.max(1,1.2*sc));
-    delRectWorld(rf.x,rf.y,226,158,0,"#8a4636",
+    delRectWorld(rf.x,rf.y,228,160,0,"#8a4636",
       "rgba(240,200,170,.4)",Math.max(1,sc));
-    delRectWorld(rf.x-38,rf.y+10,120,96,0,"rgba(46,90,56,.9)",null);
-    [52,78].forEach(function(ox){
-      delRectWorld(rf.x+ox,rf.y+34,34,52,0,"#c9a888",
-        "rgba(90,50,36,.6)",Math.max(1,sc));
-      delRectWorld(rf.x+ox,rf.y-34,34,44,0,"#b89878",
-        "rgba(90,50,36,.6)",Math.max(1,sc));
-    });
-    delLineWorld([[rf.x-100,rf.y],[rf.x+100,rf.y]],
-      "rgba(240,220,190,.5)",Math.max(1,2.4*sc));
-    delLineWorld([[rf.x,rf.y-80],[rf.x,rf.y+80]],
-      "rgba(240,220,190,.4)",Math.max(1,2*sc));
-    for(var bi=-4;bi<=4;bi++){
-      delLineWorld([[rf.x+bi*28,rf.y-92],[rf.x+bi*28,rf.y-74]],
-        "rgba(60,28,20,.6)",Math.max(1,1.2*sc));
+    /* crenellation ticks on the walls */
+    for(var bi=-5;bi<=5;bi++){
+      delLineWorld([[rf.x+bi*24,rf.y-94],[rf.x+bi*24,rf.y-80]],
+        "rgba(60,28,20,.65)",Math.max(1,1.4*sc));
+      delLineWorld([[rf.x+bi*24,rf.y+80],[rf.x+bi*24,rf.y+94]],
+        "rgba(60,28,20,.65)",Math.max(1,1.4*sc));
     }
+    /* charbagh: quartered garden west/centre */
+    delRectWorld(rf.x-42,rf.y,118,132,0,"#2e5c38",null);
+    [-66,-33,0,33,66].forEach(function(off){
+      delLineWorld([[rf.x-101,rf.y+off],[rf.x+17,rf.y+off]],
+        "rgba(222,208,175,.55)",Math.max(1,2*sc));
+    });
+    [-88,-62,-42,-16,10].forEach(function(off){
+      delLineWorld([[rf.x+off,rf.y-66],[rf.x+off,rf.y+66]],
+        "rgba(222,208,175,.45)",Math.max(1,1.8*sc));
+    });
+    delLineWorld([[rf.x-42,rf.y-66],[rf.x-42,rf.y+66]],
+      "rgba(120,190,220,.75)",Math.max(1.2,3*sc)); /* channel */
+    for(var gt=0;gt<18;gt++){ /* garden trees */
+      var gh2=detailHash(gt*23,7);
+      var gs2=toScreen(rf.x-92+gh2*100,rf.y-56+detailHash(gt,3)*112);
+      ctx.fillStyle="#265c34";
+      ctx.beginPath();ctx.arc(gs2[0],gs2[1],Math.max(2,5.5*sc),0,7);
+      ctx.fill();
+    }
+    /* marble pavilions along the east wall (Diwan-i-Khas row) */
+    [[52,48],[52,2],[52,-44]].forEach(function(o){
+      delRectWorld(rf.x+o[0],rf.y+o[1],50,32,0,"#e8dcc4",
+        "rgba(120,74,52,.7)",Math.max(1,sc));
+      delRectWorld(rf.x+o[0],rf.y+o[1],38,22,0,"#b87a5a",null);
+      delRectWorld(rf.x+o[0],rf.y+o[1],26,14,0,"#e8dcc4",null);
+      for(var pc=-2;pc<=2;pc++) /* pavilion columns */
+        delLineWorld([[rf.x+o[0]+pc*9,rf.y+o[1]-14],
+          [rf.x+o[0]+pc*9,rf.y+o[1]+14]],
+          "rgba(120,74,52,.5)",Math.max(1,sc));
+    });
+    /* mosque: three white domes NE */
+    [-17,0,17].forEach(function(off){
+      var ms3=toScreen(rf.x+88+off,rf.y+62);
+      ctx.fillStyle="#f0e6d2";
+      ctx.beginPath();ctx.arc(ms3[0],ms3[1],Math.max(2.6,7*sc),0,7);
+      ctx.fill();
+      ctx.strokeStyle="#b89878";ctx.lineWidth=Math.max(1,sc);
+      ctx.stroke();
+    });
+    delRectWorld(rf.x+88,rf.y+44,52,14,0,"#e0d2b4",null);
+    /* audience hall centre-east + bazaar spine from Lahori gate */
+    delRectWorld(rf.x+18,rf.y,34,44,0,"#c9a888",
+      "rgba(90,50,36,.65)",Math.max(1,sc));
+    delLineWorld([[rf.x-118,rf.y],[rf.x+2,rf.y]],
+      "rgba(222,208,175,.7)",Math.max(1.4,5*sc));
     [[-131,-96],[131,-96],[-131,96],[131,96],[0,-96],[0,96]]
     .forEach(function(o){
       var bs=toScreen(rf.x+o[0],rf.y+o[1]);
       ctx.fillStyle="#9a5240";
-      ctx.beginPath();ctx.arc(bs[0],bs[1],Math.max(3,17*sc),0,7);
+      ctx.beginPath();ctx.arc(bs[0],bs[1],Math.max(3,16*sc),0,7);
       ctx.fill();
       ctx.strokeStyle="rgba(240,200,170,.6)";
       ctx.lineWidth=Math.max(1,sc);ctx.stroke();
       ctx.fillStyle="#c97a5e";
-      ctx.beginPath();ctx.arc(bs[0],bs[1],Math.max(1.6,8*sc),0,7);
+      ctx.beginPath();ctx.arc(bs[0],bs[1],Math.max(1.6,7.5*sc),0,7);
       ctx.fill();
     });
-    delRectWorld(rf.x,rf.y-96,46,30,0,"#5d2c22",
-      "rgba(240,200,170,.6)",Math.max(1,sc));
+    delRectWorld(rf.x-132,rf.y,30,38,0,"#5d2c22",
+      "rgba(240,200,170,.65)",Math.max(1,sc)); /* Lahori gate */
+    delRectWorld(rf.x-132,rf.y,16,20,0,"#3a1c16",null);
   }
 }
 
@@ -825,16 +1039,20 @@ function drawDelhiTransit(sc,nowMs){
     ctx.translate(s[0],s[1]);ctx.rotate(camPhi+ang);
     ctx.scale(sc,sc);
     ctx.fillStyle="rgba(0,0,0,.38)";
-    ctx.beginPath();ctx.ellipse(4,5,76,6,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(4,6,76,7,0,0,7);ctx.fill();
+    ctx.fillStyle="rgba(90,96,104,.95)"; /* viaduct pillars */
+    for(var vp=-66;vp<=66;vp+=22)ctx.fillRect(vp-1.6,-7,3.2,14);
     for(var car=0;car<6;car++){
       var cx=-70+car*23.5;
       ctx.fillStyle="#dfe4ea";
-      roundRect(cx,-4.4,22,8.8,1.8);ctx.fill();
+      roundRect(cx,-5.2,22,10.4,2);ctx.fill();
       ctx.fillStyle=cfg[1];
-      ctx.fillRect(cx+0.6,-4.4,20.8,2.4);
-      ctx.fillRect(cx+0.6,2,20.8,2.4);
+      ctx.fillRect(cx+0.6,-5.2,20.8,2.8);
+      ctx.fillRect(cx+0.6,2.4,20.8,2.8);
       ctx.fillStyle="rgba(24,38,52,.92)";
-      ctx.fillRect(cx+1.4,-1.3,19.2,2.6);
+      ctx.fillRect(cx+1.4,-1.6,19.2,3.2);
+      ctx.fillStyle="#9aa4ae"; /* roof AC pods */
+      ctx.fillRect(cx+5,-2.6,5,5.2);ctx.fillRect(cx+13,-2.6,5,5.2);
     }
     ctx.fillStyle="#39424e";
     roundRect(72,-4,4,8,1.6);ctx.fill();
@@ -924,9 +1142,11 @@ function paintAutoFlag(u){
 }
 function drawDelhiSigns(sc,viewR){
   if(!isDelhiTheme()||typeof EDGES==="undefined")return;
-  /* sign cull: smaller cap, sparser, outside the kerb, never on
-     Central Park green or in the road, no green direction boards */
-  var u=Math.max(0.52,Math.min(0.86,sc/3.3));
+  /* R2 readable cull: nothing below street scale (unreadable
+     confetti at CP zoom), fewer signs, larger faces. Outside the
+     kerb, never on Central Park green, no green boards. */
+  if(sc<1.25)return;
+  var u=Math.max(0.68,Math.min(0.98,sc/2.9));
   EDGES.forEach(function(e){
     var a=NODES[e.a],b=NODES[e.b];
     if(Math.hypot((a.x+b.x)/2-cam.x,(a.y+b.y)/2-cam.y)>
@@ -940,15 +1160,15 @@ function drawDelhiSigns(sc,viewR){
       if(delOnGreen(x,y))return;
       delSignAt(x,y,paint,u);
     }
-    if(major&&e.i%5===0&&L>80)place(0.3,1,paintSpeed40);
-    if(major&&e.i%7===1&&L>90)place(0.62,-1,paintKeepLeft);
-    if(!major&&e.i%9===2&&L>70)place(0.82,1,paintGiveWay);
-    if(major&&e.i%11===3&&L>90)place(0.45,1,paintNoParking);
-    if(DEL.busStreets.indexOf(e.name)>=0&&e.i%4===0&&L>70)
+    if(major&&e.i%7===0&&L>90)place(0.3,1,paintSpeed40);
+    if(major&&e.i%9===1&&L>100)place(0.62,-1,paintKeepLeft);
+    if(!major&&e.i%13===2&&L>80)place(0.82,1,paintGiveWay);
+    if(major&&e.i%13===3&&L>100)place(0.45,1,paintNoParking);
+    if(DEL.busStreets.indexOf(e.name)>=0&&e.i%6===0&&L>80)
       place(0.55,-1,paintBusFlag);
     if((e.name==="Inner Circle"||e.name==="Outer Circle")&&
-       e.i%3===0&&L>60)place(0.5,1,paintMetroFlag);
-    if(e.name==="Janpath"&&e.i%2===0&&L>70)
+       e.i%5===0&&L>70)place(0.5,1,paintMetroFlag);
+    if(e.name==="Janpath"&&e.i%3===0&&L>80)
       place(0.7,1,paintAutoFlag);
   });
 }
@@ -979,6 +1199,14 @@ function validateDelhiAssets(){
   var capY=DEL.frame.y-DEL.frame.h/2+300;
   if(DEL.indiaGate.y<capY||DEL.rashtrapati.y<capY)
     errors.push("landmark under caption pill");
+  /* R2 intro framing: axis ends + canopy inside frame with margin */
+  var fx0=DEL.frame.x-DEL.frame.w/2,fx1=DEL.frame.x+DEL.frame.w/2;
+  if(DEL.rashtrapati.x-100<fx0||DEL.canopy.x+40>fx1)
+    errors.push("Kartavya axis cropped by intro frame");
+  if(DEL.parliamentR>=60)errors.push("Parliament oversized");
+  if(Math.abs(DEL.indiaGate.y-DEL.kartavyaY)>1||
+     Math.abs(DEL.rashtrapati.y-DEL.kartavyaY)>1)
+    errors.push("landmarks off Kartavya axis");
   return {ok:errors.length===0,errors:errors,
     busPoints:busPts.length,backdropMB:Math.round(mb*10)/10,
     frame:DEL.frame,district:delDistrict(DEL.cp.x,DEL.cp.y),

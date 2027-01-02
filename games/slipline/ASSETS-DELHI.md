@@ -9,7 +9,12 @@ No build in this pass — list only. Companion: ASSETS-SEATTLE.md
 
 ## Build status
 
-Built s20270101-23 (city 3/13, Toronto/Mumbai template):
+Built s20270101-23, round-2 reviewer-6.2 fix s20270101-25
+(city 3/13, Toronto/Mumbai template): India Gate piers/open
+arch slot on axis (no TV), Rashtrapati wings+dome, Parliament
+ring no central dome, intro frame/fabric/archetype/trees,
+CP park, Red Fort interior, sign cull, smaller auto,
+metro/bus framed. Builder self-check 7.2, re-review owed.
 07e-delhi.js whole-city backdrop + 5s intro (Yamuna/bridges,
 ring roads, CP circles, Kartavya axis), CP colonnade/Central
 Park in-graph, India Gate/Rashtrapati/Parliament/Red Fort
