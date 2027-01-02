@@ -677,11 +677,108 @@ test('chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro
   const render=fs.readFileSync(path.join(root,
     'src/07-render.js'),'utf8');
   assert.ok(render.includes(
-    '(isDelhi||isBengaluru||isChennai)?128:96'),
+    '(isDelhi||isBengaluru||isChennai||isLasVegas)?128:96'),
     '128m bake feather includes Chennai');
   assert.ok(render.includes('isChennai?"#4a463c"'),
     'detail ground tone matched to Chennai backdrop land');
   assert.ok(che.transit.length>=3,'MRTS + metro + bus');
+});
+
+
+test('las vegas city: intro, Strip desert, pylons, cab, LVMPD, mph, monorail',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('las-vegas-strip');
+  const lv=hooks.lasvegas;
+  assert.equal(lv.validate.ok,true,
+    JSON.stringify(lv.validate.errors));
+  assert.ok(lv.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.LV.sphere.h,112,'Sphere true height');
+  assert.equal(sandbox.LV.strat.h,350,'tower true height');
+  assert.ok(sandbox.LV.sphere.x>
+    sandbox.lvStripX(sandbox.LV.sphere.y),
+    'Sphere east of the Strip');
+  assert.ok(sandbox.LV.lake.x<
+    sandbox.lvStripX(sandbox.LV.lake.y),
+    'fountain lake west at Flamingo');
+  assert.ok(sandbox.LV.parisTower.x>
+    sandbox.lvStripX(sandbox.LV.parisTower.y),
+    'tower replica east opposite the lake');
+  assert.ok(lv.validate.stratFromGraphM>1500,
+    'tower backdrop, never shrunk onto the graph');
+  assert.ok(sandbox.LV.fremont.y>sandbox.LV.strat.y,
+    'downtown canopy beyond the tower');
+  for(const p of sandbox.LV.monorail)
+    assert.ok(p[0]>sandbox.lvStripX(p[1]),
+      'monorail guideway east of the Strip');
+  const generic=['CASINO','HOTEL','SHOW','DINING','STARS'];
+  for(const p of sandbox.LV.pylons)
+    assert.ok(generic.includes(p.word),
+      'generic pylon word, no casino brand: '+p.word);
+  const map=sandbox.MAP_REGISTRY.find(
+    m=>m.id==='las-vegas-strip');
+  assert.equal(map.introZoom,true,'5s whole-city intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // iconic yellow checker cab
+  const theme=sandbox.THEME_REGISTRY.find(t=>t.id==='lasvegas');
+  assert.equal(theme.player.model,'vegasCab');
+  assert.equal(theme.player.body,'#f7c948','yellow body');
+  assert.equal(theme.player.roof,'#f7c948');
+  assert.equal(theme.engine.cylinders,8);
+  assert.equal(theme.driveSide,'right');
+  assert.equal(theme.units,'mph','US units');
+  // LVMPD black-and-white SUV, white doors/roof, no gold
+  assert.equal(theme.police.model,'policeVegasSuv');
+  assert.equal(theme.police.body,'#111318','black body');
+  assert.equal(theme.police.roof,'#f8fafc','white roof');
+  assert.equal(theme.police.stripe,'#f8fafc','white doors');
+  assert.equal(theme.police.accentStripe,'#dc2626');
+  assert.deepEqual(theme.police.lightBar,['#dc2626','#2563eb']);
+  assert.notEqual(theme.police.interceptor.stripe,'#facc15',
+    'invented gold interceptor stripe dropped');
+  // casino archetypes assigned, no leaks
+  const bv=hooks.buildings.validate();
+  assert.equal(bv.ok,true,JSON.stringify(bv.errors));
+  for(const id of ['casinoPodium','resortTower','parkingGarage'])
+    assert.ok(bv.counts[id]>0,id+' assigned in Las Vegas');
+  assert.equal(bv.counts.bankTower,0,'Toronto archetype no leak');
+  assert.equal(bv.counts.artDeco,0,'Mumbai archetype no leak');
+  assert.equal(bv.counts.cpColonnade,0,'Delhi archetype no leak');
+  assert.equal(bv.counts.mgCommercial,0,
+    'Bengaluru archetype no leak');
+  assert.equal(bv.counts.annaSalaiSlab,0,
+    'Chennai archetype no leak');
+  // shared furniture + US sign layer in 07h, resort drives culled
+  const fv=hooks.streetFurniture.validate();
+  assert.equal(fv.ok,true,JSON.stringify(fv.errors));
+  assert.equal(sandbox.bladeTextFor('South Las Vegas Boulevard'),
+    'S LAS VEGAS BLVD');
+  assert.equal(sandbox.bladeTextFor('East Flamingo Road'),
+    'FLAMINGO RD');
+  assert.equal(sandbox.bladeTextFor('LINQ Lane'),'');
+  assert.equal(sandbox.bladeTextFor('Buccaneer Boulevard'),'');
+  const src=fs.readFileSync(path.join(root,'src/07h-lasvegas.js'),
+    'utf8');
+  for(const needle of ['paintSpeedLimit35','paintLvNameBox',
+    'paintLvGuide','paintMonorailFlag','lvOnGreen','lvPylon',
+    'drawLasVegasTransit','drawLasVegasBackdrop','monorail',
+    'sphere','strat','pyramid','welcome','SPEED','MPH'])
+    assert.ok(src.includes(needle),needle);
+  // no casino brand names anywhere in the city module
+  for(const brand of ['Bellagio','Caesars','Venetian','MGM',
+    'Wynn','Luxor','Excalibur','Flamingo Hotel','Harrah',
+    'Stratosphere','Paris Las Vegas','High Roller'])
+    assert.ok(!src.includes(brand),'brand leak: '+brand);
+  // seam LOD feather wired from the start, not a later fix
+  const render=fs.readFileSync(path.join(root,
+    'src/07-render.js'),'utf8');
+  assert.ok(render.includes(
+    '(isDelhi||isBengaluru||isChennai||isLasVegas)?128:96'),
+    '128m bake feather includes Las Vegas');
+  assert.ok(render.includes('isLasVegas?"#574c3c"'),
+    'detail ground tone matched to Las Vegas backdrop desert');
+  assert.ok(render.includes('currentTheme.units==="mph"'),
+    'speedometer mph for US theme');
+  assert.ok(lv.transit.length>=3,'monorail + Deuce + limo');
 });
 
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{

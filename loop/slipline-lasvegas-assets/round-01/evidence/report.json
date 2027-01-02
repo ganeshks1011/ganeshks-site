@@ -1,0 +1,307 @@
+{
+  "shots": [
+    "01-menu-390.png",
+    "02-intro-hold-390.png",
+    "03-intro-mid-390.png",
+    "04-intro-landing-390.png",
+    "05-strip-pylons-390.png",
+    "06-sphere-390.png",
+    "07-lake-tower-390.png",
+    "08-monorail-390.png",
+    "09-tower-north-390.png",
+    "10-pyramid-south-390.png",
+    "11-deuce-390.png",
+    "12-car-police-390.png"
+  ],
+  "errors": [],
+  "lasvegas": {
+    "backdropReady": true,
+    "transit": [
+      {
+        "kind": "monorail",
+        "x": 198,
+        "y": -146
+      },
+      {
+        "kind": "deuce",
+        "x": -88,
+        "y": -188
+      },
+      {
+        "kind": "limo",
+        "x": 215,
+        "y": -115
+      }
+    ],
+    "bake": {
+      "slices": 8,
+      "maxSliceMs": 64.9,
+      "done": true,
+      "mb": 2.6,
+      "maxLabel": "fabric"
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "busPoints": 11,
+      "backdropMB": 2.6,
+      "frame": {
+        "x": 0,
+        "y": 650,
+        "w": 2500,
+        "h": 4700
+      },
+      "district": "strip",
+      "stratFromGraphM": 2051
+    }
+  },
+  "furniture": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "blade": 58,
+      "signal": 74,
+      "turnOnly": 14,
+      "doNotEnter": 16,
+      "oneWay": 13,
+      "stop": 1,
+      "parking": 30
+    },
+    "junctions": 48
+  },
+  "buildings": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "mgCommercial": 0,
+      "cantonmentStone": 0,
+      "shophousePg": 0,
+      "annaSalaiSlab": 0,
+      "indoSaracenic": 0,
+      "triplicaneHouse": 0,
+      "casinoPodium": 67,
+      "resortTower": 51,
+      "parkingGarage": 23,
+      "generic": 29
+    },
+    "fillerCounts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "mgCommercial": 0,
+      "cantonmentStone": 0,
+      "shophousePg": 0,
+      "annaSalaiSlab": 0,
+      "indoSaracenic": 0,
+      "triplicaneHouse": 0,
+      "casinoPodium": 378,
+      "resortTower": 89,
+      "parkingGarage": 401,
+      "generic": 162
+    },
+    "baked": true,
+    "maxProtrudePx": 17
+  },
+  "stateAfterIntro": {
+    "phase": "playing",
+    "level": 1,
+    "policeCount": 2,
+    "playerNode": 13,
+    "playerFrom": 14,
+    "playerPos": {
+      "x": 439,
+      "y": 249
+    },
+    "playerSpeed": 33.5,
+    "playerHeading": 3.1159213568956767,
+    "street": "Sands Avenue",
+    "seen": false,
+    "searching": false,
+    "threatState": "clear",
+    "coneStates": [
+      "patrol",
+      "patrol"
+    ],
+    "meterLabel": "CATCH — BREAK LINE OF SIGHT",
+    "introOn": false,
+    "detection": 0,
+    "exitRoadDist": 1320,
+    "queueChip": "↱ Sands Ave · fast",
+    "status": "CLEAR",
+    "busted": 0,
+    "bustCause": null,
+    "bustCops": 0,
+    "exitLocked": false,
+    "escaped": false,
+    "queue": null,
+    "autoplay": false,
+    "junctions": 0,
+    "autoQueuedNode": null,
+    "autoHide": false,
+    "spottedTime": 0,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      47
+    ],
+    "time": 0.8,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 0,
+    "driftScore": 0,
+    "nearMisses": 0,
+    "assisted": false,
+    "phaseLabel": "driving",
+    "encounter": "patrol ahead",
+    "encounters": 0,
+    "encounterEpisodes": 0,
+    "lostGuidance": false,
+    "peakBusted": 0,
+    "firstEncounterAt": -99,
+    "firstPressureAt": -99,
+    "feints": 0,
+    "challenge": "SLP-20270101-LAS VEGAS-L1",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": false,
+    "firstEverSeenAt": -99,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "major",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 0,
+    "policeMode": "model",
+    "policeUturns": 0,
+    "chaseCopSec": 0,
+    "seenCopSec": 0,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": 254,
+        "y": 253,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 185
+      },
+      {
+        "x": 1,
+        "y": -421,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 800
+      }
+    ]
+  },
+  "monorailAt": {
+    "kind": "monorail",
+    "x": 222,
+    "y": 572
+  },
+  "deuceAt": {
+    "kind": "deuce",
+    "x": -78,
+    "y": 113
+  },
+  "perf": {
+    "frames": 34,
+    "fps": 5.7,
+    "frameMsAvg": 175.7,
+    "frameMsP50": 116.7,
+    "frameMsP95": 390.1,
+    "frameMsMax": 816.5,
+    "drawMsAvg": 33.39,
+    "updateMsAvg": 0.15,
+    "bake": {
+      "city": "las-vegas-strip",
+      "slices": 28,
+      "maxSliceMs": 209.4,
+      "maxSliceLabel": "noise tile",
+      "detailMaxSliceMs": 209.4,
+      "backdrop": {
+        "slices": 0,
+        "maxSliceMs": 0,
+        "maxSliceLabel": null,
+        "totalMs": 0,
+        "wallMs": 0,
+        "done": false,
+        "ready": false
+      },
+      "totalMs": 851,
+      "wallMs": 0,
+      "done": false,
+      "canvas": {
+        "detailMB": 0,
+        "backdropMB": 0,
+        "noiseMB": 2,
+        "compositesMB": 0,
+        "totalMB": 2,
+        "budgetMB": 64
+      },
+      "canvasMB": 2,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": null
+    },
+    "load": {
+      "city": "las-vegas-strip",
+      "totalMs": 302,
+      "cached": false,
+      "parts": {
+        "graph": 111,
+        "levels": 190,
+        "offgrid": 199,
+        "buildings": 271
+      }
+    },
+    "extrude": null
+  }
+}

@@ -194,6 +194,8 @@ function introFrameForMap(){
     return BEN.frame;
   if(typeof isChennaiTheme==="function"&&isChennaiTheme())
     return CHE.frame;
+  if(typeof isLasVegasTheme==="function"&&isLasVegasTheme())
+    return LV.frame;
   var b=(currentMap&&currentMap.bounds)||{minX:-400,minY:-500,maxX:400,maxY:500};
   /* whole city + waterfront strip, north-up top view */
   var padX=180,padY=120;
@@ -231,6 +233,8 @@ function beginIntroZoom(){
     scheduleBengaluruBackdrop();
   if(typeof isChennaiTheme==="function"&&isChennaiTheme())
     scheduleChennaiBackdrop();
+  if(typeof isLasVegasTheme==="function"&&isLasVegasTheme())
+    scheduleLasVegasBackdrop();
   try{buildDetailLayers();}catch(e){} /* no mid-dive bake jank */
   introZoom.t0=performance.now(); /* hold starts after the bake */
 }
@@ -670,13 +674,23 @@ var MODEL_REGISTRY={
   ws:.13,rg:.09,bodyH:4.2,cabH:4.2,shadowH:1.35,
   palette:{body:"#f8fafc",cabin:"#16202f",roof:"#eef2f7",
    stripe:"#dc2626",accentStripe:"#1d4ed8",roofLabel:"POLICE",
+   lightBar:["#dc2626","#2563eb"]}},
+ /* LVMPD-style black-and-white: Ford PIU-class SUV, black hood/
+    fenders/trunk, white doors + roof, generic POLICE, red/blue
+    bar, no badge, no gold accent (ASSETS-LAS-VEGAS sec.10) */
+ policeVegasSuv:{base:"suv",len:1.12,wid:1.18,
+  heightM:1.80,detail:"policeVegas",cab:[-.43,.76,.88],
+  ws:.13,rg:.09,bodyH:4.2,cabH:4.2,shadowH:1.35,
+  palette:{body:"#111318",cabin:"#16202f",roof:"#f8fafc",
+   stripe:"#f8fafc",accentStripe:"#dc2626",roofLabel:"POLICE",
    lightBar:["#dc2626","#2563eb"]}}
 };
 var MODEL_DETAIL_KEYS=["convertible","pickup","van","bus","truck",
  "ambulance","fire","limo","taxiSign","taxiSuv","blackCab","supercar",
  "auto","police","policeSuper","cabSedan","torontoCab","kaaliMumbai",
  "whiteCab","parisTaxi","sydneyTaxi","vegasCab","tokyoTaxi",
- "autoDelhi","policeDelhi","policeBengaluru","policeChennai"];
+ "autoDelhi","policeDelhi","policeBengaluru","policeChennai",
+ "policeVegas"];
 function validateModelRegistry(){
   var errors=[];
   Object.keys(MODEL_REGISTRY).forEach(function(key){
@@ -1919,6 +1933,37 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     }
     ctx.restore();
   }
+  if(isPolice&&style.model==="policeVegasSuv"){
+    /* LVMPD black-and-white flank: black hood/fenders/trunk,
+       white door panels mid-body, thin red rule, generic
+       POLICE on the white door band; white roof. No badge,
+       no gold (ASSETS-LAS-VEGAS sec.10). Post-glass paint. */
+    [-1,1].forEach(function(sd){
+      var by0=sd<0?-Wd/2+Wd*0.03:Wd/2-Wd*0.03-Wd*0.2;
+      ctx.fillStyle="#111318"; /* black fenders fore/aft */
+      ctx.fillRect(-L*0.47,by0-Math.max(1,Wd*0.02),L*0.94,
+        Wd*0.2+Math.max(2,Wd*0.04));
+      ctx.fillStyle="#f8fafc"; /* white doors */
+      ctx.fillRect(-L*0.24,by0,L*0.46,Wd*0.2);
+      ctx.fillStyle="#dc2626"; /* thin red rule under doors */
+      ctx.fillRect(-L*0.24,by0+Wd*0.155,L*0.46,Wd*0.045);
+      ctx.fillStyle="#111318";
+      ctx.font="900 "+Math.max(4.5,Wd*0.11)+"px system-ui";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.save();
+      ctx.translate(-L*0.01,by0+Wd*0.085);
+      if(sd>0)ctx.rotate(Math.PI);
+      ctx.fillText("POLICE",0,0);
+      ctx.restore();
+    });
+    /* white roof panel with black unit number, generic */
+    ctx.fillStyle="#f8fafc";
+    ctx.fillRect(-L*0.3,-Wd*0.3,L*0.52,Wd*0.6);
+    ctx.fillStyle="#111318";
+    ctx.font="900 "+Math.max(6,Wd*0.22)+"px system-ui";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("911",-L*0.2,0);
+  }
   if(isPolice&&style.pattern){
     /* R2 P0: checker over the glasshouse flank edge - painted
        only on the body top it hid under the cabin (1px strip).
@@ -3063,9 +3108,11 @@ function* buildDetailLayersGen(){
   var isDelhi=currentTheme&&currentTheme.id==="delhi";
   var isBengaluru=currentTheme&&currentTheme.id==="bengaluru";
   var isChennai=currentTheme&&currentTheme.id==="chennai";
+  var isLasVegas=currentTheme&&currentTheme.id==="lasvegas";
   var archCity=isSeattle?"seattle":(isToronto?"toronto":
     (isMumbai?"mumbai":(isDelhi?"delhi":
-    (isBengaluru?"bengaluru":(isChennai?"chennai":null)))));
+    (isBengaluru?"bengaluru":(isChennai?"chennai":
+    (isLasVegas?"lasvegas":null))))));
   yield "R4 P01P03 baked fabric roofs get the sa"; /* bake slice boundary */
   /* R4 P0-1/P0-3: baked fabric roofs get the same material paint as
      extruded roofs (seam grid by material, mottling, parapet shadow
@@ -3387,6 +3434,7 @@ function* buildDetailLayersGen(){
      (was desat ground x0.68, ~20 levels darker than the plate). */
   g.fillStyle=isSeattle?"#353c45":isDelhi?"#48443a":
     isBengaluru?"#3c463c":isChennai?"#4a463c":
+    isLasVegas?"#574c3c":
     desatHex(SAT.ground,0.32,isTokyo?0.5:0.68); /* R7 P1-1: Tokyo ground toward asphalt */ /* alley tone ~ street, not void */
   g.fillRect(0,0,(maxX-minX)*k,(maxY-minY)*k);
   yield "R4 P15 ground material valuenoise mottl"; /* bake slice boundary */
@@ -3581,7 +3629,7 @@ function* buildDetailLayersGen(){
     /* Delhi/Bengaluru cell ground lifted to backdrop land value
        (x0.84 vs x0.48): the dark cell field was the rectangle. */
     g.fillStyle=desatHex(SAT.ground,0.3,
-      (isDelhi||isBengaluru||isChennai)?0.8+gh*0.1:
+      (isDelhi||isBengaluru||isChennai||isLasVegas)?0.8+gh*0.1:
       (isTokyo?0.4:0.48)+gh*0.08); /* R7 P1-1: narrow tone range, no checker */
     g.fillRect(-21*k,-18*k,42*k,36*k);
     if(nearReal){
@@ -3598,6 +3646,7 @@ function* buildDetailLayersGen(){
       g.fillStyle=isDelhi?(gh>0.55?"#4e483e":"#474136"):
         isBengaluru?(gh>0.55?"#434e42":"#3d483d"):
         isChennai?(gh>0.55?"#514c40":"#4a463c"):
+        isLasVegas?(gh>0.55?"#605444":"#574c3c"):
         isTokyo?(gh>0.55?"#2e3238":"#2a2e34"):
         (gh>0.55?"#383d44":"#343941"); /* R7 P1-1: dark apron */
       g.fillRect(-19.5*k,-16.5*k,39*k,33*k);
@@ -3616,7 +3665,7 @@ function* buildDetailLayersGen(){
          from an independent hash so neighbours do not repeat tone */
       fabricRoof(frx,fry,frw,frh,gh,
         desatHex(SAT.roofs[Math.floor(detailHash(fbx*7,fby*3)*97)%SAT.roofs.length],
-          0.3,(isDelhi||isBengaluru||isChennai)?0.56+gh*0.24:
+          0.3,(isDelhi||isBengaluru||isChennai||isLasVegas)?0.56+gh*0.24:
           0.42+gh*0.22),fwall); /* backdrop roof value, seam tone match */
     }
     g.restore();
@@ -4025,7 +4074,7 @@ function* buildDetailLayersGen(){
     var ca2=Math.cos(bAng),sa2=Math.sin(bAng);
     var bb=currentMap.bounds,diag2=Math.hypot(bb.maxX-bb.minX,bb.maxY-bb.minY);
     var placedFiller={}; /* R3 P0-5: filler-vs-filler spacing hash */
-    var fStep=(isDelhi||isBengaluru||isChennai)?24:(isIndia?16.5:26);
+    var fStep=(isDelhi||isBengaluru||isChennai)?24:(isIndia?16.5:26); /* LV 26: east-service filler checker */
     for(var fu=-diag2/2-340;fu<diag2/2+340;fu+=fStep){
       yield "filler row"; /* chunked bake: no 1s slice */
       for(var fv=-diag2/2-340;fv<diag2/2+340;fv+=fStep){
@@ -4123,10 +4172,22 @@ function* buildDetailLayersGen(){
           ["#a89a86","#9a8c74","#8d8070"];
         fRoof=cPal[Math.floor(detailHash(fx*7,fy*3)*97)%cPal.length];
       }
+      if(isLasVegas&&typeof lvDistrict==="function"){
+        /* Las Vegas fabric at mid-zoom: Strip resort tan,
+           east service pale, west freeway warm, north/south
+           desert suburb; neon trim is scene-layer, not filler */
+        var vDist=lvDistrict(fx,fy);
+        var vPal=vDist==="strip"?["#c0b096","#b2a48e","#9a8f7e"]:
+          vDist==="eastService"?["#b5a58e","#a89a86","#9a8c74"]:
+          vDist==="westFreeway"?["#a08e72","#96866e","#86765e"]:
+          vDist==="north"?["#b0a088","#a3947c","#94866e"]:
+          ["#a89a86","#9a8c74","#8d8070"];
+        fRoof=vPal[Math.floor(detailHash(fx*7,fy*3)*97)%vPal.length];
+      }
       if(dRoad2<270){
         var flDesat=isIndia?0.18:
           (currentTheme&&currentTheme.id==="seattle"?0.22:0.3);
-        var flF=(isDelhi||isBengaluru||isChennai)?0.58+fh*0.3:0.44+fh*0.34; /* backdrop roof value */
+        var flF=(isDelhi||isBengaluru||isChennai||isLasVegas)?0.58+fh*0.3:0.44+fh*0.34; /* backdrop roof value */
         var flEn=makeFillerEntry(fx,fy,fw/k,fhh/k,bAng,fh,fLevels,
           desatHex(fRoof,flDesat,flF),desatHex(fRoof,flDesat,flF*0.72),
           desatHex(fRoof,flDesat,Math.min(1.25,flF*1.18)));
@@ -4139,7 +4200,8 @@ function* buildDetailLayersGen(){
             (isDelhi?delArchetypeDistrict(fx,fy):
             (isBengaluru?benArchetypeDistrict(fx,fy):
             (isChennai?cheArchetypeDistrict(fx,fy):
-            seaDistrict(fx,fy))))),poiKind:null,poiDist:1e9,
+            (isLasVegas?lvArchetypeDistrict(fx,fy):
+            seaDistrict(fx,fy)))))),poiKind:null,poiDist:1e9,
           seed:fSeed}),fSeed);
         fillerList.push(flEn);
       }
@@ -4150,9 +4212,10 @@ function* buildDetailLayersGen(){
       basectx.fillStyle=isDelhi?"rgba(84,66,50,.92)":
         isBengaluru?"rgba(66,74,64,.92)":
         isChennai?"rgba(84,74,60,.92)":
+        isLasVegas?"rgba(92,78,60,.92)":
         "rgba(54,64,82,.92)"; /* SE wall plane (city warm) */
       basectx.fillRect(-fw/2+(1+fLevels*0.42)*k,-fhh/2+(1.4+fLevels*0.55)*k,fw,fhh);
-      basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),(isDelhi||isBengaluru||isChennai)?0.58+fh*0.3:0.44+fh*0.34);
+      basectx.fillStyle=desatHex(fRoof,isIndia?0.18:(currentTheme&&currentTheme.id==="seattle"?0.22:0.3),(isDelhi||isBengaluru||isChennai||isLasVegas)?0.58+fh*0.3:0.44+fh*0.34);
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh);
       basectx.fillStyle="rgba(190,215,250,.06)";
       basectx.fillRect(-fw/2,-fhh/2,fw,fhh*0.4);
@@ -4301,6 +4364,8 @@ function* buildDetailLayersGen(){
         "rgba(82,88,76,.92)":"rgba(58,66,60,.92)"):
         isChennai?(southness>eastness?
         "rgba(96,82,64,.92)":"rgba(70,60,48,.92)"):
+        isLasVegas?(southness>eastness?
+        "rgba(104,88,66,.92)":"rgba(76,64,50,.92)"):
         (southness>eastness?
         "rgba(58,50,48,.92)":"rgba(34,42,56,.92)");
       bctx.fill();
@@ -4352,7 +4417,7 @@ function* buildDetailLayersGen(){
     /* archetype from form + district + nearest POI kind (Seattle) */
     var archSeed=detailHash(cx*3.1+17,cy*2.7-5);
     var poiNear=(isSeattle||isToronto||isMumbai||isDelhi||
-      isBengaluru||isChennai)?nearestPoiKind(cx,cy):
+      isBengaluru||isChennai||isLasVegas)?nearestPoiKind(cx,cy):
       {kind:null,dist:1e9};
     stampArchetype(enNew,assignBuildingArchetype({
       city:archCity,levels:levelsEff,area:fpArea,
@@ -4361,7 +4426,8 @@ function* buildDetailLayersGen(){
         (isDelhi?delArchetypeDistrict(cx,cy):
         (isBengaluru?benArchetypeDistrict(cx,cy):
         (isChennai?cheArchetypeDistrict(cx,cy):
-        seaDistrict(cx,cy))))),poiKind:poiNear.kind,
+        (isLasVegas?lvArchetypeDistrict(cx,cy):
+        seaDistrict(cx,cy)))))),poiKind:poiNear.kind,
       poiDist:poiNear.dist,seed:archSeed}),archSeed);
     extrudeList.push(enNew);
     var roofGrad=bctx.createLinearGradient(X(bx0),Y(by1),X(bx1),Y(by0));
@@ -5185,7 +5251,7 @@ function* buildDetailLayersGen(){
       /* Delhi/Bengaluru feather wider (128m of the 170m margin):
          their backdrop tone sits further from the detail fabric, so
          the 96m band still read as a rectangle edge mid-dive. */
-      var fade=((isDelhi||isBengaluru||isChennai)?128:96)*lk;
+      var fade=((isDelhi||isBengaluru||isChennai||isLasVegas)?128:96)*lk;
       var gw=cv.width,gh2=cv.height; /* LOD seam feather */
       lc.save();lc.setTransform(1,0,0,1,0,0);
       lc.globalCompositeOperation="destination-out";
@@ -5347,7 +5413,8 @@ function drawDetailLayer(which,alphaMul){
   if(sc<1.5&&(isSeattleTheme()||
      (typeof isDelhiTheme==="function"&&isDelhiTheme())||
      (typeof isBengaluruTheme==="function"&&isBengaluruTheme())||
-     (typeof isChennaiTheme==="function"&&isChennaiTheme()))){
+     (typeof isChennaiTheme==="function"&&isChennaiTheme())||
+     (typeof isLasVegasTheme==="function"&&isLasVegasTheme()))){
     /* LOD handoff: backdrop fabric is the city until sc 0.38, detail
        reaches opaque by sc 0.9 (topviewLod.detail). One city at a
        time, no seam rectangle at any point in the dive. Delhi/
@@ -5577,6 +5644,27 @@ var BUILDING_ARCHETYPES=[
   features:{storefront:1,awning:0.6,balcony:0.7,bandPx:8,
     warmP:0.22,alley:0.5},
   sample:{w:40,h:28,levels:4}},
+ {id:"casinoPodium",label:"Casino podium / resort frontage",
+  city:"lasvegas",family:"concrete",levels:[1,14],
+  area:[80,30000],weight:3.0,protrudePx:11,
+  district:{downtown:3.2,belltown:0.8},poi:{culture:1.8,hotel:1.6},
+  accents:["#c0b096","#a06850","#7a6a86"],
+  features:{podium:1,marquee:0.7,canopy:0.8,bandPx:10,warmP:0.2},
+  sample:{w:56,h:36,levels:4}},
+ {id:"resortTower",label:"Resort tower slab (generic)",
+  city:"lasvegas",family:"glass",levels:[5,60],
+  area:[80,20000],weight:2.6,protrudePx:9,
+  district:{downtown:3.0,waterfront:1.0},poi:{hotel:1.8},
+  accents:["#5c6a78","#8d99a2","#a06850"],
+  features:{podium:0.6,bandPx:7,warmP:0.16},
+  sample:{w:44,h:30,levels:24}},
+ {id:"parkingGarage",label:"Parking garage megastructure",
+  city:"lasvegas",family:"concrete",levels:[1,12],
+  area:[200,30000],weight:2.2,protrudePx:8,
+  district:{belltown:2.8,pioneer:1.6,downtown:0.6},poi:{},
+  accents:["#9a8f7e","#8a7c66","#b2a48e"],
+  features:{decks:1,bandPx:8,warmP:0.1},
+  sample:{w:52,h:34,levels:7}},
  {id:"generic",label:"Office / generic",family:null,levels:[1,99],
   area:[0,99999],weight:1.55,protrudePx:0,
   district:{},poi:{},
@@ -5613,6 +5701,10 @@ function assignBuildingArchetype(inp){
        a.id!=="generic")return;
     /* Chennai: own archetypes + generic only, no Seattle leak */
     if(city==="chennai"&&a.city!=="chennai"&&
+       a.id!=="generic")return;
+    /* Las Vegas: casino archetypes + generic only, no Seattle
+       retail/condo leak into Strip fabric */
+    if(city==="lasvegas"&&a.city!=="lasvegas"&&
        a.id!=="generic")return;
     if(inp.levels<a.levels[0]||inp.levels>a.levels[1])return;
     if(inp.area<a.area[0]||inp.area>a.area[1])return;
@@ -5652,10 +5744,11 @@ function stampArchetype(en,arch,seed){
     });
   }
   if(arch.city==="delhi"||arch.city==="bengaluru"||
-     arch.city==="chennai"||
+     arch.city==="chennai"||arch.city==="lasvegas"||
      (currentTheme&&(currentTheme.id==="delhi"||
       currentTheme.id==="bengaluru"||
-      currentTheme.id==="chennai"))){
+      currentTheme.id==="chennai"||
+      currentTheme.id==="lasvegas"))){
     /* Delhi R2 mid-zoom: no blue glass/metal roofs in CP fabric;
        warm sandstone/brick retint + gravel texture, facade
        recoloured even when family already matched */
@@ -5685,9 +5778,12 @@ function validateBuildingArchetypes(){
     isBengaluruTheme();
   var chennai=typeof isChennaiTheme==="function"&&
     isChennaiTheme();
+  var lasvegas=typeof isLasVegasTheme==="function"&&
+    isLasVegasTheme();
   var archCityV=seattle?"seattle":(toronto?"toronto":
     (mumbai?"mumbai":(delhi?"delhi":
-    (bengaluru?"bengaluru":(chennai?"chennai":null)))));
+    (bengaluru?"bengaluru":(chennai?"chennai":
+    (lasvegas?"lasvegas":null))))));
   var d=currentMap&&currentMap.details;
   var baked=detailCache&&detailCache.key===
     (currentMap&&currentMap.id)+"|"+(currentTheme?currentTheme.id:"");
@@ -5720,7 +5816,8 @@ function validateBuildingArchetypes(){
           (delhi?delArchetypeDistrict(cx,cy):
           (bengaluru?benArchetypeDistrict(cx,cy):
           (chennai?cheArchetypeDistrict(cx,cy):
-          seaDistrict(cx,cy))))),poiKind:poi.kind,
+          (lasvegas?lvArchetypeDistrict(cx,cy):
+          seaDistrict(cx,cy)))))),poiKind:poi.kind,
         poiDist:poi.dist,seed:detailHash(cx*3.1+17,cy*2.7-5)});
       counts[arch.id]++;
     });
@@ -5769,7 +5866,18 @@ function validateBuildingArchetypes(){
     if(counts.cpColonnade>0)errors.push("Delhi archetype leaked");
     if(counts.mgCommercial>0)errors.push("Bengaluru archetype leaked");
   }
-  if(!seattle&&!toronto&&!mumbai&&!delhi&&!bengaluru&&!chennai&&counts.generic===0&&d&&d.buildings&&
+  if(lasvegas){
+    ["casinoPodium","resortTower","parkingGarage"]
+    .forEach(function(id){
+      if(counts[id]===0)errors.push(id+" never assigned in Las Vegas");
+    });
+    if(counts.bankTower>0)errors.push("Toronto archetype leaked");
+    if(counts.artDeco>0)errors.push("Mumbai archetype leaked");
+    if(counts.cpColonnade>0)errors.push("Delhi archetype leaked");
+    if(counts.mgCommercial>0)errors.push("Bengaluru archetype leaked");
+    if(counts.annaSalaiSlab>0)errors.push("Chennai archetype leaked");
+  }
+  if(!seattle&&!toronto&&!mumbai&&!delhi&&!bengaluru&&!chennai&&!lasvegas&&counts.generic===0&&d&&d.buildings&&
      d.buildings.length)
     errors.push("non-archetype city must stay generic");
   /* determinism + gates on synthetic probes */
@@ -5850,7 +5958,8 @@ function facadeColour(en,nx,ny){
     (0.9+((en.hash===undefined?0.5:en.hash))*0.2); /* R6 P2-4: per-building facade tone; R5 shadow lift kept */
   var warmCity=currentTheme&&(currentTheme.id==="delhi"||
     currentTheme.id==="bengaluru"||
-    currentTheme.id==="chennai");
+    currentTheme.id==="chennai"||
+    currentTheme.id==="lasvegas");
   var r=base[0]*shade+lit*lit*34,
       g=base[1]*shade+lit*lit*18,
       b=base[2]*shade+lit*4+(1-lit)*(warmCity?6:22);
@@ -6359,7 +6468,7 @@ function paintArchetypeFacade(F){
     if(feat.arch)paintArchRhythm(F);
     if(feat.awning&&detailHash(F.en.cx*1.9,F.en.cy*1.4)<
        ((F.arch.city==="delhi"||F.arch.city==="bengaluru"||
-        F.arch.city==="chennai")?
+        F.arch.city==="chennai"||F.arch.city==="lasvegas")?
         0.12:0.3))
       paintAwning(F); /* filler: awning confetti rationed */
     if(feat.loading)paintServiceFacade(F);
@@ -6368,7 +6477,8 @@ function paintArchetypeFacade(F){
   }
   if(feat.arch&&(F.arch.city==="delhi"||
      F.arch.city==="bengaluru"||
-     F.arch.city==="chennai"))paintArchRhythm(F);
+     F.arch.city==="chennai"||
+     F.arch.city==="lasvegas"))paintArchRhythm(F);
   if(feat.decks)paintParkingFacade(F);
   if(feat.podium)paintPodium(F);
   if(feat.cornice||feat.fireEscape)paintPioneerExtras(F);
@@ -6858,7 +6968,8 @@ function drawBuildingVector(g,en,sc,shift,basePts,detail){
       }
       var delRoof=currentTheme&&(currentTheme.id==="delhi"||
         currentTheme.id==="bengaluru"||
-        currentTheme.id==="chennai");
+        currentTheme.id==="chennai"||
+        currentTheme.id==="lasvegas");
       g.strokeStyle=delRoof?"rgba(60,44,30,.18)":
         "rgba(8,12,20,.3)";g.lineWidth=1.1;g.beginPath();
       for(var gx3=-ext;gx3<ext;gx3+=(delRoof?34:21)){
@@ -7255,7 +7366,8 @@ function drawBuildingsStack(sc){
     if(topA>0.02)drawDetailLayer("top",topA);
   }else if((typeof isDelhiTheme==="function"&&isDelhiTheme())||
      (typeof isBengaluruTheme==="function"&&isBengaluruTheme())||
-     (typeof isChennaiTheme==="function"&&isChennaiTheme())){
+     (typeof isChennaiTheme==="function"&&isChennaiTheme())||
+     (typeof isLasVegasTheme==="function"&&isLasVegasTheme())){
     /* avenue/canopy trees resident from mid-dive, not only at
        gameplay scale (treeless checker fabric was a P0) */
     var delTopA=lodSmooth(sc,0.45,1.05);
@@ -7319,7 +7431,8 @@ function drawExtrudedBuildings(sc){
       if(en.isFiller&&(sc<(((typeof isDelhiTheme==="function"&&
           isDelhiTheme())||(typeof isBengaluruTheme==="function"&&
           isBengaluruTheme())||(typeof isChennaiTheme==="function"&&
-          isChennaiTheme()))?0.85:1.15)||distC>230))continue;
+          isChennaiTheme())||(typeof isLasVegasTheme==="function"&&
+          isLasVegasTheme()))?0.85:1.15)||distC>230))continue;
       /* dive: baked filler fabric, real buildings lean;
          Delhi archetype filler resident from mid-dive */
       /* R3: every building leans in the dive (detail 0 paint);
@@ -7399,6 +7512,9 @@ function drawPoiLabels(sc,viewR){
     return;
   if(typeof isChennaiTheme==="function"&&isChennaiTheme())
     return;
+  /* Las Vegas: OSM POI names are casino brands; never label */
+  if(typeof isLasVegasTheme==="function"&&isLasVegasTheme())
+    return;
   var d=currentMap&&currentMap.details;
   if(!d||!d.pois)return;
   if(!G||introZoom)return; /* menu/intro: no POI labels */
@@ -7477,6 +7593,9 @@ function drawLandmark(sc){
   }
   if(typeof isChennaiTheme==="function"&&isChennaiTheme()){
     drawChennaiScene(sc);return; /* LIC/Central/Marina true sites */
+  }
+  if(typeof isLasVegasTheme==="function"&&isLasVegasTheme()){
+    drawLasVegasScene(sc);return; /* Sphere/lake/tower/pylons */
   }
   var lm=null;
   if(th.id==="seattle"){
@@ -9280,7 +9399,8 @@ function isSeattleFurniture(){
     currentMap.id==="mumbai-fort"||
     currentMap.id==="delhi-cp"||
     currentMap.id==="bengaluru-mg"||
-    currentMap.id==="chennai-anna-salai"));
+    currentMap.id==="chennai-anna-salai"||
+    currentMap.id==="las-vegas-strip"));
 }
 function signHash(a,b){
   var h=Math.imul(a+1,374761393)^Math.imul(b+1,668265263)^0x5bf03635;
@@ -9309,6 +9429,21 @@ function bladeTextFor(name){
       .replace(/Anna Salai \(Mount Road\)/,"Anna Salai")
       .replace(/\bRoad\b/,"Rd").replace(/\bStreet\b/,"St")
       .toUpperCase();
+  }
+  if(currentMap&&currentMap.id==="las-vegas-strip"){
+    /* backlit-box arterials only; resort service drives are
+       sign confetti (and some carry brand-ish names): culled */
+    var lvNames={"South Las Vegas Boulevard":"S LAS VEGAS BLVD",
+      "East Flamingo Road":"FLAMINGO RD",
+      "Sands Avenue":"SANDS AVE",
+      "Spring Mountain Road":"SPRING MTN RD",
+      "East Harmon Avenue":"HARMON AVE",
+      "Koval Lane":"KOVAL LN",
+      "Sammy Davis Junior Drive":"SAMMY DAVIS JR",
+      "Frank Sinatra Drive":"SINATRA DR",
+      "Dean Martin Drive":"DEAN MARTIN DR",
+      "West Twain Avenue":"TWAIN AVE"};
+    return lvNames[String(name||"").trim()]||"";
   }
   if(currentMap&&currentMap.id==="bengaluru-mg"){
     /* short readable blades; Kannada glyph bar rides on top */
@@ -9505,7 +9640,8 @@ function streetFurniture(){
        was confetti); OSM signal points + major-major only. */
     var delSig=currentMap&&(currentMap.id==="delhi-cp"||
       currentMap.id==="bengaluru-mg"||
-      currentMap.id==="chennai-anna-salai");
+      currentMap.id==="chennai-anna-salai"||
+      currentMap.id==="las-vegas-strip");
     var majorArms=arms.filter(function(a){return a.cls==="major";})
       .length;
     var signalised=delSig?(deg>=3&&(sigDist<70||
@@ -9683,7 +9819,8 @@ function validateStreetFurniture(){
   var torF=currentMap&&(currentMap.id==="toronto-downtown"||
     currentMap.id==="mumbai-fort"||currentMap.id==="delhi-cp"||
     currentMap.id==="bengaluru-mg"||
-    currentMap.id==="chennai-anna-salai");
+    currentMap.id==="chennai-anna-salai"||
+    currentMap.id==="las-vegas-strip");
   Object.keys(SIGN_REGISTRY).forEach(function(kind){
     if(torF&&(kind==="yield"||kind==="busStop"))return;
     if(!f.counts[kind])errors.push("no placement: "+kind);
@@ -10040,10 +10177,12 @@ function drawSeattleSigns(sc,viewR){
      blank green blades, nothing on the Horniman/Oval greens */
   var mumC=currentMap&&(currentMap.id==="mumbai-fort"||
     currentMap.id==="delhi-cp"||currentMap.id==="bengaluru-mg"||
-    currentMap.id==="chennai-anna-salai");
+    currentMap.id==="chennai-anna-salai"||
+    currentMap.id==="las-vegas-strip");
   var delC=currentMap&&(currentMap.id==="delhi-cp"||
     currentMap.id==="bengaluru-mg"||
-    currentMap.id==="chennai-anna-salai");
+    currentMap.id==="chennai-anna-salai"||
+    currentMap.id==="las-vegas-strip");
   if(mumC)u=Math.min(u,delC?0.95:0.84);
   var farScale=mumC?0.72:1;
   var fadeIn=Math.max(0,Math.min(1,(sc-1.15)/0.65));
@@ -10072,6 +10211,8 @@ function drawSeattleSigns(sc,viewR){
        typeof benOnGreen==="function"&&benOnGreen(x,y))return;
     if(currentMap.id==="chennai-anna-salai"&&
        typeof cheOnGreen==="function"&&cheOnGreen(x,y))return;
+    if(currentMap.id==="las-vegas-strip"&&
+       typeof lvOnGreen==="function"&&lvOnGreen(x,y))return;
     var a=alphaFor(x,y,(far||225)*farScale);
     if(a<=0.02)return;
     var sp=toScreen(x,y);
@@ -10188,7 +10329,9 @@ function draw(){
     (typeof drawBengaluruBackdrop==="function"&&
      drawBengaluruBackdrop())||
     (typeof drawChennaiBackdrop==="function"&&
-     drawChennaiBackdrop());
+     drawChennaiBackdrop())||
+    (typeof drawLasVegasBackdrop==="function"&&
+     drawLasVegasBackdrop());
   var hasDetails=drawDetailLayer("ground");
   /* water edge, if the map declares one (Seattle: in the backdrop) */
   if(currentMap&&currentMap.water&&!hasBackdrop&&!isSeattleTheme()){
@@ -10234,6 +10377,8 @@ function draw(){
     drawBengaluruWaterfront(sc);
   if(typeof drawChennaiWaterfront==="function")
     drawChennaiWaterfront(sc);
+  if(typeof drawLasVegasGround==="function")
+    drawLasVegasGround(sc);
   /* buildings / blocks: real OSM footprints via the ground layer;
      procedural blocks only for maps without a detail layer */
   var bakeFade=detailCache&&detailCache.born?
@@ -10716,6 +10861,8 @@ function draw(){
     drawBengaluruTransit(sc,performance.now());
   if(typeof drawChennaiTransit==="function"&&!introZoom)
     drawChennaiTransit(sc,performance.now());
+  if(typeof drawLasVegasTransit==="function"&&!introZoom)
+    drawLasVegasTransit(sc,performance.now());
   if(isSeattleFurniture()&&!introZoom){
     drawSeattleSigns(sc,viewR);
     if(typeof drawTorontoSigns==="function")
@@ -10728,6 +10875,8 @@ function draw(){
       drawBengaluruSigns(sc,viewR);
     if(typeof drawChennaiSigns==="function")
       drawChennaiSigns(sc,viewR);
+    if(typeof drawLasVegasSigns==="function")
+      drawLasVegasSigns(sc,viewR);
   }
   /* graphics world pass (07b): fog, emissive bloom, ACES grade of
      the world only — cone edge/EXIT/cars drawn after stay crisp */
@@ -11446,9 +11595,11 @@ function draw(){
     }
     ctx.fillStyle="#f2f5fb";ctx.font="900 17px system-ui";
     ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText(Math.round(feel.displaySpeed*3.6),sx,sy-4);
+    var mph=currentTheme&&currentTheme.units==="mph";
+    ctx.fillText(Math.round(feel.displaySpeed*(mph?2.237:3.6)),
+      sx,sy-4);
     ctx.fillStyle="rgba(190,205,228,.75)";ctx.font="700 8px system-ui";
-    ctx.fillText("km/h",sx,sy+10);
+    ctx.fillText(mph?"mph":"km/h",sx,sy+10);
     /* road-class trait line removed: jargon at speed, and the
        asphalt width already says fast-vs-hides */
     if(G.time<G.boostUntil){
