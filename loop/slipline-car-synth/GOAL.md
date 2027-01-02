@@ -91,3 +91,4 @@ is missing from HEAD and, unless a dirty tree was deployed, from
 live since s18. BLOCKER for any deploy claim of "tests pass":
 land the 08 music lane first or state 22/23 with this failure
 named. Round 2 does not stage or fix another lane's 08.
+- Round 3 reviewer: 8.4/10 SHIP no P0/P1. Deploy s20270101-31 with music block restored (deleted in 2ac39d1 s18, WT restoration byte-identical to 9ba0fcd). Ears owed: blend/scrape/flyby/rickshaw on Ganesh iPhone, A/B ?audio=blend|synth|samples.
