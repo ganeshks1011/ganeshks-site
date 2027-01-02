@@ -259,8 +259,20 @@ test('vehicle registry fleet complete, Seattle patrol SUV',()=>{
     'src/07-render.js'),'utf8');
   assert.ok(renderSrc.includes('longBody?1.22:0.95'),
     'long-vehicle arch depth raised');
-  assert.ok(renderSrc.includes('Math.min(2.2,Wd*0.075'),
+  assert.ok(renderSrc.includes('Math.min(2,Wd*0.07'),
     'cast shadow offset capped ~2px, no slab');
+  // Realism round-03 P1-1/3: elliptical shadow, inset footprint,
+  // no white glass band / chrome outline
+  assert.ok(renderSrc.includes('elliptical gradient contact shadow'),
+    'shadow is elliptical, no flat rear edge');
+  assert.ok(renderSrc.includes('footL=L*0.965,footW=Wd*0.93'),
+    'footprint inset inside top silhouette');
+  assert.ok(renderSrc.includes('rgba(4,8,15,.86)'),
+    'side/rear face graded to contact-shadow value');
+  assert.ok(!renderSrc.includes('rgba(168,205,240,.20)'),
+    'no pale full windscreen fill');
+  assert.ok(renderSrc.includes('broken header reflection'),
+    'windscreen header reflection broken, not full-width white');
   assert.ok(renderSrc.includes('carWheelRects(m,L,Wd).forEach'),
     'contact shadow darkest at tyre patches');
   assert.ok((renderSrc.match(/translate\(-cabLean\[0\],-cabLean\[1\]\)/g)||[]).length>=3,
@@ -269,10 +281,10 @@ test('vehicle registry fleet complete, Seattle patrol SUV',()=>{
     'no hard white glass slash');
   const gfxSrc=fs.readFileSync(path.join(root,
     'src/07b-graphics.js'),'utf8');
-  assert.ok(gfxSrc.includes('rgba(168,186,206,.30)'),
-    'chrome beltline toned, not white outline');
-  assert.ok(gfxSrc.includes('alpha:0.34'),
-    'wet body reflection visible');
+  assert.ok(gfxSrc.includes('rgba(150,170,196,.16)'),
+    'chrome beltline toned below paint highlight, not white outline');
+  assert.ok(gfxSrc.includes('alpha:0.20'),
+    'wet body reflection faint smear, separable from spray');
   // Round-03 P1-B: civil paint deck — distinct, value spread,
   // no mauve / police slate / taxi yellow
   const paints=sandbox.AMBIENT_PAINT;
@@ -1536,8 +1548,10 @@ test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{
   assert.ok(rainSrc.includes('reduceMotion?20')||
     rainSrc.includes('streaks:20'),'reduced-motion streak cap');
   // Realism round-02 P1-2: spray/reflection visible at speed
-  assert.ok(rainSrc.includes('0.58*RAIN.wet'),
-    'spray alpha reads on wet asphalt');
+  assert.ok(rainSrc.includes('0.30*RAIN.wet'),
+    'spray alpha halved, road shows through (round-03 P1-2)');
+  assert.ok(rainSrc.includes('r:0.95+Math.random()*0.8'),
+    'spray particle radius halved');
   assert.ok(rainSrc.includes('src.speed>=10'),
     'spray fans counted for fast wet sources');
   assert.ok(rainSrc.includes('"255,220,160",0.38*a'),

@@ -1,0 +1,798 @@
+{
+  "prefix": "",
+  "shots": [
+    "cities-player-police-1.png",
+    "cities-player-police-2.png",
+    "traffic-registry-models.png",
+    "long-vehicles.png",
+    "parked.png",
+    "wheel-closeups.png",
+    "seattle-chase-390.png",
+    "seattle-chase-rain-390.png",
+    "rain-at-speed-spray-390.png"
+  ],
+  "errors": [],
+  "themes": [
+    {
+      "id": "seattle",
+      "region": "Seattle",
+      "playerModel": "cabSedan",
+      "policeModel": "policeSuv"
+    },
+    {
+      "id": "chennai",
+      "region": "Chennai",
+      "playerModel": "autoChennai",
+      "policeModel": "policeChennaiSuv"
+    },
+    {
+      "id": "toronto",
+      "region": "Toronto",
+      "playerModel": "torontoCab",
+      "policeModel": "suv"
+    },
+    {
+      "id": "mumbai",
+      "region": "Mumbai",
+      "playerModel": "kaaliMumbai",
+      "policeModel": "suv"
+    },
+    {
+      "id": "delhi",
+      "region": "Delhi",
+      "playerModel": "autoDelhi",
+      "policeModel": "policeDelhiPcr"
+    },
+    {
+      "id": "bengaluru",
+      "region": "Bengaluru",
+      "playerModel": "whiteCab",
+      "policeModel": "policeBengaluruHoysala"
+    },
+    {
+      "id": "london",
+      "region": "London",
+      "playerModel": "blackCab",
+      "policeModel": "policeLondonEstate"
+    },
+    {
+      "id": "newyork",
+      "region": "New York",
+      "playerModel": "nycTaxiSuv",
+      "policeModel": "policeNypdSuv"
+    },
+    {
+      "id": "tokyo",
+      "region": "Tokyo",
+      "playerModel": "tokyoTaxi",
+      "policeModel": "policeTokyoSedan"
+    },
+    {
+      "id": "paris",
+      "region": "Paris",
+      "playerModel": "parisTaxi",
+      "policeModel": "policeParisHatch"
+    },
+    {
+      "id": "sydney",
+      "region": "Sydney",
+      "playerModel": "sydneyTaxi",
+      "policeModel": "policeSydneySedan"
+    },
+    {
+      "id": "lasvegas",
+      "region": "Las Vegas",
+      "playerModel": "vegasCab",
+      "policeModel": "policeVegasSuv"
+    },
+    {
+      "id": "dubai",
+      "region": "Dubai",
+      "playerModel": "supercar",
+      "policeModel": "policeSupercar"
+    },
+    {
+      "id": "pondicherry",
+      "region": "Pondicherry",
+      "playerModel": "autoPondicherry",
+      "policeModel": "suv"
+    }
+  ],
+  "tyres": {
+    "sedan": {
+      "thick": 3.5,
+      "len": 7.8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.2
+    },
+    "coupe": {
+      "thick": 3.5,
+      "len": 7.8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.2
+    },
+    "convertible": {
+      "thick": 3.5,
+      "len": 7.8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.2
+    },
+    "hatch": {
+      "thick": 3.5,
+      "len": 7.8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.2
+    },
+    "wagon": {
+      "thick": 3.5,
+      "len": 7.8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.2
+    },
+    "suv": {
+      "thick": 3.9,
+      "len": 8.5,
+      "out": -1.1,
+      "proud": 0.9,
+      "narrow": false,
+      "bodyW": 25.3
+    },
+    "crossover": {
+      "thick": 3.7,
+      "len": 8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24
+    },
+    "pickup": {
+      "thick": 3.7,
+      "len": 9.2,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24
+    },
+    "van": {
+      "thick": 3.8,
+      "len": 10,
+      "out": -1.1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24.4
+    },
+    "bus": {
+      "thick": 4.5,
+      "len": 15.3,
+      "out": -1.3,
+      "proud": 1,
+      "narrow": false,
+      "bodyW": 28.9
+    },
+    "truck": {
+      "thick": 4.4,
+      "len": 13.5,
+      "out": -1.2,
+      "proud": 1,
+      "narrow": false,
+      "bodyW": 28
+    },
+    "ambulance": {
+      "thick": 3.8,
+      "len": 10.3,
+      "out": -1.1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24.4
+    },
+    "fireTruck": {
+      "thick": 4.4,
+      "len": 14.1,
+      "out": -1.2,
+      "proud": 1,
+      "narrow": false,
+      "bodyW": 28
+    },
+    "limousine": {
+      "thick": 3.7,
+      "len": 11.4,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24
+    },
+    "taxiSedan": {
+      "thick": 3.5,
+      "len": 7.8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.2
+    },
+    "taxiSuv": {
+      "thick": 3.9,
+      "len": 8.5,
+      "out": -1.1,
+      "proud": 0.9,
+      "narrow": false,
+      "bodyW": 25.3
+    },
+    "nycTaxiSuv": {
+      "thick": 3.6,
+      "len": 8.3,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 23.3
+    },
+    "taxiVan": {
+      "thick": 3.8,
+      "len": 10,
+      "out": -1.1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24.4
+    },
+    "taxiWagon": {
+      "thick": 3.5,
+      "len": 7.8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.2
+    },
+    "blackCab": {
+      "thick": 3.9,
+      "len": 7.4,
+      "out": -1.1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24.9
+    },
+    "supercar": {
+      "thick": 3.9,
+      "len": 8.1,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": true,
+      "bodyW": 22.7
+    },
+    "autoRickshaw": {
+      "thick": 3.2,
+      "len": 6,
+      "out": -0.3,
+      "proud": 1.2,
+      "narrow": true,
+      "bodyW": 20
+    },
+    "policeSedan": {
+      "thick": 3.6,
+      "len": 8.2,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 23.3
+    },
+    "policeHatch": {
+      "thick": 3.6,
+      "len": 8.2,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 23.3
+    },
+    "policeSuv": {
+      "thick": 4.1,
+      "len": 8.8,
+      "out": -1.2,
+      "proud": 0.9,
+      "narrow": false,
+      "bodyW": 26.7
+    },
+    "policeVan": {
+      "thick": 3.8,
+      "len": 10,
+      "out": -1.1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24.4
+    },
+    "policeSupercar": {
+      "thick": 3.9,
+      "len": 8.1,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": true,
+      "bodyW": 22.7
+    },
+    "cabSedan": {
+      "thick": 3.5,
+      "len": 8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.2
+    },
+    "torontoCab": {
+      "thick": 3.5,
+      "len": 8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.2
+    },
+    "kaaliMumbai": {
+      "thick": 3.4,
+      "len": 7.8,
+      "out": -1,
+      "proud": 0.7,
+      "narrow": false,
+      "bodyW": 21.8
+    },
+    "whiteCab": {
+      "thick": 3.5,
+      "len": 7.8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.2
+    },
+    "parisTaxi": {
+      "thick": 3.4,
+      "len": 7.8,
+      "out": -1,
+      "proud": 0.7,
+      "narrow": false,
+      "bodyW": 21.8
+    },
+    "sydneyTaxi": {
+      "thick": 3.5,
+      "len": 8,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.2
+    },
+    "vegasCab": {
+      "thick": 3.5,
+      "len": 8.3,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 22.7
+    },
+    "tokyoTaxi": {
+      "thick": 3.7,
+      "len": 7.7,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24
+    },
+    "policeTokyoSedan": {
+      "thick": 3.7,
+      "len": 8.5,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 23.6
+    },
+    "autoChennai": {
+      "thick": 3.2,
+      "len": 6,
+      "out": -0.3,
+      "proud": 1.2,
+      "narrow": true,
+      "bodyW": 20
+    },
+    "autoPondicherry": {
+      "thick": 3.2,
+      "len": 6,
+      "out": -0.3,
+      "proud": 1.2,
+      "narrow": true,
+      "bodyW": 20
+    },
+    "autoDelhi": {
+      "thick": 2.8,
+      "len": 5.2,
+      "out": -0.3,
+      "proud": 1.1,
+      "narrow": true,
+      "bodyW": 17.8
+    },
+    "policeDelhiPcr": {
+      "thick": 3.7,
+      "len": 8.5,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24
+    },
+    "policeBengaluruHoysala": {
+      "thick": 3.7,
+      "len": 8.5,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24
+    },
+    "policeChennaiSuv": {
+      "thick": 4.1,
+      "len": 8.8,
+      "out": -1.1,
+      "proud": 0.9,
+      "narrow": false,
+      "bodyW": 26.2
+    },
+    "policeVegasSuv": {
+      "thick": 4.1,
+      "len": 8.8,
+      "out": -1.1,
+      "proud": 0.9,
+      "narrow": false,
+      "bodyW": 26.2
+    },
+    "policeLondonEstate": {
+      "thick": 3.7,
+      "len": 8.6,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24
+    },
+    "policeNypdSuv": {
+      "thick": 4.1,
+      "len": 8.8,
+      "out": -1.2,
+      "proud": 0.9,
+      "narrow": false,
+      "bodyW": 26.4
+    },
+    "policeParisHatch": {
+      "thick": 3.7,
+      "len": 8.3,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 24
+    },
+    "policeSydneySedan": {
+      "thick": 3.7,
+      "len": 8.5,
+      "out": -1,
+      "proud": 0.8,
+      "narrow": false,
+      "bodyW": 23.6
+    }
+  },
+  "graphics": {
+    "enabled": true,
+    "counts": {
+      "aoEdges": 40,
+      "reflections": 0,
+      "fogBanks": 5,
+      "blooms": 3,
+      "carFinishes": 57,
+      "streaks": 26,
+      "gradeFills": 1,
+      "grain": 1
+    },
+    "spriteMB": 0.577,
+    "sprites": 5,
+    "tints": 0,
+    "reduceMotion": false
+  },
+  "stateDry": {
+    "phase": "paused",
+    "level": 3,
+    "policeCount": 4,
+    "playerNode": 52,
+    "playerFrom": 6,
+    "playerPos": {
+      "x": -20,
+      "y": -331
+    },
+    "playerSpeed": 32.6,
+    "playerHeading": 0.6619416412055079,
+    "street": "Columbia Street",
+    "seen": true,
+    "searching": false,
+    "threatState": "chase",
+    "coneStates": [
+      "chase",
+      "patrol",
+      "patrol",
+      "patrol"
+    ],
+    "meterLabel": "CATCH 78% · BREAK SIGHT",
+    "introOn": false,
+    "detection": 1,
+    "exitRoadDist": 704,
+    "queueChip": "↑ Columbia St · hides",
+    "status": "SEEN / EXIT LOCKED",
+    "busted": 0.78,
+    "bustCause": null,
+    "bustCops": 1,
+    "exitLocked": true,
+    "escaped": false,
+    "queue": null,
+    "autoplay": false,
+    "junctions": 2,
+    "autoQueuedNode": null,
+    "autoHide": false,
+    "spottedTime": 1.3,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      2
+    ],
+    "time": 6.5,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 2,
+    "driftScore": 0,
+    "nearMisses": 1,
+    "assisted": false,
+    "phaseLabel": "chase",
+    "encounter": "police behind",
+    "encounters": 1,
+    "encounterEpisodes": 1,
+    "lostGuidance": false,
+    "peakBusted": 0.51,
+    "firstEncounterAt": 1.5000000000000007,
+    "firstPressureAt": 1.5000000000000007,
+    "feints": 0,
+    "challenge": "SLP-20270101-SEATTLE-L3",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": false,
+    "firstEverSeenAt": 4.499999999999992,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "minor",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 1,
+    "policeMode": "model",
+    "policeUturns": 4,
+    "chaseCopSec": 2.1,
+    "seenCopSec": 1.3,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": -55,
+        "y": -358,
+        "mode": "chase",
+        "role": "tail",
+        "eye": 1,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 44
+      },
+      {
+        "x": 126,
+        "y": -273,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 158
+      },
+      {
+        "x": 356,
+        "y": -121,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 431
+      },
+      {
+        "x": 253,
+        "y": -122,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": true,
+        "avenueTarget": null,
+        "dist": 344
+      }
+    ]
+  },
+  "primedSpray": 48,
+  "rainState": {
+    "mode": "on",
+    "intensity": 0.85,
+    "wet": 0.85,
+    "target": 0.85,
+    "targetLabel": "rain",
+    "label": "rain",
+    "mapId": "seattle-downtown",
+    "level": 3,
+    "seed": "2027-01-01",
+    "reducedMotion": false,
+    "quality": 1,
+    "caps": {
+      "streaks": 96,
+      "spray": 128,
+      "puddles": 72,
+      "splashes": 36,
+      "reflections": 14,
+      "quality": 1,
+      "reducedMotion": false
+    },
+    "counts": {
+      "streaks": 87,
+      "puddles": 18,
+      "ripples": 36,
+      "splashes": 11,
+      "spray": 95,
+      "sprayFans": 4,
+      "reflections": 14
+    }
+  },
+  "graphicsRain": {
+    "enabled": true,
+    "counts": {
+      "aoEdges": 40,
+      "reflections": 3,
+      "fogBanks": 5,
+      "blooms": 3,
+      "carFinishes": 17,
+      "streaks": 0,
+      "gradeFills": 1,
+      "grain": 1
+    },
+    "spriteMB": 0.601,
+    "sprites": 5,
+    "tints": 2,
+    "reduceMotion": false
+  },
+  "stateRain": {
+    "phase": "paused",
+    "level": 3,
+    "policeCount": 4,
+    "playerNode": 52,
+    "playerFrom": 6,
+    "playerPos": {
+      "x": -20,
+      "y": -331
+    },
+    "playerSpeed": 32.6,
+    "playerHeading": 0.6619416412055079,
+    "street": "Columbia Street",
+    "seen": true,
+    "searching": false,
+    "threatState": "chase",
+    "coneStates": [
+      "chase",
+      "patrol",
+      "patrol",
+      "patrol"
+    ],
+    "meterLabel": "CATCH 78% · BREAK SIGHT",
+    "introOn": false,
+    "detection": 1,
+    "exitRoadDist": 704,
+    "queueChip": "↑ Columbia St · hides",
+    "status": "SEEN / EXIT LOCKED",
+    "busted": 0.78,
+    "bustCause": null,
+    "bustCops": 1,
+    "exitLocked": true,
+    "escaped": false,
+    "queue": null,
+    "autoplay": false,
+    "junctions": 2,
+    "autoQueuedNode": null,
+    "autoHide": false,
+    "spottedTime": 1.3,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      2
+    ],
+    "time": 6.5,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 2,
+    "driftScore": 0,
+    "nearMisses": 1,
+    "assisted": false,
+    "phaseLabel": "chase",
+    "encounter": "police behind",
+    "encounters": 1,
+    "encounterEpisodes": 1,
+    "lostGuidance": false,
+    "peakBusted": 0.51,
+    "firstEncounterAt": 1.5000000000000007,
+    "firstPressureAt": 1.5000000000000007,
+    "feints": 0,
+    "challenge": "SLP-20270101-SEATTLE-L3",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": false,
+    "firstEverSeenAt": 4.499999999999992,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "minor",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 1,
+    "policeMode": "model",
+    "policeUturns": 4,
+    "chaseCopSec": 2.1,
+    "seenCopSec": 1.3,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": -55,
+        "y": -358,
+        "mode": "chase",
+        "role": "tail",
+        "eye": 1,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 44
+      },
+      {
+        "x": 126,
+        "y": -273,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 158
+      },
+      {
+        "x": 356,
+        "y": -121,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 431
+      },
+      {
+        "x": 253,
+        "y": -122,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": true,
+        "avenueTarget": null,
+        "dist": 344
+      }
+    ]
+  },
+  "tests": "npm test: see BUILDER.md (run in games/slipline)"
+}

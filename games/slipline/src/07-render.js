@@ -977,33 +977,30 @@ function carBodyHeightPx(m,sc){
   return Math.min(cap,m.bodyH*sc*leanF*hScale);
 }
 function drawCarShadow(px,py,heading,m,L,Wd,leanPx){
-  var sprite=carShadowSprite(m,L,Wd);
   var dir=worldDirToScreenPx(0.78,-0.62,1);
   var dirLen=Math.hypot(dir[0],dir[1])||1;
-  /* realism r2 P1-1: cast offset capped ~2px; the old 10px
-     offset + flat side face read as a rectangular slab behind
-     the rear bumper. Soft fringe + contact patches instead. */
-  var maxOff=Math.min(2.2,Wd*0.075*m.shadowH*((m.heightM||1.45)/1.45));
-  /* [cast fraction, alpha, scale, lean fraction]: one soft
-     cast (offset ~12% of car width, alpha .26, scaled 1.08 so
-     the penumbra spreads and the far edge dissolves), then
-     contact AO (alpha .42, near-true scale). The contact pool
-     sits most of the way toward the leaned body top: centred on the
-     footprint alone it hid under the top/side band and the
-     drawn west/north wheels still sat on lit asphalt. That
-     puts a dark fringe under every wheel while the cast and
-     side band cover the south-east. Overlap is darkest at
-     contact, fading south-east. */
-  var layers=[[1,0.16,1.07,0],[0,0.30,1.02,0.55]];
-  var cw=sprite.canvas.width,ch=sprite.canvas.height;
+  /* realism r3 P1-1: elliptical gradient contact shadow only.
+     The silhouette sprite's flat rear edge stacked with the
+     footprint edge and read as a rectangular slab behind the
+     bumper however soft the penumbra; an ellipse has no flat
+     edge to stack. Cast offset capped ~2px, darkest under the
+     body, alpha to zero before the ellipse rim. */
+  var maxOff=Math.min(2,Wd*0.07*m.shadowH*((m.heightM||1.45)/1.45));
+  /* [cast fraction, peak alpha, radius scale, lean fraction] */
+  var layers=[[1,0.20,1.10,0.15],[0,0.38,0.96,0.42]];
   layers.forEach(function(layer){
     ctx.save();
     ctx.translate(px+dir[0]/dirLen*maxOff*layer[0]+leanPx[0]*layer[3],
                   py+dir[1]/dirLen*maxOff*layer[0]+leanPx[1]*layer[3]);
     ctx.rotate(camPhi-heading);
-    ctx.scale(L/sprite.Lb*layer[2],Wd/sprite.Wb*layer[2]);
-    ctx.globalAlpha=layer[1];
-    ctx.drawImage(sprite.canvas,-cw/2,-ch/2);
+    ctx.scale(1,(Wd*0.62)/(L*0.56));
+    var grad=ctx.createRadialGradient(0,0,0,0,0,L*0.56*layer[2]);
+    grad.addColorStop(0,"rgba(3,6,11,"+layer[1]+")");
+    grad.addColorStop(0.62,"rgba(3,6,11,"+(layer[1]*0.72).toFixed(3)+")");
+    grad.addColorStop(0.86,"rgba(3,6,11,"+(layer[1]*0.28).toFixed(3)+")");
+    grad.addColorStop(1,"rgba(3,6,11,0)");
+    ctx.fillStyle=grad;
+    ctx.beginPath();ctx.arc(0,0,L*0.56*layer[2],0,7);ctx.fill();
     ctx.restore();
   });
   /* darkest at the four tyre contact patches (r2 P1-1):
@@ -1013,7 +1010,7 @@ function drawCarShadow(px,py,heading,m,L,Wd,leanPx){
   ctx.translate(px+leanPx[0]*0.55,py+leanPx[1]*0.55);
   ctx.rotate(camPhi-heading);
   carWheelRects(m,L,Wd).forEach(function(w){
-    [[1.9,0.10],[1.45,0.16],[1.05,0.24]].forEach(function(s){
+    [[1.65,0.08],[1.3,0.13],[1.0,0.20]].forEach(function(s){
       ctx.fillStyle="rgba(3,6,11,"+s[1]+")";
       ctx.beginPath();
       ctx.ellipse(w[0],w[1],w[2]*0.62*s[0],Math.max(2.2,w[3]*0.85*s[0]),
@@ -1344,7 +1341,13 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
        filled once in shaded body colour; the body top drawn over
        it at the lean offset leaves exactly one side band between
        them. The old 8-step alpha sweep read as stacked layers. */
-    ctx.fillStyle=body;bodyPath();ctx.fill();
+    /* r3 P1-1: footprint inset inside the top silhouette so the
+       exposed rear/flank band tapers with the body and its
+       corners sit inside the bumper line, never a full-width
+       rectangle past the rear bumper. */
+    var footL=L*0.965,footW=Wd*0.93;
+    function footPath(){carBodyPath(ctx,model,footL,footW);}
+    ctx.fillStyle=body;footPath();ctx.fill();
     /* Shadowed side, graded toward the ground edge (round-02
        P0-2): the flat .58 shade left a uniform tan/grey slab
        east of the taxi/police that read as a pallet, not a
@@ -1359,38 +1362,34 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
        it; the footprint edge stroke separates the two so the
        band reads as the car's side, never a trailer/slab. */
     if(isAuto||isSuper){
-      sideShade.addColorStop(0,"rgba(4,8,15,.30)");
-      sideShade.addColorStop(1,"rgba(4,8,15,.55)");
+      sideShade.addColorStop(0,"rgba(4,8,15,.42)");
+      sideShade.addColorStop(1,"rgba(4,8,15,.70)");
     }else{
-      /* realism round-01: deeper shade so a white police body's
-         side band reads as shaded flank, not a grey slab/trailer */
-      /* r2 P1-1: side/rear face graded down to contact-shadow
-         value at the ground edge so it merges with the soft
-         shadow instead of sitting as a pale slab/trailer */
-      sideShade.addColorStop(0,"rgba(4,8,15,.44)");
-      sideShade.addColorStop(1,"rgba(4,8,15,.72)");
+      /* r3 P1-1: graded to near contact-shadow value at the
+         ground edge (white body rear band ~.86 shade merges
+         with the elliptical shadow); no footprint edge stroke,
+         that hard outline was the rectangle's border. */
+      sideShade.addColorStop(0,"rgba(4,8,15,.58)");
+      sideShade.addColorStop(1,"rgba(4,8,15,.86)");
     }
-    ctx.fillStyle=sideShade;bodyPath();ctx.fill();
-    ctx.strokeStyle="rgba(8,13,22,.20)";ctx.lineWidth=1;
-    bodyPath();ctx.stroke();
+    ctx.fillStyle=sideShade;footPath();ctx.fill();
     if(!isAuto&&!isSuper){
       /* Side-face detail (round-02 P1-4): window band + pillars +
          sill on both footprint flanks; the body top covers the
          inner part, leaving the exposed flank reading as the
          car's side (glass over paint), not a flat slab/trailer. */
-      ctx.save();bodyPath();ctx.clip();
+      ctx.save();footPath();ctx.clip();
       [-1,1].forEach(function(sd){
-        var bandH=Wd*0.17;
-        var bandY=sd<0?-Wd/2+1.2:Wd/2-1.2-bandH;
+        var bandH=footW*0.17;
+        var bandY=sd<0?-footW/2+1.2:footW/2-1.2-bandH;
         ctx.fillStyle="rgba(12,20,32,.88)";
         ctx.fillRect(-L*0.36,bandY,L*0.68,bandH);
         ctx.fillStyle=body;
         [-0.14,0.06,0.24].forEach(function(f){
           ctx.fillRect(L*f,bandY,Math.max(1.4,L*0.022),bandH);});
-        ctx.fillStyle="rgba(255,255,255,.16)";
-        ctx.fillRect(-L*0.36,bandY+(sd<0?0:bandH-1.4),L*0.68,1.4);
+        /* r3 P1-3: no white strip on the side glass band */
         ctx.fillStyle="rgba(6,10,16,.42)";
-        ctx.fillRect(-L*0.44,sd<0?-Wd/2+0.6:Wd/2-2.0,L*0.88,1.4);
+        ctx.fillRect(-L*0.44,sd<0?-footW/2+0.6:footW/2-2.0,L*0.88,1.4);
       });
       ctx.restore();
     }
@@ -1445,9 +1444,9 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.fillStyle=coat;ctx.fillRect(-L/2,-Wd/2,L,Wd);
   ctx.restore();
   /* bright rim on the lit side */
-  ctx.strokeStyle="rgba(255,255,255,.16)";ctx.lineWidth=1;
+  ctx.strokeStyle="rgba(230,240,252,.07)";ctx.lineWidth=1;
   ctx.beginPath();
-  ctx.moveTo(-L/2+Wd*0.3,-Wd/2+0.8);ctx.lineTo(L*0.18,-Wd/2+0.8);
+  ctx.moveTo(-L*0.30,-Wd/2+0.8);ctx.lineTo(L*0.10,-Wd/2+0.8);
   ctx.quadraticCurveTo(L/2-1,-Wd*0.44,L/2-0.8,-Wd*0.16);
   ctx.stroke();
   /* side stripes (livery), clipped to the tapered body */
@@ -1525,7 +1524,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   glass.addColorStop(1,"#090f18");
   ctx.fillStyle=glass;
   roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.fill();
-  ctx.strokeStyle="rgba(190,220,255,.13)";ctx.lineWidth=0.9;
+  ctx.strokeStyle="rgba(160,195,235,.08)";ctx.lineWidth=0.9;
   roundRect(cabX,-cabW/2,cabL,cabW,Wd*0.2);ctx.stroke();
   if(openTop){
     /* open cockpit: dark tub, two seats with headrests, folded
@@ -1553,7 +1552,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       (model.heightM||1.45)>=1.8?0.27:0.32;
     ctx.fillStyle=style.roof||style.body;
     roundRect(roofX,-cabW*roofHalfF,roofL,cabW*roofHalfF*2,Wd*0.14);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.10)";
+    ctx.fillStyle="rgba(235,242,252,.05)";
     roundRect(roofX,-cabW*roofHalfF,roofL,cabW*roofHalfF*0.8,Wd*0.12);ctx.fill();
     ctx.strokeStyle="rgba(8,13,22,.45)";ctx.lineWidth=0.9;
     roundRect(roofX,-cabW*roofHalfF,roofL,cabW*roofHalfF*2,Wd*0.14);ctx.stroke();
@@ -1578,20 +1577,24 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       /* box roof covers the glasshouse behind the cab front */
       ctx.fillStyle=style.roof||style.body;
       roundRect(cabX,-cabW/2,cabL-L*model.ws-L*0.04,cabW,Wd*0.10);ctx.fill();
-      ctx.fillStyle="rgba(255,255,255,.13)";
+      ctx.fillStyle="rgba(235,242,252,.06)";
       roundRect(cabX,-cabW/2,cabL-L*model.ws-L*0.04,cabW*0.36,Wd*0.10);ctx.fill();
     }
     /* windshield trapezoid: wider at its base than at the roof */
-    ctx.fillStyle="rgba(168,205,240,.20)";
+    ctx.fillStyle="rgba(92,132,178,.15)"; /* r3 P1-3: dark glass, no white band */
     ctx.beginPath();
     ctx.moveTo(roofX+roofL,-cabW*roofHalfF);
     ctx.lineTo(cabX+cabL,-cabW*0.47);
     ctx.lineTo(cabX+cabL,cabW*0.47);
     ctx.lineTo(roofX+roofL,cabW*roofHalfF);
     ctx.closePath();ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.10)";
-    ctx.fillRect(cabX+cabL-Math.max(1,L*0.012),-cabW*0.44,
-      Math.max(1,L*0.012),cabW*0.88);
+    /* r3 P1-3: broken header reflection, not a full-width
+       white strip across the windscreen */
+    ctx.fillStyle="rgba(205,228,250,.07)";
+    ctx.fillRect(cabX+cabL-Math.max(1,L*0.012),-cabW*0.40,
+      Math.max(1,L*0.012),cabW*0.34);
+    ctx.fillRect(cabX+cabL-Math.max(1,L*0.012),cabW*0.10,
+      Math.max(1,L*0.012),cabW*0.28);
     /* sky reflection streak across the windshield glass */
     ctx.save();
     ctx.beginPath();
@@ -1602,7 +1605,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     ctx.closePath();ctx.clip();
     /* r2 P1-4: broken, low-alpha sky reflection, not a hard
        full-width white slash across the glass */
-    ctx.strokeStyle="rgba(220,238,255,.08)";
+    ctx.strokeStyle="rgba(205,228,250,.05)";
     ctx.lineWidth=Math.max(1.2,L*0.022);ctx.lineCap="round";
     ctx.beginPath();
     ctx.moveTo(roofX+roofL+L*0.015,cabW*0.30);
@@ -1612,7 +1615,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
     ctx.restore();
     if(!boxBody){
       /* rear glass trapezoid + side glass pillars */
-      ctx.fillStyle="rgba(140,185,230,.16)";
+      ctx.fillStyle="rgba(100,145,195,.11)";
       ctx.beginPath();
       ctx.moveTo(cabX,-cabW*0.46);ctx.lineTo(roofX,-cabW*roofHalfF);
       ctx.lineTo(roofX,cabW*roofHalfF);ctx.lineTo(cabX,cabW*0.46);
@@ -1622,7 +1625,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
            at the cabin rear, the SUV silhouette cue from above */
         ctx.fillStyle="rgba(10,18,30,.78)";
         ctx.fillRect(cabX,-cabW*0.46,Math.max(1.6,L*0.028),cabW*0.92);
-        ctx.fillStyle="rgba(190,226,255,.35)";
+        ctx.fillStyle="rgba(170,210,245,.16)";
         ctx.fillRect(cabX+Math.max(1.6,L*0.028),-cabW*0.44,
           Math.max(1,L*0.014),cabW*0.88);
       }
@@ -1650,7 +1653,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       ctx.fillRect(mirX+mirW*0.62,my+mirH*0.14,mirW*0.30,mirH*0.72);
       ctx.strokeStyle="rgba(8,13,22,.7)";ctx.lineWidth=0.8;
       roundRect(mirX,my,mirW,mirH,mirH*0.38);ctx.stroke();
-      ctx.fillStyle="rgba(205,232,255,.85)";
+      ctx.fillStyle="rgba(180,212,242,.38)"; /* r3: mirror glass, not white tick */
       ctx.fillRect(mirX+mirW*0.14,my+mirH*0.20,mirW*0.42,mirH*0.60);
     });
   }
@@ -1828,7 +1831,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
         [0.28,0.58].forEach(function(f){
           roundRect(boxX0+(boxX1-boxX0)*f,-cabW*0.13,
             (boxX1-boxX0)*0.13,cabW*0.26,Wd*0.05);ctx.fill();});
-        ctx.fillStyle="rgba(255,255,255,.20)";
+        ctx.fillStyle="rgba(235,242,252,.09)";
         [0.28,0.58].forEach(function(f){
           ctx.fillRect(boxX0+(boxX1-boxX0)*f+1.5,-cabW*0.13+1.5,
             (boxX1-boxX0)*0.13-3,1.6);});

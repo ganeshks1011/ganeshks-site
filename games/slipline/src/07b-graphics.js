@@ -187,11 +187,11 @@ function gfxGroundPass(sc,viewR){
   var wet=gfxWet();
   if(!G||wet<0.08)return;
   var cars=[{ent:G.player,style:currentTheme.player,police:false,
-    rgb:"255,205,110",alpha:0.36}];
+    rgb:"255,205,110",alpha:0.20}]; /* r3: faint smear, separable from spray */
   G.police.forEach(function(pol){
     if(policeAlpha(pol)<=0.05)return;
     cars.push({ent:pol,style:currentTheme.police,police:true,
-      rgb:"150,185,255",alpha:0.30,passShift:policePassShift(pol)});
+      rgb:"150,185,255",alpha:0.16,passShift:policePassShift(pol)});
   });
   ctx.save();ctx.globalCompositeOperation="lighter";
   cars.forEach(function(car){
@@ -209,7 +209,7 @@ function gfxGroundPass(sc,viewR){
     ctx.translate(s[0],s[1]);ctx.rotate(camPhi-heading);
     /* smear backward along the heading, widened: a reflection
        stretched by rippled water, brightest at the tyres */
-    ctx.scale(L/tint.Lb*1.65,Wd/tint.Wb*1.12);
+    ctx.scale(L/tint.Lb*1.34,Wd/tint.Wb*1.04);
     ctx.globalAlpha=car.alpha*wet;
     ctx.drawImage(tint.canvas,-tint.canvas.width/2,
       -tint.canvas.height/2);
@@ -325,7 +325,7 @@ function gfxCarFinish(model,L,Wd,lean,heading,isPolice,ambient,sc){
   /* fake normal map: cylindrical flank shading across the body,
      bright on the light flank, falling to shade opposite */
   var shade=ctx.createLinearGradient(0,-Wd/2,0,Wd/2);
-  var hi="rgba(255,246,230,"+(0.20*gloss+0.06).toFixed(3)+")";
+  var hi="rgba(255,246,230,"+(0.14*gloss+0.04).toFixed(3)+")";
   var lo="rgba(4,8,16,0.26)";
   if(lightSide>=0){shade.addColorStop(0,hi);shade.addColorStop(0.45,"rgba(0,0,0,0)");shade.addColorStop(1,lo);}
   else{shade.addColorStop(0,lo);shade.addColorStop(0.55,"rgba(0,0,0,0)");shade.addColorStop(1,hi);}
@@ -337,7 +337,7 @@ function gfxCarFinish(model,L,Wd,lean,heading,isPolice,ambient,sc){
   var coat=ctx.createLinearGradient(0,bandY-bandW,0,bandY+bandW);
   coat.addColorStop(0,"rgba(255,255,255,0)");
   coat.addColorStop(0.5,"rgba(255,252,244,"+
-    (0.10+0.30*gloss).toFixed(3)+")");
+    (0.04+0.12*gloss).toFixed(3)+")");
   coat.addColorStop(1,"rgba(255,255,255,0)");
   ctx.fillStyle=coat;
   /* decks get the full band; beside the cabin only the flanks,
@@ -354,7 +354,7 @@ function gfxCarFinish(model,L,Wd,lean,heading,isPolice,ambient,sc){
   /* hot streak: the tight core only a glossy coat throws,
      on the decks only (never across the roof plaque) */
   if(gloss>0.65){
-    ctx.fillStyle="rgba(255,255,255,"+(0.22*gloss).toFixed(3)+")";
+    ctx.fillStyle="rgba(240,248,255,"+(0.08*gloss).toFixed(3)+")";
     var hotW=Math.max(1.1,Wd*0.035);
     ctx.fillRect(-L*0.42,bandY-hotW/2,L*0.20,hotW);
     ctx.fillRect(L*0.22,bandY-hotW/2,L*0.20,hotW);
@@ -383,7 +383,7 @@ function gfxCarFinish(model,L,Wd,lean,heading,isPolice,ambient,sc){
     ctx.moveTo(-L*0.44,-Wd*0.30);ctx.lineTo(-L*0.44,Wd*0.30);
     ctx.stroke();
     /* crease highlight twin, offset toward the light */
-    ctx.strokeStyle="rgba(255,250,238,"+(0.16*gloss).toFixed(3)+")";
+    ctx.strokeStyle="rgba(240,246,255,"+(0.04*gloss).toFixed(3)+")";
     ctx.beginPath();
     [-1,1].forEach(function(sd){
       ctx.moveTo(L*0.46,sd*Wd*0.34-1.1);
@@ -391,23 +391,43 @@ function gfxCarFinish(model,L,Wd,lean,heading,isPolice,ambient,sc){
     });
     ctx.stroke();
   }
-  ctx.restore();
-  /* mirrors: small protruding bumps at the A-pillars, outside
-     the body clip so the silhouette itself gains the detail */
-  if(L>38&&!model.auto){
-    var cab2=model.cab||[-0.26,0.56,0.74];
-    var mx=L*(cab2[0]+cab2[1])-L*0.03;
-    ctx.save();ctx.translate(lean[0],lean[1]);
+  /* Material trim (realism round-01): chrome beltline along the
+     glasshouse base, black plastic rocker panels between the
+     arches, dark grille with chrome slats and rear diffuser in
+     the centre sections the lamps do not occupy. Mirrors are
+     drawCar's single set; the duplicate protruding tabs that
+     used to be painted here are gone. */
+  if(L>30&&!model.auto){
+    var cabM=model.cab||[-0.26,0.56,0.74];
+    var cabRearM=L*cabM[0],cabFrontM=L*(cabM[0]+cabM[1]);
+    var glassHalf=Wd*cabM[2]/2;
+    /* r2 P1-4: chrome only as a toned beltline segment under
+       the glasshouse, below paint highlight, never an outline */
+    ctx.fillStyle="rgba(150,170,196,.16)"; /* r3 P1-3: chrome below paint highlight */
     [-1,1].forEach(function(sd){
-      ctx.fillStyle="rgba(16,22,32,.92)";
-      roundRect(mx-L*0.028,sd*Wd*0.50-(sd<0?Wd*0.075:0),
-        L*0.056,Wd*0.075,2);ctx.fill();
-      ctx.fillStyle="rgba(210,230,250,.55)";
-      ctx.fillRect(mx-L*0.028,sd*Wd*0.50-(sd<0?Wd*0.075:0),
-        L*0.02,Wd*0.075);
-    });
-    ctx.restore();
+      ctx.fillRect(cabRearM+L*0.02,sd*glassHalf-(sd<0?0.9:0),
+        cabFrontM-cabRearM-L*0.04,0.9);});
+    var rearAxle=model.axles[0][0]*L;
+    var frontAxle=model.axles[model.axles.length-1][0]*L;
+    ctx.fillStyle="rgba(12,16,22,.78)"; /* plastic rockers */
+    [-1,1].forEach(function(sd){
+      ctx.fillRect(rearAxle+L*0.075,
+        sd<0?-Wd/2+0.7:Wd/2-0.7-Math.max(1.3,Wd*0.055),
+        frontAxle-rearAxle-L*0.15,Math.max(1.3,Wd*0.055));});
+    /* grille: dark aperture + chrome slats, centre nose */
+    var grilleW=Math.max(2.2,L*0.032);
+    ctx.fillStyle="rgba(8,12,18,.92)";
+    roundRect(L/2-grilleW-0.6,-Wd*0.17,grilleW,Wd*0.34,1.4);
+    ctx.fill();
+    ctx.fillStyle="rgba(160,182,208,.18)";
+    [-0.10,0,0.10].forEach(function(f){
+      ctx.fillRect(L/2-grilleW-0.2,Wd*f-0.45,grilleW-0.8,0.9);});
+    /* rear diffuser centre section */
+    ctx.fillStyle="rgba(10,14,20,.85)";
+    roundRect(-L/2+0.4,-Wd*0.15,Math.max(2,L*0.028),Wd*0.30,1.2);
+    ctx.fill();
   }
+  ctx.restore();
 }
 
 /* ---- post pass: grain + peripheral motion blur ---- */

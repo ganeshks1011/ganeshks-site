@@ -197,20 +197,22 @@ function rainSpawnSprayPair(src,ageFrac){
   var backX=ent.x+lane[0]-Math.cos(heading)*6.2;
   var backY=ent.y+lane[1]-Math.sin(heading)*6.2;
   var nx=-Math.sin(heading),ny=Math.cos(heading);
-  [-2.7,2.7].forEach(function(side){
+  /* spray leaves the inset rear contact patches (tyre centre
+     ~3.5m off centreline in ROAD_CAR units, realism round-01) */
+  [-3.5,3.5].forEach(function(side){
     var jitter=(Math.random()-0.5)*1.6;
-    var life=0.42+Math.random()*0.26;
+    var life=0.34+Math.random()*0.22; /* r3 P1-2: spray halved */
     var p={
       x:backX+nx*(side+jitter*0.3),y:backY+ny*(side+jitter*0.3),
-      vx:-Math.cos(heading)*(5+src.speed*0.3)+nx*(side*0.55+jitter),
-      vy:-Math.sin(heading)*(5+src.speed*0.3)+ny*(side*0.55+jitter),
-      life:life,maxLife:life,r:1.25+Math.random()*1.05,
-      heading:heading,alpha:0.52*RAIN.wet*src.alpha
+      vx:-Math.cos(heading)*(4+src.speed*0.26)+nx*(side*0.45+jitter),
+      vy:-Math.sin(heading)*(4+src.speed*0.26)+ny*(side*0.45+jitter),
+      life:life,maxLife:life,r:0.95+Math.random()*0.8,
+      heading:heading,alpha:0.38*RAIN.wet*src.alpha
     };
     if(ageFrac){ /* primed particles start mid-flight */
       var age=life*ageFrac;
       p.x+=p.vx*age;p.y+=p.vy*age;p.life=life-age;
-      p.r+=age*3.4;
+      p.r+=age*1.7;
     }
     RAIN.spray.push(p);
   });
@@ -222,7 +224,7 @@ function primeRainSpray(){
   var caps=rainCaps(),made=0;
   rainSprayEntities().forEach(function(src){
     if(src.speed<11)return;
-    var pairs=src.kind==="ambient"?6:15;
+    var pairs=src.kind==="ambient"?5:10;
     for(var i=0;i<pairs&&RAIN.spray.length<caps.spray;i++){
       rainSpawnSprayPair(src,0.15+0.75*(i/pairs));made++;
     }
@@ -286,7 +288,7 @@ function updateRain(now){
     RAIN.spray.forEach(function(p){
       p.x+=p.vx*dt;p.y+=p.vy*dt;
       p.vx*=Math.max(0,1-dt*2.4);p.vy*=Math.max(0,1-dt*2.4);
-      p.r+=dt*3.4;p.life-=dt;
+      p.r+=dt*1.7;p.life-=dt;
     });
     RAIN.spray=RAIN.spray.filter(function(p){return p.life>0;});
   }
@@ -395,10 +397,10 @@ function paintSprayFan(x,y,angle,scaleF,wet,seed){
       var t=i/6;
       var px=x+bx*(6+t*30)*scaleF+nx*side*(7+t*13)*scaleF;
       var py=y+by*(6+t*30)*scaleF+ny*side*(7+t*13)*scaleF;
-      var r=(3.5+t*7)*scaleF*(0.8+rainUnit(seed+i*3+side+2)*0.45);
+      var r=(2.2+t*4.2)*scaleF*(0.8+rainUnit(seed+i*3+side+2)*0.45);
       ctx.beginPath();ctx.ellipse(px,py,r*1.5,r*0.72,angle,0,7);
       ctx.fillStyle="rgba(205,228,248,"+
-        ((1-t)*0.2*wet)+")";ctx.fill();
+        ((1-t)*0.11*wet)+")";ctx.fill();
     }
   });
 }
@@ -568,14 +570,14 @@ function drawWetReflections(sc,now){
         s[0]+fx*lenPx*0.42+px*widPx*side,
         s[1]+fy*lenPx*0.42+py*widPx*side,
         ang,(15+src.speed*0.36)*sc,Math.max(2.4,widPx*0.17),
-        "255,220,160",0.24*a);
+        "255,220,160",0.38*a);
       RAIN.counts.reflections++;
     });
     /* taillight streak behind */
     paintReflectionStreak(
       s[0]-fx*lenPx*0.46,s[1]-fy*lenPx*0.46,
       ang+Math.PI,(11+src.speed*0.26)*sc,Math.max(2.6,widPx*0.3),
-      "255,72,60",0.19*a);
+      "255,72,60",0.30*a);
     RAIN.counts.reflections++;
     if(src.kind==="police"){
       /* siren smears: red one side, blue the other, phase-swapped
@@ -665,6 +667,10 @@ function drawTyreSpray(sc,now){
     });
     return;
   }
+  /* fan count = fast wet sources actually throwing spray,
+     so the report can prove spray at speed (r2 P1-2) */
+  rainSprayEntities().forEach(function(src){
+    if(src.speed>=10&&src.alpha>0.05)RAIN.counts.sprayFans++;});
   var sprayBuckets=[[],[],[]],sprayLines=[];
   RAIN.spray.forEach(function(p){
     var s=toScreen(p.x,p.y);
@@ -676,21 +682,21 @@ function drawTyreSpray(sc,now){
   });
   sprayBuckets.forEach(function(bucket,bi){
     if(!bucket.length)return;
-    var alpha=0.52*RAIN.wet*(0.22+bi*0.3);
+    var alpha=0.30*RAIN.wet*(0.22+bi*0.26); /* r3: half, road shows through */
     ctx.beginPath();
     bucket.forEach(function(it){
-      var r=Math.max(1.4,it.p.r*sc);
-      ctx.ellipse(it.s[0],it.s[1],r*1.55,r*0.74,
+      var r=Math.max(1.1,it.p.r*sc*0.72);
+      ctx.ellipse(it.s[0],it.s[1],r*1.35,r*0.58,
         camPhi-it.p.heading,0,7);
     });
     ctx.fillStyle="rgba(205,228,248,"+alpha+")";ctx.fill();
   });
   if(sprayLines.length){
-    ctx.strokeStyle="rgba(225,242,255,"+(0.3*RAIN.wet)+")";
-    ctx.lineWidth=1.1;ctx.lineCap="round";ctx.beginPath();
+    ctx.strokeStyle="rgba(225,242,255,"+(0.22*RAIN.wet)+")";
+    ctx.lineWidth=1.0;ctx.lineCap="round";ctx.beginPath();
     sprayLines.forEach(function(it){
       ctx.moveTo(it.s[0],it.s[1]);
-      ctx.lineTo(it.s[0]-it.p.vx*sc*0.16,it.s[1]+it.p.vy*sc*0.16);
+      ctx.lineTo(it.s[0]-it.p.vx*sc*0.11,it.s[1]+it.p.vy*sc*0.11);
     });
     ctx.stroke();
   }
