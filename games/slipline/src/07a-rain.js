@@ -1,6 +1,12 @@
 "use strict";
 /* =====================================================================
-   MODULE 6b · SEATTLE RAIN — weather controller + wet-street render
+   MODULE 6b · RAIN + CLIMATE SHEEN — weather controller, wet render
+   Falling rain (streaks/spray/audio, auto-seeded) stays Seattle's;
+   every other city gets a static climate sheen floor instead:
+   damp streets + sparse puddles + light reflections, scaled by
+   climate (wet London/Tokyo, monsoon India, near-dry Vegas/Dubai).
+   Rain toggle "off" removes the sheen too; reduced motion keeps
+   it static (no ripples, no moving specular, no spray).
    Render/audio only: grip, detection, police AI and fairness are
    identical dry and wet. Layer order in draw(): wet road + puddles
    over the markings, reflections under the sight cones, streaks
@@ -63,6 +69,29 @@ function autoRainFor(mapId,level,dateKey){
   if(unit<0.90)return {intensity:0.8,label:"rain",unit:unit};
   return {intensity:1,label:"heavy",unit:unit};
 }
+/* Ambient wetness floor per theme id (0..1, vs Seattle rain wet).
+   Seattle is 0: its seeded rain owns the streets there. */
+var CLIMATE_SHEEN={
+  seattle:0,london:0.36,paris:0.31,tokyo:0.34,sydney:0.27,
+  toronto:0.29,newyork:0.29,mumbai:0.31,delhi:0.23,
+  bengaluru:0.27,chennai:0.29,pondicherry:0.27,
+  lasvegas:0.07,dubai:0.06
+};
+function climateSheenFor(themeId){
+  var v=CLIMATE_SHEEN[themeId];
+  return typeof v==="number"?v:0.18;
+}
+function climateSheen(){
+  if(RAIN.mode==="off")return 0; /* toggle off = fully dry */
+  var floor=climateSheenFor(currentTheme?currentTheme.id:null);
+  return reduceMotion?floor*0.85:floor;
+}
+/* Wetness the street painters use: real rain when it falls,
+   otherwise the city's climate floor. Spray/streaks/audio keep
+   reading RAIN.intensity/RAIN.wet, so damp never reads as rain. */
+function effectiveWet(){
+  return Math.max(RAIN.wet,climateSheen());
+}
 function rainLevel(){
   if(G&&G.level)return G.level;
   return (typeof continueLevel==="function")?continueLevel():1;
@@ -88,7 +117,8 @@ function syncRainBtn(){
   if(!b)return;
   b.textContent="Rain: "+RAIN.mode;
   b.setAttribute("aria-label","Rain "+RAIN.mode+
-    ". Auto is seeded Seattle weather. Tap to change.");
+    ". Auto is seeded Seattle rain; other cities keep a climate "+
+    "street sheen. Off is fully dry. Tap to change.");
 }
 function setRainMode(mode,opts){
   opts=opts||{};
@@ -135,6 +165,8 @@ function rainState(){
     wet:Math.round(RAIN.wet*1000)/1000,
     target:target.intensity,targetLabel:target.label,
     label:rainLabelFor(RAIN.intensity),
+    climateSheen:Math.round(climateSheen()*1000)/1000,
+    effectiveWet:Math.round(effectiveWet()*1000)/1000,
     mapId:currentMap?currentMap.id:null,level:rainLevel(),
     seed:rainSeedKey(),reducedMotion:!!reduceMotion,
     quality:Math.round(RAIN.quality*100)/100,
@@ -426,18 +458,23 @@ function rainRoadPass(widthM,color,cls,sc,viewR,dash,now){
 }
 function drawWetRoads(sc,viewR,now){
   RAIN.counts.puddles=0;RAIN.counts.ripples=0;RAIN.counts.splashes=0;
-  if(RAIN.wet<0.03||sc<0.55)return;
-  var fade=lodSmooth(sc,0.55,1.4),wet=RAIN.wet*fade;
+  var floor=climateSheen(),ambient=RAIN.wet<=floor;
+  if(effectiveWet()<0.03||sc<0.55)return;
+  var fade=lodSmooth(sc,0.55,1.4),wet=effectiveWet()*fade;
   if(wet<0.02)return;
   /* darkened asphalt, then a pale sheen down the middle of each
-     road and a glisten on both kerbs; paint stays readable */
-  ["major","minor"].forEach(function(cls){
+     road and a glisten on both kerbs; paint stays readable.
+     Ambient-only (no falling rain) skips the asphalt darkening
+     and the moving specular: one sheen band + kerbs + sparse
+     still puddles, so non-Seattle cities pay a fraction of the
+     Seattle rain frame cost. */
+  if(!ambient)["major","minor"].forEach(function(cls){
     rainRoadPass(roadDims(cls).asphalt*0.98,
       "rgba(7,14,25,"+(0.36*wet)+")",cls,sc,viewR,false,now);
   });
-  rainRoadPass(7.5,"rgba(155,198,238,"+(0.13*wet)+")",
+  rainRoadPass(7.5,"rgba(155,198,238,"+((ambient?0.2:0.13)*wet)+")",
     null,sc,viewR,false,now); /* centre sheen band */
-  rainRoadPass(1.1,"rgba(214,234,255,"+(0.14*wet)+")",
+  if(!ambient)rainRoadPass(1.1,"rgba(214,234,255,"+(0.14*wet)+")",
     null,sc,viewR,true,now); /* moving centre specular */
   ctx.strokeStyle="rgba(196,226,255,"+(0.24*wet)+")";
   ctx.lineWidth=1.1;ctx.lineCap="round";ctx.beginPath();
@@ -455,7 +492,8 @@ function drawWetRoads(sc,viewR,now){
     });
   });
   ctx.stroke();
-  drawPuddles(sc,viewR,now,wet);
+  drawPuddles(sc,viewR,now,wet,
+    ambient?{capScale:0.45,ripples:false}:null);
 }
 function rainLightSources(now){
   var out=[];
@@ -473,9 +511,12 @@ function rainLightSources(now){
   });
   return out;
 }
-function drawPuddles(sc,viewR,now,wet){
+function drawPuddles(sc,viewR,now,wet,opts){
   if(sc<0.95)return; /* puddles are street-scale detail */
   var caps=rainCaps(),sources=rainLightSources(now);
+  if(opts&&opts.capScale)
+    caps={puddles:Math.max(8,Math.round(caps.puddles*opts.capScale)),
+      splashes:0};
   var splashCap=caps.splashes;
   for(var ei=0;ei<EDGES.length;ei++){
     if(RAIN.counts.puddles>=caps.puddles)break;
@@ -509,6 +550,7 @@ function drawPuddles(sc,viewR,now,wet){
       var lamp=rainUnit(seed+8)>0.52;
       RAIN.counts.ripples+=paintPuddle(s[0],s[1],rx,ry,angle,{
         wet:wet,now:now,seed:seed,reduced:reduceMotion,
+        ripples:!(opts&&opts.ripples===false),
         refl:refl,reflAlpha:reflAlpha,
         refl2:lamp?"255,196,110":null,
         refl2Alpha:lamp?0.22*wet:0});
@@ -541,8 +583,9 @@ function drawPuddles(sc,viewR,now,wet){
 /* ---- headlight / siren reflections (under the sight cones) ---- */
 function drawWetReflections(sc,now){
   RAIN.counts.reflections=0;
-  if(!G||RAIN.wet<0.05||sc<1.1)return;
-  var caps=rainCaps(),wet=RAIN.wet;
+  var wet=Math.max(RAIN.wet,climateSheen()*0.8);
+  if(!G||wet<0.05||sc<1.1)return;
+  var caps=rainCaps();
   var sources=rainSprayEntities().filter(function(src){
     return src.kind!=="ambient"||src.alpha>0.25;
   }).sort(function(u,v){
