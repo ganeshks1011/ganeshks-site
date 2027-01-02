@@ -154,6 +154,9 @@ window.__SLIPLINE__={
   /* Toronto template-city assets: backdrop bake + validator. */
   get toronto(){return typeof torontoInfo==="function"?
     torontoInfo():null;},
+  /* Mumbai assets: backdrop bake + validator. */
+  get mumbai(){return typeof mumbaiInfo==="function"?
+    mumbaiInfo():null;},
   /* Seattle rain: weather state, seeded auto, caps/counts, the
      exact sample painter the contact sheet uses. */
   rain:{kinds:RAIN_SAMPLES.map(function(r){return r.id;}),

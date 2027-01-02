@@ -441,6 +441,57 @@ test('toronto template city: intro, landmarks, streetcar, signs',()=>{
   assert.ok(tor.streetcars.length>=2,'Flexity cars on King/Queen');
 });
 
+test('mumbai city: intro, landmarks, kaali-peeli, IRC, transit',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('mumbai-fort');
+  const mum=hooks.mumbai;
+  assert.equal(mum.validate.ok,true,
+    JSON.stringify(mum.validate.errors));
+  assert.ok(mum.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.MUM.gateway.h,26,'Gateway true height');
+  assert.ok(sandbox.MUM.taj.x<sandbox.MUM.gateway.x,
+    'generic Taj silhouette west of Gateway');
+  assert.ok(sandbox.MUM.csmt.y>500,'CSMT north of Fort graph');
+  const map=sandbox.MAP_REGISTRY.find(m=>m.id==='mumbai-fort');
+  assert.equal(map.introZoom,true,'5s whole-city intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // kaali-peeli: black lower, yellow roof, sedan, 4-cyl, no logo
+  const theme=sandbox.THEME_REGISTRY.find(t=>t.id==='mumbai');
+  assert.equal(theme.player.body,'#141414');
+  assert.equal(theme.player.roof,'#f7c948');
+  assert.equal(theme.player.shape,'sedan');
+  assert.equal(theme.player.label,'','no taxi company logo text');
+  assert.equal(theme.engine.cylinders,4);
+  assert.equal(theme.driveSide,'left');
+  // Mumbai Police: white SUV, yellow/blue checkered + red, no crest
+  assert.equal(theme.police.body,'#f8fafc');
+  assert.equal(theme.police.pattern,'battenburg');
+  assert.equal(theme.police.stripe,'#1d4ed8');
+  assert.equal(theme.police.accentStripe,'#facc15');
+  assert.equal(theme.police.interceptor.accentStripe,'#dc2626');
+  assert.deepEqual(theme.police.lightBar,['#dc2626','#2563eb']);
+  // archetypes: deco/gothic/chawl/highrise assigned, no leaks
+  const bv=hooks.buildings.validate();
+  assert.equal(bv.ok,true,JSON.stringify(bv.errors));
+  for(const id of ['artDeco','colonialGothic','chawl',
+    'mumbaiHighrise'])
+    assert.ok(bv.counts[id]>0,id+' assigned in Mumbai');
+  assert.equal(bv.counts.bankTower,0,'Toronto archetype no leak');
+  // shared furniture (blades/signals) + IRC layer in 07d
+  const fv=hooks.streetFurniture.validate();
+  assert.equal(fv.ok,true,JSON.stringify(fv.errors));
+  const src=fs.readFileSync(path.join(root,'src/07d-mumbai.js'),
+    'utf8');
+  for(const needle of ['paintKeepLeft','paintGiveWay',
+    'paintSpeed40','paintDirectionBoard','paintBusFlag',
+    'drawMumbaiTransit','drawMumbaiBackdrop','seaLink',
+    'marineDrive'])
+    assert.ok(src.includes(needle),needle);
+  assert.ok(!/autoRickshaw|autoChennai/.test(src),
+    'no auto-rickshaws in Fort');
+  assert.ok(mum.transit.length>=2,'train + bus render-only');
+});
+
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{
   const {hooks,store,elements}=loadGame();
   hooks.loadMapById('seattle-downtown');
