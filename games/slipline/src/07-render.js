@@ -1249,7 +1249,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.restore();
   if(!ambient){ /* ambient traffic gets no identity underglow */
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
-  /* underglow: gold for you, red/blue wash for police — reads at a glance */
+  /* underglow: red/blue wash for police only; player has no gold circle */
   var ug=ctx.createRadialGradient(0,0,2,0,0,L*0.78);
   if(isPolice){
     var ugPh=Math.floor(performance.now()/(chasing?130:220))%2===0;
@@ -1262,7 +1262,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
       redOnly?(ugPh?"rgba(239,68,68,.3)":"rgba(185,28,28,.18)"):
       (ugPh?"rgba(239,68,68,.19)":"rgba(59,130,246,.19)"));
   }else{
-    ug.addColorStop(0,"rgba(255,185,40,.14)");
+    ug.addColorStop(0,"rgba(0,0,0,0)");
   }
   ug.addColorStop(1,"rgba(0,0,0,0)");
   ctx.fillStyle=ug;
@@ -1277,22 +1277,7 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
      the footprint/wheels + world-SE cast, same rule every car. */
   drawCarShadow(px,py,heading,model,L,Wd,
     worldDirToScreenPx(EXTRUDE.leanXR,1,carBodyHeightPx(model,sc)));
-  /* Player identity ring (round 2): a steady gold ellipse at the
-     footprint, no pulse and no fill, so it reads as "you" and not
-     as a threat meter. With the player drawn last it keeps the
-     taxi identifiable even centre-on a police car in contact. */
-  if(opts&&opts.playerRing){
-    /* centre on the leaned body top, not the footprint, or the
-       ring hangs off the rear-left of the drawn body */
-    var ringLean=worldDirToScreenPx(EXTRUDE.leanXR,1,
-      carBodyHeightPx(model,sc));
-    ctx.save();ctx.translate(px+ringLean[0],py+ringLean[1]);
-    ctx.rotate(camPhi-heading);
-    ctx.beginPath();ctx.ellipse(0,0,L*0.56,Wd*0.74,0,0,7);
-    ctx.strokeStyle="rgba(24,16,0,.45)";ctx.lineWidth=2.8;ctx.stroke();
-    ctx.strokeStyle="rgba(255,205,80,.8)";ctx.lineWidth=1.5;ctx.stroke();
-    ctx.restore();
-  }
+  /* No player ring (Ganesh steer): outline + shadow only. */
   ctx.save();ctx.translate(px,py);ctx.rotate(camPhi-heading);
   /* body roll + pitch squash (feel only) */
   var squashX=1+((opts&&opts.pitch)||0),
@@ -1424,8 +1409,8 @@ function drawCar(x,y,heading,sc,style,isPolice,interceptor,chasing,mode,opts){
   ctx.fillStyle=bodyGrad;bodyPath();ctx.fill();
   /* Player outline is the strongest on the street: with the player
      drawn last, the body stays identifiable even in contact. */
-  if(!isPolice&&!ambient){ /* pale halo: player contact ID only */
-    ctx.strokeStyle="rgba(255,224,140,.95)";ctx.lineWidth=4.2;
+  if(!isPolice&&!ambient){ /* neutral halo: player contact ID only */
+    ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=3.4;
     bodyPath();ctx.stroke();
   }
   ctx.strokeStyle=isPolice||ambient?"rgba(8,13,22,.9)":"rgba(46,28,0,.92)";
@@ -12412,12 +12397,7 @@ function draw(){
   if((G.phase==="playing"||G.phase==="paused")&&!introZoom){
     var jn=NODES[p.to],js=toScreen(jn.x,jn.y);
     var dJ=Math.hypot(jn.x-p.x,jn.y-p.y);
-    ctx.strokeStyle="rgba(20,14,2,.65)";ctx.lineWidth=5.4;
-    ctx.beginPath();ctx.arc(js[0],js[1],8.5*sc*0.62,0,7);ctx.stroke();
-    ctx.strokeStyle="rgba(255,201,60,"+(dJ<90?0.95:0.4)+")";ctx.lineWidth=2.6;
-    ctx.beginPath();ctx.arc(js[0],js[1],8.5*sc*0.62,0,7);ctx.stroke();
-    ctx.fillStyle="rgba(255,201,60,"+(dJ<90?0.95:0.4)+")";
-    ctx.beginPath();ctx.arc(js[0],js[1],3,0,7);ctx.fill();
+    /* No yellow junction circle (Ganesh steer): ghost arrow only. */
     var r=resolveQueue(),isDefault=false;
     if(!r){
       /* Default path ghost: straightest road = what happens with
@@ -12685,7 +12665,7 @@ function draw(){
   var pBrake=p.prevRenderSpeed!==undefined&&p.speed<p.prevRenderSpeed-0.4;
   p.prevRenderSpeed=p.speed;
   drawCar(p.x+feel.arcX,p.y+feel.arcY,visHeadingFor(p),sc,currentTheme.player,false,false,null,"body",
-    {brake:pBrake,slip:p.slip||0,pitch:p.feelPitch||0,ent:p,playerRing:true,
+    {brake:pBrake,slip:p.slip||0,pitch:p.feelPitch||0,ent:p,
      passShift:playerPassShift(),
      indicator:(G.queueIntent==="left"||G.queueIntent==="right")?
       G.queueIntent:null});
