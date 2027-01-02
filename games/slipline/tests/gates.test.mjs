@@ -402,8 +402,13 @@ test('seattle building archetypes registry + assignment',()=>{
   hooks.loadMapById('chennai-anna-salai');
   const cv=hooks.buildings.validate();
   assert.equal(cv.ok,true,JSON.stringify(cv.errors));
+  for(const id of ['annaSalaiSlab','indoSaracenic',
+    'triplicaneHouse'])
+    assert.ok(cv.counts[id]>0,id+' assigned in Chennai');
   for(const id of hooks.buildings.keys)
-    if(id!=='generic')assert.equal(cv.counts[id],0,'Chennai '+id);
+    if(!['generic','annaSalaiSlab','indoSaracenic',
+      'triplicaneHouse'].includes(id))
+      assert.equal(cv.counts[id],0,'Chennai leak '+id);
   // registry data complete: every archetype declares features
   for(const a of sandbox.BUILDING_ARCHETYPES){
     assert.ok(a.features&&a.sample&&a.accents.length,a.id);
@@ -602,6 +607,81 @@ test('bengaluru city: intro, lakes/gardens, landmarks, cab, Hoysala, IRC, metro'
     'lalbagh','vidhana','cubbon','ubCity'])
     assert.ok(src.includes(needle),needle);
   assert.ok(ben.transit.length>=3,'purple+green metro + bus');
+});
+
+test('chennai city: intro, Marina arc, landmarks, auto, GCP SUV, IRC, MRTS/metro',()=>{
+  const {hooks,sandbox}=loadGame();
+  hooks.loadMapById('chennai-anna-salai');
+  const che=hooks.chennai;
+  assert.equal(che.validate.ok,true,
+    JSON.stringify(che.validate.errors));
+  assert.ok(che.validate.backdropMB<64,'backdrop canvas budget');
+  assert.equal(sandbox.CHE.lic.h,54,'LIC true height');
+  assert.equal(sandbox.CHE.lighthouse.h,46,'lighthouse height');
+  assert.ok(sandbox.cheOnSand(sandbox.CHE.lighthouse.x,
+    sandbox.CHE.lighthouse.y),'lighthouse on Marina sand');
+  assert.ok(sandbox.cheInSea(sandbox.CHE.lighthouse.x+400,
+    sandbox.CHE.lighthouse.y),'Bay of Bengal east of lighthouse');
+  assert.ok(!sandbox.cheInSea(sandbox.CHE.anna.x,
+    sandbox.CHE.anna.y),'Anna Salai graph on land');
+  assert.ok(che.validate.centralFromAnnaM>1200,
+    'Central backdrop, never shrunk onto Anna Salai');
+  assert.ok(sandbox.CHE.ripon.x<sandbox.CHE.central.x,
+    'Ripon west of Central');
+  const map=sandbox.MAP_REGISTRY.find(
+    m=>m.id==='chennai-anna-salai');
+  assert.equal(map.introZoom,true,'5s whole-city intro on');
+  assert.ok(map.attribution.includes('OpenStreetMap'));
+  // iconic yellow-black auto, black canopy
+  const theme=sandbox.THEME_REGISTRY.find(t=>t.id==='chennai');
+  assert.equal(theme.player.model,'autoChennai');
+  assert.equal(theme.player.body,'#f7c948','yellow body');
+  assert.equal(theme.player.roof,'#141414','black canopy');
+  assert.equal(theme.player.cabin,'#141414');
+  assert.equal(theme.player.plate,'#facc15','yellow plate');
+  assert.equal(theme.engine.cylinders,3);
+  assert.equal(theme.driveSide,'left');
+  // Greater Chennai Police white SUV, red/blue, no crest
+  assert.equal(theme.police.model,'policeChennaiSuv');
+  assert.equal(theme.police.body,'#f8fafc');
+  assert.equal(theme.police.stripe,'#dc2626');
+  assert.equal(theme.police.accentStripe,'#1d4ed8');
+  assert.deepEqual(theme.police.lightBar,['#dc2626','#2563eb']);
+  // archetypes assigned, no leaks
+  const bv=hooks.buildings.validate();
+  assert.equal(bv.ok,true,JSON.stringify(bv.errors));
+  for(const id of ['annaSalaiSlab','indoSaracenic',
+    'triplicaneHouse'])
+    assert.ok(bv.counts[id]>0,id+' assigned in Chennai');
+  assert.equal(bv.counts.bankTower,0,'Toronto archetype no leak');
+  assert.equal(bv.counts.artDeco,0,'Mumbai archetype no leak');
+  assert.equal(bv.counts.cpColonnade,0,'Delhi archetype no leak');
+  assert.equal(bv.counts.mgCommercial,0,
+    'Bengaluru archetype no leak');
+  // shared furniture + IRC layer in 07g, class blades culled
+  const fv=hooks.streetFurniture.validate();
+  assert.equal(fv.ok,true,JSON.stringify(fv.errors));
+  assert.equal(sandbox.bladeTextFor('residential'),'');
+  assert.equal(sandbox.bladeTextFor('Side street'),'');
+  assert.equal(sandbox.bladeTextFor('Anna Salai (Mount Road)'),
+    'ANNA SALAI');
+  assert.equal(sandbox.bladeTextFor('Peters Road'),'PETERS RD');
+  const src=fs.readFileSync(path.join(root,'src/07g-chennai.js'),
+    'utf8');
+  for(const needle of ['paintCheDirection','paintTamilGlyphBar',
+    'paintCheMetroFlag','cheOnGreen','drawChennaiTransit',
+    'drawChennaiBackdrop','mrts','metroBlue','metroGreen',
+    'lighthouse','ripon','central','thousand','lic'])
+    assert.ok(src.includes(needle),needle);
+  // seam LOD feather wired from the start, not a later fix
+  const render=fs.readFileSync(path.join(root,
+    'src/07-render.js'),'utf8');
+  assert.ok(render.includes(
+    '(isDelhi||isBengaluru||isChennai)?128:96'),
+    '128m bake feather includes Chennai');
+  assert.ok(render.includes('isChennai?"#4a463c"'),
+    'detail ground tone matched to Chennai backdrop land');
+  assert.ok(che.transit.length>=3,'MRTS + metro + bus');
 });
 
 test('seattle rain: seeded auto, toggle, caps, audio, samples',()=>{

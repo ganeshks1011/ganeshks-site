@@ -163,6 +163,9 @@ window.__SLIPLINE__={
   /* Bengaluru assets: backdrop bake + validator. */
   get bengaluru(){return typeof bengaluruInfo==="function"?
     bengaluruInfo():null;},
+  /* Chennai assets: backdrop bake + validator. */
+  get chennai(){return typeof chennaiInfo==="function"?
+    chennaiInfo():null;},
   /* Seattle rain: weather state, seeded auto, caps/counts, the
      exact sample painter the contact sheet uses. */
   rain:{kinds:RAIN_SAMPLES.map(function(r){return r.id;}),

@@ -1,0 +1,290 @@
+{
+  "shots": [
+    "01-menu-390.png",
+    "02-intro-hold-390.png",
+    "03-intro-mid-390.png",
+    "04-intro-landing-390.png",
+    "05-anna-salai-390.png",
+    "06-thousand-lights-390.png",
+    "07-central-ripon-390.png",
+    "08-marina-lighthouse-390.png",
+    "09-mrts-390.png",
+    "11-bus-390.png",
+    "10-car-police-390.png"
+  ],
+  "errors": [],
+  "chennai": {
+    "backdropReady": true,
+    "transit": [
+      {
+        "kind": "mrts",
+        "x": 853,
+        "y": 1497
+      },
+      {
+        "kind": "metroBlue",
+        "x": -62,
+        "y": 198
+      },
+      {
+        "kind": "bus",
+        "x": -438,
+        "y": -113
+      }
+    ],
+    "bake": {
+      "slices": 9,
+      "maxSliceMs": 52.3,
+      "done": true,
+      "mb": 3.8,
+      "maxLabel": "fabric"
+    },
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "busPoints": 9,
+      "backdropMB": 3.8,
+      "frame": {
+        "x": 430,
+        "y": 250,
+        "w": 2550,
+        "h": 4550
+      },
+      "district": "anna",
+      "centralFromAnnaM": 1954
+    }
+  },
+  "furniture": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "blade": 74,
+      "oneWay": 14,
+      "turnOnly": 17,
+      "doNotEnter": 14,
+      "signal": 54,
+      "stop": 5,
+      "parking": 42
+    },
+    "junctions": 61
+  },
+  "buildings": {
+    "ok": true,
+    "errors": [],
+    "counts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "mgCommercial": 0,
+      "cantonmentStone": 0,
+      "shophousePg": 0,
+      "annaSalaiSlab": 110,
+      "indoSaracenic": 45,
+      "triplicaneHouse": 90,
+      "generic": 35
+    },
+    "fillerCounts": {
+      "retail": 0,
+      "podium": 0,
+      "parking": 0,
+      "pioneer": 0,
+      "condo": 0,
+      "hotel": 0,
+      "theatre": 0,
+      "construction": 0,
+      "service": 0,
+      "bankTower": 0,
+      "glassCondo": 0,
+      "brickWarehouse": 0,
+      "artDeco": 0,
+      "colonialGothic": 0,
+      "chawl": 0,
+      "mumbaiHighrise": 0,
+      "cpColonnade": 0,
+      "lutyensStone": 0,
+      "delhiMarket": 0,
+      "mgCommercial": 0,
+      "cantonmentStone": 0,
+      "shophousePg": 0,
+      "annaSalaiSlab": 481,
+      "indoSaracenic": 467,
+      "triplicaneHouse": 755,
+      "generic": 268
+    },
+    "baked": true,
+    "maxProtrudePx": 17
+  },
+  "stateAfterIntro": {
+    "phase": "playing",
+    "level": 1,
+    "policeCount": 2,
+    "playerNode": 17,
+    "playerFrom": 13,
+    "playerPos": {
+      "x": -46,
+      "y": 175
+    },
+    "playerSpeed": 36.3,
+    "playerHeading": -1.4012474482018562,
+    "street": "Patullos Road",
+    "seen": false,
+    "searching": false,
+    "threatState": "clear",
+    "coneStates": [
+      "patrol",
+      "patrol"
+    ],
+    "meterLabel": "CATCH — BREAK LINE OF SIGHT",
+    "introOn": false,
+    "detection": 0,
+    "exitRoadDist": 611,
+    "queueChip": "↑ Patullos Rd · fast",
+    "status": "CLEAR",
+    "busted": 0,
+    "bustCause": null,
+    "bustCops": 0,
+    "exitLocked": false,
+    "escaped": false,
+    "queue": null,
+    "autoplay": false,
+    "junctions": 0,
+    "autoQueuedNode": null,
+    "autoHide": false,
+    "spottedTime": 0,
+    "exitLockLoops": 0,
+    "uTurns": 0,
+    "exits": [
+      44
+    ],
+    "time": 1,
+    "score": 0,
+    "closeCalls": 0,
+    "spotted": 0,
+    "driftScore": 0,
+    "nearMisses": 0,
+    "assisted": false,
+    "phaseLabel": "driving",
+    "encounter": null,
+    "encounters": 0,
+    "encounterEpisodes": 0,
+    "lostGuidance": false,
+    "peakBusted": 0,
+    "firstEncounterAt": -99,
+    "firstPressureAt": -99,
+    "feints": 0,
+    "challenge": "SLP-20270102-CHENNAI-L1",
+    "ghost": false,
+    "ghostPos": null,
+    "popups": 0,
+    "rating": null,
+    "scoreParts": null,
+    "garageTaught": true,
+    "firstEverSeenAt": -99,
+    "garages": 2,
+    "garageUses": 0,
+    "lateSwipes": 0,
+    "roadClass": "major",
+    "heat": 0,
+    "refinds": 0,
+    "straightStreak": 0,
+    "policeMode": "model",
+    "policeUturns": 0,
+    "chaseCopSec": 0,
+    "seenCopSec": 0,
+    "result": null,
+    "avenueResponses": 0,
+    "avenueAlert": null,
+    "lkp": null,
+    "police": [
+      {
+        "x": -21,
+        "y": -94,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 270
+      },
+      {
+        "x": 506,
+        "y": -438,
+        "mode": "patrol",
+        "role": "patrol",
+        "eye": 0,
+        "interceptor": false,
+        "avenueTarget": null,
+        "dist": 825
+      }
+    ]
+  },
+  "perf": {
+    "frames": 32,
+    "fps": 7.3,
+    "frameMsAvg": 137.6,
+    "frameMsP50": 116.7,
+    "frameMsP95": 200,
+    "frameMsMax": 433.2,
+    "drawMsAvg": 28.62,
+    "updateMsAvg": 0.26,
+    "bake": {
+      "city": "chennai-anna-salai",
+      "slices": 28,
+      "maxSliceMs": 82.8,
+      "maxSliceLabel": "noise tile",
+      "detailMaxSliceMs": 82.8,
+      "backdrop": {
+        "slices": 0,
+        "maxSliceMs": 0,
+        "maxSliceLabel": null,
+        "totalMs": 0,
+        "wallMs": 0,
+        "done": false,
+        "ready": false
+      },
+      "totalMs": 680,
+      "wallMs": 0,
+      "done": false,
+      "canvas": {
+        "detailMB": 0,
+        "backdropMB": 0,
+        "noiseMB": 1.8,
+        "compositesMB": 0,
+        "totalMB": 1.8,
+        "budgetMB": 64
+      },
+      "canvasMB": 1.8,
+      "freedMB": 0,
+      "switches": 0,
+      "detailCity": null
+    },
+    "load": {
+      "city": "chennai-anna-salai",
+      "totalMs": 182,
+      "cached": false,
+      "parts": {
+        "graph": 22,
+        "levels": 109,
+        "offgrid": 115,
+        "buildings": 117
+      }
+    },
+    "extrude": null
+  }
+}
